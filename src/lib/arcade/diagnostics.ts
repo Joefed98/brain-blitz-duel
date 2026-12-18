@@ -13,6 +13,7 @@ import { pinCheckpointAny } from "./pinball4";
 import { minesCheckpoint } from "./minesweeper";
 import { mahjongCheckpoint } from "./mahjong";
 import { fcCheckpoint } from "./cards/freecell";
+import { nsCheckpoint } from "./nightshift";
 import { tpCheckpoint } from "./cards/tripeaks";
 import { psCheckpoint } from "./cards/pokerSquares";
 import { fhCheckpoint } from "./cards/fiveHands";
@@ -87,6 +88,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   fivehands: fhCheckpoint,
   pyramid: pyCheckpoint,
   golfsol: gsCheckpoint,
+  nightshift: nsCheckpoint,
   muggins: mgCheckpoint,
   blockfall: bfCheckpoint,
   alleyroll: arCheckpoint,

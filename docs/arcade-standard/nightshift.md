@@ -1,9 +1,8 @@
-# Night Shift (first half, Dec 2026)
+# Night Shift (Dec 2026)
 
 Id `nightshift`, Arcade (Action group), the arcade scoring standard, stamp `shiftRev 1`, the deterministic engine.
-**Not registered**: no registry, catalogue, gameNames, arcadeGroups, levels table, tiles or room pool. This half is the
-rules, the floors and their proofs, the deal, the server replay, a rough renderer, the stage, the bots, the check, the
-pictures and this page. Rules and fairness first; the art is a placeholder.
+Registered in the second half (18 Dec 2026, below); the first half was the rules, the floors and their proofs, the
+deal, the server replay, a rough renderer, the stage, the bots, the check, the pictures and this page.
 
 ## The game
 
@@ -114,7 +113,7 @@ the way, so no Unseen part), above Normal's average p25 of 137. Reported, not tu
 `src/lib/duel/nightshift.ts` (plumbing), `nightshiftDeal.server.ts` (the proved deal), `src/puzzles/nightshift.tsx`
 (stage, reveal, intro still, `nightshiftPuzzleParts`), `scripts/nightshift-lib.ts`, `nightshift-oracle.ts`,
 `nightshift-deal.ts`, `nightshift-bots.ts`, `nightshift-bands.ts`, `nightshift-check.ts`,
-`scripts/arcade-standard/joulz/nightshift.ts` (the standard's entry, held one folder down until registered),
+`scripts/arcade-standard/nightshift.ts` (the standard's entry; held in `joulz/` until registered),
 `scripts/shots/nightshift-shots.ts` + `nightshift-shots-page.tsx`, and the shared helpers copied byte for byte from the
 other first-half PRs (`scripts/new-games-dom.ts`, `scripts/shots/new-games-page.ts`).
 
@@ -142,3 +141,31 @@ carrying the battery, floor 3, all clear, the reveal of a weak bot's run, the in
 - `.github/ci/shards.ts` only if nightshift-check grows slow (about 5 s today).
 - **Joe's esports rule (every screen optimal, no dead space):** the map fills the screen at 375×667 and 390×844, with
   richer art: light cones, shadows and the guard's torch.
+
+## The second half (18 Dec 2026, done)
+
+Registered as an active Action game (rooms, practice, the Daily pool) on `shiftRev 1`, unchanged: no rule, deal or
+score changed, so every first-half proof stands. `nightshift-check` (all four levels: every proved deal through the
+server replay to 200, unseen, not flagged; `CHECKS_FULL=1` every one of the 200 deal seeds a level) is the game's proof.
+
+- **The look is the signed gallery's last round** (`docs/mockups/nightshift-gallery/`, PR 723): six tiles across, the
+  thief and guards about twice the first half's size, and the floor scrolls under a follow camera (it eases to a spotted
+  tile and holds, then back; on a win it rests on the exit; at the buzzer it pans to the battery or the exit). Any tile in
+  view can be tapped (no drag to look ahead: the gallery's open question, decided for the follow camera alone). Floor art
+  per floor (concrete, a green office, a carpeted top floor), moonlight, the darkness with the beams cut out, the hatched
+  beam edges, guards with torches, the thief, the battery and the exit sign, edge chevrons to the battery and exit, the
+  canvas HUD pills (floor, battery, unseen pips or seen count).
+- **Finishes in the world** (display only): seen, the ghost at the spotted tile, the lines back to the guard, "!" and
+  "Spotted"; the win, the lights coming on, "?" over each guard, the thief slipping out, "Unseen ×3" or "All clear" and
+  the RUN BANKED card ("CLEAN SWEEP"); the buzzer, the dawn coming up and the battery blinking, "DAWN BREAKS" banked (the gallery's "Time's up" is a headline game-identity-check bans).
+  The stage holds the submit until the card has been read (`nightshiftEndHoldMs`: 5.2 s on a win; 2.7 s at the buzzer,
+  the card up from 1.2 s, as the round's clock runs only 3 s past the run), and a loss claims the round's finish so the
+  shared "At the buzzer" card steps aside. Being seen also fires the shared miss moment (the red edge pulse).
+- **The lit-tile rule on the new art**: the beams carry a warm wash (`0.13 × torch`) so every lit tile reads warm at the
+  far end of a beam; nightshift-check section 6 samples tile centres on the scrolled camera at 390×784 and 375×607 over
+  40 frames of the oracle's run (the classifier and the `mismatched === 0` assertion unchanged).
+- **Levels** (plain data, unchanged): `GAME_LEVELS.nightshift` from `NS_LEVELS`; round clocks 123 / 108 / 103 / 93 s.
+- **Sounds**: library cues until Joe's files (`nightshift.step`, `.battery`, `.unlock`, `.spotted`, `.floor`, `.clear`,
+  `.buzzer`; `nightshift.signature` and `nightshift.finish` have no file; the music borrows Ricochet's bed,
+  `music_nightshift`). All of them want recordings.
+- Tile and poster: the stage's own art at the first normal deal's oracle tick 396, cropped round the thief by a guard.

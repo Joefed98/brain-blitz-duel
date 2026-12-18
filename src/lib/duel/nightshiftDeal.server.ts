@@ -6,7 +6,7 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import { SHIFT_REV } from "@/lib/arcade/nightshift";
-import type { NightshiftPuzzleData } from "./nightshift";
+import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
 
 export const NIGHTSHIFT_DEALS: Readonly<Record<Level, readonly number[]>> = {
   easy: [
@@ -827,5 +827,8 @@ export function nightshiftDealSeed(roomSeed: number, level: Level = "normal"): n
 
 /** The stored puzzle for a room seed at a level (no level field at Normal). */
 export function generateNightshift(roomSeed: number, level: Level = "normal"): NightshiftPuzzleData {
-  return { type: "nightshift", seed: nightshiftDealSeed(roomSeed, level), shiftRev: SHIFT_REV, ...(level !== "normal" ? { level } : {}) };
+  return {
+    type: "nightshift", seed: nightshiftDealSeed(roomSeed, level), shiftRev: SHIFT_REV, ...(level !== "normal" ? { level } : {}),
+    timeLimitMs: nightshiftTimeMs(level),
+  };
 }

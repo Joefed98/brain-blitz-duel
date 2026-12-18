@@ -1661,6 +1661,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("pyramid"),
     },
+    nightshift: {
+      goal: "Sneak through three floors: grab each floor’s battery and reach its exit unseen.",
+      how: [
+        { action: "Tap a tile", detail: "to walk there; you go round walls and crates. Tap yourself to stop." },
+        { action: "Keep out of the torch light.", detail: "A guard who sees you sends you back to the floor’s start." },
+        { action: "Grab the battery,", detail: "then the exit opens. Three floors." },
+        { action: "The view follows you;", detail: "arrows at the edge point to guards, the battery and the exit out of view.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has fewer, slower guards with short torches and 120 seconds; Normal 105 seconds; Hard more, quicker guards and 100 seconds; Expert the most guards, the longest, widest torches and 90 seconds.", helpOnly: true },
+        { action: "Same floors, same guards,", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("nightshift"),
+    },
     golfsol: {
       goal: "Clear all seven columns onto the foundation.",
       how: [
@@ -2556,6 +2568,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   lightup: { how: "A bulb lights its row and column." },
   wavefront: { how: "Drag to move; firing is automatic." },
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
+  nightshift: { goal: "Sneak through three floors unseen.", how: "Tap a tile to walk there; keep out of the torch light." },
   flip: { goal: "Run through the cave.", how: "Tap to flip across. Swipe to either side." },
   swing: { how: "Hold to grab, let go to fly." },
   balltrack: { goal: "Steer each marble into its colour’s cup.", how: "Tap a gold tube to turn it." },

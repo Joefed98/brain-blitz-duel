@@ -10,6 +10,7 @@ import {
 } from "@/lib/arcade/nightshift";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
+import type { Graded } from "./grade";
 
 export interface NightshiftPuzzleData {
   type: "nightshift";
@@ -17,6 +18,8 @@ export interface NightshiftPuzzleData {
   shiftRev: 1;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
+  /** The round's clock at the deal's level (the run plus 3 s). */
+  timeLimitMs?: number;
 }
 
 /** The round's clock at a level: the run plus 3 s, as the other arcade games. */
@@ -33,7 +36,8 @@ export function nightshiftDealOf(puzzle: unknown): NightshiftPuzzleData | null {
   if (typeof seed !== "number" || !Number.isInteger(seed)) return null;
   const level = p["level"];
   if (level !== undefined && (!isLevel(level) || level === "normal")) return null;
-  return { type: "nightshift", seed, shiftRev: SHIFT_REV, ...(level ? { level } : {}) };
+  const timeLimitMs = p["timeLimitMs"];
+  return { type: "nightshift", seed, shiftRev: SHIFT_REV, ...(level ? { level } : {}), ...(typeof timeLimitMs === "number" ? { timeLimitMs } : {}) };
 }
 
 const runs = new Map<Level, ReturnType<typeof makeArcadeRun<NsState, NsCheckpoint>>>();
@@ -58,6 +62,8 @@ export interface NightshiftResult extends FlatReplay<NsState, NsCheckpoint> {
   seen: number;
   unseenFloors: number;
   finishTick: number;
+  /** The clearing time, s to a tenth (0 when not cleared). */
+  finishSeconds: number;
   parTicks: number;
   parts: StdPart[];
 }
@@ -66,5 +72,40 @@ export interface NightshiftResult extends FlatReplay<NsState, NsCheckpoint> {
 export function replayNightshiftRun(seed: number, raw: string, level?: Level | null, observe?: (state: NsState) => void): NightshiftResult {
   const r = runFor(level).replay(seed, raw, observe);
   const s = r.state;
-  return { ...r, floors: Math.min(s.fi, 3), seen: s.seen, unseenFloors: s.unseenFloors, finishTick: s.finishTick, parTicks: s.parTicks, parts: nightshiftStdParts(s) };
+  return { ...r, floors: Math.min(s.fi, 3), seen: s.seen, unseenFloors: s.unseenFloors, finishTick: s.finishTick, finishSeconds: s.finishTick ? Math.round((s.finishTick / 60) * 10) / 10 : 0, parTicks: s.parTicks, parts: nightshiftStdParts(s) };
+}
+
+/** The server's grade: the replay's own score, and the run's facts for the reveal and the round summary. */
+export function gradeNightshiftAnswer(puzzle: unknown, answer: string, replayed?: NightshiftResult): Graded {
+  const deal = nightshiftDealOf(puzzle);
+  if (!deal) throw new Error("not a Night Shift puzzle");
+  const run = replayed ?? replayNightshiftRun(deal.seed, answer, deal.level);
+  const s = run.state;
+  return {
+    answer,
+    isCorrect: run.floors >= 3,
+    score: run.score,
+    reactionAvgMs: null,
+    correctCount: run.floors,
+    errors: null,
+    extra: {
+      shiftRev: SHIFT_REV,
+      ...(deal.level ? { level: deal.level } : {}),
+      floors: run.floors,
+      seen: run.seen,
+      unseenFloors: run.unseenFloors,
+      steps: s.steps,
+      // The tick each floor was cleared (0 when not), for the reveal's floor strip (display only).
+      cleared: [...s.cleared],
+      finishSeconds: run.finishSeconds,
+      parSeconds: Math.round((run.parTicks / 60) * 10) / 10,
+      parts: run.parts,
+      flagged: run.flagged,
+      clientLag: run.clientLag,
+      clientTick: run.clientTick,
+      desyncTick: run.desyncTick,
+      inputs: decodeNightshiftRun(answer).events.length,
+    },
+    storedMs: 0,
+  };
 }

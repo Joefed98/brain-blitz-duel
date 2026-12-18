@@ -11,7 +11,7 @@
  *     torch's cone in clear line, blocked by crates and walls, never behind.
  *  3. The deal: sampled seeds of every level's proved deal (CHECKS_FULL=1: every seed) re-proved: the oracle clears all
  *     three floors unseen and scores 200 through the server replay; the room's pick is in the deal.
- *  4. The arcade standard's entry (scripts/arcade-standard/joulz/nightshift.ts), with arcade-standard-check's assertions:
+ *  4. The arcade standard's entry (scripts/arcade-standard/nightshift.ts), with arcade-standard-check's assertions:
  *     parts sum to 200, perfect runs at 200 with every part full, played runs at least 1, idle runs 0, the core's
  *     straight line; tampered runs are flagged.
  *  5. The kits: nothing scores 0, the oracle 200, the rest scored as found (figures only).
@@ -24,13 +24,13 @@ import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import {
   NS_BEAT, NS_COLS, NS_CYCLE_STEPS, NS_FREEZE_BEATS, NS_LEVELS, NS_ROWS, NS_TILES, T_CRATE, T_FLOOR, T_WALL,
   nightshiftGameFor, nsBeat, nsCol, nsCycleBeats, nsGuardAt, nsInit, nsLitTiles, nsNeighbours, nsOracleFloor, nsRow, nsSeenAt, nsSees,
-  nsStep, nsTile, type NsFloor, type NsState,
+  nsOracleTap, nsStep, nsTile, type NsFloor, type NsState,
 } from "../src/lib/arcade/nightshift";
-import { NS_GRID_X, NS_GRID_Y, NS_TILE_PX, NS_WORLD_H, NS_WORLD_W, nightshiftArtGame } from "../src/lib/arcade/nightshift.renderer";
+import { nightshiftArtGame, nsTileRectOnView } from "../src/lib/arcade/nightshift.renderer";
 import { nightshiftDealOf, replayNightshiftRun } from "../src/lib/duel/nightshift";
 import { NIGHTSHIFT_DEALS, generateNightshift } from "../src/lib/duel/nightshiftDeal.server";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
-import { entry } from "./arcade-standard/joulz/nightshift";
+import { entry } from "./arcade-standard/nightshift";
 import { go } from "./nightshift-lib";
 import { nightshiftOracleRun } from "./nightshift-oracle";
 import { nightshiftBotRun } from "./nightshift-bots";
@@ -218,27 +218,40 @@ ok(nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 2 }) === null && ni
 }
 
 // ── 6. The art ───────────────────────────────────────────────────────────────
+// The light is drawn on exactly the tiles the guards see. The play screen draws through the follow camera at the slot's
+// shape, so each floor tile in view is sampled through the renderer's own mapping (nsTileRectOnView), at both phone
+// sizes; tiles beside the glowing pieces (a guard, the thief, the battery, the exit, the hatch) and at the view's edge
+// (the chevrons) are left out, as their own glow is drawn there.
 {
   const game = nightshiftArtGame("normal");
-  let s = nightshiftGameFor("normal").init(NIGHTSHIFT_DEALS.normal[2]!);
   let mismatched = 0;
   let checked = 0;
-  for (let frame = 0; frame < 6; frame++) {
-    for (let i = 0; i < 37; i++) s = nsStep(s, null);
-    const canvas = createCanvas(NS_WORLD_W, NS_WORLD_H);
-    const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
-    game.draw(ctx, s, { width: NS_WORLD_W, height: NS_WORLD_H });
-    const img = (canvas.getContext("2d") as unknown as { getImageData: (x: number, y: number, w: number, h: number) => { data: Uint8ClampedArray } }).getImageData(0, 0, NS_WORLD_W, NS_WORLD_H).data;
-    const floor = s.floors[s.fi]!;
-    const lit = nsLitTiles(floor, s.lv, nsBeat(s));
-    for (let t = 0; t < NS_TILES; t++) {
-      if (floor.grid[t] !== T_FLOOR) continue;
-      const x = NS_GRID_X + nsCol(t) * NS_TILE_PX + 2;
-      const y = NS_GRID_Y + nsRow(t) * NS_TILE_PX + 16;
-      const k = (y * NS_WORLD_W + x) * 4;
-      const warm = img[k]! > 60 && img[k]! > img[k + 2]! + 10;
-      checked += 1;
-      if (warm !== lit.has(t)) mismatched += 1;
+  for (const size of [{ width: 390, height: 784 }, { width: 375, height: 607 }]) {
+    let s = nightshiftGameFor("normal").init(NIGHTSHIFT_DEALS.normal[2]!);
+    for (let frame = 0; frame < 40; frame++) {
+      for (let i = 0; i < 37; i++) s = nsStep(s, nsOracleTap(s));
+      if (s.ended) break;
+      const canvas = createCanvas(size.width, size.height);
+      const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
+      game.draw(ctx, s, size);
+      const img = (canvas.getContext("2d") as unknown as { getImageData: (x: number, y: number, w: number, h: number) => { data: Uint8ClampedArray } }).getImageData(0, 0, size.width, size.height).data;
+      const floor = s.floors[s.fi]!;
+      const beat = nsBeat(s);
+      const lit = nsLitTiles(floor, s.lv, beat);
+      const near = (t: number, u: number) => Math.max(Math.abs(nsCol(t) - nsCol(u)), Math.abs(nsRow(t) - nsRow(u))) <= 1;
+      const glowing = [floor.exit, floor.start, s.pos, s.from, ...(s.battery ? [] : [floor.battery])];
+      for (const g of floor.guards) glowing.push(nsGuardAt(g, beat, s.lv.guardBeats).tile, nsGuardAt(g, Math.max(0, beat - 1), s.lv.guardBeats).tile);
+      for (let t = 0; t < NS_TILES; t++) {
+        if (floor.grid[t] !== T_FLOOR || glowing.some((u) => near(t, u))) continue;
+        const r = nsTileRectOnView(s, size, t);
+        if (!r.inView || r.x < 28 || r.x + r.w > size.width - 28 || r.y < 40 + 28 || r.y + r.h > size.height - 14 - 28) continue;
+        const x = Math.round(r.x + r.w / 2);
+        const y = Math.round(r.y + r.h / 2);
+        const k = (y * size.width + x) * 4;
+        const warm = img[k]! > 60 && img[k]! > img[k + 2]! + 10;
+        checked += 1;
+        if (warm !== lit.has(t)) mismatched += 1;
+      }
     }
   }
   ok(checked > 500 && mismatched === 0, `the light is drawn on exactly the tiles the guards see (${mismatched} of ${checked} differ)`);

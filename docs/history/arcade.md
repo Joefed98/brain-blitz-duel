@@ -1124,6 +1124,11 @@
   full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
   input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 
+- **Night Shift registered** (18 Dec 2026; `docs/arcade-standard/nightshift.md` "The second half"): the first half's
+  `shiftRev 1` game (PR 710) joins the Action group in rooms with the signed gallery's look (PR 723): a scrolling
+  follow camera over floors six tiles across, the finishes in the world and a RUN BANKED card; four levels from
+  `NS_LEVELS`; library sounds until recorded. No rule, deal or score changed.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**

@@ -7,7 +7,7 @@
  * Tap a tile to walk there (the shortest way round walls and crates, one tile a beat); tap your own tile to stop. Arrow
  * keys or WASD step one tile on a computer.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
@@ -15,10 +15,17 @@ import {
   NS_CHECKPOINT_INTERVAL, NS_COLS, NS_INPUT_GO, NS_ROWS, NS_UNSEEN_ALL, NS_UNSEEN_FLOOR, nsCheckpoint, nsCol, nsOracleTap, nsRow,
   type NsState,
 } from "@/lib/arcade/nightshift";
-import { NS_BG, NS_WORLD_H, NS_WORLD_W, nightshiftArtGame, nsTileAt } from "@/lib/arcade/nightshift.renderer";
+import {
+  NS_BG, NS_WORLD_H, NS_WORLD_W, nightshiftArtGame, nightshiftEndHoldMs, nsNewView, nsTileAtView,
+} from "@/lib/arcade/nightshift.renderer";
+import { claimFinishMoment } from "@/lib/fx/finishMoment";
+import { nightshiftSounds } from "@/lib/fx/gameSounds";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import { NS_FLOORS as NS_FLOOR_COUNT, SHIFT_REV } from "@/lib/arcade/nightshift";
 import { encodeNightshiftRun, nightshiftDealOf, nightshiftTimeMs, replayNightshiftRun } from "@/lib/duel/nightshift";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
-import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { NightshiftPuzzleData } from "@/lib/duel/nightshift";
 
 export const NIGHTSHIFT_NAME = "Night Shift";
 
@@ -48,11 +55,43 @@ const KEY_STEP: Record<string, [number, number]> = {
 function NightshiftStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = nightshiftDealOf(puzzle);
   const level = puzzleLevel(data);
-  const game = useMemo(() => nightshiftArtGame(level), [level]);
+  const view = useMemo(() => nsNewView(), []);
+  const latest = useRef<NsState | null>(null);
+  const game = useMemo(() => {
+    const art = nightshiftArtGame(level, view);
+    return {
+      ...art,
+      draw: (ctx: CanvasRenderingContext2D, state: NsState, size: { width: number; height: number }) => {
+        latest.current = state;
+        // Development builds only: the comparison shots (scripts/shots/nightshift-compare.ts) read the drawn state.
+        if (import.meta.env?.DEV && typeof window !== "undefined") (window as unknown as { __duelzNightshiftState?: NsState }).__duelzNightshiftState = state;
+        art.draw(ctx, state, size);
+      },
+    };
+  }, [level, view]);
+  // The buzzer's finish is the world's own (dawn, the torches off, the battery blinking by the shut exit): the shared
+  // "At the buzzer" overlay steps aside for it.
+  const claimed = useRef(false);
+  useEffect(() => {
+    claimed.current = false;
+  }, [data?.seed]);
+  // A tap lands on the tile drawn under it: the stage maps taps to the 390 × 720 world; the view is drawn at the slot's
+  // own shape through the camera (a pure function of the state and the size).
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     if (kind !== "down") return null;
-    const t = nsTileAt(x, y);
+    const state = latest.current;
+    const size = view.size;
+    if (!state || !size) return null;
+    const t = nsTileAtView(state, size, (x * size.width) / NS_WORLD_W, (y * size.height) / NS_WORLD_H, view.fx);
     return t ? { k: NS_INPUT_GO, a: t.col, b: t.row, c: 0 } : null;
+  };
+  const endHoldMs = (state: NsState) => {
+    const ms = nightshiftEndHoldMs(state);
+    if (ms && state.fi < NS_FLOOR_COUNT && !claimed.current) {
+      claimed.current = true;
+      claimFinishMoment("nightshift", ms);
+    }
+    return ms;
   };
   return (
     <ArcadeCanvasStage
@@ -60,12 +99,17 @@ function NightshiftStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       label={`${NIGHTSHIFT_NAME}: tap a tile to walk there; stay out of the guards' torch light`}
       background={NS_BG}
       fitWorld
+      // The floor fills the play space edge to edge, down to the controls: drawn at the slot's own shape.
+      fillSlot
+      renderAtCanvasSize
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
       worldW={NS_WORLD_W}
       worldH={NS_WORLD_H}
       game={game}
+      endHoldMs={endHoldMs}
+      sounds={nightshiftSounds}
       checkpoint={nsCheckpoint}
       interval={NS_CHECKPOINT_INTERVAL}
       encodeRun={encodeNightshiftRun}
@@ -129,6 +173,15 @@ export const nightshiftPuzzleParts = {
   IntroExample: NightshiftIntroExample,
   Stage: NightshiftStage,
   Reveal: NightshiftReveal,
+};
+
+export const nightshiftPuzzle: PuzzleDefinition = {
+  key: "nightshift",
+  category: "arcade",
+  ...nightshiftPuzzleParts,
+  name: gameDisplayName("nightshift"),
+  // The intro example: the first Normal proved deal written out (NIGHTSHIFT_DEALS.normal[0], nightshiftDeal.server.ts).
+  generate: () => ({ type: "nightshift", seed: 301794028, shiftRev: SHIFT_REV, timeLimitMs: nightshiftTimeMs("normal") }) satisfies NightshiftPuzzleData,
 };
 
 export { NightshiftStage, NightshiftReveal, NightshiftIntroExample };

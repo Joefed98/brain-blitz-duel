@@ -1,9 +1,7 @@
 /**
- * arcade-standard-check's entry for `nightshift` (Night Shift, shiftRev 1, Dec 2026; docs/arcade-standard/nightshift.md),
- * kept in this subfolder on purpose until the second half registers the game: arcade-standard-check reads only the
- * top-level files and would fail on an entry that is not on STANDARD_ROSTER and dealt in rooms. The second half moves it
- * up a level (its imports then lose one "../") and adds the roster line. nightshift-check runs the same assertions on it
- * meanwhile (parts, perfect runs, played and idle runs, the core's straight line, the extra proofs).
+ * arcade-standard-check's entry for `nightshift` (Night Shift, shiftRev 1, Dec 2026; docs/arcade-standard/nightshift.md).
+ * nightshift-check runs the same assertions on it too (parts, perfect runs, played and idle runs, the core's straight line,
+ * the extra proofs).
  *
  * Perfect runs are the oracle's logs on deal seeds at every level through the server's replay. Floors is a straight line
  * over 9 steps (1 a battery, 2 an exit); Time 60 only for clearing all three, full by par; Unseen 15 a floor + 5.
@@ -11,11 +9,11 @@
 import {
   NIGHTSHIFT_STD_SPEC, NS_CORE_UNITS, NS_TIME_MAX, NS_UNSEEN_ALL, NS_UNSEEN_FLOOR, NS_UNSEEN_MAX, nightshiftGame, nightshiftStdParts, nsInit,
   type NsState,
-} from "../../../src/lib/arcade/nightshift";
-import { NIGHTSHIFT_DEALS } from "../../../src/lib/duel/nightshiftDeal.server";
-import { LEVELS } from "../../../src/lib/levels/levels";
-import { nightshiftOracleRun } from "../../nightshift-oracle";
-import type { StdEntry } from "../entry";
+} from "../../src/lib/arcade/nightshift";
+import { NIGHTSHIFT_DEALS } from "../../src/lib/duel/nightshiftDeal.server";
+import { LEVELS } from "../../src/lib/levels/levels";
+import { nightshiftOracleRun } from "../nightshift-oracle";
+import type { StdEntry } from "./entry";
 
 const spec = NIGHTSHIFT_STD_SPEC;
 const rec = (s: NsState) => Object.fromEntries(nightshiftStdParts(s).map((p) => [p.key, p.points]));

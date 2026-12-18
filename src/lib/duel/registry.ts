@@ -102,6 +102,7 @@ import { numlinePuzzle } from "@/puzzles/numline";
 import { fencesPuzzle } from "@/puzzles/fences";
 import { fillominoPuzzle } from "@/puzzles/fillomino";
 import { bridgesPuzzle } from "@/puzzles/bridges";
+import { nightshiftPuzzle } from "@/puzzles/nightshift";
 import { kakuroPuzzle } from "@/puzzles/kakuro";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
@@ -232,6 +233,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   fillomino: fillominoPuzzle,
   bridges: bridgesPuzzle,
   kakuro: kakuroPuzzle,
+  // Night Shift (Dec 2026, Action, shiftRev 1): born on the arcade scoring standard (docs/arcade-standard/nightshift.md).
+  nightshift: nightshiftPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

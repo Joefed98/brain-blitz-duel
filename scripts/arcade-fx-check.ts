@@ -121,6 +121,7 @@ const { tripeaksArt } = await import("../src/lib/arcade/cards/tripeaks.renderer"
 const { pokerSquaresArt } = await import("../src/lib/arcade/cards/pokerSquares.renderer");
 const { bastionTankArtGame } = await import("../src/lib/arcade/bastionTank.renderer");
 const { fiveHandsArt } = await import("../src/lib/arcade/cards/fiveHands.renderer");
+const { nightshiftArtGame } = await import("../src/lib/arcade/nightshift.renderer");
 const { pyramidArt } = await import("../src/lib/arcade/cards/pyramid.renderer");
 const { golfSolArt } = await import("../src/lib/arcade/cards/golfSol.renderer");
 const { mugginsArt } = await import("../src/lib/arcade/cards/muggins.renderer");
@@ -196,6 +197,8 @@ const GAMES: Record<string, AnyGame> = {
   fivehands: fiveHandsArt as AnyGame,
   pyramid: pyramidArt as AnyGame,
   golfsol: golfSolArt as AnyGame,
+  // Night Shift (shiftRev 1, Dec 2026): its moments are drawn in the world (spotted, the finishes), no success-layer events.
+  nightshift: nightshiftArtGame() as AnyGame,
   muggins: mugginsArt as AnyGame,
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026.
   // Blockzone (blockfallRev 2, 3 Nov 2026), the stamp rooms deal.
@@ -622,6 +625,7 @@ if (FIRST_PART) {
       (s) => ({ ...s, runs: s.runs + 1, run: 5 }),
       (s) => ({ ...s, ended: 1 }),
     ],
+    nightshift: [],
     muggins: [
       (s) => ({ ...s, points: s.points + 10, lastScore: 10 }),
       (s) => ({ ...s, bigs: s.bigs + 1, points: s.points + 15, lastScore: 15 }),
