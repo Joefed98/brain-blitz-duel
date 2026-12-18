@@ -450,16 +450,27 @@ const POSES: Record<"aim" | "slide" | "follow", Pose> = {
     lSh: V3(-0.16, 0.65, 0.2), lEl: V3(-0.4, 0.52, 0.22), lHand: V3(-0.6, 0.36, 0.28), pad: V3(-0.78, 0.04, 0.72),
   },
 };
-/** He holds the handle this long into the slide (s), then lets go and glides. */
-const RELEASE_S = 0.5;
+/** He holds the handle this long into the slide (s; the mockup's RELEASE), then lets go and glides. */
+export const RELEASE_S = 0.9;
+/** After the release he fades out over this window (s), gone before the mockup's 1.4 s frame. */
+const CAPTAIN_FADE: [number, number] = [1.0, 1.35];
+/** His outline is kept this far inside the world box's edges (px). */
+const CAPTAIN_MARGIN = 14;
+/** He fades out over his last this-many px (outline to the margin) before the frame's edge. */
+const CAPTAIN_EDGE_FADE = 36;
 
 interface Captain {
   group: Group;
   /** Poses him at delivery time t (s; ≤ 0 crouched in the hack) with his speed down the sheet (m/s) driving the cape. */
   update(t: number, speed: (t: number) => number): void;
+  /** His outline points as last posed (joints and every cape vertex), in the group's own frame before its scale. */
+  outline(): Vector3[];
+  /** Fades him (1 solid … 0 gone; display only). */
+  fade(a: number): void;
 }
 
-function buildCaptain(owned: { dispose(): void }[]): Captain {
+/** Exported for three-curling-captain-check (a display-only figure; builds no renderer). */
+export function buildCaptain(owned: { dispose(): void }[]): Captain {
   const g = new Group();
   const black = new MeshPhysicalMaterial({ color: 0x0b0d13, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
   const gold = new MeshStandardMaterial({ color: 0xd9b25a, metalness: 1, roughness: 0.28 });
@@ -706,8 +717,10 @@ function buildCaptain(owned: { dispose(): void }[]): Captain {
     head.position.copy(P["head"]!);
     head.rotation.x = -0.15;
   };
+  let lastPose: Pose = poseAt(-1);
   const update = (t: number, speed: (t: number) => number) => {
-    place(poseAt(t));
+    lastPose = poseAt(t);
+    place(lastPose);
     simTo(t, speed);
     const p = capeGeo.attributes["position"]!.array as Float32Array;
     for (let i = 0; i < n * 3; i++) p[i] = pos[i]!;
@@ -715,9 +728,30 @@ function buildCaptain(owned: { dispose(): void }[]): Captain {
     capeGeo.computeVertexNormals();
     capeGeo.computeBoundingSphere();
   };
+  const outline = () => {
+    const pts = Object.values(lastPose).map((v) => v.clone());
+    for (let i = 0; i < n * 3; i += 3) pts.push(V3(pos[i]!, pos[i + 1]!, pos[i + 2]!));
+    return pts;
+  };
+  let faded = 1;
+  const fade = (a: number) => {
+    if (a === faded) return;
+    faded = a;
+    g.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (m.transparent !== a < 1) {
+          m.transparent = a < 1;
+          m.needsUpdate = true;
+        }
+        m.opacity = a;
+      }
+    });
+  };
   update(-1, () => 0);
   g.scale.setScalar(1.05);
-  return { group: g, update };
+  return { group: g, update, outline, fade };
 }
 
 /** A flat ribbon along a path on the ice (scene m), dashed: every other `dash` m left out. */
@@ -743,12 +777,74 @@ function ribbon(points: readonly Vector3[], width: number, dash: number): Buffer
   return g;
 }
 
+/**
+ * How far (px) Captain Joulz, his outline `local` (his own frame, before his 1.05 scale) placed at (x, 0, z), reaches
+ * past the edges of a world box of `w` × `h` px (less CAPTAIN_MARGIN) through `cam`: 0 or less when he is wholly inside.
+ * Each point is padded by 0.1 m across, up and along the sheet for the bones' and cape's thickness; a point behind the camera counts as far out.
+ */
+export function captainOverflow(cam: ReturnType<typeof curl3dCamera>, local: readonly Vector3[], x: number, z: number, w: number, h: number): number {
+  const pad = 0.1;
+  let over = -Infinity;
+  for (const p of local) {
+    const cx = x + p.x * 1.05;
+    const cy = p.y * 1.05;
+    const cz = z + p.z * 1.05;
+    for (const [dx, dy, dz] of [[-pad, 0, 0], [pad, 0, 0], [0, pad, 0], [0, 0, -pad], [0, 0, pad]] as const) {
+      const q = project(cam, [cx + dx, cy + dy, cz + dz]);
+      if (q.depth <= -1 || q.depth >= 1) return 1e6;
+      over = Math.max(over, CAPTAIN_MARGIN - q.x, q.x - (w - CAPTAIN_MARGIN), CAPTAIN_MARGIN - q.y, q.y - (h - CAPTAIN_MARGIN));
+    }
+  }
+  return over;
+}
+
+/** Where Captain Joulz is (scene x, z) at delivery time `t` (s) of a stone now at `stone` thrown at `v0` m/s: holding
+ * the handle until RELEASE_S, then from where the stone was then, gliding to a stop (before the frame's own clamp). */
+export function curlCaptainPlace(stone: readonly number[], t: number, v0: number): [number, number] {
+  if (t < RELEASE_S) return [stone[0]!, stone[2]! - CAPTAIN_REACH * 1.05];
+  const rel = Math.max(0, stone[2]! - (t - RELEASE_S) * v0 * 0.98);
+  const glide = v0 * 0.55 * (1 - Math.exp(-(t - RELEASE_S) / 0.55));
+  return [stone[0]!, rel - CAPTAIN_REACH * 1.05 + glide];
+}
+
+/** His speed down the sheet (m/s) through the delivery, driving the cape: the stone's while he holds it, then dying away. */
+export function curlCaptainSpeed(v0: number): (u: number) => number {
+  return (u) => (u <= 0 ? 0 : u < RELEASE_S ? v0 * Math.min(1, u / 0.3) : v0 * Math.exp(-(u - RELEASE_S) / 0.55));
+}
+
+/**
+ * Captain Joulz after the release (display only), at delivery time `t` (s): from his gliding place `z` (scene m) he
+ * falls back no further than he sat while holding the stone (`held`), and he fades out with time (CAPTAIN_FADE) and,
+ * sooner if need be, over his last CAPTAIN_EDGE_FADE px before the frame's margin, so no part of him is ever drawn
+ * across the world box's edge (as the camera eases in behind the stone even his held place swings out of the frame).
+ * `local` is his outline (`Captain.outline()`), `x` his place across the sheet. Exported for three-curling-captain-check.
+ */
+export function curlCaptainAfterRelease(cam: ReturnType<typeof curl3dCamera>, local: readonly Vector3[], x: number, z: number, held: number, t: number, w: number, h: number): { z: number; fade: number } {
+  const limit = Math.max(0, captainOverflow(cam, local, x, held, w, h));
+  const fits = (q: number) => captainOverflow(cam, local, x, q, w, h) <= limit;
+  let at = z;
+  if (!fits(at)) {
+    let lo = held;
+    let hi = at;
+    for (let it = 0; it < 18; it++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) lo = mid;
+      else hi = mid;
+    }
+    at = lo;
+  }
+  const over = captainOverflow(cam, local, x, at, w, h);
+  const fade = Math.min(1 - smooth((t - CAPTAIN_FADE[0]) / (CAPTAIN_FADE[1] - CAPTAIN_FADE[0])), smooth(-over / CAPTAIN_EDGE_FADE));
+  return { z: at, fade };
+}
+
 /* ------------------------------------------------------------------ the view */
 
 class CurlingView implements ThreeView<CurlingState> {
   private readonly owned: { dispose(): void }[] = [];
   private readonly stones: StoneMesh[] = [];
   private readonly rings: Mesh[] = [];
+  private readonly ringEdges: Mesh[] = [];
   private readonly redRings: Mesh[] = [];
   private readonly pools: Mesh[] = [];
   private readonly captain: Captain;
@@ -774,9 +870,16 @@ class CurlingView implements ThreeView<CurlingState> {
       const st = buildStone(i >= state.theirs, this.granite);
       scene.add(st.group);
       this.stones.push(st);
-      const ring = iceRing(CURL3D_STONE_R * 1.18, CURL3D_STONE_R * 1.42, 0xffd27a);
+      // The counting ring: a solid gold band (the 2D view's #E8B53A family) with a thin darker rim outside it, so it
+      // reads on the white ice and over the win's gold light pool (the mockup's and the 2D win's ring).
+      const ring = iceRing(CURL3D_STONE_R * 1.14, CURL3D_STONE_R * 1.5, 0xffc542);
+      ring.renderOrder = 5;
       scene.add(ring);
       this.rings.push(ring);
+      const edge = iceRing(CURL3D_STONE_R * 1.5, CURL3D_STONE_R * 1.62, 0xa8741a);
+      edge.renderOrder = 5;
+      scene.add(edge);
+      this.ringEdges.push(edge);
       const red = iceRing(CURL3D_STONE_R * 1.25, CURL3D_STONE_R * 1.55, 0xe83048);
       scene.add(red);
       this.redRings.push(red);
@@ -841,6 +944,7 @@ class CurlingView implements ThreeView<CurlingState> {
       const live = i < s.x.length && s.live[i] === 1;
       st.group.visible = live;
       this.rings[i]!.visible = false;
+      this.ringEdges[i]!.visible = false;
       this.redRings[i]!.visible = false;
       this.pools[i]!.visible = false;
       if (!live) continue;
@@ -857,8 +961,14 @@ class CurlingView implements ThreeView<CurlingState> {
       if (mine && counting.has(i) && !(s.phase === CURL_TRAVEL && i === s.active) && out?.kind !== "red") {
         const r = this.rings[i]!;
         r.visible = true;
-        r.position.set(p[0], 0.006, p[2]);
-        (r.material as MeshBasicMaterial).opacity = 0.65 + 0.3 * Math.sin(nowMs / 200);
+        r.position.set(p[0], 0.007, p[2]);
+        // Settled in play it pulses gently; through a win it comes up solid with the house light.
+        const a = out?.kind === "win" ? Math.max(0.8, k) : 0.75 + 0.2 * Math.sin(nowMs / 200);
+        (r.material as MeshBasicMaterial).opacity = a;
+        const e = this.ringEdges[i]!;
+        e.visible = true;
+        e.position.set(p[0], 0.007, p[2]);
+        (e.material as MeshBasicMaterial).opacity = a * 0.85;
       }
       if (out?.kind === "win" && counting.has(i)) {
         const pool = this.pools[i]!;
@@ -931,23 +1041,25 @@ class CurlingView implements ThreeView<CurlingState> {
       }
       const t = s.travelTicks / 60;
       capT = t;
-      const st = curl3dStoneAt(s, s.active);
-      if (t < RELEASE_S) capAt = [st[0], st[2] - CAPTAIN_REACH * 1.05];
-      else {
-        // He let go at RELEASE_S: from where the stone was then, gliding to a stop.
-        const v0 = this.throwSpeed;
-        const rel = Math.max(0, st[2] - (t - RELEASE_S) * v0 * 0.98);
-        const glide = v0 * 0.55 * (1 - Math.exp(-(t - RELEASE_S) / 0.55));
-        capAt = [st[0], rel - CAPTAIN_REACH * 1.05 + glide];
-      }
+      capAt = curlCaptainPlace(curl3dStoneAt(s, s.active), t, this.throwSpeed);
     }
     cap.group.visible = capT !== null && shot !== "house";
+    let capFade = 1;
     if (capT !== null && capAt) {
+      cap.update(capT, curlCaptainSpeed(this.throwSpeed));
+      if (shot === "throw" && capT > RELEASE_S && s.active >= 0) {
+        // Once he lets go the stone (and the camera with it) runs away from him: he falls back only as far as keeps
+        // his whole outline inside the world box (never sliding off its edge), and fades out before the 1.4 s frame.
+        const st = curl3dStoneAt(s, s.active);
+        const after = curlCaptainAfterRelease(cam, cap.outline(), capAt[0], capAt[1], st[2] - CAPTAIN_REACH * 1.05, capT, size.width, size.height);
+        capAt = [capAt[0], after.z];
+        capFade = after.fade;
+      }
       cap.group.position.set(capAt[0], 0, capAt[1]);
-      const v0 = this.throwSpeed;
-      cap.update(capT, (u) => (u <= 0 ? 0 : u < RELEASE_S ? v0 * Math.min(1, u / 0.3) : v0 * Math.exp(-(u - RELEASE_S) / 0.55)));
       if (shot === "throw" && capAt[1] - cam.pose.eye[2] < 0.9) cap.group.visible = false;
+      if (capFade <= 0.01) cap.group.visible = false;
     }
+    cap.fade(cap.group.visible ? Math.max(0, capFade) : 1);
     // The shot stone's place for the SHOT! word (world px).
     CURL_PRESENT.shotAt = null;
     if (out?.kind === "win") {

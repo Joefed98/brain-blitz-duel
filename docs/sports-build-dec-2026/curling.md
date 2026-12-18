@@ -28,6 +28,13 @@ Branch `claude/affectionate-davinci-bqok2k`. Rules, parts and proofs in full: `d
   shot, your stones dim and grey, "END RED HOLDS SHOT"; an empty house "END HOUSE EMPTY"; each ends on the small RUN
   BANKED pill (no score in it) 1.5 s into the 2.8 s hold. No banner over play (the old "SHOT STONE!" final is dropped on
   curlRev 5; the small TAKEOUT! and ON THE BUTTON! words stay, under the top row).
+- **Review fixes (Joe's review of #764, Dec 2026; display only, no sim, scoring or stamp change)**: 1. the 3D win rings
+  the counting stones in solid gold (a band with a darker rim, drawn over the light pools); 2. no finish shows a blank
+  or see-through pill: the END chip and RUN BANKED pill come in solid with their words, rising into place; 3. the
+  Captain holds the stone to 0.9 s (the mockup's release), the throw camera aims 0.4 m past the stone during the slide
+  so his trailing boot stays in, and after the release he fades out before any part of him reaches the frame's edge
+  (proved by the new `three-curling-captain-check`). Re-shot: the slide, throw strip (with a release-window row,
+  0.95–1.4 s), win, loss and signature sheets.
 - Help text (`instructions.ts`), level lines (`levelNotes.ts`), the score row (`scoreRowParts.data.ts`), the game guide
   and practice stamps regenerated; the sound observer's "ooh" now fires only for a red leaving the house (a thrown red
   starts off the house); the skill-band bot plays curlRev 5 (taps, its own banks); a self-replay entry and one
@@ -66,6 +73,11 @@ time from a dev warp into a proven run (a 3D shot takes about a second in softwa
 picked from what landed). The header in every sheet is today's shared header: the signed header (#739 B) and reveal
 (#745 B) are PR #760's, not merged here, and no throwaway merge was made for the sheets.
 
+Re-shot after Joe's review of #764 (the three display fixes): `curling-slide-*`, `curling-throw-strip-*` (now with a row
+for the release window, 3D +0.95 … +1.4 s, `--slide-ms=`), `curling-win-*`, `curling-loss-*` and `curling-signature-*`
+(its 3D frames are on the throw camera, which now aims 0.4 m past the stone during the slide). `curling-aim-*` and
+`curling-levels-*` are unchanged (the aim camera did not move).
+
 ## Every difference from the mockup
 
 1. **Header**: today's shared header, not #739 B (red countdown) — PR #760's job; the game sits in the standard frame so
@@ -81,21 +93,30 @@ picked from what landed). The header in every sheet is today's shared header: th
    box is a faint outline on the fill; the HOUSE chip sits a little lower.
 5. **House inset**: stones drawn at the inset's true scale (small dots) where the mockup draws large gold and red discs;
    our inset adds the gold target cross.
-6. **Aim line**: our dots are brighter and run a little further up the sheet.
-7. **Out button**: a more transparent navy than the mockup's grey when not selected.
-8. **Stone size**: stones are drawn at the sim's exact radius (bounds rule); the mockup drew them 1.35× (`STONE_SCALE`),
+6. **Throw camera**: during the slide it aims 0.4 m past the stone (the mockup's 0.25 m), so the stone and Captain
+   sit about 25 px further left than in the mockup's 0.1 / 0.5 / 0.9 s frames (room for his trailing boot); from the
+   release it eases behind the stone exactly as the mockup's does.
+7. **Aim line**: our dots are brighter and run a little further up the sheet.
+8. **Out button**: a more transparent navy than the mockup's grey when not selected.
+9. **Stone size**: stones are drawn at the sim's exact radius (bounds rule); the mockup drew them 1.35× (`STONE_SCALE`),
    so at the house camera ours look smaller.
-9. **Captain's release**: he lets go at 0.5 s; in the mockup strip he still holds the handle at 0.9 s. At 0.9 s ours is
-   gliding behind the stone.
-10. **Travel chips**: "TAP FAST AHEAD OF THE STONE" (bottom) and the inset stay up during the throw; the mockup strip
+10. **Captain after the release**: he holds the handle to 0.9 s as in the mockup strip; after it the camera easing in
+    behind the stone swings him toward the right edge, so he fades out (see-through for about 0.1 s, gone by about
+    1.05 s) before any part of him reaches the frame's edge. The mockup's strip has no frame between 0.9 and 1.4 s, where
+    he is already gone.
+11. **Travel chips**: "TAP FAST AHEAD OF THE STONE" (bottom) and the inset stay up during the throw; the mockup strip
     shows only the STONE chip.
-11. **Win**: our gold wash over the house is softer than the mockup's orange-gold button glow; the score does not count
-    up in the world (the header shows the score; the RUN BANKED pill carries "n counting · end won", never the score).
-12. **Loss**: ours dims your stones and rings the reds that are nearer than all of yours, as drawn; RUN BANKED reads
+12. **Win**: the counting stones carry solid gold rings in both views (3D: a gold band with a thin darker rim, a little
+    wider than the mockup's, since our stones are smaller); our gold wash over the house is softer than the mockup's
+    orange-gold button glow (in 3D the button stays plain red under white-gold pools); the score does not count up in
+    the world (the header shows the score; the RUN BANKED pill carries "n counting · end won", never the score).
+    The END chip and the RUN BANKED pill rise 8 px into place solid where the mockup fades them in (a half-faded dark
+    pill over white ice read as an empty grey pill).
+13. **Loss**: ours dims your stones and rings the reds that are nearer than all of yours, as drawn; RUN BANKED reads
     "red holds shot".
-13. **The red team's turn** has no mockup frame: in 3D it plays on the house camera (the path ribbon and its end ring
+14. **The red team's turn** has no mockup frame: in 3D it plays on the house camera (the path ribbon and its end ring
     appear as the red approaches); in 2D on the long sheet.
-14. **Score / STONE numbers** differ from the mockup's (96, STONE 5/8): the build's frames come from real proven runs.
+15. **Score / STONE numbers** differ from the mockup's (96, STONE 5/8): the build's frames come from real proven runs.
 
 ## Decisions (Joe travelling; the option closest to the mockup)
 
@@ -117,10 +138,15 @@ picked from what landed). The header in every sheet is today's shared header: th
 8. Aim is through the inset only on curlRev 5 (the far-house drag is off: the far house is tiny on the throw camera).
 9. The red team's turn and both finishes use the overhead house camera.
 10. An empty house at the end reads "END HOUSE EMPTY".
-11. Finish hold 2.8 s (the mockup's), RUN BANKED from 1.5 s; the score is not repeated in the world.
+11. Finish hold 2.8 s (the mockup's), RUN BANKED from 1.5 s; the score is not repeated in the world. The END chip and
+    RUN BANKED come in solid with their words (rising 8 px), never as a see-through pill (Joe's review of #764, fix 2).
 12. The small fx words (ON THE BUTTON!, TAKEOUT!) sit at a fixed spot under the top row on curlRev 5 (the cameras move
     the house); the "SHOT STONE!" final banner is dropped (the in-world SHOT! replaces it).
-13. The Captain lets go at 0.5 s (the stone leaves the hog line then in the sim).
+13. The Captain lets go at 0.9 s, the mockup's RELEASE (display only; the stone's run in the sim is unchanged). After
+    it he falls back no further than he sat holding the stone, and fades out with time (1.0–1.35 s) and sooner as his
+    outline nears the frame's edge (over his last 36 px to a 14 px margin), so he is never drawn across it; the throw
+    camera aims 0.4 m past the stone during the slide (the mockup's 0.25 m) to keep his boot in at both sizes (Joe's
+    review of #764, fix 3). Changing the camera was preferred to changing his slide, which is the mockup's.
 14. The bot sweeps with a burst of taps while a stone runs short; no side bend. Bands not re-measured (a 4-sheet probe:
     weak 25–78, average 71–98, good 89–182, great 117–165, elite 142–184, perfect 200).
 15. The arcade-standard entry is rewritten for curlRev 5 (the brief asks for it); its roster pin is held for Joe.
@@ -153,3 +179,16 @@ presentation-geometry-check, room-practice-parity-check, arcade-device-bottom-ch
 **bottom-clearance-check (curling)**: on its own cold dev server it timed out twice waiting for Ready (90 s) where main
 passed; against a warm dev server (`--url`) it passes, as does arcade-device-bottom-check. Recorded as a cold-start
 timeout, not a layout failure.
+
+### After Joe's review of #764 (the three display fixes; run in the worktree, dev server on 5193 with `--url`)
+
+**Pass**: curling-v5-check (1065), three-curling-check (119512; worst 0.42 px through the moved throw camera),
+three-curling-captain-check (new, `scripts/three-curling-captain-check.ts`: every vertex of the Captain inside the
+world box at 333×615 and 390×720 on every frame he is drawn, to 1.6 s of every throw of 25 proven runs: 9815 frames,
+nearest 21 px inside; he is gone by 1.35 s; it fails, 4800 frames past the edge, with the edge fade taken out; 10/10
+with repeat-check, about 48 s a run),
+ci-shards-check,
+arcade-play-check (curling), bottom-clearance-check (curling), arcade-fx-check, design-lint-check, tsc.
+**Fail only on a held line**: curling-overhaul-check (56 of 495855 fail as before; passes, 1232035 checks, with its
+held line from `check-lines.md` applied on a scratch copy, then reverted). No new held lines; no check, threshold or
+fixture changed.

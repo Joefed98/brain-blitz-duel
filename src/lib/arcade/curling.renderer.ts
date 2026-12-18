@@ -1536,10 +1536,13 @@ export function drawCurlingFinishV5(ctx: CanvasRenderingContext2D, s: CurlingSta
   const fade = (a: number, b: number) => (still ? 1 : Math.max(0, Math.min(1, (t - a) / (b - a))));
   const out = curlEndOutcome(s);
   pillV5(ctx, 12, 12, `STONE ${Math.min(CURLING_STONES, Math.max(1, s.thrown))}/${CURLING_STONES}`);
+  // The END chip and the RUN BANKED pill come in solid, each with its words, rising a few px into place: never a
+  // see-through pill (a half-faded dark pill over the white ice reads as an empty grey one).
+  const rise = (k: number) => (1 - k) * (1 - k) * 8;
   const chipA = fade(400, 700);
   if (chipA > 0) {
     const text = out.kind === "win" ? `${out.counting.length} COUNTING` : out.kind === "red" ? "RED HOLDS SHOT" : "HOUSE EMPTY";
-    pillV5(ctx, 130, 12, text, { small: "END", tone: out.kind === "win" ? "gold" : out.kind === "red" ? "bad" : "dark", alpha: chipA });
+    pillV5(ctx, 130, 12 + rise(chipA), text, { small: "END", tone: out.kind === "win" ? "gold" : out.kind === "red" ? "bad" : "dark" });
   }
   if (out.kind === "win" && shotAt && t > 500 && t < 2600) {
     const a = still ? 1 : fade(500, 800) * (1 - Math.max(0, Math.min(1, (t - 2200) / 400)));
@@ -1560,7 +1563,6 @@ export function drawCurlingFinishV5(ctx: CanvasRenderingContext2D, s: CurlingSta
   if (bankA > 0) {
     const line = out.kind === "win" ? `${out.counting.length} counting · end won` : out.kind === "red" ? "red holds shot" : "house empty";
     ctx.save();
-    ctx.globalAlpha = bankA;
     ctx.font = FONT(12);
     const kw = ctx.measureText("RUN BANKED").width + 12 * 0.12 * 10;
     ctx.font = FONT(12, 700);
@@ -1568,7 +1570,7 @@ export function drawCurlingFinishV5(ctx: CanvasRenderingContext2D, s: CurlingSta
     const w = 32 + kw + 10 + lw;
     const h = 34;
     const x = CURLING_W / 2 - w / 2;
-    const y = CURLING_H_V5 - 22 - h;
+    const y = CURLING_H_V5 - 22 - h + rise(bankA);
     ctx.fillStyle = "rgba(9,13,26,0.86)";
     ctx.strokeStyle = "rgba(226,192,122,0.55)";
     ctx.lineWidth = 1;

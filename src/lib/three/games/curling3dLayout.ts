@@ -94,7 +94,9 @@ export function curl3dPose(s: CurlingState, aspect: number, startX: number): Cam
     const k = smooth((s.travelTicks / 60 - 0.9) / (2.3 - 0.9));
     return {
       eye: [p[0] + lerp(2.5, 0.2, k), lerp(1.45, 1.0, k), p[2] - lerp(3.3, 2.6, k)],
-      target: [p[0] - lerp(0.25, 0.1, k), lerp(0.25, 0.1, k), p[2] + lerp(-0.35, 5, k)],
+      // Aimed 0.4 m to the stone's far side (the gallery's 0.25) so Captain Joulz's trailing boot stays inside the
+      // frame through the slide (Joe's review of #764); the ease behind the stone after the release is the gallery's.
+      target: [p[0] - lerp(0.4, 0.1, k), lerp(0.25, 0.1, k), p[2] + lerp(-0.35, 5, k)],
       up: [0, 1, 0],
       fovY: aspect < 0.6 ? 54 : 46,
       near,

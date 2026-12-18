@@ -13,7 +13,7 @@
  *   loss-bNN  (a burst) every stone drawn to the house's near side 1.5 m out: the reds holding shot ringed red, your stones dimmed, then RUN BANKED.
  *
  *   bun scripts/shots/curling-v5-shots.ts --url=http://127.0.0.1:5191 [--out=…] [--sizes=390x844,375x667]
- *       [--modes=3d,2d] [--level=easy|normal|hard|expert] [--scenes=aim,sweep,red,win,loss]
+ *       [--modes=3d,2d] [--level=easy|normal|hard|expert] [--scenes=aim,sweep,red,win,loss] [--slide-ms=100,500,…]
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,6 +29,8 @@ const SIZES = (opt("sizes") ?? "390x844,375x667").split(",").map((s) => s.split(
 const MODES = (opt("modes") ?? "3d,2d").split(",");
 const LEVEL = opt("level") ?? "normal";
 const SCENES = (opt("scenes") ?? "aim,sweep,red,win,loss").split(",");
+/** The slide strip's moments (ms after Throw): the mockup strip's, or `--slide-ms=…` (e.g. the release window's). */
+const SLIDE_MS = (opt("slide-ms") ?? "100,500,900,1400,2200,4600").split(",").map(Number);
 mkdirSync(OUT, { recursive: true });
 
 const WORLD_H = curlingWorldHFor(5);
@@ -171,7 +173,7 @@ async function scene(name: string, w: number, h: number, mode: string): Promise<
     await step(500);
     await page.getByRole("button", { name: "Throw" }).click();
     let at0 = 0;
-    for (const ms of [100, 500, 900, 1400, 2200, 4600]) {
+    for (const ms of SLIDE_MS) {
       await page.clock.runFor(ms - at0);
       at0 = ms;
       await page.waitForTimeout(600);
