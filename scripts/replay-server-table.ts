@@ -47,6 +47,7 @@ import { replayPoolRun } from "../src/lib/duel/pool";
 import { replayCurlingRun } from "../src/lib/duel/curling";
 import { replayBlockfallRun } from "../src/lib/duel/blockfall";
 import { replayAlleyRollRun } from "../src/lib/duel/alleyroll";
+import { replayRummyRun } from "../src/lib/duel/rummy";
 
 export interface ServerReplay {
   score: number;
@@ -78,6 +79,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   pyramid: (p, a) => replayPyramidRun(p.seed, a, p.pyramidRev),
   golfsol: (p, a) => replayGolfSolRun(p.seed, a, p.golfSolRev),
   muggins: (p, a) => replayMugginsRun(p.seed, a, p.mugginsRev),
+  rummy: (p, a) => replayRummyRun(p.seed, a, p.rummyRev, (p as { level?: string | null }).level),
   rally: (p, a) => replayRallyRun(p.seed, a, p.rallyRev),
   slice: (p, a) => replaySliceRun(p.seed, a, p.sliceRev),
   bubble: (p, a) => replayBubbleRun(p.seed, a, p.bubbleRev, (p as { level?: unknown }).level),

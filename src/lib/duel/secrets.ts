@@ -81,6 +81,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fivehands: [],
   pyramid: [],
   golfsol: [],
+  rummy: [],
   muggins: [],
   // Sports: the seed (and Minigolf's pars) lay out the course; every run is replayed on the server.
   minigolf: [],

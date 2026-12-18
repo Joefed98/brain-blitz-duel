@@ -705,6 +705,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { rows: 9, cards: 45, stock: 7, passes: 1, glow: false, kings: "3", deals: "hardest", hints: "none", speedFullS: 42, pairsFull: 21 }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
     },
   },
+  // Rummy Rush (Dec 2026, rummyRev 1): a mirror of RUMMY_LEVELS (src/lib/arcade/cards/rummyLevels.ts), which the sim
+  // reads; rummy-check proves the two the same and replays every level's witness lines to 200.
+  rummy: {
+    levels: {
+      easy: { settings: { seconds: 120, discard: true, dealTurns: "1-7", quickFull: 10, quickZero: 36, speedFullS: 60, melds: "shown" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
+      hard: { settings: { seconds: 75, discard: true, dealTurns: "9-12", quickFull: 12, quickZero: 30, speedFullS: 40, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
+      expert: { settings: { seconds: 60, discard: false, dealTurns: "1-12", quickFull: 12, quickZero: 28, speedFullS: 35, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
+    },
+  },
   // Coral Pop (the Strategy overhaul, stage 3): colours, reef bubbles (chests included), shots between descents and
   // the aim trail's reach (2 two bounces, 1 one bounce, 0 short). Played on bubbleRev 12; the sim keeps the same
   // numbers frozen with the stamp (BUB_LEVELS in src/lib/arcade/bubble.ts; bubble-levels-check proves they agree).

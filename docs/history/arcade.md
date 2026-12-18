@@ -1124,6 +1124,22 @@
   full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
   input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 
+## Rummy Rush, the second half (18 Dec 2026)
+
+- **Rummy Rush** (`rummy`, `rummyRev` 1, Cards & Board) registered: catalogue, arcade group, desktop mode, mood, motif,
+  identity, moment name, game guide, tile and poster, levels (Easy 120 s / Normal 90 / Hard 75 / Expert 60 stock only),
+  sounds on library recordings (seven `rummy.*` slots want Joe's files), the arcade standard's entry and roster line.
+  Built to the signed gallery (`docs/mockups/rummyrush-gallery/` on the Cards & Board table): tagged meld spreads, the
+  RUMMY! and buzzer finishes on the felt before RUN BANKED, and a reveal that draws the run from the stored turn log
+  (`extra.turnLog`, display only). rummy-check proves every bank deal at every level reaches 200 through
+  `generatePuzzle` and `gradeSubmission` (713). Page: `docs/arcade-standard/rummy.md`.
+- Joe's fixes after the sign-off (18 Dec 2026; never dealt live, so no new stamp): every bank deal opens with a meld on
+  the table (the bank rebuilt from 4200 candidates; 752 lines proved at 200), the buzzer's leftovers ringed as strongly as
+  the gallery's, and the table fills the play space edge to edge (fillSlot, `rummyGeom(h)` growing the cards with the
+  slot's height). Puzzle seeds above a level's deal count are mixed before picking a deal. Approved count lines:
+  category-pool-check (29 arcade, 75 active), round-max-check (RAISED + `rummy`), practice-switch-check (Cards & Board
+  + Rummy Rush); deal-identity fixture: Rummy Rush's 116 deals added, every other entry unchanged.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**

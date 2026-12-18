@@ -90,7 +90,7 @@ const BRIEF: Record<string, string[]> = {
   // Pyramid and Golf Solitaire joined on 2 Nov 2026; Muggins registered but practice only (Joe's decision). Pyramid shown
   // as Thirteen and Golf Solitaire retired to practice on 3 Nov 2026 (the Cards & Board batch).
   // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic.
-  cards: ["Free Cell", "Mahjong Solitaire", "Summit", "Five Hands"],
+  cards: ["Free Cell", "Mahjong Solitaire", "Summit", "Five Hands", "Rummy Rush"],
   // Strategy split from Action on 1 Nov 2026 (Coral Pop, Gemstone, Ball Tracker, Tilt, Rainbow Bridge, High Rise moved).
   // Ricochet back from retirement as the ninja wall-climb (ricoRev 2, 1 Nov 2026), and Bastion back in rooms (bastionRev 2), in Action.
   // Ricochet is shown as Moon Climb since 3 Nov 2026 (ricoRev 3), and Bastion as Iron Wall.

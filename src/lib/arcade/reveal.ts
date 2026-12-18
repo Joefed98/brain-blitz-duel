@@ -23,6 +23,7 @@ import { fhCoreFullFor } from "./cards/fiveHands";
 import { fcCardsFor, fcCoreUnitsFor } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
+import { rummyArrange, rummyCardPoints } from "./cards/rummy";
 import { arcadeStdParts } from "./standard";
 import { revealStdParts } from "./revealStdParts";
 import { bubStdCleared, type BubState } from "./bubble";
@@ -249,6 +250,23 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < 75 ? "crash" : "time",
   }),
+  // Rummy Rush (Dec 2026): the replay's run (cards in melds, turns, the clock, draws from the pile).
+  rummy: (r, s) => {
+    const state = r["state"] as { rest?: number[] } | undefined;
+    const melded = Math.min(7, n(r, "melded"));
+    const left = b(r, "out") ? 0 : (state?.rest ?? []).filter((c) => !rummyArrange(state?.rest ?? []).melds.flat().includes(c)).reduce((a, c) => a + rummyCardPoints(c), 0);
+    const pile = n(r, "pileDraws");
+    return {
+      axis: { value: melded, max: 7, label: "Cards in melds" },
+      lines: [b(r, "out") ? `Out in ${n(r, "turns")} turns · ${sec(n(r, "finishSeconds"))} · ${pile} from the pile → ${s}` : `${melded} of 7 melded at the buzzer · ${left} pts left → ${s}`],
+      tiles: [
+        { label: "Melded", value: `${melded}/7` },
+        { label: "Turns", value: String(n(r, "turns")) },
+        b(r, "out") ? { label: "Out in", value: sec(n(r, "finishSeconds")) } : { label: "Left", value: `${left} pts` },
+      ],
+      outcome: b(r, "out") ? "finish" : "time",
+    };
+  },
   muggins: (r, s) => ({
     axis: { value: n(r, "points"), max: MG_CORE_FULL, label: "Muggins points" },
     lines: [`${n(r, "points")} points (full at ${MG_CORE_FULL}) → ${s}`],

@@ -27,6 +27,7 @@ import { NO_LOOK, type GameLook } from "@/lib/arcade/skins/look";
 import { drawRacingArt } from "@/lib/arcade/racing.renderer";
 import { freecellArt } from "@/lib/arcade/cards/freecell.renderer";
 import { tripeaksArt } from "@/lib/arcade/cards/tripeaks.renderer";
+import { drawRummy } from "@/lib/arcade/cards/rummy.renderer";
 import { pokerSquaresArt } from "@/lib/arcade/cards/pokerSquares.renderer";
 import { fiveHandsArt } from "@/lib/arcade/cards/fiveHands.renderer";
 import { ninjaArtGameFor } from "@/lib/arcade/ricochetNinja.renderer";
@@ -106,6 +107,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   ricochet: (p) => (isNinjaRev(rev(p, "ricoRev")) ? ninjaArtGameFor(rev(p, "ricoRev"), (p as { level?: unknown }).level).draw : ricoGame.draw) as Draw,
   pyramid: (_p, look) => ((ctx, s, size) => withCardsLook(look, () => pyramidArt.draw(ctx, s, size))) as Draw,
   golfsol: () => golfSolArt.draw as Draw,
+  rummy: (_p, look) => ((ctx, s, size) => withCardsLook(look, () => drawRummy(ctx, s as never, size))) as Draw,
   muggins: () => mugginsArt.draw as Draw,
   curling: (_p, look) => ((ctx, s) => drawCurling(ctx, s, null, look)) as Draw,
   blockfall: () => blockfallArt.draw as Draw,

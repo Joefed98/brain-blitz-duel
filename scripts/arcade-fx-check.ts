@@ -124,6 +124,7 @@ const { fiveHandsArt } = await import("../src/lib/arcade/cards/fiveHands.rendere
 const { pyramidArt } = await import("../src/lib/arcade/cards/pyramid.renderer");
 const { golfSolArt } = await import("../src/lib/arcade/cards/golfSol.renderer");
 const { mugginsArt } = await import("../src/lib/arcade/cards/muggins.renderer");
+const { rummyArtGame } = await import("../src/lib/arcade/cards/rummy.renderer");
 const { blockfallArtGame } = await import("../src/lib/arcade/blockfall.renderer");
 const { alleyRollArt } = await import("../src/lib/arcade/alleyroll.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
@@ -197,6 +198,8 @@ const GAMES: Record<string, AnyGame> = {
   pyramid: pyramidArt as AnyGame,
   golfsol: golfSolArt as AnyGame,
   muggins: mugginsArt as AnyGame,
+  // Rummy Rush (rummyRev 1, Dec 2026): the table's own finishes, no success-layer events (a refused tap puffs).
+  rummy: rummyArtGame() as AnyGame,
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026.
   // Blockzone (blockfallRev 2, 3 Nov 2026), the stamp rooms deal.
   blockfall: blockfallArtGame(undefined, 2) as AnyGame,
@@ -627,6 +630,7 @@ if (FIRST_PART) {
       (s) => ({ ...s, bigs: s.bigs + 1, points: s.points + 15, lastScore: 15 }),
       (s) => ({ ...s, ended: 1 }),
     ],
+    rummy: [],
     // Blockfall: two rows at once, then four, then the core's full lines.
     blockfall: [
       (s) => ({ ...s, lines: s.lines + 2, doubles: s.doubles + 1, cleared: [20, 21], clearTick: s.tick }),

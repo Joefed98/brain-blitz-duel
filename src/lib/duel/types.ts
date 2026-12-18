@@ -105,7 +105,8 @@ export type PuzzleType =
   | "fences"
   | "fillomino"
   | "bridges"
-  | "kakuro";
+  | "kakuro"
+  | "rummy";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -438,6 +439,10 @@ export interface NumberHuntPuzzleData {
   ascendRev?: number;
 }
 
+// Rummy Rush (Dec 2026, rummyRev 1): its stored puzzle lives beside its replay.
+import type { RummyPuzzleData } from "./rummy";
+export type { RummyPuzzleData };
+
 export type PuzzleData =
   | WordsmithPuzzleData
   | TargetNumberPuzzleData
@@ -542,7 +547,8 @@ export type PuzzleData =
   | PoolPuzzleData
   | CurlingPuzzleData
   | BlockfallPuzzleData
-  | AlleyRollPuzzleData;
+  | AlleyRollPuzzleData
+  | RummyPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**

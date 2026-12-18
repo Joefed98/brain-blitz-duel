@@ -74,6 +74,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   ricochet: ["#4628DE", "#301C99", "#140B3E"],
   rings: ["#653C90", "#452962", "#1C1128"],
   rooftop: ["#912C2C", "#631E1E", "#290C0C"],
+  rummy: ["#912C2C", "#631E1E", "#290C0C"],
   safe: ["#145A4E", "#0D3D35", "#061916"],
   shikaku: ["#145A4E", "#0D3D35", "#061916"],
   skyline: ["#714614", "#4C2F0E", "#201406"],

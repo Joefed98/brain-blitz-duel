@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
+| game event | 44 | 0 | 1073 | 1117 |
 | music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 212 | 1 | 1716 | 1929 |
 
 ## Silent and placeholder cues
 
@@ -643,6 +643,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `music.rooftop` | Rooftop Run (retired, practice): none |  | loop | silent | none | 60000 | music | `music_rooftop` |
 
+### Rummy Rush
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `rummy.signature` | Rummy Rush: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `rummy.signature` |
+| `rummy.finish` | Rummy Rush: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rummy.finish` |
+
 ### Spacewalk
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -847,6 +854,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Ringer | arcade | practice only | music_alleyroll | `music_alleyroll` |
 | Roofbound | arcade | yes | music_flip | `music_flip` |
 | Rooftop Run | arcade | practice only | **none** | `music_rooftop` |
+| Rummy Rush | arcade | yes | **none** | `music_rummy` |
 | Scrumper | arcade | practice only | music_snip | `music_snip` |
 | Slice | arcade | practice only | music_slice | `music_slice` |
 | Spacewalk | arcade | yes | music_cross | `music_cross` |
@@ -2773,6 +2781,18 @@ Grouped by game or screen.
 | `flip.flipDown` | Roofbound: Gravity flips and the runner drops to the floor (flipRev 11–13; Joe's file to come) [arcade.md] |  | 10–30 | recorded sound | `arc_gravity_flip` (shared) | 300 | game event | `flip.flipDown` |
 | `music.flip` | Roofbound: music_flip |  | loop | recorded sound | `music_flip` | loop | music | `music_flip` |
 
+### Rummy Rush
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `rummy.draw` | Rummy Rush: A card drawn from the stock or the discard pile (library: cards_deal) [arcade.md] |  | 5–15 | recorded sound | `rummy.draw` | 220 | game event | `rummy.draw` |
+| `rummy.discard` | Rummy Rush: A card thrown on the discard pile (library: cards_place) [arcade.md] |  | 5–15 | recorded sound | `rummy.discard` | 300 | game event | `rummy.discard` |
+| `rummy.meld` | Rummy Rush: A discard that lifts the cards in melds (library: tripeaks_peak) [arcade.md] |  | 0–6 | recorded sound | `rummy.meld` | 998 | game event | `rummy.meld` |
+| `rummy.invalid` | Rummy Rush: A tap refused (a discard before drawing, the pile's card thrown straight back, Expert's pile) (library: cards_invalid) [arcade.md] |  | 0–10 | recorded sound | `rummy.invalid` | 434 | game event | `rummy.invalid` |
+| `rummy.out` | Rummy Rush: RUMMY!: all seven in melds, out (library: freecell_win) [arcade.md] |  | 0–1 | recorded sound | `rummy.out` | 1362 | game event | `rummy.out` |
+| `rummy.buzzer` | Rummy Rush: The buzzer or an empty stock, short of out (library: moment.cards.stuck) [arcade.md] |  | 0–1 | recorded sound | `rummy.buzzer` | 996 | game event | `rummy.buzzer` |
+| `rummy.shuffle` | Rummy Rush [cards-solitaire.md] |  | 5–40 (per move) | recorded sound | `rummy.shuffle` | 1093 | game event | `rummy.shuffle` |
+
 ### Scrumper
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -4661,6 +4681,13 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `golfsol.invalid` | effects | `golfsol.invalid` | 434 |
 | `golfsol.clear` | effects | `golfsol.clear` | 1362 |
 | `golfsol.shuffle` | effects | `golfsol.shuffle` | 1093 |
+| `rummy.shuffle` | effects | `rummy.shuffle` | 1093 |
+| `rummy.draw` | effects | `rummy.draw` | 220 |
+| `rummy.discard` | effects | `rummy.discard` | 300 |
+| `rummy.meld` | effects | `rummy.meld` | 998 |
+| `rummy.invalid` | effects | `rummy.invalid` | 434 |
+| `rummy.out` | effects | `rummy.out` | 1362 |
+| `rummy.buzzer` | effects | `rummy.buzzer` | 996 |
 | `muggins.place` | effects | `muggins.place` | 359 |
 | `muggins.score` | effects | `muggins.score` | 484 |
 | `muggins.big` | effects | `muggins.big` | 1122 |

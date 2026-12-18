@@ -524,6 +524,23 @@ export const ARCADE_SCENES: SceneSet = {
     drawCard(c, cardOf(1, 3), 60, 58, 36, 40, { glow: 0.5 });
   }),
 
+  // Rummy Rush: a run of spades spread on its gold-lit mat (the meld), a set of nines below it, one card loose.
+  rummy: canvasScene((c) => {
+    cardsTable(c);
+    c.save();
+    c.fillStyle = "rgba(255,205,90,0.16)";
+    c.strokeStyle = "rgba(255,226,150,0.85)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.roundRect(4, 4, 74, 50, 7);
+    c.fill();
+    c.stroke();
+    c.restore();
+    [4, 5, 6, 7].forEach((rank, k) => drawCard(c, cardOf(0, rank), 8 + k * 14, 9, 28, 40, { glow: k === 3 ? 0.9 : 0 }));
+    [2, 1, 3].forEach((suit, k) => drawCard(c, cardOf(suit, 9), 8 + k * 14, 60, 28, 40));
+    drawCard(c, cardOf(1, 13), 70, 60, 28, 40);
+  }),
+
   // Muggins: cream dominoes on the baize, a double standing crosswise, the line's ends adding to 15.
   muggins: canvasScene((c) => {
     paintBaize(c, 104, 104);

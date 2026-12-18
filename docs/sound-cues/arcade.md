@@ -231,6 +231,12 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `golfsol.run` | Golf Solitaire | A run reaches five cards without drawing | `correct` (0.7) | 0–5 | 998 ms |
 | `golfsol.invalid` | Golf Solitaire | A tap refused (a card not one away, an empty stock) | `wrong` (0.5) | 0–10 | 434 ms |
 | `golfsol.clear` | Golf Solitaire | All 35 cards cleared | `complete` | 0–1 | 1362 ms |
+| `rummy.draw` | Rummy Rush | A card drawn from the stock or the discard pile (library: cards_deal) | `move` (0.8) | 5–15 | 220 ms |
+| `rummy.discard` | Rummy Rush | A card thrown on the discard pile (library: cards_place) | `place` (0.8) | 5–15 | 300 ms |
+| `rummy.meld` | Rummy Rush | A discard that lifts the cards in melds (library: tripeaks_peak) | `correct` (0.7) | 0–6 | 998 ms |
+| `rummy.invalid` | Rummy Rush | A tap refused (a discard before drawing, the pile's card thrown straight back, Expert's pile) (library: cards_invalid) | `wrong` (0.5) | 0–10 | 434 ms |
+| `rummy.out` | Rummy Rush | RUMMY!: all seven in melds, out (library: freecell_win) | `complete` | 0–1 | 1362 ms |
+| `rummy.buzzer` | Rummy Rush | The buzzer or an empty stock, short of out (library: moment.cards.stuck) | `wrong` (0.6) | 0–1 | 996 ms |
 | `muggins.place` | Muggins | A tile laid that scores nothing | `place` (0.8) | 4–12 | 359 ms |
 | `muggins.score` | Muggins | A tile laid making the ends 5 or 10 | `correct` (0.8) | 1–6 | 484 ms |
 | `muggins.big` | Muggins | A tile laid making the ends 15 or 20 | `correct` (0.8) | 0–3 | 1122 ms |

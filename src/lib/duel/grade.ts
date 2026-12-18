@@ -94,6 +94,7 @@ import {
   decodeFiveHandsRun, decodeFreecellRun, fiveHandsBestColumnPoints, decodePokerSquaresRun, decodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun,
   decodeGolfSolRun, decodeMugginsRun, decodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun,
 } from "./cards";
+import { gradeRummyAnswer, replayRummyRun } from "./rummy";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
@@ -1965,6 +1966,19 @@ function gradeUnderRev(
         claimedScore: decodeGolfSolRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
+      break;
+    }
+    // Rummy Rush (Dec 2026, rummyRev 1): the level's bank deal from the stored seed; the move log is replayed and only that scores.
+    case "rummy": {
+      const replayStart = performance.now();
+      const run = replayRummyRun(puzzle.seed, answer, puzzle.rummyRev, puzzle.level);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      const graded = gradeRummyAnswer(puzzle, answer, run);
+      isCorrect = graded.isCorrect;
+      correctCount = graded.correctCount;
+      score = graded.score;
+      extraDetail = graded.extra;
       break;
     }
     // Muggins (1 Nov 2026): the tiles are dealt from the stored seed and the run replayed; only that scores.
