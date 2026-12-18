@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
 
-import { downhillGameFor, downhillScore, DH_INPUT_LEAN, type DownhillState } from "../../src/lib/arcade/downhill";
+import { downhillGameFor, downhillScore, DH_INPUT_LEAN, DH_W, type DownhillState } from "../../src/lib/arcade/downhill";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { generatePuzzle } from "../../src/lib/duel/generate.server";
 import { withSeededRandom } from "../../src/lib/duel/random";
@@ -72,14 +72,27 @@ const after = (level: Level, kinds: number[], delay: number, from = 300, flat = 
   }
   return { tick: 600 };
 };
-/** The loss: the oracle's line to about two thirds of the course, then a hard lean into the fence until the buzzer. */
+/**
+ * The loss: the oracle's line to about two thirds of the course, then a hard lean into the fence, and just before the
+ * buzzer a lean back off it, so the clock runs out with him slow on the open snow (the gallery's loss), not on the fence.
+ */
 function lossEvents(seed: number): ArcadeInputEvent[] {
   const all = oracle("normal")(seed);
   for (let cut = 1300; cut > 300; cut -= 50) {
     const ev = all.filter((e) => e.t < cut);
     ev.push({ t: cut, k: DH_INPUT_LEAN, a: 64, b: 0, c: 0, d: 0 });
     const s = run(seed, "normal", ev);
-    if (s.ended === 2) return ev;
+    if (s.ended !== 2) continue;
+    let best: { ev: ArcadeInputEvent[]; off: number } | null = null;
+    for (const back of [30, 45, 60, 75]) {
+      for (const a of [-40, -64]) {
+        const e2 = [...ev, { t: s.endTick - back, k: DH_INPUT_LEAN, a, b: 0, c: 0, d: 0 }, { t: s.endTick - back + 40, k: DH_INPUT_LEAN, a: 0, b: 0, c: 0, d: 0 }];
+        const s2 = run(seed, "normal", e2);
+        const off = Math.abs(s2.px / 256 - DH_W / 2);
+        if (s2.ended === 2 && s2.onFence === 0 && (!best || off < best.off)) best = { ev: e2, off };
+      }
+    }
+    return best?.ev ?? ev;
   }
   return [{ t: 1, k: DH_INPUT_LEAN, a: 64, b: 0, c: 0, d: 0 }];
 }
