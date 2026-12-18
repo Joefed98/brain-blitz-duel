@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Contact sheet</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="kit.css" />
+    <style>
+      html,
+      body {
+        overflow: visible;
+        background: #06080f;
+      }
+      #sheet {
+        display: inline-block;
+        padding: 28px 28px 20px;
+        background: #06080f;
+      }
+      #sheet h1 {
+        font-weight: 800;
+        font-stretch: 115%;
+        font-size: 30px;
+        line-height: 36px;
+      }
+      #sheet h1 span {
+        color: var(--fam);
+      }
+      #sheet .lead {
+        font-weight: 600;
+        font-size: 15px;
+        line-height: 21px;
+        color: #b5c6dd;
+        margin: 4px 0 18px;
+        max-width: 1500px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(5, auto);
+        gap: 22px 18px;
+      }
+      figure img {
+        display: block;
+        border-radius: 6px;
+        box-shadow: 0 0 0 1px #1e2640;
+      }
+      figcaption {
+        margin-top: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        line-height: 18px;
+        color: #b5c6dd;
+      }
+      figcaption b {
+        display: block;
+        color: #eef2ff;
+        font-weight: 800;
+        font-size: 15px;
+        line-height: 20px;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/addons/": "/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="sheet"></div>
+    <script type="module">
+      import { FAMILY } from "./kit.js";
+      const q = new URLSearchParams(location.search);
+      const game = q.get("game");
+      const w = +q.get("w");
+      const h = +q.get("h");
+      const g = (await import(`./games/${game}.js`)).default;
+      document.documentElement.style.setProperty("--fam", FAMILY[g.family]);
+      await document.fonts.load("800 30px Archivo");
+      const names = [
+        "start",
+        "play1",
+        "play2",
+        "win",
+        "loss",
+        "reveal",
+        "easy",
+        "normal",
+        "hard",
+        "expert",
+      ];
+      const titles = {
+        start: "Start",
+        play1: "Play",
+        play2: "Play",
+        win: "Win finish",
+        loss: "Loss finish",
+        reveal: "Reveal",
+        easy: "Easy",
+        normal: "Normal",
+        hard: "Hard",
+        expert: "Expert",
+      };
+      const s = document.getElementById("sheet");
+      s.innerHTML = `<h1>${g.name} <span>${g.familyName}</span> · ${w} × ${h}</h1><div class="lead">${g.oneLine}</div><div class="grid">${names
+        .map(
+          (n, i) =>
+            `<figure><img src="../${game}/${w}x${h}/${String(i + 1).padStart(2, "0")}-${n}.png" width="${w}" height="${h}"><figcaption style="width:${w}px"><b>${String(i + 1).padStart(2, "0")} ${titles[n]}</b>${g.captions[n]}</figcaption></figure>`,
+        )
+        .join("")}</div>`;
+      await Promise.all(
+        [...document.images].map((im) =>
+          im.complete ? 0 : new Promise((r) => (im.onload = im.onerror = r)),
+        ),
+      );
+      window.__ready = true;
+    </script>
+  </body>
+</html>
