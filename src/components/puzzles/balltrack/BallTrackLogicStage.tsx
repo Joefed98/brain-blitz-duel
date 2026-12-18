@@ -221,6 +221,8 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
       setFinish("loss");
       return prefersReducedMotion() ? 240 : 1000;
     },
+    // "Out of time" with the count on the board stands in for the shared "At the buzzer" tally (as drawn).
+    replacesTally: true,
   });
 
   const shownRun = run ?? lastRun;

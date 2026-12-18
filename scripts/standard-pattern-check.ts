@@ -17,6 +17,7 @@
  *
  *   bun scripts/standard-pattern-check.ts            (about 20 s)
  */
+import { ringsGearHelp, ringsGearIntro } from "../src/lib/duel/standard/ringsGearText";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
@@ -256,8 +257,9 @@ for (const type of PATTERN_STD_TYPES) {
   pinPreStandard(before);
   ok(old[st.key] === st.live, `${type}: pinned before the standard, ${st.key} ${st.live} (got ${String(old[st.key])})`);
   ok(isPatternStdType(type), `${type}: a pattern standard game`);
-  ok(PUZZLE_INSTRUCTIONS[type].score === patternStdHelp(type), `${type}: the "?" help is the standard's`);
-  ok(INTRO_SCORE[type] === patternStdIntro(type) && PATTERN_STD_INTRO[type].length <= 90 && PATTERN_STD_INTRO[type].includes("{max}") && INTRO_SCORE[type].includes("200"), `${type}: the intro line`);
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Turntable's live help and intro are the gear train's (ringsRev 5).
+  ok(PUZZLE_INSTRUCTIONS[type].score === (type === "rings" ? ringsGearHelp() : patternStdHelp(type)), `${type}: the "?" help is the standard's`);
+  ok((type === "rings" ? INTRO_SCORE[type] === ringsGearIntro() : INTRO_SCORE[type] === patternStdIntro(type)) && PATTERN_STD_INTRO[type].length <= 90 && PATTERN_STD_INTRO[type].includes("{max}") && INTRO_SCORE[type].includes("200"), `${type}: the intro line`);
   ok(grade(fresh as unknown as PuzzleData, "", 0).score === 0, `${type}: a blank answer scores 0`);
 }
 

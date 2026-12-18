@@ -30,5 +30,7 @@ export const THREE_URL_FLAG_GAMES: readonly string[] = [];
  * Ball Tracker (comebacks build 2, 18 Dec 2026; src/lib/three/games/balltrack3d.ts, loaded by ballTrackGate.ts): the
  * walnut board, brass rails, enamel paddles, glass marbles and cups under the DOM paddle buttons; the 2D (SVG) board
  * otherwise.
+ * Turntable (comebacks build 2, 18 Dec 2026; src/lib/three/games/rings3d.ts, loaded by ringsGearGate.ts): the brass gears
+ * on their walnut plate, under the DOM's tap layer, tags and finish words; the 2D (SVG) plate otherwise.
  */
-export const THREE_PUZZLE_GAMES: readonly string[] = ["safe", "balltrack"];
+export const THREE_PUZZLE_GAMES: readonly string[] = ["safe", "balltrack", "rings"];

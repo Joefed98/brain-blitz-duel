@@ -892,6 +892,10 @@ const ENTRIES = {
   "balltrack.go": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/marble.release.mp3", volume: 0.7 },
   "balltrack.marbleIn": { channel: "effects", frequency: 0, ms: 120, url: "/sounds/arc_marble_clink.mp3", volume: 0.7, gapMs: 60 },
   "balltrack.stray": { channel: "effects", frequency: 0, ms: 90, url: "/sounds/arc_wood_knock.mp3", volume: 0.6 },
+  // Turntable's gear train (ringsRev 5, comebacks build 2, 18 Dec 2026): library files reused (no new sound files).
+  "rings.gearPick": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_latch.mp3", volume: 0.5, gapMs: 60 },
+  "rings.gearTurn": { channel: "effects", frequency: 0, ms: 210, url: "/sounds/blockparty.turn.mp3", volume: 0.7, gapMs: 60 },
+  "rings.jewelOn": { channel: "effects", frequency: 0, ms: 120, url: "/sounds/arc_marble_clink.mp3", volume: 0.7, gapMs: 60 },
   "safe.click": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/safe.dialClick.mp3", gapMs: 60 },
   // 15 Nov 2026 (Joe: one sound on opening): the opening's recording, played through the cue so it stands in for the
   // generic lock / correct of that moment; NEW_GAME_SOUNDS on swaps in the placeholder safe.solve.mp3.

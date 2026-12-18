@@ -2222,6 +2222,11 @@ export interface RingsPuzzleData {
   minMoves?: number;
   /** Server-side only: one minimum-length turn order. */
   solution?: number[];
+  /**
+   * ringsRev 5 (the gear train, comebacks build 2, 18 Dec 2026; ringsGear.ts): each ring's dealt position (0 = its jewel
+   * on its mark). The train is the deal's `level`'s; `pattern` and `segments` are unused (0 and []).
+   */
+  start?: number[];
 }
 
 /* ================================= Hover ================================ */

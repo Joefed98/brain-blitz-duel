@@ -45,6 +45,7 @@ export const PERFECT_MOMENTS = {
   push: { name: "On par", kept: false },
   laser: { name: "Every target", kept: false },
   gravity: { name: "Home clean", kept: false },
+  rings: { name: "Lined up", kept: true },
   sudoku: { name: "No pencil", kept: false },
   tower: { name: "Fewest moves", kept: false },
   tubes: { name: "Pure", kept: false },

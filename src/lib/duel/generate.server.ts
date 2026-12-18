@@ -20,6 +20,7 @@ import { dealOperatorGaps, generateOperatorLevel, type OperatorLevelSettings } f
 import { dealLogic2 } from "./logicOverhaul2";
 import { dealRegionsGiven } from "./regionsSizes";
 import { dealKillerSudoku } from "./killerSudoku.server";
+import { dealRingsGears } from "./ringsGear.server";
 import { dealWordNov7 } from "./wordNov7";
 import { dealGameReviewNov15 } from "./gameReviewNov15";
 import { dealPatternNov15 } from "./patternNov15";
@@ -265,6 +266,9 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   // The Logic redesign (14 Dec 2026, killerSudoku.server.ts): Box Six sudokuRev 2, Killer Sudoku (cages with sums), its
   // level's board from the proved bank by the room seed (a layer that reads the deal's level and seed).
   { name: "killerSudoku", deal: dealKillerSudoku },
+  // Comebacks build 2 (18 Dec 2026, ringsGear.server.ts): Turntable ringsRev 5, the gear train at the deal's level, in
+  // place of the concentric rings (the signed gallery, docs/mockups/retired-return-dec-2026/rings/design.md).
+  { name: "ringsGears", deal: dealRingsGears },
   // Apply after the wide Flood replacement. Historical deals keep their original cutoff.
   {
     name: "logicDeadline",

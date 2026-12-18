@@ -4,6 +4,7 @@ import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
 import { killerSudokuHelp, logicStandardHelp } from "./standard/logicText";
 import { BALLTRACK_LOGIC_GOAL, BALLTRACK_LOGIC_HOW, ballTrackLogicHelp } from "./standard/ballTrackText";
+import { RINGS_GEAR_GOAL, RINGS_GEAR_HOW, ringsGearHelp } from "./standard/ringsGearText";
 import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
@@ -1067,7 +1068,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.tiles : PATTERN_STD_HELP.tiles,
     },
-    rings: {
+    // ringsRev 5 (comebacks build 2, 18 Dec 2026): the gear train (standard/ringsGearText.ts); the concentric rings'
+    // words below stay for a check that pins `ringsPreGears`.
+    rings: !dealPinned("ringsPreGears") ? { goal: RINGS_GEAR_GOAL, how: RINGS_GEAR_HOW, score: ringsGearHelp() } : {
       goal: "Turn the rings until every spoke is one colour.",
       how: [
         { action: "Tap a ring,", detail: "then turn it with the arrows." },

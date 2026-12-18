@@ -116,6 +116,7 @@ import { acceptedRects, decodeShikaku, scoreShikaku, shikakuCovered, shikakuHeig
 import { decodeBulbs, lightUpStatus, scoreLightUp } from "./lightUp";
 import { decodeBallTrackRun, replayBallTrackRun } from "./ballTrack";
 import { btlDealOf, replayBtl } from "./ballTrackLogic";
+import { gearDealOf, gearTrain, replayGear } from "./ringsGear";
 import { scoreTrail, trComplete, trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid } from "./numberPyramid";
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
@@ -1236,6 +1237,30 @@ function gradeUnderRev(
       break;
     }
     case "rings": {
+      // ringsRev 5 (comebacks build 2, 18 Dec 2026): the gear train. The turns, Undo and Reset are replayed against the
+      // stored deal (ringsGear.ts); the standard grader (pattern.server.ts) turns these facts into the score. The
+      // concentric rings (ringsRev 4 and before) below are unchanged.
+      const gear = gearDealOf(puzzle);
+      if (gear) {
+        const r = replayGear(gear, answer, latestTapMs(timeLimitMs, receivedMsRemaining));
+        const rings = gearTrain(gear.level).rings.length;
+        isCorrect = r.solved;
+        correctCount = r.onMarks;
+        // Speed counts from the solving turn's own time (the finish never costs time), held to the receipt.
+        storedMs = r.solvedAtMs !== null ? Math.min(ms, clamp(timeLimitMs - r.solvedAtMs, 0, timeLimitMs)) : ms;
+        score = r.solved ? 150 : 0;
+        extraDetail = {
+          gears: 1,
+          solved: r.solved,
+          moves: r.turns,
+          par: gear.par,
+          onMarks: r.onMarks,
+          dealOnMarks: r.dealOnMarks,
+          rings,
+          landedAt: r.landedAt,
+        };
+        break;
+      }
       // Turns are replayed with the same middle-to-outer link the player saw.
       const replay = replayRings(puzzle.segments, puzzle.pattern, decodeRingTaps(answer));
       isCorrect = replay.solved;

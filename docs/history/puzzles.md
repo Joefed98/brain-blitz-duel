@@ -287,6 +287,19 @@
   replay and score as before (`comebacks-legacy-check`, recorded on main). 3D board on `src/lib/three`
   (`games/balltrack3d.ts`), 2D SVG as the fallback; out of `RETIRED_TYPES`, the arcade Strategy group and the retired
   motifs; migration `20261218090000_comebacks_build_2.sql` updates the server's retired-games mirror (29, 225 stars).
+- **Comebacks build 2: Turntable returns as a gear train** (18 Dec 2026, Joe's signed-off gallery in draft #754,
+  `docs/mockups/retired-return-dec-2026/rings/`; build sheets and every difference in `docs/mockups/comebacks-build-2/rings/`):
+  `ringsRev` 5 (`src/lib/duel/ringsGear.ts`). A walnut plate of 3 to 6 meshed brass rings (big rings 8 positions,
+  pinions 4); a turn moves the picked ring one step and its neighbours one of their own steps the other way; every jewel
+  on its mark finishes. Par is the exact fewest turns by breadth-first search over every position; the server deals a
+  start exactly par away (`ringsGear.server.ts`, the `ringsGears` deal layer) and replays the `l/r` turns of the answer.
+  Score: finish 150 + par 30 + speed 20 (full within 25 s of 60 s); unfinished at most 120 + 10 for early jewels (130).
+  Levels Easy (shortest-path hint), Normal, Hard, Expert (a locked ring). `turntable-gears-check` proves every deal on
+  every level solvable at exact par and a flawless play 200, unfinished at most 130. The design-page fixes: walnut
+  marquetry fans in the bare corners, still rings under a lighter veil (0.22). 3D plate on `src/lib/three`
+  (`games/rings3d.ts`), 2D SVG as the fallback. Older rounds (`ringsRev` ≤ 4, the concentric rings) replay and grade as
+  before (`comebacks-legacy-check`; the `ringsPreGears` deal pin keeps the checks written for them on the old deal).
+  Out of `RETIRED_TYPES`; the migration's mirror is now 28 retired, 228 stars.
 
 ## From the Rules section: old rule 6 (Finish rule), replaced in CLAUDE.md on 17 Dec 2026
 

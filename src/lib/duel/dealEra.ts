@@ -290,6 +290,11 @@ export const DEAL_PINS = {
    * puzzle on btRev 11 (comebacks build 2, 18 Dec 2026). Checks written for the arcade stamps pin it.
    */
   balltrackPreLogic: { texts: true },
+  /**
+   * ringsGear.server.ts: Turntable as five concentric rings and a link legend (ringsRev 4 and before), before it came
+   * back as a gear train on ringsRev 5 (comebacks build 2, 18 Dec 2026). Checks written for the older stamps pin it.
+   */
+  ringsPreGears: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

@@ -1885,6 +1885,16 @@ const tentsSummary: SummaryBuilder = (result, puzzle) => {
 
 const ringsSummary: SummaryBuilder = (result, puzzle) => {
   if (puzzle.type !== "rings") return { summary: "—", detail: [] };
+  // ringsRev 5 (the gear train, comebacks build 2): turns against par, or the jewels on their marks.
+  if (result.extra?.["gears"] === 1) {
+    const x = result.extra ?? {};
+    const turns = Number(x["moves"] ?? 0);
+    const par = Number(x["par"] ?? puzzle.par ?? 0);
+    return {
+      summary: result.is_correct ? `Lined up in ${turns} turns (par ${par}), ${seconds(elapsedMs(result, puzzle))}` : `${Number(x["onMarks"] ?? 0)} / ${Number(x["rings"] ?? 0)} jewels on their marks`,
+      detail: [result.is_correct && turns <= par ? "Lined up at par" : `${turns} turns standing`],
+    };
+  }
   const moves = Number(result.extra?.["moves"] ?? 0);
   const min = Number(result.extra?.["minMoves"] ?? puzzle.minMoves ?? 0);
   const aligned = Number(result.extra?.["aligned"] ?? 0);

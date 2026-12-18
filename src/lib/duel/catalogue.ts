@@ -89,7 +89,8 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   // Joe's decision (13 Nov 2026): nine more, out of the app with the rest.
   "stroop",
   "tiles",
-  "rings",
+  // Turntable came back on 18 Dec 2026 (comebacks build 2) as the gear train (ringsRev 5); its rounds on ringsRev ≤ 4
+  // replay and grade as before.
   "lightsout",
   "stopwatch",
   "slice",

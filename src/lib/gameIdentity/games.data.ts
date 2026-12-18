@@ -36,6 +36,7 @@ export const GAME_IDENTITY_DATA = {
   iceslide: { finish: "The ice shatters", finishGap: null, has: "wall tap", feel: null, overcharge: "no", note: null },
   push: { finish: "Kit moment", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   laser: { finish: "Solve payoff", finishGap: null, has: "\"1 gem dark\" near miss", feel: null, overcharge: "no", note: null },
+  rings: { finish: "Lined up!: every jewel meets its mark, a light sweep under the gold edge", finishGap: null, has: "the ×2 pinion tags, \"one more\" near miss", feel: null, overcharge: "no", note: "ringsRev 5: back as the gear train (comebacks build 2, 18 Dec 2026)" },
   gravity: { finish: "Kit win", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   sudoku: { finish: "Lines turn gold from the last cell", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   tower: { finish: "Tower stacks gold", finishGap: null, has: "\"3 moves off\" near miss", feel: null, overcharge: "no", note: null },

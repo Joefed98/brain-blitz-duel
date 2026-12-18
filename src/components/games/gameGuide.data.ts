@@ -43,7 +43,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   pairmatch: {"goal":"Find all fifteen pairs.","how":["Tap two cards to turn them over.","A match stays up; a miss flips back (tap another card to skip the wait).","Remember where each card was."]},
   flood: {"goal":"Flood the whole board with one colour.","how":["Tap a colour to repaint your region.","Your region grows into touching cells of it.","You start from the top-left corner."]},
   tiles: {"goal":"Swap tiles to rebuild the colour gradient.","how":["Tap a tile, then another, to swap them (or drag one onto the other).","Read the colours: they get lighter or darker, and shift hue, across the board.","A tile in its right place locks (dotted), as the four corners are."]},
-  rings: {"goal":"Turn the rings until every spoke is one colour.","how":["Tap a ring, then turn it with the arrows.","The legend shows which rings turn together.","A strobe dot lights for each finished spoke."]},
+  rings: {"goal":"Turn the rings until every jewel meets its mark.","how":["Tap a ring, then turn it with Left or Right.","Only the rings it touches (dashed) turn, the other way.","A small pinion turns twice as far."]},
   hover: {"goal":"Fly through the barrier gaps.","how":["Tap to hover up; let go to drop.","Tight gates: thread them, centre for more.","Star chains: sweep them; shields take a crash."]},
   swerve: {"goal":"Collect coins while dodging the blocks.","how":["Tap left or right to swerve one lane across five lanes.","Hit a block and the run ends.","Every coin speeds the course up a little."]},
   skyline: {"goal":"Stack blocks as high as you can.","how":["Tap to drop the sliding block on the tower.","Perfect drops in a row build a streak.","3 lives: a miss costs one; the run goes on."]},

@@ -39,7 +39,7 @@ export const MOODS: readonly Mood[] = [
     id: "shapes",
     title: "Shapes and spaces",
     line: "Pattern puzzles",
-    games: ["unblock", "laser", "flow", "blockparty", "pipes", "iceslide", "push", "gravity"],
+    games: ["unblock", "laser", "flow", "blockparty", "pipes", "iceslide", "push", "gravity", "rings"],
   },
   {
     id: "words",
