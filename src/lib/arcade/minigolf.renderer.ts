@@ -1523,13 +1523,39 @@ function paintSceneRedrawn(ctx: CanvasRenderingContext2D, view: ArenaSceneView, 
 
 /* ================================= Frames ================================= */
 
-const holeCache: { key: string; canvas: HTMLCanvasElement | OffscreenCanvas | null } = { key: "", canvas: null };
+/**
+ * The painted holes, most recent first. Three are kept (golfRev 5 draws its plan picture at its own fixed scale beside
+ * the course view's, so neither repaints the other's every frame; display only).
+ */
+const holeCache: { key: string; canvas: HTMLCanvasElement | OffscreenCanvas }[] = [];
+const HOLE_CACHE_SIZE = 3;
+/** A fixed paint scale for the hole picture while set (golfRev 5's plan: it animates its size; display only). */
+let holeScaleOverride: number | null = null;
+
+/** Draws `fn` with the hole picture painted at a fixed `scale` (and so cached once), whatever the transform. */
+export function withMinigolfHoleScale<T>(scale: number, fn: () => T): T {
+  const was = holeScaleOverride;
+  holeScaleOverride = scale;
+  try {
+    return fn();
+  } finally {
+    holeScaleOverride = was;
+  }
+}
 
 function cachedHole(ctx: CanvasRenderingContext2D, h: MgHole, seed: number): CanvasImageSource | null {
   const m = ctx.getTransform();
-  const scale = Math.max(0.5, Math.min(4, Math.hypot(m.a, m.b)));
+  const scale = holeScaleOverride ?? Math.max(0.5, Math.min(4, Math.hypot(m.a, m.b)));
   const key = `${h.rev ?? 1}:${h.holeId ?? ""}:${seed}:${h.index}:${scale.toFixed(3)}${L.world ? `:${L.world}${neonCourseCacheTag()}` : courseArtKey()}${spriteTurn() ? ":up" : ""}`;
-  if (holeCache.key === key && holeCache.canvas) return holeCache.canvas;
+  const at = holeCache.findIndex((e) => e.key === key);
+  if (at >= 0) {
+    const hit = holeCache[at]!;
+    if (at > 0) {
+      holeCache.splice(at, 1);
+      holeCache.unshift(hit);
+    }
+    return hit.canvas;
+  }
   const w = Math.ceil(MINIGOLF_W * scale);
   const hh = Math.ceil(MINIGOLF_H * scale);
   let canvas: HTMLCanvasElement | OffscreenCanvas | null = null;
@@ -1544,8 +1570,8 @@ function cachedHole(ctx: CanvasRenderingContext2D, h: MgHole, seed: number): Can
   if (!canvas || !c2) return null;
   c2.scale(scale, scale);
   paintMinigolfHole(c2, h, seed & 1023);
-  holeCache.key = key;
-  holeCache.canvas = canvas;
+  holeCache.unshift({ key, canvas });
+  holeCache.length = Math.min(holeCache.length, HOLE_CACHE_SIZE);
   return canvas;
 }
 

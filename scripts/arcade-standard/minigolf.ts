@@ -8,6 +8,12 @@
  * golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026; rooms deal it): the same four parts on the proven hole bank at four
  * levels; its perfect runs are composed courses' witnesses (scripts/minigolf-holes-bank.ts playCourseV3) at every level
  * through the server's replay. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Crazy Golf overhaul).
+ *
+ * golfRev 5 (the signed Sports redesign, gallery #715, Dec 2026; rooms deal it): the same four parts, par from the
+ * realistic elite's score, the landing pads and shortcuts; Under par and Speed on each level's own figures
+ * (MG_V5_FIGURES). Its perfect runs are dealt courses' golfRev 5 witnesses (scripts/minigolf-holes-bank-v5.ts
+ * playCourseV5) at every level through the server's replay. The entry moves to golfRev 5 as the brief asks (each new
+ * stamp's entry); the roster line in arcade-standard-check is held for Joe (docs/sports-build-dec-2026/check-lines.md).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { readFileSync } from "node:fs";
@@ -37,6 +43,9 @@ import { pickMinigolfHoles } from "../../src/lib/duel/sports.server";
 import { MG_LEVEL_NAMES, MINIGOLF_REV_D6, MINIGOLF_STD_SPEC_V4 } from "../../src/lib/arcade/minigolf"; // Changed with Joe's approval, 27 Nov 2026 (D6): golfRev 4
 import { encodeSportsRun } from "../../src/lib/arcade/sportsKit";
 import { playCourseV3, WITNESS_FILE, type WitnessFile } from "../minigolf-holes-bank";
+import { MINIGOLF_REV_SIG, MINIGOLF_STD_SPEC_V5 } from "../../src/lib/arcade/minigolf";
+import { pickMinigolfHolesV5 } from "../../src/lib/duel/sports.server";
+import { playCourseV5, WITNESS_FILE_V5 } from "../minigolf-holes-bank-v5";
 import type { StdEntry } from "./entry";
 
 const witness = JSON.parse(readFileSync(new URL("../fixtures/minigolf-witness.json", import.meta.url), "utf8")) as Record<string, string>;
@@ -81,17 +90,37 @@ function perfectV3() {
     }
   return out;
 }
+/** golfRev 5's perfect runs: dealt courses (pickMinigolfHolesV5) on their witnesses, at every level. */
+function perfectV5() {
+  const w = JSON.parse(readFileSync(WITNESS_FILE_V5, "utf8")) as WitnessFile;
+  const out = [];
+  for (const level of MG_LEVEL_NAMES)
+    for (let n = 0; n < 12; n++) {
+      let x = (n * 7919 + MG_LEVEL_NAMES.indexOf(level) * 104729 + 5) >>> 0;
+      const draw = () => ((x = (Math.imul(x, 1103515245) + 12345) >>> 0), (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) >>> 0) ^ (x >>> 7));
+      const picks = pickMinigolfHolesV5(level, () => draw() >>> 0);
+      const holes = picks.map((e) => e.id);
+      const pars = picks.map((e) => e.pars[MG_LEVEL_NAMES.indexOf(level)]!);
+      const { events, state, checkpoints } = playCourseV5(holes, pars, level, w);
+      const g = minigolfGameFor(pars, MINIGOLF_REV_SIG, { holes, level });
+      const raw = encodeSportsRun({ seed: 11, claimedScore: g.score(state), events, endTick: state.tick, checkpoints });
+      const run = replayMinigolfRun(11, raw, pars, MINIGOLF_REV_SIG, { holes, level });
+      out.push({ label: `golfRev 5 ${level} course ${holes.join("-")}'s witness (server replay)`, score: run.flagged ? -1 : run.score, parts: record(run.state) });
+    }
+  return out;
+}
 const v3Holes = MINIGOLF_HOLES_BANK.map((slot) => slot[0]!.id);
 const v3Pars = MINIGOLF_HOLES_BANK.map((slot) => slot[0]!.pars[1]!);
 
 export const entry: StdEntry = {
   type: "minigolf",
   field: "golfRev",
-  rev: MINIGOLF_REV_D6,
-  parts: MINIGOLF_STD_SPEC_V4.parts,
-  spec: MINIGOLF_STD_SPEC_V4,
+  rev: MINIGOLF_REV_SIG,
+  parts: MINIGOLF_STD_SPEC_V5.parts,
+  spec: MINIGOLF_STD_SPEC_V5,
   liveSpec: true,
   perfect: () => [
+    ...perfectV5(),
     ...perfectV3(),
     ...MINIGOLF_BANK_V2.map((e) => {
       const run = replayMinigolfRun(e.seed, witnessV2[String(e.seed)] ?? "", e.pars, MINIGOLF_REV);
@@ -103,6 +132,13 @@ export const entry: StdEntry = {
     }),
   ],
   played: () => [
+    { label: "golfRev 5: one chip into the fence and then nothing", score: (() => {
+      const g = minigolfGameFor(v3Pars, MINIGOLF_REV_SIG, { holes: v3Holes });
+      let s = g.init(1);
+      s = g.step(s, { t: 1, k: 2, a: 4000, b: 0, c: 1 });
+      while (!g.isOver(s)) s = g.step(s, null);
+      return g.score(s);
+    })() },
     { label: "golfRev 4: one chip into the fence and then nothing", score: (() => {
       const g = minigolfGameFor(v3Pars, MINIGOLF_REV_D6, { holes: v3Holes });
       let s = g.init(1);
@@ -119,7 +155,12 @@ export const entry: StdEntry = {
     })() },
     { label: "a built state that played and earned nothing", score: game.score(final(0, 6)), want: 1 },
   ],
-  idle: () => [{ label: "golfRev 4: an untouched run to the buzzer", score: (() => {
+  idle: () => [{ label: "golfRev 5: an untouched run to the buzzer", score: (() => {
+    const g = minigolfGameFor(v3Pars, MINIGOLF_REV_SIG, { holes: v3Holes });
+    let s = g.init(1);
+    while (!g.isOver(s)) s = g.step(s, null);
+    return g.score(s);
+  })() }, { label: "golfRev 4: an untouched run to the buzzer", score: (() => {
     const g = minigolfGameFor(v3Pars, MINIGOLF_REV_D6, { holes: v3Holes });
     let s = g.init(1);
     while (!g.isOver(s)) s = g.step(s, null);

@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { devWarp } from "@/lib/arcade/devWarp";
 
 import { Segmented } from "@/design/components/Segmented";
 import { playTone } from "@/lib/sound";
@@ -19,11 +20,13 @@ import {
 
   MINIGOLF_HOLES,
   MINIGOLF_REV,
+  MINIGOLF_REV_SIG,
   MINIGOLF_RUN_TICKS_V3,
   MINIGOLF_W,
   type MinigolfState,
 } from "@/lib/arcade/minigolf";
-import { drawMinigolfCourse, drawMinigolfFinish, drawMinigolfPlay, minigolfShowsFinish, minigolfCamera, minigolfSceneFor, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
+import { MG5_END_HOLD_MS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5OnMapButton, mg5PlanRect, mg5Reset } from "@/lib/arcade/minigolfV5.renderer";
+import { drawMinigolfCourse, drawMinigolfFinish, drawMinigolfPlay, minigolfShowsFinish, minigolfCamera, minigolfSceneFor, noteMinigolfHud, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
 import { courseArtKey } from "@/lib/arcade/skins/minigolfCourse";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { withArcadeFx } from "@/lib/arcade/arcadeFx.renderer";
@@ -86,18 +89,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const [shotKind, setShotKind] = useState<"putt" | "chip">("putt");
   const chipRef = useRef(false);
   chipRef.current = v3 && shotKind === "chip";
+  // golfRev 5 (the signed Sports redesign, gallery #715): the 3D view when its switch is on, the signed HUD and the map.
+  const v5 = v3 && (data?.golfRev ?? 1) >= MINIGOLF_REV_SIG;
+  const [mapOpen, setMapOpen] = useState(false);
+  MG_PRESENT_TIP.chip = shotKind === "chip";
+  useEffect(() => {
+    if (!v5) return;
+    mg5Reset();
+    return () => mg5Reset();
+  }, [v5, data?.seed, data?.holes?.join(",")]);
   const toneStep = useRef(-1);
   // The landscape board (lane F, desktop size PR 3b; lib/gameFrame/landscape.ts): the course drawn turned in the rotor.
   // The stage's pointer already arrives in the world's own points (ArcadeCanvasStage, tapMapping.ts arenaPointer); the
   // text is drawn upright, the HUD goes to the panel, and the power pill's backing turns back to lie flat.
   const turnedRef = useRef(false);
-  turnedRef.current = useDesktopPresentation().rotate;
+  const rotate = useDesktopPresentation().rotate;
+  turnedRef.current = rotate;
   // The player's own equipped skin and world theme (wave 2; display only, src/lib/skins/equipped.ts).
   const [look, lookRef] = useGameLookRef("minigolf");
   const scene = useMemo(() => minigolfSceneFor(look), [look]);
   // The game the stage runs: the stored pars' sim, drawn with the aim the finger is holding (presentation only).
   const game = useMemo<ArcadeGame<MinigolfState, ArcadeInputEvent | null>>(() => {
-    const base = minigolfGameFor(pars ?? undefined, data?.golfRev, minigolfCourseOf(data));
+    // devWarp: development only (review shots, scripts/shots/minigolf-v5-shots.ts); production plays the game as is.
+    const base = devWarp("minigolf", minigolfGameFor(pars ?? undefined, data?.golfRev, minigolfCourseOf(data)));
     // The live view (3 Nov 2026, display only): the hole under its fixed camera with its effects, the HUD unzoomed.
     // golfRev 3's rubber band reaches the finger: its point (view px) is carried into the hole's own world px here.
     const aimIn = (s: MinigolfState): MinigolfAim | null => {
@@ -108,6 +122,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       return { ...a, hx: (a.hx - cam.x) / cam.k, hy: (a.hy - cam.y) / cam.k, ...(turn ? { turn } : null) };
     };
     const world = withArcadeFx(MINIGOLF_FX, (ctx, s) => drawMinigolfCourse(ctx, s, aimIn(s), lookRef.current));
+    if ((data?.golfRev ?? 1) >= MINIGOLF_REV_SIG)
+      return {
+        ...base,
+        // golfRev 5 in 2D (the 3D view off): the course art from above with the pads, the signed HUD and plan.
+        draw: (ctx, s) => {
+          // Turned (the landscape board): every text upright, and the chips' values noted for the panel as golfRev 3's.
+          const turned = turnedRef.current;
+          noteMinigolfHud(s);
+          withUprightSprites(turned ? UPRIGHT_ON_TURNED : 0, () =>
+            withUprightText(ctx, turned ? UPRIGHT_ON_TURNED : 0, () =>
+              drawMinigolfV5(ctx, s, performance.now(), () => scene(ctx, { worldW: MINIGOLF_W, worldH: MINIGOLF_VIEW_H, left: 0, top: 0, right: MINIGOLF_W, bottom: MINIGOLF_VIEW_H, scale: 1 }), MINIGOLF_VIEW_H),
+            ),
+          );
+        },
+      };
     return {
       ...base,
       draw: (ctx, s, size) => {
@@ -121,10 +150,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pars?.join(","), data?.golfRev, data?.holes?.join(","), data?.level]);
+  }, [pars?.join(","), data?.golfRev, data?.holes?.join(","), data?.level, scene]);
 
   /** The pull from the touch-down point to the finger: the putt goes the other way. */
   const pullOf = (x: number, y: number) => golfPull(anchor.current, x, y, chipRef.current);
+  /**
+   * golfRev 5 in 3D: the finger's point turned about the touch-down point through the low camera (up the screen is the
+   * view's way on, MG_PRESENT.forward), so a drag straight down putts straight up the view; the input stays the same
+   * world aim. Elsewhere the point as it is.
+   */
+  const viewPoint = (x: number, y: number): [number, number] => {
+    const a = anchor.current;
+    if (!v5 || !a || !MG_PRESENT.three) return [x, y];
+    const f = MG_PRESENT.forward;
+    const sx = x - a.x;
+    const sy = y - a.y;
+    return [a.x - f.y * sx - f.x * sy, a.y + f.x * sx - f.y * sy];
+  };
 
   /** golfRev 3: a soft tone rising with the pull's power, sounded at each twelfth of the way (presentation only). */
   const toneFor = (power: number | null) => {
@@ -141,22 +183,42 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const shotPayload = (a: { dx: number; dy: number; power: number }): PointerPayload =>
     golfShotFields(a, chipRef.current, { putt: MG_INPUT_PUTT, chip: MG_INPUT_CHIP }, MG_POWER_MAX);
 
+  /** golfRev 5's map: a tap on the MAP button opens the plan; any tap while it is open closes it (display only). */
+  const setMap = (open: boolean) => {
+    MG_PRESENT.mapOpen = open;
+    setMapOpen(open);
+  };
+
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     if (kind === "down") {
-      anchor.current = { x, y };
+      anchor.current = null;
       aim.current = null;
+      MG_PRESENT.aim = null;
+      const st = MG_PRESENT.state;
+      if (v5 && MG_PRESENT.mapOpen) {
+        setMap(false);
+        return null;
+      }
+      if (v5 && st && mg5OnMapButton(x, y) && mg5PlanRect(st)?.mode === "button") {
+        setMap(true);
+        return null;
+      }
+      anchor.current = { x, y };
       return null;
     }
-    const pull = pullOf(x, y);
+    const pull = pullOf(...viewPoint(x, y));
     if (kind === "move") {
       aim.current = pull;
+      MG_PRESENT.aim = pull ? { dx: pull.dx, dy: pull.dy, power: pull.power, chip: pull.chip } : null;
       toneFor(pull?.power ?? null);
       return null;
     }
     anchor.current = null;
     aim.current = null;
+    MG_PRESENT.aim = null;
     toneFor(null);
     if (!pull) return null;
+    if (!pull.chip) MG_PRESENT.lastPower = pull.power;
     return shotPayload(pull);
   };
 
@@ -175,7 +237,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldW={MINIGOLF_W}
         worldH={MINIGOLF_VIEW_H}
         game={game}
-        endHoldMs={() => finishPlaqueHoldMs("minigolf")}
+        view3d={v5 ? "minigolf" : undefined}
+        overlayBelowWorld={v5}
+        endHoldMs={() => (v5 ? MG5_END_HOLD_MS : finishPlaqueHoldMs("minigolf"))}
         sounds={minigolfSounds}
         checkpoint={minigolfCheckpoint}
         interval={SPORTS_CHECKPOINT_INTERVAL}
@@ -197,6 +261,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           }
           const stepped = golfAimOfKey(cur, key);
           if (stepped) aim.current = stepped;
+          if (stepped && v5) MG_PRESENT.aim = { dx: stepped.dx, dy: stepped.dy, power: stepped.power, chip: chipRef.current };
           else if (key === " " && aim.current) {
             const a = aim.current;
             aim.current = null;
@@ -204,8 +269,31 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           } else return false;
           return true;
         }}
+        overlay={
+          v5 && !rotate ? (
+            // golfRev 5 (the signed mockup): the Putt / Chip switch on the world's foot, dimmed under the open map (the
+            // landscape board keeps it under the board, upright, as golfRev 3).
+            <div ref={(el) => void (MG_PRESENT.shotEl = el)} data-game-controls="shot" className="pointer-events-none absolute inset-x-0 flex justify-center px-3" style={{ bottom: 16, opacity: mapOpen ? 0.45 : 1 }}>
+              <div className="pointer-events-auto">
+                <Segmented
+                  label="Shot"
+                  radio
+                  value={shotKind}
+                  onChange={(v) => {
+                    setShotKind(v);
+                    chipRef.current = v === "chip";
+                  }}
+                  options={[
+                    { value: "putt", label: "Putt", data: { "data-shot": "putt" } },
+                    { value: "chip", label: "Chip", data: { "data-shot": "chip" } },
+                  ]}
+                />
+              </div>
+            </div>
+          ) : undefined
+        }
         footer={
-          v3
+          v3 && (!v5 || rotate)
             ? () => (
                 // golfRev 3: putt or chip, one tap, under the course (never over the tee, the ball or the aim).
                 <div data-game-controls="shot" className="flex shrink-0 justify-center px-3 pt-2">

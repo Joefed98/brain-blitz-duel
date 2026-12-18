@@ -1146,3 +1146,11 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   Holding shot cut); new banks `curlingBankV5.server.ts` and `curlingLevelBanksV5.server.ts`, every witness 200 through
   the server's replay at every level; curlRev 1–4 replay exactly (`scripts/fixtures/curling-v4-legacy.json`, recorded on
   main bf811eed). 3D view `src/lib/three/games/curling3d.ts` (off by default), 2D fallback with the same HUD.
+- **Crazy Golf** `golfRev 5` (18 Dec 2026, `docs/arcade-standard/minigolf.md` "golfRev 5", build notes
+  `docs/sports-build-dec-2026/minigolf.md`): par is the realistic elite's median score on each hole (never below the
+  proven route, at most 6), landing surfaces for chips (absorb, spring, deflect; the spring's high hop is the shortcut
+  over the low walls), the redundant obstacles cut (`V5_CUTS`), parts Holes 120 + Par 40 + Under par 20 + Speed 20 on
+  `MG_V5_FIGURES`; new bank `minigolfHolesBankV5.server.ts` (358 holes), every dealt course 200 through the server's
+  replay at every level; golfRev 1–4 replay exactly (`scripts/fixtures/minigolf-v4-legacy.json`, recorded on main
+  bf811eed); era pin `minigolfPreSig`. 3D view `src/lib/three/games/minigolf3d.ts` (off by default, `?3d=minigolf`),
+  2D fallback with the same signed HUD, map button and finishes.

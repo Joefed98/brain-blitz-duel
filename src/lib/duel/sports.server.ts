@@ -30,8 +30,9 @@ import { racingDealSeedV4Expert } from "./racingDealV4Expert.server";
 import { racingDealSeedV5Easy } from "./racingDealV5Easy.server";
 import { racingDealSeedV5Hard } from "./racingDealV5Hard.server";
 import { racingDealSeedV5Expert } from "./racingDealV5Expert.server";
-import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
+import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
+import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { POOL_REV, POOL_REV_V4 } from "@/lib/arcade/pool";
 import { CURLING_REV } from "@/lib/arcade/curling";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
@@ -128,6 +129,30 @@ export function pickMinigolfHoles(level: MgLevel, draw: () => number): MinigolfH
   return picks;
 }
 
+/**
+ * golfRev 5's five holes at a level (the signed Sports redesign, Dec 2026), one per slot of golfRev 5's bank, drawn with
+ * `draw`: five whose witnesses fit the level's Speed time together (the bank's `t` summed) and beat par (the proven best
+ * route under the realistic elite's par) on at least the level's Under par count, so a perfect run always scores 200. A
+ * fresh draw until one fits, else each slot's quickest hole that beats par, which always fits (crazy-golf-v5-check).
+ */
+export function pickMinigolfHolesV5(level: MgLevel, draw: () => number): MinigolfHoleEntryV5[] {
+  const at = MG_LEVEL_NAMES.indexOf(level);
+  const budget = MG_V5_FIGURES[level].fullByS * 60;
+  const need = MG_V5_FIGURES[level].underFull;
+  const fits = (p: readonly MinigolfHoleEntryV5[]) => p.reduce((a, e) => a + e.t[at]!, 0) <= budget && p.filter((e) => e.best[at]! < e.pars[at]!).length >= need;
+  for (let tries = 0; tries < 64; tries++) {
+    const picks = MINIGOLF_HOLES_BANK_V5.map((slot) => slot[draw() % slot.length]!);
+    if (fits(picks)) return picks;
+  }
+  return MINIGOLF_HOLES_BANK_V5.map((slot) =>
+    slot.reduce((a, e) => {
+      const ua = a.best[at]! < a.pars[at]! ? 0 : 1;
+      const ue = e.best[at]! < e.pars[at]! ? 0 : 1;
+      return ue < ua || (ue === ua && e.t[at]! < a.t[at]!) ? e : a;
+    }),
+  );
+}
+
 export function generateMinigolf(level: unknown = "normal"): MinigolfPuzzleData {
   if (dealPinned("minigolfPreCourse")) {
     // golfRev 2 (crazy golf, 31 Oct 2026) deals from its own proven bank; golfRev 1's bank (minigolfBank.server.ts) still replays.
@@ -139,6 +164,21 @@ export function generateMinigolf(level: unknown = "normal"): MinigolfPuzzleData 
   const lv: MgLevel = mgLevelOf(level);
   const at = MG_LEVEL_NAMES.indexOf(lv);
   const seed = arcadeSeed();
+  // golfRev 5 (the signed Sports redesign, Dec 2026): par from a strong human-limit player's score, the landing pads and
+  // shortcuts, the redundant obstacles cut; every level from golfRev 5's bank. Checks written for golfRev 4 (or 3) pin
+  // minigolfPreSig; golfRev 4 and older rounds replay exactly as dealt. The eras before (minigolfPreD6, d6PreLevels) are
+  // before golfRev 5 too, so they deal as they did.
+  if (!dealPinned("minigolfPreSig") && !dealPinned("minigolfPreD6") && !dealPinned("d6PreLevels")) {
+    const v5 = pickMinigolfHolesV5(lv, arcadeSeed);
+    return {
+      type: "minigolf",
+      seed,
+      golfRev: MINIGOLF_REV_SIG,
+      holes: v5.map((e) => e.id),
+      pars: v5.map((e) => e.pars[at]!),
+      ...(lv === "normal" ? {} : { level: lv }),
+    };
+  }
   const picks = pickMinigolfHoles(lv, arcadeSeed);
   return {
     type: "minigolf",

@@ -3315,9 +3315,13 @@ export interface MinigolfPuzzleData {
   type: "minigolf";
   /** Lays out the five holes (a course from the proven bank, minigolfBank.server.ts): identical for everyone in the room. */
   seed: number;
-  /** golfRev 1: the arcade scoring standard (docs/arcade-standard/minigolf.md). */
+  /**
+   * golfRev 1: the arcade scoring standard (docs/arcade-standard/minigolf.md). golfRev 5 (Dec 2026, the signed Sports
+   * redesign, dealt from minigolfHolesBankV5.server.ts): par from a strong human-limit player's score, the landing pads
+   * and shortcuts, the redundant obstacles cut (docs/arcade-standard/minigolf.md "golfRev 5").
+   */
   golfRev?: number;
-  /** Each hole's par (its best proven route + 1), stored with the round. */
+  /** Each hole's par (its best proven route + 1; golfRev 5: the realistic elite's median), stored with the round. */
   pars: number[];
   /**
    * golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026): the five holes' catalogue ids, one per slot, drawn from the proven

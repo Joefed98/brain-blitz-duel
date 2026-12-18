@@ -1,0 +1,378 @@
+/**
+ * Crazy Golf's 3D layout (the signed redesign, gallery #715 round 3, Dec 2026; golfRev 5; display only, no three.js
+ * import, so checks read the same numbers the view draws with).
+ *
+ * Scene units are metres: a world px is 1.7 cm (so the 5 px ball is the gallery's 8.5 cm ball). The course lies on y = 0:
+ * scene x = world x × MG3D_M, scene z = world y × MG3D_M (the 2D view's top is −z). Every colliding piece is drawn on its collision bounds (the bounds rule): the ball at the
+ * sim's radius, the fence's inner face on the fairway's edge, walls and buildings on their segments and boxes, towers,
+ * boulders and planters at their circles.
+ *
+ * The cameras follow the gallery's (golfPage.js), chosen from the sim's state alone (observe only):
+ *  - aim: low behind the ball (1.9 m back, 0.95 m up), looking along the hole's way on from the ball (`mg3dViewDir`:
+ *    towards the opening of the first wall between the ball and the cup, else the cup), so the next prop is in view;
+ *  - roll: from the low view swinging up over 1.3 s to high behind the ball (about 50°), following it;
+ *  - plan: high behind the tee, its field of view fitted so the whole hole shows in any box (the map button, the open
+ *    map, the hole's start);
+ *  - win: low by the cup, easing round; loss: high behind where the ball stopped.
+ */
+import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MINIGOLF_HOLES, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
+import { cameraMatrices, project, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
+
+/** Scene metres a world px. */
+export const MG3D_M = 0.017;
+/** The drawn ball's radius (m): the sim's collision radius exactly. */
+export const MG3D_BALL_R = MG_BALL_R * MG3D_M;
+/** A chip's drawn peak (m) and a spring's hop's (higher: it clears the walls). */
+export const MG3D_CHIP_PEAK = MG_CHIP_PEAK_PX * MG3D_M;
+export const MG3D_HOP_PEAK = 0.9;
+
+/** A world point (px) in the scene (m), at height h. */
+export function mg3dPoint(x: number, y: number, h = 0): Vec3 {
+  return [x * MG3D_M, h, y * MG3D_M];
+}
+
+/** A sim point (units, 1/256 px) in the scene. */
+export function mg3dUnits(x: number, y: number, h = 0): Vec3 {
+  return mg3dPoint(x / 256, y / 256, h);
+}
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const smooth = (k: number) => {
+  const t = clamp01(k);
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+
+/** The hole in play (the last one once the run is over). */
+export function mg3dHole(s: Pick<MinigolfState, "course" | "hole">): MgHole {
+  return s.course[Math.min(s.hole, MINIGOLF_HOLES - 1)]!;
+}
+
+/**
+ * The way on from (x, y) (units) on hole h, a unit vector in world px: towards the opening of the nearest wall (a
+ * windmill's or castle's) standing between the ball and the cup, else towards the cup; halfway turned to the cup.
+ */
+export function mg3dViewDir(h: MgHole, x: number, y: number): { x: number; y: number } {
+  let tx = h.cup.x;
+  let ty = h.cup.y;
+  let best = Infinity;
+  for (const g of h.gates ?? []) {
+    const sb = g.across ? Math.sign(y - g.cy) : Math.sign(x - g.cx);
+    const sc = g.across ? Math.sign(h.cup.y - g.cy) : Math.sign(h.cup.x - g.cx);
+    if (sb === 0 || sb === sc) continue;
+    const d = Math.hypot(g.cx - x, g.cy - y);
+    if (d < best) {
+      best = d;
+      tx = g.cx;
+      ty = g.cy;
+    }
+  }
+  const unit = (dx: number, dy: number) => {
+    const l = Math.hypot(dx, dy) || 1;
+    return { x: dx / l, y: dy / l };
+  };
+  const a = unit(tx - x, ty - y);
+  const c = unit(h.cup.x - x, h.cup.y - y);
+  return unit(a.x * 0.75 + c.x * 0.25, a.y * 0.75 + c.y * 0.25);
+}
+
+/** The ball's height above the felt (m): a chip's (or a spring hop's) arc from the sim's flight ticks; 0 on the ground. */
+export function mg3dBallLift(s: Pick<MinigolfState, "air" | "airTotal" | "hop">): number {
+  if (s.air <= 0) return 0;
+  const T = Math.max(1, s.airTotal);
+  const u = clamp01((T - s.air) / T);
+  return 4 * ((s.hop ?? 0) > 0 ? MG3D_HOP_PEAK : MG3D_CHIP_PEAK) * u * (1 - u);
+}
+
+/** Seconds since the shot in play was struck (sim ticks), or −1 while aiming. */
+function rollSeconds(s: MinigolfState): number {
+  return s.phase === MG_ROLL ? s.rollTicks / 60 : -1;
+}
+
+export type Mg3dShot = "aim" | "roll" | "win" | "rest";
+
+/** Which camera a state is seen through. */
+export function mg3dShot(s: MinigolfState): Mg3dShot {
+  if (s.over && s.holed[MINIGOLF_HOLES - 1] === 1) return "win";
+  if (s.over || s.phase === MG_PAUSE || s.phase === MG_DONE) return "rest";
+  if (s.phase === MG_AIM) return "aim";
+  return "roll";
+}
+
+/** The low camera behind a point (world units), looking along `f` (world px direction). */
+function lowPose(x: number, y: number, f: { x: number; y: number }, aspect: number): CameraPose {
+  const q = mg3dUnits(x, y);
+  return {
+    eye: [q[0] - f.x * 1.9, 0.95, q[2] - f.y * 1.9],
+    target: [q[0] + f.x * 4.2, 0, q[2] + f.y * 4.2],
+    up: [0, 1, 0],
+    fovY: aspect < 0.5 ? 58 : 52,
+    near: 0.05,
+    far: 120,
+  };
+}
+
+/** The high camera behind a point, looking along `f`. */
+function overPose(x: number, y: number, f: { x: number; y: number }, aspect: number): CameraPose {
+  const q = mg3dUnits(x, y);
+  const hgt = aspect < 0.5 ? 5.9 : 5.4;
+  return {
+    eye: [q[0] - f.x * 3.0, hgt, q[2] - f.y * 3.0],
+    target: [q[0] + f.x * 1.0, 0, q[2] + f.y * 1.0],
+    up: [0, 1, 0],
+    fovY: 48,
+    near: 0.1,
+    far: 120,
+  };
+}
+
+const mixPose = (a: CameraPose, b: CameraPose, k: number): CameraPose => ({
+  eye: [lerp(a.eye[0], b.eye[0], k), lerp(a.eye[1], b.eye[1], k), lerp(a.eye[2], b.eye[2], k)],
+  target: [lerp(a.target[0], b.target[0], k), lerp(a.target[1], b.target[1], k), lerp(a.target[2], b.target[2], k)],
+  up: [0, 1, 0],
+  fovY: lerp(a.fovY, b.fovY, k),
+  near: Math.min(a.near ?? 0.05, b.near ?? 0.05),
+  far: 120,
+});
+
+/** The win camera's distance from the cup (m). */
+const WIN_D = 2.1;
+const winAngles = new WeakMap<MgHole, number>();
+/** The win camera's turn from straight behind the ball's approach: the first that stands on the felt clear of the walls. */
+function winAngle(h: MgHole, c: Vec3, f: { x: number; y: number }): number {
+  const known = winAngles.get(h);
+  if (known !== undefined) return known;
+  const poly: [number, number][] = [];
+  for (let i = 0; i < h.poly.length; i += 2) {
+    const q = mg3dUnits(h.poly[i]!, h.poly[i + 1]!);
+    poly.push([q[0], q[2]]);
+  }
+  const walls = h.segs.map((sg) => {
+    const a = mg3dUnits(sg.ax, sg.ay);
+    const b = mg3dUnits(sg.bx, sg.by);
+    return { ax: a[0], az: a[2], bx: b[0], bz: b[2], r: (sg.r / 256) * MG3D_M };
+  });
+  const clear = (x: number, z: number) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, zi] = poly[i]!;
+      const [xj, zj] = poly[j]!;
+      if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+    }
+    if (!inside) return false;
+    return walls.every((w) => {
+      const dx = w.bx - w.ax;
+      const dz = w.bz - w.az;
+      const l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - w.ax) * dx + (z - w.az) * dz) / l2));
+      return Math.hypot(x - (w.ax + dx * t), z - (w.az + dz * t)) > w.r + 0.25;
+    });
+  };
+  let pick = -0.3;
+  for (const a of [-0.3, 0.3, -0.8, 0.8, -1.3, 1.3, -1.9, 1.9, -2.5, 2.5, Math.PI]) {
+    const bx = -f.x * Math.cos(a) + f.y * Math.sin(a);
+    const bz = -f.y * Math.cos(a) - f.x * Math.sin(a);
+    // The eye and the line to the cup clear (three points along it).
+    if ([1, 0.66, 0.33].every((k) => clear(c[0] + bx * WIN_D * k, c[2] + bz * WIN_D * k))) {
+      pick = a;
+      break;
+    }
+  }
+  winAngles.set(h, pick);
+  return pick;
+}
+
+/** The camera's pose for a state on a box of aspect `aspect`; `endS` the seconds since the run ended (finishes). */
+export function mg3dPose(s: MinigolfState, aspect: number, endS = 0): CameraPose {
+  const h = mg3dHole(s);
+  const shot = mg3dShot(s);
+  if (shot === "aim") return lowPose(s.x, s.y, mg3dViewDir(h, s.x, s.y), aspect);
+  if (shot === "win") {
+    const c = mg3dUnits(h.cup.x, h.cup.y);
+    const f = mg3dViewDir(h, s.fromX, s.fromY);
+    // Close and low by the cup on the side the ball came from, turned to the first side whose eye stands on the felt
+    // clear of every wall (so no wall fills the view), easing a little round.
+    const a = winAngle(h, c, f) + smooth(endS / 3.4) * 0.3;
+    const bx = -f.x * Math.cos(a) + f.y * Math.sin(a);
+    const bz = -f.y * Math.cos(a) - f.x * Math.sin(a);
+    return { eye: [c[0] + bx * WIN_D, 0.85 - smooth(endS / 2) * 0.1, c[2] + bz * WIN_D], target: [c[0], 0.32, c[2]], up: [0, 1, 0], fovY: 50, near: 0.05, far: 120 };
+  }
+  // The loss: high behind where the ball stopped, looking on to the cup it did not reach (the mockup's loss frame).
+  if (s.over) return overPose(s.x, s.y, mg3dViewDir(h, s.x, s.y), aspect);
+  const f = mg3dViewDir(h, s.fromX, s.fromY);
+  if (shot === "rest") return overPose(s.x, s.y, f, aspect);
+  const t = rollSeconds(s);
+  const k = smooth((t - 0.05) / 1.3);
+  return mixPose(lowPose(s.fromX, s.fromY, f, aspect), overPose(s.x, s.y, f, aspect), k);
+}
+
+/** The camera's matrices for a state on a box of `width` × `height` px. */
+export function mg3dCamera(s: MinigolfState, width: number, height: number, endS = 0): CameraMatrices {
+  return cameraMatrices(mg3dPose(s, width / height, endS), width, height);
+}
+
+/**
+ * The plan camera: high behind the tee, looking down the hole, its field of view the smallest that fits the whole hole
+ * (its outline at the felt and 0.6 m up: the walls, the towers' feet) inside ±0.95 of the box.
+ */
+export function mg3dPlanCamera(h: MgHole, width: number, height: number): CameraMatrices {
+  const pts: Vec3[] = [];
+  for (let i = 0; i < h.poly.length; i += 2) for (const y of [0, 0.6]) pts.push(mg3dUnits(h.poly[i]!, h.poly[i + 1]!, y));
+  let cx = 0;
+  let cz = 0;
+  for (const p of pts) {
+    cx += p[0];
+    cz += p[2];
+  }
+  cx /= pts.length;
+  cz /= pts.length;
+  const ax = h.cup.x - h.tee.x;
+  const ay = h.cup.y - h.tee.y;
+  // Square to the hole's box (the mockup's plan runs straight up the screen), from the tee's end of its long side.
+  const f = h.box.h >= h.box.w ? { x: 0, y: ay > 0 ? 1 : -1 } : { x: ax > 0 ? 1 : -1, y: 0 };
+  const span = Math.max(...pts.map((p) => Math.hypot(p[0] - cx, p[2] - cz)));
+  const pose = (fov: number): CameraPose => ({
+    eye: [cx - f.x * span * 1.25, span * 2.2, cz - f.y * span * 1.25],
+    target: [cx, 0, cz],
+    up: [0, 1, 0],
+    fovY: fov,
+    near: 0.2,
+    far: 160,
+  });
+  let lo = 8;
+  let hi = 100;
+  for (let i = 0; i < 18; i++) {
+    const fov = (lo + hi) / 2;
+    const cam = cameraMatrices(pose(fov), width, height);
+    const fits = pts.every((p) => {
+      const q = project(cam, p);
+      return Math.abs((q.x / width) * 2 - 1) <= 0.95 && Math.abs((q.y / height) * 2 - 1) <= 0.95;
+    });
+    if (fits) hi = fov;
+    else lo = fov;
+  }
+  return cameraMatrices(pose(hi), width, height);
+}
+
+/** Seconds since the hole in play started (its first aim), from the sim's ticks (display only). */
+export function mg3dHoleSeconds(s: Pick<MinigolfState, "tick" | "hole" | "pauseUntil">): number {
+  return (s.tick - (s.hole === 0 ? 0 : s.pauseUntil)) / 60;
+}
+
+/** The hole start's plan: shown alone for 2 s, then it shrinks into the map button over 0.7 s (0 → 1; 1 is done). */
+export function mg3dStartShrink(s: MinigolfState): number {
+  // Only before the hole's first stroke.
+  if (s.over || s.phase !== MG_AIM || s.strokes > 0) return 1;
+  return smooth((mg3dHoleSeconds(s) - 2.0) / 0.7);
+}
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** The screen box (px) of points through a camera. */
+export function mg3dBox(cam: CameraMatrices, pts: readonly Vec3[]): Box {
+  const b = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+  for (const p of pts) {
+    const q = project(cam, p);
+    b.left = Math.min(b.left, q.x);
+    b.right = Math.max(b.right, q.x);
+    b.top = Math.min(b.top, q.y);
+    b.bottom = Math.max(b.bottom, q.y);
+  }
+  return b;
+}
+
+/** A circle's ring of points (scene) at centre c (world units), radius r (m), height h. */
+export function mg3dRing(cx: number, cy: number, r: number, h: number, n = 32): Vec3[] {
+  const c = mg3dUnits(cx, cy, h);
+  const out: Vec3[] = [];
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    out.push([c[0] + Math.cos(a) * r, h, c[2] + Math.sin(a) * r]);
+  }
+  return out;
+}
+
+/** The sphere's silhouette points (scene) for a ball of radius r centred at c (m): the bounds check's drawn ball. */
+export function mg3dSphere(c: Vec3, r: number, n = 12): Vec3[] {
+  const out: Vec3[] = [];
+  for (let i = 0; i <= n; i++) {
+    const th = (i / n) * Math.PI;
+    for (let k = 0; k < 2 * n; k++) {
+      const ph = (k / (2 * n)) * Math.PI * 2;
+      out.push([c[0] + r * Math.sin(th) * Math.cos(ph), c[1] + r * Math.cos(th), c[2] + r * Math.sin(th) * Math.sin(ph)]);
+    }
+  }
+  return out;
+}
+
+/** A wall as the view draws it (world px; `h` metres): a box along a centre line, `half` px either side of it. */
+export interface Mg3dWall {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  half: number;
+  /** Its length runs on past each end by this much (px), closing the corners as the capsule's round ends do. */
+  ext: number;
+  h: number;
+  kind: "fence" | "log" | "tall" | "castle" | "mill";
+}
+
+/** The fence's thickness (px), laid outside the fairway's edge, and the walls' heights (m). */
+export const MG3D_FENCE_T = 5;
+const WALL_H: Record<Mg3dWall["kind"], number> = { fence: 0.2, log: 0.12, tall: 0.26, castle: 0.55, mill: 0.3 };
+
+function inPoly(poly: readonly number[], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const xi = poly[i]!;
+    const yi = poly[i + 1]!;
+    const xj = poly[j]!;
+    const yj = poly[j + 1]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Every solid edge of hole h as the view draws it (the bounds rule): the fence's inner face on the fairway's edge (its
+ * thickness laid outside), every other wall centred on its segment with its collision radius either side, a gate's two
+ * wall pieces as castle or windmill wall. The outlines of the buildings on a gate are drawn by the buildings themselves.
+ */
+export function mg3dWalls(h: MgHole): Mg3dWall[] {
+  const skip = new Set<object>();
+  const gateKind = new Map<object, "castle" | "mill">();
+  for (const g of h.gates ?? []) g.segs.forEach((sg, i) => (i < 2 ? gateKind.set(sg, g.kind) : skip.add(sg)));
+  const tall = new Set<object>(h.tall ?? []);
+  const poly = h.poly.map((v) => v / 256);
+  const out: Mg3dWall[] = [];
+  for (const sg of h.segs) {
+    if (skip.has(sg)) continue;
+    const ax = sg.ax / 256;
+    const ay = sg.ay / 256;
+    const bx = sg.bx / 256;
+    const by = sg.by / 256;
+    const l = Math.hypot(bx - ax, by - ay);
+    if (l < 0.5) continue;
+    if (sg.r === 0) {
+      let nx = -(by - ay) / l;
+      let ny = (bx - ax) / l;
+      if (inPoly(poly, (ax + bx) / 2 + nx * 3, (ay + by) / 2 + ny * 3)) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const o = MG3D_FENCE_T;
+      out.push({ ax: ax + nx * o, ay: ay + ny * o, bx: bx + nx * o, by: by + ny * o, half: o, ext: o, h: WALL_H.fence, kind: "fence" });
+      continue;
+    }
+    const r = sg.r / 256;
+    const kind = gateKind.get(sg) ?? (tall.has(sg) ? "tall" : "log");
+    out.push({ ax, ay, bx, by, half: r, ext: r * 0.7, h: WALL_H[kind], kind });
+  }
+  return out;
+}

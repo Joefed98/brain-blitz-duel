@@ -21,6 +21,7 @@ import { BT_EASY_DEAL } from "../src/lib/duel/ballTrackDealEasy.server";
 import { BT_HARD_DEAL } from "../src/lib/duel/ballTrackDealHard.server";
 import { BT_EXPERT_DEAL } from "../src/lib/duel/ballTrackDealExpert.server";
 import { MINIGOLF_HOLES_BANK } from "../src/lib/duel/minigolfHolesBank.server";
+import { MINIGOLF_HOLES_BANK_V5 } from "../src/lib/duel/minigolfHolesBankV5.server";
 import { MG_LEVEL_NAMES } from "../src/lib/arcade/minigolf";
 import { homerunDealSeedV5 } from "../src/lib/duel/homerunDealV5.server";
 import { freekickDealSeedV5 } from "../src/lib/duel/freekickDealV5.server";
@@ -1448,6 +1449,19 @@ const GAMES: Game[] = [
   { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
   // Curl Champ curlRev 5 (Dec 2026, the signed Sports redesign: taps ahead of the stone, the red team's throws), appended last.
   { key: "curling/v5", game: curlingGameFor(5), seedFor: (n: number) => CURLING_BANK_V5[n % CURLING_BANK_V5.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 5) },
+  // Crazy Golf golfRev 5 (Dec 2026, the signed Sports redesign: landing pads, shortcuts, par from strong play), appended
+  // last: seed n is golfRev 5's bank course n (each slot's hole by a spread of n) at level n mod 4.
+  {
+    key: "minigolf/v5",
+    game: minigolfGameFor(...mgV5(0)),
+    gameFor: (seed: number) => minigolfGameFor(...mgV5(seed)),
+    seedFor: (n: number) => n,
+    checkpoint: minigolfCheckpoint,
+    mode: "events",
+    rate: 40,
+    encode: encodeMinigolfRun,
+    replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV5(seed)),
+  },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */
@@ -1461,6 +1475,13 @@ function mgV3(seed: number): [number[], number, { holes: number[]; level: (typeo
 function mgV4(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
   const [pars, , course] = mgV3(seed);
   return [pars, 4, course];
+}
+
+/** golfRev 5's course for a self-replay seed: golfRev 5's bank, each slot's hole by a spread of the seed, the level seed mod 4. */
+function mgV5(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
+  const level = MG_LEVEL_NAMES[Math.abs(seed) % 4]!;
+  const picks = MINIGOLF_HOLES_BANK_V5.map((slot, i) => slot[(Math.abs(seed) * 7 + i * 31) % slot.length]!);
+  return [picks.map((e) => e.pars[MG_LEVEL_NAMES.indexOf(level)]!), 5, { holes: picks.map((e) => e.id), level }];
 }
 
 /** A random candidate event, often outside the declared range (a finger off the edge). */

@@ -68,11 +68,14 @@ roster change) and add the curlRev 5 entry once the roster moves.
   - OLD: `import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";`
   - NEW: `import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV_V4 as CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";`
 
-### scripts/three-tilt-check.ts (three-tilt-check: 1 fails, "switch: 3D views for tilt, bomb, gravity, clayshoot, curling")
+### scripts/three-tilt-check.ts (three-tilt-check: 1 fails, "switch: 3D views for tilt, bomb, gravity, clayshoot, curling, minigolf")
 
-- scripts/three-tilt-check.ts:384 (if Apex's `racing` view lands first, the list takes both, in THREE_VIEWS order)
+Shared with Crazy Golf (one entry for both views; if Apex's `racing` view lands first, the list takes it too, in
+THREE_VIEWS order).
+
+- scripts/three-tilt-check.ts:384
   - OLD: `  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");`
-  - NEW: `  if (views.join(" ") === "tilt bomb gravity clayshoot curling") pass("switch: five registered views, in order");`
+  - NEW: `  if (views.join(" ") === "tilt bomb gravity clayshoot curling minigolf") pass("switch: six registered views, in order");`
 
 ### scripts/skins/frames.ts (skins-default-check: 5 frames differ, the curlRev 4 frames are now drawn on curlRev 5)
 
@@ -110,3 +113,61 @@ and the "recorded" line come out byte-identical; only the curling row changes; s
 
 - scripts/arcade-self-replay-check.ts: a new last entry `curling/v5` (appended at the end, every earlier entry keeps its stream).
 - scripts/fixtures/replay-runs.json: one curlRev 5 run appended once by `bun scripts/replay-fixtures.ts --add=curling` (every stored run kept, byte-identical).
+
+## Crazy Golf (golfRev 5)
+
+All four sets below were applied together on the branch (with Curl Champ's arcade-standard line), each check run
+green (three-tilt-check all PASS; crazy-golf-demos-check 15; arcade-standard-check 7354; d6-sports-levels-check 154),
+and reverted.
+
+### scripts/arcade-standard-check.ts (arcade-standard-check: "minigolf: the roster's golfRev 4 is the entry's golfRev 5")
+
+- scripts/arcade-standard-check.ts:155
+  - OLD: `  { type: "minigolf", field: "golfRev", rev: 4, batch: "Sports" }, // Changed with Joe's approval, 27 Nov 2026 (D6): golfRev 4, golfRev 3's holes and play on each level's own figures`
+  - NEW: `  { type: "minigolf", field: "golfRev", rev: 5, batch: "Sports" }, // golfRev 5 since Dec 2026 (the signed Sports redesign: par from strong play, landing pads and shortcuts)`
+
+The entry (`scripts/arcade-standard/minigolf.ts`) is moved to golfRev 5 on the branch (rev, parts, spec, perfect runs on
+golfRev 5's deals; golfRev 4's played and idle variants kept beside golfRev 5's).
+
+### scripts/three-tilt-check.ts
+
+Shared with Curl Champ: the entry above (six views).
+
+### scripts/d6-sports-levels-check.ts (d6-sports-levels-check: 52 of 154 fail, "crazy golf <level> <k>: golfRev 4 …" and the four "every dealt course … through golfRev 4" lines; it proves golfRev 4's dealt courses)
+
+- scripts/d6-sports-levels-check.ts:41 (a new line after it)
+  - OLD: `import { readFileSync } from "node:fs";`
+  - NEW: `import { readFileSync } from "node:fs";` + `import { withDealOptions } from "../src/lib/duel/dealEra";`
+- scripts/d6-sports-levels-check.ts:220
+  - OLD: `      const p = dealAt("minigolf", lv, k);`
+  - NEW: `      const p = withDealOptions({ pins: ["minigolfPreSig"] }, () => dealAt("minigolf", lv, k));`
+
+### scripts/crazy-golf-demos-check.ts (crazy-golf-demos-check: 1 of 15 fails, "the puzzle is the intro example deal exactly")
+
+The intro demo row is a golfRev 4 run (the demo rule still plays golfRev 3 / 4 demos on Normal); the example deal is now
+golfRev 5's. The line asks for golfRev 4's example deal. (The alternative is a golfRev 5 demo: re-record with
+`bun scripts/crazy-golf-demos-record.ts`, change line 33's `MINIGOLF_REV_D6` to `MINIGOLF_REV_SIG` and let
+`minigolfDemoRule.ts` play golfRev 5; not done.)
+
+- scripts/crazy-golf-demos-check.ts:18 (new lines after it)
+  - OLD: `import type { PuzzleData } from "../src/lib/duel/types";`
+  - NEW: `import type { PuzzleData } from "../src/lib/duel/types";` +
+    `import { setDealPin } from "../src/lib/duel/dealEra";` +
+    `/** The intro example as golfRev 4 dealt it (the demo row is a golfRev 4 run; golfRev 5 rooms deal from their own bank). */` +
+    `const withPreSig = async <T>(fn: () => Promise<T>): Promise<T> => {` + `  const was = setDealPin("minigolfPreSig", true);` +
+    `  try {` + `    return await fn();` + `  } finally {` + `    setDealPin("minigolfPreSig", was);` + `  }` + `};`
+- scripts/crazy-golf-demos-check.ts:36
+  - OLD: `  ok(JSON.stringify(row.puzzle) === JSON.stringify(await exampleDeal("minigolf")), "the puzzle is the intro example deal exactly (re-run crazy-golf-demos-record.ts after the bank changes)");`
+  - NEW: `  ok(JSON.stringify(row.puzzle) === JSON.stringify(await withPreSig(() => exampleDeal("minigolf"))), "the puzzle is the intro example deal on golfRev 4 exactly (minigolfPreSig; re-run crazy-golf-demos-record.ts after the bank changes)");`
+
+### scripts/deal-identity-check.ts (fails on main too: 81 of 202 on main bf811eed, 86 of 204 on the branch)
+
+Not held: the check fails on main already (its era count reads 135 where it expects 106, and every pin newer than its
+recording fails "options …"). Crazy Golf adds one era switch (`minigolfPreSig`: the count reads 136) and one more such
+"options minigolfPreSig" line; whoever re-records the fixture takes both in.
+
+### Applied on the branch (not held; the brief and CLAUDE.md ask for them as appends)
+
+- scripts/arcade-self-replay-check.ts: a new last entry `minigolf/v5` (appended at the end, after `curling/v5`).
+- scripts/fixtures/replay-runs.json: one golfRev 5 run appended once by `bun scripts/replay-fixtures.ts --add=minigolf`
+  (every stored run kept, byte-identical).

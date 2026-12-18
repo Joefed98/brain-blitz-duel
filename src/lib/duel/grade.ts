@@ -1581,7 +1581,9 @@ function gradeUnderRev(
         score = run.score;
         extraDetail = {
           golfRev: puzzle.golfRev ?? 1,
-          ...(puzzle.golfRev === 3 || puzzle.golfRev === 4 ? { chips: run.state.chips, lips: run.state.lips, level: run.state.level } : {}),
+          ...(puzzle.golfRev === 3 || puzzle.golfRev === 4 || puzzle.golfRev === 5 ? { chips: run.state.chips, lips: run.state.lips, level: run.state.level } : {}),
+          // golfRev 5: the landing pads the run landed on (display only; the parts are the server's counts as before).
+          ...(puzzle.golfRev === 5 ? { pads: run.state.pads ?? 0 } : {}),
           holed: run.holed,
           strokes: run.strokes,
           atPar: run.pars,
