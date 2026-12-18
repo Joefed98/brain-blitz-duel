@@ -85,6 +85,7 @@ import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10";
+import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -1079,6 +1080,31 @@ export function binTossSounds(): GameSounds<BinTossState> {
       prev = state;
     },
     stop: () => stopCueLoop("bintoss.ambience"),
+  };
+}
+
+/** Flightpath bullRev 10 (the comeback): the bow's release, the thud in the boss, a bell for a ten, the X's chime. */
+export function flight10Sounds(): GameSounds<BullseyeState> {
+  let prev: FpState | null = null;
+  const perfect = fairPerfect("bullseye.perfect");
+  return {
+    frame(raw, running) {
+      const state = raw as unknown as FpState;
+      beginFrame("bullseye", raw);
+      ambienceCue("bullseye.ambience", running);
+      if (prev && state.tick > prev.tick) {
+        if (prev.phase !== FP_FLY && state.phase === FP_FLY) effectCue("bullseye.dartThrow");
+        if (state.arrows.length > prev.arrows.length) {
+          const a = state.arrows[state.arrows.length - 1]!;
+          sfx("bullseye.thud", "arc_fair_thud");
+          if (a.x10) effectCue("bullseye.innerBull");
+          else if (a.ring === 10) sfx("bullseye.bull", "arc_fair_bell");
+        }
+        perfect(state.arrows.length === FP_ARROWS && state.arrows.every((a) => a.x10 === 1));
+      }
+      prev = state;
+    },
+    stop: () => stopCueLoop("bullseye.ambience"),
   };
 }
 

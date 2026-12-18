@@ -2286,8 +2286,12 @@ export interface BullseyePuzzleData {
   seed: number;
   /** Persisted with the round so every player and the server use the same winds. */
   winds: number[];
-  /** 2 = inner bull and drifting balloons; 3 = rev 2 on the score bands; 4 = value balloons across the board (Tuning B). Absent on rounds stored before rev 2. */
+  /** 2 = inner bull and drifting balloons; 3 = rev 2 on the score bands; 4 = value balloons across the board (Tuning B). Absent on rounds stored before rev 2. 10 = the comeback (archery, 18 Dec 2026): `winds` is empty and the sim deals its own from the seed and level. */
   bullRev?: number;
+  /** bullRev 10: the level the round was dealt at (absent on Normal and on every older round). */
+  level?: "easy" | "hard" | "expert";
+  /** bullRev 10: the round's own clock (60 s of arrows and the slack; older rounds keep the definition's 45 s). */
+  timeLimitMs?: number;
 }
 
 /* ================================ Matchup ================================ */

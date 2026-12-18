@@ -80,7 +80,7 @@ import {
 } from "../src/lib/arcade/binToss";
 import { encodeBinTossRun, replayBinTossRun } from "../src/lib/duel/binToss";
 import { BINTOSS_REV_EXPAND } from "../src/lib/arcade/binToss";
-import { generateBeat, generateBinToss, generateBullseye, generateInkBridge, generateOrbit, generateRally, pinBinTossPreComeback, pinInkPreClover, pinOrbitPreFuel, pinPreRetro } from "../src/lib/duel/arcade.server";
+import { generateBeat, generateBinToss, generateBullseye, generateInkBridge, generateOrbit, generateRally, pinBinTossPreComeback, pinBullseyePreComeback, pinInkPreClover, pinOrbitPreFuel, pinPreRetro } from "../src/lib/duel/arcade.server";
 import { orbitCheckpoint, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV4, ORBIT_REV_SWEPT, ORBIT_REV_TUNED, ORBIT_REV_STD, ORBIT_TOTAL } from "../src/lib/arcade/orbit";
 import { decodeOrbitHoles, decodeRev3Planets, initRev4From, orbitRev3Game, ORBIT_REV3_WORLD_W, type OrbitRev3State } from "../src/lib/arcade/orbitRev3";
 import { ORBIT_HOLE_BANK } from "../src/lib/duel/orbitHoleBank.server";
@@ -185,8 +185,11 @@ if (want("bintoss")) {
 if (want("bullseye")) {
   section("Flightpath bullRev 2 (inner bull, drifting balloons)");
   const game = bullseyeGameFor(BULLSEYE_REV);
-  const generated = generateBullseye();
   // Expansion E9 (docs/expansions/e9.md) then moved Flightpath on to bullRev 8; expansion-e9-check covers it.
+  // Flightpath's comeback (bullRev 10, 18 Dec 2026; flight10-check) is pinned off here: this line is about the rounds dealt before it.
+  pinBullseyePreComeback(true);
+  const generated = generateBullseye();
+  pinBullseyePreComeback(false);
   ok(playRevOf("bullseye", generated.bullRev) === BULLSEYE_REV_TUNED + 4 && BULLSEYE_REV_BAND === 3, "new rounds are stamped bullRev 8 (expansion E9, after bullRev 4's Tuning B value balloons; bullRev 3 = rev 2 play on the score bands)");
   ok(bullseyeGameFor(undefined) === bullseyeGame && bullseyeInit(5).balloons === undefined, "unstamped rounds keep the original game");
   for (const seed of SEEDS(200, 7919)) {
@@ -483,7 +486,8 @@ for (const type of BATCH.filter(want)) {
 }
 const words = (type: (typeof BATCH)[number]) => JSON.stringify(PUZZLE_INSTRUCTIONS[type]) + INTRO_SCORE[type];
 if (want("bintoss")) ok(!/\bbins?\b/i.test(words("bintoss")), 'Swish says "bucket", never "bin"');
-if (want("bullseye")) ok(!/\barrows?\b/i.test(words("bullseye")), 'Flightpath says "darts", never "arrows"');
+// Flightpath's comeback (bullRev 10, 18 Dec 2026) is archery: its words turned round from darts to arrows.
+if (want("bullseye")) ok(!/\bdarts?\b/i.test(words("bullseye")) && /\barrows?\b/i.test(words("bullseye")), 'Flightpath says "arrows", never "darts" (the comeback\'s archery)');
 if (want("inkbridge")) ok(!/\brounds?\b/i.test(words("inkbridge")), 'Rainbow Bridge says "levels", never "rounds"');
 
 console.log(`arcade batch 5: ${checks} checks passed`);

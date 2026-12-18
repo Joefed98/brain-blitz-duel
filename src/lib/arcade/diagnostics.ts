@@ -21,6 +21,7 @@ import { gsCheckpoint } from "./cards/golfSol";
 import { mgCheckpoint } from "./cards/muggins";
 import { bubCheckpoint } from "./bubble";
 import { bullseyeCheckpoint } from "./bullseye";
+import { FP_MARK, fpCheckpoint, type FpState } from "./flight10";
 import { crossCheckpoint } from "./cross";
 import { dualCheckpoint } from "./dual";
 import { hoverCheckpoint } from "./hover";
@@ -91,7 +92,8 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   blockfall: bfCheckpoint,
   alleyroll: arCheckpoint,
   bubble: bubCheckpoint,
-  bullseye: bullseyeCheckpoint,
+  // bullRev 10 (Flightpath's comeback) is its own sim (flight10.ts), marked by `fp`.
+  bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),
   cross: crossCheckpoint,
   dual: dualCheckpoint,
   hover: hoverCheckpoint,

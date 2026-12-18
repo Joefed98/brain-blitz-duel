@@ -95,6 +95,11 @@ import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
+import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
+
+/** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
+const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
+import { flightDealSeedV10 } from "./flightDealV10.server";
 import type {
   BinTossPuzzleData,
   BullseyePuzzleData,
@@ -302,9 +307,21 @@ export function pinBinTossPreComeback(on: boolean): boolean {
   return setDealPin("binTossPreComeback", on);
 }
 
-export function generateBullseye(): BullseyePuzzleData {
-  const seed = arcadeSeed();
-  return { type: "bullseye", seed, winds: bullseyeWinds(seed), bullRev: BULLSEYE_REV_STD };
+export function generateBullseye(level?: unknown): BullseyePuzzleData {
+  if (dealPinned("bullseyePreComeback")) {
+    const seed = arcadeSeed();
+    return { type: "bullseye", seed, winds: bullseyeWinds(seed), bullRev: BULLSEYE_REV_STD };
+  }
+  // Flightpath's comeback (bullRev 10, archery, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): every level
+  // deals from its own proved deal (flightDealV10.server.ts); the sim deals its own winds from the seed and level, so
+  // `winds` is empty; `level` is stamped off Normal.
+  const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  return { type: "bullseye", seed: flightDealSeedV10(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
+}
+
+/** Checks written for bullRev 9: deal Flightpath on bullRev 9 (the darts stall) as rooms did before the comeback. */
+export function pinBullseyePreComeback(on: boolean): boolean {
+  return setDealPin("bullseyePreComeback", on);
 }
 
 export function generateMatchup(level?: Level): MatchupPuzzleData {

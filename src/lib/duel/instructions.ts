@@ -238,15 +238,6 @@ import {
 } from "@/lib/arcade/slice";
 import { BINTOSS_FAR_THROWS, BINTOSS_V9_FAR, BINTOSS_V9_FAR_MAX, BINTOSS_V9_HOOP, BINTOSS_FAR_CAP, BINTOSS_FAR_POINTS, BINTOSS_V7_BAND_CURVE } from "@/lib/arcade/binToss";
 import { P4_PTS_COMBO, P4_PTS_JACKPOT, P4_PTS_JOULZ, P4_PTS_RAMP, P4_PTS_SKILL } from "@/lib/arcade/pinball4";
-import {
-  BULLSEYE_INNER_BULL_POINTS,
-  BULLSEYE_RING_VALUES,
-  BULLSEYE_V8_DEAD_CAP,
-  BULLSEYE_V8_DEAD_PTS,
-  BULLSEYE_V8_STREAK_CAP,
-  BULLSEYE_V8_STREAK_STEP,
-  BULLSEYE_V9_DEAD_CAP,
-} from "@/lib/arcade/bullseye";
 import { RALLY_V10_BONUS_COUNT, RALLY_V10_BONUS_PTS, RALLY_V11_BONUS_LIFE, RALLY_V12_PAD_PTS, RALLY_V12_PADS_MAX, RALLY_V12_TARGET_PTS, RALLY_V12_TARGETS_MAX, RALLY_V13_LIVES, RALLY_V13_SPIN_MAX, RALLY_V13_SPIN_PTS, RALLY_V14_EACH, RALLY_V14_EACH_TEXT, RALLY_V14_LINES } from "@/lib/arcade/rally";
 import {
   BURST_V9_CAPS,
@@ -267,7 +258,7 @@ import {
   BURST_V14_CLEAR_FULL,
   BURST_V14_GOLD_FULL,
 } from "@/lib/arcade/burst";
-import { liveBandHelp, liveStdHelp as bullseyeStdHelp, liveStdHelp } from "@/lib/arcade/liveBands";
+import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import {
   ORBIT_V12_PACE_FROM,
   ORBIT_V12_PACE_FULL,
@@ -1163,55 +1154,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("bintoss"),
     },
     bullseye: {
-      goal: "Hit the darts stall’s gold 10.",
+      // Flightpath's comeback (bullRev 10, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): archery.
+      goal: "Shoot arrows into the gold X.",
       how: [
-        { action: "Drag to aim,", detail: "let go to throw." },
-        { action: "Bulls in a row:", detail: `from the 3rd, +${BULLSEYE_V8_STREAK_STEP}, +${2 * BULLSEYE_V8_STREAK_STEP}, +${3 * BULLSEYE_V8_STREAK_STEP}…` },
-        { action: "White dead-centre ring:", detail: "about +2 or +3 more." },
-        { action: "Wind 2?", detail: "Aim two rings into the wind.", helpOnly: true },
-        { action: "Inner bull 12.", detail: "Balloons add +1, +2 or +3.", helpOnly: true },
-        {
-          action: "Touch and drag to aim:",
-          detail: "the dotted path shows where the dart will land.",
-          helpOnly: true,
-        },
-        {
-          action: "Your aim sways – watch the ring and release at the right moment.",
-          detail: "The ring circles once every two seconds.",
-          helpOnly: true,
-        },
-        {
-          action: "The wind moves your dart by that many rings.",
-          detail: "The flag flies the way the wind blows, with its strength on it. Flag flying right with a 2? Aim two rings to the left.",
-          helpOnly: true,
-        },
-        { action: "Every dart’s board stands at its own distance:", detail: "near boards low and big, far ones high and small. The same boards for everyone in the room.", helpOnly: true },
-        {
-          action: "Bull streak:",
-          detail: `a dart in the gold 10 (wherever it sits) right after another is a streak ×2, then ×3… From ×3 each bull adds ${BULLSEYE_V8_STREAK_STEP} more than the last (+${BULLSEYE_V8_STREAK_STEP}, +${2 * BULLSEYE_V8_STREAK_STEP}, +${3 * BULLSEYE_V8_STREAK_STEP}…), up to ${BULLSEYE_V8_STREAK_CAP} in all. Any other dart ends the streak.`,
-          helpOnly: true,
-        },
-        {
-          action: "Dead-centre:",
-          detail: `the thin white ring in the middle of the bull (a quarter of its width, shown whenever the 10 is the centre ring). ${BULLSEYE_V9_DEAD_CAP} points are shared between the darts that have one (6 to 9 of the 10, the same for everyone), about 2 or 3 a dart, so hitting every one gives all ${BULLSEYE_V9_DEAD_CAP}. A dart inside it scores its share on top of the streak and keeps the streak going like any bull.`,
-          helpOnly: true,
-        },
-        { action: "From the fourth dart the target moves – lead it.", detail: "It is scored where it is when the dart lands.", helpOnly: true },
-        { action: "From the seventh dart the ring values swap places.", detail: "Read the numbers – each value keeps its colour.", helpOnly: true },
-        {
-          action: "Inner bull:",
-          detail: "the small pale spot in the middle of the 10 ring scores 12 instead of 10. It shows whenever the 10 is the centre ring.",
-          helpOnly: true,
-        },
-        {
-          action: "Balloons:",
-          detail: "on three of darts 3–10 a balloon flies back and forth across the board itself, moving with it: +1 green (slowest), +2 blue (a little faster), +3 purple (fastest). A dart that passes through a balloon pops it and scores its value, then carries on and also scores the ring it lands in.",
-          helpOnly: true,
-        },
+        { action: "Pull down", detail: "to draw; lift to shoot." },
+        { action: "Hold still", detail: "at full draw to steady." },
+        { action: "Aim off", detail: "for the wind on the flags." },
+        { action: "The sight sways", detail: "more the further you draw. A short draw flies slower and lands low.", helpOnly: true },
+        { action: "Your breath:", detail: "held still at full draw, the cyan ring runs and the sway drops to a third. When the breath runs out the sway comes back bigger than before, so let go inside it.", helpOnly: true },
+        { action: "Move the finger", detail: "to aim: across from where you started, up and down once the draw is full. A move stops the breath.", helpOnly: true },
+        { action: "Rings 10 to 1", detail: "from the middle; the X is the small ring inside the 10 (an inner ten).", helpOnly: true },
+        { action: "Hoops:", detail: "on some arrows a gold hoop stands in front of the boss on the line to the middle. An arrow through it that still lands on the face is a hoop shot.", helpOnly: true },
+        { action: "Calm ends:", detail: "ends 2 to 4 with all three arrows on 8 or better.", helpOnly: true },
+        { action: "Twelve arrows", detail: "in four ends of three, 60 seconds; the wind, hoops and moving boss are the same for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has no wind, a still boss and a long breath; Normal a steady wind each end and the boss slides on end 4; Hard the wind changes every arrow and the boss slides on ends 3 and 4; Expert adds gusts in flight, a bobbing boss, a heartbeat in the sway, a short breath and end 4 from 4 m further back.", helpOnly: true },
       ],
-      // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus
-      // the bull streak and dead-centre darts.
-      score: bullseyeStdHelp("bullseye"),
+      score: liveStdHelp("bullseye"),
     },
     matchup: {
       goal: "Match gems to meet each goal.",

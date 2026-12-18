@@ -174,6 +174,8 @@ export const DEAL_PINS = {
   alleyRollPreComeback: { texts: false },
   /** arcade.server.ts: Swish binRev 9 (any seed, Normal only), before the comeback's binRev 10 (18 Dec 2026). */
   binTossPreComeback: { texts: false },
+  /** arcade.server.ts: Flightpath bullRev 9 (the darts stall), before the comeback's bullRev 10 (archery, 18 Dec 2026). */
+  bullseyePreComeback: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */
   snakePreOvercharge: { texts: false },
   /** arcade.server.ts: Blockzone blockfallRev 2 (Normal) and 3 (levels), before blockfallRev 4's Overcharge (stage 12 O1). */

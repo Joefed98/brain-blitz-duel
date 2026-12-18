@@ -83,6 +83,8 @@ expect("minesweeper", "logic", false);
 expect("alleyroll", "arcade", false);
 // Swish back in rooms on 18 Dec 2026 (binRev 10, the comeback; this branch).
 expect("bintoss", "arcade", false);
+// Flightpath back in rooms on 18 Dec 2026 (bullRev 10, the comeback; this branch).
+expect("bullseye", "arcade", false);
 for (const type of ["homerun", "freekick", "balltrack", "pyramid"] as const) expect(type, "arcade", true);
 for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
 for (const type of ["symscan", "countup"] as const) expect(type, "attention", true);
@@ -101,9 +103,9 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // with Pyramid and Golf Solitaire (1 Nov 2026; Muggins practice only, Joe's decision) 93, 38 arcade; with Golf Solitaire
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
-// Ringer and Swish back (alleyRollRev 3, binRev 10, 18 Dec 2026): 28 → 30 arcade, 74 → 76 active.
-if (ACTIVE_ARCADE_GAMES.length !== 30) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 30`);
-if (ACTIVE_PUZZLE_TYPES.length !== 76) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 76`);
+// Ringer, Swish and Flightpath back (alleyRollRev 3, binRev 10, bullRev 10, 18 Dec 2026): 28 → 31 arcade, 74 → 77 active.
+if (ACTIVE_ARCADE_GAMES.length !== 31) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 31`);
+if (ACTIVE_PUZZLE_TYPES.length !== 77) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 77`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

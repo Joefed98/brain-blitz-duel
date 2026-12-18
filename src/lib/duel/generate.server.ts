@@ -409,7 +409,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "swerve") return generateSwerve();
   if (type === "skyline") return generateSkyline(context.level);
   if (type === "bintoss") return generateBinToss(context.level);
-  if (type === "bullseye") return generateBullseye();
+  if (type === "bullseye") return generateBullseye(context.level);
   if (type === "matchup") return generateMatchup(context.level);
   if (type === "snake") return generateSnake(context.level);
   if (type === "cross") return generateCross(context.level);

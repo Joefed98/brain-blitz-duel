@@ -12,6 +12,8 @@ import { isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } f
 import { replaySkylineRun } from "../src/lib/duel/skyline";
 import { replayBinTossRun } from "../src/lib/duel/binToss";
 import { replayBullseyeRun } from "../src/lib/duel/bullseye";
+import { replayFlight10Run } from "../src/lib/duel/flight10";
+import { BULLSEYE_REV_COMEBACK } from "../src/lib/arcade/flight10";
 import { replayMatchupRun } from "../src/lib/duel/matchup";
 import { replayBreakerRun } from "../src/lib/duel/breaker";
 import { replayPinballRun } from "../src/lib/duel/pinball";
@@ -58,7 +60,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   hover: (p, a) => replayHoverRun(p.seed, a, p.hoverRev),
   skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev),
   bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev),
-  bullseye: (p, a) => replayBullseyeRun(p.seed, a, p.winds, p.bullRev),
+  bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
   matchup: (p, a) => replayMatchupRun(p.seed, a, p.matchupRev),
   breaker: (p, a) => replayBreakerRun(p.seed, a, p.brkRev),
   pinball: (p, a) => replayPinballRun(p.seed, a, p.pinRev),

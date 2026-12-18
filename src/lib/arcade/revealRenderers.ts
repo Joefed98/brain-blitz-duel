@@ -18,6 +18,9 @@ import { drawBullseye } from "./bullseye.renderer";
 import { binTossIsExpand, BINTOSS_V7_WORLD_H, BINTOSS_V7_WORLD_W, type BinTossState } from "./binToss";
 import { BINTOSS_REV_COMEBACK, SW_MARK, swLevelOf, type SwState } from "./swish10";
 import { drawSwish, swNewView } from "./swish10.renderer";
+import { FP_MARK, type FpState } from "./flight10";
+import { drawFlightReveal } from "./flight10.renderer";
+import { replayFlight10Run } from "@/lib/duel/flight10";
 import { matchupArtGame as matchupGame } from "./matchup.renderer";
 import { matchupWorldHFor } from "./matchup";
 import { breakerArtGameFor } from "./breaker.renderer";
@@ -280,10 +283,11 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // binRev 10 (Swish's comeback, 18 Dec 2026): the pier drawn by its own art, 390 × 792 like the play screen.
   bintoss: simple("#2ED3B7", 390, 560, swishRevealArt, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined, p.type === "bintoss" ? p.level : undefined), undefined, undefined,
     (p) => (p.type === "bintoss" && (p.binRev ?? 0) >= BINTOSS_REV_COMEBACK ? 792 : p.type === "bintoss" && binTossIsExpand(p.binRev) ? Math.round((390 * BINTOSS_V7_WORLD_H) / BINTOSS_V7_WORLD_W) : 560)),
-  bullseye: simple(GOLD, 390, 560, { draw: drawBullseye }, (p, a) =>
-    replayBullseyeRun(seedOf(p), a, p.type === "bullseye" ? p.winds : [], p.type === "bullseye" ? p.bullRev : undefined),
+  // bullRev 10 (Flightpath's comeback, 18 Dec 2026): the boss close up with all twelve arrows (reveal B's stage), 390 × 560.
+  bullseye: simple(GOLD, 390, 560, { draw: (ctx, state, size) => ((state as unknown as FpState).fp === FP_MARK ? drawFlightReveal(ctx, state as unknown as FpState, size) : drawBullseye(ctx, state as never, size)) }, (p, a) =>
+    p.type === "bullseye" && (p.bullRev ?? 0) >= 10 ? (replayFlight10Run(seedOf(p), a, p.level) as never) : replayBullseyeRun(seedOf(p), a, p.type === "bullseye" ? p.winds : [], p.type === "bullseye" ? p.bullRev : undefined),
     // bullRev 8 (expansion E9) and 9 (the scoring standard): the taller range.
-    undefined, undefined, (p) => (p.type === "bullseye" && bullseyeTallRev(p.bullRev) ? BULLSEYE_V8_WORLD_H : 560),
+    undefined, undefined, (p) => (p.type === "bullseye" && (p.bullRev ?? 0) < 10 && bullseyeTallRev(p.bullRev) ? BULLSEYE_V8_WORLD_H : 560),
   ),
   matchup: simple(GOLD, 390, 560, matchupGame, (p, a) => replayMatchupRun(seedOf(p), a, p.type === "matchup" ? p.matchupRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => matchupWorldHFor(p.type === "matchup" ? p.matchupRev : undefined)),
   breaker: {

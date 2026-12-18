@@ -1,4 +1,5 @@
--- Comebacks build 1 (18 Dec 2026): Ringer (alleyroll, alleyRollRev 3) and Swish (bintoss, binRev 10) are back in rooms
+-- Comebacks build 1 (18 Dec 2026): Ringer (alleyroll, alleyRollRev 3), Swish (bintoss, binRev 10) and Flightpath (bullseye,
+-- bullRev 10) are back in rooms
 -- on new stamps. The catalogue
 -- mirror (public.game_retirement, 20261117300000_retired_games.sql) follows RETIRED_TYPES and STAR_TOTAL_MAX: the server
 -- would sync it on its next call anyway (src/lib/data/retirement.server.ts); this seeds a fresh database with the same.
@@ -7,14 +8,14 @@
 -- Fail on an unexpected retirement instead of silently restoring a game.
 DO $$
 DECLARE
-  target_ids constant text[] := ARRAY['balltrack', 'bullseye', 'codeword', 'countup', 'dig', 'dual', 'equation', 'freekick', 'golfsol', 'homerun', 'hotfloor', 'junction', 'lightsout', 'measure', 'muggins', 'pokersquares', 'pyramid', 'rings', 'rooftop', 'slice', 'snip', 'steady', 'stopwatch', 'stroop', 'swerve', 'symscan', 'tiles', 'wordfall'];
-  back_ids constant text[] := ARRAY['alleyroll', 'bintoss'];
+  target_ids constant text[] := ARRAY['balltrack', 'codeword', 'countup', 'dig', 'dual', 'equation', 'freekick', 'golfsol', 'homerun', 'hotfloor', 'junction', 'lightsout', 'measure', 'muggins', 'pokersquares', 'pyramid', 'rings', 'rooftop', 'slice', 'snip', 'steady', 'stopwatch', 'stroop', 'swerve', 'symscan', 'tiles', 'wordfall'];
+  back_ids constant text[] := ARRAY['alleyroll', 'bintoss', 'bullseye'];
 BEGIN
   IF EXISTS (SELECT FROM public.game_retirement WHERE id AND NOT (retired <@ (target_ids || back_ids))) THEN
     RAISE EXCEPTION 'Reconcile additional retired games before updating the catalogue';
   END IF;
   INSERT INTO public.game_retirement AS g (id, retired, star_total)
-  VALUES (true, target_ids, 228)
+  VALUES (true, target_ids, 231)
   ON CONFLICT (id) DO UPDATE
     SET retired = EXCLUDED.retired, star_total = EXCLUDED.star_total, updated_at = now()
     WHERE (g.retired, g.star_total) IS DISTINCT FROM (EXCLUDED.retired, EXCLUDED.star_total);

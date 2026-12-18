@@ -5,7 +5,7 @@
  */
 import type { PuzzleType } from "./types";
 
-export const REVEAL_OF_200_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["alleyroll", "bintoss"]);
+export const REVEAL_OF_200_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["alleyroll", "bintoss", "bullseye"]);
 
 /** The words under the reveal's number: "of 200" for a comeback game, else "point" / "points". */
 export function revealScoreLabel(type: PuzzleType | null | undefined, score: number): string {

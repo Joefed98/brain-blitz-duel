@@ -131,6 +131,8 @@ import { decodeMoonRun, decodeNinjaRun, decodeRicoRun, isMoonRev, isNinjaRev, re
 import { moonFullM, moonSkyCount, NINJA_CORE_FULL_M } from "@/lib/arcade/ricochetNinja";
 import { decodeBinTossRun, replayBinTossRun } from "./binToss";
 import { decodeBullseyeRun, replayBullseyeRun } from "./bullseye";
+import { decodeFlight10Run, replayFlight10Run } from "./flight10";
+import { BULLSEYE_REV_COMEBACK } from "@/lib/arcade/flight10";
 import { bullseyeDeadPoints, bullseyeStreakPoints } from "@/lib/arcade/bullseye";
 import { decodeMatchupRun, replayMatchupRun } from "./matchup";
 
@@ -3144,6 +3146,33 @@ function gradeUnderRev(
     }
     case "bullseye": {
       const replayStart = performance.now();
+      // bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): its own replay at the stored level.
+      if ((puzzle.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK) {
+        const run = replayFlight10Run(puzzle.seed, answer, puzzleLevel(puzzle));
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.xs >= run.arrows;
+        correctCount = run.xs;
+        score = run.score;
+        extraDetail = {
+          total: run.total,
+          xs: run.xs,
+          hoops: run.hoops,
+          calm: run.calm,
+          arrows: run.arrows,
+          bullRev: BULLSEYE_REV_COMEBACK,
+          finished: run.finished,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeFlight10Run(answer).events.length,
+          claimedScore: decodeFlight10Run(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const run = replayBullseyeRun(puzzle.seed, answer, puzzle.winds, puzzle.bullRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);

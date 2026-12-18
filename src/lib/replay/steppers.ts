@@ -25,6 +25,7 @@ import { hoverGameFor } from "@/lib/arcade/hover";
 import { skylineGameFor } from "@/lib/arcade/skyline";
 import { binTossGameFor } from "@/lib/arcade/binToss";
 import { bullseyeGame, bullseyeInitFor } from "@/lib/arcade/bullseye";
+import { BULLSEYE_REV_COMEBACK, flightGame, fpLevelOf } from "@/lib/arcade/flight10";
 import { matchupGameFor } from "@/lib/arcade/matchup";
 import { breakerGameFor } from "@/lib/arcade/breaker";
 import { pinballGameForAny } from "@/lib/arcade/pinball4";
@@ -195,7 +196,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource> = {
   hover: (p) => ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   skyline: (p) => ({ game: skylineGameFor(rev(p, "skylineRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p)) as AnyGame }),
-  bullseye: (p) => ({
+  // bullRev 10 (Flightpath's comeback): the archery sim at the deal's level; older revs the darts stall.
+  bullseye: (p) => (rev(p, "bullRev") ?? 0) >= BULLSEYE_REV_COMEBACK ? { game: flightGame(fpLevelOf(puzzleLevel(p))) as AnyGame } : ({
     game: bullseyeGame as AnyGame,
     init: () =>
       bullseyeInitFor(

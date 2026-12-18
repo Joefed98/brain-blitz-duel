@@ -608,9 +608,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| On a roll | Throw four golds in a row. | Classic | Streak | line “Bull streaks” ≥ 6 |  | `bullseye.on-a-roll` |
-| Dead centre | Hit the dead-centre ring on every board with a 10 in the middle. | Classic | Max-out | line “Dead-centre darts” = 20 of 20 |  | `bullseye.dead` |
-| One hundred and twelve | Score 112 with your ten darts. | Classic | Max-out | line “Dart total” = 150 of 150 |  | `bullseye.one-hundred-and-twelve` |
+| Calm hands | Shoot three calm ends. | Classic | Full set | line “Calm ends” = 15 of 15 |  | `bullseye.on-a-roll` |
+| Dead centre | Put ten arrows in the X. | Classic | Max-out | line “Inner tens” = 30 of 30 |  | `bullseye.dead` |
+| Hoop shooter | Thread five hoop shots on Hard. | Hard | Full set | line “Hoop shots” = 25 of 25 | ● | `bullseye.one-hundred-and-twelve` |
 
 #### Crazy Golf (`minigolf`)
 

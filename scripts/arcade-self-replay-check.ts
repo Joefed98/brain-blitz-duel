@@ -245,6 +245,8 @@ import { SWING_V13_BANK } from "@/lib/duel/swingBankV13.server";
 import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/arcade/bullseye";
 // Changed with Joe's approval, 27 Nov 2026 (D6): the btRev 9, inkRev 16 and golfRev 4 entries at the end.
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
+import { flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
+import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
@@ -1451,6 +1453,7 @@ const GAMES: Game[] = [
   { key: "alleyroll/comeback", game: ringer3Game("normal"), checkpoint: arCheckpoint, mode: "events", rate: 40, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, 3) },
   // Swish's comeback (binRev 10, Expert: every feature, the cart and the combo calls), appended last.
   { key: "bintoss/comeback", game: binTossGameFor(BINTOSS_REV_COMEBACK, "expert"), checkpoint: binTossCheckpoint, mode: "events", rate: 15, encode: encodeBinTossRun, replay: (seed: number, raw: string) => replayBinTossRun(seed, raw, BINTOSS_REV_COMEBACK, "expert") },
+  { key: "bullseye/comeback", game: flightGame("expert"), checkpoint: fpCheckpoint, mode: "events", rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, "expert") },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

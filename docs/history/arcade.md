@@ -1151,3 +1151,9 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   Hard, the cart and combo calls on Expert. A proved deal at every level (Easy 260, Normal 259, Hard 260, Expert 260 of
   260 seeds reach 200 through the server's grade); binRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of
   `RETIRED_TYPES` (same migration). 3D view behind the switch.
+- **Flightpath** (`bullRev` 10; `docs/arcade-standard/bullseye.md`): back from retirement to its signed gallery as
+  archery on a lit timber deck: twelve arrows in four ends, pull down to draw, hold still to steady the breath, the wind
+  on the flags, hoops to thread, a sliding boss from Normal's last end, Expert's gusts, bob and far end. The richer far
+  trees (the design page's fix). A proved deal at every level (260 of 260 seeds reach 200 through the server's grade);
+  bullRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of `RETIRED_TYPES` (same migration). 3D view behind the
+  switch.

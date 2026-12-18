@@ -47,8 +47,6 @@ import { CHAIN_LEVELS } from "../src/lib/levels/speedLevels";
 import { STD_INTERLOCK, STD_ROUNDABOUT, STD_STRIKEOUT } from "../src/lib/duel/standard/word";
 import { lwJarDrops } from "../src/lib/duel/letterWheel";
 import { readFileSync as readSrc } from "node:fs";
-/** Flightpath's own rule for which darts have a dead-centre ring (bullseyeDeadDarts' doc and code: the 10 in the middle). */
-const BULLSEYE_DEAD_DOC = /whose centre ring is the 10/.test(readSrc("src/lib/arcade/bullseye.ts", "utf8")) && /\[0\] === 10\) n\+\+/.test(readSrc("src/lib/arcade/bullseye.ts", "utf8")) ? "whose centre ring is the 10" : "";
 import { PAR_MOVES_STD } from "../src/lib/duel/parMoves";
 import { PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
@@ -264,15 +262,16 @@ function expectations(): Record<string, Expect> {
     "bintoss.hoops": { say: [[5, of("bintoss", "Called shots")]] },
     "bintoss.finish": { say: [[10, of("bintoss", "Baskets")]] },
     "bintoss.bank-manager": { say: [[120, of("bintoss", "Bank points")]] },
-    "bullseye.on-a-roll": { say: [[4, 4]], th: [[6, 2 + 4]] },
-    "bullseye.one-hundred-and-twelve": { say: [[112, Number(/total of (\d+)/.exec(specPart("bullseye", "Dart total")?.how ?? "")?.[1])], [10, 10]] },
+    // Flightpath's comeback (bullRev 10): the three kept ids' new challenges.
+    "bullseye.on-a-roll": { say: [[3, of("bullseye", "Calm ends")]] },
+    "bullseye.one-hundred-and-twelve": { say: [[5, of("bullseye", "Hoop shots")]] },
     "minigolf.birdie": { say: [[1, 1]], th: [[4, Number(/(\d+) for each hole under par/.exec(specPart("minigolf", "Under par")?.how ?? "")?.[1])]] },
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, withinS("minigolf", "Speed")]] },
     "minigolf.under-under": { say: [[5, of("minigolf", "Under par")]] },
     "pool.run-out": { say: [[6, of("pool", "Pots in a row")]] },
     "pool.streak": { say: [[6, of("pool", "Pots in a row")]] },
-    "bullseye.dead": { say: [[10, Number(/whose centre ring is the (\d+)/.exec(BULLSEYE_DEAD_DOC)?.[1])]] },
+    "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
     "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
     "pool.clean-break": { th: [[0, 0]] },
     "curling.red-ring-circus": { say: [[8, of("curling", "Red ring")]] },
