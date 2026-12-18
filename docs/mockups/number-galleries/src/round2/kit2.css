@@ -1,0 +1,23 @@
+/* Number galleries, round 2: what changes in the shared frame.
+   The category gradient: today's puzzle backdrop (src/polish-layout/game-frame.css, "the puzzle background") kept as
+   the starting point: about a third of the Number green over the navy at the top, a fifth by the middle, a tenth at
+   the foot, with the soft glow from the top and the edge vignette. Every board sits on it; no board panel hides it. */
+:root {
+  --jz-navy: #142454;
+  --stage-top: color-mix(in srgb, var(--category-number) 34%, var(--jz-navy));
+  --stage-mid: color-mix(in srgb, var(--category-number) 20%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-number) 10%, var(--jz-bg));
+}
+body {
+  background:
+    radial-gradient(140% 90% at 50% 50%, transparent 60%, color-mix(in srgb, var(--jz-bg) 30%, transparent) 100%),
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-number) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-mid) 45%, var(--stage-foot) 100%);
+}
+/* on the brighter green, quiet text and chips need a touch more weight to keep 4.5:1 */
+.hdr-sub, .fig-l, .hdr-best small { color: #c3cde4; }
+.chip { background: color-mix(in srgb, var(--jz-bg) 55%, transparent); color: #dde5f5; }
+.chip.lvl { background: color-mix(in srgb, var(--jz-bg) 55%, transparent); color: #7ff0b0; }
+.hdr-help { background: color-mix(in srgb, var(--jz-bg) 45%, transparent); }
+.result { background: color-mix(in srgb, var(--jz-bg) 70%, transparent); }
+.btn { background: color-mix(in srgb, var(--jz-surface-2) 88%, transparent); }

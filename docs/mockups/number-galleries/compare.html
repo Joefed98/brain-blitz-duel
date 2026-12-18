@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Number galleries: today beside the proposal</title>
+<link rel="icon" href="data:,">
+<style>/* Number galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page
+   stands alone; game art inside the board may use its own materials (brass, stone, iron, felt). */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #1e2640;
+  --jz-ledge-2: #0b1430;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-number: #3ddc84;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  /* frame heights: the board stage is everything between the figure slot and the dock */
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --fig-h: 86px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: radial-gradient(120% 60% at 50% -8%, color-mix(in srgb, var(--category-number) 20%, transparent), transparent 62%), var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-number); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, the level and the stage, as chips (no " · ") */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip.lvl { margin-left: auto; color: var(--category-number); background: color-mix(in srgb, var(--category-number) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+
+/* the figure slot: one big working figure, the same place in every game, with the working under it */
+.fig { height: var(--fig-h); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 12px; }
+.fig-l { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.fig-v { font-size: 40px; line-height: 42px; font-weight: 800; font-stretch: 120%; white-space: nowrap; letter-spacing: -0.5px; }
+.fig-v.gold { color: var(--jz-gold); text-shadow: 0 0 18px color-mix(in srgb, var(--jz-gold) 45%, transparent); }
+.fig-v.win { color: var(--jz-win); }
+.fig-v.loss { color: var(--jz-loss); }
+.fig-w { font-size: 15px; line-height: 19px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.fig-w b { color: var(--jz-text); font-weight: 800; }
+.fig-w .ok { color: var(--jz-win); }
+.fig-w .no { color: var(--jz-loss); }
+
+/* the stage: the board sits centred vertically between the figure slot and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 52px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2); color: var(--jz-text); font-size: 17px; font-weight: 700; display: grid; place-items: center; white-space: nowrap; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: var(--jz-gold); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+
+/* the finish strip that replaces the dock when a round ends */
+.result { display: flex; align-items: center; gap: 12px; height: 68px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-number); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-number); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+</style>
+</head>
+<body class="cmp">
+<div id="app"></div>
+<script>(() => {
+// Number galleries: the shared frame. Every page calls page({...}) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const W = () => window.innerWidth;
+const H = () => window.innerHeight;
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString("en-GB") : String(n)).replace("-", "−");
+
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : "var(--jz-timer-3)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Number, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "164")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, h("span", { class: "goal-t" }, p.goal), ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+    h("div", { class: "fig" },
+      h("div", { class: "fig-l" }, p.fig.label),
+      h("div", { class: "fig-v " + (p.fig.tone || "") }, p.fig.value),
+      h("div", { class: "fig-w" }, ...[].concat(p.fig.working || [])),
+    ),
+  );
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height);
+    stage.append(b);
+  }
+}
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// page({ render }) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = {
+    ready: false,
+    setT(v) { t = v; draw(); },
+  };
+  document.fonts.ready.then(() => {
+    draw();
+    window.__mock.ready = true;
+  });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// title: Number galleries: today beside the proposal
+// body: cmp
+// compare.html?g=<game>: today's Normal frame from the Dec 2026 audit (PR 704) beside the proposal's Normal frame.
+const GAMES = {
+  exact: { name: "Exact", note: "Brass tiles round a lit target; the chain of steps fills in as you build it, with par marked." },
+  ballpark: { name: "Ballpark", note: "A tall vertical ruler in place of the short line; a gap bar after every place." },
+  pyramid: { name: "Integer Pyramid", note: "Stone blocks centred between header and tray; a gold seam on every right sum." },
+  counterweight: { name: "Counterweight", note: "A beam that tilts on chains; two force bars meet when it balances; no pill over play." },
+  kakuro: { name: "Kakuro", note: "Tap a clue for its digit sets; notes in a clear 3 × 3 at 11 px or more." },
+  checkout: { name: "Checkout", note: "Tap the lit board itself; the ring you must finish on glows." },
+};
+(() => {
+  const g = Q.get("g") || "exact";
+  const G = GAMES[g];
+  window.__mock = { ready: false, setT() {} };
+  const app = document.getElementById("app");
+  const frameBox = h("div", { class: "cmp-box" });
+  app.append(
+    h("div", { class: "cmp-wrap" },
+      h("div", { class: "cmp-h" }, h("i"), G.name, ": today and proposed"),
+      h("div", { class: "cmp-cols" },
+        h("div", { class: "cmp-col" }, h("h3", {}, "Today (audit, Normal)"), h("div", { class: "cmp-box" }, h("img", { src: `assets/today/${g}-normal.png`, alt: "" }))),
+        h("div", { class: "cmp-col" }, h("h3", { class: "new" }, "Proposed (Normal)"), frameBox),
+      ),
+      h("div", { class: "cmp-notes" }, G.note),
+    ),
+  );
+  const r = frameBox.getBoundingClientRect();
+  // the proposal is drawn at a real phone size and scaled into the box
+  const pw = 390, ph = 844;
+  const k = Math.min(r.width / pw, r.height / ph);
+  const f = h("iframe", { src: `${g}.html?s=normal`, width: pw, height: ph, style: { transform: `scale(${k})`, left: `${(r.width - pw * k) / 2}px`, top: `${(r.height - ph * k) / 2}px` } });
+  frameBox.append(f);
+  const img = app.querySelector("img");
+  Promise.all([
+    new Promise((res) => (img.complete ? res() : (img.onload = res))),
+    new Promise((res) => (f.onload = res)),
+  ]).then(() => {
+    const poll = () => (f.contentWindow.__mock && f.contentWindow.__mock.ready ? (window.__mock.ready = true) : setTimeout(poll, 50));
+    poll();
+  });
+})();
+
+})();</script>
+</body>
+</html>

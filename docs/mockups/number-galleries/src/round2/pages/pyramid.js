@@ -1,0 +1,140 @@
+// title: Integer Pyramid: round 2
+// round-2/pyramid.html?s=easy|normal|hard|expert|decoy|win|loss  (&t=seconds freezes the finish)
+// Round 2: round 1's stones, seams and decoy, with the tray brought up into the board, so the pyramid and its tray sit
+// centred together between the figure and the buttons (no gap above), and bigger stones. The figure is how many stones
+// are left; a stone's number is never repeated in it. Expert shows the decoy and its explanation.
+// Stone blocks; once both stones below are filled, a right sum shows a gold seam, a wrong one a red crack.
+// Hard and Expert put one tempting near-miss decoy in the tray (one more than a real stone).
+document.head.append(h("style", {}, `
+.py-wrap { position: relative; }
+.py-st { position: absolute; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-stretch: 112%; color: #2b2316;
+  background: linear-gradient(170deg, #efe6cf 0%, #d7c9a6 45%, #b9a77f 80%, #cdbd95 100%);
+  box-shadow: inset 0 2px 0 #fbf5e4, inset 0 -4px 0 #8f7c55, 0 4px 0 #3a3122, 0 7px 12px #0008; }
+.py-st.given { background: linear-gradient(170deg, #c9bfa6 0%, #ab9d7d 45%, #8d7f60 80%, #a3957a 100%); color: #1d170d; box-shadow: inset 0 2px 0 #ddd3bd, inset 0 -4px 0 #6c5d40, 0 4px 0 #2c2518, 0 7px 12px #0008; }
+.py-st.given::before { content: ""; position: absolute; inset: 5px; border-radius: 5px; border: 1px solid #6c5d4066; }
+.py-st.empty { background: #0b1020; box-shadow: inset 0 3px 8px #000d, inset 0 0 0 1px #26324f; color: transparent; }
+.py-st.sel { outline: 3px solid var(--jz-cyan); outline-offset: 2px; }
+.py-st.lit { background: linear-gradient(170deg, #fff1c9 0%, #f0d48e 45%, #d1ad5c 80%, #e8cb86 100%); box-shadow: inset 0 2px 0 #fffbe8, inset 0 -4px 0 #9b7b33, 0 4px 0 #4a3a16, 0 0 18px #e2c07a66; }
+.py-st .ghost { position: absolute; color: var(--jz-text-3); font-size: 0.8em; }
+.py-st .x { position: absolute; top: -9px; right: -9px; width: 20px; height: 20px; border-radius: 50%; background: var(--jz-loss); color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; }
+.py-seam { position: absolute; z-index: 2; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #a8843e, #fbedc4, #e2c07a, #fbedc4, #a8843e); box-shadow: 0 0 6px #fbedc4, 0 0 16px #e2c07acc; }
+.py-tray { position: absolute; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.py-tile { width: 58px; height: 46px; border-radius: 8px; display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #2b2316;
+  background: linear-gradient(170deg, #efe6cf, #c9b98f); box-shadow: inset 0 -3px 0 #8f7c55, 0 3px 0 #3a3122; }
+.py-tile.used { opacity: 0.18; }
+`));
+
+// masks from the bottom row up: g given, p placed by you, e empty. decoy: [row, col, value] of the near miss.
+const LV = {
+  easy: { n: 3, bottom: [7, 8, 6], seed: 3, mask: ["gpg", "pe", "e"] },
+  normal: { n: 4, bottom: [4, 9, 3, 5], seed: 11, mask: ["gpgg", "ppe", "ge", "e"] },
+  hard: { n: 5, bottom: [9, 4, 7, 3, 8], seed: 5, mask: ["gpgpg", "ppee", "gee", "ee", "g"], decoy: [2, 1, 22] },
+  expert: { n: 6, bottom: [12, 5, 9, 14, 6, 11], seed: 9, mask: ["gpgpgp", "pgpee", "pgee", "eee", "ge", "e"], decoy: [3, 1, 81] },
+};
+
+function build(L) {
+  const v = [L.bottom.slice()];
+  for (let r = 1; r < L.n; r++) v.push(v[r - 1].slice(0, -1).map((x, c) => x + v[r - 1][c + 1]));
+  const K = { g: "given", p: "placed", e: "empty" };
+  const kind = L.mask.map((row) => [...row].map((ch) => K[ch]));
+  return { v, kind };
+}
+
+page((st, t) => {
+  const lvl = st === "decoy" ? "hard" : st === "win" || st === "loss" ? "normal" : st;
+  const decoyShown = st === "decoy" || st === "expert"; // Expert's picture shows the decoy dropped in
+  const L = LV[lvl] || LV.normal;
+  const { v, kind } = build(L);
+  const n = L.n;
+  const win = st === "win", loss = st === "loss";
+  if (win) for (const row of kind) row.forEach((k, c) => k !== "given" && (row[c] = "placed"));
+  // the loss: two stones left empty, one wrong
+  const wrong = new Map();
+  if (loss) { kind[1] = ["placed", "empty", "placed"]; kind[2] = ["placed", "placed"]; kind[3] = ["empty"]; wrong.set("2,0", v[2][0] + 1); }
+  // the decoy page: the decoy (one more than the real stone) dropped on the highest open stone with both stones below filled
+  let decoyAt = null, decoyVal = null;
+  const empties = [];
+  for (let r = 1; r < n; r++) for (let c = 0; c < n - r; c++) if (kind[r][c] === "empty") empties.push([r, c]);
+  if (L.decoy) { decoyAt = L.decoy.slice(0, 2); decoyVal = L.decoy[2]; }
+  if (st === "decoy") { kind[1][2] = "placed"; kind[decoyAt[0]][decoyAt[1]] = "placed"; wrong.set(decoyAt.join(","), decoyVal); }
+  if (st === "expert") { kind[2][2] = "placed"; kind[decoyAt[0]][decoyAt[1]] = "placed"; wrong.set(decoyAt.join(","), decoyVal); }
+  const valOf = (r, c) => wrong.get(`${r},${c}`) ?? v[r][c];
+  const filled = (r, c) => kind[r][c] !== "empty";
+  const seam = (r, c) => r > 0 && filled(r, c) && filled(r - 1, c) && filled(r - 1, c + 1) ? (valOf(r, c) === valOf(r - 1, c) + valOf(r - 1, c + 1) ? "gold" : "crack") : null;
+  let golds = 0;
+  for (let r = 1; r < n; r++) for (let c = 0; c < n - r; c++) if (seam(r, c) === "gold") golds++;
+  const total = (n * (n - 1)) / 2;
+
+  // the last stone placed (for the working figure): the highest placed stone with a seam
+  let last = null;
+  for (let r = n - 1; r >= 1 && !last; r--) for (let c = 0; c < n - r; c++) if (kind[r][c] === "placed" && seam(r, c)) { last = [r, c]; break; }
+  if (decoyShown) last = decoyAt;
+  const sel = !win && !loss && empties.find(([r, c]) => kind[r][c] === "empty" && !(decoyShown && r === decoyAt[0] && c === decoyAt[1]));
+
+  let left = 0;
+  for (let r = 1; r < n; r++) for (let c = 0; c < n - r; c++) if (kind[r][c] === "empty") left++;
+  let fig;
+  if (win) fig = { label: "Gold seams, pyramid 4 of 4", value: `${total} of ${total}`, tone: "gold", working: [h("span", { class: "ok" }, "✓"), "every seam gold, the stones lit"] };
+  else if (loss) fig = { label: "Gold seams, pyramid 3 of 4", value: `${golds} of ${total}`, tone: "loss", working: [h("span", { class: "no" }, "✕"), "two stones empty, one wrong"] };
+  else if (decoyShown) fig = { label: "Pyramid 2 of 4", value: `${left} to go`, working: [h("span", { class: "no" }, "✕"), h("b", {}, "a decoy:"), "one more than the two below make"] };
+  else fig = { label: "Pyramid 2 of 4", value: `${left} to go`, working: [h("span", { class: "ok" }, "✓"), "last stone sat true: gold seam"] };
+
+  // the tray: every empty stone's number, plus the decoy at Hard and Expert, in a fixed shuffled order
+  let tray = empties.filter(([r, c]) => kind[r][c] === "empty").map(([r, c]) => ({ v: v[r][c] }));
+  if (L.decoy && !decoyShown) tray.push({ v: decoyVal });
+  const R2 = rng(L.seed + 99);
+  tray = tray.map((x) => [R2(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+
+  return {
+    name: "Integer Pyramid",
+    level: lvl,
+    goal: "Each stone sums the two below",
+    chips: [],
+    timer: win ? 0.4 : loss ? 0 : 0.64,
+    fig,
+    dock: () => {
+      if (win) return result(true, "All built", "38 s left", "+192");
+      if (loss) return result(false, "Time’s up", "Right stones still count", "+104");
+      return h("div", { class: "row" }, h("div", { class: "btn" }, "Undo"), h("div", { class: "btn" }, "Skip"));
+    },
+    board: (sw, sh) => {
+      const gap = 8;
+      const bwMax = Math.min(sw - 20, 400);
+      const showTray = !win && !loss;
+      const perRow = Math.floor((bwMax + 8) / 66);
+      const trayH = showTray ? Math.ceil(tray.length / perRow) * 54 - 8 + 26 : 0; // the tray under the pyramid, 26 px below it
+      let w = Math.min(100, (bwMax - (n - 1) * gap) / n);
+      let hh = w * 0.74;
+      if (n * hh + (n - 1) * gap + trayH > sh - 20) { hh = (sh - 20 - trayH - (n - 1) * gap) / n; w = Math.min(w, hh / 0.6); }
+      const W0 = n * w + (n - 1) * gap, H0 = n * hh + (n - 1) * gap;
+      const wrap = h("div", { class: "board py-wrap", style: { width: Math.max(W0, Math.min(bwMax, perRow * 66)) + "px", height: H0 + trayH + "px" } });
+      const ox = (Math.max(W0, Math.min(bwMax, perRow * 66)) - W0) / 2;
+      if (showTray) wrap.append(h("div", { class: "py-tray", style: { top: H0 + 26 + "px" } }, ...tray.map((x) => h("div", { class: "py-tile" + (x.used ? " used" : "") }, x.v))));
+      const fs = Math.round(clamp(w * 0.36, 15, 32));
+      const lit = win ? clamp(t / 1.2, 0, 1) : 0; // the pyramid lights from the bottom row up
+      for (let r = 0; r < n; r++) for (let c = 0; c < n - r; c++) {
+        const x = ox + c * (w + gap) + (r * (w + gap)) / 2, y = H0 - (r + 1) * hh - r * gap;
+        const k = kind[r][c];
+        const isLit = win && r / n < lit + 0.01;
+        const isSel = sel && sel[0] === r && sel[1] === c;
+        const isWrongLoss = loss && wrong.has(`${r},${c}`);
+        const face = k === "empty" ? "" : isWrongLoss ? h("span", {}, h("s", { style: { textDecorationColor: "#ff3b5c", textDecorationThickness: "3px" } }, String(valOf(r, c))), " ", h("span", { style: { color: "#0d7a3a" } }, String(v[r][c]))) : String(valOf(r, c));
+        const el = h("div", { class: `py-st ${k === "given" ? "given" : k === "empty" ? "empty" : ""}${isLit ? " lit" : ""}${isSel ? " sel" : ""}`, style: { left: x + "px", top: y + "px", width: w + "px", height: hh + "px", fontSize: (isWrongLoss ? Math.round(fs * 0.8) : fs) + "px" } }, face);
+        if (loss && k === "empty") el.append(h("span", { class: "ghost" }, String(v[r][c])));
+        if (wrong.has(`${r},${c}`) && (loss || decoyShown)) {
+          el.append(h("span", { class: "x" }, "✕"));
+        }
+        wrap.append(el);
+        const sm = seam(r, c);
+        if (sm === "gold" && (!win || isLit)) wrap.append(h("div", { class: "py-seam", style: { left: x - gap / 2 + "px", top: y + hh + gap / 2 - 3 + "px", width: w + gap + "px" } }));
+        if (sm === "crack") {
+          const svg = s("svg", { width: w, height: hh, style: `position:absolute;left:${x}px;top:${y}px;pointer-events:none` });
+          svg.append(s("path", { d: `M${w * 0.18} ${hh} l${w * 0.12} -${hh * 0.3} l${w * 0.1} ${hh * 0.12} l${w * 0.14} -${hh * 0.38} l${w * 0.08} ${hh * 0.16} l${w * 0.16} -${hh * 0.34}`, fill: "none", stroke: "#ff5a6e", "stroke-width": 3, "stroke-linejoin": "round" }));
+          svg.append(s("rect", { x: 1, y: hh - 4, width: w - 2, height: 3, rx: 1.5, fill: "#ff5a6e" }));
+          wrap.append(svg);
+        }
+      }
+      return wrap;
+    },
+  };
+});

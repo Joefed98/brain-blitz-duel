@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exact: round 2</title>
+<link rel="icon" href="data:,">
+<style>/* Number galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page
+   stands alone; game art inside the board may use its own materials (brass, stone, iron, felt). */
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #1e2640;
+  --jz-ledge-2: #0b1430;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-number: #3ddc84;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  /* frame heights: the board stage is everything between the figure slot and the dock */
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --fig-h: 86px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: radial-gradient(120% 60% at 50% -8%, color-mix(in srgb, var(--category-number) 20%, transparent), transparent 62%), var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-number); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, the level and the stage, as chips (no " · ") */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip.lvl { margin-left: auto; color: var(--category-number); background: color-mix(in srgb, var(--category-number) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+
+/* the figure slot: one big working figure, the same place in every game, with the working under it */
+.fig { height: var(--fig-h); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 12px; }
+.fig-l { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.fig-v { font-size: 40px; line-height: 42px; font-weight: 800; font-stretch: 120%; white-space: nowrap; letter-spacing: -0.5px; }
+.fig-v.gold { color: var(--jz-gold); text-shadow: 0 0 18px color-mix(in srgb, var(--jz-gold) 45%, transparent); }
+.fig-v.win { color: var(--jz-win); }
+.fig-v.loss { color: var(--jz-loss); }
+.fig-w { font-size: 15px; line-height: 19px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.fig-w b { color: var(--jz-text); font-weight: 800; }
+.fig-w .ok { color: var(--jz-win); }
+.fig-w .no { color: var(--jz-loss); }
+
+/* the stage: the board sits centred vertically between the figure slot and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 52px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2); color: var(--jz-text); font-size: 17px; font-weight: 700; display: grid; place-items: center; white-space: nowrap; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: var(--jz-gold); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+
+/* the finish strip that replaces the dock when a round ends */
+.result { display: flex; align-items: center; gap: 12px; height: 68px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-number); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-number); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+
+/* Number galleries, round 2: what changes in the shared frame.
+   The category gradient: today's puzzle backdrop (src/polish-layout/game-frame.css, "the puzzle background") kept as
+   the starting point: about a third of the Number green over the navy at the top, a fifth by the middle, a tenth at
+   the foot, with the soft glow from the top and the edge vignette. Every board sits on it; no board panel hides it. */
+:root {
+  --jz-navy: #142454;
+  --stage-top: color-mix(in srgb, var(--category-number) 34%, var(--jz-navy));
+  --stage-mid: color-mix(in srgb, var(--category-number) 20%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-number) 10%, var(--jz-bg));
+}
+body {
+  background:
+    radial-gradient(140% 90% at 50% 50%, transparent 60%, color-mix(in srgb, var(--jz-bg) 30%, transparent) 100%),
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-number) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-mid) 45%, var(--stage-foot) 100%);
+}
+/* on the brighter green, quiet text and chips need a touch more weight to keep 4.5:1 */
+.hdr-sub, .fig-l, .hdr-best small { color: #c3cde4; }
+.chip { background: color-mix(in srgb, var(--jz-bg) 55%, transparent); color: #dde5f5; }
+.chip.lvl { background: color-mix(in srgb, var(--jz-bg) 55%, transparent); color: #7ff0b0; }
+.hdr-help { background: color-mix(in srgb, var(--jz-bg) 45%, transparent); }
+.result { background: color-mix(in srgb, var(--jz-bg) 70%, transparent); }
+.btn { background: color-mix(in srgb, var(--jz-surface-2) 88%, transparent); }
+</style>
+</head>
+<body class="">
+<div id="app"></div>
+<script>(() => {
+// Number galleries: the shared frame. Every page calls page({...}) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const W = () => window.innerWidth;
+const H = () => window.innerHeight;
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString("en-GB") : String(n)).replace("-", "−");
+
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : "var(--jz-timer-3)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Number, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "164")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, h("span", { class: "goal-t" }, p.goal), ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+    h("div", { class: "fig" },
+      h("div", { class: "fig-l" }, p.fig.label),
+      h("div", { class: "fig-v " + (p.fig.tone || "") }, p.fig.value),
+      h("div", { class: "fig-w" }, ...[].concat(p.fig.working || [])),
+    ),
+  );
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height);
+    stage.append(b);
+  }
+}
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// page({ render }) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = {
+    ready: false,
+    setT(v) { t = v; draw(); },
+  };
+  document.fonts.ready.then(() => {
+    draw();
+    window.__mock.ready = true;
+  });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// title: Exact: round 2
+// round-2/exact.html?s=easy|normal|hard|expert|win|loss
+// Round 2 starts from today's game: the lit target and the brass tiles stay, and the tiles stay at today's size or
+// larger. A made number becomes an ordinary brass tile in its pair's place (no "made" box), a used tile leaves the grid
+// (no empty socket: the tiles re-centre), and the chain of steps is one small row of pills under the tiles. A step names
+// its numbers once: a made tile carries its step's badge, and a later step uses the badge ("① − ②") rather than
+// repeating the number. The par dots after the pills show how many steps par allows.
+document.head.append(h("style", {}, `
+.ex-target { position: relative; margin: 0 auto; border-radius: 14px; padding: 5px;
+  background: linear-gradient(170deg, #f3dc9e, #c99c4a 40%, #8d6526 72%, #e1bf78); box-shadow: 0 6px 18px #0008; }
+.ex-target .glass { border-radius: 10px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(90% 120% at 50% 30%, #123826, #06140d 70%); box-shadow: inset 0 2px 8px #000c; }
+.ex-target small { font-size: 13px; line-height: 15px; font-weight: 700; color: #9fe8bd; }
+.ex-target b { font-weight: 800; font-stretch: 120%; color: #d6ffe5; text-shadow: 0 0 14px #3ddc84, 0 0 32px #3ddc8466; }
+.ex-target.gold { box-shadow: 0 0 0 2px #f5dc9c, 0 0 30px #e2c07a99, 0 6px 18px #0008; }
+.ex-target.gold .glass { background: radial-gradient(90% 120% at 50% 30%, #3c2e10, #140e04 70%); }
+.ex-target.gold small { color: #f5dc9c; }
+.ex-target.gold b { color: #fff3cf; text-shadow: 0 0 14px #e2c07a, 0 0 36px #e2c07a88; }
+.ex-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ex-tile { border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-stretch: 115%; color: #2b1d06; position: relative;
+  background: linear-gradient(172deg, #fbe7ad 0%, #e3bd69 40%, #c1913f 72%, #edd08b 100%);
+  box-shadow: inset 0 1px 0 #fff6d6, inset 0 -3px 0 #8f6626, 0 4px 0 #5e4217, 0 6px 12px #0007; }
+.ex-tile .badge { position: absolute; top: -7px; left: -7px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12px; font-weight: 800; background: #0b1430; color: var(--jz-gold); box-shadow: 0 0 0 2px var(--jz-gold); font-stretch: 100%; }
+.ex-tile .opb { position: absolute; top: -9px; right: -9px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 17px; font-weight: 900; background: var(--jz-cyan); color: #04060c; font-stretch: 100%; }
+.ex-tile.sel { outline: 3px solid var(--jz-cyan); outline-offset: 2px; }
+.ex-tile.dim { filter: saturate(0.4) brightness(0.62); }
+.ex-tile.near { outline: 3px solid var(--jz-loss); outline-offset: 2px; }
+.ex-tile .tag { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 14px; font-weight: 800; color: #ffb3bd; white-space: nowrap; font-stretch: 100%; }
+.ex-chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; }
+.ex-pill { height: 34px; border-radius: 17px; padding: 0 12px 0 4px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  background: color-mix(in srgb, #04060c 55%, transparent); font-size: 15px; font-weight: 700; color: var(--jz-text); }
+.ex-pill .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: #0b1430; color: var(--jz-gold); box-shadow: inset 0 0 0 2px var(--jz-gold); }
+.ex-pill .op { color: var(--jz-cyan); font-weight: 900; }
+.ex-pill .ref { color: var(--jz-gold); font-weight: 800; }
+.ex-pill.lit { background: linear-gradient(90deg, #6a5016, #3a2c0c); box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 14px #e2c07a66; }
+.ex-pill.lit .n { background: var(--jz-gold); color: var(--jz-on-gold); box-shadow: none; }
+.ex-pill.lit .op { color: #fff3cf; }
+.ex-pill.route { background: color-mix(in srgb, #082636 80%, transparent); box-shadow: inset 0 0 0 1.5px #22e4ff99; }
+.ex-pill.route .n { color: var(--jz-cyan); box-shadow: inset 0 0 0 2px var(--jz-cyan); }
+.ex-pill.route .ref { color: var(--jz-cyan); }
+.ex-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #c9d4ea; border: 2px dotted #9fb0d2; }
+.ex-cap { font-size: 13px; line-height: 16px; font-weight: 700; color: #c3cde4; text-align: center; white-space: nowrap; }
+`));
+
+const CIRC = ["", "①", "②", "③", "④", "⑤"];
+const DEALS = {
+  easy: { target: 82, nums: [2, 8, 75, 3, 10, 5], par: 2, sub: null,
+    route: [[2, "+", 75], [5, "+", "①"]] },
+  normal: { target: 438, nums: [50, 6, 3, 9, 2, 7], par: 3, sub: null,
+    route: [[50, "×", 9], [6, "×", 2], ["①", "−", "②"]] },
+  hard: { target: 528, nums: [10, 7, 10, 4, 25, 2], par: 4, sub: "Target 1 of 2",
+    route: [[10, "×", 7], [10, "−", 2], ["①", "−", 4], ["②", "×", "③"]] },
+  expert: { target: 317, nums: [9, 3, 8, 3, 1, 2], par: 5, sub: "Target 3 of 3",
+    route: [[9, "−", 1], [3, "+", 2], ["①", "×", 8], ["②", "×", "③"], ["④", "−", 3]] },
+};
+// what each state shows: the steps you've made (their operands as numbers or step badges), then the live tile and sign
+const PLAN = {
+  easy: { lvl: "easy", steps: 1, live: ["①", "+"] },
+  normal: { lvl: "normal", steps: 1, live: [6, "×"] },
+  hard: { lvl: "hard", steps: 2, live: ["①", "−"] },
+  expert: { lvl: "expert", steps: 3, live: ["②", "×"] },
+  win: { lvl: "normal", steps: 3 },
+  loss: { lvl: "normal", steps: 3, alt: [[50, "×", 9], ["①", "−", 7], ["②", "−", 3]] },
+};
+const OPS = { "+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b };
+
+// play the steps on the tiles: a used pair leaves one tile, which takes the result and the step's badge
+function play(nums, steps) {
+  const tiles = nums.map((v) => ({ v, badge: 0 }));
+  const find = (x, skip) => tiles.findIndex((t, i) => i !== skip && (typeof x === "string" ? t.badge === CIRC.indexOf(x) : !t.badge && t.v === x));
+  steps.forEach(([a, op, b], i) => {
+    const ia = find(a, -1);
+    const ib = find(b, ia);
+    const r = OPS[op](tiles[ia].v, tiles[ib].v);
+    tiles[ib] = { v: r, badge: i + 1 };
+    tiles.splice(ia, 1);
+  });
+  return tiles;
+}
+const word = (x) => (typeof x === "string" ? h("span", { class: "ref" }, x) : fmt(x));
+
+page((st) => {
+  const P = PLAN[st] || PLAN.normal;
+  const D = DEALS[P.lvl];
+  const mine = (P.alt || D.route).slice(0, P.steps);
+  let tiles = play(D.nums, mine);
+  const win = st === "win", loss = st === "loss";
+  if (win) tiles = tiles.filter((x) => x.v !== D.target); // the winning tile has flown into the target
+  const closest = tiles.reduce((b, x) => (Math.abs(x.v - D.target) < Math.abs(b.v - D.target) ? x : b), tiles[0]);
+  const off = closest.v - D.target;
+
+  let fig;
+  if (win) fig = { label: "Par bonus", value: "+20", tone: "gold", working: [h("span", { class: "ok" }, "✓"), "made in par: the chain lights up"] };
+  else if (loss) fig = { label: "Your closest", value: `${fmt(Math.abs(off))} off`, tone: "loss", working: [h("span", { class: "no" }, "✕"), "time’s up. A route that worked is below"] };
+  else fig = { label: "Closest so far", value: `${fmt(Math.abs(off))} ${off > 0 ? "over" : "to go"}`, working: ["Pick a tile, a sign, then a tile"] };
+
+  return {
+    name: "Exact",
+    level: P.lvl,
+    goal: "Make the target",
+    chips: [D.sub ? h("span", { class: "chip" }, D.sub) : null, h("span", { class: "chip gold" }, `Par ${D.par}`)],
+    timer: win ? 0.55 : loss ? 0 : 0.7,
+    fig,
+    dock: () => {
+      if (win) return result(true, "Exact, in par", "41 s left", "+196");
+      if (loss) return result(false, "Time’s up", "Your closest counts for credit", "+118");
+      const op = P.live ? P.live[1] : null;
+      return h("div", { class: "row" },
+        h("div", { class: "btn sm", style: { flex: "0 0 46px" } }, "↶"),
+        ...["+", "−", "×", "÷"].map((o) => h("div", { class: "btn sm" + (o === op ? " on" : ""), style: { flex: "0 0 46px" } }, o)),
+        h("div", { class: "btn" }, "Lock in"),
+      );
+    },
+    board: (sw, sh) => {
+      const bw = Math.min(sw - 24, 390);
+      const tileW = Math.floor((bw - 24) / 3);
+      const pillRows = P.lvl === "expert" || P.lvl === "hard" ? 2 : 1;
+      // the board: the target, two rows of tiles and the chain; it grows with the chain's rows (par) and shrinks only
+      // if a phone is too short, never below today's tile height (44 px)
+      const want = { target: 106, tile: 78 };
+      const need = (k) => want.target * k + 28 + 2 * want.tile * k + 12 + 28 + pillRows * 40 + (loss ? 22 : 0);
+      let k = 1;
+      while (need(k) > sh - 24 && k > 0.7) k -= 0.02;
+      const tH = Math.round(want.target * k), tileH = Math.max(44, Math.round(want.tile * k));
+      const el = h("div", { class: "board", style: { width: bw + "px", display: "flex", flexDirection: "column", gap: "28px" } });
+      el.append(h("div", { class: "ex-target" + (win ? " gold" : ""), style: { width: Math.round(bw * 0.62) + "px", height: tH + "px" } },
+        h("div", { class: "glass" }, h("small", {}, "Target"), h("b", { style: { fontSize: Math.round(48 * k) + "px", lineHeight: Math.round(50 * k) + "px" } }, fmt(D.target)))));
+
+      const grid = h("div", { class: "ex-tiles", style: { minHeight: 2 * tileH + 12 + "px", alignContent: "center" } });
+      tiles.forEach((x) => {
+        const sel = P.live && !win && !loss && (typeof P.live[0] === "string" ? x.badge === CIRC.indexOf(P.live[0]) : !x.badge && x.v === P.live[0]);
+        const near = loss && x === closest;
+        grid.append(h("div", { class: "ex-tile" + (sel ? " sel" : "") + (win ? " dim" : "") + (near ? " near" : ""), style: { width: tileW + "px", height: tileH + "px", fontSize: Math.round(34 * Math.max(k, 0.85)) + "px" } },
+          fmt(x.v),
+          x.badge && !loss ? h("span", { class: "badge" }, CIRC[x.badge]) : null,
+          sel ? h("span", { class: "opb" }, P.live[1]) : null,
+          near ? h("span", { class: "tag" }, "your closest") : null,
+        ));
+      });
+      el.append(grid);
+
+      // the chain: your steps (or, after a loss, a route that worked), then a dot for each step par still allows
+      const chain = h("div", { class: "ex-chain" });
+      const list = loss ? D.route : mine;
+      list.forEach(([a, op, b], i) => chain.append(h("div", { class: "ex-pill" + (win ? " lit" : loss ? " route" : "") },
+        h("span", { class: "n" }, i + 1), word(a), h("span", { class: "op" }, op), word(b))));
+      if (!win && !loss) for (let i = list.length; i < D.par; i++) chain.append(h("div", { class: "ex-dot" }, i + 1));
+      const box = h("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });
+      if (loss) box.append(h("div", { class: "ex-cap" }, "A route that worked"));
+      box.append(chain);
+      el.append(box);
+      return el;
+    },
+  };
+});
+
+})();</script>
+</body>
+</html>
