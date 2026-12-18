@@ -2,13 +2,15 @@
  * Builds Slipstream's deal, src/lib/duel/slipstreamDeal.server.ts (slipstreamRev 1; docs/arcade-standard/slipstream.md): one proved
  * list per level, SLIPSTREAM_DEAL_SIZE seeds each, every one proved by the oracle (scripts/slipstream-oracle.ts) to score exactly
  * 200 through the server's own encode + replay path. Seeds come from a fixed hash of 0, 1, 2, … (salted per level); a
- * seed the oracle cannot take to 200 is dropped and counted.
+ * seed the oracle cannot take to 200, or whose scripted rivals break the race's own rules (slipstreamRivalsSound: every
+ * rival over the line inside the clock, no two settled in a lane inside each other's wheel), is dropped and counted.
  *
  *   bun scripts/slipstream-deal.ts          # rebuild the file (the four levels in parallel, ~30 min)
  *   bun scripts/slipstream-deal.ts --check  # prove the file is what this script builds, without writing
  *   bun scripts/slipstream-deal.ts --one=hard  # one level's list as JSON on stdout (what the parallel build runs)
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { rivalAt, slipstreamRivals, SS_DIST, SS_RIVALS, SS_RUN_TICKS, SS_WHEEL } from "../src/lib/arcade/slipstream";
 import { slipstreamOracleRun } from "./slipstream-oracle";
 import type { Level } from "../src/lib/levels/levels";
 
@@ -32,12 +34,27 @@ export function slipstreamProvedScore(seed: number, level: Level): number {
   return r.flagged ? -1 : r.score;
 }
 
+/** Whether the seed's scripted rivals keep the race's rules: all over the line inside the clock, none inside another's wheel. */
+export function slipstreamRivalsSound(seed: number, level: Level): boolean {
+  const r = slipstreamRivals(seed, level);
+  if (r.finish.some((f) => f === 0 || f > SS_RUN_TICKS)) return false;
+  for (let t = 1; t <= SS_RUN_TICKS; t++)
+    for (let i = 0; i < SS_RIVALS; i++)
+      for (let j = i + 1; j < SS_RIVALS; j++) {
+        const a = rivalAt(r, i, t);
+        const b = rivalAt(r, j, t);
+        if (a.pos >= SS_DIST || b.pos >= SS_DIST || a.lat % 256 || b.lat % 256 || a.lat !== b.lat) continue;
+        if (Math.abs(a.pos - b.pos) < SS_WHEEL) return false;
+      }
+  return true;
+}
+
 function buildLevel(level: Level): { seeds: number[]; dropped: number } {
   const seeds: number[] = [];
   let dropped = 0;
   for (let n = 0; seeds.length < SLIPSTREAM_DEAL_SIZE; n++) {
     const seed = slipstreamHashSeed(n, level);
-    if (slipstreamProvedScore(seed, level) === 200) seeds.push(seed);
+    if (slipstreamRivalsSound(seed, level) && slipstreamProvedScore(seed, level) === 200) seeds.push(seed);
     else dropped++;
   }
   return { seeds, dropped };
