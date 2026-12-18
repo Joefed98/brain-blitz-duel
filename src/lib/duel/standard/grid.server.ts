@@ -14,6 +14,7 @@ import { bridgePairs, bridgesProgress, bridgesWrongKeys, decodeBridges } from ".
 import { leftWrongKeys, usesNotesFree } from "../notesFree";
 import { kakuroProgress, kakuroRuleMistakeKeys, kakuroWrongKeys } from "../kakuro";
 import { kakuroRuleMistakes } from "../numberOverhaul";
+import { queensProgress, queensWrongKeys } from "../queens";
 import { cleanPoints, speedPoints } from "./shape";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { storedFullByS } from "./levelSpeed";
@@ -73,6 +74,12 @@ const GAMES: Record<GridStandardType, GridGame> = {
     progress: (p, a) => (p.type === "kakuro" ? kakuroProgress(p, a) : EMPTY),
     wrongKeys: (p, a) => (p.type === "kakuro" ? kakuroWrongKeys(p, a) : []),
     mistakesFrom: (p, drafts) => (p.type === "kakuro" && kakuroRuleMistakes(p) ? kakuroRuleMistakeKeys(p, drafts).length : null),
+  },
+  // Crowns (id queens, 17 Dec 2026): a distinct wrong crown ever placed is a mistake (gradeQueens, queens.server.ts, is
+  // the first half's copy of this grade, kept as the parity proof in queens-check).
+  queens: {
+    progress: (p, a) => (p.type === "queens" ? queensProgress(p, a) : EMPTY),
+    wrongKeys: (p, a) => (p.type === "queens" ? queensWrongKeys(p, a) : []),
   },
 };
 
@@ -148,4 +155,5 @@ export const GRID_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   fillomino: gridGame("fillomino"),
   bridges: gridGame("bridges"),
   kakuro: gridGame("kakuro"),
+  queens: gridGame("queens"),
 };

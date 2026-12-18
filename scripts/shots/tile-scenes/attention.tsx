@@ -8,6 +8,8 @@ import { MazeBoard } from "@/puzzles/mazeDash";
 import { Board as PairBoard } from "@/puzzles/pairMatch";
 import { CellBox as EagleCell } from "@/puzzles/symbolScan";
 import { Panel as SpotPanel } from "@/puzzles/spotTheDifference";
+import { Pair as CommonGroundPair } from "@/puzzles/commonGround";
+import { COMMON_GROUND_INTRO_SEED, dealCommonGround } from "@/lib/duel/commonGround";
 
 import { Scaled, at, canvasScene, domScene, type SceneSet } from "./scene";
 
@@ -99,6 +101,22 @@ export const ATTENTION_SCENES: SceneSet = {
           path={[0, 1, 2, 5]}
         />
       </div>
+    </Scaled>
+  )),
+
+  // Common Ground: two cards from the intro's deal, stacked corner to corner, the picture they share ringed gold.
+  commonground: domScene(() => (
+    <Scaled x={0} y={0} scale={1} attrs={PLAY}>
+      <CommonGroundPair
+        puzzle={dealCommonGround(COMMON_GROUND_INTRO_SEED, "easy")}
+        index={0}
+        w={104}
+        h={104}
+        diag
+        marks={[{ ring: "gold" }, { ring: "gold" }]}
+        uid="tile"
+        label="Common Ground"
+      />
     </Scaled>
   )),
 

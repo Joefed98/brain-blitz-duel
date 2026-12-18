@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 54 | 0 | 1066 | 1120 |
+| music | 6 | 0 | 112 | 118 |
+| success sting | 158 | 0 | 107 | 265 |
 | UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 3 | 0 | 86 | 89 |
+| fail sting | 5 | 0 | 86 | 91 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 226 | 1 | 1711 | 1938 |
 
 ## Silent and placeholder cues
 
@@ -222,6 +222,17 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `bomb.signature` | Bomb Defusal: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bomb.signature` |
 | `bomb.finish` | Bomb Defusal: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bomb.finish` |
 
+### Common Ground
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `commonground.pair` | The shared picture is tapped: a new pair of cards appears [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 200 | game event | `commonground.pair` |
+| `commonground.wrong` | A picture that is not on both cards is tapped [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 800 | fail sting | `commonground.wrong` |
+| `commonground.win` | The level's full count of pairs is reached [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `commonground.win` |
+| `commonground.loss` | The buzzer before the full count [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `commonground.loss` |
+| `commonground.signature` | Common Ground: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `commonground.signature` |
+| `commonground.finish` | Common Ground: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `commonground.finish` |
+
 ### Double Take
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -355,6 +366,21 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `flood.signature` | Colour Flood: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `flood.signature` |
 | `flood.finish` | Colour Flood: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `flood.finish` |
+
+### Crowns
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `queens.crown` | A crown is placed on a square that breaks no rule [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 200 | game event | `queens.crown` |
+| `queens.cross` | A square is crossed out (a note) [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 200 | game event | `queens.cross` |
+| `queens.clear` | A square is cleared [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 200 | game event | `queens.clear` |
+| `queens.clash` | A crown is placed where it breaks a rule (touching, or one too many in a line or region) [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 200 | game event | `queens.clash` |
+| `queens.undo` | Undo [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 200 | game event | `queens.undo` |
+| `queens.reset` | Reset [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 300 | fail sting | `queens.reset` |
+| `queens.win` | Every crown placed: the round is won on the board [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `queens.win` |
+| `queens.loss` | The buzzer with the board unfinished [crowns-common-ground.md] |  | 5–40 (per move) | silent | none | 600 | game event | `queens.loss` |
+| `queens.signature` | Crowns: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `queens.signature` |
+| `queens.finish` | Crowns: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `queens.finish` |
 
 ### Hanoi
 
@@ -781,6 +807,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Pull! | speed | yes | music_speed_3 (shared) | `music_speed_clayshoot` |
 | Tenfall | speed | yes | music_number_3 (shared) | `music_speed_tendrop` |
 | Bomb Defusal | attention | yes | music_logic_3 (shared) | `music_attention_bomb` |
+| Common Ground | attention | yes | music_attention_1 (shared) | `music_attention_commonground` |
 | Double Take | attention | yes | music_attention_1 (shared) | `music_attention_spotdiff` |
 | Eagle Eye | attention | practice only | music_attention_2 (shared) | `music_attention_symscan` |
 | Labyrinth | attention | yes | music_attention_3 (shared) | `music_attention_maze` |
@@ -800,6 +827,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Blackout | logic | practice only | music_logic_2 (shared) | `music_logic_lightsout` |
 | Box Six | logic | yes | music_logic_1 (shared) | `music_logic_sudoku` |
 | Colour Flood | logic | yes | music_logic_2 (shared) | `music_logic_flood` |
+| Crowns | logic | yes | music_logic_1 (shared) | `music_logic_queens` |
 | Dig | logic | practice only | music_logic_1 (shared) | `music_logic_dig` |
 | Hanoi | logic | yes | music_logic_3 (shared) | `music_logic_tower` |
 | Island Link | logic | yes | music_logic_3 (shared) | `music_logic_bridges` |
@@ -1633,6 +1661,12 @@ Grouped by game or screen.
 | `bomb.solve` | The reveal shows a verified defuse [logic.md] |  | 0–1 | recorded sound | `bomb.solve` | 700 | success sting | `bomb.solve` |
 | `music.bomb` | Bomb Defusal round bed: music_logic_3 (attention bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_attention_bomb` |
 
+### Common Ground
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.commonground` | Common Ground round bed: music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_commonground` |
+
 ### Double Take
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -1887,6 +1921,12 @@ Grouped by game or screen.
 | `flood.nearPar` | Colour Flood: The moves counter first turns gold near par [logic.md] |  | 5–40 (per move) | recorded sound | `flood.nearPar` | 400 | game event | `flood.nearPar` |
 | `flood.outOfMoves` | Colour Flood: The last allowed move used up [logic.md] |  | 5–40 (per move) | recorded sound | `flood.outOfMoves` | 600 | game event | `flood.outOfMoves` |
 | `music.flood` | Colour Flood round bed: music_logic_2 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_logic_flood` |
+
+### Crowns
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.queens` | Crowns round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_queens` |
 
 ### Dig
 
@@ -3327,13 +3367,13 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_speed_1` | music | `music.stopwatch`, `music.reaction` | loop |
 | `music_speed_2` | music | `music.numhunt`, `music.chain` | loop |
 | `music_speed_3` | music | `music.whack`, `music.clayshoot` | loop |
-| `music_attention_1` | music | `music.spotdiff`, `music.countup` | loop |
+| `music_attention_1` | music | `music.commonground`, `music.spotdiff`, `music.countup` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
 | `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.rings` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
-| `music_logic_1` | music | `music.sudoku`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |
+| `music_logic_1` | music | `music.sudoku`, `music.queens`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |
 | `music_logic_2` | music | `music.flow`, `music.pipes`, `music.lightsout`, `music.flood`, `music.fences`, `music.safe` | loop |
 | `music_logic_3` | music | `music.bomb`, `music.push`, `music.tower`, `music.bridges`, `music.tubes`, `music.trail` | loop |
 | `standings_loop` | music | `music.standings` | loop |

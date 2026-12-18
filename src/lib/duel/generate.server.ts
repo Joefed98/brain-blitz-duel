@@ -160,6 +160,8 @@ import { generateFillomino } from "./fillomino.server";
 import { generateBridges } from "./bridges.server";
 import { dealLogicLevel } from "./logicLevelDeal.server";
 import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
+import { generateQueens } from "./queens.server";
+import { generateCommonGround } from "./commonGround.server";
 import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS, checkoutLevelsPinned, kakuroLevelsPinned, type CheckoutLevelSettings, type KakuroLevelSettings } from "./numberLevels";
 import { randomBelow } from "./random";
 import { saltSeed } from "./seededRng";
@@ -491,6 +493,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "fillomino") return generateFillomino(gameSeed(type, context));
   if (type === "bridges") return generateBridges(gameSeed(type, context));
   if (type === "kakuro") return dealKakuroLevel(gameSeed(type, context), context.level);
+  // Crowns and Common Ground (17 Dec 2026): from the room seed (salted by type and level), at the room's level.
+  if (type === "queens") return generateQueens(gameSeed(type, context), context.level ?? "normal");
+  if (type === "commonground") return generateCommonGround(gameSeed(type, context), context.level ?? "normal");
   // Exact's levels (targetLevels.server.ts, 15 Nov 2026): Normal is today's deal below.
   if (type === "target" && context.level) {
     // D2 (22 Nov 2026): Hard and Expert are targets in a row (targetRounds.ts); Expert's last target still comes from its

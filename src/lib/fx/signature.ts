@@ -298,6 +298,12 @@ export interface SignatureGame {
  */
 export const STAMPS_OWN_MOMENT: ReadonlySet<string> = new Set(["bomb", "spotdiff", "maze"]);
 
+/**
+ * Games whose board is light, full-width cards: the beat keeps its gold flash, cues and moment name but draws no logo,
+ * which over white cards reads as a grey box in the middle of the board (Joe, 18 Dec 2026: Common Ground's win).
+ */
+export const BEAT_WITHOUT_LOGO: ReadonlySet<string> = new Set(["commonground"]);
+
 /** The moment name a beat draws: a puzzle's perfect run only, unless its own finish stamps it. */
 export function signatureMomentName(game: SignatureGame | undefined): string | null {
   if (!game || !game.perfect) return null;
@@ -361,7 +367,7 @@ export function playSignature(tier: SignatureTier, game?: SignatureGame): void {
     boxShadow: `0 0 ${fast ? 48 : 32}px ${GOLD}`,
     opacity: "0",
   });
-  layer.appendChild(logo);
+  if (!game || !BEAT_WITHOUT_LOGO.has(game.type)) layer.appendChild(logo);
   // A perfect run's moment name (stage 12): gold capitals under the logo, punched in with a glow, held a little longer.
   let name: HTMLElement | null = null;
   if (moment) {

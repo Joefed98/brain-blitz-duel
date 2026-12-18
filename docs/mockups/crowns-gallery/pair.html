@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crowns gallery: today beside the mockup</title>
+<link rel="icon" href="data:,">
+<style>/* Logic galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page stands
+   alone; game art inside the board uses its own lit, physical materials (card, glass, stone, wood, neon). */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #223058;
+  --jz-ledge-2: #03050a;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-logic: #2ed3b7;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --info-h: 34px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  /* Today's puzzle background (src/polish-layout/game-frame.css, [data-puzzle-play] > .screen-background), Logic accent:
+     the teal category gradient behind every board. */
+  --category-accent: var(--category-logic);
+  --jz-navy: #142454;
+  --stage-top: color-mix(in srgb, var(--category-accent) 34%, var(--jz-navy));
+  --stage-mid: color-mix(in srgb, var(--category-accent) 20%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-accent) 10%, var(--jz-bg));
+  background:
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-accent) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-mid) 45%, var(--stage-foot) 100%);
+  background-attachment: fixed;
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: calc(50% - 30px); }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, then the level chip */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); min-width: 0; flex: 1 1 auto; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip b { color: var(--jz-text); font-weight: 800; }
+.chip.lvl { color: var(--category-logic); background: color-mix(in srgb, var(--category-logic) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+.chip.new { color: var(--jz-on-gold); background: var(--jz-gold); font-weight: 800; }
+
+/* info row: the game's counters, always the same height in a game so the board's centre never moves between levels */
+.info { height: var(--info-h); flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; }
+
+/* the stage: the board sits centred vertically between the info row and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; flex: none; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 50px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); color: var(--jz-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: linear-gradient(180deg, #f0d59a, var(--jz-gold)); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+.btn svg { flex: none; }
+
+/* the finish strip that replaces the dock when a round ends (the in-world finish plays on the board above it) */
+.result { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+/* a banner laid over the board for the in-world finish */
+.banner { position: absolute; left: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 14px; font-weight: 900; font-size: 24px; letter-spacing: 0.5px; white-space: nowrap; text-align: center; pointer-events: none; }
+.banner small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0; opacity: 0.9; }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-logic); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+
+/* round 3: today | upgrade pictures and the gallery sheet */
+body.pic, body.sheet { background: var(--jz-bg); overflow: visible; height: auto; }
+html:has(body.pic), html:has(body.sheet) { overflow: visible; height: auto; }
+.pr { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+.pr .side, .sh .cell { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.pr .tag, .sh .lab { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-text-2); white-space: nowrap; }
+.pr .tag b, .sh .lab b { color: var(--jz-gold); }
+.ph { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 0 0 2px var(--jz-line); background: #000; flex: none; }
+.ph img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.ph iframe { border: 0; display: block; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+.sh { padding: 20px 24px; display: inline-flex; flex-direction: column; gap: 6px; }
+.sh h2 { font-size: 26px; font-weight: 800; }
+.sh h2 span { font-size: 15px; color: var(--jz-text-3); font-weight: 700; }
+.sh .sz { font-size: 13px; font-weight: 700; color: var(--jz-text-3); letter-spacing: 0.1em; margin-top: 10px; }
+.sh .row2 { display: flex; gap: 14px; align-items: flex-start; }
+.sh .div { width: 2px; align-self: stretch; background: var(--jz-gold); opacity: 0.6; margin: 0 6px; border-radius: 2px; }
+.sh .lab.t { color: var(--jz-text-3); }
+
+/* Crowns gallery: the one big figure (crowns placed against the goal) in the info row, the same height at every level */
+body { --info-h: 54px; }
+.fig { display: flex; align-items: center; gap: 10px; height: 100%; }
+.fig svg { flex: none; }
+.fig .n { font-size: 38px; line-height: 40px; font-weight: 800; font-stretch: 118%; color: var(--jz-text); letter-spacing: -0.5px; }
+.fig .n i { font-style: normal; color: var(--jz-text-3); font-weight: 700; }
+.fig .n.done { color: var(--jz-gold); }
+.fig .n.bad { color: var(--jz-loss); }
+.fig .lbl { font-size: 15px; font-weight: 700; color: var(--jz-text-2); }
+.info { position: relative; }
+/* Hard and Expert: the figure centres in the room left of the close-up switch */
+.info:has(.zoomsw) { justify-content: flex-start; padding-left: 16px; padding-right: 116px; }
+.zoomsw { position: absolute; right: 12px; top: 5px; display: flex; gap: 6px; }
+.zb { width: 44px; height: 44px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); color: var(--jz-text-2); display: grid; place-items: center; box-shadow: 0 3px 0 var(--jz-ledge-2); }
+.zb.on { background: var(--jz-surface-3); color: var(--jz-text); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+</style>
+</head>
+<body class="pic">
+<div id="app"></div>
+<script>(() => {
+const BOARDS = {"easy":{"size":5,"perLine":1,"regions":[0,0,1,1,2,3,1,1,1,2,3,3,1,1,1,3,3,3,1,4,3,3,3,4,4],"solution":[1,9,12,15,23],"timeLimitMs":60000,"seed":5},"normal":{"size":7,"perLine":1,"regions":[0,0,0,0,0,0,1,0,2,0,0,0,0,0,3,4,4,0,0,0,0,3,3,4,4,0,0,0,3,3,3,5,5,5,0,3,3,5,5,5,5,5,3,6,6,5,5,5,5],"solution":[6,8,19,24,28,39,44],"timeLimitMs":90000,"seed":11},"hard":{"size":9,"perLine":1,"regions":[0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,0,0,0,0,2,3,4,4,4,5,5,0,0,2,2,6,6,4,5,2,2,2,2,2,6,6,6,5,7,2,2,7,2,6,6,6,7,7,2,7,7,2,2,6,6,8,7,7,7,2,2,2,2,6,8,8,7,7,7,7,6,6,6],"solution":[6,11,23,35,40,45,61,66,73],"timeLimitMs":120000,"seed":3},"expert":{"size":10,"perLine":2,"regions":[0,0,0,0,0,1,1,1,1,2,3,0,0,0,1,1,1,4,2,2,3,3,0,0,1,1,1,4,2,5,3,3,3,3,1,4,4,4,4,5,6,3,3,3,1,4,4,4,5,5,6,1,1,1,1,1,4,4,4,5,6,6,6,6,6,4,4,4,5,5,7,6,7,7,7,7,7,8,5,8,7,7,7,9,7,7,8,8,8,8,7,7,7,9,9,9,8,8,8,8],"solution":[4,9,10,12,24,28,32,36,40,48,53,56,61,69,75,77,81,83,95,97],"timeLimitMs":150000,"seed":7}};
+// The Crowns gallery reuses the Logic galleries' shared frame (PR 721, round 3) unchanged.
+// Logic galleries: the shared frame. Every page calls page(render) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+// progress of time t through the window [a, b], eased
+const span = (t, a, b) => ease((t - a) / (b - a));
+
+const LEVELS = ["easy", "normal", "hard", "expert"];
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.15 ? "var(--jz-timer-3)" : "var(--jz-loss)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+// Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
+function fitText(el, { max, min = 10, two = 12 } = {}) {
+  const cs = getComputedStyle(el);
+  let fs = max || parseFloat(cs.fontSize);
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = fs + "px";
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > two) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.style.whiteSpace = "normal";
+  el.style.lineHeight = "1.15";
+  fs = Math.max(two, 13);
+  el.style.fontSize = fs + "px";
+  const room = el.parentElement.clientHeight || 34;
+  while ((el.scrollHeight > room + 0.5 || el.scrollWidth > el.clientWidth + 0.5) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const goalT = h("span", { class: "goal-t" }, p.goal);
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Logic, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "171")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+  );
+  if (p.info) app.append(h("div", { class: "info" }, ...[].concat(p.info)));
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  fitText(goalT);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height, stage);
+    if (b) stage.append(b);
+  }
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage, dock);
+}
+
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// Undo and Reset as a pair of secondary buttons with drawn icons
+const ICON = {
+  undo: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+  reset: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+};
+const undoReset = (extra = []) => h("div", { class: "row" }, h("div", { class: "btn" }, ICON.undo(), "Undo"), ...extra, h("div", { class: "btn" }, ICON.reset(), "Reset"));
+
+// page(render) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = { ready: false, setT(v) { t = v; draw(); } };
+  document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// No small cap by default, so boards grow to fill the width (Joe). The largest square cell for a cols × rows board in a w × h box, between min and max, with `pad` round the board.
+function cellFor(cols, rows, w, h, { pad = 12, min = 20, max = 160, extraW = 0, extraH = 0 } = {}) {
+  return Math.floor(clamp(Math.min((w - 2 * pad - extraW) / cols, (h - 2 * pad - extraH) / rows), min, max));
+}
+
+// one svg board of a given size
+const svgBoard = (w, hgt, ...kids) => s("svg", { class: "board", width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
+
+// title: Crowns gallery: today beside the mockup
+// body: pic
+// pair.html?s=<state>&w=<375|390>&h=<667|844>: today (the first half's real stage, shot from today.html) at one phone
+// size beside the mockup at the same size. Easy pairs with today's Easy; Expert and its close-up with today's Expert.
+const STATE_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert", "hard-zoom": "Hard close-up", "expert-zoom": "Expert close-up", win: "Win", loss: "Loss", grey: "Normal, no colour" };
+const todayOf = (st) => (st.startsWith("expert") || st.startsWith("hard") ? "expert" : "easy");
+(() => {
+  const st = Q.get("s") || "easy", w = +Q.get("w") || 390, hh = +Q.get("h") || 844;
+  const lv = todayOf(st);
+  const f = h("iframe", { src: `crowns.html?s=${st}`, width: w, height: hh });
+  document.getElementById("app").replaceWith(h("div", { class: "pr" },
+    h("div", { class: "side" }, h("div", { class: "tag" }, `Today · ${STATE_NAMES[lv]}${st === "win" || st === "loss" ? " (no finish today)" : ""}`),
+      h("div", { class: "ph", style: { width: w + "px", height: hh + "px" } }, h("img", { src: `assets/today/crowns-${lv}-${w}x${hh}.png`, alt: `Today's Crowns, ${lv}` }))),
+    h("div", { class: "side" }, h("div", { class: "tag", html: `<b>Mockup</b> · ${STATE_NAMES[st]}` }), h("div", { class: "ph", style: { width: w + "px", height: hh + "px" } }, f)),
+  ));
+  window.__mock = { ready: false, setT() {} };
+  Promise.all([
+    ...[...document.images].map((i) => new Promise((r) => (i.complete ? r() : (i.onload = i.onerror = r)))),
+    new Promise((r) => { const poll = () => (f.contentWindow && f.contentWindow.__mock && f.contentWindow.__mock.ready ? r() : setTimeout(poll, 50)); poll(); }),
+  ]).then(() => setTimeout(() => (window.__mock.ready = true), 120));
+})();
+
+})();</script>
+</body>
+</html>

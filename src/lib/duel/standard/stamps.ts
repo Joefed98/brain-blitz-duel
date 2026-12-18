@@ -101,6 +101,8 @@ export const STANDARD_STAMPS: Partial<Record<PuzzleType, StandardStamp>> = {
   fillomino: s("fillominoRev", 0),
   bridges: s("bridgesRev", 0),
   kakuro: s("kakuroRev", 0),
+  // Crowns (id queens, 17 Dec 2026), born on the standard the same way.
+  queens: s("queensRev", 0),
 };
 
 /** Checks written for the stamps before the standard pin new deals to them (returns the previous setting). */

@@ -1749,6 +1749,16 @@ const gridSummary: SummaryBuilder = (result, puzzle) => {
   return { summary: `${Number(result.extra?.["right"] ?? 0)} / ${Number(result.extra?.["total"] ?? 0)} right`, detail: [] };
 };
 
+/** Common Ground (17 Dec 2026): pairs cleared and wrong taps, the server's own counts. */
+const commonGroundSummary: SummaryBuilder = (result) => {
+  const pairs = Number(result.extra?.["pairs"] ?? 0);
+  const wrong = Number(result.extra?.["wrong"] ?? 0);
+  return {
+    summary: `${pairs} ${pairs === 1 ? "pair" : "pairs"}`,
+    detail: wrong ? [`${wrong} wrong ${wrong === 1 ? "tap" : "taps"}`] : [],
+  };
+};
+
 const lightUpSummary: SummaryBuilder = (result, puzzle) => {
   if (result.is_correct) return { summary: `Solved, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
   const progress = progressOf(result, puzzle);
@@ -1983,6 +1993,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   fillomino: gridSummary,
   bridges: gridSummary,
   kakuro: gridSummary,
+  queens: gridSummary,
+  commonground: commonGroundSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2098,6 +2110,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   fillomino: () => null,
   bridges: () => null,
   kakuro: () => null,
+  queens: () => null,
+  commonground: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,

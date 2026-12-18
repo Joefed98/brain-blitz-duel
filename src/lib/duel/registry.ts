@@ -103,6 +103,8 @@ import { fencesPuzzle } from "@/puzzles/fences";
 import { fillominoPuzzle } from "@/puzzles/fillomino";
 import { bridgesPuzzle } from "@/puzzles/bridges";
 import { kakuroPuzzle } from "@/puzzles/kakuro";
+import { queensPuzzle } from "@/puzzles/queens";
+import { commonGroundPuzzle } from "@/puzzles/commonGround";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -232,6 +234,9 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   fillomino: fillominoPuzzle,
   bridges: bridgesPuzzle,
   kakuro: kakuroPuzzle,
+  // New games (17 Dec 2026), born on the scoring standard (Crowns) and on its own count score (Common Ground).
+  queens: queensPuzzle,
+  commonground: commonGroundPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(
