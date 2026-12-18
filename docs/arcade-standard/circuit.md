@@ -16,7 +16,70 @@ rooms don't deal it). The second half registers it.
 - **The reveal is a picture of the run** (below), in place of round 1's text list.
 - The bands re-measured (the table below is round 2's).
 
+## Look (second half, 18 Dec 2026)
+
+The look Joe signed off on 14 Dec 2026 (`docs/mockups/joulz-games-gallery/circuit/`, rounds 2 and 3; draft PR #701's
+gallery), built into the app. **Display only:** no sim, rule, timing, scoring, deal or input-log change; the stamp stays
+`circuitRev 1`. Files: `src/lib/arcade/circuit.renderer.ts`, `src/puzzles/circuit.tsx` (stage, reveal, run picture),
+`scripts/shots/circuit-shots.ts` and `circuit-harness.tsx` (screenshots; a tool, not a check).
+
+- **The world fills the screen.** The stage draws at its canvas's own size and fills the arena slot (`portraitFill`,
+  `renderAtCanvasSize`): the slim HUD (58 / 48 px), the 6 × 8 board full width (8 px margins) from 4 px under the HUD to
+  14 px over the strip, then the slim OVERDRIVE strip (52 / 44 px) at the foot (`ctLayout`; "tall" from a 700 px
+  canvas). **Taller tiles:** the width sets a tile's width and the spare height goes into its height (62.3 × 77.8 on
+  390 × 844 under a 52 px header and a 34 px home bar; 59.8 × 61.6 on 375 × 667), at most 1.4 × as tall as wide (a
+  desktop's tall slot centres the board); a canvas wider than tall keeps square tiles and centres the board. Taps map to
+  tiles through the same layout as the drawing (`ctCellAt`, the canvas size noted on the stage's view each draw), and
+  the strip's touch area is laid over the strip as drawn (a ResizeObserver on the arena box, `ctLayout(...).od`). The
+  input log is unchanged: k1 still carries a column and row, k2 the strip's state.
+- **Copper wire on raised panels.** Each tile is a raised dark panel (2 px in from its tile's edge, the bounds rule)
+  with a copper wire set into a groove: dim copper until the pulse has run through it, then glowing gold and lighting
+  its panel, cooling to amber as its fuse runs down (a corner fuse ring, red in the last 30 %), a white flash as a new
+  tile is laid; copper terminal plates flush on the middle of each edge a wire meets; a cross bridges. One wire geometry
+  (`wireLines`, the gallery's round 3): each end exactly on an edge's midpoint, a corner a quarter ellipse round the tile
+  corner its ends share, butt (flat) ends, so no wire is drawn past its tile, at any tile shape. The pulse rides the same
+  curve (`ctPulsePoint`). A spark where two live tiles join; gold corner brackets on the tile ahead, a dashed light over
+  the two after it and a red ring where the route would burn out; the source a gold socket with its countdown ring; the
+  pulse a white-hot spark with live arcs (bigger and whiter in overdrive, the tray's frame lit gold).
+- **One big HUD figure:** fresh tiles (38 / 31 px), the sparks as bolts (a lost one cracks red), the streak small.
+  **No banners over play:** a burn-out is its tile (red flare, cracks, sparks, smoke), a small BURNT OUT by it and a thin
+  red edge; juice words only (+1, STREAK 16). The old top progress bar is gone (the header's ring is the clock).
+- **The OVERDRIVE strip:** one row, a bolt and HOLD FOR OVERDRIVE on the left, the speed (tiles/s) on the right, a
+  segmented speed meter along its foot; held it is gold metal with crackle (OVERDRIVE 1.9×). Its words shrink to fit,
+  never cut.
+- **The finishes** play in the world on the presentation clock (`finishPlaqueAge`) while the stage holds the submit
+  (`circuitEndHoldMs`, 3.0 s: the finish 1.5 s, RUN BANKED in by 1.72 s, then 1.5 s to read). Every beat lands inside
+  the arena's 2 s before an ended loop parks to a frame a second (`PARK_AFTER_MS`, `lib/battery.ts`).
+  - **WIN, still live at the buzzer (the calm option, 04b/05b):** the pulse held white-hot with rings, the light running
+    back along the live wire (`livePath`, read from the state), the tray's frame lit, STILL LIVE (20 px) on a dark pill
+    with a gold edge, above or below the pulse, whichever covers less of the live wire; then (0.7 s) every wire turns
+    gold from the pulse outwards with sparks at every join, the big figure grows, the strip turns gold: CIRCUIT HELD ·
+    75 s live · no burn-outs. The bolts option (04a/05a) was dropped and is not built.
+  - **LOSS, the last spark burnt out:** the tile blows (a burst, cracks, sparks, smoke), LAST SPARK by it, a red edge
+    (`#FF5A6E`) and a red-lit tray; then the power dies across the board from that tile, wire by wire to ash with a few
+    embers, the word becomes CIRCUIT DEAD and the strip goes dark: NO POWER · the last spark burnt out.
+  - Then **RUN BANKED** on the canvas (#712's card, as The Storm draws it): fresh tiles, best streak, overdrive tiles,
+    sparks kept and the score over the dimmed board; red-framed on a loss. Reduced motion shows the banked still.
+- **The reveal's run picture** (`CircuitRunView`, the arcade reveal's `RunPicture` and the game's own `Reveal`): four
+  number cards (fresh tiles the main one, in gold), the board as large as the reveal's column allows (full width, shrunk
+  by any overflow, never under 220 px) in the same panels and copper with the run lit over it in order (fresh gold,
+  overdrive white-hot, loops cyan), a small chevron for the way it ran in tiles it crossed once, sources numbered 1, 2, 3
+  on the edge (a 14-unit margin so no socket is cut), each burn-out a red tile with a cross, sparks at the joins still
+  live at the end and the pulse where a live run ended; then the key (Source, Fresh wire, and Overdrive, Loop, Burn-out
+  where the run has them). The game's own `Reveal` adds the four parts underneath where the column is at least 640 px
+  tall (folded away on 375 × 667 so nothing scrolls).
+- Glows are canvas blur, left off under reduced effects (`arcadeReducedEffects`); flicker, arcs and embers are hashes of
+  the tick or the finish's age, never `Math.random`; the PCB backdrop is a cached device layer.
+
+**Pictures:** `bun scripts/shots/circuit-shots.ts [--out=…] [--only=…] [--scale=1]` plays the gallery's runs (Normal,
+deal `CIRCUIT_DEALS.normal[11]`: the great bot's, still live, and the average bot's, three burn-outs) on a paused fake
+clock to exact ticks (start 120, overdrive 300, live 2,400, burn-out 866), then the finishes' beats; the bot's overdrive
+presses go through the strip's own touch area, and the tool replays the submitted answer and prints its score beside the
+server's run of the same log (198 and 38: the run on screen is the run scored).
+
 ## The reveal
+
+(Round 2's description; the look above supersedes its picture's details.)
 
 `CircuitRunPicture` (`src/puzzles/circuit.tsx`, shaped for `PuzzleDefinition.RunPicture`; exported in
 `circuitPuzzleParts.RunPicture` for the second half to register) and the game's own `Reveal` draw the same thing:
@@ -39,8 +102,8 @@ Files: sim `src/lib/arcade/circuit.ts`, art `src/lib/arcade/circuit.renderer.ts`
 reveal and intro example `src/puzzles/circuit.tsx`; oracle `scripts/circuit-oracle.ts`, deal builder
 `scripts/circuit-deal.ts`, bots `scripts/circuit-bots.ts`, bands `scripts/circuit-bands.ts`, check
 `scripts/circuit-check.ts`, arcade-standard entry `scripts/arcade-standard/joulz/circuit.ts`, review pictures
-`bun scripts/shots/circuit-shots.ts` (`screenshots/joulz-games-dec-2026/circuit-*.png`: the live stage, the reveal of
-the great bot's run and of the average bot's (burn-outs), the intro), reveal trace `src/lib/duel/circuitTrace.ts`.
+`bun scripts/shots/circuit-shots.ts` (`screenshots/joulz-games-dec-2026/circuit/<moment>-<w>x<h>.png`: the gallery's
+moments, see "Look" above), reveal trace `src/lib/duel/circuitTrace.ts`.
 
 ## The rules
 

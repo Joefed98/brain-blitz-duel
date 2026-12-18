@@ -13,7 +13,7 @@ import { circuitRunThroughServer } from "../circuit-oracle";
 import { replayCircuitRun } from "../../src/lib/duel/circuit";
 import { circuitTraceOf } from "../../src/lib/duel/circuitTrace";
 import { ctSpeedMilli, ctIndex, type CtState } from "../../src/lib/arcade/circuit";
-import { CT_BOARD_X, CT_BOARD_Y, CT_CELL, ctPulsePoint, ctRoute } from "../../src/lib/arcade/circuit.renderer";
+import { ctPulsePoint, ctRoute } from "../../src/lib/arcade/circuit.renderer";
 
 const OUT = process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? "docs/mockups/joulz-games-gallery/circuit/assets/data.js";
 const seed = CIRCUIT_DEALS.normal[11]!;
@@ -22,8 +22,9 @@ function frame(s: CtState) {
   let pp: number[] | null = null;
   if (s.pulse) {
     const m = s.grid[ctIndex(s.pulse.x, s.pulse.y)]!;
-    const [qx, qy] = ctPulsePoint(m, s.pulse.x, s.pulse.y, s.pulse.from, s.pulse.to, s.pulse.p);
-    pp = [+((qx - CT_BOARD_X) / CT_CELL).toFixed(3), +((qy - CT_BOARD_Y) / CT_CELL).toFixed(3)];
+    // In tile units (a board of 1 × 1 tiles at the origin), as the gallery's layout scales it.
+    const [qx, qy] = ctPulsePoint({ bx: 0, by: 0, cw: 1, ch: 1 }, m, s.pulse.x, s.pulse.y, s.pulse.from, s.pulse.to, s.pulse.p);
+    pp = [+qx.toFixed(3), +qy.toFixed(3)];
   }
   const age = (v: number) => (v >= 0 ? s.tick - v : -1);
   return {
