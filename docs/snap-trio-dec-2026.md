@@ -169,3 +169,8 @@ never dealt, so its changes are in place on `trioRev` 1.
   top, today's stage below), `trio-3b.png` (the 81-card sheet beside the gallery board) and `trio-today.png` (Normal in
   play, win and loss at 375×667 and 390×844, and a board at each level). The signed galleries stay in
   `screenshots/snap-gallery/` and `screenshots/trio-gallery/`.
+
+## Later (Joe, 18 Dec 2026)
+
+- **Snap's loss** moves to the shared reveal (option B, #745) once it reaches `main`.
+- Joe's review passed Snap and Trio; #693 stays a draft for the captain.
