@@ -36,6 +36,7 @@ class BeatView implements ThreeView<BeatState> {
   private readonly notes: Mesh[] = [];
   private readonly beams: Mesh[] = [];
   private readonly hitLine: Mesh;
+  private readonly bulbMat: MeshStandardMaterial;
   private readonly worldH: number;
   private readonly yF: number;
   private readonly yN: number;
@@ -73,7 +74,7 @@ class BeatView implements ThreeView<BeatState> {
       this.lines.push(m);
     }
     // The side bulbs.
-    const bulbs = new InstancedMesh(own(new SphereGeometry(2.4, 8, 6)), own(glowMat("#7C6BD6", 1.6)), 28);
+    const bulbs = new InstancedMesh(own(new SphereGeometry(2.4, 8, 6)), (this.bulbMat = own(glowMat("#7C6BD6", 1.6))), 28);
     const m4 = new Matrix4();
     for (let i = 0; i < 14; i++) {
       const z = yF + (L * i) / 13;
@@ -154,6 +155,8 @@ class BeatView implements ThreeView<BeatState> {
     });
     for (let i = beam; i < this.beams.length; i++) this.beams[i]!.visible = false;
     (this.hitLine.material as MeshStandardMaterial).emissive.set(lit ? BH_GOLD_SOFT : "#F4FFF8");
+    this.bulbMat.color.set(lit ? BH_GOLD : "#7C6BD6");
+    this.bulbMat.emissive.set(lit ? BH_GOLD : "#7C6BD6");
     this.host.render(size.width, size.height, ratio);
   }
 

@@ -65,7 +65,7 @@ function rallyScenes(): Scene[] {
     ]),
     scene("easy", [{ at: 12, name: "mid" }]),
     scene("expert", [{ at: 35, name: "mid" }]),
-    { name: "loss", puzzle: { type: "rally", seed: loss.seed, rallyRev: 16 }, events: [], shots: [{ at: 3.2, name: "play" }] },
+    { name: "loss", puzzle: { type: "rally", seed: loss.seed, rallyRev: 16 }, events: [], shots: [{ at: 4, name: "end-4" }, { at: 6, name: "end-6" }, { at: 8, name: "end-8" }, { at: 11, name: "end-11" }] },
   ];
 }
 
@@ -83,7 +83,7 @@ async function beatScenes(): Promise<Scene[]> {
       events,
       shots: level === "normal" ? [{ at: 20, name: "mid-a" }, { at: 50, name: "mid-b" }, { at: 60, name: "end-60" }, { at: 64, name: "end-64" }, { at: 67, name: "end-67" }, { at: 70, name: "end-70" }, { at: 73, name: "end-73" }] : [{ at: 45, name: "mid" }],
     });
-    if (level === "normal") out.push({ name: "loss", puzzle, events: (events as { t: number }[]).filter((e) => e.t < 60 * 30), shots: [{ at: 60, name: "end-60" }, { at: 64, name: "end-64" }, { at: 67, name: "end-67" }, { at: 70, name: "end-70" }] });
+    if (level === "normal") out.push({ name: "loss", puzzle, events: (events as { t: number }[]).filter((e) => e.t < 60 * 30), shots: [{ at: 72, name: "end-72" }, { at: 74, name: "end-74" }, { at: 76.5, name: "end-76" }, { at: 79, name: "end-79" }] });
   }
   return out;
 }

@@ -388,7 +388,7 @@ function drawOverlay(ctx: Ctx, state: BeatState, cam: RallyCourtCam, size: Canva
   ctx.fillRect(bw - 4, bottom - fill, 3, fill);
 
   // The chips over the far end (the strip a tap reads as fever): COMBO left, BONUS right; TAP FEVER! between when full.
-  chips(ctx, bw, [["COMBO", state.combo, "#68F6FF"]], [[fever > 0 ? "FEVER" : "BONUS", fever > 0 ? `x2` : `+${state.std ? beatStdBonus(state) : 0}`, BH_GOLD]]);
+  chips(ctx, bw, [["COMBO", state.combo, "#68F6FF"]], [["BONUS", fever > 0 ? "×2" : `+${state.std ? beatStdBonus(state) : 0}`, BH_GOLD]]);
   if (!ended && fever === 0 && (state.meter ?? 0) >= BEAT_FEVER_FULL && (reducedMotion() || Math.floor(state.tick / 15) % 2 === 0)) {
     retroText(ctx, "TAP FEVER!", bw / 2, 19, 12, BH_GOLD, "center", 2);
   }

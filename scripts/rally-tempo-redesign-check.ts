@@ -78,7 +78,7 @@ section("2b. The help, the reveal and practice read the new stamps");
   ok(LIVE_BANDS.beat.rev === BEAT_REV_STREAK25 && LIVE_BANDS.beat.std === BEAT_STD_SPEC_V15, `LIVE_BANDS: Tempo on beatRev ${BEAT_REV_STREAK25} with its spec`);
   ok(ARCADE_STANDARD.rally.spec === RALLY_STD_SPEC_V16 && ARCADE_STANDARD.beat.spec === BEAT_STD_SPEC_V15, "the standard entries' specs are the dealt stamps'");
   ok(stdSpecMax(RALLY_STD_SPEC_V16) === 200 && stdSpecMax(BEAT_STD_SPEC_V15) === 200, `each spec's parts sum to 200 (${stdSpecMax(RALLY_STD_SPEC_V16)}, ${stdSpecMax(BEAT_STD_SPEC_V15)})`);
-  ok(json(RALLY_STD_SPEC_V16.parts.map((p) => [p.key, p.max])) === json([["points", 150], ["streak", 50]]), "Rally: Points 150 + Best streak 50");
+  ok(json(RALLY_STD_SPEC_V16.parts.map((p) => [p.key, p.max])) === json([["core", 150], ["streak", 50]]), "Rally: Points 150 + Best streak 50");
   ok(json(BEAT_STD_SPEC_V15.parts.map((p) => [p.key, p.max])) === json([["core", 120], ["fever", 25], ["gold", 15], ["double", 15], ["streak", 25]]), "Tempo: the Perfect streak 25 (was 15), accuracy 120 (was 130)");
   ok(PRACTICE_STAMPS.rally?.includes(`rallyRev=${RALLY_REV_PLACE}`) && PRACTICE_STAMPS.beat?.includes(`beatRev=${BEAT_REV_STREAK25}`), "practice deals the new stamps");
 }

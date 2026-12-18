@@ -1839,7 +1839,7 @@ export const RALLY_STD_SPEC_V16: StdSpec = {
   field: "rallyRev",
   rev: RALLY_REV_PLACE,
   parts: [
-    { key: "points", label: "Points", max: RALLY_V16_POINTS_MAX, how: `every return placed: a far corner ${RALLY_V16_CORNER_PTS}, a pink pad ${RALLY_V16_PAD_PTS}, anywhere else ${RALLY_V16_PLAIN_PTS}, and a gold target ${RALLY_V16_TARGET_PTS} more; all of it for ${RALLY_V16_LINES.normal.pointsFull}` },
+    { key: "core", label: "Points", max: RALLY_V16_POINTS_MAX, how: `every return placed: a far corner ${RALLY_V16_CORNER_PTS}, a pink pad ${RALLY_V16_PAD_PTS}, anywhere else ${RALLY_V16_PLAIN_PTS}, and a gold target ${RALLY_V16_TARGET_PTS} more; all of it for ${RALLY_V16_LINES.normal.pointsFull}` },
     { key: "streak", label: "Best streak", max: RALLY_V16_STREAK_MAX, how: `your most returns in a row without a miss, all of it for ${RALLY_V16_LINES.normal.streakFull}` },
   ],
 };
@@ -1863,7 +1863,7 @@ export function rallyV16Parts(state: RallyState): StdPart[] | null {
   const t = rallyBonusCount(state);
   const best = state.bestStreak ?? 0;
   return [
-    stdPart(RALLY_STD_SPEC_V16, "points", stdLine(RALLY_V16_POINTS_MAX, pts + extra, l.pointsFull), `${pts} point${pts === 1 ? "" : "s"}: ${c} corner${c === 1 ? "" : "s"}, ${p} pad${p === 1 ? "" : "s"}, ${t} gold target${t === 1 ? "" : "s"}${extra ? ` (${extra} more in Overcharge)` : ""}`),
+    stdPart(RALLY_STD_SPEC_V16, "core", stdLine(RALLY_V16_POINTS_MAX, pts + extra, l.pointsFull), `${pts} point${pts === 1 ? "" : "s"}: ${c} corner${c === 1 ? "" : "s"}, ${p} pad${p === 1 ? "" : "s"}, ${t} gold target${t === 1 ? "" : "s"}${extra ? ` (${extra} more in Overcharge)` : ""}`),
     stdPart(RALLY_STD_SPEC_V16, "streak", stdLine(RALLY_V16_STREAK_MAX, best, l.streakFull), `${best} in a row`),
   ];
 }
