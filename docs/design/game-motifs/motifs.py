@@ -197,6 +197,8 @@ M = {
                rr(3, 3, 2, 18.5, 1)],
     "minigolf": [rr(11, 2, 1.8, 16.5, .6), poly((12.8, 2.2), (20.5, 5.4), (12.8, 8.6)), ellipse(11.9, 19.5, 5.5, 1.6), circ(5, 16.5, 2.3)],
     "curling": ["M3 15a9 5.2 0 0 1 18 0v2a9 3.3 0 0 1-18 0Z", rr(10.5, 4.5, 3, 6.5, 1), cap(11.5, 5, 18.5, 5, 1.5)],
+    # Puck Rush (Dec 2026): the goal mouth at the top, the puck flying at it, your mallet (a ring round its knob) below.
+    "puckrush": [rr(6, 1.8, 12, 2.2, 1.1), circ(15.5, 10, 3), eo(circ(8.5, 17, 5), circ(8.5, 17, 2.7)), circ(8.5, 17, 1.5)],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as

@@ -15,6 +15,8 @@ import { curlProject, curlViewFor, drawCurling } from "@/lib/arcade/curling.rend
 
 import { AR_FLY } from "@/lib/arcade/alleyroll";
 import { AR_WORLD_H, AR_WORLD_W, drawAlleyRoll, ringerStill } from "@/lib/arcade/alleyroll.renderer";
+import { PR_LIVE, PR_U } from "@/lib/arcade/puckrush";
+import { drawPuckRushWorld, prStill } from "@/lib/arcade/puckrush.renderer";
 import { TILE, canvasScene, noText, type SceneSet } from "./scene";
 
 /** A soft dark vignette over a busy scene (the "faded if busy" rule), leaving its middle clear. */
@@ -91,6 +93,17 @@ export const SPORTS_SCENES: SceneSet = {
     c.scale(zoom, zoom);
     c.translate(-82, -140);
     noText(c, () => drawAlleyRoll(c, s, { width: AR_WORLD_W, height: AR_WORLD_H }));
+    c.restore();
+  }),
+  // Puck Rush (Dec 2026): the far end of the arena table close up, the keeper on its track before the lit goal and
+  // the red puck sliding up the right side toward the open lip.
+  puckrush: canvasScene((c) => {
+    const s = { ...prStill(7, "normal", 70), phase: PR_LIVE, x: Math.round(0.36 * PR_U), y: Math.round(0.95 * PR_U), spin: 1 };
+    const k = 0.42;
+    c.save();
+    c.scale(TILE / (390 * k), TILE / (390 * k));
+    c.translate(-(195 - 195 * k), -(200 - 195 * k));
+    noText(c, () => drawPuckRushWorld(c, s, { width: 390, height: 730 }, null));
     c.restore();
   }),
 };

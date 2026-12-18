@@ -175,6 +175,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   homerun: BEHIND,
   alleyroll: { ...BEHIND, why: "the funfair lane seen from the player's end: kept upright at full height, the alley carried to the sides" },
   freekick: BEHIND,
+  puckrush: { ...BEHIND, why: "the arena table seen low from behind your end: kept upright at full height, the arena carried to the sides" },
   bullseye: BEHIND,
   bintoss: SIDE,
   hover: SIDE,

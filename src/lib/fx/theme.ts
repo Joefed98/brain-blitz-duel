@@ -125,6 +125,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   // Iron Wall (id bastion, Action): its own slot, on Wavefront's driving bed until its own recording is set (manifest.ts).
   bastion: "music_bastion",
   freekick: "music_cross",
+  // Puck Rush (Dec 2026): no track of its own yet; it borrows Free Kick's bed.
+  puckrush: "music_cross",
   racing: "music_junction",
   minigolf: "music_cross",
   pool: "music_matchup",

@@ -46,7 +46,7 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     glow: false,
     // Flightpath, Swish, then the new games (not registered yet).
     // Alley Roll (1 Nov 2026).
-    games: ["bullseye", "bintoss", "minigolf", "pool", "curling", "homerun", "freekick", "racing", "alleyroll"],
+    games: ["bullseye", "bintoss", "minigolf", "pool", "curling", "homerun", "freekick", "racing", "alleyroll", "puckrush"],
   },
   {
     id: "cards",
