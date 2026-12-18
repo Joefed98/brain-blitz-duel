@@ -126,6 +126,8 @@ const { golfSolArt } = await import("../src/lib/arcade/cards/golfSol.renderer");
 const { mugginsArt } = await import("../src/lib/arcade/cards/muggins.renderer");
 const { blockfallArtGame } = await import("../src/lib/arcade/blockfall.renderer");
 const { alleyRollArt } = await import("../src/lib/arcade/alleyroll.renderer");
+const { slipstreamArtGame } = await import("../src/lib/arcade/slipstream.renderer");
+const { SLIPSTREAM_FX } = await import("../src/lib/arcade/sportsFx.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -209,6 +211,8 @@ const GAMES: Record<string, AnyGame> = {
   minigolf: { ...minigolfGameFor(MINIGOLF_BANK[0]!.pars), init: () => minigolfGameFor(MINIGOLF_BANK[0]!.pars).init(MINIGOLF_BANK[0]!.seed), draw: withArcadeFx(MINIGOLF_FX, (c, st) => drawMinigolf(c, st, null)) } as AnyGame,
   pool: { ...poolGameFor(1), init: () => poolGameFor(1).init(POOL_BANK[0]!), draw: withArcadeFx(POOL_FX, (c, st) => drawPool(c, st, null)) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,
+  // Slipstream (Sports, Dec 2026): its art (the 2D fallback) on seed 5's Normal race, through its replay-moment spec.
+  slipstream: { ...slipstreamArtGame(), draw: withArcadeFx(SLIPSTREAM_FX, slipstreamArtGame().draw) } as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -648,6 +652,13 @@ if (FIRST_PART) {
       (s) => ({ ...s, best: NINJA_START + 50 * 40 * 256 }),
       // The core's full height.
       (s) => ({ ...s, best: NINJA_START + MOON_CORE_FULL_M * 40 * 256 }),
+    ],
+    // Slipstream: a slingshot pass, a swoop, an attack covered, then first over the line.
+    slipstream: [
+      (s) => ({ ...s, slings: s.slings + 1 }),
+      (s) => ({ ...s, swoops: s.swoops + 1 }),
+      (s) => ({ ...s, covers: s.covers + 1 }),
+      (s) => ({ ...s, ended: 1, endTick: s.tick, beaten: 31 }),
     ],
   };
   for (const [name, game] of Object.entries(GAMES)) {

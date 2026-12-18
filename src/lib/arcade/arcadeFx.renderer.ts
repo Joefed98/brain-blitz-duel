@@ -277,6 +277,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   alleyroll: { fill: "#FFD27A", outline: "#1A0F08" },
   // Ricochet (the ninja wall-climb): lantern gold on the night sky.
   ricochet: { fill: "#FFD86B", outline: "#070A18" },
+  // Slipstream (Dec 2026): the HUD's gold on the dark velodrome.
+  slipstream: { fill: "#FFE08A", outline: "#0A0F1C" },
 };
 
 /**

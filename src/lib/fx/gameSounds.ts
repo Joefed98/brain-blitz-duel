@@ -84,6 +84,7 @@ import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
+import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -2630,4 +2631,57 @@ export function mugginsSounds(): GameSounds<MgState> {
  */
 export function matchupCascadeFeel(prev: { cascades?: number }, state: { cascades?: number }): void {
   if ((state.cascades ?? 0) > (prev.cascades ?? 0)) feel("success");
+}
+
+/** The furthest rival's distance at a tick (the race leader among the rivals; display only). */
+function slipstreamLeader(state: SlipstreamState, tick: number): number {
+  let best = 0;
+  for (let i = 0; i < SS_RIVALS; i++) best = Math.max(best, rivalAt(state.rivals, i, tick).pos);
+  return best;
+}
+
+/**
+ * Slipstream (Sports, Dec 2026): into a slipstream, a pass (a slingshot rings), being passed, out of energy, the climb,
+ * the swoop (perfect, good or mistimed), the cover, the bell as the leader starts the last lap, the wind while you
+ * sprint, and the finish (applause for a win, the crowd's groan otherwise). Every slot plays a library stand-in until
+ * Joe's recordings (manifest.ts "Slipstream").
+ */
+export function slipstreamSounds(): GameSounds<SlipstreamState> {
+  let prev: SlipstreamState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("slipstream", state);
+      loopCue("slipstream.wind", running && !state.ended && state.sprint === 1 && state.energy > 0, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        for (const p of state.pops) {
+          if (p.t <= prev.tick) continue;
+          // Haptics (Dec 2026): a slingshot succeeds, a perfect swoop and a cover tick, running out of energy errs, and
+          // the finish celebrates a win (succeeds otherwise).
+          if (p.k === 1) effectCue("slipstream.pass", 120);
+          else if (p.k === 2) { effectCue("slipstream.slingshot", 120); feel("success"); }
+          else if (p.k === 3) effectCue("slipstream.draftIn", 600);
+          else if (p.k === 4) effectCue("slipstream.passedBy", 200);
+          else if (p.k === 6) { effectCue("slipstream.empty", 600); feel("error"); }
+          else if (p.k === 7) { effectCue("slipstream.perfectSwoop"); feel("tick"); }
+          else if (p.k === 8) effectCue("slipstream.swoop");
+          else if (p.k === 9) { effectCue("slipstream.cover"); feel("tick"); }
+          else if (p.k === 10) effectCue("slipstream.missDive");
+          else if (p.k === 11) effectCue("slipstream.climb", 300);
+        }
+        if (slipstreamLeader(state, state.tick) >= 2 * SS_LAP && slipstreamLeader(prev, prev.tick) < 2 * SS_LAP) effectCue("slipstream.bell");
+        if (state.ended && !prev.ended) {
+          if (state.ended === 1) effectCue("slipstream.finish");
+          const won = state.ended === 1 && slipstreamPlace(state) === 1;
+          effectCue(won ? "slipstream.win" : "slipstream.loss");
+          if (won) feel("celebrate");
+          else if (state.ended === 1) feel("success");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("slipstream.wind", false);
+      prev = null;
+    },
+  };
 }

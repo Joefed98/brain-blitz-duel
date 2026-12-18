@@ -14,6 +14,8 @@ import { curlingGameFor, CU, CURLING_REV, TEAM_MINE, TEAM_THEIRS } from "@/lib/a
 import { curlProject, curlViewFor, drawCurling } from "@/lib/arcade/curling.renderer";
 
 import { AR_FLY } from "@/lib/arcade/alleyroll";
+import { rivalAt, SS_INPUT_RIDE } from "@/lib/arcade/slipstream";
+import { drawSlipstream, slipstreamArtGame, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W } from "@/lib/arcade/slipstream.renderer";
 import { AR_WORLD_H, AR_WORLD_W, drawAlleyRoll, ringerStill } from "@/lib/arcade/alleyroll.renderer";
 import { TILE, canvasScene, noText, type SceneSet } from "./scene";
 
@@ -82,6 +84,35 @@ export const SPORTS_SCENES: SceneSet = {
     drawCurling(c, s, null);
     c.restore();
   }, [["curling", ["arena", "stone-gold", "stone-red"]]]),
+  // Slipstream: the chase view behind Captain Joulz on the banked boards, tucked into a rival's lit slipstream with the
+  // pack ahead (the game's own 2D view, cropped round him below the HUD).
+  slipstream: canvasScene((c) => {
+    const g = slipstreamArtGame();
+    let s = g.init(11);
+    for (let t = 0; t < 200 && !s.ended; t++) {
+      // Sit on the nearest wheel ahead (its lane), cruising.
+      let lane = s.lane;
+      let best = Infinity;
+      for (let i = 0; i < 5; i++) {
+        const o = rivalAt(s.rivals, i, s.tick);
+        const gap = o.pos - s.pos;
+        if (gap > 0 && gap < best) {
+          best = gap;
+          lane = o.lat >= 128 ? 1 : 0;
+        }
+      }
+      s = g.step(s, lane === s.lane ? null : { t: s.tick + 1, k: SS_INPUT_RIDE, a: 0, b: lane, c: 0, d: 0 });
+    }
+    // Him low in the square, the pack and the banking ahead above.
+    const crop = 270;
+    const x0 = (SLIPSTREAM_WORLD_W - crop) / 2;
+    const y0 = SLIPSTREAM_WORLD_H - crop - 120;
+    c.save();
+    c.scale(TILE / crop, TILE / crop);
+    c.translate(-x0, -y0);
+    noText(c, () => drawSlipstream(c, s, { width: SLIPSTREAM_WORLD_W, height: SLIPSTREAM_WORLD_H }));
+    c.restore();
+  }),
   // Ringer: the funfair board close up, the raised cup tower with a blue ball dropping toward the 50, the gold cup
   // gliding on its track behind and a 100 pocket in the corner.
   alleyroll: canvasScene((c) => {

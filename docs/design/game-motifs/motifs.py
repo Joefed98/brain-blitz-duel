@@ -197,6 +197,10 @@ M = {
                rr(3, 3, 2, 18.5, 1)],
     "minigolf": [rr(11, 2, 1.8, 16.5, .6), poly((12.8, 2.2), (20.5, 5.4), (12.8, 8.6)), ellipse(11.9, 19.5, 5.5, 1.6), circ(5, 16.5, 2.3)],
     "curling": ["M3 15a9 5.2 0 0 1 18 0v2a9 3.3 0 0 1-18 0Z", rr(10.5, 4.5, 3, 6.5, 1), cap(11.5, 5, 18.5, 5, 1.5)],
+    # Slipstream: a track bike from the side (two wheels, the frame and the rider crouched on it) with the slipstream's
+    # three streaks of air trailing behind.
+    "slipstream": [ring(10.2, 17.2, 3.6, 2.3), ring(19.2, 17.2, 3.6, 2.3), bar(10.2, 17.2, 14.2, 11.6, .7), bar(14.2, 11.6, 19.2, 17.2, .7),
+                   cap(12.4, 10.6, 18.6, 8.6, 1.5), circ(20.4, 7.6, 1.7), cap(1.8, 8.6, 7.4, 8.6, .75), cap(1.8, 12.6, 8.4, 12.6, .75), cap(2.6, 16.6, 5.4, 16.6, .75)],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as

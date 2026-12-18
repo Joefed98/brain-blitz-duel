@@ -200,6 +200,30 @@ function RacingPicture({ level, size }: LeverPictureProps) {
 }
 const racingWords = (level: Level) => (level === "normal" ? "Today's road" : `The road ${Math.round(roadShare(level) * 100)} % of Normal's width`);
 
+/* ------------------------------------------------------------------ Slipstream: the cover window */
+
+/** slipstreamRev 1's Normal: 66 ticks to cover an attack (slipstream.ts SLIPSTREAM_LEVELS.normal.coverTicks). */
+const SS_NORMAL = { coverTicks: 66 };
+const ssCover = (level: Level) => at("slipstream", level, SS_NORMAL).coverTicks as number;
+function SlipstreamPicture({ level, size }: LeverPictureProps) {
+  const H = heightOf(size);
+  // The gold ring behind an attacker's wheel, its arc the window's length (Easy's 75 ticks the full circle).
+  const r = H * 0.3;
+  const cx = W / 2;
+  const cy = H / 2;
+  const share = ssCover(level) / 75;
+  const a1 = -Math.PI / 2 + Math.PI * 2 * Math.min(0.999, share);
+  const large = share > 0.5 ? 1 : 0;
+  return (
+    <svg {...svgProps(H, "slipstream", level)}>
+      <rect x={0} y={0} width={W} height={H} fill="var(--jz-well)" />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--jz-text-3)" strokeWidth={5} opacity={0.4} />
+      <path d={`M ${cx} ${cy - r} A ${r} ${r} 0 ${large} 1 ${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)}`} fill="none" stroke="var(--jz-gold)" strokeWidth={5} strokeLinecap="round" />
+    </svg>
+  );
+}
+const slipstreamWords = (level: Level) => (level === "normal" ? "Today's cover window" : `A ${(ssCover(level) / 60).toFixed(2)} s cover window (Normal ${(66 / 60).toFixed(2)} s)`);
+
 /* ------------------------------------------------------------------ Gemstone: colours on the board */
 
 /** matchupRev 14's Normal: six colours (matchup.ts MATCHUP_V14_LEVELS.normal). */
@@ -330,4 +354,5 @@ export const LEVER_PICTURES: Partial<Record<string, LeverPictureEntry>> = {
   mahjong: { Picture: MahjongPicture, words: mahjongWords },
   homerun: { Picture: HomerunPicture, words: homerunWords },
   racing: { Picture: RacingPicture, words: racingWords },
+  slipstream: { Picture: SlipstreamPicture, words: slipstreamWords },
 };

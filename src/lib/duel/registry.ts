@@ -60,6 +60,7 @@ import { blockfallPuzzle } from "@/puzzles/blockfall";
 import { alleyRollPuzzle } from "@/puzzles/alleyroll";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
+import { slipstreamPuzzle } from "@/puzzles/slipstream";
 import { steadyPuzzle } from "@/puzzles/steady";
 import { slicePuzzle } from "@/puzzles/slice";
 import { bubblePuzzle } from "@/puzzles/bubble";
@@ -221,6 +222,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   tendrop: tenDropPuzzle,
   wordfall: wordfallPuzzle,
   clayshoot: clayShootPuzzle,
+  // Slipstream (Sports, Dec 2026): short-track cycling born on the arcade standard (docs/arcade-standard/slipstream.md).
+  slipstream: slipstreamPuzzle,
   numpyramid: numberPyramidPuzzle,
   dig: digPuzzle,
   trail: trailPuzzle,

@@ -114,6 +114,8 @@ const RAISED: PuzzleType[] = [
   "ricochet",
   // Bastion bastionRev 2 (1 Nov 2026, docs/arcade-standard/bastion.md): the tank-defence shooter, born on the standard.
   "bastion",
+  // Slipstream (18 Dec 2026, docs/arcade-standard/slipstream.md): short-track cycling, born on the standard.
+  "slipstream",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

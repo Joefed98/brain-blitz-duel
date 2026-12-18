@@ -198,6 +198,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("freekick", 1, "streak", "target-hit", 60, "A target hit"),
   fx("racing", 0, "pop", "clean-sector", 15, "Clean sector"),
   fx("racing", 1, "clear", "lap-done", 60, "Lap complete", "finish"),
+  // Slipstream (Dec 2026): SLIPSTREAM_FX in sportsFx.renderer.ts.
+  fx("slipstream", 0, "perfect", "slingshot", 40, "A slingshot pass"),
+  fx("slipstream", 1, "streak", "swoop", 35, "A swoop off the banking"),
+  fx("slipstream", 2, "combo", "cover", 30, "An attack covered"),
+  fx("slipstream", 3, "clear", "first-over-line", 80, "First over the line", "finish"),
   // High Rise
   fx("skyline", 0, "perfect", "perfect-drop", 20, "Perfect drop"),
   fx("skyline", 1, "streak", "floors", 35, "Floors streak (every 10)"),
