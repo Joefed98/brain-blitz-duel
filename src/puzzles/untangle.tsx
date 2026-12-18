@@ -446,7 +446,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
     const over = rp.moves - deal.par;
     return { text: over <= 0 ? `${rp.moves} moves, on par` : `${rp.moves} moves, ${over} over par` };
   }
-  return count(Math.max(0, deal.start - rp.least), deal.start, "crossings cleared", { one: "crossing cleared" });
+  return count(Math.max(0, deal.start - rp.least), deal.start, "crossings gone", { one: "crossing gone" });
 }
 
 export const untanglePuzzle: PuzzleDefinition = {
