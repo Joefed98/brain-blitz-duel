@@ -1,33 +1,56 @@
 /**
- * Charge & Bank's art (bankRev 1, Dec 2026; docs/arcade-standard/chargebank.md). Display only: everything is drawn from
- * the sim's state (the tick drives every pulse, flash and pop; cosmetic jitter is a hash of the tick, never
- * Math.random), so a still of a state is always the same picture. Never imported by the sim or the server replay.
+ * Charge & Bank's art (bankRev 1; docs/arcade-standard/chargebank.md), built to Joe's signed gallery round
+ * (docs/mockups/joulz-games-gallery/chargebank/, signed 14 Dec 2026; built 18 Dec 2026). Display only: every frame is
+ * drawn from the sim's state (pulses, arcs, motes and sparks from the tick or a hash of an index, never Math.random),
+ * and the finishes from the time since the run ended on the presentation clock (finishPlaqueAge), while the stage holds
+ * the submit (chargebankEndHoldMs). Never imported by the sim or the server replay. The one memory it keeps is per
+ * canvas and presentation only: the charge and hold time on the last live frame, so the loss can drain what the buzzer
+ * caught (the sim empties the meter on the buzzer's tick); a canvas that never saw the run draws a stand-in level.
  *
- * The world is CB_WORLD_W × CB_WORLD_H: the banked total along the top, the surge strip (three warning lights), two
- * big meters (CHARGE, unbanked, and BANK, safe) and, at the bottom, the CHARGE pad and the BANK button, whose drawn
- * rectangles are exactly the stage's hit rectangles (cbPadAt).
+ * The world is CB_WORLD_W × CB_WORLD_H, a circuit board: a slim HUD (BANKED, the one big figure, and one CLUTCHED chip),
+ * the surge rail (three big lamps on a live cable), the CHARGE tube (a glass cell of gold energy, the value held and the
+ * multiplier on it, a ×1 to ×6 ladder up its edge) beside the BANK vault (stacked cyan cells filling towards the next
+ * milestone), and the two thumb pads at the foot, whose drawn rectangles are exactly the stage's touch zones
+ * (CB_TOUCH_ZONES, ChargebankPads). The scene (chargebankScene) carries the board and its floor on past the world.
+ *
+ * Juice words are small and sit inside one meter (CLUTCH +n and +n in the vault, WIPED −n in the tube); the finishes
+ * play in the world: the win (nothing unbanked at the buzzer) turns the lamps gold, rings the vault with gold lightning,
+ * slides three gold bolts shut across it and turns its cells gold (VAULT SEALED); the loss (charge caught unbanked)
+ * overloads the tube, cracks the glass and drains the gold out red (LOST n); then the RUN BANKED card, red-framed on a
+ * loss.
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
 import {
-  CB_CMAX, CB_LIGHTS, CB_MULT_MAX, CB_MULT_MIN, CB_RUN_TICKS, CB_SEAL_TICKS, CB_SURGE_TICKS, CB_TAP_GAP, cbMult, cbNum, cbPhase, cbValue,
-  chargebankGameFor, type CbState,
+  CB_CMAX, CB_LIGHTS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue, chargebankGameFor, chargebankScore, type CbState,
 } from "./chargebank";
 import { reducedMotion } from "./art.renderer";
+import { deviceLayer } from "./cache.renderer";
+import { finishPlaqueAge } from "./finishPlaque.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
+import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 
 export const CB_WORLD_W = 390;
 export const CB_WORLD_H = 720;
 export const CB_BG = "#07070A";
 
+const W = CB_WORLD_W;
+const H = CB_WORLD_H;
 const GOLD = "#F2C75C";
 const GOLD_HI = "#FFE29A";
+const GOLD_DK = "#9C7426";
 const RED = "#FF4D5E";
+const RED_HI = "#FF9AA4";
+/** The loss card's frame (the gallery's red). */
+const LOSS_RED = "#FF5A6E";
 const CYAN = "#4FE3FF";
 const TXT = "#F5F5F7";
 const DIM = "#9A9AAB";
-const PANEL = "#101017";
-const EDGE = "#26262F";
-const FONT = "'Archivo', system-ui, sans-serif";
+const INK = "#EEF2FF";
+const INK_2 = "#B5C6DD";
+const LINE = "#1E2640";
+const FONT = "Archivo, system-ui, sans-serif";
+const TAU = Math.PI * 2;
 
 /** A rectangle in world pixels. */
 export interface CbRect {
@@ -37,28 +60,34 @@ export interface CbRect {
   h: number;
 }
 
-const PAD = 16;
-const STRIP_Y = 96;
-const METER_Y = 136;
-const BTN_Y = 548;
-const BTN_H = 156;
-const INNER_W = CB_WORLD_W - PAD * 3;
-/** Where the big wipe / lost / dodged messages sit: across the meters' lower half, clear of their numbers. */
-const MESSAGE_Y = 430;
+/* ================================ Layout (the gallery's layout(390, …), in world px) ================================ */
+
+const SIDE = 14;
+const GAP = 12;
+/** The lamps' centre line. */
+const RAIL_Y = 88;
+const METER_Y = RAIL_Y + 34;
+const PAD_H = 140;
+const PAD_BOT = H - 8;
+const PAD_Y = PAD_BOT - PAD_H;
+const METER_BOT = PAD_Y - 14;
+const METER_W = Math.floor((W - SIDE * 2 - GAP) / 2);
+const CHARGE_PAD_W = Math.round((W - SIDE * 2 - GAP) * 0.58);
+const LAMP_X = [W / 2 - 60, W / 2, W / 2 + 60] as const;
 
 /** The CHARGE pad and the BANK button: drawn exactly here, hit-tested exactly here. */
-export const CB_PAD_RECT: CbRect = { x: PAD, y: BTN_Y, w: Math.round(INNER_W * 0.6), h: BTN_H };
-export const CB_BANK_RECT: CbRect = { x: PAD * 2 + Math.round(INNER_W * 0.6), y: BTN_Y, w: INNER_W - Math.round(INNER_W * 0.6), h: BTN_H };
-const METER_W = Math.round((CB_WORLD_W - PAD * 3) / 2);
-export const CB_CHARGE_METER: CbRect = { x: PAD, y: METER_Y, w: METER_W, h: BTN_Y - METER_Y - 24 };
-export const CB_BANK_METER: CbRect = { x: PAD * 2 + METER_W, y: METER_Y, w: METER_W, h: BTN_Y - METER_Y - 24 };
+export const CB_PAD_RECT: CbRect = { x: SIDE, y: PAD_Y, w: CHARGE_PAD_W, h: PAD_H };
+export const CB_BANK_RECT: CbRect = { x: SIDE + CHARGE_PAD_W + GAP, y: PAD_Y, w: W - SIDE * 2 - GAP - CHARGE_PAD_W, h: PAD_H };
+export const CB_CHARGE_METER: CbRect = { x: SIDE, y: METER_Y, w: METER_W, h: METER_BOT - METER_Y };
+export const CB_BANK_METER: CbRect = { x: SIDE + METER_W + GAP, y: METER_Y, w: W - SIDE * 2 - GAP - METER_W, h: METER_BOT - METER_Y };
 
 /**
  * The touch zones the stage lays over the world as real buttons (two thumbs: each its own element and its own
  * pointerdown, so CHARGE and BANK both work while the other is held): the CHARGE pad, the meters above it (a second,
  * bigger CHARGE zone for hammering) and the BANK button.
  */
-export const CB_METER_ZONE: CbRect = { x: 0, y: STRIP_Y + 24, w: CB_WORLD_W, h: BTN_Y - (STRIP_Y + 24) };
+const ZONE_TOP = RAIL_Y + 24;
+export const CB_METER_ZONE: CbRect = { x: 0, y: ZONE_TOP, w: W, h: PAD_Y - ZONE_TOP };
 export const CB_TOUCH_ZONES: readonly { key: "charge" | "bank"; rect: CbRect; label: string | null }[] = [
   { key: "charge", rect: CB_METER_ZONE, label: null },
   { key: "charge", rect: CB_PAD_RECT, label: "Charge" },
@@ -68,55 +97,236 @@ export const CB_TOUCH_ZONES: readonly { key: "charge" | "bank"; rect: CbRect; la
 const inRect = (r: CbRect, x: number, y: number) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
 /**
- * What a touch at world (x, y) presses: the BANK button, else CHARGE anywhere from the surge strip down (the pad and the
- * meters: a big target for hammering), else nothing.
+ * What a touch at world (x, y) presses: the BANK button, else CHARGE anywhere from under the surge rail down (the pad
+ * and the meters: a big target for hammering), else nothing.
  */
 export function cbPadAt(x: number, y: number): "bank" | "charge" | null {
   if (inRect(CB_BANK_RECT, x, y)) return "bank";
-  if (y >= STRIP_Y + 24) return "charge";
+  if (y >= ZONE_TOP) return "charge";
   return null;
 }
 
-/** A stable 0…1 hash of integers (cosmetic jitter only). */
-function jitter(a: number, b: number, c = 0): number {
-  let h = Math.imul(a ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35) ^ Math.imul(c + 17, 0x27d4eb2f);
+/* ================================ The finishes' timing ================================ */
+
+/**
+ * The finish's moment and payoff run until the card (ms after the run ended), and the card's numbers have counted up by
+ * 2 s, when the stage's loop parks to a frame a second (battery.ts PARK_AFTER_MS); the stage holds the submit to the end.
+ */
+export const CB_CARD_MS = 1300;
+export const CB_HOLD_MS = 3000;
+/** The win: nothing unbanked at the buzzer. The loss: charge caught unbanked (`lostEnd`). */
+export function chargebankWon(s: Pick<CbState, "ended" | "lostEnd">): boolean {
+  return s.ended !== 0 && s.lostEnd === 0;
+}
+/** How long the stage holds an ended run's submit while its finish plays (display only). */
+export function chargebankEndHoldMs(s: CbState): number {
+  return s.ended ? CB_HOLD_MS : 0;
+}
+/** The scene's key: the run, then the finish (the floor warms gold on a win, red on a loss). */
+export function chargebankSceneKey(s: CbState): number {
+  return s.ended ? (chargebankWon(s) ? 1 : 2) : 0;
+}
+
+/* ================================ Helpers ================================ */
+
+type Ctx = CanvasRenderingContext2D;
+const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);
+const easeOut = (k: number) => 1 - (1 - clamp(k, 0, 1)) ** 3;
+
+/** A stable 0…1 hash of integers (cosmetic jitter only; the gallery's, so the scenery is laid out as signed). */
+function hash(a: number, b: number, c = 0): number {
+  let h = Math.imul((a | 0) ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul((b | 0) + 0x632be5ab, 0xc2b2ae35) ^ Math.imul((c | 0) + 17, 0x27d4eb2f);
   h ^= h >>> 15;
   h = Math.imul(h, 0x2c1b3c6d);
   h ^= h >>> 12;
   return (h >>> 0) / 4294967296;
 }
 
-function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+function lerpCol(a: string, b: string, k: number): string {
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const c = (s: number) => Math.round(lerp((pa >> s) & 255, (pb >> s) & 255, clamp(k, 0, 1)));
+  return `rgb(${c(16)},${c(8)},${c(0)})`;
+}
+
+type Stops = readonly (readonly [number, string])[];
+/** Gradients, or the first stop's colour where a context has none (Node checks' stand-ins). */
+function linear(c: Ctx, x0: number, y0: number, x1: number, y1: number, stops: Stops): string | CanvasGradient {
+  if (typeof c.createLinearGradient !== "function") return stops[0]![1];
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  for (const [at, col] of stops) g.addColorStop(at, col);
+  return g;
+}
+function radial(c: Ctx, x: number, y: number, r0: number, r1: number, stops: Stops, fx = x, fy = y): string | CanvasGradient {
+  if (typeof c.createRadialGradient !== "function") return stops[0]![1];
+  const g = c.createRadialGradient(fx, fy, r0, x, y, r1);
+  for (const [at, col] of stops) g.addColorStop(at, col);
+  return g;
+}
+
+function rr(c: Ctx, x: number, y: number, w: number, h: number, r: number): void {
   const k = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + k, y);
-  ctx.arcTo(x + w, y, x + w, y + h, k);
-  ctx.arcTo(x + w, y + h, x, y + h, k);
-  ctx.arcTo(x, y + h, x, y, k);
-  ctx.arcTo(x, y, x + w, y, k);
-  ctx.closePath();
+  c.beginPath();
+  c.moveTo(x + k, y);
+  c.arcTo(x + w, y, x + w, y + h, k);
+  c.arcTo(x + w, y + h, x, y + h, k);
+  c.arcTo(x, y + h, x, y, k);
+  c.arcTo(x, y, x + w, y, k);
+  c.closePath();
 }
 
-function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, colour: string, align: CanvasTextAlign = "center", weight = 800): void {
-  ctx.font = `${weight} ${size}px ${FONT}`;
-  ctx.textAlign = align;
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = colour;
-  ctx.fillText(s, x, y);
+/** Whether this draw skips canvas blur (reduced effects). */
+let lite = false;
+
+function glow(c: Ctx, colour: string, blur: number): void {
+  if (lite) return;
+  c.shadowColor = colour;
+  c.shadowBlur = blur;
 }
 
-/** Text shrunk to fit `maxW` (never below 11 px). */
-function fitText(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, maxW: number, colour: string, align: CanvasTextAlign = "center", weight = 900): void {
-  let px = size;
-  ctx.font = `${weight} ${px}px ${FONT}`;
-  while (px > 11 && ctx.measureText(s).width > maxW) {
-    px -= 1;
-    ctx.font = `${weight} ${px}px ${FONT}`;
+interface TextOpts {
+  align?: CanvasTextAlign;
+  weight?: number;
+  color?: string;
+  /** Letter spacing in px. */
+  ls?: number;
+  /** Archivo's expanded width (the gallery's big figures). */
+  wide?: boolean;
+  /** Shrink to fit this width (never below 10 px; never cut). */
+  max?: number | undefined;
+  glow?: string | null;
+  blur?: number;
+  stroke?: string;
+  strokeW?: number;
+  base?: CanvasTextBaseline;
+}
+
+function setFont(c: Ctx, size: number, o: TextOpts): void {
+  c.font = `${o.weight ?? 800} ${size}px ${FONT}`;
+  const x = c as unknown as { letterSpacing?: string; fontStretch?: string };
+  if ("letterSpacing" in c) x.letterSpacing = `${o.ls ?? 0}px`;
+  if ("fontStretch" in c) x.fontStretch = o.wide ? "expanded" : "normal";
+}
+
+/** Canvas text (shrunk to fit `max`, never below 10 px, never cut). */
+function text(c: Ctx, s: string, x: number, y: number, size: number, o: TextOpts = {}): void {
+  c.save();
+  setFont(c, size, o);
+  if (o.max) {
+    let px = size;
+    while (px > 10 && c.measureText(s).width > o.max) {
+      px -= 1;
+      setFont(c, px, o);
+    }
   }
-  text(ctx, s, x, y, px, colour, align, weight);
+  c.textAlign = o.align ?? "center";
+  c.textBaseline = o.base ?? "middle";
+  if (o.glow) glow(c, o.glow, o.blur ?? 14);
+  if (o.stroke) {
+    c.lineWidth = o.strokeW ?? 5;
+    c.strokeStyle = o.stroke;
+    c.lineJoin = "round";
+    c.strokeText(s, x, y);
+  }
+  c.fillStyle = o.color ?? TXT;
+  c.fillText(s, x, y);
+  c.restore();
 }
 
-const multText = (m: number) => `×${Math.floor(m / 100)}.${Math.floor((m % 100) / 10)}`;
+function measure(c: Ctx, s: string, size: number, o: TextOpts = {}): number {
+  c.save();
+  setFont(c, size, o);
+  const w = c.measureText(s).width;
+  c.restore();
+  return w;
+}
+
+/** A jagged bolt from A to B (n segments, amplitude amp), the same for the same seed. Returns its points. */
+function bolt(c: Ctx, ax: number, ay: number, bx: number, by: number, n: number, amp: number, seed: number, width: number, col: string, halo?: string): [number, number][] {
+  const pts: [number, number][] = [[ax, ay]];
+  const dx = bx - ax;
+  const dy = by - ay;
+  const L = Math.hypot(dx, dy) || 1;
+  const nx = -dy / L;
+  const ny = dx / L;
+  for (let i = 1; i < n; i++) {
+    const k = i / n;
+    const o = (hash(seed, i, 7) - 0.5) * 2 * amp * Math.sin(Math.PI * k);
+    pts.push([ax + dx * k + nx * o, ay + dy * k + ny * o]);
+  }
+  pts.push([bx, by]);
+  c.save();
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  glow(c, halo ?? col, width * 5);
+  c.strokeStyle = col;
+  c.lineWidth = width;
+  c.beginPath();
+  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.stroke();
+  c.shadowBlur = 0;
+  c.strokeStyle = "rgba(255,255,255,.9)";
+  c.lineWidth = Math.max(1, width * 0.4);
+  c.stroke();
+  c.restore();
+  return pts;
+}
+
+/** A small juice word: pops in, holds, fades (k 0…1 over its life; `hold` keeps it up at the end). */
+function pop(c: Ctx, s: string, x: number, y: number, k: number, o: { size?: number; color?: string; glow?: string; max?: number; rise?: number; hold?: boolean } = {}): void {
+  if (k <= 0 || (k >= 1 && !o.hold)) return;
+  const a = k < 0.12 ? k / 0.12 : k > 0.75 && !o.hold ? (1 - k) / 0.25 : 1;
+  const sc = k < 0.12 ? 0.7 + 0.3 * (k / 0.12) + 0.1 * Math.sin((k / 0.12) * Math.PI) : 1;
+  c.save();
+  c.globalAlpha *= a;
+  c.translate(x, y - (o.rise ?? 14) * Math.min(1, k));
+  c.scale(sc, sc);
+  text(c, s, 0, 0, o.size ?? 20, { max: o.max, color: o.color ?? GOLD_HI, stroke: "rgba(6,6,10,.9)", strokeW: 5, weight: 900, glow: o.glow ?? "rgba(242,199,92,.6)", blur: 14, wide: true });
+  c.restore();
+}
+
+function diamond(c: Ctx, x: number, y: number, r: number, col: string): void {
+  c.fillStyle = col;
+  c.beginPath();
+  c.moveTo(x, y - r);
+  c.lineTo(x + r, y);
+  c.lineTo(x, y + r);
+  c.lineTo(x - r, y);
+  c.closePath();
+  c.fill();
+}
+
+function boltIcon(c: Ctx, x: number, y: number, s: number, col: string): void {
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = col;
+  glow(c, col, 10);
+  c.beginPath();
+  c.moveTo(s * 0.15, -s);
+  c.lineTo(-s * 0.6, s * 0.12);
+  c.lineTo(-s * 0.05, s * 0.12);
+  c.lineTo(-s * 0.2, s);
+  c.lineTo(s * 0.6, -s * 0.15);
+  c.lineTo(s * 0.05, -s * 0.15);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+function sparks(c: Ctx, x: number, y: number, k: number, n: number, spread: number, col: string, seed: number, fall: number): void {
+  if (k <= 0 || k >= 1) return;
+  c.save();
+  c.fillStyle = col;
+  c.globalAlpha *= 1 - k;
+  for (let i = 0; i < (lite ? Math.ceil(n / 2) : n); i++) {
+    const a = hash(seed, i, 1) * TAU;
+    const sp = spread * (0.4 + hash(seed, i, 2) * 0.6);
+    c.fillRect(x + Math.cos(a) * sp * k, y + Math.sin(a) * sp * k + fall * k * k, 2.5, 2.5);
+  }
+  c.restore();
+}
 
 /** The safe meter's next milestone (its fill is the way from the last one to the next). */
 const MILESTONES = [2_000, 5_000, 10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 60_000];
@@ -128,306 +338,883 @@ function milestone(banked: number): { lo: number; hi: number } {
   }
   return { lo, hi: lo + 20_000 };
 }
+const bankFracOf = (banked: number) => {
+  const m = milestone(banked);
+  return (banked - m.lo) / (m.hi - m.lo);
+};
+const multText = (m: number) => `×${Math.floor(m / 100)}.${Math.floor((m % 100) / 10)}`;
 
-function meter(ctx: CanvasRenderingContext2D, r: CbRect, frac: number, colour: string, label: string, big: string, sub: string, danger: number, tick: number, shine: boolean): void {
-  rr(ctx, r.x, r.y, r.w, r.h, 14);
-  ctx.fillStyle = PANEL;
-  ctx.fill();
-  ctx.strokeStyle = EDGE;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.save();
-  rr(ctx, r.x, r.y, r.w, r.h, 14);
-  ctx.clip();
-  const fh = r.h * Math.max(0, Math.min(1, frac));
-  if (fh > 0) {
-    const g = ctx.createLinearGradient(0, r.y + r.h - fh, 0, r.y + r.h);
-    g.addColorStop(0, colour);
-    g.addColorStop(1, "rgba(0,0,0,0.25)");
-    ctx.fillStyle = g;
-    ctx.fillRect(r.x, r.y + r.h - fh, r.w, fh);
-    ctx.fillStyle = shine ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.45)";
-    ctx.fillRect(r.x, r.y + r.h - fh, r.w, 2);
-  }
-  if (danger > 0) {
-    const pulse = reducedMotion() ? 0.8 : 0.6 + 0.4 * Math.sin(tick * 0.5);
-    ctx.fillStyle = `rgba(255,77,94,${(danger * 0.32 * pulse).toFixed(3)})`;
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-  }
-  ctx.fillStyle = "rgba(255,255,255,0.05)";
-  for (let i = 1; i < 10; i++) ctx.fillRect(r.x, r.y + Math.round((r.h * i) / 10), r.w, 1);
-  ctx.restore();
-  // The label on its own dark tab, readable over any fill.
-  ctx.font = `900 11px ${FONT}`;
-  const lw = Math.min(r.w - 12, ctx.measureText(label).width + 16);
-  rr(ctx, r.x + (r.w - lw) / 2, r.y + 8, lw, 20, 10);
-  ctx.fillStyle = "rgba(7,7,10,0.78)";
-  ctx.fill();
-  text(ctx, label, r.x + r.w / 2, r.y + 18, 11, DIM, "center", 900);
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.7)";
-  ctx.shadowBlur = 8;
-  fitText(ctx, big, r.x + r.w / 2, r.y + r.h * 0.42, 36, r.w - 16, TXT);
-  if (sub) fitText(ctx, sub, r.x + r.w / 2, r.y + r.h * 0.42 + 34, 18, r.w - 16, fh > r.h * 0.5 ? "#FFFFFF" : colour);
-  ctx.restore();
+/* ================================ What one frame shows ================================ */
+
+type ChargePad = "live" | "tap" | "dead";
+type BankPad = "calm" | "warn" | "now" | "press" | "dead" | "empty" | "sealed";
+
+/** One frame's look, worked out from the state (and the finish's age): the gallery's scene state. */
+interface Look {
+  banked: number;
+  clutches: number;
+  /** The tube's fill, 0…1. */
+  charge: number;
+  /** The multiplier (hundredths) held. */
+  mult: number;
+  held: number;
+  heldText: string;
+  heldCol: string | null;
+  multText: string;
+  lit: number;
+  lampCol: (string | null)[] | null;
+  status: string;
+  statusCol: string;
+  redEdge: number;
+  goldEdge: number;
+  target: string;
+  bankFrac: number;
+  cellFlash: { n: number; k: number } | null;
+  bankFlash: number;
+  sealed: number;
+  overload: number;
+  wiped: number;
+  cracks: number;
+  shake: number;
+  chargePad: ChargePad;
+  deadWord: string;
+  deadCol: string;
+  bankPad: BankPad;
+  bankSub: string;
+  fx: ((c: Ctx, t: number) => void)[];
 }
 
-/** One crackling arc from (x, y) downwards, its zigzag from the tick (cosmetic). */
-function arc(ctx: CanvasRenderingContext2D, x0: number, y0: number, seed: number, tick: number): void {
-  let x = x0;
-  let y = y0;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  for (let k = 0; k < 6; k++) {
-    x += (jitter(seed, tick, k) - 0.5) * 40;
-    y += 14 + jitter(seed, tick, k + 9) * 14;
-    ctx.lineTo(x, y);
+/** Per canvas, presentation only: the meter on the last live frame (the loss drains what the buzzer caught). */
+const lastLive = new WeakMap<object, { tick: number; charge: number; held: number }>();
+
+function lookOf(s: CbState, ageMs: number, still: boolean, memo: { tick: number; charge: number; held: number } | undefined): Look {
+  // Effects keep running after the buzzer on the presentation clock (in ticks), so a pop never freezes mid-flight.
+  const now = s.ended ? s.tick + ageMs / (1000 / 60) : s.tick;
+  const phase = cbPhase(s.cycles, s.ci, Math.max(1, s.tick));
+  const cycle = phase.cycle;
+  const bankAge = now - s.lastBankTick;
+  const wipeAge = now - s.lastWipeTick;
+  const tapAge = now - s.lastTap;
+  const clutchedHere = s.lastBankClutch === 1 && cycle !== null && cycle.surge && cycle.lights.length >= CB_LIGHTS && s.lastBankTick >= cycle.lights[CB_LIGHTS - 1]!;
+  const lit = phase.surge ? CB_LIGHTS : phase.lit;
+  const multTicks = s.lv.multTicks;
+  const mult = cbMult(s.held, multTicks);
+  const value = cbValue(s.charge, s.held, multTicks);
+  const fizzled = phase.fizzledAgo !== null && phase.fizzledAgo < 24 && lit === 0 ? s.cycles[s.ci - 1] ?? null : null;
+  const ms = milestone(s.banked);
+  const fx: Look["fx"] = [];
+  const L: Look = {
+    banked: s.banked,
+    clutches: s.clutches,
+    charge: s.charge / CB_CMAX,
+    mult,
+    held: value,
+    heldText: value > 0 ? `+${cbNum(value)}` : "0",
+    heldCol: null,
+    multText: multText(s.charge > 0 ? mult : 100),
+    lit,
+    lampCol: clutchedHere ? [GOLD, GOLD, GOLD] : fizzled ? fizzled.lights.map(() => CYAN) : null,
+    status: "CALM",
+    statusCol: DIM,
+    redEdge: lit / CB_LIGHTS,
+    goldEdge: 0,
+    target: `TO ${cbNum(ms.hi)}`,
+    bankFrac: bankFracOf(s.banked),
+    cellFlash: null,
+    bankFlash: 0,
+    sealed: 0,
+    overload: 0,
+    wiped: 0,
+    cracks: 0,
+    shake: 0,
+    chargePad: tapAge >= 0 && tapAge < 3 ? "tap" : "live",
+    deadWord: "SURGE",
+    deadCol: "#8A4A52",
+    bankPad: "calm",
+    bankSub: value > 0 ? `+${cbNum(value)}` : "",
+    fx,
+  };
+  if (s.charge === 0) L.mult = 100;
+
+  // The surge rail's words and the board's edges.
+  if (phase.surge) {
+    L.status = clutchedHere ? "SAFE" : "SURGE!";
+    L.statusCol = clutchedHere ? GOLD_HI : RED;
+    L.redEdge = clutchedHere ? 0.2 : Math.max(0.3, 1 - phase.surgeAge / CB_SURGE_TICKS);
+  } else if (lit >= CB_LIGHTS) {
+    L.status = clutchedHere ? "CLUTCH" : "BANK NOW";
+    L.statusCol = GOLD_HI;
+  } else if (lit > 0) {
+    L.status = "WARNING";
+    L.statusCol = RED;
+  } else if (phase.fizzledAgo !== null) {
+    L.status = "FIZZLED";
+    L.statusCol = CYAN;
   }
-  ctx.stroke();
+  if (clutchedHere) {
+    L.redEdge = Math.min(L.redEdge, 0.4 * Math.max(0, 1 - bankAge / 40));
+    L.goldEdge = 0.6 * Math.max(0, 1 - bankAge / 45);
+  }
+
+  // A deposit: the vault's top cells flash, BANKED flashes, the charge streams across, a small word in the vault.
+  if (bankAge >= 0 && bankAge < 90) {
+    const clutch = s.lastBankClutch === 1;
+    const gained = Math.max(1, Math.round((bankFracOf(s.banked) - bankFracOf(Math.max(0, s.banked - s.lastBankValue))) * cellCount()));
+    if (bankAge < 54) L.cellFlash = { n: gained, k: 1 - bankAge / 54 };
+    if (bankAge < 40) L.bankFlash = 1 - bankAge / 40;
+    const b = CB_BANK_METER;
+    if (!still) fx.push((c, t) => clutchStream(c, clutch ? bankAge / 33 : bankAge / 20, t, clutch));
+    fx.push(() =>
+      pop(c0(), clutch ? `CLUTCH +${cbNum(s.lastBankValue)}` : `+${cbNum(s.lastBankValue)}`, b.x + b.w / 2, b.y + b.h * 0.24, still ? 0.5 : bankAge / 90, {
+        size: clutch ? 17 : 16,
+        max: b.w - 14,
+      }),
+    );
+  }
+
+  // A wipe: the bolt from the third lamp, the glass cracks, the charge drains red, sparks fall, a short shake.
+  if (wipeAge >= 0 && wipeAge < 80) {
+    L.wiped = 1;
+    L.charge = 0.85 * (1 - easeOut(wipeAge / 30));
+    L.cracks = easeOut(wipeAge / 18) * (wipeAge > 50 ? 1 - (wipeAge - 50) / 30 : 1);
+    L.heldText = wipeAge < 5 ? `+${cbNum(s.lastWipeValue)}` : "0";
+    L.heldCol = RED_HI;
+    L.shake = still ? 0 : wipeAge < 30 ? 4 * (1 - wipeAge / 30) : 0;
+    const ch = CB_CHARGE_METER;
+    if (!still) fx.push(() => sparks(c0(), ch.x + ch.w / 2, ch.y + ch.h * 0.6, (wipeAge - 3) / 45, 40, 80, RED_HI, s.lastWipeTick, 90));
+    fx.push(() => pop(c0(), `WIPED −${cbNum(s.lastWipeValue)}`, ch.x + ch.w / 2, ch.y + ch.h * 0.24, still ? 0.5 : (wipeAge + 4) / 84, { size: 17, color: RED_HI, glow: "rgba(255,77,94,.7)", max: ch.w - 14 }));
+  }
+  if (phase.surge && !clutchedHere && phase.surgeAge < 27 && !still) {
+    const k = phase.surgeAge / 27;
+    fx.push((c, t) => surgeStrike(c, k, t));
+  }
+
+  // The pads.
+  const sealed = s.tick < s.sealUntil;
+  if (phase.surge) {
+    L.chargePad = "dead";
+    L.deadWord = "SURGE";
+    L.deadCol = "#8A4A52";
+  } else if (sealed) {
+    L.chargePad = "dead";
+    L.deadWord = "SEALING";
+    L.deadCol = "#8E7A4A";
+  }
+  if (phase.surge) {
+    L.bankPad = "dead";
+    L.bankSub = "";
+  } else if (s.charge > 0) L.bankPad = phase.clutch ? "now" : lit > 0 ? "warn" : "calm";
+  else if (bankAge >= 0 && bankAge < 10) L.bankPad = "press";
+  else if (clutchedHere) L.bankPad = "now";
+  else L.bankPad = "empty";
+
+  if (!s.ended) return L;
+
+  /* ----- The finishes (ageMs after the buzzer) ----- */
+  const won = chargebankWon(s);
+  L.chargePad = "dead";
+  L.deadWord = "TIME";
+  L.bankSub = "";
+  L.shake = 0;
+  if (won) {
+    // The lamps turn gold one by one, gold lightning rings the vault, three bolts slide shut, the cells turn gold.
+    const before = L.lampCol ?? [0, 1, 2].map((i) => (i < lit ? RED : null));
+    const goldN = still ? 3 : Math.floor(ageMs / 160) + (ageMs >= 0 ? 1 : 0);
+    L.lampCol = before.map((col, i) => (i < goldN ? GOLD : col));
+    L.lit = Math.max(lit, Math.min(3, goldN));
+    L.status = "TIME";
+    L.statusCol = GOLD_HI;
+    const sealK = still ? 1 : seg(ageMs, 380, 1150);
+    L.sealed = sealK;
+    L.target = sealK > 0.05 ? "ALL SAFE" : L.target;
+    L.redEdge = L.redEdge * (1 - seg(ageMs, 0, 400));
+    L.goldEdge = Math.max(L.goldEdge * (1 - seg(ageMs, 0, 400)), sealK > 0 ? 0.5 * Math.sin(sealK * Math.PI) + 0.3 * sealK : 0);
+    L.bankFlash = Math.max(L.bankFlash, still ? 0 : 0.8 * Math.sin(Math.PI * seg(ageMs, 850, 1300)));
+    L.deadCol = "#8E7A4A";
+    L.bankPad = sealK > 0.3 ? "sealed" : "dead";
+    if (sealK > 0) fx.push((c, t) => vaultSeal(c, sealK, t, still));
+    const ch = CB_CHARGE_METER;
+    fx.push(() => pop(c0(), "VAULT SEALED", ch.x + ch.w / 2, ch.y + ch.h * 0.25, still ? 0.5 : seg(ageMs, 500, 1200) * 0.5, { size: 19, max: ch.w - 14, hold: true }));
+    return L;
+  }
+  // The loss: the buzzer catches charge unbanked; the tube overloads, cracks and drains red.
+  const lost = s.lostEnd;
+  const from = memo && memo.tick >= s.tick - 3 ? memo : null;
+  const frac0 = from ? from.charge / CB_CMAX : 0.9;
+  const mult0 = from ? cbMult(from.held, multTicks) : clamp(Math.round((lost * 1000) / (frac0 * CB_CMAX)), 100, 600);
+  const hot = still ? 1 : seg(ageMs, 0, 600);
+  const drain = still ? 1 : seg(ageMs, 550, 1250);
+  L.overload = hot;
+  L.cracks = still ? 1 : easeOut(seg(ageMs, 0, 700));
+  L.charge = lerp(frac0, 0, easeOut(drain));
+  L.mult = mult0;
+  L.multText = multText(mult0);
+  L.held = Math.round(lerp(lost, 0, drain));
+  L.heldText = `+${cbNum(L.held)}`;
+  L.heldCol = lerpCol("#FFFFFF", RED_HI, hot);
+  L.lampCol = still ? [null, null, null] : [0, 1, 2].map((i) => (Math.floor(ageMs / 111 + i * 2) % 3 === 0 && ageMs < 1150 ? RED : null));
+  L.lit = 0;
+  L.status = "TIME";
+  L.statusCol = RED;
+  L.redEdge = 0.9 * hot * (1 - 0.6 * drain);
+  L.goldEdge = 0;
+  L.shake = still ? 0 : ageMs < 600 ? 2.5 : 0;
+  L.bankPad = "dead";
+  L.cellFlash = null;
+  const ch = CB_CHARGE_METER;
+  if (!still && ageMs < 800) {
+    fx.push((c, t) => {
+      const f = Math.floor(t * 16);
+      for (let j = 0; j < 4; j++) {
+        bolt(c, ch.x + ch.w * (0.2 + 0.2 * j), ch.y + ch.h * (0.35 + 0.1 * j), ch.x + ch.w * (0.1 + 0.25 * j) + (j % 2 ? 30 : -30), ch.y + ch.h * (0.25 + 0.15 * j), 6, 10, f * 4 + j, 1.6, "rgba(255,110,125,.9)", RED);
+      }
+    });
+  }
+  if (!still) for (let k = 0; k < 3; k++) fx.push(() => sparks(c0(), ch.x + ch.w * (0.3 + 0.2 * k), ch.y + ch.h * (0.55 + 0.1 * k), seg(ageMs, 550 + k * 150, 1250 + k * 150), 26, 40, RED_HI, 40 + k, 160));
+  fx.push(() => pop(c0(), `LOST ${cbNum(lost)}`, ch.x + ch.w / 2, ch.y + ch.h * 0.2, still ? 0.5 : seg(ageMs, 600, 1300) * 0.5, { size: 18, color: RED_HI, glow: "rgba(255,77,94,.7)", max: ch.w - 14, hold: true }));
+  return L;
 }
+
+/** The context of the draw in progress (the fx closures draw on it). */
+let current: Ctx | null = null;
+const c0 = (): Ctx => current!;
+
+/* ================================ The board ================================ */
+
+/** The circuit board under everything: faint gold traces, the same every frame (cached per device size). */
+function paintTraces(c: Ctx, x0: number, y0: number, x1: number, y1: number): void {
+  c.save();
+  c.strokeStyle = "rgba(242,199,92,.06)";
+  c.fillStyle = "rgba(242,199,92,.09)";
+  c.lineWidth = 1;
+  // Laid on a 390 × 720 tile so the world and the scene round it share one board.
+  for (let ty = Math.floor(y0 / H) - 1; ty <= Math.ceil(y1 / H); ty++) {
+    for (let tx = Math.floor(x0 / W) - 1; tx <= Math.ceil(x1 / W); tx++) {
+      for (let i = 0; i < 26; i++) {
+        const x = tx * W + Math.round(hash(i, 1, 3) * W);
+        const y = ty * H + Math.round(hash(i, 2, 3) * H);
+        if (x < x0 - 130 || x > x1 + 20 || y < y0 - 130 || y > y1 + 20) continue;
+        const len = 30 + hash(i, 3, 3) * 80;
+        const down = hash(i, 4, 3) > 0.5;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + (down ? 0 : len), y + (down ? len : 0));
+        c.lineTo(x + (down ? 14 : len + 14), y + (down ? len + 14 : 14));
+        c.stroke();
+        c.beginPath();
+        c.arc(x, y, 2, 0, TAU);
+        c.fill();
+      }
+    }
+  }
+  c.restore();
+}
+
+/** The floor under the pads: a warm shade from just above the pads to the world's foot (the scene carries it on). */
+const FLOOR_Y = PAD_Y - 6;
+function paintFloor(c: Ctx, x0: number, x1: number, y1: number): void {
+  c.fillStyle = linear(c, 0, FLOOR_Y, 0, H, [[0, "rgba(28,24,14,0)"], [0.3, "rgba(28,24,14,.55)"], [1, "rgba(14,12,8,.9)"]]);
+  c.fillRect(x0, FLOOR_Y, x1 - x0, H - FLOOR_Y);
+  if (y1 > H) {
+    c.fillStyle = "rgba(14,12,8,.9)";
+    c.fillRect(x0, H, x1 - x0, y1 - H);
+    c.strokeStyle = "rgba(242,199,92,.10)";
+    c.lineWidth = 1;
+    for (let y = H + 6; y < y1; y += 9) {
+      c.beginPath();
+      c.moveTo(x0, y + 0.5);
+      c.lineTo(x1, y + 0.5);
+      c.stroke();
+    }
+  }
+}
+
+function background(c: Ctx, L: Look, t: number): void {
+  deviceLayer(c, "cb-board", (k) => {
+    k.fillStyle = CB_BG;
+    k.fillRect(0, 0, W, H);
+    paintTraces(k, 0, 0, W, H);
+    paintFloor(k, 0, W, H);
+  });
+  // A warm glow behind the charge, by how much is held.
+  const ch = CB_CHARGE_METER;
+  if (L.charge > 0) {
+    c.fillStyle = radial(c, ch.x + ch.w / 2, ch.y + ch.h * 0.7, 10, ch.h * 0.8, [[0, `rgba(242,199,92,${(0.16 * L.charge).toFixed(3)})`], [1, "rgba(242,199,92,0)"]]);
+    c.fillRect(0, 0, W, H);
+  }
+  // The warning's red: the edges glow as each light comes on, the whole board pulses at the third.
+  if (L.redEdge > 0) {
+    const pulse = L.lit >= 3 ? 0.75 + 0.25 * Math.sin(t * 18) : 1;
+    const k = L.redEdge * pulse;
+    for (const [x0, x1] of [[0, 46], [W, W - 46]] as const) {
+      c.fillStyle = linear(c, x0, 0, x1, 0, [[0, `rgba(255,77,94,${(0.42 * k).toFixed(3)})`], [1, "rgba(255,77,94,0)"]]);
+      c.fillRect(Math.min(x0, x1), 0, 46, H);
+    }
+    c.fillStyle = linear(c, 0, 0, 0, 90, [[0, `rgba(255,77,94,${(0.3 * k).toFixed(3)})`], [1, "rgba(255,77,94,0)"]]);
+    c.fillRect(0, 0, W, 90);
+    if (L.lit >= 3) {
+      c.fillStyle = `rgba(255,40,60,${(0.07 * pulse).toFixed(3)})`;
+      c.fillRect(0, 0, W, H);
+    }
+  }
+  if (L.goldEdge > 0) {
+    for (const [x0, x1] of [[0, 46], [W, W - 46]] as const) {
+      c.fillStyle = linear(c, x0, 0, x1, 0, [[0, `rgba(242,199,92,${(0.4 * L.goldEdge).toFixed(3)})`], [1, "rgba(242,199,92,0)"]]);
+      c.fillRect(Math.min(x0, x1), 0, 46, H);
+    }
+  }
+}
+
+/** The slim HUD: BANKED, the one big figure, and one small chip. */
+function hud(c: Ctx, L: Look): void {
+  text(c, "BANKED", SIDE, 15, 13, { align: "left", color: DIM, weight: 800, ls: 1.5 });
+  const flash = L.bankFlash;
+  text(c, cbNum(L.banked), SIDE - 1, 44, 40, {
+    align: "left",
+    color: flash > 0 ? lerpCol(GOLD, "#FFFFFF", flash * 0.6) : GOLD,
+    weight: 900,
+    wide: true,
+    glow: `rgba(242,199,92,${(0.35 + 0.5 * flash).toFixed(3)})`,
+    blur: 12 + 16 * flash,
+    max: W - SIDE * 2 - 150,
+  });
+  // One chip: surges clutched so far.
+  const label = "CLUTCHED";
+  const val = String(L.clutches);
+  const lw = measure(c, label, 13, { ls: 1 });
+  const vw = measure(c, val, 17, { weight: 900 });
+  const cw = lw + vw + 40;
+  const ch = 30;
+  const cx = W - SIDE - cw;
+  const cy = 18;
+  rr(c, cx, cy, cw, ch, 15);
+  c.fillStyle = "rgba(20,18,12,.85)";
+  c.fill();
+  c.strokeStyle = "rgba(242,199,92,.28)";
+  c.lineWidth = 1;
+  c.stroke();
+  diamond(c, cx + 13, cy + ch / 2, 5, GOLD_HI);
+  text(c, label, cx + 24, cy + ch / 2 + 1, 13, { align: "left", color: DIM, ls: 1 });
+  text(c, val, cx + cw - 12, cy + ch / 2 + 1, 17, { align: "right", color: GOLD_HI, weight: 900 });
+}
+
+/** The surge rail: three big lamps on a live cable across the board. */
+function rail(c: Ctx, L: Look, t: number): void {
+  const y = RAIL_Y;
+  const lit = L.lit;
+  c.fillStyle = linear(c, 0, y - 3, 0, y + 3, [[0, "#5A4720"], [0.5, "#2A2214"], [1, "#15110A"]]);
+  rr(c, SIDE + 52, y - 3, W - SIDE * 2 - 52 - 82, 6, 3);
+  c.fill();
+  text(c, "SURGE", SIDE, y, 13, { align: "left", color: lit ? RED : DIM, ls: 1.5 });
+  const calm = L.status === "CALM";
+  text(c, L.status, W - SIDE, y, 13, { align: "right", color: L.statusCol, ls: 1.5, glow: calm ? null : L.statusCol, blur: 8, max: 84 });
+  const colOf = (i: number): string | null => (L.lampCol ? (L.lampCol[i] ?? null) : i < lit ? RED : null);
+  // Arcs along the cable between lit lamps.
+  const f = Math.floor(t * 14);
+  for (let i = 1; i < 3; i++) {
+    const on = colOf(i);
+    if (on && colOf(i - 1)) bolt(c, LAMP_X[i - 1]! + 18, y, LAMP_X[i]! - 18, y, 7, 6, f * 3 + i, 1.6, on === RED ? "rgba(255,120,130,.9)" : on === CYAN ? "rgba(140,240,255,.9)" : "rgba(255,226,154,.95)");
+  }
+  // And down the screen's edges at two lights and more.
+  if (lit >= 2 && !L.lampCol) {
+    const g = Math.floor(t * 12);
+    const to = CB_CHARGE_METER.y + CB_CHARGE_METER.h * 0.55;
+    bolt(c, 4, y + 10, 8, to, 9, 7, g * 5 + 1, 1.4, "rgba(255,90,105,.85)");
+    bolt(c, W - 4, y + 10, W - 8, to, 9, 7, g * 5 + 2, 1.4, "rgba(255,90,105,.85)");
+  }
+  for (let i = 0; i < 3; i++) lamp(c, LAMP_X[i]!, y, colOf(i), t, i, lit >= 3 && !L.lampCol);
+}
+
+function lamp(c: Ctx, x: number, y: number, col: string | null, t: number, i: number, hot: boolean): void {
+  c.save();
+  c.fillStyle = linear(c, 0, y - 21, 0, y + 21, [[0, "#4A4A55"], [0.5, "#1C1C24"], [1, "#0C0C12"]]);
+  c.beginPath();
+  c.arc(x, y, 21, 0, TAU);
+  c.fill();
+  c.strokeStyle = "rgba(255,255,255,.12)";
+  c.lineWidth = 1;
+  c.stroke();
+  if (col) {
+    const pulse = hot ? 0.85 + 0.15 * Math.sin(t * 18 + i) : 1;
+    glow(c, col, 30 * pulse);
+    c.fillStyle = radial(c, x, y, 1, 16, [[0, "#FFFFFF"], [0.35, col === RED ? RED_HI : col === CYAN ? "#BFF6FF" : GOLD_HI], [1, col]], x - 4, y - 5);
+    c.beginPath();
+    c.arc(x, y, 16, 0, TAU);
+    c.fill();
+    c.shadowBlur = 0;
+    c.strokeStyle = col === RED ? `rgba(255,77,94,${(0.5 * pulse).toFixed(3)})` : col === CYAN ? "rgba(79,227,255,.5)" : "rgba(255,226,154,.55)";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(x, y, 23 + 2 * pulse, 0, TAU);
+    c.stroke();
+  } else {
+    c.fillStyle = radial(c, x, y, 1, 16, [[0, "#3A3A46"], [1, "#15151C"]], x - 4, y - 5);
+    c.beginPath();
+    c.arc(x, y, 16, 0, TAU);
+    c.fill();
+    // The cold filament.
+    c.strokeStyle = "rgba(255,120,130,.28)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(x - 6, y + 3);
+    c.lineTo(x - 3, y - 3);
+    c.lineTo(x, y + 3);
+    c.lineTo(x + 3, y - 3);
+    c.lineTo(x + 6, y + 3);
+    c.stroke();
+    c.fillStyle = "rgba(255,255,255,.18)";
+    c.beginPath();
+    c.ellipse(x - 5, y - 6, 4, 2.5, -0.6, 0, TAU);
+    c.fill();
+  }
+  c.restore();
+}
+
+function cracks(c: Ctx, x: number, y: number, w: number, h: number, k: number, seed: number): void {
+  c.save();
+  c.strokeStyle = `rgba(255,235,235,${(0.75 * Math.min(1, k * 1.5)).toFixed(3)})`;
+  c.lineWidth = 1.2;
+  c.lineJoin = "round";
+  const roots: [number, number][] = [[x + w * 0.3, y + h * 0.55], [x + w * 0.72, y + h * 0.35], [x + w * 0.5, y + h * 0.8]];
+  roots.forEach(([cx, cy], ri) => {
+    for (let b = 0; b < 5; b++) {
+      const a = hash(seed, ri, b) * TAU;
+      const len = (30 + hash(seed, ri, b + 9) * 60) * k;
+      c.beginPath();
+      c.moveTo(cx, cy);
+      let px = cx;
+      let py = cy;
+      for (let s = 1; s <= 4; s++) {
+        const aa = a + (hash(seed, ri * 10 + b, s) - 0.5) * 0.9;
+        px += (Math.cos(aa) * len) / 4;
+        py += (Math.sin(aa) * len) / 4;
+        c.lineTo(px, py);
+      }
+      c.stroke();
+    }
+  });
+  c.restore();
+}
+
+/** The CHARGE tube: a glass cell of gold energy, the value held and the multiplier on it, the ladder up its edge. */
+function chargeTube(c: Ctx, L: Look, t: number, still: boolean): void {
+  const { x, y, w, h } = CB_CHARGE_METER;
+  c.save();
+  rr(c, x, y, w, h, 18);
+  c.fillStyle = linear(c, x, 0, x + w, 0, [[0, "#15130C"], [0.5, "#0B0A08"], [1, "#13110B"]]);
+  c.fill();
+  c.lineWidth = 2;
+  c.strokeStyle = L.overload ? lerpCol("#6B5523", RED, L.overload) : "#5E4C22";
+  c.stroke();
+  // The glass.
+  const gx = x + 7;
+  const gy = y + 30;
+  const gw = w - 14;
+  const gh = h - 37;
+  c.save();
+  rr(c, gx, gy, gw, gh, 12);
+  c.clip();
+  c.fillStyle = "#08080C";
+  c.fillRect(gx, gy, gw, gh);
+  for (let i = 1; i < 10; i++) {
+    const yy = gy + gh * (1 - i / 10);
+    c.fillStyle = i % 5 ? "rgba(242,199,92,.10)" : "rgba(242,199,92,.22)";
+    c.fillRect(gx, Math.round(yy), i % 5 ? 10 : gw, 1);
+  }
+  const k = clamp(L.charge, 0, 1);
+  const ft = gy + gh * (1 - k);
+  if (k > 0) {
+    const hot = L.overload;
+    const wipe = L.wiped;
+    const top = wipe ? lerpCol(GOLD_HI, RED_HI, wipe) : hot ? lerpCol(GOLD_HI, RED_HI, hot) : GOLD_HI;
+    const mid = wipe ? lerpCol(GOLD, RED, wipe) : hot ? lerpCol(GOLD, RED, hot) : GOLD;
+    c.fillStyle = linear(c, 0, ft, 0, gy + gh, [[0, top], [0.18, mid], [1, wipe || hot ? "#4A0E16" : "#5A4011"]]);
+    c.fillRect(gx, ft, gw, gy + gh - ft);
+    // The energy inside: slow rising motes and two arcs under the surface.
+    const room = Math.max(1, gy + gh - ft);
+    c.fillStyle = "rgba(255,246,214,.45)";
+    for (let i = 0; i < (lite ? 9 : 18); i++) {
+      const mx = gx + 8 + hash(i, 5, 1) * (gw - 16);
+      const sp = 20 + hash(i, 6, 1) * 30;
+      const my = gy + gh - ((t * sp + hash(i, 7, 1) * gh) % room);
+      c.globalAlpha = 0.55 + 0.75 * hash(i, 8, 1);
+      c.fillRect(mx, my, 2, 2);
+    }
+    c.globalAlpha = 1;
+    if (!still || k > 0.05) {
+      const f = Math.floor(t * 16);
+      for (let j = 0; j < 2; j++) bolt(c, gx + 4, ft + 12 + j * 22, gx + gw - 4, ft + 18 + j * 22, 8, 7, f * 7 + j, 1.3, "rgba(255,248,220,.55)", "rgba(255,226,154,.8)");
+    }
+    // The bright surface.
+    c.save();
+    glow(c, top, 16);
+    c.fillStyle = "#FFF6D8";
+    c.fillRect(gx, ft - 1, gw, 3);
+    c.restore();
+  }
+  if (L.cracks > 0) cracks(c, gx, gy, gw, gh, L.cracks, 11);
+  // A glass sheen.
+  c.fillStyle = linear(c, gx, 0, gx + gw, 0, [[0, "rgba(255,255,255,.07)"], [0.18, "rgba(255,255,255,0)"], [0.8, "rgba(255,255,255,0)"], [1, "rgba(255,255,255,.05)"]]);
+  c.fillRect(gx, gy, gw, gh);
+  c.restore();
+  // The multiplier ladder up the inner right edge: ×1 to ×6, lit to the multiplier held.
+  const lx = gx + gw - 10;
+  for (let i = 1; i <= 6; i++) {
+    const yy = gy + gh - (gh * (i - 1)) / 5.6 - 8;
+    const on = L.mult >= i * 100;
+    c.save();
+    if (on) glow(c, "#FFFFFF", 8);
+    rr(c, lx - 4, yy - 4, 8, 8, 2);
+    c.fillStyle = on ? "#FFFFFF" : "rgba(20,14,4,.35)";
+    c.fill();
+    c.shadowBlur = 0;
+    c.lineWidth = 1.5;
+    c.strokeStyle = on ? "rgba(90,60,10,.9)" : "rgba(255,255,255,.14)";
+    c.stroke();
+    c.restore();
+  }
+  text(c, "CHARGE", x + w / 2, y + 16, 13, { color: GOLD, ls: 2 });
+  // The value held and the multiplier: readable on any fill (a dark stroke, a gold chip).
+  const vy = y + h * 0.42;
+  const big = 32;
+  text(c, L.heldText, x + w / 2, vy, big, { color: L.heldCol ?? "#FFFFFF", stroke: "rgba(8,6,2,.85)", strokeW: 6, weight: 900, wide: true, max: w - 30 });
+  const mw = measure(c, L.multText, 19, { weight: 900 }) + 22;
+  const my = vy + big * 0.5 + 18;
+  rr(c, x + w / 2 - mw / 2, my - 14, mw, 28, 14);
+  c.fillStyle = L.mult > 100 ? linear(c, 0, my - 14, 0, my + 14, [[0, GOLD_HI], [1, GOLD_DK]]) : "#2A2416";
+  c.fill();
+  text(c, L.multText, x + w / 2, my + 1, 19, { color: L.mult > 100 ? "#120D02" : DIM, weight: 900 });
+  c.restore();
+}
+
+const CELL_H = 13;
+const CELL_GAP = 4;
+function cellCount(): number {
+  return Math.floor((CB_BANK_METER.h - 58 + CELL_GAP) / (CELL_H + CELL_GAP));
+}
+
+/** The BANK vault: a steel column of stacked cells, safe energy in the game's cyan, filling to the next milestone. */
+function bankVault(c: Ctx, L: Look): void {
+  const { x, y, w, h } = CB_BANK_METER;
+  c.save();
+  rr(c, x, y, w, h, 18);
+  c.fillStyle = linear(c, x, 0, x + w, 0, [[0, "#0E1519"], [0.5, "#080C0F"], [1, "#0D1418"]]);
+  c.fill();
+  c.lineWidth = 2;
+  c.strokeStyle = L.sealed ? lerpCol("#2B4450", GOLD, L.sealed) : "#2B4450";
+  c.stroke();
+  c.fillStyle = "#3A5562";
+  for (const [rx, ry] of [[x + 10, y + 10], [x + w - 10, y + 10], [x + 10, y + h - 10], [x + w - 10, y + h - 10]] as const) {
+    c.beginPath();
+    c.arc(rx, ry, 2.5, 0, TAU);
+    c.fill();
+  }
+  text(c, "BANK", x + w / 2, y + 16, 13, { color: L.sealed ? GOLD : CYAN, ls: 2 });
+  text(c, L.target, x + w / 2, y + 34, 13, { color: L.sealed ? GOLD_HI : "rgba(79,227,255,.75)", weight: 800, max: w - 20 });
+  const gx = x + 12;
+  const gy = y + 46;
+  const gw = w - 24;
+  const gh = h - 58;
+  const n = cellCount();
+  const lit = Math.round(clamp(L.bankFrac, 0, 1) * n);
+  for (let i = 0; i < n; i++) {
+    const cy = gy + gh - (i + 1) * (CELL_H + CELL_GAP) + CELL_GAP;
+    const on = i < lit;
+    const flash = L.cellFlash && on && i >= lit - L.cellFlash.n ? L.cellFlash.k : 0;
+    const sealK = L.sealed ? clamp(L.sealed * (n + 4) - (n - i), 0, 1) : 0;
+    rr(c, gx, cy, gw, CELL_H, 4);
+    if (on || sealK > 0) {
+      const base = sealK > 0 ? lerpCol(CYAN, GOLD, sealK) : flash ? lerpCol(CYAN, GOLD_HI, flash) : CYAN;
+      c.save();
+      glow(c, base, i === lit - 1 || flash ? 14 : 5);
+      c.fillStyle = linear(c, 0, cy, 0, cy + CELL_H, [[0, "#FFFFFF"], [0.25, base], [1, sealK > 0 ? "#6A4C12" : "#0B5868"]]);
+      c.fill();
+      c.restore();
+    } else {
+      c.fillStyle = "rgba(79,227,255,.06)";
+      c.fill();
+      c.strokeStyle = "rgba(79,227,255,.10)";
+      c.lineWidth = 1;
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
+/** The two thumb pads, drawn on exactly the touch zones (a press shrinks the face by at most 2 px a side). */
+function pads(c: Ctx, L: Look, t: number, still: boolean): void {
+  const p = CB_PAD_RECT;
+  const b = CB_BANK_RECT;
+  c.save();
+  const press = L.chargePad === "tap" ? 1 : 0;
+  c.translate(p.x + p.w / 2, p.y + p.h / 2);
+  c.scale(1 - press * 0.02, 1 - press * 0.02);
+  c.translate(-(p.x + p.w / 2), -(p.y + p.h / 2));
+  rr(c, p.x, p.y, p.w, p.h, 22);
+  if (L.chargePad === "dead") {
+    c.fillStyle = "#17161A";
+    c.fill();
+    c.lineWidth = 2;
+    c.strokeStyle = "#2E2C33";
+    c.stroke();
+    text(c, L.deadWord, p.x + p.w / 2, p.y + p.h / 2, 28, { color: L.deadCol, weight: 900, wide: true, max: p.w - 24 });
+  } else {
+    c.fillStyle = linear(c, 0, p.y, 0, p.y + p.h, [[0, press ? "#3A2C0C" : "#221A08"], [1, "#0E0B05"]]);
+    c.fill();
+    c.save();
+    glow(c, GOLD, 18 + press * 14);
+    c.lineWidth = 3;
+    c.strokeStyle = press ? GOLD_HI : GOLD;
+    c.stroke();
+    c.restore();
+    if (press) {
+      c.save();
+      rr(c, p.x, p.y, p.w, p.h, 22);
+      c.clip();
+      c.fillStyle = radial(c, p.x + p.w / 2, p.y + p.h / 2, 4, p.w * 0.6, [[0, "rgba(255,226,154,.35)"], [1, "rgba(255,226,154,0)"]]);
+      c.fillRect(p.x, p.y, p.w, p.h);
+      c.restore();
+    }
+    const cy = p.y + p.h / 2;
+    boltIcon(c, p.x + p.w / 2, cy - 26, 15, GOLD_HI);
+    text(c, "CHARGE", p.x + p.w / 2, cy + 6, 28, { color: GOLD, weight: 900, wide: true, glow: "rgba(242,199,92,.5)", blur: 10, max: p.w - 20 });
+    text(c, "TAP FAST", p.x + p.w / 2, cy + 32, 13, { color: DIM, ls: 1.5 });
+  }
+  c.restore();
+
+  const bs = L.bankPad;
+  c.save();
+  const bp = bs === "press" ? 1 : 0;
+  c.translate(b.x + b.w / 2, b.y + b.h / 2);
+  c.scale(1 - bp * 0.025, 1 - bp * 0.025);
+  c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
+  rr(c, b.x, b.y, b.w, b.h, 22);
+  let top: string;
+  let bot: string;
+  let ink = "#06121A";
+  if (bs === "dead") {
+    top = "#1A1D21";
+    bot = "#121418";
+    ink = "#55606A";
+  } else if (bs === "empty") {
+    top = "#14202A";
+    bot = "#0E171E";
+    ink = "#3A5566";
+  } else if (bs === "warn") {
+    top = "#FFB0B8";
+    bot = "#E8344A";
+    ink = "#1A0206";
+  } else if (bs === "now" || bs === "press") {
+    top = "#FFFFFF";
+    bot = bs === "press" ? GOLD : "#FFC24D";
+    ink = "#1A1002";
+  } else if (bs === "sealed") {
+    top = GOLD_HI;
+    bot = GOLD_DK;
+    ink = "#120D02";
+  } else {
+    top = "#B8F5FF";
+    bot = "#1FB8D8";
+  }
+  c.save();
+  if (bs !== "dead" && bs !== "empty") glow(c, bs === "warn" ? RED : bs === "calm" ? CYAN : GOLD, bs === "now" && !still ? 26 + 10 * Math.sin(t * 16) : 16);
+  c.fillStyle = linear(c, 0, b.y, 0, b.y + b.h, [[0, top], [1, bot]]);
+  c.fill();
+  c.restore();
+  if (bs === "now" && !still) {
+    // The ring that says "now" (light outside the button; the button itself stays on its touch zone).
+    const k = (t * 1.8) % 1;
+    c.strokeStyle = `rgba(255,226,154,${(0.9 * (1 - k)).toFixed(3)})`;
+    c.lineWidth = 3;
+    rr(c, b.x - 4 - 8 * k, b.y - 4 - 8 * k, b.w + 8 + 16 * k, b.h + 8 + 16 * k, 26 + 8 * k);
+    c.stroke();
+  }
+  const by = b.y + b.h / 2;
+  text(c, bs === "sealed" ? "SEALED" : "BANK", b.x + b.w / 2, by - (L.bankSub ? 8 : 0), 28, { color: ink, weight: 900, wide: true, max: b.w - 18 });
+  if (L.bankSub) text(c, L.bankSub, b.x + b.w / 2, by + 22, 16, { color: ink, weight: 800, max: b.w - 18 });
+  c.restore();
+}
+
+/* ================================ Effects ================================ */
+
+/** A deposit: lightning carries the charge from the tube into the vault (gold and three-fold on a clutch). */
+function clutchStream(c: Ctx, k: number, t: number, clutch: boolean): void {
+  if (k <= 0 || k >= 1) return;
+  const ch = CB_CHARGE_METER;
+  const b = CB_BANK_METER;
+  const ax = ch.x + ch.w * 0.5;
+  const ay = ch.y + ch.h * 0.42;
+  const bx = b.x + b.w * 0.5;
+  const by = b.y + b.h * 0.42;
+  c.save();
+  c.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
+  const f = Math.floor(t * 18);
+  const lines = clutch ? 3 : 1;
+  for (let j = 0; j < lines; j++) {
+    const o = clutch ? j - 1 : 0;
+    bolt(c, ax, ay + o * 14, bx, by + o * 18, 10, clutch ? 18 : 12, f * 3 + j, o === 0 ? (clutch ? 3 : 2) : 1.8, "rgba(255,226,154,.95)", GOLD);
+  }
+  c.fillStyle = "rgba(255,246,214,.9)";
+  for (let i = 0; i < (clutch ? 16 : 8); i++) {
+    const q = (k * 1.6 + i / 16) % 1;
+    const x = lerp(ax, bx, q);
+    const y = lerp(ay, by, q) - Math.sin(q * Math.PI) * 40 + (hash(i, 3, 3) - 0.5) * 20;
+    c.fillRect(x - 1.5, y - 1.5, 3, 3);
+  }
+  c.restore();
+}
+
+/** The surge: one branching bolt from the third lamp into the charge tube, and a white flash. */
+function surgeStrike(c: Ctx, k: number, t: number): void {
+  if (k <= 0 || k >= 1) return;
+  const ch = CB_CHARGE_METER;
+  const sx = LAMP_X[2];
+  const sy = RAIL_Y + 14;
+  const tx = ch.x + ch.w * 0.55;
+  const ty = ch.y + ch.h * 0.55;
+  c.save();
+  c.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4;
+  const f = Math.floor(t * 20);
+  const pts = bolt(c, sx, sy, tx, ty, 12, 34, f, 4.5, "rgba(255,120,135,.95)", RED);
+  [3, 6, 9].forEach((i, n) => {
+    const [px, py] = pts[i]!;
+    bolt(c, px, py, px - 40 - n * 12, py + 50 + n * 10, 6, 12, f * 5 + n, 1.6, "rgba(255,140,150,.85)", RED);
+  });
+  c.restore();
+  if (k < 0.18) {
+    c.fillStyle = `rgba(255,235,238,${(0.32 * (1 - k / 0.18)).toFixed(3)})`;
+    c.fillRect(0, 0, W, H);
+  }
+}
+
+/** The win: a ring of gold lightning round the vault, then three bolts sliding shut across it. */
+function vaultSeal(c: Ctx, k: number, t: number, still: boolean): void {
+  const b = CB_BANK_METER;
+  const f = still ? 3 : Math.floor(t * 14);
+  c.save();
+  c.globalAlpha = Math.min(1, k * 2);
+  const L = b.x - 3;
+  const R = b.x + b.w + 3;
+  const T = b.y - 3;
+  const B = b.y + b.h + 3;
+  ([[L, T, R, T], [R, T, R, B], [R, B, L, B], [L, B, L, T]] as const).forEach(([x1, y1, x2, y2], i) => bolt(c, x1, y1, x2, y2, 10, 5, f * 4 + i, 1.8, "rgba(255,226,154,.95)", GOLD));
+  c.restore();
+  for (let i = 0; i < 3; i++) {
+    const kk = easeOut(seg(k, 0.2 + i * 0.12, 0.45 + i * 0.12));
+    if (kk <= 0) continue;
+    const y = b.y + b.h * (0.3 + i * 0.22);
+    const w = (b.w + 16) * kk;
+    c.save();
+    c.fillStyle = linear(c, 0, y - 7, 0, y + 7, [[0, GOLD_HI], [0.5, GOLD], [1, GOLD_DK]]);
+    glow(c, GOLD, 12);
+    rr(c, b.x + b.w + 8 - w, y - 7, w, 14, 7);
+    c.fill();
+    c.restore();
+  }
+  if (!still) sparks(c, b.x + b.w / 2, b.y + b.h * 0.5, seg(k, 0.5, 1), 40, 90, GOLD_HI, 77, 40);
+}
+
+/* ================================ RUN BANKED ================================ */
+
+/** Screen px per world unit for this draw (the stage scales the world into its box). */
+function screenScale(c: Ctx): number {
+  const m = typeof c.getTransform === "function" ? c.getTransform() : null;
+  const ratio = typeof window === "undefined" ? 1 : arcadeCanvasRatio();
+  const s = m ? Math.hypot(m.a, m.b) / ratio : 1;
+  return Number.isFinite(s) && s > 0.2 ? s : 1;
+}
+
+/** The RUN BANKED card (the shared finish card, #712's), in screen px: `bw` × `bh` box, its numbers counting up. */
+function paintBanked(c: Ctx, bw: number, bh: number, s: CbState, ageMs: number, still: boolean): void {
+  const won = chargebankWon(s);
+  const into = still ? 1e6 : ageMs - CB_CARD_MS;
+  const alpha = easeOut(into / 260);
+  if (alpha <= 0) return;
+  const rows: [string, number, string, boolean][] = [
+    ["Banked", s.banked, "", false],
+    ["Surges clutched", s.clutches, ` / ${s.chances}`, false],
+    ["Biggest deposit", s.biggest, "", false],
+    won ? ["Under pressure", s.pressured, "", false] : ["Lost at the buzzer", s.lostEnd, "", true],
+  ];
+  const score = chargebankScore(s);
+  const cw = Math.min(322, bw - 24);
+  const rowH = Math.max(30, Math.min(37, Math.round(bh * 0.044)));
+  const ch = 20 + 16 + 6 + 34 + 12 + rows.length * rowH + 14 + 48 + 14;
+  const x = (bw - cw) / 2;
+  const top = Math.round(clamp(bh * 0.5 - ch / 2 + 40, 16, bh - ch - 16)) + (1 - alpha) * 18;
+  c.save();
+  c.globalAlpha = alpha;
+  rr(c, x, top, cw, ch, 22);
+  c.fillStyle = "rgba(6,9,20,0.94)";
+  c.fill();
+  c.strokeStyle = won ? "rgba(242,199,92,.55)" : LOSS_RED;
+  c.lineWidth = won ? 1.2 : 1.5;
+  c.stroke();
+  const px = x + 20;
+  const pr = x + cw - 20;
+  let y = top + 20;
+  text(c, won ? "CHARGE & BANK · VAULT SEALED" : "CHARGE & BANK · CAUGHT HOLDING", px, y + 8, 13, { align: "left", color: INK_2, weight: 700, ls: 1.4, max: pr - px });
+  y += 22;
+  text(c, "RUN BANKED", px, y + 18, 30, { align: "left", color: INK, weight: 900, wide: true, max: pr - px });
+  y += 34 + 12;
+  rows.forEach(([label, value, suffix, red], i) => {
+    const k = still ? 1 : easeOut(seg(into, 100 + i * 90, 280 + i * 90));
+    c.fillStyle = LINE;
+    c.fillRect(px, y, pr - px, 1);
+    text(c, label, px, y + rowH / 2, 16, { align: "left", color: INK_2, weight: 600 });
+    text(c, `${cbNum(Math.round(value * k))}${suffix}`, pr, y + rowH / 2, 16, { align: "right", color: red ? RED : INK, weight: 800 });
+    y += rowH;
+  });
+  y += 4;
+  c.fillStyle = LINE;
+  c.fillRect(px, y, pr - px, 1);
+  y += 10;
+  const sk = still ? 1 : easeOut(seg(into, 200, 640));
+  text(c, "Score", px, y + 30, 17, { align: "left", color: INK_2, weight: 600 });
+  text(c, String(Math.round(score * sk)), pr, y + 26, 46, { align: "right", color: GOLD, weight: 900, wide: true });
+  c.restore();
+}
+
+/* ================================ One frame ================================ */
 
 /** Draws the world at its own size (the caller scales the context). */
 export function drawChargebankWorld(ctx: CanvasRenderingContext2D, s: CbState): void {
-  const W = CB_WORLD_W;
-  const H = CB_WORLD_H;
-  const t = s.tick;
+  const c = ctx;
   const still = reducedMotion();
-  const phase = cbPhase(s.cycles, s.ci, Math.max(1, t));
-  const tell = phase.lit / CB_LIGHTS;
-  const surge = phase.surge;
-  ctx.fillStyle = CB_BG;
-  ctx.fillRect(0, 0, W, H);
-
-  // The edge glow as the warning builds; full red in a surge.
-  if (tell > 0 || surge) {
-    const a = surge ? 0.75 * Math.max(0.2, 1 - phase.surgeAge / CB_SURGE_TICKS) : tell * 0.5 * (still ? 0.8 : 0.6 + 0.4 * Math.sin(t * (0.17 + phase.lit * 0.13)));
-    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
-    g.addColorStop(0, "rgba(255,77,94,0)");
-    g.addColorStop(1, `rgba(255,77,94,${a.toFixed(3)})`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  // Shake: a wipe's or a surge's, from the tick (cosmetic).
-  const wipeAge = t - s.lastWipeTick;
-  const shake = still ? 0 : wipeAge >= 0 && wipeAge < 24 ? (24 - wipeAge) * 0.7 : surge && phase.surgeAge < 16 ? (16 - phase.surgeAge) * 0.4 : phase.lit > 0 ? phase.lit * 0.4 : 0;
-  ctx.save();
-  if (shake > 0) ctx.translate((jitter(t, 1) - 0.5) * 2 * shake, (jitter(t, 2) - 0.5) * 2 * shake);
-
-  // Arcs crackle behind the meters during a warning and a surge.
-  if ((tell > 0 || surge) && !still) {
-    ctx.save();
-    ctx.strokeStyle = surge ? "#FFFFFF" : "rgba(255,140,150,0.6)";
-    ctx.shadowColor = RED;
-    ctx.shadowBlur = 12;
-    ctx.lineWidth = surge ? 3 : 1.5;
-    const n = surge ? 6 : phase.lit;
-    for (let i = 0; i < n; i++) arc(ctx, jitter(t >> 1, i, 3) * W, METER_Y + jitter(t >> 1, i, 4) * 160, i, t >> 1);
-    ctx.restore();
-  }
-
-  // The banked total, and the run's clock as a thin bar.
-  ctx.fillStyle = "#1B1B23";
-  ctx.fillRect(0, 0, W, 4);
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(0, 0, Math.round((W * Math.min(t, CB_RUN_TICKS)) / CB_RUN_TICKS), 4);
-  text(ctx, "BANKED", PAD, 26, 11, DIM, "left", 800);
-  ctx.save();
-  ctx.shadowColor = "rgba(242,199,92,0.45)";
-  ctx.shadowBlur = 14;
-  text(ctx, cbNum(s.banked), PAD, 56, 32, GOLD, "left", 900);
-  ctx.restore();
-  text(ctx, `${s.deposits} deposit${s.deposits === 1 ? "" : "s"}`, W - PAD, 24, 12, DIM, "right", 800);
-  text(ctx, `${s.clutches} clutch${s.clutches === 1 ? "" : "es"}`, W - PAD, 43, 12, s.clutches ? GOLD : DIM, "right", 800);
-  text(ctx, `${s.pressured} under pressure`, W - PAD, 62, 12, s.pressured ? GOLD : DIM, "right", 800);
-
-  // The surge strip: three warning lights.
-  const fizzling = phase.fizzledAgo !== null;
-  const bankNow = phase.clutch;
-  text(ctx, "SURGE", PAD, STRIP_Y, 11, bankNow ? RED : DIM, "left", 900);
-  for (let i = 0; i < CB_LIGHTS; i++) {
-    const x = W / 2 - 52 + i * 52;
-    const on = i < phase.lit;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, STRIP_Y, on ? 12 : 10, 0, Math.PI * 2);
-    ctx.fillStyle = on ? RED : "#1D1D25";
-    if (on) {
-      ctx.shadowColor = RED;
-      ctx.shadowBlur = 18;
-    }
-    ctx.fill();
-    ctx.restore();
-    if (on) {
-      ctx.beginPath();
-      ctx.arc(x, STRIP_Y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(x, STRIP_Y, 10, 0, Math.PI * 2);
-      ctx.strokeStyle = "#2C2C36";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+  lite = arcadeReducedEffects();
+  current = c;
+  const ageMs = s.ended ? (still ? 1e6 : finishPlaqueAge(c, ((s.seed ^ s.banked) >>> 0) * 4 + (chargebankWon(s) ? 1 : 2))) : 0;
+  const memo = lastLive.get(c);
+  if (!s.ended) lastLive.set(c, { tick: s.tick, charge: s.charge, held: s.held });
+  const L = lookOf(s, ageMs, still, memo);
+  // Screenshot tools only (as `__cbState`): the finish's age on the last frame drawn.
+  const probe = typeof window !== "undefined" ? (window as unknown as { __cbAge?: number }) : null;
+  if (probe && "__cbAge" in probe) probe.__cbAge = ageMs;
+  const t = still ? 1.2 : (s.tick + ageMs / (1000 / 60)) / 60;
+  c.save();
+  if (L.shake > 0) c.translate(Math.sin(t * 91) * L.shake, Math.cos(t * 77) * L.shake * 0.7);
+  background(c, L, t);
+  hud(c, L);
+  rail(c, L, t);
+  chargeTube(c, L, t, still);
+  bankVault(c, L);
+  pads(c, L, t, still);
+  for (const f of L.fx) f(c, t);
+  c.restore();
+  // The card: the world dims, then RUN BANKED (screen px, so it reads the same at any world scale).
+  if (s.ended) {
+    const dim = still ? 0.66 : seg(ageMs, CB_CARD_MS - 100, CB_CARD_MS + 300) * 0.66;
+    if (dim > 0) {
+      c.fillStyle = `rgba(7,7,10,${dim.toFixed(3)})`;
+      c.fillRect(-2, -2, W + 4, H + 4);
+      const sp = screenScale(c);
+      c.save();
+      c.scale(1 / sp, 1 / sp);
+      paintBanked(c, W * sp, H * sp, s, ageMs, still);
+      c.restore();
     }
   }
-  const status = surge ? "SURGE!" : bankNow ? "BANK NOW" : phase.lit > 0 ? "WARNING" : fizzling ? "FIZZLED" : "CALM";
-  text(ctx, status, W - PAD, STRIP_Y, 11, surge || phase.lit > 0 ? RED : fizzling ? CYAN : DIM, "right", 900);
-
-  // The meters.
-  const m = cbMult(s.held, s.lv.multTicks);
-  const value = cbValue(s.charge, s.held, s.lv.multTicks);
-  meter(ctx, CB_CHARGE_METER, s.charge / CB_CMAX, m >= 400 ? GOLD_HI : GOLD, "CHARGE · UNBANKED", cbNum(value), s.charge > 0 ? multText(m) : "×1.0", tell, t, m >= 400);
-  const ms = milestone(s.banked);
-  meter(ctx, CB_BANK_METER, (s.banked - ms.lo) / (ms.hi - ms.lo), CYAN, "BANK · SAFE", cbNum(s.banked), `next ${cbNum(ms.hi)}`, 0, t, false);
-  // The multiplier's climb, under the charge meter.
-  const mr = CB_CHARGE_METER;
-  ctx.fillStyle = "#1D1D25";
-  rr(ctx, mr.x + 10, mr.y + mr.h - 20, mr.w - 20, 6, 3);
-  ctx.fill();
-  if (s.charge > 0) {
-    ctx.fillStyle = GOLD;
-    rr(ctx, mr.x + 10, mr.y + mr.h - 20, Math.max(6, ((mr.w - 20) * (m - CB_MULT_MIN)) / (CB_MULT_MAX - CB_MULT_MIN)), 6, 3);
-    ctx.fill();
-  }
-
-  // The CHARGE pad.
-  const p = CB_PAD_RECT;
-  const tapAge = t - s.lastTap;
-  const press = tapAge >= 0 && tapAge < CB_TAP_GAP ? 1 - tapAge / CB_TAP_GAP : 0;
-  const sealed = t < s.sealUntil;
-  const dead = sealed || surge;
-  ctx.save();
-  ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
-  const sc = 1 - press * 0.035;
-  ctx.scale(sc, sc);
-  rr(ctx, -p.w / 2, -p.h / 2, p.w, p.h, 18);
-  ctx.fillStyle = dead ? "#17171E" : "#1A160B";
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = dead ? "#33333D" : GOLD;
-  if (!dead) {
-    ctx.shadowColor = GOLD;
-    ctx.shadowBlur = 10 + press * 26;
-  }
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  if (sealed && !surge) {
-    // The seal drains away across the pad.
-    const left = (s.sealUntil - t) / CB_SEAL_TICKS;
-    ctx.fillStyle = "rgba(79,227,255,0.12)";
-    ctx.fillRect(-p.w / 2 + 3, p.h / 2 - 3 - (p.h - 6) * left, p.w - 6, (p.h - 6) * left);
-  }
-  text(ctx, dead ? (surge ? "SURGE" : "SEALING") : "CHARGE", 0, -10, 26, dead ? DIM : GOLD, "center", 900);
-  if (!dead) text(ctx, "TAP FAST", 0, 20, 12, DIM, "center", 800);
-  ctx.restore();
-
-  // The BANK button.
-  const b = CB_BANK_RECT;
-  const holding = s.charge > 0;
-  const urgent = holding && phase.lit >= 2;
-  ctx.save();
-  ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
-  rr(ctx, -b.w / 2, -b.h / 2, b.w, b.h, 18);
-  if (holding) {
-    const g = ctx.createLinearGradient(0, -b.h / 2, 0, b.h / 2);
-    g.addColorStop(0, urgent ? "#FFB3BA" : "#BFF3FF");
-    g.addColorStop(1, urgent ? RED : "#2BB5D6");
-    ctx.fillStyle = g;
-  } else ctx.fillStyle = "#14202A";
-  ctx.fill();
-  if (urgent) {
-    ctx.shadowColor = RED;
-    ctx.shadowBlur = still ? 20 : 20 + 10 * Math.sin(t * 0.33);
-    ctx.strokeStyle = "#FFFFFF";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-  }
-  text(ctx, "BANK", 0, -8, 26, holding ? "#06121A" : "#3A5566", "center", 900);
-  if (holding) fitText(ctx, `+${cbNum(value)}`, 0, 22, 14, b.w - 14, "#06121A", "center", 900);
-  ctx.restore();
-
-  // Pops: a deposit (gold, a clutch bigger), a wipe (red), a fizzle (cyan), a dodged surge.
-  const bankAge = t - s.lastBankTick;
-  if (bankAge >= 0 && bankAge < 60) {
-    const k = 1 - bankAge / 60;
-    const clutch = s.lastBankClutch === 1;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, k * 1.6);
-    const y = MESSAGE_Y - (1 - k) * 24;
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "rgba(7,7,10,0.85)";
-    const label = `${clutch ? "CLUTCH" : "BANKED"} +${cbNum(s.lastBankValue)}`;
-    ctx.font = `900 ${clutch ? 28 : 22}px ${FONT}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.strokeText(label, W / 2, y);
-    ctx.fillStyle = GOLD;
-    ctx.fillText(label, W / 2, y);
-    ctx.restore();
-    // Gold sparks fly from the charge meter to the bank meter.
-    if (!still && bankAge < 34) {
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      const from = { x: CB_CHARGE_METER.x + CB_CHARGE_METER.w / 2, y: CB_CHARGE_METER.y + CB_CHARGE_METER.h * 0.4 };
-      const to = { x: CB_BANK_METER.x + CB_BANK_METER.w / 2, y: CB_BANK_METER.y + CB_BANK_METER.h * 0.4 };
-      for (let i = 0; i < (clutch ? 26 : 16); i++) {
-        const f = Math.min(1, bankAge / 22 + jitter(s.lastBankTick, i) * 0.3);
-        const x = from.x + (to.x - from.x) * f + (jitter(s.lastBankTick, i, 1) - 0.5) * 40;
-        const y2 = from.y + (to.y - from.y) * f - Math.sin(f * Math.PI) * (60 + jitter(s.lastBankTick, i, 2) * 50);
-        ctx.globalAlpha = 1 - bankAge / 34;
-        ctx.fillStyle = GOLD;
-        ctx.fillRect(x - 2, y2 - 2, 4, 4);
-      }
-      ctx.restore();
-    }
-    if (clutch && bankAge < 18) {
-      ctx.fillStyle = `rgba(242,199,92,${((0.3 * (18 - bankAge)) / 18).toFixed(3)})`;
-      ctx.fillRect(-20, -20, W + 40, H + 40);
-    }
-  }
-  if (wipeAge >= 0 && wipeAge < 70) {
-    const k = 1 - wipeAge / 70;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, k * 1.6);
-    ctx.font = `900 30px ${FONT}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const label = `WIPED −${cbNum(s.lastWipeValue)}`;
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "rgba(7,7,10,0.85)";
-    ctx.strokeText(label, W / 2, MESSAGE_Y - (1 - k) * 24);
-    ctx.fillStyle = RED;
-    ctx.fillText(label, W / 2, MESSAGE_Y - (1 - k) * 24);
-    ctx.restore();
-    if (wipeAge < 20) {
-      ctx.fillStyle = `rgba(255,77,94,${((0.55 * (20 - wipeAge)) / 20).toFixed(3)})`;
-      ctx.fillRect(-20, -20, W + 40, H + 40);
-    }
-  } else if (surge && phase.surgeAge < 40 && s.lastWipeTick !== phase.cycle?.end) {
-    ctx.save();
-    ctx.globalAlpha = 1 - phase.surgeAge / 40;
-    // Under a deposit's pop (a clutch just before the surge) the line sits below it, never across it.
-    text(ctx, "SURGE DODGED", W / 2, bankAge >= 0 && bankAge < 60 ? MESSAGE_Y + 44 : MESSAGE_Y, 22, CYAN, "center", 900);
-    ctx.restore();
-  }
-  if (fizzling && phase.fizzledAgo! < 40) {
-    ctx.save();
-    ctx.globalAlpha = 1 - phase.fizzledAgo! / 40;
-    text(ctx, "FIZZLED", W / 2, STRIP_Y + 26, 14, CYAN, "center", 900);
-    ctx.restore();
-  }
-  ctx.restore();
-
-  // The buzzer: what was lost unbanked.
-  if (s.ended && s.lostEnd > 0) {
-    ctx.save();
-    ctx.fillStyle = "rgba(7,7,10,0.55)";
-    ctx.fillRect(0, MESSAGE_Y - 26, W, 52);
-    text(ctx, `UNBANKED · LOST ${cbNum(s.lostEnd)}`, W / 2, MESSAGE_Y, 20, RED, "center", 900);
-    ctx.restore();
-  }
+  current = null;
 }
 
 export function drawChargebank(ctx: CanvasRenderingContext2D, state: CbState, size: CanvasSize): void {
@@ -438,6 +1225,30 @@ export function drawChargebank(ctx: CanvasRenderingContext2D, state: CbState, si
   ctx.scale(size.width / CB_WORLD_W, size.height / CB_WORLD_H);
   drawChargebankWorld(ctx, state);
   ctx.restore();
+}
+
+/**
+ * The scene round the world on the play screen (painted once per size and per sceneKey, never per frame): the circuit
+ * board carried on beside the world, and the floor under the pads on down to the screen's foot (warmed gold after a
+ * win, red after a loss).
+ */
+export function chargebankScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: CbState): void {
+  const c = ctx;
+  const x0 = view.left;
+  const x1 = view.right;
+  const y0 = Math.min(0, view.boxTop ?? view.top);
+  const y1 = Math.max(H, view.bottom);
+  c.save();
+  c.fillStyle = CB_BG;
+  c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  paintTraces(c, x0, y0, x1, y1);
+  paintFloor(c, x0, x1, y1);
+  const key = state ? chargebankSceneKey(state) : 0;
+  if (key && y1 > H) {
+    c.fillStyle = linear(c, 0, H, 0, y1, key === 1 ? [[0, "rgba(242,199,92,.10)"], [1, "rgba(242,199,92,0)"]] : [[0, "rgba(255,77,94,.10)"], [1, "rgba(255,77,94,0)"]]);
+    c.fillRect(x0, H, x1 - x0, y1 - H);
+  }
+  c.restore();
 }
 
 /** The sim game at a level with its art. */
@@ -461,166 +1272,127 @@ export interface CbRunPictureData {
   bankFull: number;
 }
 
-/** The run picture's own size in its units (drawn at any width, this aspect). */
-export const CB_RUN_W = 340;
-export const CB_RUN_H = 196;
+/** The run picture's smallest height (CSS px): below this it would stop reading, so the reveal scrolls instead. */
+export const CB_RUN_MIN_H = 170;
+
+/** The picture's colours, for the key under it. */
+export const CB_RUN_COLOURS = { clutch: "#F6D77E", light: GOLD, calm: "#8A8A99", surge: "#5A1C26", fizzle: "#12424C", wipe: RED } as const;
 
 /**
- * The run as one picture (the reveal's RunPicture): the minute left to right; the banked total as a gold line stepping
- * up at each deposit (clutch banks gold diamonds, other deposits under a lit light gold dots, calm ones grey), the
- * value held at each moment as a faint glow under it, every dealt warning a faint band (red for a true surge, cyan for
- * a fizzle) and every wipe a red cross at its tick and height. A dashed line marks the level's full Banked figure.
+ * The run as one picture (the reveal's RunPicture), drawn in CSS px at `w` × `h` on its own dark panel: the minute
+ * left to right; every dealt warning a band with a small lamp on top (red a true surge, cyan a fizzle); the level's
+ * full Banked figure dashed; the value held as a gold glow along the floor; the banked total as a glowing gold line
+ * stepping up at each deposit (clutch banks gold diamonds, deposits under a light gold dots, calm ones grey); each wipe a
+ * red bolt with what it took; the biggest deposit and the final figure labelled; the clock under it.
  */
-export function paintChargebankRun(ctx: CanvasRenderingContext2D, d: CbRunPictureData): void {
-  const W = CB_RUN_W;
-  const H = CB_RUN_H;
-  const X0 = 10;
-  const X1 = W - 10;
-  const TOP = 26;
-  const BOT = H - 24;
+export function paintChargebankRun(ctx: CanvasRenderingContext2D, d: CbRunPictureData, w: number, h: number): void {
+  const c = ctx;
+  lite = false;
+  rr(c, 0.5, 0.5, w - 1, h - 1, 16);
+  c.fillStyle = "#0B0B12";
+  c.fill();
+  c.strokeStyle = "#24242E";
+  c.lineWidth = 1;
+  c.stroke();
+  const Lx = 14;
+  const Rx = w - 14;
+  const T = 30;
+  const B = h - 26;
   const total = d.runTicks;
-  const maxHeld = d.held.reduce((a, b) => Math.max(a, b), 0);
-  const yMax = Math.max(d.banked, maxHeld, d.bankFull, 1) * 1.1;
-  const x = (tick: number) => X0 + ((X1 - X0) * Math.max(0, Math.min(total, tick))) / total;
-  const y = (v: number) => BOT - ((BOT - TOP) * Math.max(0, v)) / yMax;
-
-  // The plot's panel.
-  rr(ctx, 0, 0, W, H, 14);
-  ctx.fillStyle = PANEL;
-  ctx.fill();
-  ctx.strokeStyle = EDGE;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // The warnings: faint bands, a surge's hit a red tick on the top edge.
-  for (const w of d.warnings) {
-    ctx.fillStyle = w.surge ? "rgba(255,77,94,0.13)" : "rgba(79,227,255,0.08)";
-    ctx.fillRect(x(w.from), TOP - 8, Math.max(1.5, x(w.to) - x(w.from)), BOT - TOP + 8);
-    if (w.surge && w.to < total) {
-      ctx.fillStyle = RED;
-      ctx.fillRect(x(w.to) - 1, TOP - 8, 2, 6);
-    }
+  const topV = Math.max(d.bankFull * 1.06, d.banked * 1.12, 1);
+  const X = (tick: number) => Lx + ((Rx - Lx) * clamp(tick, 0, total)) / total;
+  const Y = (v: number) => B - ((B - T) * Math.max(0, v)) / topV;
+  c.strokeStyle = "rgba(255,255,255,.05)";
+  for (let i = 1; i < 4; i++) {
+    const y = Math.round(lerp(B, T, i / 4)) + 0.5;
+    c.beginPath();
+    c.moveTo(Lx, y);
+    c.lineTo(Rx, y);
+    c.stroke();
   }
-
-  // The baseline and the level's full Banked figure.
-  ctx.fillStyle = "#2A2A34";
-  ctx.fillRect(X0, BOT, X1 - X0, 1);
-  ctx.save();
-  ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = "rgba(242,199,92,0.45)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(X0, Math.round(y(d.bankFull)) + 0.5);
-  ctx.lineTo(X1, Math.round(y(d.bankFull)) + 0.5);
-  ctx.stroke();
-  ctx.restore();
-  text(ctx, `FULL ${cbNum(d.bankFull)}`, X0 + 2, y(d.bankFull) - 8, 11, "rgba(242,199,92,0.75)", "left", 800);
-
-  // The value held, faintly.
-  if (maxHeld > 0) {
-    ctx.beginPath();
-    ctx.moveTo(x(0), BOT);
-    d.held.forEach((v, i) => ctx.lineTo(x(i * d.sample), y(v)));
-    ctx.lineTo(x(Math.min(total, (d.held.length - 1) * d.sample)), BOT);
-    ctx.closePath();
-    ctx.fillStyle = "rgba(255,226,154,0.12)";
-    ctx.fill();
-    ctx.beginPath();
-    d.held.forEach((v, i) => (i === 0 ? ctx.moveTo(x(0), y(v)) : ctx.lineTo(x(i * d.sample), y(v))));
-    ctx.strokeStyle = "rgba(255,226,154,0.35)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  for (const wn of d.warnings) {
+    const x1 = X(wn.from);
+    const x2 = Math.max(x1 + 3, X(wn.to));
+    c.fillStyle = linear(c, 0, T, 0, B, wn.surge ? [[0, "rgba(255,77,94,.20)"], [1, "rgba(255,77,94,.05)"]] : [[0, "rgba(79,227,255,.13)"], [1, "rgba(79,227,255,.03)"]]);
+    c.fillRect(x1, T - 18, x2 - x1, B - T + 18);
+    c.save();
+    c.fillStyle = wn.surge ? RED : CYAN;
+    glow(c, wn.surge ? RED : CYAN, 6);
+    c.beginPath();
+    c.arc((x1 + x2) / 2, T - 12, 3.2, 0, TAU);
+    c.fill();
+    c.restore();
   }
-
-  // The banked total: a gold line stepping up at each deposit.
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x(0), y(0));
-  let level = 0;
+  c.save();
+  if (typeof c.setLineDash === "function") c.setLineDash([5, 5]);
+  c.strokeStyle = "rgba(242,199,92,.45)";
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.moveTo(Lx, Math.round(Y(d.bankFull)) + 0.5);
+  c.lineTo(Rx, Math.round(Y(d.bankFull)) + 0.5);
+  c.stroke();
+  c.restore();
+  text(c, `FULL ${cbNum(d.bankFull)}`, Lx + 2, Y(d.bankFull) - 9, 12, { align: "left", color: "rgba(242,199,92,.75)", weight: 800 });
+  // The value held: a gold glow along the floor.
+  if (d.held.length > 1) {
+    c.beginPath();
+    c.moveTo(Lx, B);
+    d.held.forEach((v, i) => c.lineTo(X(i * d.sample), Y(v)));
+    c.lineTo(X((d.held.length - 1) * d.sample), B);
+    c.closePath();
+    c.fillStyle = linear(c, 0, T, 0, B, [[0, "rgba(242,199,92,.55)"], [1, "rgba(242,199,92,.08)"]]);
+    c.fill();
+  }
+  // The banked line, stepping up at each deposit.
+  c.save();
+  c.lineJoin = "round";
+  c.strokeStyle = GOLD;
+  c.lineWidth = 3.5;
+  glow(c, GOLD, 12);
+  c.beginPath();
+  let v = 0;
+  c.moveTo(Lx, Y(0));
   for (const dep of d.deposits) {
-    ctx.lineTo(x(dep.tick), y(level));
-    ctx.lineTo(x(dep.tick), y(dep.total));
-    level = dep.total;
+    c.lineTo(X(dep.tick), Y(v));
+    c.lineTo(X(dep.tick), Y(dep.total));
+    v = dep.total;
   }
-  ctx.lineTo(x(d.endTick), y(level));
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 3;
-  ctx.lineJoin = "round";
-  ctx.shadowColor = "rgba(242,199,92,0.55)";
-  ctx.shadowBlur = 8;
-  ctx.stroke();
-  ctx.restore();
-
-  // The wipes: a red drop from what was held to nothing, and a cross at its tick.
-  for (const w of d.wipes) {
-    const wx = x(w.tick);
-    const wy = y(w.value);
-    ctx.save();
-    ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = "rgba(255,77,94,0.7)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(wx, wy);
-    ctx.lineTo(wx, BOT);
-    ctx.stroke();
-    ctx.restore();
-    ctx.beginPath();
-    ctx.arc(wx, wy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = RED;
-    ctx.fill();
-    ctx.strokeStyle = "#FFFFFF";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(wx - 3, wy - 3);
-    ctx.lineTo(wx + 3, wy + 3);
-    ctx.moveTo(wx + 3, wy - 3);
-    ctx.lineTo(wx - 3, wy + 3);
-    ctx.stroke();
-  }
-
-  // The deposits: clutch banks gold diamonds, under-pressure deposits gold dots, calm ones grey dots.
-  let biggestAt: { tick: number; total: number } | null = null;
+  c.lineTo(X(d.endTick), Y(v));
+  c.stroke();
+  c.restore();
+  // The wipes: a red bolt down into the floor at its tick, and what it took.
+  d.wipes.forEach((wp, i) => {
+    const x = X(wp.tick);
+    bolt(c, x + 6, T - 4, x, B - 4, 7, 6, 90 + i, 2, "rgba(255,110,125,.95)", RED);
+    const right = x > (Lx + Rx) / 2;
+    text(c, `−${cbNum(wp.value)}`, x + (right ? -8 : 8), T + 18 + (i % 2) * 18, 13, { align: right ? "right" : "left", color: RED_HI, weight: 900, stroke: "rgba(11,11,18,.9)", strokeW: 4 });
+  });
+  // The deposits.
+  let biggest: (typeof d.deposits)[number] | null = null;
   for (const dep of d.deposits) {
-    if (!biggestAt && dep.value === d.biggest) biggestAt = dep;
-    const dx = x(dep.tick);
-    const dy = y(dep.total);
+    if (!biggest || dep.value > biggest.value) biggest = dep;
+    const x = X(dep.tick);
+    const y = Y(dep.total);
     if (dep.clutch) {
-      ctx.beginPath();
-      ctx.moveTo(dx, dy - 7);
-      ctx.lineTo(dx + 6, dy);
-      ctx.lineTo(dx, dy + 7);
-      ctx.lineTo(dx - 6, dy);
-      ctx.closePath();
-      ctx.fillStyle = GOLD_HI;
-      ctx.fill();
-      ctx.strokeStyle = CB_BG;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      c.save();
+      glow(c, GOLD_HI, 8);
+      diamond(c, x, y, 7, CB_RUN_COLOURS.clutch);
+      c.restore();
+      diamond(c, x, y, 3, "#2A1E05");
     } else {
-      ctx.beginPath();
-      ctx.arc(dx, dy, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = dep.pressured ? GOLD : DIM;
-      ctx.fill();
+      c.fillStyle = dep.pressured ? GOLD : CB_RUN_COLOURS.calm;
+      c.beginPath();
+      c.arc(x, y, 4.5, 0, TAU);
+      c.fill();
     }
   }
-  // The biggest deposit's figure over its marker.
-  if (biggestAt && d.biggest > 0) {
-    const bx = Math.max(X0 + 26, Math.min(X1 - 26, x(biggestAt.tick)));
-    const by = Math.max(TOP - 4, y(biggestAt.total) - 15);
-    ctx.save();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = PANEL;
-    ctx.font = `900 12px ${FONT}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.strokeText(`+${cbNum(d.biggest)}`, bx, by);
-    ctx.fillStyle = GOLD_HI;
-    ctx.fillText(`+${cbNum(d.biggest)}`, bx, by);
-    ctx.restore();
+  if (biggest && d.biggest > 0) {
+    const bx = X(biggest.tick);
+    const right = bx > Lx + 70;
+    text(c, `+${cbNum(d.biggest)}`, right ? bx - 8 : bx + 8, Y(biggest.total) - 16, 14, { align: right ? "right" : "left", color: GOLD_HI, weight: 900, stroke: "rgba(11,11,18,.9)", strokeW: 4 });
   }
-  // The total at the run's end.
-  text(ctx, cbNum(d.banked), X1 - 2, Math.max(TOP - 12, y(d.banked) - 12), 14, GOLD, "right", 900);
-
-  // The clock under the minute.
-  for (const sec of [0, 30, 60]) text(ctx, `${sec} s`, x(sec * 60), H - 11, 11, DIM, sec === 0 ? "left" : sec === 60 ? "right" : "center", 700);
+  text(c, cbNum(d.banked), Math.min(X(d.endTick), Rx) - 2, Math.max(T + 4, Y(d.banked) - 18), 16, { align: "right", color: GOLD_HI, weight: 900, stroke: "rgba(11,11,18,.9)", strokeW: 4 });
+  text(c, "0 s", Lx, B + 14, 12, { align: "left", color: DIM, weight: 700 });
+  text(c, "30 s", (Lx + Rx) / 2, B + 14, 12, { color: DIM, weight: 700 });
+  text(c, "60 s", Rx, B + 14, 12, { align: "right", color: DIM, weight: 700 });
 }
