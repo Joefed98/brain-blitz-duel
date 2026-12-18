@@ -54,9 +54,12 @@ function rallyScenes(): Scene[] {
   const loss = pick("normal");
   return [
     scene("normal", [
+      { at: 7, name: "mid-t7" },
       { at: 9, name: "mid-a" },
+      { at: 11, name: "mid-t11" },
       { at: 14, name: "mid-b" },
       { at: 22, name: "mid-c" },
+      { at: 36, name: "mid-t36" },
       { at: 50, name: "end-50" },
       { at: 53, name: "end-53" },
       { at: 55, name: "end-55" },

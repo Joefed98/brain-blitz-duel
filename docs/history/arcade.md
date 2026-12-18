@@ -1150,5 +1150,9 @@ tick), the 3D note highway (`beat3d.ts`, camera `beatHighway.ts`) with the 2D hi
 `scripts/fixtures/beat-redesign-legacy.json.gz`. Details: `docs/arcade-standard/rally.md` "rallyRev 16",
 `docs/arcade-standard/beat.md` "beatRev 15"; checks rally-tempo-redesign-check and three-rally-check. 3D is built and
 off by default (`THREE_ENGINE_GAMES` stays empty). Every difference from the signed mockup and every decision taken:
-`docs/design/rally-tempo-redesign.md`; the thirteen check files that pin today's stamps are proposals, not applied:
-`docs/design/rally-tempo-redesign-check-proposals.md` (and `.patch`).
+`docs/design/rally-tempo-redesign.md`; the thirteen check files that pin today's stamps were changed with Joe's
+approval (review of #761, 18 Dec 2026): `docs/design/rally-tempo-redesign-check-proposals.md` (and `.patch`).
+`scripts/fixtures/replay-runs.json` gained one rallyRev 16 run (the Normal deal witness) and one beatRev 15 run (the
+perfect bot, Normal), both 200, appended. The same review took the `GOLD n/6` chip off Rally's HUD (only POINTS and
+STREAK, what scores), gave Rally's 3D view lit corner zones and glowing gold targets (display only), and the Rally
+reveal three key numbers (Corners and pads, Gold targets, Best streak).

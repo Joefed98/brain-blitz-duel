@@ -108,7 +108,7 @@ const PLANS: Record<string, Plan> = {
   },
   rally: {
     // rallyRev 16 (the Retro redesign, 18 Dec 2026): placed returns, so the corners and pads, the gold targets and the
-    // best streak; every earlier stamp keeps its gold returns and spin shots.
+    // best streak (three numbers: the corners and pink pads are one row); every earlier stamp keeps its gold returns and spin shots.
     trackers: [
       { kind: "good", count: (s) => (s.place ? num(s.corners) + num(s.targetHits) : num(s.targetHits) + bits(num(s.bonusHit))) },
       { kind: "gold", count: (s) => (s.place ? bits(num(s.bonusHit)) : num(s.goldHits)) },
@@ -119,8 +119,7 @@ const PLANS: Record<string, Plan> = {
     stats: (s) =>
       s.place
         ? [
-            { label: "Corners", value: `${num(s.corners)}` },
-            { label: "Pink pads", value: `${num(s.targetHits)}` },
+            { label: "Corners and pads", value: `${num(s.corners) + num(s.targetHits)}` },
             { label: "Gold targets", value: `${bits(num(s.bonusHit))}` },
             { label: "Best streak", value: `${num(s.bestStreak)}` },
           ]

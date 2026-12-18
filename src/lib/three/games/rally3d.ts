@@ -20,6 +20,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  PointLight,
   RingGeometry,
   SphereGeometry,
   SRGBColorSpace,
@@ -49,6 +50,7 @@ import {
 import { RALLY_FAR_WALL_H, RALLY_RAIL_H, rallyCourtCam, rallyCourtMatrices } from "@/lib/arcade/rallyCourt";
 import { RC_BALL, RC_BUMPER, RC_EDGE, RC_FLOOR_FAR, RC_FLOOR_NEAR, RC_GOLD, RC_PAD, RC_PADDLE, drawRallyCourtOverlay, rallyCourtEnd } from "@/lib/arcade/rallyCourt.renderer";
 import { retroBall } from "@/lib/arcade/retro.renderer";
+import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -131,6 +133,22 @@ function glowMat(colour: string, intensity = 1): MeshStandardMaterial {
   return new MeshStandardMaterial({ color: new Color(colour), emissive: new Color(colour), emissiveIntensity: intensity, roughness: 0.35, metalness: 0.1 });
 }
 
+/** A soft round glow: white at the centre fading to nothing at the edge (tinted by its material). */
+function haloTexture(): CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.55)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(c);
+}
+
 class RallyView implements ThreeView<RallyState> {
   private readonly disposeLights: () => void;
   private readonly owned: { dispose(): void }[] = [];
@@ -141,6 +159,9 @@ class RallyView implements ThreeView<RallyState> {
   private readonly shadows: Mesh[] = [];
   private readonly ball: Sprite;
   private readonly cornerGlow: Mesh[] = [];
+  private readonly cornerLights: PointLight[] = [];
+  private readonly targetHalos: Mesh[] = [];
+  private readonly haloMat: MeshBasicMaterial;
   private readonly paddleBody: Mesh;
   private readonly paddleCaps: Mesh[] = [];
   private readonly W: number;
@@ -165,7 +186,9 @@ class RallyView implements ThreeView<RallyState> {
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(W / 2, 0, yF + L / 2);
     scene.add(floor);
-    // The corner pads' light (on while a corner placement shows).
+    // The corner pads' light: always faintly lit (the scoring zones read at a glance), brighter while a corner placement
+    // shows (Joe's review of #761, 18 Dec 2026). Each plane is the sim's corner box exactly; a cyan lamp over each
+    // corner washes the court round it (light only: it draws no shape of its own).
     const corner = rallyV16Corner(W);
     const cg = own(new PlaneGeometry(corner.w, corner.y - yF));
     for (const side of [0, 1]) {
@@ -174,6 +197,10 @@ class RallyView implements ThreeView<RallyState> {
       m.position.set(side ? W - corner.w / 2 : corner.w / 2, 0.3, (yF + corner.y) / 2);
       scene.add(m);
       this.cornerGlow.push(m);
+      const lamp = new PointLight(new Color(RC_EDGE), 0, corner.w * 1.8, 0);
+      lamp.position.set(side ? W - corner.w / 2 : corner.w / 2, 26, (yF + corner.y) / 2);
+      scene.add(lamp);
+      this.cornerLights.push(lamp);
     }
 
     // The side rails, their cyan edges and gold bulbs; the far wall; the near edge's bulbs.
@@ -220,7 +247,14 @@ class RallyView implements ThreeView<RallyState> {
     // The gold targets lying on the court (the sim's radius), three rings.
     const ringOuter = own(new CircleGeometry(RALLY_V10_BONUS_R, 40));
     const ringMid = own(new RingGeometry(RALLY_V10_BONUS_R * 0.4, RALLY_V10_BONUS_R * 0.66, 40));
-    const gold = own(glowMat(RC_GOLD, 1.2));
+    // The disc in flat, untoned gold (the mockup's saturated gold, not washed pale by the lights).
+    const gold = own(new MeshBasicMaterial({ color: new Color(RC_GOLD), toneMapped: false }));
+    // A soft gold halo on the court round each live target, breathing (Joe's review of #761, 18 Dec 2026): a glow, as
+    // the 2D paddle's, additive and fading to nothing; the disc itself stays the sim's circle (bounds rule).
+    const haloTex = haloTexture();
+    if (haloTex) own(haloTex);
+    this.haloMat = own(new MeshBasicMaterial({ map: haloTex, color: new Color(RC_GOLD), transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const haloGeo = own(new PlaneGeometry(RALLY_V10_BONUS_R * 5, RALLY_V10_BONUS_R * 5));
     const dark = own(new MeshBasicMaterial({ color: new Color("#5A3A00") }));
     for (let i = 0; i < (state.bonus ?? []).length; i++) {
       const t = new Mesh(ringOuter, gold);
@@ -231,6 +265,11 @@ class RallyView implements ThreeView<RallyState> {
       t.visible = false;
       scene.add(t);
       this.targets.push(t);
+      const halo = new Mesh(haloGeo, this.haloMat);
+      halo.rotation.x = -Math.PI / 2;
+      halo.visible = false;
+      scene.add(halo);
+      this.targetHalos.push(halo);
     }
     // The bumpers: violet posts.
     const postGeo = own(new CylinderGeometry(RALLY_BUMPER_R, RALLY_BUMPER_R, 22, 28));
@@ -290,6 +329,8 @@ class RallyView implements ThreeView<RallyState> {
     }
     const s = state as RallyState;
     const live = s.live ?? [];
+    // A slow breath for the lit pieces (display only; still under reduced motion).
+    const pulse = reducedMotion() ? 0.5 : 0.5 + 0.5 * Math.sin((s.tick * Math.PI * 2) / 60);
     this.pads.forEach((p, i) => {
       const spot = live[i];
       p.visible = spot !== undefined;
@@ -298,9 +339,16 @@ class RallyView implements ThreeView<RallyState> {
     (s.bonus ?? []).forEach((t, n) => {
       const m = this.targets[n];
       if (!m) return;
-      m.visible = rallyBonusLive(s, n, s.tick);
+      const on = rallyBonusLive(s, n, s.tick);
+      m.visible = on;
       m.position.set(t.x, 0.4, t.y);
+      const halo = this.targetHalos[n];
+      if (halo) {
+        halo.visible = on;
+        halo.position.set(t.x, 0.25, t.y);
+      }
     });
+    this.haloMat.opacity = 0.55 + 0.35 * pulse;
     const posts: [{ x: number; y: number } | undefined, number][] = [[s.bumper, rallyBumperFromTick(s, 0)], [s.bumper2, rallyBumperFromTick(s, 1)]];
     posts.forEach(([b, from], i) => {
       const m = this.bumpers[i]!;
@@ -310,7 +358,9 @@ class RallyView implements ThreeView<RallyState> {
     const place = s.placeAt && s.tick - s.placeAt < 54 && s.placeKind === RALLY_V16_KIND_CORNER ? s.placeX ?? 0 : null;
     this.cornerGlow.forEach((m, side) => {
       const lit = place !== null && (side ? place >= this.W / 2 : place < this.W / 2);
-      (m.material as MeshBasicMaterial).opacity = lit ? 0.45 : 0;
+      (m.material as MeshBasicMaterial).opacity = lit ? 0.7 : 0.22 + 0.06 * pulse;
+      const lamp = this.cornerLights[side];
+      if (lamp) lamp.intensity = lit ? 1.8 : 0.7;
     });
     // The paddle over its box: from x − w/2 to x + w/2, its top edge on the paddle line.
     const w = rallyPaddleWOf(s);

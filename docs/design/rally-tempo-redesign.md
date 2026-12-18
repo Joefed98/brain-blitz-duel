@@ -19,7 +19,7 @@ Tempo round 3), the closest to the signed mockup.
 - `tempo-390x844.png`, `tempo-375x667.png`: the same for Tempo (`06-tempo-upgrade`, `06-tempo-win`, `06-tempo-loss`).
 
 The build frames are real rounds in the dev app (a dealt rallyRev 16 / beatRev 15 deal, the witness log of
-`scripts/fixtures/rally-redesign-witnesses.json` for Rally's win, the bot's flawless log for Tempo's win, no input for
+`scripts/fixtures/rally-redesign-deal-witness.json.gz` for Rally's win, the bot's flawless log for Tempo's win, no input for
 Rally's loss, input stopped at 30 s for Tempo's loss). The 3D frames are taken with the 3D switch on
 (`window.__DUELZ_3D__`): 3D is built and off by default (see Decisions).
 
@@ -30,9 +30,10 @@ the shorter slot).
 
 Play frame
 
-1. The chip row reads `GOLD 0/6 · POINTS n · STREAK n` with today's shared chip style (dark fill, neutral border); the
-   mockup draws `GOLD 9 · POINTS 23 · STREAK 5` in small gold-bordered chips. GOLD counts the six gold targets of the
-   run (the sim's count), not gold-ball returns: gold returns no longer score on rallyRev 16.
+1. The chip row reads `POINTS n · STREAK n` with today's shared chip style (dark fill, neutral border); the mockup
+   draws `GOLD 9 · POINTS 23 · STREAK 5` in small gold-bordered chips. There is no GOLD chip: gold-ball returns no
+   longer score on rallyRev 16, and a gold target's +5 is counted in POINTS (Joe's review of #761, 18 Dec 2026: the
+   HUD shows only what scores).
 2. The app's own header (game icon, name, score, menu, progress bar) sits above the world; the mockup's frame draws a
    simplified header (`◆ Rally`). Same for every frame below.
 3. The far corners are square sim-sized pads (the sim's corner zone: 22 % of the width, the far quarter of the court),
@@ -54,6 +55,11 @@ Play frame
     has neither.
 13. In 3D the court is a lit 3D table seen down the length from behind the paddle (the shared tilt-shift camera);
     the 2D fallback draws the same court flat with the same perspective. The mockup is flat art in the 3D look.
+    Joe's review of #761 (18 Dec 2026) asked for more depth and light in 3D, display only: the corner zones are lit
+    cyan at rest (breathing slowly) with a cyan lamp washing the court round each, and flare white-cyan on a corner
+    return; each live gold target has a gold lamp over it that pools light on the court round it, and its disc
+    glows brighter, breathing. The lit planes and discs stay the sim's boxes and circle (bounds rule); the lamps are
+    light only. The 2D fallback is unchanged, so the two read differently.
 
 Win finish (the minute played with a ball still in play)
 
@@ -70,7 +76,8 @@ Loss finish (the last ball missed)
 
 Reveal
 
-17. The reveal's rows are rallyRev 16's: Corners, Pink pads, Gold targets, Best streak, and the timeline legend
+17. The reveal's rows are rallyRev 16's: Corners and pads, Gold targets, Best streak (three, as retro-summary-check
+    asks), and the timeline legend
     `gold target · corner or pad · missed ball`. The mockup has no reveal frame.
 
 ## Tempo: every difference from the signed mockup
@@ -125,7 +132,8 @@ Notes on the sheets
 3. Rally's gold target, pads and corners are drawn at the sim's sizes (bounds rule), so they are smaller than the
    mockup's.
 4. Rally's ball is the orange ball (today's), at rallyRev 16's bigger size; the help says "orange ball".
-5. Rally's chips: GOLD counts the gold targets hit of six, POINTS the placement points, STREAK the current run.
+5. Rally's chips: POINTS (the placement points, a gold target's +5 included) and STREAK (the current run); no GOLD
+   chip (Joe's review of #761, 18 Dec 2026).
 6. Rally keeps the two lives, with pips.
 7. Older Rally intro demos (rallyRev 14 and 15) stop playing: rallyRev 16's ball is bigger, so an older demo would
    not look like the game. Tempo's older demos (beatRev 13, 14) keep playing.

@@ -3,7 +3,7 @@
  * never read by the sim). The neon table seen from behind the paddle (rallyCourt.ts's camera, fitted to the arena's
  * box, so it fills the screen to the controls, edge to edge, and the paddle's line spans it exactly): the standing far
  * wall with its pink pads, the striped corner pads in the far quarter, the gold targets on the court, the bumpers, the
- * capsule paddle and the balls, with the HUD strip (GOLD, POINTS, STREAK) over the far wall.
+ * capsule paddle and the balls, with the HUD strip (POINTS, STREAK) over the far wall.
  *
  * `drawRallyCourt` draws all of it on a 2D canvas in the box's CSS px (the fallback and every 2D context);
  * `drawRallyCourtOverlay` draws only the words, plates, HUD and finishes over the 3D view (lib/three/games/rally3d.ts),
@@ -24,7 +24,6 @@ import {
   RALLY_PADDLE_H,
   RALLY_RUN_TICKS,
   RALLY_TARGET_W,
-  RALLY_V10_BONUS_COUNT,
   RALLY_V10_BONUS_R,
   RALLY_V13_RELAUNCH,
   RALLY_V16_BALL_R,
@@ -36,7 +35,6 @@ import {
   RALLY_V16_PLAIN_PTS,
   RALLY_V16_TARGET_PTS,
   RALLY_WALL,
-  rallyBonusCount,
   rallyBonusLive,
   rallyBumperFromTick,
   rallyPaddleWOf,
@@ -402,9 +400,10 @@ function drawOverlay(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canv
   const near = courtAt(cam, 24, cam.yN - 22);
   for (let i = 0; i < lives; i++) retroBall(ctx, near.x + i * 16, near.y, 5, RC_BALL, "#FFE2C0");
 
-  // The HUD strip over the far wall: GOLD (gold targets), POINTS, STREAK (gold from 5).
+  // The HUD strip over the far wall: only what scores, POINTS and STREAK (gold from 5). Joe's review of #761 (18 Dec
+  // 2026): no GOLD count, since gold-ball returns no longer score (a gold target's +5 is in POINTS).
   const streak = state.streak ?? 0;
-  chips(ctx, size.width, [["GOLD", `${rallyBonusCount(state)}/${RALLY_V10_BONUS_COUNT}`, RC_GOLD], ["POINTS", rallyV16Points(state), RC_EDGE]], [["STREAK", streak, streak >= 5 ? RC_GOLD : RETRO_WHITE]]);
+  chips(ctx, size.width, [["POINTS", rallyV16Points(state), RC_EDGE]], [["STREAK", streak, streak >= 5 ? RC_GOLD : RETRO_WHITE]]);
 
   // The finishes.
   if (ended && won) {
