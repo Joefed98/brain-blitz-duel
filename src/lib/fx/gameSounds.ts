@@ -2648,20 +2648,23 @@ export function downhillSounds(): GameSounds<DownhillState> {
       if (prev && state.tick > prev.tick) {
         for (const p of state.pops) {
           if (p.t <= prev.tick) continue;
+          // Haptics (Dec 2026): a missed gate and the buzzer err, a pole or the fence knocks, gold succeeds, a perfect
+          // push ticks, and the finish succeeds (celebrates under par).
           if (p.k === 1) effectCue("downhill.gate", 60);
-          else if (p.k === 2) effectCue("downhill.miss", 120);
-          else if (p.k === 3) effectCue("downhill.pole", 80);
-          else if (p.k === 4) effectCue("downhill.gold", 60);
-          else if (p.k === 5) effectCue("downhill.fence", 400);
-          else if (p.k === 7) effectCue("downhill.push");
+          else if (p.k === 2) { effectCue("downhill.miss", 120); feel("error"); }
+          else if (p.k === 3) { effectCue("downhill.pole", 80); feel("impact"); }
+          else if (p.k === 4) { effectCue("downhill.gold", 60); feel("success"); }
+          else if (p.k === 5) { effectCue("downhill.fence", 400); feel("impact"); }
+          else if (p.k === 7) { effectCue("downhill.push"); feel("tick"); }
           else if (p.k === 8) effectCue("downhill.halfPush");
           else if (p.k === 11) effectCue("downhill.tuck", 300);
         }
         if (state.ended && !prev.ended) {
           if (state.ended === 1) {
             effectCue("downhill.finish");
-            if (state.endTick <= state.plan.par) effectCue("downhill.underPar");
-          } else effectCue("downhill.lightsOut");
+            if (state.endTick <= state.plan.par) { effectCue("downhill.underPar"); feel("celebrate"); }
+            else feel("success");
+          } else { effectCue("downhill.lightsOut"); feel("error"); }
         }
       }
       prev = state;

@@ -4,12 +4,14 @@
  *  - the slim strip at the top: GATES n/24 and GOLD n/10 pills at the left, the speed in KM/H at the right (the TILT
  *    button is the stage's own, beside it); the score is the app's frame's;
  *  - the lean bar above the bottom: the drag's lean as a gold dot on a slim track;
- *  - one hint chip under the strip while it helps (how to lean, push, tuck);
+ *  - one hint chip under the strip while it helps (how to lean, push, tuck), and the gallery's gesture ghost under him
+ *    while the push and tuck hints show: a finger ring that swipes down on the beat ("SWIPE DOWN"), and a ring held
+ *    still whose gold rim fills ("HOLD STILL");
  *  - juice words over the snow where they happen (CLEAN, GOLD +3, PERFECT PUSH, LATE · HALF PUSH, CARVING · NO PUSH,
  *    TUCK, MISSED, POLE, FENCE), and the finishes' words (UNDER PAR on its dark plate, TIME in red).
  * Every word comes from the sim's state and its moments (pops), so a replay shows the same HUD.
  */
-import { downhillBeat, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, type DownhillState } from "./downhill";
+import { downhillBeat, DH_BEAT, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, type DownhillState } from "./downhill";
 
 export const DH_HUD_W = 390;
 export const DH_HUD_H = 720;
@@ -126,6 +128,115 @@ function hintChip(ctx: CanvasRenderingContext2D, s: string): void {
   (ctx as unknown as { letterSpacing?: string }).letterSpacing = "0px";
 }
 
+/** The gesture ghost's label under its ring. */
+function ghostLabel(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, alpha: number): void {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  spaced(ctx, s, 12, 800, 1.2);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.fillText(s, x + 0.6, y + 1.5);
+  ctx.fillStyle = TEXT;
+  ctx.fillText(s, x + 0.6, y);
+  (ctx as unknown as { letterSpacing?: string }).letterSpacing = "0px";
+  ctx.restore();
+}
+
+/** The finger: a white ring with a small point under it (the gallery's touch marker). */
+function finger(ctx: CanvasRenderingContext2D, x: number, y: number, alpha: number): void {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.beginPath();
+  ctx.arc(x, y, 23, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = TEXT;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = TEXT;
+  ctx.beginPath();
+  ctx.moveTo(x - 7, y + 22);
+  ctx.lineTo(x + 7, y + 22);
+  ctx.lineTo(x, y + 31);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * The gesture ghost (the gallery's, display only): while the push hint shows, a finger at two thirds across swipes down
+ * on each beat of the rings (SWIPE DOWN under it while it presses); while the tuck hint shows or in an early tuck, a
+ * ring held still under him whose gold rim fills (HOLD STILL). Everything follows the sim's state, so a replay matches.
+ */
+export function drawDownhillGhost(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, hint: string | null): void {
+  if (s.ended) return;
+  // Just after one of the first three pushes, the finger shows the swipe that made it (the gallery's PERFECT PUSH frame).
+  let pushed = -1;
+  if (s.pushes + s.halfPushes <= 3) for (let i = s.pops.length - 1; i >= 0; i--) if (s.pops[i]!.k === 7 || s.pops[i]!.k === 8) { pushed = s.pops[i]!.t; break; }
+  const afterPush = pushed >= 0 && s.tick - pushed < 24;
+  if (hint === "SWIPE DOWN AS THE RINGS MEET" || afterPush) {
+    const x = DH_HUD_W * 0.66;
+    const rest = DH_HUD_H - 206;
+    // Seconds from the nearest meeting of the rings (or since the push): the finger presses just before and swipes
+    // 70 px down.
+    const o = afterPush ? (s.tick - pushed) / 60 : downhillBeat(s.flat).off / 60;
+    const pressing = o > -0.14 && o < 0.4;
+    const j = Math.min(1, Math.max(0, (o + 0.12) / 0.16));
+    const y = rest + 70 * (pressing ? j : 0);
+    const a = pressing ? 1 : 0.55;
+    if (pressing && j > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.85 * (1 - Math.max(0, (o - 0.2) / 0.2));
+      ctx.strokeStyle = TEXT;
+      ctx.lineCap = "round";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 70 * j - 22);
+      ctx.lineTo(x, y - 24);
+      ctx.stroke();
+      ctx.restore();
+    }
+    finger(ctx, x, y, a);
+    if (pressing) ghostLabel(ctx, "SWIPE DOWN", x, y + 52, 1);
+    return;
+  }
+  const early = s.tuck > 0 && s.tick < 1500;
+  if (hint === "HOLD STILL TO TUCK" || early) {
+    const x = DH_HUD_W / 2;
+    const y = DH_HUD_H - 140;
+    // Tucked: the rim fills over the tuck's first 0.45 s (from its moment). Waiting: it fills and empties on the beat.
+    let fill = 0;
+    if (s.tuck > 0) {
+      let at = -1;
+      for (let i = s.pops.length - 1; i >= 0; i--) if (s.pops[i]!.k === 11) { at = s.pops[i]!.t; break; }
+      fill = at < 0 ? 1 : Math.min(1, (s.tick - at) / 27);
+    } else fill = ((s.tick % (DH_BEAT * 2)) / (DH_BEAT * 2)) * 1.15;
+    fill = Math.min(1, fill);
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.1)";
+    ctx.beginPath();
+    ctx.arc(x, y, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = TEXT;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(226,192,122,0.3)";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(x, y, 32, 0, Math.PI * 2);
+    ctx.stroke();
+    if (fill > 0) {
+      ctx.strokeStyle = GOLD;
+      ctx.beginPath();
+      ctx.arc(x, y, 32, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fill);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ghostLabel(ctx, "HOLD STILL", x, y + 52, 1);
+  }
+}
+
 /** The hint for this moment, or null (how to lean at the start, the rings while the skis run flat, the tuck). */
 export function downhillHint(s: Readonly<DownhillState>): string | null {
   if (s.ended) return null;
@@ -235,6 +346,7 @@ export function drawDownhillHud(ctx: CanvasRenderingContext2D, s: Readonly<Downh
   }
   const hint = downhillHint(s);
   if (hint) hintChip(ctx, hint);
+  drawDownhillGhost(ctx, s, hint);
   moments(ctx, s, project, head);
   if (finish) {
     if (finish.ended === 1) {
