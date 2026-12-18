@@ -255,13 +255,13 @@
 }
 .thief-tray[data-closed] {
   --gap: 4px;
-  --p: 28px;
+  --p: min(28px, var(--pcap, 28px));
   padding: 8px 14px;
   filter: saturate(0.6) brightness(0.8);
 }
 .thief-tray[data-closed] .thief-tile {
   height: var(--p);
-  font-size: 16px;
+  font-size: min(16px, calc(var(--p) * 0.6));
 }
 .thief-empty {
   font-size: 15px;

@@ -34,6 +34,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { playWordWin } from "@/components/puzzles/wordBoardFinish";
 import { soundCue } from "@/lib/fx/soundCues";
+import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./wordThief.css";
@@ -334,6 +335,16 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     },
   });
 
+  // The stage sends its own list when its clock runs out, so the shell's buzzer finish does not run (it is already
+  // grading): a round that ends short of the goal plays its loss on the board itself and claims the round's finish for
+  // it (Snap and Trio do the same), once a round.
+  const lossPlayed = useRef("");
+  useEffect(() => {
+    if (!deal || !over || reached || finish !== null || lossPlayed.current === key) return;
+    lossPlayed.current = key;
+    if (claimFinishMoment("wordthief", THIEF_LOSS_MS)) setFinish("loss");
+  }, [over, reached, finish, key]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!deal) return null;
 
   const missed = finish === "loss" || (over && !reached) ? (couldHave ?? []).filter((w) => !bank.includes(w)).slice(0, 3) : [];
@@ -345,10 +356,14 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   // A bank that needs more than its room at the smallest tiles takes the rest from the tray: the pool's tiles shrink
   // (to 26 px at the least) by just enough, so every banked word stays whole.
   const deficit = Math.max(0, Math.ceil(fit.need - box.h));
-  const trayRows = closed ? 1 : Math.max(2, poolRows);
-  const trayCols = closed ? Math.max(1, pool.length) : cols;
-  const p0 = Math.min(56, Math.max(36, (box.w - 28 - 7 * (trayCols - 1)) / trayCols));
-  const pCap = deficit > 0 ? Math.max(26, Math.floor((trayRows * p0 * 1.08 - deficit) / (trayRows * 1.08))) : null;
+  // A closed pool shows every letter it dealt, in rows of up to 12, its tiles as small as that needs (never off the edge).
+  const trayCols = closed ? Math.max(1, Math.min(12, pool.length)) : cols;
+  const trayRows = closed ? Math.max(1, Math.ceil(pool.length / trayCols)) : Math.max(2, poolRows);
+  const fitW = Math.floor((box.w - 28 - (closed ? 4 : 7) * (trayCols - 1)) / trayCols);
+  const p0 = Math.min(56, Math.max(36, fitW));
+  const deficitCap = deficit > 0 ? Math.max(26, Math.floor((trayRows * p0 * 1.08 - deficit) / (trayRows * 1.08))) : null;
+  const widthCap = fitW < (closed ? 28 : 36) ? Math.max(16, fitW) : null;
+  const pCap = deficitCap === null ? widthCap : widthCap === null ? deficitCap : Math.min(deficitCap, widthCap);
   const usedPool = new Set(picked.flatMap((p) => (p.src === "pool" ? [p.index] : [])));
   const usedWordPos = new Set(picked.flatMap((p) => (p.src === "word" ? [p.pos] : [])));
 
@@ -448,7 +463,7 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
             ))}
           </span>
         </div>
-        <div className="thief-tray" data-thief-pool="" data-closed={closed ? "" : undefined} style={{ "--rows": trayRows, "--cols": trayCols, "--used": closed ? Math.max(1, pool.length) : Math.max(1, Math.min(cols, pool.length)), ...(pCap !== null ? { "--pcap": `${pCap}px` } : {}) } as React.CSSProperties}>
+        <div className="thief-tray" data-thief-pool="" data-closed={closed ? "" : undefined} style={{ "--rows": trayRows, "--cols": trayCols, "--used": closed ? trayCols : Math.max(1, Math.min(cols, pool.length)), ...(pCap !== null ? { "--pcap": `${pCap}px` } : {}) } as React.CSSProperties}>
           {pool.length ? (
             <div className="thief-pool">
               {pool.map((x) =>
