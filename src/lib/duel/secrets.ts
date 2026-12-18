@@ -111,6 +111,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],
+  // True Colours: the cards are public; each card's right grab is not until the reveal.
+  truecolours: ["answers"],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

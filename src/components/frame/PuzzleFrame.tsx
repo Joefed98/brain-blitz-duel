@@ -31,6 +31,18 @@ export interface FrameFigure {
   layout?: "row";
   /** With `layout: "row"`: what stands on the right, in order (pills, or one big figure such as "par 11"). */
   side?: FrameSide[];
+  /**
+   * Columns beside the centred figure, each a small label over its value, divided by a thin rule (the new-games
+   * gallery's kit, Dec 2026: "254 km | Best 442 km | Towns 7 / 11"). Not with `layout: "row"`.
+   */
+  cols?: FrameCol[];
+}
+
+/** One column beside a centred figure: a small label (set in capitals by CSS) over its value. */
+export interface FrameCol {
+  label: string;
+  value: string | number;
+  tone?: "gold" | "warn" | "caution";
 }
 
 /** One item on the right of a row figure. */
@@ -524,6 +536,25 @@ function OwnFigure({ figure }: { figure: FrameFigure }) {
             ))}
           </div>
         ) : null}
+      </div>
+    );
+  if (figure.cols?.length)
+    return (
+      <div data-figure-own="" data-figure-cols="" data-tone={figure.tone}>
+        <div className="figure-line">
+          {figure.label ? <FitLine className="figure-label" max={15}>{figure.label}</FitLine> : null}
+          <span className="figure-value" data-figure-value="">
+            {figure.value}
+          </span>
+          {figure.of !== undefined ? <span className="figure-of">/ {figure.of}</span> : null}
+          {figure.unit ? <FitLine className="figure-unit" max={15}>{figure.unit}</FitLine> : null}
+        </div>
+        {figure.cols.map((col, i) => (
+          <div key={`${col.label}-${i}`} className="figure-col" data-tone={col.tone}>
+            <FitLine className="figure-col-label" max={13}>{col.label}</FitLine>
+            <span className="figure-col-value">{col.value}</span>
+          </div>
+        ))}
       </div>
     );
   return (

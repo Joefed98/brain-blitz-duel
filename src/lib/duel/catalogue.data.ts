@@ -80,7 +80,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   wavefront: { name: "Wavefront", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Five waves and two bosses in 90 s." },
   bastion: { name: "Iron Wall", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Hold the wall against five waves of tanks as the battlefield turns to smoke." },
   rooftop: { name: "Rooftop Run", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Survive the rooftops as long as you can." },
-  flip: { name: "Roofbound", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Run the cave – flip to the other side to dodge, and land clean flips in a row." },
+  flip: { name: "Roofbound", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Run through the cave and keep your flow streak." },
   junction: { name: "Junction", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep traffic moving, no crashes." },
   inkbridge: { name: "Rainbow Bridge", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Roll the coin into the pot." },
   burst: { name: "Fission", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Split the atoms. Don’t get hit." },
@@ -108,4 +108,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   fillomino: { name: "Regions", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Split the grid into regions: a region of N squares holds N." },
   bridges: { name: "Island Link", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Join every island so each has its number of bridges." },
   kakuro: { name: "Kakuro", category: "number", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solution", goal: "Fill the white squares so every run adds to its clue." },
+  truecolours: { name: "True Colours", category: "speed", timeLimitMs: 60000, revealMs: 8000, revealHeading: "Every card", goal: "True colour on the card? Grab it. If not, grab the odd one out." },
 };

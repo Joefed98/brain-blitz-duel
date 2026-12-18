@@ -79,6 +79,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   fillomino: "Regions",
   bridges: "Island Link",
   kakuro: "Kakuro",
+  truecolours: "True Colours",
   skyline: "High Rise",
   slice: "Slice",
   tiles: "Gradient",

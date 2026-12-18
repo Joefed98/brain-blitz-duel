@@ -272,6 +272,8 @@ M["sudoku"] = [eo(rr(2, 2, 20, 20, 2), rr(4, 4, 16, 16, .6)), rr(11.2, 3, 1.6, 1
 M["codeword"] = [eo(rr(2.2, 2.2, 19.6, 19.6, 1.6), *[rr(3.2 + x * 3.6, 3.2 + y * 3.6, 2.9, 2.9, .3)
                   for y, row in enumerate(["....#", ".#.#.", ".....", ".#.#.", "#...."]) for x, c in enumerate(row) if c == "."])]
 
+# True Colours (Dec 2026, the gallery's round-3 motif): a card with a diamond and a dot on it.
+M["truecolours"] = [eo(rr(2.5, 5.5, 19, 13, 2.6), rr(4.3, 7.3, 15.4, 9.4, 1.2)), poly((8.6, 8), (11.8, 12), (8.6, 16), (5.4, 12)), circ(16.1, 12, 2.3)]
 
 def svg(parts):
     out = []

@@ -53,6 +53,8 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `equation.finish` | Operator | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `fences.signature` | Loopline | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `fences.finish` | Loopline | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `truecolours.signature` | True Colours | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `truecolours.finish` | True Colours | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `fillomino.signature` | Regions | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `fillomino.finish` | Regions | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `fivehands.signature` | Five Hands | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |

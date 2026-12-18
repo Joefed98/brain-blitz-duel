@@ -273,6 +273,29 @@
   where frame-probe's real-server deal can't run (no sign-in in a cloud container). Review frames
   `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
   (`screenshots/redesign-dec-2026/puzzle-frame/`).
+- **True Colours (Speed, new, `truecolours`)** (18 Dec 2026; the signed round-3 mockup in #752,
+  `docs/mockups/new-games-dec-2026/games/truecolours.md`): a card flips; grab the object on it in its true colour or, if
+  none is, the one object that shares neither shape nor colour with the card. Twenty cards a round, 60 s at every level.
+  Born at `trueColoursRev` 1 on the puzzle scoring standard's shape (`standardFinish` / `standardUnfinished`, its own
+  grade like Round Trip's, not a `STANDARD_STAMPS` entry): all 20 right with fewer than three wrong is 150 + Reaction 30
+  (1.5 a card, full by the level's quick time 0.9 / 0.7 / 0.8 / 0.7 s, none at the card's end) + Streak 20 (each right
+  card scores its multiplier, ×2 from the third in a row, ×3 from the sixth; the round's sum, at most 53, scaled to 20)
+  − 5 a wrong grab or lost card (off the streak first, never below 150); unfinished is 5 a right card + half the
+  multiplier sum − 5 a strike, at most 130. The multiplier multiplies accuracy only: reaction points never move the
+  streak. One slip costs 5 to 8. Rules, deal, log, replay and score in `src/lib/duel/trueColours.ts` (shared), grade in
+  `trueColours.server.ts`, stage, reveal and intro in `src/puzzles/trueColours.tsx` (the objects' paint lives there). The
+  deal is the mockup's DEAL block on the room seed salted by type and level: ten true-colour and ten odd-one-out cards,
+  each kept only with exactly one right grab and a different answer from the card before, then every card counted again
+  (the deal throws otherwise); `answers` stay server-only until the reveal. The phone sends taps (`tc1:` object@ms); the
+  server replays the round's timeline from them alone: card 0's face lands at 1.5 s, each card stays up for its window
+  (3.0 / 2.4 / 2.0 / 1.6 s), a right grab flips the next card 250 ms later, a wrong grab is a strike and locks taps for
+  0.6 s (the card stays up), a card that runs out is a strike and the next flips, the third strike ends the round; taps
+  before a face, in the lock or under 0.2 s are thrown out, and taps after the receipt + 1.5 s are cut. Checks:
+  truecolours-check (the rule against the design page's counts over every card, every deal's one-answer and kind rules,
+  the log, the replay's timeline, the streak, the page's worked 190 and 52, one slip costing 5 to 8, accuracy-only
+  streak) and truecolours-200-check (every room deal at every level reaches 200 through `gradeAnswer` from the phone's
+  half alone; a slip, a lost card, three wrong, a round cut short and a late grab stay below). Sheets
+  `bun scripts/shots/truecolours-sheets.ts --mock=<#752 checkout>` (`screenshots/new-games-build-dec-2026/truecolours/`).
 
 ## From the Rules section: old rule 6 (Finish rule), replaced in CLAUDE.md on 17 Dec 2026
 

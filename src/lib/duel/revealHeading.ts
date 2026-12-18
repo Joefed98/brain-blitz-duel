@@ -111,6 +111,9 @@ export function revealShows(puzzle: PuzzleData, correct: boolean | null, switchS
     case "fillomino":
     case "bridges":
       return correct ? "yours" : "both";
+    // True Colours (Dec 2026): each card with your grab and the right grab beside it.
+    case "truecolours":
+      return "both";
     default:
       // A switch game whose columns weren't found yet, or a game not audited: say both rather than claim one side.
       return "both";

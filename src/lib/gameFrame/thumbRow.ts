@@ -28,6 +28,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   bubble: "none",
   burst: "buttons",
   chain: "none",
+  truecolours: "none",
   checkout: "buttons",
   clayshoot: "none",
   codeword: "buttons",

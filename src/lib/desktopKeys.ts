@@ -72,6 +72,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   reaction: [["Space / Enter", "tap"]],
   numhunt: [["← → ↑ ↓", "move to a disc"], ["Space", "tap it"]],
   chain: [["← → ↑ ↓", "move"], ["Space", "tap"]],
+  truecolours: [["1–7", "grab an object, in order"]],
   // Word
   swapword: [["← → ↑ ↓", "move"], ["Space", "pick, then pick another to swap"]],
   wordsearch: [["← → ↑ ↓", "move"], ["Hold Space + arrows", "trace a word"], ["Enter", "done"]],

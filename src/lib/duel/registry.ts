@@ -103,6 +103,7 @@ import { fencesPuzzle } from "@/puzzles/fences";
 import { fillominoPuzzle } from "@/puzzles/fillomino";
 import { bridgesPuzzle } from "@/puzzles/bridges";
 import { kakuroPuzzle } from "@/puzzles/kakuro";
+import { trueColoursPuzzle } from "@/puzzles/trueColours";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -232,6 +233,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   fillomino: fillominoPuzzle,
   bridges: bridgesPuzzle,
   kakuro: kakuroPuzzle,
+  // True Colours (Dec 2026), born on the puzzle standard's shape with its own grade (trueColours.server.ts).
+  truecolours: trueColoursPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(
