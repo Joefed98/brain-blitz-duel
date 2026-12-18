@@ -25,7 +25,7 @@ import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
-import { CIRCUIT_FX } from "./circuitFx.renderer";
+import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { px } from "./engine";
 

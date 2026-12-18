@@ -25,6 +25,7 @@
  * SPARK, a red edge; then the power dies across the board from it, CIRCUIT DEAD, the strip NO POWER; then RUN BANKED in
  * a red frame.
  */
+import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
@@ -1368,8 +1369,27 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, s: CtState, size: Can
 }
 
 /** The game at a level with its art (the stage, stills and the reveal's picture draw through it). */
+
+/**
+ * Circuit Duel's entry in the shared arcade effects layer (Joulz, 18 Dec 2026; presentation only). The renderer draws all of
+ * its own juice and finishes to the signed mockup, so it declares no shared success events; its miss (burns) is wired
+ * to the shared miss effect (the faint red edge pulse, no puff), as every active arcade game's is. Read only.
+ */
+export const CIRCUIT_FX: ArcadeFxSpec<CtState> = {
+  game: "circuit",
+  world: "space",
+  width: CT_WORLD_W,
+  height: CT_WORLD_H,
+  shake: false,
+  edgeGlow: false,
+  // The board is laid out to the canvas size (renderAtCanvasSize), so the edge pulse spans the whole canvas.
+  fit: "stretch",
+  events: [],
+  misses: [{ count: (s) => s.burns }],
+};
+
 export function circuitArtGame(view?: CtView, level?: Level | null): ArcadeGame<CtState, ArcadeInputEvent | null> {
-  return { ...circuitGameFor(level), draw: (ctx, state, size) => drawCircuit(ctx, state, size, view) };
+  return { ...circuitGameFor(level), draw: withArcadeFx(CIRCUIT_FX, (ctx, state, size) => drawCircuit(ctx, state, size, view)) };
 }
 
 /* ============================== The reveal's run picture ============================== */
