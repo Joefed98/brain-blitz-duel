@@ -303,7 +303,7 @@ function shadow(ctx: CanvasRenderingContext2D, cam: CameraMatrices, tx: number, 
 /** The mallet's place (display only): resting near you, drawn back behind the puck while aiming, following through. */
 export function prMalletAt(s: PrState, view: PrView | null): { tx: number; ty: number } {
   // At rest: straight below the puck (the mockup's start), on your end's arc.
-  const rest = { tx: Math.max(-0.75, Math.min(0.75, tu(s.x))), ty: Math.min(-1.28, tu(s.y) - 0.42) };
+  const rest = { tx: Math.max(-0.45, Math.min(0.45, tu(s.x))), ty: Math.min(-1.28, tu(s.y) - 0.42) };
   if (view?.drag && view.aim && (s.phase === PR_READY || s.phase === PR_LIVE)) {
     const a = Math.hypot(view.aim.a, view.aim.b) || 1;
     const pull = PR_TABLE.malletR + tu(PR_PR) + 0.05;
@@ -605,7 +605,8 @@ export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, s
   // The start: a ghost thumb and the touch ring in the lit zone below the puck, before the first shot.
   if (!s.shots && s.phase === PR_READY && !view?.drag) {
     const p = prAtSim(cam, s.x, s.y);
-    const zx = Math.min(W - 48, p.x + 70);
+    // The touch ring beside the puck on the side with more room (clear of the mallet resting under it).
+    const zx = p.x > W / 2 ? Math.max(48, p.x - 110) : Math.min(W - 48, p.x + 110);
     const zy = Math.min(H - 70, p.y + (H - p.y) * 0.55);
     ctx.save();
     ctx.setLineDash([5, 6]);
