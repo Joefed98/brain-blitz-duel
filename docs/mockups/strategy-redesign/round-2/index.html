@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Round 2: Strategy redesign round 2 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<script src="../assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html" aria-current="page">Round 2</a><a href="tilt.html">Tilt</a><a href="gemstone.html">Gemstone</a><a href="coral-pop.html">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a><a href="../index.html">Round 1</a></nav>
+<h1>Strategy redesign, round 2</h1>
+<p class="lede">Joe’s rule for every game: start from today’s game and upgrade it; change something fundamental only where it was agreed. Every page shows TODAY beside the upgrade at 375 × 667 and 390 × 844. Mockups only: nothing here is built.</p>
+<h2>What changed from round 1</h2>
+<table>
+<tr><th>Game</th><th>Joe’s note</th><th>Round 2</th></tr>
+<tr><td><b><a href="tilt.html">Tilt</a></b></td><td>Keep direction A’s camera and lean, but on today’s round walnut disc, not a rectangular labyrinth</td><td>Today’s disc maze (its walnut face, brass walls, ice, pits and cup from today’s renderer) seen from A’s camera, leaning 6.5° as you steer. The disc fills the width; the steering pad fills the space under it. Ice is raised glossy blue tiles. Loss: the marble tips over a pit’s lip and drops in with a thud. Win: the gold ring.</td></tr>
+<tr><td><b><a href="gemstone.html">Gemstone</a></b></td><td>Keep the full-width board and goal row, with today’s gems; one slim stats row; the board into the empty space</td><td>Today’s rendered gems, sockets, ice and chest. One stats row: Score, Ice, Treasure, Big lines. The cells grow taller (up to 1.25×) so the board fills down to the goals, which sit at the bottom. Frozen loss kept.</td></tr>
+<tr><td><b><a href="coral-pop.html">Coral Pop</a></b></td><td>Keep the bigger reef, power arc and danger line; today’s creatures, plants, sand, rocks and seaweed; the chest its own bubble</td><td>Today’s bubble sprites (crab, starfish, fish, jellyfish, shell, seahorse) and today’s reef painting behind. The chest is its own bubble, never inside a coloured one.</td></tr>
+<tr><td><b><a href="rainbow-bridge.html">Rainbow Bridge</a></b></td><td>Keep round 1; birds more visible; some levels zoomed out; a proper in-world miss</td><td>Birds about 54 px across with a white rim and a shadow. A zoomed-out level (80 %) with a taller world. The miss: the coin clips the island’s edge, bounces off and falls into the cloud sea with a splash; the Captain leans over to look.</td></tr>
+</table>
+<h2>What would need a new stamp</h2>
+<table>
+<tr><th>Game</th><th>Change</th><th>Stamp?</th></tr>
+<tr><td><b>Tilt</b></td><td>Steering by leaning the disc on two axes (new input and physics) and the looser par (the figure needs measuring), on today’s disc mazes</td><td><span class="tag stamp">New tiltRev</span></td></tr>
+<tr><td><b>Tilt</b></td><td>The 3D camera, light, raised ice, the steering pad’s look, the pit drop and the win ring</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Gemstone</b></td><td>Today’s gems, the stats row, taller cells, the goal row</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Coral Pop</b></td><td>Today’s creatures and reef, the chest bubble, the power arc and danger line (bubbleRev 12’s fast shot already exists)</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>A level with a taller world (more height to draw in)</td><td><span class="tag stamp">New inkRev, re-proved deals</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>Zooming out alone (the same world drawn smaller), the bigger birds, the in-world miss</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Ball Tracker</b></td><td>Retired</td><td><span class="tag">No stamp</span></td></tr>
+</table>
+<p>“Today” pictures are captures of the live game (<code>scripts/shots/capture.ts</code>). Today’s art in <code>assets/today/</code> was exported from the game’s own renderers by <code>scripts/shots/strategy-redesign-r2-art.ts</code>. Nothing loads from the network.</p>
+</main>
+<script>
+
+</script>
+</body>
+</html>

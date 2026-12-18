@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainbow Bridge: Strategy redesign round 2 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<script src="../assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Round 2</a><a href="tilt.html">Tilt</a><a href="gemstone.html">Gemstone</a><a href="coral-pop.html">Coral Pop</a><a href="rainbow-bridge.html" aria-current="page">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a><a href="../index.html">Round 1</a></nav>
+<h1>Rainbow Bridge: round 1, sharpened</h1>
+<p class="lede">Round 1’s sky, sunset, island, Captain Joulz and ink bar kept. The birds are clearly bigger, some levels zoom out over a taller world, and a miss happens in the world.</p>
+<h2>Today beside the upgrade</h2>
+<div class="row" id="r1"></div>
+<h2>A zoomed-out level</h2>
+<p>Drawn at 80 %, so the world is a quarter taller and wider. The coin is still 8 % of the screen’s width. A taller world needs a new inkRev and re-proved deals; zooming out alone is display only.</p>
+<div class="row" id="r2"></div>
+<h2>The miss</h2>
+<p>In place of the small “Short”: the coin clips the island’s edge, kicks up grit, bounces away and falls into the cloud sea with a splash, while the Captain leans over to look.</p>
+<div class="row" id="r3"></div>
+</main>
+<script>
+phones("r1", [
+  { img: "assets/today-shots/rainbow-375x667.webp", size: SIZES[0], label: "Today" },
+  { src: "screens/rainbow.html", size: SIZES[0], label: "Upgrade" },
+  { img: "assets/today-shots/rainbow-390x844.webp", size: SIZES[1], label: "Today" },
+  { src: "screens/rainbow.html", size: SIZES[1], label: "Upgrade" },
+]);
+phones("r2", [
+  { src: "screens/rainbow.html?zoom=out", size: SIZES[0], label: "Zoomed out" },
+  { src: "screens/rainbow.html?zoom=out", size: SIZES[1], label: "Zoomed out" },
+]);
+phones("r3", [
+  { src: "screens/rainbow.html?finish=lose", size: SIZES[0], label: "Miss" },
+  { src: "screens/rainbow.html?finish=lose", size: SIZES[1], label: "Miss" },
+]);
+</script>
+</body>
+</html>

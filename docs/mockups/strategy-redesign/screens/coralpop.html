@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coral Pop: the fast shot and the danger line</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<script src="../assets/kit.js"></script>
+</head>
+<body>
+<div class="scr" id="scr"><canvas class="world" id="c"></canvas></div>
+<script>
+(() => {
+  const finish = K.q("finish", null);
+  const stepOnly = K.q("step", null) ? +K.q("step") : null;   // 1, 2 or 3: the thumb held at that step
+  const scr = document.getElementById("scr"), canvas = document.getElementById("c");
+  const { ctx, w: W, h: H } = K.fit(canvas);
+  const reduced = K.reduced;
+
+  /* ---------------------------------------------------------------- the world */
+  const PER = 10, D = W / (PER + 0.5), RR = D / 2, ROWH = D * 0.866;
+  const TOP = 108 + 4;
+  const GUN = { x: W / 2, y: H - Math.max(96, H * 0.13) };
+  const LINE_Y = GUN.y - D * 2.75;                                   // the danger line the reef descends to
+  const COLOURS = ["red", "orange", "yellow", "green", "blue", "purple"];
+  const imgs = COLOURS.map((c) => K.img(`../assets/bubble-${c}.webp`));
+  const chestImg = K.img("../assets/matchup-chest.webp");
+  const rnd = K.rng(finish === "lose" ? 44 : 8);
+  let rows = finish === "win" ? 2 : 9;
+  const reef = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < PER - (r % 2); c++) {
+    if (finish === "win" && (c < 3 || c > 6)) continue;
+    let col = Math.floor(rnd() * 6);
+    if (c > 0 && rnd() < 0.45) col = reef[reef.length - 1].col;
+    reef.push({ r, c, col, chest: !finish && ((r === 3 && c === 2) || (r === 5 && c === 7)) });
+  }
+  if (finish === "win") reef.forEach((b) => (b.col = 4));
+  const cellXY = (r, c, drop = 0) => [RR + c * D + (r % 2 ? RR : 0) + D * 0.25 - D * 0.25 + (W - (PER + 0.5) * D) / 2 + D * 0.0, TOP + RR + (r + drop) * ROWH];
+
+  /* the shot: aim at a cell under the reef, a match of the shot's colour there */
+  const target = finish === "win" ? [2, 5] : [rows, 6];
+  const shotCol = finish === "win" ? 4 : 2;
+  if (!finish) { reef.filter((b) => b.r === rows - 1 && (b.c === 5 || b.c === 6)).forEach((b) => (b.col = shotCol)); }
+  const [TX, TY] = cellXY(target[0], target[1]);
+  const aimA = Math.atan2(TY - GUN.y, TX - GUN.x);
+  const pathLen = Math.hypot(TX - GUN.x, TY - GUN.y);
+  const BASE_SPEED = 430; // px a second at 1×
+
+  /* ---------------------------------------------------------------- the scene, painted once per size */
+  const bg = document.createElement("canvas"); bg.width = canvas.width; bg.height = canvas.height;
+  {
+    const g = bg.getContext("2d"); g.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#0e4a6e"); gr.addColorStop(0.45, "#072f4c"); gr.addColorStop(1, "#03121f");
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    /* far reef silhouettes */
+    const r = K.rng(17);
+    for (let layer = 0; layer < 2; layer++) {
+      g.fillStyle = layer ? "rgba(6,40,58,0.9)" : "rgba(10,58,80,0.6)";
+      g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W + 20; x += 20) g.lineTo(x, H * (layer ? 0.8 : 0.72) - Math.abs(Math.sin(x * 0.02 + layer * 2)) * 40 - r() * 26);
+      g.lineTo(W, H); g.fill();
+    }
+    /* seabed */
+    const sand = g.createLinearGradient(0, H - 70, 0, H); sand.addColorStop(0, "#5c4a33"); sand.addColorStop(1, "#2a2118");
+    g.fillStyle = sand; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H - 52);
+    g.quadraticCurveTo(W * 0.3, H - 74, W * 0.55, H - 58); g.quadraticCurveTo(W * 0.8, H - 44, W, H - 62); g.lineTo(W, H); g.fill();
+    for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(255,230,190,${0.05 + r() * 0.1})`; g.fillRect(r() * W, H - 50 + r() * 50, 1.5, 1.5); }
+    /* corals on the seabed */
+    const coral = (x, y, s, col) => {
+      g.strokeStyle = col; g.lineCap = "round";
+      const branch = (x, y, a, len, wdt, d) => { if (d > 4 || len < 3) return; const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; g.lineWidth = wdt; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); branch(x2, y2, a - 0.42 - r() * 0.2, len * 0.74, wdt * 0.72, d + 1); branch(x2, y2, a + 0.38 + r() * 0.2, len * 0.7, wdt * 0.72, d + 1); };
+      branch(x, y, -Math.PI / 2, 18 * s, 6 * s, 0);
+    };
+    coral(W * 0.1, H - 50, 1.1, "#e8576e"); coral(W * 0.2, H - 54, 0.8, "#f08a4b"); coral(W * 0.84, H - 52, 1.2, "#d9497a"); coral(W * 0.93, H - 56, 0.75, "#f2b04a");
+  }
+  const motes = [...Array(40)].map((_, i) => { const r = K.rng(400 + i); return [r() * W, r() * H, 0.6 + r() * 1.4, 4 + r() * 10, r() * 7]; });
+
+  /* ---------------------------------------------------------------- the frame */
+  const fr = K.frame(scr, { name: "Coral Pop", best: 171 });
+  const cBub = K.chip(fr.hud, "Bubbles", finish === "win" ? "80 / 86" : "31 / 86");
+  K.chip(fr.hud, "Treasure", finish === "win" ? "6 / 6" : "2 / 6");
+  const juice = K.juiceLayer(scr);
+  juice.add("pop", "Combo ×3"); juice.add("fast", "Fast ×3"); juice.add("clear", "Reef clear"); juice.add("line", "The reef reached the line");
+  scr.querySelectorAll(".juice")[3].style.color = "var(--jz-red)";
+  const banked = finish ? K.banked(scr, finish === "win"
+    ? { why: "Reef cleared with 31 s left", score: 188, parts: "Bubbles 120, reef cleared 20, speed 18, chests 18, combos 12" }
+    : { why: "The reef reached the line", score: 104, parts: "Bubbles 78, reef cleared 0, speed 0, chests 12, combos 14", loss: true }) : null;
+
+  /* ---------------------------------------------------------------- drawing pieces */
+  const drawBubble = (x, y, col, s = 1, grey = 0, alpha = 1, chest = false) => {
+    const im = imgs[col]; if (!im.complete) return;
+    ctx.save(); ctx.globalAlpha = alpha; if (grey > 0) ctx.filter = `grayscale(${grey}) brightness(${1 - grey * 0.35})`;
+    const z = D * 1.04 * s; ctx.drawImage(im, x - z / 2, y - z / 2, z, z);
+    if (chest && chestImg.complete) { const c = D * 0.5 * s; ctx.globalAlpha = alpha * 0.95; ctx.drawImage(chestImg, x - c / 2, y - c / 2 + 1, c, c); }
+    ctx.restore();
+  };
+  const drawLine = (danger, flash) => {
+    /* a soft red band under it, then a clear coral-red dashed line edge to edge with markers at each end */
+    const band = ctx.createLinearGradient(0, LINE_Y, 0, LINE_Y + 26); band.addColorStop(0, `rgba(255,59,92,${0.18 + danger * 0.25})`); band.addColorStop(1, "rgba(255,59,92,0)");
+    ctx.fillStyle = band; ctx.fillRect(0, LINE_Y, W, 26);
+    ctx.save(); ctx.strokeStyle = `rgba(255,${flash ? 120 : 92},${flash ? 140 : 110},${0.85 + danger * 0.15})`; ctx.lineWidth = 2.5 + danger * 1.5; ctx.setLineDash([10, 7]); ctx.lineDashOffset = reduced ? 0 : -performance.now() / 60;
+    ctx.beginPath(); ctx.moveTo(14, LINE_Y); ctx.lineTo(W - 14, LINE_Y); ctx.stroke(); ctx.restore();
+    for (const x of [7, W - 7]) { ctx.fillStyle = "#ff3b5c"; ctx.beginPath(); ctx.moveTo(x, LINE_Y - 6); ctx.lineTo(x + 5, LINE_Y); ctx.lineTo(x, LINE_Y + 6); ctx.lineTo(x - 5, LINE_Y); ctx.fill(); }
+  };
+  const STEP_COL = ["#22E4FF", "#E2C07A", "#FFD45E"];
+  const drawGun = (step, glow, nextCol, loaded) => {
+    const { x, y } = GUN, R = D * 1.38;
+    /* the power arc: three steps over the barrel, filling as the drag lengthens */
+    const a0 = Math.PI * 1.08, a1 = Math.PI * 1.92, gap = 0.06, span = (a1 - a0 - gap * 2) / 3;
+    for (let i = 0; i < 3; i++) {
+      const s = a0 + i * (span + gap), on = step > i;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(4,16,28,0.75)"; ctx.lineWidth = 11; ctx.beginPath(); ctx.arc(x, y, R, s, s + span); ctx.stroke();
+      if (on) {
+        ctx.save(); if (i === 2 && !reduced) { ctx.shadowColor = STEP_COL[2]; ctx.shadowBlur = 12 + 6 * glow; }
+        ctx.strokeStyle = STEP_COL[i]; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x, y, R, s, s + span); ctx.stroke(); ctx.restore();
+      } else { ctx.strokeStyle = "rgba(180,210,230,0.28)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R, s, s + span); ctx.stroke(); }
+    }
+    /* step labels at the arc's ends and middle */
+    ctx.font = "800 13px Archivo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ["1×", "2×", "3×"].forEach((l, i) => { const a = a0 + i * (span + gap) + span / 2, lx = x + Math.cos(a) * (R + 17), ly = y + Math.sin(a) * (R + 17); ctx.fillStyle = step > i ? STEP_COL[i] : "rgba(200,220,235,0.55)"; ctx.fillText(l, lx, ly); });
+    /* the launcher: a brass ring in a shell cradle */
+    const sh = ctx.createRadialGradient(x - 6, y - 8, 2, x, y, D * 0.95); sh.addColorStop(0, "#f4d9a4"); sh.addColorStop(0.6, "#b88a45"); sh.addColorStop(1, "#5c3e18");
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(x, y, D * 0.82, 0, 7); ctx.fill();
+    ctx.fillStyle = "#0a2236"; ctx.beginPath(); ctx.arc(x, y, D * 0.62, 0, 7); ctx.fill();
+    if (loaded >= 0) drawBubble(x, y, loaded, 1);
+    /* next bubble */
+    ctx.fillStyle = "rgba(4,16,28,0.6)"; ctx.beginPath(); ctx.arc(x + D * 2.1, y + D * 0.35, D * 0.42, 0, 7); ctx.fill();
+    drawBubble(x + D * 2.1, y + D * 0.35, nextCol, 0.62);
+  };
+  const drawAim = (step, a) => {
+    const n = Math.floor(pathLen / 16);
+    for (let i = 2; i < n; i++) {
+      const d = i * 16, x = GUN.x + Math.cos(a) * d, y = GUN.y + Math.sin(a) * d;
+      ctx.fillStyle = `rgba(230,245,255,${0.55 * (1 - i / n) + 0.15})`; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
+    }
+    /* chevrons over the barrel: one per step */
+    for (let i = 0; i < step; i++) {
+      const d = D * 0.95 + i * 10, x = GUN.x + Math.cos(a) * d, y = GUN.y + Math.sin(a) * d, p = a + Math.PI / 2;
+      ctx.strokeStyle = STEP_COL[Math.min(i, 2)]; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath();
+      ctx.moveTo(x + Math.cos(p) * 7 - Math.cos(a) * 4, y + Math.sin(p) * 7 - Math.sin(a) * 4); ctx.lineTo(x + Math.cos(a) * 3, y + Math.sin(a) * 3); ctx.lineTo(x - Math.cos(p) * 7 - Math.cos(a) * 4, y - Math.sin(p) * 7 - Math.sin(a) * 4); ctx.stroke();
+    }
+  };
+  const drawThumb = (dragPx, alpha) => {
+    /* the thumb pulls back, away from the aim, anywhere on the screen */
+    const sx = W * 0.74, sy = LINE_Y + 14;
+    const tx = sx - Math.cos(aimA) * dragPx * 0.62, ty = sy - Math.sin(aimA) * dragPx * 0.62;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "rgba(230,245,255,0.35)"; ctx.setLineDash([3, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(230,245,255,0.25)"; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, ty, 19, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  };
+
+  /* ---------------------------------------------------------------- timeline */
+  const stepOfDrag = (px) => (px >= 190 ? 3 : px >= 110 ? 2 : 1);
+  const LOOP = finish ? 9 : stepOnly ? 2.4 : 6.2;
+
+  K.run((t0) => {
+    const t = K.frozen !== null ? t0 : t0 % LOOP;
+    ctx.drawImage(bg, 0, 0, W, H);
+    /* light rays from the surface, slowly breathing */
+    const rayK = finish === "win" ? 1 + 1.5 * K.seg(t, 2.2, 3.4) : finish === "lose" ? 1 - 0.7 * K.seg(t, 2.4, 3.6) : 1;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 5; i++) { const x = W * (0.1 + i * 0.22) + Math.sin(t * 0.3 + i) * 14, gr = ctx.createLinearGradient(0, 60, 0, H * 0.8); gr.addColorStop(0, `rgba(140,220,255,${0.08 * rayK})`); gr.addColorStop(1, "rgba(140,220,255,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x - 16, 60); ctx.lineTo(x + 18, 60); ctx.lineTo(x + 90, H * 0.8); ctx.lineTo(x + 10, H * 0.8); ctx.fill(); }
+    ctx.restore();
+    for (const [x, y, r, sp, ph] of motes) { const yy = ((y - (reduced ? 0 : t * sp)) % H + H) % H; ctx.fillStyle = `rgba(200,240,255,${0.12 + 0.1 * Math.sin(t + ph)})`; ctx.beginPath(); ctx.arc(x + Math.sin(t * 0.7 + ph) * 3, yy, r, 0, 7); ctx.fill(); }
+
+    /* the phases of one shot */
+    let drag = 0, step = 1, flying = -1, popK = -1, nextLoaded = shotCol;
+    if (stepOnly) { drag = [60, 150, 220][stepOnly - 1]; step = stepOnly; }
+    else if (!finish) {
+      drag = K.ease(K.seg(t, 0.6, 2.4)) * 220; step = stepOfDrag(drag);
+      if (t >= 2.6) { drag = 0; }
+    } else { drag = finish === "win" ? 220 : 120; step = stepOfDrag(drag); if (t > 1.2) drag = 0; }
+    const relT = stepOnly ? null : finish ? 1.2 : 2.6;
+    const speed = BASE_SPEED * (stepOnly || step);
+    const flyDur = pathLen / (BASE_SPEED * (finish ? (finish === "win" ? 3 : 2) : 3));
+    if (relT !== null && t >= relT) { flying = K.clamp((t - relT) / flyDur, 0, 1); popK = t - relT - flyDur; nextLoaded = -1; }
+    if (relT !== null && t >= relT + flyDur + 0.5) nextLoaded = 1;
+
+    /* the reef (descending on a loss) */
+    const drop = finish === "lose" ? K.ease(K.seg(t, 1.6, 2.6)) * ((LINE_Y - (TOP + RR + (rows - 1) * ROWH) - RR) / ROWH) : 0;
+    const greyRow = finish === "lose" ? (r) => K.seg(t, 2.8 + (rows - 1 - r) * 0.12, 3.2 + (rows - 1 - r) * 0.12) : () => 0;
+    const lowest = TOP + RR + (rows - 1 + drop) * ROWH + RR;
+    const danger = K.clamp(1 - (LINE_Y - lowest) / (ROWH * 1.5), 0, 1);
+    const flash = finish === "lose" && t > 2.6 && t < 3.5 && !reduced && Math.floor((t - 2.6) / 0.15) % 2 === 0;
+    drawLine(danger, flash);
+
+    const popped = new Set();
+    if (popK > 0 && !finish) reef.forEach((b) => { if (b.r === rows - 1 && (b.c === 5 || b.c === 6)) popped.add(b); });
+    for (const b of reef) {
+      let [x, y] = cellXY(b.r, b.c, drop), s = 1, a = 1;
+      if (popped.has(b)) { const k = K.seg(popK, 0, 0.3); s = 1 + 0.3 * k; a = 1 - k; }
+      if (finish === "win" && popK > 0) { const k = K.seg(popK, 0.05 + (Math.abs(b.c - 4.5) + b.r) * 0.06, 0.35 + (Math.abs(b.c - 4.5) + b.r) * 0.06); s = 1 + 0.35 * k; a = 1 - k; }
+      if (a > 0.01) drawBubble(x, y, b.col, s, greyRow(b.r), a, b.chest);
+      /* pop droplets */
+      if (a < 1 && a > 0.02 && !reduced) for (let i = 0; i < 7; i++) { const an = i * 0.9 + b.c, d = RR + (1 - a) * D * 0.9; ctx.fillStyle = `rgba(220,245,255,${a})`; ctx.beginPath(); ctx.arc(x + Math.cos(an) * d, y + Math.sin(an) * d, 2.2, 0, 7); ctx.fill(); }
+    }
+    /* the shot in flight, with a trail as long as its speed */
+    if (flying >= 0 && flying < 1) {
+      const d = flying * pathLen, x = GUN.x + Math.cos(aimA) * d, y = GUN.y + Math.sin(aimA) * d, mult = finish === "lose" ? 2 : 3;
+      for (let i = 1; i <= 5 * mult; i++) { const dd = d - i * 7; if (dd < 0) break; ctx.fillStyle = `rgba(255,230,160,${0.4 * (1 - i / (5 * mult + 1))})`; ctx.beginPath(); ctx.arc(GUN.x + Math.cos(aimA) * dd, GUN.y + Math.sin(aimA) * dd, RR * (1 - i / (5 * mult + 2)), 0, 7); ctx.fill(); }
+      drawBubble(x, y, shotCol, 1);
+    }
+    /* the landed shot, before it pops with its match */
+    if (flying >= 1 && !finish) { const k = K.seg(popK, 0, 0.3); if (k < 1) drawBubble(TX, TY, shotCol, 1 + 0.3 * k, 0, 1 - k); }
+    if (flying >= 1 && finish === "win") { const k = K.seg(popK, 0, 0.3); if (k < 1) drawBubble(TX, TY, shotCol, 1 + 0.3 * k, 0, 1 - k); }
+
+    /* a step page: ghost shots at that step's speed, over and over, so the three speeds read side by side */
+    if (stepOnly) {
+      const per = pathLen / (BASE_SPEED * stepOnly), cyc = per + 0.35, u = ((reduced ? 0.6 * per : t) % cyc) / per;
+      if (u <= 1) { const d = u * pathLen; for (let i = 1; i <= 4 * stepOnly; i++) { const dd = d - i * 7; if (dd < 0) break; ctx.fillStyle = `rgba(255,230,160,${0.35 * (1 - i / (4 * stepOnly + 1))})`; ctx.beginPath(); ctx.arc(GUN.x + Math.cos(aimA) * dd, GUN.y + Math.sin(aimA) * dd, RR * 0.9 * (1 - i / (4 * stepOnly + 2)), 0, 7); ctx.fill(); } drawBubble(GUN.x + Math.cos(aimA) * d, GUN.y + Math.sin(aimA) * d, shotCol, 1, 0, 0.7); }
+    }
+    const aimOn = flying < 0 || stepOnly;
+    if (aimOn) drawAim(step, aimA);
+    drawGun(drag > 0 || stepOnly ? step : 0, reduced ? 0 : Math.abs(Math.sin(t * 5)), 1, aimOn || nextLoaded >= 0 ? (flying < 0 ? shotCol : nextLoaded) : -1);
+    if (drag > 0 && !finish) drawThumb(drag, 1);
+    if (stepOnly) drawThumb(drag, 1);
+
+    /* juice words beside the action */
+    if (!finish) { juice.show("pop", K.clamp(TX + 70, 60, W - 60), TY + 4, popK, 1.2); juice.show("fast", GUN.x - D * 2.9, GUN.y + D * 0.35, stepOnly ? -1 : t - 2.05, 0.9); }
+    if (stepOnly) { const f = scr.querySelectorAll(".juice")[1]; f.textContent = stepOnly === 1 ? "Normal" : `Fast ×${stepOnly}`; juice.show("fast", GUN.x - D * 2.9, GUN.y + D * 0.35, 0.5, 1); }
+    if (finish === "win") juice.show("clear", W / 2, TOP + D * 3.2, popK - 0.5, 1.6);
+    if (finish === "lose") juice.show("line", W / 2, LINE_Y + 22, t - 2.7, 1.8);
+
+    const left = finish === "win" ? 0.34 : finish === "lose" ? 0.47 : 0.71 - t / 90;
+    fr.timer(left, left * 90);
+    cBub.querySelector("b").textContent = finish === "win" ? (popK > 0.4 ? "86 / 86" : "80 / 86") : !finish && popK > 0.1 ? "34 / 86" : finish ? "52 / 86" : "31 / 86";
+    if (banked) banked(K.seg(t, 4.2, 4.8));
+  });
+})();
+</script>
+</body>
+</html>

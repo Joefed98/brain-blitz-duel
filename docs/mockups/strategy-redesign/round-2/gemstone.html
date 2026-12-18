@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemstone: Strategy redesign round 2 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<script src="../assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Round 2</a><a href="tilt.html">Tilt</a><a href="gemstone.html" aria-current="page">Gemstone</a><a href="coral-pop.html">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a><a href="../index.html">Round 1</a></nav>
+<h1>Gemstone: today’s gems, the full-width board</h1>
+<p class="lede">The full-width board and the goal row under it from round 1, with today’s rendered gems (they shine more) and one slim stats row.</p>
+<h2>Today beside the upgrade</h2>
+<div class="row" id="r1"></div>
+<h2>Notes</h2>
+<ul>
+<li><strong>Today’s gems</strong>, sockets, two-hit ice and treasure chest, exported from the game’s renderer.</li>
+<li><strong>One slim stats row</strong> in the HUD: Score, Ice, Treasure n / 6, Big lines.</li>
+<li><strong>The board grows</strong> into the space that was empty below the goals: cells keep the full width and grow taller (up to 1.25×), and the six goals sit in one row at the bottom.</li>
+<li>The frozen loss and the gold-shower win are on the <a href="finishes.html">Wins and losses</a> page.</li>
+</ul>
+</main>
+<script>
+phones("r1", [
+  { img: "assets/today-shots/gemstone-375x667.webp", size: SIZES[0], label: "Today" },
+  { src: "screens/gemstone.html", size: SIZES[0], label: "Upgrade" },
+  { img: "assets/today-shots/gemstone-390x844.webp", size: SIZES[1], label: "Today" },
+  { src: "screens/gemstone.html", size: SIZES[1], label: "Upgrade" },
+]);
+</script>
+</body>
+</html>

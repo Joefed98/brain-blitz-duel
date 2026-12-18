@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wins and losses: Strategy redesign round 2 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<script src="../assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Round 2</a><a href="tilt.html">Tilt</a><a href="gemstone.html">Gemstone</a><a href="coral-pop.html">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html" aria-current="page">Wins and losses</a><a href="../index.html">Round 1</a></nav>
+<h1>Wins and losses, round 2</h1>
+<p class="lede">The four games’ designed finishes on the round 2 screens, animated and looping.</p>
+<p>Every finish ends on the RUN BANKED plate with the score and its parts.</p>
+<h2>Tilt</h2>
+<p>Win: the marble drops in the last cup with a gold ring. Loss: it tips over a pit’s lip and drops in with a thud as the table dims.</p>
+<div class="row" id="tilt"></div>
+<h2>Gemstone</h2>
+<p>Win: the board cascades into a gold shower. Loss: the board freezes and the gems fade.</p>
+<div class="row" id="gemstone"></div>
+<h2>Coral Pop</h2>
+<p>Win: the last bubbles burst together as the reef clears. Loss: the bubbles grey as the reef reaches the line.</p>
+<div class="row" id="coralpop"></div>
+<h2>Rainbow Bridge</h2>
+<p>Win: the coin rolls into the pot in a burst of gold coins, Captain Joulz cheering. Loss: it clips the island and falls into the cloud sea.</p>
+<div class="row" id="rainbow"></div>
+</main>
+<script>
+phones("tilt", [
+  { src: "screens/tilt.html?finish=win", size: SIZES[0], label: "Win" },
+  { src: "screens/tilt.html?finish=lose", size: SIZES[0], label: "Loss" },
+  { src: "screens/tilt.html?finish=win", size: SIZES[1], label: "Win" },
+  { src: "screens/tilt.html?finish=lose", size: SIZES[1], label: "Loss" },
+]);
+phones("gemstone", [
+  { src: "screens/gemstone.html?finish=win", size: SIZES[0], label: "Win" },
+  { src: "screens/gemstone.html?finish=lose", size: SIZES[0], label: "Loss" },
+  { src: "screens/gemstone.html?finish=win", size: SIZES[1], label: "Win" },
+  { src: "screens/gemstone.html?finish=lose", size: SIZES[1], label: "Loss" },
+]);
+phones("coralpop", [
+  { src: "screens/coralpop.html?finish=win", size: SIZES[0], label: "Win" },
+  { src: "screens/coralpop.html?finish=lose", size: SIZES[0], label: "Loss" },
+  { src: "screens/coralpop.html?finish=win", size: SIZES[1], label: "Win" },
+  { src: "screens/coralpop.html?finish=lose", size: SIZES[1], label: "Loss" },
+]);
+phones("rainbow", [
+  { src: "screens/rainbow.html?finish=win", size: SIZES[0], label: "Win" },
+  { src: "screens/rainbow.html?finish=lose", size: SIZES[0], label: "Loss" },
+  { src: "screens/rainbow.html?finish=win", size: SIZES[1], label: "Win" },
+  { src: "screens/rainbow.html?finish=lose", size: SIZES[1], label: "Loss" },
+]);
+</script>
+</body>
+</html>

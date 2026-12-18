@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gemstone, round 2: today's gems, the board grown</title>
+<link rel="stylesheet" href="../../assets/tokens.css">
+<link rel="stylesheet" href="../../assets/kit.css">
+<style>
+  .goals { position: absolute; z-index: 4; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .goal { height: var(--goal-h, 64px); border-radius: var(--jz-radius-md); background: color-mix(in srgb, var(--jz-surface) 80%, transparent); border: 1px solid var(--jz-line);
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; position: relative; }
+  .goal img { width: 34px; height: 34px; display: block; }
+  .goal b { font: 800 17px/18px var(--jz-font); font-stretch: var(--jz-width-score); font-variant-numeric: tabular-nums; color: var(--jz-text); }
+  .goal.done { border-color: color-mix(in srgb, var(--jz-gold) 70%, transparent); }
+  .goal.done b { color: var(--jz-gold); }
+  .goal.left b { color: var(--jz-text-3); }
+  /* four stats in one slim row: tighter chips, sharing the width */
+  .hud { gap: 5px; padding: 0 8px; }
+  .hud .chip { flex: 1 1 auto; justify-content: center; padding: 0 7px; gap: 4px; min-width: 0; }
+</style>
+<script src="../../assets/kit.js"></script>
+</head>
+<body>
+<div class="scr" id="scr"><canvas class="world" id="c"></canvas></div>
+<script>
+(() => {
+  const finish = K.q("finish", null);
+  const scr = document.getElementById("scr"), canvas = document.getElementById("c");
+  const { ctx, w: W, h: H, dpr } = K.fit(canvas);
+  /* the stats row sits in the HUD (60–108); the board takes the width, and its cells grow taller (up to 1.25×) into
+     whatever height is left, so nothing is left empty under the goals */
+  const COLS = 7, ROWS = 10, GAP = 8, SIDE = 4, TOP = 108 + 4, BOTTOM = 14;
+  const GOALS_H = H > 760 ? 74 : 64;
+  const cellW = Math.floor((W - 2 * SIDE) / COLS);
+  const fitH = (H - TOP - GAP - GOALS_H - BOTTOM) / ROWS;
+  const cellH = Math.floor(K.clamp(fitH, Math.min(cellW, fitH), cellW * 1.25));
+  const cellX = fitH < cellW ? Math.floor(fitH) : cellW;      // a short phone: square cells, as large as the height allows
+  const cell = Math.min(cellX, cellH);
+  const BW = cellX * COLS, BH = cellH * ROWS;
+  const BX = Math.round((W - BW) / 2), BY = TOP + Math.max(0, Math.floor((H - TOP - BOTTOM - BH - GAP - GOALS_H) / 2));
+
+  /* ------------------------------------------------------------- the match-3 engine (seeded) */
+  const rnd = K.rng(finish === "win" ? 12 : finish === "lose" ? 31 : 5);
+  let nextId = 1;
+  const newGem = (t) => ({ id: nextId++, t });
+  const board = [...Array(ROWS)].map(() => new Array(COLS).fill(null));
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    let t; do { t = Math.floor(rnd() * 6); } while ((c >= 2 && board[r][c - 1].t === t && board[r][c - 2].t === t) || (r >= 2 && board[r - 1][c].t === t && board[r - 2][c].t === t));
+    board[r][c] = newGem(t);
+  }
+  board[3][2] = newGem(6);                          // the treasure chest
+  /* today's two-hit ice (matchupRev 13): 2 whole, 1 cracked; a clear next to or under it takes one hit */
+  const ice = new Map([["6,1", 2], ["6,5", 2], ["7,3", 1], ["8,0", 2], ["8,6", 1], ["5,3", 2], ["9,2", 2], ["9,4", 1], ["4,0", 2]]);
+  const matches = (b) => {
+    const hit = new Set(), runs = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS;) { let e = c; while (e + 1 < COLS && b[r][e + 1] && b[r][c] && b[r][e + 1].t === b[r][c].t && b[r][c].t < 6) e++; if (e - c >= 2) { runs.push(e - c + 1); for (let k = c; k <= e; k++) hit.add(r + "," + k); } c = e + 1; }
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS;) { let e = r; while (e + 1 < ROWS && b[e + 1][c] && b[r][c] && b[e + 1][c].t === b[r][c].t && b[r][c].t < 6) e++; if (e - r >= 2) { runs.push(e - r + 1); for (let k = r; k <= e; k++) hit.add(k + "," + c); } r = e + 1; }
+    return { hit, runs };
+  };
+  const swapIn = (b, a, z) => { const x = b[a[0]][a[1]]; b[a[0]][a[1]] = b[z[0]][z[1]]; b[z[0]][z[1]] = x; };
+  const bestSwap = (prefer) => {
+    let best = null, bs = -1;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
+      const a = [r, c], z = [r + dr, c + dc]; if (z[0] >= ROWS || z[1] >= COLS) continue;
+      if (board[r][c].t === 6 || board[z[0]][z[1]].t === 6) continue;
+      swapIn(board, a, z); const m = matches(board); swapIn(board, a, z);
+      if (!m.hit.size) continue;
+      let s = m.hit.size * 10 + rnd() * 9;
+      if (prefer !== undefined) { const types = [...m.hit].map((k) => { const [rr, cc] = k.split(",").map(Number); return (rr === a[0] && cc === a[1]) ? board[z[0]][z[1]].t : (rr === z[0] && cc === z[1]) ? board[a[0]][a[1]].t : board[rr][cc].t; }); if (types.includes(prefer)) s += 100; }
+      if (s > bs) { bs = s; best = [a, z]; }
+    }
+    return best;
+  };
+  const snap = (b) => { const out = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (b[r][c]) out.push({ id: b[r][c].id, t: b[r][c].t, r, c, fr: r, fc: c }); return out; };
+
+  /* goals: six colours, counts mid-run; they tick down as gems of their colour clear */
+  let counts = finish === "win" ? [0, 0, 3, 0, 0, 0] : finish === "lose" ? [7, 0, 12, 4, 0, 9] : [14, 6, 9, 22, 4, 17];
+  const phases = []; let T = 0;
+  const stats = finish === "win" ? { score: 176, ice: 1, treasure: 6, big: 7 } : finish === "lose" ? { score: 88, ice: 6, treasure: 2, big: 2 } : { score: 51, ice: 9, treasure: 0, big: 1 };
+  stats.ice = ice.size;
+  const pushP = (kind, dur, data) => { phases.push({ kind, t0: T, dur, stats: { ...stats }, ...data }); T += dur; };
+  const moves = finish === "win" ? 1 : finish === "lose" ? 1 : 7;
+  for (let m = 0; m < moves; m++) {
+    const sw = bestSwap(finish === "win" ? 2 : m === 1 ? 4 : undefined);
+    pushP("idle", m === 0 ? 0.7 : 0.55, { gems: snap(board), counts: counts.slice(), ice: new Map(ice), hint: sw });
+    const before = snap(board); swapIn(board, sw[0], sw[1]);
+    const gs = before.map((g) => ({ ...g }));
+    for (const g of gs) { if (g.r === sw[0][0] && g.c === sw[0][1]) { g.r = sw[1][0]; g.c = sw[1][1]; } else if (g.r === sw[1][0] && g.c === sw[1][1]) { g.r = sw[0][0]; g.c = sw[0][1]; } }
+    pushP("swap", 0.22, { gems: gs, counts: counts.slice(), ice: new Map(ice) });
+    let depth = 0;
+    for (;;) {
+      const mm = matches(board); if (!mm.hit.size) break; depth++;
+      const dying = new Set([...mm.hit].map((k) => { const [r, c] = k.split(",").map(Number); return board[r][c].id; }));
+      const ctr = [...mm.hit].map((k) => k.split(",").map(Number)).reduce((a, [r, c]) => [a[0] + r / mm.hit.size, a[1] + c / mm.hit.size], [0, 0]);
+      const word = depth >= 2 ? `Cascade ×${depth}` : Math.max(...mm.runs) >= 5 ? "Line of 5" : Math.max(...mm.runs) === 4 ? "Line of 4" : null;
+      pushP("clear", 0.3, { gems: snap(board), dying, counts: counts.slice(), ice: new Map(ice), word, ctr });
+      for (const k of mm.hit) { const [r, c] = k.split(",").map(Number); const t = board[r][c].t; counts[t] = Math.max(0, counts[t] - 1); board[r][c] = null; if (ice.has(k)) { if (ice.get(k) > 1) ice.set(k, 1); else { ice.delete(k); stats.ice--; } } }
+      stats.score += mm.hit.size * 3 + (depth - 1) * 4; if (Math.max(...mm.runs) >= 4) stats.big++;
+      const moved = [];
+      for (let c = 0; c < COLS; c++) {
+        let wr = ROWS - 1;
+        for (let r = ROWS - 1; r >= 0; r--) if (board[r][c]) { const g = board[r][c]; board[r][c] = null; board[wr][c] = g; moved.push({ id: g.id, t: g.t, r: wr, c, fr: r, fc: c }); wr--; }
+        for (let k = 0; wr >= 0; wr--, k++) { const g = newGem(Math.floor(rnd() * 6)); board[wr][c] = g; moved.push({ id: g.id, t: g.t, r: wr, c, fr: -1 - k, fc: c }); }
+      }
+      pushP("fall", 0.34, { gems: moved, counts: counts.slice(), ice: new Map(ice) });
+    }
+  }
+  const last = { gems: snap(board), counts: counts.slice(), ice: new Map(ice), stats: { ...stats } };
+  const PLAY_END = T;
+  const LOOP = finish ? 9 : T + 0.8;
+  document.documentElement.dataset.playEnd = PLAY_END.toFixed(2);
+
+  /* ------------------------------------------------------------- the scene (painted once) */
+  const bg = document.createElement("canvas"); bg.width = W * dpr; bg.height = H * dpr;
+  {
+    const g = bg.getContext("2d"); g.scale(dpr, dpr);
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#1c1240"); gr.addColorStop(0.55, "#120b2a"); gr.addColorStop(1, "#08060f");
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const halo = g.createRadialGradient(W * 0.5, BY + BH * 0.35, 0, W * 0.5, BY + BH * 0.35, Math.max(W, H) * 0.7);
+    halo.addColorStop(0, "rgba(142,128,255,0.28)"); halo.addColorStop(1, "rgba(142,128,255,0)"); g.fillStyle = halo; g.fillRect(0, 0, W, H);
+    /* velvet folds: long soft vertical bands */
+    for (let i = 0; i < 9; i++) { const x = (i / 8) * W, b = g.createLinearGradient(x - 40, 0, x + 40, 0); b.addColorStop(0, "rgba(0,0,0,0)"); b.addColorStop(0.5, i % 2 ? "rgba(0,0,0,0.18)" : "rgba(190,170,255,0.05)"); b.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = b; g.fillRect(x - 40, 0, 80, H); }
+    /* the board's bed: a soft lit well, no frame line */
+    g.save(); g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 24; g.shadowOffsetY = 8;
+    g.fillStyle = "#140d2c"; g.beginPath(); g.roundRect(BX - 5, BY - 5, BW + 10, BH + 10, 14); g.fill(); g.restore();
+    const sr = K.rng(77);
+    for (let i = 0; i < 70; i++) { const x = sr() * W, y = sr() * H, rr = 0.4 + sr() * 1.1; g.fillStyle = `rgba(230,220,255,${0.25 + sr() * 0.5})`; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
+  }
+  /* today's velvet sockets, drawn once the images are in */
+  const paintSockets = () => {
+    const g = bg.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) g.drawImage(SOCK[(r + c) % 2], BX + c * cellX, BY + r * cellH, cellX, cellH);
+  };
+  const dust = [...Array(36)].map((_, i) => { const r = K.rng(200 + i); return [r() * W, r() * H, 0.6 + r() * 1.6, 0.2 + r() * 0.6, r() * 6]; });
+  const chest = K.img("../../assets/matchup-chest.webp");
+  const GEM = [0, 1, 2, 3, 4, 5].map((k) => K.img(`../assets/today/gem-${k}.webp`));
+  const SOCK = [0, 1].map((k) => K.img(`../assets/today/socket-${k}.webp`));
+  const ICE = [K.img("../assets/today/ice-cracked.webp"), K.img("../assets/today/ice.webp")];
+  Promise.all([...SOCK].map((i) => i.decode().catch(() => {}))).then(paintSockets);
+  /* a gem greyed (frozen) or turned gold (the win), from today's image */
+  const tintCache = new Map();
+  const tinted = (t, grey, gold) => {
+    const key = `${t}:${grey}:${gold}`; if (tintCache.has(key)) return tintCache.get(key);
+    const im = GEM[t]; if (!im.complete || !im.naturalWidth) return im;
+    const cv = document.createElement("canvas"); cv.width = cv.height = 192; const g = cv.getContext("2d");
+    g.filter = grey ? `grayscale(${grey}) brightness(${1 - 0.25 * grey}) contrast(${1 - 0.3 * grey})` : gold ? `sepia(${gold}) saturate(${1 + 2.5 * gold}) hue-rotate(${-8 * gold}deg) brightness(${1 + 0.18 * gold})` : "none";
+    g.drawImage(im, 0, 0, 192, 192); tintCache.set(key, cv); return cv;
+  };
+
+  /* ------------------------------------------------------------- the frame, the goals */
+  const fr = K.frame(scr, { name: "Gemstone", best: 168 });
+  const cScore = K.chip(fr.hud, "Score", "51"), cIce = K.chip(fr.hud, "Ice", "9"), cTre = K.chip(fr.hud, "Treasure", "0 / 6"), cBig = K.chip(fr.hud, "Big lines", "1");
+  scr.style.setProperty("--goal-h", GOALS_H + "px");
+  const goalsEl = document.createElement("div"); goalsEl.className = "goals";
+  Object.assign(goalsEl.style, { left: BX + "px", width: BW + "px", top: BY + BH + GAP + "px" });
+  scr.appendChild(goalsEl);
+  const GEM_NAMES = ["Citrine", "Ruby", "Sapphire", "Emerald", "Amethyst", "Rose"];
+  const goalEls = GEM_NAMES.map((name, i) => {
+    const d = document.createElement("div"); d.className = "goal"; d.setAttribute("aria-label", name);
+    const cv = document.createElement("img"); cv.src = `../assets/today/gem-${i}.webp`; cv.alt = "";
+    const b = document.createElement("b"); d.append(cv, b); goalsEl.appendChild(d); return { d, b, cv, shown: -1, bump: -9 };
+  });
+  const juice = K.juiceLayer(scr);
+  juice.add("w", "");
+  const banked = finish ? K.banked(scr, finish === "win"
+    ? { why: "All six goals, the board cleared", score: 192, parts: "Gems 104, treasure 36, goals 36, ice 8, big lines 8" }
+    : { why: "Time up, two goals of six", score: 97, parts: "Gems 61, treasure 12, goals 12, ice 6, big lines 6", loss: true }) : null;
+
+  /* ------------------------------------------------------------- drawing */
+  const px = (c) => BX + c * cellX + cellX / 2, py = (r) => BY + r * cellH + cellH / 2;
+  /* today's ice over a cell: whole (2 hits left) or cracked (1) */
+  const drawIce = (r, c, a, hits = 2) => {
+    const im = ICE[hits >= 2 ? 1 : 0]; if (!im.complete) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.drawImage(im, BX + c * cellX, BY + r * cellH, cellX, cellH); ctx.restore();
+  };
+  const drawGem = (t, x, y, s = 1, a = 1, grey = 0, gold = 0) => {
+    ctx.save(); ctx.globalAlpha = a;
+    if (t === 6) { const z = cell * 0.9 * s; if (chest.complete) ctx.drawImage(chest, x - z / 2, y - z / 2, z, z); }
+    else { const im = tinted(t, Math.round(grey * 10) / 10, Math.round(gold * 10) / 10), z = cell * 0.9 * s; ctx.drawImage(im, x - z / 2, y - z / 2, z, z); }
+    ctx.restore();
+  };
+
+  K.run((t0) => {
+    const t = K.frozen !== null ? t0 : t0 % LOOP;
+    ctx.drawImage(bg, 0, 0, W, H);
+    for (const [x, y, r, sp, ph] of dust) { const yy = (y - (K.reduced ? 0 : t * sp * 8)) % H; ctx.fillStyle = `rgba(210,200,255,${0.15 + 0.15 * Math.sin(t * sp * 2 + ph)})`; ctx.beginPath(); ctx.arc(x, yy < 0 ? yy + H : yy, r, 0, 7); ctx.fill(); }
+    let P = phases.find((p) => t >= p.t0 && t < p.t0 + p.dur) || { kind: "end", ...last, t0: PLAY_END, dur: 1 };
+    const k = K.clamp((t - P.t0) / P.dur, 0, 1);
+    const e = t - PLAY_END;
+
+    /* finish states */
+    const winK = finish === "win" ? K.seg(e, 0.1, 2.2) : 0;
+    const frost = finish === "lose" ? K.ease(K.seg(e, 0, 1.6)) : 0;
+
+    ctx.save(); ctx.beginPath(); ctx.rect(BX - 6, BY - 6, BW + 12, BH + 12); ctx.clip();
+    for (const [key, hits] of P.ice) { const [r, c] = key.split(",").map(Number); drawIce(r, c, finish === "win" ? 1 - K.seg(e, 0.2, 1.2) : 1, hits); }
+    for (const g of P.gems) {
+      let r = g.r, c = g.c, s = 1, a = 1;
+      if (P.kind === "swap") { r = K.lerp(g.fr, g.r, K.ease(k)); c = K.lerp(g.fc, g.c, K.ease(k)); }
+      if (P.kind === "fall") { const u = K.clamp(k * 1.15, 0, 1); r = K.lerp(g.fr, g.r, u * u); }
+      if (P.kind === "clear" && P.dying.has(g.id)) { s = k < 0.35 ? 1 + 0.18 * (k / 0.35) : 1.18 * (1 - K.ease((k - 0.35) / 0.65)); a = 1 - K.seg(k, 0.7, 1); }
+      if (P.kind === "idle" && P.hint && !K.reduced) { const on = (g.r === P.hint[0][0] && g.c === P.hint[0][1]) || (g.r === P.hint[1][0] && g.c === P.hint[1][1]); if (on && k > 0.4) s = 1 + 0.06 * Math.sin((k - 0.4) * 18); }
+      let gold = 0, grey = 0;
+      if (finish === "win" && e > 0) {
+        const d = Math.hypot(r - ROWS / 2, c - COLS / 2) / 6.5, local = K.seg(winK, d * 0.5, d * 0.5 + 0.25);
+        gold = local; const pop = K.seg(winK, d * 0.5 + 0.25, d * 0.5 + 0.45); s *= 1 + 0.15 * pop - pop * 1.15; a *= 1 - pop;
+      }
+      if (frost > 0) { grey = frost; a *= 1 - 0.62 * frost; }
+      if (s > 0.02) drawGem(g.t, px(c), py(r), s, a, grey, gold);
+      if (P.kind === "clear" && P.dying.has(g.id) && k > 0.3 && !K.reduced) {
+        for (let i = 0; i < 6; i++) { const ang = i * 1.047 + g.id, d = cell * 0.25 + k * cell * 0.5; ctx.fillStyle = `rgba(255,255,255,${0.9 * (1 - k)})`; ctx.beginPath(); ctx.arc(px(c) + Math.cos(ang) * d, py(r) + Math.sin(ang) * d, 2.2 * (1 - k) + 0.6, 0, 7); ctx.fill(); }
+      }
+    }
+    if (finish === "win" && e > 1) {
+      const ga = 0.4 * K.ease(K.seg(e, 1.0, 2.0)), gg = ctx.createRadialGradient(W / 2, BY + BH / 2, 0, W / 2, BY + BH / 2, BH * 0.62);
+      gg.addColorStop(0, `rgba(255,214,120,${ga})`); gg.addColorStop(1, "rgba(255,214,120,0)"); ctx.fillStyle = gg; ctx.fillRect(BX, BY, BW, BH);
+    }
+    ctx.restore();
+    /* win: the gold shower falls through the whole screen */
+    if (finish === "win" && e > 0.3 && !K.reduced) {
+      for (let i = 0; i < 90; i++) {
+        const r = K.rng(900 + i), x0 = BX + r() * BW, y0 = BY + r() * BH, born = 0.3 + (Math.hypot((y0 - BY) / cell - ROWS / 2, (x0 - BX) / cell - COLS / 2) / 6.5) * 1.1;
+        const age = e - born; if (age < 0 || age > 2.4) continue;
+        const x = x0 + Math.sin(age * 3 + i) * 10 + (r() - 0.5) * age * 40, y = y0 - 40 * age + 260 * age * age;
+        const sz = 3 + r() * 4, spin = Math.abs(Math.cos(age * 6 + i));
+        ctx.save(); ctx.translate(x, y); ctx.scale(spin * 0.9 + 0.1, 1); ctx.globalAlpha = 1 - K.seg(age, 1.6, 2.4);
+        const cg = ctx.createLinearGradient(-sz, -sz, sz, sz); cg.addColorStop(0, "#fff2c0"); cg.addColorStop(0.5, "#e6b23c"); cg.addColorStop(1, "#8a5a10");
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, sz, 0, 7); ctx.fill(); ctx.restore();
+      }
+    }
+    /* lose: frost creeps in from the board's edges */
+    if (frost > 0) {
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const edge = Math.min(r, c, ROWS - 1 - r, COLS - 1 - c) / 3.5, a = K.seg(frost, edge * 0.6, edge * 0.6 + 0.4);
+        if (a > 0) drawIce(r, c, a * 0.9);
+      }
+    }
+
+    /* the stats row */
+    const st = P.stats || last.stats;
+    cScore.querySelector("b").textContent = String(st.score); cIce.querySelector("b").textContent = String(st.ice);
+    cTre.querySelector("b").textContent = `${st.treasure} / 6`; cBig.querySelector("b").textContent = String(st.big);
+    /* goals: icons with their counts, ticking down; a tick in gold once met */
+    const cs = P.counts;
+    goalEls.forEach((G, i) => {
+      const v = cs[i];
+      if (v !== G.shown) { G.bump = G.shown >= 0 ? t : -9; G.shown = v; G.b.textContent = v === 0 ? "✓" : String(v); G.d.classList.toggle("done", v === 0); }
+      const b = K.reduced ? 0 : K.seg(t - G.bump, 0, 0.35);
+      const sc = b > 0 && b < 1 ? 1 + 0.25 * Math.sin(b * Math.PI) : 1;
+      G.b.style.transform = `scale(${sc})`; G.cv.style.transform = `scale(${sc})`;
+      G.d.classList.toggle("left", finish === "lose" && e > 0.8 && v > 0);
+      G.d.style.opacity = finish === "lose" && e > 0.8 && v > 0 ? "0.75" : "1";
+    });
+    if (P.kind === "clear" && P.word) juice.show("w", K.clamp(px(P.ctr[1]), 56, W - 56), Math.max(py(0) + 30, py(P.ctr[0]) - cell * 0.6), k * 0.9, 1.1);
+    else if (P.kind === "fall" && phases[phases.indexOf(P) - 1]?.word) { const Q = phases[phases.indexOf(P) - 1]; juice.show("w", K.clamp(px(Q.ctr[1]), 56, W - 56), Math.max(py(0) + 30, py(Q.ctr[0]) - cell * 0.6), 0.27 + k * 0.34, 1.1); }
+    else juice.show("w", 0, 0, -1);
+    const wq = scr.querySelector(".juice"); const PW = P.word || phases[phases.indexOf(P) - 1]?.word; if (PW) wq.textContent = PW;
+
+    const left = finish === "win" ? 0.41 : finish === "lose" ? K.clamp((PLAY_END + 0.1 - t) / 90, 0, 1) : 0.66 - t / 90;
+    fr.timer(left, left * 90);
+    if (banked) banked(K.seg(e, 2.5, 3.1));
+  });
+})();
+</script>
+</body>
+</html>

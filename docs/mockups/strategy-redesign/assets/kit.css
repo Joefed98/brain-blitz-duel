@@ -1,0 +1,73 @@
+/* Strategy redesign mockups: the shared game frame (chrome on tokens only; the worlds are drawn in each screen). */
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--screen-edge);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.scr { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+.scr > canvas.world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The game header (Polish 2's one 60 px header), with the timer bar along its foot. */
+.gf-head {
+  position: absolute; left: 0; right: 0; top: 0; height: 60px; z-index: 5;
+  display: flex; align-items: center; gap: 12px; padding: 0 4px 0 16px;
+  background: color-mix(in srgb, var(--jz-bg) 92%, transparent);
+  box-sizing: border-box;
+}
+.gf-name { flex: 1; min-width: 0; }
+.gf-name b { display: block; font: var(--jz-type-heading); font-stretch: var(--jz-width-title); letter-spacing: 0.2px; white-space: nowrap; }
+.gf-name span { display: flex; align-items: center; gap: 6px; font: var(--jz-type-caption); color: var(--jz-text-3); }
+.gf-name span i { width: 7px; height: 7px; background: var(--group-strategy); transform: rotate(45deg); display: inline-block; }
+.gf-best { text-align: right; }
+.gf-best small { display: block; font: var(--jz-type-caption); color: var(--jz-text-3); }
+.gf-best b { font: 800 20px/22px var(--jz-font); font-stretch: var(--jz-width-score); font-variant-numeric: tabular-nums; }
+.gf-more { width: 44px; height: 44px; display: grid; place-items: center; color: var(--jz-text-3); font: 800 20px/1 var(--jz-font); }
+.gf-timer { position: absolute; left: 16px; right: 16px; bottom: 0; height: 4px; border-radius: 2px; background: var(--jz-surface-2); overflow: hidden; }
+.gf-timer i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--jz-timer-1); }
+
+/* The HUD row: status chips above the world, never over it. */
+.hud {
+  position: absolute; left: 0; right: 0; top: 60px; height: 48px; z-index: 4;
+  display: flex; align-items: center; gap: 8px; padding: 0 12px; box-sizing: border-box;
+}
+.chip {
+  height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--jz-surface) 88%, transparent); border: 1px solid var(--jz-line);
+  font: var(--jz-type-caption); color: var(--jz-text-3); white-space: nowrap; box-sizing: border-box;
+}
+.chip b { font: 800 15px/1 var(--jz-font); color: var(--jz-text); font-variant-numeric: tabular-nums; }
+.chip.gold { border-color: color-mix(in srgb, var(--jz-gold) 55%, transparent); }
+.chip.gold b, .chip b.gold { color: var(--jz-gold); }
+.chip b.red { color: var(--jz-red); }
+.chip b.good { color: var(--jz-win); }
+.hud .grow { flex: 1; }
+
+/* Juice words: small, beside the action, never a banner. */
+.juice {
+  position: absolute; z-index: 6; pointer-events: none; transform: translate(-50%, -50%);
+  font: 800 15px/1 var(--jz-font); font-stretch: var(--jz-width-title); letter-spacing: 0.4px; color: var(--jz-gold);
+  text-shadow: 0 1px 0 var(--jz-bg), 0 0 3px var(--jz-bg), 0 0 10px var(--jz-bg); white-space: nowrap;
+}
+
+/* The finish: every run ends on RUN BANKED, a plate low on the screen once the moment has played. */
+.banked {
+  position: absolute; left: 16px; right: 16px; bottom: 24px; z-index: 8;
+  background: var(--jz-surface); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  padding: 14px 18px 16px; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 12px;
+  opacity: 0; transform: translateY(24px);
+}
+.banked::before { content: ""; position: absolute; left: 14px; right: 0; top: 0; height: 3px; background: var(--jz-gold-metal); }
+.banked.loss::before { background: var(--jz-surface-2); }
+.banked .tag { grid-column: 1 / -1; font: var(--jz-type-caption); letter-spacing: 1.6px; text-transform: uppercase; color: var(--jz-gold); }
+.banked.loss .tag { color: var(--jz-text-2); }
+.banked .why { font: var(--jz-type-label); color: var(--jz-text-2); }
+.banked .score { font: 800 32px/34px var(--jz-font); font-stretch: var(--jz-width-score); font-variant-numeric: tabular-nums; }
+.banked .parts { grid-column: 1 / -1; font: var(--jz-type-caption); color: var(--jz-text-3); }
+
+.dim { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--jz-bg); opacity: 0; }

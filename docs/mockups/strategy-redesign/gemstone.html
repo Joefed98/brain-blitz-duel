@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemstone: Strategy redesign (mockups only)</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/gallery.css">
+<script src="assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Overview</a><a href="tilt.html">Tilt</a><a href="gemstone.html" aria-current="page">Gemstone</a><a href="coral-pop.html">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a></nav>
+<h1>Gemstone: the board and six goals</h1>
+<p class="lede">The board as large as the width allows (7 × 10, 51–54 px a cell), and under it one row of the six goals: each a cut gem with its count, ticking down as gems of that colour clear, with a gold tick once it’s met. Nothing else on the screen: the Score, Goals, Next drops, Ice, Treasure and Big lines rows are gone (the answer reveal keeps every part).</p>
+<h2>375 × 667 and 390 × 844</h2>
+<div class="row" id="r1"></div>
+<h2>Notes</h2>
+<ul>
+<li>The gems are cut in code: alternate light and dark facets, a lit table, a softbox glint. Each colour keeps its own shape (star, square, triangle, diamond, round, hexagon), so colour is never the only signal.</li>
+<li>A count bumps as it ticks down; a met goal turns its count into a gold tick and its border gold.</li>
+<li>On taller phones the board and goals sit together a little above the middle, and the lit velvet fills round them.</li>
+</ul>
+
+</main>
+<script>
+phones("r1", [
+  { img: "assets/today-matchup.webp", size: SIZES[0], label: "Today" },
+  { src: "screens/gemstone.html", size: SIZES[0], label: "Redesign" },
+  { src: "screens/gemstone.html", size: SIZES[1], label: "Redesign" },
+]);
+</script>
+</body>
+</html>
