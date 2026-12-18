@@ -86,7 +86,7 @@ function TiltButton({ status, onTap }: { status: TiltStatus; onTap: () => void }
       }}
       aria-pressed={on}
       aria-label={on ? "Tilt steering on: tap to turn it off" : "Steer by tilting the phone"}
-      className="absolute right-0 top-0 z-10 flex items-start justify-end px-2 pt-1"
+      className="absolute right-0 top-0 z-10 flex items-start justify-end pr-2.5 pl-2 pt-2"
       style={{ minHeight: 44, minWidth: 88, background: "transparent" }}
     >
       {/* The gallery's TILT pill at the strip's right end (a 44 px target round a 26 px pill). */}

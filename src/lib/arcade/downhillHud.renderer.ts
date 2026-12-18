@@ -14,7 +14,7 @@ import { downhillBeat, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, type Downhi
 export const DH_HUD_W = 390;
 export const DH_HUD_H = 720;
 /** Where the strip's right end stops (the stage's TILT button sits right of it). */
-export const DH_HUD_TILT_W = 86;
+export const DH_HUD_TILT_W = 66;
 /** The hint chip's middle (the gallery's: 132 px under the world's top on a 390-wide phone). */
 export const DH_HUD_HINT_Y = 132;
 const FONT = "Archivo, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
