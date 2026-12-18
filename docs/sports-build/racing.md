@@ -101,7 +101,8 @@ the checks prove it leaves replays identical. No legacy fixture was needed (none
 | no-side-effect-imports-check | pass |
 | ci-shards-check | pass |
 | battery-check | pass (`src/lib/battery.ts` gained the optional `keepMs`) |
-| replay-check, reveal-score-check | not in this repo (no such scripts) |
+| reveal-score-check | pass (32.6 s, final tree) |
+| replay-check | 19 of 14,856 fail, all "no stored run on the revision rooms stamp today" for 19 other games (none Apex); the identical 19 fail on main bf811eed, so not from this build |
 
 ## Decisions taken without Joe
 
