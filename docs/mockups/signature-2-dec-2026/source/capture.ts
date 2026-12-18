@@ -9,6 +9,7 @@
  * 2. Starts the gallery's own Vite server (vite.config.mjs, port 5193) and draws every frame of `games/<id>.page.ts` in
  *    the pre-installed Chromium at 390 × 844, 2× (`<id>/frames/<frame>.webp`), running the picture checks on each.
  * 3. Records the 8 s clip of the signature at 390 × 844, 30 fps (`<id>/clip.mp4`, ffmpeg).
+ * --size=375x667 draws the frames and sheet at that size instead (no clip).
  * 4. Builds the sheet (`<id>/sheet-390x844.png`, sheet.html: today, new and the levels, 390 × 844 frames at 1×) and
  *    writes `<id>/checks.json`.
  */
@@ -31,6 +32,10 @@ const games = args.filter((a) => !a.startsWith("--"));
 const list = games.length ? games : [...ALL];
 const frames = opt("frames")?.split(",") ?? FRAMES;
 const PORT = 5193;
+/** --size=375x667: the frames and sheet at another phone size (frames-<w>x<h>/, sheet-<w>x<h>.png, checks-<w>x<h>.json; no clip). */
+const [SW, SH] = (opt("size") ?? "390x844").split("x").map(Number) as [number, number];
+const BASE = SW === 390 && SH === 844;
+const SUF = BASE ? "" : `-${SW}x${SH}`;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const PAGE = `${ORIGIN}/docs/mockups/signature-2-dec-2026/source/page.html`;
 
@@ -72,19 +77,19 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 try {
   for (const g of list) {
     const out = join(GALLERY, g);
-    mkdirSync(join(out, "frames"), { recursive: true });
+    mkdirSync(join(out, `frames${SUF}`), { recursive: true });
     const checks: Record<string, Check[]> = {};
     if (!flag("no-frames")) {
       for (const f of frames) {
-        const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+        const page = await browser.newPage({ viewport: { width: SW, height: SH }, deviceScaleFactor: 2 });
         const errors: string[] = [];
         page.on("pageerror", (e) => errors.push(String(e)));
         page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-        await page.goto(`${PAGE}?game=${g}&frame=${f}`);
+        await page.goto(`${PAGE}?game=${g}&frame=${f}&w=${SW}&h=${SH}`);
         await page.waitForFunction(() => window.__done || window.__error, null, { timeout: 120_000 });
         const err = await page.evaluate(() => window.__error ?? null);
         if (err) throw new Error(`${g} ${f}: ${err}`);
-        const png = join(out, "frames", `${f}.png`);
+        const png = join(out, `frames${SUF}`, `${f}.png`);
         await page.screenshot({ path: png });
         const m = await page.evaluate(() => {
           const texts = window.__texts ?? [];
@@ -105,13 +110,20 @@ try {
           const x = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
           const colours = new Set<number>();
           for (let i = 0; i < x.length; i += 4 * 97) colours.add((x[i]! >> 4) * 256 + (x[i + 1]! >> 4) * 16 + (x[i + 2]! >> 4));
-          return { texts: [...texts, ...dom], cut, targets, colours: colours.size };
+          // Anything drawn or laid out past the phone's edge, and the phone's own size.
+          const ph = document.getElementById("phone")!.getBoundingClientRect();
+          const out = [...document.querySelectorAll<HTMLElement>("#phone .ui *")]
+            .filter((el) => el.textContent!.trim() || el.dataset.target)
+            .map((el) => ({ el, r: el.getBoundingClientRect() }))
+            .filter(({ r }) => r.width > 0 && (r.left < ph.left - 1 || r.right > ph.right + 1 || r.top < ph.top - 1 || r.bottom > ph.bottom + 1))
+            .map(({ el }) => el.textContent!.trim().slice(0, 30) || el.dataset.target!);
+          return { texts: [...texts, ...dom], cut: [...cut, ...out.map((t) => `${t} (off the phone)`)], targets, colours: colours.size, phone: { w: ph.width, h: ph.height, cw: c.width, ch: c.height } };
         });
         const small = m.texts.filter((t) => t.text.trim() && t.px < 9.95);
         const dots = m.texts.filter((t) => /…|\.\.\./.test(t.text));
         const tiny = m.targets.filter((t) => t.w < 44 || t.h < 44);
         checks[f] = [
-          { name: "frame-size", pass: true, detail: "390 × 844 at 2×" },
+          { name: "frame-size", pass: Math.round(m.phone.w) === SW && Math.round(m.phone.h) === SH && m.phone.cw === SW * 2, detail: `phone ${m.phone.w} × ${m.phone.h}, world ${m.phone.cw / 2} wide, at 2×` },
           { name: "text-10px-floor", pass: small.length === 0, detail: small.length ? small.slice(0, 5).map((t) => `${t.text}@${t.px.toFixed(1)}`).join(", ") : `${m.texts.length} texts` },
           { name: "no-ellipsis", pass: dots.length === 0, detail: dots.map((t) => t.text).join(", ") || undefined },
           { name: "no-cut-text", pass: m.cut.length === 0, detail: m.cut.join(", ") || undefined },
@@ -128,7 +140,7 @@ try {
       }
     }
     /* 3. the clip */
-    if (!flag("no-clip")) {
+    if (!flag("no-clip") && BASE) {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
       await page.goto(`${PAGE}?game=${g}&frame=clip&t=0`);
       await page.waitForFunction(() => window.__done || window.__error, null, { timeout: 120_000 });
@@ -152,13 +164,13 @@ try {
     /* 4. the sheet and checks */
     if (!flag("no-sheet")) {
       const page = await browser.newPage({ viewport: { width: 1800, height: 1000 }, deviceScaleFactor: 1 });
-      await page.goto(`${ORIGIN}/docs/mockups/signature-2-dec-2026/source/sheet.html?game=${g}`);
+      await page.goto(`${ORIGIN}/docs/mockups/signature-2-dec-2026/source/sheet.html?game=${g}&w=${SW}&h=${SH}`);
       await page.waitForFunction(() => (window as unknown as { __done?: boolean }).__done, null, { timeout: 60_000 });
-      await page.locator("#sheet").screenshot({ path: join(out, "sheet-390x844.png") });
+      await page.locator("#sheet").screenshot({ path: join(out, `sheet-${SW}x${SH}.png`) });
       await page.close();
       console.log(`${g} sheet`);
     }
-    if (!flag("no-frames") && frames.length === FRAMES.length) writeFileSync(join(out, "checks.json"), JSON.stringify(checks, null, 1) + "\n");
+    if (!flag("no-frames") && frames.length === FRAMES.length) writeFileSync(join(out, `checks${SUF}.json`), JSON.stringify(checks, null, 1) + "\n");
   }
 } finally {
   await browser.close();

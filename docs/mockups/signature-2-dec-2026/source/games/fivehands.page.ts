@@ -92,10 +92,15 @@ function state(d: Draft, T: number, extra: Record<string, unknown> = {}, full = 
 
 /* ------------------------------------------------------------------ drawing */
 
+let F11 = 11;
+
 function world(p: Phone, fn: (ctx: CanvasRenderingContext2D) => void): void {
   const ctx = p.ctx;
   ctx.save();
-  ctx.scale(p.size.width / W, p.size.height / H);
+  const sx = p.size.width / W, sy = p.size.height / H;
+  ctx.scale(sx, sy);
+  // On a smaller phone the world shrinks; an 11 px label is kept at 10 px or more on screen (unchanged at 390 × 844).
+  F11 = Math.max(11, Math.ceil((10.2 / Math.sqrt(sx * sy)) * 10) / 10);
   fn(ctx);
   ctx.restore();
 }
@@ -243,7 +248,7 @@ function base(p: Phone, d: Draft, T: number, o: { hot?: { row: number; slot: num
           padlock(ctx, b.x + ROW_CARD_W / 2, b.y + 34);
           ctx.save();
           ctx.fillStyle = "rgba(246,235,208,0.9)";
-          ctx.font = `800 11px ${CARD_FONT}`;
+          ctx.font = `800 ${F11}px ${CARD_FONT}`;
           ctx.textAlign = "center";
           ctx.fillText(`OPENS T${o.lock!.until + 1}`, b.x + ROW_CARD_W / 2, b.y + 68);
           ctx.restore();
@@ -447,7 +452,7 @@ function rivalPanel(ctx: CanvasRenderingContext2D, r: Draft, T: number): number 
       ctx.fillStyle = "#f6efe0";
       ctx.fill();
       ctx.fillStyle = isRed(c) ? "#c4283a" : "#1d1d24";
-      ctx.font = `900 11px ${CARD_FONT}`;
+      ctx.font = `900 ${F11}px ${CARD_FONT}`;
       ctx.textAlign = "center";
       ctx.fillText(RANK_LABELS[rankOf(c)]!, x + cw / 2, y + ch / 2 + 1);
       if (ri === last.row && k === last.slot) {
@@ -464,7 +469,7 @@ function rivalPanel(ctx: CanvasRenderingContext2D, r: Draft, T: number): number 
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
-  ctx.font = `800 11px ${CARD_FONT}`;
+  ctx.font = `800 ${F11}px ${CARD_FONT}`;
   ctx.fillStyle = "rgba(246,235,208,0.85)";
   ctx.textAlign = "center";
   ctx.fillText(`${sp.made}/5 MADE · ${sp.twoPair} BIG`, x0 + w / 2, y0 + h - 12);

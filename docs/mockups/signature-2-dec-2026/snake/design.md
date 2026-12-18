@@ -18,8 +18,12 @@ path. Nothing asks the player to use the comet's own length, which is what a sna
 - **Clusters.** A run deals a seeded schedule of clusters (Normal: 4 a run, times below; each 3–5 stars), the same for every player, drawn from the run's own stream after everything snakeRev 17 draws. A cluster's
   stars sit in single squares inside a 4 × 4 (Easy 3 × 3) block, never on a rock, a wormhole mouth, the queue star or the
   comet, with the ring of squares round the block clear of rocks when it appears. The queue star keeps coming as today.
-- **Only a loop takes a cluster star.** If the head moves onto a cluster star, that star is knocked out (gone, uncounted)
-  and the cluster can no longer be looped whole: a nameable mistake ("I clipped the cluster").
+- **Only a loop takes a cluster star.** If the head moves onto a cluster star, it **pushes the star aside** (Joe,
+  18 Dec 2026): the star slides one square on in the head's direction of travel, or, if that square is not free, to the
+  square on the head's left, then its right (free: no rock, body, wall, wormhole mouth or other star). It stays in its
+  cluster and can still be looped, but the ring now has to be wider: a nameable mistake ("I clipped the cluster, my loop
+  had to go round it"). If none of the three squares is free the star stays put under the head, uncollected, and is
+  still there when the head moves on.
 - **The closing test, every step of the head** (the sim's square grid, nothing in pixels): let `h` be the head's new
   square. The loop closes if some body square `b` at index ≥ 4 (not the neck) is
   - next to `h` (shares a side), or
@@ -36,8 +40,9 @@ path. Nothing asks the player to use the comet's own length, which is what a sna
 - **Schedule (Normal):** 4 clusters at 6 s, 20 s, 34 s and 48 s; the first 3 stars in a 2 × 2 block, then 4–5 in
   3 × 3 and 4 × 4 blocks. The comet starts 8 squares long on the new stamp (today 3).
 - **A cluster is looped** when all of its stars have been collected by loops (one loop or several). It leaves the board
-  when looped, when its time runs out (Normal 14 s; Expert's 8 s fuse) or when a star of it is knocked out (the rest stay
-  until time and can still be taken for the Stars part, not the Clusters part).
+  when looped or when the next cluster appears (Joe, 18 Dec 2026: no clock of its own on Easy, Normal and Hard; the last
+  cluster stays to the buzzer). Expert keeps its 8 s fuse, as drawn and signed off. Stars collected from a cluster that
+  leaves unfinished still count for the Stars part, not the Clusters part.
 - Everything else is snakeRev 17's sim: the grid, the pace, rocks and the shower, the forgiven first crash (`grace`),
   lives, edges.
 
@@ -91,7 +96,7 @@ Unchanged: swipe (or the arrows setting) to turn, one thumb. No new control; no 
 | --- | --- | --- | --- | --- |
 | Clusters a run | 3 of 3 stars, 3 × 3 block | 4 of 3–5 | 4 of 4–5 | 4 of 5 |
 | Ring help | the ring's route dotted | ghost arc | ghost arc | ghost arc |
-| Cluster time | 18 s | 14 s | 14 s | **8 s fuse**, shown burning |
+| Cluster time | until the next appears | until the next appears | until the next appears | **8 s fuse**, shown burning |
 | Edges | wrap | wrap | **walls** | walls |
 | Rocks | none | earned as today | at the start + timed, as today; **one inside each ring** from the second | 16 at the start, as today, one inside each ring |
 | Wormholes | none | none | **yes** (no bonus) | yes |
@@ -105,7 +110,7 @@ Unchanged: swipe (or the arrows setting) to turn, one thumb. No new control; no 
 | Stars | 75 | stars collected: each queue star eaten and each cluster star taken by a loop is 1; `floor(75 × n ÷ 36)` | 36 |
 | Clusters looped | 65 | clusters with every star taken by loops; `floor(65 × n ÷ 4)` (16, 32, 48, 65) | 4 (Easy 3) |
 | Extra stars per loop | 35 | for each closing step, the cluster stars it collected minus 1 (a loop taking 5 stars at once adds 4); summed; `floor(35 × n ÷ 10)` | 10 |
-| Clean sectors | 25 | the board's six sectors (two across, three down: columns 0–9 / 10–18, rows 0–11 / 12–22 / 23–33); at the run's end, a sector is clean when every star dealt into it so far (queue and cluster) was collected, none knocked out, and no crash (forgiven or not) happened with the head in it; 5 a sector | 5 of 6 |
+| Clean sectors | 25 | the board's six sectors (two across, three down: columns 0–9 / 10–18, rows 0–11 / 12–22 / 23–33); at the run's end, a sector is clean when every star dealt into it so far (queue and cluster) was collected and no crash (forgiven or not) happened with the head in it; 5 a sector | 5 of 6 |
 | **Total** | **200** | 75 + 65 + 35 + 25 | |
 
 Any played run scores at least 1; no input scores 0. Overcharge as it is (see above). No part is "planned" or
@@ -120,7 +125,7 @@ seeds it cannot take to 200 are not dealt.
 ## Multiplayer (race, ghost, live and Versus)
 
 1. **Exact ghosts.** Cluster places, sizes and times come from the room seed's own stream (after everything snakeRev 17
-   draws); the closing test, the bridge, the enclosed squares, knocked-out stars and the sectors are all worked out by
+   draws); the closing test, the bridge, the enclosed squares, pushed stars and the sectors are all worked out by
    the sim from the player's own swipes. Nothing reads another player or the clock, so a ghost replay of a rival's input
    log is exact, tick for tick.
 2. **A rival at a glance** ([`new-rival`](frames/new-rival.webp)): their comet as a hollow pink ghost on your board (the same
@@ -141,8 +146,8 @@ seeds it cannot take to 200 are not dealt.
   but a loop round a corner of the board with wrapping edges needs the rule above (flood from the edge as if walled).
 - **Bridge legibility.** A closed loop with a one-square gap must read as closed: the bridge bar has to be bright and
   quick, or players will think the game cheated.
-- **Clipping feels harsh.** Knocking a star out on contact may feel punishing on Easy; Easy could let the head push the
-  star one square instead (Joe's choice).
+- **Clipping.** Answered by Joe: the head pushes a star aside at every level, never knocks it out. A push can carry a
+  star next to a rock or the edge; the deal proof has to cover pushed positions (the 200 route never clips).
 - **Short comets can't loop.** Today's comet starts at 3 squares; a 4 × 4 block's ring is 20. Answered above by a longer
   start (8 squares) and a small first cluster (2 × 2, at 6 s), the blocks growing through the run; it needs a playtest.
 - **Proof cost.** The loop planner is new; deals that only a lucky route can take to 200 will be rejected, so the deal
@@ -152,9 +157,10 @@ seeds it cannot take to 200 are not dealt.
 ## Decisions taken
 
 1. One-square bridge as the generosity; touching counts too; entering the body still crashes.
-2. Only a loop takes a cluster star; the head knocks one out.
-3. Clusters 4 a run on Normal, 3–5 stars, 14 s each; Easy 3 of 3 stars with the route dotted.
-4. Clean sectors: 6 sectors (2 × 3), clean = all stars dealt there collected, none knocked out, no crash in it; 5 each,
+2. Only a loop takes a cluster star; the head pushes one aside (Joe's answer).
+3. Clusters 4 a run on Normal, 3–5 stars, each staying until the next appears (Joe's answer); Easy 3 of 3 stars with the
+   route dotted; Expert keeps its 8 s fuse (taken as drawn: the fuse is the new thing Expert adds).
+4. Clean sectors: 6 sectors (2 × 3), clean = all stars dealt there collected, no crash in it; 5 each,
    full at 5 of 6.
 5. Extra stars per loop: stars collected by one closing step minus one, full at 10.
 6. Speed lanes, gold stars, combos and warp bonuses cut from the board and the HUD; wormholes kept from Hard with no bonus.
@@ -165,12 +171,17 @@ seeds it cannot take to 200 are not dealt.
 9. Clean sectors bank live (+5 when a sector's last star is taken, −5 on a crash in it), so the race strip moves.
 10. Comet starts 8 squares long; first cluster at 6 s, small (2 × 2); Versus hook named "Snare".
 
-## Choices for Joe
+## Joe's review (18 Dec 2026): signed off
 
-- Should the head **push** a cluster star (Easy only, or every level) rather than knock it out?
-- Cluster timing: 14 s on Normal, or until the next cluster appears?
-- The clean-sectors grid: 2 × 3, or fewer, larger sectors (2 × 2)?
-- Whether the HUD should show the six sectors (a small 2 × 3 minimap) instead of "CLEAN n/6".
+Signed off as drawn. Answers:
+
+- The head **pushes** a cluster star aside (not out), at every level. The rule above says where it goes.
+- A cluster lasts **until the next appears** (Easy, Normal, Hard). Expert's 8 s fuse is kept as drawn; Joe can still
+  drop it.
+- Clean sectors on a **2 × 3** grid (two across, three down), as drawn; the HUD keeps "CLEAN n/6".
+- The Versus hook name ("Snare") is a placeholder. Overcharge is decided in the scoring pass.
+- Builds come later, each proving 200 on every dealt deal through the server replay.
+- Added after the review: the [375 × 667 sheet](sheet-375x667.png) (frames in `frames-375x667/`, checks in `checks-375x667.json`), the same runs laid out as the live stage lays them out on the smaller phone.
 
 ## Today-play beside the real capture
 

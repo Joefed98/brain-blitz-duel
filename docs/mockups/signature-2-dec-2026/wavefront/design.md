@@ -120,14 +120,18 @@ New stamp `wavRev 19` (above `WAV_REV_RETRO = 18`). Proof before it is dealt: pe
 - Magenta for leaders, beams and shields.
 - Overcharge left untouched.
 
-## Choices for Joe
+## Joe's review (18 Dec 2026): signed off
 
-1. Shields (my pick for Normal up) or stop-diving on every level?
-2. Should a boss-speed count come back inside boss parts?
-3. Hulls full at every hull, or at 3 in 4?
-4. Leader colour: magenta, or another non-gold colour?
-5. Easy leaders from wave 1 (my pick) or wave 2?
-6. Expert guard: keep, or leave Expert as Hard with two lives?
+Signed off as drawn. Answers:
+
+- Shields from Normal up; Easy has stop-diving instead, as drawn.
+- **Easy leaders from wave 1**; leaders in **magenta**; the **Expert guard kept**.
+- As drawn: no boss-speed count inside boss parts; hulls full at every hull.
+- Fixed after the review: the rival frame's caption on the sheet read "R / a" (the caption was a single string, so the
+  sheet took its first two letters); it now reads in full, and the sheet page accepts either form.
+- Versus hook names are placeholders. Overcharge is decided in the scoring pass.
+- Builds come later, each proving 200 on every dealt deal through the server replay.
+- Added after the review: the [375 × 667 sheet](sheet-375x667.png) (frames in `frames-375x667/`, checks in `checks-375x667.json`), the same runs laid out as the live stage lays them out on the smaller phone.
 
 ## today-play vs the real capture (`390x844-play-today`)
 

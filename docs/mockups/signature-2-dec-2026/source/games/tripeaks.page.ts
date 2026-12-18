@@ -42,9 +42,8 @@ function scoreOf(r: Run, s: TpState): number {
   }
 }
 
-/** The proposed tripeaksRev 8 score: cards 110, stock under par 55, longest run 35. Stock under par lands on a clear;
- *  while running it shows provisionally (its value at the turns so far, in proportion to the cards cleared), so the race
- *  strip moves; an end without a clear takes it back to 0. */
+/** The proposed tripeaksRev 8 score: cards 110, stock under par 55, longest run 35. Stock under par lands on a clear
+ *  and only then (Joe's review, 18 Dec 2026); cards and longest run tick live, so the race strip still moves. */
 const LIMIT: Record<string, number> = { easy: 23, normal: 23, hard: 18, expert: 14 };
 export function score8(r: Run, s: TpState): { cards: number; stock: number; run: number; total: number } {
   const cleared = Math.min(28, s.clearedCount);
@@ -53,7 +52,8 @@ export function score8(r: Run, s: TpState): { cards: number; stock: number; run:
   const limit = LIMIT[r.puzzle.level ?? "normal"] ?? 23;
   const par = s.stockPar ?? 12;
   const value = s.turns <= par ? 55 : Math.max(0, Math.floor((55 * (limit - s.turns)) / (limit - par)));
-  const stock = s.ended === 1 ? value : s.ended ? 0 : Math.floor((value * cleared) / 28);
+  // Joe's review (18 Dec 2026): stock under par shows and counts only after a clear; no provisional points before it.
+  const stock = s.ended === 1 ? value : 0;
   return { cards, stock, run, total: cards + stock + run };
 }
 
@@ -83,7 +83,15 @@ function frame(r: Run, s: TpState, look: Look = {}) {
   g.addColorStop(0.85, "#1e1912");
   g.addColorStop(1, "#1a201b");
   ctx.fillStyle = g;
-  ctx.fillRect(0, WORLD_CSS_H - 2, 390, p.size.height - WORLD_CSS_H + 2);
+  // The live stage fits the world (fitWorld): on a 390 × 844 phone it is 390 wide; on a shorter phone it fits the
+  // height and sits centred on the wood. Everything after this draws in the 390-wide units, scaled by `k`.
+  const k = Math.min(p.size.width / 390, p.size.height / ((390 * TP_WORLD_H) / TP_WORLD_W));
+  if (k < 1) {
+    textFloor(ctx);
+    ctx.fillRect(0, 0, p.size.width, p.size.height);
+    ctx.translate((p.size.width - 390 * k) / 2, 0);
+    ctx.scale(k, k);
+  } else ctx.fillRect(0, WORLD_CSS_H - 2, 390, p.size.height - WORLD_CSS_H + 2);
   const size = { width: 390, height: WORLD_CSS_H };
   drawTripeaks(ctx, s, size, look.plaque && !look.wells ? tpNewView() : undefined);
   const world = () => {
@@ -104,6 +112,27 @@ function frame(r: Run, s: TpState, look: Look = {}) {
     ctx.restore();
   }
   return { p, ctx, world, size };
+}
+
+/** On a shorter phone the fitted world shrinks its labels: any text that would land under 10 px on screen is drawn at
+ *  10 px instead (only when the world is scaled below 390 wide; the 390 × 844 frames are untouched). */
+function textFloor(ctx: CanvasRenderingContext2D): void {
+  const c = ctx as CanvasRenderingContext2D & { __floored?: boolean };
+  if (c.__floored) return;
+  c.__floored = true;
+  for (const name of ["fillText", "strokeText"] as const) {
+    const real = ctx[name].bind(ctx) as (...a: unknown[]) => void;
+    (ctx as unknown as Record<string, unknown>)[name] = (...a: unknown[]) => {
+      const m = ctx.getTransform();
+      const scale = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) / (window.devicePixelRatio || 1);
+      const px = Number(/(\d+(?:\.\d+)?)px/.exec(ctx.font)?.[1] ?? NaN);
+      if (!(px * scale < 10.2)) return real(...a);
+      const font = ctx.font;
+      ctx.font = font.replace(/(\d+(?:\.\d+)?)px/, `${Math.ceil((10.2 / scale) * 10) / 10}px`);
+      real(...a);
+      ctx.font = font;
+    };
+  }
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

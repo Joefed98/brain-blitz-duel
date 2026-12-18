@@ -4,12 +4,12 @@
 @font-face { font-family: "Silkscreen"; src: url("/public/fonts/silkscreen-700-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
 html, body { margin: 0; padding: 0; background: #07070a; overflow: hidden; }
 #phone { position: relative; width: 390px; height: 844px; overflow: hidden; background: #07070a; font-family: "Archivo", system-ui, sans-serif; color: #f4f1ea; }
-.hdr { position: absolute; left: 0; top: 0; width: 390px; height: 52px; z-index: 5; }
-.hdr img { position: absolute; left: 0; top: 0; width: 390px; height: 46px; }
+.hdr { position: absolute; left: 0; top: 0; width: 100%; height: 52px; z-index: 5; }
+.hdr img { position: absolute; left: 0; top: 0; width: 100%; height: 46px; }
 .hdr .score { position: absolute; right: 57px; top: 5px; text-align: right; font: 800 24px/30px "Archivo"; font-stretch: 120%; color: #e2c07a; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hdr .track { position: absolute; right: 57px; top: 35px; width: 58px; height: 2px; border-radius: 1px; background: #223058; overflow: hidden; }
 .hdr .track i { position: absolute; left: 0; top: 0; bottom: 0; background: #e2c07a; }
-.hdr .bar { position: absolute; left: 16px; top: 46px; width: 358px; height: 4px; border-radius: 2px; background: #1c2a52; overflow: hidden; }
+.hdr .bar { position: absolute; left: 16px; right: 16px; top: 46px; height: 4px; border-radius: 2px; background: #1c2a52; overflow: hidden; }
 .hdr .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #2fbf71; border-radius: 2px; }
 .hdr .bar i.late { background: #ff4d5e; }
 .world { position: absolute; left: 0; z-index: 1; }

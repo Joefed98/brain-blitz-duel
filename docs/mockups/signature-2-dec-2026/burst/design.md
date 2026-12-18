@@ -116,15 +116,17 @@ New stamp `burstRev 18` (above `BURST_REV_DIRECTIONAL = 17`), on Normal and ever
 - Rival frame: the full mini-view (their reactor drawn small) plus the app's race strip; the rival is a Good bot on the same deal at the same tick.
 - The clip is a scripted scene on a real mid-play state (two S atoms): a left-third hit, both XS right, both swept (CONTROLLED SPLIT +1), then a centre hit, both up, both swept. It runs on the mock's own integrator with the new split velocities, not today's sim. Its last ~2.5 s are the empty chamber.
 
-## Choices for Joe
+## Joe's review (18 Dec 2026): signed off
 
-1. Zone widths: thirds (as drawn) or a wider centre (2 / 5).
-2. The controlled-split definition (48 px, lowest 140 px) and its full figures (11 / 24 / 28 / 34).
-3. Ghost arcs on Normal for the atom over you only (as drawn), or for every atom.
-4. Golden atoms cut (as judged), or kept as a collectable with no part.
-5. Fusion: left out (as judged), or tried in a later round.
-6. Rival view: full mini-view with the reactor (as drawn) or the three lines only.
-7. Overcharge: left as it is here, for your later decision.
+Signed off as drawn. Answers:
+
+- Zones are **thirds**.
+- On Normal the ghost arcs show for **the atom directly above you only**.
+- **Golden atoms cut.** **Fusion later**, not in this version.
+- As drawn: the controlled-split test (48 px, lowest 140 px) and its full figures; the full rival mini-view.
+- Versus hook names are placeholders. Overcharge is decided in the scoring pass.
+- Builds come later, each proving 200 on every dealt deal through the server replay.
+- Added after the review: the [375 × 667 sheet](sheet-375x667.png) (frames in `frames-375x667/`, checks in `checks-375x667.json`), the same runs laid out as the live stage lays them out on the smaller phone.
 
 ## today-play vs the real capture (`390x844-play-today`)
 

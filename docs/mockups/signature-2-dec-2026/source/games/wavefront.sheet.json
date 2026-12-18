@@ -50,6 +50,9 @@
       "Expert",
       "+ a guard escort shields its leader: down the guard first"
     ],
-    "new-rival": "Race or ghost: the rival's ghost ship on your lane and their mini-view: wave, leaders-first crowns (2/10), their formation with both leaders still up"
+    "new-rival": [
+      "Rival: race, ghost, live, Versus",
+      "the rival's ghost ship on your lane and their mini-view: wave, leaders-first crowns (2/10), their formation with both leaders still up"
+    ]
   }
 }

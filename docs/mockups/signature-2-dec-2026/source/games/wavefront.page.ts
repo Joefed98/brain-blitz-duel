@@ -89,8 +89,10 @@ function shipSprite(code: number, ref: WavState) {
   const key = String(code);
   const hit = spriteCache.get(key);
   if (hit) return hit;
-  const W = 390,
-    H = 792,
+  // The sprite is cut at the phone's own world size, so it matches the ships the renderer draws on this phone.
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get("w")) || 390,
+    H = (Number(q.get("h")) || 844) - 52,
     D = 2;
   const base = clone(ref);
   base.shapes = base.shapes.map(() => 0);
@@ -368,7 +370,7 @@ function leadersChip(p: Phone, down: number) {
   label(c, `${down}/2`, 329, 23, "#FFC6F3", "right", 11);
 }
 function callout(p: Phone, y: number, text: string, o: { border?: string; fg?: string; size?: number; bg?: string } = {}) {
-  pill(p.ctx, 195, y, text, { size: o.size ?? 12, bg: o.bg ?? "rgba(8,12,32,0.92)", border: o.border ?? MAG, fg: o.fg ?? "#FFE3F8", font: PIX, weight: 400 });
+  pill(p.ctx, (p.size?.width ?? p.ctx.canvas.clientWidth) / 2, y, text, { size: o.size ?? 12, bg: o.bg ?? "rgba(8,12,32,0.92)", border: o.border ?? MAG, fg: o.fg ?? "#FFE3F8", font: PIX, weight: 400 });
 }
 
 export async function draw(frame: FrameId, k: { t: number; data: Data }) {
@@ -425,9 +427,9 @@ export async function draw(frame: FrameId, k: { t: number; data: Data }) {
     const cracked = new Set(sq.flatMap((q) => q.escorts.slice(0, 2)));
     drawSquads(p.ctx, s, cam, T(s), { sq, cracked });
     leadersChip(p, 0);
-    callout(p, 560, "LAST LIFE LOST", { border: RED, bg: "rgba(60,6,20,0.94)", fg: "#FFE3E8" });
-    callout(p, 592, "BOTH LEADERS LEFT ALIVE", { size: 11, border: "#6674a5", fg: "#D9DFF2" });
-    callout(p, 622, "THEIR ESCORTS KEPT SHIELDS", { size: 11, border: "#6674a5", fg: "#D9DFF2" });
+    callout(p, p.size.height - 232, "LAST LIFE LOST", { border: RED, bg: "rgba(60,6,20,0.94)", fg: "#FFE3E8" });
+    callout(p, p.size.height - 200, "BOTH LEADERS LEFT ALIVE", { size: 11, border: "#6674a5", fg: "#D9DFF2" });
+    callout(p, p.size.height - 170, "THEIR ESCORTS KEPT SHIELDS", { size: 11, border: "#6674a5", fg: "#D9DFF2" });
     return { tick: s.tick, score: d.weak.score };
   }
   if (frame === "new-signature") return signature(d, 2.75, "frame");
@@ -454,7 +456,7 @@ export async function draw(frame: FrameId, k: { t: number; data: Data }) {
     const cam = drawWorld(p, s, 0, Rq ? [Rq.leader] : []);
     drawSquads(p.ctx, s, cam, t, { skip: new Set([L.leader]), sq, shields: false });
     sparks(p.ctx, lc.x, cam(lc.y), 0.35, "#ffd45a", 30);
-    label(p.ctx, "NO DIVES", Math.max(60, lc.x + 30), cam(lc.y) - 40, PALE, "center", 12);
+    label(p.ctx, "NO DIVES", Math.max(60, lc.x + 30), Math.max(70, cam(lc.y) - 40), PALE, "center", 12); // kept under the level pill
     if (dive) chevron(p.ctx, dive.x, cam(dive.y) + 8, 0.05);
     leadersChip(p, 1);
     levelPill(p, "EASY · LEADER DOWN: ITS ESCORTS STOP DIVING");
@@ -711,7 +713,7 @@ function signature(d: Data, t: number, mode: "frame" | "clip") {
     sparks(ctx, at(L.leader).x, cam(at(L.leader).y), (t - hitLeader) / 0.55, "#ffd45a", 40);
     sparks(ctx, at(L.leader).x, cam(at(L.leader).y), (t - hitLeader - 0.08) / 0.5, MAG, 30);
     if (t < hitLeader + 1.6) label(ctx, "SHIELDS DOWN", Math.max(84, at(L.leader).x + 20), cam(at(L.leader).y) - 44, PALE, "center", 12);
-    if (mode === "frame" || t < hitLeader + 1.4) callout({ ctx } as Phone, 560, "LEADER BEFORE ESCORTS +1");
+    if (mode === "frame" || t < hitLeader + 1.4) callout({ ctx } as Phone, ctx.canvas.clientHeight - 232, "LEADER BEFORE ESCORTS +1");
   }
   for (const [e, ts] of killAt) {
     if (t >= ts && t < ts + 0.6) {
@@ -719,6 +721,6 @@ function signature(d: Data, t: number, mode: "frame" | "clip") {
       sparks(ctx, c.x, c.y, (t - ts) / 0.45, "#ffd45a", 23);
     }
   }
-  if (mode === "clip" && t >= (kills[kills.length - 1]?.[1] ?? 6) + 0.4) callout({ ctx } as Phone, 560, "SQUADRON CLEARED");
+  if (mode === "clip" && t >= (kills[kills.length - 1]?.[1] ?? 6) + 0.4) callout({ ctx } as Phone, ctx.canvas.clientHeight - 232, "SQUADRON CLEARED");
   return { tick: s.tick };
 }

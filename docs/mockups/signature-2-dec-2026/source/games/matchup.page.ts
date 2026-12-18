@@ -27,11 +27,13 @@ type Data = {
   lv: Record<"easy" | "normal" | "hard" | "expert", St>;
 };
 
-const W = 390;
-const H = 844;
-/** The world canvas as main's stage sizes it at 390 × 844 (an 8 px gap under the header and above the screen's foot). */
+/** The phone: 390 × 844 unless the sheet asks for another size (?w=&h=). */
+const Q = new URLSearchParams(location.search);
+const W = Number(Q.get("w")) || 390;
+const H = Number(Q.get("h")) || 844;
+/** The world canvas as main's stage sizes it (an 8 px gap under the header and above the screen's foot: 60–836 at 390 × 844). */
 const TOP = 60;
-const BOTTOM = 836;
+const BOTTOM = H - 8;
 /** The chute's height: taken from the board's cells (61 → 53 px tall at 390 × 844; their width, and so the gems, unchanged). */
 const CHUTE = 78;
 const RUN_MS = 90_000;
@@ -59,10 +61,10 @@ function header(p: Phone, tick: number): void {
   p.setTime(remaining / RUN_MS);
   // The 6 px under the header's art is the arena's backdrop in the app (the canvas runs under the header).
   const strip = document.createElement("div");
-  strip.style.cssText = "position:absolute;left:0;top:46px;width:390px;height:6px;background:linear-gradient(90deg,#1b1131,#241740 50%,#1b1131)";
+  strip.style.cssText = `position:absolute;left:0;top:46px;width:${W}px;height:6px;background:linear-gradient(90deg,#1b1131,#241740 50%,#1b1131)`;
   p.root.querySelector(".hdr")!.prepend(strip);
   // The app's stage keeps an 8 px gap above and below the world (its canvas 60–836); the arena's backdrop shows there.
-  p.root.style.background = "linear-gradient(180deg,#1b1131 0,#1d1336 60px,#140f24 780px,#17102a 844px)";
+  p.root.style.background = `linear-gradient(180deg,#1b1131 0,#1d1336 60px,#140f24 ${H - 64}px,#17102a ${H}px)`;
 }
 
 /* ------------------------------------------------------------------ scoring (today's and the proposed split) */
@@ -476,9 +478,14 @@ function rivalView(p: Phone, g: ReturnType<typeof gemLayout>, me: St, rival: St)
   // The mini-view: one dark row, 26 px, centred in the strip under the board.
   const ctx = p.ctx;
   const cy = g.y + CHUTE + 10 * g.h + 18;
+  // Laid out for a 390 phone (366 wide); on a narrower one the whole row scales to fit, about the centre.
   const w = 366;
-  const x0 = (W - w) / 2;
+  const x0 = (390 - w) / 2;
+  const f = Math.min(1, (W - 24) / w);
   ctx.save();
+  ctx.translate(W / 2, cy);
+  ctx.scale(f, f);
+  ctx.translate(-195, -cy);
   rr(ctx, x0, cy - 12, w, 24, 12);
   ctx.fillStyle = "rgba(16,21,35,.96)";
   ctx.fill();

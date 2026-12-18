@@ -54,8 +54,10 @@ export interface PhoneOpts {
 
 /** Builds the phone: header, world canvas (2× backing store) and the UI layer. */
 export function phone(opts: PhoneOpts): Phone {
-  const W = opts.width ?? 390;
-  const H = opts.height ?? 844;
+  // The sheet size comes from the page's ?w=&h= (390 × 844 unless capture.ts asks for another).
+  const q = new URLSearchParams(location.search);
+  const W = opts.width ?? (Number(q.get("w")) || 390);
+  const H = opts.height ?? (Number(q.get("h")) || 844);
   const root = document.getElementById("phone") as HTMLDivElement;
   // A clip redraws the same phone every frame: keep the header image (no reload flash), clear the rest.
   const key = `${opts.game}|${W}|${H}|${opts.top ?? 52}|${opts.bottom ?? H}`;
@@ -76,7 +78,7 @@ export function phone(opts: PhoneOpts): Phone {
   root.style.height = `${H}px`;
   const hdr = document.createElement("div");
   hdr.className = "hdr";
-  hdr.innerHTML = `<img src="./assets/header-${opts.game}.png" alt=""><div class="score"></div><div class="track"><i></i></div><div class="bar"><i></i></div>`;
+  hdr.innerHTML = `<img src="./assets/header-${opts.game}${W === 390 ? "" : `-${W}`}.png" alt=""><div class="score"></div><div class="track"><i></i></div><div class="bar"><i></i></div>`;
   root.appendChild(hdr);
   const top = opts.top ?? 52;
   const bottom = opts.bottom ?? H;

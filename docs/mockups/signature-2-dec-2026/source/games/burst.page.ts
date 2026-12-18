@@ -56,17 +56,20 @@ function scoreOf(s: BurstState, level: Lv = null): number {
 
 /** The live controls row (src/puzzles/burst.tsx), as DOM: two hold halves, the tap-to-fire tag. */
 function controls(p: Phone, opts: { hold?: -1 | 1 | 0 } = {}) {
-  const top = 844 - 44;
-  const zoneTop = top - 99; // 18cqh − 44 px of the 792 px column
+  const W = p.size.width, H = p.top + p.size.height;
+  const top = H - 44;
+  const zoneH = Math.round(0.18 * (H - 52) - 44); // 18cqh − 44 px of the column under the header (99 px at 390 × 844)
+  const zoneTop = top - zoneH;
+  const hw = W / 2;
   const half = (dir: -1 | 1) => {
     const on = opts.hold === dir;
-    return `<div data-target="${dir < 0 ? "move-left" : "move-right"}" style="position:absolute;top:${top}px;${dir < 0 ? "left:0;border-right:1px dashed #4be88a88" : "left:195px"};width:195px;height:44px;box-sizing:border-box;background:${on ? "#4be88a26" : "transparent"};display:flex;align-items:flex-end;justify-content:${dir < 0 ? "flex-start" : "flex-end"};padding:0 12px 8px;font:12px/12px 'Press Start 2P';color:${TEXT}">${dir < 0 ? "◀ HOLD" : "HOLD ▶"}</div>`;
+    return `<div data-target="${dir < 0 ? "move-left" : "move-right"}" style="position:absolute;top:${top}px;${dir < 0 ? "left:0;border-right:1px dashed #4be88a88" : `left:${hw}px`};width:${hw}px;height:44px;box-sizing:border-box;background:${on ? "#4be88a26" : "transparent"};display:flex;align-items:flex-end;justify-content:${dir < 0 ? "flex-start" : "flex-end"};padding:0 12px 8px;font:12px/12px 'Press Start 2P';color:${TEXT}">${dir < 0 ? "◀ HOLD" : "HOLD ▶"}</div>`;
   };
   p.ui.innerHTML =
-    `<div style="position:absolute;left:0;top:${zoneTop}px;width:390px;height:99px;border-top:1px dashed #4be88a88;background:linear-gradient(#4be88a19,#4be88a06)"><div style="position:absolute;left:194px;top:0;bottom:0;border-left:1px dashed #4be88a88"></div></div>` +
+    `<div style="position:absolute;left:0;top:${zoneTop}px;width:${W}px;height:${zoneH}px;border-top:1px dashed #4be88a88;background:linear-gradient(#4be88a19,#4be88a06)"><div style="position:absolute;left:${hw - 1}px;top:0;bottom:0;border-left:1px dashed #4be88a88"></div></div>` +
     half(-1) +
     half(1) +
-    `<div style="position:absolute;left:50%;transform:translateX(-50%);top:${844 - 4 - 26}px;height:26px;box-sizing:border-box;white-space:nowrap;border:1px solid #4be88a;border-radius:6px;background:#03140c;padding:6px 8px;font:12px/12px 'Press Start 2P';color:${TEXT}">▲ TAP TO FIRE</div>`;
+    `<div style="position:absolute;left:50%;transform:translateX(-50%);top:${H - 4 - 26}px;height:26px;box-sizing:border-box;white-space:nowrap;border:1px solid #4be88a;border-radius:6px;background:#03140c;padding:6px 8px;font:12px/12px 'Press Start 2P';color:${TEXT}">▲ TAP TO FIRE</div>`;
 }
 
 /* ------------------------------------------------------------------ the new rule (proposal) */
@@ -279,7 +282,7 @@ function tag(p: Phone, x: number, y: number, text: string, color = TEXT, align: 
   ctx.font = `${size}px ${PX}`;
   const w = ctx.measureText(text).width;
   // kept inside the chamber's glass (10 px side frames)
-  const left = Math.max(18, Math.min(372 - w, align === "center" ? x - w / 2 : align === "right" ? x - w : x));
+  const left = Math.max(18, Math.min(p.size.width - 18 - w, align === "center" ? x - w / 2 : align === "right" ? x - w : x));
   ctx.fillStyle = "rgba(3,20,12,0.88)";
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
@@ -473,8 +476,8 @@ export async function draw(frame: FrameId, k: { t: number; data: any }) {
 /** The win, new: the banked marquee as today, and the run's new counts under it. */
 function newWinTally(p: Phone, s: BurstState, sp: { ctrlN: number; cleanN: number; atoms: number; ctrl: number; clean: number; acc: number }) {
   const cam = camera(s, p.size);
-  tag(p, 195, cam.floor - 170, `CONTROLLED ${sp.ctrlN}  CLEAN WAVES ${sp.cleanN}/5`, "#ffd45a");
-  tag(p, 195, cam.floor - 146, `${sp.atoms} + ${sp.ctrl} + ${sp.clean} + ${sp.acc} = ${sp.atoms + sp.ctrl + sp.clean + sp.acc}`, "#ffd45a");
+  tag(p, p.size.width / 2, cam.floor - 170, `CONTROLLED ${sp.ctrlN}  CLEAN WAVES ${sp.cleanN}/5`, "#ffd45a");
+  tag(p, p.size.width / 2, cam.floor - 146, `${sp.atoms} + ${sp.ctrl} + ${sp.clean} + ${sp.acc} = ${sp.atoms + sp.ctrl + sp.clean + sp.acc}`, "#ffd45a");
 }
 
 /** Race / ghost / live / Versus: your run with a rival's mini-view (their real run on the same deal, same tick) and the
@@ -489,9 +492,9 @@ function rival(D: any) {
   const theirs = D.rival.split[rt];
   const p = phone({ game: "burst", score: mine.total, time: 1 - me.tick / 5400, top: 74 });
   // the race strip row (app's race-strip.css: track on the line colour, 10 px dots, yours 14 px with a gold ring, the flag)
-  const at = (v: number) => 16 + Math.round((v / 200) * (390 - 16 - 16 - 22));
+  const at = (v: number) => 16 + Math.round((v / 200) * (p.size.width - 16 - 16 - 22));
   const strip =
-    `<div style="position:absolute;left:0;top:52px;width:390px;height:22px;background:#07070A">
+    `<div style="position:absolute;left:0;top:52px;width:${p.size.width}px;height:22px;background:#07070A">
       <div style="position:absolute;left:16px;right:38px;top:10px;height:2px;border-radius:1px;background:#2a2838"></div>
       <div style="position:absolute;left:${at(theirs.total) - 5}px;top:6px;width:10px;height:10px;border-radius:50%;background:#3FE6FF;box-shadow:0 0 0 1.5px #07070A"></div>
       <div style="position:absolute;left:${at(mine.total) - 7}px;top:4px;width:14px;height:14px;border-radius:50%;background:#58ffad;box-shadow:0 0 0 2px #F2C14E,0 0 0 3.5px #07070A"></div>
@@ -503,16 +506,16 @@ function rival(D: any) {
   // the mini-view: the rival's own reactor, drawn by today's renderer and scaled into a card
   const off = document.createElement("canvas");
   const scale = 0.25;
-  off.width = 390 * 2;
+  off.width = p.size.width * 2;
   off.height = p.size.height * 2;
   const octx = off.getContext("2d")!;
   octx.scale(2, 2);
-  burstArtGameFor(REV, null).draw(octx, them, { width: 390, height: p.size.height });
+  burstArtGameFor(REV, null).draw(octx, them, { width: p.size.width, height: p.size.height });
   const { ctx } = p;
   // the thumbnail leaves out the rival's own HUD line (its text would be under 10 px): the chamber from 34 px down
   const crop = 34;
-  const cw = 132, tw = Math.round(390 * scale), th = Math.round((p.size.height - crop) * scale);
-  const cx = 390 - cw - 14, cy = 40;
+  const cw = 132, tw = Math.round(p.size.width * scale), th = Math.round((p.size.height - crop) * scale);
+  const cx = p.size.width - cw - 14, cy = 40;
   const ch = 22 + th + 58;
   ctx.save();
   ctx.beginPath();
@@ -534,7 +537,7 @@ function rival(D: any) {
   ctx.beginPath();
   ctx.roundRect(cx + (cw - tw) / 2, cy + 22, tw, th, 4);
   ctx.clip();
-  ctx.drawImage(off, 0, crop * 2, 780, (p.size.height - crop) * 2, cx + (cw - tw) / 2, cy + 22, tw, th);
+  ctx.drawImage(off, 0, crop * 2, p.size.width * 2, (p.size.height - crop) * 2, cx + (cw - tw) / 2, cy + 22, tw, th);
   ctx.restore();
   const left = (them.balls?.length ?? 0) as number;
   ctx.font = '700 10px "Archivo"';

@@ -91,12 +91,16 @@ Examples in the mockup: the strong run (new-win) has rows 170 → 130, column 2 
 - Column pick stays a separate final input; during play and on a buzzer the best column standing counts, so the column part moves live.
 - Overcharge: Five Hands has no Overcharge window today (none in `fiveHands*.ts`); left as it is, nothing added or cut.
 
-## Choices for Joe
+## Joe's review (18 Dec 2026): signed off
 
-1. Keep Five Hands' `NOT_200_ON_EVERY_DEAL` exemption on rev 5, or build the witness search and drop it (45 / 60 decks reach 200 with a greedy bot today).
-2. The full figures (125 / 25 / 4): lower the rows figure if you want 200 on more decks.
-3. Hard 6 / Expert 3 passed cards shown, or other numbers.
-4. Expert lock: one slot until turn 11, or none.
+Signed off as drawn. Answers:
+
+- **Keep the `NOT_200_ON_EVERY_DEAL` exemption** on rev 5: Five Hands stays the one named exception to the 200-on-every-deal rule.
+- As drawn: the full figures (125 / 25 / 4); Hard shows the last 6 passed cards, Expert the last 3; Expert locks one slot until turn 11.
+- Same hand values at every level, as drawn.
+- Versus hook names are placeholders. Overcharge is decided in the scoring pass.
+- Builds come later, each proving 200 on every dealt deal through the server replay.
+- Added after the review: the [375 × 667 sheet](sheet-375x667.png) (frames in `frames-375x667/`, checks in `checks-375x667.json`), the same runs laid out as the live stage lays them out on the smaller phone.
 
 ## Multiplayer (race, ghost, live, Versus)
 

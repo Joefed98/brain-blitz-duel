@@ -95,13 +95,17 @@ The remaining 70 is gems 40 + chute 30. Chute gems is a pure count: the sim know
 8. Normal fulls: goals at 5 and chests at 2 (live Normal's own); chute at 60, about the blind perfect bot's median over 16 deals. Hard and Expert fulls are provisional.
 9. The mockup pins the deal's seed itself (see "Kit issues" in the report): the kit's `dealSeed` did not give the same board twice.
 
-## Choices for Joe
+## Joe's review (18 Dec 2026): signed off
 
-- Easy chute depth: 3 (shown), or 2 plus the hint.
-- Chute gems full at 60 on Normal (the blind perfect bot gets 37–91). Revisit once a reading bot exists.
-- Keep one small 4-line reward (for example, it clears its whole column) as the single extra, or none (shown: none).
-- Stones on Expert only, or on Hard and Expert (shown: both).
-- The Versus hook "Spike", if Versus gets attacks.
+Signed off as drawn. Answers:
+
+- **Easy: 3 gems ahead plus the hint.** Normal 3 ahead; Hard and Expert 2 ahead.
+- **Stones on Hard and Expert.**
+- **No 4-line reward**: 4- and 5-lines just clear, as drawn. Gravity gems stay dropped.
+- Chute gems full at 60 on Normal, as drawn, to be revisited once a bot that reads the chute exists.
+- Versus hook names are placeholders. Overcharge is decided in the scoring pass.
+- Builds come later, each proving 200 on every dealt deal through the server replay.
+- Added after the review: the [375 × 667 sheet](sheet-375x667.png) (frames in `frames-375x667/`, checks in `checks-375x667.json`), the same runs laid out as the live stage lays them out on the smaller phone.
 
 ## today-play vs the real capture
 

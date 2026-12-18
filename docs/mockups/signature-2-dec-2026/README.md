@@ -6,8 +6,9 @@ split still needs its 200-on-every-deal proof through the server replay before a
 Six games, each given one defining mechanic on **today's live look (main)**: same world, palette, character and HUD,
 upgraded, not replaced. For each game:
 
-- **a sheet at 390 × 844**: today (live on main) beside the new version, frame for frame: mid-play, the signature moment
-  (today's closest moment beside it), win, loss; then the four levels, Easy, Normal, Hard and Expert, showing what each adds;
+- **a sheet at 390 × 844 and one at 375 × 667**: today (live on main) beside the new version, frame for frame: mid-play,
+  the signature moment (today's closest moment beside it), win, loss; then the four levels, Easy, Normal, Hard and Expert,
+  showing what each adds; then the rival view;
 - **an 8 s clip** of the signature (390 × 844, 30 fps);
 - **a design page**: the rule exactly, what's telegraphed, controls, Joe's standard point by point, the levels, a 200
   split where every part is a count the server makes from the replay, the stamp and proof, risks, decisions and Joe's choices.
@@ -27,14 +28,14 @@ design page has a "Multiplayer" section covering five points:
 
 Each sheet's fourth row ("Rival", frame `new-rival`) draws point 2.
 
-| Game | Stamp (proposed) | The signature | 200 | Versus hook | Sheet | Clip | Design |
+| Game | Stamp (proposed) | The signature | 200 | Versus hook | Sheets | Clip | Design |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Five Hands** (`fivehands`) | fiveHandsRev 5 | Visible drafting with free placement: each turn take one of two face-up cards into any open slot of the 5 × 5 table, the other goes face up to the passed line | rows 130 · chosen column 50 · rows two pair or better 20 | Burn | [390](fivehands/sheet-390x844.png) | [8 s](fivehands/clip.mp4) | [page](fivehands/design.md) |
-| **Summit** (`tripeaks`) | tripeaksRev 8 | Every covered card's rank shows faintly, plus one reserve slot that parks a free card to play later; pars from the solver | cards 110 · stock under par 55 · longest run 35 | Fog | [390](tripeaks/sheet-390x844.png) | [8 s](tripeaks/clip.mp4) | [page](tripeaks/design.md) |
-| **Gemstone** (`matchup`) | matchupRev 16 | A chute above the board shows the next 3 gems entering each column (2 on Hard and Expert); specials gone, so a chosen cascade is the big moment | colour goals 65 · chests home 65 · gems cleared 40 · chute gems 30 | Spike | [390](matchup/sheet-390x844.png) | [8 s](matchup/clip.mp4) | [page](matchup/design.md) |
-| **Wavefront** (`wavefront`) | wavRev 19 | Two squadrons a wave, each led by a crowned command ship; while it lives its escorts carry shields (Easy: they dive); down it first and the shields drop | hulls 85 · leaders before escorts 45 · boss parts 40 · lives 30 | Rally | [390](wavefront/sheet-390x844.png) | [8 s](wavefront/clip.mp4) | [page](wavefront/design.md) |
-| **Meteor** (`snake`) | snakeRev 18 | Steer the comet round a ring of small stars and close the loop (a one-square gap counts) to take them all at once | stars 75 · clusters looped 65 · extra stars per loop 35 · clean sectors 25 | Snare | [390](snake/sheet-390x844.png) | [8 s](snake/clip.mp4) | [page](snake/design.md) |
-| **Fission** (`burst`) | burstRev 18 | Hit an atom's left, centre or right third to steer both halves; zone bands and ghost arcs show the split first | atoms 90 · controlled splits 50 · clean waves 35 · beam accuracy 25 | Charge | [390](burst/sheet-390x844.png) | [8 s](burst/clip.mp4) | [page](burst/design.md) |
+| **Five Hands** (`fivehands`) | fiveHandsRev 5 | Visible drafting with free placement: each turn take one of two face-up cards into any open slot of the 5 × 5 table, the other goes face up to the passed line | rows 130 · chosen column 50 · rows two pair or better 20 | Burn | [390](fivehands/sheet-390x844.png) · [375](fivehands/sheet-375x667.png) | [8 s](fivehands/clip.mp4) | [page](fivehands/design.md) |
+| **Summit** (`tripeaks`) | tripeaksRev 8 | Every covered card's rank shows faintly, plus one reserve slot that parks a free card to play later; pars from the solver | cards 110 · stock under par 55 · longest run 35 | Fog | [390](tripeaks/sheet-390x844.png) · [375](tripeaks/sheet-375x667.png) | [8 s](tripeaks/clip.mp4) | [page](tripeaks/design.md) |
+| **Gemstone** (`matchup`) | matchupRev 16 | A chute above the board shows the next 3 gems entering each column (2 on Hard and Expert); specials gone, so a chosen cascade is the big moment | colour goals 65 · chests home 65 · gems cleared 40 · chute gems 30 | Spike | [390](matchup/sheet-390x844.png) · [375](matchup/sheet-375x667.png) | [8 s](matchup/clip.mp4) | [page](matchup/design.md) |
+| **Wavefront** (`wavefront`) | wavRev 19 | Two squadrons a wave, each led by a crowned command ship; while it lives its escorts carry shields (Easy: they dive); down it first and the shields drop | hulls 85 · leaders before escorts 45 · boss parts 40 · lives 30 | Rally | [390](wavefront/sheet-390x844.png) · [375](wavefront/sheet-375x667.png) | [8 s](wavefront/clip.mp4) | [page](wavefront/design.md) |
+| **Meteor** (`snake`) | snakeRev 18 | Steer the comet round a ring of small stars and close the loop (a one-square gap counts) to take them all at once | stars 75 · clusters looped 65 · extra stars per loop 35 · clean sectors 25 | Snare | [390](snake/sheet-390x844.png) · [375](snake/sheet-375x667.png) | [8 s](snake/clip.mp4) | [page](snake/design.md) |
+| **Fission** (`burst`) | burstRev 18 | Hit an atom's left, centre or right third to steer both halves; zone bands and ghost arcs show the split first | atoms 90 · controlled splits 50 · clean waves 35 · beam accuracy 25 | Charge | [390](burst/sheet-390x844.png) · [375](burst/sheet-375x667.png) | [8 s](burst/clip.mp4) | [page](burst/design.md) |
 
 ## How the pictures are made
 
@@ -47,6 +48,7 @@ real states (cells moved, cards dealt, atoms placed) with only the new pieces pa
 
 ```bash
 bun docs/mockups/signature-2-dec-2026/source/capture.ts              # all six: runs, frames, clips, sheets, checks
+bun docs/mockups/signature-2-dec-2026/source/capture.ts --size=375x667   # the 375 × 667 frames and sheets (no clip)
 bun docs/mockups/signature-2-dec-2026/source/capture.ts burst --frames=new-signature --no-clip --reuse-runs
 ```
 
@@ -56,18 +58,23 @@ bun docs/mockups/signature-2-dec-2026/source/capture.ts burst --frames=new-signa
 and the clip). Run data goes to `source/.runs/` (git-ignored). Every deal is pinned, so a re-run draws the same
 pictures: Summit, Gemstone, Fission, Wavefront and Meteor by their puzzles in `games/<id>.node.ts`, and Five Hands by its
 recorded run data in `source/pinned/fivehands.json` (8 KB). A full re-run on 18 Dec drew identical frames, except
-Meteor's today frames, which differ by 0.4 % of pixels (its renderer's twinkle). Frames are kept as 2× WebP in `<id>/frames/`.
+Meteor's today frames, which differ by 0.4 % of pixels (its renderer's twinkle). Frames are kept as 2× WebP in `<id>/frames/` (390 × 844) and `<id>/frames-375x667/`.
+
+**The 375 × 667 sheets** use the same runs and the same page modules at the smaller phone. The world is laid out as the
+live stage lays it out at that size: the game's renderer at the real play-area size (Summit's table fitted by height and
+centred on the wood, as main's `fitWorld` does; Gemstone's board, goals and chute fitted into the shorter canvas). Overlays
+keep their distance from the screen's foot. Where a label would shrink under 10 px with the world, it is held at 10 px.
 
 ## Picture checks
 
-Run by `capture.ts` on every frame (results in `<id>/checks.json`):
+Run by `capture.ts` on every frame (results in `<id>/checks.json`, and `<id>/checks-375x667.json` for the small sheet):
 
 | Check | What it proves |
 | --- | --- |
-| frame-size | each frame is 390 × 844 (drawn at 2×) |
+| frame-size | the phone measures the sheet's size (390 × 844 or 375 × 667) and its world canvas is that wide at 2× (measured; before 18 Dec it only reported the size) |
 | text-10px-floor | no text on screen under 10 px, canvas text included (font size × the canvas transform's scale) |
 | no-ellipsis | no "…" or "..." anywhere |
-| no-cut-text | no text overflowing its box |
+| no-cut-text | no text overflowing its box, and no label or control laid out past the phone's edge |
 | targets-44px | every control marked as a target is at least 44 × 44 |
 | world-drawn | the world canvas is really drawn (colour variety) |
 | page-errors | no page or console errors while drawing |
@@ -85,6 +92,25 @@ Results (run locally, 18 Dec 2026, `capture.ts` on all six; 13 frames each):
 | world-drawn | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
 | page-errors | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
 | clip-8s-390x844 | PASS | PASS | PASS | PASS | PASS | PASS |
+
+Re-run after Joe's review (18 Dec 2026), both sizes, all six, with the stricter frame-size and no-cut-text: every check
+above PASS on all 13 frames of every game at 390 × 844, and the clip check PASS for all six. Results at 375 × 667 (no clip
+at this size):
+
+| Check | Five Hands | Summit | Gemstone | Wavefront | Meteor | Fission |
+| --- | --- | --- | --- | --- | --- | --- |
+| frame-size | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
+| text-10px-floor | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
+| no-ellipsis | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
+| no-cut-text | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
+| targets-44px | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
+| world-drawn | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
+| page-errors | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) | PASS (13/13) |
+
+The first 375 run, with the old checks, passed everything while every frame was a 390 phone cut to 375; the measured
+checks then failed Fission (its controls off the phone), Five Hands and Summit (labels at 9.3–9.6 px) until fixed.
+At 390 × 844 the re-run drew the same frames as before the review, except Summit's new frames (the scores above) and
+Meteor's today frames (its renderer's twinkle, under 0.7 % of pixels).
 
 No repo checks were run: nothing outside this folder changed.
 
@@ -114,7 +140,8 @@ No repo checks were run: nothing outside this folder changed.
    The column scores live as the best column standing, and at the buzzer that best column counts (before: 0).
 3. **Summit:** ranks only (no suit). Any free face-up card can be parked, by drag or tap-tap, and never goes back. The
    speed part is cut. The next stock card shows only on Easy (the next 3). Hard and Expert lose the Ace–King wrap and see
-   ranks one layer deep. Expert parks once per stock card. Stock under par shows a live provisional figure during play.
+   ranks one layer deep. Expert parks once per stock card. Stock under par lands only on a clear (Joe's answer; at first
+   it showed a provisional figure during play).
 4. **Gemstone:** chute depth 3 / 3 / 2 / 2. Directional gravity gems tried and dropped: they need a side queue, clutter
    the gems and make cascades harder to read (`matchup/frames/gravity-try.webp`). Ice stays as a scoreless obstacle.
    Stones on Hard and Expert. Chute gems = gems that fell in from the queue during a swap and were cleared by a later step
@@ -124,7 +151,8 @@ No repo checks were run: nothing outside this folder changed.
    and dives. Expert: plus a guard. Leaders are magenta (not gold). Boss speed dropped to fit Joe's four parts.
 6. **Meteor:** a loop closes when the head touches its own body four or more segments back, or comes within one empty
    square of it in a straight line. A flood fill from the edge decides what is enclosed. Only a loop takes a cluster
-   star; running over one knocks it out. Clusters at 6, 20, 34, 48 s, growing 2 × 2 to 4 × 4. The comet starts 8
+   star; running over one pushes it aside (Joe's answer; at first it knocked it out). Clusters at 6, 20, 34, 48 s, growing
+   2 × 2 to 4 × 4, each staying until the next appears (Joe's answer); Expert keeps its 8 s fuse. The comet starts 8
    squares long. Clean sectors: a 2 × 3 grid, banked live.
 7. **Fission:** zones are thirds. A side hit sends one half high and near, the other low and far. Controlled split = no
    half comes within 48 px of the cannon in the lowest 140 px. Golden atoms cut as a pure collectable. Fusion left out
@@ -134,21 +162,36 @@ No repo checks were run: nothing outside this folder changed.
 9. **The rival frame** draws each game's ghost or mini-view in the app's panel style. Gemstone's uses main's header race
    strip.
 
-## For Joe to choose
+## Joe's review (18 Dec 2026): all six signed off as drawn
 
-- **Five Hands:** keep its "not 200 on every deal" exemption on rev 5, or build a per-deck drafting search and drop it?
-  Also: the full figures (125 / 25 / 4); 6 and 3 passed cards shown on Hard and Expert; Expert's locked slot; the
-  best-column-at-the-buzzer rule.
-- **Summit:** should Hard drop the wrap, or keep it and limit only the ranks? Expert: one park per stock card, or the
-  parked card lasting only until the next stock turn? Easy's 3-card stock peek, or none? Should the live
-  stock-under-par figure drop to 0 at an end without a clear, or show only after a clear?
-- **Gemstone:** Easy chute 3 ahead, or 2 plus the hint? Is chute gems full at 60 right (revisit with a queue-reading bot)?
-  A small reward for a 4-line, or none? Stones on Hard and Expert, or Expert only?
-- **Wavefront:** shields from Normal up, or stop-diving everywhere? Should boss speed come back inside boss parts? Hulls
-  full at every hull or at 3 in 4? Leader colour (magenta)? Easy leaders from wave 1 or 2? Keep Expert's guard?
-- **Meteor:** should the head push a cluster star aside rather than knock it out? Should a cluster last 14 s, or until the
-  next one? Sectors 2 × 3 or 2 × 2? A sector mini-map in the HUD instead of "CLEAN n/6"? Playtest the 8-square start.
-- **Fission:** thirds, or a wider centre (2/5)? The controlled-split test (48 px, lowest 140 px) and its full figures?
-  Ghost arcs on Normal for the atom above you only, or every atom? Golden atoms cut, or kept with no score? Fusion later?
-- **All six:** each Versus hook is a name only. Overcharge is still to be decided.
+| Game | Answers |
+| --- | --- |
+| Five Hands | Keep the "not 200 on every deal" exemption (Five Hands stays the one named exception). |
+| Summit | As drawn: Hard has no Ace–King wrap; Expert one park per stock card; Easy the 3-card peek. **Stock under par shows only after a clear.** |
+| Gemstone | Easy 3 ahead plus the hint; stones on Hard and Expert; no 4-line reward. |
+| Wavefront | As drawn: leaders from wave 1 on Easy, magenta, the Expert guard kept. |
+| Meteor | **The head pushes a cluster star aside** (not out); **a cluster lasts until the next appears**; sectors 2 × 3. |
+| Fission | Thirds; on Normal ghost arcs for the atom above you only; golden atoms cut; fusion later. |
+| All six | Versus hook names are placeholders. Overcharge is decided in the scoring pass. Builds come later, each proving 200 on every dealt deal through the server replay. |
 
+Each design page now has a "Joe's review" section in place of its choices. Where Joe didn't answer a choice, it is
+recorded as drawn.
+
+### Changed after the review
+
+- **Wavefront's rival caption** read "R / a" on the sheet: its caption was a single string, so the sheet took its first
+  two letters. It now reads in full, and `sheet.html` accepts either form.
+- **Summit's scores** no longer include stock points before a clear: mid-play 57 (was 78), the signature 87 (was 120),
+  the levels 101 / 37 / 78 / 40 (were 134 / 50 / 101 / 51), the rival 57 against their 56 (was 78); the win stays 200, the
+  stuck loss 92. The clip's header follows. Its design page's score and Multiplayer point 3 say so.
+- **Meteor's rules text:** the push aside (where the star goes), the cluster staying until the next, and clean sectors no
+  longer mention knocked-out stars. No frame showed a knocked-out star or a cluster clock below Expert, so no frame changed.
+- **375 × 667 sheets** for all six (above), and two kit fixes that the small sheet exposed: the phone takes its size from
+  the sheet (before, every page drew a 390 phone cropped to 375), and frame-size and no-cut-text now measure it.
+
+### Decisions taken after the review
+
+- Meteor's Expert keeps its 8 s fuse: Joe's "until the next appears" answered the Normal timing question, and Expert's
+  fuse is the new thing that level adds, signed off as drawn. Joe can still drop it.
+- Meteor's push: one square on in the head's direction, else to its left, then its right; if none is free the star stays
+  under the head, uncollected.

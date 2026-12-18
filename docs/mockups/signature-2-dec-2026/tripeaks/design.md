@@ -65,7 +65,7 @@ Times are today's rev 4 level times. Today Hard and Expert both wrap; here neith
 | Longest run | 35 | Longest number of cards played in a row without a stock turn (reserve plays count), `floor(35 × run ÷ 10)`, capped. | a run of 10 |
 | **Total** | **200** | | |
 
-**Live form of stock under par.** While the round runs, the part shows provisionally: its value at the stock cards turned so far (55 while on par, dropping with each turn over par), in proportion to the cards cleared: `floor(value × cleared ÷ 28)`. It reaches the full value on the clear. An end without a clear takes it back to 0, shown as a drop at the buzzer. The headers of the new frames use this split: the win frame reads 200, mid-play reads 78 (cards 43, run 14, stock 21).
+**Stock under par lands on the clear** (Joe's review, 18 Dec 2026). It shows and counts only once the 28th card goes: 55 while on par, dropping with each turn over par (the value at the clear). Before the clear the score is cards + longest run; an end without a clear never had stock points, so the score never drops. The headers of the new frames use this split: the win frame reads 200, mid-play 57 (cards 43, run 14).
 
 Peak-top and clear bonuses are folded into cards (rev 7 already had none; rev 2–5 paid 30 and 10). The speed part (25) goes: the clock already ends the round and an unfinished round loses all 55 stock points, which is pressure enough. Nothing is "planned" or "deliberate": each part is a tally the sim already keeps.
 
@@ -87,7 +87,7 @@ Peak-top and clear bonuses are folded into cards (rev 7 already had none; rev 2�
 
 1. **Exact ghosts.** Everything new comes from the seed and the player's own inputs: the deal (and so every faint rank and the solver's pars) comes from the room seed; what the chips show is a function of the state (one layer deep or all); parking and playing the reserve are inputs (`park`, the well tap) on the sim tick. A ghost of another player's input log replays their run exactly, reserve included.
 2. **At a glance** (frame `new-rival`): the rival's mini-view under the table shows their three peaks as a silhouette clearing (gone, open, face down), their run and best run, the card in their reserve (or an empty dashed slot), their live score and the gap to yours. Their reserve card tells you what run they are setting up.
-3. **Every part ticks.** Cards rise with each card cleared (the reserve card when it plays); longest run rises as the run grows; stock under par shows provisionally (see the score section) and drops with each turn over par, so the race strip moves on every tap. The only fall is an unfinished round's stock points at the end.
+3. **Every part ticks.** Cards rise with each card cleared (the reserve card when it plays); longest run rises as the run grows; stock under par lands as one step on the clear (see the score section), so the race strip moves on every card and every run, and jumps at the clear. Nothing ever falls.
 4. **Versus hook (named only):** *Fog*: hide a rival's faint ranks for 5 s.
 5. **First 20 seconds.** The ranks are on screen from the first frame and a park is possible from the first free card, so the first run is already planned and the run and cards parts move from the opening taps.
 
@@ -127,13 +127,19 @@ Extras in today's game (rev 7 included), judged by "does it give the player some
 9. Mockup deals: deal 5 (near bot, mid-play and levels), deal 7 (perfect bot, signature and win: a run of 11 with 6 cards face down at its start), deal 37 (good bot, the loss). Bots are main's bots on rev 7; the reserve moves in the new frames are drawn by the mockup, not simulated.
 10. Run of 10 for a full run part (same as rev 7).
 
-## Choices for Joe
+## Joe's review (18 Dec 2026): signed off
 
-- Expert's extra: one park per stock card (chosen) or a reserve that holds a card only until the next stock turn.
-- Hard without wrap (chosen) or keep wrap and only cut the ranks to one layer.
-- Next 3 stock cards on Easy, or none at all.
-- Whether the reserve card may also take the discard's top card (not chosen: it would undo plays).
-- Overcharge: still open, as you said.
+Signed off as drawn. Answers:
+
+- Hard has **no Ace–King wrap**; Expert is **one park per stock card**; Easy has the **3-card peek** of the stock.
+- The reserve never takes the discard's top card (as drawn).
+- **Stock under par shows and counts only after a clear.** Before a clear the header score is cards + longest run only, so
+  the mockup's scores were recomputed: mid-play 57 (was 78), the signature 87 (was 120), the levels 101 / 37 / 78 / 40,
+  the rival 57 against their 56; the win stays 200 and the stuck loss 92. A stock-left vs par readout without points can
+  show during play.
+- Versus hook names are placeholders. Overcharge is decided in the scoring pass.
+- Builds come later, each proving 200 on every dealt deal through the server replay.
+- Added after the review: the [375 × 667 sheet](sheet-375x667.png) (frames in `frames-375x667/`, checks in `checks-375x667.json`), the same runs laid out as the live stage lays them out on the smaller phone.
 
 ## today-play vs the real capture
 
