@@ -19,7 +19,9 @@ stage `Swish10Stage` (`src/puzzles/binToss.tsx`), replay `replayBinTossRun(seed,
   call `c` (0 none, 1… the set-up's calls).
 - Each throw is a set-up dealt from the seed: the bucket (x ±20, 240–290 away) and one to three items, each on a bank
   line to the bucket. Books +5, crate +5, pad +10 (restitution above 1), fan +15 (a post with a stream that pushes
-  sideways), glass ×2 (at least 10; a second bank off it cracks it and drops the ball; its stand's legs collide).
+  sideways), glass ×2 (at least 10; a second bank off it cracks it and drops the ball): a tilted glass shelf on one centre post, the
+  slab 8 px thick rising 14 px over each half of its 56 px length, banking only where the ball meets the slab (the post
+  collides; Joe's review of PR 765, 18 Dec 2026).
 - Easy: one still item, no glass, a long guide; ten items always five fans, four pads and one books or crate (120).
   Normal: two still items. Hard: three, one moving (a slide or the fan's swing). Expert: the bucket on a cart, one
   combo call (two items in order), bank points only on a called shot.
@@ -33,7 +35,7 @@ stage `Swish10Stage` (`src/puzzles/binToss.tsx`), replay `replayBinTossRun(seed,
 
 **Proved deal**: for each level, the seeds of the 260 candidates on which the oracle (no throw sooner than 0.25 s after
 its ball is in hand, a call on every throw) scores exactly 200 through the server's grade of the dealt puzzle: Easy 260,
-Normal 259, Hard 260, Expert 260 (`swish10-check` replays a sample, all with `CHECKS_FULL=1`).
+Normal 258, Hard 260, Expert 260 (`swish10-check` replays a sample, all with `CHECKS_FULL=1`).
 
 ---
 

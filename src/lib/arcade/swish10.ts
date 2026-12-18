@@ -123,11 +123,26 @@ export const SW_ITEMS: readonly SwItemKind[] = [
   { name: "books", value: 5, e: 180, hw: 18, hd: 12, h0: 0, h1: 88 },
   { name: "crate", value: 5, e: 170, hw: 20, hd: 16, h0: 0, h1: 84 },
   { name: "pad", value: 10, e: 320, hw: 24, hd: 4, h0: 0, h1: 96 },
-  { name: "glass", value: 0, e: 220, hw: 28, hd: 3, h0: 62, h1: 104 },
+  // The glass shelf (Joe's review, 18 Dec 2026: a real tilted glass shelf, as the gallery's): a slab SW_GLASS_T × 2 thick
+  // whose centre line rises SW_GLASS_RISE over each half-length; h0…h1 is the band the whole slab spans.
+  { name: "glass", value: 0, e: 220, hw: 28, hd: 6, h0: 86 - 14 - 4, h1: 86 + 14 + 4 },
   { name: "fan", value: 15, e: 150, hw: 8, hd: 8, h0: 0, h1: 62 },
 ];
-/** The glass shelf's stand legs: thin posts (px radius) under its two ends, from the deck to the shelf. */
+/** The glass shelf's post: a thin post (px radius) under the slab's centre, from the deck to the slab. */
 export const SW_LEG_R = 2;
+/** The glass shelf's slab: its centre line's height at the middle (px), its rise over each half-length (px, toward +u, the
+ * face's own direction) and its half-thickness (px). A ball banks off it only where its centre is within the slab's
+ * half-thickness plus its own radius of the slab's centre line at that point along it. */
+export const SW_GLASS_MID = 86;
+export const SW_GLASS_RISE = 14;
+export const SW_GLASS_T = 4;
+
+/** The glass slab's centre-line height (1/256 px) at `u` (1/256 px along its face from its middle, clamped to its ends). */
+export function swGlassHeight(u: number): number {
+  const hw = SW_ITEMS[SW_GLASS]!.hw * P;
+  const uc = u < -hw ? -hw : u > hw ? hw : u;
+  return SW_GLASS_MID * P + Math.floor((uc * SW_GLASS_RISE) / SW_ITEMS[SW_GLASS]!.hw);
+}
 /** Glass doubles the bank points so far, and is worth at least this much. */
 export const SW_GLASS_MIN = 10;
 /** The fan's stream: a box from the post along the fan's facing (px), the push (1/256 px a tick²), and its top. */
@@ -366,18 +381,19 @@ export function swFlyTick(b: SwBall, s: SwSetup, tick: number, dropped: { v: num
   let contact = 0;
   for (const [i, it] of s.items.entries()) {
     const k = SW_ITEMS[it.kind]!;
-    if (it.kind === SW_GLASS && b.h - R < k.h0 * P) {
-      // The shelf's two stand legs (thin posts under its ends): they stop a ball but are no bank.
+    if (it.kind === SW_GLASS && b.h - R < (SW_GLASS_MID - SW_GLASS_T) * P) {
+      // The shelf's post (a thin post under the slab's middle): it stops a ball but is no bank.
       const p = swItemAt(it, tick);
-      for (const side of [-1, 1]) {
-        const lx = p.x + Math.floor((side * k.hw * P * icos(p.ang)) / 16384);
-        const lz = p.z + Math.floor((side * k.hw * P * isin(p.ang)) / 16384);
-        const leg = circleHit(b, lx, lz, SW_LEG_R * P, R);
-        if (leg) bounce(b, leg.nx, leg.nz, leg.depth, 150);
-      }
+      const leg = circleHit(b, p.x, p.z, SW_LEG_R * P, R);
+      if (leg) bounce(b, leg.nx, leg.nz, leg.depth, 150);
     }
     if (b.h + R < k.h0 * P || b.h - R > k.h1 * P) continue;
     const p = swItemAt(it, tick);
+    if (it.kind === SW_GLASS) {
+      // The tilted slab: only within its thickness (and the ball's radius) of its centre line where the ball is along it.
+      const u = fl((b.x - p.x) * icos(p.ang) + (b.z - p.z) * isin(p.ang), 16384);
+      if (Math.abs(b.h - swGlassHeight(u)) > SW_GLASS_T * P + R) continue;
+    }
     const hit = it.kind === SW_FAN ? circleHit(b, p.x, p.z, k.hw * P, R) : rectHit(b, p.x, p.z, p.ang, k.hw * P, k.hd * P, R);
     if (!hit) continue;
     contact |= 1 << i;

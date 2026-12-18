@@ -11,14 +11,20 @@
  * overlay (pills, tags, the coach, finishes, the controls bar) is the 2D renderer's own `drawSwerveOverlay`.
  */
 import {
+  AdditiveBlending,
   CanvasTexture,
   Color,
+  ConeGeometry,
   ExtrudeGeometry,
   Group,
   IcosahedronGeometry,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
+  RepeatWrapping,
   Shape,
+  Sprite,
+  SpriteMaterial,
   SRGBColorSpace,
 } from "three";
 
@@ -49,31 +55,75 @@ function paint(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => vo
   return t;
 }
 
-/** Glowing teal veins on black (the teal rocks' emissive map). */
+/** A seeded 0–1 stream (display only: the textures are painted once). */
+function stream(seed: number): () => number {
+  let x = seed;
+  return () => {
+    x = (x * 16807) % 2147483647;
+    return x / 2147483647;
+  };
+}
+
+/**
+ * Glowing teal veins on black (the teal rocks' emissive map): the gallery's branching veins, each a wide faint glow, a
+ * mid stroke and a bright core.
+ */
 function veinTexture(): CanvasTexture | null {
-  return paint(256, 128, (ctx) => {
+  const rnd = stream(29);
+  const t = paint(512, 256, (ctx) => {
     ctx.fillStyle = "#000000";
-    ctx.fillRect(0, 0, 256, 128);
-    ctx.strokeStyle = "#38f0d0";
-    ctx.lineWidth = 2.2;
+    ctx.fillRect(0, 0, 512, 256);
     ctx.lineCap = "round";
-    let seed = 7;
-    const rnd = () => {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    };
-    for (let v = 0; v < 14; v++) {
-      let x = rnd() * 256;
-      let y = 16 + rnd() * 96;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let k = 0; k < 4; k++) {
-        x += (rnd() - 0.5) * 40;
-        y += (rnd() - 0.5) * 30;
-        ctx.lineTo(x, y);
+    ctx.lineJoin = "round";
+    for (let v = 0; v < 30; v++) {
+      let x = rnd() * 512;
+      let y = 12 + rnd() * 232;
+      const pts: [number, number][] = [[x, y]];
+      for (let k = 0; k < 12; k++) {
+        x += (rnd() - 0.5) * 70;
+        y += (rnd() - 0.5) * 46;
+        pts.push([x, y]);
       }
-      ctx.stroke();
+      for (const [w, c] of [[9, "rgba(40,220,200,0.2)"], [4, "rgba(70,240,215,0.6)"], [1.6, "rgba(210,255,246,1)"]] as const) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+        ctx.stroke();
+      }
     }
+  });
+  if (t) t.wrapS = RepeatWrapping;
+  return t;
+}
+
+/** A mottled dark rock skin (the rocks' colour and bump map: pits and lumps inside the sim's outline). */
+function skinTexture(seed: number, base: string): CanvasTexture | null {
+  const rnd = stream(seed);
+  const t = paint(512, 256, (ctx) => {
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 2600; i++) {
+      const c = 30 + rnd() * 60;
+      ctx.fillStyle = `rgba(${Math.round(c + 8)},${Math.round(c)},${Math.round(c + 12)},${0.25 + rnd() * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(rnd() * 512, rnd() * 256, 1 + rnd() * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  if (t) t.wrapS = RepeatWrapping;
+  return t;
+}
+
+/** A soft round glow (the engines' cores and halos). */
+function glowTexture(): CanvasTexture | null {
+  return paint(64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.35, "rgba(255,255,255,0.55)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
   });
 }
 
@@ -92,13 +142,15 @@ function fullCanvasCamera(size: CanvasSize, s: SvState): CameraMatrices {
 }
 
 class Swerve3dView implements ThreeView<SwerveState> {
-  private rocks: Mesh[] = [];
+  private rocks: { m: Group; turn: Mesh }[] = [];
   // The rock (CLAUDE.md rule 3): an icosphere of detail 5 (720 faces; its faces sit at least 0.9922 of the way out), its
   // corners pushed out to SV_ROCK_MESH_R so the outline swings within ±0.4 % of the sim's radius (about 1 px for the
   // biggest rock at the ship).
   private rockGeo = new IcosahedronGeometry(SV_ROCK_MESH_R, 5);
   private teal: MeshStandardMaterial;
-  private iron = new MeshStandardMaterial({ color: "#5d6272", metalness: 0.9, roughness: 0.28, flatShading: true });
+  private iron: MeshStandardMaterial;
+  private engines: { core: Sprite; halo: Sprite; flame: Mesh }[] = [];
+  private wings: Mesh[] = [];
   private ship = new Group();
   private gold = new MeshStandardMaterial({ color: "#f6c445", emissive: new Color("#6a4406"), emissiveIntensity: 0.5, metalness: 0.75, roughness: 0.28, flatShading: true });
   private back: CanvasTexture | null = null;
@@ -109,25 +161,51 @@ class Swerve3dView implements ThreeView<SwerveState> {
     const scene = host.scene;
     scene.background = new Color("#140b34");
     this.disposeLights = applyLighting(host.renderer, scene, "night", 600);
+    // Teal rock: a mottled dark skin (also its bump, so it reads as rock, not a ball) under glowing veins; iron: dark
+    // gunmetal with a little sheen, never a mirror.
     const veins = veinTexture();
-    this.teal = new MeshStandardMaterial({ color: "#211d2c", roughness: 0.85, metalness: 0.1, flatShading: true, emissive: new Color("#38f0d0"), emissiveIntensity: veins ? 1.3 : 0, emissiveMap: veins });
+    const skin = skinTexture(4, "#3a3640");
+    this.teal = new MeshStandardMaterial({ color: "#c4bccf", map: skin, bumpMap: skin, bumpScale: 2.5, roughness: 0.9, metalness: 0.05, flatShading: true, emissive: new Color("#38f0d0"), emissiveIntensity: veins ? 1.8 : 0, emissiveMap: veins });
+    const ironSkin = skinTexture(11, "#2c3038");
+    this.iron = new MeshStandardMaterial({ color: "#7a8292", map: ironSkin, bumpMap: ironSkin, bumpScale: 1.5, metalness: 0.55, roughness: 0.38, envMapIntensity: 0.6, flatShading: true });
     // The gold chevron: a flat swept wing (its tips with the bevel 10.0 u from its centre, the sim's SV_SHIP_R), a little
     // thickness, the spine.
+    // Each wing its own half (the left the right one mirrored; they meet on the centre line, so together they are the
+    // one chevron; on a loss they tear apart).
     const wing = new Shape();
     wing.moveTo(0, 3.2);
     wing.lineTo(9.55, -1.6);
     wing.lineTo(8.2, -3.4);
     wing.lineTo(2.2, -2.2);
     wing.lineTo(0, -3.6);
-    wing.lineTo(-2.2, -2.2);
-    wing.lineTo(-8.2, -3.4);
-    wing.lineTo(-9.55, -1.6);
     wing.closePath();
-    const body = new Mesh(new ExtrudeGeometry(wing, { depth: 1.6, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.3, bevelSegments: 1 }), this.gold);
-    // The shape lies in x/y as seen from behind (y up); the ship's nose points into the screen (−z).
-    body.rotation.x = -Math.PI / 2 + 0.35;
-    body.position.z = 0;
-    this.ship.add(body);
+    const half = new ExtrudeGeometry(wing, { depth: 1.6, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.3, bevelSegments: 1 });
+    for (const side of [-1, 1]) {
+      const m = new Mesh(half, this.gold);
+      m.scale.x = side;
+      // The shape lies in x/y as seen from behind (y up); the ship's nose points into the screen (−z).
+      m.rotation.x = -Math.PI / 2 + 0.35;
+      this.ship.add(m);
+      this.wings.push(m);
+    }
+    // The engines: a white-hot core, a cyan halo and a faint flame behind each nozzle (light only, behind the hull).
+    const glow = glowTexture();
+    for (const ex of [-2.6, 2.6]) {
+      const core = new Sprite(new SpriteMaterial({ map: glow, color: new Color("#ffe7a8"), transparent: true, depthWrite: false, blending: AdditiveBlending }));
+      core.scale.set(3, 3, 1);
+      core.position.set(ex, -0.5, 2.6);
+      const halo = new Sprite(new SpriteMaterial({ map: glow, color: new Color("#3fe8ff"), transparent: true, opacity: 0.6, depthWrite: false, blending: AdditiveBlending }));
+      halo.scale.set(7, 7, 1);
+      halo.position.set(ex, -0.5, 3.4);
+      const flame = new Mesh(
+        new ConeGeometry(0.9, 6, 16, 1, true),
+        new MeshBasicMaterial({ color: "#8ff6ff", transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }),
+      );
+      flame.rotation.x = -Math.PI / 2;
+      flame.position.set(ex, -0.5, 5.2);
+      this.ship.add(core, halo, flame);
+      this.engines.push({ core, halo, flame });
+    }
     const ridge = new Shape();
     ridge.moveTo(0, 5);
     ridge.lineTo(1.4, -2.6);
@@ -140,14 +218,21 @@ class Swerve3dView implements ThreeView<SwerveState> {
     scene.add(this.ship);
   }
 
-  private rockMesh(i: number): Mesh {
-    let m = this.rocks[i];
-    if (!m) {
-      m = new Mesh(this.rockGeo, this.teal);
+  /**
+   * Rock i: the mesh turns inside a group, and the group carries the sim's radius across and up and the track's
+   * shortened depth in world axes, so the outline stays the sim's circle whichever way the rock is turned.
+   */
+  private rockMesh(i: number): { m: Group; turn: Mesh } {
+    let r = this.rocks[i];
+    if (!r) {
+      const m = new Group();
+      const turn = new Mesh(this.rockGeo, this.teal);
+      m.add(turn);
       this.host.scene.add(m);
-      this.rocks[i] = m;
+      r = { m, turn };
+      this.rocks[i] = r;
     }
-    return m;
+    return r;
   }
 
   draw(state: Readonly<SwerveState>, size: CanvasSize, ratio: number): void {
@@ -165,23 +250,35 @@ class Swerve3dView implements ThreeView<SwerveState> {
     }
     const seen = svSeen(s);
     seen.forEach((q, i) => {
-      const m = this.rockMesh(i);
+      const { m, turn } = this.rockMesh(i);
       m.visible = true;
-      m.material = q.rock.kind === SV_IRON ? this.iron : this.teal;
+      turn.material = q.rock.kind === SV_IRON ? this.iron : this.teal;
       const p = svScene(q.x, q.y, q.ahead);
       m.position.set(p[0], p[1], p[2]);
       const r = q.rock.r;
-      // Across and up at the sim's radius, the depth shortened with the track.
+      // Across and up at the sim's radius, the depth shortened with the track (in world axes, on the group).
       m.scale.set(r, r, r * SV_Z_SCALE);
-      m.rotation.set(q.rock.id * 0.7, q.rock.id * 1.3, 0);
+      turn.rotation.set(q.rock.id * 0.7, q.rock.id * 1.3, 0);
     });
-    for (let i = seen.length; i < this.rocks.length; i++) this.rocks[i]!.visible = false;
+    for (let i = seen.length; i < this.rocks.length; i++) this.rocks[i]!.m.visible = false;
     // The ship: banked with the steer, tumbling once the shields are gone.
     const sx = s.x / 256;
     const sy = s.y / 256;
     this.ship.position.set(sx, sy, 0);
     const lost = s.ended === 2 ? Math.min(1, (s.tick - s.endedTick + 30) / 60) : 0;
     this.ship.rotation.set(lost * 0.8, 0, -Math.max(-0.35, Math.min(0.35, ((s.tx - sx) / 40) * 0.35)) - lost * 1.6);
+    // On a loss the wings tear apart (as the 2D ship does) and the engines die.
+    this.wings.forEach((w, i) => {
+      const side = i === 0 ? -1 : 1;
+      w.position.set(side * lost * 4, -lost * 1.5, 0);
+      w.rotation.z = -side * lost * 0.55;
+    });
+    const flicker = 0.85 + 0.15 * Math.sin(s.tick * 0.9);
+    for (const e of this.engines) {
+      e.core.visible = e.halo.visible = e.flame.visible = !lost;
+      (e.halo.material as SpriteMaterial).opacity = 0.6 * flicker;
+      e.flame.scale.y = flicker;
+    }
     this.gold.emissiveIntensity = light > 1 ? 0.9 : light < 1 ? 0.2 : 0.5;
     this.host.setCamera(fullCanvasCamera(size, s));
     this.host.render(size.width, size.height, ratio);

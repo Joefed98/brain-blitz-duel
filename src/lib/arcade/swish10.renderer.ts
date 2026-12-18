@@ -17,7 +17,7 @@
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { BinTossState } from "./binToss";
 import {
-  SW_BALL_R, SW_CALLED_EACH, SW_CRATE, SW_DONE, SW_FAN, SW_FAN_HALF, SW_FAN_LEN, SW_FLY, SW_GLASS, SW_GLASS_MIN, SW_H0, SW_ITEMS,
+  SW_BALL_R, SW_CALLED_EACH, SW_CRATE, SW_DONE, SW_FAN, SW_FAN_HALF, SW_FAN_LEN, SW_FLY, SW_GLASS, SW_GLASS_MID, SW_GLASS_MIN, SW_GLASS_RISE, SW_GLASS_T, SW_H0, SW_ITEMS,
   SW_LEG_R, SW_LEVELS, SW_LEVEL_NAMES, SW_PAD, SW_RAIL_Z, SW_READY, SW_RIM_H, SW_RIM_R, SW_SHOW, SW_THROWS, SW_BOOKS, swBucketAt,
   swGuide, swItemAt, swishGame, swTotals, type SwItem, type SwLevel, type SwSetup, type SwState,
 } from "./swish10";
@@ -341,6 +341,15 @@ function prism(ctx: CanvasRenderingContext2D, cam: CameraMatrices, corners: [num
   ctx.fill();
 }
 
+/** The books' barrel stool height and the four books on it (colour, thickness px), up to the books' own top (88). */
+export const SW_STOOL_H = 48;
+export const SW_BOOK_STACK: readonly [string, number][] = [["#2d4a8a", 10], ["#a8343a", 9], ["#d9a24a", 11], ["#2a6a4a", 10]];
+/** The desk fan: its wooden stand's height, its head's centre height and radius (the head stays inside its round post: the
+ * cage's radius plus its 2 px ahead along the stream is within the post's radius plus the bounds rule's 2 px). */
+export const SW_FAN_STAND_H = 26;
+export const SW_FAN_HEAD_Y = 51;
+export const SW_FAN_HEAD_R = 9.2;
+
 /** An item's footprint corners (deck px) at its pose now. */
 export function swItemCorners(it: SwItem, tick: number, grow = 0): [number, number][] {
   const p = swItemAt(it, tick);
@@ -380,110 +389,175 @@ function drawItem(ctx: CanvasRenderingContext2D, cam: CameraMatrices, it: SwItem
       }
     }
   } else if (it.kind === SW_BOOKS) {
-    // A barrel stool and the stack of books on it.
-    prism(ctx, cam, corners, 0, 58, "#c58b52", "#a86a37", "#8e5a2e");
-    const colours = ["#2f5bb8", "#d23b3b", "#e7c24a", "#3e8f5a"];
-    for (let i = 0; i < 4; i++) {
-      const c = colours[i]!;
-      prism(ctx, cam, corners, 58 + i * 7.5, 58 + (i + 1) * 7.5, c, c, c);
-      ctx.strokeStyle = "rgba(255,250,235,0.55)";
-      ctx.lineWidth = 0.8;
-      poly(ctx, corners.map((cc) => pt(cam, swScene(cc[0], cc[1], 58 + (i + 1) * 7.5))));
+    // The gallery's stack: a barrel stool (staves and two dark hoops, inside the item's footprint) and four thick books
+    // in navy, red, gold and green, their cream page edges showing.
+    prism(ctx, cam, corners, 0, SW_STOOL_H, "#c58b52", "#a86a37", "#8e5a2e");
+    for (const h of [SW_STOOL_H * 0.22, SW_STOOL_H * 0.78]) {
+      ctx.strokeStyle = "rgba(58,34,18,0.8)";
+      ctx.lineWidth = 1.6;
+      poly(ctx, corners.map((cc) => pt(cam, swScene(cc[0], cc[1], h))));
       ctx.stroke();
+    }
+    let h0 = SW_STOOL_H;
+    for (const [c, h] of SW_BOOK_STACK) {
+      // Cream pages between the two covers, the top cover in the book's colour.
+      prism(ctx, cam, corners, h0, h0 + h * 0.2, c, c, c);
+      prism(ctx, cam, corners, h0 + h * 0.2, h0 + h * 0.8, "#f6ecd6", "#efe2c6", "#e2d2b0");
+      prism(ctx, cam, corners, h0 + h * 0.8, h0 + h, c, c, c);
+      h0 += h;
     }
   } else if (it.kind === SW_CRATE) {
     prism(ctx, cam, corners, 0, k.h1 / 2, "#d9ab6c", "#c08a4c", "#a8743c");
     prism(ctx, cam, corners, k.h1 / 2, k.h1, "#e0b679", "#c99654", "#b07d42");
   } else if (it.kind === SW_GLASS) {
-    // The stand's legs, then the pane.
+    // The glass shelf, as the gallery's: a cream post under its middle, then the tilted slab (the sim's own: its centre
+    // line rises SW_GLASS_RISE over each half-length, SW_GLASS_T either side of it), clear glass with a bright cyan edge.
     const p = swItemAt(it, tick);
-    const a = (p.ang / 65536) * Math.PI * 2;
-    ctx.strokeStyle = "#e7e2da";
-    for (const side of [-1, 1]) {
-      const x = px(p.x) + Math.cos(a) * side * k.hw;
-      const z = px(p.z) + Math.sin(a) * side * k.hw;
-      const top = pt(cam, swScene(x, z, k.h0));
-      const foot = pt(cam, swScene(x, z, 0));
-      ctx.lineWidth = Math.max(1.2, swPx(cam, swScene(x, z, 30), SW_LEG_R * 2));
+    const cx = px(p.x);
+    const cz = px(p.z);
+    const top = pt(cam, swScene(cx, cz, SW_GLASS_MID - SW_GLASS_T));
+    const foot = pt(cam, swScene(cx, cz, 0));
+    ctx.strokeStyle = "#e7dcc6";
+    ctx.lineWidth = Math.max(1.2, swPx(cam, swScene(cx, cz, 30), SW_LEG_R * 2));
+    ctx.beginPath();
+    ctx.moveTo(top.x, top.y);
+    ctx.lineTo(foot.x, foot.y);
+    ctx.stroke();
+    // The slab's corners (swItemCorners' order: −u−w, +u−w, +u+w, −u+w), each at the slab's height there.
+    const us = [-1, 1, 1, -1];
+    const lo = corners.map((c, i) => pt(cam, swScene(c[0], c[1], SW_GLASS_MID + us[i]! * SW_GLASS_RISE - SW_GLASS_T)));
+    const hi = corners.map((c, i) => pt(cam, swScene(c[0], c[1], SW_GLASS_MID + us[i]! * SW_GLASS_RISE + SW_GLASS_T)));
+    ctx.fillStyle = "rgba(120,200,235,0.28)";
+    poly(ctx, lo);
+    ctx.fill();
+    // The four sides, the far ones first.
+    const sides = [0, 1, 2, 3]
+      .map((i) => ({ i, j: (i + 1) % 4, d: corners[i]![1] + corners[(i + 1) % 4]![1] }))
+      .sort((m, n) => n.d - m.d);
+    for (const f of sides) {
+      ctx.fillStyle = f.i % 2 === 0 ? "rgba(175,232,252,0.5)" : "rgba(150,222,248,0.42)";
+      poly(ctx, [lo[f.i]!, lo[f.j]!, hi[f.j]!, hi[f.i]!]);
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(205,244,255,0.55)";
+    poly(ctx, hi);
+    ctx.fill();
+    // The bright cyan edges along its two long top edges, and a sheen across the top.
+    ctx.strokeStyle = "rgba(159,240,255,0.98)";
+    ctx.lineWidth = 2;
+    for (const [i, j] of [[0, 1], [3, 2]] as const) {
       ctx.beginPath();
-      ctx.moveTo(top.x, top.y);
-      ctx.lineTo(foot.x, foot.y);
+      ctx.moveTo(hi[i]!.x, hi[i]!.y);
+      ctx.lineTo(hi[j]!.x, hi[j]!.y);
       ctx.stroke();
     }
-    // The pane: clear glass, a cyan frame and a sheen.
-    prism(ctx, cam, corners, k.h0, k.h1, "rgba(190,240,255,0.45)", "rgba(150,226,250,0.22)", "rgba(120,200,235,0.3)");
-    const e0 = pt(cam, swScene((corners[0]![0] + corners[3]![0]) / 2, (corners[0]![1] + corners[3]![1]) / 2, k.h0));
-    const e1 = pt(cam, swScene((corners[1]![0] + corners[2]![0]) / 2, (corners[1]![1] + corners[2]![1]) / 2, k.h0));
-    const e2 = pt(cam, swScene((corners[1]![0] + corners[2]![0]) / 2, (corners[1]![1] + corners[2]![1]) / 2, k.h1));
-    const e3 = pt(cam, swScene((corners[0]![0] + corners[3]![0]) / 2, (corners[0]![1] + corners[3]![1]) / 2, k.h1));
-    ctx.strokeStyle = "rgba(120,235,255,0.95)";
-    ctx.lineWidth = 2;
-    poly(ctx, [e0, e1, e2, e3]);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(255,255,255,0.6)";
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(e0.x + (e1.x - e0.x) * 0.2, e0.y + (e1.y - e0.y) * 0.2 - 3);
-    ctx.lineTo(e3.x + (e2.x - e3.x) * 0.45, e3.y + (e2.y - e3.y) * 0.45 + 3);
+    ctx.moveTo(hi[3]!.x + (hi[2]!.x - hi[3]!.x) * 0.15, hi[3]!.y + (hi[2]!.y - hi[3]!.y) * 0.15);
+    ctx.lineTo(hi[0]!.x + (hi[1]!.x - hi[0]!.x) * 0.4, hi[0]!.y + (hi[1]!.y - hi[0]!.y) * 0.4);
     ctx.stroke();
     if (cracked) {
-      const c = pt(cam, swScene(px(p.x), px(p.z), (k.h0 + k.h1) / 2));
+      // A star of cracks across the slab's top from its middle.
+      const c = pt(cam, swScene(cx, cz, SW_GLASS_MID + SW_GLASS_T));
       ctx.strokeStyle = "rgba(255,255,255,0.95)";
       ctx.lineWidth = 1;
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 6) * Math.PI * 2 + 0.3;
+      for (let i = 0; i < 7; i++) {
+        const ang = (i / 7) * Math.PI * 2 + 0.3;
         ctx.beginPath();
         ctx.moveTo(c.x, c.y);
-        ctx.lineTo(c.x + Math.cos(ang) * 14, c.y + Math.sin(ang) * 9);
+        ctx.lineTo(c.x + Math.cos(ang) * 12, c.y + Math.sin(ang) * 4);
+        ctx.lineTo(c.x + Math.cos(ang + 0.2) * 20, c.y + Math.sin(ang + 0.2) * 6);
         ctx.stroke();
       }
     }
   } else if (it.kind === SW_FAN) {
+    // The gallery's desk fan, as large as its round post allows (CLAUDE.md rule 3): a wooden stand, a teal base and stem,
+    // and its head facing along the stream: a teal motor behind, a chrome cage (rings and spokes) and three pale blades.
     const p = swItemAt(it, tick);
     const x = px(p.x);
     const z = px(p.z);
-    const r = k.hw;
-    // A wooden stand (inside the post's round collision), then the fan's head facing along its stream.
+    const a = (p.ang / 65536) * Math.PI * 2;
+    const fx = Math.cos(a);
+    const fz = Math.sin(a);
     const stand: [number, number][] = [[x - 5.6, z - 5.6], [x + 5.6, z - 5.6], [x + 5.6, z + 5.6], [x - 5.6, z + 5.6]];
-    prism(ctx, cam, stand, 0, 34, "#d2a266", "#b8864e", "#9e7040");
-    const neck0 = pt(cam, swScene(x, z, 34));
-    const neck1 = pt(cam, swScene(x, z, k.h1 - r));
-    ctx.strokeStyle = "#2c8c84";
-    ctx.lineWidth = Math.max(2, swPx(cam, swScene(x, z, 40), 2));
+    prism(ctx, cam, stand, 0, SW_FAN_STAND_H, "#d2a266", "#b8864e", "#9e7040");
+    const base: [number, number][] = [];
+    for (let i = 0; i < 16; i++) base.push([x + Math.cos((i / 16) * Math.PI * 2) * 6.5, z + Math.sin((i / 16) * Math.PI * 2) * 6.5]);
+    prism(ctx, cam, base, SW_FAN_STAND_H, SW_FAN_STAND_H + 3, "#3cc0b4", "#2fa6a0", "#268a84");
+    const hy = SW_FAN_HEAD_Y;
+    const neck0 = pt(cam, swScene(x, z, SW_FAN_STAND_H + 3));
+    const neck1 = pt(cam, swScene(x, z, hy));
+    ctx.strokeStyle = "#2fa6a0";
+    ctx.lineWidth = Math.max(2, swPx(cam, swScene(x, z, hy), 3));
     ctx.beginPath();
     ctx.moveTo(neck0.x, neck0.y);
     ctx.lineTo(neck1.x, neck1.y);
     ctx.stroke();
-    const a = (p.ang / 65536) * Math.PI * 2;
-    // The head's disc: radius r in the plane across the stream (its rim as projected points).
-    const rim: { x: number; y: number }[] = [];
-    for (let i = 0; i < 24; i++) {
-      const t = (i / 24) * Math.PI * 2;
-      const u = Math.cos(t) * r * 0.95;
-      const v = Math.sin(t) * r * 0.95;
-      rim.push(pt(cam, swScene(x - Math.sin(a) * u, z + Math.cos(a) * u, k.h1 - r + v)));
-    }
-    ctx.fillStyle = "#4fd1c0";
-    poly(ctx, rim);
+    // The motor, behind the cage.
+    const mo = pt(cam, swScene(x - fx * 3, z - fz * 3, hy));
+    ctx.fillStyle = "#2fa6a0";
+    ctx.beginPath();
+    ctx.arc(mo.x, mo.y, Math.max(2, swPx(cam, swScene(x, z, hy), 4.5)), 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#1f6f68";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    const hc = pt(cam, swScene(x, z, k.h1 - r));
-    ctx.strokeStyle = "rgba(20,80,74,0.75)";
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 12; i += 3) {
-      const q = rim[(i + Math.floor(tick / 2)) % 24]!;
+    // A ring of radius r across the stream, at `ahead` along it.
+    const ring = (r: number, ahead: number) => {
+      const out: { x: number; y: number }[] = [];
+      for (let i = 0; i < 28; i++) {
+        const t = (i / 28) * Math.PI * 2;
+        const u = Math.cos(t) * r;
+        out.push(pt(cam, swScene(x + fx * ahead - fz * u, z + fz * ahead + fx * u, hy + Math.sin(t) * r)));
+      }
+      return out;
+    };
+    const R = SW_FAN_HEAD_R;
+    const hc = pt(cam, swScene(x + fx * 1.5, z + fz * 1.5, hy));
+    // The blades: three pale fans turning (display only: their turn follows the round's tick).
+    const rim = ring(R * 0.86, 1.5);
+    ctx.fillStyle = "rgba(238,246,246,0.82)";
+    for (let b = 0; b < 3; b++) {
+      const k0 = (b * 9 + Math.floor(tick / 2)) % 28;
       ctx.beginPath();
       ctx.moveTo(hc.x, hc.y);
-      ctx.lineTo(q.x, q.y);
+      for (let j = 0; j <= 6; j++) {
+        const q = rim[(k0 + j) % 28]!;
+        ctx.lineTo(q.x, q.y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    // The cage: rings and spokes in chrome.
+    ctx.strokeStyle = "rgba(216,221,226,0.95)";
+    ctx.lineWidth = 1;
+    for (const f of [0.35, 0.65, 1]) {
+      poly(ctx, ring(R * f, 2));
       ctx.stroke();
     }
-    ctx.fillStyle = "#e9f7f4";
+    const outer = ring(R, 2);
+    for (let i = 0; i < 28; i += 4) {
+      ctx.beginPath();
+      ctx.moveTo(hc.x, hc.y);
+      ctx.lineTo(outer[i]!.x, outer[i]!.y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#2fa6a0";
     ctx.beginPath();
-    ctx.arc(hc.x, hc.y, 2.2, 0, Math.PI * 2);
+    ctx.arc(hc.x, hc.y, 2, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+/** The fans' streams for the 3D view's overlay (the 2D world draws each in its place among the things on the deck). */
+export function drawSwishStreams(ctx: CanvasRenderingContext2D, state: Readonly<BinTossState>, size: CanvasSize): void {
+  const s = state as SwState;
+  if (!s.setups) return;
+  const cam = swWorldCamera(size);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, size.width, size.height - swBarHeight(size.height));
+  ctx.clip();
+  for (const it of swSetupNow(s).items) if (it.kind === SW_FAN) drawStream(ctx, cam, it, s.tick);
+  ctx.restore();
 }
 
 /** The fan's stream: white wind lines along it (moving), at the ball's flying heights. */

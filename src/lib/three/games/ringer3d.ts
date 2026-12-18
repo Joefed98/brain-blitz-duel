@@ -12,6 +12,7 @@
  * controls bar) is the 2D renderer's own `drawRinger3Overlay`.
  */
 import {
+  AdditiveBlending,
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
@@ -26,6 +27,8 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   SphereGeometry,
+  Sprite,
+  SpriteMaterial,
   SRGBColorSpace,
   TorusGeometry,
   Vector2,
@@ -41,7 +44,7 @@ import {
   AR3_RING_CY, AR3_RING_H, ar3Cups, ar3LaneLit, type Ar3State,
 } from "@/lib/arcade/ringer3";
 import { drawNight, drawRinger3Overlay, r3BallPoint, r3BarHeight, r3Live, r3NewView, r3WorldCamera } from "@/lib/arcade/ringer3.renderer";
-import { R3_BOARD_O, R3_HK, R3_LEAN, r3Board, r3Lane } from "@/lib/arcade/ringer3Layout";
+import { R3_BOARD_O, R3_HK, R3_LAMPS, R3_LEAN, r3Board, r3Lane, r3LampOn, type R3Lamp } from "@/lib/arcade/ringer3Layout";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { mul, type CameraMatrices } from "../projection";
@@ -149,18 +152,34 @@ function chevronTexture(): CanvasTexture | null {
 }
 
 function marqueeTexture(): CanvasTexture | null {
+  // The gallery's sign: a dark sign with a gold edge inside the lacquer box, the name in warm gold.
   return paint(512, 160, (ctx) => {
-    ctx.fillStyle = "#f6ead0";
+    ctx.fillStyle = LACQUER;
     ctx.fillRect(0, 0, 512, 160);
-    ctx.fillStyle = "#1a0a0e";
+    ctx.fillStyle = "#2b0810";
     ctx.beginPath();
-    ctx.roundRect(36, 34, 440, 92, 14);
+    ctx.roundRect(26, 24, 460, 112, 22);
     ctx.fill();
-    ctx.fillStyle = "#f3e4c4";
-    ctx.font = "italic 900 72px 'Archivo', system-ui, sans-serif";
+    ctx.strokeStyle = "#e2b765";
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.fillStyle = "#ffe3a1";
+    ctx.font = "italic 900 80px 'Archivo', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("RINGER", 256, 84);
+  });
+}
+
+/** A lamp's soft glow: a white radial fade, tinted by each sprite's colour and added over the scene. */
+function glowTexture(): CanvasTexture | null {
+  return paint(64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,0.9)");
+    g.addColorStop(0.25, "rgba(255,255,255,0.35)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
   });
 }
 
@@ -196,7 +215,7 @@ class Ringer3dView implements ThreeView<ArState> {
   private ball: Mesh;
   private shadow: Mesh;
   private pin: Mesh;
-  private bulbs: Mesh[] = [];
+  private lamps: { lamp: R3Lamp; bulb: Mesh; halo: Sprite }[] = [];
   private dais: Mesh;
   private night: CanvasTexture | null = null;
   private nightKey = "";
@@ -311,13 +330,18 @@ class Ringer3dView implements ThreeView<ArState> {
     ]);
     mq.position.set(0, AR_BOARD_D + 105, 6);
     b.add(mq);
-    for (let i = 0; i < 14; i++)
-      for (const yy of [AR_BOARD_D + 146, AR_BOARD_D + 64]) {
-        const bulb = new Mesh(new SphereGeometry(2.6, 10, 8), new MeshBasicMaterial({ color: "#ffecbe" }));
-        bulb.position.set(-AR_BOARD_HALF + 4 + ((AR_BOARD_HALF * 2 - 8) * i) / 13, yy, 15);
-        b.add(bulb);
-        this.bulbs.push(bulb);
-      }
+    // The cabinet's lamps (ringer3Layout's R3_LAMPS, the 2D fallback's same list): a bright bulb and a soft additive glow each.
+    const glow = glowTexture();
+    for (const lamp of R3_LAMPS) {
+      const bulb = new Mesh(new SphereGeometry(lamp.r, 12, 8), new MeshBasicMaterial({ color: lamp.colour }));
+      bulb.position.set(lamp.p[0], lamp.p[1], lamp.p[2]);
+      scene.add(bulb);
+      const halo = new Sprite(new SpriteMaterial({ map: glow, color: "#ffdc96", transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }));
+      halo.position.copy(bulb.position);
+      halo.scale.set(lamp.r * 9, lamp.r * 9, 1);
+      scene.add(halo);
+      this.lamps.push({ lamp, bulb, halo });
+    }
 
     // The ball and its shadow.
     this.ball = new Mesh(new SphereGeometry(AR_BALL_R, 32, 20), new MeshPhysicalMaterial({ color: "#2f6bff", roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1 }));
@@ -388,10 +412,13 @@ class Ringer3dView implements ThreeView<ArState> {
       this.pin.position.set(s.r3.pinX, 11, -AR3_PIN_Y);
     }
     const lit = s.ended === 1 ? 1 : s.ended === 2 ? -1 : 0;
-    this.bulbs.forEach((bulb, i) => {
-      const on = lit < 0 ? 0.15 : lit > 0 ? ((i + Math.floor(s.tick / 6)) % 3 === 0 ? 1 : 0.55) : 0.9;
-      (bulb.material as MeshBasicMaterial).color.setRGB(on, on * 0.92, on * 0.74);
-    });
+    for (const { lamp, bulb, halo } of this.lamps) {
+      const on = r3LampOn(lamp, s.tick, lit);
+      const c = (bulb.material as MeshBasicMaterial).color;
+      c.set(lamp.colour);
+      c.multiplyScalar(0.25 + 0.75 * on);
+      (halo.material as SpriteMaterial).opacity = 0.55 * on;
+    }
     const p = r3BallPoint(s, view.release);
     this.ball.visible = !!p;
     this.shadow.visible = false;

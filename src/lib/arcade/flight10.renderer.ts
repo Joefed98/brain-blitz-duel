@@ -510,25 +510,53 @@ function drawEndArrows(ctx: CanvasRenderingContext2D, s: FpState, face: { cx: nu
   });
 }
 
-/** The hoop on its pole: the gold ring at its sim centre and radius. */
+/**
+ * The hoop on its pole: the gold ring at its sim centre and radius, on a dark backing ring and inside a warm halo so it
+ * reads against the face behind it (the gallery's lit hoop); brighter once an arrow is through it.
+ */
 function drawHoop(ctx: CanvasRenderingContext2D, cam: CameraMatrices, hoop: { x: number; y: number }, glow: boolean): { x: number; y: number; r: number } {
   const p = fpScene(hoop.x / P, FP_HOOP_Z, FP_CH + hoop.y / P);
   const c = pt(cam, p);
   const r = fpPx(cam, p, FP_HOOP_R);
   const ground = pt(cam, fpScene(hoop.x / P, FP_HOOP_Z, 0));
-  ctx.strokeStyle = "#e9e3d6";
-  ctx.lineWidth = Math.max(1.4, r * 0.12);
+  const w = Math.max(2.4, r * 0.22);
+  // The pole: a dark core with a light edge.
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(26,18,10,0.75)";
+  ctx.lineWidth = Math.max(3, r * 0.2);
   ctx.beginPath();
   ctx.moveTo(c.x, c.y + r);
   ctx.lineTo(ground.x, ground.y);
   ctx.stroke();
-  ctx.save();
-  ctx.shadowColor = "rgba(255,210,90,0.95)";
-  ctx.shadowBlur = glow ? 16 : 7;
-  ctx.strokeStyle = FP_GOLD;
-  ctx.lineWidth = Math.max(2, r * 0.2);
+  ctx.strokeStyle = "#efe7d6";
+  ctx.lineWidth = Math.max(1.4, r * 0.1);
+  ctx.stroke();
+  // The halo (light only, outside the ring).
+  const halo = ctx.createRadialGradient(c.x, c.y, r, c.x, c.y, r * 2.2 + 8);
+  halo.addColorStop(0, glow ? "rgba(255,214,106,0.55)" : "rgba(255,214,106,0.32)");
+  halo.addColorStop(1, "rgba(255,214,106,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, r * 2.2 + 8, 0, Math.PI * 2);
+  ctx.arc(c.x, c.y, r, 0, Math.PI * 2, true);
+  ctx.fill();
+  // The dark backing ring, then the gold ring on the sim's radius.
+  ctx.strokeStyle = "rgba(24,14,4,0.8)";
+  ctx.lineWidth = w + 2.4;
   ctx.beginPath();
   ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowColor = "rgba(255,210,90,0.95)";
+  ctx.shadowBlur = glow ? 18 : 10;
+  ctx.strokeStyle = glow ? "#ffe08a" : FP_GOLD;
+  ctx.lineWidth = w;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255,248,214,0.85)";
+  ctx.lineWidth = Math.max(0.8, w * 0.3);
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, r, Math.PI * 1.05, Math.PI * 1.6);
   ctx.stroke();
   ctx.restore();
   return { x: c.x, y: c.y, r };
@@ -576,34 +604,60 @@ function drawArrowInFlight(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s
   ctx.stroke();
   ctx.restore();
   if (t <= 0) return;
-  // The shaft: back from the tip toward where it came from, at least 26 px so it reads at phone size (round 2 draws the
-  // arrow large); the tip is the sim's point.
+  // The shaft: back from the tip toward where it came from, long near the bow and never under 34 px so it reads at
+  // phone size (round 2 shows the arrow in flight big); the tip is the sim's point.
   const A = flightOnScreen(cam, rest, fpFlightPoint(f, t, f.dx));
   const from = pts[Math.max(0, pts.length - 4)]!;
   const len = Math.hypot(A.x - from.x, A.y - from.y) || 1;
-  const L = Math.max(26, Math.min(60, len));
-  const B = { x: A.x - ((A.x - from.x) / len) * L, y: A.y - ((A.y - from.y) / len) * L };
-  ctx.strokeStyle = "#151515";
-  ctx.lineWidth = 3;
+  const near = Math.max(0, 1 - t / Math.max(1, f.T));
+  const L = Math.max(34, Math.min(96, Math.max(len, 34 + 62 * near * near)));
+  const ux = (A.x - from.x) / len;
+  const uy = (A.y - from.y) / len;
+  const B = { x: A.x - ux * L, y: A.y - uy * L };
+  const thick = 3 + 2.5 * near;
+  ctx.save();
+  ctx.lineCap = "round";
+  // A light halo round the shaft so it reads on the face and the trees, then the carbon shaft.
+  ctx.strokeStyle = "rgba(255,246,222,0.85)";
+  ctx.shadowColor = "rgba(255,210,90,0.8)";
+  ctx.shadowBlur = 8;
+  ctx.lineWidth = thick + 3;
   ctx.beginPath();
   ctx.moveTo(A.x, A.y);
   ctx.lineTo(B.x, B.y);
   ctx.stroke();
-  const ux = (A.x - B.x) / L;
-  const uy = (A.y - B.y) / L;
-  ctx.fillStyle = CYAN;
-  for (const side of [-1, 1]) {
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#151515";
+  ctx.lineWidth = thick;
+  ctx.stroke();
+  // The fletching: three vanes (red cock vane between two white) at the nock end.
+  const fl = 10 + 8 * near;
+  const fw = 5 + 4 * near;
+  for (const [side, col] of [[-1, "#f4f1ea"], [1, "#f4f1ea"], [0, "#e0303a"]] as const) {
+    ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.moveTo(B.x, B.y);
-    ctx.lineTo(B.x + ux * 9 - uy * 5 * side, B.y + uy * 9 + ux * 5 * side);
-    ctx.lineTo(B.x + ux * 14, B.y + uy * 14);
+    ctx.moveTo(B.x + ux * 2, B.y + uy * 2);
+    ctx.lineTo(B.x + ux * (fl * 0.55) - uy * fw * (side || 0.6), B.y + uy * (fl * 0.55) + ux * fw * (side || 0.6));
+    ctx.lineTo(B.x + ux * fl, B.y + uy * fl);
     ctx.closePath();
     ctx.fill();
   }
+  // The point: a steel pile with a bright glint on the sim's point.
   ctx.fillStyle = "#d9d9d9";
   ctx.beginPath();
-  ctx.arc(A.x, A.y, 1.8, 0, Math.PI * 2);
+  ctx.moveTo(A.x + ux * 2, A.y + uy * 2);
+  ctx.lineTo(A.x - ux * 6 - uy * (thick * 0.7), A.y - uy * 6 + ux * (thick * 0.7));
+  ctx.lineTo(A.x - ux * 6 + uy * (thick * 0.7), A.y - uy * 6 - ux * (thick * 0.7));
+  ctx.closePath();
   ctx.fill();
+  ctx.restore();
+  // The speed, beside the shaft (the gallery's "58 m/s"): range over flight time.
+  if (near > 0.5) {
+    const ms = Math.round((f.d / 100) / (f.T / 60));
+    const mx = (A.x + B.x) / 2 - 64;
+    const my = (A.y + B.y) / 2 + 6;
+    pill(ctx, Math.max(8, mx), my, [{ t: `${ms} m/s`, c: FP_GOLD, w: 800 }], "left");
+  }
 }
 
 /** The recurve bow in the foreground (right of the sight, as the gallery holds it) with its brass sight pin. */

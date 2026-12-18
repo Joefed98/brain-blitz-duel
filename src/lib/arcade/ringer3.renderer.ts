@@ -24,11 +24,13 @@ import {
   AR3_LEVEL_NAMES, AR3_PANEL_EDGE, AR3_PIN_R, AR3_PIN_Y, AR3_RING_CUPS, AR3_RING_CX, AR3_RING_CY, AR3_RING_H, AR3_STREAK_AT, ar3Cups, ar3LaneLit,
   ar3RingDir, ar3Totals, ringer3Game, type Ar3Level, type Ar3State,
 } from "./ringer3";
-import { r3Board, r3Camera, r3Lane, r3Screen } from "./ringer3Layout";
+import { R3_LAMPS, r3Board, r3Camera, r3Lane, r3LampOn, r3Screen } from "./ringer3Layout";
 import type { CameraMatrices, Vec3 } from "@/lib/three/projection";
 
 const FONT = "'Archivo', system-ui, sans-serif";
 export const R3_MAROON = "#4a0a16";
+/** The cabinet's lacquer (the marquee box, the board's frame). */
+const R3_LACQUER = "#6a1424";
 export const R3_CREAM = "#f1e3c4";
 export const R3_GOLD = "#F6C445";
 const BALL_BLUE = "#2f6bff";
@@ -321,38 +323,51 @@ function drawRing(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: Ar3Stat
   }
 }
 
-function drawMarquee(ctx: CanvasRenderingContext2D, cam: CameraMatrices, tick: number, lit: number): void {
+function drawMarquee(ctx: CanvasRenderingContext2D, cam: CameraMatrices): void {
   const a = pt(cam, r3Board(-AR_BOARD_HALF - 16, AR_BOARD_D + 60));
   const b = pt(cam, r3Board(AR_BOARD_HALF + 16, AR_BOARD_D + 150));
   const x0 = Math.min(a.x, b.x);
   const x1 = Math.max(a.x, b.x);
   const y0 = Math.min(a.y, b.y);
   const y1 = Math.max(a.y, b.y);
-  ctx.fillStyle = "#f6ead0";
+  // The gallery's sign: a lacquer box, a dark sign inside it with a gold edge, the name in warm gold.
+  ctx.fillStyle = R3_LACQUER;
   ctx.beginPath();
-  ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 6);
+  ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 4);
   ctx.fill();
-  const pad = (y1 - y0) * 0.22;
-  ctx.fillStyle = "#1a0a0e";
+  const pad = (y1 - y0) * 0.16;
+  ctx.fillStyle = "#2b0810";
   ctx.beginPath();
-  ctx.roundRect(x0 + pad, y0 + pad, x1 - x0 - 2 * pad, y1 - y0 - 2 * pad, 6);
+  ctx.roundRect(x0 + pad, y0 + pad, x1 - x0 - 2 * pad, y1 - y0 - 2 * pad, 8);
   ctx.fill();
-  ctx.font = `italic 900 ${Math.max(12, (y1 - y0 - 2 * pad) * 0.72)}px ${FONT}`;
+  ctx.strokeStyle = "#e2b765";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.font = `italic 900 ${Math.max(12, (y1 - y0 - 2 * pad) * 0.7)}px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#f3e4c4";
+  ctx.fillStyle = "#ffe3a1";
   ctx.fillText("RINGER", (x0 + x1) / 2, (y0 + y1) / 2 + 1);
-  // Bulbs along its top and bottom edges, chasing on a win, out on a loss.
-  const n = 14;
-  for (let i = 0; i < n; i++) {
-    for (const yy of [y0 + pad / 2, y1 - pad / 2]) {
-      const x = x0 + pad + ((x1 - x0 - 2 * pad) * i) / (n - 1);
-      const on = lit < 0 ? 0.15 : lit > 0 ? ((i + Math.floor(tick / 6)) % 3 === 0 ? 1 : 0.55) : 0.9;
-      ctx.fillStyle = `rgba(255,236,190,${on})`;
-      ctx.beginPath();
-      ctx.arc(x, yy, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
+}
+
+/** The cabinet's lamps (ringer3Layout's R3_LAMPS): a soft glow and a bright bulb each, chasing on a win, out on a loss. */
+function drawLamps(ctx: CanvasRenderingContext2D, cam: CameraMatrices, tick: number, result: number): void {
+  for (const lamp of R3_LAMPS) {
+    const c = pt(cam, lamp.p);
+    const edge = pt(cam, [lamp.p[0] + lamp.r, lamp.p[1], lamp.p[2]]);
+    const r = Math.max(1.2, Math.abs(edge.x - c.x));
+    const on = r3LampOn(lamp, tick, result);
+    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r * 4.5);
+    g.addColorStop(0, `rgba(255,222,150,${0.55 * on})`);
+    g.addColorStop(1, "rgba(255,210,130,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(c.x - r * 4.5, c.y - r * 4.5, r * 9, r * 9);
+    ctx.fillStyle = lamp.colour;
+    ctx.globalAlpha = 0.25 + 0.75 * on;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -387,10 +402,11 @@ export function drawRinger3World(ctx: CanvasRenderingContext2D, state: ArState, 
   ctx.clip();
   drawNight(ctx, size.width, size.height - bar);
   const result = s.ended === 1 ? 1 : s.ended === 2 ? -1 : 0;
-  drawMarquee(ctx, cam, s.tick, result);
+  drawMarquee(ctx, cam);
   drawBoard(ctx, cam, s);
   drawRing(ctx, cam, s);
   drawLaneAndCabinet(ctx, cam, s);
+  drawLamps(ctx, cam, s.tick, result);
   // Balls resting where they landed this ball (a moment), then the live ball.
   const p = r3BallPoint(s, view.release);
   if (p) {
@@ -656,7 +672,8 @@ export function drawRinger3Overlay(ctx: CanvasRenderingContext2D, state: ArState
   const dot = 9;
   const gap = 4;
   ctx.font = `700 13px ${FONT}`;
-  const label = `${left} balls left`;
+  const word = left === 1 ? " ball left" : " balls left";
+  const label = `${left}${word}`;
   const lw = ctx.measureText(label).width;
   const rowW = AR_BALLS * (dot * 2 + gap) - gap + 10 + lw;
   let x = W / 2 - rowW / 2 + dot;
@@ -685,7 +702,7 @@ export function drawRinger3Overlay(ctx: CanvasRenderingContext2D, state: ArState
   const nw = ctx.measureText(String(left)).width;
   ctx.font = `600 13px ${FONT}`;
   ctx.fillStyle = "#cfc6d6";
-  ctx.fillText(" balls left", x - dot + 6 + nw, y);
+  ctx.fillText(word, x - dot + 6 + nw, y);
   ctx.textAlign = "center";
   ctx.font = `600 12px ${FONT}`;
   ctx.fillStyle = "#cfc6d6";

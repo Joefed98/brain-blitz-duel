@@ -17,12 +17,15 @@ import {
   CircleGeometry,
   Color,
   CylinderGeometry,
+  DoubleSide,
   Group,
   LatheGeometry,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  PlaneGeometry,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
@@ -32,10 +35,10 @@ import {
 import type { BinTossState } from "@/lib/arcade/binToss";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import {
-  BINTOSS_REV_COMEBACK, SW_BALL_R, SW_BOOKS, SW_CRATE, SW_FAN, SW_GLASS, SW_ITEMS, SW_LEG_R, SW_PAD, SW_RAIL_Z, SW_RIM_H, SW_RIM_R,
+  BINTOSS_REV_COMEBACK, SW_BALL_R, SW_BOOKS, SW_CRATE, SW_FAN, SW_FLY, SW_GLASS, SW_GLASS_MID, SW_GLASS_RISE, SW_GLASS_T, SW_ITEMS, SW_LEG_R, SW_PAD, SW_RAIL_Z, SW_RIM_H, SW_RIM_R,
   SW_SHOW, SW_DONE, SW_THROWS, swBucketAt, swItemAt, type SwSetup, type SwState,
 } from "@/lib/arcade/swish10";
-import { drawSwishBackdrop, drawSwishOverlay, swBallPoint, swBarHeight, swLive, swNewView, swWorldCamera } from "@/lib/arcade/swish10.renderer";
+import { SW_BOOK_STACK, SW_FAN_HEAD_R, SW_FAN_HEAD_Y, SW_FAN_STAND_H, SW_STOOL_H, drawSwishBackdrop, drawSwishOverlay, drawSwishStreams, swBallPoint, swBarHeight, swLive, swNewView, swWorldCamera } from "@/lib/arcade/swish10.renderer";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting } from "../lighting";
 import { mul, type CameraMatrices } from "../projection";
@@ -72,6 +75,27 @@ function plankTexture(): CanvasTexture | null {
 }
 
 /** The red pad's rubber dots. */
+/** The glass shelf's cracks: a white star of jagged lines from its middle (shown once it has taken its one bank). */
+function crackTexture(): CanvasTexture | null {
+  return paint(256, 128, (ctx) => {
+    ctx.strokeStyle = "rgba(255,255,255,0.95)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(128, 64);
+      let x = 128;
+      let y = 64;
+      for (let k = 0; k < 6; k++) {
+        x += Math.cos(a + ((k * 37 + i * 11) % 10) / 10 - 0.5) * 18;
+        y += Math.sin(a + ((k * 23 + i * 7) % 10) / 10 - 0.5) * 12;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  });
+}
+
 function padTexture(): CanvasTexture | null {
   return paint(64, 128, (ctx) => {
     ctx.fillStyle = "#d8343a";
@@ -192,28 +216,87 @@ class Swish3dView implements ThreeView<BinTossState> {
       };
       if (it.kind === SW_PAD) box(k.hw * 2, k.h1, k.hd * 2, k.h1 / 2, new MeshStandardMaterial({ color: "#ffffff", map: pad, roughness: 0.7 }));
       else if (it.kind === SW_BOOKS) {
-        box(k.hw * 2, 58, k.hd * 2, 29, wood("#a86a37"));
-        ["#2f5bb8", "#d23b3b", "#e7c24a", "#3e8f5a"].forEach((c, i) => box(k.hw * 2 - (i % 2), 7.5, k.hd * 2 - ((i + 1) % 2), 58 + i * 7.5 + 3.75, wood(c)));
+        // The gallery's stack (as the 2D view): a barrel stool with two dark hoops, then four thick books with cream pages.
+        box(k.hw * 2, SW_STOOL_H, k.hd * 2, SW_STOOL_H / 2, wood("#a86a37"));
+        for (const h of [SW_STOOL_H * 0.22, SW_STOOL_H * 0.78]) box(k.hw * 2 + 0.4, 1.6, k.hd * 2 + 0.4, h, new MeshStandardMaterial({ color: "#3a2212", roughness: 0.6 }));
+        let h0 = SW_STOOL_H;
+        for (const [c, h] of SW_BOOK_STACK) {
+          box(k.hw * 2 - 1, h * 0.55, k.hd * 2 - 1, h0 + h / 2, new MeshStandardMaterial({ color: "#f6ecd6", roughness: 0.8 }));
+          box(k.hw * 2, h * 0.24, k.hd * 2, h0 + h * 0.12, wood(c));
+          box(k.hw * 2, h * 0.24, k.hd * 2, h0 + h * 0.88, wood(c));
+          box(0.8, h, k.hd * 2, h0 + h / 2, wood(c)).position.x = -k.hw + 0.4;
+          h0 += h;
+        }
       } else if (it.kind === SW_CRATE) {
         box(k.hw * 2, k.h1 / 2 - 0.5, k.hd * 2, k.h1 / 4, wood("#c08a4c"));
         box(k.hw * 2, k.h1 / 2 - 0.5, k.hd * 2, (k.h1 * 3) / 4, wood("#c99654"));
       } else if (it.kind === SW_GLASS) {
-        box(k.hw * 2, k.h1 - k.h0, k.hd * 2, (k.h0 + k.h1) / 2, new MeshPhysicalMaterial({ color: "#bdf0ff", transmission: 0.6, transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0 }));
+        // The glass shelf, as the gallery's: the sim's tilted slab (sheared so every point is exactly SW_GLASS_T either side
+        // of its centre line, which rises SW_GLASS_RISE over each half-length toward +u, the group's +x), clear glass with
+        // bright cyan edges along its two long top edges, on a cream post under its middle. Cracks show on its top.
+        const shear = new Matrix4().makeShear(SW_GLASS_RISE / k.hw, 0, 0, 0, 0, 0);
+        const slabGeo = new BoxGeometry(k.hw * 2, SW_GLASS_T * 2, k.hd * 2);
+        slabGeo.applyMatrix4(shear);
+        const slab = new Mesh(slabGeo, new MeshPhysicalMaterial({ color: "#bfe8ff", transmission: 0.75, transparent: true, opacity: 0.6, roughness: 0.05, metalness: 0, clearcoat: 1, ior: 1.5 }));
+        slab.position.y = SW_GLASS_MID;
+        g.add(slab);
         for (const side of [-1, 1]) {
-          const leg = new Mesh(new CylinderGeometry(SW_LEG_R, SW_LEG_R, k.h0, 8), new MeshStandardMaterial({ color: "#e7e2da", roughness: 0.5 }));
-          leg.position.set(side * k.hw, k.h0 / 2, 0);
-          g.add(leg);
+          const edgeGeo = new BoxGeometry(k.hw * 2, 1, 1);
+          edgeGeo.applyMatrix4(shear);
+          const edge = new Mesh(edgeGeo, new MeshBasicMaterial({ color: "#9ff0ff", transparent: true, opacity: 0.9 }));
+          edge.position.set(0, SW_GLASS_MID + SW_GLASS_T - 0.5, side * (k.hd - 0.5));
+          g.add(edge);
         }
+        const crack = new Mesh(new PlaneGeometry(k.hw * 1.6, k.hd * 1.8), new MeshBasicMaterial({ map: crackTexture(), transparent: true, depthWrite: false }));
+        crack.rotation.x = -Math.PI / 2;
+        crack.position.y = SW_GLASS_MID + SW_GLASS_T + 0.3;
+        crack.visible = false;
+        crack.name = "crack";
+        g.add(crack);
+        const leg = new Mesh(new CylinderGeometry(SW_LEG_R, SW_LEG_R, SW_GLASS_MID - SW_GLASS_T, 8), new MeshStandardMaterial({ color: "#e7dcc6", roughness: 0.5 }));
+        leg.position.set(0, (SW_GLASS_MID - SW_GLASS_T) / 2, 0);
+        g.add(leg);
       } else if (it.kind === SW_FAN) {
-        box(11, 34, 11, 17, wood("#b8864e"));
-        const neck = new Mesh(new CylinderGeometry(1.2, 1.2, k.h1 - k.hw - 34, 8), new MeshStandardMaterial({ color: "#2c8c84" }));
-        neck.position.y = 34 + (k.h1 - k.hw - 34) / 2;
-        g.add(neck);
-        // The head: a flat disc across the stream (its facing is the group's +x).
-        const head = new Mesh(new CylinderGeometry(k.hw * 0.95, k.hw * 0.95, 3, 24), new MeshStandardMaterial({ color: "#4fd1c0", roughness: 0.4 }));
-        head.rotation.z = Math.PI / 2;
-        head.position.y = k.h1 - k.hw;
+        // The gallery's desk fan (as the 2D view, inside its round post): a wooden stand, a teal base and stem, and its head
+        // facing along the stream (the group's +x): a motor behind, a chrome cage and three pale blades that turn.
+        box(11, SW_FAN_STAND_H, 11, SW_FAN_STAND_H / 2, wood("#b8864e"));
+        const teal = new MeshPhysicalMaterial({ color: "#2fa6a0", roughness: 0.3, clearcoat: 1 });
+        const base = new Mesh(new CylinderGeometry(6.2, 6.5, 3, 24), teal);
+        base.position.y = SW_FAN_STAND_H + 1.5;
+        g.add(base);
+        const stem = new Mesh(new CylinderGeometry(1.4, 1.6, SW_FAN_HEAD_Y - SW_FAN_STAND_H - 3, 10), teal);
+        stem.position.y = (SW_FAN_HEAD_Y + SW_FAN_STAND_H + 3) / 2;
+        g.add(stem);
+        const head = new Group();
+        head.position.y = SW_FAN_HEAD_Y;
+        head.rotation.y = Math.PI / 2;
         g.add(head);
+        const motor = new Mesh(new SphereGeometry(4.5, 16, 12), teal);
+        motor.scale.z = 1.2;
+        motor.position.z = -3;
+        head.add(motor);
+        const chrome = new MeshStandardMaterial({ color: "#d8dde2", roughness: 0.3, metalness: 1 });
+        for (const f of [0.35, 0.65, 1]) {
+          const ringMesh = new Mesh(new TorusGeometry(SW_FAN_HEAD_R * f, 0.35, 6, 40), chrome);
+          ringMesh.position.z = 2;
+          head.add(ringMesh);
+        }
+        for (let i = 0; i < 8; i++) {
+          const spoke = new Mesh(new BoxGeometry(0.4, SW_FAN_HEAD_R, 0.4), chrome);
+          spoke.position.z = 2;
+          spoke.rotation.z = (i / 8) * Math.PI * 2;
+          spoke.translateY(SW_FAN_HEAD_R / 2);
+          head.add(spoke);
+        }
+        const blades = new Group();
+        blades.position.z = 1.2;
+        blades.name = "blades";
+        head.add(blades);
+        for (let i = 0; i < 3; i++) {
+          const blade = new Mesh(new CircleGeometry(SW_FAN_HEAD_R * 0.86, 20, 0, 0.9), new MeshStandardMaterial({ color: "#eef6f6", transparent: true, opacity: 0.8, side: DoubleSide, roughness: 0.4 }));
+          blade.rotation.z = (i / 3) * Math.PI * 2;
+          blades.add(blade);
+        }
       }
       this.items.add(g);
       this.itemMeshes.push(g);
@@ -239,12 +322,18 @@ class Swish3dView implements ThreeView<BinTossState> {
       if (this.back) this.host.scene.background = this.back;
       this.backKey = key;
     }
+    // The glass shows its cracks once the ball has banked off it (as the 2D view: in flight, landing or done).
+    const cracked = (s.ball?.glass ?? 0) >= 1 && (s.phase === SW_FLY || s.phase === SW_SHOW || s.phase === SW_DONE);
     setup.items.forEach((it, i) => {
       const g = this.itemMeshes[i];
       if (!g) return;
       const p = swItemAt(it, s.tick);
       g.position.set(p.x / 256, 0, -p.z / 256);
       g.rotation.y = (p.ang / 65536) * Math.PI * 2;
+      const crack = g.getObjectByName("crack");
+      if (crack) crack.visible = cracked;
+      const blades = g.getObjectByName("blades");
+      if (blades) blades.rotation.z = -s.tick * 0.35;
     });
     const bk = swBucketAt(setup, s.tick);
     this.bucket.position.set(bk.x / 256, 0, -bk.z / 256);
@@ -273,6 +362,7 @@ class Swish3dView implements ThreeView<BinTossState> {
       ctx.fillStyle = "rgba(14,6,12,0.42)";
       ctx.fillRect(0, 0, size.width, size.height - swBarHeight(size.height));
     }
+    drawSwishStreams(ctx, state, size);
     drawSwishOverlay(ctx, state, size, swLive.view ?? swNewView());
   }
 

@@ -268,10 +268,10 @@ function drawRock(ctx: CanvasRenderingContext2D, cam: CameraMatrices, seen: SvSe
   const shade = (nx: number, ny: number, lift: number) => {
     const lit = Math.max(0, Math.min(1, 0.5 + 0.5 * (-0.62 * nx - 0.78 * ny) + lift));
     // Iron: dark metal with a few bright facets toward the light (the gallery's), teal rock near black under its veins.
-    const v = iron ? Math.round(30 + lit * lit * lit * 170 * light) : Math.round(16 + lit * 40 * light);
+    const v = iron ? Math.round(22 + lit * lit * lit * lit * 80 * Math.min(1, light)) : Math.round(16 + lit * 40 * light);
     return iron ? `rgb(${v},${v + 4},${v + 14})` : `rgb(${v + 6},${v + 2},${v + 12})`;
   };
-  const edge = iron ? "rgba(230,235,255,0.25)" : "rgba(0,0,0,0.4)";
+  const edge = iron ? "rgba(200,210,235,0.07)" : "rgba(0,0,0,0.4)";
   const face = (pts3: { x: number; y: number }[], fill: string) => {
     ctx.fillStyle = fill;
     ctx.beginPath();
@@ -311,9 +311,9 @@ function drawRock(ctx: CanvasRenderingContext2D, cam: CameraMatrices, seen: SvSe
     face([{ x: c.x - r * 0.12, y: c.y - r * 0.14 }, a, b], shade((mx / m) * 0.5, (my / m) * 0.5, 0.1 + (h01(id, 150 + i) - 0.5) * 0.2));
   }
   if (iron) {
-    // Polished metal: a bright facet highlight.
-    const g = ctx.createRadialGradient(c.x - r * 0.35, c.y - r * 0.4, 0, c.x - r * 0.35, c.y - r * 0.4, r * 0.7);
-    g.addColorStop(0, "rgba(255,255,255,0.45)");
+    // Dark metal: one small bright glint toward the light.
+    const g = ctx.createRadialGradient(c.x - r * 0.35, c.y - r * 0.4, 0, c.x - r * 0.35, c.y - r * 0.4, r * 0.45);
+    g.addColorStop(0, "rgba(235,242,255,0.35)");
     g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -386,6 +386,12 @@ export function drawSwerveShip(ctx: CanvasRenderingContext2D, cam: CameraMatrice
   const gold = (a: number) => `rgb(${Math.round(246 * a)},${Math.round(196 * a)},${Math.round(69 * a)})`;
   // The wings: the tips 9.88 u from the centre (SV_SHIP_TIP), within 1 px of the sim's SV_SHIP_R at the ship.
   const wing = (side: number) => {
+    // Breaking up on a loss: each wing tears away from the spine (display only).
+    ctx.save();
+    if (lost) {
+      ctx.translate(side * lost * 4 * u, lost * 1.5 * u);
+      ctx.rotate(side * lost * 0.55);
+    }
     ctx.fillStyle = gold(side < 0 ? 0.95 * L : 0.78 * L);
     ctx.beginPath();
     ctx.moveTo(0, -3.2 * u);
@@ -402,6 +408,7 @@ export function drawSwerveShip(ctx: CanvasRenderingContext2D, cam: CameraMatrice
     ctx.lineTo(side * 4 * u, 0.2 * u);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
   };
   wing(-1);
   wing(1);
@@ -540,6 +547,7 @@ export function drawSwerveNear(ctx: CanvasRenderingContext2D, state: SvState, si
       ctx.fill();
     }
   }
+  if (s.ended === 2) drawBreakUp(ctx, cam, s);
   // Expert's debris storm: warm dust over the far field and grit blowing across.
   if (stormNow(s)) {
     const dust = ctx.createLinearGradient(0, 0, 0, wh);
@@ -557,6 +565,83 @@ export function drawSwerveNear(ctx: CanvasRenderingContext2D, state: SvState, si
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x - len, y + len * 0.35);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * The loss (both modes; display only): where the last shield broke, a white-hot burst with a pink halo and the hull
+ * breaking up, gold plates and teal crystal bits flying out from the ship and tumbling away (the gallery's loss).
+ */
+function drawBreakUp(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: SvState): void {
+  const k = Math.max(0, s.tick - s.endedTick);
+  const p = svScene(s.x / P, s.y / P, 0);
+  const c = svScreen(cam, p);
+  if (c.depth <= 0) return;
+  const u = svPx(cam, p, 1);
+  ctx.save();
+  // The burst: brightest at the break, a slow glow after.
+  const a = Math.max(0.28, 1 - k / 40);
+  const R = (12 + Math.min(k, 30) * 0.45) * u;
+  const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, R);
+  g.addColorStop(0, `rgba(255,255,255,${a})`);
+  g.addColorStop(0.25, `rgba(255,214,236,${a * 0.85})`);
+  g.addColorStop(0.6, `rgba(255,96,150,${a * 0.45})`);
+  g.addColorStop(1, "rgba(255,96,150,0)");
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  // The debris: plates and bits flying out, slowing, spinning.
+  const t = Math.min(k, 120);
+  const out = 1 - Math.pow(1 - t / 120, 2);
+  for (let i = 0; i < 22; i++) {
+    const ang = h01(i, 61) * Math.PI * 2;
+    const d = (8 + h01(i, 62) * 26) * out * u;
+    const x = c.x + Math.cos(ang) * d;
+    const y = c.y + Math.sin(ang) * d * 0.85 + out * out * 6 * u;
+    const q = (0.9 + h01(i, 63) * 1.4) * u;
+    const spin = h01(i, 64) * 6 + k * (0.05 + h01(i, 65) * 0.12);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(spin);
+    if (i % 3 === 2) {
+      // A teal crystal bit (a little hexagon).
+      ctx.fillStyle = "rgba(90,220,255,0.95)";
+      ctx.shadowColor = CYAN;
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      for (let v = 0; v < 6; v++) ctx.lineTo(Math.cos((v / 6) * Math.PI * 2) * q, Math.sin((v / 6) * Math.PI * 2) * q);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // A gold hull plate (a torn triangle), lit on one side.
+      ctx.fillStyle = i % 2 ? SV_GOLD : "#a8782a";
+      ctx.beginPath();
+      ctx.moveTo(-q * 1.2, -q * 0.6);
+      ctx.lineTo(q * 1.3, -q * 0.2);
+      ctx.lineTo(-q * 0.2, q * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  // Sparks streaking out in the first moments.
+  if (k < 36) {
+    ctx.strokeStyle = `rgba(255,220,170,${1 - k / 36})`;
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 14; i++) {
+      const ang = h01(i, 71) * Math.PI * 2;
+      const d0 = (4 + k * 0.9) * u;
+      const d1 = d0 + (3 + h01(i, 72) * 5) * u;
+      ctx.beginPath();
+      ctx.moveTo(c.x + Math.cos(ang) * d0, c.y + Math.sin(ang) * d0);
+      ctx.lineTo(c.x + Math.cos(ang) * d1, c.y + Math.sin(ang) * d1);
       ctx.stroke();
     }
   }

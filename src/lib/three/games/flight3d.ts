@@ -12,6 +12,7 @@
  * finishes, the controls bar) is the 2D renderer's own `drawFlightOverlay`.
  */
 import {
+  AdditiveBlending,
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
@@ -22,6 +23,8 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   SphereGeometry,
+  Sprite,
+  SpriteMaterial,
   SRGBColorSpace,
   TorusGeometry,
 } from "three";
@@ -129,6 +132,7 @@ class Flight3dView implements ThreeView<BullseyeState> {
   private boss = new Group();
   private hoop = new Group();
   private hoopRing: Mesh;
+  private hoopHalo: Sprite | null = null;
   private gold = new MeshStandardMaterial({ color: "#f6c445", emissive: new Color("#8a5c08"), emissiveIntensity: 0.6, metalness: 0.7, roughness: 0.3 });
   private goldLit = new MeshStandardMaterial({ color: "#ffd65a", emissive: new Color("#d09018"), emissiveIntensity: 1.2, metalness: 0.5, roughness: 0.25 });
   private lamps: MeshBasicMaterial[] = [];
@@ -209,8 +213,25 @@ class Flight3dView implements ThreeView<BullseyeState> {
     }
     scene.add(this.boss);
     // The hoop on its pole.
-    this.hoopRing = new Mesh(new TorusGeometry(FP_HOOP_R, 1.2, 10, 40), this.gold);
+    // The gold ring on the sim's radius, a dark backing ring just behind it and a warm halo, so it reads against the face.
+    this.hoopRing = new Mesh(new TorusGeometry(FP_HOOP_R, 1.6, 12, 48), this.gold);
+    const backing = new Mesh(new TorusGeometry(FP_HOOP_R, 2.4, 10, 48), new MeshBasicMaterial({ color: "#1a1004", transparent: true, opacity: 0.8 }));
+    backing.position.z = -1.5;
+    this.hoopRing.add(backing);
     this.hoop.add(this.hoopRing);
+    const haloMap = paint(128, 128, (ctx) => {
+      const g = ctx.createRadialGradient(64, 64, 20, 64, 64, 64);
+      g.addColorStop(0, "rgba(255,214,106,0.9)");
+      g.addColorStop(0.45, "rgba(255,214,106,0.35)");
+      g.addColorStop(1, "rgba(255,214,106,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+    });
+    if (haloMap) {
+      this.hoopHalo = new Sprite(new SpriteMaterial({ map: haloMap, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.5 }));
+      this.hoopHalo.scale.set(FP_HOOP_R * 4.4, FP_HOOP_R * 4.4, 1);
+      this.hoopRing.add(this.hoopHalo);
+    }
     const pole = new Mesh(new CylinderGeometry(0.9, 0.9, 1, 8), new MeshStandardMaterial({ color: "#e9e3d6", roughness: 0.5 }));
     pole.name = "pole";
     this.hoop.add(pole);
@@ -241,6 +262,7 @@ class Flight3dView implements ThreeView<BullseyeState> {
       this.hoop.position.set(hoop.x / 256, 0, z(FP_HOOP_Z));
       this.hoopRing.position.y = hy;
       this.hoopRing.material = s.flight?.hoop === 1 ? this.goldLit : this.gold;
+      if (this.hoopHalo) (this.hoopHalo.material as SpriteMaterial).opacity = s.flight?.hoop === 1 ? 0.85 : 0.5;
       const pole = this.hoop.getObjectByName("pole") as Mesh;
       pole.scale.y = Math.max(1, hy - FP_HOOP_R);
       pole.position.y = (hy - FP_HOOP_R) / 2;

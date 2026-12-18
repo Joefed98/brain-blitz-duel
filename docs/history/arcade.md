@@ -1148,7 +1148,7 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   (`20261218090000_comebacks_build_1.sql`). 3D view behind the switch.
 - **Swish** (`binRev` 10; `docs/arcade-standard/bintoss.md`): back from retirement to its signed gallery as trick shots
   on the pier: ten set-ups of items to bank off (books, crate, pad, fan, glass ×2), Call to call a bank, moving items on
-  Hard, the cart and combo calls on Expert. A proved deal at every level (Easy 260, Normal 259, Hard 260, Expert 260 of
+  Hard, the cart and combo calls on Expert. A proved deal at every level (Easy 260, Normal 258, Hard 260, Expert 260 of
   260 seeds reach 200 through the server's grade); binRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of
   `RETIRED_TYPES` (same migration). 3D view behind the switch.
 - **Flightpath** (`bullRev` 10; `docs/arcade-standard/bullseye.md`): back from retirement to its signed gallery as
@@ -1164,3 +1164,10 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   proved deal at every level (260 of 260 seeds reach 200 through the server's grade); unstamped five-lane rounds replay
   exactly (`comebacks-legacy-check`). Out of `RETIRED_TYPES` (same migration); round maximum 150 → 200 on the new
   stamp. 3D view behind the switch.
+- **Review of PR 765** (18 Dec 2026, before any of the four stamps was dealt): Ringer's marquee bulbs round the sign
+  and arcade lamps down the lane (both views); Swish's glass is a real tilted shelf on one post (the sim's slab, so
+  `binRev` 10's deal was proved again: Normal 258 of 260), the books drawn as a stack on a stool, the fan with its
+  blades, cage and wind; Flightpath's hoop drawn on a dark ring with a halo whenever it stands, and the arrow in flight
+  drawn large with its speed; Swerve's rocks with mottled skins and glowing veins, dark iron, engine glow and the ship
+  breaking up on a loss (and the 3D rock's depth squash moved to world axes, so its outline is the sim's circle at any
+  turn). The header's live score now shows for Swish, Flightpath and Swerve (`LIVE_SCORE_GAMES`).

@@ -11,7 +11,7 @@
  * they read, the ball's height in flight the same, so what catches is what is drawn).
  */
 import { cameraMatrices, project, unproject, type CameraMatrices, type CameraPose, type Vec3 } from "@/lib/three/projection";
-import { AR_BALL_R, AR_RAMP_Y } from "./alleyroll";
+import { AR_BALL_R, AR_BOARD_D, AR_BOARD_HALF, AR_LANE_HALF, AR_RAMP_Y } from "./alleyroll";
 
 /** The board's lean back from upright (radians; the gallery's is 0.62, stood up a little so the sim's board, deeper than wide, fills the gallery's frame). */
 export const R3_LEAN = 0.45;
@@ -86,4 +86,46 @@ export function r3ReleaseScale(cam: CameraMatrices): number {
   const a = project(cam, r3Lane(-50, 0, AR_BALL_R));
   const b = project(cam, r3Lane(50, 0, AR_BALL_R));
   return (b.x - a.x) / 100;
+}
+
+/** One of the cabinet's lamps: where it stands in the scene, its bulb's radius, its colour and its place in the chase. */
+export interface R3Lamp {
+  p: Vec3;
+  r: number;
+  colour: string;
+  /** Its index along its own row (the win's chase steps along each row). */
+  i: number;
+}
+
+const MARQUEE_BULB = "#ffe9a8";
+const CABINET_BULB = "#ffd98a";
+const LANE_LAMP = "#fff3d2";
+
+function lampRow(out: R3Lamp[], n: number, r: number, colour: string, at: (f: number) => Vec3): void {
+  for (let i = 0; i < n; i++) out.push({ p: at(i / (n - 1)), r, colour, i });
+}
+
+/**
+ * The cabinet's lamps, as the signed gallery's (Joe's review of 18 Dec 2026): eleven bulbs above and eleven below the
+ * RINGER sign, nine up each side of the board's frame, and twelve arcade lamps down each side of the lane on the
+ * cabinet's sides. Scenery only: none stands on the lane or the board's face, so nothing here can be mistaken for
+ * something the ball meets (the 2D renderer and the 3D view both draw exactly these).
+ */
+export const R3_LAMPS: readonly R3Lamp[] = (() => {
+  const out: R3Lamp[] = [];
+  // The marquee's two rows, just outside the sign box (board y 300 + 60 … 150), in front of its face.
+  for (const y of [AR_BOARD_D + 56, AR_BOARD_D + 154]) lampRow(out, 11, 3.2, MARQUEE_BULB, (f) => r3Board(-140 + 280 * f, y, 3.2));
+  // Up each side of the board's lacquer frame (its 16-unit border outside the 130-unit face).
+  for (const sx of [-1, 1]) lampRow(out, 9, 3, CABINET_BULB, (f) => r3Board(sx * (AR_BOARD_HALF + 9), 8 + (AR_BOARD_D + 34) * f, 1.4));
+  // Down each side of the lane: a string of arcade lamps over the cabinet's outer edge (the side's top is at height 26,
+  // its outer edge at 144, the lane's edge at 100), rising toward the board as the gallery's do.
+  for (const sx of [-1, 1]) lampRow(out, 12, 4.5, LANE_LAMP, (f) => r3Lane(sx * (AR_LANE_HALF + 40), -260 + (AR_RAMP_Y - 40 + 260) * f, 36 + 50 * f));
+  return out;
+})();
+
+/** A lamp's brightness, 0…1: steady in play, chasing along its row on a win, nearly out on a loss. */
+export function r3LampOn(lamp: R3Lamp, tick: number, result: number): number {
+  if (result < 0) return 0.15;
+  if (result > 0) return (lamp.i + Math.floor(tick / 6)) % 3 === 0 ? 1 : 0.55;
+  return 0.9;
 }
