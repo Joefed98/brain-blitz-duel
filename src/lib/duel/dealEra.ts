@@ -192,6 +192,10 @@ export const DEAL_PINS = {
   rallyPreOvercharge: { texts: false },
   /** arcade.server.ts: Tempo beatRev 13 at every level, before beatRev 14's Overcharge (stage 12 O2, 4 Dec 2026). */
   beatPreOvercharge: { texts: false },
+  /** arcade.server.ts: Rally rallyRev 15 at every level, before rallyRev 16's placement scoring (the Retro redesign, 18 Dec 2026). */
+  rallyPreRedesign: { texts: false },
+  /** arcade.server.ts: Tempo beatRev 14 at every level, before beatRev 15's Perfect streak worth 25 (the Retro redesign, 18 Dec 2026). */
+  beatPreRedesign: { texts: false },
   /** Restore the original Fast awards on the same revision 16 deal bank. */
   crossPreFast: { texts: false },
   /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */

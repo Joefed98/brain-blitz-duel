@@ -211,6 +211,8 @@ export interface BeatState extends BandFields {
   /** beatRev 14 (Overcharge, stage 12 O2): the run's seeded window and the judged quarters it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
+  /** beatRev 15 only (the Retro redesign, 18 Dec 2026): 1 when the Perfect streak is worth 25 and Accuracy 120. Absent on every earlier round. */
+  s25?: number;
   /** Stage 3 of the Retro overhaul: the level's settings (retroLevels.ts), on a level's run only; absent at Normal. */
   lv?: BeatLv;
   /** Rev 2 only: the stamp, and swipe notes judged so far (hit, and missed or wrong way). */
@@ -588,6 +590,8 @@ export function beatCheckpoint(state: BeatState): BeatCheckpoint {
   if (state.std) values.push(state.std);
   // beatRev 14 (Overcharge, stage 12 O2): its window and extra, last, so every beatRev 13 checksum is unchanged.
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
+  // beatRev 15 (the Retro redesign): its marker last, so every beatRev 14 checksum is unchanged.
+  if (state.s25) values.push(state.s25);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -752,6 +756,8 @@ export const beatRev2Game: ArcadeGame<BeatState, ArcadeInputEvent | null> = { ..
 export function beatGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
   // beatRev 14 (Overcharge, stage 12 O2): beatRev 13 at the level, with one seeded window of double judged notes.
   if (rev === BEAT_REV_OVERCHARGE) return beatOverchargeFor(level);
+  // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14 at the level, the Perfect streak worth 25.
+  if (rev === BEAT_REV_STREAK25) return beatStreak25For(level);
   // D5's ladder (23 Nov 2026): beatRev 13, the lower full lines at Normal and the lanes at a level (BEAT_LEVELS_V13).
   if (rev === BEAT_REV_LANES) return beatV13LevelGame(level);
   // Stage 3 of the Retro overhaul: beatRev 12 at a level (retroLevels.ts: the hit windows; the fall time is drawn).
@@ -1374,7 +1380,7 @@ export function beatFeatureCounts(state: BeatState): { golds: number; doubles: n
 /** beatRev 11's parts (core first), or null for a state not on the standard. */
 export function beatStdParts(state: BeatState): StdPart[] | null {
   if (!state.std) return null;
-  const spec = state.oc ? BEAT_STD_SPEC_V14 : state.fit ? BEAT_STD_SPEC_V13 : state.floor ? BEAT_STD_SPEC_V12 : BEAT_STD_SPEC;
+  const spec = state.s25 ? BEAT_STD_SPEC_V15 : state.oc ? BEAT_STD_SPEC_V14 : state.fit ? BEAT_STD_SPEC_V13 : state.floor ? BEAT_STD_SPEC_V12 : BEAT_STD_SPEC;
   const acc = beatAccuracy(state);
   // beatRev 14: the notes judged in the Overcharge window count once more towards accuracy, under the same full line.
   const coreAcc = beatCoreAccuracy(state);
@@ -1386,12 +1392,14 @@ export function beatStdParts(state: BeatState): StdPart[] | null {
   const streak = state.maxStreak ?? 0;
   // beatRev 13: the lower full lines (a level's own where its row sets them); every older round the chart's whole count.
   const full = beatFullLines(state);
+  // beatRev 15: the Perfect streak up to 25, Accuracy up to 120 (the other parts and every line as beatRev 14's).
+  const max = state.s25 ? BEAT_V15_MAX : BEAT_V11_MAX;
   return [
-    stdPart(spec, "core", stdLine(BEAT_V11_MAX.core, coreAcc, full.acc), `${acc} of 1,000${state.oc ? ` (${coreAcc - acc} more in Overcharge)` : ""}`),
+    stdPart(spec, "core", stdLine(max.core, coreAcc, full.acc), `${acc} of 1,000${state.oc ? ` (${coreAcc - acc} more in Overcharge)` : ""}`),
     stdPart(spec, "fever", stdLine(BEAT_V11_MAX.fever, Math.min(fevers, full.fevers), full.fevers), `${fevers} fever${fevers === 1 ? "" : "s"}`),
     stdPart(spec, "gold", stdLine(BEAT_V11_MAX.gold, goldsHit, full.golds), `${goldsHit} of ${golds}`),
     stdPart(spec, "double", stdLine(BEAT_V11_MAX.double, done, doubles), `${done} of ${doubles}`),
-    stdPart(spec, "streak", stdLine(BEAT_V11_MAX.streak, streak, full.streak), `${streak} of ${notes} notes`),
+    stdPart(spec, "streak", stdLine(max.streak, streak, full.streak), `${streak} of ${notes} notes`),
   ];
 }
 
@@ -1589,6 +1597,37 @@ function beatOverchargeFor(level?: Level | null): ArcadeGame<BeatState, ArcadeIn
   if (!game) {
     game = withOvercharge(beatV13LevelGame(key === "normal" ? null : level), beatQuarters);
     beatOverchargeByLevel.set(key, game);
+  }
+  return game;
+}
+
+/* ================= The Retro redesign: the Perfect streak worth 25 (beatRev 15, 18 Dec 2026) ================= */
+
+/**
+ * beatRev 15 (the Retro redesign, Joe's gallery #711 signed 14 Dec 2026 and his scoring of 13 Dec 2026;
+ * docs/arcade-standard/beat.md "beatRev 15"): beatRev 14's song, chart, windows, judging, lines and Overcharge window at
+ * every level, on the same proved deals, with the Perfect streak worth 25 (was 15) and Accuracy 120 (was 130), so the
+ * parts still sum to 200. Every line is beatRev 14's, so a run that fills every part there fills it here. States add
+ * `s25: 1`, folded into the checkpoint checksum last.
+ */
+export const BEAT_REV_STREAK25 = 15;
+export const BEAT_V15_MAX = { core: 120, fever: 25, gold: 15, double: 15, streak: 25 } as const;
+
+export const BEAT_STD_SPEC_V15: StdSpec = {
+  ...BEAT_STD_SPEC_V14,
+  rev: BEAT_REV_STREAK25,
+  parts: BEAT_STD_SPEC_V14.parts.map((p) => (p.key === "core" ? { ...p, max: BEAT_V15_MAX.core } : p.key === "streak" ? { ...p, max: BEAT_V15_MAX.streak } : p)),
+};
+
+const beatStreak25ByLevel = new Map<string, ArcadeGame<BeatState, ArcadeInputEvent | null>>();
+/** beatRev 15 at a level (Normal when none): beatRev 14's game at that level, scored with the Perfect streak worth 25. */
+function beatStreak25For(level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
+  const key = level && level !== "normal" ? level : "normal";
+  let game = beatStreak25ByLevel.get(key);
+  if (!game) {
+    const base = beatOverchargeFor(key === "normal" ? null : level);
+    game = { ...base, init: (seed) => ({ ...base.init(seed), s25: 1 }) };
+    beatStreak25ByLevel.set(key, game);
   }
   return game;
 }

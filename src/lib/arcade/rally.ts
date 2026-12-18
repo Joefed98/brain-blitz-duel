@@ -142,6 +142,11 @@ export interface RallyBall {
    */
   spin?: number;
   spun?: number;
+  /**
+   * rallyRev 16 only (placement scoring): bit 0 while a return is still to be placed (corner, pad or elsewhere), bit 1
+   * while it may score a gold target (never on the run's first return). Absent on every earlier round.
+   */
+  ret?: number;
 }
 
 /** A gold ball's scheduled entry, fixed at init from the seed. */
@@ -218,6 +223,23 @@ export interface RallyState extends BandFields {
   /** rallyRev 15 (Overcharge, stage 12 O2): the run's seeded window and the gold-ball hits it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
+  /**
+   * rallyRev 16 only (the Retro redesign's placement scoring, 18 Dec 2026): the marker, the blue ball's own `ret` (see
+   * RallyBall), the placements counted (corner shots; pads are `targetHits`; returns placed elsewhere), their points,
+   * the returns in a row since the last miss and the best of those, and the latest placement (render only).
+   */
+  place?: number;
+  ret?: number;
+  corners?: number;
+  plain?: number;
+  placePts?: number;
+  streak?: number;
+  bestStreak?: number;
+  placeAt?: number;
+  placeKind?: number;
+  placeX?: number;
+  /** rallyRev 16 at a level: the level its lines are read from (absent at Normal). */
+  v16?: Level;
 }
 
 /** rallyRev 10: one gold bonus target, fixed at init from the seed: when it appears and where (centre, whole px). */
@@ -533,6 +555,8 @@ export function rallyCheckpoint(state: RallyState): RallyCheckpoint {
   if (state.ladder) values.push(state.ladder);
   // rallyRev 15 (Overcharge, stage 12 O2): its window and extra last, so every rallyRev 14 checksum is unchanged.
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
+  // rallyRev 16 (placement scoring): its counters last, so every rallyRev 15 checksum is unchanged.
+  if (state.place) values.push(state.place, state.ret ?? 0, state.corners ?? 0, state.plain ?? 0, state.placePts ?? 0, state.streak ?? 0, state.bestStreak ?? 0, state.targetHits ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -650,6 +674,8 @@ export const rallyRev2Game: ArcadeGame<RallyState, ArcadeInputEvent | null> = { 
 export function rallyGameFor(rev?: number | null, level?: Level | null): ArcadeGame<RallyState, ArcadeInputEvent | null> {
   // D5's ladder (23 Nov 2026): rallyRev 14 at a level (retroLevels.ts RALLY_LEVELS_V14: lives, paddle, cap, bumpers, lines).
   // rallyRev 15 (Overcharge, stage 12 O2): rallyRev 14 at the level, with one seeded window of double gold-ball hits.
+  // rallyRev 16 (the Retro redesign, 18 Dec 2026): rallyRev 15's court at the level, placement scoring and the bigger ball.
+  if (rev === RALLY_REV_PLACE) return rallyPlaceFor(level);
   if (rev === RALLY_REV_OVERCHARGE) return rallyOverchargeFor(level);
   if (rev === RALLY_REV_LADDER) return withRetroLevel(rallyLadderGame, level && level !== "normal" ? RALLY_LEVELS_V14[level] : null, (s, lv) => ({ ...s, lives: lv.lives }));
   // Stage 3 of the Retro overhaul: rallyRev 13 at a level (its own table, RALLY_LEVELS: lives, paddle, ball cap, bumpers).
@@ -1076,15 +1102,35 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
   const rightWall = (W - RALLY_WALL) * 256;
   const paddleYFp = (RALLY_V10_H - RALLY_PADDLE_LIFT) * 256;
   const worldHFp = RALLY_V10_H * 256;
-  const reachT = (RALLY_V10_BONUS_R + RALLY_BALL_R) * 256;
+  const reachT = (RALLY_V10_BONUS_R + (state.place ? RALLY_V16_BALL_R : RALLY_BALL_R)) * 256;
   // rallyRev 11: the curving spin (rallyRev 10 keeps its own short bend exactly).
   const curving = (state.exp ?? 0) >= RALLY_V11_EXP;
   // rallyRev 12: a swipe's spin is reversed (the ball leaves the way the paddle moved and curves back).
   const reversed = (state.exp ?? 0) >= RALLY_V12_EXP;
+  // rallyRev 16 (placement scoring): the bigger ball, and where each return is placed.
+  const place = Boolean(state.place);
+  const BR = place ? RALLY_V16_BALL_R : RALLY_BALL_R;
+  const BRFP = BR * 256;
+  let corners = state.corners ?? 0;
+  let plain = state.plain ?? 0;
+  let placePts = state.placePts ?? 0;
+  let streak = state.streak ?? 0;
+  let bestStreak = state.bestStreak ?? 0;
+  let placeAt = state.placeAt ?? 0;
+  let placeKind = state.placeKind ?? 0;
+  let placeX = state.placeX ?? 0;
+  const cornerW = Math.trunc((W * RALLY_V16_CORNER_PCT) / 100);
+  const cornerY = (RALLY_HUD_H + RALLY_WALL + Math.trunc((RALLY_V10_H - RALLY_PADDLE_LIFT - RALLY_HUD_H - RALLY_WALL) / RALLY_V16_CORNER_DEPTH)) * 256;
+  const placed = (kind: number, pts: number, bx: number) => {
+    placePts += pts;
+    placeAt = tick;
+    placeKind = kind;
+    placeX = bx;
+  };
 
   let golds = state.golds.map((ball) => ({ ...ball }));
   for (const entry of state.entries) {
-    if (entry.tick === tick) golds.push({ x: entry.x * 256, y: top + RALLY_BALL_R_FP, vx: entry.vx, vy: entry.vy });
+    if (entry.tick === tick) golds.push({ x: entry.x * 256, y: top + BRFP, vx: entry.vx, vy: entry.vy });
   }
 
   /** Runs one ball for a tick. Returns null when it fell off the bottom. */
@@ -1092,6 +1138,7 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
     let { x, y, vx, vy } = ball;
     let spin = ball.spin ?? 0;
     let spun = ball.spun ?? 0;
+    let ret = ball.ret ?? 0;
     // A spin bends the flight a little every tick and wears off.
     if (spin !== 0 && curving) {
       // rallyRev 11: a stronger bend that lasts most of the flight (so the curve shows), scaled with the ball's
@@ -1121,8 +1168,8 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
       const sy = sub === 3 ? vy - 3 * Math.trunc(vy / 4) : Math.trunc(vy / 4);
 
       x += sx;
-      if (x - RALLY_BALL_R_FP < leftWall || x + RALLY_BALL_R_FP > rightWall) {
-        x = x - RALLY_BALL_R_FP < leftWall ? leftWall + RALLY_BALL_R_FP : rightWall - RALLY_BALL_R_FP;
+      if (x - BRFP < leftWall || x + BRFP > rightWall) {
+        x = x - BRFP < leftWall ? leftWall + BRFP : rightWall - BRFP;
         const turned = nudge(rng, speed, -vx, vy);
         rng = turned.rng;
         vx = turned.vx;
@@ -1131,9 +1178,43 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
       }
 
       y += sy;
-      if (y - RALLY_BALL_R_FP < top) {
-        y = top + RALLY_BALL_R_FP;
-        if (gold) {
+      // rallyRev 16: a return still to be placed that reaches a far corner's pad (the outer RALLY_V16_CORNER_PCT of the
+      // width, the far 1/RALLY_V16_CORNER_DEPTH of the court) is a corner shot.
+      if (place && ret & 1 && y <= cornerY && (x <= cornerW * 256 || x >= (W - cornerW) * 256)) {
+        corners += 1;
+        ret &= ~1;
+        placed(RALLY_V16_KIND_CORNER, RALLY_V16_CORNER_PTS, px(x));
+      }
+      if (y - BRFP < top) {
+        y = top + BRFP;
+        if (place) {
+          // rallyRev 16: the far wall places a return not yet placed: on a live pink pad, else elsewhere. Any ball.
+          if (ret & 1) {
+            const bx = px(x);
+            let onPad = false;
+            for (let k = 0; k < live.length; k++) {
+              const left = rallyTargetLeft(spots, live[k]!);
+              if (bx + BR >= left && bx - BR <= left + RALLY_TARGET_W) {
+                onPad = true;
+                targetHits += 1;
+                struckTick = tick;
+                struckLeft = left;
+                if (spun) {
+                  spinScores += 1;
+                  spinAt = tick;
+                }
+                live[k] = live[k]! + RALLY_TARGETS_LIVE;
+                break;
+              }
+            }
+            if (onPad) placed(RALLY_V16_KIND_PAD, RALLY_V16_PAD_PTS, bx);
+            else {
+              plain += 1;
+              placed(RALLY_V16_KIND_PLAIN, RALLY_V16_PLAIN_PTS, bx);
+            }
+          }
+          ret = 0;
+        } else if (gold) {
           const bx = px(x);
           for (let k = 0; k < live.length; k++) {
             const left = rallyTargetLeft(spots, live[k]!);
@@ -1160,12 +1241,14 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
       }
 
       // The gold bonus target: a touch scores it (the ball flies on unchanged).
-      if (target && (bonusHit & (1 << up)) === 0) {
+      if (target && (bonusHit & (1 << up)) === 0 && (!place || ret & 2)) {
         const dx = x - target.x * 256;
         const dy = y - target.y * 256;
         if (Math.abs(dx) < reachT && Math.abs(dy) < reachT && dx * dx + dy * dy <= reachT * reachT) {
           bonusHit |= 1 << up;
           bonusAt = tick;
+          // rallyRev 16: a returned ball (never the run's first return) scores the target's points on top of its placement.
+          if (place) placed(RALLY_V16_KIND_TARGET, RALLY_V16_TARGET_PTS, target.x);
           if (lives13 && spun) {
             spinScores += 1;
             spinAt = tick;
@@ -1177,7 +1260,7 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
         const bumper = bumpers[bi]!;
         const dx = x - bumper.x * 256;
         const dy = y - bumper.y * 256;
-        const reach = (RALLY_BUMPER_R + RALLY_BALL_R) * 256;
+        const reach = (RALLY_BUMPER_R + BR) * 256;
         if (Math.abs(dx) < reach && Math.abs(dy) < reach) {
           const d = isqrt(dx * dx + dy * dy);
           if (d < reach) {
@@ -1198,9 +1281,15 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
         }
       }
 
-      if (vy > 0 && y + RALLY_BALL_R_FP >= paddleYFp && y < paddleYFp + 4 * 256) {
+      if (vy > 0 && y + BRFP >= paddleYFp && y < paddleYFp + 4 * 256) {
         const offset = px(x) - (paddleX - half);
-        if (offset >= -RALLY_BALL_R && offset <= width + RALLY_BALL_R) {
+        if (offset >= -BR && offset <= width + BR) {
+          // rallyRev 16: every return is to be placed and builds the streak; the run's first return never scores a gold target.
+          if (place) {
+            ret = hits + goldHits > 0 ? 3 : 1;
+            streak += 1;
+            if (streak > bestStreak) bestStreak = streak;
+          }
           if (gold) goldHits += 1;
           else hits += 1;
           speed = Math.min(state.lv ? Math.trunc((RALLY_SPEED_CAP * state.lv.capPct) / 100) : RALLY_SPEED_CAP, Math.trunc((speed * 103) / 100));
@@ -1208,7 +1297,7 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
           const steered = setLength(Math.trunc((fromCentre * 256) / Math.max(1, half)) + Math.trunc(vx / 4), -Math.max(RALLY_MIN_VY, Math.abs(vy)), speed);
           vx = steered.vx;
           vy = steered.vy;
-          y = paddleYFp - RALLY_BALL_R_FP;
+          y = paddleYFp - BRFP;
           spin = curving ? rallyCurveSpinFrom(pv) : rallySpinFrom(pv);
           // rallyRev 12: the swipe sends the ball off its way first, then the spin curves it back round the other way.
           if (reversed && spin !== 0) {
@@ -1221,26 +1310,31 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
         }
       }
 
-      if (y - RALLY_BALL_R_FP > worldHFp) return null;
+      if (y - BRFP > worldHFp) return null;
     }
-    return { x, y, vx, vy, spin, spun };
+    return place ? { x, y, vx, vy, spin, spun, ret } : { x, y, vx, vy, spin, spun };
   };
 
-  const main = waiting ? { x: next.x, y: next.y, vx: next.vx, vy: next.vy, spin: 0, spun: 0 } : move({ x: next.x, y: next.y, vx: next.vx, vy: next.vy, spin: state.spin ?? 0, spun: state.spun ?? 0 }, false);
-  if (main === null) next.dead = true;
-  else {
+  const main = waiting ? { x: next.x, y: next.y, vx: next.vx, vy: next.vy, spin: 0, spun: 0 } : move({ x: next.x, y: next.y, vx: next.vx, vy: next.vy, spin: state.spin ?? 0, spun: state.spun ?? 0, ret: state.ret ?? 0 }, false);
+  if (main === null) {
+    next.dead = true;
+    // rallyRev 16: a missed ball ends the streak.
+    streak = 0;
+  } else {
     next.x = main.x;
     next.y = main.y;
     next.vx = main.vx;
     next.vy = main.vy;
     next.spin = main.spin ?? 0;
     next.spun = main.spun ?? 0;
+    if (place) next.ret = main.ret ?? 0;
   }
 
   const keptGolds: RallyBall[] = [];
   for (const ball of golds) {
     const moved = move(ball, true);
     if (moved !== null) keptGolds.push(moved);
+    else if (place) streak = 0;
   }
   golds = keptGolds;
 
@@ -1260,6 +1354,16 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
   if (lives13) {
     next.spinScores = spinScores;
     next.spinAt = spinAt;
+  }
+  if (place) {
+    next.corners = corners;
+    next.plain = plain;
+    next.placePts = placePts;
+    next.streak = streak;
+    next.bestStreak = bestStreak;
+    next.placeAt = placeAt;
+    next.placeKind = placeKind;
+    next.placeX = placeX;
   }
   if (next.dead || tick >= RALLY_RUN_TICKS) next.endedTick = tick;
   return next;
@@ -1395,6 +1499,8 @@ export const RALLY_STD_SPEC: StdSpec = {
 
 /** rallyRev 12's parts (null on any other revision). */
 export function rallyStdParts(state: RallyState): StdPart[] | null {
+  // rallyRev 16 (the Retro redesign): placement points and the best streak.
+  if (state.place) return rallyV16Parts(state);
   // rallyRev 14 (D5's ladder): rallyRev 13's parts on the level's (or Normal's) full lines.
   if (state.ladder) return rallyV14Parts(state);
   if ((state.exp ?? 0) >= RALLY_V13_EXP) return rallyV13Parts(state);
@@ -1433,13 +1539,16 @@ export const rallyStdGame: ArcadeGame<RallyState, ArcadeInputEvent | null> = {
  * What a gold bonus target shows it pays on a state's revision (display only): 5 on rallyRev 12 and 13, 6 before;
  * rallyRev 14 (D5's ladder): its share of the part's line (30 ÷ the targets the level's line is full at).
  */
-export function rallyBonusPtsOf(state: Pick<RallyState, "exp"> & Partial<Pick<RallyState, "ladder" | "lv">>): number {
+export function rallyBonusPtsOf(state: Pick<RallyState, "exp"> & Partial<Pick<RallyState, "ladder" | "lv" | "place">>): number {
+  // rallyRev 16 (placement scoring): a gold target pays its own points on top of the return's placement.
+  if (state.place) return RALLY_V16_TARGET_PTS;
   if (state.ladder) return Math.floor(RALLY_V12_TARGETS_MAX / Math.max(1, rallyV14LinesOf(state).targetsFull));
   return (state.exp ?? 0) >= RALLY_V12_EXP ? RALLY_V12_TARGET_PTS : RALLY_V10_BONUS_PTS;
 }
 
 /** The gold bonus targets' points a state has earned (the reveal's figure): rallyRev 14's part, else per target as before. */
 export function rallyBonusPartPoints(state: RallyState): number {
+  if (state.place) return RALLY_V16_TARGET_PTS * rallyBonusCount(state);
   if (state.ladder) return rallyV14Parts(state)[2]!.points;
   return (state.exp ?? 0) >= RALLY_V12_EXP ? rallyBonusPtsOf(state) * rallyBonusCount(state) : rallyBonusPoints(state);
 }
@@ -1532,6 +1641,7 @@ function stepLives(state: RallyState, input: ArcadeInputEvent | null): RallyStat
       vy: 0,
       spin: 0,
       spun: 0,
+      ...(state.place ? { ret: 0 } : {}),
     };
   }
   if (next.dead) return { ...next, lives: 0, lostAt: tick };
@@ -1663,6 +1773,107 @@ function rallyOverchargeFor(level?: Level | null): ArcadeGame<RallyState, Arcade
   if (!game) {
     game = withOvercharge(rallyGameFor(RALLY_REV_LADDER, key === "normal" ? null : level), (s) => s.goldHits);
     rallyOverchargeByLevel.set(key, game);
+  }
+  return game;
+}
+
+/* ================= The Retro redesign: placement scoring (rallyRev 16, 18 Dec 2026) ================= */
+
+/**
+ * rallyRev 16 (the Retro redesign, Joe's gallery #711 signed 14 Dec 2026 and his scoring of 13 Dec 2026;
+ * docs/arcade-standard/rally.md "rallyRev 16"): rallyRev 15's court, balls, pads, targets, bumpers, spin, lives, levels
+ * and Overcharge window, with three changes, the same for every player:
+ *
+ *  - Placement scoring: every return (the blue ball's and the gold balls') is placed once, where it first gets to at the
+ *    far end: a far corner's pad (the outer RALLY_V16_CORNER_PCT % of the width, the far quarter of the court) +3, a
+ *    live pink pad on the far wall +2, anywhere else on the far wall +1. A gold target touched by a returned ball pays
+ *    +5 on top, but never by the run's first return. Raw gold-ball returns no longer score.
+ *  - The return streak: returns in a row, any ball; a missed ball (the blue one or a gold one falling past the paddle)
+ *    ends it. The best streak scores.
+ *  - The bigger ball (gallery round 3): radius RALLY_V16_BALL_R (12; was 7) for every ball, its hit box with it.
+ *
+ * Score (arcadeStandard.ts): Points (the placements' points, those won in the Overcharge window counted twice) on a
+ * straight line to 150, full at the level's `pointsFull`; Best streak on a straight line to 50, full at `streakFull`.
+ * Init draws exactly rallyRev 15's stream and deal; states add `place: 1` and the counters above, folded into the
+ * checkpoint checksum last.
+ */
+export const RALLY_REV_PLACE = 16;
+export const RALLY_V16_BALL_R = 12;
+/** The far corners' pads: the outer share of the court's width (per cent) and the far 1/n of its length. */
+export const RALLY_V16_CORNER_PCT = 22;
+export const RALLY_V16_CORNER_DEPTH = 4;
+export const RALLY_V16_CORNER_PTS = 3;
+export const RALLY_V16_PAD_PTS = 2;
+export const RALLY_V16_TARGET_PTS = 5;
+export const RALLY_V16_PLAIN_PTS = 1;
+/** The latest placement's kind (render only): the court's words and lights. */
+export const RALLY_V16_KIND_PLAIN = 1;
+export const RALLY_V16_KIND_PAD = 2;
+export const RALLY_V16_KIND_CORNER = 3;
+export const RALLY_V16_KIND_TARGET = 4;
+export const RALLY_V16_POINTS_MAX = 150;
+export const RALLY_V16_STREAK_MAX = 50;
+
+/** Where rallyRev 16's two parts are full, a level's own (set from the deal's proofs, scripts/rally-redesign-deal.ts). */
+export interface RallyV16Lines {
+  pointsFull: number;
+  streakFull: number;
+}
+export const RALLY_V16_LINES: Readonly<Record<Level, RallyV16Lines>> = {
+  easy: { pointsFull: 120, streakFull: 18 },
+  normal: { pointsFull: 110, streakFull: 16 },
+  hard: { pointsFull: 100, streakFull: 12 },
+  expert: { pointsFull: 100, streakFull: 12 },
+};
+/** A rallyRev 16 state's lines (its level's, Normal's when it has none). */
+export function rallyV16LinesOf(state: Pick<RallyState, "v16">): RallyV16Lines {
+  return RALLY_V16_LINES[state.v16 ?? "normal"];
+}
+
+export const RALLY_STD_SPEC_V16: StdSpec = {
+  field: "rallyRev",
+  rev: RALLY_REV_PLACE,
+  parts: [
+    { key: "points", label: "Points", max: RALLY_V16_POINTS_MAX, how: `every return placed: a far corner ${RALLY_V16_CORNER_PTS}, a pink pad ${RALLY_V16_PAD_PTS}, anywhere else ${RALLY_V16_PLAIN_PTS}, and a gold target ${RALLY_V16_TARGET_PTS} more; all of it for ${RALLY_V16_LINES.normal.pointsFull}` },
+    { key: "streak", label: "Best streak", max: RALLY_V16_STREAK_MAX, how: `your most returns in a row without a miss, all of it for ${RALLY_V16_LINES.normal.streakFull}` },
+  ],
+};
+
+/** The points a rallyRev 16 state counts towards its Points part: its placements, plus those won in the Overcharge window once more. */
+export function rallyV16Points(state: RallyState): number {
+  return (state.placePts ?? 0) + ocExtraOf(state);
+}
+
+/** rallyRev 16's parts (null on any other revision). */
+export function rallyV16Parts(state: RallyState): StdPart[] | null {
+  if (!state.place) return null;
+  const l = rallyV16LinesOf(state);
+  const pts = state.placePts ?? 0;
+  const extra = ocExtraOf(state);
+  const c = state.corners ?? 0;
+  const p = state.targetHits ?? 0;
+  const t = rallyBonusCount(state);
+  const best = state.bestStreak ?? 0;
+  return [
+    stdPart(RALLY_STD_SPEC_V16, "points", stdLine(RALLY_V16_POINTS_MAX, pts + extra, l.pointsFull), `${pts} point${pts === 1 ? "" : "s"}: ${c} corner${c === 1 ? "" : "s"}, ${p} pad${p === 1 ? "" : "s"}, ${t} gold target${t === 1 ? "" : "s"}${extra ? ` (${extra} more in Overcharge)` : ""}`),
+    stdPart(RALLY_STD_SPEC_V16, "streak", stdLine(RALLY_V16_STREAK_MAX, best, l.streakFull), `${best} in a row`),
+  ];
+}
+
+const rallyPlaceByLevel = new Map<string, ArcadeGame<RallyState, ArcadeInputEvent | null>>();
+/** rallyRev 16 at a level (Normal when none): rallyRev 15's game at that level, placing every return. */
+function rallyPlaceFor(level?: Level | null): ArcadeGame<RallyState, ArcadeInputEvent | null> {
+  const key: Level = level && level !== "normal" ? level : "normal";
+  let game = rallyPlaceByLevel.get(key);
+  if (!game) {
+    const base = rallyGameFor(RALLY_REV_LADDER, key === "normal" ? null : key);
+    const placing: ArcadeGame<RallyState, ArcadeInputEvent | null> = {
+      ...base,
+      init: (seed) => ({ ...base.init(seed), place: 1, ret: 0, corners: 0, plain: 0, placePts: 0, streak: 0, bestStreak: 0, placeAt: 0, placeKind: 0, placeX: 0, ...(key === "normal" ? {} : { v16: key }) }),
+      score: (state) => stdScore(rallyV16Parts(state)!, Boolean(state.acted)),
+    };
+    game = withOvercharge(placing, (s) => s.placePts ?? 0);
+    rallyPlaceByLevel.set(key, game);
   }
   return game;
 }
