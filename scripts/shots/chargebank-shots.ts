@@ -1,37 +1,51 @@
 /**
- * Charge & Bank's screenshots (a tool, not a check; bankRev 1): mounts the real stage (scripts/shots/chargebank-harness.tsx)
- * through a Vite dev server in headless Chromium, plays a few seconds for real (taps on the CHARGE pad, a bank), and
- * saves frames at 375×667 and 390×844 (device scale 2) to screenshots/joulz-games-dec-2026/: chargebank-<size>.png (live
- * play, a warning lit), chargebank-<size>-bank.png (a deposit's pop), chargebank-<size>-intro.png, -reveal.png (the
- * near-perfect bot's run on the seed) and -reveal-wipe.png (a weak bot's run with a wipe).
+ * Charge & Bank's screenshots (a tool, not a check; docs/arcade-standard/chargebank.md "Look"): mounts the real Stage
+ * from src/puzzles/chargebank.tsx (scripts/shots/chargebank-harness.tsx, the arcade play screen with its scene) through
+ * a Vite dev server in headless Chromium on Playwright's fake clock, paused, and feeds a bot's input log through the
+ * audit hook (window.__DUELZ_AUDIT_INPUT__, dev builds only), so every frame lands on the exact sim tick asked for. It
+ * saves the signed gallery's moments (docs/mockups/joulz-games-gallery/chargebank/) at 375×667 and 390×844:
  *
- * Two thumbs: it also proves CHARGE and BANK both land while the other is held, with real multi-touch through CDP
- * (Input.dispatchTouchEvent with two touch points): a CHARGE finger goes down and stays down, a BANK finger lands beside
- * it, and the stage must queue both (window.__duelzPayloads) and the sim must deposit; then the other way round. It
- * prints "two thumbs: PASS" or exits non-zero.
+ *  - the near-perfect bot's run of seed 301794028 (a win: nothing unbanked at the buzzer): `start`, `charging`,
+ *    `warning` (two lights), `clutch` (a clutch bank), `win-clutch` (its last clutch, 0.35 s before the buzzer), then
+ *    `win-moment`, `win-payoff` and `win-banked` on the presentation clock after the buzzer;
+ *  - the weak bot's run of seed 1315925082: `wipe` (a surge takes its charge);
+ *  - the near bot on seed 428011710, holding from its last surge to the buzzer (a loss): `loss-moment`, `loss-payoff`,
+ *    `loss-banked`;
+ *  - the reveals of the win and of the weak run (`reveal-win`, `reveal-loss`), and the intro still (`intro`).
  *
- *   bun scripts/shots/chargebank-shots.ts [--seed=N] [--out=dir]
+ * It also proves the two thumbs first (real multi-touch through CDP on the live stage, real clock): a CHARGE finger
+ * held while BANK lands queues both and deposits; BANK held while CHARGE lands counts the tap. "two thumbs: PASS".
+ *
+ * Files: `<moment>-<w>x<h>.png`.
+ *
+ *   bun scripts/shots/chargebank-shots.ts [--out=dir] [--scale=2] [--only=start,clutch] [--no-thumbs]
  */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
-import { cbCycleAt, cbPhase, type CbCycle } from "../../src/lib/arcade/chargebank";
+import { cbInit, cbPhase, cbStep, type CbState } from "../../src/lib/arcade/chargebank";
+import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
+import { chargebankBotEvents } from "../chargebank-bots";
+import { ev, phoneRun } from "../chargebank-lib";
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
-const OUT = resolve(arg("out") ?? "screenshots/joulz-games-dec-2026");
-const SEED = Number(arg("seed") ?? 301794028);
-/** A Normal deal seed on which the weak bot is wiped once (its reveal shows a wipe). */
-const WIPE_SEED = 1315925082;
+const OUT = resolve(arg("out") ?? "screenshots/joulz-games-dec-2026/chargebank");
+const SCALE = Number(arg("scale") ?? 2);
+const ONLY = (arg("only") ?? "").split(",").filter(Boolean);
+const want = (name: string) => ONLY.length === 0 || ONLY.includes(name);
 mkdirSync(OUT, { recursive: true });
 
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
 
 /* The stage needs no network; anything that reaches the server is stubbed to answer nothing (as beat-hold's harness does). */
-const STUBBED = [/\/src\/lib\/.*\.functions\.ts$/, /\/src\/integrations\/supabase\/client\.ts$/];
+const STUBBED = [/\/src\/lib\/.*\.functions\.ts$/, /\/src\/lib\/duel\/api\.ts$/, /\/src\/lib\/duel\/useDuel\.ts$/, /\/src\/integrations\/supabase\/client\.ts$/];
 const START_STUB = `
 const builder = () => new Proxy(() => undefined, { get: () => builder, apply: () => builder() });
 export const createServerFn = builder;
 export const createMiddleware = builder;
+export const createIsomorphicFn = builder;
+export const createServerOnlyFn = builder;
+export const createClientOnlyFn = builder;
 export const useServerFn = (fn) => fn;
 `;
 const ROUTER_STUB = `
@@ -51,7 +65,7 @@ function stubSource(file: string): string {
     names.add(name);
     if (kind === "class") lines.push(`export class ${name} extends Error {}`);
     else if (name === "supabase") lines.push(`export const supabase = new Proxy({}, { get: () => () => ({}) });`);
-    else lines.push(`export async function ${name}() { return null; }`);
+    else lines.push(`export function ${name}() { return undefined; }`);
   }
   return lines.join("\n");
 }
@@ -111,107 +125,222 @@ await server.listen();
 const address = server.httpServer!.address();
 const origin = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
 
-const { chromium } = await import("playwright");
-const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
+/* ================================ The runs and their moments (worked out in Node on the real sim) ================================ */
 
-for (const [w, h] of [[375, 667], [390, 844]] as const) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const WIN_SEED = 301794028;
+const WIPE_SEED = 1315925082;
+const LOSS_SEED = 428011710;
+const winEvents = chargebankBotEvents(WIN_SEED, "normal", "near");
+const wipeEvents = chargebankBotEvents(WIPE_SEED, "normal", "weak");
+/** The loss: the near bot's run up to just after its last surge, then CHARGE hammered to the buzzer and never banked. */
+const lossEvents: ArcadeInputEvent[] = (() => {
+  const s = cbInit(LOSS_SEED);
+  const last = s.cycles.filter((c) => c.surge && c.end < 3600).at(-1)!;
+  const cut = last.end + 34;
+  const out = chargebankBotEvents(LOSS_SEED, "normal", "near").filter((e) => e.t <= cut);
+  for (let t = cut + 6; t <= 3600; t += 6) out.push(ev(t, 1));
+  return out;
+})();
+const winRun = phoneRun(WIN_SEED, "normal", winEvents);
+const wipeRun = phoneRun(WIPE_SEED, "normal", wipeEvents);
+const lossRun = phoneRun(LOSS_SEED, "normal", lossEvents);
+console.log(`win run: ${winRun.result.score} (unbanked ${winRun.live.lostEnd}); wipe run: ${wipeRun.result.score} (${wipeRun.live.wipes} wipe); loss run: ${lossRun.result.score} (unbanked ${lossRun.live.lostEnd})`);
+
+/** The first tick (after `from`) at which `test` holds on the run's states. */
+function tickWhere(seed: number, events: readonly ArcadeInputEvent[], test: (s: CbState, prev: CbState) => boolean, from = 1): number {
+  const by = new Map(events.map((e) => [e.t, e]));
+  let s = cbInit(seed);
+  for (let t = 1; t <= 3600; t++) {
+    const prev = s;
+    s = cbStep(s, by.get(t) ?? null);
+    if (t >= from && test(s, prev)) return t;
+  }
+  throw new Error("no such tick");
+}
+const phaseOf = (s: CbState) => cbPhase(s.cycles, s.ci, s.tick);
+const lastClutch = tickWhere(WIN_SEED, winEvents, (s, p) => s.clutches > p.clutches && s.tick > 3400);
+const PLAY: [string, number][] = [
+  ["start", 90],
+  ["charging", tickWhere(WIN_SEED, winEvents, (s) => phaseOf(s).lit === 0 && !phaseOf(s).surge && s.charge > 5500 && s.held > 200, 380) ],
+  ["warning", tickWhere(WIN_SEED, winEvents, (s) => phaseOf(s).lit === 2 && s.charge > 6000, 380) + 8],
+  ["clutch", tickWhere(WIN_SEED, winEvents, (s, p) => s.clutches > p.clutches, 380) + 6],
+  ["win-clutch", lastClutch + 8],
+];
+const WIPE_AT = tickWhere(WIPE_SEED, wipeEvents, (s, p) => s.wipes > p.wipes) + 9;
+/** The finishes: ms on the presentation clock after the run ended. */
+const WIN: [string, number][] = [["win-moment", 300], ["win-payoff", 1150], ["win-banked", 1990]];
+const LOSS: [string, number][] = [["loss-moment", 300], ["loss-payoff", 1150], ["loss-banked", 1990]];
+console.log(`moments: ${PLAY.map(([n, t]) => `${n}@${t}`).join(" ")} wipe@${WIPE_AT}`);
+
+const { chromium } = await import("playwright");
+const browser = await chromium.launch({ ...(CHROMIUM ? { executablePath: CHROMIUM } : {}), args: ["--no-proxy-server"] });
+
+async function open(width: number, height: number, harness: Record<string, unknown> | null, audit: readonly ArcadeInputEvent[] | null, clock: boolean, query = "") {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: SCALE, hasTouch: !clock, isMobile: !clock });
   const p = await ctx.newPage();
+  if (clock) {
+    // The fake clock, paused: it moves only when the tool runs it, so each frame lands on the tick asked for.
+    await p.clock.install({ time: 1_700_000_000_000 });
+    await p.clock.pauseAt(1_700_000_000_500);
+  }
   const errors: string[] = [];
   p.on("pageerror", (e) => errors.push(String(e)));
-  await p.addInitScript(() => {
-    (window as unknown as { __cbState: unknown }).__cbState = null;
-    (window as unknown as { __duelzPayloads: unknown[] }).__duelzPayloads = [];
-  });
-  await p.goto(`${origin}/chargebank.html?seed=${SEED}`, { waitUntil: "networkidle", timeout: 120_000 });
-  await p.waitForSelector("canvas", { timeout: 60_000 });
+  await p.addInitScript(
+    ([h, a]) => {
+      const w = window as unknown as Record<string, unknown>;
+      if (h) w["__cb"] = h;
+      if (a) w["__DUELZ_AUDIT_INPUT__"] = { events: a };
+      w["__cbState"] = null;
+      w["__cbAge"] = 0;
+      w["__duelzPayloads"] = [];
+    },
+    [harness, audit] as const,
+  );
+  await p.goto(`${origin}/chargebank.html${query}`, { timeout: 300_000, waitUntil: "domcontentloaded" });
+  if (clock) {
+    for (let i = 0; i < 600; i++) {
+      await p.clock.runFor(50);
+      if (await p.locator("canvas").count()) break;
+      await p.waitForTimeout(50);
+    }
+  }
+  await p.waitForSelector("#root *", { timeout: 180_000 });
+  return { ctx, p, errors };
+}
+type Page = Awaited<ReturnType<typeof open>>["p"];
+const tickOf = (p: Page) => p.evaluate(() => (window as unknown as { __cbTick: () => number }).__cbTick());
+/** Runs the fake clock until the stage reaches `tick`, or (`end`) until the run is over. */
+async function runTo(p: Page, tick: number, end = false): Promise<void> {
+  for (let i = 0; i < 20_000; i++) {
+    const now = await tickOf(p);
+    if (now === -1 || (!end && now >= tick)) return;
+    // Near the tick (or the buzzer) one frame at a time, so the finish's clock starts within a frame of the end.
+    await p.clock.runFor((end ? 3600 : tick) - now > 90 ? 1000 : 16);
+  }
+}
+async function shot(p: Page, name: string, w: number, h: number) {
+  await p.waitForTimeout(150);
+  const age = await p.evaluate(() => (window as unknown as { __cbAge: number }).__cbAge);
+  if (age > 0) console.log(`  ${name}: ${Math.round(age)} ms after the buzzer`);
+  await p.screenshot({ path: `${OUT}/${name}-${w}x${h}.png` });
+  console.log(`${w}x${h} ${name}`);
+}
+
+/** Two thumbs, with real multi-touch on the live stage (real clock): CHARGE held while BANK lands, then the other way. */
+async function thumbs(w: number, h: number): Promise<boolean> {
+  const { ctx, p, errors } = await open(w, h, null, null, false, `?seed=${WIN_SEED}`);
+  try {
+    await p.waitForSelector("[data-chargebank-pad=charge]", { state: "attached", timeout: 240_000 });
+  } catch (e) {
+    console.log(`page errors: ${errors.join(" | ")}`);
+    throw e;
+  }
   await p.waitForTimeout(300);
-  const box = (await p.locator("canvas").first().boundingBox())!;
-  // The world (390 × 720) fits the canvas at one uniform scale (fitWorld): measure where it sits from the canvas box.
-  const scale = Math.min(box.width / 390, box.height / 720);
-  const ox = box.x + (box.width - 390 * scale) / 2;
-  const oy = box.y;
-  const at = (x: number, y: number) => ({ x: ox + x * scale, y: oy + y * scale });
-  const charge = at(110, 620);
-  const bank = at(305, 620);
-  type Seen = { tick: number; ci: number; charge: number; ended: number; deposits: number; taps: number; cycles: CbCycle[] } | null;
-  const read = async (): Promise<Seen> => p.evaluate(() => (window as unknown as { __cbState: Seen }).__cbState) as Promise<Seen>;
-  // Two thumbs, with real multi-touch: CHARGE held down while BANK lands, then BANK held while CHARGE lands.
-  {
-    const cdp = await ctx.newCDPSession(p);
-    const touch = (type: string, points: { x: number; y: number; id: number }[]) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((q) => ({ x: q.x, y: q.y, id: q.id, radiusX: 8, radiusY: 8, force: 1 })) });
-    const payloads = async () => (await p.evaluate(() => (window as unknown as { __duelzPayloads: { k: number }[] }).__duelzPayloads.map((q) => q.k))) as number[];
-    for (let i = 0; i < 12; i++) {
-      await p.touchscreen.tap(charge.x, charge.y);
-      await p.waitForTimeout(110);
-    }
-    const before = (await read())!;
-    const n0 = (await payloads()).length;
-    await touch("touchStart", [{ ...charge, id: 1 }]);
-    await p.waitForTimeout(60);
-    await touch("touchStart", [{ ...charge, id: 1 }, { ...bank, id: 2 }]);
-    await p.waitForTimeout(150);
-    const held = (await read())!;
-    const seenA = (await payloads()).slice(n0);
-    await touch("touchEnd", [{ ...charge, id: 1 }]);
-    await p.waitForTimeout(40);
-    await touch("touchEnd", []);
-    await p.waitForTimeout(600);
-    const n1 = (await payloads()).length;
-    await touch("touchStart", [{ ...bank, id: 3 }]);
-    await p.waitForTimeout(60);
-    await touch("touchStart", [{ ...bank, id: 3 }, { ...charge, id: 4 }]);
-    await p.waitForTimeout(150);
-    const after = (await read())!;
-    const seenB = (await payloads()).slice(n1);
-    await touch("touchEnd", [{ ...bank, id: 3 }]);
-    await touch("touchEnd", []);
-    const okA = seenA.join(",") === "1,2" && held.deposits === before.deposits + 1;
-    const okB = seenB.join(",") === "2,1" && after.taps > held.taps;
-    console.log(`${w}x${h} two thumbs: ${okA && okB ? "PASS" : "FAIL"} (CHARGE held + BANK: payloads ${seenA.join(",")}, deposits ${before.deposits}→${held.deposits}; BANK held + CHARGE: payloads ${seenB.join(",")}, taps ${held.taps}→${after.taps})`);
-    if (!(okA && okB)) process.exitCode = 1;
-    await cdp.detach();
+  const centre = async (sel: string) => {
+    const b = (await p.locator(sel).boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const charge = await centre("[data-chargebank-pad=charge]");
+  const bank = await centre("[data-chargebank-pad=bank]");
+  type Seen = { deposits: number; taps: number } | null;
+  const read = async () => (await p.evaluate(() => (window as unknown as { __cbState: Seen }).__cbState))!;
+  const cdp = await ctx.newCDPSession(p);
+  const touch = (type: string, points: { x: number; y: number; id: number }[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((q) => ({ x: q.x, y: q.y, id: q.id, radiusX: 8, radiusY: 8, force: 1 })) });
+  const payloads = async () => (await p.evaluate(() => (window as unknown as { __duelzPayloads: { k: number }[] }).__duelzPayloads.map((q) => q.k))) as number[];
+  for (let i = 0; i < 12; i++) {
+    await p.touchscreen.tap(charge.x, charge.y);
+    await p.waitForTimeout(110);
   }
-  let shotLive = false;
-  let shotBank = false;
-  let lastBankCycle = -1;
-  const t0 = Date.now();
-  while (Date.now() - t0 < 40_000 && !(shotLive && shotBank)) {
-    const s = await read();
-    if (!s || s.ended) break;
-    const ph = cbPhase(s.cycles, cbCycleAt(s.cycles, s.ci, s.tick + 1), s.tick + 1);
-    if (ph.clutch && s.charge > 0 && lastBankCycle !== s.ci) {
-      await p.touchscreen.tap(bank.x, bank.y);
-      lastBankCycle = s.ci;
-      if (!shotBank && shotLive) {
-        await p.waitForTimeout(140);
-        await p.screenshot({ path: `${OUT}/chargebank-${w}x${h}-bank.png` });
-        shotBank = true;
-      }
-      continue;
-    }
-    if (!shotLive && ph.lit === 2 && s.charge > 8000 && s.tick > 600) {
-      await p.screenshot({ path: `${OUT}/chargebank-${w}x${h}.png` });
-      shotLive = true;
-    }
-    if (!ph.surge && ph.lit < 3) await p.touchscreen.tap(charge.x, charge.y);
-    await p.waitForTimeout(40);
-  }
-  await p.goto(`${origin}/chargebank.html?view=intro`, { waitUntil: "networkidle" });
+  const before = await read();
+  const n0 = (await payloads()).length;
+  await touch("touchStart", [{ ...charge, id: 1 }]);
+  await p.waitForTimeout(60);
+  await touch("touchStart", [{ ...charge, id: 1 }, { ...bank, id: 2 }]);
+  await p.waitForTimeout(150);
+  const held = await read();
+  const seenA = (await payloads()).slice(n0);
+  await touch("touchEnd", [{ ...charge, id: 1 }]);
+  await p.waitForTimeout(40);
+  await touch("touchEnd", []);
   await p.waitForTimeout(600);
-  await p.screenshot({ path: `${OUT}/chargebank-${w}x${h}-intro.png` });
-  // The reveal of the near-perfect bot's run on this seed, and of a weak bot's run with a wipe.
-  const { chargebankBotRun } = await import("../chargebank-bots");
-  for (const [tag, seed, skill] of [["reveal", SEED, "near"], ["reveal-wipe", WIPE_SEED, "weak"]] as const) {
-    const raw = chargebankBotRun(seed, "normal", skill).raw;
-    await p.goto(`${origin}/chargebank.html?view=reveal&seed=${seed}&answer=${encodeURIComponent(raw)}`, { waitUntil: "networkidle" });
-    await p.waitForTimeout(500);
-    await p.screenshot({ path: `${OUT}/chargebank-${w}x${h}-${tag}.png` });
+  const n1 = (await payloads()).length;
+  await touch("touchStart", [{ ...bank, id: 3 }]);
+  await p.waitForTimeout(60);
+  await touch("touchStart", [{ ...bank, id: 3 }, { ...charge, id: 4 }]);
+  await p.waitForTimeout(150);
+  const after = await read();
+  const seenB = (await payloads()).slice(n1);
+  await touch("touchEnd", [{ ...bank, id: 3 }]);
+  await touch("touchEnd", []);
+  const okA = seenA.join(",") === "1,2" && held.deposits === before.deposits + 1;
+  const okB = seenB.join(",") === "2,1" && after.taps > held.taps;
+  console.log(`${w}x${h} two thumbs: ${okA && okB ? "PASS" : "FAIL"} (CHARGE held + BANK: payloads ${seenA.join(",")}, deposits ${before.deposits}→${held.deposits}; BANK held + CHARGE: payloads ${seenB.join(",")}, taps ${held.taps}→${after.taps})`);
+  await ctx.close();
+  return okA && okB;
+}
+
+const sizes = [[375, 667], [390, 844]] as const;
+for (const [w, h] of sizes) {
+  if (!process.argv.includes("--no-thumbs") && ONLY.length === 0 && !(await thumbs(w, h))) process.exitCode = 1;
+  if (PLAY.some(([n]) => want(n)) || WIN.some(([n]) => want(n))) {
+    const { ctx, p, errors } = await open(w, h, { mode: "stage", seed: WIN_SEED }, winEvents, true);
+    for (const [name, tick] of PLAY) {
+      if (!want(name) && !WIN.some(([n]) => want(n))) continue;
+      await runTo(p, tick);
+      if (want(name)) await shot(p, name, w, h);
+    }
+    if (WIN.some(([n]) => want(n))) {
+      await runTo(p, 3600, true);
+      let ms = 0;
+      for (const [name, at] of WIN) {
+        await p.clock.runFor(at - ms);
+        ms = at;
+        if (want(name)) await shot(p, name, w, h);
+      }
+    }
+    if (errors.length) console.log(`page errors at ${w}x${h}: ${errors.join(" | ")}`);
+    await ctx.close();
   }
-  console.log(`${w}x${h}: saved${errors.length ? ` · page errors: ${errors.join(" | ")}` : ""}`);
+  if (want("wipe")) {
+    const { ctx, p, errors } = await open(w, h, { mode: "stage", seed: WIPE_SEED }, wipeEvents, true);
+    await runTo(p, WIPE_AT);
+    await shot(p, "wipe", w, h);
+    if (errors.length) console.log(`page errors at ${w}x${h}: ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  if (LOSS.some(([n]) => want(n))) {
+    const { ctx, p, errors } = await open(w, h, { mode: "stage", seed: LOSS_SEED }, lossEvents, true);
+    await runTo(p, 3600, true);
+    let ms = 0;
+    for (const [name, at] of LOSS) {
+      await p.clock.runFor(at - ms);
+      ms = at;
+      if (want(name)) await shot(p, name, w, h);
+    }
+    if (errors.length) console.log(`page errors at ${w}x${h}: ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+  for (const [name, seed, raw] of [["reveal-win", WIN_SEED, winRun.raw], ["reveal-loss", WIPE_SEED, wipeRun.raw]] as const) {
+    if (!want(name)) continue;
+    const r = await open(w, h, { mode: "reveal", seed, answer: raw }, null, false);
+    await r.p.waitForTimeout(900);
+    const over = await r.p.evaluate(() => {
+      const el = document.querySelector("[data-chargebank-reveal]") as HTMLElement | null;
+      return el ? el.scrollHeight - el.clientHeight : -1;
+    });
+    if (over > 0) console.log(`  ${name} ${w}x${h}: the reveal overflows by ${over} px`);
+    await shot(r.p, name, w, h);
+    await r.ctx.close();
+  }
+}
+if (want("intro")) {
+  const { ctx, p } = await open(390, 520, { mode: "intro", seed: 7 }, null, false);
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: `${OUT}/intro.png` });
   await ctx.close();
 }
 await browser.close();
 await server.close();
+console.log(`saved to ${OUT}`);
 process.exit(process.exitCode ?? 0);

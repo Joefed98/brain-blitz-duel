@@ -241,6 +241,42 @@ ones holding through the lights, will be wiped more.
   frames in `screenshots/joulz-games-dec-2026/chargebank-*.png` (375×667 and 390×844: live, a clutch bank, intro, the
   reveal of the near-perfect bot's run and of a weak bot's run with a wipe); it also runs the two-thumb multi-touch proof.
 
+## Look (second half, 18 Dec 2026)
+
+The signed gallery (`docs/mockups/joulz-games-gallery/chargebank/`, signed 14 Dec 2026) ported into the app. Display only:
+the sim, levels, scoring, inputs, timing and deals are unchanged, so every stored run replays and scores as before.
+
+- **World.** Still a fixed 390×720 world (`CB_WORLD_W/H`), now laid out as the gallery: slim HUD (BANKED, the one big
+  figure, with the CLUTCHED chip), the three-lamp surge rail (SURGE … CALM), the CHARGE meter (the fill, the live `+n`
+  and the multiplier pill) and the BANK stack (to the goal), then the two thumb pads (CHARGE, TAP FAST / BANK, `+n`)
+  at the bottom of the world (`CB_PAD_RECT`, `CB_BANK_RECT`). `ChargebankPads` reads `CB_TOUCH_ZONES` from the renderer,
+  so the touch zones moved with the art (chargebank-check section 9 proves the placing). Statuses CALM / WARNING /
+  BANK NOW / CLUTCH / SURGE! / SAFE / FIZZLED / TIME light the meter edge; a clutch sends the charge down a gold stream
+  into the bank, a surge strikes the meter, a wipe cracks it red with sparks and a `WIPED` pop. Text shrinks to fit
+  (10 px minimum on screen), never cut. The static board is cached (`deviceLayer`); `arcadeReducedEffects()` drops the
+  blurs and sparks.
+- **Scene.** `chargebankScene` paints the circuit board around the world (side strips at 375×667, a floor below it at
+  390×844), tinted gold under a win and red under a loss (`chargebankSceneKey`: 0 play, 1 win, 2 loss).
+- **Finishes.** A win is `ended && lostEnd === 0`, a loss is anything still held at the buzzer (`lostEnd > 0`). Both run on
+  `finishPlaqueAge` (a presentation clock; the sim is never read for time) and are finished by about 1.95 s, because the
+  arena loop parks to a frame a second 2 s after the run ends (`battery.ts` `PARK_AFTER_MS`). Win: lamps flash gold, the
+  bank seals (380–1150 ms) with VAULT SEALED and a gold edge. Loss: the meter runs hot, drains (550–1250 ms) with red
+  arcs and cracks, `LOST n` pops and the edge goes red (`#FF5A6E`). At `CB_CARD_MS` (1300 ms) the world dims and the
+  RUN BANKED card counts up (Banked, Surges clutched n / chances, Biggest deposit, Under pressure or, on a loss, Lost at
+  the buzzer in red, and the Score from `chargebankScore`), gold-framed on a win, red-framed on a loss. The stage holds
+  the submit for `CB_HOLD_MS` (3000 ms, `endHoldMs`).
+- **Reveal.** `ChargebankRunView`: BANKED and its figure, three tiles (Clutched, Biggest, Under a light), the run picture
+  (`paintChargebankRun`: warning bands with their lamps, FULL line, held glow, the banked step line, wipe bolts, clutch
+  marks, biggest and final labels; it fills the reveal's spare height down to `CB_RUN_MIN_H`), the key, the parts and
+  the lost line. The gallery's POINTS figure is left out: ArcadeReveal shows the stored score (rule 7).
+- **Shots (a tool, not a check).** `bun scripts/shots/chargebank-shots.ts [--out=dir] [--scale=1|2] [--only=a,b]
+  [--no-thumbs]` drives `scripts/shots/chargebank-harness.tsx` with a paused fake clock and exact sim ticks (bot logs fed
+  through the dev audit hook), and shoots start, charging, warning, clutch, the win clutch, wipe, win and loss moment /
+  payoff / banked, both reveals and the intro at 375×667 and 390×844; it also proves two thumbs down at once reach both
+  pads.
+- **Open questions.** Whether a wipe on the last surge (nothing held at the buzzer) should read as a win; whether a tiny
+  amount held at the buzzer should still get the full loss finish.
+
 ## What changed from the prototype, and why
 
 - Integer fixed-step sim, the schedule dealt at init from the seed (the prototype drew each warning live from a running
