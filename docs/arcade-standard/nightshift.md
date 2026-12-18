@@ -117,9 +117,10 @@ the way, so no Unseen part), above Normal's average p25 of 137. Reported, not tu
 `scripts/shots/nightshift-shots.ts` + `nightshift-shots-page.tsx`, and the shared helpers copied byte for byte from the
 other first-half PRs (`scripts/new-games-dom.ts`, `scripts/shots/new-games-page.ts`).
 
-Pictures: `screenshots/new-games-dec-2026/nightshift-*.png` (the stage at its start, sneaking past a torch, spotted,
-carrying the battery, floor 3, all clear, the reveal of a weak bot's run, the intro still, at 375×667 and 390×844), from
-`bun scripts/shots/nightshift-shots.ts`.
+Pictures (second half): `screenshots/new-games-dec-2026/nightshift-sheet-mockup-vs-build-<size>.webp` (the signed
+gallery beside the build, Normal: start, sneak, spotted, battery, floor 3, the win and buzzer finishes and RUN BANKED, the
+reveals) and `nightshift-sheet-levels-<size>.webp` (each level's start, mid-floor, both cards and reveal), at 375×667
+and 390×844, from `bun scripts/shots/nightshift-compare.ts` (the first half's flat pictures are replaced).
 
 ## The second half (shared files)
 
