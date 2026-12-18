@@ -435,7 +435,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Curl Champ's levels (the Sports overhaul): Easy, Hard and Expert deal from their own proved banks; Normal as before.
   if (type === "curling") return generateCurling(context.level);
   if (type === "blockfall") return generateBlockfall(context.level);
-  if (type === "alleyroll") return generateAlleyRoll();
+  if (type === "alleyroll") return generateAlleyRoll(context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

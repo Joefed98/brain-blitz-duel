@@ -1843,10 +1843,11 @@ function gradeUnderRev(
       };
       break;
     }
-    // Alley Roll (1 Nov 2026) / Ringer (alleyRollRev 2): the rolls are replayed on the one lane; only that scores.
+    // Alley Roll (1 Nov 2026) / Ringer (alleyRollRev 2; rev 3, the comeback, at the deal's level): the rolls are replayed
+    // on the one lane; only that scores.
     case "alleyroll": {
       const replayStart = performance.now();
-      const run = replayAlleyRollRun(puzzle.seed, answer, puzzle.alleyRollRev);
+      const run = replayAlleyRollRun(puzzle.seed, answer, puzzle.alleyRollRev, (puzzle.alleyRollRev ?? 1) >= 3 ? puzzleLevel(puzzle) : null);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.finished;
@@ -1855,7 +1856,8 @@ function gradeUnderRev(
       extraDetail = {
         alleyRollRev: puzzle.alleyRollRev ?? 1,
         rings: run.rings,
-        ...((puzzle.alleyRollRev ?? 1) >= 2 ? { gold: run.gold } : {}),
+        ...((puzzle.alleyRollRev ?? 1) === 2 ? { gold: run.gold } : {}),
+        ...((puzzle.alleyRollRev ?? 1) >= 3 ? { called: run.called, banks: run.banks } : {}),
         pockets: run.pockets,
         streak: run.streak,
         balls: run.balls,

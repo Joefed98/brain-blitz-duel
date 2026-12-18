@@ -760,6 +760,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // in the sim (MG_LEVELS: par, the stroke limit, the sails, the extra hazards, the slopes, the Speed time) and every
   // level's pars are proven on the hole bank; the deal reads `context.level` (sports.server.ts generateMinigolf).
   minigolf: { levels: { easy: { settings: {} }, hard: { settings: {} }, expert: { settings: {} } } },
+  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026; docs/arcade-standard/alleyroll.md "alleyRollRev 3"): the ring's speed,
+  // the cups' catch radius, the lanes' pulse, the ring's reversals, Expert's second ring, pin and dead panel. A mirror of
+  // AR3_LEVELS in src/lib/arcade/ringer3.ts (the sim reads its own; ringer3-check proves the two match). Each level deals
+  // from its own proved deal (ringerDealV3.server.ts).
+  alleyroll: {
+    levels: {
+      easy: { settings: { speed: [90, 120], catchR: 9, pulse: false, reverse: false, rings: 1, pin: false, dead: false, guide: true } },
+      hard: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 1, pin: false, dead: false, guide: false } },
+      expert: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 2, pin: true, dead: true, guide: false } },
+    },
+  },
   // Home Run (homerunRev 5, the Home Run and Top Bins overhaul, 15 Nov 2026): the innings' pitch speeds, balls in the
   // first 24 pitches, the Contact / Power windows, the PERFECT window, the curveball's bend and the fielders' reach.
   // A mirror of HR_LEVEL_SETTINGS in src/lib/arcade/homerunInnings.ts (the sim reads its own; homerun-innings-check
