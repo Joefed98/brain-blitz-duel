@@ -14,6 +14,9 @@ import { buildNumberHunt } from "@/puzzles/numberHunt";
 import type { PuzzleData, PuzzleType } from "./types";
 import { d3SpeedDealSeed } from "./d3SpeedDeals.server";
 import { randomBelow } from "./random";
+import { whackLawnDealSeed } from "./whackLawnDeals.server";
+import { dealPinned } from "./dealEra";
+import { speedPreRedesignPinned } from "./speedRedesign";
 
 /**
  * D3 (22 Nov 2026): Bonk's and Tenfall's level deals play one of the level's proved seeds (d3SpeedDeals.server.ts, built
@@ -21,7 +24,10 @@ import { randomBelow } from "./random";
  */
 function provedSeed<T extends { seed: number }>(game: "whack" | "tendrop", level: Level, puzzle: T): T {
   if (level === "normal") return puzzle;
-  const seed = d3SpeedDealSeed(game, level, randomBelow(1 << 30));
+  // whackRev 7 (the Speed redesign, 14 Dec 2026): Bonk's portrait lawns deal their own proved seeds (whackLawnDeals.server.ts);
+  // a deal pinned before them keeps D3's list, so its draws are as before.
+  const lawn = game === "whack" && !dealPinned("whackPreOvercharge") && !speedPreRedesignPinned();
+  const seed = lawn ? whackLawnDealSeed(level, randomBelow(1 << 30)) : d3SpeedDealSeed(game, level, randomBelow(1 << 30));
   return seed === null ? puzzle : { ...puzzle, seed };
 }
 

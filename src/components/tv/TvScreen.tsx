@@ -15,6 +15,7 @@ import { pickLabel } from "@/lib/duel/roomSettings";
 import { INTRO_MS, type PuzzleType } from "@/lib/duel/types";
 import { roundMomentSpec } from "@/lib/fx/roomMoments";
 import { closeFinish, scenePlan } from "@/lib/fx/showTimings";
+import { miniWidthFor } from "@/design/identity/card/rules";
 import { useReducedMotion } from "@/lib/motion";
 import type { TvCards, TvView } from "@/lib/tv/tv";
 import { TV_MOMENT_FADE_MS, tvMomentKey, tvMomentOf, type TvMoment } from "@/lib/tv/tvShow";
@@ -355,6 +356,10 @@ function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScor
   if (moment === "prepare") return <section data-tv-moment="prepare" className="tv-moment" aria-label="Prepare to Duel" />;
   if (moment === "title") return <RoundTitleMoment view={view} />;
   if (moment === "intro") return <IntroMoment view={view} />;
+  // After the winner reveal, a room of more than three shows its whole final table (the rooms audit's F11: 4th down were
+  // never shown); the reveal itself keeps the podium. Nothing slides: the table stands as it finished.
+  if (moment === "podium" && view.standings.length > 3)
+    return <StandingsMoment view={{ ...view, previousStandings: view.standings }} player={player} />;
   if (moment === "podium" || moment === "winner") return <Podium view={view} player={player} landAt={landAt} now={now} />;
   if (moment === "round") return <RoundScores view={view} now={now} player={player} loadReplay={loadReplay} />;
   if (moment === "standings") return <StandingsMoment view={view} player={player} />;
@@ -492,7 +497,7 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
             data-first={i === 0 ? "" : undefined}
             style={{ "--rail-share": Math.max(0, Math.min(1, r.score / 200)), "--row-delay": `${i * 60}ms` } as CSSProperties}
           >
-            <span className="tv-place">{i + 1}</span>
+            <span className="tv-place">{r.score > 0 ? `${r.shared ? "=" : ""}${r.place}` : ""}</span>
             <Plate player={player(r.slot, r.name)} />
             <span className="tv-score">
               <CountUp from={0} to={r.score} delayMs={i * 60} />
@@ -545,6 +550,11 @@ function StandingsMoment({ view, player }: { view: TvView; player: (slot: number
             >
               <span className="tv-place">{s.position <= 3 ? <Medal place={s.position} size="s" /> : s.position}</span>
               <Plate player={player(s.slot, s.name)} />
+              {s.left ? (
+                <span className="tv-left" data-left-tag="">
+                  Left
+                </span>
+              ) : null}
               <span className="tv-score">
                 <CountUp from={was?.total ?? 0} to={s.total} delayMs={500} />
               </span>
@@ -623,7 +633,7 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
             const shown = landed >= 4 - place;
             const winner = s === top[0];
             return (
-              <li key={s!.slot} data-tv-podium={s!.position} data-landed={shown ? "" : undefined} data-winner={winner ? "" : undefined} className="tv-podium-place">
+              <li key={s!.slot} data-tv-podium={s!.position} data-landed={shown ? "" : undefined} data-winner={winner ? "" : undefined} data-left={s!.left ? "" : undefined} className="tv-podium-place">
                 <CardSlot
                   player={player(s!.slot, s!.name)}
                   {...(winner ? { full: TV_WINNER_CARD_W } : { height: TV_PODIUM_SIDE_H })}
@@ -651,10 +661,18 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
                       <span className="tv-podium-total">{s!.total}</span>
                     </>
                   )}
+                  {/* A player who has gone keeps the step and is marked (F10); shown once their place lands. */}
+                  {s!.left && shown ? (
+                    <span className="tv-left" data-left-tag="">
+                      Left
+                    </span>
+                  ) : null}
                 </div>
               </li>
             );
           })}
+          {/* Two players: an empty third step keeps the winner in the middle (the rooms audit's F11). */}
+          {order.length === 2 ? <li aria-hidden="true" className="tv-podium-place" style={{ width: miniWidthFor(TV_PODIUM_SIDE_H) }} /> : null}
         </ol>
         <GoldRule className="tv-podium-rule" play={!still} delayMs={300} style={{ left: "2%", width: "96%" }} />
       </div>

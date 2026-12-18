@@ -15,7 +15,7 @@ import { appendClientCounters, arcadeCounters } from "../src/lib/arcade/diagnost
 import { recordInput, type ArcadeGame, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { whackCheckpoint, whackGameFor, whackRule, whackDiamondLife, WHACK_BOMB, WHACK_CHECKPOINT_INTERVAL, WHACK_INPUT_TAP, WHACK_STATUS_UP, WHACK_STATUS_WAITING, type WhackState } from "../src/lib/arcade/whack";
 import { encodeWhackRun } from "../src/lib/duel/whack";
-import { clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W, type ClayState } from "../src/lib/arcade/clayShoot";
+import { clayBarrelOf, clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_RELOAD, CLAY_INPUT_SHOT, CLAY_RELOAD_TICKS, CLAY_W, type ClayState } from "../src/lib/arcade/clayShoot";
 import { encodeClayRun } from "../src/lib/duel/clayShoot";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { makeRng, type Skill } from "./puzzle-fairness/kit";
@@ -92,6 +92,22 @@ export function oraclePull(p: PuzzleData): string {
   let lastShot = -1_000;
   return drive(game, p.seed, "clayshoot", clayCheckpoint, CLAY_CHECKPOINT_INTERVAL, (r) => encodeClayRun(r, p.clayRev), (s: ClayState, t) => {
     if (t - lastShot < LIMIT_MOVE_TICKS) return null;
+    // clayRev 13 (the double barrel): with both barrels spent, the swipe down to reload (a move), then wait for it.
+    const barrel = clayBarrelOf(s);
+    if (barrel && barrel.rl >= 0 && t < barrel.rl) return null;
+    // Empty, or not full in a lull: no clay in the air and none launching before the reload is done.
+    const lull = (): boolean => {
+      for (let i = 0; i < s.status.length; i++) {
+        if (s.status[i] === CLAY_FLYING) return false;
+        const at = s.schedule.launch[i]!;
+        if (s.status[i] !== 2 && s.status[i] !== 3 && at >= t && at + LIMIT_REACT_MOVE_TICKS < t + CLAY_RELOAD_TICKS) return false;
+      }
+      return true;
+    };
+    if (barrel && barrel.rl < 0 && (barrel.sh <= 0 || (barrel.sh < 2 && lull()))) {
+      lastShot = t;
+      return { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 };
+    }
     // The flying clay launched first, once a person could have reacted to it.
     let target = -1;
     for (let i = 0; i < s.status.length; i++) {

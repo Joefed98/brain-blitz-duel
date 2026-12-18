@@ -51,7 +51,7 @@ import { directionOf, useGameKeys } from "@/lib/desktop";
 import { decodeMatchupRun, encodeMatchupRun, replayMatchupRun } from "@/lib/duel/matchup";
 import {
   drawMatchupArt, drawMatchupArtAnimated, drawMatchupArtSelection, drawMatchupSwap,
-  matchupStepOffsets, matchupStepSound, MATCHUP_SWAP_MS, type MatchupSwapTween, matchupCellAtShown, matchupShownPoint, SIX_ZOOM, matchupShowsFinish, MATCHUP_GOAL_TICK_FROM_MS, MATCHUP_GOAL_TICK_STEP_MS,
+  matchupStepOffsets, matchupStepSound, MATCHUP_SWAP_MS, type MatchupSwapTween, matchupCellAtShown, gemLayout, matchupShowsFinish, MATCHUP_GOAL_TICK_FROM_MS, MATCHUP_GOAL_TICK_STEP_MS,
 } from "@/lib/arcade/matchup.renderer";
 import { FINISH_PLAQUE_MS, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { playSlotOr, playSound } from "@/lib/sound";
@@ -460,7 +460,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={MATCHUP_WORLD_W} height={MATCHUP_WORLD_H} scene={matchupFill} playCentre sceneUnderHeader>
+    <ArcadeArenaSlot width={MATCHUP_WORLD_W} height={six ? 760 : MATCHUP_WORLD_H} scene={matchupFill} playCentre sceneUnderHeader>
       <div ref={wrap} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}
@@ -499,9 +499,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         />
         <KeyCursor
           rect={cursor.cell ? (() => {
-            const at = matchupShownPoint(six, MATCHUP_BOARD_X + cursor.cell.col * MATCHUP_CELL_PX, MATCHUP_BOARD_Y + cursor.cell.row * MATCHUP_CELL_PX);
-            const s = MATCHUP_CELL_PX * (six ? SIX_ZOOM : 1);
-            return { x: at.x, y: at.y, w: s, h: s };
+            const {row,col}=cursor.cell;
+            if (six && wrap.current) {
+              const size=wrap.current.getBoundingClientRect(),g=gemLayout(size);
+              const sx=MATCHUP_WORLD_W/size.width,sy=MATCHUP_WORLD_H/size.height;
+              return { x:(g.x+col*g.w)*sx,y:(g.y+row*g.h)*sy,w:g.w*sx,h:g.h*sy };
+            }
+            return {x:MATCHUP_BOARD_X+col*MATCHUP_CELL_PX,y:MATCHUP_BOARD_Y+row*MATCHUP_CELL_PX,w:MATCHUP_CELL_PX,h:MATCHUP_CELL_PX};
           })() : null}
           worldW={MATCHUP_WORLD_W}
           worldH={MATCHUP_WORLD_H}

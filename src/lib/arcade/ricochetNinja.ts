@@ -522,8 +522,8 @@ function planRoute(r: Rng, tower: NinjaTower): Plan {
 }
 
 /** True when a katana is clear of the witness at every tick, with margin. */
-function katanaClear(k: NinjaKatana, plan: Plan, b: NinjaBody = NINJA_BODY): boolean {
-  for (let t = 0; t <= NINJA_RUN_TICKS; t++) {
+function katanaClear(k: NinjaKatana, plan: Plan, b: NinjaBody = NINJA_BODY, from = 0, to = NINJA_RUN_TICKS): boolean {
+  for (let t = from; t <= to; t++) {
     const y = plan.ys[t]!;
     if (Math.abs(y - k.y) > 70) continue;
     if (katanaTouches(k, plan.xs[t]!, y, 6, b)) return false;
@@ -531,8 +531,8 @@ function katanaClear(k: NinjaKatana, plan: Plan, b: NinjaBody = NINJA_BODY): boo
   return true;
 }
 
-function shurikenClear(sh: NinjaShuriken, plan: Plan, b: NinjaBody = NINJA_BODY): boolean {
-  for (let t = 0; t <= NINJA_RUN_TICKS; t++) {
+function shurikenClear(sh: NinjaShuriken, plan: Plan, b: NinjaBody = NINJA_BODY, from = 0, to = NINJA_RUN_TICKS): boolean {
+  for (let t = from; t <= to; t++) {
     if (shurikenTouches(sh, t, plan.xs[t]!, plan.ys[t]!, 8, b)) return false;
   }
   return true;
@@ -921,15 +921,20 @@ export const MOON_MID_STD_SPEC: StdSpec = moonLinesSpec(MOON_MID_REV, MOON_MID_L
 /** ricoRev 5's height line at Normal (a straight line, full at MOON_MID_LINES.fullM). */
 export const MOON_V5_BAND_CURVE = bandCurve([0, MOON_MID_LINES.fullM], [0, MOON_MID_LINES.coreMax]);
 
-/** The body a state of this stamp plays with: MOON_MID_BODY on ricoRev 5 and later, MOON_BIG_BODY on ricoRev 4, NINJA_BODY before. */
+export const MOON_GESTURE_REV = 8;
+export function moonHasVines(rev: number | null | undefined): rev is 7 | 8 {
+  return rev === 7 || rev === MOON_GESTURE_REV;
+}
+
+/** Both vine stamps use the original 26 × 52 body. */
 export function ninjaBodyFor(rev: number | null | undefined): NinjaBody {
   const r = rev ?? 0;
-  return r >= MOON_MID_REV ? MOON_MID_BODY : r >= MOON_BIG_REV ? MOON_BIG_BODY : NINJA_BODY;
+  return moonHasVines(r) ? NINJA_BODY : r >= MOON_MID_REV ? MOON_MID_BODY : r >= MOON_BIG_REV ? MOON_BIG_BODY : NINJA_BODY;
 }
 /** The Moon Climb stamp a revision's towers and states are built on: 5 from ricoRev 5, 4 on ricoRev 4, else 3. */
 export function moonRevOf(rev: number | null | undefined): number {
   const r = rev ?? 0;
-  return r >= MOON_MID_REV ? MOON_MID_REV : r >= MOON_BIG_REV ? MOON_BIG_REV : MOON_REV;
+  return moonHasVines(r) ? r : r >= MOON_MID_REV ? MOON_MID_REV : r >= MOON_BIG_REV ? MOON_BIG_REV : MOON_REV;
 }
 /** A Moon Climb stamp's parts at Normal: ricoRev 5's, 4's or 3's (each rev 3's parts under its own stamp). */
 function moonBaseSpec(rev: number | null | undefined): StdSpec {
@@ -1073,6 +1078,8 @@ export interface MoonFields {
   ft: number;
   /** Slide since the landing (1/256 px), the streak, Flow steps reached, the best streak. */
   slid: number;
+  /** Rev 7. Positive while held, negative if the press began away from a vine. */
+  pressTick?: number;
   streak: number;
   flow: number;
   bestStreak: number;
@@ -1235,15 +1242,42 @@ function moveMoon(s: MoonState, tapped: boolean, dir: number): void {
     s.y = Math.max((l.lo - b.hh + 3) * 256, s.y - NINJA_SLIDE[SURF_STONE]);
   } else {
     const kind = ninjaSurface(tower.patches, s.wall, s.y >> 8);
+    // A vine catches the Captain at its foot and supports a held climb.
+    if (moonHasVines(s.rev) && kind === SURF_MOSS) {
+      const vine = tower.patches.find(p => p.wall === s.wall && p.lo <= (s.y >> 8) && p.hi >= (s.y >> 8))!;
+      s.y = s.pressTick ? Math.min(vine.hi * 256, s.y + 512) : Math.max(vine.lo * 256, s.y - 256);
+      s.slid += Math.max(0, before - s.y);
+      return;
+    }
     s.y = Math.max(b.start, s.y - NINJA_SLIDE[kind]!);
   }
   s.slid += before - s.y;
 }
 
+function moonTap(s: MoonState, input: ArcadeInputEvent | null): boolean {
+  let tapped = input !== null && input.k === NINJA_INPUT_TAP;
+  // A press away from a vine leaps immediately. Holding through a catch
+  // climbs automatically. On a vine, distinguish a tap from a sustained
+  // climb on release. A zero edge is the historical atomic tap.
+  if (moonHasVines(s.rev) && input && tapped) {
+    if (s.rev === MOON_GESTURE_REV && input.b !== 1 && input.b !== -1) return false;
+    const onVine = s.mode === MODE_CLING && s.ledge < 0 &&
+      ninjaSurface(s.tower.patches, s.wall, s.y >> 8) === SURF_MOSS;
+    if (input.b === 1) {
+      s.pressTick = onVine ? s.tick : -s.tick;
+      tapped = !onVine;
+    } else {
+      if (input.b === -1) tapped = onVine && (s.pressTick ?? 0) > 0 && s.tick - s.pressTick! <= 8;
+      s.pressTick = 0;
+    }
+  }
+  return tapped;
+}
+
 function stepMoon(state: MoonState, input: ArcadeInputEvent | null): MoonState {
   if (state.ended) return state;
   const s: MoonState = { ...state, tick: state.tick + 1 };
-  const tapped = input !== null && input.k === NINJA_INPUT_TAP;
+  const tapped = moonTap(s, input);
   if (tapped) s.acted = 1;
   moveMoon(s, tapped, tapped ? input!.a : 0);
   const b = ninjaBodyFor(s.rev);
@@ -1272,13 +1306,21 @@ function stepMoon(state: MoonState, input: ArcadeInputEvent | null): MoonState {
 
 /* ------------------------------- The deal ------------------------------- */
 
+export const MOON_TAP_TICKS = 3;
+export function moonInput(e: MoonEvent): ArcadeInputEvent {
+  return { t: e.t, k: NINJA_INPUT_TAP, a: e.a, b: e.b ?? 0, c: 0, d: 0 };
+}
+
 export interface MoonEvent {
+  /** Earlier witnesses are atomic. Revision 8 records both edges. */
+  b?: 1 | -1;
   t: number;
   a: number;
 }
 export interface MoonDeal {
+  fallback?: true;
   tower: MoonState["tower"];
-  /** The witness's taps (tick and direction) and its height climbed (metres). */
+  /** The route and its height in metres. From revision 8 each gesture has two edges. */
   witness: MoonEvent[];
   witnessMetres: number;
 }
@@ -1340,6 +1382,10 @@ function planMoon(r: Rng, tower: MoonState["tower"], rev: number, level: MoonLev
   let djApexTick = -1;
   let offAt = -1;
   let offDir = 0;
+  const gestures = rev === MOON_GESTURE_REV;
+  if (gestures) tapAt = Math.max(tapAt, MOON_HUMAN_REACT_TICKS);
+  let releaseAt = -1;
+  let releaseDir = 0;
   for (let t = 1; t <= NINJA_RUN_TICKS; t++) {
     s.tick = t;
     const was = s.mode;
@@ -1347,8 +1393,27 @@ function planMoon(r: Rng, tower: MoonState["tower"], rev: number, level: MoonLev
     let a = 0;
     // Never let a wait slide far enough to break the flow (a slide onto moss or ice ends the wait).
     if (s.mode === MODE_CLING && t < tapAt && s.slid >= MOON_FLOW_SLIDE - 3 * 256) tapAt = human ? Math.max(t, landT + MOON_HUMAN_LAND_TICKS) : t;
-    if (s.mode === MODE_CLING && t === tapAt) {
-      tap = true;
+    // Plan against the actual climb during a vine tap. Place features on
+    // launch, which occurs on release when the press started on a vine.
+    const press = (s.mode === MODE_CLING && t === tapAt) ||
+      (s.mode === MODE_FLIGHT && t === djAt) || (s.mode === MODE_RIDE && t === offAt);
+    if (gestures) {
+      const down = press && t + MOON_TAP_TICKS <= NINJA_RUN_TICKS;
+      if (down) {
+        releaseAt = t + MOON_TAP_TICKS;
+        releaseDir = s.mode === MODE_RIDE ? offDir : 1;
+      }
+      if (down || t === releaseAt) {
+        const edge: MoonEvent = { t, a: releaseDir, b: down ? 1 : -1 };
+        events.push(edge);
+        tap = moonTap(s, moonInput(edge));
+        a = edge.a;
+      }
+    } else {
+      tap = press;
+      if (tap && s.mode === MODE_RIDE) a = offDir;
+    }
+    if (s.mode === MODE_CLING && tap) {
       djAt = -1;
       const onWall = s.ledge < 0;
       let feature = false;
@@ -1360,12 +1425,8 @@ function planMoon(r: Rng, tower: MoonState["tower"], rev: number, level: MoonLev
         djApexTick = djAt + 8;
       }
       leapsFrom.push({ tick: t, dj: djAt > 0, wall: onWall });
-    } else if (s.mode === MODE_FLIGHT && t === djAt) tap = true;
-    else if (s.mode === MODE_RIDE && t === offAt) {
-      tap = true;
-      a = offDir;
     }
-    if (tap) events.push({ t, a });
+    if (tap && !gestures) events.push({ t, a });
     moveMoon(s, tap, a);
     if (t === djApexTick) djApex.push({ tick: t });
     if (was !== MODE_RIDE && s.mode === MODE_RIDE) {
@@ -1478,6 +1539,31 @@ function buildMoon(r: Rng, patches: NinjaPatch[], rev: number, level: MoonLevel 
   const topPx = plan.ys[NINJA_RUN_TICKS]!;
   const lastUseful = NINJA_RUN_TICKS - 180;
   const asPlan = plan as unknown as Plan;
+  // Index every 256 px height band the route visits, including revisits after a slide.
+  // Limit placement checks to ticks inside the original vertical rejection bounds.
+  const spans = new Map<number, { first: number; last: number }>();
+  if (rev === MOON_GESTURE_REV) {
+    for (let t = 0; t <= NINJA_RUN_TICKS; t++) {
+      const band = plan.ys[t]! >> 8;
+      const span = spans.get(band);
+      if (span) span.last = t;
+      else spans.set(band, { first: t, last: t });
+    }
+  }
+  function ticksNear(y: number, radius: number): [number, number] {
+    if (rev !== MOON_GESTURE_REV) return [0, NINJA_RUN_TICKS];
+    let from = NINJA_RUN_TICKS, to = -1;
+    for (let band = (y - radius) >> 8; band <= (y + radius) >> 8; band++) {
+      const span = spans.get(band);
+      if (span) {
+        from = Math.min(from, span.first);
+        to = Math.max(to, span.last);
+      }
+    }
+    return [from, to];
+  }
+  const clearKatana = (k: NinjaKatana) => katanaClear(k, asPlan, b, ...ticksNear(k.y, 70));
+  const clearShuriken = (sh: NinjaShuriken) => shurikenClear(sh, asPlan, b, ...ticksNear(sh.y0 + (sh.dy >> 1), Math.abs(sh.dy) + 80));
 
   // Scrolls: at the top of three double-jump lines, spread through the route (rare, on harder lines).
   const apexes = plan.djApex.filter((a) => a.tick > 200 && a.tick < lastUseful);
@@ -1490,7 +1576,7 @@ function buildMoon(r: Rng, patches: NinjaPatch[], rev: number, level: MoonLevel 
     if (!leap.dj || !leap.wall || leap.tick < 90) continue;
     const p = plainLeapPoint(asPlan, leap.tick, NINJA_LEAP_TICKS, b);
     const k: NinjaKatana = { wall: p.x < NINJA_WORLD_W / 2 ? 0 : 1, y: p.y };
-    if (katanaClear(k, asPlan, b) && keep()) tower.katanas.push(k);
+    if (clearKatana(k) && keep()) tower.katanas.push(k);
   }
   // Katanas up each wall, closer together higher up, each clear of the route.
   for (let wall = 0; wall < 2; wall++) {
@@ -1498,7 +1584,7 @@ function buildMoon(r: Rng, patches: NinjaPatch[], rev: number, level: MoonLevel 
     while (y < TOWER_TOP) {
       for (let tries = 0; tries < 8; tries++) {
         const k = { wall, y: y + tries * 14 };
-        if (y > topPx + 200 || katanaClear(k, asPlan, b)) {
+        if (y > topPx + 200 || clearKatana(k)) {
           tower.katanas.push(k);
           break;
         }
@@ -1522,7 +1608,7 @@ function buildMoon(r: Rng, patches: NinjaPatch[], rev: number, level: MoonLevel 
     const pos = goingRight ? u : cyc - u;
     const phase = (((pos - at) % cyc) + cyc) % cyc;
     const sh = { y0, dy, period, phase };
-    if (shurikenClear(sh, asPlan, b) && shurikenClearOfLedges(sh, tower.ledges) && keep()) tower.shurikens.push(sh);
+    if (clearShuriken(sh) && shurikenClearOfLedges(sh, tower.ledges) && keep()) tower.shurikens.push(sh);
   }
   // Shurikens through the tower, closer together higher up, each clear of the route and the ledges.
   let y = 700 + below(r, 200);
@@ -1530,7 +1616,7 @@ function buildMoon(r: Rng, patches: NinjaPatch[], rev: number, level: MoonLevel 
     for (let tries = 0; tries < 6; tries++) {
       const period = paced(70 + below(r, 70));
       const sh = { y0: y + tries * 18, dy: below(r, 121) - 60, period, phase: below(r, 2 * period) };
-      if ((y > topPx + 200 || shurikenClear(sh, asPlan, b)) && shurikenClearOfLedges(sh, tower.ledges)) {
+      if ((y > topPx + 200 || clearShuriken(sh)) && shurikenClearOfLedges(sh, tower.ledges)) {
         tower.shurikens.push(sh);
         break;
       }
@@ -1545,11 +1631,8 @@ function buildMoon(r: Rng, patches: NinjaPatch[], rev: number, level: MoonLevel 
 /** Plays a tap list (tick and direction) through the real rev-3 (or rev-4 or rev-5) run (the deal's proof and the oracle's). */
 export function moonPlayEvents(seed: number, events: readonly MoonEvent[], rev = MOON_REV, level: MoonLevel | null = null): MoonState {
   let s = moonInit(seed, rev, level);
-  const at = new Map(events.map((e) => [e.t, e.a]));
-  while (!s.ended) {
-    const a = at.get(s.tick + 1);
-    s = stepMoon(s, a === undefined ? null : { t: s.tick + 1, k: NINJA_INPUT_TAP, a, b: 0, c: 0, d: 0 });
-  }
+  const at = new Map(events.map((e) => [e.t, moonInput(e)]));
+  while (!s.ended) s = stepMoon(s, at.get(s.tick + 1) ?? null);
   return s;
 }
 
@@ -1578,7 +1661,7 @@ export let moonHumanFailure = "";
  */
 export function moonWitnessHuman(tower: MoonState["tower"], events: readonly MoonEvent[], rev: number, level: MoonLevel | null = null): boolean {
   moonHumanFailure = "";
-  const b = ninjaBodyFor(rev);
+  if (rev === MOON_GESTURE_REV) return !!proveMoonGestures(tower, events, level);
   const sorted = [...events].sort((p, q) => p.t - q.t);
   for (let i = 1; i < sorted.length; i++) {
     if (sorted[i]!.t - sorted[i - 1]!.t < MOON_HUMAN_MOVE_TICKS) {
@@ -1607,7 +1690,13 @@ export function moonWitnessHuman(tower: MoonState["tower"], events: readonly Moo
     xs[s.tick] = s.x;
     ys[s.tick] = s.y >> 8;
   }
-  const end = s.tick;
+  return moonRouteVisible(tower, sorted, rev, xs, ys, s.tick);
+}
+
+/** Same reaction test for the frozen generator trace and offline proofs with live controls.
+ * Coordinates come from the respective replay, decisions are ordered gesture starts. */
+export function moonRouteVisible(tower: MoonState["tower"], sorted: readonly MoonEvent[], rev: number, xs: Int16Array, ys: Int32Array, end: number): boolean {
+  const b = ninjaBodyFor(rev);
   const N2 = MOON_HUMAN_NEAR * MOON_HUMAN_NEAR;
   const inView = (v: number, lo: number, hi: number) => {
     const cam = moonViewCam(ys[v]!);
@@ -1675,6 +1764,51 @@ export function moonWitnessHuman(tower: MoonState["tower"], events: readonly Moo
   return true;
 }
 
+/** A complete, paired pointer route through the finished hazards and pickups.
+ * Run the actual scorer without an Overcharge window.
+ * Only presses are decisions. The release of each short tap is predetermined. */
+function proveMoonGestures(tower: MoonState["tower"], events: readonly MoonEvent[], level: MoonLevel | null): MoonState | null {
+  const rev = MOON_GESTURE_REV;
+  const xs = new Int16Array(NINJA_RUN_TICKS + 1);
+  const ys = new Int32Array(NINJA_RUN_TICKS + 1);
+  let s = freshMoon(tower, rev, level);
+  xs[0] = s.x;
+  ys[0] = s.y >> 8;
+  let i = 0, rest = 0, next = MOON_HUMAN_REACT_TICKS;
+  const decisions: MoonEvent[] = [];
+  while (!s.ended) {
+    const e = events[i]?.t === s.tick + 1 ? events[i++] : null;
+    if (e) {
+      if (i % 2) {
+        if (e.b !== 1 || Math.abs(e.a) !== 1 || e.t < next) return null;
+        if (s.mode !== MODE_FLIGHT && e.t - rest < MOON_HUMAN_LAND_TICKS) return null;
+        next = e.t + MOON_HUMAN_MOVE_TICKS;
+        decisions.push(e);
+      } else {
+        const down = events[i - 2]!;
+        if (e.b !== -1 || e.a !== down.a || e.t !== down.t + MOON_TAP_TICKS) return null;
+      }
+    }
+    const was = s.mode;
+    s = stepMoon(s, e ? moonInput(e) : null);
+    if (s.hits) return null;
+    if (s.mode !== was && s.mode !== MODE_FLIGHT) rest = s.tick;
+    xs[s.tick] = s.x;
+    ys[s.tick] = s.y >> 8;
+  }
+  if (i !== events.length || i % 2 || !moonPerfect(s) || moonScore(s) !== 200) return null;
+  return moonRouteVisible(tower, decisions, rev, xs, ys, s.tick) ? s : null;
+}
+
+export const MOON_GESTURE_TRIES = 12;
+export const MOON_FALLBACK_SEED = 12345;
+
+/** Always run the identical proof for the backup, including under a cold cache. */
+export function moonGestureFallback(level: MoonLevel | null): MoonDeal {
+  const deal = moonBuildDeal(MOON_FALLBACK_SEED, MOON_GESTURE_REV, level);
+  return { ...deal, fallback: true };
+}
+
 /**
  * Builds a tower for this stamp (rev 3, rev 4's bigger body or rev 5's 30 × 60 one) and proves it: the witness through
  * the real step of the same stamp. Rev 4 and 5 draw their attempts from the same seeded stream as rev 3, so their towers
@@ -1692,13 +1826,29 @@ export function moonBuildDeal(seed: number, rev = MOON_REV, level: MoonLevel | n
   moonBuildStats.limitFails = 0;
   moonBuildStats.proved = false;
   for (let attempt = 0; ; attempt++) {
+    if (rev === MOON_GESTURE_REV && attempt === MOON_GESTURE_TRIES) {
+      if (seed === MOON_FALLBACK_SEED) throw new Error("Moon Climb fallback lost its gesture proof");
+      return moonGestureFallback(lvl);
+    }
+    // The first fallback candidate on rev 7 is itself proved with the
+    // same movement, level and human limits (action-redesign-check).
+    if (attempt > 60 && rev === 7) {
+      if (seed === 12345) throw new Error("Moon Climb fallback lost its witness");
+      return moonBuildDeal(12345, rev, lvl);
+    }
     moonBuildStats.attempts = attempt + 1;
     const r: Rng = { s: (seed ^ Math.imul(attempt + 1, 0x7f4a7c15) ^ (lv ? lv.salt : 0)) | 0 };
     const patches = buildPatches(r, lv);
     const { tower, plan } = buildMoon(r, patches, rev, lvl);
     if (tower.sky.length !== (lv ? lv.sky : MOON_SKY) || tower.scrolls.length !== MOON_SCROLLS) {
-      if (attempt >= 60) return fallback ?? { tower, witness: plan.events, witnessMetres: 0 };
+      if (attempt >= 60 && rev !== 7) return fallback ?? { tower, witness: plan.events, witnessMetres: 0 };
       continue;
+    }
+    if (rev === MOON_GESTURE_REV) {
+      const proof = proveMoonGestures(tower, plan.events, lvl);
+      if (!proof) continue;
+      moonBuildStats.proved = true;
+      return { tower, witness: plan.events, witnessMetres: ninjaMetres(proof) };
     }
     let s = freshMoon(tower, rev, lvl);
     const at = new Map(plan.events.map((e) => [e.t, e.a]));
@@ -1715,7 +1865,7 @@ export function moonBuildDeal(seed: number, rev = MOON_REV, level: MoonLevel | n
       moonBuildStats.limitFails += 1;
     }
     fallback ??= deal;
-    if (attempt >= 60) return fallback;
+    if (attempt >= 60 && rev !== 7) return fallback;
   }
 }
 
@@ -1743,7 +1893,7 @@ export function moonInit(seed: number, rev = MOON_REV, level: MoonLevel | null =
 
 /** True for a Moon Climb state (ricoRev 3, 4 or 5). */
 export function isMoonState(state: Pick<NinjaState, "rev"> | null | undefined): boolean {
-  return !!state && (state.rev === MOON_REV || state.rev === MOON_BIG_REV || state.rev === MOON_MID_REV);
+  return !!state && (state.rev === MOON_REV || state.rev === MOON_BIG_REV || state.rev === MOON_MID_REV || moonHasVines(state.rev));
 }
 
 export function moonStdParts(state: MoonState): StdPart[] | null {
@@ -1826,7 +1976,7 @@ export function moonCheckpoint(s: MoonState): MoonCheckpoint {
   const snap = { tick: s.tick, mode: s.mode, wall: s.wall, x: s.x, y: s.y, best: s.best, hits: s.hits, rides: s.rides, flow: s.flow, scrolls: s.scrolls };
   let checksum = 0x811c9dc5;
   // ricoRev 6 (Overcharge, stage 12 O3) folds its window and extra in last, so every earlier checksum is unchanged.
-  for (const v of [...Object.values(snap), s.vy, s.prog, s.hang, s.dj, s.stun, s.safe, s.leaps, s.ledge, s.ride, s.streak, s.slid, s.toX, s.ft, ...(s.oc ? [s.oc.from, s.ocExtra ?? 0] : [])]) {
+  for (const v of [...Object.values(snap), s.vy, s.prog, s.hang, s.dj, s.stun, s.safe, s.leaps, s.ledge, s.ride, s.streak, s.slid, s.toX, s.ft, ...(s.oc ? [s.oc.from, s.ocExtra ?? 0] : []), ...(moonHasVines(s.rev) ? [s.rev, s.pressTick ?? 0] : [])]) {
     checksum ^= v | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
@@ -1860,6 +2010,18 @@ export const moonMidGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = {
 const MOON_LEVEL_GAMES = new Map<string, ArcadeGame<MoonState, ArcadeInputEvent | null>>();
 /** Moon Climb's game for a stamp (rev 3, 4 or 5) and, on rev 4 and 5, a stored level (absent or Normal: that stamp's Normal game). */
 export function moonGameFor(rev: number | null | undefined, level?: unknown): ArcadeGame<MoonState, ArcadeInputEvent | null> {
+  if (moonHasVines(rev)) {
+    const lvl = moonLevelOf(rev, level);
+    const key = "vine:" + rev + ":" + lvl;
+    let game = MOON_LEVEL_GAMES.get(key);
+    if (!game) {
+      const range = inputRange(NINJA_INPUT_TAP, [-1, 1], [-1, 1]);
+      if (rev === MOON_GESTURE_REV) range.requireEdge = true;
+      game = withOvercharge({ ...moonMidGame, inputRanges: [range], init: seed => moonInit(seed, rev, lvl) }, ninjaMetres);
+      MOON_LEVEL_GAMES.set(key, game);
+    }
+    return game;
+  }
   if (rev === MOON_OC_REV) return moonOverchargeFor(level);
   const r = moonRevOf(rev);
   const lvl = moonLevelOf(r, level);
@@ -1897,3 +2059,7 @@ function moonOverchargeFor(level?: unknown): ArcadeGame<MoonState, ArcadeInputEv
   }
   return game;
 }
+
+export const MOON_VINE_STD_SPEC: StdSpec = { ...MOON_OC_STD_SPEC, rev: 7 };
+
+export const MOON_GESTURE_STD_SPEC: StdSpec = { ...MOON_VINE_STD_SPEC, rev: MOON_GESTURE_REV };

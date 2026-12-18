@@ -1,8 +1,9 @@
 import { FitText } from "@/components/app/FitText";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 import { GameMotif } from "@/design/components/GameMotif";
-import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
+// The help sheet and the round load on their own (speed fix F1): the page itself carries neither.
+import { loadPracticeRound } from "@/components/practice/practiceRound";
 import { LevelIntro } from "@/components/levels/LevelIntro";
 import { Button, Icon, LevelCrown, LevelMark, Stars } from "@/design/components";
 import type { ServerChallenges } from "@/lib/challenges/challengesClient";
@@ -18,6 +19,27 @@ import { motifColour } from "@/lib/gameFrame/motif";
 import { bestOf, levelStarsOf, starCountOf, type PracticeProgressView } from "@/lib/practice/progress";
 
 import { ChallengeRows, useChallengeJoules, useChallengeStates } from "./ChallengeRows";
+
+const loadHelp = () => import("@/components/duel/PuzzleInstructions");
+const PuzzleHelp = lazy(() => loadHelp().then((m) => ({ default: m.PuzzleHelp })));
+
+/** After the page has settled, fetch what Play and "?" will need, so neither waits on it (speed fix F1). */
+function useWarmRound(): void {
+  useEffect(() => {
+    const warm = () => {
+      void loadPracticeRound().catch(() => {});
+      void loadHelp().catch(() => {});
+    };
+    const idle = (window as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    const cancelIdle = (window as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    if (idle && cancelIdle) {
+      const id = idle(warm, { timeout: 2500 });
+      return () => cancelIdle(id);
+    }
+    const timer = window.setTimeout(warm, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+}
 import { gameGuide, gameSeconds, gameTag } from "./gameMeta";
 import { PosterArt } from "./PosterArt";
 
@@ -53,6 +75,7 @@ export function GamePage({
   server,
   account,
   notice,
+  onNoticeRetry = null,
   mark,
   level: chosen = NORMAL,
   onLevel,
@@ -67,6 +90,8 @@ export function GamePage({
   account: boolean;
   /** A line about this game now (offline: "No Tilt games are saved…"). */
   notice: string | null;
+  /** A failed deal's Try again (journeys B4); null for a notice that has nothing to retry. */
+  onNoticeRetry?: (() => void) | null;
   /** Offline marks on the tags (Online only, None saved). */
   mark: ReactNode;
   /** The player's level choice for this game (before the game's own offer). */
@@ -89,6 +114,7 @@ export function GamePage({
   const joules = useChallengeJoules();
   const done = challenges.filter((c) => c.status === "done").length;
   const [helpOpen, setHelpOpen] = useState(false);
+  useWarmRound();
   const [challengesOpen, setChallengesOpen] = useState(false);
   const headingId = `game-page-${type}`;
   const words = leverWords(type, level);
@@ -136,6 +162,13 @@ export function GamePage({
         {notice ? (
           <p role="status" data-practice-notice className="gm-page-notice">
             {notice}
+            {onNoticeRetry ? (
+              <span className="mt-2 block">
+                <Button variant="secondary" size={44} onClick={onNoticeRetry} data-practice-notice-retry>
+                  Try again
+                </Button>
+              </span>
+            ) : null}
           </p>
         ) : null}
         <div className="gm-poster-stats">
@@ -241,7 +274,9 @@ export function GamePage({
       {hill}
       {helpOpen ? (
         <div className="gm-page-help">
-          <PuzzleHelp type={type} open onClose={() => setHelpOpen(false)} level={level === NORMAL ? null : level} />
+          <Suspense fallback={null}>
+            <PuzzleHelp type={type} open onClose={() => setHelpOpen(false)} level={level === NORMAL ? null : level} />
+          </Suspense>
         </div>
       ) : null}
     </article>

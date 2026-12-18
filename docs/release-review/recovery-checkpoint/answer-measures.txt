@@ -1,0 +1,8 @@
+  spotdiff 375x667: main board 154.5×115.88, stage 343×323 · now board 177.01×110.21, stage 343×383
+  spotdiff 375x667 low: main board 200.37×150.28, stage 343×397 · now board 288.19×179.44, stage 343×452
+  spotdiff 390x844: main board 246.8×185.1, stage 358×452 · now board 332×207, stage 358×522
+  spotdiff 390x844 low: main board 303.75×227.81, stage 358×526 · now board 332×207, stage 358×591
+  flow 375x667: main board 312×312 r 4.603–4.605, stage 343×375 · now board 319×319 r 4.62–4.62, stage 343×383
+  flow 375x667 low: main board 319×319 r 4.712–4.714, stage 343×449 · now board 319×319 r 4.62–4.62, stage 343×452
+  flow 390x844: main board 334×334 r 4.946–4.948, stage 358×514 · now board 334×334 r 4.852–4.854, stage 358×522
+  flow 390x844 low: main board 334×334 r 4.946–4.948, stage 358×588 · now board 334×334 r 4.852–4.854, stage 358×591

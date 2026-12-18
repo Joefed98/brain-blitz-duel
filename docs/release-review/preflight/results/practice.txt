@@ -1,0 +1,4 @@
+running 1 check(s) at quick depth...
+  practice-switch-check.ts ... PASS (182.1s)
+
+1/1 passed

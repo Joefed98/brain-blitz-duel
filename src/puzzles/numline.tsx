@@ -44,13 +44,15 @@ import { GoalLineContext } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
 import { isBullseye, usesNumberDepth } from "@/lib/duel/numberDepth";
 import { usesStandard } from "@/lib/duel/standard/stamps";
-import { BALLPARK_STD_FULL, isStdBullseye } from "@/lib/duel/standard/number";
+import { BALLPARK_STD_BULLSEYE, BALLPARK_STD_FULL, BALLPARK_STD_ZERO, isStdBullseye } from "@/lib/duel/standard/number";
 import "@/polish-layout/batch-w-numline.css";
 import { NumberStage } from "@/components/puzzles/number/overhaul";
 import { RevealBoards, RevealFacts, useRevealBoard, type BoardMark } from "@/components/puzzles/number/RevealParts";
 import { Button } from "@/design/components/Button";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
+import { ballparkBands, ballparkWideDealt } from "@/lib/duel/numberRedesign";
+import { RulerStage } from "./numlineRuler";
 
 /** iOS: no text selection or callout on long presses anywhere in the game. */
 const ROOT_STYLE: CSSProperties = {
@@ -429,52 +431,47 @@ export function Pin({
 
 /** Fixed example: 3/8 on a 0 to 1 line. */
 function IntroExample() {
+  const reduced = useReducedMotion();
   const [step, setStep] = useState(0);
   useEffect(() => {
+    if (reduced) return;
     const timer = setInterval(() => setStep((s) => (s + 1) % 4), 1000);
     return () => clearInterval(timer);
-  }, []);
-  const share = step === 0 ? 0.7 : step === 1 ? 0.45 : 0.38;
+  }, [reduced]);
+  const share = reduced || step >= 2 ? 0.375 : step === 0 ? 0.7 : 0.45;
   return (
     <div className="flex flex-col items-center gap-2" style={ROOT_STYLE}>
       <p className="font-display text-2xl font-bold text-foreground">3/8</p>
-      <Line stage={{ lo: 0, hi: 1 }} width={250} height={72} t={12} label={14}>
-        {(x, y, geom) => (
-          <>
-            <g style={{ transform: `translateX(${x(share)}px)`, transition: "transform 600ms ease-in-out" }}>
-              <Pin
-                cx={0}
-                geom={geom}
-                r={7}
-                rise={18}
-                fill={`url(#${geom.id}-pin)`}
-                needle="var(--primary)"
-              />
-            </g>
-            {step === 3 ? (
-              <line
-                x1={x(0.375)}
-                y1={y - 10}
-                x2={x(0.375)}
-                y2={y + 10}
-                stroke="var(--ok, #3DDC84)"
-                strokeWidth={3}
-              />
-            ) : null}
-          </>
-        )}
-      </Line>
-      <p className="h-5 font-mono text-sm text-primary">
-        {step === 3 ? "Placed: 0.5% off, a bullseye" : "Drag, then Place"}
-      </p>
-      <p className="max-w-[270px] text-center text-xs text-muted-foreground">
-        Only the ends are labelled. Within 2% scores in full, 15% off scores nothing; within 1% is a bullseye.
-      </p>
+      <svg width="180" height="196" viewBox="0 0 180 196" aria-label="Three eighths on a ruler from zero to one">
+        <defs>
+          <linearGradient id="example-rule">
+            <stop stopColor="var(--jz-text-2)" />
+            <stop offset="0.48" stopColor="var(--jz-white)" />
+            <stop offset="1" stopColor="var(--jz-text-2)" />
+          </linearGradient>
+        </defs>
+        <rect x="62" y="24" width="56" height="148" rx="9" fill="url(#example-rule)" />
+        <g fill="var(--jz-text)" textAnchor="middle" fontSize="16" fontWeight="800">
+          <text x="90" y="17">1</text>
+          <text x="90" y="192">0</text>
+        </g>
+        <g style={{ transform: `translateY(${172 - 148 * share}px)`, transition: reduced ? "none" : "transform 600ms ease-in-out" }}>
+          <path d="M54 0H145" stroke="var(--jz-gold)" strokeWidth="3" />
+          <circle cx="145" r="15" fill="var(--jz-surface-2)" stroke="var(--jz-gold)" strokeWidth="2" />
+          <path d="M140 -3l5 -6 5 6M140 3l5 6 5 -6" fill="var(--jz-gold)" />
+        </g>
+      </svg>
+      <p className="h-5 text-sm text-primary">{step === 3 || reduced ? "3/8 = 0.375" : "Drag, then Place"}</p>
     </div>
   );
 }
 
-function Stage({
+/** Ballpark's tall ruler on `ballparkRev 1` (the Number redesign); every older round keeps the tape. */
+function Stage(props: PuzzleStageProps) {
+  return ballparkWideDealt(props.puzzle) ? <RulerStage {...props} /> : <TapeStage {...props} />;
+}
+
+function TapeStage({
   puzzle,
   locked,
   onSubmit,
@@ -944,9 +941,11 @@ export interface NumlineRevealRow {
  * when none is placed, else not right. Works on every stamp (numlineRev 1–2, before and after the standard).
  */
 export function numlineRevealLines(puzzle: NumlinePuzzleData, answer: string | null): { stage: NumlineStageData; rows: NumlineRevealRow[]; mark: BoardMark }[] {
-  const results = gradeNumlineItems(puzzle.stages, puzzle.values ?? [], answer, puzzle.numlineRev);
+  const results = gradeNumlineItems(puzzle.stages, puzzle.values ?? [], answer, puzzle.numlineRev, puzzle.numberClockRev);
   const standard = usesStandard(puzzle);
-  const full = standard ? BALLPARK_STD_FULL : numlineFullError(puzzle.numlineRev);
+  // ballparkRev 1 (the Number redesign): the wider bands (3 % full credit, 1.5 % bullseye).
+  const bands = ballparkBands(puzzle, { full: BALLPARK_STD_FULL, zero: BALLPARK_STD_ZERO, bullseye: BALLPARK_STD_BULLSEYE });
+  const full = standard ? bands.full : numlineFullError(puzzle.numlineRev);
   const depth = usesNumberDepth(puzzle);
   const placements = decodeNumline(answer);
   return puzzle.stages.map((stage, s) => {
@@ -958,7 +957,7 @@ export function numlineRevealLines(puzzle: NumlinePuzzleData, answer: string | n
         truth: r.truth,
         placement,
         error: r.error,
-        bull: standard ? isStdBullseye(r.error) : depth && isBullseye(r.error),
+        bull: standard ? isStdBullseye(r.error, bands) : depth && isBullseye(r.error),
         close: r.error !== null && r.error <= full,
       };
     });

@@ -22,7 +22,9 @@ import { arcadeWorldPoint, arenaPointer, arenaSize } from "@/components/puzzles/
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { useGameKeys } from "@/lib/desktop";
-import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
+import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
+import { threeConditionsHold } from "@/lib/three/gate";
+import { useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
 import { ARENA_HUD_IN_PANEL, useArenaMount } from "@/lib/gameFrame/arena";
 import { hudCut } from "@/lib/gameFrame/hudBands";
@@ -78,6 +80,8 @@ interface Props<S, C> {
    * that fits (ArcadeArenaSlot), so the world is never stretched or cropped.
    */
   fitWorld?: boolean;
+  /** A responsive renderer that projects into the entire portrait slot. */
+  fillSlot?: boolean;
   /**
    * The game's own scenery beyond the world on the arcade play screen (fitWorld only;
    * display only, painted once per size and per sceneKey, never per frame).
@@ -85,12 +89,16 @@ interface Props<S, C> {
   scene?: (ctx: CanvasRenderingContext2D, view: ArenaSceneView, state: S) => void;
   /** Repaints the scene when this changes (e.g. the level, whose ground the scene meets). */
   sceneKey?: (state: S) => string | number;
+  /** The scene runs under the game header too (ArcadeArenaSlot's `sceneUnderHeader`; Gemstone, Minefield). */
+  sceneUnderHeader?: boolean;
   /** With fitWorld: centre the world vertically in its box instead of top-anchoring it (Tilt; display only). */
   centreWorld?: boolean;
   /** With fitWorld and a scene: the game's slow moving fill beyond the world (arenaFills.renderer.ts; display only). */
   ambient?: ArenaAmbient;
   /** Opt in when the renderer must preserve circular geometry in screen pixels. */
   renderAtCanvasSize?: boolean;
+  /** A responsive portrait world draws to its slot, retaining uniform fit on desktop. */
+  portraitFill?: boolean;
   game: ArcadeGame<S, ArcadeInputEvent | null>;
   checkpoint: (state: S) => C;
   interval: number;
@@ -149,6 +157,8 @@ interface Props<S, C> {
    * nothing is added.
    */
   turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
+  /** Opt in to discarding an interrupted gesture instead of treating it as a release. */
+  cancelPointer?: () => void;
   pointer: (kind: "down" | "move" | "up", x: number, y: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
@@ -173,6 +183,11 @@ interface Props<S, C> {
    * other players see this run as a ghost. Display only; read, never written back.
    */
   ghost?: (state: S) => GhostReading | null;
+  /**
+   * The 3D engine (14 Dec 2026; display only): the game id whose 3D view (lib/three/gate.ts THREE_VIEWS) draws the world
+   * when its switch is on and the device allows; the sim, input log and pointer mapping are unchanged either way.
+   */
+  view3d?: string | undefined;
 }
 
 /**
@@ -205,6 +220,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const [sceneKey, setSceneKey] = useState<string | number | undefined>(undefined);
   const sceneKeyRef = useRef<string | number | undefined>(undefined);
   useNoTouchScroll(wrap);
+  const three = useArenaThreeView<S>(props.view3d, enabled, state);
+  const threeRef = useRef(three);
+  threeRef.current = three;
   const liveScore = useLiveScore(() => game.score(state.current), enabled && !props.locked);
   const ghostRead = props.ghost;
   useLiveGhostPublisher(enabled && ghostRead ? () => ghostRead(state.current) : null);
@@ -390,6 +408,21 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         const ctx = canvas.current?.getContext("2d");
         if (ctx) {
           const { worldW, worldH } = propsRef.current;
+          // The 3D view (useArenaThreeView): the world on its own canvas, then this canvas cleared for the 2D layer.
+          let view3d = threeRef.current.view.current;
+          if (view3d && !threeConditionsHold()) {
+            threeRef.current.fallback();
+            view3d = null;
+          }
+          if (view3d) {
+            try {
+              view3d.draw(state.current, size, canvasRatio(), time);
+            } catch {
+              threeRef.current.fallback();
+              view3d = null;
+            }
+          }
+          if (view3d) ctx.clearRect(0, 0, size.width, size.height);
           ctx.save();
           // The Cabinet (polish plan B1): on the arena the panels can draw the canvas HUD's values (ARENA_HUD_IN_PANEL);
           // the painters read the flag for this draw only (hudPlacement.ts), so replays, reveals and checks are untouched.
@@ -397,7 +430,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           const cut = hudCut(Boolean(arenaRef.current && ARENA_HUD_IN_PANEL), hudBandRef.current, worldH, arenaPanelsHidden());
           const outTurned = Boolean(propsRef.current.hudOutWhenTurned && rotatedRef.current); // Orbit turned: its HUD values go to the panel even with panels hidden
           withHudInWorld(!(arenaRef.current && ARENA_HUD_IN_PANEL) && !outTurned || arenaPanelsHidden() && !outTurned && !(cut.top || cut.bottom), () => withArcadeFxInset(cut.top, cut.bottom, () => {
-            if (propsRef.current.renderAtCanvasSize) {
+            if (view3d) {
+              view3d.overlay(ctx, state.current, size);
+            } else if (propsRef.current.renderAtCanvasSize) {
               game.draw(ctx, state.current, size);
             } else {
               ctx.scale(size.width / worldW, size.height / worldH);
@@ -494,11 +529,12 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
-    const point = worldPoint(event.clientX, event.clientY, true);
+    const cancelled = event.type !== "pointerup" && props.cancelPointer;
+    const point = cancelled ? null : worldPoint(event.clientX, event.clientY, true);
     if (point && !blocked()) {
       const payload = props.pointer("up", point.x, point.y);
       if (payload) push(payload);
-    }
+    } else props.cancelPointer?.();
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -514,14 +550,25 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     <div
       ref={wrap}
       data-play-area=""
+      data-fill-slot={props.fillSlot ? "" : undefined}
       data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
       style={{ ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
       onContextMenu={(event) => event.preventDefault()}
     >
+      {three.canvas ? (
+        <canvas
+          ref={three.canvas}
+          data-three-view={props.view3d}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 block h-full w-full rounded-xl"
+          style={{ visibility: three.shown ? "visible" : "hidden" }}
+        />
+      ) : null}
       <canvas role="img"
         ref={canvas}
-        className="puzzle-board block h-full w-full rounded-xl"
-        style={{ background: props.background, touchAction: "none" }}
+        className={three.canvas ? "puzzle-board relative block h-full w-full rounded-xl" : "puzzle-board block h-full w-full rounded-xl"}
+        data-three-shown={three.shown ? "" : undefined}
+        style={{ background: three.shown ? "transparent" : props.background, touchAction: "none" }}
         aria-label={props.label}
         onPointerDown={(event) => {
           event.preventDefault();
@@ -549,6 +596,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         }}
         onPointerUp={release}
         onPointerCancel={release}
+        onLostPointerCapture={props.cancelPointer ? release : undefined}
       />
       {typeof props.overlay === "function" ? props.overlay(push) : props.overlay}
       {liveScoreHost ? null : <p ref={liveScore} data-arcade-live-score="" className="sr-only" aria-live="polite" />}
@@ -565,8 +613,10 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       <ArcadeArenaSlot
         width={props.worldW}
         height={props.worldH}
+        portraitFill={props.portraitFill}
         centre={props.centreWorld}
         ambient={props.ambient}
+        sceneUnderHeader={props.sceneUnderHeader}
         scene={props.scene ? (ctx, view) => propsRef.current.scene?.(ctx, view, state.current) : undefined}
         sceneKey={sceneKey ?? props.sceneKey?.(state.current)}
       >

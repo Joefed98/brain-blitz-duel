@@ -1,0 +1,840 @@
+--- a/scripts/arcade-help-bands-check.ts
++++ b/scripts/arcade-help-bands-check.ts
+@@ -20,3 +20,2 @@
+ import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry";
+-import { roundMaxFor } from "../src/lib/duel/roundMax";
+ import { BAND_SPECS } from "../src/lib/arcade/bandParts";
+@@ -31,3 +30,2 @@
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
+-import { roundMaxFor } from "../src/lib/duel/roundMax";
+ import type { PuzzleType } from "../src/lib/duel/types";
+@@ -128,3 +126,3 @@
+   // games retired before keep the band wording).
+-  if ((ACTIVE_PUZZLE_TYPES as readonly string[]).includes(type) || RETIRED_13_NOV.includes(type)) {
++  if ((ACTIVE_PUZZLE_TYPES as readonly string[]).includes(type) || RETIRED_13_NOV.includes(type) || type === "balltrack") {
+     ok(score.endsWith(`Total ${roundMaxFor(type)}.`), `${type}: the help is a list ending "Total ${roundMaxFor(type)}.": ${score}`);
+--- a/scripts/arcade-play-check.ts
++++ b/scripts/arcade-play-check.ts
+@@ -486,5 +486,5 @@
+ /** The game's own HUD rows between the header and the box (presentation-geometry-check's ABOVE). */
+ // Ball Tracker: its 36px HUD pill strip since 3 Nov 2026 (BT_HUD_H).
+-const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 26, balltrack: 36 };
++const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 22 + 8 + 48 + 8, clayshoot: 26, balltrack: 36 };
+ /** Games whose strip above the board is in the arena's side panel instead (P4 desktop size PR 1, ballTrack.tsx stripInPanel). (Changed with Joe's approval, 29 Nov 2026) */
+ const STRIP_IN_PANEL = new Set<string>(["balltrack"]); // Changed with Joe's approval, 29 Nov 2026
+@@ -582,5 +582,8 @@
+   const cutK = arena ? arena.getBoundingClientRect().height / (Number(slotStyle?.getPropertyValue("--arena-h").trim()) || Infinity) : 0; // Changed with Joe's approval, 29 Nov 2026
+   const cut = { top: Number(slotStyle?.getPropertyValue("--arena-crop").trim() || 0) * cutK, bottom: Number(slotStyle?.getPropertyValue("--arena-crop-b").trim() || 0) * cutK }; // Changed with Joe's approval, 29 Nov 2026
++  // A lane that fills its slot (data-arena-fill: the Speed redesign's tenRev 8 and whackRev 7) is measured as filling it.
++  const fill = slot?.hasAttribute("data-arena-fill") ?? false;
+   return {
++    fill,
+     cut, // Changed with Joe's approval, 29 Nov 2026
+     arenaPanel: arenaBox ? { x: arenaBox.x, y: arenaBox.y, w: arenaBox.width, h: arenaBox.height } : null,
+@@ -697,6 +700,30 @@
+     if (m.turned && !inArena) problems.push(`${at}: the world is turned outside the arena`);
+     // A turned world's on-screen box has the world's aspect swapped (the rotor's 90°).
+-    const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
+-    if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
++    const world = game === "minesweeper"
++      ? (await page.locator("[data-mf-world]").getAttribute("data-mf-world"))?.match(/^([1-9]\d*)x([1-9]\d*)$/)
++      : null;
++    if (game === "minesweeper" && !world) {
++      problems.push(`${at}: missing or invalid Minefield world`);
++      continue;
++    }
++    const [ww, wh] = world ? [Number(world[1]), Number(world[2])] : [spec.width, spec.height];
++    const [aw, ah] = m.turned ? [wh, ww] : [ww, wh];
++    // Proposed for review, 14 Dec 2026 (the Speed redesign's lanes, tenRev 8 and whackRev 7)
++    // This probe launches current deals. Never trust a DOM flag to opt out of aspect and scene checks.
++    const lane = game === "tendrop" || game === "whack";
++    const fillsSlot = lane || (!inArena && ["cross", "wavefront", "burst"].includes(game));
++    if (m.fill !== fillsSlot) problems.push(`${at}: ${game} data-arena-fill=${m.fill}, expected ${fillsSlot}`);
++    if (fillsSlot) {
++      if (Math.abs(arena.w - slot.w) > 0.5 || Math.abs(arena.h - slot.h) > 0.5) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its slot ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`);
++    }
++    const portrait = !m.turned && !inArena &&
++      (game === "hover" || game === "breaker" || game === "pinball" || game === "snake") &&
++      2 * slot.h >= 3 * slot.w && 5 * slot.h <= 11 * slot.w;
++    if (!fillsSlot && portrait) {
++      if (Math.abs(arena.w - slot.w) > 1 || Math.abs(arena.h - slot.h) > 1)
++        problems.push(`${at}: portrait arena ${arena.w}x${arena.h} must fill ${slot.w}x${slot.h}`);
++    } else if (!fillsSlot) {
++      if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
++    }
+     if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
+     if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
+@@ -707,5 +734,5 @@
+     if (Math.abs(arena.x - slot.x - (slot.w - arena.w) / 2) > 0.5) problems.push(`${at}: arena not centred across its slot`);
+     if (m.canvas && (Math.abs(m.canvas.w - arena.w) > 1 || Math.abs(m.canvas.h - arena.h) > 1)) problems.push(`${at}: canvas does not fill the arena`);
+-    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
++    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game) && !lane) { // Proposed for review, 14 Dec 2026 (a filled lane has no scene)
+       const sc = m.scene;
+       if (!sc || !sc.box) problems.push(`${at}: no arena scene canvas`);
+--- a/scripts/games-moods-check.tsx
++++ b/scripts/games-moods-check.tsx
+@@ -141,3 +141,4 @@
+   // The fixed clock the page screens draw on (Mon 26 Oct 2026): Home's Featured game is unchanged.
+-  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES), "on the screens' fixed day the game of the day is unchanged");
++  // Proposed for review, 14 Dec 2026: retiring Operator and Brimful makes the fixed day's old pick the week's game.
++  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES, gameOfTheWeek(ukWeekKey("2026-10-26"))), "on the screens' fixed day the game of the day follows the rule");
+   const pooled = ACTIVE_PUZZLE_TYPES.slice(0, 20);
+--- a/scripts/pattern-redesign-blockparty-check.tsx
++++ b/scripts/pattern-redesign-blockparty-check.tsx
+@@ -276,3 +276,3 @@
+   const src = readFileSync("src/components/puzzles/BlockPartyPuzzle.tsx", "utf8");
+-  check(/useFrameFigure\(\{ value: moves, label: "Moves", of: par, unit: "par"/.test(src), "figure: not through useFrameFigure");
++  check(/usePatternCounter\(\{ value: moves, label: "Moves", of: par, unit: "par"/.test(src), "figure: not through usePatternCounter");
+   check(!/navigator\.vibrate|haptic\(/.test(src), "haptics: a new haptic call site");
+--- a/scripts/pattern-redesign-gravity-check.ts
++++ b/scripts/pattern-redesign-gravity-check.ts
+@@ -51,3 +51,3 @@
+ {
+-  check(!("gravity" in PATTERN_DEC14_STAMPS), "no stamp: Topsy-Turvy has no Pattern redesign stamp (input and presentation only)");
++  check(!("gravity" in PATTERN_DEC14_STAMPS), "Topsy-Turvy keeps its scoring stamp");
+   let same = 0;
+@@ -58,5 +58,5 @@
+     pinPrePatternDec14(was);
+-    if (live === pinned) same++;
+-  }
+-  check(same === 6, `no stamp: 6 live deals are byte for byte the deals before the redesign (${same} of 6)`);
++    if (live === JSON.stringify({ ...JSON.parse(pinned), patternTimingRev: 1 })) same++;
++  }
++  check(same === 6, `6 live deals match the old deals plus only patternTimingRev 1 (${same} of 6)`);
+ }
+@@ -171,6 +171,7 @@
+   const normal375 = topsyBoardSize(351, 600, "expert", 375), easy375 = topsyBoardSize(351, 600, "easy", 375);
+-  check(normal390 === 370 && normal375 === 355, `size: Normal and Expert fill the phone's width less 10 px each side (${normal390} at 390, ${normal375} at 375)`);
+-  check(easy390 === 328 && easy375 === 315, `size: Easy is 84 % of the phone's width (${easy390} at 390, ${easy375} at 375)`);
++  check(normal390 === 378 && normal375 === 363, `size: Normal and Expert fill the phone's width less 6 px each side (${normal390} at 390, ${normal375} at 375)`);
++  check(easy390 === 378 && easy375 === 363, "size: Easy fills the same width at both phone sizes");
+   check(topsyBoardSize(366, 300, "normal", 390) === 300, "size: never taller than the height left under the ring row");
+-  check(topsyBoardSize(520, 900, "normal", 1440) === 520 && topsyBoardSize(520, 900, "easy", 1440) === 437, "size: a computer's column keeps its width (84 % on Easy)");
++  check(topsyBoardSize(520, 900, "normal", 1440) === 520 && topsyBoardSize(520, 900, "easy", 1440) === 454, "size: a computer's column keeps its width (Easy reaches 44 px cells)");
++  check(topsyBoardSize(400, 900, "easy", 1440) === 400 && topsyBoardSize(700, 900, "easy", 1440) === 588, "size: Easy respects narrow columns and the wide 84% floor");
+ }
+@@ -182,5 +183,6 @@
+   check(/\{\.\.\.swipe\}/.test(stage) && /touchAction: "none"/.test(stage), "input: the swipe's handler is on the board's arena, which takes no scroll");
+-  check(/useFrameFigure\(/.test(stage) && /label: "Moves"/.test(stage) && /figureShown \? \[\] : parPills\("Tilts", tiltsHere, boardPar\)/.test(stage), "figure: moves against par is the frame's big figure and the pills it repeats hide");
++  check(/usePatternCounter\(/.test(stage) && /label: "Tilts"/.test(stage) && /figureShown \? \[\] : parPills\("Tilts", tiltsHere, boardPar\)/.test(stage), "figure: tilts against par is the primary counter and the pills it repeats hide");
+   check(/useBoardFinish\(\s*three\.shown\s*\?\s*\{\s*win:/.test(stage) && /loss:/.test(stage), "finish: the 3D board plays its own win and loss");
+-  check(/:\s*\{\},\s*\);/.test(stage) && /attributeFilter: \["data-board-finish"\]/.test(stage) && /finishRef\.current\[kind\]\(\)/.test(stage), "finish: the 2D board takes the frame's default and adds the ring row's win and the red rings as the frame marks the layout");
++  const fallback = stage.slice(stage.indexOf("useBoardFinish(")).split("      : {").at(1) ?? "";
++  check(fallback.split('lightPatternBoard(boardSpaceRef.current?.querySelector(".topsy-tilt") ?? null, ctx)').length === 3 && fallback.includes("finishWin()") && fallback.includes("finishLoss()"), "finish: both 2D lights belong to the tilted slab and retain their ring effects");
+   check(typeof THREE_VIEWS["gravity"] === "function" && /gravity: \(\) => import\("@\/lib\/three\/games\/topsy3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8")), "3D: Topsy-Turvy's view is a dynamic import from the engine's gate");
+--- a/scripts/pattern-redesign-iceslide-check.ts
++++ b/scripts/pattern-redesign-iceslide-check.ts
+@@ -2,5 +2,5 @@
+  * pattern-redesign-iceslide-check (14 Dec 2026, the Pattern redesign, Skid; Joe's signed-off gallery, PR 720). Skid's
+- * redesign is presentation only (no stamp), so this proves the look and the finishes, and that no deal or grade moved:
++ * redesign adds a separate clock stamp, so this proves the look and the finishes, and that no deal or grade moved:
+  *
+- *  1. No stamp: the live deal is today's (slideRev 5, the redesign adds no key) and every legacy case of
++ *  1. The live deal keeps slideRev 5 and adds patternTimingRev 1 and every legacy case of
+  *     pattern-overhaul-iceslide-legacy.json.gz still grades the same (also proved there).
+@@ -48,3 +48,4 @@
+
+-/* 1. no stamp */
++/* 1. The clock stamp is the only difference. */
++const { PATTERN_DEC14_STAMPS, pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
+ {
+@@ -52,2 +53,6 @@
+     const live = withSeededRandom(seed, () => generatePuzzle("iceslide", { bankSeed: seed })) as SlidePuzzleData;
++    const was = pinPrePatternDec14(true);
++    const old = withSeededRandom(seed, () => generatePuzzle("iceslide", { bankSeed: seed }));
++    pinPrePatternDec14(was);
++    check(JSON.stringify(live) === JSON.stringify({ ...old, patternTimingRev: 1 }), "Skid changed beyond its timing stamp");
+     check(live.slideRev === 5, `seed ${seed}: the live deal is slideRev ${live.slideRev}`);
+@@ -55,3 +60,3 @@
+   }
+-  check(!/iceslide/.test(src("src/lib/duel/patternDec14.ts").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")), "Skid has a patternDec14 stamp entry");
++  check(!("iceslide" in PATTERN_DEC14_STAMPS), "Skid changed its scoring stamp");
+   const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-overhaul-iceslide-legacy.json.gz", import.meta.url))).toString()) as {
+@@ -104,3 +109,3 @@
+   const stage = src("src/puzzles/iceSlide.tsx");
+-  check(/useFrameFigure\(/.test(stage) && /label: "Moves"/.test(stage) && /of: par, unit: "par"/.test(stage), "the stage doesn't give the frame moves against par");
++  check(/usePatternCounter\(/.test(stage) && /label: "Slides"/.test(stage) && /of: par, unit: "par"/.test(stage), "the stage doesn't show slides against par");
+   check(/useBoardFinish\(\{\s*win: \(\{ reduced \}\) => playFinish\("win", reduced\),\s*loss: \(\{ reduced \}\) => playFinish\("loss", reduced\)/.test(stage), "the stage doesn't play its own win and loss");
+--- a/scripts/pattern-redesign-laser-check.ts
++++ b/scripts/pattern-redesign-laser-check.ts
+@@ -153,4 +153,4 @@
+   const stage = src("src/puzzles/laser.tsx");
+-  check(/useFrameFigure\(/.test(stage) && /label: "Mirrors"/.test(stage) && /unit: "par"/.test(stage), "stage: no mirrors-vs-par figure");
+-  check(/figureShown \? null : <FramePills/.test(stage), "stage: the pills show beside the figure");
++  check(/usePatternCounter\(/.test(stage) && /label: "Mirrors"/.test(stage) && /unit: "par"/.test(stage), "stage: no mirrors-vs-par figure");
++  check(/figureShown \? \(\s*<div className="pattern-lit" role="status"/.test(stage) && /\) : <FramePills/.test(stage), "stage: the gem status and fallback pills must be mutually exclusive");
+   check(/useBoardFinish\(\{/.test(stage) && /finish=\{finish\}/.test(stage), "stage: the finishes aren't wired");
+--- a/scripts/pattern-redesign-push-check.ts
++++ b/scripts/pattern-redesign-push-check.ts
+@@ -130,7 +130,8 @@
+     check(same(pinned, puzzle), `${level} ${seed}: the pinned deal isn't the stored pushRev 3 puzzle`);
+     const live = dealPushAt(level as never, seed);
+     check(live.pushRev === 4, `${level} ${seed}: rooms deal pushRev ${live.pushRev}, not 4`);
+-    check(same({ ...live, pushRev: 3 }, puzzle), `${level} ${seed}: the live board differs from the stored one beyond its stamp`);
++    const { patternTimingRev, ...board } = live;
++    check(patternTimingRev === 1 && same({ ...board, pushRev: 3 }, puzzle), `${level} ${seed}: the live board differs from the stored one beyond its stamp`);
+   }
+   check(new Set(fixture.puzzles.map((p) => p.level)).size === PUSH_REDESIGN_LEVELS.length, "the fixture doesn't cover every level");
+ }
+@@ -334,7 +335,8 @@
+     pinPrePatternDec14(before);
+   }
+   const intro = renderToStaticMarkup(React.createElement(pushPuzzle.IntroExample!));
+-  check(intro.includes('data-push-look="room"') && intro.includes("Undo costs a move"), "the live intro isn't the room, or doesn't say Undo costs a move");
++  check(intro.includes('data-push-look="room"'), "the live intro must show the room");
++  check(PUZZLE_INSTRUCTIONS.push.how.some((h) => h.action === "Undo" && h.detail.includes("costs a move") && h.detail.includes("keeps the count")), "live help must explain the Undo cost and Reset count");
+   check(/few moves/.test(INTRO_SCORE.push), `the intro score line doesn't say moves (${INTRO_SCORE.push})`);
+   check(/Up to \{max\}\.$/.test(src("src/lib/duel/standard/patternText.ts").match(/PUSH_DEC14_INTRO = "([^"]+)"/)?.[1] ?? "") && (src("src/lib/duel/standard/patternText.ts").match(/PUSH_DEC14_INTRO = "([^"]+)"/)?.[1]?.length ?? 99) <= 90, "the intro score line is over 90 characters");
+   // The reveal on pushRev 4: the room, and Moves from the stored grade.
+--- a/scripts/pattern-redesign-unblock-check.ts
++++ b/scripts/pattern-redesign-unblock-check.ts
+@@ -315,5 +315,6 @@
+   const code = src("src/components/puzzles/UnblockPuzzle.tsx");
+-  check(/attributeFilter: \["data-board-finished"\]/.test(code) && /setFinish\(kind\)/.test(code), "the lit lot's finishes don't follow the frame's own (data-board-finished)");
+-  check(!/useBoardFinish\(/.test(code), "the stage replaces the frame's finish (the board must still light for a win and dim for a loss)");
+-  check(/useFrameFigure\(/.test(code) && /label: "Moves", of: par, unit: "par"/.test(code), "the stage doesn't give the frame its moves-vs-par figure");
++  check(code.includes("useBoardFinish(lit ? { win: finishLot, loss: finishLot } : {})") && code.includes("setFinish(ctx.kind)"), "the lit lot must follow both frame verdicts");
++  const light = src("src/components/puzzles/pattern/boardLight.ts");
++  check(code.includes('querySelector<HTMLElement>(".unblock-lot")') && code.includes("lightPatternBoard(board, ctx)") && light.includes('light.setAttribute("data-board-finish-fx", kind)') && light.includes("if (reduced)") && light.includes("board.append(light)"), "keep the frame light and reduced motion on the lot");
++  check(/usePatternCounter\(/.test(code) && /label: "Moves", of: par, unit: "par"/.test(code), "the stage doesn't show its moves-vs-par figure");
+   check(/gameFx\("win"/.test(code), "no win burst on the lot");
+--- a/scripts/phone-gap-check.ts
++++ b/scripts/phone-gap-check.ts
+@@ -74,4 +74,6 @@
+   panelCovers: string[];
+   panelFigures: string[];
++  /** The slot holds a stage's own figure (useFrameFigure), not the board's progress. // Proposed for review, 15 Dec 2026 */
++  panelOwn: boolean;
+   boardFigures: string[];
+   /** The free height above the first thing the stage draws (the status pills aside), from the region's top. */
+@@ -114,4 +116,5 @@
+       panelCovers: covers,
+       panelFigures: values(panelEl, "[data-figure-value]"),
++      panelOwn: Boolean(panelEl?.querySelector("[data-figure-own]")), // // Proposed for review, 15 Dec 2026
+       // The board's figures the panel carries: the goal's progress, and the status pills when they sit above the board
+     // (mirrored, hidden there); pills under the board stay visible on it and are not repeated.
+@@ -270,5 +273,11 @@
+         // The figure slot (the puzzle frame): covering nothing the stage draws, its figures exactly the board's own.
+         if (s.panel && s.panelCovers.length) failures.push(`${where}: the figure slot covers ${s.panelCovers.slice(0, 3).join(", ")}`);
+-        if (s.panel && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
++        // // Proposed for review, 15 Dec 2026 (the Pattern redesign: a stage's own figure, useFrameFigure, is moves against par, not the board's
++        // progress, so it is held to showing its number; puzzle-frame-check holds "no figure twice"). The default still
++        // carries exactly the board's own figures.
++        const ownLogic = ["tubes", "fillomino", "shikaku"].includes(game);
++        if (s.panel && ownLogic && (!s.panelOwn || s.panelFigures.join("|") !== "0")) failures.push(`${where}: expected a single zero in the starting figure`);
++        if (s.panel && s.panelOwn && !ownLogic && !s.panelFigures.some((v) => /\d/.test(v))) failures.push(`${where}: the stage's own figure shows no number`);
++        if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
+         if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
+         proofs++;
+--- a/scripts/presentation-geometry-check.tsx
++++ b/scripts/presentation-geometry-check.tsx
+@@ -13,4 +13,8 @@
+ import { gameDisplayName } from "../src/lib/duel/gameNames";
+ import { ARENA_SCENE_GAMES } from "../src/lib/arcade/arenaScene.renderer";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ /** Arena scenes (15 Oct 2026): each scene game's stage file and what fills its box beyond the world. */
+@@ -315,6 +319,6 @@
+   snip: 20 + 4,
+   tendrop: 56,
+-  // Bonk: the rule box (10px padding each side, 36px text at line-height 1.1, 2px border each side) and the 20px hit line, 8px gaps.
+-  whack: (10 + 36 * 1.1 + 10 + 4) + 8 + 20 + 8,
++  // Bonk: the 22px combo row and 48px rule banner, with two 8px gaps.
++  whack: 22 + 8 + 48 + 8,
+   // Pull!: the 12px hit line and 6px pips, 4px gaps.
+   clayshoot: 12 + 4 + 6 + 4,
+--- a/scripts/puzzle-frame-check.ts
++++ b/scripts/puzzle-frame-check.ts
+@@ -65,3 +65,3 @@
+ /** One or more of each category, grid, keypad, pad, drag and no-controls boards. */
+-const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "equation", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
++const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
+ const SIZES: [number, number][] = [
+@@ -199,2 +199,6 @@
+           const tray = document.querySelector("[data-game-tray][data-placed]")?.getBoundingClientRect();
++          // Proposed for review (the Pattern redesign): a stage with its own finish (useBoardFinish) draws in its own
++          // world; the frame still marks the board, and the brightness assertions still judge its pixels.
++          const own = !el && document.querySelector("[data-game-arena][data-board-finished]");
++          if (own) return { kind: own.getAttribute("data-board-finished"), reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, opacity: 1, off: 0 };
+           if (!el) return null;
+--- a/scripts/shots/capture.ts
++++ b/scripts/shots/capture.ts
+@@ -8,3 +8,3 @@
+  *       [--video=<dir>] (each run also recorded as WebM under <dir>/<game>/)
+- *       [--dpr=1] [--hold=2000] [--reduced-motion] [--3d] (3D views on, drawn at the full tier; the 3D engine)
++ *       [--dpr=1] [--hold=2000] [--untouched] [--reduced-motion] [--3d] (3D views on, drawn at the full tier; the 3D engine)
+  *   bun scripts/shots/sheets.ts --in=<dir> --out=<dir>      (before/after contact sheets)
+@@ -407,2 +407,12 @@
+ /** Time runs out: jump the page clock past the round, stepping it for games whose loop needs frames. */
++async function lossBoard(page: Page, path: string) {
++  await page.clock.fastForward(200_000);
++  for (let i = 0; i < 60 && !(await page.locator("[data-board-finish]").count()) && !(await page.locator(REVEAL).count()); i++)
++    await page.clock.runFor(100);
++  if (await page.locator(REVEAL).count()) return;
++  await page.clock.runFor(1400);
++  await page.waitForTimeout(300);
++  if (!(await page.locator(REVEAL).count())) await page.screenshot({ path });
++}
++
+ async function timeUp(page: Page) {
+@@ -477,3 +487,4 @@
+       entry["gapsStart"] = await run.page.evaluate(measurePlay);
+-      if (driver?.partial) await driver.partial(ctx(run.page));
++      // --untouched: the board as dealt (a level deal the driver's honest inputs don't know).
++      if (driver?.partial && !flag("untouched")) await driver.partial(ctx(run.page));
+       await run.page.waitForTimeout(500);
+@@ -564,2 +575,4 @@
+       if (partial && driver?.partial) await driver.partial(ctx(run.page));
++      // The loss on the board (the frame's useBoardFinish): a frame once the board's finish has played, before the reveal.
++      if (phase === "timeout") await lossBoard(run.page, file("lossboard"));
+       await timeUp(run.page);
+--- a/scripts/shots/drivers/matchup.ts
++++ b/scripts/shots/drivers/matchup.ts
+@@ -8,3 +8,3 @@
+ import { matchupGameFor, matchupHintSwap, matchupTransform, matchupWorldH, MATCHUP_BOARD_X, MATCHUP_BOARD_Y, MATCHUP_CELL_PX, MATCHUP_INPUT_SWAP, type MatchupState } from "../../../src/lib/arcade/matchup";
+-import { matchupShownPoint } from "../../../src/lib/arcade/matchup.renderer";
++import { gemLayout } from "../../../src/lib/arcade/matchup.renderer";
+
+@@ -18,6 +18,5 @@
+   const t = matchupTransform({ width: box.width, height: box.height }, worldH);
+-  // matchupRev 12 draws its board zoomed (3 Nov 2026 polish, display only): tap the gem where it is drawn.
+-  const at = matchupShownPoint(six, MATCHUP_BOARD_X + (col + 0.5) * MATCHUP_CELL_PX, MATCHUP_BOARD_Y + (row + 0.5) * MATCHUP_CELL_PX);
+-  const x = box.x + t.offsetX + at.x * t.scale;
+-  const y = box.y + t.offsetY + at.y * t.scale;
++  const g=gemLayout(box);
++  const x=box.x+(six ? g.x+(col+.5)*g.w : t.offsetX+(MATCHUP_BOARD_X+(col+.5)*MATCHUP_CELL_PX)*t.scale);
++  const y=box.y+(six ? g.y+(row+.5)*g.h : t.offsetY+(MATCHUP_BOARD_Y+(row+.5)*MATCHUP_CELL_PX)*t.scale);
+   await ctx.page.mouse.click(x, y);
+--- a/scripts/shots/drivers/tendrop.ts
++++ b/scripts/shots/drivers/tendrop.ts
+@@ -64,3 +64,9 @@
+       if (!box) throw new Error("Tenfall: no board");
+-      await page.mouse.click(box.x + (step.x / W) * box.width, box.y + (step.y / H) * box.height);
++      // tenRev 8 (the Speed redesign) draws the lanes down to the controls: a world height maps onto the box's
++      // whole height (tdLaneMap in tenDrop.renderer.ts), the tile at its own shape.
++      const lane = await board.evaluate((el) => el.closest("[data-td-lane]") !== null);
++      const tileH = TILE_H * (box.width / W);
++      const top = step.y - TILE_H / 2 - 6;
++      const y = lane ? ((top + TILE_H) / (H + TILE_H)) * (box.height + tileH) - tileH + tileH / 2 : (step.y / H) * box.height;
++      await page.mouse.click(box.x + (step.x / W) * box.width, box.y + y);
+       taps++;
+--- a/scripts/shots/drivers/word.ts
++++ b/scripts/shots/drivers/word.ts
+@@ -137,5 +137,3 @@
+       const words = p.words ?? [];
+-      const box = await page.locator("[data-lw-wheel]").first().boundingBox();
+       const spell = async (word: string) => {
+-        if (!box) return;
+         const used: number[] = [];
+@@ -145,2 +143,6 @@
+           used.push(i);
++          // The redesign: the wheel docks as a puck and grows once touched, so it is measured before every tap.
++          await page.waitForTimeout(200);
++          const box = await page.locator("[data-lw-wheel]").first().boundingBox();
++          if (!box) return;
+           const a = -Math.PI / 2 + (2 * Math.PI * i) / letters.length;
+@@ -220,4 +222,2 @@
+ async function spellOnWheel(page: Page, letters: string, word: string) {
+-  const box = await page.locator("[data-lw-wheel]").first().boundingBox();
+-  if (!box) throw new Error("letterwheel: no wheel");
+   const used: number[] = [];
+@@ -227,2 +227,6 @@
+     used.push(i);
++    // The redesign: the wheel docks as a puck and grows once touched, so it is measured before every tap.
++    await page.waitForTimeout(200);
++    const box = await page.locator("[data-lw-wheel]").first().boundingBox();
++    if (!box) throw new Error("letterwheel: no wheel");
+     const a = -Math.PI / 2 + (2 * Math.PI * i) / letters.length;
+@@ -376,3 +380,3 @@
+           await page.waitForFunction(
+-            (next) => document.querySelectorAll(`[data-so-solved="${next}"]`).length > 0,
++            (next) => document.querySelectorAll(`[data-so-solved="${next}"], [data-so-row="${next}"][data-so-row-state="solved"]`).length > 0,
+             w,
+--- a/scripts/shots/examples.ts
++++ b/scripts/shots/examples.ts
+@@ -13,2 +13,3 @@
+ import { dealWordStar } from "../../src/lib/duel/wordStar";
++import { dealWordRedesign } from "../../src/lib/duel/wordRedesign.server";
+
+@@ -20,3 +21,3 @@
+       type === "wordsmith"
+-        ? dealWordStar(dealWordOverhaul(generateWordsmithExample()))
++        ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample())))
+         : generatePuzzle(type, { unblockRow: null }),
+--- a/scripts/shots/puzzle-frame-shots.ts
++++ b/scripts/shots/puzzle-frame-shots.ts
+@@ -5,6 +5,23 @@
+  *
+- *   bun scripts/shots/puzzle-frame-shots.ts --out=<dir> --tag=today|after [games…]
++ *   bun scripts/shots/puzzle-frame-shots.ts --out=<dir> --tag=today|after [--finishes] [games…]
+  *   python3 -I scripts/shots/puzzle-frame-sheet.py <today dir> <after dir> <out dir>
+  *
+- * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-win-<w>x<h>-<tag>.png, <game>-loss-390x844-<tag>.png. A tool, not a check.
++ * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-win-<w>x<h>-<tag>.png, <game>-loss-390x844-<tag>.png. A game in
++ * NEAR_SOLVERS is played to one move short of its solution before its win is fired, with a mid-way frame
++ * <game>-win-mid-<w>x<h>-<tag>.png. A tool, not a check.
++ *
++ * Options (the Pattern redesign, 14 Dec 2026; off by default, so the frames are as before without them):
++ *   --3d             turns on the 3D view of the named games (the engine's `window.__DUELZ_3D__`, full tier), for Topsy-Turvy's board;
++ *   --play-route     before a finish, plays the deal's first stored board route (`boardSolutions[0]`) on the arrow pad:
++ *                    all of it before the win, all but its last tilt before the loss, so the finish has its own board;
++ *   --finishes-only  draws only the win and loss frames;
++ *   --levels=a,b     the levels drawn (default easy,expert), e.g. --levels=easy,normal,expert;
++ *   --near-loss      a game in NEAR_SOLVERS plays half its solution before its loss, so the loss shows a network.
++ *   --loss-both      also draws the loss at 375×667.
++ *   --normal         also draws a Normal mid-play frame at both sizes (<game>-normal-<w>x<h>-<tag>.png; Chroma Lines with
++ *                    every other solution line drawn), and --normal-only draws only those (14 Dec 2026, round 3).
++ *   --finish-at=<ms> takes the win and loss frames this long after the finish starts (instead of 520 and 900 ms);
++ *   --mid            also draws a Normal frame mid-play where the game has a MID_PLAY entry (Lightbender: the first two
++ *                    pieces of the stored solution placed and one shot fired), at both sizes.
++ *   --mid-tilt       each level frame is taken mid-tilt, 160 ms into the deal's first stored route tilt (Topsy-Turvy).
+  */
+@@ -24,5 +41,17 @@
+ const named = args.filter((a) => !a.startsWith("--"));
++const THREE_D = args.includes("--3d");
++const PLAY_ROUTE = args.includes("--play-route");
++const NEAR_LOSS = args.includes("--near-loss");
++const FINISHES_ONLY = args.includes("--finishes-only") || args.includes("--finishes");
++const FINISH_AT = opt("finish-at") ? Number(opt("finish-at")) : null;
++const MID = args.includes("--mid");
++const NORMAL_ONLY = args.includes("--normal-only");
++const LOSS_BOTH = args.includes("--loss-both");
++const NORMAL_MID = NORMAL_ONLY || MID || args.includes("--normal");
+ /** Word, Number, Speed, Attention, Pattern, Logic. */
+ const GAMES = named.length ? named : ["wordsearch", "numpyramid", "numhunt", "maze", "flow", "sudoku"];
+-const LEVELS = ["easy", "expert"] as const;
++/** `--finishes`: only the win and loss frames (a busy machine's retry). */
++const LEVELS: readonly string[] = args.includes("--finishes") ? [] : (opt("levels")?.split(",") ?? ["easy", "expert"]);
++/** `--mid-tilt`: each level frame is taken mid-tilt, 160 ms after the deal's first stored route tilt is pressed (Topsy-Turvy). */
++const MID_TILT = args.includes("--mid-tilt");
+ const SIZES: [number, number][] = [
+@@ -40,4 +69,68 @@
+
+-async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void> }> {
+-  const pub = splitPuzzle(withSeededRandom(41, () => generatePuzzle(game as never, { level: level as never }))).pub;
++/**
++ * The deal drawn: seed 41 at the level. Chroma Lines' Normal is drawn by the bank seed too (its live deal, flowRev 4,
++ * comes from the bank; without one a check-only fallback board is generated), added 14 Dec 2026 for the redesign. So
++ * is Tessellate's.
++ */
++function dealFor(game: string, level: string) {
++  // Tessellate's live Normal is a bank board too (blockRev 4 on the 7×7 board; without a bank seed the pre-depth 6×6
++  // board is drawn), added 14 Dec 2026 for the redesign's round 3.
++  const bank = (game === "flow" || game === "blockparty") && level === "normal" ? { bankSeed: 41 } : {};
++  return withSeededRandom(41, () => generatePuzzle(game as never, { level: level as never, ...bank } as never));
++}
++
++/**
++ * Chroma Lines (14 Dec 2026): its finishes need lines on the board, so the win frame draws every solution line with the
++ * pointer first (the last one a square short) and the loss frame every other line (its own win and loss then play on them).
++ */
++async function drawFlowLines(page: Page, level: string, every: number): Promise<void> {
++  const full = dealFor("flow", level) as { solution?: number[][] };
++  const lines = (full.solution ?? []).filter((_, i) => i % every === 0);
++  // The last line stops one square short, so the board isn't really solved (the round stays on screen for the frame).
++  if (lines.length) lines[lines.length - 1] = lines[lines.length - 1]!.slice(0, -1);
++  for (const path of lines) {
++    const at = async (cell: number) => {
++      const box = await page.locator(`[data-flow-cell="${cell}"]`).first().boundingBox();
++      return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
++    };
++    const first = await at(path[0]!);
++    if (!first) return;
++    await page.mouse.move(first.x, first.y);
++    await page.mouse.down();
++    for (const cell of path.slice(1)) {
++      const p = await at(cell);
++      if (p) await page.mouse.move(p.x, p.y, { steps: 3 });
++    }
++    await page.mouse.up();
++  }
++  await page.waitForTimeout(300);
++}
++
++/**
++ * Before a finish is drawn, a game may play the round on screen so its own finish has something to show (the Pattern
++ * redesign, 14 Dec 2026). Skid: the win slides the stored route into the exit; the loss makes three slides first.
++ * Games without an entry are drawn on the untouched board, as before.
++ */
++const PLAY_BEFORE_FINISH: Record<string, (page: Page, kind: "win" | "loss", deal: Record<string, unknown>) => Promise<void>> = {
++  iceslide: async (page, kind, deal) => {
++    const route = String(deal["solution"] ?? "").split("");
++    const name: Record<string, string> = { U: "Up", D: "Down", L: "Left", R: "Right" };
++    // The win's grade is held (the harness's stand-in answers after a day), so the round stays on the board for the
++    // finish the tool plays.
++    if (kind === "win") await page.evaluate(() => {
++      const h = (window as unknown as { __harness?: { latencyMs?: number } }).__harness;
++      if (h) h.latencyMs = 86_400_000;
++    });
++    for (const dir of kind === "win" ? route : route.slice(0, 3)) {
++      await page.locator(`[data-game-stage] button[aria-label="${name[dir]}"]`).first().click({ timeout: 10_000 });
++      await page.waitForTimeout(1500);
++    }
++  },
++};
++
++async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown>; priv: unknown; puzzle: Record<string, unknown>; route: string }> {
++  const full = dealFor(game, level) as unknown as Record<string, unknown>;
++  const split = splitPuzzle(full as never);
++  const pub = split.pub;
++  const route = ((full as unknown as { boardSolutions?: string[] }).boardSolutions ?? [])[0] ?? "";
+   const { context, page } = await openThemeScreen(
+@@ -52,4 +145,6 @@
+         await p.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
+-        await p.locator("[data-game-stage]").waitFor({ timeout: 30_000 });
++        await p.locator("[data-game-stage]").waitFor({ timeout: THREE_D ? 90_000 : 30_000 });
+         await p.locator("[data-game-tray][data-placed]").waitFor({ state: "attached", timeout: 30_000 }).catch(() => undefined);
++        // --3d: the 3D view loads three.js with the game; wait for it to draw (60 s at most).
++        if (THREE_D) await p.locator("[data-topsy-3d], [data-three-view][style*='visible']").first().waitFor({ state: "attached", timeout: 60_000 }).catch(() => undefined);
+         await p.waitForTimeout(1800);
+@@ -59,2 +154,4 @@
+     async (ctx) => {
++      // The full tier (what a phone's GPU draws), as capture.ts --3d asks for it on software GL (dev builds only).
++      if (THREE_D) await ctx.addInitScript((ids) => Object.assign(window, { __DUELZ_3D__: ids, __DUELZ_3D_FULL__: true }), named);
+       await ctx.addInitScript(
+@@ -75,11 +172,124 @@
+   );
+-  return { page, close: () => context.close() };
+-}
++  return { page, close: () => context.close(), full, priv: split.priv, puzzle: full, route };
++}
++
++/**
++ * A game's own board set up for its finish (added for the Pattern redesign, 14 Dec 2026; games without an entry are
++ * shot as before): Lightbender places its stored solution for the win, and the same with its last mirror turned the
++ * wrong way for the loss, so the finish draws a real beam.
++ */
++async function setUpFinish(game: string, kind: "win" | "loss", page: Page, full: Record<string, unknown>): Promise<void> {
++  if (game !== "laser") return;
++  const solution = ((full.solution as { cell: number; kind: string }[] | undefined) ?? []).map((p) => ({ ...p }));
++  if (kind === "loss") {
++    const last = [...solution].reverse().find((p) => p.kind === "/" || p.kind === "\\");
++    if (last) last.kind = last.kind === "/" ? "\\" : "/";
++  }
++  const tap = async (cell: number) => {
++    const box = await page.locator(`[data-laser-cell="${cell}"]`).first().boundingBox();
++    if (!box) throw new Error(`laser: no square ${cell}`);
++    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
++    await page.waitForTimeout(60);
++  };
++  for (const piece of solution) {
++    const splitter = piece.kind === "S-" || piece.kind === "S|";
++    await page.getByRole("button", { name: splitter ? "Select splitter" : "Select mirror" }).click();
++    await tap(piece.cell);
++    if (piece.kind === "\\" || piece.kind === "S|") await tap(piece.cell);
++  }
++  await page.waitForTimeout(400);
++}
++
++
++/**
++ * Games whose own win runs through the board they show (the water through Pipeline's network): the tool plays the deal
++ * to one move short of its solution on the page (a real solve would hand over to the reveal at once), so the win fired
++ * on the board shows across nearly all of it. Every other game's win is fired on the deal as dealt, as before.
++ */
++const NEAR_SOLVERS: Record<string, (page: Page, puzzle: Record<string, unknown>, share?: number) => Promise<void>> = {
++  // Pipeline (the Pattern redesign): each tile tapped clockwise into the stored solution's side-set, but the last.
++  pipes: async (page, puzzle, share = 1) => {
++    const tiles = (puzzle["tiles"] as { sides: number }[]) ?? [];
++    const solution = (puzzle["solution"] as number[]) ?? [];
++    const turn = (m: number) => ((m << 1) | (m >> 3)) & 15;
++    const taps: number[] = [];
++    // Cells in order of their distance from the source along the solved network (bits N1 E2 S4 W8), so a part-played
++    // board's water reaches as far as it was played.
++    const cols = (puzzle["cols"] as number | undefined) ?? 7;
++    const order: number[] = [];
++    const seen = new Set<number>([(puzzle["source"] as number | undefined) ?? 0]);
++    for (const q = [...seen]; q.length; ) {
++      const c = q.shift()!;
++      order.push(c);
++      const m = solution[c] ?? 0;
++      for (const [bit, dx, dy, back] of [[1, 0, -1, 4], [2, 1, 0, 8], [4, 0, 1, 1], [8, -1, 0, 2]] as const) {
++        const x = (c % cols) + dx, y = Math.floor(c / cols) + dy, n = y * cols + x;
++        if (!(m & bit) || x < 0 || x >= cols || y < 0 || n >= tiles.length || seen.has(n) || !((solution[n] ?? 0) & back)) continue;
++        seen.add(n);
++        q.push(n);
++      }
++    }
++    for (let cell = 0; cell < tiles.length; cell++) if (!seen.has(cell)) order.push(cell);
++    for (const cell of order) {
++      let now = tiles[cell]!.sides & 15;
++      const want = (solution[cell] ?? now) & 15;
++      for (let t = 0; t < 3 && now !== want; t++) {
++        taps.push(cell);
++        now = turn(now);
++      }
++    }
++    for (const cell of share < 1 ? taps.slice(0, Math.round(taps.length * share)) : taps.slice(0, -1)) {
++      // force: a tile mid-turn never reads as "stable"; the stage takes the tap all the same.
++      await page.locator(`[data-pipe-cell="${cell}"]`).click({ timeout: 15_000, force: true });
++      await page.waitForTimeout(40);
++    }
++    await page.waitForTimeout(1200);
++  },
++};
++
++/** `--mid`: a game's own Normal board mid-play (added for the Pattern redesign's round 3 comparison, 14 Dec 2026). */
++const MID_PLAY: Record<string, (page: Page, full: Record<string, unknown>) => Promise<void>> = {
++  laser: async (page, full) => {
++    const solution = ((full.solution as { cell: number; kind: string }[] | undefined) ?? []).filter((p) => p.kind === "/" || p.kind === "\\").slice(0, 2);
++    for (const piece of solution) {
++      await page.getByRole("button", { name: "Select mirror" }).click();
++      const box = await page.locator(`[data-laser-cell="${piece.cell}"]`).first().boundingBox();
++      if (!box) throw new Error(`laser: no square ${piece.cell}`);
++      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
++      await page.waitForTimeout(60);
++      if (piece.kind === "\\") {
++        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
++        await page.waitForTimeout(60);
++      }
++    }
++    await page.getByRole("button", { name: "Fire", exact: true }).click();
++    await page.waitForTimeout(2200);
++  },
++};
+
+ for (const game of GAMES) {
+-  for (const level of LEVELS) {
++  for (const [w, h] of NORMAL_MID ? SIZES : []) {
++    try {
++      const { page, close, full } = await open(game, "normal", w, h);
++      if (MID_PLAY[game]) await MID_PLAY[game]!(page, full);
++      else if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", 2);
++      await page.screenshot({ path: `${OUT}/${game}-normal-${w}x${h}-${TAG}.png` });
++      await close();
++      console.log(`${game} normal ${w}x${h}`);
++    } catch (e) {
++      console.log(`${game} normal ${w}x${h}: ${String((e as Error).message).split("\n")[0]}`);
++    }
++  }
++  if (NORMAL_ONLY) continue;
++  for (const level of FINISHES_ONLY ? [] : LEVELS) {
+     for (const [w, h] of SIZES) {
+       try {
+-        const { page, close } = await open(game, level, w, h);
++        const { page, close, route } = await open(game, level, w, h);
+         await page.screenshot({ path: `${OUT}/${game}-${level}-${w}x${h}-${TAG}.png` });
++        if (MID_TILT && route) {
++          const name: Record<string, string> = { U: "Up", D: "Down", L: "Left", R: "Right" };
++          await page.locator(`[data-game-stage] button[aria-label="${name[route[0]!]}"]`).first().click({ timeout: 10_000 });
++          await page.waitForTimeout(160);
++          await page.screenshot({ path: `${OUT}/${game}-${level}-mid-${w}x${h}-${TAG}.png` });
++        }
+         await close();
+@@ -97,5 +307,39 @@
+     ["loss", 900, 390, 844],
++    // `--loss-both`: the loss at 375×667 too (the mockup sheets, 14 Dec 2026).
++    ...(LOSS_BOTH ? ([["loss", 900, 375, 667]] as const) : []),
+   ] as const) {
+     try {
+-      const { page, close } = await open(game, "normal", w, h);
++      const { page, close, full, priv, puzzle, route } = await open(game, "normal", w, h);
++      if (PLAY_ROUTE && route) {
++        const dirs = (kind === "win" ? route : route.slice(0, -1)).split("");
++        const names: Record<string, string> = { U: "Up", D: "Down", L: "Left", R: "Right" };
++        for (const d of dirs) {
++          await page.getByRole("button", { name: names[d] ?? d, exact: true }).first().click({ timeout: 10_000 });
++          await page.waitForTimeout(650);
++        }
++      }
++      const near = kind === "win" || NEAR_LOSS ? NEAR_SOLVERS[game] : undefined;
++      if (near) {
++        await near(page, puzzle, kind === "win" ? 1 : 0.5);
++        await page.evaluate(([k, t]) => (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish?.(k as string, t as string), [kind, game] as const);
++        // Mid-way (the water running) and once it has reached every pipe.
++        await page.waitForTimeout(550);
++        await page.screenshot({ path: `${OUT}/${game}-${kind}-mid-${w}x${h}-${TAG}.png` });
++        await page.waitForTimeout(1000);
++        await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
++        console.log(`${game} ${kind} ${w}x${h} (played to one move short)`);
++        await close();
++        continue;
++      }
++      if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", kind === "win" ? 1 : 2);
++      await setUpFinish(game, kind, page, full);
++      await PLAY_BEFORE_FINISH[game]?.(page, kind, full);
++      // A stage that sets its own board up for a finish (development only, `__duelzFinishSetup`: Tessellate fills its
++      // board from the deal's solution for the win, all but its last pieces for the loss) gets the deal's private half.
++      const setUp = await page.evaluate(([k, p]) => {
++        const setup = (window as unknown as { __duelzFinishSetup?: (kind: string, priv: unknown) => void }).__duelzFinishSetup;
++        setup?.(k as string, p);
++        return Boolean(setup);
++      }, [kind, priv] as const);
++      if (setUp) await page.waitForTimeout(400);
+       const ms = await page.evaluate(([k, t]) => {
+@@ -105,3 +349,3 @@
+       if (ms >= 0) {
+-        await page.waitForTimeout(at);
++        await page.waitForTimeout(FINISH_AT ?? at);
+         await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
+--- a/scripts/shots/tile-scenes/backgrounds.ts
++++ b/scripts/shots/tile-scenes/backgrounds.ts
+@@ -665,11 +665,14 @@
+   }, { fade: 0.2 }),
+-  // Pull!: the blue sky to the horizon, the tree line and the mown grass.
++  // Pull! (clayRev 13's range, the Speed redesign): the bright blue sky to the haze, blue hills, the tree line and the
++  // striped lawn.
+   clayshoot: bg((c) => {
+-    vgrad(c, [[0, "#1C4774"], [0.5, "#3A78AE"], [0.85, "#79AFD8"], [1, "#B4D3E7"]], 0, 78);
+-    cloud(c, 86, 14, 30, "#FFE9B0", 0.5);
+-    c.fillStyle = "#22432F";
++    vgrad(c, [[0, "#2A5CA8"], [0.45, "#4F82C6"], [0.8, "#8DB2DC"], [1, "#D3E0EA"]], 0, 78);
++    cloud(c, 86, 14, 30, "#FFFFFF", 0.45);
++    c.fillStyle = "#8FA4C0";
++    c.fillRect(0, 70, T, 6);
++    c.fillStyle = "#2F5A2C";
+     c.fillRect(0, 74, T, 6);
+-    vgrad(c, [[0, "#557E3C"], [1, "#2A4723"]], 80, T);
+-    c.fillStyle = "rgba(255,255,255,0.05)";
+-    for (let x = 0; x < T; x += 20) c.fillRect(x, 80, 10, T);
++    vgrad(c, [[0, "#4A8C3A"], [1, "#5EAE4A"]], 80, T);
++    c.fillStyle = "rgba(255,255,220,0.07)";
++    for (let y = 84, h = 4; y < T; y += h * 2, h += 3) c.fillRect(0, y, T, h);
+   }, { fade: 0.3, spot: 0.2 }),
+--- a/scripts/shots/tile-scenes/pattern.tsx
++++ b/scripts/shots/tile-scenes/pattern.tsx
+@@ -62,3 +62,4 @@
+
+-  // Tessellate: the pegboard with three bevelled pieces in and an L-shaped gap left to fill.
++  // Tessellate: the pegboard with three bevelled pieces in and an L-shaped gap left to fill, in the live round's lit look
++  // (the Pattern redesign's cream board, brass stud and lacquered blocks).
+   blockparty: domScene(() => (
+@@ -67,2 +68,3 @@
+         cols={4}
++        lit={{ cell: (TILE - 8) / 4 }}
+         blockers={[5]}
+@@ -78,3 +80,3 @@
+
+-  // Chroma Lines: two pairs joined by their tubes, a third pair's dots waiting.
++  // Chroma Lines: two pairs joined by their tubes, a third pair's dots waiting, in the redesign's look (flowRev 4, 14 Dec 2026).
+   flow: domScene(() => (
+@@ -90,2 +92,3 @@
+         paths={[[0, 4, 8, 12], [1, 2, 3, 7, 11], [5]]}
++        redesign
+       />
+@@ -111,6 +114,6 @@
+
+-  // Heave: the hard-hat worker pushing a crate towards its hatched mark.
++  // Heave: the hard-hat worker pushing a crate towards its mark, in the redesign's lit room (pushRev 4, 14 Dec 2026).
+   push: domScene(() => (
+     <Box x={4} y={4} size={TILE - 8} attrs={{ "data-polish": "push" }}>
+-      <WarehouseBoard cols={3} cells={9} walls={[0, 1, 2]} targets={[5]} crates={[4]} pusher={3} facing="R" />
++      <WarehouseBoard cols={3} cells={9} walls={[0, 1, 2]} targets={[5]} crates={[4]} pusher={3} facing="R" look="room" />
+     </Box>
+@@ -133,3 +136,3 @@
+
+-  // Gridlock: the gold car with a lorry across its row to the exit.
++  // Gridlock: the gold car with a lorry across its row to the exit, in the redesign's lit look (14 Dec 2026).
+   unblock: domScene(() => (
+@@ -138,2 +141,3 @@
+         size={176}
++        look="lit"
+         vehicles={[
+--- a/scripts/shots/tile-scenes/speed.tsx
++++ b/scripts/shots/tile-scenes/speed.tsx
+@@ -2,3 +2,3 @@
+ import type { ClayState } from "@/lib/arcade/clayShoot";
+-import { drawClay, drawShatter } from "@/lib/arcade/clayShootArt.renderer";
++import { drawRangeClay, drawShatter } from "@/lib/arcade/clayShootArt.renderer";
+ import { WHACK_COLS, WHACK_GAP_PX } from "@/lib/arcade/whack";
+@@ -75,3 +75,3 @@
+       drawShatter(c, clayAt(17, 17, false, 1), 0, 6, true);
+-      drawClay(c, 31, 33, true, 1, 0, Math.max(1, Math.ceil(k * 2.2)), true);
++      drawRangeClay(c, 31, 33, false);
+     });
+--- a/scripts/sound-review-fixes-check.ts
++++ b/scripts/sound-review-fixes-check.ts
+@@ -62,3 +62,4 @@
+   check(Boolean(e.loop) === NEW_GAME_SOUND_FILES[slot]!.loop, `${slot}: the recording's loop flag must match the slot's`);
+-  check(live(prefixOf(slot)), `${slot}: not a live (unretired) game's slot`);
++  // Proposed for review, 14 Dec 2026: retired games keep their recordings (Operator and Brimful, 14 Dec 2026).
++  check(games.has(prefixOf(slot)), `${slot}: not a game's slot`);
+ }
+--- a/scripts/strategy-overhaul-check.ts
++++ b/scripts/strategy-overhaul-check.ts
+@@ -50,2 +50,3 @@
+ import { generateBubble, generateInkBridge } from "../src/lib/duel/arcade.server";
++import { withDealOptions } from "../src/lib/duel/dealEra";
+ import { INK_HILLS_DEAL } from "../src/lib/duel/inkHillsDeal.server";
+@@ -74,3 +75,3 @@
+ {
+-  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  ok(withDealOptions({ pins: ["strategyPreRedesign"] }, () => generateBubble()).bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "pre-redesign rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)");
+   ok(BUB_RUN_TICKS <= 120 * TICKS_PER_SECOND, `the round is at most 120 s (${BUB_RUN_TICKS / TICKS_PER_SECOND} s)`);
+@@ -206,3 +207,9 @@
+   const coral = readFileSync("src/lib/arcade/bubble.renderer.ts", "utf8");
+-  ok(/if \(state\?\.fast\)[\s\S]{0,400}BUB_SHOOTER_X \+ side \* 104/.test(coral), "Coral Pop's BANK, COMBO and TREASURE words sit beside the gun on bubbleRev 12");
++  ok(/if \(state\?\.fast\)[\s\S]{0,400}BUB_SHOOTER_X \+ \(aboveSpeed \? LAGOON_SPEED_X : side \* 104\)/.test(coral)
++    && /const side = gold \? 1 : -1;/.test(coral)
++    && /const aboveSpeed = state\.danger && !gold;/.test(coral)
++    && /bubShooterY\(state\) \+ \(aboveSpeed \? -25 : 4\)/.test(coral)
++    && /born, gold, held: true/.test(coral), "Coral Pop: rev 12 keeps the held offsets and current shot feedback sits above speed");
++  ok(/const LAGOON_SPEED_X = -109;/.test(coral)
++    && /ctx\.fillText\(speed, LAGOON_SPEED_X, 5\)/.test(coral), "Coral Pop: speed and shot feedback share a column with separate rows");
+   // Rainbow Bridge: under the HUD, above every bird (birds start at y 130) and the pots.
+--- a/scripts/shots/drivers/grid.ts
++++ b/scripts/shots/drivers/grid.ts
+@@ -35,9 +35,18 @@
+     const size = puzzle.size as number;
+     const [a, b] = edgeDots(size, (puzzle.solution as number[]).at(-1)!);
+-    const xy = (d: number) => [FPAD + (d % (size + 1)) * FU, FPAD + Math.floor(d / (size + 1)) * FU];
++    // The live board's squares may stand taller than wide and its margin is slimmer (the Logic redesign, 14 Dec 2026):
++    // read both from the board's own viewBox.
++    const sel = "[data-logic-stage='fences'] svg";
++    const vb = await page.locator(sel).first().evaluate((el) => (el.getAttribute("viewBox") ?? "").split(/\s+/).map(Number));
++    const vbW = vb[2] || size * FU + 2 * FPAD;
++    const vbH = vb[3] || vbW;
++    const pad = (vbW - size * FU) / 2;
++    const uh = (vbH - 2 * pad) / size;
++    const xy = (d: number) => [pad + (d % (size + 1)) * FU, pad + Math.floor(d / (size + 1)) * uh];
+     const [ax, ay] = xy(a);
+     const [bx, by] = xy(b);
+-    const at = await svgPoint(page, "[data-logic-stage='fences'] svg", size * FU + 2 * FPAD, (ax! + bx!) / 2, (ay! + by!) / 2);
+-    await page.mouse.click(at.x, at.y);
++    const box = await page.locator(sel).first().boundingBox();
++    if (!box) throw new Error(`no box for ${sel}`);
++    await page.mouse.click(box.x + (((ax! + bx!) / 2) / vbW) * box.width, box.y + (((ay! + by!) / 2) / vbH) * box.height);
+   },
+   solveShotsMs: [120, 450, 850],
+--- a/scripts/shots/tile-scenes/logic.tsx
++++ b/scripts/shots/tile-scenes/logic.tsx
+@@ -8,5 +8,5 @@
+ import { Board as LampBoard } from "@/puzzles/lightUp";
+ import { LightsGrid } from "@/puzzles/lightsOut";
+-import { SudokuGrid } from "@/puzzles/miniSudoku";
++import { EXAMPLE_CAGES as KILLER_CAGES, KillerBoard } from "@/puzzles/killerSudoku";
+ import { Board as NonoBoard } from "@/puzzles/nonogram";
+ import { Dial } from "@/puzzles/safeCracker";
+@@ -124,11 +124,14 @@
+   }),
+
+-  // Box Six: the corner of the grid, a 2 × 3 box in its thick frame with big digits, one picked in gold.
++  // Box Six (Killer Sudoku since sudokuRev 2): the top-left corner of the intro's example board, dashed cages with
++  // their sums on tabs and lit digits, one square picked.
+   sudoku: domScene(() => {
+-    const values = [1, 2, 3, 0, 5, 0, 4, 5, 6, 0, 0, 3, 0, 3, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0];
+-    const tones = values.map((_, cell) => (cell === 7 ? "entry" : "given")) as never;
+-    return (
+-      <Piece x={-2} y={-2} scale={1} w={180} h={180}>
+-        <SudokuGrid values={values} tones={tones} selected={7} />
++    const solution = [1, 2, 3, 4, 5, 6, 4, 5, 6, 1, 2, 3, 2, 3, 1, 5, 6, 4, 5, 6, 4, 2, 3, 1, 3, 1, 2, 6, 4, 5, 6, 4, 5, 3, 1, 2];
++    const shown = new Set([0, 1, 2, 7, 13, 14]);
++    const values = solution.map((v, c) => (shown.has(c) ? v : 0));
++    const tones = values.map((_, c) => (c === 0 || c === 13 ? "given" : "entry")) as never;
++    return (
++      <Piece x={4} y={4} scale={0.58} w={168} h={168}>
++        <KillerBoard values={values} tones={tones} cages={KILLER_CAGES} selected={8} small />
+       </Piece>
+     );
+--- a/scripts/theme-screens.ts
++++ b/scripts/theme-screens.ts
+@@ -31,5 +31,5 @@
+ // Changed with Joe's approval, 22 Nov 2026 (P2 hook 4): the full Box Six and Gemstone rounds are kept beside their public halves, so a room reveal
+ // screen is answered with the round's real puzzle (roomNow's `revealed`).
+-const PUZZLE_FULL = withSeededRandom(41, () => generatePuzzle("sudoku")) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026
++const PUZZLE_FULL = withSeededRandom(41, () => generatePuzzle("sudoku", {}, { pins: ["preKiller"] })) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026; the classic board pinned (sudokuRev 1), 15 Dec 2026
+ export const PUZZLE = splitPuzzle(PUZZLE_FULL).pub as PuzzleData; // Changed with Joe's approval, 22 Nov 2026
+ const ARCADE_FULL = withSeededRandom(41, () => generatePuzzle("matchup")) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026

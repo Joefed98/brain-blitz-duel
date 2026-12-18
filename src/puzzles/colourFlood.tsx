@@ -1,6 +1,9 @@
+import { flushSync } from "react-dom";
+import { useLogicDeadline } from "./useLogicDeadline";
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solvedMovesText } from "@/lib/duel/scoring";
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import { decodeFloodMoves, encodeFloodMoves, FLOOD_BLOCKED, floodApply, floodColoursOf, floodColsOf, floodPlayable, floodSolved, regionCells, replayFlood } from "@/lib/duel/flood";
 import { floodMoveLimit, limitText } from "@/lib/duel/moveLimits";
@@ -25,6 +28,10 @@ import { gameFx } from "@/lib/fx/kit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
+import { FLOOD_WIDE_COLS, floodWideDealt, isFloodWide } from "@/lib/duel/floodWide";
+import "@/polish-logic/flood-redesign.css";
 
 /** Wet-paint display colours for stored indices 0–4 (red, blue, green, yellow, orange), chosen to stay distinct with red-green colour blindness. */
 const FLOOD_FILLS = ["var(--flood-a)", "var(--flood-b)", "var(--flood-c)", "var(--flood-d)", "var(--flood-e)", "var(--flood-f)"];
@@ -118,6 +125,21 @@ const EXAMPLE_GRID = [0, 1, 1, 2, 0, 1, 3, 2, 3, 3, 1, 1, 2, 2, 1, 1];
 
 /** Fixed intro example — a 4×4 board after two taps. */
 function IntroExample() {
+  if (floodWideDealt()) {
+    const after = replayFlood(EXAMPLE_GRID, [1, 3], 4).grid;
+    return (
+      <div data-flood-look="" className="flex flex-col items-center gap-2">
+        <div className="flex items-center gap-2">
+          {[EXAMPLE_GRID, after].map((grid, i) => (
+            <div key={i} className="fw-tray">
+              <PaintBoard grid={grid} cols={4} cell={24} pool={poolOf(grid, 4)} pour={null} pourKey={0} />
+            </div>
+          ))}
+        </div>
+        <p className="text-center text-xs text-muted-foreground">Two taps spread the paint from the top left.</p>
+      </div>
+    );
+  }
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <div className="flex items-center gap-2">
@@ -132,7 +154,7 @@ function IntroExample() {
   );
 }
 
-function Stage({
+function LegacyStage({
   puzzle,
   phaseStartedAt,
   now,
@@ -161,16 +183,14 @@ function Stage({
     return { cells: new Set(after.filter((cell) => !before.has(cell))), key: moves.length };
   }, [data, moves]);
 
-  useEffect(() => {
-    onDraftAnswer?.(encodeFloodMoves(moves));
-  }, [moves, onDraftAnswer]);
+  const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, moves, setMoves, encodeFloodMoves);
 
   useEffect(() => {
     if (!data || locked || submitted.current) return;
-    if (now < phaseStartedAt + (data.timeLimitMs ?? FLOOD_TIME_MS) - 400) return;
+    if (deadline.revised ? !deadline.expired() : now < phaseStartedAt + (data.timeLimitMs ?? FLOOD_TIME_MS) - 400) return;
     submitted.current = true;
-    onSubmit(encodeFloodMoves(moves));
-  }, [now, phaseStartedAt, locked, data, moves, onSubmit]);
+    onSubmit(encodeFloodMoves(deadline.read()));
+  }, [deadline, now, phaseStartedAt, locked, data, moves, onSubmit]);
 
   // Desktop keys: 1–5 tap the colour pot in that place, left to right.
   useGameKeys((kind, key, event) => {
@@ -184,15 +204,16 @@ function Stage({
   if (!data || !replay) return null;
 
   const tap = (colour: number) => {
-    if (locked || submitted.current || replay.solved || replay.outOfMoves) return;
-    if (replay.grid[0] === colour) {
+    if (locked || submitted.current || deadline.expired() || replay.solved || replay.outOfMoves) return;
+    const prior = deadline.read();
+    if ((prior === moves ? replay.grid[0] : prior.at(-1)) === colour) {
       // Batch P (display only): the pot already in use shakes, so a tap that changes nothing still answers.
       wrongMoveFlash(document.querySelector(`[data-game-stage] [aria-label="${FLOOD_NAMES[colour]}"]`));
       soundCue("flood.reject");
       return;
     }
-    const next = [...moves, colour];
-    setMoves(next);
+    const next = [...prior, colour];
+    deadline.update(next);
     const after = replayFlood(data.grid, next, cols, moveLimit, colours);
     // The whoosh grows with the squares taken (a big gulp plays longer and lower); 20+ squares is a combo sparkle.
     const taken = Math.max(0, after.region - replay.region);
@@ -276,6 +297,525 @@ function Stage({
   );
 }
 
+/* ===================================================================== the 10-wide boards (the Logic redesign) */
+
+/** The paint drop's id prefix is unique per mount (SVG gradient ids are document-wide). */
+let dropSeq = 0;
+
+/** The board's own finishes (the redesign, 14 Dec 2026): how long each runs before the shared tally and the reveal. */
+export const FLOOD_WIN_MS = 1_500;
+export const FLOOD_LOSS_MS = 1_100;
+/** Cell size for the larger, pannable fallback. The full view may use shorter rows. */
+export const FLOOD_MIN_CELL = 34;
+const FLOOD_MAX_CELL = 44;
+const FULL_BOARD_MIN_ROW = 20;
+/** The tray's padding and the rail beside a window (px). */
+const TRAY_PAD = 4;
+const RAIL_W = 12;
+/** A pour's paint reaches a square this many ms after the square before it (by distance from the old pool). */
+const POUR_STEP_MS = 45;
+
+/** Every square in the pool, as a 0/1 array (the same flood as regionCells). */
+function poolOf(grid: readonly number[], cols: number): Uint8Array {
+  const inR = new Uint8Array(grid.length);
+  const colour = grid[0];
+  if (colour === undefined) return inR;
+  for (const cell of regionCells(grid as number[], cols)) inR[cell] = 1;
+  return inR;
+}
+
+/** Steps from `from` (a 0/1 pool) to each square of `to` (newer pool) through `to`, for the pour's order; -1 outside. */
+function pourDistance(from: Uint8Array, to: Uint8Array, cols: number): Int16Array {
+  const dist = new Int16Array(to.length).fill(-1);
+  const queue: number[] = [];
+  for (let c = 0; c < to.length; c++) if (from[c]) { dist[c] = 0; queue.push(c); }
+  for (let q = 0; q < queue.length; q++) {
+    const c = queue[q]!;
+    const col = c % cols;
+    for (const n of [col > 0 ? c - 1 : -1, col < cols - 1 ? c + 1 : -1, c - cols, c + cols]) {
+      if (n < 0 || n >= to.length || !to[n] || dist[n] !== -1) continue;
+      dist[n] = dist[c]! + 1;
+      queue.push(n);
+    }
+  }
+  return dist;
+}
+
+/**
+ * The board's geometry in the space the frame leaves it: square size, and how many rows show. A board whose rows fit at
+ * 20 px or more shows whole (as large as fits, up to 44 px); otherwise it is a window onto the board with a rail.
+ */
+export function floodWideBox(cols: number, rows: number, width: number, height: number): { cell: number; vis: number; windowed: boolean } {
+  const fit = Math.min(FLOOD_MAX_CELL, Math.floor((width - 2 * TRAY_PAD) / cols));
+  const byHeight = Math.floor((height - 2 * TRAY_PAD) / rows);
+  if (Math.min(fit, byHeight) >= FULL_BOARD_MIN_ROW) return { cell: Math.min(fit, byHeight), vis: rows, windowed: false };
+  const cell = Math.max(FLOOD_MIN_CELL, Math.min(FLOOD_MAX_CELL, Math.floor((width - 2 * TRAY_PAD - RAIL_W) / cols)));
+  const vis = Math.max(4, Math.min(rows, Math.floor((height - 2 * TRAY_PAD) / cell)));
+  return { cell, vis, windowed: vis < rows };
+}
+
+/** The window's top row: it follows the pool's lowest row, keeping about two thirds of the window below it. */
+export function floodWindowTop(pool: Uint8Array, cols: number, rows: number, vis: number): number {
+  if (vis >= rows) return 0;
+  let low = 0;
+  for (let c = 0; c < pool.length; c++) if (pool[c]) low = Math.max(low, Math.floor(c / cols));
+  return Math.max(0, Math.min(rows - vis, low - Math.floor(vis * 0.35)));
+}
+
+/** One square of paint as an SVG path: joined to its same-paint neighbours, rounded where its patch turns. */
+function pillPath(px: number, py: number, c: number, up: boolean, dn: boolean, lf: boolean, rt: boolean): string {
+  const gp = c * 0.07;
+  const pr = c * 0.3;
+  const x0 = px + (lf ? -0.5 : gp), y0 = py + (up ? -0.5 : gp), x1 = px + c + (rt ? 0.5 : -gp), y1 = py + c + (dn ? 0.5 : -gp);
+  const tl = !up && !lf ? pr : 0, tr = !up && !rt ? pr : 0, br = !dn && !rt ? pr : 0, bl = !dn && !lf ? pr : 0;
+  const f = (n: number) => Math.round(n * 10) / 10;
+  return (
+    `M${f(x0 + tl)} ${f(y0)}H${f(x1 - tr)}${tr ? `A${f(tr)} ${f(tr)} 0 0 1 ${f(x1)} ${f(y0 + tr)}` : ""}` +
+    `V${f(y1 - br)}${br ? `A${f(br)} ${f(br)} 0 0 1 ${f(x1 - br)} ${f(y1)}` : ""}` +
+    `H${f(x0 + bl)}${bl ? `A${f(bl)} ${f(bl)} 0 0 1 ${f(x0)} ${f(y1 - bl)}` : ""}` +
+    `V${f(y0 + tl)}${tl ? `A${f(tl)} ${f(tl)} 0 0 1 ${f(x0 + tl)} ${f(y0)}` : ""}Z`
+  );
+}
+
+/**
+ * The liquid paint board (the gallery's round 2): glossy pills joined into patches, the pool's white rim, the last
+ * pour running in, stones, and the board's own win (a wave of the last colour) and loss (the dry pools drain).
+ * Display only: every number it draws comes from the replay.
+ */
+function PaintBoard({
+  grid,
+  cols,
+  cell: c,
+  pool,
+  pour,
+  pourKey,
+}: {
+  grid: readonly number[];
+  cols: number;
+  cell: number;
+  pool: Uint8Array;
+  /** Steps from the old pool to each square the last move took in (-1 elsewhere), or null. */
+  pour: Int16Array | null;
+  pourKey: number;
+}) {
+  const rows = grid.length / cols;
+  const W = cols * c;
+  const H = rows * c;
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= cols || y >= rows ? -2 : grid[y * cols + x]!);
+  const inPool = (x: number, y: number) => x >= 0 && y >= 0 && x < cols && y < rows && pool[y * cols + x] === 1;
+  const cells: React.ReactNode[] = [];
+  const shine: React.ReactNode[] = [];
+  const flows: React.ReactNode[] = [];
+  const rim: string[] = [];
+  const dry: string[] = [];
+  const cracks: string[] = [];
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const i = y * cols + x;
+      const col = grid[i]!;
+      const px = x * c;
+      const py = y * c;
+      if (col === FLOOD_BLOCKED) {
+        cells.push(
+          <g key={`s${i}`} data-flood-blocked="">
+            <rect className="fw-stone" x={px + 2} y={py + 2} width={c - 4} height={c - 4} rx={7} />
+            <rect className="fw-stone-dark" x={px + 2} y={py + c * 0.62} width={c - 4} height={c * 0.36} rx={6} />
+            <path className="fw-stone-lit" d={`M${px + 4} ${py + c * 0.45}Q${px + c / 2} ${py + 3} ${px + c - 4} ${py + c * 0.4}`} />
+          </g>,
+        );
+        continue;
+      }
+      const mine = inPool(x, y);
+      const same = (xx: number, yy: number) => at(xx, yy) === col && inPool(xx, yy) === mine;
+      const up = same(x, y - 1), dn = same(x, y + 1), lf = same(x - 1, y), rt = same(x + 1, y);
+      const k = col % 6;
+      const fresh = pour && pour[i]! > 0;
+      const wave = x + y;
+      cells.push(
+        <path
+          key={fresh ? `p${i}-${pourKey}` : `p${i}`}
+          className={`fw-cell fw-c${k}`}
+          data-fresh={fresh ? "" : undefined}
+          data-dry={!mine ? "" : undefined}
+          style={{ "--fd": fresh ? (pour![i]! - 1) * POUR_STEP_MS : 0, "--wd": wave * 22 } as CSSProperties}
+          d={pillPath(px, py, c, up, dn, lf, rt)}
+        />,
+      );
+      // Wet paint: a bright lip along a patch's top, a deep shade along its foot, a glint at its top-left corner.
+      const ins = (open: boolean) => (open ? c * 0.2 : 0);
+      const gp = c * 0.07;
+      if (!up)
+        shine.push(<rect key={`u${i}`} className={`fw-lip fw-h${k}`} data-dry-shine={!mine ? "" : undefined} x={px + ins(!lf)} y={py + gp + 2} width={c - ins(!lf) - ins(!rt)} height={c * 0.17} rx={c * 0.085} />);
+      if (!dn)
+        shine.push(<rect key={`d${i}`} className={`fw-foot fw-l${k}`} data-dry-shine={!mine ? "" : undefined} x={px + ins(!lf)} y={py + c - gp - c * 0.15 - 1} width={c - ins(!lf) - ins(!rt)} height={c * 0.15} rx={c * 0.075} />);
+      if (!up && !lf)
+        shine.push(<ellipse key={`g${i}`} className="fw-glint" data-dry-shine={!mine ? "" : undefined} cx={px + c * 0.34} cy={py + c * 0.36} rx={c * 0.1} ry={c * 0.06} transform={`rotate(-35 ${px + c * 0.34} ${py + c * 0.36})`} />);
+      if (!mine) {
+        cracks.push(`M${px + c * 0.3} ${py + c * 0.28}l${c * 0.14} ${c * 0.16}l${-c * 0.06} ${c * 0.12}l${c * 0.16} ${c * 0.18}`);
+        const out = (xx: number, yy: number) => at(xx, yy) === -2 || at(xx, yy) === FLOOD_BLOCKED || inPool(xx, yy);
+        if (out(x, y - 1)) dry.push(`M${px} ${py}h${c}`);
+        if (out(x, y + 1)) dry.push(`M${px} ${py + c}h${c}`);
+        if (out(x - 1, y)) dry.push(`M${px} ${py}v${c}`);
+        if (out(x + 1, y)) dry.push(`M${px + c} ${py}v${c}`);
+      } else {
+        if (!inPool(x, y - 1)) rim.push(`M${px} ${py}h${c}`);
+        if (!inPool(x, y + 1)) rim.push(`M${px} ${py + c}h${c}`);
+        if (!inPool(x - 1, y)) rim.push(`M${px} ${py}v${c}`);
+        if (!inPool(x + 1, y)) rim.push(`M${px + c} ${py}v${c}`);
+      }
+      // The pour: paint flowing in from the old pool to a square it took (one neck, from its nearest older neighbour).
+      if (fresh) {
+        for (const [dx, dy] of [[-1, 0], [0, -1], [1, 0], [0, 1]] as const) {
+          const ax = x + dx, ay = y + dy;
+          if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
+          const d = pour![ay * cols + ax]!;
+          if (d < 0 || d !== pour![i]! - 1) continue;
+          const sx = px + c / 2 + dx * c * 0.5, sy = py + c / 2 + dy * c * 0.5;
+          flows.push(
+            <path
+              key={`f${i}-${pourKey}`}
+              className={`fw-flow fw-h${k}`}
+              data-fresh=""
+              pathLength={1}
+              strokeDasharray="1"
+              style={{ "--fd": (pour![i]! - 1) * POUR_STEP_MS, strokeWidth: c * 0.14 } as CSSProperties}
+              d={`M${sx} ${sy}L${px + c / 2 - dx * c * 0.05} ${py + c / 2 - dy * c * 0.05}`}
+            />,
+          );
+          break;
+        }
+      }
+    }
+  }
+  return (
+    <svg className="fw-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      {cells}
+      {shine}
+      {flows}
+      <path className="fw-crack" d={cracks.join("")} />
+      <path className="fw-rimline" d={rim.join("")} />
+      <path className="fw-dryline" d={dry.join("")} />
+      <circle className="fw-start" cx={c * 0.5} cy={c * 0.5} r={c * 0.16} />
+    </svg>
+  );
+}
+
+/** Today's glossy paint pot: a wet ball of paint with a highlight (the mockup's pot; the colour you're on sits back). */
+function PaintDrop({ colour, uid }: { colour: number; uid: string }) {
+  const k = colour % 6;
+  const id = `${uid}-${k}`;
+  return (
+    <svg viewBox="0 0 34 34" aria-hidden="true">
+      <defs>
+        <radialGradient id={id} cx="38%" cy="32%" r="70%">
+          <stop offset="0" style={{ stopColor: `var(--fw-hi-${k})` }} />
+          <stop offset="0.45" style={{ stopColor: `var(--fw-base-${k})` }} />
+          <stop offset="1" style={{ stopColor: `var(--fw-lo-${k})` }} />
+        </radialGradient>
+      </defs>
+      <ellipse className="fw-drop-shadow" cx="17" cy="30" rx="11" ry="3" />
+      <circle cx="17" cy="16" r="13" fill={`url(#${id})`} />
+      <ellipse className="fw-pot-glint" cx="12.5" cy="10.5" rx="5" ry="3" transform="rotate(-30 12.5 10.5)" />
+    </svg>
+  );
+}
+
+/** A 1-step look-ahead player for the review frames (development only): the colour whose best follow-up grows most. */
+function lookaheadRoute(start: number[], cols: number, colours: number, cap: number): number[] {
+  let g = start;
+  const out: number[] = [];
+  const size = (x: number[]) => regionCells(x, cols).length;
+  while (!floodSolved(g) && out.length < cap) {
+    let best = -1;
+    let pick = -1;
+    for (let a = 0; a < colours; a++) {
+      if (a === g[0]) continue;
+      const ga = floodApply(g, a, cols, colours);
+      if (floodSolved(ga)) { pick = a; best = Infinity; break; }
+      let follow = size(ga);
+      for (let b = 0; b < colours; b++) if (b !== a) follow = Math.max(follow, size(floodApply(ga, b, cols, colours)));
+      const score = follow * 1000 + size(ga);
+      if (score > best) { best = score; pick = a; }
+    }
+    if (pick < 0) break;
+    g = floodApply(g, pick, cols, colours);
+    out.push(pick);
+  }
+  return out;
+}
+
+/**
+ * The live round on a 10-wide board (the Logic redesign, 14 Dec 2026): the liquid paint board, sized in the space the
+ * frame leaves it (whole board down to 20 px rows, then a window with a rail), the paint drops, the frame's
+ * one counter with moves, limit and par and the board's own win and loss.
+ */
+function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey = "flood" }: PuzzleStageProps) {
+  const data = puzzle.type === "flood" ? puzzle : null;
+  const [moves, setMoves] = useStageState<number[]>(stateKey, "floodMoves", () => []);
+  const submitted = useRef(false);
+  const arenaRef = useRef<HTMLDivElement | null>(null);
+  const trayRef = useRef<HTMLDivElement | null>(null);
+  const bannerRef = useRef<HTMLDivElement | null>(null);
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const [space, setSpace] = useState<{ w: number; h: number } | null>(null);
+  /** A pan the player dragged the window to (rows), until their next move. */
+  const [pan, setPan] = useState<number | null>(null);
+  const drag = useRef<{ y: number; top: number } | null>(null);
+  const [uid] = useState(() => `fw-drop-${++dropSeq}`);
+
+  const moveLimit = data ? floodMoveLimit(data) : null;
+  const cols = floodColsOf(data);
+  const colours = floodColoursOf(data);
+  const grid = data?.grid ?? [];
+  const rows = Math.max(1, Math.round(grid.length / cols));
+  const replay = data ? replayFlood(data.grid, moves, cols, moveLimit, colours) : null;
+  useSolveFx("flood", Boolean(replay?.solved && moves.length));
+  const pool = useMemo(() => poolOf(replay?.grid ?? [], cols), [replay?.grid, cols]);
+  // The last move's pour: steps from the pool before it to each square it took.
+  const pour = useMemo(() => {
+    if (!data || !moves.length) return null;
+    const before = poolOf(replayFlood(data.grid, moves.slice(0, -1), cols, moveLimit, colours).grid, cols);
+    const dist = pourDistance(before, pool, cols);
+    return dist.some((d) => d > 0) ? dist : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, moves.length, pool]);
+
+  const inFrame = useLogicCounter(`Moves ${replay?.moves ?? 0}${moveLimit === null ? "" : `/${moveLimit}`}${data?.par ? ` | Par ${data.par}` : ""}`);
+
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      setPan(null);
+      soundCue("flood.pourWave");
+      // Particles off the word as it lands (the kit's payoff burst; a fade under reduced motion).
+      window.setTimeout(() => gameFx("win", bannerRef.current, { silent: true }), reduced ? 0 : 600);
+      return reduced ? BOARD_FINISH_REDUCED_MS : FLOOD_WIN_MS;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      soundCue("flood.paintDrain");
+      return reduced ? BOARD_FINISH_REDUCED_MS : FLOOD_LOSS_MS;
+    },
+  });
+
+  // The space the frame leaves the board: the stage column's top to 12 px above the controls (as Loopline measures it).
+  useLayoutEffect(() => {
+    const arena = arenaRef.current;
+    if (!arena) return;
+    const column = arena.parentElement;
+    const controls = column?.querySelector<HTMLElement>(":scope > [data-game-controls]") ?? null;
+    const measure = () => {
+      const w = arena.clientWidth;
+      let h = arena.clientHeight;
+      if (column) {
+        const ccs = getComputedStyle(column);
+        const gap = Math.max(parseFloat(ccs.rowGap) || 0, 12);
+        const c = column.getBoundingClientRect();
+        const top = c.top + (parseFloat(ccs.paddingTop) || 0);
+        const foot = controls ? controls.getBoundingClientRect().top - gap : c.bottom - (parseFloat(ccs.paddingBottom) || 0);
+        if (foot - top > 0) h = foot - top;
+      }
+      if (w <= 0 || h <= 0) return;
+      setSpace((s) => (s && s.w === w && s.h === Math.floor(h) ? s : { w, h: Math.floor(h) }));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    // Late safe-area changes can resize the arena between layout and paint.
+    // Commit the matching grid in that same paint, before the old height can show.
+    const ro = new ResizeObserver(inFrame ? () => flushSync(measure) : measure);
+    ro.observe(arena);
+    if (column) ro.observe(column);
+    if (controls) ro.observe(controls);
+    return () => ro.disconnect();
+  }, [inFrame]);
+
+  const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, moves, setMoves, encodeFloodMoves);
+
+  useEffect(() => {
+    if (!data || locked || submitted.current) return;
+    if (deadline.revised ? !deadline.expired() : now < phaseStartedAt + (data.timeLimitMs ?? FLOOD_TIME_MS) - 400) return;
+    submitted.current = true;
+    onSubmit(encodeFloodMoves(deadline.read()));
+  }, [deadline, now, phaseStartedAt, locked, data, moves, onSubmit]);
+
+  // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): a route found from the public half by
+  // a small look-ahead (the par route stays on the server), put on the board without sending it.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !data) return;
+    const w = window as unknown as { __duelzSolveForShots?: () => void };
+    const solve = () => {
+      submitted.current = true;
+      setMoves(lookaheadRoute(data.grid, cols, colours, moveLimit ?? 60));
+    };
+    w.__duelzSolveForShots = solve;
+    return () => {
+      if (w.__duelzSolveForShots === solve) delete w.__duelzSolveForShots;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, cols, colours, moveLimit]);
+
+  // Desktop keys: 1–6 tap the paint drop in that place, left to right.
+  useGameKeys((kind, key, event) => {
+    if (!data || !replay) return false;
+    const colour = /^[1-9]$/.test(key) && Number(key) <= colours ? Number(key) - 1 : null;
+    if (colour === null) return false;
+    if (kind === "down" && !event.repeat) tap(colour);
+    return true;
+  });
+
+  if (!data || !replay) return null;
+
+  const potOf = (colour: number) => document.querySelector(`[data-game-stage] [data-flood-look] [aria-label="${FLOOD_NAMES[colour]}"]`);
+
+  const tap = (colour: number) => {
+    if (locked || submitted.current || deadline.expired() || replay.solved || replay.outOfMoves) return;
+    const prior = deadline.read();
+    if ((prior === moves ? replay.grid[0] : prior.at(-1)) === colour) {
+      // The drop already in use: it shakes, so a tap that changes nothing still answers.
+      gameFx("wrong", potOf(colour), { silent: true });
+      soundCue("flood.reject");
+      return;
+    }
+    const next = [...prior, colour];
+    deadline.update(next);
+    setPan(null);
+    gameFx("tap", potOf(colour), { silent: true });
+    soundCue("flood.potPress");
+    const after = replayFlood(data.grid, next, cols, moveLimit, colours);
+    const taken = Math.max(0, after.region - replay.region);
+    if (taken === 0) {
+      // A wasted move (a colour that joins nothing): the tray gives a small shake (a fade under reduced motion).
+      gameFx("wrong", trayRef.current, { silent: true });
+      soundCue("flood.wastedMove");
+    } else if (taken >= FLOOD_COMBO_SQUARES) {
+      soundCue("flood.combo");
+      gameFx("combo", trayRef.current, { count: Math.min(8, Math.floor(taken / 10)), silent: true });
+    } else {
+      soundCue("flood.spread", Math.max(0.7, 1.2 - taken / 90));
+    }
+    if (after.solved) {
+      submitted.current = true;
+      playLock();
+      onSubmit(encodeFloodMoves(next));
+      return;
+    }
+    const nearPar = (m: number) => Boolean(data.par) && m >= data.par - 1;
+    if (!after.outOfMoves && nearPar(after.moves) && !nearPar(replay.moves)) {
+      window.setTimeout(() => soundCue("flood.nearPar"), FLOOD_AFTER_WHOOSH_MS);
+    }
+    if (after.outOfMoves) {
+      window.setTimeout(() => soundCue("flood.outOfMoves"), FLOOD_AFTER_WHOOSH_MS);
+      submitted.current = true;
+      onSubmit(encodeFloodMoves(next));
+    }
+  };
+
+  const box = space ? floodWideBox(cols, rows, space.w, space.h) : null;
+  const c = box?.cell ?? FLOOD_MIN_CELL;
+  // Only pots are touch targets. Let paint fill the available width even when rows are short.
+  const paintW = space && box && !box.windowed ? Math.min(space.w - TRAY_PAD * 2, cols * c * 1.59) : cols * c;
+  const paintH = space && box && !box.windowed ? Math.min(space.h - TRAY_PAD * 2, rows * c * 1.50) : rows * c;
+  const vis = box?.vis ?? rows;
+  const windowed = Boolean(box?.windowed);
+  const auto = finish === "win" ? Math.max(0, rows - vis) : floodWindowTop(pool, cols, rows, vis);
+  const top = windowed ? Math.max(0, Math.min(rows - vis, pan ?? auto)) : 0;
+  const out = replay.outOfMoves;
+
+  // Dragging the window (where it is one): any row of the board can be looked at; the next move follows the flood again.
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!windowed) return;
+    drag.current = { y: e.clientY, top };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    const rowsMoved = Math.round((drag.current.y - e.clientY) / c);
+    setPan(Math.max(0, Math.min(rows - vis, drag.current.top + rowsMoved)));
+  };
+  const onPointerUp = () => {
+    drag.current = null;
+  };
+
+  return (
+    <div data-logic-stage="flood" data-flood-look="" data-stage-column="2" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2">
+      <span aria-hidden="true" className="logic-calm-glow" />
+      {/* Register the arena for centring only after the layout effect has measured
+          the dock. The provisional 34px grid otherwise reserves a figure slot. */}
+      <div ref={arenaRef} data-game-arena={inFrame && !space ? undefined : "logic"} className="-mx-2 flex min-h-0 flex-1 items-center justify-center" style={{ width: "calc(100% + 16px)", maxWidth: "none" }}>
+        <div
+          className="fw-board"
+          data-fw-finish={finish ?? undefined}
+          data-fw-window={windowed ? "" : undefined}
+          aria-label={`${gameDisplayName("flood")} board, ${replay.solved ? floodPlayable(replay.grid) : replay.region} of ${floodPlayable(data.grid)} squares flooded`}
+          role="img"
+        >
+          <div
+            ref={trayRef}
+            className="fw-tray"
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            style={{ touchAction: windowed ? "none" : undefined }}
+          >
+            <div className="fw-clip" style={{ width: paintW, height: windowed ? vis * c : paintH }}>
+              {/* Animate window panning only. A measured fit must not tween from the provisional scale. */}
+              <div className="fw-pan" style={{ transitionProperty: inFrame && !windowed ? "none" : undefined, width: cols * c, transformOrigin: "top left", transform: windowed ? `translateY(${-top * c}px)` : `scale(${paintW / (cols * c)}, ${paintH / (rows * c)})` }}>
+                <PaintBoard grid={replay.grid} cols={cols} cell={c} pool={pool} pour={pour} pourKey={moves.length} />
+              </div>
+              {windowed && top + vis < rows ? <span aria-hidden="true" className="fw-fadeout" /> : null}
+              {finish === "win" ? <span aria-hidden="true" className="fw-sheen" /> : null}
+            </div>
+            {finish ? (
+              <div ref={bannerRef} className="fw-banner" data-kind={finish}>
+                {finish === "win" ? "Flooded" : "Paint ran dry"}
+              </div>
+            ) : null}
+          </div>
+          {windowed ? (
+            <div className="fw-rail" aria-hidden="true" data-flood-rail="">
+              <i className="fw-thumb" style={{ top: `${(100 * top) / rows}%`, height: `${(100 * vis) / rows}%` }} />
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div data-game-controls="colours" className="fw-dock flood-colours shrink-0">
+        {inFrame ? null : (
+          <div className="fw-moves" data-testid="flood-moves" data-move-limit={moveLimit ?? undefined} data-out={out ? "" : undefined}>
+            <span className="fw-moves-label">Moves</span>
+            <span className="fw-moves-value">
+              {replay.moves}
+              {moveLimit !== null ? <span className="fw-moves-of"> / {moveLimit}</span> : null}
+            </span>
+            {data.par ? <span className="fw-moves-par" data-flood-par="">par {data.par}</span> : null}
+          </div>
+        )}
+        <div className="fw-pots">
+          {Array.from({ length: colours }, (_, colour) => (
+            <button
+              key={colour}
+              type="button"
+              aria-label={FLOOD_NAMES[colour]}
+              aria-pressed={replay.grid[0] === colour}
+              data-current={replay.grid[0] === colour ? "" : undefined}
+              onPointerDown={() => tap(colour)}
+              className="fw-pot"
+            >
+              <PaintDrop colour={colour} uid={uid} />
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A 10-wide board (Easy, and every board from floodWideRev 1) plays on the redesign; today's 14-wide boards as before. */
+function Stage(props: PuzzleStageProps) {
+  const wide = props.puzzle.type === "flood" && floodColsOf(props.puzzle) === FLOOD_WIDE_COLS;
+  return wide ? <WideStage {...props} /> : <LegacyStage {...props} />;
+}
+
 /**
  * The colours of the moves the replay counted, in order (display only; the same walk as replayFlood: an undo (-1)
  * takes the board back but a counted move stays counted, a tap that changes nothing is not a move).
@@ -337,7 +877,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 
   return (
     <div className="logic-reveal">
-      <div className="logic-reveal-board flex flex-col items-center gap-3">
+      {/* A bounded holder keeps the reveal fitter from enlarging a tall board over the move totals. */}
+      <div className="logic-reveal-board flex flex-col items-center gap-3" style={isFloodWide(puzzle) ? { overflow: "clip" } : undefined}>
         <div
           className="logic-square-bare logic-flood-frame logic-flood-reveal-board"
           data-flood-reveal-board=""

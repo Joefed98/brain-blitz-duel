@@ -58,6 +58,8 @@ export interface SkylineBlock {
 }
 
 export interface SkylineState extends BandFields, SkylineExpandFields {
+  /** Rev 14 counts all landed golds, with a second unit for a perfect. */
+  perfectGold?: number;
   tick: number;
   rng: number;
   /** Bottom-up: index 0 is the base block. */
@@ -250,6 +252,7 @@ export function skylineCheckpoint(state: SkylineState): SkylineCheckpoint {
   if (state.ladder) values.push(state.ladder);
   // skylineRev 13 (Overcharge): the window's start and the floors counted twice, last.
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
+  if (state.perfectGold !== undefined) values.push(14, state.perfectGold);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -458,6 +461,13 @@ function initRev2(seed: number): SkylineState {
 export const skylineRev2Game: ArcadeGame<SkylineState> = { ...skylineGame, init: initRev2 };
 export function skylineGameFor(rev?: number | null, level?: string | null): ArcadeGame<SkylineState> {
   // Overcharge (29 Nov 2026): skylineRev 13, skylineRev 12's play at every level with one seeded 8 s window of double floors.
+  if (rev === 14) {
+    const game = skylineOverchargeGameFor(level);
+    const key = "gold:" + (isSkylineLevel(level) ? level : "normal");
+    let gold = skylineOverchargeGames.get(key);
+    if (!gold) skylineOverchargeGames.set(key, gold = { ...game, init: seed => ({ ...game.init(seed), perfectGold: 0 }) });
+    return gold;
+  }
   if (rev === SKYLINE_REV_OVERCHARGE) return skylineOverchargeGameFor(level);
   // skylineRev 12 (D5 item I5): skylineRev 11's play at every level, on the lower full lines.
   if (rev === SKYLINE_REV_FLOORS && isSkylineLevel(level)) return skylineFloorsGameAt(level);
@@ -511,7 +521,7 @@ export const skylineTallGame: ArcadeGame<SkylineState> = { ...skylineBandGame, i
 
 /** The view height (px) a stored round's skylineRev draws in. */
 export function skylineWorldHFor(rev?: number | null): number {
-  if (rev === SKYLINE_REV_EXPAND || rev === SKYLINE_REV_LIFT || rev === SKYLINE_REV_STD || rev === SKYLINE_REV_COUNT || rev === SKYLINE_REV_LIVES || rev === SKYLINE_REV_FLOORS || rev === SKYLINE_REV_OVERCHARGE) return SKYLINE_SKY_H;
+  if (rev === SKYLINE_REV_EXPAND || rev === SKYLINE_REV_LIFT || rev === SKYLINE_REV_STD || rev === SKYLINE_REV_COUNT || rev === SKYLINE_REV_LIVES || rev === SKYLINE_REV_FLOORS || rev === 14 || rev === SKYLINE_REV_OVERCHARGE) return SKYLINE_SKY_H;
   return rev === SKYLINE_REV_TALL || rev === SKYLINE_REV_TARGET || rev === SKYLINE_REV_STRICT ? SKYLINE_TALL_H : SKYLINE_WORLD_H;
 }
 
@@ -768,7 +778,8 @@ function stepExpand(state: SkylineState, tapped: boolean): SkylineState {
     bestStreak: Math.max(state.bestStreak ?? 0, streak),
     streakPoints: (state.streakPoints ?? 0) + (streak >= SKYLINE_STREAK_FROM ? SKYLINE_STREAK_POINTS : 0),
     gustPerfects: (state.gustPerfects ?? 0) + (perfect && skylineGustAt(state, tick) !== 0 ? 1 : 0),
-    golds: (state.golds ?? 0) + (perfect && kind === SKYLINE_KIND_GOLD ? 1 : 0),
+    golds: (state.golds ?? 0) + ((perfect || state.perfectGold !== undefined) && kind === SKYLINE_KIND_GOLD ? 1 : 0),
+    ...(state.perfectGold !== undefined ? { perfectGold: state.perfectGold + (perfect && kind === SKYLINE_KIND_GOLD ? 1 : 0) } : {}),
     narrows: (state.narrows ?? 0) + (kind === SKYLINE_KIND_NARROW ? 1 : 0),
     wides: (state.wides ?? 0) + (kind === SKYLINE_KIND_WIDE ? 1 : 0),
     specialPerfects: (state.specialPerfects ?? 0) + (perfect && special ? 1 : 0),
@@ -1296,7 +1307,7 @@ function skylineV12Parts(state: SkylineState): StdPart[] {
     stdPart(state.oc ? SKYLINE_STD_SPEC_V13 : SKYLINE_STD_SPEC_V12, "core", stdLine(SKYLINE_V9_CORE_MAX, placed + skylineOcFloors(state), L.floors), `${placed} floor${placed === 1 ? "" : "s"}${skylineOcFloors(state) ? ` (${skylineOcFloors(state)} in Overcharge)` : ""}`),
     stdPart(SKYLINE_STD_SPEC_V12, "perfects", stdLine(SKYLINE_V9_PERFECTS_MAX, perfects, L.perfects), `${perfects} perfect drop${perfects === 1 ? "" : "s"}`),
     stdPart(SKYLINE_STD_SPEC_V12, "streak", stdLine(SKYLINE_V9_STREAK_MAX, best, L.streak), `best ${best} in a row`),
-    stdPart(SKYLINE_STD_SPEC_V12, "gold", stdLine(SKYLINE_V9_GOLD_MAX, golds, L.gold), `${golds} of ${SKYLINE_V9_GOLD_COUNT} gold`),
+    stdPart(SKYLINE_STD_SPEC_V12, "gold", state.perfectGold === undefined ? stdLine(SKYLINE_V9_GOLD_MAX, golds, L.gold) : stdLine(SKYLINE_V9_GOLD_MAX, golds + state.perfectGold, 2 * L.gold), `${golds} of ${SKYLINE_V9_GOLD_COUNT} gold`),
   ];
 }
 
@@ -1382,3 +1393,43 @@ export function skylineOverchargeGameFor(level?: string | null): ArcadeGame<Skyl
   }
   return game;
 }
+
+// The help lists every difficulty. Group equal thresholds from the same
+// lines used by skylineStdParts. Round once on the accumulated gold units.
+const skylineHelpLevels = [
+  ["Easy", SKYLINE_V12_LEVEL_RULES.easy.lines],
+  ["Normal", SKYLINE_V12_LINES],
+  ["Hard", SKYLINE_V12_LEVEL_RULES.hard.lines],
+  ["Expert", SKYLINE_V12_LEVEL_RULES.expert.lines],
+] as const;
+
+function skylineTargets(key: keyof SkylineV12Lines): string {
+  const groups = new Map<number, string[]>();
+  for (const [name, lines] of skylineHelpLevels) {
+    const target = lines[key];
+    groups.set(target, [...(groups.get(target) ?? []), name]);
+  }
+  return [...groups].map(([n, names]) => {
+    const levels = names.join(", ").replace(/, ([^,]+)$/, " and $1");
+    if (key !== "gold") return `${n} on ${levels}`;
+    const points = Array.from({ length: 2 * n }, (_, i) => stdLine(SKYLINE_V9_GOLD_MAX, i + 1, 2 * n));
+    if (points.every((p, i) => p === points[0]! * (i + 1))) {
+      return `${levels} give ${points[0]} points for a trim or ${points[1]} for a perfect`;
+    }
+    return `${levels} awards ${points[0]} points for the first trim or ${points[1]} for a first perfect (1 unit per trim, 2 per perfect, with totals for 1 to ${2 * n} units of ${points.join(", ")})`;
+  }).join(key === "gold" ? " · " : ", ");
+}
+
+export const SKYLINE_STD_SPEC_V14: StdSpec = {
+  ...SKYLINE_STD_SPEC_V13,
+  rev: 14,
+  parts: SKYLINE_STD_SPEC_V13.parts.map((p) => {
+    switch (p.key) {
+      case "core": return { ...p, how: `floors count twice in Overcharge, with full points at ${skylineTargets("floors")}` };
+      case "perfects": return { ...p, how: `full points at ${skylineTargets("perfects")}` };
+      case "streak": return { ...p, how: `your longest perfect streak earns full points at ${skylineTargets("streak")}` };
+      case "gold": return { ...p, how: skylineTargets("gold") };
+      default: return p;
+    }
+  }),
+};

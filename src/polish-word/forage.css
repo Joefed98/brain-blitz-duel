@@ -4,3 +4,85 @@
  */
 [data-polish="wordhunt"] [data-wordhunt-board] svg { filter: none; }
 [data-polish="wordhunt"] .hud-pills { margin-inline: 0; }
+
+/*
+ * The Word redesign (14 Dec 2026, wordHuntRev 6): each tile's letter value small in its bottom-right corner (11 px at
+ * least), and a tile no word has passed through yet dark until one does. Display only.
+ */
+[data-polish="wordhunt"] [data-fg-value] {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-family: var(--jz-font);
+  font-weight: 800;
+  font-size: max(11px, calc(100cqw / 6 * 0.2));
+  line-height: 1;
+  opacity: 0.75;
+  pointer-events: none;
+}
+/* Joe's Word gallery, round 3: an unlit tile is today's cream tile dimmed (warm, never grey), its letter quieter; a lit
+   one full cream with a soft warm glow; the gold tile a stronger glow. */
+[data-polish="wordhunt"] [data-fg-lit] { transition: filter var(--jz-fast) ease, box-shadow var(--jz-fast) ease; }
+[data-polish="wordhunt"] [data-fg-lit="dark"][data-wa-tone="black"][data-wa][data-wa][data-wa] {
+  --wa-ink: color-mix(in srgb, var(--jz-navy) 85%, #b9a98a); /* design-lint-ignore: the gallery's unlit letter */
+  filter: brightness(0.94) sepia(0.09) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35) !important;
+}
+[data-polish="wordhunt"] [data-fg-lit="lit"][data-wa-tone="black"][data-wa][data-wa][data-wa] {
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.3), 0 0 12px 1px color-mix(in srgb, var(--jz-gold) 34%, transparent) !important;
+}
+[data-polish="wordhunt"] [data-fg-lit][data-wa-tone="gold"][data-wa][data-wa][data-wa] {
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.3), 0 0 14px 2px color-mix(in srgb, var(--jz-gold) 50%, transparent) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-polish="wordhunt"] [data-fg-lit] { transition: none; }
+}
+
+/* The figure row's bottom row: the traced word in a well, its value gold at the end, Submit beside it. */
+[data-polish="wordhunt"][data-fg-row] > :first-child { display: none; }
+[data-polish="wordhunt"] [data-fg-word] {
+  background: var(--jz-well);
+  box-shadow: var(--jz-well-shadow);
+  border-color: var(--jz-line);
+  font-family: var(--jz-font);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  color: var(--jz-text);
+}
+[data-polish="wordhunt"] [data-fg-word][data-message] { font-size: 15px; letter-spacing: 0; }
+[data-polish="wordhunt"] [data-fg-word-value] {
+  margin-left: 8px;
+  flex-shrink: 0;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--jz-gold);
+}
+[data-polish="wordhunt"] [data-fg-word] { height: 52px; }
+[data-polish="wordhunt"] [data-fg-submit] { height: 52px; font-size: 17px; }
+[data-polish="wordhunt"][data-fg-row] > [data-game-arena] {
+  --arena-max: 156cqw;
+  width: calc(100% + 10px);
+  align-self: center;
+  height: min(156cqw, calc(100cqh - 104px));
+}
+[data-polish="wordhunt"][data-fg-row] .word-confirmation-board-space { align-items: center; }
+[data-polish="wordhunt"][data-fg-row] .word-confirmation-board {
+  width: min(100%, 108cqh - 8px);
+  height: min(100cqh - 8px, 131cqw);
+}
+[data-polish="wordhunt"][data-fg-row] .word-confirmation-board:has([data-wordhunt-rows]) {
+  width: min(100%, 100cqh - 8px);
+  height: min(100cqh - 8px, 149cqw);
+}
+[data-polish="wordhunt"][data-fg-row] [data-wordhunt-board] { height: 100%; }
+[data-polish="wordhunt"][data-fg-row] [data-fg-value] {
+  right: 9%;
+  bottom: 9%;
+  font-size: clamp(11px, 3.5cqw, 14px);
+  opacity: 1;
+}
+[data-figure-reserve] [data-polish="wordhunt"][data-fg-row] { padding-top: 4px; }
+/* The word itself now appears in the entry well below the path. */
+[data-polish="wordhunt"][data-fg-row] [data-finish-trace-word] { display: none; }
+[data-polish="wordhunt"][data-fg-row] [data-finish-trace] { opacity: 0.7; }

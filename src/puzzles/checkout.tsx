@@ -1,5 +1,5 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 import { NumberStage, numberArt } from "@/components/puzzles/number/overhaul";
@@ -49,6 +49,9 @@ import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import "@/polish-layout/batch-w-checkout.css";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { HudPills } from "@/components/puzzles/HudPills";
+import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import "@/polish-number/redesign.css";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 
@@ -75,14 +78,14 @@ const WIRE = "#D5D9E0";
 /* Board geometry in a 200-unit viewBox. */
 const C = 100;
 const R_NUMBERS = 100;
-const R_DOUBLE_OUT = 78;
-const R_DOUBLE_IN = 70;
-const R_TREBLE_OUT = 50;
-const R_TREBLE_IN = 43;
+const R_DOUBLE_OUT = 83;
+const R_DOUBLE_IN = R_DOUBLE_OUT * 0.86;
+const R_TREBLE_OUT = R_DOUBLE_OUT * 0.63;
+const R_TREBLE_IN = R_DOUBLE_OUT * 0.5;
 const R_QUAD_OUT = 26;
 const R_QUAD_IN = 21;
-const R_BULL = 14;
-const R_INNER_BULL = 6.5;
+const R_BULL = 10;
+const R_INNER_BULL = 5;
 
 /** The board's geometry in its 200-unit viewBox (the checks prove a flight lands in the chosen ring's band). */
 export const CHECKOUT_BOARD_GEOMETRY = { C, R_DOUBLE_IN, R_DOUBLE_OUT, R_TREBLE_IN, R_TREBLE_OUT, R_QUAD_IN, R_QUAD_OUT, R_BULL, R_INNER_BULL } as const;
@@ -123,6 +126,40 @@ export function dartSpot(dart: CheckoutDart, quad: boolean, nth: number): { x: n
   return { x: C + band * Math.cos(a), y: C + band * Math.sin(a) };
 }
 
+/**
+ * The Number redesign (14 Dec 2026, the gallery's round 3): one tap on the board is one dart. Where a touch lands, in
+ * the board's 200-unit viewBox: its wedge from the angle and its ring from the distance, each scoring ring taking a few
+ * units more either side for a thumb (the treble and double bands reach 3 and 4 units past their wires, never into each
+ * other); outside the doubles is a miss (null). Input mapping only: the dart is the same {wedge, ring} the ring buttons
+ * made, so the answer and its grade are unchanged.
+ */
+export const CHECKOUT_THUMB = { treble: 3, doubleIn: 3, doubleOut: 4, quad: 2, bull: 1 } as const;
+export function checkoutHitAt(x: number, y: number, quad: boolean): CheckoutDart | null {
+  const r = Math.hypot(x - C, y - C);
+  if (r <= R_INNER_BULL + CHECKOUT_THUMB.bull) return { wedge: CHECKOUT_BULL, ring: 2 };
+  if (r <= R_BULL + CHECKOUT_THUMB.bull) return { wedge: CHECKOUT_BULL, ring: 1 };
+  if (r > R_DOUBLE_OUT + CHECKOUT_THUMB.doubleOut) return null;
+  const deg = (Math.atan2(y - C, x - C) * 180) / Math.PI + 90;
+  const wedge = ((Math.round(deg / 18) % 20) + 20) % 20;
+  const ring =
+    r >= R_DOUBLE_IN - CHECKOUT_THUMB.doubleIn
+      ? 2
+      : r >= R_TREBLE_IN - CHECKOUT_THUMB.treble && r <= R_TREBLE_OUT + CHECKOUT_THUMB.treble
+        ? 3
+        : quad && r >= R_QUAD_IN - CHECKOUT_THUMB.quad && r <= R_QUAD_OUT + CHECKOUT_THUMB.quad
+          ? 4
+          : 1;
+  return { wedge, ring };
+}
+
+/** A dart's band in the viewBox (the bull's whole disc, a single's span between the rings). */
+function ringBand(dart: CheckoutDart, quad: boolean): [number, number] {
+  if (dart.ring === 2) return [R_DOUBLE_IN, R_DOUBLE_OUT];
+  if (dart.ring === 3) return [R_TREBLE_IN, R_TREBLE_OUT];
+  if (dart.ring === 4) return [R_QUAD_IN, R_QUAD_OUT];
+  return quad ? [R_QUAD_OUT, R_TREBLE_IN] : [R_TREBLE_OUT, R_DOUBLE_IN];
+}
+
 /* ------------------------------------------------------------------ art -- */
 
 /** Shared defs (none since the Number overhaul's rendered board; kept for callers that draw it). */
@@ -142,8 +179,8 @@ export function BoardArt({ wedges, quad, bare }: { wedges: readonly number[]; qu
       {bare
         ? null
         : wedges.map((value, wedge) => {
-            const x = C + 89 * Math.cos(angleOf(wedge));
-            const y = C + 89 * Math.sin(angleOf(wedge));
+            const x = C + 91.5 * Math.cos(angleOf(wedge));
+            const y = C + 91.5 * Math.sin(angleOf(wedge));
             const label = value < 0 ? `−${-value}` : String(value);
             return (
               <text
@@ -162,6 +199,79 @@ export function BoardArt({ wedges, quad, bare }: { wedges: readonly number[]; qu
               </text>
             );
           })}
+    </g>
+  );
+}
+
+/**
+ * The redesign's board (Number gallery round 3, signed off 14 Dec 2026): a classic bristle board drawn on this
+ * viewBox's own hit geometry (so what you see is what a tap scores): cream and black singles, red and green trebles and
+ * doubles, a gold x4 ring where the board has one, the green and red bull, the number ring in black with white numbers
+ * (minus wedges tinted red), thin wire rings and a soft light from above. Rebuilt only when the board changes.
+ */
+export function RedesignBoardArt({ wedges, quad }: { wedges: readonly number[]; quad: boolean }) {
+  const singles: [number, number][] = quad
+    ? [
+        [R_BULL, R_QUAD_IN],
+        [R_QUAD_OUT, R_TREBLE_IN],
+        [R_TREBLE_OUT, R_DOUBLE_IN],
+      ]
+    : [
+        [R_BULL, R_TREBLE_IN],
+        [R_TREBLE_OUT, R_DOUBLE_IN],
+      ];
+  return (
+    <g pointerEvents="none" data-checkout-board-look="redesign">
+      <defs>
+        <radialGradient id="co-r-lit" cx={0.5} cy={0.45} r={0.6}>
+          <stop offset={0} stopColor="#ffffff" stopOpacity={0.18} />
+          <stop offset={1} stopColor="#ffffff" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <circle cx={C} cy={C} r={R_NUMBERS + 3} fill="#22e4ff" opacity={0.06} />
+      <circle cx={C} cy={C} r={R_NUMBERS - 0.8} fill="#14110c" stroke="#3b2f1d" strokeWidth={1.6} />
+      {wedges.map((value, w) => {
+        const dark = w % 2 === 0;
+        const face = dark ? "#1b1b1d" : "#efe3c2";
+        const ring = dark ? "#d3343f" : "#1f9b50";
+        return (
+          <g key={w}>
+            {singles.map(([a, b]) => (
+              <path key={a} d={sector(a, b, w)} fill={face} />
+            ))}
+            <path d={sector(R_TREBLE_IN, R_TREBLE_OUT, w)} fill={ring} />
+            <path d={sector(R_DOUBLE_IN, R_DOUBLE_OUT, w)} fill={ring} />
+            {quad ? <path d={sector(R_QUAD_IN, R_QUAD_OUT, w)} fill={dark ? "#b58a2e" : "#e9c46a"} /> : null}
+            {value < 0 ? <path d={sector(R_BULL, R_DOUBLE_OUT, w)} fill="#ff3b5c" opacity={0.32} /> : null}
+          </g>
+        );
+      })}
+      <circle cx={C} cy={C} r={R_BULL} fill="#1f9b50" />
+      <circle cx={C} cy={C} r={R_INNER_BULL} fill="#d3343f" />
+      {[R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT, R_BULL, ...(quad ? [R_QUAD_IN, R_QUAD_OUT] : [])].map((r) => (
+        <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="#b9b9b9" strokeWidth={0.45} opacity={0.7} />
+      ))}
+      <circle cx={C} cy={C} r={R_DOUBLE_OUT} fill="url(#co-r-lit)" />
+      {wedges.map((value, wedge) => {
+        const x = C + 91.5 * Math.cos(angleOf(wedge));
+        const y = C + 91.5 * Math.sin(angleOf(wedge));
+        return (
+          <text
+            key={wedge}
+            x={x}
+            y={y}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={value <= -10 || value >= 100 ? 10 : 11.5}
+            fontWeight={800}
+            fontFamily="var(--jz-font)"
+            fill={value < 0 ? "#ff8a98" : "#f2f2f2"}
+            data-checkout-wedge-number={wedge}
+          >
+            {value < 0 ? `−${-value}` : String(value)}
+          </text>
+        );
+      })}
     </g>
   );
 }
@@ -218,6 +328,10 @@ export function Board({
   busted = false,
   flight = false,
   onLand,
+  onPoint,
+  example = false,
+  aim = null,
+  glow = null,
 }: {
   stage: Pick<CheckoutStageData, "wedges" | "quad">;
   selected?: number | null;
@@ -236,11 +350,22 @@ export function Board({
   flight?: boolean;
   /** Called when the fresh dart lands (at once under reduced motion). */
   onLand?: (() => void) | undefined;
+  example?: boolean;
+  /** The redesign: a touch on the board in viewBox units (one tap is one dart; no wedge targets are drawn). */
+  onPoint?: ((kind: "down" | "move" | "up" | "cancel", x: number, y: number) => void) | undefined;
+  /** The redesign: the dart a held touch would throw, ringed with its call-out ("D20 = 40"), or a miss. */
+  aim?: { dart: CheckoutDart | null; x: number; y: number; text: string } | null;
+  /** The redesign: the ring to finish on glows green (2 doubles, 3 trebles), or the whole board's edge ("any"). */
+  glow?: number | "any" | null;
 }) {
   const quad = stage.quad === true;
   const wedgeKey = stage.wedges.join(",");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const art = useMemo(() => <BoardArt wedges={stage.wedges} quad={quad} bare={bare} />, [wedgeKey, quad, bare]);
+  const redesignLook = example || onPoint !== undefined || (!bare && !onWedge);
+  const art = useMemo(
+    () => (redesignLook ? <RedesignBoardArt wedges={stage.wedges} quad={quad} /> : <BoardArt wedges={stage.wedges} quad={quad} bare={bare} />),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [wedgeKey, quad, bare, redesignLook],
+  );
   const list = darts ?? [];
   const last = list[list.length - 1];
   const fromWedge = last && last.wedge !== CHECKOUT_BULL ? last.wedge : 0;
@@ -280,6 +405,25 @@ export function Board({
       : selected === CHECKOUT_BULL
         ? `M ${C - R_BULL} ${C} A ${R_BULL} ${R_BULL} 0 1 0 ${C + R_BULL} ${C} A ${R_BULL} ${R_BULL} 0 1 0 ${C - R_BULL} ${C} Z`
         : sector(R_BULL, R_NUMBERS, selected);
+  const local = (event: ReactPointerEvent<SVGSVGElement>): [number, number] => {
+    const r = event.currentTarget.getBoundingClientRect();
+    return [((event.clientX - r.left) / r.width) * 200, ((event.clientY - r.top) / r.height) * 200];
+  };
+  const pointer = onPoint
+    ? {
+        onPointerDown: (event: ReactPointerEvent<SVGSVGElement>) => {
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+          onPoint("down", ...local(event));
+        },
+        onPointerMove: (event: ReactPointerEvent<SVGSVGElement>) => {
+          if (event.buttons || event.pointerType === "touch") onPoint("move", ...local(event));
+        },
+        onPointerUp: (event: ReactPointerEvent<SVGSVGElement>) => onPoint("up", ...local(event)),
+        onPointerCancel: (event: ReactPointerEvent<SVGSVGElement>) => onPoint("cancel", ...local(event)),
+      }
+    : {};
+  const glowBand = typeof glow === "number" ? finishBand(glow) : null;
+  const aimBand = aim?.dart ? ringBand(aim.dart, quad) : null;
   return (
     <svg
       ref={svgRef}
@@ -288,10 +432,21 @@ export function Board({
       height={size}
       role="group"
       aria-label="Dartboard"
-      style={{ display: "block", touchAction: "manipulation" }}
+      data-checkout-tap={onPoint ? "" : undefined}
+      style={{ display: "block", touchAction: onPoint ? "none" : "manipulation", overflow: "visible" }}
+      {...pointer}
     >
       {BOARD_DEFS}
       {art}
+      {glowBand ? (
+        <g pointerEvents="none" data-checkout-glow={glow}>
+          <circle className="co-glow" style={{ filter: "blur(2.5px)" }} cx={C} cy={C} r={(glowBand[0] + glowBand[1]) / 2} fill="none" stroke="#97ffb5" strokeWidth={glowBand[1] - glowBand[0] + 7} strokeOpacity={0.22} />
+          <circle cx={C} cy={C} r={glowBand[1] + 0.6} fill="none" stroke="#47f293" strokeWidth={1.1} />
+          <circle cx={C} cy={C} r={glowBand[0] - 0.6} fill="none" stroke="#47f293" strokeWidth={1.1} />
+        </g>
+      ) : glow === "any" ? (
+        <circle className="co-glow" style={{ filter: "blur(2.5px)" }} pointerEvents="none" data-checkout-glow="any" cx={C} cy={C} r={R_DOUBLE_OUT + 1.5} fill="none" stroke="#47f293" strokeWidth={2} strokeOpacity={0.7} />
+      ) : null}
       {selPath ? (
         <g key={selected} className="co-sel" pointerEvents="none">
           <clipPath id="co-selclip">
@@ -362,6 +517,19 @@ export function Board({
             data-puzzle-cell="bull"
             onClick={() => onWedge(CHECKOUT_BULL)}
           />
+        </g>
+      ) : null}
+      {aim ? (
+        <g pointerEvents="none" data-checkout-aim={aim.dart ? `${aim.dart.wedge}:${aim.dart.ring}` : "miss"}>
+          {aimBand && aim.dart ? (
+            aim.dart.wedge === CHECKOUT_BULL ? (
+              <circle cx={C} cy={C} r={aim.dart.ring === 2 ? R_INNER_BULL : R_BULL} fill="#22e4ff" fillOpacity={0.4} stroke="#fff" strokeWidth={1.4} />
+            ) : (
+              <path d={sector(aimBand[0], aimBand[1], aim.dart.wedge)} fill="#22e4ff" fillOpacity={0.4} stroke="#fff" strokeWidth={1.4} />
+            )
+          ) : null}
+          <circle cx={aim.x} cy={aim.y} r={9} fill="none" stroke="#22e4ff" strokeWidth={1} strokeOpacity={0.85} />
+          <circle cx={aim.x} cy={aim.y} r={3.5} fill="#22e4ff" fillOpacity={0.7} />
         </g>
       ) : null}
     </svg>
@@ -523,6 +691,7 @@ function IntroExample() {
       <div className="co-arena rounded-xl p-1.5">
         <Board
           stage={EXAMPLE_STAGE}
+          example
           darts={shown}
           size={150}
           fresh={step >= 1 && step <= 2 ? step - 1 : -1}
@@ -594,7 +763,7 @@ function Stage({
   }, [flying]);
   const submitted = useRef(false);
   const box = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState({ width: 340, height: 320 });
+  const [size, setSize] = useState({ width: 340, height: 320, free: 0 });
   const encoded = joinCheckoutRound(solved);
   const allSolved = solved.every(Boolean);
   /** A remount after the round was already solved must not replay the finish. */
@@ -607,7 +776,19 @@ function Stage({
   useBeforePaint(() => {
     const node = box.current;
     if (!node) return;
-    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight });
+    // `free`: the stage column's height less its other rows (the dart row, the buttons) and its gaps, the height the
+    // board could have whatever caps the arena's own box.
+    const measure = () => {
+      const column = node.parentElement;
+      let free = 0;
+      if (column) {
+        const rows = Array.from(column.children).filter((el) => el !== node && (el as HTMLElement).offsetParent !== null) as HTMLElement[];
+        const gap = parseFloat(getComputedStyle(column).rowGap) || 0;
+        const cs = getComputedStyle(column);
+        free = column.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - rows.reduce((sum, el) => sum + el.offsetHeight, 0) - gap * rows.length;
+      }
+      setSize({ width: node.clientWidth, height: node.clientHeight, free });
+    };
     const ro = new ResizeObserver(measure);
     ro.observe(node);
     measure();
@@ -620,9 +801,32 @@ function Stage({
     const used = key === "z" || key === "Backspace" || key === "Enter";
     if (!used || kind !== "down" || event.repeat) return used;
     if (busy || done || !darts.length) return true;
-    if (key === "Enter") throwDarts();
+    if (key === "Enter") throwDarts(darts);
     else undo();
     return true;
+  });
+
+  // The Number redesign (14 Dec 2026, the gallery's round 3): inside the game frame one tap on the board is one dart,
+  // the board fills the width, the ring to finish on glows green, the darts show as a row, and the board calls
+  // "Game shot" or "Bust". The score and aim stay above the scoring area.
+  const redesign = useInFrame();
+  const [aim, setAim] = useState<{ dart: CheckoutDart | null; x: number; y: number; text: string } | null>(null);
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      setAim(null);
+      soundCue("checkout.gameShot");
+      requestAnimationFrame(() => gameFx("win", box.current?.querySelector("[data-checkout-tap]") ?? null, { silent: true }));
+      return reduced ? 300 : 1200;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      setAim(null);
+      soundCue("checkout.timeUp");
+      requestAnimationFrame(() => gameFx("wrong", box.current?.querySelector("[data-checkout-tap]") ?? null, { silent: true }));
+      return reduced ? 300 : 1000;
+    },
   });
 
   if (!data) return null;
@@ -636,7 +840,7 @@ function Stage({
     : (inPlay[stage] ?? []);
   const left = checkoutRemaining(current, darts);
   const bustShowing = busted === stage;
-  const busy = locked || submitted.current || bustShowing;
+  const busy = locked || submitted.current || bustShowing || finish !== null || (redesign && correct);
   // The "Bust" word and the darts' drop wait for the busting dart to land (display only; the bust holds play at once).
   const bustSeen = bustShowing && flying === null;
   const done = isSolved(stage);
@@ -656,13 +860,13 @@ function Stage({
       setNudge(false);
     }, 1400);
   };
-  const addDart = (ring: number) => {
+  const addDart = (ring: number, tapped?: CheckoutDart) => {
     if (busy || done || full) return;
-    if (selected === null) {
+    if (!tapped && selected === null) {
       showNudge();
       return;
     }
-    const dart = { wedge: selected, ring };
+    const dart = tapped ?? { wedge: selected!, ring };
     if (!checkoutDartAllowed(current, dart)) return;
     const next = [...darts, dart];
     setLanded(`${stage}:${next.length}`);
@@ -685,6 +889,8 @@ function Stage({
       }, CHECKOUT_BUST_MS + CHECKOUT_FLIGHT_MS);
       return;
     }
+    // The redesign: no Throw button. Darts that check out are thrown at once ("Game shot").
+    if (redesign && checkoutValid(current, next, bustRule)) throwDarts(next);
   };
   /** The flying dart has landed (display only): the thud, then the count-down, or the bust. */
   const onLand = () => {
@@ -716,8 +922,9 @@ function Stage({
     soundCue("checkout.wrong");
     setTimeout(() => setShake(false), 320);
   };
-  const throwDarts = () => {
-    if (busy || done || !darts.length) return;
+  const throwDarts = (list: readonly CheckoutDart[] = darts) => {
+    if (busy || done || !list.length) return;
+    const darts = list;
     if (!checkoutValid(current, darts, bustRule)) {
       reject();
       return;
@@ -758,6 +965,98 @@ function Stage({
     "h-11 flex-1 rounded-xl border text-sm disabled:opacity-40";
   const fresh = landed === `${stage}:${darts.length}` && !done ? darts.length - 1 : -1;
   const lit = finale && done ? "final" : correct && done ? "stage" : null;
+
+  if (redesign) {
+    const aimText = (dart: CheckoutDart | null) => {
+      if (!dart) return "Miss";
+      const value = checkoutDartValue(current, dart);
+      return `${checkoutDartLabel(current, dart)} = ${value < 0 ? `−${-value}` : value}`;
+    };
+    const point = (kind: "down" | "move" | "up" | "cancel", x: number, y: number) => {
+      if (busy || done || full || finish) {
+        setAim(null);
+        return;
+      }
+      if (kind === "cancel") {
+        setAim(null);
+        return;
+      }
+      const dart = checkoutHitAt(x, y, current.quad === true);
+      const usable = dart && checkoutDartAllowed(current, dart) ? dart : null;
+      if (kind === "up") {
+        setAim(null);
+        if (usable && aim) addDart(usable.ring, usable);
+        return;
+      }
+      if (kind === "down" || aim?.text !== aimText(usable)) {
+        if (usable) soundCue("checkout.aim");
+        setAim({ dart: usable, x, y, text: aimText(usable) });
+      } else setAim({ ...aim, x, y });
+    };
+    const others = Array.from({ length: boardCount }, (_, k) => k + 1).map((k) => (stage + k) % boardCount).filter((i) => i !== stage && !solved[i]);
+    const nextBoard = () => {
+      const to = others[0];
+      if (to === undefined || busy) return;
+      soundCue("checkout.switch");
+      setAim(null);
+      setStage(to);
+    };
+    const redesignSize = Math.max(180, Math.min(size.width + 4, (size.free || size.height) - 4));
+    const remaining = current.maxDarts - darts.length;
+    const rule = current.anyRing ? "Any finish" : current.finish === 3 ? "Treble out" : "Double out";
+
+    const glow = done || finish ? null : current.anyRing ? ("any" as const) : current.finish;
+    return (
+      <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
+        <PolishStyle id="checkout" css={CHECKOUT_CSS} />
+        <div className="nr-score" data-outcome={finish ?? undefined} role="status">
+          <span>{finish ? (finish === "win" ? "Game shot" : "Time ran out") : <>Board {stage + 1}/{boardCount} | {current.exactDarts ? "Exactly " : ""}{remaining} {remaining === 1 ? "dart" : "darts"} | {rule}</>}</span>
+          <strong>{finish === "win" ? `${boardCount}/${boardCount} out` : finish === "loss" ? `${left} left` : bustSeen ? "Bust" : done ? "Game shot" : left}</strong>
+          {aim && !finish && <span className="nr-aim">{aim.text}</span>}
+        </div>
+        <div ref={box} data-game-arena="board" className="co-arena co-arena-redesign flex min-h-0 w-full flex-1 items-center justify-center" style={{ maxHeight: "none" }}>
+          <NumberStage type="checkout" index={stage} exit={correct && done && finish !== "win" ? "clear" : null} className="items-center justify-center">
+            <Board
+              stage={current}
+              darts={darts}
+              fresh={fresh}
+              lit={lit}
+              busted={bustSeen}
+              finish={current.finish}
+              flight
+              onLand={onLand}
+              onPoint={point}
+              aim={aim}
+              glow={glow}
+              size={redesignSize}
+            />
+          </NumberStage>
+        </div>
+        <div ref={scoreRef} data-checkout-darts aria-live="polite" data-checkout-bust={bustSeen ? "" : undefined} className={`co-dart-row flex w-full shrink-0 justify-center gap-2 ${shake ? "animate-shake" : ""}`}>
+          {Array.from({ length: current.maxDarts }, (_, k) => {
+            const d = darts[k];
+            if (!d) return <span key={k} className="co-chip" data-empty="">Dart {k + 1}</span>;
+            const v = checkoutDartValue(current, d);
+            const last = k === darts.length - 1;
+            return (
+              <span key={k} className="co-chip" data-fin={done && last ? "" : undefined} data-out={bustSeen ? "" : undefined} data-fresh={k === fresh ? "" : undefined}>
+                {checkoutDartLabel(current, d)} <small>{v < 0 ? `−${-v}` : v}</small>
+              </span>
+            );
+          })}
+          <span ref={leftRef} hidden data-checkout-left>{left}</span>
+        </div>
+        <div data-game-controls="actions" className="flex w-full shrink-0 gap-2">
+          <button type="button" data-nr-key="" className="co-undo h-12 flex-1 rounded-xl" disabled={busy || done || !darts.length} onClick={undo}>
+            Undo dart
+          </button>
+          <button type="button" data-nr-key="" className="co-next h-12 flex-1 rounded-xl" disabled={busy || others.length === 0} onClick={nextBoard}>
+            Next board
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -904,7 +1203,7 @@ function Stage({
           type="button"
           className={`${control} co-throw`}
           disabled={busy || done || !darts.length}
-          onClick={throwDarts}
+          onClick={() => throwDarts(darts)}
         >
           Throw
         </button>

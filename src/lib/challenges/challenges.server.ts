@@ -58,8 +58,9 @@ export async function checkPracticeChallenges(
   graded: { score: number; isCorrect: boolean; reactionAvgMs: number | null; extra: Record<string, unknown> | null },
   dealKey: string | null,
   level: ChallengeLevel | null = null,
+  classicClock?: GradedRun["classicClock"],
 ): Promise<ChallengeCompletion[]> {
-  const run: GradedRun = { score: graded.score, isCorrect: graded.isCorrect, reactionAvgMs: graded.reactionAvgMs, extra: graded.extra, level };
+  const run: GradedRun = { classicClock, score: graded.score, isCorrect: graded.isCorrect, reactionAvgMs: graded.reactionAvgMs, extra: graded.extra, level };
   const firstRun = await isFirstRun(client, userId, dealKey);
   const newly: { id: string; level: ChallengeLevel; coins: number }[] = [];
   for (const c of challengesFor(type)) {

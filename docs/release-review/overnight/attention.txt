@@ -1,0 +1,2 @@
+legacy: 48/48 deals and 3426/3426 grades as the base
+PASS: attention-redesign: older stamps deal and grade as the base; Matchmaker pairRev 5's preview moves the speed and the gold window by 3 s; Labyrinth mazeRev 7's gates sit on the route with 6–8-move bypasses on the bigger boards, and a trail stops at a shut gate; Double Take spotRev 5 deals two painted scenes with 44 px tap areas that never touch

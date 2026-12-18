@@ -154,7 +154,7 @@ for (const [slot, entry] of Object.entries(slots)) {
 }
 for (const slot of NEW_SLOTS) {
   check(slot in GROUP4_MOMENTS && doc.includes(`\`${slot}\``), `${slot}: a new slot, in docs/sound-cues/moments-group4.md`);
-  check(sound.soundSlotGroup(slot) === "core", `${slot}: in the core group (the first tap fetches it)`);
+  check(sound.soundSlotGroup(slot) === (sound.playsBeforeAnyRound(slot) ? "core" : "moments"), `${slot}: in the core group if it can play before a first round's intro, else the moments group (loaded with the first round's intro, never the first tap)`);
 }
 // Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): N185's slot is group 1's.
 check(Object.keys(GROUP4_MOMENTS).length === 4 && !("moment.overcharge.build" in GROUP4_MOMENTS), "group4.ts holds the four new slots (moment.overcharge.build is group 1's in the stack)");

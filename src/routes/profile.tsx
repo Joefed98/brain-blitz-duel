@@ -1,4 +1,5 @@
 import { FitText } from "@/components/app/FitText";
+import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
@@ -104,6 +105,10 @@ function ProfileScreen() {
   const waiting = useWaitingRequests(accountName !== null);
   // Rated wins: the server's count of this account's counted rated matches and wins (ratedWinCountFn).
   const rated = useRatedWins(accountName !== null);
+  // The "Rated wins" gauge shows once rated play is open (or the player already has rated matches): until then nobody
+  // can play one, and "0 of 0" points at something they can't reach (journeys B11).
+  const ratedOpen = useRatedPlayOpen();
+  const showRatedWins = ratedOpen || (rated?.played ?? 0) > 0;
   // Wave 4 (W4b): the trophy cabinet holds only the account's real trophies, and isn't drawn without one.
   const trophies = useMyTrophies(accountName !== null);
   // Room podiums on this device (the shelf's medals), newest first.
@@ -192,7 +197,8 @@ function ProfileScreen() {
             <TrophyShelf trophies={trophies} podiums={podiums} />
 
             {/* Three ring gauges in place of stat tiles: rated wins (the server's count), stars, the Daily streak. */}
-            <div className="pf-gauges" data-profile-gauges>
+            <div className="pf-gauges" data-profile-gauges data-gauges={showRatedWins ? 3 : 2}>
+              {showRatedWins ? (
               <Gauge
                 share={rated && rated.played ? rated.wins / rated.played : 0}
                 tone="var(--jz-win)"
@@ -202,6 +208,7 @@ function ProfileScreen() {
                 ariaLabel={rated ? `Rated wins: ${rated.wins} of ${rated.played}` : "Rated wins"}
                 data={{ "data-gauge": "rated-wins", "data-rated-wins": rated ? `${rated.wins}/${rated.played}` : undefined }}
               />
+              ) : null}
               {progress ? (
                 <section aria-label="Mastery stars" data-profile-mastery={progress.stars} className="pf-gauge-slot">
                   <Gauge

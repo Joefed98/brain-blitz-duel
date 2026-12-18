@@ -63,6 +63,13 @@ export async function ensureEventRow(
   return { data: null, error };
 }
 
+/** Read just the dealt length, including for events started before a catalogue change. */
+export async function scoreAttackRoomLength(client: Db, roomId: string): Promise<number | null> {
+  const { data, error } = await client.from("async_rooms").select("round_count").eq("id", roomId).maybeSingle();
+  if (error) throw new Error(`tournaments: ${error.message}`);
+  return data?.round_count ?? null;
+}
+
 export async function readEvent(client: Db, id: string): Promise<Result<TournamentEventRow | null>> {
   const { data, error } = await client.from("tournament_events").select("*").eq("id", id).maybeSingle();
   return { data, error };

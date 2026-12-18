@@ -7,7 +7,6 @@ import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
 import { mahjongFill } from "@/lib/arcade/arenaFills.renderer";
 import {
   mahjongCheckpoint,
-  mahjongSlotAt,
   MAHJONG_BUTTON_HINT,
   MAHJONG_BUTTON_RESET,
   MAHJONG_LEVEL_RULES, mahjongLevelRulesFor,
@@ -18,7 +17,7 @@ import {
   MAHJONG_INPUT_SHUFFLE,
   MAHJONG_INPUT_TAP,
   MAHJONG_PAIRS,
-  MAHJONG_REV_DEALT,
+  MAHJONG_REV_TURTLE,
   MAHJONG_REV_UNDO,
   MAHJONG_RUN_TICKS,
   MAHJONG_SHUFFLE_COST,
@@ -26,7 +25,7 @@ import {
   MAHJONG_WORLD_W,
   type MahjongState,
 } from "@/lib/arcade/mahjong";
-import { MAHJONG_ART, mahjongArtGameFor, mahjongNewView, mahjongMovesShown, paintMahjongFace, paintMahjongTable, paintMahjongTile } from "@/lib/arcade/mahjong.renderer";
+import { mahjongTableHit, MAHJONG_ART, mahjongArtGameFor, mahjongNewView, mahjongMovesShown, paintMahjongFace, paintMahjongTable, paintMahjongTile } from "@/lib/arcade/mahjong.renderer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { encodeMahjongRun, replayMahjongRun } from "@/lib/duel/mahjong";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -110,7 +109,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (kind !== "down") return null;
     const state = shown.current;
     if (!state) return null;
-    const slot = mahjongSlotAt(state.face, x, y);
+    const slot = mahjongTableHit(state, x, y);
     return slot < 0 ? null : { k: MAHJONG_INPUT_TAP, a: slot, b: 0, c: 0 };
   };
 
@@ -279,7 +278,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{mahjongLine(result)}</p>
-      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same stack for everyone · {mahjongMovesShown(result.state.face)} moves left</p>
+      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same stack for everyone · {mahjongMovesShown(result.state.face, result.state.rev)} moves left</p>
     </div>
   );
 }
@@ -291,7 +290,7 @@ export const mahjongPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (MAHJONG_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "mahjong", seed: 1, mahjongRev: MAHJONG_REV_DEALT }) satisfies MahjongPuzzleData,
+  generate: () => ({ type: "mahjong", seed: 1, mahjongRev: MAHJONG_REV_TURTLE }) satisfies MahjongPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

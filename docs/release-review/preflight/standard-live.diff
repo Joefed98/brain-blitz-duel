@@ -1,0 +1,221 @@
+diff --git a/scripts/puzzle-fairness/kits-number.ts b/scripts/puzzle-fairness/kits-number.ts
+index e0e15fbfe..bd265ae69 100644
+--- a/scripts/puzzle-fairness/kits-number.ts
++++ b/scripts/puzzle-fairness/kits-number.ts
+@@ -17,7 +17,9 @@ import type {
+   TargetNumberPuzzleData,
+   TrailPuzzleData,
+ } from "../../src/lib/duel/types";
+-import { applyOperation, encodeSteps, TARGET_OPERATORS } from "../../src/lib/duel/target";
++import { targetRoundPuzzle, targetRoundsOf, joinTargetRounds, usesTargetRounds } from "../../src/lib/duel/targetRounds";
++import { exactMinTiles } from "../../src/lib/duel/standard/number.server";
++import { applyOperation, LARGE_TILES, decodeSteps, replayTargetSteps, encodeSteps, TARGET_OPERATORS } from "../../src/lib/duel/target";
+ import { equationStageCorrect, joinStages } from "../../src/lib/duel/stagedRounds";
+ import { gapSlots, gapStageCorrect, joinGapSegment, splitGapSegment, usesOperatorGaps } from "../../src/lib/duel/operatorGaps";
+ import { balancePlaceLimits, equationTryLimit, joinCountSuffix } from "../../src/lib/duel/moveLimits";
+@@ -45,8 +47,8 @@ import {
+ import { checkoutBust } from "../../src/lib/duel/numberOverhaul";
+ import { checkoutLevelsBoard } from "../../src/lib/duel/numberLevels";
+ import { puzzleLevel } from "../../src/lib/levels/levels";
+-import { encodeNumline, numlineHiddenEnd, numlineShare, numlineValue, NUMLINE_SCALE, NUMLINE_TOTAL, NUMLINE_ITEMS } from "../../src/lib/duel/numline";
+-import { atLevel, thinkMs, type PuzzleKit, type Rng, type SpamPlay, type Step } from "./kit";
++import { BALLPARK_LINE_MS, encodeNumline, numlineHiddenEnd, numlineShare, numlineValue, NUMLINE_SCALE, NUMLINE_TOTAL, NUMLINE_ITEMS } from "../../src/lib/duel/numline";
++import { atLevel, thinkMs, type Play, type Skill, type PuzzleKit, type Rng, type SpamPlay, type Step } from "./kit";
+ 
+ /** The phone's "CORRECT" hold between stages (StageCorrect.tsx STAGE_CORRECT_HOLD_MS). */
+ const HOLD_MS = 1000;
+@@ -94,7 +96,7 @@ function randomTargetStep(pool: number[], rng: Rng): TStep | null {
+ /** Exact's levels: how much longer than Normal each step's search takes (Normal 1). */
+ const TARGET_LEVEL_SEARCH = { easy: 0.8, hard: 2.6, expert: 3.0 } as const;
+ 
+-const targetKit: PuzzleKit = {
++const singleTargetKit: PuzzleKit = {
+   type: "target",
+   nothing: () => encodeSteps([]),
+   spam(p, rng, limitMs) {
+@@ -168,6 +170,54 @@ const targetKit: PuzzleKit = {
+   },
+ };
+ 
++/* ================================ Exact ================================ */
++
++/**
++ * Exact's round of targets in a row (targetRounds.ts): each target played by the kit (kits-number.ts targetKit: 8 s a
++ * step for a good player, the stored route with dead ends at skill.err) at the search time its kind of board takes, the
++ * kit's own level factors read by the board, not the level: a target that needs all six from one large number is the
++ * kit's Hard (2.6 ×), one from small numbers only is its Expert (3 ×), one large and five or six numbers its Hard, and a
++ * Normal-style target today's Normal (1 ×). Targets are played in turn, the next rack after the hit's 1.1 s hold. A
++ * one-target puzzle plays the kit as it always has.
++ */
++const TARGET_ROUND_HOLD_MS = 1100;
++
++function targetKind(tiles: readonly number[], target: number): "normal" | "hard" | "expert" {
++  const large = tiles.filter((t) => LARGE_TILES.includes(t)).length;
++  const min = exactMinTiles(tiles, target);
++  if (min >= 6 && large === 0) return "expert";
++  if (min >= 5 && large <= 1) return "hard";
++  return "normal";
++}
++
++function targetPlayer(p: unknown, rng: Rng, skill: Skill, limitMs: number): Play {
++  const puzzle = p as TargetNumberPuzzleData;
++  const kit = singleTargetKit;
++  if (!usesTargetRounds(puzzle)) return kit.play(puzzle, rng, skill, limitMs);
++  const rounds = targetRoundsOf(puzzle);
++  const steps: Step[] = [];
++  const done: string[] = [];
++  let t = 0;
++  for (let i = 0; i < rounds.length; i++) {
++    const one = targetRoundPuzzle(puzzle, i);
++    const kind = targetKind(one.tiles, one.target);
++    const tagged = (kind === "normal" ? one : { ...one, level: kind }) as TargetNumberPuzzleData;
++    const play = kit.play(tagged, rng, skill, limitMs);
++    let last = "";
++    for (const st of play.steps) {
++      steps.push({ answer: joinTargetRounds([...done, st.answer]), atMs: t + st.atMs });
++      last = st.answer;
++    }
++    t += play.steps.length ? play.steps[play.steps.length - 1]!.atMs : 0;
++    if (replayTargetSteps(one.tiles, one.target, decodeSteps(last)).distance !== 0) break;
++    done.push(last);
++    t += TARGET_ROUND_HOLD_MS;
++  }
++  return { steps };
++}
++
++const targetKit: PuzzleKit = { ...singleTargetKit, play: targetPlayer };
++
+ /* =============================== Operator =============================== */
+ 
+ function equationOps(stage: { numbers: number[]; target: number }, stored: Operator[] | undefined): Operator[] {
+@@ -941,6 +991,7 @@ const numlineKit: PuzzleKit = {
+     const sd = (0.005 + 0.2 * skill.err) * LEVEL_SPREAD[level];
+     const placements: number[] = [];
+     puzzle.stages.forEach((stage, s) => {
++      if (s > 0 && puzzle.numberClockRev) rec.wait(BALLPARK_LINE_MS);
+       for (let i = 0; i < NUMLINE_ITEMS; i++) {
+         const value = puzzle.values?.[s]?.[i];
+         const truth = value ? numlineShare(stage, numlineValue(value)) : 0.5;
+diff --git a/scripts/shots/drivers/target.ts b/scripts/shots/drivers/target.ts
+index c6453f56e..6b166080a 100644
+--- a/scripts/shots/drivers/target.ts
++++ b/scripts/shots/drivers/target.ts
+@@ -14,7 +14,8 @@ async function exactStep(page: Page, a: number, op: string, b: number) {
+     const n = await tiles.count();
+     for (let i = 0; i < n; i++) {
+       const t = tiles.nth(i);
+-      if ((await t.innerText()).trim() !== String(value)) continue;
++      const face = t.locator(".exact-face");
++      if ((await (await face.count() ? face : t).innerText()).trim() !== String(value)) continue;
+       const selected = (await t.getAttribute("aria-pressed")) === "true";
+       if (wantSelected !== null && selected !== wantSelected) continue;
+       return { t, selected };
+@@ -34,12 +35,17 @@ async function exactStep(page: Page, a: number, op: string, b: number) {
+ 
+ export const driver: Driver = {
+   partial: async ({ page, puzzle }) => {
+-    const [s0, s1] = puzzle.solution;
+-    await exactStep(page, s0.a, s0.operator, s0.b);
+-    await exactStep(page, s1.a, s1.operator, s1.b);
++    for (const s of puzzle.solution.slice(0, 2)) await exactStep(page, s.a, s.operator, s.b);
+   },
+   solve: async ({ page, puzzle }) => {
+-    for (const s of puzzle.solution.slice(2)) await exactStep(page, s.a, s.operator, s.b);
++    const routes = puzzle.targets?.length > 1 ? puzzle.solutions : [puzzle.solution];
++    if (puzzle.targets?.length > 1 && routes?.length !== puzzle.targets.length) throw new Error("Exact: missing routes");
++    for (const [i, route] of routes.entries()) {
++      if (i) {
++        await stage(page).getByText(`Target ${i + 1}/${routes.length}`, { exact: true }).waitFor({ timeout: 5000 });
++      }
++      for (const s of route.slice(i ? 0 : 2)) await exactStep(page, s.a, s.operator, s.b);
++    }
+   },
+   solveShotsMs: [200],
+ };
+diff --git a/scripts/standard-live-check.ts b/scripts/standard-live-check.ts
+index 49f5355db..1a0e94af9 100644
+--- a/scripts/standard-live-check.ts
++++ b/scripts/standard-live-check.ts
+@@ -73,7 +73,9 @@ const SIM_SCORED = new Set<PuzzleType>(["tendrop", "stroop"]);
+ // dealt and graded as room rounds on the built bundle below (NEW_GRID_GAMES), so the production build keeps their graders.
+ const NEW_GRID_GAMES: PuzzleType[] = ["fences", "fillomino", "bridges", "kakuro"];
+ // Changed with Joe's approval, 13 Nov 2026: Blackout and Gradient retired (Practice refuses them), so Hanoi (Logic) and Pipeline (Pattern) stand in.
+-const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "equation", "wordslide", "codeword", "symscan", "chain", ...NEW_GRID_GAMES];
++for (const old of ["equation", "codeword", "symscan"] as const)
++  if (isPlayable(old)) throw new Error(`${old} unexpectedly selectable`);
++const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
+ const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
+ const games: PuzzleType[] = named.length
+   ? named
+@@ -111,7 +113,7 @@ async function startServer(): Promise<ChildProcess> {
+     stdio: "ignore",
+     // A sealing secret, as the deployed server has (practice seals the private half with it). No Supabase URL: the
+     // beta recording is skipped quietly and nothing else needs the database.
+-    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", SUPABASE_SERVICE_ROLE_KEY: SEAL_SECRET },
++    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", SUPABASE_SERVICE_ROLE_KEY: SEAL_SECRET, SUPABASE_URL: "" },
+   });
+   for (let i = 0; i < 60; i++) {
+     try {
+@@ -286,6 +288,7 @@ function storedParts(body: string | null): { kind: string; base: number; standar
+ 
+ /** Whether a game's driver can solve a fresh production round through the UI (seeded drivers need the dev server). */
+ function hasUiSolve(game: PuzzleType): boolean {
++  if (game === "wordsearch") return true;
+   const driver = DRIVERS[game];
+   return Boolean(driver?.solve && !driver.seedNearSolved && !driver.seedMid);
+ }
+@@ -293,7 +296,10 @@ function hasUiSolve(game: PuzzleType): boolean {
+ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise<void> {
+   const driver: Driver | undefined = DRIVERS[game];
+   let answer: string | null = null;
+-  const run = await openRound(browser, game, !ui, ui ? null : () => answer);
++  // A page clock jump cannot advance a trusted server receipt. Keep the normal
++  // round duration and the original 30 s reveal wait for these live deals.
++  const realRound = ["maze", "target", "wordsearch"].includes(game);
++  const run = await openRound(browser, game, !ui && !realRound, ui ? null : () => answer);
+   const full = run.deal;
+   if (!ui) {
+     answer = fullAnswer(game, full);
+@@ -306,12 +312,32 @@ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise
+   }
+   let step = ui ? "solve" : "buzzer";
+   try {
+-    if (ui) {
++    if (ui && full.type === "wordsearch") {
++      // Play the listed words on this live board. The shot driver expects seeded selections.
++      const { page } = run;
++      for (const { cells } of full.placements ?? []) {
++        const points = await page.evaluate((path) => path.map((cell) => {
++          const tile = document.querySelector(`[data-ws-cell="${cell}"]`);
++          if (!tile) throw new Error(`Lookout: missing cell ${cell}`);
++          const box = tile.getBoundingClientRect();
++          return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
++        }), cells);
++        for (const [i, point] of points.entries()) {
++          await page.mouse.move(point.x, point.y);
++          if (i === 0) await page.mouse.down();
++        }
++        await page.mouse.up();
++        await page.waitForTimeout(100);
++      }
++      const done = page.locator("[data-ws-done]:enabled");
++      if (await done.count()) await done.click({ timeout: 5000 });
++    } else if (ui) {
+       const ctx = { page: run.page, puzzle: full, wait: (ms: number) => run.page.waitForTimeout(ms) };
+       if (!driver!.solveFromStart && driver!.partial) await driver!.partial(ctx);
+       await driver!.solve!(ctx);
+     } else {
+-      await timeUp(run.page);
++      if (realRound) await run.page.waitForTimeout(puzzleTimeLimitMs(full));
++      else await timeUp(run.page);
+     }
+     step = "reveal";
+     const scoreEl = run.page.locator(REVEAL_SCORE).first();
+@@ -428,6 +454,7 @@ const { chromium } = await import("playwright");
+ const browser = await chromium.launch({ executablePath: CHROMIUM });
+ try {
+   for (const game of games) {
++    console.log("Practice", game, new Date().toISOString());
+     // A real-UI solve where the driver has one; when it cannot finish this live board (drivers were written for the
+     // fixed intro example), the same game is played again with the full answer at the buzzer, and the report says so.
+     const tries = hasUiSolve(game) ? [true, false] : [false];

@@ -1,3 +1,4 @@
+import { banked, progress, strategyStats } from "./strategyFrame.renderer";
 /**
  * Bubble Pop art: an underwater reef in the High Seas world. Render only.
  * Uses the sim's own stretched world transform (scaleX/scaleY) and draws every
@@ -15,7 +16,7 @@ import { successHud, successFrame } from './success.renderer';
 import { hudInWorld } from "./hudPlacement";
 import { drawHudPill, HUD_PILL_GAP } from "./hudPill.renderer";
 import {
-  bubbleGame,
+  bubbleGame, BUB_LAGOON_H,
   bubStdCleared,
   bubCellX,
   bubCellY,
@@ -568,7 +569,7 @@ export function paintBubble(value: number) {
 const BUBBLE_ART: readonly StrategyArtName[] = ["bubble-red", "bubble-yellow", "bubble-green", "bubble-blue", "bubble-purple"];
 
 /** The creature's fitting radius as a share of the bubble's (0.75 until the phone notes of 27 Oct 2026; 82 % of it). */
-const BUB_CREATURE_FIT = 0.615;
+const BUB_CREATURE_FIT = 0.74;
 
 /** Polish A3: the sand's colour at the world's very bottom, where the screen fill-in (bubbleFill) carries on. */
 export const BUB_SAND_FOOT = "#6E5A3E";
@@ -900,6 +901,8 @@ function trackRemovals(m: Memo, state: BubState, colour: number): void {
   m.descents = state.descents;
 }
 
+const LAGOON_SPEED_X = -109;
+
 function note(m: Memo, text: string, x: number, y: number, born: number, gold: boolean, state?: BubState): void {
   if (m.notes.length >= NOTE_CAP) m.notes.shift();
   // The Strategy overhaul (bubbleRev 12, display only): words sit beside the gun, never over the reef: the shot's
@@ -907,7 +910,15 @@ function note(m: Memo, text: string, x: number, y: number, born: number, gold: b
   if (state?.fast) {
     const side = gold ? 1 : -1;
     m.notes = m.notes.filter((n) => n.gold !== gold);
-    m.notes.push({ text, x: BUB_SHOOTER_X + side * 104, y: bubShooterY(state) + 4, born, gold, held: true });
+    // The lagoon aim guide keeps the speed multiplier beside the launcher.
+    // Hold shot feedback on a separate row even when the next drag starts immediately.
+    const aboveSpeed = state.danger && !gold;
+    m.notes.push({
+      text,
+      x: BUB_SHOOTER_X + (aboveSpeed ? LAGOON_SPEED_X : side * 104),
+      y: bubShooterY(state) + (aboveSpeed ? -25 : 4),
+      born, gold, held: true,
+    });
     return;
   }
   m.notes.push({ text, x: Math.max(70, Math.min(BUB_WORLD_W - 70, x)), y, born, gold });
@@ -927,8 +938,181 @@ let lastFlight = 0;
 const WAKE_LEN = 18;
 
 /** The game's drawing through the shared success layer (presentation only). */
-export function drawBubbleArt(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize): void {
-  arcadeFx(ctx, bubbleFxFor(state), state, () => drawBubbleArtWorld(ctx, state, size), size);
+// Only the outer rock and top bezel are outside this view. The full wall-to-wall
+// trajectory is x 25..365, from the ceiling at 72 to the launcher at 622.
+export const LAGOON_VIEW = {width:344,height:646,x:23,y:26};
+
+export function lagoonScene(
+  ctx: CanvasRenderingContext2D,
+  view: import("./arenaScene.renderer").ArenaSceneView,
+) {
+  const w = view.right - view.left,
+    h = view.bottom;
+  ctx.save();
+  ctx.translate(view.left, 0);
+  paintReef(ctx, w, h, 5, 0.95);
+  // Keep the foreground corals above a darker column of water.
+  const depth = ctx.createLinearGradient(0, 0, 0, h);
+  depth.addColorStop(0, "rgba(2,18,47,.55)");
+  depth.addColorStop(0.58, "rgba(4,20,44,.30)");
+  depth.addColorStop(0.83, "rgba(3,14,33,.34)");
+  depth.addColorStop(0.94, "rgba(3,14,33,0)");
+  ctx.fillStyle = depth;
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.globalAlpha = 0.32;
+  bubbleRays(ctx, w, h, 0);
+  ctx.restore();
+  for (const side of [1, -1]) {
+    ctx.save();
+    if (side < 0) {
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+    for (const [x, height] of [
+      [11, 76],
+      [17, 51],
+      [w * 0.25, 42],
+    ] as const) {
+      seaKelp(ctx, x, h - 24, height, 2.6, x * 0.1);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Behind the launcher, on the layer that actually contains the seabed. The
+// animation is allowed to fade out past the world without a canvas seam.
+export function lagoonCelebration(
+  ctx: CanvasRenderingContext2D,
+  view: import("./arenaScene.renderer").ArenaSceneView,
+  ms: number,
+  still: boolean,
+) {
+  const w = view.right - view.left,
+    h = view.bottom;
+  const u = still ? 1 : progress(ms / 950);
+  ctx.save();
+  ctx.translate(view.left, 0);
+  function glow(x: number, y: number, r: number, hue: string, strength: number) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, r);
+    light.addColorStop(0, `rgba(${hue},${strength})`);
+    light.addColorStop(1, `rgba(${hue},0)`);
+    ctx.fillStyle = light;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  const bloom = progress(u * 2);
+  glow(w / 2, 178, Math.min(h, w * 1.5), "85,213,237", 0.27 * bloom);
+  glow(w / 2, 178, w * 0.58, "255,210,111", 0.42 * bloom);
+  const colours = ["255,97,160", "255,187,76", "87,234,210", "163,130,255", "255,223,108"];
+  colours.forEach((colour, i) => {
+    const x = (w * (i + 0.5)) / 5,
+      k = progress((u - 0.18 - i * 0.095) * 3);
+    glow(x, h - 19, w * 0.38, colour, 0.62 * k);
+    glow(x, h - 22, 54, "255,248,197", 0.8 * k);
+  });
+  if (!still)
+    for (let i = 0; i < 38; i++) {
+      const age = ms / 1150 - (i % 11) * 0.051 - 0.18;
+      if (age < 0 || age >= 1) continue;
+      ctx.fillStyle = `rgba(255,236,171,${1 - age})`;
+      ctx.beginPath();
+      ctx.arc(
+        (w * ((i * 37) % 101)) / 101 + 6 * Math.sin(i + age * 5),
+        h - 24 - age * (94 + (i % 7) * 24),
+        1 + (i % 3),
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  ctx.restore();
+}
+
+function greyCeiling(ctx: CanvasRenderingContext2D, ceiling: number) {
+  const x = BUB_WALL,
+    w = BUB_WORLD_W - x * 2;
+  const stone = ctx.createLinearGradient(0, 26, 0, ceiling);
+  stone.addColorStop(0, "#1C2028");
+  stone.addColorStop(0.74, "#2A2F38");
+  stone.addColorStop(1, "#3A414D");
+  ctx.save();
+  ctx.fillStyle = stone;
+  ctx.fillRect(x, 0, w, ceiling);
+  ctx.beginPath();
+  ctx.rect(x, 0, w, ceiling);
+  ctx.clip();
+  // Strata move with the slab. The lit edge ends on the contact plane.
+  for (let y = ceiling - 17; y > 0; y -= BUB_ROW_H) {
+    ctx.fillStyle = "rgba(163,175,182,.05)";
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.ellipse(
+        x + ((i * 83 + Math.round((ceiling - y) * 0.7)) % w),
+        y + (i % 3) * 3,
+        10 + (i % 4) * 4,
+        2,
+        0.08,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  }
+  const lip = ctx.createLinearGradient(0, ceiling - 12, 0, ceiling);
+  lip.addColorStop(0, "rgba(98,130,162,0)");
+  lip.addColorStop(1, "rgba(126,183,218,.38)");
+  ctx.fillStyle = lip;
+  ctx.fillRect(x, ceiling - 12, w, 12);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "rgba(183,218,240,.65)";
+  ctx.beginPath();
+  ctx.moveTo(x, ceiling - 1);
+  for (let i = 0; i < BUB_COLS; i++)
+    ctx.quadraticCurveTo(
+      x + (i + 0.5) * BUB_R * 2,
+      ceiling - (i % 2 ? 2.8 : 0.5),
+      x + (i + 1) * BUB_R * 2,
+      ceiling - 1,
+    );
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function lagoonTransform(size:CanvasSize) {
+  const k=Math.min(size.width/LAGOON_VIEW.width,size.height/LAGOON_VIEW.height);
+  return { k, x:(size.width-BUB_WORLD_W*k)/2, y:(size.height-LAGOON_VIEW.height*k)/2-LAGOON_VIEW.y*k };
+}
+
+function lagoonCamera(ctx:CanvasRenderingContext2D,size:CanvasSize) {
+  const {k,x,y}=lagoonTransform(size);
+  ctx.translate(x,y);ctx.scale(k,k);
+}
+
+export function drawBubbleArt(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize, intro = false): void {
+  if(state.danger && !state.cleared) lastReef.set(ctx,state);
+  const lagoon=state.worldH===BUB_LAGOON_H;
+  const world=lagoon?{width:BUB_WORLD_W,height:BUB_LAGOON_H}:size;
+  if(lagoon){
+    ctx.clearRect(0,0,size.width,size.height);
+    if (intro) {
+      // The intro has one canvas. Composite the arena layer before fitting the reef.
+      const { k } = lagoonTransform(size);
+      const w = size.width / k, h = size.height / k;
+      ctx.save();
+      ctx.scale(k, k);
+      lagoonScene(ctx, { worldW: LAGOON_VIEW.width, worldH: LAGOON_VIEW.height,
+        left: 0, right: w, top: 0, bottom: h, scale: k });
+      ctx.restore();
+    }
+    ctx.save();lagoonCamera(ctx,size);
+    if (!intro && !ctx.canvas?.closest?.("[data-arcade-play]")) paintReef(ctx,BUB_WORLD_W,BUB_LAGOON_H,BUB_WALL,1);
+  }
+  arcadeFx(ctx, bubbleFxFor(state), state, () => drawBubbleArtWorld(ctx, state, world), world);
+  if(lagoon){
+    ctx.restore();
+    strategyStats(ctx,size.width,[["Bubbles",`${bubStdCleared(state)} / ${state.startCount}`],["Treasure",`${state.chests??0} / ${BUB_V8_CHESTS}`]],4);
+  }
   if (bubbleShowsFinish(state)) drawBubbleFinish(ctx, state, size);
 }
 
@@ -940,9 +1124,85 @@ export const bubbleShowsFinish = (state: BubState): boolean => !!state.std && bu
  * the family plaque (the reveal's "% of the reef", from the same count), the bubbles cleared and combos under it; a
  * cleared reef's REEF CLEARED! banner shows above it (display only; the stage holds FINISH_PLAQUE_MS).
  */
+const lastReef=new WeakMap<CanvasRenderingContext2D,BubState>();
 function drawBubbleFinish(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize): void {
   const start = Math.max(1, state.startCount);
   const cleared = bubStdCleared(state);
+  if (state.danger) {
+    const ms = finishPlaqueAge(ctx, state.tick, "bubble");
+    const k = reducedMotion() ? 1 : progress(ms / 1000);
+    const before = lastReef.get(ctx);
+    ctx.save();
+    if(state.worldH===BUB_LAGOON_H) lagoonCamera(ctx,size);
+    else ctx.scale(size.width / BUB_WORLD_W, size.height / bubWorldH(state));
+    if (state.cleared) {
+      if (before && k < 1) {
+        before.grid.forEach((colour, i) => {
+          if (!colour || colour === BUB_CHEST) return;
+          const r = Math.floor(i / BUB_COLS),
+            x = bubCellX(r, i % BUB_COLS),
+            y = bubCellY(r, before.descents);
+          const u = progress((k - 0.025 * (i % 12)) * 5);
+          ctx.save();
+          ctx.globalAlpha = 1 - u;
+          blitBubble(ctx, colour, x, y, BUB_R, seaDeviceScale(ctx));
+          ctx.strokeStyle = "#FFF4C4";
+          ctx.beginPath();
+          ctx.arc(x, y, 16 + 32 * u, 0, 7);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+      // Celebrate the last two treasures earned, even when the last shot freed neither.
+      const count = Math.min(2, state.chests ?? 0);
+      for (let j = 0; j < count; j++) {
+        const x = 195 + (j - (count - 1) / 2) * 100,
+          y = 95 + 100 * progress((k - 0.16) * 3) ** 2 + j * 34;
+        openChest(ctx, x, y, 60, progress((k - 0.42) * 6), progress((k - 0.5) * 5));
+        if (!reducedMotion())
+          for (let i = 0; i < 9; i++) {
+            const q = progress((k - 0.5 - i * 0.021) * 3.3);
+            if (q === 1) continue;
+            ctx.fillStyle = "#FFDA56";
+            ctx.beginPath();
+            ctx.arc(x + (292 - x) * q + Math.sin(i * 4) * 38 * Math.sin(q * Math.PI), y + (48 - y) * q, 5, 0, 7);
+            ctx.fill();
+          }
+      }
+    } else {
+      state.grid.forEach((v, i) => {
+        if (!v) return;
+        const r = Math.floor(i / BUB_COLS),
+          x = bubCellX(r, i % BUB_COLS),
+          y = bubCellY(r, state.descents);
+        const u = progress((k - (1 - y / state.danger!) * 0.78) * 5);
+        if (!u) return;
+        ctx.save();
+        ctx.filter = `grayscale(${u}) brightness(${1 - 0.34 * u})`;
+        blitBubble(ctx, v, x, y, BUB_R, seaDeviceScale(ctx));
+        ctx.restore();
+      });
+    }
+    if (state.dead && !state.cleared && k > 0.22) {
+      ctx.font = "800 16px Archivo,sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#341528";
+      ctx.fillStyle = "#FF7891";
+      ctx.strokeText("The reef reached the line", 195, state.danger + 6);
+      ctx.fillText("The reef reached the line", 195, state.danger + 6);
+    }
+    ctx.restore();
+    banked(
+      ctx,
+      size,
+      ms,
+      state.cleared,
+      state.cleared ? "Reef cleared" : state.dead ? "The reef reached the line" : "Time up",
+      `${cleared} / ${start} bubbles · ${state.chests ?? 0} treasures · ${state.combos ?? 0} combos`,
+    );
+    return;
+  }
   const pct = Math.max(0, Math.min(100, Math.round((100 * cleared) / start)));
   drawFinishPlaque(
     ctx,
@@ -977,8 +1237,8 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   // Water, margin rock and coral are one cached layer; rays, drifting bubbles and kelp move over it.
   const margin = X(BUB_WALL);
   const floor = size.height;
-  seaLayer(ctx, "bubble-reef-a3", size.width, size.height, dpr, (c) => paintReef(c, size.width, size.height, margin, sy));
-  bubbleRays(ctx, size.width, size.height, t);
+  if(state.worldH!==BUB_LAGOON_H) seaLayer(ctx, "bubble-reef-a3", size.width, size.height, dpr, (c) => paintReef(c, size.width, size.height, margin, sy));
+  if(state.worldH!==BUB_LAGOON_H) bubbleRays(ctx, size.width, size.height, t);
   bubbleDrift(ctx, size.width, size.height, t);
 
   // Rising background bubbles (margins and open water, behind everything).
@@ -1002,85 +1262,89 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   seaKelp(ctx, size.width * 0.93, sand, 44 * sy, Math.max(2, 2.6 * rs), 3.4);
 
   // Rock ledge from the top down to the sim ceiling line: shaded stone, a lit lip, pebbles and barnacles.
-  const ceiling = Y(BUB_TOP + state.descents * BUB_ROW_H);
-  const bumps = 14;
-  const lip: [number, number][] = [];
-  for (let i = bumps; i >= 0; i--) lip.push([(i / bumps) * size.width, ceiling - (((i * 53) % 7) / 7) * Y(5)]);
-  const rock = ctx.createLinearGradient(0, 0, 0, ceiling);
-  rock.addColorStop(0, "#1C2028");
-  rock.addColorStop(0.75, "#2A2F38");
-  rock.addColorStop(1, "#353B46");
-  ctx.fillStyle = rock;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(size.width, 0);
-  ctx.lineTo(size.width, ceiling);
-  for (const [x, y] of lip) ctx.lineTo(x, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#3B424D";
-  for (let i = 0; i < 9; i++) {
-    const x = ((i * 0.13 + 0.05) % 1) * size.width;
-    const y = (((i * 41) % 10) / 10) * Math.max(2, ceiling - Y(10)) + Y(4);
+  const ceiling = Y(BUB_TOP + (state.danger && state.cleared ? 0 : state.descents * BUB_ROW_H));
+  if(state.worldH===BUB_LAGOON_H){
+    greyCeiling(ctx, ceiling);
+  }else{
+    const bumps = 14;
+    const lip: [number, number][] = [];
+    for (let i = bumps; i >= 0; i--) lip.push([(i / bumps) * size.width, ceiling - (((i * 53) % 7) / 7) * Y(5)]);
+    const rock = ctx.createLinearGradient(0, 0, 0, ceiling);
+    rock.addColorStop(0, "#1C2028");
+    rock.addColorStop(0.75, "#2A2F38");
+    rock.addColorStop(1, "#353B46");
+    ctx.fillStyle = rock;
     ctx.beginPath();
-    ctx.ellipse(x, y, X(14), Y(5), 0, 0, Math.PI * 2);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(size.width, 0);
+    ctx.lineTo(size.width, ceiling);
+    for (const [x, y] of lip) ctx.lineTo(x, y);
+    ctx.closePath();
     ctx.fill();
-  }
-  ctx.fillStyle = "rgba(120,140,160,0.18)";
-  for (let i = 0; i < 9; i++) {
-    const x = ((i * 0.13 + 0.05) % 1) * size.width;
-    const y = (((i * 41) % 10) / 10) * Math.max(2, ceiling - Y(10)) + Y(4);
+    ctx.fillStyle = "#3B424D";
+    for (let i = 0; i < 9; i++) {
+      const x = ((i * 0.13 + 0.05) % 1) * size.width;
+      const y = (((i * 41) % 10) / 10) * Math.max(2, ceiling - Y(10)) + Y(4);
+      ctx.beginPath();
+      ctx.ellipse(x, y, X(14), Y(5), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(120,140,160,0.18)";
+    for (let i = 0; i < 9; i++) {
+      const x = ((i * 0.13 + 0.05) % 1) * size.width;
+      const y = (((i * 41) % 10) / 10) * Math.max(2, ceiling - Y(10)) + Y(4);
+      ctx.beginPath();
+      ctx.ellipse(x - X(3), y - Y(1.5), X(8), Y(2), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Barnacles hanging just above the lip (inside the rock, never below the ceiling).
+    ctx.fillStyle = "#C9C2B0";
+    for (let i = 0; i < 12; i++) {
+      const x = ((i * 37 + 11) % 97) / 97 * size.width;
+      const y = ceiling - Y(9) - ((i * 5) % 4) * Y(2);
+      if (y < Y(4)) continue;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(1, 2.2 * rs), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Strata: a few darker seams across the stone.
+    ctx.strokeStyle = "rgba(8,10,16,0.35)";
+    ctx.lineWidth = Math.max(0.8, rs);
+    for (let i = 0; i < 3; i++) {
+      const y = ((i + 1) / 4) * Math.max(4, ceiling - Y(12));
+      if (y < Y(3)) continue;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let k = 1; k <= 6; k++) ctx.lineTo((k / 6) * size.width, y + (((k * 29 + i * 13) % 7) - 3) * rs);
+      ctx.stroke();
+    }
+    // Polish A3: the lip lit from below by the water's glow: a soft light band inside the rock, then a bright edge.
+    const glowH = Y(12);
+    const lit = ctx.createLinearGradient(0, ceiling - glowH, 0, ceiling);
+    lit.addColorStop(0, "rgba(110,190,235,0)");
+    lit.addColorStop(1, "rgba(110,190,235,0.28)");
+    ctx.fillStyle = lit;
     ctx.beginPath();
-    ctx.ellipse(x - X(3), y - Y(1.5), X(8), Y(2), 0, 0, Math.PI * 2);
+    ctx.moveTo(0, ceiling - glowH);
+    ctx.lineTo(size.width, ceiling - glowH);
+    for (const [x, y] of lip) ctx.lineTo(x, y);
+    ctx.closePath();
     ctx.fill();
-  }
-  // Barnacles hanging just above the lip (inside the rock, never below the ceiling).
-  ctx.fillStyle = "#C9C2B0";
-  for (let i = 0; i < 12; i++) {
-    const x = ((i * 37 + 11) % 97) / 97 * size.width;
-    const y = ceiling - Y(9) - ((i * 5) % 4) * Y(2);
-    if (y < Y(4)) continue;
-    ctx.globalAlpha = 0.55;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(120,200,240,0.28)";
+    ctx.lineWidth = Math.max(2, 3.5 * rs);
     ctx.beginPath();
-    ctx.arc(x, y, Math.max(1, 2.2 * rs), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  // Strata: a few darker seams across the stone.
-  ctx.strokeStyle = "rgba(8,10,16,0.35)";
-  ctx.lineWidth = Math.max(0.8, rs);
-  for (let i = 0; i < 3; i++) {
-    const y = ((i + 1) / 4) * Math.max(4, ceiling - Y(12));
-    if (y < Y(3)) continue;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    for (let k = 1; k <= 6; k++) ctx.lineTo((k / 6) * size.width, y + (((k * 29 + i * 13) % 7) - 3) * rs);
+    lip.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - 1.5 * rs) : ctx.moveTo(x, y - 1.5 * rs)));
     ctx.stroke();
-  }
-  // Polish A3: the lip lit from below by the water's glow: a soft light band inside the rock, then a bright edge.
-  const glowH = Y(12);
-  const lit = ctx.createLinearGradient(0, ceiling - glowH, 0, ceiling);
-  lit.addColorStop(0, "rgba(110,190,235,0)");
-  lit.addColorStop(1, "rgba(110,190,235,0.28)");
-  ctx.fillStyle = lit;
-  ctx.beginPath();
-  ctx.moveTo(0, ceiling - glowH);
-  ctx.lineTo(size.width, ceiling - glowH);
-  for (const [x, y] of lip) ctx.lineTo(x, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(120,200,240,0.28)";
-  ctx.lineWidth = Math.max(2, 3.5 * rs);
-  ctx.beginPath();
-  lip.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - 1.5 * rs) : ctx.moveTo(x, y - 1.5 * rs)));
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(210,240,255,0.7)";
-  ctx.lineWidth = Math.max(1, 1.3 * rs);
-  ctx.beginPath();
-  lip.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - 1) : ctx.moveTo(x, y - 1)));
-  ctx.stroke();
+    ctx.strokeStyle = "rgba(210,240,255,0.7)";
+    ctx.lineWidth = Math.max(1, 1.3 * rs);
+    ctx.beginPath();
+    lip.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - 1) : ctx.moveTo(x, y - 1)));
+    ctx.stroke();
 
+  }
   // The Strategy overhaul, stage 2 (display only; the kit's variants): a shot that sticks without popping squashes for a
   // moment; the reef rumbles as it shifts down; the warning line flashes once the reef's lowest row is near it.
   const fxm = fxMemory(ctx, "bubble-strategy", state.tick, () => ({ tick: -1, grid: [] as number[], flight: 0, descents: state.descents, stuck: -1, stuckTick: -1000, rumbleTick: -1000 }));
@@ -1100,10 +1364,25 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   }
   const rumble = fxAmount(strategyFx("drop"));
   const rumbleAge = state.tick - fxm.rumbleTick;
-  const shakeX = rumble && rumbleAge < 16 ? Math.sin(rumbleAge * 2.4) * 1.5 * rumble * (1 - rumbleAge / 16) * rs : 0;
+  const shakeX = state.worldH!==BUB_LAGOON_H && rumble && rumbleAge < 16 ? Math.sin(rumbleAge * 2.4) * 1.5 * rumble * (1 - rumbleAge / 16) * rs : 0;
   const near = bubbleNearLine(state);
   const warnOn = near && (strategyFx("nearMiss") === "reduced" || Math.floor(state.tick / 15) % 2 === 0);
 
+  if (state.danger) {
+    const y=Y(state.danger);
+    ctx.save();
+    const band=ctx.createLinearGradient(0,y,0,y+26*rs);
+    band.addColorStop(0,warnOn?"rgba(255,59,92,.46)":"rgba(255,59,92,.18)");
+    band.addColorStop(1,"rgba(255,59,92,0)");
+    ctx.fillStyle=band;ctx.fillRect(0,y,size.width,26*rs);
+    ctx.strokeStyle=warnOn?"#FF8092":"#FF536A";ctx.lineWidth=(near?4:2.5)*rs;
+    ctx.setLineDash([10*rs,7*rs]);ctx.lineDashOffset=reducedMotion()?0:-state.tick/4;
+    ctx.beginPath();ctx.moveTo(14*rs,y);ctx.lineTo(size.width-14*rs,y);ctx.stroke();
+    for(const x of (state.worldH===BUB_LAGOON_H?[30,360]:[7*rs,size.width-7*rs])){
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle="#FF3B5C";ctx.fillRect(-4,-4,8,8);ctx.restore();
+    }
+    ctx.restore();
+  }else {
   // Shooter line, faint (red, flashing, while the reef is close).
   ctx.strokeStyle = warnOn ? "rgba(255,92,80,0.85)" : "rgba(245,197,66,0.28)";
   ctx.setLineDash([6 * rs, 6 * rs]);
@@ -1115,8 +1394,9 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   ctx.stroke();
   ctx.setLineDash([]);
 
+  }
   // Field.
-  const radius = (BUB_R - 1) * rs;
+  const radius = (state.danger ? BUB_R : BUB_R-1) * rs;
   const squash = fxAmount(strategyFx("drop"));
   for (let row = 0; row < bubRowsOf(state.grid); row++) {
     for (let col = 0; col < bubRowCols(row); col++) {
@@ -1124,7 +1404,7 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
       const value = state.grid[index]!;
       if (!value) continue;
       const age = state.tick - fxm.stuckTick;
-      if (index === fxm.stuck && squash && age < 10) {
+      if (state.worldH!==BUB_LAGOON_H && index === fxm.stuck && squash && age < 10) {
         // Squashed flat against what it hit, springing back: at most 10 % wider (inside the arcade bounds rule).
         const k = 0.1 * squash * (1 - age / 10);
         const cx = X(bubCellX(row, col)) + shakeX, cy = Y(bubCellY(row, state.descents));
@@ -1297,6 +1577,14 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   // Diver's bubble gun: riveted brass base and the brass cradle ring.
   const gx = X(BUB_SHOOTER_X);
   const gy = Y(BUB_SHOOTER_Y);
+  if (state.danger) {
+    ctx.save();ctx.translate(gx,gy);ctx.scale(rs,rs);
+    powerArc(ctx,state.flightColour?(state.boost??0)+1:0,0);
+    ctx.fillStyle="rgba(4,16,28,.65)";ctx.beginPath();ctx.arc(71,12,15,0,7);ctx.fill();ctx.restore();
+    const holding=bubNextColour(state,0), next=bubNextColour(state,1);
+    if(holding)blitBubble(ctx,holding,gx,gy,radius,dpr,1,loadedHeading(state,holding));
+    if(next)blitBubble(ctx,next,gx+71*rs,gy+12*rs,10.5*rs,dpr,1,loadedHeading(state,next));
+  } else {
   ctx.fillStyle = SEA_BRASS_DARK;
   ctx.beginPath();
   ctx.roundRect(gx - 26 * rs, gy + 12 * sy, 52 * rs, 14 * sy, 5 * rs);
@@ -1349,6 +1637,7 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
     if (value) blitBubble(ctx, value, gx + (30 + ahead * 20 - 6) * rs, qy, 8 * rs, dpr, 1, loadedHeading(state, value));
   }
 
+  }
   // bubbleRev 4: the Torpedo's wake (a fading trail of fizz along the path it drilled), then the
   // Torpedo itself turned to the way it travels.
   const drillingNow = state.lineRev !== undefined && state.flightColour === BUB_LINE;
@@ -1410,10 +1699,14 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   // HUD on the rock (3 Nov 2026 polish, display only): the shared pills, "Popped n" the main count top left; bubbleRev 8+
   // adds the treasure tally top right and, under "Popped", the pop streak once it is a combo (a gold pill).
   const pillH = 26 * rs;
+  if(state.danger){
+    if(state.worldH!==BUB_LAGOON_H) strategyStats(ctx,size.width,[["Bubbles",`${bubStdCleared(state)} / ${state.startCount}`],["Treasure",`${state.chests??0} / ${BUB_V8_CHESTS}`]]);
+  }else{
   successHud(ctx,'bubble',state.tick,X(10),Y(6),()=>{drawHudPill(ctx, X(10), Y(6), "Popped", String(state.popped), { h: pillH });});
   if (state.reef) {
     drawChestTally(ctx, state, X(BUB_WORLD_W - 10), Y(6), pillH, rs, dpr);
     if ((state.streak ?? 0) >= 2) drawHudPill(ctx, X(10), Y(6) + pillH + HUD_PILL_GAP * rs, "Combo", `×${state.streak}`, { h: 22 * rs, gold: true });
+  }
   }
   const pop=m.fx[m.fx.length-1];
   successFrame(ctx,{id:'bubble',tick:state.tick,count:state.popped,colour:SEA_GOLD,width:size.width,height:size.height,point:{x:X(pop?.x??BUB_SHOOTER_X),y:Y(pop?.y??BUB_TOP),shape:'fish'},hud:{x:X(14),y:Y(8),text:`Popped ${state.popped}`}});
@@ -1430,6 +1723,11 @@ export function drawBubbleAimTrail(
   state: BubState,
 ): void {
   if (!shot || state.flightColour !== 0) return;
+  const lagoon=state.worldH===BUB_LAGOON_H;
+  if (lagoon) {
+    ctx.save();lagoonCamera(ctx,size);
+    size={width:BUB_WORLD_W,height:BUB_LAGOON_H};
+  }
   // bubbleRev 12: the fast-shot level (0–2) the drag would send, shown as chevrons over the gun and a warmer trail.
   const fast = Math.max(0, Math.min(2, shot.fast ?? 0));
   const BUB_WORLD_H = bubWorldH(state);
@@ -1450,7 +1748,21 @@ export function drawBubbleAimTrail(
   ctx.strokeStyle = "rgba(255,255,255,0.7)";
   ctx.lineWidth = Math.max(0.8, rs);
   const stepLen = Math.hypot(vx, vy);
-  if (fast > 0) drawFastChevrons(ctx, BUB_SHOOTER_X * sx, (BUB_SHOOTER_Y - BUB_R - 12) * sy, rs, fast);
+  if(state.danger){
+    ctx.save();ctx.translate(x*sx,y*sy);ctx.scale(rs,rs);
+    powerArc(ctx,fast+1,.5);
+    ctx.fillStyle=STEP_COL[fast]!;ctx.textAlign="center";ctx.font="800 16px Archivo,sans-serif";
+    const speed = fast ? `Fast ×${fast + 1}` : "Normal";
+    // Keep the small multiplier legible against foreground plants in the intro.
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(4,16,34,0.85)";
+    ctx.strokeText(speed, LAGOON_SPEED_X, 5);
+    ctx.fillText(speed, LAGOON_SPEED_X, 5);
+    ctx.restore();
+    const value=bubNextColour(state,0);
+    if(value)blitBubble(ctx,value,x*sx,y*sy,BUB_R*rs,seaDeviceScale(ctx),1,loadedHeading(state,value));
+  }else if (fast > 0) drawFastChevrons(ctx, BUB_SHOOTER_X * sx, (BUB_SHOOTER_Y - BUB_R - 12) * sy, rs, fast);
   // Levels (stage 3, display only): the trail's reach. Normal (no `trail`) draws it as before; Easy shows two bounces,
   // Hard one (each ends where the shot next meets a wall), Expert a short trail from the gun.
   const reach = state.trail;
@@ -1470,6 +1782,8 @@ export function drawBubbleAimTrail(
     if (reach !== undefined && reach > 0 && bounces > reach) break;
     if (reach === 0 && travelled >= BUB_SHORT_TRAIL_PX) break;
     travelled += stepLen;
+    if (lagoon && y <= bubCellY(0, state.descents)) break;
+    if(state.danger && (y<BUB_TOP || travelled<32))continue;
     if (travelled >= next) {
       next += 11;
       const r = Math.max(1.2, (2.6 - i * 0.004) * rs);
@@ -1480,6 +1794,7 @@ export function drawBubbleAimTrail(
     }
   }
   ctx.restore();
+  if(lagoon)ctx.restore();
 }
 
 /** bubbleRev 12: one champagne-gold chevron per fast-shot level, stacked over the gun (display only). */
@@ -1501,3 +1816,150 @@ function drawFastChevrons(ctx: CanvasRenderingContext2D, cx: number, cy: number,
 }
 
 export const bubbleArtGame = { ...bubbleGame, draw: drawBubbleArt };
+
+  const STEP_COL = ["#22E4FF", "#E2C07A", "#FFD45E"];
+function powerArc(ctx: CanvasRenderingContext2D, step: number, glow: number) {
+  const GUN = { x: 0, y: 0 },
+    D = 34,
+    reduced = reducedMotion();
+  ctx.save();
+  const { x, y } = GUN,
+    R = D * 1.48;
+  /* the power arc: three steps over the barrel, filling as the drag lengthens */
+  const a0 = Math.PI * 1.08,
+    a1 = Math.PI * 1.92,
+    gap = 0.06,
+    span = (a1 - a0 - gap * 2) / 3;
+  for (let i = 0; i < 3; i++) {
+    const s = a0 + i * (span + gap),
+      on = step > i;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(4,16,28,0.75)";
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.arc(x, y, R, s, s + span);
+    ctx.stroke();
+    if (on) {
+      ctx.save();
+      if (i === 2 && !reduced) {
+        ctx.shadowColor = STEP_COL[2]!;
+        ctx.shadowBlur = 12 + 6 * glow;
+      }
+      ctx.strokeStyle = STEP_COL[i]!;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(x, y, R, s, s + span);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = "rgba(180,210,230,0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, R, s, s + span);
+      ctx.stroke();
+    }
+  }
+  /* step labels at the arc's ends and middle */
+  ctx.font = "800 13px Archivo, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ["1×", "2×", "3×"].forEach((l, i) => {
+    const a = a0 + i * (span + gap) + span / 2,
+      lx = x + Math.cos(a) * (R + 17),
+      ly = y + Math.sin(a) * (R + 17);
+    ctx.fillStyle = step > i ? STEP_COL[i]! : "rgba(200,220,235,0.55)";
+    ctx.fillText(l, lx, ly);
+  });
+  /* the launcher: a brass ring in a shell cradle */
+  const sh = ctx.createRadialGradient(x - 6, y - 8, 2, x, y, D * 0.95);
+  sh.addColorStop(0, "#f4d9a4");
+  sh.addColorStop(0.6, "#b88a45");
+  sh.addColorStop(1, "#5c3e18");
+  ctx.fillStyle = sh;
+  ctx.beginPath();
+  ctx.arc(x, y, D * 0.91, 0, 7);
+  ctx.fill();
+  ctx.fillStyle = "#0a2236";
+  ctx.beginPath();
+  ctx.arc(x, y, D * 0.62, 0, 7);
+  ctx.fill();
+  ctx.restore();
+}
+function openChest(ctx: CanvasRenderingContext2D, x: number, y: number, z: number, open: number, glow: number) {
+  const w = z * 1.0,
+    h = z * 0.58;
+  ctx.save();
+  ctx.translate(x, y);
+  if (glow > 0) {
+    // light pouring up out of the open chest
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const bm = ctx.createLinearGradient(0, -h * 0.2, 0, -z * 2.6);
+    bm.addColorStop(0, `rgba(255,226,141,${0.74 * glow})`);
+    bm.addColorStop(1, "rgba(255,220,120,0)");
+    ctx.fillStyle = bm;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.42, -h * 0.15);
+    ctx.lineTo(w * 0.42, -h * 0.15);
+    ctx.lineTo(w * 0.95, -z * 2.6);
+    ctx.lineTo(-w * 0.95, -z * 2.6);
+    ctx.fill();
+    ctx.restore();
+  }
+  /* the box */
+  const wood = ctx.createLinearGradient(0, -h * 0.2, 0, h * 0.6);
+  wood.addColorStop(0, "#9a5a2a");
+  wood.addColorStop(1, "#5a2f14");
+  ctx.fillStyle = wood;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h * 0.15, w, h * 0.75, 4);
+  ctx.fill();
+  if (open > 0) {
+    const inner = ctx.createLinearGradient(0, -h * 0.2, 0, h * 0.1);
+    inner.addColorStop(0, "#fff1b0");
+    inner.addColorStop(1, "#e0a23a");
+    ctx.fillStyle = inner;
+    ctx.fillRect(-w * 0.44, -h * 0.17, w * 0.88, h * 0.16 * open + 2);
+  }
+  ctx.fillStyle = "#e8b54a";
+  ctx.fillRect(-w / 2, h * 0.12, w, h * 0.09);
+  ctx.fillRect(-w * 0.3, -h * 0.15, w * 0.08, h * 0.75);
+  ctx.fillRect(w * 0.22, -h * 0.15, w * 0.08, h * 0.75);
+  /* the lid, hinged at the back */
+  if (open > 0) {
+    // a heap of gold showing inside
+    for (let i = 0; i < 7; i++) {
+      const cx = -w * 0.33 + i * w * 0.11,
+        cy = -h * 0.2 - Math.sin(i * 1.3) * 3 * open;
+      const g2 = ctx.createRadialGradient(cx - 1, cy - 1, 0, cx, cy, 5);
+      g2.addColorStop(0, "#fff4c4");
+      g2.addColorStop(1, "#d79a26");
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5, 0, 7);
+      ctx.fill();
+    }
+  }
+  ctx.save();
+  ctx.translate(-w * 0.04 * open, -h * 0.15 - h * 0.5 * open);
+  ctx.rotate(-0.38 * open);
+  const lid = ctx.createLinearGradient(0, -h * 0.5, 0, 0);
+  lid.addColorStop(0, "#b8723a");
+  lid.addColorStop(1, "#6e3a18");
+  ctx.fillStyle = lid;
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, 0);
+  ctx.lineTo(-w / 2, -h * 0.28);
+  ctx.quadraticCurveTo(0, -h * 0.62, w / 2, -h * 0.28);
+  ctx.lineTo(w / 2, 0);
+  ctx.fill();
+  ctx.fillStyle = "#e8b54a";
+  ctx.fillRect(-w * 0.3, -h * 0.5, w * 0.08, h * 0.5);
+  ctx.fillRect(w * 0.22, -h * 0.5, w * 0.08, h * 0.5);
+  ctx.restore();
+  ctx.fillStyle = "#ffd76a";
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.07, -h * 0.2, w * 0.14, h * 0.2, 2);
+  ctx.fill();
+  ctx.restore();
+}

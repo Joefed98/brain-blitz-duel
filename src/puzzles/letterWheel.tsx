@@ -7,12 +7,21 @@ import { useStageState } from "@/lib/duel/stageState";
 import { LETTERWHEEL_TIME_MS, type LetterWheelPuzzleData, type LetterWheelSlot } from "@/lib/duel/types";
 import { prefersReducedMotion } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
-import { Shuffle, X } from "lucide-react";
+import { Check, Shuffle, X } from "lucide-react";
 import { shuffleLetterOrder } from "@/components/puzzles/letterShuffle";
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
 import { fx } from "@/lib/fx";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
+import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { effectCue, flyFrom, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx";
+
+/** The redesign: the docked wheel's size (px) and the grown wheel's largest. */
+const LW_PUCK = 112;
+/** The docked wheel with the frame's figure row (Joe's Word gallery, final round). */
+const LW_PUCK_ROW = 160;
+const LW_WHEEL_MAX = 300;
 
 /** Stage 2 effects: a note a letter while tracing, rising. */
 const LW_TRACE_CUES = ["letterwheel.trace1", "letterwheel.trace2", "letterwheel.trace3", "letterwheel.trace4", "letterwheel.trace5", "letterwheel.trace6", "letterwheel.trace7", "letterwheel.trace8"] as const;
@@ -38,7 +47,11 @@ export function Crossword({
   missed,
   cellPx,
   art = false,
+  sideways = false,
 }: {
+  /** The redesign (14 Dec 2026): a board wider than tall is drawn on its side (across words read down). Display only:
+      every square keeps its own cell id, so slots, answers and grading are unchanged. */
+  sideways?: boolean;
   /** The Word overhaul's rendered wells and tiles (the live stage, the intro and wheelRev 5's reveal; older reveals as before). */
   art?: boolean;
   cols: number;
@@ -52,13 +65,19 @@ export function Crossword({
   cellPx?: CellSize;
 }) {
   const used = new Set(slots.flatMap((s) => lwSlotCells(s, cols)));
+  const across = sideways ? rows : cols;
+  const down = sideways ? cols : rows;
+  // On its side, cell (r, c) is drawn at row c, column r.
+  const place = (cell: number): CSSProperties | undefined =>
+    sideways ? { gridRow: (cell % cols) + 1, gridColumn: Math.floor(cell / cols) + 1 } : undefined;
   return (
     <div
       className="grid h-full w-full"
-      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gap: 2 }}
+      data-lw-sideways={sideways ? "" : undefined}
+      style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${down}, minmax(0, 1fr))`, gap: 2 }}
     >
       {Array.from({ length: cols * rows }, (_, cell) => {
-        if (!used.has(cell)) return <div key={cell} />;
+        if (!used.has(cell)) return <div key={cell} style={place(cell)} />;
         const ch = letters.get(cell);
         const miss = missed?.get(cell);
         return (
@@ -71,7 +90,7 @@ export function Crossword({
             className={`word-letter-tile flex items-center justify-center rounded-sm font-mono font-bold ${
               ch ? "bg-primary text-primary-foreground" : miss ? "bg-card text-muted-foreground ring-1 ring-inset ring-destructive" : "bg-card"
             }`}
-            style={{ fontSize: typeof cellPx === "string" ? `calc(${cellPx} * 0.6)` : cellPx ? cellPx * 0.6 : "clamp(12px, 8cqmin, 24px)" }}
+            style={{ fontSize: typeof cellPx === "string" ? `calc(${cellPx} * 0.6)` : cellPx ? cellPx * 0.6 : "clamp(12px, 8cqmin, 24px)", ...place(cell) }}
           >
             {ch ?? miss ?? ""}
           </div>
@@ -166,7 +185,7 @@ export function Wheel({
   const end = (e?: { clientX: number; clientY: number; type?: string }) => {
     if (!down.current) return;
     down.current = false;
-    if (dragging.current && (e?.type === "pointercancel" || (e && outside(e.clientX, e.clientY)))) onCancel?.();
+    if (e?.type === "pointercancel" || (dragging.current && e && outside(e.clientX, e.clientY))) onCancel?.();
     else if (dragging.current) onRelease?.();
     else if (startIndex.current !== null) onTap?.(startIndex.current);
     live.current = [];
@@ -320,6 +339,10 @@ export function letterWheelVerdictSound(
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }: PuzzleStageProps) {
   const lockedNow = useRef(locked);
   lockedNow.current = locked;
+  useEffect(() => {
+    lockedNow.current = locked;
+    return () => { lockedNow.current = true; };
+  }, [locked]);
   const data: LetterWheelPuzzleData | null = puzzle.type === "letterwheel" ? puzzle : null;
   const key = stateKey ?? "letterwheel";
   const [filled, setFilled] = useStageState<(string | undefined)[]>(key, "lwFilled", () => []);
@@ -373,6 +396,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
 
   // Crossword complete: the wheel spins once, then the crossword lights corner to corner (display only).
   useWordFinish(slotCount > 0 && filledCount >= slotCount, () => {
+    // The redesign: on the puzzle frame the board's own finish lights every word one by one (useWordBoardFinish).
+    if (frameFinishes()) return;
     wordCue("letterwheel.finish");
     effectCue("letterwheel.spin");
     const root = stageRef.current;
@@ -415,8 +440,61 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     return true;
   });
 
+  // The redesign (Joe's Word gallery, final round, 14 Dec 2026): the crossword takes the space and the wheel docks as a
+  // small puck in the controls row while you read; touch it and it grows under your thumb to trace, then docks again.
+  // The wheel hit-tests in its own drawn box, so every letter is where its disc is drawn at any size. Display only.
+  const [grown, setGrown] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [wheelPx, setWheelPx] = useState(LW_WHEEL_MAX);
+  useBeforePaint(() => {
+    const node = stageRef.current;
+    if (!node) return;
+    const measure = () => {
+      setCompact(node.clientHeight < 540);
+      setWheelPx(Math.max(LW_PUCK_ROW + 40, Math.min(LW_WHEEL_MAX, node.clientWidth - 32, node.clientHeight * 0.55)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const tracing = useRef(false);
+  useEffect(() => {
+    if (path.length === 0 && !tracing.current) setGrown(false);
+  }, [path.length]);
+  // Words found of the crossword's words: the frame's big figure.
+  // The figure row (Joe's Word gallery, final round): crossword words filled at the left; the bonus jar's fill as a pill
+  // on the right (Misses joins it from the first miss past none), so the row under the crossword keeps only the trace.
+  const frameOn = usePuzzleFrameOn();
+  const figureShown = useFrameFigure(
+    data
+      ? {
+          layout: "row",
+          value: filledCount,
+          of: slotCount,
+          unit: "words",
+          side: [
+            ...(usesLog && misses > 0 ? [{ label: misses === 1 ? "Miss" : "Misses", value: misses, ...(misses > lwFreeMissesOf(data) ? { tone: "warn" as const } : {}) }] : []),
+            ...(usesJar ? [{ icon: "/word-art/jar-coins.webp", value: `${Math.min(jarDrops, jarSize)}/${jarSize}` }] : []),
+          ],
+        }
+      : null,
+  );
+  // Measure independently of the counter visibility. Keep the smaller dock on short phones so the crossword retains its height.
+  const puck = frameOn ? (compact ? 126 : 174) : LW_PUCK;
+  // The finish on the board: a win lights every word gold one by one; at the buzzer the words not found are marked in
+  // the loss colour, word by word (their letters show on the reveal).
+  const latestFilled = useRef(filled);
+  latestFilled.current = filled;
+  const slotEls = (i: number) => (data ? lwSlotCells(data.slots[i]!, data.cols).map((c) => stageRef.current?.querySelector(`[data-lw-cell="${c}"]`)) : []);
+  useWordBoardFinish({
+    win: () => (data ? data.slots.map((_, i) => slotEls(i)) : null),
+    loss: () => (data ? data.slots.flatMap((_, i) => (latestFilled.current[i] ? [] : [slotEls(i)])) : null),
+  });
+
   if (!data) return null;
   const done = locked || filledCount >= slotCount;
+  const sideways = data.cols > data.rows;
   const current = path.map((i) => wheel[i]).join("");
 
   const tapLetter = (i: number) => {
@@ -432,6 +510,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const clear = () => setPath([]);
 
   const release = () => {
+    if (submitted.current || lockedNow.current) return;
     const word = path.map((i) => wheel[i]).join("");
     setPath([]);
     if (word.length >= 3 && checkWord && usesLog && log.length < LW_MAX_TRACES) setLog((l) => [...l, word]);
@@ -443,6 +522,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       return;
     }
     void checkWord(word, words).then((v) => {
+      if (submitted.current || lockedNow.current) return;
       // Game review fix (15 Nov 2026): the checks are silent in FeedbackStage (silentWordChecks); each trace plays its
       // one sound here (letterWheelVerdictSound): a bonus word is a positive sound, never `wrong`.
       const sound = letterWheelVerdictSound(v, usesJar, bonus.includes(v.word.toUpperCase()));
@@ -474,7 +554,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         setBonus((b) => (b.includes(word) ? b : [...b, word]));
         setFlash(`Bonus · ${word}`);
         setTimeout(() => setFlash(null), 900);
-        jarPulse(jarRef.current);
+        // In the figure row the jar is the figure's pill (the row's own jar is hidden), so that pill pulses.
+        jarPulse(figureShown ? (document.querySelector<HTMLElement>(".figure-side-item:has(.figure-side-icon)") ?? jarRef.current) : jarRef.current);
         // Stage 2: the bonus word drops into the jar with a coin plink.
         if (!lockedNow.current) wordFx("drop", null, "letterwheel.jar", { silent: true });
       } else if (v.reason === "Not in this puzzle") {
@@ -514,8 +595,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       ref={stageRef}
       data-polish="letterwheel"
       data-word-polish="letterwheel"
+      data-lw-docked=""
+      data-lw-row={frameOn ? "" : undefined}
       data-stage-column="1"
-      className="flex min-h-0 flex-1 flex-col items-center gap-1 py-1"
+      className="relative flex min-h-0 flex-1 flex-col items-center gap-1 py-1"
       // The bigger crosswords (up to 11 × 9) take height from the wheel: 180–240 px instead of 200–240 px.
       // Batch W (display only): past that the wheel grows into the height left empty, up to 340 px and 24 px
       // inside the stage's width, by 100cqh - 376 px (the crossword's 260 px plus 108 px of trace row, gaps and the 52 px
@@ -527,18 +610,34 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       // The Word overhaul (Joe, 15 Nov 2026): a bigger wheel than today's (180–224 px, up to 290 px on tall screens).
       style={{ "--lw-wheel": "max(clamp(180px, calc(100cqh - 400px), 224px), min(290px, calc(100cqw - 24px), calc(100cqh - 450px)))" } as CSSProperties}
     >
-      <div data-arena-part="letterwheel-board" data-word-first="" className="flex min-h-0 w-full flex-[7] items-center justify-center" style={{ containerType: "size" }}>
+      <div data-arena-part="letterwheel-board" data-word-first=""
+        // In the puzzle frame the crossword is the board the frame centres and lays the figure slot above (the wheel's
+        // dock, the stage's other arena, sits in the controls row); elsewhere it is drawn as before.
+        data-game-arena={frameOn ? "board" : undefined}
+        className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
         <div
           style={{
-            width: `min(400px, 100cqw, calc(100cqh * ${data.cols / data.rows}))`,
-            aspectRatio: `${data.cols} / ${data.rows}`,
+            width: `min(100cqw, calc(121cqh * ${(sideways ? data.rows : data.cols) / (sideways ? data.cols : data.rows)}))`,
+            height: `min(100cqh - 4px, calc(124cqw * ${(sideways ? data.cols : data.rows) / (sideways ? data.rows : data.cols)}))`,
             containerType: "size",
           }}
         >
-          <Crossword cols={data.cols} rows={data.rows} slots={data.slots} letters={letterMap(data.cols, data.slots, filled)} art />
+          <Crossword cols={data.cols} rows={data.rows} slots={data.slots} letters={letterMap(data.cols, data.slots, filled)} art sideways={sideways} />
         </div>
       </div>
-      <div data-arena-part="letterwheel-word" className="relative flex h-8 w-full shrink-0 items-center justify-center px-2 font-mono text-lg font-bold tracking-widest text-primary" aria-live="polite">
+      {/* While the wheel is grown, a soft shade over the lower crossword (display only). */}
+      <div aria-hidden="true" data-lw-shade={grown ? "" : undefined} className="lw-shade pointer-events-none absolute inset-x-0 bottom-0" />
+      <div data-game-controls="status" data-arena-part="letterwheel-word" className="relative flex h-8 w-full shrink-0 items-center justify-center px-2 font-mono text-lg font-bold tracking-widest text-primary" aria-live="polite">
+        <span data-lw-count="" className="absolute inset-y-0 left-2 flex items-center gap-1">
+          <span data-figure-twin="">
+            <HudPills testId="letterwheel" items={[{ id: "words", label: "Words", value: `${filledCount} / ${slotCount}`, tone: "gold" }]} />
+          </span>
+          {usesLog && misses > 0 ? (
+            <span data-lw-misses={misses} title={`${lwFreeMissesOf(data)} misses are free`}>
+              <HudPills testId="letterwheel-misses" items={[{ id: "misses", label: misses === 1 ? "Miss" : "Misses", value: misses, ...(misses > lwFreeMissesOf(data) ? { tone: "warn" as const } : {}) }]} />
+            </span>
+          ) : null}
+        </span>
         <span data-lw-flash={!current && flash ? (flash === "Not a word" ? "miss" : flash.startsWith("Bonus") ? "bonus" : "repeat") : undefined}>{current || flash || ""}</span>
         {usesJar ? (
           <div ref={jarRef} className="absolute inset-y-0 right-2 flex items-center">
@@ -550,32 +649,52 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
           <FoundWordMoment value={accepted} />
         </div>
       </div>
-      <div data-game-arena="letterwheel-wheel" className="flex min-h-[142px] w-full flex-[4] -translate-y-1 items-center justify-center" style={{ containerType: "size" }}>
-        <Wheel letters={wheel} order={order} path={path} onPath={setPath} onRelease={release} onCancel={clear} onTap={tapLetter} disabled={done} shake={shake} quietShake={quietShake} missed={missFlash} />
-      </div>
-      {/* Raised inside the Stage (pb-3) so the buttons sit clear of the screen's bottom edge. */}
-      <div data-game-controls="actions" data-word-controls-first="" className="grid w-full shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-2 pb-3 pt-2">
-        {/* 3 Nov 2026: the count and the misses as pills, one above the other. */}
-        <span data-lw-count="" className="flex h-11 min-w-0 flex-col items-start justify-center">
-          <HudPills testId="letterwheel" items={[{ id: "words", label: "Words", value: `${filledCount} / ${slotCount}`, tone: "gold" }]} />
-          {usesLog && misses > 0 ? (
-            <span data-lw-misses={misses} title={`${lwFreeMissesOf(data)} misses are free`}>
-              <HudPills testId="letterwheel-misses" items={[{ id: "misses", label: misses === 1 ? "Miss" : "Misses", value: misses, ...(misses > lwFreeMissesOf(data) ? { tone: "warn" as const } : {}) }]} />
-            </span>
-          ) : null}
-        </span>
-        <Button
-          type="button"
-          onClick={release}
-          disabled={done || current.length < 3}
-          data-wa-btn="gold"
-          className="h-11 min-w-28 px-6 font-mono text-base uppercase tracking-widest"
-        >
-          Submit
-        </Button>
-        <div className="flex items-center gap-2 justify-self-end">
-          <Button type="button" variant="outline" data-wa-btn="navy" className="h-11 w-11 p-0" title="Clear letters" aria-label="Clear letters" data-lw-clear="" disabled={done || path.length === 0} onClick={clear}><X className="h-5 w-5" /></Button>
-          <Button type="button" variant="outline" data-wa-btn="navy" className="h-11 w-11 p-0" title="Shuffle letters" aria-label="Shuffle letters" disabled={done} onClick={() => setOrder(previous => shuffleLetterOrder(previous))}><Shuffle className="h-5 w-5" /></Button>
+      {/* Raised inside the Stage (pb-3) so the controls sit clear of the screen's bottom edge. */}
+      <div data-game-controls="actions" data-word-controls-first="" className="grid w-full shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-2 pb-3 pt-1">
+        <div className="flex items-center justify-self-start">
+          <Button type="button" variant="outline" data-wa-btn="navy" className="h-11 w-11 p-0" title="Shuffle letters" aria-label="Shuffle letters" disabled={done || grown} onClick={() => setOrder(previous => shuffleLetterOrder(previous))}><Shuffle className="h-5 w-5" /></Button>
+        </div>
+        <div className="relative" style={{ width: puck, height: puck }}>
+          <div
+            data-game-arena="letterwheel-wheel"
+            data-lw-grown={grown ? "" : undefined}
+            className="lw-dock absolute bottom-0 left-1/2"
+            style={{ width: wheelPx, height: wheelPx, containerType: "size", "--lw-dock-scale": String(puck / wheelPx) } as CSSProperties}
+            onPointerDownCapture={() => {
+              if (done) return;
+              tracing.current = true;
+              if (!grown) effectCue("letterwheel.grow");
+              setGrown(true);
+            }}
+            onPointerUpCapture={() => {
+              tracing.current = false;
+            }}
+            onPointerCancelCapture={() => {
+              tracing.current = false;
+              setGrown(false);
+            }}
+          >
+            <Wheel letters={wheel} order={order} path={path} onPath={setPath} onRelease={release} onCancel={clear} onTap={tapLetter} disabled={done} shake={shake} quietShake={quietShake} missed={missFlash} />
+            {/* Spelled by taps: the word sits over the grown wheel, Submit in its centre and Clear at its corner (a traced
+                word goes in on release, as today). */}
+            {grown && path.length > 0 ? (
+              <>
+                <span className="lw-word" aria-hidden="true">{current}</span>
+                <Button
+                  type="button"
+                  aria-label="Submit"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={release}
+                  disabled={done || current.length < 3}
+                  data-wa-btn="gold"
+                  className="lw-submit h-12 w-12 rounded-full p-0"
+                >
+                  <Check className="h-6 w-6" />
+                </Button>
+                <Button type="button" variant="outline" data-wa-btn="navy" className="lw-clear h-11 w-11 p-0" title="Clear letters" aria-label="Clear letters" data-lw-clear="" onPointerDown={(e) => e.stopPropagation()} onClick={clear}><X className="h-5 w-5" /></Button>
+              </>
+            ) : null}
+          </div>
         </div>
       </div>
     </div>

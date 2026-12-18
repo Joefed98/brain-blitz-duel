@@ -45,6 +45,7 @@ import {
   boardLabel,
 } from "@/lib/leaderboards/boards";
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
+import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 
 import { AroundList, BoardList, BoardPodium, CardSheet, CategoryLead, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, podiumCount, useOpenCard } from "./BoardList";
 
@@ -192,6 +193,7 @@ export function RatingBoardsScreen({
   /** The Friends board's "Add friends" (the Friends screen). */
   onAddFriends?: () => void;
 }) {
+  const ratedOpen = useRatedPlayOpen();
   const [board, setBoard] = useState<RatingBoard>(initial?.board ?? "joulz");
   const [scope, setScope] = useState<BoardScope>(initial?.scope ?? (isAccount ? "friends" : "global"));
   const [period, setPeriod] = useState<BoardPeriod>(initial?.period ?? "season");
@@ -343,9 +345,11 @@ export function RatingBoardsScreen({
             heading={2}
             title="No ratings yet"
             body={
-              scope === "friends"
-                ? "Your friends’ ratings show here once you’ve played rated matches."
-                : "The board fills as rated matches are played."
+              !ratedOpen
+                ? "Rated play isn’t open yet. Ratings will show here once it is."
+                : scope === "friends"
+                  ? "Your friends’ ratings show here once you’ve played rated matches."
+                  : "The board fills as rated matches are played."
             }
           />
           {scope === "friends" ? <AddFriendsPanel onAddFriends={onAddFriends} /> : null}
@@ -431,6 +435,7 @@ export function CategoryBoards({
   isAccount: boolean;
   initial?: RatedCategory;
 }) {
+  const ratedOpen = useRatedPlayOpen();
   const [category, setCategory] = useState<RatedCategory>(initial);
   const [page, setPage] = useState<RatingBoardPage | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -473,7 +478,7 @@ export function CategoryBoards({
         <SkeletonPage label="Loading the board" rows={3} />
       ) : page.rows.length === 0 ? (
         <p className="lb-empty-line">
-          No ratings yet. The board fills as rated matches are played.
+          {ratedOpen ? "No ratings yet. The board fills as rated matches are played." : "No ratings yet. Rated play isn’t open yet."}
         </p>
       ) : (
         <BoardList

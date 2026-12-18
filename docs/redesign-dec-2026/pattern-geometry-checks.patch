@@ -1,0 +1,79 @@
+--- a/scripts/pattern-redesign-blockparty-check.tsx
++++ b/scripts/pattern-redesign-blockparty-check.tsx
+@@ -275,5 +275,5 @@
+   for (const slot of ["blockparty.lockIn", "blockparty.gapsLeft"]) check(docs.includes(`\`${slot}\``), `sound: ${slot} isn't in docs/sound-cues/pattern.md`);
+   const src = readFileSync("src/components/puzzles/BlockPartyPuzzle.tsx", "utf8");
+-  check(/useFrameFigure\(\{ value: moves, label: "Moves", of: par, unit: "par"/.test(src), "figure: not through useFrameFigure");
++  check(/usePatternCounter\(\{ value: moves, label: "Moves", of: par, unit: "par"/.test(src), "figure: not through usePatternCounter");
+   check(!/navigator\.vibrate|haptic\(/.test(src), "haptics: a new haptic call site");
+ }
+--- a/scripts/pattern-redesign-gravity-check.ts
++++ b/scripts/pattern-redesign-gravity-check.ts
+@@ -170,8 +170,9 @@
+   const normal390 = topsyBoardSize(366, 600, "normal", 390), easy390 = topsyBoardSize(366, 600, "easy", 390);
+   const normal375 = topsyBoardSize(351, 600, "expert", 375), easy375 = topsyBoardSize(351, 600, "easy", 375);
+-  check(normal390 === 370 && normal375 === 355, `size: Normal and Expert fill the phone's width less 10 px each side (${normal390} at 390, ${normal375} at 375)`);
+-  check(easy390 === 328 && easy375 === 315, `size: Easy is 84 % of the phone's width (${easy390} at 390, ${easy375} at 375)`);
++  check(normal390 === 378 && normal375 === 363, `size: Normal and Expert fill the phone's width less 6 px each side (${normal390} at 390, ${normal375} at 375)`);
++  check(easy390 === 378 && easy375 === 363, "size: Easy fills the same width at both phone sizes");
+   check(topsyBoardSize(366, 300, "normal", 390) === 300, "size: never taller than the height left under the ring row");
+-  check(topsyBoardSize(520, 900, "normal", 1440) === 520 && topsyBoardSize(520, 900, "easy", 1440) === 437, "size: a computer's column keeps its width (84 % on Easy)");
++  check(topsyBoardSize(520, 900, "normal", 1440) === 520 && topsyBoardSize(520, 900, "easy", 1440) === 454, "size: a computer's column keeps its width (Easy reaches 44 px cells)");
++  check(topsyBoardSize(400, 900, "easy", 1440) === 400 && topsyBoardSize(700, 900, "easy", 1440) === 588, "size: Easy respects narrow columns and the wide 84% floor");
+ }
+
+@@ -181,7 +182,8 @@
+   check(/useSwipe\(\(dir\) => press\(dir\)/.test(stage) && /<ArrowPad modeSwitch=\{false\} onPress=\{press\}/.test(stage), "input: a swipe on the board calls the same press as the arrow pad (which stays)");
+   check(/\{\.\.\.swipe\}/.test(stage) && /touchAction: "none"/.test(stage), "input: the swipe's handler is on the board's arena, which takes no scroll");
+-  check(/useFrameFigure\(/.test(stage) && /label: "Moves"/.test(stage) && /figureShown \? \[\] : parPills\("Tilts", tiltsHere, boardPar\)/.test(stage), "figure: moves against par is the frame's big figure and the pills it repeats hide");
++  check(/usePatternCounter\(/.test(stage) && /label: "Tilts"/.test(stage) && /figureShown \? \[\] : parPills\("Tilts", tiltsHere, boardPar\)/.test(stage), "figure: tilts against par is the primary counter and the pills it repeats hide");
+   check(/useBoardFinish\(\s*three\.shown\s*\?\s*\{\s*win:/.test(stage) && /loss:/.test(stage), "finish: the 3D board plays its own win and loss");
+-  check(/:\s*\{\},\s*\);/.test(stage) && /attributeFilter: \["data-board-finish"\]/.test(stage) && /finishRef\.current\[kind\]\(\)/.test(stage), "finish: the 2D board takes the frame's default and adds the ring row's win and the red rings as the frame marks the layout");
++  const fallback = stage.slice(stage.indexOf("useBoardFinish(")).split("      : {").at(1) ?? "";
++  check(fallback.split('lightPatternBoard(boardSpaceRef.current?.querySelector(".topsy-tilt") ?? null, ctx)').length === 3 && fallback.includes("finishWin()") && fallback.includes("finishLoss()"), "finish: both 2D lights belong to the tilted slab and retain their ring effects");
+   check(typeof THREE_VIEWS["gravity"] === "function" && /gravity: \(\) => import\("@\/lib\/three\/games\/topsy3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8")), "3D: Topsy-Turvy's view is a dynamic import from the engine's gate");
+   const light = ["src/lib/three/games/topsy3dLayout.ts", "src/components/puzzles/pattern/topsyThree.tsx", "src/components/puzzles/pattern/topsyBoard.tsx"];
+--- a/scripts/pattern-redesign-iceslide-check.ts
++++ b/scripts/pattern-redesign-iceslide-check.ts
+@@ -103,5 +103,5 @@
+ {
+   const stage = src("src/puzzles/iceSlide.tsx");
+-  check(/useFrameFigure\(/.test(stage) && /label: "Moves"/.test(stage) && /of: par, unit: "par"/.test(stage), "the stage doesn't give the frame moves against par");
++  check(/usePatternCounter\(/.test(stage) && /label: "Slides"/.test(stage) && /of: par, unit: "par"/.test(stage), "the stage doesn't show slides against par");
+   check(/useBoardFinish\(\{\s*win: \(\{ reduced \}\) => playFinish\("win", reduced\),\s*loss: \(\{ reduced \}\) => playFinish\("loss", reduced\)/.test(stage), "the stage doesn't play its own win and loss");
+   check(/BOARD_WIN_MS/.test(stage) && /BOARD_LOSS_MS/.test(stage) && /BOARD_FINISH_REDUCED_MS/.test(stage), "the finishes aren't the frame's lengths");
+--- a/scripts/pattern-redesign-laser-check.ts
++++ b/scripts/pattern-redesign-laser-check.ts
+@@ -152,6 +152,6 @@
+ {
+   const stage = src("src/puzzles/laser.tsx");
+-  check(/useFrameFigure\(/.test(stage) && /label: "Mirrors"/.test(stage) && /unit: "par"/.test(stage), "stage: no mirrors-vs-par figure");
+-  check(/figureShown \? null : <FramePills/.test(stage), "stage: the pills show beside the figure");
++  check(/usePatternCounter\(/.test(stage) && /label: "Mirrors"/.test(stage) && /unit: "par"/.test(stage), "stage: no mirrors-vs-par figure");
++  check(/figureShown \? \(\s*<div className="pattern-lit" role="status"/.test(stage) && /\) : <FramePills/.test(stage), "stage: the gem status and fallback pills must be mutually exclusive");
+   check(/useBoardFinish\(\{/.test(stage) && /finish=\{finish\}/.test(stage), "stage: the finishes aren't wired");
+   check(/aria-label="Undo"[\s\S]*?<LaserActionIcon kind="undo" \/>\s*Undo/.test(stage) && /<LaserActionIcon kind="reset" \/>\s*Reset/.test(stage), "stage: Undo / Reset aren't the gallery's");
+--- a/scripts/pattern-redesign-push-check.ts
++++ b/scripts/pattern-redesign-push-check.ts
+@@ -335,5 +335,6 @@
+   }
+   const intro = renderToStaticMarkup(React.createElement(pushPuzzle.IntroExample!));
+-  check(intro.includes('data-push-look="room"') && intro.includes("Undo costs a move"), "the live intro isn't the room, or doesn't say Undo costs a move");
++  check(intro.includes('data-push-look="room"'), "the live intro must show the room");
++  check(PUZZLE_INSTRUCTIONS.push.how.some((h) => h.action === "Undo" && h.detail.includes("costs a move") && h.detail.includes("keeps the count")), "live help must explain the Undo cost and Reset count");
+   check(/few moves/.test(INTRO_SCORE.push), `the intro score line doesn't say moves (${INTRO_SCORE.push})`);
+   check(/Up to \{max\}\.$/.test(src("src/lib/duel/standard/patternText.ts").match(/PUSH_DEC14_INTRO = "([^"]+)"/)?.[1] ?? "") && (src("src/lib/duel/standard/patternText.ts").match(/PUSH_DEC14_INTRO = "([^"]+)"/)?.[1]?.length ?? 99) <= 90, "the intro score line is over 90 characters");
+--- a/scripts/pattern-redesign-unblock-check.ts
++++ b/scripts/pattern-redesign-unblock-check.ts
+@@ -314,7 +314,8 @@
+ {
+   const code = src("src/components/puzzles/UnblockPuzzle.tsx");
+-  check(/attributeFilter: \["data-board-finished"\]/.test(code) && /setFinish\(kind\)/.test(code), "the lit lot's finishes don't follow the frame's own (data-board-finished)");
+-  check(!/useBoardFinish\(/.test(code), "the stage replaces the frame's finish (the board must still light for a win and dim for a loss)");
+-  check(/useFrameFigure\(/.test(code) && /label: "Moves", of: par, unit: "par"/.test(code), "the stage doesn't give the frame its moves-vs-par figure");
++  check(code.includes("useBoardFinish(lit ? { win: finishLot, loss: finishLot } : {})") && code.includes("setFinish(ctx.kind)"), "the lit lot must follow both frame verdicts");
++  const light = src("src/components/puzzles/pattern/boardLight.ts");
++  check(code.includes('querySelector<HTMLElement>(".unblock-lot")') && code.includes("lightPatternBoard(board, ctx)") && light.includes('light.setAttribute("data-board-finish-fx", kind)') && light.includes("if (reduced)") && light.includes("board.append(light)"), "keep the frame light and reduced motion on the lot");
++  check(/usePatternCounter\(/.test(code) && /label: "Moves", of: par, unit: "par"/.test(code), "the stage doesn't show its moves-vs-par figure");
+   check(/gameFx\("win"/.test(code), "no win burst on the lot");
+   const css = src("src/polish-pattern/unblock.css");
