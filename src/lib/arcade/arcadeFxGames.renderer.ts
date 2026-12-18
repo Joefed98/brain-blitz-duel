@@ -24,6 +24,7 @@ import { GOLFSOL_FX } from "./cards/golfSol.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
+import { VERTIGO_FX } from "./vertigo.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { px } from "./engine";
@@ -305,6 +306,8 @@ export const ARCADE_GAME_WORLDS = {
   // Blockfall (Retro) and Alley Roll (Sports: a warm arcade alley), 1 Nov 2026.
   blockfall: "retro",
   alleyroll: "fairground",
+  // Vertigo (Action, Dec 2026): the Dart on a course hung above the clouds at dusk.
+  vertigo: "realworld",
   // Ricochet (ricoRev 2, 1 Nov 2026): the ninja wall-climb on a night temple.
   ricochet: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
@@ -1919,6 +1922,7 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   matchup: { width: 390, height: 760 },
   bubble: { width: 344, height: 646 },
   inkbridge: { width: 390, height: 730 },
+  vertigo: { width: 390, height: 730 },
 };
 
 export const ARCADE_FX_SPECS = {
@@ -1972,6 +1976,7 @@ export const ARCADE_FX_SPECS = {
   curling: CURLING_FX_V4,
   blockfall: BLOCKFALL_FX,
   alleyroll: ALLEYROLL_FX,
+  vertigo: VERTIGO_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

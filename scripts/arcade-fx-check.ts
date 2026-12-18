@@ -21,6 +21,7 @@
  *
  *   bun scripts/arcade-fx-check.ts [--part=k/n]
  */
+import { vertigoArtGame } from "../src/lib/arcade/vertigo.renderer";
 import { moonArtGame } from "../src/lib/arcade/ricochetNinja.renderer";
 import { MOON_CORE_FULL_M, NINJA_START } from "../src/lib/arcade/ricochetNinja";
 import { minesweeperArtGameFor } from "../src/lib/arcade/minesweeper.renderer";
@@ -209,6 +210,8 @@ const GAMES: Record<string, AnyGame> = {
   minigolf: { ...minigolfGameFor(MINIGOLF_BANK[0]!.pars), init: () => minigolfGameFor(MINIGOLF_BANK[0]!.pars).init(MINIGOLF_BANK[0]!.seed), draw: withArcadeFx(MINIGOLF_FX, (c, st) => drawMinigolf(c, st, null)) } as AnyGame,
   pool: { ...poolGameFor(1), init: () => poolGameFor(1).init(POOL_BANK[0]!), draw: withArcadeFx(POOL_FX, (c, st) => drawPool(c, st, null)) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,
+  // Vertigo (Dec 2026): the sky course's 2D renderer through its success layer, at Normal.
+  vertigo: vertigoArtGame(null, "normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -648,6 +651,12 @@ if (FIRST_PART) {
       (s) => ({ ...s, best: NINJA_START + 50 * 40 * 256 }),
       // The core's full height.
       (s) => ({ ...s, best: NINJA_START + MOON_CORE_FULL_M * 40 * 256 }),
+    ],
+    // Vertigo: a gem, a boost fired, through the gate.
+    vertigo: [
+      (s) => ({ ...s, gems: s.gems + 1 }),
+      (s) => ({ ...s, boosts: s.boosts + 1 }),
+      (s) => ({ ...s, ended: 1 }),
     ],
   };
   for (const [name, game] of Object.entries(GAMES)) {

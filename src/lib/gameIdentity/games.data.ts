@@ -79,4 +79,5 @@ export const GAME_IDENTITY_DATA = {
   minigolf: { finish: "The scorecard: holes holed counting up, strokes against par", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   pool: { finish: "The rack's tally: your set potted counting up, a pip a ball", finishGap: null, has: "YOU\u2019RE STRIPES banner", feel: null, overcharge: "no", note: null },
   curling: { finish: "House zooms, counting stones light", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
+  vertigo: { finish: "Through the gate: the arch and landing lights turn gold under fireworks; over the edge the red plaque, the course flown", finishGap: null, has: "the boost strip's cells, gems on the hop arcs", feel: null, overcharge: "no", note: "3D view behind the per-game switch" },
 } as const satisfies Record<string, GameIdentityEntry>;

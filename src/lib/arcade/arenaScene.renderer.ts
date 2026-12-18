@@ -106,6 +106,8 @@ export const ARENA_SCENE_GAMES = [
   "ricochet",
   // Action (1 Nov 2026): Bastion's dusk, field and wall run on past the world (bastionTank.renderer.ts).
   "bastion",
+  // Vertigo (18 Dec 2026): the dusk sky and the sea of cloud run on past the course (vertigoScene.renderer.ts).
+  "vertigo",
 ] as const;
 
 /**

@@ -315,6 +315,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#22090E"], [1, "#3A121A"]]);
     cloud(c, T / 2, T / 2, 56, "#FFBE6E", 0.18);
   }, { fade: 0.25, spot: 0.35 }),
+  // Vertigo (Action, Dec 2026): the dusk sky over the clouds, violet above, the sun's warm band low.
+  vertigo: bg((c) => {
+    vgrad(c, [[0, "#121226"], [0.55, "#3A1F52"], [0.85, "#A43B6E"], [1, "#ED6B5A"]]);
+    cloud(c, T / 2, T * 0.8, 60, "#FFA050", 0.18);
+  }, { fade: 0.25, spot: 0.35 }),
   // Hover: its deep space lifting to a synthwave violet at the horizon, a faint magenta grid floor below.
   hover: bg((c) => {
     vgrad(c, [[0, "#02030A"], [0.35, "#080B20"], [0.62, "#2A0E4A"], [0.7, "#5A1A6E"], [0.7, "#0A0614"], [1, "#05030A"]]);

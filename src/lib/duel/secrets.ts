@@ -88,6 +88,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   curling: [],
   blockfall: [],
   alleyroll: [],
+  vertigo: [],
   rally: [],
   steady: [],
   slice: [],

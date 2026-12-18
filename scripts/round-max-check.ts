@@ -108,6 +108,8 @@ const RAISED: PuzzleType[] = [
   "pyramid", "golfsol", "muggins",
   // Blockfall and Alley Roll (1 Nov 2026, docs/arcade-standard/blockfall.md, alleyroll.md): born on the standard.
   "blockfall", "alleyroll",
+  // Vertigo (Dec 2026, docs/arcade-standard/vertigo.md): born on the standard.
+  "vertigo",
   // The new grid puzzles (1 Nov 2026, docs/scoring-standard.md "New grid puzzles"): born on the puzzle scoring standard.
   "fences", "fillomino", "bridges", "kakuro",
   // Ricochet (1 Nov 2026, docs/arcade-standard/ricochet.md): the ninja wall-climb, born on the standard at ricoRev 2.
