@@ -26,6 +26,8 @@ export const RUN_SUMMARIES: Partial<Record<string, SummaryComponent>> = {
   pool: lazy(() => import("@/components/duel/summaries/PoolSummary")),
   curling: lazy(() => import("@/components/duel/summaries/CurlingSummary")),
   racing: lazy(() => import("@/components/duel/summaries/RacingSummary")),
+  // Puck Rush (Dec 2026): every shot's path on the table, the best read-beating goal tagged.
+  puckrush: lazy(() => import("@/components/duel/summaries/PuckRushSummary")),
 };
 
 export function hasRunSummary(type: string): boolean {

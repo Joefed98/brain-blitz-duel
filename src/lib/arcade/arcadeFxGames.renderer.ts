@@ -28,6 +28,7 @@ import { NIGHTSHIFT_FX } from "./nightshift.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
+import { PUCKRUSH_FX } from "./puckrush.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { STORM_FX } from "./storm.renderer";
 import { CHARGEBANK_FX } from "./chargebank.renderer";
@@ -327,6 +328,8 @@ export const ARCADE_GAME_WORLDS = {
   chargebank: "space",
   // Circuit Duel (Joulz, 18 Dec 2026): until Joe sets a Joulz world, the dark night-sky world (its own art draws its juice words).
   circuit: "space",
+  // Puck Rush (Sports, Dec 2026): an arena air-hockey table under floodlights.
+  puckrush: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -1943,6 +1946,7 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   freekick: { width: FK8_W, height: FK8_H },
   // Home Run's live round (homerunRev 7, comebacks build 2): its 390 × 656 view (the world's rows 64 down).
   homerun: { width: 390, height: HR7_VIEW_H },
+  puckrush: { width: 390, height: 730 },
 };
 
 export const ARCADE_FX_SPECS = {
@@ -2003,6 +2007,7 @@ export const ARCADE_FX_SPECS = {
   storm: STORM_FX,
   chargebank: CHARGEBANK_FX,
   circuit: CIRCUIT_FX,
+  puckrush: PUCKRUSH_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

@@ -149,6 +149,8 @@ const BUILDERS: Record<string, Builder> = {
   downhill: sportsBuilder("Gate points", (r) => b(r, "finished")),
   // Slipstream (Dec 2026): rivals beaten on the axis, slipstream, slingshots and speed as tiles.
   slipstream: sportsBuilder("Rival points", (r) => b(r, "finished")),
+  // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.
+  puckrush: sportsBuilder("Goal points", (r) => b(r, "finished")),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
   freecell: (r, s) => ({
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },

@@ -192,6 +192,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   downhill: { mode: "tall", why: "the slalom seen from behind the skier (a chase camera down the hill): kept upright at full height, the view carried past the world's edges" },
   slipstream: { mode: "tall", why: "the velodrome seen from behind your bike (a chase camera round the banked track): kept upright at full height, the view carried past the world's edges" },
   freekick: BEHIND,
+  puckrush: { ...BEHIND, why: "the arena table seen low from behind your end: kept upright at full height, the arena carried to the sides" },
   bullseye: BEHIND,
   bintoss: SIDE,
   hover: SIDE,

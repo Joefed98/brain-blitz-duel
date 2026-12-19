@@ -340,6 +340,9 @@ const ENTRIES = {
   "alleyroll.ring-points": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "alleyroll.pocket-hit": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "alleyroll.full-points": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
+  "puckrush.goal-scored": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
+  "puckrush.beat-the-read": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
+  "puckrush.target-reached": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "homerun.sign-hit": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "freekick.goal-scored": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "freekick.target-hit": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
@@ -1974,6 +1977,15 @@ const ENTRIES = {
   "alleyroll.goldCup": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/alleyroll.goldCup.mp3" },
   "alleyroll.gutter": { channel: "effects", frequency: 0, ms: 570, url: "/sounds/alleyroll.gutter.mp3" },
   "alleyroll.streak": { channel: "effects", frequency: 0, ms: 679, url: "/sounds/alleyroll.streak.mp3" },
+  // Puck Rush (Dec 2026): its own slots, library sounds until Joe's files (url null).
+  "puckrush.shot": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "puckrush.glide": { channel: "effects", frequency: 0, ms: 2000, url: null, loop: true },
+  "puckrush.rail": { channel: "effects", frequency: 0, ms: 200, url: null },
+  "puckrush.save": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "puckrush.goal": { channel: "effects", frequency: 0, ms: 700, url: null },
+  "puckrush.beat": { channel: "effects", frequency: 0, ms: 600, url: null },
+  "puckrush.buzzer": { channel: "effects", frequency: 0, ms: 600, url: null },
+  "puckrush.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   // Their beds borrow existing tracks: Fission's Retro bed and Swish's fairground.
   "music_blockfall": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_blockfall.mp3" },
   // The Storm (Joulz, 18 Dec 2026; docs/sound-cues/storm.md): silent slots until Joe's files; library sounds stand in.
@@ -2180,6 +2192,7 @@ const ENTRIES = {
   "cups.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "curling.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "curling.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  "puckrush.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "equation.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "equation.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "fences.signature": { channel: "effects", frequency: 0, ms: 800, url: null },

@@ -73,6 +73,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   pipes: ["#653C90", "#452962", "#1C1128"],
   pokersquares: ["#912C2C", "#631E1E", "#290C0C"],
   pool: ["#115C34", "#0B3E23", "#051A0F"],
+  puckrush: ["#1B5095", "#123665", "#08162A"],
   push: ["#653C90", "#452962", "#1C1128"],
   pyramid: ["#624D12", "#42340C", "#1B1605"],
   queens: ["#145A4E", "#0D3D35", "#061916"],

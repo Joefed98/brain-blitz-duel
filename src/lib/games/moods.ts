@@ -83,7 +83,7 @@ export const MOODS: readonly Mood[] = [
     id: "gamenight",
     title: "Game night",
     line: "Sports",
-    games: ["pool", "racing", "minigolf", "curling", "downhill", "slipstream", "freekick", "homerun"],
+    games: ["pool", "racing", "minigolf", "curling", "downhill", "slipstream", "freekick", "homerun", "puckrush"],
   },
 ];
 

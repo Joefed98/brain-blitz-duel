@@ -108,6 +108,7 @@ export const PERFECT_MOMENTS = {
   curling: { name: "On the button", kept: false },
   downhill: { name: "Perfect push", kept: false },
   slipstream: { name: "Perfect swoop", kept: false },
+  puckrush: { name: "Beat the read", kept: false },
 } as const satisfies Record<string, MomentWord>;
 
 export type MomentGame = keyof typeof PERFECT_MOMENTS;

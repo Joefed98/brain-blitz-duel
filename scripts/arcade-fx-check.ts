@@ -21,6 +21,7 @@
  *
  *   bun scripts/arcade-fx-check.ts [--part=k/n]
  */
+import { puckRushArtGame } from "../src/lib/arcade/puckrush.renderer";
 import { moonArtGame } from "../src/lib/arcade/ricochetNinja.renderer";
 import { MOON_CORE_FULL_M, NINJA_START } from "../src/lib/arcade/ricochetNinja";
 import { minesweeperArtGameFor } from "../src/lib/arcade/minesweeper.renderer";
@@ -232,6 +233,8 @@ const GAMES: Record<string, AnyGame> = {
   chargebank: chargebankArtGame("normal") as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   circuit: circuitArtGame(undefined, "normal") as AnyGame,
+  // Puck Rush (Dec 2026): the arena table's 2D renderer through its success layer, at Normal.
+  puckrush: puckRushArtGame(null, "normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -693,6 +696,12 @@ if (FIRST_PART) {
     chargebank: [],
     // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     circuit: [],
+    // Puck Rush: a goal, a goal that beat the read, the target reached.
+    puckrush: [
+      (s) => ({ ...s, goals: s.goals + 1 }),
+      (s) => ({ ...s, goals: s.goals + 1, beats: s.beats + 1 }),
+      (s) => ({ ...s, ended: 1 }),
+    ],
   };
   for (const [name, game] of Object.entries(GAMES)) {
     const spec = (FX_SPECS as Record<string, any>)[name]; // Changed with Joe's approval, 13 Nov 2026: the merged map, so Minefield's spec (now an engine game's) is still read

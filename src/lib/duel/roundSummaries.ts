@@ -152,6 +152,7 @@ import {
   STORM_TIME_MS,
   CHARGEBANK_TIME_MS,
   CIRCUIT_TIME_MS,
+  PUCKRUSH_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -198,6 +199,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   alleyroll: ALLEYROLL_TIME_MS,
   downhill: DOWNHILL_TIME_MS,
   slipstream: SLIPSTREAM_TIME_MS,
+  puckrush: PUCKRUSH_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1398,6 +1400,13 @@ const slipstreamSummary: SummaryBuilder = (result) => {
     ],
   };
 };
+const puckRushSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("goals")} of ${n("target")} goals, ${n("beats")} past the read`,
+    detail: [`${n("goals")} of ${n("shots")} shots scored, ${n("saves")} saved`],
+  };
+};
 
 /** Sports (30 Oct 2026): what each part of the arcade standard paid, as the grader stored it. */
 const partsLine = (result: RoundResultRow, keys: [string, string][]): string =>
@@ -2160,6 +2169,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   alleyroll: alleyRollSummary,
   downhill: downhillSummary,
   slipstream: slipstreamSummary,
+  puckrush: puckRushSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2292,6 +2302,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   alleyroll: () => null,
   downhill: () => null,
   slipstream: () => null,
+  puckrush: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,

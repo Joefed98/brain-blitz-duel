@@ -43,6 +43,7 @@ import { drawPool } from "@/lib/arcade/pool.renderer";
 import { drawCurling } from "@/lib/arcade/curling.renderer";
 import { blockfallArt } from "@/lib/arcade/blockfall.renderer";
 import { alleyRollArt } from "@/lib/arcade/alleyroll.renderer";
+import { puckRushRevealArt } from "@/lib/arcade/puckrush.renderer";
 import { rallyArtGame } from "@/lib/arcade/rally.renderer";
 import { sliceArtGame } from "@/lib/arcade/slice.renderer";
 import { bubbleArtGame } from "@/lib/arcade/bubble.renderer";
@@ -115,6 +116,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   curling: (_p, look) => ((ctx, s) => drawCurling(ctx, s, null, look)) as Draw,
   blockfall: () => blockfallArt.draw as Draw,
   alleyroll: () => alleyRollArt.draw as Draw,
+  puckrush: () => puckRushRevealArt.draw as Draw,
   pool: (_p, look) => ((ctx, s) => drawPool(ctx, s, null, false, look)) as Draw,
   minigolf: (_p, look) => ((ctx, s) => drawMinigolf(ctx, s, null, look)) as Draw,
   rally: () => rallyArtGame.draw as Draw,

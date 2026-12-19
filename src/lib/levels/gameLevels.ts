@@ -923,6 +923,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { cruise: 58, sprint: 84, draftBonus: 6, draftGap: 768, outer: 247, eStart: 400, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [57, 62], rStrength: [0, 2], rSeg: [120, 240], rAttack16: 5, rAttackV: 74, rKick: [71, 76], rKickM: [170, 270], highCost: 2, swoopPerfect: 448, swoopGood: 1280, swoopTicks: 80, swoopV: 9, coverTicks: 50, coverReach: 2304 } },
     },
   },
+  // Puck Rush (puckRev 1, Dec 2026; docs/arcade-standard/puckrush.md "Levels"): plain data mirroring the sim's PR_LEVELS
+  // (puckrush-check proves they agree). Distances in table units (the table is 2 wide, 3.6 long); the keeper's speed in
+  // table units a tick, its lag (`delay`) in ticks. Every deal at every level is proved at 200 (the deal re-rolls a
+  // serve until a shot beating the keeper's read is found on it).
+  puckrush: {
+    levels: {
+      easy: { settings: { goal: 0.72, keeper: 0.14, reach: 0.08, keeperSpeed: 0.02, delay: 24, spin: 40, target: 8, pillars: 0, bar: false } },
+      hard: { settings: { goal: 0.56, keeper: 0.15, reach: 0.19, keeperSpeed: 0.028, delay: 18, spin: 36, target: 10, pillars: 1, bar: false } },
+      expert: { settings: { goal: 0.54, keeper: 0.155, reach: 0.22, keeperSpeed: 0.03, delay: 16, spin: 40, target: 12, pillars: 2, bar: true } },
+    },
+  },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): the reds each end starts with and the aids. Plain data mirroring the
   // sim's CURL_LEVEL_REDS and CURL_LEVEL_AIDS (curling-levels-check proves they agree); each level deals from its own
   // proved bank (curlingLevelBanks.server.ts), every seed at 200.

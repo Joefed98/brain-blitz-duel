@@ -69,6 +69,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   freekick: () => import("@/lib/three/games/freekick3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Home Run's night park (comebacks build 2, homerunRev 7): light towers, the Joulz Park board, the camera following the hit.
   homerun: () => import("@/lib/three/games/homerun3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Puck Rush (Sports, Dec 2026): the arena air-hockey table, behind the per-game switch like the others.
+  puckrush: () => import("@/lib/three/games/puckrush3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

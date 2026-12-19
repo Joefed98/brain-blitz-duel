@@ -37,6 +37,7 @@ import * as blockfall from "./blockfall";
 import * as alleyroll from "./alleyroll";
 import * as downhill from "./downhill";
 import * as slipstream from "./slipstream";
+import * as puckrush from "./puckrush";
 import * as bastion from "./bastion";
 import * as landing from "./landing";
 
@@ -84,6 +85,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   chargebank,
   circuit,
   landing,
+  puckrush,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

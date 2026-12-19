@@ -123,6 +123,8 @@ import { replaySlipstreamRun, slipstreamDealOf } from "@/lib/duel/slipstream";
 import { SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamArtGame } from "./slipstream.renderer";
 import { replayBlockfallRun } from "@/lib/duel/blockfall";
 import { replayAlleyRollRun } from "@/lib/duel/alleyroll";
+import { replayPuckRushRun } from "@/lib/duel/puckrush";
+import { puckRushRevealArt } from "./puckrush.renderer";
 import { blockfallArt, BF_WORLD_H, BF_WORLD_W } from "./blockfall.renderer";
 import { alleyRollArt, AR_WORLD_H, AR_WORLD_W } from "./alleyroll.renderer";
 import { drawCurling } from "./curling.renderer";
@@ -275,6 +277,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   rummy: simple(GOLD, RUMMY_WORLD_W, RUMMY_WORLD_H, rummyRevealArt, (p, a) => replayRummyRun(seedOf(p), a, p.type === "rummy" ? p.rummyRev : undefined, levelOfPuzzle(p))),
   muggins: simple(GOLD, MG_WORLD_W, MG_WORLD_H, mugginsArt, (p, a) => replayMugginsRun(seedOf(p), a, p.type === "muggins" ? p.mugginsRev : undefined)),
   blockfall: simple(GOLD, BF_WORLD_W, BF_WORLD_H, blockfallArt, (p, a) => replayBlockfallRun(seedOf(p), a, p.type === "blockfall" ? p.blockfallRev : undefined, puzzleLevel(p))),
+  puckrush: simple(GOLD, 390, 730, puckRushRevealArt, (p, a) => replayPuckRushRun(seedOf(p), a, p.type === "puckrush" ? p.puckRev : undefined, puzzleLevel(p))),
   alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined)),
   hover: simple("#2ED3B7", 390, 560, hoverGame, (p, a) => replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined), undefined, hoverRevealGame, (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),

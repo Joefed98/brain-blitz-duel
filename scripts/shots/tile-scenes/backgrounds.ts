@@ -318,6 +318,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#22090E"], [1, "#3A121A"]]);
     cloud(c, T / 2, T / 2, 56, "#FFBE6E", 0.18);
   }, { fade: 0.25, spot: 0.35 }),
+  // Puck Rush (Sports, Dec 2026): the arena's night navy, a cool glow where the table's lights fall.
+  puckrush: bg((c) => {
+    vgrad(c, [[0, "#0A1020"], [1, "#06122A"]]);
+    cloud(c, T / 2, T / 2, 56, "#3A8BFF", 0.16);
+  }, { fade: 0.25, spot: 0.35 }),
   // Hover: its deep space lifting to a synthwave violet at the horizon, a faint magenta grid floor below.
   hover: bg((c) => {
     vgrad(c, [[0, "#02030A"], [0.35, "#080B20"], [0.62, "#2A0E4A"], [0.7, "#5A1A6E"], [0.7, "#0A0614"], [1, "#05030A"]]);

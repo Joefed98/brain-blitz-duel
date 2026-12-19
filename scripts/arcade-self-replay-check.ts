@@ -202,6 +202,8 @@ import { bfCheckpoint, blockfallGame, blockzoneGame } from "@/lib/arcade/blockfa
 import { arCheckpoint, alleyRollGame, ringerGame } from "@/lib/arcade/alleyroll";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
+import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
+import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
@@ -1508,6 +1510,9 @@ const GAMES: Game[] = [
   { key: "circuit/expert", game: circuitGameFor("expert"), checkpoint: ctCheckpoint, mode: "events", rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, "expert"), seedFor: (n: number) => CIRCUIT_DEALS.expert[n % CIRCUIT_DEALS.expert.length]! },
   // Landing Lights landingRev 1 (18 Dec 2026): random presses, drags and releases on a dealt schedule, a level by the seed.
   { key: "landing/v1", game: landingGameFor("normal", []), gameFor: (seed: number) => landingGameFor(llSelf(seed).level, llSelf(seed).arrivals), checkpoint: landingCheckpoint, mode: "events", rate: 200, interval: LL_CHECKPOINT_INTERVAL, encode: encodeLandingRun, replay: (seed: number, raw: string) => replayLandingRun({ type: "landing", landingRev: 1, ...llSelf(seed), seed }, raw), seedFor: (n: number) => 1 + (n % 8) },
+  // Puck Rush (puckRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
+  { key: "puckrush", game: puckRushGameFor("normal"), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 1) },
+  { key: "puckrush/expert", game: puckRushGameFor("expert"), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 1, "expert") },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

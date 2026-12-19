@@ -290,6 +290,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   chargebank: { fill: "#F2C75C", outline: "#07070A" },
   // Circuit Duel (Joulz, 18 Dec 2026): Joulz gold on black.
   circuit: { fill: "#F2C75C", outline: "#07070A" },
+  // Puck Rush (Dec 2026): the goal lamp's gold on the arena's night navy.
+  puckrush: { fill: "#FFD98A", outline: "#06122A" },
 };
 
 /**

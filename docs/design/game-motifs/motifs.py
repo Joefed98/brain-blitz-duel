@@ -229,6 +229,8 @@ M = {
     # three streaks of air trailing behind.
     "slipstream": [ring(10.2, 17.2, 3.6, 2.3), ring(19.2, 17.2, 3.6, 2.3), bar(10.2, 17.2, 14.2, 11.6, .7), bar(14.2, 11.6, 19.2, 17.2, .7),
                    cap(12.4, 10.6, 18.6, 8.6, 1.5), circ(20.4, 7.6, 1.7), cap(1.8, 8.6, 7.4, 8.6, .75), cap(1.8, 12.6, 8.4, 12.6, .75), cap(2.6, 16.6, 5.4, 16.6, .75)],
+    # Puck Rush (Dec 2026): the goal mouth at the top, the puck flying at it, your mallet (a ring round its knob) below.
+    "puckrush": [rr(6, 1.8, 12, 2.2, 1.1), circ(15.5, 10, 3), eo(circ(8.5, 17, 5), circ(8.5, 17, 2.7)), circ(8.5, 17, 1.5)],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as

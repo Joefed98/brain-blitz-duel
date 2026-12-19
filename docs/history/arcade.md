@@ -1235,3 +1235,15 @@ approval (review of #761, 18 Dec 2026): `docs/design/rally-tempo-redesign-check-
 perfect bot, Normal), both 200, appended. The same review took the `GOLD n/6` chip off Rally's HUD (only POINTS and
 STREAK, what scores), gave Rally's 3D view lit corner zones and glowing gold targets (display only), and the Rally
 reveal three key numbers (Corners and pads, Gold targets, Best streak).
+## Puck Rush (18 Dec 2026, `puckRev` 1)
+
+**Puck Rush** (`puckrush`, Sports) is a new arcade game built to the signed round-3 mockup (#752,
+`docs/mockups/new-games-dec-2026/games/puckrush.md`): air hockey against a keeper bot that reads the puck's current line.
+Born on the arcade standard as `puckRev` 1 (`docs/arcade-standard/puckrush.md`: Goals 120, Beat the read 40, Speed 25,
+Accuracy 15; four levels with targets 8 / 10 / 10 / 12). Spin comes in three fixed steps each way (`PR_SPIN_STEPS`); the stop
+rule: the keeper reads the line, never the finger, so no bank or curl always scores (puckrush-check measures it). The
+sim is 2D and integer; the 3D view (`puckrush3d.ts`, `public/3d/puckrush/puckrush.glb` from
+`scripts/three-art/puckrush.py`) only observes it and stays behind the per-game switch (three-puckrush-check: the bounds
+rule at 375 and 390 through the camera, observe-only, loading). Every dealt deal reaches 200 through the server replay at
+every level (the oracle, 80 seeds a level). Adding it raised the live star total from 222 to 225 (Diamond follows it;
+`supabase/migrations/20261218090000_puckrush_star_total.sql` seeds the mirror the server also syncs on start).

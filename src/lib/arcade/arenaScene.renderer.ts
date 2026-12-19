@@ -113,6 +113,8 @@ export const ARENA_SCENE_GAMES = [
   "slipstream",
   // Landing Lights (Attention, 18 Dec 2026): the night field runs on past the airfield (landing.renderer.ts).
   "landing",
+  // Puck Rush (18 Dec 2026): the arena floor runs on below the table (puckrush.renderer.ts prArenaScene).
+  "puckrush",
 ] as const;
 
 /**

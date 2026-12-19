@@ -6,10 +6,10 @@
 
 import { generateDownhill } from "./downhill.server";
 import { generateSlipstream } from "./slipstream.server";
-import { generateAlleyRoll, generateCurling, generateMinigolf, generatePool } from "./sports.server";
 import { generateStorm } from "./storm.server";
 import { generateChargebank } from "./chargebankDeal.server";
 import { generateCircuit } from "./circuit.server";
+import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -474,6 +474,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): a seed from the level's proved deal, picked by
   // the room seed (salted by type) in rooms and practice.
   if (type === "circuit") return generateCircuit(gameSeed("circuit", context), context.level ?? "normal");
+  if (type === "puckrush") return generatePuckRush();
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

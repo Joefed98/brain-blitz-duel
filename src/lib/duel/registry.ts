@@ -64,6 +64,7 @@ import { alleyRollPuzzle } from "@/puzzles/alleyroll";
 import { stormPuzzle } from "@/puzzles/storm";
 import { chargebankPuzzle } from "@/puzzles/chargebank";
 import { circuitPuzzle } from "@/puzzles/circuit";
+import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { downhillPuzzle } from "@/puzzles/downhill";
@@ -204,6 +205,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the arcade standard (docs/arcade-standard/blockfall.md, alleyroll.md).
   blockfall: blockfallPuzzle,
   alleyroll: alleyRollPuzzle,
+  // Puck Rush (Sports, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/puckrush.md).
+  puckrush: puckRushPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,

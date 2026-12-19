@@ -93,6 +93,7 @@ import { stormStage, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type Sto
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 import type { CtState } from "@/lib/arcade/circuit";
+import { PR_LIVE, type PrState } from "@/lib/arcade/puckrush";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
 let quiet: ReadonlySet<string> = new Set();
@@ -2939,3 +2940,38 @@ export function circuitSounds(): GameSounds<CtState> {
     },
   };
 }
+
+/**
+ * Puck Rush (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): the shot, a rail bank, the
+ * keeper's save (a haptic), a goal (a haptic), the beat-the-read sting on top, the buzzer's miss, and the finish.
+ */
+export function puckRushSounds(): GameSounds<PrState> {
+  let prev: PrState | null = null;
+  const finish = plaqueFinish("puckrush");
+  return {
+    frame(state, running) {
+      beginFrame("puckrush", state);
+      finish(state.ended === 1);
+      loopCue("puckrush.glide", running && state.phase === PR_LIVE, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        if (state.shots > prev.shots) sfx("puckrush.shot", "arc_wood_knock", 0.9, 1.2);
+        if (state.rails > prev.rails && state.phase === PR_LIVE) sfx("puckrush.rail", "arc_bounce", 0.7, 1.1, true);
+        if (state.saves > prev.saves) {
+          sfx("puckrush.save", "arc_clank", 0.85);
+          feel("impact");
+        }
+        if (state.goals > prev.goals) {
+          sfx("puckrush.goal", "arc_fair_sting", 0.95);
+          if (state.beats > prev.beats) sfx("puckrush.beat", "combo", 0.7, 1, true);
+          feel("success");
+        }
+        if (state.ended === 2 && prev.ended !== 2) sfx("puckrush.buzzer", "arc_fair_thud", 0.8);
+      }
+      prev = state;
+    },
+    stop: () => loopCue("puckrush.glide", false),
+  };
+}
+
+/* Pyramid, Golf Solitaire and Muggins (1 Nov 2026): the existing card and tile recordings (manifest slots of their own,
+   files shared); Undo and Reset as Mahjong's (tick, zap). */
