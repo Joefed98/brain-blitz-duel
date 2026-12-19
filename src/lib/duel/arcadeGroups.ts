@@ -73,9 +73,9 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // and of Pattern's purple and Word's blue beside it in the room settings sheet; 6.3:1 on #0B0B0F.
     colour: "#8E80FF",
     glow: false,
-    // Tilt, Gemstone, Coral Pop, Rainbow Bridge, Ball Tracker (their order in Action); High Rise went back to Action
-    // on 3 Nov 2026.
-    games: ["tilt", "matchup", "bubble", "inkbridge", "balltrack"],
+    // Tilt, Gemstone, Coral Pop, Rainbow Bridge (their order in Action); High Rise went back to Action on 3 Nov 2026.
+    // Ball Tracker left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026).
+    games: ["tilt", "matchup", "bubble", "inkbridge"],
   },
 ];
 

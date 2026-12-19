@@ -120,8 +120,10 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Since 15 Nov 2026 (routine consequence of the Home Run and Top Bins overhaul): homerunRev 5 (the innings) and
   // freekickRev 5 (the layered kick), each on four parts summing to 200.
   // Changed with Joe's approval, 16 Nov 2026 (Top Bins Normal eased): Top Bins deals freekickRev 6 (rev 5's parts).
-  { type: "homerun", field: "homerunRev", rev: 5, batch: "Sports" },
-  { type: "freekick", field: "freekickRev", rev: 6, batch: "Sports" },
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Home Run returns on homerunRev 7 (five parts summing to 200).
+  { type: "homerun", field: "homerunRev", rev: 7, batch: "Sports" },
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins returns on freekickRev 8 (five parts summing to 200).
+  { type: "freekick", field: "freekickRev", rev: 8, batch: "Sports" },
   // Apex (racing) deals racingRev 4 since 15 Nov 2026 (three named circuits; racingRev 3 from 3 Nov, 2 from 31 Oct 2026).
   // Changed 15 Nov 2026 (routine consequence of the Sports overhaul): the roster follows the dealt stamp.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps): racingRev 5, freecellRev 6, tripeaksRev 4.
@@ -214,6 +216,10 @@ ok(stdEach(0, 6, 36) === 0 && stdEach(4, 6, 36) === 24 && stdEach(9, 6, 36) === 
 ok(stdFinal(0, false) === 0 && stdFinal(150, false) === 0 && stdFinal(0, true) === 1 && stdFinal(-8, true) === 1 && stdFinal(137, true) === 137 && stdFinal(230, true) === STD_MAX, "stdFinal: 0 with no input, else 1…200");
 
 import { currentEntry, historicalEntries } from "./release-standard";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); its arcade
+// standard entry is the marble run, dealt as rooms did before.
+setDealPin("balltrackPreLogic", true);
 const dir = new URL("./arcade-standard/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "entry.ts").sort();
 const entries: StdEntry[] = [];

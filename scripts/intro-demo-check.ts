@@ -63,6 +63,10 @@ import { replayClayRun } from "@/lib/duel/clayShoot";
 import { replayTenDropRun } from "@/lib/duel/tenDrop";
 import { replayColourClashRun } from "@/lib/duel/colourClash";
 import { clashVariantOf, colourClashGameFor } from "@/lib/arcade/colourClash";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); this check's
+// Ball Tracker lines are about the arcade marble run, dealt as rooms did before.
+setDealPin("balltrackPreLogic", true);
 
 type AnyGame = ArcadeGame<unknown, unknown>;
 interface Case {

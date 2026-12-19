@@ -1,4 +1,4 @@
-/** Home Run round plumbing (homerunRev 1, 2, 3 and 4): the server replays with the STORED seed and revision and keeps its own score. */
+/** Home Run round plumbing (homerunRev 1 to 7): the server replays with the STORED seed and revision and keeps its own score. */
 
 import {
   homerunCheckpoint,
@@ -37,8 +37,9 @@ const runV4 = runFor(HOMERUN_REV_4);
 const runsV5 = new Map<string, ReturnType<typeof runFor>>();
 function runV5(level?: string | null, rev: number = HOMERUN_REV_5) {
   const l = hrLevelOf(level);
-  // D6: homerunRev 6's level rounds replay on D6's levels (their own settings); rev 5's on the levels before.
-  const v = rev >= 6 && l !== "normal" ? 6 : HOMERUN_REV_5;
+  // D6: homerunRev 6's level rounds replay on D6's levels (their own settings); rev 5's on the levels before; homerunRev 7
+  // (the Dec 2026 comeback) on its own levels at every level, Normal included.
+  const v = rev >= 7 ? 7 : rev >= 6 && l !== "normal" ? 6 : HOMERUN_REV_5;
   const key = `${l}:${v}`;
   let r = runsV5.get(key);
   if (!r) {

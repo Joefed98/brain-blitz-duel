@@ -7,7 +7,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   alleyroll: "13bd546e14",
   balance: "2898d3bc21",
-  balltrack: "249192bab3",
+  balltrack: "43bdff524d",
   bastion: "46559f2f00",
   beat: "e66ba8e436",
   bintoss: "44e1e3e30f",
@@ -78,7 +78,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   rally: "f9910a98dc",
   reaction: "f72582f7e0",
   ricochet: "a7972f09d0",
-  rings: "f1d2eaa454",
+  rings: "6ace872f35",
   rooftop: "0b2ef030d8",
   rummy: "8db4db87bc",
   safe: "c0425db541",
@@ -128,6 +128,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
  */
 export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]>> = {
   balance: [0.5, 0.08],
+  balltrack: [0.5, 0.08],
   bastion: [0.5, 0.08],
   beat: [0.5, 0.08],
   blockfall: [0.5, 0.08],
@@ -152,7 +153,9 @@ export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]
   flood: [0.5, 0.08],
   flow: [0.5, 0.08],
   freecell: [0.5, 0.08],
+  freekick: [0.5, 0.08],
   gravity: [0.5, 0.08],
+  homerun: [0.5, 0.08],
   hover: [0.5, 0.08],
   iceslide: [0.5, 0.08],
   inkbridge: [0.5, 0.08],
@@ -182,6 +185,7 @@ export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]
   reaction: [0.5, 0.08],
   ricochet: [0.5, 0.08],
   rummy: [0.5, 0.08],
+  rings: [0.5, 0.08],
   safe: [0.5, 0.08],
   shikaku: [0.5, 0.08],
   skyline: [0.5, 0.08],

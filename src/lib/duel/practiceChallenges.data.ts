@@ -153,6 +153,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("nonogram", "Steady brush", "Finish the picture with no wrong cells.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("nonogram", "Quick sketch", "Finish the picture within 60 s.", "C", "speed", false, speed(40, 60)),
   // Colour Flood (flood): 150 + speed 10 (30 s) + par 40.
+  // Ball Tracker (balltrack, btRev 11): finish 150 + par 25 + first Go 10 + speed 15 (comebacks build 2, 18 Dec 2026).
+  ch("balltrack", "First Go", "Get every marble home on your first Go.", "C", "clean", false, all(FIN, f("solvedAt", "eq", 1))),
+  ch("balltrack", "Fewest switches", "Get every marble home in par changes.", "C", "par", true, all(FIN, f("changes", "lte", "@par"))),
+  ch("balltrack", "Marble rush", "Get every marble home within 30 s.", "C", "speed", false, speed(15, 30)),
   ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(40), "flood.par"),
   ch("flood", "Flash flood", "Flood the board within 30 s.", "C", "speed", false, speed(10, 30), "flood.speed"),
   ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(40)),
@@ -200,9 +204,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("tiles", "Smooth blend", "Rebuild the gradient in par swaps.", "C", "par", false, bonus(15), "tiles.par"),
   ch("tiles", "Colour rush", "Rebuild the gradient within 30 s.", "C", "speed", false, speed(35, 30), "tiles.speed"),
   ch("tiles", "Spectrum", "Rebuild an Expert gradient in par swaps.", "E", "par", false, bonus(15)),
-  // Turntable (rings): 150 + speed 35 (40 s) + turns 15 (par).
-  ch("rings", "Full circle", "Match every spoke.", "C", "finish", false, all(FIN)),
-  ch("rings", "Spin doctor", "Match every spoke in par turns.", "C", "par", false, bonus(15)),
+  // Turntable (rings, ringsRev 5, the gear train; comebacks build 2, 18 Dec 2026): 150 + par 30 + speed 20 (25 s). The two
+  // older challenges keep their names and ids with the gear train's words and parts.
+  ch("rings", "Full circle", "Line every jewel up on its mark.", "C", "finish", false, all(FIN)),
+  ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(30)),
+  ch("rings", "Quick hands", "Line every jewel up within 25 s.", "C", "speed", false, speed(20, 25)),
   // Lightbender (laser): 150 + speed 40 (30 s on laserRev 4, 15 s before) + mirrors 5 + first shot 5.
   ch("laser", "One shot", "Light all six gems with your first FIRE.", "C", "clean", false, all(FIN, f("fires", "eq", 1))),
   ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(10))),
@@ -469,16 +475,16 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, part("Holding shot", 10)),
   ch("curling", "House clearance", "Knock every red out of the house.", "C", "maxout", false, part("Takeouts", 20)),
   ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, part("Red ring", 20)),
-  // Home Run (homerun, homerunRev 5 since 15 Nov 2026, the innings): runs 100 + home runs 40 + perfect streak 40 + good
-  // eye 20. "Sign here" (the lit signs, gone on rev 5) became "Good eye"; "Perfect ten" reads rev 5's streak (4 a swing).
-  ch("homerun", "Good eye", "Leave five more balls alone than you chase.", "C", "target", false, part("Good eye", 20)),
-  ch("homerun", "Out of the park", "Hit ten home runs.", "C", "fullset", false, part("Home runs", 40), "homerun.homers"),
-  ch("homerun", "Perfect ten", "Make ten perfect swings in a row.", "C", "streak", true, part("Perfect streak", 40), "homerun.streak"),
-  // Top Bins (freekick, freekickRev 5 since 15 Nov 2026, the layered kick): goals 120 + targets 40 + skill shots 30 + five
-  // in a row 10. "Bend it" (the Curl bonus, gone on rev 5) became "Skill shooter".
-  ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, part("Five in a row", 10)),
-  ch("freekick", "Skill shooter", "Score five skill shots.", "C", "target", false, all(line("Skill shots", "gte", 15))),
-  ch("freekick", "Top bins", "Score through all four hoops.", "C", "fullset", true, part("Targets", 40)),
+  // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
+  // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
+  ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, part("Good eye", 20)),
+  ch("homerun", "Out of the park", "Hit three home runs.", "C", "fullset", false, part("Home runs", 30), "homerun.homers"),
+  ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, part("Gap hits", 30)),
+  // Top Bins (freekick, freekickRev 8 since 18 Dec 2026, comebacks build 2): goals 100 + top bins 40 + under the wall 20 +
+  // pass and strike 25 + five in a row 15. "Skill shooter" (rev 5's skill shots, gone on rev 8) became "Pass master".
+  ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, part("Five in a row", 15)),
+  ch("freekick", "Pass master", "Score five goals off the short pass.", "C", "target", false, part("Pass and strike", 25)),
+  ch("freekick", "Top bins", "Score four top bins.", "C", "fullset", true, part("Top bins", 40)),
   // Apex (racing): pace 160 + clean sectors 40.
   // D6 (23 Nov 2026): racingRev 5's clean sectors are 10 each (full at 4), racingRev 4's 5 each; four clean either way.
   ch("racing", "Clean half", "Drive four sectors clean.", "C", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: line("Clean sectors", "gte", 40), before: line("Clean sectors", "gte", 20) })),
@@ -517,10 +523,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("tripeaks", "Summit sprint", "Clear a Hard deal within 31 s.", "H", "speed", true, part("Speed", 25)),
 
   /* ================================================================ Strategy */
-  // Ball Tracker (balltrack): marbles home 140 + gold marbles 25 + combos 20 + boosted marbles 15.
-  ch("balltrack", "Combo breaker", "Get ten combos: marbles home from the third in a row onwards.", "C", "combo", false, all(line("Combos", "gte", 10))),
-  ch("balltrack", "Golden marbles", "Send all six gold marbles home.", "C", "fullset", false, all(full("Gold marbles", 25))),
-  ch("balltrack", "Lost no marbles", "Send all 36 marbles home.", "C", "maxout", true, all(full("Marbles home", 140))),
+  // Ball Tracker (balltrack) left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026): its three arcade
+  // challenges (Combo breaker, Golden marbles, Lost no marbles) went with the marble run; its Logic three are below.
   // Coral Pop (bubble): bubbles 120 + reef cleared 10 + speed 10 + chests 30 + bank shots 15 + combos 15.
   ch("bubble", "Reef raider", "Clear the whole reef.", "C", "finish", false, part("Reef cleared", 10), "bubble.clear"),
   ch("bubble", "Treasure chest", "Drop all six chests.", "C", "fullset", false, part("Chests", 30), "bubble.chests"),

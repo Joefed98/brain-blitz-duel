@@ -1,9 +1,14 @@
 import { speedPreRedesignPinned } from "./speedRedesign";
 import { sprintHelp } from "./standard/sprintRules";
+import { stdHelp } from "@/lib/arcade/arcadeStandard";
+import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
+import { HOMERUN_STD_SPEC_V5 } from "@/lib/arcade/homerun";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
 import { killerSudokuHelp, logicStandardHelp } from "./standard/logicText";
+import { BALLTRACK_LOGIC_GOAL, BALLTRACK_LOGIC_HOW, ballTrackLogicHelp } from "./standard/ballTrackText";
+import { RINGS_GEAR_GOAL, RINGS_GEAR_HOW, ringsGearHelp } from "./standard/ringsGearText";
 import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
@@ -1108,7 +1113,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.tiles : PATTERN_STD_HELP.tiles,
     },
-    rings: {
+    // ringsRev 5 (comebacks build 2, 18 Dec 2026): the gear train (standard/ringsGearText.ts); the concentric rings'
+    // words below stay for a check that pins `ringsPreGears`.
+    rings: !dealPinned("ringsPreGears") ? { goal: RINGS_GEAR_GOAL, how: RINGS_GEAR_HOW, score: ringsGearHelp() } : {
       goal: "Turn the rings until every spoke is one colour.",
       how: [
         { action: "Tap a ring,", detail: "then turn it with the arrows." },
@@ -1436,7 +1443,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("mahjong", `Each Shuffle costs ${MAHJONG_SHUFFLE_COST}.`),
     },
     // The Sports group (30 Oct 2026; docs/arcade-standard/homerun.md, freekick.md, racing.md).
-    homerun: {
+    // homerunRev 7 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/homerun/design.md). The rev 5 / 6
+    // words below stay for a check that pins `homerunPreV7`.
+    homerun: !dealPinned("homerunPreV7") ? {
+      goal: "Bat through one innings: score as many runs as you can before three outs.",
+      how: [
+        { action: "Swipe the pad to swing", detail: "as the ball arrives; swipe towards a lit gap to place it. Leave it alone to take." },
+        { action: "Contact or Power:", detail: "choose before the pitch. Contact has a wider window and hits line drives, Power a narrow one and carries to the wall." },
+        { action: "Leave balls outside the zone,", detail: "but take a strike or swing and miss three times and you’re out." },
+        { action: "Gaps:", detail: "each batter the fielders shift (the radar shows how). The lit cyan gaps between them are hits; a ball into a fielder is caught." },
+        { action: "Read the pitch:", detail: "each kind leaves its own coloured wake (fastball white, curve red, slider cyan, changeup green, splitter gold). On Easy and Normal the lens shows its seams and names it.", helpOnly: true },
+        { action: "The strike zone:", detail: "the dashed box. A ball that touches it is a strike if you leave it; four wholly outside it are a walk.", helpOnly: true },
+        { action: "Timing:", detail: "a perfect swing goes exactly where you aimed; early pulls it, late pushes it, and either takes some distance off.", helpOnly: true },
+        { action: "Runners:", detail: "move up by the hit’s bases, and a runner on second scores on a single. A hit into a lit gap runs for all its bases.", helpOnly: true },
+        { action: "The innings ends", detail: "at three outs or when the clock runs out.", helpOnly: true },
+        { action: "Levels:", detail: "Easy throws fastballs and changeups, names every pitch and closes a timing ring on the ball; Normal adds curveballs and a shift for each batter; Hard adds sliders and pitches that tunnel, with no lens; Expert a late-dropping splitter, a changing arm slot, a deeper shift and a centre fielder who climbs the wall.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same pitches and shifts in the same order.", helpOnly: true },
+      ],
+      score: liveStdHelp("homerun"),
+    } : {
       goal: "Bat through one innings: score as many runs as you can before three outs.",
       how: [
         { action: "Pick Contact or Power", detail: "before the pitch: Contact is easier to time, Power goes further." },
@@ -1454,9 +1479,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy pitches are slow and straight, with fewer outside the zone, more time to swing and five outs; Hard pitches are much faster and bend more, with tighter timing and fielders who cover more ground; Expert the fastest pitches, the most bend and the tightest timing.", helpOnly: true },
         { action: "Everyone", detail: "faces the same pitches and fielders in the same order.", helpOnly: true },
       ],
-      score: liveStdHelp("homerun"),
+      score: stdHelp(HOMERUN_STD_SPEC_V5),
     },
-    freekick: {
+    // freekickRev 8 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/freekick/design.md). The rev 6 / 7
+    // words below stay for a check that pins `freekickPreV8`.
+    freekick: !dealPinned("freekickPreV8") ? {
+      goal: "Score ten free kicks past the wall and the keeper.",
+      how: [
+        { action: "Draw the shot", detail: "from the ball: the line is the path. Bend it to curl, make it longer to hit it harder." },
+        { action: "Direct shot or Short pass:", detail: "choose before each kick. On a pass the ball is squared to a runner; draw the strike as he meets the gold ring." },
+        { action: "The keeper reads you:", detail: "he leans toward the side of your last goal (shown above him). Change sides, or go where he can't reach." },
+        { action: "Top bins:", detail: "the gold hoop in a top corner. Through the hoop and in is a top bin." },
+        { action: "The wall", detail: "jumps on some kicks (rings light under their boots): drive it low and it goes under.", helpOnly: true },
+        { action: "Length:", detail: "a line that ends on the grass drops short; one past the bar flies over.", helpOnly: true },
+        { action: "The pass", detail: "only counts if you strike as he meets the ring; too early or too late and it skews wide.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wall of three that never jumps late, a big hoop and a slow keeper who doesn't read; Normal a wall of four and a keeper who leans the way your last goal went; Hard rain (less curl), a wall of five with a late jumper and a keeper who reads your last two kicks; Expert wind, a smaller hoop, a defender closing the runner and a keeper who feints.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same kicks, walls, winds and keepers.", helpOnly: true },
+      ],
+      score: liveStdHelp("freekick"),
+    } : {
       goal: "Score ten free kicks past the wall and the keeper.",
       how: [
         { action: "Draw the shot", detail: "from the ball to where it goes: bend it to curl, keep it straight to drive, flick the end to dip." },
@@ -1474,7 +1515,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy has a 2-man wall, a wider gold zone, a slow keeper and no wind; Hard a 5-man wall that jumps on 5 kicks, a narrower gold zone, a quicker keeper and wind; Expert a 7-man wall that jumps on 8 kicks, the quickest keeper and the strongest wind.", helpOnly: true },
         { action: "Everyone", detail: "faces the same kicks, walls, winds and keepers.", helpOnly: true },
       ],
-      score: liveStdHelp("freekick"),
+      score: stdHelp(FREEKICK_V6_STD_SPEC),
     },
     racing: {
       goal: "Drive two laps as fast and as cleanly as you can.",
@@ -2462,35 +2503,39 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("numpyramid"),
     },
-    balltrack: {
-      goal: "Steer every marble into the cup of its colour.",
-      how: [
-        { action: "Tap a gold tube", detail: "to turn it." },
-        { action: "Gold marbles", detail: "and home streaks score extra." },
-        { action: "Chevrons boost;", detail: "marbles meeting on an X fall." },
-        { action: "Tap a cup’s drop", detail: "to close it; tap again to open.", helpOnly: true },
-        { action: "Tubes turn with a marble inside;", detail: "it rolls out of the new end.", helpOnly: true },
-        { action: "A gold marble", detail: "still goes to the cup of its colour; home, it’s worth more. Every marble home from the third in a row is a combo.", helpOnly: true },
-        { action: "A speed booster (orange chevrons)", detail: `sends a marble on at double speed for ${BT_V7_BOOST_STEPS} tiles: set the tubes ahead sooner.`, helpOnly: true },
-        { action: "A crossover (X)", detail: "lets a marble from above drop straight through and one along the row roll straight on. If two meet in it from different ways, both are knocked out.", helpOnly: true },
-        { action: "A marble rolling into an upright tube", detail: "drops a row.", helpOnly: true },
-        { action: "A closed drop on the bottom row", detail: "sends marbles rolling past it (gold →).", helpOnly: true },
-        { action: `${BT_V7_BALLS} marbles drop, one about every 1.4 seconds`, detail: "until 49 seconds; the run lasts a minute.", helpOnly: true },
-        // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        // btRev 10 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every marble you get home counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has three marble colours, 16 marbles one every 3.2 seconds and cups that never move; Normal four colours, 36 marbles one every 1.4 seconds, the cups moving twice; Hard five colours (a purple star joins), 40 marbles one every 1.3 seconds, the cups moving 4 times; Expert five colours, 42 marbles one every 1.2 seconds, the cups moving 6 times and fewer boosters.", helpOnly: true },
-        { action: "Mid-round the bottom row moves and the cups swap colours;", detail: "the count under the board (“20 to switch up”) gives the seconds to the next switch-up.", helpOnly: true },
-      ],
-      // btRev 8 (the arcade scoring standard, docs/arcade-standard/balltrack.md): marbles home on one even line, then the
-      // features' fixed shares; no speed part.
-      score: listFromSpec(BT_STD, {
-        core: `every marble home counts the same (${BT_V7_BALLS} in all)`,
-        gold: `a share for each of the ${stdFeatures(BT_STD)[0]!.of} gold marbles home`,
-        combo: "1 for each marble home from the third in a row",
-        boost: "a share for each marble home after a speed booster",
-      }),
-    },
+    // btRev 11 (comebacks build 2, 18 Dec 2026): a Logic puzzle (standard/ballTrackText.ts); the arcade stamps' words
+    // below stay for a check that pins `balltrackPreLogic`.
+    balltrack: !dealPinned("balltrackPreLogic")
+      ? { goal: BALLTRACK_LOGIC_GOAL, how: BALLTRACK_LOGIC_HOW, score: ballTrackLogicHelp() }
+      : {
+        goal: "Steer every marble into the cup of its colour.",
+        how: [
+          { action: "Tap a gold tube", detail: "to turn it." },
+          { action: "Gold marbles", detail: "and home streaks score extra." },
+          { action: "Chevrons boost;", detail: "marbles meeting on an X fall." },
+          { action: "Tap a cup’s drop", detail: "to close it; tap again to open.", helpOnly: true },
+          { action: "Tubes turn with a marble inside;", detail: "it rolls out of the new end.", helpOnly: true },
+          { action: "A gold marble", detail: "still goes to the cup of its colour; home, it’s worth more. Every marble home from the third in a row is a combo.", helpOnly: true },
+          { action: "A speed booster (orange chevrons)", detail: `sends a marble on at double speed for ${BT_V7_BOOST_STEPS} tiles: set the tubes ahead sooner.`, helpOnly: true },
+          { action: "A crossover (X)", detail: "lets a marble from above drop straight through and one along the row roll straight on. If two meet in it from different ways, both are knocked out.", helpOnly: true },
+          { action: "A marble rolling into an upright tube", detail: "drops a row.", helpOnly: true },
+          { action: "A closed drop on the bottom row", detail: "sends marbles rolling past it (gold →).", helpOnly: true },
+          { action: `${BT_V7_BALLS} marbles drop, one about every 1.4 seconds`, detail: "until 49 seconds; the run lasts a minute.", helpOnly: true },
+          // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
+          // btRev 10 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
+          { action: "Overcharge:", detail: "once a run, for 8 seconds, every marble you get home counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+          { action: "Levels:", detail: "Easy has three marble colours, 16 marbles one every 3.2 seconds and cups that never move; Normal four colours, 36 marbles one every 1.4 seconds, the cups moving twice; Hard five colours (a purple star joins), 40 marbles one every 1.3 seconds, the cups moving 4 times; Expert five colours, 42 marbles one every 1.2 seconds, the cups moving 6 times and fewer boosters.", helpOnly: true },
+          { action: "Mid-round the bottom row moves and the cups swap colours;", detail: "the count under the board (“20 to switch up”) gives the seconds to the next switch-up.", helpOnly: true },
+        ],
+        // btRev 8 (the arcade scoring standard, docs/arcade-standard/balltrack.md): marbles home on one even line, then the
+        // features' fixed shares; no speed part.
+        score: listFromSpec(BT_STD, {
+          core: `every marble home counts the same (${BT_V7_BALLS} in all)`,
+          gold: `a share for each of the ${stdFeatures(BT_STD)[0]!.of} gold marbles home`,
+          combo: "1 for each marble home from the third in a row",
+          boost: "a share for each marble home after a speed booster",
+        }),
+      },
     wordsearch: {
       goal: "Find the hidden words in the category (six on Normal).",
       how: [
@@ -2688,8 +2733,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   skyline: { how: "Tap to drop the block." },
   pinball: { goal: "Keep the ball in play and score.", how: "Hold left or right to flip." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
-  homerun: { goal: "Score runs before three outs.", how: "Pick Contact or Power, then swing." },
-  freekick: { goal: "Score ten free kicks past the keeper.", how: "Draw the shot from the ball." },
+  homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe the pad to swing into a gap." },
+  freekick: { goal: "Score ten free kicks past the keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Draw the shot from the ball, or pass and strike." },
   racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
   downhill: { goal: "Ski through every gate, fast.", how: "Drag to lean; swipe down to push, hold still to tuck." },
   slipstream: { goal: "Beat five rivals over three laps.", how: "Ride in a wheel; hold below to sprint, swipe to move." },
@@ -2710,7 +2755,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   nightshift: { goal: "Sneak through three floors unseen.", how: "Tap a tile to walk there; keep out of the torch light." },
   flip: { goal: "Run through the cave.", how: "Tap to flip across. Swipe to either side." },
   swing: { how: "Hold to grab, let go to fly." },
-  balltrack: { goal: "Steer each marble into its colour’s cup.", how: "Tap a gold tube to turn it." },
+  // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
+  balltrack: { how: "Tap paddles, then press Go." },
   wordsearch: { goal: "Find the hidden words in the category." },
   strikeout: { goal: "Reveal five long words before your strikes run out.", how: "Tap letters to fill the word." },
   tendrop: { how: "Tap falling tiles to change the total." },

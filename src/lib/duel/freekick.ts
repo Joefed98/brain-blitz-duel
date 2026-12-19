@@ -22,6 +22,7 @@ import {
   type FreekickState,
 } from "@/lib/arcade/freekick";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
+import { FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_UNTAKEN, FREEKICK_REV_8, type Fk8State } from "@/lib/arcade/freekickV8";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
 const runFor = (rev: number) =>
@@ -81,6 +82,7 @@ export const decodeFreekickRun = run.decode;
  */
 export function replayFreekickRun(seed: number, raw: string, rev?: number | null, level?: string | null): FreekickResult {
   const r = rev ?? FREEKICK_REV_STD;
+  if (r >= FREEKICK_REV_8) return replayV8(seed, raw, level);
   const result = (r >= FREEKICK_REV_5 ? runV5(level, r >= FREEKICK_REV_7 ? FREEKICK_REV_7 : r >= FREEKICK_REV_6 ? FREEKICK_REV_6 : FREEKICK_REV_5) : r >= FREEKICK_REV_4 ? runV4 : r >= FREEKICK_REV_3 ? runV3 : r >= FREEKICK_REV_2 ? runV2 : run).replay(seed, raw);
   const s = result.state;
   const taken = s.outs.filter((o) => o >= 0 && o !== FK_OUT_UNTAKEN).length;
@@ -95,6 +97,39 @@ export function replayFreekickRun(seed: number, raw: string, rev?: number | null
     finished: taken === FREEKICK_KICKS,
     std: true,
     parts: freekickStdParts(s) ?? [],
+  };
+}
+
+/** freekickRev 8's run at each level (comebacks build 2): its own state (freekickV8.ts) behind the same result. */
+const runsV8 = new Map<string, ReturnType<typeof runFor>>();
+function replayV8(seed: number, raw: string, level?: string | null): FreekickResult {
+  const l = fkLevelOf(level);
+  let r = runsV8.get(l);
+  if (!r) {
+    r = makeArcadeRun<FreekickState, FreekickCheckpoint>({
+      tag: "freekick",
+      game: freekickGameFor(FREEKICK_REV_8, l),
+      checkpoint: freekickCheckpoint,
+      keys: FREEKICK_CHECKPOINT_KEYS,
+      interval: FREEKICK_CHECKPOINT_INTERVAL,
+      emptyIsZero: true,
+    });
+    runsV8.set(l, r);
+  }
+  const result = r.replay(seed, raw);
+  const s = result.state as unknown as Fk8State;
+  const taken = s.outs.filter((o) => o >= 0 && o !== FK8_OUT_UNTAKEN).length;
+  return {
+    ...result,
+    goals: s.outs.filter((o) => o === FK8_OUT_GOAL).length,
+    taken,
+    targets: s.targets,
+    curled: s.curled,
+    best: s.best,
+    outs: s.outs.slice(),
+    finished: taken === FK8_KICKS,
+    std: true,
+    parts: freekickStdParts(result.state) ?? [],
   };
 }
 
@@ -113,6 +148,7 @@ export interface FreekickKickSummary {
  * the score is always replayFreekickRun's). Kicks never reached are left out.
  */
 export function freekickKickSummaries(seed: number, raw: string, rev?: number | null, level?: string | null): FreekickKickSummary[] {
+  if ((rev ?? 0) >= FREEKICK_REV_8) return kickSummariesV8(seed, raw, level);
   const game = freekickGameFor(rev ?? FREEKICK_REV_STD, level);
   const events = new Map(decodeFreekickRun(raw).events.map((e) => [e.t, e]));
   const out: FreekickKickSummary[] = [];
@@ -129,6 +165,28 @@ export function freekickKickSummaries(seed: number, raw: string, rev?: number | 
       const crossed = f && (f.crossX !== 0 || f.crossY !== 0);
       const flags = s.flags[k] ?? 0;
       out.push({ out: now, at: crossed ? { x: f.crossX / FK_M, y: f.crossY / FK_M } : null, strike, target: (flags & 1) === 1, skill: (flags & 8) === 8 });
+    }
+  }
+  return out;
+}
+
+/** freekickRev 8's kicks for the reveal (display only): where each crossed the goal line, top bins and pass goals. */
+function kickSummariesV8(seed: number, raw: string, level?: string | null): FreekickKickSummary[] {
+  const game = freekickGameFor(FREEKICK_REV_8, level);
+  const events = new Map(decodeFreekickRun(raw).events.map((e) => [e.t, e]));
+  let s = game.init(seed) as unknown as Fk8State;
+  const out: FreekickKickSummary[] = [];
+  let guard = 0;
+  while (!game.isOver(s as unknown as FreekickState) && guard++ < 20_000) {
+    const k = s.k;
+    const before = s.outs[k] ?? -1;
+    s = game.step(s as unknown as FreekickState, events.get(s.tick + 1) ?? null) as unknown as Fk8State;
+    const now = s.outs[k] ?? -1;
+    if (before < 0 && now >= 0 && now !== FK8_OUT_UNTAKEN) {
+      const x = s.at[k * 2] ?? 0;
+      const y = s.at[k * 2 + 1] ?? 0;
+      const flags = s.flags[k] ?? 0;
+      out.push({ out: now, at: x !== 0 || y !== 0 ? { x: x / 1000, y: y / 1000 } : null, strike: (flags & 4) === 4 ? 1 : 0, target: (flags & 1) === 1, skill: (flags & 2) === 2 });
     }
   }
   return out;

@@ -39,7 +39,6 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   tubes: "Sort each flask to one colour",
   safe: "Find the code that fits every clue",
   nonogram: "Fill cells to match the numbers",
-  rings: "Make every spoke one colour",
   shikaku: "Cut rectangles, one number each",
   fences: "Draw one loop round the numbers",
   fillomino: "Fill regions: each N is N squares",

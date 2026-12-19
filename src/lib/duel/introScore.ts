@@ -22,6 +22,9 @@ import { blockPatternIntro } from "./standard/patternText"; // tessellate (Patte
 import { partialCreditDealt } from "./partialCredit";
 import { standardNumberIntro } from "./standard/numberText";
 import { SPRINT_INTRO } from "./standard/sprintRules";
+import { ballTrackLogicIntro } from "./standard/ballTrackText";
+import { ringsGearIntro } from "./standard/ringsGearText";
+import { dealPinned } from "./dealEra";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
 
@@ -110,7 +113,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     nonogram: logicStandardIntro("nonogram"),
     flood: logicStandardIntro("flood"),
     tiles: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.tiles : PATTERN_STD_INTRO.tiles,
-    rings: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
+    rings: !dealPinned("ringsPreGears") ? ringsGearIntro() : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
     blockparty: blockPatternIntro(),
     shikaku: logicStandardIntro("shikaku"),
     fences: gridStandardIntro("fences"),
@@ -143,8 +146,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pool: "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}.",
     curling: "Stop near the button; bonuses for takeouts, the red ring and holding shot. Up to {max}.",
     pinball: "Score table points; bonuses for J-O-U-L-Z, multiball, jackpots, ramp combos. Up to {max}.",
-    homerun: "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}.",
-    freekick: "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}.",
+    homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}.",
+    freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : "Score goals; bonuses for top bins, goals under the wall, pass goals and five in a row. Up to {max}.",
     racing: "Keep your average speed high; a bonus for each clean sector. Up to {max}.",
     // Cards & Board (the arcade scoring standard from their first revision).
     freecell: "Move cards home, every one counts; bonuses for few moves and speed. Up to {max}.",
@@ -173,7 +176,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     swing: "Swing along the course; bonuses for pars, gates and clean-swing streaks. Up to {max}.",
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
     tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
-    balltrack: "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}.",
+    // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
+    balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : ballTrackLogicIntro(),
     swerve: arcadeOpen("each coin you collect"),
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",

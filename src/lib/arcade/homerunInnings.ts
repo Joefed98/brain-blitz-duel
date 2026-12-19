@@ -30,6 +30,14 @@ export const HOMERUN_REV_5 = 5;
  * reads the levels before (a rev-5 level round keeps "easy" / "hard" / "expert" exactly). The lever is pitch speed.
  */
 export const HOMERUN_REV_6 = 6;
+/**
+ * homerunRev 7 (comebacks build 2, 18 Dec 2026; the signed gallery in draft #754): Home Run returns. The innings stays;
+ * new: the pitch kinds to read (slider and splitter join), a shift per batter (shown before his first pitch), lit gaps
+ * between the fielders and a gap hit for a ball landing in one, a bigger sim ball (11 px at the plate) whose edge makes
+ * the zone call, and five parts (Runs 100, Home runs 30, Gap hits 30, Good eye 20, Perfect contact 20). Every level
+ * plays its own settings key ("easy7" … "expert7"), so rev 5 and 6 rounds never read them.
+ */
+export const HOMERUN_REV_7 = 7;
 
 /* ------------------------------------------------------------------ levels */
 
@@ -37,15 +45,17 @@ export const HOMERUN_REV_6 = 6;
 export type HrLevel = "easy" | "normal" | "hard" | "expert";
 export const HR_LEVELS: readonly HrLevel[] = ["easy", "normal", "hard", "expert"];
 /** A settings key: a level, or a D6 level on homerunRev 6 (its own settings). */
-export type HrPlayLevel = HrLevel | "easy6" | "hard6" | "expert6";
+export type HrPlayLevel = HrLevel | "easy6" | "hard6" | "expert6" | "easy7" | "normal7" | "hard7" | "expert7";
 
 /** The settings key a round plays: homerunRev 6's levels their D6 keys, anything else its level (Normal by default). */
 export function hrPlayLevel(level: unknown, rev: number | null | undefined): HrPlayLevel {
   const l = hrLevelOf(level);
+  if ((rev ?? 0) >= HOMERUN_REV_7) return `${l}7`;
   return (rev ?? 0) >= HOMERUN_REV_6 && l !== "normal" ? `${l}6` : l;
 }
 /** The level a settings key belongs to. */
 export function hrBaseLevel(level: HrPlayLevel): HrLevel {
+  if (level === "easy7" || level === "normal7" || level === "hard7" || level === "expert7") return level.slice(0, -1) as HrLevel;
   return level === "easy6" ? "easy" : level === "hard6" ? "hard" : level === "expert6" ? "expert" : level;
 }
 
@@ -72,6 +82,19 @@ export interface HrLevelSettings {
   homersFull?: number;
   streakFull?: number;
   eyeFull?: number;
+  /** homerunRev 7: its rules (the keys "easy7" … "expert7" set it). */
+  v7?: true;
+  /** homerunRev 7: the pitch kinds dealt (a seeded pick from this list), the shift (0 straight up every batter, 1 pull,
+   * straight or oppo per batter, 2 the same deeper), pitches that tunnel (display), the arm slot changing (display),
+   * the centre fielder climbing the wall (a home run within his reach and HR7_CLIMB_FT of the wall is caught), and the
+   * timing ring and the named lens (display). */
+  kinds?: readonly number[];
+  shift?: 0 | 1 | 2;
+  tunnel?: boolean;
+  slot?: boolean;
+  climb?: boolean;
+  ring?: boolean;
+  lens?: boolean;
 }
 
 export const HR_LEVEL_SETTINGS: Readonly<Record<HrPlayLevel, HrLevelSettings>> = {
@@ -90,6 +113,14 @@ export const HR_LEVEL_SETTINGS: Readonly<Record<HrPlayLevel, HrLevelSettings>> =
   easy6: { flight: { 0: [52, 58], 1: [64, 70], 3: [76, 84] }, balls: 3, winContact: 9, winPower: 6, perfect: 2, bend: 300, reach: 600, ballOff: [14, 34], outs: 5, runsFull: 12, homersFull: 10, streakFull: 10, eyeFull: 2 },
   hard6: { flight: { 0: [31, 34], 1: [42, 46], 3: [56, 61] }, balls: 8, winContact: 4, winPower: 3, perfect: 1, bend: 1300, reach: 1350, ballOff: [8, 24], runsFull: 18, homersFull: 10, streakFull: 16, eyeFull: 5 },
   expert6: { flight: { 0: [27, 29], 1: [37, 40], 3: [51, 55] }, balls: 9, winContact: 4, winPower: 2, perfect: 1, bend: 1600, reach: 1650, ballOff: [5, 17], runsFull: 10, homersFull: 10, streakFull: 6, eyeFull: 5 },
+  // homerunRev 7 (design.md "Levels"): Easy fastballs and changeups, the lens naming each, a timing ring, a wide perfect
+  // window; Normal curveballs join and the fielders shift per batter; Hard sliders join, pitches tunnel, no lens; Expert
+  // a late splitter, the arm slot changing, a deeper shift and a centre fielder who climbs the wall. Each step adds a
+  // thing to read; the fastball stays above a person's limit (no swing lands before about 30 ticks).
+  easy7: { v7: true, kinds: [0, 0, 3, 3], flight: { 0: [48, 54], 3: [62, 70] }, balls: 6, winContact: 8, winPower: 6, perfect: 2, bend: 400, reach: 700, ballOff: [10, 30], shift: 0, ring: true, lens: true },
+  normal7: { v7: true, kinds: [0, 0, 1, 3], flight: { 0: [40, 45], 1: [52, 58], 3: [62, 70] }, balls: 7, winContact: 6, winPower: 4, perfect: 1, bend: 1000, reach: 900, ballOff: [8, 26], shift: 1, lens: true },
+  hard7: { v7: true, kinds: [0, 0, 1, 3, 4], flight: { 0: [34, 37], 1: [46, 50], 3: [58, 63], 4: [40, 43] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1200, reach: 1000, ballOff: [6, 20], shift: 1, tunnel: true },
+  expert7: { v7: true, kinds: [0, 1, 3, 4, 5], flight: { 0: [32, 35], 1: [44, 48], 3: [56, 61], 4: [38, 41], 5: [40, 43] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1400, reach: 1050, ballOff: [5, 17], shift: 2, tunnel: true, slot: true, climb: true },
 };
 
 export function hrLevelOf(value: unknown): HrLevel {
@@ -107,9 +138,30 @@ const FOUL_LINE = 450;
 const SWING_TICKS = 6;
 const TAKE_TICKS = 6;
 const FIRST_RELEASE = 96;
+/** homerunRev 7's first release (5 s in): the coach card ("Swing or take") is read before the first pitch. */
+export const HR7_FIRST_RELEASE = 300;
+/** homerunRev 7's view (display only): the world's rows HR7_CROP to the bottom, 390 × HR7_VIEW_H, so the park fills a
+ * phone's play area full width down to the controls (the stands' top rows are cropped; the sim is unchanged). */
+export const HR7_CROP = 64;
+export const HR7_VIEW_H = 720 - HR7_CROP;
 const PITCH_FASTBALL = 0;
 const PITCH_CURVE = 1;
 const PITCH_CHANGEUP = 3;
+/** homerunRev 7's new pitches: the slider (a late sweep across, a tilted dot of spin) and the splitter (a late drop). */
+export const PITCH_SLIDER = 4;
+export const PITCH_SPLITTER = 5;
+/** homerunRev 7's pitch names and spins (the lens; display). */
+export const HR7_PITCH_NAMES: Readonly<Record<number, string>> = { 0: "Fastball", 1: "Curveball", 3: "Changeup", 4: "Slider", 5: "Splitter" };
+export const HR7_PITCH_SPIN: Readonly<Record<number, string>> = { 0: "backspin", 1: "topspin", 3: "slow tumble", 4: "tilted spin", 5: "late drop" };
+/** homerunRev 7's sim ball at the plate (world px): it is drawn this size, and its edge makes the zone call. */
+export const HR7_BALL_R = 11;
+/** At the release (world px; the ball grows from this to HR7_BALL_R on its way in). */
+export const HR7_BALL_R0 = 2.2;
+/** The centre fielder (Expert) catches a home run within his reach that clears the wall by at most this (ft): 50, so a
+ * perfect Power swing (450 ft) hit at him over the 400 ft centre wall is robbed; aim it away from him. */
+export const HR7_CLIMB_FT = 50;
+/** The shift a batter faces (display names; plan.shift[b]). */
+export const HR7_SHIFT_NAMES = ["Straight up", "Pull shift", "Oppo shift", "Deep pull shift", "Deep oppo shift", "Deep straight"] as const;
 
 /** The innings' clock: 117 s (with the round's slack, 120). */
 export const HR5_RUN_SECONDS = 117;
@@ -170,6 +222,9 @@ export interface Hr5Pitch {
   mph: number;
   /** Inside the strike zone (where it crosses the plate). */
   zone: boolean;
+  /** homerunRev 7: the arm slot (0 over the top, 1 low; display) and the pitch it tunnels with (-1 none; display). */
+  slot?: number;
+  tunnel?: number;
 }
 
 export interface Hr5Fielder {
@@ -183,8 +238,10 @@ export interface Hr5Fielder {
 
 export interface Hr5Plan {
   pitches: Hr5Pitch[];
-  /** The seven fielders' places for each pitch (they shift between pitches). */
+  /** The seven fielders' places for each pitch (they shift between pitches); homerunRev 7: for each batter. */
   fielders: Hr5Fielder[][];
+  /** homerunRev 7: each batter's shift (an index into HR7_SHIFT_NAMES). */
+  shift?: number[];
 }
 
 /** The base places: LF, CF, RF, then third, short, second, first (spray tenths, + left; feet). */
@@ -210,6 +267,12 @@ export function homerunInningsPlan(seed: number, level: HrPlayLevel = "normal"):
   const hit = planCache.get(key);
   if (hit) return hit;
   const L = HR_LEVEL_SETTINGS[level];
+  if (L.v7) {
+    const p7 = hr7Plan(seed, L);
+    if (planCache.size > 32) planCache.clear();
+    planCache.set(key, p7);
+    return p7;
+  }
   let rng = (seed ^ 0x5a17_3c05) | 0;
   const draw = (bound: number) => {
     const r = rngBelow(rng, bound);
@@ -267,6 +330,82 @@ export function homerunInningsPlan(seed: number, level: HrPlayLevel = "normal"):
   return plan;
 }
 
+/** homerunRev 7's zone: the ball's edge (HR7_BALL_R) touching the zone is a strike, as the drawn ball meets the drawn zone. */
+export function hr7InZone(x: number, y: number): boolean {
+  return x >= ZONE_X0 - HR7_BALL_R && x <= ZONE_X1 + HR7_BALL_R && y >= ZONE_Y0 - HR7_BALL_R && y <= ZONE_Y1 + HR7_BALL_R;
+}
+
+/** homerunRev 7's plan: its own stream, the level's pitch kinds, balls wholly outside the zone, a shift per batter. */
+function hr7Plan(seed: number, L: HrLevelSettings): Hr5Plan {
+  let rng = (seed ^ 0x7e57_0a11) | 0;
+  const draw = (bound: number) => {
+    const r = rngBelow(rng, bound);
+    rng = r.state;
+    return r.value;
+  };
+  const ballAt = new Array<boolean>(HR5_PLAN_PITCHES).fill(false);
+  const order = Array.from({ length: HR5_BALL_WINDOW }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = draw(i + 1);
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  for (let i = 0; i < L.balls; i++) ballAt[order[i]!] = true;
+  for (let i = HR5_BALL_WINDOW; i < HR5_PLAN_PITCHES; i++) ballAt[i] = draw(4) === 0;
+  const kinds = L.kinds ?? [PITCH_FASTBALL];
+  const pitches: Hr5Pitch[] = [];
+  for (let i = 0; i < HR5_PLAN_PITCHES; i++) {
+    const kind = kinds[draw(kinds.length)]!;
+    const [lo, hi] = L.flight[kind]!;
+    const flight = lo + draw(hi - lo + 1);
+    let plateX = LANES[draw(3)]! + draw(9) - 4;
+    let plateY = ZONE_Y0 + 18 + draw(ZONE_Y1 - ZONE_Y0 - 35);
+    if (ballAt[i]) {
+      // Wholly outside: the ball's edge clear of the zone by the level's margin.
+      const side = draw(4);
+      const by = HR7_BALL_R + L.ballOff[0] + draw(L.ballOff[1] - L.ballOff[0] + 1);
+      if (side === 0) plateX = ZONE_X0 - by;
+      else if (side === 1) plateX = ZONE_X1 + by;
+      else if (side === 2) plateY = ZONE_Y0 - by;
+      else plateY = ZONE_Y1 + by;
+    }
+    const sign = draw(2) ? 1 : -1;
+    const bx = kind === PITCH_CURVE ? 30 + draw(15) : kind === PITCH_SLIDER ? 40 + draw(16) : 0;
+    const by2 = kind === PITCH_CURVE ? 10 + draw(7) : kind === PITCH_CHANGEUP ? 8 + draw(7) : kind === PITCH_SPLITTER ? 22 + draw(9) : kind === PITCH_SLIDER ? 4 + draw(4) : 0;
+    const breakX = Math.trunc((sign * bx * L.bend) / 1000);
+    const breakY = Math.trunc((by2 * L.bend) / 1000);
+    const base = kind === PITCH_FASTBALL ? 92 : kind === PITCH_CHANGEUP ? 78 : kind === PITCH_SLIDER ? 85 : kind === PITCH_SPLITTER ? 86 : 79;
+    const mph = base + Math.trunc((60 - flight) / 3) + draw(4);
+    const slot = L.slot ? draw(3) === 0 ? 1 : 0 : 0;
+    const tunnel = L.tunnel && i > 0 && kind !== pitches[i - 1]!.kind && draw(2) === 0 ? i - 1 : -1;
+    pitches.push({ kind, flight, plateX, plateY, breakX, breakY, mph, zone: hr7InZone(plateX, plateY), slot, tunnel });
+  }
+  // A shift per batter: straight up (Easy), or pull, straight or oppo (Normal and Hard), deeper on Expert.
+  const shift: number[] = [];
+  const fielders: Hr5Fielder[][] = [];
+  for (let b = 0; b < HR5_PLAN_PITCHES; b++) {
+    const s = L.shift === 0 ? 0 : draw(3);
+    const deep = L.shift === 2;
+    shift.push(s === 0 ? (deep ? 5 : 0) : deep ? s + 2 : s);
+    const lean = s === 1 ? 1 : s === 2 ? -1 : 0;
+    fielders.push(
+      FIELDERS.map((f) => ({
+        spray: clampInt(f.spray + lean * (deep ? 110 : 80) + draw(21) - 10, -430, 430),
+        feet: f.feet + (deep && f.out ? 25 : deep ? 12 : 0) + draw(9) - 4,
+        half: Math.trunc(((f.out ? CATCH.outHalf : CATCH.inHalf) * L.reach) / 1000),
+        depth: Math.trunc(((f.out ? CATCH.outDepth : CATCH.inDepth) * L.reach) / 1000),
+        out: f.out,
+      })),
+    );
+  }
+  return { pitches, fielders, shift };
+}
+
+/** homerunRev 7: a fair hit's line is in a lit gap when no outfielder is within HR5_CUTOFF of it (the same rule that lets
+ * a ball run for its full bases), past the infield (170 ft). */
+export function hr7InGap(fielders: readonly Hr5Fielder[], spray: number): boolean {
+  return Math.abs(spray) <= FOUL_LINE && !fielders.some((f) => f.out && Math.abs(spray - f.spray) <= HR5_CUTOFF);
+}
+
 /* ------------------------------------------------------------------ contact */
 
 /** The fence's depth at a spray (rev 1's park: 330 ft down the lines, 400 in centre). */
@@ -309,11 +448,15 @@ export interface Hr5Hit {
   runs: number;
   bases: number;
   perfect: boolean;
+  /** homerunRev 7: the batter's fielders (plan.fielders index), and a base hit in a lit gap. */
+  fb?: number;
+  gap?: boolean;
 }
 
 /** A swing's result against pitch `i`, before the count and the runners. */
-export function hr5Contact(plan: Hr5Plan, level: HrPlayLevel, i: number, release: number, swingTick: number, aim: number, mode: number): Omit<Hr5Hit, "runs" | "bases" | "at" | "rel"> & { at: number } {
+export function hr5Contact(plan: Hr5Plan, level: HrPlayLevel, i: number, release: number, swingTick: number, aim: number, mode: number, fb = i): Omit<Hr5Hit, "runs" | "bases" | "at" | "rel"> & { at: number } {
   const L = HR_LEVEL_SETTINGS[level];
+  if (L.v7) return hr7Contact(plan, L, i, release, swingTick, aim, mode, fb);
   const p = plan.pitches[i]!;
   const arrive = release + p.flight;
   const contact = swingTick + SWING_TICKS;
@@ -345,6 +488,44 @@ export function hr5Contact(plan: Hr5Plan, level: HrPlayLevel, i: number, release
   return { ...base, out, q, feet, spray, perfect };
 }
 
+/** homerunRev 7's swing: rev 5's timing, carry and fielders, against the batter's shift, with the gap and the climb. */
+function hr7Contact(plan: Hr5Plan, L: HrLevelSettings, i: number, release: number, swingTick: number, aim: number, mode: number, fb: number): Omit<Hr5Hit, "runs" | "bases" | "at" | "rel"> & { at: number } {
+  const p = plan.pitches[i]!;
+  const arrive = release + p.flight;
+  const contact = swingTick + SWING_TICKS;
+  const at = Math.max(contact, arrive);
+  const dt = contact - arrive;
+  const off = Math.abs(dt);
+  const power = mode === HR5_MODE_POWER;
+  const win = power ? L.winPower : L.winContact;
+  const base = { i, st: swingTick, aim, m: mode, dt, at, c: -1, fb, gap: false };
+  if (off > win) return { ...base, out: HR5_WHIFF, q: 0, feet: 0, spray: 0, perfect: false };
+  const past = Math.max(0, off - L.perfect);
+  let q = 1000 - past * (power ? FALL.power : FALL.contact);
+  if (!p.zone) q = Math.trunc((q * HR5_CHASE_Q) / 1000);
+  const perfect = past === 0 && p.zone;
+  const spray = clampInt(aim, -HR5_AIM_MAX, HR5_AIM_MAX) - Math.sign(dt) * past * HR5_DRIFT;
+  const carry = power ? CARRY.power : CARRY.contact;
+  let feet = carry[0] + Math.trunc((carry[1] * q) / 1000);
+  if (q < HR5_GROUND_Q) feet = Math.trunc((feet * 40) / 100);
+  if (Math.abs(spray) > FOUL_LINE) return { ...base, out: HR5_FOUL, q, feet: 0, spray, perfect: false };
+  const fielders = plan.fielders[fb]!;
+  const fence = hr5Fence(spray);
+  if (feet > fence) {
+    // Expert: the centre fielder climbs the wall for one that only just clears it within his reach.
+    const cf = fielders[1]!;
+    if (L.climb && feet <= fence + HR7_CLIMB_FT && Math.abs(spray - cf.spray) <= cf.half) return { ...base, out: HR5_OUT_CAUGHT, q, feet, spray, perfect, c: 1 };
+    return { ...base, out: HR5_HOMER, q, feet, spray, perfect };
+  }
+  const caught = fielders.findIndex((f) => Math.abs(spray - f.spray) <= f.half && Math.abs(feet - f.feet) <= f.depth);
+  if (caught >= 0) return { ...base, out: HR5_OUT_CAUGHT, q, feet, spray, perfect, c: caught };
+  const gap = feet >= 170 && hr7InGap(fielders, spray);
+  let bases = feet < 170 ? 1 : feet < fence - 30 ? 2 : 3;
+  if (feet >= 170 && !gap) bases = Math.max(1, bases - 1);
+  const out = bases === 1 ? HR5_SINGLE : bases === 2 ? HR5_DOUBLE : HR5_TRIPLE;
+  return { ...base, out, q, feet, spray, perfect, gap };
+}
+
 /* -------------------------------------------------------------------- state */
 
 export interface Hr5Inn {
@@ -374,9 +555,17 @@ export interface Hr5Inn {
   hits: Hr5Hit[];
   /** The tick the innings ended (third out or the clock), 0 before. */
   endAt: number;
+  /** homerunRev 7: the batter (his shift's index), gap hits and perfect-contact hits. */
+  b?: number;
+  gaps?: number;
+  phits?: number;
 }
 
 export function hr5InitInn(level: HrPlayLevel): Hr5Inn {
+  if (HR_LEVEL_SETTINGS[level].v7) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0 };
+  return hr5InitInnBase(level);
+}
+function hr5InitInnBase(level: HrPlayLevel): Hr5Inn {
   return { level, i: 0, release: FIRST_RELEASE, mode: HR5_MODE_CONTACT, pmode: HR5_MODE_CONTACT, st: -1, aim: 0, balls: 0, strikes: 0, outs: 0, bases: 0, runs: 0, big: 0, eye: 0, chased: 0, streak: 0, best: 0, perfects: 0, hits: [], endAt: 0 };
 }
 
@@ -410,9 +599,11 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
   let endAt = false;
   let out = hit.out;
   let c = hit.c;
+  const v7 = HR_LEVEL_SETTINGS[n.level].v7 === true;
   const nextBatter = () => {
     n.balls = 0;
     n.strikes = 0;
+    if (v7) n.b = Math.min(HR5_PLAN_PITCHES - 1, (n.b ?? 0) + 1);
   };
   const outsMax = HR_LEVEL_SETTINGS[n.level].outs ?? 3;
   const addOut = () => {
@@ -440,7 +631,7 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
     const bases = out === HR5_SINGLE ? 1 : out === HR5_DOUBLE ? 2 : out === HR5_TRIPLE ? 3 : 4;
     // A short single with a runner forced at second and an infielder near its line: the lead runner thrown out.
     if (bases === 1 && hit.feet < 120 && n.bases & 1) {
-      const f = plan.fielders[hit.i]!.findIndex((x) => !x.out && Math.abs(hit.spray - x.spray) <= 2 * x.half);
+      const f = plan.fielders[hit.fb ?? hit.i]!.findIndex((x) => !x.out && Math.abs(hit.spray - x.spray) <= 2 * x.half);
       if (f >= 0) {
         out = HR5_CHOICE;
         c = f;
@@ -464,6 +655,11 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
   }
   if (endAt) n.bases = 0;
   n.runs += runs;
+  if (v7) {
+    const based = out === HR5_SINGLE || out === HR5_DOUBLE || out === HR5_TRIPLE;
+    if (based && hit.gap) n.gaps = (n.gaps ?? 0) + 1;
+    if (hit.perfect && (based || out === HR5_HOMER || out === HR5_CHOICE)) n.phits = (n.phits ?? 0) + 1;
+  }
   const swung = hit.st >= 0;
   if (swung && !plan.pitches[hit.i]!.zone) n.chased += 1;
   if (hit.perfect) {
@@ -503,10 +699,10 @@ export function hr5Step(inn: Hr5Inn, tick: number, seed: number, input: { k: num
   const p = plan.pitches[n.i]!;
   const arrive = n.release + p.flight;
   if (n.st >= 0) {
-    const hit = hr5Contact(plan, n.level, n.i, n.release, n.st, n.aim, n.pmode);
+    const hit = hr5Contact(plan, n.level, n.i, n.release, n.st, n.aim, n.pmode, n.b ?? n.i);
     if (tick >= hit.at) n = settle(n, hit, tick, plan);
   } else if (tick >= arrive + TAKE_TICKS) {
-    const taken = { i: n.i, st: -1, aim: 0, m: n.pmode, dt: 0, q: 0, feet: 0, spray: 0, c: -1, perfect: false, at: tick, out: p.zone ? HR5_STRIKE_CALLED : HR5_BALL };
+    const taken = { i: n.i, st: -1, aim: 0, m: n.pmode, dt: 0, q: 0, feet: 0, spray: 0, c: -1, perfect: false, at: tick, out: p.zone ? HR5_STRIKE_CALLED : HR5_BALL, ...(n.b !== undefined ? { fb: n.b, gap: false } : {}) };
     n = settle(n, taken, tick, plan);
   }
   return { inn: n, acted };
@@ -579,3 +775,16 @@ export const HR5_STREAK_EACH = 4;
 export const HR5_STREAK_MAX = 40;
 export const HR5_EYE_EACH = 4;
 export const HR5_EYE_MAX = 20;
+
+/** homerunRev 7's parts (design.md "Scoring"): Runs 100 (a straight line, full at 10), Home runs 30 (10 each, up to 3),
+ * Gap hits 30 (6 each, up to 5), Good eye 20 (4 a ball taken, up to 5), Perfect contact 20 (5 a perfect-tick hit, up to 4). */
+export const HR7_RUNS_MAX = 100;
+export const HR7_RUNS_FULL = 10;
+export const HR7_HOMER_EACH = 10;
+export const HR7_HOMERS_MAX = 30;
+export const HR7_GAP_EACH = 6;
+export const HR7_GAPS_MAX = 30;
+export const HR7_EYE_EACH = 4;
+export const HR7_EYE_MAX = 20;
+export const HR7_PERFECT_EACH = 5;
+export const HR7_PERFECT_MAX = 20;

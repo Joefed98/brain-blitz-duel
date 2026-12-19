@@ -22,6 +22,7 @@ import { dealOperatorGaps, generateOperatorLevel, type OperatorLevelSettings } f
 import { dealLogic2 } from "./logicOverhaul2";
 import { dealRegionsGiven } from "./regionsSizes";
 import { dealKillerSudoku } from "./killerSudoku.server";
+import { dealRingsGears } from "./ringsGear.server";
 import { dealWordNov7 } from "./wordNov7";
 import { dealGameReviewNov15 } from "./gameReviewNov15";
 import { dealPatternNov15 } from "./patternNov15";
@@ -143,7 +144,7 @@ import {
 import { generateTents } from "./tents.server";
 import { generateShikaku } from "./shikaku.server";
 import { generateLightUp } from "./lightUp.server";
-import { generateBallTrack } from "./ballTrack.server";
+import { generateBallTrack, generateBallTrackLogic } from "./ballTrack.server";
 import { generateNumberPyramid } from "./numberPyramid.server";
 import { generateTrail } from "./trail.server";
 import { generateDig } from "./dig.server";
@@ -276,6 +277,9 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   // The Logic redesign (14 Dec 2026, killerSudoku.server.ts): Box Six sudokuRev 2, Killer Sudoku (cages with sums), its
   // level's board from the proved bank by the room seed (a layer that reads the deal's level and seed).
   { name: "killerSudoku", deal: dealKillerSudoku },
+  // Comebacks build 2 (18 Dec 2026, ringsGear.server.ts): Turntable ringsRev 5, the gear train at the deal's level, in
+  // place of the concentric rings (the signed gallery, docs/mockups/retired-return-dec-2026/rings/design.md).
+  { name: "ringsGears", deal: dealRingsGears },
   // Apply after the wide Flood replacement. Historical deals keep their original cutoff.
   {
     name: "logicDeadline",
@@ -479,7 +483,12 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "tents") return generateTents();
   if (type === "shikaku") return generateShikaku();
   if (type === "lightup") return generateLightUp();
-  if (type === "balltrack") return generateBallTrack(context.level);
+  // Ball Tracker: the Logic puzzle (btRev 11, comebacks build 2); the arcade marble run when `balltrackPreLogic` is pinned.
+  // An older Ball Tracker era (Overcharge, D6, D6's levels) was the arcade run too, so its pin deals it.
+  if (type === "balltrack") {
+    const arcade = dealPinned("balltrackPreLogic") || dealPinned("balltrackPreOvercharge") || dealPinned("balltrackPreD6") || dealPinned("d6PreLevels");
+    return arcade ? generateBallTrack(context.level) : generateBallTrackLogic(context.level);
+  }
   // Levels (stage 3 of the Number overhaul): Integer Pyramid's level banks, Operator's level equations; Normal as before.
   if (type === "numpyramid") return generateNumberPyramid(context.level);
   if (type === "equation" && context.level) {

@@ -74,8 +74,11 @@ check(unregistered.length === 0, `every id in a group is registered${unregistere
 const NEW_IDS = ["minigolf", "pool", "curling", "homerun", "freekick", "racing", "freecell", "mahjong", "tripeaks", "pokersquares"];
 check(NEW_IDS.every((t) => ARCADE_GROUPS.some((g) => g.games.includes(t))), "the 10 new ids still in arcade groups are in the map");
 // The brief named games by their display names: the map's registered ids resolve to exactly those names.
-for (const retired of ["homerun", "freekick", "pyramid", "balltrack"])
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins is live again (freekickRev 8), so it leaves this list.
+for (const retired of ["pyramid"])
   check(!grouped.some(t => t === retired) && !(ACTIVE_PUZZLE_TYPES as readonly string[]).includes(retired), `${retired} stays out of active shelves`);
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is back as a Logic puzzle, live and in no arcade group.
+check(!grouped.some((t) => t === "balltrack") && (ACTIVE_PUZZLE_TYPES as readonly string[]).includes("balltrack"), "balltrack is live as a Logic puzzle, in no arcade shelf");
 const BRIEF: Record<string, string[]> = {
   // Blockfall joined Retro and Alley Roll Sports on 1 Nov 2026 (Blockfall shown as Blockzone and Alley Roll as Ringer since 3 Nov 2026).
   retro: ["Hover", "Breaker", "Rally", "Wavefront", "Fission", "Tempo", "Meteor", "Spacewalk", "Pinball", "Blockzone"],
@@ -86,6 +89,8 @@ const BRIEF: Record<string, string[]> = {
   sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Downhill"],
   // Slipstream joined on 18 Dec 2026.
   sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Slipstream"],
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins back in Sports.
+  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Home Run", "Top Bins", "Apex"],
   // Minesweeper and Mahjong Solitaire registered on 30 Oct 2026 (#205); the group's other ids join as they register.
   // Minesweeper shown as Minefield, and FreeCell, TriPeaks and Poker Squares as Free Cell, Summit and Full House, since
   // 31 Oct 2026 (ids unchanged); Five Hands added. Full House retired to practice on 1 Nov 2026 (Joe's decision): the

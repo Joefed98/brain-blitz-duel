@@ -54,6 +54,7 @@ import { mahjongShowsFinish } from "@/lib/arcade/mahjong.renderer";
 import { minigolfShowsFinish } from "@/lib/arcade/minigolf.renderer";
 import { poolShowsFinish } from "@/lib/arcade/pool.renderer";
 import { freekickShowsFinish } from "@/lib/arcade/freekick.renderer";
+import { FK8_AIM, FK8_FLIGHT, FK8_OUT_GOAL, FK8_OUT_SAVED, FK8_OUT_WALL, FREEKICK_REV_8, type Fk8State } from "@/lib/arcade/freekickV8";
 import { racingShowsTimeUp } from "@/lib/arcade/racingFx.renderer";
 import { tiltShowsFinish } from "@/lib/arcade/tiltArt.renderer";
 import { arcadeFxMomentUntil, arcadeFxNow } from "@/lib/arcade/arcadeFx.renderer";
@@ -1975,6 +1976,26 @@ function strokeBow(pts: readonly { x: number; y: number }[]): number {
   return bow / len;
 }
 
+/** Top Bins freekickRev 8: the whistle, the strike, the wall's jump, the keeper's save, the net and the hoop. */
+function fk8Sound(prev: Fk8State, state: Fk8State): void {
+  if (prev.phase !== FK8_AIM && state.phase === FK8_AIM && state.k === 0) effectCue("freekick.whistle");
+  if (prev.phase !== FK8_FLIGHT && state.phase === FK8_FLIGHT) sfx("freekick.kick", "arc_fair_thud", 0.9, 1.1);
+  const i = Math.min(state.k, 9);
+  if (prev.outs[i] !== state.outs[i] && state.outs[i] !== undefined && state.outs[i]! >= 0) {
+    const out = state.outs[i]!;
+    if (out === FK8_OUT_GOAL) {
+      sfx("freekick.goal", "arc_fair_sting", 0.95);
+      feel("success");
+      effectCue("freekick.roar");
+      if ((state.flags[i] ?? 0) & 1) sfx("freekick.target", "arc_fair_bell", 0.9);
+    } else if (out === FK8_OUT_SAVED) {
+      sfx("freekick.save", "arc_wood_knock", 0.9);
+      effectCue("freekick.groan");
+    } else if (out === FK8_OUT_WALL) sfx("freekick.wall", "arc_wood_knock", 0.65, 0.85);
+    else effectCue("freekick.groan");
+  }
+}
+
 export function freekickSounds(): GameSounds<FreekickState> {
   let prev: FreekickState | null = null;
   const finish = plaqueFinish("freekick");
@@ -1983,6 +2004,12 @@ export function freekickSounds(): GameSounds<FreekickState> {
       beginFrame("freekick", state);
       finish(freekickShowsFinish(state));
       loopCue("freekick.crowd", running, CROWD_VOLUME);
+      // freekickRev 8 (comebacks build 2): its own state (freekickV8.ts), heard here.
+      if (state.freekickRev >= FREEKICK_REV_8) {
+        if (prev && state.tick > prev.tick) fk8Sound(prev as unknown as Fk8State, state as unknown as Fk8State);
+        prev = state;
+        return;
+      }
       if (prev && state.tick > prev.tick && state.freekickRev >= FREEKICK_REV_5) layeredSound(prev, state, running);
       if (prev && state.tick > prev.tick) {
         const f = state.fl;

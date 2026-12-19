@@ -2263,6 +2263,11 @@ export interface RingsPuzzleData {
   minMoves?: number;
   /** Server-side only: one minimum-length turn order. */
   solution?: number[];
+  /**
+   * ringsRev 5 (the gear train, comebacks build 2, 18 Dec 2026; ringsGear.ts): each ring's dealt position (0 = its jewel
+   * on its mark). The train is the deal's `level`'s; `pattern` and `segments` are unused (0 and []).
+   */
+  start?: number[];
 }
 
 /* ================================= Hover ================================ */
@@ -3141,7 +3146,37 @@ export interface DigPuzzleData {
   intended?: string;
 }
 
-export interface BallTrackPuzzleData {
+/**
+ * Ball Tracker: the arcade marble run (btRev 1 to 10, `course`) or, from btRev 11 (comebacks build 2, 18 Dec 2026), the
+ * Logic puzzle (ballTrackLogic.ts: `colours`, `start`, `par`). Tell them apart with `btlDealOf` or `"course" in p`.
+ */
+export type BallTrackPuzzleData = BallTrackArcadePuzzleData | BallTrackLogicPuzzleData;
+
+/** Ball Tracker as a Logic puzzle (btRev 11). */
+export interface BallTrackLogicPuzzleData {
+  type: "balltrack";
+  btRev: number;
+  /** Always 1 (the deal is the stored puzzle). */
+  seed: number;
+  /** Each marble's cup, in drop order. */
+  colours: number[];
+  /** The dealt start: each paddle's side (0 left, 1 right). */
+  start: number[];
+  /** The exact fewest changes to a solving start (public: the figure shows it). */
+  par: number;
+  /** A solving start — private until the reveal. */
+  solution?: number[];
+  /** The round's clock (60 s; the type's default stays the arcade run's 63 s for older rounds). */
+  timeLimitMs: number;
+  course?: undefined;
+}
+
+/** The arcade marble run's stored puzzle (btRev ≤ 10, a `course`); false for the Logic puzzle (btRev 11). */
+export function isBallTrackArcade(p: PuzzleData | undefined | null): p is BallTrackArcadePuzzleData {
+  return Boolean(p && p.type === "balltrack" && (p as { course?: unknown }).course);
+}
+
+export interface BallTrackArcadePuzzleData {
   type: "balltrack";
   /** Bank index + 1; checked against the submitted run. */
   seed: number;

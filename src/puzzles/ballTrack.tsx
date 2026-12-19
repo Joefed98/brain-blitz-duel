@@ -1,5 +1,5 @@
+import "@/polish-logic/balltrack.css";
 import { KeyCursor, useGridCursor } from "@/components/puzzles/KeyCursor";
-import { FrameStill } from "@/components/puzzles/FrameStill";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { directionOf, useGameKeys } from "@/lib/desktop";
 import { ballTrackFill } from "@/lib/arcade/arenaFills.renderer";
@@ -35,7 +35,14 @@ import {
   type BtState,
 } from "@/lib/arcade/ballTrack";
 import { encodeBallTrackRun, replayBallTrackRun } from "@/lib/duel/ballTrack";
-import { BALLTRACK_TIME_MS, type BallTrackPuzzleData } from "@/lib/duel/types";
+import { BALLTRACK_TIME_MS, isBallTrackArcade, type BallTrackArcadePuzzleData, type BallTrackPuzzleData } from "@/lib/duel/types";
+import { BT_REV_LOGIC, BTL_TIME_MS, btlBoard, btlDealOf, replayBtl } from "@/lib/duel/ballTrackLogic";
+import { BallTrackLogicStage } from "@/components/puzzles/balltrack/BallTrackLogicStage";
+import { BallTrackLogicReveal } from "@/components/puzzles/balltrack/BallTrackLogicReveal";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
+import { BallTrackBoard } from "@/components/puzzles/balltrack/BallTrackBoard";
+import { btBoardLayout, btPose } from "@/lib/three/ballTrackBoard";
 import { playSound, playTick, playWrong } from "@/lib/sound";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { btArtDraw, btDrawHud, btShowsFinish, drawBallTrackFinish, BT_HUD_H, type BtHudView } from "@/lib/arcade/ballTrackArt.renderer";
@@ -59,10 +66,21 @@ const PRACTICE_COURSE: BtCourse = {"trays":[-1,-1,2,0,1,-1,3],"relay":{"tick":14
 
 /* ------------------------------ Intro example ------------------------------ */
 
-/** Compact example: turn an upper tube, then follow the fixed bottom to its tray. */
+/**
+ * btRev 11's example (comebacks build 2): Easy's board as dealt in its fixed example (three marbles, three paddles, two
+ * cups), still, with the coach's line. Display only.
+ */
+const EXAMPLE_LAYOUT = btBoardLayout(btlBoard("easy"), 300, 250);
+const EXAMPLE_COLOURS = [0, 1, 0];
+const EXAMPLE_POSE = btPose(btlBoard("easy"), EXAMPLE_LAYOUT, EXAMPLE_COLOURS, { cfg: [0, 1, 0], changed: [false, true, false], clock: null });
+
 function IntroExample() {
-  // The Strategy overhaul (15 Nov 2026): a real frame of today's game (scripts/shots/strategy-stills.ts).
-  return <FrameStill type="balltrack" ratio={2.0} caption="Turn the gold tubes so every marble reaches its own cup." />;
+  return (
+    <div className="bt-example" data-bt-example="">
+      <BallTrackBoard board={btlBoard("easy")} layout={EXAMPLE_LAYOUT} pose={EXAMPLE_POSE} ids="bt-example" />
+      <p className="bt-example-caption">Tap a paddle to set its start, then press Go. Each paddle flips after every marble.</p>
+    </div>
+  );
 }
 
 /* ---------------------------------- Stage ---------------------------------- */
@@ -74,13 +92,23 @@ function view(width: number, height: number, BT_H: number) {
   return { scale, ox: (width - BT_W * scale) / 2, oy: (height - BT_H * scale) / 2 };
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+/**
+ * btRev 11 (comebacks build 2, 18 Dec 2026): Ball Tracker is a Logic puzzle (src/components/puzzles/balltrack/); every
+ * arcade round (btRev ≤ 10, a stored `course`) keeps the marble run's stage and reveal below, unchanged.
+ */
+function Stage(props: PuzzleStageProps) {
+  const deal = useMemo(() => btlDealOf(props.puzzle.type === "balltrack" ? props.puzzle : null), [props.puzzle]);
+  if (deal) return <BallTrackLogicStage {...props} deal={deal} />;
+  return <ArcadeStage {...props} />;
+}
+
+function ArcadeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const hudDraw = useArenaHudDraw();
   // The strip above the board goes to the arena's side panel with the rest of the HUD (P4, desktop size PR 1).
   const onArena = useArenaMount().arena;
   const panelsHidden = useArenaPanelsHidden();
   const stripInPanel = onArena && ARENA_HUD_IN_PANEL && !panelsHidden;
-  const data: BallTrackPuzzleData | null = puzzle.type === "balltrack" ? puzzle : null;
+  const data: BallTrackArcadePuzzleData | null = isBallTrackArcade(puzzle) ? puzzle : null;
   const course = data?.course ?? PRACTICE_COURSE;
   const seed = data?.seed ?? 1;
   const rev = data?.btRev;
@@ -393,8 +421,15 @@ function btSwitchUpIn(course: BtCourse, tick: number): number | null {
 
 /* --------------------------------- Reveal ---------------------------------- */
 
-function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
-  if (puzzle.type !== "balltrack") return null;
+function Reveal(props: PuzzleRevealProps) {
+  const { puzzle, myAnswer } = props;
+  const deal = btlDealOf(puzzle.type === "balltrack" ? puzzle : null);
+  if (deal && puzzle.type === "balltrack") return <BallTrackLogicReveal deal={deal} answer={myAnswer ?? ""} solution={"solution" in puzzle && Array.isArray(puzzle.solution) ? puzzle.solution : null} />;
+  return <ArcadeRevealView {...props} />;
+}
+
+function ArcadeRevealView({ puzzle, myAnswer }: PuzzleRevealProps) {
+  if (!isBallTrackArcade(puzzle)) return null;
   const result = replayBallTrackRun(puzzle.course, puzzle.seed, myAnswer ?? "", puzzle.btRev);
   return (
     <div className="flex w-full flex-col items-center gap-3">
@@ -429,20 +464,46 @@ export function btLevelIntroLine(course: BtCourse): string | null {
   return `${course.balls.length} marbles, one every ${secs} s · ${moves ? `the cups move ${moves} times` : "the cups never move"}`;
 }
 
-/** The course comes from the server-only bank; the full input log is replayed on the server. */
+const FALLBACK_DEAL: BallTrackPuzzleData = { type: "balltrack", btRev: BT_REV_LOGIC, seed: 1, colours: [0, 2, 1, 0, 2], start: [0, 0, 0, 0, 0], par: 2, timeLimitMs: BTL_TIME_MS };
+
+/** btRev 11's intro line for a level other than Normal; null on Normal and the arcade stamps. */
+function btlIntroLine(puzzle: PuzzleData): string | null {
+  const deal = btlDealOf(puzzle.type === "balltrack" ? puzzle : null);
+  if (!deal || deal.level === "normal") return null;
+  const b = btlBoard(deal.level);
+  const links = b.links.length === 1 ? ", a linked pair" : b.links.length > 1 ? `, ${b.links.length} linked pairs` : "";
+  return `${b.balls} marbles, ${b.s.length} paddles, ${b.cups.length} cups${links}${b.crossover ? ", a bridge" : ""}`;
+}
+
+/** Stage 12's puzzle finish (btRev 11): marbles home on the best Go, "3 of 5 marbles home". Display only. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  const deal = btlDealOf(puzzle.type === "balltrack" ? puzzle : null);
+  if (!deal) return null;
+  const r = replayBtl(deal, answer);
+  return count(r.solvedAt >= 0 ? deal.colours.length : r.bestHome, deal.colours.length, "marbles home", { one: "marble home" });
+}
+
+/**
+ * btRev 11 (comebacks build 2, 18 Dec 2026): a Logic puzzle, dealt by the server (the deal and its exact par from
+ * src/lib/duel/ballTrackLogic.ts; the solving start stays server-only) on a 60 s clock the deal carries. The type's
+ * `timeLimitMs` stays the arcade run's 63 s, the clock every older stored round without its own falls back to; the
+ * arcade rounds (btRev ≤ 10) keep their stage, reveal and server replay below.
+ */
 export const ballTrackPuzzle: PuzzleDefinition = {
   key: "balltrack",
   name: gameDisplayName("balltrack"),
-  category: "arcade",
-  arcadeRun: true,
+  category: "logic",
   timeLimitMs: BALLTRACK_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "balltrack", seed: 1, course: PRACTICE_COURSE }) satisfies BallTrackPuzzleData,
+  // The fallback deal (never dealt to a room; the server deals): Normal's board on a fixed start.
+  generate: () => FALLBACK_DEAL,
   check: () => false,
-  revealHeading: "Your run",
+  revealHeading: "Your board",
   // Levels (Strategy overhaul stage 3): a level course says its own pace and cup moves; Normal shows no line, as before.
-  introLine: (puzzle) => (puzzle.type === "balltrack" ? btLevelIntroLine(puzzle.course) : null),
+  // btRev 11: a level other than Normal says its board ("7 marbles, 7 paddles, a linked pair").
+  introLine: (puzzle) => (isBallTrackArcade(puzzle) ? btLevelIntroLine(puzzle.course) : btlIntroLine(puzzle)),
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

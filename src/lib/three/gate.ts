@@ -65,6 +65,10 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   rally: () => import("@/lib/three/games/rally3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Tempo's note highway (the Retro redesign, beatRev 15, 18 Dec 2026): procedural, through beatHighway.ts's camera.
   beat: () => import("@/lib/three/games/beat3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Top Bins' night stadium (comebacks build 2, freekickRev 8): the sim's own camera, modelled players, the gold hoop.
+  freekick: () => import("@/lib/three/games/freekick3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Home Run's night park (comebacks build 2, homerunRev 7): light towers, the Joulz Park board, the camera following the hit.
+  homerun: () => import("@/lib/three/games/homerun3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

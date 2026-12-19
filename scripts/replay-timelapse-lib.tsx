@@ -28,7 +28,10 @@ export function answerFor(type: string, p: any): string {
       // mazeRev 1 stores the trail (one letter a step); older mazes the path's cells.
       return usesMazeDepth(p) ? encodeMazeTrail(p.solution as number[], p.cols) : (p.solution as number[]).join(",");
     case "flood":
+      return (p.solution as number[]).join(",");
     case "rings":
+      // ringsRev 5 (the gear train, comebacks build 2): the solution's turns as the stage logs them ("l2.1500,r0.3100").
+      if ((p.ringsRev ?? 0) >= 5) return (p.solution as number[]).map((tap, i) => `${tap % 2 ? "r" : "l"}${Math.floor(tap / 2)}.${1500 + i * 1600}`).join(",");
       return (p.solution as number[]).join(",");
     case "strikeout":
       // strikeoutRev 2: one word at a time, so solve each in turn (every frame reveals a word).

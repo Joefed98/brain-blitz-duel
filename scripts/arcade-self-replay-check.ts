@@ -26,6 +26,8 @@ import { homerunDealSeedV5 } from "../src/lib/duel/homerunDealV5.server";
 import { freekickDealSeedV5 } from "../src/lib/duel/freekickDealV5.server";
 import { freekickDealSeedV6 } from "../src/lib/duel/freekickDealV6.server";
 import { freekickDealSeedV7 } from "../src/lib/duel/freekickDealV7.server";
+import { freekickDealSeedV8 } from "../src/lib/duel/freekickDealV8.server";
+import { homerunDealSeedV7 } from "../src/lib/duel/homerunDealV7.server";
 import { encodeBastionTankRun, replayBastionTankRun } from "../src/lib/duel/bastion";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_CHECKPOINT_INTERVAL, HOMERUN_REV_2, HOMERUN_REV_3, HOMERUN_REV_4, HOMERUN_REV_STD } from "../src/lib/arcade/homerun";
 import { encodeHomerunRun, replayHomerunRun } from "../src/lib/duel/homerun";
@@ -1468,6 +1470,12 @@ const GAMES: Game[] = [
   // beatRev 15 (the Perfect streak worth 25), appended last so every earlier entry keeps its stream.
   { key: "rally/place", game: rallyGameFor(16), checkpoint: rallyCheckpoint, mode: "events", rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 16) },
   { key: "beat/streak25", game: beatGameFor(15), checkpoint: beatCheckpoint, mode: "events", rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 15), seedFor: (n: number) => BEAT_DEAL_V13.normal[n % BEAT_DEAL_V13.normal.length]! },
+  // Comebacks build 2 (18 Dec 2026): Top Bins freekickRev 8 at Normal and Expert on its proved deal, appended last.
+  { key: "freekick/v8", interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(8, "normal"), checkpoint: freekickCheckpoint, mode: "events", rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 8, "normal"), seedFor: (n: number) => freekickDealSeedV8(n, "normal") },
+  { key: "freekick/v8-expert", interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(8, "expert"), checkpoint: freekickCheckpoint, mode: "events", rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 8, "expert"), seedFor: (n: number) => freekickDealSeedV8(n, "expert") },
+  // Comebacks build 2 (18 Dec 2026): Home Run homerunRev 7 at Normal and Expert on its proved deal, appended last.
+  { key: "homerun/v7", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(7, "normal"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 7, "normal"), seedFor: (n: number) => homerunDealSeedV7(n, "normal") },
+  { key: "homerun/v7-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(7, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 7, "expert"), seedFor: (n: number) => homerunDealSeedV7(n, "expert") },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

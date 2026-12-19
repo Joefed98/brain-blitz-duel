@@ -139,6 +139,51 @@
   color: var(--jz-text-3);
   white-space: nowrap;
 }
+/* The lead figure (opt-in, `layout: "lead"`; the comebacks galleries, 18 Dec 2026, kit.css `.figure`): "1 / par 2" at
+   the left, the label in bold and the working line under it on its right. */
+[data-figure-own][data-figure-lead] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+[data-figure-own][data-figure-lead] .figure-line {
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+}
+[data-figure-own][data-figure-lead] .figure-value {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: var(--jz-weight-bold);
+  font-stretch: 120%;
+}
+[data-figure-own][data-figure-lead] .figure-of {
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-3);
+}
+[data-figure-own][data-figure-lead] .figure-lead-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.figure-slot [data-figure-lead] .figure-label {
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
+}
+.figure-slot [data-figure-lead] .figure-sub {
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: var(--jz-weight-medium);
+  color: var(--jz-text-2);
+}
 .figure-side {
   display: flex;
   align-items: center;

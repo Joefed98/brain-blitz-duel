@@ -576,8 +576,10 @@ const CALL_SITES: Record<string, Record<string, number>> = {
  * celebrate 2.
  * Changed with Joe's approval, 16 Nov 2026 (routine: arcade train combine): success 16, error 3, impact 24, tick 5, go 1
  * and celebrate 2 together.
+ * Changed 18 Dec 2026 (comebacks build 2, listed for Joe's yes): Top Bins' freekickRev 8 goal feels success as the older
+ * rounds' goal does (its own sound path, gameSounds' fk8Sound): success 16 → 17.
  */
-const FEEL = { success: 16, error: 3, impact: 24, tick: 5, go: 1, celebrate: 2 };
+const FEEL = { success: 17, error: 3, impact: 24, tick: 5, go: 1, celebrate: 2 };
 const found: Record<string, Record<string, number>> = {};
 for (const file of files) {
   const rel = file.slice(SRC.length + 1);

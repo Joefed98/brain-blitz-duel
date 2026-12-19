@@ -62,6 +62,10 @@ import { btStarPath } from "../src/lib/arcade/ballTrackColours.renderer";
 import { btD6LevelDeal } from "../src/lib/duel/ballTrackLevelsD6.server";
 import { decodeInputEvents } from "../src/lib/arcade/engine";
 import { replayedBtD6 } from "./balltrack-d6-deal";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); this check is
+// about the arcade marble run, so it deals it as rooms did before.
+setDealPin("balltrackPreLogic", true);
 
 console.error = () => {};
 let failed = 0;

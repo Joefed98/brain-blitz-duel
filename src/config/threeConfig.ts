@@ -27,5 +27,10 @@ export const THREE_URL_FLAG_GAMES: readonly string[] = [];
  * so the layer only draws what the DOM already shows (the door, its bolts, hinges, pins and wheel); every touch stays on
  * the DOM. On by default, unlike the arcade views above; reduced motion, Battery saver, the low-end step-down, no WebGL,
  * a lost context or any throw draw the 2D (CSS) vault instead. Not THREE_ENGINE_GAMES: that list is the arcade stage's.
+ * Ball Tracker (comebacks build 2, 18 Dec 2026; src/lib/three/games/balltrack3d.ts, loaded by ballTrackGate.ts): the
+ * walnut board, brass rails, enamel paddles, glass marbles and cups under the DOM paddle buttons; the 2D (SVG) board
+ * otherwise.
+ * Turntable (comebacks build 2, 18 Dec 2026; src/lib/three/games/rings3d.ts, loaded by ringsGearGate.ts): the brass gears
+ * on their walnut plate, under the DOM's tap layer, tags and finish words; the 2D (SVG) plate otherwise.
  */
-export const THREE_PUZZLE_GAMES: readonly string[] = ["safe"];
+export const THREE_PUZZLE_GAMES: readonly string[] = ["safe", "balltrack", "rings"];
