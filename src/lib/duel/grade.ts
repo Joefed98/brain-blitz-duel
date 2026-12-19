@@ -100,6 +100,7 @@ import { gradeNightshiftAnswer, replayNightshiftRun } from "./nightshift";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
 import { decodeDownhillRun, replayDownhillRun } from "./downhill";
+import { decodeSlipstreamRun, replaySlipstreamRun } from "./slipstream";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1908,6 +1909,41 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeDownhillRun(answer).events.length,
         claimedScore: decodeDownhillRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Slipstream (Sports, Dec 2026, slipstreamRev 1): the ride log replayed on the stored seed and level.
+    case "slipstream": {
+      const replayStart = performance.now();
+      const run = replaySlipstreamRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished && run.beaten === run.rivals;
+      correctCount = run.beaten;
+      errors = run.rivals - run.beaten;
+      score = run.score;
+      extraDetail = {
+        slipstreamRev: puzzle.slipstreamRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        place: run.place,
+        beaten: run.beaten,
+        rivals: run.rivals,
+        draftTicks: run.draftTicks,
+        slingshots: run.slingshots,
+        swoops: run.swoops,
+        covers: run.covers,
+        finished: run.finished,
+        time: run.time,
+        par: run.par,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeSlipstreamRun(answer).events.length,
+        claimedScore: decodeSlipstreamRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

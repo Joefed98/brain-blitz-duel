@@ -100,6 +100,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   wordfall: { name: "Letterfall", category: "word", timeLimitMs: 93000, revealMs: 8000, arcadeRun: true, revealHeading: "Your run", goal: "Make words to clear the falling letters." },
   clayshoot: { name: "Pull!", category: "speed", timeLimitMs: 63000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Shoot all 25 clays without hitting a bird." },
   downhill: { name: "Downhill", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Ski the slalom through every gate, as fast as you can." },
+  slipstream: { name: "Slipstream", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your race", goal: "Three laps against five rivals: beat them all to the line." },
   numpyramid: { name: "Integer Pyramid", category: "number", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solutions", goal: "Each cell is the sum of the two below it." },
   dig: { name: "Dig", category: "logic", timeLimitMs: 60000, revealMs: 8000, revealHeading: "Your dig", goal: "Dig a path so the water reaches the drain." },
   trail: { name: "Trail", category: "logic", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solution", goal: "Draw one path from 1 to 36 through every square." },

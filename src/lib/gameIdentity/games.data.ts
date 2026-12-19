@@ -89,4 +89,5 @@ export const GAME_IDENTITY_DATA = {
   pool: { finish: "The rack's tally: your set potted counting up, a pip a ball", finishGap: null, has: "YOU\u2019RE STRIPES banner", feel: null, overcharge: "no", note: null },
   curling: { finish: "House zooms, counting stones light", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   downhill: { finish: "Under the arch: the bulbs light, the board turns gold, UNDER PAR on a plate; at the buzzer the floodlights go out bank by bank", finishGap: null, has: "pole push on the beat, tuck", feel: null, overcharge: "no", note: "3D chase camera on the shared engine (lib/three/games/downhill3d.ts); the 2D view is the fallback" },
+  slipstream: { finish: "Over the line: first, arms up, the scoreboard 1ST and the roof's lights gold with confetti; beaten, you sit up head down, the place on the board and the lights dimming blue", finishGap: null, has: "swoop off the banking, cover the attack, the bell lap", feel: null, overcharge: "no", note: "3D chase camera on the shared engine (lib/three/games/slipstream3d.ts); the 2D view is the fallback" },
 } as const satisfies Record<string, GameIdentityEntry>;

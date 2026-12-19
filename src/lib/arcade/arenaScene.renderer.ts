@@ -109,6 +109,8 @@ export const ARENA_SCENE_GAMES = [
   "bastion",
   // Downhill (Dec 2026): the piste's snow and the mountain run on past the world (downhill.renderer.ts).
   "downhill",
+  // Slipstream (Dec 2026): the velodrome's boards, hall and riders run on past the world (slipstream.renderer.ts).
+  "slipstream",
 ] as const;
 
 /**

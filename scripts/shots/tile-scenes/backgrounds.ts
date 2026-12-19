@@ -306,6 +306,7 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
   pool: bg((c) => { vgrad(c, [[0, "#1F6B45"], [1, "#0F3F28"]]); cloud(c, T / 2, T / 2, 56, "#2A7F55", 0.3); }, { fade: 0.25, spot: 0.35 }),
   curling: bg((c) => vgrad(c, [[0, "#B9C9D6"], [1, "#E9F1F6"]]), { fade: 0.2 }),
   downhill: bg((c) => vgrad(c, [[0, "#2A2F55"], [0.45, "#B9C8DE"], [1, "#DCE6F4"]]), { fade: 0.2 }),
+  slipstream: bg((c) => vgrad(c, [[0, "#0A0F1C"], [0.5, "#2A1C12"], [1, "#C08A50"]]), { fade: 0.2 }),
   // Blockfall (Retro, 1 Nov 2026): the cabinet's navy fading to black, a cyan haze where the well glows.
   blockfall: bg((c) => {
     vgrad(c, [[0, "#071425"], [1, "#050B16"]]);

@@ -84,6 +84,8 @@ const BRIEF: Record<string, string[]> = {
   // Changed with Joe's approval, 13 Nov 2026: Flightpath, Swish and Ringer retired.
   // Downhill joined on 18 Dec 2026.
   sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Downhill"],
+  // Slipstream joined on 18 Dec 2026.
+  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Slipstream"],
   // Minesweeper and Mahjong Solitaire registered on 30 Oct 2026 (#205); the group's other ids join as they register.
   // Minesweeper shown as Minefield, and FreeCell, TriPeaks and Poker Squares as Free Cell, Summit and Full House, since
   // 31 Oct 2026 (ids unchanged); Five Hands added. Full House retired to practice on 1 Nov 2026 (Joe's decision): the

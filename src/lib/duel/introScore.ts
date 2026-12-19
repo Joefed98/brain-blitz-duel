@@ -154,6 +154,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     blockfall: "Clear lines; bonuses for pieces placed, multi-line clears and a low stack. Up to {max}.",
     alleyroll: "Roll into the high cups; bonuses for the gold cup, roll streaks, pockets. Up to {max}.",
     downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
+    slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",

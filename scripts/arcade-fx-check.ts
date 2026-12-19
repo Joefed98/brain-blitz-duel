@@ -130,6 +130,8 @@ const { blockfallArtGame } = await import("../src/lib/arcade/blockfall.renderer"
 const { alleyRollArt } = await import("../src/lib/arcade/alleyroll.renderer");
 const { downhillArtGame } = await import("../src/lib/arcade/downhill.renderer");
 const { DOWNHILL_FX } = await import("../src/lib/arcade/sportsFx.renderer");
+const { slipstreamArtGame } = await import("../src/lib/arcade/slipstream.renderer");
+const { SLIPSTREAM_FX } = await import("../src/lib/arcade/sportsFx.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -219,6 +221,8 @@ const GAMES: Record<string, AnyGame> = {
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,
   // Downhill (Sports, Dec 2026): its art (the 2D fallback) on seed 1's Normal course, through its replay-moment spec.
   downhill: { ...downhillArtGame(), draw: withArcadeFx(DOWNHILL_FX, downhillArtGame().draw) } as AnyGame,
+  // Slipstream (Sports, Dec 2026): its art (the 2D fallback) on seed 5's Normal race, through its replay-moment spec.
+  slipstream: { ...slipstreamArtGame(), draw: withArcadeFx(SLIPSTREAM_FX, slipstreamArtGame().draw) } as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -666,6 +670,13 @@ if (FIRST_PART) {
       (s) => ({ ...s, pushes: s.pushes + 1 }),
       (s) => ({ ...s, gold: s.plan.gold.length }),
       (s) => ({ ...s, ended: 1, endTick: s.plan.par }),
+    ],
+    // Slipstream: a slingshot pass, a swoop, an attack covered, then first over the line.
+    slipstream: [
+      (s) => ({ ...s, slings: s.slings + 1 }),
+      (s) => ({ ...s, swoops: s.swoops + 1 }),
+      (s) => ({ ...s, covers: s.covers + 1 }),
+      (s) => ({ ...s, ended: 1, endTick: s.tick, beaten: 31 }),
     ],
   };
   for (const [name, game] of Object.entries(GAMES)) {

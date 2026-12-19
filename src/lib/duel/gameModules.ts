@@ -103,6 +103,7 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   wordfall: () => import("@/puzzles/wordfall").then((m) => m.wordfallPuzzle),
   clayshoot: () => import("@/puzzles/clayShoot").then((m) => m.clayShootPuzzle),
   downhill: () => import("@/puzzles/downhill").then((m) => m.downhillPuzzle),
+  slipstream: () => import("@/puzzles/slipstream").then((m) => m.slipstreamPuzzle),
   numpyramid: () => import("@/puzzles/numberPyramid").then((m) => m.numberPyramidPuzzle),
   dig: () => import("@/puzzles/dig").then((m) => m.digPuzzle),
   trail: () => import("@/puzzles/trail").then((m) => m.trailPuzzle),

@@ -33,6 +33,7 @@ import * as curling from "./curling";
 import * as blockfall from "./blockfall";
 import * as alleyroll from "./alleyroll";
 import * as downhill from "./downhill";
+import * as slipstream from "./slipstream";
 import * as bastion from "./bastion";
 
 export interface ArcadeStdEntry {
@@ -74,6 +75,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   alleyroll,
   bastion,
   downhill,
+  slipstream,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

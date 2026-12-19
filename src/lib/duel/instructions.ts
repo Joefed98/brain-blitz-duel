@@ -1699,6 +1699,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("downhill"),
     },
+    // Slipstream (Sports, Dec 2026, slipstreamRev 1; docs/arcade-standard/slipstream.md): the wheel, the swoop, the cover
+    // and the sprint, all gestures (Joe's signed gallery, #725 round 3).
+    slipstream: {
+      goal: "Three laps against five rivals: beat them all to the line.",
+      how: [
+        { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
+        { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
+        { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
+        { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to swoop: on the gold chevrons for a perfect swoop." },
+        { action: "Slingshots:", detail: "pass a rival straight out of his slipstream or a swoop.", helpOnly: true },
+        { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
+        { action: "The same rivals", detail: "for everyone: they never react to you.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's rivals are slower and your slipstream stronger; Hard's and Expert's attack more, kick from further out and leave a shorter window to cover.", helpOnly: true },
+      ],
+      score: liveStdHelp("slipstream"),
+    },
     pyramid: {
       goal: "Clear the pyramid in pairs that add to 13.",
       how: [
@@ -2674,6 +2690,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   freekick: { goal: "Score ten free kicks past the keeper.", how: "Draw the shot from the ball." },
   racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
   downhill: { goal: "Ski through every gate, fast.", how: "Drag to lean; swipe down to push, hold still to tuck." },
+  slipstream: { goal: "Beat five rivals over three laps.", how: "Ride in a wheel; hold below to sprint, swipe to move." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
   fivehands: { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." },

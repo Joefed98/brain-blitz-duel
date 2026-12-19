@@ -5,6 +5,7 @@
  */
 
 import { generateDownhill } from "./downhill.server";
+import { generateSlipstream } from "./slipstream.server";
 import { generateAlleyRoll, generateCurling, generateMinigolf, generatePool } from "./sports.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
@@ -452,6 +453,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "alleyroll") return generateAlleyRoll();
   // Downhill (Sports, Dec 2026): a seed from the level's proved deal (downhillDeal.server.ts), each proved at 200.
   if (type === "downhill") return generateDownhill(gameSeed(type, context), context.level);
+  // Slipstream (Sports, Dec 2026): a seed from the level's proved deal (slipstreamDeal.server.ts), each proved at 200.
+  if (type === "slipstream") return generateSlipstream(gameSeed(type, context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

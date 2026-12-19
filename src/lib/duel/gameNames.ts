@@ -38,6 +38,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   chain: "Don’t Break the Chain",
   clayshoot: "Pull!",
   downhill: "Downhill",
+  slipstream: "Slipstream",
   flood: "Colour Flood",
   countup: "Tally",
   cross: "Spacewalk",

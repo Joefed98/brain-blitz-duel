@@ -127,7 +127,8 @@ export type PuzzleType =
   | "rummy"
   | "nightshift"
   | "sprint"
-  | "downhill";
+  | "downhill"
+  | "slipstream";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -581,7 +582,8 @@ export type PuzzleData =
   | AlleyRollPuzzleData
   | RummyPuzzleData
   | NightshiftPuzzleData
-  | DownhillPuzzleData;
+  | DownhillPuzzleData
+  | SlipstreamPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -3508,6 +3510,22 @@ export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
   downhillRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/**
+ * Slipstream (Sports, Dec 2026; docs/arcade-standard/slipstream.md): short-track cycling against five scripted rivals on
+ * the arcade standard. The seed is one of the level's proved deal seeds (slipstreamDeal.server.ts); the server replays
+ * the ride log on it.
+ */
+/** Slipstream's round clock: the 75 s run + 3 s, as the other arcade games. */
+export const SLIPSTREAM_TIME_MS = 78_000;
+
+export interface SlipstreamPuzzleData {
+  type: "slipstream";
+  seed: number;
+  slipstreamRev: 1;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

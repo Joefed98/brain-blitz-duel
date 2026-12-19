@@ -62,6 +62,7 @@ import { curlingCheckpoint } from "./curling";
 import { bfCheckpoint } from "./blockfall";
 import { arCheckpoint } from "./alleyroll";
 import { downhillCheckpoint } from "./downhill";
+import { slipstreamCheckpoint } from "./slipstream";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -128,6 +129,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   snip: snipCheckpoint,
   balltrack: btCheckpoint,
   downhill: downhillCheckpoint,
+  slipstream: slipstreamCheckpoint,
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

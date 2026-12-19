@@ -57,6 +57,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Downhill (Sports, Dec 2026): the chase camera behind Captain Joulz on the lit piste (Joe's gallery #724).
   downhill: () => import("@/lib/three/games/downhill3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Slipstream (Sports, Dec 2026): the banked velodrome behind Captain Joulz's bike (Joe's signed-off gallery #725).
+  slipstream: () => import("@/lib/three/games/slipstream3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

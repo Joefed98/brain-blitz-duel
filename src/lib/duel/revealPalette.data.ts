@@ -84,6 +84,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   shikaku: ["#145A4E", "#0D3D35", "#061916"],
   skyline: ["#714614", "#4C2F0E", "#201406"],
   slice: ["#7D3F16", "#552B0F", "#231206"],
+  slipstream: ["#912C2C", "#631E1E", "#290C0C"],
   snake: ["#105B4C", "#0B3D33", "#041915"],
   snap: ["#79421D", "#532D14", "#221208"],
   snip: ["#912C2C", "#631E1E", "#290C0C"],

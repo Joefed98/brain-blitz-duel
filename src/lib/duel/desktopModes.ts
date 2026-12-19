@@ -184,6 +184,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   homerun: BEHIND,
   alleyroll: { ...BEHIND, why: "the funfair lane seen from the player's end: kept upright at full height, the alley carried to the sides" },
   downhill: { mode: "tall", why: "the slalom seen from behind the skier (a chase camera down the hill): kept upright at full height, the view carried past the world's edges" },
+  slipstream: { mode: "tall", why: "the velodrome seen from behind your bike (a chase camera round the banked track): kept upright at full height, the view carried past the world's edges" },
   freekick: BEHIND,
   bullseye: BEHIND,
   bintoss: SIDE,

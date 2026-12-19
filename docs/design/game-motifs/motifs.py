@@ -207,6 +207,10 @@ M = {
     "curling": ["M3 15a9 5.2 0 0 1 18 0v2a9 3.3 0 0 1-18 0Z", rr(10.5, 4.5, 3, 6.5, 1), cap(11.5, 5, 18.5, 5, 1.5)],
     # Downhill: a gate (two poles and its panel) and the skier's two tracks curving through it.
     "downhill": [rr(4, 2, 1.6, 13, .6), rr(12.4, 2, 1.6, 13, .6), rr(5.6, 3, 6.8, 5, .8), arcband(1.5, 22, 14, -62, -8, .9), arcband(4.5, 22, 14, -62, -8, .9)],
+    # Slipstream: a track bike from the side (two wheels, the frame and the rider crouched on it) with the slipstream's
+    # three streaks of air trailing behind.
+    "slipstream": [ring(10.2, 17.2, 3.6, 2.3), ring(19.2, 17.2, 3.6, 2.3), bar(10.2, 17.2, 14.2, 11.6, .7), bar(14.2, 11.6, 19.2, 17.2, .7),
+                   cap(12.4, 10.6, 18.6, 8.6, 1.5), circ(20.4, 7.6, 1.7), cap(1.8, 8.6, 7.4, 8.6, .75), cap(1.8, 12.6, 8.4, 12.6, .75), cap(2.6, 16.6, 5.4, 16.6, .75)],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as

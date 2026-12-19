@@ -202,6 +202,8 @@ import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
 import { downhillCheckpoint, downhillGameFor } from "@/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
+import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream";
+import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
@@ -1459,6 +1461,9 @@ const GAMES: Game[] = [
   // Downhill downhillRev 1 (Sports, Dec 2026): lean, push and tuck logs on random seeds at Normal, then Expert.
   { key: "downhill", game: downhillGameFor(), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, null) },
   { key: "downhill/expert", game: downhillGameFor("expert"), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, "expert") },
+  // Slipstream slipstreamRev 1 (Sports, Dec 2026): ride and swipe logs on random seeds at Normal, then Expert.
+  { key: "slipstream", game: slipstreamGameFor(), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, null) },
+  { key: "slipstream/expert", game: slipstreamGameFor("expert"), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "expert") },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */
