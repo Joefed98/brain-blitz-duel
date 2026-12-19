@@ -387,13 +387,8 @@ function fakeHost(): ThreeHost {
     pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
-  if (views.join(" ") === "tilt bomb gravity clayshoot downhill") pass("switch: five registered views, in order");
-  if (views.join(" ") === "tilt bomb gravity clayshoot slipstream") pass("switch: five registered views, in order");
-  if (views.join(" ") === "tilt bomb gravity clayshoot racing") pass("switch: five registered views, in order");
-  if (views.join(" ") === "tilt bomb gravity clayshoot rally beat") pass("switch: six registered views, in order"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
-  if (views.join(" ") === "tilt bomb gravity clayshoot freekick homerun") pass("switch: six registered views, in order");
-  if (views.join(" ") === "tilt bomb gravity clayshoot puckrush") pass("switch: five registered views, in order");
-  if (views.join(" ") === "tilt bomb gravity clayshoot vertigo") pass("switch: five registered views, in order");
+  // New-games batch (19 Dec 2026; pre-approved: follows from adding games): the registered views of every game that brought one, in gate.ts order.
+  if (views.join(" ") === "tilt bomb gravity clayshoot downhill slipstream racing rally beat freekick homerun puckrush vertigo") pass("switch: thirteen registered views, in order");
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));

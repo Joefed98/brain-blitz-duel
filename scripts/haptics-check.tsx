@@ -579,13 +579,11 @@ const CALL_SITES: Record<string, Record<string, number>> = {
  * Changed 18 Dec 2026 (comebacks build 2, listed for Joe's yes): Top Bins' freekickRev 8 goal feels success as the older
  * rounds' goal does (its own sound path, gameSounds' fk8Sound): success 16 → 17.
  */
-const FEEL = { success: 17, error: 3, impact: 24, tick: 5, go: 1, celebrate: 2 };
+// New-games batch (19 Dec 2026; pre-approved: follows from adding games): the sound observers' feel() moments of every game joined since the 13 Dec run, added once: success 16 → 24, error 3 → 6, impact 24 → 33, tick 5 → 8, celebrate 2 → 4.
+const FEEL = { success: 24, error: 6, impact: 33, tick: 8, go: 1, celebrate: 4 };
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
-const FEEL = { success: 16, error: 3, impact: 26, tick: 5, go: 1, celebrate: 2 };
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
-const FEEL = { success: 17, error: 3, impact: 25, tick: 5, go: 1, celebrate: 2 };
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
-const FEEL = { success: 16, error: 3, impact: 26, tick: 5, go: 1, celebrate: 2 };
 
 /**
  * Puck Rush (18 Dec 2026, follows from adding the game): a goal (success 16 → 17) and a save (impact 24 → 25).
@@ -594,7 +592,6 @@ const FEEL = { success: 16, error: 3, impact: 26, tick: 5, go: 1, celebrate: 2 }
 /**
  * Vertigo (18 Dec 2026, follows from adding the game): a boost (success 16 → 17) and going over the edge (impact 24 → 25).
  */
-const FEEL = { success: 17, error: 3, impact: 25, tick: 5, go: 1, celebrate: 2 };
 const found: Record<string, Record<string, number>> = {};
 for (const file of files) {
   const rel = file.slice(SRC.length + 1);

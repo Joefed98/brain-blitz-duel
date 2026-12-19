@@ -78,7 +78,7 @@ expect("bomb", "attention", false);
 expect("roundtrip", "logic", false);
 // Changed with Joe's approval, 13 Nov 2026: nine games retired (Number, Attention and Pattern lose one, one and two) and Minefield moved to Logic.
 // Changed with Joe's approval, 18 Dec 2026: Crowns joins Logic, Common Ground and Three Cups join Attention, Snap joins Speed and Trio joins Pattern (the captain's batch).
-const POOL: Record<string, number> = { word: 9, number: 6, speed: 8, attention: 6, pattern: 10, logic: 16, arcade: ACTIVE_ARCADE_GAMES.length };
+const POOL: Record<string, number> = { word: 9, number: 6, speed: 9, attention: 7, pattern: 10, logic: 17, arcade: ACTIVE_ARCADE_GAMES.length };
 // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
