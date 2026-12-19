@@ -96,6 +96,7 @@ import {
 } from "./cards";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
+import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1839,6 +1840,36 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeBlockfallRun(answer).events.length,
         claimedScore: decodeBlockfallRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // The Divide (divideRev 1, Joulz, 19 Dec 2026): the swipe log replayed on the stored seed at the stored level.
+    case "divide": {
+      const replayStart = performance.now();
+      const run = replayDivideRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.won;
+      correctCount = run.beacons;
+      score = run.score;
+      extraDetail = {
+        divideRev: puzzle.divideRev,
+        land: run.land,
+        pct: run.pct,
+        won: run.won,
+        cuts: run.cuts,
+        beacons: run.beacons,
+        chainPts: run.chainPts,
+        loops: run.loops.length,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeDivideRun(answer).events.length,
+        claimedScore: decodeDivideRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

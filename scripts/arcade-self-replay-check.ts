@@ -54,6 +54,10 @@ import {
   type InputRange,
 } from "@/lib/arcade/engine";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
+// The Divide (Joulz, 19 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
+import { divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
+import { encodeDivideRun, replayDivideRun } from "@/lib/duel/divide";
+import { DIVIDE_DEALS } from "@/lib/duel/divideDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";
 import { binTossCheckpoint, binTossGame } from "@/lib/arcade/binToss";
 import { brkCheckpoint, breakerGame, breakerGameFor, BRK_REV } from "@/lib/arcade/breaker";
@@ -1445,6 +1449,11 @@ const GAMES: Game[] = [
   { key: "tripeaks/v6", game: tripeaksGameFor(6), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 6), seedFor: (n: number) => n % 300 },
   { key: "mahjong/v5", game: mahjongGameFor(5), checkpoint: mahjongCheckpoint, mode: "events", rate: 80, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 5) },
   { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
+  // The Divide (divideRev 1, Joulz, 19 Dec 2026): one entry per level, on the level's dealt seeds (appended at the end).
+  { key: "divide/easy", game: divideGameFor("easy"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "easy"), seedFor: (n: number) => DIVIDE_DEALS.easy[n % DIVIDE_DEALS.easy.length]! },
+  { key: "divide/normal", game: divideGameFor("normal"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "normal"), seedFor: (n: number) => DIVIDE_DEALS.normal[n % DIVIDE_DEALS.normal.length]! },
+  { key: "divide/hard", game: divideGameFor("hard"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "hard"), seedFor: (n: number) => DIVIDE_DEALS.hard[n % DIVIDE_DEALS.hard.length]! },
+  { key: "divide/expert", game: divideGameFor("expert"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "expert"), seedFor: (n: number) => DIVIDE_DEALS.expert[n % DIVIDE_DEALS.expert.length]! },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

@@ -58,6 +58,7 @@ import { poolPuzzle } from "@/puzzles/pool";
 import { curlingPuzzle } from "@/puzzles/curling";
 import { blockfallPuzzle } from "@/puzzles/blockfall";
 import { alleyRollPuzzle } from "@/puzzles/alleyroll";
+import { dividePuzzle } from "@/puzzles/divide";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { steadyPuzzle } from "@/puzzles/steady";
@@ -232,6 +233,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   fillomino: fillominoPuzzle,
   bridges: bridgesPuzzle,
   kakuro: kakuroPuzzle,
+  // The Divide (Joulz, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/divide.md).
+  divide: dividePuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

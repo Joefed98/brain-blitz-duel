@@ -84,6 +84,7 @@ import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
+import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -2489,6 +2490,45 @@ export function blockfallSounds(): GameSounds<BfState> {
     stop() {
       prev = null;
       stopCueLoop("blockfall.heartbeat");
+    },
+  };
+}
+
+/**
+ * The Divide (Joulz, 19 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/divide.md): a turn, stepping off
+ * your land, a loop closing (the claim front), the chain rising, a beacon taken, a near miss, a cut trail (with a haptic),
+ * the target reached, the edge patrol coming out, and the run's end (won or lost). Every slot is silent until it has a
+ * file; the library sound stands in.
+ */
+export function divideSounds(): GameSounds<DivideState> {
+  let prev: DivideState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("divide", state);
+      if (prev && state.tick > prev.tick && running) {
+        if (state.dir && state.dir !== prev.dir) sfx("divide.turn", "arc_retro_blip", 0.25, 1.3);
+        if (state.trail.length && !prev.trail.length) sfx("divide.leave", "arc_retro_blip", 0.4, 0.8);
+        if (state.loops.length > prev.loops.length) sfx("divide.claim", "arc_retro_pickup", 0.85);
+        if (state.chainPts > prev.chainPts) sfx("divide.chain", "arc_retro_note", 0.7, state.chain >= 3 ? 1.3 : 1.12);
+        if (state.beacons > prev.beacons) sfx("divide.beacon", "arc_retro_coin", 0.8);
+        if (state.nears > prev.nears) sfx("divide.close", "arc_pickup", 0.6, 1.2);
+        if (state.cuts > prev.cuts && state.ended !== 2) {
+          sfx("divide.cut", "arc_lose_life", 0.85);
+          feel("impact");
+        }
+        if (state.targetTick && !prev.targetTick) sfx("divide.target", "arc_fair_bell", 0.8);
+        for (const h of state.plan.hazards) if (h.k === DIVIDE_PATROL && h.from > prev.tick && h.from <= state.tick) sfx("divide.patrol", "arc_siren", 0.5);
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 2) {
+          sfx("divide.lost", "arc_retro_explode", 0.9);
+          feel("impact");
+        } else sfx("divide.won", "arc_retro_pickup", 0.9);
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
     },
   };
 }

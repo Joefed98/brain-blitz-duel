@@ -42,6 +42,8 @@ const YOURS = new Set([
   "steady",
   "rooftop",
   "hotfloor",
+  // Joulz (19 Dec 2026): the reveal is the player's own run.
+  "divide",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */

@@ -5,6 +5,7 @@
  */
 
 import { generateAlleyRoll, generateCurling, generateMinigolf, generatePool } from "./sports.server";
+import { generateDivide } from "./divide.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -436,6 +437,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "curling") return generateCurling(context.level);
   if (type === "blockfall") return generateBlockfall(context.level);
   if (type === "alleyroll") return generateAlleyRoll();
+  // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
+  // room seed (salted by type) in rooms and practice.
+  if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

@@ -1,6 +1,7 @@
 import type { BtCourse } from "@/lib/arcade/ballTrack";
 import type { OrbitExtrasRow, OrbitHoleRow, OrbitRev3CompactPlanet } from "@/lib/arcade/orbitRev3";
 import type { RemovedPuzzleType } from "./removedGames";
+import type { Level } from "@/lib/levels/levels";
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -105,7 +106,8 @@ export type PuzzleType =
   | "fences"
   | "fillomino"
   | "bridges"
-  | "kakuro";
+  | "kakuro"
+  | "divide";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -542,7 +544,8 @@ export type PuzzleData =
   | PoolPuzzleData
   | CurlingPuzzleData
   | BlockfallPuzzleData
-  | AlleyRollPuzzleData;
+  | AlleyRollPuzzleData
+  | DividePuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -2469,6 +2472,8 @@ export const MUGGINS_TIME_MS = 93_000;
  * blockfallRev 1 rounds end at 60 s (Gemstone's precedent: the definition's clock is the live stamp's).
  */
 export const BLOCKFALL_TIME_MS = 93_000;
+/** The Divide's round clock: the 60 s run + 3 s (divideRev 1). */
+export const DIVIDE_TIME_MS = 63_000;
 /** Ringer (Alley Roll): nine balls or 60 seconds, plus three of slack. */
 export const ALLEYROLL_TIME_MS = 63_000;
 
@@ -2486,6 +2491,16 @@ export interface AlleyRollPuzzleData {
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup). */
   alleyRollRev?: number;
+}
+
+/** The Divide (Joulz, Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal (divideDeal.server.ts). */
+export interface DividePuzzleData {
+  type: "divide";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  divideRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
 }
 
 export interface FreecellPuzzleData {
