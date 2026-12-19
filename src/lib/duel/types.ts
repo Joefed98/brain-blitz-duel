@@ -131,7 +131,8 @@ export type PuzzleType =
   | "downhill"
   | "slipstream"
   | "storm"
-  | "chargebank";
+  | "chargebank"
+  | "circuit";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -588,7 +589,8 @@ export type PuzzleData =
   | DownhillPuzzleData
   | SlipstreamPuzzleData
   | StormPuzzleData
-  | ChargebankPuzzleData;
+  | ChargebankPuzzleData
+  | CircuitPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -2524,6 +2526,8 @@ export const BLOCKFALL_TIME_MS = 93_000;
 export const STORM_TIME_MS = 93_000;
 /** Charge & Bank's round clock: the 60 s run + 3 s (bankRev 1). */
 export const CHARGEBANK_TIME_MS = 63_000;
+/** Circuit Duel's round clock: the 75 s run + 3 s (circuitRev 1). */
+export const CIRCUIT_TIME_MS = 78_000;
 /** Ringer (Alley Roll): nine balls or 60 seconds, plus three of slack. */
 export const ALLEYROLL_TIME_MS = 63_000;
 
@@ -2559,6 +2563,15 @@ export interface ChargebankPuzzleData {
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
   bankRev: 1;
   /** Absent at Normal (every Normal deal carries no level). */
+  level?: Level;
+}
+/** Circuit Duel (Joulz, Dec 2026; docs/arcade-standard/circuit.md): a seed from the level's proved deal. */
+export interface CircuitPuzzleData {
+  type: "circuit";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  circuitRev: 1;
+  /** Absent: Normal. */
   level?: Level;
 }
 

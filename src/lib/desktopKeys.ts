@@ -44,6 +44,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   blockfall: [["← →", "move"], ["↑", "turn"], ["↓", "soft drop"], ["Space", "drop"]],
   storm: [["Drag", "move your spark"], ["← → ↑ ↓", "move your spark"]],
   chargebank: [["Space / J", "charge"], ["B / Enter", "bank"]],
+  circuit: [["Click", "turn a tile"], ["Arrows / Space", "pick a tile / turn it"], ["Hold Shift / O", "overdrive"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
   downhill: [["← →", "lean"], ["↑ / Space", "pole push (on the beat)"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; swipe down to push"]],
   slipstream: [["Hold Space / ↑", "sprint"], ["← →", "change lane (cover an attack)"], ["W / S", "climb the banking / dive"], ["Mouse", "hold below to sprint, swipe to move"]],

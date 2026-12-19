@@ -74,6 +74,7 @@ export const PERFECT_MOMENTS = {
   blockfall: { name: "Four lines", kept: false },
   storm: { name: "Untouched", kept: true },
   chargebank: { name: "Clutch", kept: true },
+  circuit: { name: "Still live", kept: false },
   rally: { name: "Spin return", kept: false },
   beat: { name: "Perfect", kept: true },
   snake: { name: "Warp", kept: false },

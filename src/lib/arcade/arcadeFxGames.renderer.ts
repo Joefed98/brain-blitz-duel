@@ -31,6 +31,7 @@ import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { STORM_FX } from "./storm.renderer";
 import { CHARGEBANK_FX } from "./chargebank.renderer";
+import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { px } from "./engine";
 
@@ -324,6 +325,8 @@ export const ARCADE_GAME_WORLDS = {
   storm: "space",
   // Charge & Bank (Joulz, 18 Dec 2026): until Joe sets a Joulz world, the dark night-sky world (its own art draws its juice words).
   chargebank: "space",
+  // Circuit Duel (Joulz, 18 Dec 2026): until Joe sets a Joulz world, the dark night-sky world (its own art draws its juice words).
+  circuit: "space",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -1999,6 +2002,7 @@ export const ARCADE_FX_SPECS = {
   slipstream: SLIPSTREAM_FX,
   storm: STORM_FX,
   chargebank: CHARGEBANK_FX,
+  circuit: CIRCUIT_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

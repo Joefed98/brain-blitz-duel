@@ -602,6 +602,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#141018"], [1, "#07070A"]]);
     cloud(c, T * 0.35, T * 0.6, 46, "#F2C75C", 0.12);
   }, { fade: 0.15, spot: 0.3 }),
+  // Circuit Duel (Joulz, 18 Dec 2026): the board's black, a faint gold glow where the path runs.
+  circuit: bg((c) => {
+    vgrad(c, [[0, "#121018"], [1, "#07070A"]]);
+    cloud(c, T / 2, T / 2, 46, "#F2C75C", 0.1);
+  }, { fade: 0.15, spot: 0.3 }),
   // Moon Climb (ricoRev 3): the night over the temple, the large moon high in the shaft and the pagoda under it.
   ricochet: bg((c) => {
     vgrad(c, [[0, "#080B1E"], [0.5, "#141B3E"], [1, "#212650"]]);

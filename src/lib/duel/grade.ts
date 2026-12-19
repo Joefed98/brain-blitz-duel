@@ -103,6 +103,7 @@ import { decodeDownhillRun, replayDownhillRun } from "./downhill";
 import { decodeSlipstreamRun, replaySlipstreamRun } from "./slipstream";
 import { decodeStormRun, replayStormRun } from "./storm";
 import { decodeChargebankRun, replayChargebankRun } from "./chargebank";
+import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1901,6 +1902,35 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeStormRun(answer).events.length,
         claimedScore: decodeStormRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Circuit Duel (circuitRev 1, Joulz, 18 Dec 2026): the turn and overdrive log replayed on the stored seed and level.
+    case "circuit": {
+      const replayStart = performance.now();
+      const run = replayCircuitRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = !run.dead && run.state.ended === 1;
+      correctCount = run.fresh;
+      score = run.score;
+      extraDetail = {
+        circuitRev: puzzle.circuitRev,
+        fresh: run.fresh,
+        odFresh: run.odFresh,
+        loops: run.loops,
+        best: run.best,
+        burns: run.burns,
+        dead: run.dead,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeCircuitRun(answer).events.length,
+        claimedScore: decodeCircuitRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

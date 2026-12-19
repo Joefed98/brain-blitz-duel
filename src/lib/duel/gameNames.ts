@@ -84,6 +84,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   fillomino: "Regions",
   bridges: "Island Link",
   chargebank: "Charge & Bank",
+  circuit: "Circuit Duel",
   kakuro: "Kakuro",
   queens: "Crowns",
   commonground: "Common Ground",

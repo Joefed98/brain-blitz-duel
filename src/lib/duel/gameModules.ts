@@ -124,4 +124,5 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   sprint: () => import("@/puzzles/sprint").then((m) => m.sprintPuzzle),
   storm: () => import("@/puzzles/storm").then((m) => m.stormPuzzle),
   chargebank: () => import("@/puzzles/chargebank").then((m) => m.chargebankPuzzle),
+  circuit: () => import("@/puzzles/circuit").then((m) => m.circuitPuzzle),
 };

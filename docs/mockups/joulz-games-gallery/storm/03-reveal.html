@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Storm · reveal (gallery)</title>
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/storm.css"></head>
+<body>
+<div class="nav"><a href="index.html">The Storm</a><a href="01-play.html">Play</a><a href="02-finishes.html">Finishes</a><a href="03-reveal.html">Reveal</a></div>
+<h1>The Storm · the reveal and its run picture</h1>
+<p class="lede">Today's reveal (the run picture beside four big numbers, a legend and the four parts) kept and upgraded. Today on the left
+is the real reveal of the same two runs (the oracle's outlasted run, a weak bot struck down at 19.3 s), drawn by the harness without
+the reveal screen round it.</p>
+<div class="notes">
+  <div class="note"><h3>Kept</h3><p>The arena picture of the run (path, gold taken and missed, close calls as cyan rings, hits as numbered red bursts), the four big numbers (seconds survived, gold, close calls, hits), the legend and the four parts.</p></div>
+  <div class="note"><h3>Upgraded</h3><p>The picture drawn on the game's own plain; the path coloured by the storm stage it was run in (pale gold to red); the run's start ringed and an outlasted run's end lit. A timeline under it: the 90 s in its five storm stages with every gold cell, close call and hit on it, so you see when you were hunted. The score on the reveal meter's gold arc with one verdict line.</p></div>
+  <div class="note"><h3>Fits</h3><p>The picture sizes from the space left (never scrolls), at 390 × 844 and 375 × 667; no text is cut.</p></div>
+</div>
+<h2>Outlasted</h2><div id="reveal-win"></div>
+<h2>Struck down</h2><div id="reveal-loss"></div>
+<script src="assets/storm.js"></script>
+<script>
+  for (const m of ["reveal-win", "reveal-loss"]) SG.sheet(m, { moment: m, today: m });
+  document.fonts.ready.then(() => SG.start());
+</script></body></html>

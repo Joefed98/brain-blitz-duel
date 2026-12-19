@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charge &amp; Bank gallery</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/cb.css">
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Joulz games gallery · Charge &amp; Bank · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html" aria-current="page">All</a><a href="01-play.html">Play</a><a href="02-finishes.html">Win and loss</a><a href="03-reveal.html">Reveal</a>
+  </nav>
+  <h1>Charge &amp; Bank: today beside the upgrade</h1>
+  <p class="lede">Every moment that matters, <b>today</b> (the real stage on <code>bankRev 1</code>, captured by <code>scripts/joulz-gallery/chargebank-today.ts</code>) beside the <b>mockup</b>, at 390 × 844 and 375 × 667. An upgrade of today’s look, not a re-skin: the same black and gold with electricity, the same gold CHARGE and cyan BANK, the same red warning lights, the same two pads. Nothing here is built; open any page from disk (nothing loads from the network). Pictures and the contact sheet: <code>screenshots/joulz-games-gallery/chargebank/</code> and <code>chargebank-sheet.png</code>.</p>
+  <div class="notes">
+    <div class="note"><h3>Against the rules</h3><ul>
+      <li><b>The world fills the screen:</b> today’s harness leaves a black band under the pads (and side bars at 375 × 667); the mockup’s board runs edge to edge and down to the screen’s foot, the pads ending 16 px above the home bar.</li>
+      <li><b>Readable items:</b> the meters take all the height between the lamps and the pads; the value held and the multiplier sit on the charge on a stroke, a ×1 to ×6 ladder climbs the tube’s edge, the vault’s cells show how close the next milestone is.</li>
+      <li><b>One big figure:</b> BANKED, top left. Today shows the banked total twice (HUD and the bank meter) and three lines of counts; the mockup keeps one small chip (Clutched).</li>
+      <li><b>Surge lights unmissable:</b> three big bulbs on a live cable across the board; lit, they blaze red with arcs between them and down the screen’s edges, and the board pulses at the third.</li>
+      <li><b>No banners:</b> CLUTCH +3,452, WIPED −2,610, VAULT SEALED and LOST 2,480 are small juice words inside a meter, never across the play.</li>
+      <li><b>A win and a loss finish</b> in the world before RUN BANKED; <b>the run picture</b> kept and upgraded; <b>no text cut</b> with “…” (the picture tool fails on any).</li>
+    </ul></div>
+  </div>
+  <div id="sheets"></div>
+</div>
+<script src="assets/runs.js"></script>
+<script src="assets/cb.js"></script>
+<script>
+CB.notes("calm", "Charging in a calm: the tube fills with gold, the multiplier ladder climbs up its edge, BANK shows what a press would deposit.");
+CB.notes("warning", "Two lights lit: the lamps blaze red on the live cable, arcs run down both edges of the screen, BANK turns red-hot.");
+CB.notes("clutch", "BANK on the third light: gold lightning carries the charge across into the vault, the lit lamps flip to gold, BANKED counts up. CLUTCH +25% is a small juice word, not a banner.");
+CB.notes("wipe", "The surge: one branching bolt from the third lamp into the tube, the glass cracks and the charge drains away in red. WIPED is a small juice word; both pads go dead for the surge.");
+CB.notes("win", "Win = the buzzer with nothing left unbanked (here a clutch two seconds from the end): the lamps turn gold one by one, gold lightning rings the vault, three bolts slide shut across it, VAULT SEALED. Then RUN BANKED.");
+CB.notes("loss", "Loss = the buzzer catching charge unbanked: the greedy hold at ×5.6 overloads, the glass cracks, the gold goes red and drains out as sparks, LOST 2,480. Then RUN BANKED.");
+CB.notes("reveal", "Today’s run picture kept and upgraded: one big BANKED, three small figures, the chart filling the screen (gold banked line, the held value as a glow, warnings with their lamp, clutch diamonds), the parts, Back and Play again.");
+CB.notes("reveal-wipe", "A weaker run with a wipe: the wipe is a red bolt at its moment with what it took.");
+CB.page("sheets", ["calm","warning","clutch","wipe","win","loss","reveal","reveal-wipe"], "today");
+</script>
+</body>
+</html>

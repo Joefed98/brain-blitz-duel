@@ -307,6 +307,13 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `chargebank.surge` | Charge & Bank | A surge hits with nothing held | `arc_retro_hit` (slot silent until recorded) | per event | 0.5 s |
 | `chargebank.wipe` | Charge & Bank | A surge wipes held charge (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 0.9 s |
 | `chargebank.buzzer` | Charge & Bank | The run's end | `arc_retro_pickup` (slot silent until recorded) | per event | 1.2 s |
+| `circuit.turn` | Circuit Duel | A tile is turned | `arc_retro_blip` (slot silent until recorded) | per event | 0.15 s |
+| `circuit.refused` | Circuit Duel | A turn is refused (the pulse's own tile) | `arc_retro_hit` (slot silent until recorded) | per event | 0.2 s |
+| `circuit.fresh` | Circuit Duel | The pulse runs a fresh tile (pitch rises with the streak) | `arc_retro_coin` (slot silent until recorded) | per event | 0.2 s |
+| `circuit.burn` | Circuit Duel | A burn-out with sparks left (haptic `impact`) | `arc_lose_life` (slot silent until recorded) | per event | 0.6 s |
+| `circuit.launch` | Circuit Duel | A source releases the pulse | `arc_retro_note` (slot silent until recorded) | per event | 0.4 s |
+| `circuit.dead` | Circuit Duel | The last spark burns out (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 1.2 s |
+| `circuit.stillLive` | Circuit Duel | The buzzer with the pulse still live | `arc_retro_pickup` (slot silent until recorded) | per event | 1.5 s |
 
 Gemstone (`matchup`) plays `arc_gem_match` (pitched by cascade depth), `arc_gem_zap`, `arc_gem_bomb`,
 `arc_gem_star` and `matchup.jackpotBlast` straight from its stage (`src/puzzles/matchup.tsx`); those files are

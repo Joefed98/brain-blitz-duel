@@ -85,6 +85,8 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "storm",
   // Charge & Bank (Joulz, 18 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
   "chargebank",
+  // Circuit Duel (Joulz, 18 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
+  "circuit",
 ] as PuzzleType[]);
 
 export type ScoreMode = "practice" | "room" | "daily";

@@ -53,6 +53,8 @@ const YOURS = new Set([
   "storm",
   // Joulz (18 Dec 2026): the reveal is the player's own run.
   "chargebank",
+  // Joulz (18 Dec 2026): the reveal is the player's own run.
+  "circuit",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */

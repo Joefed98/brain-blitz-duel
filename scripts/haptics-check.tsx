@@ -584,6 +584,8 @@ const FEEL = { success: 17, error: 3, impact: 24, tick: 5, go: 1, celebrate: 2 }
 const FEEL = { success: 16, error: 3, impact: 26, tick: 5, go: 1, celebrate: 2 };
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 const FEEL = { success: 17, error: 3, impact: 25, tick: 5, go: 1, celebrate: 2 };
+// Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
+const FEEL = { success: 16, error: 3, impact: 26, tick: 5, go: 1, celebrate: 2 };
 const found: Record<string, Record<string, number>> = {};
 for (const file of files) {
   const rel = file.slice(SRC.length + 1);

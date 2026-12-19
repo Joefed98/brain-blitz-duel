@@ -121,4 +121,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   sprint: { name: "Hundred Metres", category: "speed", timeLimitMs: 25000, revealHeading: "Your race", goal: "Run 100 metres over the hurdles as fast as you can." },
   storm: { name: "The Storm", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Outlast the storm for 90 seconds." },
   chargebank: { name: "Charge & Bank", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Bank as much charge as you can in 60 seconds." },
+  circuit: { name: "Circuit Duel", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Keep the live pulse running through fresh wire for 75 seconds." },
 };

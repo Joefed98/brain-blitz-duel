@@ -98,6 +98,7 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.blockfall` | Blockzone | `music_blockfall` (`music_blockfall.mp3`, Joe's recording, 3 Nov 2026) | `music_blockfall` | 52.9 s loop |
 | `music.storm` | The Storm (arcade, Joulz) | `music_bastion` (borrowed from Iron Wall until its own file) | `music_storm` | 60 s loop |
 | `music.chargebank` | Charge & Bank (arcade, Joulz) | `music_blockfall` (borrowed from Blockzone until its own file) | `music_chargebank` | 60 s loop |
+| `music.circuit` | Circuit Duel (arcade, Joulz) | `music_blockfall` (borrowed from Blockzone until its own file) | `music_circuit` | 60 s loop |
 | `music.alleyroll` | Ringer | `music_alleyroll` (`music_alleyroll.mp3`, Joe's recording, 3 Nov 2026) | `music_alleyroll` | 53.6 s loop |
 
 Every puzzle (Word, Number, Speed, Attention, Pattern, Logic, and the engine games Letterfall,

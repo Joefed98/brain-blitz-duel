@@ -32,6 +32,9 @@ import { stormGameFor, type StormState } from "@/lib/arcade/storm";
 import { drawChargebank } from "@/lib/arcade/chargebank.renderer";
 import { chargebankGameFor, type CbState } from "@/lib/arcade/chargebank";
 import { chargebankOracleEvents } from "../../chargebank-oracle";
+import { drawCircuit } from "@/lib/arcade/circuit.renderer";
+import { circuitGameFor, type CtState } from "@/lib/arcade/circuit";
+import { ctOracleInput } from "../../circuit-oracle";
 
 import { at, canvasScene, noText, type SceneSet } from "./scene";
 
@@ -642,5 +645,14 @@ export const ARCADE2_SCENES: SceneSet = {
     while (s.tick < 1500 && !game.isOver(s)) s = game.step(s, events.find((e) => e.t === s.tick + 1) ?? null);
     const side = 470;
     noText(c, () => at(c, 0, -90 * (104 / side), 104 / side, () => drawChargebank(c, s, { width: 390, height: 720 })));
+  }),
+  // Circuit Duel (Joulz, 18 Dec 2026): the game's own art on a real moment (a dealt seed played by the oracle to a fixed
+  // tick): copper tiles on their panels, the live path lit gold. No HUD or juice words (noText), cropped square.
+  circuit: canvasScene((c) => {
+    const game = circuitGameFor("normal");
+    let s: CtState = game.init(301794028);
+    while (s.tick < 1200 && !game.isOver(s)) s = game.step(s, ctOracleInput(s));
+    const side = 250;
+    noText(c, () => at(c, -40 * (104 / side), -70 * (104 / side), 104 / side, () => drawCircuit(c, s, { width: 390, height: 640 })));
   }),
 };

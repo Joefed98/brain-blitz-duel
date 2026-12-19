@@ -151,6 +151,7 @@ import {
   SLIPSTREAM_TIME_MS,
   STORM_TIME_MS,
   CHARGEBANK_TIME_MS,
+  CIRCUIT_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -192,6 +193,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   blockfall: BLOCKFALL_TIME_MS,
   storm: STORM_TIME_MS,
   chargebank: CHARGEBANK_TIME_MS,
+  circuit: CIRCUIT_TIME_MS,
   alleyroll: ALLEYROLL_TIME_MS,
   downhill: DOWNHILL_TIME_MS,
   slipstream: SLIPSTREAM_TIME_MS,
@@ -1350,6 +1352,14 @@ const chargebankSummary: SummaryBuilder = (result) => {
     detail: [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
   };
 };
+const circuitSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const burns = n("burns");
+  return {
+    summary: `${n("fresh")} fresh tiles, best streak ${n("best")}`,
+    detail: [`${n("odFresh")} in overdrive, ${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
+  };
+};
 
 const alleyRollSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
@@ -2107,6 +2117,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   blockfall: blockfallSummary,
   storm: stormSummary,
   chargebank: chargebankSummary,
+  circuit: circuitSummary,
   alleyroll: alleyRollSummary,
   downhill: downhillSummary,
   slipstream: slipstreamSummary,
@@ -2235,6 +2246,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   blockfall: () => null,
   storm: () => null,
   chargebank: () => null,
+  circuit: () => null,
   alleyroll: () => null,
   downhill: () => null,
   slipstream: () => null,

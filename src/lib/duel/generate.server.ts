@@ -9,6 +9,7 @@ import { generateSlipstream } from "./slipstream.server";
 import { generateAlleyRoll, generateCurling, generateMinigolf, generatePool } from "./sports.server";
 import { generateStorm } from "./storm.server";
 import { generateChargebank } from "./chargebankDeal.server";
+import { generateCircuit } from "./circuit.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -467,6 +468,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): a seed from the level's proved deal, picked
   // by the room seed (salted by type) in rooms and practice.
   if (type === "chargebank") return generateChargebank(gameSeed("chargebank", context), context.level ?? "normal");
+  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): a seed from the level's proved deal, picked by
+  // the room seed (salted by type) in rooms and practice.
+  if (type === "circuit") return generateCircuit(gameSeed("circuit", context), context.level ?? "normal");
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();
@@ -583,6 +587,8 @@ function dealKakuroLevel(seed: number, level: Level | undefined): PuzzleData {
  * Brimful, Checkout, Ballpark, Fences, Fillomino, Bridges, Kakuro and The Storm build from one seed: the room seed (salted by
  * type) in rooms and practice, so a room's puzzle follows from its seed; a
  * Brimful, Checkout, Ballpark, Fences, Fillomino, Bridges, Kakuro and Charge & Bank build from one seed: the room seed (salted by
+ * type) in rooms and practice, so a room's puzzle follows from its seed; a
+ * Brimful, Checkout, Ballpark, Fences, Fillomino, Bridges, Kakuro and Circuit Duel build from one seed: the room seed (salted by
  * type) in rooms and practice, so a room's puzzle follows from its seed; a
  * fresh draw otherwise (fixed under withSeededRandom for intro examples).
  */

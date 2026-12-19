@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 72 | 0 | 1128 | 1200 |
-| music | 8 | 0 | 121 | 129 |
-| success sting | 177 | 0 | 111 | 288 |
-| fail sting | 10 | 0 | 88 | 98 |
+| game event | 73 | 0 | 1133 | 1206 |
+| music | 8 | 0 | 122 | 130 |
+| success sting | 179 | 0 | 111 | 290 |
+| fail sting | 10 | 0 | 90 | 100 |
 | UI tap | 4 | 0 | 66 | 70 |
 | ambience | 0 | 1 | 25 | 26 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 271 | 1 | 1790 | 2062 |
+| **all** | 274 | 1 | 1798 | 2073 |
 
 ## Silent and placeholder cues
 
@@ -553,6 +553,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `chargebank.signature` |  [chargebank.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `chargebank.signature` |
 | `chargebank.finish` |  [chargebank.md] |  | 0–1 | silent | none | 1000 | success sting | `chargebank.finish` |
 
+### Circuit Duel
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `circuit.overdrive` |  [circuit.md] |  | 5–40 (per move) | silent | none | 200 | game event | `circuit.overdrive` |
+| `circuit.signature` |  [circuit.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `circuit.signature` |
+| `circuit.finish` |  [circuit.md] |  | 0–1 | silent | none | 1000 | success sting | `circuit.finish` |
+
 ### Coral Pop
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -946,6 +954,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Blockzone | arcade | yes | music_blockfall | `music_blockfall` |
 | Breaker | arcade | yes | music_breaker | `music_breaker` |
 | Charge & Bank | arcade | yes | music_blockfall (shared) | `music_chargebank` |
+| Circuit Duel | arcade | yes | music_blockfall (shared) | `music_circuit` |
 | Coral Pop | arcade | yes | music_bubble | `music_bubble` |
 | Crazy Golf | arcade | yes | music_minigolf | `music_minigolf` |
 | Cue Ball | arcade | yes | music_pool | `music_pool` |
@@ -2385,6 +2394,19 @@ Grouped by game or screen.
 | `chargebank.buzzer` | Charge & Bank: The run's end [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1200 | game event | `chargebank.buzzer` |
 | `music.chargebank` | Charge & Bank (arcade, Joulz): music_blockfall (borrowed from Blockzone until its own file) |  | loop | recorded sound | `music_blockfall` (shared) | 60000 | music | `music_chargebank` |
 
+### Circuit Duel
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `circuit.turn` | Circuit Duel: A tile is turned [arcade.md] |  | per event | recorded sound | `arc_retro_blip` (shared) | 150 | game event | `circuit.turn` |
+| `circuit.refused` | Circuit Duel: A turn is refused (the pulse's own tile) [arcade.md] |  | per event | recorded sound | `arc_retro_hit` (shared) | 200 | fail sting | `circuit.refused` |
+| `circuit.fresh` | Circuit Duel: The pulse runs a fresh tile (pitch rises with the streak) [arcade.md] |  | per event | recorded sound | `arc_retro_coin` (shared) | 200 | game event | `circuit.fresh` |
+| `circuit.burn` | Circuit Duel: A burn-out with sparks left (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_lose_life` (shared) | 600 | game event | `circuit.burn` |
+| `circuit.launch` | Circuit Duel: A source releases the pulse [arcade.md] |  | per event | recorded sound | `arc_retro_note` (shared) | 400 | game event | `circuit.launch` |
+| `circuit.dead` | Circuit Duel: The last spark burns out (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 1200 | fail sting | `circuit.dead` |
+| `circuit.stillLive` | Circuit Duel: The buzzer with the pulse still live [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `circuit.stillLive` |
+| `music.circuit` | Circuit Duel (arcade, Joulz): music_blockfall (borrowed from Blockzone until its own file) |  | loop | recorded sound | `music_blockfall` (shared) | 60000 | music | `music_circuit` |
+
 ### Coral Pop
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3520,14 +3542,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `storm.close` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost`, `storm.hit` | 220 |
+| `arc_lose_life` | effects | `circuit.burn`, `bubble.reefLost`, `burst.lifeLost`, `storm.hit` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
-| `arc_retro_note` | effects | `chargebank.light`, `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
-| `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `storm.outlasted`, `arc_retro_pickup` | 100 |
-| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle`, `storm.warn` | 50 |
-| `arc_retro_coin` | effects | `chargebank.bank`, `storm.cell`, `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `storm.lanes`, `storm.struck` | 260 |
-| `arc_retro_hit` | effects | `breaker.brickHit`, `chargebank.surge`, `storm.bolt`, `storm.sweep`, `wavefront.armourHit` | 120 |
+| `arc_retro_note` | effects | `chargebank.light`, `circuit.launch`, `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
+| `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `circuit.stillLive`, `storm.outlasted`, `arc_retro_pickup` | 100 |
+| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle`, `circuit.turn`, `storm.warn` | 50 |
+| `arc_retro_coin` | effects | `chargebank.bank`, `circuit.fresh`, `storm.cell`, `arc_retro_coin` | 120 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `storm.lanes`, `storm.struck` | 260 |
+| `arc_retro_hit` | effects | `breaker.brickHit`, `chargebank.surge`, `circuit.refused`, `storm.bolt`, `storm.sweep`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `slipstream.bell`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
@@ -5026,7 +5048,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `alleyroll.goldCup` | effects | `alleyroll.goldCup` | 1200 |
 | `alleyroll.gutter` | effects | `alleyroll.gutter` | 570 |
 | `alleyroll.streak` | effects | `alleyroll.streak` | 679 |
-| `music_blockfall` | music | `music.blockfall`, `music.chargebank` | loop |
+| `music_blockfall` | music | `music.blockfall`, `music.chargebank`, `music.circuit` | loop |
 | `music_alleyroll` | music | `music.alleyroll` | loop |
 | `cross.closeCall` | effects | `cross.closeCall` | 223 |
 | `cross.streakUp` | effects | `cross.streakUp` | 607 |

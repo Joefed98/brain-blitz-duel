@@ -41,6 +41,7 @@ import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
 import { CB_LEVELS } from "@/lib/arcade/chargebankLevels";
+import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -634,6 +635,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   storm: retroGameLevels(STORM_LEVELS),
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 1's levels, each from its own proved deal.
   chargebank: retroGameLevels(CB_LEVELS),
+  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 1's levels, each from its own proved deal.
+  circuit: retroGameLevels(CIRCUIT_LEVELS),
   // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).
   beat: retroGameLevels(BEAT_LEVELS_V13),
   burst: retroGameLevels(BURST_LEVELS_SMALL),

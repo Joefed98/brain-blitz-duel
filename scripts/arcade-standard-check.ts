@@ -184,6 +184,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "storm", field: "stormRev", rev: 1, batch: "Joulz" },
   // Charge & Bank (Joulz, 18 Dec 2026): born on the standard at bankRev 1 (pre-approved: follows from adding the game).
   { type: "chargebank", field: "bankRev", rev: 1, batch: "Joulz" },
+  // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).
+  { type: "circuit", field: "circuitRev", rev: 1, batch: "Joulz" },
 ];
 
 /**

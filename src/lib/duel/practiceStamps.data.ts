@@ -17,6 +17,7 @@ export const PRACTICE_STAMPS = {
   "chain": "chainClockRev=1 chainCycleRev=1 chainDepthRev=4 chainTimeRev=1 puzzleScoreRev=3 rulesVersion=2 speedPar=1",
   "chargebank": "bankRev=1 puzzleScoreRev=3 speedPar=1",
   "checkout": "checkoutRev=4 depthRev=3 puzzleScoreRev=3 speedPar=1",
+  "circuit": "circuitRev=1 puzzleScoreRev=3 speedPar=1",
   "clayshoot": "clayRev=13 puzzleScoreRev=3 speedPar=1",
   "codeword": "codewordRev=7 puzzleScoreRev=3 speedPar=1",
   "commonground": "commonGroundRev=1 puzzleScoreRev=3 speedPar=1",
