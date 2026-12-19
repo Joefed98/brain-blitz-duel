@@ -102,6 +102,7 @@ export type PuzzleType =
   | "curling"
   | "blockfall"
   | "alleyroll"
+  | "reactor"
   | "fences"
   | "fillomino"
   | "bridges"
@@ -542,7 +543,8 @@ export type PuzzleData =
   | PoolPuzzleData
   | CurlingPuzzleData
   | BlockfallPuzzleData
-  | AlleyRollPuzzleData;
+  | AlleyRollPuzzleData
+  | ReactorPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -2471,6 +2473,19 @@ export const MUGGINS_TIME_MS = 93_000;
 export const BLOCKFALL_TIME_MS = 93_000;
 /** Ringer (Alley Roll): nine balls or 60 seconds, plus three of slack. */
 export const ALLEYROLL_TIME_MS = 63_000;
+
+/** The Reactor: a 60-second run, plus three of slack. */
+export const REACTOR_TIME_MS = 63_000;
+
+export interface ReactorPuzzleData {
+  type: "reactor";
+  /** The run's seed: the deal (drift, alarms, the grid's demand, the backup's trips) comes from it with the level. */
+  seed: number;
+  /** Rules revision (1 = the first rules, born on the arcade scoring standard). */
+  reactorRev?: number;
+  /** The level it was dealt at (none: Normal). */
+  level?: "easy" | "hard" | "expert";
+}
 
 export interface BlockfallPuzzleData {
   type: "blockfall";

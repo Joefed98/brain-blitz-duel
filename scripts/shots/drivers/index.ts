@@ -35,6 +35,7 @@ import { driver as maze } from "./maze";
 import { mahjongDriver, minesweeperDriver } from "./cardsBoard";
 import { ricochetDriver } from "./ricochet";
 import { bastionDriver } from "./bastion";
+import { reactorDriver } from "./reactor";
 import { freekickDriver, homerunDriver } from "./sportsOverhaul";
 // Gemstone (Nov 2026): real swaps for the mid-play frame (the six goals part-way).
 import { matchupDriver } from "./matchup";
@@ -69,6 +70,7 @@ export const DRIVERS: Record<string, Driver> = {
   maze,
   minesweeper: minesweeperDriver,
   bastion: bastionDriver,
+  reactor: reactorDriver,
   homerun: homerunDriver,
   freekick: freekickDriver,
   mahjong: mahjongDriver,

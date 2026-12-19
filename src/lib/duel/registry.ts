@@ -58,6 +58,7 @@ import { poolPuzzle } from "@/puzzles/pool";
 import { curlingPuzzle } from "@/puzzles/curling";
 import { blockfallPuzzle } from "@/puzzles/blockfall";
 import { alleyRollPuzzle } from "@/puzzles/alleyroll";
+import { reactorPuzzle } from "@/puzzles/reactor";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { steadyPuzzle } from "@/puzzles/steady";
@@ -187,6 +188,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the arcade standard (docs/arcade-standard/blockfall.md, alleyroll.md).
   blockfall: blockfallPuzzle,
   alleyroll: alleyRollPuzzle,
+  // The Reactor (Action, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/reactor.md).
+  reactor: reactorPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,

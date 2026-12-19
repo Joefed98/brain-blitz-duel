@@ -124,6 +124,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   homerun: "music_skyline",
   // Iron Wall (id bastion, Action): its own slot, on Wavefront's driving bed until its own recording is set (manifest.ts).
   bastion: "music_bastion",
+  // The Reactor (19 Dec 2026): no track of its own yet; it borrows Iron Wall's driving bed.
+  reactor: "music_bastion",
   freekick: "music_cross",
   racing: "music_junction",
   minigolf: "music_cross",

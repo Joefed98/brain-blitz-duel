@@ -42,6 +42,7 @@ import { blockfallArt } from "@/lib/arcade/blockfall.renderer";
 import { alleyRollArt } from "@/lib/arcade/alleyroll.renderer";
 import { rallyArtGame } from "@/lib/arcade/rally.renderer";
 import { sliceArtGame } from "@/lib/arcade/slice.renderer";
+import { reactorArtGame } from "@/lib/arcade/reactor.renderer";
 import { bubbleArtGame } from "@/lib/arcade/bubble.renderer";
 import { beatArtGame } from "@/lib/arcade/beat.renderer";
 import { snakeArtGame } from "@/lib/arcade/snake.renderer";
@@ -114,6 +115,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   minigolf: (_p, look) => ((ctx, s) => drawMinigolf(ctx, s, null, look)) as Draw,
   rally: () => rallyArtGame.draw as Draw,
   slice: () => sliceArtGame.draw as Draw,
+  reactor: () => reactorArtGame.draw as Draw,
   bubble: () => bubbleArtGame.draw as Draw,
   beat: () => beatArtGame.draw as Draw,
   snake: () => snakeArtGame.draw as Draw,

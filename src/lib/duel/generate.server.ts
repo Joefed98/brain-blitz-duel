@@ -112,6 +112,7 @@ import {
   generatePyramid,
   generateGolfSol,
   generateMuggins,
+  generateReactor,
   generateRally,
   generateSteady,
   generateSlice,
@@ -429,6 +430,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "pyramid") return generatePyramid(context.level);
   if (type === "golfsol") return generateGolfSol();
   if (type === "muggins") return generateMuggins();
+  if (type === "reactor") return generateReactor(context.level);
   // golfRev 3 reads the level the deal asks for (the difficulty framework's context.level; absent on main: Normal).
   if (type === "minigolf") return generateMinigolf((context as { level?: unknown }).level);
   if (type === "pool") return generatePool();

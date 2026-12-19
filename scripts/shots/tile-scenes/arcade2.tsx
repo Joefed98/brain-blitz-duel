@@ -18,6 +18,7 @@ import { JUNGLE, drawJungleRope } from "@/lib/arcade/swingJungle.renderer";
 import { TOY_INK, TOY_OAK } from "@/lib/arcade/toybox.renderer";
 
 import { paintBastionTile } from "@/lib/arcade/bastionTank.renderer";
+import { paintReactorTile } from "@/lib/arcade/reactor.renderer";
 import { DUAL_GROUND, DUAL_RUNNER, DUAL_RUNNER_R, DUAL_SPIKE, DUAL_SPIKE_H, DUAL_SPIKE_LEAN, DUAL_SPIKE_W } from "@/lib/arcade/dual";
 import { HOT_BG, HOT_GOLD, HOT_RED } from "@/lib/arcade/hotFloor";
 import { JUNC_CX, JUNC_CY } from "@/lib/arcade/junction";
@@ -368,6 +369,9 @@ export const ARCADE2_SCENES: SceneSet = {
   }),
   // Moon Climb (ricoRev 3): the Joulz hero in ninja gear mid-leap between two temple walls, a paper sky lantern rising
   // ahead of him, a slim mid-ledge hanging in the shaft and a katana in the left wall (the game's own painters).
+  // The Reactor (19 Dec 2026): the glowing core in its bezel, the conduits out to the edges and the turbine on the left
+  // one (the game's own painters).
+  reactor: canvasScene((c) => paintReactorTile(c as CanvasRenderingContext2D, 104)),
   ricochet: canvasScene((c) => {
     const stone = (x0: number, w: number) => {
       c.fillStyle = "#14151D";

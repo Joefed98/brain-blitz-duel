@@ -124,6 +124,8 @@ const { fiveHandsArt } = await import("../src/lib/arcade/cards/fiveHands.rendere
 const { pyramidArt } = await import("../src/lib/arcade/cards/pyramid.renderer");
 const { golfSolArt } = await import("../src/lib/arcade/cards/golfSol.renderer");
 const { mugginsArt } = await import("../src/lib/arcade/cards/muggins.renderer");
+const { reactorArtGame } = await import("../src/lib/arcade/reactor.renderer");
+const { reactorGameFor } = await import("../src/lib/arcade/reactor");
 const { blockfallArtGame } = await import("../src/lib/arcade/blockfall.renderer");
 const { alleyRollArt } = await import("../src/lib/arcade/alleyroll.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
@@ -209,6 +211,8 @@ const GAMES: Record<string, AnyGame> = {
   minigolf: { ...minigolfGameFor(MINIGOLF_BANK[0]!.pars), init: () => minigolfGameFor(MINIGOLF_BANK[0]!.pars).init(MINIGOLF_BANK[0]!.seed), draw: withArcadeFx(MINIGOLF_FX, (c, st) => drawMinigolf(c, st, null)) } as AnyGame,
   pool: { ...poolGameFor(1), init: () => poolGameFor(1).init(POOL_BANK[0]!), draw: withArcadeFx(POOL_FX, (c, st) => drawPool(c, st, null)) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,
+  // The Reactor (reactorRev 1, 19 Dec 2026, Action): its sim (Normal) with its own art through its success layer.
+  reactor: { ...reactorGameFor("normal"), ...reactorArtGame } as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -648,6 +652,10 @@ if (FIRST_PART) {
       (s) => ({ ...s, best: NINJA_START + 50 * 40 * 256 }),
       // The core's full height.
       (s) => ({ ...s, best: NINJA_START + MOON_CORE_FULL_M * 40 * 256 }),
+    ],    // The Reactor (19 Dec 2026): an alarm cleared first try, then the reactor held to the buzzer.
+    reactor: [
+      (s) => ({ ...s, outcome: [1, ...s.outcome.slice(1)], flash: 1, flashTick: s.tick + 1 }),
+      (s) => ({ ...s, ended: 1, finishTick: s.tick + 1 }),
     ],
   };
   for (const [name, game] of Object.entries(GAMES)) {

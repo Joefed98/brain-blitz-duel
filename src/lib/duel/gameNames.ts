@@ -29,6 +29,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   // Working names (1 Nov 2026); Joe may rename.
   blockfall: "Blockzone",
   alleyroll: "Ringer",
+  reactor: "The Reactor",
   bubble: "Coral Pop",
   checkout: "Checkout",
   bullseye: "Flightpath",

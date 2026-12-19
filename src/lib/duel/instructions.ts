@@ -1641,6 +1641,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("alleyroll"),
     },
+    reactor: {
+      goal: "Keep every system in its band and run each emergency sequence.",
+      how: [
+        { action: "Hold a key", detail: "to move a system: Rods raise power, Coolant cools the heat, Vent lets pressure out." },
+        { action: "Each key nudges another:", detail: "Rods heat the core, Coolant and Vent take a little power (from Normal)." },
+        { action: "The gold stripe:", detail: "power held in the top of its band counts twice." },
+        { action: "An alarm", detail: "pushes one gauge out: tap its steps in order before its time runs out. A wrong tap starts it again." },
+        { action: "The turbine (Normal up):", detail: "hold Steam to follow the grid's demand; it takes pressure with it." },
+        { action: "The reserve (Hard up):", detail: "Coolant drains it; hold Refill to top it up, which costs power." },
+        { action: "The backup (Expert):", detail: "it trips twice; hold Start and let go in the green to restart it.", helpOnly: true },
+        { action: "Heat at the top", detail: "melts the core and ends the run.", helpOnly: true },
+        { action: "The same drift, alarms and demand", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("reactor"),
+    },
     pyramid: {
       goal: "Clear the pyramid in pairs that add to 13.",
       how: [
@@ -2538,6 +2553,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   nonogram: { how: "Tap or drag to fill squares." },
   skyline: { how: "Tap to drop the block." },
   pinball: { goal: "Keep the ball in play and score.", how: "Hold left or right to flip." },
+  reactor: { goal: "Keep every system in its band.", how: "Hold a key to move a system." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
   homerun: { goal: "Score runs before three outs.", how: "Pick Contact or Power, then swing." },
   freekick: { goal: "Score ten free kicks past the keeper.", how: "Draw the shot from the ball." },
