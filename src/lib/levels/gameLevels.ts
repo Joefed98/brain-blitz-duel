@@ -818,8 +818,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   outpost: {
     levels: {
       easy: { settings: { waves: 6, gates: 1, pads: 8, hp: 100, ramp: 30, pace: 100, coins: 150 } },
-      hard: { settings: { waves: 10, gates: 2, pads: 10, hp: 100, ramp: 35, pace: 100, coins: 170 } },
-      expert: { settings: { waves: 12, gates: 2, pads: 10, hp: 100, ramp: 25, pace: 115, coins: 190 } },
+      hard: { settings: { waves: 10, gates: 2, pads: 10, hp: 100, ramp: 15, pace: 180, coins: 170 } },
+      expert: { settings: { waves: 12, gates: 2, pads: 10, hp: 100, ramp: 15, pace: 160, coins: 190 } },
     },
   },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): the reds each end starts with and the aids. Plain data mirroring the

@@ -237,10 +237,10 @@ export function drawOpGround(ctx: CanvasRenderingContext2D | OffscreenCanvasRend
   glow.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
-  // Rock texture: dark boulders and pale scuffs scattered over the ground well past the field.
+  // Rock texture: dark hollows and pale scuffs scattered over the ground well past the field.
   const rnd = opRand(0x0b5 + OP_LEVELS.indexOf(level));
   const [X0, X1, Y0, Y1] = opBounds(level);
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 90; i++) {
     const x = X0 - 3 + rnd() * (X1 - X0 + 6);
     const y = Y0 - 3 + rnd() * (Y1 - Y0 + 8);
     const r = 0.15 + rnd() * 0.5;
@@ -252,56 +252,121 @@ export function drawOpGround(ctx: CanvasRenderingContext2D | OffscreenCanvasRend
     ctx.ellipse(c[0], c[1], pr, pr * 0.55, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Veins: glowing cracks in the rock.
-  const vein = VEIN[fin] ?? VEIN[0];
+  drawLightning(ctx, P, rnd, [X0, X1, Y0, Y1], fin);
+  drawRoads(ctx, P, level, fin);
+  // The socket plates (a hex of OP_PADR on the rock, its rim lit).
+  for (const q of opMap(level).pads) {
+    const hex = hexPx(P, m(q[0]), m(q[1]), OP_PADR, 0.02);
+    ctx.fillStyle = PAD;
+    fillPath(ctx, hex);
+    ctx.strokeStyle = shade(PAD_RIM, 1, 0.9);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    hex.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+    ctx.closePath();
+    ctx.stroke();
+  }
+  drawProps(ctx, P, level, W, H, kind);
+}
+
+type Ctx2 = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+/**
+ * The lightning glowing in the ground (the mockup's lit cracks): jagged bolts that fork, each a wide soft glow, a lit
+ * stroke and a pale core. Violet in play, gold once held, red once fallen.
+ */
+function drawLightning(ctx: Ctx2, P: Proj, rnd: () => number, b: [number, number, number, number], fin: number): void {
+  const [X0, X1, Y0, Y1] = b;
+  const col = VEIN[fin] ?? VEIN[0];
+  const core = fin === 1 ? "#FFE9B8" : fin === 2 ? "#FFC2CC" : "#CDBBFF";
+  const bolts: [number, number][][] = [];
+  const walk = (x: number, y: number, a: number, n: number, depth: number) => {
+    const pts: [number, number][] = [];
+    for (let k = 0; k < n; k++) {
+      const c = P.p([x, y, 0.004]);
+      if (c[2] > 0) pts.push([c[0], c[1]]);
+      a += (rnd() - 0.5) * 1.5;
+      const step = 0.16 + rnd() * 0.26;
+      x += Math.cos(a) * step;
+      y += Math.sin(a) * step;
+      if (depth < 2 && k > 1 && rnd() < 0.16) walk(x, y, a + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.6), 3 + Math.floor(rnd() * 6), depth + 1);
+    }
+    if (pts.length > 1) bolts.push(pts);
+  };
+  for (let i = 0; i < 20; i++) walk(X0 - 2.5 + rnd() * (X1 - X0 + 5), Y0 - 2.5 + rnd() * (Y1 - Y0 + 7), rnd() * Math.PI * 2, 9 + Math.floor(rnd() * 12), 0);
+  const bright = fin ? 1 : 0.6;
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  for (let i = 0; i < 16; i++) {
-    let x = X0 - 2 + rnd() * (X1 - X0 + 4);
-    let y = Y0 - 2 + rnd() * (Y1 - Y0 + 6);
-    let a = rnd() * Math.PI * 2;
-    const pts: [number, number][] = [];
-    const n = 6 + Math.floor(rnd() * 8);
-    for (let k = 0; k < n; k++) {
-      const c = P.p([x, y, 0.005]);
-      if (c[2] > 0) pts.push([c[0], c[1]]);
-      a += (rnd() - 0.5) * 1.3;
-      const step = 0.25 + rnd() * 0.35;
-      x += Math.cos(a) * step;
-      y += Math.sin(a) * step;
-    }
-    if (pts.length < 2) continue;
-    for (const [lw, al] of [[5, 0.16], [1.6, fin ? 0.85 : 0.55]] as const) {
-      ctx.strokeStyle = shade(vein, 1, al);
-      ctx.lineWidth = lw;
-      ctx.beginPath();
+  for (const [lw, c, al] of [[11, col, 0.07], [5.5, col, 0.16], [2.4, col, 0.75 * bright], [1, core, 0.8 * bright]] as const) {
+    ctx.strokeStyle = shade(c, 1, al);
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    for (const pts of bolts) {
       ctx.moveTo(pts[0]![0], pts[0]![1]);
-      for (const q of pts.slice(1)) ctx.lineTo(q[0], q[1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i]![0], pts[i]![1]);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * The roads: the mockup's lavender tube. A soft glow round it and a dark rim, the wide lavender band with its lit
+ * crown (the light running along each side of the tube), the narrow dark channel with a soft lavender glow inside its
+ * edges, and the light flowing to the core (dashes every 0.55 m). Gold once held, dimmed red once fallen.
+ */
+function drawRoads(ctx: Ctx2, P: Proj, level: OpLevel, fin: number): void {
+  const roads = roadsOf(level);
+  const half = OP_ROADW / 2;
+  const [base, lit, crown, chan] =
+    fin === 1 ? ["#B07A1E", "#E2AE4A", "#FFE3A0", "#14100A"] : fin === 2 ? ["#5A2A4E", "#7E4468", "#A2668A", "#120712"] : ["#6A5CC8", "#9486EC", "#C9C0FF", "#121034"];
+  const ch = half * 0.4;
+  const outlines = (hw: number) => roads.map((r) => roadOutline(P, r, hw));
+  const fillAll = (hw: number, col: string) => {
+    ctx.fillStyle = col;
+    for (const o of outlines(hw)) fillPath(ctx, o);
+  };
+  fillAll(half + 0.12, shade(lit, 1, 0.1));
+  fillAll(half + 0.06, shade(lit, 1, 0.12));
+  fillAll(half + 0.035, "#0A0820");
+  // The tube: from its edge to the channel the band brightens to its crown and darkens again, in fine steps.
+  const steps = 10;
+  const [b0, c0] = [rgb(base), rgb(crown)];
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const f = Math.sin(Math.PI * (0.08 + 0.84 * t)) ** 1.6;
+    const c = b0.map((v, j) => Math.round(v + (c0[j]! - v) * f));
+    fillAll(half - (half - ch - 0.03) * t, `rgb(${c[0]},${c[1]},${c[2]})`);
+  }
+  fillAll(ch + 0.025, "#0A0820");
+  fillAll(ch, chan);
+  // The channel's soft inner glow: its own edge stroked wide, kept inside it.
+  const inner = outlines(ch);
+  const mid = P.k(P.p([(roads[0]![0]![0] + roads[0]![roads[0]!.length - 1]![0]) / 2, (roads[0]![0]![1] + roads[0]![roads[0]!.length - 1]![1]) / 2, 0])[2]);
+  ctx.save();
+  ctx.beginPath();
+  for (const o of inner) {
+    ctx.moveTo(o[0]![0], o[0]![1]);
+    for (let i = 1; i < o.length; i++) ctx.lineTo(o[i]![0], o[i]![1]);
+    ctx.closePath();
+  }
+  ctx.clip();
+  ctx.lineJoin = "round";
+  for (const [w, al] of [[0.16, 0.16], [0.08, 0.26]] as const) {
+    ctx.strokeStyle = shade(crown, 1, al);
+    ctx.lineWidth = w * mid;
+    for (const o of inner) {
+      ctx.beginPath();
+      ctx.moveTo(o[0]![0], o[0]![1]);
+      for (let i = 1; i < o.length; i++) ctx.lineTo(o[i]![0], o[i]![1]);
+      ctx.closePath();
       ctx.stroke();
     }
   }
   ctx.restore();
-  // The roads: a dark rim, the lit band, the dark channel, then the light flowing to the core (dashes).
-  const roads = roadsOf(level);
-  const band = fin === 1 ? "#C8902A" : fin === 2 ? "#5A2A5A" : "#7C6FD6";
-  const layers: [number, string][] = [[OP_ROADW / 2 + 0.05, "#0A0820"], [OP_ROADW / 2, band], [OP_ROADW / 2 - 0.1, ROAD]];
-  for (const [half, col] of layers) {
-    ctx.fillStyle = col;
-    for (const r of roads) fillPath(ctx, roadOutline(P, r, half));
-  }
-  ctx.strokeStyle = shade(fin === 1 ? GOLD : ROAD_EDGE, 1, 0.55);
-  ctx.lineWidth = 1;
-  for (const r of roads) {
-    const o = roadOutline(P, r, OP_ROADW / 2 - 0.1);
-    ctx.beginPath();
-    ctx.moveTo(o[0]![0], o[0]![1]);
-    for (const q of o.slice(1)) ctx.lineTo(q[0], q[1]);
-    ctx.closePath();
-    ctx.stroke();
-  }
   // Dashes down the middle of the channel (every 0.55 m).
-  ctx.fillStyle = fin === 2 ? "rgba(220,170,200,0.55)" : "rgba(236,232,255,0.85)";
+  ctx.fillStyle = fin === 2 ? "rgba(220,170,200,0.6)" : "rgba(244,240,255,0.92)";
   for (const r of roads) {
     let carry = 0.3;
     for (let i = 1; i < r.length; i++) {
@@ -322,18 +387,180 @@ export function drawOpGround(ctx: CanvasRenderingContext2D | OffscreenCanvasRend
       carry = t - L;
     }
   }
-  // The socket plates (a hex of OP_PADR on the rock, its rim lit).
-  for (const q of opMap(level).pads) {
-    const hex = hexPx(P, m(q[0]), m(q[1]), OP_PADR, 0.02);
-    ctx.fillStyle = PAD;
-    fillPath(ctx, hex);
-    ctx.strokeStyle = shade(PAD_RIM, 1, 0.9);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    hex.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-    ctx.closePath();
-    ctx.stroke();
+}
+
+export type OpProp = [x: number, y: number, s: number, kind: "cy" | "vi" | "rock", rot: number];
+const propCache = new Map<string, OpProp[]>();
+
+/**
+ * The decor over everything the camera sees (the mockup's rule): low dark rocks and crystal clusters, with big boulders
+ * and spires near the field's edges, each kept off the roads (half their width plus 0.25 m a size step), the sockets
+ * (0.85), the core (1.6) and the gates (1.0), and off each other. Metres; seeded by the level so every player sees one.
+ */
+export function opProps(level: OpLevel, W: number, H: number, kind: OpKind): OpProp[] {
+  const key = `${level}|${Math.round(W)}|${Math.round(H)}|${kind}`;
+  const hit = propCache.get(key);
+  if (hit) return hit;
+  const P = projFor(level, W, H, kind);
+  const mp = opMap(level);
+  const top = OP_INSET[kind][0];
+  const pts: [number, number][] = [];
+  for (const r of roadsOf(level))
+    for (let i = 1; i < r.length; i++) {
+      const a = r[i - 1]!;
+      const b = r[i]!;
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1));
+      for (let k = 0; k <= n; k++) pts.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+    }
+  const pads = mp.pads.map((q) => [m(q[0]), m(q[1])] as const);
+  const gates = mp.gates.map((q) => [m(q[0]), m(q[1])] as const);
+  const core = [m(mp.core[0]), m(mp.core[1])] as const;
+  const dRoad = (x: number, y: number) => {
+    let d = 1e9;
+    for (const p of pts) d = Math.min(d, Math.hypot(p[0] - x, p[1] - y));
+    return d;
+  };
+  const free = (x: number, y: number, k: number) =>
+    dRoad(x, y) > OP_ROADW / 2 + 0.25 * k &&
+    pads.every((p) => Math.hypot(p[0] - x, p[1] - y) > 0.85 * k) &&
+    Math.hypot(x - core[0], y - core[1]) > 1.6 * k &&
+    gates.every((q) => Math.hypot(q[0] - x, q[1] - y) > 1.0 * k);
+  const [X0, X1, Y0, Y1] = opBounds(level);
+  const rr = opRand(level.length * 131 + 7);
+  const out: OpProp[] = [];
+  for (let i = 0; i < 400 && out.length < 70; i++) {
+    const x = X0 - 2.5 + rr() * (X1 - X0 + 5);
+    const y = Y0 - 3 + rr() * (Y1 - Y0 + 7);
+    const q = rr();
+    const rot = rr() * 6.28;
+    const sp = P.p([x, y, 0]);
+    if (sp[2] <= 0 || sp[0] < -40 || sp[0] > W + 40 || sp[1] < -40 || sp[1] > H + 60) continue;
+    const edge = Math.min(sp[0], W - sp[0], sp[1] - top + 10, H - sp[1]) < 20;
+    const big = edge && q < 0.45;
+    const s = big ? 0.42 + rr() * 0.4 : 0.14 + rr() * 0.2;
+    const kd = q < (big ? 0.2 : 0.3) ? (rr() < 0.5 ? "cy" : "vi") : "rock";
+    if (!free(x, y, big ? 1.5 : 1)) continue;
+    if (out.some((o) => Math.hypot(o[0] - x, o[1] - y) < (o[2] + s) * 1.2)) continue;
+    out.push([x, y, s, kd, rot]);
   }
+  if (propCache.size > 24) propCache.clear();
+  propCache.set(key, out);
+  return out;
+}
+
+/** The decor drawn far to near: dark boulders (a lit crown, a shadow) and crystal spires (cyan or violet, glowing). */
+function drawProps(ctx: Ctx2, P: Proj, level: OpLevel, W: number, H: number, kind: OpKind): void {
+  const props = opProps(level, W, H, kind)
+    .map((o) => ({ o, c: P.p([o[0], o[1], 0]) }))
+    .sort((a, b) => b.c[2] - a.c[2]);
+  for (const { o, c } of props) {
+    const [x, y, s, kd, rot] = o;
+    const k = P.k(c[2]);
+    const rr = opRand(Math.round(x * 977 + y * 131) & 0xffff);
+    // The contact shadow.
+    ctx.fillStyle = "rgba(2,1,10,0.5)";
+    ctx.beginPath();
+    ctx.ellipse(c[0], c[1], s * k * 1.1, s * k * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (kd === "rock") {
+      // A low boulder: an uneven dome of a few points round it and a top, its upper faces lit.
+      const n = 7;
+      const ring: [number, number][] = [];
+      for (let i = 0; i < n; i++) {
+        const a = rot + (i * Math.PI * 2) / n;
+        const r = s * (0.8 + rr() * 0.3);
+        const p = P.p([x + r * Math.cos(a), y + r * Math.sin(a), s * 0.05]);
+        ring.push([p[0], p[1]]);
+      }
+      const t = P.p([x + s * 0.1, y - s * 0.05, s * 0.75]);
+      const lo = ring.reduce((m0, p) => Math.max(m0, p[1]), -1e9);
+      const gr = ctx.createLinearGradient(0, t[1], 0, lo);
+      gr.addColorStop(0, "#2C2654");
+      gr.addColorStop(1, "#0A0820");
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      // The silhouette: the ring's lower half and the top.
+      const hull = convexHull([...ring, [t[0], t[1]]]);
+      hull.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.closePath();
+      ctx.fill();
+      // Facets from the top to the ring, lit from the upper left.
+      for (let i = 0; i < n; i++) {
+        const a = ring[i]!;
+        const b = ring[(i + 1) % n]!;
+        const nx = (a[0] + b[0]) / 2 - t[0];
+        const ny = (a[1] + b[1]) / 2 - t[1];
+        const lit = Math.max(0, (-nx * 0.6 - ny * 0.8) / (Math.hypot(nx, ny) || 1));
+        ctx.fillStyle = `rgba(120,108,210,${(0.05 + 0.22 * lit).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(t[0], t[1]);
+        ctx.lineTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.closePath();
+        ctx.fill();
+      }
+      continue;
+    }
+    // A crystal cluster: a tall spire and a few shorter ones round it, two-faced (a lit face and a shaded one).
+    const col = kd === "cy" ? CYAN : "#B18CFF";
+    const halo = ctx.createRadialGradient(c[0], c[1] - s * k * 0.6, 0, c[0], c[1] - s * k * 0.6, s * k * 2.4);
+    halo.addColorStop(0, shade(col, 1, 0.3));
+    halo.addColorStop(1, shade(col, 1, 0));
+    ctx.fillStyle = halo;
+    ctx.fillRect(c[0] - s * k * 2.4, c[1] - s * k * 3, s * k * 4.8, s * k * 4.8);
+    const n = 3 + Math.floor(rr() * 3);
+    const spires: { bx: number; by: number; h: number; w: number; lean: number }[] = [];
+    for (let i = 0; i < n; i++) {
+      const a = rot + i * 2.3;
+      const r = i === 0 ? 0 : s * (0.35 + rr() * 0.35);
+      spires.push({ bx: x + r * Math.cos(a), by: y + r * Math.sin(a), h: s * (i === 0 ? 2.6 : 1.1 + rr() * 1.1), w: s * (i === 0 ? 0.32 : 0.18 + rr() * 0.1), lean: (rr() - 0.5) * 0.5 });
+    }
+    spires.sort((a, b) => P.p([b.bx, b.by, 0])[2] - P.p([a.bx, a.by, 0])[2]);
+    for (const sp of spires) {
+      const b0 = P.p([sp.bx, sp.by, 0]);
+      const tp = P.p([sp.bx + sp.lean * sp.h, sp.by, sp.h]);
+      const w = sp.w * P.k(b0[2]);
+      const mid = [(b0[0] * 0.35 + tp[0] * 0.65), (b0[1] * 0.35 + tp[1] * 0.65)];
+      ctx.fillStyle = shade(col, 0.55, 0.95);
+      ctx.beginPath();
+      ctx.moveTo(b0[0], b0[1]);
+      ctx.lineTo(b0[0] + w, b0[1] - w * 0.3);
+      ctx.lineTo(mid[0]! + w * 0.9, mid[1]!);
+      ctx.lineTo(tp[0], tp[1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = shade(col, 1, 0.95, 0.25);
+      ctx.beginPath();
+      ctx.moveTo(b0[0], b0[1]);
+      ctx.lineTo(b0[0] - w, b0[1] - w * 0.3);
+      ctx.lineTo(mid[0]! - w * 0.9, mid[1]!);
+      ctx.lineTo(tp[0], tp[1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = shade(col, 1, 0.9, 0.6);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(b0[0], b0[1]);
+      ctx.lineTo(tp[0], tp[1]);
+      ctx.stroke();
+    }
+  }
+}
+
+function convexHull(pts: [number, number][]): [number, number][] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: [number, number][] = [];
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2]!, lo[lo.length - 1]!, q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const up: [number, number][] = [];
+  for (const q of p.reverse()) {
+    while (up.length >= 2 && cross(up[up.length - 2]!, up[up.length - 1]!, q) <= 0) up.pop();
+    up.push(q);
+  }
+  return [...lo.slice(0, -1), ...up.slice(0, -1)];
 }
 
 function hexPx(P: Proj, x: number, y: number, r: number, z: number): [number, number][] {
@@ -833,6 +1060,42 @@ export function opPathHint(deal: OpDeal, s: OpState, kind: number): string {
   return f ? `flyers in wave ${f}: Skyburst hits them` : "packs ahead: Cluster splashes wider";
 }
 
+/** The page's own colour behind the field (what shows round the card's corners). */
+let pageBg: string | null = null;
+function pageColour(): string {
+  if (pageBg) return pageBg;
+  let c = "";
+  try {
+    if (typeof document !== "undefined") c = getComputedStyle(document.body).backgroundColor;
+  } catch {
+    c = "";
+  }
+  pageBg = c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c) ? c : "#070709";
+  return pageBg;
+}
+
+/** The inset (px) and corner radius of the field's card. */
+export const OP_CARD = { inset: 6, radius: 16 } as const;
+
+/**
+ * The field as the mockup's inset rounded card: the page's colour round its corners and edges, and a thin violet
+ * border (gold once held, red once fallen).
+ */
+function drawOpCard(ctx: CanvasRenderingContext2D, W: number, H: number, ended: number): void {
+  const { inset: i, radius: r } = OP_CARD;
+  ctx.save();
+  ctx.fillStyle = pageColour();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, H);
+  ctx.roundRect(i, i, W - 2 * i, H - 2 * i, r);
+  ctx.fill("evenodd");
+  rr(ctx, i + 0.5, i + 0.5, W - 2 * i - 1, H - 2 * i - 1, r);
+  ctx.strokeStyle = ended === 1 ? GOLD : ended === 2 ? RED : PAD_RIM;
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** The overlay: rings, bars, hearts, the pills and the wave strip, words, tap circles and the finish. */
 export function drawOpOverlay(ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize, view: OpView | null): void {
   const level = opLevelAt(s);
@@ -844,6 +1107,7 @@ export function drawOpOverlay(ctx: CanvasRenderingContext2D, s: OpState, size: C
   const mp = opMap(level);
   const N = deal.rules.waves;
   const live = !s.ended;
+  drawOpCard(ctx, W, H, s.ended);
   // Cooldown rings on the rock round each tower (the special's charge), and the "II" of an upgraded tower; none once the
   // run has ended (the signed finish shows the towers bare).
   s.tw.forEach((t, p) => {

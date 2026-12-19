@@ -32,6 +32,10 @@ layout through its camera), scene numbers and the camera `outpostScene.ts`, the 
 - **Orbs**: grunt, runner (fast, frail), armoured (slow, tough, 3 damage from a plain Bolt), flyer (flies its own line
   straight to the core, out of the Mortar's reach) and shielded (a shield that takes damage first). Health rises each
   wave by the level's ramp. Destroying an orb pays 5–10 coins.
+- **Spacing**: orbs keep 0.8 m apart centre to centre (`OP_ORB_GAP`, the mockup's spacing), so a pack never overlaps
+  or heaps up, even under Frost or Freeze: an orb never closes on an orb of its kind nearer the core, along its own
+  road or straight across where roads join or meet at the core; a waiting orb leaves its gate only when the gate is
+  clear; a slowed or frozen orb holds the column behind it. No orb passes another.
 - **Waves** march on their own (the first after 6 s); **Send early** calls the next one now for +20 coins. The wave
   strip shows the next three waves. Anything that reaches the core costs a heart (four).
 - **The deal** (`opDeal`, from the room seed and the level): each wave's order and gates (Hard and Expert have a second
@@ -47,9 +51,9 @@ layout through its camera), scene numbers and the camera `outpostScene.ts`, the 
 | Level | Waves | Gates | Sockets | Health rise a wave | Pace | Coins | New |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Easy | 6 | 1 | 8 | 30 % | 100 % | 150 | grunts and runners only |
-| Normal | 8 | 1 | 8 | 65 % | 100 % | 150 | armoured |
-| Hard | 10 | 2 | 10 | 35 % | 100 % | 170 | flyers, a second portal |
-| Expert | 12 | 2 | 10 | 25 % | 115 % | 190 | shielded orbs, the fork |
+| Normal | 8 | 1 | 8 | 30 % | 180 % | 150 | armoured |
+| Hard | 10 | 2 | 10 | 15 % | 180 % | 170 | flyers, a second portal |
+| Expert | 12 | 2 | 10 | 15 % | 160 % | 190 | shielded orbs, the fork |
 
 ## Parts (200 in all)
 
@@ -68,11 +72,15 @@ full depth).
 
 - **Taps**: the page plans that a player who never taps a special can reach 200 on Easy but not on Hard or Expert.
   outpost-check proves both on the sampled deals (every Easy deal sampled has a no-tap 200; no Hard or Expert deal
-  sampled has one, over all 80 of the oracle's plans with specials switched off). Hard's health rise was tuned from
-  30 % to 35 % and Expert's from 15 % to 25 % for this; at the lower values 2 of 24 Hard deals and 10 of 24 Expert deals
-  had a no-tap 200.
+  sampled has one, over all 80 of the oracle's plans with specials switched off). With the 0.8 m spacing (Joe's
+  review, 19 Dec 2026) a column moves at its slowest orb's pace and a Frost or Freeze holds the whole column, so the
+  paces and health rises were tuned again: Normal pace 100 → 180 % and rise 65 → 30 %, Hard 100 → 180 % and 35 → 15 %,
+  Expert 115 → 160 % and 25 → 15 % (Easy unchanged). At the old paces the column could not clear the gates in 120 s
+  (no Normal deal proved); at a Hard rise of 10 % or an Expert rise of 10 %, 2 of 6 tuning deals had a no-tap 200.
 - **Upgrade paths**: every one of the six paths is in some deal's 200 run at every level (outpost-check prints the
-  counts). Across 48 seeds a level, Lance and Skyburst are the rarest (a handful a level); none never wins.
+  counts). Across 48 seeds a level (after the spacing retune): Easy Arc 10, Lance 11, Glacier 3, Shatter 6,
+  Cluster 3, Skyburst 3; Normal 36, 12, 17, 7, 17, 6; Hard 33, 15, 37, 11, 36, 12; Expert 34, 14, 30, 18, 28, 20. None
+  never wins.
 - **Stop rules** (the page's: one fixed layout clears every deal, the best bot ignores the strip, firing specials at once
   scores the same as timing them, one path always right). From the tuning grids (5 seeds a cell): upgrades add little
   (plans that never upgrade win about as often as plans that do, at every level); no one path is always right (the
@@ -82,7 +90,10 @@ full depth).
 
 ## Look
 
-The signed round-4 look: violet rock past every edge (no slab, no dark band), the high three-quarter camera (pitch 58°,
+The signed round-4 look: violet rock past every edge (no slab, no dark band) inside the field's inset rounded card
+(a thin violet border, gold once held, red once fallen), purple lightning glowing in the rock (gold when held, red when
+fallen), dark boulders and cyan or violet crystal spires scattered off the roads, sockets, core and gates (the
+mockup's placement rule, `opProps`), the wide lavender tube road with its dark channel's soft inner glow, the high three-quarter camera (pitch 58°,
 lens 45 mm), towers about twice round 3's size, the core on its two-step dais, glass orbs, the gold win (gold road,
 halos, motes) and the red snapped-crystal loss. The 3D view (three.js, behind the per-game switch `THREE_ENGINE_GAMES`,
 off by default) and the 2D fallback draw the same models (`outpostModel.ts`, the Blender script's shapes, generated in
