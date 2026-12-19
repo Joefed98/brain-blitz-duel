@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 44 | 0 | 1072 | 1116 |
+| music | 7 | 0 | 110 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 3 | 0 | 86 | 89 |
-| ambience | 0 | 1 | 23 | 24 |
+| fail sting | 3 | 0 | 87 | 90 |
+| ambience | 0 | 1 | 24 | 25 |
 | room moment | 0 | 0 | 65 | 65 |
-| replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| replay | 0 | 0 | 188 | 188 |
+| **all** | 213 | 1 | 1719 | 1933 |
 
 ## Silent and placeholder cues
 
@@ -705,6 +705,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `freekick.signature` | Top Bins: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `freekick.signature` |
 | `freekick.finish` | Top Bins: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `freekick.finish` |
 
+### Touchdown
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.touchdown` | Touchdown (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_touchdown` |
+| `touchdown.signature` | Touchdown: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `touchdown.signature` |
+| `touchdown.finish` | Touchdown: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `touchdown.finish` |
+
 ### Wavefront
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -858,6 +866,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
 | Top Bins | arcade | practice only | music_freekick | `music_freekick` |
+| Touchdown | arcade | yes | **none** | `music_touchdown` |
 | Wavefront | arcade | yes | music_wavefront | `music_wavefront` |
 
 ## Recorded cues
@@ -1088,6 +1097,8 @@ Grouped by game or screen.
 | `alleyroll.ring-points` | A ball in a ring: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `alleyroll.ring-points` | 250 | replay | `alleyroll.ring-points` |
 | `alleyroll.pocket-hit` | A 100 pocket: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `alleyroll.pocket-hit` | 250 | replay | `alleyroll.pocket-hit` |
 | `alleyroll.full-points` | The core's ring points reached: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `alleyroll.full-points` | 250 | replay | `alleyroll.full-points` |
+| `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.pad-landed` | 250 | replay | `touchdown.pad-landed` |
+| `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.every-pad` | 250 | replay | `touchdown.every-pad` |
 | `freekick.goal-scored` | Goal: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `freekick.goal-scored` | 250 | replay | `freekick.goal-scored` |
 | `freekick.target-hit` | A target hit: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `freekick.target-hit` | 250 | replay | `freekick.target-hit` |
 | `racing.clean-sector` | Clean sector: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `racing.clean-sector` | 250 | replay | `racing.clean-sector` |
@@ -2945,6 +2956,19 @@ Grouped by game or screen.
 | `freekick.hoopShrink` | Top Bins: freekickRev 5: the next kick's corner hoop appears, smaller [home-run-top-bins-elevenlabs.md] |  | 0–4 | recorded sound | `freekick.hoopShrink` | 600 | game event | `freekick.hoopShrink` |
 | `music.freekick` | Top Bins: music_freekick |  | loop | recorded sound | `music_freekick` | 53700 | music | `music_freekick` |
 
+### Touchdown
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `touchdown.burn` | Touchdown: THRUST held with fuel in the tank (loop) (a library stand-in until Joe's recording) [touchdown.md] |  | loop | recorded sound | `touchdown.burn` | loop | ambience | `touchdown.burn` |
+| `touchdown.land` | Touchdown: A pad landed, not both soft and in the gold band (a library stand-in until Joe's recording) [touchdown.md] |  | 0–6 | recorded sound | `touchdown.land` | 168 | game event | `touchdown.land` |
+| `touchdown.clean` | Touchdown: A pad landed soft and in the gold band (a library stand-in until Joe's recording) [touchdown.md] |  | 0–6 | recorded sound | `touchdown.clean` | 388 | game event | `touchdown.clean` |
+| `touchdown.crash` | Touchdown: The loss finish: a crash (a library stand-in until Joe's recording) [touchdown.md] |  | 0–1 | recorded sound | `arc_retro_explode` (shared) | 260 | fail sting | `touchdown.crash` |
+| `touchdown.dry` | Touchdown: The tank runs dry: TANK DRY (a library stand-in until Joe's recording) [touchdown.md] |  | 0–1 | recorded sound | `arc_lose_life` (shared) | 220 | game event | `touchdown.dry` |
+| `touchdown.gust` | Touchdown: A gust's front reaches the craft (a library stand-in until Joe's recording) [touchdown.md] |  | 0–12 | recorded sound | `touchdown.gust` | 800 | game event | `touchdown.gust` |
+| `touchdown.nextPad` | Touchdown: The next pad's craft drops in (a library stand-in until Joe's recording) [touchdown.md] |  | 0–5 | recorded sound | `touchdown.nextPad` | 38 | game event | `touchdown.nextPad` |
+| `touchdown.win` | Touchdown: The win finish: every pad landed (a library stand-in until Joe's recording) [touchdown.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `touchdown.win` |
+
 ### Wavefront
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3225,7 +3249,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wrong` | effects | `wrong` | 335 |
 | `lock` | effects | `lock` | 460 |
 | `round_won` | effects | `round_won` | 1183 |
-| `podium_fanfare` | effects | `podium_fanfare` | 1368 |
+| `podium_fanfare` | effects | `podium_fanfare`, `touchdown.win` | 1368 |
 | `stage_complete` | effects | `stage_complete`, `junction.complete` | 250 |
 | `complete` | effects | `complete` | 833 |
 | `combo` | effects | `combo` | 90 |
@@ -3240,13 +3264,13 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost` | 220 |
+| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
 | `arc_retro_note` | effects | `arc_retro_note` | 90 |
 | `arc_retro_pickup` | effects | `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle` | 50 |
 | `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `touchdown.crash` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
@@ -3506,6 +3530,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `alleyroll.ring-points` | effects | `alleyroll.ring-points` | 409 |
 | `alleyroll.pocket-hit` | effects | `alleyroll.pocket-hit` | 409 |
 | `alleyroll.full-points` | effects | `alleyroll.full-points` | 409 |
+| `touchdown.pad-landed` | effects | `touchdown.pad-landed` | 409 |
+| `touchdown.every-pad` | effects | `touchdown.every-pad` | 409 |
 | `homerun.sign-hit` | effects | `homerun.sign-hit` | 409 |
 | `freekick.goal-scored` | effects | `freekick.goal-scored` | 409 |
 | `freekick.target-hit` | effects | `freekick.target-hit` | 409 |
@@ -4686,6 +4712,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `alleyroll.pocket` | effects | `alleyroll.pocket` | 795 |
 | `alleyroll.goldCup` | effects | `alleyroll.goldCup` | 1200 |
 | `alleyroll.gutter` | effects | `alleyroll.gutter` | 570 |
+| `touchdown.burn` | effects | `touchdown.burn` | 1332 |
+| `touchdown.land` | effects | `touchdown.land` | 168 |
+| `touchdown.clean` | effects | `touchdown.clean` | 388 |
+| `touchdown.crash` | effects | `touchdown.crash` | 260 |
+| `touchdown.dry` | effects | `touchdown.dry` | 220 |
+| `touchdown.gust` | effects | `touchdown.gust` | 800 |
+| `touchdown.nextPad` | effects | `touchdown.nextPad` | 38 |
+| `touchdown.win` | effects | `touchdown.win` | 1368 |
 | `alleyroll.streak` | effects | `alleyroll.streak` | 679 |
 | `music_blockfall` | music | `music.blockfall` | loop |
 | `music_alleyroll` | music | `music.alleyroll` | loop |

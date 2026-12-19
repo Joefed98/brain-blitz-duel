@@ -1641,6 +1641,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("alleyroll"),
     },
+    // Touchdown (Retro, Dec 2026, touchdownRev 1; docs/arcade-standard/touchdown.md): lean, thrust, land; the wind; the levels.
+    touchdown: {
+      goal: "Land the craft on pad after pad: slow, level and on the centre mark, on one tank a pad.",
+      how: [
+        { action: "Lean", detail: "with the left thumb: slide to lean, let go and the craft levels." },
+        { action: "THRUST", detail: "with the right thumb: hold to burn along the craft's nose." },
+        { action: "Land", detail: "slow and level with both feet on the pad. Too fast, too tilted or off the pad is a crash." },
+        { action: "Wind", detail: "drifts you; a gust's front rolls in with a countdown. Lean into it early." },
+        { action: "One tank a pad:", detail: "fuel left at each landing scores. A dry tank or a crash ends the run.", helpOnly: true },
+        { action: "The gauges", detail: "turn green, amber or red against this level's limits: fall, drift, tilt and wind.", helpOnly: true },
+        { action: "Keys:", detail: "← → or A D lean, Space, ↑ or W thrust (hold).", helpOnly: true },
+        { action: "The same pads, wind and gusts", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's 4 wide pads in still air; Hard's 6 small pads on a ledge in strong wind; Expert's raised deck slides on a rail between two spires.", helpOnly: true },
+      ],
+      score: liveStdHelp("touchdown"),
+    },
     pyramid: {
       goal: "Clear the pyramid in pairs that add to 13.",
       how: [
@@ -2550,6 +2566,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   pool: { goal: "Pot your seven, then the black.", how: "Drag to aim; pull back the cue to shoot." },
   curling: { goal: "Beat the red stones to the button.", how: "Drag the gold target to aim." },
   blockfall: { goal: "Clear as many lines as you can.", how: "Drag to move, tap to turn." },
+  touchdown: { goal: "Land slow, level and central, pad after pad.", how: "Lean with the left thumb; hold THRUST with the right." },
   cross: { goal: "Dock five times before time runs out.", how: "Swipe up to go forward." },
   ricochet: { goal: "Climb the temple as high as you can.", how: "Tap to leap to the other wall." },
   shikaku: { how: "Drag corner to corner." },

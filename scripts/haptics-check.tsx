@@ -577,7 +577,8 @@ const CALL_SITES: Record<string, Record<string, number>> = {
  * Changed with Joe's approval, 16 Nov 2026 (routine: arcade train combine): success 16, error 3, impact 24, tick 5, go 1
  * and celebrate 2 together.
  */
-const FEEL = { success: 16, error: 3, impact: 24, tick: 5, go: 1, celebrate: 2 };
+// Touchdown (Dec 2026): a landing (success), a crash (error), the last pad (celebrate).
+const FEEL = { success: 17, error: 4, impact: 24, tick: 5, go: 1, celebrate: 3 };
 const found: Record<string, Record<string, number>> = {};
 for (const file of files) {
   const rel = file.slice(SRC.length + 1);

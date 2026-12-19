@@ -50,6 +50,9 @@ import { drawDomino, paintBaize } from "@/lib/arcade/cards/muggins.renderer";
 
 
 import { BF_COLOURS, drawBfSquare } from "@/lib/arcade/blockfall.renderer";
+import { touchdownGameFor, type TouchdownState } from "@/lib/arcade/touchdown";
+import { drawTouchdown } from "@/lib/arcade/touchdown.renderer";
+import { touchdownOracleRun } from "../../touchdown-oracle";
 
 /** Cards & Board tiles: the table's own felt, faded under the cards (the in-game background). */
 function cardsTable(c: CanvasRenderingContext2D): void {
@@ -536,6 +539,25 @@ export const ARCADE_SCENES: SceneSet = {
     drawDomino(c, 54, 62, 18, 36, 1, 3);
   }),
 
+  // Touchdown: the lander burning down over the lit pad under the ringed planet (the game's own art).
+  touchdown: canvasScene((c) => {
+    // The world drawn 2.4× the tile, then cropped round the pad and the craft over it.
+    const st = touchdownTileState();
+    const Z = 2;
+    const big = document.createElement("canvas");
+    big.width = Math.round(TILE * Z);
+    big.height = Math.round(TILE * Z);
+    drawTouchdown(big.getContext("2d")!, st, { width: big.width, height: big.height }, { tile: true });
+    const k = big.height / 448;
+    const left = (big.width - 390 * k) / 2;
+    const cx = left + ((st.x >> 8) + 0) * k;
+    const cy = (st.deal.padY - 40) * k;
+    const sx = Math.max(0, Math.min(big.width - TILE, cx - TILE / 2));
+    const sy = Math.max(0, Math.min(big.height - TILE, cy - TILE / 2));
+    (c as unknown as CanvasRenderingContext2D).imageSmoothingEnabled = false;
+    (c as unknown as CanvasRenderingContext2D).drawImage(big, sx, sy, TILE, TILE, 0, 0, TILE, TILE);
+  }),
+
   // Blockfall: a few of its glass squares stacked low with one gap, a piece turned over it and its dashed ghost below.
   blockfall: canvasScene((c) => {
     const q = 16;
@@ -555,5 +577,24 @@ export const ARCADE_SCENES: SceneSet = {
     for (let k = 0; k < 4; k++) drawBfSquare(c, 0, x0 + 4 * q, 6 + k * q, q);
   }),
 };
+
+/** Touchdown's tile: a proved Normal run's first pad, the craft burning about 70 px over the pad. */
+function touchdownTileState(): TouchdownState {
+  const seed = 1897714858; // TOUCHDOWN_DEAL_NORMAL[0] (touchdownDeal.server.ts, server-only)
+  const game = touchdownGameFor("normal");
+  const byTick = new Map(touchdownOracleRun(seed, "normal").events.map((e) => [e.t, e]));
+  let s = game.init(seed);
+  let best: TouchdownState = s;
+  let bestGap = Infinity;
+  while (!s.ended && s.pad === 0 && s.phase === 0) {
+    s = game.step(s, byTick.get(s.tick + 1) ?? null);
+    const gap = Math.abs(s.deal.padY - (s.y >> 8) - 70);
+    if (s.burning && gap < bestGap) {
+      bestGap = gap;
+      best = s;
+    }
+  }
+  return best;
+}
 
 export type _Unused = HoverState | PinState | FlipState | Maze | Ctx;

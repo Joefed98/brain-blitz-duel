@@ -67,6 +67,7 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   curling: () => import("@/puzzles/curling").then((m) => m.curlingPuzzle),
   blockfall: () => import("@/puzzles/blockfall").then((m) => m.blockfallPuzzle),
   alleyroll: () => import("@/puzzles/alleyroll").then((m) => m.alleyRollPuzzle),
+  touchdown: () => import("@/puzzles/touchdown").then((m) => m.touchdownPuzzle),
   rally: () => import("@/puzzles/rally").then((m) => m.rallyPuzzle),
   steady: () => import("@/puzzles/steady").then((m) => m.steadyPuzzle),
   slice: () => import("@/puzzles/slice").then((m) => m.slicePuzzle),
