@@ -173,6 +173,7 @@ import { generateCups } from "./cups.server";
 import { generateSnap } from "./snap.server";
 import { generateTrio } from "./trio.server";
 import { generateSprint } from "./sprint.server";
+import { generateRoundTrip } from "./roundTrip.server";
 import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS, checkoutLevelsPinned, kakuroLevelsPinned, type CheckoutLevelSettings, type KakuroLevelSettings } from "./numberLevels";
 import { randomBelow } from "./random";
 import { generateNightshift } from "./nightshiftDeal.server";
@@ -544,6 +545,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "trio") return generateTrio(gameSeed(type, context), context.level === "easy" || context.level === "hard" || context.level === "expert" ? context.level : undefined);
   // Hundred Metres (Dec 2026, sprintRev 1): the race from the room seed salted by type, at the asked level.
   if (type === "sprint") return generateSprint(gameSeed(type, context), context.level);
+  // Round Trip (Dec 2026): the map from the room seed (salted by type and level), at the room's level.
+  if (type === "roundtrip") return generateRoundTrip(gameSeed(type, context), context.level ?? "normal");
   // Exact's levels (targetLevels.server.ts, 15 Nov 2026): Normal is today's deal below.
   if (type === "target" && context.level) {
     // D2 (22 Nov 2026): Hard and Expert are targets in a row (targetRounds.ts); Expert's last target still comes from its

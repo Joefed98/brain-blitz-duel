@@ -23,6 +23,7 @@ import { gradeCommonGround } from "./commonGround.server";
 import { gradeSnapAnswer } from "./standard/snap.server";
 import { gradeTrioAnswer } from "./standard/trio.server";
 import { gradeWordThiefAnswer } from "./standard/wordThief.server";
+import { gradeRoundTrip } from "./roundTrip.server";
 import type { PuzzleData } from "./types";
 
 /**
@@ -39,6 +40,9 @@ export function gradeAnswer(
   // Common Ground (commonGroundRev 1, 17 Dec 2026): its own grade end to end, a tap log replayed against the stored
   // sequence and held to the receipt (commonGround.server.ts). No older path ever graded it.
   if (puzzle.type === "commonground") return gradeCommonGround({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
+  // Round Trip (roundTripRev 1, Dec 2026): its own grade end to end, a pen log replayed against the stored map and held
+  // to the receipt (roundTrip.server.ts), on the puzzle standard's shape. No older path ever graded it.
+  if (puzzle.type === "roundtrip") return gradeRoundTrip({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
   // On a standard stamp the phone appends a draft timeline (standard/timeline.ts): graded and stored without it.
   const std = usesStandard(puzzle);
   // On a standard stamp the body is cut to the game's answer cap before any grader reads it (and the whole text

@@ -204,6 +204,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   fillomino: FILLOMINO_TIME_MS,
   bridges: BRIDGES_TIME_MS,
   kakuro: KAKURO_TIME_MS,
+  roundtrip: 75_000,
   nonogram: NONO_TIME_MS,
   pairmatch: PAIR_TIME_MS,
   flood: FLOOD_TIME_MS,
@@ -1880,6 +1881,14 @@ const cupsSummary: SummaryBuilder = (result, puzzle) => {
   return { summary: `${right} / ${rounds} right`, detail: detail.length ? [detail.join(", ")] : [] };
 };
 
+/** Round Trip (Dec 2026): closed and how far over the best loop, or the towns joined; the server's own figures. */
+const roundTripSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const over = Number(x["over"]);
+  if (x["closed"] === true && Number.isFinite(over)) return { summary: over <= 0.00005 ? "Best loop" : `+${(over * 100).toFixed(1)}% over best`, detail: [] };
+  return { summary: `${Number(x["towns"] ?? 1)} towns, open`, detail: [] };
+};
+
 const lightUpSummary: SummaryBuilder = (result, puzzle) => {
   if (result.is_correct) return { summary: `Solved, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
   const progress = progressOf(result, puzzle);
@@ -2156,6 +2165,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   cups: cupsSummary,
   snap: snapSummary,
   trio: trioSummary,
+  roundtrip: roundTripSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2285,6 +2295,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   cups: () => null,
   snap: () => null,
   trio: () => null,
+  roundtrip: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,

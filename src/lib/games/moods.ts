@@ -27,7 +27,7 @@ export const MOODS: readonly Mood[] = [
     id: "think",
     title: "Think it through",
     line: "Logic at your own pace",
-    games: ["sudoku", "nonogram", "tents", "lightup", "tower", "tubes", "safe", "flood", "minesweeper", "shikaku", "trail", "fences", "fillomino", "bridges", "queens", "balltrack"],
+    games: ["sudoku", "nonogram", "tents", "lightup", "tower", "tubes", "safe", "flood", "minesweeper", "shikaku", "trail", "fences", "fillomino", "bridges", "queens", "balltrack", "roundtrip"],
   },
   {
     id: "numbers",

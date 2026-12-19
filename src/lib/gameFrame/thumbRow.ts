@@ -25,6 +25,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   bomb: "buttons",
   breaker: "none",
   bridges: "buttons",
+  roundtrip: "buttons",
   bubble: "none",
   burst: "buttons",
   chain: "none",

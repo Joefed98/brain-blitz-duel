@@ -92,6 +92,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   snap: 200,
   trio: 200,
   sprint: 200,
+  // Round Trip (Dec 2026), born on 200.
+  roundtrip: 200,
   tents: 200,
   // Crowns (id queens) and Common Ground (17 Dec 2026), born on 200.
   queens: 200,

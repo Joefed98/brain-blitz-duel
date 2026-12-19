@@ -327,6 +327,10 @@ M["rummy"] = [rr(2, 2, 20, 2.2, 1.1), _meldcard(2), _meldcard(8.9), _meldcard(15
 # Night Shift: a guard's torch, its beam widening across the floor, the battery cut out of the light.
 M["nightshift"] = [rr(1.5, 9.4, 5.2, 5.2, .9), eo(poly((7.4, 10.4), (22, 3.6), (22, 20.4), (7.4, 13.6)), rr(13.2, 9.2, 4.6, 6.8, .7),
                                                                                                     rr(14.6, 8.2, 1.8, 1.0, .2))]
+# Round Trip (Dec 2026, the gallery's round-3 motif): one loop through five towns, the towns as dots.
+_RT = [(5.1, 8.6), (12, 3.9), (20.1, 8.1), (18.4, 18.9), (7.7, 19.7)]
+M["roundtrip"] = [cap(*_RT[i], *_RT[(i + 1) % 5], 0.95) for i in range(5)] + [circ(x, y, 2.4) for x, y in _RT]
+
 
 
 # Hundred Metres (Dec 2026): a hurdler mid-clearance, lead leg out over the hurdle's bar, trail leg tucked, on the track.

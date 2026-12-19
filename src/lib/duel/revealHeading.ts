@@ -127,6 +127,9 @@ export function revealShows(puzzle: PuzzleData, correct: boolean | null, switchS
     // Crowns (Dec 2026): solved, the player's board; otherwise their crowns marked against the solution.
     case "queens":
       return correct ? "yours" : "both";
+    // Round Trip (Dec 2026): the player's loop drawn over the best loop on one map.
+    case "roundtrip":
+      return "both";
     default:
       // A switch game whose columns weren't found yet, or a game not audited: say both rather than claim one side.
       return "both";

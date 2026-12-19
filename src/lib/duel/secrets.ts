@@ -134,6 +134,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   chargebank: [],
   // Circuit Duel (Joulz, Dec 2026): the board, replacements and sources all come from the seed; nothing private.
   circuit: [],
+  // Round Trip: the map and the best loop's length are public; the best loop itself is not.
+  roundtrip: ["solution"],
   lightup: ["solution"],
   // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
   // start (secretKeysOf).

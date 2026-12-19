@@ -60,6 +60,7 @@ export const GAME_IDENTITY_DATA = {
   bridges: { finish: "Every bridge lights", finishGap: null, has: "rubber-band snap", feel: null, overcharge: "no", note: null },
   queens: { finish: "Rows light in turn, every crown flashes gold, a sweep leaves a gold rim", finishGap: null, has: "touching crowns ring red", feel: null, overcharge: "no", note: null },
   commonground: { finish: "The shared picture lights gold and a bolt jumps between the cards", finishGap: null, has: "wrong tap locks the cards", feel: null, overcharge: "no", note: null },
+  roundtrip: { finish: "Light runs round the loop and the towns light up in order", finishGap: null, has: "the pen rides above the thumb; crossing legs ring red", feel: null, overcharge: "no", note: null },
   hover: { finish: "Fly-off, COURSE COMPLETE, barriers count up; a crash: the RUN BANKED marquee (barriers, gold stars)", finishGap: null, has: "DEAD CENTRE!, TIGHT GATE!, STAR CHAIN!, rising gate chime", feel: null, overcharge: "yes", note: "N1: the world continued past the board's edges" },
   breaker: { finish: "WALL CLEARED!, TIME BONUS; otherwise the RUN BANKED marquee (bricks, gold count up)", finishGap: null, has: "FIREBALL!, feel pilot", feel: "pilot", overcharge: "done", note: "N1: the world continued past the board's edges" },
   pinball: { finish: "The backbox marquee: TABLE TOTAL rolls up, RUN BANKED when every ball is lost", finishGap: null, has: "J-O-U-L-Z gold border", feel: null, overcharge: "yes", note: "N1: the world continued past the board's edges" },

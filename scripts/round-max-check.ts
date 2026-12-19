@@ -134,6 +134,8 @@ const RAISED: PuzzleType[] = [
   "chargebank",
   // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
   "circuit",
+  // Round Trip (18 Dec 2026, docs/mockups/new-games-dec-2026/games/roundtrip.md): born on the puzzle scoring standard.
+  "roundtrip",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

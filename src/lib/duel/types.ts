@@ -14,6 +14,9 @@ import type { WordThiefPuzzleData } from "./wordThief";
 import type { SprintPuzzleData } from "./sprint";
 export type { SprintPuzzleData } from "./sprint";
 import type { Level } from "@/lib/levels/levels";
+import type { RoundTripPuzzleData } from "./roundTrip";
+
+export type { RoundTripPuzzleData };
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -132,7 +135,8 @@ export type PuzzleType =
   | "slipstream"
   | "storm"
   | "chargebank"
-  | "circuit";
+  | "circuit"
+  | "roundtrip";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -547,6 +551,7 @@ export type PuzzleData =
   | CommonGroundPuzzleData
   | CupsPuzzleData
   | SprintPuzzleData
+  | RoundTripPuzzleData
   | DigPuzzleData
   | WordSearchPuzzleData
   | LetterWheelPuzzleData

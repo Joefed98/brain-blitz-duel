@@ -131,6 +131,8 @@ import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_L
 import { stdCore, stdFeatures, stdFeaturesHelp, stdSpecMax, type StdSpec } from "@/lib/arcade/arcadeStandard";
 import { scoreList } from "./scoreList";
 import { COMMON_GROUND_CLEAN_MAX, COMMON_GROUND_CLEAN_PER, COMMON_GROUND_LEVEL_RULES, COMMON_GROUND_LOCK_MS, COMMON_GROUND_PAIRS_MAX, COMMON_GROUND_UNFINISHED_MAX } from "./commonGround";
+import { ROUND_TRIP_FULL_BY_MS, ROUND_TRIP_LENGTH_MAX, ROUND_TRIP_LEVEL_RULES, ROUND_TRIP_OPEN_MAX, ROUND_TRIP_SPEED_MAX, ROUND_TRIP_TOLL_KM, ROUND_TRIP_ZERO_OVER } from "./roundTrip";
+import { STANDARD_FINISH } from "./standard/shape";
 import { towerScatterDealt } from "./towerScatter";
 
 /** A standard game's help list from its spec: each part's label and maximum, in plain words (text pass, 4 Nov 2026). */
@@ -2520,6 +2522,30 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: gridStandardHelp("kakuro"),
     },
+    // Round Trip (Dec 2026): scored against the true shortest loop (roundTrip.ts scoreRoundTrip).
+    roundtrip: {
+      goal: "Draw one loop through every town, as short as you can.",
+      how: [
+        { action: "Drag from Start", detail: "through every town and back to Start." },
+        { action: "The pen rides above your thumb;", detail: "a town joins when the pen reaches it." },
+        { action: "Undo leg", detail: "takes back the last leg; Clear starts again." },
+        { action: "Legs that cross", detail: "ring red: a crossing is never in the best loop.", helpOnly: true },
+        { action: "Lift and carry on", detail: "from the open end whenever you like.", helpOnly: true },
+        {
+          action: "Levels:",
+          detail: `Easy is ${ROUND_TRIP_LEVEL_RULES.easy.towns} towns in ${ROUND_TRIP_LEVEL_RULES.easy.timeMs / 1000} s; Normal ${ROUND_TRIP_LEVEL_RULES.normal.towns} in ${ROUND_TRIP_LEVEL_RULES.normal.timeMs / 1000} s; Hard ${ROUND_TRIP_LEVEL_RULES.hard.towns} in ${ROUND_TRIP_LEVEL_RULES.hard.timeMs / 1000} s; Expert ${ROUND_TRIP_LEVEL_RULES.expert.towns} and a river: every crossing costs ${ROUND_TRIP_TOLL_KM} km, but one ferry route is free.`,
+          helpOnly: true,
+        },
+      ],
+      score: scoreList(
+        [
+          { label: "Loop closed", how: "every town joined and back to Start", max: STANDARD_FINISH },
+          { label: "Length", how: `all of it only for the best loop, falling to none at ${ROUND_TRIP_ZERO_OVER * 100}% over`, max: ROUND_TRIP_LENGTH_MAX },
+          { label: "Speed", how: `all of it if closed by ${ROUND_TRIP_FULL_BY_MS / 1000} s, none at the buzzer`, max: ROUND_TRIP_SPEED_MAX },
+        ],
+        { penalties: [`Not closed: up to ${ROUND_TRIP_OPEN_MAX} by the share of legs drawn`], total: "{max}" as unknown as number },
+      ),
+    },
     numline: {
       goal: "Place each number on the line.",
       how: [
@@ -2818,4 +2844,5 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   snap: { how: "Number, then colour, then two that make ten." },
   trio: { how: "Each feature all the same, or all different." },
   wordthief: { how: "Tap letters, then Enter. Tap a word to grow it." },
+  roundtrip: { goal: "One loop through every town, as short as you can.", how: "Drag from Start; the pen rides above your thumb." },
 };

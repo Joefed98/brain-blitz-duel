@@ -117,6 +117,7 @@ import { queensPuzzle } from "@/puzzles/queens";
 import { commonGroundPuzzle } from "@/puzzles/commonGround";
 import { cupsPuzzle } from "@/puzzles/cups";
 import { sprintPuzzle } from "@/puzzles/sprint";
+import { roundTripPuzzle } from "@/puzzles/roundTrip";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -273,6 +274,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   chargebank: chargebankPuzzle,
   // Circuit Duel (Joulz, 18 Dec 2026): born on the arcade standard (docs/arcade-standard/circuit.md).
   circuit: circuitPuzzle,
+  // Round Trip (Dec 2026), born on the puzzle standard's shape with its own grade (roundTrip.server.ts).
+  roundtrip: roundTripPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

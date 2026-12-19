@@ -122,4 +122,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   storm: { name: "The Storm", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Outlast the storm for 90 seconds." },
   chargebank: { name: "Charge & Bank", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Bank as much charge as you can in 60 seconds." },
   circuit: { name: "Circuit Duel", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Keep the live pulse running through fresh wire for 75 seconds." },
+  roundtrip: { name: "Round Trip", category: "logic", timeLimitMs: 75000, revealMs: 8000, revealHeading: "The best loop", goal: "Draw one loop through every town, as short as you can." },
 };
