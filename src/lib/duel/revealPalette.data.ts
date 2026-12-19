@@ -120,6 +120,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   truecolours: ["#79421D", "#532D14", "#221208"],
   tubes: ["#145A4E", "#0D3D35", "#061916"],
   unblock: ["#653C90", "#452962", "#1C1128"],
+  untangle: ["#653C90", "#452962", "#1C1128"],
   vertigo: ["#6C22BF", "#4A1883", "#1E0A35"],
   wavefront: ["#6C22BF", "#4A1883", "#1E0A35"],
   whack: ["#79421D", "#532D14", "#221208"],

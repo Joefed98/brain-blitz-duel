@@ -158,6 +158,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   roundtrip: WIDE_PUZZLE,
   codebreaker: WIDE_PUZZLE,
   blueprint: WIDE_PUZZLE,
+  untangle: WIDE_PUZZLE,
   lightup: WIDE_PUZZLE,
   trail: WIDE_PUZZLE,
   dig: WIDE_PUZZLE,

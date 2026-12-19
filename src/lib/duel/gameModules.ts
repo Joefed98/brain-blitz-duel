@@ -132,4 +132,5 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   landing: () => import("@/puzzles/landing").then((m) => m.landingPuzzle),
   codebreaker: () => import("@/puzzles/codebreaker").then((m) => m.codebreakerPuzzle),
   blueprint: () => import("@/puzzles/blueprint").then((m) => m.blueprintPuzzle),
+  untangle: () => import("@/puzzles/untangle").then((m) => m.untanglePuzzle),
 };

@@ -48,6 +48,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   trio: "Find three cards that make a trio",
   codebreaker: "Crack the code before tries run out",
   blueprint: "Stack cubes to cast every shadow",
+  untangle: "Uncross every line",
   lightup: "Light every white square",
   wordsearch: "Find the hidden words",
   strikeout: "Reveal five long words",

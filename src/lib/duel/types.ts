@@ -25,8 +25,9 @@ import type { LandingPuzzleData } from "./landing";
 export type { LandingPuzzleData };
 import type { CodebreakerPuzzleData } from "./codebreaker";
 import type { BlueprintPuzzleData } from "./blueprint";
+import type { UntanglePuzzleData } from "./untangle";
 
-export type { CodebreakerPuzzleData, BlueprintPuzzleData };
+export type { CodebreakerPuzzleData, BlueprintPuzzleData, UntanglePuzzleData };
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -153,7 +154,8 @@ export type PuzzleType =
   | "landing"
   | "codebreaker"
   | "codebreaker"
-  | "blueprint";
+  | "blueprint"
+  | "untangle";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -573,6 +575,7 @@ export type PuzzleData =
   | LandingPuzzleData
   | CodebreakerPuzzleData
   | BlueprintPuzzleData
+  | UntanglePuzzleData
   | DigPuzzleData
   | WordSearchPuzzleData
   | LetterWheelPuzzleData

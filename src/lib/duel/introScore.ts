@@ -29,6 +29,7 @@ import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
 import { CODEBREAKER_INTRO_SCORE } from "./standard/codebreakerRules";
 import { BLUEPRINT_INTRO_SCORE } from "./standard/blueprintRules";
+import { UNTANGLE_INTRO_SCORE } from "./standard/untangleRules";
 
 /**
  * Plain-English SCORE lines for the round intro: at most two short lines on a phone,
@@ -78,6 +79,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     codebreaker: CODEBREAKER_INTRO_SCORE,
     // Blueprint (Dec 2026): standard/blueprintRules.ts.
     blueprint: BLUEPRINT_INTRO_SCORE,
+    // Untangle (Dec 2026): standard/untangleRules.ts.
+    untangle: UNTANGLE_INTRO_SCORE,
     tendrop: "Hit all ten targets; bonuses for speed and gold tiles. Up to {max}.",
 
     // Attention

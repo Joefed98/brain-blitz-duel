@@ -13,6 +13,7 @@ import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
 import { codebreakerInstructions } from "./codebreakerText";
 import { blueprintInstructions } from "./blueprintText";
+import { untangleInstructions } from "./untangleText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
 import { flowCutsDealt, flowSquaresDealt } from "./flow";
 import { floodWideDealt } from "./floodWide";
@@ -2556,6 +2557,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     codebreaker: codebreakerInstructions(),
     // Blueprint (Dec 2026, blueprintRev 1): blueprintText.ts.
     blueprint: blueprintInstructions(),
+    // Untangle (Dec 2026, untangleRev 1): untangleText.ts.
+    untangle: untangleInstructions(),
     kakuro: {
       goal: "Fill the white squares so every run adds to its clue.",
       how: [
@@ -2925,4 +2928,5 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   truecolours: { goal: "Grab the object in its true colour, else the odd one out.", how: "Tap the object; a wrong grab costs 5." },
   codebreaker: { goal: "Crack the hidden colour code.", how: "Fill a row from the tray, then Check." },
   blueprint: { goal: "Stack cubes to cast every shadow.", how: "Tap a column to add a cube, then Check." },
+  untangle: { goal: "Drag the beads until no threads cross.", how: "Drag a bead; its threads follow." },
 };

@@ -129,4 +129,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   landing: { name: "Landing Lights", category: "attention", timeLimitMs: 78000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Draw each plane a path to the runway of its colour. Never let two touch." },
   codebreaker: { name: "Codebreaker", category: "logic", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The code", goal: "Crack the hidden colour code in as few tries as you can." },
   blueprint: { name: "Blueprint", category: "pattern", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The par stack", goal: "Build a stack of cubes that casts the shadows you are shown." },
+  untangle: { name: "Untangle", category: "pattern", timeLimitMs: 75000, revealMs: 6000, revealHeading: "The par drags", goal: "Drag the beads until no two threads cross." },
 };

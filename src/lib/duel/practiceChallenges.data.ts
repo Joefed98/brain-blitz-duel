@@ -366,6 +366,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Blueprint (blueprint): 150 + speed 30 + cubes 20 (full at par).
   ch("blueprint", "Drafted", "Match all the shadows.", "C", "finish", false, all(FIN)),
   ch("blueprint", "Not a cube spare", "Match the shadows with par cubes.", "C", "clean", false, all(FIN, f("cubes", "lte", "@par"))),
+  // Untangle (untangle): 150 + speed 30 + moves 20 (full at par).
+  ch("untangle", "Loose ends", "Uncross every thread.", "C", "finish", false, all(FIN)),
+  ch("untangle", "Straight through", "Untangle it in par moves.", "C", "clean", false, all(FIN, f("moves", "lte", "@par"))),
 
   /* ================================================================ Action */
   // Iron Wall (bastion): armour 110 + weak spots 30 + fast reloads 20 + drones 30 + base intact 10. bastionRev 5 (D5's

@@ -1,6 +1,7 @@
 import { puzzleLevel } from "@/lib/levels/levels";
 import { decodeCodebreakerLog, replayCodebreaker } from "./codebreaker";
 import { decodeBlueprintLog, replayBlueprint } from "./blueprint";
+import { decodeUntangleLog, replayUntangle, untangleCount } from "./untangle";
 import { equationVerdict } from "./operatorGaps";
 import { buildArcadeReveal } from "@/lib/arcade/reveal";
 import { pairCardsOf, pairsOf, tallyTrays } from "./attentionLevels";
@@ -3216,6 +3217,22 @@ function gradeUnderRev(
       errors = r.stumbles + r.mistimed;
       extraDetail = { standard: 1, parts: g.parts, ...sprintFacts(puzzle, g) };
       storedMs = r.raceMs !== null ? Math.max(0, timeLimitMs - (puzzle.goMs + r.raceMs)) : 0;
+      break;
+    }
+    case "untangle": {
+      // Untangle (Dec 2026, untangleRev 1), born on the scoring standard: the drop log replayed (replayUntangle), cut at the
+      // receipt. The standard's grader (standard/untangle.server.ts) scores these facts; the score here is its fallback only
+      // (the best share of the starting crossings cleared, of 130).
+      const latest = latestTapMs(timeLimitMs, receivedMsRemaining);
+      const { events, diag } = decodeUntangleLog(answer, latest);
+      const r = replayUntangle(puzzle, events);
+      const start = untangleCount(puzzle.dots, puzzle.edges);
+      isCorrect = r.finished;
+      correctCount = r.moves;
+      errors = r.crossings;
+      score = r.finished ? 150 : start > 0 ? Math.round((130 * (start - r.least)) / start) : 0;
+      storedMs = r.finished && r.finishMs !== null ? clamp(timeLimitMs - r.finishMs, 0, timeLimitMs) : 0;
+      extraDetail = { untangled: r.finished, moves: r.moves, par: puzzle.par, start, left: r.crossings, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped } };
       break;
     }
     case "blueprint": {

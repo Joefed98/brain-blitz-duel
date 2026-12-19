@@ -74,6 +74,8 @@ const BOTH = new Set([
   "codebreaker",
   // Blueprint (Dec 2026): the par stack under the player's shadows.
   "blueprint",
+  // Untangle (Dec 2026): the par drags over the player's own beads.
+  "untangle",
   "letterwheel",
   "maze",
   "measure",

@@ -7,10 +7,11 @@ import { NUMBER_LEVEL_ABOUT } from "./number";
 import { CUPS_LEVEL_ABOUT } from "@/lib/duel/cupsLevels";
 import { CODEBREAKER_LEVEL_ABOUT } from "@/lib/duel/codebreakerLevels";
 import { BLUEPRINT_LEVEL_ABOUT } from "@/lib/duel/blueprintLevels";
+import { UNTANGLE_LEVEL_ABOUT } from "@/lib/duel/untangleLevels";
 import { levelsOf } from "./gameLevels";
 import { LEVEL_LABEL, NORMAL, type Level } from "./levels";
 
-const ABOUT: Readonly<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = { ...WORD_LEVEL_ABOUT, ...NUMBER_LEVEL_ABOUT, cups: CUPS_LEVEL_ABOUT, codebreaker: CODEBREAKER_LEVEL_ABOUT, blueprint: BLUEPRINT_LEVEL_ABOUT };
+const ABOUT: Readonly<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = { ...WORD_LEVEL_ABOUT, ...NUMBER_LEVEL_ABOUT, cups: CUPS_LEVEL_ABOUT, codebreaker: CODEBREAKER_LEVEL_ABOUT, blueprint: BLUEPRINT_LEVEL_ABOUT, untangle: UNTANGLE_LEVEL_ABOUT };
 
 /** The line for one level ("" for Normal or none). */
 export function levelAbout(type: string, level: Level): string {

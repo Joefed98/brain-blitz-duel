@@ -1910,6 +1910,16 @@ const blueprintSummary: SummaryBuilder = (result, puzzle) => {
   return { summary: "Not matched", detail: [`${Math.round(share * 100)}% of the shadows`] };
 };
 
+/** Untangle (Dec 2026): untangled with the moves and par, else the crossings left (the server's own facts). */
+const untangleSummary: SummaryBuilder = (result, puzzle) => {
+  const par = Number(result.extra?.["par"] ?? (puzzle.type === "untangle" ? puzzle.par : 0));
+  const moves = Number(result.extra?.["moves"] ?? 0);
+  if (result.extra?.["untangled"]) return { summary: `Untangled in ${moves} ${moves === 1 ? "move" : "moves"}`, detail: [`par ${par}`] };
+  const left = Number(result.extra?.["left"] ?? 0);
+  const start = Number(result.extra?.["start"] ?? 0);
+  return { summary: "Still tangled", detail: [`${left} of ${start} crossings left`] };
+};
+
 /** The four grid puzzles born on the standard (1 Nov 2026): solved with the time, else the share placed. */
 const gridSummary: SummaryBuilder = (result, puzzle) => {
   if (result.is_correct) return { summary: `Solved, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
@@ -2239,6 +2249,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   roundtrip: roundTripSummary,
   codebreaker: codebreakerSummary,
   blueprint: blueprintSummary,
+  untangle: untangleSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2375,6 +2386,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   roundtrip: () => null,
   codebreaker: () => null,
   blueprint: () => null,
+  untangle: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,

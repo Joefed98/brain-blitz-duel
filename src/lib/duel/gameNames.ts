@@ -98,6 +98,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   truecolours: "True Colours",
   codebreaker: "Codebreaker",
   blueprint: "Blueprint",
+  untangle: "Untangle",
   skyline: "High Rise",
   slice: "Slice",
   tiles: "Gradient",

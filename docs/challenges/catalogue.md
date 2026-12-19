@@ -6,9 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-265 challenges over 94 games. 50 of them, on the 18 retired games, are
+267 challenges over 95 games. 50 of them, on the 18 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-178 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+180 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 13 Classic pay 100 (live), 12 Hard pay 100 and 7 Expert pay 250 once
@@ -480,6 +480,13 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | Drafted | Match all the shadows. | Classic | Finish | finish |  | `blueprint.drafted` |
 | Not a cube spare | Match the shadows with par cubes. | Classic | Clean | finish, `cubes` ≤ `par` |  | `blueprint.not-a-cube-spare` |
+
+#### Untangle (`untangle`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Loose ends | Uncross every thread. | Classic | Finish | finish |  | `untangle.loose-ends` |
+| Straight through | Untangle it in par moves. | Classic | Clean | finish, `moves` ≤ `par` |  | `untangle.straight-through` |
 
 #### Iron Wall (`bastion`)
 

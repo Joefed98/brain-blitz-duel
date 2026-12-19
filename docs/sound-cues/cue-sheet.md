@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 99 | 0 | 1145 | 1244 |
-| music | 8 | 0 | 127 | 135 |
-| success sting | 195 | 0 | 111 | 306 |
+| game event | 103 | 0 | 1145 | 1248 |
+| music | 8 | 0 | 128 | 136 |
+| success sting | 197 | 0 | 111 | 308 |
 | fail sting | 12 | 0 | 90 | 102 |
-| UI tap | 8 | 0 | 66 | 74 |
+| UI tap | 9 | 0 | 66 | 75 |
 | ambience | 0 | 1 | 25 | 26 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 192 | 192 |
-| **all** | 322 | 1 | 1821 | 2144 |
+| **all** | 329 | 1 | 1822 | 2152 |
 
 ## Silent and placeholder cues
 
@@ -444,6 +444,18 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `rings.signature` | Turntable: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `rings.signature` |
 | `rings.finish` | Turntable: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rings.finish` |
+
+### Untangle
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `untangle.signature` | Untangle: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `untangle.signature` |
+| `untangle.finish` | Untangle: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `untangle.finish` |
+| `untangle.lift` |  [untangle.md] |  | 5–40 (per move) | silent | none | 120 | UI tap | `untangle.lift` |
+| `untangle.drop` |  [untangle.md] |  | 5–40 (per move) | silent | none | 140 | game event | `untangle.drop` |
+| `untangle.clear` |  [untangle.md] |  | 5–40 (per move) | silent | none | 220 | game event | `untangle.clear` |
+| `untangle.pinned` |  [untangle.md] |  | 5–40 (per move) | silent | none | 200 | game event | `untangle.pinned` |
+| `untangle.untangled` |  [untangle.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `untangle.untangled` |
 
 ### Ball Tracker
 
@@ -1023,6 +1035,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Topsy-Turvy | pattern | yes | music_pattern_3 (shared) | `music_pattern_gravity` |
 | Trio | pattern | yes | music_pattern_1 (shared) | `music_pattern_trio` |
 | Turntable | pattern | yes | music_pattern_1 (shared) | `music_pattern_rings` |
+| Untangle | pattern | yes | music_pattern_1 (shared) | `music_pattern_untangle` |
 | Ball Tracker | logic | yes | music_balltrack | `music_balltrack` |
 | Blackout | logic | practice only | music_logic_2 (shared) | `music_logic_lightsout` |
 | Box Six | logic | yes | music_logic_1 (shared) | `music_logic_sudoku` |
@@ -2154,6 +2167,12 @@ Grouped by game or screen.
 | `rings.turn` | A turn: the ring rotates and every linked ring that moved flashes [pattern.md (Turntable (rings))] |  | 5–40 (per move) | recorded sound | `rings.turn` | 210 | game event | `rings.turn` |
 | `rings.solve` | The record spins up through two turns with the spokes strobing [pattern.md (Turntable (rings))] |  | 0–1 | recorded sound | `rings.solve` | 1100 | success sting | `rings.solve` |
 | `music.rings` | Turntable round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_rings` |
+
+### Untangle
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.untangle` | Untangle round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_untangle` |
 
 ### Ball Tracker
 
@@ -3785,7 +3804,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_attention_1` | music | `music.commonground`, `music.spotdiff`, `music.landing`, `music.countup`, `music.cups` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
-| `music_pattern_1` | music | `music.blueprint`, `music.tiles`, `music.blockparty`, `music.trio`, `music.rings` | loop |
+| `music_pattern_1` | music | `music.blueprint`, `music.tiles`, `music.blockparty`, `music.trio`, `music.rings`, `music.untangle` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
 | `music_logic_1` | music | `music.balltrack`, `music.sudoku`, `music.codebreaker`, `music.queens`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.roundtrip`, `music.shikaku`, `music.tents` | loop |

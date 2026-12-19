@@ -154,6 +154,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   safe: { top: 26, zoom: 1.2 },
   codebreaker: { top: 6, zoom: 1 },
   blueprint: { top: 6, zoom: 1 },
+  untangle: { top: 6, zoom: 1 },
   nonogram: { top: -2, bottom: 56, cut: 47 },
   flood: { top: 2, zoom: 1 },
   // Logic

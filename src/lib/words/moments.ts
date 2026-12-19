@@ -30,6 +30,7 @@ export const PERFECT_MOMENTS = {
   kakuro: { name: "No pencil", kept: false },
   codebreaker: { name: "Cracked on par", kept: false },
   blueprint: { name: "Not a cube spare", kept: false },
+  untangle: { name: "Straight through", kept: false },
   reaction: { name: "Lightning", kept: false },
   snap: { name: "Every snap", kept: false },
   trio: { name: "Full house", kept: false },
