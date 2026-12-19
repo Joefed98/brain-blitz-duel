@@ -1737,6 +1737,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("circuit"),
     },
+    // The Divide (divideRev 1, Joulz, 19 Dec 2026; docs/arcade-standard/divide.md).
+    divide: {
+      goal: "Leave your land, loop back and claim the ground you enclose.",
+      how: [
+        { action: "Swipe anywhere", detail: "to steer your spark; your thumb can rest on the gold strip under the board." },
+        { action: "Off your land", detail: "you lay a trail. A spark that touches it cuts it: you lose a life and the land it held." },
+        { action: "Back on your land", detail: "the loop closes and the ground you cut off is yours, unless a spark is in it." },
+        { action: "Claim the land target", detail: "and enclose the three gold beacons. Three lives, 60 seconds." },
+        { action: "Back-to-back chain:", detail: "close the next loop of 5 % or more within 6 s of the last for ×2, then ×3.", helpOnly: true },
+        { action: "A tap", detail: "stops your spark on your own land; you can never turn straight back or cross your own trail.", helpOnly: true },
+        { action: "The same field", detail: "for everyone: the sparks run on fixed routes and none aims at you.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has one slow spark and a 55 % target; Normal two sparks and 65 %; Hard three sparks that bounce off the walls and 72 %; Expert four faster sparks, 78 % and an edge patrol on your own ground for the last 15 s.", helpOnly: true },
+      ],
+      score: liveStdHelp("divide"),
+    },
     alleyroll: {
       goal: "Roll nine balls up the lane into the turning ring of cups.",
       how: [

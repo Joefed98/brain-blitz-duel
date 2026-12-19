@@ -152,6 +152,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   blueprint: ["stack"],
   // Untangle (Dec 2026): the par drags (the layout they make and their order), for the reveal.
   untangle: ["home", "order"],
+  // The Divide (Joulz, Dec 2026): the seed is the whole deal; nothing private.
+  divide: [],
   lightup: ["solution"],
   // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
   // start (secretKeysOf).

@@ -188,6 +188,17 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `bastion.baseHit` | Iron Wall | A tank reaches the wall and hits the base (with the base-hit haptic) | `arc_crash` | 0–3 | 800 ms |
 | `bastion.wave` | Iron Wall | A wave rolls in | `arc_horn` (0.6) | 5 | 900 ms |
 | `bastion.droneDown` | Iron Wall | bastionRev 3: a drone is shot down | `arc_retro_explode` (0.85) | 0–3 | 700 ms |
+| `divide.turn` | The Divide | The spark turns (a swipe taken on a centre) | `arc_retro_blip` (0.25, rate 1.3) | 20–120 | 120 ms |
+| `divide.leave` | The Divide | The spark steps off its land: the wire starts | `arc_retro_blip` (0.4, rate 0.8) | 5–30 | 250 ms |
+| `divide.claim` | The Divide | A loop closes: the molten claim front sweeps the land | `arc_retro_pickup` (0.85) | 5–30 | 900 ms |
+| `divide.chain` | The Divide | A back-to-back loop raises the chain (×2, ×3 higher) | `arc_retro_note` (0.7, rate 1.12 / 1.3) | 0–6 | 500 ms |
+| `divide.beacon` | The Divide | A gold beacon is enclosed | `arc_retro_coin` (0.8) | 0–3 | 400 ms |
+| `divide.close` | The Divide | A spark comes close to the wire (a near miss) | `arc_pickup` (0.6, rate 1.2) | 0–20 | 300 ms |
+| `divide.cut` | The Divide | A spark cuts the wire: a life lost (with the impact haptic) | `arc_lose_life` (0.85) | 0–2 | 600 ms |
+| `divide.target` | The Divide | The level's land target is reached | `arc_fair_bell` (0.8) | 0–1 | 900 ms |
+| `divide.patrol` | The Divide | Expert: the edge patrol comes out for the last 15 s | `arc_siren` (0.5) | 0–1 | 700 ms |
+| `divide.won` | The Divide | The run ends with the target reached (the gold finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
+| `divide.lost` | The Divide | The last life is lost (the red finish, with the impact haptic) | `arc_retro_explode` (0.9) | 0–1 | 1200 ms |
 | `racing.light` | Apex | A red start light comes on (racingRev 2; five a race) | `countdown_step` (0.55) | 5 | 155 ms |
 | `racing.go` | Apex | The race starts (racingRev 2: lights out; racingRev 1: the first throttle) | `arc_horn` | 1 | 300 ms |
 | `racing.lap` | Apex | A lap is completed | `arc_fair_bell` | 1–2 | 480 ms |

@@ -47,6 +47,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   circuit: [["Click", "turn a tile"], ["Arrows / Space", "pick a tile / turn it"], ["Hold Shift / O", "overdrive"]],
   goldrush: [["← → ↑ ↓ / WASD (hold)", "dig and move"], ["P", "prop"], ["T", "TNT"], ["E / R", "exit / deeper"]],
   touchdown: [["← → / A D (hold)", "lean"], ["Space / ↑ / W (hold)", "thrust"]],
+  divide: [["Swipe / drag", "steer your spark"], ["← → ↑ ↓", "steer your spark"], ["Space", "stop on your land"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
   downhill: [["← →", "lean"], ["↑ / Space", "pole push (on the beat)"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; swipe down to push"]],
   slipstream: [["Hold Space / ↑", "sprint"], ["← →", "change lane (cover an attack)"], ["W / S", "climb the banking / dive"], ["Mouse", "hold below to sprint, swipe to move"]],

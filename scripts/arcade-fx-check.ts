@@ -96,6 +96,8 @@ const { burstArtGameFor } = await import("../src/lib/arcade/burst.renderer");
 const { wavefrontArtGameFor } = await import("../src/lib/arcade/wavefront.renderer");
 const { orbitArtGame } = await import("../src/lib/arcade/orbit.renderer");
 const { skylineArtGame } = await import("../src/lib/arcade/skyline.renderer");
+// The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game).
+const { divideArtGame } = await import("../src/lib/arcade/divide.renderer");
 const { skylineRev2Game } = await import("../src/lib/arcade/skyline");
 const { crossArtGameFor } = await import("../src/lib/arcade/cross.renderer");
 const { junctionRev2ArtGame: junctionArtGame } = await import("../src/lib/arcade/junction.renderer");
@@ -250,6 +252,8 @@ const GAMES: Record<string, AnyGame> = {
   goldrush: { ...goldrushArtGame(), draw: withArcadeFx(GOLDRUSH_FX, goldrushArtGame().draw) } as AnyGame,
   // Touchdown (Retro, Dec 2026): its pixel art on seed 5's Normal pads, through its success layer.
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
+  // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
+  divide: divideArtGame("normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -741,6 +745,8 @@ if (FIRST_PART) {
       (s) => ({ ...s, landings: [...s.landings, { vy: 0, off: 0, soft: 1000, centre: 1000, fuel: 200, tilt: 0 }] }),
       (s) => ({ ...s, ended: 1, endTick: s.tick }),
     ],
+    // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    divide: [],
   };
   for (const [name, game] of Object.entries(GAMES)) {
     const spec = (FX_SPECS as Record<string, any>)[name]; // Changed with Joe's approval, 13 Nov 2026: the merged map, so Minefield's spec (now an engine game's) is still read

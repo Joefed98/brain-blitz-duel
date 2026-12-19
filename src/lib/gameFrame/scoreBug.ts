@@ -94,6 +94,8 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "chargebank",
   // Circuit Duel (Joulz, 18 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
   "circuit",
+  // The Divide (Joulz, 19 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
+  "divide",
 ] as PuzzleType[]);
 
 export type ScoreMode = "practice" | "room" | "daily";

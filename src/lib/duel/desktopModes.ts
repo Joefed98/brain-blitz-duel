@@ -184,6 +184,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   tilt: { mode: "tall", wideColumn: true, why: "top-down maze, kept upright at full height; its column is 960 px so the disc fills the height" },
   cross: { mode: "tall", why: "top-down space lanes (Spacewalk), kept upright at full height" },
   curling: { mode: "tall", why: "top-down sheet, kept upright at full height" },
+  divide: { mode: "tall", why: "a top-down field of glass and gold (The Divide), kept upright at full height" },
   blockfall: { mode: "tall", why: "a tall well of falling pieces: kept upright at full height, the cabinet glow carried to the sides" },
   storm: { mode: "tall", why: "a top-down storm plain (The Storm), kept upright at full height, the night carried to the sides" },
   chargebank: { mode: "tall", why: "two meters over two pads (Charge & Bank), kept upright at full height" },

@@ -68,6 +68,7 @@ import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
+import { dividePuzzle } from "@/puzzles/divide";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { downhillPuzzle } from "@/puzzles/downhill";
@@ -303,6 +304,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   blueprint: blueprintPuzzle,
   // Untangle (Pattern, Dec 2026), born on the scoring standard (untangleRev 1).
   untangle: untanglePuzzle,
+  // The Divide (Joulz, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/divide.md).
+  divide: dividePuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

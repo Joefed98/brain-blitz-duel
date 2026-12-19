@@ -114,6 +114,7 @@ import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
+import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1951,6 +1952,36 @@ function gradeUnderRev(
       };
       break;
     }
+    // The Divide (divideRev 1, Joulz, 19 Dec 2026): the swipe log replayed on the stored seed at the stored level.
+    case "divide": {
+      const replayStart = performance.now();
+      const run = replayDivideRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.won;
+      correctCount = run.beacons;
+      score = run.score;
+      extraDetail = {
+        divideRev: puzzle.divideRev,
+        land: run.land,
+        pct: run.pct,
+        won: run.won,
+        cuts: run.cuts,
+        beacons: run.beacons,
+        chainPts: run.chainPts,
+        loops: run.loops.length,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeDivideRun(answer).events.length,
+        claimedScore: decodeDivideRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
     // Vertigo (vertigoRev 1, Dec 2026): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
     case "vertigo": {
       const replayStart = performance.now();
@@ -2042,7 +2073,6 @@ function gradeUnderRev(
       };
       break;
     }
-    // Alley Roll (1 Nov 2026) / Ringer (alleyRollRev 2): the rolls are replayed on the one lane; only that scores.
     // Alley Roll (1 Nov 2026) / Ringer (alleyRollRev 2; rev 3, the comeback, at the deal's level): the rolls are replayed
     // on the one lane; only that scores.
     case "alleyroll": {

@@ -121,6 +121,8 @@ export const ARENA_SCENE_GAMES = [
   "goldrush",
   // Touchdown (Dec 2026): the world fills its slot; the ground's strata run on under the controls (touchdown.renderer.ts).
   "touchdown",
+  // The Divide (Joulz, 19 Dec 2026): the board's night and ghost circuitry run on past its frame (divide.renderer.ts).
+  "divide",
 ] as const;
 
 /**

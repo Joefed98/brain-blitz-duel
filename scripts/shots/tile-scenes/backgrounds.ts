@@ -646,6 +646,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
   bastion: bg((c) => {
     vgrad(c, [[0, "#2A3240"], [0.42, "#46515F"], [0.45, "#6F5E46"], [1, "#5A4B37"]]);
   }, { fade: 0.2 }),
+  // The Divide (Joulz, 19 Dec 2026): the board's night under smoked glass, a warm gold glow from the claimed land.
+  divide: bg((c) => {
+    vgrad(c, [[0, "#0B1020"], [0.55, "#080B16"], [1, "#06080F"]]);
+    cloud(c, T / 2, T * 0.7, 44, "#F2C75C", 0.12);
+  }, { fade: 0.15, spot: 0.3 }),
   rooftop: bg((c) => {
     vgrad(c, [[0, "#05050A"], [1, "#1B1530"]]);
     c.strokeStyle = "rgba(245,184,46,0.25)";

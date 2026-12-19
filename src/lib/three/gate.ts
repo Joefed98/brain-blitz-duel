@@ -91,6 +91,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   minigolf: () => import("@/lib/three/games/minigolf3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Cue Ball (the signed Sports redesign, poolRev 6, Dec 2026): the table under its lamps, tilted 30° from your end.
   pool: () => import("@/lib/three/games/pool3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // The Divide (Joulz, Dec 2026): smoked-glass tiles, the gold slab and real lights for the sparks (games/divide.md's note).
+  divide: () => import("@/lib/three/games/divide3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

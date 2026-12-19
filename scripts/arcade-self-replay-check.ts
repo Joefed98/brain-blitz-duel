@@ -69,6 +69,10 @@ import { CHARGEBANK_DEALS } from "@/lib/duel/chargebankDeal.server";
 import { circuitGameFor, ctCheckpoint } from "@/lib/arcade/circuit";
 import { encodeCircuitRun, replayCircuitRun } from "@/lib/duel/circuit";
 import { CIRCUIT_DEALS } from "@/lib/duel/circuitDeal.server";
+// The Divide (Joulz, 19 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
+import { divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
+import { encodeDivideRun, replayDivideRun } from "@/lib/duel/divide";
+import { DIVIDE_DEALS } from "@/lib/duel/divideDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";
 import { binTossCheckpoint, binTossGame } from "@/lib/arcade/binToss";
 import { brkCheckpoint, breakerGame, breakerGameFor, BRK_REV } from "@/lib/arcade/breaker";
@@ -1596,6 +1600,11 @@ const GAMES: Game[] = [
   // Touchdown touchdownRev 1 (Retro, Dec 2026): slider and thrust logs on random seeds at Normal, then Expert.
   { key: "touchdown", game: touchdownGameFor(), checkpoint: touchdownCheckpoint, mode: "events", rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, null) },
   { key: "touchdown/expert", game: touchdownGameFor("expert"), checkpoint: touchdownCheckpoint, mode: "events", rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, "expert") },
+  // The Divide (divideRev 1, Joulz, 19 Dec 2026): one entry per level, on the level's dealt seeds (appended at the end).
+  { key: "divide/easy", game: divideGameFor("easy"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "easy"), seedFor: (n: number) => DIVIDE_DEALS.easy[n % DIVIDE_DEALS.easy.length]! },
+  { key: "divide/normal", game: divideGameFor("normal"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "normal"), seedFor: (n: number) => DIVIDE_DEALS.normal[n % DIVIDE_DEALS.normal.length]! },
+  { key: "divide/hard", game: divideGameFor("hard"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "hard"), seedFor: (n: number) => DIVIDE_DEALS.hard[n % DIVIDE_DEALS.hard.length]! },
+  { key: "divide/expert", game: divideGameFor("expert"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "expert"), seedFor: (n: number) => DIVIDE_DEALS.expert[n % DIVIDE_DEALS.expert.length]! },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

@@ -49,6 +49,7 @@ import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
+import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -712,6 +713,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // pads, stronger wind, Hard's ledge and Expert's sliding deck). Plain data mirroring the sim's TOUCHDOWN_LEVELS
   // (touchdown-check proves they agree); each level deals from its own proved list (touchdownDeal.server.ts), every seed at 200.
   touchdown: retroGameLevels(TOUCHDOWN_LEVELS_PLAIN),
+  // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
+  divide: retroGameLevels(DIVIDE_LEVELS),
   // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).
   beat: retroGameLevels(BEAT_LEVELS_V13),
   burst: retroGameLevels(BURST_LEVELS_SMALL),

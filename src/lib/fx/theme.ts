@@ -138,6 +138,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   chargebank: "music_blockfall",
   // Circuit Duel (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_circuit, silent) has a file.
   circuit: "music_blockfall",
+  // The Divide (Joulz, 19 Dec 2026): Iron Wall's driving bed until its own slot (music_divide, silent) has a file.
+  divide: "music_bastion",
   freekick: "music_cross",
   // Puck Rush (Dec 2026): no track of its own yet; it borrows Free Kick's bed.
   puckrush: "music_cross",

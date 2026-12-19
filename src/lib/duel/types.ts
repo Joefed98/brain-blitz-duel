@@ -157,7 +157,8 @@ export type PuzzleType =
   | "blueprint"
   | "untangle"
   | "goldrush"
-  | "touchdown";
+  | "touchdown"
+  | "divide";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -625,7 +626,8 @@ export type PuzzleData =
   | PuckRushPuzzleData
   | VertigoPuzzleData
   | GoldrushPuzzleData
-  | TouchdownPuzzleData;
+  | TouchdownPuzzleData
+  | DividePuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -2576,6 +2578,8 @@ export const STORM_TIME_MS = 93_000;
 export const CHARGEBANK_TIME_MS = 63_000;
 /** Circuit Duel's round clock: the 75 s run + 3 s (circuitRev 1). */
 export const CIRCUIT_TIME_MS = 78_000;
+/** The Divide's round clock: the 60 s run + 3 s (divideRev 1). */
+export const DIVIDE_TIME_MS = 63_000;
 /** Ringer (Alley Roll): nine balls or 60 seconds, plus three of slack. */
 export const ALLEYROLL_TIME_MS = 63_000;
 
@@ -2650,6 +2654,16 @@ export interface VertigoPuzzleData {
   vertigoRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";
+}
+
+/** The Divide (Joulz, Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal (divideDeal.server.ts). */
+export interface DividePuzzleData {
+  type: "divide";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  divideRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
 }
 
 export interface FreecellPuzzleData {

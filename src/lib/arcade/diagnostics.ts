@@ -16,6 +16,7 @@ import { mahjongCheckpoint } from "./mahjong";
 import { stormCheckpoint } from "./storm";
 import { cbCheckpoint } from "./chargebank";
 import { ctCheckpoint } from "./circuit";
+import { divideCheckpoint } from "./divide";
 import { fcCheckpoint } from "./cards/freecell";
 import { nsCheckpoint } from "./nightshift";
 import { tpCheckpoint } from "./cards/tripeaks";
@@ -149,6 +150,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   landing: landingCheckpoint,
   goldrush: goldrushCheckpoint,
   touchdown: touchdownCheckpoint,
+  divide: divideCheckpoint, // Joulz, 19 Dec 2026
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

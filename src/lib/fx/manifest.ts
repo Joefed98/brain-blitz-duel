@@ -2099,6 +2099,19 @@ const ENTRIES = {
   "circuit.dead": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "circuit.stillLive": { channel: "effects", frequency: 0, ms: 1500, url: null },
   "music_circuit": { channel: "music", frequency: 0, ms: 0, url: null },
+  // The Divide (Joulz, 19 Dec 2026; docs/sound-cues/divide.md): silent slots until Joe's files; library sounds stand in.
+  "divide.turn": { channel: "effects", frequency: 0, ms: 120, url: null },
+  "divide.leave": { channel: "effects", frequency: 0, ms: 250, url: null },
+  "divide.claim": { channel: "effects", frequency: 0, ms: 900, url: null },
+  "divide.chain": { channel: "effects", frequency: 0, ms: 500, url: null },
+  "divide.beacon": { channel: "effects", frequency: 0, ms: 400, url: null },
+  "divide.close": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "divide.cut": { channel: "effects", frequency: 0, ms: 600, url: null },
+  "divide.target": { channel: "effects", frequency: 0, ms: 900, url: null },
+  "divide.patrol": { channel: "effects", frequency: 0, ms: 700, url: null },
+  "divide.won": { channel: "effects", frequency: 0, ms: 1500, url: null },
+  "divide.lost": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  "music_divide": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_alleyroll": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_alleyroll.mp3" },
   // Touchdown: silent until Joe records its bed.
   "music_touchdown": { channel: "music", frequency: 0, ms: 0, url: null },
@@ -2430,6 +2443,9 @@ const ENTRIES = {
   // Circuit Duel (Joulz, 18 Dec 2026): its two identity slots, silent until recorded.
   "circuit.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "circuit.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  // The Divide (Joulz, 19 Dec 2026): its two identity slots, silent until recorded.
+  "divide.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "divide.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "wordhunt.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "wordsearch.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "wordslide.signature": { channel: "effects", frequency: 0, ms: 800, url: null },

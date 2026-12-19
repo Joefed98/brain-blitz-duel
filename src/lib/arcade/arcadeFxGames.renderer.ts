@@ -38,6 +38,7 @@ import { STORM_FX } from "./storm.renderer";
 import { CHARGEBANK_FX } from "./chargebank.renderer";
 import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
+import { DIVIDE_FX } from "./divide.renderer";
 import { px } from "./engine";
 
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
@@ -342,6 +343,8 @@ export const ARCADE_GAME_WORLDS = {
   goldrush: "retro",
   // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.
   touchdown: "retro",
+  // The Divide (Joulz, Dec 2026): the smoked-glass field, a space world as The Storm's until Joe sets the Joulz world.
+  divide: "space",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -2028,6 +2031,7 @@ export const ARCADE_FX_SPECS = {
   swerve: SWERVE_FX,
   goldrush: GOLDRUSH_FX,
   touchdown: TOUCHDOWN_FX,
+  divide: DIVIDE_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

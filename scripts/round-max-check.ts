@@ -156,6 +156,8 @@ const RAISED: PuzzleType[] = [
   "goldrush",
   // Touchdown (19 Dec 2026, docs/arcade-standard/touchdown.md): the lander, born on the standard.
   "touchdown",
+  // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
+  "divide",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

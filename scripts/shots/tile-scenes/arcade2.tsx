@@ -35,6 +35,8 @@ import { chargebankOracleEvents } from "../../chargebank-oracle";
 import { drawCircuit } from "@/lib/arcade/circuit.renderer";
 import { circuitGameFor, type CtState } from "@/lib/arcade/circuit";
 import { ctOracleInput } from "../../circuit-oracle";
+import { drawDivide, divideLayout, divideToScreen } from "@/lib/arcade/divide.renderer";
+import { divideGameFor, DIVIDE_INPUT, type DivideState } from "@/lib/arcade/divide";
 
 import { at, canvasScene, noText, type SceneSet } from "./scene";
 import { VG_RUN } from "@/lib/arcade/vertigo";
@@ -42,6 +44,11 @@ import { drawVertigoWorld, vgStill } from "@/lib/arcade/vertigo.renderer";
 import { TILE, at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
+
+/** The Divide's tile: a Great bot's opening on the first Normal deal seed (its turns, [tick, heading]), stilled mid-claim. */
+const DIVIDE_TILE_SEED = 1477813776;
+const DIVIDE_TILE_TURNS: readonly (readonly [number, number])[] = [[1, 1], [7, 4], [13, 5], [21, 1], [69, 2], [117, 3], [124, 2], [178, 1], [190, 5], [194, 4], [236, 1], [320, 2], [362, 1], [368, 5], [387, 4], [447, 1], [507, 2], [555, 1], [639, 4], [645, 5], [650, 3], [692, 4], [776, 1], [818, 2], [830, 5], [846, 3], [870, 2]];
+const DIVIDE_TILE_TICK = 404;
 
 /** A slice food's cached stamp (the game's own sprite, shading included), drawn as a disc of radius r at (x, y). */
 function food(c: Ctx, k: number, kind: "bagel" | "cabbage" | "onion" | "meat" | "bread" | "melon" | "orange" | "apple", x: number, y: number, r: number, cut = false): void {
@@ -667,5 +674,23 @@ export const ARCADE2_SCENES: SceneSet = {
     c.translate(-(195 - 195 * k), -(455 - 195 * k));
     noText(c, () => drawVertigoWorld(c, s, { width: 390, height: 730 }, null));
     c.restore();
+  }),
+  // The Divide (Joulz, 19 Dec 2026): the game's own art on a real, still moment (a bot's opening on a dealt seed, stilled
+  // as its first big loop's molten claim front sweeps the land): glass tiles, the gold slab and the spark. No HUD or
+  // juice words (noText), cropped to a square round the claim.
+  divide: canvasScene((c) => {
+    const game = divideGameFor("normal");
+    const turns = new Map(DIVIDE_TILE_TURNS.map(([t, a]) => [t, a]));
+    let s: DivideState = game.init(DIVIDE_TILE_SEED);
+    while (s.tick < DIVIDE_TILE_TICK && !game.isOver(s)) {
+      const a = turns.get(s.tick + 1);
+      s = game.step(s, a ? { t: s.tick + 1, k: DIVIDE_INPUT, a, b: 0, c: 0, d: 0 } : null);
+    }
+    const size = { width: 390, height: 663 };
+    const [sx, sy] = divideToScreen(divideLayout(size), s.px, s.py);
+    const side = 240;
+    const x0 = Math.max(0, Math.min(size.width - side, sx - side / 2));
+    const y0 = Math.max(96, Math.min(size.height - side, sy - side * 0.5));
+    noText(c, () => at(c, -x0 * (104 / side), -y0 * (104 / side), 104 / side, () => drawDivide(c, s, size)));
   }),
 };

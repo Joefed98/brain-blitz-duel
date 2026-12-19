@@ -132,4 +132,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   codebreaker: { name: "Codebreaker", category: "logic", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The code", goal: "Crack the hidden colour code in as few tries as you can." },
   blueprint: { name: "Blueprint", category: "pattern", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The par stack", goal: "Build a stack of cubes that casts the shadows you are shown." },
   untangle: { name: "Untangle", category: "pattern", timeLimitMs: 75000, revealMs: 6000, revealHeading: "The par drags", goal: "Drag the beads until no two threads cross." },
+  divide: { name: "The Divide", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your board", goal: "Leave your land, loop back and claim the ground you enclose." },
 };

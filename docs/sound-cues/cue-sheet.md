@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 103 | 0 | 1162 | 1265 |
-| music | 10 | 0 | 128 | 138 |
-| success sting | 209 | 0 | 111 | 320 |
-| fail sting | 12 | 0 | 91 | 103 |
-| UI tap | 9 | 0 | 66 | 75 |
+| game event | 103 | 0 | 1171 | 1274 |
+| music | 10 | 0 | 129 | 139 |
+| success sting | 211 | 0 | 111 | 322 |
+| fail sting | 12 | 0 | 92 | 104 |
+| UI tap | 9 | 0 | 67 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 194 | 194 |
-| **all** | 343 | 1 | 1844 | 2188 |
+| **all** | 345 | 1 | 1856 | 2202 |
 
 ## Silent and placeholder cues
 
@@ -924,6 +924,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `beat.signature` | Tempo: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `beat.signature` |
 | `beat.finish` | Tempo: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `beat.finish` |
 
+### The Divide
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `divide.signature` |  [divide.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `divide.signature` |
+| `divide.finish` |  [divide.md] |  | 0–1 | silent | none | 1000 | success sting | `divide.finish` |
+
 ### The Storm
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -1139,6 +1146,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Swerve | arcade | yes | **none** | `music_swerve` |
 | Swish | arcade | yes | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
+| The Divide | arcade | yes | music_bastion (shared) | `music_divide` |
 | The Storm | arcade | yes | music_bastion (shared) | `music_storm` |
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
@@ -3380,6 +3388,23 @@ Grouped by game or screen.
 | `beat.note` | Tempo: A note is hit or a hold starts (pitched by lane; an own file keeps the lane pitch) [arcade.md] |  | 80–150 | recorded sound | `beat.note` | 140 | game event | `beat.note` |
 | `music.beat` | Tempo (arcade): none: the chart's synthesised beat is the music |  | loop | recorded sound | `music_beat` | 60000 | music | `music_beat` |
 
+### The Divide
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `divide.turn` | The Divide: The spark turns (a swipe taken on a centre) [arcade.md] |  | 20–120 | recorded sound | `arc_retro_blip` (shared) | 120 | game event | `divide.turn` |
+| `divide.leave` | The Divide: The spark steps off its land: the wire starts [arcade.md] |  | 5–30 | recorded sound | `arc_retro_blip` (shared) | 250 | game event | `divide.leave` |
+| `divide.claim` | The Divide: A loop closes: the molten claim front sweeps the land [arcade.md] |  | 5–30 | recorded sound | `arc_retro_pickup` (shared) | 900 | UI tap | `divide.claim` |
+| `divide.chain` | The Divide: A back-to-back loop raises the chain (×2, ×3 higher) [arcade.md] |  | 0–6 | recorded sound | `arc_retro_note` (shared) | 500 | game event | `divide.chain` |
+| `divide.beacon` | The Divide: A gold beacon is enclosed [arcade.md] |  | 0–3 | recorded sound | `arc_retro_coin` (shared) | 400 | game event | `divide.beacon` |
+| `divide.close` | The Divide: A spark comes close to the wire (a near miss) [arcade.md] |  | 0–20 | recorded sound | `arc_pickup` (shared) | 300 | game event | `divide.close` |
+| `divide.cut` | The Divide: A spark cuts the wire: a life lost (with the impact haptic) [arcade.md] |  | 0–2 | recorded sound | `arc_lose_life` (shared) | 600 | game event | `divide.cut` |
+| `divide.target` | The Divide: The level's land target is reached [arcade.md] |  | 0–1 | recorded sound | `arc_fair_bell` (shared) | 900 | game event | `divide.target` |
+| `divide.patrol` | The Divide: Expert: the edge patrol comes out for the last 15 s [arcade.md] |  | 0–1 | recorded sound | `arc_siren` (shared) | 700 | game event | `divide.patrol` |
+| `divide.won` | The Divide: The run ends with the target reached (the gold finish) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `divide.won` |
+| `divide.lost` | The Divide: The last life is lost (the red finish, with the impact haptic) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_explode` (shared) | 1200 | fail sting | `divide.lost` |
+| `music.divide` | The Divide (arcade, Joulz; Action for now): music_bastion (borrowed from Iron Wall) |  | loop | recorded sound | `music_bastion` (shared) | 60000 | music | `music_divide` |
+
 ### The Storm
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3779,23 +3804,23 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
 | `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `tilt.pitFall` | 200 |
-| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `storm.close`, `vertigo.gem` | 100 |
+| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `divide.close`, `storm.close`, `vertigo.gem` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `vertigo.boost`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `circuit.burn`, `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt`, `storm.hit`, `touchdown.dry` | 220 |
+| `arc_lose_life` | effects | `circuit.burn`, `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt`, `divide.cut`, `storm.hit`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `puckrush.rail`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
-| `arc_retro_note` | effects | `chargebank.light`, `circuit.launch`, `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
-| `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `circuit.stillLive`, `storm.outlasted`, `arc_retro_pickup` | 100 |
-| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle`, `circuit.turn`, `storm.warn` | 50 |
-| `arc_retro_coin` | effects | `chargebank.bank`, `circuit.fresh`, `storm.cell`, `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `goldrush.tnt`, `storm.lanes`, `storm.struck`, `touchdown.crash` | 260 |
+| `arc_retro_note` | effects | `chargebank.light`, `circuit.launch`, `divide.chain`, `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
+| `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `circuit.stillLive`, `divide.claim`, `divide.won`, `storm.outlasted`, `arc_retro_pickup` | 100 |
+| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle`, `circuit.turn`, `divide.turn`, `divide.leave`, `storm.warn` | 50 |
+| `arc_retro_coin` | effects | `chargebank.bank`, `circuit.fresh`, `divide.beacon`, `storm.cell`, `arc_retro_coin` | 120 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `goldrush.tnt`, `divide.lost`, `storm.lanes`, `storm.struck`, `touchdown.crash` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `chargebank.surge`, `circuit.refused`, `storm.bolt`, `storm.sweep`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `goldrush.rockLand`, `puckrush.buzzer`, `vertigo.fall`, `word.boardMiss` | 160 |
-| `arc_fair_bell` | effects | `bullseye.bull`, `slipstream.bell`, `bintoss.allBaskets` | 400 |
+| `arc_fair_bell` | effects | `bullseye.bull`, `slipstream.bell`, `bintoss.allBaskets`, `divide.target` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `puckrush.goal`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
-| `arc_siren` | effects | `junction.siren` | 600 |
+| `arc_siren` | effects | `junction.siren`, `divide.patrol` | 600 |
 | `arc_wood_knock` | effects | `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `puckrush.shot`, `bintoss.spinnerKnock`, `vertigo.land` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad`, `puckrush.save` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
@@ -4634,7 +4659,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tents.grass` | effects | `tents.grass` | 200 |
 | `tents.clear` | effects | `tents.clear` | 528 |
 | `tents.solve` | effects | `tents.solve` | 1188 |
-| `music_bastion` | music | `music.bastion`, `music.storm` | loop |
+| `music_bastion` | music | `music.bastion`, `music.divide`, `music.storm` | loop |
 | `bastion.cannon` | effects | `bastion.cannon` | 800 |
 | `bastion.dry` | effects | `bastion.dry` | 180 |
 | `bastion.reload` | effects | `bastion.reload` | 590 |

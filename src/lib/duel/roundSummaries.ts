@@ -156,6 +156,7 @@ import {
   VERTIGO_TIME_MS,
   GOLDRUSH_TIME_MS,
   TOUCHDOWN_TIME_MS,
+  DIVIDE_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -206,6 +207,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   vertigo: VERTIGO_TIME_MS,
   goldrush: GOLDRUSH_TIME_MS,
   touchdown: TOUCHDOWN_TIME_MS,
+  divide: DIVIDE_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1382,6 +1384,14 @@ const circuitSummary: SummaryBuilder = (result) => {
     detail: [`${n("odFresh")} in overdrive, ${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
   };
 };
+const divideSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const cuts = n("cuts");
+  return {
+    summary: `${n("pct")}% claimed, ${n("beacons")} of 3 beacons, ${cuts ? `${cuts} cut${cuts === 1 ? "" : "s"}` : "no cuts"}`,
+    detail: [result.extra?.["won"] ? "Target reached" : "Target missed"],
+  };
+};
 
 const alleyRollSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
@@ -2247,6 +2257,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   vertigo: vertigoSummary,
   goldrush: goldrushSummary,
   touchdown: touchdownSummary,
+  divide: divideSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2386,6 +2397,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   vertigo: () => null,
   goldrush: () => null,
   touchdown: () => null,
+  divide: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,
