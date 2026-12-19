@@ -1,0 +1,91 @@
+/**
+ * arcade-standard-check's entry for `reactor` (The Reactor, reactorRev 1, 19 Dec 2026; Action; docs/arcade-standard/reactor.md):
+ * born on the standard. Output 100 (power in its band a tick, ×2 in the overdrive stripe; full at 4,800 units) +
+ * Systems 60 (an equal share for each of the level's 3, 4, 5 or 6 systems, each full at 2,880 ticks in band) +
+ * Emergencies 25 (alarms cleared first try, on a straight line over the level's alarms) + No meltdown 15 = 200.
+ *
+ * Perfect runs: every level's reference run (the in-sim witness the deal is kept for) on a spread of seeds, played as a
+ * phone would and sent through the server's replay; each must score exactly 200.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
+import {
+  rcCheckpoint,
+  rcWitnessRun,
+  reactorGameFor,
+  reactorStdParts,
+  RC_CHECKPOINT_INTERVAL,
+  RC_INPUT_HOLD,
+  RC_LEVELS,
+  RC_OUT_FULL,
+  RC_STD_SPEC as spec,
+  type RcState,
+} from "../../src/lib/arcade/reactor";
+import { encodeReactorRun, replayReactorRun } from "../../src/lib/duel/reactor";
+import type { Level } from "../../src/lib/levels/levels";
+import type { StdEntry } from "./entry";
+
+const LEVELS = Object.keys(RC_LEVELS) as Level[];
+const FULL = process.env["CHECKS_FULL"] === "1";
+const SEEDS = FULL ? Array.from({ length: 60 }, (_, i) => i * 7919 + 1) : [0, 1, 2, 3, 77, 10000, 123456789];
+const rec = (s: RcState) => Object.fromEntries((reactorStdParts(s) ?? []).map((p) => [p.key, p.points]));
+const maxes = (s: RcState) => Object.fromEntries((reactorStdParts(s) ?? []).map((p) => [p.key, p.max]));
+
+/** An input list played as the phone would (checkpoints included) and encoded for the server's replay. */
+export function reactorRaw(seed: number, level: Level, events: readonly ArcadeInputEvent[]): string {
+  const game = reactorGameFor(level);
+  const at = new Map(events.map((e) => [e.t, e]));
+  let s = game.init(seed);
+  const cps = [];
+  while (!game.isOver(s)) {
+    s = game.step(s, at.get(s.tick + 1) ?? null);
+    if (s.tick % RC_CHECKPOINT_INTERVAL === 0) cps.push(rcCheckpoint(s));
+  }
+  return encodeReactorRun({ seed, claimedScore: game.score(s), events: [...events], endTick: s.tick, checkpoints: cps });
+}
+
+export const entry: StdEntry = {
+  type: "reactor",
+  field: "reactorRev",
+  rev: 1,
+  parts: spec.parts,
+  spec,
+  liveSpec: true,
+  perfect: () =>
+    LEVELS.flatMap((level) =>
+      SEEDS.map((seed) => {
+        const { events } = rcWitnessRun(seed, level);
+        const r = replayReactorRun(seed, reactorRaw(seed, level, events), 1, level);
+        return { label: `${level} seed ${seed}'s reference run through the server replay${r.flagged ? " (FLAGGED)" : ""}`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+      }),
+    ),
+  played: () => [
+    { label: "one key held for a tick, then a meltdown", score: replayReactorRun(4, reactorRaw(4, "normal", [{ t: 3, k: RC_INPUT_HOLD, a: 1, b: 0, c: 0, d: 0 }, { t: 4, k: RC_INPUT_HOLD, a: 0, b: 0, c: 0, d: 0 }]), 1, "normal").score },
+    { label: "an acted init", score: reactorGameFor("normal").score({ ...reactorGameFor("normal").init(9), acted: 1 }), want: 1 },
+  ],
+  idle: () => [
+    { label: "an untouched init(12)", score: reactorGameFor("normal").score(reactorGameFor("normal").init(12)) },
+    { label: "a whole run with no input", score: replayReactorRun(5, reactorRaw(5, "normal", []), 1, "normal").score },
+  ],
+  help: { terms: ["band", "twice", "gold stripe", "alarm", "meltdown"] },
+  core: {
+    fullAt: RC_OUT_FULL,
+    at: (v: number) => ({ ...reactorGameFor("normal").init(3), acted: 1, out: v }),
+    parts: (s: RcState) => reactorStdParts(s),
+  },
+  extra(ok) {
+    // Systems: an equal share of 60 for each system at every level, and the four parts sum to 200.
+    for (const level of LEVELS) {
+      const n = RC_LEVELS[level].sys;
+      ok(60 % n === 0, `reactor ${level}: 60 splits evenly over ${n} systems (${60 / n} each)`);
+      const g = reactorGameFor(level);
+      const s = { ...g.init(1), acted: 1, inBand: [2880, 2880, 2880, 2880, 2880, 2880], out: RC_OUT_FULL, outcome: Array(RC_LEVELS[level].alarms).fill(1), ended: 1 };
+      const parts = reactorStdParts(s as RcState)!;
+      ok(parts.reduce((a, p) => a + p.points, 0) === 200, `reactor ${level}: every part full sums to exactly 200`);
+      const one = { ...s, inBand: s.inBand.map((v, i) => (i === 0 ? 0 : v)) } as RcState;
+      ok(reactorStdParts(one)![1]!.points === 60 - 60 / n, `reactor ${level}: a system never in band costs exactly its ${60 / n}-point share`);
+      const melt = { ...s, ended: 2 } as RcState;
+      ok(reactorStdParts(melt)![3]!.points === 0, `reactor ${level}: a meltdown earns no No-meltdown points`);
+    }
+  },
+};

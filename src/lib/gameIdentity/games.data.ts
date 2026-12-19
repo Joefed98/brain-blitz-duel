@@ -79,4 +79,5 @@ export const GAME_IDENTITY_DATA = {
   minigolf: { finish: "The scorecard: holes holed counting up, strokes against par", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   pool: { finish: "The rack's tally: your set potted counting up, a pip a ball", finishGap: null, has: "YOU\u2019RE STRIPES banner", feel: null, overcharge: "no", note: null },
   curling: { finish: "House zooms, counting stones light", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
+  reactor: { finish: "The core turns gold, the plaque: REACTOR HELD with the score and alarms clean; a meltdown: the red plaque", finishGap: null, has: "alarm sequences, overdrive ×2, backup restart", feel: null, overcharge: "no", note: null },
 } as const satisfies Record<string, GameIdentityEntry>;

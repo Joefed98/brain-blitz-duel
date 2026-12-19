@@ -144,6 +144,11 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
+  // The Reactor (19 Dec 2026): the Output core on the axis, a tile for each feature; a meltdown is a crash.
+  reactor: (r, s) => {
+    const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);
+    return { ...data, outcome: b(r, "meltdown") ? "crash" : "time" };
+  },
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
   freecell: (r, s) => ({
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },

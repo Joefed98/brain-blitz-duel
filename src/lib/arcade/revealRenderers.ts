@@ -130,6 +130,8 @@ import { crossWorldHFor } from "./cross";
 import { replayWavefrontRun } from "@/lib/duel/wavefront";
 import { replayFlipRun } from "@/lib/duel/flip";
 import { replayJunctionRun } from "@/lib/duel/junction";
+import { replayReactorRun } from "@/lib/duel/reactor";
+import { reactorArtGame, reactorRevealArt } from "./reactor.renderer";
 import { replayInkBridgeRun } from "@/lib/duel/inkBridge";
 import { replayBurstRun } from "@/lib/duel/burst";
 import { replayOrbitRun } from "@/lib/duel/orbit";
@@ -313,6 +315,8 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   ),
   // flipRev 8 (the expansion): the 730 px cave.
   flip: simple("#FF4D5E", 390, 620, flipGame, (p, a) => replayFlipRun(seedOf(p), a, p.type === "flip" ? p.flipRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => flipWorldHFor(p.type === "flip" ? p.flipRev : undefined)),
+  // The Reactor (19 Dec 2026): the reveal draws the run as traces, one lane per system (#745 B); the demo the control room.
+  reactor: simple("#22E4FF", 390, 660, reactorArtGame, (p, a) => replayReactorRun(seedOf(p), a, p.type === "reactor" ? p.reactorRev : undefined, p.type === "reactor" ? levelOfPuzzle(p) : undefined), undefined, reactorRevealArt),
   junction: simple("#22C55E", 390, 620, junctionGame, (p, a) => replayJunctionRun(seedOf(p), a, p.type === "junction" ? p.junctionRev : undefined), undefined, junctionRevealGame),
   inkbridge: simple("#2ED3B7", 390, 620, inkBridgeGame, (p, a) => replayInkBridgeRun(seedOf(p), a, p.type === "inkbridge" ? p.inkRev : undefined, (p as { level?: unknown }).level), undefined, inkBridgeGame, (p) => inkWorldHFor(p.type === "inkbridge" ? p.inkRev : undefined), rainbowIntro),
   burst: {

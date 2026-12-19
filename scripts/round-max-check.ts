@@ -112,6 +112,8 @@ const RAISED: PuzzleType[] = [
   "fences", "fillomino", "bridges", "kakuro",
   // Ricochet (1 Nov 2026, docs/arcade-standard/ricochet.md): the ninja wall-climb, born on the standard at ricoRev 2.
   "ricochet",
+  // The Reactor (19 Dec 2026, docs/arcade-standard/reactor.md): born on the standard at reactorRev 1.
+  "reactor",
   // Bastion bastionRev 2 (1 Nov 2026, docs/arcade-standard/bastion.md): the tank-defence shooter, born on the standard.
   "bastion",
 ];

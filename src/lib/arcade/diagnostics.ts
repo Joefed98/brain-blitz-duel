@@ -30,6 +30,7 @@ import { ricoCheckpoint } from "./ricochet";
 import { isMoonState, moonCheckpoint, ninjaCheckpoint, NINJA_REV } from "./ricochetNinja";
 import { skylineCheckpoint } from "./skyline";
 import { sliceCheckpoint } from "./slice";
+import { rcCheckpoint } from "./reactor";
 import { snakeCheckpoint } from "./snake";
 import { stdCheckpoint } from "./steady";
 import { swerveCheckpoint } from "./swerve";
@@ -101,6 +102,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   ricochet: (s: any) => (isMoonState(s) ? moonCheckpoint(s) : s && s.rev === NINJA_REV ? ninjaCheckpoint(s) : ricoCheckpoint(s)),
   skyline: skylineCheckpoint,
   slice: sliceCheckpoint,
+  reactor: rcCheckpoint as never,
   snake: snakeCheckpoint,
   steady: stdCheckpoint,
   swerve: swerveCheckpoint,

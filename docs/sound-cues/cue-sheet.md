@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
+| game event | 44 | 0 | 1074 | 1118 |
 | music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 3 | 0 | 86 | 89 |
+| fail sting | 3 | 0 | 87 | 90 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 212 | 1 | 1718 | 1931 |
 
 ## Silent and placeholder cues
 
@@ -684,6 +684,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `beat.signature` | Tempo: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `beat.signature` |
 | `beat.finish` | Tempo: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `beat.finish` |
 
+### The Reactor
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `reactor.signature` | The Reactor: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `reactor.signature` |
+| `reactor.finish` | The Reactor: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `reactor.finish` |
+
 ### Thirteen
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -855,6 +862,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Swerve | arcade | practice only | **none** | `music_swerve` |
 | Swish | arcade | practice only | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
+| The Reactor | arcade | yes | **none** | `music_reactor` |
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
 | Top Bins | arcade | practice only | music_freekick | `music_freekick` |
@@ -2879,6 +2887,20 @@ Grouped by game or screen.
 | `beat.note` | Tempo: A note is hit or a hold starts (pitched by lane; an own file keeps the lane pitch) [arcade.md] |  | 80–150 | recorded sound | `beat.note` | 140 | game event | `beat.note` |
 | `music.beat` | Tempo (arcade): none: the chart's synthesised beat is the music |  | loop | recorded sound | `music_beat` | 60000 | music | `music_beat` |
 
+### The Reactor
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `reactor.alarm` | The Reactor: An alarm sounds (its sequence and timer appear) [arcade.md] |  | 0–9 | recorded sound | `arc_siren` (shared) | 600 | game event | `reactor.alarm` |
+| `reactor.step` | The Reactor: A step of the alarm sequence tapped in order [arcade.md] |  | 0–54 | recorded sound | `arc_retro_pickup` (shared) | 120 | game event | `reactor.step` |
+| `reactor.slip` | The Reactor: A wrong step: the sequence restarts [arcade.md] |  | 0–20 | recorded sound | `arc_clank` (shared) | 200 | game event | `reactor.slip` |
+| `reactor.cleared` | The Reactor: An alarm cleared (every step in order, inside its time) [arcade.md] |  | 0–9 | recorded sound | `arc_fair_bell` (shared) | 380 | game event | `reactor.cleared` |
+| `reactor.missed` | The Reactor: An alarm's time runs out [arcade.md] |  | 0–9 | recorded sound | `arc_lose_life` (shared) | 350 | fail sting | `reactor.missed` |
+| `reactor.trip` | The Reactor: Expert: the backup generator trips [arcade.md] |  | 0–2 | recorded sound | `arc_clank` (shared) | 300 | game event | `reactor.trip` |
+| `reactor.restart` | The Reactor: Expert: Start let go inside the window, the backup restarts [arcade.md] |  | 0–4 | recorded sound | `arc_fair_bell` (shared) | 380 | game event | `reactor.restart` |
+| `reactor.meltdown` | The Reactor: Heat hits the top of its gauge: the run ends [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 600 | game event | `reactor.meltdown` |
+| `reactor.held` | The Reactor: The buzzer with the reactor held (no meltdown) [arcade.md] |  | 0–1 | recorded sound | `stage_complete` (shared) | 607 | game event | `reactor.held` |
+
 ### Thirteen
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3226,7 +3248,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `lock` | effects | `lock` | 460 |
 | `round_won` | effects | `round_won` | 1183 |
 | `podium_fanfare` | effects | `podium_fanfare` | 1368 |
-| `stage_complete` | effects | `stage_complete`, `junction.complete` | 250 |
+| `stage_complete` | effects | `stage_complete`, `junction.complete`, `reactor.held` | 250 |
 | `complete` | effects | `complete` | 833 |
 | `combo` | effects | `combo` | 90 |
 | `warning_10` | effects | `warning_10` | 1000 |
@@ -3236,26 +3258,26 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
-| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `tilt.pitFall` | 200 |
+| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `reactor.meltdown`, `tilt.pitFall` | 200 |
 | `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost` | 220 |
+| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost`, `reactor.missed` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
 | `arc_retro_note` | effects | `arc_retro_note` | 90 |
-| `arc_retro_pickup` | effects | `arc_retro_pickup` | 100 |
+| `arc_retro_pickup` | effects | `reactor.step`, `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle` | 50 |
 | `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
-| `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
+| `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets`, `reactor.cleared`, `reactor.restart` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
-| `arc_siren` | effects | `junction.siren` | 600 |
+| `arc_siren` | effects | `junction.siren`, `reactor.alarm` | 600 |
 | `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
-| `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
+| `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad`, `reactor.slip`, `reactor.trip` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |

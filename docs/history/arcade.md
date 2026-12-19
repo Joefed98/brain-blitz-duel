@@ -1137,3 +1137,14 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## The Reactor (19 Dec 2026)
+
+- **The Reactor** (`reactor`, Action, **`reactorRev 1`**): a new arcade game built to round 4 option A of the
+  new-games mockups (signed 19 Dec 2026). Three to six systems by level (Heat, Power, Pressure; + Turbine and grid demand
+  on Normal; + Reserve tank and Refill on Hard; + Backup generator and its timed Start on Expert), hold keys on the
+  conduits, timed alarm sequences, Overdrive ×2 in power's gold stripe, a meltdown at the top of heat. Parts Output 100
+  + Systems 60 (equal shares) + Emergencies 25 + No meltdown 15 = 200; every dealt deal is a witness-proved one. Page
+  `docs/arcade-standard/reactor.md`; checks reactor-check, arcade-standard-check, arcade-self-replay-check
+  (`reactor/<level>`, appended last); bots `scripts/reactor-bots.ts` (Expert below Hard at every skill). No star-total
+  migration on its branch (the merge captain sets one).

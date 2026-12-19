@@ -78,6 +78,7 @@ export const PERFECT_MOMENTS = {
   matchup: { name: "Par smashed", kept: true },
   bubble: { name: "Reef cleared", kept: true },
   inkbridge: { name: "Trick shot", kept: true },
+  reactor: { name: "Clean sequence", kept: false },
   tilt: { name: "Clean maze", kept: false },
   mahjong: { name: "Cleared", kept: true },
   freecell: { name: "All home", kept: true },

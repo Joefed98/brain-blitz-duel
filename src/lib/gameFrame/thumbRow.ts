@@ -91,6 +91,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   tower: "buttons",
   trail: "buttons",
   tripeaks: "drawn",
+  reactor: "none",
   tubes: "buttons",
   unblock: "buttons",
   wavefront: "none",

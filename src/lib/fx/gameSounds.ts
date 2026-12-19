@@ -41,6 +41,7 @@ import { freekickV4Ui } from "@/lib/arcade/freekick.renderer";
 import { RACING_CAR_HALF, RACING_KMH_AT_VMAX, RACING_LAP, RACING_ROAD_X, RACING_VMAX, racingBalanceSpeed, racingGoTick, racingLightsOn, racingSegAt, racingTrackOf, type RacingState } from "@/lib/arcade/racing";
 import { btEventCountdown, btMovesOf, type BtCourse, type BtState } from "@/lib/arcade/ballTrack";
 import { JUNC_BUILD_EVERY, JUNC_BUILDS, type JuncState } from "@/lib/arcade/junction";
+import type { RcState } from "@/lib/arcade/reactor";
 import { skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLINE_RUN_TICKS, SKYLINE_V9_STREAK_MAX, type SkylineState } from "@/lib/arcade/skyline";
 import { INK_BUCKET_H, INK_LIVE_PRE_CAP, inkBirdDx, inkBlockH, inkLiveNow, type InkState } from "@/lib/arcade/inkBridge";
 import { bubbleNearLine } from "@/lib/arcade/strategyFx";
@@ -1205,6 +1206,32 @@ export function junctionSounds(): GameSounds<JuncState> {
         if ((state.busCleared ?? 0) > (prev.busCleared ?? 0)) sfx("junction.busCleared", "arc_honk", 0.4);
         if (state.ended === 2 && prev.ended === 0) { sfx("junction.crash", "arc_crash"); feel("impact"); }
         else if (state.ended === 1 && prev.ended === 0) sfx("junction.complete", "stage_complete");
+      }
+      prev = state;
+    },
+    stop: () => {},
+  };
+}
+
+/** The Reactor (19 Dec 2026): an alarm raised, each step run, a slip, an alarm cleared or missed, the backup tripping
+ *  and restarting, and the run's end (the buzzer or a meltdown). Its own cues have no files yet (url null: the fallbacks play). */
+export function reactorSounds(): GameSounds<RcState> {
+  let prev: RcState | null = null;
+  return {
+    frame(state) {
+      beginFrame("reactor", state);
+      if (prev && state.tick > prev.tick) {
+        if (state.alarm >= 0 && state.alarm !== prev.alarm) sfx("reactor.alarm", "arc_siren", 0.5);
+        if (state.alarm >= 0 && state.alarm === prev.alarm && state.done > prev.done) sfx("reactor.step", "arc_retro_pickup", 0.6);
+        if (state.flashTick > prev.flashTick) {
+          if (state.flash === 1) sfx("reactor.cleared", "arc_fair_bell", 0.6);
+          else if (state.flash === 2) sfx("reactor.slip", "arc_clank", 0.6);
+          else if (state.flash === 3) { sfx("reactor.missed", "arc_lose_life", 0.7); feel("impact"); }
+          else if (state.flash === 4) sfx("reactor.restart", "arc_fair_bell", 0.5);
+          else if (state.flash === 5) sfx("reactor.trip", "arc_clank", 0.7);
+        }
+        if (state.ended === 2 && prev.ended === 0) { sfx("reactor.meltdown", "arc_crash"); feel("impact"); }
+        else if (state.ended === 1 && prev.ended === 0) sfx("reactor.held", "stage_complete");
       }
       prev = state;
     },
