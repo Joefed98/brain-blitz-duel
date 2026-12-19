@@ -1683,6 +1683,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("alleyroll"),
     },
+    // Downhill (Sports, Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md): lean, the pole push and the tuck.
+    downhill: {
+      goal: "Ski the slalom through every gate, as fast as you can.",
+      how: [
+        { action: "Drag left or right", detail: "to lean; let go to run straight. Leaning hard turns fast but costs speed." },
+        { action: "Pass between", detail: "each gate's two poles. Clip a pole and you slow down." },
+        { action: "Swipe down", detail: "as the rings meet round your boots to push off with your poles: on the beat for a full push. It works only on flat skis, not mid-carve." },
+        { action: "Hold your finger still", detail: "to tuck: more speed, but wider turns. Slide to lean and the tuck ends." },
+        { action: "Gold flags", detail: "off the line between gates are worth 3 each.", helpOnly: true },
+        { action: "Tilt:", detail: "tap TILT to steer by tilting the phone instead.", helpOnly: true },
+        { action: "Keys:", detail: "← → lean, ↑ or Space pushes, hold ↓ to tuck.", helpOnly: true },
+        { action: "The same course", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's gates are wider and closer to the line; Hard's and Expert's narrower, swinging further and faster.", helpOnly: true },
+      ],
+      score: liveStdHelp("downhill"),
+    },
     pyramid: {
       goal: "Clear the pyramid in pairs that add to 13.",
       how: [
@@ -2657,6 +2673,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   homerun: { goal: "Score runs before three outs.", how: "Pick Contact or Power, then swing." },
   freekick: { goal: "Score ten free kicks past the keeper.", how: "Draw the shot from the ball." },
   racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
+  downhill: { goal: "Ski through every gate, fast.", how: "Drag to lean; swipe down to push, hold still to tuck." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
   fivehands: { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." },

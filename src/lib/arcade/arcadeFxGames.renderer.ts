@@ -14,7 +14,7 @@ import { CURLING_FX_V4, MINIGOLF_FX, POOL_FX } from "./sportsFx.renderer";
 import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
-import { FREEKICK_FX, HOMERUN_FX, RACING_FX } from "./sportsFx.renderer";
+import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX } from "./sportsFx.renderer";
 import { FREECELL_FX } from "./cards/freecell.renderer";
 import { TRIPEAKS_FX } from "./cards/tripeaks.renderer";
 import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
@@ -312,6 +312,8 @@ export const ARCADE_GAME_WORLDS = {
   ricochet: "realworld",
   // Night Shift (Dec 2026, Action): an office block at night.
   nightshift: "realworld",
+  // Downhill (Sports, Dec 2026): a seeded slalom down a mountain piste.
+  downhill: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -1979,6 +1981,7 @@ export const ARCADE_FX_SPECS = {
   curling: CURLING_FX_V4,
   blockfall: BLOCKFALL_FX,
   alleyroll: ALLEYROLL_FX,
+  downhill: DOWNHILL_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

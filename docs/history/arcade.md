@@ -1157,3 +1157,14 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## Downhill (Sports, Dec 2026): `downhillRev` 1
+
+**Downhill** (`downhill`) is a Sports arcade game: a seeded slalom of 24 gates and 10 gold flags down a mountain piste,
+steered by a lean (slide, keys or tilt), with a pole push on the beat (swipe down as the rings meet) and a tuck (hold
+still) for speed. Its stamp is `downhillRev` 1, dealt from the second half's PR (Dec 2026); the first half's rules were
+never dealt, so the push, the tuck, the 0.05 m poles and the solid gate panels are part of rev 1. It scores on the
+arcade standard (Gates 130, Gold flags 30, Speed 40 = 200; `docs/arcade-standard/downhill.md`), at Easy, Normal, Hard
+and Expert; every dealt seed (120 a level, `src/lib/duel/downhillDeal.server.ts`) is proved to reach exactly 200
+through `replayDownhillRun` (downhill-check at full depth). The play view is a 3D chase camera on the shared engine
+(`src/lib/three/games/downhill3d*.ts`, three-downhill-check) with the 2D chase view as the fallback.

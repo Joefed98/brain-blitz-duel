@@ -63,6 +63,7 @@ import { blockfallPuzzle } from "@/puzzles/blockfall";
 import { alleyRollPuzzle } from "@/puzzles/alleyroll";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
+import { downhillPuzzle } from "@/puzzles/downhill";
 import { steadyPuzzle } from "@/puzzles/steady";
 import { slicePuzzle } from "@/puzzles/slice";
 import { bubblePuzzle } from "@/puzzles/bubble";
@@ -232,6 +233,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   tendrop: tenDropPuzzle,
   wordfall: wordfallPuzzle,
   clayshoot: clayShootPuzzle,
+  // Downhill (Sports, Dec 2026): a seeded slalom born on the arcade standard (docs/arcade-standard/downhill.md).
+  downhill: downhillPuzzle,
   numpyramid: numberPyramidPuzzle,
   dig: digPuzzle,
   trail: trailPuzzle,

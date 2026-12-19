@@ -91,6 +91,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   curling: [],
   blockfall: [],
   alleyroll: [],
+  // Downhill: the seed lays out the course; every run is replayed on the server.
+  downhill: [],
   rally: [],
   steady: [],
   slice: [],

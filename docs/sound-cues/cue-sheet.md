@@ -582,6 +582,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `curling.signature` | Curl Champ: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `curling.signature` |
 | `curling.finish` | Curl Champ: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `curling.finish` |
 
+### Downhill
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.downhill` | Downhill (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_downhill` |
+| `downhill.signature` | Downhill: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `downhill.signature` |
+
 ### Dual
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -927,6 +934,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Crazy Golf | arcade | yes | music_minigolf | `music_minigolf` |
 | Cue Ball | arcade | yes | music_pool | `music_pool` |
 | Curl Champ | arcade | yes | music_curling | `music_curling` |
+| Downhill | arcade | yes | **none** | `music_downhill` |
 | Dual | arcade | practice only | **none** | `music_dual` |
 | Fission | arcade | yes | music_burst | `music_burst` |
 | Five Hands | arcade | yes | music_fivehands | `music_fivehands` |
@@ -2429,6 +2437,23 @@ Grouped by game or screen.
 | `curling.ooh` | Curl Champ: A red knocked out of the house, as it goes (a dashed red ring marks where it left; silent until its file, the applause still plays as the stone comes to rest) [sports-overhaul.md] |  | 0–3 | recorded sound | `curling.ooh` | 1200 | game event | `curling.ooh` |
 | `curling.aw` | Curl Champ: A thrown stone comes to rest a near miss (a grey ring on it) [sports-overhaul.md] |  | 0–8 | recorded sound | `curling.aw` | 1995 | game event | `curling.aw` |
 
+### Downhill
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `downhill.gate` | Downhill: A gate passed clean (a library stand-in until Joe's recording) [downhill.md] |  | 0–24 | recorded sound | `downhill.gate` | 476 | game event | `downhill.gate` |
+| `downhill.miss` | Downhill: A gate missed (a library stand-in until Joe's recording) [downhill.md] |  | 0–24 | recorded sound | `downhill.miss` | 300 | fail sting | `downhill.miss` |
+| `downhill.pole` | Downhill: A pole or its panel clipped (a library stand-in until Joe's recording) [downhill.md] |  | 0–24 | recorded sound | `arc_wood_knock` (shared) | 90 | game event | `downhill.pole` |
+| `downhill.gold` | Downhill: A gold flag taken (a library stand-in until Joe's recording) [downhill.md] |  | 0–10 | recorded sound | `downhill.gold` | 474 | game event | `downhill.gold` |
+| `downhill.fence` | Downhill: The skier runs into a fence (a library stand-in until Joe's recording) [downhill.md] |  | 0–20 | recorded sound | `downhill.fence` | 788 | game event | `downhill.fence` |
+| `downhill.push` | Downhill: A full pole push on the beat (a library stand-in until Joe's recording) [downhill.md] |  | 0–30 | recorded sound | `downhill.push` | 528 | game event | `downhill.push` |
+| `downhill.halfPush` | Downhill: A half push, early or late (a library stand-in until Joe's recording) [downhill.md] |  | 0–30 | recorded sound | `downhill.halfPush` | 528 | game event | `downhill.halfPush` |
+| `downhill.tuck` | Downhill: The skier drops into a tuck (a library stand-in until Joe's recording) [downhill.md] |  | 0–10 | recorded sound | `downhill.tuck` | 528 | game event | `downhill.tuck` |
+| `downhill.carve` | Downhill: Skis on edge in a hard carve (loop) (a library stand-in until Joe's recording) [downhill.md] |  | loop | recorded sound | `downhill.carve` | loop | ambience | `downhill.carve` |
+| `downhill.finish` | Downhill: Across the finish line (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.finish` | 1357 | success sting | `downhill.finish` |
+| `downhill.underPar` | Downhill: The win finish: down under par (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.underPar` | 1995 | game event | `downhill.underPar` |
+| `downhill.lightsOut` | Downhill: The loss finish: the clock runs out on the hill (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.lightsOut` | 1995 | game event | `downhill.lightsOut` |
+
 ### Fission
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3438,7 +3463,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
-| `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
+| `arc_wood_knock` | effects | `downhill.pole`, `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
@@ -4334,6 +4359,18 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `racing.scrape` | effects | `racing.scrape` | 788 |
 | `racing.chequer` | effects | `racing.chequer` | 2468 |
 | `racing.finish` | effects | `racing.finish` | 1357 |
+| `downhill.gate` | effects | `downhill.gate` | 476 |
+| `downhill.miss` | effects | `downhill.miss` | 300 |
+| `downhill.pole` | effects | `downhill.pole` | 90 |
+| `downhill.gold` | effects | `downhill.gold` | 474 |
+| `downhill.fence` | effects | `downhill.fence` | 788 |
+| `downhill.push` | effects | `downhill.push` | 528 |
+| `downhill.halfPush` | effects | `downhill.halfPush` | 528 |
+| `downhill.tuck` | effects | `downhill.tuck` | 528 |
+| `downhill.carve` | effects | `downhill.carve` | 2177 |
+| `downhill.finish` | effects | `downhill.finish` | 1357 |
+| `downhill.underPar` | effects | `downhill.underPar` | 1995 |
+| `downhill.lightsOut` | effects | `downhill.lightsOut` | 1995 |
 | `skyline.miss` | effects | `skyline.miss` | 600 |
 | `skyline.lifeLost` | effects | `skyline.lifeLost` | 481 |
 | `skyline.wideBlock` | effects | `skyline.wideBlock` | 388 |

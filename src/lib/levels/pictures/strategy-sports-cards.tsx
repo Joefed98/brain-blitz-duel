@@ -200,6 +200,32 @@ function RacingPicture({ level, size }: LeverPictureProps) {
 }
 const racingWords = (level: Level) => (level === "normal" ? "Today's road" : `The road ${Math.round(roadShare(level) * 100)} % of Normal's width`);
 
+/* ------------------------------------------------------------------ Downhill: the gates' width */
+
+/** downhillRev 1's Normal: gates 100 px between the poles (downhill.ts DOWNHILL_LEVELS.normal.gateW). */
+const DH_NORMAL = { gateW: 100 };
+const dhGate = (level: Level) => at("downhill", level, DH_NORMAL).gateW as number;
+function DownhillPicture({ level, size }: LeverPictureProps) {
+  const H = heightOf(size);
+  // Two gates down a slope, their width to scale (Easy's 124 px is the widest drawn, 64 units).
+  const gate = (cx: number, y: number, w: number, colour: string) => (
+    <g>
+      <rect x={cx - w / 2 - 2} y={y} width={4} height={24} rx={2} fill={colour} />
+      <rect x={cx + w / 2 - 2} y={y} width={4} height={24} rx={2} fill={colour} />
+      <rect x={cx - w / 2 + 2} y={y + 2} width={w - 4} height={9} rx={2} fill={colour} opacity={0.85} />
+    </g>
+  );
+  const w = (64 * dhGate(level)) / 124;
+  return (
+    <svg {...svgProps(H, "downhill", level)}>
+      <rect x={0} y={0} width={W} height={H} fill="var(--jz-well)" />
+      {gate(62, H * 0.16, w, "var(--jz-text-3)")}
+      {gate(118, H * 0.56, w, "var(--jz-gold)")}
+    </svg>
+  );
+}
+const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 100) * 100)} % of Normal's width`);
+
 /* ------------------------------------------------------------------ Gemstone: colours on the board */
 
 /** matchupRev 14's Normal: six colours (matchup.ts MATCHUP_V14_LEVELS.normal). */
@@ -330,4 +356,5 @@ export const LEVER_PICTURES: Partial<Record<string, LeverPictureEntry>> = {
   mahjong: { Picture: MahjongPicture, words: mahjongWords },
   homerun: { Picture: HomerunPicture, words: homerunWords },
   racing: { Picture: RacingPicture, words: racingWords },
+  downhill: { Picture: DownhillPicture, words: downhillWords },
 };

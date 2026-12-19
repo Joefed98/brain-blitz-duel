@@ -126,7 +126,8 @@ export type PuzzleType =
   | "cups"
   | "rummy"
   | "nightshift"
-  | "sprint";
+  | "sprint"
+  | "downhill";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -579,7 +580,8 @@ export type PuzzleData =
   | BlockfallPuzzleData
   | AlleyRollPuzzleData
   | RummyPuzzleData
-  | NightshiftPuzzleData;
+  | NightshiftPuzzleData
+  | DownhillPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -3493,4 +3495,19 @@ export interface KakuroPuzzleData {
   rows?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+}
+
+/**
+ * Downhill (Sports, Dec 2026; docs/arcade-standard/downhill.md): a seeded slalom on the arcade standard. The seed is
+ * one of the level's proved deal seeds (downhillDeal.server.ts); the server replays the lean / push / tuck log on it.
+ */
+/** Downhill's round clock: the 60 s run + 3 s, as the other arcade games. */
+export const DOWNHILL_TIME_MS = 63_000;
+
+export interface DownhillPuzzleData {
+  type: "downhill";
+  seed: number;
+  downhillRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
 }

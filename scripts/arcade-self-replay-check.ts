@@ -200,6 +200,8 @@ import { POOL_BANK } from "@/lib/duel/poolBank.server";
 import { POOL_BANK_V2 } from "@/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
+import { downhillCheckpoint, downhillGameFor } from "@/lib/arcade/downhill";
+import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
@@ -1454,6 +1456,9 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `rummy/${level}`, game: rummyGameAt(level), checkpoint: rummyCheckpoint, mode: "events" as const, rate: 90, encode: encodeRummyRunAt(level), replay: (seed: number, raw: string) => replayRummyRun(seed, raw, 1, level), seedFor: (n: number) => n % 300 })),
   // Night Shift (shiftRev 1, Dec 2026): each level's game on its own stream, on its proved deals, appended at the end.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `nightshift/${level}`, game: nightshiftGameFor(level), checkpoint: nsCheckpoint, mode: "events" as const, rate: 40, encode: encodeNightshiftRun, replay: (seed: number, raw: string) => replayNightshiftRun(seed, raw, level), seedFor: (n: number) => NIGHTSHIFT_DEALS[level][n % NIGHTSHIFT_DEALS[level].length]! })),
+  // Downhill downhillRev 1 (Sports, Dec 2026): lean, push and tuck logs on random seeds at Normal, then Expert.
+  { key: "downhill", game: downhillGameFor(), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, null) },
+  { key: "downhill/expert", game: downhillGameFor("expert"), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, "expert") },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

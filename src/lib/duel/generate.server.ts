@@ -4,6 +4,7 @@
  * handled here, so nothing answer-shaped is ever reachable from a client bundle.
  */
 
+import { generateDownhill } from "./downhill.server";
 import { generateAlleyRoll, generateCurling, generateMinigolf, generatePool } from "./sports.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
@@ -449,6 +450,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "curling") return generateCurling(context.level);
   if (type === "blockfall") return generateBlockfall(context.level);
   if (type === "alleyroll") return generateAlleyRoll();
+  // Downhill (Sports, Dec 2026): a seed from the level's proved deal (downhillDeal.server.ts), each proved at 200.
+  if (type === "downhill") return generateDownhill(gameSeed(type, context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

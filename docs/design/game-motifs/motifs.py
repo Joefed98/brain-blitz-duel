@@ -205,6 +205,8 @@ M = {
                rr(3, 3, 2, 18.5, 1)],
     "minigolf": [rr(11, 2, 1.8, 16.5, .6), poly((12.8, 2.2), (20.5, 5.4), (12.8, 8.6)), ellipse(11.9, 19.5, 5.5, 1.6), circ(5, 16.5, 2.3)],
     "curling": ["M3 15a9 5.2 0 0 1 18 0v2a9 3.3 0 0 1-18 0Z", rr(10.5, 4.5, 3, 6.5, 1), cap(11.5, 5, 18.5, 5, 1.5)],
+    # Downhill: a gate (two poles and its panel) and the skier's two tracks curving through it.
+    "downhill": [rr(4, 2, 1.6, 13, .6), rr(12.4, 2, 1.6, 13, .6), rr(5.6, 3, 6.8, 5, .8), arcband(1.5, 22, 14, -62, -8, .9), arcband(4.5, 22, 14, -62, -8, .9)],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as

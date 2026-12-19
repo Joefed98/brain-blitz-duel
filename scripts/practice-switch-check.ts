@@ -82,7 +82,8 @@ const BRIEF: Record<string, string[]> = {
   // Home Run Derby, Free Kick and Racing registered on 30 Oct 2026 (#203); renamed Home Run, Top Bins and Apex on 31 Oct 2026.
   // Minigolf, Speed Pool and Curling shown as Crazy Golf, Cue Ball and Curl Champ since 31 Oct 2026.
   // Changed with Joe's approval, 13 Nov 2026: Flightpath, Swish and Ringer retired.
-  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex"],
+  // Downhill joined on 18 Dec 2026.
+  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Downhill"],
   // Minesweeper and Mahjong Solitaire registered on 30 Oct 2026 (#205); the group's other ids join as they register.
   // Minesweeper shown as Minefield, and FreeCell, TriPeaks and Poker Squares as Free Cell, Summit and Full House, since
   // 31 Oct 2026 (ids unchanged); Five Hands added. Full House retired to practice on 1 Nov 2026 (Joe's decision): the

@@ -124,6 +124,8 @@ const RAISED: PuzzleType[] = [
   "trio",
   // Word Thief (Dec 2026, docs/word-thief-dec-2026.md): the Word game whose letters drip from the server, born on the puzzle scoring standard.
   "wordthief",
+  // Downhill (18 Dec 2026, docs/arcade-standard/downhill.md): the seeded slalom, born on the standard.
+  "downhill",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);
