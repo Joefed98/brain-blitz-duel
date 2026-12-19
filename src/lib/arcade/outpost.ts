@@ -108,10 +108,12 @@ export const OP_ORB_PACE = [140, 224, 112, 128, 144] as const;
 export const OP_ORB_HP = [40, 28, 70, 36, 40] as const;
 export const OP_ORB_SHIELD = [0, 0, 0, 0, 30] as const;
 export const OP_ORB_COINS = [5, 5, 10, 8, 10] as const;
-/** Orbs keep this far apart (units, 0.8 m centre to centre, the mockup's spacing): one never closes on an orb of its
- * kind (on the ground or in the air) nearer the core, along its own path or straight across where roads join or meet at
- * the core; a waiting orb leaves its gate only when the gate is clear; a slowed or frozen orb holds the column behind
- * it. So a pack never overlaps or heaps up. */
+/**
+ * Orbs keep this far apart (units, 0.8 m centre to centre, the mockup's spacing). In each lane (one path; a fork's
+ * shared stem; a join's shared tail into the core) an orb stops a gap behind the orb ahead, along the road and straight
+ * across any bend in the road ahead; a waiting orb leaves its gate only when the gate is clear; a slowed or frozen orb
+ * holds the column behind it; no orb passes another. So a pack never overlaps or heaps up (laneCap).
+ */
 export const OP_ORB_GAP = m(0.8);
 
 /* ================================ Levels ================================ */
@@ -139,7 +141,7 @@ export const OP_LEVEL_RULES: Readonly<Record<OpLevel, OpLevelRules>> = {
   expert: {
     waves: 12,
     mix: ["g6 r2", "s2 f4", "s4 a3", "f6 r5", "s5 a4", "r8 f6", "s6 a5", "f8 s5", "a7 r8", "s8 f6", "a8 s6", "f10 s8"].map(W),
-    gap: 540, spacing: 34, pace: 160, coins: 190, hp: 100, ramp: 15,
+    gap: 540, spacing: 34, pace: 160, coins: 190, hp: 100, ramp: 20,
   },
 };
 /** The first wave starts on its own this far in (the build lead); Send early's coins. */
@@ -502,7 +504,7 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
   for (let i = 0; i < deal.orbs.length; i++) {
     if (s.st[i] !== 0) continue;
     const o = deal.orbs[i]!;
-    if (o.wave < s.wv && s.tick >= s.wStart[o.wave]! + o.at && queueClear(deal, s, mp, i, 0)) {
+    if (o.wave < s.wv && s.tick >= s.wStart[o.wave]! + o.at && laneCap(deal, s, mp, i, 0) >= 0) {
       s.st[i] = 1;
       s.d[i] = 0;
     }
@@ -594,12 +596,13 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
       continue;
     }
     if (frozen(s, i)) continue;
-    // never closer than OP_ORB_GAP to an orb ahead: along its own path to the exact gap; across, it waits a tick
-    let want = s.d[i]! + paceOf(deal, s, i, mp);
-    const cap = pathCap(deal, s, i);
-    if (cap >= 0 && want > cap * 16) want = Math.max(s.d[i]!, cap * 16);
-    else if (cap < 0) want = s.d[i]!;
-    if (want > s.d[i]! && queueClear(deal, s, mp, i, want >> 4)) s.d[i] = want;
+    // never closer than OP_ORB_GAP to an orb ahead in a lane it shares (laneCap): it stops at the exact gap
+    const want = s.d[i]! + paceOf(deal, s, i, mp);
+    const dNow = s.d[i]! >> 4;
+    const cap = laneCap(deal, s, mp, i, dNow);
+    const to = Math.max(s.d[i]!, Math.min(want, cap * 16));
+    // the step is taken only if, where it lands, no orb ahead in a lane stands within the gap straight across
+    if (to > s.d[i]! && laneCap(deal, s, mp, i, dNow, to >> 4) >= to >> 4) s.d[i] = to;
     if (s.d[i]! >> 4 >= mp.paths[deal.orbs[i]!.path]!.len) {
       s.st[i] = 3;
       s.gone[i] = s.tick;
@@ -615,41 +618,100 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
   return s;
 }
 
-/** No orb ahead on the path (units; any path is far shorter). */
+/** No orb ahead in any lane (units; any path is far shorter). */
 const OP_NO_CAP = 1 << 26;
-/** The furthest (units) orb `j` may stand along its own path: OP_ORB_GAP short of the nearest orb ahead on it. */
-function pathCap(deal: OpDeal, s: OpState, j: number): number {
-  const pj = deal.orbs[j]!.path;
-  const dj = s.d[j]! >> 4;
-  let lim = OP_NO_CAP;
-  for (let i = 0; i < deal.orbs.length; i++) {
-    if (i === j || s.st[i] !== 1 || deal.orbs[i]!.path !== pj) continue;
-    const di = s.d[i]! >> 4;
-    if (di > dj || (di === dj && i < j)) lim = Math.min(lim, di - OP_ORB_GAP);
-  }
-  return lim;
+
+/**
+ * Where two paths of one kind run as one lane (units): the length of road they share from their gate (a fork's
+ * stem, or the whole path; -1 if they start at different gates) and the length they share into the core (a join's
+ * tail; -1 if they end apart). Paths are drawn from shared road pieces, so a shared stretch has identical points.
+ */
+interface OpLanes {
+  pre: number[][];
+  suf: number[][];
+}
+const laneCache = new Map<OpLevel, OpLanes>();
+function opLanes(mp: OpMap): OpLanes {
+  let L = laneCache.get(mp.level);
+  if (L) return L;
+  const n = mp.paths.length;
+  const same = (p: readonly number[], q: readonly number[]) => p[0] === q[0] && p[1] === q[1];
+  const pre = Array.from({ length: n }, () => Array<number>(n).fill(-1));
+  const suf = Array.from({ length: n }, () => Array<number>(n).fill(-1));
+  for (let a = 0; a < n; a++)
+    for (let b = 0; b < n; b++) {
+      const A = mp.paths[a]!;
+      const B = mp.paths[b]!;
+      if (A.flown !== B.flown) continue;
+      if (same(A.pts[0]!, B.pts[0]!)) {
+        let k = 0;
+        while (k + 1 < A.pts.length && k + 1 < B.pts.length && same(A.pts[k + 1]!, B.pts[k + 1]!)) k++;
+        pre[a]![b] = A.cum[k]!;
+      }
+      const ea = A.pts.length - 1;
+      const eb = B.pts.length - 1;
+      if (same(A.pts[ea]!, B.pts[eb]!)) {
+        let k = 0;
+        while (k + 1 <= Math.min(ea, eb) && same(A.pts[ea - k - 1]!, B.pts[eb - k - 1]!)) k++;
+        suf[a]![b] = A.len - A.cum[ea - k]!;
+      }
+    }
+  L = { pre, suf };
+  laneCache.set(mp.level, L);
+  return L;
 }
 
 /**
- * Whether orb `j` may stand `dj` units along its path: no out orb of its kind (ground or air) nearer the core (or as
- * near and earlier in the deal) within OP_ORB_GAP of that point in a straight line. Nearer the core orders every orb
- * on every road, since every road ends there, so no two orbs can ever wait on each other.
+ * The furthest (units) orb `j` may stand along its path if it stood at `dj`: OP_ORB_GAP behind every orb of its kind
+ * ahead of it in a lane they share. On one path that is the orb ahead on it. Where paths share their first stretch (a
+ * fork's stem), orbs on either keep the gap by distance from the gate while `j` is on the stem, until the orb ahead
+ * is a full gap past the split. Where paths share their last stretch into the core (a join), orbs keep it by distance
+ * still to go once the orb ahead is within a gap of the join or past it, so whichever reaches the join first goes
+ * first and the other waits a gap behind. The orb furthest along a lane is never held by one behind it, so no two
+ * orbs can wait on each other.
  */
-function queueClear(deal: OpDeal, s: OpState, mp: OpMap, j: number, dj: number): boolean {
-  const P = mp.paths[deal.orbs[j]!.path]!;
-  const rj = P.len - dj;
-  const [xj, yj] = opPathAt(P, dj);
+function laneCap(deal: OpDeal, s: OpState, mp: OpMap, j: number, dj: number, at: number = dj): number {
+  const pj = deal.orbs[j]!.path;
+  const Pj = mp.paths[pj]!;
+  const L = opLanes(mp);
+  const rj = Pj.len - dj;
+  const [xj, yj] = opPathAt(Pj, at);
+  let lim = OP_NO_CAP;
   for (let i = 0; i < deal.orbs.length; i++) {
     if (i === j || s.st[i] !== 1) continue;
-    const Q = mp.paths[deal.orbs[i]!.path]!;
-    if (Q.flown !== P.flown) continue;
+    const pi = deal.orbs[i]!.path;
     const di = s.d[i]! >> 4;
-    const ri = Q.len - di;
-    if (ri > rj || (ri === rj && i > j)) continue;
-    const [xi, yi] = opPathAt(Q, di);
-    if (inRange(xi - xj, yi - yj, OP_ORB_GAP - 1)) return false;
+    let cap = OP_NO_CAP;
+    if (pi === pj) {
+      if (di > dj || (di === dj && i < j)) cap = di - OP_ORB_GAP;
+    } else {
+      const pre = L.pre[pj]![pi]!;
+      if (pre >= 0 && dj <= pre && (di > dj || (di === dj && i < j)) && di < pre + 2 * OP_ORB_GAP) cap = di - OP_ORB_GAP;
+      const suf = L.suf[pj]![pi]!;
+      if (suf >= 0) {
+        const ri = mp.paths[pi]!.len - di;
+        if ((ri < rj || (ri === rj && i < j)) && ri < suf + 2 * OP_ORB_GAP) cap = Math.min(cap, Pj.len - ri - OP_ORB_GAP);
+      }
+    }
+    if (cap === OP_NO_CAP) continue;
+    // an orb ahead in the lane: the gap along the road, and straight across any bend in it, where it stands and over
+    // the next two gaps of its road (so an orb rounding a sharp corner ahead never swings back within the gap)
+    const Pi = mp.paths[pi]!;
+    const [x0, y0] = opPathAt(Pi, di);
+    if (!inRange(x0 - xj, y0 - yj, 3 * OP_ORB_GAP)) {
+      lim = Math.min(lim, cap);
+      continue;
+    }
+    for (let k = 0; k <= 8; k++) {
+      const [xi, yi] = k ? opPathAt(Pi, di + ((k * OP_ORB_GAP) >> 2)) : [x0, y0];
+      if (inRange(xi - xj, yi - yj, OP_ORB_GAP - 1)) {
+        cap = Math.min(cap, at - 1);
+        break;
+      }
+    }
+    lim = Math.min(lim, cap);
   }
-  return true;
+  return lim;
 }
 
 /** An orb's pace this tick (sixteenths): the level's pace, slowed in any Frost's range unless it still has a shield. */

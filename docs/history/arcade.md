@@ -1152,7 +1152,7 @@ wave from the second called early, so every dealt deal reaches 200 through the s
 use all six upgrade paths at every level, and a run that never taps a special reaches 200 on Easy but not on the Hard
 or Expert deals sampled (the design page's plan). Joe's review (19 Dec 2026) asked for the mockup's 0.8 m orb spacing (no overlap, no heap,
 even under Frost; no passing), which slows a column to its slowest orb, so the paces and health rises were retuned in
-place (outpostRev 1 never dealt): Normal pace 180 %, rise 30 %; Hard 180 %, 15 %; Expert 160 %, 15 %; Easy as it was.
+place (outpostRev 1 never dealt): Normal pace 180 %, rise 30 %; Hard 180 %, 15 %; Expert 160 %, 20 %; Easy as it was.
 The same review brought in the round-4 atmosphere (glowing lightning in the rock, boulders and crystal spires, the
 inset rounded card with its violet / gold / red border) and the lavender tube road, in both views. The
 sim is integer (1,024 units a metre); the camera and maps (`outpostScene.ts`, `outpostMap.data.ts` from the mockup's

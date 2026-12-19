@@ -33,9 +33,11 @@ layout through its camera), scene numbers and the camera `outpostScene.ts`, the 
   straight to the core, out of the Mortar's reach) and shielded (a shield that takes damage first). Health rises each
   wave by the level's ramp. Destroying an orb pays 5–10 coins.
 - **Spacing**: orbs keep 0.8 m apart centre to centre (`OP_ORB_GAP`, the mockup's spacing), so a pack never overlaps
-  or heaps up, even under Frost or Freeze: an orb never closes on an orb of its kind nearer the core, along its own
-  road or straight across where roads join or meet at the core; a waiting orb leaves its gate only when the gate is
-  clear; a slowed or frozen orb holds the column behind it. No orb passes another.
+  or heaps up, even under Frost or Freeze. In each lane (one path; Expert's fork stem shared by two paths; Hard's and
+  Expert's joined tail into the core) an orb stops a gap behind the orb ahead, along the road and straight across any
+  bend in the road ahead; at a join whichever orb reaches it first goes first; a waiting orb leaves its gate only when
+  the gate is clear; a slowed or frozen orb holds the column behind it. No orb passes another. Over the oracle's runs
+  the closest two orbs of a kind ever stand is 0.79 m (a chord across a bend).
 - **Waves** march on their own (the first after 6 s); **Send early** calls the next one now for +20 coins. The wave
   strip shows the next three waves. Anything that reaches the core costs a heart (four).
 - **The deal** (`opDeal`, from the room seed and the level): each wave's order and gates (Hard and Expert have a second
@@ -53,7 +55,7 @@ layout through its camera), scene numbers and the camera `outpostScene.ts`, the 
 | Easy | 6 | 1 | 8 | 30 % | 100 % | 150 | grunts and runners only |
 | Normal | 8 | 1 | 8 | 30 % | 180 % | 150 | armoured |
 | Hard | 10 | 2 | 10 | 15 % | 180 % | 170 | flyers, a second portal |
-| Expert | 12 | 2 | 10 | 15 % | 160 % | 190 | shielded orbs, the fork |
+| Expert | 12 | 2 | 10 | 20 % | 160 % | 190 | shielded orbs, the fork |
 
 ## Parts (200 in all)
 
@@ -75,11 +77,12 @@ full depth).
   sampled has one, over all 80 of the oracle's plans with specials switched off). With the 0.8 m spacing (Joe's
   review, 19 Dec 2026) a column moves at its slowest orb's pace and a Frost or Freeze holds the whole column, so the
   paces and health rises were tuned again: Normal pace 100 → 180 % and rise 65 → 30 %, Hard 100 → 180 % and 35 → 15 %,
-  Expert 115 → 160 % and 25 → 15 % (Easy unchanged). At the old paces the column could not clear the gates in 120 s
-  (no Normal deal proved); at a Hard rise of 10 % or an Expert rise of 10 %, 2 of 6 tuning deals had a no-tap 200.
+  Expert 115 → 160 % and 25 → 20 % (Easy unchanged). At the old paces the column could not clear the gates in 120 s
+  (no Normal deal proved); at a Hard rise of 10 %, 2 of 6 tuning deals had a no-tap 200, and at an Expert rise of 15 %, 2 of
+  outpost-check's 24 full-depth Expert deals did.
 - **Upgrade paths**: every one of the six paths is in some deal's 200 run at every level (outpost-check prints the
-  counts). Across 48 seeds a level (after the spacing retune): Easy Arc 10, Lance 11, Glacier 3, Shatter 6,
-  Cluster 3, Skyburst 3; Normal 36, 12, 17, 7, 17, 6; Hard 33, 15, 37, 11, 36, 12; Expert 34, 14, 30, 18, 28, 20. None
+  counts). Across 48 seeds a level (after the spacing retune): Easy Arc 10, Lance 10, Glacier 3, Shatter 6,
+  Cluster 3, Skyburst 3; Normal 36, 12, 16, 8, 17, 6; Hard 35, 13, 36, 12, 36, 12; Expert 33, 15, 24, 24, 30, 18. None
   never wins.
 - **Stop rules** (the page's: one fixed layout clears every deal, the best bot ignores the strip, firing specials at once
   scores the same as timing them, one path always right). From the tuning grids (5 seeds a cell): upgrades add little
