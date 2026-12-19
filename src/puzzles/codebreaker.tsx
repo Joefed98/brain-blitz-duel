@@ -19,7 +19,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
-import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
 import { Button } from "@/design/components/Button";
@@ -113,12 +112,15 @@ function CodebreakerBoard({
   three,
   arena,
   onLift,
+  result,
 }: {
   X: CbLayout;
   st: CbBoardState;
   three: boolean;
   arena?: boolean;
   onLift?: ((slot: number) => void) | undefined;
+  /** The finish's result pill over the board (the live round's win or loss), with how far in it is (0 … 1). */
+  result?: CbResultPill | null;
 }) {
   const spec: CbBoardSpec = useMemo(() => codebreakerSpec(X, st), [X, st]);
   const canvas2d = useRef<HTMLCanvasElement>(null);
@@ -200,6 +202,7 @@ function CodebreakerBoard({
       data-cb-board=""
       data-cb-3d={threeOn ? "" : undefined}
       data-cb-light={spec.light}
+      data-cb-edge={result ? result.kind : undefined}
       style={{ width: X.bw, height: X.bh, ["--cb-fs" as string]: `${fs}px` }}
     >
       <canvas ref={canvas3d} className="cb-canvas" data-cb-layer="3d" hidden={!want3d} style={{ width: X.bw, height: X.bh }} aria-hidden="true" />
@@ -241,6 +244,40 @@ function CodebreakerBoard({
             ),
           )
         : null}
+      {result ? <ResultPill pill={result} X={X} /> : null}
+    </div>
+  );
+}
+
+/** The finish's words on the board (Joe's mockup): "Cracked on try 5 / level with par +196", "Out of tries / the code was under the lid +38". */
+export interface CbResultPill {
+  kind: "win" | "loss";
+  title: string;
+  sub: string;
+  /** The server's stored score from the verdict; absent at the buzzer (no verdict yet), when no figure is shown. */
+  score?: number;
+  /** 0 … 1: the pill's fade and rise in. */
+  k: number;
+}
+
+/** The win's line under "Cracked on try n": the tries used against par. */
+export function cbParWords(used: number, par: number): string {
+  const d = used - par;
+  return d === 0 ? "level with par" : d < 0 ? `${-d} under par` : `${d} over par`;
+}
+
+function ResultPill({ pill, X }: { pill: CbResultPill; X: CbLayout }) {
+  const top = Math.round(X.bh * (pill.kind === "win" ? 0.78 : 0.62));
+  return (
+    <div className="cb-result" data-cb-result={pill.kind} style={{ top, opacity: pill.k, transform: `translate(-50%, calc(-50% + ${Math.round((1 - pill.k) * 10)}px))` }}>
+      <span className="cb-result-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24">{pill.kind === "win" ? <path d="M6.5 12.4 10.2 16 17.5 8.4" /> : <path d="M8 8l8 8M16 8l-8 8" />}</svg>
+      </span>
+      <span className="cb-result-words">
+        <b>{pill.title}</b>
+        <small>{pill.sub}</small>
+      </span>
+      {pill.score !== undefined ? <span className="cb-result-score">+{pill.score}</span> : null}
     </div>
   );
 }
@@ -308,7 +345,7 @@ function TrayKey({ c, notes, onPlace, onNote, disabled }: { c: number; notes: Pa
 
 /* ================================ The stage ================================ */
 
-type Finish = { kind: "win" | "loss"; at: number; reduced: boolean };
+type Finish = { kind: "win" | "loss"; at: number; reduced: boolean; score?: number };
 
 interface CbResult {
   marks: [number, number][];
@@ -490,17 +527,17 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
 
   useBoardFinish({
     win: (fin) => {
-      lightBoardFinish(fin);
-      setFinish({ kind: "win", at: performance.now(), reduced: fin.reduced });
+      setFinish({ kind: "win", at: performance.now(), reduced: fin.reduced, ...(fin.score !== undefined ? { score: fin.score } : {}) });
       cbSound("codebreaker.unlock", 0.7);
       return fin.reduced ? FINISH_REDUCED_MS : WIN_MS;
     },
     loss: (fin) => {
-      lightBoardFinish(fin);
-      setFinish({ kind: "loss", at: performance.now(), reduced: fin.reduced });
+      setFinish({ kind: "loss", at: performance.now(), reduced: fin.reduced, ...(fin.score !== undefined ? { score: fin.score } : {}) });
       cbSound("codebreaker.locked", 0.6);
       return fin.reduced ? FINISH_REDUCED_MS : LOSS_MS;
     },
+    // Out of tries ends the round before the clock: the loss plays as that wrong verdict lands.
+    lossOnVerdict: true,
   });
 
   const used = result.marks.length;
@@ -541,6 +578,18 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
     lid: (finish?.kind === "win" || won) && finish ? lidK : finish?.kind === "loss" && result.code ? lidK : 0,
   };
   const full = !cur.some((c) => c === null);
+  // The finish's pill: in after the lid has begun to move (at once under reduced motion).
+  const pillK = finish ? (finish.reduced ? 1 : Math.min(1, Math.max(0, (nowMs - finish.at - 450) / 300))) : 0;
+  const outOfTries = result.out || tries.length >= deal.tries;
+  const resultPill: CbResultPill | null = finish
+    ? {
+        kind: finish.kind,
+        title: finish.kind === "win" ? `Cracked on try ${Math.max(1, used)}` : outOfTries ? "Out of tries" : "Out of time",
+        sub: finish.kind === "win" ? cbParWords(used, deal.par) : result.code ? "the code was under the lid" : "the code stays locked",
+        ...(finish.score !== undefined ? { score: finish.score } : {}),
+        k: pillK,
+      }
+    : null;
   const perRow = deal.colours > 7 ? 4 : deal.colours;
   const keyRows: number[][] = [];
   for (let r0 = 0; r0 < deal.colours; r0 += perRow) keyRows.push(Array.from({ length: Math.min(perRow, deal.colours - r0) }, (_, i) => r0 + i));
@@ -559,7 +608,7 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
   return (
     <div className="cb-stage" data-stage-column="2" data-cb-stage="" data-level={deal.level ?? "normal"} data-cb-finish={finish?.kind} data-cb-tries={tries.length} data-cb-marks={used}>
       <div ref={space} className="cb-space">
-        {X ? <CodebreakerBoard X={X} st={st} three arena onLift={playing ? lift : undefined} /> : null}
+        {X ? <CodebreakerBoard X={X} st={st} three arena onLift={playing ? lift : undefined} result={resultPill} /> : null}
       </div>
       <div className="cb-tray" data-cb-tray="" data-game-controls="buttons" data-two-rows={twoRows ? "" : undefined}>
         <span className="sr-only" role="status">
