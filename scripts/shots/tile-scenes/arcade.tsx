@@ -50,6 +50,9 @@ import { drawDomino, paintBaize } from "@/lib/arcade/cards/muggins.renderer";
 
 
 import { BF_COLOURS, drawBfSquare } from "@/lib/arcade/blockfall.renderer";
+import { goldrushGameFor, GR_GEM, GR_ROCK, type GoldrushState } from "@/lib/arcade/goldrush";
+import { drawGoldrush } from "@/lib/arcade/goldrush.renderer";
+import { goldrushOracleRun } from "../../goldrush-oracle";
 
 /** Cards & Board tiles: the table's own felt, faded under the cards (the in-game background). */
 function cardsTable(c: CanvasRenderingContext2D): void {
@@ -536,6 +539,9 @@ export const ARCADE_SCENES: SceneSet = {
     drawDomino(c, 54, 62, 18, 36, 1, 3);
   }),
 
+  // Gold Rush: the digger in his tunnel by lamp light, a gem and a rock in the dirt beside him (the game's own art).
+  goldrush: canvasScene((c) => drawGoldrush(c as unknown as CanvasRenderingContext2D, goldrushTileState(), { width: TILE, height: TILE }, { tile: true })),
+
   // Blockfall: a few of its glass squares stacked low with one gap, a piece turned over it and its dashed ghost below.
   blockfall: canvasScene((c) => {
     const q = 16;
@@ -555,5 +561,36 @@ export const ARCADE_SCENES: SceneSet = {
     for (let k = 0; k < 4; k++) drawBfSquare(c, 0, x0 + 4 * q, 6 + k * q, q);
   }),
 };
+
+/** Gold Rush's tile: a moment of a proved Normal run with the digger mid-cave, a gem and a rock beside him. */
+function goldrushTileState(): GoldrushState {
+  const seed = 429850659; // GOLDRUSH_DEAL_NORMAL[0] (goldrushDeal.server.ts, server-only)
+  const game = goldrushGameFor("normal");
+  const events = goldrushOracleRun(seed, "normal").events;
+  const byTick = new Map(events.map((e) => [e.t, e]));
+  let s = game.init(seed);
+  let best: GoldrushState = s;
+  let bestScore = -1;
+  while (!s.ended && s.depth === 0) {
+    s = game.step(s, byTick.get(s.tick + 1) ?? null);
+    const W = s.cave.cols;
+    const x = s.at % W;
+    const y = Math.floor(s.at / W);
+    if (x < 5 || x > 6 || y < 3 || s.busy > s.tick) continue;
+    let gems = 0;
+    let rocks = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const cell = s.grid[(y + dy) * W + x + dx];
+      if (cell === GR_GEM) gems++;
+      if (cell === GR_ROCK) rocks++;
+    }
+    const score = Math.min(gems, 2) * 3 + Math.min(rocks, 2) * 2 + s.pack;
+    if (score > bestScore) {
+      bestScore = score;
+      best = s;
+    }
+  }
+  return best;
+}
 
 export type _Unused = HoverState | PinState | FlipState | Maze | Ctx;

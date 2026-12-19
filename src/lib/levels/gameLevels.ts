@@ -37,6 +37,7 @@ import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
+import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -578,6 +579,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   snake: retroGameLevels(SNAKE_LEVELS_V16),
   // blockfallRev 3 (D5's ladder, 23 Nov 2026): the levels' own table (blockfallRev 2 rounds replay on BLOCKFALL_LEVELS).
   blockfall: retroGameLevels(BLOCKFALL_LEVELS_V3),
+  // Gold Rush (Dec 2026, goldrushRev 1; docs/arcade-standard/goldrush.md "Levels"): the lever is the cave (deeper, more
+  // rocks and beetles, a quicker lamp). Plain data mirroring the sim's GOLDRUSH_LEVELS (goldrush-check proves they agree);
+  // each level deals from its own proved list (goldrushDeal.server.ts), every seed at 200.
+  goldrush: retroGameLevels(GOLDRUSH_LEVELS_PLAIN),
   // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).
   beat: retroGameLevels(BEAT_LEVELS_V13),
   burst: retroGameLevels(BURST_LEVELS_SMALL),

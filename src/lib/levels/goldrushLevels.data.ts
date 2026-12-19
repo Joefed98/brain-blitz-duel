@@ -1,0 +1,25 @@
+/**
+ * Gold Rush's levels as plain data (goldrushRev 1; docs/arcade-standard/goldrush.md "Levels"), for the Games page and
+ * the lever picture, so neither loads the sim. A mirror of src/lib/arcade/goldrush.ts GOLDRUSH_LEVELS: goldrush-check
+ * proves the two agree field for field.
+ */
+export interface GoldrushLevelPlain {
+  cols: number;
+  rows: number;
+  gems: number;
+  rocks: number;
+  beetles: number;
+  loops: number;
+  beetleTicks: number;
+  lamp: readonly [number, number, number];
+  parLamp: number;
+}
+
+export const GOLDRUSH_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert", GoldrushLevelPlain>> = {
+  easy: { cols: 10, rows: 14, gems: 6, rocks: 8, beetles: 0, loops: 0, beetleTicks: 24, lamp: [1320, 1260, 1200], parLamp: 300 },
+  hard: { cols: 12, rows: 22, gems: 10, rocks: 22, beetles: 3, loops: 0, beetleTicks: 17, lamp: [1620, 1560, 1500], parLamp: 360 },
+  expert: { cols: 12, rows: 26, gems: 12, rocks: 30, beetles: 4, loops: 1, beetleTicks: 15, lamp: [1800, 1680, 1560], parLamp: 360 },
+};
+
+/** Normal, as rooms deal it (the picture's yardstick). */
+export const GOLDRUSH_NORMAL_PLAIN: GoldrushLevelPlain = { cols: 12, rows: 18, gems: 8, rocks: 14, beetles: 2, loops: 0, beetleTicks: 20, lamp: [1500, 1440, 1380], parLamp: 360 };

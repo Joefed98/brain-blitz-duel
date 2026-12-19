@@ -84,6 +84,7 @@ import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
+import type { GoldrushState } from "@/lib/arcade/goldrush";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -2630,4 +2631,43 @@ export function mugginsSounds(): GameSounds<MgState> {
  */
 export function matchupCascadeFeel(prev: { cascades?: number }, state: { cascades?: number }): void {
   if ((state.cascades ?? 0) > (prev.cascades ?? 0)) feel("success");
+}
+
+/**
+ * Gold Rush (Retro, Dec 2026): a dig, a gem into the pack, a rock starting to shake and landing, a prop going in, the TNT,
+ * a beetle's bite, the way down to the next depth, and the finish (out by the ladder, or crushed / the lamp out). Every
+ * slot plays a library stand-in until Joe's recordings (manifest.ts "Gold Rush").
+ */
+export function goldrushSounds(): GameSounds<GoldrushState> {
+  let prev: GoldrushState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("goldrush", state);
+      const shaking = running && !state.ended && state.rocks.some((r) => r.st === 1);
+      loopCue("goldrush.rumble", shaking, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        for (const p of state.pops) {
+          if (p.t <= prev.tick) continue;
+          // Haptics: a gem succeeds, a rock landing or a blast knocks, a beetle's bite errs.
+          if (p.k === 1) { effectCue("goldrush.gem", 60); feel("success"); }
+          else if (p.k === 2) effectCue("goldrush.dig", 90);
+          else if (p.k === 3) { effectCue("goldrush.rockLand", 120); feel("impact"); }
+          else if (p.k === 4) effectCue("goldrush.prop");
+          else if (p.k === 5) { effectCue("goldrush.tnt"); feel("impact"); }
+          else if (p.k === 6) { effectCue("goldrush.hurt", 200); feel("error"); }
+          else if (p.k === 8) effectCue("goldrush.deeper");
+          else if (p.k === 11) effectCue("goldrush.wobble", 300);
+        }
+        if (state.ended && !prev.ended) {
+          if (state.ended === 1) { effectCue("goldrush.escape"); feel("celebrate"); }
+          else { effectCue(state.why === 1 ? "goldrush.crush" : "goldrush.lampOut"); feel("error"); }
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("goldrush.rumble", false);
+      prev = null;
+    },
+  };
 }

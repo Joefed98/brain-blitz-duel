@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 44 | 0 | 1077 | 1121 |
+| music | 7 | 0 | 110 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
-| ambience | 0 | 1 | 23 | 24 |
+| ambience | 0 | 1 | 24 | 25 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 213 | 1 | 1721 | 1935 |
 
 ## Silent and placeholder cues
 
@@ -533,6 +533,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `matchup.signature` | Gemstone: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `matchup.signature` |
 | `matchup.finish` | Gemstone: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `matchup.finish` |
 
+### Gold Rush
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.goldrush` | Gold Rush (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_goldrush` |
+| `goldrush.signature` | Gold Rush: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `goldrush.signature` |
+| `goldrush.finish` | Gold Rush: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `goldrush.finish` |
+
 ### Grappler
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -828,6 +836,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Free Cell | arcade | yes | music_freecell | `music_freecell` |
 | Full House | arcade | practice only | music_pokersquares | `music_pokersquares` |
 | Gemstone | arcade | yes | music_matchup | `music_matchup` |
+| Gold Rush | arcade | yes | **none** | `music_goldrush` |
 | Golf Solitaire | arcade | practice only | music_golfsol | `music_golfsol` |
 | Grappler | arcade | yes | music_swing | `music_swing` |
 | High Rise | arcade | yes | music_skyline | `music_skyline` |
@@ -2380,6 +2389,23 @@ Grouped by game or screen.
 | `matchup.goalSpark` | Gemstone: A clear counts towards a colour goal (sparks fly to it) [strategy-elevenlabs.md] |  | 20–60 | recorded sound | `matchup.goalSpark` | 300 | game event | `matchup.goalSpark` |
 | `matchup.iceCrack` | Gemstone: An ice cell cracks and shatters [strategy-elevenlabs.md] |  | 0–10 | recorded sound | `matchup.iceCrack` | 300 | game event | `matchup.iceCrack` |
 
+### Gold Rush
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `goldrush.dig` | Gold Rush: A cell of dirt dug (a library stand-in until Joe's recording) [goldrush.md] |  | 0–300 | recorded sound | `goldrush.dig` | 38 | game event | `goldrush.dig` |
+| `goldrush.gem` | Gold Rush: A gem into the pack (a library stand-in until Joe's recording) [goldrush.md] |  | 0–36 | recorded sound | `goldrush.gem` | 382 | game event | `goldrush.gem` |
+| `goldrush.wobble` | Gold Rush: A rock starts to shake loose (a library stand-in until Joe's recording) [goldrush.md] |  | 0–90 | recorded sound | `goldrush.wobble` | 528 | game event | `goldrush.wobble` |
+| `goldrush.rumble` | Gold Rush: A rock shaking or falling (loop) (a library stand-in until Joe's recording) [goldrush.md] |  | loop | recorded sound | `goldrush.rumble` | loop | ambience | `goldrush.rumble` |
+| `goldrush.rockLand` | Gold Rush: A falling rock lands (a library stand-in until Joe's recording) [goldrush.md] |  | 0–90 | recorded sound | `arc_fair_thud` (shared) | 160 | game event | `goldrush.rockLand` |
+| `goldrush.prop` | Gold Rush: A prop goes in under a rock (a library stand-in until Joe's recording) [goldrush.md] |  | 0–6 | recorded sound | `arc_wood_knock` (shared) | 90 | game event | `goldrush.prop` |
+| `goldrush.tnt` | Gold Rush: The TNT blasts (a library stand-in until Joe's recording) [goldrush.md] |  | 0–3 | recorded sound | `arc_retro_explode` (shared) | 260 | game event | `goldrush.tnt` |
+| `goldrush.hurt` | Gold Rush: A beetle's touch costs a life (a library stand-in until Joe's recording) [goldrush.md] |  | 0–3 | recorded sound | `arc_lose_life` (shared) | 220 | game event | `goldrush.hurt` |
+| `goldrush.deeper` | Gold Rush: Down the hatch to the next depth (a library stand-in until Joe's recording) [goldrush.md] |  | 0–2 | recorded sound | `goldrush.deeper` | 168 | game event | `goldrush.deeper` |
+| `goldrush.escape` | Gold Rush: The win finish: out by the ladder (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `goldrush.escape` |
+| `goldrush.crush` | Gold Rush: The loss finish: crushed by a rock (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `goldrush.crush` | 528 | game event | `goldrush.crush` |
+| `goldrush.lampOut` | Gold Rush: The loss finish: the lamp, the lives or the clock run out (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `goldrush.lampOut` | 800 | game event | `goldrush.lampOut` |
+
 ### Golf Solitaire
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3225,7 +3251,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wrong` | effects | `wrong` | 335 |
 | `lock` | effects | `lock` | 460 |
 | `round_won` | effects | `round_won` | 1183 |
-| `podium_fanfare` | effects | `podium_fanfare` | 1368 |
+| `podium_fanfare` | effects | `podium_fanfare`, `goldrush.escape` | 1368 |
 | `stage_complete` | effects | `stage_complete`, `junction.complete` | 250 |
 | `complete` | effects | `complete` | 833 |
 | `combo` | effects | `combo` | 90 |
@@ -3240,21 +3266,21 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost` | 220 |
+| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
 | `arc_retro_note` | effects | `arc_retro_note` | 90 |
 | `arc_retro_pickup` | effects | `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle` | 50 |
 | `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `goldrush.tnt` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
-| `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
+| `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `goldrush.rockLand`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
-| `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
+| `arc_wood_knock` | effects | `goldrush.prop`, `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
@@ -4141,6 +4167,18 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `racing.scrape` | effects | `racing.scrape` | 788 |
 | `racing.chequer` | effects | `racing.chequer` | 2468 |
 | `racing.finish` | effects | `racing.finish` | 1357 |
+| `goldrush.dig` | effects | `goldrush.dig` | 38 |
+| `goldrush.gem` | effects | `goldrush.gem` | 382 |
+| `goldrush.wobble` | effects | `goldrush.wobble` | 528 |
+| `goldrush.rumble` | effects | `goldrush.rumble` | 588 |
+| `goldrush.rockLand` | effects | `goldrush.rockLand` | 160 |
+| `goldrush.prop` | effects | `goldrush.prop` | 90 |
+| `goldrush.tnt` | effects | `goldrush.tnt` | 260 |
+| `goldrush.hurt` | effects | `goldrush.hurt` | 220 |
+| `goldrush.deeper` | effects | `goldrush.deeper` | 168 |
+| `goldrush.escape` | effects | `goldrush.escape` | 1368 |
+| `goldrush.crush` | effects | `goldrush.crush` | 528 |
+| `goldrush.lampOut` | effects | `goldrush.lampOut` | 800 |
 | `skyline.miss` | effects | `skyline.miss` | 600 |
 | `skyline.lifeLost` | effects | `skyline.lifeLost` | 481 |
 | `skyline.wideBlock` | effects | `skyline.wideBlock` | 388 |

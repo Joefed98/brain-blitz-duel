@@ -1190,6 +1190,20 @@ const ENTRIES = {
   "racing.scrape": { channel: "effects", frequency: 0, ms: 788, url: "/sounds/racing.scrape.mp3" },
   "racing.chequer": { channel: "effects", frequency: 0, ms: 2468, url: "/sounds/racing.chequer.mp3" },
   "racing.finish": { channel: "effects", frequency: 0, ms: 1357, url: "/sounds/racing_flag.mp3" },
+  // Gold Rush (Retro, Dec 2026; gameSounds.ts goldrushSounds): each slot plays a library stand-in until Joe's recording
+  // arrives (drop it in as public/sounds/<slot>.mp3, set its url, then bun scripts/sound-cue-sheet.ts).
+  "goldrush.dig": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/maze.step.mp3", volume: 0.6, gapMs: 90 },
+  "goldrush.gem": { channel: "effects", frequency: 0, ms: 382, url: "/sounds/skyline.goldChime.mp3" },
+  "goldrush.wobble": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.rockCrumble.mp3", volume: 0.7 },
+  "goldrush.rumble": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/bubble.reefRumble.mp3", loop: true },
+  "goldrush.rockLand": { channel: "effects", frequency: 0, ms: 160, url: "/sounds/arc_fair_thud.mp3" },
+  "goldrush.prop": { channel: "effects", frequency: 0, ms: 90, url: "/sounds/arc_wood_knock.mp3" },
+  "goldrush.tnt": { channel: "effects", frequency: 0, ms: 260, url: "/sounds/arc_retro_explode.mp3" },
+  "goldrush.hurt": { channel: "effects", frequency: 0, ms: 220, url: "/sounds/arc_lose_life.mp3" },
+  "goldrush.deeper": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/flip.land.mp3" },
+  "goldrush.escape": { channel: "effects", frequency: 0, ms: 1368, url: "/sounds/podium_fanfare.mp3" },
+  "goldrush.crush": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.rockCrumble.mp3" },
+  "goldrush.lampOut": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3" },
   "skyline.miss": { channel: "effects", frequency: 0, ms: 200, url: null },
   // The Action overhaul (15 Nov 2026, docs/sound-cues/action-elevenlabs.md): High Rise's new moments, wired with a library
   // stand-in until Joe's files arrive (drop each in as public/sounds/<slot>.mp3 and set its url).
@@ -1737,6 +1751,8 @@ const ENTRIES = {
   "music_homerun": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_homerun.mp3" },
   "music_freekick": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_freekick.mp3" },
   "music_racing": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_racing.mp3" },
+  // Gold Rush: the round plays the arcade bed until its own recording arrives.
+  "music_goldrush": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_minesweeper": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_minesweeper.mp3" },
   "music_freecell": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_freecell.mp3" },
   "music_mahjong": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_mahjong.mp3" },
@@ -2059,6 +2075,8 @@ const ENTRIES = {
   "pyramid.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "pyramid.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "racing.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "goldrush.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "goldrush.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "rally.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "rally.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "reaction.signature": { channel: "effects", frequency: 0, ms: 800, url: null },

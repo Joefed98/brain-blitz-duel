@@ -88,6 +88,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   curling: [],
   blockfall: [],
   alleyroll: [],
+  // Gold Rush: the seed lays out the caves; every run is replayed on the server.
+  goldrush: [],
   rally: [],
   steady: [],
   slice: [],
