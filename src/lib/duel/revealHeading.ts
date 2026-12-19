@@ -70,6 +70,8 @@ const BOTH = new Set([
   "dig",
   "gravity",
   "kakuro",
+  // Codebreaker (Dec 2026): the player's own rows over the code.
+  "codebreaker",
   "letterwheel",
   "maze",
   "measure",

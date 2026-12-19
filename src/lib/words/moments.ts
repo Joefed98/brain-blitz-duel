@@ -28,6 +28,7 @@ export const PERFECT_MOMENTS = {
   checkout: { name: "Exact change", kept: false },
   numline: { name: "On the nose", kept: false },
   kakuro: { name: "No pencil", kept: false },
+  codebreaker: { name: "Cracked on par", kept: false },
   reaction: { name: "Lightning", kept: false },
   snap: { name: "Every snap", kept: false },
   trio: { name: "Full house", kept: false },

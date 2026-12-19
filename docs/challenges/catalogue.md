@@ -467,6 +467,12 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | Shell game | Finish a run of Three Cups. | Classic | Finish | finish |  | `cups.shell-game` |
 | Never fooled | Pick the right cup in every round. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
+#### Codebreaker (`codebreaker`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Lock picked | Crack the code. | Classic | Finish | finish |  | `codebreaker.lock-picked` |
+| By the book | Crack the code in 5 tries or fewer. | Classic | Clean | finish, `crackedOn` ≤ 5 |  | `codebreaker.by-the-book` |
 
 #### Iron Wall (`bastion`)
 

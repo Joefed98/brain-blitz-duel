@@ -130,4 +130,5 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   roundtrip: () => import("@/puzzles/roundTrip").then((m) => m.roundTripPuzzle),
   truecolours: () => import("@/puzzles/trueColours").then((m) => m.trueColoursPuzzle),
   landing: () => import("@/puzzles/landing").then((m) => m.landingPuzzle),
+  codebreaker: () => import("@/puzzles/codebreaker").then((m) => m.codebreakerPuzzle),
 };

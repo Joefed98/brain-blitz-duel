@@ -372,3 +372,11 @@ before). Easy / Normal / Hard / Expert from `SPRINT_LEVELS`; sprint-check proves
 - Crowns' Expert clock is 120 s (the review said 150 s; difficulty-check holds every level to 120 s).
 - new-games-200-check: every level of both reaches 200 through `gradeAnswer` on every room deal it makes (40 seeds a
   level, 200 with `CHECKS_FULL=1`).
+## Codebreaker, a new Logic puzzle (18 Dec 2026, `codebreakerRev` 1)
+
+Built to the signed round-3 mockup (#752). A hidden code of glass pegs; each try is marked with beads (right place),
+rings (wrong place) and dashes. Four levels (3/4/5/6 pegs; 4/6/7/8 colours; par 4/5/7/8, proved by the oracle over every
+code), on the puzzle scoring standard: 150 + speed 30 + tries 20; unfinished up to 120 by the best row's marks + 10 for
+how early. The code is server-only; the phone sends its tries (`cb1:` log) and the server marks them. 3D board on
+`src/lib/three` with a 2D fallback. Rules, levels, the par proof and the mockup differences: `docs/codebreaker-dec-2026.md`;
+check `scripts/codebreaker-check.ts`. The name is also a Cryptogrid challenge's title (`codeword.speed`), left as it is.

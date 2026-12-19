@@ -23,6 +23,9 @@ export type { TrueColoursPuzzleData };
 import type { LandingPuzzleData } from "./landing";
 
 export type { LandingPuzzleData };
+import type { CodebreakerPuzzleData } from "./codebreaker";
+
+export type { CodebreakerPuzzleData };
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -146,7 +149,8 @@ export type PuzzleType =
   | "circuit"
   | "roundtrip"
   | "truecolours"
-  | "landing";
+  | "landing"
+  | "codebreaker";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -564,6 +568,7 @@ export type PuzzleData =
   | RoundTripPuzzleData
   | TrueColoursPuzzleData
   | LandingPuzzleData
+  | CodebreakerPuzzleData
   | DigPuzzleData
   | WordSearchPuzzleData
   | LetterWheelPuzzleData

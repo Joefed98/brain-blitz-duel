@@ -144,6 +144,8 @@ const RAISED: PuzzleType[] = [
   "truecolours",
   // Landing Lights landingRev 1 (18 Dec 2026, docs/arcade-standard/landing.md): born on the arcade standard.
   "landing",
+  // Codebreaker (Dec 2026, codebreakerRev 1): born on the puzzle scoring standard at 200.
+  "codebreaker",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

@@ -98,6 +98,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   roundtrip: 200,
   // True Colours (Dec 2026), born on 200.
   truecolours: 200,
+  // Codebreaker (Dec 2026, codebreakerRev 1), born on the scoring standard.
+  codebreaker: 200,
   tents: 200,
   // Crowns (id queens) and Common Ground (17 Dec 2026), born on 200.
   queens: 200,

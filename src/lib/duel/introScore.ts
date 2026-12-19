@@ -27,6 +27,7 @@ import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
+import { CODEBREAKER_INTRO_SCORE } from "./standard/codebreakerRules";
 
 /**
  * Plain-English SCORE lines for the round intro: at most two short lines on a phone,
@@ -72,6 +73,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     trio: `Find the goal's trios; bonuses for speed and extra trios. Up to ${roundMaxFor("trio")}.`,
     snap: `Catch the matches; bonuses for quick, clean taps. Up to ${roundMaxFor("snap")}.`,
     roundtrip: "Close the loop for 150, more for a short loop and a quick close. Up to {max}.",
+    // Codebreaker (Dec 2026): standard/codebreakerRules.ts.
+    codebreaker: CODEBREAKER_INTRO_SCORE,
     tendrop: "Hit all ten targets; bonuses for speed and gold tiles. Up to {max}.",
 
     // Attention

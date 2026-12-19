@@ -24,7 +24,9 @@ import { dealRoundTrip, ROUND_TRIP_INTRO_SEED } from "@/lib/duel/roundTrip";
 import { bridgePairs } from "@/lib/duel/bridges";
 import { cellEdges, fencesEdgeCount, FENCES_CROSS, FENCES_LINE } from "@/lib/duel/fences";
 
-import { Scaled, domScene, type SceneSet } from "./scene";
+import { drawCbMark, drawCbPeg } from "@/puzzles/codebreakerScene";
+
+import { Scaled, canvasScene, domScene, type SceneSet } from "./scene";
 
 /** The live round's polish hooks (the in-play look of every logic board). */
 const PLAY = { "data-puzzle-play": "", "data-category": "logic" };
@@ -157,6 +159,18 @@ export const LOGIC_SCENES: SceneSet = {
       </div>
     </Piece>
   )),
+
+  // Codebreaker: a try of three glass pegs on the brass, and its marks in the ebony box below (two beads and a ring).
+  codebreaker: canvasScene((c) => {
+    [0, 3, 5].forEach((col, i) => drawCbPeg(c, { x: 22 + i * 30, y: 40, d: 28, c: col, k: 1, smoky: false }));
+    c.fillStyle = "#0e0b08";
+    c.beginPath();
+    c.roundRect(24, 66, 56, 24, 4);
+    c.fill();
+    drawCbMark(c, { x: 36, y: 78, r: 6.5, kind: "bead", k: 1 });
+    drawCbMark(c, { x: 52, y: 78, r: 6.5, kind: "bead", k: 1 });
+    drawCbMark(c, { x: 68, y: 78, r: 6.5, kind: "ring", k: 1 });
+  }),
 
   // Colour Flood: the wet paint spreading from the top-left over the board's colour regions.
   flood: domScene(() => (

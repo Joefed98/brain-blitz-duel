@@ -977,6 +977,13 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.fill();
     }
   }, { fade: 0.35 }),
+  // Codebreaker: the brass ledger in its walnut case (codebreakerScene.ts's colours), the hot spot kept soft.
+  codebreaker: pz("logic", (c) => {
+    vgrad(c, [[0, "#cfa65a"], [0.55, "#b68a3e"], [1, "#8a6526"]]);
+    c.strokeStyle = "#3b2414";
+    c.lineWidth = 6;
+    c.strokeRect(3, 3, T - 6, T - 6);
+  }, { fade: 0.2 }),
   shikaku: pz("logic", (c) => board(c, "#2A2C33", "#15161B", "rgba(10,10,14,0.85)", { cells: 5, line: "rgba(10,10,14,0.8)" })),
   // The new grid puzzles (1 Nov 2026): their dark glass boards.
   queens: pz("logic", (c) => board(c, "#1B2A52", "#0A1022", "rgba(46,211,183,0.3)", { cells: 5, line: "rgba(10,16,34,0.7)" })),

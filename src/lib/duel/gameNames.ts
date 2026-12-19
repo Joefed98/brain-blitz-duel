@@ -96,6 +96,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   nightshift: "Night Shift",
   roundtrip: "Round Trip",
   truecolours: "True Colours",
+  codebreaker: "Codebreaker",
   skyline: "High Rise",
   slice: "Slice",
   tiles: "Gradient",

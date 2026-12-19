@@ -46,6 +46,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   kakuro: "Fill runs to add to their clues",
   snap: "Tap when the new card matches",
   trio: "Find three cards that make a trio",
+  codebreaker: "Crack the code before tries run out",
   lightup: "Light every white square",
   wordsearch: "Find the hidden words",
   strikeout: "Reveal five long words",

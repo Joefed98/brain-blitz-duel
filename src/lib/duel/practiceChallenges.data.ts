@@ -359,6 +359,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Three Cups (cups): 150 + speed 30 (quick picks) + clean picks 20.
   ch("cups", "Shell game", "Finish a run of Three Cups.", "C", "finish", false, all(FIN)),
   ch("cups", "Never fooled", "Pick the right cup in every round.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("missed", "eq", 0))),
+  // Codebreaker (codebreaker): 150 + speed 30 + tries 20 (full at par). Its name clashes with Cryptogrid's
+  // "Codebreaker" challenge above (codeword.speed); that title is left as it is (Joe, 18 Dec 2026), noted in the PR.
+  ch("codebreaker", "Lock picked", "Crack the code.", "C", "finish", false, all(FIN)),
+  ch("codebreaker", "By the book", "Crack the code in 5 tries or fewer.", "C", "clean", false, all(FIN, f("crackedOn", "lte", 5))),
 
   /* ================================================================ Action */
   // Iron Wall (bastion): armour 110 + weak spots 30 + fast reloads 20 + drones 30 + base intact 10. bastionRev 5 (D5's

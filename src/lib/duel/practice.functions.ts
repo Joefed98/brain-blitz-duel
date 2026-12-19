@@ -616,7 +616,7 @@ export const practiceCheckMovesFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const type = data.puzzle?.type;
-    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && type !== "wordthief" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
+    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && type !== "wordthief" && type !== "codebreaker" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
     // Speed fix F10: the limit alongside the moves' replay, the answer withheld over it, as practiceCheckWordFn.
     const allowed = practiceLimit("check");
     allowed.catch(() => undefined);
@@ -626,7 +626,7 @@ export const practiceCheckMovesFn = createServerFn({ method: "POST" })
       // Word Thief's dripped letters run on the round's sealed start token (practiceStartFn), the server's own time;
       // without a valid token for this deal there is no clock, so no letter.
       const startAt = type === "wordthief" ? await (await sealing()).startAtFor(data.start, String(data.sealed ?? "")) : undefined;
-      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, startAt === undefined ? null : Date.now() - startAt);
+      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, startAt === undefined ? null : Date.now() - startAt, { practice: true });
     })();
     if (!(await allowed)) return null;
     return answer;

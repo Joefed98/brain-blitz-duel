@@ -23,6 +23,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   checkout: ["#195B37", "#113E25", "#07190F"],
   circuit: ["#912C2C", "#631E1E", "#290C0C"],
   clayshoot: ["#79421D", "#532D14", "#221208"],
+  codebreaker: ["#145A4E", "#0D3D35", "#061916"],
   codeword: ["#2B4E8F", "#1D3561", "#0C1628"],
   commonground: ["#7E356A", "#552448", "#230F1E"],
   countup: ["#7E356A", "#552448", "#230F1E"],

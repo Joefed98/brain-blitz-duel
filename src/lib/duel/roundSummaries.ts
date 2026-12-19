@@ -1890,6 +1890,17 @@ const shikakuSummary: SummaryBuilder = (result, puzzle) => {
   return { summary: `${Number(result.extra?.["covered"] ?? 0)} / ${puzzle.type === "shikaku" ? puzzle.size * puzzle.size : 81} covered`, detail: [] };
 };
 
+/** Codebreaker (Dec 2026): cracked on which try (par), else the best row's beads (the server's own facts). */
+const codebreakerSummary: SummaryBuilder = (result, puzzle) => {
+  const pegs = puzzle.type === "codebreaker" ? puzzle.pegs : 0;
+  const par = Number(result.extra?.["par"] ?? (puzzle.type === "codebreaker" ? puzzle.par : 0));
+  const on = result.extra?.["crackedOn"];
+  if (result.extra?.["cracked"] && typeof on === "number") return { summary: `Cracked on try ${on}`, detail: [`par ${par}`] };
+  const rows = Array.isArray(result.extra?.["rows"]) ? (result.extra!["rows"] as { beads: number }[]) : [];
+  const best = rows.reduce((m, r) => Math.max(m, Number(r.beads) || 0), 0);
+  return { summary: "Not cracked", detail: pegs ? [`best row ${best} of ${pegs} in place`] : [] };
+};
+
 /** The four grid puzzles born on the standard (1 Nov 2026): solved with the time, else the share placed. */
 const gridSummary: SummaryBuilder = (result, puzzle) => {
   if (result.is_correct) return { summary: `Solved, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
@@ -2217,6 +2228,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   snap: snapSummary,
   trio: trioSummary,
   roundtrip: roundTripSummary,
+  codebreaker: codebreakerSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2351,6 +2363,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   snap: () => null,
   trio: () => null,
   roundtrip: () => null,
+  codebreaker: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,

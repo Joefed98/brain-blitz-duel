@@ -152,6 +152,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   // Polypotions: the glass runs off the top; the coloured bases end above the stars (about 59 tile px).
   tubes: { top: 44, zoom: 1.05 },
   safe: { top: 26, zoom: 1.2 },
+  codebreaker: { top: 6, zoom: 1 },
   nonogram: { top: -2, bottom: 56, cut: 47 },
   flood: { top: 2, zoom: 1 },
   // Logic

@@ -15,6 +15,7 @@ import { GRID_STANDARD_GAMES } from "./grid.server";
 import { CUPS_STANDARD_GAMES } from "./cups.server";
 import { SPRINT_STANDARD_GAMES } from "./sprint.server";
 import { BALLTRACK_STANDARD_GAMES } from "./ballTrack.server";
+import { CODEBREAKER_STANDARD_GAMES } from "./codebreaker.server";
 
 export const STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   ...WORD_STANDARD_GAMES,
@@ -26,4 +27,5 @@ export const STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   ...CUPS_STANDARD_GAMES,
   ...SPRINT_STANDARD_GAMES,
   ...BALLTRACK_STANDARD_GAMES,
+  ...CODEBREAKER_STANDARD_GAMES,
 };

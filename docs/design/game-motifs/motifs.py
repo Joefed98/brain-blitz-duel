@@ -267,6 +267,8 @@ def _cup(x, y):
     return [poly((x, y + 1.6), (x + 6.4, y + 1.6), (x + 5.6, y + 9.4), (x + .8, y + 9.4)), rr(x - .5, y, 7.4, 1.6, .7)]
 M["cups"] = [*_cup(1.6, 12.6), *_cup(16, 12.6), *_cup(8.8, 1.5),
              poly((12.9, 13.2), (10.2, 18), (12, 18), (11.1, 22.5), (13.8, 17.2), (12, 17.2))]
+# Codebreaker: a try of three glass pegs over its marks, a bead (right place) and a ring (wrong place).
+M["codebreaker"] = [circ(4.6, 8, 3.4), circ(12, 8, 3.4), circ(19.4, 8, 3.4), circ(7.6, 17.6, 2.9), ring(16.4, 17.6, 3.1, 1.6)]
 # Thirteen: a pyramid of playing cards, each with its pip (portrait cards, so never Integer Pyramid's stones).
 def _card(x, y, pip):
     w, h = 5.2, 6.7
