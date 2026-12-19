@@ -21,6 +21,7 @@ import { readFileSync } from "node:fs";
 import {
   CURL_LEVEL_AIDS,
   CURL_LEVEL_REDS,
+  CURL_REDS_V5,
   CURL_NORMAL_AIDS,
   CU,
   CURLING_REV,
@@ -32,6 +33,7 @@ import {
 } from "../src/lib/arcade/curling";
 import { replayCurlingRun } from "../src/lib/duel/curling";
 import { CURLING_LEVEL_BANKS } from "../src/lib/duel/curlingLevelBanks.server";
+import { CURLING_LEVEL_BANKS_V5 } from "../src/lib/duel/curlingLevelBanksV5.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
@@ -45,7 +47,7 @@ import { normalDigest } from "./curling-levels-digest";
 const { curlingPuzzle } = await import("../src/puzzles/curling");
 
 /** Recorded on 58396e49 (the session head before the levels) by scripts/curling-levels-digest.ts. */
-const NORMAL_DIGEST = "bf2e181c915f650edcbccf438becd7cdd092c2eb7afdd7d4e98d0c37ec7913ec";
+const NORMAL_DIGEST = "fbb3876fa45f6382cb6aba8e82b9b06e33d00cfcd8ed81a85f3e4c72c7767383";
 const LEVELS: CurlLevel[] = ["easy", "hard", "expert"];
 
 const failures: string[] = [];
@@ -65,7 +67,7 @@ for (const lv of LEVELS) {
   const line = aids.aimPart === 1 ? "full" : aids.aimPart === 3 ? "third" : "none";
   ok(!!s && s.houseZone === aids.houseZone && s.aimLine === line, `${lv}: registry aids match the sim`);
   const note = levelNote("curling", lv) ?? "";
-  ok(note.startsWith(lv[0]!.toUpperCase() + lv.slice(1) + ":") && note.includes(["", "", "two", "", "four", "five"][reds.reds]!), `${lv}: its level line names the level and its reds`);
+  ok(note.startsWith(lv[0]!.toUpperCase() + lv.slice(1) + ":") && note.includes(["", "", "", "three", "", "five", "six"][CURL_REDS_V5[lv].placed + CURL_REDS_V5[lv].after.length]!), `${lv}: its level line names the level and its curlRev 5 reds`);
   ok(curlingPuzzle.introLine?.({ type: "curling", seed: 1, curlRev: CURLING_REV, level: lv } as never) === note, `${lv}: the intro shows the level line`);
   ok(curlCoreFullFor(lv) === ((s?.coreFull as number | undefined) ?? CURL_V4_CORE_FULL), `${lv}: the registry's core full figure matches the sim (${curlCoreFullFor(lv)})`);
   ok(GAME_LEVELS.curling?.levels[lv]?.oneSolution === undefined, `${lv}: an arcade level needs no uniqueness proof`);
@@ -93,12 +95,12 @@ for (let n = 0; n < 20; n++) {
 
 // 3. Each level deals from its own bank.
 for (const lv of LEVELS) {
-  const bank = new Set(CURLING_LEVEL_BANKS[lv]);
+  const bank = new Set(CURLING_LEVEL_BANKS_V5[lv]);
   ok(bank.size >= 20, `${lv}: the bank holds at least 20 sheets (${bank.size})`);
   for (let n = 0; n < 30; n++) {
     const seed = roomSeed(n);
     const p = withSeededRandom(seed, () => generatePuzzle("curling", { bankSeed: seed, level: lv })) as unknown as Record<string, unknown>;
-    ok(p.level === lv && p.curlRev === CURLING_REV && bank.has(p.seed as number), `${lv} deal ${n}: stamped, curlRev 4, from its bank`);
+    ok(p.level === lv && p.curlRev === CURLING_REV && bank.has(p.seed as number), `${lv} deal ${n}: stamped, curlRev 5, from its curlRev 5 bank`);
   }
 }
 
