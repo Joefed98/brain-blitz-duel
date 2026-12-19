@@ -37,6 +37,13 @@
  * (3) the Speed part cut (poolRev 5's fifth-pot clock): its 20 go to Position. Dealt from its own re-proved bank
  * (poolBankV6.server.ts). poolRev 1–5 play, score and replay exactly as before.
  *
+ * poolRev 7 (19 Dec 2026, Joe's round-2 review of #764: "the balls are bigger"; docs/arcade-standard/pool.md
+ * "poolRev 7"): poolRev 6 exactly (fouls by level, position zones, parts 140 / 10 / 30 / 20, layouts, 90 s) with the
+ * sim's ball radius raised from 8 px to POOL_BALL_R_V7_UNITS (2234 units, 8.727 px: the gallery's 3.4 cm ball on its
+ * 1.27 m cloth, scaled to the sim's 326 px cloth), in every contact, cushion and jaw bounce and the cue ball's return
+ * spot. The layouts are poolLayout's (dealt at 8 px, every gap still clear at 8.727 px). Dealt from its own re-proved
+ * bank (poolBankV7.server.ts). poolRev 1–6 play, score and replay exactly as before.
+ *
  * Deterministic (engine.ts): the seed deals the layout at init (no break: 7 spots, 4 stripes left as obstacles, the
  * black and the cue ball on a seeded spot at the baulk line) and nothing random happens after. Balls roll in 1/256 px
  * with integer friction, equal-mass collisions and cushions with angled jaws at the pockets; eight substeps a tick, so
@@ -59,8 +66,10 @@ import { bounceSeg, collideEqual, idiv, ilen, rollFriction, sumInts, type Seg, t
 
 /* ================================ Constants ================================ */
 
-/** The revision rooms deal: poolRev 6 (Dec 2026, the signed Sports redesign: fouls −5, position zones, Speed cut). */
-export const POOL_REV = 6;
+/** The revision rooms deal: poolRev 7 (19 Dec 2026: poolRev 6 with the gallery's bigger ball, POOL_BALL_R_V7_UNITS). */
+export const POOL_REV = 7;
+/** poolRev 7: poolRev 6 with the sim's ball radius raised to the gallery's proportion (Joe's round-2 review of #764). */
+export const POOL_REV_BIG_BALL = 7;
 /** poolRev 6: position zones and half-cost fouls (the signed Sports redesign, gallery #715). */
 export const POOL_REV_ZONES = 6;
 /** poolRev 5: poolRev 4's game with Speed measured from the fifth pot. */
@@ -74,7 +83,7 @@ export const POOL_REV_V2 = 2;
 /** The first revision (30 Oct 2026): its encoding, physics and bank are kept exactly for stored rounds. */
 export const POOL_REV_V1 = 1;
 /** A stored revision as the sim reads it: 3 or 2 as stored, else 1 (unstamped rounds were dealt as 1). */
-export const poolRevOf = (rev?: number | null): number => (rev === 6 ? 6 : rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1);
+export const poolRevOf = (rev?: number | null): number => (rev === 7 ? 7 : rev === 6 ? 6 : rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1);
 export const POOL_RUN_S = 120;
 export const POOL_RUN_TICKS = POOL_RUN_S * 60;
 /** poolRev 4's run: 90 s. */
@@ -117,7 +126,18 @@ export const POOL_BAULK_Y = POOL_CB - 128;
 /** The rails' outer edge. */
 export const POOL_RAIL = 24;
 
+/** The ball's radius (world px) on poolRev 1–6. */
 export const POOL_BALL_R = 8;
+/**
+ * poolRev 7's ball radius in sim units (1/256 px): the gallery's ball (cueScene.js R = 0.034 m on a cloth HW × 2 =
+ * 1.27 m across) on the sim's 326 px cloth is 326 × 0.034 / 1.27 = 8.7276 px; the nearest the sim's 1/256 px units hold
+ * is 2234 (8.7266 px, 0.001 px under it). Every collision on poolRev 7 reads it (poolBallRUnits).
+ */
+export const POOL_BALL_R_V7_UNITS = 2234;
+/** A revision's ball radius in sim units (1/256 px): 8 px on poolRev 1–6, POOL_BALL_R_V7_UNITS from poolRev 7. */
+export const poolBallRUnits = (rev?: number | null): number => (poolRevOf(rev) >= POOL_REV_BIG_BALL ? POOL_BALL_R_V7_UNITS : POOL_BALL_R * 256);
+/** A revision's ball radius in world px (display: the art draws about it). */
+export const poolBallRFor = (rev?: number | null): number => poolBallRUnits(rev) / 256;
 /** A shot's speed from the softest to the hardest pull (units a tick). */
 export const POOL_MIN_V = fp(1);
 export const POOL_MAX_V = fp(16);
@@ -320,7 +340,7 @@ export function poolStdSpecFor(rev?: number | null): StdSpec {
   };
 }
 
-/** The dealt revision's spec (poolRev 6). */
+/** The dealt revision's spec (poolRev 7: poolRev 6's parts). */
 export const POOL_STD_SPEC: StdSpec = poolStdSpecFor(POOL_REV);
 
 /* ================================ The table ================================ */
@@ -594,11 +614,12 @@ export interface PoolSpin {
 /**
  * One tick of the balls rolling (mutates `balls` and `spin`): eight substeps of movement, ball-on-ball, cushions and
  * jaws and the pockets, then the friction. The sim and every script that searches shots (scripts/pool-oracle.ts) roll
- * through this one function.
+ * through this one function. `ballR` is the revision's ball radius in units (poolBallRUnits; 8 px unless given).
  */
-export function poolRollTick(balls: PoolBall[], spin: PoolSpin, shotTicks: number): PoolTickEvents {
+export function poolRollTick(balls: PoolBall[], spin: PoolSpin, shotTicks: number, ballR: number = fp(POOL_BALL_R)): PoolTickEvents {
   const out: PoolTickEvents = { dropped: [], firstHit: -1, ballHits: 0, cushionHits: 0, still: false };
-  const R = fp(POOL_BALL_R);
+  // The ball's radius in units: 8 px on poolRev 1–6, poolBallRUnits(7) on poolRev 7 (the sim passes its revision's).
+  const R = ballR;
   const reach = 2 * R;
   const n = balls.length;
   for (let sub = 0; sub < SUB; sub++) {
@@ -757,12 +778,14 @@ export function poolInZone(x: number, y: number, zone: { x: number; y: number })
 /** The first free cue spot (seeded list; the last one nudged sideways until free). */
 function cueReturn(s: PoolState): { x: number; y: number } {
   const live = s.balls.filter((b) => !b.down && b.id !== POOL_CUE);
-  const gap = fp(2 * POOL_BALL_R + 2);
+  // poolRev 7: the bigger ball's radius (poolRev 1–6: 8 px, the same numbers as before).
+  const r = poolBallRUnits(s.rev);
+  const gap = 2 * r + fp(2);
   for (const p of s.cueSpots) if (clearOf(live, p.x, p.y, gap)) return p;
   const last = s.cueSpots[s.cueSpots.length - 1]!;
   for (let dx = 0; dx < 300; dx += 4)
     for (const sign of [1, -1]) {
-      const x = clampInt(last.x + fp(dx * sign), fp(CL + POOL_BALL_R + 2), fp(CR - POOL_BALL_R - 2));
+      const x = clampInt(last.x + fp(dx * sign), fp(CL + 2) + r, fp(CR - 2) - r);
       if (clearOf(live, x, last.y, gap)) return { x, y: last.y };
     }
   return last;
@@ -869,7 +892,7 @@ function stepState(prev: PoolState, input: ArcadeInputEvent | null): PoolState {
     const spin: PoolSpin = { firstHit: s.firstHit, topBack: s.topBack, side: s.side, sideLeft: s.sideLeft };
     if (s.rev >= 2) spin.fine = 1;
     if (s.rev >= 3) spin.strong = 1;
-    const ev = poolRollTick(s.balls, spin, s.shotTicks);
+    const ev = poolRollTick(s.balls, spin, s.shotTicks, poolBallRUnits(s.rev));
     s.firstHit = spin.firstHit;
     s.sideLeft = spin.sideLeft;
     if (ev.ballHits > 0) {
@@ -903,7 +926,7 @@ function stepState(prev: PoolState, input: ArcadeInputEvent | null): PoolState {
 
 /** Each part of a state, the core first (fouls are the penalty, outside the parts). */
 export function poolStdParts(s: PoolState): StdPart[] | null {
-  if (s.rev !== 1 && s.rev !== 2 && s.rev !== 3 && s.rev !== 4 && s.rev !== 5 && s.rev !== 6) return null;
+  if (s.rev !== 1 && s.rev !== 2 && s.rev !== 3 && s.rev !== 4 && s.rev !== 5 && s.rev !== 6 && s.rev !== 7) return null;
   const spec = poolStdSpecFor(s.rev);
   const legal = s.black === 1;
   // poolRev 5: from the fifth pot (not after the black potted too soon); earlier revisions: the black potted legally.

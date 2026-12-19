@@ -154,7 +154,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // approval, 15 Nov 2026 (routine consequence of the Crazy Golf overhaul).
   { type: "minigolf", field: "golfRev", rev: 5, batch: "Sports" }, // golfRev 5 since Dec 2026 (the signed Sports redesign: par from strong play, landing pads and shortcuts)
   // Changed with Joe's approval, 23 Nov 2026 (D6): poolRev 5, Speed from the fifth pot.
-  { type: "pool", field: "poolRev", rev: 6, batch: "Sports" }, // poolRev 6 since Dec 2026 (the signed Sports redesign: Position in Speed's place, fouls by level)
+  { type: "pool", field: "poolRev", rev: 7, batch: "Sports" }, // poolRev 7 since 19 Dec 2026 (poolRev 6, the signed Sports redesign, with the gallery's bigger ball)
   // Curling deals curlRev 2 since 31 Oct 2026 (the start along the hog line, side brushing; the same parts) and
   // curlRev 3 since 1 Nov 2026 (the weight meter's draw zone, the aim line, a gentler weight line, the core re-fitted).
   // curlRev 4 since 3 Nov 2026 (the power bar, three reds a sheet, only stones nearer than every red in the house count).

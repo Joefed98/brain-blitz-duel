@@ -19,7 +19,7 @@ import { reducedMotion } from "./art.renderer";
 import { POOL_FX_FOUL_TICKS } from "./poolFx";
 import {
   POOL_AIM,
-  POOL_BALL_R,
+  poolBallRFor,
   POOL_BLACK,
   POOL_CUE,
   POOL_H,
@@ -380,8 +380,8 @@ function clearBand(s: PoolState, w: number, h: number, from: number, step: numbe
     .filter((b) => !b.down)
     .map((b) => {
       const c = viewOf(px(b.x), px(b.y));
-      const e = viewOf(px(b.x) + POOL_BALL_R * 1.15 + 2, px(b.y));
-      const f = viewOf(px(b.x), px(b.y) + POOL_BALL_R * 1.15 + 2);
+      const e = viewOf(px(b.x) + poolBallRFor(s.rev) * 1.15 + 2, px(b.y));
+      const f = viewOf(px(b.x), px(b.y) + poolBallRFor(s.rev) * 1.15 + 2);
       return { x: c.x, y: c.y, r: Math.max(Math.abs(e.x - c.x), Math.abs(f.y - c.y)) };
     });
   const free = (y: number) => balls.every((b) => b.x + b.r < x0 || b.x - b.r > x1 || b.y + b.r < y - 3 || b.y - b.r > y + h + 3);

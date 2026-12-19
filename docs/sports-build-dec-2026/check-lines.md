@@ -248,3 +248,55 @@ branch with the three games. Whoever re-records the fixture takes it in.
 
 - scripts/arcade-self-replay-check.ts: a new last entry `pool/v6` (appended at the end, after `minigolf/v5`).
 - scripts/fixtures/replay-runs.json: one poolRev 6 run appended once (every stored run kept, byte-identical).
+
+## Cue Ball poolRev 7 (approved 19 Dec 2026)
+
+Joe's round-2 review approved every check edit this PR needs unless it loosens a game rule or hides a bug. Each edit
+below follows only from rooms dealing poolRev 7 (poolRev 6 with the gallery's bigger ball). **None loosens a rule or
+hides a bug**: every pinned stamp moves 6 → 7, poolRev 6's own lines move to its own constant (`POOL_REV_ZONES`) and
+its own deal pin (`poolPreBigBall`) so they keep proving poolRev 6 exactly as it was dealt, and the one threshold
+touched (three-pool-check) is **raised**, not lowered. Line numbers are as on the branch before the edit.
+
+- `scripts/pool-check.ts:82`
+  - OLD: ``ok(POOL_REV === 6 && POOL_REV_V4 === 4 && POOL_REV_V1 === 1, `rooms deal poolRev 6 (${POOL_REV}); poolRev 5 and 4 kept for stored rounds`);``
+  - NEW: ``ok(POOL_REV === 7 && POOL_REV_V4 === 4 && POOL_REV_V1 === 1, `rooms deal poolRev 7 (${POOL_REV}); poolRev 6, 5 and 4 kept for stored rounds`);``
+- `scripts/arcade-standard-check.ts:157` (STANDARD_ROSTER)
+  - OLD: `{ type: "pool", field: "poolRev", rev: 6, batch: "Sports" }, // poolRev 6 since Dec 2026 (the signed Sports redesign: Position in Speed's place, fouls by level)`
+  - NEW: `{ type: "pool", field: "poolRev", rev: 7, batch: "Sports" }, // poolRev 7 since 19 Dec 2026 (poolRev 6, the signed Sports redesign, with the gallery's bigger ball)`
+- `scripts/d6-normal-stamps-check.ts:89`
+  - OLD: `ok(POOL_REV === 6 && poolFullByS(5) === 60 && … "pool: poolRev 5 (rooms deal poolRev 6 since Dec 2026), Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");`
+  - NEW: `ok(POOL_REV === 7 && poolFullByS(5) === 60 && … "pool: poolRev 5 (rooms deal poolRev 7 since 19 Dec 2026), Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");`
+- `scripts/pool-v6-check.ts` (now proves poolRev 6 as dealt before 19 Dec 2026; pool-v7-check proves poolRev 7)
+  - `:100` OLD: `ok(POOL_REV === POOL_REV_ZONES && POOL_REV === 6, "the dealt revision is poolRev 6");`
+  - `:100` NEW: `ok(POOL_REV_ZONES === 6 && POOL_REV === 7, "poolRev 6 is dealt with poolPreBigBall pinned (rooms deal poolRev 7 since 19 Dec 2026: pool-v7-check)");`
+  - `:102–108` the level-deal loop (80 of 80 deals are poolRev 6 bank layouts at each level, assertion unchanged) now runs inside `setDealPin("poolPreBigBall", true); try { … } finally { setDealPin("poolPreBigBall", false); }`.
+  - `:137, :144, :233, :234` OLD: `replayPoolRun(seed, …, POOL_REV, …)` → NEW: `replayPoolRun(seed, …, POOL_REV_ZONES, …)`; `:242` OLD: `poolGameFor(POOL_REV, undefined, level)` → NEW: `poolGameFor(POOL_REV_ZONES, undefined, level)` (every witness still to 200 at every level on both sets, on poolRev 6).
+  - Header: two lines naming poolRev 7 and pool-v7-check.
+- `scripts/arcade-standard/pool.ts`
+  - `:67` OLD: `ok(POOL_REV === 6 && POOL_STD_SPEC.parts… === "core,black,streak,position", "pool: poolRev 6's parts are Your balls, Black, Pots in a row and Position (Speed cut)");`
+  - `:67` NEW: `ok(POOL_REV === 7 && POOL_STD_SPEC.parts… === "core,black,streak,position", "pool: poolRev 7's parts are Your balls, Black, Pots in a row and Position (poolRev 6's; Speed cut)");`
+  - Added (after the poolRev 6 witness loop, which is kept): every poolRev 7 bank layout's witness clears it to 200 with four positions and no foul through the server replay (`v7 === POOL_BANK_V7.length`).
+  - `:144–147` the perfect runs OLD: `POOL_BANK_V6.slice(0, 10)` / `witnessV6` / `poolRev 6 bank layout … witness` → NEW: `POOL_BANK_V7.slice(0, 10)` / `witnessV7` / `poolRev 7 bank layout … witness` (each must still score 200 with parts 140/10/30/20).
+  - Header names poolRev 7.
+- `scripts/three-pool-check.ts` (the 2 px bounds rule now proved on both revisions)
+  - `:69` OLD: `ok(/let h = POOL3D_BALL_Y;/.test(view) && …, "every ball is drawn about the sim ball's centre (its radius over the cloth)");`
+  - `:69` NEW: `ok(/let h = this\.ballY;/.test(view) && /this\.ballY = pool3dBallR\(s\.rev\);/.test(view) && …, "every ball is drawn about its revision's sim ball's centre (its radius over the cloth)");`
+  - Added: `pool3dBallR(6)` is poolRev 6's ball, `pool3dBallR(7)` is `poolBallRFor(7) × POOL3D_M`, `pool3dDrawR(7)` is it × 1.15; and the view scales every ball by `this.big = this.rd / RD`.
+  - The bounds loop OLD: every `POOL_BANK_V6` witness on `POOL_REV_ZONES` with `POOL3D_BALL_Y` / `POOL3D_DRAW_R` / `POOL3D_BALL_R` → NEW: every `POOL_BANK_V6` witness on poolRev 6 **and** every `POOL_BANK_V7` witness on poolRev 7, each with its own revision's `pool3dBallR(rev)` / `pool3dDrawR(rev)` (assertion `off > 2 || grow < 0.3` unchanged).
+  - `:115` OLD: ``ok(measured > 50000 && runs >= 60, `enough measured (${measured} ball placements over ${runs} runs)`);``
+  - `:115` NEW: ``ok(measured > 100000 && runs >= 118 && runs7 >= 59, `enough measured (${measured} ball placements over ${runs} runs, ${runs7} on poolRev 7)`);`` (**raised**)
+  - The finger round trip (`worstTap`) now runs at both ball heights (`pool3dToWorld(cam, x, y, by)`).
+  - The near-ball replay test uses poolRev 7's ball; its regex OLD `/const scale = replay \? 1 \/ POOL3D_DRAW : 1;/` → NEW `/const scale = \(replay \? 1 \/ POOL3D_DRAW : 1\) \* this\.big;/`.
+  - Labels: "poolRev 6 only" → "poolRev 6 and later only"; "supports poolRev 6 and not poolRev 5" → "supports poolRev 6 and 7 and not poolRev 5" (now also asserts it supports poolRev 7).
+- `scripts/fixtures/sports-demos.json`: the pool row re-recorded with `bun scripts/sports-demos-record.ts` (the demo must be today's dealt revision): OLD seed 1183340151, poolRev 6, score 150 → NEW seed 184392086, poolRev 7, score 160. The curling and racing rows are byte-identical.
+- `scripts/arcade-skill-bands/games.ts`: pool's `seedFor` OLD `poolBankV6SeedFor` → NEW `poolBankV7SeedFor`; `seedForRev` gains `rev === 6 ? poolBankV6SeedFor(n)` so poolRev 6's band runs keep their layouts.
+
+### Applied on the branch (not held; the brief and CLAUDE.md ask for them as appends or new files)
+
+- `scripts/arcade-self-replay-check.ts`: a new last entry `pool/v7` (appended at the end, after `pool/v6`; no entry moved).
+- `scripts/fixtures/replay-runs.json`: one poolRev 7 run (seed 1313370934, great bot, score 140) appended once; every stored run byte-identical.
+- New: `scripts/pool-v7-check.ts`, `scripts/fixtures/pool-v6-legacy.json` (40 poolRev 6 runs recorded at 056e7ab49 in a separate worktree by `scripts/pool-v6-legacy-record.ts`), `scripts/fixtures/pool-witness-v7.json`, `src/lib/duel/poolBankV7.server.ts`, and the deal pin `poolPreBigBall` in `DEAL_PINS`.
+
+### Not made
+
+- None. No edit was needed that would loosen a rule or hide a bug.

@@ -1,4 +1,4 @@
-# Cue Ball (`pool`, was Speed Pool; `poolRev` 6, `poolRev` 5, 4, 3, 2 and 1 for stored rounds)
+# Cue Ball (`pool`, was Speed Pool; `poolRev` 7, `poolRev` 6, 5, 4, 3, 2 and 1 for stored rounds)
 
 The Sports group (30 Oct 2026; shown as Cue Ball since 31 Oct). A full-width table, top down, 90 s since poolRev 4
 (120 s before): pot your seven, spots or stripes (the deal's set since poolRev 4; spots before), then the black. Sim `src/lib/arcade/pool.ts`, art `pool.renderer.ts`, stage `src/puzzles/pool.tsx`, plumbing
@@ -15,7 +15,38 @@ The Sports group (30 Oct 2026; shown as Cue Ball since 31 Oct). A full-width tab
 - Fouls −10: a stripe (or the black before the spots are down) hit first, or a stripe potted. Cue ball potted: 5 s off
   the clock and it comes back to a seeded spot. The black early ends the run with no black or speed points.
 
-## poolRev 6 (Dec 2026, the signed Sports redesign, gallery #715 round 3; what rooms deal)
+## poolRev 7 (19 Dec 2026, the gallery's bigger ball; what rooms deal)
+
+Joe's round-2 review of #764 asked for bigger balls and authorised a new stamp if the size is sim-side. It is: the
+gallery's ball is 3.4 cm on its 1.27 m cloth, where poolRev 6's 8 px ball on its 326 px cloth is 3.1 cm. poolRev 7 is
+poolRev 6 with **one change: the sim's ball radius is 2234 units (8.7266 px; poolRev 1–6: 2048, 8 px)**, the nearest
+1/256 px to the mockup's proportion (326 × 0.034 / 1.27 = 8.7276 px). It is used everywhere the sim reads a ball's size:
+ball-on-ball contacts (2R), the cushion bounce and the cue ball's return spot (`poolBallRUnits(rev)`,
+`poolBallRFor(rev)` in `src/lib/arcade/pool.ts`). The table, pockets, jaws, the layouts' spots (still placed at 8 px),
+input, clock, fouls by level (3 / 5 / 8 / 10), the zones and the parts (Your balls 140 + Black 10 + Pots in a row 30 +
+Position 20) are poolRev 6's.
+
+**Deal.** Rooms and practice deal poolRev 7 at every level from `POOL_BANK_V7` (`src/lib/duel/poolBankV7.server.ts`,
+`bun scripts/pool-bank-v6.ts --rev=7`; `--check` rebuilds it byte for byte): 59 of poolRev 6's 60 layouts, each re-proved
+with the bigger ball at a person's pace, its witness (`scripts/fixtures/pool-witness-v7.json`) scoring 200 at every
+level and on both sets through the server replay. Layout 1668979796 is left out: with the bigger ball the shot search
+finds no clear line for its opening shot (it found one at 8 px). The era pin `poolPreBigBall` deals poolRev 6 from
+`POOL_BANK_V6` exactly as before; `poolPreZones` still deals poolRev 5.
+
+**Art.** The 3D view draws each ball 15 % bigger than its revision's sim ball (`pool3dBallR(rev)`, `pool3dDrawR(rev)`),
+within 2 px of it (three-pool-check on every poolRev 6 and poolRev 7 witness); the 2D renderer, its HUD and the effects
+take the ball's size from the state's revision.
+
+**Proofs.** `pool-v7-check`: poolRev 6's 40 legacy runs (`scripts/fixtures/pool-v6-legacy.json`, recorded at
+056e7ab49 in a separate worktree by `scripts/pool-v6-legacy-record.ts`) replay exactly, positions included, and differ
+when read as poolRev 7; revisions 1–6 keep 2048; the radius is the nearest unit; a cue ball sent 17 px off a ball's centre hits it
+on poolRev 7 and misses it on poolRev 6 (a foul); every layout is clear at the bigger ball; the deal and the pins; every witness
+200 at every level and set; parts, fouls and zones are poolRev 6's; determinism. `pool-v6-check` keeps proving poolRev 6
+with its pin. arcade-standard-check's entry moved to poolRev 7 (every poolRev 7 witness 200 with four positions and no foul,
+every poolRev 6 witness still 200; its perfect runs are poolRev 7 witnesses);
+self-replay `pool/v7`; one poolRev 7 run in `scripts/fixtures/replay-runs.json`.
+
+## poolRev 6 (Dec 2026, the signed Sports redesign, gallery #715 round 3; dealt until 19 Dec 2026)
 
 Build notes, sheets, differences from the mockup and decisions: `docs/sports-build-dec-2026/pool.md`. poolRev 5's
 table, set, physics, input, rules, clock (90 s) and levels, with three changes. poolRev 1–5 play, score and replay

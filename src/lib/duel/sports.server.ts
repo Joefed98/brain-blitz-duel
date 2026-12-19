@@ -33,13 +33,14 @@ import { racingDealSeedV5Expert } from "./racingDealV5Expert.server";
 import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
-import { POOL_REV, POOL_REV_FIFTH, POOL_REV_V4 } from "@/lib/arcade/pool";
+import { POOL_REV, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
 import { CURLING_REV } from "@/lib/arcade/curling";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
 import { CURLING_LEVEL_BANKS_V5 } from "./curlingLevelBanksV5.server";
 import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
 import { POOL_BANK_V3 } from "./poolBankV3.server";
 import { POOL_BANK_V6 } from "./poolBankV6.server";
+import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
 import type { AlleyRollPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
 
@@ -201,9 +202,12 @@ export function generatePool(): PoolPuzzleData {
   // poolRev 6 (the signed Sports redesign, Dec 2026: fouls −5, position zones, Speed cut) deals its own re-proved bank
   // (poolBankV6.server.ts, pool-bank-v6.ts: every layout's witness 200 at every level). Checks written for poolRev 5
   // pin poolPreZones (poolRev 5 from poolRev 3's bank, exactly as before).
+  // poolRev 7 (19 Dec 2026: poolRev 6 with the gallery's bigger ball) deals its own re-proved bank (poolBankV7.server.ts,
+  // pool-bank-v6.ts --rev=7). Checks written for poolRev 6 pin poolPreBigBall (poolRev 6 from its bank, exactly as before).
   if (dealPinned("poolPreFifth")) return { type: "pool", seed: POOL_BANK_V3[arcadeSeed() % POOL_BANK_V3.length]!, poolRev: POOL_REV_V4 };
   if (dealPinned("poolPreZones")) return { type: "pool", seed: POOL_BANK_V3[arcadeSeed() % POOL_BANK_V3.length]!, poolRev: POOL_REV_FIFTH };
-  return { type: "pool", seed: POOL_BANK_V6[arcadeSeed() % POOL_BANK_V6.length]!, poolRev: POOL_REV };
+  if (dealPinned("poolPreBigBall")) return { type: "pool", seed: POOL_BANK_V6[arcadeSeed() % POOL_BANK_V6.length]!, poolRev: POOL_REV_ZONES };
+  return { type: "pool", seed: POOL_BANK_V7[arcadeSeed() % POOL_BANK_V7.length]!, poolRev: POOL_REV };
 }
 
 export function generateCurling(level?: string | null): CurlingPuzzleData {

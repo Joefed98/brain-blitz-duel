@@ -201,6 +201,7 @@ import { POOL_BANK } from "@/lib/duel/poolBank.server";
 import { POOL_BANK_V2 } from "@/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
 import { POOL_BANK_V6 } from "@/lib/duel/poolBankV6.server";
+import { POOL_BANK_V7 } from "@/lib/duel/poolBankV7.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
@@ -1466,6 +1467,9 @@ const GAMES: Game[] = [
   // Cue Ball poolRev 6 (Dec 2026, the signed Sports redesign: position zones, fouls −5, Speed cut), appended last: random
   // shots on poolRev 6's bank layouts.
   { key: "pool/v6", game: poolGameFor(6), seedFor: (n: number) => POOL_BANK_V6[n % POOL_BANK_V6.length]!, checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 6) },
+  // Cue Ball poolRev 7 (19 Dec 2026: poolRev 6 with the gallery's bigger ball), appended last: random shots on poolRev 7's
+  // bank layouts.
+  { key: "pool/v7", game: poolGameFor(7), seedFor: (n: number) => POOL_BANK_V7[n % POOL_BANK_V7.length]!, checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 7) },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

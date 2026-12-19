@@ -1,5 +1,6 @@
 /**
- * arcade-standard-check's entry for `pool` (see ./entry.ts): Cue Ball poolRev 6 (Dec 2026, the signed Sports redesign:
+ * arcade-standard-check's entry for `pool` (see ./entry.ts): Cue Ball poolRev 7 (19 Dec 2026: poolRev 6's rules and parts
+ * with the gallery's bigger ball; rooms deal poolBankV7, every layout's witness 200 at every level); poolRev 6 (Dec 2026, the signed Sports redesign:
  * fouls −5 at Normal, Speed cut and its 20 points to Position, 5 for each clean pot that leaves the cue ball in its
  * zone, all of it at 4; rooms deal poolBankV6, every layout's witness 200 at every level); poolRev 5 (22 Nov 2026, D6: poolRev 4's game with
  * Speed measured from the fifth of your seven, full by 60 s); poolRev 4 (3 Nov 2026: a seeded set, spots or
@@ -20,6 +21,7 @@ import { POOL_BANK } from "../../src/lib/duel/poolBank.server";
 import { POOL_BANK_V2 } from "../../src/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "../../src/lib/duel/poolBankV3.server";
 import { POOL_BANK_V6 } from "../../src/lib/duel/poolBankV6.server";
+import { POOL_BANK_V7 } from "../../src/lib/duel/poolBankV7.server";
 import { caseEntry, type StdCase, type StdEntry } from "./entry";
 
 const game = poolGameFor(POOL_REV);
@@ -30,6 +32,7 @@ const witnessV3 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v3.j
 const witnessV4 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v4.json", import.meta.url), "utf8")) as Record<string, string>;
 const witnessV5 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v5.json", import.meta.url), "utf8")) as Record<string, string>;
 const witnessV6 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v6.json", import.meta.url), "utf8")) as Record<string, string>;
+const witnessV7 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v7.json", import.meta.url), "utf8")) as Record<string, string>;
 const game4 = poolGameFor(4);
 // poolRev 5's lines (the D6 stamp, stored rounds since poolRev 6) on poolRev 5's own game.
 const game5 = poolGameFor(5);
@@ -64,7 +67,8 @@ const stdCase: StdCase = {
     ok(part(final({ spotsDown: 6, fifthAt: 600, black: 2 }, game5), "speed") === 0 && part(final({ spotsDown: 6, fifthAt: 600, black: 2 }, game5), "black") === 0, "pool: poolRev 5, the black too soon still pays neither black nor speed");
     ok(part(final({ spotsDown: 7, fifthAt: 600 }, game5), "black") === 0, "pool: poolRev 5, the black still only after all seven");
     // poolRev 6 (Dec 2026, the signed Sports redesign): Position in Speed's place, a foul −5 at Normal.
-    ok(POOL_REV === 6 && POOL_STD_SPEC.parts.map((p) => p.key).join(",") === "core,black,streak,position", "pool: poolRev 6's parts are Your balls, Black, Pots in a row and Position (Speed cut)");
+    // poolRev 7 (19 Dec 2026, the bigger ball): poolRev 6's parts and rules, so poolRev 6's lines below read on its game.
+    ok(POOL_REV === 7 && POOL_STD_SPEC.parts.map((p) => p.key).join(",") === "core,black,streak,position", "pool: poolRev 7's parts are Your balls, Black, Pots in a row and Position (poolRev 6's; Speed cut)");
     for (let n = 0; n <= 6; n++) ok(part(final({ spotsDown: 7, positions: n }), "position") === Math.min(20, 5 * n), `pool: poolRev 6, ${n} positions → ${Math.min(20, 5 * n)}`);
     ok(game.score(final({ spotsDown: 2, fouls: 1 })) === 51, "pool: poolRev 6, two of your balls and a foul score 56 − 5 = 51");
     ok(poolGameFor(6, undefined, "expert").score(final({ spotsDown: 2, fouls: 1, level: "expert" })) === 46 && poolGameFor(6, undefined, "easy").score(final({ spotsDown: 2, fouls: 1, level: "easy" })) === 53, "pool: poolRev 6, a foul costs 10 at Expert and 3 at Easy");
@@ -75,6 +79,12 @@ const stdCase: StdCase = {
       if (run.score === 200 && !run.flagged && run.fouls === 0 && (run.state.positions ?? 0) >= POOL_POSITION_FULL) v6++;
     }
     ok(v6 === POOL_BANK_V6.length, `pool: every poolRev 6 bank layout's witness clears it to 200 with four positions and no foul, through the server replay (${v6} of ${POOL_BANK_V6.length})`);
+    let v7 = 0;
+    for (const seed of POOL_BANK_V7) {
+      const run = replayPoolRun(seed, witnessV7[String(seed)] ?? "", 7);
+      if (run.score === 200 && !run.flagged && run.fouls === 0 && (run.state.positions ?? 0) >= POOL_POSITION_FULL && run.state.rev === 7) v7++;
+    }
+    ok(v7 === POOL_BANK_V7.length, `pool: every poolRev 7 bank layout's witness clears it to 200 with four positions and no foul, through the server replay (${v7} of ${POOL_BANK_V7.length})`);
     ok(poolRunTicksFor(POOL_REV) === 5400 && game.runTicks === 5400 && poolRunTicksFor(3) === 7200, "pool: poolRev 4 runs 90 s, poolRev 3 120 s");
     let v4 = 0;
     const sets = [0, 0];
@@ -141,10 +151,10 @@ export const entry: StdEntry = {
   ...base,
   perfect: async () => [
     ...(await base.perfect()),
-    ...POOL_BANK_V6.slice(0, 10).map((seed) => {
-      // poolRev 6: the perfect runs are poolRev 6's bank witnesses.
-      const run = replayPoolRun(seed, witnessV6[String(seed)] ?? "", POOL_REV);
-      return { label: `poolRev 6 bank layout ${seed}'s witness (server replay)`, score: run.flagged ? -1 : run.score, parts: Object.fromEntries((poolStdParts(run.state) ?? []).map((p) => [p.key, p.points])) };
+    ...POOL_BANK_V7.slice(0, 10).map((seed) => {
+      // poolRev 7: the perfect runs are poolRev 7's bank witnesses.
+      const run = replayPoolRun(seed, witnessV7[String(seed)] ?? "", POOL_REV);
+      return { label: `poolRev 7 bank layout ${seed}'s witness (server replay)`, score: run.flagged ? -1 : run.score, parts: Object.fromEntries((poolStdParts(run.state) ?? []).map((p) => [p.key, p.points])) };
     }),
   ],
 };

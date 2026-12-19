@@ -40,6 +40,7 @@ import {
   poolShownId,
   POOL_SET_SPOTS,
   POOL_BALL_R,
+  poolBallRFor,
   POOL_BAULK_Y,
   POOL_BLACK,
   POOL_CB,
@@ -105,12 +106,20 @@ export interface PoolAim {
 }
 
 const px = (u: number) => u / 256;
-const R = POOL_BALL_R;
 /**
  * A table ball's drawn radius (3 Nov 2026, display only): 1.5 px over the sim's POOL_BALL_R, inside the bounds
  * rule's 2 px, so the balls read larger without moving any hitbox (no stamp; collisions are POOL_BALL_R).
  */
 export const POOL_BALL_DRAW_R = POOL_BALL_R + 1.5;
+/** A revision's drawn ball radius: 1.5 px over its sim ball (poolRev 7's bigger ball, poolBallRFor, included). */
+export const poolBallDrawRFor = (rev?: number | null): number => poolBallRFor(rev) + 1.5;
+/**
+ * The ball being drawn (world px): the sim's radius and the drawn one for the state drawPool is drawing (poolRev 7's
+ * bigger ball; poolRev 1–6 POOL_BALL_R and POOL_BALL_DRAW_R, as before). Set for the length of a drawPool call only, as
+ * the look `L` is.
+ */
+let R: number = POOL_BALL_R;
+let DRAW_R: number = POOL_BALL_DRAW_R;
 
 /* ============================== Cached layers ============================== */
 
@@ -600,7 +609,7 @@ export function drawPoolBallAt(ctx: CanvasRenderingContext2D, id: number, x: num
   drawBall(ctx, id, x, y, r);
 }
 
-function drawBall(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, r = POOL_BALL_DRAW_R): void {
+function drawBall(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, r = DRAW_R): void {
   // Contact shadow.
   ctx.fillStyle = "rgba(0,0,0,0.35)";
   ctx.beginPath();
@@ -636,8 +645,11 @@ function drawBallSprite(ctx: CanvasRenderingContext2D, id: number, x: number, y:
 
 /* ================================ Aim ================================ */
 
-/** Where the aim's line first meets a ball (ghost ball centre) or a cushion. Geometry only (poolRev 6's 3D view too). */
-export function aimHit(balls: readonly PoolBall[], cx: number, cy: number, ux: number, uy: number): { x: number; y: number; ball: PoolBall | null } {
+/**
+ * Where the aim's line first meets a ball (ghost ball centre) or a cushion. Geometry only (poolRev 6's 3D view too);
+ * `R` the sim ball's radius (world px; poolBallRFor(rev), the 2D view's own while it draws).
+ */
+export function aimHit(balls: readonly PoolBall[], cx: number, cy: number, ux: number, uy: number, R: number = POOL_BALL_R): { x: number; y: number; ball: PoolBall | null } {
   let best = Infinity;
   let ball: PoolBall | null = null;
   const D = 2 * R;
@@ -672,7 +684,7 @@ function drawAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim): voi
   const uy = aim.dy / l;
   const cx = px(cue.x);
   const cy = px(cue.y);
-  const hit = aimHit(s.balls, cx, cy, ux, uy);
+  const hit = aimHit(s.balls, cx, cy, ux, uy, R);
   const side = poolAimSide(aim, s.rev);
   ctx.save();
   ctx.lineCap = "round";
@@ -704,7 +716,7 @@ function drawAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim): voi
     const ny = (by - hit.y) / (2 * R);
     // The object ball's line (along the line of centres), short; Easy runs it on to the cushion it heads for, Hard
     // shows less of it.
-    const objLen = preview === "long" ? poolCushionBounce(bx, by, nx, ny).d : reach * (preview === "short" ? POOL_SHORT_OBJECT : 0.6);
+    const objLen = preview === "long" ? poolCushionBounce(bx, by, nx, ny, R).d : reach * (preview === "short" ? POOL_SHORT_OBJECT : 0.6);
     ctx.strokeStyle = "rgba(255,255,255,0.85)";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -759,7 +771,7 @@ export function poolAimSide(aim: Pick<PoolAim, "spinX">, rev: number): number {
 }
 
 /** Where a path from (x, y) along (ux, uy) meets a cushion line (world px), and the plain reflected direction there. */
-export function poolCushionBounce(x: number, y: number, ux: number, uy: number): { x: number; y: number; rx: number; ry: number; d: number } {
+export function poolCushionBounce(x: number, y: number, ux: number, uy: number, R: number = POOL_BALL_R): { x: number; y: number; rx: number; ry: number; d: number } {
   const tx = ux > 0 ? (POOL_CR - R - x) / ux : ux < 0 ? (POOL_CL + R - x) / ux : Infinity;
   const ty = uy > 0 ? (POOL_CB - R - y) / uy : uy < 0 ? (POOL_CT + R - y) / uy : Infinity;
   const d = Math.min(tx, ty);
@@ -772,7 +784,7 @@ export function poolCushionBounce(x: number, y: number, ux: number, uy: number):
  * cushion is the aim's own (already drawn).
  */
 function drawSideBend(ctx: CanvasRenderingContext2D, x: number, y: number, ux: number, uy: number, side: number, rev: number, reach: number, fromCue = false): void {
-  const b = poolCushionBounce(x, y, ux, uy);
+  const b = poolCushionBounce(x, y, ux, uy, R);
   if (!Number.isFinite(b.d) || b.d > 260) return;
   const bent = poolSideBend(b.rx, b.ry, side, rev);
   const bl = Math.hypot(bent.vx, bent.vy) || 1;
@@ -942,7 +954,7 @@ function drawDropping(ctx: CanvasRenderingContext2D, s: PoolState): void {
     const ease = 1 - (1 - roll) * (1 - roll);
     const x = px(b.x) + (p.x - px(b.x)) * ease;
     const y = px(b.y) + (p.y - px(b.y)) * ease;
-    const r = POOL_BALL_DRAW_R * (1 - 0.55 * t);
+    const r = DRAW_R * (1 - 0.55 * t);
     ctx.save();
     // Keep the sinking ball inside the hole once it reaches the mouth (it falls below the cloth, not over the rail).
     if (roll >= 1) {
@@ -951,7 +963,7 @@ function drawDropping(ctx: CanvasRenderingContext2D, s: PoolState): void {
       ctx.clip();
     }
     ctx.globalAlpha = 1 - 0.35 * t;
-    drawBallSprite(ctx, poolShownId(b.id, s.set ?? POOL_SET_SPOTS), x, y, r, POOL_BALL_DRAW_R);
+    drawBallSprite(ctx, poolShownId(b.id, s.set ?? POOL_SET_SPOTS), x, y, r, DRAW_R);
     ctx.globalAlpha = 1;
     ctx.fillStyle = `rgba(0,0,0,${(0.85 * t).toFixed(3)})`;
     ctx.beginPath();
@@ -1096,7 +1108,7 @@ function drawContactFlash(ctx: CanvasRenderingContext2D, s: PoolState): void {
       // The rim on the side facing the contact.
       const face = Math.atan2(c.y - px(b.y), c.x - px(b.x));
       ctx.beginPath();
-      ctx.arc(px(b.x), px(b.y), POOL_BALL_DRAW_R + 0.3, face - 1.1, face + 1.1);
+      ctx.arc(px(b.x), px(b.y), DRAW_R + 0.3, face - 1.1, face + 1.1);
       ctx.stroke();
     }
   }
@@ -1137,13 +1149,13 @@ function drawFoulGlow(ctx: CanvasRenderingContext2D, s: PoolState, cx: number, c
   if (fade <= 0) return;
   ctx.save();
   ctx.globalAlpha = fade;
-  const g = ctx.createRadialGradient(cx, cy, POOL_BALL_DRAW_R - 0.5, cx, cy, POOL_BALL_DRAW_R + 6);
+  const g = ctx.createRadialGradient(cx, cy, DRAW_R - 0.5, cx, cy, DRAW_R + 6);
   g.addColorStop(0, "rgba(232,56,64,0.6)");
   g.addColorStop(1, "rgba(232,56,64,0)");
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(cx, cy, POOL_BALL_DRAW_R + 6, 0, Math.PI * 2);
-  ctx.arc(cx, cy, POOL_BALL_DRAW_R - 0.5, 0, Math.PI * 2, true);
+  ctx.arc(cx, cy, DRAW_R + 6, 0, Math.PI * 2);
+  ctx.arc(cx, cy, DRAW_R - 0.5, 0, Math.PI * 2, true);
   ctx.fill();
   ctx.restore();
 }
@@ -1162,7 +1174,7 @@ function drawFoul(ctx: CanvasRenderingContext2D, s: PoolState): void {
   ctx.strokeStyle = "rgba(255,92,96,0.95)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, POOL_BALL_DRAW_R + 1.5, 0, Math.PI * 2);
+  ctx.arc(cx, cy, DRAW_R + 1.5, 0, Math.PI * 2);
   ctx.stroke();
   // The label: a red pill beside the ball (it rises 4 px as it arrives, still under reduced motion).
   const rise = stillFx() ? 0 : 4 * Math.max(0, 1 - lab.age / 8);
@@ -1256,8 +1268,8 @@ export function poolBlackStatus(s: Pick<PoolState, "spotsDown" | "black" | "leve
 
 /** The lock badge beside a dimmed black: a small padlock on a dark disc, up and right of the ball (inside 16 px). */
 function drawBlackLock(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  const bx = x + POOL_BALL_DRAW_R * 0.85;
-  const by = y - POOL_BALL_DRAW_R * 0.85;
+  const bx = x + DRAW_R * 0.85;
+  const by = y - DRAW_R * 0.85;
   ctx.save();
   ctx.fillStyle = "rgba(12,9,6,0.9)";
   ctx.beginPath();
@@ -1283,7 +1295,7 @@ function drawBlackOpen(ctx: CanvasRenderingContext2D, x: number, y: number): voi
   ctx.strokeStyle = "rgba(242,199,92,0.95)";
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.arc(x, y, POOL_BALL_DRAW_R + 2.2, 0, Math.PI * 2);
+  ctx.arc(x, y, DRAW_R + 2.2, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }
@@ -1447,12 +1459,17 @@ export function drawPoolFinish(ctx: CanvasRenderingContext2D, s: PoolState, turn
 export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, turned = false, look: GameLook = NO_LOOK, dim?: (id: number) => number): void {
   L = look;
   dimmed = dim ?? null;
+  // poolRev 7: its bigger ball (the sim's radius and 1.5 px over it); poolRev 1–6 as before.
+  R = poolBallRFor(s.rev);
+  DRAW_R = poolBallDrawRFor(s.rev);
   try {
     drawPoolLooked(ctx, s, aim, turned);
   } finally {
     L = NO_LOOK;
     numberTurn = 0;
     dimmed = null;
+    R = POOL_BALL_R;
+    DRAW_R = POOL_BALL_DRAW_R;
   }
 }
 
@@ -1500,7 +1517,7 @@ export function drawPoolZoneBall(ctx: CanvasRenderingContext2D, x: number, y: nu
   ctx.strokeStyle = "rgba(242,199,92,0.9)";
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.arc(x, y, POOL_BALL_DRAW_R + 2.5, 0, Math.PI * 2);
+  ctx.arc(x, y, DRAW_R + 2.5, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }

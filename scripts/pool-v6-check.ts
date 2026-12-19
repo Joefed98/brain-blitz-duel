@@ -1,6 +1,7 @@
 /**
  * pool-v6-check (the signed Sports redesign, gallery #715, Dec 2026; docs/arcade-standard/pool.md "poolRev 6"):
- * Cue Ball poolRev 6, and that every older stamp is untouched.
+ * Cue Ball poolRev 6, and that every older stamp is untouched. Since 19 Dec 2026 rooms deal poolRev 7 (pool-v7-check);
+ * this check proves poolRev 6 as it was dealt (its deal with poolPreBigBall pinned, its bank and witnesses on poolRev 6).
  *
  *  - legacy identity: 40 poolRev 5 runs recorded from main's code before poolRev 6 (scripts/fixtures/pool-v5-legacy.json,
  *    scripts/pool-v5-legacy-record.ts: 16 at Normal and 8 at each other level, oracle clearances and seeded wild shots)
@@ -97,15 +98,20 @@ console.log("2. The deal: poolRev 6 from its bank at every level; poolPreZones d
 {
   const bank6 = new Set(POOL_BANK_V6);
   const bank3 = new Set(POOL_BANK_V3);
-  ok(POOL_REV === POOL_REV_ZONES && POOL_REV === 6, "the dealt revision is poolRev 6");
+  ok(POOL_REV_ZONES === 6 && POOL_REV === 7, "poolRev 6 is dealt with poolPreBigBall pinned (rooms deal poolRev 7 since 19 Dec 2026: pool-v7-check)");
   ok(POOL_BANK_V6.length === 60 && POOL_BANK_V6.every((s) => bank3.has(s)), `the bank is poolRev 3's layouts re-proved (${POOL_BANK_V6.length})`);
-  for (const lv of LEVELS) {
-    let good = 0;
-    for (let i = 0; i < 80; i++) {
-      const p = generatePuzzle("pool", lv ? { level: lv } : {}) as { type: string; seed: number; poolRev?: number; level?: string };
-      if (p.type === "pool" && p.poolRev === 6 && bank6.has(p.seed) && (p.level ?? null) === lv) good++;
+  setDealPin("poolPreBigBall", true);
+  try {
+    for (const lv of LEVELS) {
+      let good = 0;
+      for (let i = 0; i < 80; i++) {
+        const p = generatePuzzle("pool", lv ? { level: lv } : {}) as { type: string; seed: number; poolRev?: number; level?: string };
+        if (p.type === "pool" && p.poolRev === 6 && bank6.has(p.seed) && (p.level ?? null) === lv) good++;
+      }
+      ok(good === 80, `${levelName(lv)}: 80 of 80 deals are poolRev 6 bank layouts stamped at the level (${good})`);
     }
-    ok(good === 80, `${levelName(lv)}: 80 of 80 deals are poolRev 6 bank layouts stamped at the level (${good})`);
+  } finally {
+    setDealPin("poolPreBigBall", false);
   }
   setDealPin("poolPreZones", true);
   try {
@@ -134,14 +140,14 @@ console.log("3. Every dealt layout reaches 200 at every level and on both sets t
       ok(false, `seed ${seed}: no witness`);
       continue;
     }
-    const st = replayPoolRun(seed, raw, POOL_REV, undefined);
+    const st = replayPoolRun(seed, raw, POOL_REV_ZONES, undefined);
     if (st.score === 200 && !st.flagged) stored++;
     const shots = decodeSportsRun(raw, 99999).events.map((e) => ({ a: e.a ?? 0, b: e.b ?? 0, c: e.c ?? 0, d: e.d ?? 0 }));
     for (const lv of LEVELS)
       for (const set of [POOL_SET_SPOTS, POOL_SET_STRIPES]) {
         total++;
         const run = playV6(seed, shots, lv, set);
-        const res = replayPoolRun(seed, run.raw, POOL_REV, lv ?? undefined);
+        const res = replayPoolRun(seed, run.raw, POOL_REV_ZONES, lv ?? undefined);
         const parts = poolStdParts(res.state);
         const allFull = !!parts && parts.every((p) => p.points === p.max);
         if (res.score === 200 && !res.flagged && allFull && res.state.fouls === 0) full++;
@@ -230,8 +236,8 @@ console.log("7. Determinism: random shots replay to the live score and the same 
     const seed = POOL_BANK_V6[(i * 11) % POOL_BANK_V6.length]!;
     const lv = (LEVELS as readonly (string | null)[])[i % 4]!;
     const r1 = randomRun(seed, 900 + i, lv);
-    const a = replayPoolRun(seed, r1.raw, POOL_REV, lv ?? undefined);
-    const b = replayPoolRun(seed, r1.raw, POOL_REV, lv ?? undefined);
+    const a = replayPoolRun(seed, r1.raw, POOL_REV_ZONES, lv ?? undefined);
+    const b = replayPoolRun(seed, r1.raw, POOL_REV_ZONES, lv ?? undefined);
     if (a.score === r1.score && b.score === r1.score && !a.flagged && JSON.stringify(a.checkpoints) === JSON.stringify(b.checkpoints)) same++;
   }
   ok(same === 16, `16 of 16 random runs (${same})`);
@@ -239,7 +245,7 @@ console.log("7. Determinism: random shots replay to the live score and the same 
 
 /** A run of seeded random shots (a person's pace), its raw answer, live score and end state. */
 function randomRun(seed: number, salt: number, level: string | null): { raw: string; score: number; state: PoolState } {
-  const game = poolGameFor(POOL_REV, undefined, level);
+  const game = poolGameFor(POOL_REV_ZONES, undefined, level);
   let s = game.init(seed);
   let r = (seed ^ (salt * 2654435761)) >>> 0;
   const rnd = () => {

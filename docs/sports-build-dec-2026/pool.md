@@ -1,8 +1,9 @@
 # Cue Ball: the signed Sports redesign (gallery #715 round 3), built Dec 2026
 
 Branch `claude/affectionate-davinci-bqok2k` (after Curl Champ and Crazy Golf). Rules, parts and proofs in full:
-`docs/arcade-standard/pool.md` "poolRev 6". Check lines held for Joe: `docs/sports-build-dec-2026/check-lines.md`
-"Cue Ball (poolRev 6)".
+`docs/arcade-standard/pool.md` "poolRev 7" and "poolRev 6". Check lines (all applied with Joe's approval):
+`docs/sports-build-dec-2026/check-lines.md` "Cue Ball (poolRev 6)" and "Cue Ball poolRev 7". Since 19 Dec 2026 rooms
+deal **poolRev 7**, poolRev 6 with the gallery's bigger ball ("poolRev 7" below); everything else here holds for both.
 
 ## What was built
 
@@ -83,7 +84,7 @@ self-replay `pool/v6`.
 
 ## Sheets (`screenshots/sports-build-dec-2026/pool/`)
 
-Each at 390×844 and 375×667, the signed mockup (`/home/user/gallery715`, #715 round 3; the foul from round 2) beside
+Re-shot on poolRev 7 (19 Dec 2026). Each at 390×844 and 375×667, the signed mockup (`/home/user/gallery715`, #715 round 3; the foul from round 2) beside
 the 3D view and the 2D fallback. Captured with `scripts/shots/pool-v6-shots.ts` (dev warp to the scene; the bursts on
 Playwright's virtual clock, one 200 ms step a frame, so the 3D view's slow software GL keeps the round's timing).
 
@@ -99,11 +100,14 @@ Playwright's virtual clock, one 200 ms step a frame, so the 3D view's slow softw
 
 ## Every difference from the mockup
 
-1. **Ball size (3D)**: the build's balls are smaller on screen than the mockup's: at the mockup's cue ball's place the
-   build draws a ball about 9.5 px in radius at 390×844 (the mockup's about 10.5) and about 8.1 px at 375×667 (the
-   mockup's about 9.8). About 9 points of it are the mockup's own ball: 3.4 cm on its 1.27 m cloth, where the sim's
-   8 px ball on its 326 px cloth is 3.1 cm (the mockup's note calls its ball "the sim's size, unchanged"); the rest is
-   the framing (item 2). Drawn 15 % bigger than the sim's, as signed (decision R2-2).
+1. **Ball size (3D)**: since poolRev 7 the sim's ball is the mockup's (3.4 cm on the 1.27 m cloth), drawn 15 % bigger,
+   as signed. On screen it is still a little smaller than the mockup's, from the framing (item 2). Measured on the aim
+   sheets: at 390×844, where the build's cue ball sits almost where the mockup's does (CSS (225, 528) against
+   (229, 521)), the build's is about 10.2 px in radius and the mockup's about 11.0 (−7 %; poolRev 6's was about 9.5);
+   at 375×667 the camera puts the mockup's cue ball spot at a ball of 8.8 px (the mockup's about 9.5, −7 %; poolRev
+   6's 8.1), height-limited by the arena slot (item 2). A wider lens shrinks the far balls more than it grows the near
+   ones (FOV 28°, 33° and 40° tried: 8.90 / 10.28, 8.99 / 10.16 and 9.12 / 10.00 px at 375 / 390), so the lens stays
+   24°.
 2. **3D framing**: the table runs down to the power bar at both sizes. At 390×844 the width limits it: the build keeps
    a ball in a near corner pocket's jaws on the screen, where the mockup lets its near pockets run half off the sides,
    so the build's cloth is about 79 % of the screen across at the side pockets (the mockup's about 84 %) and a strip of
@@ -130,8 +134,11 @@ Playwright's virtual clock, one 200 ms step a frame, so the 3D view's slow softw
 10. **Header**: today's shared header (an underline before the score, the green bar); the mockup's is PR #760's.
 11. **The zone and POSITION!** have no round-3 mockup frame (the signature was signed in words): a gold disc and ring on
     the cloth and a gold ring on its ball.
-12. Juice words and chips move to stay whole and off the balls (a chip moves down the table, RUN BANKED up, a word in
-    from the edge), so they are not always at the mockup's exact place.
+12. Chips move to stay whole and off the balls (a chip moves down the table, RUN BANKED up) and juice words move in
+    from the table's edge, so they are not always at the mockup's exact place. **The juice words (POT!, n IN A ROW!,
+    POSITION!) do not dodge balls**: on the 390×844 position sheet (3D) POSITION! sits over a ball beside the cue ball
+    for its second and a half. Seen on the poolRev 7 sheets, unchanged from poolRev 6 (the same code); not fixed here
+    (the brief was the ball size): left for Joe.
 13. **HUD chips at 375×667**: the set chip and SHOT chip are drawn in the world box's scale (271 px wide at 375×667),
     so they are smaller than the mockup's full-size chips there (unchanged by the round-2 fixes).
 14. **The 3D cue**: drawn while aiming at the mockup's size and place (behind the cue ball along the aim, pulled back
@@ -184,7 +191,7 @@ Playwright's virtual clock, one 200 ms step a frame, so the 3D view's slow softw
   chip) and the near cushions' backs above the slot's foot (no ball under the controls); where the table is then
   shorter than the slot it slides down so the near rail's outer edge meets the slot's foot: no band of floor or rail
   under it. The replay camera starts from it as before (its fov eases 33° → 44°).
-- **R2-2. No poolRev 7**: the balls are bigger through the camera only, at the signed 15 % over the sim's ball (still
+- **R2-2. No poolRev 7** (superseded the same day: Joe asked for the bigger ball, "poolRev 7" below): the balls are bigger through the camera only, at the signed 15 % over the sim's ball (still
   inside the 2 px bounds rule: three-pool-check, worst 1.33 px). At the middle of the table a ball is drawn about 4–5 %
   bigger than before (390×844: 8.38 → 8.75 px radius; 375×667: 7.27 → 7.63 px); near the player's end the view now
   shows the cloth wider than before. Matching the mockup's ball fully would need the sim's ball itself bigger (8 → about
@@ -219,6 +226,62 @@ Playwright's virtual clock, one 200 ms step a frame, so the 3D view's slow softw
 
 arcade-play-check, bottom-clearance-check and arcade-device-bottom-check ran before R2-4 (a 2D overlay word's floor on
 the win; they measure the play screen's layout and frame time, which it does not touch); the rest ran after it.
+
+## poolRev 7 (19 Dec 2026, Joe's round-2 review: "the balls are bigger")
+
+Joe: "the balls are bigger. Look only unless sizes are sim-side; if so, new poolRev stamp, every deal to 200, older
+stamps replay exactly, art within 2 px of the bounds." The gap is sim-side (R2-2): the gallery's ball is 3.4 cm on its
+1.27 m cloth, the sim's 8 px on its 326 px cloth is 3.1 cm. So **poolRev 7 = poolRev 6 with the sim ball at the
+gallery's proportion**; fouls by level, zones, parts 140 / 10 / 30 / 20, clock, input and table unchanged.
+
+- **The size: 2234 units = 8.7266 px** (poolRev 1–6: 2048 = 8 px). The target is 326 × 0.034 / 1.27 = 8.7276 px; the
+  sim's positions and radii are integers in 1/256 px, so 2234 is the nearest value it can hold exactly (2235 would be
+  8.7305). Contacts (2R), the cushion bounce and the cue ball's return spot use it (`poolBallRUnits(rev)`); the
+  layouts keep their 8 px placing (the deal is not regenerated).
+- **Bank: 59 layouts** (`poolBankV7.server.ts`, `bun scripts/pool-bank-v6.ts --rev=7`, `--check` rebuilds it byte for
+  byte; the poolRev 6 bank also still rebuilds byte for byte). Of poolRev 6's 60 layouts, 1668979796 is left out: at the
+  bigger ball the shot search finds no clear line for its opening shot (it found only one at 8 px). A wider search
+  budget (30000) and an 8 px-line fallback were tried for it and failed; both were taken out again, so the poolRev 6
+  output is unchanged. Every other layout's witness scores 200 at every level and on both sets through the server
+  replay, with at least four positions.
+- **Era pin `poolPreBigBall`** deals poolRev 6 from its bank exactly as before (`poolPreZones` still deals poolRev 5).
+- **Legacy**: 40 poolRev 6 runs (16 Normal, 8 each at Easy, Hard and Expert; scores spread, positions held) recorded
+  at 056e7ab49 in a separate worktree (`scripts/pool-v6-legacy-record.ts` → `scripts/fixtures/pool-v6-legacy.json`)
+  replay to their stored scores and positions; read as poolRev 7 they do not.
+- **Art**: each view takes the ball from the state's revision: the 3D view's ball height, drawn radius (sim × 1.15) and
+  mesh scale (`pool3dBallR`, `pool3dDrawR`), the 2D renderer's ball, aim line and cushion bend, the effects' contact
+  gap and jaw reach, and the HUD's clear bands. The 3D camera fit uses the poolRev 7 ball; its pose is unchanged (to 3
+  decimals). The reveal's summary table (`poolSummary.renderer.ts`) keeps the 8 px ball (a still picture, not play).
+- **On screen**: item 1 of the differences (390×844: 10.2 px against the mockup's 11.0; 375×667: 8.8 against 9.5).
+
+### poolRev 7 checks (19 Dec 2026, run locally on the final tree)
+
+| Check | Result |
+| --- | --- |
+| pool-v7-check (new) | PASS 34 of 34; repeat-check 10 of 10 |
+| pool-v6-check | PASS 33 of 33; repeat-check 10 of 10 |
+| three-pool-check | PASS 70511 (1,299,850 ball placements on every poolRev 6 and poolRev 7 witness; worst 1.45 px; every ball at least 0.90 px bigger a side); repeat-check 10 of 10 |
+| pool-check | PASS 430 |
+| pool-levels-check | PASS 50 |
+| pool-overhaul-check | PASS 30 |
+| arcade-standard-check | PASS 7368 |
+| d6-normal-stamps-check | 13 of 141 fail, the same 13 as main (Free Cell, TriPeaks); pool's line passes |
+| sports-demos-check | PASS 29 (pool row re-recorded) |
+| arcade-self-replay-check | PASS (pool, pool/v3, v4, v5, v6 and v7 entries 40 of 40 each; 374 entries) |
+| arcade-play-check pool (`--url`) | PASS (frame 16.7 ms) |
+| bottom-clearance-check pool (`--url`) | PASS (the same three notes: the power row ends 18 px into the 34 px home-bar zone) |
+| arcade-device-bottom-check pool (`--url`) | PASS, all 6 configurations |
+| arcade-fx-check | PASS 203385 |
+| reveal-score-check | PASS (1617 stored rows) |
+| standard-live-check | PASS |
+| arcade-score-bands-check | PASS 31821 |
+| arcade-help-bands-check | PASS 380 |
+| game-guide-check | PASS 366 |
+| design-lint-check | PASS |
+| d6-legacy-check | PASS 900 |
+| replay-check | 19 of 14973 fail, the same 19 games as at 056e7ab49 (19 of 14949; none is pool) |
+| ci-shards-check | PASS 3205 |
+| tsc --noEmit | PASS |
 
 ## Checks run locally, round 1 (on this branch; "main" = /home/user/mainwt at bf811eed)
 

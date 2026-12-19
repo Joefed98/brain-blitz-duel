@@ -61,7 +61,7 @@ export const PRACTICE_STAMPS = {
   "pinball": "pinRev=10 puzzleScoreRev=3 speedPar=1",
   "pipes": "pipesRev=5 puzzleScoreRev=3 speedPar=1",
   "pokersquares": "pokerSquaresRev=2 puzzleScoreRev=3 speedPar=1",
-  "pool": "poolRev=6 puzzleScoreRev=3 speedPar=1",
+  "pool": "poolRev=7 puzzleScoreRev=3 speedPar=1",
   "push": "patternTimingRev=1 pushRev=4 puzzleScoreRev=3 speedPar=1",
   "pyramid": "puzzleScoreRev=3 pyramidRev=5 speedPar=1",
   "racing": "puzzleScoreRev=3 racingRev=5 speedPar=1",

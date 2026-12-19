@@ -1164,3 +1164,11 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   `src/lib/three/games/pool3d.ts` (table tilted 30°, balls drawn 15 % bigger within 2 px of the sim's; off by default,
   `?3d=pool`), 2D fallback `poolV6.renderer.ts` with the same HUD, aim line to a ghost ball, foul chip, slow-motion
   last-shot replay and loss dimming.
+- **Cue Ball** `poolRev 7` (19 Dec 2026, Joe's round-2 review of #764: "the balls are bigger";
+  `docs/arcade-standard/pool.md` "poolRev 7", build notes `docs/sports-build-dec-2026/pool.md` "poolRev 7"): poolRev 6
+  with the gallery's ball, the sim's ball radius 2234 units (8.7266 px, was 2048 = 8 px; the mockup's 3.4 cm on its
+  1.27 m cloth over the 326 px cloth); contacts, cushions and the cue ball's return use it, everything else is poolRev
+  6's. Bank `poolBankV7.server.ts` (59 of poolRev 6's 60 layouts re-proved; 1668979796 has no clear opening at the
+  bigger ball), every dealt deal 200 through the server's replay at every level and set; poolRev 1–6 replay exactly
+  (`scripts/fixtures/pool-v6-legacy.json`, recorded at 056e7ab49); era pin `poolPreBigBall`; check `pool-v7-check`. The
+  3D view draws each revision's ball 15 % bigger, within 2 px of it (three-pool-check on both revisions).

@@ -119,6 +119,7 @@ import { encodePoolRun, replayPoolRun } from "../../src/lib/duel/pool";
 import { poolBankV2SeedFor } from "../../src/lib/duel/poolBankV2.server";
 import { poolBankV3SeedFor } from "../../src/lib/duel/poolBankV3.server";
 import { poolBankV6SeedFor } from "../../src/lib/duel/poolBankV6.server";
+import { poolBankV7SeedFor } from "../../src/lib/duel/poolBankV7.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "../../src/lib/arcade/curling";
 import { encodeCurlingRun, replayCurlingRun } from "../../src/lib/duel/curling";
 import { curlingBankSeedFor } from "../../src/lib/duel/curlingBank.server";
@@ -417,10 +418,10 @@ export const GAMES: GameSpec[] = [
   {
     type: "pool",
     live: POOL_REV,
-    // poolRev 6 (the signed Sports redesign, Dec 2026) deals its own re-proved bank (poolRev 3's layouts with Position).
-    seedFor: poolBankV6SeedFor,
-    // poolRev 2, 3, 4 and 5 measure on their own banks' layouts.
-    seedForRev: (n, rev) => (rev === 2 ? poolBankV2SeedFor(n) : rev === 3 || rev === 4 || rev === 5 ? poolBankV3SeedFor(n) : undefined),
+    // poolRev 7 (19 Dec 2026, the gallery's bigger ball) deals its own re-proved bank (poolRev 3's layouts, 59 of 60).
+    seedFor: poolBankV7SeedFor,
+    // poolRev 2, 3, 4, 5 and 6 measure on their own banks' layouts.
+    seedForRev: (n, rev) => (rev === 2 ? poolBankV2SeedFor(n) : rev === 3 || rev === 4 || rev === 5 ? poolBankV3SeedFor(n) : rev === 6 ? poolBankV6SeedFor(n) : undefined),
     gameFor: (rev) => poolGameFor(rev),
     // The level (stage 3): the dealt puzzle's level rides on the state, so the bot sees its preview and fouls cost its level's.
     gameForPuzzle: (puzzle) => poolGameForPuzzle(puzzle),

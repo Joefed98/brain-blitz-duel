@@ -1,8 +1,9 @@
 /**
- * Review shots of Cue Ball poolRev 6 (the signed Sports redesign, gallery #715 round 3, Dec 2026; a design tool, not a
- * check). A practice round at each size, in 3D (the 3D switch on through `window.__DUELZ_3D__`, the full tier) and in
- * 2D (the fallback), warped (src/lib/arcade/devWarp.ts, development only) into the dealt layout's proven witness run
- * (scripts/fixtures/pool-witness-v6.json, played at a person's pace as scripts/pool-bank-v6.ts plays it):
+ * Review shots of Cue Ball poolRev 6 and later (the signed Sports redesign, gallery #715 round 3, Dec 2026; a design tool,
+ * not a check), on the stamp rooms deal (POOL_REV: poolRev 7 since 19 Dec 2026). A practice round at each size, in 3D (the
+ * 3D switch on through `window.__DUELZ_3D__`, the full tier) and in 2D (the fallback), warped (src/lib/arcade/devWarp.ts,
+ * development only) into the dealt layout's proven witness run (scripts/fixtures/pool-witness-v<POOL_REV>.json, played at
+ * a person's pace as scripts/pool-bank-v6.ts plays it):
  *
  *   intro      the round's intro before Ready (the level's line);
  *   aim        aiming the witness's first shot from the third on that is played up the table from below the far quarter, clear of the side cushions (as
@@ -23,7 +24,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright";
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
-import { POOL_AIM, POOL_BLACK, POOL_CUE, POOL_INPUT_SHOT, POOL_MID_Y, poolIsSpot, POOL_REV_ZONES, poolGameFor, poolIsStripe, type PoolState } from "../../src/lib/arcade/pool";
+import { POOL_AIM, POOL_BLACK, POOL_CUE, POOL_INPUT_SHOT, POOL_MID_Y, poolIsSpot, POOL_REV, poolGameFor, poolIsStripe, type PoolState } from "../../src/lib/arcade/pool";
 import { decodeSportsRun } from "../../src/lib/arcade/sportsKit";
 import { POOL_HUMAN_WAIT } from "../pool-bank-v6";
 
@@ -35,7 +36,7 @@ const MODES = (opt("modes") ?? "3d,2d").split(",");
 const LEVEL = (opt("level") ?? "normal") as "easy" | "normal" | "hard" | "expert";
 const SCENES = (opt("scenes") ?? "intro,aim,foul,pos,win,loss").split(",");
 mkdirSync(OUT, { recursive: true });
-const WITNESS = JSON.parse(readFileSync("scripts/fixtures/pool-witness-v6.json", "utf8")) as Record<string, string>;
+const WITNESS = JSON.parse(readFileSync(`scripts/fixtures/pool-witness-v${POOL_REV}.json`, "utf8")) as Record<string, string>;
 
 interface Deal {
   seed: number;
@@ -54,7 +55,7 @@ function fromWire(node: unknown): unknown {
 function findDeal(node: unknown): Deal | null {
   if (!node || typeof node !== "object") return null;
   const o = node as Record<string, unknown>;
-  if (o.type === "pool" && o.poolRev === POOL_REV_ZONES && typeof o.seed === "number") return { seed: o.seed };
+  if (o.type === "pool" && o.poolRev === POOL_REV && typeof o.seed === "number") return { seed: o.seed };
   for (const v of Object.values(o)) {
     const d = findDeal(v);
     if (d) return d;
@@ -67,7 +68,7 @@ type Kind = "witness" | "foul" | "loss";
 /** The witness on the deal (or a foul at its third shot, or a run that stops shooting after four), with its marks. */
 function runOf(deal: Deal, kind: Kind) {
   const level = LEVEL === "normal" ? null : LEVEL;
-  const game = poolGameFor(POOL_REV_ZONES, undefined, level);
+  const game = poolGameFor(POOL_REV, undefined, level);
   const raw = WITNESS[String(deal.seed)];
   if (!raw) throw new Error(`no witness for ${deal.seed}`);
   const shots = decodeSportsRun(raw, 99999).events;
@@ -144,7 +145,7 @@ async function open(w: number, h: number, mode: string, warpOf: (deal: Deal) => 
   const ready = page.getByRole("button", { name: /^Ready/ }).first();
   await ready.waitFor({ timeout: 300_000 });
   for (let i = 0; i < 300 && !deal; i++) await page.waitForTimeout(100);
-  if (!deal) throw new Error("no poolRev 6 deal read from the practice round");
+  if (!deal) throw new Error(`no poolRev ${POOL_REV} deal read from the practice round`);
   const warp = warpOf(deal);
   if (warp) await page.evaluate(([wp, seed]) => ((window as unknown as { __duelzArcadeWarp: unknown }).__duelzArcadeWarp = { game: "pool", seed, tick: wp.tick, events: wp.events }), [warp, (deal as Deal).seed] as const);
   if (virtual) {

@@ -13,6 +13,7 @@
  */
 import {
   POOL_BALL_R,
+  poolBallRFor,
   POOL_CB,
   POOL_CL,
   POOL_CR,
@@ -76,7 +77,7 @@ export function poolContactPoint(s: PoolState): { x: number; y: number; age: num
       const b = live[j]!;
       if (!moving(a) && !moving(b)) continue;
       // Since they met the pair has parted by about their separating speed for each tick (more within a fast tick).
-      const gap = Math.hypot(px(a.x - b.x), px(a.y - b.y)) - 2 * R;
+      const gap = Math.hypot(px(a.x - b.x), px(a.y - b.y)) - 2 * poolBallRFor(s.rev);
       const parting = px(Math.hypot(a.vx - b.vx, a.vy - b.vy)) * (age + 1);
       const score = gap - parting;
       if (gap <= 3 + parting && score < bestScore) {
@@ -109,7 +110,8 @@ function segNearest(x: number, y: number, s: Seg): { x: number; y: number; d: nu
 export function poolJawHit(s: PoolState): { id: number; x: number; y: number } | null {
   if (s.phase !== POOL_ROLL || s.cushionTick !== s.tick) return null;
   let best: { id: number; x: number; y: number } | null = null;
-  let bestD = POOL_FX_JAW_REACH;
+  // poolRev 7's bigger ball reaches its jaw from further out (poolRev 1–6: POOL_FX_JAW_REACH exactly).
+  let bestD = POOL_FX_JAW_REACH + poolBallRFor(s.rev) - R;
   for (const b of s.balls) {
     if (b.down) continue;
     const x = px(b.x);

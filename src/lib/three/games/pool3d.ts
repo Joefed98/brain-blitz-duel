@@ -70,6 +70,7 @@ import {
   POOL_SET_SPOTS,
   POOL_W,
   POOL_ZONE_R,
+  poolBallRFor,
   poolShownId,
   type PoolBall,
   type PoolState,
@@ -89,6 +90,8 @@ import {
   POOL3D_M,
   POOL3D_RAIL_TOP,
   POOL3D_RAIL_W,
+  pool3dBallR,
+  pool3dDrawR,
   pool3dPlayCamera,
   pool3dPoint,
   pool3dReplayCamera,
@@ -648,6 +651,13 @@ class PoolView implements ThreeView<PoolState> {
   private cam: CameraMatrices | null = null;
   private play: CameraMatrices | null = null;
   private k = 1;
+  /**
+   * The state's ball (poolRev 7's bigger, poolRev 6's as before): its centre's height over the cloth (m), its drawn
+   * radius and the meshes' scale over RD (the geometry is built at poolRev 6's drawn ball).
+   */
+  private ballY = POOL3D_BALL_Y;
+  private rd = RD;
+  private big = 1;
 
   constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement) {
     const scene = host.scene;
@@ -777,7 +787,7 @@ class PoolView implements ThreeView<PoolState> {
   private placeBall(b: PoolBall, bm: BallMesh, tick: number, dim: number, mine: boolean): void {
     let x = px(b.x);
     let y = px(b.y);
-    let h = POOL3D_BALL_Y;
+    let h = this.ballY;
     let shown = !b.down;
     if (b.down) {
       // The drop: into the pocket's mouth, then down out of sight.
@@ -788,7 +798,7 @@ class PoolView implements ThreeView<PoolState> {
         const a = clamp01(age / (DROP_TICKS / 1.8));
         x += (px(best.x) - x) * a;
         y += (px(best.y) - y) * a;
-        h -= clamp01((age - DROP_TICKS / 2.2) / (DROP_TICKS / 2)) * RD * 3;
+        h -= clamp01((age - DROP_TICKS / 2.2) / (DROP_TICKS / 2)) * this.rd * 3;
         shown = true;
       }
     }
@@ -806,13 +816,13 @@ class PoolView implements ThreeView<PoolState> {
       const d = Math.hypot(dx, dz);
       if (d > 1e-6 && d < 0.3) {
         const axis = new Vector3(dz, 0, -dx).normalize();
-        bm.mesh.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis, d / RD));
+        bm.mesh.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis, d / this.rd));
       }
     }
     bm.last = { x, y };
     bm.mesh.position.set(p[0], p[1], p[2]);
     bm.shadow.position.set(p[0] + 0.006, 0.0015, p[2] + 0.004);
-    (bm.shadow.material as MeshBasicMaterial).opacity = 0.7 * clamp01(h / POOL3D_BALL_Y);
+    (bm.shadow.material as MeshBasicMaterial).opacity = 0.7 * clamp01(h / this.ballY);
     // The loss: the balls left dim and matte, the rest of the table's balls a little.
     const mat = bm.mesh.material as MeshPhysicalMaterial;
     const k = dim * (mine ? 0.72 : 0.35);
@@ -828,6 +838,11 @@ class PoolView implements ThreeView<PoolState> {
       for (const b of this.balls.values()) b.last = null;
     }
     notePoolFrame(s, nowMs);
+    // The state's ball: poolRev 7's bigger (pool3dBallR), poolRev 6's as before.
+    this.ballY = pool3dBallR(s.rev);
+    this.rd = pool3dDrawR(s.rev);
+    this.big = this.rd / RD;
+    const R = poolBallRFor(s.rev);
     const f = this.fitCanvas(size);
     const k = size.width / POOL_W;
     this.k = k;
@@ -841,7 +856,7 @@ class PoolView implements ThreeView<PoolState> {
     const dim = replay ? 0 : poolLossDim(s, nowMs);
     // The replay's camera comes close: there the balls are drawn at the sim's own size, so the bounds rule holds in every
     // view (at the play camera the 15 % extra is inside 2 px; close in it would not be).
-    const scale = replay ? 1 / POOL3D_DRAW : 1;
+    const scale = (replay ? 1 / POOL3D_DRAW : 1) * this.big;
     for (const b of balls) {
       const bm = this.ball(b.id, set);
       bm.mesh.scale.setScalar(scale);
@@ -849,8 +864,11 @@ class PoolView implements ThreeView<PoolState> {
       this.placeBall(b, bm, tick, dim, dim > 0 && poolLeftToPot(s, b.id));
     }
     const cueB = balls.find((b) => b.id === POOL_CUE && !b.down) ?? null;
-    const cp = cueB ? pool3dUnits(cueB.x, cueB.y, POOL3D_BALL_Y) : null;
+    const cp = cueB ? pool3dUnits(cueB.x, cueB.y, this.ballY) : null;
     this.halo.visible = !!cp && !replay;
+    this.halo.scale.setScalar(this.big);
+    this.ghost.scale.setScalar(this.big);
+    this.zoneBall.scale.setScalar(this.big);
     if (cp) this.halo.position.set(cp[0], 0.002, cp[2]);
     // The cue, the aim line and the ghost ball while aiming; the cue at the strike in the replay.
     // The stage's aim (it notes the state too: its controls read the state the view drew).
@@ -869,9 +887,9 @@ class PoolView implements ThreeView<PoolState> {
     }
     this.cue.visible = !!dir && !!cp;
     if (dir && cp) {
-      const back = RD + 0.012 + pull;
+      const back = this.rd + 0.012 + pull;
       this.cue.position.set(cp[0] - dir.x * back, cp[1] + 0.01, cp[2] - dir.y * back);
-      this.cue.lookAt(cp[0] - dir.x * 2, POOL3D_BALL_Y + 0.18, cp[2] - dir.y * 2);
+      this.cue.lookAt(cp[0] - dir.x * 2, this.ballY + 0.18, cp[2] - dir.y * 2);
     }
     this.aimLine.visible = false;
     this.objLine.visible = false;
@@ -879,14 +897,15 @@ class PoolView implements ThreeView<PoolState> {
     if (aim && dir && cueB) {
       const cx = px(cueB.x);
       const cy = px(cueB.y);
-      const hit = aimHit(s.balls, cx, cy, dir.x, dir.y);
-      const len = Math.hypot(hit.x - cx, hit.y - cy) * M - RD;
+      const rd = this.rd;
+      const hit = aimHit(s.balls, cx, cy, dir.x, dir.y, R);
+      const len = Math.hypot(hit.x - cx, hit.y - cy) * M - rd;
       if (len > 0.005) {
-        const a = pool3dPoint(cx + dir.x * (RD / M + 1), cy + dir.y * (RD / M + 1), 0.003);
+        const a = pool3dPoint(cx + dir.x * (rd / M + 1), cy + dir.y * (rd / M + 1), 0.003);
         this.aimLine.visible = true;
         this.aimLine.position.set(a[0], a[1], a[2]);
         this.aimLine.rotation.set(-Math.PI / 2, 0, Math.atan2(-dir.x, -dir.y));
-        this.aimLine.scale.set(1, Math.max(0.001, len - RD - M), 1);
+        this.aimLine.scale.set(1, Math.max(0.001, len - rd - M), 1);
       }
       const g = pool3dPoint(hit.x, hit.y, 0.003);
       this.ghost.visible = true;
@@ -895,14 +914,14 @@ class PoolView implements ThreeView<PoolState> {
       if (aim.preview === "long" && hit.ball) {
         const bx = px(hit.ball.x);
         const by = px(hit.ball.y);
-        const nx = (bx - hit.x) / 16;
-        const ny = (by - hit.y) / 16;
-        const d = poolCushionBounce(bx, by, nx, ny).d;
-        const o = pool3dPoint(bx + nx * (RD / M), by + ny * (RD / M), 0.003);
-        this.objLine.visible = d > RD / M;
+        const nx = (bx - hit.x) / (2 * R);
+        const ny = (by - hit.y) / (2 * R);
+        const d = poolCushionBounce(bx, by, nx, ny, R).d;
+        const o = pool3dPoint(bx + nx * (rd / M), by + ny * (rd / M), 0.003);
+        this.objLine.visible = d > rd / M;
         this.objLine.position.set(o[0], o[1], o[2]);
         this.objLine.rotation.set(-Math.PI / 2, 0, Math.atan2(-nx, -ny));
-        this.objLine.scale.set(1, Math.max(0.001, (d - RD / M) * M), 1);
+        this.objLine.scale.set(1, Math.max(0.001, (d - rd / M) * M), 1);
       }
     }
     // The zone, while aiming and while the shot rolls.
@@ -936,11 +955,11 @@ class PoolView implements ThreeView<PoolState> {
     // The HUD's mapping (world px of the table ↔ the world box's px) through the camera drawn, and the finger's back
     // through the play camera.
     const view = (c: CameraMatrices, x: number, y: number) => {
-      const q = project(c, pool3dPoint(x, y, POOL3D_BALL_Y));
+      const q = project(c, pool3dPoint(x, y, this.ballY));
       return { x: (q.x - f.ox) / k, y: (q.y - f.oy) / k };
     };
     POOL_PRESENT.toView = (x, y) => view(this.cam ?? play, x, y);
-    POOL_PRESENT.toSim = (x, y) => (this.play ? pool3dToWorld(this.play, f.ox + x * k, f.oy + y * k) : null);
+    POOL_PRESENT.toSim = (x, y) => (this.play ? pool3dToWorld(this.play, f.ox + x * k, f.oy + y * k, this.ballY) : null);
     POOL_PRESENT.three = true;
   }
 

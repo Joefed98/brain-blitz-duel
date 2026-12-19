@@ -7,7 +7,11 @@
  * 200 through the server's replay at every level (Normal, Easy, Hard, Expert) and on both sets; a layout without one is
  * left out of the bank. Writes src/lib/duel/poolBankV6.server.ts and scripts/fixtures/pool-witness-v6.json.
  *
- *   bun scripts/pool-bank-v6.ts [--jobs=4] [--check]
+ * --rev=7 (19 Dec 2026, poolRev 7: poolRev 6 with the gallery's bigger ball, POOL_BALL_R_V7_UNITS) searches and proves
+ * the same layouts on poolRev 7 (the search aims with the revision's ball) and writes src/lib/duel/poolBankV7.server.ts
+ * and scripts/fixtures/pool-witness-v7.json instead; without it the poolRev 6 outputs are as before, byte for byte.
+ *
+ *   bun scripts/pool-bank-v6.ts [--rev=7] [--jobs=4] [--check]
  *
  * --jobs splits the layouts over child processes (the result does not depend on it: each layout's search is its own).
  */
@@ -26,6 +30,7 @@ import {
   POOL_BLACK,
   POOL_CUE,
   POOL_POSITION_FULL,
+  POOL_REV_BIG_BALL,
   POOL_REV_ZONES,
   type PoolBall,
 } from "../src/lib/arcade/pool";
@@ -39,7 +44,7 @@ const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slic
 const JOBS = Math.max(1, Number(opt("jobs") ?? Math.min(4, cpus().length)));
 const CHECK = args.includes("--check");
 const WORKER = opt("worker");
-const REV = POOL_REV_ZONES;
+const REV = opt("rev") === "7" ? POOL_REV_BIG_BALL : POOL_REV_ZONES;
 /** A person's pace (poolRev 5's proof): 0.25 s to react and 0.15 s to move after the balls stop. */
 export const POOL_HUMAN_WAIT = 24;
 export const POOL_V6_LEVELS = [null, "easy", "hard", "expert"] as const;
@@ -75,7 +80,7 @@ interface Pot {
 function pots(balls: readonly PoolBall[]): Pot[] {
   const zone = poolZoneFor(balls);
   const out: Pot[] = [];
-  for (const cand of candidates(balls, 78, 0).slice(0, 6)) {
+  for (const cand of candidates(balls, 78, 0, REV).slice(0, 6)) {
     const base = Math.max(60, Math.round((powerFor(cand.cueDist, cand.objDist, cand.cut) * 16) / 20));
     let found = 0;
     let posFound = 0;
@@ -93,7 +98,7 @@ function pots(balls: readonly PoolBall[]): Pot[] {
           const pos = !!zone && !end.dropped.includes(POOL_BLACK) && end.balls.some((b) => b.id === zone.ball && !b.down) && poolInZone(cue.x, cue.y, zone);
           found++;
           if (pos) posFound++;
-          if (pos || found <= 4) out.push({ shot, balls: end.balls, pos, leave: leaveQuality(end.balls) });
+          if (pos || found <= 4) out.push({ shot, balls: end.balls, pos, leave: leaveQuality(end.balls, REV) });
           if (posFound >= 3) break;
         }
         if (posFound >= 3) break;
@@ -125,9 +130,9 @@ function clearWithPositions(balls: readonly PoolBall[], need: number, budget: { 
   return null;
 }
 
-/** Shots played through the game at a person's pace on a level and set; the encoded run and the sim's score. */
-export function playV6(seed: number, shots: readonly { a: number; b: number; c: number; d: number }[], level: string | null = null, set?: number): { raw: string; score: number; positions: number } {
-  const game = poolGameFor(REV, set, level);
+/** Shots played through the game at a person's pace on a level and set (and revision, poolRev 6 or 7); the encoded run and the sim's score. */
+export function playV6(seed: number, shots: readonly { a: number; b: number; c: number; d: number }[], level: string | null = null, set?: number, rev: number = REV): { raw: string; score: number; positions: number } {
+  const game = poolGameFor(rev, set, level);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const checkpoints = [];
@@ -179,7 +184,7 @@ async function runAll(seeds: readonly number[]): Promise<Tried[]> {
     const a = k * per;
     const b = Math.min(seeds.length, a + per);
     if (a >= b) continue;
-    const proc = Bun.spawn(["bun", new URL(import.meta.url).pathname, `--worker=${a}:${b}`], { stdout: "pipe", stderr: "inherit" });
+    const proc = Bun.spawn(["bun", new URL(import.meta.url).pathname, `--worker=${a}:${b}`, `--rev=${REV}`], { stdout: "pipe", stderr: "inherit" });
     parts.push(new Response(proc.stdout).text().then((text) => JSON.parse(text.trim().split("\n").filter(Boolean).pop() ?? "[]") as Tried[]));
   }
   const all = (await Promise.all(parts)).flat();
@@ -199,7 +204,7 @@ if (import.meta.main && WORKER) {
     bank.push(r.seed);
     witness[String(r.seed)] = r.raw;
   }
-  const body = `/**
+  const body6 = `/**
  * Cue Ball poolRev 6's bank (what rooms deal since the signed Sports redesign, Dec 2026): ${bank.length} of poolRev 3's
  * ${POOL_BANK_V3.length} layouts for which the shot search (scripts/pool-bank-v6.ts) found a clearance on poolRev 6 with
  * at least ${POOL_POSITION_FULL} positions and no miss, foul or scratch. Every layout's witness run
@@ -213,8 +218,23 @@ export function poolBankV6SeedFor(n: number): number {
   return POOL_BANK_V6[n % POOL_BANK_V6.length]!;
 }
 `;
-  const out = new URL("../src/lib/duel/poolBankV6.server.ts", import.meta.url);
-  const wOut = new URL("./fixtures/pool-witness-v6.json", import.meta.url);
+  const body7 = `/**
+ * Cue Ball poolRev 7's bank (what rooms deal since 19 Dec 2026: poolRev 6 with the gallery's bigger ball): ${bank.length} of
+ * poolRev 3's ${POOL_BANK_V3.length} layouts for which the shot search (\`bun scripts/pool-bank-v6.ts --rev=7\`) found a
+ * clearance on poolRev 7 with at least ${POOL_POSITION_FULL} positions and no miss, foul or scratch. Every layout's witness
+ * run (scripts/fixtures/pool-witness-v7.json, each shot 0.4 s after the balls stop) scores exactly 200 through the
+ * server's replay at every level and on both sets (pool-v7-check). Server-only.
+ */
+export const POOL_BANK_V7: readonly number[] = [${bank.join(",")}];
+
+/** The skill-band tool's seed index n → a poolRev 7 bank seed. */
+export function poolBankV7SeedFor(n: number): number {
+  return POOL_BANK_V7[n % POOL_BANK_V7.length]!;
+}
+`;
+  const body = REV === POOL_REV_BIG_BALL ? body7 : body6;
+  const out = new URL(`../src/lib/duel/poolBankV${REV}.server.ts`, import.meta.url);
+  const wOut = new URL(`./fixtures/pool-witness-v${REV}.json`, import.meta.url);
   const wBody = JSON.stringify(witness) + "\n";
   if (CHECK) {
     let same = false;
@@ -223,10 +243,10 @@ export function poolBankV6SeedFor(n: number): number {
     } catch {
       same = false;
     }
-    console.log(same ? "pool bank (poolRev 6): rebuilt byte for byte" : "FAIL: pool bank (poolRev 6) differs from a rebuild");
+    console.log(same ? `pool bank (poolRev ${REV}): rebuilt byte for byte` : `FAIL: pool bank (poolRev ${REV}) differs from a rebuild`);
     process.exit(same ? 0 : 1);
   }
   writeFileSync(out, body);
   writeFileSync(wOut, wBody);
-  console.log(`pool bank (poolRev 6): ${bank.length} layouts of ${POOL_BANK_V3.length}`);
+  console.log(`pool bank (poolRev ${REV}): ${bank.length} layouts of ${POOL_BANK_V3.length}`);
 }
