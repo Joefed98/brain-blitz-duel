@@ -36,6 +36,7 @@ import { achievedShare, achievedText, safeAchieved, type Achieved } from "@/lib/
 import { boardBox } from "@/lib/boardBox";
 import { isRemovedType } from "@/lib/duel/removedGames";
 import { TOTAL_ROUNDS, type PuzzleData, type PuzzleType } from "@/lib/duel/types";
+import { btlDealOf } from "@/lib/duel/ballTrackLogic";
 import { holdHaptics } from "@/lib/haptics";
 import { cueHasFile, playCueSlot, playSound, stopMusicExcept } from "@/lib/sound";
 import { bombRevealExploded } from "@/puzzles/bombDefusal";
@@ -83,6 +84,7 @@ import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
 import { prefersReducedMotion } from "@/lib/motion";
 import { batterySaverOn } from "@/lib/battery";
+import { HeroLane } from "./HeroLane";
 
 interface AnswerRevealProps {
   round: number;
@@ -608,6 +610,15 @@ export const FINISH_ONLY_TYPES: ReadonlySet<string> = new Set(["reaction", "stop
 export const PUZZLE_REVEAL_ENGINE_TYPES: ReadonlySet<string> = new Set(["tendrop", "whack", "stroop", "clayshoot", "minesweeper"]);
 
 /**
+ * Whether a round's reveal is the arcade reveal (ArcadeReveal). Ball Tracker's Logic rounds (btRev 11, comebacks build 2,
+ * 18 Dec 2026) keep the puzzle reveal; its arcade rounds (btRev ≤ 10) keep the arcade one.
+ */
+export function arcadeRevealOf(puzzle: PuzzleData): boolean {
+  if (!ARCADE_REVEAL_RENDERERS[puzzle.type] || PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type)) return false;
+  return !(puzzle.type === "balltrack" && btlDealOf(puzzle));
+}
+
+/**
  * Engine games whose own Reveal stays on screen beside the stored breakdown (Logic overhaul 1, 15 Nov 2026): Minefield's
  * board as the run left it and its key numbers. Its breakdown keeps only the score lines (the stats it would repeat are
  * the Reveal's). Display only.
@@ -935,7 +946,7 @@ function LiveAnswerReveal({
   // Race lanes on a puzzle round (stage 4 PR 4.8): rooms of 3 or more get "Who's ahead" in the header row, beside the
   // speaker (so nothing above or below the board grows: answer-board-size-check). It shows the lanes over the board,
   // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
-  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM && !(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
+  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM && !arcadeRevealOf(puzzle);
   const [roomView, setRoomViewState] = useState(false);
   // Joe's room reveal flow (5 Dec 2026): the reveal opens on the player's own board and score, then
   // ROOM_SLIDE_AFTER_LAND_MS after the score lands (the opening beat's landing, or the reveal's start without one) the
@@ -987,7 +998,7 @@ function LiveAnswerReveal({
   // the tiers and their living words; on puzzle reveals the opening beat (openingBeat.ts, Joe 1 Dec 2026), which ends in
   // the verdict row's dial. Once per round. The score's sting and the announcer wait for the landing, the Captain for
   // the end, on a round that plays it.
-  const arcadeBranch = Boolean(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
+  const arcadeBranch = arcadeRevealOf(puzzle);
   const beatKey = `${practice ? "practice" : "round"}:${puzzle.type}:${round}:${startedAt}`;
   const beatFor = useRef<string | null>(null);
   const beatPlan = () => (beatFor.current === beatKey && myScore !== null ? sequencePlan(myScore, arcadeBranch ? "arcade" : "puzzle") : null);
@@ -1278,7 +1289,7 @@ function LiveAnswerReveal({
       ) : null}
       {/* Practice's new best (arcade too); rooms keep ArcadeReveal's room-best record. */}
       {practice && (personalBest || starLine) && myScore !== null ? <NewBestMoment starLine={starLine} /> : null}
-      {ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) ? (
+      {arcadeRevealOf(puzzle) ? (
         <ArcadeReveal
           sequence={arcadeSequence}
           header={head}
@@ -1312,7 +1323,7 @@ function LiveAnswerReveal({
          the place of the hero strip, the verdict row and the lines under it, so the board below is never smaller than
          it was (answer-board-size-check). The Captain's lane (when the score earns his moment) runs along its foot. */
       <div ref={bandRef} data-reveal-band={bandMode} data-band-budget={bandBudgetPx} data-reveal-band-wide={wide ?? undefined} className="reveal-band">
-        {heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" /> : null}
+        {heroSpot ? <HeroLane /> : null}
         <ArcMeter band size={bandArc} score={myScore} best={practice ? best : null} stars={practice} colour={arcColourAt(myScore)}>
           <StoredScore score={myScore} type={puzzle.type} />
         </ArcMeter>

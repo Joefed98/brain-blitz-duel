@@ -28,6 +28,7 @@ import { SOUND_CUE_EVENT } from "../src/lib/fx/soundCues";
 import { PUZZLE_TYPES, RETIRED_TYPES, puzzleInfo } from "../src/lib/duel/catalogue";
 import { readMp3Gapless, MP3_DECODER_DELAY } from "../src/lib/mp3Gapless";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { RETIRED_ARCADE_GAMES } from "../src/lib/arcade/arcadeFxGames.renderer";
 
 const failures: string[] = [];
 let passes = 0;
@@ -42,7 +43,9 @@ const newUrls = new Set(Object.values(NEW_GAME_SOUND_FILES).map((f) => f.url));
 const prefixOf = (slot: string) => /^([a-z0-9]+)[._]/.exec(slot)?.[1] ?? "";
 const games = new Set<string>(PUZZLE_TYPES);
 const live = (g: string) => games.has(g) && !RETIRED_TYPES.has(g as PuzzleType);
-const isArcade = (slot: string) => puzzleInfo(prefixOf(slot) as PuzzleType).category === "arcade";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is a Logic puzzle now, but its arcade engine (btRev 7–10,
+// still replayed) keeps its arcade slots: a game in RETIRED_ARCADE_GAMES counts as arcade here.
+const isArcade = (slot: string) => puzzleInfo(prefixOf(slot) as PuzzleType).category === "arcade" || (RETIRED_ARCADE_GAMES as readonly string[]).includes(prefixOf(slot));
 
 /* ---------------------------------------------------------------- 3a. the switch and the manifest as written */
 

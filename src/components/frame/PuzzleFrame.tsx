@@ -26,9 +26,11 @@ export interface FrameFigure {
   tone?: "warn" | "caution" | "gold";
   /**
    * "row" (opt-in; the Word galleries, 14 Dec 2026): the figure at the slot's left ("4 / 53 words", no label before it)
-   * and `side` on its right. Without it the figure is centred, as every other game draws it.
+   * and `side` on its right. "lead" (opt-in; the comebacks galleries, 18 Dec 2026, kit.css `.figure`): the figure at the
+   * left ("1 / par 2"), its label in bold and `sub` under it on its right. Without either the figure is centred, as every
+   * other game draws it.
    */
-  layout?: "row";
+  layout?: "row" | "lead";
   /** With `layout: "row"`: what stands on the right, in order (pills, or one big figure such as "par 11"). */
   side?: FrameSide[];
 }
@@ -507,6 +509,21 @@ function SideItem({ item }: { item: FrameSide }) {
 }
 
 function OwnFigure({ figure }: { figure: FrameFigure }) {
+  if (figure.layout === "lead")
+    return (
+      <div data-figure-own="" data-figure-lead="" data-tone={figure.tone}>
+        <div className="figure-line">
+          <span className="figure-value" data-figure-value="">
+            {figure.value}
+          </span>
+          {figure.of !== undefined ? <span className="figure-of">/ {figure.of}</span> : null}
+        </div>
+        <div className="figure-lead-words">
+          {figure.label ? <FitLine className="figure-label" max={15}>{figure.label}</FitLine> : null}
+          {figure.sub ? <FitLine className="figure-sub" max={13}>{figure.sub}</FitLine> : null}
+        </div>
+      </div>
+    );
   if (figure.layout === "row")
     return (
       <div data-figure-own="" data-figure-row="" data-tone={figure.tone}>

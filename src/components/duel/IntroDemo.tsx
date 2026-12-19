@@ -17,9 +17,12 @@ const RING_TICKS = 18; // 300 ms at 60 ticks a second
 // Display-only switch for the white touch rings in demo playback.
 const DEMO_SHOW_TOUCHES = false;
 
-/** True when this type has an engine renderer, so its intro shows a demo. */
+/**
+ * True when this type has an engine renderer, so its intro shows a demo. Ball Tracker is a Logic puzzle from btRev 11
+ * (comebacks build 2, 18 Dec 2026): its intro shows its own example, never an arcade run's demo.
+ */
 export function hasIntroDemo(type: PuzzleType): boolean {
-  return Boolean(ARCADE_REVEAL_RENDERERS[type]);
+  return Boolean(ARCADE_REVEAL_RENDERERS[type]) && type !== "balltrack";
 }
 
 /** A recorded demo the intro can play: its stored puzzle and run. */

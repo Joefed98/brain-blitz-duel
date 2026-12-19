@@ -73,6 +73,17 @@ challenges never count. How the checks read a run:
 | Steady brush | Finish the picture with no wrong cells. | Classic | Clean | finish, `mistakes` = 0 |  | `nonogram.steady-brush` |
 | Quick sketch | Finish the picture within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `nonogram.quick-sketch` |
 
+#### Ball Tracker (`balltrack`)
+
+Back as a Logic puzzle (btRev 11, comebacks build 2, 18 Dec 2026); its three arcade challenges (Combo breaker, Golden
+marbles, Lost no marbles) went with the marble run.
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| First Go | Get every marble home on your first Go. | Classic | Clean | finish, `solvedAt` = 1 |  | `balltrack.first-go` |
+| Fewest switches | Get every marble home in par changes. | Classic | Par | finish, `changes` ≤ `par` | ● | `balltrack.fewest-switches` |
+| Marble rush | Get every marble home within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 15 (by 30 s) |  | `balltrack.marble-rush` |
+
 #### Colour Flood (`flood`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -708,14 +719,6 @@ challenges never count. How the checks read a run:
 | Up and down | Make a run of six cards. | Classic | Streak | line “Longest run” = 10 of 10 |  | `tripeaks.up-and-down` |
 | Base camp | Clear it within 8 over stock par. | Classic | Par | line “Stock par” = 20 of 20 |  | `tripeaks.base-camp` |
 | Summit sprint | Clear a Hard deal within 31 s. | Hard | Speed | line “Speed” = 25 of 25 | ● | `tripeaks.summit-sprint` |
-
-#### Ball Tracker (`balltrack`)
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| Combo breaker | Get ten combos: marbles home from the third in a row onwards. | Classic | Combo | line “Combos” ≥ 10 |  | `balltrack.combo-breaker` |
-| Golden marbles | Send all six gold marbles home. | Classic | Full set | line “Gold marbles” = 25 of 25 |  | `balltrack.golden-marbles` |
-| Lost no marbles | Send all 36 marbles home. | Classic | Max-out | line “Marbles home” = 140 of 140 | ● | `balltrack.lost-no-marbles` |
 
 #### Coral Pop (`bubble`)
 

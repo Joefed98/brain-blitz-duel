@@ -89,7 +89,8 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   // Joe's decision (13 Nov 2026): nine more, out of the app with the rest.
   "stroop",
   "tiles",
-  "rings",
+  // Turntable came back on 18 Dec 2026 (comebacks build 2) as the gear train (ringsRev 5); its rounds on ringsRev ≤ 4
+  // replay and grade as before.
   "lightsout",
   "stopwatch",
   "slice",
@@ -102,9 +103,12 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "equation",
   "measure",
   "codeword",
-  "homerun",
-  "freekick",
-  "balltrack",
+  // Home Run came back on 18 Dec 2026 (comebacks build 2) on homerunRev 7; its rounds on homerunRev ≤ 6 replay and
+  // score as before.
+  // Top Bins came back on 18 Dec 2026 (comebacks build 2) on freekickRev 8; its rounds on freekickRev ≤ 7 replay and
+  // score as before.
+  // Ball Tracker came back on 18 Dec 2026 (comebacks build 2) as a Logic puzzle (btRev 11); its arcade rounds (btRev
+  // ≤ 10) replay and grade as before.
   "pyramid",
 ]);
 

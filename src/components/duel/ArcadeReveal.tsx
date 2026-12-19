@@ -46,6 +46,7 @@ import { poolFoulReasons, poolRunEvents } from "@/lib/arcade/poolRunEvents";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
+import { HeroLane } from "./HeroLane";
 
 /** One player in the room for the reveal chart. `reveal` and `score` are null until their result lands. */
 export interface RevealPlayer {
@@ -488,8 +489,8 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const scoreCard = (
         <div data-reveal-band="arcade" className="reveal-band" data-seq-chip={seq.plan ? (seq.t >= seq.plan.land + SEQUENCE.arcade.chipAfterMs ? "in" : "wait") : undefined}>
           {/* The hero's reserved lane (3 Nov 2026): the celebration hero runs along the band's foot, never over the
-              breakdown, the chart or a button (celebrations.ts heroAnchor). */}
-          <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" />
+              breakdown, the chart, a button or the band's words (HeroLane, 19 Dec 2026). */}
+          <HeroLane />
           <ArcMeter band colour={arcColour} score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : bandArc}>
             {myScore === null ? (
               <div data-reveal-score="pending" className="py-3">

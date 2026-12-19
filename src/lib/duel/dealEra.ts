@@ -285,6 +285,28 @@ export const DEAL_PINS = {
   preLogicDeadline: { texts: false },
   /** killerSudoku.ts: Box Six sudokuRev 1, before it became Killer Sudoku (the Logic redesign, 14 Dec 2026). */
   preKiller: { texts: true },
+  /**
+   * ballTrack.server.ts: Ball Tracker as the arcade marble run (btRev 10 and before), before it came back as a Logic
+   * puzzle on btRev 11 (comebacks build 2, 18 Dec 2026). Checks written for the arcade stamps pin it.
+   */
+  balltrackPreLogic: { texts: true },
+  /**
+   * ringsGear.server.ts: Turntable as five concentric rings and a link legend (ringsRev 4 and before), before it came
+   * back as a gear train on ringsRev 5 (comebacks build 2, 18 Dec 2026). Checks written for the older stamps pin it.
+   */
+  ringsPreGears: { texts: true },
+  /**
+   * sports.server.ts: Top Bins on freekickRev 6 / 7 (the layered free kick and its levels), before it came back on
+   * freekickRev 8 (comebacks build 2, 18 Dec 2026: the drawn path, the reading keeper, the short pass). Checks written
+   * for the older stamps pin it.
+   */
+  freekickPreV8: { texts: true },
+  /**
+   * sports.server.ts: Home Run on homerunRev 5 / 6 (the innings and D6's levels), before it came back on homerunRev 7
+   * (comebacks build 2, 18 Dec 2026: the grown ball, the shifts and lit gaps, five parts). Checks written for the older
+   * stamps pin it.
+   */
+  homerunPreV7: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

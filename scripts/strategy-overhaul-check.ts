@@ -264,7 +264,9 @@ section("Intro stills: real frames, light, hashed");
     const bytes = readFileSync(`public/intro/${type}.webp`);
     ok(bytes.length > 4000 && bytes.length <= 60_000, `${type}: the still is a real frame under 60 KB (${bytes.length} bytes)`);
     ok(createHash("sha256").update(bytes).digest("hex").slice(0, 10) === STRATEGY_STILLS[type], `${type}: the still's hash is the one on its URL`);
-    ok(new RegExp(`<FrameStill type="${type}"`).test(readFileSync(`src/puzzles/${file}`, "utf8")), `${type}: the intro shows the real-frame still`);
+    // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker's intro shows its Logic board (btRev 11), not the arcade still.
+    if (type === "balltrack") ok(/EXAMPLE_LAYOUT/.test(readFileSync(`src/puzzles/${file}`, "utf8")) && !/<FrameStill/.test(readFileSync(`src/puzzles/${file}`, "utf8")), `${type}: the intro shows the Logic board, not the arcade still`);
+    else ok(new RegExp(`<FrameStill type="${type}"`).test(readFileSync(`src/puzzles/${file}`, "utf8")), `${type}: the intro shows the real-frame still`);
   }
 }
 

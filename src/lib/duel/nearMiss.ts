@@ -101,6 +101,8 @@ export function nearMissInfo(
       return remaining("mazes", number("totalMazes") ?? (rev === 8 || rev === 9 || rev === 13 ? 3 : 4), "maze", "finish");
     }
     case "balltrack": {
+      // btRev 11 (the Logic puzzle, comebacks build 2): the marbles its best Go left astray.
+      if (number("btl") === 1) return remaining("bestHome", number("marbles"), "marble", "bring home");
       // btRev 7+ drops 36 marbles (earlier courses 30): the stored reveal's axis holds the run's own count.
       const axis = (extra["reveal"] as { axis?: { max?: unknown } } | undefined)?.axis?.max;
       return remaining("home", typeof axis === "number" && axis > 0 ? axis : 30, "marble", "bring home");

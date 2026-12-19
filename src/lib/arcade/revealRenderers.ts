@@ -9,7 +9,7 @@ import { bastionGame, BAS_WORLD_H, BAS_WORLD_W } from "./bastion";
 import { BT2_WORLD_H, BT2_WORLD_W } from "./bastionTank";
 import { bastionTankArtGame } from "./bastionTank.renderer";
 import { isBastionTank, replayBastionRun, replayBastionTankRun } from "@/lib/duel/bastion";
-import type { PuzzleData } from "@/lib/duel/types";
+import { isBallTrackArcade, type PuzzleData } from "@/lib/duel/types";
 
 import { hoverArtGame as hoverGame, hoverRevealGame } from "./hover.renderer";
 import { skylineArtGame as skylineGame, skylineRevealGame } from "./skyline.renderer";
@@ -401,7 +401,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     // btRev 4: the taller board.
     heightFor: (puzzle) => ballTrackWorldHFor(puzzle.type === "balltrack" ? puzzle.btRev : undefined),
     drawFinal: (ctx, puzzle, answer) => {
-      if (puzzle.type !== "balltrack") return null;
+      if (!isBallTrackArcade(puzzle)) return null;
       const state = replayBallTrackRun(puzzle.course, puzzle.seed, answer, puzzle.btRev).state as BtState;
       btArtDraw(ctx, puzzle.course, state);
       return null;

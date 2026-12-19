@@ -26,6 +26,16 @@ import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { playLock } from "@/lib/sound";
 import { directionOf, useGameKeys } from "@/lib/desktop";
 
+import { dealPinned } from "@/lib/duel/dealEra";
+import { GEAR_TIME_MS, RINGS_REV_GEARS, gearDealOf, gearTrain, replayGear } from "@/lib/duel/ringsGear";
+import { gearPlateLayout, gearPose } from "@/lib/three/ringsGearBoard";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
+import { RingsGearPlate } from "@/components/puzzles/rings/RingsGearPlate";
+import { RingsGearStage } from "@/components/puzzles/rings/RingsGearStage";
+import { RingsGearReveal } from "@/components/puzzles/rings/RingsGearReveal";
+import "@/polish-pattern/rings-gear.css";
+
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** A ring's number in a small disc (1 = innermost), with the way it turns when "dir" is set. */
@@ -76,8 +86,26 @@ const EXAMPLE_SEGMENTS = [0, 1, 0, 7, 0].map((offset) =>
   EXAMPLE_ROW.map((_c, index) => EXAMPLE_ROW[(index + offset) % 8]!),
 );
 
-/** Fixed intro example — one linked turn brings the rings into line. */
+/**
+ * ringsRev 5's example (comebacks build 2): Easy's three big rings, flat, the middle ring picked with its reach marked
+ * (the gallery's start frame), and the coach's line. Display only.
+ */
+const GEAR_EXAMPLE_TRAIN = gearTrain("easy");
+const GEAR_EXAMPLE_LAYOUT = gearPlateLayout(GEAR_EXAMPLE_TRAIN, 300, 260, 0);
+const GEAR_EXAMPLE_POSE = gearPose(GEAR_EXAMPLE_TRAIN, [1, 7, 0], { picked: 1 });
+
 function IntroExample() {
+  if (dealPinned("ringsPreGears")) return <LegacyIntroExample />;
+  return (
+    <div className="rg-example" data-rg-example="">
+      <RingsGearPlate train={GEAR_EXAMPLE_TRAIN} layout={GEAR_EXAMPLE_LAYOUT} pose={GEAR_EXAMPLE_POSE} artHidden={false} tags={[]} ids="rg-example" />
+      <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (dashed) turn, the other way.</p>
+    </div>
+  );
+}
+
+/** Fixed intro example (ringsRev 4 and before) — one linked turn brings the rings into line. */
+function LegacyIntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <div className="flex items-center gap-3">
@@ -93,7 +121,17 @@ function IntroExample() {
   );
 }
 
-function Stage({
+/**
+ * ringsRev 5 (comebacks build 2, 18 Dec 2026): the gear train (src/components/puzzles/rings/); every older round keeps the
+ * concentric rings' stage and reveal below, unchanged.
+ */
+function Stage(props: PuzzleStageProps) {
+  const deal = useMemo(() => gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null), [props.puzzle]);
+  if (deal) return <RingsGearStage {...props} deal={deal} />;
+  return <LegacyStage {...props} />;
+}
+
+function LegacyStage({
   puzzle,
   phaseStartedAt,
   now,
@@ -208,7 +246,13 @@ function Stage({
   );
 }
 
-function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, scoreParts }: PuzzleRevealProps) {
+function Reveal(props: PuzzleRevealProps) {
+  const deal = gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null);
+  if (deal) return <RingsGearReveal deal={deal} answer={props.myAnswer ?? ""} />;
+  return <LegacyReveal {...props} />;
+}
+
+function LegacyReveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, scoreParts }: PuzzleRevealProps) {
   if (puzzle.type !== "rings") return null;
   const replay = replayRings(puzzle.segments, puzzle.pattern, decodeRingTaps(myAnswer ?? ""));
   const elapsed =
@@ -249,24 +293,42 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   );
 }
 
-/** The rings are public; the minimum and one shortest turn order stay private. */
+/** ringsRev 5's intro line for a level other than Normal ("3 big rings, par 3"); null on Normal and older stamps. */
+function gearIntroLine(puzzle: PuzzleData): string | null {
+  const deal = gearDealOf(puzzle.type === "rings" ? puzzle : null);
+  if (!deal || deal.level === "normal") return null;
+  const t = gearTrain(deal.level);
+  const pins = t.rings.filter(([k]) => k === "P").length;
+  return `${t.rings.length} rings${pins ? `, ${pins} pinion${pins === 1 ? "" : "s"}` : ""}${t.locked >= 0 ? ", one locked" : ""}, par ${deal.par}`;
+}
+
+/** Stage 12's puzzle finish (ringsRev 5): jewels on their marks, "3 of 4 jewels on their marks". Display only. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  const deal = gearDealOf(puzzle.type === "rings" ? puzzle : null);
+  if (!deal) return null;
+  const r = replayGear(deal, answer);
+  return count(r.onMarks, deal.start.length, "jewels on their marks", { one: "jewel on its mark" });
+}
+
+/** The fallback deal (never dealt to a room; the server deals): Normal's train on a fixed start, par 4. */
+const FALLBACK_DEAL: RingsPuzzleData = { type: "rings", pattern: 0, segments: [], ringsRev: RINGS_REV_GEARS, start: [6, 2, 0, 2], par: 4 };
+
+/**
+ * The gear train's layout and par are public; one shortest turn order stays private (secrets.ts). Older rounds: the
+ * rings are public; the minimum and one shortest turn order stay private.
+ */
 export const rotatingRingsPuzzle: PuzzleDefinition = {
   key: "rings",
   name: gameDisplayName("rings"),
   category: "pattern",
   timeLimitMs: RINGS_TIME_MS,
   revealMs: 5_000,
-  generate: () =>
-    ({
-      type: "rings",
-      pattern: 0,
-      segments: Array.from({ length: RINGS_COUNT }, () =>
-        Array.from({ length: RINGS_SEGMENTS }, (_v, index) => index % RINGS_COLOURS),
-      ),
-    }) satisfies RingsPuzzleData,
+  generate: () => FALLBACK_DEAL,
   check: () => false,
   revealHeading: "In line",
+  introLine: gearIntroLine,
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

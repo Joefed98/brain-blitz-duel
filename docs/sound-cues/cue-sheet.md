@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
+| game event | 43 | 0 | 1067 | 1110 |
+| music | 6 | 0 | 111 | 117 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 209 | 1 | 1711 | 1921 |
 
 ## Silent and placeholder cues
 
@@ -330,11 +330,12 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `gravity.signature` | Topsy-Turvy: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `gravity.signature` |
 | `gravity.finish` | Topsy-Turvy: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `gravity.finish` |
 
-### Turntable
+### Ball Tracker
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `rings.turn` | A turn: the ring rotates and every linked ring that moved flashes [pattern.md (Turntable (rings))] |  | 5–40 (per move) | silent | none | 210 | game event | `rings.turn` |
+| `balltrack.signature` | Ball Tracker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `balltrack.signature` |
+| `balltrack.finish` | Ball Tracker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `balltrack.finish` |
 
 ### Blackout
 
@@ -445,13 +446,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `racing.signature` | Apex: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `racing.signature` |
-
-### Ball Tracker
-
-| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
-|---|---|---|---|---|---|---|---|---|
-| `balltrack.signature` | Ball Tracker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `balltrack.signature` |
-| `balltrack.finish` | Ball Tracker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `balltrack.finish` |
 
 ### Blockzone
 
@@ -796,7 +790,8 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Skid | pattern | yes | music_pattern_2 (shared) | `music_pattern_iceslide` |
 | Tessellate | pattern | yes | music_pattern_1 (shared) | `music_pattern_blockparty` |
 | Topsy-Turvy | pattern | yes | music_pattern_3 (shared) | `music_pattern_gravity` |
-| Turntable | pattern | practice only | music_pattern_1 (shared) | `music_pattern_rings` |
+| Turntable | pattern | yes | music_pattern_1 (shared) | `music_pattern_rings` |
+| Ball Tracker | logic | yes | music_balltrack | `music_balltrack` |
 | Blackout | logic | practice only | music_logic_2 (shared) | `music_logic_lightsout` |
 | Box Six | logic | yes | music_logic_1 (shared) | `music_logic_sudoku` |
 | Colour Flood | logic | yes | music_logic_2 (shared) | `music_logic_flood` |
@@ -814,7 +809,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Tents and Trees | logic | yes | music_logic_1 (shared) | `music_logic_tents` |
 | Trail | logic | yes | music_logic_3 (shared) | `music_logic_trail` |
 | Apex | arcade | yes | music_racing | `music_racing` |
-| Ball Tracker | arcade | practice only | music_balltrack | `music_balltrack` |
 | Blockzone | arcade | yes | music_blockfall | `music_blockfall` |
 | Breaker | arcade | yes | music_breaker | `music_breaker` |
 | Coral Pop | arcade | yes | music_bubble | `music_bubble` |
@@ -831,7 +825,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Golf Solitaire | arcade | practice only | music_golfsol | `music_golfsol` |
 | Grappler | arcade | yes | music_swing | `music_swing` |
 | High Rise | arcade | yes | music_skyline | `music_skyline` |
-| Home Run | arcade | practice only | music_homerun | `music_homerun` |
+| Home Run | arcade | yes | music_homerun | `music_homerun` |
 | Hot Floor | arcade | practice only | **none** | `music_hotfloor` |
 | Hover | arcade | yes | music_hover | `music_hover` |
 | Iron Wall | arcade | yes | music_bastion | `music_bastion` |
@@ -857,7 +851,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Tempo | arcade | yes | music_beat | `music_beat` |
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
-| Top Bins | arcade | practice only | music_freekick | `music_freekick` |
+| Top Bins | arcade | yes | music_freekick | `music_freekick` |
 | Wavefront | arcade | yes | music_wavefront | `music_wavefront` |
 
 ## Recorded cues
@@ -1844,8 +1838,31 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `rings.turn` | A turn: the ring rotates and every linked ring that moved flashes [pattern.md (Turntable (rings))] |  | 5–40 (per move) | recorded sound | `rings.turn` | 210 | game event | `rings.turn` |
 | `rings.solve` | The record spins up through two turns with the spokes strobing [pattern.md (Turntable (rings))] |  | 0–1 | recorded sound | `rings.solve` | 1100 | success sting | `rings.solve` |
-| `music.rings` | Turntable round bed (retired, practice): music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_rings` |
+| `music.rings` | Turntable round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_rings` |
+
+### Ball Tracker
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `balltrack.homeStreak` | Every 5th marble home [arcade-effects.md] | n HOME banner | 1–6 | recorded sound | `balltrack.homeStreak` | 479 | game event | `balltrack.homeStreak` |
+| `balltrack.allHome` | All the marbles home (36 on btRev 7+, 30 before) [arcade-effects.md] | ALL 36 HOME! banner (ALL 30 HOME! before btRev 7), confetti | 0–1 | recorded sound | `balltrack.allHome` | 1200 | game event | `balltrack.allHome` |
+| `balltrack.turnedHome` | A marble home off a turned tube [arcade-effects.md] | TURNED HOME! pop | 0–10 | recorded sound | `balltrack.turnedHome` | 300 | game event | `balltrack.turnedHome` |
+| `balltrack.switchedHome` | A marble home past a switch [arcade-effects.md] | SWITCHED HOME! pop | 0–10 | recorded sound | `balltrack.switchedHome` | 300 | game event | `balltrack.switchedHome` |
+| `balltrack.release` | A marble leaves the hopper [arcade-effects.md] | A marble drops in at the top | 30 | recorded sound | `balltrack.release` | 120 | game event | `balltrack.release` |
+| `balltrack.lost` | A marble falls into a pit or misses every cup [arcade-effects.md] | An expanding ring where it fell | 0–10 | recorded sound | `balltrack.lost` | 250 | fail sting | `balltrack.lost` |
+| `balltrack.shuffle` | The cups move (relay, then shuffle) [arcade-effects.md] | The cups slide to new places and flash white | 2 | recorded sound | `balltrack.shuffle` | 500 | game event | `balltrack.shuffle` |
+| `balltrack.countdown` | Each step of the hopper's 5-4-3-2-1 before the relay and before the shuffle [arcade-effects.md] | The countdown digit changes | 10 | recorded sound | `countdown_step` (shared) | 251 | UI tap | `balltrack.countdown` |
+| `balltrack.roll` | Ball Tracker: Loop while a ball is on the track [arcade.md] |  | loop | recorded sound | `balltrack.roll` | loop | ambience | `balltrack.roll` |
+| `balltrack.marbleHome` | Ball Tracker: A ball reaches its home [arcade.md] |  | 10–30 | recorded sound | `arc_marble_clink` (shared) | 120 | game event | `balltrack.marbleHome` |
+| `balltrack.wrong` | Ball Tracker: A ball reaches the wrong home [arcade.md] |  | 0–10 | recorded sound | `balltrack.wrong` | 90 | fail sting | `balltrack.wrong` |
+| `balltrack.switch` | Ball Tracker: A switch is flipped [arcade.md] |  | 20–60 | recorded sound | `balltrack.switch` | 100 | UI tap | `balltrack.switch` |
+| `music.balltrack` | Ball Tracker: music_balltrack |  | loop | recorded sound | `music_balltrack` | loop | music | `music_balltrack` |
+| `balltrack.booster` | Ball Tracker: A marble rolls onto a booster [strategy-elevenlabs.md] |  | 5–20 | recorded sound | `balltrack.booster` | 200 | game event | `balltrack.booster` |
+| `balltrack.combo` | Ball Tracker: The home-in-a-row combo steps up (a step higher each time) [strategy-elevenlabs.md] |  | 0–30 | recorded sound | `balltrack.combo` | 300 | game event | `balltrack.combo` |
+| `balltrack.cupPulse` | Ball Tracker: One second before the cups move [strategy-elevenlabs.md] |  | 2 | recorded sound | `balltrack.cupPulse` | 400 | game event | `balltrack.cupPulse` |
+| `music.balltrack` | Ball Tracker round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_balltrack` |
 
 ### Blackout
 
@@ -2116,27 +2133,6 @@ Grouped by game or screen.
 | `racing.grassLoop` | Apex: While off on the grass or gravel (0.25; with its file racing.grass is not played) [batch6-sports-cards.md] |  | loop | recorded sound | `racing.grassLoop` | loop | ambience | `racing.grassLoop` |
 | `racing.roar` | Apex: The finish line after lap 2 [batch6-sports-cards.md] |  | 0–1 | recorded sound | `racing.roar` | 3477 | game event | `racing.roar` |
 | `music.racing` | Apex: music_racing |  | loop | recorded sound | `music_racing` | 56000 | music | `music_racing` |
-
-### Ball Tracker
-
-| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
-|---|---|---|---|---|---|---|---|---|
-| `balltrack.homeStreak` | Every 5th marble home [arcade-effects.md] | n HOME banner | 1–6 | recorded sound | `balltrack.homeStreak` | 479 | game event | `balltrack.homeStreak` |
-| `balltrack.allHome` | All the marbles home (36 on btRev 7+, 30 before) [arcade-effects.md] | ALL 36 HOME! banner (ALL 30 HOME! before btRev 7), confetti | 0–1 | recorded sound | `balltrack.allHome` | 1200 | game event | `balltrack.allHome` |
-| `balltrack.turnedHome` | A marble home off a turned tube [arcade-effects.md] | TURNED HOME! pop | 0–10 | recorded sound | `balltrack.turnedHome` | 300 | game event | `balltrack.turnedHome` |
-| `balltrack.switchedHome` | A marble home past a switch [arcade-effects.md] | SWITCHED HOME! pop | 0–10 | recorded sound | `balltrack.switchedHome` | 300 | game event | `balltrack.switchedHome` |
-| `balltrack.release` | A marble leaves the hopper [arcade-effects.md] | A marble drops in at the top | 30 | recorded sound | `balltrack.release` | 120 | game event | `balltrack.release` |
-| `balltrack.lost` | A marble falls into a pit or misses every cup [arcade-effects.md] | An expanding ring where it fell | 0–10 | recorded sound | `balltrack.lost` | 250 | fail sting | `balltrack.lost` |
-| `balltrack.shuffle` | The cups move (relay, then shuffle) [arcade-effects.md] | The cups slide to new places and flash white | 2 | recorded sound | `balltrack.shuffle` | 500 | game event | `balltrack.shuffle` |
-| `balltrack.countdown` | Each step of the hopper's 5-4-3-2-1 before the relay and before the shuffle [arcade-effects.md] | The countdown digit changes | 10 | recorded sound | `countdown_step` (shared) | 251 | UI tap | `balltrack.countdown` |
-| `balltrack.roll` | Ball Tracker: Loop while a ball is on the track [arcade.md] |  | loop | recorded sound | `balltrack.roll` | loop | ambience | `balltrack.roll` |
-| `balltrack.marbleHome` | Ball Tracker: A ball reaches its home [arcade.md] |  | 10–30 | recorded sound | `arc_marble_clink` (shared) | 120 | game event | `balltrack.marbleHome` |
-| `balltrack.wrong` | Ball Tracker: A ball reaches the wrong home [arcade.md] |  | 0–10 | recorded sound | `balltrack.wrong` | 90 | fail sting | `balltrack.wrong` |
-| `balltrack.switch` | Ball Tracker: A switch is flipped [arcade.md] |  | 20–60 | recorded sound | `balltrack.switch` | 100 | UI tap | `balltrack.switch` |
-| `music.balltrack` | Ball Tracker: music_balltrack |  | loop | recorded sound | `music_balltrack` | loop | music | `music_balltrack` |
-| `balltrack.booster` | Ball Tracker: A marble rolls onto a booster [strategy-elevenlabs.md] |  | 5–20 | recorded sound | `balltrack.booster` | 200 | game event | `balltrack.booster` |
-| `balltrack.combo` | Ball Tracker: The home-in-a-row combo steps up (a step higher each time) [strategy-elevenlabs.md] |  | 0–30 | recorded sound | `balltrack.combo` | 300 | game event | `balltrack.combo` |
-| `balltrack.cupPulse` | Ball Tracker: One second before the cups move [strategy-elevenlabs.md] |  | 2 | recorded sound | `balltrack.cupPulse` | 400 | game event | `balltrack.cupPulse` |
 
 ### Blockzone
 
@@ -3333,7 +3329,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.rings` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
-| `music_logic_1` | music | `music.sudoku`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |
+| `music_logic_1` | music | `music.balltrack`, `music.sudoku`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |
 | `music_logic_2` | music | `music.flow`, `music.pipes`, `music.lightsout`, `music.flood`, `music.fences`, `music.safe` | loop |
 | `music_logic_3` | music | `music.bomb`, `music.push`, `music.tower`, `music.bridges`, `music.tubes`, `music.trail` | loop |
 | `standings_loop` | music | `music.standings` | loop |
@@ -3854,6 +3850,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `gravity.missed` | effects | `gravity.missed` | 588 |
 | `gravity.lock` | effects | `gravity.lock` | 201 |
 | `gravity.solve` | effects | `gravity.solve` | 1000 |
+| `rings.turn` | effects | `rings.turn` | 210 |
 | `rings.solve` | effects | `rings.solve` | 1080 |
 | `lightsout.solve` | effects | `lightsout.solve` | 1000 |
 | `bomb.cut` | effects | `bomb.cut` | 486 |
@@ -3968,6 +3965,13 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tubes.pour` | effects | `tubes.pour` | 450 |
 | `tubes.cork` | effects | `tubes.cork` | 486 |
 | `tubes.solve` | effects | `tubes.solve` | 1080 |
+| `balltrack.flip` | effects | **unused** | 100 |
+| `balltrack.go` | effects | **unused** | 528 |
+| `balltrack.marbleIn` | effects | **unused** | 120 |
+| `balltrack.stray` | effects | **unused** | 90 |
+| `rings.gearPick` | effects | **unused** | 100 |
+| `rings.gearTurn` | effects | **unused** | 210 |
+| `rings.jewelOn` | effects | **unused** | 120 |
 | `safe.click` | effects | `safe.click` | 528 |
 | `safe.solve` | effects | `safe.solve` | 2200 |
 | `sudoku.clash` | effects | `sudoku.clash` | 200 |

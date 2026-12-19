@@ -35,6 +35,42 @@
   "rMin": null,
   "rMax": null
  },
+ "balltrack 375x667": {
+  "sw": 343,
+  "sh": 435,
+  "w": 319,
+  "h": 377,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "balltrack 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319,
+  "h": 446,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "balltrack 390x844": {
+  "sw": 358,
+  "sh": 584,
+  "w": 334,
+  "h": 526,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "balltrack 390x844 low": {
+  "sw": 358,
+  "sh": 653,
+  "w": 334,
+  "h": 595,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
  "blockparty 375x667": {
   "sw": 343,
   "sh": 375,
@@ -1112,6 +1148,42 @@
   "w": 0,
   "h": 0,
   "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "rings 375x667": {
+  "sw": 343,
+  "sh": 435,
+  "w": 319,
+  "h": 377,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "rings 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319,
+  "h": 446,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "rings 390x844": {
+  "sw": 358,
+  "sh": 584,
+  "w": 334,
+  "h": 526,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "rings 390x844 low": {
+  "sw": 358,
+  "sh": 653,
+  "w": 334,
+  "h": 595,
+  "boards": 1,
   "rMin": null,
   "rMax": null
  },

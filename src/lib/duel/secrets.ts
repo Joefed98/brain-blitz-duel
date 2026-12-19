@@ -112,7 +112,9 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   bridges: ["solution"],
   kakuro: ["solution"],
   lightup: ["solution"],
-  balltrack: ["par", "playbook"],
+  // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
+  // start (secretKeysOf).
+  balltrack: ["par", "playbook", "solution"],
   wordsearch: ["placements", "bonus", "line"],
   letterwheel: ["words", "bonus"],
   // The hidden words, the letter code and the solved board; live checks replay moves server-side.
@@ -143,9 +145,19 @@ export interface SplitPuzzle {
   priv: Loose;
 }
 
+/**
+ * A puzzle's secret keys. Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2, 18 Dec 2026) shows its par on the
+ * figure, so only its solving start is secret; every other puzzle (and every arcade Ball Tracker round) as listed.
+ */
+function secretKeysOf(puzzle: PuzzleData): string[] {
+  const keys = SECRET_KEYS[puzzle.type];
+  if (puzzle.type === "balltrack" && typeof puzzle.btRev === "number" && puzzle.btRev >= 11) return keys.filter((k) => k !== "par");
+  return keys;
+}
+
 export function splitPuzzle(puzzle: PuzzleData): SplitPuzzle {
   const full = puzzle as unknown as Loose;
-  const secrets = SECRET_KEYS[puzzle.type];
+  const secrets = secretKeysOf(puzzle);
   const pub: Loose = {};
   const priv: Loose = { type: puzzle.type };
   // The level (src/lib/levels/; only on a deal that isn't Normal) is public and also kept with the private half, as

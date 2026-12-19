@@ -55,6 +55,10 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   // Topsy-Turvy (the Pattern redesign, 14 Dec 2026): a DOM puzzle, its view laid over the board's box (topsyBoard.tsx).
   gravity: () => import("@/lib/three/games/topsy3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Top Bins' night stadium (comebacks build 2, freekickRev 8): the sim's own camera, modelled players, the gold hoop.
+  freekick: () => import("@/lib/three/games/freekick3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Home Run's night park (comebacks build 2, homerunRev 7): light towers, the Joulz Park board, the camera following the hit.
+  homerun: () => import("@/lib/three/games/homerun3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

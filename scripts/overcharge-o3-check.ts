@@ -45,6 +45,10 @@ import { bot as orbitBot } from "./arcade-skill-bands/bots/orbit";
 import { bot as bubbleBot } from "./arcade-skill-bands/bots/bubble";
 import { bot as balltrackBot } from "./arcade-skill-bands/bots/balltrack";
 import { Human } from "./arcade-skill-bands/human";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); this check's
+// Ball Tracker lines are about the arcade marble run, dealt as rooms did before.
+setDealPin("balltrackPreLogic", true);
 
 let checks = 0;
 const failures: string[] = [];
@@ -209,7 +213,9 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before}'s puzzle; ${c.pin} deals ${c.field} ${c.before} (${same})`);
   }
   ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): practice deals Ball Tracker's Logic puzzle (btRev 11) now.
+  const practiceRev = c.type === "balltrack" ? 11 : c.rev;
+  ok(new RegExp(`${c.field}=${practiceRev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
 
   /* 2. The window */
   {

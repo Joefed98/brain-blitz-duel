@@ -27,7 +27,7 @@ export const MOODS: readonly Mood[] = [
     id: "think",
     title: "Think it through",
     line: "Logic at your own pace",
-    games: ["sudoku", "nonogram", "tents", "lightup", "tower", "tubes", "safe", "flood", "minesweeper", "shikaku", "trail", "fences", "fillomino", "bridges"],
+    games: ["sudoku", "nonogram", "tents", "lightup", "tower", "tubes", "safe", "flood", "minesweeper", "shikaku", "trail", "fences", "fillomino", "bridges", "balltrack"],
   },
   {
     id: "numbers",
@@ -39,7 +39,7 @@ export const MOODS: readonly Mood[] = [
     id: "shapes",
     title: "Shapes and spaces",
     line: "Pattern puzzles",
-    games: ["unblock", "laser", "flow", "blockparty", "pipes", "iceslide", "push", "gravity"],
+    games: ["unblock", "laser", "flow", "blockparty", "pipes", "iceslide", "push", "gravity", "rings"],
   },
   {
     id: "words",
@@ -80,7 +80,7 @@ export const MOODS: readonly Mood[] = [
     id: "gamenight",
     title: "Game night",
     line: "Sports",
-    games: ["pool", "racing", "minigolf", "curling"],
+    games: ["pool", "racing", "minigolf", "curling", "freekick", "homerun"],
   },
 ];
 

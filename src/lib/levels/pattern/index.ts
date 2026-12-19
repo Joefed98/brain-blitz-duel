@@ -11,6 +11,7 @@ import { LEVELS_ICESLIDE } from "./iceslide.levels";
 import { LEVELS_LASER } from "./laser.levels";
 import { LEVELS_PIPES } from "./pipes.levels";
 import { LEVELS_PUSH } from "./push.levels";
+import { LEVELS_RINGS } from "./rings.levels";
 import { LEVELS_UNBLOCK } from "./unblock.levels";
 
 export const PATTERN_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
@@ -22,4 +23,6 @@ export const PATTERN_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   push: LEVELS_PUSH,
   laser: LEVELS_LASER,
   gravity: LEVELS_GRAVITY,
+  // Turntable's gear train (ringsRev 5, comebacks build 2, 18 Dec 2026).
+  rings: LEVELS_RINGS,
 };

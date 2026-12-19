@@ -19,6 +19,8 @@
  * Collision geometry the player can see is drawn to the sim's sizes: the ball 0.11 m, the posts and bar 0.12 m, the
  * wall players' bodies 0.55 m apart and 1.85 m tall (+ the jump), the hoop 0.55 m.
  */
+import { FREEKICK_REV_8, type Fk8State } from "./freekickV8";
+import { drawFreekickV8, FK8_ART } from "./freekickV8.renderer";
 import { NO_LOOK, type GameLook } from "./skins/look";
 import { paintBallArt } from "./skins/ballArt";
 import { freekickBallArt } from "./skins/freekick.skins";
@@ -1277,6 +1279,8 @@ function fkViewUnzoom(ctx: CanvasRenderingContext2D): void {
 }
 
 export function drawFreekickArt(ctx: CanvasRenderingContext2D, state: FreekickState, size: CanvasSize): void {
+  // freekickRev 8 (comebacks build 2): its own stadium through its own camera (freekickV8.renderer.ts).
+  if (state.freekickRev >= FREEKICK_REV_8) return drawFreekickV8(ctx, state as unknown as Fk8State, size);
   if (!freekickViewOn(state)) {
     arcadeFx(ctx, FREEKICK_FX, state, () => drawFreekickWorld(ctx, state, size), size);
   } else {
@@ -1641,6 +1645,12 @@ export const freekickArtGame = freekickArtGameFor(1);
  */
 export function freekickScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: FreekickState): void {
   const rev = state?.freekickRev ?? FREEKICK_REV_DEALT;
+  if (rev >= FREEKICK_REV_8) {
+    // freekickRev 8 fills its world to the controls (fitWorld): the slot's spare edges are the night behind it.
+    ctx.fillStyle = FK8_ART.night;
+    ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
+    return;
+  }
   const seed = state?.seed ?? 1;
   const index = Math.min(state?.k ?? 0, FREEKICK_KICKS - 1);
   const k = fkSeedPlan(seed, rev).kicks[index]!;

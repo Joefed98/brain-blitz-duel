@@ -101,6 +101,11 @@ export const STANDARD_STAMPS: Partial<Record<PuzzleType, StandardStamp>> = {
   fillomino: s("fillominoRev", 0),
   bridges: s("bridgesRev", 0),
   kakuro: s("kakuroRev", 0),
+
+  // Ball Tracker, back as a Logic puzzle (comebacks build 2, 18 Dec 2026; standard/ballTrack.server.ts): born on the
+  // standard at btRev 11, dealt directly by its generator (`live` 11 too, so dealStandard never restamps an arcade
+  // round's btRev 10 to 11). Its answers carry their own press times, so it needs no draft timeline.
+  balltrack: { key: "btRev", live: 11, rev: 11, timed: false },
 };
 
 /** Checks written for the stamps before the standard pin new deals to them (returns the previous setting). */

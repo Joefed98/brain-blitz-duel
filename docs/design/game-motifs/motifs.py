@@ -98,6 +98,17 @@ def heart(cx, cy, s):
             f"A{f(r)} {f(r)} 0 0 1 {pt(cx + s / 2, cy - s * .02)}Z")
 
 
+def cog(cx, cy, R, n, deg=0.0):
+    """A gear of n square-ish teeth round R (Turntable's gear train)."""
+    ro, ri, pts = R + 1.3, R - 0.2, []
+    for k in range(n):
+        a = math.radians(deg) + k * 2 * math.pi / n
+        p = 2 * math.pi / n
+        for r, da in ((ri, -0.5), (ri, -0.28), (ro, -0.18), (ro, 0.18), (ri, 0.28)):
+            pts.append((cx + r * math.cos(a + da * p), cy + r * math.sin(a + da * p)))
+    return poly(*pts)
+
+
 HEX = "M12 2.5 20.2 7.25v9.5L12 21.5 3.8 16.75v-9.5Z"
 
 # id -> list of parts; a part is a path d (non-zero) or (d, True) for even-odd.
@@ -148,6 +159,7 @@ M = {
     "push": [eo(rr(9, 6, 13, 13, 1.6), rr(11.2, 8.2, 8.6, 8.6, .6)), bar(11.4, 16.6, 19.6, 8.4, 1.1), rr(1.8, 10.8, 5, 3.4, 1), poly((6.3, 8.6), (8.6, 12.5), (6.3, 16.4))],
     "laser": [cap(3.5, 15, 12.5, 15, 1.3), cap(12.5, 15, 12.5, 4.5, 1.3), rbox(13.5, 16, 9, 2.6, 45), poly((12.5, 1.5), (15.8, 4.8), (12.5, 8.1), (9.2, 4.8)),
               circ(3.4, 15, 1.8)],
+    "rings": [eo(cog(8.6, 9, 5.6, 9), circ(8.6, 9, 2.2)), eo(cog(17.4, 17, 3.4, 6, 30), circ(17.4, 17, 1.2))],
     "gravity": [eo(poly((12, 1.5), (22.5, 12), (12, 22.5), (1.5, 12)), poly((12, 5), (19, 12), (12, 19), (5, 12))), circ(12, 15.5, 2.4)],
     # ------------------------------------------------------------------ Logic
     "tower": [rr(10.9, 3, 2.2, 15, 1), rr(1.8, 19, 20.4, 2.4, 1), rr(4, 15, 16, 3.3, 1.4), rr(6, 11, 12, 3.3, 1.4), rr(8.2, 7, 7.6, 3.3, 1.4)],
@@ -290,7 +302,7 @@ if __name__ == "__main__":
     # Archive retired sources for historical art and future adaptations. Only live SVGs feed the app.
     archive = os.path.join(HERE, "retired")
     os.makedirs(archive, exist_ok=True)
-    retired = {'measure', 'pyramid', 'equation', 'countup', 'homerun', 'freekick', 'symscan', 'codeword', 'balltrack'}
+    retired = {'measure', 'pyramid', 'equation', 'countup', 'symscan', 'codeword'}
     for key, parts in sorted(M.items()):
         with open(os.path.join(archive if key in retired else out, f"{key}.svg"), "w") as fh:
             fh.write(svg(parts))
