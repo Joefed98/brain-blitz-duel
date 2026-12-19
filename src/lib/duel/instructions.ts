@@ -1,4 +1,5 @@
 import { speedPreRedesignPinned } from "./speedRedesign";
+import { sprintHelp } from "./standard/sprintRules";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -605,6 +606,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         ...(attentionOverhaulDealt() ? [{ action: "Levels:", detail: ATTENTION_LEVEL_HELP_D3.spotdiff, helpOnly: true }] : []),
       ],
       score: STANDARD_ATTENTION_HELP.spotdiff(),
+    },
+    sprint: {
+      goal: "Run 100 metres over the hurdles as fast as you can.",
+      how: [
+        { action: "Tap left, right, left…", detail: "a steady beat is faster than mashing." },
+        { action: "Swipe up", detail: "in the gold strip before each hurdle to clear it." },
+        { action: "Swipe down", detail: "in the last 3 m to dip at the line." },
+        { action: "Out of rhythm, or the same thumb twice,", detail: "and you stumble.", helpOnly: true },
+        { action: "The dip", detail: "takes up to 0.5 s off your time: all of it in the last metre. Too early, or twice, and you lurch.", helpOnly: true },
+        { action: "On a computer:", detail: "F and J (or the arrows) to step, Space or up to jump, S or down to dip.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is five hurdles, a long take-off strip and a forgiving beat; Hard a shorter strip and a stricter beat; Expert ten unevenly spaced hurdles, the shortest strip and the strictest beat.", helpOnly: true },
+      ],
+      score: sprintHelp(),
     },
     stopwatch: {
       goal: "Stop the marker in the gold zone, ten times.",
@@ -2623,6 +2637,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   wordslide: { how: "Swipe a row or column." },
   equation: { how: "Signs go in circles, numbers in squares." },
   reaction: { how: "Ignore amber and the word GOLD." },
+  sprint: { goal: "Run 100 m over the hurdles, fast.", how: "Tap left, right; swipe up to jump." },
   numhunt: { how: "Find the smallest left and tap it." },
   countup: { how: "A shape, a colour, or both." },
   iceslide: { how: "Swipe or tap arrows to slide." },

@@ -94,6 +94,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   snip: "Scrumper",
   tubes: "Polypotions",
   spotdiff: "Double Take",
+  sprint: "Hundred Metres",
   steady: "Steady",
   stopwatch: "Bang On",
   stroop: "Mixed Signals",

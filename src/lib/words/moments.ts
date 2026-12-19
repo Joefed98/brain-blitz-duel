@@ -36,6 +36,7 @@ export const PERFECT_MOMENTS = {
   whack: { name: "Diamond", kept: true },
   tendrop: { name: "Clean ten", kept: false },
   clayshoot: { name: "Double", kept: false },
+  sprint: { name: "Photo finish", kept: true },
   spotdiff: { name: "Spotted", kept: false },
   maze: { name: "On par", kept: false },
   bomb: { name: "Clean cut", kept: false },

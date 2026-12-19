@@ -123,6 +123,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   tendrop: { top: 4, bottom: 94 },
   clayshoot: { top: 16, zoom: 1 },
   snap: { top: 6, zoom: 1 },
+  sprint: { top: 0, zoom: 1 },
   // Attention
   symscan: { top: 0, zoom: 1 },
   spotdiff: { top: 10, zoom: 1 },

@@ -74,6 +74,7 @@ const PUZZLE_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   chain: "music_speed_2",
   whack: "music_speed_3",
   clayshoot: "music_speed_3",
+  sprint: "music_speed_2",
   spotdiff: "music_attention_1",
   countup: "music_attention_1",
   symscan: "music_attention_2",

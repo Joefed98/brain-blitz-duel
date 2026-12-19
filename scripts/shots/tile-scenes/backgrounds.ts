@@ -810,6 +810,7 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     board(c, "#26262E", "#121216", "rgba(255,138,61,0.55)", { inset: 9, radius: 12 });
     scanlines(c, 3, 0.18);
   }),
+  sprint: pz("speed"),
   stopwatch: pz("speed", (c) => {
     cloud(c, T / 2, T / 2, 56, "#FF8A3D", 0.25);
     c.fillStyle = "#23232B";

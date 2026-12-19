@@ -86,6 +86,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   shikaku: "buttons",
   skyline: "none",
   snake: "none",
+  sprint: "buttons",
   spotdiff: "buttons",
   strikeout: "buttons",
   sudoku: "buttons",

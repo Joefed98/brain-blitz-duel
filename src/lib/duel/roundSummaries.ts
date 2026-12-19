@@ -454,6 +454,17 @@ function averageSummary(result: RoundResultRow): BuiltDetail {
 }
 
 /** Bang On stores its average distance from the target in reaction_avg_ms: a miss, not a time. */
+/** Hundred Metres: the race time at the line, else the metres reached (the server's replay facts, grade.ts "sprint"). */
+function sprintSummary(result: RoundResultRow): BuiltDetail {
+  const x = result.extra ?? {};
+  const raceMs = x["raceMs"];
+  const cleared = typeof x["cleared"] === "number" ? x["cleared"] : 0;
+  const hurdles = Array.isArray(x["hurdles"]) ? (x["hurdles"] as unknown[]).length : 0;
+  if (typeof raceMs === "number") return { summary: `${(raceMs / 1000).toFixed(2)} s, ${cleared}/${hurdles} hurdles`, detail: [] };
+  const mm = typeof x["distanceMm"] === "number" ? x["distanceMm"] : 0;
+  return { summary: `${Math.floor(mm / 1000)} m, short of the line`, detail: [] };
+}
+
 function stopwatchSummary(result: RoundResultRow): BuiltDetail {
   return { summary: `avg ${result.reaction_avg_ms ?? 0} ms off`, detail: [] };
 }
@@ -1974,6 +1985,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   numhunt: numberHuntSummary,
   spotdiff: spotDifferenceSummary,
   stopwatch: stopwatchSummary,
+  sprint: sprintSummary,
   countup: countUpSummary,
   wordhunt: wordHuntSummary,
   unblock: unblockSummary,
@@ -2098,6 +2110,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   numhunt: () => null,
   spotdiff: (p) => (p.type === "spotdiff" ? `${(p.differences ?? []).length} differences` : null),
   stopwatch: () => null,
+  sprint: () => null,
   countup: (p) => (p.type === "countup" && p.counts ? p.counts.join(", ") : null),
   wordhunt: () => null,
   unblock: (p) => (p.type === "unblock" && p.minMoves ? `${p.minMoves} moves` : null),

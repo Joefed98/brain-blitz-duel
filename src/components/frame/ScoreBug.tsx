@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { PuzzleType } from "@/lib/duel/types";
 import { SCORE_CEILING } from "@/lib/duel/roundMax";
 import { useOvercharge } from "@/lib/feel/useOvercharge";
+import { useHeaderClock } from "@/lib/gameFrame/headerClock";
 import { contextLine, overchargeLine, scoreFace, scoreShare, type ScoreMode } from "@/lib/gameFrame/scoreBug";
 import { useReducedMotion } from "@/lib/motion";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
@@ -110,6 +111,7 @@ export function ScoreBug({
   // gold, and the fine line glows (CSS, [data-overcharge]); nothing beside the number and no pill. Read only.
   // Since 4 Dec 2026 (Joe): in the header the text stands on the round line instead (HeaderLine); the panel keeps its sub-line.
   const overcharge = useOvercharge();
+  const clock = useHeaderClock();
   const sub = overcharge.active && place === "panel" ? (
     <span data-score-overcharge className="game-frame-score-sub">
       {overchargeLine(overcharge.msLeft)}
@@ -123,6 +125,17 @@ export function ScoreBug({
       <div data-frame-score data-score-bug data-score-source="run" data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
         <LiveScore value={stored ?? run ?? 0} best={face.mode === "practice" ? value : null} />
         {sub}
+        {extra}
+      </div>
+    );
+  }
+  // A live round's own clock (lib/gameFrame/headerClock.ts: Hundred Metres' race time), in the header only.
+  if (clock && place === "header") {
+    return (
+      <div data-frame-score data-score-bug data-score-source="clock" data-score-place={place} className="game-frame-score">
+        <span data-header-clock className="game-frame-score-value jz-score-m">
+          {clock.text}
+        </span>
         {extra}
       </div>
     );

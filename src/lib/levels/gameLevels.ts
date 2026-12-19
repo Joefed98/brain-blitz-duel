@@ -37,6 +37,7 @@ import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
+import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
@@ -564,6 +565,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...FLASH_LEVELS.easy }, oneSolution: { open: "a reaction game: every tap is timed, nothing to solve" } },
       hard: { settings: { ...FLASH_LEVELS.hard }, oneSolution: { open: "a reaction game: every tap is timed, nothing to solve" } },
       expert: { settings: { ...FLASH_LEVELS.expert }, oneSolution: { open: "a reaction game: every tap is timed, nothing to solve" } },
+    },
+  },
+  // Hundred Metres (Dec 2026, sprintRev 1): a mirror of SPRINT_LEVELS (src/lib/duel/sprintLevels.ts), which the deal copies
+  // into the stored race (hurdles, their wobble, the take-off strip, the rhythm tolerance, the speed line); 25 s at every
+  // level. sprint-check proves every level's races reach 200 through the server's grade.
+  sprint: {
+    levels: {
+      easy: { settings: { ...SPRINT_LEVELS.easy }, oneSolution: { open: "a speed game: a timed run, nothing to solve" } },
+      hard: { settings: { ...SPRINT_LEVELS.hard }, oneSolution: { open: "a speed game: a timed run, nothing to solve" } },
+      expert: { settings: { ...SPRINT_LEVELS.expert }, oneSolution: { open: "a speed game: a timed run, nothing to solve" } },
     },
   },
   // Ascend: how many numbers and their range, the reshuffle interval, the clock and the order (Expert highest first).

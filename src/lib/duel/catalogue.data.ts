@@ -116,4 +116,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   trio: { name: "Trio", category: "pattern", timeLimitMs: 90000, revealHeading: "Your trios", goal: "Find trios: three cards where each feature is all the same or all different." },
   rummy: { name: "Rummy Rush", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Arrange your seven cards into sets and runs, then go out." },
   nightshift: { name: "Night Shift", category: "arcade", timeLimitMs: 108000, revealMs: 6000, revealHeading: "Your run", goal: "Sneak through three floors: grab each floor’s battery and reach its exit unseen." },
+  sprint: { name: "Hundred Metres", category: "speed", timeLimitMs: 25000, revealHeading: "Your race", goal: "Run 100 metres over the hurdles as fast as you can." },
 };

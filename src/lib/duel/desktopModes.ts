@@ -109,6 +109,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   },
   // Speed
   reaction: WIDE_PUZZLE,
+  sprint: { mode: "wide", why: "Hundred Metres: a DOM stage (the stadium canvas re-sizes to the column), pads and keys below" },
   numhunt: WIDE_PUZZLE,
   stopwatch: WIDE_PUZZLE,
   chain: WIDE_PUZZLE,

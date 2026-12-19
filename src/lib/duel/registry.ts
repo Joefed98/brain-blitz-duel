@@ -111,6 +111,7 @@ import { kakuroPuzzle } from "@/puzzles/kakuro";
 import { queensPuzzle } from "@/puzzles/queens";
 import { commonGroundPuzzle } from "@/puzzles/commonGround";
 import { cupsPuzzle } from "@/puzzles/cups";
+import { sprintPuzzle } from "@/puzzles/sprint";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -255,6 +256,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   rummy: rummyPuzzle,
   // Night Shift (Dec 2026, Action, shiftRev 1): born on the arcade scoring standard (docs/arcade-standard/nightshift.md).
   nightshift: nightshiftPuzzle,
+  // Hundred Metres (Speed, Dec 2026), born on the scoring standard at sprintRev 1 (docs/hundred-metres-dec-2026.md).
+  sprint: sprintPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

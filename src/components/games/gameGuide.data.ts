@@ -21,6 +21,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   symscan: {"goal":"Find every eagle that matches the target.","how":["Tap each eagle facing the target’s way.","Press Submit to lock the grid.","Three grids, each bigger, in 60 seconds."]},
   cups: {"goal":"Follow the charge under the cups and pick the cup it is under.","how":["Watch the charge go under a cup, then keep your eyes on that cup as the cups swap.","Tap the cup when they stop. Quick picks score more.","Each round is faster, with more swaps. A 4th cup joins, then a 5th."]},
   spotdiff: {"goal":"Find six differences in each of two pictures.","how":["Compare the two panels.","Tap a difference in either panel.","Sweet shop first, then the rock pool; 60 seconds for both."]},
+  sprint: {"goal":"Run 100 metres over the hurdles as fast as you can.","how":["Tap left, right, left… a steady beat is faster than mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last 3 m to dip at the line."]},
   stopwatch: {"goal":"Stop the marker in the gold zone, ten times.","how":["Tap to stop the marker.","Black blind spots hide the marker: keep its rhythm.","Each watch is a little trickier."]},
   countup: {"goal":"Count the shapes each question asks for.","how":["Read the question: a shape, a colour, or both.","Type the total; ENTER goes to the next.","Tray 4 compares: how many more of one colour than another?"]},
   wordhunt: {"goal":"Find as many words as you can.","how":["Drag or tap through touching letters.","Words are 4+ letters; plurals count.","Letters are worth their number; the gold tile doubles a word. Light every tile for a bonus."]},
@@ -134,6 +135,9 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     easy: {"goal":"Tap all 16 numbers from smallest to largest.","how":["Find the smallest number not yet tapped and tap it.","Keep going until every number is gold.","Flow: right taps in a row, with no wrong tap, build a bonus."]},
     hard: {"goal":"Tap all 32 numbers from smallest to largest in 42 s.","how":["Find the smallest number not yet tapped and tap it.","Keep going until every number is gold.","All the numbers move every 10 seconds."]},
     expert: {"goal":"Tap all 40 numbers from largest to smallest in 55 s.","how":["Find the largest number not yet tapped and tap it.","Keep going until every number is gold.","All the numbers move every 8 seconds."]},
+  },
+  sprint: {
+    easy: {"goal":"Run 100 metres over five hurdles as fast as you can.","how":["Tap left, right, left… a steady beat is faster than mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last 3 m to dip at the line."]},
   },
   chain: {
     easy: {"goal":"Tap 24 charms, following the cycle.","how":["Tap the four charms at the top in order: shape and colour.","Tap again before the gold ring empties."]},

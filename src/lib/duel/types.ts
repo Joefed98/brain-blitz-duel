@@ -11,6 +11,8 @@ export type { CupsPuzzleData };
 import type { SnapPuzzleData } from "./snap";
 import type { TrioPuzzleData } from "./trio";
 import type { WordThiefPuzzleData } from "./wordThief";
+import type { SprintPuzzleData } from "./sprint";
+export type { SprintPuzzleData } from "./sprint";
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -123,7 +125,8 @@ export type PuzzleType =
   | "commonground"
   | "cups"
   | "rummy"
-  | "nightshift";
+  | "nightshift"
+  | "sprint";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -537,6 +540,7 @@ export type PuzzleData =
   | QueensPuzzleData
   | CommonGroundPuzzleData
   | CupsPuzzleData
+  | SprintPuzzleData
   | DigPuzzleData
   | WordSearchPuzzleData
   | LetterWheelPuzzleData

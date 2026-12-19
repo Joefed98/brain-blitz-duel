@@ -107,6 +107,8 @@ export const STANDARD_STAMPS: Partial<Record<PuzzleType, StandardStamp>> = {
   // Three Cups (Attention, Dec 2026, cupsRev 1; standard/cups.server.ts), born on the standard: its stamp 1 from the
   // start (0 = never dealt). Its picks carry their own times, so it needs no draft timeline.
   cups: s("cupsRev", 0, false),
+  // Hundred Metres (Speed, Dec 2026, sprint.server.ts; numbers and texts in sprintRules.ts): born on the standard at sprintRev 1.
+  sprint: s("sprintRev", 0),
 };
 
 /** Checks written for the stamps before the standard pin new deals to them (returns the previous setting). */

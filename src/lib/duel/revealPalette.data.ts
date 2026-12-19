@@ -87,6 +87,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   snap: ["#79421D", "#532D14", "#221208"],
   snip: ["#912C2C", "#631E1E", "#290C0C"],
   spotdiff: ["#7E356A", "#552448", "#230F1E"],
+  sprint: ["#79421D", "#532D14", "#221208"],
   steady: ["#912C2C", "#631E1E", "#290C0C"],
   stopwatch: ["#79421D", "#532D14", "#221208"],
   strikeout: ["#2B4E8F", "#1D3561", "#0C1628"],

@@ -67,6 +67,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   stroop: [["← →", "move"], ["↓", "drop"]],
   // Joe, 21 Nov 2026: Pull!'s crosshair, Bonk's key a hole, Tenfall's key a column.
   clayshoot: [["← → ↑ ↓", "move the sight"], ["Space", "shoot"], ["R", "reload"]],
+  sprint: [["F / J or ← →", "left, right"], ["Space / ↑", "jump"], ["S / ↓", "dip"]],
   whack: [["12345 QWERT ASDFG", "rows 1–3 from the top"], ["ZXCVB 67890 YUIOP", "rows 4–6 where shown"]],
   tendrop: [["1234 QWER ASDF ZXCV", "rows 1–4 from the bottom of each lane"], ["5678 TYUI GHJK BNM,", "rows 5–8"]],
   wordfall: [["Mouse", "tiles"], ["Enter", "enter word"]],

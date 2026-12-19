@@ -305,6 +305,10 @@ M["nightshift"] = [rr(1.5, 9.4, 5.2, 5.2, .9), eo(poly((7.4, 10.4), (22, 3.6), (
                                                                                                     rr(14.6, 8.2, 1.8, 1.0, .2))]
 
 
+# Hundred Metres (Dec 2026): a hurdler mid-clearance, lead leg out over the hurdle's bar, trail leg tucked, on the track.
+M["sprint"] = [rr(1.5, 20.6, 21, 1.9, .9), rr(9.4, 14.6, 11.4, 1.8, .5), bar(11.2, 15.6, 11.2, 20.6, .6), bar(19, 15.6, 19, 20.6, .6),
+               circ(10.6, 3.6, 2.1), cap(9.9, 6.4, 8.2, 11.6, 1.5), cap(9.6, 7.4, 14.4, 6.2, .95), cap(9.6, 7.4, 5.2, 9.6, .95),
+               cap(8.2, 11.6, 15.8, 11.4, 1.05), cap(15.8, 11.4, 19.6, 12.6, .9), cap(8.2, 11.6, 4.4, 9.4, 1.05), cap(4.4, 9.4, 2.6, 13, .9)]
 def svg(parts):
     out = []
     for p in parts:
