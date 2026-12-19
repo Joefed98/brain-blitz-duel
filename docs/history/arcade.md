@@ -1137,3 +1137,40 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## The Action and Strategy redesign build (18 Dec 2026, branch `claude/vibrant-darwin-05lisz`)
+
+From the signed Action gallery (#712) and Strategy gallery (#714). Stamps dealt: **`orbitRev` 19** (`ORBIT_REV_CHASE`:
+orbitRev 18 with no SET CHECKPOINT at any level; deal pin `orbitPreChase`; `docs/arcade-standard/orbit.md`).
+Display only: Orbit's 3D chase view (`src/lib/three/games/orbit3d.ts`, three-orbit-check) and its gallery finishes.
+Legacy fixture recorded on main before the stamp: `scripts/fixtures/orbit-chase-legacy.json.gz` (orbit-chase-check).
+Tilt **`tiltRev` 14** (`TILT_REV_LEAN`): the pad leans the disc on two axes, every marble 45 % of a cell, the par
+measured (stricter than 13's: `TILT_L_PAR_PCT`), deal `TILT_DEAL_LEAN` (`scripts/tilt-lean-deal.ts`), deal pin
+`tiltPreLean`; `docs/arcade-standard/tilt.md` "tiltRev 14". Legacy fixture recorded on main before the stamp:
+`scripts/fixtures/tilt-lean-legacy.json.gz` (tilt-lean-check). Display only: Iron Wall's first-person 3D view
+(`src/lib/three/games/bastion3d.ts`) and the leaned 3D table (`tilt3d.ts`).
+
+Joe's review of #762 (18 Dec 2026): Iron Wall **`bastionRev` 7** (`BASTION_REV_BIG`): bastionRev 6 with every tank's
+size on `bastionSize256` (far tanks up to 1.57× larger, drawn and in collision; lane, depth and ground unchanged), the
+same proved seeds (all 600 to 200 on rev 7), deal pin `bastionPreBig`; `docs/arcade-standard/bastion.md` "bastionRev 7".
+Legacy fixture recorded on main before the stamp: `scripts/fixtures/bastion-big-legacy.json.gz` (bastion-big-check).
+Display only: Iron Wall's 3D play view in the gallery's sunset (iron3.sky and ranges, desert ground and haze), Orbit's
+warm space (sun corona and warmth, lava worlds, only the next five planets shown), Tilt's warm wood (table 3.2×, disc
+2.08× in linear light, tiltRev 14 only), the gallery's "Into the pit" pill, and RUN BANKED as the galleries' card
+(`src/lib/arcade/runBankedCard.renderer.ts`: each part and the score, counted up by 55 % of its time and then held) in
+all three; the card starts at 1.3 s of Orbit's hold, 1.0 s of Iron Wall's and 1.4 s of Tilt's, and counts up before the arena loop parks at 2 s (`runBankedSpan`, `PARK_AFTER_MS`). The 2D fallback's Tilt table
+takes a 6.8× lift (its walnut starts darker than the 3D table). On a phone narrower than a world's aspect (375 × 667) the
+3D canvas runs on to the play screen's sides (`ArcadeCanvasStage` `bleedThree`, never with a desktop layout or a turned
+arena) and the host widens the frustum by the same amount (`src/lib/three/host.ts` `render`), so the world box draws
+exactly as before; once the run is over two side strips copy the 2D layer's edge columns (the finish dim, a gallery backdrop), and Tilt's leaned disc grows into the bleed
+to the gallery's width (`tiltFitZoom`'s `grow`). `src/lib/arcade/standard/bastion.ts` names bastionRev 7's spec.
+
+Joe's review round 2 of #762 (19 Dec 2026; Tilt passed): Iron Wall's **`bastionRev` 7** size was redrawn before it was
+ever dealt (`bastionSize256(s) = ⌊358·s·(512 − s) / 65536⌋`: 1.4× at the wall, 2.15× at the mockup's lead-tank depth,
+2.3× from 600 units; round 1's `s + ⌊(256 − s)·s / 384⌋` was never dealt, so no stored round has it); the same proved
+seeds all reach 200 on it, rev 6 and older replay exactly (bastion-big-check). Display only: bastionRev 7's brick wall to
+the bottom with the gun mounted there and SHELLS / RELOAD as two pills, in play and in the finish (the finish brush's
+`near` option), the scenery beyond the world box dimmed with the finish (`ThreeView.finishShade`); Orbit's chase camera
+closer and steeper (planets larger, the course up the screen) and its rocket model 1.2× (sim radii unchanged). The
+check-line changes the build needed (stamp renames, the deal pins `orbitPreChase`, `tiltPreLean`, `bastionPreBig`) were
+applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`).

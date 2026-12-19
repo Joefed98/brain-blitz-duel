@@ -48,9 +48,11 @@ export function bastionSettingNow(state: Pick<BastionTankState, "tick">): BtSett
  * The scene's key (ArcadeCanvasStage's sceneKey): the setting and its fade step, so the scenery beyond the world is
  * repainted once per step of a fade (at most 2 × 10 times a run) and always matches the world's edge.
  */
-export function bastionSceneKey(state: Pick<BastionTankState, "tick">): string {
+export function bastionSceneKey(state: Pick<BastionTankState, "tick"> & Partial<Pick<BastionTankState, "big">>): string {
   const m = bastionSettingMix(state);
-  return m.mix >= 1 ? `${m.to}` : `${m.from}>${m.to}@${m.mix}`;
+  // bastionRev 7 carries its brick wall and gun mount on below the world (Joe's review round 2 of #762).
+  const brick = state.big === 1 ? ":brick" : "";
+  return (m.mix >= 1 ? `${m.to}` : `${m.from}>${m.to}@${m.mix}`) + brick;
 }
 
 /** The panel's rows (world px): the shells, the reload bar, the hint and the one-time tip. */
@@ -74,10 +76,10 @@ export function bastionSwipeHint(state: Pick<BastionTankState, "reloadAt" | "rel
  * A near miss (display and sound only): a shell that landed on open ground (not in the sky) within one tank-length of
  * a tank's hull, at that tank's own size.
  */
-export function bastionNearMiss(state: Pick<BastionTankState, "tanks">, m: Pick<Bt2Impact, "x" | "y" | "r">): boolean {
+export function bastionNearMiss(state: Pick<BastionTankState, "tanks" | "big">, m: Pick<Bt2Impact, "x" | "y" | "r">): boolean {
   if (m.r !== 0 || m.y < BT2_HORIZON_Y) return false;
   for (const t of state.tanks) {
-    const [x0, y0, x1, y1] = bastionTankRects(t.kind, t.lane, t.z).hull;
+    const [x0, y0, x1, y1] = bastionTankRects(t.kind, t.lane, t.z, 100, state.big === 1).hull;
     const len = x1 - x0;
     const dx = Math.max(x0 - m.x, 0, m.x - x1);
     const dy = Math.max(y0 - m.y, 0, m.y - y1);
@@ -223,7 +225,7 @@ export function bastionLedgerStep(l: BtLedger, prev: BastionTankState, next: Bas
     let best = -1;
     let bestD = Infinity;
     for (const t of pool) {
-      const d = rectDist(bastionTankRects(t.kind, t.lane, t.z).hull, m.x, m.y);
+      const d = rectDist(bastionTankRects(t.kind, t.lane, t.z, 100, next.big === 1).hull, m.x, m.y);
       if (d < bestD) (bestD = d), (best = t.i);
     }
     if (best >= 0) l.weakOn[best] = (l.weakOn[best] ?? 0) + 1;

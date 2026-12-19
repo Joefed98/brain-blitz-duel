@@ -55,6 +55,10 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   // Topsy-Turvy (the Pattern redesign, 14 Dec 2026): a DOM puzzle, its view laid over the board's box (topsyBoard.tsx).
   gravity: () => import("@/lib/three/games/topsy3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Orbit (the Action redesign build, 18 Dec 2026): the chase camera on orbitRev 19 (orbit3d.ts).
+  orbit: () => import("@/lib/three/games/orbit3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Iron Wall (the Action redesign build, 18 Dec 2026): first person from the wall (bastion3d.ts), display only.
+  bastion: () => import("@/lib/three/games/bastion3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

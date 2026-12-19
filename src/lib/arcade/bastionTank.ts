@@ -660,11 +660,13 @@ const sc = (v: number, s256: number) => Math.floor((v * s256) / 256);
  * `weakPct`: bastionRev 4's weak-spot size, per cent of BT2_WEAK_W × BT2_WEAK_H (the level's, BT4_LEVELS; 100 on rev 2
  * and 3, exactly the rectangles as before).
  */
-export function bastionTankRects(kind: number, lane: number, zfp: number, weakPct = 100): Bt2Rects {
-  const s = bastionScale256(zfp);
-  const ground = BT2_HORIZON_Y + Math.floor(((BT2_WALL_Y - BT2_HORIZON_Y) * s) / 256);
+export function bastionTankRects(kind: number, lane: number, zfp: number, weakPct = 100, big = false): Bt2Rects {
+  const d = bastionScale256(zfp);
+  const ground = BT2_HORIZON_Y + Math.floor(((BT2_WALL_Y - BT2_HORIZON_Y) * d) / 256);
   // Lane ids 0–2 the three-lane road, 3–6 bastionRev 5's four-lane road (BT_LANE_X_ALL).
-  const cx = BT2_VP_X + sc(BT_LANE_X_ALL[lane] ?? 0, s);
+  const cx = BT2_VP_X + sc(BT_LANE_X_ALL[lane] ?? 0, d);
+  // bastionRev 7 (`big`): the tank's size (not its place) on bastionSize256 (1.4× at the wall to 2.8× far out).
+  const s = big ? bastionSize256(d) : d;
   const hw = Math.max(4, sc(BT2_HULL_W[kind]!, s));
   const hh = Math.max(2, sc(BT2_HULL_H[kind]!, s));
   const tw = Math.max(2, sc(BT2_TUR_W[kind]!, s));
@@ -679,6 +681,23 @@ export function bastionTankRects(kind: number, lane: number, zfp: number, weakPc
   const wy1 = ground - sc(BT2_WEAK_UP[kind]!, s);
   const weak: Bt2Rect = [wx0, wy1 - wh, wx0 + ww, wy1];
   return { cx, ground, s256: s, hull, turret, weak };
+}
+
+/**
+ * bastionRev 7 (the Action redesign review, Joe 18 Dec 2026: "far tanks bigger, so they read at a glance"; round 2,
+ * 19 Dec 2026: "tanks clearly bigger, the mockup's lead tank size at the same depth"): a tank's drawn and collision size
+ * ×256 at perspective scale `s256`, 358·s·(512 − s) / 65536: growing all the way to the wall, 1.4× there, 2.15× at the
+ * mockup's lead-tank depth (s 117), 2.3× from 600 units out. Whole numbers only. (Round 1's s + (256 − s)·s / 384 was
+ * never dealt.)
+ */
+export const BASTION_BIG_WALL_256 = 358;
+export function bastionSize256(s256: number): number {
+  return Math.floor((BASTION_BIG_WALL_256 * s256 * (512 - s256)) / 65536);
+}
+
+/** A tank's rectangles on a state's own sizes (bastionRev 7's `big` states larger far away; every other as before). */
+export function bastionRectsOf(s: Pick<BastionTankState, "big">, t: Pick<Bt2Tank, "kind" | "lane" | "z">, weakPct = 100): Bt2Rects {
+  return bastionTankRects(t.kind, t.lane, t.z, weakPct, s.big === 1);
 }
 
 const inside = (r: Bt2Rect, x: number, y: number, pad = 0) => x >= r[0] - pad && x <= r[2] + pad && y >= r[1] - pad && y <= r[3] + pad;
@@ -731,6 +750,8 @@ export interface BastionTankState {
   /** bastionRev 6 (Overcharge, stage 12 O3): the run's seeded window and the hit points it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
+  /** bastionRev 7: 1 when the far tanks are larger (bastionSize256), in play and in collision; absent before. */
+  big?: 1;
   /** bastionRev 4 and 5: the level (absent on rev 2 and 3; Expert only on rev 5). */
   lvl?: BastionLadderLevel;
   /** Inputs that reached the sim (any input counts: anyone who plays scores at least 1). */
@@ -854,7 +875,7 @@ function land(s: BastionTankState, shell: Bt2Shell): void {
   }
   // Front-most first: the tanks are kept nearest the wall first.
   for (const t of s.tanks) {
-    const r = bastionTankRects(t.kind, t.lane, t.z, bastionWeakPctOf(s));
+    const r = bastionTankRects(t.kind, t.lane, t.z, bastionWeakPctOf(s), s.big === 1);
     const weak = bastionWeakOpen(bastionPlanOf(s)[t.i]!, s.tick) && inside(r.weak, shell.x, shell.y, 1);
     if (!weak && !inside(r.hull, shell.x, shell.y) && !inside(r.turret, shell.x, shell.y)) continue;
     const dmg = weak ? 2 : 1;
@@ -1105,6 +1126,7 @@ export function bastionBasePointsV5(base: number, ended: number, full: number, f
 
 /** The spec a revision (and, on rev 4, a level) scores on. */
 export function bastionStdSpecFor(rev?: number | null, level?: unknown): StdSpec {
+  if ((rev ?? 0) >= BASTION_REV_BIG) return BASTION_STD_SPEC_V7[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_OC) return BASTION_STD_SPEC_V6[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LADDER) return BASTION_STD_SPEC_V5[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LEVELS) return BASTION_STD_SPEC_V4[bastionLevelOf(level)];
@@ -1123,7 +1145,7 @@ export function bastionStdParts(state: BastionTankState): StdPart[] | null {
     const lv = bastionLadderLevelOf(state.lvl);
     const set = BT5_LEVELS[lv];
     // bastionRev 6 (Overcharge, stage 12 O3): the hit points destroyed in the window count once more, under the same full line.
-    const v5 = state.oc ? BASTION_STD_SPEC_V6[lv] : BASTION_STD_SPEC_V5[lv];
+    const v5 = state.big ? BASTION_STD_SPEC_V7[lv] : state.oc ? BASTION_STD_SPEC_V6[lv] : BASTION_STD_SPEC_V5[lv];
     const oc = ocExtraOf(state);
     const hp = bastionTotalHp(state.rev, lv);
     const hpFull = set.hpFull ?? hp;
@@ -1182,7 +1204,7 @@ export function bastionBandParts(state: BastionTankState): BandParts {
   const get = (k: string) => parts.find((p) => p.key === k)?.points ?? 0;
   const iron = state.rev >= BASTION_REV_IRON;
   return stdBandParts(
-    bastionStdSpecFor(state.oc ? BASTION_REV_OC : state.rev, state.lvl),
+    bastionStdSpecFor(state.big ? BASTION_REV_BIG : state.oc ? BASTION_REV_OC : state.rev, state.lvl),
     { core: get("core"), features: iron ? { weak: get("weak"), fast: get("fast"), drone: get("drone"), base: get("base") } : { weak: get("weak"), fast: get("fast"), base: get("base") }, penalty: 0 },
     state.destroyedHp,
     `${state.kills} tanks · ${state.destroyedHp} HP`,
@@ -1295,6 +1317,7 @@ export const bastionLadderGames: Readonly<Record<BastionLadderLevel, ArcadeGame<
  * a rev-3 deal).
  */
 export function bastionTankGameFor(rev?: number | null, level?: unknown): ArcadeGame<BastionTankState, ArcadeInputEvent | null> {
+  if ((rev ?? 0) >= BASTION_REV_BIG) return bastionBigGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_OC) return bastionOcGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LADDER) return bastionLadderGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LEVELS) return bastionLevelGames[bastionLevelOf(level)];
@@ -1324,4 +1347,34 @@ export const bastionOcGames: Readonly<Record<BastionLadderLevel, ArcadeGame<Bast
   normal: bastionOc("normal"),
   hard: bastionOc("hard"),
   expert: bastionOc("expert"),
+};
+
+/* ================= Far tanks larger (bastionRev 7, the Action redesign review, 18 Dec 2026) ================= */
+
+/**
+ * bastionRev 7 (docs/arcade-standard/bastion.md "bastionRev 7"): bastionRev 6's play, parts and Overcharge at every level,
+ * on the same plans, with every tank's size (hull, turret and weak spot; never its lane, depth or ground line) on
+ * bastionSize256, so a tank is 1.4× (at the wall) to 2.8× (far out) larger on screen and in collision (Joe's review of
+ * #762: "far tanks bigger, so they read at a glance; keep the bounds rule"; round 2: "the mockup's lead tank size"). States add `big: 1`; `rev` stays 5 as its play reads it. Rooms deal
+ * it from bastionDealV7.server.ts, each seed proved to 200 at its level on this stamp; `bastionPreBig` deals bastionRev
+ * 6 as rooms dealt it before.
+ */
+export const BASTION_REV_BIG = 7;
+/** bastionRev 7's spec at each level: bastionRev 6's parts and words under its own stamp. */
+export const BASTION_STD_SPEC_V7: Readonly<Record<BastionLadderLevel, StdSpec>> = {
+  easy: { ...BASTION_STD_SPEC_V6.easy, rev: BASTION_REV_BIG },
+  normal: { ...BASTION_STD_SPEC_V6.normal, rev: BASTION_REV_BIG },
+  hard: { ...BASTION_STD_SPEC_V6.hard, rev: BASTION_REV_BIG },
+  expert: { ...BASTION_STD_SPEC_V6.expert, rev: BASTION_REV_BIG },
+};
+const bastionBig = (lv: BastionLadderLevel): ArcadeGame<BastionTankState, ArcadeInputEvent | null> => {
+  const g = bastionOcGames[lv];
+  return { ...g, init: (seed: number) => ({ ...g.init(seed), big: 1 }) };
+};
+/** bastionRev 7's game at each level: bastionRev 6's, its far tanks larger. */
+export const bastionBigGames: Readonly<Record<BastionLadderLevel, ArcadeGame<BastionTankState, ArcadeInputEvent | null>>> = {
+  easy: bastionBig("easy"),
+  normal: bastionBig("normal"),
+  hard: bastionBig("hard"),
+  expert: bastionBig("expert"),
 };

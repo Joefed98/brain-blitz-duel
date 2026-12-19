@@ -416,6 +416,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           }
           if (view3d) {
             try {
+              bleedThree(size);
               view3d.draw(state.current, size, canvasRatio(), time);
             } catch {
               threeRef.current.fallback();
@@ -440,6 +441,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
             }
           }));
           ctx.restore();
+          if (view3d || edgesOn.current) mirrorEdges(Boolean(view3d) && game.isOver(state.current));
+          shadeScene(view3d?.finishShade?.() ?? 0);
           // The value channel: on the arena, the values this draw's HUD painters noted go to the panel's store
           // (src/lib/rated/liveHud.ts, at most 4 times a second and only when they changed). Display only.
           if (arenaRef.current) offerLiveHud(takeHud(), performance.now());
@@ -486,6 +489,85 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, game, seed]);
+
+  /**
+   * The 3D view past the world box (Joe's review of #762, 18 Dec 2026; display only): on a phone screen narrower than
+   * the world's aspect (375 × 667), the 3D canvas runs on to the play screen's sides, as the 2D renderer's side fill
+   * does, and the host widens the frustum by the same amount (host.ts `render`), so the world box is drawn exactly as
+   * before. Never with a desktop layout or a turned arena. Once the run is over, the two side strips copy the 2D layer's
+   * edge columns (the finish's dim, a gallery brush's backdrop) as gradients, so the finish has no seam at the box's edge.
+   */
+  const bleedKey = useRef("");
+  const shadeL = useRef<HTMLDivElement | null>(null);
+  const shadeR = useRef<HTMLDivElement | null>(null);
+  const edgesOn = useRef(false);
+  const mirrorEdges = (over: boolean) => {
+    const l = shadeL.current, r = shadeR.current, node = canvas.current;
+    if (!l || !r || !node) return;
+    const wide = Number(threeRef.current.canvas?.current?.dataset["bleedL"] ?? 0) > 0 || Number(threeRef.current.canvas?.current?.dataset["bleedR"] ?? 0) > 0;
+    if (!over || !wide) {
+      if (edgesOn.current) {
+        l.style.background = "";
+        r.style.background = "";
+        edgesOn.current = false;
+      }
+      return;
+    }
+    const ctx = node.getContext("2d");
+    const w = node.width, h = node.height;
+    if (!ctx || w < 4 || h < 4) return;
+    const column = (x: number): string => {
+      const d = ctx.getImageData(x, 0, 1, h).data;
+      const stops: string[] = [];
+      for (let i = 0; i <= 15; i++) {
+        const k = Math.min(h - 1, Math.round((i * (h - 1)) / 15)) * 4;
+        stops.push(`rgba(${d[k]},${d[k + 1]},${d[k + 2]},${(d[k + 3]! / 255).toFixed(3)}) ${((i * 100) / 15).toFixed(1)}%`);
+      }
+      return `linear-gradient(to bottom, ${stops.join(", ")})`;
+    };
+    l.style.background = column(1);
+    r.style.background = column(w - 2);
+    edgesOn.current = true;
+  };
+  /**
+   * The scenery beyond the world box dims with a 3D view's finish (ThreeView.finishShade), so a finish's dim has no seam
+   * at the box's bottom edge (Iron Wall's brick wall carried on below the world). Written only when it changes.
+   */
+  const sceneShade = useRef(0);
+  const shadeScene = (a: number) => {
+    const k = Math.round(Math.max(0, Math.min(1, a)) * 100) / 100;
+    if (k === sceneShade.current) return;
+    sceneShade.current = k;
+    const node = wrap.current?.closest<HTMLElement>("[data-arcade-play]")?.querySelector<HTMLCanvasElement>("canvas[data-arena-scene]");
+    if (node) node.style.filter = k > 0 ? `brightness(${(1 - k).toFixed(2)})` : "";
+  };
+  const bleedThree = (size: CanvasSize) => {
+    const node = threeRef.current.canvas?.current;
+    const box = wrap.current;
+    if (!node || !box) return;
+    const host = box.closest<HTMLElement>("[data-arcade-play]:not([data-layout])");
+    const turned = Boolean(box.closest("[data-arena-rotor]"));
+    const hostW = host?.clientWidth ?? 0;
+    const key = `${size.width}x${size.height}:${hostW}:${turned ? 1 : 0}`;
+    if (key === bleedKey.current) return;
+    bleedKey.current = key;
+    let l = 0, r = 0;
+    if (host && !turned && hostW <= 600) {
+      const s = host.getBoundingClientRect();
+      const w = box.getBoundingClientRect();
+      l = Math.max(0, Math.round(w.left - s.left));
+      r = Math.max(0, Math.round(s.right - w.right));
+      if (l > 160 || r > 160) l = r = 0;
+    }
+    node.dataset["bleedL"] = String(l);
+    node.dataset["bleedR"] = String(r);
+    node.style.left = l ? `${-l}px` : "";
+    node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+    node.style.borderRadius = l || r ? "0" : "";
+    box.style.overflow = l || r || propsRef.current.overlayBelowWorld ? "visible" : "";
+    if (shadeL.current) shadeL.current.style.width = `${l}px`;
+    if (shadeR.current) shadeR.current.style.width = `${r}px`;
+  };
 
   const sizeCanvas = (): CanvasSize | null => {
     const node = canvas.current;
@@ -563,6 +645,12 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           className="pointer-events-none absolute inset-0 block h-full w-full rounded-xl"
           style={{ visibility: three.shown ? "visible" : "hidden" }}
         />
+      ) : null}
+      {three.canvas ? (
+        <>
+          <div ref={shadeL} data-three-edge="" aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-full" style={{ width: 0 }} />
+          <div ref={shadeR} data-three-edge="" aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-full" style={{ width: 0 }} />
+        </>
       ) : null}
       <canvas role="img"
         ref={canvas}
