@@ -155,6 +155,7 @@ import {
   PUCKRUSH_TIME_MS,
   VERTIGO_TIME_MS,
   GOLDRUSH_TIME_MS,
+  TOUCHDOWN_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -204,6 +205,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   puckrush: PUCKRUSH_TIME_MS,
   vertigo: VERTIGO_TIME_MS,
   goldrush: GOLDRUSH_TIME_MS,
+  touchdown: TOUCHDOWN_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1439,6 +1441,16 @@ const goldrushSummary: SummaryBuilder = (result) => {
     detail: [how, `${n("lives")} of 3 lives kept`],
   };
 };
+/** Touchdown (Dec 2026): the pads landed and how the run ended, as the grader stored them. */
+const touchdownSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const why = n("why");
+  const how = result.extra?.["landedAll"] ? "Every pad landed" : why === 1 ? `Crashed on pad ${n("landed") + 1}` : why === 2 ? `The tank ran dry on pad ${n("landed") + 1}` : "Out of time";
+  return {
+    summary: `${n("landed")} of ${n("pads")} pads landed, ${n("fuelPct")}% fuel left`,
+    detail: [how],
+  };
+};
 
 /** Sports (30 Oct 2026): what each part of the arcade standard paid, as the grader stored it. */
 const partsLine = (result: RoundResultRow, keys: [string, string][]): string =>
@@ -2234,6 +2246,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   puckrush: puckRushSummary,
   vertigo: vertigoSummary,
   goldrush: goldrushSummary,
+  touchdown: touchdownSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2372,6 +2385,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   puckrush: () => null,
   vertigo: () => null,
   goldrush: () => null,
+  touchdown: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,

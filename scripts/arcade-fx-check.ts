@@ -139,6 +139,7 @@ const { stormArtGame } = await import("../src/lib/arcade/storm.renderer");
 const { chargebankArtGame } = await import("../src/lib/arcade/chargebank.renderer");
 const { circuitArtGame } = await import("../src/lib/arcade/circuit.renderer");
 const { goldrushArtGame, GOLDRUSH_FX } = await import("../src/lib/arcade/goldrush.renderer");
+const { touchdownArtGame, TOUCHDOWN_FX } = await import("../src/lib/arcade/touchdown.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -247,6 +248,8 @@ const GAMES: Record<string, AnyGame> = {
   })() as AnyGame,
   // Gold Rush (Retro, Dec 2026): its pixel art on seed 1's Normal caves, through its success layer.
   goldrush: { ...goldrushArtGame(), draw: withArcadeFx(GOLDRUSH_FX, goldrushArtGame().draw) } as AnyGame,
+  // Touchdown (Retro, Dec 2026): its pixel art on seed 5's Normal pads, through its success layer.
+  touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -731,6 +734,11 @@ if (FIRST_PART) {
     goldrush: [
       (s) => ({ ...s, pack: s.pack + 1 }),
       (s) => ({ ...s, propsUsed: s.propsUsed + 1 }),
+      (s) => ({ ...s, ended: 1, endTick: s.tick }),
+    ],
+    // Touchdown: a pad landed, then the last pad and the run won.
+    touchdown: [
+      (s) => ({ ...s, landings: [...s.landings, { vy: 0, off: 0, soft: 1000, centre: 1000, fuel: 200, tilt: 0 }] }),
       (s) => ({ ...s, ended: 1, endTick: s.tick }),
     ],
   };

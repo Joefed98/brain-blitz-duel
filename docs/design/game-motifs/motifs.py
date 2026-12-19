@@ -235,6 +235,9 @@ M = {
     "vertigo": [eo(poly((3, 22), (21, 22), (14.4, 12.6), (9.6, 12.6)), poly((12, 13), (16, 19.5), (12, 18), (8, 19.5))), "M7.6 11.6V6.4a4.4 4.4 0 0 1 8.8 0v5.2h-1.7V6.4a2.7 2.7 0 0 0-5.4 0v5.2Z"],
     # Gold Rush: a pickaxe (its handle and curved head) and the gem it dug out.
     "goldrush": [cap(3.5, 21.5, 14.5, 10.5, 1.5), arcband(14.5, 15, 10, -165, -40, 2.6), poly((15.6, 18.2), (19, 16), (22.6, 17.4), (22.8, 19.6), (18.6, 23), (15.2, 20.2))],
+    # Touchdown: the lander (its cabin, body, splayed legs and feet) over the landing pad, as the signed mockup draws it.
+    "touchdown": [rr(9.4, 3.4, 5.2, 3.6, .6), rr(6, 6.6, 12, 6.2, 1), rr(6, 12.4, 2.6, 2.8, .4), rr(15.4, 12.4, 2.6, 2.8, .4),
+                  rr(4.3, 15, 2.6, 2.8, .4), rr(17.1, 15, 2.6, 2.8, .4), rr(1.7, 19.6, 20.6, 1.9, .6)],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as

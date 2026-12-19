@@ -139,6 +139,8 @@ import { replayVertigoRun } from "@/lib/duel/vertigo";
 import { vertigoRevealArt } from "./vertigo.renderer";
 import { goldrushDealOf, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushArtGame, goldrushRevealArt } from "./goldrush.renderer";
+import { replayTouchdownRun, touchdownDealOf } from "@/lib/duel/touchdown";
+import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame, touchdownRevealArt } from "./touchdown.renderer";
 import { blockfallArt, BF_WORLD_H, BF_WORLD_W } from "./blockfall.renderer";
 import { alleyRollArt, AR_WORLD_H, AR_WORLD_W } from "./alleyroll.renderer";
 import { drawCurling } from "./curling.renderer";
@@ -354,6 +356,11 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     const d = goldrushDealOf(p);
     return replayGoldrushRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
   }, undefined, goldrushRevealArt),
+  // Touchdown (Dec 2026): the last pad's world, its flight traced (cyan coasting, amber burning), START and the gust marked.
+  touchdown: simple("#3DFFE0", TOUCHDOWN_WORLD_W, TOUCHDOWN_WORLD_H, touchdownArtGame(), (p, a) => {
+    const d = touchdownDealOf(p);
+    return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+  }, undefined, touchdownRevealArt),
   curling: simple("#E8C35A", CURLING_W, CURLING_H, { draw: (ctx, s: CurlingState) => drawCurling(ctx, s, null) }, (p, a) => replayCurlingRun(seedOf(p), a, p.type === "curling" ? p.curlRev : undefined, p.type === "curling" ? p.level : undefined), undefined, undefined, (p) => curlingWorldHFor(p.type === "curling" ? p.curlRev : undefined)),
   pool: simple("#3FA672", POOL_W, POOL_H, { draw: (ctx, s: PoolState) => drawPool(ctx, s, null) }, (p, a) => replayPoolRun(seedOf(p), a, p.type === "pool" ? p.poolRev : undefined, (p as { level?: unknown }).level)),
   pinball: simple("#FF4DFF", PIN_WORLD_W, PIN_WORLD_H, { draw: drawPinballAny }, (p, a) => replayPinballRun(seedOf(p), a, p.type === "pinball" ? p.pinRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => pinballWorldHFor(p.type === "pinball" ? p.pinRev : undefined)),

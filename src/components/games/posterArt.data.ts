@@ -96,6 +96,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   tents: "93f6df3708",
   tilegrid: "8922b53aa8",
   tilt: "57b2b072e9",
+  touchdown: "a5347e225b",
   tower: "161c2770a7",
   trail: "139c92d858",
   trio: "cb13463fe4",

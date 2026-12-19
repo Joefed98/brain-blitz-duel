@@ -114,6 +114,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   tilegrid: ["#2B4E8F", "#1D3561", "#0C1628"],
   tiles: ["#653C90", "#452962", "#1C1128"],
   tilt: ["#115961", "#0C3C41", "#05191B"],
+  touchdown: ["#912C2C", "#631E1E", "#290C0C"],
   tower: ["#145A4E", "#0D3D35", "#061916"],
   trail: ["#145A4E", "#0D3D35", "#061916"],
   trio: ["#653C90", "#452962", "#1C1128"],

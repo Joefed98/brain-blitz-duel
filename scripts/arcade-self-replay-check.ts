@@ -233,6 +233,8 @@ import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream"
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
 import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
+import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
+import { encodeTouchdownRun, replayTouchdownRun } from "@/lib/duel/touchdown";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
@@ -1591,6 +1593,9 @@ const GAMES: Game[] = [
   // Cue Ball poolRev 7 (19 Dec 2026: poolRev 6 with the gallery's bigger ball), appended last: random shots on poolRev 7's
   // bank layouts.
   { key: "pool/v7", game: poolGameFor(7), seedFor: (n: number) => POOL_BANK_V7[n % POOL_BANK_V7.length]!, checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 7) },
+  // Touchdown touchdownRev 1 (Retro, Dec 2026): slider and thrust logs on random seeds at Normal, then Expert.
+  { key: "touchdown", game: touchdownGameFor(), checkpoint: touchdownCheckpoint, mode: "events", rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, null) },
+  { key: "touchdown/expert", game: touchdownGameFor("expert"), checkpoint: touchdownCheckpoint, mode: "events", rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, "expert") },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

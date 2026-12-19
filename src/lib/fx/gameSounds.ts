@@ -99,6 +99,7 @@ import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10"
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import type { SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
+import type { TouchdownState } from "@/lib/arcade/touchdown";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
 let quiet: ReadonlySet<string> = new Set();
@@ -3129,6 +3130,44 @@ export function goldrushSounds(): GameSounds<GoldrushState> {
     },
     stop() {
       loopCue("goldrush.rumble", false);
+      prev = null;
+    },
+  };
+}
+
+/**
+ * Touchdown (Retro, Dec 2026): the engine's burn (a loop while it burns), each landing (a clean one soft and central
+ * louder), a crash, the tank running dry, a gust reaching the craft, the next pad, and the run won. Every slot is silent
+ * until Joe's recordings (manifest.ts "Touchdown").
+ */
+export function touchdownSounds(): GameSounds<TouchdownState> {
+  let prev: TouchdownState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("touchdown", state);
+      loopCue("touchdown.burn", running && !state.ended && state.burning === 1, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        for (const p of state.pops) {
+          if (p.t <= prev.tick) continue;
+          if (p.k === 1) {
+            effectCue(p.z === 2 && p.s === 1000 ? "touchdown.clean" : "touchdown.land");
+            feel("success");
+          } else if (p.k === 2) {
+            effectCue("touchdown.crash");
+            feel("error");
+          } else if (p.k === 3) effectCue("touchdown.dry");
+          else if (p.k === 5) effectCue("touchdown.gust", 400);
+          else if (p.k === 4) effectCue("touchdown.nextPad");
+        }
+        if (state.ended === 1 && !prev.ended) {
+          effectCue("touchdown.win");
+          feel("celebrate");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("touchdown.burn", false);
       prev = null;
     },
   };

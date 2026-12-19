@@ -189,6 +189,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   chargebank: { mode: "tall", why: "two meters over two pads (Charge & Bank), kept upright at full height" },
   circuit: { mode: "tall", why: "a 6 × 8 board of wire tiles (Circuit Duel), kept upright at full height" },
   goldrush: { mode: "tall", why: "a tall cave seen side-on, the camera following the digger down: kept upright at full height" },
+  touchdown: { mode: "tall", why: "a lander seen side-on, the pad at the foot: kept upright at full height, the night sky carried to the sides" },
   // Arcade: side-on and behind-camera worlds, kept upright at full height
   racing: { ...BEHIND, maxWorldWidth: APEX_DESKTOP_WORLD_W, why: "behind-camera view; on desktop its world capped at 340×634, centred, with its static backdrop beside it, for 60 fps" },
   homerun: BEHIND,

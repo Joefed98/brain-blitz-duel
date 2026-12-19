@@ -119,6 +119,8 @@ export const ARENA_SCENE_GAMES = [
   "vertigo",
   // Gold Rush (Dec 2026): the bedrock and the night run on past the cave (goldrush.renderer.ts).
   "goldrush",
+  // Touchdown (Dec 2026): the world fills its slot; the ground's strata run on under the controls (touchdown.renderer.ts).
+  "touchdown",
 ] as const;
 
 /**

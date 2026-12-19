@@ -37,7 +37,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     glow: true,
     // Hover, Breaker, Rally, Wavefront, Fission, Tempo, Meteor, Spacewalk (Jaywalk until 3 Nov 2026), Pinball.
     // Blockfall (1 Nov 2026). Orbit moved to Action on 3 Nov 2026 (Joe's audit). Gold Rush (Dec 2026).
-    games: ["hover", "breaker", "rally", "wavefront", "burst", "beat", "snake", "cross", "pinball", "blockfall", "goldrush"],
+    // Blockfall (1 Nov 2026). Orbit moved to Action on 3 Nov 2026 (Joe's audit). Touchdown (Dec 2026).
+    games: ["hover", "breaker", "rally", "wavefront", "burst", "beat", "snake", "cross", "pinball", "blockfall", "goldrush", "touchdown"],
   },
   {
     id: "sports",

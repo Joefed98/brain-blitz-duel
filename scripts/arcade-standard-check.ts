@@ -182,6 +182,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "alleyroll", field: "alleyRollRev", rev: 3, batch: "Sports" },
   // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   { type: "goldrush", field: "goldrushRev", rev: 1, batch: "Retro" },
+  // Touchdown (Retro, Dec 2026): born on the standard at touchdownRev 1 (pads landed 120, soft 30, centre 30, fuel 20).
+  { type: "touchdown", field: "touchdownRev", rev: 1, batch: "Retro" },
   // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Ricochet (1 Nov 2026): the ninja wall-climb, back from retirement and born on the standard at ricoRev 2; Moon Climb

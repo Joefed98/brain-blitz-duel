@@ -120,6 +120,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   tents: "Tents and Trees",
   tilegrid: "Interlock",
   tilt: "Tilt",
+  touchdown: "Touchdown",
   tower: "Hanoi",
   trail: "Trail",
   unblock: "Gridlock",

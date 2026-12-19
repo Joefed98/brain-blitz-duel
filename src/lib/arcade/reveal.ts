@@ -168,6 +168,8 @@ const BUILDERS: Record<string, Builder> = {
   vertigo: sportsBuilder("Course points", (r) => b(r, "finished")),
   // Gold Rush (Dec 2026): gems out on the axis, escape, lives and depth as tiles.
   goldrush: sportsBuilder("Gem points", (r) => b(r, "escaped")),
+  // Touchdown (Dec 2026): pads landed on the axis, softness, centre and fuel as tiles.
+  touchdown: sportsBuilder("Pad points", (r) => b(r, "landedAll")),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
   freecell: (r, s) => ({
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },

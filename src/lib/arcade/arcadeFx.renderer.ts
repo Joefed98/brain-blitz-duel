@@ -298,6 +298,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   swerve: { fill: "#6FFFE6", outline: "#0A0620" },
   // Gold Rush (Dec 2026): nugget gold on the cave's dark.
   goldrush: { fill: "#FFD84A", outline: "#0A0610" },
+  // Touchdown (Retro, Dec 2026): pad-lamp gold on the pixel night.
+  touchdown: { fill: "#FFD84A", outline: "#03021A" },
 };
 
 /**

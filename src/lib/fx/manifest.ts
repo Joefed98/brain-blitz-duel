@@ -350,6 +350,8 @@ const ENTRIES = {
   "swerve.lance": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "swerve.full-shards": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "swerve.clean-run": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
+  "touchdown.pad-landed": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
+  "touchdown.every-pad": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "homerun.sign-hit": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "freekick.goal-scored": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "freekick.target-hit": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
@@ -2033,6 +2035,16 @@ const ENTRIES = {
   // Ringer (3 Nov 2026): the gold cup and the roll streak; library sounds until Joe's files (url null).
   "alleyroll.goldCup": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/alleyroll.goldCup.mp3" },
   "alleyroll.gutter": { channel: "effects", frequency: 0, ms: 570, url: "/sounds/alleyroll.gutter.mp3" },
+  // Touchdown (Retro, Dec 2026; gameSounds.ts touchdownSounds, docs/sound-cues/touchdown.md): library stand-ins until Joe
+  // records Touchdown's own; each slot is its own entry, so a recording drops in by changing its url alone.
+  "touchdown.burn": { channel: "effects", frequency: 0, ms: 1332, url: "/sounds/orbit.thrust.mp3", loop: true, volume: 0.6 },
+  "touchdown.land": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/flip.land.mp3" },
+  "touchdown.clean": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/flip.sweetLanding.mp3" },
+  "touchdown.crash": { channel: "effects", frequency: 0, ms: 260, url: "/sounds/arc_retro_explode.mp3" },
+  "touchdown.dry": { channel: "effects", frequency: 0, ms: 220, url: "/sounds/arc_lose_life.mp3", volume: 0.8 },
+  "touchdown.gust": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/bintoss.wind.mp3", volume: 0.7 },
+  "touchdown.nextPad": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/cross.land.mp3" },
+  "touchdown.win": { channel: "effects", frequency: 0, ms: 1368, url: "/sounds/podium_fanfare.mp3" },
   "alleyroll.streak": { channel: "effects", frequency: 0, ms: 679, url: "/sounds/alleyroll.streak.mp3" },
   // Puck Rush (Dec 2026): its own slots, library sounds until Joe's files (url null).
   "puckrush.shot": { channel: "effects", frequency: 0, ms: 300, url: null },
@@ -2088,6 +2100,8 @@ const ENTRIES = {
   "circuit.stillLive": { channel: "effects", frequency: 0, ms: 1500, url: null },
   "music_circuit": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_alleyroll": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_alleyroll.mp3" },
+  // Touchdown: silent until Joe records its bed.
+  "music_touchdown": { channel: "music", frequency: 0, ms: 0, url: null },
   // Joe's recordings for the re-themed games (6 Nov 2026, docs/sound-cues/retheme-nov-2026.md): new moments.
   "cross.closeCall": { channel: "effects", frequency: 0, ms: 223, url: "/sounds/cross.closeCall.mp3" },
   "cross.streakUp": { channel: "effects", frequency: 0, ms: 607, url: "/sounds/cross.streakUp.mp3" },
@@ -2372,6 +2386,8 @@ const ENTRIES = {
   "trio.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "snake.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "snake.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  "touchdown.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "touchdown.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "spotdiff.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "spotdiff.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "strikeout.signature": { channel: "effects", frequency: 0, ms: 800, url: null },

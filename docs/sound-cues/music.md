@@ -83,6 +83,7 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.curling` | Curl Champ | `music_curling` | `music_curling` | 39.3 s loop |
 | `music.downhill` | Downhill (silent until Joe records it) | none | `music_downhill` | 60 s loop |
 | `music.goldrush` | Gold Rush (silent until Joe records it) | none | `music_goldrush` | 60 s loop |
+| `music.touchdown` | Touchdown (silent until Joe records it) | none | `music_touchdown` | 60 s loop |
 | `music.homerun` | Home Run | `music_homerun` | `music_homerun` | 52.0 s loop |
 | `music.freekick` | Top Bins | `music_freekick` | `music_freekick` | 53.7 s loop |
 | `music.racing` | Apex | `music_racing` | `music_racing` | 56.0 s loop |

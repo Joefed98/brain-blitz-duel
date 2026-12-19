@@ -580,7 +580,8 @@ const CALL_SITES: Record<string, Record<string, number>> = {
  * rounds' goal does (its own sound path, gameSounds' fk8Sound): success 16 → 17.
  */
 // New-games batch (19 Dec 2026; pre-approved: follows from adding games): the sound observers' feel() moments of every game joined since the 13 Dec run, added once: success 16 → 24, error 3 → 6, impact 24 → 33, tick 5 → 8, celebrate 2 → 4.
-const FEEL = { success: 25, error: 8, impact: 35, tick: 8, go: 1, celebrate: 5 };
+// Touchdown (Dec 2026): a landing (success), a crash (error), the last pad (celebrate).
+const FEEL = { success: 26, error: 9, impact: 35, tick: 8, go: 1, celebrate: 6 };
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.

@@ -67,6 +67,7 @@ import { circuitPuzzle } from "@/puzzles/circuit";
 import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
+import { touchdownPuzzle } from "@/puzzles/touchdown";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { downhillPuzzle } from "@/puzzles/downhill";
@@ -214,6 +215,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   puckrush: puckRushPuzzle,
   // Vertigo (Action, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/vertigo.md).
   vertigo: vertigoPuzzle,
+  // Touchdown (Retro, Dec 2026): a seeded lander born on the arcade standard (docs/arcade-standard/touchdown.md).
+  touchdown: touchdownPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,

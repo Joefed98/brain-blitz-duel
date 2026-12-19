@@ -67,6 +67,7 @@ export const TILE_NAME_BREAKS: Readonly<Record<string, string>> = {
   Tessellate: "Tessel|late",
   Thirteen: "Thir|teen",
   Turntable: "Turn|table",
+  Touchdown: "Touch|down",
   Wavefront: "Wave|front",
 };
 

@@ -18,6 +18,7 @@ import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX, SLIPSTREAM_FX } from "
 import { FK8_H, FK8_W } from "./freekickV8.view";
 import { HR7_VIEW_H } from "./homerunInnings";
 import { GOLDRUSH_FX } from "./goldrush.renderer";
+import { TOUCHDOWN_FX } from "./touchdown.renderer";
 import { FREECELL_FX } from "./cards/freecell.renderer";
 import { TRIPEAKS_FX } from "./cards/tripeaks.renderer";
 import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
@@ -339,6 +340,8 @@ export const ARCADE_GAME_WORLDS = {
   swerve: "space",
   // Gold Rush (Retro, Dec 2026): a pixel dig under a dusk sky.
   goldrush: "retro",
+  // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.
+  touchdown: "retro",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -2024,6 +2027,7 @@ export const ARCADE_FX_SPECS = {
   // Swerve's comeback (swerveRev 2): its events for the moments; the art draws its own tags.
   swerve: SWERVE_FX,
   goldrush: GOLDRUSH_FX,
+  touchdown: TOUCHDOWN_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

@@ -72,6 +72,7 @@ import { slipstreamCheckpoint } from "./slipstream";
 import { prCheckpoint } from "./puckrush";
 import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
+import { touchdownCheckpoint } from "./touchdown";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -147,6 +148,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026
   landing: landingCheckpoint,
   goldrush: goldrushCheckpoint,
+  touchdown: touchdownCheckpoint,
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

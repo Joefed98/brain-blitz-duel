@@ -34,6 +34,7 @@ export const HUD_SHOWS_SCORE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["ma
 export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "alleyroll",
   "puckrush",
+  "touchdown",
   "balltrack",
   "downhill",
   "slipstream",

@@ -152,6 +152,9 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("swerve", 1, "streak", "lance", 55, "The Lance fired"),
   fx("swerve", 2, "final", "full-shards", 80, "The core’s shards reached", "finish"),
   fx("swerve", 3, "perfect", "clean-run", 90, "Through the field without a scratch", "finish"),
+  // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
+  fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
+  fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),

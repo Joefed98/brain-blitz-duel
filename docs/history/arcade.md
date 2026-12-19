@@ -1389,3 +1389,12 @@ boxes (375 × 667, home-screen apps) show the same world narrower with the cave'
   bigger ball), every dealt deal 200 through the server's replay at every level and set; poolRev 1–6 replay exactly
   (`scripts/fixtures/pool-v6-legacy.json`, recorded at 056e7ab49); era pin `poolPreBigBall`; check `pool-v7-check`. The
   3D view draws each revision's ball 15 % bigger, within 2 px of it (three-pool-check on both revisions).
+## Touchdown (Retro, Dec 2026): `touchdownRev` 1
+
+**Touchdown** (`touchdown`) is a Retro arcade game built to the signed round-3 mockup (#752): land a small craft on a
+run of pads (4 to 6 by level) in 75 s against gravity, a drifting wind and gusts, with THRUST along the nose, a
+fixed-rate lean towards a springy slider and one tank a pad. Its stamp is `touchdownRev` 1, the first it was dealt on.
+It scores on the arcade standard (Pads landed 120, Softness 30, Centre 30, Fuel 20 = 200;
+`docs/arcade-standard/touchdown.md`) at Easy, Normal, Hard and Expert; every dealt seed (120 a level,
+`src/lib/duel/touchdownDeal.server.ts`) is proved to reach exactly 200 through `replayTouchdownRun` (touchdown-check).
+Input: kind 10, `a` the slider's step 0 … 8, `b` the thrust bit.
