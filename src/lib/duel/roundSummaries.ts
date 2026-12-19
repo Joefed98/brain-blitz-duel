@@ -158,6 +158,7 @@ import {
   TOUCHDOWN_TIME_MS,
   DIVIDE_TIME_MS,
   REACTOR_TIME_MS,
+  OUTPOST_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -210,6 +211,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   touchdown: TOUCHDOWN_TIME_MS,
   divide: DIVIDE_TIME_MS,
   reactor: REACTOR_TIME_MS,
+  outpost: OUTPOST_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1470,6 +1472,13 @@ const reactorSummary: SummaryBuilder = (result) => {
     detail: [result.extra?.["meltdown"] === true ? "Meltdown" : `${n("systems")} systems held to the buzzer`],
   };
 };
+const outpostSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("finished") ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("hearts")} of 4 hearts`,
+    detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} sent early`],
+  };
+};
 
 /** Sports (30 Oct 2026): what each part of the arcade standard paid, as the grader stored it. */
 const partsLine = (result: RoundResultRow, keys: [string, string][]): string =>
@@ -2268,6 +2277,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   touchdown: touchdownSummary,
   divide: divideSummary,
   reactor: reactorSummary,
+  outpost: outpostSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2409,6 +2419,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   touchdown: () => null,
   divide: () => null,
   reactor: () => null,
+  outpost: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,

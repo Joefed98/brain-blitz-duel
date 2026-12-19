@@ -1420,3 +1420,25 @@ Input: kind 10, `a` the slider's step 0 … 8, `b` the thrust bit.
   `docs/arcade-standard/reactor.md`; checks reactor-check, arcade-standard-check, arcade-self-replay-check
   (`reactor/<level>`, appended last); bots `scripts/reactor-bots.ts` (Expert below Hard at every skill). No star-total
   migration on its branch (the merge captain sets one).
+## Outpost (19 Dec 2026, `outpostRev` 1)
+
+**Outpost** (`outpost`, Strategy) is a new arcade game built to the signed round-4 mockup (#752,
+`docs/mockups/new-games-dec-2026/games/outpost.md`, signed 19 Dec 2026): a tower defence on a lit violet-rock diorama.
+Crystal towers (Bolt, Frost, Mortar) on sockets beside the road, each with a special fired by a tap on a full cooldown
+ring (Chain, Freeze, Barrage) and two upgrade paths opened by a 0.3 s hold (Arc / Lance, Glacier / Shatter, Cluster /
+Skyburst); waves shown three ahead in the strip, Send early for coins, four hearts. A new id: no retired tower-defence id
+reused. Born on the arcade standard as `outpostRev` 1 (`docs/arcade-standard/outpost.md`: Waves held 110, Outpost intact
+40, Coins 25, Sent early 25; four levels, Hard with a second portal and flyers, Expert with the fork and shielded orbs).
+Each deal's waves are drawn again until one of the oracle's 80 build plans holds every wave with four hearts and every
+wave from the second called early, so every dealt deal reaches 200 through the server replay at every level; the 200 runs
+use all six upgrade paths at every level, and a run that never taps a special reaches 200 on Easy but not on the Hard
+or Expert deals sampled (the design page's plan). Joe's review (19 Dec 2026) asked for the mockup's 0.8 m orb spacing (no overlap, no heap,
+even under Frost; no passing), which slows a column to its slowest orb, so the paces and health rises were retuned in
+place (outpostRev 1 never dealt): Normal pace 180 %, rise 30 %; Hard 180 %, 15 %; Expert 160 %, 20 %; Easy as it was.
+The same review brought in the round-4 atmosphere (glowing lightning in the rock, boulders and crystal spires, the
+inset rounded card with its violet / gold / red border) and the lavender tube road, in both views. The
+sim is integer (1,024 units a metre); the camera and maps (`outpostScene.ts`, `outpostMap.data.ts` from the mockup's
+layout), the models shared by both renderers (`outpostModel.ts`, generated in code, no .glb) and the 3D view
+(`outpost3d.ts`, behind the per-game switch) only observe it (three-outpost-check: projection, bounds, 48 px tap circles,
+observe only). No star-total migration here: the merge captain sets one total for the whole batch (75 live games, 225
+stars on main's count).

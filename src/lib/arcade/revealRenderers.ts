@@ -141,6 +141,8 @@ import { goldrushDealOf, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushArtGame, goldrushRevealArt } from "./goldrush.renderer";
 import { replayTouchdownRun, touchdownDealOf } from "@/lib/duel/touchdown";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame, touchdownRevealArt } from "./touchdown.renderer";
+import { replayOutpostRun } from "@/lib/duel/outpost";
+import { outpostRevealArt } from "./outpost.renderer";
 import { blockfallArt, BF_WORLD_H, BF_WORLD_W } from "./blockfall.renderer";
 import { alleyRollArt, AR_WORLD_H, AR_WORLD_W } from "./alleyroll.renderer";
 import { drawCurling } from "./curling.renderer";
@@ -307,6 +309,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   puckrush: simple(GOLD, 390, 730, puckRushRevealArt, (p, a) => replayPuckRushRun(seedOf(p), a, p.type === "puckrush" ? p.puckRev : undefined, puzzleLevel(p))),
   vertigo: simple(GOLD, 390, 730, vertigoRevealArt, (p, a) => replayVertigoRun(seedOf(p), a, p.type === "vertigo" ? p.vertigoRev : undefined, puzzleLevel(p))),
   alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined, p.type === "alleyroll" ? p.level : undefined)),
+  outpost: simple(GOLD, 359, 426, outpostRevealArt, (p, a) => replayOutpostRun(seedOf(p), a, p.type === "outpost" ? p.outpostRev : undefined, puzzleLevel(p))),
   hover: simple("#2ED3B7", 390, 560, hoverGame, (p, a) => replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined), undefined, hoverRevealGame, (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),
   // binRev 7: the wider fairground (430 × 728) drawn at 390 wide, so 660 tall.

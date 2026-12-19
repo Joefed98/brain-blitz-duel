@@ -18,6 +18,7 @@ empty, and not drawn at all, until a game moves its buttons in with `<ThumbRow>`
 | Orbit (`orbit`) | arcade | checkpoint |
 | Cue Ball (`pool`) | arcade | power |
 | Vertigo (`vertigo`) | arcade | strip |
+| Outpost (`outpost`) | arcade | build |
 | Bomb Defusal (`bomb`) | attention | actions |
 | Tally (`countup`) | attention | number entry |
 | Labyrinth (`maze`) | attention | pad, arrow pad |

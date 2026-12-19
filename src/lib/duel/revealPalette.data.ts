@@ -72,6 +72,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   numline: ["#195B37", "#113E25", "#07190F"],
   numpyramid: ["#195B37", "#113E25", "#07190F"],
   orbit: ["#3629E5", "#251C9E", "#0F0B40"],
+  outpost: ["#4628DE", "#301C99", "#140B3E"],
   pairmatch: ["#7E356A", "#552448", "#230F1E"],
   pinball: ["#801DA1", "#58146F", "#24082D"],
   pipes: ["#653C90", "#452962", "#1C1128"],

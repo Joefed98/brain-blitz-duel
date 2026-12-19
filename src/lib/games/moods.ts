@@ -83,7 +83,7 @@ export const MOODS: readonly Mood[] = [
     id: "steady",
     title: "Slow and steady",
     line: "Cards, tiles and Strategy",
-    games: ["freecell", "matchup", "mahjong", "tilt", "tripeaks", "fivehands", "rummy", "bubble", "inkbridge", "circuit"],
+    games: ["freecell", "matchup", "mahjong", "tilt", "tripeaks", "fivehands", "rummy", "bubble", "inkbridge", "circuit", "outpost"],
   },
   {
     id: "gamenight",

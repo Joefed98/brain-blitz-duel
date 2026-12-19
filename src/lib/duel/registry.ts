@@ -70,6 +70,7 @@ import { goldrushPuzzle } from "@/puzzles/goldrush";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
 import { dividePuzzle } from "@/puzzles/divide";
 import { reactorPuzzle } from "@/puzzles/reactor";
+import { outpostPuzzle } from "@/puzzles/outpost";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { downhillPuzzle } from "@/puzzles/downhill";
@@ -221,6 +222,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   touchdown: touchdownPuzzle,
   // The Reactor (Action, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/reactor.md).
   reactor: reactorPuzzle,
+  // Outpost (Strategy, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/outpost.md).
+  outpost: outpostPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,

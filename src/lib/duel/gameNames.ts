@@ -34,6 +34,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   puckrush: "Puck Rush",
   vertigo: "Vertigo",
   reactor: "The Reactor",
+  outpost: "Outpost",
   bubble: "Coral Pop",
   checkout: "Checkout",
   bullseye: "Flightpath",

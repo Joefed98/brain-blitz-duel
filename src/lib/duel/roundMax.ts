@@ -155,6 +155,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   touchdown: 200,
   // The Reactor (19 Dec 2026): born on the arcade scoring standard.
   reactor: 200,
+  outpost: 200, // Dec 2026, outpostRev 1: born on the standard
   bubble: 200, // expansion E6, bubbleRev 8 (bubbleRev 9: burst credit; bubbleRev 10: the mine's bigger blast)
   bullseye: 200, // expansion E9, bullRev 8
   burst: 200, // expansion E9, burstRev 8

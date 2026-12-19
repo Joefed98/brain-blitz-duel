@@ -52,6 +52,17 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   minigolf: { mode: "keep", hints: [{ match: /^(putt|chip)$/i, key: "C" }], note: "C switches between putt and chip" },
   orbit: { mode: "keep", hints: [{ match: /checkpoint/i, key: "C" }] },
   pool: { mode: "keep", hints: [{ match: /^spin/i, key: "WASD" }] },
+  outpost: {
+    mode: "keep",
+    hints: [
+      { match: /^Bolt(?! II)/, key: "1", row: "build" },
+      { match: /^Frost(?! II)/, key: "2", row: "build" },
+      { match: /^Mortar(?! II)/, key: "3", row: "build" },
+      { match: /II: (Arc|Glacier|Cluster)/, key: "1", row: "build" },
+      { match: /II: (Lance|Shatter|Skyburst)/, key: "2", row: "build" },
+      { match: /^Send early/, key: "Space", row: "build" },
+    ],
+  },
   bomb: { mode: "keep", hints: [ENTER(/^defuse$/i), R], note: "the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint" },
   countup: { mode: "keep", hints: [], note: "every key is the label on its button (0–9, ⌫, Enter): no hint" },
   spotdiff: { mode: "keep", hints: [{ match: /^next/i, key: "N" }] },

@@ -31,6 +31,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Mahjong Solitaire (`mahjong`) | arcade | undo → Z; reset → R; shuffle → S |  |
 | Crazy Golf (`minigolf`) | arcade | (putt|chip) → C | C switches between putt and chip |
 | Orbit (`orbit`) | arcade | checkpoint → C |  |
+| Outpost (`outpost`) | arcade | Bolt(?! II) → 1; Frost(?! II) → 2; Mortar(?! II) → 3; II: (Arc|Glacier|Cluster) → 1; II: (Lance|Shatter|Skyburst) → 2; Send early → Space |  |
 | Cue Ball (`pool`) | arcade | spin → WASD |  |
 | Bomb Defusal (`bomb`) | attention | defuse → Enter; reset → R | the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint |
 | Tally (`countup`) | attention | none | every key is the label on its button (0–9, ⌫, Enter): no hint |

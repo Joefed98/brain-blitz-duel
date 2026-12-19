@@ -55,6 +55,7 @@ import { replayAlleyRollRun } from "../src/lib/duel/alleyroll";
 import { replayRummyRun } from "../src/lib/duel/rummy";
 import { replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { replayVertigoRun } from "../src/lib/duel/vertigo";
+import { replayOutpostRun } from "../src/lib/duel/outpost";
 
 export interface ServerReplay {
   score: number;
@@ -121,6 +122,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   puckrush: (p, a) => replayPuckRushRun(p.seed, a, p.puckRev, p.level),
   // Vertigo (vertigoRev 1, Dec 2026): on the stored level.
   vertigo: (p, a) => replayVertigoRun(p.seed, a, p.vertigoRev, p.level),
+  // Outpost (outpostRev 1, Dec 2026): on the stored level.
+  outpost: (p, a) => replayOutpostRun(p.seed, a, p.outpostRev, p.level),
 };
 
 export function serverReplay(puzzle: PuzzleData, answer: string): ServerReplay {

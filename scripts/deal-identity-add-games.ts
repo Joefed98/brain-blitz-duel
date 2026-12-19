@@ -38,23 +38,24 @@ for (const [name, pin] of variants) {
 // Era switches added after the recording (a comeback redesign's own pin, e.g. ringsPreGears) that the check proves through
 // its "options" pass: each one's deals under that pin, for every game, as the other pins are recorded. A pin the check
 // already holds fixed (POST_RECORDING_PINS) or a variant above is not recorded again.
-const recordedNames = new Set(Object.keys(fixture.deals).map((k) => k.split("|")[0]!));
 // Only the switches that arrived with the new-games batch (comebacks build 2 and the Retro redesign); the older ones
 // deal-identity-check already fails on main without a record, and those stay as they are.
 const BATCH_PINS = ["rallyPreRedesign", "beatPreRedesign", "balltrackPreLogic", "ringsPreGears", "freekickPreV8", "homerunPreV7", "minigolfPreSig", "poolPreZones", "poolPreBigBall"];
-const newPins = DEAL_PIN_NAMES.filter((n) => BATCH_PINS.includes(n) && !recordedNames.has(n) && !(POST_RECORDING_PINS as readonly string[]).includes(n));
+// A game that joined after such a pin was first recorded has no deals under it yet: those keys are added too (a key that
+// already exists is never touched).
+const newPins = DEAL_PIN_NAMES.filter((n) => BATCH_PINS.includes(n) && !(POST_RECORDING_PINS as readonly string[]).includes(n));
 for (const name of newPins) {
   for (const type of TYPES) {
     for (const seed of SEEDS.pinSeeds) {
       for (const banked of [true, false]) {
         const key = `${name}|${type}|${seed}|${banked ? "b" : "l"}`;
-        if (key in fixture.deals) throw new Error(`${key} is already recorded`);
+        if (key in fixture.deals) continue;
         fixture.deals[key] = dealDigest(type, seed, banked, { pins: [name] });
         added++;
       }
     }
   }
 }
-if (newPins.length) console.log(`new era switches recorded: ${newPins.join(", ")}`);
+if (newPins.length) console.log(`era switches checked for missing deals: ${newPins.join(", ")}`);
 writeFileSync(FIXTURE, gzipSync(JSON.stringify(fixture)));
 console.log(`added ${added} deals for ${missing.length} games (${missing.join(", ")}); ${Object.keys(fixture.deals).length} deals, ${Object.keys(fixture.rooms).length} rooms`);

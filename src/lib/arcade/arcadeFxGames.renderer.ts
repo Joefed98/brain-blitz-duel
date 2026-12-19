@@ -33,6 +33,7 @@ import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { PUCKRUSH_FX } from "./puckrush.renderer";
 import { VERTIGO_FX } from "./vertigo.renderer";
 import { SWERVE_FX } from "./swerve2.renderer";
+import { OUTPOST_FX } from "./outpost.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { STORM_FX } from "./storm.renderer";
 import { CHARGEBANK_FX } from "./chargebank.renderer";
@@ -322,6 +323,8 @@ export const ARCADE_GAME_WORLDS = {
   alleyroll: "fairground",
   // Vertigo (Action, Dec 2026): the Dart on a course hung above the clouds at dusk.
   vertigo: "realworld",
+  // Outpost (Strategy, Dec 2026): crystal towers on violet rock.
+  outpost: "realworld",
   // Ricochet (ricoRev 2, 1 Nov 2026): the ninja wall-climb on a night temple.
   ricochet: "realworld",
   // Night Shift (Dec 2026, Action): an office block at night.
@@ -2036,6 +2039,7 @@ export const ARCADE_FX_SPECS = {
   goldrush: GOLDRUSH_FX,
   touchdown: TOUCHDOWN_FX,
   divide: DIVIDE_FX,
+  outpost: OUTPOST_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

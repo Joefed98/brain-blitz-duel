@@ -46,6 +46,8 @@ import { matchupDriver } from "./matchup";
 import { puckrushDriver } from "./puckrush";
 // Vertigo (Dec 2026): the deal's proved run through the dev audit hook.
 import { vertigoDriver } from "./vertigo";
+// Outpost (Dec 2026): the deal's proved run through the dev audit hook.
+import { outpostDriver } from "./outpost";
 
 export const DRIVERS: Record<string, Driver> = {
   ...LOGIC_DRIVERS,
@@ -84,6 +86,7 @@ export const DRIVERS: Record<string, Driver> = {
   freekick: freekickDriver,
   puckrush: puckrushDriver,
   vertigo: vertigoDriver,
+  outpost: outpostDriver,
   mahjong: mahjongDriver,
   ricochet: ricochetDriver,
   balltrack: balltrackDriver,

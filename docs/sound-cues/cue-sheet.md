@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 103 | 0 | 1179 | 1282 |
+| game event | 103 | 0 | 1192 | 1295 |
 | music | 10 | 0 | 129 | 139 |
-| success sting | 213 | 0 | 111 | 324 |
+| success sting | 215 | 0 | 111 | 326 |
 | fail sting | 12 | 0 | 93 | 105 |
 | UI tap | 9 | 0 | 67 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 65 | 65 |
-| replay | 0 | 0 | 194 | 194 |
-| **all** | 347 | 1 | 1865 | 2213 |
+| replay | 0 | 0 | 197 | 197 |
+| **all** | 349 | 1 | 1881 | 2231 |
 
 ## Silent and placeholder cues
 
@@ -814,6 +814,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `orbit.signature` | Orbit: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `orbit.signature` |
 | `orbit.finish` | Orbit: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `orbit.finish` |
 
+### Outpost
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `outpost.signature` | Outpost: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `outpost.signature` |
+| `outpost.finish` | Outpost: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `outpost.finish` |
+
 ### Pinball
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -1136,6 +1143,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Muggins | arcade | practice only | music_muggins | `music_muggins` |
 | Night Shift | arcade | yes | music_nightshift | `music_nightshift` |
 | Orbit | arcade | yes | music_orbit | `music_orbit` |
+| Outpost | arcade | yes | **none** | `music_outpost` |
 | Pinball | arcade | yes | music_pinball | `music_pinball` |
 | Puck Rush | arcade | yes | **none** | `music_puckrush` |
 | Rainbow Bridge | arcade | yes | music_inkbridge | `music_inkbridge` |
@@ -1399,6 +1407,9 @@ Grouped by game or screen.
 | `vertigo.through-the-gate` | Through the gate: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.through-the-gate` | 250 | replay | `vertigo.through-the-gate` |
 | `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.pad-landed` | 250 | replay | `touchdown.pad-landed` |
 | `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.every-pad` | 250 | replay | `touchdown.every-pad` |
+| `outpost.wave-held` | A wave held: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.wave-held` | 250 | replay | `outpost.wave-held` |
+| `outpost.special-fired` | A special fired: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.special-fired` | 250 | replay | `outpost.special-fired` |
+| `outpost.outpost-held` | The outpost held: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.outpost-held` | 250 | replay | `outpost.outpost-held` |
 | `freekick.goal-scored` | Goal: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `freekick.goal-scored` | 250 | replay | `freekick.goal-scored` |
 | `freekick.target-hit` | A target hit: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `freekick.target-hit` | 250 | replay | `freekick.target-hit` |
 | `racing.clean-sector` | Clean sector: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `racing.clean-sector` | 250 | replay | `racing.clean-sector` |
@@ -3126,6 +3137,24 @@ Grouped by game or screen.
 | `orbit.respawnReady` | Orbit: An automatic respawn's hold ends (orbitRev 15) [arcade.md] |  | 0–5 | recorded sound | `orbit.respawnReady` | 250 | game event | `orbit.respawnReady` |
 | `music.orbit` | Orbit: music_orbit |  | loop | recorded sound | `music_orbit` | loop | music | `music_orbit` |
 
+### Outpost
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `outpost.build` | Outpost: A tower built on a socket [arcade.md] |  | 3–10 | recorded sound | `place` (shared) | 300 | game event | `outpost.build` |
+| `outpost.upgrade` | Outpost: A tower upgraded down a path [arcade.md] |  | 0–10 | recorded sound | `arc_fair_bell` (shared) | 500 | game event | `outpost.upgrade` |
+| `outpost.bolt` | Outpost: A Bolt fires (overlapping) [arcade.md] |  | 100–400 | recorded sound | `arc_laser_beam` (shared) | 150 | game event | `outpost.bolt` |
+| `outpost.mortar` | Outpost: A Mortar fires (overlapping) [arcade.md] |  | 20–80 | recorded sound | `arc_wood_knock` (shared) | 300 | game event | `outpost.mortar` |
+| `outpost.pop` | Outpost: An orb destroyed (overlapping) [arcade.md] |  | 40–140 | recorded sound | `arc_sea_pop` (shared) | 250 | game event | `outpost.pop` |
+| `outpost.chain` | Outpost: A Bolt's Chain fired (with a success haptic when it hits three or more) [arcade.md] |  | 0–12 | recorded sound | `arc_blaster` (shared) | 600 | game event | `outpost.chain` |
+| `outpost.freeze` | Outpost: A Frost's Freeze fired (with a success haptic when it holds three or more) [arcade.md] |  | 0–12 | recorded sound | `arc_rainbow` (shared) | 600 | game event | `outpost.freeze` |
+| `outpost.barrage` | Outpost: A Mortar's Barrage fired (with a success haptic when it hits three or more) [arcade.md] |  | 0–12 | recorded sound | `arc_big_explode` (shared) | 700 | game event | `outpost.barrage` |
+| `outpost.ready` | Outpost: A tower's cooldown ring fills [arcade.md] |  | 0–30 | recorded sound | `arc_retro_note` (shared) | 300 | game event | `outpost.ready` |
+| `outpost.wave` | Outpost: A wave marches on its own [arcade.md] |  | 1–12 | recorded sound | `arc_horn` (shared) | 600 | game event | `outpost.wave` |
+| `outpost.send` | Outpost: Send early calls the next wave [arcade.md] |  | 0–11 | recorded sound | `arc_horn` (shared) | 400 | game event | `outpost.send` |
+| `outpost.heart` | Outpost: An orb reaches the outpost (a heart lost, with an impact haptic) [arcade.md] |  | 0–4 | recorded sound | `arc_lose_life` (shared) | 600 | game event | `outpost.heart` |
+| `outpost.fall` | Outpost: The outpost falls (the core snaps) [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 1200 | game event | `outpost.fall` |
+
 ### Pinball
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3808,7 +3837,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `round_start` | effects | `round_start` | 789 |
 | `tick` | effects | `tick`, `numline.sweepTick`, `numline.dragTick`, `kakuro.clueSets`, `symscan.revealGrid` | 55 |
 | `countdown_step` | effects | `countdown_step`, `balltrack.countdown` | 480 |
-| `place` | effects | `place`, `numpyramid.swap` | 50 |
+| `place` | effects | `place`, `numpyramid.swap`, `outpost.build` | 50 |
 | `move` | effects | `move`, `shared.timelapse.move` | 250 |
 | `correct` | effects | `correct` | 120 |
 | `wrong` | effects | `wrong` | 335 |
@@ -3825,34 +3854,34 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
-| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `reactor.meltdown`, `tilt.pitFall` | 200 |
+| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `outpost.fall`, `flip.crash`, `slice.bomb`, `reactor.meltdown`, `tilt.pitFall` | 200 |
 | `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `divide.close`, `storm.close`, `vertigo.gem` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `vertigo.boost`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `circuit.burn`, `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt`, `divide.cut`, `reactor.missed`, `storm.hit`, `touchdown.dry` | 220 |
+| `arc_lose_life` | effects | `circuit.burn`, `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt`, `outpost.heart`, `divide.cut`, `reactor.missed`, `storm.hit`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `puckrush.rail`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
-| `arc_retro_note` | effects | `chargebank.light`, `circuit.launch`, `divide.chain`, `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
+| `arc_retro_note` | effects | `chargebank.light`, `circuit.launch`, `outpost.ready`, `divide.chain`, `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
 | `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `circuit.stillLive`, `divide.claim`, `divide.won`, `reactor.step`, `storm.outlasted`, `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle`, `circuit.turn`, `divide.turn`, `divide.leave`, `storm.warn` | 50 |
 | `arc_retro_coin` | effects | `chargebank.bank`, `circuit.fresh`, `divide.beacon`, `storm.cell`, `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `goldrush.tnt`, `divide.lost`, `storm.lanes`, `storm.struck`, `touchdown.crash` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `chargebank.surge`, `circuit.refused`, `storm.bolt`, `storm.sweep`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `goldrush.rockLand`, `puckrush.buzzer`, `vertigo.fall`, `word.boardMiss` | 160 |
-| `arc_fair_bell` | effects | `bullseye.bull`, `slipstream.bell`, `bintoss.allBaskets`, `divide.target`, `reactor.cleared`, `reactor.restart` | 400 |
+| `arc_fair_bell` | effects | `bullseye.bull`, `outpost.upgrade`, `slipstream.bell`, `bintoss.allBaskets`, `divide.target`, `reactor.cleared`, `reactor.restart` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `puckrush.goal`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren`, `divide.patrol`, `reactor.alarm` | 600 |
-| `arc_wood_knock` | effects | `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `puckrush.shot`, `bintoss.spinnerKnock`, `vertigo.land` | 90 |
+| `arc_wood_knock` | effects | `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `outpost.mortar`, `puckrush.shot`, `bintoss.spinnerKnock`, `vertigo.land` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad`, `puckrush.save`, `reactor.slip`, `reactor.trip` | 150 |
-| `arc_horn` | effects | `junction.horn` | 400 |
+| `arc_horn` | effects | `junction.horn`, `outpost.wave`, `outpost.send` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |
-| `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
+| `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop`, `outpost.pop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
 | `arc_sea_bubble` | effects | `flow.draw`, `bubble.load`, `arc_sea_bubble` | 120 |
 | `arc_leaf_collect` | effects | `arc_leaf_collect` | 840 |
-| `arc_rainbow` | effects | `arc_rainbow` | 910 |
+| `arc_rainbow` | effects | `outpost.freeze`, `arc_rainbow` | 910 |
 | `arc_rope_cut` | effects | `snip.cut` | 230 |
 | `arc_grapple` | effects | `swing.grapple`, `arc_grapple` | 450 |
 | `arc_gravity_flip` | effects | `flip.flipUp`, `flip.flipDown`, `arc_gravity_flip` | 330 |
@@ -3860,12 +3889,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_gem_match` | effects | `arc_gem_match` | 400 |
 | `arc_ketchup` | effects | `arc_ketchup` | 230 |
 | `arc_knife_slice` | effects | `slice.cut` | 300 |
-| `arc_laser_beam` | effects | `arc_laser_beam` | 370 |
+| `arc_laser_beam` | effects | `outpost.bolt`, `arc_laser_beam` | 370 |
 | `arc_multiball` | effects | `arc_multiball` | 64 |
 | `arc_mustard` | effects | `arc_mustard` | 410 |
 | `arc_slice_combo` | effects | `slice.comboUp` | 721 |
-| `arc_big_explode` | effects | `arc_big_explode` | 810 |
-| `arc_blaster` | effects | `arc_blaster` | 140 |
+| `arc_big_explode` | effects | `outpost.barrage`, `arc_big_explode` | 810 |
+| `arc_blaster` | effects | `arc_blaster`, `outpost.chain` | 140 |
 | `arc_gem_zap` | effects | `arc_gem_zap` | 450 |
 | `arc_gem_bomb` | effects | `arc_gem_bomb` | 722 |
 | `arc_gem_star` | effects | `arc_gem_star` | 800 |
@@ -4107,6 +4136,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `swerve.clean-run` | effects | **unused** | 409 |
 | `touchdown.pad-landed` | effects | `touchdown.pad-landed` | 409 |
 | `touchdown.every-pad` | effects | `touchdown.every-pad` | 409 |
+| `outpost.wave-held` | effects | `outpost.wave-held` | 409 |
+| `outpost.special-fired` | effects | `outpost.special-fired` | 409 |
+| `outpost.outpost-held` | effects | `outpost.outpost-held` | 409 |
 | `homerun.sign-hit` | effects | `homerun.sign-hit` | 409 |
 | `freekick.goal-scored` | effects | `freekick.goal-scored` | 409 |
 | `freekick.target-hit` | effects | `freekick.target-hit` | 409 |

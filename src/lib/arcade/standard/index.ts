@@ -41,6 +41,7 @@ import * as puckrush from "./puckrush";
 import * as vertigo from "./vertigo";
 import * as goldrush from "./goldrush";
 import * as touchdown from "./touchdown";
+import * as outpost from "./outpost";
 import * as bastion from "./bastion";
 import * as landing from "./landing";
 import * as swerve from "./swerve";
@@ -84,6 +85,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   curling,
   blockfall,
   alleyroll,
+  outpost,
   bastion,
   downhill,
   slipstream,

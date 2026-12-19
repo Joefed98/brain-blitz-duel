@@ -58,6 +58,7 @@ import { blockfallGameFor } from "@/lib/arcade/blockfall";
 import { alleyRollGameFor } from "@/lib/arcade/alleyroll";
 import { puckRushGameFor } from "@/lib/arcade/puckrush";
 import { vertigoGameFor } from "@/lib/arcade/vertigo";
+import { outpostGameFor } from "@/lib/arcade/outpost";
 import { rallyGameFor } from "@/lib/arcade/rally";
 import { sliceGameFor } from "@/lib/arcade/slice";
 import { reactorGameFor } from "@/lib/arcade/reactor";
@@ -238,6 +239,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p)) as AnyGame }),
   vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p)) as AnyGame }),
   alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev"), puzzleLevel(p)) as AnyGame }),
+  outpost: (p) => ({ game: outpostGameFor(puzzleLevel(p)) as AnyGame }),
   pool: (p) => ({ game: poolGameFor(rev(p, "poolRev"), undefined, (p as { level?: unknown }).level) as AnyGame }),
   minigolf: (p) => ({ game: minigolfGameFor(p.type === "minigolf" ? p.pars : undefined, p.type === "minigolf" ? p.golfRev : undefined, p.type === "minigolf" ? minigolfCourseOf(p) : {}) as AnyGame }),
   rally: (p) => ({ game: rallyGameFor(rev(p, "rallyRev"), puzzleLevel(p)) as AnyGame }),

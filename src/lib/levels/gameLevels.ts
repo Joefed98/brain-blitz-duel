@@ -1048,6 +1048,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { speed: 3.63, deck: 0.72, glass: 0.34, curve: 0.2, weak: 46, swing: 62, platforms: 2 } },
     },
   },
+  // Outpost (outpostRev 1, Dec 2026; docs/arcade-standard/outpost.md "Levels"): plain data mirroring the sim's
+  // OP_LEVEL_RULES (outpost-check proves they agree). Waves, gates (portals), sockets; hp is the orbs' health at wave 1 and
+  // ramp its rise each later wave (hundredths of the base); pace in hundredths; coins to start. Every deal at every level is
+  // proved at 200 (the deal re-draws the waves until the oracle holds every wave with all four hearts).
+  outpost: {
+    levels: {
+      easy: { settings: { waves: 6, gates: 1, pads: 8, hp: 100, ramp: 30, pace: 100, coins: 150 } },
+      hard: { settings: { waves: 10, gates: 2, pads: 10, hp: 100, ramp: 15, pace: 180, coins: 170 } },
+      expert: { settings: { waves: 12, gates: 2, pads: 10, hp: 100, ramp: 20, pace: 160, coins: 190 } },
+    },
+  },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): the reds each end starts with and the aids. Plain data mirroring the
   // sim's CURL_LEVEL_REDS and CURL_LEVEL_AIDS (curling-levels-check proves they agree); each level deals from its own
   // proved bank (curlingLevelBanks.server.ts), every seed at 200.

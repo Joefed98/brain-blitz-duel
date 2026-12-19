@@ -109,7 +109,8 @@ const BRIEF: Record<string, string[]> = {
   // Night Shift (Dec 2026) and The Reactor (reactorRev 1, 19 Dec 2026) join Action.
   action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "The Storm", "Charge & Bank", "Vertigo", "Swerve", "The Divide", "The Reactor"],
   // Circuit Duel joined Strategy on 18 Dec 2026.
-  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Circuit Duel"],
+  // Outpost joined Strategy on 19 Dec 2026.
+  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Circuit Duel", "Outpost"],
 };
 check(ARCADE_GROUPS.map((g) => g.id).join() === "retro,sports,cards,action,strategy", "five groups: Retro, Sports, Cards & Board, Action, Strategy");
 for (const g of ARCADE_GROUPS) {

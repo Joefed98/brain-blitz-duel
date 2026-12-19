@@ -41,6 +41,7 @@ import { divideGameFor, DIVIDE_INPUT, type DivideState } from "@/lib/arcade/divi
 
 import { VG_RUN } from "@/lib/arcade/vertigo";
 import { drawVertigoWorld, vgStill } from "@/lib/arcade/vertigo.renderer";
+import { drawOpWorld, opStill } from "@/lib/arcade/outpost.renderer";
 import { TILE, at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
@@ -457,6 +458,16 @@ export const ARCADE2_SCENES: SceneSet = {
     c.scale(s, s);
     c.translate(-115, -340);
     noText(c, () => swerveGame.draw(c, state, { width: 390, height: 560 }));
+    c.restore();
+  }),
+
+  // Outpost (Dec 2026): crystal towers round the road on the violet rock, glass orbs coming, the core crystal at the foot.
+  outpost: canvasScene((c) => {
+    const s = opStill(1, "normal", 2400);
+    c.save();
+    c.scale(TILE / 300, TILE / 300);
+    c.translate(-40, -150);
+    noText(c, () => drawOpWorld(c, s, { width: 359, height: 471 }, null));
     c.restore();
   }),
 

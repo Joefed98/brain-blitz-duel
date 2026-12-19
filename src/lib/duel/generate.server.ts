@@ -137,6 +137,7 @@ import {
   generateWavefront,
   generateBastion,
   generateVertigo,
+  generateOutpost,
   generateRooftop,
   generateFlip,
   generateJunction,
@@ -503,6 +504,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "wavefront") return generateWavefront(context.level);
   if (type === "bastion") return generateBastion(context.level);
   if (type === "vertigo") return generateVertigo();
+  if (type === "outpost") return generateOutpost();
   if (type === "rooftop") return generateRooftop();
   if (type === "flip") return generateFlip(context.level);
   if (type === "junction") return generateJunction();

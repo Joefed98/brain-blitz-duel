@@ -75,6 +75,7 @@ import { prCheckpoint } from "./puckrush";
 import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
 import { touchdownCheckpoint } from "./touchdown";
+import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -110,6 +111,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   alleyroll: arCheckpoint,
   puckrush: prCheckpoint,
   vertigo: vgCheckpoint,
+  outpost: opCheckpoint,
   bubble: bubCheckpoint,
   // bullRev 10 (Flightpath's comeback) is its own sim (flight10.ts), marked by `fp`.
   bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),

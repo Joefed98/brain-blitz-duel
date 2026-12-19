@@ -116,6 +116,7 @@ import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
+import { decodeOutpostRun, replayOutpostRun } from "./outpost";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -2012,6 +2013,40 @@ function gradeUnderRev(
       };
       break;
     }
+    // Outpost (outpostRev 1, Dec 2026): the builds, upgrades, specials and early calls are replayed on the stored seed and level; only that scores.
+    case "outpost": {
+      const replayStart = performance.now();
+      const run = replayOutpostRun(puzzle.seed, answer, puzzle.outpostRev, puzzle.level);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished;
+      correctCount = run.held;
+      score = run.score;
+      extraDetail = {
+        outpostRev: puzzle.outpostRev ?? 1,
+        held: run.held,
+        waves: run.waves,
+        hearts: run.hearts,
+        coins: run.coins,
+        par: run.par,
+        earlyHeld: run.earlyHeld,
+        specials: run.specials,
+        upgrades: run.upgrades,
+        chainHits: run.chainHits,
+        freezeHeld: run.freezeHeld,
+        finished: run.finished,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeOutpostRun(answer).events.length,
+        claimedScore: decodeOutpostRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
     // Circuit Duel (circuitRev 1, Joulz, 18 Dec 2026): the turn and overdrive log replayed on the stored seed and level.
     case "circuit": {
       const replayStart = performance.now();
@@ -2076,6 +2111,7 @@ function gradeUnderRev(
     }
     // Alley Roll (1 Nov 2026) / Ringer (alleyRollRev 2; rev 3, the comeback, at the deal's level): the rolls are replayed
     // on the one lane; only that scores.
+    // Alley Roll (1 Nov 2026) / Ringer (alleyRollRev 2): the rolls are replayed on the one lane; only that scores.
     case "alleyroll": {
       const replayStart = performance.now();
       const run = replayAlleyRollRun(puzzle.seed, answer, puzzle.alleyRollRev, (puzzle.alleyRollRev ?? 1) >= 3 ? puzzleLevel(puzzle) : null);

@@ -23,6 +23,8 @@
  */
 import { puckRushArtGame } from "../src/lib/arcade/puckrush.renderer";
 import { vertigoArtGame } from "../src/lib/arcade/vertigo.renderer";
+import { outpostArtGame } from "../src/lib/arcade/outpost.renderer";
+import { opDealOf } from "../src/lib/arcade/outpost";
 import { moonArtGame } from "../src/lib/arcade/ricochetNinja.renderer";
 import { MOON_CORE_FULL_M, NINJA_START } from "../src/lib/arcade/ricochetNinja";
 import { minesweeperArtGameFor } from "../src/lib/arcade/minesweeper.renderer";
@@ -258,6 +260,8 @@ const GAMES: Record<string, AnyGame> = {
   divide: divideArtGame("normal") as AnyGame,
   // The Reactor (reactorRev 1, 19 Dec 2026, Action): its sim (Normal) with its own art through its success layer.
   reactor: { ...reactorGameFor("normal"), ...reactorArtGame } as AnyGame,
+  // Outpost (Dec 2026): the defence's 2D renderer through its success layer, at Normal.
+  outpost: outpostArtGame(null, "normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -755,6 +759,12 @@ if (FIRST_PART) {
     ],
     // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     divide: [],
+    // Outpost: the first wave held (its every orb destroyed), a special fired, the outpost held.
+    outpost: [
+      (s) => ({ ...s, st: s.st.map((v: number, i: number) => (opDealOf(s).orbs[i]!.wave === 0 ? 2 : v)) }),
+      (s) => ({ ...s, specials: s.specials + 1 }),
+      (s) => ({ ...s, ended: 1 }),
+    ],
   };
   for (const [name, game] of Object.entries(GAMES)) {
     const spec = (FX_SPECS as Record<string, any>)[name]; // Changed with Joe's approval, 13 Nov 2026: the merged map, so Minefield's spec (now an engine game's) is still read

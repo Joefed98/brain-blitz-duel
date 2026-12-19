@@ -32,6 +32,8 @@ export const RUN_SUMMARIES: Partial<Record<string, SummaryComponent>> = {
   vertigo: lazy(() => import("@/components/duel/summaries/VertigoSummary")),
   // The Reactor (19 Dec 2026): the run as traces, one lane per system (the signed #745 B reveal).
   reactor: lazy(() => import("@/components/duel/summaries/ReactorSummary")),
+  // Outpost (Dec 2026): what was built and fired, and the map as the run left it (the signed mockup's option B).
+  outpost: lazy(() => import("@/components/duel/summaries/OutpostSummary")),
 };
 
 export function hasRunSummary(type: string): boolean {

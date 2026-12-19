@@ -112,6 +112,8 @@ const RAISED: PuzzleType[] = [
   "puckrush",
   // Vertigo (Dec 2026, docs/arcade-standard/vertigo.md): born on the standard.
   "vertigo",
+  // Outpost (Dec 2026, docs/arcade-standard/outpost.md): born on the standard.
+  "outpost",
   // The new grid puzzles (1 Nov 2026, docs/scoring-standard.md "New grid puzzles"): born on the puzzle scoring standard.
   "fences", "fillomino", "bridges", "kakuro", "nightshift", "sprint",
   // Ricochet (1 Nov 2026, docs/arcade-standard/ricochet.md): the ninja wall-climb, born on the standard at ricoRev 2.

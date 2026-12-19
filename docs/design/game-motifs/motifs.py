@@ -240,6 +240,8 @@ M = {
     # Touchdown: the lander (its cabin, body, splayed legs and feet) over the landing pad, as the signed mockup draws it.
     "touchdown": [rr(9.4, 3.4, 5.2, 3.6, .6), rr(6, 6.6, 12, 6.2, 1), rr(6, 12.4, 2.6, 2.8, .4), rr(15.4, 12.4, 2.6, 2.8, .4),
                   rr(4.3, 15, 2.6, 2.8, .4), rr(17.1, 15, 2.6, 2.8, .4), rr(1.7, 19.6, 20.6, 1.9, .6)],
+    # Outpost (Dec 2026): a crystal tower (a tall bipyramid) on its hex plinth, a glass orb coming up the road.
+    "outpost": [poly((12, 1.5), (15.2, 9.5), (12, 16.5), (8.8, 9.5)), poly((5.5, 17.5), (8.5, 15.5), (15.5, 15.5), (18.5, 17.5), (15.5, 19.5), (8.5, 19.5)), circ(20, 6, 2.2)],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as

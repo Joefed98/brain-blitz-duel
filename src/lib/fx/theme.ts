@@ -161,6 +161,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   bintoss: "music_bintoss",
   bullseye: "music_bullseye",
   inkbridge: "music_inkbridge",
+  // Outpost (Dec 2026): no track of its own yet; it borrows Rainbow Bridge’s Strategy bed.
+  outpost: "music_inkbridge",
   snip: "music_snip",
   flip: "music_flip",
   swing: "music_swing",
