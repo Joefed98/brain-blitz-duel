@@ -49,6 +49,8 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   curling: [["Arrows", "target"], ["A D", "slide the stone"], ["I / O", "turn"], ["− / +", "set the power"], ["Enter", "throw"], ["← → (moving)", "brush"]],
   skyline: [["Space", "drop"]],
   snake: [["← → ↑ ↓", "turn"]],
+  // swerveRev 2 (Swerve's comeback, 18 Dec 2026): free steering and Fire.
+  swerve: [["← → ↑ ↓", "steer"], ["Space", "fire"]],
   swing: [["Space (hold)", "grapple"], ["↑ ↓", "reel"]],
   tilt: [["← →", "tilt"]],
   wavefront: [["← →", "move"]],
@@ -60,7 +62,6 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   junction: [["← → ↑ ↓ / 1–8", "lights"]],
   rooftop: [["← → ↑ ↓", "swipe"]],
   steady: [["← → (hold)", "steer"]],
-  swerve: [["← →", "change lane"]],
   // Engine games on the arcade stage
   stroop: [["← →", "move"], ["↓", "drop"]],
   // Joe, 21 Nov 2026: Pull!'s crosshair, Bonk's key a hole, Tenfall's key a column.

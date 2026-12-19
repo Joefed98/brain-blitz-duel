@@ -277,6 +277,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   alleyroll: { fill: "#FFD27A", outline: "#1A0F08" },
   // Ricochet (the ninja wall-climb): lantern gold on the night sky.
   ricochet: { fill: "#FFD86B", outline: "#070A18" },
+  // Swerve (swerveRev 2, the rock field): the shards' teal on deep space.
+  swerve: { fill: "#6FFFE6", outline: "#0A0620" },
 };
 
 /**

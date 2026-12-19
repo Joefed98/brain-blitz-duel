@@ -238,15 +238,6 @@ import {
 } from "@/lib/arcade/slice";
 import { BINTOSS_FAR_THROWS, BINTOSS_V9_FAR, BINTOSS_V9_FAR_MAX, BINTOSS_V9_HOOP, BINTOSS_FAR_CAP, BINTOSS_FAR_POINTS, BINTOSS_V7_BAND_CURVE } from "@/lib/arcade/binToss";
 import { P4_PTS_COMBO, P4_PTS_JACKPOT, P4_PTS_JOULZ, P4_PTS_RAMP, P4_PTS_SKILL } from "@/lib/arcade/pinball4";
-import {
-  BULLSEYE_INNER_BULL_POINTS,
-  BULLSEYE_RING_VALUES,
-  BULLSEYE_V8_DEAD_CAP,
-  BULLSEYE_V8_DEAD_PTS,
-  BULLSEYE_V8_STREAK_CAP,
-  BULLSEYE_V8_STREAK_STEP,
-  BULLSEYE_V9_DEAD_CAP,
-} from "@/lib/arcade/bullseye";
 import { RALLY_V10_BONUS_COUNT, RALLY_V10_BONUS_PTS, RALLY_V11_BONUS_LIFE, RALLY_V12_PAD_PTS, RALLY_V12_PADS_MAX, RALLY_V12_TARGET_PTS, RALLY_V12_TARGETS_MAX, RALLY_V13_LIVES, RALLY_V13_SPIN_MAX, RALLY_V13_SPIN_PTS, RALLY_V14_EACH, RALLY_V14_EACH_TEXT, RALLY_V14_LINES } from "@/lib/arcade/rally";
 import {
   BURST_V9_CAPS,
@@ -267,7 +258,7 @@ import {
   BURST_V14_CLEAR_FULL,
   BURST_V14_GOLD_FULL,
 } from "@/lib/arcade/burst";
-import { liveBandHelp, liveStdHelp as bullseyeStdHelp, liveStdHelp } from "@/lib/arcade/liveBands";
+import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import {
   ORBIT_V12_PACE_FROM,
   ORBIT_V12_PACE_FULL,
@@ -1110,13 +1101,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: ["A crash ends the run"], total: HOVER_STD_MAX }),
     },
     swerve: {
-      goal: "Collect coins while dodging the blocks.",
+      // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the rock field in 3D.
+      goal: "Break teal rocks, collect shards.",
       how: [
-        { action: "Tap left or right", detail: "to swerve one lane across five lanes." },
-        { action: "Hit a block", detail: "and the run ends." },
-        { action: "Every coin", detail: "speeds the course up a little." },
+        { action: "Drag to steer,", detail: "tap Fire to shoot." },
+        { action: "Fly close", detail: "past rocks to charge the Lance." },
+        { action: "Touch a rock", detail: "and lose a shield (3)." },
+        { action: "Teal rocks break:", detail: "a big one splits in two, a small one shatters. Fly through the shards to collect them.", helpOnly: true },
+        { action: "Iron rocks", detail: "never break: dark, with no veins. Dodge them; they stop a bolt and the Lance.", helpOnly: true },
+        { action: "Near misses:", detail: "pass a rock inside the thin band round it, without touching, to fill one of the meter’s five segments.", helpOnly: true },
+        { action: "The Lance:", detail: "with the meter full, Fire turns gold. One beam straight ahead breaks every teal rock on its line and empties the meter.", helpOnly: true },
+        { action: "Relative drag:", detail: "the ship follows your finger’s movement, not its position. On a computer, the arrow keys steer and Space fires.", helpOnly: true },
+        { action: "60 seconds", detail: "through the same seeded field for everyone in the room. The run ends early when the last shield goes.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is a sparse field with a lock-on sight and a wide band; Normal adds splitting rocks and iron; Hard turning clusters and iron canyons; Expert drifting rocks, a debris storm and a thinner band.", helpOnly: true },
       ],
-      score: "75 coins in the run; 2 per coin, so all 75 = 150.",
+      score: liveStdHelp("swerve"),
     },
     skyline: {
       goal: "Stack blocks as high as you can.",
@@ -1148,89 +1147,37 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("skyline"),
     },
     bintoss: {
-      goal: "Throw into the boardwalk bucket.",
+      goal: "Bank trick shots into the bucket.",
       how: [
-        { action: "Drag to aim,", detail: "then let go to throw." },
-        { action: "Wind 1 = a quarter bucket.", detail: "Aim upwind." },
-        { action: "Small far bucket:", detail: `+${BINTOSS_V9_FAR}, and its hoop +${BINTOSS_V9_HOOP}.` },
-        { action: "Through the hoop, then in:", detail: `+${BINTOSS_V9_HOOP} bonus.`, helpOnly: true },
-        {
-          action: "Far buckets:",
-          detail: `on throws 1-${BINTOSS_FAR_THROWS} a small bucket (about half the main one’s width) stands still further back. Either bucket counts; the far one adds ${BINTOSS_V9_FAR} more (up to ${BINTOSS_V9_FAR_MAX} in all). The hoops hang over it.`,
-          helpOnly: true,
-        },
-        {
-          action: "The flag at the top shows the wind: it points the way the wind blows, with its strength on it. Each wind point moves the ball a quarter of a bucket width.",
-          detail: "Wind 2 to the left? Aim half a bucket width to the right.",
-          helpOnly: true,
-        },
-        { action: "The bucket moves", detail: "further away every throw, and gets narrower from throw 4.", helpOnly: true },
-        { action: "From throw 7 the bucket slides", detail: "side to side – time your release.", helpOnly: true },
-        {
-          action: "Hoops:",
-          detail: `on three of throws 2–5 a hoop hangs over the far bucket. Go down through it and into a bucket for ${BINTOSS_V9_HOOP} bonus points. Its gold ends bounce the ball away.`,
-          helpOnly: true,
-        },
-        {
-          action: "Spinners:",
-          detail: "on three of throws 6–10 a paddle turns in front of the bucket at a steady speed. Time your throw past it, or lob high over it.",
-          helpOnly: true,
-        },
-        { action: "Drag down to the cancel strip", detail: "to put a throw back.", helpOnly: true },
+        { action: "Drag back", detail: "from the ball and let go to throw." },
+        { action: "Bank off items", detail: "for points: fan 15, pad 10." },
+        { action: "Tap Call", detail: "to call a bank; sink it for a bonus." },
+        { action: "Books and crates", detail: "are worth 5; the drag's direction and length set the throw.", helpOnly: true },
+        { action: "Glass ×2:", detail: "doubles the bank points before it, but cracks after one bank.", helpOnly: true },
+        { action: "A called shot", detail: "is a basket off the item you called (on Expert, a combo: two items in order).", helpOnly: true },
+        { action: "The pad", detail: "bounces the ball away faster than it came; the fan pushes it sideways while it is in the wind lines.", helpOnly: true },
+        { action: "Ten throws", detail: "in 60 seconds; every set-up is the same for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has one item a throw, no glass and a long aim guide; Hard three items, one moving (a sliding shelf or a swinging fan), and a short guide; Expert puts the bucket on a rolling cart, adds combo calls (two banks in order) and counts bank points only on a called shot.", helpOnly: true },
       ],
-      // binRev 9 (the arcade scoring standard, docs/arcade-standard/bintoss.md): fixed amounts, no curve.
       score: liveStdHelp("bintoss"),
     },
     bullseye: {
-      goal: "Hit the darts stall’s gold 10.",
+      // Flightpath's comeback (bullRev 10, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): archery.
+      goal: "Shoot arrows into the gold X.",
       how: [
-        { action: "Drag to aim,", detail: "let go to throw." },
-        { action: "Bulls in a row:", detail: `from the 3rd, +${BULLSEYE_V8_STREAK_STEP}, +${2 * BULLSEYE_V8_STREAK_STEP}, +${3 * BULLSEYE_V8_STREAK_STEP}…` },
-        { action: "White dead-centre ring:", detail: "about +2 or +3 more." },
-        { action: "Wind 2?", detail: "Aim two rings into the wind.", helpOnly: true },
-        { action: "Inner bull 12.", detail: "Balloons add +1, +2 or +3.", helpOnly: true },
-        {
-          action: "Touch and drag to aim:",
-          detail: "the dotted path shows where the dart will land.",
-          helpOnly: true,
-        },
-        {
-          action: "Your aim sways – watch the ring and release at the right moment.",
-          detail: "The ring circles once every two seconds.",
-          helpOnly: true,
-        },
-        {
-          action: "The wind moves your dart by that many rings.",
-          detail: "The flag flies the way the wind blows, with its strength on it. Flag flying right with a 2? Aim two rings to the left.",
-          helpOnly: true,
-        },
-        { action: "Every dart’s board stands at its own distance:", detail: "near boards low and big, far ones high and small. The same boards for everyone in the room.", helpOnly: true },
-        {
-          action: "Bull streak:",
-          detail: `a dart in the gold 10 (wherever it sits) right after another is a streak ×2, then ×3… From ×3 each bull adds ${BULLSEYE_V8_STREAK_STEP} more than the last (+${BULLSEYE_V8_STREAK_STEP}, +${2 * BULLSEYE_V8_STREAK_STEP}, +${3 * BULLSEYE_V8_STREAK_STEP}…), up to ${BULLSEYE_V8_STREAK_CAP} in all. Any other dart ends the streak.`,
-          helpOnly: true,
-        },
-        {
-          action: "Dead-centre:",
-          detail: `the thin white ring in the middle of the bull (a quarter of its width, shown whenever the 10 is the centre ring). ${BULLSEYE_V9_DEAD_CAP} points are shared between the darts that have one (6 to 9 of the 10, the same for everyone), about 2 or 3 a dart, so hitting every one gives all ${BULLSEYE_V9_DEAD_CAP}. A dart inside it scores its share on top of the streak and keeps the streak going like any bull.`,
-          helpOnly: true,
-        },
-        { action: "From the fourth dart the target moves – lead it.", detail: "It is scored where it is when the dart lands.", helpOnly: true },
-        { action: "From the seventh dart the ring values swap places.", detail: "Read the numbers – each value keeps its colour.", helpOnly: true },
-        {
-          action: "Inner bull:",
-          detail: "the small pale spot in the middle of the 10 ring scores 12 instead of 10. It shows whenever the 10 is the centre ring.",
-          helpOnly: true,
-        },
-        {
-          action: "Balloons:",
-          detail: "on three of darts 3–10 a balloon flies back and forth across the board itself, moving with it: +1 green (slowest), +2 blue (a little faster), +3 purple (fastest). A dart that passes through a balloon pops it and scores its value, then carries on and also scores the ring it lands in.",
-          helpOnly: true,
-        },
+        { action: "Pull down", detail: "to draw; lift to shoot." },
+        { action: "Hold still", detail: "at full draw to steady." },
+        { action: "Aim off", detail: "for the wind on the flags." },
+        { action: "The sight sways", detail: "more the further you draw. A short draw flies slower and lands low.", helpOnly: true },
+        { action: "Your breath:", detail: "held still at full draw, the cyan ring runs and the sway drops to a third. When the breath runs out the sway comes back bigger than before, so let go inside it.", helpOnly: true },
+        { action: "Move the finger", detail: "to aim: across from where you started, up and down once the draw is full. A move stops the breath.", helpOnly: true },
+        { action: "Rings 10 to 1", detail: "from the middle; the X is the small ring inside the 10 (an inner ten).", helpOnly: true },
+        { action: "Hoops:", detail: "on some arrows a gold hoop stands in front of the boss on the line to the middle. An arrow through it that still lands on the face is a hoop shot.", helpOnly: true },
+        { action: "Calm ends:", detail: "ends 2 to 4 with all three arrows on 8 or better.", helpOnly: true },
+        { action: "Twelve arrows", detail: "in four ends of three, 60 seconds; the wind, hoops and moving boss are the same for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has no wind, a still boss and a long breath; Normal a steady wind each end and the boss slides on end 4; Hard the wind changes every arrow and the boss slides on ends 3 and 4; Expert adds gusts in flight, a bobbing boss, a heartbeat in the sway, a short breath and end 4 from 4 m further back.", helpOnly: true },
       ],
-      // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus
-      // the bull streak and dead-centre darts.
-      score: bullseyeStdHelp("bullseye"),
+      score: liveStdHelp("bullseye"),
     },
     matchup: {
       goal: "Match gems to meet each goal.",
@@ -1630,14 +1577,16 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("blockfall"),
     },
     alleyroll: {
-      goal: "Roll nine balls up the lane into the cups.",
+      goal: "Roll nine balls up the lane into the turning ring of cups.",
       how: [
-        { action: "Swipe up the lane", detail: "to roll: where you start sets the release, the angle aims, the speed is the power." },
-        { action: "Cups", detail: "score 10 to 50, the top of the stack the most; the two corner pockets score 100." },
-        { action: "The gold cup", detail: "slides along the top: time your roll to drop in for 150." },
-        { action: "Roll streak:", detail: "a ball scoring 30 or more straight after another that did.", helpOnly: true },
+        { action: "Swipe up the lane", detail: "to roll: where you start sets the release, the speed is the power, a curve in the swipe puts spin on the ball." },
+        { action: "The ring", detail: "of six cups turns on the board: a cup scores 60, the called cup in gold twice that." },
+        { action: "Speed lanes", detail: "give the ball a fixed boost when it rolls over them lit." },
+        { action: "Bank", detail: "off the top cushion to reach the corner pockets for 100; the tower scores 20 to 50, the ring around it 10." },
+        { action: "Hot streak:", detail: "a ball scoring 30 or more straight after another that did.", helpOnly: true },
         { action: "Nine balls", detail: "or 60 seconds, whichever comes first.", helpOnly: true },
-        { action: "The same lane and the same gold cup", detail: "for everyone.", helpOnly: true },
+        { action: "The same ring, called cups and lanes", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy’s ring turns slowly with wider cups, both lanes always lit and an aim guide; Hard’s ring reverses (warned a second ahead), the lanes pulse and the cups narrow; Expert adds a second ring turning the other way, a brass pin in the lane and one dead cushion panel.", helpOnly: true },
       ],
       score: liveStdHelp("alleyroll"),
     },

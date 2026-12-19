@@ -17,7 +17,7 @@ import { arcadeSeed } from "./arcade.server";
 import { homerunDealSeedV5 } from "./homerunDealV5.server";
 import { homerunDealSeedV4 } from "./homerunDealV4.server";
 import { freekickDealSeedV4 } from "./freekickDealV4.server";
-import { dealPinned } from "./dealEra";
+import { dealPinned, setDealPin } from "./dealEra";
 import { freekickDealSeedV6 } from "./freekickDealV6.server";
 import { freekickDealSeedV7 } from "./freekickDealV7.server";
 import { HOMERUN_REV_6, hrLevelOf } from "@/lib/arcade/homerunInnings";
@@ -39,6 +39,8 @@ import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
 import { POOL_BANK_V3 } from "./poolBankV3.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
+import { ALLEYROLL_REV_COMEBACK } from "@/lib/arcade/ringer3";
+import { ringerDealSeedV3 } from "./ringerDealV3.server";
 import type { AlleyRollPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
 
 /**
@@ -173,8 +175,18 @@ export function generateCurling(level?: string | null): CurlingPuzzleData {
   return { type: "curling", seed: CURLING_BANK_V4[arcadeSeed() % CURLING_BANK_V4.length]!, curlRev: CURLING_REV };
 }
 
-export function generateAlleyRoll(): AlleyRollPuzzleData {
+export function generateAlleyRoll(level?: unknown): AlleyRollPuzzleData {
   // Alley Roll (1 Nov 2026): the lane is the same for every seed (the oracle's line scores 200 on any), so any seed.
   // Ringer (alleyRollRev 2, 3 Nov 2026): the seed sets the gold cup's path; the oracle times it to 200 on any seed.
-  return { type: "alleyroll", seed: arcadeSeed(), alleyRollRev: ALLEYROLL_REV_DEALT };
+  if (dealPinned("alleyRollPreComeback")) return { type: "alleyroll", seed: arcadeSeed(), alleyRollRev: ALLEYROLL_REV_DEALT };
+  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026; docs/arcade-standard/alleyroll.md "alleyRollRev 3"): every level deals
+  // from its own proved deal (ringerDealV3.server.ts: seeds the oracle takes to 200 through the server's grade); the deal
+  // stamps `level` off Normal and the sim's layout reads it.
+  const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  return { type: "alleyroll", seed: ringerDealSeedV3(at, arcadeSeed()), alleyRollRev: ALLEYROLL_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for alleyRollRev 2: deal Ringer on rev 2 as rooms did before the comeback (returns the previous setting). */
+export function pinAlleyRollPreComeback(on: boolean): boolean {
+  return setDealPin("alleyRollPreComeback", on);
 }

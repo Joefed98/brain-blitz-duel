@@ -6,12 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-261 challenges over 92 games. 26 of them, on the 9 retired games, are
+264 challenges over 93 games. 41 of them, on the 15 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-195 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+182 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 16 Classic pay 100 (live), 13 Hard pay 100 and 8 Expert pay 250 once
+Coins (● in the table): 13 Classic pay 100 (live), 15 Hard pay 100 and 7 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -545,8 +545,8 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Unscathed | Make four crossings without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
-| Near miss | Make ten close calls. | Classic | Target | `closeCalls` ≥ 10 |  | `cross.near-miss` |
-| Keep moving | Make four no-stop crossings, each after a no-stop one. | Classic | Streak | `streakPts` ≥ 40 | ● | `cross.keep-moving` |
+| Express delivery | Earn 16 points from fast docks. | Classic | Target | `fast` ≥ 16 |  | `cross.express-delivery` |
+| Keep moving | Make three no-stop crossings, each after a no-stop one. | Classic | Streak | `streakPts` ≥ 30 | ● | `cross.keep-moving` |
 
 #### Hover (`hover`)
 
@@ -555,6 +555,14 @@ challenges never count. How the checks read a run:
 | Tight squeeze | Thread all five tight gates. | Classic | Full set | `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
 | Chain gang | Complete all five star chains. | Classic | Full set | `starChains` ≥ 5 |  | `hover.chain-gang` |
 | All the way | Pass every barrier. | Classic | Finish | `gates` ≥ `totalGates`, `totalGates` ≥ 1 | ● | `hover.all-the-way` |
+
+#### Swerve (`swerve`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Close shave | Make 20 near misses. | Classic | Max-out | line “Near misses” = 40 of 40 |  | `swerve.close-shave` |
+| Lance through | Break ten teal rocks with the Lance. | Classic | Full set | line “Lance breaks” = 30 of 30 |  | `swerve.lance-through` |
+| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 30 of 30 | ● | `swerve.clean-through` |
 
 #### Pinball (`pinball`)
 
@@ -592,25 +600,25 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Pocket rocket | Land in both 100 pockets. | Classic | Full set | line “Pocket hits” = 10 of 10 |  | `alleyroll.pocket-rocket` |
-| Hot hand | Roll five 30+ balls, each straight after another 30+ ball. | Classic | Streak | line “Roll streak” = 20 of 20 |  | `alleyroll.hot-hand` |
-| Gold cup final | Land in the gold cup three times on Hard. | Hard | Full set | line “Gold cup” = 30 of 30 |  | `alleyroll.gold-cup-final` |
+| Off the cushion | Score four bank shots off the back cushion. | Classic | Full set | line “Bank shots” = 20 of 20 |  | `alleyroll.off-the-cushion` |
+| Hot hand | Roll six 30+ balls in a row, so five count for the hot streak. | Classic | Streak | line “Hot streak” = 20 of 20 |  | `alleyroll.hot-hand` |
+| Called it | Land in the called cup five times on Hard. | Hard | Full set | line “Called cups” = 40 of 40 |  | `alleyroll.called-it` |
 
 #### Swish (`bintoss`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Hoop dreams | Throw through all three hoops. | Classic | Full set | line “Hoops” = 24 of 24 |  | `bintoss.hoops` |
-| Nothing but bucket | Get all ten in. | Classic | Clean | line “All ten in” = 10 of 10 |  | `bintoss.finish` |
-| Long range | Hit the far bucket on all six chances. | Classic | Max-out | line “Far buckets” = 36 of 36 | ● | `bintoss.long-range` |
+| Trick shots | Sink five called shots. | Classic | Full set | line “Called shots” = 35 of 35 |  | `bintoss.hoops` |
+| Nothing but bucket | Get all ten in. | Classic | Clean | line “All ten” = 15 of 15 |  | `bintoss.finish` |
+| Bank manager | Bank 120 points into the bucket on Hard. | Hard | Max-out | line “Bank points” = 50 of 50 | ● | `bintoss.bank-manager` |
 
 #### Flightpath (`bullseye`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| On a roll | Throw four golds in a row. | Classic | Streak | line “Bull streaks” ≥ 6 |  | `bullseye.on-a-roll` |
-| Dead centre | Hit the dead-centre ring on every board with a 10 in the middle. | Classic | Max-out | line “Dead-centre darts” = 20 of 20 |  | `bullseye.dead` |
-| One hundred and twelve | Score 112 with your ten darts. | Classic | Max-out | line “Dart total” = 150 of 150 |  | `bullseye.one-hundred-and-twelve` |
+| Calm hands | Shoot three calm ends. | Classic | Full set | line “Calm ends” = 15 of 15 |  | `bullseye.on-a-roll` |
+| Dead centre | Put ten arrows in the X. | Classic | Max-out | line “Inner tens” = 30 of 30 |  | `bullseye.dead` |
+| Hoop shooter | Thread five hoop shots on Hard. | Hard | Full set | line “Hoop shots” = 25 of 25 | ● | `bullseye.one-hundred-and-twelve` |
 
 #### Crazy Golf (`minigolf`)
 

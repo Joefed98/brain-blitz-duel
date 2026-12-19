@@ -88,7 +88,8 @@ check(showsLiveScore("tilt", true) && showsLiveScore("homerun", true) && showsLi
 check(showsLiveScore("breaker", true) && showsLiveScore("snake", true) && showsLiveScore("hover", true) && showsLiveScore("cross", true), "a stage that runs its own loop and publishes shows the live score");
 check(!showsLiveScore("pinball", true) && !showsLiveScore("matchup", true), "Pinball and Gemstone publish, but their HUD already shows the score, so the bug shows the context");
 // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2).
-check(!showsLiveScore("snip", true) && !showsLiveScore("bintoss", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");
+  // Changed with Joe's approval, 19 Dec 2026: Swish (bintoss) publishes its live score since the comebacks build; Slice is the other arcade-screen game that publishes none.
+  check(!showsLiveScore("snip", true) && !showsLiveScore("slice", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");
 check(showsLiveScore("whack", true) && showsLiveScore("tendrop", true) && showsLiveScore("clayshoot", true), "Bonk, Tenfall and Pull! publish and their HUDs don't show the score, so the bug shows the live score");
 check(!showsLiveScore("equation", false) && !showsLiveScore("flood", false) && !showsLiveScore("tilt", false), "a puzzle (or a frame that is not arcade) never shows a live score");
 check(!showsLiveScore(undefined, true), "no game, no live score");

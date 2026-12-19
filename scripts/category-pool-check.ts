@@ -79,7 +79,14 @@ const POOL: Record<string, number> = { word: 8, number: 6, speed: 6, attention: 
 // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
-expect("alleyroll", "arcade", true);
+// Ringer back in rooms on 18 Dec 2026 (alleyRollRev 3, the comeback; this branch).
+expect("alleyroll", "arcade", false);
+// Swish back in rooms on 18 Dec 2026 (binRev 10, the comeback; this branch).
+expect("bintoss", "arcade", false);
+// Flightpath back in rooms on 18 Dec 2026 (bullRev 10, the comeback; this branch).
+expect("bullseye", "arcade", false);
+// Swerve back in rooms on 18 Dec 2026 (swerveRev 2, the comeback; this branch).
+expect("swerve", "arcade", false);
 for (const type of ["homerun", "freekick", "balltrack", "pyramid"] as const) expect(type, "arcade", true);
 for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
 for (const type of ["symscan", "countup"] as const) expect(type, "attention", true);
@@ -98,8 +105,9 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // with Pyramid and Golf Solitaire (1 Nov 2026; Muggins practice only, Joe's decision) 93, 38 arcade; with Golf Solitaire
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
-if (ACTIVE_ARCADE_GAMES.length !== 28) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 28`);
-if (ACTIVE_PUZZLE_TYPES.length !== 74) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 74`);
+// Ringer, Swish, Flightpath and Swerve back (alleyRollRev 3, binRev 10, bullRev 10, swerveRev 2, 18 Dec 2026): 28 → 32 arcade, 74 → 78 active.
+if (ACTIVE_ARCADE_GAMES.length !== 32) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 32`);
+if (ACTIVE_PUZZLE_TYPES.length !== 78) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 78`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

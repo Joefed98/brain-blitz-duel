@@ -135,6 +135,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("alleyroll", 0, "pop", "ring-points", 10, "A ball in a ring"),
   fx("alleyroll", 1, "streak", "pocket-hit", 50, "A 100 pocket"),
   fx("alleyroll", 2, "final", "full-points", 80, "The core’s ring points reached"),
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026)
+  fx("swerve", 0, "pop", "near-miss", 10, "A near miss"),
+  fx("swerve", 1, "streak", "lance", 55, "The Lance fired"),
+  fx("swerve", 2, "final", "full-shards", 80, "The core’s shards reached", "finish"),
+  fx("swerve", 3, "perfect", "clean-run", 90, "Through the field without a scratch", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),

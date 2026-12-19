@@ -102,6 +102,7 @@ const { sliceArtGameFor } = await import("../src/lib/arcade/slice.renderer");
 const { binTossArtGame } = await import("../src/lib/arcade/binTossArt.renderer");
 const { binTossGameFor } = await import("../src/lib/arcade/binToss");
 const { drawBullseye } = await import("../src/lib/arcade/bullseye.renderer");
+const { swerveArtGame, svNewView, SWERVE_FX } = await import("../src/lib/arcade/swerve2.renderer");
 const { bullseyeGame, bullseyeRev2Game } = await import("../src/lib/arcade/bullseye");
 const { bubbleArtGame } = await import("../src/lib/arcade/bubble.renderer");
 const { bubbleRev2Game } = await import("../src/lib/arcade/bubble");
@@ -209,6 +210,11 @@ const GAMES: Record<string, AnyGame> = {
   minigolf: { ...minigolfGameFor(MINIGOLF_BANK[0]!.pars), init: () => minigolfGameFor(MINIGOLF_BANK[0]!.pars).init(MINIGOLF_BANK[0]!.seed), draw: withArcadeFx(MINIGOLF_FX, (c, st) => drawMinigolf(c, st, null)) } as AnyGame,
   pool: { ...poolGameFor(1), init: () => poolGameFor(1).init(POOL_BANK[0]!), draw: withArcadeFx(POOL_FX, (c, st) => drawPool(c, st, null)) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field's own art through its success layer.
+  swerve: (() => {
+    const art = swerveArtGame(svNewView("normal"));
+    return { ...art, draw: withArcadeFx(SWERVE_FX, art.draw) };
+  })() as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -638,6 +644,13 @@ if (FIRST_PART) {
       (s) => ({ ...s, phase: AR_SHOW, phaseTick: s.tick, balls: [...s.balls, { release: 0, points: 50, x: 0, y: 206 }] }),
       (s) => ({ ...s, phase: AR_SHOW, phaseTick: s.tick, balls: [...s.balls, { release: 0, points: 150, x: 0, y: AR2_GOLD_Y }] }),
       (s) => ({ ...s, phase: AR_SHOW, phaseTick: s.tick, balls: Array.from({ length: Math.ceil(AR2_CORE_FULL / 100) }, () => ({ release: 0, points: 100, x: 114, y: 252 })) }),
+    ],
+    // Swerve (swerveRev 2): a near miss, a Lance, the shards' full line, a clean run out of the field.
+    swerve: [
+      (s) => ({ ...s, near: s.near + 1 }),
+      (s) => ({ ...s, lances: s.lances + 1, lastLance: { tick: s.tick, x: 0, y: 0, z0: 0, z1: 720, breaks: 4 } }),
+      (s) => ({ ...s, shards: 60 }),
+      (s) => ({ ...s, ended: 1, endedTick: s.tick, hits: 0 }),
     ],
     // Moon Climb: a Flow step, a sky lantern ridden, a scroll, 50 m, the core's full height.
     ricochet: [

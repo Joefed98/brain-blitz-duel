@@ -760,6 +760,51 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // in the sim (MG_LEVELS: par, the stroke limit, the sails, the extra hazards, the slopes, the Speed time) and every
   // level's pars are proven on the hole bank; the deal reads `context.level` (sports.server.ts generateMinigolf).
   minigolf: { levels: { easy: { settings: {} }, hard: { settings: {} }, expert: { settings: {} } } },
+  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026; docs/arcade-standard/alleyroll.md "alleyRollRev 3"): the ring's speed,
+  // the cups' catch radius, the lanes' pulse, the ring's reversals, Expert's second ring, pin and dead panel. A mirror of
+  // AR3_LEVELS in src/lib/arcade/ringer3.ts (the sim reads its own; ringer3-check proves the two match). Each level deals
+  // from its own proved deal (ringerDealV3.server.ts).
+  alleyroll: {
+    levels: {
+      easy: { settings: { speed: [90, 120], catchR: 9, pulse: false, reverse: false, rings: 1, pin: false, dead: false, guide: true } },
+      hard: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 1, pin: false, dead: false, guide: false } },
+      expert: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 2, pin: true, dead: true, guide: false } },
+    },
+  },
+  // Swish's comeback (binRev 10, 18 Dec 2026; docs/arcade-standard/bintoss.md "binRev 10"): items a set-up, glass, the
+  // moving item, the bucket's cart, combo calls (bank points only on a called shot) and the aim guide's length. A mirror
+  // of SW_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; swish10-check proves the two match). Each level
+  // deals from its own proved deal (swishDealV10.server.ts).
+  bintoss: {
+    levels: {
+      easy: { settings: { items: 1, glass: false, moving: false, cart: false, combos: false, guide: 90 } },
+      hard: { settings: { items: 3, glass: true, moving: true, cart: false, combos: false, guide: 14 } },
+      expert: { settings: { items: 3, glass: true, moving: true, cart: true, combos: true, guide: 0 } },
+    },
+  },
+  // Flightpath's comeback (bullRev 10, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): the breath hold (ticks),
+  // the sight's sway (cm), the wind (base flags and its most), gusts, the ends the boss slides on, the bob, the first
+  // hoop arrow and the hoops, Expert's far end and heartbeat. A mirror of FP_LEVELS in src/lib/arcade/flight10.ts (the
+  // sim reads its own; flight10-check proves the two match). Each level deals from its own proved deal
+  // (flightDealV10.server.ts).
+  bullseye: {
+    levels: {
+      easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 7, hoops: 5, farEnd: false, heartbeat: false } },
+      hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: false, slideEnds: [3, 4], bob: false, hoopFrom: 3, hoops: 6, farEnd: false, heartbeat: false } },
+      expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 3, hoops: 7, farEnd: true, heartbeat: true } },
+    },
+  },
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),
+  // Easy's lock-on sight, splitting rocks, iron near misses, the decoys a wave, Hard's turning clusters and iron canyons,
+  // Expert's drifting rocks and debris storm. A copy of SV_LEVELS in src/lib/arcade/swerve2.ts (the sim reads its own;
+  // swerve2-check proves the two match). Each level deals from its own proved deal (swerveDealV2.server.ts).
+  swerve: {
+    levels: {
+      easy: { settings: { band: 14, lock: true, split: false, ironNear: false, decoys: 1, ironDecoys: 0, clusters: false, canyons: false, drift: false, storm: false } },
+      hard: { settings: { band: 8, lock: false, split: true, ironNear: true, decoys: 2, ironDecoys: 2, clusters: true, canyons: true, drift: false, storm: false } },
+      expert: { settings: { band: 6, lock: false, split: true, ironNear: true, decoys: 2, ironDecoys: 2, clusters: true, canyons: false, drift: true, storm: true } },
+    },
+  },
   // Home Run (homerunRev 5, the Home Run and Top Bins overhaul, 15 Nov 2026): the innings' pitch speeds, balls in the
   // first 24 pitches, the Contact / Power windows, the PERFECT window, the curveball's bend and the fielders' reach.
   // A mirror of HR_LEVEL_SETTINGS in src/lib/arcade/homerunInnings.ts (the sim reads its own; homerun-innings-check
