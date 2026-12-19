@@ -31,6 +31,7 @@ import * as minigolf from "./minigolf";
 import * as pool from "./pool";
 import * as curling from "./curling";
 import * as storm from "./storm";
+import * as chargebank from "./chargebank";
 import * as blockfall from "./blockfall";
 import * as alleyroll from "./alleyroll";
 import * as downhill from "./downhill";
@@ -78,6 +79,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   downhill,
   slipstream,
   storm,
+  chargebank,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

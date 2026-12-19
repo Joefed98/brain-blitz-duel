@@ -49,6 +49,7 @@ import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
 import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
 import { STORM_REV, STORM_STD_SPEC } from "./storm";
+import { BANK_REV, CHARGEBANK_STD_SPEC } from "./chargebank";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
 import { SLIPSTREAM_REV, SLIPSTREAM_STD_SPEC } from "./slipstream";
@@ -263,6 +264,8 @@ export const LIVE_BANDS = {
   bastion: { field: "bastionRev", rev: BASTION_REV_OC, curve: BASTION_V5_BAND_CURVE, std: BASTION_STD_SPEC_V6.normal, born: true },
   // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): born on the arcade scoring standard at stormRev 1.
   storm: { field: "stormRev", rev: STORM_REV, curve: stdCoreCurve(STORM_STD_SPEC), std: STORM_STD_SPEC, born: true },
+  // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): born on the arcade scoring standard at bankRev 1.
+  chargebank: { field: "bankRev", rev: BANK_REV, curve: stdCoreCurve(CHARGEBANK_STD_SPEC), std: CHARGEBANK_STD_SPEC, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;

@@ -150,6 +150,7 @@ import {
   DOWNHILL_TIME_MS,
   SLIPSTREAM_TIME_MS,
   STORM_TIME_MS,
+  CHARGEBANK_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -190,6 +191,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   muggins: MUGGINS_TIME_MS,
   blockfall: BLOCKFALL_TIME_MS,
   storm: STORM_TIME_MS,
+  chargebank: CHARGEBANK_TIME_MS,
   alleyroll: ALLEYROLL_TIME_MS,
   downhill: DOWNHILL_TIME_MS,
   slipstream: SLIPSTREAM_TIME_MS,
@@ -1340,6 +1342,14 @@ const stormSummary: SummaryBuilder = (result) => {
     detail: [`${n("closes")} close call${n("closes") === 1 ? "" : "s"}, ${hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "no hits"}`],
   };
 };
+const chargebankSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const wipes = n("wipes");
+  return {
+    summary: `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
+    detail: [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
+  };
+};
 
 const alleyRollSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
@@ -2096,6 +2106,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
   storm: stormSummary,
+  chargebank: chargebankSummary,
   alleyroll: alleyRollSummary,
   downhill: downhillSummary,
   slipstream: slipstreamSummary,
@@ -2223,6 +2234,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   muggins: () => null,
   blockfall: () => null,
   storm: () => null,
+  chargebank: () => null,
   alleyroll: () => null,
   downhill: () => null,
   slipstream: () => null,

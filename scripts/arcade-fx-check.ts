@@ -133,6 +133,7 @@ const { DOWNHILL_FX } = await import("../src/lib/arcade/sportsFx.renderer");
 const { slipstreamArtGame } = await import("../src/lib/arcade/slipstream.renderer");
 const { SLIPSTREAM_FX } = await import("../src/lib/arcade/sportsFx.renderer");
 const { stormArtGame } = await import("../src/lib/arcade/storm.renderer");
+const { chargebankArtGame } = await import("../src/lib/arcade/chargebank.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -226,6 +227,8 @@ const GAMES: Record<string, AnyGame> = {
   slipstream: { ...slipstreamArtGame(), draw: withArcadeFx(SLIPSTREAM_FX, slipstreamArtGame().draw) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   storm: stormArtGame("normal") as AnyGame,
+  curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
+  chargebank: chargebankArtGame("normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -683,6 +686,8 @@ if (FIRST_PART) {
     ],
     // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     storm: [],
+    // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    chargebank: [],
   };
   for (const [name, game] of Object.entries(GAMES)) {
     const spec = (FX_SPECS as Record<string, any>)[name]; // Changed with Joe's approval, 13 Nov 2026: the merged map, so Minefield's spec (now an engine game's) is still read

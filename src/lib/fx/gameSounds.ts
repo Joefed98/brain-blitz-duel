@@ -90,6 +90,7 @@ import { DH_FLAT_VX, type DownhillState } from "@/lib/arcade/downhill";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormStage, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
+import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -2560,6 +2561,44 @@ export function stormSounds(): GameSounds<StormState> {
           feel("impact");
         } else sfx("storm.outlasted", "arc_retro_pickup", 0.9);
       }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
+/**
+ * Charge & Bank (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/chargebank.md): a counted
+ * tap, a deposit (a clutch bank the big one, with a haptic), each warning light, a fizzle, the surge (a wipe with a
+ * haptic when it took charge) and the buzzer. Every slot is silent until it has a file; the library sound stands in.
+ */
+export function chargebankSounds(): GameSounds<CbState> {
+  let prev: CbState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("chargebank", state);
+      if (prev && state.tick > prev.tick && running) {
+        if (state.taps > prev.taps) sfx("chargebank.charge", "arc_retro_blip", 0.35, 0.9 + Math.min(0.5, state.charge / 20_000));
+        if (state.deposits > prev.deposits) {
+          if (state.clutches > prev.clutches) {
+            sfx("chargebank.clutch", "arc_retro_pickup", 0.95);
+            feel("success");
+          } else sfx("chargebank.bank", "arc_retro_coin", 0.8);
+        }
+        const now = cbPhase(state.cycles, state.ci, state.tick);
+        const was = cbPhase(prev.cycles, prev.ci, prev.tick);
+        if (now.lit > was.lit) sfx("chargebank.light", "arc_retro_note", 0.55, 0.9 + now.lit * 0.12);
+        if (now.fizzledAgo !== null && was.fizzledAgo === null) sfx("chargebank.fizzle", "arc_retro_blip", 0.45, 0.6);
+        if (state.surges > prev.surges) {
+          if (state.wipes > prev.wipes) {
+            sfx("chargebank.wipe", "arc_retro_explode", 0.85);
+            feel("impact");
+          } else sfx("chargebank.surge", "arc_retro_hit", 0.6);
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) sfx("chargebank.buzzer", "arc_retro_pickup", 0.8, 0.8);
       prev = state;
     },
     stop() {

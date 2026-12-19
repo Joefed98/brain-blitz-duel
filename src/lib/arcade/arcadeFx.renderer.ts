@@ -286,6 +286,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   slipstream: { fill: "#FFE08A", outline: "#0A0F1C" },
   // The Storm (Joulz, 18 Dec 2026): Joulz gold on black.
   storm: { fill: "#F2C75C", outline: "#07070A" },
+  // Charge & Bank (Joulz, 18 Dec 2026): Joulz gold on black.
+  chargebank: { fill: "#F2C75C", outline: "#07070A" },
 };
 
 /**

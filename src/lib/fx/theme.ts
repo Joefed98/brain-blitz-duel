@@ -134,6 +134,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   bastion: "music_bastion",
   // The Storm (Joulz, 18 Dec 2026): Iron Wall's driving bed until its own slot (music_storm, silent) has a file.
   storm: "music_bastion",
+  // Charge & Bank (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_chargebank, silent) has a file.
+  chargebank: "music_blockfall",
   freekick: "music_cross",
   racing: "music_junction",
   minigolf: "music_cross",

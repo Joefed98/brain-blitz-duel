@@ -13,6 +13,7 @@ import { pinCheckpointAny } from "./pinball4";
 import { minesCheckpoint } from "./minesweeper";
 import { mahjongCheckpoint } from "./mahjong";
 import { stormCheckpoint } from "./storm";
+import { cbCheckpoint } from "./chargebank";
 import { fcCheckpoint } from "./cards/freecell";
 import { nsCheckpoint } from "./nightshift";
 import { tpCheckpoint } from "./cards/tripeaks";
@@ -132,6 +133,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   downhill: downhillCheckpoint,
   slipstream: slipstreamCheckpoint,
   storm: stormCheckpoint, // Joulz, 18 Dec 2026
+  chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

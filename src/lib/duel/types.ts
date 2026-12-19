@@ -130,7 +130,8 @@ export type PuzzleType =
   | "sprint"
   | "downhill"
   | "slipstream"
-  | "storm";
+  | "storm"
+  | "chargebank";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -586,7 +587,8 @@ export type PuzzleData =
   | NightshiftPuzzleData
   | DownhillPuzzleData
   | SlipstreamPuzzleData
-  | StormPuzzleData;
+  | StormPuzzleData
+  | ChargebankPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -2520,6 +2522,8 @@ export const MUGGINS_TIME_MS = 93_000;
 export const BLOCKFALL_TIME_MS = 93_000;
 /** The Storm's round clock: the 90 s run + 3 s (stormRev 1). */
 export const STORM_TIME_MS = 93_000;
+/** Charge & Bank's round clock: the 60 s run + 3 s (bankRev 1). */
+export const CHARGEBANK_TIME_MS = 63_000;
 /** Ringer (Alley Roll): nine balls or 60 seconds, plus three of slack. */
 export const ALLEYROLL_TIME_MS = 63_000;
 
@@ -2546,6 +2550,15 @@ export interface StormPuzzleData {
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
   stormRev: 1;
   /** Absent = Normal. */
+  level?: Level;
+}
+/** Charge & Bank (Joulz, Dec 2026; docs/arcade-standard/chargebank.md): a seed from the level's proved deal. */
+export interface ChargebankPuzzleData {
+  type: "chargebank";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  bankRev: 1;
+  /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
 }
 

@@ -108,8 +108,8 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // with Pyramid and Golf Solitaire (1 Nov 2026; Muggins practice only, Joe's decision) 93, 38 arcade; with Golf Solitaire
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
-if (ACTIVE_ARCADE_GAMES.length !== 35) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 35`);
-if (ACTIVE_PUZZLE_TYPES.length !== 90) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 90`);
+if (ACTIVE_ARCADE_GAMES.length !== 36) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 36`);
+if (ACTIVE_PUZZLE_TYPES.length !== 91) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 91`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

@@ -196,6 +196,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   cross: { top: 20, zoom: 1 },
   ricochet: { top: 4, zoom: 1 },
   storm: { top: 4, zoom: 1 },
+  chargebank: { top: 4, zoom: 1 },
   wavefront: { top: 4, zoom: 1 },
   bastion: { top: 10, zoom: 1 },
   flip: { top: 14, zoom: 1.1 },

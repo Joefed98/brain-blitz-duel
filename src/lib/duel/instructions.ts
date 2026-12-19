@@ -1726,6 +1726,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("storm"),
     },
+    // Charge & Bank (bankRev 1, Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md).
+    chargebank: {
+      goal: "Bank as much charge as you can in 60 seconds.",
+      how: [
+        { action: "Tap CHARGE fast", detail: "to fill the meter; it leaks when you stop. Hold it and the multiplier climbs to ×6." },
+        { action: "Tap BANK", detail: "to keep what you hold. Three red lights, then a surge wipes anything unbanked." },
+        { action: "Bank after the third light,", detail: "just before the surge, for a clutch bank: +25 %." },
+        { action: "Some warnings fizzle", detail: "after one or two lights. Hold your nerve.", helpOnly: true },
+        { action: "Bank while a light is lit", detail: "(a fizzle’s too) for Banked under pressure.", helpOnly: true },
+        { action: "BANK seals the pad", detail: "for half a second.", helpOnly: true },
+        { action: "Anything unbanked", detail: "at the buzzer is lost.", helpOnly: true },
+        { action: "Same surges, same moments,", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy leaks slower, the lights come slower, fewer warnings fizzle and the clutch window is longer; Hard and Expert leak faster, light sooner, fizzle more and close the clutch window sooner.", helpOnly: true },
+      ],
+      score: liveStdHelp("chargebank"),
+    },
     alleyroll: {
       goal: "Roll nine balls up the lane into the cups.",
       how: [

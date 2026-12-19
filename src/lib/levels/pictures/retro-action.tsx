@@ -25,6 +25,7 @@ import { SwingPicture, swingWords } from "./retro-action/swing";
 import { PinballPicture, pinballWords } from "./retro-action/pinball";
 import { WavefrontPicture, wavefrontWords } from "./retro-action/wavefront";
 import { StormPicture, stormWords } from "./retro-action/storm";
+import { ChargebankPicture, chargebankWords } from "./retro-action/chargebank";
 
 /** What the slot passes a picture: the level and how large it draws (`l` a game page's large level, `s` a row's tile). */
 export interface RetroActionPictureProps {
@@ -51,4 +52,5 @@ export const LEVER_PICTURES: Partial<Record<string, RetroActionPictureEntry>> = 
   pinball: { Picture: PinballPicture, words: pinballWords },
   wavefront: { Picture: WavefrontPicture, words: wavefrontWords },
   storm: { Picture: StormPicture, words: stormWords },
+  chargebank: { Picture: ChargebankPicture, words: chargebankWords },
 };

@@ -62,6 +62,7 @@ import { curlingPuzzle } from "@/puzzles/curling";
 import { blockfallPuzzle } from "@/puzzles/blockfall";
 import { alleyRollPuzzle } from "@/puzzles/alleyroll";
 import { stormPuzzle } from "@/puzzles/storm";
+import { chargebankPuzzle } from "@/puzzles/chargebank";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { downhillPuzzle } from "@/puzzles/downhill";
@@ -267,6 +268,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   sprint: sprintPuzzle,
   // The Storm (Joulz, 18 Dec 2026): born on the arcade standard (docs/arcade-standard/storm.md).
   storm: stormPuzzle,
+  // Charge & Bank (Joulz, 18 Dec 2026): born on the arcade standard (docs/arcade-standard/chargebank.md).
+  chargebank: chargebankPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(
