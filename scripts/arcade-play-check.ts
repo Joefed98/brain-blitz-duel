@@ -516,13 +516,16 @@ async function layoutSize(page: import("playwright").Page, w: number, h: number)
 /**
  * Let a resized layout settle: a few frames of the draw loop, which sizes the canvas to its box.
  * The layout page's clock is frozen (page.clock.pauseAt), which also holds requestAnimationFrame,
- * so the frames are run by hand: 40 ms of fake time, two or three frames and sim ticks a pass,
- * under half a second of play over the whole proof, so even Hover (which crashes within 1.5 s
- * without input) stays on its play screen.
+ * so the frames are run by hand: five passes of 40 ms of fake time, two or three frames and sim ticks a pass
+ * (19 Dec 2026: five, so a slow-settling arena's canvas catches up), a fraction of a second of play a resize, so even
+ * Hover (which crashes within 1.5 s without input) stays on its play screen.
  */
 const nextFrames = async (page: import("playwright").Page) => {
-  await page.clock.runFor(40);
-  await page.waitForTimeout(60);
+  // Changed with Joe's approval, 19 Dec 2026: five passes, not one (Outpost's arena settles over two frames at 390x844 and its canvas follows a frame later).
+  for (let pass = 0; pass < 5; pass++) {
+    await page.clock.runFor(40);
+    await page.waitForTimeout(60);
+  }
 };
 
 /** READY must be on screen without scrolling at every layout viewport. */

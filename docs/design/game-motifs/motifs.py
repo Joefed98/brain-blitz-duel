@@ -376,6 +376,19 @@ def svg(parts):
 M["reactor"] = [ring(12, 12, 8.6, 6.8), rr(8.4, 7.6, 1.9, 8.8, .95), rr(11.05, 6.2, 1.9, 11.6, .95), rr(13.7, 7.6, 1.9, 8.8, .95),
                 rr(1.2, 11, 2.2, 2, .6), rr(20.6, 11, 2.2, 2, .6)]
 
+# Ringer (Alley Roll, back 19 Dec 2026): the cup ring at the top of the lane and the lane running up to it, narrowing, with the ball in it.
+M["alleyroll"] = [ring(12, 5.2, 4.2, 2.5), eo(poly((8.8, 11), (15.2, 11), (22, 22), (2, 22)), circ(12, 16.4, 3.1))]
+
+# Swish (Bin Toss, back 19 Dec 2026): the ball arcing over from the top left, dropping into the bin (its rim and tapering body).
+M["bintoss"] = [circ(5.6, 11.4, 3.1), arcband(13.6, 19.6, 12.6, -128, -52, 1.7), rr(11.4, 13.4, 11.2, 2.2, 1.1), poly((12.6, 16.6), (21.4, 16.6), (19.6, 22.4), (14.4, 22.4))]
+
+# Flightpath (Bullseye, back 19 Dec 2026): the target's two rings and an arrow buried in its middle, fletching at the tail.
+M["bullseye"] = [ring(11.2, 12.8, 8.9, 7.2), ring(11.2, 12.8, 4.4, 2.7), cap(11.2, 12.8, 20.2, 3.8, 1), poly((16.6, 4.4), (21.8, 2.2), (19.6, 7.4), (18.6, 5.4)), poly((19.4, 7.6), (21.8, 2.2), (16.6, 4.4), (17.6, 6.4))]
+
+# Swerve (back 19 Dec 2026): the ship's arrowhead threading the gap between a rock on each side.
+M["swerve"] = [poly((12, 3.6), (15.4, 17.2), (12, 14.8), (8.6, 17.2)), poly((2, 3.4), (6.6, 4.4), (7.4, 9.4), (5.2, 12.8), (1.8, 11)),
+               poly((22, 11.2), (17.8, 12.6), (16.8, 17.4), (18.8, 21.6), (22, 20.4)), poly((2, 16), (5.6, 15.4), (7, 19.6), (4.6, 22.2), (2, 20.6))]
+
 if __name__ == "__main__":
     out = os.path.join(HERE, "svg")
     os.makedirs(out, exist_ok=True)
