@@ -16,6 +16,7 @@ import { LaserBoard } from "@/puzzles/laser";
 import { PipesBoard } from "@/puzzles/pipes";
 
 import { blueprintSpec, drawBlueprintBuild, type BpLayout } from "@/puzzles/blueprintScene";
+import { drawUntangle, untangleLayout } from "@/puzzles/untangleScene";
 
 import { Scaled, TILE, canvasScene, domScene, type SceneSet } from "./scene";
 
@@ -167,5 +168,19 @@ export const PATTERN_SCENES: SceneSet = {
   blueprint: canvasScene((c) => {
     const X = { bw: TILE, bh: TILE, n: 3, hm: 2, e: 15, ox: TILE / 2, oy: 38 } as BpLayout;
     drawBlueprintBuild(c, blueprintSpec(X, { heights: [2, 1, 0, 1, 2, 0, 0, 1, 1], light: "play" }), 1, false);
+  }),
+  // Untangle: five jewel beads on velvet, two threads crossing at a ruby knot, one bead steel (the game's own painter).
+  untangle: canvasScene((c) => {
+    const X = untangleLayout(TILE + 16, TILE);
+    drawUntangle(
+      c,
+      X,
+      {
+        dots: [[180, 200], [760, 200], [760, 800], [180, 800], [920, 500]],
+        edges: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 0], [4, 3]],
+        pins: [1],
+      },
+      1,
+    );
   }),
 };

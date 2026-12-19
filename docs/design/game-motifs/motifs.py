@@ -230,6 +230,8 @@ M["pairmatch"] = [eo(rbox(8, 12.6, 9, 13, -12), heart(8.1, 12.6, 4.8)), eo(rbox(
 M["codebreaker"] = [circ(4.6, 8, 3.4), circ(12, 8, 3.4), circ(19.4, 8, 3.4), circ(7.6, 17.6, 2.9), ring(16.4, 17.6, 3.1, 1.6)]
 # Blueprint: one isometric cube, its lit top and two sides (the build's ice cube; the mockup's motif).
 M["blueprint"] = [poly((12, 2.2), (21.6, 7.4), (12, 12.6), (2.4, 7.4)), poly((2.4, 9.6), (11, 14.4), (11, 23.2), (2.4, 18.4)), poly((21.6, 9.6), (13, 14.4), (13, 23.2), (21.6, 18.4))]
+# Untangle: four beads on threads, two of them crossing (the tangle the player undoes), under one straight thread.
+M["untangle"] = [cap(5, 5.6, 19, 5.6, 1.05), cap(5, 5.6, 19, 18.6, 1.05), cap(19, 5.6, 5, 18.6, 1.05), circ(5, 5.6, 3), circ(19, 5.6, 3), circ(5, 18.6, 3), circ(19, 18.6, 3)]
 # Thirteen: a pyramid of playing cards, each with its pip (portrait cards, so never Integer Pyramid's stones).
 def _card(x, y, pip):
     w, h = 5.2, 6.7

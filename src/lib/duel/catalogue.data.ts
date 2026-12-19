@@ -110,4 +110,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   kakuro: { name: "Kakuro", category: "number", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solution", goal: "Fill the white squares so every run adds to its clue." },
   codebreaker: { name: "Codebreaker", category: "logic", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The code", goal: "Crack the hidden colour code in as few tries as you can." },
   blueprint: { name: "Blueprint", category: "pattern", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The par stack", goal: "Build a stack of cubes that casts the shadows you are shown." },
+  untangle: { name: "Untangle", category: "pattern", timeLimitMs: 75000, revealMs: 6000, revealHeading: "The par drags", goal: "Drag the beads until no two threads cross." },
 };

@@ -95,6 +95,13 @@ blockparty.finish,Tessellate,"Tessellate: The game's designed finish, after the 
 gravity.signature,Topsy-Turvy,Topsy-Turvy: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,gravity.signature,
 gravity.finish,Topsy-Turvy,"Topsy-Turvy: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,gravity.finish,
 rings.turn,Turntable,A turn: the ring rotates and every linked ring that moved flashes [pattern.md (Turntable (rings))],,5–40 (per move),silent,,210,game event,rings.turn,
+untangle.signature,Untangle,Untangle: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,untangle.signature,
+untangle.finish,Untangle,"Untangle: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,untangle.finish,
+untangle.lift,Untangle, [untangle.md],,5–40 (per move),silent,,120,UI tap,untangle.lift,
+untangle.drop,Untangle, [untangle.md],,5–40 (per move),silent,,140,game event,untangle.drop,
+untangle.clear,Untangle, [untangle.md],,5–40 (per move),silent,,220,game event,untangle.clear,
+untangle.pinned,Untangle, [untangle.md],,5–40 (per move),silent,,200,game event,untangle.pinned,
+untangle.untangled,Untangle, [untangle.md],,5–40 (per move),silent,,1400,game event,untangle.untangled,
 lightsout.toggle,Blackout,A light is pressed [logic.md],,5–40 (per move),silent,,180,UI tap,lightsout.toggle,
 sudoku.signature,Box Six,Box Six: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,sudoku.signature,
 sudoku.finish,Box Six,"Box Six: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,sudoku.finish,
@@ -976,6 +983,7 @@ gravity.missed,Topsy-Turvy,"The buzzer's in-world loss (the Pattern redesign, 14
 music.gravity,Topsy-Turvy,Topsy-Turvy round bed: music_pattern_3 (pattern bed shared with other games),,loop,recorded sound,music_pattern_3 (shared),60000,music,music_pattern_gravity,
 rings.solve,Turntable,The record spins up through two turns with the spokes strobing [pattern.md (Turntable (rings))],,0–1,recorded sound,rings.solve,1100,success sting,rings.solve,public/sounds/rings.solve.mp3 (from done.spinUp.mp3)
 music.rings,Turntable,"Turntable round bed (retired, practice): music_pattern_1 (pattern bed shared with other games)",,loop,recorded sound,music_pattern_1 (shared),60000,music,music_pattern_rings,
+music.untangle,Untangle,Untangle round bed: music_pattern_1 (pattern bed shared with other games),,loop,recorded sound,music_pattern_1 (shared),60000,music,music_pattern_untangle,
 lightsout.solve,Blackout,Every light is off [logic.md],,0–1,recorded sound,lightsout.solve,1000,success sting,lightsout.solve,public/sounds/lightsout.solve.mp3 (from done.glowSweep.mp3)
 music.lightsout,Blackout,"Blackout round bed (retired, practice): music_logic_2 (logic bed shared with other games)",,loop,recorded sound,music_logic_2 (shared),60000,music,music_logic_lightsout,
 sudoku.cageDone,Box Six,"A digit completes a cage that adds up to its sum (not the last one, which is the solve) [logic-redesign-sudoku.md]",,5–40 (per move),recorded sound,sudoku.cageDone,400,game event,sudoku.cageDone,

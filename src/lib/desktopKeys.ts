@@ -114,6 +114,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   kakuro: [["← → ↑ ↓", "cell"], ["1–9", "digit"], ["Backspace", "clear"], ["P", "pencil"]],
   codebreaker: [["1–8", "colour"], ["Backspace", "lift a peg"], ["Enter", "check"]],
   blueprint: [["← → ↑ ↓", "column"], ["Space", "add a cube"], ["Backspace", "remove"], ["Z", "undo"], ["Enter", "check"]],
+  untangle: [["Drag", "a bead"], ["Z", "undo"], ["R", "reset"]],
   tower: [["1–3", "peg"], ["Z", "undo"], ["R", "reset"]],
   tubes: [["1–9, 0", "flask"], ["Z", "undo"], ["R", "reset"]],
   // Pattern

@@ -302,3 +302,13 @@ exact fewest cubes); a missed Check from Normal up costs 5, never below 150; unf
 shadows' squares + 10 for how early. Graded on the shadows, never on one stack. 3D build on `src/lib/three` with a 2D
 fallback. Rules, levels, the par proof and the mockup differences: `docs/blueprint-dec-2026.md`; check
 `scripts/blueprint-check.ts`.
+
+## Untangle, a new Pattern puzzle (18 Dec 2026, `untangleRev` 1)
+
+Built to the signed round-3 mockup (#752). Beads on threads: drag the beads until no two threads cross. One drag is
+one move; Undo and Reset are free; the round ends at the drop that clears the last crossing (no Check). Four levels
+(6, 9, 12 and 16 beads; 3, 5, 7 and 10 beads moved out of a crossing-free layout; 0, 1, 2 and 3 steel beads pinned;
+60 to 120 s), on the puzzle scoring standard: 150 + speed 30 + moves 20 (full at par, 0 at twice par); unfinished up
+to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
+touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
+par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.

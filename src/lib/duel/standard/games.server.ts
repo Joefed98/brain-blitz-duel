@@ -14,6 +14,7 @@ import { WORD_STANDARD_GAMES } from "./word.server";
 import { GRID_STANDARD_GAMES } from "./grid.server";
 import { CODEBREAKER_STANDARD_GAMES } from "./codebreaker.server";
 import { BLUEPRINT_STANDARD_GAMES } from "./blueprint.server";
+import { UNTANGLE_STANDARD_GAMES } from "./untangle.server";
 
 export const STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   ...WORD_STANDARD_GAMES,
@@ -24,4 +25,5 @@ export const STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   ...GRID_STANDARD_GAMES,
   ...CODEBREAKER_STANDARD_GAMES,
   ...BLUEPRINT_STANDARD_GAMES,
+  ...UNTANGLE_STANDARD_GAMES,
 };

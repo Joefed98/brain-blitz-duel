@@ -115,6 +115,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   codebreaker: ["code"],
   // Blueprint (Dec 2026): one par stack, for the reveal (the shadows are the clue and stay public).
   blueprint: ["stack"],
+  // Untangle (Dec 2026): the par drags (the layout they make and their order), for the reveal.
+  untangle: ["home", "order"],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],
