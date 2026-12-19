@@ -310,6 +310,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     cloud(c, T / 2, T * 0.7, 50, "#36E2F5", 0.12);
     retroLines(c);
   }, { fade: 0.15, spot: 0.25 }),
+  // Touchdown (Retro, Dec 2026): the dusk sky's deep purple over the dark ground, a cyan glow over the pad.
+  touchdown: bg((c) => {
+    vgrad(c, [[0, "#1A0E3A"], [1, "#03021A"]]);
+    cloud(c, T / 2, T * 0.65, 50, "#3DFFE0", 0.12);
+  }, { fade: 0.15, spot: 0.25 }),
   // Alley Roll (Sports, 1 Nov 2026): the alley's warm dark room, a glow behind the board.
   alleyroll: bg((c) => {
     vgrad(c, [[0, "#22090E"], [1, "#3A121A"]]);

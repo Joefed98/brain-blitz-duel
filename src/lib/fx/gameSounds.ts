@@ -81,6 +81,7 @@ import { PS_LINES, psHand, psLineHand, psTotals, type PsState } from "@/lib/arca
 import { fhTotals, type FhState } from "@/lib/arcade/cards/fiveHands";
 import { isMoonState, MODE_CLING, MODE_FLIGHT, MODE_RIDE, ninjaSurface, SURF_STONE, type MoonState, type NinjaState } from "@/lib/arcade/ricochetNinja";
 import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
+import type { TouchdownState } from "@/lib/arcade/touchdown";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
@@ -2630,4 +2631,42 @@ export function mugginsSounds(): GameSounds<MgState> {
  */
 export function matchupCascadeFeel(prev: { cascades?: number }, state: { cascades?: number }): void {
   if ((state.cascades ?? 0) > (prev.cascades ?? 0)) feel("success");
+}
+
+/**
+ * Touchdown (Retro, Dec 2026): the engine's burn (a loop while it burns), each landing (a clean one soft and central
+ * louder), a crash, the tank running dry, a gust reaching the craft, the next pad, and the run won. Every slot is silent
+ * until Joe's recordings (manifest.ts "Touchdown").
+ */
+export function touchdownSounds(): GameSounds<TouchdownState> {
+  let prev: TouchdownState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("touchdown", state);
+      loopCue("touchdown.burn", running && !state.ended && state.burning === 1, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        for (const p of state.pops) {
+          if (p.t <= prev.tick) continue;
+          if (p.k === 1) {
+            effectCue(p.z === 2 && p.s === 1000 ? "touchdown.clean" : "touchdown.land");
+            feel("success");
+          } else if (p.k === 2) {
+            effectCue("touchdown.crash");
+            feel("error");
+          } else if (p.k === 3) effectCue("touchdown.dry");
+          else if (p.k === 5) effectCue("touchdown.gust", 400);
+          else if (p.k === 4) effectCue("touchdown.nextPad");
+        }
+        if (state.ended === 1 && !prev.ended) {
+          effectCue("touchdown.win");
+          feel("celebrate");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("touchdown.burn", false);
+      prev = null;
+    },
+  };
 }

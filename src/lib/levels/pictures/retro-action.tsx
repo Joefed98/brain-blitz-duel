@@ -14,6 +14,7 @@ import type { Level } from "@/lib/levels/levels";
 import { BastionPicture, bastionWords } from "./retro-action/bastion";
 import { BeatPicture, beatWords } from "./retro-action/beat";
 import { BlockfallPicture, blockfallWords } from "./retro-action/blockfall";
+import { TouchdownPicture, touchdownWords } from "./retro-action/touchdown";
 import { BurstPicture, burstWords } from "./retro-action/burst";
 import { CrossPicture, crossWords } from "./retro-action/cross";
 import { HoverPicture, hoverWords } from "./retro-action/hover";
@@ -46,6 +47,7 @@ export const LEVER_PICTURES: Partial<Record<string, RetroActionPictureEntry>> = 
   rally: { Picture: RallyPicture, words: rallyWords },
   ricochet: { Picture: RicochetPicture, words: ricochetWords },
   snake: { Picture: SnakePicture, words: snakeWords },
+  touchdown: { Picture: TouchdownPicture, words: touchdownWords },
   swing: { Picture: SwingPicture, words: swingWords },
   pinball: { Picture: PinballPicture, words: pinballWords },
   wavefront: { Picture: WavefrontPicture, words: wavefrontWords },

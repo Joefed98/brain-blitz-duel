@@ -182,6 +182,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   pool: { top: 6, zoom: 1.06, cx: 56, rotate: -3 },
   curling: { top: 4, zoom: 1 },
   blockfall: { top: 4, zoom: 1 },
+  touchdown: { top: 4, zoom: 1 },
   rally: { top: 4, zoom: 1 },
   bubble: { top: 4, zoom: 1 },
   beat: { top: 4, zoom: 1 },

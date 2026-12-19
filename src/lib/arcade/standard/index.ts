@@ -30,6 +30,7 @@ import * as pool from "./pool";
 import * as curling from "./curling";
 import * as blockfall from "./blockfall";
 import * as alleyroll from "./alleyroll";
+import * as touchdown from "./touchdown";
 import * as bastion from "./bastion";
 
 export interface ArcadeStdEntry {
@@ -68,6 +69,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   blockfall,
   alleyroll,
   bastion,
+  touchdown,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

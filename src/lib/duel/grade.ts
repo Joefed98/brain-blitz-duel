@@ -96,6 +96,7 @@ import {
 } from "./cards";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
+import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1868,6 +1869,40 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeAlleyRollRun(answer).events.length,
         claimedScore: decodeAlleyRollRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Touchdown (Retro, Dec 2026, touchdownRev 1): the slider and thrust log replayed on the stored seed and level.
+    case "touchdown": {
+      const replayStart = performance.now();
+      const run = replayTouchdownRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.landedAll;
+      correctCount = run.landed;
+      score = run.score;
+      extraDetail = {
+        touchdownRev: puzzle.touchdownRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        landedAll: run.landedAll,
+        why: run.why,
+        pads: run.pads,
+        landed: run.landed,
+        fuelPct: run.fuelPct,
+        lastVy: run.lastVy,
+        lastTilt: run.lastTilt,
+        lastOff: run.lastOff,
+        crashVy: run.crashVy,
+        crashTilt: run.crashTilt,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeTouchdownRun(answer).events.length,
+        claimedScore: decodeTouchdownRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

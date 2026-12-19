@@ -105,7 +105,8 @@ export type PuzzleType =
   | "fences"
   | "fillomino"
   | "bridges"
-  | "kakuro";
+  | "kakuro"
+  | "touchdown";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -542,7 +543,8 @@ export type PuzzleData =
   | PoolPuzzleData
   | CurlingPuzzleData
   | BlockfallPuzzleData
-  | AlleyRollPuzzleData;
+  | AlleyRollPuzzleData
+  | TouchdownPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -3456,4 +3458,19 @@ export interface KakuroPuzzleData {
   rows?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+}
+
+/** Touchdown's round clock: the 75 s run + 3 s. */
+export const TOUCHDOWN_TIME_MS = 78_000;
+
+/**
+ * Touchdown (Retro, Dec 2026; docs/arcade-standard/touchdown.md): a seeded run of landing pads on the arcade standard.
+ * The seed is one of the level's proved deal seeds (touchdownDeal.server.ts); the server replays the control log on it.
+ */
+export interface TouchdownPuzzleData {
+  type: "touchdown";
+  seed: number;
+  touchdownRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
 }

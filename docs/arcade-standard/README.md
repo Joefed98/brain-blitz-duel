@@ -104,6 +104,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 2 (3 Nov 2026; 1 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
+| Touchdown | `touchdown` | `touchdownRev` 1 (Dec 2026, born on the standard) | Retro | [touchdown.md](touchdown.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.
 
@@ -443,3 +444,9 @@ Five Hands is the standard's one exception to 200 on every deal (above): with th
 the flawless run reaches 200 on 165 of 200 fresh seeds, not all. Golf Solitaire is retired to practice (as Full House) and Pyramid
 is shown as Thirteen (display name only). Each game's page has the full tables, fresh seeds and assumptions.
 
+## Touchdown (Retro, Dec 2026): `touchdownRev` 1
+
+Land a craft on a run of pads against gravity, wind and gusts, on one tank a pad. Born on the standard: Pads landed
+120 (full at the level's pads), Softness 30, Centre 30, Fuel 20 (full at the level's par) = 200, at Easy, Normal, Hard
+and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayTouchdownRun` (touchdown-check).
+[touchdown.md](touchdown.md) has the rules, the input format and the levels.
