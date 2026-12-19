@@ -6,7 +6,7 @@
  *
  * What it proves:
  *  1. The rules: 175 earns a star, 174 doesn't; only Easy, Classic and Hard have stars (Expert's crown is wave 3.5); a
- *     run with no level is Classic; 276 stars at most (92 games × 3); the gem thresholds are the master plan's, the same
+ *     run with no level is Classic; 291 stars at most (97 games × 3); the gem thresholds are the master plan's, the same
  *     in code and in the migration, in GEM_IDS' order; every gem unlocks at exactly its threshold.
  *  2. The stored breakdown: a practice run stores in practice_plays.breakdown exactly what a room run of the same answer
  *     stores in round_results.extra (gradeRoomAnswer), with the same score, from the server's own grading; the grade's
