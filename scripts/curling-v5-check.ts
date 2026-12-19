@@ -52,6 +52,9 @@ import { encodeCurlingRun, replayCurlingRun } from "../src/lib/duel/curling";
 import { CURLING_BANK_V5 } from "../src/lib/duel/curlingBankV5.server";
 import { CURLING_LEVEL_BANKS_V5 } from "../src/lib/duel/curlingLevelBanksV5.server";
 import { generateCurling } from "../src/lib/duel/sports.server";
+import { CURLING_BANK_V4 } from "../src/lib/duel/curlingBankV4.server";
+import { CURLING_LEVEL_BANKS } from "../src/lib/duel/curlingLevelBanks.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 let checks = 0;
 const failures: string[] = [];
@@ -225,6 +228,29 @@ function play(seed: number, level: string | undefined, throws: number[][], tapEv
   }
   const none = replayCurlingRun(CURLING_BANK_V5[0]!, encodeCurlingRun({ seed: CURLING_BANK_V5[0]!, claimedScore: 0, events: [], endTick: 0, checkpoints: [] }), 5);
   ok(none.score === 0, "no input scores 0 on curlRev 5");
+}
+
+// curlingPreRedesign (19 Dec 2026, deal-identity-check's recorded deals): pinned, the deal is curlRev 4's from its banks exactly
+// as main dealt it; unpinned, every deal is curlRev 5's from the V5 banks (what rooms deal).
+{
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  let pinnedOk = 0;
+  let liveOk = 0;
+  for (const level of [undefined, "easy", "hard", "expert"] as const) {
+    const v4Bank = level ? CURLING_LEVEL_BANKS[level] : CURLING_BANK_V4;
+    const v5Bank = level ? CURLING_LEVEL_BANKS_V5[level] : CURLING_BANK_V5;
+    const live = generateCurling(level);
+    if (live.curlRev === 5 && v5Bank.includes(live.seed)) liveOk++;
+    setDealPin("curlingPreRedesign", true);
+    try {
+      const old = generateCurling(level);
+      if (old.curlRev === 4 && v4Bank.includes(old.seed) && same(Object.keys(old).sort(), Object.keys(live).sort())) pinnedOk++;
+    } finally {
+      setDealPin("curlingPreRedesign", false);
+    }
+  }
+  ok(pinnedOk === 4, `curlingPreRedesign pinned deals curlRev 4 from its own banks at Normal and every level (${pinnedOk} of 4)`);
+  ok(liveOk === 4, `unpinned, curlRev 5 deals from the V5 banks at Normal and every level (${liveOk} of 4)`);
 }
 
 if (failures.length) {

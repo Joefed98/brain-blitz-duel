@@ -37,7 +37,9 @@ import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, M
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { POOL_REV, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
-import { CURLING_REV } from "@/lib/arcade/curling";
+import { CURLING_REV, CURLING_REV_V4 } from "@/lib/arcade/curling";
+import { CURLING_BANK_V4 } from "./curlingBankV4.server";
+import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
 import { CURLING_LEVEL_BANKS_V5 } from "./curlingLevelBanksV5.server";
 import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
@@ -223,6 +225,15 @@ export function generatePool(): PoolPuzzleData {
 }
 
 export function generateCurling(level?: string | null): CurlingPuzzleData {
+  // Checks written for curlRev 4 (deal-identity-check's recorded deals) ask for the deal before the redesign: the same draws from
+  // curlRev 4's banks (Normal curlingBankV4, the levels curlingLevelBanks), stamped curlRev 4, exactly as main dealt them.
+  if (dealPinned("curlingPreRedesign")) {
+    if (level === "easy" || level === "hard" || level === "expert") {
+      const bank = CURLING_LEVEL_BANKS[level];
+      return { type: "curling", seed: bank[arcadeSeed() % bank.length]!, curlRev: CURLING_REV_V4 };
+    }
+    return { type: "curling", seed: CURLING_BANK_V4[arcadeSeed() % CURLING_BANK_V4.length]!, curlRev: CURLING_REV_V4 };
+  }
   // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
   // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every
   // seed proved at 200 through the server's replay at its level; the deal stamps `level` itself (generate.server.ts).

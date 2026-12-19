@@ -268,6 +268,8 @@ export const DEAL_PINS = {
   poolPreZones: { texts: true },
   /** sports.server.ts: Cue Ball poolRev 6, before poolRev 7 (the gallery's bigger ball, Joe's round-2 review, 19 Dec 2026). */
   poolPreBigBall: { texts: false },
+  /** sports.server.ts: Curl Champ curlRev 4's banks (Normal curlingBankV4, the levels curlingLevelBanks), before curlRev 5 (the signed Sports redesign, Dec 2026). */
+  curlingPreRedesign: { texts: false },
   /**
    * D6's sixteen games' level deals (23 Nov 2026): every level deal as on main 7e25a4d0, before D6's levels (Five Hands
    * fiveHandsRev 3's levels on any seed, …). Checks written for the levels before pin it.
