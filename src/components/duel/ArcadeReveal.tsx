@@ -571,6 +571,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
     <BreakdownPlay.Provider value={!seq.plan || seq.landed}>
     <div ref={frameRef} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">
       {celebration ? <ArcadeCelebration kind={celebration} world={arcadeWorldOf(puzzle.type)} /> : null}
+      {myScore !== null && celebration ? <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} quiet={practice && celebration !== "full"} soundOnly /> : null}
       <RevealScreen
         kind="arcade"
         data-reveal-column className="relative px-3 py-2"

@@ -308,7 +308,7 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
     : finish === "win" || solved
       ? "Solved"
       : finish === "loss"
-        ? "Time’s up"
+        ? "Out of time"
         : lastRun
           ? "Change a paddle, then Go again"
           : actions.some((a) => a.k === "t")

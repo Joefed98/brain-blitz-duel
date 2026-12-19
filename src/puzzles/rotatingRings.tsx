@@ -302,12 +302,12 @@ function gearIntroLine(puzzle: PuzzleData): string | null {
   return `${t.rings.length} rings${pins ? `, ${pins} pinion${pins === 1 ? "" : "s"}` : ""}${t.locked >= 0 ? ", one locked" : ""}, par ${deal.par}`;
 }
 
-/** Stage 12's puzzle finish (ringsRev 5): jewels on their marks, "3 of 4 jewels on their marks". Display only. */
+/** Stage 12's puzzle finish (ringsRev 5): jewels placed on their marks, "3 of 4 jewels placed" (24 characters at most). Display only. */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const deal = gearDealOf(puzzle.type === "rings" ? puzzle : null);
   if (!deal) return null;
   const r = replayGear(deal, answer);
-  return count(r.onMarks, deal.start.length, "jewels on their marks", { one: "jewel on its mark" });
+  return count(r.onMarks, deal.start.length, "jewels placed", { one: "jewel placed" });
 }
 
 /** The fallback deal (never dealt to a room; the server deals): Normal's train on a fixed start, par 4. */

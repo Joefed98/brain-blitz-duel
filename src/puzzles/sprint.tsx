@@ -44,6 +44,8 @@ import { useReducedMotion } from "@/lib/motion";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { soundCue } from "./logicFx";
 import { SPRINT_MY_LANE, SPRINT_RUN_COLOURS, drawBoardPlain, drawPhotoFinish, drawRaceStrip, drawRunner, drawStadium, sprintLayout } from "./sprintStadium";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./sprint.css";
 
@@ -746,8 +748,18 @@ export const sprintPuzzleParts = {
 export { SprintStage, SprintReveal, SprintIntroExample };
 
 /** Hundred Metres' definition (Speed). The deal is the server's (generate.server.ts `generateSprint`); this placeholder only fills the field. */
+/** Stage 12's shared finish: "Finished the race", or the metres run of the 100 ("42 of 100 metres"), from the run's own replay. Display only. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  const deal = sprintDealOf(puzzle);
+  if (!deal) return null;
+  const result = replaySprint(deal, decodeSprintLog(answer, sprintTimeLimitMs(deal)).inputs);
+  if (result.raceMs !== null) return { text: "Finished the race" };
+  return count(Math.floor(result.distanceMm / 1000), 100, "metres", { one: "metre" });
+}
+
 export const sprintPuzzle: PuzzleDefinition = {
   ...sprintPuzzleParts,
+  achieved,
   key: "sprint",
   category: "speed",
   generate: () =>

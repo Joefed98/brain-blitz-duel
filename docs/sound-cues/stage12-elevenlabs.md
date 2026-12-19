@@ -18,6 +18,8 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `balance.finish` | Counterweight | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `balltrack.signature` | Ball Tracker | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `balltrack.finish` | Ball Tracker | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `rings.signature` | Turntable | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `rings.finish` | Turntable | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `bastion.signature` | Iron Wall | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `bastion.finish` | Iron Wall | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `beat.signature` | Tempo | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |

@@ -21,13 +21,13 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 |---|---|---|---|---|
 | game event | 91 | 0 | 1145 | 1236 |
 | music | 8 | 0 | 125 | 133 |
-| success sting | 189 | 0 | 111 | 300 |
+| success sting | 191 | 0 | 111 | 302 |
 | fail sting | 11 | 0 | 90 | 101 |
 | UI tap | 4 | 0 | 66 | 70 |
 | ambience | 0 | 1 | 25 | 26 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 192 | 192 |
-| **all** | 303 | 1 | 1819 | 2123 |
+| **all** | 305 | 1 | 1819 | 2125 |
 
 ## Silent and placeholder cues
 
@@ -424,6 +424,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `trio.finish` | Trio: The round ends with the goal reached: every card lights up gold [trio.md] |  | 0–1 | silent | none | 900 | success sting | `trio.finish` |
 | `trio.signature` | Trio: The game's own short signature: the intro's title and its perfect moment (identity slot) [trio.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `trio.signature` |
 | `trio.fail` | Trio: The round ends short of the goal: the table dims round a trio still on it [trio.md] |  | 5–40 (per move) | silent | none | 600 | game event | `trio.fail` |
+
+### Turntable
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `rings.signature` | Turntable: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `rings.signature` |
+| `rings.finish` | Turntable: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rings.finish` |
 
 ### Ball Tracker
 

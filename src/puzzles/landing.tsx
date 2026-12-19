@@ -28,6 +28,8 @@ import { encodeLandingRun, LANDING_TIME_MS, replayLandingRun, type LandingPuzzle
 import { playSlotOr } from "@/lib/sound";
 import type { CanvasSize } from "@/lib/arcade/engine";
 
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 const BG = "#03060b";
@@ -238,6 +240,13 @@ function practiceRound(): LandingPuzzleData {
   return practiceDeal;
 }
 
+/** Stage 12's shared finish: the goal against the landings made ("4 of 6 landings"), from the run's own replay. Display only. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "landing") return null;
+  const result = replayLandingRun(puzzle, answer);
+  return count(result.landed, result.goal, "landings", { one: "landing" });
+}
+
 export const landingPuzzle: PuzzleDefinition = {
   key: "landing",
   name: gameDisplayName("landing"),
@@ -251,5 +260,6 @@ export const landingPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
 

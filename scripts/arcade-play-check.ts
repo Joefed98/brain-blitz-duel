@@ -688,7 +688,8 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
       if (!m.timer || m.timers !== 1 || m.timer.x < m.arenaPanel!.x - 0.5) problems.push(`${at}: the arena's timer is not the one timer, in the panel`);
     } else {
     if (!m.header || Math.abs(m.header.y - HEADER_TOP_PX) > 0.5 || Math.abs(m.header.h - HEADER_ROW_PX) > 0.5) problems.push(`${at}: header ${m.header ? `${m.header.h.toFixed(1)} px tall at ${m.header.y.toFixed(1)}` : "missing"}, want one ${HEADER_ROW_PX} px row ${HEADER_TOP_PX} px down`);
-    if (!m.timer || Math.abs(m.timer.x + m.timer.w / 2 - w / 2) > 1) problems.push(`${at}: header timer not centred`);
+    // Changed with Joe's approval, 19 Dec 2026 (the signed Hybrid A header, #760): the timer ring is the 46 px slot at the header's left, 8 px in from the screen's edge, no longer centred.
+    if (!m.timer || Math.abs(m.timer.x - 8) > 1 || Math.abs(m.timer.w - 46) > 1) problems.push(`${at}: header timer ring not the 46 px slot 8 px from the left edge`);
     }
     if (!(m.smallestText >= HEADER_MIN_TEXT_PX)) problems.push(`${at}: header text ${m.smallestText} px, want ${HEADER_MIN_TEXT_PX} px or more`);
     if (m.scoreLabel !== null && !(m.scoreLabel >= SCORE_LABEL_MIN_PX)) problems.push(`${at}: the score label ${m.scoreLabel} px, want ${SCORE_LABEL_MIN_PX} px or more`);

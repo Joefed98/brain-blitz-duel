@@ -2163,6 +2163,8 @@ const ENTRIES = {
   "balance.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "balltrack.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "balltrack.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  "rings.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "rings.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "bastion.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "bastion.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "beat.signature": { channel: "effects", frequency: 0, ms: 800, url: null },

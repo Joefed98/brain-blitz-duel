@@ -141,6 +141,8 @@ trio.goal,Trio,Trio: The goal's last trio: a rising flourish (play carries on) [
 trio.finish,Trio,Trio: The round ends with the goal reached: every card lights up gold [trio.md],,0–1,silent,,900,success sting,trio.finish,
 trio.signature,Trio,Trio: The game's own short signature: the intro's title and its perfect moment (identity slot) [trio.md],,5–40 (per move),silent,,800,success sting,trio.signature,
 trio.fail,Trio,Trio: The round ends short of the goal: the table dims round a trio still on it [trio.md],,5–40 (per move),silent,,600,game event,trio.fail,
+rings.signature,Turntable,Turntable: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,rings.signature,
+rings.finish,Turntable,"Turntable: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,rings.finish,
 balltrack.signature,Ball Tracker,Ball Tracker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,balltrack.signature,
 balltrack.finish,Ball Tracker,"Ball Tracker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,balltrack.finish,
 lightsout.toggle,Blackout,A light is pressed [logic.md],,5–40 (per move),silent,,180,UI tap,lightsout.toggle,
