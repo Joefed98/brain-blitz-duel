@@ -39,6 +39,11 @@ export interface BoardFinishContext {
   reduced: boolean;
   /** The board's box on screen (the tray's), for a finish drawn in a layer of its own. */
   board: { left: number; top: number; width: number; height: number } | null;
+  /**
+   * The round's score as the server graded and stored it (the verdict's), when the finish plays from the verdict;
+   * absent at the buzzer, which plays before any verdict. A stage never works a score out itself (rules 7).
+   */
+  score?: number;
 }
 
 /**
@@ -50,6 +55,11 @@ export interface BoardFinishHandlers {
   win?: (ctx: BoardFinishContext) => number | void;
   loss?: (ctx: BoardFinishContext) => number | void;
   replacesTally?: boolean;
+  /**
+   * The game can end in a loss before the clock does (Codebreaker's last row checked without the code): its loss also
+   * plays when that round's wrong verdict lands, not only at the buzzer.
+   */
+  lossOnVerdict?: boolean;
 }
 
 /** Where the centred group may sit, and the decision the frame takes. Pure, so the check can prove it without a page. */
@@ -100,6 +110,11 @@ export function setBoardFinishHandlers(type: string, handlers: BoardFinishHandle
 
 export function boardFinishHandlers(type: string): BoardFinishHandlers | null {
   return registered && registered.type === type ? registered.handlers : null;
+}
+
+/** True when this game's own loss also plays on a wrong verdict (BoardFinishHandlers.lossOnVerdict). */
+export function boardFinishLossOnVerdict(type: string): boolean {
+  return Boolean(boardFinishHandlers(type)?.lossOnVerdict && boardFinishHandlers(type)?.loss);
 }
 
 /** True when this game's own finish stands in for the shared tally overlay. */

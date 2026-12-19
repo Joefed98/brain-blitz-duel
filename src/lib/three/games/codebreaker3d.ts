@@ -2,38 +2,39 @@
  * Codebreaker's board in 3D (Logic, Dec 2026, Joe's signed round-3 mockup; display only). A puzzle has no sim: this view
  * draws only the picture the stage already decided (CbBoardSpec, the same one the 2D painter draws) on a canvas laid
  * under the DOM, whose row numbers, key words, tap targets and tray stay on top and take every touch. Built from
- * three.js primitives in code on the 3D engine's host, lighting and projection (src/lib/three/), as Safe Cracker's vault.
+ * three.js primitives in code on the 3D engine's host and projection (src/lib/three/), as Safe Cracker's vault.
  *
  * Frames: the board's CSS px (x right, y down) are the brass's plane, CSS (x, y) → scene (x, 0, y); the scene's +y comes
  * out of the screen (projection.ts topDownPose), and the camera draws the brass 1:1 under the DOM.
  *
- * Joe's sign-off: "tone the brass hot spot down so empty rows and the lit row number read". The brass is a satin metal
- * (roughness 0.55, so the key light spreads into a broad soft sheen rather than a hot spot), lit by the warm "lamp"
- * preset at a lower key, and every empty hole and mark pit is a dark well that reads against it.
+ * The light (Joe's review of PR 773): the brass's polish (its toned-down warm hot spot, falloff, brushing and bevelled
+ * edges) and the glass's depth and shine are painted by the same painter as the 2D board (codebreakerScene.ts) and laid
+ * on the 3D shapes unlit, so every tier (a phone's GPU, the software light tier, which has no specular) shows the same lit
+ * metal and glass. The brass is a texture on the plate, carrying the pegs' shadows; each peg is a glass dome whose top is
+ * the painted peg seen from above (its UVs projected straight down), so it stands off the brass in the camera's
+ * perspective; a bead mark is a small gold dome the same way; the lid swings up on its hinge and the padlock is steel.
  */
 import {
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
   Color,
-  CylinderGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
-  PointLight,
+  PlaneGeometry,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
   type BufferGeometry,
   type Material,
-  type Object3D,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-import { CB_PEG_ART, cbGlyphPath, type CbBoardSpec, type CodebreakerBoardModule, type CodebreakerBoardView } from "../codebreakerBoardTypes";
+import { drawCbMark, drawCbPeg, drawCodebreakerFittings, drawCodebreakerPlate } from "@/puzzles/codebreakerScene";
+import type { CbBoardSpec, CbMarkDraw, CodebreakerBoardModule, CodebreakerBoardView } from "../codebreakerBoardTypes";
 import { SOFTWARE_RATIO, createHost, type ThreeHost } from "../host";
 import { applyLighting } from "../lighting";
 import { cameraMatrices, topDownPose } from "../projection";
@@ -41,81 +42,41 @@ import { cameraMatrices, topDownPose } from "../projection";
 /** The board's own colours (game art, DESIGN.md section 9; never page chrome). */
 const ART = {
   walnut: "#3b2414", // design-lint-ignore: 3D game art (the walnut case)
-  brass: "#b68a3e", // design-lint-ignore: 3D game art (the brass)
-  well: "#0d0703", // design-lint-ignore: 3D game art (a hole's well)
-  lip: "#e6c483", // design-lint-ignore: 3D game art (a hole's lip)
-  ebony: "#0e0b08", // design-lint-ignore: 3D game art (the marks box)
-  pit: "#4a3f33", // design-lint-ignore: 3D game art (an empty mark pit)
-  gold: "#e2c07a", // design-lint-ignore: 3D game art (the marks' gold)
-  teal: "#2ed3b7", // design-lint-ignore: 3D game art (the lit row)
-  winGold: "#ffd27a", // design-lint-ignore: 3D game art (the winning row)
   red: "#ff5a6e", // design-lint-ignore: 3D game art (the padlock's red light)
   steel: "#aeb4bd", // design-lint-ignore: 3D game art (the padlock)
   shackle: "#8c929b", // design-lint-ignore: 3D game art (the padlock's shackle)
-  smoke: "#2a2420", // design-lint-ignore: 3D game art (the reveal's smoky glass)
   clear: "#0b0d12", // design-lint-ignore: 3D game art (behind everything)
+  brassHi: "#c9a05a", // design-lint-ignore: 3D game art (the lid, lit)
+  brass: "#a47a36", // design-lint-ignore: 3D game art (the lid)
+  brassLo: "#6a4a16", // design-lint-ignore: 3D game art (the lid, shade)
 } as const;
 
 const FOV = 24;
-/** The software tier's metals, as a share of their colour (Lambert has no metal). */
-const SOFTWARE_METAL_DIM = 0.82;
+/** A painted peg's or bead's texture size (px). */
+const PEG_TEX = 128;
 
-/** A colour's etched shape, painted once on a small transparent canvas (the peg top's decal). */
-function glyphTexture(c: number): CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = 128;
-  const ctx = cv.getContext("2d");
-  if (!ctx) return null;
-  const art = CB_PEG_ART[c] ?? CB_PEG_ART[0]!;
-  const path = cbGlyphPath(art.glyph);
-  const s = 34;
-  ctx.translate(64, 64);
-  ctx.fillStyle = "rgb(255 255 255 / 0.92)"; // design-lint-ignore: 3D game art (a peg's etched shape)
-  ctx.beginPath();
-  if (path.ring) {
-    ctx.arc(0, 0, path.ring[0] * s, 0, Math.PI * 2);
-    ctx.arc(0, 0, path.ring[1] * s, 0, Math.PI * 2, true);
-  }
-  for (const poly of path.polys) {
-    poly.forEach(([x, y], i) => (i ? ctx.lineTo(x * s, y * s) : ctx.moveTo(x * s, y * s)));
-    ctx.closePath();
-  }
-  ctx.fill("evenodd");
-  const tex = new CanvasTexture(cv);
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
+/** A unit hemisphere (+y up) whose UVs look straight down on it, so a top-down painting sits on it as drawn. */
+function domeGeometry(): BufferGeometry {
+  const g = new SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+  const pos = g.attributes["position"]!;
+  const uv = g.attributes["uv"]!;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, 0.5 + pos.getX(i) / 2, 0.5 + pos.getZ(i) / 2);
+  uv.needsUpdate = true;
+  return g;
 }
 
-/**
- * The brass's brushed finish with one broad, faint sheen at its upper left (at most 9% lighter: Joe's sign-off toned the
- * hot spot down so the empty rows and the lit row number read), painted once on a canvas and stretched over the plate.
- */
-function brassTexture(): CanvasTexture | null {
+/** A small square canvas texture painted by `paint` in a `PEG_TEX` box (x, y and size in its px). */
+function paintedTexture(paint: (ctx: CanvasRenderingContext2D) => void): CanvasTexture | null {
   if (typeof document === "undefined") return null;
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 512;
-  const ctx = c.getContext("2d");
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = PEG_TEX;
+  const ctx = cv.getContext("2d");
   if (!ctx) return null;
-  const g = ctx.createLinearGradient(0, 0, 256, 512);
-  g.addColorStop(0, "#b08640"); // design-lint-ignore: 3D game art (the brass, lit side)
-  g.addColorStop(0.6, "#97722f"); // design-lint-ignore: 3D game art (the brass)
-  g.addColorStop(1, "#73521c"); // design-lint-ignore: 3D game art (the brass, shade)
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 512);
-  const sheen = ctx.createRadialGradient(77, 150, 0, 77, 150, 360);
-  sheen.addColorStop(0, "rgb(255 240 210 / 0.09)"); // design-lint-ignore: 3D game art (the faint sheen)
-  sheen.addColorStop(1, "rgb(255 240 210 / 0)"); // design-lint-ignore: 3D game art (the faint sheen)
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, 256, 512);
-  for (let y = 0; y < 512; y += 2) {
-    const a = 0.025 + ((y * 7919) % 13) / 13 * 0.035;
-    ctx.fillStyle = y % 4 ? `rgb(255 244 220 / ${a.toFixed(3)})` : `rgb(40 24 4 / ${a.toFixed(3)})`; // design-lint-ignore: 3D game art (brushing)
-    ctx.fillRect(0, y, 256, 1);
-  }
-  const tex = new CanvasTexture(c);
+  paint(ctx);
+  const tex = new CanvasTexture(cv);
   tex.colorSpace = SRGBColorSpace;
+  // The top-projected UVs run v up the scene's +z, the board's y down: flip so the painting reads as on the 2D board.
+  tex.flipY = false;
   return tex;
 }
 
@@ -126,7 +87,12 @@ class CodebreakerBoard implements CodebreakerBoardView {
   private undoLights: (() => void) | null = null;
   private readonly geos = new Map<string, BufferGeometry>();
   private readonly mats = new Map<string, Material>();
-  private glow: PointLight | null = null;
+  /** The lit brass, painted once a size and light, and the board texture it is copied into with the fittings. */
+  private plateCanvas: HTMLCanvasElement | null = null;
+  private plateKey = "";
+  private boardCanvas: HTMLCanvasElement | null = null;
+  private boardTex: CanvasTexture | null = null;
+  private boardKey = "";
 
   constructor(private readonly host: ThreeHost) {
     host.renderer.setClearColor(new Color(ART.clear), 0);
@@ -139,193 +105,164 @@ class CodebreakerBoard implements CodebreakerBoardView {
     return g;
   }
 
-  private mat<M extends Material>(key: string, make: () => M): M {
-    let m = this.mats.get(key) as M | undefined;
-    if (!m) {
-      m = make();
-      const x = m as unknown as MeshStandardMaterial;
-      if (this.host.software && x.isMeshStandardMaterial) {
-        // The light tier (lighting.ts liteMaterials' rule, made once a material here so nothing is converted a frame):
-        // Lambert with the same colour, its metals a little darker (Lambert has no metal), and its own glow kept.
-        const lam = new MeshLambertMaterial({ color: x.color.clone().multiplyScalar(x.metalness >= 0.5 ? SOFTWARE_METAL_DIM : 1), transparent: x.transparent, opacity: x.opacity, emissive: x.emissive, emissiveIntensity: x.emissiveIntensity });
-        x.dispose();
-        m = lam as unknown as M;
-      }
-      this.mats.set(key, m);
+  private mat<M extends Material>(key: string, make: () => M | null): M | null {
+    if (this.mats.has(key)) return this.mats.get(key) as M;
+    let m = make();
+    if (!m) return null;
+    const x = m as unknown as MeshStandardMaterial;
+    if (this.host.software && x.isMeshStandardMaterial) {
+      // The light tier (lighting.ts liteMaterials' rule, made once a material here so nothing is converted a frame).
+      const lam = new MeshLambertMaterial({ color: x.color.clone(), emissive: x.emissive, emissiveIntensity: x.emissiveIntensity });
+      x.dispose();
+      m = lam as unknown as M;
     }
+    this.mats.set(key, m);
     return m;
   }
 
-  private cast<T extends Object3D>(o: T): T {
-    o.castShadow = !this.host.software;
-    o.receiveShadow = !this.host.software;
-    return o;
+  /** A painted, unlit material (a peg's glass, a bead, a ring, a dash): its light is in the painting. */
+  private painted(key: string, paint: (ctx: CanvasRenderingContext2D) => void): MeshBasicMaterial | null {
+    return this.mat(key, () => {
+      const map = paintedTexture(paint);
+      return map ? new MeshBasicMaterial({ map, transparent: true, toneMapped: false }) : null;
+    });
   }
 
-  /** The parts that move only with the layout: the case, the brass, the wells, the marks boxes, the key strip. */
-  private build(sp: CbBoardSpec): void {
+  /** The parts that move only with the layout: the walnut case under the brass, the board plane, the lights, the camera. */
+  private build(sp: CbBoardSpec, ratio: number): void {
     this.clearGroup(this.fixed);
-    const brass = this.mat("brass", () => new MeshStandardMaterial({ color: new Color(ART.brass), metalness: 0.72, roughness: 0.55 }));
-    const plateMat = this.mat("plate", () => new MeshStandardMaterial({ color: new Color("#ffffff"), map: brassTexture(), metalness: 0.4, roughness: 0.62 })); // design-lint-ignore: 3D game art (the texture carries the colour)
-    const walnut = this.mat("walnut", () => new MeshStandardMaterial({ color: new Color(ART.walnut), metalness: 0, roughness: 0.7 }));
-    const ebony = this.mat("ebony", () => new MeshStandardMaterial({ color: new Color(ART.ebony), metalness: 0, roughness: 0.6 }));
-    const well = this.mat("well", () => new MeshBasicMaterial({ color: new Color(ART.well) }));
-    const lip = this.mat("lip", () => new MeshStandardMaterial({ color: new Color(ART.lip), metalness: 0.8, roughness: 0.35 }));
+    const walnut = this.mat("walnut", () => new MeshStandardMaterial({ color: new Color(ART.walnut), metalness: 0, roughness: 0.7 }))!;
     const caseBox = new Mesh(new RoundedBoxGeometry(sp.w, 16, sp.h, 3, 12), walnut);
-    caseBox.position.set(sp.w / 2, -10, sp.h / 2);
-    this.fixed.add(this.cast(caseBox));
-    const pw = sp.w - 2 * sp.F, ph = sp.h - 2 * sp.F;
-    const plate = new Mesh(new BoxGeometry(pw, 4, ph), plateMat);
-    plate.position.set(sp.w / 2, -2, sp.F + ph / 2);
-    this.fixed.add(this.cast(plate));
-    // The engraved lines between rows.
-    const ruleMat = this.mat("rule", () => new MeshBasicMaterial({ color: new Color("#3c260a"), transparent: true, opacity: 0.55 })); // design-lint-ignore: 3D game art (an engraved line)
-    for (const y of sp.rules) {
-      const r = new Mesh(new BoxGeometry(pw - 12, 0.5, 1), ruleMat);
-      r.position.set(sp.w / 2, 0.2, y);
-      this.fixed.add(r);
+    caseBox.position.set(sp.w / 2, -8.2, sp.h / 2);
+    this.fixed.add(caseBox);
+    // The board: one plane carrying the painted case, brass and fittings, 1:1 under the DOM.
+    if (typeof document !== "undefined") {
+      this.boardCanvas = document.createElement("canvas");
+      this.boardCanvas.width = Math.max(1, Math.round(sp.w * ratio));
+      this.boardCanvas.height = Math.max(1, Math.round(sp.h * ratio));
+      this.boardTex?.dispose();
+      this.boardTex = new CanvasTexture(this.boardCanvas);
+      this.boardTex.colorSpace = SRGBColorSpace;
+      this.boardTex.anisotropy = 4;
+      const face = new MeshBasicMaterial({ map: this.boardTex, transparent: true, toneMapped: false });
+      this.mats.get("board")?.dispose();
+      this.mats.set("board", face);
+      const plane = new Mesh(new PlaneGeometry(sp.w, sp.h), face);
+      plane.rotation.x = -Math.PI / 2;
+      plane.position.set(sp.w / 2, 0, sp.h / 2);
+      this.fixed.add(plane);
     }
-    for (const [x0, y0, x1, y1] of sp.inlays) {
-      const m = new Mesh(new BoxGeometry(x1 - x0, 1, y1 - y0), ebony);
-      m.position.set((x0 + x1) / 2, 0.3, (y0 + y1) / 2);
-      this.fixed.add(this.cast(m));
-    }
-    // The marks box's empty pits: small dim dots, no lit lip (so a pit never reads as a ring mark).
-    const pit = this.mat("pit", () => new MeshBasicMaterial({ color: new Color(ART.pit) }));
-    for (const [x, y, r] of sp.pits) {
-      const dot = new Mesh(this.geo(`pit${r.toFixed(1)}`, () => new CircleGeometry(r, 16)), pit);
-      dot.rotation.x = -Math.PI / 2;
-      dot.position.set(x, 0.85, y);
-      this.fixed.add(dot);
-    }
-    const holes = sp.slots.map(([x, y, d]) => [x, y, Math.max(4, d * 0.16)] as const);
-    for (const [x, y, r] of holes) {
-      const ring = new Mesh(this.geo(`lip${r.toFixed(1)}`, () => new TorusGeometry(r * 1.04, Math.max(0.7, r * 0.16), 8, 24)), lip);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(x, 0.4, y);
-      const w = new Mesh(this.geo(`well${r.toFixed(1)}`, () => new CircleGeometry(r, 24)), well);
-      w.rotation.x = -Math.PI / 2;
-      w.position.set(x, 0.45, y);
-      this.fixed.add(ring, w);
-    }
-    const [kx0, ky0, kx1, ky1] = sp.keyStrip;
-    const strip = new Mesh(new BoxGeometry(kx1 - kx0, 1, ky1 - ky0), ebony);
-    strip.position.set((kx0 + kx1) / 2, 0.3, (ky0 + ky1) / 2);
-    this.fixed.add(this.cast(strip));
+    this.plateKey = "";
+    this.boardKey = "";
+    // The light only touches the steel padlock and the case's sides: the brass and glass carry their own (painted), with
+    // the pegs' shadows, so no shadow map is drawn.
     this.undoLights?.();
-    const half = Math.max(sp.w, sp.h) * 0.75;
-    this.undoLights = applyLighting(this.host.renderer, this.host.scene, "studio", 1000, !this.host.software ? { centre: [sp.w / 2, 0, sp.h / 2], half, mapSize: 1024, radius: 3 } : undefined);
-    this.glow = new PointLight(new Color(ART.winGold), 0, sp.h * 1.6, 1.2);
-    this.glow.position.set(sp.w / 2, 120, sp.h / 2);
-    this.fixed.add(this.glow);
+    this.undoLights = applyLighting(this.host.renderer, this.host.scene, "studio", 1000);
     this.host.setCamera(cameraMatrices(topDownPose(sp.w, sp.h, { fovY: FOV }), sp.w, sp.h));
   }
 
-  /** The parts that change as the round goes: the pegs, the marks, the lit row, the lid and the padlock. */
+  /** Repaints the board plane when what lies flat on it changed (the lit row, a pit, a peg's shadow, the light). */
+  private paintBoard(sp: CbBoardSpec, ratio: number): void {
+    const board = this.boardCanvas;
+    const ctx = board?.getContext("2d");
+    if (!board || !ctx || !this.boardTex) return;
+    const plateKey = `${sp.w}|${sp.h}|${ratio}|${sp.light}|${sp.lid.y0}`;
+    if (plateKey !== this.plateKey) {
+      this.plateKey = plateKey;
+      this.plateCanvas ??= document.createElement("canvas");
+      this.plateCanvas.width = board.width;
+      this.plateCanvas.height = board.height;
+      const pc = this.plateCanvas.getContext("2d");
+      if (pc) {
+        pc.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawCodebreakerPlate(pc, sp);
+      }
+      this.boardKey = "";
+    }
+    const key = JSON.stringify([sp.hi, sp.pits.length, sp.pegs.map((p) => [p.x, p.y, Math.round(p.k * 8), p.smoky])]);
+    if (key === this.boardKey) return;
+    this.boardKey = key;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, board.width, board.height);
+    if (this.plateCanvas) ctx.drawImage(this.plateCanvas, 0, 0);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawCodebreakerFittings(ctx, sp, true);
+    this.boardTex.needsUpdate = true;
+  }
+
+  /** The parts that change as the round goes: the pegs, the marks, the lid and the padlock. */
   private dress(sp: CbBoardSpec): void {
     this.live.clear();
-    const goldMat = this.mat("gold", () => new MeshStandardMaterial({ color: new Color(ART.gold), metalness: 1, roughness: 0.25 }));
-    if (sp.hi) {
-      const win = sp.hi.kind === "win";
-      const col = win ? ART.winGold : ART.teal;
-      const edge = this.mat(`hi${sp.hi.kind}`, () => new MeshBasicMaterial({ color: new Color(col) }));
-      const wash = this.mat(`wash${sp.hi.kind}`, () => new MeshBasicMaterial({ color: new Color(col), transparent: true, opacity: win ? 0.22 : 0.14 }));
-      const [px0, , px1] = sp.plate;
-      const w = px1 - px0 - 6, h = sp.hi.y1 - sp.hi.y0, cx = (px0 + px1) / 2, cz = (sp.hi.y0 + sp.hi.y1) / 2;
-      const fill = new Mesh(new BoxGeometry(w, 0.2, h), wash);
-      fill.position.set(cx, 0.6, cz);
-      this.live.add(fill);
-      for (const [bx, bz, bw, bh] of [[cx, sp.hi.y0, w, 2], [cx, sp.hi.y1, w, 2], [px0 + 3, cz, 2, h], [px1 - 3, cz, 2, h]] as const) {
-        const b = new Mesh(new BoxGeometry(bw, 0.4, bh), edge);
-        b.position.set(bx, 0.7, bz);
-        this.live.add(b);
-      }
-    }
+    const dome = this.geo("dome", domeGeometry);
+    const disc = this.geo("disc", () => {
+      const g = new CircleGeometry(1, 32);
+      g.rotateX(-Math.PI / 2);
+      // Top-down UVs, as the dome's.
+      const pos = g.attributes["position"]!;
+      const uv = g.attributes["uv"]!;
+      for (let i = 0; i < pos.count; i++) uv.setXY(i, 0.5 + pos.getX(i) / 2, 0.5 + pos.getZ(i) / 2);
+      return g;
+    });
     for (const p of sp.pegs) {
       const r = (p.d / 2) * (p.k <= 0 ? 0 : 0.55 + 0.45 * (1 - Math.pow(1 - Math.min(1, p.k), 3)));
       if (r <= 0.5) continue;
-      const art = CB_PEG_ART[p.c] ?? CB_PEG_ART[0]!;
-      const glass = this.mat(`glass${p.c}${p.smoky ? "s" : ""}`, () =>
-        new MeshPhysicalMaterial({ color: new Color(p.smoky ? ART.smoke : art.base).lerp(new Color(art.lo), p.smoky ? 0 : 0.45), metalness: 0, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, emissive: new Color(p.smoky ? ART.smoke : art.lo), emissiveIntensity: p.smoky ? 0.1 : 0.22 }),
-      );
-      const collar = new Mesh(this.geo("collar", () => new TorusGeometry(1, 0.1, 10, 32)), goldMat);
-      collar.rotation.x = Math.PI / 2;
-      collar.scale.setScalar(r * 0.94);
-      collar.position.set(p.x, 1, p.y);
-      const dome = new Mesh(this.geo("dome", () => new SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), glass);
-      dome.scale.set(r * 0.9, r * 0.55, r * 0.9);
-      dome.position.set(p.x, 1, p.y);
-      this.live.add(this.cast(collar), this.cast(dome));
-      const tex = this.glyphMat(p.c, p.smoky);
-      if (tex) {
-        const decal = new Mesh(this.geo("decal", () => new CircleGeometry(1, 32)), tex);
-        decal.rotation.x = -Math.PI / 2;
-        decal.scale.setScalar(r * 0.9);
-        decal.position.set(p.x, 1 + r * 0.56, p.y);
-        this.live.add(decal);
-      }
+      const glass = this.painted(`peg${p.c}${p.smoky ? "s" : ""}`, (ctx) => drawCbPeg(ctx, { x: PEG_TEX / 2, y: PEG_TEX / 2, d: PEG_TEX - 2, c: p.c, k: 1, smoky: p.smoky }, false));
+      if (!glass) continue;
+      const m = new Mesh(dome, glass);
+      m.scale.set(r, r * 0.46, r);
+      m.position.set(p.x, 0.2, p.y);
+      this.live.add(m);
     }
-    for (const m of [...sp.marks, ...sp.key]) {
-      const r = m.r * (m.kind === "dash" ? 1 : m.k);
-      if (r <= 0.3) continue;
-      let o: Mesh;
-      if (m.kind === "bead") {
-        o = new Mesh(this.geo("bead", () => new SphereGeometry(1, 20, 12)), goldMat);
-        o.scale.set(r, r * 0.7, r);
-      } else if (m.kind === "ring") {
-        o = new Mesh(this.geo("ring", () => new TorusGeometry(0.74, 0.22, 10, 28)), goldMat);
-        o.rotation.x = Math.PI / 2;
-        o.scale.setScalar(r);
-      } else {
-        o = new Mesh(this.geo("dash", () => new BoxGeometry(1.3, 0.3, 0.32)), goldMat);
-        o.scale.setScalar(r);
-      }
-      o.position.set(m.x, 1 + (m.kind === "dash" ? 0 : r * 0.3), m.y);
-      this.live.add(this.cast(o));
-    }
+    for (const mk of [...sp.marks, ...sp.key]) this.addMark(mk, dome, disc);
     // The lid over the code row: swung up and back towards the case as it opens.
     const lid = sp.lid;
     if (lid.open < 1) {
-      const brass = this.mat("brass", () => new MeshStandardMaterial({ color: new Color(ART.brass), metalness: 0.72, roughness: 0.55 }));
-      const d = lid.y1 - lid.y0;
-      const hinge = new Group();
-      hinge.position.set(0, 2, lid.y0);
-      hinge.rotation.x = (-lid.open * Math.PI) / 2;
-      const plate = new Mesh(new RoundedBoxGeometry(lid.x1 - lid.x0, 5, d, 2, 2), brass);
-      plate.position.set((lid.x0 + lid.x1) / 2, 2.5, d / 2);
-      hinge.add(this.cast(plate));
-      this.live.add(hinge);
+      const brass = this.painted("lid", (ctx) => {
+        const g = ctx.createLinearGradient(0, 0, PEG_TEX, PEG_TEX);
+        g.addColorStop(0, ART.brassHi);
+        g.addColorStop(0.55, ART.brass);
+        g.addColorStop(1, ART.brassLo);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, PEG_TEX, PEG_TEX);
+      });
+      if (brass) {
+        const d = lid.y1 - lid.y0;
+        const hinge = new Group();
+        hinge.position.set(0, 0.5, lid.y0);
+        hinge.rotation.x = (-lid.open * Math.PI) / 2;
+        const plate = new Mesh(new RoundedBoxGeometry(lid.x1 - lid.x0, 4, d, 2, 2), brass);
+        plate.position.set((lid.x0 + lid.x1) / 2, 2, d / 2);
+        hinge.add(plate);
+        this.live.add(hinge);
+      }
     }
     // The padlock.
     const lk = sp.lock;
     const body = this.mat(lk.red ? "lockRed" : "lock", () =>
       new MeshStandardMaterial({ color: new Color(lk.red ? ART.red : ART.steel), metalness: lk.red ? 0.3 : 0.9, roughness: 0.3, emissive: new Color(lk.red ? ART.red : "#000000"), emissiveIntensity: lk.red ? 0.6 : 0 }), // design-lint-ignore: 3D game art (no glow)
-    );
-    const steel = this.mat("shackle", () => new MeshStandardMaterial({ color: new Color(ART.shackle), metalness: 0.9, roughness: 0.35 }));
+    )!;
+    const steel = this.mat("shackle", () => new MeshStandardMaterial({ color: new Color(ART.shackle), metalness: 0.9, roughness: 0.35 }))!;
     const bw = lk.sz * 0.78, bh = lk.sz * 0.56;
     const box = new Mesh(new RoundedBoxGeometry(bw, 6, bh, 2, 2), body);
-    box.position.set(lk.x, 6, lk.y + lk.sz * 0.12);
+    box.position.set(lk.x, 4, lk.y + lk.sz * 0.12);
     const shackle = new Mesh(new TorusGeometry(bw * 0.3, Math.max(1.4, lk.sz * 0.09), 8, 20, Math.PI), steel);
     shackle.rotation.x = -Math.PI / 2;
-    shackle.position.set(lk.x - lk.open * bw * 0.2, 9.5, lk.y + lk.sz * 0.12 - bh / 2 - lk.open * lk.sz * 0.22);
+    shackle.position.set(lk.x - lk.open * bw * 0.2, 7.5, lk.y + lk.sz * 0.12 - bh / 2 - lk.open * lk.sz * 0.22);
     shackle.rotation.z = lk.open * 0.7;
-    this.live.add(this.cast(box), this.cast(shackle));
-    if (this.glow) {
-      this.glow.color.set(sp.light === "loss" ? ART.red : ART.winGold);
-      this.glow.intensity = sp.light === "win" ? 1.4 : sp.light === "loss" ? 0.6 : 0;
-      if (sp.light === "loss") this.glow.position.set(lk.x, 60, lk.y);
-      else this.glow.position.set(sp.w / 2, 120, sp.hi ? (sp.hi.y0 + sp.hi.y1) / 2 : sp.h / 2);
-    }
+    this.live.add(box, shackle);
   }
 
-  private glyphMat(c: number, smoky: boolean): Material | null {
-    const key = `glyph${c}${smoky ? "s" : ""}`;
-    if (this.mats.has(key)) return this.mats.get(key)!;
-    const tex = glyphTexture(c);
-    if (!tex) return null;
-    const m = new MeshBasicMaterial({ map: tex, transparent: true, opacity: smoky ? 0.4 : 1, depthWrite: false, toneMapped: false });
-    this.mats.set(key, m);
-    return m;
+  /** A mark: a bead is a small gold dome, a ring and a dash lie flat in the marks box; each painted as the 2D board's. */
+  private addMark(mk: CbMarkDraw, dome: BufferGeometry, disc: BufferGeometry): void {
+    const r = mk.r * (mk.kind === "dash" ? 1 : mk.k);
+    if (r <= 0.3) return;
+    const mat = this.painted(`mark-${mk.kind}`, (ctx) => drawCbMark(ctx, { x: PEG_TEX / 2, y: PEG_TEX / 2, r: PEG_TEX / 2 - 3, kind: mk.kind, k: 1 }));
+    if (!mat) return;
+    const m = new Mesh(mk.kind === "bead" ? dome : disc, mat);
+    const s = r * (PEG_TEX / 2) / (PEG_TEX / 2 - 3);
+    m.scale.set(s, mk.kind === "bead" ? s * 0.6 : 1, s);
+    m.position.set(mk.x, 0.3, mk.y);
+    this.live.add(m);
   }
 
   private clearGroup(g: Group): void {
@@ -338,11 +275,12 @@ class CodebreakerBoard implements CodebreakerBoardView {
   }
 
   draw(sp: CbBoardSpec, ratio: number): void {
-    const key = `${sp.w}|${sp.h}|${sp.slots.length}|${sp.pits.length}|${sp.inlays.length}`;
+    const key = `${sp.w}|${sp.h}|${ratio}`;
     if (key !== this.key) {
       this.key = key;
-      this.build(sp);
+      this.build(sp, ratio);
     }
+    this.paintBoard(sp, ratio);
     this.clearGroup(this.live);
     this.dress(sp);
     // The board only redraws when something moves (a placed peg, a mark, the lid), so even the software tier draws it
@@ -358,6 +296,7 @@ class CodebreakerBoard implements CodebreakerBoardView {
       (m as MeshBasicMaterial).map?.dispose();
       m.dispose();
     }
+    this.boardTex?.dispose();
     this.undoLights?.();
     this.host.dispose();
   }

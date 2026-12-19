@@ -64,9 +64,31 @@ practice grade (the solver's line, a try every 3 s), that both graders agree, an
 
 The board is the mockup's brass plate in a walnut case, drawn in three.js (`src/lib/three/games/codebreaker3d.ts`,
 behind `codebreakerBoardGate.ts`; `THREE_PUZZLE_GAMES`) with a 2D canvas fallback (`src/puzzles/codebreakerScene.ts`)
-that draws the same picture (`codebreakerBoardTypes.ts`). As asked, the brass's hot spot is toned down: the plate is
-an even satin brass (a sheen of at most 10 %), so the empty rows' pits and the lit row number read. Every peg colour
-also carries a glyph (circle, square, triangle, diamond, star, plus, hexagon, cross) for colour-blind players.
+that draws the same picture (`codebreakerBoardTypes.ts`). Every peg colour also carries a glyph (circle, square,
+triangle, diamond, star, plus, hexagon, cross) for colour-blind players.
+
+After Joe's review of #773 ("polished brass with real light on it … glass pegs with depth, shine and a shadow"):
+
+- **The light is painted in.** One painter (`codebreakerScene.ts`) draws the polished brass (a warm hot spot at the
+  upper left falling off to darker edges, brushed grain, bevelled metal edges, the hinge bar) and the glass pegs (a gold
+  rim lit at its upper left, a dark seat, deep glass lighter where the light passes through, the white shape, a crescent
+  of shine, a bright point, the window's reflection and a soft shadow on the brass). The 3D view lays that painting on
+  its shapes unlit: the brass is a texture on the board (it carries the pegs' shadows), each peg is a glass dome whose
+  top is the painted peg seen from above, beads are small gold domes, and the lid swings on its hinge. So a phone's GPU,
+  the software light tier (no specular) and the 2D fallback all show the same metal and glass.
+- **The hot spot stays toned down** (Joe's sign-off note): it peaks at a warm cream at 42 % over the brass
+  (`HOT_SPOT`), never white, the empty holes are dark wells with a lit far lip, and the row numbers are dark ink with a
+  light lip (the lit row's number keeps a cream glow inside the row's light outline).
+- **The peg colours** are the mockup render's deep glass (`CB_PEG_ART`, sampled from its `peg-<i>.webp`).
+- **The finish:** the board's own edge, gold round a win and red round a loss; the in-world result pill ("Cracked on
+  try 5 · level with par +196", "Out of tries · the code was under the lid +38"). The pill's figure is the server's
+  stored score from the verdict (`BoardFinishContext.score`, new and optional); at the buzzer, before any verdict, the
+  pill shows no figure ("Out of time · the code stays locked"). Out of tries now plays the board's loss as the wrong
+  verdict lands (`BoardFinishHandlers.lossOnVerdict`, new); before, only the buzzer played it.
+- **Check is lit gold** (the design system's gold button) once the row is full, grey until then.
+- **A layout fix:** the shared arena cap (`.game-column [data-game-arena] { max-height: 100cqw }`) had held the board's
+  box square while the canvas drew it taller, so the frame centred a board shorter than the one drawn; the board's box
+  is now its drawn size.
 
 ## Name clash
 
@@ -75,13 +97,25 @@ title is left as it is; Codebreaker's own challenges are "Lock picked" and "By t
 
 ## Differences from the signed mockup
 
-Listed in the PR with each sheet. In short:
+Sheets: `screenshots/new-games-dec-2026/codebreaker/build/` (each state at 375×667 and 390×844, the 3D board; the
+`-2d` files are the 2D fallback for Play 2, a full row, the win and the loss). Every remaining difference:
 
-- The header and goal strip are main's current frame, not #760's (not merged yet): no "Best" figure or level chip in
-  the header, the figure reads "2 tries … par 5" on one row, and the goal is "Crack the code before tries run out".
-- The finish toast, the coloured board ring and "See the answer" are the shared frame's; the sheets hold the grade, so
-  they are not in the pictures.
-- Check is greyed until the row is full; Clear is the design system's secondary button (teal outline), not navy.
-- Par is 4 / 5 / 7 / 8 (proved) rather than 3 / 5 / 6 / 7.
-- On the answer screen the board is the shared reveal's fitted size (it scales to fit below the score hero), smaller
-  than the mockup's.
+1. Header and goal strip: main's current frame, not #760's (not merged): no "Best" figure or level chip, the figure
+   reads "2 tries … par 5" on one row, the goal is "Crack the code before tries run out".
+2. The hot spot is toned down as Joe asked: the brass peaks at a warm cream, not the mockup render's near-white glare,
+   and the light falls off more evenly (no bright pool at the foot of the board).
+3. The brass is painted, not the mockup's Blender render: its grain is finer and more regular, and the plate has no
+   reflections of the room.
+4. The pegs are a little smaller in their rows than the mockup's (the layout Joe passed), so the glyphs are smaller.
+5. The padlock is a lit steel padlock, not the mockup's outlined black icon.
+6. The current row's outline is a cream light line; the mockup's is white. The winning row's is gold (the mockup's is
+   white).
+7. The win edge is gold, as Joe's review asks; the mockup's is teal.
+8. Check is grey until the row is full and gold once it is (Joe's review); the mockup draws it gold with the row
+   unfilled. Clear is the design system's secondary button (teal outline), not navy.
+9. The sheets hold the grade, so "See the answer" and the shared reveal's toast are not in the win and loss pictures
+   (the tray stays, dimmed).
+10. The win picture's numbers: the build's line cracks on try 4 ("1 under par"), the mockup's on try 5 ("level with
+    par"); the pill's figure in the sheets is the harness's verdict, +196 / +38, as the mockup's.
+11. Par is 4 / 5 / 7 / 8 (proved) rather than 3 / 5 / 6 / 7.
+12. On the answer screen the board is the shared reveal's fitted size, smaller than the mockup's.
