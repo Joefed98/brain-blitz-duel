@@ -63,6 +63,7 @@ import { PUCKRUSH_REV_DEALT, PR_STD_SPEC, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC, VG_BAND_CURVE } from "./vertigo";
 import { ALLEYROLL_REV_COMEBACK, AR3_BAND_CURVE, AR3_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC } from "./swerve2";
+import { GOLDRUSH_REV, GOLDRUSH_STD_SPEC } from "./goldrush";
 import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
@@ -277,6 +278,8 @@ export const LIVE_BANDS = {
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): born on the arcade standard (the unstamped lane runner had no band).
   // swerveRev 3 (19 Dec 2026, the busy field) is the dealt stamp; its parts and curve are rev 2's.
   swerve: { field: "swerveRev", rev: SWERVE_REV_LATEST, curve: SV_BAND_CURVE, std: SV_STD_SPEC, born: true },
+  // Gold Rush (Retro, Dec 2026): born on the arcade scoring standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
+  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV, curve: stdCoreCurve(GOLDRUSH_STD_SPEC), std: GOLDRUSH_STD_SPEC, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
   // shooter was born on the arcade scoring standard at bastionRev 2 (the original Bastion, unstamped, never had a score band).
   // bastionRev 4 (15 Nov 2026, the difficulty levels): a gentler game at Easy, Normal and Hard (bastionRev 3's game is

@@ -155,7 +155,8 @@ export type PuzzleType =
   | "codebreaker"
   | "codebreaker"
   | "blueprint"
-  | "untangle";
+  | "untangle"
+  | "goldrush";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -621,7 +622,8 @@ export type PuzzleData =
   | ChargebankPuzzleData
   | CircuitPuzzleData
   | PuckRushPuzzleData
-  | VertigoPuzzleData;
+  | VertigoPuzzleData
+  | GoldrushPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -3675,6 +3677,20 @@ export interface SlipstreamPuzzleData {
   type: "slipstream";
   seed: number;
   slipstreamRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+/**
+ * Gold Rush (Retro, Dec 2026; docs/arcade-standard/goldrush.md): a seeded three-depth dig on the arcade standard. The
+ * seed is one of the level's proved deal seeds (goldrushDeal.server.ts); the server replays the move log on it.
+ */
+/** Gold Rush's round clock: the 90 s run + 3 s. */
+export const GOLDRUSH_TIME_MS = 93_000;
+
+export interface GoldrushPuzzleData {
+  type: "goldrush";
+  seed: number;
+  goldrushRev: 1;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

@@ -152,6 +152,8 @@ const RAISED: PuzzleType[] = [
   "untangle",
   // Swerve swerveRev 2 (18 Dec 2026, docs/arcade-standard/swerve.md): the comeback's rock field, born on the standard.
   "swerve",
+  // Gold Rush (18 Dec 2026, docs/arcade-standard/goldrush.md): the seeded dig, born on the standard.
+  "goldrush",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

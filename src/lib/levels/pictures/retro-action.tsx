@@ -16,6 +16,7 @@ import { BeatPicture, beatWords } from "./retro-action/beat";
 import { BlockfallPicture, blockfallWords } from "./retro-action/blockfall";
 import { BurstPicture, burstWords } from "./retro-action/burst";
 import { CrossPicture, crossWords } from "./retro-action/cross";
+import { GoldrushPicture, goldrushWords } from "./retro-action/goldrush";
 import { HoverPicture, hoverWords } from "./retro-action/hover";
 import { OrbitPicture, orbitWords } from "./retro-action/orbit";
 import { RallyPicture, rallyWords } from "./retro-action/rally";
@@ -44,6 +45,7 @@ export const LEVER_PICTURES: Partial<Record<string, RetroActionPictureEntry>> = 
   blockfall: { Picture: BlockfallPicture, words: blockfallWords },
   burst: { Picture: BurstPicture, words: burstWords },
   cross: { Picture: CrossPicture, words: crossWords },
+  goldrush: { Picture: GoldrushPicture, words: goldrushWords },
   hover: { Picture: HoverPicture, words: hoverWords },
   orbit: { Picture: OrbitPicture, words: orbitWords },
   rally: { Picture: RallyPicture, words: rallyWords },

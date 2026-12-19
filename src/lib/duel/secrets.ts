@@ -99,6 +99,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   slipstream: [],
   puckrush: [],
   vertigo: [],
+  // Gold Rush: the seed lays out the caves; every run is replayed on the server.
+  goldrush: [],
   rally: [],
   steady: [],
   slice: [],

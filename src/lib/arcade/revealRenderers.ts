@@ -137,6 +137,8 @@ import { replayPuckRushRun } from "@/lib/duel/puckrush";
 import { puckRushRevealArt } from "./puckrush.renderer";
 import { replayVertigoRun } from "@/lib/duel/vertigo";
 import { vertigoRevealArt } from "./vertigo.renderer";
+import { goldrushDealOf, replayGoldrushRun } from "@/lib/duel/goldrush";
+import { GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushArtGame, goldrushRevealArt } from "./goldrush.renderer";
 import { blockfallArt, BF_WORLD_H, BF_WORLD_W } from "./blockfall.renderer";
 import { alleyRollArt, AR_WORLD_H, AR_WORLD_W } from "./alleyroll.renderer";
 import { drawCurling } from "./curling.renderer";
@@ -347,6 +349,11 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     const d = downhillDealOf(p);
     return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
   }),
+  // Gold Rush (Dec 2026): the last cave as a map, lit, the route walked in gold (the demo draws the last frame of play).
+  goldrush: simple(GOLD, GOLDRUSH_WORLD_W, GOLDRUSH_WORLD_H, goldrushArtGame(), (p, a) => {
+    const d = goldrushDealOf(p);
+    return replayGoldrushRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+  }, undefined, goldrushRevealArt),
   curling: simple("#E8C35A", CURLING_W, CURLING_H, { draw: (ctx, s: CurlingState) => drawCurling(ctx, s, null) }, (p, a) => replayCurlingRun(seedOf(p), a, p.type === "curling" ? p.curlRev : undefined, p.type === "curling" ? p.level : undefined), undefined, undefined, (p) => curlingWorldHFor(p.type === "curling" ? p.curlRev : undefined)),
   pool: simple("#3FA672", POOL_W, POOL_H, { draw: (ctx, s: PoolState) => drawPool(ctx, s, null) }, (p, a) => replayPoolRun(seedOf(p), a, p.type === "pool" ? p.poolRev : undefined, (p as { level?: unknown }).level)),
   pinball: simple("#FF4DFF", PIN_WORLD_W, PIN_WORLD_H, { draw: drawPinballAny }, (p, a) => replayPinballRun(seedOf(p), a, p.type === "pinball" ? p.pinRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => pinballWorldHFor(p.type === "pinball" ? p.pinRev : undefined)),

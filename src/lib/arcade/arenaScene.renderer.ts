@@ -117,6 +117,8 @@ export const ARENA_SCENE_GAMES = [
   "puckrush",
   // Vertigo (18 Dec 2026): the dusk sky and the sea of cloud run on past the course (vertigoScene.renderer.ts).
   "vertigo",
+  // Gold Rush (Dec 2026): the bedrock and the night run on past the cave (goldrush.renderer.ts).
+  "goldrush",
 ] as const;
 
 /**

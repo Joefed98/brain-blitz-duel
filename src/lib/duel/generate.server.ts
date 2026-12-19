@@ -10,6 +10,7 @@ import { generateStorm } from "./storm.server";
 import { generateChargebank } from "./chargebankDeal.server";
 import { generateCircuit } from "./circuit.server";
 import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
+import { generateGoldrush } from "./goldrush.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -479,6 +480,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "circuit") return generateCircuit(gameSeed("circuit", context), context.level ?? "normal");
   if (type === "puckrush") return generatePuckRush();
   if (type === "alleyroll") return generateAlleyRoll(context.level);
+  // Gold Rush (Retro, Dec 2026): a seed from the level's proved deal (goldrushDeal.server.ts), each proved at 200.
+  if (type === "goldrush") return generateGoldrush(gameSeed(type, context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

@@ -112,6 +112,7 @@ import { decodeChargebankRun, replayChargebankRun } from "./chargebank";
 import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
+import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -2099,6 +2100,41 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeDownhillRun(answer).events.length,
         claimedScore: decodeDownhillRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Gold Rush (Retro, Dec 2026, goldrushRev 1): the move log replayed on the stored seed and level.
+    case "goldrush": {
+      const replayStart = performance.now();
+      const run = replayGoldrushRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.escaped;
+      correctCount = run.gemsOut;
+      score = run.score;
+      extraDetail = {
+        goldrushRev: puzzle.goldrushRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        escaped: run.escaped,
+        why: run.why,
+        gemsOut: run.gemsOut,
+        valueOut: run.valueOut,
+        fullValue: run.fullValue,
+        pack: run.pack,
+        reached: run.reached,
+        lives: run.lives,
+        lampLeft: run.lampLeft,
+        propsUsed: run.propsUsed,
+        blasts: run.blasts,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeGoldrushRun(answer).events.length,
+        claimedScore: decodeGoldrushRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

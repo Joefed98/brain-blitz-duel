@@ -154,6 +154,7 @@ import {
   CIRCUIT_TIME_MS,
   PUCKRUSH_TIME_MS,
   VERTIGO_TIME_MS,
+  GOLDRUSH_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -202,6 +203,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   slipstream: SLIPSTREAM_TIME_MS,
   puckrush: PUCKRUSH_TIME_MS,
   vertigo: VERTIGO_TIME_MS,
+  goldrush: GOLDRUSH_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1427,6 +1429,16 @@ const vertigoSummary: SummaryBuilder = (result) => {
     detail: [`${n("hops")} hops, ${n("boosts")} boosts`],
   };
 };
+/** Gold Rush (Dec 2026): the gems carried out and how the run ended, as the grader stored them. */
+const goldrushSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const why = n("why");
+  const how = result.extra?.["escaped"] ? `Climbed out from depth ${n("reached")}` : why === 1 ? "Crushed by a rock" : why === 3 ? "The lamp went out" : why === 2 ? "Out of lives" : "Out of time";
+  return {
+    summary: result.extra?.["escaped"] ? `${n("gemsOut")} gems out (${n("valueOut")} of ${n("fullValue")})` : `A pack of ${n("pack")} lost`,
+    detail: [how, `${n("lives")} of 3 lives kept`],
+  };
+};
 
 /** Sports (30 Oct 2026): what each part of the arcade standard paid, as the grader stored it. */
 const partsLine = (result: RoundResultRow, keys: [string, string][]): string =>
@@ -2221,6 +2233,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   slipstream: slipstreamSummary,
   puckrush: puckRushSummary,
   vertigo: vertigoSummary,
+  goldrush: goldrushSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2358,6 +2371,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   slipstream: () => null,
   puckrush: () => null,
   vertigo: () => null,
+  goldrush: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,

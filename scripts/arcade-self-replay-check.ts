@@ -228,6 +228,8 @@ import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
 import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream";
 import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
+import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
+import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
@@ -1561,6 +1563,9 @@ const GAMES: Game[] = [
   { key: "swerve/comeback", game: swerveGame2("expert"), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "expert") },
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765): the busy field, the stamp rooms deal now (Hard: canyons and clusters too).
   { key: "swerve/field", game: swerveGame2("hard", SWERVE_REV_FIELD), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "hard", SWERVE_REV_FIELD) },
+  // Gold Rush goldrushRev 1 (Retro, Dec 2026): move, release, tool and choice logs on random seeds at Normal, then Expert.
+  { key: "goldrush", game: goldrushGameFor(), checkpoint: goldrushCheckpoint, mode: "events", rate: 20, encode: encodeGoldrushRun, replay: (seed: number, raw: string) => replayGoldrushRun(seed, raw, null) },
+  { key: "goldrush/expert", game: goldrushGameFor("expert"), checkpoint: goldrushCheckpoint, mode: "events", rate: 20, encode: encodeGoldrushRun, replay: (seed: number, raw: string) => replayGoldrushRun(seed, raw, "expert") },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

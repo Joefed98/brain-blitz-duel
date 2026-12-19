@@ -1340,3 +1340,18 @@ applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`)
   Smaller rocks (big 16, small 9, iron 13 to 17, walls 20) and 7 to 10 decoys a wave, at most one in four iron, so the
   view holds twenty to thirty rocks like the gallery's belt; rev 2's waves, rules and parts. Proved deal
   `swerveDealV3.server.ts` (260 of 260 at every level); rev 2 (never dealt) keeps its field, deal and replay.
+## Gold Rush (Retro, Dec 2026): `goldrushRev` 1
+
+**Gold Rush** (`goldrush`) is a Retro arcade game built to the signed round-3 mockup (#752): dig through three seeded
+caves for gems under falling rocks and beetles, by a lamp that runs down, with Prop × 2 and TNT × 1 a depth, and climb
+out with the pack. Its stamp is `goldrushRev` 1, the first it was dealt on. It scores on the arcade standard (Gems out
+120, Escape 40, Lives 25, Depth 15 = 200; `docs/arcade-standard/goldrush.md`) at Easy, Normal, Hard and Expert; every
+dealt seed (120 a level, `src/lib/duel/goldrushDeal.server.ts`) is proved to reach exactly 200 through
+`replayGoldrushRun` (goldrush-check). Input: kind 10, `a` 0 … 8 (release, four directions, prop, TNT, exit, hatch).
+
+Look pass after Joe's review of #771 (19 Dec 2026, display only, no sim change): the world is 390 × 610 (the arena box
+of a 390 × 844 screen) so the live cave runs to the controls; warm lamp-lit soil and a wider lamp; scenery gold ore in
+about one dirt cell in six (`goldrushOreSpot`, scores nothing; goldrush-check holds it in dealt dirt, inside its cell);
+the gems drawn over the light with a halo; LOOSE, BOOM and OUT tags; the finishes as the mockup's slim pill. Narrower
+boxes (375 × 667, home-screen apps) show the same world narrower with the cave's rock walls beside it.
+

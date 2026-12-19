@@ -66,6 +66,7 @@ import { chargebankPuzzle } from "@/puzzles/chargebank";
 import { circuitPuzzle } from "@/puzzles/circuit";
 import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
+import { goldrushPuzzle } from "@/puzzles/goldrush";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { downhillPuzzle } from "@/puzzles/downhill";
@@ -253,6 +254,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   downhill: downhillPuzzle,
   // Slipstream (Sports, Dec 2026): short-track cycling born on the arcade standard (docs/arcade-standard/slipstream.md).
   slipstream: slipstreamPuzzle,
+  // Gold Rush (Retro, Dec 2026): a seeded dig born on the arcade standard (docs/arcade-standard/goldrush.md).
+  goldrush: goldrushPuzzle,
   numpyramid: numberPyramidPuzzle,
   dig: digPuzzle,
   trail: trailPuzzle,

@@ -43,6 +43,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   flow: ["#653C90", "#452962", "#1C1128"],
   freecell: ["#1B5095", "#123665", "#08162A"],
   freekick: ["#115D1B", "#0B3E12", "#051A08"],
+  goldrush: ["#912C2C", "#631E1E", "#290C0C"],
   golfsol: ["#912C2C", "#631E1E", "#290C0C"],
   gravity: ["#653C90", "#452962", "#1C1128"],
   homerun: ["#2047B2", "#163079", "#091432"],

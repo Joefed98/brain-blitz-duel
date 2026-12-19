@@ -72,6 +72,7 @@ export const MOODS: readonly Mood[] = [
       "storm",
       "chargebank",
       "vertigo",
+      "goldrush",
     ],
   },
   {

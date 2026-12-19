@@ -296,6 +296,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   puckrush: { fill: "#FFD98A", outline: "#06122A" },
   // Swerve (swerveRev 2, the rock field): the shards' teal on deep space.
   swerve: { fill: "#6FFFE6", outline: "#0A0620" },
+  // Gold Rush (Dec 2026): nugget gold on the cave's dark.
+  goldrush: { fill: "#FFD84A", outline: "#0A0610" },
 };
 
 /**

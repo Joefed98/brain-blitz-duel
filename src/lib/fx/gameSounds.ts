@@ -98,6 +98,7 @@ import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
 import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import type { SvState } from "@/lib/arcade/swerve2";
+import type { GoldrushState } from "@/lib/arcade/goldrush";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
 let quiet: ReadonlySet<string> = new Set();
@@ -3090,5 +3091,44 @@ export function swerve2Sounds(): GameSounds<SvState> {
       prev = state;
     },
     stop: () => {},
+  };
+}
+
+/**
+ * Gold Rush (Retro, Dec 2026): a dig, a gem into the pack, a rock starting to shake and landing, a prop going in, the TNT,
+ * a beetle's bite, the way down to the next depth, and the finish (out by the ladder, or crushed / the lamp out). Every
+ * slot plays a library stand-in until Joe's recordings (manifest.ts "Gold Rush").
+ */
+export function goldrushSounds(): GameSounds<GoldrushState> {
+  let prev: GoldrushState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("goldrush", state);
+      const shaking = running && !state.ended && state.rocks.some((r) => r.st === 1);
+      loopCue("goldrush.rumble", shaking, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        for (const p of state.pops) {
+          if (p.t <= prev.tick) continue;
+          // Haptics: a gem succeeds, a rock landing or a blast knocks, a beetle's bite errs.
+          if (p.k === 1) { effectCue("goldrush.gem", 60); feel("success"); }
+          else if (p.k === 2) effectCue("goldrush.dig", 90);
+          else if (p.k === 3) { effectCue("goldrush.rockLand", 120); feel("impact"); }
+          else if (p.k === 4) effectCue("goldrush.prop");
+          else if (p.k === 5) { effectCue("goldrush.tnt"); feel("impact"); }
+          else if (p.k === 6) { effectCue("goldrush.hurt", 200); feel("error"); }
+          else if (p.k === 8) effectCue("goldrush.deeper");
+          else if (p.k === 11) effectCue("goldrush.wobble", 300);
+        }
+        if (state.ended && !prev.ended) {
+          if (state.ended === 1) { effectCue("goldrush.escape"); feel("celebrate"); }
+          else { effectCue(state.why === 1 ? "goldrush.crush" : "goldrush.lampOut"); feel("error"); }
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("goldrush.rumble", false);
+      prev = null;
+    },
   };
 }

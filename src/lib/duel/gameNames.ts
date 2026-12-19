@@ -41,6 +41,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   clayshoot: "Pull!",
   downhill: "Downhill",
   slipstream: "Slipstream",
+  goldrush: "Gold Rush",
   flood: "Colour Flood",
   countup: "Tally",
   cross: "Spacewalk",

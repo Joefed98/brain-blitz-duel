@@ -179,6 +179,10 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "vertigo", field: "vertigoRev", rev: 1, batch: "Action" },
   // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): the turning ring, called cups, banks; four parts.
   { type: "alleyroll", field: "alleyRollRev", rev: 3, batch: "Sports" },
+  // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
+  { type: "goldrush", field: "goldrushRev", rev: 1, batch: "Retro" },
+  // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
+  { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Ricochet (1 Nov 2026): the ninja wall-climb, back from retirement and born on the standard at ricoRev 2; Moon Climb
   // (Ricochet's id) deals ricoRev 3 since 3 Nov 2026 (sky lanterns, mid-ledges, flow; no coins or gold lanterns).
   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine

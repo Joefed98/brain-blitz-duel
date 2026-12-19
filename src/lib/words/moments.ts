@@ -81,6 +81,7 @@ export const PERFECT_MOMENTS = {
   storm: { name: "Untouched", kept: true },
   chargebank: { name: "Clutch", kept: true },
   circuit: { name: "Still live", kept: false },
+  goldrush: { name: "Braced", kept: false },
   rally: { name: "Spin return", kept: false },
   beat: { name: "Perfect", kept: true },
   snake: { name: "Warp", kept: false },
