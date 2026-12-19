@@ -29,6 +29,13 @@
   flex: none;
   font-family: var(--jz-font);
 }
+/* The board's box is its drawn size (X.bw × X.bh, taller than wide): not the shared arena's square cap (styles.css
+   `.game-column [data-game-arena]`, max-height 100cqw), which left the canvas hanging out of a shorter box, so the frame
+   measured and centred a board shorter than the one drawn. */
+.game-column .cb-board[data-game-arena] {
+  flex: none;
+  max-height: none;
+}
 .cb-canvas {
   position: absolute;
   inset: 0;
@@ -39,7 +46,8 @@
 .cb-canvas[hidden] {
   display: none;
 }
-/* The engraved row numbers: dark in the brass; the lit row's number in ink on its teal inlay (gold on the win). */
+/* The engraved row numbers: dark in the brass; the lit row's number in ink with a cream glow inside its light outline
+   (gold on the win), so it reads under the brass's hot spot. */
 .cb-rownum {
   position: absolute;
   transform: translateY(-50%);
@@ -47,14 +55,14 @@
   font-size: var(--cb-fs);
   font-weight: 700;
   line-height: 1;
-  color: var(--jz-brass-3);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--jz-brass-1) 45%, transparent);
+  color: var(--jz-ink-gold);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--jz-brass-1) 55%, transparent);
   pointer-events: none;
 }
 .cb-rownum[data-lit] {
   font-weight: 900;
   color: var(--jz-on-gold);
-  text-shadow: 0 0 6px color-mix(in srgb, var(--jz-game-teal) 80%, transparent);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--jz-brass-1) 90%, transparent);
 }
 .cb-rownum[data-lit="win"] {
   text-shadow: 0 0 6px color-mix(in srgb, var(--jz-game-gold) 90%, transparent);
@@ -207,4 +215,93 @@
   display: flex;
   justify-content: center;
   width: 100%;
+}
+
+/* The finish (Joe's review of PR 773): the board's own edge, gold round a win and red round a loss, and the result pill
+   over the board ("Cracked on try 5 / level with par +196"; "Out of tries / the code was under the lid +38"). The pill
+   is part of the world, dark glass on the brass in every theme. Its figure is the server's stored score from the verdict. */
+.cb-board[data-cb-edge]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--jz-radius-lg);
+  pointer-events: none;
+}
+.cb-board[data-cb-edge="win"]::after {
+  box-shadow:
+    0 0 0 3px var(--jz-gold),
+    0 0 26px 6px color-mix(in srgb, var(--jz-game-gold) 55%, transparent);
+}
+.cb-board[data-cb-edge="loss"]::after {
+  box-shadow:
+    0 0 0 3px var(--jz-loss),
+    0 0 18px 3px color-mix(in srgb, var(--jz-loss) 45%, transparent);
+}
+.cb-result {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+  width: calc(100% - 2 * var(--jz-space-24));
+  max-width: 320px;
+  box-sizing: border-box;
+  padding: var(--jz-space-8) var(--jz-space-16) var(--jz-space-8) var(--jz-space-12);
+  border: 1px solid color-mix(in srgb, var(--jz-game-teal) 55%, transparent);
+  border-radius: var(--jz-radius-md);
+  background: color-mix(in srgb, var(--jz-on-gold) 86%, transparent);
+  box-shadow: 0 8px 22px -6px color-mix(in srgb, var(--jz-on-gold) 90%, transparent);
+  color: var(--jz-text);
+  pointer-events: none;
+}
+.cb-result[data-cb-result="loss"] {
+  border-color: color-mix(in srgb, var(--jz-loss) 60%, transparent);
+}
+.cb-result-badge {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jz-win);
+}
+.cb-result[data-cb-result="loss"] .cb-result-badge {
+  background: var(--jz-loss);
+}
+.cb-result-badge svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--jz-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cb-result-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.cb-result-words b {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--jz-text);
+}
+.cb-result-words small {
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--jz-text) 72%, transparent);
+}
+.cb-result-score {
+  flex: none;
+  font-size: 28px;
+  font-weight: 900;
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--jz-gold);
 }

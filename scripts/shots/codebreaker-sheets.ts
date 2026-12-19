@@ -54,6 +54,7 @@ const SHOTS: Shot[] = [
   { state: "start", label: "Start: Normal, nothing tried", level: "normal" },
   { state: "play-a", label: "Play 1: two tries in, the third row half filled", level: "normal" },
   { state: "play-b", label: "Play 2: tries in, tray notes struck and ticked", level: "normal" },
+  { state: "full", label: "A full row: Check lit gold (beside the mockup's Play 2)", level: "normal" },
   { state: "win", label: "Win: cracked, the finish", level: "normal" },
   { state: "loss", label: "Loss: out of tries (practice: the lid forced open)", level: "normal" },
   { state: "reveal", label: "The answer", level: "normal" },
@@ -203,13 +204,16 @@ async function now(shot: Shot, w: number, h: number, file: string): Promise<{ th
       await longPress(page, tick);
       await longPress(page, tick);
       await row(page, [tick, tick], false);
+    } else if (shot.state === "full") {
+      for (const g of line.slice(0, Math.min(line.length - 1, 4))) await row(page, g);
+      await row(page, line[line.length - 1]!, false);
     } else if (shot.state === "win") {
       for (const g of line) await row(page, g);
-      await page.evaluate(() => (window as unknown as { __duelzBoardFinish?: (k: string, t: string) => number }).__duelzBoardFinish?.("win", "codebreaker"));
+      await page.evaluate(() => (window as unknown as { __duelzBoardFinish?: (k: string, t: string, o: { score: number }) => number }).__duelzBoardFinish?.("win", "codebreaker", { score: 196 }));
       await page.waitForTimeout(1600);
     } else if (shot.state === "loss") {
       for (let k = 0; k < puzzle.tries; k++) await row(page, k < 4 && line[k] && line[k]!.join("") !== puzzle.code!.join("") ? line[k]! : wrongRow(puzzle, k));
-      await page.evaluate(() => (window as unknown as { __duelzBoardFinish?: (k: string, t: string) => number }).__duelzBoardFinish?.("loss", "codebreaker"));
+      await page.evaluate(() => (window as unknown as { __duelzBoardFinish?: (k: string, t: string, o: { score: number }) => number }).__duelzBoardFinish?.("loss", "codebreaker", { score: 38 }));
       await page.waitForTimeout(1300);
     } else if (reveal) {
       for (const g of line) await row(page, g);
@@ -248,7 +252,7 @@ for (const [w, h] of [[375, 667], [390, 844]] as const) {
   const cells: string[] = [];
   for (const shot of SHOTS) {
     const t = resolve(RAW, `codebreaker-build-${shot.state}-${w}x${h}${flat ? "-2d" : ""}.png`);
-    const m = resolve(MOCK, `codebreaker-${shot.state}-${w}x${h}.png`);
+    const m = resolve(MOCK, `codebreaker-${shot.state === "full" ? "play-b" : shot.state}-${w}x${h}.png`);
     let threeD = false;
     try {
       threeD = (await now(shot, w, h, t)).threeD;

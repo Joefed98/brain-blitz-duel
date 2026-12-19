@@ -67,16 +67,20 @@ export interface CodebreakerBoardModule {
   create(canvas: HTMLCanvasElement, onLost: () => void): CodebreakerBoardView | null;
 }
 
-/** The pegs' glass colours and their etched shapes (colour is never the only signal). Game art, never page chrome. */
+/**
+ * The pegs' glass colours and their etched shapes (colour is never the only signal). Game art, never page chrome. The bases
+ * are the signed mockup's rendered glass (docs/mockups/new-games-dec-2026/assets/3d/codebreaker/peg-<i>.webp, Joe's review
+ * of PR 773): deep, saturated glass, `hi` its lit side and `lo` its shade.
+ */
 export const CB_PEG_ART: readonly { base: string; hi: string; lo: string; glyph: CbGlyph; name: string }[] = [
-  { base: "#e8425a", hi: "#ff9aa8", lo: "#9c1d35", glyph: "circle", name: "red" }, // design-lint-ignore: game art (glass peg)
-  { base: "#3a7bea", hi: "#9cc0ff", lo: "#1b459f", glyph: "square", name: "blue" }, // design-lint-ignore: game art (glass peg)
-  { base: "#f5cf3a", hi: "#fff2a6", lo: "#b58b0c", glyph: "triangle", name: "yellow" }, // design-lint-ignore: game art (glass peg)
-  { base: "#33c27a", hi: "#9cf5c4", lo: "#16794a", glyph: "diamond", name: "green" }, // design-lint-ignore: game art (glass peg)
-  { base: "#9b5de5", hi: "#d4b0ff", lo: "#5e2fb0", glyph: "star", name: "purple" }, // design-lint-ignore: game art (glass peg)
-  { base: "#f38a2b", hi: "#ffcb94", lo: "#a8520c", glyph: "plus", name: "orange" }, // design-lint-ignore: game art (glass peg)
-  { base: "#2ad4e8", hi: "#a6f4ff", lo: "#0f8798", glyph: "hexagon", name: "cyan" }, // design-lint-ignore: game art (glass peg)
-  { base: "#ff6bd6", hi: "#ffb8ee", lo: "#a8268a", glyph: "cross", name: "pink" }, // design-lint-ignore: game art (glass peg)
+  { base: "#a3071a", hi: "#e0485a", lo: "#5c0410", glyph: "circle", name: "red" }, // design-lint-ignore: game art (glass peg)
+  { base: "#045096", hi: "#3d8ad6", lo: "#022c58", glyph: "square", name: "blue" }, // design-lint-ignore: game art (glass peg)
+  { base: "#aa8400", hi: "#e8c23a", lo: "#604a00", glyph: "triangle", name: "yellow" }, // design-lint-ignore: game art (glass peg)
+  { base: "#017d3e", hi: "#34b872", lo: "#00461f", glyph: "diamond", name: "green" }, // design-lint-ignore: game art (glass peg)
+  { base: "#5d3d95", hi: "#9373cf", lo: "#331e58", glyph: "star", name: "purple" }, // design-lint-ignore: game art (glass peg)
+  { base: "#a85101", hi: "#e8893a", lo: "#5e2c00", glyph: "plus", name: "orange" }, // design-lint-ignore: game art (glass peg)
+  { base: "#078e97", hi: "#3fcad2", lo: "#034e53", glyph: "hexagon", name: "cyan" }, // design-lint-ignore: game art (glass peg)
+  { base: "#b24887", hi: "#e57fbe", lo: "#66234b", glyph: "cross", name: "pink" }, // design-lint-ignore: game art (glass peg)
 ];
 
 export type CbGlyph = "circle" | "square" | "triangle" | "diamond" | "star" | "plus" | "hexagon" | "cross";
