@@ -298,7 +298,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // (reveal B, frame 06), 390 × 600; an older round draws its own lanes' final frame (390 × 560), as its sim left it.
   swerve: simple("#2ED3B7", SWERVE_WORLD_W, SWERVE_WORLD_H,
     { draw: (ctx, state, size) => ((state as unknown as SvState).sv === SV_MARK ? drawSwerveReveal(ctx, state as unknown as SvState, size) : swerveGame.draw(ctx, state as never, size)) },
-    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level) as never) : (replaySwerveRun(seedOf(p), a) as never)),
+    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
     undefined, undefined, (p) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? 600 : SWERVE_WORLD_H)),
   matchup: simple(GOLD, 390, 560, matchupGame, (p, a) => replayMatchupRun(seedOf(p), a, p.type === "matchup" ? p.matchupRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => matchupWorldHFor(p.type === "matchup" ? p.matchupRev : undefined)),
   breaker: {

@@ -12,19 +12,24 @@
  *  5. The art (CLAUDE.md rule 3): the rocks and the ship are drawn at the sim's radii, within 2 px at the ship's plane
  *     (the nearest a rock is ever drawn while it can still touch the ship), in both views.
  *  6. The words: help, the intro line and the keys name the comeback, not the lanes.
+ *
+ * swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field): rooms deal rev 3 from its own proved deal; rev 3's
+ * field is rev 2's waves with smaller rocks and many more decoys (mostly teal); rev 2's deal still proves 200 on rev 2's
+ * field, which the sim deals unchanged for rev 2 rounds.
  */
 import { readFileSync } from "node:fs";
 
 import "../src/lib/duel/wordfallDict.server";
 import {
-  SV_BOX_X, SV_BOX_Y, SV_IRON, SV_LEVELS, SV_LEVEL_NAMES, SV_ROLE_CLUSTER, SV_ROLE_DRIFT, SV_ROLE_WALL, SV_RUN_TICKS,
-  SV_SHIP_R, SV_WALL_R, SWERVE_REV_COMEBACK, SV_BIG_R, SV_IRON_R, SV_SMALL_R, svInit, svSetup, swerveGame2, type SvLevel,
+  SV_BOX_X, SV_BOX_Y, SV_IRON, SV_LEVELS, SV_LEVEL_NAMES, SV_ROLE_CLUSTER, SV_ROLE_DECOY, SV_ROLE_DRIFT, SV_ROLE_WALL, SV_RUN_TICKS,
+  SV_SHIP_R, SV_WALL_R, SWERVE_REV_COMEBACK, SWERVE_REV_FIELD, svField, SV_BIG_R, SV_IRON_R, SV_SMALL_R, svInit, svSetup, swerveGame2, type SvLevel,
 } from "../src/lib/arcade/swerve2";
 import { svCamera, svPx, svScene } from "../src/lib/arcade/swerveLayout";
 import { SV_OUTLINE_MIN, SV_SHIP_TIP_X, SV_SHIP_TIP_Y, svBarHeight } from "../src/lib/arcade/swerve2.renderer";
 import { encodeSwerve2Run, replaySwerve2Run } from "../src/lib/duel/swerve2";
 import { generateSwerve, pinSwervePreComeback } from "../src/lib/duel/arcade.server";
 import { SWERVE_V2_DEAL, swerveDealSeedV2 } from "../src/lib/duel/swerveDealV2.server";
+import { SWERVE_V3_DEAL, swerveDealSeedV3 } from "../src/lib/duel/swerveDealV3.server";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
@@ -45,17 +50,20 @@ function ok(cond: boolean, label: string): void {
 {
   for (const level of SV_LEVEL_NAMES) {
     const p = generateSwerve(level === "normal" ? undefined : level) as { swerveRev?: number; level?: string; seed: number };
-    ok(p.swerveRev === SWERVE_REV_COMEBACK && (level === "normal" ? p.level === undefined : p.level === level), `rooms: ${level} deals swerveRev 2${level === "normal" ? " (no level stamp)" : ` stamped ${level}`}`);
-    ok(SWERVE_V2_DEAL[level].includes(p.seed), `rooms: ${level}'s seed comes from its proved deal`);
+    ok(p.swerveRev === SWERVE_REV_FIELD && (level === "normal" ? p.level === undefined : p.level === level), `rooms: ${level} deals swerveRev 3${level === "normal" ? " (no level stamp)" : ` stamped ${level}`}`);
+    ok(SWERVE_V3_DEAL[level].includes(p.seed), `rooms: ${level}'s seed comes from rev 3's proved deal`);
   }
-  ok(swerveDealSeedV2("hard", 12345) === swerveDealSeedV2("hard", 12345), "rooms: the deal's seed is the room seed's, the same for every player");
+  ok(swerveDealSeedV3("hard", 12345) === swerveDealSeedV3("hard", 12345), "rooms: the deal's seed is the room seed's, the same for every player");
+  ok(swerveDealSeedV2("hard", 12345) === swerveDealSeedV2("hard", 12345), "rooms: rev 2's deal (kept for its rounds) is the room seed's too");
   pinSwervePreComeback(true);
   const before = generateSwerve("hard") as { swerveRev?: number; level?: string };
   pinSwervePreComeback(false);
   ok(before.swerveRev === undefined && before.level === undefined, "rooms: before the comeback's pin, the five-lane runner exactly as before (unstamped, no level)");
-  ok(LIVE_BANDS.swerve?.rev === SWERVE_REV_COMEBACK && LIVE_BANDS.swerve?.std?.rev === SWERVE_REV_COMEBACK, "LIVE_BANDS carries the comeback's stamp and spec");
+  ok(LIVE_BANDS.swerve?.rev === SWERVE_REV_FIELD && LIVE_BANDS.swerve?.std?.rev === SWERVE_REV_FIELD, "LIVE_BANDS carries the dealt stamp (swerveRev 3) and its spec");
   const kept = SV_LEVEL_NAMES.map((l) => SWERVE_V2_DEAL[l].length);
   ok(kept.every((n) => n >= 250), `the proved deal keeps at least 250 of the 260 candidates at every level (${kept.join(" / ")})`);
+  const kept3 = SV_LEVEL_NAMES.map((l) => SWERVE_V3_DEAL[l].length);
+  ok(kept3.every((n) => n >= 250), `rev 3's proved deal keeps at least 250 of the 260 candidates at every level (${kept3.join(" / ")})`);
 }
 
 /* 2. Levels. */
@@ -76,6 +84,26 @@ function ok(cond: boolean, label: string): void {
   ok(SV_LEVELS.easy.lock && !SV_LEVELS.normal.lock && !SV_LEVELS.easy.split && SV_LEVELS.normal.split, "levels: Easy locks on and does not split; Normal splits and does not lock");
   ok(SV_LEVELS.easy.band > SV_LEVELS.normal.band && SV_LEVELS.normal.band > SV_LEVELS.hard.band && SV_LEVELS.hard.band > SV_LEVELS.expert.band, "levels: the near-miss band narrows level by level");
   ok(sample("normal").every((st) => st.rocks.every((k) => Math.abs(k.x) / 256 <= SV_BOX_X + 200 && Math.abs(k.y) / 256 <= SV_BOX_Y + 200)), "levels: every rock is dealt round the flying box");
+  // swerveRev 3's busy field.
+  const sample3 = (level: SvLevel) => Array.from({ length: 30 }, (_, s) => svSetup(s * 7919 + 3, level, SWERVE_REV_FIELD));
+  for (const level of SV_LEVEL_NAMES) {
+    const n2 = sample(level).reduce((n, st) => n + st.rocks.length, 0);
+    const n3 = sample3(level).reduce((n, st) => n + st.rocks.length, 0);
+    ok(n3 >= 2 * n2, `rev 3: ${level} deals at least twice rev 2's rocks (${n3} vs ${n2})`);
+    const perSee = n3 / 30 / (3600 / 120);
+    ok(perSee >= 15, `rev 3: ${level} holds at least 15 rocks in two seconds of field on average (${perSee.toFixed(1)})`);
+    const st3 = sample3(level);
+    const decoys = st3.flatMap((st) => st.rocks.filter((k) => k.role === SV_ROLE_DECOY));
+    const iron = decoys.filter((k) => k.kind === SV_IRON).length;
+    ok(iron * 3 < decoys.length, `rev 3: ${level}'s decoys are mostly teal (${iron} iron of ${decoys.length})`);
+    ok(st3.every((st) => st.rocks.every((k) => k.r <= svField(SWERVE_REV_FIELD).wall)), `rev 3: ${level}'s rocks are no bigger than its walls (${svField(SWERVE_REV_FIELD).wall} u)`);
+    ok(sample3(level).every((st, i) => JSON.stringify(st.waves) === JSON.stringify(sample(level)[i]!.waves)), `rev 3: ${level}'s waves and line are rev 2's`);
+  }
+  const F2 = svField(SWERVE_REV_COMEBACK);
+  const F3 = svField(SWERVE_REV_FIELD);
+  ok(F3.big < F2.big && F3.small < F2.small && F3.iron < F2.iron && F3.wall < F2.wall, "rev 3: every rock kind is smaller than rev 2's");
+  ok(F2.big === SV_BIG_R && F2.small === SV_SMALL_R && F2.iron === SV_IRON_R && F2.wall === SV_WALL_R, "rev 2: its field keeps the comeback's radii");
+  ok(JSON.stringify(svSetup(77, "hard")) === JSON.stringify(svSetup(77, "hard", SWERVE_REV_COMEBACK)) && svInit(77, "hard").rev === SWERVE_REV_COMEBACK, "rev 2: a round with no rev passed is rev 2's, as before");
 }
 
 /* 3. The proved deal. */
@@ -88,6 +116,15 @@ function ok(cond: boolean, label: string): void {
       if (r.score === 200 && !r.flagged) at200 += 1;
     }
     ok(at200 === seeds.length, `deal: ${level}: ${at200} of ${seeds.length} dealt seeds reach 200 through the server's grade, unflagged`);
+  }
+  for (const level of SV_LEVEL_NAMES) {
+    const seeds = FULL ? SWERVE_V3_DEAL[level] : SWERVE_V3_DEAL[level].filter((_, i) => i % 26 === 0);
+    let at200 = 0;
+    for (const seed of seeds) {
+      const r = swerve2ProofRun(level, seed, SWERVE_REV_FIELD);
+      if (r.score === 200 && !r.flagged) at200 += 1;
+    }
+    ok(at200 === seeds.length, `deal: rev 3: ${level}: ${at200} of ${seeds.length} dealt seeds reach 200 through the server's grade, unflagged`);
   }
 }
 
@@ -119,7 +156,7 @@ function ok(cond: boolean, label: string): void {
   for (const [w, h] of [[390, 792], [375, 667], [430, 932]] as const) {
     const cam = svCamera(w, h - svBarHeight(h), 0, 0);
     const pxU = svPx(cam, svScene(0, 0, 0), 1);
-    for (const [name, r] of [["big", SV_BIG_R], ["small", SV_SMALL_R], ["iron", SV_IRON_R], ["wall", SV_WALL_R]] as const) {
+    for (const [name, r] of [["big", SV_BIG_R], ["small", SV_SMALL_R], ["iron", SV_IRON_R], ["wall", SV_WALL_R], ["rev 3 big", svField(SWERVE_REV_FIELD).big], ["rev 3 small", svField(SWERVE_REV_FIELD).small], ["rev 3 iron", svField(SWERVE_REV_FIELD).iron + svField(SWERVE_REV_FIELD).ironSpread - 1], ["rev 3 wall", svField(SWERVE_REV_FIELD).wall]] as const) {
       ok(r * (1 - SV_OUTLINE_MIN) * pxU <= 2, `art: ${w}×${h}: 2D ${name} rock's outline within 2 px of its ${r} u radius at the ship (${(r * (1 - SV_OUTLINE_MIN) * pxU).toFixed(2)} px)`);
       ok(r * (mesh3d - 1) * pxU <= 2 && r * (1 - 0.9922 * mesh3d) * pxU <= 2, `art: ${w}×${h}: 3D ${name} rock's facets within 2 px of its ${r} u radius at the ship`);
     }

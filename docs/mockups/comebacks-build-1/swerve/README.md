@@ -33,15 +33,17 @@ Every other difference:
 3. **Engine glow** (review fix): two engine cores with halos and flickering flames under the wings.
 4. **Ship**: a flatter gold chevron seen more from behind than the gallery's thick wedge; it rides lower or higher in
    frame as the player steers (the play frames catch it to the side).
-5. **Field density**: the build draws the dealt field plus a few far scenery rocks, so the sky is emptier than the
-   gallery's dense belt; large near rocks fill more of the frame.
+5. **Field density** (round 2 review fix, swerveRev 3): the field is the gallery's busy belt, twenty to thirty rocks in
+   view at every level, mostly teal with some iron, smaller than rev 2's (big 16 u, small 9, iron 13 to 17). The
+   gallery's far sky also has many specks of rock beyond the two seconds of field the build draws, and its rocks are
+   lumpier (rule 3 keeps the build's round). A rock passing right beside the ship is still drawn at its true size, so a
+   close one looks large for a moment, as in the gallery's play 2.
 6. **Shards**: small cyan squares at the sim's cloud radius, finer than the gallery's glowing cubes.
 7. **Split tag, bolts and near-miss ring**: shown only on the ticks they happen.
 8. **Easy's lock-on**: "Locked" ring round the whole rock under the sight, where the gallery draws a crosshair beside it.
-9. **Hard**: the canyon walls are the sim's wall rocks at the box's sides, fewer than the gallery's walls of iron; the
-   level frame catches a stretch without them.
+9. **Hard**: the canyon walls are the sim's wall rocks (20 u) at the box's sides, fewer and smaller than the gallery's
+   walls of iron; the level frame catches a stretch without them.
 10. **Expert**: the storm tints the sky and streaks it with debris lines; the gallery's sky is brown throughout. The
     "Drifting" tag and arrow show on drifting rocks.
-11. **Start**: the build's idle run shows the "Shield lost" tag (the idle ship takes a hit); the gallery's start is
-    before any rock arrives.
+11. **Start**: the build's start frame is an idle run's first second, the field already arriving round the coach card.
 12. **Fire button**: round red ring, the gold "Lance" tile when full, "Round over" at the end, as signed.

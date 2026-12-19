@@ -172,7 +172,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
   { type: "ricochet", field: "ricoRev", rev: 8, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field, born on the standard; four parts.
-  { type: "swerve", field: "swerveRev", rev: 2, batch: "Action" },
+  // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
+  { type: "swerve", field: "swerveRev", rev: 3, batch: "Action" },
 ];
 
 /**

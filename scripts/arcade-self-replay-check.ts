@@ -247,7 +247,7 @@ import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/ar
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
 import { flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
-import { svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
+import { SWERVE_REV_FIELD, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
@@ -1458,6 +1458,8 @@ const GAMES: Game[] = [
   { key: "bullseye/comeback", game: flightGame("expert"), checkpoint: fpCheckpoint, mode: "events", rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, "expert") },
   // Swerve's comeback (swerveRev 2, Expert: drifters, clusters and the storm), appended last.
   { key: "swerve/comeback", game: swerveGame2("expert"), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "expert") },
+  // swerveRev 3 (19 Dec 2026, Joe's review of PR 765): the busy field, the stamp rooms deal now (Hard: canyons and clusters too).
+  { key: "swerve/field", game: swerveGame2("hard", SWERVE_REV_FIELD), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "hard", SWERVE_REV_FIELD) },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

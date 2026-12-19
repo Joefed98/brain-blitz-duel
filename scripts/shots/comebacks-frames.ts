@@ -55,17 +55,17 @@ const AT_RAW = (opt("at") ?? "")
 const CHROMIUM = process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium";
 
 /** The oracle's log for a dealt seed (the perfect run each game's own check proves). */
-function oracle(type: string, seed: number, level: string): ArcadeInputEvent[] {
+function oracle(type: string, seed: number, level: string, rev?: number): ArcadeInputEvent[] {
   if (type === "alleyroll") return ringer3OracleEvents(seed, level as never) ?? [];
   if (type === "bintoss") return swOracleRun(seed, level as never).events;
   if (type === "bullseye") return flight10OracleRun(seed, level as never).events;
-  if (type === "swerve") return swerve2OracleRun(seed, level as never).events;
+  if (type === "swerve") return swerve2OracleRun(seed, level as never, rev).events;
   throw new Error(`no oracle for ${type}`);
 }
 
-function inputFor(type: string, seed: number, level: string): ArcadeInputEvent[] {
+function inputFor(type: string, seed: number, level: string, rev?: number): ArcadeInputEvent[] {
   if (INPUT === "idle") return [];
-  const all = oracle(type, seed, level);
+  const all = oracle(type, seed, level, rev);
   if (INPUT === "oracle") return all;
   if (INPUT === "crash") return all.map((e) => ({ ...e, a: 0, b: 0, c: 0 }));
   if (INPUT.startsWith("short:")) {
@@ -149,7 +149,9 @@ async function main() {
   const fields = dealt as Record<string, unknown> | null;
   if (!fields || typeof fields.seed !== "number") throw new Error("no dealt seed read");
   const level = typeof fields.level === "string" ? fields.level : "normal";
-  const events = inputFor(game, fields.seed, level);
+  // The dealt stamp (Swerve deals swerveRev 3 since 19 Dec 2026; its oracle flies that field).
+  const rev = typeof fields.swerveRev === "number" ? fields.swerveRev : undefined;
+  const events = inputFor(game, fields.seed, level, rev);
   console.log(`${gameDisplayName(game)}: seed ${fields.seed}, level ${level}, ${events.length} input events (${INPUT})`);
   await page.evaluate((log) => {
     (window as unknown as { __DUELZ_AUDIT_INPUT__?: unknown }).__DUELZ_AUDIT_INPUT__ = { events: log };

@@ -8,11 +8,12 @@
  */
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import {
-  SV_LEVEL_NAMES, SV_SHARDS_FULL, SV_SHARDS_MAX, SV_SHIELDS, svInit, svStdParts, swerveGame2, type SvState,
+  SWERVE_REV_FIELD, SV_LEVEL_NAMES, SV_SHARDS_FULL, SV_SHARDS_MAX, SV_SHIELDS, svInit, svStdParts, swerveGame2, type SvState,
 } from "../../src/lib/arcade/swerve2";
 import { swerveGame } from "../../src/lib/arcade/swerve";
 import { replaySwerve2Run } from "../../src/lib/duel/swerve2";
 import { SWERVE_V2_DEAL } from "../../src/lib/duel/swerveDealV2.server";
+import { SWERVE_V3_DEAL } from "../../src/lib/duel/swerveDealV3.server";
 import { swerve2EncodeAsPhone } from "../swerve2-deal";
 import { swerve2OracleRun } from "../swerve2-oracle";
 import type { StdEntry } from "./entry";
@@ -26,7 +27,7 @@ const final = (over: Partial<SvState>): SvState => ({ ...svInit(7), acted: 1, en
 export const entry: StdEntry = {
   type: "swerve",
   field: "swerveRev",
-  rev: 2,
+  rev: 3,
   parts: spec.parts,
   spec,
   liveSpec: true,
@@ -36,6 +37,14 @@ export const entry: StdEntry = {
         const r = replaySwerve2Run(seed, swerve2EncodeAsPhone(seed, level, swerve2OracleRun(seed, level).events), level);
         return { label: `${level} dealt seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
       }),
+    ).concat(
+      // swerveRev 3 (19 Dec 2026, the busy field): the seeds rooms deal now, on rev 3's field.
+      SV_LEVEL_NAMES.flatMap((level) =>
+        SWERVE_V3_DEAL[level].slice(0, 3).map((seed) => {
+          const r = replaySwerve2Run(seed, swerve2EncodeAsPhone(seed, level, swerve2OracleRun(seed, level, SWERVE_REV_FIELD).events, SWERVE_REV_FIELD), level, SWERVE_REV_FIELD);
+          return { label: `rev 3 ${level} dealt seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+        }),
+      ),
     ),
   played: () => [{ label: "a run that flew out of the field with no shard, near miss or shield", score: swerveGame2("normal").score(final({ shields: 0 })), want: 1 }],
   idle: () => [{ label: "an untouched init(12)", score: swerveGame2("normal").score(svInit(12)) }],

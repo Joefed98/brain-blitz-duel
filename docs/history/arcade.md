@@ -1175,3 +1175,7 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   plays out before the reveal; until then the reveal replaced the world within a frame. Swerve's break-up runs on a
   display clock past the breach (`svLossTicks`), since the sim stops stepping once the round is over. The sheets in
   `docs/mockups/comebacks-build-1/` were re-shot from real app runs (`scripts/shots/comebacks-frames.ts`).
+- **swerveRev 3** (19 Dec 2026, Joe's review of PR 765 round 2; Ringer, Swish and Flightpath passed): the busy field.
+  Smaller rocks (big 16, small 9, iron 13 to 17, walls 20) and 7 to 10 decoys a wave, at most one in four iron, so the
+  view holds twenty to thirty rocks like the gallery's belt; rev 2's waves, rules and parts. Proved deal
+  `swerveDealV3.server.ts` (260 of 260 at every level); rev 2 (never dealt) keeps its field, deal and replay.

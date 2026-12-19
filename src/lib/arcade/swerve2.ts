@@ -29,6 +29,34 @@ import { icos, isin } from "./trig";
 
 /** The comeback's stamp (unstamped rounds are the five-lane runner, swerve.ts). */
 export const SWERVE_REV_COMEBACK = 2;
+/**
+ * swerveRev 3 (Joe's review of PR 765, 19 Dec 2026): the gallery's busy field. Smaller rocks (big 16, small 9, iron
+ * 13 to 17, canyon walls 20) and many more decoys a wave across the whole box (Easy 7, the others 10; at most one in four
+ * iron, as the gallery's field is mostly teal), so two seconds of field hold twenty to thirty rocks instead of five. Every rule, wave and part is rev 2's; rev 2 rounds replay as dealt.
+ */
+export const SWERVE_REV_FIELD = 3;
+/** The newest stamp, the one rooms and practice deal. */
+export const SWERVE_REV_LATEST = SWERVE_REV_FIELD;
+
+/** A stamp's field: rock radii (u) and decoys a wave by level. */
+export interface SvField {
+  big: number;
+  small: number;
+  iron: number;
+  /** Decoy iron's extra radius (0 to ironSpread − 1). */
+  ironSpread: number;
+  wall: number;
+  decoys: Readonly<Record<SvLevel, number>>;
+  /** The most of four decoys that may be iron (the level's share, capped). */
+  ironOf4: number;
+}
+
+const SV_FIELD_V2: SvField = { big: 26, small: 14, iron: 22, ironSpread: 9, wall: 30, decoys: { easy: 1, normal: 2, hard: 2, expert: 2 }, ironOf4: 4 };
+const SV_FIELD_V3: SvField = { big: 16, small: 9, iron: 13, ironSpread: 5, wall: 20, decoys: { easy: 7, normal: 10, hard: 10, expert: 10 }, ironOf4: 1 };
+
+/** The field a stamp deals (rev 2 and anything older than rev 3: the comeback's first field). */
+export const svField = (rev: number): SvField => (rev >= SWERVE_REV_FIELD ? SV_FIELD_V3 : SV_FIELD_V2);
+
 /** Marks a swerveRev 2 state (the five-lane runner's state has no `sv`). */
 export const SV_MARK = 2;
 
@@ -198,8 +226,9 @@ export function svRockAt(k: Pick<SvRock, "x" | "y" | "vx" | "vy" | "t0" | "orbit
 /** Eight directions (1/256 of a unit vector), for placing a rock beside the line. */
 const DIRS: readonly [number, number][] = [[256, 0], [181, 181], [0, 256], [-181, 181], [-256, 0], [-181, -181], [0, -256], [181, -181]];
 
-export function svSetup(seed: number, level: SvLevel): SvSetup {
+export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_COMEBACK): SvSetup {
   const L = SV_LEVELS[level];
+  const F = svField(rev);
   const s = seed >>> 0;
   const waves: SvWave[] = [];
   let wx = draw(s, 0, 1, 2 * SV_LINE_X + 1) - SV_LINE_X;
@@ -221,44 +250,44 @@ export function svSetup(seed: number, level: SvLevel): SvSetup {
   for (let i = 0; i < SV_WAVES; i++) {
     const w = waves[i]!;
     if (w.kind === SV_W_NEAR) {
-      const r = L.ironNear ? SV_IRON_R : SV_SMALL_R;
+      const r = L.ironNear ? F.iron : F.small;
       const [dx, dy] = DIRS[draw(s, i, 10, 8)]!;
       const d = touch(r) * 2 + L.band; // twice the distance to the middle of the band
       add({ z: w.z + SV_NEAR_AT, kind: L.ironNear ? SV_IRON : SV_SMALL, r, x: w.x + Math.floor((dx * d * P) / 512), y: w.y + Math.floor((dy * d * P) / 512), role: SV_ROLE_NEAR, wave: i });
     } else if (w.kind === SV_W_BIG) {
-      add({ z: w.z + SV_BIG_AT, kind: SV_BIG, r: SV_BIG_R, x: w.x, y: w.y, role: SV_ROLE_TARGET, wave: i });
+      add({ z: w.z + SV_BIG_AT, kind: SV_BIG, r: F.big, x: w.x, y: w.y, role: SV_ROLE_TARGET, wave: i });
     } else {
-      for (const at of SV_COLUMN_AT) add({ z: w.z + at, kind: SV_SMALL, r: SV_SMALL_R, x: w.x, y: w.y, role: SV_ROLE_COLUMN, wave: i });
+      for (const at of SV_COLUMN_AT) add({ z: w.z + at, kind: SV_SMALL, r: F.small, x: w.x, y: w.y, role: SV_ROLE_COLUMN, wave: i });
     }
     // Hard's spinning cluster round the line (iron in the ring), on big-rock waves.
     if (L.clusters && w.kind === SV_W_BIG && i % 4 === 1) {
       const ph = draw(s, i, 20, 65536);
       const turn = (draw(s, i, 21, 2) ? 1 : -1) * (180 + draw(s, i, 22, 120));
       for (let k = 0; k < 4; k++)
-        add({ z: w.z + SV_CLUSTER_AT, kind: k === 0 ? SV_IRON : SV_SMALL, r: SV_SMALL_R, x: w.x, y: w.y, orbit: 56, ph: ph + k * 16384, w: turn, role: SV_ROLE_CLUSTER, wave: i });
+        add({ z: w.z + SV_CLUSTER_AT, kind: k === 0 ? SV_IRON : SV_SMALL, r: F.small, x: w.x, y: w.y, orbit: 56, ph: ph + k * 16384, w: turn, role: SV_ROLE_CLUSTER, wave: i });
     }
     // Hard's iron canyon: walls either side of the line.
-    if (w.canyon) for (const at of [0, 204, 396]) for (const side of [-1, 1]) add({ z: w.z + at, kind: SV_IRON, r: SV_WALL_R, x: w.x + side * 100 * P, y: w.y + (draw(s, i * 7 + at, 23, 41) - 20) * P, role: SV_ROLE_WALL, wave: i });
+    if (w.canyon) for (const at of [0, 204, 396]) for (const side of [-1, 1]) add({ z: w.z + at, kind: SV_IRON, r: F.wall, x: w.x + side * 100 * P, y: w.y + (draw(s, i * 7 + at, 23, 41) - 20) * P, role: SV_ROLE_WALL, wave: i });
     // Expert's drifter: a teal rock that crosses the line before the ship reaches it.
     if (L.drift && w.kind !== SV_W_LANCE && i % 2 === 0) {
       const side = draw(s, i, 30, 2) ? 1 : -1;
       const z = w.z + 420 + 12 * draw(s, i, 31, 4);
-      const off = touch(SV_SMALL_R) + L.band + 36;
-      add({ z, kind: SV_SMALL, r: SV_SMALL_R, x: w.x + side * off * P, y: w.y, vx: side * P, vy: 0, role: SV_ROLE_DRIFT, wave: i });
+      const off = touch(F.small) + L.band + 36;
+      add({ z, kind: SV_SMALL, r: F.small, x: w.x + side * off * P, y: w.y, vx: side * P, vy: 0, role: SV_ROLE_DRIFT, wave: i });
     }
     // Decoys, clear of the line's band.
-    for (let k = 0; k < L.decoys; k++) {
+    for (let k = 0; k < F.decoys[level]; k++) {
       for (let tryN = 0; tryN < 8; tryN++) {
         const n = i * 64 + k * 8 + tryN;
-        const iron = draw(s, n, 40, 4) < L.ironDecoys;
-        const r = iron ? SV_IRON_R + draw(s, n, 41, 9) : draw(s, n, 42, 2) ? SV_BIG_R : SV_SMALL_R;
+        const iron = draw(s, n, 40, 4) < Math.min(L.ironDecoys, F.ironOf4);
+        const r = iron ? F.iron + draw(s, n, 41, F.ironSpread) : draw(s, n, 42, 2) ? F.big : F.small;
         const x = (draw(s, n, 43, 2 * SV_BOX_X + 41) - SV_BOX_X - 20) * P;
         const y = (draw(s, n, 44, 2 * SV_BOX_Y + 41) - SV_BOX_Y - 20) * P;
         const clear = (touch(r) + L.band + 12) * P;
         const dx = x - w.x;
         const dy = y - w.y;
         if (dx * dx + dy * dy < clear * clear) continue;
-        add({ z: w.z - 96 + 12 * draw(s, n, 45, 47), kind: iron ? SV_IRON : r === SV_BIG_R ? SV_BIG : SV_SMALL, r, x, y, role: SV_ROLE_DECOY, wave: i });
+        add({ z: w.z - 96 + 12 * draw(s, n, 45, 47), kind: iron ? SV_IRON : r === F.big ? SV_BIG : SV_SMALL, r, x, y, role: SV_ROLE_DECOY, wave: i });
         break;
       }
     }
@@ -349,13 +378,13 @@ export function svLevelOf(level: string | null | undefined): SvLevel {
 
 export const svLevelName = (s: Pick<SvState, "level">): SvLevel => SV_LEVEL_NAMES[s.level] ?? "normal";
 
-export function svInit(seed: number, level: SvLevel = "normal"): SvState {
-  const setup = svSetup(seed, level);
+export function svInit(seed: number, level: SvLevel = "normal", rev: number = SWERVE_REV_COMEBACK): SvState {
+  const setup = svSetup(seed, level, rev);
   return {
     tick: 0,
     rng: seed >>> 0,
     sv: SV_MARK,
-    rev: SWERVE_REV_COMEBACK,
+    rev: rev >= SWERVE_REV_FIELD ? SWERVE_REV_FIELD : SWERVE_REV_COMEBACK,
     level: SV_LEVEL_NAMES.indexOf(level),
     acted: 0,
     setup,
@@ -433,7 +462,7 @@ function breakRock(s: Mut, rock: SvRock, isExtra: boolean, byLance: boolean): vo
   markGone(s, rock, isExtra);
   s.clouds = [...s.clouds, { x: at.x, y: at.y, z: rock.z, n: rock.kind === SV_BIG ? SV_BIG_SHARDS : SV_SMALL_SHARDS }];
   if (rock.kind === SV_BIG && !byLance && SV_LEVELS[svLevelName(s)].split) {
-    const halves = [-1, 1].map((side) => ({ ...rock, kind: SV_SMALL, r: SV_SMALL_R, x: at.x, y: at.y, vx: side * SV_SPLIT_V, vy: 0, t0: s.tick, orbit: 0, ph: 0, w: 0, role: SV_ROLE_SPLIT, gone: 0 }));
+    const halves = [-1, 1].map((side) => ({ ...rock, kind: SV_SMALL, r: svField(s.rev).small, x: at.x, y: at.y, vx: side * SV_SPLIT_V, vy: 0, t0: s.tick, orbit: 0, ph: 0, w: 0, role: SV_ROLE_SPLIT, gone: 0 }));
     s.extra = [...s.extra, ...halves];
     s.extraCopied = false;
     s.lastSplit = { tick: s.tick, x: at.x, y: at.y, z: rock.z, r: rock.r };
@@ -586,7 +615,8 @@ export const SV_SHIELD_MAX = 30;
 
 export const SV_STD_SPEC: StdSpec = {
   field: "swerveRev",
-  rev: SWERVE_REV_COMEBACK,
+  // The dealt stamp (rev 3 since 19 Dec 2026, rev 2's parts); the standard's `from` keeps rev 2 rounds on it.
+  rev: SWERVE_REV_LATEST,
   parts: [
     { key: "core", label: "Shards", max: SV_SHARDS_MAX, of: SV_SHARDS_FULL, item: "shard", how: `fly through the shards broken rocks spill, all of it at ${SV_SHARDS_FULL}` },
     { key: "near", label: "Near misses", max: SV_NEAR_MAX, of: SV_NEAR_MAX / SV_NEAR_EACH, item: "near miss", how: `${SV_NEAR_EACH} for each rock passed close without touching` },
@@ -635,23 +665,25 @@ export function svCheckpoint(s: SvState): SvCheckpoint {
   return { tick: s.tick, checksum: hashInts(svCheckpointInts(s)) };
 }
 
-const games = new Map<SvLevel, ArcadeGame<SvState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<SvState, ArcadeInputEvent | null>>();
 
-/** Swerve swerveRev 2's game at a level (the deal's; rounds without one are Normal). */
-export function swerveGame2(level: SvLevel = "normal"): ArcadeGame<SvState, ArcadeInputEvent | null> {
-  let g = games.get(level);
+/** Swerve's comeback game at a level (the deal's; rounds without one are Normal) and stamp (2 unless the round says 3). */
+export function swerveGame2(level: SvLevel = "normal", rev: number = SWERVE_REV_COMEBACK): ArcadeGame<SvState, ArcadeInputEvent | null> {
+  const r = rev >= SWERVE_REV_FIELD ? SWERVE_REV_FIELD : SWERVE_REV_COMEBACK;
+  const key = `${level}:${r}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "swerve",
       runTicks: SV_RUN_TICKS,
-      init: (seed: number) => svInit(seed, level),
+      init: (seed: number) => svInit(seed, level, r),
       step: (s, input) => svStep(s, input),
       isOver: (s) => s.ended !== 0,
       score: (s) => svScore(s),
       draw: () => {},
       inputRanges: SV_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(key, g);
   }
   return g;
 }

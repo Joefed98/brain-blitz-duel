@@ -1290,7 +1290,7 @@ function gradeUnderRev(
       if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_COMEBACK) {
         // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the rock field at the deal's level; only the server's replay scores.
         const replayStart = performance.now();
-        const run = replaySwerve2Run(puzzle.seed, answer, puzzleLevel(puzzle));
+        const run = replaySwerve2Run(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.swerveRev);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         if (arcadeDiag.replayMs > 500)

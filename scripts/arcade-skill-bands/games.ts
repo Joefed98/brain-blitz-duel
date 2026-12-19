@@ -72,7 +72,7 @@ import { bullseyeCheckpoint, bullseyeGameFor, bullseyeInitFor, bullseyeWinds, BU
 import { encodeBullseyeRun, replayBullseyeRun } from "../../src/lib/duel/bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_MARK, flightGame, fpCheckpoint, fpLevelOf } from "../../src/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "../../src/lib/duel/flight10";
-import { SWERVE_REV_COMEBACK, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
+import { SWERVE_REV_COMEBACK, SWERVE_REV_FIELD, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "../../src/lib/duel/swerve2";
 import { PIN_REV } from "../../src/lib/arcade/pinball";
 import { pinballGameForAny, pinCheckpointAny } from "../../src/lib/arcade/pinball4";
@@ -447,18 +447,18 @@ export const GAMES: GameSpec[] = [
     encode: (run) => encodeCurlingRun(run),
     replay: (seed, raw, rev) => replayCurlingRun(seed, raw, rev),
   },
-  // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field at the puzzle's level (Normal without one); the
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026; swerveRev 3, the busy field, live since 19 Dec 2026): the rock field at the puzzle's level (Normal without one); the
   // unstamped lane runner has no engine replay and no bot.
   {
     type: "swerve",
-    live: SWERVE_REV_COMEBACK,
-    next: SWERVE_REV_COMEBACK,
+    live: SWERVE_REV_FIELD,
+    next: SWERVE_REV_FIELD,
     seedFor: plain,
-    gameFor: () => swerveGame2("normal"),
-    gameForPuzzle: (p) => swerveGame2(svLevelOf(p.level)),
+    gameFor: () => swerveGame2("normal", SWERVE_REV_FIELD),
+    gameForPuzzle: (p) => swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
     checkpoint: svCheckpoint,
     encode: (run) => encodeSwerve2Run(run),
-    replay: (seed, raw) => replaySwerve2Run(seed, raw),
+    replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_FIELD),
   },
 ];
 

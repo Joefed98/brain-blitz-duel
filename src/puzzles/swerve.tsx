@@ -42,7 +42,7 @@ import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { SV_BOX_X, SV_BOX_Y, SV_CHECKPOINT_INTERVAL, SV_INPUT_STEER, SWERVE_REV_COMEBACK, svCheckpoint, svInit, svLevelOf, type SvState } from "@/lib/arcade/swerve2";
+import { SV_BOX_X, SV_BOX_Y, SV_CHECKPOINT_INTERVAL, SV_INPUT_STEER, SWERVE_REV_COMEBACK, SWERVE_REV_LATEST, svCheckpoint, svInit, svLevelOf, type SvState } from "@/lib/arcade/swerve2";
 import { drawSwerveWorld, svBarHeight, svNewView, swerveArtGame, SV_FIRE_D, SV_FIRE_RIGHT } from "@/lib/arcade/swerve2.renderer";
 import { SV_DRAG_DEADZONE, SV_DRAG_GAIN, SV_KEY_STEP } from "@/lib/arcade/swerveLayout";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
@@ -54,14 +54,14 @@ const SV_BOX_H = 792;
 
 /** The comeback's intro still: the mouth of a Normal field, the ship and the first rocks (the world alone at card size). */
 function IntroExample() {
-  const view = useRef(svNewView("normal")).current;
+  const view = useRef(svNewView("normal", SWERVE_REV_LATEST)).current;
   return (
     <CardStill
       width={SV_BOX_W}
       height={SV_BOX_H}
       draw={(ctx, size) => {
         const full = { width: size.width, height: size.height + svBarHeight(size.height) };
-        const s = { ...svInit(3, "normal"), tick: 150, acted: 1 };
+        const s = { ...svInit(3, "normal", SWERVE_REV_LATEST), tick: 150, acted: 1 };
         drawSwerveWorld(ctx, s, full, view);
       }}
       caption="Drag to steer through the rock field, Fire to break teal rocks, fly close to iron to charge the Lance."
@@ -82,7 +82,7 @@ const clampSteer = (v: number, max: number) => Math.max(-max, Math.min(max, Math
 function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: SwervePuzzleData | null = puzzle.type === "swerve" ? puzzle : null;
   const level = svLevelOf(puzzleLevel(puzzle));
-  const view = useRef(svNewView(level)).current;
+  const view = useRef(svNewView(level, data?.swerveRev ?? SWERVE_REV_COMEBACK)).current;
   const game = useRef(swerveArtGame(view)).current;
   const held = useRef({ a: 0, b: 0, c: 0 });
   const drag = useRef<{ from: { x: number; y: number }; baseA: number; baseB: number; sent: { x: number; y: number } } | null>(null);
@@ -392,7 +392,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "swerve") return null;
   if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_COMEBACK) {
     // The gallery's reveal pills: shards, near misses, Lance breaks; then how the run ended.
-    const r = replaySwerve2Run(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle));
+    const r = replaySwerve2Run(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle), puzzle.swerveRev);
     const pills = [`${r.shards} shard${r.shards === 1 ? "" : "s"}`, `${r.near} near miss${r.near === 1 ? "" : "es"}`, `${r.lanceBreaks} Lance break${r.lanceBreaks === 1 ? "" : "s"}`];
     return (
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">

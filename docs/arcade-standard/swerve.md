@@ -1,4 +1,28 @@
-# Swerve (`swerve`) on the arcade scoring standard — swerveRev 2
+# Swerve (`swerve`) on the arcade scoring standard — swerveRev 3
+
+## swerveRev 3, the busy field (19 Dec 2026)
+
+Joe's review of PR 765 (round 2): the field was too thin (one or two big rocks in view, an iron rock filling half the
+screen) beside the gallery's busy belt. Rooms deal swerveRev 3 at every level from its own proved deal
+(`src/lib/duel/swerveDealV3.server.ts`, `bun scripts/swerve2-deal.ts --rev=3`: 260 of 260 candidates at every level reach
+exactly 200 through the server's grade). Rev 3 is rev 2's waves, line, rules and parts with a new field (`svField` in
+`swerve2.ts`):
+
+| | rev 2 | rev 3 |
+|---|---|---|
+| Big teal rock (u) | 26 | 16 |
+| Small teal rock, split halves, Lance column, cluster (u) | 14 | 9 |
+| Iron near-miss rock; decoy iron (u) | 22; 22 to 30 | 13; 13 to 17 |
+| Canyon wall (u) | 30 | 20 |
+| Decoys a wave (Easy / Normal / Hard / Expert) | 1 / 2 / 2 / 2 | 7 / 10 / 10 / 10 |
+| Decoys that may be iron (of four) | the level's (0 Easy, 2 others) | at most 1 |
+
+So two seconds of field (two waves) hold twenty to thirty rocks, mostly teal, instead of five or six. Decoys stay clear
+of the line's near-miss band (as on rev 2), so the line and the perfect run are unchanged in kind. The art draws every
+rock at its sim radius (rule 3; swerve2-check measures each rev 3 radius within 2 px at the ship, both views). Rev 2
+rounds (never dealt to a room) replay, score and draw on rev 2's field exactly as before: `svInit`, `svSetup`,
+`swerveGame2` and `replaySwerve2Run` take the round's stamp and default to 2; rev 2's deal file is kept and still proved.
+The spec's `rev` is the dealt stamp (3) with `from` 2 on the standard's entry, so rev 2 rounds keep their part labels.
 
 ## Swerve's comeback (swerveRev 2, 18 Dec 2026)
 

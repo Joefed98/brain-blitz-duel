@@ -5,7 +5,7 @@
  */
 import { checkInputEvents, decodeInputEvents, encodeInputEvents, TICKS_PER_SECOND, type ArcadeInputEvent, type InputDiag } from "@/lib/arcade/engine";
 import {
-  swerveGame2, svCheckpoint, svLevelOf, svShieldsKept, SV_CHECKPOINT_INTERVAL, SV_INPUT_RANGES, SV_RUN_TICKS,
+  swerveGame2, svCheckpoint, SWERVE_REV_COMEBACK, svLevelOf, svShieldsKept, SV_CHECKPOINT_INTERVAL, SV_INPUT_RANGES, SV_RUN_TICKS,
   type SvCheckpoint, type SvState,
 } from "@/lib/arcade/swerve2";
 
@@ -62,9 +62,9 @@ export interface Swerve2Result {
   checkpoints: SvCheckpoint[];
 }
 
-/** The single place a swerveRev 2 score is worked out. */
-export function replaySwerve2Run(seed: number, raw: string, level?: string | null): Swerve2Result {
-  const game = swerveGame2(svLevelOf(level));
+/** The single place a swerveRev 2 or 3 score is worked out (`rev` is the round's stamp; 2 when left out). */
+export function replaySwerve2Run(seed: number, raw: string, level?: string | null, rev?: number | null): Swerve2Result {
+  const game = swerveGame2(svLevelOf(level), rev ?? SWERVE_REV_COMEBACK);
   const run = decodeSwerve2Run(raw);
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, SV_RUN_TICKS) : 0;
   const clientLag = endTick > 0 && endTick < SV_RUN_TICKS;

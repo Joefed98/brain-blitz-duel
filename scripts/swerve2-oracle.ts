@@ -6,13 +6,13 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  SV_CHARGE, SV_HOLD_TO, SV_INPUT_STEER, SV_ROLE_TARGET, SV_RUN_TICKS, SV_W_BIG, SV_W_LANCE, svInit, svShipZ, svStep, swerveGame2, type SvLevel, type SvState,
+  SV_CHARGE, SV_HOLD_TO, SV_INPUT_STEER, SV_ROLE_TARGET, SV_RUN_TICKS, SV_W_BIG, SV_W_LANCE, SWERVE_REV_COMEBACK, svInit, svShipZ, svStep, swerveGame2, type SvLevel, type SvState,
 } from "../src/lib/arcade/swerve2";
 
 const P = 256;
 
-export function swerve2OracleRun(seed: number, level: SvLevel): { events: ArcadeInputEvent[]; state: SvState; score: number } {
-  let s = svInit(seed, level);
+export function swerve2OracleRun(seed: number, level: SvLevel, rev: number = SWERVE_REV_COMEBACK): { events: ArcadeInputEvent[]; state: SvState; score: number } {
+  let s = svInit(seed, level, rev);
   const waves = s.setup.waves;
   const events: ArcadeInputEvent[] = [];
   let held = { a: 0, b: 0, c: 0 };
@@ -43,5 +43,5 @@ export function swerve2OracleRun(seed: number, level: SvLevel): { events: Arcade
     }
     s = svStep(s, input);
   }
-  return { events, state: s, score: swerveGame2(level).score(s) };
+  return { events, state: s, score: swerveGame2(level, rev).score(s) };
 }

@@ -17,7 +17,7 @@
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
   SV_BIG, SV_CHARGE, SV_IRON, SV_LANCE_RANGE, SV_LEVELS, SV_LOCK_R, SV_RANGE, SV_ROLE_CLUSTER, SV_ROLE_DRIFT, SV_ROLE_WALL, SV_RUN_TICKS,
-  SV_BOX_X, SV_BOX_Y, SV_SHIELDS, SV_SHIP_R, SV_SMALL, SV_V, svLevelName, svRockAt, svShipZ, svWaveAt, swerveGame2, type SvLevel, type SvRock, type SvState,
+  SV_BOX_X, SV_BOX_Y, SV_SHIELDS, SV_SHIP_R, SV_SMALL, SV_V, svLevelName, svRockAt, svShipZ, svWaveAt, swerveGame2, SWERVE_REV_COMEBACK, type SvLevel, type SvRock, type SvState,
 } from "./swerve2";
 import { svCamera, svPx, svScene, svScreen, SV_SEE } from "./swerveLayout";
 import type { CameraMatrices } from "@/lib/three/projection";
@@ -45,6 +45,8 @@ export const SV_FIRE_RIGHT = 16;
 /** The view state the stage shares with the renderer. */
 export interface SvView {
   level: SvLevel;
+  /** The round's swerveRev (2 or 3): which field the sim deals. */
+  rev: number;
   size: { width: number; height: number };
   /** The state last drawn (the stage reads the target from it). */
   last: SvState | null;
@@ -54,8 +56,8 @@ export interface SvView {
   fireHeld: boolean;
 }
 
-export function svNewView(level: SvLevel = "normal"): SvView {
-  return { level, size: { width: 390, height: 792 }, last: null, finger: null, fireHeld: false };
+export function svNewView(level: SvLevel = "normal", rev: number = SWERVE_REV_COMEBACK): SvView {
+  return { level, rev, size: { width: 390, height: 792 }, last: null, finger: null, fireHeld: false };
 }
 
 /** The world camera for a canvas of `size` (the bar taken off the bottom) following the ship. */
@@ -1088,7 +1090,7 @@ export const svLive: { view: SvView | null } = { view: null };
 
 export function swerveArtGame(view: SvView): ArcadeGame<SvState, ArcadeInputEvent | null> {
   svLive.view = view;
-  return { ...swerveGame2(view.level), draw: (ctx, state, size) => drawSwerve2(ctx, state, size, view) };
+  return { ...swerveGame2(view.level, view.rev), draw: (ctx, state, size) => drawSwerve2(ctx, state, size, view) };
 }
 
 /**
