@@ -76,7 +76,7 @@ check(ARCADE_GROUPS.every((g) => live(arcadeGroupTypes(g.id))), "arcade groups d
 check(DAILY_PUZZLE_CATEGORIES.every((c) => live(typesInCategory(c))) && live(typesInCategory("arcade")), "the Dailies' pools hold live games only");
 for (const pick of new Set([...ROOM_PICKS, ...CUP_ROTATION])) {
   const n = pickTypes(pick).length;
-  const short = ["attention", "cards", "strategy"].includes(pick);
+  const short = ["cards", "strategy"].includes(pick);
   check(short ? n === 4 : n >= 5, `Distinct games in ${pick}: ${n}`);
   check(SCORE_ATTACK_ROUNDS === 5 && scoreAttackRounds(pick) === (short ? 4 : 5), `Score Attack rounds for ${pick}`);
 }

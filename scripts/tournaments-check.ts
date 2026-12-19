@@ -88,7 +88,7 @@ await section("schedule", async () => {
   const { shiftDayKey } = await import("../src/lib/duel/daily");
   const picks = Array.from({ length: ROOM_PICKS.length }, (_, i) => rules.featuredPick(shiftDayKey("2026-12-01", i)));
   for (const pick of picks) {
-    const short = ["attention", "cards", "strategy"].includes(pick);
+    const short = ["cards", "strategy"].includes(pick);
     const rounds = rules.scoreAttackRounds(pick);
     check(rounds === (short ? 4 : 5), `${pick}: Score Attack length`);
     check(rules.scoreAttackMaximum(rounds) === (short ? "800" : "1,000"), `${pick}: Score Attack maximum`);
