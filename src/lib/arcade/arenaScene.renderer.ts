@@ -111,6 +111,8 @@ export const ARENA_SCENE_GAMES = [
   "downhill",
   // Slipstream (Dec 2026): the velodrome's boards, hall and riders run on past the world (slipstream.renderer.ts).
   "slipstream",
+  // Landing Lights (Attention, 18 Dec 2026): the night field runs on past the airfield (landing.renderer.ts).
+  "landing",
 ] as const;
 
 /**

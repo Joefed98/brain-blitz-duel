@@ -38,6 +38,7 @@ import * as alleyroll from "./alleyroll";
 import * as downhill from "./downhill";
 import * as slipstream from "./slipstream";
 import * as bastion from "./bastion";
+import * as landing from "./landing";
 
 export interface ArcadeStdEntry {
   spec: StdSpec | null;
@@ -82,6 +83,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   storm,
   chargebank,
   circuit,
+  landing,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

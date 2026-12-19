@@ -1169,6 +1169,16 @@
   - Rules and stamps are unchanged. The capture driver's Top Bins solve is now a real 200 (it scored 135, and the
     reveal's map now keeps each goal inside the mouth).
   - Checks: three-sports-check (new: the bounds rule and observe-only for both views); three-tilt-check's view list.
+## Landing Lights (Attention, new, 18 Dec 2026)
+
+**Landing Lights** (`landing`) is a new Attention game on the arcade play screen, built to the signed round-3 mockup in
+#752 (`docs/mockups/new-games-dec-2026/games/landing.md`). Born on **`landingRev` 1**, on the arcade scoring standard
+(Landings 120, Survive 50, Clean 30; `docs/arcade-standard/landing.md`). Sim `src/lib/arcade/landing.ts` (60 ticks, 1/256 px
+integers, the line's end 42 px above the thumb, low-fuel planes from Normal), deal and planner
+`src/lib/arcade/landingDeal.ts` (server only, every dealt schedule proved to 200), round `src/lib/duel/landing.ts`,
+stage, reveal and intro `src/puzzles/landing.tsx`, art `src/lib/arcade/landing.renderer.ts`. Checks: landing-check,
+landing-200-check, its arcade-standard-check entry and the `landing/v1` self-replay entry. Sheets
+`bun scripts/shots/landing-sheets.ts --mock=<#752 checkout>` (`screenshots/new-games-build-dec-2026/landing/`).
 
 ## From the Rules section
 

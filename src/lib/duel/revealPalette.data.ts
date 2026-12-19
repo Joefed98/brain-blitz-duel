@@ -50,6 +50,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   inkbridge: ["#931A6F", "#65124C", "#29071F"],
   junction: ["#912C2C", "#631E1E", "#290C0C"],
   kakuro: ["#195B37", "#113E25", "#07190F"],
+  landing: ["#7E356A", "#552448", "#230F1E"],
   laser: ["#653C90", "#452962", "#1C1128"],
   letterwheel: ["#2B4E8F", "#1D3561", "#0C1628"],
   lightsout: ["#145A4E", "#0D3D35", "#061916"],

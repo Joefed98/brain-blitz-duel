@@ -60,6 +60,7 @@ import { breakerStdParts, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker
 import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
 import { decodePinballRun, replayPinballRun } from "./pinball";
 import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
+import { decodeLandingRun, replayLandingRun } from "./landing";
 import { decodeMahjongRun, replayMahjongRun } from "./mahjong";
 import { minesSafeFor } from "@/lib/arcade/minesweeper";
 import { decodeHomerunRun, replayHomerunRun } from "./homerun";
@@ -2536,6 +2537,43 @@ function gradeUnderRev(
         finished: run.finished,
         endedSeconds: run.endedSeconds,
         wordfallRev: puzzle.wordfallRev ?? 1,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Landing Lights (landingRev 1, Dec 2026): the drag log replayed on the sim against the stored arrival schedule; the
+    // landings, close calls, diversions and any touch are the replay's own, scored on the arcade standard.
+    case "landing": {
+      const replayStart = performance.now();
+      const run = replayLandingRun(puzzle, answer);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      if (arcadeDiag.replayMs > 500)
+        console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+      isCorrect = run.survived && run.pts >= run.goal;
+      correctCount = run.landed;
+      errors = run.close + run.diverted + (run.crashed ? 1 : 0);
+      score = run.score;
+      const sent = decodeLandingRun(answer);
+      extraDetail = {
+        landingRev: puzzle.landingRev,
+        level: puzzle.level,
+        landed: run.landed,
+        pts: run.pts,
+        goal: run.goal,
+        fuelLanded: run.fuelLanded,
+        close: run.close,
+        diverted: run.diverted,
+        crashed: run.crashed,
+        survived: run.survived,
+        parts: run.parts,
+        endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,
         clientTick: run.clientTick,

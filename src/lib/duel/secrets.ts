@@ -50,6 +50,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   pairmatch: [],
   // Common Ground: the sequence holds no secret (the common symbol is the player's to find).
   commonground: [],
+  // Landing Lights: the arrival schedule is the run itself (the phone flies it); the planner's proof is never stored.
+  landing: [],
   // Par is shown to the player; the route that reaches it is not.
   flood: ["solution"],
   // The frame is public; the minimum and a shortest route are not.

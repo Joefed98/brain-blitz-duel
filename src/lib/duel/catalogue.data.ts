@@ -124,4 +124,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   circuit: { name: "Circuit Duel", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Keep the live pulse running through fresh wire for 75 seconds." },
   roundtrip: { name: "Round Trip", category: "logic", timeLimitMs: 75000, revealMs: 8000, revealHeading: "The best loop", goal: "Draw one loop through every town, as short as you can." },
   truecolours: { name: "True Colours", category: "speed", timeLimitMs: 60000, revealMs: 8000, revealHeading: "Every card", goal: "True colour on the card? Grab it. If not, grab the odd one out." },
+  landing: { name: "Landing Lights", category: "attention", timeLimitMs: 78000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Draw each plane a path to the runway of its colour. Never let two touch." },
 };

@@ -32,6 +32,8 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `breaker.finish` | Breaker | The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) | `shared.celebrate.streak` until recorded | 0–1 | 1200 ms |
 | `bridges.signature` | Island Link | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `bridges.finish` | Island Link | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `landing.signature` | Landing Lights | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `landing.finish` | Landing Lights | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `bubble.signature` | Coral Pop | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `bubble.finish` | Coral Pop | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `burst.signature` | Fission | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |

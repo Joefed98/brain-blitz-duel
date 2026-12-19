@@ -462,6 +462,17 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "cleared") ? "finish" : "time",
   }),
+  // Landing Lights (landingRev 1, Dec 2026; the lines come from the standard's parts).
+  landing: (r, s) => ({
+    axis: { value: n(r, "pts"), max: n(r, "goal"), label: "Landings" },
+    lines: [`${n(r, "landed")} landed → ${s}`],
+    tiles: [
+      { label: "Low fuel", value: String(n(r, "fuelLanded")) },
+      { label: "Close calls", value: String(n(r, "close")) },
+      { label: "Flown", value: b(r, "crashed") ? sec(n(r, "endedSeconds")) : "75 s" },
+    ],
+    outcome: b(r, "crashed") ? "crash" : "time",
+  }),
   mahjong: (r, s) => ({
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
     lines: [`${n(r, "pairs")} / 36 pairs → ${s}`],

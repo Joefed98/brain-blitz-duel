@@ -40,6 +40,8 @@ const YOURS = new Set([
   "tower",
   "whack",
   "stroop",
+  // Landing Lights (Dec 2026): the run's own traffic map.
+  "landing",
   "swerve",
   "dual",
   "steady",

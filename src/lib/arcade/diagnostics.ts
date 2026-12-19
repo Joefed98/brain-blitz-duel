@@ -7,6 +7,7 @@
  */
 
 import { beatCheckpoint } from "./beat";
+import { landingCheckpoint } from "./landing";
 import { binTossCheckpoint } from "./binToss";
 import { brkCheckpoint } from "./breaker";
 import { pinCheckpointAny } from "./pinball4";
@@ -136,6 +137,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   storm: stormCheckpoint, // Joulz, 18 Dec 2026
   chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026
+  landing: landingCheckpoint,
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

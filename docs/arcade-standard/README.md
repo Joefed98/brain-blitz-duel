@@ -106,6 +106,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 2 (3 Nov 2026; 1 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
+| Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 1 (born on the standard) | Attention | [landing.md](landing.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.
 

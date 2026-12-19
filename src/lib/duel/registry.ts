@@ -119,6 +119,7 @@ import { cupsPuzzle } from "@/puzzles/cups";
 import { sprintPuzzle } from "@/puzzles/sprint";
 import { roundTripPuzzle } from "@/puzzles/roundTrip";
 import { trueColoursPuzzle } from "@/puzzles/trueColours";
+import { landingPuzzle } from "@/puzzles/landing";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -279,6 +280,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   roundtrip: roundTripPuzzle,
   // True Colours (Dec 2026), born on the puzzle standard's shape with its own grade (trueColours.server.ts).
   truecolours: trueColoursPuzzle,
+  // Landing Lights (Dec 2026): an Attention game on the arcade engine (arcadeRun), born on the arcade standard.
+  landing: landingPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

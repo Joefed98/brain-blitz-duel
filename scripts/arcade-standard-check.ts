@@ -186,6 +186,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "chargebank", field: "bankRev", rev: 1, batch: "Joulz" },
   // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).
   { type: "circuit", field: "circuitRev", rev: 1, batch: "Joulz" },
+  // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1.
+  { type: "landing", field: "landingRev", rev: 1, batch: "Attention" },
 ];
 
 /**

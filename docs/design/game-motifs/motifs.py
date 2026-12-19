@@ -332,6 +332,12 @@ _RT = [(5.1, 8.6), (12, 3.9), (20.1, 8.1), (18.4, 18.9), (7.7, 19.7)]
 M["roundtrip"] = [cap(*_RT[i], *_RT[(i + 1) % 5], 0.95) for i in range(5)] + [circ(x, y, 2.4) for x, y in _RT]
 # True Colours (Dec 2026, the gallery's round-3 motif): a card with a diamond and a dot on it.
 M["truecolours"] = [eo(rr(2.5, 5.5, 19, 13, 2.6), rr(4.3, 7.3, 15.4, 9.4, 1.2)), poly((8.6, 8), (11.8, 12), (8.6, 16), (5.4, 12)), circ(16.1, 12, 2.3)]
+# Landing Lights (Dec 2026, the gallery's round-3 motif): a plane banking in over its dotted path.
+_LL_PLANE = [(21.5, 4.5), (22.6, 4.0), (23.1, 5.1), (21, 9.6), (24.2, 15.0), (22.9, 15.9), (18.5, 11.9), (15.6, 14.7), (16.2, 17.3), (15.1, 18.1),
+             (13.3, 15.4), (10.6, 13.6), (11.4, 12.5), (14.0, 13.1), (16.8, 10.2), (12.8, 5.8), (13.7, 4.5), (19.1, 7.7)]
+M["landing"] = [poly(*[(x - 1.6, y + .4) for x, y in _LL_PLANE])] + \
+    [circ(2.6 + 7.4 * t, 21.4 - 2.6 * t - 3 * t * (1 - t), 1.4) for t in (0, 1 / 3, 2 / 3, 1)]
+
 
 
 

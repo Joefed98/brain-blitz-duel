@@ -667,6 +667,12 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     }
     vgrad(c, [[0, "rgba(43,26,14,0.55)"], [1, "rgba(43,26,14,0)"]], 0, 16);
   }, { fade: 0.45, spot: 0.2 }),
+  // Landing Lights: the night airfield's wet dark ground under a sodium glow.
+  landing: bg((c) => {
+    fill(c, "#05090f");
+    radial(c, T * 0.55, T * 0.45, 80, [[0, "rgba(13,26,38,0.95)"], [1, "rgba(3,6,11,0)"]]);
+    radial(c, T * 0.8, T * 0.85, 30, [[0, "rgba(255,180,94,0.18)"], [1, "rgba(255,180,94,0)"]]);
+  }),
   // Mixed Signals: the dark stage, its dot grid and lane wells.
   stroop: bg((c) => {
     fill(c, "#07070D");

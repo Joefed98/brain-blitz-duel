@@ -178,6 +178,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   snap: SNAP_TIME_MS,
   trio: TRIO_TIME_MS,
   pinball: PINBALL_TIME_MS,
+  landing: 78_000,
   minesweeper: MINESWEEPER_TIME_MS,
   mahjong: MAHJONG_TIME_MS,
   homerun: HOMERUN_TIME_MS,
@@ -1618,6 +1619,23 @@ const wordfallSummary: SummaryBuilder = (result) => {
   };
 };
 
+/** Landing Lights (Dec 2026): planes landed against the goal, close calls and how the run ended; the server's figures. */
+const landingSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const landed = Number(x["landed"] ?? 0);
+  const goal = Number(x["goal"] ?? 26);
+  const fuel = Number(x["fuelLanded"] ?? 0);
+  const close = Number(x["close"] ?? 0);
+  const diverted = Number(x["diverted"] ?? 0);
+  const ended = Number(x["endedSeconds"] ?? 0);
+  const head = `${landed} landed${fuel ? `, ${fuel} on low fuel` : ""} (goal ${goal})`;
+  const detail = [
+    x["crashed"] === true ? `Planes touched at ${Math.floor(ended)} s` : "All 75 s without a touch",
+    `${close} close call${close === 1 ? "" : "s"}${diverted ? `, ${diverted} diverted` : ""}`,
+  ];
+  return { summary: head, detail };
+};
+
 const clayShootSummary: SummaryBuilder = (result, puzzle) => {
   const hits = Number(result.extra?.["hits"] ?? 0);
   const total = Number(result.extra?.["total"] ?? 25);
@@ -2154,6 +2172,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   tendrop: tenDropSummary,
   wordfall: wordfallSummary,
   clayshoot: clayShootSummary,
+  landing: landingSummary,
   wavefront: wavefrontSummary,
   bastion: bastionSummary,
   rooftop: rooftopSummary,
@@ -2285,6 +2304,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   tendrop: () => null,
   wordfall: () => null,
   clayshoot: () => null,
+  landing: () => null,
   wavefront: () => null,
   bastion: () => null,
   rooftop: () => null,

@@ -271,6 +271,9 @@ import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
 import { rummyCheckpoint, rummyGameAt } from "@/lib/arcade/cards/rummy";
 import { encodeRummyRunAt, replayRummyRun } from "@/lib/duel/rummy";
+import { landingCheckpoint, landingGameFor, LANDING_LEVELS, LL_CHECKPOINT_INTERVAL, type LandingArrival, type LandingLevel } from "@/lib/arcade/landing";
+import { dealLanding } from "@/lib/arcade/landingDeal";
+import { encodeLandingRun, replayLandingRun } from "@/lib/duel/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const POSITIONAL = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -1503,7 +1506,20 @@ const GAMES: Game[] = [
   { key: "circuit/normal", game: circuitGameFor("normal"), checkpoint: ctCheckpoint, mode: "events", rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, "normal"), seedFor: (n: number) => CIRCUIT_DEALS.normal[n % CIRCUIT_DEALS.normal.length]! },
   { key: "circuit/hard", game: circuitGameFor("hard"), checkpoint: ctCheckpoint, mode: "events", rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, "hard"), seedFor: (n: number) => CIRCUIT_DEALS.hard[n % CIRCUIT_DEALS.hard.length]! },
   { key: "circuit/expert", game: circuitGameFor("expert"), checkpoint: ctCheckpoint, mode: "events", rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, "expert"), seedFor: (n: number) => CIRCUIT_DEALS.expert[n % CIRCUIT_DEALS.expert.length]! },
+  // Landing Lights landingRev 1 (18 Dec 2026): random presses, drags and releases on a dealt schedule, a level by the seed.
+  { key: "landing/v1", game: landingGameFor("normal", []), gameFor: (seed: number) => landingGameFor(llSelf(seed).level, llSelf(seed).arrivals), checkpoint: landingCheckpoint, mode: "events", rate: 200, interval: LL_CHECKPOINT_INTERVAL, encode: encodeLandingRun, replay: (seed: number, raw: string) => replayLandingRun({ type: "landing", landingRev: 1, ...llSelf(seed), seed }, raw), seedFor: (n: number) => 1 + (n % 8) },
 ];
+
+/** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
+const llDeals = new Map<number, { level: LandingLevel; arrivals: LandingArrival[] }>();
+function llSelf(seed: number): { level: LandingLevel; arrivals: LandingArrival[] } {
+  let d = llDeals.get(seed);
+  if (!d) {
+    const level = LANDING_LEVELS[seed % 4]!;
+    llDeals.set(seed, (d = { level, arrivals: dealLanding(seed, level).arrivals as LandingArrival[] }));
+  }
+  return d;
+}
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */
 function mgV3(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
