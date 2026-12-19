@@ -1139,6 +1139,10 @@
   slot's height). Puzzle seeds above a level's deal count are mixed before picking a deal. Approved count lines:
   category-pool-check (29 arcade, 75 active), round-max-check (RAISED + `rummy`), practice-switch-check (Cards & Board
   + Rummy Rush); deal-identity fixture: Rummy Rush's 116 deals added, every other entry unchanged.
+- **Night Shift registered** (18 Dec 2026; `docs/arcade-standard/nightshift.md` "The second half"): the first half's
+  `shiftRev 1` game (PR 710) joins the Action group in rooms with the signed gallery's look (PR 723): a scrolling
+  follow camera over floors six tiles across, the finishes in the world and a RUN BANKED card; four levels from
+  `NS_LEVELS`; library sounds until recorded. No rule, deal or score changed.
 
 ## From the Rules section
 

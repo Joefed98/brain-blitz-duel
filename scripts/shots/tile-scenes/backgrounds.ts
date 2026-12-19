@@ -604,6 +604,8 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     drawPagoda(c as CanvasRenderingContext2D, 52, 94, 0.48);
   }),
   // Iron Wall (id bastion): the slate dusk sky over the earth field (the mockups' palette).
+  // Night Shift: the night-blue dark of the floor plans.
+  nightshift: bg((c) => { vgrad(c, [[0, "#0A1020"], [1, "#04060C"]]); cloud(c, T / 2, T / 2, 50, "#2B3E6B", 0.25); }, { fade: 0.3, spot: 0.3 }),
   bastion: bg((c) => {
     vgrad(c, [[0, "#2A3240"], [0.42, "#46515F"], [0.45, "#6F5E46"], [1, "#5A4B37"]]);
   }, { fade: 0.2 }),

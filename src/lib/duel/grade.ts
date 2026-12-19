@@ -96,6 +96,7 @@ import {
   decodeGolfSolRun, decodeMugginsRun, decodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun,
 } from "./cards";
 import { gradeRummyAnswer, replayRummyRun } from "./rummy";
+import { gradeNightshiftAnswer, replayNightshiftRun } from "./nightshift";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
@@ -1976,6 +1977,19 @@ function gradeUnderRev(
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       const graded = gradeRummyAnswer(puzzle, answer, run);
+      isCorrect = graded.isCorrect;
+      correctCount = graded.correctCount;
+      score = graded.score;
+      extraDetail = graded.extra;
+      break;
+    }
+    // Night Shift (Dec 2026, shiftRev 1): the floors are built from the stored seed and the run replayed; only that scores.
+    case "nightshift": {
+      const replayStart = performance.now();
+      const run = replayNightshiftRun(puzzle.seed, answer, puzzle.level);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      const graded = gradeNightshiftAnswer(puzzle, answer, run);
       isCorrect = graded.isCorrect;
       correctCount = graded.correctCount;
       score = graded.score;

@@ -38,6 +38,8 @@ import {
 } from "@/lib/arcade/tiltArt.renderer";
 import type { Maze } from "@/lib/arcade/tilt";
 import { toyMarble } from "@/lib/arcade/toybox.renderer";
+import { nsInit, nsOracleTap, nsStep } from "@/lib/arcade/nightshift";
+import { drawNightshift, nsTileRectOnView } from "@/lib/arcade/nightshift.renderer";
 import { drawArtSprite } from "@/lib/arcade/sprites.renderer";
 import { coin, drawPot, rainbow } from "@/lib/arcade/inkBridge.renderer";
 import { MATERIAL, drawFlipPool, drawRockObstacle, drawRunnerHero, drawStar as flipStar } from "@/lib/arcade/flipArt.renderer";
@@ -570,6 +572,16 @@ export const ARCADE_SCENES: SceneSet = {
     for (let k = 0; k < 2; k++) c.strokeRect(x0 + 4 * q + 2, y0 + (2 - k) * q + 2, q - 4, q - 4);
     c.restore();
     for (let k = 0; k < 4; k++) drawBfSquare(c, 0, x0 + 4 * q, 6 + k * q, q);
+  }),
+  // Night Shift: the thief creeping past a guard's torch on the second floor (the stage's own art at the first deal's
+  // oracle tick 396, cropped round the thief, below the HUD).
+  nightshift: canvasScene((c) => {
+    let s = nsInit(301794028, "normal");
+    while (s.tick < 396) s = nsStep(s, nsOracleTap(s));
+    const size = { width: 390, height: 784 };
+    const r = nsTileRectOnView(s, size, s.pos);
+    const k = 0.45;
+    at(c, 58 - (r.x + r.w / 2) * k, 30 - (r.y + r.h / 2) * k, k, () => drawNightshift(c, s, size));
   }),
 };
 

@@ -103,6 +103,8 @@ import { replayRummyRun } from "@/lib/duel/rummy";
 import type { RummyState } from "./cards/rummy";
 
 const rummyRevealArt = { draw: (ctx: CanvasRenderingContext2D, state: RummyState, size: { width: number; height: number }) => drawRummy(ctx, state, size) };
+import { nightshiftArtGame, NS_WORLD_H, NS_WORLD_W } from "./nightshift.renderer";
+import { replayNightshiftRun } from "@/lib/duel/nightshift";
 import { pokerSquaresArt, PS_WORLD_H, PS_WORLD_W } from "./cards/pokerSquares.renderer";
 import { fiveHandsArt, FH_WORLD_H, FH_WORLD_W } from "./cards/fiveHands.renderer";
 import { isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } from "@/lib/duel/ricochet";
@@ -264,6 +266,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   },
   fivehands: simple(GOLD, FH_WORLD_W, FH_WORLD_H, fiveHandsArt, (p, a) => replayFiveHandsRun(seedOf(p), a, p.type === "fivehands" ? p.fiveHandsRev : undefined, levelOfPuzzle(p))),
   pyramid: simple(GOLD, PY_WORLD_W, PY_WORLD_H, pyramidArt, (p, a) => replayPyramidRun(seedOf(p), a, p.type === "pyramid" ? p.pyramidRev : undefined, levelOfPuzzle(p))),
+  nightshift: simple(GOLD, NS_WORLD_W, NS_WORLD_H, nightshiftArtGame(), (p, a) => replayNightshiftRun(seedOf(p), a, levelOfPuzzle(p))),
   golfsol: simple(GOLD, GS_WORLD_W, GS_WORLD_H, golfSolArt, (p, a) => replayGolfSolRun(seedOf(p), a, p.type === "golfsol" ? p.golfSolRev : undefined)),
   rummy: simple(GOLD, RUMMY_WORLD_W, RUMMY_WORLD_H, rummyRevealArt, (p, a) => replayRummyRun(seedOf(p), a, p.type === "rummy" ? p.rummyRev : undefined, levelOfPuzzle(p))),
   muggins: simple(GOLD, MG_WORLD_W, MG_WORLD_H, mugginsArt, (p, a) => replayMugginsRun(seedOf(p), a, p.type === "muggins" ? p.mugginsRev : undefined)),

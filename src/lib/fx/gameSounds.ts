@@ -13,6 +13,7 @@ import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
 import type { SoundId } from "@/lib/fx/manifest";
 import { ORBIT_EIGHT, type OrbitState } from "@/lib/arcade/orbit";
+import { NS_FLOORS, type NsState } from "@/lib/arcade/nightshift";
 import { CLASH_LANE_EXPAND_TICK, type ClashState } from "@/lib/arcade/colourClash";
 import { observeSwingPress } from "@/lib/arcade/swingPress";
 import { PTERO_SHADOW_TICKS, swingChaseAge, swingEndAt, swingEndTally } from "@/lib/arcade/swingEffects.renderer";
@@ -2661,4 +2662,32 @@ export function mugginsSounds(): GameSounds<MgState> {
  */
 export function matchupCascadeFeel(prev: { cascades?: number }, state: { cascades?: number }): void {
   if ((state.cascades ?? 0) > (prev.cascades ?? 0)) feel("success");
+}
+
+/** Night Shift: a soft step a tile, the battery, the exit unlocking, being spotted, a floor cleared, the clean finish
+ *  and the buzzer. Display and sound only: it reads the sim's state, never writes it. */
+export function nightshiftSounds(): GameSounds<NsState> {
+  let prev: NsState | null = null;
+  return {
+    frame(state) {
+      beginFrame("nightshift", state);
+      if (prev && state.tick > prev.tick) {
+        if (state.steps > prev.steps && state.seen === prev.seen && state.fi === prev.fi) sfx("nightshift.step", "move", 0.35);
+        if (state.battery && !prev.battery) {
+          sfx("nightshift.battery", "correct", 0.8);
+          effectCue("nightshift.unlock");
+        }
+        if (state.seen > prev.seen) sfx("nightshift.spotted", "wrong", 0.6);
+        if (state.fi > prev.fi && state.fi < NS_FLOORS) sfx("nightshift.floor", "correct", 0.8);
+        if (state.ended && !prev.ended) {
+          if (state.fi >= NS_FLOORS) sfx("nightshift.clear", "complete");
+          else sfx("nightshift.buzzer", "wrong", 0.6);
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
 }

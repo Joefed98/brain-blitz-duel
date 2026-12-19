@@ -151,6 +151,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "muggins", field: "mugginsRev", rev: 1, batch: "Cards" },
   // Rummy Rush (Dec 2026): born on the standard.
   { type: "rummy", field: "rummyRev", rev: 1, batch: "Cards" },
+  // Night Shift (Action, Dec 2026): born on the standard at shiftRev 1.
+  { type: "nightshift", field: "shiftRev", rev: 1, batch: "Action" },
   // The Sports group (30 Oct 2026): on the standard from their first stamp.
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026; golfRev 1 and 2 were on the standard too). Changed with Joe's
   // approval, 15 Nov 2026 (routine consequence of the Crazy Golf overhaul).

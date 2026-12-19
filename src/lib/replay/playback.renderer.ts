@@ -7,6 +7,7 @@
  * imported by a sim or the server.
  */
 import type { PuzzleData } from "@/lib/duel/types";
+import { levelOfPuzzle } from "@/lib/levels/levels";
 import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "@/lib/arcade/revealRenderers";
 
 import { hoverArtGame } from "@/lib/arcade/hover.renderer";
@@ -35,6 +36,7 @@ import { ricoGame } from "@/lib/arcade/ricochet";
 import { isNinjaRev } from "@/lib/duel/ricochet";
 import { pyramidArt } from "@/lib/arcade/cards/pyramid.renderer";
 import { golfSolArt } from "@/lib/arcade/cards/golfSol.renderer";
+import { nightshiftArtGame } from "@/lib/arcade/nightshift.renderer";
 import { mugginsArt } from "@/lib/arcade/cards/muggins.renderer";
 import { drawMinigolf } from "@/lib/arcade/minigolf.renderer";
 import { drawPool } from "@/lib/arcade/pool.renderer";
@@ -108,6 +110,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   pyramid: (_p, look) => ((ctx, s, size) => withCardsLook(look, () => pyramidArt.draw(ctx, s, size))) as Draw,
   golfsol: () => golfSolArt.draw as Draw,
   rummy: (_p, look) => ((ctx, s, size) => withCardsLook(look, () => drawRummy(ctx, s as never, size))) as Draw,
+  nightshift: (p) => nightshiftArtGame(levelOfPuzzle(p)).draw as Draw,
   muggins: () => mugginsArt.draw as Draw,
   curling: (_p, look) => ((ctx, s) => drawCurling(ctx, s, null, look)) as Draw,
   blockfall: () => blockfallArt.draw as Draw,

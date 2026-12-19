@@ -48,6 +48,7 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "freecell",
   "freekick",
   "golfsol",
+  "nightshift",
   "homerun",
   "hotfloor",
   "hover",

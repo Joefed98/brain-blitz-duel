@@ -300,6 +300,9 @@ def _meldcard(x):
     cx, cy = x + w / 2, 12.3
     return eo(rr(x, 6, w, h, 1.1), poly((cx, cy - 2.3), (cx + 1.7, cy), (cx, cy + 2.3), (cx - 1.7, cy)))
 M["rummy"] = [rr(2, 2, 20, 2.2, 1.1), _meldcard(2), _meldcard(8.9), _meldcard(15.8), rr(4, 20.4, 16, 1.6, .8)]
+# Night Shift: a guard's torch, its beam widening across the floor, the battery cut out of the light.
+M["nightshift"] = [rr(1.5, 9.4, 5.2, 5.2, .9), eo(poly((7.4, 10.4), (22, 3.6), (22, 20.4), (7.4, 13.6)), rr(13.2, 9.2, 4.6, 6.8, .7),
+                                                                                                    rr(14.6, 8.2, 1.8, 1.0, .2))]
 
 
 def svg(parts):

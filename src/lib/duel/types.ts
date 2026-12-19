@@ -122,7 +122,8 @@ export type PuzzleType =
   | "queens"
   | "commonground"
   | "cups"
-  | "rummy";
+  | "rummy"
+  | "nightshift";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -458,6 +459,9 @@ export interface NumberHuntPuzzleData {
 // Rummy Rush (Dec 2026, rummyRev 1): its stored puzzle lives beside its replay.
 import type { RummyPuzzleData } from "./rummy";
 export type { RummyPuzzleData };
+// Night Shift (Dec 2026, shiftRev 1): its stored puzzle lives beside its replay.
+import type { NightshiftPuzzleData } from "./nightshift";
+export type { NightshiftPuzzleData };
 
 export type PuzzleData =
   | WordsmithPuzzleData
@@ -570,7 +574,8 @@ export type PuzzleData =
   | CurlingPuzzleData
   | BlockfallPuzzleData
   | AlleyRollPuzzleData
-  | RummyPuzzleData;
+  | RummyPuzzleData
+  | NightshiftPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**

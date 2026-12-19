@@ -267,6 +267,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   pyramid: { fill: "#F2C75C", outline: "#0A1736" },
   golfsol: { fill: "#F2C75C", outline: "#0A1736" },
   rummy: { fill: "#F2C75C", outline: "#0A1736" },
+  // Night Shift: torch amber on the night floor.
+  nightshift: { fill: "#FFCE76", outline: "#070A12" },
   // Muggins: the baize's gold on deep green.
   muggins: { fill: "#F2C75C", outline: "#062012" },
   // Sports (30 Oct 2026): flag-pin white on the night terrace, pocket chrome on the cloth, the gold of your handles.

@@ -106,6 +106,7 @@ import { numlinePuzzle } from "@/puzzles/numline";
 import { fencesPuzzle } from "@/puzzles/fences";
 import { fillominoPuzzle } from "@/puzzles/fillomino";
 import { bridgesPuzzle } from "@/puzzles/bridges";
+import { nightshiftPuzzle } from "@/puzzles/nightshift";
 import { kakuroPuzzle } from "@/puzzles/kakuro";
 import { queensPuzzle } from "@/puzzles/queens";
 import { commonGroundPuzzle } from "@/puzzles/commonGround";
@@ -252,6 +253,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   trio: trioPuzzle,
   // Rummy Rush (Dec 2026, Cards & Board, rummyRev 1): born on the arcade scoring standard (docs/arcade-standard/rummy.md).
   rummy: rummyPuzzle,
+  // Night Shift (Dec 2026, Action, shiftRev 1): born on the arcade scoring standard (docs/arcade-standard/nightshift.md).
+  nightshift: nightshiftPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

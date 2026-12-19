@@ -240,6 +240,17 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < 90 ? "crash" : "time",
   }),
+  // Night Shift (Dec 2026): the replay's floors, times seen and the clearing time.
+  nightshift: (r, s) => ({
+    axis: { value: Math.min(3, n(r, "floors")), max: 3, label: "Floors cleared" },
+    lines: [n(r, "floors") >= 3 ? `Three floors in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `seen ${n(r, "seen")}×` : "never seen"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 floors at the buzzer · seen ${n(r, "seen")}× → ${s}`],
+    tiles: [
+      { label: "Floors", value: `${Math.min(3, n(r, "floors"))} / 3` },
+      { label: "Unseen", value: `${n(r, "unseenFloors")} / 3` },
+      { label: "Time", value: n(r, "floors") >= 3 ? sec(n(r, "finishSeconds")) : "—" },
+    ],
+    outcome: n(r, "floors") >= 3 ? "finish" : "time",
+  }),
   golfsol: (r, s) => ({
     axis: { value: n(r, "cleared"), max: 35, label: "Cards cleared" },
     lines: [`${n(r, "cleared")} / 35 cleared → ${s}`],

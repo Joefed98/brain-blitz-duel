@@ -410,6 +410,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       },
     },
   },
+  // Night Shift (Dec 2026, shiftRev 1): a mirror of NS_LEVELS (src/lib/arcade/nightshift.ts), which the sim reads;
+  // nightshift-check proves the two the same and every proved deal at every level to 200 through the server replay.
+  nightshift: {
+    levels: {
+      easy: { settings: { seconds: 120, guards: "1-2-2", guardBeats: 4, reach: 3, spread: 1, crates: 12, parPct: 250 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
+      hard: { settings: { seconds: 100, guards: "2-3-4", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 200 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
+      expert: { settings: { seconds: 90, guards: "3-4-4", guardBeats: 2, reach: 5, spread: 3, crates: 9, parPct: 180 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
+    },
+  },
   // Kakuro (numberLevels.ts): Joe's decision of 15 Nov 2026, today's 6 × 6 game is Hard; Normal (kakuroRev 3,
   // KAKURO_NORMAL there) is 6 × 6 with 16–19 white squares, grade 0–4, Easy 5 × 5, Expert 7 × 7. Every board has
   // exactly one solution (the solver's search) and, at every new level, the person-like solver completes it.

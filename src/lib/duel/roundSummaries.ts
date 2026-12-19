@@ -1270,6 +1270,15 @@ const pyramidSummary: SummaryBuilder = (result) => {
   };
 };
 
+const nightshiftSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.["floors"] !== undefined ? result.extra?.[key] ?? 0 : 0);
+  const seen = n("seen");
+  return {
+    summary: `${Math.min(3, n("floors"))} of 3 floors, ${seen ? `seen ${seen} time${seen === 1 ? "" : "s"}` : "never seen"}`,
+    detail: [n("floors") >= 3 ? `Cleared in ${n("finishSeconds").toFixed(1)} s` : "Not out at the buzzer"],
+  };
+};
+
 const golfSolSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -2012,6 +2021,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   pyramid: pyramidSummary,
   golfsol: golfSolSummary,
   rummy: rummySummary,
+  nightshift: nightshiftSummary,
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
   alleyroll: alleyRollSummary,
@@ -2134,6 +2144,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   pyramid: () => null,
   golfsol: () => null,
   rummy: () => null,
+  nightshift: () => null,
   muggins: () => null,
   blockfall: () => null,
   alleyroll: () => null,

@@ -86,6 +86,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   commonground: "Common Ground",
   snap: "Snap",
   trio: "Trio",
+  nightshift: "Night Shift",
   skyline: "High Rise",
   slice: "Slice",
   tiles: "Gradient",
