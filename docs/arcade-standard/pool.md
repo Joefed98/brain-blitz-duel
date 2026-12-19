@@ -1,4 +1,4 @@
-# Cue Ball (`pool`, was Speed Pool; `poolRev` 4, `poolRev` 3, 2 and 1 for stored rounds)
+# Cue Ball (`pool`, was Speed Pool; `poolRev` 7, `poolRev` 6, 5, 4, 3, 2 and 1 for stored rounds)
 
 The Sports group (30 Oct 2026; shown as Cue Ball since 31 Oct). A full-width table, top down, 90 s since poolRev 4
 (120 s before): pot your seven, spots or stripes (the deal's set since poolRev 4; spots before), then the black. Sim `src/lib/arcade/pool.ts`, art `pool.renderer.ts`, stage `src/puzzles/pool.tsx`, plumbing
@@ -15,7 +15,92 @@ The Sports group (30 Oct 2026; shown as Cue Ball since 31 Oct). A full-width tab
 - Fouls −10: a stripe (or the black before the spots are down) hit first, or a stripe potted. Cue ball potted: 5 s off
   the clock and it comes back to a seeded spot. The black early ends the run with no black or speed points.
 
-## poolRev 4 (3 Nov 2026; what rooms deal)
+## poolRev 7 (19 Dec 2026, the gallery's bigger ball; what rooms deal)
+
+Joe's round-2 review of #764 asked for bigger balls and authorised a new stamp if the size is sim-side. It is: the
+gallery's ball is 3.4 cm on its 1.27 m cloth, where poolRev 6's 8 px ball on its 326 px cloth is 3.1 cm. poolRev 7 is
+poolRev 6 with **one change: the sim's ball radius is 2234 units (8.7266 px; poolRev 1–6: 2048, 8 px)**, the nearest
+1/256 px to the mockup's proportion (326 × 0.034 / 1.27 = 8.7276 px). It is used everywhere the sim reads a ball's size:
+ball-on-ball contacts (2R), the cushion bounce and the cue ball's return spot (`poolBallRUnits(rev)`,
+`poolBallRFor(rev)` in `src/lib/arcade/pool.ts`). The table, pockets, jaws, the layouts' spots (still placed at 8 px),
+input, clock, fouls by level (3 / 5 / 8 / 10), the zones and the parts (Your balls 140 + Black 10 + Pots in a row 30 +
+Position 20) are poolRev 6's.
+
+**Deal.** Rooms and practice deal poolRev 7 at every level from `POOL_BANK_V7` (`src/lib/duel/poolBankV7.server.ts`,
+`bun scripts/pool-bank-v6.ts --rev=7`; `--check` rebuilds it byte for byte): 59 of poolRev 6's 60 layouts, each re-proved
+with the bigger ball at a person's pace, its witness (`scripts/fixtures/pool-witness-v7.json`) scoring 200 at every
+level and on both sets through the server replay. Layout 1668979796 is left out: with the bigger ball the shot search
+finds no clear line for its opening shot (it found one at 8 px). The era pin `poolPreBigBall` deals poolRev 6 from
+`POOL_BANK_V6` exactly as before; `poolPreZones` still deals poolRev 5.
+
+**Art.** The 3D view draws each ball 15 % bigger than its revision's sim ball (`pool3dBallR(rev)`, `pool3dDrawR(rev)`),
+within 2 px of it (three-pool-check on every poolRev 6 and poolRev 7 witness); the 2D renderer, its HUD and the effects
+take the ball's size from the state's revision.
+
+**Proofs.** `pool-v7-check`: poolRev 6's 40 legacy runs (`scripts/fixtures/pool-v6-legacy.json`, recorded at
+056e7ab49 in a separate worktree by `scripts/pool-v6-legacy-record.ts`) replay exactly, positions included, and differ
+when read as poolRev 7; revisions 1–6 keep 2048; the radius is the nearest unit; a cue ball sent 17 px off a ball's centre hits it
+on poolRev 7 and misses it on poolRev 6 (a foul); every layout is clear at the bigger ball; the deal and the pins; every witness
+200 at every level and set; parts, fouls and zones are poolRev 6's; determinism. `pool-v6-check` keeps proving poolRev 6
+with its pin. arcade-standard-check's entry moved to poolRev 7 (every poolRev 7 witness 200 with four positions and no foul,
+every poolRev 6 witness still 200; its perfect runs are poolRev 7 witnesses);
+self-replay `pool/v7`; one poolRev 7 run in `scripts/fixtures/replay-runs.json`.
+
+## poolRev 6 (Dec 2026, the signed Sports redesign, gallery #715 round 3; dealt until 19 Dec 2026)
+
+Build notes, sheets, differences from the mockup and decisions: `docs/sports-build-dec-2026/pool.md`. poolRev 5's
+table, set, physics, input, rules, clock (90 s) and levels, with three changes. poolRev 1–5 play, score and replay
+exactly as before (40 poolRev 5 runs recorded on main bf811eed, `scripts/fixtures/pool-v5-legacy.json`, replay
+identically: pool-v6-check).
+
+1. **Fouls cost less** (`POOL_V6_FOUL`): Easy 3, Normal 5, Hard 8, Expert 10 (poolRev 4 and 5: 5, 10, 10, 15). Every
+   foul kind, the shot that touches no ball included. A scratch stays 5 s off the clock (no points).
+2. **Position zones** (the signature). At each strike the settled table names a zone (`poolZoneFor`): the ball it sets
+   up is, with two or more of yours up, the one nearest a pocket once the one nearest the cue ball (the one you are
+   likely playing) is put aside; with one of yours up, the black; none up, no zone. The zone is a circle of radius
+   `POOL_ZONE_R` (30 px) behind that ball on the line from its nearest pocket, 72, 58 or 44 px out (the first that keeps
+   14 px inside the cushions), so a cue ball resting there has a straight-in pot. When the shot settles, **a position**
+   counts if the shot potted one of yours, was clean (no foul, no scratch, not the black), the zone's ball is still up
+   and the cue ball rests in the zone. Counted by the sim (`positions`, in the checkpoint), so the server's replay
+   counts it.
+3. **Speed cut**; its 20 go to Position.
+
+Previews (display only, `POOL_V6_PREVIEW`): Normal, Hard and Expert draw the signed aim line to the first ball it hits,
+ending in its ghost ball, nothing past it; Easy keeps its long preview. Easy still opens the black at five of seven.
+
+| Part | Max | Server count |
+| --- | --- | --- |
+| Your balls (core) | 140 | 28 a ball of your set potted, full at five (as poolRev 4 and 5) |
+| Black | 10 | the black potted legally after your seven (Easy: five) |
+| Pots in a row | 30 | 5 for each pot straight after another pot |
+| Position | 20 | 5 for each clean pot that leaves the cue ball in its zone, full at four |
+
+Less the level's foul cost a foul (`stdFinal`: a played run never under 1, no input 0). Together 200.
+
+**Deal.** Rooms and practice deal poolRev 6 at every level from `POOL_BANK_V6` (`src/lib/duel/poolBankV6.server.ts`):
+all 60 poolRev 3 bank layouts, each re-proved by `scripts/pool-bank-v6.ts` with a witness played at a person's pace
+(each shot `POOL_HUMAN_WAIT` 24 ticks after the balls stop) that pots all seven and the black with no foul and four
+positions (`scripts/fixtures/pool-witness-v6.json`). The era pin `poolPreZones` deals poolRev 5 exactly as before
+(`poolPreFifth` still deals poolRev 4).
+
+**Proofs.** `pool-v6-check`: the legacy fixture replays identically; rooms deal poolRev 6 from the bank and the pins
+deal as before; **every bank layout × every level × both sets scores exactly 200 through the server replay** (so every
+dealt deal reaches 200); the parts sum to 200 with the fouls taken off; each level's foul cost; the zone rule (each
+condition that stops a position); determinism. `three-pool-check`: the 3D view's balls, drawn 15 % bigger, within 2 px
+of the sim's ball at the play camera at 375×667 and 390×844 over every witness frame, pockets and zone at their sim
+circles, observe-only, no `three` outside `src/lib/three`. arcade-standard-check's poolRev 6 entry (60 perfect runs);
+self-replay `pool/v6`; one poolRev 6 run in `scripts/fixtures/replay-runs.json`.
+
+### Keep / cut / change (every poolRev 5 extra)
+
+Kept: your set (spots or stripes), the core (28 a ball, full at five), the black last (10), Pots in a row (30), spin,
+the 90 s clock, the scratch's 5 s, the levels' black rule (Easy at five), Easy's long preview. Changed: fouls cost less
+and still rise by level (3 / 5 / 8 / 10); the aim line ends at the first ball in a ghost ball at Normal, Hard and
+Expert (Hard's short line and Expert's ghost-only are now one look, so Hard and Expert differ by the foul cost). Added
+(the signature): position zones and the Position part. Cut: Speed (poolRev 5's fifth-pot clock), the NOW THE BLACK
+banner and the big banners over play (small juice words only).
+
+## poolRev 4 (3 Nov 2026)
 
 poolRev 3's table, input, physics and fouls, with:
 

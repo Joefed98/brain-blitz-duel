@@ -1956,6 +1956,9 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   homerun: { width: 390, height: HR7_VIEW_H },
   puckrush: { width: 390, height: 730 },
   vertigo: { width: 390, height: 730 },
+  // Curl Champ's signed redesign (curlRev 5, Dec 2026): its 390 × 720 world. Its effects layer stays CURLING_FX_V4 here so
+  // the moments rows keep their event order; the live round draws through curlingFxFor(rev).
+  curling: { width: 390, height: 720 },
 };
 
 export const ARCADE_FX_SPECS = {

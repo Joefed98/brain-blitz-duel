@@ -21,6 +21,7 @@ import { BT_EASY_DEAL } from "../src/lib/duel/ballTrackDealEasy.server";
 import { BT_HARD_DEAL } from "../src/lib/duel/ballTrackDealHard.server";
 import { BT_EXPERT_DEAL } from "../src/lib/duel/ballTrackDealExpert.server";
 import { MINIGOLF_HOLES_BANK } from "../src/lib/duel/minigolfHolesBank.server";
+import { MINIGOLF_HOLES_BANK_V5 } from "../src/lib/duel/minigolfHolesBankV5.server";
 import { MG_LEVEL_NAMES } from "../src/lib/arcade/minigolf";
 import { homerunDealSeedV5 } from "../src/lib/duel/homerunDealV5.server";
 import { freekickDealSeedV5 } from "../src/lib/duel/freekickDealV5.server";
@@ -222,6 +223,8 @@ import { encodePoolRun, replayPoolRun } from "@/lib/duel/pool";
 import { POOL_BANK } from "@/lib/duel/poolBank.server";
 import { POOL_BANK_V2 } from "@/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
+import { POOL_BANK_V6 } from "@/lib/duel/poolBankV6.server";
+import { POOL_BANK_V7 } from "@/lib/duel/poolBankV7.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
 import { downhillCheckpoint, downhillGameFor } from "@/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
@@ -234,6 +237,7 @@ import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
 import { CURLING_BANK_V4 } from "@/lib/duel/curlingBankV4.server";
+import { CURLING_BANK_V5 } from "@/lib/duel/curlingBankV5.server";
 import { MINIGOLF_BANK_V2 } from "@/lib/duel/minigolfBankV2.server";
 import { TILT_REV_BAND, TILT_REV_BIG, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_PAR, TILT_REV_STD, TILT_REV_THREE, TILT_REV_TUNEC } from "@/lib/arcade/tilt";
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's orbitRev 17): ORBIT_REV_LOST and initLostFrom for the orbit/lost entries.
@@ -1566,6 +1570,27 @@ const GAMES: Game[] = [
   // Gold Rush goldrushRev 1 (Retro, Dec 2026): move, release, tool and choice logs on random seeds at Normal, then Expert.
   { key: "goldrush", game: goldrushGameFor(), checkpoint: goldrushCheckpoint, mode: "events", rate: 20, encode: encodeGoldrushRun, replay: (seed: number, raw: string) => replayGoldrushRun(seed, raw, null) },
   { key: "goldrush/expert", game: goldrushGameFor("expert"), checkpoint: goldrushCheckpoint, mode: "events", rate: 20, encode: encodeGoldrushRun, replay: (seed: number, raw: string) => replayGoldrushRun(seed, raw, "expert") },
+  // Curl Champ curlRev 5 (Dec 2026, the signed Sports redesign: taps ahead of the stone, the red team's throws), appended last.
+  { key: "curling/v5", game: curlingGameFor(5), seedFor: (n: number) => CURLING_BANK_V5[n % CURLING_BANK_V5.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 5) },
+  // Crazy Golf golfRev 5 (Dec 2026, the signed Sports redesign: landing pads, shortcuts, par from strong play), appended
+  // last: seed n is golfRev 5's bank course n (each slot's hole by a spread of n) at level n mod 4.
+  {
+    key: "minigolf/v5",
+    game: minigolfGameFor(...mgV5(0)),
+    gameFor: (seed: number) => minigolfGameFor(...mgV5(seed)),
+    seedFor: (n: number) => n,
+    checkpoint: minigolfCheckpoint,
+    mode: "events",
+    rate: 40,
+    encode: encodeMinigolfRun,
+    replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV5(seed)),
+  },
+  // Cue Ball poolRev 6 (Dec 2026, the signed Sports redesign: position zones, fouls −5, Speed cut), appended last: random
+  // shots on poolRev 6's bank layouts.
+  { key: "pool/v6", game: poolGameFor(6), seedFor: (n: number) => POOL_BANK_V6[n % POOL_BANK_V6.length]!, checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 6) },
+  // Cue Ball poolRev 7 (19 Dec 2026: poolRev 6 with the gallery's bigger ball), appended last: random shots on poolRev 7's
+  // bank layouts.
+  { key: "pool/v7", game: poolGameFor(7), seedFor: (n: number) => POOL_BANK_V7[n % POOL_BANK_V7.length]!, checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 7) },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
@@ -1590,6 +1615,13 @@ function mgV3(seed: number): [number[], number, { holes: number[]; level: (typeo
 function mgV4(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
   const [pars, , course] = mgV3(seed);
   return [pars, 4, course];
+}
+
+/** golfRev 5's course for a self-replay seed: golfRev 5's bank, each slot's hole by a spread of the seed, the level seed mod 4. */
+function mgV5(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
+  const level = MG_LEVEL_NAMES[Math.abs(seed) % 4]!;
+  const picks = MINIGOLF_HOLES_BANK_V5.map((slot, i) => slot[(Math.abs(seed) * 7 + i * 31) % slot.length]!);
+  return [picks.map((e) => e.pars[MG_LEVEL_NAMES.indexOf(level)]!), 5, { holes: picks.map((e) => e.id), level }];
 }
 
 /** A random candidate event, often outside the declared range (a finger off the edge). */

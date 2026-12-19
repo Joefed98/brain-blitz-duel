@@ -41,7 +41,7 @@ for (const [name, pin] of variants) {
 const recordedNames = new Set(Object.keys(fixture.deals).map((k) => k.split("|")[0]!));
 // Only the switches that arrived with the new-games batch (comebacks build 2 and the Retro redesign); the older ones
 // deal-identity-check already fails on main without a record, and those stay as they are.
-const BATCH_PINS = ["rallyPreRedesign", "beatPreRedesign", "balltrackPreLogic", "ringsPreGears", "freekickPreV8", "homerunPreV7"];
+const BATCH_PINS = ["rallyPreRedesign", "beatPreRedesign", "balltrackPreLogic", "ringsPreGears", "freekickPreV8", "homerunPreV7", "minigolfPreSig", "poolPreZones", "poolPreBigBall"];
 const newPins = DEAL_PIN_NAMES.filter((n) => BATCH_PINS.includes(n) && !recordedNames.has(n) && !(POST_RECORDING_PINS as readonly string[]).includes(n));
 for (const name of newPins) {
   for (const type of TYPES) {

@@ -10,10 +10,10 @@ import { racingFxCounts, RACING_WORLD_H, RACING_WORLD_W, type RacingState } from
 import { px } from "./engine";
 import { MINIGOLF_H, MINIGOLF_HOLES, MINIGOLF_W, type MinigolfState } from "./minigolf";
 import { poolBlackOpen, POOL_H, POOL_SPOTS, POOL_W, type PoolState } from "./pool";
-import { curlShotTeam, curlTakeouts, CURL_STONE_PTS, CURLING_H, CURLING_H_V2, CURLING_H_V4, CURLING_STONES, CURLING_W, TEAM_MINE, type CurlingState } from "./curling";
-import { curlProject, CURL_VIEW_V1, CURL_VIEW_V2, CURL_VIEW_V4 } from "./curling.renderer";
 import { DH_H, DH_W, type DownhillState } from "./downhill";
 import { slipstreamPlace, type SlipstreamState } from "./slipstream";
+import { curlShotTeam, curlTakeouts, curlTakeoutsShown, CURL_STONE_PTS, CURLING_H, CURLING_H_V2, CURLING_H_V4, CURLING_H_V5, CURLING_STONES, CURLING_W, TEAM_MINE, type CurlingState } from "./curling";
+import { curlProject, CURL_VIEW_V1, CURL_VIEW_V2, CURL_VIEW_V4, CURL_VIEW_V5 } from "./curling.renderer";
 
 // homerunRev 5: an out is a miss moment, a perfect streak's growth a streak burst (the innings keeps its own counters).
 const homerunMisses = (s: HomerunState) => (s.inn ? s.inn.outs : 0) + s.hits.filter((h) => h.out === OUT_WHIFF || h.out === OUT_TAKEN || h.out === OUT_FOUL || h.out === OUT_CAUGHT).length;
@@ -127,10 +127,18 @@ export const POOL_FX: ArcadeFxSpec<PoolState> = {
   misses: [{ count: (s) => s.fouls + s.scratches }],
 };
 
+/**
+ * poolRev 6 (the signed Sports redesign): the effects without their words; the signed HUD (poolV6.renderer.ts) says
+ * POT!, n IN A ROW!, POSITION!, the foul chip and CLEARED! itself, small, in both views.
+ */
+export const POOL_FX_V6: ArcadeFxSpec<PoolState> = { ...POOL_FX, events: [] };
+
 /** Curling's success layer on a revision's view (curlRev 1: 390 × 720; curlRev 2: 390 × 540). */
-function curlingFx(rev: 1 | 2 | 4): ArcadeFxSpec<CurlingState> {
-  const view = rev === 4 ? CURL_VIEW_V4 : rev === 2 ? CURL_VIEW_V2 : CURL_VIEW_V1;
+function curlingFx(rev: 1 | 2 | 4 | 5): ArcadeFxSpec<CurlingState> {
+  const view = rev === 5 ? CURL_VIEW_V5 : rev === 4 ? CURL_VIEW_V4 : rev === 2 ? CURL_VIEW_V2 : CURL_VIEW_V1;
+  // curlRev 5 places its words under the HUD's top row (the 3D cameras move the house; a fixed spot reads in both views).
   const houseAt = () => {
+    if (rev === 5) return { x: CURLING_W / 2, y: 120 };
     const p = curlProject(0, 0, view);
     return { x: p.sx, y: p.sy };
   };
@@ -138,13 +146,14 @@ function curlingFx(rev: 1 | 2 | 4): ArcadeFxSpec<CurlingState> {
     game: "curling",
     world: "realworld",
     width: CURLING_W,
-    height: rev === 4 ? CURLING_H_V4 : rev === 2 ? CURLING_H_V2 : CURLING_H,
+    height: rev === 5 ? CURLING_H_V5 : rev === 4 ? CURLING_H_V4 : rev === 2 ? CURLING_H_V2 : CURLING_H,
     fit: "world",
     shake: false,
     events: [
       { kind: "perfect", count: (s) => s.pts.filter((p) => p === CURL_STONE_PTS).length, at: houseAt, label: () => "ON THE BUTTON!" },
-      { kind: "pop", count: curlTakeouts, at: houseAt, label: () => "TAKEOUT!" },
-      { kind: "final", count: (s) => (s.thrown >= CURLING_STONES && s.over && curlShotTeam(s) === TEAM_MINE ? 1 : 0), label: () => "SHOT STONE!" },
+      { kind: "pop", count: rev === 5 ? curlTakeoutsShown : curlTakeouts, at: houseAt, label: () => "TAKEOUT!" },
+      // curlRev 5 ends on its own in-world finish (SHOT! over the lit house, curling.renderer.ts drawCurlingFinishV5).
+      ...(rev === 5 ? [] : [{ kind: "final" as const, count: (s: CurlingState) => (s.thrown >= CURLING_STONES && s.over && curlShotTeam(s) === TEAM_MINE ? 1 : 0), label: () => "SHOT STONE!" }]),
     ],
     misses: [{ count: (s) => s.pts.filter((p, i) => i < s.thrown && p === 0).length }],
   };
@@ -156,14 +165,16 @@ export const CURLING_FX: ArcadeFxSpec<CurlingState> = curlingFx(2);
 export const CURLING_FX_V1: ArcadeFxSpec<CurlingState> = curlingFx(1);
 /** curlRev 4's view (3 Nov 2026, display only; the stamp rooms deal): the same events on its taller world. */
 export const CURLING_FX_V4: ArcadeFxSpec<CurlingState> = curlingFx(4);
+/** curlRev 5's view (the signed redesign, Dec 2026): its 390 × 720 world; no SHOT STONE! banner (its finish is in-world). */
+export const CURLING_FX_V5: ArcadeFxSpec<CurlingState> = curlingFx(5);
 /** The success layer for a stored curlRev. */
-export const curlingFxFor = (rev: number | null | undefined): ArcadeFxSpec<CurlingState> => ((rev ?? 1) >= 4 ? CURLING_FX_V4 : (rev ?? 1) >= 2 ? CURLING_FX : CURLING_FX_V1);
 
 /**
  * Downhill (Dec 2026): the replay's moments only. Its stage draws its own words over the skier (downhillHud.renderer.ts)
  * and is not wrapped in the shared layer, so these counters name the highlights a stored run shows: every full push on
  * the beat, all the gold flags, and the finish under par; a missed gate is the miss. Counters the sim already keeps.
  */
+export const curlingFxFor = (rev: number | null | undefined): ArcadeFxSpec<CurlingState> => ((rev ?? 1) >= 5 ? CURLING_FX_V5 : (rev ?? 1) >= 4 ? CURLING_FX_V4 : (rev ?? 1) >= 2 ? CURLING_FX : CURLING_FX_V1);
 export const DOWNHILL_FX: ArcadeFxSpec<DownhillState> = {
   game: "downhill",
   world: "realworld",
