@@ -12,6 +12,7 @@ import { brkCheckpoint } from "./breaker";
 import { pinCheckpointAny } from "./pinball4";
 import { minesCheckpoint } from "./minesweeper";
 import { mahjongCheckpoint } from "./mahjong";
+import { divideCheckpoint } from "./divide";
 import { fcCheckpoint } from "./cards/freecell";
 import { tpCheckpoint } from "./cards/tripeaks";
 import { psCheckpoint } from "./cards/pokerSquares";
@@ -122,6 +123,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   hotfloor: hotfloorCheckpoint,
   snip: snipCheckpoint,
   balltrack: btCheckpoint,
+  divide: divideCheckpoint, // Joulz, 19 Dec 2026
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

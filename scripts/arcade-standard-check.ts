@@ -170,6 +170,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // consequence of the Action overhaul).
   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
   { type: "ricochet", field: "ricoRev", rev: 8, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
+  { type: "divide", field: "divideRev", rev: 1, batch: "Joulz" },
 ];
 
 /**

@@ -94,6 +94,8 @@ const { burstArtGameFor } = await import("../src/lib/arcade/burst.renderer");
 const { wavefrontArtGameFor } = await import("../src/lib/arcade/wavefront.renderer");
 const { orbitArtGame } = await import("../src/lib/arcade/orbit.renderer");
 const { skylineArtGame } = await import("../src/lib/arcade/skyline.renderer");
+// The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game).
+const { divideArtGame } = await import("../src/lib/arcade/divide.renderer");
 const { skylineRev2Game } = await import("../src/lib/arcade/skyline");
 const { crossArtGameFor } = await import("../src/lib/arcade/cross.renderer");
 const { junctionRev2ArtGame: junctionArtGame } = await import("../src/lib/arcade/junction.renderer");
@@ -209,6 +211,8 @@ const GAMES: Record<string, AnyGame> = {
   minigolf: { ...minigolfGameFor(MINIGOLF_BANK[0]!.pars), init: () => minigolfGameFor(MINIGOLF_BANK[0]!.pars).init(MINIGOLF_BANK[0]!.seed), draw: withArcadeFx(MINIGOLF_FX, (c, st) => drawMinigolf(c, st, null)) } as AnyGame,
   pool: { ...poolGameFor(1), init: () => poolGameFor(1).init(POOL_BANK[0]!), draw: withArcadeFx(POOL_FX, (c, st) => drawPool(c, st, null)) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,
+  // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
+  divide: divideArtGame("normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -649,6 +653,8 @@ if (FIRST_PART) {
       // The core's full height.
       (s) => ({ ...s, best: NINJA_START + MOON_CORE_FULL_M * 40 * 256 }),
     ],
+    // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    divide: [],
   };
   for (const [name, game] of Object.entries(GAMES)) {
     const spec = (FX_SPECS as Record<string, any>)[name]; // Changed with Joe's approval, 13 Nov 2026: the merged map, so Minefield's spec (now an engine game's) is still read

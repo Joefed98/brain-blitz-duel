@@ -147,6 +147,7 @@ import {
   MUGGINS_TIME_MS,
   BLOCKFALL_TIME_MS,
   ALLEYROLL_TIME_MS,
+  DIVIDE_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -183,6 +184,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   muggins: MUGGINS_TIME_MS,
   blockfall: BLOCKFALL_TIME_MS,
   alleyroll: ALLEYROLL_TIME_MS,
+  divide: DIVIDE_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1274,6 +1276,15 @@ const blockfallSummary: SummaryBuilder = (result) => {
   };
 };
 
+const divideSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const cuts = n("cuts");
+  return {
+    summary: `${n("pct")}% claimed, ${n("beacons")} of 3 beacons, ${cuts ? `${cuts} cut${cuts === 1 ? "" : "s"}` : "no cuts"}`,
+    detail: [result.extra?.["won"] ? "Target reached" : "Target missed"],
+  };
+};
+
 const alleyRollSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -1953,6 +1964,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
   alleyroll: alleyRollSummary,
+  divide: divideSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2068,6 +2080,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   muggins: () => null,
   blockfall: () => null,
   alleyroll: () => null,
+  divide: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,

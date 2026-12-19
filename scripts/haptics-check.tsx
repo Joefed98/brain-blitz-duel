@@ -576,8 +576,10 @@ const CALL_SITES: Record<string, Record<string, number>> = {
  * celebrate 2.
  * Changed with Joe's approval, 16 Nov 2026 (routine: arcade train combine): success 16, error 3, impact 24, tick 5, go 1
  * and celebrate 2 together.
+ * The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): a cut trail and the last life lost (impact),
+ * impact 24 → 26.
  */
-const FEEL = { success: 16, error: 3, impact: 24, tick: 5, go: 1, celebrate: 2 };
+const FEEL = { success: 16, error: 3, impact: 26, tick: 5, go: 1, celebrate: 2 };
 const found: Record<string, Record<string, number>> = {};
 for (const file of files) {
   const rel = file.slice(SRC.length + 1);

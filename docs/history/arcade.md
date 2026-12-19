@@ -1124,6 +1124,19 @@
   full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
   input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 
+## The Divide (Joulz, 19 Dec 2026)
+
+- **The Divide** (`divide`, **`divideRev` 1**, born on the arcade standard: Land 100, Beacons 40, Clean 25, Chain 20,
+  Speed 15) is built to the signed round-4 mockup (gallery #752, `games/divide.md`; Joe signed round 4 on 19 Dec 2026).
+  You steer a spark off your land and claim what the wire encloses; sparks cut the wire. 3 lives, 60 s, the back-to-back
+  chain (5 % floor, ×2 / ×3, 6 s), three beacons and four levels.
+- **The deal.** 120 proved seeds a level (`divideDeal.server.ts`).
+- **Its own checks.** divide-check, plus four self-replay entries at the end of the list.
+- **The look.** The 2D renderer by default. The 3D view (`src/lib/three/games/divide3d.ts`) sits behind the per-game
+  switch, off by default.
+- **Group and theme.** Action, effects world `"space"` and the borrowed `music_bastion` until Joe sets the Joulz group.
+- Rules, bots and the Hard chain-farming findings are in `docs/arcade-standard/divide.md`.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**

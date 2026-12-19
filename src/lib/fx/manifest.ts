@@ -1828,6 +1828,19 @@ const ENTRIES = {
   "alleyroll.streak": { channel: "effects", frequency: 0, ms: 679, url: "/sounds/alleyroll.streak.mp3" },
   // Their beds borrow existing tracks: Fission's Retro bed and Swish's fairground.
   "music_blockfall": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_blockfall.mp3" },
+  // The Divide (Joulz, 19 Dec 2026; docs/sound-cues/divide.md): silent slots until Joe's files; library sounds stand in.
+  "divide.turn": { channel: "effects", frequency: 0, ms: 120, url: null },
+  "divide.leave": { channel: "effects", frequency: 0, ms: 250, url: null },
+  "divide.claim": { channel: "effects", frequency: 0, ms: 900, url: null },
+  "divide.chain": { channel: "effects", frequency: 0, ms: 500, url: null },
+  "divide.beacon": { channel: "effects", frequency: 0, ms: 400, url: null },
+  "divide.close": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "divide.cut": { channel: "effects", frequency: 0, ms: 600, url: null },
+  "divide.target": { channel: "effects", frequency: 0, ms: 900, url: null },
+  "divide.patrol": { channel: "effects", frequency: 0, ms: 700, url: null },
+  "divide.won": { channel: "effects", frequency: 0, ms: 1500, url: null },
+  "divide.lost": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  "music_divide": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_alleyroll": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_alleyroll.mp3" },
   // Joe's recordings for the re-themed games (6 Nov 2026, docs/sound-cues/retheme-nov-2026.md): new moments.
   "cross.closeCall": { channel: "effects", frequency: 0, ms: 223, url: "/sounds/cross.closeCall.mp3" },
@@ -2105,6 +2118,9 @@ const ENTRIES = {
   "wavefront.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "whack.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "whack.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  // The Divide (Joulz, 19 Dec 2026): its two identity slots, silent until recorded.
+  "divide.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "divide.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "wordhunt.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "wordsearch.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "wordslide.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
