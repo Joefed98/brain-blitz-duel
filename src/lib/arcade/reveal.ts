@@ -144,6 +144,8 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
+  // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.
+  vertigo: sportsBuilder("Course points", (r) => b(r, "finished")),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
   freecell: (r, s) => ({
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },

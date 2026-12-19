@@ -84,6 +84,7 @@ import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
+import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -2525,6 +2526,38 @@ export function alleyRollSounds(): GameSounds<ArState> {
       prev = state;
     },
     stop: () => loopCue("alleyroll.rolling", false),
+  };
+}
+
+/**
+ * Vertigo (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): the hum while flying, a hop,
+ * a landing, a gem, a boost cell paid, a boost fired, the drop over the edge (a haptic), and the gate's finish.
+ */
+export function vertigoSounds(): GameSounds<VgState> {
+  let prev: VgState | null = null;
+  const finish = plaqueFinish("vertigo");
+  return {
+    frame(state, running) {
+      beginFrame("vertigo", state);
+      finish(state.ended === 1);
+      loopCue("vertigo.hum", running && state.phase === VG_RUN && !state.ended, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        if (state.hops > prev.hops) sfx("vertigo.hop", "arc_hover_tap", 0.8, 1.2);
+        if (prev.air > 0 && state.air === 0 && state.phase === VG_RUN) sfx("vertigo.land", "arc_wood_knock", 0.6, 1.1, true);
+        if (state.gems > prev.gems) sfx("vertigo.gem", "arc_pickup", 0.8, 1.1, true);
+        if (state.cells > prev.cells) sfx("vertigo.cell", "combo", 0.7);
+        if (state.boosts > prev.boosts) {
+          sfx("vertigo.boost", "arc_thruster", 0.85);
+          feel("success");
+        }
+        if (state.phase === VG_FALL && prev.phase !== VG_FALL) {
+          sfx("vertigo.fall", "arc_fair_thud", 0.85);
+          feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop: () => loopCue("vertigo.hum", false),
   };
 }
 

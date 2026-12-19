@@ -27,7 +27,9 @@ import { ROOF_GOLD, ROOF_LANES, ROOF_LOW, ROOF_WALL, drawRoofObstacle, drawRoofR
 import { STD_DOT, STD_DOT_R, STD_GOLD } from "@/lib/arcade/steady";
 import { SWERVE_LANE_X, swerveGame, type SwerveState } from "@/lib/arcade/swerve";
 
-import { at, canvasScene, noText, type SceneSet } from "./scene";
+import { VG_RUN } from "@/lib/arcade/vertigo";
+import { drawVertigoWorld, vgStill } from "@/lib/arcade/vertigo.renderer";
+import { TILE, at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -609,5 +611,15 @@ export const ARCADE2_SCENES: SceneSet = {
       const me = roofProject(1, 0);
       drawRoofRunner(c, me.x, me.y - 22, 26, false, 0, true, 0);
     });
+  }),
+  // Vertigo (Dec 2026): the chase camera behind the Dart on the floating course at dusk, a turn and gems ahead.
+  vertigo: canvasScene((c) => {
+    const s = { ...vgStill(1, "normal", 420), phase: VG_RUN };
+    const k = 0.92;
+    c.save();
+    c.scale(TILE / (390 * k), TILE / (390 * k));
+    c.translate(-(195 - 195 * k), -(455 - 195 * k));
+    noText(c, () => drawVertigoWorld(c, s, { width: 390, height: 730 }, null));
+    c.restore();
   }),
 };

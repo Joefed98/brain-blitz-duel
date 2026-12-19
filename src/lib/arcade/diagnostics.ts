@@ -59,6 +59,7 @@ import { poolCheckpoint } from "./pool";
 import { curlingCheckpoint } from "./curling";
 import { bfCheckpoint } from "./blockfall";
 import { arCheckpoint } from "./alleyroll";
+import { vgCheckpoint } from "./vertigo";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -90,6 +91,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   muggins: mgCheckpoint,
   blockfall: bfCheckpoint,
   alleyroll: arCheckpoint,
+  vertigo: vgCheckpoint,
   bubble: bubCheckpoint,
   bullseye: bullseyeCheckpoint,
   cross: crossCheckpoint,

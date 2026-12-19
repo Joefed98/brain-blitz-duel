@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
+| game event | 45 | 0 | 1072 | 1117 |
 | music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
-| replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| replay | 0 | 0 | 189 | 189 |
+| **all** | 213 | 1 | 1718 | 1932 |
 
 ## Silent and placeholder cues
 
@@ -705,6 +705,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `freekick.signature` | Top Bins: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `freekick.signature` |
 | `freekick.finish` | Top Bins: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `freekick.finish` |
 
+### Vertigo
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `vertigo.signature` | Vertigo: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `vertigo.signature` |
+| `vertigo.finish` | Vertigo: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `vertigo.finish` |
+| `vertigo.hum` | Vertigo [vertigo.md] |  | 5–40 (per move) | silent | none | loop | game event | `vertigo.hum` |
+
 ### Wavefront
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -858,6 +866,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
 | Top Bins | arcade | practice only | music_freekick | `music_freekick` |
+| Vertigo | arcade | yes | **none** | `music_vertigo` |
 | Wavefront | arcade | yes | music_wavefront | `music_wavefront` |
 
 ## Recorded cues
@@ -1088,6 +1097,9 @@ Grouped by game or screen.
 | `alleyroll.ring-points` | A ball in a ring: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `alleyroll.ring-points` | 250 | replay | `alleyroll.ring-points` |
 | `alleyroll.pocket-hit` | A 100 pocket: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `alleyroll.pocket-hit` | 250 | replay | `alleyroll.pocket-hit` |
 | `alleyroll.full-points` | The core's ring points reached: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `alleyroll.full-points` | 250 | replay | `alleyroll.full-points` |
+| `vertigo.gem-taken` | A gem: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.gem-taken` | 250 | replay | `vertigo.gem-taken` |
+| `vertigo.boost-fired` | A boost fired: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.boost-fired` | 250 | replay | `vertigo.boost-fired` |
+| `vertigo.through-the-gate` | Through the gate: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.through-the-gate` | 250 | replay | `vertigo.through-the-gate` |
 | `freekick.goal-scored` | Goal: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `freekick.goal-scored` | 250 | replay | `freekick.goal-scored` |
 | `freekick.target-hit` | A target hit: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `freekick.target-hit` | 250 | replay | `freekick.target-hit` |
 | `racing.clean-sector` | Clean sector: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `racing.clean-sector` | 250 | replay | `racing.clean-sector` |
@@ -2945,6 +2957,17 @@ Grouped by game or screen.
 | `freekick.hoopShrink` | Top Bins: freekickRev 5: the next kick's corner hoop appears, smaller [home-run-top-bins-elevenlabs.md] |  | 0–4 | recorded sound | `freekick.hoopShrink` | 600 | game event | `freekick.hoopShrink` |
 | `music.freekick` | Top Bins: music_freekick |  | loop | recorded sound | `music_freekick` | 53700 | music | `music_freekick` |
 
+### Vertigo
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `vertigo.hop` | Vertigo: The Dart hops [arcade.md] |  | 2–8 | recorded sound | `arc_hover_tap` (shared) | 200 | game event | `vertigo.hop` |
+| `vertigo.land` | Vertigo: The Dart lands back on the deck from a hop (overlapping) [arcade.md] |  | 2–8 | recorded sound | `arc_wood_knock` (shared) | 200 | game event | `vertigo.land` |
+| `vertigo.gem` | Vertigo: A gem taken (overlapping) [arcade.md] |  | 0–51 | recorded sound | `arc_pickup` (shared) | 300 | game event | `vertigo.gem` |
+| `vertigo.cell` | Vertigo: A boost cell filled on an edge strip [arcade.md] |  | 0–3 | recorded sound | `combo` (shared) | 300 | game event | `vertigo.cell` |
+| `vertigo.boost` | Vertigo: A boost fired (with a success haptic) [arcade.md] |  | 0–4 | recorded sound | `arc_thruster` (shared) | 600 | game event | `vertigo.boost` |
+| `vertigo.fall` | Vertigo: The Dart goes over the edge (with an impact haptic) [arcade.md] |  | 0–1 | recorded sound | `arc_fair_thud` (shared) | 700 | game event | `vertigo.fall` |
+
 ### Wavefront
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3228,7 +3251,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `podium_fanfare` | effects | `podium_fanfare` | 1368 |
 | `stage_complete` | effects | `stage_complete`, `junction.complete` | 250 |
 | `complete` | effects | `complete` | 833 |
-| `combo` | effects | `combo` | 90 |
+| `combo` | effects | `combo`, `vertigo.cell` | 90 |
 | `warning_10` | effects | `warning_10` | 1000 |
 | `warning_tick` | effects | `warning_tick` | 250 |
 | `warning_tick_final` | effects | `warning_tick_final` | 250 |
@@ -3237,9 +3260,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
 | `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `tilt.pitFall` | 200 |
-| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar` | 100 |
+| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `vertigo.gem` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
-| `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
+| `arc_thruster` | effects | `orbit.launch`, `vertigo.boost`, `arc_thruster` | 160 |
 | `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
 | `arc_retro_note` | effects | `arc_retro_note` | 90 |
@@ -3248,13 +3271,13 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
-| `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
+| `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `vertigo.fall`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
-| `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
+| `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock`, `vertigo.land` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
@@ -3267,7 +3290,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_rope_cut` | effects | `snip.cut` | 230 |
 | `arc_grapple` | effects | `swing.grapple`, `arc_grapple` | 450 |
 | `arc_gravity_flip` | effects | `flip.flipUp`, `flip.flipDown`, `arc_gravity_flip` | 330 |
-| `arc_hover_tap` | effects | `arc_hover_tap` | 110 |
+| `arc_hover_tap` | effects | `arc_hover_tap`, `vertigo.hop` | 110 |
 | `arc_gem_match` | effects | `arc_gem_match` | 400 |
 | `arc_ketchup` | effects | `arc_ketchup` | 230 |
 | `arc_knife_slice` | effects | `slice.cut` | 300 |
@@ -3506,6 +3529,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `alleyroll.ring-points` | effects | `alleyroll.ring-points` | 409 |
 | `alleyroll.pocket-hit` | effects | `alleyroll.pocket-hit` | 409 |
 | `alleyroll.full-points` | effects | `alleyroll.full-points` | 409 |
+| `vertigo.gem-taken` | effects | `vertigo.gem-taken` | 409 |
+| `vertigo.boost-fired` | effects | `vertigo.boost-fired` | 409 |
+| `vertigo.through-the-gate` | effects | `vertigo.through-the-gate` | 409 |
 | `homerun.sign-hit` | effects | `homerun.sign-hit` | 409 |
 | `freekick.goal-scored` | effects | `freekick.goal-scored` | 409 |
 | `freekick.target-hit` | effects | `freekick.target-hit` | 409 |

@@ -26,6 +26,8 @@ export const RUN_SUMMARIES: Partial<Record<string, SummaryComponent>> = {
   pool: lazy(() => import("@/components/duel/summaries/PoolSummary")),
   curling: lazy(() => import("@/components/duel/summaries/CurlingSummary")),
   racing: lazy(() => import("@/components/duel/summaries/RacingSummary")),
+  // Vertigo (Dec 2026): the course unrolled into three columns, the line, hops, boosts and gems on it.
+  vertigo: lazy(() => import("@/components/duel/summaries/VertigoSummary")),
 };
 
 export function hasRunSummary(type: string): boolean {

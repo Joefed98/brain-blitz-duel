@@ -38,6 +38,8 @@ import { bastionDriver } from "./bastion";
 import { freekickDriver, homerunDriver } from "./sportsOverhaul";
 // Gemstone (Nov 2026): real swaps for the mid-play frame (the six goals part-way).
 import { matchupDriver } from "./matchup";
+// Vertigo (Dec 2026): the deal's proved run through the dev audit hook.
+import { vertigoDriver } from "./vertigo";
 
 export const DRIVERS: Record<string, Driver> = {
   ...LOGIC_DRIVERS,
@@ -71,6 +73,7 @@ export const DRIVERS: Record<string, Driver> = {
   bastion: bastionDriver,
   homerun: homerunDriver,
   freekick: freekickDriver,
+  vertigo: vertigoDriver,
   mahjong: mahjongDriver,
   ricochet: ricochetDriver,
   matchup: matchupDriver,

@@ -6,6 +6,11 @@
 import { NORMAL, type Level } from "./levels";
 
 export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
+  vertigo: {
+    easy: "Easy: a wide, slower course with gentle turns, few weak tiles and no sliding platforms.",
+    hard: "Hard: a narrower, quicker course with sharper turns, two sliding platforms and tiles in a turn.",
+    expert: "Expert: the narrowest and quickest course, the sharpest turns, the most weak tiles and the longest gap.",
+  },
   curling: {
     easy: "Easy: two red stones, further from the button; the stone’s whole path is shown, and the stones score more easily.",
     hard: "Hard: four red stones, closer to the button.",

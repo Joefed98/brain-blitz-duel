@@ -1641,6 +1641,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("alleyroll"),
     },
+    vertigo: {
+      goal: "Fly the Dart to the gate without going over the edge.",
+      how: [
+        { action: "Drag in the strip", detail: "to steer: the Dart follows your thumb." },
+        { action: "Tap to hop", detail: "a gap, a sliding platform or a crumbling tile; gems arc over every gap." },
+        { action: "Swipe up to boost:", detail: "ride an amber edge strip to fill a cell, then spend it for 1.6 s at ×1.5." },
+        { action: "Turns push you wide:", detail: "steer in to hold the inside line, where the gems are.", helpOnly: true },
+        { action: "Weak tiles glow amber", detail: "a beat ahead and drop under you: stay on the sound ones or hop.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is slow and wide with nothing moving; Normal adds weak tiles and a sliding platform; Hard narrower glass in turns; Expert fastest, tiles in turns and two platforms.", helpOnly: true },
+        { action: "The same course", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("vertigo"),
+    },
     pyramid: {
       goal: "Clear the pyramid in pairs that add to 13.",
       how: [
