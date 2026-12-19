@@ -19,12 +19,12 @@ picks the nearest bead within 22 px (the 44 px circle). A mouse carries the bead
 
 ## Levels (`src/lib/duel/untangleLevels.ts`)
 
-| Level | Beads | Moved by the deal | Pinned | Clock | Full speed by | Par (seeds checked) | Start crossings |
+| Level | Beads | Moved by the deal | Pinned | Clock | Full speed by | Par (1,000 deals) | Start crossings |
 |---|---|---|---|---|---|---|---|
 | Easy | 6 | 3 | 0 | 60 s | 20 s | 2 | 9–12 |
-| Normal | 9 | 5 | 1 | 75 s | 30 s | 2–3 | 13–30 |
-| Hard | 12 | 7 | 2 | 90 s | 40 s | 3–5 | 17–61 |
-| Expert | 16 | 10 | 3 | 120 s | 55 s | 4–6 | 28–71 |
+| Normal | 9 | 5 | 1 | 75 s | 30 s | 2–3 | 13–35 |
+| Hard | 12 | 7 | 2 | 90 s | 40 s | 3–5 | 17–62 |
+| Expert | 16 | 10 | 3 | 120 s | 55 s | 4–7 | 23–84 |
 
 A deal never needs fewer than 2 drags, nor fewer than two in five of the beads it moved (`untangleMinPar`).
 
@@ -50,7 +50,7 @@ The design page's par was the beads the deal moved (an upper bound). This build 
 test) and by replaying the stored drags through the rules.
 
 The proved pars come out lower than the beads moved (Easy 2 against 3; Normal 2–4 against 5; Hard 3–5 against 7;
-Expert 4–6 against 10): a thread or two often runs between beads that both moved, and one bead put somewhere new clears
+Expert 4–7 against 10): a thread or two often runs between beads that both moved, and one bead put somewhere new clears
 it.
 
 ## Scoring (puzzle scoring standard, `standard/untangleRules.ts`)
