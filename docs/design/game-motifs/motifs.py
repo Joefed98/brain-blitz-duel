@@ -226,6 +226,8 @@ def _picture(x):
 M["spotdiff"] = [eo(*_picture(1.6), circ(7.8, 8.4, 1.4)), eo(*_picture(12.8), circ(19, 8.4, 3.3), circ(19, 8.4, 2.2))]
 # Matchmaker: two cards fanned, the same heart on both.
 M["pairmatch"] = [eo(rbox(8, 12.6, 9, 13, -12), heart(8.1, 12.6, 4.8)), eo(rbox(16, 11.4, 9, 13, 12), heart(15.9, 11.4, 4.8))]
+# Codebreaker: a try of three glass pegs over its marks, a bead (right place) and a ring (wrong place).
+M["codebreaker"] = [circ(4.6, 8, 3.4), circ(12, 8, 3.4), circ(19.4, 8, 3.4), circ(7.6, 17.6, 2.9), ring(16.4, 17.6, 3.1, 1.6)]
 # Thirteen: a pyramid of playing cards, each with its pip (portrait cards, so never Integer Pyramid's stones).
 def _card(x, y, pip):
     w, h = 5.2, 6.7

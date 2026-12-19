@@ -283,3 +283,12 @@
    kit run; `puzzleScoreRev2.ts`). Older rounds keep the 50 % par rule: full speed bonus when finishing with
    at least half the time left, then an even fall to 0 at the buzzer (`speedPar.ts`, puzzles stamped
    `speedPar: 1`; unstamped rounds keep the old linear curve).
+
+## Codebreaker, a new Logic puzzle (18 Dec 2026, `codebreakerRev` 1)
+
+Built to the signed round-3 mockup (#752). A hidden code of glass pegs; each try is marked with beads (right place),
+rings (wrong place) and dashes. Four levels (3/4/5/6 pegs; 4/6/7/8 colours; par 4/5/7/8, proved by the oracle over every
+code), on the puzzle scoring standard: 150 + speed 30 + tries 20; unfinished up to 120 by the best row's marks + 10 for
+how early. The code is server-only; the phone sends its tries (`cb1:` log) and the server marks them. 3D board on
+`src/lib/three` with a 2D fallback. Rules, levels, the par proof and the mockup differences: `docs/codebreaker-dec-2026.md`;
+check `scripts/codebreaker-check.ts`. The name is also a Cryptogrid challenge's title (`codeword.speed`), left as it is.

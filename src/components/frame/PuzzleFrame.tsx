@@ -98,9 +98,10 @@ export function useBoardFinish(handlers: BoardFinishHandlers): void {
     if (handlers.win) set.win = (ctx) => latest.current.win?.(ctx);
     if (handlers.loss) set.loss = (ctx) => latest.current.loss?.(ctx);
     if (handlers.replacesTally) set.replacesTally = true;
+    if (handlers.lossOnVerdict) set.lossOnVerdict = true;
     api.setFinish(set);
     return () => api.setFinish(null);
-  }, [api, Boolean(handlers.win), Boolean(handlers.loss), Boolean(handlers.replacesTally)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [api, Boolean(handlers.win), Boolean(handlers.loss), Boolean(handlers.replacesTally), Boolean(handlers.lossOnVerdict)]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // ------------------------------------------------------------------ centring (DOM only, before every paint)

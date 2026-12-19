@@ -114,6 +114,8 @@ const RAISED: PuzzleType[] = [
   "ricochet",
   // Bastion bastionRev 2 (1 Nov 2026, docs/arcade-standard/bastion.md): the tank-defence shooter, born on the standard.
   "bastion",
+  // Codebreaker (Dec 2026, codebreakerRev 1): born on the puzzle scoring standard at 200.
+  "codebreaker",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

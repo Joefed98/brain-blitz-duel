@@ -1,4 +1,5 @@
 import { puzzleLevel } from "@/lib/levels/levels";
+import { decodeCodebreakerLog, replayCodebreaker } from "./codebreaker";
 import { equationVerdict } from "./operatorGaps";
 import { buildArcadeReveal } from "@/lib/arcade/reveal";
 import { pairCardsOf, pairsOf, tallyTrays } from "./attentionLevels";
@@ -2865,6 +2866,21 @@ function gradeUnderRev(
         numlineRev: puzzle.numlineRev,
         errors: results.map((r) => (r.error === null ? null : Math.round(r.error * 10_000) / 10_000)),
       };
+      break;
+    }
+    case "codebreaker": {
+      // Codebreaker (Dec 2026, codebreakerRev 1), born on the scoring standard: the try log walked against the stored code
+      // (replayCodebreaker), cut at the receipt. The standard's grader (standard/codebreaker.server.ts) scores these facts;
+      // the score here is its fallback only (the best row's share of 130).
+      const latest = latestTapMs(timeLimitMs, receivedMsRemaining);
+      const { tries, diag } = decodeCodebreakerLog(answer, puzzle, latest);
+      const r = replayCodebreaker(puzzle.code ?? [], tries, puzzle.tries);
+      isCorrect = r.cracked;
+      correctCount = r.rows.length ? Math.max(...r.rows.map((x) => x.beads)) : 0;
+      errors = r.cracked ? (r.crackedOn ?? 1) - 1 : r.rows.length;
+      score = r.cracked ? 150 : Math.round(130 * Math.max(0, ...r.rows.map((x) => (x.beads + x.rings / 2) / puzzle.pegs)));
+      storedMs = r.cracked && r.crackMs !== null ? clamp(timeLimitMs - r.crackMs, 0, timeLimitMs) : 0;
+      extraDetail = { cracked: r.cracked, crackedOn: r.crackedOn, tries: r.rows.length, par: puzzle.par, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped } };
       break;
     }
     case "fences":

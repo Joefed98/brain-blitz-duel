@@ -19,6 +19,7 @@ export const GAME_IDENTITY_DATA = {
   checkout: { finish: null, finishGap: "a finish (the receipt totals)", has: null, feel: null, overcharge: "no", note: null },
   numline: { finish: "Each guess stamps on the line", finishGap: null, has: "marker stamp", feel: null, overcharge: "no", note: null },
   kakuro: { finish: "Runs light across then down", finishGap: null, has: "combo on runs", feel: null, overcharge: "no", note: null },
+  codebreaker: { finish: "The padlock springs, the lid swings up, the row lights gold", finishGap: null, has: "gold beads and rings pop in one at a time", feel: null, overcharge: "no", note: null },
   reaction: { finish: "Kit win", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   numhunt: { finish: "Discs pop in order", finishGap: null, has: "feel pilot", feel: "pilot", overcharge: "no", note: null },
   chain: { finish: null, finishGap: "a finish (the chain lights)", has: null, feel: null, overcharge: "no", note: null },

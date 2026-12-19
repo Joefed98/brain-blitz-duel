@@ -27,7 +27,7 @@ function liveLayout(): HTMLElement | null {
  * demo, no live puzzle board). The default's layer stays lit until the round's screen goes (every animation ends
  * visible); reduced motion: one short fade to that state.
  */
-export function playBoardFinish(kind: BoardFinishKind, type: string): number {
+export function playBoardFinish(kind: BoardFinishKind, type: string, opts: { score?: number } = {}): number {
   if (typeof document === "undefined" || demoHushed()) return 0;
   const layout = liveLayout();
   const region = layout?.querySelector<HTMLElement>("[data-game-region]");
@@ -52,7 +52,7 @@ export function playBoardFinish(kind: BoardFinishKind, type: string): number {
   if (own) {
     let ms: number | void = undefined;
     try {
-      ms = own({ kind, reduced, board });
+      ms = own({ kind, reduced, board, ...(typeof opts.score === "number" ? { score: opts.score } : {}) });
     } catch {
       /* display only: a stage's finish that throws never stops the round */
     }

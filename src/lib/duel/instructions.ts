@@ -5,6 +5,7 @@ import { openBandsLine } from "./puzzleBandsText";
 import { killerSudokuHelp, logicStandardHelp } from "./standard/logicText";
 import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
+import { codebreakerInstructions } from "./codebreakerText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
 import { flowCutsDealt, flowSquaresDealt } from "./flow";
 import { floodWideDealt } from "./floodWide";
@@ -2308,6 +2309,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("checkout"),
     },
+    // Codebreaker (Dec 2026, codebreakerRev 1): codebreakerText.ts.
+    codebreaker: codebreakerInstructions(),
     kakuro: {
       goal: "Fill the white squares so every run adds to its clue.",
       how: [
@@ -2568,4 +2571,5 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   fillomino: { goal: "A region of N squares holds the number N.", how: "Pick a number, then tap squares." },
   bridges: { goal: "Give every island its number of bridges.", how: "Drag towards an island to build a bridge." },
   kakuro: { goal: "Make every run add up to its clue.", how: "Tap a square, then a number." },
+  codebreaker: { goal: "Crack the hidden colour code.", how: "Fill a row from the tray, then Check." },
 };

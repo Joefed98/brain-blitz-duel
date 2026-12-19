@@ -23,9 +23,10 @@ export const THREE_URL_FLAG_GAMES: readonly string[] = [];
 
 /**
  * The puzzles whose board has a display-only 3D layer behind its DOM controls (the Logic redesign, 14 Dec 2026): Safe
- * Cracker's vault door (src/lib/three/games/safe3d.ts, loaded by src/lib/three/safeVaultGate.ts). A puzzle has no sim,
+ * Cracker's vault door (src/lib/three/games/safe3d.ts, loaded by src/lib/three/safeVaultGate.ts) and, since Dec 2026,
+ * Codebreaker's brass board (src/lib/three/games/codebreaker3d.ts, loaded by codebreakerBoardGate.ts). A puzzle has no sim,
  * so the layer only draws what the DOM already shows (the door, its bolts, hinges, pins and wheel); every touch stays on
  * the DOM. On by default, unlike the arcade views above; reduced motion, Battery saver, the low-end step-down, no WebGL,
  * a lost context or any throw draw the 2D (CSS) vault instead. Not THREE_ENGINE_GAMES: that list is the arcade stage's.
  */
-export const THREE_PUZZLE_GAMES: readonly string[] = ["safe"];
+export const THREE_PUZZLE_GAMES: readonly string[] = ["safe", "codebreaker"];

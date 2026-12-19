@@ -8,11 +8,14 @@
 import type { CwView } from "./codeword";
 import type { SoView } from "./strikeout";
 import type { SwView } from "./swapword";
+import type { CbView } from "./codebreaker";
 
 export type MovesView =
   | ({ type: "strikeout" } & SoView)
   | ({ type: "codeword" } & CwView)
   | ({ type: "swapword" } & SwView)
+  /** Codebreaker (Dec 2026): each try's marks, never the code until it is cracked (or, in practice, out of tries). */
+  | ({ type: "codebreaker" } & CbView)
   /**
    * Bomb Defusal Expert (`bombInstant`, the Attention overhaul's levels): whether the steps so far are all right, and
    * how many of them. Never the answer: only that the bomb is still live after the steps the player made.
