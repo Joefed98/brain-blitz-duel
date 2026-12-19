@@ -2,7 +2,7 @@ import { retroDeal } from "./retroDeals.server";
 import { checkOverride } from "@/lib/checkOverride";
 import { dealPinned, setDealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
-import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arcade/bastionTank";
+import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { VERTIGO_REV_DEALT } from "@/lib/arcade/vertigo";
 import type { Level } from "@/lib/levels/levels";
@@ -34,7 +34,8 @@ import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
-import { TILT_REV_BIG, TILT_REV_THREE, isTiltLevel } from "@/lib/arcade/tilt";
+import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, isTiltLevel } from "@/lib/arcade/tilt";
+import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
 import { TILT_DEAL_V13 } from "./tiltDealV13.server";
 import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
@@ -50,8 +51,8 @@ import { pinballLevelDealSeed } from "./pinballLevelDeals.server";
 import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
 import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE, WAV_REV_RETRO } from "@/lib/arcade/wavefront";
-import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC } from "@/lib/arcade/orbit";
 import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE, RALLY_REV_PLACE } from "@/lib/arcade/rally";
+import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
 import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
@@ -632,7 +633,10 @@ export function generateBastion(level?: Level): BastionPuzzleData {
   // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play at every level on the same proved seeds, with one
   // seeded 8 s window of double hit points (bastionPreOvercharge: bastionRev 5 as rooms dealt it before).
   const oc = rev === BASTION_REV_LADDER && !dealPinned("bastionPreOvercharge");
-  return { type: "bastion", seed: bastionDealSeedV5(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: oc ? BASTION_REV_OC : rev };
+  // bastionRev 7 (the Action redesign review, 18 Dec 2026): bastionRev 6's play with the far tanks larger, on the same
+  // seeds (every one proved to 200 at its level on bastionRev 7, bastion-big-check). bastionPreBig: bastionRev 6.
+  const big = oc && !dealPinned("bastionPreBig");
+  return { type: "bastion", seed: bastionDealSeedV5(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: big ? BASTION_REV_BIG : oc ? BASTION_REV_OC : rev };
 }
 
 /**
@@ -826,7 +830,9 @@ export function generateOrbit(level?: Level): OrbitPuzzleData {
   // that can no longer reach anything ends at once. The era pin orbitPreLost deals orbitRev 16 as before.
   // orbitRev 18 (Overcharge, stage 12 O3, 4 Dec 2026): orbitRev 17's play on the same courses at every level, with one
   // seeded 8 s window of double planets (orbitPreOvercharge: orbitRev 17 as rooms dealt it before).
-  const lostRev = dealPinned("orbitPreLost") ? ORBIT_REV_BIG : dealPinned("orbitPreOvercharge") ? ORBIT_REV_LOST : ORBIT_REV_OC;
+  // orbitRev 19 (the Action redesign build, 18 Dec 2026): orbitRev 18's play on the same courses and window, with no
+  // SET CHECKPOINT (orbitPreChase: orbitRev 18 as rooms dealt it before).
+  const lostRev = dealPinned("orbitPreLost") ? ORBIT_REV_BIG : dealPinned("orbitPreOvercharge") ? ORBIT_REV_LOST : dealPinned("orbitPreChase") ? ORBIT_REV_OC : ORBIT_REV_CHASE;
   // orbitRev 17's lines, belts and levels (D5, 23 Nov 2026; docs/arcade-standard/orbit.md "orbitRev 17: lines, belts and
   // levels"): Normal and every level deal from their own ladder bank (scripts/orbit-ladder-bank.ts: the level's belts,
   // every witness held to the human limits); orbitPreLost deals orbitRev 16 from the fuel banks below exactly as before.
@@ -956,6 +962,14 @@ export function generateSwing(level?: Level): SwingPuzzleData {
 }
 
 export function generateTilt(level?: Level): TiltPuzzleData {
+  // tiltRev 14 (the Strategy redesign build, 18 Dec 2026): the pad leans the disc; Normal and every level deal from their
+  // own proved lists (TILT_DEAL_LEAN, scripts/tilt-lean-deal.ts). Checks written for tiltRev 13 pin tiltPreLean.
+  if (!dealPinned("tiltPreLean") && !dealPinned("tiltPreThree") && !dealPinned("d6PreLevels")) {
+    const lv = level && isTiltLevel(level) ? level : undefined;
+    const list = TILT_DEAL_LEAN[lv ?? "normal"];
+    const at = arcadeSeed();
+    return { type: "tilt", seed: list[((at % list.length) + list.length) % list.length]!, tiltRev: TILT_REV_LEAN };
+  }
   // Levels (stage 3, 15 Nov 2026): easy, hard and expert deal tiltRev 12 from their own proved deals
   // (tiltDealLevels.server.ts, scripts/tilt-deal.ts --level: seeds the oracle played to exactly 200 through the server's
   // replay at that level); the deal stamps the level itself. Normal (no level) deals below exactly as before.

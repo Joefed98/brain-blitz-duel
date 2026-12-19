@@ -12,7 +12,7 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { tiltThreeGame, tiltLevelGameV13, TILT_REV_THREE, tiltCellCentre, tiltCheckpoint, tiltBigGame, tiltExpandGame, tiltLevelGame, type TiltLevel, tiltFieldX, tiltParGame, tiltParWalksX, tiltStdGame, tiltWalkTurnsX, TILT_CHECKPOINT_INTERVAL, TILT_INPUT_DRAG, TILT_REV_BIG, TILT_REV_EXPAND, TILT_REV_PAR, TILT_REV_STD, type Maze, type TiltState } from "../src/lib/arcade/tilt";
+import { tiltLeanGame, tiltLeanLevelGame, tiltLeanEvent, TILT_LEAN_R, TILT_REV_LEAN, tiltThreeGame, tiltLevelGameV13, TILT_REV_THREE, tiltCellCentre, tiltCheckpoint, tiltBigGame, tiltExpandGame, tiltLevelGame, type TiltLevel, tiltFieldX, tiltParGame, tiltParWalksX, tiltStdGame, tiltWalkTurnsX, TILT_CHECKPOINT_INTERVAL, TILT_INPUT_DRAG, TILT_REV_BIG, TILT_REV_EXPAND, TILT_REV_PAR, TILT_REV_STD, type Maze, type TiltState } from "../src/lib/arcade/tilt";
 import { decodeTiltRun, encodeTiltRun, replayTiltRun } from "../src/lib/duel/tilt";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 
@@ -48,6 +48,30 @@ function dragToward(s: TiltState, target: number): Omit<Ev, "t"> | null {
   const next = s.lastA + step;
   if (!gripped || next < 8 || next > 432) return { k: TILT_INPUT_DRAG, a: step > 0 ? 40 : 400, b: 0, c: (s.lastC + 1 + 256) % 256, d: 0 };
   return { k: TILT_INPUT_DRAG, a: next, b: 0, c: s.lastC, d: 0 };
+}
+
+/**
+ * tiltRev 14 (the pad leans the disc): the thumb's top speed on the pad, lean units a tick on each axis (the pad's
+ * radius is TILT_LEAN_R = 64 units, 40 phone px at 390 × 844, so 16 units ≈ 10 px a tick: a full reversal across the
+ * pad takes 8 ticks). The oracle leans fully toward each direction it tries.
+ */
+export const ORACLE_PAD = 16;
+
+/** The full lean toward an angle (65536 a turn; the sim's own pull: x = sin, y = cos, as the turning disc's). */
+export function leanFor(target: number): { lx: number; ly: number } {
+  const a = (target / TURN) * Math.PI * 2;
+  return { lx: Math.round(Math.sin(a) * TILT_LEAN_R), ly: Math.round(Math.cos(a) * TILT_LEAN_R) };
+}
+
+/** The pad event that moves the thumb toward the lean for `target` this tick, or null when it is there. */
+function leanToward(s: TiltState, target: number, t: number): Ev | null {
+  const want = leanFor(target);
+  const x = s.lx ?? 0;
+  const y = s.ly ?? 0;
+  if (x === want.lx && y === want.ly) return null;
+  const nx = x + Math.max(-ORACLE_PAD, Math.min(ORACLE_PAD, want.lx - x));
+  const ny = y + Math.max(-ORACLE_PAD, Math.min(ORACLE_PAD, want.ly - y));
+  return tiltLeanEvent(nx, ny, t);
 }
 
 interface Node {
@@ -91,6 +115,13 @@ function distance(m: Maze, s: TiltState, g: Goal, field: number[]): number {
  */
 let limitTicks = 0;
 
+/** The tick the log's last gesture (a run of events on consecutive ticks) began. */
+function gestureStart(log: readonly Ev[]): number {
+  let i = log.length - 1;
+  while (i > 0 && log[i - 1].t === log[i].t - 1) i--;
+  return log[i].t;
+}
+
 /** Steps a node by one held tilt (turn there, then hold), stopping early once the goal is reached. */
 function macro(n: Node, target: number, hold: number, g: Goal): { node: Node; done: boolean; fell: boolean } {
   let s = n.s;
@@ -98,9 +129,14 @@ function macro(n: Node, target: number, hold: number, g: Goal): { node: Node; do
   const s0 = n.s;
   let held = 0;
   for (let k = 0; k < 400 && !game.isOver(s); k++) {
-    const drag = dragToward(s, target);
-    if (!drag && held++ >= hold && k >= limitTicks) break;
     const t = s.tick + 1;
+    // tiltRev 14: the thumb slides on the pad toward the lean (the sim clamps it inside the pad's circle).
+    let drag = s.lean ? leanToward(s, target, t) : dragToward(s, target);
+    // tiltRev 14: a new slide on the pad (not the tick after the last event) waits until limitTicks after the last
+    // slide began, so a quick goal never lets the next decision come sooner than the human limit.
+    const wait = !!drag && !!s.lean && limitTicks > 0 && log.length > 0 && log[log.length - 1].t !== t - 1 && t - gestureStart(log) < limitTicks;
+    if (wait) drag = null;
+    else if (!drag && held++ >= hold && k >= limitTicks) break;
     let ev: Ev | null = null;
     if (drag) {
       ev = { ...drag, t };
@@ -136,7 +172,7 @@ function solveLeg(start: Node, g: Goal, search = SEARCHES[0]!, tickWeight = ORAC
           const b = body(s, g.which);
           // The steered marble went home, or the maze ended, before the goal: a dead branch.
           if (!b || s.level !== start.s.level) continue;
-          const key = `${Math.floor(b.x / 640)},${Math.floor(b.y / 640)},${Math.sign(s.vx)}${Math.sign(s.vy)},${(s.angle >> 12) & 15}`;
+          const key = `${Math.floor(b.x / 640)},${Math.floor(b.y / 640)},${Math.sign(s.vx)}${Math.sign(s.vy)},${s.lean ? `${s.lx},${s.ly}` : (s.angle >> 12) & 15}`;
           if (seen.has(key)) continue;
           seen.add(key);
           next.push({ node: r.node, v: distance(m, s, g, field) + tickWeight * (s.tick - start.s.tick) });
@@ -195,7 +231,7 @@ export function oracleRun(seed: number, rev: number = TILT_REV_EXPAND, level?: T
   limitTicks = opts.limitTicks ?? 0;
   // Levels (stage 3, tiltRev 12 only): the level's game (its own mazes, pars and speed line). tiltRev 13's Normal: its three mazes.
   // D6: a level on tiltRev 13 plays TILT_LEVELS_V13. Changed with Joe's approval, 27 Nov 2026.
-  game = rev === TILT_REV_THREE && level ? tiltLevelGameV13(level) : rev === TILT_REV_THREE && !level ? tiltThreeGame : rev === TILT_REV_BIG && level ? tiltLevelGame(level) : rev === TILT_REV_BIG ? tiltBigGame : rev === TILT_REV_PAR ? tiltParGame : rev === TILT_REV_STD ? tiltStdGame : tiltExpandGame;
+  game = rev === TILT_REV_LEAN && level ? tiltLeanLevelGame(level) : rev === TILT_REV_LEAN ? tiltLeanGame : rev === TILT_REV_THREE && level ? tiltLevelGameV13(level) : rev === TILT_REV_THREE && !level ? tiltThreeGame : rev === TILT_REV_BIG && level ? tiltLevelGame(level) : rev === TILT_REV_BIG ? tiltBigGame : rev === TILT_REV_PAR ? tiltParGame : rev === TILT_REV_STD ? tiltStdGame : tiltExpandGame;
   let node: Node = { s: game.init(seed), log: [] };
   for (let level = 0; level < node.s.list.length && !game.isOver(node.s); level++) {
     const m = node.s.list[level]!;

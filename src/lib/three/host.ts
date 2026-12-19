@@ -3,7 +3,7 @@
  * the world box, a scene and a camera whose matrices are copied from projection.ts (never computed by three.js), so
  * what is drawn and what the checks project are the same numbers.
  */
-import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three";
+import { Matrix4, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three";
 import type { CameraMatrices } from "./projection";
 
 export interface ThreeHost {
@@ -12,7 +12,11 @@ export interface ThreeHost {
   camera: PerspectiveCamera;
   /** Copies a camera from projection.ts into the three.js camera. */
   setCamera(cam: CameraMatrices): void;
-  /** Sizes the drawing buffer (CSS px × ratio) and draws the scene. */
+  /**
+   * Sizes the drawing buffer (CSS px × ratio) and draws the scene. `width` × `height` is the world box; a canvas the
+   * stage lets bleed past it to the play screen's sides (`data-bleed-l` / `data-bleed-r`, CSS px) is drawn that much
+   * wider through a widened frustum, so the world box's own pixels are exactly as without the bleed.
+   */
   render(width: number, height: number, ratio: number): void;
   readonly lost: boolean;
   /**
@@ -98,7 +102,8 @@ export function createHost(canvas: HTMLCanvasElement, onLost: () => void, opts: 
     onLost();
   };
   canvas.addEventListener("webglcontextlost", lose);
-  let w = 0, h = 0, r = 0;
+  let w = 0, h = 0, r = 0, bl = 0, br = 0;
+  const base = new Matrix4();
   return {
     renderer,
     scene,
@@ -109,15 +114,25 @@ export function createHost(canvas: HTMLCanvasElement, onLost: () => void, opts: 
     software,
     setCamera(cam) {
       applyToThreeCamera(camera, cam);
+      base.copy(camera.projectionMatrix);
     },
     render(width, height, ratio) {
       if (lost) return;
-      if (width !== w || height !== h || ratio !== r) {
-        w = width; h = height; r = ratio;
+      const l = Math.max(0, Math.round(Number(canvas.dataset["bleedL"] ?? 0) || 0));
+      const rr = Math.max(0, Math.round(Number(canvas.dataset["bleedR"] ?? 0) || 0));
+      if (width !== w || height !== h || ratio !== r || l !== bl || rr !== br) {
+        w = width; h = height; r = ratio; bl = l; br = rr;
         // Software GL draws at SOFTWARE_RATIO of the ratio asked (every pixel is shaded on the CPU).
         renderer.setPixelRatio(software ? ratio * SOFTWARE_RATIO : ratio);
-        renderer.setSize(width, height, false);
+        renderer.setSize(width + l + rr, height, false);
       }
+      // The bleed: clip x scaled by width ÷ full and shifted so the world box lands at its own pixels (x' = a·x + b·w).
+      camera.projectionMatrix.copy(base);
+      if (l || rr) {
+        const full = width + l + rr;
+        camera.projectionMatrix.premultiply(new Matrix4().set(width / full, 0, 0, (width + 2 * l) / full - 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
+      }
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       renderer.render(scene, camera);
     },
     dispose() {

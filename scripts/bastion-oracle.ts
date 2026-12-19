@@ -74,7 +74,7 @@ function centre(r: Bt2Rect): [number, number] {
 /** The first tank (nearest the wall) whose rectangles contain the point at this state, or null. */
 function firstAt(s: BastionTankState, x: number, y: number): number | null {
   for (const t of s.tanks) {
-    const r = bastionTankRects(t.kind, t.lane, t.z, bastionWeakPctOf(s));
+    const r = bastionTankRects(t.kind, t.lane, t.z, bastionWeakPctOf(s), s.big === 1);
     const inR = (q: Bt2Rect, pad = 0) => x >= q[0] - pad && x <= q[2] + pad && y >= q[1] - pad && y <= q[3] + pad;
     if (inR(r.weak, 1) || inR(r.hull) || inR(r.turret)) return t.i;
   }
@@ -212,7 +212,7 @@ function pickShot(s: BastionTankState, pending: Shot[], seen: Map<number, number
         const fr = frames[f]!;
         const tt = fr.tanks.find((x) => x.i === tank.i);
         if (!tt || tt.hp <= 0) break;
-        const r = bastionTankRects(tt.kind, tt.lane, tt.z, bastionWeakPctOf(s));
+        const r = bastionTankRects(tt.kind, tt.lane, tt.z, bastionWeakPctOf(s), s.big === 1);
         const [hx, hy] = centre([r.hull[0], r.turret[1], r.hull[2], r.hull[3]]);
         const [wx, wy] = centre(r.weak);
         const [x, y] = weakAim ? [wx, wy] : [hx, hy];
@@ -232,10 +232,10 @@ function pickShot(s: BastionTankState, pending: Shot[], seen: Map<number, number
         if (!human) return { tank: tank.i, x, y, dmg: weakAim ? 2 : 1 };
         // A human leads from the tank's screen motion now (no knowledge of a speed change to come), misjudges the lead a
         // little and points with their error.
-        const now = bastionTankRects(tank.kind, tank.lane, tank.z, bastionWeakPctOf(s));
+        const now = bastionTankRects(tank.kind, tank.lane, tank.z, bastionWeakPctOf(s), s.big === 1);
         const [nx, ny] = weakAim ? centre(now.weak) : centre([now.hull[0], now.turret[1], now.hull[2], now.hull[3]]);
         const prev = s.tanks.find((q) => q.i === tank.i)!;
-        const back = bastionTankRects(prev.kind, prev.lane, prev.z + prev.v * 4, bastionWeakPctOf(s));
+        const back = bastionTankRects(prev.kind, prev.lane, prev.z + prev.v * 4, bastionWeakPctOf(s), s.big === 1);
         const [bx, by] = weakAim ? centre(back.weak) : centre([back.hull[0], back.turret[1], back.hull[2], back.hull[3]]);
         const lead = 1 + human.p.judgement * human.normal();
         const px = nx + ((nx - bx) / 4) * f * lead + human.aim(1, 1);

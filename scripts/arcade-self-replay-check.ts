@@ -128,7 +128,10 @@ import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { orbitCheckpoint, orbitGame } from "@/lib/arcade/orbit";
 import { encodeOrbitRun, replayOrbitRun } from "@/lib/duel/orbit";
 import { swingCheckpoint, swingGame } from "@/lib/arcade/swing";
-import { tiltCheckpoint, tiltGame, tiltGameFor, tiltLevelGame, tiltLevelGameV13, TILT_REV } from "@/lib/arcade/tilt";
+import { tiltCheckpoint, tiltGame, tiltGameFor, tiltLevelGame, tiltLevelGameV13, tiltLeanLevelGame, TILT_REV, TILT_REV_LEAN } from "@/lib/arcade/tilt";
+import { TILT_DEAL_LEAN } from "@/lib/duel/tiltDealLean.server";
+import { ORBIT_REV_CHASE } from "@/lib/arcade/orbit";
+import { orbitStartForPuzzle } from "@/lib/arcade/orbitRev3";
 import { TILT_DEAL_LEVELS_V13 } from "../src/lib/duel/tiltDealLevelsV13.server";
 import { encodeTiltRun, replayTiltRun } from "@/lib/duel/tilt";
 import { hotfloorCheckpoint, hotFloorGame } from "@/lib/arcade/hotFloor";
@@ -1518,6 +1521,31 @@ const GAMES: Game[] = [
   // Vertigo (vertigoRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
   { key: "vertigo", game: vertigoGameFor("normal"), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 1) },
   { key: "vertigo/expert", game: vertigoGameFor("expert"), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 1, "expert") },
+  // The Action and Strategy redesign build (18 Dec 2026), appended at the very end so every earlier entry keeps its index:
+  // Orbit orbitRev 19 (no SET CHECKPOINT) on Normal's ladder bank with its Overcharge window, and Tilt tiltRev 14 (the
+  // pad leans the disc) on Normal's and Expert's proved deals.
+  {
+    key: "orbit/chase",
+    game: orbitRev3Game,
+    gameFor: (seed: number) => {
+      const e = ORBIT_LADDER_BANKS.normal.find((x) => x.seed === seed)!;
+      const start = orbitStartForPuzzle({ orbitRev: ORBIT_REV_CHASE, planets: e.planets, holes: e.holes, extras: e.extras, seed })!;
+      return { ...orbitRev3Game, init: () => start(seed) };
+    },
+    seedFor: (n: number) => ORBIT_LADDER_BANKS.normal[n % ORBIT_LADDER_BANKS.normal.length]!.seed,
+    checkpoint: orbitCheckpoint,
+    mode: "events" as const,
+    rate: 25,
+    encode: encodeOrbitRun,
+    replay: (seed: number, raw: string) => {
+      const e = ORBIT_LADDER_BANKS.normal.find((x) => x.seed === seed)!;
+      return replayOrbitRun(seed, raw, ORBIT_REV_CHASE, e.planets, e.holes, e.extras);
+    },
+  },
+  { key: "tilt/lean", game: tiltGameFor(TILT_REV_LEAN), checkpoint: tiltCheckpoint, mode: "events", rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_LEAN), seedFor: (n: number) => TILT_DEAL_LEAN.normal[n % TILT_DEAL_LEAN.normal.length]! },
+  { key: "tilt/lean-expert", game: tiltLeanLevelGame("expert"), checkpoint: tiltCheckpoint, mode: "events", rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_LEAN, "expert"), seedFor: (n: number) => TILT_DEAL_LEAN.expert[n % TILT_DEAL_LEAN.expert.length]! },
+  // Iron Wall bastionRev 7 (the Action redesign review, 18 Dec 2026: the far tanks larger) at every level, appended last.
+  ...(["normal", "easy", "hard", "expert"] as const).map((level) => ({ key: `bastion/v7-${level}`, interval: BT2_CHECKPOINT_INTERVAL, game: bastionTankGameFor(7, level), checkpoint: bastionTankCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionTankRun, replay: (seed: number, raw: string) => replayBastionTankRun(seed, raw, 7, level) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

@@ -64,6 +64,7 @@ import {
   BASTION_REV_LEVELS,
   BASTION_STD_SPEC_V5,
   BASTION_STD_SPEC_V6, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  BASTION_STD_SPEC_V7, // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7)
   BT2_FAR,
   BT2_HP,
   BT2_INPUT_AIM,
@@ -308,7 +309,7 @@ section("5. the parts, the spec and the help");
     ok(bastionStdSpecFor(5, level) === BASTION_STD_SPEC_V5[level] && BASTION_STD_SPEC_V5[level].parts.reduce((a, x) => a + x.max, 0) === 200, `${level}: the spec's parts sum to 200`);
   }
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 is bastionRev 5's play and parts with Overcharge (BASTION_STD_SPEC_V6 is BASTION_STD_SPEC_V5 with its own stamp).
-  ok(LIVE_BANDS.bastion.rev === 6 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V6.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V6.normal && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 6's Normal, bastionRev 5's parts");
+  ok(LIVE_BANDS.bastion.rev === 7 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V7.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V7.normal && JSON.stringify(BASTION_STD_SPEC_V7.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 7's Normal, bastionRev 6's and 5's parts"); // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7, the far tanks larger: the live stamp follows rev 7, rev 6's parts)
   const help = liveStdHelp("bastion", "Four hits on the base end the run.");
   ok(/all of it at 28 hits/.test(help) && !/full at/.test(help), `the "?" help states Normal's 28-hit line in plain words (${help.slice(0, 160)}…)`);
 }
@@ -462,7 +463,7 @@ section("8. the four-lane road: new art beside the old, tanks on their rectangle
 
 /* 9. Practice bests. */
 section("9. practice bests start fresh");
-ok(/bastionRev=6\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=6 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+ok(/bastionRev=7\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=7 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Changed with Joe's approval, 19 Dec 2026 (bastionRev 7)
 void bastionLadderSettings;
 
 console.log(

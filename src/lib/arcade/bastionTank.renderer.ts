@@ -89,6 +89,8 @@ import {
   bastionLadderGames,
   bastionOcGames,
   BASTION_REV_OC,
+  BASTION_REV_BIG,
+  bastionBigGames,
   bastionLadderLevelOf,
   bastionLaneXs,
   bastionLanesOf,
@@ -176,7 +178,7 @@ export const BT_SETTING_LOOK = [
  * The sky, the far land, the field, the road's lanes and the wall for a setting, over any extent (world units). `laneX`
  * is the road's lanes at the wall (the three-lane road by default; bastionRev 5's four-lane road, paintFourLaneBackdrop).
  */
-function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, laneX: readonly number[] = BT2_LANE_X, skyline = false): void {
+function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, laneX: readonly number[] = BT2_LANE_X, skyline = false, brick = false): void {
   // Iron Wall's view (bastionView.ts): the horizon at HY and every depth scale s drawn as btViewS(s).
   const wx = e.x1 - e.x0;
   const look = BT_SETTING_LOOK[setting];
@@ -237,7 +239,8 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
   haze.addColorStop(1, `rgba(${look.haze},0)`);
   ctx.fillStyle = haze;
   ctx.fillRect(e.x0, HY - 4, wx, 74);
-  paintWall(ctx, e);
+  if (brick) paintBastionBrick(ctx, e.x0, e.x1, Math.max(H, e.y1));
+  else paintWall(ctx, e);
 }
 
 /**
@@ -246,14 +249,14 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
  * tyre lane either side of each lane's centre and three dashed dividers between them, through the same perspective and
  * view (bastionView.ts), so every tank still sits on its own lane and is drawn on its rectangles.
  */
-function paintFourLaneBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, skyline = false): void {
-  paintBackdrop(ctx, e, setting, bastionLaneXs(4), skyline);
+function paintFourLaneBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, skyline = false, brick = false): void {
+  paintBackdrop(ctx, e, setting, bastionLaneXs(4), skyline, brick);
 }
 
 /** The backdrop a state's road needs: the three-lane road, or bastionRev 5's four lanes (Hard and Expert). */
-function paintBackdropFor(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting, lanes: 3 | 4, skyline: boolean): void {
-  if (lanes === 4) paintFourLaneBackdrop(ctx, e, setting, skyline);
-  else paintBackdrop(ctx, e, setting, BT2_LANE_X, skyline);
+function paintBackdropFor(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting, lanes: 3 | 4, skyline: boolean, brick = false): void {
+  if (lanes === 4) paintFourLaneBackdrop(ctx, e, setting, skyline, brick);
+  else paintBackdrop(ctx, e, setting, BT2_LANE_X, skyline, brick);
 }
 
 /** Each setting's far masonry (walls and forts on the skyline) and the light catching its tops. */
@@ -1205,6 +1208,209 @@ function paintWall(ctx: CanvasRenderingContext2D, e: Extent): void {
   ctx.fillRect(e.x0, BT2_PANEL_Y, wx, 1.5);
 }
 
+/*
+ * bastionRev 7's near wall and gun (Joe's review round 2 of #762, 19 Dec 2026; display only): the signed mockup's
+ * sandstone brick wall from the wall line down past the bottom of the screen (no navy panel, no dark band), a brick
+ * pillar either side, and the gun mounted at the bottom of the view, its barrel rising past the wall; SHELLS and RELOAD
+ * are two pills on the wall. Older stamps keep the parapet, the panel and the gun on the parapet as before.
+ */
+/** A brick course's height and a brick's length (world px); courses counted from the wall line, so the world and the scene below it meet with no seam. */
+const BRICK_H = 22;
+const BRICK_W = 56;
+/** The pillars either side: their width and how far they stand above the wall line. */
+export const BT7_PILLAR_W = 54;
+export const BT7_PILLAR_H = 58;
+/** The gun's pivot (the mount's centre) and its barrel's length: the muzzle sits 18 px above the wall line, as drawn. */
+export const BT7_GUN_X = 195;
+export const BT7_GUN_Y = 700;
+export const BT7_GUN_LEN = 118;
+/** The mount's radius (a dark dome with a gold rim, its sides straight down past the bottom). */
+export const BT7_MOUNT_R = 60;
+/** The two pills (SHELLS left, RELOAD right): top, height and their x spans. */
+export const BT7_PILL_Y = 658;
+export const BT7_PILL_H = 50;
+export const BT7_SHELLS_PILL: readonly [number, number] = [12, 158];
+export const BT7_RELOAD_PILL: readonly [number, number] = [232, 378];
+/** The hint and the one-time tip, above the pills (each on its own dark chip over the brick). */
+export const BT7_HINT_Y = 636;
+export const BT7_TIP_Y = 612;
+
+function brickCourse(ctx: CanvasRenderingContext2D, x0: number, x1: number, y: number, h: number, row: number): void {
+  const off = row % 2 ? BRICK_W / 2 : 0;
+  for (let x = Math.floor((x0 - off) / BRICK_W) * BRICK_W + off; x < x1; x += BRICK_W) {
+    const n = Math.round(x / BRICK_W) * 31 + row * 17;
+    const k = hash01(n + 9001);
+    ctx.fillStyle = k < 0.33 ? "rgba(255,226,180,0.08)" : k < 0.66 ? "rgba(40,24,10,0.10)" : "rgba(0,0,0,0)";
+    ctx.fillRect(x + 1, y + 1, BRICK_W - 2, h - 2);
+    // Each brick's lit top edge and shaded foot.
+    ctx.fillStyle = "rgba(255,232,196,0.16)";
+    ctx.fillRect(x + 1, y + 1, BRICK_W - 2, 1.2);
+    ctx.fillStyle = "rgba(30,18,8,0.22)";
+    ctx.fillRect(x + 1, y + h - 2.2, BRICK_W - 2, 1.2);
+    // Mortar: the vertical joint.
+    ctx.fillStyle = "rgba(52,36,22,0.7)";
+    ctx.fillRect(x - 0.75, y, 1.5, h);
+  }
+  ctx.fillStyle = "rgba(52,36,22,0.7)";
+  ctx.fillRect(x0, y + h - 0.75, x1 - x0, 1.5);
+}
+
+/** The brick face from the wall line down to y1 (world px), with a lit coping along its top; pillars either side. */
+export function paintBastionBrick(ctx: CanvasRenderingContext2D, x0: number, x1: number, y1: number, pillars = true): void {
+  const face = ctx.createLinearGradient(0, BT2_WALL_Y, 0, Math.max(H, y1));
+  face.addColorStop(0, "#A88C66");
+  face.addColorStop(0.5, "#937756");
+  face.addColorStop(1, "#6E5840");
+  if (pillars) {
+    // The pillars: the same brick, standing above the wall line at the screen's edges.
+    const top = BT2_WALL_Y - BT7_PILLAR_H;
+    const pg = ctx.createLinearGradient(0, top, 0, BT2_WALL_Y);
+    pg.addColorStop(0, "#B49674");
+    pg.addColorStop(1, "#9A7E5C");
+    for (const [a, b] of [
+      [Math.min(x0, 0), BT7_PILLAR_W],
+      [W - BT7_PILLAR_W, Math.max(x1, W)],
+    ] as const) {
+      ctx.fillStyle = pg;
+      ctx.fillRect(a, top, b - a, BT7_PILLAR_H);
+      for (let r = -1; r * BRICK_H > -BT7_PILLAR_H - BRICK_H; r--) {
+        const y = BT2_WALL_Y + r * BRICK_H;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(a, top, b - a, BT7_PILLAR_H);
+        ctx.clip();
+        brickCourse(ctx, a, b, y, BRICK_H, -r);
+        ctx.restore();
+      }
+      // The pillar's inner edge in shade (the side toward the road).
+      ctx.fillStyle = "rgba(30,18,8,0.35)";
+      ctx.fillRect(a === Math.min(x0, 0) ? b - 3 : a, top, 3, BT7_PILLAR_H);
+      ctx.fillStyle = "rgba(255,226,186,0.35)";
+      ctx.fillRect(a, top, b - a, 1.5);
+    }
+  }
+  ctx.fillStyle = face;
+  ctx.fillRect(x0, BT2_WALL_Y, x1 - x0, y1 - BT2_WALL_Y);
+  for (let r = 0; BT2_WALL_Y + r * BRICK_H < y1; r++) brickCourse(ctx, x0, x1, BT2_WALL_Y + r * BRICK_H, BRICK_H, r);
+  // The coping: a lit sandstone lip along the wall's top.
+  const coping = ctx.createLinearGradient(0, BT2_WALL_Y - 1, 0, BT2_WALL_Y + 4);
+  coping.addColorStop(0, "#E2CBA4");
+  coping.addColorStop(1, "#A48660");
+  ctx.fillStyle = coping;
+  ctx.fillRect(x0, BT2_WALL_Y - 1, x1 - x0, 5);
+}
+
+/** Where the bottom gun's muzzle is when it is laid on a view point (view px), less any recoil. */
+export function bastionBigMuzzle(tx: number, ty: number, recoil = 0): { x: number; y: number; ux: number; uy: number } {
+  const dx = tx - BT7_GUN_X;
+  const dy = Math.min(-40, ty - BT7_GUN_Y);
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  return { x: BT7_GUN_X + ux * (BT7_GUN_LEN - recoil), y: BT7_GUN_Y + uy * (BT7_GUN_LEN - recoil), ux, uy };
+}
+
+/** The mount: a dark cast dome with a gold rim, its sides running straight down to y1 (the world's bottom or the scene's). */
+export function paintBastionMount(ctx: CanvasRenderingContext2D, y1: number, from = -Infinity): void {
+  const r = BT7_MOUNT_R;
+  ctx.save();
+  if (from > -Infinity) {
+    ctx.beginPath();
+    ctx.rect(BT7_GUN_X - r - 4, from, 2 * r + 8, y1 - from);
+    ctx.clip();
+  }
+  const g = ctx.createLinearGradient(0, BT7_GUN_Y - r, 0, BT7_GUN_Y + 40);
+  g.addColorStop(0, "#4A505C");
+  g.addColorStop(0.25, "#2E333C");
+  g.addColorStop(1, "#1A1D23");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(BT7_GUN_X - r, y1 + 2);
+  ctx.lineTo(BT7_GUN_X - r, BT7_GUN_Y);
+  ctx.arc(BT7_GUN_X, BT7_GUN_Y, r, Math.PI, 0);
+  ctx.lineTo(BT7_GUN_X + r, y1 + 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(226,192,122,0.85)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * The bottom gun laid on a view point: its barrel (gunmetal, a dark muzzle block) rising from the mount, the mount over
+ * its foot. `recoil` in px; `flash` 0–1 (the muzzle's glow).
+ */
+export function paintBastionBigGun(ctx: CanvasRenderingContext2D, tx: number, ty: number, recoil: number, flash: number): void {
+  const m = bastionBigMuzzle(tx, ty, recoil);
+  const nx = -m.uy;
+  const ny = m.ux;
+  const bx = BT7_GUN_X;
+  const by = BT7_GUN_Y;
+  const metal = ctx.createLinearGradient(bx + nx * 17, by + ny * 17, bx - nx * 17, by - ny * 17);
+  metal.addColorStop(0, "#1C2027");
+  metal.addColorStop(0.2, "#4A5262");
+  metal.addColorStop(0.3, "#B4BDCA");
+  metal.addColorStop(0.38, "#6A7483");
+  metal.addColorStop(0.72, "#3A414E");
+  metal.addColorStop(1, "#171A20");
+  ctx.fillStyle = metal;
+  ctx.beginPath();
+  ctx.moveTo(bx + nx * 18, by + ny * 18);
+  ctx.lineTo(m.x + nx * 14, m.y + ny * 14);
+  ctx.lineTo(m.x - nx * 14, m.y - ny * 14);
+  ctx.lineTo(bx - nx * 18, by - ny * 18);
+  ctx.closePath();
+  ctx.fill();
+  // The muzzle block: dark, a little wider than the barrel's end.
+  ctx.fillStyle = "#23272E";
+  ctx.beginPath();
+  ctx.moveTo(m.x + nx * 16, m.y + ny * 16);
+  ctx.lineTo(m.x + nx * 16 + m.ux * 12, m.y + ny * 16 + m.uy * 12);
+  ctx.lineTo(m.x - nx * 16 + m.ux * 12, m.y - ny * 16 + m.uy * 12);
+  ctx.lineTo(m.x - nx * 16, m.y - ny * 16);
+  ctx.closePath();
+  ctx.fill();
+  if (flash > 0) {
+    const fx = m.x + m.ux * 22;
+    const fy = m.y + m.uy * 22;
+    const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, 40 * flash);
+    fg.addColorStop(0, `rgba(255,255,230,${flash})`);
+    fg.addColorStop(0.35, `rgba(255,190,80,${0.9 * flash})`);
+    fg.addColorStop(1, "rgba(255,100,30,0)");
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 40 * flash, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  paintBastionMount(ctx, H);
+}
+
+/** A dark rounded pill on the wall (the HUD's chips' look). */
+function paintPill(ctx: CanvasRenderingContext2D, x0: number, x1: number, y: number, h: number): void {
+  ctx.fillStyle = "rgba(12,15,26,0.86)";
+  ctx.beginPath();
+  ctx.roundRect(x0, y, x1 - x0, h, 14);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+/** A line of words on its own dark chip over the brick (the hint and the one-time tip). */
+function paintChipText(ctx: CanvasRenderingContext2D, text: string, y: number, colour: string, weight: number): void {
+  ctx.font = `${weight} 13px ${DISPLAY}`;
+  const w = ctx.measureText(text).width + 20;
+  ctx.fillStyle = "rgba(12,15,26,0.78)";
+  ctx.beginPath();
+  ctx.roundRect(W / 2 - w / 2, y - 11, w, 22, 11);
+  ctx.fill();
+  ctx.fillStyle = colour;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, W / 2, y + 0.5);
+}
+
 /* ----------------------------------------------------------------- tanks */
 
 /** A hex colour scaled toward white (k > 1) or black (k < 1), as a hex string. */
@@ -1218,8 +1424,8 @@ function shadeHex(hex: string, k: number): string {
 }
 
 /** A tank's shadow on the ground: a soft ellipse under its tracks, no wider than its hull. */
-export function paintTankShadow(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number): void {
-  const r = bastionTankRects(kind, lane, z);
+export function paintTankShadow(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, big = false): void {
+  const r = bastionTankRects(kind, lane, z, 100, big);
   const hw = r.hull[2] - r.hull[0];
   ctx.fillStyle = "rgba(14,10,8,0.32)";
   ctx.beginPath();
@@ -1249,9 +1455,9 @@ export function bastionFarMark(z256: number): number {
 }
 
 /** Where a far tank's badge sits in the view: centred over its health pips (null for a near tank). */
-export function bastionBadgeBox(kind: number, lane: number, z: number): { x: number; y: number; w: number; h: number } | null {
+export function bastionBadgeBox(kind: number, lane: number, z: number, big = false): { x: number; y: number; w: number; h: number } | null {
   if (z / 256 < BT_FAR_MARK_Z) return null;
-  const r = bastionTankRects(kind, lane, z);
+  const r = bastionTankRects(kind, lane, z, 100, big);
   const s = r.s256 / 256;
   const ph = Math.max(2, Math.round(4 * s + 1.5));
   const pipTop = r.turret[1] - ph - Math.max(2, Math.round(7 * s)) - 1;
@@ -1262,8 +1468,8 @@ export function bastionBadgeBox(kind: number, lane: number, z: number): { x: num
 }
 
 /** A far tank's type badge (S, M or H on a dark chip with its type's ring), in view px, so it stays readable at the horizon. */
-export function paintTankBadge(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number): void {
-  const box = bastionBadgeBox(kind, lane, z);
+export function paintTankBadge(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, big = false): void {
+  const box = bastionBadgeBox(kind, lane, z, big);
   if (!box) return;
   const b = BT_BADGES[kind]!;
   const k = bastionFarMark(z);
@@ -1293,8 +1499,8 @@ function rect(ctx: CanvasRenderingContext2D, r: Bt2Rect): void {
  * spot (a round orange vent on its square while exposed, a dark plate while closed), a hit's flash, haze on far ones and
  * the orange health pips above.
  */
-export function paintTank(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, hp: number, flash: number, tick: number, still: boolean, open = true, pips = true, mark = 0, weakPct = 100): void {
-  const r = bastionTankRects(kind, lane, z, weakPct);
+export function paintTank(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, hp: number, flash: number, tick: number, still: boolean, open = true, pips = true, mark = 0, weakPct = 100, big = false): void {
+  const r = bastionTankRects(kind, lane, z, weakPct, big);
   const s = r.s256 / 256;
   const live = LIVERY[kind]!;
   const [hx0, hy0, hx1, hy1] = r.hull;
@@ -1378,7 +1584,7 @@ export function paintTank(ctx: CanvasRenderingContext2D, kind: number, lane: num
   const lost = Math.max(0, BT2_HP[kind]! - hp);
   if (lost > 0 && hw > 6) paintDents(ctx, hx0, hy0, hx1, ty, s, lost, kind * 7 + mark * 13);
   // The weak spot: a round vent filling its square (inside the tank's outline at every level, paintWeakSpot).
-  paintWeakSpot(ctx, kind, lane, z, tick, still, open, weakPct);
+  paintWeakSpot(ctx, kind, lane, z, tick, still, open, weakPct, big);
   if (flash > 0) {
     // A brief pale wash (stage 2: at most a third, so the sparks, the dents and the gold read through it; no glare).
     ctx.fillStyle = `rgba(255,248,232,${0.04 * flash})`;
@@ -1551,8 +1757,8 @@ function ventFit(kind: number, weakPct: number): BastionVentFit {
  * Where the weak spot's vent is drawn for a tank (tank px): at 100 % (bastionRev 2 and 3, Expert) exactly its square's
  * circle as always; on bastionRev 4's bigger weak spots the fitted vent (ventFit) scaled with the tank.
  */
-export function bastionVent(kind: number, lane: number, z: number, weakPct = 100): BastionVent {
-  const r = bastionTankRects(kind, lane, z, weakPct);
+export function bastionVent(kind: number, lane: number, z: number, weakPct = 100, big = false): BastionVent {
+  const r = bastionTankRects(kind, lane, z, weakPct, big);
   const [wx0, wy0, wx1, wy1] = r.weak;
   const cx = (wx0 + wx1) / 2;
   const cy = (wy0 + wy1) / 2;
@@ -1574,10 +1780,10 @@ export function bastionVent(kind: number, lane: number, z: number, weakPct = 100
  * beside the tank. An exception to the arcade bounds rule asked for by Joe: on Easy and Normal the drawn vent is smaller
  * than its hit area (which still reaches past it, round the vent).
  */
-export function paintWeakSpot(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, tick: number, still: boolean, open: boolean, weakPct = 100): void {
-  const r = bastionTankRects(kind, lane, z, weakPct);
+export function paintWeakSpot(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, tick: number, still: boolean, open: boolean, weakPct = 100, big = false): void {
+  const r = bastionTankRects(kind, lane, z, weakPct, big);
   const s = r.s256 / 256;
-  const { x: cx, y: cy, r: rad } = bastionVent(kind, lane, z, weakPct);
+  const { x: cx, y: cy, r: rad } = bastionVent(kind, lane, z, weakPct, big);
   const clip = weakPct !== 100;
   if (clip) {
     ctx.save();
@@ -1873,6 +2079,10 @@ function paintHud(ctx: CanvasRenderingContext2D, state: BastionTankState, memory
 
   // Stage 2: a crack across the panel's glass for each base hit, where that tank came through; it stays all run.
   paintPanelCracks(ctx, state, memory, still);
+  if (state.big === 1) {
+    paintBigPanel(ctx, state, memory, still);
+    return;
+  }
   // The bottom panel: SHELLS, RELOAD and the hint lines (labels 13 px in champagne gold, the hints 13 px).
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
@@ -1954,6 +2164,119 @@ function paintHud(ctx: CanvasRenderingContext2D, state: BastionTankState, memory
     ctx.fillStyle = GOLD;
     ctx.fillText(BT_SWIPE_HINT, W / 2, BT_PANEL_TIP_Y);
   }
+}
+
+/**
+ * bastionRev 7's SHELLS and RELOAD (Joe's review round 2 of #762): the signed mockup's two pills on the brick wall, either
+ * side of the gun's mount. SHELLS: its label, the count and five brass cartridges. RELOAD: its label, "Ready" or the
+ * seconds left, and the bar with its green zone and needle. The hint and the one-time tip sit above them on dark chips.
+ */
+function paintBigPanel(ctx: CanvasRenderingContext2D, state: BastionTankState, memory: BtMemory | null, still: boolean): void {
+  const [sx0, sx1] = BT7_SHELLS_PILL;
+  const [rx0, rx1] = BT7_RELOAD_PILL;
+  const top = BT7_PILL_Y;
+  paintPill(ctx, sx0, sx1, top, BT7_PILL_H);
+  paintPill(ctx, rx0, rx1, top, BT7_PILL_H);
+  const labelY = top + 15;
+  ctx.textBaseline = "middle";
+  ctx.font = `800 13px ${DISPLAY}`;
+  ctx.textAlign = "left";
+  ctx.fillStyle = GOLD;
+  ctx.fillText("SHELLS", sx0 + 12, labelY);
+  ctx.fillText("RELOAD", rx0 + 12, labelY);
+  const reloading = state.reloadAt >= 0;
+  const snap = bastionSnapLit(state, BT2_MAG);
+  const loaded = reloading ? 0 : snap === null ? state.mag : Math.min(snap, state.mag);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#F3F1EC";
+  ctx.font = `800 14px ${DISPLAY}`;
+  ctx.fillText(`${loaded}`, sx1 - 12, labelY);
+  // Five cartridges: brass when loaded, an empty slot when spent.
+  const cw = 15;
+  const gap = 7;
+  for (let i = 0; i < BT2_MAG; i++) {
+    const lit = snap === null ? i < state.mag : i < Math.min(snap, state.mag);
+    const fresh = snap !== null && !still && i === snap - 1 && state.tick - state.reloadEnd - BT_SNAP_STEP * i < 2;
+    const grow = fresh ? 1.5 : 0;
+    const x = sx0 + 12 + i * (cw + gap) - grow;
+    const y = top + 26 - grow;
+    const h = 18 + grow * 2;
+    const g = ctx.createLinearGradient(x, 0, x + cw, 0);
+    if (!reloading && lit) {
+      g.addColorStop(0, "#C9A25C");
+      g.addColorStop(0.4, "#F2D79C");
+      g.addColorStop(1, "#B48A44");
+    } else {
+      g.addColorStop(0, "#1C2440");
+      g.addColorStop(1, SLOT);
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(x, y, cw + grow * 2, h, [7, 7, 3, 3]);
+    ctx.fill();
+  }
+  // The reload bar.
+  const bx = rx0 + 12;
+  const bw = rx1 - rx0 - 24;
+  const by = top + 35;
+  const track = ctx.createLinearGradient(0, by - 5, 0, by + 5);
+  track.addColorStop(0, "#0A0F1C");
+  track.addColorStop(0.6, SLOT);
+  track.addColorStop(1, "#33405F");
+  ctx.fillStyle = track;
+  ctx.beginPath();
+  ctx.roundRect(bx, by - 5, bw, 10, 5);
+  ctx.fill();
+  let hint = "";
+  let hintColour = "#F3F1EC";
+  let status = "Ready";
+  const needle = bastionNeedle(state);
+  if (needle >= 0) {
+    const span = Math.max(1, state.reloadEnd - state.reloadAt);
+    const done = Math.min(1, (state.tick - state.reloadAt) / span);
+    ctx.fillStyle = "rgba(143,214,160,0.45)";
+    ctx.beginPath();
+    ctx.roundRect(bx, by - 5, bw * done, 10, 5);
+    ctx.fill();
+    if (state.reloadTap !== 1) {
+      ctx.fillStyle = state.reloadTap === 2 ? "rgba(255,107,91,0.55)" : "#9BE3AE";
+      ctx.fillRect(bx + (bw * state.zone) / 1000, by - 7, (bw * bastionZoneW(state.rev, state.lvl)) / 1000, 14);
+    }
+    const jamAge = memory && state.reloadTap === 2 && memory.jamAt >= 0 ? state.tick - memory.jamAt : -1;
+    const shake = !still && jamAge >= 0 && jamAge < BT_JAM_SHAKE_TICKS ? Math.sin(jamAge * 1.9) * 2.6 * (1 - jamAge / BT_JAM_SHAKE_TICKS) : 0;
+    ctx.save();
+    ctx.translate(0, by);
+    ctx.scale(1, 0.72);
+    paintNeedle(ctx, bx + (bw * needle) / 1000 + shake, 0, state.reloadTap === 1 ? "fast" : state.reloadTap === 2 ? "jam" : "steel", 1);
+    ctx.restore();
+    status = `${(Math.max(0, state.reloadEnd - state.tick) / 60).toFixed(1)} s`;
+    hint = state.reloadTap === 2 ? "Jammed!" : state.reloadTap === 1 ? "Fast reload!" : "Tap while the needle is in the green";
+    hintColour = state.reloadTap === 2 ? RED : state.reloadTap === 1 ? GREEN : "#F3F1EC";
+  } else {
+    const full = ctx.createLinearGradient(0, by - 5, 0, by + 5);
+    full.addColorStop(0, "#BDEBC8");
+    full.addColorStop(0.45, GREEN);
+    full.addColorStop(1, "#5FAE74");
+    ctx.fillStyle = full;
+    ctx.beginPath();
+    ctx.roundRect(bx, by - 5, bw, 10, 5);
+    ctx.fill();
+    if (snap !== null) {
+      ctx.save();
+      ctx.translate(0, by);
+      ctx.scale(1, 0.72);
+      paintNeedle(ctx, bx + bw / 2, 0, "fast", 1 - (state.tick - state.reloadEnd) / (BT_SNAP_STEP * BT2_MAG));
+      ctx.restore();
+      hint = "Fast reload!";
+      hintColour = GREEN;
+    }
+  }
+  ctx.textAlign = "right";
+  ctx.font = `800 13px ${DISPLAY}`;
+  ctx.fillStyle = "#F3F1EC";
+  ctx.fillText(status, rx1 - 12, labelY);
+  if (hint) paintChipText(ctx, hint, BT7_HINT_Y, hintColour, 600);
+  if (bastionSwipeHint(state)) paintChipText(ctx, BT_SWIPE_HINT, BT7_TIP_Y, GOLD, 700);
 }
 
 /** The reload needle: steel, green (a fast reload) with a soft green ring, or red (a jam). */
@@ -2070,6 +2393,19 @@ function paintShellSlot(ctx: CanvasRenderingContext2D, x: number, y: number, w: 
 /* ------------------------------------------------------------- the world */
 
 function paintGun(ctx: CanvasRenderingContext2D, state: BastionTankState, still: boolean): void {
+  if (state.big === 1) {
+    // bastionRev 7: the gun mounted at the bottom of the view, its barrel rising past the wall (display only).
+    const tx = btViewX(state.aimX, state.aimY);
+    const ty = btViewY(state.aimY);
+    const kick = still ? 0 : bastionKick(state);
+    paintBastionBigGun(ctx, tx, ty, kick, 0);
+    const age = bastionFlashAge(state);
+    if (age !== null) {
+      const m = bastionBigMuzzle(tx, ty, kick);
+      paintMuzzleFlash(ctx, m.x + m.ux * 14, m.y + m.uy * 14, m.ux, m.uy, age, still);
+    }
+    return;
+  }
   const dx = btViewX(state.aimX, state.aimY) - GUN_X;
   const dy = Math.min(-20, btViewY(state.aimY) - GUN_Y);
   const len = Math.hypot(dx, dy) || 1;
@@ -2189,10 +2525,12 @@ function paintShells(ctx: CanvasRenderingContext2D, state: BastionTankState): vo
   for (const sh of state.shells) {
     const u = Math.min(1, (state.tick - sh.from) / Math.max(1, sh.at - sh.from));
     const ease = 1 - (1 - u) * (1 - u);
-    const x0 = GUN_X;
-    const y0 = GUN_Y - GUN_LEN;
     const tx = btViewX(sh.x, sh.y);
     const ty = btViewY(sh.y);
+    // bastionRev 7: from the bottom gun's muzzle as it was laid on this shot.
+    const from = state.big === 1 ? bastionBigMuzzle(tx, ty) : null;
+    const x0 = from ? from.x : GUN_X;
+    const y0 = from ? from.y : GUN_Y - GUN_LEN;
     const x = x0 + (tx - x0) * ease;
     const y = y0 + (ty - y0) * ease;
     const r = 4.6 - 3 * u;
@@ -2265,8 +2603,17 @@ function drawBastionWorld(ctx: CanvasRenderingContext2D, state: BastionTankState
   // Stage 12 N3's skyline (forts, walls, dunes) on bastionRev 5+ only; older stamps keep their layers' keys and pixels.
   const sky = state.rev >= BASTION_REV_LADDER;
   const skyKey = sky ? ":sky" : "";
-  if (set.mix < 1) deviceLayer(ctx, `bastion-set:${set.from}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.from, lanes, sky));
-  deviceLayer(ctx, `bastion-set:${set.to}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.to, lanes, sky), set.mix);
+  // bastionRev 7: the brick wall to the bottom and the gun mounted there (older stamps keep their layers' keys and pixels).
+  const brick = state.big === 1;
+  const brickKey = brick ? ":brick" : "";
+  // The 3D view (bastion3d.ts) draws the field, road and town itself and the backdrop's sky and wall as its background.
+  if (!worldOnly) {
+    if (set.mix < 1) deviceLayer(ctx, `bastion-set:${set.from}${road}${skyKey}${brickKey}`, (c) => paintBackdropFor(c, world, set.from, lanes, sky, brick));
+    deviceLayer(ctx, `bastion-set:${set.to}${road}${skyKey}${brickKey}`, (c) => paintBackdropFor(c, world, set.to, lanes, sky, brick), set.mix);
+  } else if (brick) {
+    // Over the 3D field: the brick wall and its pillars stand in front of the town (the tanks still draw over them).
+    paintBastionBrick(ctx, 0, W, H);
+  }
   tankFog = BT_SETTING_LOOK[set.mix < 0.5 ? set.from : set.to].fog;
   const plan = bastionPlanOf(state);
   const weakPct = bastionWeakPctOf(state);
@@ -2278,13 +2625,13 @@ function drawBastionWorld(ctx: CanvasRenderingContext2D, state: BastionTankState
     const p = plan[t.i];
     // In the view: the tank's own rectangles, scaled about its ground point (bastionView.ts).
     ctx.save();
-    const tr = bastionTankRects(t.kind, t.lane, t.z);
+    const tr = bastionTankRects(t.kind, t.lane, t.z, 100, state.big === 1);
     btViewTransform(ctx, tr.cx, (tr.turret[1] + tr.ground) / 2);
-    paintTankShadow(ctx, t.kind, t.lane, t.z);
-    paintTank(ctx, t.kind, t.lane, t.z, t.hp, t.flash, state.tick, still, p ? bastionWeakOpen(p, state.tick) : true, true, t.i, weakPct);
+    paintTankShadow(ctx, t.kind, t.lane, t.z, state.big === 1);
+    paintTank(ctx, t.kind, t.lane, t.z, t.hp, t.flash, state.tick, still, p ? bastionWeakOpen(p, state.tick) : true, true, t.i, weakPct, state.big === 1);
     // The polish plan's C3.1 (Joe, 20 Nov 2026): no white outline round far tanks; the S/M/H badges stay.
     ctx.restore();
-    paintTankBadge(ctx, t.kind, t.lane, t.z);
+    paintTankBadge(ctx, t.kind, t.lane, t.z, state.big === 1);
   }
   if (state.rev >= BASTION_REV_IRON) {
     const ds = bastionDronesOf(state);
@@ -2689,6 +3036,43 @@ export function drawBastionTankArt(ctx: CanvasRenderingContext2D, state: Bastion
   arcadeFx(ctx, BASTION_FX, state, () => drawBastionWorld(ctx, state), size);
 }
 
+/** Set only while the 3D view's overlay draws (bastion3d.ts): the world's pieces without the painted backdrop. */
+let worldOnly = false;
+
+/**
+ * Iron Wall's 3D view (the Action redesign build, 18 Dec 2026; display only): everything today's renderer draws over
+ * the backdrop (tanks on their rectangles, drones, shells, impacts, the gun, the crosshair, the HUD and the end card),
+ * on the 3D world, in world px (390 × 720) as the stage draws it.
+ */
+export function drawBastionOverWorld(ctx: CanvasRenderingContext2D, state: BastionTankState, size: CanvasSize): void {
+  worldOnly = true;
+  try {
+    arcadeFx(ctx, BASTION_FX, state, () => drawBastionWorld(ctx, state), size);
+  } finally {
+    worldOnly = false;
+  }
+}
+
+/** The backdrop a state shows (its setting cross-fade, road and skyline), painted on a 390 × 720 context: the 3D view's sky and wall. */
+export function paintBastionBackdrop(ctx: CanvasRenderingContext2D, state: BastionTankState, setting?: BtSetting): string {
+  const set = bastionSettingMix(state);
+  const world = { x0: 0, x1: W, y0: 0, y1: H };
+  const lanes = bastionLanesOf(state);
+  const sky = state.rev >= BASTION_REV_LADDER;
+  // The 3D view (the Action redesign build) holds the gallery's dusty sunset (setting 1) all run.
+  const to = setting ?? (set.mix >= 0.5 ? set.to : set.from);
+  const brick = state.big === 1;
+  paintBackdropFor(ctx, world, to, lanes, sky, brick);
+  return `${to}:${lanes}:${sky ? 1 : 0}${brick ? ":brick" : ""}`;
+}
+
+/** The key paintBastionBackdrop would return (the 3D view repaints its background only when it changes). */
+export function bastionBackdropKey(state: BastionTankState): string {
+  const set = bastionSettingMix(state);
+  return `${set.mix >= 0.5 ? set.to : set.from}:${bastionLanesOf(state)}:${state.rev >= BASTION_REV_LADDER ? 1 : 0}${state.big === 1 ? ":brick" : ""}`;
+}
+
+
 export const bastionTankArtGame = { ...bastionTankGame, draw: drawBastionTankArt };
 /** bastionRev 3's (Iron Wall's) game with the art. */
 export const bastionIronArtGame = { ...bastionIronGame, draw: drawBastionTankArt };
@@ -2713,7 +3097,15 @@ const bastionOcArtGames = {
   hard: { ...bastionOcGames.hard, draw: drawBastionTankArt },
   expert: { ...bastionOcGames.expert, draw: drawBastionTankArt },
 };
+/** bastionRev 7's games with the art, one a level (the far tanks larger). */
+const bastionBigArtGames = {
+  easy: { ...bastionBigGames.easy, draw: drawBastionTankArt },
+  normal: { ...bastionBigGames.normal, draw: drawBastionTankArt },
+  hard: { ...bastionBigGames.hard, draw: drawBastionTankArt },
+  expert: { ...bastionBigGames.expert, draw: drawBastionTankArt },
+};
 export function bastionTankArtGameFor(rev?: number | null, level?: unknown) {
+  if ((rev ?? 0) >= BASTION_REV_BIG) return bastionBigArtGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_OC) return bastionOcArtGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LADDER) return bastionLadderArtGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LEVELS) return bastionLevelArtGames[bastionLevelOf(level)];
@@ -2724,7 +3116,9 @@ export function bastionTankArtGameFor(rev?: number | null, level?: unknown) {
  * The play screen's scenery beyond the world (painted once per size, world units): the same dusk, field and wall
  * carried out to the box's edges (the computer layout's sides included), darkening a little far below the world.
  */
-export function bastionScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: Pick<BastionTankState, "tick"> & Partial<Pick<BastionTankState, "rev" | "lvl">>): void {
+export function bastionScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: Pick<BastionTankState, "tick"> & Partial<Pick<BastionTankState, "rev" | "lvl" | "big">>): void {
+  // bastionRev 7 (states marked big): the brick wall carried on below the world to the bottom of the screen, the gun's mount with it.
+  const brick = state?.big === 1;
   const e: Extent = { x0: view.left - 2, x1: view.right + 2, y0: Math.min(view.top, 0) - 2, y1: view.bottom + 2 };
   ctx.fillStyle = BT2_ART_BG;
   ctx.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
@@ -2738,8 +3132,13 @@ export function bastionScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
   // The skyline as the world draws it (bastionRev 5+); a scene with no stamp draws without it.
   const sky = (state?.rev ?? 0) >= BASTION_REV_LADDER;
   const skyKey = sky ? ":sky" : "";
-  if (set.mix < 1) deviceLayer(ctx, `bastion-scene:${set.from}:${ext}${road}${skyKey}`, (c) => paintBackdropFor(c, e, set.from, lanes, sky));
-  deviceLayer(ctx, `bastion-scene:${set.to}:${ext}${road}${skyKey}`, (c) => paintBackdropFor(c, e, set.to, lanes, sky), set.mix);
+  const brickKey = brick ? ":brick" : "";
+  if (set.mix < 1) deviceLayer(ctx, `bastion-scene:${set.from}:${ext}${road}${skyKey}${brickKey}`, (c) => paintBackdropFor(c, e, set.from, lanes, sky, brick));
+  deviceLayer(ctx, `bastion-scene:${set.to}:${ext}${road}${skyKey}${brickKey}`, (c) => paintBackdropFor(c, e, set.to, lanes, sky, brick), set.mix);
+  if (brick) {
+    if (view.bottom > H) paintBastionMount(ctx, e.y1, H);
+    return;
+  }
   if (view.bottom > H) {
     const g = ctx.createLinearGradient(0, H, 0, view.bottom);
     g.addColorStop(0, "rgba(8,6,10,0)");

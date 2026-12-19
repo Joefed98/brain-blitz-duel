@@ -248,3 +248,41 @@ Both are built in code from the signed galleries' scenes (draft #754), with no .
 
 In both, the 2D renderer draws the overlay pass (`fk8Layer.overlay`, `hr7Layer.overlay`) over the 3D scene. One check,
 `three-sports-check`, proves the bounds rule and observe-only for both.
+## The Action and Strategy redesign build (18 Dec 2026)
+
+Three more views on the same engine, each off until Joe turns it on in `THREE_ENGINE_GAMES` (the 2D renderer draws
+otherwise, and on any fault): `THREE_VIEWS` order is tilt, bomb, gravity, clayshoot, orbit, bastion.
+
+- **Orbit** (`games/orbit3d.ts`, orbitRev 19 on): the gallery's chase camera behind and above the rocket
+  (`CameraPose.centreDown` in `projection.ts` aims the camera below the screen's centre), lit turning planets on their
+  sim circles, the course ahead; its HUD and the in-world finishes are drawn by `orbit3dHud.renderer.ts` on the 2D layer.
+  three-orbit-check proves the camera, bounds and observe-only replays. Joe's review round 2 (19 Dec 2026): the camera
+  sits closer and steeper (`ORBIT3D_PITCH` 0.72, `ORBIT3D_BACK` 160, `ORBIT3D_HIGH` 180, `ORBIT3D_LEAD` 20) so the
+  planets draw larger and the course climbs the screen with no empty top third, and the rocket model draws 1.2× its
+  old size (`ORBIT3D_ROCKET_SCALE`, still within 2 px of its hit circle); the sim's radii are unchanged.
+- **Iron Wall** (`games/bastion3d.ts`, bastionRev 5 on): first person from the wall, the town to the horizon, the road's
+  tanks on the sim's lanes and depths; the gallery's finish (`ironBrushes.fin4`) and RUN BANKED inside the 1.8 s hold.
+  iron-wall-view-check and the bastion checks cover the view's inputs; the view only observes the sim. On bastionRev 7
+  (Joe's review round 2 of #762) play and the finish draw the mockup's brick wall to the bottom and the gun mounted there
+  (`paintBastionBrick`, `paintBastionBigGun`, passed to the finish brush as its `near` wall), and the view reports its
+  finish dim (`ThreeView.finishShade`), which the stage applies to the scenery canvas beyond the world box, so the brick
+  below the box dims with the world under RUN BANKED.
+- **Tilt tiltRev 14** (`games/tilt3d.ts`): the pilot's table, the camera at 21° (`TILT_LEAN_CAMERA_DEG`) and the board
+  leaning up to 6.5° with the pad (`TILT_LEAN_TABLE_DEG`, eased 120 ms; display only, the sim's pull is the pad's lean).
+  three-tilt-check covers it with tiltRev 13.
+
+Screens of all three beside their signed mockups: `screenshots/action-build-dec-2026/` (README lists every difference).
+Shooting tip: the dev server reloads the page when a source file changes, so edit nothing under `src/` while a shot
+tool runs (a reload mid-run lands the shot on the game's intro page).
+
+### The bleed past a narrow world box (Joe's review of #762, 18 Dec 2026)
+
+On a phone narrower than a world's aspect (375 × 667) the 2D renderer fills the play screen's sides with its scene
+painter; a 3D view now does the same with its own world. The stage (`ArcadeCanvasStage` `bleedThree`) widens the 3D
+canvas to the play screen's sides and writes the widths on it (`data-bleed-l`, `data-bleed-r`, CSS px); the host
+(`host.ts` `render`) sizes the drawing buffer that much wider and scales and shifts the projection's x so the world box
+keeps exactly its own pixels (`x' = (W ÷ full)·x + ((W + 2·left) ÷ full − 1)·w`). Nothing else moves: the 2D canvas,
+the pointer mapping and the overlay stay on the world box, and a view's `at` (projection.ts) is unchanged. Never with a
+desktop layout (`[data-layout]`) or a turned arena. Once the run is over, two side strips over the bleed copy the 2D
+layer's edge columns as gradients (`mirrorEdges` in `ArcadeCanvasStage.tsx`), so the finish's dim and any gallery
+backdrop the overlay paints over the world box carry on to the screen's sides without a seam. A view may also use the room: Tilt's leaned disc grows to the screen's width there.

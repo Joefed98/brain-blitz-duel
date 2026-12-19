@@ -323,6 +323,13 @@ export interface TiltState extends BandFields {
    */
   lv13?: number;
   /**
+   * tiltRev 14 only (the Strategy redesign build, 18 Dec 2026): 1. The disc leans on two axes instead of turning; `lx` and
+   * `ly` are the lean (−TILT_LEAN_R..TILT_LEAN_R each, inside the pad's circle). In the checkpoint checksum, last.
+   */
+  lean?: number;
+  lx?: number;
+  ly?: number;
+  /**
    * Levels (stage 3, 15 Nov 2026; tiltRev 12 only): the level a non-Normal round was dealt at, whose mazes, pars and
    * speed line (TILT_LEVELS) it plays; absent on every Normal round. In the checkpoint checksum.
    */
@@ -626,6 +633,8 @@ export function tiltCheckpoint(state: TiltState): TiltCheckpoint {
   // A level's run (stage 3) adds its level last, so every Normal checksum is unchanged.
   if (state.lvl) values.push(TILT_LEVEL_CODE[state.lvl]);
   if (state.lv13) values.push(1300);
+  // tiltRev 14 adds its marker and lean last, so every tiltRev 13 checksum is unchanged.
+  if (state.lean) values.push(1400, state.lx ?? 0, state.ly ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1089,6 +1098,7 @@ export function tiltCellCentre(m: Maze, c: number): { x: number; y: number } {
 
 export const tiltRev2Game: ArcadeGame<TiltState, ArcadeInputEvent | null> = { ...tiltGame, init: initRev2, step: bandStep(stepRev2, tiltTrack), score: bandScoreOf(scoreRev2, scoreBand) };
 export function tiltGameFor(rev?: number | null): ArcadeGame<TiltState, ArcadeInputEvent | null> {
+  if (rev === TILT_REV_LEAN) return tiltLeanGame;
   if (rev === TILT_REV_THREE) return tiltThreeGame;
   if (rev === TILT_REV_BIG) return tiltBigGame;
   if (rev === TILT_REV_PAR) return tiltParGame;
@@ -1986,11 +1996,16 @@ function initX(seed: number): TiltState {
 
 /** One tick of tiltRev 8 physics: tiltRev 4's, with the gates as walls and no rolling drag on ice. */
 function moveBodyX(m: Maze, b: { x: number; y: number; vx: number; vy: number }, angle: number, which: number, keysGot: number): void {
+  moveBodyG(m, b, Math.trunc((GRAVITY * isin(angle)) / TRIG_ONE), Math.trunc((GRAVITY * icos(angle)) / TRIG_ONE), which, keysGot);
+}
+
+/** moveBodyX's tick with the pull already worked out (tiltRev 14 leans the disc; every older stamp turns it). */
+function moveBodyG(m: Maze, b: { x: number; y: number; vx: number; vy: number }, gx: number, gy: number, which: number, keysGot: number): void {
   const r = m.br;
   const c0 = cellOf(m, b.x, b.y);
   const ice = c0 >= 0 && m.ice?.[c0] === 1;
-  b.vx += Math.trunc((GRAVITY * isin(angle)) / TRIG_ONE);
-  b.vy += Math.trunc((GRAVITY * icos(angle)) / TRIG_ONE);
+  b.vx += gx;
+  b.vy += gy;
   const cap = ice ? TILT_X_ICE_CAP : SPEED_CAP;
   b.vx = clampInt(ice ? b.vx : b.vx - Math.trunc(b.vx / 64), -cap, cap);
   b.vy = clampInt(ice ? b.vy : b.vy - Math.trunc(b.vy / 64), -cap, cap);
@@ -2041,7 +2056,14 @@ function stepX(state: TiltState, input: ArcadeInputEvent | null): TiltState {
   if (isOver(state)) return state;
   const tick = state.tick + 1;
   let s: TiltState = { ...state, tick };
-  if (input !== null && input.k === TILT_INPUT_DRAG) {
+  if (s.lean) {
+    // tiltRev 14: the pad leans the disc on two axes; turning drags are not part of its game.
+    if (input !== null && input.k === TILT_INPUT_LEAN) {
+      const v = tiltLeanOf(input.a - TILT_LEAN_R, input.b - TILT_LEAN_R);
+      s.lx = v.lx;
+      s.ly = v.ly;
+    }
+  } else if (input !== null && input.k === TILT_INPUT_DRAG) {
     if (input.c !== s.lastC) s.lastC = input.c;
     else s.angle = (s.angle + (input.a - s.lastA) * ANG_PER_PX) & 65535;
     s.lastA = input.a;
@@ -2051,9 +2073,12 @@ function stepX(state: TiltState, input: ArcadeInputEvent | null): TiltState {
   // A marble back at its start after a fall rolls again once its hold is over.
   const rollA = !s.aHome && tick > (s.holdA ?? 0);
   const rollB = !!s.b && !s.bHome && tick > (s.holdB ?? 0);
+  const gx = s.lean ? Math.trunc((GRAVITY * (s.lx ?? 0)) / TILT_LEAN_R) : 0;
+  const gy = s.lean ? Math.trunc((GRAVITY * (s.ly ?? 0)) / TILT_LEAN_R) : 0;
   if (rollA) {
     const ball = { x: s.x, y: s.y, vx: s.vx, vy: s.vy };
-    moveBodyX(m, ball, s.angle, 0, keysGot);
+    if (s.lean) moveBodyG(m, ball, gx, gy, 0, keysGot);
+    else moveBodyX(m, ball, s.angle, 0, keysGot);
     s.x = ball.x;
     s.y = ball.y;
     s.vx = ball.vx;
@@ -2061,7 +2086,8 @@ function stepX(state: TiltState, input: ArcadeInputEvent | null): TiltState {
   }
   if (rollB) {
     const ball = { ...s.b! };
-    moveBodyX(m, ball, s.angle, 1, keysGot);
+    if (s.lean) moveBodyG(m, ball, gx, gy, 1, keysGot);
+    else moveBodyX(m, ball, s.angle, 1, keysGot);
     s.b = ball;
   }
   const live: { x: number; y: number }[] = [];
@@ -2326,7 +2352,7 @@ export const tiltLiftGame: ArcadeGame<TiltState, ArcadeInputEvent | null> = {
 
 /** True for the revisions that play the expansion's mazes (tiltRev 8, and tiltRev 9 on its lifted curves; tiltRev 13, D6, plays tiltRev 12's). */
 export function tiltIsExpand(rev?: number | null): boolean {
-  return rev === TILT_REV_EXPAND || rev === TILT_REV_LIFT || rev === TILT_REV_STD || rev === TILT_REV_PAR || rev === TILT_REV_BIG || rev === TILT_REV_THREE;
+  return rev === TILT_REV_EXPAND || rev === TILT_REV_LIFT || rev === TILT_REV_STD || rev === TILT_REV_PAR || rev === TILT_REV_BIG || rev === TILT_REV_THREE || rev === TILT_REV_LEAN;
 }
 
 /* ================= tiltRev 10 (29 Oct 2026): the arcade scoring standard ================= */
@@ -2979,6 +3005,8 @@ export function tiltLevelGame(level: TiltLevel): ArcadeGame<TiltState, ArcadeInp
 export function tiltGameForLevel(rev?: number | null, level?: unknown): ArcadeGame<TiltState, ArcadeInputEvent | null> {
   // D6 (23 Nov 2026): a level on tiltRev 13 plays TILT_LEVELS_V13 (tiltLevelGameV13, below).
   if (rev === TILT_REV_THREE && isTiltLevel(level)) return tiltLevelGameV13(level);
+  // tiltRev 14 (the Strategy redesign build): a level plays TILT_LEVELS_V13's mazes, leaned.
+  if (rev === TILT_REV_LEAN && isTiltLevel(level)) return tiltLeanLevelGame(level);
   return rev === TILT_REV_BIG && isTiltLevel(level) ? tiltLevelGame(level) : tiltGameFor(rev);
 }
 
@@ -3156,4 +3184,116 @@ export function tiltLevelGameV13(level: TiltLevel): ArcadeGame<TiltState, Arcade
     levelGamesV13.set(level, g);
   }
   return g;
+}
+
+/* ================= tiltRev 14 (the Strategy redesign build, 18 Dec 2026): lean the disc ================= */
+
+/**
+ * tiltRev 14 (the signed Strategy gallery, round 4: docs/mockups/strategy-redesign/README.md "Stamps"): the disc no
+ * longer turns; the steering pad leans it on two axes (input k = TILT_INPUT_LEAN: a = lean x + TILT_LEAN_R, b = lean y +
+ * TILT_LEAN_R, both 0..2·TILT_LEAN_R; the pad sends the thumb's place on every move and the centre when it lets go). The
+ * pull on each marble is GRAVITY × lean / TILT_LEAN_R on each axis (a full lean pulls as hard as today's upright disc),
+ * the lean held inside the pad's circle (tiltLeanOf, integer only). Every marble is TILT_L_BALL % of a cell (tiltRev 12's
+ * maze 4 already plays it). The mazes, holes, keys, gates, ice, amber marbles and the four parts are tiltRev 13's (Normal
+ * its three mazes, each level TILT_LEVELS_V13's); only the par changes, to TILT_L_PAR_PCT % of tiltRev 13's (measured: see
+ * docs/arcade-standard/tilt.md "tiltRev 14"). States add `lean: 1`, `lx` and `ly`, folded into the checkpoint checksum
+ * last. tiltRev 13 and every earlier stamp play and score as before.
+ */
+export const TILT_REV_LEAN = 14;
+export const TILT_INPUT_LEAN = 8;
+/** The lean's range on each axis (the pad's radius in lean units). */
+export const TILT_LEAN_R = 64;
+/** Marble radius, % of a cell, on every maze. */
+export const TILT_L_BALL = 45;
+/**
+ * tiltRev 14's par: tiltRev 13's (Normal 180 % of the walk times, each level its own scale) × this / 100. Measured
+ * (scripts/tilt-lean-par.ts, 32 deals a level, 18 Dec 2026): leaning the disc is much quicker than turning it, so the
+ * realistic elite under HUMAN_LIMITS finishes every maze within tiltRev 13's par on 97 % of leaned runs (38 % turning).
+ * Each figure is the least that keeps the elite's all-mazes-within-par share at tiltRev 13's (Normal 38 %, Hard 44 %,
+ * Expert 41 %); Easy keeps tiltRev 13's par (its elite share is already 88 % and leaning only raises it). The gallery
+ * expected a looser par; the measurement says stricter (docs/arcade-standard/tilt.md "tiltRev 14", for Joe's call).
+ */
+export const TILT_L_PAR_PCT: Readonly<Record<"normal" | TiltLevel, number>> = { normal: 62, easy: 100, hard: 53, expert: 56 };
+export const TILT_LEAN_INPUT_RANGES: readonly InputRange[] = [inputRange(TILT_INPUT_LEAN, [0, 2 * TILT_LEAN_R], [0, 2 * TILT_LEAN_R], [0, 255])];
+
+/** Integer square root (floor). */
+function isqrtT(n: number): number {
+  if (n <= 0) return 0;
+  let x = Math.trunc(Math.sqrt(n));
+  while (x * x > n) x--;
+  while ((x + 1) * (x + 1) <= n) x++;
+  return x;
+}
+
+/** A pad reading (each axis −TILT_LEAN_R..TILT_LEAN_R after clamping) held inside the pad's circle, integer only. */
+export function tiltLeanOf(dx: number, dy: number): { lx: number; ly: number } {
+  const x = clampInt(dx, -TILT_LEAN_R, TILT_LEAN_R);
+  const y = clampInt(dy, -TILT_LEAN_R, TILT_LEAN_R);
+  const d2 = x * x + y * y;
+  if (d2 <= TILT_LEAN_R * TILT_LEAN_R) return { lx: x, ly: y };
+  const d = isqrtT(d2);
+  return { lx: Math.trunc((x * TILT_LEAN_R) / d), ly: Math.trunc((y * TILT_LEAN_R) / d) };
+}
+
+/** The pad event for a lean (the client and the bots send exactly this). */
+export function tiltLeanEvent(lx: number, ly: number, t: number): ArcadeInputEvent {
+  return { t, k: TILT_INPUT_LEAN, a: clampInt(lx, -TILT_LEAN_R, TILT_LEAN_R) + TILT_LEAN_R, b: clampInt(ly, -TILT_LEAN_R, TILT_LEAN_R) + TILT_LEAN_R, c: 0, d: 0 };
+}
+
+/** tiltRev 14's version of a tiltRev 13 maze: every marble TILT_L_BALL % of a cell, the par `scale` × `pct` / 100. */
+function leanMaze(m: Maze, scale: number, pct: number): Maze {
+  return { ...m, br: Math.trunc((m.cs * TILT_L_BALL) / 100), par: tiltParT(m, Math.trunc((scale * pct) / 100)) };
+}
+
+const cacheLean = new Map<string, Maze[]>();
+
+/** tiltRev 14's mazes of a seed (Normal, or a level), cached. */
+function mazesLean(seed: number, level?: TiltLevel): Maze[] {
+  const key = `${level ?? "normal"}:${seed | 0}`;
+  let list = cacheLean.get(key);
+  if (!list) {
+    list = level ? mazesL13(seed, level).map((m) => leanMaze(m, TILT_LEVELS_V13[level].parScale, TILT_L_PAR_PCT[level])) : mazesT(seed).map((m) => leanMaze(m, TILT_T_PAR_SCALE, TILT_L_PAR_PCT.normal));
+    if (cacheLean.size > 32) cacheLean.clear();
+    cacheLean.set(key, list);
+  }
+  return list;
+}
+
+/** tiltRev 14's mazes a seed deals, Normal or at a level (the same for every player; checks and tools read them). */
+export function tiltMazesLean(seed: number, level?: TiltLevel): readonly Maze[] {
+  return mazesLean(seed, level);
+}
+
+function initLean(seed: number, level?: TiltLevel): TiltState {
+  const base = init(seed);
+  const list = mazesLean(seed, level);
+  const marks = level ? { lvl: level, lv13: 1 } : { three: 1 };
+  return bandInit(enterMazeX({ ...base, rev: TILT_REV, list, stars: 0, cupped: 0, starTick: -1000, xp: 1, std: 1, parClean: 1, big: 1, ...marks, lean: 1, lx: 0, ly: 0, parsMet: 0, mazeTicks: [], quickPts: 0, quickTaken: 0, keysTaken: 0, keyTick: -1000, quickTick: -1000, falls: 0, fallTick: -1000, pace: 0 }, 0));
+}
+
+/** tiltRev 14's Normal game: tiltRev 13's three mazes and parts, leaned. */
+export const tiltLeanGame: ArcadeGame<TiltState, ArcadeInputEvent | null> = {
+  ...tiltBigGame,
+  init: (seed: number) => initLean(seed),
+  inputRanges: TILT_LEAN_INPUT_RANGES,
+};
+
+const leanLevelGames = new Map<TiltLevel, ArcadeGame<TiltState, ArcadeInputEvent | null>>();
+
+/** A level's game on tiltRev 14 (TILT_LEVELS_V13's mazes and parts, leaned). */
+export function tiltLeanLevelGame(level: TiltLevel): ArcadeGame<TiltState, ArcadeInputEvent | null> {
+  let g = leanLevelGames.get(level);
+  if (!g) {
+    g = { ...tiltBigGame, init: (seed: number) => initLean(seed, level), inputRanges: TILT_LEAN_INPUT_RANGES };
+    leanLevelGames.set(level, g);
+  }
+  return g;
+}
+
+/**
+ * The dealer's rule for a tiltRev 14 seed: tiltRev 13's (Normal: its proved deal's candidates; a level: every maze fully
+ * dealt and every key and cup reachable, tiltLevelDealableV13). Rooms deal only seeds the oracle then proved to 200.
+ */
+export function tiltLeanDealable(seed: number, level?: TiltLevel): boolean {
+  return level ? tiltLevelDealableV13(seed, level) : true;
 }

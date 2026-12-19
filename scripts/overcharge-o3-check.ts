@@ -69,6 +69,8 @@ interface Case {
   rev: number;
   before: number;
   pin: DealPin;
+  /** A later stamp rooms deal now (its own check proves it): the pin that deals `rev` again, and that live stamp. */ // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+  after?: { pin: DealPin; rev: number };
   /** The game a dealt puzzle plays on the stamp `rev` (its own course and level). */
   gameFor: (puzzle: Puzzle, rev: number) => AnyGame;
   units: (s: AnyState) => number;
@@ -125,6 +127,7 @@ const CASES: Case[] = [
     rev: BASTION_REV_OC,
     before: 5,
     pin: "bastionPreOvercharge",
+    after: { pin: "bastionPreBig", rev: 7 }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
     gameFor: (p, rev) => bastionTankGameFor(rev, lvl(p)) as never,
     units: (s) => s.destroyedHp as number,
     core: (s) => coreOf(bastionStdParts(s as never)),
@@ -142,6 +145,7 @@ const CASES: Case[] = [
     rev: ORBIT_REV_OC,
     before: 17,
     pin: "orbitPreOvercharge",
+    after: { pin: "orbitPreChase", rev: 19 }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
     gameFor: (p, rev) => ({ ...orbitRev3Game, init: orbitStartForPuzzle({ ...(p as never), orbitRev: rev })! }) as never,
     units: (s) => orbitOcUnits(s as never),
     core: (s) => [orbitStdScore(s as never).core, 130],
@@ -203,7 +207,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     dealt[level] = [];
     for (let n = 0; n < 8; n++) {
       const opts = level === "normal" ? undefined : { level };
-      const now = quiet(() => withSeededRandom(9600 + n, () => generatePuzzle(c.type, opts as never))) as unknown as Puzzle;
+      const deal = () => generatePuzzle(c.type, opts as never);
+      const now = quiet(() => withSeededRandom(9600 + n, () => (c.after ? withDealOptions({ pins: [c.after.pin] }, deal) : deal()))) as unknown as Puzzle; // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
       const before = quiet(() => withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never)))) as unknown as Puzzle;
       const { [c.field]: r1, ...restNow } = now;
       const { [c.field]: r0, ...restBefore } = before;
@@ -216,6 +221,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): practice deals Ball Tracker's Logic puzzle (btRev 11) now.
   const practiceRev = c.type === "balltrack" ? 11 : c.rev;
   ok(new RegExp(`${c.field}=${practiceRev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.after?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.after?.rev ?? c.rev}`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+  ok(new RegExp(`${c.field}=${c.after?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
 
   /* 2. The window */
   {
