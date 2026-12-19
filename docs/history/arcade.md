@@ -1155,7 +1155,7 @@
   `docs/arcade-standard/freekick.md` top section): freekickRev 8, ten free kicks drawn from the ball or played off a
   short pass, five parts summing to 200 (Goals 100, Top bins 40, Under the wall 20, Pass and strike 25, Five in a row
   15), a proved 60-seed deal per level, the `freekickPreV8` pin for checks of the earlier stamps, older stamps replaying
-  exactly (comebacks-legacy-check). Out of `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, back in Sports; a 390 × 682 world
+  exactly (comebacks2-legacy-check). Out of `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, back in Sports; a 390 × 682 world
   (`ARCADE_PLAY_VIEWS`); the stored rev-6 intro demo stops. Checks: freekick-v8-check (new); the rev 1–7 checks pinned.
 - **Comebacks build 2, round 2: Top Bins and Home Run in 3D** (18 Dec 2026, Joe's review of #767): both get the signed
   gallery's 3D view on `src/lib/three`, with the 2D renderer as the fallback and as the overlay (HUD, chips, finish).
@@ -1299,3 +1299,44 @@ the bottom with the gun mounted there and SHELLS / RELOAD as two pills, in play 
 closer and steeper (planets larger, the course up the screen) and its rocket model 1.2× (sim radii unchanged). The
 check-line changes the build needed (stamp renames, the deal pins `orbitPreChase`, `tiltPreLean`, `bastionPreBig`) were
 applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`).
+## Comebacks build 1 (18 Dec 2026)
+
+- **Ringer** (`alleyRollRev` 3; `docs/arcade-standard/alleyroll.md`): back from retirement to its signed gallery
+  (draft PR 754, round 2): the turning ring of six cups with the called cup (×2), two speed lanes, spin from the swipe's
+  curve, banks to the 100 pockets; Hard reversals, Expert's second ring, pin and dead panel. A proved deal at every
+  level (260 of 260 seeds reach 200 through the server's grade); revs 1 and 2 replay exactly (`comebacks-legacy-check`,
+  recorded on main bf811eed before any change). Out of `RETIRED_TYPES`; the catalogue mirror reseeded
+  (`20261218090000_comebacks_build_1.sql`). 3D view behind the switch.
+- **Swish** (`binRev` 10; `docs/arcade-standard/bintoss.md`): back from retirement to its signed gallery as trick shots
+  on the pier: ten set-ups of items to bank off (books, crate, pad, fan, glass ×2), Call to call a bank, moving items on
+  Hard, the cart and combo calls on Expert. A proved deal at every level (Easy 260, Normal 258, Hard 260, Expert 260 of
+  260 seeds reach 200 through the server's grade); binRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of
+  `RETIRED_TYPES` (same migration). 3D view behind the switch.
+- **Flightpath** (`bullRev` 10; `docs/arcade-standard/bullseye.md`): back from retirement to its signed gallery as
+  archery on a lit timber deck: twelve arrows in four ends, pull down to draw, hold still to steady the breath, the wind
+  on the flags, hoops to thread, a sliding boss from Normal's last end, Expert's gusts, bob and far end. The richer far
+  trees (the design page's fix). A proved deal at every level (260 of 260 seeds reach 200 through the server's grade);
+  bullRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of `RETIRED_TYPES` (same migration). 3D view behind the
+  switch.
+- **Swerve** (`swerveRev` 2; `docs/arcade-standard/swerve.md`): back from retirement to its signed gallery as a flight
+  through a rock field in 3D: drag to steer, Fire to break teal rocks (big ones split), fly through their shards, dodge
+  iron, near misses charge the Lance that clears a line; Easy's lock-on, Hard's turning clusters and iron canyons,
+  Expert's drift and debris storm. Born on the standard (shards 100, near misses 40, Lance breaks 30, untouched 30). A
+  proved deal at every level (260 of 260 seeds reach 200 through the server's grade); unstamped five-lane rounds replay
+  exactly (`comebacks-legacy-check`). Out of `RETIRED_TYPES` (same migration); round maximum 150 → 200 on the new
+  stamp. 3D view behind the switch.
+- **Review of PR 765** (18 Dec 2026, before any of the four stamps was dealt): Ringer's marquee bulbs round the sign
+  and arcade lamps down the lane (both views); Swish's glass is a real tilted shelf on one post (the sim's slab, so
+  `binRev` 10's deal was proved again: Normal 258 of 260), the books drawn as a stack on a stool, the fan with its
+  blades, cage and wind; Flightpath's hoop drawn on a dark ring with a halo whenever it stands, and the arrow in flight
+  drawn large with its speed; Swerve's rocks with mottled skins and glowing veins, dark iron, engine glow and the ship
+  breaking up on a loss (and the 3D rock's depth squash moved to world axes, so its outline is the sim's circle at any
+  turn). The header's live score now shows for Swish, Flightpath and Swerve (`LIVE_SCORE_GAMES`). The four comeback stages hold
+  the submit for `ACTION_HOLD` (`endHoldMs`, display only) so the in-world win or loss (gold or red edge and its words)
+  plays out before the reveal; until then the reveal replaced the world within a frame. Swerve's break-up runs on a
+  display clock past the breach (`svLossTicks`), since the sim stops stepping once the round is over. The sheets in
+  `docs/mockups/comebacks-build-1/` were re-shot from real app runs (`scripts/shots/comebacks-frames.ts`).
+- **swerveRev 3** (19 Dec 2026, Joe's review of PR 765 round 2; Ringer, Swish and Flightpath passed): the busy field.
+  Smaller rocks (big 16, small 9, iron 13 to 17, walls 20) and 7 to 10 decoys a wave, at most one in four iron, so the
+  view holds twenty to thirty rocks like the gallery's belt; rev 2's waves, rules and parts. Proved deal
+  `swerveDealV3.server.ts` (260 of 260 at every level); rev 2 (never dealt) keeps its field, deal and replay.

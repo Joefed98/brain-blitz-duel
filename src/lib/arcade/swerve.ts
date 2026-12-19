@@ -534,3 +534,6 @@ export const swerveGame: ArcadeGame<SwerveState, SwerveInput> = {
   score,
   draw,
 };
+
+/** Swerve's comeback (swerveRev 2, swerve2.ts): its band curve, the newest this module's game scores on. */
+export { SV_BAND_CURVE as SWERVE_V2_BAND_CURVE } from "./swerve2";

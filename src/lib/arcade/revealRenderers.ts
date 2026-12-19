@@ -15,7 +15,17 @@ import { hoverArtGame as hoverGame, hoverRevealGame } from "./hover.renderer";
 import { skylineArtGame as skylineGame, skylineRevealGame } from "./skyline.renderer";
 import { binTossArtGame as binTossGame } from "./binTossArt.renderer";
 import { drawBullseye } from "./bullseye.renderer";
-import { binTossIsExpand, BINTOSS_V7_WORLD_H, BINTOSS_V7_WORLD_W } from "./binToss";
+import { binTossIsExpand, BINTOSS_V7_WORLD_H, BINTOSS_V7_WORLD_W, type BinTossState } from "./binToss";
+import { BINTOSS_REV_COMEBACK, SW_MARK, swLevelOf, type SwState } from "./swish10";
+import { drawSwish, swNewView } from "./swish10.renderer";
+import { FP_MARK, type FpState } from "./flight10";
+import { drawFlightReveal } from "./flight10.renderer";
+import { SV_MARK, SWERVE_REV_COMEBACK, type SvState } from "./swerve2";
+import { drawSwerveReveal } from "./swerve2.renderer";
+import { replaySwerve2Run } from "@/lib/duel/swerve2";
+import { swerveGame, SWERVE_WORLD_H, SWERVE_WORLD_W } from "./swerve";
+import { replaySwerveRun } from "@/lib/duel/swerve";
+import { replayFlight10Run } from "@/lib/duel/flight10";
 import { matchupArtGame as matchupGame } from "./matchup.renderer";
 import { matchupWorldHFor } from "./matchup";
 import { breakerArtGameFor } from "./breaker.renderer";
@@ -185,6 +195,15 @@ interface Drawable<S> {
 }
 
 /** A game drawn by its own `draw` at world size from the replayed final state. */
+/** Swish's reveal art: a binRev 10 state on the comeback's pier, every older one on its own fairground. */
+const swishRevealArt: Drawable<BinTossState> = {
+  draw: (ctx, state, size) => {
+    const sw = state as SwState;
+    if (sw.sw === SW_MARK) drawSwish(ctx, state, size, swNewView(swLevelOf(["easy", "normal", "hard", "expert"][sw.level])));
+    else binTossGame.draw(ctx, state, size);
+  },
+};
+
 function simple<S>(
   accent: string,
   worldW: number,
@@ -281,17 +300,25 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   blockfall: simple(GOLD, BF_WORLD_W, BF_WORLD_H, blockfallArt, (p, a) => replayBlockfallRun(seedOf(p), a, p.type === "blockfall" ? p.blockfallRev : undefined, puzzleLevel(p))),
   puckrush: simple(GOLD, 390, 730, puckRushRevealArt, (p, a) => replayPuckRushRun(seedOf(p), a, p.type === "puckrush" ? p.puckRev : undefined, puzzleLevel(p))),
   vertigo: simple(GOLD, 390, 730, vertigoRevealArt, (p, a) => replayVertigoRun(seedOf(p), a, p.type === "vertigo" ? p.vertigoRev : undefined, puzzleLevel(p))),
-  alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined)),
+  alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined, p.type === "alleyroll" ? p.level : undefined)),
   hover: simple("#2ED3B7", 390, 560, hoverGame, (p, a) => replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined), undefined, hoverRevealGame, (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),
   // binRev 7: the wider fairground (430 × 728) drawn at 390 wide, so 660 tall.
-  bintoss: simple("#2ED3B7", 390, 560, binTossGame, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined), undefined, undefined,
-    (p) => (p.type === "bintoss" && binTossIsExpand(p.binRev) ? Math.round((390 * BINTOSS_V7_WORLD_H) / BINTOSS_V7_WORLD_W) : 560)),
-  bullseye: simple(GOLD, 390, 560, { draw: drawBullseye }, (p, a) =>
-    replayBullseyeRun(seedOf(p), a, p.type === "bullseye" ? p.winds : [], p.type === "bullseye" ? p.bullRev : undefined),
+  // binRev 10 (Swish's comeback, 18 Dec 2026): the pier drawn by its own art, 390 × 792 like the play screen.
+  bintoss: simple("#2ED3B7", 390, 560, swishRevealArt, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined, p.type === "bintoss" ? p.level : undefined), undefined, undefined,
+    (p) => (p.type === "bintoss" && (p.binRev ?? 0) >= BINTOSS_REV_COMEBACK ? 792 : p.type === "bintoss" && binTossIsExpand(p.binRev) ? Math.round((390 * BINTOSS_V7_WORLD_H) / BINTOSS_V7_WORLD_W) : 560)),
+  // bullRev 10 (Flightpath's comeback, 18 Dec 2026): the boss close up with all twelve arrows (reveal B's stage), 390 × 560.
+  bullseye: simple(GOLD, 390, 560, { draw: (ctx, state, size) => ((state as unknown as FpState).fp === FP_MARK ? drawFlightReveal(ctx, state as unknown as FpState, size) : drawBullseye(ctx, state as never, size)) }, (p, a) =>
+    p.type === "bullseye" && (p.bullRev ?? 0) >= 10 ? (replayFlight10Run(seedOf(p), a, p.level) as never) : replayBullseyeRun(seedOf(p), a, p.type === "bullseye" ? p.winds : [], p.type === "bullseye" ? p.bullRev : undefined),
     // bullRev 8 (expansion E9) and 9 (the scoring standard): the taller range.
-    undefined, undefined, (p) => (p.type === "bullseye" && bullseyeTallRev(p.bullRev) ? BULLSEYE_V8_WORLD_H : 560),
+    undefined, undefined, (p) => (p.type === "bullseye" && (p.bullRev ?? 0) < 10 && bullseyeTallRev(p.bullRev) ? BULLSEYE_V8_WORLD_H : 560),
   ),
+  // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the open space after the field, the ship close up and the run's pills
+  // (reveal B, frame 06), 390 × 600; an older round draws its own lanes' final frame (390 × 560), as its sim left it.
+  swerve: simple("#2ED3B7", SWERVE_WORLD_W, SWERVE_WORLD_H,
+    { draw: (ctx, state, size) => ((state as unknown as SvState).sv === SV_MARK ? drawSwerveReveal(ctx, state as unknown as SvState, size) : swerveGame.draw(ctx, state as never, size)) },
+    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
+    undefined, undefined, (p) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? 600 : SWERVE_WORLD_H)),
   matchup: simple(GOLD, 390, 560, matchupGame, (p, a) => replayMatchupRun(seedOf(p), a, p.type === "matchup" ? p.matchupRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => matchupWorldHFor(p.type === "matchup" ? p.matchupRev : undefined)),
   breaker: {
     accent: GOLD,

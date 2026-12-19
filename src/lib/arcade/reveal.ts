@@ -5,6 +5,7 @@
  * replay that produced round_results.score.
  */
 
+import { SV_MARK, SV_SHARDS_FULL, SV_SHIELDS } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
 import { whackDepthScore, whackOcText, type WhackState } from "./whack";
@@ -133,6 +134,18 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
 }
 
 const BUILDERS: Record<string, Builder> = {
+  // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
+  // parts (svStdParts).
+  swerve: (r) => ({
+    axis: { value: n(r, "shards"), max: SV_SHARDS_FULL, label: "Shards" },
+    lines: [],
+    tiles: [
+      { label: "Near misses", value: String(n(r, "near")) },
+      { label: "Lance breaks", value: String(n(r, "lanceBreaks")) },
+      { label: b(r, "survived") ? "Shields kept" : "Hull breached at", value: b(r, "survived") ? `${n(r, "shieldsKept")} / ${SV_SHIELDS}` : sec(n(r, "endedSeconds")) },
+    ],
+    outcome: b(r, "survived") ? "finish" : ended(r, false),
+  }),
   homerun: sportsBuilder("Distance points", (r) => n(r, "pitches") >= 10),
   // Bastion bastionRev 2 (1 Nov 2026): the armour core on the axis, a tile for each feature; the base falling is a crash.
   // (The original Bastion's unstamped rounds have no builder: buildArcadeReveal gives null for them, as before.)
@@ -1178,6 +1191,8 @@ export function buildArcadeReveal(type: string, run: unknown, score: number): Ar
   const builder = BUILDERS[type];
   if (!builder || !run || typeof run !== "object") return null;
   if (type === "bastion" && (run as Run)["std"] !== true) return null;
+  // Swerve: only the comeback's rounds (swerveRev 2) have a reveal; the five-lane rounds' stored extra stays as it was.
+  if (type === "swerve" && ((run as Run)["state"] as { sv?: number } | undefined)?.sv !== SV_MARK) return null;
   const data = builder(run as Run, score);
   // The arcade scoring standard (arcadeStandard.ts): one line per part (core, then each feature) and the total.
   // Games scored on the standard outside ARCADE_STANDARD (revealStdParts.ts): their live stamps' parts too.

@@ -38,6 +38,9 @@ import { BAND_STRICT_MARK } from "../src/lib/arcade/scoreBands";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { playRevOf } from "./scoring-targets-revs";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { pinBinTossPreComeback, pinBullseyePreComeback } from "../src/lib/duel/arcade.server";
+import { BULLSEYE_REV_COMEBACK } from "../src/lib/arcade/flight10";
+import { BINTOSS_REV_COMEBACK } from "../src/lib/arcade/swish10";
 import { ROUND_MAX, roundMaxFor } from "../src/lib/duel/roundMax";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -142,9 +145,12 @@ section("Older stamps replay exactly as recorded on main");
 section("Rooms deal the new stamps; the maximum is 200 and the texts say so");
 for (const type of TYPES) {
   const live = LIVE_BANDS[type];
+  // Swish's comeback (binRev 10, 18 Dec 2026; swish10-check) is pinned off here: this section is about the deal before it.
+  if (type === "bintoss") pinBinTossPreComeback(true);
   const dealt = (generatePuzzle(type as PuzzleType) as unknown as Record<string, unknown>)[live.field];
+  if (type === "bintoss") pinBinTossPreComeback(false);
   // Slice sliceRev 11 (the arcade scoring standard, 29 Oct 2026) re-scores sliceRev 10's play: playRevOf maps it back (slice-standard-check covers it).
-  ok(playRevOf(type, dealt as number) === DEALT[type] && playRevOf(type, LIVE_BANDS[type].rev) === DEALT[type], `${type}: rooms deal ${live.field} ${DEALT[type]} (got ${String(dealt)})`);
+  ok(playRevOf(type, dealt as number) === DEALT[type] && (type === "bintoss" ? LIVE_BANDS.bintoss.rev === BINTOSS_REV_COMEBACK : playRevOf(type, LIVE_BANDS[type].rev) === DEALT[type]), `${type}: rooms deal ${live.field} ${DEALT[type]} (got ${String(dealt)})${type === "bintoss" ? `, then the comeback's binRev ${BINTOSS_REV_COMEBACK} (LIVE_BANDS)` : ""}`);
   ok(ROUND_MAX[type] === 200 && roundMaxFor(type) === 200, `${type}: ROUND_MAX is 200`);
   ok(fillMax(INTRO_SCORE[type], type).includes("200"), `${type}: the intro states 200: ${fillMax(INTRO_SCORE[type], type)}`);
   // A game on the arcade scoring standard states its 200 in the standard's words (arcade-help-bands-check proves them).
@@ -161,9 +167,12 @@ for (const type of TYPES) {
 {
   // Flightpath was split out of E5; expansion E9 (docs/expansions/e9.md) then moved rooms on to bullRev 8 at 200, with
   // bullRev 6 as its score-bands revision (expansion-e9-check covers it).
+  // Flightpath's comeback (bullRev 10, 18 Dec 2026; flight10-check) is pinned off here: this section is about the deal before it.
+  pinBullseyePreComeback(true);
   const dealt = (generatePuzzle("bullseye") as unknown as Record<string, unknown>).bullRev;
+  pinBullseyePreComeback(false);
   // The arcade scoring standard (29 Oct 2026): bullRev 9 keeps bullRev 8's play (playRevOf; bullseye-standard-check).
-  ok(playRevOf("bullseye", dealt as number) === BULLSEYE_REV_EXPAND && playRevOf("bullseye", LIVE_BANDS.bullseye.rev) === BULLSEYE_REV_EXPAND && LIVE_BANDS.bullseye.strictRev === BULLSEYE_REV_STRICT, `bullseye: rooms deal E9's bullRev ${BULLSEYE_REV_EXPAND}, after bullRev ${BULLSEYE_REV_STRICT} (got ${String(dealt)})`);
+  ok(playRevOf("bullseye", dealt as number) === BULLSEYE_REV_EXPAND && LIVE_BANDS.bullseye.rev === BULLSEYE_REV_COMEBACK && LIVE_BANDS.bullseye.strictRev === BULLSEYE_REV_STRICT, `bullseye: rooms deal E9's bullRev ${BULLSEYE_REV_EXPAND}, after bullRev ${BULLSEYE_REV_STRICT} (got ${String(dealt)}), then the comeback's bullRev ${BULLSEYE_REV_COMEBACK} (LIVE_BANDS)`);
   ok(ROUND_MAX.bullseye === 200, "bullseye: ROUND_MAX is 200 since expansion E9");
 }
 

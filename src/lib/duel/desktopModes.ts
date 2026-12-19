@@ -197,6 +197,8 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   freekick: BEHIND,
   puckrush: { ...BEHIND, why: "the arena table seen low from behind your end: kept upright at full height, the arena carried to the sides" },
   bullseye: BEHIND,
+  // Swerve's comeback (swerveRev 2): the chase camera behind the ship, the nebula carried to the sides.
+  swerve: { ...BEHIND, why: "chase camera behind the ship: kept upright at full height, the nebula carried to the sides" },
   bintoss: SIDE,
   hover: SIDE,
   skyline: SIDE,
@@ -213,7 +215,6 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   burst: PORTRAIT,
   balltrack: { mode: "tall", why: "cups and marbles read top to bottom: kept upright" },
   // Retired to practice
-  swerve: { mode: "tall", why: "practice only, a lane runner: kept upright" },
   steady: { mode: "tall", why: "practice only: kept upright" },
   dual: { mode: "tall", why: "practice only: kept upright" },
   ricochet: { mode: "tall", why: "a two-wall climb up a tall tower: upright at full height, the temple wall and night sky carried on beside it" },

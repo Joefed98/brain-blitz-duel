@@ -71,8 +71,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // skylineRev 12 (22 Nov 2026, D5): skylineRev 11's play, floors full at 45, perfect drops at 30. Changed with Joe's approval, 23 Nov 2026 (routine
   // consequence of D5's skylineRev 12).
   { type: "skyline", field: "skylineRev", rev: 14, batch: "B" }, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-  { type: "bintoss", field: "binRev", rev: 9, batch: "B" },
-  { type: "bullseye", field: "bullRev", rev: 9, batch: "B" },
+  { type: "bintoss", field: "binRev", rev: 10, batch: "B" }, // Swish's comeback (binRev 10, 18 Dec 2026; was rev 9)
+  { type: "bullseye", field: "bullRev", rev: 10, batch: "B" },
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7, one J-O-U-L-Z set.
   // pinRev 8 (16 Nov 2026, the Retro overhaul stage 3): pinRev 7's play with the outlane saves counted. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
   { type: "pinball", field: "pinRev", rev: 10, batch: "B" }, // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
@@ -169,8 +169,6 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the standard (rev 1); Blockzone (Blockfall's id)
   // deals blockfallRev 2 since 3 Nov 2026 (90 s, no hold, four parts re-fitted).
   { type: "blockfall", field: "blockfallRev", rev: 5, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
-  { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
   { type: "downhill", field: "downhillRev", rev: 1, batch: "Sports" },
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
@@ -179,6 +177,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "puckrush", field: "puckRev", rev: 1, batch: "Sports" },
   // Vertigo (Dec 2026): born on the standard at vertigoRev 1, three parts at every level.
   { type: "vertigo", field: "vertigoRev", rev: 1, batch: "Action" },
+  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): the turning ring, called cups, banks; four parts.
+  { type: "alleyroll", field: "alleyRollRev", rev: 3, batch: "Sports" },
   // Ricochet (1 Nov 2026): the ninja wall-climb, back from retirement and born on the standard at ricoRev 2; Moon Climb
   // (Ricochet's id) deals ricoRev 3 since 3 Nov 2026 (sky lanterns, mid-ledges, flow; no coins or gold lanterns).
   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine
@@ -193,6 +193,9 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "circuit", field: "circuitRev", rev: 1, batch: "Joulz" },
   // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1.
   { type: "landing", field: "landingRev", rev: 1, batch: "Attention" },
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field, born on the standard; four parts.
+  // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
+  { type: "swerve", field: "swerveRev", rev: 3, batch: "Action" },
 ];
 
 /**

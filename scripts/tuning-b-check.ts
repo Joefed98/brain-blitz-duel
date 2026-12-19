@@ -74,7 +74,7 @@ import {
   RALLY_WORLD_W,
   type RallyState,
 } from "../src/lib/arcade/rally";
-import { generateBreaker, generateBullseye, generateRally, pinPreRetro } from "../src/lib/duel/arcade.server";
+import { generateBreaker, generateBullseye, generateRally, pinBullseyePreComeback, pinPreRetro } from "../src/lib/duel/arcade.server";
 import { BURST_INPUT_FIRE, BURST_INPUT_RANGES } from "../src/lib/arcade/burst";
 import { playRevOf } from "./scoring-targets-revs";
 
@@ -94,7 +94,11 @@ const SEEDS = (count: number, step = 104_729) => Array.from({ length: count }, (
 section("Flightpath bullRev 4 (value balloons across the board)");
 {
   // Expansion E9 (docs/expansions/e9.md) then moved Flightpath on to bullRev 8; expansion-e9-check covers it.
-  ok(playRevOf("bullseye", generateBullseye().bullRev) === BULLSEYE_REV_TUNED + 4, "new rounds are stamped bullRev 8 (expansion E9, after bullRev 4's value balloons)");
+  // Flightpath's comeback (bullRev 10, 18 Dec 2026; flight10-check) is pinned off here: this line is about the rounds dealt before it.
+  pinBullseyePreComeback(true);
+  const bullDealt = generateBullseye().bullRev;
+  pinBullseyePreComeback(false);
+  ok(playRevOf("bullseye", bullDealt) === BULLSEYE_REV_TUNED + 4, "new rounds are stamped bullRev 8 (expansion E9, after bullRev 4's value balloons)");
   const game = bullseyeGameFor(BULLSEYE_REV_TUNED);
   for (const seed of SEEDS(300, 7919)) {
     const winds = bullseyeWinds(seed);

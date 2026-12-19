@@ -6,7 +6,7 @@
  * Normal seeds at quick depth (spread through the deal), every level's with CHECKS_FULL=1.
  *
  * Changed on 18 Dec 2026 (comebacks build 2, listed for Joe in the PR): the entry follows the dealt stamp, freekickRev 8.
- * Rev 6's entry (the layered kick) is in git history; rev 1–7 rounds replay as before (comebacks-legacy-check).
+ * Rev 6's entry (the layered kick) is in git history; rev 1–7 rounds replay as before (comebacks2-legacy-check).
  */
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";

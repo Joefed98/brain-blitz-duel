@@ -22,7 +22,8 @@ import { MINES_REV_NORMAL, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./mine
 import { MAHJONG_REV_TURTLE, MAHJONG_TURTLE_SPEC, MAHJONG_V1_BAND_CURVE } from "./mahjong";
 import { RALLY_REV_PLACE, RALLY_REV_STRICT, RALLY_STD_SPEC_V16, RALLY_V16_BAND_CURVE } from "./rally";
 import { SNAKE_REV_OVERCHARGE, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./snake";
-import { BINTOSS_REV_STRICT, BINTOSS_REV_STD, BINTOSS_STD_SPEC, BINTOSS_V9_BAND_CURVE } from "./binToss";
+import { BINTOSS_REV_STRICT } from "./binToss";
+import { BINTOSS_REV_COMEBACK, SW_BAND_CURVE, SW_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
 import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V14, SKYLINE_V12_BAND_CURVE } from "./skyline";
@@ -36,7 +37,8 @@ import { BEAT_REV_STREAK25, BEAT_REV_STRICT, BEAT_STD_SPEC_V15, BEAT_V15_BAND_CU
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
 import { SWING_REV_STRICT, SWING_V17_BAND_CURVE } from "./swing";
 import { BURST_REV_DIRECTIONAL, BURST_REV_STRICT, BURST_V10_BAND_CURVE } from "./burst";
-import { BULLSEYE_REV_STD, BULLSEYE_REV_STRICT, BULLSEYE_STD_SPEC, BULLSEYE_V9_BAND_CURVE } from "./bullseye";
+import { BULLSEYE_REV_STRICT } from "./bullseye";
+import { BULLSEYE_REV_COMEBACK, FP_BAND_CURVE, FP_STD_SPEC } from "./flight10";
 import { PIN_REV_OVERCHARGE, PIN_STD_SPEC_V10, PIN_V9_BAND_CURVE } from "./pinball4";
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_7, HOMERUN_STD_SPEC_V7, HOMERUN_V7_BAND_CURVE } from "./homerun";
@@ -59,6 +61,8 @@ import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
 import { SLIPSTREAM_REV, SLIPSTREAM_STD_SPEC } from "./slipstream";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC, VG_BAND_CURVE } from "./vertigo";
+import { ALLEYROLL_REV_COMEBACK, AR3_BAND_CURVE, AR3_STD_SPEC } from "./ringer3";
+import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC } from "./swerve2";
 import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
@@ -141,7 +145,8 @@ export const LIVE_BANDS = {
   // snakeRev 16 (D5's ladder, 23 Nov 2026): snakeRev 15's play and core line; the feature lines lowered (snake.ts SNAKE_V16_LINES).
   // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): snakeRev 16's play and lines, with one seeded 8 s window where core stars count twice.
   snake: { field: "snakeRev", rev: SNAKE_REV_OVERCHARGE, curve: SNAKE_V16_BAND_CURVE, strictRev: SNAKE_REV_STRICT },
-  bintoss: { field: "binRev", rev: BINTOSS_REV_STD, curve: BINTOSS_V9_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: BINTOSS_STD_SPEC },
+  // Swish's comeback (binRev 10, 18 Dec 2026): trick shots off items, called shots and levels; four parts.
+  bintoss: { field: "binRev", rev: BINTOSS_REV_COMEBACK, curve: SW_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW_STD_SPEC },
   snip: { field: "snipRev", rev: SNIP_REV_EXPAND, curve: SNIP_V11_BAND_CURVE, strictRev: SNIP_REV_STRICT },
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).
   // hoverRev 12 (D5, 23 Nov 2026): the same five parts on fitted lines; the core full at HOVER_V12_FIT.coreAt barriers.
@@ -192,7 +197,8 @@ export const LIVE_BANDS = {
   swing: { field: "swingRev", rev: 20, curve: SWING_V17_BAND_CURVE, strictRev: SWING_REV_STRICT },
   // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus the
   // bull streak and dead-centre darts.
-  bullseye: { field: "bullRev", rev: BULLSEYE_REV_STD, curve: BULLSEYE_V9_BAND_CURVE, strictRev: BULLSEYE_REV_STRICT, std: BULLSEYE_STD_SPEC },
+  // Flightpath's comeback (bullRev 10, 18 Dec 2026): archery, 12 arrows in 4 ends; arrow total, inner tens, hoops, calm ends.
+  bullseye: { field: "bullRev", rev: BULLSEYE_REV_COMEBACK, curve: FP_BAND_CURVE, strictRev: BULLSEYE_REV_STRICT, std: FP_STD_SPEC },
   // pinRev 6 (29 Oct 2026): the arcade scoring standard (table points on a straight line to 130, four features to 70).
   // pinRev 7 (the Retro overhaul, 15 Nov 2026): pinRev 6 with one J-O-U-L-Z set filling its part.
   // pinRev 9 (D5's ladder, 23 Nov 2026): pinRev 8's play, table points full at 56,000, jackpots 8 each, ramp combos 8 each.
@@ -257,7 +263,6 @@ export const LIVE_BANDS = {
   // window where lines count twice.
   blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CHAIN, curve: BF_V2_BAND_CURVE, std: BF_CHAIN_SPEC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
-  alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_DEALT, curve: AR_V2_BAND_CURVE, std: AR2_STD_SPEC, born: true },
   // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (Sports, Dec 2026): born on the arcade scoring standard at slipstreamRev 1 (rivals beaten 100, slipstream 40,
@@ -267,6 +272,11 @@ export const LIVE_BANDS = {
   puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC, born: true },
   // Vertigo (vertigoRev 1, Dec 2026): born on the arcade scoring standard, three parts at every level.
   vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VG_BAND_CURVE, std: VG_STD_SPEC, born: true },
+  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): spin, speed lanes, the turning ring with a called cup, banks; four parts.
+  alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_COMEBACK, curve: AR3_BAND_CURVE, std: AR3_STD_SPEC, born: true },
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): born on the arcade standard (the unstamped lane runner had no band).
+  // swerveRev 3 (19 Dec 2026, the busy field) is the dealt stamp; its parts and curve are rev 2's.
+  swerve: { field: "swerveRev", rev: SWERVE_REV_LATEST, curve: SV_BAND_CURVE, std: SV_STD_SPEC, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
   // shooter was born on the arcade scoring standard at bastionRev 2 (the original Bastion, unstamped, never had a score band).
   // bastionRev 4 (15 Nov 2026, the difficulty levels): a gentler game at Easy, Normal and Hard (bastionRev 3's game is

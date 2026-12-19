@@ -21,13 +21,13 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 |---|---|---|---|---|
 | game event | 103 | 0 | 1145 | 1248 |
 | music | 8 | 0 | 128 | 136 |
-| success sting | 197 | 0 | 111 | 308 |
+| success sting | 205 | 0 | 111 | 316 |
 | fail sting | 12 | 0 | 90 | 102 |
 | UI tap | 9 | 0 | 66 | 75 |
 | ambience | 0 | 1 | 25 | 26 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 192 | 192 |
-| **all** | 329 | 1 | 1822 | 2152 |
+| **all** | 337 | 1 | 1822 | 2160 |
 
 ## Silent and placeholder cues
 
@@ -703,6 +703,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `fivehands.signature` | Five Hands: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `fivehands.signature` |
 | `fivehands.finish` | Five Hands: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `fivehands.finish` |
 
+### Flightpath
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `bullseye.signature` | Flightpath: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bullseye.signature` |
+| `bullseye.finish` | Flightpath: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bullseye.finish` |
+
 ### Free Cell
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -829,6 +836,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `rally.signature` | Rally: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `rally.signature` |
 | `rally.finish` | Rally: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rally.finish` |
 
+### Ringer
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `alleyroll.signature` | Ringer: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `alleyroll.signature` |
+| `alleyroll.finish` | Ringer: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `alleyroll.finish` |
+
 ### Roofbound
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -883,12 +897,16 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `music.swerve` | Swerve (retired, practice): none |  | loop | silent | none | 60000 | music | `music_swerve` |
+| `swerve.signature` | Swerve: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `swerve.signature` |
+| `swerve.finish` | Swerve: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `swerve.finish` |
 
 ### Swish
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `bintoss.hoopGlow` | The ball goes through the hoop [arcade-effects.md] | The hoop glows | 0–5 | silent | none | 250 | game event | `bintoss.hoopGlow` |
+| `bintoss.signature` | Swish: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bintoss.signature` |
+| `bintoss.finish` | Swish: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bintoss.finish` |
 
 ### Tempo
 
@@ -1069,7 +1087,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Dual | arcade | practice only | **none** | `music_dual` |
 | Fission | arcade | yes | music_burst | `music_burst` |
 | Five Hands | arcade | yes | music_fivehands | `music_fivehands` |
-| Flightpath | arcade | practice only | music_bullseye | `music_bullseye` |
+| Flightpath | arcade | yes | music_bullseye | `music_bullseye` |
 | Free Cell | arcade | yes | music_freecell | `music_freecell` |
 | Full House | arcade | practice only | music_pokersquares | `music_pokersquares` |
 | Gemstone | arcade | yes | music_matchup | `music_matchup` |
@@ -1091,7 +1109,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Puck Rush | arcade | yes | **none** | `music_puckrush` |
 | Rainbow Bridge | arcade | yes | music_inkbridge | `music_inkbridge` |
 | Rally | arcade | yes | music_rally | `music_rally` |
-| Ringer | arcade | practice only | music_alleyroll | `music_alleyroll` |
+| Ringer | arcade | yes | music_alleyroll | `music_alleyroll` |
 | Roofbound | arcade | yes | music_flip | `music_flip` |
 | Rooftop Run | arcade | practice only | **none** | `music_rooftop` |
 | Rummy Rush | arcade | yes | **none** | `music_rummy` |
@@ -1101,8 +1119,8 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Spacewalk | arcade | yes | music_cross | `music_cross` |
 | Steady | arcade | practice only | **none** | `music_steady` |
 | Summit | arcade | yes | music_tripeaks | `music_tripeaks` |
-| Swerve | arcade | practice only | **none** | `music_swerve` |
-| Swish | arcade | practice only | music_bintoss | `music_bintoss` |
+| Swerve | arcade | yes | **none** | `music_swerve` |
+| Swish | arcade | yes | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
 | The Storm | arcade | yes | music_bastion (shared) | `music_storm` |
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
@@ -3986,6 +4004,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `vertigo.gem-taken` | effects | `vertigo.gem-taken` | 409 |
 | `vertigo.boost-fired` | effects | `vertigo.boost-fired` | 409 |
 | `vertigo.through-the-gate` | effects | `vertigo.through-the-gate` | 409 |
+| `swerve.near-miss` | effects | **unused** | 409 |
+| `swerve.lance` | effects | **unused** | 409 |
+| `swerve.full-shards` | effects | **unused** | 409 |
+| `swerve.clean-run` | effects | **unused** | 409 |
 | `homerun.sign-hit` | effects | `homerun.sign-hit` | 409 |
 | `freekick.goal-scored` | effects | `freekick.goal-scored` | 409 |
 | `freekick.target-hit` | effects | `freekick.target-hit` | 409 |

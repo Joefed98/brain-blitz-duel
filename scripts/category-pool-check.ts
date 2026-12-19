@@ -82,7 +82,8 @@ const POOL: Record<string, number> = { word: 9, number: 6, speed: 9, attention: 
 // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
-expect("alleyroll", "arcade", true);
+// Ringer, Swish, Flightpath and Swerve back in rooms on 18 Dec 2026 (comebacks build 1: alleyRollRev 3, binRev 10, bullRev 10, swerveRev 2).
+for (const type of ["alleyroll", "bintoss", "bullseye", "swerve"] as const) expect(type, "arcade", false);
 for (const type of ["pyramid"] as const) expect(type, "arcade", true);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins is back in Arcade (freekickRev 8).
 expect("freekick", "arcade", false);
@@ -111,8 +112,8 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // with Pyramid and Golf Solitaire (1 Nov 2026; Muggins practice only, Joe's decision) 93, 38 arcade; with Golf Solitaire
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
-if (ACTIVE_ARCADE_GAMES.length !== 39) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 39`);
-if (ACTIVE_PUZZLE_TYPES.length !== 100) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 100`);
+if (ACTIVE_ARCADE_GAMES.length !== 43) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 43`);
+if (ACTIVE_PUZZLE_TYPES.length !== 104) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 104`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

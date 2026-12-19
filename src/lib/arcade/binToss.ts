@@ -26,6 +26,9 @@ import {
 } from "./engine";
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandCurveOf, bandTargetGame, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 import { icos, isin } from "./trig";
+import { BINTOSS_REV_COMEBACK, SW_MARK, swCheckpointInts, swishGame, swLevelOf, type SwState } from "./swish10";
+/** binRev 10's band curve (Swish's comeback), under the name the help-bands check reads for the newest. */
+export { SW_BAND_CURVE as BINTOSS_V10_BAND_CURVE } from "./swish10";
 import { stdEach, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
 
 /* ============================== Constants ============================== */
@@ -840,6 +843,8 @@ export function binTossCheckpoint(state: BinTossState): BinTossCheckpoint {
   if (state.farHalf !== undefined) values.push(state.farHalf, state.close ?? 0);
   // binRev 9 only, after that: its marker.
   if (state.std !== undefined) values.push(state.std);
+  // binRev 10 only, last: the comeback's own ints (its marker first).
+  if ((state as SwState).sw === SW_MARK) values.push(...swCheckpointInts(state as SwState));
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1262,8 +1267,10 @@ export const binTossRev2Game: ArcadeGame<BinTossState, ArcadeInputEvent | null> 
 /** Hoop-and-spinner revision on the smaller bucket. */
 export const binTossRev3Game: ArcadeGame<BinTossState, ArcadeInputEvent | null> = { ...binTossGame, init: initRev3 };
 
-/** Takes puzzle.binRev; anything else is the original bin. */
-export function binTossGameFor(rev?: number | null): ArcadeGame<BinTossState, ArcadeInputEvent | null> {
+/** Takes puzzle.binRev (and, from binRev 10, the deal's level); anything else is the original bin. */
+export function binTossGameFor(rev?: number | null, level?: string | null): ArcadeGame<BinTossState, ArcadeInputEvent | null> {
+  // binRev 10 (Swish's comeback, 18 Dec 2026): the trick-shot game, its own sim (swish10.ts), at the deal's level.
+  if ((rev ?? 0) >= BINTOSS_REV_COMEBACK) return swishGame(swLevelOf(level));
   if (rev === BINTOSS_REV_STD) return binTossStdGame;
   if (rev === BINTOSS_REV_SMALL_FAR) return binTossSmallFarGame;
   if (rev === BINTOSS_REV_EXPAND) return binTossExpandGame;

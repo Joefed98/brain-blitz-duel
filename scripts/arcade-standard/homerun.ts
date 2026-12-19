@@ -7,7 +7,7 @@
  * depth all of them and every level's.
  *
  * Changed on 18 Dec 2026 (comebacks build 2, listed for Joe in the PR): the entry follows the dealt stamp, homerunRev 7.
- * Rev 5's entry (the innings) is in git history; rev 1–6 rounds replay as before (comebacks-legacy-check,
+ * Rev 5's entry (the innings) is in git history; rev 1–6 rounds replay as before (comebacks2-legacy-check,
  * homerun-innings-check).
  */
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";

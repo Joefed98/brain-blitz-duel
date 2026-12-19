@@ -4,6 +4,41 @@ Rooms deal **binRev 9** (`BINTOSS_REV_STD`, `binTossStdGame`). It plays binRev 8
 throws, winds, slides, narrowing, far buckets on throws 1–6, hoops over them, spinners on three of throws 6–10, the
 60 % far bucket and close misses), with one change to the deal (exactly three hoops, below) and a new score.
 
+
+## Swish's comeback (binRev 10, 18 Dec 2026)
+
+Swish came back to rooms on 18 Dec 2026 (comebacks build 1, Joe's signed gallery round 2,
+`docs/mockups/retired-return-dec-2026/bintoss/` on draft PR 754). Rooms deal binRev 10 at every level; binRev 1 to 9
+rounds replay, score and draw exactly as before (`comebacks-legacy-check`). Sim `src/lib/arcade/swish10.ts`, camera and
+drag `swishLayout.ts`, 2D art `swish10.renderer.ts`, 3D view `src/lib/three/games/swish3d.ts` (behind the 3D switch),
+stage `Swish10Stage` (`src/puzzles/binToss.tsx`), replay `replayBinTossRun(seed, raw, 10, level)`, proved deal
+`src/lib/duel/swishDealV10.server.ts` (`bun scripts/swish10-deal.ts`), oracle `scripts/swish10-oracle.ts`, check
+`swish10-check`.
+
+- Ten throws or 60 s. One input a throw (k2): pace across `a` and away `b` (from the drag through the camera), and the
+  call `c` (0 none, 1… the set-up's calls).
+- Each throw is a set-up dealt from the seed: the bucket (x ±20, 240–290 away) and one to three items, each on a bank
+  line to the bucket. Books +5, crate +5, pad +10 (restitution above 1), fan +15 (a post with a stream that pushes
+  sideways), glass ×2 (at least 10; a second bank off it cracks it and drops the ball): a tilted glass shelf on one centre post, the
+  slab 8 px thick rising 14 px over each half of its 56 px length, banking only where the ball meets the slab (the post
+  collides; Joe's review of PR 765, 18 Dec 2026).
+- Easy: one still item, no glass, a long guide; ten items always five fans, four pads and one books or crate (120).
+  Normal: two still items. Hard: three, one moving (a slide or the fan's swing). Expert: the bucket on a cart, one
+  combo call (two items in order), bank points only on a called shot.
+
+| Part         | Max | How it pays                                                  |
+| ------------ | --: | ------------------------------------------------------------ |
+| Baskets      | 100 | 10 for each throw in                                         |
+| Bank points  |  50 | the items' values on baskets, a straight line, full at 120   |
+| Called shots |  35 | 7 for each called shot sunk, up to 5                         |
+| All ten      |  15 | all ten throws in                                            |
+
+**Proved deal**: for each level, the seeds of the 260 candidates on which the oracle (no throw sooner than 0.25 s after
+its ball is in hand, a call on every throw) scores exactly 200 through the server's grade of the dealt puzzle: Easy 260,
+Normal 258, Hard 260, Expert 260 (`swish10-check` replays a sample, all with `CHECKS_FULL=1`).
+
+---
+
 ## Parts (Joe's row: "core up to 130 = 13 per bucket; a near miss counts 1 (within the 130). Far buckets 36 (6 each, throws 1–6). Hoops 24 (8 each of 3). All ten in 10.")
 
 | Part | Key | Max | How it pays |

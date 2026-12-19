@@ -294,6 +294,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   circuit: { fill: "#F2C75C", outline: "#07070A" },
   // Puck Rush (Dec 2026): the goal lamp's gold on the arena's night navy.
   puckrush: { fill: "#FFD98A", outline: "#06122A" },
+  // Swerve (swerveRev 2, the rock field): the shards' teal on deep space.
+  swerve: { fill: "#6FFFE6", outline: "#0A0620" },
 };
 
 /**

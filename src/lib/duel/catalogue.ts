@@ -66,7 +66,7 @@ export const ARCADE_CATEGORY: PuzzleCategory = "arcade";
  */
 export const RETIRED_TYPES = new Set<PuzzleType>([
   "rooftop",
-  "swerve",
+  // Swerve came back to rooms on 18 Dec 2026 (swerveRev 2, the rock field); its unstamped five-lane rounds replay as before.
   "dual",
   "steady",
   "hotfloor",
@@ -94,9 +94,9 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "lightsout",
   "stopwatch",
   "slice",
-  "alleyroll",
-  "bintoss",
-  "bullseye",
+  // Ringer came back to rooms on 18 Dec 2026 (alleyRollRev 3, the comeback); revs 1 and 2 replay as before.
+  // Swish came back the same day (binRev 10, the comeback); binRev 1 to 9 replay as before.
+  // Flightpath came back the same day (bullRev 10, archery); bullRev 1 to 9 replay as before.
   // Consolidated redesign. Keep engines, assets and stored runs available for replay.
   "symscan",
   "countup",

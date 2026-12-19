@@ -89,6 +89,14 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `gravity.finish` | Topsy-Turvy | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `homerun.signature` | Home Run | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `homerun.finish` | Home Run | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `alleyroll.signature` | Ringer | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `alleyroll.finish` | Ringer | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `bintoss.signature` | Swish | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `bintoss.finish` | Swish | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `bullseye.signature` | Flightpath | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `bullseye.finish` | Flightpath | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `swerve.signature` | Swerve | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `swerve.finish` | Swerve | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `hover.signature` | Hover | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `hover.finish` | Hover | The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) | `shared.celebrate.streak` until recorded | 0–1 | 1200 ms |
 | `iceslide.signature` | Skid | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |

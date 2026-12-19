@@ -41,6 +41,7 @@ import * as puckrush from "./puckrush";
 import * as vertigo from "./vertigo";
 import * as bastion from "./bastion";
 import * as landing from "./landing";
+import * as swerve from "./swerve";
 
 export interface ArcadeStdEntry {
   spec: StdSpec | null;
@@ -88,6 +89,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   landing,
   puckrush,
   vertigo,
+  swerve,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

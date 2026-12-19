@@ -2335,6 +2335,10 @@ export interface SwervePuzzleData {
   type: "swerve";
   /** Drives every row of the course — identical for everyone in the room. */
   seed: number;
+  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); absent = the five-lane runner. */
+  swerveRev?: number;
+  /** The level the comeback's field was dealt at (absent = Normal). */
+  level?: "easy" | "hard" | "expert";
 }
 
 export interface SkylinePuzzleData {
@@ -2355,8 +2359,13 @@ export interface BinTossPuzzleData {
   type: "bintoss";
   /** Drives the wind on all ten throws — identical for everyone in the room. */
   seed: number;
-  /** 2 = smaller bucket (85 % opening); 3 = that bucket plus bonus hoops, spinners and wind scaled to it. Absent on rounds stored before rev 2. */
+  /**
+   * 2 = smaller bucket (85 % opening); 3 = that bucket plus bonus hoops, spinners and wind scaled to it. Absent on rounds
+   * stored before rev 2. 10 = Swish's comeback (18 Dec 2026): trick shots off items, called shots and levels.
+   */
   binRev?: number;
+  /** binRev 10 off Normal: the deal's level (the deal stamps it; the sim's set-ups read it). */
+  level?: "easy" | "hard" | "expert";
 }
 
 export interface BullseyePuzzleData {
@@ -2365,8 +2374,12 @@ export interface BullseyePuzzleData {
   seed: number;
   /** Persisted with the round so every player and the server use the same winds. */
   winds: number[];
-  /** 2 = inner bull and drifting balloons; 3 = rev 2 on the score bands; 4 = value balloons across the board (Tuning B). Absent on rounds stored before rev 2. */
+  /** 2 = inner bull and drifting balloons; 3 = rev 2 on the score bands; 4 = value balloons across the board (Tuning B). Absent on rounds stored before rev 2. 10 = the comeback (archery, 18 Dec 2026): `winds` is empty and the sim deals its own from the seed and level. */
   bullRev?: number;
+  /** bullRev 10: the level the round was dealt at (absent on Normal and on every older round). */
+  level?: "easy" | "hard" | "expert";
+  /** bullRev 10: the round's own clock (60 s of arrows and the slack; older rounds keep the definition's 45 s). */
+  timeLimitMs?: number;
 }
 
 /* ================================ Matchup ================================ */
@@ -2574,8 +2587,13 @@ export interface AlleyRollPuzzleData {
   type: "alleyroll";
   /** The run's seed (the lane is the same for every seed; from alleyRollRev 2 it sets the gold cup's path). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup). */
+  /**
+   * Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup;
+   * 3 = Ringer's comeback, 18 Dec 2026: spin, speed lanes, the turning ring of cups with a called cup, banks and levels).
+   */
   alleyRollRev?: number;
+  /** alleyRollRev 3 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
+  level?: "easy" | "hard" | "expert";
 }
 
 /** The Storm (Joulz, Dec 2026; docs/arcade-standard/storm.md): a seed from the level's proved deal (stormDeal.server.ts). */

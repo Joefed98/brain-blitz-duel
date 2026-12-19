@@ -431,10 +431,10 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "tiles") return generateTiles();
   if (type === "rings") return generateRings();
   if (type === "hover") return generateHover(context.level);
-  if (type === "swerve") return generateSwerve();
+  if (type === "swerve") return generateSwerve(context.level);
   if (type === "skyline") return generateSkyline(context.level);
-  if (type === "bintoss") return generateBinToss();
-  if (type === "bullseye") return generateBullseye();
+  if (type === "bintoss") return generateBinToss(context.level);
+  if (type === "bullseye") return generateBullseye(context.level);
   if (type === "matchup") return generateMatchup(context.level);
   if (type === "snake") return generateSnake(context.level);
   if (type === "cross") return generateCross(context.level);
@@ -464,7 +464,6 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Curl Champ's levels (the Sports overhaul): Easy, Hard and Expert deal from their own proved banks; Normal as before.
   if (type === "curling") return generateCurling(context.level);
   if (type === "blockfall") return generateBlockfall(context.level);
-  if (type === "alleyroll") return generateAlleyRoll();
   // Downhill (Sports, Dec 2026): a seed from the level's proved deal (downhillDeal.server.ts), each proved at 200.
   if (type === "downhill") return generateDownhill(gameSeed(type, context), context.level);
   // Slipstream (Sports, Dec 2026): a seed from the level's proved deal (slipstreamDeal.server.ts), each proved at 200.
@@ -479,6 +478,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // the room seed (salted by type) in rooms and practice.
   if (type === "circuit") return generateCircuit(gameSeed("circuit", context), context.level ?? "normal");
   if (type === "puckrush") return generatePuckRush();
+  if (type === "alleyroll") return generateAlleyRoll(context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

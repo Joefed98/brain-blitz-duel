@@ -170,6 +170,14 @@ export const DEAL_PINS = {
   matchupPreOvercharge: { texts: false },
   /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
   skylinePreOvercharge: { texts: false },
+  /** sports.server.ts: Ringer alleyRollRev 2 (any seed, Normal only), before the comeback's alleyRollRev 3 (18 Dec 2026). */
+  alleyRollPreComeback: { texts: false },
+  /** arcade.server.ts: Swish binRev 9 (any seed, Normal only), before the comeback's binRev 10 (18 Dec 2026). */
+  binTossPreComeback: { texts: false },
+  /** arcade.server.ts: Flightpath bullRev 9 (the darts stall), before the comeback's bullRev 10 (archery, 18 Dec 2026). */
+  bullseyePreComeback: { texts: false },
+  /** arcade.server.ts: Swerve unstamped (the five-lane runner), before the comeback's swerveRev 2 (the rock field, 18 Dec 2026). */
+  swervePreComeback: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */
   snakePreOvercharge: { texts: false },
   /** arcade.server.ts: Blockzone blockfallRev 2 (Normal) and 3 (levels), before blockfallRev 4's Overcharge (stage 12 O1). */

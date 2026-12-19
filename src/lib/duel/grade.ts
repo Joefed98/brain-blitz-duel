@@ -53,6 +53,8 @@ import { decodeTileMoves, replayTiles, tilesLayout } from "./tiles";
 import { decodeRingTaps, replayRings } from "./rings";
 import { decodeHoverRun, replayHoverRun } from "./hover";
 import { decodeSwerveRun, replaySwerveRun } from "./swerve";
+import { decodeSwerve2Run, replaySwerve2Run } from "./swerve2";
+import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
 import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
@@ -147,6 +149,8 @@ import { decodeMoonRun, decodeNinjaRun, decodeRicoRun, isMoonRev, isNinjaRev, re
 import { moonFullM, moonSkyCount, NINJA_CORE_FULL_M } from "@/lib/arcade/ricochetNinja";
 import { decodeBinTossRun, replayBinTossRun } from "./binToss";
 import { decodeBullseyeRun, replayBullseyeRun } from "./bullseye";
+import { decodeFlight10Run, replayFlight10Run } from "./flight10";
+import { BULLSEYE_REV_COMEBACK } from "@/lib/arcade/flight10";
 import { bullseyeDeadPoints, bullseyeStreakPoints } from "@/lib/arcade/bullseye";
 import { decodeMatchupRun, replayMatchupRun } from "./matchup";
 
@@ -1324,6 +1328,35 @@ function gradeUnderRev(
       break;
     }
     case "swerve": {
+      if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_COMEBACK) {
+        // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the rock field at the deal's level; only the server's replay scores.
+        const replayStart = performance.now();
+        const run = replaySwerve2Run(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.swerveRev);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500)
+          console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        isCorrect = run.survived;
+        correctCount = run.shards;
+        score = run.score;
+        extraDetail = {
+          shards: run.shards,
+          near: run.near,
+          lanceBreaks: run.lanceBreaks,
+          hits: run.hits,
+          shieldsKept: run.shieldsKept,
+          survived: run.survived,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeSwerve2Run(answer).events.length,
+          claimedScore: decodeSwerve2Run(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       // Same rule as Hover: only the server's replay of the stored seed scores.
       const replayStart = performance.now();
       const run = replaySwerveRun(puzzle.seed, answer);
@@ -2004,9 +2037,11 @@ function gradeUnderRev(
       break;
     }
     // Alley Roll (1 Nov 2026) / Ringer (alleyRollRev 2): the rolls are replayed on the one lane; only that scores.
+    // Alley Roll (1 Nov 2026) / Ringer (alleyRollRev 2; rev 3, the comeback, at the deal's level): the rolls are replayed
+    // on the one lane; only that scores.
     case "alleyroll": {
       const replayStart = performance.now();
-      const run = replayAlleyRollRun(puzzle.seed, answer, puzzle.alleyRollRev);
+      const run = replayAlleyRollRun(puzzle.seed, answer, puzzle.alleyRollRev, (puzzle.alleyRollRev ?? 1) >= 3 ? puzzleLevel(puzzle) : null);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.finished;
@@ -2015,7 +2050,8 @@ function gradeUnderRev(
       extraDetail = {
         alleyRollRev: puzzle.alleyRollRev ?? 1,
         rings: run.rings,
-        ...((puzzle.alleyRollRev ?? 1) >= 2 ? { gold: run.gold } : {}),
+        ...((puzzle.alleyRollRev ?? 1) === 2 ? { gold: run.gold } : {}),
+        ...((puzzle.alleyRollRev ?? 1) >= 3 ? { called: run.called, banks: run.banks } : {}),
         pockets: run.pockets,
         streak: run.streak,
         balls: run.balls,
@@ -3511,7 +3547,8 @@ function gradeUnderRev(
     case "bintoss": {
       // Same rule as the other arcade games: only the server's replay scores.
       const replayStart = performance.now();
-      const run = replayBinTossRun(puzzle.seed, answer, puzzle.binRev);
+      // binRev 10 (Swish's comeback) plays at the deal's level.
+      const run = replayBinTossRun(puzzle.seed, answer, puzzle.binRev, (puzzle.binRev ?? 0) >= 10 ? puzzleLevel(puzzle) : null);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
@@ -3535,6 +3572,8 @@ function gradeUnderRev(
         claimedScore: decodeBinTossRun(answer).claimedScore,
         // binRev 9 (the arcade scoring standard): far baskets and close misses, for the reveal and summaries.
         ...(run.far !== undefined ? { far: run.far, close: run.close ?? 0 } : {}),
+        // binRev 10: bank points and called shots.
+        ...(run.bank !== undefined ? { bank: run.bank, called: run.called ?? 0 } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -3570,6 +3609,33 @@ function gradeUnderRev(
     }
     case "bullseye": {
       const replayStart = performance.now();
+      // bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): its own replay at the stored level.
+      if ((puzzle.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK) {
+        const run = replayFlight10Run(puzzle.seed, answer, puzzleLevel(puzzle));
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.xs >= run.arrows;
+        correctCount = run.xs;
+        score = run.score;
+        extraDetail = {
+          total: run.total,
+          xs: run.xs,
+          hoops: run.hoops,
+          calm: run.calm,
+          arrows: run.arrows,
+          bullRev: BULLSEYE_REV_COMEBACK,
+          finished: run.finished,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeFlight10Run(answer).events.length,
+          claimedScore: decodeFlight10Run(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const run = replayBullseyeRun(puzzle.seed, answer, puzzle.winds, puzzle.bullRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);

@@ -5,7 +5,7 @@ holds its replacement (the new lines for Joe's yes). The one other new line is t
 The 16 px-gap lines in arcade-play-check and arcade-device-bottom-check are unchanged (Joe: one rule for every edge-to-edge
 game comes later), so they fail for Top Bins and Home Run now that both fill the slot (portraitFill).
 
-Each existing check this branch changed, as `git diff -U0 origin/main` (`-` the line on main, `+` the line here). New checks (balltrack-logic-check, comebacks-legacy-check, freekick-v8-check, homerun-v7-check, three-sports-check, turntable-gears-check) are whole new files and not listed. No assertion was deleted or loosened: lines that pin a count move by this branch's four games only; the other changes pin an older era (`setDealPin`) or point a line at the returning game's new stamp.
+Each existing check this branch changed, as `git diff -U0 origin/main` (`-` the line on main, `+` the line here). New checks (balltrack-logic-check, comebacks2-legacy-check, freekick-v8-check, homerun-v7-check, three-sports-check, turntable-gears-check) are whole new files and not listed. No assertion was deleted or loosened: lines that pin a count move by this branch's four games only; the other changes pin an older era (`setDealPin`) or point a line at the returning game's new stamp.
 
 ## `scripts/arcade-help-bands-check.ts`
 
@@ -75,7 +75,7 @@ Each existing check this branch changed, as `git diff -U0 origin/main` (`-` the 
 + * Normal seeds at quick depth (spread through the deal), every level's with CHECKS_FULL=1.
 + *
 + * Changed on 18 Dec 2026 (comebacks build 2, listed for Joe in the PR): the entry follows the dealt stamp, freekickRev 8.
-+ * Rev 6's entry (the layered kick) is in git history; rev 1–7 rounds replay as before (comebacks-legacy-check).
++ * Rev 6's entry (the layered kick) is in git history; rev 1–7 rounds replay as before (comebacks2-legacy-check).
 @@ -9,0 +13 @@ import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine"
 +import { freekickStdParts, FREEKICK_REV_7 } from "../../src/lib/arcade/freekick";
 @@ -11,20 +15,13 @@ import {
@@ -194,7 +194,7 @@ Each existing check this branch changed, as `git diff -U0 origin/main` (`-` the 
 + * depth all of them and every level's.
 + *
 + * Changed on 18 Dec 2026 (comebacks build 2, listed for Joe in the PR): the entry follows the dealt stamp, homerunRev 7.
-+ * Rev 5's entry (the innings) is in git history; rev 1–6 rounds replay as before (comebacks-legacy-check,
++ * Rev 5's entry (the innings) is in git history; rev 1–6 rounds replay as before (comebacks2-legacy-check,
 + * homerun-innings-check).
 @@ -10,5 +15,5 @@ import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine"
 -import { homerunGameFor, homerunStdParts, HOMERUN_INPUT_RANGES_V5, HOMERUN_REV_5, HOMERUN_STD_SPEC_V5, type HomerunState } from "../../src/lib/arcade/homerun";

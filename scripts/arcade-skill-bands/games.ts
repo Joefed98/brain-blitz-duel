@@ -70,6 +70,10 @@ import { swingSlideDealSeed } from "../../src/lib/duel/swingSlideDeal.server";
 import { swingBigDealSeed } from "../../src/lib/duel/swingBigDeal.server";
 import { bullseyeCheckpoint, bullseyeGameFor, bullseyeInitFor, bullseyeWinds, BULLSEYE_REV, BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED } from "../../src/lib/arcade/bullseye";
 import { encodeBullseyeRun, replayBullseyeRun } from "../../src/lib/duel/bullseye";
+import { BULLSEYE_REV_COMEBACK, FP_MARK, flightGame, fpCheckpoint, fpLevelOf } from "../../src/lib/arcade/flight10";
+import { encodeFlight10Run, replayFlight10Run } from "../../src/lib/duel/flight10";
+import { SWERVE_REV_COMEBACK, SWERVE_REV_FIELD, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
+import { encodeSwerve2Run, replaySwerve2Run } from "../../src/lib/duel/swerve2";
 import { PIN_REV } from "../../src/lib/arcade/pinball";
 import { pinballGameForAny, pinCheckpointAny } from "../../src/lib/arcade/pinball4";
 import { encodePinballRun, replayPinballRun } from "../../src/lib/duel/pinball";
@@ -336,10 +340,13 @@ export const GAMES: GameSpec[] = [
     next: BULLSEYE_REV_BAND,
     current: BULLSEYE_REV_TUNED,
     seedFor: plain,
-    gameFor: (rev, seed) => ({ ...bullseyeGameFor(rev), init: () => bullseyeInitFor(seed, bullseyeWinds(seed), rev) }),
-    checkpoint: bullseyeCheckpoint,
-    encode: (run) => encodeBullseyeRun(run),
-    replay: (seed, raw, rev) => replayBullseyeRun(seed, raw, bullseyeWinds(seed), rev),
+    // bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): its own sim at the puzzle's level (Normal without one).
+    gameFor: (rev, seed) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame("normal") as never) : { ...bullseyeGameFor(rev), init: () => bullseyeInitFor(seed, bullseyeWinds(seed), rev) }),
+    gameForPuzzle: (p) => (p.type === "bullseye" && (p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame(fpLevelOf(p.level)) as never) : ({ ...bullseyeGameFor(p.type === "bullseye" ? p.bullRev : undefined), init: () => bullseyeInitFor(p.seed, bullseyeWinds(p.seed), p.type === "bullseye" ? p.bullRev : undefined) }) as never),
+    checkpoint: (s: never) => ((s as { fp?: number }).fp === FP_MARK ? (fpCheckpoint(s) as never) : bullseyeCheckpoint(s)),
+    // A bullRev 10 run's checkpoints are tick and checksum only (encodeFlight10Run); the rest of the run is laid out alike.
+    encode: (run) => ((run.checkpoints ?? []).some((c) => !("arrowIndex" in (c as object))) ? encodeFlight10Run(run as never) : encodeBullseyeRun(run)),
+    replay: (seed, raw, rev) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (replayFlight10Run(seed, raw) as never) : replayBullseyeRun(seed, raw, bullseyeWinds(seed), rev)),
   },
   // Pinball (dealt in rooms since 14 Oct 2026): born on the bands, so its one revision is both `live` and `next`.
   // pinRev 4 (E4, 25 Oct 2026): the taller table's game and checkpoint (pinball4.ts) through the same replay path.
@@ -439,6 +446,19 @@ export const GAMES: GameSpec[] = [
     checkpoint: curlingCheckpoint,
     encode: (run) => encodeCurlingRun(run),
     replay: (seed, raw, rev) => replayCurlingRun(seed, raw, rev),
+  },
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026; swerveRev 3, the busy field, live since 19 Dec 2026): the rock field at the puzzle's level (Normal without one); the
+  // unstamped lane runner has no engine replay and no bot.
+  {
+    type: "swerve",
+    live: SWERVE_REV_FIELD,
+    next: SWERVE_REV_FIELD,
+    seedFor: plain,
+    gameFor: () => swerveGame2("normal", SWERVE_REV_FIELD),
+    gameForPuzzle: (p) => swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
+    checkpoint: svCheckpoint,
+    encode: (run) => encodeSwerve2Run(run),
+    replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_FIELD),
   },
 ];
 

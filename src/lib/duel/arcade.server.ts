@@ -42,6 +42,8 @@ import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
 import { TILT_DEAL_LEVELS_V13 } from "./tiltDealLevelsV13.server";
 import { JUNC_REV_BAND } from "@/lib/arcade/junction";
 import { BINTOSS_REV_TARGET, BINTOSS_REV_STRICT, BINTOSS_REV_STD } from "@/lib/arcade/binToss";
+import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
+import { swishDealSeedV10 } from "./swishDealV10.server";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
 import { BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE, BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
@@ -96,6 +98,13 @@ import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
+import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
+
+/** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
+const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
+import { flightDealSeedV10 } from "./flightDealV10.server";
+import { swerveDealSeedV3 } from "./swerveDealV3.server";
+import { SWERVE_REV_FIELD } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
   BullseyePuzzleData,
@@ -265,8 +274,19 @@ export function pinBlockfallPreLevels(on: boolean): boolean {
   return setDealPin("blockfallPreLevels", on);
 }
 
-export function generateSwerve(): SwervePuzzleData {
-  return { type: "swerve", seed: arcadeSeed() };
+export function generateSwerve(level?: unknown): SwervePuzzleData {
+  if (dealPinned("swervePreComeback")) return { type: "swerve", seed: arcadeSeed() };
+  // Swerve's comeback (swerveRev 2, the rock field, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): every
+  // level deals from its own proved deal (swerveDealV2.server.ts); `level` is stamped off Normal.
+  const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // swerveRev 3 (19 Dec 2026, Joe's review of PR 765): the busy field (smaller rocks, many more decoys), from its own
+  // proved deal (swerveDealV3.server.ts). Rev 2 was never dealt to a room; its rounds would still replay on rev 2's field.
+  return { type: "swerve", seed: swerveDealSeedV3(at, arcadeSeed()), swerveRev: SWERVE_REV_FIELD, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for the five-lane runner: deal Swerve unstamped as before the comeback (returns the previous setting). */
+export function pinSwervePreComeback(on: boolean): boolean {
+  return setDealPin("swervePreComeback", on);
 }
 
 export function generateSkyline(level?: Level): SkylinePuzzleData {
@@ -289,14 +309,36 @@ export function generateSkyline(level?: Level): SkylinePuzzleData {
   return { type: "skyline", seed, skylineRev: dealPinned("skylinePreOvercharge") ? SKYLINE_REV_FLOORS : dealPinned("skylinePreGold") ? SKYLINE_REV_OVERCHARGE : 14 };
 }
 
-export function generateBinToss(): BinTossPuzzleData {
+export function generateBinToss(level?: unknown): BinTossPuzzleData {
   // binRev 9: binRev 8's play with exactly three hoops, scored on the arcade standard (docs/arcade-standard/bintoss.md).
-  return { type: "bintoss", seed: arcadeSeed(), binRev: BINTOSS_REV_STD };
+  if (dealPinned("binTossPreComeback")) return { type: "bintoss", seed: arcadeSeed(), binRev: BINTOSS_REV_STD };
+  // Swish's comeback (binRev 10, 18 Dec 2026; docs/arcade-standard/bintoss.md "binRev 10"): every level deals from its
+  // own proved deal (swishDealV10.server.ts: seeds the oracle takes to 200 through the server's grade); the deal stamps
+  // `level` off Normal and the sim's set-ups read it.
+  const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  return { type: "bintoss", seed: swishDealSeedV10(at, arcadeSeed()), binRev: BINTOSS_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }) };
 }
 
-export function generateBullseye(): BullseyePuzzleData {
-  const seed = arcadeSeed();
-  return { type: "bullseye", seed, winds: bullseyeWinds(seed), bullRev: BULLSEYE_REV_STD };
+/** Checks written for binRev 9: deal Swish on binRev 9 as rooms did before the comeback (returns the previous setting). */
+export function pinBinTossPreComeback(on: boolean): boolean {
+  return setDealPin("binTossPreComeback", on);
+}
+
+export function generateBullseye(level?: unknown): BullseyePuzzleData {
+  if (dealPinned("bullseyePreComeback")) {
+    const seed = arcadeSeed();
+    return { type: "bullseye", seed, winds: bullseyeWinds(seed), bullRev: BULLSEYE_REV_STD };
+  }
+  // Flightpath's comeback (bullRev 10, archery, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): every level
+  // deals from its own proved deal (flightDealV10.server.ts); the sim deals its own winds from the seed and level, so
+  // `winds` is empty; `level` is stamped off Normal.
+  const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  return { type: "bullseye", seed: flightDealSeedV10(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
+}
+
+/** Checks written for bullRev 9: deal Flightpath on bullRev 9 (the darts stall) as rooms did before the comeback. */
+export function pinBullseyePreComeback(on: boolean): boolean {
+  return setDealPin("bullseyePreComeback", on);
 }
 
 export function generateMatchup(level?: Level): MatchupPuzzleData {

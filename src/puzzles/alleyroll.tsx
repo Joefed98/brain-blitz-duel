@@ -1,5 +1,11 @@
 import { useMemo, useRef } from "react";
 
+// First: the stage loads the arcade effects table (arcadeFxGames.renderer) before alleyroll.renderer, which that table
+// imports back through arenaFills → wavefront; the other way round ALLEYROLL_FX is read before it exists (a page that
+// opens Ringer first, as practice's ?game= link does, stalled on "Making a puzzle").
+import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
+
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   ALLEYROLL_REV_DEALT, ALLEYROLL_REV_RINGER, AR2_GOLD_Y, AR2_POCKETS, AR2_VMAX, AR2_VMIN, AR_BALLS, AR_CHECKPOINT_INTERVAL,
@@ -8,37 +14,50 @@ import {
 import {
   AR_BG, AR_LANE_FAR, AR_WORLD_H, AR_WORLD_W, alleyRollArtGame, alleyRollScene, arNewView, drawAlleyRoll, ringerStill,
 } from "@/lib/arcade/alleyroll.renderer";
-import { arReleaseAt, ringerSwipeInput } from "@/lib/arcade/alleyrollSwipe";
+import { arReleaseAt, ringer3SwipeInput, ringerSwipeInput } from "@/lib/arcade/alleyrollSwipe";
+import { ALLEYROLL_REV_COMEBACK, AR3_CALLED_POINTS, AR3_F_CALLED, ar3CalledCup, ar3Cups, ar3LevelOf, arInitV3 } from "@/lib/arcade/ringer3";
+import { drawRinger3World, r3BarHeight, r3NewView, r3WorldCamera, ringer3ArtGame } from "@/lib/arcade/ringer3.renderer";
+import { r3LaneAt } from "@/lib/arcade/ringer3Layout";
+import { puzzleLevel } from "@/lib/levels/levels";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
 import { ALLEYROLL_TIME_MS, type AlleyRollPuzzleData } from "@/lib/duel/types";
-import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { alleyRollSounds } from "@/lib/fx/gameSounds";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
-/** The intro still: three balls down (the gold cup, a 50, a pocket), the fourth waiting on the release line. */
+
+/** Ringer rev 3's world box for the pointer (the stage maps a touch to this box; the renderer fills the real slot). */
+const R3_BOX_W = 390;
+const R3_BOX_H = 792;
+
+/** The intro still (the comeback, alleyRollRev 3): ball 3 waiting, two down (a called cup and the 50), the ring turning. */
 function introState(): ArState {
-  const s = ringerStill(600);
-  const gx = Math.round(arGoldX256(s, 560) / 256);
+  const s = arInitV3(1, "normal");
+  const tick = 150;
+  const cups = ar3Cups(s.r3, tick);
+  const hit = cups[s.called]!;
   return {
     ...s,
+    tick,
+    acted: 1,
+    called: ar3CalledCup(s.r3, 2),
     balls: [
-      { release: 0, points: 150, x: gx, y: AR2_GOLD_Y },
+      { release: 0, points: AR3_CALLED_POINTS, x: Math.round(hit.x / 256), y: Math.round(hit.y / 256), f: AR3_F_CALLED },
       { release: 0, points: 50, x: 0, y: 206 },
-      { release: 40, points: 100, x: AR2_POCKETS[0]!.x, y: AR2_POCKETS[0]!.y },
     ],
-  };
+  } as ArState;
 }
 
 function IntroExample() {
-  const view = { release: -22 };
+  const view = useMemo(() => ({ ...r3NewView("normal"), release: -22 }), []);
   return (
     <CardStill
-      width={AR_WORLD_W}
-      height={AR_WORLD_H}
-      draw={(ctx, size) => drawAlleyRoll(ctx, introState(), size, view)}
-      caption="Swipe up the lane: where you start lines it up, the angle aims, a faster swipe rolls further."
+      width={R3_BOX_W}
+      height={R3_BOX_H}
+      // The world alone (no pills or controls bar: a card this small would cut their words).
+      draw={(ctx, size) => drawRinger3World(ctx, introState(), { width: size.width, height: size.height + r3BarHeight(size.height) }, view)}
+      caption="Swipe up the lane: where you start lines it up, a curve spins it, a faster swipe rolls further."
     />
   );
 }
@@ -61,7 +80,113 @@ export function arSwipeInput(startX: number, dx: number, dy: number, ms: number,
   return ringerSwipeInput(startX, dx, dy, ms, rev);
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+
+/** Ringer rev 3 (the comeback): the lane in perspective, release read off the lane, power, angle and spin from the swipe. */
+function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data: AlleyRollPuzzleData | null = puzzle.type === "alleyroll" ? puzzle : null;
+  const level = ar3LevelOf(puzzleLevel(puzzle));
+  const view = useMemo(() => r3NewView(level), [level]);
+  const game = useMemo(() => ringer3ArtGame(view), [view]);
+  const g = useRef<{ trail: { x: number; y: number; at: number }[]; path: { x: number; y: number }[]; release: number } | null>(null);
+  const charge = useRef<{ from: number } | null>(null);
+
+  /** A touch (stage box units) as canvas px, and the lane point under it. */
+  const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / R3_BOX_W, y: (y * view.size.height) / R3_BOX_H });
+  const laneX = (p: { x: number; y: number }) => r3LaneAt(r3WorldCamera(view.size), p.x, p.y)?.x ?? null;
+
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+    const now = performance.now();
+    const p = toScreen(x, y);
+    if (kind === "down") {
+      // On the lane (below the board, above the controls bar): the ball comes across to the finger.
+      const lx = p.y < view.size.height - r3BarHeight(view.size.height) && p.y > view.size.height * 0.45 ? laneX(p) : null;
+      if (lx === null) {
+        g.current = null;
+        return null;
+      }
+      view.release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, Math.round(lx)));
+      g.current = { trail: [{ ...p, at: now }], path: [p], release: view.release };
+      view.swipe = null;
+      return null;
+    }
+    const s = g.current;
+    if (!s) return null;
+    s.trail.push({ ...p, at: now });
+    while (s.trail.length > 2 && now - s.trail[0]!.at > SPEED_MS) s.trail.shift();
+    const start = s.path[0]!;
+    if (s.path.length === 1 && start.y - p.y <= SWIPE_START) {
+      // Not yet climbing: the start slides with the finger, so the swipe starts where it really starts.
+      const lx = laneX(p);
+      if (lx !== null) view.release = s.release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, Math.round(lx)));
+      s.path[0] = p;
+    } else s.path.push(p);
+    view.swipe = s.path.length > 1 ? s.path : null;
+    if (kind === "move") return null;
+    g.current = null;
+    view.swipe = null;
+    if (s.path.length < 2) return null;
+    const first = s.trail[0]!;
+    const speed = Math.hypot(p.x - first.x, p.y - first.y) / Math.max(1, now - first.at);
+    const dist = Math.hypot(p.x - start.x, p.y - start.y);
+    return ringer3SwipeInput(s.release, s.path, dist / Math.max(1e-3, speed));
+  };
+
+  return (
+    <ArcadeCanvasStage
+      diagKey="alleyroll"
+      // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
+      endHoldMs={() => ACTION_HOLD}
+      label={`${gameDisplayName("alleyroll")}: swipe up the lane to roll`}
+      background="#0b0716"
+      fitWorld
+      portraitFill
+      seed={data?.seed ?? 1}
+      enabled={data !== null}
+      locked={locked}
+      worldW={R3_BOX_W}
+      worldH={R3_BOX_H}
+      game={game}
+      view3d="alleyroll"
+      sounds={alleyRollSounds}
+      checkpoint={arCheckpoint}
+      interval={AR_CHECKPOINT_INTERVAL}
+      encodeRun={encodeAlleyRollRun}
+      discrete
+      inputKind={AR_INPUT_ROLL}
+      pointer={pointer}
+      cancelPointer={() => {
+        g.current = null;
+        view.swipe = null;
+      }}
+      keys={(kind, key, send, state) => {
+        if (!["ArrowLeft", "ArrowRight", " "].includes(key)) return false;
+        const waiting = state.phase === AR_WAIT && state.balls.length < AR_BALLS && !state.ended;
+        if (key === " ") {
+          // Hold Space to charge, let go to roll straight with no spin: a longer hold (up to 1.2 s) rolls harder.
+          if (kind === "down" && !charge.current && waiting) charge.current = { from: performance.now() };
+          if (kind === "up" && charge.current) {
+            const power = Math.min(1, (performance.now() - charge.current.from) / 1200);
+            charge.current = null;
+            if (waiting) send({ k: AR_INPUT_ROLL, a: Math.round(view.release), b: 0, c: Math.round(AR2_VMIN + power * (AR2_VMAX - AR2_VMIN)), d: 0 });
+          }
+          return true;
+        }
+        if (kind !== "down") return true;
+        view.release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, view.release + (key === "ArrowLeft" ? -6 : 6)));
+        return true;
+      }}
+      onSubmit={(answer) => onSubmit(answer)}
+      onDraftAnswer={onDraftAnswer}
+    />
+  );
+}
+
+function Stage(props: PuzzleStageProps) {
+  const rev = props.puzzle.type === "alleyroll" ? (props.puzzle.alleyRollRev ?? 1) : 1;
+  return rev >= ALLEYROLL_REV_COMEBACK ? <Ringer3Stage {...props} /> : <LegacyStage {...props} />;
+}
+
+function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: AlleyRollPuzzleData | null = puzzle.type === "alleyroll" ? puzzle : null;
   const rev = data?.alleyRollRev ?? 1;
   const view = useMemo(() => arNewView(), []);
@@ -160,7 +285,35 @@ export function alleyRollLine(r: { rings: number; pockets: number; gold?: number
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "alleyroll") return null;
-  const result = replayAlleyRollRun(puzzle.seed, myAnswer ?? "", puzzle.alleyRollRev);
+  const rev = puzzle.alleyRollRev ?? 1;
+  const result = replayAlleyRollRun(puzzle.seed, myAnswer ?? "", rev, rev >= ALLEYROLL_REV_COMEBACK ? puzzleLevel(puzzle) : null);
+  if (rev >= ALLEYROLL_REV_COMEBACK) {
+    // The gallery's reveal pills: called cups, banks and the longest run of 30-or-better balls.
+    let run = 0;
+    let best = 0;
+    for (const p of result.points) {
+      run = p >= 30 ? run + 1 : 0;
+      best = Math.max(best, run);
+    }
+    const pills = [
+      `${result.called} called cup${result.called === 1 ? "" : "s"}`,
+      `${result.banks} bank${result.banks === 1 ? "" : "s"}`,
+      `${best} in a row`,
+    ];
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
+        <div className="flex flex-wrap justify-center gap-2">
+          {pills.map((pill) => (
+            <span key={pill} className="whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-sm font-bold text-foreground">{pill}</span>
+          ))}
+        </div>
+        {result.parts.map((part) => (
+          <p key={part.key} className="shrink-0 text-center text-sm text-foreground">{`${part.label}: ${part.detail}`}</p>
+        ))}
+        <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">{result.points.length ? result.points.join(" · ") : "No balls rolled"}</p>
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{alleyRollLine(result, puzzle.alleyRollRev ?? 1)}</p>

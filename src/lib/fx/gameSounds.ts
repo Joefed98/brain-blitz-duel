@@ -95,6 +95,9 @@ import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET
 import type { CtState } from "@/lib/arcade/circuit";
 import { PR_LIVE, type PrState } from "@/lib/arcade/puckrush";
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
+import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10";
+import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
+import type { SvState } from "@/lib/arcade/swerve2";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
 let quiet: ReadonlySet<string> = new Set();
@@ -3011,3 +3014,81 @@ export function vertigoSounds(): GameSounds<VgState> {
 
 /* Pyramid, Golf Solitaire and Muggins (1 Nov 2026): the existing card and tile recordings (manifest slots of their own,
    files shared); Undo and Reset as Mahjong's (tick, zap). */
+
+/**
+ * Swish's comeback (binRev 10): the same boardwalk cues on its own phases (swish10.ts): the throw, a knock on each
+ * bank, the bucket, the bell for all ten, the rim and a miss.
+ */
+export function swish10Sounds(): GameSounds<BinTossState> {
+  let prev: SwState | null = null;
+  const perfect = fairPerfect("bintoss.perfect");
+  return {
+    frame(raw, running) {
+      const state = raw as SwState;
+      beginFrame("bintoss", raw);
+      ambienceCue("bintoss.ambience", running);
+      if (prev && state.tick > prev.tick) {
+        if (state.baskets > prev.baskets) {
+          sfx("bintoss.basket", "arc_fair_bucket");
+          if (state.baskets === SW_THROWS) sfx("bintoss.allBaskets", "arc_fair_bell");
+        } else if (state.resolved > prev.resolved) sfx("bintoss.missBounce", "arc_bounce", 0.7);
+        if (state.wobbleTick !== prev.wobbleTick && state.wobbleTick > 0 && state.phase === SW_FLY) sfx("bintoss.wobble", "arc_bounce", 0.7, 1, true);
+        if ((state.ball?.order.length ?? 0) > (prev.ball?.order.length ?? 0) && state.phase === SW_FLY) effectCue("bintoss.spinnerKnock", 100);
+        if (prev.phase === SW_READY && state.phase === SW_FLY) effectCue("bintoss.throw");
+        perfect(state.baskets === SW_THROWS);
+      }
+      prev = state;
+    },
+    stop: () => stopCueLoop("bintoss.ambience"),
+  };
+}
+
+/** Flightpath bullRev 10 (the comeback): the bow's release, the thud in the boss, a bell for a ten, the X's chime. */
+export function flight10Sounds(): GameSounds<BullseyeState> {
+  let prev: FpState | null = null;
+  const perfect = fairPerfect("bullseye.perfect");
+  return {
+    frame(raw, running) {
+      const state = raw as unknown as FpState;
+      beginFrame("bullseye", raw);
+      ambienceCue("bullseye.ambience", running);
+      if (prev && state.tick > prev.tick) {
+        if (prev.phase !== FP_FLY && state.phase === FP_FLY) effectCue("bullseye.dartThrow");
+        if (state.arrows.length > prev.arrows.length) {
+          const a = state.arrows[state.arrows.length - 1]!;
+          sfx("bullseye.thud", "arc_fair_thud");
+          if (a.x10) effectCue("bullseye.innerBull");
+          else if (a.ring === 10) sfx("bullseye.bull", "arc_fair_bell");
+        }
+        perfect(state.arrows.length === FP_ARROWS && state.arrows.every((a) => a.x10 === 1));
+      }
+      prev = state;
+    },
+    stop: () => stopCueLoop("bullseye.ambience"),
+  };
+}
+
+/**
+ * Swerve's comeback (swerveRev 2): bolts, breaks and splits, shards collected, the near miss, the Lance, a shield lost
+ * and the finishes. Every cue falls back to a shared arcade sound until it has its own file.
+ */
+export function swerve2Sounds(): GameSounds<SvState> {
+  let prev: SvState | null = null;
+  return {
+    frame(state) {
+      beginFrame("swerve", state);
+      if (prev && state.tick > prev.tick) {
+        if (state.bolts.length > prev.bolts.length) sfx("swerve.fire", "arc_blaster", 0.5, 1, true);
+        if (state.lances > prev.lances) sfx("swerve.lanceFire", "arc_laser_beam");
+        else if (state.lastSplit && state.lastSplit.tick !== prev.lastSplit?.tick) sfx("swerve.split", "arc_retro_explode", 0.8);
+        else if (state.clouds.length > prev.clouds.length) sfx("swerve.break", "arc_shape_pop", 0.7, 1, true);
+        if (state.shards > prev.shards) sfx("swerve.shards", "arc_pickup", 0.6, 1, true);
+        if (state.near > prev.near) sfx("swerve.nearMiss", "arc_thruster", 0.7);
+        if (state.hits > prev.hits) sfx(state.ended === 2 ? "swerve.hullBreached" : "swerve.shieldHit", state.ended === 2 ? "arc_crash" : "arc_clank");
+        if (state.ended === 1 && prev.ended === 0 && state.hits === 0) sfx("swerve.cleanRun", "arc_fair_sting");
+      }
+      prev = state;
+    },
+    stop: () => {},
+  };
+}

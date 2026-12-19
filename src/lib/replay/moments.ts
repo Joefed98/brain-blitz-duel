@@ -143,6 +143,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("vertigo", 0, "pop", "gem-taken", 10, "A gem"),
   fx("vertigo", 1, "streak", "boost-fired", 40, "A boost fired"),
   fx("vertigo", 2, "final", "through-the-gate", 90, "Through the gate", "finish"),
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026)
+  fx("swerve", 0, "pop", "near-miss", 10, "A near miss"),
+  fx("swerve", 1, "streak", "lance", 55, "The Lance fired"),
+  fx("swerve", 2, "final", "full-shards", 80, "The core’s shards reached", "finish"),
+  fx("swerve", 3, "perfect", "clean-run", 90, "Through the field without a scratch", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),

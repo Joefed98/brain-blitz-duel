@@ -388,8 +388,7 @@ function fakeHost(): ThreeHost {
   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
   // New-games batch (19 Dec 2026; pre-approved: follows from adding games): the registered views of every game that brought one, in gate.ts order.
-  if (views.join(" ") === "tilt bomb gravity clayshoot downhill slipstream racing rally beat freekick homerun puckrush vertigo orbit bastion") pass("switch: fifteen registered views, in order");
-  // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build adds Orbit's and Iron Wall's views, last in gate.ts).
+  if (views.join(" ") === "tilt bomb gravity clayshoot downhill slipstream racing rally beat freekick homerun puckrush vertigo orbit bastion alleyroll bintoss bullseye swerve") pass("switch: nineteen registered views, in order");
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));

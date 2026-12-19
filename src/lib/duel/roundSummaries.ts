@@ -1080,6 +1080,17 @@ const hoverSummary: SummaryBuilder = (result) => {
 };
 
 const swerveSummary: SummaryBuilder = (result) => {
+  // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards, near misses and the Lance.
+  if (result.extra?.["shards"] !== undefined) {
+    const shards = Number(result.extra?.["shards"] ?? 0);
+    const hits = Number(result.extra?.["hits"] ?? 0);
+    const survived = result.extra?.["survived"] === true;
+    const ended = Number(result.extra?.["endedSeconds"] ?? 0);
+    return {
+      summary: survived ? `${shards} shards, ${hits === 0 ? "untouched" : `${hits} hit${hits === 1 ? "" : "s"}`}` : `${shards} shards, hull breached at ${ended.toFixed(1)}s`,
+      detail: [`${Number(result.extra?.["near"] ?? 0)} near misses, ${Number(result.extra?.["lanceBreaks"] ?? 0)} Lance breaks`],
+    };
+  }
   const coins = Number(result.extra?.["coins"] ?? 0);
   const total = Number(result.extra?.["totalCoins"] ?? 0);
   const survived = result.extra?.["survived"] === true;

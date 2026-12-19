@@ -203,6 +203,8 @@ import { mgCheckpoint, mugginsGame } from "@/lib/arcade/cards/muggins";
 import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun } from "@/lib/duel/cards";
 import { bfCheckpoint, blockfallGame, blockzoneGame } from "@/lib/arcade/blockfall";
 import { arCheckpoint, alleyRollGame, ringerGame } from "@/lib/arcade/alleyroll";
+import { ringer3Game } from "@/lib/arcade/ringer3";
+import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
 import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
@@ -268,6 +270,10 @@ import { SWING_V13_BANK } from "@/lib/duel/swingBankV13.server";
 import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/arcade/bullseye";
 // Changed with Joe's approval, 27 Nov 2026 (D6): the btRev 9, inkRev 16 and golfRev 4 entries at the end.
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
+import { flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
+import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
+import { SWERVE_REV_FIELD, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
+import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
@@ -1546,6 +1552,15 @@ const GAMES: Game[] = [
   { key: "tilt/lean-expert", game: tiltLeanLevelGame("expert"), checkpoint: tiltCheckpoint, mode: "events", rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_LEAN, "expert"), seedFor: (n: number) => TILT_DEAL_LEAN.expert[n % TILT_DEAL_LEAN.expert.length]! },
   // Iron Wall bastionRev 7 (the Action redesign review, 18 Dec 2026: the far tanks larger) at every level, appended last.
   ...(["normal", "easy", "hard", "expert"] as const).map((level) => ({ key: `bastion/v7-${level}`, interval: BT2_CHECKPOINT_INTERVAL, game: bastionTankGameFor(7, level), checkpoint: bastionTankCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionTankRun, replay: (seed: number, raw: string) => replayBastionTankRun(seed, raw, 7, level) })),
+  // Comebacks build 1 (18 Dec 2026): Ringer's comeback (alleyRollRev 3, Normal), appended last.
+  { key: "alleyroll/comeback", game: ringer3Game("normal"), checkpoint: arCheckpoint, mode: "events", rate: 40, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, 3) },
+  // Swish's comeback (binRev 10, Expert: every feature, the cart and the combo calls), appended last.
+  { key: "bintoss/comeback", game: binTossGameFor(BINTOSS_REV_COMEBACK, "expert"), checkpoint: binTossCheckpoint, mode: "events", rate: 15, encode: encodeBinTossRun, replay: (seed: number, raw: string) => replayBinTossRun(seed, raw, BINTOSS_REV_COMEBACK, "expert") },
+  { key: "bullseye/comeback", game: flightGame("expert"), checkpoint: fpCheckpoint, mode: "events", rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, "expert") },
+  // Swerve's comeback (swerveRev 2, Expert: drifters, clusters and the storm), appended last.
+  { key: "swerve/comeback", game: swerveGame2("expert"), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "expert") },
+  // swerveRev 3 (19 Dec 2026, Joe's review of PR 765): the busy field, the stamp rooms deal now (Hard: canyons and clusters too).
+  { key: "swerve/field", game: swerveGame2("hard", SWERVE_REV_FIELD), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "hard", SWERVE_REV_FIELD) },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

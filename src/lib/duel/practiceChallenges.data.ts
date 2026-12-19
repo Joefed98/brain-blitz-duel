@@ -440,6 +440,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // stamp 30 chain points was exactly all five chains whole).
   ch("hover", "Chain gang", "Complete all five star chains.", "C", "fullset", false, all(f("starChains", "gte", 5))),
   ch("hover", "All the way", "Pass every barrier.", "C", "finish", true, all(f("gates", "gte", "@totalGates"), f("totalGates", "gte", 1))),
+  // Swerve (swerve; the comeback, swerveRev 2, 18 Dec 2026): shards 100 + near misses 40 + Lance breaks 30 + untouched 30.
+  ch("swerve", "Close shave", "Make 20 near misses.", "C", "maxout", false, part("Near misses", 40)),
+  ch("swerve", "Lance through", "Break ten teal rocks with the Lance.", "C", "fullset", false, part("Lance breaks", 30)),
+  ch("swerve", "Clean through", "Fly through the field on Hard without losing a shield.", "H", "clean", true, part("Untouched", 30)),
   // Pinball (pinball): table points 130 + J-O-U-L-Z 20 + multiball 20 + jackpots 15 + ramp combos 15.
   ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 20), "pinball.multiball"),
   ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("J-O-U-L-Z", 20), "pinball.joulz"),
@@ -459,18 +463,23 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("wavefront", "Not a scratch", "Destroy the boss without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), f("lives", "gte", 3))),
 
   /* ================================================================ Sports */
-  // Ringer (alleyroll): ring points 140 + gold cup 30 + roll streak 20 + pocket hits 10.
-  ch("alleyroll", "Pocket rocket", "Land in both 100 pockets.", "C", "fullset", false, part("Pocket hits", 10)),
-  ch("alleyroll", "Hot hand", "Roll five 30+ balls, each straight after another 30+ ball.", "C", "streak", false, part("Roll streak", 20)),
-  ch("alleyroll", "Gold cup final", "Land in the gold cup three times on Hard.", "H", "fullset", false, part("Gold cup", 30)),
-  // Swish (bintoss): buckets 130 + far buckets 36 + hoops 24 + all ten in 10.
-  ch("bintoss", "Hoop dreams", "Throw through all three hoops.", "C", "fullset", false, part("Hoops", 24), "bintoss.hoops"),
-  ch("bintoss", "Nothing but bucket", "Get all ten in.", "C", "clean", false, part("All ten in", 10), "bintoss.finish"),
-  ch("bintoss", "Long range", "Hit the far bucket on all six chances.", "C", "maxout", true, part("Far buckets", 36)),
-  // Flightpath (bullseye): dart total 150 + bull streaks 30 + dead-centre darts 20.
-  ch("bullseye", "On a roll", "Throw four golds in a row.", "C", "streak", false, all(line("Bull streaks", "gte", 6))),
-  ch("bullseye", "Dead centre", "Hit the dead-centre ring on every board with a 10 in the middle.", "C", "maxout", false, part("Dead-centre darts", 20), "bullseye.dead"),
-  ch("bullseye", "One hundred and twelve", "Score 112 with your ten darts.", "C", "maxout", false, part("Dart total", 150)),
+  // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +
+  // hot streak 20. New names (the rev 2 challenges named the gold cup and the pocket hits, which rev 3 has not).
+  ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, part("Bank shots", 20)),
+  ch("alleyroll", "Hot hand", "Roll six 30+ balls in a row, so five count for the hot streak.", "C", "streak", false, part("Hot streak", 20)),
+  ch("alleyroll", "Called it", "Land in the called cup five times on Hard.", "H", "fullset", false, part("Called cups", 40)),
+  // Swish (bintoss; the comeback, binRev 10, 18 Dec 2026): baskets 100 + bank points 50 + called shots 35 + all ten 15.
+  // binRev 9's hoops and far buckets are gone: the two kept ids (bintoss.hoops, bintoss.finish) carry the comeback's
+  // challenges in their places, so a player's stored completions stay on the same two slots.
+  ch("bintoss", "Trick shots", "Sink five called shots.", "C", "fullset", false, part("Called shots", 35), "bintoss.hoops"),
+  ch("bintoss", "Nothing but bucket", "Get all ten in.", "C", "clean", false, part("All ten", 15), "bintoss.finish"),
+  ch("bintoss", "Bank manager", "Bank 120 points into the bucket on Hard.", "H", "maxout", true, part("Bank points", 50)),
+  // Flightpath (bullseye; the comeback, bullRev 10, 18 Dec 2026): arrow total 130 + inner tens 30 + hoop shots 25 + calm
+  // ends 15. bullRev 9's streaks and dead-centre darts are gone: the three kept ids carry the comeback's challenges in
+  // their places, so a player's stored completions stay on the same three slots.
+  ch("bullseye", "Calm hands", "Shoot three calm ends.", "C", "fullset", false, part("Calm ends", 15), "bullseye.on-a-roll"),
+  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 30), "bullseye.dead"),
+  ch("bullseye", "Hoop shooter", "Thread five hoop shots on Hard.", "H", "fullset", true, part("Hoop shots", 25), "bullseye.one-hundred-and-twelve"),
   // Crazy Golf (minigolf): holes 120 + par 40 + under par 20 + speed 20 (53 s).
   ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all(line("Under par", "gte", 4))),
   ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, part("Par", 40)),

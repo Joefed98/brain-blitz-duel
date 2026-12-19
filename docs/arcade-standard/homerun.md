@@ -4,7 +4,7 @@
 
 **Rooms deal homerunRev 7** at every level, Normal included (`HOMERUN_REV_7`, `src/lib/arcade/homerunInnings.ts`
 `easy7` … `expert7`; Joe's signed gallery in draft #754, `docs/mockups/retired-return-dec-2026/homerun/design.md`).
-Rev 1–6 rounds replay and score exactly as before (comebacks-legacy-check, homerun-innings-check, homerun-check; checks
+Rev 1–6 rounds replay and score exactly as before (comebacks2-legacy-check, homerun-innings-check, homerun-check; checks
 of the older stamps pin `homerunPreV7`). Rev 5's innings, count, swipe, Contact / Power and runners carry over; new:
 
 - **The grown ball** (the design page's build fix): the sim's ball is `HR7_BALL_R` = 11 px at the plate (2.2 px at the

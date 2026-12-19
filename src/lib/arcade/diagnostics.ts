@@ -27,6 +27,7 @@ import { gsCheckpoint } from "./cards/golfSol";
 import { mgCheckpoint } from "./cards/muggins";
 import { bubCheckpoint } from "./bubble";
 import { bullseyeCheckpoint } from "./bullseye";
+import { FP_MARK, fpCheckpoint, type FpState } from "./flight10";
 import { crossCheckpoint } from "./cross";
 import { dualCheckpoint } from "./dual";
 import { hoverCheckpoint } from "./hover";
@@ -39,6 +40,7 @@ import { sliceCheckpoint } from "./slice";
 import { snakeCheckpoint } from "./snake";
 import { stdCheckpoint } from "./steady";
 import { swerveCheckpoint } from "./swerve";
+import { SV_MARK, svCheckpoint, type SvState } from "./swerve2";
 import { whackCheckpoint } from "./whack";
 import { tenDropCheckpoint } from "./tenDrop";
 import { wordfallCheckpoint } from "./wordfall";
@@ -105,7 +107,8 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   puckrush: prCheckpoint,
   vertigo: vgCheckpoint,
   bubble: bubCheckpoint,
-  bullseye: bullseyeCheckpoint,
+  // bullRev 10 (Flightpath's comeback) is its own sim (flight10.ts), marked by `fp`.
+  bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),
   cross: crossCheckpoint,
   dual: dualCheckpoint,
   hover: hoverCheckpoint,
@@ -117,7 +120,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   slice: sliceCheckpoint,
   snake: snakeCheckpoint,
   steady: stdCheckpoint,
-  swerve: swerveCheckpoint,
+  swerve: (s: any) => (s && (s as SvState).sv === SV_MARK ? svCheckpoint(s) : swerveCheckpoint(s)),
   whack: whackCheckpoint,
   tendrop: tenDropCheckpoint,
   wordfall: wordfallCheckpoint,

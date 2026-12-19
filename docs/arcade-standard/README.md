@@ -72,8 +72,8 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Meteor | `snake` | `snakeRev` 12 | A | [snake.md](snake.md) |
 | Hover | `hover` | `hoverRev` 10 | A | [hover.md](hover.md) |
 | High Rise | `skyline` | `skylineRev` 9 | B | [skyline.md](skyline.md) |
-| Swish | `bintoss` | `binRev` 9 | B | [bintoss.md](bintoss.md) |
-| Flightpath | `bullseye` | `bullRev` 9 | B | [bullseye.md](bullseye.md) |
+| Swish | `bintoss` | `binRev` 10 (the comeback, 18 Dec 2026; 9 before) | B | [bintoss.md](bintoss.md) |
+| Flightpath | `bullseye` | `bullRev` 10 (the comeback, archery, 18 Dec 2026; 9 before) | B | [bullseye.md](bullseye.md) |
 | Pinball | `pinball` | `pinRev` 6 | B | [pinball.md](pinball.md) |
 | Rally | `rally` | `rallyRev` 12 | B | [rally.md](rally.md) |
 | Coral Pop | `bubble` | `bubbleRev` 11 | B | [bubble.md](bubble.md) |
@@ -109,6 +109,9 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Vertigo | `vertigo` | `vertigoRev` 1 | Action | [vertigo.md](vertigo.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 1 (born on the standard) | Attention | [landing.md](landing.md) |
+| Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 3 (the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
+| Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
+| Swerve | `swerve` | `swerveRev` 2 (the comeback, 18 Dec 2026; born on it; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.
 

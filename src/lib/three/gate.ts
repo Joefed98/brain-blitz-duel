@@ -77,6 +77,14 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   orbit: () => import("@/lib/three/games/orbit3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Iron Wall (the Action redesign build, 18 Dec 2026): first person from the wall (bastion3d.ts), display only.
   bastion: () => import("@/lib/three/games/bastion3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Ringer's comeback cabinet (alleyRollRev 3, 18 Dec 2026): behind the switch like the others (src/config/threeConfig.ts).
+  alleyroll: () => import("@/lib/three/games/ringer3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Swish's comeback booth (binRev 10, 18 Dec 2026): behind the switch like the others.
+  bintoss: () => import("@/lib/three/games/swish3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Flightpath's comeback range (bullRev 10, 18 Dec 2026): behind the switch like the others.
+  bullseye: () => import("@/lib/three/games/flight3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Swerve's comeback rock field (swerveRev 2, 18 Dec 2026): behind the switch like the others.
+  swerve: () => import("@/lib/three/games/swerve3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

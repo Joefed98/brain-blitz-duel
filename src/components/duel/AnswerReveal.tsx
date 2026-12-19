@@ -81,6 +81,7 @@ import { TierReel } from "@/components/results/TierReel";
 import { RevealHead } from "@/components/results/RevealHead";
 import { ScoreStrip, StripWord } from "@/components/results/ScoreStrip";
 import { useRevealSequence } from "@/components/results/useRevealSequence";
+import { revealScoreLabel } from "@/lib/duel/comebacks";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
@@ -755,7 +756,7 @@ export function StoredScore({ score, type }: { score: number | null; type: Puzzl
     return (
       <p ref={scoreRef} data-reveal-score={score} className="arc-score shrink-0 whitespace-nowrap text-foreground animate-pop-in">
         <span className="arc-score-number">{score}</span>
-        <span className="arc-score-label">{score === 1 ? " point" : " points"}</span>
+        <span className="arc-score-label">{` ${revealScoreLabel(type, score)}`}</span>
       </p>
     );
   }

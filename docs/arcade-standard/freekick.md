@@ -5,7 +5,7 @@
 **Rooms deal freekickRev 8** (`FREEKICK_REV_8`, `src/lib/arcade/freekickV8.ts`) from the proved deal
 `src/lib/duel/freekickDealV8.server.ts` (60 seeds per level, `bun scripts/freekick-v8-deal.ts`); the `freekickPreV8`
 deal pin (`dealEra.ts`) deals rev 6 / 7 as before, and every older stamp replays and scores exactly as before
-(`comebacks-legacy-check`, the fixture recorded on main first). Top Bins is out of `RETIRED_TYPES` and back in Sports.
+(`comebacks2-legacy-check`, the fixture recorded on main first). Top Bins is out of `RETIRED_TYPES` and back in Sports.
 The game is the signed gallery in draft #754 (`docs/mockups/retired-return-dec-2026/freekick/`, round 2); the build
 beside it is `docs/mockups/comebacks-build-2/freekick/` (sheets and every difference).
 

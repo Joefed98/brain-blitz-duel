@@ -140,8 +140,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // hoverRev 10 (the arcade scoring standard): the five parts and their maximums.
     hover: "Fly through barriers; bonuses for star chains, gold stars and tight gates. Up to {max}.",
     skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
-    bintoss: "Land throws in the bucket; bonuses for far buckets, hoops and all ten in. Up to {max}.",
-    bullseye: "Throw close to the bull; bonuses for bull streaks and dead-centre darts. Up to {max}.",
+    bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
+    bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
     // and big lines, each part's maximum.
     matchup: "Clear gems; bonuses for treasure, colour goals, ice and big lines. Up to {max}.",
@@ -170,11 +170,11 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     storm: "Last as long as you can; bonuses for gold cells, close calls and no hits. Up to {max}.",
     chargebank: "Bank charge; bonuses for clutch banks, your biggest deposit and banking under pressure. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for overdrive tiles, your best streak and sparks kept. Up to {max}.",
-    alleyroll: "Roll into the high cups; bonuses for the gold cup, roll streaks, pockets. Up to {max}.",
     downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
     vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
+    alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",
@@ -195,7 +195,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
     balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : ballTrackLogicIntro(),
-    swerve: arcadeOpen("each coin you collect"),
+    swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
     ricochet: "Climb high; bonuses for flow, lantern rides and scrolls. Up to {max}.",

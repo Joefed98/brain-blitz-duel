@@ -30,6 +30,7 @@ import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { PUCKRUSH_FX } from "./puckrush.renderer";
 import { VERTIGO_FX } from "./vertigo.renderer";
+import { SWERVE_FX } from "./swerve2.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { STORM_FX } from "./storm.renderer";
 import { CHARGEBANK_FX } from "./chargebank.renderer";
@@ -333,6 +334,8 @@ export const ARCADE_GAME_WORLDS = {
   circuit: "space",
   // Puck Rush (Sports, Dec 2026): an arena air-hockey table under floodlights.
   puckrush: "realworld",
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): the deep-space rock field.
+  swerve: "space",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -350,9 +353,7 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   "golfsol",
   // Joe's decision (13 Nov 2026).
   "slice",
-  "alleyroll",
-  "bintoss",
-  "bullseye",
+  // Ringer came back on 18 Dec 2026 (alleyRollRev 3), Swish (binRev 10) and Flightpath (bullRev 10).
   // Consolidated redesign. Keep engines, assets and stored runs available for replay.
   // Home Run is back in rooms on homerunRev 7 (comebacks build 2, 18 Dec 2026).
   // Top Bins is back in rooms on freekickRev 8 (comebacks build 2, 18 Dec 2026).
@@ -1941,6 +1942,7 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   blockfall: BF_VIEW,
   bintoss: { width: 430, height: 792 },
   bullseye: { width: 390, height: 800 },
+  swerve: { width: 390, height: 792 },
   minigolf: { width: 390, height: 720 },
   matchup: { width: 390, height: 760 },
   bubble: { width: 344, height: 646 },
@@ -2013,6 +2015,8 @@ export const ARCADE_FX_SPECS = {
   circuit: CIRCUIT_FX,
   puckrush: PUCKRUSH_FX,
   vertigo: VERTIGO_FX,
+  // Swerve's comeback (swerveRev 2): its events for the moments; the art draws its own tags.
+  swerve: SWERVE_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

@@ -311,7 +311,7 @@ before). Easy / Normal / Hard / Expert from `SPRINT_LEVELS`; sprint-check proves
   `balltrack-logic-check` proves every deal on every level solvable at exact par and a flawless play 200, and unsolved
   play at most 130. The arcade marble run (`btRev` 7–10) is untouched: `generateBallTrack` still deals it and the
   `balltrackPreLogic` deal pin asks generatePuzzle for it (the checks written for it pin it); stored arcade rounds
-  replay and score as before (`comebacks-legacy-check`, recorded on main). 3D board on `src/lib/three`
+  replay and score as before (`comebacks2-legacy-check`, recorded on main). 3D board on `src/lib/three`
   (`games/balltrack3d.ts`), 2D SVG as the fallback; out of `RETIRED_TYPES`, the arcade Strategy group and the retired
   motifs; migration `20261218090000_comebacks_build_2.sql` updates the server's retired-games mirror (29, 225 stars).
 - **Comebacks build 2: Turntable returns as a gear train** (18 Dec 2026, Joe's signed-off gallery in draft #754,
@@ -325,7 +325,7 @@ before). Easy / Normal / Hard / Expert from `SPRINT_LEVELS`; sprint-check proves
   every level solvable at exact par and a flawless play 200, unfinished at most 130. The design-page fixes: walnut
   marquetry fans in the bare corners, still rings under a lighter veil (0.22). 3D plate on `src/lib/three`
   (`games/rings3d.ts`), 2D SVG as the fallback. Older rounds (`ringsRev` ≤ 4, the concentric rings) replay and grade as
-  before (`comebacks-legacy-check`; the `ringsPreGears` deal pin keeps the checks written for them on the old deal).
+  before (`comebacks2-legacy-check`; the `ringsPreGears` deal pin keeps the checks written for them on the old deal).
   Out of `RETIRED_TYPES`; the migration's mirror is now 28 retired, 228 stars.
 - **True Colours (Speed, new, `truecolours`)** (18 Dec 2026; the signed round-3 mockup in #752,
   `docs/mockups/new-games-dec-2026/games/truecolours.md`): a card flips; grab the object on it in its true colour or, if
