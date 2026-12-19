@@ -597,6 +597,7 @@ function playScreen() {
     scrolled: doc.scrollTop,
     standalone: (navigator as Navigator & { standalone?: boolean }).standalone === true,
     displayMode: matchMedia("(display-mode: standalone)").matches ? "standalone" : "browser",
+    fill: arena?.hasAttribute("data-fill-slot") ?? false, // Changed with Joe's approval, 19 Dec 2026 (a [data-fill-slot] arena is judged against its slot)
     slot: box(slot), arena: box(arena), canvas: box(canvas), slots: stage?.querySelectorAll("[data-arena-slot]").length ?? 0,
     // Arena scenes (15 Oct 2026): the game's own scenery canvas behind the world, if any.
     scene: (() => {
@@ -712,6 +713,12 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
         problems.push(`${at}: live input does not fill the Speed slot`);
       if (m.turned || !m.noFooterMask || Math.abs(arena.w-slot.w)>1 || Math.abs(arena.h-slot.h)>1)
         problems.push(`${at}: expected an unmasked full-slot Speed board`);
+    } else if (m.fill) {
+      // Changed with Joe's approval, 19 Dec 2026: a [data-fill-slot] arena (Roofbound, Puck Rush, Vertigo) fills its slot, so it is judged against the slot, not the world's aspect.
+      // It fills the slot's height; and its width too, or, where the slot is wider than the world (the sideways arena), the world's aspect.
+      const fillsWidth = Math.abs(arena.w - slot.w) <= 1;
+      const aspectOk = Math.abs(arena.h - (arena.w * ah) / aw) <= (m.turned ? 2.5 : 1);
+      if (Math.abs(arena.h - slot.h) > 1 || !(fillsWidth || aspectOk)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its ${slot.w.toFixed(1)}x${slot.h.toFixed(1)} slot`);
     } else if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
     if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)

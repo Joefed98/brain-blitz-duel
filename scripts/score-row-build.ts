@@ -19,8 +19,6 @@ export const DATA_FILE = "src/components/moments/scoreRowParts.data.ts";
 
 /** Hand edits: a different chip name or icon for a part, by "type:label". */
 const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
-  // Puck Rush (Dec 2026): the parser's two-word cut would read "Beat the".
-  "puckrush:Beat the read": { short: "Beat" },
   // Vertigo (Dec 2026): Pace is its speed part (the parser reads only "Speed" as one).
   "vertigo:Pace": { kind: "speed" },
 };

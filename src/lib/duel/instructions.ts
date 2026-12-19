@@ -1825,7 +1825,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Pull back below the puck", detail: "and let go to shoot: the shot goes the other way, a longer pull is harder." },
         { action: "Flick sideways as you let go", detail: "to spin it: three steps of curl, more the faster you flick." },
         { action: "The keeper reads straight:", detail: "it moves to where the puck would go in a straight line. Bank it off a side rail or curl it to beat it." },
-        { action: "Beat the read:", detail: "a goal off a bank or a curl that goes in on the far side from the keeper scores extra.", helpOnly: true },
+        { action: "Read beaten:", detail: "a goal off a bank or a curl that goes in on the far side from the keeper scores extra.", helpOnly: true },
         { action: "A puck that stops in your half", detail: "is yours to shoot again from where it stopped.", helpOnly: true },
         { action: "Levels:", detail: "Easy has a wider goal and a slower keeper with 8 goals to score; Hard adds a pillar; Expert a pair of pillars, a sliding bar and 12 goals.", helpOnly: true },
         { action: "The same serves and the same keeper", detail: "for everyone.", helpOnly: true },

@@ -20,7 +20,7 @@ round-3 mockup (#752: `docs/mockups/new-games-dec-2026/puckrush.html`, `games/pu
   (`PR_KY`, its body reaching the goal line), acts on the read from `delay` ticks before, moves at most its speed a tick
   and only `reach` either side of home. Rails keep 15/16 of the speed; the back rail outside the mouth ends the shot
   (wide); a save sends it back down; a puck that stops in your half waits to be shot again.
-- **Beat the read**: a goal off a side rail or a curl that goes in on the far side from a keeper drawn at least a
+- **Read beaten**: a goal off a side rail or a curl that goes in on the far side from a keeper drawn at least a
   quarter of its reach the other way (and not saved on the way).
 - **The deal** (`prDeal`, from the room seed and the level): the keeper's speed ±10 %, its delay ±1 tick, the bar's
   period (Expert), and 48 serve spots. Each of the first `target` serves is re-rolled until the oracle finds a shot that
@@ -48,7 +48,7 @@ behind it.
 | Part | Max | How it pays |
 | --- | ---: | --- |
 | Goals (core) | 120 | `stdLine(120, goals, target)` |
-| Beat the read | 40 | 5 a goal that beats the read, up to 8 |
+| Read beaten | 40 | 5 a goal that beats the read, up to 8 |
 | Speed | 25 | a win only: `stdSpeed(25, endTick, target × 150, 3600)`, 0 at the buzzer |
 | Accuracy | 15 | `stdLine(15, goals, shots)` |
 

@@ -2600,7 +2600,7 @@ export interface PuckRushPuzzleData {
   type: "puckrush";
   /** The run's seed: every serve's spot, the keeper's pace and lag, the bar's period (each serve proved winnable). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Beat the read 40, Speed 25, Accuracy 15). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Read beaten 40, Speed 25, Accuracy 15). */
   puckRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's table (src/lib/arcade/puckrush.ts PR_LEVELS). */
   level?: "easy" | "hard" | "expert";

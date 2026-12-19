@@ -314,7 +314,7 @@ function physTick(w: World, deal: PrDeal, noKeeper = false): void {
   // The goal line: in the mouth it scores, elsewhere the back rail.
   const mouth = prMouth(rules);
   if (w.y >= PR_HL && Math.abs(w.x) < mouth) {
-    // Beat the read: in on the far side from the keeper, which is off its spot the other way.
+    // Read beaten: in on the far side from the keeper, which is off its spot the other way.
     w.wrong = Math.abs(w.kx) * 4 >= rules.reach && Math.sign(w.kx) !== Math.sign(w.x) ? 1 : 0;
     w.event = PR_OUT_GOAL;
     return;
@@ -593,7 +593,7 @@ export const PR_STD_SPEC: StdSpec = {
   rev: PUCKRUSH_REV,
   parts: [
     { key: "core", label: "Goals", max: PR_GOALS_MAX, item: "goal", how: "a straight line over the goals, all of it at the level's target" },
-    { key: "beat", label: "Beat the read", max: PR_BEAT_MAX, item: "goal", how: "5 for each goal off a bank or a curl that goes in on the far side from the keeper, up to 8" },
+    { key: "beat", label: "Read beaten", max: PR_BEAT_MAX, item: "goal", how: "5 for each goal off a bank or a curl that goes in on the far side from the keeper, up to 8" },
     { key: "speed", label: "Speed", max: PR_SPEED_MAX, how: `reach the target fast: all of it within ${PR_PAR_PER_GOAL / 60} s a goal, none at the buzzer` },
     { key: "accuracy", label: "Accuracy", max: PR_ACC_MAX, how: "the share of your shots that scored" },
   ],
