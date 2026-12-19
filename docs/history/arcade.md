@@ -1137,3 +1137,38 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## The Sports redesigns (gallery #715, Dec 2026)
+
+- **Curl Champ** `curlRev 5` (18 Dec 2026, `docs/arcade-standard/curling.md` "curlRev 5", build notes
+  `docs/sports-build-dec-2026/curling.md`): the red team throws seeded reds between your stones (its path shown for 1 s
+  first), sweeping is taps on the ice (input kind 3; side brushing gone), parts Stones 150 + Takeouts 50 (Red ring and
+  Holding shot cut); new banks `curlingBankV5.server.ts` and `curlingLevelBanksV5.server.ts`, every witness 200 through
+  the server's replay at every level; curlRev 1–4 replay exactly (`scripts/fixtures/curling-v4-legacy.json`, recorded on
+  main bf811eed). 3D view `src/lib/three/games/curling3d.ts` (off by default), 2D fallback with the same HUD.
+- **Crazy Golf** `golfRev 5` (18 Dec 2026, `docs/arcade-standard/minigolf.md` "golfRev 5", build notes
+  `docs/sports-build-dec-2026/minigolf.md`): par is the realistic elite's median score on each hole (never below the
+  proven route, at most 6), landing surfaces for chips (absorb, spring, deflect; the spring's high hop is the shortcut
+  over the low walls), the redundant obstacles cut (`V5_CUTS`), parts Holes 120 + Par 40 + Under par 20 + Speed 20 on
+  `MG_V5_FIGURES`; new bank `minigolfHolesBankV5.server.ts` (358 holes), every dealt course 200 through the server's
+  replay at every level; golfRev 1–4 replay exactly (`scripts/fixtures/minigolf-v4-legacy.json`, recorded on main
+  bf811eed); era pin `minigolfPreSig`. 3D view `src/lib/three/games/minigolf3d.ts` (off by default, `?3d=minigolf`),
+  2D fallback with the same signed HUD, map button and finishes.
+- **Cue Ball** `poolRev 6` (18 Dec 2026, `docs/arcade-standard/pool.md` "poolRev 6", build notes
+  `docs/sports-build-dec-2026/pool.md`): fouls cost less (Easy 3, Normal 5, Hard 8, Expert 10; was 5 / 10 / 10 / 15),
+  position zones (the signature: the settled table names a zone for a straight-in shot on your next ball; a clean pot
+  that leaves the cue ball resting in it counts, on the server's replay), Speed cut and its 20 given to Position: parts
+  Your balls 140 + Black 10 + Pots in a row 30 + Position 20; bank `poolBankV6.server.ts` (all 60 poolRev 3 layouts,
+  re-proved at a person's pace), every dealt deal 200 through the server's replay at every level and set; poolRev 1–5
+  replay exactly (`scripts/fixtures/pool-v5-legacy.json`, recorded on main bf811eed); era pin `poolPreZones`. 3D view
+  `src/lib/three/games/pool3d.ts` (table tilted 30°, balls drawn 15 % bigger within 2 px of the sim's; off by default,
+  `?3d=pool`), 2D fallback `poolV6.renderer.ts` with the same HUD, aim line to a ghost ball, foul chip, slow-motion
+  last-shot replay and loss dimming.
+- **Cue Ball** `poolRev 7` (19 Dec 2026, Joe's round-2 review of #764: "the balls are bigger";
+  `docs/arcade-standard/pool.md` "poolRev 7", build notes `docs/sports-build-dec-2026/pool.md` "poolRev 7"): poolRev 6
+  with the gallery's ball, the sim's ball radius 2234 units (8.7266 px, was 2048 = 8 px; the mockup's 3.4 cm on its
+  1.27 m cloth over the 326 px cloth); contacts, cushions and the cue ball's return use it, everything else is poolRev
+  6's. Bank `poolBankV7.server.ts` (59 of poolRev 6's 60 layouts re-proved; 1668979796 has no clear opening at the
+  bigger ball), every dealt deal 200 through the server's replay at every level and set; poolRev 1–6 replay exactly
+  (`scripts/fixtures/pool-v6-legacy.json`, recorded at 056e7ab49); era pin `poolPreBigBall`; check `pool-v7-check`. The
+  3D view draws each revision's ball 15 % bigger, within 2 px of it (three-pool-check on both revisions).

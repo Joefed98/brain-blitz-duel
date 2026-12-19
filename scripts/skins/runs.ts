@@ -81,7 +81,7 @@ export async function runSpecs(): Promise<RunSpec[]> {
       draw: (ctx, s, look) => MgR.drawMinigolfPlay(ctx, s, () => MgR.drawMinigolfCourse(ctx, s, null, look), MgR.MINIGOLF_VIEW_H, look),
     });
   }
-  for (const rev of [1, Cu.CURLING_REV]) {
+  for (const rev of [1, Cu.CURLING_REV_V4]) {
     const bank = rev >= 4 ? CURLING_BANK_V4 : CURLING_BANK;
     specs.push({
       game: "curling", rev, sim: () => Cu.curlingGameFor(rev), seedFor: (n) => bank[n % bank.length]!, checkpoint: Cu.curlingCheckpoint, interval: SPORTS, rate: 40,

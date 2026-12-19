@@ -74,7 +74,7 @@ export const bot: SkillBot = ({ game, seed, human }) => {
       return shotFor(angle, Math.max(40, Math.min(1000, power)), spin, rev);
     }
     // Nothing pots cleanly: the easiest-looking pot anyway (or a soft roll at the nearest target ball).
-    const c = candidates(s.balls, 85, blackAt)[0];
+    const c = candidates(s.balls, 85, blackAt, rev)[0];
     if (c) return shotFor(c.angle + aimError(), Math.round(powerFor(c.cueDist, c.objDist, c.cut) * (rev >= 3 ? 0.8 : 1) * human.power()), NO_SPIN, rev);
     const cue = s.balls.find((b) => b.id === POOL_CUE)!;
     const t = s.balls.find((b) => !b.down && b.id !== POOL_CUE)!;

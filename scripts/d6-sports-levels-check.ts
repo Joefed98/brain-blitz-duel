@@ -39,6 +39,7 @@ import { RACING_DEAL_V5_EXPERT } from "../src/lib/duel/racingDealV5Expert.server
 import { RACING_DEAL_V4_EASY } from "../src/lib/duel/racingDealV4Easy.server";
 import { pinPreMinigolfD6, pinPreRacingFive } from "../src/lib/duel/d6Normal";
 import { readFileSync } from "node:fs";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { minigolfGameFor, MG_D6_FIGURES, MG_LEVELS, MINIGOLF_HOLES, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6 } from "../src/lib/arcade/minigolf";
 import { replayMinigolfRun } from "../src/lib/duel/minigolf";
 import { encodeSportsRun } from "../src/lib/arcade/sportsKit";
@@ -217,7 +218,7 @@ console.log("4. Crazy Golf golfRev 4: golfRev 3's holes on each level's own figu
     let ok200 = 0;
     const n = 12;
     for (let k = 0; k < n; k++) {
-      const p = dealAt("minigolf", lv, k);
+      const p = withDealOptions({ pins: ["minigolfPreSig"] }, () => dealAt("minigolf", lv, k));
       check(p.golfRev === MINIGOLF_REV_D6 && (lv === "normal" ? !("level" in p) : p.level === lv), `crazy golf ${lv} ${k}: golfRev 4${lv === "normal" ? ", no level" : `, level ${lv}`}`);
       const { events, state, checkpoints } = playCourseV3(p.holes, p.pars, lv, witness);
       const g = minigolfGameFor(p.pars, MINIGOLF_REV_D6, { holes: p.holes, level: lv });

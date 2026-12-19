@@ -55,6 +55,12 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   // Topsy-Turvy (the Pattern redesign, 14 Dec 2026): a DOM puzzle, its view laid over the board's box (topsyBoard.tsx).
   gravity: () => import("@/lib/three/games/topsy3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Curl Champ (the signed Sports redesign, curlRev 5, Dec 2026): the arena, the stones and Captain Joulz in 3D.
+  curling: () => import("@/lib/three/games/curling3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Crazy Golf (the signed Sports redesign, golfRev 5, Dec 2026): the evening course, the low strike view and the plan.
+  minigolf: () => import("@/lib/three/games/minigolf3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Cue Ball (the signed Sports redesign, poolRev 6, Dec 2026): the table under its lamps, tilted 30° from your end.
+  pool: () => import("@/lib/three/games/pool3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

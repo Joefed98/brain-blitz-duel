@@ -9,7 +9,8 @@
  * already applies the rule that it must be nearer the button than every red in the house). A **near miss** is a stone in
  * play that scored nothing but would have scored had it come to rest NEAR_MISS_CM nearer the button: within that much of
  * the scoring edge (the house on curlRev 1–2, CORE_EDGE_V3 / CORE_EDGE_V4 on curlRev 3 / 4), and on curlRev 4 within that
- * much of beating the nearest red in the house (`curlShortBy`).
+ * much of beating the nearest red in the house (`curlShortBy`). curlRev 5 lays no broom strokes (its sweep taps draw
+ * their own ripples where the finger landed, from the stage) and ends on its own finish (curlEndOutcome).
  */
 import {
   CORE_EDGE_V3,
@@ -43,11 +44,38 @@ export const CURL_FX_END_HOLD_MS = 2200;
 /** How long the stage holds an ended run (curlRev 4) so the end count plays out: the zoom, every light, a short rest. */
 export function curlEndHoldMs(s: CurlingState): number {
   if (s.rev < 4) return 0;
+  if (s.rev >= 5) return CURL_FX_END_HOLD_MS_V5;
   const n = curlEndCounting(s).length;
   if (n === 0) return CURL_FX_ZOOM_MS + 700;
   const room = CURL_FX_END_HOLD_MS - CURL_FX_ZOOM_MS - 200;
   const gap = Math.min(CURL_FX_LIGHT_MS, Math.floor(room / n));
   return Math.min(CURL_FX_END_HOLD_MS, CURL_FX_ZOOM_MS + (n - 1) * gap + 500);
+}
+
+/**
+ * curlRev 5's finish (the signed redesign, Dec 2026): the in-world win or loss plays for this long (the house lit, the
+ * chip, then the small RUN BANKED pill from CURL_FX_BANKED_MS) before the shared reveal takes over.
+ */
+export const CURL_FX_END_HOLD_MS_V5 = 2800;
+export const CURL_FX_BANKED_MS = 1500;
+
+/**
+ * curlRev 5: how the end finished (display only, from the sim's own state): a **win** when any of your stones counts
+ * (the sim's `pts`, nearer the button than every red in the house), else a **loss**: the reds holding shot are the reds
+ * in the house nearer the button than every stone of yours in play ("red holds shot"), or none at all with the house
+ * empty ("empty").
+ */
+export function curlEndOutcome(s: CurlingState): { kind: "win" | "red" | "empty"; counting: number[]; holding: number[] } {
+  const counting = curlEndCounting(s).map((c) => c.stone);
+  if (counting.length > 0) return { kind: "win", counting, holding: [] };
+  let mine = Infinity;
+  for (let i = s.theirs; i < s.x.length; i++) if (s.live[i] && s.team[i] === TEAM_MINE) mine = Math.min(mine, curlDist(s.x[i]!, s.y[i]!));
+  const holding: number[] = [];
+  for (let i = 0; i < s.theirs; i++) {
+    if (!s.live[i] || !curlInHouse(s.x[i]!, s.y[i]!)) continue;
+    if (curlDist(s.x[i]!, s.y[i]!) < mine) holding.push(i);
+  }
+  return { kind: holding.length > 0 ? "red" : "empty", counting, holding };
 }
 
 export interface CurlContact {
@@ -181,7 +209,7 @@ export class CurlFxTracker {
         const p = contactPoint(s, prev);
         if (p) this.contacts.push({ tick: s.tick, ...p });
       }
-      if (s.phase === CURL_TRAVEL && s.active >= 0 && s.sweeps > prev.sweeps && s.live[s.active]) {
+      if (s.rev < 5 && s.phase === CURL_TRAVEL && s.active >= 0 && s.sweeps > prev.sweeps && s.live[s.active]) {
         const side = s.rev >= 2 ? Math.sign(s.bend) : 0;
         // Laid on the ice ahead of the stone, on the side brushed (curlRev 1: straight ahead).
         this.strokes.push({ tick: s.tick, x: s.x[s.active]! / CU + side * 22, y: s.y[s.active]! / CU - 55, side });

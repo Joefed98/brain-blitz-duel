@@ -70,7 +70,7 @@ import { POOL_DROP_MOUTH_TICKS } from "@/lib/arcade/pool.renderer";
 import { MG_AIM, MG_BALL_R, MG_ROLL, MG_STOP_V, type MinigolfState } from "@/lib/arcade/minigolf";
 import { poolBlackOpen, POOL_AIM, POOL_CUE, POOL_MAX_V, POOL_MIN_V, POOL_ROLL, POOL_SPOTS, type PoolState } from "@/lib/arcade/pool";
 import { poolJawContact, POOL_FX_DROP_TICKS, POOL_FX_FLIGHT_TICKS } from "@/lib/arcade/poolFx";
-import { curlShotTeam, curlTakeouts, TEAM_MINE, type CurlingState } from "@/lib/arcade/curling";
+import { curlRedsLeftHouse, curlShotTeam, curlTakeouts, TEAM_MINE, type CurlingState } from "@/lib/arcade/curling";
 import { curlShortBy, NEAR_MISS_CM } from "@/lib/arcade/curlingFx";
 import { MINES_BOOM, type MinesState } from "@/lib/arcade/minesweeper";
 import { MINES_DEFUSE_TICKS } from "@/lib/arcade/minesweeperFx";
@@ -1677,7 +1677,8 @@ export function curlingSounds(): GameSounds<CurlingState> {
         }
         // A red knocked out of the house: the crowd's "ooh" as it goes (silent until its recording; the applause still
         // plays when the stone comes to rest).
-        if (curlTakeouts(state) > curlTakeouts(prev)) effectCue("curling.ooh");
+        // curlRev 5: a red the red team throws leaves the waiting list off the house; only one leaving the house is an "ooh".
+        if (state.rev >= 5 ? curlRedsLeftHouse(prev, state) > 0 : curlTakeouts(state) > curlTakeouts(prev)) effectCue("curling.ooh");
         for (let i = 0; i < prev.live.length; i++) {
           // Out over a side or back board while moving (a hog-line stone at the settle is not a board).
           if (prev.live[i] === 1 && state.live[i] === 0 && state.restTick === prev.restTick) {
