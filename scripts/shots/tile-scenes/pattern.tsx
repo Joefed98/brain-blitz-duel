@@ -1,5 +1,5 @@
 /** Pattern games' tile scenes, built from each game's own boards, art components and CSS (scene.tsx has the rules). */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { BlockBoard } from "@/components/puzzles/BlockPartyPuzzle";
 import { UnblockBoard } from "@/components/puzzles/UnblockPuzzle";
@@ -14,8 +14,12 @@ import type { MirrorPlacement } from "@/lib/duel/types";
 import { FlowBoard } from "@/puzzles/flow";
 import { LaserBoard } from "@/puzzles/laser";
 import { PipesBoard } from "@/puzzles/pipes";
+import { TrioCardFace } from "@/puzzles/trio";
 
-import { Scaled, TILE, domScene, type SceneSet } from "./scene";
+import { blueprintSpec, drawBlueprintBuild, type BpLayout } from "@/puzzles/blueprintScene";
+import { drawUntangle, untangleLayout } from "@/puzzles/untangleScene";
+
+import { Scaled, TILE, canvasScene, domScene, type SceneSet } from "./scene";
 
 /** A square box of `size` px at (x, y) for boards that fill their parent. */
 function Box({ x, y, size, attrs, children }: { x: number; y: number; size: number; attrs?: Record<string, string>; children: ReactNode }) {
@@ -54,6 +58,19 @@ const RING_ROW = [0, 1, 2, 3, 0, 1, 2, 3];
 const RING_SEGMENTS = [0, 1, 0, 0, 0].map((offset) => RING_ROW.map((_c, i) => RING_ROW[(i + offset) % 8]!));
 
 export const PATTERN_SCENES: SceneSet = {
+  // Trio: a trio on the table, one, two and three wedges in the three colours, the middle one picked (gold-ringed, raised).
+  trio: domScene(() => (
+    <Scaled x={0} y={0} scale={1} attrs={{ "data-puzzle-play": "", "data-category": "pattern" }}>
+      <div className="trio-stage" style={{ position: "relative", width: TILE, height: TILE, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className="trio-table" style={{ "--cw": "30px", "--ch": "46px", "--gap": "5px", "--mg": "2px", "--ms": "12px", marginTop: 6 } as CSSProperties}>
+          <TrioCardFace card={1} px={12} />
+          <TrioCardFace card={13} px={12} state="sel" />
+          <TrioCardFace card={25} px={12} />
+        </div>
+      </div>
+    </Scaled>
+  )),
+
   pipes: domScene(() => (
     <Box x={4} y={4} size={TILE - 8} attrs={{ "data-polish": "pipes" }}>
       <PipesBoard tiles={PIPE_TILES} source={4} connected={PIPE_WET} cols={3} gap={3} />
@@ -161,4 +178,23 @@ export const PATTERN_SCENES: SceneSet = {
       <RingsDeck segments={RING_SEGMENTS} offsets={[0, 0, 0, 0, 0]} size={TILE + 20} />
     </Scaled>
   )),
+  // Blueprint: a small stack of ice-white cubes on the navy plate and walnut block (the build's own 2D painter).
+  blueprint: canvasScene((c) => {
+    const X = { bw: TILE, bh: TILE, n: 3, hm: 2, e: 15, ox: TILE / 2, oy: 38 } as BpLayout;
+    drawBlueprintBuild(c, blueprintSpec(X, { heights: [2, 1, 0, 1, 2, 0, 0, 1, 1], light: "play" }), 1, false);
+  }),
+  // Untangle: five jewel beads on velvet, two threads crossing at a ruby knot, one bead steel (the game's own painter).
+  untangle: canvasScene((c) => {
+    const X = untangleLayout(TILE + 16, TILE);
+    drawUntangle(
+      c,
+      X,
+      {
+        dots: [[180, 200], [760, 200], [760, 800], [180, 800], [920, 500]],
+        edges: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 0], [4, 3]],
+        pins: [1],
+      },
+      1,
+    );
+  }),
 };

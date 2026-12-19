@@ -55,6 +55,7 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.dual` | Dual (retired, practice) | none | `music_dual` | 60 s loop |
 | `music.ricochet` | Moon Climb (Ricochet's id) | `music_ricochet` (`music_ricochet.mp3`, Joe's recording, 3 Nov 2026) | `music_ricochet` | 60.0 s loop |
 | `music.bastion` | Iron Wall (arcade, Action) | `music_bastion` (`music_bastion.mp3`, Joe's recording, 3 Nov 2026) | `music_bastion` | 60.0 s loop |
+| `music.divide` | The Divide (arcade, Joulz; Action for now) | `music_bastion` (borrowed from Iron Wall) | `music_divide` | 60 s loop |
 | `music.rooftop` | Rooftop Run (retired, practice) | none | `music_rooftop` | 60 s loop |
 | `music.hotfloor` | Hot Floor (retired, practice) | none | `music_hotfloor` | 60 s loop |
 | `music.balltrack` | Ball Tracker | `music_balltrack` | `music_balltrack` | loop |
@@ -81,9 +82,13 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.minigolf` | Crazy Golf | `music_minigolf` | `music_minigolf` | 52.2 s loop |
 | `music.pool` | Cue Ball | `music_pool` | `music_pool` | 49.1 s loop |
 | `music.curling` | Curl Champ | `music_curling` | `music_curling` | 39.3 s loop |
+| `music.downhill` | Downhill (silent until Joe records it) | none | `music_downhill` | 60 s loop |
+| `music.goldrush` | Gold Rush (silent until Joe records it) | none | `music_goldrush` | 60 s loop |
+| `music.touchdown` | Touchdown (silent until Joe records it) | none | `music_touchdown` | 60 s loop |
 | `music.homerun` | Home Run | `music_homerun` | `music_homerun` | 52.0 s loop |
 | `music.freekick` | Top Bins | `music_freekick` | `music_freekick` | 53.7 s loop |
 | `music.racing` | Apex | `music_racing` | `music_racing` | 56.0 s loop |
+| `music.slipstream` | Slipstream (silent until Joe records it) | none | `music_slipstream` | 60 s loop |
 | `music.freecell` | Free Cell | `music_freecell` | `music_freecell` | 47.4 s loop |
 | `music.mahjong` | Mahjong Solitaire | `music_mahjong` | `music_mahjong` | 48.0 s loop |
 | `music.tripeaks` | Summit | `music_tripeaks` | `music_tripeaks` | 55.7 s loop |
@@ -92,7 +97,11 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.pyramid` | Thirteen | `music_pyramid` (Free Cell's bed, `music_freecell.mp3`) | `music_pyramid` | 47.4 s loop |
 | `music.golfsol` | Golf Solitaire | `music_golfsol` (Summit's bed, `music_tripeaks.mp3`) | `music_golfsol` | 55.7 s loop |
 | `music.muggins` | Muggins | `music_muggins` (Mahjong's bed, `music_mahjong.mp3`) | `music_muggins` | 48.0 s loop |
+| `music.nightshift` | Night Shift | `music_nightshift` (Moon Climb's bed, `music_ricochet.mp3`, until Joe's recording) | `music_nightshift` | loop |
 | `music.blockfall` | Blockzone | `music_blockfall` (`music_blockfall.mp3`, Joe's recording, 3 Nov 2026) | `music_blockfall` | 52.9 s loop |
+| `music.storm` | The Storm (arcade, Joulz) | `music_bastion` (borrowed from Iron Wall until its own file) | `music_storm` | 60 s loop |
+| `music.chargebank` | Charge & Bank (arcade, Joulz) | `music_blockfall` (borrowed from Blockzone until its own file) | `music_chargebank` | 60 s loop |
+| `music.circuit` | Circuit Duel (arcade, Joulz) | `music_blockfall` (borrowed from Blockzone until its own file) | `music_circuit` | 60 s loop |
 | `music.alleyroll` | Ringer | `music_alleyroll` (`music_alleyroll.mp3`, Joe's recording, 3 Nov 2026) | `music_alleyroll` | 53.6 s loop |
 
 Every puzzle (Word, Number, Speed, Attention, Pattern, Logic, and the engine games Letterfall,

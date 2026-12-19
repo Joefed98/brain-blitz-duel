@@ -1,5 +1,42 @@
 # Home Run on the arcade scoring standard (homerunRev 1, 30 Oct 2026; homerunRev 2, 31 Oct 2026; homerunRev 3, 1 Nov 2026; homerunRev 4, 3 Nov 2026)
 
+## homerunRev 7: Home Run returns (comebacks build 2, 18 Dec 2026)
+
+**Rooms deal homerunRev 7** at every level, Normal included (`HOMERUN_REV_7`, `src/lib/arcade/homerunInnings.ts`
+`easy7` … `expert7`; Joe's signed gallery in draft #754, `docs/mockups/retired-return-dec-2026/homerun/design.md`).
+Rev 1–6 rounds replay and score exactly as before (comebacks2-legacy-check, homerun-innings-check, homerun-check; checks
+of the older stamps pin `homerunPreV7`). Rev 5's innings, count, swipe, Contact / Power and runners carry over; new:
+
+- **The grown ball** (the design page's build fix): the sim's ball is `HR7_BALL_R` = 11 px at the plate (2.2 px at the
+  release), and the zone is called at the ball's edge (`hr7InZone`): a pitch whose ball touches the zone is a strike.
+  Balls are dealt wholly outside, the ball's edge clear of the zone by the level's margin (`ballOff`). The renderer
+  draws the ball at `hr7PitchR(u)`, so the drawn and the called ball are the same (bounds rule; homerun-v7-check).
+- **A shift per batter** (`plan.shift`, `plan.fielders[batter]`): Easy straight up; Normal and Hard pull, straight or
+  oppo; Expert the same deeper. The radar names it. A fair ball past the infield with no outfielder within 11° of its
+  line is in a **lit gap** (`hr7InGap`), drawn cyan on the grass, and runs for its full bases.
+- **Levels**: Easy fastballs and changeups, the lens, a timing ring, a wide perfect window; Normal adds curveballs and
+  the shift; Hard sliders and tunnelled pitches, no lens; Expert a splitter, a changing arm slot, a deeper shift and a
+  centre fielder who climbs the wall (a home run within his reach clearing the wall by 50 ft or less is caught:
+  `HR7_CLIMB_FT`, so a perfect Power swing straight at him is robbed).
+- The first pitch is released at 5 s (`HR7_FIRST_RELEASE`), after the coach card.
+- **The view** (display only): 390 × 656, the world's rows 64 down (`HR7_CROP`, `HR7_VIEW_H`, `ARCADE_PLAY_VIEWS`), so
+  the park fills the play area full width to the controls: a Contact | Power switch and the "Swipe to swing" pad.
+
+| Part            |     Max | How it pays                               |
+| --------------- | ------: | ----------------------------------------- |
+| Runs (core)     |     100 | straight line, full at 10 runs            |
+| Home runs       |      30 | 10 a home run, up to 3                    |
+| Gap hits        |      30 | 6 a hit landing in a lit gap, up to 5     |
+| Good eye        |      20 | 4 a ball taken, up to 5                   |
+| Perfect contact |      20 | 5 a hit off a perfect swing, up to 4      |
+| **Total**       | **200** |                                           |
+
+No input scores 0. **The proved deal** (`src/lib/duel/homerunDealV7.server.ts`, built by `scripts/homerun-v7-deal.ts`):
+120 seeds a level, each taken to exactly 200 through the server replay by the flawless batter
+(`scripts/homerun-v7-oracle.ts`: every ball taken, every strike met on its arrival tick, aimed by a depth-first search
+for home runs away from the climbing fielder and lit gaps); none dropped. homerun-v7-check re-proves every seed at
+every level.
+
 ## homerunRev 5: the innings (15 Nov 2026)
 
 **Rooms deal homerunRev 5** (`HOMERUN_REV_5`, `src/lib/arcade/homerunInnings.ts`; the sections below describe rev 1–4,

@@ -47,7 +47,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // tiltRev 11 (3 Nov 2026): tiltRev 10's mazes with no gold stars, scored on par times and a clean run (tilt-rev11-check).
   // tiltRev 12 (3 Nov 2026): tiltRev 11's parts with bigger marbles and keys, from its proved deal (tilt-rev12-check).
   // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13, Normal on three mazes.
-  { type: "tilt", field: "tiltRev", rev: 13, batch: "A" },
+  // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build): tiltRev 14, the pad leans the disc.
+  { type: "tilt", field: "tiltRev", rev: 14, batch: "A" },
   // burstRev 11 (Nov 2026, the scoring audit): burstRev 10's play and parts; the last life free, wasted beams cost.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): burstRev 12, kinder wave clears;
   // then burstRev 13, bigger atoms.
@@ -70,18 +71,18 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // skylineRev 12 (22 Nov 2026, D5): skylineRev 11's play, floors full at 45, perfect drops at 30. Changed with Joe's approval, 23 Nov 2026 (routine
   // consequence of D5's skylineRev 12).
   { type: "skyline", field: "skylineRev", rev: 14, batch: "B" }, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-  { type: "bintoss", field: "binRev", rev: 9, batch: "B" },
-  { type: "bullseye", field: "bullRev", rev: 9, batch: "B" },
+  { type: "bintoss", field: "binRev", rev: 10, batch: "B" }, // Swish's comeback (binRev 10, 18 Dec 2026; was rev 9)
+  { type: "bullseye", field: "bullRev", rev: 10, batch: "B" },
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7, one J-O-U-L-Z set.
   // pinRev 8 (16 Nov 2026, the Retro overhaul stage 3): pinRev 7's play with the outlane saves counted. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
   { type: "pinball", field: "pinRev", rev: 10, batch: "B" }, // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rallyRev 13, two lives and spin
   // shots.
-  { type: "rally", field: "rallyRev", rev: 15, batch: "B" }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  { type: "rally", field: "rallyRev", rev: 16, batch: "B" }, // Changed with Joe's approval, 18 Dec 2026 (the Rally redesign's rallyRev 16) (was rev: 15); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   { type: "bubble", field: "bubbleRev", rev: 15, batch: "B" }, // bubbleRev 12 since the Strategy overhaul (15 Nov 2026), Joe's approval (routine consequence); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bubbleRev 13
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): beatRev 12, beatRev 11 with a
   // missed note scoring 0.
-  { type: "beat", field: "beatRev", rev: 14, batch: "B" }, // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  { type: "beat", field: "beatRev", rev: 15, batch: "B" }, // Changed with Joe's approval, 18 Dec 2026 (the Tempo redesign's beatRev 15) (was rev: 14); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   // crossRev 11 (3 Nov 2026): no coins, the no-stop streak, a hit costs 15 (cross-rev11-check).
   // crossRev 12 (Nov 2026, the scoring audit): crossRev 11's play and parts; the hit that ends the run is free.
   // crossRev 13 (16 Nov 2026, the Retro overhaul stage 3): crossRev 12's rules on lighter traffic. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
@@ -105,7 +106,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // planets on orbitRev 15's play, courses and parts; orbit-overhaul-check section 9).
   // orbitRev 17 (22 Nov 2026, D5): the lost flight on orbitRev 16's courses and parts. Changed with Joe's approval, 23 Nov 2026 (routine consequence of
   // D5's orbitRev 17).
-  { type: "orbit", field: "orbitRev", rev: 18, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  { type: "orbit", field: "orbitRev", rev: 19, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19)
   { type: "balltrack", field: "btRev", rev: 10, batch: "C" }, // Changed with Joe's approval, 27 Nov 2026 (D6): btRev 9, btRev 8's play and deal on Normal's own figures; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): btRev 10
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is 18.
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the live stamp is 19 (the ladder).
@@ -120,8 +121,10 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Since 15 Nov 2026 (routine consequence of the Home Run and Top Bins overhaul): homerunRev 5 (the innings) and
   // freekickRev 5 (the layered kick), each on four parts summing to 200.
   // Changed with Joe's approval, 16 Nov 2026 (Top Bins Normal eased): Top Bins deals freekickRev 6 (rev 5's parts).
-  { type: "homerun", field: "homerunRev", rev: 5, batch: "Sports" },
-  { type: "freekick", field: "freekickRev", rev: 6, batch: "Sports" },
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Home Run returns on homerunRev 7 (five parts summing to 200).
+  { type: "homerun", field: "homerunRev", rev: 7, batch: "Sports" },
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins returns on freekickRev 8 (five parts summing to 200).
+  { type: "freekick", field: "freekickRev", rev: 8, batch: "Sports" },
   // Apex (racing) deals racingRev 4 since 15 Nov 2026 (three named circuits; racingRev 3 from 3 Nov, 2 from 31 Oct 2026).
   // Changed 15 Nov 2026 (routine consequence of the Sports overhaul): the roster follows the dealt stamp.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps): racingRev 5, freecellRev 6, tripeaksRev 4.
@@ -141,7 +144,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // unstamped); bastionRev 3 (3 Nov 2026) adds the drones and eases waves 4–5.
   // bastionRev 4 (15 Nov 2026, the levels): a gentler game at Easy, Normal and Hard; bastionRev 3 is Expert.
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Expert): the roster line follows the stamp.
-  { type: "bastion", field: "bastionRev", rev: 6, batch: "Action" }, // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6
+  { type: "bastion", field: "bastionRev", rev: 7, batch: "Action" }, // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7, the far tanks larger)
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026): born on the standard.
   // Thirteen pyramidRev 3 (15 Nov 2026): a dead end waits for Undo (rev 2's deals and parts). Changed with Joe's approval,
   // 15 Nov 2026 (routine consequence of pyramidRev 3).
@@ -149,19 +152,38 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "pyramid", field: "pyramidRev", rev: 5, batch: "Cards" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): pyramidRev 5
   { type: "golfsol", field: "golfSolRev", rev: 1, batch: "Cards" },
   { type: "muggins", field: "mugginsRev", rev: 1, batch: "Cards" },
+  // Rummy Rush (Dec 2026): born on the standard.
+  { type: "rummy", field: "rummyRev", rev: 1, batch: "Cards" },
+  // Night Shift (Action, Dec 2026): born on the standard at shiftRev 1.
+  { type: "nightshift", field: "shiftRev", rev: 1, batch: "Action" },
   // The Sports group (30 Oct 2026): on the standard from their first stamp.
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026; golfRev 1 and 2 were on the standard too). Changed with Joe's
   // approval, 15 Nov 2026 (routine consequence of the Crazy Golf overhaul).
-  { type: "minigolf", field: "golfRev", rev: 4, batch: "Sports" }, // Changed with Joe's approval, 27 Nov 2026 (D6): golfRev 4, golfRev 3's holes and play on each level's own figures
+  { type: "minigolf", field: "golfRev", rev: 5, batch: "Sports" }, // golfRev 5 since Dec 2026 (the signed Sports redesign: par from strong play, landing pads and shortcuts)
   // Changed with Joe's approval, 23 Nov 2026 (D6): poolRev 5, Speed from the fifth pot.
-  { type: "pool", field: "poolRev", rev: 5, batch: "Sports" },
+  { type: "pool", field: "poolRev", rev: 7, batch: "Sports" }, // poolRev 7 since 19 Dec 2026 (poolRev 6, the signed Sports redesign, with the gallery's bigger ball)
   // Curling deals curlRev 2 since 31 Oct 2026 (the start along the hog line, side brushing; the same parts) and
   // curlRev 3 since 1 Nov 2026 (the weight meter's draw zone, the aim line, a gentler weight line, the core re-fitted).
   // curlRev 4 since 3 Nov 2026 (the power bar, three reds a sheet, only stones nearer than every red in the house count).
-  { type: "curling", field: "curlRev", rev: 4, batch: "Sports" },
+  // curlRev 5 since Dec 2026 (the signed Sports redesign: the red team's throws, taps to sweep; Stones 150 + Takeouts 50).
+  { type: "curling", field: "curlRev", rev: 5, batch: "Sports" },
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the standard (rev 1); Blockzone (Blockfall's id)
   // deals blockfallRev 2 since 3 Nov 2026 (90 s, no hold, four parts re-fitted).
   { type: "blockfall", field: "blockfallRev", rev: 5, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
+  { type: "downhill", field: "downhillRev", rev: 1, batch: "Sports" },
+  // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
+  { type: "slipstream", field: "slipstreamRev", rev: 1, batch: "Sports" },
+  // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.
+  { type: "puckrush", field: "puckRev", rev: 1, batch: "Sports" },
+  // Vertigo (Dec 2026): born on the standard at vertigoRev 1, three parts at every level.
+  { type: "vertigo", field: "vertigoRev", rev: 1, batch: "Action" },
+  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): the turning ring, called cups, banks; four parts.
+  { type: "alleyroll", field: "alleyRollRev", rev: 3, batch: "Sports" },
+  // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
+  { type: "goldrush", field: "goldrushRev", rev: 1, batch: "Retro" },
+  // Touchdown (Retro, Dec 2026): born on the standard at touchdownRev 1 (pads landed 120, soft 30, centre 30, fuel 20).
+  { type: "touchdown", field: "touchdownRev", rev: 1, batch: "Retro" },
   // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Ricochet (1 Nov 2026): the ninja wall-climb, back from retirement and born on the standard at ricoRev 2; Moon Climb
@@ -170,6 +192,19 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // consequence of the Action overhaul).
   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
   { type: "ricochet", field: "ricoRev", rev: 8, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  // The Storm (Joulz, 18 Dec 2026): born on the standard at stormRev 1 (pre-approved: follows from adding the game).
+  { type: "storm", field: "stormRev", rev: 1, batch: "Joulz" },
+  // Charge & Bank (Joulz, 18 Dec 2026): born on the standard at bankRev 1 (pre-approved: follows from adding the game).
+  { type: "chargebank", field: "bankRev", rev: 1, batch: "Joulz" },
+  // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).
+  { type: "circuit", field: "circuitRev", rev: 1, batch: "Joulz" },
+  // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1.
+  { type: "landing", field: "landingRev", rev: 1, batch: "Attention" },
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field, born on the standard; four parts.
+  // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
+  { type: "swerve", field: "swerveRev", rev: 3, batch: "Action" },
+  // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
+  { type: "divide", field: "divideRev", rev: 1, batch: "Joulz" },
 ];
 
 /**
@@ -206,6 +241,10 @@ ok(stdEach(0, 6, 36) === 0 && stdEach(4, 6, 36) === 24 && stdEach(9, 6, 36) === 
 ok(stdFinal(0, false) === 0 && stdFinal(150, false) === 0 && stdFinal(0, true) === 1 && stdFinal(-8, true) === 1 && stdFinal(137, true) === 137 && stdFinal(230, true) === STD_MAX, "stdFinal: 0 with no input, else 1…200");
 
 import { currentEntry, historicalEntries } from "./release-standard";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); its arcade
+// standard entry is the marble run, dealt as rooms did before.
+setDealPin("balltrackPreLogic", true);
 const dir = new URL("./arcade-standard/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "entry.ts").sort();
 const entries: StdEntry[] = [];

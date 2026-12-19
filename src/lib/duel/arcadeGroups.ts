@@ -36,8 +36,9 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     colour: "#36E2F5",
     glow: true,
     // Hover, Breaker, Rally, Wavefront, Fission, Tempo, Meteor, Spacewalk (Jaywalk until 3 Nov 2026), Pinball.
-    // Blockfall (1 Nov 2026). Orbit moved to Action on 3 Nov 2026 (Joe's audit).
-    games: ["hover", "breaker", "rally", "wavefront", "burst", "beat", "snake", "cross", "pinball", "blockfall"],
+    // Blockfall (1 Nov 2026). Orbit moved to Action on 3 Nov 2026 (Joe's audit). Gold Rush (Dec 2026).
+    // Blockfall (1 Nov 2026). Orbit moved to Action on 3 Nov 2026 (Joe's audit). Touchdown (Dec 2026).
+    games: ["hover", "breaker", "rally", "wavefront", "burst", "beat", "snake", "cross", "pinball", "blockfall", "goldrush", "touchdown"],
   },
   {
     id: "sports",
@@ -45,8 +46,9 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     colour: "#4CC24A",
     glow: false,
     // Flightpath, Swish, then the new games (not registered yet).
+    // Alley Roll (1 Nov 2026). Downhill and Slipstream (Dec 2026).
     // Alley Roll (1 Nov 2026).
-    games: ["bullseye", "bintoss", "minigolf", "pool", "curling", "homerun", "freekick", "racing", "alleyroll"],
+    games: ["bullseye", "bintoss", "minigolf", "pool", "curling", "homerun", "freekick", "racing", "alleyroll", "downhill", "slipstream", "puckrush"],
   },
   {
     id: "cards",
@@ -54,7 +56,7 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     colour: "#FF5C93",
     glow: false,
     // Minefield moved to Logic on 13 Nov 2026 (Joe's decision).
-    games: ["freecell", "mahjong", "tripeaks", "pokersquares", "fivehands", "pyramid", "golfsol", "muggins"],
+    games: ["freecell", "mahjong", "tripeaks", "pokersquares", "fivehands", "pyramid", "golfsol", "muggins", "rummy"],
   },
   {
     id: "action",
@@ -64,7 +66,11 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // Slice, Roofbound, Grappler, Ricochet (the ninja wall-climb, back from retirement on ricoRev 2, 1 Nov 2026), Bastion
     // (bastionRev 2, 1 Nov 2026), High Rise (back from Strategy, 3 Nov 2026), Orbit (from Retro, 3 Nov 2026: its HUD
     // takes Action's pills, not the pixel font).
-    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit"],
+    // The Storm (Joulz, 18 Dec 2026): Action until Joe sets a Joulz group and its colour.
+    // Charge & Bank (Joulz, 18 Dec 2026): Action until Joe sets a Joulz group and its colour.
+    // takes Action's pills, not the pixel font). Swerve came back here on swerveRev 2 (18 Dec 2026, the rock field).
+    // The Divide (Joulz, 19 Dec 2026): Action until Joe sets a Joulz group and its colour (as The Storm, #703).
+    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "storm", "chargebank", "vertigo", "swerve", "divide"],
   },
   {
     id: "strategy",
@@ -73,9 +79,12 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // and of Pattern's purple and Word's blue beside it in the room settings sheet; 6.3:1 on #0B0B0F.
     colour: "#8E80FF",
     glow: false,
+    // Tilt, Gemstone, Coral Pop, Rainbow Bridge (their order in Action); High Rise went back to Action on 3 Nov 2026.
+    // Ball Tracker left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026).
     // Tilt, Gemstone, Coral Pop, Rainbow Bridge, Ball Tracker (their order in Action); High Rise went back to Action
     // on 3 Nov 2026.
-    games: ["tilt", "matchup", "bubble", "inkbridge", "balltrack"],
+    // Circuit Duel (Joulz, 18 Dec 2026): Strategy until Joe sets a Joulz group and its colour.
+    games: ["tilt", "matchup", "bubble", "inkbridge", "balltrack", "circuit"],
   },
 ];
 

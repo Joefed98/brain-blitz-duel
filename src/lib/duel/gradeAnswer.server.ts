@@ -19,6 +19,12 @@ import { splitTimeline, TIMELINE_MAX_CHARS } from "./standard/timeline";
 import { answerCapFor, gradeSubmission, latestTapMs, type Graded, type SubmitExtra } from "./grade";
 import { gradeWordHunt } from "./wordHunt.server";
 import { gradeWordsmith } from "./wordsmith.server";
+import { gradeCommonGround } from "./commonGround.server";
+import { gradeSnapAnswer } from "./standard/snap.server";
+import { gradeTrioAnswer } from "./standard/trio.server";
+import { gradeWordThiefAnswer } from "./standard/wordThief.server";
+import { gradeRoundTrip } from "./roundTrip.server";
+import { gradeTrueColours } from "./trueColours.server";
 import type { PuzzleData } from "./types";
 
 /**
@@ -32,6 +38,15 @@ export function gradeAnswer(
   extra?: SubmitExtra,
   receivedMsRemaining?: number,
 ): Graded {
+  // Common Ground (commonGroundRev 1, 17 Dec 2026): its own grade end to end, a tap log replayed against the stored
+  // sequence and held to the receipt (commonGround.server.ts). No older path ever graded it.
+  if (puzzle.type === "commonground") return gradeCommonGround({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
+  // Round Trip (roundTripRev 1, Dec 2026): its own grade end to end, a pen log replayed against the stored map and held
+  // to the receipt (roundTrip.server.ts), on the puzzle standard's shape. No older path ever graded it.
+  if (puzzle.type === "roundtrip") return gradeRoundTrip({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
+  // True Colours (trueColoursRev 1, Dec 2026): its own grade end to end, a tap log replayed against the stored cards and
+  // held to the receipt (trueColours.server.ts), on the puzzle standard's shape. No older path ever graded it.
+  if (puzzle.type === "truecolours") return gradeTrueColours({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
   // On a standard stamp the phone appends a draft timeline (standard/timeline.ts): graded and stored without it.
   const std = usesStandard(puzzle);
   // On a standard stamp the body is cut to the game's answer cap before any grader reads it (and the whole text
@@ -44,6 +59,12 @@ export function gradeAnswer(
   const graded = withSpeedCurve(puzzleUsesSpeedPar(puzzle), () => {
     if (puzzle.type === "wordsmith") return gradeWordsmith(puzzle, answer, msRemaining);
     if (puzzle.type === "wordhunt") return gradeWordHunt(puzzle, answer, msRemaining);
+    // Snap (snapRev 1) grades its tap log against the stored deal on the standard shape itself.
+    if (puzzle.type === "snap") return gradeSnapAnswer(puzzle, answer, receivedMsRemaining);
+    // Trio (trioRev 1) grades its claim log against the stored deck on the standard shape itself.
+    if (puzzle.type === "trio") return gradeTrioAnswer(puzzle, answer, receivedMsRemaining);
+    // Word Thief (thiefRev 1) replays the move list against the whole stored feed on the standard shape itself.
+    if (puzzle.type === "wordthief") return gradeWordThiefAnswer(puzzle, answer, receivedMsRemaining);
     return gradeSubmission(puzzle, answer, msRemaining, extra, receivedMsRemaining);
   });
   // Keep the original scoring input (including the standard timeline comparison).

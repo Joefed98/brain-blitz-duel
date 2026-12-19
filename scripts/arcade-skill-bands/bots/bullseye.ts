@@ -16,6 +16,8 @@
  * end of its swing (where it pauses; the stronger habit of better players) or
  * leads it through the middle.
  */
+import { BULLSEYE_REV_COMEBACK, FP_AIM_MAX, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_READY, type FpState } from "../../../src/lib/arcade/flight10";
+import { fpOracleAim, FP_ORACLE_WAIT } from "../../flight10-oracle";
 import {
   bullseyeBoard,
   bullseyeDxOf,
@@ -84,7 +86,39 @@ function dragFor(x: number, y: number, expand = false): { dx: number; dy: number
   return { dx: (ox / dist) * len, dy: (oy / dist) * len };
 }
 
-export const bot: SkillBot = ({ game, seed, human, fixes }) => {
+/**
+ * bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): the oracle's aim for each arrow (scripts/flight10-oracle.ts),
+ * shot with the hand's error: the draw comes full a reaction and a think after the arrow is nocked, the aim off by the
+ * hand's error (in quarter centimetres on the face), and the release a little early or late against the aim's moment
+ * (the sway and a moving boss make that cost). The level is the round's.
+ */
+const botV10: SkillBot = ({ game, seed, human }) => {
+  const init = game.init(seed) as unknown as FpState;
+  let planned = -1;
+  let plan: { hold: number; at: number; b: number; c: number } | null = null;
+  return driveEvents(game as never, (s: FpState, t) => {
+    if (s.phase !== FP_READY && s.phase !== FP_DRAW) return null;
+    if (planned !== s.arrowIndex) {
+      planned = s.arrowIndex;
+      const tr = t + FP_ORACLE_WAIT + human.reactTicks() + human.thinkTicks(900);
+      const aim = fpOracleAim(s, tr) ?? { b: 0, c: 0 };
+      const clamp = (v: number) => Math.max(-FP_AIM_MAX, Math.min(FP_AIM_MAX, Math.round(v)));
+      plan = { hold: tr - 12, at: tr + Math.round(human.timingTicks(0.3)), b: clamp(aim.b + human.aim(12)), c: clamp(aim.c + human.aim(12)) };
+    }
+    if (!plan) return null;
+    if (t === plan.hold || (t > plan.hold && s.phase === FP_READY && t < plan.at)) return { t, k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: plan.b, c: plan.c, d: 0 };
+    if (t >= plan.at) {
+      const ev = { t, k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: plan.b, c: plan.c, d: 0 };
+      plan = null;
+      return ev;
+    }
+    return null;
+  }, init as never);
+};
+
+export const bot: SkillBot = (ctx) => ((ctx.rev ?? 0) >= BULLSEYE_REV_COMEBACK ? botV10(ctx) : botV9(ctx));
+
+const botV9: SkillBot = ({ game, seed, human, fixes }) => {
   const level = human.level;
   const init = game.init(seed) as BullseyeState;
   let planned = -1;

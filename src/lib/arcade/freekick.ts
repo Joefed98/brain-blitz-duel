@@ -26,6 +26,7 @@
 import { clampInt, inputRange, isqrt, rngBelow, type ArcadeGame, type ArcadeInputEvent, type CanvasSize, type InputRange } from "./engine";
 import { bandCurve, type BandParts } from "./scoreBands";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
+import { fk8Checkpoint, fk8Parts, freekickGameV8, FREEKICK_REV_8, type Fk8State } from "./freekickV8";
 
 /* ================================ Constants ================================ */
 
@@ -1347,6 +1348,8 @@ function isOver(state: FreekickState): boolean {
  */
 export function freekickStdParts(state: FreekickState): StdPart[] | null {
   const r = state.freekickRev;
+  // freekickRev 8 (comebacks build 2): its own state and parts (freekickV8.ts).
+  if (r >= FREEKICK_REV_8) return fk8Parts(state as unknown as Fk8State);
   if (r === FREEKICK_REV_5 || r === FREEKICK_REV_6 || r === FREEKICK_REV_7) {
     const placed = state.units - state.goals * FREEKICK_GOAL_UNITS;
     const spec = r === FREEKICK_REV_7 ? FREEKICK_V7_STD_SPEC : r === FREEKICK_REV_6 ? FREEKICK_V6_STD_SPEC : FREEKICK_V5_STD_SPEC;
@@ -1470,6 +1473,8 @@ export function freekickGameLevel(game: object): FkLevel {
 /** The game for a stored stamp: rev 5 at its level, rev 4 on 4, 3 on 3, 2 on 2, else rev 1 (unstamped rounds included). */
 export function freekickGameFor(rev?: number | null, level?: string | null): ArcadeGame<FreekickState, ArcadeInputEvent | null> {
   const r = rev ?? FREEKICK_REV_STD;
+  // freekickRev 8 (comebacks build 2, 18 Dec 2026): the drawn path, the reading keeper and the short pass (freekickV8.ts).
+  if (r >= FREEKICK_REV_8) return freekickGameV8(level) as unknown as ArcadeGame<FreekickState, ArcadeInputEvent | null>;
   if (r >= FREEKICK_REV_5) return freekickGameV5(level, r);
   return r >= FREEKICK_REV_4 ? freekickGameV4 : r >= FREEKICK_REV_3 ? freekickGameV3 : r >= FREEKICK_REV_2 ? freekickGameV2 : freekickGame;
 }
@@ -1491,6 +1496,7 @@ export interface FreekickCheckpoint {
 }
 
 export function freekickCheckpoint(state: FreekickState): FreekickCheckpoint {
+  if (state.freekickRev >= FREEKICK_REV_8) return fk8Checkpoint(state as unknown as Fk8State);
   const f = state.fl;
   const snap = { tick: state.tick, k: state.k, phase: state.phase, x: f?.x ?? 0, y: f?.y ?? 0, z: f?.z ?? 0, goals: state.goals, units: state.units };
   let checksum = 0x811c9dc5;

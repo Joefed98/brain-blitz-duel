@@ -105,15 +105,59 @@ const RAISED: PuzzleType[] = [
   // Five Hands (31 Oct 2026, docs/arcade-standard/fivehands.md): born on the standard.
   "fivehands",
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026, docs/arcade-standard/pyramid.md, golfsol.md, muggins.md).
-  "pyramid", "golfsol", "muggins",
+  "pyramid", "golfsol", "muggins", "rummy",
   // Blockfall and Alley Roll (1 Nov 2026, docs/arcade-standard/blockfall.md, alleyroll.md): born on the standard.
   "blockfall", "alleyroll",
+  // Puck Rush (Dec 2026, docs/arcade-standard/puckrush.md): born on the standard.
+  "puckrush",
+  // Vertigo (Dec 2026, docs/arcade-standard/vertigo.md): born on the standard.
+  "vertigo",
   // The new grid puzzles (1 Nov 2026, docs/scoring-standard.md "New grid puzzles"): born on the puzzle scoring standard.
-  "fences", "fillomino", "bridges", "kakuro",
+  "fences", "fillomino", "bridges", "kakuro", "nightshift", "sprint",
   // Ricochet (1 Nov 2026, docs/arcade-standard/ricochet.md): the ninja wall-climb, born on the standard at ricoRev 2.
   "ricochet",
   // Bastion bastionRev 2 (1 Nov 2026, docs/arcade-standard/bastion.md): the tank-defence shooter, born on the standard.
   "bastion",
+  // Crowns and Common Ground (Dec 2026, docs/scoring-standard.md "Crowns and Common Ground"): born at 200.
+  "queens", "commonground",
+  // Three Cups (Dec 2026, docs/three-cups-dec-2026.md): born on the puzzle scoring standard at 200.
+  "cups",
+  // Snap (Dec 2026, docs/snap-trio-dec-2026.md): the Speed matching game, born on the puzzle scoring standard.
+  "snap",
+  // Trio (Dec 2026, docs/snap-trio-dec-2026.md): the Pattern trio-finding game, born on the puzzle scoring standard.
+  "trio",
+  // Word Thief (Dec 2026, docs/word-thief-dec-2026.md): the Word game whose letters drip from the server, born on the puzzle scoring standard.
+  "wordthief",
+  // Downhill (18 Dec 2026, docs/arcade-standard/downhill.md): the seeded slalom, born on the standard.
+  "downhill",
+  // Slipstream (18 Dec 2026, docs/arcade-standard/slipstream.md): short-track cycling, born on the standard.
+  "slipstream",
+  // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
+  "storm",
+  // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
+  "chargebank",
+  // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
+  "circuit",
+  // Round Trip (18 Dec 2026, docs/mockups/new-games-dec-2026/games/roundtrip.md): born on the puzzle scoring standard.
+  "roundtrip",
+  // True Colours (18 Dec 2026, docs/mockups/new-games-dec-2026/games/truecolours.md): born on the puzzle scoring standard.
+  "truecolours",
+  // Landing Lights landingRev 1 (18 Dec 2026, docs/arcade-standard/landing.md): born on the arcade standard.
+  "landing",
+  // Codebreaker (Dec 2026, codebreakerRev 1): born on the puzzle scoring standard at 200.
+  "codebreaker",
+  // Blueprint (Dec 2026, blueprintRev 1): born on the puzzle scoring standard at 200.
+  "blueprint",
+  // Untangle (Dec 2026, untangleRev 1): born on the puzzle scoring standard at 200.
+  "untangle",
+  // Swerve swerveRev 2 (18 Dec 2026, docs/arcade-standard/swerve.md): the comeback's rock field, born on the standard.
+  "swerve",
+  // Gold Rush (18 Dec 2026, docs/arcade-standard/goldrush.md): the seeded dig, born on the standard.
+  "goldrush",
+  // Touchdown (19 Dec 2026, docs/arcade-standard/touchdown.md): the lander, born on the standard.
+  "touchdown",
+  // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
+  "divide",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);
@@ -227,7 +271,8 @@ withRoundMax("wordsmith", 200, () => {
 /* 3. The wiring: screens read the game's maximum. */
 const read = (p: string) => readFileSync(p, "utf8");
 ok(/score !== roundMaxFor\(type\)/.test(read("src/lib/fx/useSignature.ts")), "usePerfectBurst (the perfect moment and shared.perfect) reads the game's maximum");
-ok(/<StoredScore score=\{myScore\} type=\{puzzle\.type\} \/>/.test(read("src/components/duel/AnswerReveal.tsx")), "the puzzle reveal passes its game to the perfect moment");
+// Changed for #760 (reveal option B, Joe's approval, 19 Dec 2026): the strip's score is read by usePerfectBurst itself, still with the game.
+ok(/usePerfectBurst\(stripScoreRef,[^;]*puzzle\.type\)/.test(read("src/components/duel/AnswerReveal.tsx")), "the puzzle reveal passes its game to the perfect moment");
 ok(/usePerfectBurst\(scoreRef, myScore, puzzle\.type\)/.test(read("src/components/duel/ArcadeReveal.tsx")) && /<ArcadeScoreChart[\s\S]*?type=\{puzzle\.type\}/.test(read("src/components/duel/ArcadeReveal.tsx")), "the arcade reveal passes its game to the perfect moment and the chart");
 {
   const chart = read("src/components/duel/ArcadeScoreChart.tsx");

@@ -18,6 +18,8 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `balance.finish` | Counterweight | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `balltrack.signature` | Ball Tracker | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `balltrack.finish` | Ball Tracker | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `rings.signature` | Turntable | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `rings.finish` | Turntable | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `bastion.signature` | Iron Wall | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `bastion.finish` | Iron Wall | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `beat.signature` | Tempo | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
@@ -32,6 +34,8 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `breaker.finish` | Breaker | The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) | `shared.celebrate.streak` until recorded | 0–1 | 1200 ms |
 | `bridges.signature` | Island Link | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `bridges.finish` | Island Link | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `landing.signature` | Landing Lights | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `landing.finish` | Landing Lights | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `bubble.signature` | Coral Pop | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `bubble.finish` | Coral Pop | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `burst.signature` | Fission | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
@@ -47,12 +51,28 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `countup.finish` | Tally | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `cross.signature` | Spacewalk | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `cross.finish` | Spacewalk | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `cups.signature` | Three Cups | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `cups.finish` | Three Cups | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `curling.signature` | Curl Champ | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `curling.finish` | Curl Champ | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `puckrush.signature` | Puck Rush | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `puckrush.finish` | Puck Rush | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `vertigo.signature` | Vertigo | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `vertigo.finish` | Vertigo | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `touchdown.signature` | Touchdown | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `touchdown.finish` | Touchdown | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `equation.signature` | Operator | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `equation.finish` | Operator | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `fences.signature` | Loopline | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `fences.finish` | Loopline | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `queens.signature` | Crowns | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `queens.finish` | Crowns | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `commonground.signature` | Common Ground | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `commonground.finish` | Common Ground | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `roundtrip.signature` | Round Trip | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `roundtrip.finish` | Round Trip | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `truecolours.signature` | True Colours | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `truecolours.finish` | True Colours | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `fillomino.signature` | Regions | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `fillomino.finish` | Regions | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `fivehands.signature` | Five Hands | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
@@ -71,6 +91,14 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `gravity.finish` | Topsy-Turvy | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `homerun.signature` | Home Run | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `homerun.finish` | Home Run | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `alleyroll.signature` | Ringer | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `alleyroll.finish` | Ringer | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `bintoss.signature` | Swish | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `bintoss.finish` | Swish | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `bullseye.signature` | Flightpath | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `bullseye.finish` | Flightpath | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `swerve.signature` | Swerve | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `swerve.finish` | Swerve | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `hover.signature` | Hover | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `hover.finish` | Hover | The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) | `shared.celebrate.streak` until recorded | 0–1 | 1200 ms |
 | `iceslide.signature` | Skid | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
@@ -119,14 +147,27 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `pyramid.signature` | Thirteen | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `pyramid.finish` | Thirteen | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `racing.signature` | Apex | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `downhill.signature` | Downhill | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `slipstream.signature` | Slipstream | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `goldrush.signature` | Gold Rush | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `goldrush.finish` | Gold Rush | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `rally.signature` | Rally | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `rally.finish` | Rally | The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) | `shared.celebrate.streak` until recorded | 0–1 | 1200 ms |
 | `reaction.signature` | Flash | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `reaction.finish` | Flash | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `ricochet.signature` | Moon Climb | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `ricochet.finish` | Moon Climb | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `rummy.signature` | Rummy Rush | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `rummy.finish` | Rummy Rush | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `sprint.signature` | Hundred Metres | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `safe.signature` | Safe Cracker | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `safe.finish` | Safe Cracker | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `codebreaker.signature` | Codebreaker | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `codebreaker.finish` | Codebreaker | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `blueprint.signature` | Blueprint | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `blueprint.finish` | Blueprint | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `untangle.signature` | Untangle | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `untangle.finish` | Untangle | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `shikaku.signature` | Shikaku | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `shikaku.finish` | Shikaku | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `skyline.signature` | High Rise | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
@@ -169,3 +210,5 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `wordsearch.signature` | Lookout | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `wordslide.signature` | Slider | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `wordsmith.signature` | Nucleus | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `nightshift.signature` | Night Shift | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `nightshift.finish` | Night Shift | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |

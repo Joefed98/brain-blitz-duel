@@ -132,9 +132,29 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("blockfall", 0, "pop", "line-clear", 10, "Rows cleared"),
   fx("blockfall", 1, "combo", "three-or-four", 50, "Three or four rows at once"),
   fx("blockfall", 2, "final", "full-lines", 80, "The core’s lines reached"),
+  // Gold Rush (Dec 2026): GOLDRUSH_FX in goldrush.renderer.ts.
+  fx("goldrush", 0, "pop", "gem", 10, "A gem into the pack"),
+  fx("goldrush", 1, "streak", "braced", 40, "A prop braced a rock"),
+  fx("goldrush", 2, "clear", "out", 80, "Climbed out with the pack", "finish"),
   fx("alleyroll", 0, "pop", "ring-points", 10, "A ball in a ring"),
   fx("alleyroll", 1, "streak", "pocket-hit", 50, "A 100 pocket"),
   fx("alleyroll", 2, "final", "full-points", 80, "The core’s ring points reached"),
+  // Puck Rush (Dec 2026)
+  fx("puckrush", 0, "pop", "goal-scored", 10, "A goal"),
+  fx("puckrush", 1, "streak", "beat-the-read", 50, "A goal that beat the keeper's read"),
+  fx("puckrush", 2, "final", "target-reached", 90, "The level's goal target reached", "finish"),
+  // Vertigo (Dec 2026)
+  fx("vertigo", 0, "pop", "gem-taken", 10, "A gem"),
+  fx("vertigo", 1, "streak", "boost-fired", 40, "A boost fired"),
+  fx("vertigo", 2, "final", "through-the-gate", 90, "Through the gate", "finish"),
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026)
+  fx("swerve", 0, "pop", "near-miss", 10, "A near miss"),
+  fx("swerve", 1, "streak", "lance", 55, "The Lance fired"),
+  fx("swerve", 2, "final", "full-shards", 80, "The core’s shards reached", "finish"),
+  fx("swerve", 3, "perfect", "clean-run", 90, "Through the field without a scratch", "finish"),
+  // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
+  fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
+  fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),
@@ -198,6 +218,15 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("freekick", 1, "streak", "target-hit", 60, "A target hit"),
   fx("racing", 0, "pop", "clean-sector", 15, "Clean sector"),
   fx("racing", 1, "clear", "lap-done", 60, "Lap complete", "finish"),
+  // Downhill (Dec 2026): DOWNHILL_FX in sportsFx.renderer.ts.
+  fx("downhill", 0, "perfect", "perfect-push", 25, "A full pole push on the beat"),
+  fx("downhill", 1, "streak", "all-gold", 60, "Every gold flag"),
+  fx("downhill", 2, "clear", "under-par", 80, "Down under par", "finish"),
+  // Slipstream (Dec 2026): SLIPSTREAM_FX in sportsFx.renderer.ts.
+  fx("slipstream", 0, "perfect", "slingshot", 40, "A slingshot pass"),
+  fx("slipstream", 1, "streak", "swoop", 35, "A swoop off the banking"),
+  fx("slipstream", 2, "combo", "cover", 30, "An attack covered"),
+  fx("slipstream", 3, "clear", "first-over-line", 80, "First over the line", "finish"),
   // High Rise
   fx("skyline", 0, "perfect", "perfect-drop", 20, "Perfect drop"),
   fx("skyline", 1, "streak", "floors", 35, "Floors streak (every 10)"),

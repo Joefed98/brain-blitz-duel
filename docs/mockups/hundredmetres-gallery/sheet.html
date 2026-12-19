@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hundred Metres gallery (mockup)</title>
+<!-- Mockup only (Dec 2026). Tokens from src/design/tokens.css, Captain Joulz from src/lib/arcade/hero.renderer.ts, nothing from the network. -->
+<style>
+/* Tokens copied from src/design/tokens.css (dark theme); the page shell is the signed-off Cards & Board gallery's (PR #713), in the Speed colour (--category-speed). */
+:root {
+  --jz-bg: #04060C; --jz-bg-raised: #090D1A; --jz-surface: #101A33; --jz-surface-2: #1C2A52; --jz-surface-3: #26376B;
+  --jz-line: #223058; --jz-text: #EEF2FF; --jz-text-2: #B5C6DD; --jz-text-3: #8F9BBF;
+  --jz-gold: #E2C07A; --jz-gold-ink: #E2C07A; --jz-gold-ledge: #A8843E; --jz-red: #FF3B5C;
+  --jz-gold-metal: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%);
+  --jz-font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --jz-type-title: 800 24px/30px var(--jz-font); --jz-type-heading: 800 20px/26px var(--jz-font);
+  --jz-type-label: 600 15px/20px var(--jz-font); --jz-type-caption: 600 13px/18px var(--jz-font);
+  --jz-radius-sm: 8px; --jz-radius-md: 12px; --jz-radius-lg: 16px;
+  --group-cards: #FF5C93; --category-speed: #FF8A3D; --screen-edge: #070709;
+  --wood-hi: #8a5530; --wood: #5b3219; --wood-lo: #2f170a;
+}
+@font-face { font-family: "Archivo"; src: url(assets/archivo-var-latin.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--jz-bg); color: var(--jz-text); font-family: var(--jz-font); -webkit-font-smoothing: antialiased; }
+a { color: var(--jz-text-2); }
+.page { padding: 24px 28px 48px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.back { font: var(--jz-type-label); text-decoration: none; }
+.sizes { display: flex; gap: 8px; }
+.sz { font: var(--jz-type-caption); padding: 6px 12px; border-radius: 999px; background: var(--jz-surface); text-decoration: none; }
+.sz.on { background: var(--jz-surface-3); color: var(--jz-text); }
+.h1 { font: var(--jz-type-title); margin: 4px 0 8px; }
+.intro { font: var(--jz-type-label); color: var(--jz-text-2); max-width: 980px; margin-bottom: 20px; }
+.strip { display: flex; flex-wrap: wrap; gap: 28px 24px; align-items: flex-start; }
+.fig { display: flex; flex-direction: column; gap: 6px; }
+.fighd { display: flex; gap: 8px; }
+.tag { font: 800 11px/14px var(--jz-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-gold-ink); padding: 3px 8px; border-radius: 6px; background: #1a1406; }
+.tag.today { color: var(--jz-text-2); background: var(--jz-surface); }
+.cap { font: var(--jz-type-caption); color: var(--jz-text-2); min-height: 54px; }
+.phone { position: relative; overflow: hidden; background: var(--screen-edge); border-radius: 0; box-shadow: 0 0 0 1px #1b2340; }
+.phone > img.today { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.notes { margin-top: 32px; max-width: 980px; font: var(--jz-type-label); color: var(--jz-text-2); }
+.notes h2 { font: var(--jz-type-heading); color: var(--jz-text); margin: 24px 0 8px; }
+.notes table { border-collapse: collapse; margin: 8px 0 12px; }
+.notes td, .notes th { border-bottom: 1px solid var(--jz-line); padding: 6px 14px 6px 0; text-align: left; font: var(--jz-type-label); }
+.notes th { color: var(--jz-text); }
+.notes .stamp { color: var(--jz-gold-ink); font-weight: 800; }
+
+/* ---- The game frame (today's header) ---- */
+.gf { position: absolute; left: 0; top: 0; width: 100%; height: 52px; background: #05060A; z-index: 50; }
+.gfi { position: absolute; left: 12px; top: 13px; width: 20px; height: 20px; border-radius: 5px; background: var(--category-speed); color: #2a1206; font: 800 13px/20px var(--jz-font); text-align: center; }
+.gfn { position: absolute; left: 40px; top: 12px; width: 46%; font: 700 15px/22px var(--jz-font); color: var(--jz-text); }
+.gfs { position: absolute; right: 44px; top: 6px; font: 800 26px/32px var(--jz-font); color: var(--jz-text); min-width: 40px; text-align: right; }
+.gfm { position: absolute; right: 12px; top: 10px; font: 800 20px/26px var(--jz-font); color: var(--jz-text-2); }
+.gfb { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 4px; border-radius: 2px; background: #1c2a52; }
+.gfbf { height: 100%; border-radius: 2px; background: #3ddc84; }
+
+/* ---- Round 3 picture sheets ---- */
+body.sheetpage { background: #07070A; }
+.sheet { padding: 22px 24px 26px; display: inline-block; }
+.sh1 { font: 900 22px/28px var(--jz-font); color: #F5F5F7; }
+.shn { font: 600 13px/18px var(--jz-font); color: #BDBDCC; margin: 4px 0 16px; max-width: 1400px; }
+.shrow { display: flex; align-items: flex-start; gap: 14px; }
+.shcell { display: flex; flex-direction: column; gap: 6px; }
+.shcell img { border-radius: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); display: block; }
+.shcell.today img { box-shadow: 0 0 0 2px #BDBDCC; }
+.shl { font: 800 12px/16px var(--jz-font); letter-spacing: 0.04em; color: #F2C75C; max-width: 234px; }
+.shcell.today .shl { color: #F5F5F7; }
+.shsep { width: 2px; align-self: stretch; background: rgba(255,255,255,0.12); margin: 22px 4px 0; }
+.shsz { font: 900 14px/18px var(--jz-font); color: #BDBDCC; margin: 18px 0 8px; letter-spacing: 0.06em; }
+
+/* ---- Hundred Metres (Dec 2026 gallery) ---- */
+.phone canvas.world { position: absolute; left: 0; top: 0; }
+.juice { position: absolute; z-index: 40; font: 900 13px/16px var(--jz-font); letter-spacing: 0.08em; color: #FFE7A6; text-shadow: 0 1px 0 #3a2508, 0 0 10px rgba(255,200,90,0.85); white-space: nowrap; }
+.juice.red { color: #FFD3D9; text-shadow: 0 1px 0 #3a0810, 0 0 10px rgba(255,70,90,0.85); }
+.juice.pill { padding: 4px 10px; border-radius: 999px; background: rgba(6,8,20,0.72); text-shadow: none; font-weight: 800; box-shadow: inset 0 0 0 1px rgba(255,214,120,0.45); }
+.juice.pill.red { color: #FFC4CD; box-shadow: inset 0 0 0 1px rgba(255,100,120,0.7); }
+/* The slim HUD: one row of glass chips under the header. */
+.hud { position: absolute; left: 8px; right: 8px; top: 58px; height: 26px; display: flex; gap: 6px; z-index: 30; }
+.chip { display: flex; align-items: center; gap: 5px; padding: 0 9px; border-radius: 999px; min-width: 0;
+  background: rgba(6,8,20,0.62); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); backdrop-filter: blur(2px); }
+.chipk { font: 800 10px/12px var(--jz-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-text-2); }
+.chipv { font: 800 14px/16px var(--jz-font); color: #fff; font-variant-numeric: tabular-nums; }
+.chip.beat { margin-left: auto; gap: 3px; padding: 0 8px; }
+.bd { width: 7px; height: 12px; border-radius: 2px; background: rgba(255,255,255,0.18); }
+.bd.g { background: #3DDC84; box-shadow: 0 0 6px rgba(61,220,132,0.7); }
+.bd.a { background: #F2C75C; }
+.bd.r { background: #FF3B5C; box-shadow: 0 0 6px rgba(255,59,92,0.7); }
+/* The two thumb pads on the near apron. */
+.pads { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 10px; padding: 10px 10px 16px; }
+.pad { flex: 1; position: relative; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: linear-gradient(180deg, rgba(20,26,56,0.82), rgba(8,10,24,0.9)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1.5px rgba(255,255,255,0.14), 0 6px 14px rgba(0,0,0,0.5); }
+.pad.next { box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), inset 0 0 0 2px #F2C75C, 0 0 18px 2px rgba(242,199,92,0.45), 0 6px 14px rgba(0,0,0,0.5); }
+.pad.down { transform: translateY(3px) scale(0.98); background: linear-gradient(180deg, rgba(60,46,14,0.9), rgba(20,14,4,0.92)); box-shadow: inset 0 0 0 2px #F2C75C, 0 0 26px 6px rgba(242,199,92,0.6); }
+.pad.swipe::after { content: ""; position: absolute; left: 50%; top: 10px; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(0deg, rgba(242,199,92,0), #F2C75C); }
+.pad.dip::after { content: ""; position: absolute; left: 50%; bottom: 10px; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(180deg, rgba(242,199,92,0), #F2C75C); }
+.pad.off { opacity: 0.45; }
+.padk { font: 900 20px/24px var(--jz-font); letter-spacing: 0.06em; color: #fff; }
+.pads .padk svg { display: block; }
+.pads .pads-hint { position: absolute; left: 0; right: 0; top: -22px; text-align: center; font: 800 11px/14px var(--jz-font); letter-spacing: 0.08em; color: rgba(255,240,210,0.85); text-shadow: 0 1px 2px #000; }
+.pads .shoe { width: 26px; height: 26px; opacity: 0.85; }
+/* The video board's picture (the photo finish) and the scoreboard lines. */
+.board { position: absolute; z-index: 20; overflow: hidden; border-radius: 3px; background: #0b0d16; box-shadow: 0 0 0 1px rgba(255,255,255,0.15), 0 0 24px rgba(120,160,255,0.25); }
+.board canvas { position: absolute; inset: 0; }
+.boardt { position: absolute; left: 6px; top: 5px; font: 900 11px/13px var(--jz-font); letter-spacing: 0.1em; color: #fff; text-shadow: 0 1px 2px #000; }
+.boardv { position: absolute; right: 6px; bottom: 5px; font: 900 22px/24px var(--jz-font); color: #FFE7A6; text-shadow: 0 1px 3px #000, 0 0 10px rgba(255,200,90,0.7); font-variant-numeric: tabular-nums; }
+.boards { position: absolute; left: 6px; bottom: 7px; font: 800 11px/13px var(--jz-font); letter-spacing: 0.06em; color: #E8ECF5; text-shadow: 0 1px 2px #000; }
+.banked { position: absolute; z-index: 45; left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px; white-space: nowrap;
+  font: 900 13px/16px var(--jz-font); letter-spacing: 0.12em; color: #2a1206; background: linear-gradient(180deg, #FFD3A8, #FF8A3D); box-shadow: 0 0 0 1px rgba(255,255,255,0.4), 0 0 18px rgba(255,138,61,0.6), 0 4px 10px rgba(0,0,0,0.5); }
+/* The reveal. */
+.rv { position: absolute; inset: 0; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px;
+  background: radial-gradient(ellipse 120% 70% at 50% 0%, #4a2410 0%, #1d0e06 45%, #07070A 100%); }
+.rvhd { display: flex; justify-content: space-between; align-items: baseline; }
+.rvname { font: 800 17px/22px var(--jz-font); color: var(--jz-text); }
+.rvsub { font: 700 13px/18px var(--jz-font); color: var(--jz-text-2); }
+.rvscore { font: 900 64px/66px var(--jz-font); color: #fff; text-align: center; letter-spacing: -0.02em; text-shadow: 0 0 22px rgba(255,138,61,0.5); }
+.rvline { font: 700 14px/18px var(--jz-font); color: var(--jz-text-2); text-align: center; white-space: nowrap; }
+.rvpic { position: relative; border-radius: 12px; overflow: hidden; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 8px 18px rgba(0,0,0,0.6); }
+.rvpic canvas { position: absolute; inset: 0; }
+.rvh { font: 800 12px/16px var(--jz-font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--jz-text-2); }
+.rvlbl { position: absolute; font: 800 10px/12px var(--jz-font); letter-spacing: 0.04em; color: #E8ECF5; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.rvsplits { display: flex; gap: 4px; align-items: flex-end; height: 92px; }
+.rvs { flex: 1; position: relative; height: 100%; }
+.rvsb { position: absolute; left: 0; right: 0; bottom: 16px; border-radius: 4px; background: #8F9BBF; }
+.rvsb.good { background: #3DDC84; } .rvsb.gold { background: linear-gradient(180deg, #FFE7A6, #F2C75C); box-shadow: 0 0 10px rgba(242,199,92,0.6); } .rvsb.miss { background: rgba(255,255,255,0.08); }
+.rvst { position: absolute; left: -4px; right: -4px; bottom: 0; font: 700 10px/12px var(--jz-font); text-align: center; color: var(--jz-text-2); }
+.rvsv { position: absolute; left: -6px; right: -6px; font: 800 10px/12px var(--jz-font); text-align: center; color: #fff; }
+.rvnums { display: flex; gap: 8px; }
+.rvnum { flex: 1; border-radius: 12px; padding: 8px 6px; background: rgba(255,255,255,0.05); text-align: center; min-width: 0; }
+.rvv { font: 900 22px/26px var(--jz-font); color: #fff; white-space: nowrap; }
+.rvk { font: 600 12px/16px var(--jz-font); color: var(--jz-text-2); white-space: nowrap; }
+.rvkey { display: flex; gap: 10px; flex-wrap: wrap; }
+.rvkt { display: flex; align-items: center; gap: 5px; font: 600 12px/16px var(--jz-font); color: var(--jz-text-3); white-space: nowrap; }
+.rvkt i { width: 14px; height: 6px; border-radius: 2px; display: inline-block; }
+
+</style></head><body>
+<script>
+(()=>{var dn=[[0,"#FBEDC4"],[0.34,"#E6C67E"],[0.7,"#D2AC5E"],[1,"#EED79C"]];var ce={ready:{neck:[80,64],hip:[80,114],sh:[[62,72],[98,72]],el:[[50,98],[110,98]],ha:[[46,124],[114,124]],hp:[[72,116],[88,116]],kn:[[68,150],[92,150]],ft:[[64,184],[96,184]],lean:0},run:{neck:[88,64],hip:[78,114],sh:[[76,72],[100,70]],el:[[64,96],[110,90]],ha:[[50,86],[122,72]],hp:[[74,116],[84,116]],kn:[[60,146],[104,138]],ft:[[40,170],[110,170]],lean:12},win:{neck:[80,64],hip:[80,114],sh:[[62,72],[98,72]],el:[[54,48],[106,48]],ha:[[46,24],[114,24]],hp:[[72,116],[88,116]],kn:[[64,150],[96,150]],ft:[[54,184],[106,184]],lean:0}},de={ready:[[62,70],[96,70],[124,168],[112,160],[104,172],[92,160],[80,174],[68,160],[56,172],[48,160],[36,168]],run:[[76,70],[98,66],[48,118],[52,132],[30,130],[30,146],[10,138],[6,152],[-8,140]],win:[[62,70],[98,70],[142,162],[124,154],[112,170],[96,156],[80,172],[64,156],[48,170],[36,154],[18,162]]};function fe(e){let n=(e[0][0]+e[1][0])/2,o=(e[0][1]+e[1][1])/2,t=[];return e.forEach(([a,i],r)=>{if(r<2)t.push(a,i);else t.push(n+(a-n)*0.82,o+(i-o)*0.82)}),t}var ie={ready:fe(de.ready),run:fe(de.run),win:fe(de.win)},x=0,X=1,O=2,ee=3,Ge=4,L=5,J=6,D=7,U=8,V=9,ge=10,Y=11,W=12,He=13;function fn(){return{j:new Float64Array(He*2),cape:new Float64Array(22),capeN:0,lean:0,headX:0,headY:0,headScale:1,tilt:0,frontArm:1,frontLeg:1,toe0:-1,toe1:1,visor:!0,suit:null,small:!1,bolt:!0,fists:!1,foot:1}}function E(e,n,o,t){e.j[n*2]=o,e.j[n*2+1]=t}var A=(e,n)=>e.j[n*2],c=(e,n)=>e.j[n*2+1];function mn(e,n){e.capeN=n.length/2;for(let o=0;o<n.length;o++)e.cape[o]=n[o]}function Be(e,n){let o=ce[n];E(e,x,o.neck[0],o.neck[1]);for(let t=0;t<2;t++)E(e,X+t,o.sh[t][0],o.sh[t][1]),E(e,ee+t,o.el[t][0],o.el[t][1]),E(e,L+t,o.ha[t][0],o.ha[t][1]),E(e,D+t,o.hp[t][0],o.hp[t][1]),E(e,V+t,o.kn[t][0],o.kn[t][1]),E(e,Y+t,o.ft[t][0],o.ft[t][1]);return mn(e,ie[n]),e.lean=o.lean,e.headX=o.neck[0]+o.lean*0.4,e.headY=o.neck[1]-17,e.headScale=1,e.tilt=0,e.frontArm=1,e.frontLeg=1,e.toe0=-1,e.toe1=1,e.visor=!0,e.suit=null,e.small=!1,e.bolt=!0,e.fists=!1,e.foot=1,e}function We(e,n,o,t,a,i,r){let s=Math.max(0.001,t-n),l=Math.max(0.001,a-o),h=i*i+r*r,d=i/(s*h),u=r/(l*h),b=d*d+u*u;return e.createLinearGradient(n,o,n+d/b,o+u/b)}var le=!1;function _(e,n){if(le)return"#E2BE74";let o=We(e,n.x0,n.y0,n.x1,n.y1,0.35,1);for(let[t,a]of dn)o.addColorStop(t,a);return o}function bn(e,n){let o=We(e,n.x0,n.y0,n.x1,n.y1,1,1);return o.addColorStop(0.3,"rgba(255,255,255,0)"),o.addColorStop(0.45,"rgba(255,255,255,0.55)"),o.addColorStop(0.55,"rgba(255,255,255,0)"),o}class pe{x0=1/0;y0=1/0;x1=-1/0;y1=-1/0;reset(){return this.x0=this.y0=1/0,this.x1=this.y1=-1/0,this}add(e,n){if(e<this.x0)this.x0=e;if(e>this.x1)this.x1=e;if(n<this.y0)this.y0=n;if(n>this.y1)this.y1=n;return this}quad(e,n,o,t,a,i){this.add(a,i);let r=(s,l,h)=>{let d=s-2*l+h;if(Math.abs(d)<0.000000001)return-1;return(s-l)/d};for(let s of[r(e,o,a),r(n,t,i)])if(s>0&&s<1){let l=1-s;this.add(l*l*e+2*l*s*o+s*s*a,l*l*n+2*l*s*t+s*s*i)}return this}}var g=new pe,S=(e,n,o)=>e+(n-e)*o;function Q(e,n,o,t){e.beginPath(),e.moveTo(n[0],n[1]);for(let a=2;a<n.length;a+=2)e.lineTo(n[a],n[a+1]);e.lineWidth=o,e.lineCap="round",e.lineJoin="round",e.strokeStyle=t,e.stroke()}function Fe(e){g.reset();for(let n=0;n<e.length;n+=2)g.add(e[n],e[n+1]);return g}function p(e,n,o,t,a,i,r,s="butt"){e.beginPath(),e.moveTo(n,o),e.lineTo(t,a),e.lineWidth=i,e.lineCap=s,e.strokeStyle=r,e.stroke()}function be(e,n,o,t,a,i){e.beginPath(),e.moveTo(n+i,o),e.lineTo(n+t-i,o),e.arcTo(n+t,o,n+t,o+i,i),e.lineTo(n+t,o+a-i),e.arcTo(n+t,o+a,n+t-i,o+a,i),e.lineTo(n+i,o+a),e.arcTo(n,o+a,n,o+a-i,i),e.lineTo(n,o+i),e.arcTo(n,o,n+i,o,i),e.closePath()}var me=[66,34,44,74,58,74,52,104,78,60,63,60];function Ue(e,n,o,t,a){let i=n-61*t,r=o-69*t;e.beginPath();for(let s=0;s<me.length;s+=2){let l=i+me[s]*t,h=r+me[s+1]*t;if(s===0)e.moveTo(l,h);else e.lineTo(l,h)}if(e.closePath(),g.reset().add(i+44*t,r+34*t).add(i+78*t,r+104*t),e.fillStyle=_(e,g),e.fill(),a)e.lineJoin="round",e.lineWidth=2,e.strokeStyle="#06080F",e.stroke()}function An(e,n){let o=n.capeN;if(o<3)return;let t=()=>{e.beginPath(),e.moveTo(n.cape[0],n.cape[1]);for(let a=1;a<o;a++)e.lineTo(n.cape[a*2],n.cape[a*2+1]);e.closePath()};g.reset();for(let a=0;a<o;a++)g.add(n.cape[a*2],n.cape[a*2+1]);if(t(),e.fillStyle=_(e,g),e.fill(),e.lineJoin="round",e.lineWidth=2.5,e.strokeStyle="#06080F",e.stroke(),n.small)return;e.save(),e.globalAlpha*=0.45,e.fillStyle=bn(e,g),e.fill(),e.restore(),e.save(),e.translate(4,4),e.scale(0.95,0.95),t(),e.globalAlpha*=0.35,e.lineWidth=1,e.strokeStyle="#1A1206",e.stroke(),e.restore()}var I=[0,0,0,0,0,0];function Xe(e,n,o,t,a,i){I[0]=A(n,o),I[1]=c(n,o),I[2]=A(n,t),I[3]=c(n,t),I[4]=A(n,a),I[5]=c(n,a),Q(e,I,i+7,"#06080F"),Q(e,I,i+4,_(e,Fe(I))),Q(e,I,i,n.suit??"#141A2E")}function Me(e,n,o,t,a,i,r,s,l){let h=n+t,d=o+a,u=n+i,b=o+r;p(e,h,d,u,b,s+3.4,"#06080F","round"),g.reset().add(h,d).add(u,b),p(e,h,d,u,b,s+1.6,_(e,g),"round"),p(e,h,d,u,b,s-0.4,l,"round")}var cn=[[-4.5,-6.5,11],[-1.5,-2,13],[1.5,2,13],[4.5,6.5,11]];function gn(e,n,o,t){let a=A(n,o),i=c(n,o),r=A(n,t),s=c(n,t),l=n.suit??"#141A2E",h=r-a,d=s-i,u=Math.hypot(h,d)||1,b=h/u,f=d/u,m=-f,P=b;if(n.small||n.fists){e.beginPath(),e.arc(r+b*2,s+f*2,6.5,0,Math.PI*2),e.fillStyle=le?"#E2BE74":_(e,g.reset().add(r+b*2-6.5,s+f*2-6.5).add(r+b*2+6.5,s+f*2+6.5)),e.fill(),e.lineWidth=2,e.strokeStyle="#06080F",e.stroke();return}let k=S(a,r,0.6),T=S(i,s,0.6),v=S(a,r,0.86),M=S(i,s,0.86);e.beginPath(),e.moveTo(k+m*6.5,T+P*6.5),e.lineTo(v+m*10,M+P*10),e.lineTo(v-m*10,M-P*10),e.lineTo(k-m*6.5,T-P*6.5),e.closePath(),g.reset().add(k+m*6.5,T+P*6.5).add(v+m*10,M+P*10).add(v-m*10,M-P*10).add(k-m*6.5,T-P*6.5),e.fillStyle=_(e,g),e.fill(),e.lineJoin="round",e.lineWidth=2,e.strokeStyle="#06080F",e.stroke();let G=S(k,v,0.55),H=S(T,M,0.55);p(e,G+m*8.3,H+P*8.3,G-m*8.3,H-P*8.3,1.6,"#9A7A3A");let C=r+b*2,y=s+f*2,q=Math.round(Math.atan2(f,b)*180/Math.PI-90);e.save(),e.translate(C,y),e.rotate(q*Math.PI/180),e.translate(-C,-y),Me(e,C,y,-6,-1,-11,6,3.2,l);for(let[j,he,ue]of cn)Me(e,C,y,j,3,he,ue,2.8,l);be(e,C-7.5,y-6,15,11,4),e.fillStyle=l,e.fill(),e.lineWidth=4.2,e.strokeStyle="#06080F",e.stroke(),e.fill(),g.reset().add(C-7.5,y-6).add(C+7.5,y+5),e.lineWidth=2,e.strokeStyle=_(e,g),e.stroke(),g.reset().add(C-6,y+3).add(C+6,y+3.001),p(e,C-6,y+3,C+6,y+3,2.2,_(e,g),"round"),Ue(e,C,y-1.5,0.085,!1),e.restore()}var F=[0,0,0,0];function Pn(e,n,o,t,a){let i=a*n.foot,r=A(n,o),s=c(n,o),l=A(n,t),h=c(n,t),d=S(r,l,0.42),u=S(s,h,0.42);if(F[0]=d,F[1]=u,F[2]=l,F[3]=h,Q(e,F,17,"#06080F"),Q(e,F,14,_(e,Fe(F))),!n.small){let b=l-d,f=h-u,m=Math.hypot(b,f)||1,P=-f/m,k=b/m,T=S(d,l,0.1),v=S(u,h,0.1);p(e,T+P*8,v+k*8,T-P*8,v-k*8,3,"#9A7A3A")}e.beginPath(),e.moveTo(l-9*i,h-2),e.quadraticCurveTo(l+2*i,h-8,l+13*i,h+1),e.lineTo(l+13*i,h+5),e.lineTo(l-9*i,h+5),e.closePath(),g.reset().add(l-9*i,h-2).quad(l-9*i,h-2,l+2*i,h-8,l+13*i,h+1).add(l+13*i,h+5).add(l-9*i,h+5),e.fillStyle=_(e,g),e.fill(),e.lineJoin="round",e.lineWidth=2,e.strokeStyle="#06080F",e.stroke(),p(e,l-9*i,h+5,l+13*i,h+5,3,"#06080F")}function Cn(e,n){let o=A(n,X),t=c(n,X),a=A(n,O),i=c(n,O),r=A(n,D),s=c(n,D),l=A(n,U),h=c(n,U),d=n.suit??"#141A2E";e.beginPath(),e.moveTo(o-3,t-1),e.lineTo(a+3,i-1),e.lineTo(l+3,h),e.lineTo(r-3,s),e.closePath(),e.fillStyle=d,e.fill(),e.lineJoin="round",e.lineWidth=2.5,e.strokeStyle="#06080F",e.stroke();let u=(o+a)/2;if(!n.small)e.beginPath(),e.moveTo(o+4,t+4),e.quadraticCurveTo(u,t+18,a-4,i+4),g.reset().add(o+4,t+4).quad(o+4,t+4,u,t+18,a-4,i+4),e.lineWidth=1.6,e.lineCap="butt",e.strokeStyle=_(e,g),e.stroke(),e.beginPath(),e.moveTo(o+2,t+10),e.lineTo(r+3,s-12),e.moveTo(a-2,i+10),e.lineTo(l-3,h-12),g.reset().add(o+2,t+10).add(r+3,s-12).add(a-2,i+10).add(l-3,h-12),e.save(),e.globalAlpha*=0.8,e.lineWidth=1.2,e.strokeStyle=_(e,g),e.stroke(),e.restore();if(e.save(),n.tilt){let f=(r+l)/2,m=(s+h)/2;e.translate(f,m),e.rotate(n.tilt),e.translate(-f,-m)}be(e,r-4,s-9,l-r+8,8,2),g.reset().add(r-4,s-9).add(l+4,s-1),e.fillStyle=_(e,g),e.fill(),e.lineWidth=1.5,e.strokeStyle="#06080F",e.stroke();let b=(r+l)/2-5;if(be(e,b,s-11,10,12,2),e.fillStyle=d,e.fill(),g.reset().add(b,s-11).add(b+10,s+1),e.lineWidth=1.8,e.strokeStyle=_(e,g),e.stroke(),e.restore(),n.bolt){let f=(t+s)/2;if(e.save(),n.tilt)e.translate(u,f-1),e.rotate(n.tilt),e.translate(-u,-(f-1));Ue(e,u,f-1,0.5,!0),e.restore()}}function yn(e,n){let{headX:o,headY:t}=n;if(e.save(),n.headScale!==1||n.tilt)e.translate(o,t),e.rotate(n.tilt),e.scale(n.headScale,n.headScale),e.translate(-o,-t);if(e.beginPath(),e.moveTo(o-20,t+4),e.quadraticCurveTo(o-21,t-21,o,t-22),e.quadraticCurveTo(o+21,t-21,o+20,t+4),e.quadraticCurveTo(o+17,t+18,o,t+20),e.quadraticCurveTo(o-17,t+18,o-20,t+4),e.closePath(),e.fillStyle=n.suit??"#141A2E",e.fill(),e.lineJoin="miter",e.lineWidth=2.5,e.strokeStyle="#06080F",e.stroke(),!n.small){e.save(),e.globalAlpha*=0.32;for(let[a,i,r]of[[o-9,t-17,o-7],[o,t-21,o],[o+9,t-17,o+7]])p(e,a,i,r,t-8,1.3,"#22E4FF","round");e.restore()}if(n.visor||!n.small)for(let a of[-1,1])e.beginPath(),e.moveTo(o+a*17,t+6),e.quadraticCurveTo(o+a*12,t+18,o+a*3,t+19),g.reset().add(o+a*17,t+6).quad(o+a*17,t+6,o+a*12,t+18,o+a*3,t+19),e.lineWidth=3,e.lineCap="butt",e.strokeStyle=_(e,g),e.stroke();if(n.visor){let a=o+n.lean*0.25;if(e.beginPath(),e.moveTo(a-15,t-6),e.lineTo(a+15,t-6),e.lineTo(a+12,t+5),e.lineTo(a+3,t+2),e.lineTo(a,t+6),e.lineTo(a-3,t+2),e.lineTo(a-12,t+5),e.closePath(),e.fillStyle="#22E4FF",e.fill(),e.lineJoin="round",e.lineWidth=1.5,e.strokeStyle="#06080F",e.stroke(),!n.small)e.beginPath(),e.moveTo(a-13,t-4),e.lineTo(a+13,t-4),e.lineTo(a+12,t-1),e.lineTo(a-12,t-1),e.closePath(),e.save(),e.globalAlpha*=0.55,e.fillStyle="#FFFFFF",e.fill(),e.restore()}e.restore()}function Ye(e,n){e.save(),e.miterLimit=4,le=n.small,An(e,n);let o=n.frontArm===1?0:1,t=n.frontLeg===1?0:1,a=(r)=>{Xe(e,n,X+r,ee+r,L+r,11),gn(e,n,ee+r,L+r)},i=(r)=>{Xe(e,n,D+r,V+r,Y+r,12),Pn(e,n,V+r,Y+r,r===0?n.toe0:n.toe1)};a(o),i(t),Cn(e,n),i(1-t),a(1-o),yn(e,n),le=!1,e.restore()}function Pe(){return{headX:0,headY:0,headR:4,neckX:0,neckY:0,hipX:0,hipY:0,shoulderX:0,shoulderY:0,handAX:0,handAY:0,handBX:0,handBY:0,footAX:0,footAY:0,footBX:0,footBY:0,stick:2,scale:1,detailScale:NaN,moveX:0,moveY:0,speed:0,face:0,core:null,gentle:!1,capeAngle:Math.PI/2,capeAt:-1,rigOn:!1,rig:fn(),rigX:0,rigY:0,rigU:1,growW:1,growH:1,growFeet:!1}}var K=Math.PI/2,Tn=()=>typeof performance<"u"?performance.now():0;function kn(e){let n=Math.hypot(e.moveX,e.moveY),o=K;if(n>0.000001&&e.speed>0){let r=Math.atan2(-e.moveY,-e.moveX)-K;while(r>Math.PI)r-=Math.PI*2;while(r<-Math.PI)r+=Math.PI*2;if(Math.abs(r)>Math.PI*0.98)r=0;let s=Math.min(1,e.speed)*(e.gentle?0.3:0.85);o=Math.min(Math.PI,Math.max(0,K+r*s))}let t=Tn(),a=t-e.capeAt;if(e.gentle||e.capeAt<0||a<0||a>250)e.capeAngle=o;else e.capeAngle+=(o-e.capeAngle)*(1-Math.exp(-a/90));return e.capeAt=t,e.capeAngle}var Ie=Math.hypot(12,26),Ne=Math.hypot(4,26),Se=Math.hypot(4,34),De=Math.hypot(4,34);function re(e,n,o,t,a,i,r,s,l,h,d,u=1.06){let b=a-o,f=i-t,m=Math.hypot(b,f),P=Math.max(l,m*u),k=P*r/(r+s),T=P-k;if(m<0.000001){E(e,n,o+h*k,t+d*k);return}let v=(k*k-T*T+m*m)/(2*m),M=Math.sqrt(Math.max(0,k*k-v*v)),G=b/m,H=f/m,C=-H,y=G;if(C*h+y*d<0)C=-C,y=-y;E(e,n,o+G*v+C*M,t+H*v+y*M)}var Z=(()=>{let e=ie.ready,n=(e[0]+e[2])/2,o=(e[1]+e[3])/2;return e.map((t,a)=>a%2===0?t-n:t-o)})(),vn=Math.max(...Z.filter((e,n)=>n%2===1)),we=Math.max(...Z.filter((e,n)=>n%2===0).map(Math.abs));function _n(e,n,o){let t=1/(e.scale||1),a=e.hipX-e.neckX,i=e.hipY-e.neckY,r=Math.hypot(a,i);if(r<0.000001)r=e.headR*2,a=0,i=r;let s=a/r,l=i/r,h=l,d=-s,u=r/50,b=Math.max(e.stick*1.3,2.5*t)+2.4*t,f=Math.max(u,b/18),m=1/f,{neckX:P,neckY:k}=e,T=(R,w,se)=>E(n,R,(w-P)*m,(se-k)*m);n.small=o<40;let v=e.neckX+s*8*u,M=e.neckY+l*8*u,G=e.hipX+s*2*u,H=e.hipY+l*2*u;T(x,e.neckX,e.neckY),T(X,v-h*18*u,M-d*18*u),T(O,v+h*18*u,M+d*18*u),T(D,G-h*8*u,H-d*8*u),T(U,G+h*8*u,H+d*8*u);let C=(R,w)=>(R-e.neckX)*h+(w-e.neckY)*d,y=C(e.handAX,e.handAY)<=C(e.handBX,e.handBY);T(L,y?e.handAX:e.handBX,y?e.handAY:e.handBY),T(J,y?e.handBX:e.handAX,y?e.handBY:e.handAY);let q=C(e.footAX,e.footAY)<=C(e.footBX,e.footBY),j=5*f,he=q?e.footAX:e.footBX,ue=q?e.footAY:e.footBY,Ke=q?e.footBX:e.footAX,Ve=q?e.footBY:e.footAY;T(Y,he-s*j,ue-l*j),T(W,Ke-s*j,Ve-l*j);let z=e.face===e.face?Math.max(-1,Math.min(1,e.face)):0,ye=0,Te=0,ne=1.03,oe=Math.atan2(l,s)-K,ke=Math.cos(oe),ve=Math.sin(oe),te=(R,w)=>[R*ke-w*ve,R*ve+w*ke],ae=Math.abs(z)>0.3?Math.sign(z):0,[$e,ze]=te(ae||-1,0),[Qe,Ze]=te(ae||1,0);re(n,V,A(n,D),c(n,D),A(n,Y),c(n,Y),Se,De,Te,$e,ze,ne),re(n,ge,A(n,U),c(n,U),A(n,W),c(n,W),Se,De,Te,Qe,Ze,ne);let[xe,en]=te(-1,0.15),[nn,on]=te(1,0.15);re(n,ee,A(n,X),c(n,X),A(n,L),c(n,L),Ie,Ne,ye,xe,en,ne),re(n,Ge,A(n,O),c(n,O),A(n,J),c(n,J),Ie,Ne,ye,nn,on,ne),n.headX=(e.headX-P)*m,n.headY=(e.headY-k)*m,n.headScale=e.headR/21.25/f,n.tilt=oe,n.lean=z*12,n.visor=e.face===e.face,n.suit=e.core,n.frontArm=z<-0.3?0:1,n.frontLeg=z<-0.3?0:1,n.toe0=ae>0?1:-1,n.toe1=ae<0?-1:1,n.small=o<40,n.bolt=o>=24,n.fists=!0,n.foot=0.6;let tn=(Math.hypot(e.footAX-e.hipX,e.footAY-e.hipY)+Math.hypot(e.footBX-e.hipX,e.footBY-e.hipY))/2,an=(r+tn*0.5)*m,sn=Math.min(we*u,e.headR*0.9)*m,rn=an/vn,ln=sn/we,_e=kn(e)+oe,Ee=Math.cos(_e-K),Re=Math.sin(_e-K),hn=(A(n,X)+A(n,O))/2,un=(c(n,X)+c(n,O))/2;n.capeN=Z.length/2;for(let R=0;R<n.capeN;R++){let w=Z[R*2]*ln,se=Z[R*2+1]*rn;n.cape[R*2]=hn+w*Ee-se*Re,n.cape[R*2+1]=un+w*Re+se*Ee}return f}function Ce(e,n){if(n.rigOn){e.save(),e.translate(n.rigX,n.rigY),e.scale(n.rigU,n.rigU),Ye(e,n.rig),e.restore();return}let o=n.detailScale===n.detailScale?n.detailScale:n.scale;if(n.growW!==1||n.growH!==1)return Rn(e,n);let t=(Math.max(n.footAY,n.footBY)-(n.headY-n.headR))*o,a=_n(n,n.rig,t);e.save(),e.translate(n.neckX,n.neckY),e.scale(a,a),Ye(e,n.rig),e.restore()}var N=Pe(),En=["head","neck","hip","shoulder","handA","handB","footA","footB"];function Rn(e,n){Object.assign(N,n);let{growW:o,growH:t}=n,a=n.hipX-n.neckX,i=n.hipY-n.neckY,r=Math.hypot(a,i);if(r<0.000001)a=0,i=1;else a/=r,i/=r;let s=(n.neckX+n.hipX)/2,l=(n.neckY+n.hipY)/2;if(n.growFeet){let h=Math.max((n.footAX-s)*a+(n.footAY-l)*i,(n.footBX-s)*a+(n.footBY-l)*i);s+=a*h,l+=i*h}for(let h of En){let d=`${h}X`,u=`${h}Y`,b=n[d]-s,f=n[u]-l,m=b*a+f*i,P=b*i-f*a;N[d]=s+a*m*t+i*P*o,N[u]=l+i*m*t-a*P*o}N.headR=n.headR*o,N.stick=n.stick*o,N.growW=1,N.growH=1,Ce(e,N),n.capeAngle=N.capeAngle,n.capeAt=N.capeAt}var Ae=170,Oe=190,Le=1200;function B(e,n,o,t,a,i=0,r=0){E(e,n,o[0]+(t[0]-o[0])*a+i,o[1]+(t[1]-o[1])*a+r)}function Xn(e,n,o,t){e.capeN=n.length/2;for(let a=0;a<n.length;a++)e.cape[a]=n[a]+(o[a]-n[a])*t}function qe(e,n,o,t,a,i,r){let s=e.rig,l=(d)=>n+(d-t)*a,h=(d)=>o+(d-Oe)*a;e.rigOn=!0,e.rigU=a,e.rigX=n-t*a,e.rigY=o-Oe*a,e.scale=1,e.detailScale=NaN,e.stick=11*a,e.headR=21.25*a,e.headX=l(s.headX),e.headY=h(s.headY),e.neckX=l(A(s,x)),e.neckY=h(c(s,x)),e.shoulderX=l((A(s,X)+A(s,O))/2),e.shoulderY=h((c(s,X)+c(s,O))/2),e.hipX=l((A(s,D)+A(s,U))/2),e.hipY=h((c(s,D)+c(s,U))/2),e.handAX=l(A(s,L)),e.handAY=h(c(s,L)),e.handBX=l(A(s,J)),e.handBY=h(c(s,J)),e.footAX=l(A(s,Y)),e.footAY=i?o:h(c(s,Y)+6),e.footBX=l(A(s,W)),e.footBY=r?o:h(c(s,W)+6),e.core=null}function je(e,n,o,t,a,i=!1){let r=t/Ae,s=Be(e.rig,"win"),l=ce.win,h=i?0:Math.sin(a/Le*Math.PI*2)*0.022*Ae;for(let u=0;u<He;u++){if(u===Y||u===W)continue;s.j[u*2+1]-=u===V||u===ge?h/2:h}s.headY-=h;let d=i?0:0.14*(0.5+0.5*Math.sin(a/Le*Math.PI*4));Xn(s,ie.win,ie.ready,d);for(let u=0;u<s.capeN;u++)s.cape[u*2+1]-=h;return qe(e,n,o,l.neck[0],r,!0,!0),e.moveX=1,e.moveY=0.25,e.speed=i?0.15:0.5,e.face=0,e.gentle=i,e}function Je(e,n,o,t,a){let i=t/Ae,r=ce.run,s=Be(e.rig,"run"),l=Math.sin(a*Math.PI*2),h=(1+l)/2,d=(1-Math.abs(l))*14;E(s,x,r.neck[0],r.neck[1]+d);for(let f=0;f<2;f++)E(s,X+f,r.sh[f][0],r.sh[f][1]+d),E(s,D+f,r.hp[f][0],r.hp[f][1]+d);B(s,V,r.kn[0],r.kn[1],h,0,d),B(s,ge,r.kn[1],r.kn[0],h,0,d),B(s,Y,r.ft[0],r.ft[1],h,0,d),B(s,W,r.ft[1],r.ft[0],h,0,d),B(s,ee,r.el[0],r.el[1],h,0,d),B(s,Ge,r.el[1],r.el[0],h,0,d),B(s,L,r.ha[0],r.ha[1],h,0,d),B(s,J,r.ha[1],r.ha[0],h,0,d),s.headY+=d;let u=A(s,W)>=A(s,Y)?1:0;s.frontLeg=u,s.toe0=u===0?1:-1,s.toe1=u===1?1:-1,s.frontArm=1;for(let f=0;f<s.capeN;f++)if(s.cape[f*2+1]+=d,f>=2)s.cape[f*2+1]+=Math.sin(a*Math.PI*4+f)*1.5;let b=Math.abs(l)<0.000000001;return qe(e,n,o,r.hip[0],i,b,b),e.moveX=1,e.moveY=0,e.speed=1,e.face=0.8,e.gentle=!1,e}function Mn(e,n,o,t,a,i=0,r=0){let s=Pe();if(n==="win")je(s,o,t,a,300,!0);else Je(s,o,t,a,n==="ready"?0.5:i);if(e.save(),r)e.translate(o,t),e.rotate(r),e.translate(-o,-t);Ce(e,s),e.restore()}globalThis.HMCaptain={draw:Mn};})();
+
+/* The contact sheet: TODAY on the left of each row, the redesign beside it; a row at 390 × 844, then one at 375 × 667. */
+window.HM_PAGE = () => {
+  const DIR = "../../../screenshots/hundredmetres-gallery/";
+  document.title = "Hundred Metres · gallery sheet";
+  document.body.classList.add("sheetpage");
+  const page = el(document.body, "sheet");
+  el(page, "sh1", {}, "Hundred Metres · gallery (mockups)");
+  el(page, "shn", {}, "Today's first half (draft PR #700) beside the redesign to the signed-off Sports art standard: a floodlit stadium, Captain Joulz running, the pads drawn, a slim HUD, the dip and photo finish, the buzzer loss with the rhythm trail, and a reveal that draws the run. Display only; rules, deal and scoring unchanged.");
+  const SHOTS = [["02-new-set", "New · set"], ["03-new-race", "New · race"], ["04-new-hurdle", "New · hurdle"], ["05-new-stumble", "New · stumble"], ["06-win-1-dip", "Win · the dip"], ["07-win-2-photo-finish", "Win · photo finish"], ["09-loss-1-buzzer", "Loss · buzzer"], ["12-reveal-win", "Reveal · finish"], ["13-reveal-loss", "Reveal · buzzer"]];
+  for (const [size, w, h] of [["390x844", 234, 506], ["375x667", 234, 416]]) {
+    el(page, "shsz", {}, size.replace("x", " × "));
+    const row = el(page, "shrow");
+    const cell = (file, label, today) => {
+      const c = el(row, "shcell" + (today ? " today" : ""));
+      el(c, "shl", {}, label);
+      const i = document.createElement("img");
+      i.src = DIR + `sprint-${file}-${size}.png`; i.style.width = w + "px"; i.style.height = h + "px";
+      c.appendChild(i);
+    };
+    cell("01-today-race", "TODAY · race", true);
+    cell("11-today-reveal", "TODAY · reveal", true);
+    el(row, "shsep");
+    for (const [f, l] of SHOTS) cell(f, l);
+  }
+};
+
+/* Hundred Metres redesign (mockup only, Dec 2026): a floodlit stadium on the broadcast camera, side on, with Captain Joulz
+   (the real renderer, HMCaptain from captain.ts) as the runner. Rules, deal and scoring unchanged (sprintRev 1). */
+const Q = new URLSearchParams(location.search);
+const SIZES = { "375x667": [375, 667], "390x844": [390, 844] };
+const SIZE = SIZES[Q.get("size")] ? Q.get("size") : "390x844";
+const [W, H] = SIZES[SIZE];
+const TOP = 52; // the game frame's header
+const PADS = H > 700 ? 150 : 118; // the thumb pads' strip at the bottom of the world
+const WB = H - PADS; // the world's bottom edge (the pads sit on the near apron below it)
+const PXM = W / 15; // pixels per metre on the broadcast camera
+const HURDLES = [13, 21.5, 30, 38.5, 47, 55.5, 64, 72.5, 81, 89.5];
+const RUNNER_X = Math.round(W * 0.34);
+/* The camera's three-quarter slant: a line across the track (a distance line, a hurdle) runs this far right per pixel up
+   the track, so a hurdle's far upright stands right of its near one and its top bar reads as a board across the lane. */
+const SLANT = 0.62;
+
+function el(parent, cls, style = {}, text) {
+  const e = document.createElement("div");
+  if (cls) e.className = cls;
+  for (const k in style) e.style[k] = typeof style[k] === "number" ? style[k] + "px" : style[k];
+  if (text != null) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+}
+/* Lanes: eight, the far one thinnest; the runner in lane 6 (index 5). Returns each lane's top and height. */
+function lanes() {
+  const top = TOP + Math.round((WB - TOP) * 0.52);
+  const total = WB - 18 - top;
+  const w = [];
+  for (let i = 0; i < 8; i++) w.push(1 + i * 0.16);
+  const sum = w.reduce((a, b) => a + b, 0);
+  let y = top;
+  return w.map((k) => {
+    const h = (total * k) / sum;
+    const l = { y, h };
+    y += h;
+    return l;
+  });
+}
+const LANES = lanes();
+const MY = 5; // the runner's lane (lane 6)
+
+/* The whole stadium for a camera centred so the runner (at `pos` metres) sits at RUNNER_X. o: pos, blur (speed streaks),
+   flash (photographers' flashes), dimFrom (metres past which the track is dimmed), trail ([from, to, inRhythm] runs on
+   the runner's lane), knocked (hurdle indexes knocked), cleared, strip (the next take-off window [from, to] in metres),
+   finish (draw the line and tape), tape ("whole" | "broken"), board (draw the video board's frame), lights. */
+function stadium(ctx, o) {
+  const camX = o.pos - RUNNER_X / PXM; // metres at the left edge
+  const R = rng(1234);
+  // Sky: deep night to a violet glow where the floodlights wash the haze.
+  const sky = ctx.createLinearGradient(0, TOP, 0, LANES[0].y);
+  sky.addColorStop(0, "#03040E");
+  sky.addColorStop(0.45, "#0B1030");
+  sky.addColorStop(1, "#2A1A48");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, TOP, W, LANES[0].y - TOP);
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.15 + R() * 0.5})`;
+    ctx.fillRect(R() * W, TOP + R() * (WB - TOP) * 0.18, 1, 1);
+  }
+  // The stands: three tiers rising to a roof, parallax at a third of the track's speed.
+  const standTop = TOP + (WB - TOP) * 0.16, standBot = LANES[0].y - (WB - TOP) * 0.07;
+  const par = (camX * PXM) / 3;
+  ctx.fillStyle = "#0A0C1C";
+  ctx.beginPath();
+  ctx.moveTo(0, standTop + 10);
+  ctx.lineTo(W, standTop - 6);
+  ctx.lineTo(W, standBot);
+  ctx.lineTo(0, standBot);
+  ctx.fill();
+  // Roof edge with its lamps.
+  ctx.fillStyle = "#151935";
+  ctx.beginPath();
+  ctx.moveTo(0, standTop + 4);
+  ctx.lineTo(W, standTop - 12);
+  ctx.lineTo(W, standTop - 4);
+  ctx.lineTo(0, standTop + 12);
+  ctx.fill();
+  // The crowd: seat by seat, warm under the lights, a few phones lit; tiers split by dark walkways.
+  const tiers = 3, tierH = (standBot - standTop - 14) / tiers;
+  const CR = rng(77);
+  const shirts = ["#E8453C", "#F2C75C", "#3D8BFF", "#FFFFFF", "#2ECC71", "#FF7FA8", "#1F2A4D", "#FF8A3D", "#8E80FF", "#C9D2E8"];
+  for (let t = 0; t < tiers; t++) {
+    const y0 = standTop + 14 + t * tierH;
+    const rows = Math.max(3, Math.floor(tierH / 7));
+    for (let r = 0; r < rows - 1; r++) {
+      const y = y0 + r * (tierH / rows) + 2;
+      const sz = 3 + t * 0.9;
+      const light = 0.22 + 0.4 * ((t + r / rows) / tiers);
+      for (let x = -((par * (1 + t * 0.15)) % (sz + 2)) - 4; x < W + 4; x += sz + 1.5) {
+        const k = CR();
+        if (k < 0.06) continue; // an empty seat
+        ctx.globalAlpha = light * (0.7 + CR() * 0.3);
+        ctx.fillStyle = shirts[Math.floor(CR() * shirts.length)];
+        const bob = o.cheer && CR() < 0.4 ? -2 : 0;
+        ctx.fillRect(x, y + bob + sz * 0.5, sz, sz * 0.9);
+        ctx.fillStyle = CR() < 0.5 ? "#E7B48F" : CR() < 0.5 ? "#8A5A3C" : "#C68E6A";
+        ctx.fillRect(x + sz * 0.15, y + bob, sz * 0.7, sz * 0.6);
+        if (o.cheer && CR() < 0.12) { ctx.fillRect(x + sz * 0.2, y - sz * 0.9, 1.2, sz * 0.9); }
+        if (CR() < 0.012) { ctx.globalAlpha = 1; ctx.fillStyle = "#DDF4FF"; ctx.fillRect(x, y - 1, 2, 3); }
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(4,5,14,0.85)";
+    ctx.fillRect(0, y0 + tierH - 4, W, 3);
+  }
+  ctx.globalAlpha = 1;
+  const wash = ctx.createLinearGradient(0, standTop, 0, standBot);
+  wash.addColorStop(0, "rgba(10,12,30,0.55)");
+  wash.addColorStop(1, "rgba(255,200,140,0.10)");
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, standTop, W, standBot - standTop);
+  // Motion streaks over the crowd at speed.
+  if (o.blur) {
+    ctx.globalAlpha = 0.18;
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = shirts[i % shirts.length];
+      ctx.fillRect(R() * W, standTop + 10 + R() * (standBot - standTop - 20), 30 + R() * 60, 1.5);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Photographers' flashes.
+  if (o.flash) {
+    for (let i = 0; i < 18; i++) {
+      const x = R() * W, y = standTop + 20 + R() * (standBot - standTop - 30), r = 6 + R() * 10;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(255,255,255,0.95)");
+      g.addColorStop(0.3, "rgba(220,240,255,0.5)");
+      g.addColorStop(1, "rgba(220,240,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  }
+  // Floodlight towers: two banks of lamps with their bloom, the light falling across the stands and track.
+  for (const fx of [W * 0.12, W * 0.86]) {
+    const fy = TOP + (WB - TOP) * 0.06;
+    ctx.fillStyle = "#1B2040";
+    ctx.fillRect(fx - 1.5, fy, 3, standTop - fy + 30);
+    const bloom = ctx.createRadialGradient(fx, fy, 0, fx, fy, W * 0.42);
+    bloom.addColorStop(0, "rgba(255,250,225,0.85)");
+    bloom.addColorStop(0.12, "rgba(255,240,200,0.30)");
+    bloom.addColorStop(1, "rgba(255,240,200,0)");
+    ctx.fillStyle = bloom;
+    ctx.fillRect(fx - W * 0.42, fy - W * 0.42, W * 0.84, W * 0.84);
+    // The beam falling to the track.
+    const beam = ctx.createLinearGradient(fx, fy, fx, LANES[0].y);
+    beam.addColorStop(0, "rgba(255,244,210,0.16)");
+    beam.addColorStop(1, "rgba(255,244,210,0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(fx - 18, fy);
+    ctx.lineTo(fx + 18, fy);
+    ctx.lineTo(W / 2 + (fx - W / 2) * 0.2 + 120, LANES[0].y);
+    ctx.lineTo(W / 2 + (fx - W / 2) * 0.2 - 120, LANES[0].y);
+    ctx.fill();
+    ctx.fillStyle = "#2a2f52";
+    ctx.fillRect(fx - 20, fy - 7, 40, 14);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+      ctx.fillStyle = "#FFFBEA";
+      ctx.fillRect(fx - 17 + i * 9, fy - 5 + j * 6, 7, 4);
+    }
+  }
+  // Light falling on the track from the towers (one soft pool).
+  // The video board high in the stand (its picture is drawn by the frame, in DOM, when o.board).
+  if (o.board) {
+    const b = boardRect();
+    ctx.fillStyle = "#05060C";
+    ctx.fillRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+    ctx.fillStyle = "#2a2f52";
+    ctx.fillRect(b.x - 4, b.y + b.h + 4, 4, standBot - b.y - b.h);
+    ctx.fillRect(b.x + b.w, b.y + b.h + 4, 4, standBot - b.y - b.h);
+  }
+  // LED advertising boards along the track's edge (parallax with the track).
+  const adY = standBot, adH = LANES[0].y - standBot - 4;
+  ctx.fillStyle = "#05060C";
+  ctx.fillRect(0, adY, W, adH + 4);
+  const boardW = 7 * PXM;
+  for (let bx = -((camX * PXM) % boardW) - boardW; bx < W + boardW; bx += boardW) {
+    const k = Math.round((bx + camX * PXM) / boardW);
+    const g = ctx.createLinearGradient(0, adY, 0, adY + adH);
+    const hue = ["#FF8A3D", "#F2C75C", "#22E4FF"][((k % 3) + 3) % 3];
+    g.addColorStop(0, hue);
+    g.addColorStop(1, "#7A2E10");
+    ctx.fillStyle = k % 2 ? "#111735" : g;
+    ctx.fillRect(bx + 1, adY + 1, boardW - 2, adH - 2);
+    ctx.fillStyle = k % 2 ? "#F2C75C" : "#05060C";
+    ctx.font = `900 ${Math.max(10, Math.round(adH * 0.62))}px Archivo, sans-serif`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillText(k % 2 ? "100 M" : "JOULZ", bx + boardW / 2, adY + adH / 2 + 1);
+    ctx.textAlign = "left";
+  }
+  // The track: tartan with a grain, lanes divided by white lines, the runner's lane lit.
+  const tY = LANES[0].y, tB = WB;
+  const tg = ctx.createLinearGradient(0, tY, 0, H);
+  tg.addColorStop(0, "#8E3A22");
+  tg.addColorStop(0.5, "#B24A2A");
+  tg.addColorStop(1, "#7E3019");
+  ctx.fillStyle = tg;
+  ctx.fillRect(0, tY, W, H - tY);
+  const GR = rng(99);
+  ctx.globalAlpha = 0.16;
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = GR() < 0.5 ? "#000" : "#FFD9B0";
+    ctx.fillRect(GR() * W, tY + GR() * (H - tY), 1, 1);
+  }
+  ctx.globalAlpha = 1;
+  // The floodlights' pool on the track round the runner.
+  const pool = ctx.createRadialGradient(RUNNER_X + 30, LANES[MY].y, 0, RUNNER_X + 30, LANES[MY].y, W * 0.7);
+  pool.addColorStop(0, "rgba(255,236,200,0.20)");
+  pool.addColorStop(1, "rgba(255,236,200,0)");
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, tY, W, H - tY);
+  const my = LANES[MY];
+  ctx.fillStyle = "rgba(255,220,150,0.10)";
+  ctx.fillRect(0, my.y, W, my.h);
+  ctx.strokeStyle = "rgba(255,255,255,0.75)";
+  for (let i = 0; i <= 8; i++) {
+    const y = i < 8 ? LANES[i].y : tB - 18 + LANES[7].h * 0 ;
+    ctx.lineWidth = 1 + i * 0.12;
+    ctx.beginPath();
+    ctx.moveTo(0, Math.round(i < 8 ? LANES[i].y : LANES[7].y + LANES[7].h) + 0.5);
+    ctx.lineTo(W, Math.round(i < 8 ? LANES[i].y : LANES[7].y + LANES[7].h) + 0.5);
+    ctx.stroke();
+  }
+  // Lane numbers at the start.
+  // Distance lines every 10 m across all lanes, numbered on the near apron.
+  // Screen x of distance m on the track's top line; a point lower down the track sits SLANT px left per px down. The
+  // camera is set so the runner's feet (on his lane) are at RUNNER_X.
+  const footOff = (LANES[MY].y + LANES[MY].h * 0.85 - LANES[0].y) * SLANT;
+  const sx = (m) => (m - camX) * PXM + footOff;
+  const lx = (m, y) => sx(m) - (y - LANES[0].y) * SLANT;
+  const band = (a, b, y0, y1) => {
+    ctx.beginPath();
+    ctx.moveTo(lx(a, y0), y0); ctx.lineTo(lx(b, y0), y0); ctx.lineTo(lx(b, y1), y1); ctx.lineTo(lx(a, y1), y1);
+    ctx.closePath();
+  };
+  for (let m = 0; m <= 100; m += 10) {
+    const x = sx(m);
+    if (x < -20 || x > W + 20) continue;
+    ctx.strokeStyle = m === 100 ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.35)";
+    ctx.lineWidth = m === 100 ? 4 : 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const l = LANES[i], lean = (l.y + l.h - LANES[0].y) * SLANT;
+      ctx.moveTo(x - lean + l.h * SLANT, l.y);
+      ctx.lineTo(x - lean, l.y + l.h);
+    }
+    ctx.stroke();
+  }
+  // The rhythm trail on the runner's lane (the loss; green in rhythm, grey off the beat, as the reveal's key), and the dimmed track ahead.
+  if (o.trail) for (const [a, b, good] of o.trail) {
+    ctx.fillStyle = good ? "rgba(61,220,132,0.75)" : "rgba(143,155,191,0.5)";
+    band(a, b, my.y + my.h * 0.62, my.y + my.h * 0.84);
+    ctx.fill();
+  }
+  // The take-off window before the next hurdle: a gold strip on the runner's lane.
+  if (o.strip) {
+    const y0 = my.y + my.h * 0.12, y1 = my.y + my.h * 0.9, ym = (y0 + y1) / 2;
+    const g = ctx.createLinearGradient(lx(o.strip[0], ym), 0, lx(o.strip[1], ym), 0);
+    g.addColorStop(0, "rgba(242,199,92,0.12)");
+    g.addColorStop(0.5, "rgba(255,214,120,0.5)");
+    g.addColorStop(1, "rgba(242,199,92,0.12)");
+    ctx.fillStyle = g;
+    band(o.strip[0], o.strip[1], y0, y1);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,236,170,0.9)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(lx(o.strip[0], y0), y0); ctx.lineTo(lx(o.strip[0], y1), y1);
+    ctx.moveTo(lx(o.strip[1], y0), y0); ctx.lineTo(lx(o.strip[1], y1), y1);
+    ctx.stroke();
+  }
+  if (o.dimFrom != null) {
+    ctx.fillStyle = "rgba(4,4,12,0.45)";
+    band(o.dimFrom, o.dimFrom + 100, tY, LANES[7].y + LANES[7].h);
+    ctx.fill();
+  }
+  // Hurdles in every lane, each spanning its lane (far lanes smaller and dimmer); the runner's knocked ones lie over, red.
+  for (let hI = 0; hI < HURDLES.length; hI++) {
+    for (let i = 0; i < 8; i++) {
+      const mine = i === MY;
+      hurdle(ctx, sx(HURDLES[hI]), LANES[i], {
+        mine,
+        knocked: mine && (o.knocked || []).includes(hI),
+        cleared: mine && (o.cleared || []).includes(hI),
+        alpha: mine ? 1 : 0.62 + i * 0.045,
+      });
+    }
+  }
+  // The finish: a tape across the runner's lane between two posts (whole, or broken with its ends flying).
+  if (o.finish) {
+    const x = sx(100) - (my.y + my.h - LANES[0].y) * SLANT;
+    const ty = my.y - my.h * 1.2;
+    ctx.fillStyle = "#E8ECF5";
+    ctx.fillRect(x - 1, ty - 4, 3, my.y + my.h - ty + 4);
+    if (o.tape === "whole") {
+      // Whole: the tape taut at chest height across the lane to the near post.
+      const nx = x - my.h * SLANT * 1.0, ny = ty + my.h * 1.0;
+      ctx.fillStyle = "#E8ECF5";
+      ctx.fillRect(nx - 1, ny - 4, 3, my.y + my.h + my.h * 0.9 - ny + 4);
+      ctx.strokeStyle = "#FF3B5C";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, ty);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+    }
+    if (o.tape === "broken") {
+      ctx.strokeStyle = "#FF3B5C";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, ty);
+      ctx.quadraticCurveTo(x + 26, ty + 18, x + 40, ty + 4);
+      ctx.moveTo(x, ty + 2);
+      ctx.quadraticCurveTo(x - 30, ty - 16, x - 46, ty - 2);
+      ctx.stroke();
+    }
+    // The finish line's chequer on the near apron.
+    for (let k = 0; k < 6; k++) for (let j = 0; j < 2; j++) {
+      ctx.fillStyle = (k + j) % 2 ? "#fff" : "#111";
+      ctx.fillRect(lx(100, WB - 16) - 6 + j * 6 - 4, WB - 16, 6, 6);
+    }
+  }
+  // The near apron (in front of lane 8) the pads sit on: a darker tartan with a white kerb.
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.fillRect(0, LANES[7].y + LANES[7].h + 1, W, H);
+  ctx.fillStyle = "#E8ECF5";
+  ctx.fillRect(0, LANES[7].y + LANES[7].h + 1, W, 2);
+  // A vignette to the edges.
+  const v = ctx.createRadialGradient(W / 2, (TOP + WB) / 2, Math.min(W, H) * 0.3, W / 2, (TOP + WB) / 2, H * 0.75);
+  v.addColorStop(0, "rgba(0,0,0,0)");
+  v.addColorStop(1, "rgba(0,0,0,0.45)");
+  ctx.fillStyle = v;
+  ctx.fillRect(0, TOP, W, H - TOP);
+  return { sx, my };
+}
+/* One hurdle across a lane, seen side on with the lanes receding: two silver uprights on the lane's near and far
+   lines, a lit striped top bar between them, L-shaped feet pointing back to the start, a ground rail, and the shadow the
+   floodlights cast forward on the tartan. x is the hurdle's distance line at the screen (metres already mapped). */
+function hurdle(ctx, x, l, o) {
+  const leanAt = (y) => (y - LANES[0].y) * SLANT; // the distance lines' slant
+  const k = l.h / LANES[MY].h;
+  const H = CAPT_H * 0.56 * k; // the hurdle's height (a men's 106 cm hurdle against the Captain)
+  const nearY = l.y + l.h * 0.9, farY = l.y + l.h * 0.12;
+  const nx = x - leanAt(nearY), fx = x - leanAt(farY);
+  if (Math.max(nx, fx) < -40 || Math.min(nx, fx) > W + 40) return;
+  const foot = H * 0.42; // the feet point back towards the start
+  const legW = Math.max(1.6, 3.2 * k), bar = Math.max(3, H * 0.22);
+  ctx.save();
+  ctx.globalAlpha = o.alpha;
+  if (o.knocked) {
+    // Knocked over: lying forward on the track, the bar flat beyond the feet, red, with its uprights tipped.
+    const d = H * 0.85;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.moveTo(fx + 2, farY + 2); ctx.lineTo(fx + d + 4, farY + 2); ctx.lineTo(nx + d + 4, nearY + 3); ctx.lineTo(nx + 2, nearY + 3);
+    ctx.fill();
+    ctx.strokeStyle = "#B9C2D6"; ctx.lineWidth = legW;
+    ctx.beginPath();
+    ctx.moveTo(fx, farY); ctx.lineTo(fx + d, farY - bar * 0.4);
+    ctx.moveTo(nx, nearY); ctx.lineTo(nx + d, nearY - bar * 0.4);
+    ctx.stroke();
+    ctx.fillStyle = "#FF3B5C";
+    ctx.beginPath();
+    ctx.moveTo(fx + d, farY - bar * 1.2); ctx.lineTo(nx + d, nearY - bar * 1.2); ctx.lineTo(nx + d + bar * 0.6, nearY); ctx.lineTo(fx + d + bar * 0.6, farY);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+  // The shadow: the floodlights are high behind the camera, so it falls forward and a little down the lane.
+  const sh = H * 0.55;
+  const shg = ctx.createLinearGradient(nx, nearY, nx + sh, nearY);
+  shg.addColorStop(0, "rgba(20,4,0,0.55)");
+  shg.addColorStop(1, "rgba(20,4,0,0.12)");
+  ctx.fillStyle = shg;
+  ctx.beginPath();
+  ctx.moveTo(fx, farY + 1);
+  ctx.lineTo(fx + sh, farY + 2 + 2 * k);
+  ctx.lineTo(nx + sh, nearY + 2 + 2 * k);
+  ctx.lineTo(nx, nearY + 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "rgba(20,4,0,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(nx - foot / 2, nearY + 1, foot / 2 + 2, Math.max(1.5, 2.5 * k), 0, 0, Math.PI * 2);
+  ctx.ellipse(fx - foot / 2, farY + 1, foot / 2 + 2, Math.max(1, 2 * k), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // The feet and the ground rail joining their back ends.
+  const metal = (x0, y0, x1, y1, w) => {
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#3A4258"; ctx.lineWidth = w + 1.2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = "#C9D1E2"; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = Math.max(0.6, w * 0.35);
+    ctx.beginPath(); ctx.moveTo(x0 - w * 0.2, y0); ctx.lineTo(x1 - w * 0.2, y1); ctx.stroke();
+  };
+  metal(fx - foot, farY, nx - foot, nearY, legW * 0.8);
+  metal(fx, farY, fx - foot, farY, legW);
+  // The far upright (behind the bar), then the bar, then the near upright and foot in front.
+  metal(fx, farY, fx, farY - H, legW);
+  // The top bar: a board across the lane, lit from above (a bright top edge and a soft bloom), black and white bands.
+  const fT = farY - H, nT = nearY - H;
+  const bandN = 5;
+  ctx.save();
+  if (o.mine) { ctx.shadowColor = o.cleared ? "rgba(255,214,120,0.9)" : "rgba(255,250,230,0.7)"; ctx.shadowBlur = 8 * k; }
+  ctx.fillStyle = o.cleared ? "#F2C75C" : "#F4F6FB";
+  ctx.beginPath();
+  ctx.moveTo(fx - 1, fT - bar); ctx.lineTo(nx - 1, nT - bar); ctx.lineTo(nx - 1, nT); ctx.lineTo(fx - 1, fT);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  for (let b = 1; b < bandN; b += 2) {
+    const t0 = b / bandN, t1 = (b + 1) / bandN;
+    const ax = fx + (nx - fx) * t0, ay = fT + (nT - fT) * t0, bx = fx + (nx - fx) * t1, by = fT + (nT - fT) * t1;
+    ctx.fillStyle = o.cleared ? "#6B4E12" : "#161A26";
+    ctx.beginPath();
+    ctx.moveTo(ax - 1, ay - bar); ctx.lineTo(bx - 1, by - bar); ctx.lineTo(bx - 1, by); ctx.lineTo(ax - 1, ay);
+    ctx.fill();
+  }
+  // The lit top edge and the dark underside.
+  ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = Math.max(0.8, 1.4 * k);
+  ctx.beginPath(); ctx.moveTo(fx - 1, fT - bar + 0.5); ctx.lineTo(nx - 1, nT - bar + 0.5); ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = Math.max(0.8, 1.2 * k);
+  ctx.beginPath(); ctx.moveTo(fx - 1, fT); ctx.lineTo(nx - 1, nT); ctx.stroke();
+  metal(nx, nearY, nx, nT, legW);
+  metal(nx, nearY, nx - foot, nearY, legW);
+  ctx.restore();
+}
+function boardRect() {
+  const w = Math.round(W * 0.56), h = Math.round(w * 0.5);
+  return { x: Math.round(W * 0.42), y: TOP + Math.round((WB - TOP) * 0.10), w, h };
+}
+/* The runner: Captain Joulz on the runner's lane, its feet on the lane's lower third. h is the figure's height. */
+const CAPT_H = Math.round(W * 0.135);
+function runner(ctx, o) {
+  const my = LANES[MY];
+  const foot = my.y + my.h * 0.85 - (o.air || 0);
+  // His shadow on the lane.
+  ctx.fillStyle = "rgba(0,0,0,0.38)";
+  ctx.beginPath();
+  ctx.ellipse(RUNNER_X + 4, my.y + my.h * 0.86, CAPT_H * 0.26 * (1 - (o.air || 0) / 140), 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (o.speedLines) {
+    ctx.strokeStyle = "rgba(255,226,150,0.55)";
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 4; i++) {
+      const y = foot - CAPT_H * (0.25 + i * 0.17);
+      ctx.beginPath();
+      ctx.moveTo(RUNNER_X - CAPT_H * 0.45 - i * 5, y);
+      ctx.lineTo(RUNNER_X - CAPT_H * 0.95 - i * 9, y);
+      ctx.stroke();
+    }
+  }
+  HMCaptain.draw(ctx, o.kind || "run", RUNNER_X, foot, CAPT_H, o.phase ?? 0.25, o.lean || 0);
+  if (o.dust) {
+    const R = rng(5);
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = `rgba(230,160,120,${0.3 + R() * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(RUNNER_X + 10 + R() * 30, my.y + my.h * 0.8 - R() * 12, 1.5 + R() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+/* The Hundred Metres gallery page: today's first half beside the stadium redesign at the chosen size. */
+
+/* The game frame header: the race clock is the one big figure (the score replaces it on RUN BANKED). */
+function frame(phone, figure, time = 0.6) {
+  const f = el(phone, "gf");
+  el(f, "gfi", {}, "»");
+  el(f, "gfn", {}, "Hundred Metres");
+  el(f, "gfs", {}, figure);
+  el(f, "gfm", {}, "⋮");
+  const bar = el(f, "gfb");
+  el(bar, "gfbf", { width: Math.round(time * 100) + "%" });
+}
+/* The world canvas at the phone's size (DPR 2). */
+function world(phone) {
+  const c = document.createElement("canvas");
+  c.className = "world";
+  c.width = W * 2;
+  c.height = H * 2;
+  c.style.width = W + "px";
+  c.style.height = H + "px";
+  phone.appendChild(c);
+  const ctx = c.getContext("2d");
+  ctx.scale(2, 2);
+  return ctx;
+}
+/* The slim HUD: metres, hurdles and the beat meter (the last eight steps: green in rhythm, amber loose, red a stumble). */
+function hud(phone, metres, hurdles, beats) {
+  const h = el(phone, "hud");
+  for (const [k, v] of [["M", metres], ["Hurdles", hurdles]]) {
+    const c = el(h, "chip");
+    el(c, "chipk", {}, k);
+    el(c, "chipv", {}, v);
+  }
+  const b = el(h, "chip beat");
+  el(b, "chipk", {}, "Beat");
+  for (const ch of beats) el(b, "bd" + (ch === "." ? "" : " " + ch));
+}
+const SHOE = `<svg class="shoe" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 17c0-3 1-7 3-9l3 2c2 1 4 1 6 0l1 3c2 1 5 2 5 4v2H4z" fill="none" stroke="#F2C75C" stroke-width="2" stroke-linejoin="round"/><path d="M4 21h18" stroke="#F2C75C" stroke-width="2" stroke-linecap="round"/></svg>`;
+/* The two thumb pads: o.next ("L" / "R") glows gold, o.down is pressed, o.swipe shows the swipe-up trail, o.dip the
+   swipe-down trail (the dip at the line), o.off dims both (o.dip's pad stays lit). */
+function pads(phone, o = {}) {
+  const p = el(phone, "pads", { height: PADS });
+  if (o.hint) el(p, "pads-hint", {}, o.hint);
+  for (const side of ["L", "R"]) {
+    const d = el(p, "pad" + (o.next === side ? " next" : "") + (o.down === side ? " down" : "") + (o.swipe === side ? " swipe" : "") + (o.dip === side ? " dip" : "") + (o.off && o.dip !== side ? " off" : ""));
+    const icon = document.createElement("div");
+    icon.innerHTML = SHOE;
+    icon.firstChild.style.transform = side === "L" ? "scaleX(-1)" : "none";
+    d.appendChild(icon.firstChild);
+    el(d, "padk", {}, side === "L" ? "LEFT" : "RIGHT");
+  }
+}
+function centred(parent, y, text, cls) {
+  const j = el(parent, "juice " + (cls || ""), { top: y }, text);
+  j.style.left = "50%";
+  j.style.transform = "translateX(-50%)";
+  return j;
+}
+/* A race frame. o: pos (metres), clock, metres, hurdles, beats, runner {kind, phase, lean, air, dust}, scene extras. */
+function race(p, o) {
+  frame(p, o.figure ?? o.clock, o.time ?? 0.5);
+  const ctx = world(p);
+  stadium(ctx, o);
+  runner(ctx, o.runner || {});
+  hud(p, o.metres, o.hurdles, o.beats);
+  pads(p, o.pads || {});
+}
+/* The video board in the stand showing the photo finish: a slit-camera strip of the runner crossing the line. */
+function photoBoard(p, time, sub) {
+  const b = boardRect();
+  const box = el(p, "board", { left: b.x, top: b.y, width: b.w, height: b.h });
+  const c = document.createElement("canvas");
+  c.width = b.w * 2; c.height = b.h * 2; c.style.width = b.w + "px"; c.style.height = b.h + "px";
+  box.appendChild(c);
+  const ctx = c.getContext("2d");
+  ctx.scale(2, 2);
+  // The photo-finish look: a pale track band, time marks along the bottom, the red finish line, the runner dipping.
+  const g = ctx.createLinearGradient(0, 0, 0, b.h);
+  g.addColorStop(0, "#c9c2b8"); g.addColorStop(1, "#9d8f82");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, b.w, b.h);
+  ctx.fillStyle = "rgba(0,0,0,0.12)";
+  for (let x = 0; x < b.w; x += 3) ctx.fillRect(x, 0, 1, b.h);
+  ctx.fillStyle = "#C81E3A";
+  ctx.fillRect(b.w * 0.58, 0, 2, b.h);
+  ctx.filter = "grayscale(1) contrast(1.15)";
+  HMCaptain.draw(ctx, "run", b.w * 0.5, b.h * 0.86, b.h * 0.62, 0.25, 0.5);
+  ctx.filter = "none";
+  ctx.fillStyle = "#111";
+  for (let x = 0; x < b.w; x += 10) ctx.fillRect(x, b.h - 4, 1, x % 50 ? 2 : 4);
+  el(box, "boardt", {}, "PHOTO FINISH");
+  el(box, "boardv", { bottom: "auto", top: "4px" }, time);
+  if (sub) el(box, "boards", {}, sub);
+}
+/* The scoreboard's plain lines on the video board (the loss). */
+function textBoard(p, title, big, sub) {
+  const b = boardRect();
+  const box = el(p, "board", { left: b.x, top: b.y, width: b.w, height: b.h, background: "linear-gradient(180deg, #101634, #06081A)" });
+  el(box, "boardt", {}, title);
+  el(box, "boardv", { color: "#fff", right: "auto", left: "50%", bottom: "auto", top: "50%", transform: "translate(-50%, -55%)", fontSize: "38px", lineHeight: "40px" }, big);
+  if (sub) el(box, "boards", { color: "#FFE7A6" }, sub);
+}
+function banked(p, score) {
+  p.querySelector(".gfs").textContent = String(score);
+  el(p, "banked", { top: WB - 52 }, "RUN BANKED");
+}
+
+/* ---- The reveal: a picture of the run. ---- */
+const SPLITS_WIN = [1.86, 1.12, 1.04, 1.01, 0.99, 0.98, 1.0, 0.97, 0.99, 1.02];
+/* One colour each, in the key, the YOUR RACE strip and the 10 m bars. */
+const RV = { rhythm: "#3DDC84", off: "#8F9BBF", stumble: "#FF3B5C", dip: "#F2C75C" };
+function reveal(p, o) {
+  const r = el(p, "rv");
+  const hd = el(r, "rvhd");
+  el(hd, "rvname", {}, "Hundred Metres");
+  el(hd, "rvsub", {}, o.sub);
+  el(r, "rvscore", {}, String(o.score));
+  el(r, "rvline", { "data-fit": "1" }, o.line);
+  // The picture: the 100 m from above, a lane long: the rhythm trail, every hurdle cleared (white) or knocked (red),
+  // each stumble a red tick, and the captain where the run ended.
+  const ph = H > 700 ? 190 : 112, pw = W - 32;
+  const pic = el(r, "rvpic", { height: ph });
+  const c = document.createElement("canvas");
+  c.width = pw * 2; c.height = ph * 2; c.style.width = pw + "px"; c.style.height = ph + "px";
+  pic.appendChild(c);
+  const ctx = c.getContext("2d");
+  ctx.scale(2, 2);
+  const bg = ctx.createLinearGradient(0, 0, 0, ph);
+  bg.addColorStop(0, "#0B1030"); bg.addColorStop(0.42, "#2A1A48"); bg.addColorStop(0.42, "#9a3c22"); bg.addColorStop(1, "#7e3019");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, pw, ph);
+  const L = 12, Rr = pw - 14, mx = (m) => L + ((Rr - L) * m) / 100;
+  const ly = ph * 0.62, lh = ph * 0.2;
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  ctx.fillRect(0, ly - 1, pw, 1.5);
+  ctx.fillRect(0, ly + lh, pw, 1.5);
+  for (const [a, b, good] of o.trail) {
+    ctx.fillStyle = good ? RV.rhythm : RV.off;
+    ctx.fillRect(mx(a), ly + lh * 0.3, mx(b) - mx(a), lh * 0.4);
+  }
+  if (o.end < 100) {
+    ctx.fillStyle = "rgba(4,4,12,0.5)";
+    ctx.fillRect(mx(o.end), ly - 2, Rr - mx(o.end) + 14, lh + 4);
+  }
+  if (o.dip != null) {
+    // The dip zone (the last 3 m) glows, and a gold notch above the lane marks where the dip came.
+    ctx.fillStyle = RV.dip;
+    ctx.fillRect(mx(97), ly + lh * 0.3, mx(100) - mx(97), lh * 0.4);
+    ctx.fillStyle = RV.dip;
+    ctx.beginPath();
+    ctx.moveTo(mx(o.dip), ly + lh + 2); ctx.lineTo(mx(o.dip) - 5, ly + lh + 10); ctx.lineTo(mx(o.dip) + 5, ly + lh + 10);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(mx(100) - 1, ly - 6, 3, lh + 12);
+  HURDLES.forEach((m, i) => {
+    const st = o.hurdles[i];
+    ctx.fillStyle = st === 1 ? "#E8ECF5" : st === 0 ? RV.stumble : "rgba(255,255,255,0.35)";
+    ctx.fillRect(mx(m) - 1.5, ly - 12, 3, 12);
+    ctx.fillRect(mx(m) - 4, ly - 13, 8, 3);
+  });
+  for (const m of o.stumbles) {
+    ctx.fillStyle = RV.stumble;
+    ctx.beginPath();
+    ctx.moveTo(mx(m), ly + lh + 4); ctx.lineTo(mx(m) - 4, ly + lh + 11); ctx.lineTo(mx(m) + 4, ly + lh + 11);
+    ctx.fill();
+  }
+  const ch = ph * 0.36;
+  HMCaptain.draw(ctx, o.end >= 100 ? "win" : "ready", Math.min(mx(o.end) - (o.end >= 100 ? ch * 0.32 : 0), Rr - ch * 0.34), ly + lh * 0.5, ch, 0, 0);
+  for (const [m, t] of [[0, "0"], [50, "50 m"], [100, "100"]]) {
+    const lb = el(pic, "rvlbl", { left: Math.round(mx(m) - (m === 0 ? 0 : m === 100 ? 22 : 16)), top: ph - 15 }, t);
+  }
+  el(pic, "rvlbl", { left: 10, top: 6, color: "#FFE7A6" }, o.picTitle);
+  const key = el(r, "rvkey");
+  for (const [k, cls] of [["in rhythm", RV.rhythm], ["off the beat", RV.off], ["stumble / knock", RV.stumble], ...(o.dip != null ? [["dip", RV.dip]] : [])]) {
+    const t = el(key, "rvkt");
+    const i = document.createElement("i");
+    i.style.background = cls;
+    t.appendChild(i);
+    t.appendChild(document.createTextNode(k));
+  }
+  // Each 10 m: a bar as tall as the split is quick, in the colour of how it was run (the key's): the dip's bar gold,
+  // a stretch with a stumble red, one mostly off the beat grey, else green.
+  el(r, "rvh", {}, "Each 10 metres");
+  const row = el(r, "rvsplits", { height: H > 700 ? 150 : 92 });
+  const shown = o.splits.filter((s) => s != null);
+  const best = Math.min(...shown);
+  o.splits.forEach((s, i) => {
+    const col = el(row, "rvs");
+    if (s == null) { el(col, "rvsb miss", { height: 6 }); }
+    else {
+      const hgt = Math.round((H > 700 ? 112 : 62) * (best / s));
+      const lo = i * 10, hi = lo + 10;
+      const off = o.trail.reduce((t, [a, b, good]) => t + (good ? 0 : Math.max(0, Math.min(b, hi) - Math.max(a, lo))), 0);
+      const kind = o.dip != null && i === Math.min(9, Math.floor(o.dip / 10)) ? "dip" : o.stumbles.some((m) => m >= lo && m < hi) ? "stumble" : off >= 5 ? "off" : "rhythm";
+      el(col, "rvsb", { height: hgt, background: RV[kind] }).dataset.kind = kind;
+      el(col, "rvsv", { bottom: 18 + hgt }, s.toFixed(2));
+    }
+    el(col, "rvst", {}, String((i + 1) * 10));
+  });
+  const nums = el(r, "rvnums");
+  for (const [k, v] of o.nums) {
+    const b = el(nums, "rvnum");
+    el(b, "rvv", {}, v);
+    el(b, "rvk", {}, k);
+  }
+}
+
+const today = (file) => (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/sprint-${SIZE}-${file}.jpg`; p.appendChild(i); };
+const capW = Math.round(CAPT_H * 0.48);
+const FRAMES = [
+  { id: "today-race", tag: "Today", today: true, cap: "Today, mid-race: a stick figure on one brown lane in a dark navy box, four large pills at the top, two plain buttons.", draw: today("race") },
+  { id: "new-set", tag: "New · set", cap: `New: the floodlit stadium on the broadcast camera, side on, filling the screen to the pads. Captain Joulz in lane 6 (about ${Math.round((capW / W) * 100)} % of the width), eight lanes with hurdles in every one. "SET" is a small word; the pads wait, the left one lit.`,
+    draw: (p) => { race(p, { pos: -0.6, clock: "0.00", metres: "0", hurdles: "0/10", beats: "........", runner: { kind: "ready" }, pads: { next: "L", hint: "TAP LEFT, RIGHT · SWIPE UP TO JUMP" } }); centred(p, LANES[0].y + 10, "SET", "pill"); } },
+  { id: "new-race", tag: "New · race", cap: "Racing in rhythm: the crowd streaks past, the next hurdle's take-off window glows gold in his lane, the beat meter all green, the next pad lit and the pressed one sunk.",
+    draw: (p) => race(p, { pos: 34.4, blur: true, strip: [38.5 - 2.4, 38.5 - 0.6], cleared: [0, 1, 2], clock: "4.18", metres: "36", hurdles: "3/10", beats: "gggggggg", runner: { kind: "run", phase: 0.25, speedLines: true }, pads: { next: "R", down: "L" } }) },
+  { id: "new-hurdle", tag: "New · hurdle", cap: "Over a hurdle: the swipe up lifts him clear, the hurdle's top bar turns gold, \"CLEAR\" as a small juice word by it.",
+    draw: (p) => { race(p, { pos: 39.9, blur: true, cleared: [0, 1, 2, 3], clock: "4.41", metres: "39", hurdles: "4/10", beats: "gggggggg", runner: { kind: "run", phase: 0.25, lean: 0.22, air: CAPT_H * 0.5, speedLines: true }, pads: { swipe: "R" } }); el(p, "juice", { left: RUNNER_X + CAPT_H * 0.4, top: LANES[MY].y - CAPT_H * 0.9 }, "CLEAR"); } },
+  { id: "new-stumble", tag: "New · stumble", cap: "A stumble: the same thumb twice. He pitches forward in a puff of tartan, the beat meter's last step red, \"STUMBLE\" small and red; the pads dim for the moment he finds his feet.",
+    draw: (p) => { race(p, { pos: 52.6, clock: "6.32", cleared: [0, 1, 2, 3, 4], metres: "52", hurdles: "5/10", beats: "gggggagr", runner: { kind: "run", phase: 0.6, lean: 0.55, dust: true }, pads: { off: true } }); el(p, "juice red", { left: RUNNER_X + CAPT_H * 0.35, top: LANES[MY].y - CAPT_H * 0.95 }, "STUMBLE"); } },
+  { id: "win-1-dip", tag: "Win · the dip", cap: "Win, in the world: the dip at the line, now a real move. The last 3 m of his lane glow gold (the dip zone); a swipe down from a pad (its trail drawn down) and he throws his chest at the tape 0.6 m out, inside the last metre, so the whole 0.5 s comes off: \"DIP −0.5 s\" small by him, flashes in the stand.",
+    draw: (p) => { race(p, { pos: 99.4, finish: true, tape: "whole", flash: true, cheer: true, strip: [97, 100], cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "99", hurdles: "10/10", beats: "gggggggg", runner: { kind: "run", phase: 0.25, lean: 0.62, speedLines: true }, pads: { off: true, dip: "R", down: "R" } }); el(p, "juice", { left: RUNNER_X + CAPT_H * 1.15, top: LANES[MY].y - CAPT_H * 0.3 }, "DIP −0.5 s"); } },
+  { id: "win-2-photo-finish", tag: "Win · 2", cap: "The photo finish on the stadium's video board: the slit-camera picture of his dip on the red line, the time with the dip already taken off and \"DIP −0.5 S\" under it, while he celebrates in his lane below.",
+    draw: (p) => { race(p, { pos: 102.5, finish: true, tape: "broken", board: true, cheer: true, cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "100", hurdles: "10/10", beats: "gggggggg", runner: { kind: "win" }, pads: { off: true } }); photoBoard(p, "10.94", "DIP −0.5 S"); } },
+  { id: "win-3-run-banked", tag: "Win · banked", cap: "Then a small RUN BANKED pill above the pads; the header's figure turns from the time to the score, so no figure shows twice.",
+    draw: (p) => { race(p, { pos: 102.5, finish: true, tape: "broken", board: true, cheer: true, cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "100", hurdles: "10/10", beats: "gggggggg", runner: { kind: "win" }, pads: { off: true } }); photoBoard(p, "10.94", "DIP −0.5 S"); banked(p, 196); } },
+  { id: "loss-1-buzzer", tag: "Loss · 1", cap: "Loss (the buzzer at 82 m): he pulls up; the track ahead dims, his lane shows the green trail of the metres run in rhythm (what scores) and grey where he was off the beat, the reveal's colours; \"TIME\" small and red, the board shows the distance.",
+    draw: (p) => { race(p, { pos: 82, dimFrom: 82.6, trail: [[0, 9, true], [9, 12, false], [12, 41, true], [41, 47, false], [47, 70, true], [70, 76, false], [76, 82, true]], board: true, knocked: [3, 6], cleared: [0, 1, 2, 4, 5, 7, 8], clock: "25.00", time: 0, metres: "82", hurdles: "7/10", beats: "ggagrgag", runner: { kind: "ready" }, pads: { off: true } }); textBoard(p, "TIME", "82 m", "64 M IN RHYTHM"); centred(p, LANES[0].y + 10, "TIME · 18 M SHORT", "pill red"); } },
+  { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED; the header shows the score (credit for the 64 m run in rhythm).",
+    draw: (p) => { race(p, { pos: 82, dimFrom: 82.6, trail: [[0, 9, true], [9, 12, false], [12, 41, true], [41, 47, false], [47, 70, true], [70, 76, false], [76, 82, true]], board: true, knocked: [3, 6], cleared: [0, 1, 2, 4, 5, 7, 8], clock: "25.00", time: 0, metres: "82", hurdles: "7/10", beats: "ggagrgag", runner: { kind: "ready" }, pads: { off: true } }); textBoard(p, "TIME", "82 m", "64 M IN RHYTHM"); banked(p, 83); } },
+  { id: "today-reveal", tag: "Today · reveal", today: true, cap: "Today's reveal: four numbers and the 10 m split bars.", draw: today("reveal") },
+  { id: "reveal-win", tag: "Reveal · finish", cap: "New reveal: the score, one line, then a picture of the run: the 100 m a lane long in four colours, the same in the picture, the key and the bars: green in rhythm, grey off the beat, red a stumble or knocked hurdle, gold the dip (the last 3 m lit gold and a gold notch under the lane 0.6 m out). Hurdles cleared stand white. Then each 10 m as bars, each in the colour of how that stretch was run, the last one (where the dip came) gold, and the numbers with the dip listed: −0.5 s.",
+    draw: (p) => reveal(p, { sub: "Finished", score: 196, line: "10.94 s · 10 clean hurdles · dip −0.5 s", picTitle: "YOUR RACE", end: 100, dip: 99.4, trail: [[0, 100, true]], hurdles: [1,1,1,1,1,1,1,1,1,1], stumbles: [], splits: SPLITS_WIN,
+      nums: [["Time", "10.94 s"], ["Dip", "−0.5 s"], ["Top speed", "37 km/h"], ["Hurdles", "10/10"]] }) },
+  { id: "reveal-loss", tag: "Reveal · buzzer", cap: "The same after the buzzer: the trail grey where he was off the beat, two hurdles red, three stumbles, the track past 82 m dimmed, the splits stopping at 80 m.",
+    draw: (p) => reveal(p, { sub: "Time · the buzzer", score: 83, line: "82 m · 64 m in rhythm · 3 stumbles", picTitle: "YOUR RACE", end: 82, trail: [[0, 9, true], [9, 12, false], [12, 41, true], [41, 47, false], [47, 70, true], [70, 76, false], [76, 82, true]], hurdles: [1,1,1,0,1,1,0,1,1,null], stumbles: [10, 43, 72],
+      splits: [2.1, 1.6, 1.9, 2.4, 2.0, 2.7, 2.3, 2.6, null, null], nums: [["Distance", "82 m"], ["In rhythm", "64 m"], ["Stumbles", "3"]] }) },
+];
+const NOTES = `
+<h2>What changes (display only)</h2>
+<p>Rules, deal and scoring are unchanged (<span class="stamp">sprintRev 1</span>, still unregistered): the same race, tap log and grading; this is the look only.</p>
+<p><b>The stadium.</b> A floodlit night stadium on the broadcast camera, side on: two light towers with their bloom, a crowd drawn seat by seat in three tiers, LED boards along the track, eight lanes of tartan with hurdles in every lane, the runner's lane lit. It fills the screen from the header down to the pads, which sit on the near apron. Captain Joulz is drawn by the real renderer (<code>src/lib/arcade/hero.renderer.ts</code>, bundled into the page) at the arcade art standard's size.</p>
+<p><b>The controls</b> are two large pads with a shoe each, LEFT and RIGHT; the one to tap next glows gold, a pressed pad sinks, a swipe up shows its trail and a swipe down (the dip) its trail downward. One slim HUD row: metres, hurdles and an eight-step beat meter. The race clock is the header's big figure, and turns into the score on RUN BANKED.</p>
+<p><b>The dip</b> (Joe, 14 Dec 2026, a rule in <span class="stamp">sprintRev 1</span>): a swipe down from either pad in the last 3 m takes up to 0.5 s off the time, all of it inside the last metre. The last 3 m of his lane glow gold as he reaches them; a good dip shows "DIP −0.5 s" as a small juice word, the photo finish's time already has it off, and the reveal lists it and marks it on the picture.</p>
+<p><b>Finishes in the world.</b> Win: the dip at the line through the tape, flashes in the stand, then the photo finish on the video board and a small RUN BANKED pill. Loss: he pulls up at the buzzer, the track ahead dims, his lane shows the metres run in rhythm (which is what the credit counts) in green, the reveal's colour for it.</p>
+<p><b>The reveal</b> is a picture of the run (the trail, hurdles and stumbles along 100 m) above the 10 m splits. Everything in it is in the server's stored breakdown already except where each stumble and off-beat stretch fell, which the replay can store (no stamp).</p>
+<p><b>Later, not drawn here</b> (as agreed for the first half): ghosts of the other runners in a room's lanes and the 16-lane TV view. The eight lanes are drawn empty for them.</p>`;
+
+function gallery() {
+  document.title = "Hundred Metres · gallery (mockup)";
+  const page = el(document.body, "page");
+  const top = el(page, "top");
+  el(top, "back", {}, "Mockups only · nothing here is built");
+  const sz = el(top, "sizes");
+  for (const k of Object.keys(SIZES)) {
+    const b = document.createElement("a");
+    b.href = `?size=${k}`;
+    b.textContent = k.replace("x", " × ");
+    b.className = "sz" + (k === SIZE ? " on" : "");
+    sz.appendChild(b);
+  }
+  el(page, "h1", {}, "Hundred Metres");
+  el(page, "intro", {}, "Today's Hundred Metres (first half, draft PR #700) beside the redesign to the Sports gallery's art standard signed off on 14 Dec 2026: a floodlit stadium filling the screen, Captain Joulz as the runner, the pads drawn and obvious, a slim HUD, an in-world win (the dip and the photo finish) and loss, and a reveal that draws the run.");
+  const strip = el(page, "strip");
+  FRAMES.forEach((f, n) => {
+    const fig = el(strip, "fig", { width: W });
+    fig.dataset.shot = `${String(n + 1).padStart(2, "0")}-${f.id}`;
+    const hd = el(fig, "fighd");
+    el(hd, "tag" + (f.today ? " today" : ""), {}, f.tag);
+    el(fig, "cap", {}, f.cap);
+    const phone = el(fig, "phone", { width: W, height: H });
+    phone.dataset.phone = "1";
+    f.draw(phone);
+  });
+  const n = el(page, "notes");
+  n.innerHTML = NOTES;
+}
+document.body.dataset.pending = "1";
+document.fonts.load("900 12px Archivo").then(() => { (window.HM_PAGE || gallery)(); fitAll(); delete document.body.dataset.pending; });
+function fitAll() {
+  for (const e of document.querySelectorAll(".chipv, .chipk, .juice, .padk, .rvline, .rvv, .rvk, .boardt, .boardv, .boards, .gfn, [data-fit]")) {
+    e.style.whiteSpace = "nowrap";
+    let fs = parseFloat(getComputedStyle(e).fontSize);
+    const over = () => e.scrollWidth > e.clientWidth + 0.5;
+    while (over() && fs > 10) { fs -= 0.5; e.style.fontSize = fs + "px"; }
+  }
+}
+
+</script>
+</body></html>

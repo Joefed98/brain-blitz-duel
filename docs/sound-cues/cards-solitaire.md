@@ -12,6 +12,7 @@ renderer effects (`effectCue`).
 | `pyramid.turn` | Thirteen | Never fires: one pass through the stock since 3 Nov 2026 (kept for a later rule) | `cards_shuffle.mp3` | 0 | 1093 ms |
 | `golfsol.shuffle` | Golf Solitaire | The run starts | `cards_shuffle.mp3` | 1 | 1093 ms |
 | `muggins.shuffle` | Muggins | The run starts | `mahjong_shuffle.mp3` | 1 | 1043 ms |
+| `rummy.shuffle` | Rummy Rush | The run starts (Dec 2026) | `cards_shuffle.mp3` | 1 | 1093 ms |
 
 ## Wanted from ElevenLabs
 
@@ -23,3 +24,7 @@ Slots that deserve a sound of their own (each plays a borrowed file today):
 - `muggins.draw`: a tile slid from the boneyard (today Mahjong's select click).
 - `pyramid.pair`: two cards swept off the pyramid together (today Free Cell's card home).
 - `golfsol.run`: a run of five landing (today Summit's peak sting).
+- Rummy Rush (Dec 2026), every slot on a library file until Joe's: `rummy.shuffle`, `rummy.draw` (a card slid off the
+  stock), `rummy.discard` (a card laid on the pile), `rummy.meld` (a meld locking in), `rummy.invalid`, `rummy.out`
+  (RUMMY!, all seven down) and `rummy.buzzer` (time, a card short); plus the identity slots `rummy.signature` and
+  `rummy.finish` (silent).

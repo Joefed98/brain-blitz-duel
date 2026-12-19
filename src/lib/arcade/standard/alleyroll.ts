@@ -1,6 +1,6 @@
 /**
- * The arcade scoring standard for `alleyroll` (arcadeStandard.ts): its spec (the dealt revision's: Ringer,
- * alleyRollRev 2) and its parts, re-exported from the sim. `parts` follows each state's own revision (every
- * alleyRollRev 1 and 2 state is on the standard).
+ * The arcade scoring standard for `alleyroll` (arcadeStandard.ts): its spec (the dealt revision's: Ringer's comeback,
+ * alleyRollRev 3 since 18 Dec 2026) and its parts (every revision's, by the state's own stamp).
  */
-export { AR2_STD_SPEC as spec, alleyRollStdParts as parts } from "../alleyroll";
+export { AR3_STD_SPEC as spec } from "../ringer3";
+export { alleyRollStdParts as parts } from "../alleyroll";

@@ -273,6 +273,83 @@
   where frame-probe's real-server deal can't run (no sign-in in a cloud container). Review frames
   `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
   (`screenshots/redesign-dec-2026/puzzle-frame/`).
+- **Round Trip (Logic, new, `roundtrip`)** (18 Dec 2026; the signed round-3 mockup in #752,
+  `docs/mockups/new-games-dec-2026/games/roundtrip.md`): draw one loop from Start through every town and home, as short
+  as you can, scored against the exact shortest loop. Born at `roundTripRev` 1 on the puzzle scoring standard's shape
+  (`standardFinish` / `standardUnfinished`, its own grade like Common Ground's, not a `STANDARD_STAMPS` entry): a closed
+  loop is 150 + Length 25 (only the best loop takes all 25; any longer loop at most 24, falling to 0 at 10 % over) +
+  Speed 25 (full by 30 s, 0 at the buzzer); an open loop is up to 120 (legs drawn / towns), below the 130 cap. Rules,
+  deal, log and score in `src/lib/duel/roundTrip.ts` (shared), grade in `roundTrip.server.ts`, stage, reveal and intro
+  in `src/puzzles/roundTrip.tsx`. The map is dealt once on the server from the room seed salted by type and level (towns
+  in whole 0.1 km units on a 120 × 160 km sheet, each level's spacing; Expert's river in whole units every 2 km, every
+  town 9 km clear of it, at least four towns a bank, the toll 20 km a crossing, the ferry by the mockup's rule: the
+  shortest opposite-bank, one-crossing leg not in the toll-only best loop), and Held–Karp (the gallery's
+  `src/roundtrip-solve.mjs` solver) stores the exact best loop (`solution`, server-only) and `bestKm`. River crossings
+  are counted exactly on integers (no sampling). The phone sends the pen's log (`rt1:` town@ms, u@ms, x@ms); the server
+  replays it, drops events after the receipt + 1.5 s, and adds up the legs itself. Levels: Easy 8 towns 60 s, Normal 11
+  75 s, Hard 14 90 s, Expert 14 + river and ferry 90 s. The play hint "a crossing is never in the best loop" shows on
+  flat maps only (with tolls a crossed leg can be best). The frame's big figure gained optional columns
+  (`FrameFigure.cols`, additive) for "Best / Towns" and "Best / Over". Checks: roundtrip-check (deals, ferry rule, exact
+  crossings, Held–Karp against brute force and every start town, the log, the score) and roundtrip-200-check (every
+  room deal at every level reaches 200 through `gradeAnswer` from the phone's half alone; one short, a longer loop and a
+  late close stay below). Sheets `bun scripts/shots/roundtrip-sheets.ts --mock=<#752 checkout>`
+  (`screenshots/new-games-build-dec-2026/roundtrip/`).
+
+## Hundred Metres, the second half (18 Dec 2026)
+
+Hundred Metres (`sprint`) registered in Speed on the puzzle scoring standard at `sprintRev` 1 (no new stamp: never dealt
+before). Easy / Normal / Hard / Expert from `SPRINT_LEVELS`; sprint-check proves every room deal at every level reaches
+200 through generatePuzzle and gradeAnswer. The signed gallery's stadium, finishes and reveal; details in
+`docs/hundred-metres-dec-2026.md`.
+- **Comebacks build 2: Ball Tracker returns as a Logic puzzle** (18 Dec 2026, Joe's signed-off gallery in draft #754,
+  `docs/mockups/retired-return-dec-2026/balltrack/`; build sheets `docs/mockups/comebacks-build-2/balltrack/`): `btRev` 11
+  (`src/lib/duel/ballTrackLogic.ts`, the scoring standard's `balltrack` entry). The four signed-off boards (one a
+  level), a seeded solving start kept on the server and a shown start exactly par changes away (par from an exhaustive
+  solver over every switch setting); the player taps paddles and presses Go, the server replays every Go (`btl` answer:
+  the taps and Gos in order) and grades the solving Go. Score: finish 150 + par 25 + first Go 10 + speed 15 (full within
+  30 s of the 60 s clock); unfinished: the share of the marbles brought home over the dealt start, at most 120.
+  `balltrack-logic-check` proves every deal on every level solvable at exact par and a flawless play 200, and unsolved
+  play at most 130. The arcade marble run (`btRev` 7–10) is untouched: `generateBallTrack` still deals it and the
+  `balltrackPreLogic` deal pin asks generatePuzzle for it (the checks written for it pin it); stored arcade rounds
+  replay and score as before (`comebacks2-legacy-check`, recorded on main). 3D board on `src/lib/three`
+  (`games/balltrack3d.ts`), 2D SVG as the fallback; out of `RETIRED_TYPES`, the arcade Strategy group and the retired
+  motifs; migration `20261218090000_comebacks_build_2.sql` updates the server's retired-games mirror (29, 225 stars).
+- **Comebacks build 2: Turntable returns as a gear train** (18 Dec 2026, Joe's signed-off gallery in draft #754,
+  `docs/mockups/retired-return-dec-2026/rings/`; build sheets and every difference in `docs/mockups/comebacks-build-2/rings/`):
+  `ringsRev` 5 (`src/lib/duel/ringsGear.ts`). A walnut plate of 3 to 6 meshed brass rings (big rings 8 positions,
+  pinions 4); a turn moves the picked ring one step and its neighbours one of their own steps the other way; every jewel
+  on its mark finishes. Par is the exact fewest turns by breadth-first search over every position; the server deals a
+  start exactly par away (`ringsGear.server.ts`, the `ringsGears` deal layer) and replays the `l/r` turns of the answer.
+  Score: finish 150 + par 30 + speed 20 (full within 25 s of 60 s); unfinished at most 120 + 10 for early jewels (130).
+  Levels Easy (shortest-path hint), Normal, Hard, Expert (a locked ring). `turntable-gears-check` proves every deal on
+  every level solvable at exact par and a flawless play 200, unfinished at most 130. The design-page fixes: walnut
+  marquetry fans in the bare corners, still rings under a lighter veil (0.22). 3D plate on `src/lib/three`
+  (`games/rings3d.ts`), 2D SVG as the fallback. Older rounds (`ringsRev` ≤ 4, the concentric rings) replay and grade as
+  before (`comebacks2-legacy-check`; the `ringsPreGears` deal pin keeps the checks written for them on the old deal).
+  Out of `RETIRED_TYPES`; the migration's mirror is now 28 retired, 228 stars.
+- **True Colours (Speed, new, `truecolours`)** (18 Dec 2026; the signed round-3 mockup in #752,
+  `docs/mockups/new-games-dec-2026/games/truecolours.md`): a card flips; grab the object on it in its true colour or, if
+  none is, the one object that shares neither shape nor colour with the card. Twenty cards a round, 60 s at every level.
+  Born at `trueColoursRev` 1 on the puzzle scoring standard's shape (`standardFinish` / `standardUnfinished`, its own
+  grade like Round Trip's, not a `STANDARD_STAMPS` entry): all 20 right with fewer than three wrong is 150 + Reaction 30
+  (1.5 a card, full by the level's quick time 0.9 / 0.7 / 0.8 / 0.7 s, none at the card's end) + Streak 20 (each right
+  card scores its multiplier, ×2 from the third in a row, ×3 from the sixth; the round's sum, at most 53, scaled to 20)
+  − 5 a wrong grab or lost card (off the streak first, never below 150); unfinished is 5 a right card + half the
+  multiplier sum − 5 a strike, at most 130. The multiplier multiplies accuracy only: reaction points never move the
+  streak. One slip costs 5 to 8. Rules, deal, log, replay and score in `src/lib/duel/trueColours.ts` (shared), grade in
+  `trueColours.server.ts`, stage, reveal and intro in `src/puzzles/trueColours.tsx` (the objects' paint lives there). The
+  deal is the mockup's DEAL block on the room seed salted by type and level: ten true-colour and ten odd-one-out cards,
+  each kept only with exactly one right grab and a different answer from the card before, then every card counted again
+  (the deal throws otherwise); `answers` stay server-only until the reveal. The phone sends taps (`tc1:` object@ms); the
+  server replays the round's timeline from them alone: card 0's face lands at 1.5 s, each card stays up for its window
+  (3.0 / 2.4 / 2.0 / 1.6 s), a right grab flips the next card 250 ms later, a wrong grab is a strike and locks taps for
+  0.6 s (the card stays up), a card that runs out is a strike and the next flips, the third strike ends the round; taps
+  before a face, in the lock or under 0.2 s are thrown out, and taps after the receipt + 1.5 s are cut. Checks:
+  truecolours-check (the rule against the design page's counts over every card, every deal's one-answer and kind rules,
+  the log, the replay's timeline, the streak, the page's worked 190 and 52, one slip costing 5 to 8, accuracy-only
+  streak) and truecolours-200-check (every room deal at every level reaches 200 through `gradeAnswer` from the phone's
+  half alone; a slip, a lost card, three wrong, a round cut short and a late grab stay below). Sheets
+  `bun scripts/shots/truecolours-sheets.ts --mock=<#752 checkout>` (`screenshots/new-games-build-dec-2026/truecolours/`).
 
 ## From the Rules section: old rule 6 (Finish rule), replaced in CLAUDE.md on 17 Dec 2026
 
@@ -283,3 +360,43 @@
    kit run; `puzzleScoreRev2.ts`). Older rounds keep the 50 % par rule: full speed bonus when finishing with
    at least half the time left, then an even fall to 0 at the buzzer (`speedPar.ts`, puzzles stamped
    `speedPar: 1`; unstamped rounds keep the old linear curve).
+
+## Crowns and Common Ground join the app (17 Dec 2026)
+
+- Crowns (`queens`, Logic) and Common Ground (`commonground`, Attention) registered (registry, catalogue, levels, names,
+  motif, identity, moment, mood, tiles and posters, game guide, practice stamps, silent sound slots
+  `docs/sound-cues/crowns-common-ground.md`). Stages built to the signed galleries: Crowns to its own (14 Dec 2026,
+  `docs/mockups/crowns-gallery/`), Common Ground to round 2 of the Attention gallery (#719).
+- Stamps dealt: `queensRev` 1 (grid standard, `STANDARD_STAMPS`), `commonGroundRev` 1 (its own count grade). Neither
+  was dealt before this, so no older round exists.
+- Crowns' Expert clock is 120 s (the review said 150 s; difficulty-check holds every level to 120 s).
+- new-games-200-check: every level of both reaches 200 through `gradeAnswer` on every room deal it makes (40 seeds a
+  level, 200 with `CHECKS_FULL=1`).
+## Codebreaker, a new Logic puzzle (18 Dec 2026, `codebreakerRev` 1)
+
+Built to the signed round-3 mockup (#752). A hidden code of glass pegs; each try is marked with beads (right place),
+rings (wrong place) and dashes. Four levels (3/4/5/6 pegs; 4/6/7/8 colours; par 4/5/7/8, proved by the oracle over every
+code), on the puzzle scoring standard: 150 + speed 30 + tries 20; unfinished up to 120 by the best row's marks + 10 for
+how early. The code is server-only; the phone sends its tries (`cb1:` log) and the server marks them. 3D board on
+`src/lib/three` with a 2D fallback. Rules, levels, the par proof and the mockup differences: `docs/codebreaker-dec-2026.md`;
+check `scripts/codebreaker-check.ts`. The name is also a Cryptogrid challenge's title (`codeword.speed`), left as it is.
+
+## Blueprint, a new Pattern puzzle (18 Dec 2026, `blueprintRev` 1)
+
+Built to the signed round-3 mockup (#752). Build a stack of cubes whose front, side and top shadows match the goal's
+(Expert shows the front and the side only). Four levels (3×3 up to 2 high, live shadows; 4×4 up to 3 and 4, shadows on
+Check, one lamp; 5×5 up to 5, two views), on the puzzle scoring standard: 150 + speed 30 + cubes 20 (full at par, the
+exact fewest cubes); a missed Check from Normal up costs 5, never below 150; unfinished up to 120 by the share of the
+shadows' squares + 10 for how early. Graded on the shadows, never on one stack. 3D build on `src/lib/three` with a 2D
+fallback. Rules, levels, the par proof and the mockup differences: `docs/blueprint-dec-2026.md`; check
+`scripts/blueprint-check.ts`.
+
+## Untangle, a new Pattern puzzle (18 Dec 2026, `untangleRev` 1)
+
+Built to the signed round-3 mockup (#752). Beads on threads: drag the beads until no two threads cross. One drag is
+one move; Undo and Reset are free; the round ends at the drop that clears the last crossing (no Check). Four levels
+(6, 9, 12 and 16 beads; 3, 5, 7 and 10 beads moved out of a crossing-free layout; 0, 1, 2 and 3 steel beads pinned;
+60 to 120 s), on the puzzle scoring standard: 150 + speed 30 + moves 20 (full at par, 0 at twice par); unfinished up
+to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
+touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
+par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.

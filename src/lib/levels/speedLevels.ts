@@ -264,6 +264,16 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     hard: "Hard: 10 targets from 40 up to 250, falling faster, with lots of ×2 tiles.",
     expert: "Expert: 8 targets from 150 up to 400, every operator, falling faster.",
   },
+  sprint: {
+    easy: "Easy: 5 hurdles, a long take-off strip and a forgiving beat; full speed points at 12.0 s.",
+    hard: "Hard: 10 hurdles, a shorter take-off strip and a stricter beat; full speed points at 10.8 s.",
+    expert: "Expert: 10 unevenly spaced hurdles, the shortest strip and the strictest beat; full at 10.7 s.",
+  },
+  truecolours: {
+    easy: "Easy: 5 objects, two on a card, and 3.0 seconds a card.",
+    hard: "Hard: 6 objects, three on a card, 2.0 seconds a card, and upside-down cards.",
+    expert: "Expert: 7 objects, 1.6 seconds a card, upside-down cards and word cards.",
+  },
   clayshoot: {
     easy: "Easy: 20 slower clays, 3 doubles and 6 birds.",
     hard: "Hard: 30 fast clays, every one in a double, and 24 birds.",
@@ -319,6 +329,10 @@ type LevelEdit = { goal?: string; frameGoal?: string; how?: Record<string, Parti
 
 /** Keyed by Normal's how-line action; null drops the line (a rule the level doesn't have). */
 const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert", LevelEdit>>> = {
+  // Hundred Metres: Easy runs five hurdles (Normal's goal says "the hurdles", so only the goal line changes).
+  sprint: {
+    easy: { goal: "Run 100 metres over five hurdles as fast as you can." },
+  },
   reaction: {
     easy: { how: { "Wait for gold;": { detail: "it comes 5 times." }, "Only a full gold screen": { detail: "counts: the other colours are traps." } } },
     hard: { how: { "Wait for gold;": { detail: "it comes 8 times and stays for 0.9 seconds." }, "Only a full gold screen": { detail: "counts: 3 or 4 traps come before each." } } },

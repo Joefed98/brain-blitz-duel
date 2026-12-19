@@ -29,11 +29,12 @@ import {
 } from "../src/lib/arcade/alleyroll";
 import { arReleaseAt, arReleaseScreenX, ringerSwipeFor, ringerSwipeInput } from "../src/lib/arcade/alleyrollSwipe";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "../src/lib/duel/alleyroll";
-import { generateAlleyRoll } from "../src/lib/duel/sports.server";
+import { generateAlleyRoll, pinAlleyRollPreComeback } from "../src/lib/duel/sports.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+import { ringer3Game } from "../src/lib/arcade/ringer3";
 import { ringerAim, ringerGoldAim, ringerGoldTick, ringerOracleRun, RINGER_GOLD_X, RINGER_RELEASE } from "./ringer-oracle";
 import { alleyRollOracleRun } from "./alleyroll-oracle";
 import { ALL_LEVELS, Human } from "./arcade-skill-bands/human";
@@ -180,7 +181,7 @@ function ok(cond: boolean, label: string): void {
   ok(replayAlleyRollRun(77, encodeAlleyRollRun({ seed: 77, claimedScore: 200, events, endTick: g.tick, checkpoints: cps }), 2).score === r1.score, "replay: a tampered claimed score changes nothing");
   const v1 = alleyRollOracleRun(1);
   ok(replayAlleyRollRun(1, v1.raw, 1).score === 200 && replayAlleyRollRun(1, v1.raw).score === 200 && alleyRollGameFor(1) === alleyRollGame, "replay: rev 1's runs replay on rev 1's game (unstamped too)");
-  ok(alleyRollGameFor(2) === ringerGame && alleyRollGameFor(3) === ringerGame, "replay: rev 2 is Ringer's game");
+  ok(alleyRollGameFor(2) === ringerGame && alleyRollGameFor(3) === ringer3Game("normal") && alleyRollGameFor(3) !== ringerGame, "replay: rev 2 is Ringer's game; rev 3 is the comeback's own");
 }
 
 /* 7. The oracle on every tuning and fresh seed. */
@@ -217,16 +218,18 @@ function ok(cond: boolean, label: string): void {
 
 /* 9. Rooms, the name and the words. */
 {
+  pinAlleyRollPreComeback(true);
   const dealt = generateAlleyRoll();
-  ok(dealt.alleyRollRev === ALLEYROLL_REV_RINGER && ALLEYROLL_REV_DEALT === 2 && dealt.seed > 0, "rooms deal alleyRollRev 2 (Ringer)");
-  ok(LIVE_BANDS.alleyroll.rev === 2 && LIVE_BANDS.alleyroll.std?.rev === 2, "LIVE_BANDS carries Ringer's stamp and spec");
+  pinAlleyRollPreComeback(false);
+  ok(dealt.alleyRollRev === ALLEYROLL_REV_RINGER && ALLEYROLL_REV_DEALT === 2 && dealt.seed > 0, "rooms deal alleyRollRev 2 (Ringer) before the comeback (rev 3 since 18 Dec 2026; ringer3-check)");
+  ok(LIVE_BANDS.alleyroll.rev === 3 && LIVE_BANDS.alleyroll.std?.rev === 3, "LIVE_BANDS carries Ringer's comeback stamp and spec (rev 3; ringer3-check)");
   ok(gameDisplayName("alleyroll") === "Ringer", "the game is shown as Ringer (id alleyroll)");
   const help = PUZZLE_INSTRUCTIONS.alleyroll!;
   const how = JSON.stringify(help.how);
-  ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /100/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the gold cup and the pockets are named; no slide step");
-  ok(/Gold cup/.test(help.score) && /Roll streak/.test(help.score) && /Pocket hits/.test(help.score) && /200/.test(help.score), `help: the four parts and 200: ${help.score}`);
+  ok(/Swipe up/.test(how) && /called cup/i.test(how) && /100/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the called cup and the pockets are named; no slide step");
+  ok(/Called cups/.test(help.score) && /Hot streak/.test(help.score) && /Bank shots/.test(help.score) && /200/.test(help.score), `help: the four parts and 200: ${help.score}`);
   const intro = INTRO_SCORE.alleyroll ?? "";
-  ok(intro.replace("{max}", "200").length <= 90 && /gold cup/.test(intro), `intro: the score line names the gold cup within 90 characters (${intro})`);
+  ok(intro.replace("{max}", "200").length <= 90 && /called cups/.test(intro), `intro: the score line names the called cups within 90 characters (${intro})`);
   ok(!/skee/i.test(JSON.stringify(help) + intro), "help: no borrowed names");
 }
 

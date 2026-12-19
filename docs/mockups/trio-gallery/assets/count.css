@@ -1,0 +1,12 @@
+/* Round 3: marks stacked one to three, centred on the card. */
+.tc { flex-direction: column !important; }
+body.deck { height: auto; overflow: visible; padding: 18px 22px; }
+body.deck .bg, body.deck .hdr, body.deck .fig, body.deck .play, body.deck .dock { display: none; }
+.dk h2 { font: 800 22px/26px "Archivo"; margin: 0 0 4px; }
+.dk p { font: 500 14px/20px "Archivo"; color: var(--jz-text-2); margin: 0 0 12px; max-width: 980px; }
+.dk .grid { display: grid; grid-template-columns: 74px repeat(9, var(--cw)); gap: 8px; align-items: center; }
+.dk .ch { font: 700 12px/14px "Archivo"; color: var(--jz-text-3); text-align: center; }
+.dk .rh { font: 700 12px/14px "Archivo"; color: var(--jz-text-3); text-align: right; padding-right: 4px; }
+.dk .tc { width: var(--cw); height: var(--ch); }
+.dk .tc.ez { box-shadow: 0 0 0 2.5px var(--jz-gold), inset 0 1px 0 rgb(255 255 255 / 0.4), 0 6px 12px rgb(0 0 0 / 0.5); }
+.dock .sl .cnt { position: absolute; right: -6px; bottom: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--jz-gold); color: var(--jz-on-gold); font: 900 12px/18px "Archivo"; font-style: normal; text-align: center; }

@@ -13,6 +13,7 @@ import { LETTERWHEEL_LEVELS, LETTERWHEEL_LEVEL_ABOUT } from "./letterwheel";
 import { STRIKEOUT_LEVELS, STRIKEOUT_LEVEL_ABOUT } from "./strikeout";
 import { CODEWORD_LEVELS, CODEWORD_LEVEL_ABOUT } from "./codeword";
 import { SWAPWORD_LEVELS, SWAPWORD_LEVEL_ABOUT } from "./swapword";
+import { WORDTHIEF_LEVELS, WORDTHIEF_LEVEL_ABOUT } from "./wordthief";
 
 export const WORD_LEVELS: Readonly<Record<string, GameLevels>> = {
   ...(WORDSMITH_LEVELS ? { wordsmith: WORDSMITH_LEVELS } : {}),
@@ -24,6 +25,7 @@ export const WORD_LEVELS: Readonly<Record<string, GameLevels>> = {
   ...(STRIKEOUT_LEVELS ? { strikeout: STRIKEOUT_LEVELS } : {}),
   ...(CODEWORD_LEVELS ? { codeword: CODEWORD_LEVELS } : {}),
   ...(SWAPWORD_LEVELS ? { swapword: SWAPWORD_LEVELS } : {}),
+  ...(WORDTHIEF_LEVELS ? { wordthief: WORDTHIEF_LEVELS } : {}),
 };
 
 /** Each Word game's one line per level beyond Normal (the game page, the round intro and the help). */
@@ -37,4 +39,5 @@ export const WORD_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<Le
   strikeout: STRIKEOUT_LEVEL_ABOUT,
   codeword: CODEWORD_LEVEL_ABOUT,
   swapword: SWAPWORD_LEVEL_ABOUT,
+  wordthief: WORDTHIEF_LEVEL_ABOUT,
 };

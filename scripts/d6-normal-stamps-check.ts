@@ -86,9 +86,9 @@ console.log("1. Five Hands fiveHandsRev 4: 200 at 112 hand points");
 
 console.log("2. Cue Ball poolRev 5: Speed from the fifth pot");
 {
-  ok(POOL_REV === 5 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: rooms deal poolRev 5, Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");
+  ok(POOL_REV === 7 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: poolRev 5 (rooms deal poolRev 7 since 19 Dec 2026), Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");
   for (let n = 0; n < 8; n++) {
-    const p = deal("pool", n);
+    const p = pinned("poolPreZones", () => deal("pool", n));
     ok(p.poolRev === 5 && POOL_BANK_V3.includes(p.seed), `pool: Normal deal ${n} is poolRev 5 from the poolRev 3 bank`);
   }
   ok(pinned("poolPreFifth", () => deal("pool", 0).poolRev) === 4, "pool: the era pin poolPreFifth deals poolRev 4");
@@ -145,10 +145,11 @@ console.log("2. Cue Ball poolRev 5: Speed from the fifth pot");
 
 console.log("3. Tilt tiltRev 13: Normal deals three mazes");
 {
-  ok(TILT_REV_THREE === 13 && TILT_T_MAZES === 3 && TILT_T_SPEED_FULL_S === 55 && LIVE_BANDS.tilt.rev === 13, "tilt: rooms deal tiltRev 13 (three mazes, speed full by 55 s); LIVE_BANDS lists it");
+  // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14; its pin tiltPreLean deals tiltRev 13 as before).
+  ok(TILT_REV_THREE === 13 && TILT_T_MAZES === 3 && TILT_T_SPEED_FULL_S === 55 && LIVE_BANDS.tilt.rev === 14, "tilt: tiltRev 13 has three mazes, speed full by 55 s; LIVE_BANDS lists the dealt tiltRev 14");
   for (let n = 0; n < 8; n++) {
-    const p = deal("tilt", n);
-    ok(p.tiltRev === 13 && TILT_DEAL_V13.includes(p.seed) && !("level" in p), `tilt: Normal deal ${n} is tiltRev 13 from TILT_DEAL_V13`);
+    const p = pinned("tiltPreLean", () => deal("tilt", n));
+    ok(p.tiltRev === 13 && TILT_DEAL_V13.includes(p.seed) && !("level" in p), `tilt: under tiltPreLean, Normal deal ${n} is tiltRev 13 from TILT_DEAL_V13`);
   }
   const old = pinned("tiltPreThree", () => deal("tilt", 0));
   ok(old.tiltRev === TILT_REV_BIG && TILT_DEAL_V12.includes(old.seed), "tilt: the era pin tiltPreThree deals tiltRev 12 from TILT_DEAL_V12");

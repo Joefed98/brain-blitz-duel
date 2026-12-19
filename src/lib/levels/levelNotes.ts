@@ -6,10 +6,20 @@
 import { NORMAL, type Level } from "./levels";
 
 export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
+  puckrush: {
+    easy: "Easy: a wider goal and a slower keeper that reacts later, more spin on every flick, and 8 goals to score.",
+    hard: "Hard: a narrower goal, a quicker keeper with more reach, and a pillar in front of the goal.",
+    expert: "Expert: the narrowest goal and the quickest keeper, two pillars, a bar sliding across the middle, and 12 goals to score.",
+  },
+  vertigo: {
+    easy: "Easy: a wide, slower course with gentle turns, few weak tiles and no sliding platforms.",
+    hard: "Hard: a narrower, quicker course with sharper turns, two sliding platforms and tiles in a turn.",
+    expert: "Expert: the narrowest and quickest course, the sharpest turns, the most weak tiles and the longest gap.",
+  },
   curling: {
-    easy: "Easy: two red stones, further from the button; the stone’s whole path is shown, and the stones score more easily.",
-    hard: "Hard: four red stones, closer to the button.",
-    expert: "Expert: five red stones close to the button, with no HOUSE zone on the power bar and no aim line.",
+    easy: "Easy: three red stones, one in the house and two thrown, further from the button; the stone’s whole path is shown, and the stones score more easily.",
+    hard: "Hard: five red stones, two in the house and three thrown, closer to the button.",
+    expert: "Expert: six red stones, two in the house and four thrown, the closest, with no HOUSE zone on the power bar and no aim line.",
   },
   racing: {
     easy: "Easy: a wider track, a lower par pace, the gravel keeps 80 % of your speed, and braking points are painted before each sharp corner.",

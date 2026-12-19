@@ -31,7 +31,13 @@ const MOVE_TICKS = 9;
 
 type Witness = Record<string, { shots: [number, number, number, number, number][]; holed: number }>;
 let witness: Witness | null = null;
-function witnessOf(): Witness {
+let witnessV5: Witness | null = null;
+/** The bank's witness routes: golfRev 3's, or golfRev 5's own (its holes carry pads and cuts). */
+function witnessOf(rev = 3): Witness {
+  if (rev >= 5) {
+    witnessV5 ??= JSON.parse(readFileSync(new URL("../../fixtures/minigolf-holes-witness-v5.json", import.meta.url), "utf8")) as Witness;
+    return witnessV5;
+  }
   witness ??= JSON.parse(readFileSync(new URL("../../fixtures/minigolf-holes-witness.json", import.meta.url), "utf8")) as Witness;
   return witness;
 }
@@ -49,7 +55,7 @@ export const botV3: SkillBot = ({ game, seed, human }) => {
     const h = s.course[s.hole]!;
     const id = h.holeId ?? -1;
     const key = `${id}:${level}`;
-    const w = witnessOf()[key];
+    const w = witnessOf(s.rev)[key];
     if (!w) return null;
     const [k, a, b, c, wait] = w.shots[0]!;
     const P = millPeriodOf(h);

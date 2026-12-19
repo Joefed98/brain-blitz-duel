@@ -103,13 +103,21 @@ export const ORBIT_REV_LOST = 17;
  * (orbitStartForPuzzle, from the puzzle's seed); the shared step adds the extra (orbitRev3.ts).
  */
 export const ORBIT_REV_OC = 18;
+/**
+ * orbitRev 19 (the Action redesign build, 18 Dec 2026; the signed Action gallery #712: "no SET CHECKPOINT";
+ * docs/arcade-standard/orbit.md "orbitRev 19"): orbitRev 18's play exactly at every level, on the same courses, seeds
+ * and Overcharge window, except that SET CHECKPOINT is gone: its input is never honoured (`noCp`), so on Normal and Hard
+ * every slip takes grace's 3 s hold at the planet the flight left, as Expert's always did. Easy keeps its automatic
+ * checkpoints (they never had a button). Parts, lines and maxima are orbitRev 18's.
+ */
+export const ORBIT_REV_CHASE = 19;
 /** orbitRev 16's body size, % of orbitRev 15's (the sun's too). */
 export const ORBIT_BIG_PCT = 140;
 /** orbitRev 16: the space kept between a body and its own orbit path: the rocket's radius (10 px) and 3 px. */
 export const ORBIT_BIG_AIR = 13 * FP;
 /** The expansion's features and view: orbitRev 12, its score-only successor 13, the fuel revision 14, grace 15, the bigger planets 16 and the lost flight 17 (display, layout). */
 export function orbitXpRev(rev: number | null | undefined): boolean {
-  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC;
+  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC || rev === ORBIT_REV_CHASE;
 }
 const FLIGHT_MAX = 150;
 export const ORBIT_FLIGHT_MAX = FLIGHT_MAX;
@@ -638,8 +646,9 @@ export function orbitCanSetCheckpoint(state: OrbitState): boolean {
   // orbitRev 6: not while flying in from a black hole (rev-3 states only; older states have no warp).
   const warp = (state as { warp?: number }).warp ?? 0;
   // Levels: Easy sets its checkpoints itself and Expert has none (orbitRev3.ts orbitLevelFields): no SET CHECKPOINT.
-  const lv = state as { cpAuto?: number; cpNone?: number };
-  if (lv.cpAuto || lv.cpNone) return false;
+  // orbitRev 19 (noCp): no SET CHECKPOINT at any level (only ever on rev-3 states, so the rev 1/2 step is unchanged).
+  const lv = state as { cpAuto?: number; cpNone?: number; noCp?: number };
+  if (lv.cpAuto || lv.cpNone || lv.noCp) return false;
   return state.ended === 0 && state.flying === 0 && warp === 0 && state.checkpoint < 0 && state.respawns > 0;
 }
 
@@ -828,6 +837,9 @@ export function orbitCheckpoint(state: OrbitState): OrbitCheckpoint {
   // orbitRev 18 (Overcharge, stage 12 O3): the window and its extra, last (earlier states never carry `oc`).
   const oc = state as { oc?: { from: number }; ocExtra?: number };
   if (oc.oc) values.push(oc.oc.from, oc.ocExtra ?? 0);
+  // orbitRev 19 (no SET CHECKPOINT): its marker, last (earlier states never carry `noCp`).
+  const nocp = state as { noCp?: number };
+  if (nocp.noCp) values.push(nocp.noCp);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;

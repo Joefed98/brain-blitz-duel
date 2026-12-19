@@ -25,6 +25,8 @@ import { hoverGameFor } from "@/lib/arcade/hover";
 import { skylineGameFor } from "@/lib/arcade/skyline";
 import { binTossGameFor } from "@/lib/arcade/binToss";
 import { bullseyeGame, bullseyeInitFor } from "@/lib/arcade/bullseye";
+import { SWERVE_REV_COMEBACK, svLevelOf, swerveGame2 } from "@/lib/arcade/swerve2";
+import { BULLSEYE_REV_COMEBACK, flightGame, fpLevelOf } from "@/lib/arcade/flight10";
 import { matchupGameFor } from "@/lib/arcade/matchup";
 import { breakerGameFor } from "@/lib/arcade/breaker";
 import { pinballGameForAny } from "@/lib/arcade/pinball4";
@@ -38,6 +40,7 @@ import { racingGameFor, racingLevelOf } from "@/lib/arcade/racing";
 import { freecellGameAt } from "@/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 import { tripeaksGameAt } from "@/lib/arcade/cards/tripeaks";
+import { rummyGameAt } from "@/lib/arcade/cards/rummy";
 import { pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
 import { fiveHandsGameAt } from "@/lib/arcade/cards/fiveHands";
 import { ninjaGameFor } from "@/lib/arcade/ricochetNinja";
@@ -45,6 +48,7 @@ import { ricoGame } from "@/lib/arcade/ricochet";
 import { isNinjaRev } from "@/lib/duel/ricochet";
 import { pyramidGameAt } from "@/lib/arcade/cards/pyramid";
 import { golfSolGameFor } from "@/lib/arcade/cards/golfSol";
+import { nightshiftGameFor } from "@/lib/arcade/nightshift";
 import { mugginsGameFor } from "@/lib/arcade/cards/muggins";
 import { minigolfGameFor } from "@/lib/arcade/minigolf";
 import { minigolfCourseOf } from "@/lib/duel/minigolf";
@@ -52,6 +56,8 @@ import { poolGameFor } from "@/lib/arcade/pool";
 import { curlingGameFor } from "@/lib/arcade/curling";
 import { blockfallGameFor } from "@/lib/arcade/blockfall";
 import { alleyRollGameFor } from "@/lib/arcade/alleyroll";
+import { puckRushGameFor } from "@/lib/arcade/puckrush";
+import { vertigoGameFor } from "@/lib/arcade/vertigo";
 import { rallyGameFor } from "@/lib/arcade/rally";
 import { sliceGameFor } from "@/lib/arcade/slice";
 import { bubbleGameFor } from "@/lib/arcade/bubble";
@@ -191,11 +197,12 @@ function orbitSource(p: PuzzleData): GameSource {
 }
 
 /** One entry per replayable type: the arcade games plus Letterfall, Tenfall, Bonk, Pull! and Mixed Signals. */
-const SOURCES: Record<string, (p: PuzzleData) => GameSource> = {
+const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   hover: (p) => ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   skyline: (p) => ({ game: skylineGameFor(rev(p, "skylineRev"), puzzleLevel(p)) as AnyGame, taps: true }),
-  bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev")) as AnyGame }),
-  bullseye: (p) => ({
+  bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p)) as AnyGame }),
+  // bullRev 10 (Flightpath's comeback): the archery sim at the deal's level; older revs the darts stall.
+  bullseye: (p) => (rev(p, "bullRev") ?? 0) >= BULLSEYE_REV_COMEBACK ? { game: flightGame(fpLevelOf(puzzleLevel(p))) as AnyGame } : ({
     game: bullseyeGame as AnyGame,
     init: () =>
       bullseyeInitFor(
@@ -222,10 +229,14 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource> = {
   ricochet: (p) => (isNinjaRev(rev(p, "ricoRev")) ? { game: ninjaGameFor(rev(p, "ricoRev"), puzzleLevel(p)) as AnyGame } : { game: ricoGame as AnyGame, taps: true }),
   pyramid: (p) => ({ game: pyramidGameAt(rev(p, "pyramidRev"), levelOfPuzzle(p)) as AnyGame }),
   golfsol: (p) => ({ game: golfSolGameFor(rev(p, "golfSolRev")) as AnyGame }),
+  rummy: (p) => ({ game: rummyGameAt(levelOfPuzzle(p)) as AnyGame }),
+  nightshift: (p) => ({ game: nightshiftGameFor(levelOfPuzzle(p)) as AnyGame }),
   muggins: (p) => ({ game: mugginsGameFor(rev(p, "mugginsRev")) as AnyGame }),
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),
   blockfall: (p) => ({ game: blockfallGameFor(rev(p, "blockfallRev"), puzzleLevel(p)) as AnyGame }),
-  alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev")) as AnyGame }),
+  puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p)) as AnyGame }),
+  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p)) as AnyGame }),
+  alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev"), puzzleLevel(p)) as AnyGame }),
   pool: (p) => ({ game: poolGameFor(rev(p, "poolRev"), undefined, (p as { level?: unknown }).level) as AnyGame }),
   minigolf: (p) => ({ game: minigolfGameFor(p.type === "minigolf" ? p.pars : undefined, p.type === "minigolf" ? p.golfRev : undefined, p.type === "minigolf" ? minigolfCourseOf(p) : {}) as AnyGame }),
   rally: (p) => ({ game: rallyGameFor(rev(p, "rallyRev"), puzzleLevel(p)) as AnyGame }),
@@ -259,6 +270,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource> = {
   }),
   wordfall: (p) => ({ game: wordfallGameFor(rev(p, "wordfallRev")) as AnyGame, needsDict: true }),
   stroop: (p) => ({ game: colourClashGameFor(clashVariantOf(p as never)) as AnyGame }),
+  // Swerve's comeback (swerveRev 2) replays on its engine; the unstamped lane runner has no engine replay.
+  swerve: (p) => ((rev(p, "swerveRev") ?? 0) >= SWERVE_REV_COMEBACK ? { game: swerveGame2(svLevelOf(puzzleLevel(p)), rev(p, "swerveRev")) as AnyGame } : null),
 };
 
 /** Types a stored round can be replayed for. */

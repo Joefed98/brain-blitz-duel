@@ -95,7 +95,10 @@ export function orbitRendererPathOffset(p: Planet, phase: number): { u: number; 
   return { u: Math.trunc((p.ring * icos(phase)) / TRIG_ONE), v: Math.trunc((p.ring * isin(phase)) / TRIG_ONE) };
 }
 
-/** Seeded look: hashed from the planet's seeded position, identical for everyone. */
+/** Seeded look: hashed from the planet's seeded position, identical for everyone (the 3D view wears the same). */
+export function orbitPlanetLook(p: Planet, i: number, lobe: number) {
+  return planetLook(p, i, lobe);
+}
 function planetLook(p: Planet, i: number, lobe: number) {
   let h = Math.imul((p.x | 0) ^ Math.imul(p.y | 0, 0x9e3779b1) ^ (i * 977 + lobe * 131), 0x85ebca6b) >>> 0;
   h ^= h >>> 13;
@@ -908,7 +911,7 @@ function drawOrbitEndPlaque(ctx: CanvasRenderingContext2D, state: OrbitRev3State
 }
 
 /** orbitRev 15: the hold after an automatic respawn: what happened, then a whole-second countdown, over the view. */
-function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: number, h: number): void {
+export function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: number, h: number): void {
   const left = state.hold ?? 0;
   const secs = Math.ceil(left / 60);
   const cause = orbitSlipCause(state);
@@ -1900,7 +1903,18 @@ const endedDry = (state: OrbitRev3State) => state.fuel !== undefined && state.en
 /** The stage's submit hold (display only): a run that ended dry holds for the sputter, a finished run on the expansion's
  * view (orbitRev 12+, where the sun's bloom is drawn) for the sun moment (ORBIT_SUN_HOLD_MS), so each plays before the
  * reveal; the finished run is the draft meanwhile. */
+/**
+ * orbitRev 19's end hold (the Action redesign build, 18 Dec 2026; display only): the signed gallery's win and loss
+ * moments run 2.6 s before the reveal, in 3D and on the 2D fallback alike.
+ */
+export const ORBIT_CHASE_HOLD_MS = 2600;
+
 export function orbitEndHoldMs(state: OrbitRev3State): number {
+  if (state.noCp === 1) return Math.max(ORBIT_CHASE_HOLD_MS, orbitEndHoldOf(state));
+  return orbitEndHoldOf(state);
+}
+
+function orbitEndHoldOf(state: OrbitRev3State): number {
   if (endedDry(state)) return ORBIT_SPUTTER_MS;
   if (orbitEndedInHold(state)) return Math.max(ORBIT_HOLD_END_MS, finishPlaqueHoldMs("orbit3"));
   return state.xp && state.finished ? ORBIT_SUN_HOLD_MS : 0;

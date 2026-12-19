@@ -27,9 +27,28 @@ import { ROOF_GOLD, ROOF_LANES, ROOF_LOW, ROOF_WALL, drawRoofObstacle, drawRoofR
 import { STD_DOT, STD_DOT_R, STD_GOLD } from "@/lib/arcade/steady";
 import { SWERVE_LANE_X, swerveGame, type SwerveState } from "@/lib/arcade/swerve";
 
+import { drawStorm } from "@/lib/arcade/storm.renderer";
+import { stormGameFor, type StormState } from "@/lib/arcade/storm";
+import { drawChargebank } from "@/lib/arcade/chargebank.renderer";
+import { chargebankGameFor, type CbState } from "@/lib/arcade/chargebank";
+import { chargebankOracleEvents } from "../../chargebank-oracle";
+import { drawCircuit } from "@/lib/arcade/circuit.renderer";
+import { circuitGameFor, type CtState } from "@/lib/arcade/circuit";
+import { ctOracleInput } from "../../circuit-oracle";
+import { drawDivide, divideLayout, divideToScreen } from "@/lib/arcade/divide.renderer";
+import { divideGameFor, DIVIDE_INPUT, type DivideState } from "@/lib/arcade/divide";
+
 import { at, canvasScene, noText, type SceneSet } from "./scene";
+import { VG_RUN } from "@/lib/arcade/vertigo";
+import { drawVertigoWorld, vgStill } from "@/lib/arcade/vertigo.renderer";
+import { TILE, at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
+
+/** The Divide's tile: a Great bot's opening on the first Normal deal seed (its turns, [tick, heading]), stilled mid-claim. */
+const DIVIDE_TILE_SEED = 1477813776;
+const DIVIDE_TILE_TURNS: readonly (readonly [number, number])[] = [[1, 1], [7, 4], [13, 5], [21, 1], [69, 2], [117, 3], [124, 2], [178, 1], [190, 5], [194, 4], [236, 1], [320, 2], [362, 1], [368, 5], [387, 4], [447, 1], [507, 2], [555, 1], [639, 4], [645, 5], [650, 3], [692, 4], [776, 1], [818, 2], [830, 5], [846, 3], [870, 2]];
+const DIVIDE_TILE_TICK = 404;
 
 /** A slice food's cached stamp (the game's own sprite, shading included), drawn as a disc of radius r at (x, y). */
 function food(c: Ctx, k: number, kind: "bagel" | "cabbage" | "onion" | "meat" | "bread" | "melon" | "orange" | "apple", x: number, y: number, r: number, cut = false): void {
@@ -41,6 +60,9 @@ function food(c: Ctx, k: number, kind: "bagel" | "cabbage" | "onion" | "meat" | 
 function sceneHero(scale: number, k: number): HeroPose {
   return Object.assign(heroPose(), { headR: 3.4, stick: 2.4, scale: 1, detailScale: scale * k });
 }
+
+/** The Storm's tile: the tick its still is taken at. */
+const STORM_TILE_TICK = 740;
 
 export const ARCADE2_SCENES: SceneSet = {
   // Slice (sliceRev 12's food, 3 Nov 2026): the blade's silver swipe through a watermelon (its two halves parting on the
@@ -609,5 +631,66 @@ export const ARCADE2_SCENES: SceneSet = {
       const me = roofProject(1, 0);
       drawRoofRunner(c, me.x, me.y - 22, 26, false, 0, true, 0);
     });
+  }),
+  // The Storm (Joulz, 18 Dec 2026): the game's own art on a real, still moment (a deal seed run with no input to a fixed
+  // tick): the storm plain under the front, a threat striking near the spark. No HUD or juice words (noText), cropped
+  // to a square round the spark.
+  storm: canvasScene((c) => {
+    const game = stormGameFor("normal");
+    let s: StormState = game.init(301794028);
+    while (s.tick < STORM_TILE_TICK && !game.isOver(s)) s = game.step(s, null);
+    const sx = s.px / 256;
+    const sy = s.py / 256;
+    const side = 250;
+    const x0 = Math.max(0, Math.min(390 - side, sx - side / 2));
+    const y0 = Math.max(110, Math.min(780 - side, sy - side * 0.55));
+    noText(c, () => at(c, -x0 * (104 / side), -y0 * (104 / side), 104 / side, () => drawStorm(c, s, { width: 390, height: 780 })));
+  }),
+  // Charge & Bank (Joulz, 18 Dec 2026): the game's own art on a real moment (a dealt seed played by the oracle to a fixed
+  // tick): the CHARGE meter full of gold beside the BANK stack, a warning lit. No figures or words (noText), cropped square.
+  chargebank: canvasScene((c) => {
+    const game = chargebankGameFor("normal");
+    const events = chargebankOracleEvents(301794028, "normal");
+    let s: CbState = game.init(301794028);
+    while (s.tick < 1500 && !game.isOver(s)) s = game.step(s, events.find((e) => e.t === s.tick + 1) ?? null);
+    const side = 470;
+    noText(c, () => at(c, 0, -90 * (104 / side), 104 / side, () => drawChargebank(c, s, { width: 390, height: 720 })));
+  }),
+  // Circuit Duel (Joulz, 18 Dec 2026): the game's own art on a real moment (a dealt seed played by the oracle to a fixed
+  // tick): copper tiles on their panels, the live path lit gold. No HUD or juice words (noText), cropped square.
+  circuit: canvasScene((c) => {
+    const game = circuitGameFor("normal");
+    let s: CtState = game.init(301794028);
+    while (s.tick < 1200 && !game.isOver(s)) s = game.step(s, ctOracleInput(s));
+    const side = 250;
+    noText(c, () => at(c, -40 * (104 / side), -70 * (104 / side), 104 / side, () => drawCircuit(c, s, { width: 390, height: 640 })));
+  }),
+  // Vertigo (Dec 2026): the chase camera behind the Dart on the floating course at dusk, a turn and gems ahead.
+  vertigo: canvasScene((c) => {
+    const s = { ...vgStill(1, "normal", 420), phase: VG_RUN };
+    const k = 0.92;
+    c.save();
+    c.scale(TILE / (390 * k), TILE / (390 * k));
+    c.translate(-(195 - 195 * k), -(455 - 195 * k));
+    noText(c, () => drawVertigoWorld(c, s, { width: 390, height: 730 }, null));
+    c.restore();
+  }),
+  // The Divide (Joulz, 19 Dec 2026): the game's own art on a real, still moment (a bot's opening on a dealt seed, stilled
+  // as its first big loop's molten claim front sweeps the land): glass tiles, the gold slab and the spark. No HUD or
+  // juice words (noText), cropped to a square round the claim.
+  divide: canvasScene((c) => {
+    const game = divideGameFor("normal");
+    const turns = new Map(DIVIDE_TILE_TURNS.map(([t, a]) => [t, a]));
+    let s: DivideState = game.init(DIVIDE_TILE_SEED);
+    while (s.tick < DIVIDE_TILE_TICK && !game.isOver(s)) {
+      const a = turns.get(s.tick + 1);
+      s = game.step(s, a ? { t: s.tick + 1, k: DIVIDE_INPUT, a, b: 0, c: 0, d: 0 } : null);
+    }
+    const size = { width: 390, height: 663 };
+    const [sx, sy] = divideToScreen(divideLayout(size), s.px, s.py);
+    const side = 240;
+    const x0 = Math.max(0, Math.min(size.width - side, sx - side / 2));
+    const y0 = Math.max(96, Math.min(size.height - side, sy - side * 0.5));
+    noText(c, () => at(c, -x0 * (104 / side), -y0 * (104 / side), 104 / side, () => drawDivide(c, s, size)));
   }),
 };

@@ -1,6 +1,33 @@
 import type { BtCourse } from "@/lib/arcade/ballTrack";
 import type { OrbitExtrasRow, OrbitHoleRow, OrbitRev3CompactPlanet } from "@/lib/arcade/orbitRev3";
 import type { RemovedPuzzleType } from "./removedGames";
+import type { QueensPuzzleData } from "./queens";
+import type { CommonGroundPuzzleData } from "./commonGround";
+
+export type { QueensPuzzleData, CommonGroundPuzzleData };
+import type { CupsPuzzleData } from "./cups";
+
+export type { CupsPuzzleData };
+import type { SnapPuzzleData } from "./snap";
+import type { TrioPuzzleData } from "./trio";
+import type { WordThiefPuzzleData } from "./wordThief";
+import type { SprintPuzzleData } from "./sprint";
+export type { SprintPuzzleData } from "./sprint";
+import type { Level } from "@/lib/levels/levels";
+import type { RoundTripPuzzleData } from "./roundTrip";
+
+export type { RoundTripPuzzleData };
+import type { TrueColoursPuzzleData } from "./trueColours";
+
+export type { TrueColoursPuzzleData };
+import type { LandingPuzzleData } from "./landing";
+
+export type { LandingPuzzleData };
+import type { CodebreakerPuzzleData } from "./codebreaker";
+import type { BlueprintPuzzleData } from "./blueprint";
+import type { UntanglePuzzleData } from "./untangle";
+
+export type { CodebreakerPuzzleData, BlueprintPuzzleData, UntanglePuzzleData };
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -78,8 +105,11 @@ export type PuzzleType =
   | "dig"
   | "letterwheel"
   | "strikeout"
+  | "snap"
+  | "trio"
   | "codeword"
   | "swapword"
+  | "wordthief"
   | "snip"
   | "measure"
   | "checkout"
@@ -102,10 +132,33 @@ export type PuzzleType =
   | "curling"
   | "blockfall"
   | "alleyroll"
+  | "puckrush"
+  | "vertigo"
   | "fences"
   | "fillomino"
   | "bridges"
-  | "kakuro";
+  | "kakuro"
+  | "queens"
+  | "commonground"
+  | "cups"
+  | "rummy"
+  | "nightshift"
+  | "sprint"
+  | "downhill"
+  | "slipstream"
+  | "storm"
+  | "chargebank"
+  | "circuit"
+  | "roundtrip"
+  | "truecolours"
+  | "landing"
+  | "codebreaker"
+  | "codebreaker"
+  | "blueprint"
+  | "untangle"
+  | "goldrush"
+  | "touchdown"
+  | "divide";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -438,6 +491,13 @@ export interface NumberHuntPuzzleData {
   ascendRev?: number;
 }
 
+// Rummy Rush (Dec 2026, rummyRev 1): its stored puzzle lives beside its replay.
+import type { RummyPuzzleData } from "./rummy";
+export type { RummyPuzzleData };
+// Night Shift (Dec 2026, shiftRev 1): its stored puzzle lives beside its replay.
+import type { NightshiftPuzzleData } from "./nightshift";
+export type { NightshiftPuzzleData };
+
 export type PuzzleData =
   | WordsmithPuzzleData
   | TargetNumberPuzzleData
@@ -492,6 +552,8 @@ export type PuzzleData =
   | BeatPuzzleData
   | WhackPuzzleData
   | TenDropPuzzleData
+  | SnapPuzzleData
+  | TrioPuzzleData
   | ClayShootPuzzleData
   | WordfallPuzzleData
   | TentsPuzzleData
@@ -507,12 +569,23 @@ export type PuzzleData =
   | FillominoPuzzleData
   | BridgesPuzzleData
   | KakuroPuzzleData
+  | QueensPuzzleData
+  | CommonGroundPuzzleData
+  | CupsPuzzleData
+  | SprintPuzzleData
+  | RoundTripPuzzleData
+  | TrueColoursPuzzleData
+  | LandingPuzzleData
+  | CodebreakerPuzzleData
+  | BlueprintPuzzleData
+  | UntanglePuzzleData
   | DigPuzzleData
   | WordSearchPuzzleData
   | LetterWheelPuzzleData
   | StrikeoutPuzzleData
   | CodewordPuzzleData
   | SwapwordPuzzleData
+  | WordThiefPuzzleData
   | WavefrontPuzzleData
   | BastionPuzzleData
   | RooftopPuzzleData
@@ -542,7 +615,19 @@ export type PuzzleData =
   | PoolPuzzleData
   | CurlingPuzzleData
   | BlockfallPuzzleData
-  | AlleyRollPuzzleData;
+  | AlleyRollPuzzleData
+  | RummyPuzzleData
+  | NightshiftPuzzleData
+  | DownhillPuzzleData
+  | SlipstreamPuzzleData
+  | StormPuzzleData
+  | ChargebankPuzzleData
+  | CircuitPuzzleData
+  | PuckRushPuzzleData
+  | VertigoPuzzleData
+  | GoldrushPuzzleData
+  | TouchdownPuzzleData
+  | DividePuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -2222,6 +2307,11 @@ export interface RingsPuzzleData {
   minMoves?: number;
   /** Server-side only: one minimum-length turn order. */
   solution?: number[];
+  /**
+   * ringsRev 5 (the gear train, comebacks build 2, 18 Dec 2026; ringsGear.ts): each ring's dealt position (0 = its jewel
+   * on its mark). The train is the deal's `level`'s; `pattern` and `segments` are unused (0 and []).
+   */
+  start?: number[];
 }
 
 /* ================================= Hover ================================ */
@@ -2251,6 +2341,10 @@ export interface SwervePuzzleData {
   type: "swerve";
   /** Drives every row of the course — identical for everyone in the room. */
   seed: number;
+  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); absent = the five-lane runner. */
+  swerveRev?: number;
+  /** The level the comeback's field was dealt at (absent = Normal). */
+  level?: "easy" | "hard" | "expert";
 }
 
 export interface SkylinePuzzleData {
@@ -2271,8 +2365,13 @@ export interface BinTossPuzzleData {
   type: "bintoss";
   /** Drives the wind on all ten throws — identical for everyone in the room. */
   seed: number;
-  /** 2 = smaller bucket (85 % opening); 3 = that bucket plus bonus hoops, spinners and wind scaled to it. Absent on rounds stored before rev 2. */
+  /**
+   * 2 = smaller bucket (85 % opening); 3 = that bucket plus bonus hoops, spinners and wind scaled to it. Absent on rounds
+   * stored before rev 2. 10 = Swish's comeback (18 Dec 2026): trick shots off items, called shots and levels.
+   */
   binRev?: number;
+  /** binRev 10 off Normal: the deal's level (the deal stamps it; the sim's set-ups read it). */
+  level?: "easy" | "hard" | "expert";
 }
 
 export interface BullseyePuzzleData {
@@ -2281,8 +2380,12 @@ export interface BullseyePuzzleData {
   seed: number;
   /** Persisted with the round so every player and the server use the same winds. */
   winds: number[];
-  /** 2 = inner bull and drifting balloons; 3 = rev 2 on the score bands; 4 = value balloons across the board (Tuning B). Absent on rounds stored before rev 2. */
+  /** 2 = inner bull and drifting balloons; 3 = rev 2 on the score bands; 4 = value balloons across the board (Tuning B). Absent on rounds stored before rev 2. 10 = the comeback (archery, 18 Dec 2026): `winds` is empty and the sim deals its own from the seed and level. */
   bullRev?: number;
+  /** bullRev 10: the level the round was dealt at (absent on Normal and on every older round). */
+  level?: "easy" | "hard" | "expert";
+  /** bullRev 10: the round's own clock (60 s of arrows and the slack; older rounds keep the definition's 45 s). */
+  timeLimitMs?: number;
 }
 
 /* ================================ Matchup ================================ */
@@ -2469,6 +2572,14 @@ export const MUGGINS_TIME_MS = 93_000;
  * blockfallRev 1 rounds end at 60 s (Gemstone's precedent: the definition's clock is the live stamp's).
  */
 export const BLOCKFALL_TIME_MS = 93_000;
+/** The Storm's round clock: the 90 s run + 3 s (stormRev 1). */
+export const STORM_TIME_MS = 93_000;
+/** Charge & Bank's round clock: the 60 s run + 3 s (bankRev 1). */
+export const CHARGEBANK_TIME_MS = 63_000;
+/** Circuit Duel's round clock: the 75 s run + 3 s (circuitRev 1). */
+export const CIRCUIT_TIME_MS = 78_000;
+/** The Divide's round clock: the 60 s run + 3 s (divideRev 1). */
+export const DIVIDE_TIME_MS = 63_000;
 /** Ringer (Alley Roll): nine balls or 60 seconds, plus three of slack. */
 export const ALLEYROLL_TIME_MS = 63_000;
 
@@ -2484,8 +2595,75 @@ export interface AlleyRollPuzzleData {
   type: "alleyroll";
   /** The run's seed (the lane is the same for every seed; from alleyRollRev 2 it sets the gold cup's path). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup). */
+  /**
+   * Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup;
+   * 3 = Ringer's comeback, 18 Dec 2026: spin, speed lanes, the turning ring of cups with a called cup, banks and levels).
+   */
   alleyRollRev?: number;
+  /** alleyRollRev 3 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
+  level?: "easy" | "hard" | "expert";
+}
+
+/** The Storm (Joulz, Dec 2026; docs/arcade-standard/storm.md): a seed from the level's proved deal (stormDeal.server.ts). */
+export interface StormPuzzleData {
+  type: "storm";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  stormRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
+}
+/** Charge & Bank (Joulz, Dec 2026; docs/arcade-standard/chargebank.md): a seed from the level's proved deal. */
+export interface ChargebankPuzzleData {
+  type: "chargebank";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  bankRev: 1;
+  /** Absent at Normal (every Normal deal carries no level). */
+  level?: Level;
+}
+/** Circuit Duel (Joulz, Dec 2026; docs/arcade-standard/circuit.md): a seed from the level's proved deal. */
+export interface CircuitPuzzleData {
+  type: "circuit";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  circuitRev: 1;
+  /** Absent: Normal. */
+  level?: Level;
+}
+/** Puck Rush: a 60-second run (it ends early on the level's goal target), plus three of slack. */
+export const PUCKRUSH_TIME_MS = 63_000;
+
+export interface PuckRushPuzzleData {
+  type: "puckrush";
+  /** The run's seed: every serve's spot, the keeper's pace and lag, the bar's period (each serve proved winnable). */
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Read beaten 40, Speed 25, Accuracy 15). */
+  puckRev?: number;
+  /** The level it was dealt at (none: Normal); the sim plays this level's table (src/lib/arcade/puckrush.ts PR_LEVELS). */
+  level?: "easy" | "hard" | "expert";
+}
+/** Vertigo: a run of about 30 s (at most 45; it ends at the gate or over the edge), plus three of slack. */
+export const VERTIGO_TIME_MS = 48_000;
+
+export interface VertigoPuzzleData {
+  type: "vertigo";
+  /** The run's seed: the course's pieces, turns, weak tiles, platform timing, strips and gems (each course proved). */
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40). */
+  vertigoRev?: number;
+  /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
+  level?: "easy" | "hard" | "expert";
+}
+
+/** The Divide (Joulz, Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal (divideDeal.server.ts). */
+export interface DividePuzzleData {
+  type: "divide";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  divideRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
 }
 
 export interface FreecellPuzzleData {
@@ -3100,7 +3278,37 @@ export interface DigPuzzleData {
   intended?: string;
 }
 
-export interface BallTrackPuzzleData {
+/**
+ * Ball Tracker: the arcade marble run (btRev 1 to 10, `course`) or, from btRev 11 (comebacks build 2, 18 Dec 2026), the
+ * Logic puzzle (ballTrackLogic.ts: `colours`, `start`, `par`). Tell them apart with `btlDealOf` or `"course" in p`.
+ */
+export type BallTrackPuzzleData = BallTrackArcadePuzzleData | BallTrackLogicPuzzleData;
+
+/** Ball Tracker as a Logic puzzle (btRev 11). */
+export interface BallTrackLogicPuzzleData {
+  type: "balltrack";
+  btRev: number;
+  /** Always 1 (the deal is the stored puzzle). */
+  seed: number;
+  /** Each marble's cup, in drop order. */
+  colours: number[];
+  /** The dealt start: each paddle's side (0 left, 1 right). */
+  start: number[];
+  /** The exact fewest changes to a solving start (public: the figure shows it). */
+  par: number;
+  /** A solving start — private until the reveal. */
+  solution?: number[];
+  /** The round's clock (60 s; the type's default stays the arcade run's 63 s for older rounds). */
+  timeLimitMs: number;
+  course?: undefined;
+}
+
+/** The arcade marble run's stored puzzle (btRev ≤ 10, a `course`); false for the Logic puzzle (btRev 11). */
+export function isBallTrackArcade(p: PuzzleData | undefined | null): p is BallTrackArcadePuzzleData {
+  return Boolean(p && p.type === "balltrack" && (p as { course?: unknown }).course);
+}
+
+export interface BallTrackArcadePuzzleData {
   type: "balltrack";
   /** Bank index + 1; checked against the submitted run. */
   seed: number;
@@ -3315,9 +3523,13 @@ export interface MinigolfPuzzleData {
   type: "minigolf";
   /** Lays out the five holes (a course from the proven bank, minigolfBank.server.ts): identical for everyone in the room. */
   seed: number;
-  /** golfRev 1: the arcade scoring standard (docs/arcade-standard/minigolf.md). */
+  /**
+   * golfRev 1: the arcade scoring standard (docs/arcade-standard/minigolf.md). golfRev 5 (Dec 2026, the signed Sports
+   * redesign, dealt from minigolfHolesBankV5.server.ts): par from a strong human-limit player's score, the landing pads
+   * and shortcuts, the redundant obstacles cut (docs/arcade-standard/minigolf.md "golfRev 5").
+   */
   golfRev?: number;
-  /** Each hole's par (its best proven route + 1), stored with the round. */
+  /** Each hole's par (its best proven route + 1; golfRev 5: the realistic elite's median), stored with the round. */
   pars: number[];
   /**
    * golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026): the five holes' catalogue ids, one per slot, drawn from the proven
@@ -3346,13 +3558,16 @@ export interface CurlingPuzzleData {
    * dealt from curlingBankV3.server.ts): the weight meter's draw zone, the aim line, a gentler weight line and the
    * re-fitted closeness core, the same parts. curlRev 4 (3 Nov 2026, dealt from curlingBankV4.server.ts): the power
    * bar and Throw button, three red stones a sheet and curling's count (only stones nearer the button than every red
-   * in the house score their closeness), the same parts.
+   * in the house score their closeness), the same parts. curlRev 5 (Dec 2026, the signed Sports redesign, dealt from
+   * curlingBankV5.server.ts): sweep taps ahead of the stone and the red team's throws between yours; two parts,
+   * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5").
    */
   curlRev?: number;
   /**
    * The level it was dealt at (the Sports overhaul's levels, 15 Nov 2026; stamped by the deal, only when it isn't
    * Normal): Easy 2 reds 60–130 cm, Hard 4 reds 30–90 cm, Expert 5 reds 20–70 cm, each from its own proved bank
-   * (curlingLevelBanks.server.ts). Absent: Normal, curlRev 4's three reds exactly.
+   * (curlingLevelBanks.server.ts). Absent: Normal, curlRev 4's three reds exactly. On curlRev 5 each level has its own
+   * red team (CURL_REDS_V5) and bank (curlingLevelBanksV5.server.ts).
    */
   level?: "easy" | "hard" | "expert";
 }
@@ -3456,4 +3671,63 @@ export interface KakuroPuzzleData {
   rows?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+}
+
+/**
+ * Downhill (Sports, Dec 2026; docs/arcade-standard/downhill.md): a seeded slalom on the arcade standard. The seed is
+ * one of the level's proved deal seeds (downhillDeal.server.ts); the server replays the lean / push / tuck log on it.
+ */
+/** Downhill's round clock: the 60 s run + 3 s, as the other arcade games. */
+export const DOWNHILL_TIME_MS = 63_000;
+
+export interface DownhillPuzzleData {
+  type: "downhill";
+  seed: number;
+  downhillRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/**
+ * Slipstream (Sports, Dec 2026; docs/arcade-standard/slipstream.md): short-track cycling against five scripted rivals on
+ * the arcade standard. The seed is one of the level's proved deal seeds (slipstreamDeal.server.ts); the server replays
+ * the ride log on it.
+ */
+/** Slipstream's round clock: the 75 s run + 3 s, as the other arcade games. */
+export const SLIPSTREAM_TIME_MS = 78_000;
+
+export interface SlipstreamPuzzleData {
+  type: "slipstream";
+  seed: number;
+  slipstreamRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+/**
+ * Gold Rush (Retro, Dec 2026; docs/arcade-standard/goldrush.md): a seeded three-depth dig on the arcade standard. The
+ * seed is one of the level's proved deal seeds (goldrushDeal.server.ts); the server replays the move log on it.
+ */
+/** Gold Rush's round clock: the 90 s run + 3 s. */
+export const GOLDRUSH_TIME_MS = 93_000;
+
+export interface GoldrushPuzzleData {
+  type: "goldrush";
+  seed: number;
+  goldrushRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+/** Touchdown's round clock: the 75 s run + 3 s. */
+export const TOUCHDOWN_TIME_MS = 78_000;
+
+/**
+ * Touchdown (Retro, Dec 2026; docs/arcade-standard/touchdown.md): a seeded run of landing pads on the arcade standard.
+ * The seed is one of the level's proved deal seeds (touchdownDeal.server.ts); the server replays the control log on it.
+ */
+export interface TouchdownPuzzleData {
+  type: "touchdown";
+  seed: number;
+  touchdownRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
 }

@@ -17,6 +17,8 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 export const FINISH_PLAQUE_MS = 1500;
 
 const GOLD = "#F2C75C";
+/** The loss red (tokens.css --jz-loss on game screens). */
+const LOSS_RED = "#FF5A6E";
 /** Polish (Joe, 5 Dec 2026: "bigger and brighter, glow and shine"): the plate is drawn this much larger about its centre,
  *  never wider than the world less 20 px. */
 export const FINISH_PLAQUE_SCALE = 1.15;
@@ -44,8 +46,11 @@ export interface FinishPlaqueSpec {
   chips?: readonly FinishChip[];
   /** Stage 12 F6: a row of pips under the line, one per item (a kick, a ball, a hole), lit ones lighting in turn. */
   pips?: readonly boolean[];
-  /** The frame's colour (gold by default; a game's own accent). */
+  /** Kept for older callers; the frame no longer takes it (Joe, 18 Dec 2026: the finish edge is gold for a win, red for a
+   *  loss, whatever the game's family colour). */
   accent?: string;
+  /** The run ended in a loss (out of lives, the reef at the line): the frame in the loss red, not gold. */
+  loss?: boolean;
 }
 
 export interface FinishPlaqueOptions {
@@ -82,7 +87,8 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
   if (ms < 0) return;
   const t = opts.still ? 10_000 : ms;
   const lite = arcadeReducedEffects();
-  const accent = spec.accent ?? GOLD;
+  // The finish edge (Joe, 18 Dec 2026): gold for a win, the loss red for a loss, whatever the game's family colour.
+  const accent = spec.loss ? LOSS_RED : GOLD;
   const pw = Math.min(opts.width ?? W - 40, 340);
   const ph = plateHeight(spec);
   const cy = opts.cy ?? H * 0.4;
@@ -155,7 +161,7 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
     ctx.shadowColor = accent;
     ctx.shadowBlur = 28;
   }
-  const rim = typeof ctx.createLinearGradient === "function" && !spec.accent ? ctx.createLinearGradient(0, top, 0, top + ph) : null;
+  const rim = typeof ctx.createLinearGradient === "function" && !spec.loss ? ctx.createLinearGradient(0, top, 0, top + ph) : null;
   if (rim) {
     rim.addColorStop(0, GOLD_HOT);
     rim.addColorStop(0.45, GOLD);

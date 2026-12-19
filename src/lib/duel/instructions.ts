@@ -1,10 +1,19 @@
 import { speedPreRedesignPinned } from "./speedRedesign";
+import { sprintHelp } from "./standard/sprintRules";
+import { stdHelp } from "@/lib/arcade/arcadeStandard";
+import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
+import { HOMERUN_STD_SPEC_V5 } from "@/lib/arcade/homerun";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
 import { killerSudokuHelp, logicStandardHelp } from "./standard/logicText";
+import { BALLTRACK_LOGIC_GOAL, BALLTRACK_LOGIC_HOW, ballTrackLogicHelp } from "./standard/ballTrackText";
+import { RINGS_GEAR_GOAL, RINGS_GEAR_HOW, ringsGearHelp } from "./standard/ringsGearText";
 import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
+import { codebreakerInstructions } from "./codebreakerText";
+import { blueprintInstructions } from "./blueprintText";
+import { untangleInstructions } from "./untangleText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
 import { flowCutsDealt, flowSquaresDealt } from "./flow";
 import { floodWideDealt } from "./floodWide";
@@ -26,6 +35,7 @@ import { PAR_MOVES_MAZE_HELP, STANDARD_ATTENTION_HELP } from "./standard/attenti
 import { parMovesDealt, parStrictDealt } from "./parMoves";
 import { preAttentionOverhaulPinned } from "./attentionOverhaul";
 import { ATTENTION_LEVEL_HELP_D3 } from "./attentionLevels";
+import { cupsInstructions } from "./cupsText";
 
 /** The Attention overhaul's help (15 Nov 2026, attentionOverhaul.ts) while its stamps are dealt. */
 const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
@@ -123,6 +133,10 @@ import {
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
 import { stdCore, stdFeatures, stdFeaturesHelp, stdSpecMax, type StdSpec } from "@/lib/arcade/arcadeStandard";
 import { scoreList } from "./scoreList";
+import { COMMON_GROUND_CLEAN_MAX, COMMON_GROUND_CLEAN_PER, COMMON_GROUND_LEVEL_RULES, COMMON_GROUND_LOCK_MS, COMMON_GROUND_PAIRS_MAX, COMMON_GROUND_UNFINISHED_MAX } from "./commonGround";
+import { ROUND_TRIP_FULL_BY_MS, ROUND_TRIP_LENGTH_MAX, ROUND_TRIP_LEVEL_RULES, ROUND_TRIP_OPEN_MAX, ROUND_TRIP_SPEED_MAX, ROUND_TRIP_TOLL_KM, ROUND_TRIP_ZERO_OVER } from "./roundTrip";
+import { TC_CARDS, TC_LOCK_MS, TC_REACTION_MAX, TC_STREAK_MAX, TC_STREAK_PERFECT, TC_UNFINISHED_PER_RIGHT, TC_WRONG_COST, TRUE_COLOURS_LEVEL_RULES } from "./trueColours";
+import { STANDARD_FINISH, STANDARD_UNFINISHED_CAP } from "./standard/shape";
 import { towerScatterDealt } from "./towerScatter";
 
 /** A standard game's help list from its spec: each part's label and maximum, in plain words (text pass, 4 Nov 2026). */
@@ -247,7 +261,7 @@ import {
   BULLSEYE_V8_STREAK_STEP,
   BULLSEYE_V9_DEAD_CAP,
 } from "@/lib/arcade/bullseye";
-import { RALLY_V10_BONUS_COUNT, RALLY_V10_BONUS_PTS, RALLY_V11_BONUS_LIFE, RALLY_V12_PAD_PTS, RALLY_V12_PADS_MAX, RALLY_V12_TARGET_PTS, RALLY_V12_TARGETS_MAX, RALLY_V13_LIVES, RALLY_V13_SPIN_MAX, RALLY_V13_SPIN_PTS, RALLY_V14_EACH, RALLY_V14_EACH_TEXT, RALLY_V14_LINES } from "@/lib/arcade/rally";
+import { RALLY_V10_BONUS_COUNT, RALLY_V10_BONUS_PTS, RALLY_V11_BONUS_LIFE, RALLY_V12_PAD_PTS, RALLY_V12_PADS_MAX, RALLY_V12_TARGET_PTS, RALLY_V12_TARGETS_MAX, RALLY_V13_LIVES, RALLY_V13_SPIN_MAX, RALLY_V13_SPIN_PTS, RALLY_V14_EACH, RALLY_V14_EACH_TEXT, RALLY_V14_LINES, RALLY_V16_CORNER_PTS, RALLY_V16_PAD_PTS, RALLY_V16_PLAIN_PTS, RALLY_V16_TARGET_PTS } from "@/lib/arcade/rally";
 import {
   BURST_V9_CAPS,
   BURST_V9_CLEAR_MAX,
@@ -267,7 +281,7 @@ import {
   BURST_V14_CLEAR_FULL,
   BURST_V14_GOLD_FULL,
 } from "@/lib/arcade/burst";
-import { liveBandHelp, liveStdHelp as bullseyeStdHelp, liveStdHelp } from "@/lib/arcade/liveBands";
+import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import {
   ORBIT_V12_PACE_FROM,
   ORBIT_V12_PACE_FULL,
@@ -366,6 +380,9 @@ import {
 import { bandCurve, type BandCurve } from "@/lib/arcade/scoreBands";
 import { SNIP_X_FEATURE_MAX, SNIP_X_FEED_UNITS, SNIP_X_GOLD_RAW, SNIP_X_LEVELS, SNIP_X_PAR_MARGIN, SNIP_X_PAR_RAW, SNIP_X_PERFECT_RAW, SNIP_X_QUICK_RAW, SNIP_X_RAW_TOP, SNIP_X_SKILL_PAY, SNIP_X_STAR2_RAW, SNIP_X_STAR_UNITS } from "@/lib/arcade/snip";
 import { fillMax, liveRecord } from "./roundMax";
+import { snapScoreHelp } from "./standard/snapRules";
+import { trioScoreHelp } from "./standard/trioRules";
+import { thiefScoreHelp } from "./standard/wordThiefRules";
 import type { PuzzleType } from "./types";
 
 /** A skill pay curve in words (E3): "Skill points pay on a rising scale: 15 pay 6, 30 pay 35, …, and the full 50 needs 85." Repeated values are skipped. */
@@ -569,6 +586,20 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // The scoring standard (clashRev 10): standard/attentionTexts.ts.
       score: STANDARD_ATTENTION_HELP.stroop(),
     },
+    // Landing Lights (landingRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    landing: {
+      goal: "Draw each plane a path to the runway of its colour. Never let two touch.",
+      how: [
+        { action: "Touch a plane and drag", detail: "to draw its path; end it on the runway of its colour and shape." },
+        { action: "The line leads your thumb", detail: "by a little, so the plane and the line's end stay in view." },
+        { action: "Two planes too close", detail: "get red rings: draw one of them round. If they touch, the run ends." },
+        { action: "An amber ring is low fuel:", detail: "land that plane within 25 s and it counts 2; if the ring empties it leaves.", helpOnly: true },
+        { action: "Draw a new path", detail: "any time by touching the plane again.", helpOnly: true },
+        { action: "One schedule for everyone,", detail: "75 seconds; on Normal 3 runways, up to 6 planes at once, goal 26.", helpOnly: true },
+        { action: "Levels:", detail: "Easy 2 runways, up to 4 planes, goal 18, no low fuel; Hard up to 8 planes with fast jets, goal 32; Expert 4 runways, up to 10 planes, jets and helicopters that land on the H from any side, goal 38.", helpOnly: true },
+      ],
+      score: liveStdHelp("landing", "A touch ends the run."),
+    },
     symscan: {
       goal: "Find every eagle that matches the target.",
       how: [
@@ -581,6 +612,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: STANDARD_ATTENTION_HELP.symscan(),
     },
+    // Three Cups (Dec 2026, cupsRev 1): cupsText.ts.
+    cups: cupsInstructions(),
     spotdiff: {
       goal: "Find six differences in each of two pictures.",
       how: [
@@ -598,6 +631,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         ...(attentionOverhaulDealt() ? [{ action: "Levels:", detail: ATTENTION_LEVEL_HELP_D3.spotdiff, helpOnly: true }] : []),
       ],
       score: STANDARD_ATTENTION_HELP.spotdiff(),
+    },
+    sprint: {
+      goal: "Run 100 metres over the hurdles as fast as you can.",
+      how: [
+        { action: "Tap left, right, left…", detail: "a steady beat is faster than mashing." },
+        { action: "Swipe up", detail: "in the gold strip before each hurdle to clear it." },
+        { action: "Swipe down", detail: "in the last 3 m to dip at the line." },
+        { action: "Out of rhythm, or the same thumb twice,", detail: "and you stumble.", helpOnly: true },
+        { action: "The dip", detail: "takes up to 0.5 s off your time: all of it in the last metre. Too early, or twice, and you lurch.", helpOnly: true },
+        { action: "On a computer:", detail: "F and J (or the arrows) to step, Space or up to jump, S or down to dip.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is five hurdles, a long take-off strip and a forgiving beat; Hard a shorter strip and a stricter beat; Expert ten unevenly spaced hurdles, the shortest strip and the strictest beat.", helpOnly: true },
+      ],
+      score: sprintHelp(),
     },
     stopwatch: {
       goal: "Stop the marker in the gold zone, ten times.",
@@ -1025,6 +1071,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("nonogram"),
     },
+    // Common Ground (17 Dec 2026): a count game, no finish (commonGround.ts scoreCommonGround).
+    commonground: {
+      goal: "Find the one picture both cards share, as many times as you can.",
+      how: [
+        { action: "Tap the picture", detail: "that is on both cards, on either card." },
+        { action: "A new pair", detail: "comes up straight away." },
+        { action: "A wrong tap", detail: `locks the cards for ${COMMON_GROUND_LOCK_MS / 1000} s.` },
+        {
+          action: "Levels:",
+          detail: `Easy has ${COMMON_GROUND_LEVEL_RULES.easy.order + 1} pictures a card; Normal ${COMMON_GROUND_LEVEL_RULES.normal.order + 1}; Hard ${COMMON_GROUND_LEVEL_RULES.hard.order + 1}; Expert ${COMMON_GROUND_LEVEL_RULES.expert.order + 1}, smaller and turned.`,
+          helpOnly: true,
+        },
+      ],
+      score: scoreList(
+        [
+          { label: "Pairs", how: `the same for each pair, all of it at ${COMMON_GROUND_LEVEL_RULES.normal.fullAt} pairs (Easy ${COMMON_GROUND_LEVEL_RULES.easy.fullAt}, Hard ${COMMON_GROUND_LEVEL_RULES.hard.fullAt}, Expert ${COMMON_GROUND_LEVEL_RULES.expert.fullAt})`, max: COMMON_GROUND_PAIRS_MAX },
+          { label: "Clean", how: `grows with your pairs, ${COMMON_GROUND_CLEAN_PER} less for each wrong tap`, max: COMMON_GROUND_CLEAN_MAX },
+        ],
+        { penalties: ["Each wrong tap also costs one pair’s worth", `Short of the full count, the most is ${COMMON_GROUND_UNFINISHED_MAX}`], total: "{max}" as unknown as number },
+      ),
+    },
     pairmatch: {
       goal: "Find all fifteen pairs.",
       how: [
@@ -1066,7 +1133,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.tiles : PATTERN_STD_HELP.tiles,
     },
-    rings: {
+    // ringsRev 5 (comebacks build 2, 18 Dec 2026): the gear train (standard/ringsGearText.ts); the concentric rings'
+    // words below stay for a check that pins `ringsPreGears`.
+    rings: !dealPinned("ringsPreGears") ? { goal: RINGS_GEAR_GOAL, how: RINGS_GEAR_HOW, score: ringsGearHelp() } : {
       goal: "Turn the rings until every spoke is one colour.",
       how: [
         { action: "Tap a ring,", detail: "then turn it with the arrows." },
@@ -1110,13 +1179,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: ["A crash ends the run"], total: HOVER_STD_MAX }),
     },
     swerve: {
-      goal: "Collect coins while dodging the blocks.",
+      // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the rock field in 3D.
+      goal: "Break teal rocks, collect shards.",
       how: [
-        { action: "Tap left or right", detail: "to swerve one lane across five lanes." },
-        { action: "Hit a block", detail: "and the run ends." },
-        { action: "Every coin", detail: "speeds the course up a little." },
+        { action: "Drag to steer,", detail: "tap Fire to shoot." },
+        { action: "Fly close", detail: "past rocks to charge the Lance." },
+        { action: "Touch a rock", detail: "and lose a shield (3)." },
+        { action: "Teal rocks break:", detail: "a big one splits in two, a small one shatters. Fly through the shards to collect them.", helpOnly: true },
+        { action: "Iron rocks", detail: "never break: dark, with no veins. Dodge them; they stop a bolt and the Lance.", helpOnly: true },
+        { action: "Near misses:", detail: "pass a rock inside the thin band round it, without touching, to fill one of the meter’s five segments.", helpOnly: true },
+        { action: "The Lance:", detail: "with the meter full, Fire turns gold. One beam straight ahead breaks every teal rock on its line and empties the meter.", helpOnly: true },
+        { action: "Relative drag:", detail: "the ship follows your finger’s movement, not its position. On a computer, the arrow keys steer and Space fires.", helpOnly: true },
+        { action: "60 seconds", detail: "through the same seeded field for everyone in the room. The run ends early when the last shield goes.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is a sparse field with a lock-on sight and a wide band; Normal adds splitting rocks and iron; Hard turning clusters and iron canyons; Expert drifting rocks, a debris storm and a thinner band.", helpOnly: true },
       ],
-      score: "75 coins in the run; 2 per coin, so all 75 = 150.",
+      score: liveStdHelp("swerve"),
     },
     skyline: {
       goal: "Stack blocks as high as you can.",
@@ -1148,89 +1225,37 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("skyline"),
     },
     bintoss: {
-      goal: "Throw into the boardwalk bucket.",
+      goal: "Bank trick shots into the bucket.",
       how: [
-        { action: "Drag to aim,", detail: "then let go to throw." },
-        { action: "Wind 1 = a quarter bucket.", detail: "Aim upwind." },
-        { action: "Small far bucket:", detail: `+${BINTOSS_V9_FAR}, and its hoop +${BINTOSS_V9_HOOP}.` },
-        { action: "Through the hoop, then in:", detail: `+${BINTOSS_V9_HOOP} bonus.`, helpOnly: true },
-        {
-          action: "Far buckets:",
-          detail: `on throws 1-${BINTOSS_FAR_THROWS} a small bucket (about half the main one’s width) stands still further back. Either bucket counts; the far one adds ${BINTOSS_V9_FAR} more (up to ${BINTOSS_V9_FAR_MAX} in all). The hoops hang over it.`,
-          helpOnly: true,
-        },
-        {
-          action: "The flag at the top shows the wind: it points the way the wind blows, with its strength on it. Each wind point moves the ball a quarter of a bucket width.",
-          detail: "Wind 2 to the left? Aim half a bucket width to the right.",
-          helpOnly: true,
-        },
-        { action: "The bucket moves", detail: "further away every throw, and gets narrower from throw 4.", helpOnly: true },
-        { action: "From throw 7 the bucket slides", detail: "side to side – time your release.", helpOnly: true },
-        {
-          action: "Hoops:",
-          detail: `on three of throws 2–5 a hoop hangs over the far bucket. Go down through it and into a bucket for ${BINTOSS_V9_HOOP} bonus points. Its gold ends bounce the ball away.`,
-          helpOnly: true,
-        },
-        {
-          action: "Spinners:",
-          detail: "on three of throws 6–10 a paddle turns in front of the bucket at a steady speed. Time your throw past it, or lob high over it.",
-          helpOnly: true,
-        },
-        { action: "Drag down to the cancel strip", detail: "to put a throw back.", helpOnly: true },
+        { action: "Drag back", detail: "from the ball and let go to throw." },
+        { action: "Bank off items", detail: "for points: fan 15, pad 10." },
+        { action: "Tap Call", detail: "to call a bank; sink it for a bonus." },
+        { action: "Books and crates", detail: "are worth 5; the drag's direction and length set the throw.", helpOnly: true },
+        { action: "Glass ×2:", detail: "doubles the bank points before it, but cracks after one bank.", helpOnly: true },
+        { action: "A called shot", detail: "is a basket off the item you called (on Expert, a combo: two items in order).", helpOnly: true },
+        { action: "The pad", detail: "bounces the ball away faster than it came; the fan pushes it sideways while it is in the wind lines.", helpOnly: true },
+        { action: "Ten throws", detail: "in 60 seconds; every set-up is the same for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has one item a throw, no glass and a long aim guide; Hard three items, one moving (a sliding shelf or a swinging fan), and a short guide; Expert puts the bucket on a rolling cart, adds combo calls (two banks in order) and counts bank points only on a called shot.", helpOnly: true },
       ],
-      // binRev 9 (the arcade scoring standard, docs/arcade-standard/bintoss.md): fixed amounts, no curve.
       score: liveStdHelp("bintoss"),
     },
     bullseye: {
-      goal: "Hit the darts stall’s gold 10.",
+      // Flightpath's comeback (bullRev 10, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): archery.
+      goal: "Shoot arrows into the gold X.",
       how: [
-        { action: "Drag to aim,", detail: "let go to throw." },
-        { action: "Bulls in a row:", detail: `from the 3rd, +${BULLSEYE_V8_STREAK_STEP}, +${2 * BULLSEYE_V8_STREAK_STEP}, +${3 * BULLSEYE_V8_STREAK_STEP}…` },
-        { action: "White dead-centre ring:", detail: "about +2 or +3 more." },
-        { action: "Wind 2?", detail: "Aim two rings into the wind.", helpOnly: true },
-        { action: "Inner bull 12.", detail: "Balloons add +1, +2 or +3.", helpOnly: true },
-        {
-          action: "Touch and drag to aim:",
-          detail: "the dotted path shows where the dart will land.",
-          helpOnly: true,
-        },
-        {
-          action: "Your aim sways – watch the ring and release at the right moment.",
-          detail: "The ring circles once every two seconds.",
-          helpOnly: true,
-        },
-        {
-          action: "The wind moves your dart by that many rings.",
-          detail: "The flag flies the way the wind blows, with its strength on it. Flag flying right with a 2? Aim two rings to the left.",
-          helpOnly: true,
-        },
-        { action: "Every dart’s board stands at its own distance:", detail: "near boards low and big, far ones high and small. The same boards for everyone in the room.", helpOnly: true },
-        {
-          action: "Bull streak:",
-          detail: `a dart in the gold 10 (wherever it sits) right after another is a streak ×2, then ×3… From ×3 each bull adds ${BULLSEYE_V8_STREAK_STEP} more than the last (+${BULLSEYE_V8_STREAK_STEP}, +${2 * BULLSEYE_V8_STREAK_STEP}, +${3 * BULLSEYE_V8_STREAK_STEP}…), up to ${BULLSEYE_V8_STREAK_CAP} in all. Any other dart ends the streak.`,
-          helpOnly: true,
-        },
-        {
-          action: "Dead-centre:",
-          detail: `the thin white ring in the middle of the bull (a quarter of its width, shown whenever the 10 is the centre ring). ${BULLSEYE_V9_DEAD_CAP} points are shared between the darts that have one (6 to 9 of the 10, the same for everyone), about 2 or 3 a dart, so hitting every one gives all ${BULLSEYE_V9_DEAD_CAP}. A dart inside it scores its share on top of the streak and keeps the streak going like any bull.`,
-          helpOnly: true,
-        },
-        { action: "From the fourth dart the target moves – lead it.", detail: "It is scored where it is when the dart lands.", helpOnly: true },
-        { action: "From the seventh dart the ring values swap places.", detail: "Read the numbers – each value keeps its colour.", helpOnly: true },
-        {
-          action: "Inner bull:",
-          detail: "the small pale spot in the middle of the 10 ring scores 12 instead of 10. It shows whenever the 10 is the centre ring.",
-          helpOnly: true,
-        },
-        {
-          action: "Balloons:",
-          detail: "on three of darts 3–10 a balloon flies back and forth across the board itself, moving with it: +1 green (slowest), +2 blue (a little faster), +3 purple (fastest). A dart that passes through a balloon pops it and scores its value, then carries on and also scores the ring it lands in.",
-          helpOnly: true,
-        },
+        { action: "Pull down", detail: "to draw; lift to shoot." },
+        { action: "Hold still", detail: "at full draw to steady." },
+        { action: "Aim off", detail: "for the wind on the flags." },
+        { action: "The sight sways", detail: "more the further you draw. A short draw flies slower and lands low.", helpOnly: true },
+        { action: "Your breath:", detail: "held still at full draw, the cyan ring runs and the sway drops to a third. When the breath runs out the sway comes back bigger than before, so let go inside it.", helpOnly: true },
+        { action: "Move the finger", detail: "to aim: across from where you started, up and down once the draw is full. A move stops the breath.", helpOnly: true },
+        { action: "Rings 10 to 1", detail: "from the middle; the X is the small ring inside the 10 (an inner ten).", helpOnly: true },
+        { action: "Hoops:", detail: "on some arrows a gold hoop stands in front of the boss on the line to the middle. An arrow through it that still lands on the face is a hoop shot.", helpOnly: true },
+        { action: "Calm ends:", detail: "ends 2 to 4 with all three arrows on 8 or better.", helpOnly: true },
+        { action: "Twelve arrows", detail: "in four ends of three, 60 seconds; the wind, hoops and moving boss are the same for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has no wind, a still boss and a long breath; Normal a steady wind each end and the boss slides on end 4; Hard the wind changes every arrow and the boss slides on ends 3 and 4; Expert adds gusts in flight, a bobbing boss, a heartbeat in the sway, a short breath and end 4 from 4 m further back.", helpOnly: true },
       ],
-      // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus
-      // the bull streak and dead-centre darts.
-      score: bullseyeStdHelp("bullseye"),
+      score: liveStdHelp("bullseye"),
     },
     matchup: {
       goal: "Match gems to meet each goal.",
@@ -1394,7 +1419,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("mahjong", `Each Shuffle costs ${MAHJONG_SHUFFLE_COST}.`),
     },
     // The Sports group (30 Oct 2026; docs/arcade-standard/homerun.md, freekick.md, racing.md).
-    homerun: {
+    // homerunRev 7 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/homerun/design.md). The rev 5 / 6
+    // words below stay for a check that pins `homerunPreV7`.
+    homerun: !dealPinned("homerunPreV7") ? {
+      goal: "Bat through one innings: score as many runs as you can before three outs.",
+      how: [
+        { action: "Swipe the pad to swing", detail: "as the ball arrives; swipe towards a lit gap to place it. Leave it alone to take." },
+        { action: "Contact or Power:", detail: "choose before the pitch. Contact has a wider window and hits line drives, Power a narrow one and carries to the wall." },
+        { action: "Leave balls outside the zone,", detail: "but take a strike or swing and miss three times and you’re out." },
+        { action: "Gaps:", detail: "each batter the fielders shift (the radar shows how). The lit cyan gaps between them are hits; a ball into a fielder is caught." },
+        { action: "Read the pitch:", detail: "each kind leaves its own coloured wake (fastball white, curve red, slider cyan, changeup green, splitter gold). On Easy and Normal the lens shows its seams and names it.", helpOnly: true },
+        { action: "The strike zone:", detail: "the dashed box. A ball that touches it is a strike if you leave it; four wholly outside it are a walk.", helpOnly: true },
+        { action: "Timing:", detail: "a perfect swing goes exactly where you aimed; early pulls it, late pushes it, and either takes some distance off.", helpOnly: true },
+        { action: "Runners:", detail: "move up by the hit’s bases, and a runner on second scores on a single. A hit into a lit gap runs for all its bases.", helpOnly: true },
+        { action: "The innings ends", detail: "at three outs or when the clock runs out.", helpOnly: true },
+        { action: "Levels:", detail: "Easy throws fastballs and changeups, names every pitch and closes a timing ring on the ball; Normal adds curveballs and a shift for each batter; Hard adds sliders and pitches that tunnel, with no lens; Expert a late-dropping splitter, a changing arm slot, a deeper shift and a centre fielder who climbs the wall.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same pitches and shifts in the same order.", helpOnly: true },
+      ],
+      score: liveStdHelp("homerun"),
+    } : {
       goal: "Bat through one innings: score as many runs as you can before three outs.",
       how: [
         { action: "Pick Contact or Power", detail: "before the pitch: Contact is easier to time, Power goes further." },
@@ -1412,9 +1455,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy pitches are slow and straight, with fewer outside the zone, more time to swing and five outs; Hard pitches are much faster and bend more, with tighter timing and fielders who cover more ground; Expert the fastest pitches, the most bend and the tightest timing.", helpOnly: true },
         { action: "Everyone", detail: "faces the same pitches and fielders in the same order.", helpOnly: true },
       ],
-      score: liveStdHelp("homerun"),
+      score: stdHelp(HOMERUN_STD_SPEC_V5),
     },
-    freekick: {
+    // freekickRev 8 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/freekick/design.md). The rev 6 / 7
+    // words below stay for a check that pins `freekickPreV8`.
+    freekick: !dealPinned("freekickPreV8") ? {
+      goal: "Score ten free kicks past the wall and the keeper.",
+      how: [
+        { action: "Draw the shot", detail: "from the ball: the line is the path. Bend it to curl, make it longer to hit it harder." },
+        { action: "Direct shot or Short pass:", detail: "choose before each kick. On a pass the ball is squared to a runner; draw the strike as he meets the gold ring." },
+        { action: "The keeper reads you:", detail: "he leans toward the side of your last goal (shown above him). Change sides, or go where he can't reach." },
+        { action: "Top bins:", detail: "the gold hoop in a top corner. Through the hoop and in is a top bin." },
+        { action: "The wall", detail: "jumps on some kicks (rings light under their boots): drive it low and it goes under.", helpOnly: true },
+        { action: "Length:", detail: "a line that ends on the grass drops short; one past the bar flies over.", helpOnly: true },
+        { action: "The pass", detail: "only counts if you strike as he meets the ring; too early or too late and it skews wide.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wall of three that never jumps late, a big hoop and a slow keeper who doesn't read; Normal a wall of four and a keeper who leans the way your last goal went; Hard rain (less curl), a wall of five with a late jumper and a keeper who reads your last two kicks; Expert wind, a smaller hoop, a defender closing the runner and a keeper who feints.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same kicks, walls, winds and keepers.", helpOnly: true },
+      ],
+      score: liveStdHelp("freekick"),
+    } : {
       goal: "Score ten free kicks past the wall and the keeper.",
       how: [
         { action: "Draw the shot", detail: "from the ball to where it goes: bend it to curl, keep it straight to drive, flick the end to dip." },
@@ -1432,7 +1491,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy has a 2-man wall, a wider gold zone, a slow keeper and no wind; Hard a 5-man wall that jumps on 5 kicks, a narrower gold zone, a quicker keeper and wind; Expert a 7-man wall that jumps on 8 kicks, the quickest keeper and the strongest wind.", helpOnly: true },
         { action: "Everyone", detail: "faces the same kicks, walls, winds and keepers.", helpOnly: true },
       ],
-      score: liveStdHelp("freekick"),
+      score: stdHelp(FREEKICK_V6_STD_SPEC),
     },
     racing: {
       goal: "Drive two laps as fast and as cleanly as you can.",
@@ -1460,9 +1519,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Hole all five holes in as few strokes as you can.",
       how: [
         { action: "Pull back from the ball", detail: "to aim and set the power; let go to play the shot." },
-        { action: "Putt or Chip:", detail: "choose under the course. A chip flies over water, sand and low walls, then rolls on." },
+        { action: "Putt or Chip:", detail: "choose at the foot of the screen. A chip flies over water, sand and low walls, then rolls on." },
         { action: "Par for each hole", detail: "is shown at the top; beat it for a bonus." },
-        { action: "The band and the dotted line", detail: "show the aim and the power; a chip's dots arc to where it lands.", helpOnly: true },
+        { action: "Landing pads:", detail: "chip onto them. A spring bounces the ball high over walls and buildings, the shortcut; a dark rubber pad stops it dead; a gold plate kicks it the way its arrow points.", helpOnly: true },
+        { action: "The map button,", detail: "top right, shows the whole hole; tap it to open the plan and tap anywhere to close it.", helpOnly: true },
+        { action: "The power meter and the dots", detail: "show the power and the aim: a putt's dots run to its first bounce, ringed in gold; a chip's arc to where it lands.", helpOnly: true },
         { action: "Slopes:", detail: "the light and the mowing stripes show the ground. A lit face rises towards the top left; the stripes bend over every bump.", helpOnly: true },
         { action: "The last two holes", detail: "roll on uneven ground: gentle mounds push the ball away, hollows pull it in.", helpOnly: true },
         { action: "Windmills:", detail: "the sails turn across the doorway. Wait for the gap, then putt through; a sail knocks the ball back. A chip meets them too.", helpOnly: true },
@@ -1471,8 +1532,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Bridges", detail: "cross the water; bowls round the cup gather a ball in.", helpOnly: true },
         { action: "Sand", detail: "slows a rolling ball hard and stops a chip dead; castle gates have one archway; the striped curved walls carry the ball round.", helpOnly: true },
         { action: "Water:", detail: "one stroke added, and the ball goes back where you played it from.", helpOnly: true },
-        { action: "Levels:", detail: "Easy allows par + 4 strokes, slower sails and an aim line to the first bounce; Normal par + 3; Hard par + 3, extra hazards, stronger slopes and a shorter line; Expert par + 2, faster sails, the steepest slopes and the shortest line.", helpOnly: true },
-        { action: "Par on Easy and Normal is the best route we found plus one,", detail: "so a birdie is always possible. On Hard and Expert par is the best route itself, and holing in par earns the under-par bonus.", helpOnly: true },
+        { action: "Levels:", detail: "Easy allows par + 4 strokes and slower sails; Normal par + 3; Hard par + 3, extra hazards, stronger slopes and a shorter aim line; Expert par + 2, faster sails, the steepest slopes and the shortest line.", helpOnly: true },
+        { action: "Par is what a strong player scores on the hole", detail: "at the level (never below the best route we proved), so a birdie takes a sharper line or a shortcut.", helpOnly: true },
         { action: "Every round is five holes", detail: "from a bank of proven holes, the same five for everyone.", helpOnly: true },
       ],
       score: liveStdHelp("minigolf"),
@@ -1480,40 +1541,41 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     pool: {
       goal: "Pot your seven, spots or stripes, then the black, without a miss.",
       how: [
-        { action: "Your set:", detail: "each table deals you spots or stripes; the banner and the top bar show which. The black stays locked until they’re down." },
+        { action: "Your set:", detail: "each table deals you spots or stripes; the chip top left shows which, the ones you have potted faded. The black stays locked until they’re down." },
         { action: "Drag anywhere on the table", detail: "to turn the cue round the cue ball; drag further from the ball for finer aim." },
-        { action: "Pull the cue back", detail: "in the power meter at the bottom and let go to shoot." },
-        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul (−10)." },
+        { action: "Pull the cue back", detail: "on the power bar at the bottom and let go to shoot." },
+        { action: "Position zones:", detail: "a ring on the cloth shows where to leave the cue ball for the ball it names (ringed in gold). Pot one of yours and stop the cue ball in the ring for Position points." },
+        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul (−5)." },
         { action: "Tap the table", detail: "to point the cue straight at that spot.", helpOnly: true },
-        { action: "The dotted line", detail: "runs to a ghost ball; the short line shows where the object ball goes, the faint one the cue ball’s path.", helpOnly: true },
-        { action: "Power:", detail: "the further you pull the cue, the harder the shot; green is soft, red full power.", helpOnly: true },
+        { action: "The aim line", detail: "runs to the first ball it hits and ends in a ghost ball, where the cue ball will meet it.", helpOnly: true },
+        { action: "Power:", detail: "the further you pull the cue, the harder the shot; the bar shows it in %.", helpOnly: true },
         { action: "Spin:", detail: "tap the spin ball, bottom right, and place the red dot anywhere on it: high for top spin (follow), low for back spin (draw, which pulls the cue ball back), left or right for side, which bends the bounce off a cushion.", helpOnly: true },
-        { action: "Cue ball potted:", detail: "it comes back to its spot and costs you time.", helpOnly: true },
-        { action: "The black is locked", detail: "(dimmed, with a padlock) until your seven are down; then NOW THE BLACK lights up and a gold ring marks it.", helpOnly: true },
-        { action: "The black too early", detail: "(while it is locked) ends your run with no black or speed points.", helpOnly: true },
-        { action: "Every layout is proved clearable", detail: "without a miss. The same table and set for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "Easy runs the object ball's path all the way, opens the black once 5 of your 7 are down and a foul costs 5; Normal is as above; Hard shows less of the object ball's line; Expert shows only the ghost ball and a foul costs 15.", helpOnly: true },
+        { action: "Cue ball potted:", detail: "a scratch; it comes back to its spot and costs you 5 seconds.", helpOnly: true },
+        { action: "The black is last:", detail: "it counts only once your seven are down (Easy: five).", helpOnly: true },
+        { action: "The black too early", detail: "(before then) ends your run with no black points.", helpOnly: true },
+        { action: "Every layout is proved clearable", detail: "without a miss, with full Position points. The same table and set for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy runs the object ball's path all the way, opens the black once 5 of your 7 are down and a foul costs 3; Normal is as above; Hard: a foul costs 8; Expert: a foul costs 10.", helpOnly: true },
       ],
-      score: liveStdHelp("pool", "Each foul costs 10."),
+      score: liveStdHelp("pool", "Each foul costs 5."),
     },
     curling: {
       goal: "Beat the red stones to the button with all eight of yours.",
       how: [
-        { action: "Slide the stone", detail: "along the start line, then drag the gold target to aim." },
+        { action: "Slide the stone", detail: "along the start line, then tap the house view, top left, to set the target." },
         { action: "Tap In or Out;", detail: "the faint line shows the stone’s first third for that aim and turn." },
-        { action: "Tap or drag the power bar", detail: "on the right to set the weight, then tap Throw (grey while a stone is still moving). In its gold HOUSE zone the stone stops in the house." },
-        { action: "Brush its left or right side", detail: "as it travels to bend it that way." },
+        { action: "Tap or drag the power bar", detail: "on the right to set the weight, then tap Throw. In its gold HOUSE zone the stone stops in the house." },
+        { action: "Tap fast on the ice", detail: "while your stone travels to sweep it: it carries a little further and straighter." },
+        { action: "The red team throws", detail: "between your stones: its path shows first, then the red slides.", helpOnly: true },
         { action: "Only stones nearer the button", detail: "than every red stone in the house score: knock reds out, or draw in closer than them.", helpOnly: true },
         { action: "The power bar", detail: "keeps its marker where you set it, from stone to stone. Its gold zone changes with your start, target and turn; the mark in it stops on the tee line.", helpOnly: true },
         { action: "Above the zone", detail: "is takeout weight: heavy enough to knock a stone out of the house.", helpOnly: true },
-        { action: "Brushing", detail: "also carries the stone a little further. Brush anywhere on the screen: left of the stone bends it left, right of it bends it right.", helpOnly: true },
         { action: "The stone curls", detail: "towards the side its turn takes it, more as it slows: the aim line shows only the start of it.", helpOnly: true },
-        { action: "Red-handled stones", detail: "start in the house (three on Normal; the level line says how many), the same for everyone. Every one can be hit with your stone staying on the button.", helpOnly: true },
-        { action: "The house view, top right,", detail: "shows exactly where every stone sits, from above. Tap or drag in it to put the target there.", helpOnly: true },
+        { action: "Red-handled stones", detail: "start in the house and more are thrown during the end (the level line says how many), the same for everyone.", helpOnly: true },
+        { action: "The house view, top left,", detail: "shows exactly where every stone sits, from above. Tap or drag in it to put the target there.", helpOnly: true },
         { action: "Throw turns grey", detail: "while a stone travels and lights up gold when the next one is ready with a weight set.", helpOnly: true },
         { action: "A stone short of the far hog line,", detail: "or through the back or the sides, is out of play.", helpOnly: true },
-        // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Easy starts each end with 2 red stones further from the button and shows the stone’s whole path; Normal 3 red stones; Hard 4 red stones closer to the button; Expert 5 red stones, the closest, with no HOUSE zone on the power bar and no aim line.", helpOnly: true },
+        // D6 levels (27 Nov 2026), curlRev 5's red team (Dec 2026): what Easy, Hard and Expert change.
+        { action: "Levels:", detail: "Easy: 1 red in the house and 2 thrown, further from the button, and the stone’s whole path shown; Normal: 1 in the house and 3 thrown; Hard: 2 and 3, closer; Expert: 2 and 4, the closest, with no HOUSE zone on the power bar and no aim line.", helpOnly: true },
       ],
       score: liveStdHelp("curling"),
     },
@@ -1629,17 +1691,170 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("blockfall"),
     },
-    alleyroll: {
-      goal: "Roll nine balls up the lane into the cups.",
+    // The Storm (stormRev 1, Joulz, 18 Dec 2026; docs/arcade-standard/storm.md).
+    storm: {
+      goal: "Outlast the storm for 90 seconds.",
       how: [
-        { action: "Swipe up the lane", detail: "to roll: where you start sets the release, the angle aims, the speed is the power." },
-        { action: "Cups", detail: "score 10 to 50, the top of the stack the most; the two corner pockets score 100." },
-        { action: "The gold cup", detail: "slides along the top: time your roll to drop in for 150." },
-        { action: "Roll streak:", detail: "a ball scoring 30 or more straight after another that did.", helpOnly: true },
+        { action: "Drag anywhere", detail: "to move your spark; it follows your finger from a distance." },
+        { action: "Every threat warns first:", detail: "lit lanes leave a safe one, a closing ring shows its pocket, a sweep shows its gap." },
+        { action: "Three hits", detail: "and you are struck down (four on Easy, two on Expert). Grab the gold cells as they appear." },
+        { action: "Close call:", detail: "step out of a threat’s way just as it strikes, once a threat.", helpOnly: true },
+        { action: "The storm rises", detail: "every 18 seconds, five stages in all.", helpOnly: true },
+        { action: "The same storm", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy gives 4 hits and longer warnings; Hard brings the lanes, rings and sweeps in sooner with shorter warnings; Expert gives 2 hits, starts them almost at once and needs a closer dodge for a close call.", helpOnly: true },
+      ],
+      score: liveStdHelp("storm"),
+    },
+    // Charge & Bank (bankRev 1, Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md).
+    chargebank: {
+      goal: "Bank as much charge as you can in 60 seconds.",
+      how: [
+        { action: "Tap CHARGE fast", detail: "to fill the meter; it leaks when you stop. Hold it and the multiplier climbs to ×6." },
+        { action: "Tap BANK", detail: "to keep what you hold. Three red lights, then a surge wipes anything unbanked." },
+        { action: "Bank after the third light,", detail: "just before the surge, for a clutch bank: +25 %." },
+        { action: "Some warnings fizzle", detail: "after one or two lights. Hold your nerve.", helpOnly: true },
+        { action: "Bank while a light is lit", detail: "(a fizzle’s too) for Banked under pressure.", helpOnly: true },
+        { action: "BANK seals the pad", detail: "for half a second.", helpOnly: true },
+        { action: "Anything unbanked", detail: "at the buzzer is lost.", helpOnly: true },
+        { action: "Same surges, same moments,", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy leaks slower, the lights come slower, fewer warnings fizzle and the clutch window is longer; Hard and Expert leak faster, light sooner, fizzle more and close the clutch window sooner.", helpOnly: true },
+      ],
+      score: liveStdHelp("chargebank"),
+    },
+    // Circuit Duel (circuitRev 1, Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md).
+    circuit: {
+      goal: "Keep the live pulse running through fresh wire for 75 seconds.",
+      how: [
+        { action: "Tap a tile", detail: "to turn it a quarter. The tile the pulse is heading into is outlined in gold." },
+        { action: "Hold OVERDRIVE", detail: "to run the pulse nearly twice as fast: each fresh tile in overdrive scores extra." },
+        { action: "A dead end or the edge", detail: "burns out a spark (three on Normal, four on Easy); a new source starts the pulse again." },
+        { action: "Used wire", detail: "is replaced a few seconds after the pulse runs through it, and running it again earns nothing.", helpOnly: true },
+        { action: "The next two tiles", detail: "on the pulse’s route show faintly, with a red mark where it would burn out.", helpOnly: true },
+        { action: "The pulse speeds up", detail: "over the run.", helpOnly: true },
+        { action: "The same tiles and sources", detail: "for everyone.", helpOnly: true },
+        { action: "Wire run", detail: "is full at 120 fresh tiles on Normal (101 on Easy, 139 on Hard, 158 on Expert).", helpOnly: true },
+        { action: "Levels:", detail: "Easy is slower, with longer countdowns, a fourth spark and more crosses; Hard and Expert are faster, with shorter countdowns, fewer crosses and used wire replaced sooner.", helpOnly: true },
+      ],
+      score: liveStdHelp("circuit"),
+    },
+    // The Divide (divideRev 1, Joulz, 19 Dec 2026; docs/arcade-standard/divide.md).
+    divide: {
+      goal: "Leave your land, loop back and claim the ground you enclose.",
+      how: [
+        { action: "Swipe anywhere", detail: "to steer your spark; your thumb can rest on the gold strip under the board." },
+        { action: "Off your land", detail: "you lay a trail. A spark that touches it cuts it: you lose a life and the land it held." },
+        { action: "Back on your land", detail: "the loop closes and the ground you cut off is yours, unless a spark is in it." },
+        { action: "Claim the land target", detail: "and enclose the three gold beacons. Three lives, 60 seconds." },
+        { action: "Back-to-back chain:", detail: "close the next loop of 5 % or more within 6 s of the last for ×2, then ×3.", helpOnly: true },
+        { action: "A tap", detail: "stops your spark on your own land; you can never turn straight back or cross your own trail.", helpOnly: true },
+        { action: "The same field", detail: "for everyone: the sparks run on fixed routes and none aims at you.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has one slow spark and a 55 % target; Normal two sparks and 65 %; Hard three sparks that bounce off the walls and 72 %; Expert four faster sparks, 78 % and an edge patrol on your own ground for the last 15 s.", helpOnly: true },
+      ],
+      score: liveStdHelp("divide"),
+    },
+    alleyroll: {
+      goal: "Roll nine balls up the lane into the turning ring of cups.",
+      how: [
+        { action: "Swipe up the lane", detail: "to roll: where you start sets the release, the speed is the power, a curve in the swipe puts spin on the ball." },
+        { action: "The ring", detail: "of six cups turns on the board: a cup scores 60, the called cup in gold twice that." },
+        { action: "Speed lanes", detail: "give the ball a fixed boost when it rolls over them lit." },
+        { action: "Bank", detail: "off the top cushion to reach the corner pockets for 100; the tower scores 20 to 50, the ring around it 10." },
+        { action: "Hot streak:", detail: "a ball scoring 30 or more straight after another that did.", helpOnly: true },
         { action: "Nine balls", detail: "or 60 seconds, whichever comes first.", helpOnly: true },
-        { action: "The same lane and the same gold cup", detail: "for everyone.", helpOnly: true },
+        { action: "The same ring, called cups and lanes", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy’s ring turns slowly with wider cups, both lanes always lit and an aim guide; Hard’s ring reverses (warned a second ahead), the lanes pulse and the cups narrow; Expert adds a second ring turning the other way, a brass pin in the lane and one dead cushion panel.", helpOnly: true },
       ],
       score: liveStdHelp("alleyroll"),
+    },
+    // Downhill (Sports, Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md): lean, the pole push and the tuck.
+    downhill: {
+      goal: "Ski the slalom through every gate, as fast as you can.",
+      how: [
+        { action: "Drag left or right", detail: "to lean; let go to run straight. Leaning hard turns fast but costs speed." },
+        { action: "Pass between", detail: "each gate's two poles. Clip a pole and you slow down." },
+        { action: "Swipe down", detail: "as the rings meet round your boots to push off with your poles: on the beat for a full push. It works only on flat skis, not mid-carve." },
+        { action: "Hold your finger still", detail: "to tuck: more speed, but wider turns. Slide to lean and the tuck ends." },
+        { action: "Gold flags", detail: "off the line between gates are worth 3 each.", helpOnly: true },
+        { action: "Tilt:", detail: "tap TILT to steer by tilting the phone instead.", helpOnly: true },
+        { action: "Keys:", detail: "← → lean, ↑ or Space pushes, hold ↓ to tuck.", helpOnly: true },
+        { action: "The same course", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's gates are wider and closer to the line; Hard's and Expert's narrower, swinging further and faster.", helpOnly: true },
+      ],
+      score: liveStdHelp("downhill"),
+    },
+    // Slipstream (Sports, Dec 2026, slipstreamRev 1; docs/arcade-standard/slipstream.md): the wheel, the swoop, the cover
+    // and the sprint, all gestures (Joe's signed gallery, #725 round 3).
+    slipstream: {
+      goal: "Three laps against five rivals: beat them all to the line.",
+      how: [
+        { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
+        { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
+        { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
+        { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to swoop: on the gold chevrons for a perfect swoop." },
+        { action: "Slingshots:", detail: "pass a rival straight out of his slipstream or a swoop.", helpOnly: true },
+        { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
+        { action: "The same rivals", detail: "for everyone: they never react to you.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's rivals are slower and your slipstream stronger; Hard's and Expert's attack more, kick from further out and leave a shorter window to cover.", helpOnly: true },
+      ],
+      score: liveStdHelp("slipstream"),
+    },
+    puckrush: {
+      goal: "Score the target of goals past the keeper bot before time runs out.",
+      how: [
+        { action: "Pull back below the puck", detail: "and let go to shoot: the shot goes the other way, a longer pull is harder." },
+        { action: "Flick sideways as you let go", detail: "to spin it: three steps of curl, more the faster you flick." },
+        { action: "The keeper reads straight:", detail: "it moves to where the puck would go in a straight line. Bank it off a side rail or curl it to beat it." },
+        { action: "Read beaten:", detail: "a goal off a bank or a curl that goes in on the far side from the keeper scores extra.", helpOnly: true },
+        { action: "A puck that stops in your half", detail: "is yours to shoot again from where it stopped.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wider goal and a slower keeper with 8 goals to score; Hard adds a pillar; Expert a pair of pillars, a sliding bar and 12 goals.", helpOnly: true },
+        { action: "The same serves and the same keeper", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("puckrush"),
+    },
+    vertigo: {
+      goal: "Fly the Dart to the gate without going over the edge.",
+      how: [
+        { action: "Drag in the strip", detail: "to steer: the Dart follows your thumb." },
+        { action: "Tap to hop", detail: "a gap, a sliding platform or a crumbling tile; gems arc over every gap." },
+        { action: "Swipe up to boost:", detail: "ride an amber edge strip to fill a cell, then spend it for 1.6 s at ×1.5." },
+        { action: "Turns push you wide:", detail: "steer in to hold the inside line, where the gems are.", helpOnly: true },
+        { action: "Weak tiles glow amber", detail: "a beat ahead and drop under you: stay on the sound ones or hop.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is slow and wide with nothing moving; Normal adds weak tiles and a sliding platform; Hard narrower glass in turns; Expert fastest, tiles in turns and two platforms.", helpOnly: true },
+        { action: "The same course", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("vertigo"),
+    },
+    // Gold Rush (Retro, Dec 2026, goldrushRev 1; docs/arcade-standard/goldrush.md): dig, the tools, the Exit / Deeper choice.
+    goldrush: {
+      goal: "Dig for gems through three depths, then climb out with them before the lamp dies.",
+      how: [
+        { action: "Hold the pad", detail: "to move; moving into dirt digs it. Swipe on the cave works too." },
+        { action: "Gems", detail: "fill your pack. Take all but one on a depth and the chamber at the bottom opens." },
+        { action: "Exit or Deeper:", detail: "at the open chamber, climb the ladder to bank the pack, or take the hatch down where gems are worth more." },
+        { action: "Rocks", detail: "shake when you dig out from under them, then fall. Tap Prop before you step off to brace one." },
+        { action: "TNT", detail: "clears the 3 × 3 where you move next, rocks and beetles too. One a depth.", helpOnly: true },
+        { action: "Beetles", detail: "patrol their tunnels: a touch costs a life. Three lives.", helpOnly: true },
+        { action: "Keys:", detail: "arrows or WASD (hold) move, P the prop, T the TNT, E Exit, R Deeper.", helpOnly: true },
+        { action: "The same caves", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's caves are short, with no beetles; Hard's and Expert's deeper, with more rocks and beetles and a quicker lamp.", helpOnly: true },
+      ],
+      score: liveStdHelp("goldrush"),
+    },
+    // Touchdown (Retro, Dec 2026, touchdownRev 1; docs/arcade-standard/touchdown.md): lean, thrust, land; the wind; the levels.
+    touchdown: {
+      goal: "Land the craft on pad after pad: slow, level and on the centre mark, on one tank a pad.",
+      how: [
+        { action: "Lean", detail: "with the left thumb: slide to lean, let go and the craft levels." },
+        { action: "THRUST", detail: "with the right thumb: hold to burn along the craft's nose." },
+        { action: "Land", detail: "slow and level with both feet on the pad. Too fast, too tilted or off the pad is a crash." },
+        { action: "Wind", detail: "drifts you; a gust's front rolls in with a countdown. Lean into it early." },
+        { action: "One tank a pad:", detail: "fuel left at each landing scores. A dry tank or a crash ends the run.", helpOnly: true },
+        { action: "The gauges", detail: "turn green, amber or red against this level's limits: fall, drift, tilt and wind.", helpOnly: true },
+        { action: "Keys:", detail: "← → or A D lean, Space, ↑ or W thrust (hold).", helpOnly: true },
+        { action: "The same pads, wind and gusts", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's 4 wide pads in still air; Hard's 6 small pads on a ledge in strong wind; Expert's raised deck slides on a rail between two spires.", helpOnly: true },
+      ],
+      score: liveStdHelp("touchdown"),
     },
     pyramid: {
       goal: "Clear the pyramid in pairs that add to 13.",
@@ -1661,6 +1876,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("pyramid"),
     },
+    nightshift: {
+      goal: "Sneak through three floors: grab each floor’s battery and reach its exit unseen.",
+      how: [
+        { action: "Tap a tile", detail: "to walk there; you go round walls and crates. Tap yourself to stop." },
+        { action: "Keep out of the torch light.", detail: "A guard who sees you sends you back to the floor’s start." },
+        { action: "Grab the battery,", detail: "then the exit opens. Three floors." },
+        { action: "The view follows you;", detail: "arrows at the edge point to guards, the battery and the exit out of view.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has fewer, slower guards with short torches and 120 seconds; Normal 105 seconds; Hard more, quicker guards and 100 seconds; Expert the most guards, the longest, widest torches and 90 seconds.", helpOnly: true },
+        { action: "Same floors, same guards,", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("nightshift"),
+    },
     golfsol: {
       goal: "Clear all seven columns onto the foundation.",
       how: [
@@ -1673,6 +1900,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Same deal", detail: "for everyone.", helpOnly: true },
       ],
       score: liveStdHelp("golfsol"),
+    },
+    rummy: {
+      goal: "Arrange your seven cards into sets and runs, then go out.",
+      how: [
+        { action: "Draw:", detail: "tap the stock or the top of the discard pile." },
+        { action: "Discard:", detail: "tap a loose card." },
+        { action: "A set", detail: "is three or four of a rank; a run is three or more of a suit in order (Ace low)." },
+        { action: "When all seven sit in melds,", detail: "you go out: RUMMY!" },
+        { action: "Levels:", detail: "Easy has 120 seconds and friendlier hands; Normal 90 seconds; Hard 75 seconds, tougher hands and your melds not grouped; Expert 60 seconds and the stock only.", helpOnly: true },
+        { action: "Same cards", detail: "for everyone, in the same order.", helpOnly: true },
+      ],
+      score: liveStdHelp("rummy"),
     },
     muggins: {
       goal: "Play out your dominoes and score with the ends.",
@@ -1688,28 +1927,30 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("muggins"),
     },
     rally: {
-      goal: "Keep the rally going.",
+      // rallyRev 16 (the Retro redesign, 18 Dec 2026; docs/arcade-standard/rally.md "rallyRev 16"): every return placed.
+      goal: "Place every return.",
       how: [
         { action: "Drag the paddle.", detail: `A miss costs 1 of ${RALLY_V13_LIVES} lives.` },
-        { action: "Gold balls score:", detail: `each hit, +${RALLY_V14_EACH_TEXT.pads} a pink pad.` },
-        { action: "Swipe as you hit", detail: `to curl it: +${RALLY_V14_EACH.spin} if it scores.` },
+        { action: "Place each return:", detail: `far corner +${RALLY_V16_CORNER_PTS}, pink pad +${RALLY_V16_PAD_PTS}, else +${RALLY_V16_PLAIN_PTS}.` },
+        { action: "Gold targets +5;", detail: "returns in a row build your streak." },
         { action: "Drag to move the paddle", detail: "along the bottom.", helpOnly: true },
         { action: "Every hit", detail: "makes the paddle smaller and the ball faster.", helpOnly: true },
-        { action: "A gold ball drops in", detail: "every ten seconds – only gold balls score.", helpOnly: true },
-        { action: "Two pink target pads", detail: `sit on the far wall, one in each half. A gold ball that hits one scores ${RALLY_V14_EACH_TEXT.pads}, and the pad moves to a new spot in its own half, so the two never overlap (the pads' ${RALLY_V12_PADS_MAX} are all yours at ${RALLY_V14_LINES.padsFull}). The spots are the same for everyone in the room.`, helpOnly: true },
-        { action: `${RALLY_V10_BONUS_COUNT} gold targets a round:`, detail: `each appears at its own moment and spot in the upper court (the same for everyone in the room) and stays about ${RALLY_V11_BONUS_LIFE / 60} seconds, its ring counting down. Any ball that touches it scores ${RALLY_V14_EACH_TEXT.targets}; a miss costs nothing (the targets' ${RALLY_V12_TARGETS_MAX} are all yours at ${RALLY_V14_LINES.targetsFull}).`, helpOnly: true },
-        { action: "Aim with the paddle:", detail: `where the ball meets it sets the angle; swipe the paddle as you hit to spin the return: the ball sets off the way you swiped, then curves back round the other way (swipe left: it goes left, then bends right). The faster the swipe, the bigger the curve. A curving ball that strikes a pink pad or a gold target is a spin shot: ${RALLY_V14_EACH_TEXT.spin} each, all ${RALLY_V13_SPIN_MAX} for ${RALLY_V14_LINES.spinFull}.`, helpOnly: true },
+        { action: "Every return scores once,", detail: `where it first gets to at the far end: the striped corner pads (the outer edges of the far quarter of the court) ${RALLY_V16_CORNER_PTS}, a pink pad on the far wall ${RALLY_V16_PAD_PTS}, anywhere else on the far wall ${RALLY_V16_PLAIN_PTS}. The orange ball and the gold balls score the same.`, helpOnly: true },
+        { action: "Two pink pads", detail: "sit on the far wall, one in each half. A return that hits one moves it to a new spot in its own half. The spots are the same for everyone in the room.", helpOnly: true },
+        { action: `${RALLY_V10_BONUS_COUNT} gold targets a round:`, detail: `each appears at its own moment and spot in the upper court (the same for everyone in the room) and stays about ${RALLY_V11_BONUS_LIFE / 60} seconds, its ring counting down. A ball you have returned that touches it scores ${RALLY_V16_TARGET_PTS} more, but never your run's first return.`, helpOnly: true },
+        { action: "A gold ball drops in", detail: "every ten seconds: one more ball to keep in play.", helpOnly: true },
+        { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle; swipe the paddle as you hit to spin the return: the ball sets off the way you swiped, then curves back round the other way (swipe left: it goes left, then bends right). The faster the swipe, the bigger the curve: bend it into a corner.", helpOnly: true },
         { action: "From 30 seconds a bumper", detail: "appears mid-court (it blinks a warning first). Balls bounce off it like a mirror, at the same speed.", helpOnly: true },
         { action: "For the last 15 seconds", detail: "a second bumper joins it (from 45 s, with the same blinking warning), always far enough away for a ball to pass between them.", helpOnly: true },
-        { action: "Miss the blue ball", detail: `and you lose a life: it serves again from mid-court after a second and a half. Lose all ${RALLY_V13_LIVES} and the run is over: you keep what you have scored. Blue returns and lasting the minute score nothing themselves.`, helpOnly: true },
-        // rallyRev 15 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every gold ball you hit back counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+        { action: "Your streak", detail: `counts returns in a row, any ball; any ball you miss starts it again. Your best streak scores.`, helpOnly: true },
+        { action: "Miss the orange ball", detail: `and you lose a life: it serves again from mid-court after a second and a half. Lose all ${RALLY_V13_LIVES} and the run is over: you keep what you have scored.`, helpOnly: true },
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every return's points count twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/rally.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy’s paddle is wider, with no bumpers and 4 lives; Hard’s is narrower, with both bumpers from the first serve and 2 lives; Expert’s is the narrowest, with both bumpers, 1 life and the fastest ball.", helpOnly: true },
       ],
       // rallyRev 12 (the arcade scoring standard, docs/arcade-standard/rally.md): gold-ball hits on a straight line, pads and gold targets fixed.
-      // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives and spin shots.
-      score: liveStdHelp("rally", `The second miss ends the run.`),
+      // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives and spin shots. rallyRev 16: placement points and the best streak.
+      score: liveStdHelp("rally", `The last miss ends the run.`),
     },
 
     steady: {
@@ -2206,6 +2447,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("shikaku"),
     },
+    // Crowns (id queens, 17 Dec 2026): every word says crown, never queen.
+    queens: {
+      goal: "One crown in every row, column and region.",
+      how: [
+        { action: "Tap a square", detail: "once for ✕, twice for a crown, again to clear." },
+        { action: "No two crowns touch,", detail: "not even at a corner." },
+        { action: "Crowns that break a rule", detail: "turn red.", helpOnly: true },
+        { action: "Undo", detail: "takes back your last move; Reset clears the board.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 5 × 5, 60 seconds; Hard 9 × 9, 120 seconds; Expert 10 × 10 with two crowns in every row, column and region, 150 seconds.", helpOnly: true },
+      ],
+      score: gridStandardHelp("queens"),
+    },
     fences: {
       goal: "Draw one closed loop along the grid lines.",
       how: [
@@ -2308,6 +2561,12 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("checkout"),
     },
+    // Codebreaker (Dec 2026, codebreakerRev 1): codebreakerText.ts.
+    codebreaker: codebreakerInstructions(),
+    // Blueprint (Dec 2026, blueprintRev 1): blueprintText.ts.
+    blueprint: blueprintInstructions(),
+    // Untangle (Dec 2026, untangleRev 1): untangleText.ts.
+    untangle: untangleInstructions(),
     kakuro: {
       goal: "Fill the white squares so every run adds to its clue.",
       how: [
@@ -2320,6 +2579,59 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy is a small 5 × 5 board; Hard a wider board, 7 across by 6 down; Expert a 7 × 7 board with longer chains of reasoning.", helpOnly: true },
       ],
       score: gridStandardHelp("kakuro"),
+    },
+    // Round Trip (Dec 2026): scored against the true shortest loop (roundTrip.ts scoreRoundTrip).
+    roundtrip: {
+      goal: "Draw one loop through every town, as short as you can.",
+      how: [
+        { action: "Drag from Start", detail: "through every town and back to Start." },
+        { action: "The pen rides above your thumb;", detail: "a town joins when the pen reaches it." },
+        { action: "Undo leg", detail: "takes back the last leg; Clear starts again." },
+        { action: "Legs that cross", detail: "ring red: a crossing is never in the best loop.", helpOnly: true },
+        { action: "Lift and carry on", detail: "from the open end whenever you like.", helpOnly: true },
+        {
+          action: "Levels:",
+          detail: `Easy is ${ROUND_TRIP_LEVEL_RULES.easy.towns} towns in ${ROUND_TRIP_LEVEL_RULES.easy.timeMs / 1000} s; Normal ${ROUND_TRIP_LEVEL_RULES.normal.towns} in ${ROUND_TRIP_LEVEL_RULES.normal.timeMs / 1000} s; Hard ${ROUND_TRIP_LEVEL_RULES.hard.towns} in ${ROUND_TRIP_LEVEL_RULES.hard.timeMs / 1000} s; Expert ${ROUND_TRIP_LEVEL_RULES.expert.towns} and a river: every crossing costs ${ROUND_TRIP_TOLL_KM} km, but one ferry route is free.`,
+          helpOnly: true,
+        },
+      ],
+      score: scoreList(
+        [
+          { label: "Loop closed", how: "every town joined and back to Start", max: STANDARD_FINISH },
+          { label: "Length", how: `all of it only for the best loop, falling to none at ${ROUND_TRIP_ZERO_OVER * 100}% over`, max: ROUND_TRIP_LENGTH_MAX },
+          { label: "Speed", how: `all of it if closed by ${ROUND_TRIP_FULL_BY_MS / 1000} s, none at the buzzer`, max: ROUND_TRIP_SPEED_MAX },
+        ],
+        { penalties: [`Not closed: up to ${ROUND_TRIP_OPEN_MAX} by the share of legs drawn`], total: "{max}" as unknown as number },
+      ),
+    },
+    // True Colours (Dec 2026): scored on the puzzle standard's shape (trueColours.ts scoreTrueColours).
+    truecolours: {
+      goal: "True colour on the card? Grab it. If not, grab the odd one out.",
+      how: [
+        { action: "True colour on the card?", detail: "Grab that object." },
+        { action: "None?", detail: "Grab the object whose shape and colour are both missing from the card: there is always exactly one." },
+        { action: "A wrong grab", detail: `costs ${TC_WRONG_COST} and locks you out for ${TC_LOCK_MS / 1000} s; the card stays up.`, helpOnly: true },
+        { action: "A card that runs out", detail: "counts as a wrong grab. A third wrong grab ends the round.", helpOnly: true },
+        { action: "Streak:", detail: "three right in a row is ×2, six is ×3; a slip puts it back to ×1. It multiplies right grabs, never speed.", helpOnly: true },
+        { action: "Upside down", detail: "(Hard, Expert): an object drawn upside down does not count at all.", helpOnly: true },
+        { action: "Words", detail: "(Expert): a word is the thing it names, in the colour of its ink.", helpOnly: true },
+        {
+          action: "Levels:",
+          detail: `Easy is ${TRUE_COLOURS_LEVEL_RULES.easy.n} objects and ${(TRUE_COLOURS_LEVEL_RULES.easy.windowMs / 1000).toFixed(1)} s a card; Normal ${TRUE_COLOURS_LEVEL_RULES.normal.n} and ${(TRUE_COLOURS_LEVEL_RULES.normal.windowMs / 1000).toFixed(1)} s; Hard ${TRUE_COLOURS_LEVEL_RULES.hard.n}, three on a card, ${(TRUE_COLOURS_LEVEL_RULES.hard.windowMs / 1000).toFixed(1)} s and upside-down cards; Expert ${TRUE_COLOURS_LEVEL_RULES.expert.n}, ${(TRUE_COLOURS_LEVEL_RULES.expert.windowMs / 1000).toFixed(1)} s, upside-down and word cards.`,
+          helpOnly: true,
+        },
+      ],
+      score: scoreList(
+        [
+          { label: "All cards right", how: `all ${TC_CARDS} grabbed right with fewer than three wrong`, max: STANDARD_FINISH },
+          { label: "Reaction", how: `1.5 a card for a grab by the level's quick time (Normal ${TRUE_COLOURS_LEVEL_RULES.normal.fullByMs / 1000} s), falling to none at the card's end`, max: TC_REACTION_MAX },
+          { label: "Streak", how: `each right card scores its multiplier, the round's total (at most ${TC_STREAK_PERFECT}) scaled to ${TC_STREAK_MAX}`, max: TC_STREAK_MAX },
+        ],
+        {
+          penalties: [`A wrong grab or a lost card: −${TC_WRONG_COST}, never below ${STANDARD_FINISH} when all are right`, `Not finished: ${TC_UNFINISHED_PER_RIGHT} a right card plus half the streak, less ${TC_WRONG_COST} a wrong grab, up to ${STANDARD_UNFINISHED_CAP}`],
+          total: "{max}" as unknown as number,
+        },
+      ),
     },
     numline: {
       goal: "Place each number on the line.",
@@ -2350,35 +2662,39 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("numpyramid"),
     },
-    balltrack: {
-      goal: "Steer every marble into the cup of its colour.",
-      how: [
-        { action: "Tap a gold tube", detail: "to turn it." },
-        { action: "Gold marbles", detail: "and home streaks score extra." },
-        { action: "Chevrons boost;", detail: "marbles meeting on an X fall." },
-        { action: "Tap a cup’s drop", detail: "to close it; tap again to open.", helpOnly: true },
-        { action: "Tubes turn with a marble inside;", detail: "it rolls out of the new end.", helpOnly: true },
-        { action: "A gold marble", detail: "still goes to the cup of its colour; home, it’s worth more. Every marble home from the third in a row is a combo.", helpOnly: true },
-        { action: "A speed booster (orange chevrons)", detail: `sends a marble on at double speed for ${BT_V7_BOOST_STEPS} tiles: set the tubes ahead sooner.`, helpOnly: true },
-        { action: "A crossover (X)", detail: "lets a marble from above drop straight through and one along the row roll straight on. If two meet in it from different ways, both are knocked out.", helpOnly: true },
-        { action: "A marble rolling into an upright tube", detail: "drops a row.", helpOnly: true },
-        { action: "A closed drop on the bottom row", detail: "sends marbles rolling past it (gold →).", helpOnly: true },
-        { action: `${BT_V7_BALLS} marbles drop, one about every 1.4 seconds`, detail: "until 49 seconds; the run lasts a minute.", helpOnly: true },
-        // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        // btRev 10 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every marble you get home counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has three marble colours, 16 marbles one every 3.2 seconds and cups that never move; Normal four colours, 36 marbles one every 1.4 seconds, the cups moving twice; Hard five colours (a purple star joins), 40 marbles one every 1.3 seconds, the cups moving 4 times; Expert five colours, 42 marbles one every 1.2 seconds, the cups moving 6 times and fewer boosters.", helpOnly: true },
-        { action: "Mid-round the bottom row moves and the cups swap colours;", detail: "the count under the board (“20 to switch up”) gives the seconds to the next switch-up.", helpOnly: true },
-      ],
-      // btRev 8 (the arcade scoring standard, docs/arcade-standard/balltrack.md): marbles home on one even line, then the
-      // features' fixed shares; no speed part.
-      score: listFromSpec(BT_STD, {
-        core: `every marble home counts the same (${BT_V7_BALLS} in all)`,
-        gold: `a share for each of the ${stdFeatures(BT_STD)[0]!.of} gold marbles home`,
-        combo: "1 for each marble home from the third in a row",
-        boost: "a share for each marble home after a speed booster",
-      }),
-    },
+    // btRev 11 (comebacks build 2, 18 Dec 2026): a Logic puzzle (standard/ballTrackText.ts); the arcade stamps' words
+    // below stay for a check that pins `balltrackPreLogic`.
+    balltrack: !dealPinned("balltrackPreLogic")
+      ? { goal: BALLTRACK_LOGIC_GOAL, how: BALLTRACK_LOGIC_HOW, score: ballTrackLogicHelp() }
+      : {
+        goal: "Steer every marble into the cup of its colour.",
+        how: [
+          { action: "Tap a gold tube", detail: "to turn it." },
+          { action: "Gold marbles", detail: "and home streaks score extra." },
+          { action: "Chevrons boost;", detail: "marbles meeting on an X fall." },
+          { action: "Tap a cup’s drop", detail: "to close it; tap again to open.", helpOnly: true },
+          { action: "Tubes turn with a marble inside;", detail: "it rolls out of the new end.", helpOnly: true },
+          { action: "A gold marble", detail: "still goes to the cup of its colour; home, it’s worth more. Every marble home from the third in a row is a combo.", helpOnly: true },
+          { action: "A speed booster (orange chevrons)", detail: `sends a marble on at double speed for ${BT_V7_BOOST_STEPS} tiles: set the tubes ahead sooner.`, helpOnly: true },
+          { action: "A crossover (X)", detail: "lets a marble from above drop straight through and one along the row roll straight on. If two meet in it from different ways, both are knocked out.", helpOnly: true },
+          { action: "A marble rolling into an upright tube", detail: "drops a row.", helpOnly: true },
+          { action: "A closed drop on the bottom row", detail: "sends marbles rolling past it (gold →).", helpOnly: true },
+          { action: `${BT_V7_BALLS} marbles drop, one about every 1.4 seconds`, detail: "until 49 seconds; the run lasts a minute.", helpOnly: true },
+          // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
+          // btRev 10 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
+          { action: "Overcharge:", detail: "once a run, for 8 seconds, every marble you get home counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+          { action: "Levels:", detail: "Easy has three marble colours, 16 marbles one every 3.2 seconds and cups that never move; Normal four colours, 36 marbles one every 1.4 seconds, the cups moving twice; Hard five colours (a purple star joins), 40 marbles one every 1.3 seconds, the cups moving 4 times; Expert five colours, 42 marbles one every 1.2 seconds, the cups moving 6 times and fewer boosters.", helpOnly: true },
+          { action: "Mid-round the bottom row moves and the cups swap colours;", detail: "the count under the board (“20 to switch up”) gives the seconds to the next switch-up.", helpOnly: true },
+        ],
+        // btRev 8 (the arcade scoring standard, docs/arcade-standard/balltrack.md): marbles home on one even line, then the
+        // features' fixed shares; no speed part.
+        score: listFromSpec(BT_STD, {
+          core: `every marble home counts the same (${BT_V7_BALLS} in all)`,
+          gold: `a share for each of the ${stdFeatures(BT_STD)[0]!.of} gold marbles home`,
+          combo: "1 for each marble home from the third in a row",
+          boost: "a share for each marble home after a speed booster",
+        }),
+      },
     wordsearch: {
       goal: "Find the hidden words in the category (six on Normal).",
       how: [
@@ -2499,6 +2815,42 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("tents"),
     },
+    // Snap (Speed, snapRev 1, Dec 2026): one run for everyone, no levels.
+    snap: {
+      goal: "Tap when the new card matches the one before.",
+      how: [
+        { action: "First match the number,", detail: "then the colour, then two cards that add up to ten." },
+        { action: "Cards come faster and faster.", detail: "A new rule gets a short pause first." },
+        { action: "Only tap a match:", detail: "a wrong tap costs points." },
+        { action: "The bar over the cards", detail: "shows the run: gold for a match you caught, red for one you missed.", helpOnly: true },
+      ],
+      score: snapScoreHelp("{max}" as unknown as number),
+    },
+    // Trio (Pattern, trioRev 1, Dec 2026): Easy, Normal, Hard and Expert.
+    trio: {
+      goal: "Find trios: three cards where each feature is all the same or all different.",
+      how: [
+        { action: "Each card has a shape, a colour, a fill and a count", detail: "(one, two or three marks; Easy always shows one)." },
+        { action: "Pick three cards.", detail: "For a trio, each feature must be the same on all three, or different on all three." },
+        { action: "A wrong pick locks the table", detail: "for 3 s." },
+        { action: "A found trio is replaced", detail: "with new cards. Keep going after the goal for extra points." },
+        { action: "Hard asks for more trios;", detail: "Expert puts only nine cards on the table.", helpOnly: true },
+      ],
+      score: trioScoreHelp("{max}" as unknown as number),
+    },
+    // Word Thief (Word, thiefRev 1, Dec 2026): the letters drip in on the server's clock.
+    wordthief: {
+      goal: "Make words from the letters as they arrive, then grow them into longer ones.",
+      how: [
+        { action: "Tap letters,", detail: "then Enter, to bank a word of 3 or more letters." },
+        { action: "Tap a banked word", detail: "to grow it: add letters and mix them up (CAT → CART → TRACE)." },
+        { action: "Longer words", detail: "score more: 3 letters 1, 5 letters 4, 7 letters 9." },
+        { action: "A grow must mix the letters:", detail: "adding to the end (TRACE → TRACED) doesn’t count; TRACE → CRATER does.", helpOnly: true },
+        { action: "Wrong tries", detail: "cost a point each after the free ones.", helpOnly: true },
+        { action: "Everyone gets", detail: "the same letters at the same moments.", helpOnly: true },
+      ],
+      score: thiefScoreHelp(),
+    },
   };
 }
 
@@ -2523,6 +2875,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   wordslide: { how: "Swipe a row or column." },
   equation: { how: "Signs go in circles, numbers in squares." },
   reaction: { how: "Ignore amber and the word GOLD." },
+  sprint: { goal: "Run 100 m over the hurdles, fast.", how: "Tap left, right; swipe up to jump." },
   numhunt: { how: "Find the smallest left and tap it." },
   countup: { how: "A shape, a colour, or both." },
   iceslide: { how: "Swipe or tap arrows to slide." },
@@ -2535,37 +2888,55 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   gravity: { goal: "Tilt every ball into its own hole.", how: "Swipe or use the arrows." },
   chain: { how: "Match shape and colour before the ring empties." },
   clayshoot: { how: "Swipe down to reload." },
+  landing: { goal: "Land every plane on its own runway.", how: "Drag a plane to the runway of its colour." },
   nonogram: { how: "Tap or drag to fill squares." },
   skyline: { how: "Tap to drop the block." },
   pinball: { goal: "Keep the ball in play and score.", how: "Hold left or right to flip." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
-  homerun: { goal: "Score runs before three outs.", how: "Pick Contact or Power, then swing." },
-  freekick: { goal: "Score ten free kicks past the keeper.", how: "Draw the shot from the ball." },
+  homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe the pad to swing into a gap." },
+  freekick: { goal: "Score ten free kicks past the keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Draw the shot from the ball, or pass and strike." },
   racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
+  downhill: { goal: "Ski through every gate, fast.", how: "Drag to lean; swipe down to push, hold still to tuck." },
+  slipstream: { goal: "Beat five rivals over three laps.", how: "Ride in a wheel; hold below to sprint, swipe to move." },
+  goldrush: { goal: "Dig out gems and climb out with them.", how: "Hold the pad to dig; Prop and TNT are your tools." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
   fivehands: { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." },
   pyramid: { goal: "Clear the pyramid in pairs of 13.", how: "Tap two uncovered cards that add to 13." },
   minigolf: { goal: "Hole all five in few strokes.", how: "Pull back from the ball, then let go." },
   pool: { goal: "Pot your seven, then the black.", how: "Drag to aim; pull back the cue to shoot." },
-  curling: { goal: "Beat the red stones to the button.", how: "Drag the gold target to aim." },
+  curling: { goal: "Beat the red stones to the button.", how: "Set the power, Throw, then tap fast to sweep." },
   blockfall: { goal: "Clear as many lines as you can.", how: "Drag to move, tap to turn." },
+  touchdown: { goal: "Land slow, level and central, pad after pad.", how: "Lean with the left thumb; hold THRUST with the right." },
   cross: { goal: "Dock five times before time runs out.", how: "Swipe up to go forward." },
   ricochet: { goal: "Climb the temple as high as you can.", how: "Tap to leap to the other wall." },
   shikaku: { how: "Drag corner to corner." },
   lightup: { how: "A bulb lights its row and column." },
   wavefront: { how: "Drag to move; firing is automatic." },
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
+  nightshift: { goal: "Sneak through three floors unseen.", how: "Tap a tile to walk there; keep out of the torch light." },
   flip: { goal: "Run through the cave.", how: "Tap to flip across. Swipe to either side." },
   swing: { how: "Hold to grab, let go to fly." },
-  balltrack: { goal: "Steer each marble into its colour’s cup.", how: "Tap a gold tube to turn it." },
+  // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
+  balltrack: { how: "Tap paddles, then press Go." },
   wordsearch: { goal: "Find the hidden words in the category." },
   strikeout: { goal: "Reveal five long words before your strikes run out.", how: "Tap letters to fill the word." },
   tendrop: { how: "Tap falling tiles to change the total." },
   numpyramid: { goal: "Each cell is the sum of the two below.", how: "Drag a tile into a cell." },
   trail: { goal: "One path from 1 to 36 through every square.", how: "Tap next to the path’s end." },
   fences: { how: "Tap an edge to draw a line." },
+  queens: { goal: "One crown in every row, column and region.", how: "Tap twice for a crown; crowns never touch." },
+  commonground: { goal: "Tap the one picture on both cards.", how: "A wrong tap locks the cards." },
   fillomino: { goal: "A region of N squares holds the number N.", how: "Pick a number, then tap squares." },
   bridges: { goal: "Give every island its number of bridges.", how: "Drag towards an island to build a bridge." },
   kakuro: { goal: "Make every run add up to its clue.", how: "Tap a square, then a number." },
+  cups: { goal: "Follow the charge under the cups.", how: "Tap the cup it is under when they stop." },
+  snap: { how: "Number, then colour, then two that make ten." },
+  trio: { how: "Each feature all the same, or all different." },
+  wordthief: { how: "Tap letters, then Enter. Tap a word to grow it." },
+  roundtrip: { goal: "One loop through every town, as short as you can.", how: "Drag from Start; the pen rides above your thumb." },
+  truecolours: { goal: "Grab the object in its true colour, else the odd one out.", how: "Tap the object; a wrong grab costs 5." },
+  codebreaker: { goal: "Crack the hidden colour code.", how: "Fill a row from the tray, then Check." },
+  blueprint: { goal: "Stack cubes to cast every shadow.", how: "Tap a column to add a cube, then Check." },
+  untangle: { goal: "Drag the beads until no threads cross.", how: "Drag a bead; its threads follow." },
 };

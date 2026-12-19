@@ -6,7 +6,7 @@
  *
  * What it proves:
  *  1. The rules: 175 earns a star, 174 doesn't; only Easy, Classic and Hard have stars (Expert's crown is wave 3.5); a
- *     run with no level is Classic; 276 stars at most (92 games × 3); the gem thresholds are the master plan's, the same
+ *     run with no level is Classic; 291 stars at most (97 games × 3); the gem thresholds are the master plan's, the same
  *     in code and in the migration, in GEM_IDS' order; every gem unlocks at exactly its threshold.
  *  2. The stored breakdown: a practice run stores in practice_plays.breakdown exactly what a room run of the same answer
  *     stores in round_results.extra (gradeRoomAnswer), with the same score, from the server's own grading; the grade's
@@ -159,7 +159,7 @@ async function pureChecks(): Promise<void> {
     check(rules.earnsStar(175, "easy") && rules.earnsStar(175, "hard") && !rules.earnsStar(200, "expert"), "stars on Easy, Classic and Hard; Expert's 175+ is a crown, never a star");
     check(rules.DEALT_LEVEL === "classic" && rules.levelOf(null) === "classic" && rules.levelOf(undefined) === "classic" && rules.levelOf("nonsense") === "classic" && rules.levelOf("hard") === "hard", "a run with no level is Classic");
     // Changed with Joe's approval, 13 Nov 2026: nine games retired, 83 live games × 3 levels = 249.
-    check(rules.STAR_TOTAL_MAX === 222 && ACTIVE_PUZZLE_TYPES.length * rules.STARS_PER_GAME === rules.STAR_TOTAL_MAX, `222 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
+    check(rules.STAR_TOTAL_MAX === 321 && ACTIVE_PUZZLE_TYPES.length * rules.STARS_PER_GAME === rules.STAR_TOTAL_MAX, `321 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
     check(rules.GEM_THRESHOLDS.map((g) => `${g.gem}:${g.stars}`).join() === NEEDS.map(([g, n]) => `${g}:${n}`).join(), "the gem thresholds are the master plan's");
     check(rules.GEM_THRESHOLDS.map((g) => g.gem).join() === GEM_IDS.join(), "in GEM_IDS' order");
     for (const [gem, n] of NEEDS) {

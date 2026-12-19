@@ -44,6 +44,8 @@ const PUZZLE_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   // Minefield keeps its arcade bed as a Logic game (13 Nov 2026).
   minesweeper: "music_minesweeper",
   wordsmith: "music_word_1",
+  // Word Thief (Dec 2026): a Word bed until its own (music_word_wordthief) is recorded.
+  wordthief: "music_word_2",
   letterwheel: "music_word_1",
   strikeout: "music_word_1",
   codeword: "music_word_2",
@@ -62,12 +64,17 @@ const PUZZLE_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   checkout: "music_number_2",
   numline: "music_number_3",
   tendrop: "music_number_3",
+  // Snap (Dec 2026): a Speed bed until its own (music_speed_snap) is recorded.
+  snap: "music_speed_2",
+  // Trio (Dec 2026): a Pattern bed until its own (music_pattern_trio) is recorded.
+  trio: "music_pattern_1",
   reaction: "music_speed_1",
   stopwatch: "music_speed_1",
   numhunt: "music_speed_2",
   chain: "music_speed_2",
   whack: "music_speed_3",
   clayshoot: "music_speed_3",
+  sprint: "music_speed_2",
   spotdiff: "music_attention_1",
   countup: "music_attention_1",
   symscan: "music_attention_2",
@@ -116,6 +123,7 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   fivehands: "music_matchup",
   pyramid: "music_matchup",
   golfsol: "music_matchup",
+  rummy: "music_matchup",
   muggins: "music_matchup",
   // Blockfall and Alley Roll (1 Nov 2026): their own slots, on borrowed tracks (manifest.ts).
   blockfall: "music_blockfall",
@@ -124,7 +132,17 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   homerun: "music_skyline",
   // Iron Wall (id bastion, Action): its own slot, on Wavefront's driving bed until its own recording is set (manifest.ts).
   bastion: "music_bastion",
+  // The Storm (Joulz, 18 Dec 2026): Iron Wall's driving bed until its own slot (music_storm, silent) has a file.
+  storm: "music_bastion",
+  // Charge & Bank (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_chargebank, silent) has a file.
+  chargebank: "music_blockfall",
+  // Circuit Duel (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_circuit, silent) has a file.
+  circuit: "music_blockfall",
+  // The Divide (Joulz, 19 Dec 2026): Iron Wall's driving bed until its own slot (music_divide, silent) has a file.
+  divide: "music_bastion",
   freekick: "music_cross",
+  // Puck Rush (Dec 2026): no track of its own yet; it borrows Free Kick's bed.
+  puckrush: "music_cross",
   racing: "music_junction",
   minigolf: "music_cross",
   pool: "music_matchup",
@@ -132,6 +150,9 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   rally: "music_rally",
   burst: "music_burst",
   orbit: "music_orbit",
+  nightshift: "music_nightshift",
+  // Vertigo (Dec 2026): no track of its own yet; it borrows Orbit's bed.
+  vertigo: "music_orbit",
   wavefront: "music_wavefront",
   tilt: "music_tilt",
   balltrack: "music_balltrack",

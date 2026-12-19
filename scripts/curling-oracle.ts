@@ -19,10 +19,19 @@
  * than every red in the house (curlCounts): the search's cost adds a stone's worth for one that does not count, and a
  * plan's button throws must count.
  *
+ * curlRev 5 (18 Dec 2026, the signed Sports redesign): the red team throws its own stones between yours
+ * (curlingRedsV5, the sim's own throw through curlMotionTick, unswept): after each of your throws the search plays the red
+ * that comes next on the sheet as it stands (`afterRed`), so a plan answers each red as it lands. Sweep taps are never
+ * needed for a plan (a curlRev 5 stone with no tap slides exactly as a curlRev 4 one).
+ *
  * Used by scripts/curling-bank.ts, the skill-band bot and the checks.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
+  curlCoreFullFor,
+  curlStonePointsFor,
+  CURL_STONE_PTS,
+  curlNextRed,
   curlCounts,
   curlDist,
   curlingGameFor,
@@ -66,6 +75,32 @@ export interface Sheet {
 
 export function sheetOf(s: CurlingState): Sheet {
   return { x: s.x.slice(), y: s.y.slice(), team: s.team.slice(), live: s.live.slice() };
+}
+
+/**
+ * curlRev 5: the sheet after the red team's throw that follows your stone `k` (1-based), or the sheet unchanged when no
+ * red comes after it: the red released from the near hog line and slid through curlMotionTick to rest (unswept), the
+ * hog rule applied, exactly as the sim throws it.
+ */
+export function afterRed(start: CurlingState, sheet: Sheet, k: number): Sheet {
+  if (start.rev < 5 || !start.redPlan) return sheet;
+  const j = start.redPlan.findIndex((r) => r[1] === k);
+  if (j < 0) return sheet;
+  const red = curlNextRed({ redPlan: start.redPlan, redNext: j })!;
+  const v = curlRelease(red.bx, red.by, red.w, red.sx, start.rev);
+  const s = { x: sheet.x.slice(), y: sheet.y.slice(), vx: sheet.x.map(() => 0), vy: sheet.x.map(() => 0), live: sheet.live.slice(), curl: sheet.x.map(() => 0) };
+  s.x[red.i] = red.sx * CU;
+  s.y[red.i] = HOG_NEAR * CU;
+  s.vx[red.i] = v.vx;
+  s.vy[red.i] = v.vy;
+  s.live[red.i] = 1;
+  s.curl[red.i] = red.turn === 0 ? 1 : -1;
+  for (let t = 1; ; t++) {
+    const r = curlMotionTick(s, 0);
+    if (!r.moving || t >= CURL_TRAVEL_CAP) break;
+  }
+  if (s.live[red.i] && s.y[red.i]! > cm(HOG_FAR)) s.live[red.i] = 0;
+  return { x: s.x, y: s.y, team: sheet.team.slice(), live: s.live };
 }
 
 /** The weight band a search sweeps by default, its coarse step and the refine half-window, per revision. */
@@ -168,15 +203,19 @@ const onButton = (c: Candidate) => c.d <= ON_BUTTON - 0.5 && c.counts;
  * Null when none is found within `budget` throw searches.
  */
 export function perfectPlan(seed: number, branch = 3, budget = 40, rev = 1, level?: unknown): Throw[] | null {
+  if (rev >= 5) return perfectPlanV5(seed, branch, budget, level);
   // The level's reds (the Sports overhaul's levels; none: Normal).
-  const start = sheetOf(curlingGameFor(rev, level).init(seed));
+  const init = curlingGameFor(rev, level).init(seed);
+  const start = sheetOf(init);
+  // curlRev 5: reds still to come (they must be out at the end too).
+  const redsAfter = (k: number) => (init.redPlan ?? []).filter((r) => r[1]! > k).length;
   let searches = 0;
   const go = (sheet: Sheet, k: number): Throw[] | null => {
     if (k === CURLING_STONES) return theirsIn(sheet) === 0 ? [] : null;
     if (searches++ >= budget) return null;
     const left = CURLING_STONES - k;
     // A later throw can still clear what is left only if there are throws for it.
-    const usableOf = (list: Candidate[]) => list.filter(onButton).filter((c) => c.theirs <= left - 1 || c.theirs === 0);
+    const usableOf = (list: Candidate[]) => list.filter(onButton).filter((c) => c.theirs + redsAfter(k + 1) <= left - 1 || c.theirs + redsAfter(k + 1) === 0);
     const usable = usableOf(searchThrows(sheet, { rev }));
     usable.sort((a, b) => a.theirs - b.theirs || a.d - b.d);
     if (rev >= 2 && new Set(usable.map((c) => `${c.theirs}:${Math.round(c.d)}:${c.t.turn}`)).size < branch) {
@@ -191,12 +230,50 @@ export function perfectPlan(seed: number, branch = 3, budget = 40, rev = 1, leve
       if (tried.has(key)) continue;
       tried.add(key);
       if (tried.size > branch) break;
-      const rest = go(c.after, k + 1);
+      const rest = go(rev >= 5 ? afterRed(init, c.after, k + 1) : c.after, k + 1);
       if (rest) return [c.t, ...rest];
     }
     return null;
   };
   return go(start, 0);
+}
+
+/**
+ * curlRev 5's plan for 200: eight throws whose closeness points (each stone that counts when it comes to rest) sum to the
+ * Stones part's full figure (curlCoreFullFor: 95, Easy 60) and that leave every red of the end out of the house at the
+ * end, the red team's throws played between them (afterRed). A throw may give up some of its 15 points (a takeout that
+ * rolls off the button) while the run's slack (8 × 15 less the full figure) lasts. Depth first, up to `branch`
+ * distinct throws a step (fewest reds left first, then fewest points given up); null within `budget` throw searches.
+ */
+export function perfectPlanV5(seed: number, branch = 3, budget = 12, level?: unknown): Throw[] | null {
+  const init = curlingGameFor(5, level).init(seed);
+  const slack = CURLING_STONES * CURL_STONE_PTS - curlCoreFullFor(init.lvl);
+  const redsAfter = (k: number) => (init.redPlan ?? []).filter((r) => r[1]! > k).length;
+  let searches = 0;
+  const go = (sheet: Sheet, k: number, lost: number): Throw[] | null => {
+    if (k === CURLING_STONES) return theirsIn(sheet) === 0 ? [] : null;
+    if (searches++ >= budget) return null;
+    const left = CURLING_STONES - k;
+    const scored = searchThrows(sheet, { rev: 5 }).map((c) => {
+      const i = c.after.x.length - 1;
+      const pts = c.counts && c.after.live[i] ? curlStonePointsFor(5, c.after.x[i]!, c.after.y[i]!) : 0;
+      return { c, lose: CURL_STONE_PTS - pts };
+    });
+    const usable = scored.filter(({ c, lose }) => lost + lose <= slack && (c.theirs + redsAfter(k + 1) <= left - 1 || c.theirs + redsAfter(k + 1) === 0));
+    usable.sort((a, b) => a.c.theirs - b.c.theirs || a.lose - b.lose || a.c.d - b.c.d);
+    const tried = new Set<string>();
+    for (const { c, lose } of usable) {
+      const key = `${c.theirs}:${lose}:${Math.round(c.d)}:${c.t.turn}`;
+      if (tried.has(key)) continue;
+      tried.add(key);
+      if (tried.size > branch) break;
+      const rest = go(afterRed(init, c.after, k + 1), k + 1, lost + lose);
+      if (rest) return [c.t, ...rest];
+      if (searches >= budget) return null;
+    }
+    return null;
+  };
+  return go(sheetOf(init), 0, 0);
 }
 
 /** A throw as its event payload (curlRev 2 carries the start x in d). */

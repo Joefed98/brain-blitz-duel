@@ -33,6 +33,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   strikeout: 200,
   codeword: 200,
   swapword: 200,
+  wordthief: 200,
   wordsearch: 200,
   wordfall: 150,
   // Number
@@ -56,6 +57,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   spotdiff: 200,
   symscan: 200,
   pairmatch: 200,
+  // Landing Lights (Dec 2026), born on the arcade standard (landingRev 1).
+  landing: 200,
   tendrop: 200,
   trail: 200,
   // Pattern
@@ -86,7 +89,25 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   fillomino: 200,
   bridges: 200,
   kakuro: 200,
+  // Three Cups (Dec 2026, cupsRev 1), born on the scoring standard.
+  cups: 200,
+  snap: 200,
+  trio: 200,
+  sprint: 200,
+  // Round Trip (Dec 2026), born on 200.
+  roundtrip: 200,
+  // True Colours (Dec 2026), born on 200.
+  truecolours: 200,
+  // Codebreaker (Dec 2026, codebreakerRev 1), born on the scoring standard.
+  codebreaker: 200,
+  // Blueprint (Dec 2026, blueprintRev 1), born on the scoring standard.
+  blueprint: 200,
+  // Untangle (Dec 2026, untangleRev 1), born on the scoring standard.
+  untangle: 200,
   tents: 200,
+  // Crowns (id queens) and Common Ground (17 Dec 2026), born on 200.
+  queens: 200,
+  commonground: 200,
   // Arcade
   balltrack: 200, // expansion E6, btRev 7 (btRev 8: the arcade scoring standard)
   beat: 200, // expansion E2, beatRev 9; beatRev 10 (phone notes, easier) keeps it
@@ -107,6 +128,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   // Pyramid, Golf Solitaire, Muggins (1 Nov 2026): born on the arcade scoring standard.
   pyramid: 200,
   golfsol: 200,
+  rummy: 200,
   muggins: 200,
   // Sports (30 Oct 2026): on the arcade scoring standard from their first stamp.
   minigolf: 200,
@@ -114,7 +136,23 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   curling: 200,
   // Blockfall and Alley Roll (1 Nov 2026): born on the standard.
   blockfall: 200,
+  storm: 200,
+  chargebank: 200,
+  circuit: 200,
+  divide: 200,
   alleyroll: 200,
+  // Downhill (Sports, Dec 2026): born on the standard.
+  downhill: 200,
+  // Slipstream (Sports, Dec 2026): born on the standard.
+  slipstream: 200,
+  puckrush: 200, // Dec 2026, puckRev 1: born on the standard
+  vertigo: 200, // Dec 2026, vertigoRev 1: born on the standard
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026) on the arcade scoring standard; unstamped lane-runner rounds scored up to 150.
+  swerve: 200,
+  // Gold Rush (Retro, Dec 2026): born on the standard.
+  goldrush: 200,
+  // Touchdown (Retro, Dec 2026): born on the standard.
+  touchdown: 200,
   bubble: 200, // expansion E6, bubbleRev 8 (bubbleRev 9: burst credit; bubbleRev 10: the mine's bigger blast)
   bullseye: 200, // expansion E9, bullRev 8
   burst: 200, // expansion E9, burstRev 8
@@ -125,6 +163,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   junction: 150,
   matchup: 200, // expansion E6, matchupRev 9
   orbit: 200,
+  nightshift: 200,
   rally: 200, // expansion E9, rallyRev 10 (rallyRev 11 the same scoring)
   skyline: 200, // expansion E4, skylineRev 7 (skylineRev 8: a gentler curve)
   slice: 200, // expansion E5, sliceRev 9 (sliceRev 10: bigger onions and golden fruit)
@@ -144,7 +183,6 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   ricochet: 200,
   rooftop: 150,
   steady: 150,
-  swerve: 150,
 };
 
 /* ------------------------------------------------------------------ overrides (checks only) */

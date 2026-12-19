@@ -1,5 +1,26 @@
 # Orbit: what a slip shows (stage 12 N2, 3 Dec 2026; display only, every revision, no stamp)
 
+## orbitRev 19 (the Action redesign build, 18 Dec 2026: no SET CHECKPOINT, the 3D chase view)
+
+Rooms, practice, rated play and the Daily deal **`orbitRev 19`** (`ORBIT_REV_CHASE`), the signed Action gallery's
+(#712, rounds 2–3) one owed gameplay change: **no SET CHECKPOINT at any level**. It is orbitRev 18's game exactly (the
+same ladder-bank courses, seeds, belts, black holes, features, grace, lost flight and Overcharge window) with the
+checkpoint button gone: the start carries `noCp: 1`, `orbitRev3CanSetCheckpoint` is false, and a checkpoint input in a
+log does nothing (it is still recorded and replayed). Easy keeps its automatic checkpoints (cpAuto); Normal and Hard
+lose the button they had; Expert had none. The marker is folded last into the checkpoint checksum, so an orbitRev 18
+checkpoint never matches a 19 one. Parts are orbitRev 18's (`ORBIT_STD_V19` = `ORBIT_STD_V17`'s parts under 19);
+every course of every level's bank reaches exactly 200 through the server's grade (orbit-chase-check 4).
+
+- **Deal:** the deal pin `orbitPreChase` (`src/lib/duel/dealEra.ts`) deals orbitRev 18 on the same course; unpinned
+  rooms deal 19 (`arcade.server.ts`). Older stamps replay and score exactly as before: 120 orbitRev 18 runs recorded
+  on main before the stamp (`scripts/fixtures/orbit-chase-legacy.json.gz`, `scripts/orbit-chase-legacy-record.ts`)
+  regrade identically (orbit-chase-check 1).
+- **The 3D chase view (display only):** `src/lib/three/games/orbit3d.ts` on the shared engine, the mockup's camera to
+  the pixel (three-orbit-check 1c), every colliding body drawn on its sim circle (2), observe only (3). On the switch
+  like every 3D view (`THREE_ENGINE_GAMES` empty: off until Joe turns it on); the 2D renderer draws otherwise.
+- **The finish (display only):** the gallery's in-world win (a sling round the sun, CORONA, SLINGSHOT) and loss (a dry
+  tumble, OUT OF FUEL) then RUN BANKED, held 2.6 s before the send (`orbitEndHoldMs`, `ORBIT_CHASE_HOLD_MS`).
+
 ## orbitRev 18 (Overcharge, stage 12 O3, 4 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`orbitRev 18`** (`ORBIT_REV_OC`), Joe's rule for Overcharge (a new stamp

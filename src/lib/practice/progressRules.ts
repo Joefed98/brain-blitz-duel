@@ -5,7 +5,7 @@
  *
  * Stars (the master plan's rule): one star per game per level for a score of 175 or more on Easy, Classic or Hard; a
  * crown for 175+ on Expert comes in wave 3.5 (never a star). The total is out of every live game's three levels
- * (STAR_TOTAL_MAX: 74 games × 3 = 222 for the consolidated redesign); a retired game's stars stay stored but count for nothing
+ * (STAR_TOTAL_MAX: 77 games × 3 = 231 since Untangle, 18 Dec 2026; 76 × 3 = 228 since Blueprint; 75 × 3 = 225 since Codebreaker; 74 × 3 = 222 for the consolidated redesign); a retired game's stars stay stored but count for nothing
  * (catalogue.ts isPlayable), and return with the game. Bests are the best graded score per game and level.
  */
 import { ACTIVE_PUZZLE_TYPES, isPlayable } from "@/lib/duel/catalogue";

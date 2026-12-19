@@ -100,20 +100,25 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
 }
 {
   const reveal = read("src/components/duel/AnswerReveal.tsx");
-  check(/<ArcMeter[^>]*>\s*<StoredScore score=\{myScore\} type=\{puzzle\.type\} \/>\s*<\/ArcMeter>/.test(reveal), "the puzzle reveal draws its stored score inside the meter");
+  // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the stored score is in the score strip at the top.
+  const stripSrc = read("src/components/results/ScoreStrip.tsx");
+  check(/<ScoreStrip[\s\S]*?\n\s*score=\{myScore\}/.test(reveal) && /data-reveal-score=\{score\}/.test(stripSrc), "the puzzle reveal draws its stored score in the score strip at the top");
   // 1 Dec 2026 (Joe's hard rule: no board smaller), drawn since 4 Dec 2026 as the score band (answer reveal redesign):
   // the band arc in the score's colour round the stored score, taking the place of the hero strip, the verdict row and
   // the lines, so nothing above the board grows (answer-board-size-check measures every board at two stored scores).
+  // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): once, in the strip, in the strip's colour by score.
   check(
-    (reveal.match(/<StoredScore /g) ?? []).length === 1 &&
-      /<div ref=\{bandRef\} data-reveal-band=\{bandMode\}[\s\S]*?<ArcMeter band size=\{bandArc\} score=\{myScore\}[^>]*colour=\{arcColourAt\(myScore\)\}/.test(reveal) &&
-      !/<ArcMeter inline/.test(reveal),
-    "the puzzle reveal draws its stored score once, in the band arc in the score's colour",
+    (reveal.match(/<ScoreStrip\b/g) ?? []).length === 1 &&
+      !/<StoredScore |<ArcMeter/.test(reveal) &&
+      /data-strip-tone=\{tone \?\? undefined\}/.test(stripSrc) &&
+      /return score >= 200 \? "top" : score >= 100 \? "mid" : "low";/.test(stripSrc),
+    "the puzzle reveal draws its stored score once, in the strip, coloured by the score (under 100, from 100, at 200)",
   );
   const css = read("src/components/results/results.css");
   check(/\.arc-meter\[data-band\] \.arc-meter-fill \{\s*stroke: var\(--arc-colour, var\(--jz-gold\)\);/.test(css) && /\.arc-meter\[data-band\] \.arc-meter-edge \{\s*stroke: var\(--jz-arc-edge\);/.test(css), "the band arc takes the score's colour on the dark edge");
   const arcade = read("src/components/duel/ArcadeReveal.tsx");
-  check(/<ArcMeter[\s\S]*?data-reveal-score=\{myScore\}[\s\S]*?<\/ArcMeter>/.test(arcade), "the arcade reveal draws its big score inside the meter");
+  // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the arcade reveal's score is in the same strip.
+  check(/<ScoreStrip[\s\S]*?\n\s*score=\{myScore\}/.test(arcade) && !/<ArcMeter/.test(arcade), "the arcade reveal draws its stored score in the score strip at the top");
 }
 
 /* 3. LiveWord. */
@@ -162,7 +167,10 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   // Changed with Joe's approval, 4 Dec 2026 (stage 4.8: race lanes): rooms of RACE_LANES_FROM or more show the race
   // lanes, which scroll in their own box, so the arc keeps its full size there.
   // Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 5): the band arc is `bandArc`, 200 px on a computer or tablet, `fullArc` on a phone.
-  check(/const fitArc = !practice && view === "room" && !open && players\.length < RACE_LANES_FROM;/.test(arcade) && /ARC_FIT_MIN = 88;/.test(arcade) && /size=\{fitArc \? arcSize : bandArc\}/.test(arcade), "the room arc fits its folded reveal (rooms, the Room view, folded), never under 88");
+  // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): no arc to fit; the strip is one fixed row (44 px, 55 px on a
+  // taller phone), so a room's folded reveal never grows with the score (room-16-check proves no scroll at 375×667).
+  const stripCss = read("src/components/results/reveal-strip.css");
+  check(!/<ArcMeter/.test(arcade) && /\.reveal-strip-row \{[^}]*height: 44px;/.test(stripCss) && /@media \(min-height: 721px\) and \(max-width: 600px\) \{\s*\.reveal-strip-row \{\s*height: 55px;/.test(stripCss), "the room's folded reveal has a fixed-height score row (44 px, 55 px on a taller phone), no arc to fit");
   check(/calc\(var\(--arc-size, 208px\) \* 0\.29\)/.test(read("src/components/results/results.css")), "the arcade number shrinks with a fitted arc, 60 px at the full one");
   // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knocked-out screen takes the round results' 0.25).
   check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 3 && (route.match(/backdrop=\{0\.3\}/g) ?? []).length === 1, "round results and the knocked-out screen at warmth 0.25, standings at 0.3");
@@ -233,10 +241,13 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
    the sequence charges), the headline and lines beside it, the Captain's lane out of its flow. */
 {
   const arcade = read("src/components/duel/ArcadeReveal.tsx");
-  check(/<div data-reveal-band="arcade" className="reveal-band"/.test(arcade) && /<ArcMeter band colour=\{arcColour\} score=\{seq\.plan \? seq\.value : myScore\}/.test(arcade), "the arcade reveal draws its score in the band arc");
+  // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the strip counts up with the sequence, then rests on the stored score.
+  check(/<ScoreStrip\s+data-reveal-band="arcade"/.test(arcade) && /shown=\{seq\.plan \? \(seq\.value \?\? 0\) : countUp\}/.test(arcade), "the arcade reveal's strip counts up with the sequence, then rests on the stored score");
   check(/useArcColour\(seq\.plan \? seq\.value : myScore, myScore, !!seq\.plan && !seq\.done, seq\.t\)/.test(arcade), "the arc's colour follows the charge, then rests on the stored score's");
   // Changed with Joe's request, 5 Dec 2026 (#626, the tier word's reel): the headline is one TierReel carrying both words.
-  check(/data-reveal-band-side=""[\s\S]*?<TierReel[\s\S]*?data-reveal-word=\{settledTier \? "tier" : "low"\}[\s\S]*?data-reveal-tier=\{seqTier \? "" : undefined\}[\s\S]*?data-arc-line=""[\s\S]*?\{aboveScore\}[\s\S]*?data-reveal-best=""/.test(arcade), "the headline, the line, practice's stars and best sit in the band's column");
+  // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the tier word and the one line sit in the strip; practice's
+  // best (or "New best", "Star earned", "First go") is the head's note, which the arcade reveal is handed as its header.
+  check(/<ScoreStrip[\s\S]*?word=\{[\s\S]*?<TierReel[\s\S]*?data-reveal-word=\{settledTier \? "tier" : "low"\}[\s\S]*?data-reveal-tier=\{seqTier \? "" : undefined\}[\s\S]*?line=\{[\s\S]*?stripLine/.test(arcade) && /data-reveal-best=""/.test(read("src/components/duel/AnswerReveal.tsx")) && /header=\{head\}/.test(read("src/components/duel/AnswerReveal.tsx")), "the tier word and the line sit in the strip; practice's best is in the head the arcade reveal is given");
   check(!/ARC_FULL_PRACTICE|ARC_FULL_ROOM/.test(arcade) && /const fullArc = shortPhone \? BAND_ARC_SHORT : BAND_ARC_TALL;/.test(arcade), "the full arc is the band's (150 / 164)");
   check(SHORT_QUERY_LIB === /export const SHORT_REVEAL_QUERY = "([^"]+)";/.exec(read("src/components/duel/AnswerReveal.tsx"))?.[1], "the short-phone query is the same for both reveals");
   const css = read("src/polish-layout/reveal-screen.css");

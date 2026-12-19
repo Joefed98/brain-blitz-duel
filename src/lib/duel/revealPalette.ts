@@ -26,6 +26,8 @@ export const REVEAL_CATEGORY_COLOURS: Readonly<Record<string, string>> = {
  */
 export const REVEAL_ARCADE_HUES: Readonly<Record<string, number>> = {
   alleyroll: 352, // the funfair's red awning
+  puckrush: 214, // the arena table's deep blue
+  vertigo: 268, // the dusk sky's violet
   balltrack: 28, // orange marble run
   bastion: 14, // Iron Wall's fire
   beat: 288, // Tempo's violet stage

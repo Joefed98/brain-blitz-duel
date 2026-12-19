@@ -27,6 +27,7 @@ import {
   RALLY_TARGET_W,
   RALLY_V10_BONUS_R,
   RALLY_WALL,
+  RALLY_V16_BALL_R,
   type RallyBall,
   type RallyState,
 } from "../../../src/lib/arcade/rally";
@@ -103,27 +104,44 @@ interface Read {
   place?: number;
   spin?: number;
   plan?: SpinPlan | null;
+  /** rallyRev 16: the planned contact point (share of the half-width, ball minus centre), null when none pays. */
+  pshare?: number | null;
+  ptry?: number;
 }
 /** Where a spin shot puts the paddle's centre on a tick: moving at v through the contact point. */
 function sweepAt(p: SpinPlan, t: number): number {
   return p.centre + p.v * Math.max(-SPIN_SWEEP, Math.min(SPIN_AFTER, t - p.tc));
 }
 
-/** The paddle line and court width, set per run from the game's own court. */
+/** The paddle line and court width, set per run from the game's own court (and rallyRev 16's bigger ball). */
 let PADDLE_Y = 0;
 let WORLD_W = 390;
+let BALL_R: number = RALLY_BALL_R;
+
+/**
+ * rallyRev 16 (the Retro redesign's placement scoring, 18 Dec 2026): where on the paddle a player takes a ball so its
+ * return is placed best (a far corner, a gold target, a pink pad, anywhere else). The planner plays each contact point
+ * (PLACE_SHARES of the paddle's half-width) forward through the sim from what the player has seen (the lagged view
+ * stepped on with the finger's own moves since), with only that ball on court, and keeps the point whose return pays
+ * most for the bounces' nudges as dealt and as two other draws (SPIN_ROBUST): a player aims at a zone, never at one
+ * exact bounce. Ties go to the point nearer the paddle's centre.
+ */
+const PLACE_SHARES = [-0.9, -0.75, -0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+const PLACE_TRY: Record<SkillLevel, number> = { weak: 0, average: 0.2, good: 0.4, great: 0.6, near: 0.8, elite: 0.95, perfect: 1 };
+/** Ticks the planner follows a return before giving up on its placement. */
+const PLACE_LOOK = 200;
 
 function landing(b: RallyBall): { x: number; t: number } | null {
   if (b.vy <= 0) return null;
-  const t = ((PADDLE_Y - RALLY_BALL_R) * 256 - b.y) / b.vy;
+  const t = ((PADDLE_Y - BALL_R) * 256 - b.y) / b.vy;
   if (t < 0) return null;
   return { x: fold(b.x + b.vx * t) / 256, t };
 }
 
 /** A straight flight's x (1/256 px) folded between the side walls. */
 function fold(x: number): number {
-  const lo = (RALLY_WALL + RALLY_BALL_R) * 256;
-  const w = (WORLD_W - RALLY_WALL - RALLY_BALL_R) * 256 - lo;
+  const lo = (RALLY_WALL + BALL_R) * 256;
+  const w = (WORLD_W - RALLY_WALL - BALL_R) * 256 - lo;
   let v = x - lo;
   v = ((v % (2 * w)) + 2 * w) % (2 * w);
   if (v > w) v = 2 * w - v;
@@ -158,6 +176,9 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
   const init = game.init(seed) as RallyState;
   PADDLE_Y = rallyPaddleY(init);
   WORLD_W = rallyWorldW(init);
+  BALL_R = init.place ? RALLY_V16_BALL_R : RALLY_BALL_R;
+  /** rallyRev 16 with the fixes: the placement planner (PLACE_SHARES above) instead of pads, targets and spin shots. */
+  const fxP = fx && Boolean(init.place);
   // rallyRev 10's own court (the planning below is new there; older revisions play exactly as before), and its targets.
   const tenCourt = !!init.exp;
   const bonusOn = tenCourt && rallyBotOptions.features;
@@ -240,6 +261,66 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     }
     return best;
   };
+  /**
+   * rallyRev 16 with the fixes: the contact point for the ball about to land (`id`: "m" the blue ball, "g<i>" a gold
+   * one) whose return pays most (PLACE_SHARES above), or null when no point is safe to plan.
+   */
+  const planPlace = (seen: RallyState, t: number, id: string, landX: number, landT: number, half: number): number | null => {
+    let now = seen;
+    for (let tt = seen.tick + 1; tt < t && !game.isOver(now); tt++) now = game.step(now, drag(fingers[tt] ?? finger));
+    if (game.isOver(now)) return null;
+    // Only the aimed ball on court: the blue one parked (waiting) when a gold one is aimed, no gold balls to come.
+    const gi = id === "m" ? -1 : Number(id.slice(1));
+    const solo: RallyState =
+      gi < 0
+        ? { ...now, golds: [], entries: [] }
+        : now.golds[gi]
+          ? { ...now, golds: [now.golds[gi]!], entries: [], relaunch: 1 << 30, lives: Math.max(2, now.lives ?? 2) }
+          : now;
+    if (solo === now) return null;
+    const tc = seen.tick + Math.ceil(landT);
+    const step = FINGER[level]!;
+    const hits0 = solo.hits + solo.goldHits;
+    const pay = (share: number, mask: number): number => {
+      let st = solo;
+      let f = finger;
+      const centre = landX - share * half;
+      const pts0 = st.placePts ?? 0;
+      let hitAt = -1;
+      for (let tt = t; tt <= tc + PLACE_LOOK && !game.isOver(st); tt++) {
+        f += Math.max(-step, Math.min(step, centre - f));
+        st = game.step(st, drag(f));
+        if (hitAt < 0 && st.hits + st.goldHits > hits0) {
+          hitAt = tt;
+          if (mask) st = { ...st, rng: (st.rng ^ mask) | 0 };
+        }
+        if (hitAt < 0 && (st.dead || tt > tc + SPIN_AFTER + 2 || (gi >= 0 && st.golds.length === 0))) return -1;
+        if (hitAt >= 0 && (st.placePts ?? 0) > pts0) {
+          // Wait a few ticks more: a corner shot can still touch a gold target on its way.
+          let more = st;
+          for (let k = 0; k < 2 && !game.isOver(more); k++) more = game.step(more, drag(f));
+          return (more.placePts ?? 0) - pts0;
+        }
+      }
+      return hitAt >= 0 ? 0 : -1;
+    };
+    let best: number | null = null;
+    let bestPay = -1;
+    for (const share of PLACE_SHARES) {
+      const p0 = pay(share, 0);
+      if (p0 < 0) continue;
+      let worst = p0;
+      for (const mask of SPIN_ROBUST) {
+        if (worst <= bestPay) break;
+        worst = Math.min(worst, pay(share, mask));
+      }
+      if (worst > bestPay || (worst === bestPay && best !== null && Math.abs(share) < Math.abs(best))) {
+        best = share;
+        bestPay = worst;
+      }
+    }
+    return bestPay > 0 ? best : null;
+  };
   return driveEvents(game, (s: RallyState, t) => {
     history.push(s);
     const seen = history[Math.max(0, history.length - 1 - lag)]!;
@@ -284,6 +365,8 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
           r.place = human.normal() * PLACE_SD[level]!;
           r.spin = human.chance(SPIN_TRY[level]!) ? 1 : 0;
         }
+        // rallyRev 16 with the fixes: whether this player places this return (drawn after everything older revisions draw).
+        if (fxP) r.ptry = human.chance(PLACE_TRY[level]!) ? 1 : 0;
         reads.set(aim.key, r);
       }
       // The read sharpens as the ball comes in, but one reaction late.
@@ -296,7 +379,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
       // Only when it is safe: no other ball lands soon after (the paddle must get back in time), and the
       // contact point the target needs is well inside the paddle (better players use more of it).
       const busy = cands.some((c) => c !== aim && c.t - aim.t < 40);
-      if (r.bonus && s.bonus && !busy) {
+      if (!fxP && r.bonus && s.bonus && !busy) {
         const speed = Math.min(RALLY_SPEED_CAP, Math.trunc((s.speed * 103) / 100));
         for (let n = 0; n < s.bonus.length && bonusOff === null; n++) {
           const tg = s.bonus[n]!;
@@ -307,19 +390,26 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
         }
       }
       // rallyRev 14 with the fixes: a spin shot, planned once for this ball when it is close and the court is safe.
-      if (fx16 && r.spin && r.plan === undefined && !busy && aim.t <= SPIN_PLAN_T && aim.t > SPIN_SWEEP + 2) {
+      // rallyRev 16: the placement, planned once for this ball when it is close and the court is safe.
+      if (fxP && r.ptry && r.pshare === undefined && !busy && aim.t <= SPIN_PLAN_T && aim.t > 4) {
+        r.pshare = planPlace(seen, t, aim.id, aim.x, aim.t, half);
+      }
+      if (!fxP && fx16 && r.spin && r.plan === undefined && !busy && aim.t <= SPIN_PLAN_T && aim.t > SPIN_SWEEP + 2) {
         r.plan = planSpin(seen, t, aim.id === "m", aim.x, aim.t, half);
         if (r.plan && level !== "perfect") r.plan = { ...r.plan, v: r.plan.v * human.power() };
       }
       const plan = fx16 && r.plan && t <= r.plan.tc + SPIN_AFTER ? r.plan : null;
-      if (plan) {
+      if (fxP && r.pshare !== undefined && r.pshare !== null) {
+        // The ball meets the paddle at the planned share of its half-width from the centre.
+        target = aim.x - r.pshare * half + (r.place ?? 0);
+      } else if (plan) {
         // The sweep: the paddle's centre reaches the contact point on the contact tick, moving at the planned speed.
         target = sweepAt(plan, t) + (r.place ?? 0);
       } else if (bonusOff !== null) {
         // The ball meets the paddle `bonusOff` px from its centre: the paddle's centre goes that far the other way.
         target = aim.x - bonusOff + r.aimErr * BONUS_AIM[level]! + err * 0.5 + (r.place ?? 0);
       } else {
-        if (r.steer === 1 && s.live && s.spots) goal = rallyTargetLeft(s.spots, s.live[0] ?? 0) + RALLY_TARGET_W / 2;
+        if (!fxP && r.steer === 1 && s.live && s.spots) goal = rallyTargetLeft(s.spots, s.live[0] ?? 0) + RALLY_TARGET_W / 2;
         // Aim the return towards the goal: hit the ball on the side facing away from it.
         if (goal !== null) off = (goal < aim.x ? 1 : -1) * half * 0.5;
         target = aim.x + off + err + (r.place ?? 0);

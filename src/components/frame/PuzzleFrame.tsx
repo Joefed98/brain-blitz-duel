@@ -26,11 +26,25 @@ export interface FrameFigure {
   tone?: "warn" | "caution" | "gold";
   /**
    * "row" (opt-in; the Word galleries, 14 Dec 2026): the figure at the slot's left ("4 / 53 words", no label before it)
-   * and `side` on its right. Without it the figure is centred, as every other game draws it.
+   * and `side` on its right. "lead" (opt-in; the comebacks galleries, 18 Dec 2026, kit.css `.figure`): the figure at the
+   * left ("1 / par 2"), its label in bold and `sub` under it on its right. Without either the figure is centred, as every
+   * other game draws it.
    */
-  layout?: "row";
+  layout?: "row" | "lead";
   /** With `layout: "row"`: what stands on the right, in order (pills, or one big figure such as "par 11"). */
   side?: FrameSide[];
+  /**
+   * Columns beside the centred figure, each a small label over its value, divided by a thin rule (the new-games
+   * gallery's kit, Dec 2026: "254 km | Best 442 km | Towns 7 / 11"). Not with `layout: "row"`.
+   */
+  cols?: FrameCol[];
+}
+
+/** One column beside a centred figure: a small label (set in capitals by CSS) over its value. */
+export interface FrameCol {
+  label: string;
+  value: string | number;
+  tone?: "gold" | "warn" | "caution";
 }
 
 /** One item on the right of a row figure. */
@@ -98,9 +112,10 @@ export function useBoardFinish(handlers: BoardFinishHandlers): void {
     if (handlers.win) set.win = (ctx) => latest.current.win?.(ctx);
     if (handlers.loss) set.loss = (ctx) => latest.current.loss?.(ctx);
     if (handlers.replacesTally) set.replacesTally = true;
+    if (handlers.lossOnVerdict) set.lossOnVerdict = true;
     api.setFinish(set);
     return () => api.setFinish(null);
-  }, [api, Boolean(handlers.win), Boolean(handlers.loss), Boolean(handlers.replacesTally)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [api, Boolean(handlers.win), Boolean(handlers.loss), Boolean(handlers.replacesTally), Boolean(handlers.lossOnVerdict)]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // ------------------------------------------------------------------ centring (DOM only, before every paint)
@@ -507,6 +522,21 @@ function SideItem({ item }: { item: FrameSide }) {
 }
 
 function OwnFigure({ figure }: { figure: FrameFigure }) {
+  if (figure.layout === "lead")
+    return (
+      <div data-figure-own="" data-figure-lead="" data-tone={figure.tone}>
+        <div className="figure-line">
+          <span className="figure-value" data-figure-value="">
+            {figure.value}
+          </span>
+          {figure.of !== undefined ? <span className="figure-of">/ {figure.of}</span> : null}
+        </div>
+        <div className="figure-lead-words">
+          {figure.label ? <FitLine className="figure-label" max={15}>{figure.label}</FitLine> : null}
+          {figure.sub ? <FitLine className="figure-sub" max={13}>{figure.sub}</FitLine> : null}
+        </div>
+      </div>
+    );
   if (figure.layout === "row")
     return (
       <div data-figure-own="" data-figure-row="" data-tone={figure.tone}>
@@ -524,6 +554,25 @@ function OwnFigure({ figure }: { figure: FrameFigure }) {
             ))}
           </div>
         ) : null}
+      </div>
+    );
+  if (figure.cols?.length)
+    return (
+      <div data-figure-own="" data-figure-cols="" data-tone={figure.tone}>
+        <div className="figure-line">
+          {figure.label ? <FitLine className="figure-label" max={15}>{figure.label}</FitLine> : null}
+          <span className="figure-value" data-figure-value="">
+            {figure.value}
+          </span>
+          {figure.of !== undefined ? <span className="figure-of">/ {figure.of}</span> : null}
+          {figure.unit ? <FitLine className="figure-unit" max={15}>{figure.unit}</FitLine> : null}
+        </div>
+        {figure.cols.map((col, i) => (
+          <div key={`${col.label}-${i}`} className="figure-col" data-tone={col.tone}>
+            <FitLine className="figure-col-label" max={13}>{col.label}</FitLine>
+            <span className="figure-col-value">{col.value}</span>
+          </div>
+        ))}
       </div>
     );
   return (

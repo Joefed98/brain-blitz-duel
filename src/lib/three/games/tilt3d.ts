@@ -44,8 +44,8 @@ import {
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { strategyArtUrl } from "@/lib/arcade/strategyArt";
-import { TILT_X_FALL_HOLD, TILT_X_H, TILT_X_W, type Maze, type TiltState } from "@/lib/arcade/tilt";
-import { KEY_COLOURS, TILT_MARBLE_AMBER, TILT_MARBLE_BLUE, discRadiusX, drawTiltOverlay, drawWalnutTable, tiltFillZoom } from "@/lib/arcade/tiltArt.renderer";
+import { TILT_LEAN_R, TILT_X_FALL_HOLD, TILT_X_H, TILT_X_W, type Maze, type TiltState } from "@/lib/arcade/tilt";
+import { KEY_COLOURS, TILT_LEAN_DISC_LIFT, TILT_LEAN_TABLE_LIFT, TILT_MARBLE_AMBER, TILT_MARBLE_BLUE, discRadiusX, drawTiltOverlay, drawWalnutTable, tiltFillZoom } from "@/lib/arcade/tiltArt.renderer";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { loadProps, type Prop, type PropSet } from "../loader";
@@ -68,6 +68,10 @@ const TABLE_DROP = 44;
 const DROP_SHARE = 0.4;
 /** The disc's colour multiplier (linear RGB): the lamp's light × this ≈ white on the 2D walnut image. */
 const DISC_TINT: [number, number, number] = [0.56, 0.43, 0.33];
+/**
+ * tiltRev 14's warm wood (Joe's review of #762: the table in the mockup's warm orange wood): the walnut's own grain lifted
+ * to the gallery's honey and orange, measured on its frames (the table 3.2× today's walnut, the disc's face 2.08×).
+ */
 /** Side margin the disc and its ring keep inside the world's width once projected (world px). */
 const FIT_MARGIN = 1;
 /** The board's thickness under the face (the rim's brass side runs down to it; seen when the board tips). */
@@ -93,13 +97,13 @@ function outline(R: number): Vec3[] {
  * The zoom that fits a disc of radius R (its ring and dial included) inside the world's width under the angled camera
  * at the board's fullest tip: the 2D renderer's fill zoom, shrunk only as far as the perspective needs.
  */
-export function tiltFitZoom(R: number, leanDeg: number = TILT_LEAN_DEG): number {
+export function tiltFitZoom(R: number, leanDeg: number = TILT_LEAN_DEG, margin: number = FIT_MARGIN, tipMaxDeg: number = TILT_TIP_MAX_DEG, grow = false): number {
   const cam = cameraMatrices(tiltPose(leanDeg), W, H);
   let zoom = tiltFillZoom(R);
   const pts = outline(R);
   for (let k = 0; k < 8; k++) {
     let left = Infinity, right = -Infinity;
-    for (const tipDeg of [-TILT_TIP_MAX_DEG, TILT_TIP_MAX_DEG]) {
+    for (const tipDeg of [-tipMaxDeg, tipMaxDeg]) {
       const tip = (tipDeg * Math.PI) / 180;
       for (const q of pts) {
         const p = project(cam, boardToScene(q, 0, zoom, tip));
@@ -107,24 +111,38 @@ export function tiltFitZoom(R: number, leanDeg: number = TILT_LEAN_DEG): number 
         right = Math.max(right, p.x);
       }
     }
-    const over = Math.max(FIT_MARGIN - left, right - (W - FIT_MARGIN));
-    if (over <= 0.05) break;
-    zoom *= (W / 2 - FIT_MARGIN) / (W / 2 - FIT_MARGIN + over);
+    const over = Math.max(margin - left, right - (W - margin));
+    // `grow` (the bleed past a narrow world box): the disc also grows to the margin, not only shrinks to it.
+    if (grow ? Math.abs(over) <= 0.05 : over <= 0.05) break;
+    zoom *= (W / 2 - margin) / (W / 2 - margin + over);
   }
   return zoom;
 }
 
 /**
+ * tiltRev 14 (the Strategy redesign build; the signed gallery's round 4, direction A): the camera 21° from straight down,
+ * the disc fitted to the world's width less 6 screen px each side (6.8 world px), and the board leaning up to 6.5° on
+ * each axis with the pad (display only; the sim's pull is the lean itself).
+ */
+export const TILT_LEAN_CAMERA_DEG = 21;
+export const TILT_LEAN_TABLE_DEG = 6.5;
+export const TILT_LEAN_FIT_MARGIN = 6.8;
+
+/**
  * A point in the disc's frame → the scene: turned by the disc's angle, scaled by the zoom, then tipped about the
  * screen's vertical through the disc's centre (the board groups' transforms, as a plain function for `at` and the check).
  */
-export function boardToScene(p: Vec3, rot: number, zoom: number, tip = 0): Vec3 {
+export function boardToScene(p: Vec3, rot: number, zoom: number, tip = 0, pitch = 0): Vec3 {
   const c = Math.cos(rot), s = Math.sin(rot);
   const x = zoom * (c * p[0] - s * p[2]);
   const y = zoom * p[1];
   const z = zoom * (s * p[0] + c * p[2]);
   const ct = Math.cos(tip), st = Math.sin(tip);
-  return [W / 2 + x * ct - y * st, x * st + y * ct, H / 2 + z];
+  const x1 = x * ct - y * st, y1 = x * st + y * ct;
+  if (pitch === 0) return [W / 2 + x1, y1, H / 2 + z];
+  // tiltRev 14: the board's second axis (the tipper's rotation.x after its rotation.z, three.js's XYZ order).
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  return [W / 2 + x1, y1 * cp - z * sp, H / 2 + y1 * sp + z * cp];
 }
 
 /** How much bigger than the world the table is (it reaches past the screen's edges at every lean). */
@@ -341,12 +359,19 @@ class TiltView implements ThreeView<TiltState> {
   private maze: Maze | null = null;
   private keyMask = -1;
   private zoom = 1;
+  /** World px the 3D canvas runs past each side of the world box (the stage's bleed on a narrow phone; 0 otherwise). */
+  private fitExtra = 0;
   private rot = 0;
   private tip = 0;
+  private pitch = 0;
   private lastAngle: number | null = null;
   private lastNow = 0;
-  private readonly lean = TILT_LEAN_DEG;
-  private readonly cam: CameraMatrices = cameraMatrices(tiltPose(this.lean), W, H);
+  private lean = TILT_LEAN_DEG;
+  private cam: CameraMatrices = cameraMatrices(tiltPose(this.lean), W, H);
+  /** tiltRev 14: the leaned table's camera and fit (set from the first state drawn). */
+  private leaned = false;
+  private table: Mesh | null = null;
+  private discMat: MeshBasicMaterial | MeshPhysicalMaterial | null = null;
   private wallW: number = TILT3D.wallW;
   private falls = 0;
   private lastPos = new Map<string, [number, number]>();
@@ -366,6 +391,7 @@ class TiltView implements ThreeView<TiltState> {
     // Anisotropic filtering is cheap on a GPU and dear on software GL (the light tier samples on the CPU).
     if (tex && host.software) tex.anisotropy = 1;
     const table = new Mesh(tableGeometry(), new MeshBasicMaterial({ color: tex ? 0xffffff : 0x2b1a10, map: tex, vertexColors: true, toneMapped: false }));
+    this.table = table;
     table.rotation.x = -Math.PI / 2;
     table.position.set(W / 2, -TABLE_DROP, H / 2);
     scene.add(table);
@@ -412,6 +438,7 @@ class TiltView implements ThreeView<TiltState> {
       mat.shadowSide = DoubleSide;
       const mesh = new Mesh(disc.geometry, mat);
       mesh.name = "disc";
+      this.discMat = mat as MeshBasicMaterial | MeshPhysicalMaterial;
       mesh.receiveShadow = true;
       mesh.castShadow = true;
       mesh.userData["own"] = [mat];
@@ -497,7 +524,8 @@ class TiltView implements ThreeView<TiltState> {
     this.clear(this.mazeGroup);
     this.maze = m;
     const R = discRadiusX(m, true);
-    this.zoom = tiltFitZoom(R, this.lean);
+    // tiltRev 14 on a narrow phone (375 × 667): the disc fills the screen's width (the bleed), as the gallery's does.
+    this.zoom = this.leaned ? tiltFitZoom(R, this.lean, TILT_LEAN_FIT_MARGIN - this.fitExtra, TILT_LEAN_TABLE_DEG, this.fitExtra > 0) : tiltFitZoom(R, this.lean);
     this.wallW = wallWidthFor(this.zoom);
     const disc = this.board.getObjectByName("disc");
     disc?.scale.set(R, R, R);
@@ -745,6 +773,30 @@ class TiltView implements ThreeView<TiltState> {
 
   draw(state: Readonly<TiltState>, size: CanvasSize, ratio: number, now: number): void {
     const m = mazeOf(state);
+    if (!!state.lean !== this.leaned) {
+      // tiltRev 14: direction A's camera and fit; the maze is rebuilt at the new zoom.
+      this.leaned = !!state.lean;
+      this.lean = this.leaned ? TILT_LEAN_CAMERA_DEG : TILT_LEAN_DEG;
+      this.cam = cameraMatrices(tiltPose(this.lean), W, H);
+      this.maze = null;
+      // tiltRev 14's warm wood: the table and the disc's face lifted to the gallery's colours (13's walnut otherwise).
+      const lift = (k: number) => (this.leaned ? k : 1);
+      const tm = this.table?.material as MeshBasicMaterial | undefined;
+      if (tm?.map) tm.color.setRGB(lift(TILT_LEAN_TABLE_LIFT), lift(TILT_LEAN_TABLE_LIFT), lift(TILT_LEAN_TABLE_LIFT), LinearSRGBColorSpace);
+      if (this.discMat) {
+        const base = this.discMat instanceof MeshPhysicalMaterial ? DISC_TINT : ([1, 1, 1] as const);
+        this.discMat.color.setRGB(base[0] * lift(TILT_LEAN_DISC_LIFT), base[1] * lift(TILT_LEAN_DISC_LIFT), base[2] * lift(TILT_LEAN_DISC_LIFT), LinearSRGBColorSpace);
+      }
+    }
+    if (this.leaned) {
+      const el = this.host.renderer?.domElement;
+      const bleed = Math.min(Number(el?.dataset["bleedL"] ?? 0) || 0, Number(el?.dataset["bleedR"] ?? 0) || 0);
+      const extra = Math.round(((bleed * W) / Math.max(1, size.width)) * 10) / 10;
+      if (extra !== this.fitExtra) {
+        this.fitExtra = extra;
+        this.maze = null;
+      }
+    }
     if (m !== this.maze) this.buildMaze(m);
     const rot = (state.angle / 65536) * Math.PI * 2;
     this.rot = rot;
@@ -758,8 +810,15 @@ class TiltView implements ThreeView<TiltState> {
     this.lastAngle = state.angle;
     // The board tips toward the side it is turning down (display only, eased over ~0.18 s).
     const steer = Math.max(-1, Math.min(1, dAngle / Math.max(1, dt) / 40));
-    this.tip = (ease(this.rig, "tip", -steer * TILT_TIP_MAX_DEG, dt, 180) * Math.PI) / 180;
-    this.tipper.rotation.set(0, 0, this.tip);
+    if (this.leaned) {
+      // tiltRev 14: the board leans with the pad on both axes, up to 6.5° (eased over ~0.12 s; the gallery's lean).
+      this.tip = (ease(this.rig, "tip", (-(state.lx ?? 0) / TILT_LEAN_R) * TILT_LEAN_TABLE_DEG, dt, 120) * Math.PI) / 180;
+      this.pitch = (ease(this.rig, "pitch", ((state.ly ?? 0) / TILT_LEAN_R) * TILT_LEAN_TABLE_DEG, dt, 120) * Math.PI) / 180;
+    } else {
+      this.tip = (ease(this.rig, "tip", -steer * TILT_TIP_MAX_DEG, dt, 180) * Math.PI) / 180;
+      this.pitch = 0;
+    }
+    this.tipper.rotation.set(this.pitch, 0, this.tip);
     this.board.rotation.set(0, -rot, 0);
     this.board.scale.setScalar(this.zoom);
     const R = discRadiusX(m, true);
@@ -782,7 +841,7 @@ class TiltView implements ThreeView<TiltState> {
 
   /** A maze-centred point (h above the face) → world px, through the camera and the board's tip this frame. */
   at = (x: number, y: number, h = 0): { x: number; y: number } => {
-    const p = project(this.cam, boardToScene([x, h, y], this.rot, this.zoom, this.tip));
+    const p = project(this.cam, boardToScene([x, h, y], this.rot, this.zoom, this.tip, this.pitch));
     return { x: p.x, y: p.y };
   };
 

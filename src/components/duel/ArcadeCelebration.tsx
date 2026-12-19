@@ -115,9 +115,10 @@ export function ArcadeCelebration({ kind, world }: { kind: CelebrationKind; worl
  * The moment's headline (4 Nov 2026, Joe's review: it was drawn over the breakdown rows and a faded copy stayed behind
  * them): a pill in the score's row, beside the score, removed from the page once its animation ends. It reads the stored
  * outcome and score and never shows a number of its own. Its sound (lane D, N016) plays as it shows, unless `quiet` (practice's
- * "New best!" moment has its own cue on the same reveal).
+ * "New best!" moment has its own cue on the same reveal). `soundOnly` (answer reveal option B, whose score strip draws no
+ * headline pill): the sound plays as before and nothing is drawn.
  */
-export function CelebrationHeadline({ kind, world, quiet = false }: { kind: CelebrationKind; world: ArcadeWorld | null; quiet?: boolean }) {
+export function CelebrationHeadline({ kind, world, quiet = false, soundOnly = false }: { kind: CelebrationKind; world: ArcadeWorld | null; quiet?: boolean; soundOnly?: boolean }) {
   const theme = ARCADE_WORLD_THEMES[world ?? "gem"];
   const [shown, setShown] = useState(true);
   useEffect(() => {
@@ -129,7 +130,7 @@ export function CelebrationHeadline({ kind, world, quiet = false }: { kind: Cele
     const id = window.setTimeout(() => setShown(false), CELEBRATION_HEADLINE_MS + 50);
     return () => window.clearTimeout(id);
   }, [kind]);
-  if (!shown) return null;
+  if (soundOnly || !shown) return null;
   return (
     <span
       role="status"

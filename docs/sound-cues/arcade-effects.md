@@ -530,6 +530,7 @@ Already sounded: lane change (`stroop.lane`), right / wrong gate (`stroop.right`
 | `racing.speedRush` | While driving above 200 km/h (0.2) | Speed lines at the screen's edges, stronger with speed | none yet (silent until it has a file) | loop | loop |
 | `racing.scrape` | Against the tyre wall and still moving (at least an eighth of top speed), after the first impact; at most one per 0.8 s | Sparks off the car's touching side | none yet (silent until it has a file) | 0–10 | 800 ms |
 | `racing.chequer` | The finish line after lap 2, with `racing.finish` and `racing.roar` | The chequered flag waves in, then the lap times and average speed count up | none yet (silent until it has a file) | 0–1 | 2500 ms |
+| `nightshift.unlock` | Night Shift: the floor's battery picked up, with `nightshift.battery` | The floor's exit opens to the thief (library: pool.blackUnlock) | `pool.blackUnlock.mp3` | 0–3 | 390 ms |
 
 Already sounded: a clean sector (`racing.sector`, its bar flashing on the timing bar), the kerb (`racing.kerb`, the view's rumble), the grass (`racing.grass` / `racing.grassLoop`, the dust and the speedo's red drop). The corner sign's green or red verdict is silent (it would fall on every corner). The prompts for all six are in `sports-elevenlabs.md`.
 

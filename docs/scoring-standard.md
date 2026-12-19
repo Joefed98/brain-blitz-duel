@@ -634,6 +634,29 @@ Decisions:
   they never reach the grade.
 - Kakuro's "full by" is 60 s of its 120 s clock, the share Box Six uses of its 90 s.
 
+## Crowns and Common Ground (17 Dec 2026)
+
+**Crowns** (`queens`, Logic) is born on the grid standard the same way as the four above: `queensRev` 1 in
+`STANDARD_STAMPS` (`live` 0), the numbers in `gridRules.ts` (`queens`), the texts in `gridText.ts`, the grader
+`grid.server.ts`. Crosses are notes and never reach the grade. Each level deals its own clock and "full by" on the
+puzzle (`timeLimitMs`, `levelFullByS`), so a retune never moves a stored round.
+
+| Game | Stamp | Clock | Unfinished | Speed | Bonus |
+| --- | --- | --- | --- | --- | --- |
+| Crowns (`queens`) | `queensRev` 1 | Easy 60 s, Normal 90 s, Hard and Expert 120 s | up to 120 by (crowns on the solution − crowns off it) ÷ the solution's crowns, + up to 10 early | 40, full by 20 / 40 / 60 / 90 s | clean board 10, −2.5 per square ever crowned off the solution |
+
+**Common Ground** (`commonground`, Attention) is a count game, not a finish, with its own grade end to end
+(`commonGround.server.ts`, reached from `gradeAnswer` before any other path; `commonGroundRev` 1): the server replays
+the phone's tap log against the stored sequence of cards. Pairs up to 180 (a straight line to the level's full count:
+Easy 24, Normal 22, Hard 20, Expert 18 pairs in 60 s), Clean up to 20 (the same share, less 5 a wrong tap), less a
+pair's worth for every wrong tap; at most 200, reached by a flawless run to the full count. Short of the full count
+the three parts are scaled by 130 ÷ 200, so an unfinished run never passes 130 and only the full count reaches 150 or
+more (Joe, 18 Dec 2026; `COMMON_GROUND_UNFINISHED_MAX`; never dealt, so no new stamp). The round ends on the board
+when the full count is reached. new-games-200-check proves every level reaches 200 through `gradeAnswer` on every
+room seed it deals.
+
+- Joe's answer (18 Dec 2026): hold unfinished credit to 130, as above.
+
 ## Follow-up: Labyrinth, Topsy-Turvy and Skid without collectibles (3 Nov 2026)
 
 Joe's puzzle batch (`docs/puzzle-batch-nov-2026.md`, `src/lib/duel/parMoves.ts`) moves Labyrinth to `mazeRev 4`,

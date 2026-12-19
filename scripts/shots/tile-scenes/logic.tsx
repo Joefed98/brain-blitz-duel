@@ -17,10 +17,16 @@ import { Pegs } from "@/puzzles/tower";
 import { FencesBoard } from "@/puzzles/fences";
 import { FillominoBoard } from "@/puzzles/fillomino";
 import { BridgesBoard } from "@/puzzles/bridges";
+import { Board as CrownsBoard } from "@/puzzles/queens";
+import { QUEENS_CROSS, QUEENS_INTRO_EXAMPLE, QUEENS_QUEEN } from "@/lib/duel/queens";
+import { RoundTripMap } from "@/puzzles/roundTrip";
+import { dealRoundTrip, ROUND_TRIP_INTRO_SEED } from "@/lib/duel/roundTrip";
 import { bridgePairs } from "@/lib/duel/bridges";
 import { cellEdges, fencesEdgeCount, FENCES_CROSS, FENCES_LINE } from "@/lib/duel/fences";
 
-import { Scaled, domScene, type SceneSet } from "./scene";
+import { drawCbMark, drawCbPeg } from "@/puzzles/codebreakerScene";
+
+import { Scaled, canvasScene, domScene, type SceneSet } from "./scene";
 
 /** The live round's polish hooks (the in-play look of every logic board). */
 const PLAY = { "data-puzzle-play": "", "data-category": "logic" };
@@ -154,6 +160,18 @@ export const LOGIC_SCENES: SceneSet = {
     </Piece>
   )),
 
+  // Codebreaker: a try of three glass pegs on the brass, and its marks in the ebony box below (two beads and a ring).
+  codebreaker: canvasScene((c) => {
+    [0, 3, 5].forEach((col, i) => drawCbPeg(c, { x: 22 + i * 30, y: 40, d: 28, c: col, k: 1, smoky: false }));
+    c.fillStyle = "#0e0b08";
+    c.beginPath();
+    c.roundRect(24, 66, 56, 24, 4);
+    c.fill();
+    drawCbMark(c, { x: 36, y: 78, r: 6.5, kind: "bead", k: 1 });
+    drawCbMark(c, { x: 52, y: 78, r: 6.5, kind: "bead", k: 1 });
+    drawCbMark(c, { x: 68, y: 78, r: 6.5, kind: "ring", k: 1 });
+  }),
+
   // Colour Flood: the wet paint spreading from the top-left over the board's colour regions.
   flood: domScene(() => (
     <Piece x={7} y={7} scale={1} w={90}>
@@ -239,6 +257,31 @@ export const LOGIC_SCENES: SceneSet = {
       </div>
     </Piece>
   )),
+  // Crowns: the 5 × 5 example board, three of its crowns placed and a few squares crossed out.
+  queens: domScene(() => (
+    <Piece x={6} y={6} scale={1} w={92}>
+      <div style={{ width: 92, height: 92 }}>
+        <CrownsBoard
+          puzzle={QUEENS_INTRO_EXAMPLE}
+          states={Array.from({ length: 25 }, (_, q) => ([1, 12, 23].includes(q) ? QUEENS_QUEEN : [0, 2, 6, 17, 22].includes(q) ? QUEENS_CROSS : 0))}
+          label="Crowns"
+          cw={16.4}
+          ch={16.4}
+          rim={5}
+          
+        />
+      </div>
+    </Piece>
+  )),
+  // Round Trip: the intro map with its best loop drawn as a line of light.
+  roundtrip: domScene(() => {
+    const p = dealRoundTrip(ROUND_TRIP_INTRO_SEED, "easy");
+    return (
+      <Piece x={14} y={4} scale={0.4} w={190} h={240}>
+        <RoundTripMap puzzle={p} view={{ order: p.solution ?? [0], closed: true }} w={190} h={240} uid="tile" label="Round Trip" />
+      </Piece>
+    );
+  }),
   // Bridges: four islands in two rows, a double bridge along each and single bridges down the sides.
   bridges: domScene(() => (
     <Piece x={6} y={6} scale={1} w={92}>

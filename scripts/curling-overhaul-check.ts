@@ -27,7 +27,7 @@
  */
 import { readFileSync } from "node:fs";
 import { loadImage, createCanvas } from "@napi-rs/canvas";
-import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";
+import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV_V4 as CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";
 import { CURL_FX_END_HOLD_MS, CURL_FX_LIGHT_MS, CURL_FX_ZOOM_MS, CurlFxTracker, NEAR_MISS_CM, curlEndCounting, curlEndHoldMs, curlEndLit, curlShortBy } from "../src/lib/arcade/curlingFx";
 import { decodeSportsRun } from "../src/lib/arcade/sportsKit";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";

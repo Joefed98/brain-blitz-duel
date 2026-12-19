@@ -9,13 +9,23 @@ import { bastionGame, BAS_WORLD_H, BAS_WORLD_W } from "./bastion";
 import { BT2_WORLD_H, BT2_WORLD_W } from "./bastionTank";
 import { bastionTankArtGame } from "./bastionTank.renderer";
 import { isBastionTank, replayBastionRun, replayBastionTankRun } from "@/lib/duel/bastion";
-import type { PuzzleData } from "@/lib/duel/types";
+import { isBallTrackArcade, type PuzzleData } from "@/lib/duel/types";
 
 import { hoverArtGame as hoverGame, hoverRevealGame } from "./hover.renderer";
 import { skylineArtGame as skylineGame, skylineRevealGame } from "./skyline.renderer";
 import { binTossArtGame as binTossGame } from "./binTossArt.renderer";
 import { drawBullseye } from "./bullseye.renderer";
-import { binTossIsExpand, BINTOSS_V7_WORLD_H, BINTOSS_V7_WORLD_W } from "./binToss";
+import { binTossIsExpand, BINTOSS_V7_WORLD_H, BINTOSS_V7_WORLD_W, type BinTossState } from "./binToss";
+import { BINTOSS_REV_COMEBACK, SW_MARK, swLevelOf, type SwState } from "./swish10";
+import { drawSwish, swNewView } from "./swish10.renderer";
+import { FP_MARK, type FpState } from "./flight10";
+import { drawFlightReveal } from "./flight10.renderer";
+import { SV_MARK, SWERVE_REV_COMEBACK, type SvState } from "./swerve2";
+import { drawSwerveReveal } from "./swerve2.renderer";
+import { replaySwerve2Run } from "@/lib/duel/swerve2";
+import { swerveGame, SWERVE_WORLD_H, SWERVE_WORLD_W } from "./swerve";
+import { replaySwerveRun } from "@/lib/duel/swerve";
+import { replayFlight10Run } from "@/lib/duel/flight10";
 import { matchupArtGame as matchupGame } from "./matchup.renderer";
 import { matchupWorldHFor } from "./matchup";
 import { breakerArtGameFor } from "./breaker.renderer";
@@ -98,6 +108,13 @@ import { MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "./mahjong";
 import { replayFiveHandsRun, replayFreecellRun, replayGolfSolRun, replayMugginsRun, replayPokerSquaresRun, replayPyramidRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { freecellArt, FC_WORLD_H, FC_WORLD_W } from "./cards/freecell.renderer";
 import { tripeaksArt, TP_WORLD_H, TP_WORLD_W } from "./cards/tripeaks.renderer";
+import { drawRummy, RUMMY_WORLD_H, RUMMY_WORLD_W } from "./cards/rummy.renderer";
+import { replayRummyRun } from "@/lib/duel/rummy";
+import type { RummyState } from "./cards/rummy";
+
+const rummyRevealArt = { draw: (ctx: CanvasRenderingContext2D, state: RummyState, size: { width: number; height: number }) => drawRummy(ctx, state, size) };
+import { nightshiftArtGame, NS_WORLD_H, NS_WORLD_W } from "./nightshift.renderer";
+import { replayNightshiftRun } from "@/lib/duel/nightshift";
 import { pokerSquaresArt, PS_WORLD_H, PS_WORLD_W } from "./cards/pokerSquares.renderer";
 import { fiveHandsArt, FH_WORLD_H, FH_WORLD_W } from "./cards/fiveHands.renderer";
 import { isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } from "@/lib/duel/ricochet";
@@ -110,8 +127,20 @@ import { mugginsArt, MG_WORLD_H, MG_WORLD_W } from "./cards/muggins.renderer";
 import { minigolfCourseOf, replayMinigolfRun } from "@/lib/duel/minigolf";
 import { replayPoolRun } from "@/lib/duel/pool";
 import { replayCurlingRun } from "@/lib/duel/curling";
+import { downhillDealOf, replayDownhillRun } from "@/lib/duel/downhill";
+import { DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillArtGame } from "./downhill.renderer";
+import { replaySlipstreamRun, slipstreamDealOf } from "@/lib/duel/slipstream";
+import { SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamArtGame } from "./slipstream.renderer";
 import { replayBlockfallRun } from "@/lib/duel/blockfall";
 import { replayAlleyRollRun } from "@/lib/duel/alleyroll";
+import { replayPuckRushRun } from "@/lib/duel/puckrush";
+import { puckRushRevealArt } from "./puckrush.renderer";
+import { replayVertigoRun } from "@/lib/duel/vertigo";
+import { vertigoRevealArt } from "./vertigo.renderer";
+import { goldrushDealOf, replayGoldrushRun } from "@/lib/duel/goldrush";
+import { GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushArtGame, goldrushRevealArt } from "./goldrush.renderer";
+import { replayTouchdownRun, touchdownDealOf } from "@/lib/duel/touchdown";
+import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame, touchdownRevealArt } from "./touchdown.renderer";
 import { blockfallArt, BF_WORLD_H, BF_WORLD_W } from "./blockfall.renderer";
 import { alleyRollArt, AR_WORLD_H, AR_WORLD_W } from "./alleyroll.renderer";
 import { drawCurling } from "./curling.renderer";
@@ -170,6 +199,15 @@ interface Drawable<S> {
 }
 
 /** A game drawn by its own `draw` at world size from the replayed final state. */
+/** Swish's reveal art: a binRev 10 state on the comeback's pier, every older one on its own fairground. */
+const swishRevealArt: Drawable<BinTossState> = {
+  draw: (ctx, state, size) => {
+    const sw = state as SwState;
+    if (sw.sw === SW_MARK) drawSwish(ctx, state, size, swNewView(swLevelOf(["easy", "normal", "hard", "expert"][sw.level])));
+    else binTossGame.draw(ctx, state, size);
+  },
+};
+
 function simple<S>(
   accent: string,
   worldW: number,
@@ -259,20 +297,32 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   },
   fivehands: simple(GOLD, FH_WORLD_W, FH_WORLD_H, fiveHandsArt, (p, a) => replayFiveHandsRun(seedOf(p), a, p.type === "fivehands" ? p.fiveHandsRev : undefined, levelOfPuzzle(p))),
   pyramid: simple(GOLD, PY_WORLD_W, PY_WORLD_H, pyramidArt, (p, a) => replayPyramidRun(seedOf(p), a, p.type === "pyramid" ? p.pyramidRev : undefined, levelOfPuzzle(p))),
+  nightshift: simple(GOLD, NS_WORLD_W, NS_WORLD_H, nightshiftArtGame(), (p, a) => replayNightshiftRun(seedOf(p), a, levelOfPuzzle(p))),
   golfsol: simple(GOLD, GS_WORLD_W, GS_WORLD_H, golfSolArt, (p, a) => replayGolfSolRun(seedOf(p), a, p.type === "golfsol" ? p.golfSolRev : undefined)),
+  rummy: simple(GOLD, RUMMY_WORLD_W, RUMMY_WORLD_H, rummyRevealArt, (p, a) => replayRummyRun(seedOf(p), a, p.type === "rummy" ? p.rummyRev : undefined, levelOfPuzzle(p))),
   muggins: simple(GOLD, MG_WORLD_W, MG_WORLD_H, mugginsArt, (p, a) => replayMugginsRun(seedOf(p), a, p.type === "muggins" ? p.mugginsRev : undefined)),
   blockfall: simple(GOLD, BF_WORLD_W, BF_WORLD_H, blockfallArt, (p, a) => replayBlockfallRun(seedOf(p), a, p.type === "blockfall" ? p.blockfallRev : undefined, puzzleLevel(p))),
-  alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined)),
+  puckrush: simple(GOLD, 390, 730, puckRushRevealArt, (p, a) => replayPuckRushRun(seedOf(p), a, p.type === "puckrush" ? p.puckRev : undefined, puzzleLevel(p))),
+  vertigo: simple(GOLD, 390, 730, vertigoRevealArt, (p, a) => replayVertigoRun(seedOf(p), a, p.type === "vertigo" ? p.vertigoRev : undefined, puzzleLevel(p))),
+  alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined, p.type === "alleyroll" ? p.level : undefined)),
   hover: simple("#2ED3B7", 390, 560, hoverGame, (p, a) => replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined), undefined, hoverRevealGame, (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),
   // binRev 7: the wider fairground (430 × 728) drawn at 390 wide, so 660 tall.
-  bintoss: simple("#2ED3B7", 390, 560, binTossGame, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined), undefined, undefined,
-    (p) => (p.type === "bintoss" && binTossIsExpand(p.binRev) ? Math.round((390 * BINTOSS_V7_WORLD_H) / BINTOSS_V7_WORLD_W) : 560)),
-  bullseye: simple(GOLD, 390, 560, { draw: drawBullseye }, (p, a) =>
-    replayBullseyeRun(seedOf(p), a, p.type === "bullseye" ? p.winds : [], p.type === "bullseye" ? p.bullRev : undefined),
+  // binRev 10 (Swish's comeback, 18 Dec 2026): the pier drawn by its own art, 390 × 792 like the play screen.
+  bintoss: simple("#2ED3B7", 390, 560, swishRevealArt, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined, p.type === "bintoss" ? p.level : undefined), undefined, undefined,
+    (p) => (p.type === "bintoss" && (p.binRev ?? 0) >= BINTOSS_REV_COMEBACK ? 792 : p.type === "bintoss" && binTossIsExpand(p.binRev) ? Math.round((390 * BINTOSS_V7_WORLD_H) / BINTOSS_V7_WORLD_W) : 560)),
+  // bullRev 10 (Flightpath's comeback, 18 Dec 2026): the boss close up with all twelve arrows (reveal B's stage), 390 × 560.
+  bullseye: simple(GOLD, 390, 560, { draw: (ctx, state, size) => ((state as unknown as FpState).fp === FP_MARK ? drawFlightReveal(ctx, state as unknown as FpState, size) : drawBullseye(ctx, state as never, size)) }, (p, a) =>
+    p.type === "bullseye" && (p.bullRev ?? 0) >= 10 ? (replayFlight10Run(seedOf(p), a, p.level) as never) : replayBullseyeRun(seedOf(p), a, p.type === "bullseye" ? p.winds : [], p.type === "bullseye" ? p.bullRev : undefined),
     // bullRev 8 (expansion E9) and 9 (the scoring standard): the taller range.
-    undefined, undefined, (p) => (p.type === "bullseye" && bullseyeTallRev(p.bullRev) ? BULLSEYE_V8_WORLD_H : 560),
+    undefined, undefined, (p) => (p.type === "bullseye" && (p.bullRev ?? 0) < 10 && bullseyeTallRev(p.bullRev) ? BULLSEYE_V8_WORLD_H : 560),
   ),
+  // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the open space after the field, the ship close up and the run's pills
+  // (reveal B, frame 06), 390 × 600; an older round draws its own lanes' final frame (390 × 560), as its sim left it.
+  swerve: simple("#2ED3B7", SWERVE_WORLD_W, SWERVE_WORLD_H,
+    { draw: (ctx, state, size) => ((state as unknown as SvState).sv === SV_MARK ? drawSwerveReveal(ctx, state as unknown as SvState, size) : swerveGame.draw(ctx, state as never, size)) },
+    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
+    undefined, undefined, (p) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? 600 : SWERVE_WORLD_H)),
   matchup: simple(GOLD, 390, 560, matchupGame, (p, a) => replayMatchupRun(seedOf(p), a, p.type === "matchup" ? p.matchupRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => matchupWorldHFor(p.type === "matchup" ? p.matchupRev : undefined)),
   breaker: {
     accent: GOLD,
@@ -288,7 +338,29 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // pinRev 4 (E4) draws its own taller table (drawPinballAny reads the state's revision).
   // The Sports group (30 Oct 2026): each final state drawn by its own art, without the aim.
   minigolf: simple("#7FD58A", MINIGOLF_W, MINIGOLF_H, { draw: (ctx, s: MinigolfState) => drawMinigolf(ctx, s, null) }, (p, a) => replayMinigolfRun(seedOf(p), a, p.type === "minigolf" ? p.pars : undefined, p.type === "minigolf" ? p.golfRev : undefined, p.type === "minigolf" ? minigolfCourseOf(p) : {})),
+  // Slipstream (Dec 2026): its own run picture (puzzles/slipstreamRunPicture.tsx) shows on the reveal; this draws the
+  // final frame for the backdrop and the demo.
+  slipstream: simple(GOLD, SLIPSTREAM_WORLD_W, SLIPSTREAM_WORLD_H, slipstreamArtGame(), (p, a) => {
+    const d = slipstreamDealOf(p);
+    return replaySlipstreamRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+  }),
   // curlRev 2 draws a shorter world (390 × 540; display only).
+  // Downhill (Dec 2026): its own run picture (puzzles/downhillRunPicture.tsx) shows on the reveal; this draws the final
+  // frame for the backdrop and the demo.
+  downhill: simple(GOLD, DOWNHILL_WORLD_W, DOWNHILL_WORLD_H, downhillArtGame(), (p, a) => {
+    const d = downhillDealOf(p);
+    return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+  }),
+  // Gold Rush (Dec 2026): the last cave as a map, lit, the route walked in gold (the demo draws the last frame of play).
+  goldrush: simple(GOLD, GOLDRUSH_WORLD_W, GOLDRUSH_WORLD_H, goldrushArtGame(), (p, a) => {
+    const d = goldrushDealOf(p);
+    return replayGoldrushRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+  }, undefined, goldrushRevealArt),
+  // Touchdown (Dec 2026): the last pad's world, its flight traced (cyan coasting, amber burning), START and the gust marked.
+  touchdown: simple("#3DFFE0", TOUCHDOWN_WORLD_W, TOUCHDOWN_WORLD_H, touchdownArtGame(), (p, a) => {
+    const d = touchdownDealOf(p);
+    return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+  }, undefined, touchdownRevealArt),
   curling: simple("#E8C35A", CURLING_W, CURLING_H, { draw: (ctx, s: CurlingState) => drawCurling(ctx, s, null) }, (p, a) => replayCurlingRun(seedOf(p), a, p.type === "curling" ? p.curlRev : undefined, p.type === "curling" ? p.level : undefined), undefined, undefined, (p) => curlingWorldHFor(p.type === "curling" ? p.curlRev : undefined)),
   pool: simple("#3FA672", POOL_W, POOL_H, { draw: (ctx, s: PoolState) => drawPool(ctx, s, null) }, (p, a) => replayPoolRun(seedOf(p), a, p.type === "pool" ? p.poolRev : undefined, (p as { level?: unknown }).level)),
   pinball: simple("#FF4DFF", PIN_WORLD_W, PIN_WORLD_H, { draw: drawPinballAny }, (p, a) => replayPinballRun(seedOf(p), a, p.type === "pinball" ? p.pinRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => pinballWorldHFor(p.type === "pinball" ? p.pinRev : undefined)),
@@ -401,7 +473,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     // btRev 4: the taller board.
     heightFor: (puzzle) => ballTrackWorldHFor(puzzle.type === "balltrack" ? puzzle.btRev : undefined),
     drawFinal: (ctx, puzzle, answer) => {
-      if (puzzle.type !== "balltrack") return null;
+      if (!isBallTrackArcade(puzzle)) return null;
       const state = replayBallTrackRun(puzzle.course, puzzle.seed, answer, puzzle.btRev).state as BtState;
       btArtDraw(ctx, puzzle.course, state);
       return null;

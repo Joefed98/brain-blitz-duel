@@ -110,6 +110,10 @@ import {
 import { replayBallTrackRun } from "../src/lib/duel/ballTrack";
 import { BALL_TRACK_BANK_V7 } from "../src/lib/duel/ballTrackBankV7.server";
 import { decodeInputEvents } from "../src/lib/arcade/engine";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); this check's
+// Ball Tracker lines are about the arcade marble run, dealt as rooms did before.
+setDealPin("balltrackPreLogic", true);
 
 let checks = 0;
 const failures: string[] = [];

@@ -59,12 +59,15 @@ export const TILE_NAME_BREAKS: Readonly<Record<string, string>> = {
   Polypotions: "Poly|potions",
   Roofbound: "Roof|bound",
   Roundabout: "Round|about",
+  Slipstream: "Slip|stream",
   Solitaire: "Soli|taire",
   Spacewalk: "Space|walk",
   Strikeout: "Strike|out",
   Swapword: "Swap|word",
   Tessellate: "Tessel|late",
   Thirteen: "Thir|teen",
+  Turntable: "Turn|table",
+  Touchdown: "Touch|down",
   Wavefront: "Wave|front",
 };
 

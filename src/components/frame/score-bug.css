@@ -159,3 +159,6 @@
   font-size: 17px;
   line-height: 22px;
 }
+
+/* A live round's clock in the header (lib/gameFrame/headerClock.ts: Hundred Metres' race time) in white, as its signed gallery, to the finish. */
+.game-frame-score[data-score-bug] .game-frame-score-value[data-header-clock] { color: var(--jz-text); }

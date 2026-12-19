@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Storm · finishes (gallery)</title>
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/storm.css"></head>
+<body>
+<div class="nav"><a href="index.html">The Storm</a><a href="01-play.html">Play</a><a href="02-finishes.html">Finishes</a><a href="03-reveal.html">Reveal</a></div>
+<h1>The Storm · win and loss finishes</h1>
+<p class="lede">An in-world finish before RUN BANKED, as #712's finishes: the moment, its payoff, then the RUN BANKED card. Today has
+one end frame (the run's last tick with "YOU OUTLASTED IT" or "STRUCK DOWN" large over the arena), shown beside each.</p>
+<div class="notes">
+  <div class="note"><h3>Win: outlasted the storm (90 s)</h3><p>The timer ring runs out; the last warning dies before it strikes, its charge draining up into the front, the front parts and gold light falls through. Then the plain's circuit lights up gold from the spark outward, the spark flares with rays, gold rises off the plain and a small "STORM OUTLASTED" sits by the spark. No banner.</p></div>
+  <div class="note"><h3>Loss: struck down</h3><p>The third hit: the bolt lands dead on the spark in its lane, a white-hot burst, a red edge, the last bolt pip turns red. Then the lanes are scorched, the spark is a crater with a hot rim and scattered embers, the front sinks red and a small "STRUCK DOWN · 19.3 s" sits over it.</p></div>
+  <div class="note"><h3>RUN BANKED</h3><p>The shared card over the dimmed finish: Survived, Gold cells, Close calls, Hits, and the score. Display only: the stage holds the submit while the finish plays, as today's end cards do.</p></div>
+</div>
+<h2>Win · the moment</h2><div id="win-moment"></div>
+<h2>Win · the payoff</h2><div id="win-payoff"></div>
+<h2>Win · RUN BANKED</h2><div id="win-banked"></div>
+<h2>Loss · the moment</h2><div id="loss-moment"></div>
+<h2>Loss · the payoff</h2><div id="loss-payoff"></div>
+<h2>Loss · RUN BANKED</h2><div id="loss-banked"></div>
+<script src="assets/storm.js"></script>
+<script>
+  for (const m of ["win-moment", "win-payoff", "win-banked", "loss-moment", "loss-payoff", "loss-banked"])
+    SG.sheet(m, { moment: m, today: m.startsWith("win") ? "win" : "loss", todayNote: "today's end frame" });
+  document.fonts.ready.then(() => SG.start());
+</script></body></html>

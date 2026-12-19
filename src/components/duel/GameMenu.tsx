@@ -8,6 +8,7 @@ import { Icon, Panel, Row, Segmented, Sheet, SwitchKnob, type IconName } from "@
 import { ARROW_PAD_GAMES, setArrowControl, useArrowControl } from "@/lib/arrowControl";
 import type { PuzzleType } from "@/lib/duel/types";
 import { MENU_DIRECTION_GAMES, useDirectionControls } from "@/lib/directionControls";
+import { askTiltPermission, RACING_STEER_LABEL, RACING_STEER_SCHEMES, setRacingSteerScheme, tiltAvailable, useRacingSteerScheme } from "@/lib/arcade/racingSteer";
 import { isMuted, isMusicMuted, onSoundSettingsChange, playCueSlot, setMusicMuted, setMuted } from "@/lib/sound";
 import { enterFullscreen, exitFullscreen, fullscreenSupported, useFullscreen } from "@/lib/gameFrame/screenMode";
 import { landscapeOffered, setLandscape, useLandscapeChosen } from "@/lib/gameFrame/landscape";
@@ -85,6 +86,9 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
               {/* Pattern overhaul (15 Nov 2026): the arrows / joystick choice for the games played with the arrow pad,
                   the same setting as Settings → Game controls (lib/arrowControl.ts); the pad has no switch of its own. */}
               {type && !desktop && ARROW_PAD_GAMES.has(type) ? <DirectionRow /> : null}
+              {/* Apex's steering (the Sports redesign, Dec 2026; lib/arcade/racingSteer.ts): stick, tilt or two thumbs on a
+                  phone, kept on this device; every scheme sends the stick's own event, so replays are unchanged. */}
+              {type === "racing" && !desktop ? <SteeringRow /> : null}
               {/* The Attention overhaul's switch (directionControls.ts, the same store) for a menu-switch game the arrow-pad
                   row above doesn't already cover (puzzle train combine: Labyrinth is in both lists, so it draws the row). */}
               {type && MENU_DIRECTION_GAMES.includes(type) && !ARROW_PAD_GAMES.has(type) ? (
@@ -134,6 +138,29 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
     </div>
   );
 });
+
+/** Apex's steering: Stick, Tilt (where the phone has motion sensors) or Thumbs, from the next touch. */
+function SteeringRow() {
+  const value = useRacingSteerScheme();
+  const schemes = RACING_STEER_SCHEMES.filter((s) => s !== "tilt" || tiltAvailable() || value === "tilt");
+  return (
+    <div className="jz-row st-seg-row" data-game-menu-steering>
+      <Icon name="settings" size={20} tone="text-2" />
+      <span className="jz-row-title flex-1">Steering</span>
+      <Segmented
+        label="Steering"
+        radio
+        value={value}
+        onChange={(v) => {
+          // iPhone asks before a page reads the motion sensors: asked from this tap; a refusal keeps the choice as it was.
+          if (v === "tilt") void askTiltPermission().then((ok) => (ok ? setRacingSteerScheme("tilt") : undefined));
+          else setRacingSteerScheme(v);
+        }}
+        options={schemes.map((s) => ({ value: s, label: RACING_STEER_LABEL[s] }))}
+      />
+    </div>
+  );
+}
 
 /** Direction controls: Arrows or Joystick, applied to the pad at once. */
 function DirectionRow() {

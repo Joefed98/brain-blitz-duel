@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Storm · one phone</title>
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/storm.css"></head>
+<body class="solo"><div id="m"></div>
+<script src="assets/storm.js"></script>
+<script>
+  /* One phone filling the window: phone.html?m=<moment>&w=<px>&h=<px>[&t=<s>] (the PNGs are taken from this page). */
+  const q = new URLSearchParams(location.search);
+  SG.phone(document.getElementById("m"), { w: Number(q.get("w") || innerWidth), h: Number(q.get("h") || innerHeight), moment: q.get("m") || "start" });
+  document.fonts.ready.then(() => SG.start());
+</script></body></html>

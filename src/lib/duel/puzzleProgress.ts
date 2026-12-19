@@ -30,6 +30,7 @@
  * Every search is exact and bounded by a node budget per round, so grading can never stall: a board the
  * budget cannot settle counts as no closer. Server-only (imported by generate.server.ts and checks).
  */
+import { gearDealOf, replayGear } from "./ringsGear";
 import { equationVerdict, usesOperatorGaps } from "./operatorGaps";
 import { pairCardsOf, pairsOf } from "./attentionLevels";
 import { judgeTileGrid } from "./tileGrid.server";
@@ -156,8 +157,16 @@ export function rev3Progress(input: ProgressInput): number | null {
       }
       return targetProgress(best, puzzle.target);
     }
-    case "rings":
+    case "rings": {
+      // ringsRev 5 (the gear train): the share of jewels moved onto their marks beyond the deal's own.
+      const gear = gearDealOf(puzzle);
+      if (gear) {
+        const r = replayGear(gear, answer);
+        const room = gear.start.length - r.dealOnMarks;
+        return r.solved ? 1 : room > 0 ? Math.max(0, r.onMarks - r.dealOnMarks) / room : 0;
+      }
       return ringsProgress(puzzle.segments, puzzle.pattern, decodeRingTaps(answer), puzzle.minMoves ?? 0, d4RevOf(puzzle) >= D4_REV_TOPUP ? RINGS_TOPUP_WASTE : MOVE_WASTE_WEIGHT.rings);
+    }
     case "unblock":
       return unblockProgress(puzzle.vehicles, decodeMoves(answer), puzzle.minMoves ?? 0, unblockLot(puzzle));
     case "push":

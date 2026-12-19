@@ -16,6 +16,7 @@ const UNFINISHED: Record<GridStandardType, string> = {
   fillomino: "the share of blank squares numbered right, less those numbered wrong, more for doing it early",
   bridges: "the share of the solution’s bridges you build, less wrong ones, more for building them early",
   kakuro: "the share of white squares filled right, less those filled wrong, more for doing it early",
+  queens: "the share of crowns on the right squares, less crowns on wrong ones, more for placing them early",
 };
 
 /** What a mistake is, for the clean bonus. */
@@ -24,6 +25,7 @@ const MISTAKE: Record<GridStandardType, string> = {
   fillomino: "no wrong number ever entered (erased ones too)",
   bridges: "no wrong bridge ever built",
   kakuro: "no digit ever entered that broke a rule (erased ones too)",
+  queens: "no crown ever placed on a wrong square (removed ones too)",
 };
 
 /** Regions fillominoRev 2 (the Logic overhaul, 15 Nov 2026): one stroke over wrong squares is one mistake. */
@@ -37,6 +39,7 @@ const FINISH: Record<GridStandardType, string> = {
   fillomino: "fill every region correctly",
   bridges: "link every island correctly",
   kakuro: "fill the grid correctly",
+  queens: "place every crown",
 };
 
 /** The "?" help SCORE text: one line a part (scoreList.ts). */
@@ -58,6 +61,7 @@ const INTRO: Record<GridStandardType, string> = {
   fillomino: "Fill every region; bonuses for speed and no wrong numbers.",
   bridges: "Link every island; bonuses for speed and no wrong bridges.",
   kakuro: "Fill the grid; bonuses for speed and no rule broken.",
+  queens: "Place every crown; bonuses for speed and no wrong crowns.",
 };
 
 export function gridStandardIntro(type: GridStandardType): string {

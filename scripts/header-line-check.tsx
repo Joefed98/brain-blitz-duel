@@ -1,10 +1,11 @@
 /**
  * The header build (stage 2a, 30 Nov 2026; src/components/frame/FrameLabel.tsx, HeaderLine.tsx, header-line.css, PhoneShell's header).
  * No browser, ~1 s. Fails unless the chosen design (docs/design/header-line-mockups, version B at 52 px) is what the code says:
- *  1. the label: a short category-colour line (2 x 14 px, --category-accent) 4 px before a 14 px motif, then the name in 13 px regular
- *     muted text on one line, too long shrinking to 10 px then taking two lines with the round line under it, never "…"; no tall stripe at the header's left edge and no category dot or word in the live header;
- *  2. the sizes: the live header 52 px, the strip one width (`100cqw - 139px`: 204 px at 375, 219 px at 390), the ring 28 px, the chip
- *     44 x 8 px, the menu 36 x 44, the number's line 24 px (Overcharge's sub-line clears the bar);
+ *  1. the label (Hybrid A, Dec 2026; changed for Joe's review of #760): the name alone in 20 px bold full white on one line, too
+ *     long shrinking to 10 px then taking two lines, never "…"; the game's one 28 px motif is in the clock ring, not the label;
+ *     no tall stripe at the header's left edge and no category dot or word in the live header;
+ *  2. the sizes: the live header 52 px, the round line 22 px with its strip filling the room beside the score, the ring 46 px, the
+ *     number's line 24 px;
  *  3. the markup: the live header's left cell holds the label, the round line and the ping, the strip is drawn only in a room's arcade
  *     round, "FINAL ROUND" only in a room's final round, the player card and the old context line are not in the live header, and the
  *     intro's header (lane B's) still carries the old classes;
@@ -34,27 +35,19 @@ const shell = read("src/components/duel/PhoneShell.tsx");
 {
   const { FrameLabel } = await import("../src/components/frame/FrameLabel");
   const html = renderToStaticMarkup(createElement(FrameLabel, { type: "racing", title: "Apex" }));
-  const at = (needle: string) => html.indexOf(needle);
-  check(at("data-frame-cat-line") > -1 && at("data-frame-cat-line") < at("data-frame-motif") && at("data-frame-motif") < at("data-frame-name"), "the category line stands before the motif, the motif before the name");
-  check(/aria-hidden="true"/.test(html.slice(at("data-frame-cat-line") - 10, at("data-frame-motif"))), "the category line is decoration (no label)");
-  // Changed with Joe's approval, 4 Dec 2026 (stage 12 PR 1: motifs): GameMotif is drawn at 16 x 16 with a -1 px margin,
-  // so it occupies the header's 14 px slot (16 - 2).
-  check(/width="16"[^>]*height="16"|height="16"[^>]*width="16"/.test(html) && /game-frame-motif-svg/.test(html), "the motif is drawn at 16 x 16");
-  check(/margin:\s*-1px/.test(rule(css, ".game-frame-motif-svg")), "the motif's -1 px margin keeps it to the 14 px slot");
-  const line = rule(css, ".game-frame-cat-line");
-  check(/width:\s*2px/.test(line) && /height:\s*14px/.test(line) && /background:\s*var\(--category-accent\)/.test(line) && /margin-right:\s*-2px/.test(line), "the category line is 2 x 14 px in --category-accent, 4 px from the motif (the 6 px gap less 2)");
-  check(/gap:\s*6px/.test(rule(css, ".game-frame-label")), "the label's flex gap is 6 px");
+  // Changed for Joe's review of #760 (18 Dec 2026, Hybrid A): the label is the name alone; the motif moved into the clock ring.
+  check(html.includes("data-frame-name") && html.includes("Apex") && !/data-frame-cat-line|data-frame-motif/.test(html), "the label is the name alone: no category line and no second motif (the motif is in the ring)");
+  check(/<GameMotif type=\{type\} size=\{28\} data-frame-motif="" \/>/.test(shell), "the header's one motif is 28 px, for the ring's centre");
   const text = rule(css, ".game-frame-label-text");
-  // Changed with Joe's approval, 5 Dec 2026 (the no-"…" rule): the name fits (FitText) or takes two lines, never an ellipsis.
-  check(/font-size:\s*13px/.test(text) && /font-weight:\s*var\(--jz-weight-regular\)/.test(text) && /color:\s*var\(--jz-text-3\)/.test(text) && !/text-overflow:\s*ellipsis/.test(text) && /<FitText data-frame-name="" className="game-frame-label-text">/.test(read("src/components/frame/FrameLabel.tsx")) && /\.game-frame-header:has\(\.game-frame-label-text\[data-fit-wrap\]\) \.game-frame-line\s*\{\s*top:\s*29px;/.test(css), "the name is 13 px regular, muted, one line; too long, it shrinks to 10 px, then takes two lines with the round line under it, never \"…\"");
+  check(/font-size:\s*20px/.test(text) && /font-weight:\s*var\(--jz-weight-bold\)/.test(text) && /color:\s*var\(--jz-text\)/.test(text) && !/text-overflow:\s*ellipsis/.test(text) && /<FitText data-frame-name="" className="game-frame-label-text">/.test(read("src/components/frame/FrameLabel.tsx")) && /\.game-frame-label-text\[data-fit-wrap\]\s*\{\s*line-height:\s*13px;/.test(css), "the name is 20 px bold in full white, one line; too long, it shrinks to 10 px, then takes two 13 px lines, never \"…\"");
   check(!/game-frame-left(\[[^\]]*\])?::before/.test(css) && !/game-frame-titles::before/.test(read("src/components/frame/score-bug.css")), "no tall stripe at the header's left edge");
 }
 
 // 2. The sizes.
 check(/height:\s*52px/.test(rule(css, '.game-frame-header[data-header-layout="label"][data-header-style="mockup"]')), "the live header is 52 px");
-check(/--hl-free:\s*max\(120px,\s*calc\(100cqw - 139px\)\)/.test(css), "the strip's width is 100cqw - 139px (204 px at 375, 219 px at 390)");
-check(/width:\s*var\(--hl-free\)/.test(rule(css, ".game-frame-line")) && /height:\s*18px/.test(rule(css, ".game-frame-line")), "the round line is one width and 18 px tall");
-check(/width:\s*28px/.test(css) && /width:\s*44px;\s*height:\s*8px/.test(css), "the ring is 28 px and the chip 44 x 8 px in the header");
+// Changed for Joe's review of #760 (18 Dec 2026, Hybrid A): a 22 px race row filling the room beside the score, and a 46 px ring.
+check(/height:\s*22px/.test(rule(css, ".game-frame-line")) && /flex:\s*1 1 auto/.test(rule(css, ".game-frame-line-slot")) && /height:\s*22px/.test(rule(css, ".game-frame-line-slot")), "the round line is 22 px tall and its strip fills the room beside the score");
+check(/width:\s*46px;\s*height:\s*46px;/.test(rule(css, '.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] > .game-frame-timer')) && /width:\s*46px;\s*height:\s*46px;/.test(rule(read("src/components/frame/timer.css"), '.game-timer[data-timer-look="hybrid"]')), "the ring is 46 x 46 px in the header");
 check(/line-height:\s*24px/.test(css), "the number's line is 24 px");
 
 // 3. The markup.

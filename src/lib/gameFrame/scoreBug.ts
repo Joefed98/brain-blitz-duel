@@ -33,12 +33,19 @@ export const HUD_SHOWS_SCORE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["ma
  */
 export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "alleyroll",
+  "puckrush",
+  "touchdown",
   "balltrack",
+  "downhill",
+  "slipstream",
+  "goldrush",
   "bastion",
   "beat",
+  "bintoss",
   "blockfall",
   "breaker",
   "bubble",
+  "bullseye",
   "burst",
   "clayshoot",
   "cross",
@@ -48,6 +55,7 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "freecell",
   "freekick",
   "golfsol",
+  "nightshift",
   "homerun",
   "hotfloor",
   "hover",
@@ -59,17 +67,20 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "minigolf",
   "muggins",
   "orbit",
+  "vertigo",
   "pokersquares",
   "pinball",
   "pool",
   "pyramid",
   "racing",
+  "rummy",
   "rally",
   "ricochet",
   "rooftop",
   "skyline",
   "snake",
   "stroop",
+  "swerve",
   "swing",
   "tendrop",
   "tilt",
@@ -77,6 +88,14 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "wavefront",
   "whack",
   "wordfall",
+  // The Storm (Joulz, 18 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
+  "storm",
+  // Charge & Bank (Joulz, 18 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
+  "chargebank",
+  // Circuit Duel (Joulz, 18 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
+  "circuit",
+  // The Divide (Joulz, 19 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
+  "divide",
 ] as PuzzleType[]);
 
 export type ScoreMode = "practice" | "room" | "daily";

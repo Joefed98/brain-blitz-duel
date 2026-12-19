@@ -1,13 +1,18 @@
 /** Attention games' tile scenes (scene.ts has the rules). */
 import { CLASH_COLOURS } from "@/lib/arcade/colourClash";
 import { paintGate, paintLaneGlow } from "@/lib/arcade/colourClash.renderer";
+import { LL_KIND_PROP, LL_RUNWAYS } from "@/lib/arcade/landing";
+import { drawLandingPlane, llColourHex, paintRunway } from "@/lib/arcade/landing.renderer";
 import { MAZE_E, MAZE_N, MAZE_S, MAZE_W } from "@/lib/duel/maze";
 import type { SpotShape } from "@/lib/duel/types";
 import { TallyDefs, TallyGlyph } from "@/puzzles/countUp";
+import { cupsGeometry, drawCupsScene, CUPS_RING_GOLD } from "@/puzzles/cupsScene";
 import { MazeBoard } from "@/puzzles/mazeDash";
 import { Board as PairBoard } from "@/puzzles/pairMatch";
 import { CellBox as EagleCell } from "@/puzzles/symbolScan";
 import { Panel as SpotPanel } from "@/puzzles/spotTheDifference";
+import { Pair as CommonGroundPair } from "@/puzzles/commonGround";
+import { COMMON_GROUND_INTRO_SEED, dealCommonGround } from "@/lib/duel/commonGround";
 
 import { Scaled, at, canvasScene, domScene, type SceneSet } from "./scene";
 
@@ -102,6 +107,22 @@ export const ATTENTION_SCENES: SceneSet = {
     </Scaled>
   )),
 
+  // Common Ground: two cards from the intro's deal, stacked corner to corner, the picture they share ringed gold.
+  commonground: domScene(() => (
+    <Scaled x={0} y={0} scale={1} attrs={PLAY}>
+      <CommonGroundPair
+        puzzle={dealCommonGround(COMMON_GROUND_INTRO_SEED, "easy")}
+        index={0}
+        w={104}
+        h={104}
+        diag
+        marks={[{ ring: "gold" }, { ring: "gold" }]}
+        uid="tile"
+        label="Common Ground"
+      />
+    </Scaled>
+  )),
+
   // Matchmaker: four cards, a matched pair of red circles, a blue square turned up, one still face down.
   pairmatch: domScene(() => (
     <Scaled x={6} y={6} scale={1} attrs={PLAY}>
@@ -144,6 +165,21 @@ export const ATTENTION_SCENES: SceneSet = {
     </Scaled>
   )),
 
+  // Three Cups: the game's own table and cups (cupsScene.ts), three silver cups on the felt, the middle one lifted off the
+  // glowing charge with a gold ring round it. The table is pulled up so the cups fill the square.
+  cups: canvasScene((c, k) => {
+    const g = { ...cupsGeometry(104, 104, 3), baseY: 80, tableTop: 26, tableBot: 104 };
+    drawCupsScene(c, g, k, null, {
+      cups: [
+        { slot: 0, arc: 0, raise: 0 },
+        { slot: 1, arc: 0, raise: 1, ring: CUPS_RING_GOLD },
+        { slot: 2, arc: 0, raise: 0 },
+      ],
+      charge: { slot: 1 },
+      t: 0.3,
+    });
+  }),
+
   // Mixed Signals: the word RED in blue ink falling towards its three lit gates (red, blue, green).
   stroop: canvasScene((c) => {
     const s = 0.55;
@@ -159,6 +195,30 @@ export const ATTENTION_SCENES: SceneSet = {
       }
     });
     at(c, 0, 0, 0.75, () => clashWord(c, "RED", CLASH_COLOURS[1]!, 104 / 0.75 / 2, 62));
+  }),
+
+  // Landing Lights: the orange runway lit at night, a plane banking in over its dotted path to the threshold.
+  landing: canvasScene((c) => {
+    at(c, 0, 0, 0.62, () => {
+      const r = { ...LL_RUNWAYS[0]!, x: 52, y: 52 };
+      paintRunway(c, r, false);
+      c.save();
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(40, 136);
+      c.bezierCurveTo(30, 110, 10, 70, 52, 52);
+      c.setLineDash([0.1, 8.5]);
+      c.strokeStyle = llColourHex(0);
+      c.lineWidth = 4;
+      c.stroke();
+      c.strokeStyle = "rgba(255,255,255,0.7)";
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.restore();
+      drawLandingPlane(c, { c: 0, kind: LL_KIND_PROP, x: 58, y: 136, a: -1.75 }, 0.37);
+      drawLandingPlane(c, { c: 1, kind: LL_KIND_PROP, x: 140, y: 108, a: Math.PI * 0.85 }, 0.9);
+    });
   }),
 };
 

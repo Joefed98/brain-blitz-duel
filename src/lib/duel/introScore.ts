@@ -2,14 +2,17 @@ import { preWordRedesignPinned } from "./wordRedesign";
 import { bandsIntro } from "./puzzleBandsText";
 import { logicStandardIntro } from "./standard/logicText";
 import { gridStandardIntro } from "./standard/gridText";
+import { roundMaxFor } from "./roundMax";
 import { wordSearchBonusIntro } from "./wordSearchText";
 import { letterWheelJarIntro } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchIntro, strikeoutDepthIntro } from "./depth/stretchShapes";
 import { parBonusIntro } from "./parBonusText";
 import { WORD_STANDARD_INTRO } from "./standard/word";
 import { preStandardPinned } from "./standard/stamps";
+import { thiefScoreLine } from "./standard/wordThiefRules";
 import { PAR_MOVES_MAZE_INTRO, STANDARD_ATTENTION_INTRO } from "./standard/attentionTexts";
 import { parMovesDealt } from "./parMoves";
+import { CUPS_INTRO_SCORE } from "./standard/cupsRules";
 import { BANGON_DEPTH_INTRO, FLASH_DEPTH_INTRO } from "./depth/speedTexts";
 import { PAR_MOVES_PATTERN_INTRO, PARTIAL_PATTERN_INTRO, PATTERN_STD_INTRO, PIPES_TWO_WAY_INTRO, PUSH_DEC14_INTRO } from "./standard/patternText";
 import { preNov7Pinned } from "./speedPipesNov7";
@@ -18,8 +21,15 @@ import { prePatternDec14Pinned } from "./patternDec14";
 import { blockPatternIntro } from "./standard/patternText"; // tessellate (Pattern overhaul)
 import { partialCreditDealt } from "./partialCredit";
 import { standardNumberIntro } from "./standard/numberText";
+import { SPRINT_INTRO } from "./standard/sprintRules";
+import { ballTrackLogicIntro } from "./standard/ballTrackText";
+import { ringsGearIntro } from "./standard/ringsGearText";
+import { dealPinned } from "./dealEra";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
+import { CODEBREAKER_INTRO_SCORE } from "./standard/codebreakerRules";
+import { BLUEPRINT_INTRO_SCORE } from "./standard/blueprintRules";
+import { UNTANGLE_INTRO_SCORE } from "./standard/untangleRules";
 
 /**
  * Plain-English SCORE lines for the round intro: at most two short lines on a phone,
@@ -47,6 +57,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     strikeout: preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
     codeword: preStandardPinned() ? stretchIntro("codeword", CODEWORD_STRETCH) : WORD_STANDARD_INTRO.codeword,
     swapword: preStandardPinned() ? parBonusIntro("swapword", "swaps") : WORD_STANDARD_INTRO.swapword,
+    wordthief: thiefScoreLine(),
     wordfall: "Longer words score more; Qu counts as two letters. {max} for a big haul of words.",
 
     // Number
@@ -61,21 +72,36 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // "speed points" for the brief's "speed bonus": the intro wording check rejects "speed bonus".
     numline: standardNumberIntro("numline"),
     kakuro: gridStandardIntro("kakuro"),
+    trio: `Find the goal's trios; bonuses for speed and extra trios. Up to ${roundMaxFor("trio")}.`,
+    snap: `Catch the matches; bonuses for quick, clean taps. Up to ${roundMaxFor("snap")}.`,
+    roundtrip: "Close the loop for 150, more for a short loop and a quick close. Up to {max}.",
+    // Codebreaker (Dec 2026): standard/codebreakerRules.ts.
+    codebreaker: CODEBREAKER_INTRO_SCORE,
+    // Blueprint (Dec 2026): standard/blueprintRules.ts.
+    blueprint: BLUEPRINT_INTRO_SCORE,
+    // Untangle (Dec 2026): standard/untangleRules.ts.
+    untangle: UNTANGLE_INTRO_SCORE,
     tendrop: "Hit all ten targets; bonuses for speed and gold tiles. Up to {max}.",
 
     // Attention
     // Depth to 200 (tapRev 5): depth/speedTexts.ts.
     reaction: FLASH_DEPTH_INTRO,
     stopwatch: BANGON_DEPTH_INTRO,
+    sprint: SPRINT_INTRO,
     // The scoring standard (27 Oct 2026): standard/attentionTexts.ts.
     numhunt: STANDARD_ATTENTION_INTRO.numhunt,
     chain: STANDARD_ATTENTION_INTRO.chain,
+    truecolours: "Grab all 20 cards right for 150, more for quick grabs and a long streak. Up to {max}.",
     whack: "Hit the targets; bonuses for quick combos and diamonds; wrong taps cost. Up to {max}.",
     clayshoot: "Hit the clays; bonuses for quick hits, doubles and streaks; birds cost. Up to {max}.",
     symscan: STANDARD_ATTENTION_INTRO.symscan,
     countup: STANDARD_ATTENTION_INTRO.countup,
     spotdiff: STANDARD_ATTENTION_INTRO.spotdiff,
     pairmatch: STANDARD_ATTENTION_INTRO.pairmatch,
+    commonground: "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
+    // Three Cups (Dec 2026): standard/cupsRules.ts.
+    cups: CUPS_INTRO_SCORE,
+    landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,
@@ -99,12 +125,13 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     nonogram: logicStandardIntro("nonogram"),
     flood: logicStandardIntro("flood"),
     tiles: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.tiles : PATTERN_STD_INTRO.tiles,
-    rings: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
+    rings: !dealPinned("ringsPreGears") ? ringsGearIntro() : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
     blockparty: blockPatternIntro(),
     shikaku: logicStandardIntro("shikaku"),
     fences: gridStandardIntro("fences"),
     fillomino: gridStandardIntro("fillomino"),
     bridges: gridStandardIntro("bridges"),
+    queens: gridStandardIntro("queens"),
     lightup: logicStandardIntro("lightup"),
     tents: logicStandardIntro("tents"),
     dig: "Fill the drain with clean water for 100, more if you’re quick and use few digs.",
@@ -113,8 +140,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // hoverRev 10 (the arcade scoring standard): the five parts and their maximums.
     hover: "Fly through barriers; bonuses for star chains, gold stars and tight gates. Up to {max}.",
     skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
-    bintoss: "Land throws in the bucket; bonuses for far buckets, hoops and all ten in. Up to {max}.",
-    bullseye: "Throw close to the bull; bonuses for bull streaks and dead-centre darts. Up to {max}.",
+    bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
+    bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
     // and big lines, each part's maximum.
     matchup: "Clear gems; bonuses for treasure, colour goals, ice and big lines. Up to {max}.",
@@ -131,8 +158,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pool: "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}.",
     curling: "Stop near the button; bonuses for takeouts, the red ring and holding shot. Up to {max}.",
     pinball: "Score table points; bonuses for J-O-U-L-Z, multiball, jackpots, ramp combos. Up to {max}.",
-    homerun: "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}.",
-    freekick: "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}.",
+    homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}.",
+    freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : "Score goals; bonuses for top bins, goals under the wall, pass goals and five in a row. Up to {max}.",
     racing: "Keep your average speed high; a bonus for each clean sector. Up to {max}.",
     // Cards & Board (the arcade scoring standard from their first revision).
     freecell: "Move cards home, every one counts; bonuses for few moves and speed. Up to {max}.",
@@ -140,9 +167,21 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
     blockfall: "Clear lines; bonuses for pieces placed, multi-line clears and a low stack. Up to {max}.",
-    alleyroll: "Roll into the high cups; bonuses for the gold cup, roll streaks, pockets. Up to {max}.",
+    storm: "Last as long as you can; bonuses for gold cells, close calls and no hits. Up to {max}.",
+    chargebank: "Bank charge; bonuses for clutch banks, your biggest deposit and banking under pressure. Up to {max}.",
+    circuit: "Run the pulse through fresh wire; bonuses for overdrive tiles, your best streak and sparks kept. Up to {max}.",
+    downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
+    slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
+    puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
+    vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
+    alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
+    goldrush: "Carry gems out of the cave; bonuses for a quick escape, lives kept and depth. Up to {max}.",
+    touchdown: "Land every pad; bonuses for soft landings, the centre mark and fuel left. Up to {max}.",
+    divide: "Claim land to the target; bonuses for beacons, no cuts, quick loops and speed. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
+    nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",
+    rummy: "Meld your seven cards; bonuses for going out, in few turns and fast. Up to {max}.",
     muggins: "Score with the ends; bonuses for clearing your hand, speed and big plays. Up to {max}.",
     bubble: "Clear the reef; bonuses for a fast clear, chests, bank shots and combos. Up to {max}.",
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
@@ -157,8 +196,9 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     swing: "Swing along the course; bonuses for pars, gates and clean-swing streaks. Up to {max}.",
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
     tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
-    balltrack: "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}.",
-    swerve: arcadeOpen("each coin you collect"),
+    // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
+    balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : ballTrackLogicIntro(),
+    swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
     ricochet: "Climb high; bonuses for flow, lantern rides and scrolls. Up to {max}.",

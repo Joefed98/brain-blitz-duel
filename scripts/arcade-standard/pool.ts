@@ -1,5 +1,8 @@
 /**
- * arcade-standard-check's entry for `pool` (see ./entry.ts): Cue Ball poolRev 5 (22 Nov 2026, D6: poolRev 4's game with
+ * arcade-standard-check's entry for `pool` (see ./entry.ts): Cue Ball poolRev 7 (19 Dec 2026: poolRev 6's rules and parts
+ * with the gallery's bigger ball; rooms deal poolBankV7, every layout's witness 200 at every level); poolRev 6 (Dec 2026, the signed Sports redesign:
+ * fouls −5 at Normal, Speed cut and its 20 points to Position, 5 for each clean pot that leaves the cue ball in its
+ * zone, all of it at 4; rooms deal poolBankV6, every layout's witness 200 at every level); poolRev 5 (22 Nov 2026, D6: poolRev 4's game with
  * Speed measured from the fifth of your seven, full by 60 s); poolRev 4 (3 Nov 2026: a seeded set, spots or
  * stripes, and 90 s; poolRev 3 1 Nov 2026: more power and spin, a shot touching no ball a foul; poolRev 2 31 Oct 2026; the Sports group, born on the standard at poolRev 1 on 30 Oct
  * 2026; docs/arcade-standard/pool.md). Spots up to 140 (20 each of 7), Black 10,
@@ -11,12 +14,14 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { readFileSync } from "node:fs";
-import { poolFullByS, poolGameFor, poolRunTicksFor, poolSetFor, poolStdParts, POOL_FULL_BY_S, POOL_REV, POOL_REV_V1, POOL_CORE_FULL_V4, POOL_SPOTS, POOL_STD_SPEC, type PoolState } from "../../src/lib/arcade/pool";
+import { poolFullByS, poolGameFor, poolRunTicksFor, poolSetFor, poolStdParts, POOL_FULL_BY_S, POOL_POSITION_FULL, POOL_REV, POOL_REV_V1, POOL_CORE_FULL_V4, POOL_SPOTS, POOL_STD_SPEC, type PoolState } from "../../src/lib/arcade/pool";
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { replayPoolRun } from "../../src/lib/duel/pool";
 import { POOL_BANK } from "../../src/lib/duel/poolBank.server";
 import { POOL_BANK_V2 } from "../../src/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "../../src/lib/duel/poolBankV3.server";
+import { POOL_BANK_V6 } from "../../src/lib/duel/poolBankV6.server";
+import { POOL_BANK_V7 } from "../../src/lib/duel/poolBankV7.server";
 import { caseEntry, type StdCase, type StdEntry } from "./entry";
 
 const game = poolGameFor(POOL_REV);
@@ -26,7 +31,11 @@ const witnessV2 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v2.j
 const witnessV3 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v3.json", import.meta.url), "utf8")) as Record<string, string>;
 const witnessV4 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v4.json", import.meta.url), "utf8")) as Record<string, string>;
 const witnessV5 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v5.json", import.meta.url), "utf8")) as Record<string, string>;
+const witnessV6 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v6.json", import.meta.url), "utf8")) as Record<string, string>;
+const witnessV7 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v7.json", import.meta.url), "utf8")) as Record<string, string>;
 const game4 = poolGameFor(4);
+// poolRev 5's lines (the D6 stamp, stored rounds since poolRev 6) on poolRev 5's own game.
+const game5 = poolGameFor(5);
 
 function final(over: Partial<PoolState>, g = game, seed = SEED): PoolState {
   return { ...g.init(seed), acted: 1, over: 1, spotsDown: 0, black: 0, follows: 0, fouls: 0, finishAt: 0, ...over };
@@ -35,8 +44,8 @@ const part = (s: PoolState, key: string) => poolStdParts(s)!.find((p) => p.key =
 
 const stdCase: StdCase = {
   game,
-  // Changed with Joe's approval, 23 Nov 2026 (D6): the built perfect state also puts the fifth down by 20 s (poolRev 5's speed).
-  perfect: () => final({ spotsDown: POOL_SPOTS, black: 1, follows: 7, fifthAt: 60 * 20, finishAt: 60 * 30 }),
+  // poolRev 6: the built perfect state also leaves the cue ball in its zone on four pots (poolRev 5's was the fifth by 20 s).
+  perfect: () => final({ spotsDown: POOL_SPOTS, black: 1, follows: 7, positions: POOL_POSITION_FULL, finishAt: 60 * 30 }),
   idle: () => final({}),
   core: (v: number) => final({ spotsDown: v }),
   fullAt: POOL_CORE_FULL_V4,
@@ -49,14 +58,33 @@ const stdCase: StdCase = {
     ok(fullBy === 67 || part(final({ spotsDown: 7, black: 1, finishAt: fullBy * 60 + 60 }, game4), "speed") < 20, "pool: a second past the full-by time is under 20");
     ok(part(final({ spotsDown: 7, black: 1, finishAt: poolRunTicksFor(4) }, game4), "speed") === 0, "pool: the black at the buzzer (90 s on poolRev 4) → speed 0");
     // poolRev 5 (D6, 22 Nov 2026): Speed from the fifth of your seven, full by 60 s; the black and everything else as poolRev 4.
-    const fullBy5 = poolFullByS(POOL_REV);
-    ok(POOL_REV === 5 && fullBy5 === 60, `pool: poolRev 5's full-by time is 60 s (${fullBy5})`);
-    ok(part(final({ spotsDown: 5, fifthAt: fullBy5 * 60 }), "speed") === 20, "pool: poolRev 5, the fifth of yours down by 60 s → speed 20 (no black needed)");
-    ok(part(final({ spotsDown: 5, fifthAt: fullBy5 * 60 + 60 }), "speed") < 20, "pool: poolRev 5, a second past 60 s is under 20");
-    ok(part(final({ spotsDown: 5, fifthAt: poolRunTicksFor(POOL_REV) }), "speed") === 0, "pool: poolRev 5, the fifth at the buzzer → speed 0");
-    ok(part(final({ spotsDown: 4 }), "speed") === 0, "pool: poolRev 5, four of yours down → no speed");
-    ok(part(final({ spotsDown: 6, fifthAt: 600, black: 2 }), "speed") === 0 && part(final({ spotsDown: 6, fifthAt: 600, black: 2 }), "black") === 0, "pool: poolRev 5, the black too soon still pays neither black nor speed");
-    ok(part(final({ spotsDown: 7, fifthAt: 600 }), "black") === 0, "pool: poolRev 5, the black still only after all seven");
+    const fullBy5 = poolFullByS(5);
+    ok(fullBy5 === 60, `pool: poolRev 5's full-by time is 60 s (${fullBy5})`);
+    ok(part(final({ spotsDown: 5, fifthAt: fullBy5 * 60 }, game5), "speed") === 20, "pool: poolRev 5, the fifth of yours down by 60 s → speed 20 (no black needed)");
+    ok(part(final({ spotsDown: 5, fifthAt: fullBy5 * 60 + 60 }, game5), "speed") < 20, "pool: poolRev 5, a second past 60 s is under 20");
+    ok(part(final({ spotsDown: 5, fifthAt: poolRunTicksFor(5) }, game5), "speed") === 0, "pool: poolRev 5, the fifth at the buzzer → speed 0");
+    ok(part(final({ spotsDown: 4 }, game5), "speed") === 0, "pool: poolRev 5, four of yours down → no speed");
+    ok(part(final({ spotsDown: 6, fifthAt: 600, black: 2 }, game5), "speed") === 0 && part(final({ spotsDown: 6, fifthAt: 600, black: 2 }, game5), "black") === 0, "pool: poolRev 5, the black too soon still pays neither black nor speed");
+    ok(part(final({ spotsDown: 7, fifthAt: 600 }, game5), "black") === 0, "pool: poolRev 5, the black still only after all seven");
+    // poolRev 6 (Dec 2026, the signed Sports redesign): Position in Speed's place, a foul −5 at Normal.
+    // poolRev 7 (19 Dec 2026, the bigger ball): poolRev 6's parts and rules, so poolRev 6's lines below read on its game.
+    ok(POOL_REV === 7 && POOL_STD_SPEC.parts.map((p) => p.key).join(",") === "core,black,streak,position", "pool: poolRev 7's parts are Your balls, Black, Pots in a row and Position (poolRev 6's; Speed cut)");
+    for (let n = 0; n <= 6; n++) ok(part(final({ spotsDown: 7, positions: n }), "position") === Math.min(20, 5 * n), `pool: poolRev 6, ${n} positions → ${Math.min(20, 5 * n)}`);
+    ok(game.score(final({ spotsDown: 2, fouls: 1 })) === 51, "pool: poolRev 6, two of your balls and a foul score 56 − 5 = 51");
+    ok(poolGameFor(6, undefined, "expert").score(final({ spotsDown: 2, fouls: 1, level: "expert" })) === 46 && poolGameFor(6, undefined, "easy").score(final({ spotsDown: 2, fouls: 1, level: "easy" })) === 53, "pool: poolRev 6, a foul costs 10 at Expert and 3 at Easy");
+    ok(part(final({ spotsDown: 6, positions: 3, black: 2 }), "black") === 0 && part(final({ spotsDown: 6, positions: 3, black: 2 }), "position") === 15, "pool: poolRev 6, the black too soon pays no black; the positions earned stand");
+    let v6 = 0;
+    for (const seed of POOL_BANK_V6) {
+      const run = replayPoolRun(seed, witnessV6[String(seed)] ?? "", 6);
+      if (run.score === 200 && !run.flagged && run.fouls === 0 && (run.state.positions ?? 0) >= POOL_POSITION_FULL) v6++;
+    }
+    ok(v6 === POOL_BANK_V6.length, `pool: every poolRev 6 bank layout's witness clears it to 200 with four positions and no foul, through the server replay (${v6} of ${POOL_BANK_V6.length})`);
+    let v7 = 0;
+    for (const seed of POOL_BANK_V7) {
+      const run = replayPoolRun(seed, witnessV7[String(seed)] ?? "", 7);
+      if (run.score === 200 && !run.flagged && run.fouls === 0 && (run.state.positions ?? 0) >= POOL_POSITION_FULL && run.state.rev === 7) v7++;
+    }
+    ok(v7 === POOL_BANK_V7.length, `pool: every poolRev 7 bank layout's witness clears it to 200 with four positions and no foul, through the server replay (${v7} of ${POOL_BANK_V7.length})`);
     ok(poolRunTicksFor(POOL_REV) === 5400 && game.runTicks === 5400 && poolRunTicksFor(3) === 7200, "pool: poolRev 4 runs 90 s, poolRev 3 120 s");
     let v4 = 0;
     const sets = [0, 0];
@@ -70,12 +98,14 @@ const stdCase: StdCase = {
     ok(sets[0]! > 0 && sets[1]! > 0, `pool: the poolRev 4 bank deals both sets (${sets[0]} spots, ${sets[1]} stripes)`);
     let v5 = 0;
     for (const seed of POOL_BANK_V3) {
-      const run = replayPoolRun(seed, witnessV5[String(seed)] ?? "", POOL_REV);
+      const run = replayPoolRun(seed, witnessV5[String(seed)] ?? "", 5);
       if (run.score === 200 && !run.flagged && run.fouls === 0) v5++;
     }
     ok(v5 === POOL_BANK_V3.length, `pool: every poolRev 5 bank layout's witness (each shot 0.4 s after the balls stop) clears it to 200 with no foul, through the server replay (${v5} of ${POOL_BANK_V3.length})`);
-    ok(part(final({ spotsDown: 3, black: 2, finishAt: 600 }), "speed") === 0 && part(final({ spotsDown: 3, black: 2 }), "black") === 0, "pool: the black early pays neither black nor speed");
-    ok(game.score(final({ spotsDown: 2, fouls: 1 })) === 46, "pool: two of your balls and a foul score 56 − 10 = 46 on poolRev 4");
+    // poolRev 5's line on poolRev 5's game (the entry is poolRev 6's since Dec 2026, which has no Speed).
+    ok(part(final({ spotsDown: 3, black: 2, finishAt: 600 }, game5), "speed") === 0 && part(final({ spotsDown: 3, black: 2 }, game5), "black") === 0, "pool: the black early pays neither black nor speed");
+    ok(part(final({ spotsDown: 3, black: 2 }), "black") === 0, "pool: poolRev 6, the black early pays no black");
+    ok(game5.score(final({ spotsDown: 2, fouls: 1 }, game5)) === 46, "pool: two of your balls and a foul score 56 − 10 = 46 on poolRev 5");
     ok(part(final({ spotsDown: 5 }), "core") === 140 && part(final({ spotsDown: 7 }), "core") === 140 && part(final({ spotsDown: 4 }), "core") === 112, "pool: poolRev 4's core is 28 a ball, full at five of your seven");
     ok(part(final({ spotsDown: 7 }, poolGameFor(3), POOL_BANK_V3[0]!), "core") === 140 && part(final({ spotsDown: 5 }, poolGameFor(3), POOL_BANK_V3[0]!), "core") === 100, "pool: poolRev 3 keeps 20 a spot, full at seven");
     ok(game.score(final({ fouls: 3 })) === 1, "pool: a played run never scores under 1");
@@ -121,10 +151,10 @@ export const entry: StdEntry = {
   ...base,
   perfect: async () => [
     ...(await base.perfect()),
-    ...POOL_BANK_V3.slice(0, 10).map((seed) => {
-      // Changed with Joe's approval, 23 Nov 2026 (D6): the perfect runs are poolRev 5's witnesses.
-      const run = replayPoolRun(seed, witnessV5[String(seed)] ?? "", POOL_REV);
-      return { label: `poolRev 5 bank layout ${seed}'s witness (server replay)`, score: run.flagged ? -1 : run.score, parts: Object.fromEntries((poolStdParts(run.state) ?? []).map((p) => [p.key, p.points])) };
+    ...POOL_BANK_V7.slice(0, 10).map((seed) => {
+      // poolRev 7: the perfect runs are poolRev 7's bank witnesses.
+      const run = replayPoolRun(seed, witnessV7[String(seed)] ?? "", POOL_REV);
+      return { label: `poolRev 7 bank layout ${seed}'s witness (server replay)`, score: run.flagged ? -1 : run.score, parts: Object.fromEntries((poolStdParts(run.state) ?? []).map((p) => [p.key, p.points])) };
     }),
   ],
 };

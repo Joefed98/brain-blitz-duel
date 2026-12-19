@@ -33,17 +33,22 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   wordslide: "Make every row a word",
   numhunt: "Tap the numbers lowest to highest",
   spotdiff: "Find six differences in each",
+  cups: "Pick the cup the charge is under",
   stopwatch: "Stop in the gold zone, ten times",
   flow: "Join every pair, fill every square",
   tubes: "Sort each flask to one colour",
   safe: "Find the code that fits every clue",
   nonogram: "Fill cells to match the numbers",
-  rings: "Make every spoke one colour",
   shikaku: "Cut rectangles, one number each",
   fences: "Draw one loop round the numbers",
   fillomino: "Fill regions: each N is N squares",
   bridges: "Bridge every island to its number",
   kakuro: "Fill runs to add to their clues",
+  snap: "Tap when the new card matches",
+  trio: "Find three cards that make a trio",
+  codebreaker: "Crack the code before tries run out",
+  blueprint: "Stack cubes to cast every shadow",
+  untangle: "Uncross every line",
   lightup: "Light every white square",
   wordsearch: "Find the hidden words",
   strikeout: "Reveal five long words",
@@ -67,6 +72,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   laser: "Light all six gems with one beam",
   push: "Push every crate onto a mark",
   wordsmith: "Make words with the centre letter",
+  wordthief: "Make words as the letters arrive",
   letterwheel: "Fill the crossword from the wheel",
   flood: "Flood the board with one colour",
 };
@@ -392,6 +398,13 @@ function fitGoal(row: HTMLElement) {
   if (goalCut(row)) row.setAttribute("data-fit", "wrap");
 }
 
+/**
+ * Games whose live round shows no goal line (the intro already says it, and the world takes the room): Hundred Metres
+ * (Joe, 18 Dec 2026: the stadium fills from just under the header to the controls). The line's contexts stay, so a
+ * stage that publishes a goal or progress still can; nothing is drawn.
+ */
+export const NO_GOAL_LINE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["sprint"]);
+
 /** The puzzles' goal line: the goal left, the progress right, a stage bar under both where the game has stages. */
 export function GoalLine({ type, children }: { type: PuzzleType; children: ReactNode }) {
   const [progress, setProgress] = useState<GoalProgress | null>(null);
@@ -413,6 +426,7 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
   return (
     <GoalTextContext.Provider value={setGoal}>
     <GoalLineContext.Provider value={setProgress}>
+      {NO_GOAL_LINE_GAMES.has(type) ? null : (
       <div data-goal-line data-goal-bar={bar ? "" : undefined} className="game-goal-line">
         <div ref={row} className="game-goal-row">
           {/* A stage's own goal text (the Speed overhaul's useGoalText) first, then a stage or level goal, then the game's. */}
@@ -429,6 +443,7 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
           </div>
         ) : null}
       </div>
+      )}
       {children}
     </GoalLineContext.Provider>
     </GoalTextContext.Provider>

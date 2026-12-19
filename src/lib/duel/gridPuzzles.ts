@@ -8,6 +8,7 @@ import { fencesProgress, fencesSolved } from "./fences";
 import { fillominoProgress, fillominoSolved } from "./fillomino";
 import { bridgesProgress, bridgesSolved } from "./bridges";
 import { kakuroProgress, kakuroSolved } from "./kakuro";
+import { queensProgress, queensSolved } from "./queens";
 
 export interface GridVerdict {
   solved: boolean;
@@ -17,10 +18,10 @@ export interface GridVerdict {
   total: number;
 }
 
-export type GridPuzzleType = "fences" | "fillomino" | "bridges" | "kakuro";
+export type GridPuzzleType = "fences" | "fillomino" | "bridges" | "kakuro" | "queens";
 
 export function isGridPuzzle(puzzle: PuzzleData | null | undefined): puzzle is Extract<PuzzleData, { type: GridPuzzleType }> {
-  return !!puzzle && (puzzle.type === "fences" || puzzle.type === "fillomino" || puzzle.type === "bridges" || puzzle.type === "kakuro");
+  return !!puzzle && (puzzle.type === "fences" || puzzle.type === "fillomino" || puzzle.type === "bridges" || puzzle.type === "kakuro" || puzzle.type === "queens");
 }
 
 export function gradeGridPuzzle(puzzle: Extract<PuzzleData, { type: GridPuzzleType }>, answer: string): GridVerdict {
@@ -33,6 +34,8 @@ export function gradeGridPuzzle(puzzle: Extract<PuzzleData, { type: GridPuzzleTy
       return { solved: bridgesSolved(puzzle, answer), ...bridgesProgress(puzzle, answer) };
     case "kakuro":
       return { solved: kakuroSolved(puzzle, answer), ...kakuroProgress(puzzle, answer) };
+    case "queens":
+      return { solved: queensSolved(puzzle, answer), ...queensProgress(puzzle, answer) };
   }
 }
 
@@ -42,6 +45,7 @@ export const GRID_ITEM: Record<GridPuzzleType, [string, string]> = {
   fillomino: ["square", "squares"],
   bridges: ["bridge", "bridges"],
   kakuro: ["square", "squares"],
+  queens: ["crown", "crowns"],
 };
 
 /** "14/24 edges right" and the cost line ("3 lines off the loop"), or null without a solution to compare. */
@@ -54,6 +58,7 @@ export function gridProgressText(puzzle: PuzzleData, answer: string): { text: st
     fillomino: ["wrong number", "wrong numbers"],
     bridges: ["bridge off the solution", "bridges off the solution"],
     kakuro: ["wrong digit", "wrong digits"],
+    queens: ["crown off the solution", "crowns off the solution"],
   };
   const [w1, wN] = wrongWord[puzzle.type];
   return {

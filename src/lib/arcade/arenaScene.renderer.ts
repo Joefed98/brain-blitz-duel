@@ -97,6 +97,7 @@ export const ARENA_SCENE_GAMES = [
   "fivehands",
   "pyramid",
   "golfsol",
+  "rummy",
   // Muggins: the baize runs on past the world (cards/mugginsFill.renderer.ts).
   "muggins",
   // Blockfall's cabinet glow and Alley Roll's alley run on round the world (1 Nov 2026).
@@ -106,6 +107,22 @@ export const ARENA_SCENE_GAMES = [
   "ricochet",
   // Action (1 Nov 2026): Bastion's dusk, field and wall run on past the world (bastionTank.renderer.ts).
   "bastion",
+  // Downhill (Dec 2026): the piste's snow and the mountain run on past the world (downhill.renderer.ts).
+  "downhill",
+  // Slipstream (Dec 2026): the velodrome's boards, hall and riders run on past the world (slipstream.renderer.ts).
+  "slipstream",
+  // Landing Lights (Attention, 18 Dec 2026): the night field runs on past the airfield (landing.renderer.ts).
+  "landing",
+  // Puck Rush (18 Dec 2026): the arena floor runs on below the table (puckrush.renderer.ts prArenaScene).
+  "puckrush",
+  // Vertigo (18 Dec 2026): the dusk sky and the sea of cloud run on past the course (vertigoScene.renderer.ts).
+  "vertigo",
+  // Gold Rush (Dec 2026): the bedrock and the night run on past the cave (goldrush.renderer.ts).
+  "goldrush",
+  // Touchdown (Dec 2026): the world fills its slot; the ground's strata run on under the controls (touchdown.renderer.ts).
+  "touchdown",
+  // The Divide (Joulz, 19 Dec 2026): the board's night and ghost circuitry run on past its frame (divide.renderer.ts).
+  "divide",
 ] as const;
 
 /**

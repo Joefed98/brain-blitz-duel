@@ -38,6 +38,8 @@ import {
 } from "@/lib/arcade/tiltArt.renderer";
 import type { Maze } from "@/lib/arcade/tilt";
 import { toyMarble } from "@/lib/arcade/toybox.renderer";
+import { nsInit, nsOracleTap, nsStep } from "@/lib/arcade/nightshift";
+import { drawNightshift, nsTileRectOnView } from "@/lib/arcade/nightshift.renderer";
 import { drawArtSprite } from "@/lib/arcade/sprites.renderer";
 import { coin, drawPot, rainbow } from "@/lib/arcade/inkBridge.renderer";
 import { MATERIAL, drawFlipPool, drawRockObstacle, drawRunnerHero, drawStar as flipStar } from "@/lib/arcade/flipArt.renderer";
@@ -50,6 +52,12 @@ import { drawDomino, paintBaize } from "@/lib/arcade/cards/muggins.renderer";
 
 
 import { BF_COLOURS, drawBfSquare } from "@/lib/arcade/blockfall.renderer";
+import { goldrushGameFor, GR_GEM, GR_ROCK, type GoldrushState } from "@/lib/arcade/goldrush";
+import { drawGoldrush } from "@/lib/arcade/goldrush.renderer";
+import { goldrushOracleRun } from "../../goldrush-oracle";
+import { touchdownGameFor, type TouchdownState } from "@/lib/arcade/touchdown";
+import { drawTouchdown } from "@/lib/arcade/touchdown.renderer";
+import { touchdownOracleRun } from "../../touchdown-oracle";
 
 /** Cards & Board tiles: the table's own felt, faded under the cards (the in-game background). */
 function cardsTable(c: CanvasRenderingContext2D): void {
@@ -524,6 +532,23 @@ export const ARCADE_SCENES: SceneSet = {
     drawCard(c, cardOf(1, 3), 60, 58, 36, 40, { glow: 0.5 });
   }),
 
+  // Rummy Rush: a run of spades spread on its gold-lit mat (the meld), a set of nines below it, one card loose.
+  rummy: canvasScene((c) => {
+    cardsTable(c);
+    c.save();
+    c.fillStyle = "rgba(255,205,90,0.16)";
+    c.strokeStyle = "rgba(255,226,150,0.85)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.roundRect(4, 4, 74, 50, 7);
+    c.fill();
+    c.stroke();
+    c.restore();
+    [4, 5, 6, 7].forEach((rank, k) => drawCard(c, cardOf(0, rank), 8 + k * 14, 9, 28, 40, { glow: k === 3 ? 0.9 : 0 }));
+    [2, 1, 3].forEach((suit, k) => drawCard(c, cardOf(suit, 9), 8 + k * 14, 60, 28, 40));
+    drawCard(c, cardOf(1, 13), 70, 60, 28, 40);
+  }),
+
   // Muggins: cream dominoes on the baize, a double standing crosswise, the line's ends adding to 15.
   muggins: canvasScene((c) => {
     paintBaize(c, 104, 104);
@@ -534,6 +559,27 @@ export const ARCADE_SCENES: SceneSet = {
     drawDomino(c, 53, 28, 30, 15, 5, 3);
     drawDomino(c, 30, 62, 18, 36, 6, 4);
     drawDomino(c, 54, 62, 18, 36, 1, 3);
+  }),
+
+  // Gold Rush: the digger in his tunnel by lamp light, a gem and a rock in the dirt beside him (the game's own art).
+  goldrush: canvasScene((c) => drawGoldrush(c as unknown as CanvasRenderingContext2D, goldrushTileState(), { width: TILE, height: TILE }, { tile: true })),
+  // Touchdown: the lander burning down over the lit pad under the ringed planet (the game's own art).
+  touchdown: canvasScene((c) => {
+    // The world drawn 2.4× the tile, then cropped round the pad and the craft over it.
+    const st = touchdownTileState();
+    const Z = 2;
+    const big = document.createElement("canvas");
+    big.width = Math.round(TILE * Z);
+    big.height = Math.round(TILE * Z);
+    drawTouchdown(big.getContext("2d")!, st, { width: big.width, height: big.height }, { tile: true });
+    const k = big.height / 448;
+    const left = (big.width - 390 * k) / 2;
+    const cx = left + ((st.x >> 8) + 0) * k;
+    const cy = (st.deal.padY - 40) * k;
+    const sx = Math.max(0, Math.min(big.width - TILE, cx - TILE / 2));
+    const sy = Math.max(0, Math.min(big.height - TILE, cy - TILE / 2));
+    (c as unknown as CanvasRenderingContext2D).imageSmoothingEnabled = false;
+    (c as unknown as CanvasRenderingContext2D).drawImage(big, sx, sy, TILE, TILE, 0, 0, TILE, TILE);
   }),
 
   // Blockfall: a few of its glass squares stacked low with one gap, a piece turned over it and its dashed ghost below.
@@ -554,6 +600,65 @@ export const ARCADE_SCENES: SceneSet = {
     c.restore();
     for (let k = 0; k < 4; k++) drawBfSquare(c, 0, x0 + 4 * q, 6 + k * q, q);
   }),
+  // Night Shift: the thief creeping past a guard's torch on the second floor (the stage's own art at the first deal's
+  // oracle tick 396, cropped round the thief, below the HUD).
+  nightshift: canvasScene((c) => {
+    let s = nsInit(301794028, "normal");
+    while (s.tick < 396) s = nsStep(s, nsOracleTap(s));
+    const size = { width: 390, height: 784 };
+    const r = nsTileRectOnView(s, size, s.pos);
+    const k = 0.45;
+    at(c, 58 - (r.x + r.w / 2) * k, 30 - (r.y + r.h / 2) * k, k, () => drawNightshift(c, s, size));
+  }),
 };
+
+/** Gold Rush's tile: a moment of a proved Normal run with the digger mid-cave, a gem and a rock beside him. */
+function goldrushTileState(): GoldrushState {
+  const seed = 429850659; // GOLDRUSH_DEAL_NORMAL[0] (goldrushDeal.server.ts, server-only)
+  const game = goldrushGameFor("normal");
+  const events = goldrushOracleRun(seed, "normal").events;
+  const byTick = new Map(events.map((e) => [e.t, e]));
+  let s = game.init(seed);
+  let best: GoldrushState = s;
+  let bestScore = -1;
+  while (!s.ended && s.depth === 0) {
+    s = game.step(s, byTick.get(s.tick + 1) ?? null);
+    const W = s.cave.cols;
+    const x = s.at % W;
+    const y = Math.floor(s.at / W);
+    if (x < 5 || x > 6 || y < 3 || s.busy > s.tick) continue;
+    let gems = 0;
+    let rocks = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const cell = s.grid[(y + dy) * W + x + dx];
+      if (cell === GR_GEM) gems++;
+      if (cell === GR_ROCK) rocks++;
+    }
+    const score = Math.min(gems, 2) * 3 + Math.min(rocks, 2) * 2 + s.pack;
+    if (score > bestScore) {
+      bestScore = score;
+      best = s;
+    }
+  }
+  return best;
+}
+/** Touchdown's tile: a proved Normal run's first pad, the craft burning about 70 px over the pad. */
+function touchdownTileState(): TouchdownState {
+  const seed = 1897714858; // TOUCHDOWN_DEAL_NORMAL[0] (touchdownDeal.server.ts, server-only)
+  const game = touchdownGameFor("normal");
+  const byTick = new Map(touchdownOracleRun(seed, "normal").events.map((e) => [e.t, e]));
+  let s = game.init(seed);
+  let best: TouchdownState = s;
+  let bestGap = Infinity;
+  while (!s.ended && s.pad === 0 && s.phase === 0) {
+    s = game.step(s, byTick.get(s.tick + 1) ?? null);
+    const gap = Math.abs(s.deal.padY - (s.y >> 8) - 70);
+    if (s.burning && gap < bestGap) {
+      bestGap = gap;
+      best = s;
+    }
+  }
+  return best;
+}
 
 export type _Unused = HoverState | PinState | FlipState | Maze | Ctx;

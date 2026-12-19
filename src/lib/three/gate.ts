@@ -55,6 +55,44 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   // Topsy-Turvy (the Pattern redesign, 14 Dec 2026): a DOM puzzle, its view laid over the board's box (topsyBoard.tsx).
   gravity: () => import("@/lib/three/games/topsy3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Downhill (Sports, Dec 2026): the chase camera behind Captain Joulz on the lit piste (Joe's gallery #724).
+  downhill: () => import("@/lib/three/games/downhill3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Slipstream (Sports, Dec 2026): the banked velodrome behind Captain Joulz's bike (Joe's signed-off gallery #725).
+  slipstream: () => import("@/lib/three/games/slipstream3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Apex (the Sports redesign, Dec 2026): the chase-camera circuit built from the sim's track (racing3d.ts, racingRev 5).
+  racing: () => import("@/lib/three/games/racing3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Rally's neon table (the Retro redesign, rallyRev 16, 18 Dec 2026): procedural, through rallyCourt.ts's camera.
+  rally: () => import("@/lib/three/games/rally3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Tempo's note highway (the Retro redesign, beatRev 15, 18 Dec 2026): procedural, through beatHighway.ts's camera.
+  beat: () => import("@/lib/three/games/beat3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Top Bins' night stadium (comebacks build 2, freekickRev 8): the sim's own camera, modelled players, the gold hoop.
+  freekick: () => import("@/lib/three/games/freekick3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Home Run's night park (comebacks build 2, homerunRev 7): light towers, the Joulz Park board, the camera following the hit.
+  homerun: () => import("@/lib/three/games/homerun3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Puck Rush (Sports, Dec 2026): the arena air-hockey table, behind the per-game switch like the others.
+  puckrush: () => import("@/lib/three/games/puckrush3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Vertigo (Action, Dec 2026): the Dart on the floating course, behind the per-game switch like the others.
+  vertigo: () => import("@/lib/three/games/vertigo3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Orbit (the Action redesign build, 18 Dec 2026): the chase camera on orbitRev 19 (orbit3d.ts).
+  orbit: () => import("@/lib/three/games/orbit3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Iron Wall (the Action redesign build, 18 Dec 2026): first person from the wall (bastion3d.ts), display only.
+  bastion: () => import("@/lib/three/games/bastion3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Ringer's comeback cabinet (alleyRollRev 3, 18 Dec 2026): behind the switch like the others (src/config/threeConfig.ts).
+  alleyroll: () => import("@/lib/three/games/ringer3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Swish's comeback booth (binRev 10, 18 Dec 2026): behind the switch like the others.
+  bintoss: () => import("@/lib/three/games/swish3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Flightpath's comeback range (bullRev 10, 18 Dec 2026): behind the switch like the others.
+  bullseye: () => import("@/lib/three/games/flight3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Swerve's comeback rock field (swerveRev 2, 18 Dec 2026): behind the switch like the others.
+  swerve: () => import("@/lib/three/games/swerve3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Curl Champ (the signed Sports redesign, curlRev 5, Dec 2026): the arena, the stones and Captain Joulz in 3D.
+  curling: () => import("@/lib/three/games/curling3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Crazy Golf (the signed Sports redesign, golfRev 5, Dec 2026): the evening course, the low strike view and the plan.
+  minigolf: () => import("@/lib/three/games/minigolf3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Cue Ball (the signed Sports redesign, poolRev 6, Dec 2026): the table under its lamps, tilted 30° from your end.
+  pool: () => import("@/lib/three/games/pool3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // The Divide (Joulz, Dec 2026): smoked-glass tiles, the gold slab and real lights for the sparks (games/divide.md's note).
+  divide: () => import("@/lib/three/games/divide3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {
