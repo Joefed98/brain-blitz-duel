@@ -113,6 +113,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   trail: ["#145A4E", "#0D3D35", "#061916"],
   trio: ["#653C90", "#452962", "#1C1128"],
   tripeaks: ["#14576F", "#0E3B4B", "#06181F"],
+  truecolours: ["#79421D", "#532D14", "#221208"],
   tubes: ["#145A4E", "#0D3D35", "#061916"],
   unblock: ["#653C90", "#452962", "#1C1128"],
   wavefront: ["#6C22BF", "#4A1883", "#1E0A35"],

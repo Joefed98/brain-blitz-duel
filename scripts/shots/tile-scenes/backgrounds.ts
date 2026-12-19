@@ -815,6 +815,9 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     board(c, "#2C2122", "#0F0E13", "rgba(255,138,61,0.22)");
     stripes(c, 4, "rgba(255,255,255,0.025)", 1, 0.78);
   }),
+  truecolours: pz("speed", (c) => {
+    board(c, "#3A140E", "#170706", "rgba(226,192,122,0.3)");
+  }),
   numhunt: pz("speed", (c) => {
     board(c, "#322625", "#0C0C10", "rgba(255,138,61,0.22)");
     grid(c, 14, "rgba(255,255,255,0.04)", 1, 7, 7);

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 79 | 0 | 1133 | 1212 |
-| music | 8 | 0 | 123 | 131 |
-| success sting | 181 | 0 | 111 | 292 |
-| fail sting | 10 | 0 | 90 | 100 |
+| game event | 84 | 0 | 1133 | 1217 |
+| music | 8 | 0 | 124 | 132 |
+| success sting | 183 | 0 | 111 | 294 |
+| fail sting | 11 | 0 | 90 | 101 |
 | UI tap | 4 | 0 | 66 | 70 |
 | ambience | 0 | 1 | 25 | 26 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 282 | 1 | 1799 | 2082 |
+| **all** | 290 | 1 | 1800 | 2091 |
 
 ## Silent and placeholder cues
 
@@ -244,6 +244,19 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `tendrop.refused` | a ÷ or − tile is refused [number.md] |  | 5–40 (per move) | silent | none | 300 | fail sting | `tendrop.refused` |
 | `tendrop.signature` | Tenfall: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tendrop.signature` |
 | `tendrop.finish` | Tenfall: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tendrop.finish` |
+
+### True Colours
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `truecolours.signature` | True Colours: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `truecolours.signature` |
+| `truecolours.finish` | True Colours: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `truecolours.finish` |
+| `truecolours.right` | A right grab at ×1 [true-colours.md] |  | 5–40 (per move) | silent | none | 620 | game event | `truecolours.right` |
+| `truecolours.streak` | A right grab at ×2 or ×3 [true-colours.md] |  | 5–40 (per move) | silent | none | 200 | game event | `truecolours.streak` |
+| `truecolours.wrong` | A wrong grab [true-colours.md] |  | 5–40 (per move) | silent | none | 600 | fail sting | `truecolours.wrong` |
+| `truecolours.timeout` | A card runs out [true-colours.md] |  | 5–40 (per move) | silent | none | 200 | game event | `truecolours.timeout` |
+| `truecolours.win` | The twentieth card grabbed with fewer than three wrong [true-colours.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `truecolours.win` |
+| `truecolours.loss` | The third wrong grab or lost card [true-colours.md] |  | 5–40 (per move) | silent | none | 800 | game event | `truecolours.loss` |
 
 ### Bomb Defusal
 
@@ -925,6 +938,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Pull! | speed | yes | music_speed_3 (shared) | `music_speed_clayshoot` |
 | Snap | speed | yes | music_speed_2 (shared) | `music_speed_snap` |
 | Tenfall | speed | yes | music_number_3 (shared) | `music_speed_tendrop` |
+| True Colours | speed | yes | music_speed_1 (shared) | `music_speed_truecolours` |
 | Bomb Defusal | attention | yes | music_logic_3 (shared) | `music_attention_bomb` |
 | Common Ground | attention | yes | music_attention_1 (shared) | `music_attention_commonground` |
 | Double Take | attention | yes | music_attention_1 (shared) | `music_attention_spotdiff` |
@@ -1803,6 +1817,12 @@ Grouped by game or screen.
 | `tendrop.shatter` | Tenfall: An overshoot: the total shatters to 0 [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `tendrop.shatter` | 420 | game event | `tendrop.shatter` |
 | `tendrop.tap` | Tenfall: A tap on empty board: a soft tap [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `tendrop.tap` | 50 | UI tap | `tendrop.tap` |
 | `music.tendrop` | Tenfall round bed: music_number_3 (speed bed shared with other games) |  | loop | recorded sound | `music_number_3` (shared) | 60000 | music | `music_speed_tendrop` |
+
+### True Colours
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.truecolours` | True Colours round bed: music_speed_1 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_1` (shared) | 60000 | music | `music_speed_truecolours` |
 
 ### Bomb Defusal
 
@@ -3646,7 +3666,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_number_1` | music | `music.measure`, `music.target`, `music.equation` | loop |
 | `music_number_2` | music | `music.checkout`, `music.balance`, `music.numpyramid`, `music.kakuro` | loop |
 | `music_number_3` | music | `music.numline`, `music.tendrop` | loop |
-| `music_speed_1` | music | `music.stopwatch`, `music.reaction` | loop |
+| `music_speed_1` | music | `music.stopwatch`, `music.reaction`, `music.truecolours` | loop |
 | `music_speed_2` | music | `music.numhunt`, `music.chain`, `music.sprint`, `music.snap` | loop |
 | `music_speed_3` | music | `music.whack`, `music.clayshoot` | loop |
 | `music_attention_1` | music | `music.commonground`, `music.spotdiff`, `music.countup`, `music.cups` | loop |

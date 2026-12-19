@@ -118,6 +118,7 @@ import { commonGroundPuzzle } from "@/puzzles/commonGround";
 import { cupsPuzzle } from "@/puzzles/cups";
 import { sprintPuzzle } from "@/puzzles/sprint";
 import { roundTripPuzzle } from "@/puzzles/roundTrip";
+import { trueColoursPuzzle } from "@/puzzles/trueColours";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -276,6 +277,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   circuit: circuitPuzzle,
   // Round Trip (Dec 2026), born on the puzzle standard's shape with its own grade (roundTrip.server.ts).
   roundtrip: roundTripPuzzle,
+  // True Colours (Dec 2026), born on the puzzle standard's shape with its own grade (trueColours.server.ts).
+  truecolours: trueColoursPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

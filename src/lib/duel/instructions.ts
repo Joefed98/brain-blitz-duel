@@ -132,7 +132,8 @@ import { stdCore, stdFeatures, stdFeaturesHelp, stdSpecMax, type StdSpec } from 
 import { scoreList } from "./scoreList";
 import { COMMON_GROUND_CLEAN_MAX, COMMON_GROUND_CLEAN_PER, COMMON_GROUND_LEVEL_RULES, COMMON_GROUND_LOCK_MS, COMMON_GROUND_PAIRS_MAX, COMMON_GROUND_UNFINISHED_MAX } from "./commonGround";
 import { ROUND_TRIP_FULL_BY_MS, ROUND_TRIP_LENGTH_MAX, ROUND_TRIP_LEVEL_RULES, ROUND_TRIP_OPEN_MAX, ROUND_TRIP_SPEED_MAX, ROUND_TRIP_TOLL_KM, ROUND_TRIP_ZERO_OVER } from "./roundTrip";
-import { STANDARD_FINISH } from "./standard/shape";
+import { TC_CARDS, TC_LOCK_MS, TC_REACTION_MAX, TC_STREAK_MAX, TC_STREAK_PERFECT, TC_UNFINISHED_PER_RIGHT, TC_WRONG_COST, TRUE_COLOURS_LEVEL_RULES } from "./trueColours";
+import { STANDARD_FINISH, STANDARD_UNFINISHED_CAP } from "./standard/shape";
 import { towerScatterDealt } from "./towerScatter";
 
 /** A standard game's help list from its spec: each part's label and maximum, in plain words (text pass, 4 Nov 2026). */
@@ -2546,6 +2547,35 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { penalties: [`Not closed: up to ${ROUND_TRIP_OPEN_MAX} by the share of legs drawn`], total: "{max}" as unknown as number },
       ),
     },
+    // True Colours (Dec 2026): scored on the puzzle standard's shape (trueColours.ts scoreTrueColours).
+    truecolours: {
+      goal: "True colour on the card? Grab it. If not, grab the odd one out.",
+      how: [
+        { action: "True colour on the card?", detail: "Grab that object." },
+        { action: "None?", detail: "Grab the object whose shape and colour are both missing from the card: there is always exactly one." },
+        { action: "A wrong grab", detail: `costs ${TC_WRONG_COST} and locks you out for ${TC_LOCK_MS / 1000} s; the card stays up.`, helpOnly: true },
+        { action: "A card that runs out", detail: "counts as a wrong grab. A third wrong grab ends the round.", helpOnly: true },
+        { action: "Streak:", detail: "three right in a row is ×2, six is ×3; a slip puts it back to ×1. It multiplies right grabs, never speed.", helpOnly: true },
+        { action: "Upside down", detail: "(Hard, Expert): an object drawn upside down does not count at all.", helpOnly: true },
+        { action: "Words", detail: "(Expert): a word is the thing it names, in the colour of its ink.", helpOnly: true },
+        {
+          action: "Levels:",
+          detail: `Easy is ${TRUE_COLOURS_LEVEL_RULES.easy.n} objects and ${(TRUE_COLOURS_LEVEL_RULES.easy.windowMs / 1000).toFixed(1)} s a card; Normal ${TRUE_COLOURS_LEVEL_RULES.normal.n} and ${(TRUE_COLOURS_LEVEL_RULES.normal.windowMs / 1000).toFixed(1)} s; Hard ${TRUE_COLOURS_LEVEL_RULES.hard.n}, three on a card, ${(TRUE_COLOURS_LEVEL_RULES.hard.windowMs / 1000).toFixed(1)} s and upside-down cards; Expert ${TRUE_COLOURS_LEVEL_RULES.expert.n}, ${(TRUE_COLOURS_LEVEL_RULES.expert.windowMs / 1000).toFixed(1)} s, upside-down and word cards.`,
+          helpOnly: true,
+        },
+      ],
+      score: scoreList(
+        [
+          { label: "All cards right", how: `all ${TC_CARDS} grabbed right with fewer than three wrong`, max: STANDARD_FINISH },
+          { label: "Reaction", how: `1.5 a card for a grab by the level's quick time (Normal ${TRUE_COLOURS_LEVEL_RULES.normal.fullByMs / 1000} s), falling to none at the card's end`, max: TC_REACTION_MAX },
+          { label: "Streak", how: `each right card scores its multiplier, the round's total (at most ${TC_STREAK_PERFECT}) scaled to ${TC_STREAK_MAX}`, max: TC_STREAK_MAX },
+        ],
+        {
+          penalties: [`A wrong grab or a lost card: −${TC_WRONG_COST}, never below ${STANDARD_FINISH} when all are right`, `Not finished: ${TC_UNFINISHED_PER_RIGHT} a right card plus half the streak, less ${TC_WRONG_COST} a wrong grab, up to ${STANDARD_UNFINISHED_CAP}`],
+          total: "{max}" as unknown as number,
+        },
+      ),
+    },
     numline: {
       goal: "Place each number on the line.",
       how: [
@@ -2845,4 +2875,5 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   trio: { how: "Each feature all the same, or all different." },
   wordthief: { how: "Tap letters, then Enter. Tap a word to grow it." },
   roundtrip: { goal: "One loop through every town, as short as you can.", how: "Drag from Start; the pen rides above your thumb." },
+  truecolours: { goal: "Grab the object in its true colour, else the odd one out.", how: "Tap the object; a wrong grab costs 5." },
 };

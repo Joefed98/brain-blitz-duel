@@ -330,6 +330,8 @@ M["nightshift"] = [rr(1.5, 9.4, 5.2, 5.2, .9), eo(poly((7.4, 10.4), (22, 3.6), (
 # Round Trip (Dec 2026, the gallery's round-3 motif): one loop through five towns, the towns as dots.
 _RT = [(5.1, 8.6), (12, 3.9), (20.1, 8.1), (18.4, 18.9), (7.7, 19.7)]
 M["roundtrip"] = [cap(*_RT[i], *_RT[(i + 1) % 5], 0.95) for i in range(5)] + [circ(x, y, 2.4) for x, y in _RT]
+# True Colours (Dec 2026, the gallery's round-3 motif): a card with a diamond and a dot on it.
+M["truecolours"] = [eo(rr(2.5, 5.5, 19, 13, 2.6), rr(4.3, 7.3, 15.4, 9.4, 1.2)), poly((8.6, 8), (11.8, 12), (8.6, 16), (5.4, 12)), circ(16.1, 12, 2.3)]
 
 
 

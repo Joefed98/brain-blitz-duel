@@ -129,6 +129,8 @@ export function revealShows(puzzle: PuzzleData, correct: boolean | null, switchS
       return correct ? "yours" : "both";
     // Round Trip (Dec 2026): the player's loop drawn over the best loop on one map.
     case "roundtrip":
+    // True Colours (Dec 2026): each card with your grab and the right grab beside it.
+    case "truecolours":
       return "both";
     default:
       // A switch game whose columns weren't found yet, or a game not audited: say both rather than claim one side.

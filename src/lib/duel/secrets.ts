@@ -136,6 +136,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   circuit: [],
   // Round Trip: the map and the best loop's length are public; the best loop itself is not.
   roundtrip: ["solution"],
+  // True Colours: the cards are public; each card's right grab is not until the reveal.
+  truecolours: ["answers"],
   lightup: ["solution"],
   // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
   // start (secretKeysOf).

@@ -269,6 +269,11 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     hard: "Hard: 10 hurdles, a shorter take-off strip and a stricter beat; full speed points at 10.8 s.",
     expert: "Expert: 10 unevenly spaced hurdles, the shortest strip and the strictest beat; full at 10.7 s.",
   },
+  truecolours: {
+    easy: "Easy: 5 objects, two on a card, and 3.0 seconds a card.",
+    hard: "Hard: 6 objects, three on a card, 2.0 seconds a card, and upside-down cards.",
+    expert: "Expert: 7 objects, 1.6 seconds a card, upside-down cards and word cards.",
+  },
   clayshoot: {
     easy: "Easy: 20 slower clays, 3 doubles and 6 birds.",
     hard: "Hard: 30 fast clays, every one in a double, and 24 birds.",

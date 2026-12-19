@@ -24,6 +24,7 @@ export const GAME_IDENTITY_DATA = {
   snap: { finish: "The deck lights up, every caught match gold, the average beneath", finishGap: null, has: "rule sweep, frozen missed card", feel: null, overcharge: "no", note: null },
   reaction: { finish: "Kit win", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   numhunt: { finish: "Discs pop in order", finishGap: null, has: "feel pilot", feel: "pilot", overcharge: "no", note: null },
+  truecolours: { finish: "The card turns to gold foil and every object lights in its true colour", finishGap: null, has: "the streak meter pays ×2 and ×3; a slip cracks the token", feel: null, overcharge: "no", note: null },
   chain: { finish: null, finishGap: "a finish (the chain lights)", has: null, feel: null, overcharge: "no", note: null },
   whack: { finish: null, finishGap: "a finish (hit tally)", has: "diamond", feel: null, overcharge: "yes", note: null },
   tendrop: { finish: null, finishGap: "a finish (stacks summed)", has: null, feel: null, overcharge: "no", note: null },

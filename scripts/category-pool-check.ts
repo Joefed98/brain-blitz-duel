@@ -110,7 +110,7 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
 if (ACTIVE_ARCADE_GAMES.length !== 37) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 37`);
-if (ACTIVE_PUZZLE_TYPES.length !== 93) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 93`);
+if (ACTIVE_PUZZLE_TYPES.length !== 94) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 94`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

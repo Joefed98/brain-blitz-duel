@@ -8,6 +8,7 @@ import { ChainDefs, ChainLine, NodeGlyph } from "@/puzzles/chainTap";
 import { Circle as AscendDisc } from "@/puzzles/numberHunt";
 import { TableCard as SnapCard } from "@/puzzles/snap";
 import { drawRunner, drawStadium, sprintLayout, SPRINT_MY_LANE } from "@/puzzles/sprintStadium";
+import { TrueColoursTable } from "@/puzzles/trueColours";
 
 import { Scaled, at, canvasScene, domScene, type SceneSet } from "./scene";
 
@@ -130,6 +131,19 @@ export const SPEED_SCENES: SceneSet = {
       </Scaled>
     );
   }),
+
+  // True Colours: the table with a card up (the white shell in white), the shell's token lit.
+  truecolours: domScene(() => (
+    <Scaled x={0} y={0} scale={0.52} attrs={PLAY}>
+      <TrueColoursTable
+        view={{ n: 5, k: 2, card: [{ o: 4, c: 4 }, { o: 2, c: 0 }], face: 1, bar: 0.6, cardOk: true, grab: { i: 4, ok: true, k: 1 }, cardTop: 14 }}
+        w={200}
+        h={200}
+        uid="tct"
+        label="True Colours"
+      />
+    </Scaled>
+  )),
 
   // Ascend: three of its discs climbing the felt, 1 and 2 tapped gold, 3 next.
   numhunt: domScene(() => (

@@ -126,4 +126,5 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   chargebank: () => import("@/puzzles/chargebank").then((m) => m.chargebankPuzzle),
   circuit: () => import("@/puzzles/circuit").then((m) => m.circuitPuzzle),
   roundtrip: () => import("@/puzzles/roundTrip").then((m) => m.roundTripPuzzle),
+  truecolours: () => import("@/puzzles/trueColours").then((m) => m.trueColoursPuzzle),
 };
