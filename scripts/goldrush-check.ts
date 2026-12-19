@@ -13,7 +13,7 @@
  *     checkpoint is caught; the input format is kind 10, values 0 … 8;
  *  5. scoring: no input 0, a played run at least 1, a pack not carried out scores no gems;
  *  6. the levels: the Games page's plain table (goldrushLevels.data.ts) is the sim's own; the art draws each cell's
- *     sprite inside its 10 × 10 tile (the bounds rule).
+ *     sprite inside its 10 × 10 tile (the bounds rule); scenery ore sits only in dealt dirt, inside its cell.
  *
  *   bun scripts/goldrush-check.ts
  */
@@ -24,7 +24,7 @@ import {
   GR_HATCH, GR_INPUT, GR_INPUT_RANGES, GR_LADDER, GR_LEFT, GR_LIVES, GR_PROP, GR_RELEASE, GR_RIGHT, GR_ROCK, GR_TAKE_EXIT, GR_TAKE_HATCH, GR_UP,
   GR_WALK_TICKS, GR_WOBBLE_TICKS, type GoldrushState,
 } from "../src/lib/arcade/goldrush";
-import { GOLDRUSH_CELL_SPRITES } from "../src/lib/arcade/goldrush.renderer";
+import { GOLDRUSH_CELL_SPRITES, goldrushOreSpot } from "../src/lib/arcade/goldrush.renderer";
 import { decodeGoldrushRun, encodeGoldrushRun, replayGoldrushRun } from "../src/lib/duel/goldrush";
 import { generateGoldrush } from "../src/lib/duel/goldrush.server";
 import { GOLDRUSH_DEALS, goldrushDealSeed } from "../src/lib/duel/goldrushDeal.server";
@@ -236,6 +236,22 @@ for (const level of LEVELS) {
     ok(sp.x + x0 - sp.move >= -2 && sp.x + x1 + sp.move <= 9 + 2 && sp.y + y0 - sp.move >= -2 && sp.y + y1 + sp.move <= 9 + 2, `the ${name} sprite (${w} × ${h}) stays within 2 px of its cell`);
     ok(sp.x + x0 >= 0 && sp.x + x1 <= 9 && sp.y + y0 >= 0 && sp.y + y1 <= 9, `the ${name} sprite at rest fills no more than its cell`);
   }
+  // Scenery ore (display only) sits only in dealt dirt, inside the ore sprite's furthest offset, and never on a gem.
+  const ore = GOLDRUSH_CELL_SPRITES["ore"]!;
+  for (const level of LEVELS)
+    for (let seed = 1; seed <= 20; seed++)
+      for (let depth = 0; depth < GR_DEPTHS; depth++) {
+        const cave = goldrushCave(seed, level, depth);
+        const s = { ...goldrushInit(seed, level), cave, grid: cave.grid.slice(), depth };
+        let n = 0;
+        for (let c = 0; c < cave.grid.length; c++) {
+          const o = goldrushOreSpot(s, c);
+          if (!o) continue;
+          n++;
+          ok(cave.grid[c] === GR_DIRT && o.x >= 1 && o.x <= ore.x && o.y >= 2 && o.y <= ore.y, `${level} seed ${seed} depth ${depth + 1}: ore at cell ${c} sits in dealt dirt, inside its cell`);
+        }
+        ok(n >= 6, `${level} seed ${seed} depth ${depth + 1}: the cave shows scenery ore (${n})`);
+      }
 }
 
 if (failures.length) {

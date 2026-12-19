@@ -4,16 +4,16 @@
  * with logs worked out in Node for the deal the page was given (every practice deal is one of the proved seeds, so the
  * oracle's log is a real 200 run). A design tool, not a check.
  *
- *   bun scripts/shots/goldrush-shots.ts [--url=<origin>] [--out=screenshots/new-games-dec-2026/goldrush/built] [--sizes=375x667,390x844]
+ *   bun scripts/shots/goldrush-shots.ts [--url=<origin>] [--out=screenshots/new-games-dec-2026/goldrush/built] [--sizes=375x667,390x844] [--only=hard]
  *
  * Frames (<out>/goldrush-<frame>-<w>x<h>.png), named as the mockup's:
  *   start      Normal, the first second of play;
- *   play-a     Normal, mid-run with the prop armed;
- *   play-b     Normal, later in the run (the second or third depth);
+ *   play-a     Normal, a rock shaken loose (LOOSE) with the prop armed;
+ *   play-b     Normal, the choice at the second depth's open chamber (EXIT / DEEPER signs, Exit and Deeper keys);
  *   win        Normal, the gold finish (out with every gem);
  *   loss       Normal, the red finish: the oracle's run until a held direction walks the digger under a rock;
  *   reveal     Normal, the reveal of the win run;
- *   easy … expert  each level a few seconds in.
+ *   easy … expert  each level a few seconds in (Hard: a TNT blast, BOOM).
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { chromium, type Browser, type Page } from "playwright";
 
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
-import { goldrushGameFor, GR_ARM_PROP, GR_DOWN, GR_INPUT, GR_LEFT, GR_RIGHT, GR_UP, type GoldrushState } from "../../src/lib/arcade/goldrush";
+import { goldrushGameFor, goldrushInChamber, goldrushOpen, GR_ARM_PROP, GR_ARM_TNT, GR_DOWN, GR_INPUT, GR_LEFT, GR_RELEASE, GR_RIGHT, GR_UP, type GoldrushState } from "../../src/lib/arcade/goldrush";
 import type { Level } from "../../src/lib/levels/levels";
 import { goldrushOracleRun } from "../goldrush-oracle";
 import { practiceGameUrl } from "../practice-side-lib";
@@ -32,6 +32,7 @@ const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const OUT = opt("out") ?? "screenshots/new-games-dec-2026/goldrush/built";
 const PORT = 5193;
+const ONLY = opt("only") === "hard";
 const SIZES: readonly (readonly [number, number])[] = (opt("sizes") ?? "375x667,390x844").split(",").map((v) => v.split("x").map(Number) as [number, number]);
 
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
@@ -105,6 +106,50 @@ export function crushLog(level: Level, seed: number): { events: ArcadeInputEvent
   return null;
 }
 
+const ev = (t: number, a: number): ArcadeInputEvent => ({ t, k: GR_INPUT, a, b: 0, c: 0, d: 0 });
+
+/** The oracle's log up to the second depth's open chamber, then a release: he stands at the choice. */
+export function choiceLog(level: Level, seed: number): { events: ArcadeInputEvent[]; at: number } | null {
+  const o = goldrushOracleRun(seed, level);
+  const trace = states(level, seed, o.events, 99_999);
+  const at = trace.findIndex((s) => s.depth === 1 && !s.ended && goldrushOpen(s) && goldrushInChamber(s) && s.busy <= s.tick);
+  if (at < 0) return null;
+  return { events: [...o.events.filter((e) => e.t < at), ev(at, GR_RELEASE)], at };
+}
+
+/** The crush run, with the prop armed once the rock has started to shake (LOOSE shows, the prop key is lit). */
+export function looseLog(level: Level, seed: number): { events: ArcadeInputEvent[]; at: number } | null {
+  const crush = crushLog(level, seed);
+  if (!crush) return null;
+  const trace = states(level, seed, crush.events, 99_999);
+  const w = trace.findIndex((s) => s.rocks.some((r) => r.st === 1));
+  if (w < 0) return null;
+  const used = new Set(crush.events.map((e) => e.t));
+  let t = w + 1;
+  while (used.has(t)) t++;
+  return { events: [...crush.events, ev(t, GR_ARM_PROP)].sort((a, b) => a.t - b.t), at: t };
+}
+
+/** The oracle's log with the TNT armed while he digs: the next move blasts. `at` is the blast's tick. */
+export function boomLog(level: Level, seed: number): { events: ArcadeInputEvent[]; at: number } | null {
+  const o = goldrushOracleRun(seed, level);
+  const game = goldrushGameFor(level);
+  for (let t = 150; t < 1200; t += 10) {
+    if (o.events.some((e) => e.t === t)) continue;
+    const events = [...o.events.filter((e) => e.t < t), ev(t, GR_ARM_TNT), ...o.events.filter((e) => e.t > t)];
+    const byTick = new Map(events.map((e) => [e.t, e]));
+    let s = game.init(seed);
+    let blast = -1;
+    while (!s.ended && s.tick < t + 200) {
+      s = game.step(s, byTick.get(s.tick + 1) ?? null);
+      if (blast < 0 && s.pops.some((p) => p.k === 5)) blast = s.tick;
+      if (blast >= 0 && s.tick > blast + 40) break;
+    }
+    if (blast > 0 && s.depth === 0 && !s.ended) return { events, at: blast };
+  }
+  return null;
+}
+
 interface Shot {
   name: string;
   /** Wall-clock ms after the stage mounts (or "end": the run's finish, "reveal": the reveal). */
@@ -172,36 +217,51 @@ async function main() {
     for (const size of SIZES) {
       // The win run: the oracle's whole log; start, play-b, the finish and the reveal.
       const ms = (tick: number) => Math.round((tick * 1000) / 60);
-      await run(browser, origin, size, "normal", (seed) => {
-        const o = goldrushOracleRun(seed, "normal");
-        return {
-          events: o.events,
-          shots: [
-            { name: "start", at: 700 },
-            { name: "play-b", at: ms(Math.round(o.result.state.tick * 0.72)) },
-            { name: "win", at: ms(o.result.state.tick) + 1300 },
-            { name: "reveal", at: "reveal" },
-            { name: "breakdown", at: "breakdown" },
-          ],
-        };
-      });
-      // The prop armed mid-run (a frame after it is armed).
-      await run(browser, origin, size, "normal", (seed) => {
-        const o = goldrushOracleRun(seed, "normal");
-        const t = Math.round(o.result.state.tick * 0.4);
-        const arm = { t, k: GR_INPUT, a: GR_ARM_PROP, b: 0, c: 0, d: 0 };
-        return { events: [...o.events.filter((e) => e.t < t), arm, ...o.events.filter((e) => e.t > t)], shots: [{ name: "play-a", at: ms(t) + 400 }] };
-      });
-      // The crush.
-      for (let tries = 0; tries < 8; tries++) {
-        const done = await run(browser, origin, size, "normal", (seed) => {
-          const crush = crushLog("normal", seed);
-          return crush ? { events: crush.events, shots: [{ name: "loss", at: ms(crush.at) + 1100 }] } : null;
+      if (!ONLY) {
+        await run(browser, origin, size, "normal", (seed) => {
+          const o = goldrushOracleRun(seed, "normal");
+          return {
+            events: o.events,
+            shots: [
+              { name: "start", at: 700 },
+              { name: "win", at: ms(o.result.state.tick) + 1300 },
+              { name: "reveal", at: "reveal" },
+              { name: "breakdown", at: "breakdown" },
+            ],
+          };
+        });
+        // The choice at the second depth's open chamber.
+        await run(browser, origin, size, "normal", (seed) => {
+          const c = choiceLog("normal", seed);
+          return c ? { events: c.events, shots: [{ name: "play-b", at: ms(c.at) + 900 }] } : null;
+        });
+        // A rock shaken loose with the prop armed (a few frames into the wobble).
+        for (let tries = 0; tries < 8; tries++) {
+          const done = await run(browser, origin, size, "normal", (seed) => {
+            const l = looseLog("normal", seed);
+            return l ? { events: l.events, shots: [{ name: "play-a", at: ms(l.at) + 150 }] } : null;
+          });
+          if (done) break;
+        }
+        // The crush.
+        for (let tries = 0; tries < 8; tries++) {
+          const done = await run(browser, origin, size, "normal", (seed) => {
+            const crush = crushLog("normal", seed);
+            return crush ? { events: crush.events, shots: [{ name: "loss", at: ms(crush.at) + 1100 }] } : null;
+          });
+          if (done) break;
+        }
+        for (const level of ["easy", "normal", "expert"] as const) {
+          await run(browser, origin, size, level, (seed) => ({ events: goldrushOracleRun(seed, level).events, shots: [{ name: level, at: 4200 }] }));
+        }
+      }
+      // Hard: the TNT just blew (BOOM); a new deal if the frame would miss it.
+      for (let tries = 0; tries < 4; tries++) {
+        const done = await run(browser, origin, size, "hard", (seed) => {
+          const b = boomLog("hard", seed);
+          return b ? { events: b.events, shots: [{ name: "hard", at: ms(b.at) + 200 }] } : null;
         });
         if (done) break;
-      }
-      for (const level of ["easy", "normal", "hard", "expert"] as const) {
-        await run(browser, origin, size, level, (seed) => ({ events: goldrushOracleRun(seed, level).events, shots: [{ name: level, at: 4200 }] }));
       }
     }
   } finally {

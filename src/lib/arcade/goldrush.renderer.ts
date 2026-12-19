@@ -21,6 +21,7 @@ import {
   goldrushInChamber,
   goldrushOpen,
   goldrushQuota,
+  goldrushScore,
   goldrushTrailHas,
   GR_ARM_PROP,
   GR_ARM_TNT,
@@ -43,11 +44,13 @@ import type { Level } from "@/lib/levels/levels";
 /** The world the stage maps pointers in (the art itself draws at the canvas's own size: portraitFill). */
 export const GOLDRUSH_WORLD_W = 390;
 /**
- * The world's height: full width on every phone (the arena slot is at least 448 ÷ 390 as tall as it is wide from a
- * 375 × 667 screen up), so the cave runs edge to edge; on a taller screen the bedrock scene (goldrushScene) continues
- * under it to the controls. The sim has no world size: the camera follows the digger whatever this is.
+ * The world's height (Joe's review of #771, 19 Dec 2026: the live cave runs down to the controls, as the mockup): the
+ * arena box of a 390 × 844 screen (header 52, control band 158, 8 + 16 px gaps), so there the cave fills it edge to
+ * edge and to the controls. Every phone shows this same world at its own aspect (the arcade play-screen rule); where a
+ * screen's box is wider for its height (375 × 667, a home-screen app) the cave's rock walls (goldrushScene) continue
+ * beside it. The sim has no world size: the camera follows the digger whatever this is.
  */
-export const GOLDRUSH_WORLD_H = 448;
+export const GOLDRUSH_WORLD_H = 610;
 export const GOLDRUSH_BG = "#07041a";
 
 /** A cell, in art pixels. */
@@ -235,6 +238,8 @@ const SPR = {
     rows: ["..oooooo..", ".oMmmmmMo.", "oMmRmmRmMo", "omm.ww.mmo", "omRwWWwRmo", "omRwWWwRmo", "omm.ww.mmo", "oMmRmmRmMo", ".oMmmmmMo.", "..oooooo.."],
     pal: { o: "#0a0818", M: "#9a96b8", m: "#5c5875", R: "#c9c4e0", w: "#3a3652", W: "#8f8aa8" },
   },
+  /** Scenery: gold ore half-sunk in the dirt (never a gem: it digs away with its cell and counts for nothing). */
+  ore: { rows: [".oooo.", "oWYYGo", "oYGGDo", ".oDDo."], pal: { o: "#3a2606", W: "#fff0b0", Y: "#e8c040", G: "#b8901c", D: "#7a5410" } },
   tnt: { rows: ["....f..", "...f...", ".RRRRR.", ".RwRwR.", ".RRRRR.", ".RwRwR.", ".RRRRR."], pal: { f: "#d9c08a", R: "#e0303c", w: "#ffd0d0" } },
 } as const;
 export const GOLDRUSH_TNT_SPRITE = SPR.tnt;
@@ -249,7 +254,22 @@ export const GOLDRUSH_CELL_SPRITES: Readonly<Record<string, { rows: readonly str
   beetle: { rows: SPR.beetle.rows, x: 0, y: 0, move: 1 },
   hatch: { rows: SPR.hatch.rows, x: 0, y: 0, move: 0 },
   digger: { rows: SPR.digger.rows, x: 0, y: 0, move: 0 },
+  /** Scenery ore sits 1–4 px in and 2–5 px down its dirt cell (oreSpot); this is the furthest. */
+  ore: { rows: SPR.ore.rows, x: 4, y: 5, move: 0 },
 };
+
+/**
+ * Where scenery ore sits (Joe's review of #771: "plenty of gold nuggets, so it never looks empty"): about one dealt dirt
+ * cell in six, from the cave's own seed and depth, still dirt now. Display only: the sim never sees it, it scores
+ * nothing and it digs away with its cell (gold crumbs). The gems are the bright nuggets that glint and glow.
+ */
+export function goldrushOreSpot(s: Pick<GoldrushState, "cave" | "grid" | "seed" | "depth">, c: number): { x: number; y: number } | null {
+  if (s.cave.grid[c] !== GR_DIRT) return null;
+  const C = s.cave.cols;
+  const h = hash2(c % C, Math.floor(c / C), ((s.seed * 13 + s.depth * 101) | 0) & 0xffff);
+  if (h >= 0.17) return null;
+  return { x: 1 + Math.floor((h / 0.17) * 4), y: 2 + Math.floor(hash2(c, 7, s.depth) * 4) };
+}
 /** The Prop key's icon (8 × 8 art px), as the mockup's control band draws it. */
 export const GOLDRUSH_PROP_ICON = {
   rows: ["hhhhhhhh", "HHHHHHHH", "..wBBb..", "..wBBb..", "..wBBb..", "..wBBb..", "..wBBb..", ".FFFFFF."],
@@ -258,15 +278,16 @@ export const GOLDRUSH_PROP_ICON = {
 
 /** Dirt strata, top to bottom: [base, light, dark, speck]. */
 const STRATA: readonly (readonly [string, string, string, string])[] = [
-  ["#7a4430", "#a8683f", "#4e2a1d", "#c98a58"],
-  ["#70393a", "#9c5a50", "#43201f", "#c07462"],
+  ["#8e4c2c", "#bd7444", "#5c2f1c", "#e0a060"],
+  ["#7c4033", "#a8604a", "#4a2420", "#cc8062"],
   ["#5a3a52", "#81607c", "#33223a", "#a98aa8"],
   ["#3f3a5c", "#625c86", "#24203a", "#8f8ac0"],
 ];
 
 /**
- * The play screen past the world (ARENA_SCENE_GAMES; display only, painted once per size): the bedrock under the cave
- * in the cave's own blocky pixels (3 world px a pixel, as the world's), the night above, never a play object.
+ * The play screen past the world (ARENA_SCENE_GAMES; display only, painted once per size): the cave's dark rock walls
+ * beside it and the bedrock under it, in the cave's own blocky pixels (3 world px a pixel, as the world's), the night
+ * above, never a play object.
  */
 export function goldrushScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
   ctx.fillStyle = GOLDRUSH_BG;
@@ -281,7 +302,8 @@ export function goldrushScene(ctx: CanvasRenderingContext2D, view: ArenaSceneVie
     for (let x = x0; x < view.right; x += px) {
       if (y + px <= GOLDRUSH_WORLD_H && x >= 0 && x + px <= GOLDRUSH_WORLD_W) continue;
       const h = hash2(x / px, y / px, 31);
-      const tone = h < 0.62 ? bed[2] : h < 0.9 ? bed[0] : h < 0.985 ? bed[1] : bed[3];
+      // Beside the world: the rock the cave is cut into (the world's own margin colours); under it, bedrock.
+      const tone = y < GOLDRUSH_WORLD_H ? (h < 0.7 ? "#1a0f22" : "#2a1a34") : h < 0.62 ? bed[2] : h < 0.9 ? bed[0] : h < 0.985 ? bed[1] : bed[3];
       ctx.fillStyle = tone!;
       ctx.fillRect(x, y, px, px);
     }
@@ -589,6 +611,7 @@ export function drawGoldrush(ctx: CanvasRenderingContext2D, s: GoldrushState, si
   const r1 = Math.min(R - 1, Math.ceil((cam + ah) / T) + 1);
   const gems: [number, number][] = [];
   const glints: [number, number, number][] = [];
+  const nuggets: [number, number][] = [];
   const open = goldrushOpen(s) || reveal;
   for (let r = r0; r <= r1; r++)
     for (let c = 0; c < C; c++) {
@@ -598,7 +621,8 @@ export function drawGoldrush(ctx: CanvasRenderingContext2D, s: GoldrushState, si
       if (cell === GR_GEM) {
         // The deeper the depth the richer the find: gold nuggets at the first, cyan gems below.
         if (s.depth === 0) {
-          P.sprite(SPR.nugget.rows, SPR.nugget.pal, x + 1, y + 2);
+          // Drawn over the light (step 5) with a warm halo: a gem is the brightest gold in the cave, never the ore.
+          nuggets.push([x, y]);
           glints.push([x + 2, y + 3, (r * 7 + c * 3) % 10]);
         } else {
           P.sprite(SPR.gem.rows, SPR.gem.pal, x + 1, y + 2);
@@ -691,7 +715,7 @@ export function drawGoldrush(ctx: CanvasRenderingContext2D, s: GoldrushState, si
   const dgx = x0 + dg.x;
   const dgy = sy(dg.y);
   const lampFrac = clamp(s.lamp / s.lv.lamp[s.depth]!, 0, 1);
-  const lampR = 46 * (0.35 + 0.65 * lampFrac) * (crushed ? 0.25 : 1) * (dark ? 0 : 1);
+  const lampR = 62 * (0.35 + 0.65 * lampFrac) * (crushed ? 0.25 : 1) * (dark ? 0 : 1);
   const LX = dgx + 5;
   const LY = dgy + 2;
   const facing = s.want || s.queued || s.face;
@@ -726,10 +750,12 @@ export function drawGoldrush(ctx: CanvasRenderingContext2D, s: GoldrushState, si
         let o1 = 1;
         let o2 = 1;
         if (dy >= 0) {
-          const amb = dark ? 0.16 : 0.34;
-          o0 = amb * 0.8;
-          o1 = amb * 0.8;
-          o2 = amb * 1.25;
+          // Warm lamp-lit soil near the surface, cooler and darker deeper down (the mockup's light).
+          const deep = clamp((y + cam) / (R * T), 0, 1);
+          const amb = dark ? 0.16 : 0.62 - 0.3 * deep;
+          o0 = amb * (1.05 - 0.25 * deep);
+          o1 = amb * (0.86 - 0.08 * deep);
+          o2 = amb * (0.8 + 0.45 * deep);
           const day = Math.max(0, 1 - dy / 22) * 0.9 + (Math.abs(x - startX) < 7 ? Math.max(0, 1 - dy / 60) * 0.55 : 0);
           o0 += day;
           o1 += day * 0.85;
@@ -761,7 +787,19 @@ export function drawGoldrush(ctx: CanvasRenderingContext2D, s: GoldrushState, si
     }
   }
 
-  // 5. Emissive things over the light.
+  // 5. Emissive things over the light. Scenery ore first (dim but always readable, as the mockup's nuggets).
+  for (let r = r0; r <= r1; r++)
+    for (let c = 0; c < C; c++) {
+      if (grid[r * C + c] !== GR_DIRT || reveal) continue;
+      const o = goldrushOreSpot(s, r * C + c);
+      if (!o) continue;
+      const deep = clamp(r / R, 0, 1);
+      P.sprite(SPR.ore.rows, SPR.ore.pal, X(c) + o.x, Y(r) + o.y, { dark: dark ? 0.6 : 0.12 + 0.28 * deep });
+    }
+  for (const [x, y] of nuggets) {
+    P.glow(x + 5, y + 5, 9, "#ffb020", 0.45, 4);
+    P.sprite(SPR.nugget.rows, SPR.nugget.pal, x + 1, y + 2, { dark: dark ? 0.5 : 0 });
+  }
   for (const [x, y, ph] of glints) {
     if (((tick >> 3) + ph) % 10 < 3) {
       P.px(x, y, "#fffbe0");
@@ -801,11 +839,11 @@ export function drawGoldrush(ctx: CanvasRenderingContext2D, s: GoldrushState, si
     const px = X(p.c % C) + 5;
     const py = Y(Math.floor(p.c / C)) + 5;
     if (p.k === 2 && age < 9) {
-      const pal = STRATA[Math.min(3, s.depth + 1)]!;
+      const pal: readonly string[] = goldrushOreSpot(s, p.c) ? ["#e8c040", "#ffd84a", "#b8901c", "#fff0b0"] : STRATA[Math.min(3, s.depth + 1)]!;
       for (let i = 0; i < 8; i++) {
         const a = hash2(p.t, i, 3) * Math.PI * 2;
         const rr = 2 + hash2(p.t, i, 4) * 6 * (0.5 + age / 18);
-        P.px(px + Math.cos(a) * rr, py + Math.sin(a) * rr * 0.7 + age * 0.3, i % 3 === 0 ? pal[3] : pal[1]);
+        P.px(px + Math.cos(a) * rr, py + Math.sin(a) * rr * 0.7 + age * 0.3, i % 3 === 0 ? pal[3]! : pal[1]!);
       }
     } else if (p.k === 4 && age < 30) {
       for (let i = 0; i < 9; i++) {
@@ -963,18 +1001,25 @@ function drawWords(ctx: CanvasRenderingContext2D, s: GoldrushState, v: GoldrushV
     [s.ended === 2 ? "Lost" : "Pack", String(s.pack), false],
     ["Depth", `${s.depth + 1}/${GR_DEPTHS}`, false],
   ];
+  let hudBottom = 0;
   if (hudInWorld()) {
     const h = size.width < 360 ? 24 : HUD_PILL_H;
     let x = 10;
     ctx.save();
+    const levelW = hudPillWidth(ctx, "", LEVEL_TAG[s.level], h);
+    const rowW = pills.reduce((sum, [label, value]) => sum + hudPillWidth(ctx, label, value, h) + HUD_PILL_GAP, 0) + levelW;
     for (const [label, value, gold] of pills) {
       drawHudPill(ctx, x, 8, label, value, { h, gold });
       x += hudPillWidth(ctx, label, value, h) + HUD_PILL_GAP;
     }
-    drawHudPill(ctx, size.width - 10, 8, "", LEVEL_TAG[s.level], { h, align: "right" });
+    // The level on the right of the row, or (a narrow world: 375 × 667) on a second row, never over another pill.
+    const levelRow = rowW <= size.width - 20 ? 0 : 1;
+    if (levelRow === 0) drawHudPill(ctx, size.width - 10, 8, "", LEVEL_TAG[s.level], { h, align: "right" });
+    else drawHudPill(ctx, 10, 8 + h + 6, "", LEVEL_TAG[s.level], { h });
     ctx.restore();
     // Hearts and the lamp, in the world's corner under the pills.
-    const top = 8 + h + 6;
+    const top = 8 + (h + 6) * (1 + levelRow);
+    hudBottom = top + 22;
     ctx.save();
     ctx.fillStyle = "rgba(4,6,12,0.55)";
     ctx.beginPath();
@@ -1023,11 +1068,14 @@ function drawWords(ctx: CanvasRenderingContext2D, s: GoldrushState, v: GoldrushV
     ctx.restore();
   }
   if (s.ended) {
-    drawFinish(ctx, s, size, since);
+    // OUT over the digger on the ladder (the mockup's win tag).
+    if (s.ended === 1) tag(ctx, cx(s.at), cy(s.at) - 6, "OUT", "#3dff8a");
+    drawFinish(ctx, s, size, since, hudBottom);
     return;
   }
-  // LOOSE over a wobbling rock.
+  // LOOSE over a wobbling rock; BOOM over a blast while its fireball burns.
   for (const l of loose) tag(ctx, cx(l.c), cy(l.c) - 4, "LOOSE", "#ff5a6e");
+  for (const p of s.pops) if (p.k === 5 && s.tick - p.t < 40) tag(ctx, cx(p.c), cy(p.c - C) - 2, "BOOM", "#ffd84a");
   // LOCKED on a shut chamber; the EXIT / DEEPER signs at an open one.
   const lad = s.cave.ladder;
   const ly = cy(lad);
@@ -1098,37 +1146,81 @@ function sign(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, co
   ctx.restore();
 }
 
-/** The in-world finishes: gold OUT WITH n GEMS on an escape; red CRUSHED / LAMP OUT / OUT OF LIVES / TIME on a loss. */
-function drawFinish(ctx: CanvasRenderingContext2D, s: GoldrushState, size: CanvasSize, since: number): void {
+/**
+ * The in-world finishes (Joe's review of #771: the mockup's slim pill, not a boxed card): a green tick, "Out with n
+ * gems" and the depths and lives, the score in gold; on a loss a red cross, "Crushed" (or Lamp out, Out of lives, Out
+ * of time) and the pack lost, the score in gold.
+ */
+function drawFinish(ctx: CanvasRenderingContext2D, s: GoldrushState, size: CanvasSize, since: number, hudBottom: number): void {
   const win = s.ended === 1;
   const k = clamp(since / 350, 0, 1);
-  const title = win ? `OUT WITH ${s.banked} GEM${s.banked === 1 ? "" : "S"}` : s.why === 1 ? "CRUSHED" : s.why === 3 ? "LAMP OUT" : s.why === 2 ? "OUT OF LIVES" : "TIME";
-  const sub = win ? `${s.reached} depth${s.reached === 1 ? "" : "s"}, ${s.lives} of ${GR_LIVES} lives` : s.pack > 0 ? `pack of ${s.pack} lost` : "nothing banked";
-  const colour = win ? "#ffd84a" : "#ff5a6e";
-  const y = size.height * 0.3;
+  const n = s.banked;
+  const title = win ? `Out with ${n} gem${n === 1 ? "" : "s"}` : s.why === 1 ? "Crushed" : s.why === 3 ? "Lamp out" : s.why === 2 ? "Out of lives" : "Out of time";
+  const depths = ["one depth", "two depths", "three depths"][Math.max(0, Math.min(2, s.reached - 1))]!;
+  const lost = GR_LIVES - s.lives;
+  const sub = win ? `${depths}, ${lost === 0 ? "no life lost" : `${lost} li${lost === 1 ? "fe" : "ves"} lost`}` : s.pack > 0 ? `pack of ${s.pack} lost` : "nothing banked";
+  const score = String(goldrushScore(s));
+  const accent = win ? "#3de6c8" : "#ff6a7e";
+  const w = Math.min(size.width - 40, win ? 300 : 210 + Math.min(90, sub.length * 3));
+  const h = 54;
+  const x = (size.width - w) / 2;
+  // Just under the hearts and lamp (the mockup's place), clear of the HUD however many rows it took.
+  const y = Math.round(Math.max(hudBottom + 14, Math.min(size.height * 0.2, 140) - h / 2 + 20));
   ctx.save();
   ctx.globalAlpha = k;
-  const w = Math.min(size.width - 24, 340);
-  const x = (size.width - w) / 2;
-  ctx.fillStyle = win ? "rgba(20,14,2,0.86)" : "rgba(26,4,10,0.86)";
-  ctx.strokeStyle = colour;
-  ctx.lineWidth = 3;
-  ctx.shadowColor = colour;
-  ctx.shadowBlur = 22;
+  ctx.fillStyle = "rgba(8,10,20,0.9)";
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 14;
   ctx.beginPath();
-  ctx.roundRect?.(x, y - 38, w, 78, 16);
-  if (!ctx.roundRect) ctx.rect(x, y - 38, w, 78);
+  ctx.roundRect?.(x, y, w, h, 14);
+  if (!ctx.roundRect) ctx.rect(x, y, w, h);
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.stroke();
-  ctx.textAlign = "center";
+  // The tick or the cross.
+  const r = 15;
+  const ix = x + 12 + r;
+  const iy = y + h / 2;
+  ctx.fillStyle = win ? "#22c55e" : "#c0455a";
+  ctx.beginPath();
+  ctx.arc(ix, iy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  if (win) {
+    ctx.moveTo(ix - 6, iy);
+    ctx.lineTo(ix - 2, iy + 4);
+    ctx.lineTo(ix + 6, iy - 5);
+  } else {
+    ctx.moveTo(ix - 5, iy - 5);
+    ctx.lineTo(ix + 5, iy + 5);
+    ctx.moveTo(ix + 5, iy - 5);
+    ctx.lineTo(ix - 5, iy + 5);
+  }
+  ctx.stroke();
+  // The score, gold, on the right.
   ctx.textBaseline = "middle";
-  ctx.fillStyle = colour;
-  fitFont(ctx, title, "", 16, w - 24, RETRO_FONT);
-  ctx.fillText(title, size.width / 2, y - 12);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#e2c07a";
+  const sp = fitFont(ctx, score, "", 20, 80, RETRO_FONT);
+  ctx.fillText(score, x + w - 12, iy + 1);
+  const scoreW = ctx.measureText(score).width;
+  void sp;
+  // The two lines between.
+  const tx = ix + r + 10;
+  const tw = x + w - 12 - scoreW - 10 - tx;
+  ctx.textAlign = "left";
   ctx.fillStyle = "#ffffff";
-  fitFont(ctx, sub, "800", 15, w - 24, "'Archivo', system-ui, sans-serif");
-  ctx.fillText(sub, size.width / 2, y + 16);
+  fitFont(ctx, title, "800", 17, tw, "'Archivo', system-ui, sans-serif");
+  ctx.fillText(title, tx, iy - 9);
+  ctx.fillStyle = "rgba(210,220,240,0.8)";
+  fitFont(ctx, sub, "600", 13, tw, "'Archivo', system-ui, sans-serif");
+  ctx.fillText(sub, tx, iy + 11);
   ctx.restore();
 }
 

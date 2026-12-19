@@ -1147,3 +1147,9 @@ out with the pack. Its stamp is `goldrushRev` 1, the first it was dealt on. It s
 dealt seed (120 a level, `src/lib/duel/goldrushDeal.server.ts`) is proved to reach exactly 200 through
 `replayGoldrushRun` (goldrush-check). Input: kind 10, `a` 0 … 8 (release, four directions, prop, TNT, exit, hatch).
 
+Look pass after Joe's review of #771 (19 Dec 2026, display only, no sim change): the world is 390 × 610 (the arena box
+of a 390 × 844 screen) so the live cave runs to the controls; warm lamp-lit soil and a wider lamp; scenery gold ore in
+about one dirt cell in six (`goldrushOreSpot`, scores nothing; goldrush-check holds it in dealt dirt, inside its cell);
+the gems drawn over the light with a halo; LOOSE, BOOM and OUT tags; the finishes as the mockup's slim pill. Narrower
+boxes (375 × 667, home-screen apps) show the same world narrower with the cave's rock walls beside it.
+

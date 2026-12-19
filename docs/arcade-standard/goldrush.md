@@ -75,38 +75,49 @@ replayed by `replayGoldrushRun`: **all 480 score exactly 200, unflagged** (goldr
 
 The built game's frames are in `screenshots/new-games-dec-2026/goldrush/built/` beside the mockup's
 (`screenshots/new-games-dec-2026/goldrush/` on #752), at 375 × 667 and 390 × 844, named as the mockup's (start,
-play-a, play-b, win, loss, reveal, easy … expert) plus `breakdown`. They are the real practice page, played through the
-dev audit hook by `scripts/shots/goldrush-shots.ts` (the oracle's log for the deal the page was given).
+play-a, play-b, hard, win, loss, reveal, easy, normal, expert) plus `breakdown`, with one side-by-side sheet a size
+(`goldrush-compare-375x667.png`, `goldrush-compare-390x844.png`: the mockup on top, the build under it). They are the
+real practice page, played through the dev audit hook by `scripts/shots/goldrush-shots.ts`: the oracle's log for the
+deal the page was given, stopped at the second depth's open chamber (play-b), cut into a crush with the prop armed as
+the rock shakes (play-a) or with the TNT armed while digging (hard).
 
-Every difference, compared at both sizes:
+**Joe's review of #771 (19 Dec 2026), the six asks, now built:**
 
-1. **Header.** The mockup draws the shared header of #760 (its ring is the lamp, red in the last 10 s). #760 is not on
-   `main`, so the stage has `main`'s header (the round clock as a bar under it, the score right). The lamp is therefore
-   drawn in the world: an 8-segment meter and its seconds beside the hearts, under the pills.
-2. **Reveal.** The mockup's reveal is #760's option B (score top, an info row, the whole cave lit with the route in
-   gold). On `main` practice shows its results screen and breakdown (`reveal`, `breakdown`); the lit map with the gold
-   route and ringed props is built (`goldrushRevealArt`, drawn by revealRenderers for rooms) and comes into the reveal
-   when #760 lands.
-3. **The world's frame and height.** The mockup's cave sits in a rounded card inset 8 px with a rim (cyan on the
-   win). The built world runs full width with no card or rim, at a fixed 390 × 448 world (the arcade play-screen rule
-   in `src/lib/arcade/AGENTS.md`: the world at its own aspect, the largest fit, top-anchored, the controls 16 px above
-   the bottom). That is full width from 375 × 667 up; on a taller screen (390 × 844) the live cave ends about 150 px
-   above the controls and the game's bedrock scene (`goldrushScene`, the cave's own blocky pixels, darkening) runs on
-   to them, where the mockup draws live cave to the controls.
-4. **Finish cards.** The mockup's win and loss cards are app-type cards (a tick or cross, two lines, the score). The
-   built cards are in the world's pixel type: gold "OUT WITH n GEMS" with the depths and lives, red "CRUSHED" (or
-   LAMP OUT, OUT OF LIVES, TIME) with the pack lost. The score is in the header, not on the card.
-5. **Nuggets.** The mockup scatters many more nuggets than the rules deal (20 or so in view at Normal); the built caves
-   hold exactly the level's gems a depth (8 at Normal), so far fewer nuggets show.
-6. **The chamber.** The mockup's exit and hatch sit in a side room above the bottom; the built chamber is the bottom
-   row (ladder, three open cells, hatch), and the Exit / Deeper bubbles are short EXIT / DEEPER signs with an OR. The
-   mockup's "OUT" tag over the digger on the win is a pillar of light up the ladder with sparks.
-7. **Gems pill.** The same (this depth's gems over its total, gold once the quota opens the chamber). The mockup's
-   hearts sit in their own pill; the built pill also holds the lamp meter (item 1).
-8. **The loss frame** at 375 × 667 is a crush at depth 2 (as the mockup) and at 390 × 844 one at depth 1 (the shot script walks the digger under the first rock
-   it can on the deal the page was given). The drawing (rock on the flattened digger,
-   grey spilt pack, red vignette, ring) is the same idea.
-9. **Play A** shows the prop armed (card lit, hint "Prop armed: it goes in as you step off a rock's cell") but not
-   under a shaking rock, and **Hard** shows a plain Hard cave a few seconds in, not a TNT blast: the oracle's runs use
-   no tools.
-10. **The start frame** has no ghost thumb and reach ring (they are the mockup's annotation, not the game's).
+1. *The live cave runs to the controls.* The world is 390 × 610, the arena box of a 390 × 844 screen, so there the
+   cave fills it edge to edge and down to the control band; no bedrock band.
+2. *Lamp-lit cave.* Warm orange soil in the upper strata, a stronger and wider lamp pool and cone round the digger,
+   the cave cooling to violet and slate deeper down.
+3. *Plenty of gold.* **Scenery, not score**: about one dealt dirt cell in six shows gold ore half-sunk in the dirt
+   (`goldrushOreSpot`; display only, it digs away with its cell in gold crumbs and counts for nothing). The gems stay the
+   level's own (8 at Normal): at the first depth bright nuggets with a warm halo and a glint, deeper down cyan gems.
+4. *Exit or Deeper.* At the open chamber: the in-world EXIT ("Bank n gems now / safe: they score") and DEEPER
+   ("Depth n: gems ×1.5 / more rocks, pack at risk") cards with OR, the Exit and Deeper keys in place of the tools, and
+   the pad's left key green, right key amber.
+5. *Tags.* LOOSE over a shaking rock, BOOM over a TNT blast, OUT over the digger on the win.
+6. *Finishes.* The mockup's slim pill: a green tick, "Out with 24 gems", "three depths, no life lost" and the score in
+   gold; a red cross, "Crushed", "pack of n lost" and the score.
+
+**What still differs** (compared at both sizes):
+
+1. **375 × 667 (and other screens wider for their height).** One world at its own aspect on every phone (the arcade
+   play-screen rule in `src/lib/arcade/AGENTS.md`; rooms must show every player the same cave), so the world that
+   fills 390 × 844 is narrower on a 375 × 667 box (about 281 px wide, 439 tall): the cave's dark rock walls
+   (`goldrushScene`) run beside it, and the level pill takes a second row. The mockup draws a 360 px cave at 375 and a
+   610 px tall one at 390, which no single world can be. On an iPhone home-screen app (390 × 563 box) the world is
+   360 px wide with 15 px of rock either side.
+2. **Header.** The mockup draws the shared header of #760 (its ring is the lamp). #760 is not on `main`, so the stage
+   has `main`'s header (the round clock as a bar under it, the score right), and the lamp is an 8-segment meter with
+   its seconds beside the hearts.
+3. **Reveal.** The mockup's reveal is #760's option B (score top, an info row, the whole cave lit with the route in
+   gold). On `main` practice shows its results screen and breakdown; the lit map (`goldrushRevealArt`) is built and
+   comes into the reveal when #760 lands.
+4. **The world's frame.** The mockup's cave sits in a rounded card inset 8 px with a rim (cyan on the win, red on the
+   loss); the built world runs to the screen's edges with no card or rim.
+5. **The surface.** The mockup's dusk has a headframe with its wheel, a winch hut and a hanging lamp over the shaft;
+   the built dusk has the sun, the ridges and pines only.
+6. **Ore and gems.** The scenery ore is smaller and flatter than the mockup's nuggets (so a gem never looks like ore).
+7. **The chamber.** The built chamber is the bottom row (ladder, three open cells, hatch); the mockup's sits as a side
+   room with an arrow from each card to its door.
+8. **Frames.** The loss is a crush at whichever depth the shot found a rock to walk under (depth 2 at 375 × 667,
+   depth 1 at 390 × 844); the level frames are a few seconds into each level's own deal; the start frame has no ghost
+   thumb and reach ring (the mockup's annotation).
