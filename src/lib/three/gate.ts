@@ -59,6 +59,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   downhill: () => import("@/lib/three/games/downhill3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Slipstream (Sports, Dec 2026): the banked velodrome behind Captain Joulz's bike (Joe's signed-off gallery #725).
   slipstream: () => import("@/lib/three/games/slipstream3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Apex (the Sports redesign, Dec 2026): the chase-camera circuit built from the sim's track (racing3d.ts, racingRev 5).
+  racing: () => import("@/lib/three/games/racing3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {
