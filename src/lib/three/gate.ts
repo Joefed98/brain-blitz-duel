@@ -61,6 +61,10 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   slipstream: () => import("@/lib/three/games/slipstream3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Apex (the Sports redesign, Dec 2026): the chase-camera circuit built from the sim's track (racing3d.ts, racingRev 5).
   racing: () => import("@/lib/three/games/racing3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Rally's neon table (the Retro redesign, rallyRev 16, 18 Dec 2026): procedural, through rallyCourt.ts's camera.
+  rally: () => import("@/lib/three/games/rally3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Tempo's note highway (the Retro redesign, beatRev 15, 18 Dec 2026): procedural, through beatHighway.ts's camera.
+  beat: () => import("@/lib/three/games/beat3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

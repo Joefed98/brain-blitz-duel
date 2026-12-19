@@ -1464,6 +1464,10 @@ const GAMES: Game[] = [
   // Slipstream slipstreamRev 1 (Sports, Dec 2026): ride and swipe logs on random seeds at Normal, then Expert.
   { key: "slipstream", game: slipstreamGameFor(), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, null) },
   { key: "slipstream/expert", game: slipstreamGameFor("expert"), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "expert") },
+  { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },  // The Retro redesign (18 Dec 2026, Joe's gallery #711): Rally rallyRev 16 (placement scoring, the bigger ball) and Tempo
+  // beatRev 15 (the Perfect streak worth 25), appended last so every earlier entry keeps its stream.
+  { key: "rally/place", game: rallyGameFor(16), checkpoint: rallyCheckpoint, mode: "events", rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 16) },
+  { key: "beat/streak25", game: beatGameFor(15), checkpoint: beatCheckpoint, mode: "events", rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 15), seedFor: (n: number) => BEAT_DEAL_V13.normal[n % BEAT_DEAL_V13.normal.length]! },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

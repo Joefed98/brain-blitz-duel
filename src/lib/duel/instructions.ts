@@ -250,7 +250,7 @@ import {
   BULLSEYE_V8_STREAK_STEP,
   BULLSEYE_V9_DEAD_CAP,
 } from "@/lib/arcade/bullseye";
-import { RALLY_V10_BONUS_COUNT, RALLY_V10_BONUS_PTS, RALLY_V11_BONUS_LIFE, RALLY_V12_PAD_PTS, RALLY_V12_PADS_MAX, RALLY_V12_TARGET_PTS, RALLY_V12_TARGETS_MAX, RALLY_V13_LIVES, RALLY_V13_SPIN_MAX, RALLY_V13_SPIN_PTS, RALLY_V14_EACH, RALLY_V14_EACH_TEXT, RALLY_V14_LINES } from "@/lib/arcade/rally";
+import { RALLY_V10_BONUS_COUNT, RALLY_V10_BONUS_PTS, RALLY_V11_BONUS_LIFE, RALLY_V12_PAD_PTS, RALLY_V12_PADS_MAX, RALLY_V12_TARGET_PTS, RALLY_V12_TARGETS_MAX, RALLY_V13_LIVES, RALLY_V13_SPIN_MAX, RALLY_V13_SPIN_PTS, RALLY_V14_EACH, RALLY_V14_EACH_TEXT, RALLY_V14_LINES, RALLY_V16_CORNER_PTS, RALLY_V16_PAD_PTS, RALLY_V16_PLAIN_PTS, RALLY_V16_TARGET_PTS } from "@/lib/arcade/rally";
 import {
   BURST_V9_CAPS,
   BURST_V9_CLEAR_MAX,
@@ -1786,28 +1786,30 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("muggins"),
     },
     rally: {
-      goal: "Keep the rally going.",
+      // rallyRev 16 (the Retro redesign, 18 Dec 2026; docs/arcade-standard/rally.md "rallyRev 16"): every return placed.
+      goal: "Place every return.",
       how: [
         { action: "Drag the paddle.", detail: `A miss costs 1 of ${RALLY_V13_LIVES} lives.` },
-        { action: "Gold balls score:", detail: `each hit, +${RALLY_V14_EACH_TEXT.pads} a pink pad.` },
-        { action: "Swipe as you hit", detail: `to curl it: +${RALLY_V14_EACH.spin} if it scores.` },
+        { action: "Place each return:", detail: `far corner +${RALLY_V16_CORNER_PTS}, pink pad +${RALLY_V16_PAD_PTS}, else +${RALLY_V16_PLAIN_PTS}.` },
+        { action: "Gold targets +5;", detail: "returns in a row build your streak." },
         { action: "Drag to move the paddle", detail: "along the bottom.", helpOnly: true },
         { action: "Every hit", detail: "makes the paddle smaller and the ball faster.", helpOnly: true },
-        { action: "A gold ball drops in", detail: "every ten seconds – only gold balls score.", helpOnly: true },
-        { action: "Two pink target pads", detail: `sit on the far wall, one in each half. A gold ball that hits one scores ${RALLY_V14_EACH_TEXT.pads}, and the pad moves to a new spot in its own half, so the two never overlap (the pads' ${RALLY_V12_PADS_MAX} are all yours at ${RALLY_V14_LINES.padsFull}). The spots are the same for everyone in the room.`, helpOnly: true },
-        { action: `${RALLY_V10_BONUS_COUNT} gold targets a round:`, detail: `each appears at its own moment and spot in the upper court (the same for everyone in the room) and stays about ${RALLY_V11_BONUS_LIFE / 60} seconds, its ring counting down. Any ball that touches it scores ${RALLY_V14_EACH_TEXT.targets}; a miss costs nothing (the targets' ${RALLY_V12_TARGETS_MAX} are all yours at ${RALLY_V14_LINES.targetsFull}).`, helpOnly: true },
-        { action: "Aim with the paddle:", detail: `where the ball meets it sets the angle; swipe the paddle as you hit to spin the return: the ball sets off the way you swiped, then curves back round the other way (swipe left: it goes left, then bends right). The faster the swipe, the bigger the curve. A curving ball that strikes a pink pad or a gold target is a spin shot: ${RALLY_V14_EACH_TEXT.spin} each, all ${RALLY_V13_SPIN_MAX} for ${RALLY_V14_LINES.spinFull}.`, helpOnly: true },
+        { action: "Every return scores once,", detail: `where it first gets to at the far end: the striped corner pads (the outer edges of the far quarter of the court) ${RALLY_V16_CORNER_PTS}, a pink pad on the far wall ${RALLY_V16_PAD_PTS}, anywhere else on the far wall ${RALLY_V16_PLAIN_PTS}. The orange ball and the gold balls score the same.`, helpOnly: true },
+        { action: "Two pink pads", detail: "sit on the far wall, one in each half. A return that hits one moves it to a new spot in its own half. The spots are the same for everyone in the room.", helpOnly: true },
+        { action: `${RALLY_V10_BONUS_COUNT} gold targets a round:`, detail: `each appears at its own moment and spot in the upper court (the same for everyone in the room) and stays about ${RALLY_V11_BONUS_LIFE / 60} seconds, its ring counting down. A ball you have returned that touches it scores ${RALLY_V16_TARGET_PTS} more, but never your run's first return.`, helpOnly: true },
+        { action: "A gold ball drops in", detail: "every ten seconds: one more ball to keep in play.", helpOnly: true },
+        { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle; swipe the paddle as you hit to spin the return: the ball sets off the way you swiped, then curves back round the other way (swipe left: it goes left, then bends right). The faster the swipe, the bigger the curve: bend it into a corner.", helpOnly: true },
         { action: "From 30 seconds a bumper", detail: "appears mid-court (it blinks a warning first). Balls bounce off it like a mirror, at the same speed.", helpOnly: true },
         { action: "For the last 15 seconds", detail: "a second bumper joins it (from 45 s, with the same blinking warning), always far enough away for a ball to pass between them.", helpOnly: true },
-        { action: "Miss the blue ball", detail: `and you lose a life: it serves again from mid-court after a second and a half. Lose all ${RALLY_V13_LIVES} and the run is over: you keep what you have scored. Blue returns and lasting the minute score nothing themselves.`, helpOnly: true },
-        // rallyRev 15 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every gold ball you hit back counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+        { action: "Your streak", detail: `counts returns in a row, any ball; any ball you miss starts it again. Your best streak scores.`, helpOnly: true },
+        { action: "Miss the orange ball", detail: `and you lose a life: it serves again from mid-court after a second and a half. Lose all ${RALLY_V13_LIVES} and the run is over: you keep what you have scored.`, helpOnly: true },
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every return's points count twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/rally.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy’s paddle is wider, with no bumpers and 4 lives; Hard’s is narrower, with both bumpers from the first serve and 2 lives; Expert’s is the narrowest, with both bumpers, 1 life and the fastest ball.", helpOnly: true },
       ],
       // rallyRev 12 (the arcade scoring standard, docs/arcade-standard/rally.md): gold-ball hits on a straight line, pads and gold targets fixed.
-      // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives and spin shots.
-      score: liveStdHelp("rally", `The second miss ends the run.`),
+      // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives and spin shots. rallyRev 16: placement points and the best streak.
+      score: liveStdHelp("rally", `The last miss ends the run.`),
     },
 
     steady: {

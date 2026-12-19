@@ -384,6 +384,7 @@ function fakeHost(): ThreeHost {
   if (views.join(" ") === "tilt bomb gravity clayshoot downhill") pass("switch: five registered views, in order");
   if (views.join(" ") === "tilt bomb gravity clayshoot slipstream") pass("switch: five registered views, in order");
   if (views.join(" ") === "tilt bomb gravity clayshoot racing") pass("switch: five registered views, in order");
+  if (views.join(" ") === "tilt bomb gravity clayshoot rally beat") pass("switch: six registered views, in order"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));

@@ -64,7 +64,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   curling: { name: "Curl Champ", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your stones", goal: "Beat the red stones to the button with all eight of yours." },
   blockfall: { name: "Blockzone", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Clear as many lines as you can in 90 seconds." },
   alleyroll: { name: "Ringer", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Roll nine balls up the lane into the cups." },
-  rally: { name: "Rally", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep the rally going." },
+  rally: { name: "Rally", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Place every return." },
   steady: { name: "Steady", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stay inside the track." },
   slice: { name: "Slice", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Slice the flying food. Don’t cut the chillies." },
   bubble: { name: "Coral Pop", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Pop threes and free the treasure." },

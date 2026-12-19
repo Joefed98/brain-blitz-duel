@@ -1,5 +1,21 @@
 # Tempo (`beat`) on the arcade scoring standard: beatRev 11
 
+## beatRev 15 (the Retro redesign, 18 Dec 2026; Joe's gallery #711, signed 14 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`beatRev 15`** (`BEAT_REV_STREAK25`), the change agreed on 13 Dec 2026:
+the Perfect streak is worth **25** (was 15) and Accuracy **120** (was 130), so the parts still sum to 200 (Accuracy 120,
+Fever 25, Golden notes 15, Double taps 15, Perfect streak 25). Everything else is beatRev 14 tick for tick (the song,
+chart, windows, judging, lines, levels and Overcharge window, on the same proved seeds: `BEAT_DEAL_V13`); the state
+carries `s25: 1`, folded into the checkpoint checksum last. Every dealt seed at every level reaches 200 with a flawless
+run (rally-tempo-redesign-check plays them all at full depth). The pin `beatPreRedesign` deals beatRev 14.
+
+On screen: the 3D note highway (`src/lib/three/games/beat3d.ts`) through `src/lib/arcade/beatHighway.ts`'s camera (the
+hit line spans the box exactly, so the lanes at the line are the tap columns), the 2D highway
+(`beatHighway.renderer.ts`) as the fallback, filling the slot to the controls; ring keys under the line, COMBO and
+BONUS chips over the far end (still the fever strip), the fever meter down the right edge, PERFECT STREAK under the keys;
+gold in fever. The finishes: a run with no miss ends on a gold chord across every lane (PERFECT ×n); any other run
+winds down, the colour draining and the pitch line sinking; then RUN BANKED.
+
 ## beatRev 14 (Overcharge, stage 12 O2, 4 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`beatRev 14`** (`BEAT_REV_OVERCHARGE`), Joe's rule for Overcharge (a new
