@@ -102,6 +102,7 @@ export type PuzzleType =
   | "curling"
   | "blockfall"
   | "alleyroll"
+  | "outpost"
   | "fences"
   | "fillomino"
   | "bridges"
@@ -542,7 +543,8 @@ export type PuzzleData =
   | PoolPuzzleData
   | CurlingPuzzleData
   | BlockfallPuzzleData
-  | AlleyRollPuzzleData;
+  | AlleyRollPuzzleData
+  | OutpostPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -2486,6 +2488,19 @@ export interface AlleyRollPuzzleData {
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup). */
   alleyRollRev?: number;
+}
+
+/** Outpost: a defence of up to 120 s (it ends when the last wave is done or the last heart goes), plus three of slack. */
+export const OUTPOST_TIME_MS = 123_000;
+
+export interface OutpostPuzzleData {
+  type: "outpost";
+  /** The run's seed: the waves' orbs, their order, spacing and paths (each deal proved at 200 by the oracle). */
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Waves held 110, Outpost intact 40, Coins 25, Sent early 25). */
+  outpostRev?: number;
+  /** The level it was dealt at (none: Normal); the sim plays this level's map and waves (src/lib/arcade/outpost.ts OP_LEVEL_RULES). */
+  level?: "easy" | "hard" | "expert";
 }
 
 export interface FreecellPuzzleData {

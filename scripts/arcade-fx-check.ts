@@ -21,6 +21,8 @@
  *
  *   bun scripts/arcade-fx-check.ts [--part=k/n]
  */
+import { outpostArtGame } from "../src/lib/arcade/outpost.renderer";
+import { opDealOf } from "../src/lib/arcade/outpost";
 import { moonArtGame } from "../src/lib/arcade/ricochetNinja.renderer";
 import { MOON_CORE_FULL_M, NINJA_START } from "../src/lib/arcade/ricochetNinja";
 import { minesweeperArtGameFor } from "../src/lib/arcade/minesweeper.renderer";
@@ -209,6 +211,8 @@ const GAMES: Record<string, AnyGame> = {
   minigolf: { ...minigolfGameFor(MINIGOLF_BANK[0]!.pars), init: () => minigolfGameFor(MINIGOLF_BANK[0]!.pars).init(MINIGOLF_BANK[0]!.seed), draw: withArcadeFx(MINIGOLF_FX, (c, st) => drawMinigolf(c, st, null)) } as AnyGame,
   pool: { ...poolGameFor(1), init: () => poolGameFor(1).init(POOL_BANK[0]!), draw: withArcadeFx(POOL_FX, (c, st) => drawPool(c, st, null)) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,
+  // Outpost (Dec 2026): the defence's 2D renderer through its success layer, at Normal.
+  outpost: outpostArtGame(null, "normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -648,6 +652,12 @@ if (FIRST_PART) {
       (s) => ({ ...s, best: NINJA_START + 50 * 40 * 256 }),
       // The core's full height.
       (s) => ({ ...s, best: NINJA_START + MOON_CORE_FULL_M * 40 * 256 }),
+    ],
+    // Outpost: the first wave held (its every orb destroyed), a special fired, the outpost held.
+    outpost: [
+      (s) => ({ ...s, st: s.st.map((v: number, i: number) => (opDealOf(s).orbs[i]!.wave === 0 ? 2 : v)) }),
+      (s) => ({ ...s, specials: s.specials + 1 }),
+      (s) => ({ ...s, ended: 1 }),
     ],
   };
   for (const [name, game] of Object.entries(GAMES)) {

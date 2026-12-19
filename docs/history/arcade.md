@@ -1137,3 +1137,22 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## Outpost (19 Dec 2026, `outpostRev` 1)
+
+**Outpost** (`outpost`, Strategy) is a new arcade game built to the signed round-4 mockup (#752,
+`docs/mockups/new-games-dec-2026/games/outpost.md`, signed 19 Dec 2026): a tower defence on a lit violet-rock diorama.
+Crystal towers (Bolt, Frost, Mortar) on sockets beside the road, each with a special fired by a tap on a full cooldown
+ring (Chain, Freeze, Barrage) and two upgrade paths opened by a 0.3 s hold (Arc / Lance, Glacier / Shatter, Cluster /
+Skyburst); waves shown three ahead in the strip, Send early for coins, four hearts. A new id: no retired tower-defence id
+reused. Born on the arcade standard as `outpostRev` 1 (`docs/arcade-standard/outpost.md`: Waves held 110, Outpost intact
+40, Coins 25, Sent early 25; four levels, Hard with a second portal and flyers, Expert with the fork and shielded orbs).
+Each deal's waves are drawn again until one of the oracle's 80 build plans holds every wave with four hearts and every
+wave from the second called early, so every dealt deal reaches 200 through the server replay at every level; the 200 runs
+use all six upgrade paths at every level, and a run that never taps a special reaches 200 on Easy but not on the Hard
+or Expert deals sampled (the design page's plan; Hard's health rise 30 → 35 %, Expert's 15 → 25 % to make it so). The
+sim is integer (1,024 units a metre); the camera and maps (`outpostScene.ts`, `outpostMap.data.ts` from the mockup's
+layout), the models shared by both renderers (`outpostModel.ts`, generated in code, no .glb) and the 3D view
+(`outpost3d.ts`, behind the per-game switch) only observe it (three-outpost-check: projection, bounds, 48 px tap circles,
+observe only). No star-total migration here: the merge captain sets one total for the whole batch (75 live games, 225
+stars on main's count).

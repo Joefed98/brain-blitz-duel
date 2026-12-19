@@ -97,6 +97,9 @@ game the round was.
 | `alleyroll.ring-points` | A ball in a ring: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `alleyroll.pocket-hit` | A 100 pocket: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `alleyroll.full-points` | The core's ring points reached: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `outpost.wave-held` | A wave held: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `outpost.special-fired` | A special fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `outpost.outpost-held` | The outpost held: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `freekick.goal-scored` | Goal: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `freekick.target-hit` | A target hit: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `racing.clean-sector` | Clean sector: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |

@@ -27,7 +27,8 @@ import { ROOF_GOLD, ROOF_LANES, ROOF_LOW, ROOF_WALL, drawRoofObstacle, drawRoofR
 import { STD_DOT, STD_DOT_R, STD_GOLD } from "@/lib/arcade/steady";
 import { SWERVE_LANE_X, swerveGame, type SwerveState } from "@/lib/arcade/swerve";
 
-import { at, canvasScene, noText, type SceneSet } from "./scene";
+import { drawOpWorld, opStill } from "@/lib/arcade/outpost.renderer";
+import { TILE, at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -432,6 +433,16 @@ export const ARCADE2_SCENES: SceneSet = {
     c.scale(s, s);
     c.translate(-115, -340);
     noText(c, () => swerveGame.draw(c, state, { width: 390, height: 560 }));
+    c.restore();
+  }),
+
+  // Outpost (Dec 2026): crystal towers round the road on the violet rock, glass orbs coming, the core crystal at the foot.
+  outpost: canvasScene((c) => {
+    const s = opStill(1, "normal", 2400);
+    c.save();
+    c.scale(TILE / 300, TILE / 300);
+    c.translate(-40, -150);
+    noText(c, () => drawOpWorld(c, s, { width: 359, height: 471 }, null));
     c.restore();
   }),
 

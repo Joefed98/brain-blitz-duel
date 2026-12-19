@@ -169,3 +169,5 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `wordsearch.signature` | Lookout | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `wordslide.signature` | Slider | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `wordsmith.signature` | Nucleus | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `outpost.signature` | Outpost | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `outpost.finish` | Outpost | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |

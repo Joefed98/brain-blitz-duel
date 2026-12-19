@@ -6,6 +6,11 @@
 import { NORMAL, type Level } from "./levels";
 
 export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
+  outpost: {
+    easy: "Easy: six waves of grunts and runners on one road.",
+    hard: "Hard: ten waves, a second gate whose road joins the first, and flyers that ignore the road.",
+    expert: "Expert: twelve faster waves, two gates, a fork, and shielded orbs that shrug off Frost.",
+  },
   curling: {
     easy: "Easy: two red stones, further from the button; the stone’s whole path is shown, and the stones score more easily.",
     hard: "Hard: four red stones, closer to the button.",

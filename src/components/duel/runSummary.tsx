@@ -26,6 +26,8 @@ export const RUN_SUMMARIES: Partial<Record<string, SummaryComponent>> = {
   pool: lazy(() => import("@/components/duel/summaries/PoolSummary")),
   curling: lazy(() => import("@/components/duel/summaries/CurlingSummary")),
   racing: lazy(() => import("@/components/duel/summaries/RacingSummary")),
+  // Outpost (Dec 2026): what was built and fired, and the map as the run left it (the signed mockup's option B).
+  outpost: lazy(() => import("@/components/duel/summaries/OutpostSummary")),
 };
 
 export function hasRunSummary(type: string): boolean {

@@ -87,6 +87,7 @@ export const PERFECT_MOMENTS = {
   minigolf: { name: "Hole in one", kept: false },
   pool: { name: "Clearance", kept: false },
   curling: { name: "On the button", kept: false },
+  outpost: { name: "Untouched", kept: false },
 } as const satisfies Record<string, MomentWord>;
 
 export type MomentGame = keyof typeof PERFECT_MOMENTS;

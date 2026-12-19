@@ -1641,6 +1641,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("alleyroll"),
     },
+    outpost: {
+      goal: "Hold the outpost through every wave.",
+      how: [
+        { action: "Tap a socket,", detail: "then a tower in the tray: Bolt (quick, long range), Frost (slows) or Mortar (splash, cracks armour, can’t hit flyers)." },
+        { action: "Tap a glowing tower", detail: "to fire its special when its ring is full: Chain, Freeze or Barrage." },
+        { action: "Hold a tower", detail: "from wave 2 to pick one of its two upgrade paths; it’s for good." },
+        { action: "Send early", detail: "calls the next wave now for 20 coins; waves sent early and held score.", helpOnly: true },
+        { action: "The wave strip", detail: "shows what’s coming two waves ahead.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is six waves of grunts and runners; Normal eight with armoured; Hard ten with flyers and a second gate; Expert twelve, shielded orbs, faster waves and a fork.", helpOnly: true },
+        { action: "The same waves", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("outpost"),
+    },
     pyramid: {
       goal: "Clear the pyramid in pairs that add to 13.",
       how: [

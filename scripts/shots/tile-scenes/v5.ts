@@ -197,6 +197,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   swing: { top: 4, zoom: 1 },
   tilt: { top: 4, zoom: 1 },
   balltrack: { top: 4, zoom: 1 },
+  outpost: { top: 4, zoom: 1 },
 };
 
 export function liftOf(type: string): Lift {

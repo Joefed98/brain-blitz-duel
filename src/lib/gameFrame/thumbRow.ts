@@ -48,6 +48,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   hover: "none",
   iceslide: "buttons",
   inkbridge: "buttons",
+  outpost: "buttons",
   kakuro: "buttons",
   laser: "buttons",
   letterwheel: "buttons",

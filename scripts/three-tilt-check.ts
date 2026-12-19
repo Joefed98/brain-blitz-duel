@@ -15,7 +15,7 @@
  *  3. Observe only (rule 1): recorded runs (the Normal deal's witnesses and each level's) replay through the server with
  *     the real 3D view drawing every state (on a host with no renderer): the state is byte-identical before and after
  *     every draw, and the score, final tick, checkpoints and flag equal replayTiltRun's.
- *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy and Pull! have views, the light modules
+ *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Outpost have views, the light modules
  *     (gate, view, projection, rig, layout, the stage hook) never import three.js, three.js is imported only under
  *     src/lib/three/, and the stage asks for Tilt's view only on today's stamp.
  *
@@ -381,7 +381,7 @@ function fakeHost(): ThreeHost {
     pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
-  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");
+  if (views.join(" ") === "tilt bomb gravity clayshoot outpost") pass("switch: five registered views, in order");
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));
