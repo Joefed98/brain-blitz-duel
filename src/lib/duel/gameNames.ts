@@ -97,6 +97,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   roundtrip: "Round Trip",
   truecolours: "True Colours",
   codebreaker: "Codebreaker",
+  blueprint: "Blueprint",
   skyline: "High Rise",
   slice: "Slice",
   tiles: "Gradient",

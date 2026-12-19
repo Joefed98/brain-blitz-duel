@@ -380,3 +380,13 @@ code), on the puzzle scoring standard: 150 + speed 30 + tries 20; unfinished up 
 how early. The code is server-only; the phone sends its tries (`cb1:` log) and the server marks them. 3D board on
 `src/lib/three` with a 2D fallback. Rules, levels, the par proof and the mockup differences: `docs/codebreaker-dec-2026.md`;
 check `scripts/codebreaker-check.ts`. The name is also a Cryptogrid challenge's title (`codeword.speed`), left as it is.
+
+## Blueprint, a new Pattern puzzle (18 Dec 2026, `blueprintRev` 1)
+
+Built to the signed round-3 mockup (#752). Build a stack of cubes whose front, side and top shadows match the goal's
+(Expert shows the front and the side only). Four levels (3×3 up to 2 high, live shadows; 4×4 up to 3 and 4, shadows on
+Check, one lamp; 5×5 up to 5, two views), on the puzzle scoring standard: 150 + speed 30 + cubes 20 (full at par, the
+exact fewest cubes); a missed Check from Normal up costs 5, never below 150; unfinished up to 120 by the share of the
+shadows' squares + 10 for how early. Graded on the shadows, never on one stack. 3D build on `src/lib/three` with a 2D
+fallback. Rules, levels, the par proof and the mockup differences: `docs/blueprint-dec-2026.md`; check
+`scripts/blueprint-check.ts`.

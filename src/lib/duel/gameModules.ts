@@ -131,4 +131,5 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   truecolours: () => import("@/puzzles/trueColours").then((m) => m.trueColoursPuzzle),
   landing: () => import("@/puzzles/landing").then((m) => m.landingPuzzle),
   codebreaker: () => import("@/puzzles/codebreaker").then((m) => m.codebreakerPuzzle),
+  blueprint: () => import("@/puzzles/blueprint").then((m) => m.blueprintPuzzle),
 };

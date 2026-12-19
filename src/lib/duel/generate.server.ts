@@ -178,6 +178,7 @@ import { generateRoundTrip } from "./roundTrip.server";
 import { generateTrueColours } from "./trueColours.server";
 import { generateLanding } from "./landing.server";
 import { generateCodebreaker } from "./codebreaker.server";
+import { generateBlueprint } from "./blueprint.server";
 import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS, checkoutLevelsPinned, kakuroLevelsPinned, type CheckoutLevelSettings, type KakuroLevelSettings } from "./numberLevels";
 import { randomBelow } from "./random";
 import { generateNightshift } from "./nightshiftDeal.server";
@@ -560,6 +561,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "landing") return generateLanding(gameSeed(type, context), context.level ?? "normal");
   // Codebreaker (Dec 2026, codebreakerRev 1, born on the standard): the code from the room seed (salted by type) at the level.
   if (type === "codebreaker") return generateCodebreaker(gameSeed(type, context), context.level ?? null);
+  // Blueprint (Dec 2026, blueprintRev 1, born on the standard): the target stack from the room seed (salted by type) at the level.
+  if (type === "blueprint") return generateBlueprint(gameSeed(type, context), context.level ?? null);
   // Exact's levels (targetLevels.server.ts, 15 Nov 2026): Normal is today's deal below.
   if (type === "target" && context.level) {
     // D2 (22 Nov 2026): Hard and Expert are targets in a row (targetRounds.ts); Expert's last target still comes from its

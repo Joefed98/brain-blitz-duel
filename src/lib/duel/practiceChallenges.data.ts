@@ -363,6 +363,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // "Codebreaker" challenge above (codeword.speed); that title is left as it is (Joe, 18 Dec 2026), noted in the PR.
   ch("codebreaker", "Lock picked", "Crack the code.", "C", "finish", false, all(FIN)),
   ch("codebreaker", "By the book", "Crack the code in 5 tries or fewer.", "C", "clean", false, all(FIN, f("crackedOn", "lte", 5))),
+  // Blueprint (blueprint): 150 + speed 30 + cubes 20 (full at par).
+  ch("blueprint", "Drafted", "Match all the shadows.", "C", "finish", false, all(FIN)),
+  ch("blueprint", "Not a cube spare", "Match the shadows with par cubes.", "C", "clean", false, all(FIN, f("cubes", "lte", "@par"))),
 
   /* ================================================================ Action */
   // Iron Wall (bastion): armour 110 + weak spots 30 + fast reloads 20 + drones 30 + base intact 10. bastionRev 5 (D5's

@@ -23,6 +23,7 @@ export const GAME_IDENTITY_DATA = {
   trio: { finish: "Every card lights gold, a thread through the last trio", finishGap: null, has: "lock veil, found-card gold", feel: null, overcharge: "no", note: null },
   snap: { finish: "The deck lights up, every caught match gold, the average beneath", finishGap: null, has: "rule sweep, frozen missed card", feel: null, overcharge: "no", note: null },
   codebreaker: { finish: "The padlock springs, the lid swings up, the row lights gold", finishGap: null, has: "gold beads and rings pop in one at a time", feel: null, overcharge: "no", note: null },
+  blueprint: { finish: "The stack turns to polished gold under a warm light", finishGap: null, has: "each cube drops onto its column", feel: null, overcharge: "no", note: null },
   reaction: { finish: "Kit win", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   numhunt: { finish: "Discs pop in order", finishGap: null, has: "feel pilot", feel: "pilot", overcharge: "no", note: null },
   truecolours: { finish: "The card turns to gold foil and every object lights in its true colour", finishGap: null, has: "the streak meter pays ×2 and ×3; a slip cracks the token", feel: null, overcharge: "no", note: null },

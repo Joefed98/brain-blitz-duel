@@ -72,6 +72,8 @@ const BOTH = new Set([
   "kakuro",
   // Codebreaker (Dec 2026): the player's own rows over the code.
   "codebreaker",
+  // Blueprint (Dec 2026): the par stack under the player's shadows.
+  "blueprint",
   "letterwheel",
   "maze",
   "measure",

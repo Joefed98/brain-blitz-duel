@@ -1,5 +1,6 @@
 import { puzzleLevel } from "@/lib/levels/levels";
 import { decodeCodebreakerLog, replayCodebreaker } from "./codebreaker";
+import { decodeBlueprintLog, replayBlueprint } from "./blueprint";
 import { equationVerdict } from "./operatorGaps";
 import { buildArcadeReveal } from "@/lib/arcade/reveal";
 import { pairCardsOf, pairsOf, tallyTrays } from "./attentionLevels";
@@ -3215,6 +3216,22 @@ function gradeUnderRev(
       errors = r.stumbles + r.mistimed;
       extraDetail = { standard: 1, parts: g.parts, ...sprintFacts(puzzle, g) };
       storedMs = r.raceMs !== null ? Math.max(0, timeLimitMs - (puzzle.goMs + r.raceMs)) : 0;
+      break;
+    }
+    case "blueprint": {
+      // Blueprint (Dec 2026, blueprintRev 1), born on the scoring standard: the move log replayed (replayBlueprint), cut
+      // at the receipt. The standard's grader (standard/blueprint.server.ts) scores these facts; the score here is its
+      // fallback only (the best share of the shadows' squares, of 130).
+      const latest = latestTapMs(timeLimitMs, receivedMsRemaining);
+      const { events, diag } = decodeBlueprintLog(answer, puzzle, latest);
+      const r = replayBlueprint(puzzle, events);
+      const cubes = r.heights.reduce((a, b) => a + b, 0);
+      isCorrect = r.finished;
+      correctCount = r.finished ? puzzle.views : 0;
+      errors = r.missed;
+      score = r.finished ? 150 : Math.round(130 * r.bestShare);
+      storedMs = r.finished && r.finishMs !== null ? clamp(timeLimitMs - r.finishMs, 0, timeLimitMs) : 0;
+      extraDetail = { matched: r.finished, cubes, par: puzzle.par, checks: r.checks.length, missed: r.missed, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped } };
       break;
     }
     case "codebreaker": {

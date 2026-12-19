@@ -16,6 +16,7 @@ import { CUPS_STANDARD_GAMES } from "./cups.server";
 import { SPRINT_STANDARD_GAMES } from "./sprint.server";
 import { BALLTRACK_STANDARD_GAMES } from "./ballTrack.server";
 import { CODEBREAKER_STANDARD_GAMES } from "./codebreaker.server";
+import { BLUEPRINT_STANDARD_GAMES } from "./blueprint.server";
 
 export const STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   ...WORD_STANDARD_GAMES,
@@ -28,4 +29,5 @@ export const STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   ...SPRINT_STANDARD_GAMES,
   ...BALLTRACK_STANDARD_GAMES,
   ...CODEBREAKER_STANDARD_GAMES,
+  ...BLUEPRINT_STANDARD_GAMES,
 };

@@ -100,6 +100,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   truecolours: 200,
   // Codebreaker (Dec 2026, codebreakerRev 1), born on the scoring standard.
   codebreaker: 200,
+  // Blueprint (Dec 2026, blueprintRev 1), born on the scoring standard.
+  blueprint: 200,
   tents: 200,
   // Crowns (id queens) and Common Ground (17 Dec 2026), born on 200.
   queens: 200,

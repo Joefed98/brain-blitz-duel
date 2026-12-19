@@ -144,6 +144,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   truecolours: ["answers"],
   // Codebreaker (Dec 2026): the code; live checks return only the marks (moves.server.ts).
   codebreaker: ["code"],
+  // Blueprint (Dec 2026): one par stack, for the reveal (the shadows are the clue and stay public).
+  blueprint: ["stack"],
   lightup: ["solution"],
   // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
   // start (secretKeysOf).

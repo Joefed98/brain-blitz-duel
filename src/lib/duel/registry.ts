@@ -123,6 +123,7 @@ import { roundTripPuzzle } from "@/puzzles/roundTrip";
 import { trueColoursPuzzle } from "@/puzzles/trueColours";
 import { landingPuzzle } from "@/puzzles/landing";
 import { codebreakerPuzzle } from "@/puzzles/codebreaker";
+import { blueprintPuzzle } from "@/puzzles/blueprint";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -291,6 +292,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   landing: landingPuzzle,
   // Codebreaker (Logic, Dec 2026), born on the scoring standard (codebreakerRev 1).
   codebreaker: codebreakerPuzzle,
+  // Blueprint (Pattern, Dec 2026), born on the scoring standard (blueprintRev 1).
+  blueprint: blueprintPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

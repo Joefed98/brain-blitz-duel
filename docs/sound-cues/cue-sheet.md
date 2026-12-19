@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 95 | 0 | 1145 | 1240 |
-| music | 8 | 0 | 126 | 134 |
-| success sting | 193 | 0 | 111 | 304 |
-| fail sting | 11 | 0 | 90 | 101 |
-| UI tap | 7 | 0 | 66 | 73 |
+| game event | 99 | 0 | 1145 | 1244 |
+| music | 8 | 0 | 127 | 135 |
+| success sting | 195 | 0 | 111 | 306 |
+| fail sting | 12 | 0 | 90 | 102 |
+| UI tap | 8 | 0 | 66 | 74 |
 | ambience | 0 | 1 | 25 | 26 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 192 | 192 |
-| **all** | 314 | 1 | 1820 | 2135 |
+| **all** | 322 | 1 | 1821 | 2144 |
 
 ## Silent and placeholder cues
 
@@ -348,6 +348,19 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `cups.wrong` | Three Cups: a round's result: a wrong or missed pick, the right cup lifts [three-cups.md] |  | 5–40 (per move) | silent | none | 300 | fail sting | `cups.wrong` |
 | `cups.win` | Three Cups: the finish on the board: every cup lights in turn [three-cups.md] |  | 5–40 (per move) | silent | none | 1500 | game event | `cups.win` |
 | `cups.loss` | Three Cups: the finish on the board: your cup lifts empty, then the right one [three-cups.md] |  | 5–40 (per move) | silent | none | 900 | game event | `cups.loss` |
+
+### Blueprint
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `blueprint.drop` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 140 | game event | `blueprint.drop` |
+| `blueprint.lift` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 120 | UI tap | `blueprint.lift` |
+| `blueprint.check` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 160 | game event | `blueprint.check` |
+| `blueprint.miss` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 400 | fail sting | `blueprint.miss` |
+| `blueprint.lamp` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 500 | game event | `blueprint.lamp` |
+| `blueprint.match` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `blueprint.match` |
+| `blueprint.signature` | Blueprint: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `blueprint.signature` |
+| `blueprint.finish` | Blueprint: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blueprint.finish` |
 
 ### Chroma Lines
 
@@ -998,6 +1011,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Mixed Signals | attention | practice only | music_attention_3 (shared) | `music_attention_stroop` |
 | Tally | attention | practice only | music_attention_1 (shared) | `music_attention_countup` |
 | Three Cups | attention | yes | music_attention_1 (shared) | `music_attention_cups` |
+| Blueprint | pattern | yes | music_pattern_1 (shared) | `music_pattern_blueprint` |
 | Chroma Lines | pattern | yes | music_logic_2 (shared) | `music_pattern_flow` |
 | Gradient | pattern | practice only | music_pattern_1 (shared) | `music_pattern_tiles` |
 | Gridlock | pattern | yes | music_pattern_2 (shared) | `music_pattern_unblock` |
@@ -1990,6 +2004,12 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `music.cups` | Three Cups round bed: music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_cups` |
+
+### Blueprint
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.blueprint` | Blueprint round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_blueprint` |
 
 ### Chroma Lines
 
@@ -3765,7 +3785,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_attention_1` | music | `music.commonground`, `music.spotdiff`, `music.landing`, `music.countup`, `music.cups` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
-| `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.trio`, `music.rings` | loop |
+| `music_pattern_1` | music | `music.blueprint`, `music.tiles`, `music.blockparty`, `music.trio`, `music.rings` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
 | `music_logic_1` | music | `music.balltrack`, `music.sudoku`, `music.codebreaker`, `music.queens`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.roundtrip`, `music.shikaku`, `music.tents` | loop |

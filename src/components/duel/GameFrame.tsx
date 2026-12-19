@@ -47,6 +47,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   snap: "Tap when the new card matches",
   trio: "Find three cards that make a trio",
   codebreaker: "Crack the code before tries run out",
+  blueprint: "Stack cubes to cast every shadow",
   lightup: "Light every white square",
   wordsearch: "Find the hidden words",
   strikeout: "Reveal five long words",
