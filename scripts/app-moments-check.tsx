@@ -215,8 +215,10 @@ const { setBatterySaver } = await import("../src/lib/battery");
   const reveal = read("src/components/duel/AnswerReveal.tsx");
   const band = reveal.slice(reveal.indexOf("data-reveal-band={bandMode}"), reveal.indexOf("stage={"));
   check(/export const SHORT_REVEAL_QUERY = "\(max-height: 720px\)";/.test(reveal), "short reveals are the 720 px-tall class and below");
-  check(/<div data-reveal-band-side=""[\s\S]*?\{revealLines\}[\s\S]*?<RevealPayoff /.test(band), "the score line, the best and practice's stars sit in the band's column");
-  check((reveal.match(/<RevealPayoff /g) ?? []).length === 2 && /aboveScore=\{payoff\}/.test(reveal), "the stars' own row is left only to the arcade reveal");
+  // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the score line sits in the strip at the top and practice's
+  // best in the head's note; a star this run earned is the note's "Star earned" (with the star icon), not a row of its own.
+  check(/<ScoreStrip[\s\S]*?\n\s*line=\{/.test(reveal) && /<RevealHead[\s\S]*?data-reveal-best=""[\s\S]*?\{milestone\}/.test(reveal), "the score line sits in the strip and practice's best in the head's note");
+  check(/personalBest\s*\?\s*"New best"\s*:\s*starLine\s*\?\s*"Star earned"\s*:\s*best === null\s*\?\s*"First go"\s*:\s*`Best \$\{best\}`/.test(reveal) && /\{personalBest \|\| starLine \? <Icon name="star" size=\{18\} \/> : null\}/.test(reveal), "practice's note says New best, Star earned (with the star), First go or the best, in that order");
   const css = read("src/polish-layout/reveal-screen.css");
   check(/\.reveal-band \.fx-star \{\s*width: 18px;\s*height: 18px;/.test(css), "the band's stars are the small ones");
 }

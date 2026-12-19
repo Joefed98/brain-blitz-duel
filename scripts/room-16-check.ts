@@ -508,6 +508,11 @@ if (BROWSER) {
               return {
                 summary: summary?.getAttribute("data-reveal-summary") ?? null,
                 summaryText: summary?.textContent ?? "",
+                // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the folded line is the strip's line, its tap
+                // the strip's Breakdown button.
+                stripText: document.querySelector("[data-reveal-strip]")?.textContent ?? "",
+                lineText: document.querySelector("[data-reveal-strip] .reveal-strip-line-text")?.textContent ?? "",
+                summaryLabel: summary?.getAttribute("aria-label") ?? "",
                 summaryH: summary?.getBoundingClientRect().height ?? 0,
                 tilesShown: !!tiles && tiles.getBoundingClientRect().height > 0,
                 scrolls: column ? column.scrollHeight > column.clientHeight + 1 : true,
@@ -520,7 +525,9 @@ if (BROWSER) {
             // with a clear "See breakdown" under it.
             // Changed with Joe's request, 5 Dec 2026 (#626 review: "Core" is SCORE_JARGON): the fixture's "Core" line reads with
             // the game's own first part name (Gemstone: "Gems cleared"), and no jargon word anywhere on the bar.
-            check(folded.summaryText.startsWith("Gems cleared 112 of 150") && folded.summaryText.endsWith("See breakdown") && !/\bcore\b/i.test(folded.summaryText), `${where}: the folded line reads ${JSON.stringify(folded.summaryText)} (want the fixture's first line under the game's part name, then "See breakdown")`);
+            // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the line sits in the score strip and the tap beside it
+            // reads "Breakdown" (named "See breakdown" to screen readers).
+            check(folded.lineText.startsWith("Gems cleared 112 of 150") && folded.summaryText.trim() === "Breakdown" && folded.summaryLabel === "See breakdown" && !/\bcore\b/i.test(folded.stripText), `${where}: the strip's line reads ${JSON.stringify(folded.lineText)} beside ${JSON.stringify(folded.summaryText)} (${folded.summaryLabel}) (want the fixture's first line under the game's part name, then "Breakdown", named "See breakdown")`);
             check(folded.summaryH >= 44, `${where}: the breakdown's tap target is ${folded.summaryH}px tall`);
             check(!folded.tilesShown, `${where}: the parts card shows before the breakdown is opened`);
             check(!folded.scrolls, `${where}: the folded reveal scrolls (${folded.heights})`);

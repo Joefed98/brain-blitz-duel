@@ -115,7 +115,8 @@ export function ScoreBug({
       {overchargeLine(overcharge.msLeft)}
     </span>
   ) : null;
-  const ocAttr = overcharge.active ? "" : undefined;
+  // Hybrid A (Dec 2026): the phone header stays the same through Overcharge (no attribute, no glow); the panel keeps both.
+  const ocAttr = overcharge.active && place === "panel" ? "" : undefined;
   // The live run score: a gold number and its line (and, in arcade Practice, your best as a tick on it).
   if (face?.live) {
     return (
@@ -132,6 +133,17 @@ export function ScoreBug({
   if (!line) {
     return (
       <div data-frame-score data-score-bug data-score-empty={sub ? undefined : ""} data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
+        {sub}
+        {extra}
+      </div>
+    );
+  }
+  // Hybrid A's practice best in the header: "Best" small and quiet before the gold number (the signed mockup).
+  if (line.source === "best" && place === "header" && value !== null) {
+    return (
+      <div data-frame-score data-score-bug data-score-source="best" data-score-place={place} className="game-frame-score">
+        <span className="game-frame-score-best-label">Best</span>
+        <span className="game-frame-score-value jz-score-m">{value}</span>
         {sub}
         {extra}
       </div>

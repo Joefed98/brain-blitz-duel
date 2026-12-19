@@ -966,6 +966,15 @@
   line-height: 20px;
   color: var(--jz-text-2);
 }
+/* Hybrid A (Dec 2026): the setting now names the side panel; one quiet line says what phones show. */
+.st-timer-note {
+  margin: 0;
+  font-family: var(--jz-font);
+  font-size: 13px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 18px;
+  color: var(--jz-text-3);
+}
 
 /* ------------------------------------------------------------------ 2d. phones: no dead band (pass 3, 15 Nov 2026)
  * A tall phone's puzzle used to centre its board between the goal line and the controls, so the spare height split

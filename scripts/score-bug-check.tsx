@@ -129,7 +129,8 @@ const flipRoom = draw({ type: "flip", arcade: true, label: "Round 2 of 6" }, { v
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
 check(/data-score-empty/.test(flipRoom) && !/2nd of 6|game-frame-score-line|game-frame-score-value/.test(flipRoom), "markup: a game whose HUD shows the score shows nothing in a room (the strip carries the place), no number and no line");
 const flipPractice = draw({ type: "flip", arcade: true, label: "Practice" }, { label: "Best", value: 132 });
-check(/data-score-source="best"/.test(flipPractice) && /\|Best 132\|/.test(text(flipPractice)) && !/game-frame-score-line|game-frame-score-value/.test(flipPractice), "markup: a game whose HUD shows the score shows Best 132 in quiet text, no line");
+// Changed for Joe's review of #760 (18 Dec 2026, Hybrid A): "Best" small and quiet, then the best in the gold score face.
+check(/data-score-source="best"/.test(flipPractice) && /\|Best\|132\|/.test(text(flipPractice)) && /class="game-frame-score-best-label">Best</.test(flipPractice) && /class="game-frame-score-value jz-score-m">132</.test(flipPractice) && !/game-frame-score-line/.test(flipPractice), "markup: a game whose HUD shows the score shows \"Best\" in quiet text, then 132 in the gold score face, no line");
 const puzzleRoom = draw({ type: "equation", arcade: false, label: "Round 2 of 6" }, { value: 233, note: "1st of 2" });
 check(/data-score-source="place"/.test(puzzleRoom) && /\|1st of 2\|/.test(text(puzzleRoom)) && !/game-frame-score-line/.test(puzzleRoom), "markup: a puzzle in a room shows the place in quiet text");
 const puzzleDaily = draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233, note: "4th of 20" });
@@ -181,8 +182,8 @@ check(/\.game-frame-score-context\s*\{[^}]*color:\s*var\(--jz-text-2\)/.test(css
 check(!/game-frame-titles::before/.test(cssRules) && !/height:\s*26px/.test(cssRules), "the tall left-edge category stripe is gone from the score bug's css");
 {
   const hl = read("src/components/frame/header-line.css");
-  const rule = hl.match(/\.game-frame-cat-line\s*\{([^}]*)\}/)?.[1] ?? "";
-  check(/width:\s*2px/.test(rule) && /height:\s*14px/.test(rule) && /background:\s*var\(--category-accent\)/.test(rule) && /margin-right:\s*-2px/.test(rule), "the category colour is a 2 x 14 px line in --category-accent, 4 px before the motif (6 px flex gap less 2)");
+  // Changed for Joe's review of #760 (18 Dec 2026, Hybrid A): the name stands alone; no category line beside it.
+  check(!/\.game-frame-cat-line\s*\{/.test(hl) && !/data-frame-cat-line/.test(read("src/components/frame/FrameLabel.tsx")), "no category line beside the name in the header (the signed header draws none)");
   check(!/game-frame-left(\[[^\]]*\])?::before/.test(hl), "no tall stripe at the header's left edge");
 }
 check(/jz-score-m/.test(bug) && /var\(--jz-size-title\)/.test(cssRules) && /var\(--jz-width-score\)/.test(cssRules), "the number is on the Title score role");
