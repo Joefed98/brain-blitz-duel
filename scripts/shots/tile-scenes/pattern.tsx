@@ -15,7 +15,9 @@ import { FlowBoard } from "@/puzzles/flow";
 import { LaserBoard } from "@/puzzles/laser";
 import { PipesBoard } from "@/puzzles/pipes";
 
-import { Scaled, TILE, domScene, type SceneSet } from "./scene";
+import { blueprintSpec, drawBlueprintBuild, type BpLayout } from "@/puzzles/blueprintScene";
+
+import { Scaled, TILE, canvasScene, domScene, type SceneSet } from "./scene";
 
 /** A square box of `size` px at (x, y) for boards that fill their parent. */
 function Box({ x, y, size, attrs, children }: { x: number; y: number; size: number; attrs?: Record<string, string>; children: ReactNode }) {
@@ -161,4 +163,9 @@ export const PATTERN_SCENES: SceneSet = {
       <RingsDeck segments={RING_SEGMENTS} offsets={[0, 0, 0, 0, 0]} size={TILE + 20} />
     </Scaled>
   )),
+  // Blueprint: a small stack of ice-white cubes on the navy plate and walnut block (the build's own 2D painter).
+  blueprint: canvasScene((c) => {
+    const X = { bw: TILE, bh: TILE, n: 3, hm: 2, e: 15, ox: TILE / 2, oy: 38 } as BpLayout;
+    drawBlueprintBuild(c, blueprintSpec(X, { heights: [2, 1, 0, 1, 2, 0, 0, 1, 1], light: "play" }), 1, false);
+  }),
 };

@@ -50,6 +50,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   inkbridge: "buttons",
   kakuro: "buttons",
   codebreaker: "buttons",
+  blueprint: "buttons",
   laser: "buttons",
   letterwheel: "buttons",
   lightup: "buttons",

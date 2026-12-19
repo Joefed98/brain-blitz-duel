@@ -33,6 +33,7 @@ import { PATTERN_LEVELS } from "./pattern";
 const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
 import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
+import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
 import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
@@ -420,6 +421,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...CODEBREAKER_LEVELS.easy }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
       hard: { settings: { ...CODEBREAKER_LEVELS.hard }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
       expert: { settings: { ...CODEBREAKER_LEVELS.expert }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
+    },
+  },
+  // Blueprint (Dec 2026, blueprintRev 1; plain data in blueprintLevels.ts). Levers: the base, the tallest, the views shown,
+  // live matching and the lamp, the clock. Graded on the shadows, so every matching stack is an answer; the par (the fewest
+  // cubes) is exact and proved against a brute force (blueprint-check).
+  blueprint: {
+    levels: {
+      easy: { settings: { ...BLUEPRINT_LEVELS.easy }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
+      hard: { settings: { ...BLUEPRINT_LEVELS.hard }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
+      expert: { settings: { ...BLUEPRINT_LEVELS.expert }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
     },
   },
   kakuro: {

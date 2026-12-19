@@ -113,6 +113,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   kakuro: ["solution"],
   // Codebreaker (Dec 2026): the code; live checks return only the marks (moves.server.ts).
   codebreaker: ["code"],
+  // Blueprint (Dec 2026): one par stack, for the reveal (the shadows are the clue and stay public).
+  blueprint: ["stack"],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

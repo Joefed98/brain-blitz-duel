@@ -926,6 +926,15 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.fill();
     }
   }, { fade: 0.35 }),
+  // Blueprint: the deep-blue drafting sheet with its fine grid (blueprintScene.ts's colours).
+  blueprint: pz("pattern", (c) => {
+    vgrad(c, [[0, "#163a8a"], [1, "#06123a"]]);
+    c.fillStyle = "rgba(150,190,255,0.10)";
+    for (let v = 6; v < T; v += 12) {
+      c.fillRect(v, 0, 1, T);
+      c.fillRect(0, v, T, 1);
+    }
+  }, { fade: 0.2 }),
   // Codebreaker: the brass ledger in its walnut case (codebreakerScene.ts's colours), the hot spot kept soft.
   codebreaker: pz("logic", (c) => {
     vgrad(c, [[0, "#cfa65a"], [0.55, "#b68a3e"], [1, "#8a6526"]]);
