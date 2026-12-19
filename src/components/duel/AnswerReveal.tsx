@@ -87,6 +87,7 @@ import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
 import { prefersReducedMotion } from "@/lib/motion";
 import { batterySaverOn } from "@/lib/battery";
+import { HeroLane } from "./HeroLane";
 
 interface AnswerRevealProps {
   round: number;
@@ -1286,7 +1287,7 @@ function LiveAnswerReveal({
         score={myScore}
         shown={stripSeq.plan ? stripSeq.value : myScore}
         scoreRef={stripScoreRef}
-        hero={heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" /> : null}
+        hero={heroSpot ? <HeroLane /> : null}
         word={
           myScore === null ? null : topTier(myScore) ? (
             <TierReel score={myScore} value={stripSeq.value} rolling={!!stripSeq.plan && !stripSeq.landed} pulse={bandPulse} sound={false} data-reveal-word="tier" className="reveal-band-word reveal-band-tier" />

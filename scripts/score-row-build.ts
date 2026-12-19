@@ -21,6 +21,14 @@ export const DATA_FILE = "src/components/moments/scoreRowParts.data.ts";
 const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   // Vertigo (Dec 2026): Pace is its speed part (the parser reads only "Speed" as one).
   "vertigo:Pace": { kind: "speed" },
+  // Shorter chip names (19 Dec 2026, Joe: "shorten the score-part labels so the chips fit on one line"; each is the label's own
+  // first word, the chip only), so each game's four chips fit a 230 px row (moments-intro-check).
+  "alleyroll:Called cups": { short: "Called" },
+  "alleyroll:Bank shots": { short: "Bank" },
+  "circuit:Sparks kept": { short: "Sparks" },
+  "chargebank:Clutch banks": { short: "Clutch" },
+  "storm:Gold cells": { short: "Gold" },
+  "storm:Close calls": { short: "Close" },
 };
 
 export function buildRow(type: string): RowEntry {

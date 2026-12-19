@@ -126,7 +126,8 @@ export function rcLayout(w: number, h: number, sys: number): RcLayout {
   let tank: RcLayout["tank"] = null;
   let gen: RcLayout["gen"] = null;
   if (more) {
-    const r = Math.min(coreH * 0.37, (cx - ring - 22) / 2 - 2);
+    // Never below 0: on a canvas narrower than about 190 px (a layout in flight) the sum goes negative and ctx.arc throws.
+    const r = Math.max(0, Math.min(coreH * 0.37, (cx - ring - 22) / 2 - 2));
     turb = { cx: 12 + r * 1.14 + 4, cy: cy - 7, r };
     pipeL = turb.cx + r * 1.1;
     if (sys >= 5) {
@@ -134,7 +135,7 @@ export function rcLayout(w: number, h: number, sys: number): RcLayout {
       tank = { cx: cx + ring + 26, y0: cy - th / 2 - 7, w: 26, h: th };
     }
     if (sys >= 6) {
-      const gr = Math.min(coreH * 0.3, (w - 12 - (cx + ring + 44)) / 2 - 6);
+      const gr = Math.max(0, Math.min(coreH * 0.3, (w - 12 - (cx + ring + 44)) / 2 - 6));
       gen = { cx: w - 12 - gr * 1.16 - 2, cy: cy - 7, r: gr };
       pipeR = gen.cx - gr * 1.1;
     }

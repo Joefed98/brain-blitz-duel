@@ -2955,4 +2955,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   codebreaker: { goal: "Crack the hidden colour code.", how: "Fill a row from the tray, then Check." },
   blueprint: { goal: "Stack cubes to cast every shadow.", how: "Tap a column to add a cube, then Check." },
   untangle: { goal: "Drag the beads until no threads cross.", how: "Drag a bead; its threads follow." },
+  // 19 Dec 2026 (new-games batch): the two longest intro texts, which took the demo box under its 47 % of the screen
+  // (moments-intro-check); the full goal and every how line stay in the "?" help and on the game's page.
+  alleyroll: { goal: "Roll nine balls up the lane into the cups.", how: "Swipe up; a curve adds spin." },
+  circuit: { goal: "Keep the pulse in fresh wire for 75 seconds.", how: "Tap a tile to turn it." },
 };

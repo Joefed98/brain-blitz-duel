@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { useLayoutMode } from "@/lib/layoutMode";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import { TD_CHECKPOINT_INTERVAL, TD_INPUT, TD_SLIDER_LEVEL, TD_SLIDER_STEPS, touchdownCheckpoint, touchdownGameFor, type TouchdownState } from "@/lib/arcade/touchdown";
 import { drawTouchdown, TOUCHDOWN_BG, TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownFinishWords, touchdownPlayGame, touchdownScene } from "@/lib/arcade/touchdown.renderer";
@@ -277,6 +278,9 @@ const LEAN_KEYS: Record<string, number> = { ArrowLeft: -1, a: -1, A: -1, ArrowRi
 const THRUST_KEYS = new Set([" ", "ArrowUp", "w", "W"]);
 
 function TouchdownStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  // The arena fills its slot on a phone or tablet (the signed mockup fills down to the controls); on the computer layout the world
+  // keeps its 390:448 shape (a width-limited column: the desktop rotor keeps the fixed world, as bottom.css says).
+  const fillsSlot = useLayoutMode() !== "desktop";
   const data = touchdownDealOf(puzzle);
   const level = data?.level ?? null;
   // The latest state, read by the control band (display only; the stage's own loop owns the run).
@@ -317,6 +321,7 @@ function TouchdownStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStage
       background={TOUCHDOWN_BG}
       fitWorld
       portraitFill
+      fillSlot={fillsSlot}
       renderAtCanvasSize
       scene={touchdownScene}
       sounds={touchdownSounds}

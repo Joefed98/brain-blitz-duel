@@ -9,6 +9,10 @@ import { useLayoutEffect, useRef } from "react";
  * keeps its size), but is the biggest clear box right of the arc that no word, pill or icon of the word column reaches into
  * (beside the stars, under a short last line). Where no box is 42 px tall and 48 px wide it is empty and no hero is
  * drawn (the whole hero or none, laneOf). It only writes the lane's own style, never React state, so it can't feed a render loop.
+ *
+ * On the score strip (#760's reveal, signed Dec 2026) the same fit runs over the strip's row: the number and the words are
+ * the marks, the lane stops where its own CSS `right` puts it (short of Breakdown), and its height is at most the CSS height
+ * (56 px). Where no 42 × 48 px box is clear of the number, the words and the buttons the lane is empty and no hero is drawn.
  */
 /** Main's lane height, and the least that still draws him at HERO_LANE_MIN_H (celebrationCanvas: (h - 4) / 1.25 >= 30). */
 const LANE_MAX_H = 64;
@@ -45,17 +49,22 @@ function blockers(side: Element): DOMRect[] {
   return out;
 }
 
-function fitLane(spot: HTMLElement, band: HTMLElement): void {
-  const side = band.querySelector(":scope > [data-reveal-band-side]");
+/** The part of the band that holds its words: the old band's column, or the strip's row. */
+const WORDS = ":scope > [data-reveal-band-side], :scope > .reveal-strip-row";
+
+function fitLane(spot: HTMLElement, band: HTMLElement, maxH: number, rightInset: number): void {
+  const side = band.querySelector(WORDS);
   if (!side) return;
   const box = band.getBoundingClientRect();
   const sideBox = side.getBoundingClientRect();
-  const marks = blockers(side);
+  // The lane's right edge is where its CSS puts it (the strip stops short of Breakdown): marks past it are not in its way.
+  const laneRight = box.right - rightInset;
+  const marks = blockers(side).filter((r) => r.left < laneRight - 0.5);
   // The biggest clear box in the band right of the arc: each left edge a mark's right (or the column's left), each
   // height a gap between the marks that reach past it. The tallest wins (capped at the lane's 64 px), then the widest.
   let best: { left: number; top: number; h: number; w: number } | null = null;
   for (const left of [sideBox.left, ...marks.map((r) => r.right + LANE_PAD)]) {
-    const w = box.right - left;
+    const w = laneRight - left;
     if (w < LANE_MIN_W) continue;
     const cover = marks
       .filter((r) => r.right + LANE_PAD > left + 0.5)
@@ -69,7 +78,7 @@ function fitLane(spot: HTMLElement, band: HTMLElement): void {
     }
     if (box.bottom > y) gaps.push([y, box.bottom]);
     for (const [a, b] of gaps) {
-      const h = Math.min(LANE_MAX_H, b - a);
+      const h = Math.min(maxH, b - a);
       if (h < LANE_MIN_H) continue;
       if (!best || h > best.h + 0.5 || (Math.abs(h - best.h) <= 0.5 && w > best.w)) best = { left, top: b - h, h, w };
     }
@@ -91,12 +100,16 @@ export function HeroLane() {
     const band = spot?.parentElement;
     if (!spot || !band) return;
     let frame = 0;
-    const fit = () => fitLane(spot, band);
+    // The lane's own CSS: the tallest it may be and how far short of the band's right edge it stops (the strip's Breakdown).
+    const css = getComputedStyle(spot);
+    const maxH = Math.min(LANE_MAX_H, parseFloat(css.height) || LANE_MAX_H);
+    const rightInset = parseFloat(css.right) || 0;
+    const fit = () => fitLane(spot, band, maxH, rightInset);
     const later = () => {
       if (!frame) frame = requestAnimationFrame(() => ((frame = 0), fit()));
     };
     fit();
-    const side = band.querySelector(":scope > [data-reveal-band-side]");
+    const side = band.querySelector(WORDS);
     const sizes = new ResizeObserver(later);
     sizes.observe(band);
     if (side) sizes.observe(side);

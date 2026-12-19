@@ -39,7 +39,6 @@ import { ctOracleInput } from "../../circuit-oracle";
 import { drawDivide, divideLayout, divideToScreen } from "@/lib/arcade/divide.renderer";
 import { divideGameFor, DIVIDE_INPUT, type DivideState } from "@/lib/arcade/divide";
 
-import { at, canvasScene, noText, type SceneSet } from "./scene";
 import { VG_RUN } from "@/lib/arcade/vertigo";
 import { drawVertigoWorld, vgStill } from "@/lib/arcade/vertigo.renderer";
 import { TILE, at, canvasScene, noText, type SceneSet } from "./scene";

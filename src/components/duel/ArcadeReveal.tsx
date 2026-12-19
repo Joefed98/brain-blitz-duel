@@ -47,6 +47,7 @@ import { poolFoulReasons, poolRunEvents } from "@/lib/arcade/poolRunEvents";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
+import { HeroLane } from "./HeroLane";
 
 /** One player in the room for the reveal chart. `reveal` and `score` are null until their result lands. */
 export interface RevealPlayer {
@@ -501,7 +502,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       shown={seq.plan ? (seq.value ?? 0) : countUp}
       scoreRef={scoreRef}
       className={celebration ? "arcade-score-celebrate" : undefined}
-      hero={<div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" />}
+      hero={<HeroLane />}
       word={
         myScore !== null ? (
           <TierReel
