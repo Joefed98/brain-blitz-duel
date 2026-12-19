@@ -42,6 +42,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   golfsol: [["Click", "play a column"], ["1–7", "play a column"], ["Space / S", "draw"]],
   muggins: [["Click", "pick a tile, then an end"], ["D", "draw"]],
   blockfall: [["← →", "move"], ["↑", "turn"], ["↓", "soft drop"], ["Space", "drop"]],
+  storm: [["Drag", "move your spark"], ["← → ↑ ↓", "move your spark"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
   downhill: [["← →", "lean"], ["↑ / Space", "pole push (on the beat)"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; swipe down to push"]],
   slipstream: [["Hold Space / ↑", "sprint"], ["← →", "change lane (cover an attack)"], ["W / S", "climb the banking / dive"], ["Mouse", "hold below to sprint, swipe to move"]],

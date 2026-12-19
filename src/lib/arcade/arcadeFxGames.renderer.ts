@@ -29,6 +29,7 @@ import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
+import { STORM_FX } from "./storm.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { px } from "./engine";
 
@@ -318,6 +319,8 @@ export const ARCADE_GAME_WORLDS = {
   downhill: "realworld",
   // Slipstream (Sports, Dec 2026): short-track cycling against scripted riders in a velodrome.
   slipstream: "realworld",
+  // The Storm (Joulz, 18 Dec 2026): until Joe sets a Joulz world, the dark night-sky world (its own art draws its juice words).
+  storm: "space",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -1991,6 +1994,7 @@ export const ARCADE_FX_SPECS = {
   alleyroll: ALLEYROLL_FX,
   downhill: DOWNHILL_FX,
   slipstream: SLIPSTREAM_FX,
+  storm: STORM_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

@@ -56,6 +56,10 @@ import {
   type InputRange,
 } from "@/lib/arcade/engine";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
+// The Storm (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
+import { stormGameFor, stormCheckpoint } from "@/lib/arcade/storm";
+import { encodeStormRun, replayStormRun } from "@/lib/duel/storm";
+import { STORM_DEALS } from "@/lib/duel/stormDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";
 import { binTossCheckpoint, binTossGame } from "@/lib/arcade/binToss";
 import { brkCheckpoint, breakerGame, breakerGameFor, BRK_REV } from "@/lib/arcade/breaker";
@@ -1476,6 +1480,11 @@ const GAMES: Game[] = [
   // Comebacks build 2 (18 Dec 2026): Home Run homerunRev 7 at Normal and Expert on its proved deal, appended last.
   { key: "homerun/v7", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(7, "normal"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 7, "normal"), seedFor: (n: number) => homerunDealSeedV7(n, "normal") },
   { key: "homerun/v7-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(7, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 7, "expert"), seedFor: (n: number) => homerunDealSeedV7(n, "expert") },
+  // The Storm (stormRev 1, Joulz, 18 Dec 2026): one entry per level, on the level's dealt seeds (appended at the end).
+  { key: "storm/easy", game: stormGameFor("easy"), checkpoint: stormCheckpoint, mode: "events", rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, "easy"), seedFor: (n: number) => STORM_DEALS.easy[n % STORM_DEALS.easy.length]! },
+  { key: "storm/normal", game: stormGameFor("normal"), checkpoint: stormCheckpoint, mode: "events", rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, "normal"), seedFor: (n: number) => STORM_DEALS.normal[n % STORM_DEALS.normal.length]! },
+  { key: "storm/hard", game: stormGameFor("hard"), checkpoint: stormCheckpoint, mode: "events", rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, "hard"), seedFor: (n: number) => STORM_DEALS.hard[n % STORM_DEALS.hard.length]! },
+  { key: "storm/expert", game: stormGameFor("expert"), checkpoint: stormCheckpoint, mode: "events", rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, "expert"), seedFor: (n: number) => STORM_DEALS.expert[n % STORM_DEALS.expert.length]! },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

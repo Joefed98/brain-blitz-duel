@@ -284,6 +284,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   downhill: { fill: "#FFD45C", outline: "#0A1220" },
   // Slipstream (Dec 2026): the HUD's gold on the dark velodrome.
   slipstream: { fill: "#FFE08A", outline: "#0A0F1C" },
+  // The Storm (Joulz, 18 Dec 2026): Joulz gold on black.
+  storm: { fill: "#F2C75C", outline: "#07070A" },
 };
 
 /**

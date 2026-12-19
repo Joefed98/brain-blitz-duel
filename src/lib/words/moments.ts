@@ -72,6 +72,7 @@ export const PERFECT_MOMENTS = {
   breaker: { name: "Fireball", kept: true },
   pinball: { name: "J-O-U-L-Z", kept: true },
   blockfall: { name: "Four lines", kept: false },
+  storm: { name: "Untouched", kept: true },
   rally: { name: "Spin return", kept: false },
   beat: { name: "Perfect", kept: true },
   snake: { name: "Warp", kept: false },

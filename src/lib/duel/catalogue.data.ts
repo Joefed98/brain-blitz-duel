@@ -119,4 +119,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   rummy: { name: "Rummy Rush", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Arrange your seven cards into sets and runs, then go out." },
   nightshift: { name: "Night Shift", category: "arcade", timeLimitMs: 108000, revealMs: 6000, revealHeading: "Your run", goal: "Sneak through three floors: grab each floor’s battery and reach its exit unseen." },
   sprint: { name: "Hundred Metres", category: "speed", timeLimitMs: 25000, revealHeading: "Your race", goal: "Run 100 metres over the hurdles as fast as you can." },
+  storm: { name: "The Storm", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Outlast the storm for 90 seconds." },
 };

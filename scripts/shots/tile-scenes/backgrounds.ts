@@ -592,6 +592,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     c.fillStyle = "rgba(255,255,255,0.12)";
     c.fillRect(51.5, 0, 1, T);
   }),
+  // The Storm (Joulz, 18 Dec 2026): the plain's black under a violet front.
+  storm: bg((c) => {
+    vgrad(c, [[0, "#1D1830"], [0.4, "#110E1D"], [1, "#07070A"]]);
+    cloud(c, T / 2, T * 0.62, 46, "#F2C75C", 0.1);
+  }, { fade: 0.15, spot: 0.3 }),
   // Moon Climb (ricoRev 3): the night over the temple, the large moon high in the shaft and the pagoda under it.
   ricochet: bg((c) => {
     vgrad(c, [[0, "#080B1E"], [0.5, "#141B3E"], [1, "#212650"]]);

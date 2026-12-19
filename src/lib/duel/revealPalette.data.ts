@@ -92,6 +92,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   sprint: ["#79421D", "#532D14", "#221208"],
   steady: ["#912C2C", "#631E1E", "#290C0C"],
   stopwatch: ["#79421D", "#532D14", "#221208"],
+  storm: ["#912C2C", "#631E1E", "#290C0C"],
   strikeout: ["#2B4E8F", "#1D3561", "#0C1628"],
   stroop: ["#7E356A", "#552448", "#230F1E"],
   sudoku: ["#145A4E", "#0D3D35", "#061916"],

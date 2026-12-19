@@ -580,6 +580,8 @@ const CALL_SITES: Record<string, Record<string, number>> = {
  * rounds' goal does (its own sound path, gameSounds' fk8Sound): success 16 → 17.
  */
 const FEEL = { success: 17, error: 3, impact: 24, tick: 5, go: 1, celebrate: 2 };
+// The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
+const FEEL = { success: 16, error: 3, impact: 26, tick: 5, go: 1, celebrate: 2 };
 const found: Record<string, Record<string, number>> = {};
 for (const file of files) {
   const rel = file.slice(SRC.length + 1);

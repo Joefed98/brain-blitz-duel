@@ -101,6 +101,7 @@ import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
 import { decodeDownhillRun, replayDownhillRun } from "./downhill";
 import { decodeSlipstreamRun, replaySlipstreamRun } from "./slipstream";
+import { decodeStormRun, replayStormRun } from "./storm";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1871,6 +1872,34 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeBlockfallRun(answer).events.length,
         claimedScore: decodeBlockfallRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // The Storm (stormRev 1, Joulz, 18 Dec 2026): the target log replayed on the stored seed at the stored level.
+    case "storm": {
+      const replayStart = performance.now();
+      const run = replayStormRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.outlasted;
+      correctCount = run.cells;
+      score = run.score;
+      extraDetail = {
+        stormRev: puzzle.stormRev,
+        survived: run.survived,
+        outlasted: run.outlasted,
+        hits: run.hits,
+        cells: run.cells,
+        closes: run.closes,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeStormRun(answer).events.length,
+        claimedScore: decodeStormRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

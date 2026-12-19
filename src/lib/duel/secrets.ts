@@ -128,6 +128,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   // Trio: the whole deck is public (the phone draws every card as it lands); the grade is the server's replay of the claim log.
   trio: [],
   sprint: [],
+  // The Storm (Joulz, Dec 2026): the seed is the whole deal; nothing private.
+  storm: [],
   lightup: ["solution"],
   // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
   // start (secretKeysOf).

@@ -89,6 +89,7 @@ import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { DH_FLAT_VX, type DownhillState } from "@/lib/arcade/downhill";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
+import { stormStage, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -2520,6 +2521,49 @@ export function blockfallSounds(): GameSounds<BfState> {
     stop() {
       prev = null;
       stopCueLoop("blockfall.heartbeat");
+    },
+  };
+}
+
+/**
+ * The Storm (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/storm.md): a threat's warning
+ * starting, a bolt, a lane pattern and a sweep striking, a closing ring closing, a close call, a gold cell, a hit (with a
+ * haptic), the storm rising, and the run's end (struck down or outlasted). Every slot is silent until it has a file; the
+ * library sound stands in.
+ */
+export function stormSounds(): GameSounds<StormState> {
+  let prev: StormState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("storm", state);
+      if (prev && state.tick > prev.tick && running) {
+        for (const th of state.plan.threats) {
+          if (th.t0 > prev.tick && th.t0 <= state.tick) sfx("storm.warn", "arc_retro_blip", 0.35, 0.8);
+          if (th.go > prev.tick && th.go <= state.tick) {
+            if (th.k === STORM_LANES) sfx("storm.lanes", "arc_retro_explode", 0.75);
+            else if (th.k === STORM_BOLT) sfx("storm.bolt", "arc_retro_hit", 0.6);
+            else if (th.k === STORM_CLOSE) sfx("storm.closingRing", "arc_retro_note", 0.55, 0.7);
+            else if (th.k === STORM_SWEEP) sfx("storm.sweep", "arc_retro_hit", 0.55, 0.8);
+          }
+        }
+        if (state.closes > prev.closes) sfx("storm.close", "arc_pickup", 0.7, 1.2);
+        if (state.cells > prev.cells) sfx("storm.cell", "arc_retro_coin", 0.75);
+        if (state.hits > prev.hits && state.ended !== 2) {
+          sfx("storm.hit", "arc_lose_life", 0.85);
+          feel("impact");
+        }
+        if (stormStage(state.tick) > stormStage(prev.tick)) sfx("storm.rise", "arc_retro_note", 0.6, 1.25);
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 2) {
+          sfx("storm.struck", "arc_retro_explode", 0.9);
+          feel("impact");
+        } else sfx("storm.outlasted", "arc_retro_pickup", 0.9);
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
     },
   };
 }

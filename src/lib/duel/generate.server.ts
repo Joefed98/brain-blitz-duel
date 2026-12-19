@@ -7,6 +7,7 @@
 import { generateDownhill } from "./downhill.server";
 import { generateSlipstream } from "./slipstream.server";
 import { generateAlleyRoll, generateCurling, generateMinigolf, generatePool } from "./sports.server";
+import { generateStorm } from "./storm.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -459,6 +460,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "downhill") return generateDownhill(gameSeed(type, context), context.level);
   // Slipstream (Sports, Dec 2026): a seed from the level's proved deal (slipstreamDeal.server.ts), each proved at 200.
   if (type === "slipstream") return generateSlipstream(gameSeed(type, context), context.level);
+  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): a seed from the level's proved deal, picked by the
+  // room seed (salted by type) in rooms and practice.
+  if (type === "storm") return generateStorm(gameSeed("storm", context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();
@@ -572,7 +576,7 @@ function dealKakuroLevel(seed: number, level: Level | undefined): PuzzleData {
 }
 
 /**
- * Brimful, Checkout, Ballpark, Fences, Fillomino, Bridges and Kakuro build from one seed: the room seed (salted by
+ * Brimful, Checkout, Ballpark, Fences, Fillomino, Bridges, Kakuro and The Storm build from one seed: the room seed (salted by
  * type) in rooms and practice, so a room's puzzle follows from its seed; a
  * fresh draw otherwise (fixed under withSeededRandom for intro examples).
  */
