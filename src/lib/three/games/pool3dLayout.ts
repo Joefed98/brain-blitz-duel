@@ -13,8 +13,9 @@
  * cushions' noses stand on the sim's cushion segments, the jaws on its jaws, the pockets' wells on its pocket circles.
  *
  * The cameras follow the gallery's (cuePage.js):
- *  - play: 30° from straight down, from the player's end, field of view 40°, as near as the far rail across the screen
- *    under the HUD's top row and the near cushions above the canvas's foot allow;
+ *  - play: 30° from straight down, from the player's end, field of view 33° (the gallery's 40° over its whole screen,
+ *    over the arena slot), as near as the cloth across the screen, the far balls under the HUD's top row and the near
+ *    cushions above the canvas's foot allow, the near rail run down to the foot (Joe's round-2 review);
  *  - the win's replay: the play view as the last shot is struck, then a camera low behind the black's line to the
  *    pocket that holds the cue ball, the black's path and the pocket together, pushing in a little as the black drops
  *    (field of view 40° → 44°).
@@ -55,12 +56,16 @@ export function pool3dWorld(p: Vec3): { x: number; y: number } {
   return { x: p[0] / POOL3D_M + POOL3D_CX, y: p[2] / POOL3D_M + POOL3D_CY };
 }
 
-/** The table's outer corners (m): the rails' outer edges, what the play camera keeps in the frame. */
-const OUT_X = ((POOL_CR - POOL_CL) / 2 + POOL3D_CUSHION_D) * POOL3D_M + POOL3D_RAIL_W;
+/** The near rail's outer edge (m from the cloth's middle): the play camera runs it down to the canvas's foot. */
 const OUT_Z = ((POOL_CB - POOL_CT) / 2 + POOL3D_CUSHION_D) * POOL3D_M + POOL3D_RAIL_W;
 
 const TILT = (30 * Math.PI) / 180;
-const FOV = 40;
+/**
+ * The play camera's field of view: the gallery's 40° spans its whole phone screen (cuePage.js), the arena slot is
+ * about four fifths of it, so the same lens over the slot is about 33° (the table's near end no wider against its far
+ * end than in the mockup).
+ */
+const FOV = 24;
 
 function playPose(dist: number, tz: number, fov = FOV): CameraPose {
   return { eye: [0, dist * Math.cos(TILT), tz + dist * Math.sin(TILT)], target: [0, 0, tz], up: [0, 1, 0], fovY: fov, near: 0.05, far: 40 };
@@ -71,65 +76,76 @@ export interface PoolFrame {
   /** The canvas (CSS px). */
   w: number;
   h: number;
-  /** The top the far rail meets (px: under the HUD's chips) and the side margin (px). */
+  /** The HUD's top row's foot (px: the chips end just above it; no ball on the far cushion rises above it). */
   top: number;
+  /** The side margin (px): a ball in a near corner pocket's jaws stays inside it. */
   side: number;
+  /** The margin over the canvas's foot (px) the near cushions' backs stay above. */
   bottom: number;
 }
 
 const fitCache = new Map<string, { dist: number; tz: number }>();
 
 /**
- * The play camera for a canvas: 30° from straight down from the player's end (the gallery's round 3), as near as it
- * can be with the far rail across the screen (its outer corners inside the side margins) and its top on `top` (under
- * the HUD's chips), and the near cushions' backs on the screen (so every ball is); the near rail's outer edge may run
- * off the sides, as the mockup's does. Cached per frame size.
+ * The play camera for a canvas (Joe's round-2 review of #764: the table fills the view as the mockup's does, running
+ * down to the power bar, the balls as big as it allows): 30° from straight down from the player's end (the gallery's
+ * round 3), as near as it can be with
+ *  - the near corners' balls on the screen (a ball in a near corner pocket's jaws inside the side margins; the rails
+ *    past them may run off the sides, as the mockup's do), so every ball is on the screen;
+ *  - the top of a ball on the far cushion a little under the HUD's top row (no ball under a chip; the far rail may run
+ *    up under the chips, as the mockup's does);
+ *  - the near cushions' backs above the canvas's foot (no ball under the controls);
+ * and, where the table is then shorter than the canvas, slid down so the near rail's outer edge meets the canvas's
+ * foot: the table runs down to the controls with no band of floor under it. Cached per frame size.
  */
 export function pool3dPlayCamera(frame: PoolFrame): CameraMatrices {
   const key = `${frame.w}x${frame.h}:${frame.top}:${frame.side}:${frame.bottom}`;
   let fit = fitCache.get(key);
   if (!fit) {
-    // The far rail's outer corners (they span the screen and meet the HUD) and the near cushions' backs (in view, the
-    // whole cloth on the screen: no ball is ever off it).
-    const far: Vec3[] = [
-      [-OUT_X, POOL3D_RAIL_TOP, -OUT_Z],
-      [OUT_X, POOL3D_RAIL_TOP, -OUT_Z],
-    ];
-    const NEAR_X = ((POOL_CR - POOL_CL) / 2 + POOL3D_CUSHION_D) * POOL3D_M;
-    const NEAR_Z = ((POOL_CB - POOL_CT) / 2 + POOL3D_CUSHION_D) * POOL3D_M;
-    const near: Vec3[] = [
-      [-NEAR_X, POOL3D_RAIL_TOP, NEAR_Z],
-      [NEAR_X, POOL3D_RAIL_TOP, NEAR_Z],
-    ];
+    // The farthest out a ball still in play reaches at the near corners: the drawn edge of a ball at the corner
+    // pocket's centre (a ball in the jaws, about to drop).
+    const REACH_X = ((POOL_CR - POOL_CL) / 2 + 4) * POOL3D_M + POOL3D_DRAW_R;
+    const REACH_Z = ((POOL_CB - POOL_CT) / 2 + 4) * POOL3D_M;
+    const CLOTH_Z = ((POOL_CB - POOL_CT) / 2) * POOL3D_M;
+    const BACK_Z = CLOTH_Z + POOL3D_CUSHION_D * POOL3D_M;
+    const farTop = frame.top + 4;
     const at = (dist: number, tz: number) => {
       const cam = cameraMatrices(playPose(dist, tz), frame.w, frame.h);
-      const f = far.map((c) => project(cam, c));
-      const n = near.map((c) => project(cam, c));
-      return { top: Math.min(...f.map((q) => q.y)), width: Math.abs(f[1]!.x - f[0]!.x), bottom: Math.max(...n.map((q) => q.y)), nearW: Math.abs(n[1]!.x - n[0]!.x) };
+      // The top of a ball against the far cushion; the near cloth corners at a ball's top; the near cushions' backs
+      // and the near rail's outer edge.
+      const far = project(cam, [0, 2 * POOL3D_BALL_R, -CLOTH_Z]).y;
+      const nl = project(cam, [-REACH_X, POOL3D_BALL_R, REACH_Z]).x;
+      const nr = project(cam, [REACH_X, POOL3D_BALL_R, REACH_Z]).x;
+      const back = project(cam, [0, POOL3D_RAIL_TOP, BACK_Z]).y;
+      const rail = project(cam, [0, POOL3D_RAIL_TOP, OUT_Z]).y;
+      return { far, nl, nr, back, rail };
     };
-    const availW = frame.w - 2 * frame.side;
-    // The aim along z that puts the far rail's top on `top` (a few Newton steps: the top moves smoothly with it).
-    const pinned = (dist: number) => {
+    // The aim along z that puts a point's screen y on a target (a few Newton steps: it moves smoothly with the aim).
+    const solve = (dist: number, read: (a: ReturnType<typeof at>) => number, want: number) => {
       let tz = 0;
-      for (let i = 0; i < 8; i++) {
-        const t0 = at(dist, tz).top;
-        const per = (at(dist, tz + 0.01).top - t0) / 0.01;
+      for (let i = 0; i < 10; i++) {
+        const t0 = read(at(dist, tz));
+        const per = (read(at(dist, tz + 0.01)) - t0) / 0.01;
         if (Math.abs(per) < 1e-6) break;
-        tz += (frame.top - t0) / per;
+        tz += (want - t0) / per;
       }
       return tz;
     };
-    // The nearest camera (the biggest table) whose far rail fits across and whose near cushions stay in view.
+    // At a distance: the table down to the foot if its far balls stay under the HUD row there, else pinned under it.
+    const place = (dist: number) => {
+      const down = solve(dist, (a) => a.rail, frame.h);
+      return at(dist, down).far >= farTop ? down : solve(dist, (a) => a.far, farTop);
+    };
     let lo = 1;
     let hi = 12;
     for (let i = 0; i < 40; i++) {
       const mid = (lo + hi) / 2;
-      const a = at(mid, pinned(mid));
-      const fits = a.width <= availW && a.nearW <= availW && a.bottom <= frame.h - frame.bottom;
+      const a = at(mid, place(mid));
+      const fits = a.nl >= frame.side && a.nr <= frame.w - frame.side && a.back <= frame.h - frame.bottom && a.far >= farTop - 0.01;
       if (fits) hi = mid;
       else lo = mid;
     }
-    fit = { dist: hi, tz: pinned(hi) };
+    fit = { dist: hi, tz: place(hi) };
     if (fitCache.size > 16) fitCache.clear();
     fitCache.set(key, fit);
   }

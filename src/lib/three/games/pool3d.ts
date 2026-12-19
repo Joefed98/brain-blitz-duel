@@ -862,10 +862,10 @@ class PoolView implements ThreeView<PoolState> {
     if (aim) {
       const l = Math.hypot(aim.dx, aim.dy) || 1;
       dir = { x: aim.dx / l, y: aim.dy / l };
-      pull = 0.02 + aim.power * 0.16;
+      pull = 0.02 + aim.power * 0.1;
     } else if (replay?.stage === "strike") {
       dir = replay.dir;
-      pull = 0.02 + replay.pull * 0.16;
+      pull = 0.02 + replay.pull * 0.1;
     }
     this.cue.visible = !!dir && !!cp;
     if (dir && cp) {

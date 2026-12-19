@@ -18,8 +18,9 @@ Branch `claude/affectionate-davinci-bqok2k` (after Curl Champ and Crazy Golf). R
   after the balls stop) that clears the rack with four positions and no foul (`scripts/fixtures/pool-witness-v6.json`).
   A new era pin `poolPreZones` deals poolRev 5 exactly as before.
 - **3D view** (`src/lib/three/games/pool3d.ts`, cameras and the sim-to-world maps `pool3dLayout.ts`, registered in
-  `THREE_VIEWS`): a procedural port of the mockup's hall: the table tilted 30° from the player's end (fov 40, fitted to
-  the arena slot so the far rail sits under the HUD row and the near cushion stays on screen), worsted cloth with a faint
+  `THREE_VIEWS`): a procedural port of the mockup's hall: the table tilted 30° from the player's end (since Joe's
+  round-2 review: fov 33, the mockup's 40° lens over the arena slot, the table running down to the power bar and as
+  wide as the screen allows; "Round 2 review" below), worsted cloth with a faint
   weave bump, figured mahogany rails under a clear coat with a brass inlay and pearl diamonds, cushions extruded from the
   sim's cushion and jaw segments, leather pockets with brass caps at the sim's pocket circles, two lamps with soft
   shadows, a rug and warm spill light, clear-coated numbered balls drawn 15 % bigger than the sim's (within 2 px of it at
@@ -86,7 +87,8 @@ Each at 390×844 and 375×667, the signed mockup (`/home/user/gallery715`, #715 
 the 3D view and the 2D fallback. Captured with `scripts/shots/pool-v6-shots.ts` (dev warp to the scene; the bursts on
 Playwright's virtual clock, one 200 ms step a frame, so the 3D view's slow software GL keeps the round's timing).
 
-- `pool-aim-<size>.png`: aim and the HUD (set chip, SHOT, the line to the ghost ball, POWER 62 %, the spin ball).
+- `pool-aim-<size>.png` (round 2: a shot aimed up the table, the 3D table to the power bar): aim and the HUD (set
+  chip, SHOT, the line to the ghost ball, POWER 62 %, the spin ball).
 - `pool-foul-<size>.png`: the foul chip (−5 at Normal).
 - `pool-position-<size>.png`: the signature, the zone while aiming and POSITION! (no round-3 mockup frame).
 - `pool-win-strip-<size>.png`: the mockup's slow-mo strip over the build's 3D and 2D strips, from the black's strike.
@@ -97,31 +99,45 @@ Playwright's virtual clock, one 200 ms step a frame, so the 3D view's slow softw
 
 ## Every difference from the mockup
 
-1. **3D framing**: the mockup's table fills the width with the side pockets on the screen's edges; the build's 3D
-   table is a little narrower and steeper (fitted so the far rail sits under the HUD row and the near cushion stays on
-   screen at both sizes), so a band of rail and floor shows under the near cushion.
-2. **Controls at the finishes**: the mockup's win and loss hide POWER and the spin ball (RUN BANKED sits on the floor
+1. **Ball size (3D)**: the build's balls are smaller on screen than the mockup's: at the mockup's cue ball's place the
+   build draws a ball about 9.5 px in radius at 390×844 (the mockup's about 10.5) and about 8.1 px at 375×667 (the
+   mockup's about 9.8). About 9 points of it are the mockup's own ball: 3.4 cm on its 1.27 m cloth, where the sim's
+   8 px ball on its 326 px cloth is 3.1 cm (the mockup's note calls its ball "the sim's size, unchanged"); the rest is
+   the framing (item 2). Drawn 15 % bigger than the sim's, as signed (decision R2-2).
+2. **3D framing**: the table runs down to the power bar at both sizes. At 390×844 the width limits it: the build keeps
+   a ball in a near corner pocket's jaws on the screen, where the mockup lets its near pockets run half off the sides,
+   so the build's cloth is about 79 % of the screen across at the side pockets (the mockup's about 84 %) and a strip of
+   back wall shows between the chips and the far rail (about 35 px; the mockup's about 15 px). At 375×667 the height
+   limits it: the arena slot ends above the footer (the mockup's scene runs on under its POWER bar), so the far balls
+   sit just under the chips and the near rail runs off the slot's foot (cloth about 72 % across; the mockup's 73 %).
+3. **Controls at the finishes**: the mockup's win and loss hide POWER and the spin ball (RUN BANKED sits on the floor
    where they were); the build keeps the footer (POWER 0 %) and puts RUN BANKED over the near rail (3D) or the near
    cushion (2D) (decision 16).
-3. **Footer**: the mockup overlays POWER and the spin ball on the floor of the scene; the build's sit in the footer
+4. **Footer**: the mockup overlays POWER and the spin ball on the floor of the scene; the build's sit in the footer
    row below the arena (decision 9). The power fill is green to amber at 62 % (the mockup's runs on to red).
-4. **The last shot**: the mockup's strip pots the 14 (a stripe); the build's is always the black (the rule). The
+5. **The last shot**: the mockup's strip pots the 14 (a stripe); the build's is always the black (the rule). The
    replay's timing differs: the build strikes, rolls, holds 1.2 s at the contact while the camera moves, then drops
    the black in slow motion (the mockup: 0.4 s, 1.0 s, 2.0 s, 3.0 s, 3.9 s, 6.2 s); the push-in ends a little further
    from the cue ball than the mockup's 6.2 s frame. After the drop the black can be seen sitting in the pocket's jaw in
    the 3D and 2D views (the mockup's pocket is empty).
-5. **Win words**: the build adds CLEARED! and the gold RACK 7 OF 7 chip (the brief's finish words) that the mockup's
+6. **Win words**: the build adds CLEARED! and the gold RACK 7 OF 7 chip (the brief's finish words) that the mockup's
    strip does not show; the mockup's score counts up 152 → 182 in the header, which is PR #760's.
-6. **Loss dim**: the build dims the balls still to pot and the rest of the table a little (strongly in 2D); the
+7. **Loss dim**: the build dims the balls still to pot and the rest of the table a little (strongly in 2D); the
    mockup's loss table is undimmed.
-7. **Foul chip**: the mockup's (round 2) is "FOUL · SCRATCH −5"; the build's scratch reads "SCRATCH −5 S" (the cost is
+8. **Foul chip**: the mockup's (round 2) is "FOUL · SCRATCH −5"; the build's scratch reads "SCRATCH −5 S" (the cost is
    the clock, decision 4); the other fouls read "FOUL · THEIR BALL FIRST −5" etc. at the same place.
-8. **2D fallback**: poolRev 4's top-down table art with the signed HUD, not the mockup's tilted hall.
-9. **Header**: today's shared header (an underline before the score, the green bar); the mockup's is PR #760's.
-10. **The zone and POSITION!** have no round-3 mockup frame (the signature was signed in words): a gold disc and ring on
+9. **2D fallback**: poolRev 4's top-down table art with the signed HUD, not the mockup's tilted hall.
+10. **Header**: today's shared header (an underline before the score, the green bar); the mockup's is PR #760's.
+11. **The zone and POSITION!** have no round-3 mockup frame (the signature was signed in words): a gold disc and ring on
     the cloth and a gold ring on its ball.
-11. Juice words and chips move to stay whole and off the balls (a chip moves down the table, RUN BANKED up, a word in
+12. Juice words and chips move to stay whole and off the balls (a chip moves down the table, RUN BANKED up, a word in
     from the edge), so they are not always at the mockup's exact place.
+13. **HUD chips at 375×667**: the set chip and SHOT chip are drawn in the world box's scale (271 px wide at 375×667),
+    so they are smaller than the mockup's full-size chips there (unchanged by the round-2 fixes).
+14. **The 3D cue**: drawn while aiming at the mockup's size and place (behind the cue ball along the aim, pulled back
+    with the power); it is thin far off and runs off the screen's edge or under the chips when the cue ball is near the
+    far end or a side cushion and the shot points away (the mockup's frame shows a shot up the table from the near half,
+    as the build's aim frames now do).
 
 
 ## Decisions (Joe travelling; the option closest to the mockup and the brief)
@@ -159,7 +175,52 @@ Playwright's virtual clock, one 200 ms step a frame, so the 3D view's slow softw
     the footer is a row of the stage's layout outside the drawn world (bottom-clearance-check and
     arcade-device-bottom-check measure it), so hiding it at the finish is left for Joe to decide.
 
-## Checks run locally (on this branch; "main" = /home/user/mainwt at bf811eed)
+### Round 2 review (Joe, 19 Dec 2026): decisions
+
+- **R2-1. The fill is the camera's** (look only; `pool3dLayout.ts` `pool3dPlayCamera`): the play camera keeps the
+  signed 30° tilt and takes the mockup's lens (the gallery's 40° spans its whole screen; over the arena slot, about four
+  fifths of it, the same lens is 33°), then comes as near as it can with every ball on the screen (a ball in a near
+  corner pocket's jaws inside the sides), the top of a ball on the far cushion under the HUD's top row (no ball under a
+  chip) and the near cushions' backs above the slot's foot (no ball under the controls); where the table is then
+  shorter than the slot it slides down so the near rail's outer edge meets the slot's foot: no band of floor or rail
+  under it. The replay camera starts from it as before (its fov eases 33° → 44°).
+- **R2-2. No poolRev 7**: the balls are bigger through the camera only, at the signed 15 % over the sim's ball (still
+  inside the 2 px bounds rule: three-pool-check, worst 1.33 px). At the middle of the table a ball is drawn about 4–5 %
+  bigger than before (390×844: 8.38 → 8.75 px radius; 375×667: 7.27 → 7.63 px); near the player's end the view now
+  shows the cloth wider than before. Matching the mockup's ball fully would need the sim's ball itself bigger (8 → about
+  8.7 px, the mockup's 3.4 cm on the 1.27 m cloth): a gameplay change (every pot, cushion and kiss shifts; the 60-layout
+  bank and its witnesses re-proved) that the mockup itself did not intend (its note: "the sim's size, unchanged"). Left
+  for Joe: say the word and it becomes poolRev 7.
+- **R2-3. The 3D cue** was already drawn in 3D while aiming (maple shaft, ebony butt, gold ring, blue tip; behind the
+  cue ball on the aim, pulled back with the power). Round 2 eases its pull to 2–12 cm (it was 2–18 cm; the mockup's is
+  6–9 cm at 62 %), so it stays close behind the ball. The round-1 aim frames showed shots played towards the far end or
+  along a cushion, where the cue runs away under the chips or off the side; the aim frames
+  (`scripts/shots/pool-v6-shots.ts` aim) now take the witness's first shot from the third on that the stage aims up the
+  table from below the far quarter, clear of the side cushions (as the mockup's frame), so the cue comes towards the
+  player.
+
+- **R2-4. CLEARED! never behind RACK 7 OF 7** (found on the round-2 sheets at 375×667): when the replay's pocket is at
+  the far end, CLEARED! now sits under the gold chip (y 92 or lower) instead of the juice words' usual floor (y 70).
+
+### Round 2 checks (19 Dec 2026, on the final tree; three-pool-check unchanged, so not repeated 10×)
+
+| Check | Result |
+| --- | --- |
+| three-pool-check | PASS 35150 (649740 ball placements through the new play camera, worst 1.33 px, every ball at least 0.90 px bigger a side) |
+| pool-v6-check | PASS 33 of 33 |
+| arcade-self-replay-check (pool, pool/v3, pool/v4, pool/v5, pool/v6 entries only) | PASS 40 of 40 each |
+| arcade-play-check pool (`--url`, warm dev server) | PASS (frame 16.7 ms) |
+| bottom-clearance-check pool (`--url`) | PASS (the same three notes: the power row ends 18 px into the 34 px home-bar zone) |
+| arcade-device-bottom-check pool (`--url`) | PASS, all 6 configurations |
+| arcade-fx-check | PASS 203385 |
+| reveal-score-check | PASS |
+| design-lint-check | PASS |
+| tsc --noEmit | PASS, 0 errors |
+
+arcade-play-check, bottom-clearance-check and arcade-device-bottom-check ran before R2-4 (a 2D overlay word's floor on
+the win; they measure the play screen's layout and frame time, which it does not touch); the rest ran after it.
+
+## Checks run locally, round 1 (on this branch; "main" = /home/user/mainwt at bf811eed)
 
 Each check by name; "held" = fails only on a check line held in `check-lines.md`, passes with it applied.
 

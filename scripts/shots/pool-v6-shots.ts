@@ -5,8 +5,10 @@
  * (scripts/fixtures/pool-witness-v6.json, played at a person's pace as scripts/pool-bank-v6.ts plays it):
  *
  *   intro      the round's intro before Ready (the level's line);
- *   aim        aiming the third shot, the power bar held at about 62 % (the cue, the line to the first ball and its
- *              ghost ball, the zone, the set chip, SHOT, POWER and the spin ball);
+ *   aim        aiming the witness's first shot from the third on that is played up the table from below the far quarter, clear of the side cushions (as
+ *              the mockup's aim frame: the 3D cue towards the player), else the third, the power bar held at about
+ *              62 % (the cue, the line to the first ball and its ghost ball, the zone, the set chip, SHOT, POWER and
+ *              the spin ball);
  *   foul-bNN   a burst across a foul: the witness to its third shot, then the cue ball sent at one of their balls;
  *   pos-bNN    a burst across the witness's first shot that earns Position (POT!, POSITION!);
  *   win-bNN    a burst across the last shot (the black): the replay, SLOW-MO, CLEARED!, RACK 7 OF 7, RUN BANKED;
@@ -21,7 +23,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright";
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
-import { POOL_AIM, POOL_CUE, POOL_INPUT_SHOT, POOL_REV_ZONES, poolGameFor, poolIsStripe, type PoolState } from "../../src/lib/arcade/pool";
+import { POOL_AIM, POOL_BLACK, POOL_CUE, POOL_INPUT_SHOT, POOL_MID_Y, poolIsSpot, POOL_REV_ZONES, poolGameFor, poolIsStripe, type PoolState } from "../../src/lib/arcade/pool";
 import { decodeSportsRun } from "../../src/lib/arcade/sportsKit";
 import { POOL_HUMAN_WAIT } from "../pool-bank-v6";
 
@@ -70,7 +72,7 @@ function runOf(deal: Deal, kind: Kind) {
   if (!raw) throw new Error(`no witness for ${deal.seed}`);
   const shots = decodeSportsRun(raw, 99999).events;
   const events: ArcadeInputEvent[] = [];
-  const marks = { shot3: 0, foul: 0, pos: 0, last: 0, over: 0 };
+  const marks = { shot3: 0, aim: 0, foul: 0, pos: 0, last: 0, over: 0 };
   let s: PoolState = game.init(deal.seed);
   let next = 0;
   let still = 0;
@@ -81,6 +83,15 @@ function runOf(deal: Deal, kind: Kind) {
     still = s.phase === POOL_AIM ? still + 1 : 0;
     if (s.phase === POOL_AIM && still > POOL_HUMAN_WAIT) {
       if (next === 2 && !marks.shot3) marks.shot3 = t;
+      if (next >= 2 && next < shots.length && !marks.aim) {
+        // The stage's first aim (src/puzzles/pool.tsx defaultAim): at the nearest spot (the black once they are down).
+        const cue = s.balls.find((b) => b.id === POOL_CUE && !b.down);
+        const spotsUp = s.balls.some((b) => !b.down && poolIsSpot(b.id));
+        let to: { x: number; y: number } | null = null;
+        for (const b of s.balls)
+          if (cue && !b.down && (spotsUp ? poolIsSpot(b.id) : b.id === POOL_BLACK) && (!to || Math.hypot(b.x - cue.x, b.y - cue.y) < Math.hypot(to.x - cue.x, to.y - cue.y))) to = b;
+        if (cue && to && cue.x / 256 > 90 && cue.x / 256 < 300 && cue.y / 256 > POOL_MID_Y - 60 && (to.y - cue.y) / 256 < -50 && Math.abs(to.x - cue.x) < Math.abs(to.y - cue.y)) marks.aim = t;
+      }
       if (kind === "foul" && next === 2) {
         // The cue ball straight at their nearest ball: a foul (their ball first).
         const cue = s.balls.find((b) => b.id === POOL_CUE && !b.down)!;
@@ -156,7 +167,10 @@ async function scene(name: string, w: number, h: number, mode: string): Promise<
     plan = runOf(deal, name === "foul" ? "foul" : name === "loss" ? "loss" : "witness");
     const p = plan;
     const at = (tick: number) => ({ tick, events: p.events.filter((e) => e.t <= tick) });
-    if (name === "aim") return at(p.marks.shot3 - 1);
+    if (name === "aim") {
+      console.log(p.marks.aim ? "aim: a shot up the table" : "aim: no shot up the table on this deal, the third");
+      return at((p.marks.aim || p.marks.shot3) - 1);
+    }
     // Each burst warps to the tick its shot is struck (the stage plays on from there with no further input).
     if (name === "foul") return at(p.marks.foul);
     if (name === "pos") return at(p.marks.pos);

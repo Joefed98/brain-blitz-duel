@@ -468,7 +468,7 @@ function viewOf(x: number, y: number): { x: number; y: number } {
 }
 
 /** A small juice word (italic, white with a soft gold glow), centred at (x, y) on the HUD layer. */
-function juice(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, a: number, size = 18): void {
+function juice(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, a: number, size = 18, minY = 70): void {
   if (a <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = a;
@@ -478,7 +478,7 @@ function juice(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   // Kept whole on the table (never cut at its edge): the word's half width plus a margin from each side.
   const half = Math.max(60, ctx.measureText(text).width / 2 + 24);
   const cx = Math.max(half, Math.min(POOL_W - half, x));
-  const cy = Math.max(70, Math.min(POOL_H - 60, y));
+  const cy = Math.max(minY, Math.min(POOL_H - 60, y));
   ctx.shadowColor = "rgba(255,200,90,0.6)";
   ctx.shadowBlur = 12;
   ctx.fillStyle = "rgba(0,0,0,0.45)";
@@ -556,7 +556,8 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
     if (after >= 0) {
       const a1 = still ? 1 : clamp01(after / 300) * (1 - clamp01((after - 1900) / 400));
       const v = replay ? viewOf(replay.pocket.x, replay.pocket.y) : { x: POOL_W / 2, y: POOL_H / 2 };
-      juice(ctx, "CLEARED!", v.x, v.y + (replay && replay.pocket.y < POOL_H / 2 ? 52 : -48), a1, 22);
+      // Under the RACK chip (y 44, 28 high), never behind it.
+      juice(ctx, "CLEARED!", v.x, v.y + (replay && replay.pocket.y < POOL_H / 2 ? 52 : -48), a1, 22, 44 + 28 + 20);
       const a2 = still ? 1 : clamp01((after - 300) / 300);
       if (a2 > 0) pill(ctx, POOL_W / 2, 44, `${s.spotsDown} OF ${POOL_SPOTS}`, { small: "RACK", tone: "gold", align: "center", alpha: a2 });
     }
