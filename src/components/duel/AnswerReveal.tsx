@@ -84,6 +84,7 @@ import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
 import { prefersReducedMotion } from "@/lib/motion";
 import { batterySaverOn } from "@/lib/battery";
+import { HeroLane } from "./HeroLane";
 
 interface AnswerRevealProps {
   round: number;
@@ -1322,7 +1323,7 @@ function LiveAnswerReveal({
          the place of the hero strip, the verdict row and the lines under it, so the board below is never smaller than
          it was (answer-board-size-check). The Captain's lane (when the score earns his moment) runs along its foot. */
       <div ref={bandRef} data-reveal-band={bandMode} data-band-budget={bandBudgetPx} data-reveal-band-wide={wide ?? undefined} className="reveal-band">
-        {heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" /> : null}
+        {heroSpot ? <HeroLane /> : null}
         <ArcMeter band size={bandArc} score={myScore} best={practice ? best : null} stars={practice} colour={arcColourAt(myScore)}>
           <StoredScore score={myScore} type={puzzle.type} />
         </ArcMeter>
