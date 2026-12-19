@@ -5,7 +5,7 @@ Joe: the frame supplies the row only; games keep drawing their own buttons. The 
 The code is `src/lib/gameFrame/thumbRow.ts` (`THUMB_ROW`); the frame draws a thumb row slot only for the **buttons** games, and the row is
 empty, and not drawn at all, until a game moves its buttons in with `<ThumbRow>`.
 
-## Buttons: the frame draws a row slot (46 games)
+## Buttons: the frame draws a row slot (47 games)
 
 | Game | Category | Its buttons today (the stage's `data-game-controls` rows and shared pads) |
 |---|---|---|
@@ -17,6 +17,7 @@ empty, and not drawn at all, until a game moves its buttons in with `<ThumbRow>`
 | Crazy Golf (`minigolf`) | arcade | shot |
 | Orbit (`orbit`) | arcade | checkpoint |
 | Cue Ball (`pool`) | arcade | power |
+| Outpost (`outpost`) | arcade | build |
 | Bomb Defusal (`bomb`) | attention | actions |
 | Tally (`countup`) | attention | number entry |
 | Labyrinth (`maze`) | attention | pad, arrow pad |

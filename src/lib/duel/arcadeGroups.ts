@@ -74,8 +74,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     colour: "#8E80FF",
     glow: false,
     // Tilt, Gemstone, Coral Pop, Rainbow Bridge, Ball Tracker (their order in Action); High Rise went back to Action
-    // on 3 Nov 2026.
-    games: ["tilt", "matchup", "bubble", "inkbridge", "balltrack"],
+    // on 3 Nov 2026. Outpost (outpostRev 1, Dec 2026), the crystal tower defence.
+    games: ["tilt", "matchup", "bubble", "inkbridge", "balltrack", "outpost"],
   },
 ];
 

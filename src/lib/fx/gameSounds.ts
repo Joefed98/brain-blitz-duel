@@ -85,6 +85,7 @@ import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
+import type { OpState } from "@/lib/arcade/outpost";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
 let quiet: ReadonlySet<string> = new Set();
@@ -2527,6 +2528,55 @@ export function alleyRollSounds(): GameSounds<ArState> {
     stop: () => loopCue("alleyroll.rolling", false),
   };
 }
+
+/**
+ * Outpost (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): a tower built, an upgrade, the
+ * Bolt's shot and the Mortar's thump, an orb destroyed, each special (Chain, Freeze, Barrage), a ring filling, a wave
+ * starting, Send early, a heart lost (a haptic), the outpost falling (a haptic) and the held outpost's finish.
+ */
+export function outpostSounds(): GameSounds<OpState> {
+  let prev: OpState | null = null;
+  const finish = plaqueFinish("outpost");
+  return {
+    frame(state) {
+      beginFrame("outpost", state);
+      finish(state.ended === 1);
+      if (prev && state.tick > prev.tick) {
+        const built = state.tw.filter((t) => t >= 0).length;
+        if (built > prev.tw.filter((t) => t >= 0).length) sfx("outpost.build", "place", 0.8);
+        if (state.upgrades > prev.upgrades) sfx("outpost.upgrade", "arc_fair_bell", 0.8);
+        let bolt = false;
+        let mortar = false;
+        let ready = false;
+        for (let p = 0; p < state.tw.length; p++) {
+          if (state.shot[p] === state.tick && state.tw[p] === 0) bolt = true;
+          if (state.shot[p] === state.tick && state.tw[p] === 2) mortar = true;
+          if (state.tw[p]! >= 0 && state.cd[p] === 0 && (prev.cd[p] ?? 0) > 0) ready = true;
+        }
+        if (bolt) sfx("outpost.bolt", "arc_laser_beam", 0.35, 1.2, true);
+        if (mortar) sfx("outpost.mortar", "arc_wood_knock", 0.5, 0.8, true);
+        if (ready) sfx("outpost.ready", "arc_retro_note", 0.5);
+        if (state.kills > prev.kills) sfx("outpost.pop", "arc_sea_pop", 0.6, 1, true);
+        if (state.specials > prev.specials) {
+          const kind = state.fx[2] ?? 0;
+          if (kind === 0) sfx("outpost.chain", "arc_blaster", 0.85);
+          else if (kind === 1) sfx("outpost.freeze", "arc_rainbow", 0.85);
+          else sfx("outpost.barrage", "arc_big_explode", 0.85);
+          if ((state.fx[3] ?? 0) >= 3) feel("success");
+        }
+        if (state.wv > prev.wv) sfx(state.early > prev.early ? "outpost.send" : "outpost.wave", "arc_horn", 0.6);
+        if (state.hearts < prev.hearts) {
+          sfx("outpost.heart", "arc_lose_life", 0.85);
+          feel("impact");
+        }
+        if (state.ended === 2 && prev.ended !== 2) sfx("outpost.fall", "arc_crash", 0.9);
+      }
+      prev = state;
+    },
+    stop: () => undefined,
+  };
+}
+
 
 /* Pyramid, Golf Solitaire and Muggins (1 Nov 2026): the existing card and tile recordings (manifest slots of their own,
    files shared); Undo and Reset as Mahjong's (tick, zap). */

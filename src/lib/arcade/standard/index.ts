@@ -30,6 +30,7 @@ import * as pool from "./pool";
 import * as curling from "./curling";
 import * as blockfall from "./blockfall";
 import * as alleyroll from "./alleyroll";
+import * as outpost from "./outpost";
 import * as bastion from "./bastion";
 
 export interface ArcadeStdEntry {
@@ -67,6 +68,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   curling,
   blockfall,
   alleyroll,
+  outpost,
   bastion,
 };
 

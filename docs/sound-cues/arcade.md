@@ -252,6 +252,19 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `alleyroll.goldCup` | Ringer | The ball drops into the moving gold cup, 150 (with a `success` haptic; rev 2) | `arc_fair_bell` (0.9) | 0–9 | 400 ms |
 | `alleyroll.gutter` | Ringer | The ball misses every cup | `arc_fair_thud` (0.7) | 0–9 | 160 ms |
 | `alleyroll.streak` | Ringer | A ball keeps the roll streak going (30 or more after 30 or more; 40 on rev 1) | `combo` (0.6) | 0–8 | 300 ms |
+| `outpost.build` | Outpost | A tower built on a socket | `place` (0.8) | 3–10 | 300 ms |
+| `outpost.upgrade` | Outpost | A tower upgraded down a path | `arc_fair_bell` (0.8) | 0–10 | 500 ms |
+| `outpost.bolt` | Outpost | A Bolt fires (overlapping) | `arc_laser_beam` (0.35, rate 1.2) | 100–400 | 150 ms |
+| `outpost.mortar` | Outpost | A Mortar fires (overlapping) | `arc_wood_knock` (0.5, rate 0.8) | 20–80 | 300 ms |
+| `outpost.pop` | Outpost | An orb destroyed (overlapping) | `arc_sea_pop` (0.6) | 40–140 | 250 ms |
+| `outpost.chain` | Outpost | A Bolt's Chain fired (with a `success` haptic when it hits three or more) | `arc_blaster` (0.85) | 0–12 | 600 ms |
+| `outpost.freeze` | Outpost | A Frost's Freeze fired (with a `success` haptic when it holds three or more) | `arc_rainbow` (0.85) | 0–12 | 600 ms |
+| `outpost.barrage` | Outpost | A Mortar's Barrage fired (with a `success` haptic when it hits three or more) | `arc_big_explode` (0.85) | 0–12 | 700 ms |
+| `outpost.ready` | Outpost | A tower's cooldown ring fills | `arc_retro_note` (0.5) | 0–30 | 300 ms |
+| `outpost.wave` | Outpost | A wave marches on its own | `arc_horn` (0.6) | 1–12 | 600 ms |
+| `outpost.send` | Outpost | Send early calls the next wave | `arc_horn` (0.6) | 0–11 | 400 ms |
+| `outpost.heart` | Outpost | An orb reaches the outpost (a heart lost, with an `impact` haptic) | `arc_lose_life` (0.85) | 0–4 | 600 ms |
+| `outpost.fall` | Outpost | The outpost falls (the core snaps) | `arc_crash` (0.9) | 0–1 | 1200 ms |
 | `inkbridge.draw` | Rainbow Bridge | The first segment of each drawn stroke | `arc_rainbow` (0.6) | 10–30 | 910 ms |
 | `inkbridge.pot` | Rainbow Bridge | The pot of gold is reached | `arc_rainbow_pot` | 3–10 | 1000 ms |
 | `inkbridge.bump` | Rainbow Bridge | A level fails on a block | `arc_rainbow_bump` | 0–5 | 200 ms |

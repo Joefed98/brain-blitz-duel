@@ -4,6 +4,7 @@ import { dealPinned, setDealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
+import { OUTPOST_REV_DEALT } from "@/lib/arcade/outpost";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import { TEN_DROP_DEPTH_REV } from "@/lib/arcade/tenDrop";
@@ -118,6 +119,7 @@ import type {
   ClayShootPuzzleData,
   WavefrontPuzzleData,
   BastionPuzzleData,
+  OutpostPuzzleData,
   RooftopPuzzleData,
   FlipPuzzleData,
   JunctionPuzzleData,
@@ -597,6 +599,13 @@ export function generateWavefront(level?: Level): WavefrontPuzzleData {
 /** Checks written for wavRev 15: deal Wavefront as rooms did before the wider formation (wavRev 15 from WAV_DEAL). */
 export function pinWavPreWide(on: boolean): boolean {
   return setDealPin("wavPreWide", on);
+}
+
+export function generateOutpost(): OutpostPuzzleData {
+  // Outpost (outpostRev 1, Dec 2026): any seed at any level. The deal (src/lib/arcade/outpost.ts opDeal) draws the waves
+  // again until the oracle holds every wave with all four hearts, every wave called early and its coins at par, so every
+  // seed's run reaches 200 (the oracle's run plays through the server's replay; outpost-check). The level is stamped by the deal itself.
+  return { type: "outpost", seed: arcadeSeed(), outpostRev: OUTPOST_REV_DEALT };
 }
 
 export function generateBastion(level?: Level): BastionPuzzleData {

@@ -24,6 +24,7 @@ import { GOLFSOL_FX } from "./cards/golfSol.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
+import { OUTPOST_FX } from "./outpost.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { px } from "./engine";
@@ -305,6 +306,8 @@ export const ARCADE_GAME_WORLDS = {
   // Blockfall (Retro) and Alley Roll (Sports: a warm arcade alley), 1 Nov 2026.
   blockfall: "retro",
   alleyroll: "fairground",
+  // Outpost (Strategy, Dec 2026): crystal towers on violet rock.
+  outpost: "realworld",
   // Ricochet (ricoRev 2, 1 Nov 2026): the ninja wall-climb on a night temple.
   ricochet: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
@@ -1972,6 +1975,7 @@ export const ARCADE_FX_SPECS = {
   curling: CURLING_FX_V4,
   blockfall: BLOCKFALL_FX,
   alleyroll: ALLEYROLL_FX,
+  outpost: OUTPOST_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

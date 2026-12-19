@@ -96,6 +96,7 @@ import {
 } from "./cards";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
+import { decodeOutpostRun, replayOutpostRun } from "./outpost";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1839,6 +1840,40 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeBlockfallRun(answer).events.length,
         claimedScore: decodeBlockfallRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Outpost (outpostRev 1, Dec 2026): the builds, upgrades, specials and early calls are replayed on the stored seed and level; only that scores.
+    case "outpost": {
+      const replayStart = performance.now();
+      const run = replayOutpostRun(puzzle.seed, answer, puzzle.outpostRev, puzzle.level);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished;
+      correctCount = run.held;
+      score = run.score;
+      extraDetail = {
+        outpostRev: puzzle.outpostRev ?? 1,
+        held: run.held,
+        waves: run.waves,
+        hearts: run.hearts,
+        coins: run.coins,
+        par: run.par,
+        earlyHeld: run.earlyHeld,
+        specials: run.specials,
+        upgrades: run.upgrades,
+        chainHits: run.chainHits,
+        freezeHeld: run.freezeHeld,
+        finished: run.finished,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeOutpostRun(answer).events.length,
+        claimedScore: decodeOutpostRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

@@ -174,6 +174,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   racing: { ...BEHIND, maxWorldWidth: APEX_DESKTOP_WORLD_W, why: "behind-camera view; on desktop its world capped at 340×634, centred, with its static backdrop beside it, for 60 fps" },
   homerun: BEHIND,
   alleyroll: { ...BEHIND, why: "the funfair lane seen from the player's end: kept upright at full height, the alley carried to the sides" },
+  outpost: { mode: "tall", why: "the outpost seen from high above at three-quarters: upright at full height, the violet rock carried out to the sides" },
   freekick: BEHIND,
   bullseye: BEHIND,
   bintoss: SIDE,

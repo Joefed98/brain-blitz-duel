@@ -98,7 +98,8 @@ const BRIEF: Record<string, string[]> = {
   // Orbit moved from Retro to Action on 3 Nov 2026 (Joe's audit); Jaywalk is shown as Spacewalk.
   // Changed with Joe's approval, 13 Nov 2026: Slice retired.
   action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit"],
-  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge"],
+  // Outpost joins Strategy (19 Dec 2026).
+  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Outpost"],
 };
 check(ARCADE_GROUPS.map((g) => g.id).join() === "retro,sports,cards,action,strategy", "five groups: Retro, Sports, Cards & Board, Action, Strategy");
 for (const g of ARCADE_GROUPS) {

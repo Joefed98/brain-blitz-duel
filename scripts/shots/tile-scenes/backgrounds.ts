@@ -602,6 +602,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     c.fillRect(0, 88, T, T - 88);
     drawPagoda(c as CanvasRenderingContext2D, 52, 94, 0.48);
   }),
+  // Outpost (Strategy, Dec 2026): the violet rock at night, a pink glow from the portal.
+  outpost: bg((c) => {
+    vgrad(c, [[0, "#140F33"], [0.6, "#2A2060"], [1, "#33287A"]]);
+    cloud(c, T * 0.25, T * 0.3, 40, "#FF5AB0", 0.12);
+  }, { fade: 0.25, spot: 0.35 }),
   // Iron Wall (id bastion): the slate dusk sky over the earth field (the mockups' palette).
   bastion: bg((c) => {
     vgrad(c, [[0, "#2A3240"], [0.42, "#46515F"], [0.45, "#6F5E46"], [1, "#5A4B37"]]);
