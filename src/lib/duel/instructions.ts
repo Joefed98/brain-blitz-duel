@@ -2937,6 +2937,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   curling: { goal: "Beat the red stones to the button.", how: "Set the power, Throw, then tap fast to sweep." },
   blockfall: { goal: "Clear as many lines as you can.", how: "Drag to move, tap to turn." },
   touchdown: { goal: "Land slow, level and central, pad after pad.", how: "Lean with the left thumb; hold THRUST with the right." },
+  outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then a tower; tap a glowing one for its special." },
   cross: { goal: "Dock five times before time runs out.", how: "Swipe up to go forward." },
   ricochet: { goal: "Climb the temple as high as you can.", how: "Tap to leap to the other wall." },
   shikaku: { how: "Drag corner to corner." },
