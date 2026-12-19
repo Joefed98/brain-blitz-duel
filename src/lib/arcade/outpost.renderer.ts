@@ -936,6 +936,11 @@ export function drawOpOverlay(ctx: CanvasRenderingContext2D, s: OpState, size: C
   if (view && view.sel >= 0 && view.paths && live && s.tw[view.sel]! >= 0) {
     const t = s.tw[view.sel]!;
     const q = mp.pads[view.sel]!;
+    // The held tower's reach on the rock, dashed in its colour (the signed play picture).
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    groundRing(ctx, P, m(q[0]), m(q[1]), m(OP_RANGE[t]!), shade(OP_TOWER_COL[t]!, 1, 0.85), 2);
+    ctx.restore();
     const c = P.p([m(q[0]), m(q[1]), 2.7]);
     const head = `${OP_TOWER_NAMES[t]}: pick a path`;
     const hint = opPathHint(deal, s, t);

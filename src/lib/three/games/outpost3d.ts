@@ -160,10 +160,22 @@ class OutpostView implements ThreeView<OpState> {
     if (key === this.backdropKey) return;
     this.backdropKey = key;
     if (typeof document === "undefined") return;
+    const cw = Math.max(1, Math.round(size.width * ratio));
+    const ch = Math.max(1, Math.round(size.height * ratio));
+    // three.js keeps a texture's first size, so a field that changes size (the footer going at the finish) gets a new
+    // canvas and texture; the same size is repainted in place.
+    if (this.backdrop && this.backdropCanvas && (this.backdropCanvas.width !== cw || this.backdropCanvas.height !== ch)) {
+      this.host.scene.background = null;
+      this.backdrop.dispose();
+      const at = this.owned.indexOf(this.backdrop);
+      if (at >= 0) this.owned.splice(at, 1);
+      this.backdrop = null;
+      this.backdropCanvas = null;
+    }
     const c = this.backdropCanvas ?? document.createElement("canvas");
     this.backdropCanvas = c;
-    c.width = Math.max(1, Math.round(size.width * ratio));
-    c.height = Math.max(1, Math.round(size.height * ratio));
+    c.width = cw;
+    c.height = ch;
     const ctx = c.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
