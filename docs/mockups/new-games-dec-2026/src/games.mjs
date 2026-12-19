@@ -10,7 +10,7 @@ export const GAMES = [
   { id: "untangle", name: "Untangle", kind: "Puzzle · Pattern (new)", goal: "Drag the dots until no two lines cross, in as few moves as par." },
   { id: "roundtrip", name: "Round Trip", kind: "Puzzle · Logic (new)", goal: "Draw one loop through every town, as short as you can; scored against the true shortest loop." },
   { id: "touchdown", name: "Touchdown", kind: "Arcade · Retro (new)", goal: "Thrust and turn against gravity and wind; land gently and level on each pad before the fuel runs out." },
-  { id: "reactor", name: "The Reactor", kind: "Arcade · Joulz", goal: "Keep heat, power and pressure in their bands, and run each emergency sequence." },
+  { id: "reactor", name: "The Reactor", kind: "Arcade · Joulz", goal: "Keep every system in its band (three on Easy, up to six on Expert: heat, power, pressure, turbine, reserve, backup) and run each emergency sequence." },
   { id: "outpost", name: "Outpost", kind: "Arcade · Strategy (new id)", goal: "Hold your outpost through every wave by building the right towers in the right places." },
   { id: "puckrush", name: "Puck Rush", kind: "Arcade · Sports (was Air Strike)", goal: "Air hockey against a keeper bot: every shot has to beat the mallet guarding the goal." },
   { id: "vertigo", name: "Vertigo", kind: "Arcade · Action", goal: "The Dart flies forward on its own: steer, hop and boost along the floating course without falling." },

@@ -4,6 +4,9 @@
 // text cut with "…", or HTML drawn past the screen's edge. Nothing is fetched from the network.
 //
 //   node docs/mockups/new-games-dec-2026/src/shoot.mjs [id…]
+// OPTION=<b|c> shoots a page's layout option (?o=<x>) into screenshots/new-games-dec-2026/<id>/option-<x>/ (The Reactor,
+// round 4); without it the page's own pick is shot into <id>/. A page that lists its keys on the control band
+// (data-keys: [name, width, height]) also fails the run on any key under 44 px either way.
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
@@ -27,6 +30,7 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ["--no-sandbox"] } : {});
 const problems = [];
+const OPTION = process.env.OPTION || "";
 
 async function textCheck(page) {
   return page.evaluate(() => {
@@ -72,6 +76,8 @@ async function textCheck(page) {
         break;
       }
     }
+    const band = document.querySelector(".band[data-keys]");
+    if (band) for (const [k, w, h] of JSON.parse(band.dataset.keys)) if (w < 44 || h < 44) bad.push(`key under 44 px: ${k} ${w}x${h}`);
     return bad;
   });
 }
@@ -80,7 +86,7 @@ let count = 0;
 for (const g of GAMES) {
   if (want.length && !want.includes(g.id)) continue;
   if (!existsSync(join(ROOT, g.id + ".html"))) { console.log(`${g.id}: no page yet`); continue; }
-  const out = join(OUTROOT, g.id);
+  const out = OPTION ? join(OUTROOT, g.id, "option-" + OPTION) : join(OUTROOT, g.id);
   mkdirSync(out, { recursive: true });
   for (const [w, h] of SIZES) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
@@ -91,7 +97,7 @@ for (const g of GAMES) {
       page.on("console", (m) => m.type() === "error" && errs.push(m.text()));
       page.on("pageerror", (e) => errs.push(String(e)));
       page.on("request", (r) => { const u = r.url(); if (!u.startsWith(ORIGIN) && !u.startsWith("data:")) errs.push(`network request: ${u}`); });
-      await page.goto(`${ORIGIN}/${g.id}.html?s=${st}`, { waitUntil: "load" });
+      await page.goto(`${ORIGIN}/${g.id}.html?s=${st}${OPTION ? "&o=" + OPTION : ""}`, { waitUntil: "load" });
       await page.waitForFunction(() => window.__mock && window.__mock.ready, null, { timeout: 30000 });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 30000 });
@@ -109,4 +115,4 @@ await browser.close();
 server.close();
 console.log(`\n${count} pictures taken`);
 if (problems.length) { console.log("PROBLEMS:\n" + problems.join("\n")); process.exit(1); }
-console.log("no console errors, no network requests, no text under 10 px, nothing cut with an ellipsis, nothing past the screen's edge");
+console.log("no console errors, no network requests, no text under 10 px, nothing cut with an ellipsis, nothing past the screen's edge, no key under 44 px");

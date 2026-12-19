@@ -1,4 +1,31 @@
-# New game ideas: solo mockup galleries (Dec 2026, round 4: look round)
+# New game ideas: solo mockup galleries (Dec 2026, round 5: The Reactor, more machines)
+
+## Round 5: The Reactor, more machines (19 Dec 2026)
+
+**Joe's note (19 Dec):** The Reactor (signed in round 3) needs more machines to control; three gauges and their pads feel too few. One mockup round, docs and pictures only, then stop for Joe. Nothing under the repo's `src/` or `supabase/`, `bun.lock` unchanged.
+
+- **More systems, scaling with the level:** Easy 3 (as signed, pixel-identical), Normal 4 (+ **turbine**: follow the grid's moving demand; Steam spins it and takes pressure), Hard 5 (+ **coolant reserve**: Coolant drains it; Refill tops it up and costs power), Expert 6 (+ **backup generator**: trips twice; while down the pumps run at half speed; hold Start and let go in the green to restart). Radiation leak and a moving power target were weighed and dropped (reasons on the page).
+- **Three layouts, one pick:** **A, machines on the core's conduits, new keys in a fixed top rank (pick)**; B, one tube and one key per system; C, each new machine inside its own key. A keeps the signed tubes and keys, gives each machine its own shape, and keeps every key at least 106×52 px at 375×667 with no instrument under a thumb. Its cost: from Normal up the tubes are about 50 px shorter on the small phone.
+- **Scoring proposal (still exactly 200):** Output 100, Systems 60 (an equal share per system on the level: 20 × 3, 15 × 4, 12 × 5, 10 × 6), Emergencies 25, No meltdown 15. Round 3 had Output 120 and Stability 40.
+
+| Option | Sheet (round 3 beside round 4) |
+| - | - |
+| A, machines on the conduits (**pick**) | [reactor-sheet.png](../../../screenshots/new-games-dec-2026/reactor-sheet.png) · clip [gif](../../../screenshots/new-games-dec-2026/clips/reactor.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/reactor.mp4) |
+| B, one tube and one key per system | [reactor-sheet-option-b.png](../../../screenshots/new-games-dec-2026/reactor-sheet-option-b.png) |
+| C, machines inside their keys | [reactor-sheet-option-c.png](../../../screenshots/new-games-dec-2026/reactor-sheet-option-c.png) |
+
+Details, trade-offs, the level table and every difference from the signed round 3: [the design page](games/reactor.md). Round 3's pictures, sheet and clip moved to `screenshots/new-games-dec-2026/round-3/reactor/`, `round-3/reactor-sheet.png` and `clips/round-3/reactor.{gif,mp4}`. The pick's pictures are in `screenshots/new-games-dec-2026/reactor/`, B's and C's in `reactor/option-b/` and `reactor/option-c/`. The page takes `?o=a|b|c`; `shoot.mjs` and `sheet.mjs` take `OPTION=b|c`.
+
+### Checks run (round 5)
+
+All run locally from the repo root, for `reactor`:
+- **`build.mjs reactor`:** pass.
+- **`shoot.mjs reactor`**, once per option (`OPTION=` a, b, c), 60 pictures: pass (no console errors, no network requests, no text under 10 px, no "…", nothing past the screen's edge, and, new for this page, no key under 44 px either way).
+- **`sheet.mjs reactor`**, once per option (round 3 beside round 4): pass.
+- **`clip.mjs reactor`**, 160 frames (option A): pass.
+- **Easy identical to round 3:** the round-4 Easy pictures were diffed against round 3's at both sizes: no pixel differs.
+
+No app checks were run, because no app file changed. Nothing has been tried on a phone; Joe does device testing.
 
 ## Round 4: look round (The Divide and Outpost)
 
@@ -129,5 +156,6 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium node docs/mockups/new-games-dec-2026/src
 node docs/mockups/new-games-dec-2026/src/index.mjs
 ```
 
+For The Reactor's options add `OPTION=b` or `OPTION=c` before `shoot.mjs` and `sheet.mjs`.
 `<id>` is one of `divide truecolours landing goldrush codebreaker blueprint untangle roundtrip touchdown reactor outpost puckrush vertigo`.
 The kit is in `src/kit.css` and `src/kit.js`. The fonts are Archivo and Press Start 2P (OFL licences in `assets/`).
