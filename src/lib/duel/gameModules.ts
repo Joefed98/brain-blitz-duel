@@ -68,6 +68,7 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   blockfall: () => import("@/puzzles/blockfall").then((m) => m.blockfallPuzzle),
   alleyroll: () => import("@/puzzles/alleyroll").then((m) => m.alleyRollPuzzle),
   puckrush: () => import("@/puzzles/puckrush").then((m) => m.puckRushPuzzle),
+  vertigo: () => import("@/puzzles/vertigo").then((m) => m.vertigoPuzzle),
   rally: () => import("@/puzzles/rally").then((m) => m.rallyPuzzle),
   steady: () => import("@/puzzles/steady").then((m) => m.steadyPuzzle),
   slice: () => import("@/puzzles/slice").then((m) => m.slicePuzzle),

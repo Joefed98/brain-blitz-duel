@@ -37,6 +37,9 @@ import { circuitGameFor, type CtState } from "@/lib/arcade/circuit";
 import { ctOracleInput } from "../../circuit-oracle";
 
 import { at, canvasScene, noText, type SceneSet } from "./scene";
+import { VG_RUN } from "@/lib/arcade/vertigo";
+import { drawVertigoWorld, vgStill } from "@/lib/arcade/vertigo.renderer";
+import { TILE, at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -654,5 +657,15 @@ export const ARCADE2_SCENES: SceneSet = {
     while (s.tick < 1200 && !game.isOver(s)) s = game.step(s, ctOracleInput(s));
     const side = 250;
     noText(c, () => at(c, -40 * (104 / side), -70 * (104 / side), 104 / side, () => drawCircuit(c, s, { width: 390, height: 640 })));
+  }),
+  // Vertigo (Dec 2026): the chase camera behind the Dart on the floating course at dusk, a turn and gems ahead.
+  vertigo: canvasScene((c) => {
+    const s = { ...vgStill(1, "normal", 420), phase: VG_RUN };
+    const k = 0.92;
+    c.save();
+    c.scale(TILE / (390 * k), TILE / (390 * k));
+    c.translate(-(195 - 195 * k), -(455 - 195 * k));
+    noText(c, () => drawVertigoWorld(c, s, { width: 390, height: 730 }, null));
+    c.restore();
   }),
 };

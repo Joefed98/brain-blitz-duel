@@ -42,6 +42,8 @@ import { freekickV8Driver } from "./freekickV8";
 import { matchupDriver } from "./matchup";
 // Puck Rush (Dec 2026): the deal's proved shots through the dev audit hook.
 import { puckrushDriver } from "./puckrush";
+// Vertigo (Dec 2026): the deal's proved run through the dev audit hook.
+import { vertigoDriver } from "./vertigo";
 
 export const DRIVERS: Record<string, Driver> = {
   ...LOGIC_DRIVERS,
@@ -78,6 +80,7 @@ export const DRIVERS: Record<string, Driver> = {
   homerun: homerunDriver,
   freekick: freekickDriver,
   puckrush: puckrushDriver,
+  vertigo: vertigoDriver,
   mahjong: mahjongDriver,
   ricochet: ricochetDriver,
   balltrack: balltrackDriver,

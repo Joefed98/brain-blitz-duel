@@ -29,6 +29,7 @@ import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { PUCKRUSH_FX } from "./puckrush.renderer";
+import { VERTIGO_FX } from "./vertigo.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { STORM_FX } from "./storm.renderer";
 import { CHARGEBANK_FX } from "./chargebank.renderer";
@@ -314,6 +315,8 @@ export const ARCADE_GAME_WORLDS = {
   // Blockfall (Retro) and Alley Roll (Sports: a warm arcade alley), 1 Nov 2026.
   blockfall: "retro",
   alleyroll: "fairground",
+  // Vertigo (Action, Dec 2026): the Dart on a course hung above the clouds at dusk.
+  vertigo: "realworld",
   // Ricochet (ricoRev 2, 1 Nov 2026): the ninja wall-climb on a night temple.
   ricochet: "realworld",
   // Night Shift (Dec 2026, Action): an office block at night.
@@ -1947,6 +1950,7 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   // Home Run's live round (homerunRev 7, comebacks build 2): its 390 × 656 view (the world's rows 64 down).
   homerun: { width: 390, height: HR7_VIEW_H },
   puckrush: { width: 390, height: 730 },
+  vertigo: { width: 390, height: 730 },
 };
 
 export const ARCADE_FX_SPECS = {
@@ -2008,6 +2012,7 @@ export const ARCADE_FX_SPECS = {
   chargebank: CHARGEBANK_FX,
   circuit: CIRCUIT_FX,
   puckrush: PUCKRUSH_FX,
+  vertigo: VERTIGO_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

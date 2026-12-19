@@ -4,6 +4,7 @@ import { dealPinned, setDealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
+import { VERTIGO_REV_DEALT } from "@/lib/arcade/vertigo";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import { TEN_DROP_DEPTH_REV } from "@/lib/arcade/tenDrop";
@@ -119,6 +120,7 @@ import type {
   ClayShootPuzzleData,
   WavefrontPuzzleData,
   BastionPuzzleData,
+  VertigoPuzzleData,
   RooftopPuzzleData,
   FlipPuzzleData,
   JunctionPuzzleData,
@@ -605,6 +607,13 @@ export function generateWavefront(level?: Level): WavefrontPuzzleData {
 /** Checks written for wavRev 15: deal Wavefront as rooms did before the wider formation (wavRev 15 from WAV_DEAL). */
 export function pinWavPreWide(on: boolean): boolean {
   return setDealPin("wavPreWide", on);
+}
+
+export function generateVertigo(): VertigoPuzzleData {
+  // Vertigo (vertigoRev 1, Dec 2026): any seed. The deal (src/lib/arcade/vertigo.ts vgDeal) draws the level's course
+  // again until the oracle takes every gem and reaches the gate on it, so every seed's run reaches 200 (the oracle's run
+  // plays through the server's replay; vertigo-check). The level is stamped by the deal itself.
+  return { type: "vertigo", seed: arcadeSeed(), vertigoRev: VERTIGO_REV_DEALT };
 }
 
 export function generateBastion(level?: Level): BastionPuzzleData {

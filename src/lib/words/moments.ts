@@ -109,6 +109,7 @@ export const PERFECT_MOMENTS = {
   downhill: { name: "Perfect push", kept: false },
   slipstream: { name: "Perfect swoop", kept: false },
   puckrush: { name: "Beat the read", kept: false },
+  vertigo: { name: "Clean line", kept: false },
 } as const satisfies Record<string, MomentWord>;
 
 export type MomentGame = keyof typeof PERFECT_MOMENTS;

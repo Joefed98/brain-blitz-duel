@@ -128,6 +128,7 @@ export type PuzzleType =
   | "blockfall"
   | "alleyroll"
   | "puckrush"
+  | "vertigo"
   | "fences"
   | "fillomino"
   | "bridges"
@@ -607,7 +608,8 @@ export type PuzzleData =
   | StormPuzzleData
   | ChargebankPuzzleData
   | CircuitPuzzleData
-  | PuckRushPuzzleData;
+  | PuckRushPuzzleData
+  | VertigoPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -2601,6 +2603,18 @@ export interface PuckRushPuzzleData {
   /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Beat the read 40, Speed 25, Accuracy 15). */
   puckRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's table (src/lib/arcade/puckrush.ts PR_LEVELS). */
+  level?: "easy" | "hard" | "expert";
+}
+/** Vertigo: a run of about 30 s (at most 45; it ends at the gate or over the edge), plus three of slack. */
+export const VERTIGO_TIME_MS = 48_000;
+
+export interface VertigoPuzzleData {
+  type: "vertigo";
+  /** The run's seed: the course's pieces, turns, weak tiles, platform timing, strips and gems (each course proved). */
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40). */
+  vertigoRev?: number;
+  /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";
 }
 

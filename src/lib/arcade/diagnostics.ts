@@ -68,6 +68,7 @@ import { arCheckpoint } from "./alleyroll";
 import { downhillCheckpoint } from "./downhill";
 import { slipstreamCheckpoint } from "./slipstream";
 import { prCheckpoint } from "./puckrush";
+import { vgCheckpoint } from "./vertigo";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -102,6 +103,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   blockfall: bfCheckpoint,
   alleyroll: arCheckpoint,
   puckrush: prCheckpoint,
+  vertigo: vgCheckpoint,
   bubble: bubCheckpoint,
   bullseye: bullseyeCheckpoint,
   cross: crossCheckpoint,

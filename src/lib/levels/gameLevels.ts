@@ -934,6 +934,18 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { goal: 0.54, keeper: 0.155, reach: 0.22, keeperSpeed: 0.03, delay: 16, spin: 40, target: 12, pillars: 2, bar: true } },
     },
   },
+  // Vertigo (vertigoRev 1, Dec 2026; docs/arcade-standard/vertigo.md "Levels"): plain data mirroring the sim's
+  // VG_LEVELS (vertigo-check proves they agree). Widths are the deck's and the glass's half widths in course units;
+  // speed is course units a second; curve is the turns' curvature (per unit); weak is a weak tile's chance (%); swing
+  // a sliding platform's swing (% of the half width). Every deal at every level is proved at 200 (the deal re-draws a
+  // course until the oracle flies it clean with every gem, under the plain pace).
+  vertigo: {
+    levels: {
+      easy: { settings: { speed: 2.58, deck: 1.35, glass: 0.62, curve: 0.1, weak: 18, swing: 0, platforms: 0 } },
+      hard: { settings: { speed: 3.11, deck: 0.85, glass: 0.4, curve: 0.17, weak: 40, swing: 60, platforms: 2 } },
+      expert: { settings: { speed: 3.63, deck: 0.72, glass: 0.34, curve: 0.2, weak: 46, swing: 62, platforms: 2 } },
+    },
+  },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): the reds each end starts with and the aids. Plain data mirroring the
   // sim's CURL_LEVEL_REDS and CURL_LEVEL_AIDS (curling-levels-check proves they agree); each level deals from its own
   // proved bank (curlingLevelBanks.server.ts), every seed at 200.

@@ -176,6 +176,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "slipstream", field: "slipstreamRev", rev: 1, batch: "Sports" },
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.
   { type: "puckrush", field: "puckRev", rev: 1, batch: "Sports" },
+  // Vertigo (Dec 2026): born on the standard at vertigoRev 1, three parts at every level.
+  { type: "vertigo", field: "vertigoRev", rev: 1, batch: "Action" },
   // Ricochet (1 Nov 2026): the ninja wall-climb, back from retirement and born on the standard at ricoRev 2; Moon Climb
   // (Ricochet's id) deals ricoRev 3 since 3 Nov 2026 (sky lanterns, mid-ledges, flow; no coins or gold lanterns).
   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine

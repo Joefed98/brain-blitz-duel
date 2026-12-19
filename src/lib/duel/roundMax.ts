@@ -139,6 +139,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   // Slipstream (Sports, Dec 2026): born on the standard.
   slipstream: 200,
   puckrush: 200, // Dec 2026, puckRev 1: born on the standard
+  vertigo: 200, // Dec 2026, vertigoRev 1: born on the standard
   bubble: 200, // expansion E6, bubbleRev 8 (bubbleRev 9: burst credit; bubbleRev 10: the mine's bigger blast)
   bullseye: 200, // expansion E9, bullRev 8
   burst: 200, // expansion E9, burstRev 8

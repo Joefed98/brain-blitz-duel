@@ -165,6 +165,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
+    vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",

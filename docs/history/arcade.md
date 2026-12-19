@@ -1247,3 +1247,19 @@ sim is 2D and integer; the 3D view (`puckrush3d.ts`, `public/3d/puckrush/puckrus
 rule at 375 and 390 through the camera, observe-only, loading). Every dealt deal reaches 200 through the server replay at
 every level (the oracle, 80 seeds a level). Adding it raised the live star total from 222 to 225 (Diamond follows it;
 `supabase/migrations/20261218090000_puckrush_star_total.sql` seeds the mirror the server also syncs on start).
+## Vertigo (18 Dec 2026, `vertigoRev` 1)
+
+**Vertigo** (`vertigo`, Action) is a new arcade game built to the signed round-3 mockup (#752,
+`docs/mockups/new-games-dec-2026/games/vertigo.md`): the Dart flies itself down a floating course (decks, glass bridges,
+weak tiles, sliding platforms, edge boost strips, gaps) to a gold gate; the player steers in the bottom strip, taps to
+hop and swipes up to boost. Born on the arcade standard as `vertigoRev` 1 (`docs/arcade-standard/vertigo.md`: Course 120,
+Gems 40, Pace 40; four levels whose speeds follow the design page, ×1.0 / 1.1 / 1.2 / 1.4, not the mockup's LV table).
+Every course is drawn again until the deal's own proved run reaches the gate with every gem under the plain pace, so
+every dealt deal reaches 200 through the server replay at every level; the stop rule: a lazy centre-line run never does
+(vertigo-check). The sim is 2D and integer (distance and across); the layout and chase camera (`vertigoView.ts`) and the
+3D view (`vertigo3d.ts`, `public/3d/vertigo/vertigo.glb` from `scripts/three-art/vertigo.py`) only observe it, and 3D
+stays behind the per-game switch (three-vertigo-check: the bounds rule through the camera; the Dart's bank is capped at
+`VG_BANK_MAX` 0.2 and its heading follows the course's own (`vgHeading`) so its tips stay within 2 px). The reveal is
+option B: the course unrolled into three columns with the player's line, hops, boosts and gems (`VertigoSummary`).
+Adding it raises the live star total by 3 (`supabase/migrations/20261218100000_vertigo_star_total.sql`, written against
+main's 222, so 225; with Puck Rush also merged the total is 228 and one of the two migrations needs its numbers moved on).

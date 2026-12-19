@@ -22,6 +22,7 @@
  *   bun scripts/arcade-fx-check.ts [--part=k/n]
  */
 import { puckRushArtGame } from "../src/lib/arcade/puckrush.renderer";
+import { vertigoArtGame } from "../src/lib/arcade/vertigo.renderer";
 import { moonArtGame } from "../src/lib/arcade/ricochetNinja.renderer";
 import { MOON_CORE_FULL_M, NINJA_START } from "../src/lib/arcade/ricochetNinja";
 import { minesweeperArtGameFor } from "../src/lib/arcade/minesweeper.renderer";
@@ -235,6 +236,8 @@ const GAMES: Record<string, AnyGame> = {
   circuit: circuitArtGame(undefined, "normal") as AnyGame,
   // Puck Rush (Dec 2026): the arena table's 2D renderer through its success layer, at Normal.
   puckrush: puckRushArtGame(null, "normal") as AnyGame,
+  // Vertigo (Dec 2026): the sky course's 2D renderer through its success layer, at Normal.
+  vertigo: vertigoArtGame(null, "normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -700,6 +703,12 @@ if (FIRST_PART) {
     puckrush: [
       (s) => ({ ...s, goals: s.goals + 1 }),
       (s) => ({ ...s, goals: s.goals + 1, beats: s.beats + 1 }),
+      (s) => ({ ...s, ended: 1 }),
+    ],
+    // Vertigo: a gem, a boost fired, through the gate.
+    vertigo: [
+      (s) => ({ ...s, gems: s.gems + 1 }),
+      (s) => ({ ...s, boosts: s.boosts + 1 }),
       (s) => ({ ...s, ended: 1 }),
     ],
   };

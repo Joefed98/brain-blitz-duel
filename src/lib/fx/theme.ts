@@ -149,6 +149,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   burst: "music_burst",
   orbit: "music_orbit",
   nightshift: "music_nightshift",
+  // Vertigo (Dec 2026): no track of its own yet; it borrows Orbit's bed.
+  vertigo: "music_orbit",
   wavefront: "music_wavefront",
   tilt: "music_tilt",
   balltrack: "music_balltrack",

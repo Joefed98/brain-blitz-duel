@@ -270,6 +270,12 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `puckrush.goal` | Puck Rush | A goal (with a `success` haptic) | `arc_fair_sting` (0.95) | 0–12 | 700 ms |
 | `puckrush.beat` | Puck Rush | The goal beat the keeper's read (off a bank or a curl) | `combo` (0.7, overlapping) | 0–12 | 600 ms |
 | `puckrush.buzzer` | Puck Rush | Time up before the target | `arc_fair_thud` (0.8) | 0–1 | 600 ms |
+| `vertigo.hop` | Vertigo | The Dart hops | `arc_hover_tap` (0.8, rate 1.2) | 2–8 | 200 ms |
+| `vertigo.land` | Vertigo | The Dart lands back on the deck from a hop (overlapping) | `arc_wood_knock` (0.6, rate 1.1) | 2–8 | 200 ms |
+| `vertigo.gem` | Vertigo | A gem taken (overlapping) | `arc_pickup` (0.8, rate 1.1) | 0–51 | 300 ms |
+| `vertigo.cell` | Vertigo | A boost cell filled on an edge strip | `combo` (0.7) | 0–3 | 300 ms |
+| `vertigo.boost` | Vertigo | A boost fired (with a `success` haptic) | `arc_thruster` (0.85) | 0–4 | 600 ms |
+| `vertigo.fall` | Vertigo | The Dart goes over the edge (with an `impact` haptic) | `arc_fair_thud` (0.85) | 0–1 | 700 ms |
 | `inkbridge.draw` | Rainbow Bridge | The first segment of each drawn stroke | `arc_rainbow` (0.6) | 10–30 | 910 ms |
 | `inkbridge.pot` | Rainbow Bridge | The pot of gold is reached | `arc_rainbow_pot` | 3–10 | 1000 ms |
 | `inkbridge.bump` | Rainbow Bridge | A level fails on a block | `arc_rainbow_bump` | 0–5 | 200 ms |

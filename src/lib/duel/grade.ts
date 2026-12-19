@@ -106,6 +106,7 @@ import { decodeStormRun, replayStormRun } from "./storm";
 import { decodeChargebankRun, replayChargebankRun } from "./chargebank";
 import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
+import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1904,6 +1905,35 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeStormRun(answer).events.length,
         claimedScore: decodeStormRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Vertigo (vertigoRev 1, Dec 2026): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
+    case "vertigo": {
+      const replayStart = performance.now();
+      const run = replayVertigoRun(puzzle.seed, answer, puzzle.vertigoRev, puzzle.level);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished;
+      correctCount = run.gems;
+      score = run.score;
+      extraDetail = {
+        vertigoRev: puzzle.vertigoRev ?? 1,
+        gems: run.gems,
+        gemsTotal: run.gemsTotal,
+        coursePct: run.coursePct,
+        hops: run.hops,
+        boosts: run.boosts,
+        finished: run.finished,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeVertigoRun(answer).events.length,
+        claimedScore: decodeVertigoRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

@@ -67,7 +67,7 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // takes Action's pills, not the pixel font).
     // The Storm (Joulz, 18 Dec 2026): Action until Joe sets a Joulz group and its colour.
     // Charge & Bank (Joulz, 18 Dec 2026): Action until Joe sets a Joulz group and its colour.
-    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "storm", "chargebank"],
+    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "storm", "chargebank", "vertigo"],
   },
   {
     id: "strategy",

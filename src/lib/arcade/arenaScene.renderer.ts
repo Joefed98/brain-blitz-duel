@@ -115,6 +115,8 @@ export const ARENA_SCENE_GAMES = [
   "landing",
   // Puck Rush (18 Dec 2026): the arena floor runs on below the table (puckrush.renderer.ts prArenaScene).
   "puckrush",
+  // Vertigo (18 Dec 2026): the dusk sky and the sea of cloud run on past the course (vertigoScene.renderer.ts).
+  "vertigo",
 ] as const;
 
 /**

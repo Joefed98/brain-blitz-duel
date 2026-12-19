@@ -71,6 +71,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   homerun: () => import("@/lib/three/games/homerun3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Puck Rush (Sports, Dec 2026): the arena air-hockey table, behind the per-game switch like the others.
   puckrush: () => import("@/lib/three/games/puckrush3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Vertigo (Action, Dec 2026): the Dart on the floating course, behind the per-game switch like the others.
+  vertigo: () => import("@/lib/three/games/vertigo3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

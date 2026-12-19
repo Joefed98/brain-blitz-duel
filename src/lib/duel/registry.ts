@@ -65,6 +65,7 @@ import { stormPuzzle } from "@/puzzles/storm";
 import { chargebankPuzzle } from "@/puzzles/chargebank";
 import { circuitPuzzle } from "@/puzzles/circuit";
 import { puckRushPuzzle } from "@/puzzles/puckrush";
+import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { downhillPuzzle } from "@/puzzles/downhill";
@@ -207,6 +208,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   alleyroll: alleyRollPuzzle,
   // Puck Rush (Sports, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/puckrush.md).
   puckrush: puckRushPuzzle,
+  // Vertigo (Action, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/vertigo.md).
+  vertigo: vertigoPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,

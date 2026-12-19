@@ -172,6 +172,7 @@ for (const [slot, { n, file }] of Object.entries(REPLACED)) {
   const slots = Object.keys(manifest).filter((id) => manifest[id]!.url === "/sounds/replay.moment.mp3");
   const ms = exactMs("public/sounds/replay.moment.mp3");
   // 167 → 170 with Puck Rush's three moments (18 Dec 2026).
+  // 167 → 170 with Vertigo's three moments (18 Dec 2026).
   check(slots.length === 170, `N026: 170 slots play replay.moment.mp3 (${slots.length})`);
   check(ms !== null && slots.every((id) => Math.abs(manifest[id]!.ms - ms) < 1), `N026: each of them has ms ${ms?.toFixed(1)}`);
 }
