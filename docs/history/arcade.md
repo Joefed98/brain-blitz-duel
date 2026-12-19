@@ -1164,3 +1164,13 @@ takes a 6.8× lift (its walnut starts darker than the 3D table). On a phone narr
 arena) and the host widens the frustum by the same amount (`src/lib/three/host.ts` `render`), so the world box draws
 exactly as before; once the run is over two side strips copy the 2D layer's edge columns (the finish dim, a gallery backdrop), and Tilt's leaned disc grows into the bleed
 to the gallery's width (`tiltFitZoom`'s `grow`). `src/lib/arcade/standard/bastion.ts` names bastionRev 7's spec.
+
+Joe's review round 2 of #762 (19 Dec 2026; Tilt passed): Iron Wall's **`bastionRev` 7** size was redrawn before it was
+ever dealt (`bastionSize256(s) = ⌊358·s·(512 − s) / 65536⌋`: 1.4× at the wall, 2.15× at the mockup's lead-tank depth,
+2.3× from 600 units; round 1's `s + ⌊(256 − s)·s / 384⌋` was never dealt, so no stored round has it); the same proved
+seeds all reach 200 on it, rev 6 and older replay exactly (bastion-big-check). Display only: bastionRev 7's brick wall to
+the bottom with the gun mounted there and SHELLS / RELOAD as two pills, in play and in the finish (the finish brush's
+`near` option), the scenery beyond the world box dimmed with the finish (`ThreeView.finishShade`); Orbit's chase camera
+closer and steeper (planets larger, the course up the screen) and its rocket model 1.2× (sim radii unchanged). The
+check-line changes the build needed (stamp renames, the deal pins `orbitPreChase`, `tiltPreLean`, `bastionPreBig`) were
+applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`).

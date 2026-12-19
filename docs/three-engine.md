@@ -228,10 +228,17 @@ otherwise, and on any fault): `THREE_VIEWS` order is tilt, bomb, gravity, claysh
 - **Orbit** (`games/orbit3d.ts`, orbitRev 19 on): the gallery's chase camera behind and above the rocket
   (`CameraPose.centreDown` in `projection.ts` aims the camera below the screen's centre), lit turning planets on their
   sim circles, the course ahead; its HUD and the in-world finishes are drawn by `orbit3dHud.renderer.ts` on the 2D layer.
-  three-orbit-check proves the camera, bounds and observe-only replays.
+  three-orbit-check proves the camera, bounds and observe-only replays. Joe's review round 2 (19 Dec 2026): the camera
+  sits closer and steeper (`ORBIT3D_PITCH` 0.72, `ORBIT3D_BACK` 160, `ORBIT3D_HIGH` 180, `ORBIT3D_LEAD` 20) so the
+  planets draw larger and the course climbs the screen with no empty top third, and the rocket model draws 1.2× its
+  old size (`ORBIT3D_ROCKET_SCALE`, still within 2 px of its hit circle); the sim's radii are unchanged.
 - **Iron Wall** (`games/bastion3d.ts`, bastionRev 5 on): first person from the wall, the town to the horizon, the road's
   tanks on the sim's lanes and depths; the gallery's finish (`ironBrushes.fin4`) and RUN BANKED inside the 1.8 s hold.
-  iron-wall-view-check and the bastion checks cover the view's inputs; the view only observes the sim.
+  iron-wall-view-check and the bastion checks cover the view's inputs; the view only observes the sim. On bastionRev 7
+  (Joe's review round 2 of #762) play and the finish draw the mockup's brick wall to the bottom and the gun mounted there
+  (`paintBastionBrick`, `paintBastionBigGun`, passed to the finish brush as its `near` wall), and the view reports its
+  finish dim (`ThreeView.finishShade`), which the stage applies to the scenery canvas beyond the world box, so the brick
+  below the box dims with the world under RUN BANKED.
 - **Tilt tiltRev 14** (`games/tilt3d.ts`): the pilot's table, the camera at 21° (`TILT_LEAN_CAMERA_DEG`) and the board
   leaning up to 6.5° with the pad (`TILT_LEAN_TABLE_DEG`, eased 120 ms; display only, the sim's pull is the pad's lean).
   three-tilt-check covers it with tiltRev 13.

@@ -38,11 +38,11 @@ import {
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { BASTION_REV_LADDER, bastionLaneXs, bastionLanesOf, bastionStdParts, bastionTankScore, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { drawRunBankedCard, runBankedSpan } from "@/lib/arcade/runBankedCard.renderer";
-import { drawBastionOverWorld, paintBastionBackdrop } from "@/lib/arcade/bastionTank.renderer";
+import { bastionBigMuzzle, drawBastionOverWorld, paintBastionBackdrop, paintBastionBigGun, paintBastionBrick } from "@/lib/arcade/bastionTank.renderer";
 import { BT2_HORIZON_Y, BT2_WORLD_H, BT2_WORLD_W } from "@/lib/arcade/bastionTank";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { BT_END_HOLD_MS } from "@/lib/arcade/bastionLook";
-import { ironBrushes } from "@/lib/arcade/ironBrushes.renderer.js";
+import { ironBrushes, type IronNear } from "@/lib/arcade/ironBrushes.renderer.js";
 import { createHost } from "../host";
 import { liteMaterials } from "../lighting";
 import type { CameraMatrices } from "../projection";
@@ -72,6 +72,20 @@ const GROUND_FILL = "#5A4632"; // design-lint-ignore: 3D game art
 
 /** The finish's moment (the gallery's 4.4 s) plays in this many ms; RUN BANKED fills the rest of the 1.8 s end hold (0.8 s: it counts up, then holds finished). */
 export const BT3D_FINISH_MS = 1000;
+
+/**
+ * bastionRev 7's near wall and gun in the finish (Joe's review round 2 of #762): play's brick wall from the wall line to
+ * the bottom and the gun mounted there, in place of the gallery's parapet, home turret and navy panel.
+ */
+const BT3D_NEAR: IronNear = {
+  wall: (ctx, v) => paintBastionBrick(ctx, v.x0, v.x1, v.y1 + 2),
+  gun: (ctx, aimX, aimY, _t, recoil, flash) => paintBastionBigGun(ctx, aimX, aimY, recoil * 6, flash),
+  panel: () => {},
+  muzzle: (aimX, aimY) => {
+    const m = bastionBigMuzzle(aimX, aimY);
+    return { X: m.x + m.ux * 12, Y: m.y + m.uy * 12 };
+  },
+};
 
 /** The field's half width out to the sides, px at the wall (well past the screen's edge at the town's far end). */
 const FIELD_HALF = 6000;
@@ -206,7 +220,7 @@ class BastionView implements ThreeView<BastionTankState> {
     // and ranges), all run. The smoke drifts on the round's tick, the sky repainted 4 times a second (display only).
     const still = reducedMotion();
     const step = still ? 0 : Math.floor(state.tick / 15);
-    const key = `sunset:${bastionLanesOf(state as BastionTankState)}:${state.rev >= BASTION_REV_LADDER ? 1 : 0}:${step}`;
+    const key = `sunset:${bastionLanesOf(state as BastionTankState)}:${state.rev >= BASTION_REV_LADDER ? 1 : 0}:${state.big === 1 ? 1 : 0}:${step}`;
     if (this.backdrop?.key === key) return;
     if (!this.backdrop) {
       const canvas = document.createElement("canvas");
@@ -372,6 +386,7 @@ class BastionView implements ThreeView<BastionTankState> {
       return;
     }
     this.endAt = -1;
+    this.shade = 0;
     ctx.save();
     ctx.scale(size.width / BT2_WORLD_W, size.height / BT2_WORLD_H);
     drawBastionOverWorld(ctx, state as BastionTankState, { width: BT2_WORLD_W, height: BT2_WORLD_H });
@@ -380,6 +395,12 @@ class BastionView implements ThreeView<BastionTankState> {
 
   /** When the run's end was first drawn (performance clock; −1 while it runs). */
   private endAt = -1;
+  /** The finish's dim over the world now (the stage dims the scene below the world with it). */
+  private shade = 0;
+
+  finishShade(): number {
+    return this.shade;
+  }
 
   /**
    * The gallery's in-world finish (round 4's fin4.iron): a win (the base stands) is the last heavy taking a shell in its
@@ -393,10 +414,14 @@ class BastionView implements ThreeView<BastionTankState> {
     const age = reducedMotion() ? BT_END_HOLD_MS : now - this.endAt;
     const W = size.width, H = size.height;
     ctx.save();
-    ironBrushes.fin4.iron({ ctx, W, H }, Math.min(ironBrushes.fin4.MOMENT, (age / BT3D_FINISH_MS) * ironBrushes.fin4.MOMENT), state.base > 0);
+    // bastionRev 7 (Joe's review round 2): the finish draws play's brick wall to the bottom and the gun mounted there.
+    const near: IronNear | undefined = state.big === 1 ? BT3D_NEAR : undefined;
+    ironBrushes.fin4.iron({ ctx, W, H }, Math.min(ironBrushes.fin4.MOMENT, (age / BT3D_FINISH_MS) * ironBrushes.fin4.MOMENT), state.base > 0, near);
     ctx.restore();
+    this.shade = 0;
     if (age >= BT3D_FINISH_MS) {
       const dim = 0.62 * Math.min(1, (age - BT3D_FINISH_MS) / 150);
+      this.shade = dim;
       // The gallery's dim (rgba(7,7,10) to 0.62) under the RUN BANKED card: the eyebrow, each part, the score.
       ctx.save();
       ctx.fillStyle = `rgba(7,7,10,${dim.toFixed(3)})`;

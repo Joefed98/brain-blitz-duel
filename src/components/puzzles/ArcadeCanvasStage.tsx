@@ -442,6 +442,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           }));
           ctx.restore();
           if (view3d || edgesOn.current) mirrorEdges(Boolean(view3d) && game.isOver(state.current));
+          shadeScene(view3d?.finishShade?.() ?? 0);
           // The value channel: on the arena, the values this draw's HUD painters noted go to the panel's store
           // (src/lib/rated/liveHud.ts, at most 4 times a second and only when they changed). Display only.
           if (arenaRef.current) offerLiveHud(takeHud(), performance.now());
@@ -527,6 +528,18 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     l.style.background = column(1);
     r.style.background = column(w - 2);
     edgesOn.current = true;
+  };
+  /**
+   * The scenery beyond the world box dims with a 3D view's finish (ThreeView.finishShade), so a finish's dim has no seam
+   * at the box's bottom edge (Iron Wall's brick wall carried on below the world). Written only when it changes.
+   */
+  const sceneShade = useRef(0);
+  const shadeScene = (a: number) => {
+    const k = Math.round(Math.max(0, Math.min(1, a)) * 100) / 100;
+    if (k === sceneShade.current) return;
+    sceneShade.current = k;
+    const node = wrap.current?.closest<HTMLElement>("[data-arcade-play]")?.querySelector<HTMLCanvasElement>("canvas[data-arena-scene]");
+    if (node) node.style.filter = k > 0 ? `brightness(${(1 - k).toFixed(2)})` : "";
   };
   const bleedThree = (size: CanvasSize) => {
     const node = threeRef.current.canvas?.current;

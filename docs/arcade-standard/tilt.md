@@ -367,8 +367,8 @@ deals, the proofs and the mirror.
 
 ## tiltRev 14 (the Strategy redesign build, 18 Dec 2026): the pad leans the disc
 
-From the signed Strategy gallery (#714, round 4, `docs/mockups/strategy-redesign/README.md` "Stamps"). Pending Joe's
-review in the draft PR.
+From the signed Strategy gallery (#714, round 4, `docs/mockups/strategy-redesign/README.md` "Stamps"). Tilt passed Joe's
+review of the draft PR (round 2, 19 Dec 2026); its stricter par is approved (Joe tunes it later).
 
 - **Steering.** The disc no longer turns. The pad under it leans the disc on two axes: input `k = 8`
   (`TILT_INPUT_LEAN`), `a` = lean x + 64, `b` = lean y + 64 (each 0–128), sent on every move of the thumb and the

@@ -665,7 +665,7 @@ export function bastionTankRects(kind: number, lane: number, zfp: number, weakPc
   const ground = BT2_HORIZON_Y + Math.floor(((BT2_WALL_Y - BT2_HORIZON_Y) * d) / 256);
   // Lane ids 0–2 the three-lane road, 3–6 bastionRev 5's four-lane road (BT_LANE_X_ALL).
   const cx = BT2_VP_X + sc(BT_LANE_X_ALL[lane] ?? 0, d);
-  // bastionRev 7 (`big`): the tank's size (not its place) on bastionSize256, the far tanks up to 1.57× larger.
+  // bastionRev 7 (`big`): the tank's size (not its place) on bastionSize256 (1.4× at the wall to 2.8× far out).
   const s = big ? bastionSize256(d) : d;
   const hw = Math.max(4, sc(BT2_HULL_W[kind]!, s));
   const hh = Math.max(2, sc(BT2_HULL_H[kind]!, s));
@@ -684,12 +684,15 @@ export function bastionTankRects(kind: number, lane: number, zfp: number, weakPc
 }
 
 /**
- * bastionRev 7 (the Action redesign review, Joe 18 Dec 2026: "far tanks bigger, so they read at a glance"): a tank's
- * drawn and collision size ×256 at perspective scale `s256`: 256 at the wall (the near tanks unchanged), the far ones
- * larger, s + (256 − s)·s / 384 (1.32× at 300 units, 1.43× at 600, 1.53× at 1200). Whole numbers only.
+ * bastionRev 7 (the Action redesign review, Joe 18 Dec 2026: "far tanks bigger, so they read at a glance"; round 2,
+ * 19 Dec 2026: "tanks clearly bigger, the mockup's lead tank size at the same depth"): a tank's drawn and collision size
+ * ×256 at perspective scale `s256`, 358·s·(512 − s) / 65536: growing all the way to the wall, 1.4× there, 2.15× at the
+ * mockup's lead-tank depth (s 117), 2.3× from 600 units out. Whole numbers only. (Round 1's s + (256 − s)·s / 384 was
+ * never dealt.)
  */
+export const BASTION_BIG_WALL_256 = 358;
 export function bastionSize256(s256: number): number {
-  return s256 + Math.floor(((256 - s256) * s256) / 384);
+  return Math.floor((BASTION_BIG_WALL_256 * s256 * (512 - s256)) / 65536);
 }
 
 /** A tank's rectangles on a state's own sizes (bastionRev 7's `big` states larger far away; every other as before). */
@@ -1351,8 +1354,8 @@ export const bastionOcGames: Readonly<Record<BastionLadderLevel, ArcadeGame<Bast
 /**
  * bastionRev 7 (docs/arcade-standard/bastion.md "bastionRev 7"): bastionRev 6's play, parts and Overcharge at every level,
  * on the same plans, with every tank's size (hull, turret and weak spot; never its lane, depth or ground line) on
- * bastionSize256, so a far tank is up to 1.57× larger on screen and in collision (Joe's review of #762: "far tanks bigger,
- * so they read at a glance; keep the bounds rule"). States add `big: 1`; `rev` stays 5 as its play reads it. Rooms deal
+ * bastionSize256, so a tank is 1.4× (at the wall) to 2.8× (far out) larger on screen and in collision (Joe's review of
+ * #762: "far tanks bigger, so they read at a glance; keep the bounds rule"; round 2: "the mockup's lead tank size"). States add `big: 1`; `rev` stays 5 as its play reads it. Rooms deal
  * it from bastionDealV7.server.ts, each seed proved to 200 at its level on this stamp; `bastionPreBig` deals bastionRev
  * 6 as rooms dealt it before.
  */

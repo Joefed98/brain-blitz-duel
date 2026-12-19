@@ -5,7 +5,8 @@
  *  1. Legacy: every bastionRev 6 run recorded on main before this stamp (scripts/fixtures/bastion-big-legacy.json.gz,
  *     scripts/bastion-big-legacy-record.ts; the paced oracle's log and a ragged one at every level) replays exactly:
  *     score, flag, parts, final state and checkpoints.
- *  2. The size: bastionSize256 is 256 at the wall and never smaller than the perspective scale; far tanks are at least
+ *  2. The size: bastionSize256 is 358 at the wall (review round 2), never smaller than the perspective scale and never
+ *     smaller nearer the wall; far tanks are at least
  *     1.4× larger from 600 units out; a tank's lane, depth and ground line never move; bastionRev 6's rectangles are
  *     exactly today's (no `big` flag); bastionRev 7's states carry `big: 1` and rev 6's none.
  *  3. The bounds rule: every tank's drawn art sits within 2 px of its bastionRev 7 collision rectangles at every depth.
@@ -21,6 +22,7 @@ import { gunzipSync } from "node:zlib";
 import {
   bastionScale256,
   bastionSize256,
+  BASTION_BIG_WALL_256,
   bastionTankGameFor,
   bastionTankRects,
   BASTION_LADDER_LEVELS,
@@ -69,11 +71,14 @@ function ok(cond: boolean, msg: string): void {
 {
   let worst = Infinity;
   let shrinks = 0;
+  // Changed with Joe's approval, 19 Dec 2026 (review round 2, "the mockup's lead tank size at the same depth"): the curve
+  // grows to 358 (1.4×) at the wall instead of round 1's 256; still never below the perspective scale, and never smaller
+  // nearer the wall.
   for (let s = 1; s <= 256; s++) {
     const b = bastionSize256(s);
-    if (b < s || b > 256) shrinks++;
+    if (b < s || b < bastionSize256(s - 1) || b > BASTION_BIG_WALL_256) shrinks++;
   }
-  ok(bastionSize256(256) === 256 && shrinks === 0, `size: 256 at the wall, never below the perspective scale nor above 256 (${shrinks} out of range)`);
+  ok(bastionSize256(256) === BASTION_BIG_WALL_256 && BASTION_BIG_WALL_256 === 358 && shrinks === 0, `size: 358 (1.4×) at the wall, never below the perspective scale, never smaller nearer the wall (${shrinks} out of range)`);
   for (const z of [600, 900, 1200, BT2_FAR]) {
     const d = bastionScale256(z * 256);
     worst = Math.min(worst, bastionSize256(d) / d);

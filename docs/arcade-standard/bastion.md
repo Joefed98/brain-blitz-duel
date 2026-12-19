@@ -1,13 +1,17 @@
 # Iron Wall (id `bastion`) on the arcade scoring standard (bastionRev 2, 1 Nov 2026; bastionRev 3, 3 Nov 2026)
 
-## bastionRev 7 (far tanks larger, the Action redesign review, 18 Dec 2026)
+## bastionRev 7 (tanks larger, the Action redesign review, 18 Dec 2026; size redrawn in review round 2, 19 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`bastionRev 7`** (`BASTION_REV_BIG`, LIVE_BANDS), from Joe's review of
 #762: "far tanks bigger, so they read at a glance (keep the bounds rule)". It is bastionRev 6's game at every level, on
 the same plans, waves, Overcharge window, parts and lines, with one change: every tank's **size** (hull, turret, weak
-spot and its offsets) is drawn and collides on `bastionSize256(s) = s + ⌊(256 − s)·s / 384⌋` instead of the perspective
-scale `s` (1.32× at 300 units, 1.43× at 600, 1.53× at 1,200; 256 at the wall, so a tank arriving is the size it always
-was). A tank's lane, depth and ground line never move. The art draws on the same rectangles (bastion-big-check: within
+spot and its offsets) is drawn and collides on `bastionSize256(s) = ⌊358·s·(512 − s) / 65536⌋` instead of the perspective
+scale `s`: growing all the way to the wall, 1.4× there, 2.15× at the mockup's lead-tank depth (s 117: a medium hull
+77 px wide, the mockup's 95), 2.3× from 600 units out (Joe's round 2: "tanks clearly bigger, the mockup's lead tank size
+at the same depth"). Round 1's curve, `s + ⌊(256 − s)·s / 384⌋` (256 at the wall), was never dealt: the stamp was redrawn
+on its unmerged branch, so no stored round has it. Near the wall a tank on the four-lane road (Hard, Expert; lanes 96 px
+apart) can overlap its neighbour's; a shot takes the nearest, as for tanks at different depths. A tank's lane, depth and
+ground line never move. The art draws on the same rectangles (bastion-big-check: within
 2 px), so a far tank is easier to hit by exactly as much as it is easier to see. States add `big: 1`; `rev` stays 5.
 
 - **Deal:** the same proved seeds (`BASTION_DEAL_V5`, 150 a level): the paced oracle (held to the human limits) takes
@@ -16,6 +20,12 @@ was). A tank's lane, depth and ground line never move. The art draws on the same
   before the stamp (`scripts/fixtures/bastion-big-legacy.json.gz`, `scripts/bastion-big-legacy-record.ts`) replay to
   the same log, score, parts, final state and checkpoints. Deal pin **`bastionPreBig`** deals bastionRev 6 as before.
 - **Checks:** bastion-big-check; arcade-self-replay-check's `bastion/v7-*` entries (appended last).
+- **Look (display only, Joe's review round 2):** bastionRev 7's play and finish draw the signed mockup's sandstone brick
+  wall from the wall line to the bottom of the screen (pillars either side, no navy panel), the gun mounted at the
+  bottom (pivot 195, 700; barrel 118, so its muzzle sits 18 px above the wall line), and SHELLS (five brass cartridges
+  and the count) and RELOAD (Ready or the seconds left, the bar, its green zone and needle) as two pills on the wall, the
+  hint and the one-time tip above them on dark chips. Older stamps keep the parapet, the panel and the gun on the parapet.
+  Input is unchanged: a tap anywhere is the fast-reload tap, a swipe down the early reload.
 
 ## bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026)
 

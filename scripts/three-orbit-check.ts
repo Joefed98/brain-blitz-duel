@@ -86,21 +86,22 @@ const startOf = (d: Deal): OrbitRev3State => orbitStartForPuzzle(d.puzzle)!(d.se
     }
   }
   ok(bad.length === 0, `1b: at the start of every bank course, the held planet and the rocket are on screen above the fuel meter at 375×667 and 390×844${bad.length ? `: ${bad.slice(0, 4).join("; ")}` : ""}`);
-  // The mockup's projection (round 2's O2.camera): a point at (lx, ly ahead of the lead point, height z) lands at
-  // X = W/2 + F·lx/depth, Y = H0 − F·sy/depth with H0 = 0.62 H, F = 1.1 W, depth = (ly + back)·cos p − (z − high)·sin p,
-  // sy = (ly + back)·sin p + (z − high)·cos p (mockup units; the sim's are 98/50 of them, which the ratios cancel).
-  const W = 390, H = ARENA(844), F = 1.1 * W, H0 = ORBIT3D_FOCUS_DOWN * H, P = 0.33, U = 98 / 50;
+  // The chase camera's projection (round 2's O2.camera formula; Changed with Joe's approval, 19 Dec 2026: the review's
+  // closer, steeper camera, pinned here: pitch 0.72, 160 back, 180 high, the lead point 20 ahead, world px): a point at
+  // (lx, ly ahead of the lead point, height z) lands at X = W/2 + F·lx/depth, Y = H0 − F·sy/depth with
+  // H0 = ORBIT3D_FOCUS_DOWN·H, F = 1.1 W, depth = (ly + back)·cos p − (z − high)·sin p, sy = (ly + back)·sin p + (z − high)·cos p.
+  const W = 390, H = ARENA(844), F = 1.1 * W, H0 = ORBIT3D_FOCUS_DOWN * H, P = 0.72, U = 1;
   const cam = orbit3dCamera({ x: 0, y: 0, yaw: 0 }, W, H);
   let worstPx = 0;
   for (const [lx, ly] of [[0, 0], [0, 30], [40, 120], [-60, 300], [25, -20]]) {
-    const dyc = ly! + 150, dz = -78;
+    const dyc = ly! + 160, dz = -180;
     const depth = dyc * Math.cos(P) - dz * Math.sin(P), sy = dyc * Math.sin(P) + dz * Math.cos(P);
     const want = { x: W / 2 + (F * lx!) / depth, y: H0 - (F * sy) / depth };
-    // Mockup +ly is ahead, the sim's −y; mockup +lx is right, the sim's +x. The lead point is 30 units ahead of the focus.
-    const got = project(cam, [lx! * U, 0, -(30 + ly!) * U])!;
+    // +ly is ahead, the sim's −y; +lx is right, the sim's +x. The lead point is 20 ahead of the focus.
+    const got = project(cam, [lx! * U, 0, -(20 + ly!) * U])!;
     worstPx = Math.max(worstPx, Math.hypot(got.x - want.x, got.y - want.y));
   }
-  ok(worstPx < 0.5, `1c: the chase camera draws the plane where the signed mockup's camera does (worst ${worstPx.toFixed(3)} px at 390×844)`);
+  ok(worstPx < 0.5, `1c: the chase camera draws the plane where the review's camera (pitch 0.72, 160 back, 180 high) does (worst ${worstPx.toFixed(3)} px at 390×844)`);
 }
 
 /* 2. Bounds. */

@@ -73,6 +73,7 @@ import {
   orbit3dRocketTip,
   orbit3dWant,
   ORBIT3D_ROCKET,
+  ORBIT3D_ROCKET_SCALE,
   ORBIT3D_FAR,
 } from "./orbit3dLayout";
 
@@ -317,6 +318,7 @@ function buildRocket(): { group: Group; flame: Mesh } {
   flame.rotation.z = Math.PI / 2;
   flame.position.x = R.tail - 6;
   group.add(flame);
+  group.scale.setScalar(ORBIT3D_ROCKET_SCALE);
   return { group, flame };
 }
 

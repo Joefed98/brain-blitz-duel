@@ -48,9 +48,11 @@ export function bastionSettingNow(state: Pick<BastionTankState, "tick">): BtSett
  * The scene's key (ArcadeCanvasStage's sceneKey): the setting and its fade step, so the scenery beyond the world is
  * repainted once per step of a fade (at most 2 × 10 times a run) and always matches the world's edge.
  */
-export function bastionSceneKey(state: Pick<BastionTankState, "tick">): string {
+export function bastionSceneKey(state: Pick<BastionTankState, "tick"> & Partial<Pick<BastionTankState, "big">>): string {
   const m = bastionSettingMix(state);
-  return m.mix >= 1 ? `${m.to}` : `${m.from}>${m.to}@${m.mix}`;
+  // bastionRev 7 carries its brick wall and gun mount on below the world (Joe's review round 2 of #762).
+  const brick = state.big === 1 ? ":brick" : "";
+  return (m.mix >= 1 ? `${m.to}` : `${m.from}>${m.to}@${m.mix}`) + brick;
 }
 
 /** The panel's rows (world px): the shells, the reload bar, the hint and the one-time tip. */

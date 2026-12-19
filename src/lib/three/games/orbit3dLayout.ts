@@ -18,21 +18,26 @@ import { FP, ORBIT_EIGHT, ORBIT_ROCKET_DIAMETER, orbitLobes, type Planet } from 
 import { cameraMatrices, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
 import { ease, type RigMemory } from "../rig";
 
-/** The camera's pitch below the horizon, radians (the mockup's 0.33). */
-export const ORBIT3D_PITCH = 0.33;
+/**
+ * The camera's pitch below the horizon, radians. Joe's review of #762, round 2 (19 Dec 2026): the course fills the screen
+ * as the mockup's frames do (no empty top third), so the camera sits closer and looks down more steeply than round 2's
+ * O2.camera (0.33, 150 back, 78 high, 30 lead, 0.62 down): the held planet low on the screen, the next planets climbing
+ * it, the horizon near the top. Display only.
+ */
+export const ORBIT3D_PITCH = 0.72;
 /**
  * The mockup's world unit in sim px: its orbit ring is 50 units, the sim's is 98 px (`Planet.ring`), so every mockup
  * distance is scaled by 98 / 50 and the planets fill the screen as drawn.
  */
 export const ORBIT3D_UNIT = 98 / 50;
-/** How far behind the focus the eye sits, world px (the mockup's 150 units), and how high (78). */
-export const ORBIT3D_BACK = 150 * ORBIT3D_UNIT;
-export const ORBIT3D_HIGH = 78 * ORBIT3D_UNIT;
-/** The focal length as a share of the view's width (the mockup's 1.1), and the focus's place down the screen (0.62). */
+/** How far behind the focus the eye sits, world px, and how high (round 2: 160 and 180). */
+export const ORBIT3D_BACK = 160;
+export const ORBIT3D_HIGH = 180;
+/** The focal length as a share of the view's width (the mockup's 1.1), and the focus's place down the screen (0.66). */
 export const ORBIT3D_FOCAL = 1.1;
-export const ORBIT3D_FOCUS_DOWN = 0.62;
-/** The focus sits this far ahead of the rocket or held planet, world px (the mockup's 30 units). */
-export const ORBIT3D_LEAD = 30 * ORBIT3D_UNIT;
+export const ORBIT3D_FOCUS_DOWN = 0.66;
+/** The focus sits this far ahead of the rocket or held planet, world px (round 2: 20). */
+export const ORBIT3D_LEAD = 20;
 /** The camera turns this share of the way to the course's heading (the mockup's 0.6). */
 export const ORBIT3D_YAW_SHARE = 0.6;
 /** Easing of the focus and heading, ms (the mockup averages the last second; this is its time constant). */
@@ -123,6 +128,11 @@ export function orbit3dCamera(f: Orbit3dFocus, W: number, H: number): CameraMatr
  * and lays the model along the heading, tipped back to face the camera (`orbit3dRocketTip`) so it reads at the 2D
  * sprite's length on screen; the check projects these points.
  */
+/**
+ * The rocket model's scale (round 2, 19 Dec 2026): 1.2 × the numbers below, so its furthest point (11.6 px) stays inside
+ * the 10 px hit sphere plus the bounds rule's 2 px.
+ */
+export const ORBIT3D_ROCKET_SCALE = 1.2;
 export const ORBIT3D_ROCKET = {
   nose: 9.6,
   tail: -8.6,
@@ -148,12 +158,15 @@ export function orbit3dRocketPoints(): Vec3[] {
   for (const s of [-1, 1]) {
     pts.push([R.finFrom, 0, s * R.fin], [R.finTo, 0, s * R.body], [R.finFrom, s * R.fin, 0]);
   }
-  return pts;
+  return pts.map((p) => [p[0] * ORBIT3D_ROCKET_SCALE, p[1] * ORBIT3D_ROCKET_SCALE, p[2] * ORBIT3D_ROCKET_SCALE]);
 }
 
-/** The angle the rocket is tipped back (about its own right axis) so it lies across the camera's view: the pitch. */
+/**
+ * The angle the rocket is tipped back (about its own right axis) so it reads at length against the steep view: 0.7 of
+ * the way to square on to the eye's line to the focus (round 2; round 1 tipped it by the pitch and half the eye's angle).
+ */
 export function orbit3dRocketTip(): number {
-  return ORBIT3D_PITCH + Math.atan(ORBIT3D_HIGH / ORBIT3D_BACK) * 0.5;
+  return (Math.PI / 2 - Math.atan2(ORBIT3D_HIGH, ORBIT3D_BACK + ORBIT3D_LEAD)) * 0.7;
 }
 
 /** A model point → the scene, for a rocket at world (x, y) heading (hx, hy) (any length). */

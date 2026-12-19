@@ -1058,8 +1058,11 @@ const AR = {};
   }
   const wc = (r) => ({ X: (r.weak[0] + r.weak[2]) / 2, Y: (r.weak[1] + r.weak[3]) / 2 });
 
-  FX.iron = function (p, t, win) {
+  /* `near` (the build, Joe's review round 2 of #762, 19 Dec 2026): the near wall, the gun and the panel as the play view
+     draws them (bastionRev 7's brick wall to the bottom, the gun mounted at the bottom), so the finish matches play. */
+  FX.iron = function (p, t, win, near) {
     const I = AR.iron3, I4 = AR.iron4, ctx = p.ctx, v = I.view(p.W, p.H);
+    const wall = near ? near.wall : I.wall, gun = near ? near.gun : I.gun, panel = near ? near.panel : I.panel;
     I4.subtle(true);
     ctx.save();
     if (win) {
@@ -1076,7 +1079,7 @@ const AR = {};
       const start = { X: 270, Y: 360 };
       const aim = t < 0.6 ? { X: AR.lerp(start.X, T.X, AR.ease(t / 0.6)), Y: AR.lerp(start.Y, T.Y, AR.ease(t / 0.6)) } : T;
       const ang = Math.atan2(aim.Y - 620, aim.X - 195);
-      const muzzle = { X: 195 + Math.cos(ang) * 124, Y: 600 + Math.sin(ang) * 124 };
+      const muzzle = near ? near.muzzle(aim.X, aim.Y) : { X: 195 + Math.cos(ang) * 124, Y: 600 + Math.sin(ang) * 124 };
       I.shell(ctx, muzzle, T, (t - FIRE) / FLY);
       I.impact(ctx, T.X, T.Y, r.s * 2.2, (t - HIT) / 1.3, true);
       burst(ctx, T.X, T.Y, AR.seg(t, HIT, HIT + 1.4), 30, 90, "rgba(255,190,90,A)", 5, 50);
@@ -1092,10 +1095,10 @@ const AR = {};
         g.addColorStop(0, `rgba(255,226,160,${0.35 * sun})`); g.addColorStop(1, "rgba(255,226,160,0)");
         ctx.fillStyle = g; ctx.fillRect(v.x0, 0, v.x1 - v.x0, I.WALL);
       }
-      I.wall(ctx, v, t);
+      wall(ctx, v, t);
       const recoil = t > FIRE && t < FIRE + 0.3 ? 1 - (t - FIRE) / 0.3 : 0;
-      I.gun(ctx, aim.X, aim.Y, t, recoil, recoil > 0.5 ? (recoil - 0.5) * 2 : 0);
-      I.panel(ctx, v);
+      gun(ctx, aim.X, aim.Y, t, recoil, recoil > 0.5 ? (recoil - 0.5) * 2 : 0);
+      panel(ctx, v);
       I.crosshair(ctx, aim.X, aim.Y, t > 0.55 && t < HIT, t);
       AR.pop(ctx, "WEAK SPOT ×2", T.X + 78, T.Y - 24, AR.seg(t, HIT, HIT + 1.2), { size: 14 });
       AR.pop(ctx, "WAVE 5 CLEARED", 195, r.turret[1] - 46, AR.seg(t, 2.1, 4.3), { size: 15 });
@@ -1124,10 +1127,10 @@ const AR = {};
       ctx.save(); ctx.strokeStyle = "rgba(255,220,150,.95)"; ctx.lineWidth = 3; ctx.shadowColor = "#FFD27A"; ctx.shadowBlur = 8;
       ctx.beginPath(); ctx.moveTo(AR.lerp(m.X, ox, es * 0.7), AR.lerp(m.Y, oy, es * 0.7)); ctx.lineTo(AR.lerp(m.X, ox, es), AR.lerp(m.Y, oy, es)); ctx.stroke(); ctx.restore();
     }
-    I.wall(ctx, v, t);
+    wall(ctx, v, t);
     const aimX = 210, aimY = 380;
-    I.gun(ctx, aimX + Math.sin(t * 2) * 4, aimY, t, 0, 0);
-    I.panel(ctx, v);
+    gun(ctx, aimX + Math.sin(t * 2) * 4, aimY, t, 0, 0);
+    panel(ctx, v);
     if (t > STRIKE) {
       // cracks run out from the strike along and down the parapet, and up through the sandbags
       const k = AR.easeOut(AR.seg(t, STRIKE, STRIKE + 0.9));
