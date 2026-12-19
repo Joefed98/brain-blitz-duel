@@ -114,10 +114,10 @@ export const VG_HOVER = 0.16;
 export function vgDartAt(s: VgState): { s: number; u: number; lift: number } {
   if (s.phase === VG_FALL) {
     // The tumble drawn (display only): the sim's own fall (on along the course at half speed, 12 a tick sideways, down
-    // 6·k a tick) held where it is 0.5 s in, so the drop camera keeps the Dart big in frame to the run's end and never
+    // 6·k a tick) held where it is 0.37 s in, so the drop camera keeps the Dart big in frame to the run's end and never
     // pitches past the sky.
     const k = s.tick - s.fallTick;
-    const kc = Math.min(k, 30);
+    const kc = Math.min(k, 22);
     const back = k - kc;
     const ds = k > 0 ? ((s.s - s.fs) * kc) / k : 0;
     const h = s.h + 3 * k * (k + 1) - 3 * kc * (kc + 1);
@@ -153,8 +153,9 @@ export function vgCamSpec(L: VgLayout, st: VgState, aspect: number): VgCamSpec {
     const p = L.course.pieces[st.pi]!;
     const eu = (side * p.hw) / VG_U;
     const eye = vgScenePt(L, es - 0.9, eu + side * 1.7, 0.85);
-    // Aimed between the edge it went over and the Dart, so the red rail and the tumbling Dart share the frame.
-    const target = vgScenePt(L, (es + 0.55 + d.s) / 2, (eu + side * 0.35 + d.u) / 2, (-0.75 + d.lift) / 2);
+    // Aimed between the edge it went over and the Dart, and below the Dart, so the red rail and the tumbling Dart share
+    // the frame's upper half, clear of the finish plaque in the middle.
+    const target = vgScenePt(L, (es + 0.55 + d.s) / 2, (eu + side * 0.35 + d.u) / 2, d.lift - 0.55);
     return { eye, target, up: [0, 1, 0], fovY: Math.min(fovY, 60) };
   }
   if (st.ended === 1) {

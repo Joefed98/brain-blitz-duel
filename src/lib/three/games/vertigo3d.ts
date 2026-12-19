@@ -474,12 +474,12 @@ class VertigoView implements ThreeView<VgState> {
     for (let k = 0; k < N; k++) {
       const m = pts[Math.min(k, pts.length - 1)];
       const f = pts.length > 1 ? Math.min(k, pts.length - 1) / (pts.length - 1) : 0;
-      const w = 0.1 * (0.15 + 0.85 * f);
+      const w = 0.045 * (0.15 + 0.85 * f);
       const a: Vec3 = m ? vgScenePt(this.L, m.s, m.u - w, m.lift + 0.02) : [0, -100, 0];
       const b: Vec3 = m ? vgScenePt(this.L, m.s, m.u + w, m.lift + 0.02) : [0, -100, 0];
       this.trailPos.set(a, k * 6);
       this.trailPos.set(b, k * 6 + 3);
-      const glow = pts.length > 1 ? f * 0.8 : 0;
+      const glow = pts.length > 1 ? f * f * 0.1 : 0;
       for (const o of [0, 3]) this.trailCol.set([col.r * glow, col.g * glow, col.b * glow], k * 6 + o);
     }
     const g = this.trail.geometry;

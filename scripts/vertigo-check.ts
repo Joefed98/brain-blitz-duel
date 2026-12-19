@@ -31,6 +31,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { vertigoOracleRun } from "./vertigo-oracle";
+import { vgSummaryCollector } from "../src/lib/arcade/vertigoSummary";
 
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const failures: string[] = [];
@@ -172,6 +173,23 @@ for (const level of VG_LEVEL_ORDER) {
   ok(!!PUZZLE_INSTRUCTIONS.vertigo && /hop/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo)) && /boost/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo)), "help: says how to steer, hop and boost");
   ok(/Up to 200\./.test(INTRO_SCORE.vertigo ?? ""), "intro: the score line, up to 200");
   ok(["easy", "hard", "expert"].every((l) => !!LEVEL_NOTES.vertigo?.[l as "easy"]), "levels: a note for every level beyond Normal");
+}
+
+/* 7. The reveal's run summary (display only) is the server's own replay watched: its counts equal the replay's. */
+{
+  let same = true;
+  for (const level of ["normal", "expert"] as const) {
+    for (const [seed, cut] of [[11, Infinity], [12, 700]] as const) {
+      const run = vertigoOracleRun(seed, level);
+      const raw = cut === Infinity ? run.raw : encodeVertigoRun({ seed, claimedScore: 0, events: run.events.filter((e) => e.t <= cut), endTick: 0, checkpoints: [] } as never);
+      const c = vgSummaryCollector();
+      const r = replayVertigoRun(seed, raw, 1, level === "normal" ? undefined : level, c.observe);
+      const sum = c.finish(r.state);
+      const got = sum.got.filter(Boolean).length;
+      if (sum.gems !== r.gems || got !== r.gems || sum.got.length !== r.gemsTotal || sum.boosts !== r.boosts || (sum.ended === 1) !== r.finished || sum.line.length < 10) same = false;
+    }
+  }
+  ok(same, "reveal: the run summary's gems, boosts and finish equal the server replay's (a finished run and a fall, Normal and Expert)");
 }
 
 if (failures.length) {

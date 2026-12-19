@@ -160,7 +160,8 @@ export function drawVertigoSky(ctx: CanvasRenderingContext2D, cam: CameraMatrice
   sea.addColorStop(0.55, "#3A1F55");
   sea.addColorStop(1, "#1C1238");
   ctx.fillStyle = sea;
-  ctx.fillRect(-R, 0, 2 * R, R);
+  // Deep enough for any pitch: looking down past the edge (the drop camera), the horizon sits far above the screen.
+  ctx.fillRect(-R, 0, 2 * R, R * 6);
   // The low sun's glow and disc, a little right of ahead.
   const sx = W * 0.18;
   const glow = ctx.createRadialGradient(sx, -H * 0.02, 0, sx, -H * 0.02, W * 0.7);

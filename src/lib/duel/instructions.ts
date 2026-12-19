@@ -1642,9 +1642,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("alleyroll"),
     },
     vertigo: {
-      goal: "Fly the Dart down the sky course to the gate without going over the edge.",
+      goal: "Fly the Dart to the gate without going over the edge.",
       how: [
-        { action: "Drag in the strip", detail: "at the bottom to steer: the Dart moves as far as your thumb slides." },
+        { action: "Drag in the strip", detail: "to steer: the Dart follows your thumb." },
         { action: "Tap to hop", detail: "a gap, a sliding platform or a crumbling tile; gems arc over every gap." },
         { action: "Swipe up to boost:", detail: "ride an amber edge strip to fill a cell, then spend it for 1.6 s at ×1.5." },
         { action: "Turns push you wide:", detail: "steer in to hold the inside line, where the gems are.", helpOnly: true },
