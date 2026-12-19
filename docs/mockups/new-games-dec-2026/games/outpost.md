@@ -1,0 +1,76 @@
+# Outpost (Strategy, new id `outpost`; section 8 lists it as "Bastion")
+
+**Goal:** hold your outpost through every wave by building the right towers in the right places, upgrading them down the right path, and firing their specials at the right moment.
+
+Pictures: [contact sheet](../../../../screenshots/new-games-dec-2026/outpost-sheet.png) (round 3, signed off, beside round 4 at both sizes). Clip, round 4 (8 s of Blender frames in wave 6: a tap on a full Frost ring freezes a pack, then the Arc Bolt's Chain hits six at once): [GIF](../../../../screenshots/new-games-dec-2026/clips/outpost.gif), [MP4](../../../../screenshots/new-games-dec-2026/clips/outpost.mp4). Round 3's clip: [GIF](../../../../screenshots/new-games-dec-2026/clips/round-3/outpost.gif).
+
+## Round 4: look round
+
+**What Joe asked:** "the diorama fills the play area (no tilted slab with a dark band above), towers clearly bigger at 375×667, every socket still 48 px."
+
+**What changed.**
+
+- **No slab, no dark band.** Round 3 fitted a 10 × 14 m slab into the field's width, so at the angle it stood at it filled only the bottom part of the field and left dark sky above it on tall screens. Round 4 has no slab. A high three-quarter camera (58 degrees down, a longer 45 mm lens so the towers keep their shape from the back row to the front) looks down on open violet rock that runs well past every edge of the field, so there is no outline anywhere. The rock is two scales of stone noise with a bump, faint violet veins of light in the cracks (gold on the win, red on the loss), low rocks and crystal clusters everywhere off the road, and bigger boulders and lit crystal spires near the edges and under the HUD. A soft vignette keeps the eye on the middle. Every state, at both sizes, is rock from edge to edge and top to bottom.
+- **The map is laid out in the field's own space.** Each level's road and sockets are drawn as points across the play area (from just under the wave strip to the bottom of the field) and dropped onto the ground through the camera, so they use the whole area at 375 × 667 and 390 × 844, in play, finish and reveal. The roads were redrawn for this: Easy and Normal are three passes with sockets in the two gaps and beside the core; Hard's second portal now comes up the left edge and joins the main road at its left bend; Expert adds a fork, a short cut down the right edge straight to the core.
+- **Towers about twice as tall.** At 375 × 667 a Bolt now stands 63 to 84 px from plinth to tip (round 3: 33 to 37 px; the crystal alone about 52 to 70 px against round 3's 27 to 31). The models are the same, built 1.15 times wider and 1.35 times taller; the camera is closer (6.6 m across the field). The core crystal is 80 px tall (round 3: 48 px) and the orbs about 36 px across (round 3: about 24 px). The cooldown rings and the hex plates were made smaller relative to the tower (plate 52 px across), so the crystal is the thing you see.
+- **Every socket and tower still answers a 48 px circle.** Drawn dashed in the start picture. A socket's circle sits on its plate; a built tower's circle sits on the middle of its crystal (1.35 m up). Measured on the dealt layouts at 375 × 667, the closest two circle centres are 56 px apart (Expert), 59 px (Hard), 68 px (Easy) and 73 px (Normal), counting every mix of empty sockets and built towers, so no two circles ever touch; at 390 × 844 the closest pair is 58 px. Every socket plate is at least 48 px from the road's centre line and 96 px from the core, so a plate never sits on the road.
+- **Kept from round 3:** the look language (violet rock, glowing road, crystal towers with their own coloured light, glass orbs, the core crystal, the gold win and the red snapped-crystal loss), the branching upgrades, the tap-to-fire specials with cooldown rings, Send early, and the one-thumb controls. One block of numbers (`3D-SCENE` in `src/pages/outpost.js`) is still read by both the Blender script and the page, so the rings, health bars, tap circles and labels sit on the render.
+
+**Small adjustments forced by the new view.** Tower ranges were shortened in metres (Bolt 2.2, Frost 1.8, Mortar 2.0) because the world is now smaller for the same screen; on screen they cover about the same share of the road as before. Freeze reaches 1.4 times the Frost's range (was 1.25) so a Glacier's Freeze still catches a whole pack on the new road spacing. The hearts float a little lower over the core so they never sit on a tower's ring. Nothing in the controls changed.
+
+**Premium now?** *Nearly, and clearly better than round 3 on Joe's three points.* The field is lit rock from edge to edge, the towers read as crystal sculptures rather than pins, and the sockets keep their 48 px. What still holds it back from the best tower-defence games: the rock is one material with scattered props (no terraces, cliffs or water to give the map its own landmarks), the sockets are still plain hex plates, and the juice (hit sparks, screen shake, a push-in on the win) is only hinted at in the stills. A three.js build would add those live.
+
+## Round 3: premium pass (signed off; the view and sizes above replace its slab)
+
+**Look (round 3).** A lit slab of violet rock seen at 50 to 60 degrees, rendered in Blender's Cycles by [`src/3d/outpost.py`](../src/3d/outpost.py) (in the app the 3D engine draws the same models live with three.js, `docs/three-engine.md`; the stills and clip frames stand for that). The road is a dark glossy channel with lit edges and light flowing to the core; towers are crystals on gold-trimmed hex plinths, each with its own light (gold Bolt, cyan Frost, ember Mortar), brighter when their special is ready; enemies are glass orbs glowing from a coloured core (a band on the armoured orb, wings on the flyer, a glass shell on the shielded orb, an ice shell when frozen); the core is a tall crystal on a two-step dais (gold halos and motes on the win; snapped, smoking and red on the loss); portals are lit pink rings; a bloom pass adds the glow. The HUD is projected from the same camera numbers. Round 4 keeps all of this and replaces the slab and its camera (above).
+
+**Mechanic: upgrades that branch.** *Verdict: keep.* At wave 2 or later, hold a tower (0.3 s) and the build tray turns into its two upgrade paths; pick one (it's permanent). Bolt: **Arc** (Chain hits 6, not 4) or **Lance** (pierces armour, about double damage to armoured orbs). Frost: **Glacier** (Freeze lasts longer and reaches further) or **Shatter** (frozen orbs take double damage). Mortar: **Cluster** (wider splash) or **Skyburst** (can hit flyers). An upgraded tower stands on a second gold-trimmed tier and gets a small extra piece (Lance a gold ring, Arc three small orbiting prisms, Glacier a ring of ice spikes, Shatter jagged shards, Cluster three embers), plus a "II" badge on its ring. Play 1 shows it: a Bolt held, the tray showing Arc and Lance, and the call-out "armour in wave 4: Lance pierces it" because the wave strip shows four armoured orbs next. The clip uses an Arc Bolt (Chain ×6) and a Glacier Frost. Why it helps: the wave strip now asks two questions (where to build, and which way to grow), and the answers differ by deal and by level (Skyburst matters only once flyers arrive on Hard). It adds a decision per tower, not per second, so the game stays calm. The risk is balance: if one path is always right (say Lance), the fork is fake. The oracle should find 200 runs that use each path at least once across a level's deals, or the weaker path is changed. I didn't use route-blocking rocks: on Easy and Normal there is only one road, so they would only matter on Expert's fork, and blocking a fork turns Outpost into a maze builder, which is a different game.
+
+**Controls: one thumb.** *Controlled by: one thumb. Tap a socket, then pick a tower in the tray; tap a glowing tower to fire its special; hold a tower to open its upgrades in the tray; Send early is the wide bar at the bottom.*
+
+- Every socket and tower answers a **48 px** circle (drawn dashed in the start picture); round 4's spacing is measured above.
+- Tray cards are a third of the width and 66 px (375) or 82 px (390) tall; Send early is 44 px tall and full width.
+- Nothing you need to read sits under the thumb: tower costs and paths are in the tray below, the call-out and the FREEZE / CHAIN words sit above the tower, the hearts float above the core, and the wave strip is at the top. Start draws a ghost thumb on a socket; Play 1 draws it holding a Bolt with the hold ring filling.
+- One-handed: the band and the front two-thirds of the map are in easy reach. The back row (near the portal) is a stretch on 390 × 844 held in one hand; it is where the road starts, so you build there less often, but specials on back towers may need a second hand or a shuffle. I haven't found a fix that keeps the full map on screen.
+
+**Does it look premium now?** *Nearly.* The slab, the lit crystals with real light spill, the glass orbs and the gold win read as a proper 3D diorama, and clearly beat round 2's flat map. What's still missing: the towers are small at 375 × 667 (about 20 to 25 px tall), so their crystal shapes don't show their quality until 390; the far band above the slab on tall fields is just dark sky; and real juice (screen shake, hit sparks in 3D, a camera push-in on the win) is only hinted at. A three.js build would add those live.
+
+## Round 2 (kept short)
+
+Round 2 redrew the map dark and lit like Gemstone and Coral Pop (a violet ground, glowing road, hex sockets, crystal towers, glass orbs, the core crystal), added the tapped specials on cooldown rings (Bolt Chain, Frost Freeze, Mortar Barrage), made the tower choices real (the wave strip decides the build; no tower beats every wave), and moved to the shared header (#739), reveal (#745 B) and band. Round 3 keeps all of that.
+
+**How it's played.** A winding road crosses the screen from the gate to your outpost. Round the road are build pads. Tap a socket and pick a tower: **Bolt** (quick, long range, one target), **Frost** (slows what it hits) or **Mortar** (slow, splash, cracks armour, cannot hit flyers). Coins buy towers and upgrades. Towers fire on their own; each also has a special on a cooldown ring, fired by tapping the tower when the ring is full (Chain, Freeze, Barrage). Hold a tower to upgrade it down one of two paths, chosen in the tray. A strip at the top shows the next waves (grunts, runners, armoured, flyers) so you can plan. Waves march on their own; press Send early to call the next wave sooner for a bonus. Anything that reaches the outpost costs a heart. Section 8 mentions optional opponent waves for duels; this is solo only.
+
+**Why it's skilful.** Where you build matters more than how much. A Frost tower at a bend feeds a Mortar. The wave strip lets you plan two waves ahead and you can't afford everything, so you choose what to skip. Sending early is a risk against a bonus. The specials add a reflex layer: a Freeze on a full pack at a Mortar's bend is worth far more than one on a lone runner, and a Chain saved for a shielded group beats one spent early.
+
+**How it reaches 200** (arcade standard, `outpostRev` 1):
+
+| Part | Max | How |
+| --- | --- | --- |
+| Waves held (core) | 110 | a straight line over the waves cleared |
+| Outpost intact | 40 | less 10 for each heart lost (four hearts) |
+| Coins | 25 | full if you finish with none left unspent beyond the oracle's par |
+| Sent early | 25 | share of waves called early without losing a heart |
+
+Specials score nothing by themselves: they pay off through waves held and hearts kept. The plan is that a player who never taps can still reach 200 on Easy, but not on Hard and Expert (the oracle would prove both).
+
+**Fairness.** The road, the pads and every wave (what comes, when, in what order) are dealt from the seed, identical for every player. Towers fire on the fixed 60-tick integer sim with no random hits. The server replays the build log: which socket, which tower, which upgrade path, which special was tapped, on which tick. Cooldowns are whole ticks. The oracle plays a full build for every deal and proves 200 is reachable.
+
+**Upgrades in the score.** Upgrades cost coins, so they show up only through the Coins part and through waves held and hearts kept; the oracle's par for coins includes the upgrades its best build buys. `outpostRev` 1 deals the upgrade costs with the waves, so every player sees the same prices.
+
+**Levels.**
+
+| Level | Waves | Road | Pads | Enemies |
+| --- | --- | --- | --- | --- |
+| Easy | 6 | one road | 8 | grunts and runners |
+| Normal | 8 | one road | 8 | + armoured |
+| Hard | 10 | two gates that join | 10 | + flyers that ignore the road |
+| Expert | 12 | two gates, a fork | 10 | + shielded, faster waves |
+
+**Id and ownership.** `bastion` is Iron Wall's id, so it can't be reused, and `tower` is Hanoi's. `outpost` is free (checked against the registry). Section 8 says Joe's earlier summary calls this scheduled. I found no draft, PR or doc for a tower-defence game in the repo, so who owns it and whether it is already scheduled needs reconfirming before anyone builds it.
+
+**How close to a game we have: Iron Wall.** Both are "defend the base against waves", so a player will notice. They play differently. In Iron Wall you aim a turret by hand in real time and shoot every tank yourself, so it is an aiming game. In Outpost you build once and the towers fire for you, so it is mostly a planning game. Its reflexes are when to press Send early and when to tap a special: timing on a pack, not aiming. The risk is the shared theme, not the play. Keep: round 3 makes the difference plainer still (a lit 3D diorama with crystal towers, not a base with a turret).
+
+**Found while drawing.** (1) The wave strip shows counts only (one chip per wave); a chip with two enemy types didn't fit at 375 px. (2) To make each level's new enemy type visible at the start of a round, the level pictures show wave 2 with the new type on the map, earlier than the real ramp. (3) Round 1 showed only a planning game; round 2 added the tapped specials; round 3 adds branching upgrades. (4) The specials are the main new tuning risk: if Freeze is too strong, every run becomes 'freeze at the bend'. The oracle should find at least two different special timings that reach 200 on Hard. (5) Round 3: hold-to-upgrade and tap-to-fire share a target. A tap on a ready tower always fires; a hold never fires. A player who wants to upgrade a ready tower must hold, so the tray never fires a special by surprise. (6) The 3D map is a fixed slab, so the roads were redrawn with fewer switchbacks than round 2 (the angled view needs wider gaps between road legs for the sockets). (7) Round 4: with the map laid out in the field's own space, Hard and Expert only fit 10 sockets clear of the road at 375 × 667 once the second portal moved to the left edge; a denser road would need fewer sockets or a smaller tower.
+
+**The one question.** Does a good layout on one deal teach the next, or does each deal need its own thinking? **Stop if** one fixed tower layout clears every deal at a level, the best bot ignores the wave strip, firing every special the moment it is ready scores the same as timing it, or one upgrade path is always the right one.

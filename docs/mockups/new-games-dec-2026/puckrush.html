@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puck Rush (mockup)</title>
+<link rel="icon" href="data:,">
+<style>/* New games gallery (Dec 2026): the shared frames. Values copied from src/design/tokens.css (dark theme) so every page
+   stands alone. Two frames: the PUZZLE frame (header, goal line, one big figure, board centred, category gradient to the
+   foot, dock) and the ARCADE frame (slim header with one big score, pills, a world that fills the screen to the foot,
+   controls drawn over the world). Game art inside a board or world uses its own lit, physical materials. */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("assets/press-start-2p-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+:root {
+  --jz-bg: #06080f;
+  --jz-bg-raised: #0b0f1c;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #223058;
+  --jz-ledge-2: #03050a;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #06080f;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-joules: #c6ff3d;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --jz-timer-4: #f28c38;
+  --jz-timer-5: #e5484d;
+  --category-logic: #2ed3b7;
+  --category-pattern: #b26bff;
+  --category-number: #3ddc84;
+  --group-retro: #36e2f5;
+  --group-sports: #4cc24a;
+  --group-action: #ff4d4d;
+  --group-strategy: #8e80ff;
+  --group-joulz: #e2c07a;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  --hdr-h: 52px;
+  --goal-h: 34px;
+  --fig-h: 72px;
+}
+body.cat-logic { --cat: var(--category-logic); --g1: #0f5a66; --g2: #0a3048; }
+body.cat-pattern { --cat: var(--category-pattern); --g1: #4a2f9e; --g2: #261a66; }
+body.cat-number { --cat: var(--category-number); --g1: #1b6a47; --g2: #0d3a2c; }
+body.cat-attention { --cat: #ff6bd6; --g1: #7a2a6b; --g2: #3a1237; }
+body.cat-speed { --cat: #ff8a3d; --g1: #7a3a14; --g2: #331408; }
+body.grp-retro { --grp: var(--group-retro); --g1: #0d4a5c; --g2: #071a2e; }
+body.grp-sports { --grp: var(--group-sports); --g1: #1d5a2a; --g2: #0a2416; }
+body.grp-action { --grp: var(--group-action); --g1: #6a1f2a; --g2: #2a0b14; }
+body.grp-strategy { --grp: var(--group-strategy); --g1: #3a3280; --g2: #15123a; }
+body.grp-joulz { --grp: var(--group-joulz); --g1: #5a4720; --g2: #1c160b; }
+body { --accent: var(--cat, var(--grp, var(--jz-gold))); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+body.puz, body.arc {
+  background:
+    radial-gradient(120% 50% at 50% -6%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+svg text { font-family: var(--jz-font); }
+
+/* ───────── puzzle frame ───────── */
+/* the shared header (#739 Hybrid A): 52 px, dark, ring left, name, gold score, divider, menu */
+.hz { height: var(--hdr-h); flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 4px; background: var(--jz-bg); border-bottom: 1px solid rgb(255 255 255 / 0.06); }
+.hz-ring { width: 46px; height: 46px; flex: none; }
+.hz-dig { font-family: var(--jz-font); font-variant-numeric: tabular-nums; }
+.hz-l { display: flex; flex-direction: column; min-width: 0; }
+.hz-name { font-size: 20px; line-height: 24px; font-weight: 800; white-space: nowrap; min-width: 0; }
+.hz-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.hz-r { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
+.hz-r small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-r b { font-size: 26px; line-height: 28px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); letter-spacing: 0.3px; }
+.hz-tag { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-badge { font-size: 13px; font-weight: 700; color: var(--jz-text); display: inline-flex; gap: 6px; align-items: center; }
+.hz-div { width: 1px; height: 26px; background: rgb(255 255 255 / 0.16); flex: none; }
+.hz-menu { width: 44px; height: 44px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.hz-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text); display: block; }
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text); min-width: 0; flex: 1 1 auto; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: rgb(4 6 12 / 0.45); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip b { color: var(--jz-text); font-weight: 800; }
+.chip.lvl { color: var(--jz-text); background: color-mix(in srgb, var(--cat) 38%, rgb(4 6 12 / 0.55)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+/* the one big figure: one slot, 72 px, at the play space's top */
+.fig { height: var(--fig-h); flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.fig-v { font-size: 52px; line-height: 56px; font-weight: 800; font-stretch: 120%; letter-spacing: -0.5px; }
+.fig-v.gold { color: var(--jz-gold); }
+.fig-v.bad { color: var(--jz-loss); }
+.fig-l { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 15px; font-weight: 700; color: var(--jz-text-2); text-transform: uppercase; letter-spacing: 0.6px; }
+.fig-l b { color: var(--jz-text); font-weight: 800; font-size: 15px; letter-spacing: 0; text-transform: none; }
+.fig-sep { width: 1px; height: 34px; background: rgb(255 255 255 / 0.22); }
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; flex: none; }
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 50px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); color: var(--jz-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: linear-gradient(180deg, #f0d59a, var(--jz-gold)); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+.btn svg { flex: none; }
+.result { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: rgb(4 6 12 / 0.62); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+/* the finish on the board: win lights the edge in the category colour with a light sweep; loss dims it under a red edge */
+.fin-win { box-shadow: 0 0 0 3px var(--cat), 0 0 26px color-mix(in srgb, var(--cat) 55%, transparent); border-radius: 14px; }
+.fin-win::after { content: ""; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.28) 46%, transparent 62%); }
+.fin-loss { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 22px rgb(255 59 92 / 0.45); border-radius: 14px; }
+.fin-loss > svg, .fin-loss > div { filter: saturate(0.55) brightness(0.8); }
+
+/* ───────── arcade frame ───────── */
+/* the world: a rounded field centred between the header and the control band, the group's gradient behind it */
+.world { position: relative; flex: 1 1 auto; min-height: 0; padding: 8px 8px 8px; display: flex; }
+.field { position: relative; flex: 1 1 auto; min-width: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 30px rgb(0 0 0 / 0.45); }
+.field > svg.art, .field > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field.fin-win { box-shadow: 0 0 0 3px var(--accent), 0 0 30px color-mix(in srgb, var(--accent) 60%, transparent); }
+.field.fin-loss { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 26px rgb(255 59 92 / 0.5); }
+.band { flex: none; position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 12px 10px; }
+.pills { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; z-index: 4; align-items: flex-start; }
+.pills .sp { flex: 1; }
+.pill { height: 30px; padding: 0 12px; border-radius: 15px; background: rgb(4 6 12 / 0.66); border: 1px solid rgb(255 255 255 / 0.14); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.pill b { font-size: 16px; font-weight: 800; color: var(--jz-text); font-stretch: 105%; }
+.pill b.acc { color: var(--jz-cyan); }
+.pill b.gold { color: var(--jz-gold); }
+.pill b.warn { color: #ffb547; }
+.pill b.bad { color: var(--jz-loss); }
+.pill b.good { color: var(--jz-win); }
+.pill.gold { border-color: rgb(226 192 122 / 0.6); }
+.pill.bad { border-color: rgb(255 90 110 / 0.7); }
+body.retro .pill, body.retro .ahdr-name { font-family: var(--jz-font); }
+.ctl { position: absolute; z-index: 4; display: flex; align-items: center; justify-content: center; }
+.ctl-btn { width: 76px; height: 76px; border-radius: 50%; background: rgb(4 6 12 / 0.55); border: 2px solid rgb(255 255 255 / 0.35); display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--jz-text); text-align: center; line-height: 17px; }
+.ctl-btn.gold { background: rgb(226 192 122 / 0.9); color: var(--jz-on-gold); border-color: #fbedc4; }
+.ctl-hint { font-size: 13px; line-height: 16px; font-weight: 700; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); text-align: center; }
+.juice { position: absolute; z-index: 4; font-weight: 900; font-size: 18px; letter-spacing: 0.4px; text-shadow: 0 2px 4px rgb(0 0 0 / 0.6); white-space: nowrap; transform: translate(-50%, -50%); }
+/* the in-world finish plaque: a small sign in the world; the numbers follow on the reveal */
+.finplaque { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; border-radius: 16px; background: rgb(6 8 15 / 0.82); border: 1.5px solid rgb(255 255 255 / 0.2); white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.win { border-color: color-mix(in srgb, var(--accent) 80%, white 10%); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.loss { border-color: rgb(255 90 110 / 0.85); }
+.finplaque .mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 900; color: #fff; flex: none; }
+.finplaque .mark.win { background: var(--jz-win); }
+.finplaque .mark.loss { background: var(--jz-loss); }
+.finplaque .fp-t { display: flex; flex-direction: column; }
+.finplaque .fp-t b { font-size: 17px; line-height: 20px; font-weight: 800; }
+.finplaque .fp-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); }
+.finplaque .fp-sc { margin-left: 6px; font-size: 28px; line-height: 30px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); }
+
+/* ───────── the answer reveal (#745 option B: score at the top) ───────── */
+.rv-strip { flex: none; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; background: rgb(4 6 12 / 0.35); }
+.rv-sc { font-size: 42px; line-height: 46px; font-weight: 900; font-stretch: 112%; letter-spacing: -0.5px; display: flex; align-items: baseline; gap: 4px; flex: none; }
+.rv-sc small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); letter-spacing: 0; }
+.rv-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 0; overflow: hidden; }
+.rv-t b { font-size: 17px; line-height: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.rv-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; overflow: hidden; }
+.rv-bd { flex: none; height: 44px; padding: 0 9px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.22); background: rgb(4 6 12 / 0.45); display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+.rv-line { flex: none; height: 3px; background: rgb(255 255 255 / 0.1); }
+.rv-line i { display: block; height: 100%; }
+.rv-tabs { flex: none; margin: 8px 12px 0; height: 44px; border-radius: 12px; background: rgb(4 6 12 / 0.4); display: flex; padding: 3px; gap: 3px; }
+.rv-tabs span { flex: 1; display: grid; place-items: center; border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--jz-text-2); }
+.rv-tabs span.on { background: var(--jz-gold); color: var(--jz-on-gold); }
+.rv-info { flex: none; margin: 8px 12px 0; height: 38px; border-radius: 12px; background: rgb(4 6 12 / 0.45); border: 1px solid rgb(255 255 255 / 0.08); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; }
+.rv-info span { font-size: 14px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+.rv-info b { font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--accent) 70%, white); white-space: nowrap; min-width: 0; overflow: hidden; text-align: right; }
+.rv-stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; margin: 8px 8px 0; border-radius: 14px; overflow: hidden; }
+.rv-stage > svg.art, .rv-stage > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rv-foot { flex: none; display: flex; gap: 8px; padding: 10px 10px 12px; }
+.rv-foot .btn { height: 46px; font-size: 15px; flex: 0 0 auto; padding: 0 14px; }
+.rv-foot .btn.gold { flex: 1 1 auto; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>(() => {
+// New games gallery: the shared frames and helpers. A page calls
+//   page({ kind: "puzzle" | "arcade", cat | grp, render(state, t) })
+// where render returns the frame's parts. ?s=<state> picks the state (start, play-a, play-b, win, loss, easy, normal,
+// hard, expert, reveal, clip) and ?t=<seconds> freezes an animation frame (window.__mock.setT). The clip state is the
+// game's ~8 s animated moment: src/clip.mjs steps t from 0 to 8 and films it.
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "play-a";
+const NS = "http://www.w3.org/2000/svg";
+const STATES = ["start", "play-a", "play-b", "win", "loss", "reveal", "easy", "normal", "hard", "expert", "clip"];
+const LEVELS = ["easy", "normal", "hard", "expert"];
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+const isLevel = (st) => LEVELS.includes(st);
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+const span = (t, a, b) => ease((t - a) / (b - a));
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const svgEl = (w, hgt, cls, ...kids) => s("svg", { class: cls, width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
+
+// The shared game header (#739 Hybrid A, signed with the red countdown): a 52 px dark row with the 46 px whole-round ring at
+// the left (the game's 28 px motif inside it above ten seconds, red digits for the last ten), the name, an optional small
+// label and the gold score, a divider and the 44 px menu. `left` is the share of the round still to run (0..1); `secs` the
+// whole seconds left (≤ 10 shows the digits instead of the motif).
+const DIAMOND = '<path d="M14 3 25 14 14 25 3 14Z" fill="currentColor"/>';
+let MOTIF = DIAMOND;
+function timerRing(left, secs, opts = {}) {
+  const r = 20, c = 2 * Math.PI * r;
+  const red = secs != null && secs <= 10;
+  const col = opts.color || (red ? "var(--jz-timer-5)" : left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.25 ? "var(--jz-timer-3)" : left > 0.1 ? "var(--jz-timer-4)" : "var(--jz-timer-5)");
+  const svg = s("svg", { class: "hz-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: red ? "rgb(229 72 77 / 0.32)" : "rgb(255 255 255 / 0.1)", "stroke-width": 3.4 }),
+    left > 0.001 ? s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 3.4, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }) : null,
+  );
+  if (red) svg.append(s("text", { x: 23, y: 31.5, "text-anchor": "middle", "font-size": 24, "font-weight": 900, fill: "var(--jz-timer-5)", class: "hz-dig" }, String(secs)));
+  else { const g = s("g", { transform: "translate(9 9)", color: opts.motifColor || "#eef2ff" }); g.innerHTML = `<svg width="28" height="28" viewBox="0 0 28 28">${MOTIF}</svg>`; svg.append(g); }
+  return svg;
+}
+function header(p) {
+  const kids = [timerRing(p.timer ?? 0.62, p.secs, p.ring), h("div", { class: "hz-name" }, p.name)];
+  if (p.sub) kids[1] = h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, p.sub));
+  kids.push(h("div", { class: "hz-r" },
+    p.scoreLabel ? h("small", {}, p.scoreLabel) : null,
+    p.score != null ? h("b", {}, p.score) : null,
+    p.tag ? h("span", { class: "hz-tag" }, p.tag) : null));
+  kids.push(h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i")));
+  return h("div", { class: "hz" }, ...kids);
+}
+
+// Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
+function fitText(el, { max, min = 10, two = 12 } = {}) {
+  const cs = getComputedStyle(el);
+  let fs = max || parseFloat(cs.fontSize);
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = fs + "px";
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > two) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.style.whiteSpace = "normal";
+  el.style.lineHeight = "1.15";
+  fs = Math.max(two, 13);
+  el.style.fontSize = fs + "px";
+  const room = el.parentElement.clientHeight || 34;
+  while ((el.scrollHeight > room + 0.5 || el.scrollWidth > el.clientWidth + 0.5) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+}
+
+/* ───────── the puzzle frame ─────────
+   p: { name, sub, goal, level, timer, best, chips[], fig: { value, unit, sub: [[label, value]], tone }, board(w, h, stage) → node,
+        dock(dock) → nodes, finish: "win" | "loss" } */
+function puzzleFrame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const goalT = h("span", { class: "goal-t" }, p.goal);
+  app.append(
+    header({ name: p.name, timer: p.timer ?? 0.62, secs: p.secs, scoreLabel: "Best", score: p.best ?? "171" }),
+    h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+  );
+  if (p.fig) {
+    const f = p.fig;
+    app.append(h("div", { class: "fig" },
+      h("div", { class: "fig-v " + (f.tone || "") }, f.value),
+      h("div", { class: "fig-l" }, f.unit),
+      ...(f.sub || []).flatMap(([l, v]) => [h("div", { class: "fig-sep" }), h("div", { class: "fig-l" }, l, h("b", {}, v))]),
+    ));
+  }
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  fitText(goalT);
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height, stage);
+    if (b) {
+      if (p.finish) b.classList.add("fin-" + p.finish);
+      stage.append(b);
+    }
+  }
+  if (p.run) stage.append(finPlaque(p.run));
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage, dock);
+}
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+const ICON = {
+  undo: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+  reset: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+};
+
+/* ───────── the arcade frame ─────────
+   p: { name, score, scoreLabel, timer (0..1 of the round left), secs, pills: [[label, value, tone, cls]] | "sp", level,
+        band (px: a control band under the field, 0 for swipe-only games), world(w, h, field) → node (an svg.art or any
+        absolutely filling node, drawn inside the field), controls(band, w, h) → void, overlay(field, w, h) → void (juice),
+        run: { win, title, sub, score, y } the in-world finish plaque, finish: "win" | "loss" (lights the field's rim) }
+   The world sits in a rounded field centred between the header and the control band, with the group's colour gradient
+   behind it. */
+function arcadeFrame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  app.append(header({ name: p.name, timer: p.timer ?? p.progress ?? 0.62, secs: p.secs, scoreLabel: p.scoreLabel, score: p.score ?? 0, tag: p.tag }));
+  const world = h("div", { class: "world" });
+  const field = h("div", { class: "field" + (p.finish ? " fin-" + p.finish : "") + (p.fieldClass ? " " + p.fieldClass : "") });
+  world.append(field);
+  app.append(world);
+  let band = null;
+  if (p.band) { band = h("div", { class: "band", style: { height: p.band + "px" } }); app.append(band); }
+  const r = field.getBoundingClientRect();
+  const node = p.world(r.width, r.height, field);
+  if (node) field.append(node);
+  if (p.pills) {
+    const pills = h("div", { class: "pills" });
+    for (const it of p.pills) {
+      if (it === "sp") pills.append(h("span", { class: "sp" }));
+      else { const [l, v, tone, cls] = it; pills.append(h("span", { class: "pill " + (cls || "") }, l, v != null ? h("b", { class: tone || "" }, v) : null)); }
+    }
+    field.append(pills);
+  }
+  if (band && p.controls) { const br = band.getBoundingClientRect(); p.controls(band, br.width, br.height); }
+  if (p.overlay) p.overlay(field, r.width, r.height);
+  if (p.run) field.append(finPlaque(p.run));
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(field);
+}
+// the in-world finish plaque: a small sign inside the world (win or loss, a title and line, the score). The full numbers
+// are on the answer reveal that follows.
+function finPlaque({ win, title, sub, score, y }) {
+  return h("div", { class: "finplaque " + (win ? "win" : "loss"), style: y != null ? { top: (y * 100) + "%" } : null },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "fp-t" }, h("b", {}, title), sub ? h("span", {}, sub) : null),
+    score != null ? h("div", { class: "fp-sc" }, score) : null);
+}
+
+/* ───────── the answer reveal (#745 option B, score at the top) ─────────
+   p.reveal: { score, title, sub, mode ("Practice · Normal"), left, right (the line under the score), board(w, h, stage) → node,
+               tabs: [your, room] optional } */
+function revealFrame(p) {
+  const R = p.reveal;
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const tone = R.score >= 170 ? "gold" : R.score >= 100 ? "cyan" : "low";
+  const toneCol = { gold: "var(--jz-gold)", cyan: "#5ee6ff", low: "#ff8a9a" }[tone];
+  app.append(
+    h("div", { class: "hz rv" },
+      (() => { const g = timerRing(1, null, { color: "var(--accent)", motifColor: "#eef2ff" }); return g; })(),
+      h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, R.mode || "Practice · Normal")),
+      h("div", { class: "hz-r" }, R.badge ? h("span", { class: "hz-badge" }, R.badge) : null),
+      h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i"))),
+    h("div", { class: "rv-strip" },
+      h("div", { class: "rv-sc", style: { color: toneCol } }, String(R.score), h("small", {}, "/ 200")),
+      h("div", { class: "rv-t" }, h("b", { class: "rv-title" }, R.title), h("span", { class: "rv-subt" }, R.sub)),
+      h("div", { class: "rv-bd" }, "Breakdown", s("svg", { width: 12, height: 12, viewBox: "0 0 12 12" }, s("path", { d: "M4 2l4 4-4 4", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })))),
+    h("div", { class: "rv-line" }, h("i", { style: { width: (R.score / 2) + "%", background: toneCol } })),
+  );
+  if (R.tabs) app.append(h("div", { class: "rv-tabs" }, h("span", { class: "on" }, R.tabs[0]), h("span", {}, R.tabs[1])));
+  if (R.left || R.right) app.append(h("div", { class: "rv-info" }, h("span", { "data-fit": "11" }, R.left || ""), h("b", { "data-fit": "11" }, R.right || "")));
+  const stage = h("div", { class: "rv-stage" });
+  const foot = h("div", { class: "rv-foot" },
+    h("div", { class: "btn" }, "Back"),
+    h("div", { class: "btn" }, s("svg", { width: 18, height: 18, viewBox: "0 0 18 18" }, s("path", { d: "M3 15 15 3M11 3h4v4M3 3l5 5M10 10l5 5", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" })), "Challenge"),
+    h("div", { class: "btn gold" }, "Play again", s("svg", { width: 17, height: 17, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" }))));
+  app.append(stage, foot);
+  const r = stage.getBoundingClientRect();
+  const node = R.board(r.width, r.height, stage);
+  if (node) stage.append(node);
+  // the title and its line stay on one line each: shrink (title to 11 px, line to 10 px), never wrap; shoot.mjs fails
+  // anything still too wide (overflow hidden + scrollWidth)
+  const fitStrip = () => { for (const [sel, min] of [[".rv-title", 11], [".rv-subt", 10]]) {
+    const el = app.querySelector(sel);
+    if (!el) continue;
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    const tw = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+    while ((tw() > el.getBoundingClientRect().width - 0.5 || el.scrollWidth > el.clientWidth) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  } };
+  fitStrip();
+  requestAnimationFrame(fitStrip); // again once the strip's final width has settled
+  setTimeout(fitStrip, 40);
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage);
+}
+
+// page(def): def.kind picks the frame; def.render(state, t) returns the frame's parts
+function page(def) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  document.body.classList.add(def.kind === "arcade" ? "arc" : "puz");
+  if (def.cat) document.body.classList.add("cat-" + def.cat);
+  if (def.grp) document.body.classList.add("grp-" + def.grp);
+  if (def.bodyClass) document.body.classList.add(def.bodyClass);
+  if (def.motif) MOTIF = def.motif;
+  const draw = () => {
+    const p = def.render(STATE, t);
+    if (p.reveal) revealFrame(p);
+    else (def.kind === "arcade" ? arcadeFrame : puzzleFrame)(p);
+  };
+  window.__mock = { ready: false, setT(v) { t = v; draw(); } };
+  document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
+  addEventListener("resize", draw);
+}
+
+// title: Puck Rush (mockup)
+// captions: {"start":"Round 3: the arena table in 3D. Puck on the spot, the keeper guarding the goal (cyan ring = its reach, gold lip = open). Your thumb drags anywhere in the lit zone below the puck.","play-a":"Wind-up with spin: thumb pulled down, then flicked right. The aim curls round the keeper, who reads the straight line (cyan).","play-b":"A straight one-timer into the keeper's reach: Saved, the rebound comes back down. Red countdown.","win":"10th goal: the goal light flashes gold, gold shafts, the rails turn gold, the keeper left on the wrong side.","loss":"Time up on 6 of 10: the keeper holds the last puck, the goal light red, the arena dims.","reveal":"Reveal: every shot on the finished table from the same camera: goals gold, saves cyan, the best curl lit.","easy":"Easy: wide goal, slow keeper with a short reach, 8 goals.","normal":"Normal: medium goal, keeper reach a bit wider, 10 goals.","hard":"Hard: narrower goal, quicker keeper, a pillar in front of the goal.","expert":"Expert: narrow goal, quick keeper with a long reach, two pillars and a sliding bar.","clip":"Clip (Blender frames): wind-up and a sideways flick, the puck curls past the keeper, goal light; then a one-timer is saved."}
+// Puck Rush (Sports), round 3: the premium pass. The table is real 3D: src/3d/puckrush.py builds it in Blender and
+// renders the stills (assets/3d/puckrush/) and the clip frames (.cache/3d/puckrush/clip/). This page shows the render as an
+// <img class="art"> filling the field and draws the HUD over it: the keeper's reach ring, the open goal lip, the aim
+// line, the touch rings and the labels. Everything the two share (the table, the levels, the camera and where every
+// object is in every state and clip frame) is written ONCE in the SCENE block below; the Blender script runs that block in
+// node and builds the same scene, and the overlay projects its points through the same camera, so they sit on the table.
+// In the app, the 3D engine would draw these Blender models live with three.js; the stills stand for that.
+
+/* SCENE-BEGIN: shared with src/3d/puckrush.py (it runs this block in node). Pure: no kit, no DOM. */
+// Table units: the playing surface runs x -1..1 (across) and y -1.8 (your end) .. 1.8 (the keeper's goal), surface z = 0.
+const TABLE = { hw: 1, hl: 1.8, rail: 0.12, railH: 0.075, ky: 1.5, pr: 0.085, ph: 0.032, mr: 0.15, mh: 0.06 };
+const LV3 = {
+  easy: { gw: 0.56, kr: 0.14, reach: 0.08, target: 8, pillars: [], bar: null },
+  normal: { gw: 0.48, kr: 0.145, reach: 0.15, target: 10, pillars: [], bar: null },
+  hard: { gw: 0.42, kr: 0.15, reach: 0.19, target: 10, pillars: [[0, 0.72]], bar: null },
+  expert: { gw: 0.38, kr: 0.155, reach: 0.22, target: 12, pillars: [[-0.46, 0.7], [0.46, 0.7]], bar: { y: -0.05, w: 0.56, x: -0.2, ghosts: [0.02, 0.22] } },
+};
+// One camera per field size: low, behind your end, looking down the table to the keeper's goal. Horizontal sensor fit,
+// 36 mm sensor: focal length in pixels = lens / 36 * field width. Picked by the field's aspect.
+function camFor(W, H) {
+  const a = W / H;
+  if (a < 0.56) return { loc: [0, -2, 1.4], at: [0, -0.33, 0], lens: 50 }; // 374 x 724 (390 x 844 phone)
+  if (a < 0.64) return { loc: [0, -2.9, 3.6], at: [0, -0.25, 0], lens: 46 }; // 374 x 603 (reveal, 390 x 844: higher, the whole table)
+  if (a < 0.72) return { loc: [0, -2.05, 1.4], at: [0, -0.38, 0], lens: 50 }; // 359 x 547 (375 x 667 phone)
+  return { loc: [0, -2.9, 3.6], at: [0, -0.1, 0], lens: 42 }; // 359 x 426 (reveal, 375 x 667: higher, the whole table)
+}
+const SPOT = [0, -0.72];
+const r3 = (n) => Math.round(n * 1000) / 1000;
+const ez = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const sp = (t, a, b) => ez((t - a) / (b - a));
+const lin = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const mix = (a, b, x) => a + (b - a) * Math.max(0, Math.min(1, x));
+const mixP = (a, b, x) => [mix(a[0], b[0], x), mix(a[1], b[1], x)];
+function bez(a, c, b, n) { const o = []; for (let i = 0; i <= n; i++) { const u = i / n; o.push([(1 - u) * (1 - u) * a[0] + 2 * u * (1 - u) * c[0] + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * u * (1 - u) * c[1] + u * u * b[1]]); } return o; }
+const plen = (p) => p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+function along(p, d) { for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) return mixP(a, b, l ? d / l : 0); d -= l; } return p[p.length - 1]; }
+// a bank off a side rail (-1 left, 1 right) from P to T
+function bank(P, T, side) { const wx = side * (TABLE.hw - TABLE.pr), Tm = [2 * wx - T[0], T[1]], k = (P[0] - wx) / (P[0] - Tm[0]); return [P, [wx, P[1] + (Tm[1] - P[1]) * k], T]; }
+// the clip's shots: the curl (spin) from the spot past the keeper into the left corner, and the straight one-timer
+const CURL = { P: [0.18, -0.72], C: [1.0, 0.85], T: [-0.3, 1.8] };
+const curlAim = (sw) => bez(CURL.P, mixP([(CURL.P[0] + 0.42) / 2, 0.55], CURL.C, sw), mixP([0.42, 1.8], CURL.T, sw), 24);
+const SHOT2 = { from: [-0.85, -1.62], P: [-0.32, -0.55], S: [0.08, 1.33], R: [-0.55, -0.25] };
+// scene(state, t): where every object is. k.x is the keeper's x in table units.
+function scene(state, t) {
+  const lv = LV3[state] ? state : "normal", L = LV3[lv];
+  const S = { lv, k: { x: 0, tilt: 0, mode: "idle", flash: 0 }, pucks: [], mallet: [0, -1.32], lamp: "off", rail: "green", dim: 0, flash: 0, netX: 0, bar: L.bar ? L.bar.x : null, confetti: 0, curl: null };
+  if (state === "start" || LV3[state] || state === "reveal") {
+    S.pucks = [{ x: SPOT[0], y: SPOT[1], a: 1 }];
+    if (state === "reveal") { S.pucks = []; S.mallet = null; S.lamp = "gold"; S.rail = "gold"; }
+    return S;
+  }
+  if (state === "win") {
+    Object.assign(S, { lamp: "gold", rail: "gold", flash: 1, netX: -0.3, confetti: 1 });
+    S.k = { x: 0.3, tilt: -16, mode: "beaten", flash: 0 };
+    S.pucks = [{ x: -0.3, y: 1.93, a: 1 }];
+    S.mallet = [0.1, -1.05];
+    return S;
+  }
+  if (state === "loss") {
+    Object.assign(S, { lamp: "red", rail: "red", dim: 1 });
+    S.k = { x: 0.02, tilt: 0, mode: "hold", flash: 0 };
+    S.pucks = [{ x: 0.03, y: TABLE.ky - L.kr - TABLE.pr - 0.01, a: 1 }];
+    S.mallet = [0.22, -1.12];
+    return S;
+  }
+  if (state === "play-a") t = 2.3;
+  if (state === "play-b") t = 7.3;
+  // the clip (and the two play states, which are frames of it)
+  const P = CURL.P;
+  if (t < 5.2) {
+    if (t < 0.6) {
+      S.pucks = [{ ...xy(mixP([0, -1.6], P, sp(t, 0, 0.6))), a: 1 }];
+      S.mallet = mixP([0.4, -1.55], [0.3, -1.25], sp(t, 0, 0.6));
+    } else if (t < 2.45) {
+      const aim = curlAim(sp(t, 1.2, 2.0)), d0 = [aim[1][0] - P[0], aim[1][1] - P[1]], dl = Math.hypot(d0[0], d0[1]);
+      const pull = TABLE.mr + TABLE.pr + 0.03 + 0.3 * sp(t, 0.7, 1.6);
+      S.pucks = [{ x: P[0], y: P[1], a: 1 }];
+      S.mallet = [P[0] - (d0[0] / dl) * pull, P[1] - (d0[1] / dl) * pull];
+      S.k.x = mix(0, 0.12, sp(t, 1.0, 2.2));
+      S.curl = sp(t, 1.2, 2.0);
+    } else {
+      const path = curlAim(1), tot = plen(path), tg = 3.75;
+      const d = t < tg ? tot * lin(t, 2.45, tg) : tot;
+      const p = along(path, d);
+      S.pucks = [{ x: p[0], y: t < tg ? p[1] : mix(1.8, 1.95, lin(t, tg, 3.95)), a: t < 4.4 ? 1 : Math.max(0, 1 - (t - 4.4) * 2.5), trail: t < tg ? r3(d) : null }];
+      S.mallet = mixP([P[0] - 0.05, P[1] - 0.28], [0.15, -1.1], sp(t, 2.45, 3.4));
+      // the keeper chases the puck's first line (to the right), then can't get back to the curl
+      S.k.x = t < 3.2 ? mix(0.12, 0.34, sp(t, 2.5, 3.2)) : mix(0.34, 0.12, sp(t, 3.25, 4.3));
+      if (t >= tg) {
+        S.k.tilt = t < 4.9 ? -14 * (1 - lin(t, 4.4, 4.9)) : 0; S.k.mode = t < 4.9 ? "beaten" : "idle";
+        S.flash = Math.max(0, 1 - (t - tg) / 1.3); S.netX = CURL.T[0];
+        S.lamp = t < 5.05 ? "gold" : "off"; S.rail = t < 4.6 ? "gold" : "green"; S.confetti = t < 5.1 ? lin(t, tg, tg + 0.15) : 0;
+      }
+    }
+    return S;
+  }
+  // 5.2-8: the next serve, a straight one-timer, saved, the rebound comes back
+  const { from, P: P2, S: Sv, R } = SHOT2;
+  S.k.x = mix(0.06, 0.1, sp(t, 5.2, 6));
+  if (t < 6.5) {
+    S.pucks = [{ ...xy(mixP(from, P2, sp(t, 5.2, 6.4))), a: 1 }];
+    S.mallet = mixP([0.15, -1.1], [P2[0] - 0.04, P2[1] - TABLE.mr - TABLE.pr - 0.02], sp(t, 5.6, 6.45));
+  } else {
+    const tHit = 7.0;
+    if (t < tHit) {
+      const p = mixP(P2, Sv, lin(t, 6.5, tHit));
+      S.pucks = [{ x: p[0], y: p[1], a: 1, trail: r3(Math.hypot(Sv[0] - P2[0], Sv[1] - P2[1]) * lin(t, 6.5, tHit)) }];
+      S.k.x = mix(0.1, 0.14, sp(t, 6.5, 7));
+    } else {
+      S.k.x = 0.14; S.k.mode = "save"; S.k.flash = Math.max(0, 1 - (t - tHit) / 0.9);
+      const p = mixP(Sv, R, sp(t, tHit, 7.95));
+      S.pucks = [{ x: p[0], y: p[1], a: 1 }];
+    }
+    S.mallet = mixP([P2[0] - 0.02, P2[1] - 0.22], [-0.3, -1.1], sp(t, 6.55, 7.4));
+  }
+  return S;
+}
+function xy(p) { return { x: p[0], y: p[1] }; }
+const SCENE_STATES = ["start", "play-a", "play-b", "win", "loss", "reveal", "easy", "normal", "hard", "expert"];
+/* SCENE-END */
+
+/* ───────── projection: the same pinhole camera Blender renders with ───────── */
+function projector(W, H) {
+  const c = camFor(W, H);
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const nrm = (a) => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const f = nrm(sub(c.at, c.loc)), r = nrm(cross(f, [0, 0, 1])), u = cross(r, f), F = (c.lens / 36) * W;
+  const P = (x, y, z = 0) => { const d = sub([x, y, z], c.loc), zc = dot(d, f); return [W / 2 + (F * dot(d, r)) / zc, H / 2 - (F * dot(d, u)) / zc]; };
+  P.scale = (x, y, z = 0) => F / dot(sub([x, y, z], c.loc), f); // pixels per table unit at that point
+  return P;
+}
+
+const f2 = (n) => Math.round(n * 100) / 100;
+const CY = "#5ee6ff", GOLD = "#ffd98a";
+const LVN = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+const BAND = 52;
+const pts = (P, arr, z) => arr.map(([x, y]) => P(x, y, z).map(f2).join(",")).join(" ");
+const blurF = (id, sd) => s("filter", { id, x: "-60%", y: "-60%", width: "220%", height: "220%" }, s("feGaussianBlur", { stdDeviation: sd }));
+document.head.append(h("style", {}, `.pills{gap:6px}.pill{padding:0 10px;gap:6px;background:rgb(6 9 18 / .72);backdrop-filter:blur(6px)}
+.pr-band{display:flex;align-items:center;gap:10px;font-size:13px;line-height:16px;font-weight:700;color:rgb(255 255 255 / .9)}
+.pr-band i{width:30px;height:30px;border-radius:50%;border:2px solid #ffd98a;display:grid;place-items:center;flex:none;box-shadow:0 0 12px rgb(255 217 138 / .35)}
+.pr-band i::after{content:"";width:8px;height:8px;border-radius:50%;background:#ffd98a}
+.pr-band .k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffd98a;padding:3px 8px;border:1px solid rgb(255 217 138 / .45);border-radius:999px}
+.juice{text-shadow:0 2px 10px rgb(0 0 0 / .85),0 0 2px rgb(0 0 0 / .9)}.juice.sm{font-size:14px;font-weight:800}
+.pr-tag{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgb(5 8 16 / .78);border:1px solid currentColor;white-space:nowrap}`));
+
+function still(key, W, H) { return h("img", { class: "art", src: `assets/3d/puckrush/${key}-${Math.round(W)}x${Math.round(H)}.webp`, alt: "" }); }
+function stillKey(state) { return state === "normal" ? "start" : state; }
+
+/* ───────── the overlay: drawn from the same camera ───────── */
+function overlay(W, H, state, S, opts = {}) {
+  const P = projector(W, H), L = LV3[S.lv], T = TABLE;
+  const svg = svgEl(W, H, "art");
+  svg.style.pointerEvents = "none";
+  const defs = s("defs", {}, blurF("pr-b3", 3), blurF("pr-b6", 6),
+    s("radialGradient", { id: "pr-zone", cx: 0.5, cy: 0.5, r: 0.5 }, s("stop", { offset: 0, "stop-color": GOLD, "stop-opacity": 0.16 }), s("stop", { offset: 1, "stop-color": GOLD, "stop-opacity": 0 })));
+  svg.append(defs);
+  const kx = S.k.x * 1, ky = T.ky;
+  // the keeper's reach ring (on the table) and the open goal lip
+  if (opts.ring !== false) {
+    const R = L.kr + L.reach, ring = [];
+    for (let i = 0; i <= 64; i++) { const a = (i / 64) * Math.PI * 2; ring.push([kx + Math.cos(a) * R, ky + Math.sin(a) * R]); }
+    const clipped = ring.map(([x, y]) => [x, Math.min(y, T.hl)]);
+    svg.append(s("polygon", { points: pts(P, clipped, 0.004), fill: CY, opacity: 0.1 }), s("polygon", { points: pts(P, clipped, 0.004), fill: "none", stroke: CY, "stroke-width": 1.8, "stroke-dasharray": "5 5", opacity: 0.85 }));
+  }
+  if (opts.lip !== false) {
+    const R = L.kr + L.reach, gl = -L.gw, gr = L.gw;
+    for (const [a, b] of [[gl, Math.max(gl, Math.min(gr, kx - R))], [Math.max(gl, Math.min(gr, kx + R)), gr]]) if (b - a > 0.04) {
+      const line = pts(P, [[a, T.hl - 0.01], [b, T.hl - 0.01]], 0.01);
+      svg.append(s("polyline", { points: line, stroke: GOLD, "stroke-width": 10, opacity: 0.45, filter: "url(#pr-b3)" }), s("polyline", { points: line, stroke: GOLD, "stroke-width": 4, "stroke-linecap": "round" }));
+    }
+  }
+  if (S.flash > 0) {
+    const g = P(S.netX, T.hl + 0.05, 0.1), sc = P.scale(S.netX, T.hl);
+    defs.append(s("radialGradient", { id: "pr-flash" }, s("stop", { offset: 0, "stop-color": "#fff6dc", "stop-opacity": 0.95 }), s("stop", { offset: 0.35, "stop-color": GOLD, "stop-opacity": 0.55 }), s("stop", { offset: 1, "stop-color": GOLD, "stop-opacity": 0 })));
+    svg.append(s("ellipse", { cx: f2(g[0]), cy: f2(g[1]), rx: f2(sc * 1.1), ry: f2(sc * 0.55), fill: "url(#pr-flash)", opacity: f2(0.9 * S.flash) }));
+    for (let i = 0; i < 11; i++) { // light rays fanning back from the goal
+      const a = -1.25 + (i / 10) * 2.5, l = sc * (1.1 + (i % 3) * 0.35);
+      svg.append(s("polygon", { points: `${f2(g[0])},${f2(g[1])} ${f2(g[0] + Math.sin(a - 0.04) * l)},${f2(g[1] + Math.cos(a - 0.04) * l * 0.6)} ${f2(g[0] + Math.sin(a + 0.04) * l)},${f2(g[1] + Math.cos(a + 0.04) * l * 0.6)}`, fill: "#fff3c8", opacity: f2(0.16 * S.flash) }));
+    }
+  }
+  return { svg, P };
+}
+// a polyline on the table at puck height, glowing
+function aimLine(svg, P, path, col, A = 1, dash = "2 9") {
+  const p = pts(P, path, T0());
+  svg.append(s("polyline", { points: p, stroke: col, "stroke-width": 9, fill: "none", opacity: 0.22 * A, filter: "url(#pr-b3)", "stroke-linejoin": "round" }),
+    s("polyline", { points: p, stroke: col, "stroke-width": 3, fill: "none", opacity: 0.95 * A, "stroke-dasharray": dash, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  const e = P(...path[path.length - 1], T0()), q = P(...path[path.length - 3] || path[0], T0()), an = Math.atan2(e[1] - q[1], e[0] - q[0]);
+  svg.append(s("path", { d: `M${f2(e[0] - Math.cos(an - 0.5) * 13)} ${f2(e[1] - Math.sin(an - 0.5) * 13)}L${f2(e[0])} ${f2(e[1])}L${f2(e[0] - Math.cos(an + 0.5) * 13)} ${f2(e[1] - Math.sin(an + 0.5) * 13)}`, stroke: col, "stroke-width": 3, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", opacity: A }));
+}
+const T0 = () => TABLE.ph / 2;
+// a fading motion trail behind a moving puck along a path, `d` the distance travelled
+function trail(svg, P, path, d, col = "#ff6a6a") {
+  for (let i = 1; i <= 7; i++) {
+    const dd = d - i * 0.08; if (dd <= 0) break;
+    const q = along(path, dd), c = P(q[0], q[1], T0()), r = P.scale(q[0], q[1]) * TABLE.pr * (1 - i * 0.09);
+    svg.append(s("ellipse", { cx: f2(c[0]), cy: f2(c[1]), rx: f2(r), ry: f2(r * 0.55), fill: col, opacity: f2(0.34 * (1 - i / 8)) }));
+  }
+}
+// the touch: a ghost thumb, the 56 px touch ring, and the pull back from where the drag began
+function thumb(svg, at, from, opts = {}) {
+  const [x, y] = at;
+  if (from) svg.append(s("circle", { cx: from[0], cy: from[1], r: 10, fill: "none", stroke: GOLD, "stroke-width": 2, opacity: 0.6, "stroke-dasharray": "3 4" }), s("line", { x1: from[0], y1: from[1], x2: x, y2: y, stroke: GOLD, "stroke-width": 2.5, "stroke-dasharray": "2 6", "stroke-linecap": "round", opacity: 0.85 }));
+  svg.append(s("circle", { cx: x, cy: y, r: 28, fill: "url(#pr-zone)" }), s("circle", { cx: x, cy: y, r: 28, fill: "rgb(255 217 138 / 0.1)", stroke: GOLD, "stroke-width": 2.4 }));
+  if (opts.flick) { // the sideways flick that adds spin
+    const sd = opts.flick;
+    svg.append(s("path", { d: `M${f2(x - sd * 6)} ${f2(y + 36)}Q${f2(x + sd * 30)} ${f2(y + 40)} ${f2(x + sd * 44)} ${f2(y + 14)}`, stroke: "#fff", "stroke-width": 3, fill: "none", "stroke-linecap": "round", opacity: 0.9 }),
+      s("path", { d: `M${f2(x + sd * 36)} ${f2(y + 14)}L${f2(x + sd * 45)} ${f2(y + 12)}L${f2(x + sd * 47)} ${f2(y + 23)}`, stroke: "#fff", "stroke-width": 3, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0.9 }));
+  }
+  if (opts.ghost !== false) { // a translucent thumb coming up from the bottom-right edge
+    const g = s("g", { opacity: 0.32, transform: `rotate(-24 ${f2(x)} ${f2(y)})` });
+    g.append(s("path", { d: `M${f2(x - 21)} ${f2(y + 6)}C${f2(x - 23)} ${f2(y - 26)} ${f2(x + 23)} ${f2(y - 26)} ${f2(x + 21)} ${f2(y + 6)}L${f2(x + 26)} ${f2(y + 120)}L${f2(x - 26)} ${f2(y + 120)}Z`, fill: "#f4dcc8" }), s("path", { d: `M${f2(x - 11)} ${f2(y - 8)}C${f2(x - 10)} ${f2(y - 18)} ${f2(x + 10)} ${f2(y - 18)} ${f2(x + 11)} ${f2(y - 8)}`, stroke: "#fff", "stroke-width": 2, fill: "none", opacity: 0.8 }));
+    svg.append(g);
+  }
+}
+
+/* ───────── the states ───────── */
+page({
+  kind: "arcade",
+  grp: "sports",
+  motif: '<path d="M6 4h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M9.5 8.5a4.5 4.5 0 0 0 9 0Z" fill="currentColor"/><path d="M12 23C5 20 6 13 16 10" stroke="currentColor" stroke-width="1.8" stroke-dasharray="1.5 2.5" stroke-linecap="round" fill="none"/><circle cx="12" cy="23" r="3.2" fill="currentColor"/>',
+  render(state, t) {
+    if (state === "reveal") return revealOf();
+    // the clip is Blender frames rendered at 10 a second (each shown for two of the recorder's 20): the overlay follows the
+    // same quantised time so it stays on the frame
+    if (state === "clip") t = Math.min(7.9, Math.floor(t * 10 + 1e-6) / 10);
+    const lv = isLevel(state) ? state : "normal", L = LV3[lv];
+    const SC = { start: [0, 1, null], "play-a": [36, 0.7, null], "play-b": [64, 0.14, 8], win: [186, 0.32, null], loss: [92, 0, 0] };
+    let [score, timer, secs] = SC[state] || [0, 1, null];
+    let goals = { start: 0, "play-a": 3, "play-b": 5, win: 10, loss: 6 }[state] ?? 0;
+    const S = scene(state, t);
+    let band = "Drag down anywhere, let go to shoot";
+    if (state === "clip") {
+      goals = t >= 3.75 ? 4 : 3; score = t >= 3.75 ? 52 : 36; timer = 0.55 - t * 0.012;
+      band = t > 1.2 && t < 2.45 ? "Flick sideways as you let go: spin" : band;
+    }
+    if (state === "play-a") band = "Flick sideways as you let go: spin";
+    const juice = [];
+    return {
+      name: "Puck Rush",
+      score, timer, secs,
+      band: BAND,
+      world: (w, hh, field) => {
+        const W = Math.round(w), H = Math.round(hh);
+        const img = state === "clip" ? h("img", { class: "art", src: `.cache/3d/puckrush/clip/f${String(Math.round(t * 20)).padStart(4, "0")}.jpg`, alt: "" }) : still(stillKey(state), W, H);
+        field.append(img);
+        const fin = state === "win" || state === "loss";
+        const { svg, P } = overlay(W, H, state, S, { ring: !fin && S.k.mode !== "beaten", lip: !fin && S.flash === 0 });
+        const tag = (txt, x, y, col, cls = "sm") => juice.push([txt, x, y, col, cls]);
+        const ctr = (x, y, z = 0) => P(x, y, z);
+        const isClip = state === "clip" || state === "play-a" || state === "play-b";
+        const tt = state === "play-a" ? 2.3 : state === "play-b" ? 7.3 : t;
+        if (state === "start" || isLevel(state)) {
+          // the thumb zone: the lit band below the puck where a drag starts
+          const top = ctr(0, SPOT[1] - 0.3)[1];
+          svg.append(s("rect", { x: 14, y: f2(top), width: W - 28, height: f2(H - top - 12), rx: 18, fill: "rgb(255 217 138 / 0.05)", stroke: GOLD, "stroke-width": 1.4, "stroke-dasharray": "4 7", opacity: 0.7 }));
+          if (state === "start") {
+            thumb(svg, [W * 0.76, H * 0.9], null);
+            const k = ctr(0, T0y(L)), o = ctr((L.gw + L.kr + L.reach) / 2, TABLE.hl);
+            tag("Keeper reach", k[0], k[1] + 6, CY);
+            tag("Open", o[0] + 6, o[1] - 16, GOLD);
+            tag("Drag anywhere here", W * 0.34, top + 22, GOLD);
+          }
+          if (L.bar) { const b = ctr(L.bar.x, L.bar.y, 0.05); for (const gx of L.bar.ghosts) { const q = ctr(gx, L.bar.y, 0.05); svg.append(s("ellipse", { cx: f2(q[0]), cy: f2(q[1]), rx: f2(P.scale(gx, L.bar.y) * L.bar.w / 2), ry: 5, fill: "#ffb547", opacity: 0.16 })); } tag("Sliding bar", b[0], b[1] + 26, "#ffb547"); }
+        }
+        if (isClip && tt >= 0.6 && tt < 2.45) {
+          const sw = S.curl, path = curlAim(sw), A = sp(tt, 0.7, 1.0);
+          // the keeper's read: the straight line the puck starts on
+          const d0 = [path[1][0] - CURL.P[0], path[1][1] - CURL.P[1]], kRail = d0[0] ? ((Math.sign(d0[0]) * (TABLE.hw - TABLE.pr)) - CURL.P[0]) / d0[0] : 99, k = Math.min((TABLE.ky - CURL.P[1]) / d0[1], kRail);
+          aimLine(svg, P, [CURL.P, [CURL.P[0] + d0[0] * k, TABLE.ky]], CY, 0.8 * sp(tt, 0.9, 1.3), "1 7");
+          aimLine(svg, P, path, "#fff", A);
+          // the thumb: drag began below the puck, pulled down, then flicked right
+          const pk = ctr(...CURL.P), drop = Math.min(70, (H - 36 - pk[1] - 60) / 2), from = [pk[0] + 22, Math.min(pk[1] + 150, H - 36 - drop)], pull = sp(tt, 0.7, 1.6);
+          const at = [from[0] + 26 * sp(tt, 1.2, 2.0), from[1] + drop * pull];
+          thumb(svg, at, from, { flick: tt > 1.2 ? 1 : 0, ghost: state !== "clip" });
+          if (sw > 0.6) { const c = ctr(...along(path, plen(path) * 0.45)); tag("Spin", c[0] + 34, c[1], "#fff"); }
+          if (state === "play-a") { const kk = ctr(S.k.x, TABLE.ky); tag("Keeper reads straight", kk[0] - 6, kk[1] + 58, CY); }
+        }
+        if (isClip && tt >= 2.45 && tt < 3.75) { const path = curlAim(1); trail(svg, P, path, S.pucks[0].trail); if (tt < 3.4) { const c = ctr(...along(path, plen(path) * 0.45)); tag("Spin", c[0] + 34, c[1], "#fff"); } }
+        if (isClip && tt >= 3.75 && tt < 5.1) { const g = ctr(0, TABLE.hl); tag("Goal", W / 2, g[1] + 70, GOLD, ""); tag("Curled past +4", W / 2, g[1] + 98, "#fff"); }
+        if (isClip && tt >= 6.5 && tt < 7.0) trail(svg, P, [SHOT2.P, SHOT2.S], S.pucks[0].trail);
+        if (isClip && tt >= 7.0) {
+          const k = ctr(S.k.x, TABLE.ky);
+          svg.append(s("circle", { cx: f2(k[0]), cy: f2(k[1]), r: 30, fill: "none", stroke: "#fff", "stroke-width": 3, opacity: f2(0.9 * S.k.flash) }));
+          tag("Saved", k[0] + 70, k[1] + 4, CY, "");
+          if (state === "play-b") { const r = ctr(-0.45, -0.1); tag("One-time the rebound", W / 2, r[1] + 40, "#fff"); aimLine(svg, P, [SHOT2.P, SHOT2.S], CY, 0.55, "4 6"); }
+        }
+        if (state === "win") { const g = ctr(0, TABLE.hl); tag("Goal 10", W / 2, g[1] + 64, GOLD, ""); }
+        if (state === "loss") { const k = ctr(S.k.x, TABLE.ky); tag("Held", k[0] + 58, k[1] + 4, "#ff8a9a"); }
+        return svg;
+      },
+      controls: (bandEl) => {
+        const fin = state === "win" || state === "loss";
+        bandEl.append(h("div", { class: "pr-band" }, fin ? null : h("i"), h("span", {}, fin ? (state === "win" ? "Target reached: run over" : "Time up") : band), state === "play-a" || (state === "clip" && band.startsWith("Flick")) ? h("span", { class: "k" }, "Spin") : null));
+      },
+      overlay: (field) => {
+        field.append(h("div", { class: "pills" },
+          h("span", { class: "pill" + (state === "win" ? " gold" : state === "loss" ? " bad" : "") }, "Goals", h("b", { class: state === "win" ? "good" : state === "loss" ? "bad" : "" }, `${goals}/${L.target}`)),
+          h("span", { class: "sp" }),
+          h("span", { class: "pill" }, h("b", {}, LVN[lv]))));
+        for (const [txt, x, y, col, cls] of juice) field.append(h("div", { class: "juice" + (cls ? " " + cls : ""), style: { left: Math.round(x) + "px", top: Math.round(y) + "px", color: col } }, txt));
+      },
+      run: state === "win" ? { win: true, title: "10 goals, 7 beat the keeper", sub: "Target reached with 19 s to spare", score: "186", y: 0.62 }
+        : state === "loss" ? { win: false, title: "Time up: 6 of 10", sub: "The keeper saved 9 of 15 shots", score: "92", y: 0.62 } : null,
+      finish: state === "win" ? "win" : state === "loss" ? "loss" : null,
+    };
+  },
+});
+function T0y(L) { return TABLE.ky - L.kr - L.reach - 0.12; }
+
+// the reveal: the finished table from the same camera, every shot of the run drawn on it, the best curl lit
+const RUN = [ // [from, goal x (-1..1 of the goal) or null for a save at keeper x, kind: 0 straight, ±1 bank side, "c" curl]
+  [[-0.4, -0.7], -0.75, 0], [[0.5, -0.8], 0.7, 0], [[0.05, -0.62], null, 0, 0.1], [[-0.2, -0.9], 0.6, -1], [[0.45, -0.6], -0.6, 1],
+  [[-0.3, -0.5], null, 0, -0.15], [[-0.6, -0.8], 0.8, 0], [[0.55, -0.55], -0.7, "c"], [[0.1, -0.85], null, 0, 0.05], [[0.65, -0.75], -0.5, 1],
+  [[-0.35, -0.6], 0.5, -1], [[0.2, -0.45], null, 0, 0.12], [[-0.1, -0.7], -0.85, 0], [[0.35, -0.9], null, 0, -0.04],
+];
+function revealOf() {
+  return {
+    name: "Puck Rush",
+    reveal: {
+      score: 186, title: "Won", sub: "19 s left", mode: "Practice · Normal",
+      left: "15 shots, 10 goals", right: "Best: the curl past the keeper",
+      board: (w, hh, stage) => {
+        const W = Math.round(w), H = Math.round(hh), L = LV3.normal, Tl = TABLE.hl;
+        stage.append(still("reveal", W, H));
+        const S = scene("reveal", 99);
+        const { svg, P } = overlay(W, H, "reveal", S, { ring: false, lip: false });
+        for (const [f, gx, kind, kx] of RUN) {
+          if (gx == null) {
+            const e = [kx, TABLE.ky - L.kr - TABLE.pr], line = pts(P, [f, e], T0()), c = P(...e, T0());
+            svg.append(s("polyline", { points: line, stroke: CY, "stroke-width": 2, "stroke-dasharray": "5 5", fill: "none", opacity: 0.7 }), s("path", { d: `M${f2(c[0] - 5)} ${f2(c[1] - 5)}L${f2(c[0] + 5)} ${f2(c[1] + 5)}M${f2(c[0] + 5)} ${f2(c[1] - 5)}L${f2(c[0] - 5)} ${f2(c[1] + 5)}`, stroke: CY, "stroke-width": 2.4, "stroke-linecap": "round" }));
+          } else {
+            const T = [gx * L.gw * 0.85, Tl];
+            const path = kind === "c" ? bez(f, [f[0] + 0.7, 0.6], T, 18) : kind ? bank(f, T, kind) : [f, T];
+            svg.append(s("polyline", { points: pts(P, path, T0()), stroke: GOLD, "stroke-width": 2, fill: "none", opacity: 0.6, "stroke-linejoin": "round" }));
+            for (const b of kind && kind !== "c" ? path.slice(1, -1) : []) { const c = P(...b, T0()); svg.append(s("circle", { cx: f2(c[0]), cy: f2(c[1]), r: 3.5, fill: "#fff", opacity: 0.85 })); }
+          }
+          const a = P(...f, T0()); svg.append(s("circle", { cx: f2(a[0]), cy: f2(a[1]), r: 4, fill: gx == null ? CY : GOLD }));
+        }
+        const best = curlAim(1);
+        svg.append(s("polyline", { points: pts(P, best, T0()), stroke: GOLD, "stroke-width": 10, fill: "none", opacity: 0.35, filter: "url(#pr-b3)" }), s("polyline", { points: pts(P, best, T0()), stroke: GOLD, "stroke-width": 3.4, fill: "none", "stroke-linecap": "round" }));
+        const b = P(...along(best, plen(best) * 0.42), T0());
+        stage.append(h("div", { class: "pr-tag", style: { left: Math.round(Math.min(W - 60, b[0] + 46)) + "px", top: Math.round(b[1]) + "px", color: GOLD } }, "Best curl"));
+        stage.append(h("div", { class: "pills", style: { top: "8px" } },
+          h("span", { class: "pill" }, h("b", { style: { color: GOLD } }, "10"), "goals"),
+          h("span", { class: "pill" }, h("b", { style: { color: CY } }, "5"), "saved")));
+        return svg;
+      },
+    },
+  };
+}
+
+})();</script>
+</body>
+</html>
