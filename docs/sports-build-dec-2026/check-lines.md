@@ -1,13 +1,16 @@
-# Held check-line changes (Sports redesigns, Dec 2026)
+# Check-line changes (Sports redesigns, Dec 2026): all APPLIED, approved by Joe 19 Dec 2026
 
-Each line below is a change to an existing check, threshold, pin or fixture that the build needs but that was **not
-applied**: Joe approves each one before it goes in (CLAUDE.md, "Show Joe the exact before and after"). Until then the
-named check fails only on the held line. Line numbers are in the file as it stands on the branch (unchanged from main).
-Each set was applied on a scratch copy, its check run green, and reverted.
+**APPLIED (approved by Joe 19 Dec 2026).** Every set below is now applied on the branch exactly as written OLD → NEW
+(the three-tilt-check line was applied earlier, 18 Dec 2026). The OLD / NEW pairs are kept for the record.
 
-## Curl Champ (curlRev 5)
+Each line below was a change to an existing check, threshold, pin or fixture that the build needs and that was held
+until Joe approved it (CLAUDE.md, "Show Joe the exact before and after"). Line numbers are as they stood on the branch
+when written (unchanged from main); later commits may have shifted them. Each set was first applied on a scratch copy,
+its check run green, and reverted, then applied for good on 19 Dec 2026.
 
-### scripts/arcade-standard-check.ts (arcade-standard-check: 1 of 7064 fails, "curling: the roster's curlRev 4 is the entry's curlRev 5")
+## Curl Champ (curlRev 5): APPLIED (approved by Joe 19 Dec 2026)
+
+### scripts/arcade-standard-check.ts (arcade-standard-check: 1 of 7064 fails, "curling: the roster's curlRev 4 is the entry's curlRev 5"): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/arcade-standard-check.ts:161
   - OLD: `  { type: "curling", field: "curlRev", rev: 4, batch: "Sports" },`
@@ -20,7 +23,7 @@ untouched reds hold shot) test parts curlRev 5 cuts; curlRev 4 stays proved by c
 legacy replay. If Joe wants the curlRev 4 entry kept instead, the alternative is to leave the entry on curlRev 4 (no
 roster change) and add the curlRev 5 entry once the roster moves.
 
-### scripts/curling-check.ts (curling-check: 148 of 1610 fail, all on curlRev 4 assertions that read the dealt stamp)
+### scripts/curling-check.ts (curling-check: 148 of 1610 fail, all on curlRev 4 assertions that read the dealt stamp): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/curling-check.ts:60
   - OLD: `  CURLING_REV,`
@@ -41,7 +44,7 @@ roster change) and add the curlRev 5 entry once the roster moves.
   - OLD: ``   ok(CURLING_BANK_V4.includes(p.seed) && p.curlRev === CURLING_REV, `rooms deal a curlRev 4 bank sheet on curlRev 4 (${p.seed})`); ``
   - NEW: ``   ok(CURLING_BANK_V5.includes(p.seed) && p.curlRev === 5, `rooms deal a curlRev 5 bank sheet on curlRev 5 (${p.seed})`); ``
 
-### scripts/curling-levels-check.ts (curling-levels-check: 93 of 763 fail)
+### scripts/curling-levels-check.ts (curling-levels-check: 93 of 763 fail): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/curling-levels-check.ts:23 (a new line after it)
   - OLD: `  CURL_LEVEL_REDS,`
@@ -62,7 +65,7 @@ roster change) and add the curlRev 5 entry once the roster moves.
   - OLD: ``     ok(p.level === lv && p.curlRev === CURLING_REV && bank.has(p.seed as number), `${lv} deal ${n}: stamped, curlRev 4, from its bank`); ``
   - NEW: ``     ok(p.level === lv && p.curlRev === CURLING_REV && bank.has(p.seed as number), `${lv} deal ${n}: stamped, curlRev 5, from its curlRev 5 bank`); ``
 
-### scripts/curling-overhaul-check.ts (curling-overhaul-check: 56 fail; it proves curlRev 4's overhaul look and reads the dealt stamp)
+### scripts/curling-overhaul-check.ts (curling-overhaul-check: 56 fail; it proves curlRev 4's overhaul look and reads the dealt stamp): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/curling-overhaul-check.ts:30
   - OLD: `import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";`
@@ -80,13 +83,13 @@ it too, in THREE_VIEWS order). Applied on a scratch copy with all three views re
   - OLD: `  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");`
   - NEW: `  if (views.join(" ") === "tilt bomb gravity clayshoot curling minigolf pool") pass("switch: seven registered views, in order");`
 
-### scripts/skins/frames.ts (skins-default-check: 5 frames differ, the curlRev 4 frames are now drawn on curlRev 5)
+### scripts/skins/frames.ts (skins-default-check: 5 frames differ, the curlRev 4 frames are now drawn on curlRev 5): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/skins/frames.ts:109
   - OLD: `    for (const rev of [1, C.CURLING_REV]) {`
   - NEW: `    for (const rev of [1, C.CURLING_REV_V4]) {`
 
-### scripts/skins/runs.ts (skins-replay-check: 1 of 14 fails, "curling: the replays did not finish": the recorded skin runs are curlRev 4's)
+### scripts/skins/runs.ts (skins-replay-check: 1 of 14 fails, "curling: the replays did not finish": the recorded skin runs are curlRev 4's): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/skins/runs.ts:84
   - OLD: `  for (const rev of [1, Cu.CURLING_REV]) {`
@@ -94,7 +97,7 @@ it too, in THREE_VIEWS order). Applied on a scratch copy with all three views re
 
 (Both skins lines applied together on a scratch copy: skins-replay-check 14 of 14 and skins-default-check pass.)
 
-### scripts/fixtures/sports-demos.json (sports-demos-check: 3 of 29 fail; the curling intro demo is a curlRev 4 run)
+### scripts/fixtures/sports-demos.json (sports-demos-check: 3 of 29 fail; the curling intro demo is a curlRev 4 run): APPLIED (approved by Joe 19 Dec 2026)
 
 Re-record the curling row with `bun scripts/sports-demos-record.ts` (tried on a scratch copy: the pool and racing rows
 and the "recorded" line come out byte-identical; only the curling row changes; sports-demos-check then passes 29 of 29).
@@ -117,13 +120,13 @@ and the "recorded" line come out byte-identical; only the curling row changes; s
 - scripts/arcade-self-replay-check.ts: a new last entry `curling/v5` (appended at the end, every earlier entry keeps its stream).
 - scripts/fixtures/replay-runs.json: one curlRev 5 run appended once by `bun scripts/replay-fixtures.ts --add=curling` (every stored run kept, byte-identical).
 
-## Crazy Golf (golfRev 5)
+## Crazy Golf (golfRev 5): APPLIED (approved by Joe 19 Dec 2026)
 
 All four sets below were applied together on the branch (with Curl Champ's arcade-standard line), each check run
 green (three-tilt-check all PASS; crazy-golf-demos-check 15; arcade-standard-check 7354; d6-sports-levels-check 154),
 and reverted.
 
-### scripts/arcade-standard-check.ts (arcade-standard-check: "minigolf: the roster's golfRev 4 is the entry's golfRev 5")
+### scripts/arcade-standard-check.ts (arcade-standard-check: "minigolf: the roster's golfRev 4 is the entry's golfRev 5"): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/arcade-standard-check.ts:155
   - OLD: `  { type: "minigolf", field: "golfRev", rev: 4, batch: "Sports" }, // Changed with Joe's approval, 27 Nov 2026 (D6): golfRev 4, golfRev 3's holes and play on each level's own figures`
@@ -132,11 +135,11 @@ and reverted.
 The entry (`scripts/arcade-standard/minigolf.ts`) is moved to golfRev 5 on the branch (rev, parts, spec, perfect runs on
 golfRev 5's deals; golfRev 4's played and idle variants kept beside golfRev 5's).
 
-### scripts/three-tilt-check.ts
+### scripts/three-tilt-check.ts: APPLIED (18 Dec 2026)
 
 Shared with Curl Champ and Cue Ball: the entry above (seven views).
 
-### scripts/d6-sports-levels-check.ts (d6-sports-levels-check: 52 of 154 fail, "crazy golf <level> <k>: golfRev 4 …" and the four "every dealt course … through golfRev 4" lines; it proves golfRev 4's dealt courses)
+### scripts/d6-sports-levels-check.ts (d6-sports-levels-check: 52 of 154 fail, "crazy golf <level> <k>: golfRev 4 …" and the four "every dealt course … through golfRev 4" lines; it proves golfRev 4's dealt courses): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/d6-sports-levels-check.ts:41 (a new line after it)
   - OLD: `import { readFileSync } from "node:fs";`
@@ -145,7 +148,7 @@ Shared with Curl Champ and Cue Ball: the entry above (seven views).
   - OLD: `      const p = dealAt("minigolf", lv, k);`
   - NEW: `      const p = withDealOptions({ pins: ["minigolfPreSig"] }, () => dealAt("minigolf", lv, k));`
 
-### scripts/crazy-golf-demos-check.ts (crazy-golf-demos-check: 1 of 15 fails, "the puzzle is the intro example deal exactly")
+### scripts/crazy-golf-demos-check.ts (crazy-golf-demos-check: 1 of 15 fails, "the puzzle is the intro example deal exactly"): APPLIED (approved by Joe 19 Dec 2026)
 
 The intro demo row is a golfRev 4 run (the demo rule still plays golfRev 3 / 4 demos on Normal); the example deal is now
 golfRev 5's. The line asks for golfRev 4's example deal. (The alternative is a golfRev 5 demo: re-record with
@@ -175,11 +178,11 @@ recording fails "options …"). Crazy Golf adds one era switch (`minigolfPreSig`
 - scripts/fixtures/replay-runs.json: one golfRev 5 run appended once by `bun scripts/replay-fixtures.ts --add=minigolf`
   (every stored run kept, byte-identical).
 
-## Cue Ball (poolRev 6)
+## Cue Ball (poolRev 6): APPLIED (approved by Joe 19 Dec 2026)
 
 Each set below was applied on the branch's files, its check run green, and reverted (`git diff` empty after).
 
-### scripts/pool-check.ts (pool-check: 1 of 430 fails, "rooms deal poolRev 5 (6); poolRev 4 kept for stored rounds")
+### scripts/pool-check.ts (pool-check: 1 of 430 fails, "rooms deal poolRev 5 (6); poolRev 4 kept for stored rounds"): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/pool-check.ts:82
   - OLD: ``ok(POOL_REV === 5 && POOL_REV_V4 === 4 && POOL_REV_V1 === 1, `rooms deal poolRev 5 (${POOL_REV}); poolRev 4 kept for stored rounds`);``
@@ -187,7 +190,7 @@ Each set below was applied on the branch's files, its check run green, and rever
 
 Applied: pool-check passes (430 of 430).
 
-### scripts/arcade-standard-check.ts (arcade-standard-check: "pool: the roster's poolRev 5 is the entry's poolRev 6")
+### scripts/arcade-standard-check.ts (arcade-standard-check: "pool: the roster's poolRev 5 is the entry's poolRev 6"): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/arcade-standard-check.ts:157
   - OLD: `  { type: "pool", field: "poolRev", rev: 5, batch: "Sports" },`
@@ -198,7 +201,7 @@ were (parts, perfect runs on the poolRev 6 witnesses; poolRev 5's Speed lines ke
 pool passes; the check's only failures left are Curl Champ's and Crazy Golf's roster lines above (2 of 7367); with all
 three roster lines applied it passes.
 
-### scripts/d6-normal-stamps-check.ts (d6-normal-stamps-check: 22 of 141 fail on the branch, 13 of 141 on main; the 9 more are pool's)
+### scripts/d6-normal-stamps-check.ts (d6-normal-stamps-check: 22 of 141 fail on the branch, 13 of 141 on main; the 9 more are pool's): APPLIED (approved by Joe 19 Dec 2026)
 
 - scripts/d6-normal-stamps-check.ts:89
   - OLD: `  ok(POOL_REV === 5 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: rooms deal poolRev 5, Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");`
@@ -209,7 +212,7 @@ three roster lines applied it passes.
 
 Applied: 13 of 141 fail, exactly main's 13 (freecell and tripeaks; fail on main too).
 
-### scripts/three-tilt-check.ts (pre-approved: it follows only from adding a game)
+### scripts/three-tilt-check.ts (pre-approved: it follows only from adding a game): APPLIED (18 Dec 2026)
 
 Shared with Curl Champ and Crazy Golf: the entry in Curl Champ's section (seven views). Pre-approved (a line that only
 follows from adding a game); not edited on this commit: the main session applies it with every view, pool included.
@@ -219,7 +222,7 @@ Cue Ball's exact NEW:
   - OLD: `  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");`
   - NEW: `  if (views.join(" ") === "tilt bomb gravity clayshoot curling minigolf pool") pass("switch: seven registered views, in order");`
 
-### scripts/fixtures/sports-demos.json (sports-demos-check: 3 of 29 fail on pool; the intro demo is a poolRev 5 run)
+### scripts/fixtures/sports-demos.json (sports-demos-check: 3 of 29 fail on pool; the intro demo is a poolRev 5 run): APPLIED (approved by Joe 19 Dec 2026)
 
 Re-record with `bun scripts/sports-demos-record.ts` (tried on a scratch copy: the pool row keeps its seed and its
 inputs, its stamp, stored score and checkpoints move; the curling row comes out as Curl Champ's held row above; the

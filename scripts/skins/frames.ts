@@ -106,7 +106,7 @@ export async function drawFrames(game: SkinGame, look: Look): Promise<Frame[]> {
   } else if (game === "curling") {
     const R = await import("../../src/lib/arcade/curling.renderer");
     const C = await import("../../src/lib/arcade/curling");
-    for (const rev of [1, C.CURLING_REV]) {
+    for (const rev of [1, C.CURLING_REV_V4]) {
       const v = R.curlViewFor(rev);
       for (const [seed, ticks] of [[2, 0], [8, 260]] as const) {
         const s = run<Parameters<typeof R.drawCurling>[1]>(C.curlingGameFor(rev) as unknown as Idle, seed, ticks);
