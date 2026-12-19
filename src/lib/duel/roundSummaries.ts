@@ -1278,6 +1278,15 @@ const golfSolSummary: SummaryBuilder = (result) => {
   };
 };
 
+const rummySummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const out = Boolean(result.extra?.["out"]);
+  return {
+    summary: `${Math.min(7, n("melded"))} of 7 in melds, ${n("turns")} turn${n("turns") === 1 ? "" : "s"}`,
+    detail: [out ? `Out in ${n("finishSeconds").toFixed(1)} s` : "Not out at the buzzer"],
+  };
+};
+
 const mugginsSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -2002,6 +2011,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   fivehands: fiveHandsSummary,
   pyramid: pyramidSummary,
   golfsol: golfSolSummary,
+  rummy: rummySummary,
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
   alleyroll: alleyRollSummary,
@@ -2123,6 +2133,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   fivehands: () => null,
   pyramid: () => null,
   golfsol: () => null,
+  rummy: () => null,
   muggins: () => null,
   blockfall: () => null,
   alleyroll: () => null,

@@ -164,6 +164,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   fivehands: CARDS,
   pyramid: CARDS,
   golfsol: CARDS,
+  rummy: CARDS,
   muggins: CARDS,
   matchup: { mode: "wide", why: "match-three board, no physics world: scaled up in a wide column" },
   // Arcade: Cue Ball alone is turned into landscape (Joe, 31 Oct 2026); its HUD stays upright beside the table.

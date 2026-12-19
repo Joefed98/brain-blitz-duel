@@ -23,6 +23,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   fivehands: "Five Hands",
   pyramid: "Thirteen",
   golfsol: "Golf Solitaire",
+  rummy: "Rummy Rush",
   muggins: "Muggins",
   minigolf: "Crazy Golf",
   pool: "Cue Ball",

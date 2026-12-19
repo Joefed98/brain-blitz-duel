@@ -114,4 +114,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   cups: { name: "Three Cups", category: "attention", timeLimitMs: 120000, revealMs: 6000, revealHeading: "Your picks", goal: "Follow the charge under the cups and pick the cup it is under." },
   snap: { name: "Snap", category: "speed", timeLimitMs: 70000, revealHeading: "Your reactions", goal: "Tap when the new card matches the one before." },
   trio: { name: "Trio", category: "pattern", timeLimitMs: 90000, revealHeading: "Your trios", goal: "Find trios: three cards where each feature is all the same or all different." },
+  rummy: { name: "Rummy Rush", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Arrange your seven cards into sets and runs, then go out." },
 };

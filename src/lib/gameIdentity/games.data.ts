@@ -80,6 +80,7 @@ export const GAME_IDENTITY_DATA = {
   mahjong: { finish: "Tile shower, CLEARED!; at the buzzer the plaque, pairs matched counting up", finishGap: null, has: "pair matches", feel: null, overcharge: "yes", note: null },
   freecell: { finish: "Bouncing-cards cascade, ALL HOME!; at the buzzer the plaque, cards home counting up", finishGap: null, has: "home chime climbing a scale", feel: null, overcharge: "no", note: null },
   tripeaks: { finish: "Peaks light, CLEARED!; otherwise the plaque, cards cleared counting up", finishGap: null, has: "run pitch, feel pilot", feel: "pilot", overcharge: "yes", note: null },
+  rummy: { finish: "RUMMY!: the melds open into rows and light gold, sparks; at the buzzer the melds stay lit and the cards left dim under a red outline", finishGap: null, has: "tagged meld spreads, one-away pill", feel: null, overcharge: "no", note: null },
   fivehands: { finish: "The column's count-up, held until it lands; at the buzzer the plaque, a pip for each hand made", finishGap: null, has: "hand names", feel: null, overcharge: "no", note: null },
   racing: { finish: "A larger chequered flag over the plaque; at the buzzer the plaque, the share of the race", finishGap: null, has: "lights out", feel: null, overcharge: "no", note: "N3: the car as a Blender sprite sheet" },
   minigolf: { finish: "The scorecard: holes holed counting up, strokes against par", finishGap: null, has: null, feel: null, overcharge: "no", note: null },

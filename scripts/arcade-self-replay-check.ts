@@ -248,6 +248,8 @@ import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
+import { rummyCheckpoint, rummyGameAt } from "@/lib/arcade/cards/rummy";
+import { encodeRummyRunAt, replayRummyRun } from "@/lib/duel/rummy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const POSITIONAL = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -1445,6 +1447,8 @@ const GAMES: Game[] = [
   { key: "tripeaks/v6", game: tripeaksGameFor(6), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 6), seedFor: (n: number) => n % 300 },
   { key: "mahjong/v5", game: mahjongGameFor(5), checkpoint: mahjongCheckpoint, mode: "events", rate: 80, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 5) },
   { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
+  // Rummy Rush (rummyRev 1, Dec 2026): each level's game on its own stream, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `rummy/${level}`, game: rummyGameAt(level), checkpoint: rummyCheckpoint, mode: "events" as const, rate: 90, encode: encodeRummyRunAt(level), replay: (seed: number, raw: string) => replayRummyRun(seed, raw, 1, level), seedFor: (n: number) => n % 300 })),
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

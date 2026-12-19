@@ -21,6 +21,7 @@ import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
 import { FIVEHANDS_FX } from "./cards/fiveHands.renderer";
 import { PYRAMID_FX } from "./cards/pyramid.renderer";
 import { GOLFSOL_FX } from "./cards/golfSol.renderer";
+import { RUMMY_FX } from "./cards/rummy.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
@@ -295,6 +296,7 @@ export const ARCADE_GAME_WORLDS = {
   fivehands: "cards",
   pyramid: "cards",
   golfsol: "cards",
+  rummy: "cards",
   muggins: "cards",
   // The Sports group (30 Oct 2026): realistic venues.
   minigolf: "realworld",
@@ -1965,6 +1967,7 @@ export const ARCADE_FX_SPECS = {
   bastion: BASTION_FX,
   pyramid: PYRAMID_FX,
   golfsol: GOLFSOL_FX,
+  rummy: RUMMY_FX,
   muggins: MUGGINS_FX,
   minigolf: MINIGOLF_FX,
   pool: POOL_FX,

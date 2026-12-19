@@ -293,6 +293,13 @@ def _star(cx, cy, ro, ri):
     return poly(*[(cx + (ro if i % 2 == 0 else ri) * math.cos(math.radians(-90 + 36 * i)),
                    cy + (ro if i % 2 == 0 else ri) * math.sin(math.radians(-90 + 36 * i))) for i in range(10)])
 M["commonground"] = [eo(circ(7.6, 9.2, 6.1), _star(7.6, 9.4, 3.4, 1.4)), eo(circ(16.4, 14.8, 6.1), _star(16.4, 15, 3.4, 1.4))]
+# Rummy Rush (Dec 2026): a meld laid as a tagged spread, three cards of a run side by side on the felt, a pip on each,
+# the tag bar over them (upright cards in a row, so never Five Hands' fan or Matchmaker's pair).
+def _meldcard(x):
+    w, h = 6.2, 12.6
+    cx, cy = x + w / 2, 12.3
+    return eo(rr(x, 6, w, h, 1.1), poly((cx, cy - 2.3), (cx + 1.7, cy), (cx, cy + 2.3), (cx - 1.7, cy)))
+M["rummy"] = [rr(2, 2, 20, 2.2, 1.1), _meldcard(2), _meldcard(8.9), _meldcard(15.8), rr(4, 20.4, 16, 1.6, .8)]
 
 
 def svg(parts):

@@ -13,6 +13,7 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   nonogram: { easy: 90000, expert: 100000 },
   numline: { expert: 75000 },
   queens: { easy: 60000, hard: 120000, expert: 120000 },
+  rummy: { easy: 123000, hard: 78000, expert: 63000 },
   safe: { hard: 90000, expert: 105000 },
   target: { hard: 100000, expert: 120000 },
   tower: { expert: 120000 },

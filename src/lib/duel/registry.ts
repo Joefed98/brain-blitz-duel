@@ -50,6 +50,7 @@ import { freekickPuzzle } from "@/puzzles/freekick";
 import { racingPuzzle } from "@/puzzles/racing";
 import { freecellPuzzle } from "@/puzzles/freecell";
 import { tripeaksPuzzle } from "@/puzzles/tripeaks";
+import { rummyPuzzle } from "@/puzzles/rummy";
 import { pokerSquaresPuzzle } from "@/puzzles/pokerSquares";
 import { fiveHandsPuzzle } from "@/puzzles/fiveHands";
 import { pyramidPuzzle } from "@/puzzles/pyramid";
@@ -249,6 +250,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   snap: snapPuzzle,
   // Trio (Pattern, trioRev 1, Dec 2026), born on the scoring standard.
   trio: trioPuzzle,
+  // Rummy Rush (Dec 2026, Cards & Board, rummyRev 1): born on the arcade scoring standard (docs/arcade-standard/rummy.md).
+  rummy: rummyPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

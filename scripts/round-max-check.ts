@@ -105,7 +105,7 @@ const RAISED: PuzzleType[] = [
   // Five Hands (31 Oct 2026, docs/arcade-standard/fivehands.md): born on the standard.
   "fivehands",
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026, docs/arcade-standard/pyramid.md, golfsol.md, muggins.md).
-  "pyramid", "golfsol", "muggins",
+  "pyramid", "golfsol", "muggins", "rummy",
   // Blockfall and Alley Roll (1 Nov 2026, docs/arcade-standard/blockfall.md, alleyroll.md): born on the standard.
   "blockfall", "alleyroll",
   // The new grid puzzles (1 Nov 2026, docs/scoring-standard.md "New grid puzzles"): born on the puzzle scoring standard.
@@ -237,7 +237,8 @@ withRoundMax("wordsmith", 200, () => {
 /* 3. The wiring: screens read the game's maximum. */
 const read = (p: string) => readFileSync(p, "utf8");
 ok(/score !== roundMaxFor\(type\)/.test(read("src/lib/fx/useSignature.ts")), "usePerfectBurst (the perfect moment and shared.perfect) reads the game's maximum");
-ok(/<StoredScore score=\{myScore\} type=\{puzzle\.type\} \/>/.test(read("src/components/duel/AnswerReveal.tsx")), "the puzzle reveal passes its game to the perfect moment");
+// Changed for #760 (reveal option B, Joe's approval, 19 Dec 2026): the strip's score is read by usePerfectBurst itself, still with the game.
+ok(/usePerfectBurst\(stripScoreRef,[^;]*puzzle\.type\)/.test(read("src/components/duel/AnswerReveal.tsx")), "the puzzle reveal passes its game to the perfect moment");
 ok(/usePerfectBurst\(scoreRef, myScore, puzzle\.type\)/.test(read("src/components/duel/ArcadeReveal.tsx")) && /<ArcadeScoreChart[\s\S]*?type=\{puzzle\.type\}/.test(read("src/components/duel/ArcadeReveal.tsx")), "the arcade reveal passes its game to the perfect moment and the chart");
 {
   const chart = read("src/components/duel/ArcadeScoreChart.tsx");

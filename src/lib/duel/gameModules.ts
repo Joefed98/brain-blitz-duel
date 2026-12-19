@@ -117,4 +117,5 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   cups: () => import("@/puzzles/cups").then((m) => m.cupsPuzzle),
   snap: () => import("@/puzzles/snap").then((m) => m.snapPuzzle),
   trio: () => import("@/puzzles/trio").then((m) => m.trioPuzzle),
+  rummy: () => import("@/puzzles/rummy").then((m) => m.rummyPuzzle),
 };

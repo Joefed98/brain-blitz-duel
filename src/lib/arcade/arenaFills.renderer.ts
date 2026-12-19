@@ -29,7 +29,7 @@ import { paintMahjongWood } from "./mahjong.renderer";
 /** Games whose fill moves (slowly); everything else is painted once per size. */
 export const ARENA_FILL_MOVING = ["flip"] as const;
 /** Games whose fill also runs down their sides when the world is narrower than the screen. */
-export const ARENA_FILL_SIDES = ["hover", "breaker", "rally", "cross", "burst", "pinball", "skyline", "wavefront", "swing", "snake", "balltrack", "beat", "matchup", "clayshoot", "minesweeper", "mahjong", "freecell", "tripeaks", "pokersquares", "fivehands", "blockfall", "alleyroll", "ricochet", "pyramid", "golfsol", "muggins", "orbit"] as const;
+export const ARENA_FILL_SIDES = ["hover", "breaker", "rally", "cross", "burst", "pinball", "skyline", "wavefront", "swing", "snake", "balltrack", "beat", "matchup", "clayshoot", "minesweeper", "mahjong", "freecell", "tripeaks", "pokersquares", "fivehands", "blockfall", "alleyroll", "ricochet", "pyramid", "golfsol", "muggins", "orbit", "rummy"] as const;
 /** Games centred on the play screen (item 23), their world's size unchanged. */
 export const ARENA_FILL_CENTRED = ["pinball", "snake", "snip", "matchup", "whack"] as const;
 
