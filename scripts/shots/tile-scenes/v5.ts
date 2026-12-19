@@ -203,6 +203,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   storm: { top: 4, zoom: 1 },
   chargebank: { top: 4, zoom: 1 },
   circuit: { top: 4, zoom: 1 },
+  reactor: { top: 4, zoom: 1 },
   wavefront: { top: 4, zoom: 1 },
   bastion: { top: 10, zoom: 1 },
   divide: { top: 4, zoom: 1 },

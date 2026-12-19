@@ -370,6 +370,10 @@ def svg(parts):
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">' + "".join(out) + "</svg>\n"
 
 
+# The Reactor (19 Dec 2026): the core's bezel ring, its three glowing rods and a conduit either side.
+M["reactor"] = [ring(12, 12, 8.6, 6.8), rr(8.4, 7.6, 1.9, 8.8, .95), rr(11.05, 6.2, 1.9, 11.6, .95), rr(13.7, 7.6, 1.9, 8.8, .95),
+                rr(1.2, 11, 2.2, 2, .6), rr(20.6, 11, 2.2, 2, .6)]
+
 if __name__ == "__main__":
     out = os.path.join(HERE, "svg")
     os.makedirs(out, exist_ok=True)

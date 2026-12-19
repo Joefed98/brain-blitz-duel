@@ -88,11 +88,10 @@ const BRIEF: Record<string, string[]> = {
   // Minigolf, Speed Pool and Curling shown as Crazy Golf, Cue Ball and Curl Champ since 31 Oct 2026.
   // Changed with Joe's approval, 13 Nov 2026: Flightpath, Swish and Ringer retired.
   // Downhill joined on 18 Dec 2026.
-  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Downhill"],
   // Slipstream joined on 18 Dec 2026.
-  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Slipstream"],
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins back in Sports.
-  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Home Run", "Top Bins", "Apex"],
+  // Downhill, Slipstream, Puck Rush (Dec 2026) and the comebacks Flightpath, Swish and Ringer join Sports (batch lists, 19 Dec 2026).
+  sports: ["Flightpath", "Swish", "Crazy Golf", "Cue Ball", "Curl Champ", "Home Run", "Top Bins", "Apex", "Ringer", "Downhill", "Slipstream", "Puck Rush"],
   // Minesweeper and Mahjong Solitaire registered on 30 Oct 2026 (#205); the group's other ids join as they register.
   // Minesweeper shown as Minefield, and FreeCell, TriPeaks and Poker Squares as Free Cell, Summit and Full House, since
   // 31 Oct 2026 (ids unchanged); Five Hands added. Full House retired to practice on 1 Nov 2026 (Joe's decision): the
@@ -107,8 +106,10 @@ const BRIEF: Record<string, string[]> = {
   // High Rise back from Strategy to Action on 3 Nov 2026 (Joe's decision).
   // Orbit moved from Retro to Action on 3 Nov 2026 (Joe's audit); Jaywalk is shown as Spacewalk.
   // Changed with Joe's approval, 13 Nov 2026: Slice retired.
-  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift"],
-  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge"],
+  // Night Shift (Dec 2026) and The Reactor (reactorRev 1, 19 Dec 2026) join Action.
+  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "The Storm", "Charge & Bank", "Vertigo", "Swerve", "The Divide", "The Reactor"],
+  // Circuit Duel joined Strategy on 18 Dec 2026.
+  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Circuit Duel"],
 };
 check(ARCADE_GROUPS.map((g) => g.id).join() === "retro,sports,cards,action,strategy", "five groups: Retro, Sports, Cards & Board, Action, Strategy");
 for (const g of ARCADE_GROUPS) {

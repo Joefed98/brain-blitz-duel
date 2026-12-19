@@ -627,6 +627,10 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#121018"], [1, "#07070A"]]);
     cloud(c, T / 2, T / 2, 46, "#F2C75C", 0.1);
   }, { fade: 0.15, spot: 0.3 }),
+  // The Reactor: the control room's steel, dark blue to black.
+  reactor: bg((c) => {
+    vgrad(c, [[0, "#0B1226"], [0.55, "#070B17"], [1, "#04060C"]]);
+  }),
   // Moon Climb (ricoRev 3): the night over the temple, the large moon high in the shaft and the pagoda under it.
   ricochet: bg((c) => {
     vgrad(c, [[0, "#080B1E"], [0.5, "#141B3E"], [1, "#212650"]]);

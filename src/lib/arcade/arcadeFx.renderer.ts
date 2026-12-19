@@ -232,6 +232,7 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   inkbridge: { fill: "#FFD54B", outline: "#24333C" },
   // Kitchen: tomato and butter.
   slice: { fill: "#FF9F70", outline: "#2A170E" },
+  reactor: { fill: "#22E4FF", outline: "#06202A" },
   // Fairground: bulb gold and candy pink.
   bintoss: { fill: "#FFD27A", outline: "#1B1330" },
   bullseye: { fill: "#FF9BB0", outline: "#1B1330" },

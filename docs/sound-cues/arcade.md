@@ -199,6 +199,15 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `divide.patrol` | The Divide | Expert: the edge patrol comes out for the last 15 s | `arc_siren` (0.5) | 0–1 | 700 ms |
 | `divide.won` | The Divide | The run ends with the target reached (the gold finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
 | `divide.lost` | The Divide | The last life is lost (the red finish, with the impact haptic) | `arc_retro_explode` (0.9) | 0–1 | 1200 ms |
+| `reactor.alarm` | The Reactor | An alarm sounds (its sequence and timer appear) | `arc_siren` (0.5) | 0–9 | 600 ms |
+| `reactor.step` | The Reactor | A step of the alarm sequence tapped in order | `arc_retro_pickup` (0.6) | 0–54 | 120 ms |
+| `reactor.slip` | The Reactor | A wrong step: the sequence restarts | `arc_clank` (0.6) | 0–20 | 200 ms |
+| `reactor.cleared` | The Reactor | An alarm cleared (every step in order, inside its time) | `arc_fair_bell` (0.6) | 0–9 | 380 ms |
+| `reactor.missed` | The Reactor | An alarm's time runs out | `arc_lose_life` (0.7) | 0–9 | 350 ms |
+| `reactor.trip` | The Reactor | Expert: the backup generator trips | `arc_clank` (0.7) | 0–2 | 300 ms |
+| `reactor.restart` | The Reactor | Expert: Start let go inside the window, the backup restarts | `arc_fair_bell` (0.5) | 0–4 | 380 ms |
+| `reactor.meltdown` | The Reactor | Heat hits the top of its gauge: the run ends | `arc_crash` | 0–1 | 600 ms |
+| `reactor.held` | The Reactor | The buzzer with the reactor held (no meltdown) | `stage_complete` | 0–1 | 607 ms |
 | `racing.light` | Apex | A red start light comes on (racingRev 2; five a race) | `countdown_step` (0.55) | 5 | 155 ms |
 | `racing.go` | Apex | The race starts (racingRev 2: lights out; racingRev 1: the first throttle) | `arc_horn` | 1 | 300 ms |
 | `racing.lap` | Apex | A lap is completed | `arc_fair_bell` | 1–2 | 480 ms |

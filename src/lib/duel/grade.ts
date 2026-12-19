@@ -115,6 +115,7 @@ import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeDivideRun, replayDivideRun } from "./divide";
+import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -2233,6 +2234,37 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodePuckRushRun(answer).events.length,
         claimedScore: decodePuckRushRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // The Reactor (19 Dec 2026): the deal is rebuilt from the stored seed and level and the run replayed; only that scores.
+    case "reactor": {
+      const replayStart = performance.now();
+      const run = replayReactorRun(puzzle.seed, answer, puzzle.reactorRev, puzzleLevel(puzzle));
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished;
+      correctCount = run.cleanAlarms;
+      score = run.score;
+      extraDetail = {
+        reactorRev: puzzle.reactorRev ?? 1,
+        out: run.out,
+        od: run.od,
+        inBand: run.inBand,
+        systems: run.systems,
+        alarms: run.alarms,
+        cleanAlarms: run.cleanAlarms,
+        meltdown: run.meltdown,
+        finished: run.finished,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeReactorRun(answer).events.length,
+        claimedScore: decodeReactorRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

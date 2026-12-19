@@ -205,6 +205,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "swerve", field: "swerveRev", rev: 3, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
   { type: "divide", field: "divideRev", rev: 1, batch: "Joulz" },
+  // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).
+  { type: "reactor", field: "reactorRev", rev: 1, batch: "Action" },
 ];
 
 /**

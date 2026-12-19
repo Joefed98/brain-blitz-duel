@@ -103,6 +103,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   goldrush: [],
   // Touchdown: the seed deals the pads, wind and gusts; every run is replayed on the server.
   touchdown: [],
+  reactor: [],
   rally: [],
   steady: [],
   slice: [],

@@ -70,7 +70,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // Charge & Bank (Joulz, 18 Dec 2026): Action until Joe sets a Joulz group and its colour.
     // takes Action's pills, not the pixel font). Swerve came back here on swerveRev 2 (18 Dec 2026, the rock field).
     // The Divide (Joulz, 19 Dec 2026): Action until Joe sets a Joulz group and its colour (as The Storm, #703).
-    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "storm", "chargebank", "vertigo", "swerve", "divide"],
+    // The Reactor (19 Dec 2026; the design page named Action as its group, there being no Joulz group).
+    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "storm", "chargebank", "vertigo", "swerve", "divide", "reactor"],
   },
   {
     id: "strategy",

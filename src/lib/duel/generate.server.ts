@@ -121,6 +121,7 @@ import {
   generatePyramid,
   generateGolfSol,
   generateMuggins,
+  generateReactor,
   generateRally,
   generateSteady,
   generateSlice,
@@ -461,6 +462,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Night Shift (Dec 2026, shiftRev 1): the level's proved deal picked by the room seed salted by type.
   if (type === "nightshift") return generateNightshift(gameSeed(type, context), context.level);
   if (type === "muggins") return generateMuggins();
+  if (type === "reactor") return generateReactor(context.level);
   // golfRev 3 reads the level the deal asks for (the difficulty framework's context.level; absent on main: Normal).
   if (type === "minigolf") return generateMinigolf((context as { level?: unknown }).level);
   if (type === "pool") return generatePool();

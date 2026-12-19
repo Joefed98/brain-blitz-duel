@@ -93,6 +93,8 @@ import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCH
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
+import { rcCheckpoint, reactorGameFor, RC_CHECKPOINT_INTERVAL } from "@/lib/arcade/reactor";
+import { encodeReactorRun, replayReactorRun } from "@/lib/duel/reactor";
 import { skylineCheckpoint, skylineGame, skylineGameFor, SKYLINE_REV } from "@/lib/arcade/skyline";
 import { sliceCheckpoint, sliceGame, sliceGameFor, SLICE_REV } from "@/lib/arcade/slice";
 import { snakeCheckpoint, snakeGame, snakeGameFor, SNAKE_REV, SNAKE_REV2 } from "@/lib/arcade/snake";
@@ -1605,6 +1607,8 @@ const GAMES: Game[] = [
   { key: "divide/normal", game: divideGameFor("normal"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "normal"), seedFor: (n: number) => DIVIDE_DEALS.normal[n % DIVIDE_DEALS.normal.length]! },
   { key: "divide/hard", game: divideGameFor("hard"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "hard"), seedFor: (n: number) => DIVIDE_DEALS.hard[n % DIVIDE_DEALS.hard.length]! },
   { key: "divide/expert", game: divideGameFor("expert"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "expert"), seedFor: (n: number) => DIVIDE_DEALS.expert[n % DIVIDE_DEALS.expert.length]! },
+  // The Reactor (19 Dec 2026): reactorRev 1 at each level (key holds and alarm taps), appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `reactor/${lv}`, interval: RC_CHECKPOINT_INTERVAL, game: reactorGameFor(lv), checkpoint: rcCheckpoint, mode: "events" as const, rate: 20, encode: encodeReactorRun, replay: (seed: number, raw: string) => replayReactorRun(seed, raw, 1, lv) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

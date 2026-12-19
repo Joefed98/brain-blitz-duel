@@ -84,6 +84,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   racing: ["#7F3D17", "#572A10", "#241106"],
   rally: ["#1D4D9F", "#14346C", "#08162D"],
   reaction: ["#79421D", "#532D14", "#221208"],
+  reactor: ["#912C2C", "#631E1E", "#290C0C"],
   ricochet: ["#4628DE", "#301C99", "#140B3E"],
   rings: ["#653C90", "#452962", "#1C1128"],
   rooftop: ["#912C2C", "#631E1E", "#290C0C"],

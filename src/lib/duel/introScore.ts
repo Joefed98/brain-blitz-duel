@@ -178,6 +178,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     goldrush: "Carry gems out of the cave; bonuses for a quick escape, lives kept and depth. Up to {max}.",
     touchdown: "Land every pad; bonuses for soft landings, the centre mark and fuel left. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, quick loops and speed. Up to {max}.",
+    reactor: "Keep power in its band; bonuses for steady systems, clean alarms, no meltdown. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",

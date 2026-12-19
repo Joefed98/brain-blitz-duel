@@ -38,6 +38,8 @@ import { balltrackDriver } from "./balltrack";
 import { bastionDriver } from "./bastion";
 import { homerunV7Driver } from "./homerunV7";
 import { freekickV8Driver } from "./freekickV8";
+import { reactorDriver } from "./reactor";
+import { freekickDriver, homerunDriver } from "./sportsOverhaul";
 // Gemstone (Nov 2026): real swaps for the mid-play frame (the six goals part-way).
 import { matchupDriver } from "./matchup";
 // Puck Rush (Dec 2026): the deal's proved shots through the dev audit hook.
@@ -77,6 +79,7 @@ export const DRIVERS: Record<string, Driver> = {
   bastion: bastionDriver,
   homerun: homerunV7Driver,
   freekick: freekickV8Driver,
+  reactor: reactorDriver,
   homerun: homerunDriver,
   freekick: freekickDriver,
   puckrush: puckrushDriver,

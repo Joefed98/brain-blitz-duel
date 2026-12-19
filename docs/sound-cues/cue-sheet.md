@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 103 | 0 | 1171 | 1274 |
+| game event | 103 | 0 | 1179 | 1282 |
 | music | 10 | 0 | 129 | 139 |
-| success sting | 211 | 0 | 111 | 322 |
-| fail sting | 12 | 0 | 92 | 104 |
+| success sting | 213 | 0 | 111 | 324 |
+| fail sting | 12 | 0 | 93 | 105 |
 | UI tap | 9 | 0 | 67 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 194 | 194 |
-| **all** | 345 | 1 | 1856 | 2202 |
+| **all** | 347 | 1 | 1865 | 2213 |
 
 ## Silent and placeholder cues
 
@@ -931,6 +931,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `divide.signature` |  [divide.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `divide.signature` |
 | `divide.finish` |  [divide.md] |  | 0–1 | silent | none | 1000 | success sting | `divide.finish` |
 
+### The Reactor
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `reactor.signature` | The Reactor: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `reactor.signature` |
+| `reactor.finish` | The Reactor: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `reactor.finish` |
+
 ### The Storm
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -1147,6 +1154,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Swish | arcade | yes | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
 | The Divide | arcade | yes | music_bastion (shared) | `music_divide` |
+| The Reactor | arcade | yes | **none** | `music_reactor` |
 | The Storm | arcade | yes | music_bastion (shared) | `music_storm` |
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
@@ -3405,6 +3413,20 @@ Grouped by game or screen.
 | `divide.lost` | The Divide: The last life is lost (the red finish, with the impact haptic) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_explode` (shared) | 1200 | fail sting | `divide.lost` |
 | `music.divide` | The Divide (arcade, Joulz; Action for now): music_bastion (borrowed from Iron Wall) |  | loop | recorded sound | `music_bastion` (shared) | 60000 | music | `music_divide` |
 
+### The Reactor
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `reactor.alarm` | The Reactor: An alarm sounds (its sequence and timer appear) [arcade.md] |  | 0–9 | recorded sound | `arc_siren` (shared) | 600 | game event | `reactor.alarm` |
+| `reactor.step` | The Reactor: A step of the alarm sequence tapped in order [arcade.md] |  | 0–54 | recorded sound | `arc_retro_pickup` (shared) | 120 | game event | `reactor.step` |
+| `reactor.slip` | The Reactor: A wrong step: the sequence restarts [arcade.md] |  | 0–20 | recorded sound | `arc_clank` (shared) | 200 | game event | `reactor.slip` |
+| `reactor.cleared` | The Reactor: An alarm cleared (every step in order, inside its time) [arcade.md] |  | 0–9 | recorded sound | `arc_fair_bell` (shared) | 380 | game event | `reactor.cleared` |
+| `reactor.missed` | The Reactor: An alarm's time runs out [arcade.md] |  | 0–9 | recorded sound | `arc_lose_life` (shared) | 350 | fail sting | `reactor.missed` |
+| `reactor.trip` | The Reactor: Expert: the backup generator trips [arcade.md] |  | 0–2 | recorded sound | `arc_clank` (shared) | 300 | game event | `reactor.trip` |
+| `reactor.restart` | The Reactor: Expert: Start let go inside the window, the backup restarts [arcade.md] |  | 0–4 | recorded sound | `arc_fair_bell` (shared) | 380 | game event | `reactor.restart` |
+| `reactor.meltdown` | The Reactor: Heat hits the top of its gauge: the run ends [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 600 | game event | `reactor.meltdown` |
+| `reactor.held` | The Reactor: The buzzer with the reactor held (no meltdown) [arcade.md] |  | 0–1 | recorded sound | `stage_complete` (shared) | 607 | game event | `reactor.held` |
+
 ### The Storm
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3793,7 +3815,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `lock` | effects | `lock` | 460 |
 | `round_won` | effects | `round_won` | 1183 |
 | `podium_fanfare` | effects | `podium_fanfare`, `goldrush.escape`, `touchdown.win` | 1368 |
-| `stage_complete` | effects | `stage_complete`, `junction.complete` | 250 |
+| `stage_complete` | effects | `stage_complete`, `junction.complete`, `reactor.held` | 250 |
 | `complete` | effects | `complete` | 833 |
 | `combo` | effects | `combo`, `puckrush.beat`, `vertigo.cell` | 90 |
 | `warning_10` | effects | `warning_10` | 1000 |
@@ -3803,26 +3825,26 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
-| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `tilt.pitFall` | 200 |
+| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `reactor.meltdown`, `tilt.pitFall` | 200 |
 | `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `divide.close`, `storm.close`, `vertigo.gem` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `vertigo.boost`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `circuit.burn`, `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt`, `divide.cut`, `storm.hit`, `touchdown.dry` | 220 |
+| `arc_lose_life` | effects | `circuit.burn`, `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt`, `divide.cut`, `reactor.missed`, `storm.hit`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `puckrush.rail`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
 | `arc_retro_note` | effects | `chargebank.light`, `circuit.launch`, `divide.chain`, `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
-| `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `circuit.stillLive`, `divide.claim`, `divide.won`, `storm.outlasted`, `arc_retro_pickup` | 100 |
+| `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `circuit.stillLive`, `divide.claim`, `divide.won`, `reactor.step`, `storm.outlasted`, `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle`, `circuit.turn`, `divide.turn`, `divide.leave`, `storm.warn` | 50 |
 | `arc_retro_coin` | effects | `chargebank.bank`, `circuit.fresh`, `divide.beacon`, `storm.cell`, `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `goldrush.tnt`, `divide.lost`, `storm.lanes`, `storm.struck`, `touchdown.crash` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `chargebank.surge`, `circuit.refused`, `storm.bolt`, `storm.sweep`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `goldrush.rockLand`, `puckrush.buzzer`, `vertigo.fall`, `word.boardMiss` | 160 |
-| `arc_fair_bell` | effects | `bullseye.bull`, `slipstream.bell`, `bintoss.allBaskets`, `divide.target` | 400 |
+| `arc_fair_bell` | effects | `bullseye.bull`, `slipstream.bell`, `bintoss.allBaskets`, `divide.target`, `reactor.cleared`, `reactor.restart` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `puckrush.goal`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
-| `arc_siren` | effects | `junction.siren`, `divide.patrol` | 600 |
+| `arc_siren` | effects | `junction.siren`, `divide.patrol`, `reactor.alarm` | 600 |
 | `arc_wood_knock` | effects | `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `puckrush.shot`, `bintoss.spinnerKnock`, `vertigo.land` | 90 |
-| `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad`, `puckrush.save` | 150 |
+| `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad`, `puckrush.save`, `reactor.slip`, `reactor.trip` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |

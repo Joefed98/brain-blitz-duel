@@ -39,6 +39,7 @@ import { CHARGEBANK_FX } from "./chargebank.renderer";
 import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { DIVIDE_FX } from "./divide.renderer";
+import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
@@ -345,6 +346,8 @@ export const ARCADE_GAME_WORLDS = {
   touchdown: "retro",
   // The Divide (Joulz, Dec 2026): the smoked-glass field, a space world as The Storm's until Joe sets the Joulz world.
   divide: "space",
+  // The Reactor (19 Dec 2026, Action): a control room.
+  reactor: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -2009,6 +2012,7 @@ export const ARCADE_FX_SPECS = {
   fivehands: FIVEHANDS_FX,
   ricochet: NINJA_FX,
   bastion: BASTION_FX,
+  reactor: REACTOR_FX,
   pyramid: PYRAMID_FX,
   golfsol: GOLFSOL_FX,
   rummy: RUMMY_FX,

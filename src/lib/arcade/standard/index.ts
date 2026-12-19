@@ -45,6 +45,7 @@ import * as bastion from "./bastion";
 import * as landing from "./landing";
 import * as swerve from "./swerve";
 import * as divide from "./divide";
+import * as reactor from "./reactor";
 
 export interface ArcadeStdEntry {
   spec: StdSpec | null;
@@ -96,6 +97,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   goldrush,
   touchdown,
   divide,
+  reactor,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

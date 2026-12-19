@@ -69,6 +69,7 @@ import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
 import { dividePuzzle } from "@/puzzles/divide";
+import { reactorPuzzle } from "@/puzzles/reactor";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { downhillPuzzle } from "@/puzzles/downhill";
@@ -218,6 +219,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   vertigo: vertigoPuzzle,
   // Touchdown (Retro, Dec 2026): a seeded lander born on the arcade standard (docs/arcade-standard/touchdown.md).
   touchdown: touchdownPuzzle,
+  // The Reactor (Action, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/reactor.md).
+  reactor: reactorPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,

@@ -93,10 +93,11 @@ import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
+import { rcDeal, RC_REV } from "@/lib/arcade/reactor";
 import { BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
-import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
+import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 
@@ -243,6 +244,21 @@ export function generatePyramid(level?: Level): PyramidPuzzleData {
 export function generateGolfSol(): GolfSolPuzzleData {
   return { type: "golfsol", seed: randomBelow(GS_DEALS.length), golfSolRev: GS_REV };
 }
+
+/**
+ * The Reactor: a seed whose deal at this level keeps a witness run (rcDeal: the drift, alarms, demand and trips are
+ * re-dealt on the seed's stream until the witness reaches 200; a seed that never does is skipped), so every dealt
+ * deal lets perfect play reach 200. The deal stamps the level itself.
+ */
+export function generateReactor(level?: Level): ReactorPuzzleData {
+  for (let i = 0; i < 16; i++) {
+    const seed = arcadeSeed();
+    if (rcDeal(seed, level ?? "normal").tries >= 0) return { type: "reactor", seed, reactorRev: RC_REV };
+  }
+  return { type: "reactor", seed: RC_FALLBACK_SEED, reactorRev: RC_REV };
+}
+/** A seed proved at every level (reactor-check), dealt only if sixteen random seeds all failed (never seen). */
+export const RC_FALLBACK_SEED = 1;
 
 /** Muggins: any seed; the sim shuffles the tiles and proves a witness line (perfect play reaches 200). */
 export function generateMuggins(): MugginsPuzzleData {

@@ -1410,3 +1410,13 @@ It scores on the arcade standard (Pads landed 120, Softness 30, Centre 30, Fuel 
 `docs/arcade-standard/touchdown.md`) at Easy, Normal, Hard and Expert; every dealt seed (120 a level,
 `src/lib/duel/touchdownDeal.server.ts`) is proved to reach exactly 200 through `replayTouchdownRun` (touchdown-check).
 Input: kind 10, `a` the slider's step 0 … 8, `b` the thrust bit.
+## The Reactor (19 Dec 2026)
+
+- **The Reactor** (`reactor`, Action, **`reactorRev 1`**): a new arcade game built to round 4 option A of the
+  new-games mockups (signed 19 Dec 2026). Three to six systems by level (Heat, Power, Pressure; + Turbine and grid demand
+  on Normal; + Reserve tank and Refill on Hard; + Backup generator and its timed Start on Expert), hold keys on the
+  conduits, timed alarm sequences, Overdrive ×2 in power's gold stripe, a meltdown at the top of heat. Parts Output 100
+  + Systems 60 (equal shares) + Alarms 25 + No meltdown 15 = 200; every dealt deal is a witness-proved one. Page
+  `docs/arcade-standard/reactor.md`; checks reactor-check, arcade-standard-check, arcade-self-replay-check
+  (`reactor/<level>`, appended last); bots `scripts/reactor-bots.ts` (Expert below Hard at every skill). No star-total
+  migration on its branch (the merge captain sets one).
