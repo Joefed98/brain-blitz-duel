@@ -289,8 +289,12 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   // The desktop rotate mode turns the world's box (data-arena-rotor, desktop-layout.css): the hidden live score goes
   // beside it, not inside, so no text sits in the turned world (desktop-layout-check); screen readers hear it the same.
   const [liveScoreHost, setLiveScoreHost] = useState<HTMLElement | null>(null);
+  // Runs after every render (the rotor can appear later), so it sets only on a change: an unconditional set of the same
+  // element still schedules a render when the fiber has a stale lane, and in a 3D round's steady commits those count up to
+  // React's "Maximum update depth exceeded" dev warning (Home Run and Top Bins, comebacks 2).
   useEffect(() => {
-    setLiveScoreHost((wrap.current?.closest("[data-arena-rotor]")?.parentElement as HTMLElement | null) ?? null);
+    const found = (wrap.current?.closest("[data-arena-rotor]")?.parentElement as HTMLElement | null) ?? null;
+    if (found !== liveScoreHost) setLiveScoreHost(found);
   });
 
   const propsRef = useRef(props);
