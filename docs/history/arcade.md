@@ -1442,3 +1442,12 @@ layout), the models shared by both renderers (`outpostModel.ts`, generated in co
 (`outpost3d.ts`, behind the per-game switch) only observe it (three-outpost-check: projection, bounds, 48 px tap circles,
 observe only). No star-total migration here: the merge captain sets one total for the whole batch (75 live games, 225
 stars on main's count).
+
+**React "Maximum update depth exceeded" in 3D play (Home Run, Top Bins; 20 Dec 2026).** The arcade stage's effect that finds
+the rotor's host (`setLiveScoreHost`, `ArcadeCanvasStage.tsx`) has no dependency list (the rotor can appear after the first
+render) and called its setter on every render, even with the same element. When the fiber still carries a stale lane React
+cannot skip that update early, so each commit's passive effects scheduled one; with 3D on the commits are steady enough
+that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, and Top Bins sometimes). With 3D off the same
+effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
+on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
+warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
