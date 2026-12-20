@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Motion study</title
+  ><link rel="stylesheet" href="../atlas.css" /><style>
+    main {
+      max-width: 420px;
+      margin: auto;
+      text-align: center;
+    }
+    canvas {
+      width: min(100%, 32dvh);
+      display: block;
+      margin: 10px auto;
+    }
+    input {
+      width: 50%;
+      accent-color: #f6c87b;
+    }
+  </style>
+  <main>
+    <a id="back">← Comparison</a>
+    <h3 id="name"></h3>
+    <canvas width="780" height="1688"></canvas
+    ><button disabled id="play">Play · 2.4 s</button>
+    <input type="range" min="0" max="100" value="0" aria-label="Scrub effect" />
+    <p class="fine">
+      Canvas motion sketch · Drag to inspect a still. The clock and counters are
+      illustrative.
+    </p>
+  </main>
+  <script src="study.js"></script>
+</html>
