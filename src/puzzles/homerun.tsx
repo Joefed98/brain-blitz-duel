@@ -295,6 +295,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // homerunRev 7: the park fills its slot to the controls, full width, on every phone (Joe's review of #767, as #765's
       // games do): drawn at the canvas's size, the plate at the bottom; the signed gallery's 3D park behind the 3D switch.
       portraitFill={v7}
+      fillSlot={v7}
       renderAtCanvasSize={v7}
       view3d={v7 ? "homerun" : undefined}
       scene={spotGame ? homerunSceneV4 : homerunScene}

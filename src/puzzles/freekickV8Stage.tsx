@@ -73,6 +73,7 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
       // The world fills its slot to the controls, full width, on every phone (the camera fits the slot's height; display
       // only; Joe's review of #767: at 375 × 667 too, as #765's games do).
       portraitFill
+      fillSlot
       renderAtCanvasSize
       // The signed gallery's 3D stadium (src/lib/three/games/freekick3d.ts) behind the 3D switch; the 2D renderer is the fallback.
       view3d="freekick"

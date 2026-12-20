@@ -412,10 +412,14 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
   const [goal, setGoal] = useState<string | null>(null);
   const bar = GOAL_BAR_GAMES.has(type);
   const row = useRef<HTMLDivElement | null>(null);
-  // A goal or progress that changes (a stage's own goal, "Scale 2 of 4") re-fits the line before it paints.
+  // A goal or progress that changes (a stage's own goal, "Scale 2 of 4") re-fits the line before it paints. Only then:
+  // fitGoal clears and re-sets data-fit to measure, and the practice screen re-renders this line ten times a second, so
+  // a fit that ran on every render rewrote the attribute ten times a second on an idle screen (battery-check, Box Six:
+  // 10 drawn frames a second against 1.5). A resize is still caught by the ResizeObserver below.
+  const progressText = progress ? progress.text : null;
   useIsoLayoutEffect(() => {
     if (row.current) fitGoal(row.current);
-  });
+  }, [type, goal, goalText, progressText]);
   useEffect(() => {
     const el = row.current;
     if (!el || typeof ResizeObserver === "undefined") return;
