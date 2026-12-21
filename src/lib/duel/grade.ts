@@ -101,7 +101,7 @@ import {
   decodeFiveHandsRun, decodeFreecellRun, fiveHandsBestColumnPoints, decodePokerSquaresRun, decodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun,
   decodeGolfSolRun, decodeMugginsRun, decodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun,
 } from "./cards";
-import type { Graded } from "./graded";
+import type { Graded } from "./resultShape";
 import { gradeRummyAnswer, replayRummyRun } from "./rummy";
 import { gradeNightshiftAnswer, replayNightshiftRun } from "./nightshift";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
