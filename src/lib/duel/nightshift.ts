@@ -10,7 +10,7 @@ import {
 } from "@/lib/arcade/nightshift";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
-import type { Graded } from "./grade";
+import type { Graded } from "./graded";
 
 export interface NightshiftPuzzleData {
   type: "nightshift";

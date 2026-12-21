@@ -150,6 +150,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       background={CT_BG}
       fitWorld
       portraitFill
+      fillSlot
       renderAtCanvasSize
       scene={circuitScene}
       sceneKey={circuitSceneKey}

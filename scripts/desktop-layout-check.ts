@@ -200,7 +200,9 @@ function probe() {
     })(),
     canvases: arena ? [...arena.querySelectorAll("canvas")].map((c) => {
       let softwareVault = false;
-      if (c.matches("canvas.sc-canvas")) {
+      // Changed for the comebacks (#767, 18 Dec 2026): Turntable's and Ball Tracker's 3D canvases (rg-3d, bt-3d) are three.js canvases like
+      // the Safe vault's, drawn by the host at SOFTWARE_RATIO (0.7, src/lib/three/host.ts) of the ratio on a software renderer.
+      if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d")) {
         const gl = c.getContext("webgl2");
         if (gl) {
           const info = gl.getExtension("WEBGL_debug_renderer_info");
@@ -306,9 +308,9 @@ function judgeGame(m: Probe, type: PuzzleType, problems: string[]) {
     const ratio = Math.min(2, m.dpr);
     for (const c of m.canvases) {
       if (c.cssW < 2) continue;
-      const expected = type === "safe" && c.softwareVault ? ratio * 0.7 : ratio;
+      const expected = c.softwareVault ? ratio * 0.7 : ratio;
       if (Math.abs(c.w - c.cssW * expected) > 2) problems.push(`canvas ${c.w}px wide for ${c.cssW}px CSS at pixel ratio ${expected}`);
-      if (type === "safe" && c.softwareVault && Math.abs(c.h - c.cssH * expected) > 2)
+      if (c.softwareVault && Math.abs(c.h - c.cssH * expected) > 2)
         problems.push(`vault canvas ${c.h}px high for ${c.cssH}px CSS at pixel ratio ${expected}`);
     }
   } else if (want === "rotate") problems.push("no world on a rotate game");

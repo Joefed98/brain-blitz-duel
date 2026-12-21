@@ -142,6 +142,7 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
       background="#2a3a1c"
       fitWorld
       portraitFill
+      fillSlot
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}

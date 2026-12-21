@@ -1207,7 +1207,12 @@ if (!process.argv.includes("--no-browser")) {
       console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
       process.exit(1);
     }
+    // Changed for the Action redesign (#762, 18 Dec 2026): Orbit's live deal (orbitRev 19) has no SET CHECKPOINT at all, so the held-button
+    // part of this section plays the deal rooms dealt before it (orbitPreChase, orbitRev 18), which still has the button and its layouts.
+    const { setDealPin } = await import("../src/lib/duel/dealEra");
+    setDealPin("orbitPreChase", true);
     const puzzles = { orbit: splitPuzzle(withSeededRandom(41, () => generatePuzzle("orbit" as never))).pub };
+    setDealPin("orbitPreChase", false);
     const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-landscape-orbit", buildId: "landscape-check-orbit" });
     fixThemeClock();
     const { chromium } = await import("playwright");

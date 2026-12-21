@@ -101,6 +101,7 @@ import {
   decodeFiveHandsRun, decodeFreecellRun, fiveHandsBestColumnPoints, decodePokerSquaresRun, decodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun,
   decodeGolfSolRun, decodeMugginsRun, decodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun,
 } from "./cards";
+import type { Graded } from "./graded";
 import { gradeRummyAnswer, replayRummyRun } from "./rummy";
 import { gradeNightshiftAnswer, replayNightshiftRun } from "./nightshift";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
@@ -283,17 +284,7 @@ export interface SubmitExtra {
   errors?: number | undefined;
 }
 
-export interface Graded {
-  answer: string;
-  isCorrect: boolean;
-  score: number;
-  reactionAvgMs: number | null;
-  correctCount: number | null;
-  errors: number | null;
-  /** Per-type detail stored on the round (Target Number: value reached + steps). */
-  extra: Record<string, unknown> | null;
-  storedMs: number;
-}
+export type { Graded };
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));

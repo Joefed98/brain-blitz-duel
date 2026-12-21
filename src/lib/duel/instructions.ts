@@ -1959,8 +1959,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Place every return.",
       how: [
         { action: "Drag the paddle.", detail: `A miss costs 1 of ${RALLY_V13_LIVES} lives.` },
-        { action: "Place each return:", detail: `far corner +${RALLY_V16_CORNER_PTS}, pink pad +${RALLY_V16_PAD_PTS}, else +${RALLY_V16_PLAIN_PTS}.` },
-        { action: "Gold targets +5;", detail: "returns in a row build your streak." },
+        { action: "Place each return:", detail: `corner +${RALLY_V16_CORNER_PTS}, pad +${RALLY_V16_PAD_PTS}, else +${RALLY_V16_PLAIN_PTS}.` },
+        { action: "Gold targets +5;", detail: "returns in a row = streak." },
         { action: "Drag to move the paddle", detail: "along the bottom.", helpOnly: true },
         { action: "Every hit", detail: "makes the paddle smaller and the ball faster.", helpOnly: true },
         { action: "Every return scores once,", detail: `where it first gets to at the far end: the striped corner pads (the outer edges of the far quarter of the court) ${RALLY_V16_CORNER_PTS}, a pink pad on the far wall ${RALLY_V16_PAD_PTS}, anywhere else on the far wall ${RALLY_V16_PLAIN_PTS}. The orange ball and the gold balls score the same.`, helpOnly: true },

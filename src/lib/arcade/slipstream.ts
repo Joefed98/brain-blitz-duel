@@ -681,7 +681,7 @@ export const SLIPSTREAM_STD_SPEC: StdSpec = {
     { key: "core", label: "Rivals beaten", max: SS_CORE_MAX, of: SS_RIVALS, item: "rival", how: `${SS_CORE_EACH} for each of the ${SS_RIVALS} rivals you finish ahead of` },
     { key: "draft", label: "Slipstream", max: SS_DRAFT_MAX, of: SS_DRAFT_FULL / 60, item: "second", how: "every second riding in a rival's slipstream counts the same, all 40 for 20 seconds" },
     { key: "sling", label: "Slingshots", max: SS_SLING_MAX, of: SS_RIVALS, item: "slingshot", how: `${SS_SLING_EACH} for each rival you pass straight out of their slipstream` },
-    { key: "speed", label: "Speed", max: SS_SPEED_MAX, of: 1, item: "race", how: "a finished race: full at the fastest rival's time, none 8 seconds after it" },
+    { key: "speed", label: "Speed", max: SS_SPEED_MAX, of: 1, item: "race", how: "a finished race: all of it at the fastest rival's time, none 8 seconds after it" },
   ],
 };
 

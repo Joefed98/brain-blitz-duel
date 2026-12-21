@@ -601,6 +601,8 @@ function playScreen() {
     standalone: (navigator as Navigator & { standalone?: boolean }).standalone === true,
     displayMode: matchMedia("(display-mode: standalone)").matches ? "standalone" : "browser",
     fill: arena?.hasAttribute("data-fill-slot") ?? false, // Changed with Joe's approval, 19 Dec 2026 (a [data-fill-slot] arena is judged against its slot)
+    // Changed for the full-bleed arenas (21 Dec 2026): the world the slot declares (--arena-w, --arena-h), the one arena-world-check judges.
+    declared: (() => { const cs = slot ? getComputedStyle(slot) : null; const w = Number(cs?.getPropertyValue("--arena-w").trim()), h = Number(cs?.getPropertyValue("--arena-h").trim()); return w > 0 && h > 0 ? { w, h } : null; })(),
     slot: box(slot), arena: box(arena), canvas: box(canvas), slots: stage?.querySelectorAll("[data-arena-slot]").length ?? 0,
     // Arena scenes (15 Oct 2026): the game's own scenery canvas behind the world, if any.
     scene: (() => {
@@ -721,7 +723,9 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
       // Changed with Joe's approval, 19 Dec 2026: a [data-fill-slot] arena (Roofbound, Puck Rush, Vertigo) fills its slot, so it is judged against the slot, not the world's aspect.
       // It fills the slot's height; and its width too, or, where the slot is wider than the world (the sideways arena), the world's aspect.
       const fillsWidth = Math.abs(arena.w - slot.w) <= 1;
-      const aspectOk = Math.abs(arena.h - (arena.w * ah) / aw) <= (m.turned ? 2.5 : 1);
+      // Changed for the full-bleed arenas (21 Dec 2026): where the slot is wider than the world, a filling arena keeps the ratio of the
+      // world its slot declares (arena-world-check proves that), which for Tempo, Swish, Ringer and Flightpath is not the effects spec's.
+      const aspectOk = Math.abs(arena.h - (arena.w * ah) / aw) <= (m.turned ? 2.5 : 1) || (!!m.declared && Math.abs(arena.h - (arena.w * m.declared.h) / m.declared.w) <= 2.5);
       if (Math.abs(arena.h - slot.h) > 1 || !(fillsWidth || aspectOk)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its ${slot.w.toFixed(1)}x${slot.h.toFixed(1)} slot`);
     } else if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
     if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
@@ -732,7 +736,9 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     } else if (Math.abs(seen.y - slot.y) > 0.5) problems.push(`${at}: arena not top-anchored in its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (Math.abs(arena.x - slot.x - (slot.w - arena.w) / 2) > 0.5) problems.push(`${at}: arena not centred across its slot`);
     if (m.canvas && (Math.abs(m.canvas.w - arena.w) > 1 || Math.abs(m.canvas.h - arena.h) > 1)) problems.push(`${at}: canvas does not fill the arena`);
-    if (!m.speedSurface && (ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
+    // Changed for the full-bleed arenas (21 Dec 2026): a [data-fill-slot] arena with no scene canvas draws the whole play area itself (the
+    // Reactor, Outpost, Night Shift and the redrawn Swish, Ringer, Flightpath and Swerve), so there is no scenery to require; one that does draw a scene is still judged.
+    if (!m.speedSurface && (ARENA_SCENE_GAMES as readonly string[]).includes(game) && !(m.fill && !m.scene)) {
       const sc = m.scene;
       if (!sc || !sc.box) problems.push(`${at}: no arena scene canvas`);
       else {

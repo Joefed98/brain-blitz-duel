@@ -77,7 +77,8 @@ eq(buildArcadeReveal("matchup", { raw: 2500 }, 150)?.axis.max, 2500, "Matchup re
 // btRev 7's speed line (56.6 s); btRev 8 (the arcade scoring standard, 29 Oct 2026) has no speed part and states its parts.
 for (const [type, text] of [["balltrack", "gold marbles, combos and boosted marbles"], ["junction", "± for ambulances"], ["rally", "pink pads"], ["skyline", "a perfect streak"]] as const) eq(INTRO_SCORE[type].includes(text), true, `${type} intro`);
 // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's skylineRev 12 refit): High Rise's streak line reads the dealt spec.
-for (const [type, text] of [["matchup", "every gem cleared counts the same"], ["bullseye", "balloons 1 to 3 more"], ["junction", "one stopped takes 4 off"], ["skyline", "Perfect streak: 2 for each perfect drop in your best streak, all of it at 5 in a row, up to 10."], ["rally", "Gold-ball hits: hit gold balls back"], ["balltrack", "Boosted marbles: "]] as const) eq(PUZZLE_INSTRUCTIONS[type].score.includes(text), true, `${type} help`);
+// Changed for the comebacks and the Retro redesign (#765, #761, #767, 18 Dec 2026): Flightpath's, Rally's and Ball Tracker's help and intro name their new parts.
+for (const [type, text] of [["matchup", "every gem cleared counts the same"], ["bullseye", "Inner tens: 3 for each arrow in the X"], ["junction", "one stopped takes 4 off"], ["skyline", "Perfect streak: 2 for each perfect drop in your best streak, all of it at 5 in a row, up to 10."], ["rally", "every return placed: a far corner 3, a pink pad 2"], ["balltrack", "Boosted marbles: "]] as const) eq(PUZZLE_INSTRUCTIONS[type].score.includes(text), true, `${type} help`);
 // The 11 Oct 130 / 150 split is gone from every intro: no partial cap is stated any more.
 for (const type of ["balltrack", "bintoss", "breaker", "bubble", "inkbridge", "orbit", "swing", "tilt"] as const) eq(/otherwise up to \d+/.test(INTRO_SCORE[type]), false, `${type} intro has no partial cap`);
 // The legacy split figures still hold for stored rounds (they replay on their original rules).
@@ -145,8 +146,9 @@ for (const game of [orbitGame, orbitRev3Game] as const) {
   eq(game.score({ ...game.init(1), best: ORBIT_TOTAL - 1, finished: 0 } as never), SPLIT_PARTIAL_MAX.orbit, "Orbit partial max");
 }
 // Expansion E6: Ball Tracker's btRev 7 intro names its features (btRev 8, the arcade scoring standard: and the 60 they add). Grappler (swingRev 17, the sliding hooks): the course, pars, gates and the streak. Tilt (x200, tiltRev 8): three mazes. "{max}" is the game's own maximum (roundMax.ts: 150 today, 200 once its expansion raises it).
+// Changed for Swish's comeback (#765, 18 Dec 2026): its intro names bank points and called shots.
 // Text pass (4 Nov 2026): each intro is one plain sentence naming the bonuses, ending "Up to 200." (no internal figures).
-for (const [type, goal] of [["balltrack", "gold marbles, combos and boosted marbles. Up to {max}"], ["bintoss", "far buckets, hoops and all ten in. Up to {max}"], ["breaker", "a fast clear adds more. Up to {max}"], ["inkbridge", "little ink, trick shots, clovers and speed. Up to {max}"], ["swing", "pars, gates and clean-swing streaks. Up to {max}"], ["tilt", "a clean run and speed. Up to {max}"]] as const) {
+for (const [type, goal] of [["balltrack", "gold marbles, combos and boosted marbles. Up to {max}"], ["bintoss", "called shots and all ten in. Up to {max}"], ["breaker", "a fast clear adds more. Up to {max}"], ["inkbridge", "little ink, trick shots, clovers and speed. Up to {max}"], ["swing", "pars, gates and clean-swing streaks. Up to {max}"], ["tilt", "a clean run and speed. Up to {max}"]] as const) {
   eq(INTRO_SCORE[type].includes(goal.replace("{max}", String(roundMaxFor(type)))), true, `${type} intro goal`);
 }
 // Scrumper and Mixed Signals are not on the split: no partial cap at 130.

@@ -97,9 +97,9 @@ export const CIRCUIT_STD_SPEC: StdSpec = {
   field: "circuitRev",
   rev: CIRCUIT_REV,
   parts: [
-    { key: "core", label: "Wire run", max: CT_CORE_MAX, of: CIRCUIT_LEVELS.normal.coreFull, item: "fresh tile", how: `a straight line, full at ${CIRCUIT_LEVELS.normal.coreFull} fresh tiles` },
+    { key: "core", label: "Wire run", max: CT_CORE_MAX, of: CIRCUIT_LEVELS.normal.coreFull, item: "fresh tile", how: `a straight line, all of it at ${CIRCUIT_LEVELS.normal.coreFull} fresh tiles` },
     { key: "overdrive", label: "Overdrive tiles", max: CT_OD_MAX, of: CT_OD_MAX / CT_OD_EACH, item: "tile", how: `${CT_OD_EACH} for each fresh tile run in overdrive` },
-    { key: "streak", label: "Best streak", max: CT_STREAK_MAX, of: CT_STREAK_FULL, item: "tile", how: `fresh tiles in a row without a burn-out, full at ${CT_STREAK_FULL}` },
+    { key: "streak", label: "Best streak", max: CT_STREAK_MAX, of: CT_STREAK_FULL, item: "tile", how: `fresh tiles in a row without a burn-out, all of it at ${CT_STREAK_FULL}` },
     { key: "sparks", label: "Sparks kept", max: CT_SPARKS_MAX, of: CT_SPARKS_MAX / CT_SPARKS_PER_BURN, item: "spark", how: "all of it with no burn-out, half after one" },
   ],
 };

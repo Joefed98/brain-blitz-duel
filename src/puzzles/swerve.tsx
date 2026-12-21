@@ -134,6 +134,7 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
       background="#140b34"
       fitWorld
       portraitFill
+      fillSlot
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}

@@ -7,7 +7,7 @@
  * a `case "rummy"` that calls `gradeRummyAnswer` (or inlines it as golfsol's case does).
  */
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
-import type { Graded } from "./grade";
+import type { Graded } from "./graded";
 import {
   RUMMY_CHECKPOINT_INTERVAL,
   RUMMY_CHECKPOINT_KEYS,

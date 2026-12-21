@@ -579,7 +579,7 @@ export const FREEKICK_V8_STD_SPEC: StdSpec = {
   field: "freekickRev",
   rev: FREEKICK_REV_8,
   parts: [
-    { key: "core", label: "Goals", max: FREEKICK_V8_CORE_MAX, of: FREEKICK_V8_CORE_FULL, item: "goal", how: `a straight line, full at ${FREEKICK_V8_CORE_FULL} goals` },
+    { key: "core", label: "Goals", max: FREEKICK_V8_CORE_MAX, of: FREEKICK_V8_CORE_FULL, item: "goal", how: `a straight line, all of it at ${FREEKICK_V8_CORE_FULL} goals` },
     { key: "targets", label: "Top bins", max: 40, of: 4, item: "top bin", how: "10 for each goal through the gold hoop, up to 4" },
     { key: "under", label: "Under the wall", max: 20, of: 4, item: "goal under the wall", how: "5 for each goal driven under a jumping wall, up to 4" },
     { key: "pass", label: "Pass and strike", max: 25, of: 5, item: "pass goal", how: "5 for each goal struck first time off the short pass, up to 5" },

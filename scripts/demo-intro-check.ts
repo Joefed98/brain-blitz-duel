@@ -43,7 +43,7 @@ import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry";
 import { ARCADE_REVEAL_RENDERERS } from "../src/lib/arcade/revealRenderers";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { bundledIntroDemo } from "../src/lib/duel/bundledDemos";
-import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import { isBallTrackArcade, type PuzzleData, type PuzzleType } from "../src/lib/duel/types";
 
 const args = process.argv.slice(2);
 const VERBOSE = args.includes("--verbose");
@@ -72,7 +72,11 @@ const NO_DEMO_MS = 1600;
 const MIN_BOX_PX = 110;
 const iso = (ms: number) => new Date(ms).toISOString();
 
-const engine = (type: PuzzleType) => Boolean(ARCADE_REVEAL_RENDERERS[type]);
+// Ball Tracker came back as a Logic puzzle (btRev 11, 18 Dec 2026): its renderer stays for the arcade-era rounds, but the
+// round the intro draws is a puzzle, so its demo is taps over the intro example like any puzzle's.
+const engine = (type: PuzzleType) =>
+  Boolean(ARCADE_REVEAL_RENDERERS[type]) &&
+  (type !== "balltrack" || isBallTrackArcade(pub(withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type)))));
 const pub = (p: PuzzleData) => splitPuzzle(p).pub as PuzzleData;
 
 /** The round practice deals (any puzzle: the intro draws the same whatever it is). */

@@ -82,11 +82,13 @@ assert.ok(!INTRO_SCORE.cross.includes("earns extra"));
 // The intro stays short (first-run audit, 11 Oct); the "?" help keeps the formula.
 // 13 Oct 2026: the intro lists every ring value (10 / 9 / 8 / 3 / 2 / 1) and the inner bull 12.
 // Text pass (4 Nov 2026): the intro names the bonuses in one plain sentence; the help lists every ring value.
-assert.ok(PUZZLE_INSTRUCTIONS.bullseye.score.includes("10 / 9 / 8 / 3 / 2 / 1") && PUZZLE_INSTRUCTIONS.bullseye.score.includes("inner bull 12"));
+// Changed with Joe's approval, 21 Dec 2026 (routine consequence of Flightpath's comeback, bullRev 10, #765): the live help is the scoring standard's parts (Arrow total, Inner tens, Hoop shots, Calm ends), not the ring-value sentence.
+assert.ok(PUZZLE_INSTRUCTIONS.bullseye.score.includes("Arrow total") && PUZZLE_INSTRUCTIONS.bullseye.score.includes("Inner tens"));
 // Score bands (Oct 2026): the help gives a good run on the live curve; stored rounds keep floor(1.7 × total − 20).
 // The arcade scoring standard (bullRev 9, 29 Oct 2026): the help lists the parts instead of a good run on a curve
 // (arcade-help-bands-check proves the parts); it still names every ring value, the inner bull and the balloons.
 const bullseyeStd = (LIVE_BANDS.bullseye as { std?: StdSpec }).std;
-if (bullseyeStd) assert.ok(PUZZLE_INSTRUCTIONS.bullseye.score.includes(stdHelpLines(bullseyeStd)) && PUZZLE_INSTRUCTIONS.bullseye.score.includes("rings 10 / 9 / 8 / 3 / 2 / 1 from the centre out, the inner bull 12, balloons 1 to 3 more"));
+// Changed with Joe's approval, 21 Dec 2026 (routine consequence of Flightpath's comeback, bullRev 10, #765): archery has no balloons and its rings are in the parts' own lines, so the help is the standard's parts alone.
+if (bullseyeStd) assert.ok(PUZZLE_INSTRUCTIONS.bullseye.score.includes(stdHelpLines(bullseyeStd)));
 else assert.ok(PUZZLE_INSTRUCTIONS.bullseye.score.includes("rings 10 / 9 / 8 / 3 / 2 / 1 from the centre out (the inner bull 12), plus +1, +2 or +3 for each balloon") && PUZZLE_INSTRUCTIONS.bullseye.score.includes(`A good run (100 points) totals ${bandUnitsFor(LIVE_BANDS.bullseye.curve, 100)}`));
 console.log("Bullseye values/shuffles/scores, Cross score/cap/reveal and Flip curve vertices passed; no browser tests.");

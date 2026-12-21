@@ -294,6 +294,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeArenaSlot portraitFill={placing} width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
       <div
         ref={wrap}
+        data-fill-slot={placing ? "" : undefined}
         data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl"
         style={NO_SCROLL_STYLE}
       >

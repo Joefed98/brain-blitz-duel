@@ -134,6 +134,7 @@ function Swish10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
       background="#1a1020"
       fitWorld
       portraitFill
+      fillSlot
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}

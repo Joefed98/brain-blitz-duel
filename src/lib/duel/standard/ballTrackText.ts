@@ -39,5 +39,5 @@ export function ballTrackLogicHelp(): string {
 
 /** The round intro SCORE line (at most 90 characters, no scoring terms). */
 export function ballTrackLogicIntro(): string {
-  return `Get every marble home; bonuses for speed, par and a first-Go solve. Up to ${roundMaxFor("balltrack")}.`;
+  return `Get every marble home; bonuses for speed, fewest changes and a first-Go solve. Up to ${roundMaxFor("balltrack")}.`;
 }

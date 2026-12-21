@@ -140,6 +140,7 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
       background="#0b0716"
       fitWorld
       portraitFill
+      fillSlot
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}

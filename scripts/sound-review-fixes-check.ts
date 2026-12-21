@@ -131,6 +131,40 @@ const ACTION_ELEVENLABS = "waits for Joe's ElevenLabs recording (docs/sound-cues
 const CARDS_BOARD_AWAITING = "a Cards & Board overhaul slot awaiting Joe's recording; plays the earlier sound until then (overCue)";
 /** Played keys with no file of their own that keep it so, and why. */
 const ATTENTION_ELEVENLABS = "waits for Joe's recording (docs/sound-cues/attention-elevenlabs.md); plays its library stand-in until then";
+/**
+ * Changed with Joe's approval, 21 Dec 2026 (routine consequence of adding the new games and comebacks, Dec 2026): the cues of the
+ * games listed below (the new puzzles Cups, Snap, Trio, Word Thief, Round Trip, True Colours, Landing Lights, Codebreaker, Blueprint,
+ * Untangle, Crowns and Common Ground; the new arcade games Storm, Charge & Bank, Circuit Duel, Puck Rush, Vertigo, Outpost, The
+ * Divide and The Reactor; Swish, Flightpath and Swerve back) are played with their manifest url set to null, so they are silent
+ * until a recording is set (CLAUDE.md "any new game": sound cues `url: null` until a file exists). Each cue leaves this list when its
+ * file lands, and the loop below fails if one stays after it has a file.
+ */
+const NEW_PUZZLE_CUES = [
+  "blueprint.check", "blueprint.drop", "blueprint.lamp", "blueprint.lift", "blueprint.match", "blueprint.miss",
+  "codebreaker.check", "codebreaker.lift", "codebreaker.locked", "codebreaker.mark", "codebreaker.note", "codebreaker.place", "codebreaker.unlock",
+  "cups.lift", "cups.loss", "cups.pick", "cups.right", "cups.swap", "cups.win", "cups.wrong",
+  "landing.contact", "landing.divert", "landing.land", "landing.priority", "landing.warn",
+  "queens.clash", "queens.clear", "queens.cross", "queens.crown", "queens.reset", "queens.undo", "queens.loss", "queens.win",
+  "snap.deal", "snap.fail", "snap.finish", "snap.hit", "snap.miss", "snap.rule", "snap.wrong",
+  "trio.fail", "trio.finish", "trio.found", "trio.goal", "trio.pick", "trio.wrong",
+  "truecolours.loss", "truecolours.right", "truecolours.streak", "truecolours.timeout", "truecolours.win", "truecolours.wrong",
+  "untangle.clear", "untangle.drop", "untangle.lift", "untangle.pinned", "untangle.untangled",
+  "wordthief.bank", "wordthief.finish", "wordthief.goal", "wordthief.grow", "wordthief.letter", "wordthief.refused",
+  "bintoss.allBaskets", "bintoss.basket", "bintoss.hoopGlow", "bintoss.missBounce", "bintoss.perfect", "bintoss.wobble", "bintoss.finish",
+  "bullseye.bull", "bullseye.perfect", "bullseye.thud",
+  "commonground.loss", "commonground.pair", "commonground.win", "commonground.wrong",
+  "outpost.barrage", "outpost.bolt", "outpost.build", "outpost.chain", "outpost.freeze", "outpost.mortar", "outpost.pop", "outpost.upgrade", "outpost.fall", "outpost.heart", "outpost.ready", "outpost.send", "outpost.wave",
+  "puckrush.beat", "puckrush.buzzer", "puckrush.glide", "puckrush.goal", "puckrush.rail", "puckrush.save", "puckrush.shot",
+  "reactor.alarm", "reactor.cleared", "reactor.held", "reactor.meltdown", "reactor.missed", "reactor.restart", "reactor.slip", "reactor.step", "reactor.trip",
+  "roundtrip.clear", "roundtrip.close", "roundtrip.join", "roundtrip.loss", "roundtrip.undo", "roundtrip.win",
+  "swerve.break", "swerve.cleanRun", "swerve.fire", "swerve.hullBreached", "swerve.lanceFire", "swerve.nearMiss", "swerve.shards", "swerve.shieldHit", "swerve.split",
+  "vertigo.boost", "vertigo.cell", "vertigo.fall", "vertigo.gem", "vertigo.hop", "vertigo.hum", "vertigo.land",
+  "chargebank.bank", "chargebank.buzzer", "chargebank.charge", "chargebank.clutch", "chargebank.fizzle", "chargebank.light", "chargebank.surge", "chargebank.wipe",
+  "circuit.burn", "circuit.dead", "circuit.fresh", "circuit.launch", "circuit.overdrive", "circuit.refused", "circuit.stillLive", "circuit.turn",
+  "divide.beacon", "divide.chain", "divide.claim", "divide.close", "divide.cut", "divide.leave", "divide.lost", "divide.patrol", "divide.target", "divide.turn", "divide.won",
+  "storm.bolt", "storm.cell", "storm.close", "storm.closingRing", "storm.hit", "storm.lanes", "storm.outlasted", "storm.rise", "storm.struck", "storm.sweep", "storm.warn",
+];
+const NEW_PUZZLE_CUES_PENDING = "a new puzzle game's cue waits for its recording (url null: silent until its file is set)";
 const EXEMPT: Record<string, string> = {
   // Lane D sound wiring (Joe's picks, 5 Dec 2026): the thirteen slots below got files, so they leave this list (a routine
   // consequence, as gravity.tilt did on 15 Nov 2026): hover.gate, hover.star, hover.thrust, breaker.powerUp, breaker.fireballLit,
@@ -188,6 +222,7 @@ const EXEMPT: Record<string, string> = {
   "flip.sweetGold": ACTION_ELEVENLABS,
   "ricochet.scrollTally": ACTION_ELEVENLABS,
   "ricochet.lanternSway": ACTION_ELEVENLABS,
+  ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
 };
 const needed: string[] = [];
 for (const [id, e] of Object.entries(manifest)) {
