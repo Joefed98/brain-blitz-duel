@@ -3116,7 +3116,10 @@ export function swerve2Sounds(): GameSounds<SvState> {
         else if (state.clouds.length > prev.clouds.length) sfx("swerve.break", "arc_shape_pop", 0.7, 1, true);
         if (state.shards > prev.shards) sfx("swerve.shards", "arc_pickup", 0.6, 1, true);
         if (state.near > prev.near) sfx("swerve.nearMiss", "arc_thruster", 0.7);
-        if (state.hits > prev.hits) sfx(state.ended === 2 ? "swerve.hullBreached" : "swerve.shieldHit", state.ended === 2 ? "arc_crash" : "arc_clank");
+        if (state.hits > prev.hits) {
+          if (state.ended === 2) sfx("swerve.hullBreached", "arc_crash");
+          else sfx("swerve.shieldHit", "arc_clank");
+        }
         if (state.ended === 1 && prev.ended === 0 && state.hits === 0) sfx("swerve.cleanRun", "arc_fair_sting");
       }
       prev = state;
@@ -3276,7 +3279,11 @@ export function outpostSounds(): GameSounds<OpState> {
           else sfx("outpost.barrage", "arc_big_explode", 0.85);
           if ((state.fx[3] ?? 0) >= 3) feel("success");
         }
-        if (state.wv > prev.wv) sfx(state.early > prev.early ? "outpost.send" : "outpost.wave", "arc_horn", 0.6);
+        // One literal sfx call per cue (sound-manifest-check reads the cue names from the calls); same sound as before.
+        if (state.wv > prev.wv) {
+          if (state.early > prev.early) sfx("outpost.send", "arc_horn", 0.6);
+          else sfx("outpost.wave", "arc_horn", 0.6);
+        }
         if (state.hearts < prev.hearts) {
           sfx("outpost.heart", "arc_lose_life", 0.85);
           feel("impact");

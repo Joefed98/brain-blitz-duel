@@ -58,7 +58,7 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.divide` | The Divide (arcade, Joulz; Action for now) | `music_bastion` (borrowed from Iron Wall) | `music_divide` | 60 s loop |
 | `music.rooftop` | Rooftop Run (retired, practice) | none | `music_rooftop` | 60 s loop |
 | `music.hotfloor` | Hot Floor (retired, practice) | none | `music_hotfloor` | 60 s loop |
-| `music.balltrack` | Ball Tracker | `music_balltrack` | `music_balltrack` | loop |
+| `music.balltrack-arcade` | Ball Tracker (its old arcade bed; Logic round bed is music_logic_balltrack) | `music_balltrack` | `music_balltrack` | loop |
 | `music.breaker` | Breaker | `music_breaker` | `music_breaker` | loop |
 | `music.bubble` | Coral Pop | `music_bubble` | `music_bubble` | loop |
 | `music.burst` | Fission | `music_burst` | `music_burst` | loop |

@@ -105,6 +105,10 @@ game the round was.
 | `vertigo.through-the-gate` | Through the gate: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.near-miss` | A near miss: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.lance` | The Lance fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.full-shards` | The core's shards reached: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.clean-run` | Through the field without a scratch: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `outpost.wave-held` | A wave held: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `outpost.special-fired` | A special fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `outpost.outpost-held` | The outpost held: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 103 | 0 | 1192 | 1295 |
+| game event | 103 | 0 | 1208 | 1311 |
 | music | 10 | 0 | 129 | 139 |
 | success sting | 215 | 0 | 111 | 326 |
 | fail sting | 12 | 0 | 93 | 105 |
 | UI tap | 9 | 0 | 67 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 65 | 65 |
-| replay | 0 | 0 | 197 | 197 |
-| **all** | 349 | 1 | 1881 | 2231 |
+| replay | 0 | 0 | 201 | 201 |
+| **all** | 349 | 1 | 1901 | 2251 |
 
 ## Silent and placeholder cues
 
@@ -1039,6 +1039,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Winner reveal | screen | | music_winner | `music_winner` |
 | Podium / final result | screen | | podium_loop | `podium_loop` |
 | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)) | screen | | music_final_round | `music_final_round` |
+| Ball Tracker (its old arcade bed; Logic round bed is music_logic_balltrack) | screen | | music_balltrack | `music_balltrack` |
 | Cryptogrid | word | practice only | music_word_2 (shared) | `music_word_codeword` |
 | Forage | word | yes | music_word_2 (shared) | `music_word_wordhunt` |
 | Interlock | word | yes | music_word_3 (shared) | `music_word_tilegrid` |
@@ -1091,7 +1092,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Trio | pattern | yes | music_pattern_1 (shared) | `music_pattern_trio` |
 | Turntable | pattern | yes | music_pattern_1 (shared) | `music_pattern_rings` |
 | Untangle | pattern | yes | music_pattern_1 (shared) | `music_pattern_untangle` |
-| Ball Tracker | logic | yes | music_balltrack | `music_balltrack` |
+| Ball Tracker | logic | yes | music_logic_1 (shared) | `music_logic_balltrack` |
 | Blackout | logic | practice only | music_logic_2 (shared) | `music_logic_lightsout` |
 | Box Six | logic | yes | music_logic_1 (shared) | `music_logic_sudoku` |
 | Codebreaker | logic | yes | music_logic_1 (shared) | `music_logic_codebreaker` |
@@ -1321,6 +1322,7 @@ Grouped by game or screen.
 | `music.winner` | Winner reveal: none (drum roll and voice) |  | loop | recorded sound | `music_winner` | 6300 | music | `music_winner` |
 | `music.podium` | Podium / final result: podium_loop |  | loop | recorded sound | `podium_loop` | loop | music | `podium_loop` |
 | `music.finalRound` | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)): in place of the game's own round bed, from the 3-2-1 to the buzzer; Tempo keeps its own track: music_final_round (Joe's pick, 5 Dec 2026) |  | loop | recorded sound | `music_final_round` | 58000 | music | `music_final_round` |
+| `music.balltrack-arcade` | Ball Tracker (its old arcade bed; Logic round bed is music_logic_balltrack): music_balltrack |  | loop | recorded sound | `music_balltrack` | loop | music | `music_balltrack` |
 
 ### Replays
 
@@ -1407,6 +1409,10 @@ Grouped by game or screen.
 | `vertigo.through-the-gate` | Through the gate: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.through-the-gate` | 250 | replay | `vertigo.through-the-gate` |
 | `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.pad-landed` | 250 | replay | `touchdown.pad-landed` |
 | `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.every-pad` | 250 | replay | `touchdown.every-pad` |
+| `swerve.near-miss` | A near miss: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.near-miss` | 250 | replay | `swerve.near-miss` |
+| `swerve.lance` | The Lance fired: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.lance` | 250 | replay | `swerve.lance` |
+| `swerve.full-shards` | The core's shards reached: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.full-shards` | 250 | replay | `swerve.full-shards` |
+| `swerve.clean-run` | Through the field without a scratch: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.clean-run` | 250 | replay | `swerve.clean-run` |
 | `outpost.wave-held` | A wave held: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.wave-held` | 250 | replay | `outpost.wave-held` |
 | `outpost.special-fired` | A special fired: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.special-fired` | 250 | replay | `outpost.special-fired` |
 | `outpost.outpost-held` | The outpost held: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.outpost-held` | 250 | replay | `outpost.outpost-held` |
@@ -2229,6 +2235,9 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `rings.gearPick` | Rings: A gear picked up (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–60 | recorded sound | `arc_latch` (shared) | 100 | game event | `rings.gearPick` |
+| `rings.gearTurn` | Rings: A gear turned a step (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–200 | recorded sound | `rings.gearTurn` | 210 | game event | `rings.gearTurn` |
+| `rings.jewelOn` | Rings: A jewel lands on its ring (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–40 | recorded sound | `arc_marble_clink` (shared) | 120 | game event | `rings.jewelOn` |
 | `rings.turn` | A turn: the ring rotates and every linked ring that moved flashes [pattern.md (Turntable (rings))] |  | 5–40 (per move) | recorded sound | `rings.turn` | 210 | game event | `rings.turn` |
 | `rings.solve` | The record spins up through two turns with the spokes strobing [pattern.md (Turntable (rings))] |  | 0–1 | recorded sound | `rings.solve` | 1100 | success sting | `rings.solve` |
 | `music.rings` | Turntable round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_rings` |
@@ -2255,7 +2264,10 @@ Grouped by game or screen.
 | `balltrack.marbleHome` | Ball Tracker: A ball reaches its home [arcade.md] |  | 10–30 | recorded sound | `arc_marble_clink` (shared) | 120 | game event | `balltrack.marbleHome` |
 | `balltrack.wrong` | Ball Tracker: A ball reaches the wrong home [arcade.md] |  | 0–10 | recorded sound | `balltrack.wrong` | 90 | fail sting | `balltrack.wrong` |
 | `balltrack.switch` | Ball Tracker: A switch is flipped [arcade.md] |  | 20–60 | recorded sound | `balltrack.switch` | 100 | UI tap | `balltrack.switch` |
-| `music.balltrack` | Ball Tracker: music_balltrack |  | loop | recorded sound | `music_balltrack` | loop | music | `music_balltrack` |
+| `balltrack.flip` | Ball Tracker: A switch flipped (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–60 | recorded sound | `arc_latch` (shared) | 100 | game event | `balltrack.flip` |
+| `balltrack.go` | Ball Tracker: The marbles released (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–6 | recorded sound | `balltrack.go` | 528 | game event | `balltrack.go` |
+| `balltrack.marbleIn` | Ball Tracker: A marble drops into its cup (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–30 | recorded sound | `arc_marble_clink` (shared) | 120 | game event | `balltrack.marbleIn` |
+| `balltrack.stray` | Ball Tracker: A marble goes astray (a library stand-in until Joe's recording) [comebacks-dec-2026.md] |  | 0–30 | recorded sound | `arc_wood_knock` (shared) | 90 | game event | `balltrack.stray` |
 | `balltrack.booster` | Ball Tracker: A marble rolls onto a booster [strategy-elevenlabs.md] |  | 5–20 | recorded sound | `balltrack.booster` | 200 | game event | `balltrack.booster` |
 | `balltrack.combo` | Ball Tracker: The home-in-a-row combo steps up (a step higher each time) [strategy-elevenlabs.md] |  | 0–30 | recorded sound | `balltrack.combo` | 300 | game event | `balltrack.combo` |
 | `balltrack.cupPulse` | Ball Tracker: One second before the cups move [strategy-elevenlabs.md] |  | 2 | recorded sound | `balltrack.cupPulse` | 400 | game event | `balltrack.cupPulse` |
@@ -3388,6 +3400,20 @@ Grouped by game or screen.
 | `tripeaks.peaksLight` | Summit [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `tripeaks.peaksLight` | 200 | game event | `tripeaks.peaksLight` |
 | `music.tripeaks` | Summit: music_tripeaks |  | loop | recorded sound | `music_tripeaks` | 55700 | music | `music_tripeaks` |
 
+### Swerve
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `swerve.fire` | Swerve: A bolt fired (overlapping; the comeback, Dec 2026) [arcade.md] |  | 0–120 | recorded sound | `arc_blaster` (shared) | 150 | game event | `swerve.fire` |
+| `swerve.lanceFire` | Swerve: The Lance fired [arcade.md] |  | 0–6 | recorded sound | `arc_laser_beam` (shared) | 600 | game event | `swerve.lanceFire` |
+| `swerve.split` | Swerve: A rock split in two [arcade.md] |  | 0–60 | recorded sound | `arc_retro_explode` (shared) | 300 | game event | `swerve.split` |
+| `swerve.break` | Swerve: A rock cloud broken (overlapping) [arcade.md] |  | 0–120 | recorded sound | `arc_shape_pop` (shared) | 220 | game event | `swerve.break` |
+| `swerve.shards` | Swerve: A shard collected (overlapping) [arcade.md] |  | 0–60 | recorded sound | `arc_pickup` (shared) | 160 | game event | `swerve.shards` |
+| `swerve.nearMiss` | Swerve: A rock passes within a hair of the ship [arcade.md] |  | 0–40 | recorded sound | `arc_thruster` (shared) | 200 | game event | `swerve.nearMiss` |
+| `swerve.shieldHit` | Swerve: The shield takes a hit [arcade.md] |  | 0–3 | recorded sound | `arc_clank` (shared) | 300 | game event | `swerve.shieldHit` |
+| `swerve.hullBreached` | Swerve: The hull breached: the run ends [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 600 | game event | `swerve.hullBreached` |
+| `swerve.cleanRun` | Swerve: Through the field without a scratch [arcade.md] |  | 0–1 | recorded sound | `arc_fair_sting` (shared) | 500 | game event | `swerve.cleanRun` |
+
 ### Swish
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3854,29 +3880,29 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
-| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `outpost.fall`, `flip.crash`, `slice.bomb`, `reactor.meltdown`, `tilt.pitFall` | 200 |
-| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `divide.close`, `storm.close`, `vertigo.gem` | 100 |
+| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `outpost.fall`, `flip.crash`, `slice.bomb`, `swerve.hullBreached`, `reactor.meltdown`, `tilt.pitFall` | 200 |
+| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `swerve.shards`, `divide.close`, `storm.close`, `vertigo.gem` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
-| `arc_thruster` | effects | `orbit.launch`, `vertigo.boost`, `arc_thruster` | 160 |
+| `arc_thruster` | effects | `orbit.launch`, `swerve.nearMiss`, `vertigo.boost`, `arc_thruster` | 160 |
 | `arc_lose_life` | effects | `circuit.burn`, `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt`, `outpost.heart`, `divide.cut`, `reactor.missed`, `storm.hit`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `puckrush.rail`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
 | `arc_retro_note` | effects | `chargebank.light`, `circuit.launch`, `outpost.ready`, `divide.chain`, `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
 | `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `circuit.stillLive`, `divide.claim`, `divide.won`, `reactor.step`, `storm.outlasted`, `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle`, `circuit.turn`, `divide.turn`, `divide.leave`, `storm.warn` | 50 |
 | `arc_retro_coin` | effects | `chargebank.bank`, `circuit.fresh`, `divide.beacon`, `storm.cell`, `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `goldrush.tnt`, `divide.lost`, `storm.lanes`, `storm.struck`, `touchdown.crash` | 260 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `goldrush.tnt`, `swerve.split`, `divide.lost`, `storm.lanes`, `storm.struck`, `touchdown.crash` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `chargebank.surge`, `circuit.refused`, `storm.bolt`, `storm.sweep`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `goldrush.rockLand`, `puckrush.buzzer`, `vertigo.fall`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `outpost.upgrade`, `slipstream.bell`, `bintoss.allBaskets`, `divide.target`, `reactor.cleared`, `reactor.restart` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
-| `arc_fair_sting` | effects | `bullseye.perfect`, `puckrush.goal`, `bintoss.perfect` | 300 |
+| `arc_fair_sting` | effects | `bullseye.perfect`, `puckrush.goal`, `swerve.cleanRun`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren`, `divide.patrol`, `reactor.alarm` | 600 |
-| `arc_wood_knock` | effects | `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `outpost.mortar`, `puckrush.shot`, `bintoss.spinnerKnock`, `vertigo.land` | 90 |
-| `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad`, `puckrush.save`, `reactor.slip`, `reactor.trip` | 150 |
+| `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `outpost.mortar`, `puckrush.shot`, `bintoss.spinnerKnock`, `vertigo.land` | 90 |
+| `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad`, `puckrush.save`, `swerve.shieldHit`, `reactor.slip`, `reactor.trip` | 150 |
 | `arc_horn` | effects | `junction.horn`, `outpost.wave`, `outpost.send` | 400 |
-| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
-| `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |
+| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `rings.gearPick`, `balltrack.flip`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
+| `arc_marble_clink` | effects | `rings.jewelOn`, `balltrack.marbleHome`, `balltrack.marbleIn`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop`, `outpost.pop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
 | `arc_sea_bubble` | effects | `flow.draw`, `bubble.load`, `arc_sea_bubble` | 120 |
@@ -3889,12 +3915,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_gem_match` | effects | `arc_gem_match` | 400 |
 | `arc_ketchup` | effects | `arc_ketchup` | 230 |
 | `arc_knife_slice` | effects | `slice.cut` | 300 |
-| `arc_laser_beam` | effects | `outpost.bolt`, `arc_laser_beam` | 370 |
+| `arc_laser_beam` | effects | `outpost.bolt`, `swerve.lanceFire`, `arc_laser_beam` | 370 |
 | `arc_multiball` | effects | `arc_multiball` | 64 |
 | `arc_mustard` | effects | `arc_mustard` | 410 |
 | `arc_slice_combo` | effects | `slice.comboUp` | 721 |
 | `arc_big_explode` | effects | `outpost.barrage`, `arc_big_explode` | 810 |
-| `arc_blaster` | effects | `arc_blaster`, `outpost.chain` | 140 |
+| `arc_blaster` | effects | `arc_blaster`, `outpost.chain`, `swerve.fire` | 140 |
 | `arc_gem_zap` | effects | `arc_gem_zap` | 450 |
 | `arc_gem_bomb` | effects | `arc_gem_bomb` | 722 |
 | `arc_gem_star` | effects | `arc_gem_star` | 800 |
@@ -3911,7 +3937,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `gg` | voice | `gg` | 1265 |
 | `roundTaken` | voice | `roundTaken` | 1412 |
 | `roundLost` | voice | `roundLost` | 1635 |
-| `arc_shape_pop` | effects | `arc_shape_pop` | 150 |
+| `arc_shape_pop` | effects | `swerve.break`, `arc_shape_pop` | 150 |
 | `arc_rainbow_pot` | effects | `inkbridge.pot`, `arc_rainbow_pot` | 1000 |
 | `arc_rainbow_bump` | effects | `inkbridge.bump`, `arc_rainbow_bump` | 200 |
 | `arc_orchard_basket` | effects | `snip.basket` | 399 |
@@ -3961,7 +3987,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_eatgrow` | music | `music.snake` | loop |
 | `music_flip` | music | `music.flip` | loop |
 | `music_hover` | music | `music.hover` | loop |
-| `music_balltrack` | music | `music.balltrack` | loop |
+| `music_balltrack` | music | `music.balltrack-arcade` | loop |
 | `music_bintoss` | music | `music.bintoss` | loop |
 | `music_breaker` | music | `music.breaker` | loop |
 | `music_bullseye` | music | `music.bullseye` | loop |
@@ -4130,10 +4156,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `vertigo.gem-taken` | effects | `vertigo.gem-taken` | 409 |
 | `vertigo.boost-fired` | effects | `vertigo.boost-fired` | 409 |
 | `vertigo.through-the-gate` | effects | `vertigo.through-the-gate` | 409 |
-| `swerve.near-miss` | effects | **unused** | 409 |
-| `swerve.lance` | effects | **unused** | 409 |
-| `swerve.full-shards` | effects | **unused** | 409 |
-| `swerve.clean-run` | effects | **unused** | 409 |
+| `swerve.near-miss` | effects | `swerve.near-miss` | 409 |
+| `swerve.lance` | effects | `swerve.lance` | 409 |
+| `swerve.full-shards` | effects | `swerve.full-shards` | 409 |
+| `swerve.clean-run` | effects | `swerve.clean-run` | 409 |
 | `touchdown.pad-landed` | effects | `touchdown.pad-landed` | 409 |
 | `touchdown.every-pad` | effects | `touchdown.every-pad` | 409 |
 | `outpost.wave-held` | effects | `outpost.wave-held` | 409 |
@@ -4602,13 +4628,13 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tubes.pour` | effects | `tubes.pour` | 450 |
 | `tubes.cork` | effects | `tubes.cork` | 486 |
 | `tubes.solve` | effects | `tubes.solve` | 1080 |
-| `balltrack.flip` | effects | **unused** | 100 |
-| `balltrack.go` | effects | **unused** | 528 |
-| `balltrack.marbleIn` | effects | **unused** | 120 |
-| `balltrack.stray` | effects | **unused** | 90 |
-| `rings.gearPick` | effects | **unused** | 100 |
-| `rings.gearTurn` | effects | **unused** | 210 |
-| `rings.jewelOn` | effects | **unused** | 120 |
+| `balltrack.flip` | effects | `balltrack.flip` | 100 |
+| `balltrack.go` | effects | `balltrack.go` | 528 |
+| `balltrack.marbleIn` | effects | `balltrack.marbleIn` | 120 |
+| `balltrack.stray` | effects | `balltrack.stray` | 90 |
+| `rings.gearPick` | effects | `rings.gearPick` | 100 |
+| `rings.gearTurn` | effects | `rings.gearTurn` | 210 |
+| `rings.jewelOn` | effects | `rings.jewelOn` | 120 |
 | `safe.click` | effects | `safe.click` | 528 |
 | `safe.solve` | effects | `safe.solve` | 2200 |
 | `sudoku.clash` | effects | `sudoku.clash` | 200 |

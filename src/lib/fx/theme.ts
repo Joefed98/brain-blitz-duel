@@ -158,6 +158,14 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   wavefront: "music_wavefront",
   tilt: "music_tilt",
   balltrack: "music_balltrack",
+  // Full-suite fallout (21 Dec 2026): these five had no round music at all (sound-controls-check needs a bed under every live game).
+  // Each borrows an existing bed until its own slot has a file, like Puck Rush and Vertigo above; the picks are a stopgap for Codex/Joe to change.
+  // Swerve (back from retirement) and Touchdown fly: Orbit's bed. Downhill and Slipstream race: Junction's bed. Gold Rush: Blockzone's bed.
+  swerve: "music_orbit",
+  touchdown: "music_orbit",
+  downhill: "music_junction",
+  slipstream: "music_junction",
+  goldrush: "music_blockfall",
   bintoss: "music_bintoss",
   bullseye: "music_bullseye",
   inkbridge: "music_inkbridge",

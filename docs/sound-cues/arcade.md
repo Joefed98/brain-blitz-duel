@@ -307,6 +307,15 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `outpost.ready` | Outpost | A tower's cooldown ring fills | `arc_retro_note` (0.5) | 0–30 | 300 ms |
 | `outpost.wave` | Outpost | A wave marches on its own | `arc_horn` (0.6) | 1–12 | 600 ms |
 | `outpost.send` | Outpost | Send early calls the next wave | `arc_horn` (0.6) | 0–11 | 400 ms |
+| `swerve.fire` | Swerve | A bolt fired (overlapping; the comeback, Dec 2026) | `arc_blaster` (0.5) | 0–120 | 150 ms |
+| `swerve.lanceFire` | Swerve | The Lance fired | `arc_laser_beam` | 0–6 | 600 ms |
+| `swerve.split` | Swerve | A rock split in two | `arc_retro_explode` (0.8) | 0–60 | 300 ms |
+| `swerve.break` | Swerve | A rock cloud broken (overlapping) | `arc_shape_pop` (0.7) | 0–120 | 220 ms |
+| `swerve.shards` | Swerve | A shard collected (overlapping) | `arc_pickup` (0.6) | 0–60 | 160 ms |
+| `swerve.nearMiss` | Swerve | A rock passes within a hair of the ship | `arc_thruster` (0.7) | 0–40 | 200 ms |
+| `swerve.shieldHit` | Swerve | The shield takes a hit | `arc_clank` | 0–3 | 300 ms |
+| `swerve.hullBreached` | Swerve | The hull breached: the run ends | `arc_crash` | 0–1 | 600 ms |
+| `swerve.cleanRun` | Swerve | Through the field without a scratch | `arc_fair_sting` | 0–1 | 500 ms |
 | `outpost.heart` | Outpost | An orb reaches the outpost (a heart lost, with an `impact` haptic) | `arc_lose_life` (0.85) | 0–4 | 600 ms |
 | `outpost.fall` | Outpost | The outpost falls (the core snaps) | `arc_crash` (0.9) | 0–1 | 1200 ms |
 | `inkbridge.draw` | Rainbow Bridge | The first segment of each drawn stroke | `arc_rainbow` (0.6) | 10–30 | 910 ms |

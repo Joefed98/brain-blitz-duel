@@ -1144,6 +1144,7 @@ const ENTRIES = {
   "music_rooftop": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_steady": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_swerve": { channel: "music", frequency: 0, ms: 0, url: null },
+  "music_logic_balltrack": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_beat": { channel: "music", frequency: 0, ms: 60087, url: "/sounds/music_beat.mp3", volume: 1 },
   "music_word_codeword": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_word_wordhunt": { channel: "music", frequency: 0, ms: 0, url: null },
