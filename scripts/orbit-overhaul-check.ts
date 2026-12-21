@@ -793,7 +793,9 @@ const popcount = (n: number) => { let c = 0; for (let v = n >>> 0; v; v &= v - 1
     const ar = readFileSync("src/components/duel/ArcadeReveal.tsx", "utf8");
     // The shared order (the PR branch's ArcadeReveal fix, 79910515): the score, the game's RunPicture in
     // data-reveal-run-picture, then the stored breakdown; Orbit declares a RunPicture, so its reveal reads that way.
-    const scoreAt = ar.indexOf("data-reveal-score={myScore}");
+    // Changed with Joe's approval, 21 Dec 2026 (full-suite fallout, #760): the score is now drawn by the shared ScoreStrip
+    // (it carries data-reveal-score), so the order marker is the strip itself, still first and above the run picture.
+    const scoreAt = ar.indexOf("<ScoreStrip");
     const slotAt = ar.indexOf("data-reveal-run-picture");
     const pictureAt = ar.indexOf("<GameRunPicture puzzle={puzzle} myAnswer={myAnswer} />");
     // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the stored breakdown is the sheet "See breakdown" opens.
