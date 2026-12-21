@@ -159,6 +159,14 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
   fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more"),
   fx("outpost", 2, "final", "outpost-held", 90, "Outpost held", "finish"),
+  // Reactor (Dec 2026): REACTOR_FX in reactor.renderer.ts.
+  fx("reactor", 0, "streak", "clean-sequence", 40, "A clean sequence"),
+  fx("reactor", 1, "final", "reactor-held", 90, "Reactor held", "finish"),
+  // Rummy Rush (Dec 2026): RUMMY_FX has no success events, so its moment is its own counter (ownCounters).
+  own("rummy", "went-out", 90, "Went out: all seven cards in melds", "finish"),
+  // Night Shift (Dec 2026): NIGHTSHIFT_FX has no success events either; two own counters.
+  own("nightshift", "floor-unseen", 50, "A floor crossed unseen", "near-miss"),
+  own("nightshift", "out-of-building", 90, "Out of the building", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),
@@ -465,6 +473,13 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
           when: (s) => s.lives === 1,
           label: () => "LAST-LIFE CLEAR!",
         },
+      ];
+    case "rummy":
+      return [{ row: row("went-out"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "WENT OUT!" }];
+    case "nightshift":
+      return [
+        { row: row("floor-unseen"), count: (s) => s.unseenFloors, label: () => "UNSEEN!" },
+        { row: row("out-of-building"), count: (s) => (s.ended === 1 && s.fi >= 3 ? 1 : 0), label: () => "OUT OF THE BUILDING!" },
       ];
     default:
       return [];
