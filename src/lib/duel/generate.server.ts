@@ -175,6 +175,7 @@ import { dealLogicLevel } from "./logicLevelDeal.server";
 import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
 import { generateQueens } from "./queens.server";
 import { dealsAgreed } from "./agreed/deals";
+import { dealCodebreakerAgreed } from "./agreed/codebreaker.server";
 import { dealQueensAgreed } from "./agreed/queens.server";
 import { dealRoundTripAgreed } from "./agreed/roundTrip";
 import { generateCommonGround } from "./commonGround.server";
@@ -578,7 +579,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // the deal's own planner (lib/arcade/landingDeal.ts).
   if (type === "landing") return generateLanding(gameSeed(type, context), context.level ?? "normal");
   // Codebreaker (Dec 2026, codebreakerRev 1, born on the standard): the code from the room seed (salted by type) at the level.
-  if (type === "codebreaker") return generateCodebreaker(gameSeed(type, context), context.level ?? null);
+  if (type === "codebreaker") return (dealsAgreed("codebreaker") ? dealCodebreakerAgreed : generateCodebreaker)(gameSeed(type, context), context.level ?? null);
   // Blueprint (Dec 2026, blueprintRev 1, born on the standard): the target stack from the room seed (salted by type) at the level.
   if (type === "blueprint") return generateBlueprint(gameSeed(type, context), context.level ?? null);
   // Untangle (Dec 2026, untangleRev 1, born on the standard): the beads from the room seed (salted by type) at the level.

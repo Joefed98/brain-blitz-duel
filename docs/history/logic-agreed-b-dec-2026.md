@@ -24,3 +24,11 @@ pen's leg and the way home show their cost with tolls; crossing legs ring red at
 nothing. Hard's towns stand in four clusters where always going to the nearest town costs at least 5 % over the best.
 150 / 25 / 25 and 120 open are unchanged, so a careless loop closed by 30 s is 175, as much as the best loop closed at the
 buzzer. Check `roundtrip-agreed-check`.
+
+## Codebreaker (`codebreakerRev` 2)
+
+Row 0 is a free opening row, already marked and the same for everyone: the level's standard opening with its colours and
+places dealt afresh, never the code, and leaving at least 6 / 24 / 100 / 400 codes. A row already on the board cannot be
+played again. 150 + speed 30 + tries 20 (full at the target, 0 on the last try); uncracked, 130 × the share of the way in
+logs from the codes left by row 0 to one. The targets are the page's trial values (4 / 5 / 7 / 8). A marks-only player
+now needs at most 3 / 4 / 6 / 7 tries for any code, one under each target. Check `codebreaker-agreed-check`.

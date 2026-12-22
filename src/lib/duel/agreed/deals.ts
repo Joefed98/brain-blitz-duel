@@ -9,6 +9,7 @@ import { dealPinned, pinnedPuzzleScoreRev, type DealPin } from "../dealEra";
 export const AGREED_PINS = {
   queens: "queensPreAgreed",
   roundtrip: "roundtripPreAgreed",
+  codebreaker: "codebreakerPreAgreed",
 } as const satisfies Record<string, DealPin>;
 
 export type AgreedType = keyof typeof AGREED_PINS;

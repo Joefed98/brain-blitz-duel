@@ -340,6 +340,8 @@ export const DEAL_PINS = {
   queensPreAgreed: { texts: true },
   /** Round Trip roundTripRev 1. */
   roundtripPreAgreed: { texts: true },
+  /** Codebreaker codebreakerRev 1. */
+  codebreakerPreAgreed: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

@@ -37,6 +37,8 @@ export interface CodebreakerPuzzleData {
   code?: number[];
   /** Absent: Normal. */
   level?: "easy" | "hard" | "expert";
+  /** codebreakerRev 2 (agreed/codebreaker.ts): the free opening row everyone starts from, already marked. */
+  probe?: { pegs: number[]; beads: number; rings: number };
 }
 
 export function isCodebreakerPuzzle(p: unknown): p is CodebreakerPuzzleData {
@@ -122,9 +124,10 @@ export interface CodebreakerLogDiag {
 
 /**
  * Reads a try log against the puzzle's shape, repairing what it can and counting what it drops; never trusts it. A try
- * of the wrong length or with a colour outside the tray is dropped; tries past the board's last row are dropped.
+ * of the wrong length or with a colour outside the tray is dropped; tries past the board's last row are dropped. On a
+ * deal with an opening row (codebreakerRev 2) a row already tried, that one included, is dropped: the phone refuses it.
  */
-export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "tries">, latestMs: number): { tries: CodebreakerTry[]; diag: CodebreakerLogDiag } {
+export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "tries" | "probe">, latestMs: number): { tries: CodebreakerTry[]; diag: CodebreakerLogDiag } {
   const diag: CodebreakerLogDiag = { received: 0, clamped: 0, dropped: 0, first: null };
   const tries: CodebreakerTry[] = [];
   const text = typeof answer === "string" ? answer.trim() : "";
@@ -153,6 +156,11 @@ export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleDa
     if (pegs.some((c) => c >= p.colours)) {
       diag.dropped++;
       note("a colour outside the tray");
+      continue;
+    }
+    if (p.probe && [p.probe, ...tries].some((x) => x.pegs.join("") === m[1])) {
+      diag.dropped++;
+      note("a row already tried");
       continue;
     }
     if (tries.length >= p.tries) {

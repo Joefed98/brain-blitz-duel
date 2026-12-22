@@ -113,6 +113,7 @@ import {
 } from "@/lib/arcade/tilt";
 import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
+import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
 import { queensAgreedInstructions } from "./agreed/queens";
 import { roundTripAgreedInstructions } from "./agreed/roundTrip";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
@@ -2593,7 +2594,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: standardNumberHelp("checkout"),
     },
     // Codebreaker (Dec 2026, codebreakerRev 1): codebreakerText.ts.
-    codebreaker: codebreakerInstructions(),
+    codebreaker: dealsAgreed("codebreaker") ? codebreakerAgreedInstructions() : codebreakerInstructions(),
     // Blueprint (Dec 2026, blueprintRev 1): blueprintText.ts.
     blueprint: blueprintInstructions(),
     // Untangle (Dec 2026, untangleRev 1): untangleText.ts.

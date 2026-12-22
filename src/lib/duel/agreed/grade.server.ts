@@ -4,6 +4,8 @@
  */
 import type { Graded } from "../grade";
 import type { PuzzleData } from "../types";
+import { usesCodebreakerAgreed } from "./codebreaker";
+import { gradeCodebreakerAgreed } from "./codebreaker.server";
 import { usesQueensAgreed } from "./queens";
 import { usesRoundTripAgreed } from "./roundTrip";
 import { gradeRoundTripAgreed } from "./roundTrip.server";
@@ -14,6 +16,7 @@ type Grader = (run: AgreedRun<never>) => Graded;
 
 function graderOf(puzzle: PuzzleData): Grader | null {
   if (usesQueensAgreed(puzzle)) return gradeQueensAgreed as Grader;
+  if (usesCodebreakerAgreed(puzzle)) return gradeCodebreakerAgreed as Grader;
   return null;
 }
 
