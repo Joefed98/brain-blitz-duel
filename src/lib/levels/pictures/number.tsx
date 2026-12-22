@@ -7,12 +7,12 @@
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
 import type { Level } from "../levels";
+import { PYRAMID_PAIR_LEVELS } from "@/lib/duel/pyramidPairs";
 import { BALANCE_SHARED_LEVELS } from "@/lib/duel/balanceShared";
 import { CHECKOUT_WEDGES_LEVELS } from "@/lib/duel/checkoutWedges";
 import { KAKURO_NORMAL, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
 import { MEASURE_NORMAL, type MeasureLevelSettings } from "@/lib/duel/measureLevels";
 import { BALLPARK_LINES_LEVELS } from "@/lib/duel/ballparkLines";
-import type { NpLevelSettings } from "@/lib/duel/numberPyramidLevels";
 
 export interface LeverPictureProps {
   level: Level;
@@ -102,27 +102,27 @@ const equation: Picture = ({ level, size }) => {
   );
 };
 
-/** Integer Pyramid: the first pyramid's rows, the stones given (ink) and empty (outline), and how many pyramids. */
+/** Integer Pyramid: a pair's two pyramids (given stones filled, empty ones outlined) and the links between them. */
 const numpyramid: Picture = ({ level, size }) => {
-  const s = level === "normal" ? null : gameLevelSettings<NpLevelSettings>("numpyramid", level);
-  // Normal's first board (numberPyramidBank.server.ts): five rows, six or seven empty; four boards.
-  const stage = s?.stages[0] ?? { rows: 5, minEmpty: 7 };
-  const boards = s?.stages.length ?? 4;
-  const rows = stage.rows;
-  const cells = (rows * (rows + 1)) / 2;
-  const cell = 70 / rows;
-  let n = 0;
+  const l = PYRAMID_PAIR_LEVELS[level];
+  const cell = 9.5;
   const stones: JSX.Element[] = [];
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c <= r; c++, n++) {
-      const empty = (n * 7) % cells < stage.minEmpty;
-      stones.push(<rect key={n} x={50 - ((r + 1) * cell) / 2 + c * cell} y={4 + r * cell} width={cell - 1.5} height={cell - 1.5} rx={1.5} fill={empty ? "none" : INK} stroke={empty ? GOLD : "none"} strokeWidth={1.5} />);
-    }
+  ([0, 1] as const).forEach((side) => {
+    const rows = l.rows[side];
+    const cells = (rows * (rows + 1)) / 2;
+    const top = side ? 56 : 4;
+    let n = 0;
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c <= r; c++, n++) {
+        const empty = (n * 7) % cells < l.empty[side] + l.links;
+        stones.push(<rect key={`${side}:${n}`} x={50 - ((r + 1) * cell) / 2 + c * cell} y={top + r * cell} width={cell - 1.5} height={cell - 1.5} rx={1.5} fill={empty ? "none" : INK} stroke={empty ? GOLD : "none"} strokeWidth={1.2} />);
+      }
+  });
   return (
-    <Frame size={size} label={`${boards} pyramids of ${rows} rows, ${stage.minEmpty} empty`}>
+    <Frame size={size} label={`Pyramids of ${l.rows[0]} and ${l.rows[1]} rows, ${l.links === 1 ? "one linked brick" : "two linked bricks"}${l.common ? ", one tray" : ""}`}>
       {stones}
-      {Array.from({ length: boards }, (_, i) => (
-        <circle key={`b${i}`} cx={50 - (boards - 1) * 6 + i * 12} cy={90} r={4} fill={i === 0 ? GOLD : DIM} />
+      {Array.from({ length: l.links }, (_, i) => (
+        <path key={`l${i}`} d={i ? "M82 30 C96 45 96 70 78 84" : "M18 30 C4 45 4 70 22 84"} fill="none" stroke={GOLD} strokeWidth={2.5} />
       ))}
     </Frame>
   );

@@ -3146,6 +3146,13 @@ export interface NumberPyramidPuzzleData {
   solutions?: number[][];
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+  /**
+   * depthRev 4 (pyramidPairs.ts, 22 Dec 2026): the four pyramids are two pairs. A link is one stone standing in both of
+   * a pair's pyramids (its cell in each, and whose tray it comes from); `common` = one tray for the pair, on the first.
+   */
+  pairs?: { links: { a: number; b: number; from: 0 | 1 }[]; common?: true }[];
+  /** The deal's own clock (depthRev 4). */
+  timeLimitMs?: number;
 }
 
 /** Trail: a 6×6 king-move path from 1 to 36. */

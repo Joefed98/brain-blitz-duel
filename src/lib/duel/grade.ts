@@ -144,6 +144,7 @@ import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
 import { measureBoardOut } from "./gameReviewNov15";
 import { gradeCheckoutStages, scoreCheckout } from "./checkout";
+import { pyramidPairsDealt, pyramidPairsRight, replayPyramidPairs } from "./pyramidPairs";
 import { balanceSharedDealt, balanceSharedLevel, replayBalanceShared } from "./balanceShared";
 import { checkoutWedgesDealt, replayCheckoutLog } from "./checkoutWedges";
 import { checkoutBust } from "./numberOverhaul";
@@ -3503,6 +3504,17 @@ function gradeUnderRev(
       break;
     }
     case "numpyramid": {
+      if (pyramidPairsDealt(puzzle)) {
+        // depthRev 4 (pyramidPairs.ts): the round's log replayed, its Checks counted here; the scoring standard scores it.
+        const run = replayPyramidPairs(puzzle, answer);
+        const { right, total } = pyramidPairsRight(puzzle, run);
+        isCorrect = run.passed === puzzle.pairs.length;
+        correctCount = right;
+        errors = run.failed.reduce((a, b) => a + b, 0);
+        score = 0;
+        extraDetail = { completed: run.passed * 2, pairs: run.passed, failedChecks: errors, right, stones: total };
+        break;
+      }
       // Each placement map is checked against its stored tray and private solution.
       const decoded = npDecodeRound(answer);
       const boards = puzzle.pyramids.map((board, index) => {

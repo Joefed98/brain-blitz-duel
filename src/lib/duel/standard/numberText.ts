@@ -3,6 +3,7 @@
  * the round intro SCORE line for the rounds rooms deal today. Every figure comes from number.ts (Tenfall: tenDrop.ts);
  * the maximum is the game's own (roundMaxFor).
  */
+import { PYRAMID_PAIR_CHECKS, PYRAMID_PAIR_EACH, PYRAMID_PAIR_LEVELS, PYRAMID_PAIR_SHARE, PYRAMID_PAIR_SPEED } from "../pyramidPairs";
 import { BALANCE_SHARED_EARLY, BALANCE_SHARED_LEVELS, BALANCE_SHARED_PAR, BALANCE_SHARED_SHARE, BALANCE_SHARED_SPEED } from "../balanceShared";
 import { CHECKOUT_WEDGES_BUST, CHECKOUT_WEDGES_BUST_COST, CHECKOUT_WEDGES_EARLY, CHECKOUT_WEDGES_FEWEST, CHECKOUT_WEDGES_FEWEST_ZERO, CHECKOUT_WEDGES_FULL_BY_S, CHECKOUT_WEDGES_SPEED, CHECKOUT_WEDGES_TARGET } from "../checkoutWedges";
 import { preLogic2Pinned, TRAIL_UNDO_COST } from "../logicOverhaul2";
@@ -113,6 +114,14 @@ export function standardNumberHelp(type: PuzzleType): string {
         parts(NUMBER_PART_POINTS, "scale balanced"),
       ], { total: max });
     case "numpyramid":
+      // depthRev 4 (pyramidPairs.ts, 22 Dec 2026): two linked pairs.
+      if (numberDec22Dealt())
+        return scoreList([
+          finish("pass both pairs"),
+          speedLine(PYRAMID_PAIR_SPEED, PYRAMID_PAIR_LEVELS.normal.fullByS),
+          { label: "Clean Checks", how: `${PYRAMID_PAIR_CHECKS}, less ${PYRAMID_PAIR_EACH} for each failed Check; changing stones is free`, max: PYRAMID_PAIR_CHECKS },
+          { label: "Not finished", how: "the share of all the stones you placed right, a linked stone counted once", max: PYRAMID_PAIR_SHARE },
+        ], { total: max });
       return scoreList([
         finish("complete all four pyramids"),
         speed(type),
@@ -210,6 +219,7 @@ export function standardNumberIntro(type: PuzzleType): string {
       if (numberDec22Dealt()) return "Balance every scale from the shared tray; bonuses for speed and par hangs. Up to {max}.";
       return "Balance every scale; bonuses for speed and hanging each weight once. Up to {max}.";
     case "numpyramid":
+      if (numberDec22Dealt()) return "Build both pairs of pyramids; bonuses for speed and clean Checks. Up to {max}.";
       return pyramidPartialDealt()
         ? "Fill every pyramid; each right stone counts. Bonuses for speed and no mistakes. Up to {max}."
         : "Complete every pyramid; bonuses for speed and no wrong numbers. Up to {max}.";

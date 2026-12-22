@@ -6,6 +6,7 @@
 import { equationVerdict } from "../operatorGaps";
 import { CHECKOUT_BULL, gradeCheckoutStages, splitCheckoutRound, decodeCheckoutDarts, checkoutBigFinish } from "../checkout";
 import { CHECKOUT_WEDGES_EARLY, CHECKOUT_WEDGES_SPEED, CHECKOUT_WEDGES_TARGET, checkoutBustPoints, checkoutFewestPoints, checkoutWedgesDealt, replayCheckoutLog } from "../checkoutWedges";
+import { PYRAMID_PAIR_CHECKS, PYRAMID_PAIR_EACH, PYRAMID_PAIR_SHARE, PYRAMID_PAIR_SPEED, pyramidPairsDealt, pyramidPairsRight, replayPyramidPairs } from "../pyramidPairs";
 import { BALANCE_SHARED_EARLY, BALANCE_SHARED_PAR, BALANCE_SHARED_SHARE, BALANCE_SHARED_SPEED, balanceSharedDealt, balanceSharedLevel, balanceSharedPar, replayBalanceShared } from "../balanceShared";
 import { checkoutBust } from "../numberOverhaul";
 import { decodeBalance, balanceScalesSolved } from "../balance";
@@ -322,8 +323,18 @@ function pyramidsEverWrong(puzzle: NumberPyramidPuzzleData, drafts: readonly { d
 }
 
 const pyramid: StandardGame = {
-  parts: (puzzle, draft) => pyramidBoards(puzzle as NumberPyramidPuzzleData, draft).filter((b) => b.complete).length,
+  parts: (puzzle, draft) => pyramidPairsDealt(puzzle) ? replayPyramidPairs(puzzle, draft).passed : pyramidBoards(puzzle as NumberPyramidPuzzleData, draft).filter((b) => b.complete).length,
   grade({ puzzle, answer, graded, msLeft, limitMs, drafts }, ctx) {
+    if (pyramidPairsDealt(puzzle)) {
+      // depthRev 4 (pyramidPairs.ts): 30 for speed, 20 less 5 a failed Check; unfinished, 130 x the stones standing right.
+      const run = replayPyramidPairs(puzzle, answer);
+      const { right, total } = pyramidPairsRight(puzzle, run);
+      const failed = run.failed.reduce((a, b) => a + b, 0);
+      const facts = { pyramidsDone: run.passed * 2, cleanPyramids: run.failed.filter((n, i) => i < run.passed && !n).length * 2, failedChecks: failed, speedMax: PYRAMID_PAIR_SPEED };
+      if (!graded.isCorrect) return { finished: false, credit: total ? (PYRAMID_PAIR_SHARE * right) / total : 0, facts: { ...facts, stonesRight: right, stones: total } };
+      const time = speedPoints(PYRAMID_PAIR_SPEED, msLeft, limitMs, storedFullByS(puzzle)! * 1000);
+      return { finished: true, ...roundFinishOnce({ speed: time, bonus: Math.max(0, PYRAMID_PAIR_CHECKS - PYRAMID_PAIR_EACH * failed) }, time >= PYRAMID_PAIR_SPEED && !failed), measure: "clean", facts };
+    }
     const p = puzzle as NumberPyramidPuzzleData;
     const boards = pyramidBoards(p, answer);
     const done = boards.filter((b) => b.complete).length;

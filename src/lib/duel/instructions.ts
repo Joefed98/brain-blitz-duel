@@ -2715,7 +2715,20 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("numline"),
     },
-    numpyramid: {
+    numpyramid: numberDec22Dealt() ? {
+      goal: "Each brick is the sum of the two below it, in two linked pyramids.",
+      how: [
+        { action: "Drag a stone", detail: "from its tray into an empty brick. Tap the smaller pyramid to enlarge it." },
+        { action: "A linked brick", detail: "is one stone in both pyramids. What one pyramid tells you about it settles the other." },
+        { action: "Press Check", detail: "when every brick is filled. Changing stones is free until then." },
+        { action: "The letter on a linked brick", detail: "is the tray its stone comes from. Clearing it in either pyramid puts it back once.", helpOnly: true },
+        { action: "Double-tap a placed stone", detail: "to put it back; drag it onto another brick to swap.", helpOnly: true },
+        { action: "A failed Check", detail: "marks the sums that don't add up in red. Not every stone in a tray is used.", helpOnly: true },
+        { action: "For example,", detail: "if 4 plus the linked stone makes 7 in one pyramid, it is a 3 in the other too, even if a 6 would fit there.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is two four-row pyramids a pair, no spare stones; Normal a five-row and a four-row; Hard has two linked bricks, each pyramid settling one; Expert adds one tray for both.", helpOnly: true },
+      ],
+      score: standardNumberHelp("numpyramid"),
+    } : {
       goal: "Each cell is the sum of the two below it.",
       how: [
         { action: "Drag a tile", detail: "into an empty cell." },

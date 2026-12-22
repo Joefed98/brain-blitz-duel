@@ -687,3 +687,4 @@ file named. Every total is rounded once, and 200 needs every full-credit conditi
 | Kakuro (`kakuro`) | `kakuroRev` 4 | 30, full by 60 s (Expert 77) | accuracy 20, less 5 a rule-breaking digit entered | 120 × (right − wrong) ÷ squares, + up to 10 early | `kakuroSupply.ts` |
 | Checkout (`checkout`) | `checkoutRev` 5 | 30, full by 60 s | fewest darts 15 (nothing at 1½ times), no busts 5 less 2½ each | 24 a target, + up to 2 each early | `checkoutWedges.ts` |
 | Counterweight (`balance`) | `balanceRev` 6 | 30, full by 60 s (Hard 75, Expert 86) | par hangs 20: the round's hangs against its summed pars, 0 at twice | 120 × scales level ÷ scales, + up to 10 early | `balanceShared.ts` |
+| Integer Pyramid (`numpyramid`) | `depthRev` 4 | 30, full by 75 s (Hard, Expert 90) | clean Checks 20, less 5 a failed Check | 130 × right stones ÷ all stones, a linked stone once | `pyramidPairs.ts` |

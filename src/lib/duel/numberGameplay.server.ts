@@ -12,6 +12,7 @@ import { generateNumlineLevel } from "./numlineLevels.server";
 import { EXACT_REV_PARTIAL } from "./partialCredit";
 import { PUZZLE_SCORE_REV_DEALT } from "./puzzleScoreRev";
 import { SPEED_PAR_VERSION } from "./speedPar";
+import { generatePyramidPairs } from "./pyramidPairs.server";
 import { generateExactRounds } from "./exactRounds.server";
 import { generateKakuroSupply } from "./kakuroSupply.server";
 import { NORMAL, type Level } from "../levels/levels";
@@ -25,6 +26,7 @@ const DEALERS: Partial<Record<PuzzleType, Dealer>> = {
   kakuro: generateKakuroSupply,
   checkout: generateCheckoutWedges,
   balance: generateBalanceShared,
+  numpyramid: generatePyramidPairs,
 };
 
 export function dealNumberGameplay(type: PuzzleType, level: Level | undefined, seed: () => number): PuzzleData | null {

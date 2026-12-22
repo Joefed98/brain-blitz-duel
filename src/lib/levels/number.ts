@@ -22,9 +22,9 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "Every sign is missing on every line, numbers go up to 30, two tries each, in 78 seconds.",
   },
   numpyramid: {
-    easy: "Three small pyramids, the first of only three rows, and no spare tiles in the tray.",
-    hard: "Five-row pyramids almost empty, with bigger numbers and three spare tiles in the tray.",
-    expert: "Three six-row pyramids with only three stones given, and sums into three digits.",
+    easy: "Pairs of four-row pyramids with one linked brick, and no spare stones in the trays.",
+    hard: "Two linked bricks a pair: each pyramid settles one that the other needs.",
+    expert: "Two linked bricks, bigger numbers and one tray for both pyramids, with three spare stones.",
   },
   measure: {
     easy: "Three short puzzles with two jugs and the tap.",

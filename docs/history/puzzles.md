@@ -438,3 +438,11 @@ server on every deal of the new ones).
   level all but the last scale). Decided while building: a group confirms itself once all its scales are level with every
   weight it needs hung; Expert's last weight can't be hung, so the weight left on the tray is the choice; the clocks
   are 90 s on Easy and Normal and 120 s on Hard and Expert.
+- **Integer Pyramid, `depthRev` 4** (`pyramidPairs.ts`, `pyramidPairs.server.ts`, `src/puzzles/pyramidPairs.tsx`).
+  Two pairs in order, both pyramids of a pair always in view, one enlarged. A link is one empty brick in both, filled by
+  one stone out of its marked tray, spent and cleared once. Every pair has one joint answer reached without a guess;
+  from Normal at least one pyramid alone has more than one, and on Hard and Expert each pyramid settles a link the other
+  needs. The answer is the round's log (`stone:slot`, `stone`, `u`, `c`); a Check needs every brick filled and numbers
+  other than the last failed Check's. Broken sums are marked only after a failed Check, until a stone in them moves.
+  Finish 150 + 30 (by 75 s, Hard and Expert 90) + 20 less 5 a failed Check; unfinished 130 x right stones / all stones.
+  Skip went (the pairs are linked, so there is no jumping between boards).

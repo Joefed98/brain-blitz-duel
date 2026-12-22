@@ -12,13 +12,14 @@ import { joinTargetRounds, targetRoundPuzzle, targetRoundsOf, usesTargetRounds }
 import { exactMinTiles } from "../src/lib/duel/standard/number.server";
 import { KITS } from "./puzzle-fairness/kits";
 import { npEncodeRound, type NpPlacements } from "../src/lib/duel/numberPyramid";
+import { pyramidPairsDealt } from "../src/lib/duel/pyramidPairs";
 import { npPersonSolve } from "../src/lib/duel/numberPyramidLevels";
 import { NUMBER_PYRAMID_BANK } from "../src/lib/duel/numberPyramidBank.server";
 import { checkoutBustFreeOrder, checkoutOptions, checkoutValid, decodeCheckoutDarts, encodeCheckoutDarts, joinCheckoutRound } from "../src/lib/duel/checkout";
 import { checkoutPersonFinds } from "../src/lib/duel/checkout.server";
 import { checkoutBust } from "../src/lib/duel/numberOverhaul";
 import { checkoutWedgesDealt } from "../src/lib/duel/checkoutWedges";
-import { checkoutBoardEffort, checkoutWedgesPlay } from "./puzzle-fairness/kits-number";
+import { checkoutBoardEffort, checkoutWedgesPlay, pyramidPairsPlay } from "./puzzle-fairness/kits-number";
 import { thinkMs, type Play, type Rng, type Skill, type Step } from "./puzzle-fairness/kit";
 import { setNumberPlayer } from "./number-human";
 
@@ -222,6 +223,11 @@ function pyramidNormal(): number {
 }
 
 function pyramidPlayer(p: unknown, rng: Rng, skill: Skill): Play {
+  // depthRev 4: the kit's pair player, each stone at the same cost as here.
+  if (pyramidPairsDealt(p)) {
+    const norm = pyramidNormal();
+    return pyramidPairsPlay(p, rng, skill, (rows, cell, value, why, solution) => stoneCost(rows, cell, value, why === "sum" ? "sum" : "only-tile", solution) / norm);
+  }
   const puzzle = p as NumberPyramidPuzzleData;
   const norm = pyramidNormal();
   const steps: Step[] = [];

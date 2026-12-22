@@ -143,6 +143,7 @@ export const NUMBER_DEMO_GAMES = ["balance", "target", "equation", "numpyramid",
 export const NUMBER_DEMO_REV = 1;
 export const NUMBER_DEMO_MIN_STAMPS: Partial<Record<(typeof NUMBER_DEMO_GAMES)[number], { field: string; min: number }>> = {
   balance: { field: "balanceRev", min: 6 },
+  numpyramid: { field: "depthRev", min: 4 },
   numline: { field: "ballparkRev", min: 2 },
   target: { field: "exactParRev", min: 2 },
   equation: { field: "gapsRev", min: 2 },

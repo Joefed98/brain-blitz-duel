@@ -24,6 +24,7 @@ import { checkoutSection } from "./number-gameplay/checkout";
 import { eq, ok, tally } from "./number-gameplay/lib";
 import { numlineSection } from "./number-gameplay/numline";
 import { kakuroSection } from "./number-gameplay/kakuro";
+import { numpyramidSection } from "./number-gameplay/numpyramid";
 import { targetSection } from "./number-gameplay/target";
 
 const SECTIONS: Readonly<Record<string, () => void | Promise<void>>> = {
@@ -32,6 +33,7 @@ const SECTIONS: Readonly<Record<string, () => void | Promise<void>>> = {
   kakuro: kakuroSection,
   checkout: checkoutSection,
   balance: balanceSection,
+  numpyramid: numpyramidSection,
 };
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 /** --part=k/n: every n-th game from the k-th (CI's shards; the shared parts run in the first). */

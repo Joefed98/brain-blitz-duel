@@ -332,8 +332,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Counterweight (balance, balanceRev 6): 150 + speed 30 (60 s) + hangs 20 (par).
   ch("balance", "Perfectly balanced", "Balance all four scales in par hangs.", "C", "par", false, all(FIN, f("hangsUsed", "lte", "@parHangs"))),
   ch("balance", "Heavyweight", "Balance all four within 60 s.", "C", "speed", false, speed(35, 60)),
-  // Integer Pyramid (numpyramid): 150 + speed 40 (75 s) + clean pyramids 10.
-  ch("numpyramid", "Solid base", "Build all four pyramids clean.", "C", "clean", false, all(FIN, f("cleanPyramids", "gte", 4))),
+  // Integer Pyramid (numpyramid, depthRev 4): 150 + speed 30 (75 s) + clean Checks 20.
+  ch("numpyramid", "Solid base", "Build all four pyramids with no failed Check.", "C", "clean", false, all(FIN, f("cleanPyramids", "gte", 4))),
   // Changed with Joe's approval, 16 Nov 2026 (gentler Normal).
   ch("numpyramid", "Pharaoh", "Score 180 on Expert.", "E", "perfect", true, score(180)),
   // Brimful (measure): 150 + speed 35 (60 s) + pours 15 (par).
