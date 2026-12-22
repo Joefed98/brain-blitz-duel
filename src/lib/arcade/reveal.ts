@@ -9,7 +9,7 @@ import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
 import { SV_MARK, SV_SHARDS_FULL, SV_SHIELDS } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
-import { whackDepthScore, whackOcText, type WhackState } from "./whack";
+import { WHACK_AGREED, whackAgreedScore, whackDepthScore, whackOcText, type WhackState } from "./whack";
 import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
@@ -59,6 +59,14 @@ function whackDepthLine(run: Run): string[] {
   if (!state?.dp) return [];
   const d = whackDepthScore(state);
   return [`Combo +${d.combo} (best run ${state.dp.best}) · diamonds +${d.diamonds} (${state.dp.hits} of ${state.dp.at.length})`];
+}
+
+/** whackRev 8 (the agreed gameplay): the two parts. */
+function whackAgreedLine(run: Run): string[] {
+  const state = run["state"] as WhackState | undefined;
+  if (!state?.ag) return [];
+  const d = whackAgreedScore(state);
+  return [`Hits ${d.hits} of ${WHACK_AGREED.hits} · quick hits ${d.quick} of ${WHACK_AGREED.quick}`];
 }
 
 /** Depth to 200, Pull! clayRev 9: the doubles and streak line. */
@@ -1031,7 +1039,7 @@ const BUILDERS: Record<string, Builder> = {
       n(r, "wrong") > 0 ? `−${3 * n(r, "wrong")} wrong` : "",
       n(r, "bombs") > 0 ? `−${5 * n(r, "bombs")} hedgehogs` : "",
       n(r, "empty") > 0 ? `−${3 * n(r, "empty")} empty` : "",
-      b(r, "perfect") ? "+15 all targets" : "",
+      b(r, "perfect") && !(r["state"] as WhackState | undefined)?.ag ? "+15 all targets" : "",
     ].filter(Boolean);
     return {
       axis: { value: n(r, "hits"), max: n(r, "totalTargets"), label: "Hits" },
@@ -1040,6 +1048,7 @@ const BUILDERS: Record<string, Builder> = {
         ...(penalties.length ? [mapped ? `Total ${penalties.join(" · ")}` : penalties.join(" · ")] : []),
         // whackRev 3 (depth to 200): the features' points past the hits' 150.
         ...whackDepthLine(r),
+        ...whackAgreedLine(r),
       ],
       tiles: [
         { label: "Wrong colour", value: String(n(r, "wrong")) },
@@ -1086,15 +1095,6 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   tendrop: (r, s) => {
-    const done = n(r, "cleared") >= 10;
-    return {
-      axis: { value: n(r, "cleared"), max: 10, label: "Targets" },
-      lines: [`${n(r, "cleared")} / 10 targets → ${s}`],
-      tiles: [
-        { label: "Targets", value: `${n(r, "cleared")} / 10` },
-        { label: "Resets", value: String(n(r, "resets")) },
-        // tenRev 4: tens made by the gold tile.
-        ...("goldTens" in (r as object) ? [{ label: "Gold tiles", value: String(n(r, "goldTens")) }] : []),
     // tenRev 9 (the agreed gameplay): the targets, then the two bonuses of a finish.
     const run = r as { actions?: number; state?: TenDropState };
     if (run.actions !== undefined && run.state) {
@@ -1114,6 +1114,15 @@ const BUILDERS: Record<string, Builder> = {
         outcome: all ? "finish" : "time",
       };
     }
+    const done = n(r, "cleared") >= 10;
+    return {
+      axis: { value: n(r, "cleared"), max: 10, label: "Targets" },
+      lines: [`${n(r, "cleared")} / 10 targets → ${s}`],
+      tiles: [
+        { label: "Targets", value: `${n(r, "cleared")} / 10` },
+        { label: "Resets", value: String(n(r, "resets")) },
+        // tenRev 4: tens made by the gold tile.
+        ...("goldTens" in (r as object) ? [{ label: "Gold tiles", value: String(n(r, "goldTens")) }] : []),
       ],
       outcome: done ? "finish" : "time",
     };

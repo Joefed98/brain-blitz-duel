@@ -39,8 +39,11 @@ import {
   WHACK_STATUS_UP,
   whackComboMultiplier,
   whackColsOf,
+  whackHolesOf,
   whackRowsOf,
+  WHACK_REV_AGREED,
   WHACK_REV_LAWN,
+  whackWarning,
 } from "@/lib/arcade/whack";
 import { encodeWhackRun, replayWhackRun, whackDepthDetail } from "@/lib/duel/whack";
 import { WHACK_TIME_MS, type WhackPuzzleData } from "@/lib/duel/types";
@@ -90,7 +93,15 @@ function Banner({ red, flash, small = false }: { red: boolean; flash: boolean; s
 }
 
 /** A hard hat for the lawn's banner (the gallery's). */
-function BannerHat({ colour }: { colour: string }) {
+function BannerHat({ colour, cone = false }: { colour: string; cone?: boolean }) {
+  // whackRev 8: the red hat is a pointed cone, a second cue beside its colour.
+  if (cone)
+    return (
+      <svg viewBox="0 0 30 30" aria-hidden="true">
+        <path d="M5 21 L15 5 L25 21 Z" fill={colour} />
+        <rect x="1" y="20" width="28" height="4" fill={colour} />
+      </svg>
+    );
   return (
     <svg viewBox="0 0 30 30" aria-hidden="true">
       <path d="M4 21 Q4 7 15 7 Q26 7 26 21 Z" fill={colour} />
@@ -104,13 +115,13 @@ function BannerHat({ colour }: { colour: string }) {
  * whackRev 7's rule banner (the Speed redesign, Joe's gallery #718): pinned over the lawn at a fixed 48 px, a hard hat
  * either side; the flip turns it to the new colour and says "Now tap red" (or gold) while the sweep runs down the lawn.
  */
-function LawnBanner({ red, flash }: { red: boolean; flash: boolean }) {
+function LawnBanner({ red, flash, shapes = false }: { red: boolean; flash: boolean; shapes?: boolean }) {
   const colour = red ? "#FF5A6E" : "#F2C75C";
   return (
     <div data-bonk-banner="lawn" data-bonk-rule={red ? "red" : "gold"} className={`bonk-lawn-banner ${red ? "is-red" : "is-gold"}`} data-slam={flash ? "" : undefined} role="status">
-      <BannerHat colour={colour} />
+      <BannerHat colour={colour} cone={shapes && red} />
       <span>{flash ? (red ? "Now tap red" : "Now tap gold") : red ? "Tap red" : "Tap gold"}</span>
-      <BannerHat colour={colour} />
+      <BannerHat colour={colour} cone={shapes && red} />
     </div>
   );
 }
@@ -137,7 +148,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // D3's lawns (bonkLevel.cols): the board's burrows across and down, Normal's 4 by default.
   const lawnCols = whackLevelCols(data?.bonkLevel);
   // whackRev 7 (the Speed redesign): the dusk garden's portrait lawn, filling the arena down to the controls.
-  const lawn = data?.whackRev === WHACK_REV_LAWN;
+  const agreed = data?.whackRev === WHACK_REV_AGREED;
+  const lawn = data?.whackRev === WHACK_REV_LAWN || agreed;
   const artGame = lawn ? whackLawnArtGame : whackArtGame;
 
   const wrap = useRef<HTMLDivElement | null>(null);
@@ -153,7 +165,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof whackCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
-  const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0 });
+  const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0, switchIn: 0 });
   // Stage 12 F2: the run's end (the sim's own end, or the room's lock) shows the hit tally on every run.
   const [runOver, setRunOver] = useState(false);
   useNoTouchScroll(wrap);
@@ -254,7 +266,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     let empty = state.current.empty;
     let sunk = 0;
     let flashUntil = 0;
-    let shown = { hits: -1, wrong: -1, next: -1, red: false, flash: false, combo: 1, diamonds: 0 };
+    let shown = { hits: -1, wrong: -1, next: -1, red: false, flash: false, combo: 1, diamonds: 0, switchIn: 0 };
     // whackRev 3: the combo's multiplier and the diamonds (rising, taken).
     let multiplier = 1;
     let diamondsUp = 0;
@@ -299,7 +311,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (state.current.hits > hits) {
         hits = state.current.hits;
         // A cartoon bonk, a step higher each right hit in a row (to the 8th).
-        if (!quiet.has("correct")) pitchedCue("whack.bonk", 1 + 0.06 * Math.min(8, Math.max(0, (state.current.dp?.combo ?? 1) - 1)));
+        if (!quiet.has("correct")) pitchedCue("whack.bonk", 1 + 0.06 * Math.min(8, Math.max(0, (state.current.dp?.combo ?? state.current.ag?.streak ?? 1) - 1)));
       }
       // A bomb tapped flashes its hole red (it was silent: wrong taps play their own sound).
       if (state.current.bombs > bombs) {
@@ -352,6 +364,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         flash: time < flashUntil,
         combo: multiplier,
         diamonds: diamondHits,
+        // whackRev 8: the seconds to the next hat colour, while it is announced.
+        switchIn: Math.max(0, Math.ceil((whackWarning(state.current) - state.current.tick) / 60)),
       };
       if (
         next.hits !== shown.hits ||
@@ -360,7 +374,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         next.red !== shown.red ||
         next.flash !== shown.flash ||
         next.combo !== shown.combo ||
-        next.diamonds !== shown.diamonds
+        next.diamonds !== shown.diamonds ||
+        next.switchIn !== shown.switchIn
       ) {
         shown = next;
         setHud(next);
@@ -417,14 +432,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       {lawn ? (
         <>
           <div data-bonk-figure="" className="bonk-lawn-figure">
-            <span data-bonk-combo={hud.combo} className={hud.combo > 1 ? "bonk-lawn-combo is-on" : "bonk-lawn-combo"}>Combo ×{hud.combo}</span>
-            <span data-bonk-diamonds="" className="bonk-lawn-diamonds">◆ {hud.diamonds}</span>
+            {agreed ? (
+              hud.switchIn > 0 && !runOver ? (
+                <span data-bonk-next={hud.red ? "gold" : "red"} role="status" className="bonk-lawn-combo is-on flex items-center gap-2">
+                  <span className="h-6 w-6"><BannerHat colour={hud.red ? "#F2C75C" : "#FF5A6E"} cone={!hud.red} /></span>
+                  {hud.red ? "Gold" : "Red"} next in {hud.switchIn}
+                </span>
+              ) : <span className="bonk-lawn-combo">{hud.hits} {hud.hits === 1 ? "hit" : "hits"}</span>
+            ) : (
+              <>
+                <span data-bonk-combo={hud.combo} className={hud.combo > 1 ? "bonk-lawn-combo is-on" : "bonk-lawn-combo"}>Combo ×{hud.combo}</span>
+                <span data-bonk-diamonds="" className="bonk-lawn-diamonds">◆ {hud.diamonds}</span>
+              </>
+            )}
           </div>
           {runOver ? (
             <div className={`bonk-lawn-banner ${whackGame.score(state.current) >= END_OF_RUN_FX_SCORE ? "is-gold" : "is-red"}`} role="status">
               {whackGame.score(state.current) >= END_OF_RUN_FX_SCORE ? "Crowned" : state.current.bombs ? "Ouch!" : "Time ran out"}
             </div>
-          ) : <LawnBanner red={hud.red} flash={hud.flash} />}
+          ) : <LawnBanner red={hud.red} flash={hud.flash} shapes={agreed} />}
           <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-lawn-slot">
             <div data-game-arena="board" className="flex min-h-0 flex-1">
               <div
@@ -524,15 +550,16 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   // The Speed overhaul (Joe, 15 Nov 2026; display only): the field as a map, each burrow its right hits (gold) and
   // its mistakes (a red badge), then the figures that explain the score.
   const s = result.state;
-  const hitsAt = Array.from({ length: 16 }, () => 0);
-  const wrongAt = Array.from({ length: 16 }, () => 0);
+  const burrows = Math.max(16, whackHolesOf(s));
+  const hitsAt = Array.from({ length: burrows }, () => 0);
+  const wrongAt = Array.from({ length: burrows }, () => 0);
   for (let i = 0; i < s.status.length; i++) {
     const hole = s.schedule.hole[i];
     if (hole === undefined) continue;
     if (s.status[i] === WHACK_STATUS_HIT) hitsAt[hole]! += 1;
     else if (s.status[i] === WHACK_STATUS_WRONG) wrongAt[hole]! += 1;
   }
-  const best = s.dp?.best ?? null;
+  const best = s.dp?.best ?? s.ag?.best ?? null;
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <RevealPanel title="Your field" testId="whack">
@@ -549,7 +576,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         testId="whack"
         items={[
           // Only what the stored breakdown above doesn't already say.
-          best !== null ? { id: "combo", label: "Best combo", value: best, tone: "gold" as const } : null,
+          best !== null ? { id: "combo", label: s.ag ? "Best run of hits" : "Best combo", value: best, tone: "gold" as const } : null,
           { id: "hedgehogs", label: "Hedgehogs", value: result.bombs, ...(result.bombs ? { tone: "warn" as const } : { tone: "good" as const }) },
         ]}
       />

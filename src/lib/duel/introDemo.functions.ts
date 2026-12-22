@@ -9,7 +9,7 @@ import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { INK_REV_RIBBON } from "@/lib/arcade/inkBridge";
 import { CLAY_REV_BARREL } from "@/lib/arcade/clayShoot";
-import { WHACK_REV_LAWN } from "@/lib/arcade/whack";
+import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
 import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_SMOOTH } from "@/lib/arcade/breaker";
@@ -325,7 +325,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
     if (p.type === "numhunt" && (p.layoutRev !== ASCEND_LAYOUT_REV || (p.ascendRev !== 1 && p.ascendRev !== 2))) return null;
     if (p.type === "chain" && (p.chainClockRev !== 1 || !chainDemoCompatible(p))) return null;
     if (p.type === "clayshoot" && p.clayRev !== CLAY_REV_BARREL) return null;
-    if (p.type === "whack" && p.whackRev !== WHACK_REV_LAWN) return null;
+    if (p.type === "whack" && p.whackRev !== WHACK_REV_AGREED) return null;
     if (p.type === "tendrop" && p.tenRev !== TEN_DROP_STREAM_REV) return null;
   }
   // Depth to 200 (25 Oct 2026): Matchmaker's pairRev 1 deals a gold pair and shows the streak; an older demo has

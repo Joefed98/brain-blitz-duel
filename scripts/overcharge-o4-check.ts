@@ -45,6 +45,7 @@ import { acceptIntroDemo, type IntroDemoRow } from "../src/lib/duel/introDemo.fu
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_STAMPS } from "../src/lib/duel/practiceStamps.data";
 import { withSeededRandom } from "../src/lib/duel/random";
+import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { bot as mahjongBot } from "./arcade-skill-bands/bots/mahjong";
 import { bot as tripeaksBot } from "./arcade-skill-bands/bots/tripeaks";
@@ -60,6 +61,8 @@ function ok(cond: unknown, label: string): void {
   checks++;
   if (!cond) failures.push(label);
 }
+// This check proves clayRev 12 and whackRev 6: the Speed games' agreed stamps (22 Dec 2026) have their own checks.
+pinSpeedPreAgreed(true);
 const LEVELS = ["normal", "easy", "hard", "expert"] as const;
 const SKILL_NAMES = ["weak", "good", "elite"] as const;
 

@@ -264,8 +264,8 @@ marbles, Lost no marbles) went with the marble run.
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Hedgehog friendly | Bonk 30 or more without a wrong hat or a hedgehog. | Classic | Clean | `hits` ≥ 30, `wrong` = 0, `bombs` = 0 |  | `whack.hedgehog-friendly` |
-| Diamond geezer | Bonk every diamond. | Classic | Full set | `depth.diamondHits` ≥ `depth.diamondTotal`, `depth.diamondTotal` ≥ 1 |  | `whack.diamond-geezer` |
-| Combo king | Bonk 46 in a row, each within 400 ms of rising. | Classic | Combo | `depth.combo` ≥ 44 | ● | `whack.combo-king` |
+| Diamond geezer | Bonk every gopher that wears the banner’s hat. | Classic | Full set | `hits` ≥ `totalTargets`, `totalTargets` ≥ 1 |  | `whack.diamond-geezer` |
+| Combo king | Bonk 60 or more without one mistake. | Classic | Combo | `hits` ≥ 60, `wrong` = 0, `bombs` = 0, `empty` = 0 | ● | `whack.combo-king` |
 
 #### Pull! (`clayshoot`)
 

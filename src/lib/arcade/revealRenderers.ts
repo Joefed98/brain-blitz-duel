@@ -493,7 +493,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     drawFinal: (ctx, puzzle, answer) => {
       if (puzzle.type !== "whack") return null;
       const { state } = replayWhackRun(puzzle.seed, answer, puzzle.whackRev, puzzle.bonkLevel);
-      const art = puzzle.whackRev === WHACK_REV_LAWN ? whackLawnArtGame : whackGame;
+      const art = (puzzle.whackRev ?? 0) >= WHACK_REV_LAWN ? whackLawnArtGame : whackGame;
       art.draw(ctx, state, { width: 390, height: 560 });
       return null;
     },

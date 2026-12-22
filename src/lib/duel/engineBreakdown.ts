@@ -12,6 +12,7 @@ import { bandMapTotal } from "@/lib/arcade/scoreBands";
 import { CLAY_CONFIG, CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_FREE_EMPTY_SHOTS, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS, clayScore } from "@/lib/arcade/clayShoot";
 import { CLASH_STD_FINISH, CLASH_STD_GOLD, CLASH_STD_SHARE, CLASH_STD_SPEED, CLASH_STD_STREAK, CLASH_STD_UNFINISHED_TOP } from "@/lib/arcade/colourClash";
 import {
+  WHACK_AGREED,
   WHACK_BANDS_MAP,
   WHACK_BOMB_PENALTY,
   WHACK_COMBO_POINTS,
@@ -51,6 +52,17 @@ function whackRows(extra: Extra): Rows | null {
   const wrong = num(extra?.["wrong"]) ?? 0;
   const bombs = num(extra?.["bombs"]) ?? 0;
   const empty = num(extra?.["empty"]) ?? 0;
+  // whackRev 8 (the agreed gameplay): the two parts, then each mistake at its own price.
+  const agreed = extra?.["agreed"] as { hits?: number; quick?: number } | undefined;
+  if (hits !== null && total && agreed && num(agreed.hits) !== null && num(agreed.quick) !== null) {
+    return rows(
+      [part("Hits", `${hits} of ${total}`, agreed.hits!, WHACK_AGREED.hits), agreed.hits!],
+      [part("Quick hits", "from the moment each target could be hit", agreed.quick!, WHACK_AGREED.quick), agreed.quick!],
+      wrong > 0 ? [cost("Wrong hats", plural(wrong, "tap", "taps"), wrong * WHACK_WRONG_PENALTY), -wrong * WHACK_WRONG_PENALTY] : null,
+      bombs > 0 ? [cost("Hedgehogs", plural(bombs, "hit", "hits"), bombs * WHACK_BOMB_PENALTY), -bombs * WHACK_BOMB_PENALTY] : null,
+      empty > 0 ? [cost("Empty taps", plural(empty, "tap", "taps"), empty * WHACK_EMPTY_PENALTY), -empty * WHACK_EMPTY_PENALTY] : null,
+    );
+  }
   const depth = extra?.["depth"] as { base?: number; combo?: number; diamonds?: number; comboBest?: number; diamondHits?: number; diamondTotal?: number; ocExtra?: number } | undefined;
   if (hits === null || !total || !depth || num(depth.base) === null) return null;
   // whackRev 6 (Overcharge): the targets bonked in the window count once more (capped at all of them).

@@ -66,7 +66,7 @@ import { withPuzzleScoreRev } from "./puzzleScoreRev";
 import { WORDHUNT_DEPTH_BASE_MAX, WORDHUNT_DEPTH_BONUS_MAX, WORDHUNT_V4_BASE_CURVE, WORDHUNT_V4_BONUS_CURVE } from "./wordHunt";
 import { bangOnDepthHelp, flashDepthHelp } from "./depth/speedTexts";
 import { BAND_GOOD_POINTS, bandMapTotal, bandOpen, bandPoints, bandTop, bandUnitsFor } from "@/lib/arcade/scoreBands";
-import { WHACK_BANDS_MAP, WHACK_COMBO_POINTS, WHACK_DIAMOND_POINTS, WHACK_DIAMONDS, WHACK_QUICK_ZERO_TICKS } from "@/lib/arcade/whack";
+import { WHACK_BANDS_MAP, WHACK_COMBO_POINTS, WHACK_DIAMOND_POINTS, WHACK_DIAMONDS, WHACK_QUICK_ZERO_TICKS, WHACK_AGREED } from "@/lib/arcade/whack";
 import { CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS } from "@/lib/arcade/clayShoot";
 import { WORDFALL_BANDS_MAP } from "@/lib/arcade/wordfall";
 
@@ -2177,7 +2177,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Gophers pop up briefly", detail: "– the window shrinks as the run goes on.", helpOnly: true },
         { action: "Hedgehogs cost 5;", detail: "a wrong-colour hat or an empty burrow costs 3.", helpOnly: true },
         // whackRev 6 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every right hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+        ...(speedPreAgreedPinned()
+          ? [{ action: "Overcharge:", detail: "once a run, for 8 seconds, every right hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true }]
+          : [
+              // whackRev 8 (the agreed gameplay, 22 Dec 2026).
+              { action: "A gopher can stay up", detail: "as the colour changes. Your tap is judged by the banner at that moment, so wait for the change if its hat is next.", helpOnly: true },
+              { action: "Two hats:", detail: "gold is a round hard hat, red a pointed cone.", helpOnly: true },
+            ]),
         // The Speed redesign (14 Dec 2026, whackRev 7): the portrait lawns, Normal 3 by 4.
         speedPreRedesignPinned()
           ? { action: "Levels:", detail: "Easy a 3 by 3 lawn, two up at once, up longer; Hard a 5 by 5 lawn, 5 to 7 rule flips, more hedgehogs; Expert a 6 by 6 lawn, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true }
@@ -2186,15 +2192,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           ? [
         { action: "Combo and diamonds:", detail: "right hits in a row multiply; tap the rare diamond fast." },
         { action: "The gold combo", detail: "grows ×2 from the 6th right hit in a row, ×3 from the 11th, ×4 from the 16th; a wrong hat, a hedgehog or an empty burrow ends it (a gopher left to sink does not).", helpOnly: true },
+            ]
+          : []),
       ],
       score: speedPreAgreedPinned() ? scoreList([
         // D3's whackRev 5 (d3Normal.ts): nearly all the targets count as all and the wider quick window; the pinned
         // whackRev 4 keeps its words.
         { label: "Hits", how: bonkHitsText(), max: 150 },
         { label: "Combo", how: bonkComboText(Math.round((WHACK_QUICK_ZERO_TICKS * 1000) / 60)), max: WHACK_COMBO_POINTS },
-            ]
-          : []),
         { label: "Diamonds", how: `${WHACK_DIAMOND_POINTS} for each of the ${WHACK_DIAMONDS} diamonds`, max: WHACK_DIAMOND_POINTS * WHACK_DIAMONDS },
+      ], { penalties: ["Each wrong hat or empty tap costs 3 and each hedgehog 5"], total: "{max}" as unknown as number }) : scoreList([
+        { label: "Hits", how: "more for every target hit; nearly all of them earns all of it", max: WHACK_AGREED.hits },
+        { label: "Quick hits", how: `hit each target within ${WHACK_AGREED.quickFullTicks / 60} s of the moment you can (nothing after ${WHACK_AGREED.quickZeroTicks / 60} s); a missed target earns none`, max: WHACK_AGREED.quick },
       ], { penalties: ["Each wrong hat or empty tap costs 3 and each hedgehog 5"], total: "{max}" as unknown as number }),
     },
     wavefront: {

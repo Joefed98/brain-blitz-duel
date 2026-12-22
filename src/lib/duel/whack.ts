@@ -6,6 +6,7 @@
 
 import {
   whackCheckpoint,
+  whackAgreedScore,
   whackDepthScore,
   whackGameFor,
   type WhackLevel,
@@ -163,6 +164,12 @@ export function replayWhackRun(seed: number, raw: string, rev?: number | null, l
 }
 
 export { WHACK_RUN_TICKS };
+
+/** whackRev 8: the score's parts, stored on the round (`extra.agreed`) for the reveal. */
+export function whackAgreedDetail(state: WhackState) {
+  const parts = whackAgreedScore(state);
+  return { hits: parts.hits, quick: parts.quick, bestRun: state.ag?.best ?? 0 };
+}
 
 /** whackRev 3: the score's parts and the features' counts, stored on the round (`extra.depth`) for the reveal. */
 export function whackDepthDetail(state: WhackState) {

@@ -499,7 +499,8 @@ function whackDrive(p: PuzzleData, pick: Pick<WhackState> | null): Driven<WhackS
   // revision plays the same board.
   // Changed with Joe's approval, 22 Nov 2026 (D3): whackRev 5 (the wider quick window) plays its own game too.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): the kit plays whackRev 6 (whackRev 5 with one Overcharge window) on its own game too.
-  return drive(whackGameFor(p.type === "whack" && (p.whackRev === 3 || p.whackRev === 4 || p.whackRev === 5 || p.whackRev === 6) ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined), p.type === "whack" ? p.seed : 1, "whack", whackCheckpoint, WHACK_CHECKPOINT_INTERVAL, encodeWhackRun, pick);
+  // whackRev 8 (the agreed gameplay, 22 Dec 2026) plays its own game as well: its lawn, its switches.
+  return drive(whackGameFor(p.type === "whack" && (p.whackRev === 3 || p.whackRev === 4 || p.whackRev === 5 || p.whackRev === 6 || p.whackRev === 8) ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined), p.type === "whack" ? p.seed : 1, "whack", whackCheckpoint, WHACK_CHECKPOINT_INTERVAL, encodeWhackRun, pick);
 }
 const whackTap = (hole: number): Ev => ({ k: WHACK_INPUT_TAP, a: hole, b: 0, c: 0 });
 
@@ -543,7 +544,9 @@ const whackKit: PuzzleKit = {
       for (let i = 0; i < s.next; i++) {
         if (s.status[i] !== WHACK_STATUS_UP || seen.has(i)) continue;
         seen.add(i);
-        const rule = whackRule(sch.flips, sch.at[i]!);
+        // whackRev 8: a gopher in the announced colour is left until its switch, then tapped like one that has just risen.
+        const waits = sch.from && sch.from[i]! > sch.at[i]! ? sch.from[i]! - sch.at[i]! : 0;
+        const rule = whackRule(sch.flips, sch.at[i]! + waits);
         const lastFlip = Math.max(-1e9, ...sch.flips.filter((f) => f <= sch.at[i]!));
         // Just after a flip the old rule still pulls (often for weaker players, rarely for the best).
         const stale = sch.at[i]! - lastFlip < ticks(skill.reactionMs * 2.5) && rng.chance(Math.min(0.6, 3 * skill.err));
@@ -551,9 +554,9 @@ const whackKit: PuzzleKit = {
         let tap = sch.kind[i] === believed;
         if (rng.chance(skill.err)) tap = !tap; // a slip: taps the wrong colour / a bomb, or freezes on a target
         if (!tap) continue;
-        const when = Math.max(t + ticks(react(rng, skill) + Math.max(40, rng.normal(100, 30)) * skill.pace), fingerFree + ticks(Math.max(90, rng.normal(140, 30)) * skill.pace));
+        const when = Math.max(t + waits + ticks(react(rng, skill) + Math.max(40, rng.normal(100, 30)) * skill.pace), fingerFree + ticks(Math.max(90, rng.normal(140, 30)) * skill.pace));
         // Too late: the ball is gone before the finger lands; usually the player still taps (an empty-hole tap).
-        if (when >= sch.at[i]! + sch.life[i]! && !rng.chance(0.6)) continue;
+        if (when >= (sch.to?.[i] || sch.at[i]! + sch.life[i]!) && !rng.chance(0.6)) continue;
         fingerFree = sched.at(when, whackTap(sch.hole[i]!));
       }
       // whackRev 3: a diamond is always worth a tap; it is quick, so slower players often arrive too late.

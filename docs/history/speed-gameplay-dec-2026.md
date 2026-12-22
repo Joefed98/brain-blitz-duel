@@ -41,3 +41,12 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   (`TD_INPUT_CLEAR`). ÷3 is Expert's alone. The deal keeps a seed only when a player who sees the board and the next three
   tiles (1.5 s to read a target, 0.6 s a tap) finishes 5 s inside full speed; that route's tiles are the par, stored with
   the stages. tendrop-agreed-check (200 on every deal, tenRev 8 against `scripts/fixtures/tendrop-rev8-legacy.json`).
+- **Bonk `whackRev 8`** (`WHACK_AGREED`, `buildAgreedSchedule`, `stepAgreed`, `whackAgreedScore` in
+  `src/lib/arcade/whack.ts`; the deal `src/lib/duel/whackDeal.server.ts`): no diamonds, combo points or Overcharge. The
+  next hat colour is counted down for 2 s; from Normal up a gopher can stay up across the switch and is judged by the
+  banner at the tap (each pop stores the ticks it can be hit on, 0.6 s at the least). Tapped early, it costs 3 and stays
+  up; a second tap within 0.2 s is the same tap. 180 for hits (97 % of the targets, 98 % on Hard and Expert, is all of
+  them) + 20 for quickness from the moment a target can be hit (full to 0.4 s, none from 0.6 s, 70 % of every target's
+  fills it, a missed one adds none), less 3, 3 and 5. The red hat is a pointed cone. A seed is dealt only when a player
+  at 0.33 s to react and 0.2 s between taps scores 200. whack-agreed-check (whackRev 0 to 7 against
+  `scripts/fixtures/whack-rev7-legacy.json`).

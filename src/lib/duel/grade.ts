@@ -86,7 +86,7 @@ import { decodeSliceRun, replaySliceRun } from "./slice";
 import { decodeBubbleRun, replayBubbleRun } from "./bubble";
 import { decodeBeatRun, replayBeatRun } from "./beat";
 import { beatAccuracy, beatFeatureCounts } from "@/lib/arcade/beat";
-import { decodeWhackRun, replayWhackRun, whackDepthDetail } from "./whack";
+import { decodeWhackRun, replayWhackRun, whackAgreedDetail, whackDepthDetail } from "./whack";
 import { decodeTenDropRun, replayTenDropRun, tenStagesOf } from "./tenDrop";
 import { tdTargetsOf } from "@/lib/arcade/tenDrop";
 import { decodeWordfallRun, replayWordfallRun } from "./wordfall";
@@ -2741,6 +2741,7 @@ function gradeUnderRev(
         claimedScore: decodeWhackRun(answer).claimedScore,
         // whackRev 3 (depth to 200): the base, the gold combo and the diamonds, stored for the reveal.
         ...(run.state.dp ? { depth: whackDepthDetail(run.state) } : {}),
+        ...(run.state.ag ? { agreed: whackAgreedDetail(run.state) } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -2772,11 +2773,11 @@ function gradeUnderRev(
         claimedScore: decodeTenDropRun(answer).claimedScore,
         // tenRev 4: tens made by the gold tile (absent on older revisions).
         ...(run.goldTens !== undefined ? { goldTens: run.goldTens } : {}),
-        ...(run.reason ? { reason: run.reason } : {}),
         // tenRev 9: the actions, their par and the two bonus parts.
         ...(run.actions !== undefined
           ? { targets: tdTargetsOf(run.state), actions: run.actions, clears: run.clears, parTiles: run.parTiles, speedPoints: run.speedPoints, efficiencyPoints: run.efficiencyPoints }
           : {}),
+        ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
     }

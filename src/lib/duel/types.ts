@@ -2847,7 +2847,7 @@ export interface WhackPuzzleData {
   type: "whack";
   /** Draws the whole pop schedule — identical for everyone. */
   seed: number;
-  /** Scoring targets (18 Oct 2026): 1 = the score lifted through WHACK_TARGET_LIFT; 2 score bands; 3 depth to 200 (the gold combo and diamonds); absent = the original score. */
+  /** Scoring targets (18 Oct 2026): 1 = the score lifted through WHACK_TARGET_LIFT; 2 score bands; 3 depth to 200 (the gold combo and diamonds); 8 the agreed gameplay (22 Dec 2026, WHACK_AGREED: hits 180 and quickness 20); absent = the original score. */
   whackRev?: number;
   /** The Speed overhaul's levels (15 Nov 2026): the level's schedule (whack.ts WhackLevel); absent = today's schedule. */
   bonkLevel?: { lifeStart: number; lifeEnd: number; maxUp: number; flips: [number, number]; hedgehogPct: number; gapPct?: number };
