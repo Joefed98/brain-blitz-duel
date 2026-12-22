@@ -1633,6 +1633,9 @@ const GAMES: Game[] = [
   // Apex racingRev 6 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal and Expert on their dealt seeds.
   { key: "racing/v6", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(6), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 6), seedFor: (n: number) => RACING_DEAL_V4[n % RACING_DEAL_V4.length]! },
   { key: "racing/v6-expert", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(6, RACING_V6_EXPERT), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 6, RACING_V6_EXPERT), seedFor: (n: number) => RACING_DEAL_V5_EXPERT[n % RACING_DEAL_V5_EXPERT.length]! },
+  // Slipstream slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal, then Expert.
+  { key: "slipstream/v2", game: slipstreamGameFor("normal", 2), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "normal", 2) },
+  { key: "slipstream/v2-expert", game: slipstreamGameFor("expert", 2), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "expert", 2) },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

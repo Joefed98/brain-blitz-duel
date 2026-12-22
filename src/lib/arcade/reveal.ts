@@ -160,8 +160,9 @@ const BUILDERS: Record<string, Builder> = {
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
   // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles.
   downhill: sportsBuilder("Gate points", (r) => b(r, "finished")),
-  // Slipstream (Dec 2026): rivals beaten on the axis, slipstream, slingshots and speed as tiles.
-  slipstream: sportsBuilder("Rival points", (r) => b(r, "finished")),
+  // Slipstream (Dec 2026): slipstreamRev 2 the race on the axis, its finish time as a tile; slipstreamRev 1 rivals beaten
+  // on the axis, slipstream, slingshots and speed as tiles.
+  slipstream: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 1 ? "Rival points" : "Distance points", (q) => b(q, "finished"))(r, s),
   // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.
   puckrush: sportsBuilder("Goal points", (r) => b(r, "finished")),
   // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.

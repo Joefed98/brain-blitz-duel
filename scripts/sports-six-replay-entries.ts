@@ -47,6 +47,17 @@ const RUNS: Partial<Record<PuzzleType, { stamp: string; rev: number; run: () => 
       return { over: { seed }, raw: racingSubmission(seed, oracleRun(seed, 6), 6) };
     },
   },
+  slipstream: {
+    stamp: "slipstreamRev",
+    rev: 2,
+    run: async () => {
+      const { planOf, readWitness } = await import("./slipstream-witness-v2");
+      const { slipstreamEncodeAndReplay, slipstreamRideEvents } = await import("./slipstream-oracle");
+      const row = readWitness().normal[0]!;
+      const seed = row[0]!;
+      return { over: { seed }, raw: slipstreamEncodeAndReplay(seed, slipstreamRideEvents(seed, planOf(row), "normal", 2).events, "normal", 2).raw };
+    },
+  },
   puckrush: {
     stamp: "puckRev",
     rev: 2,

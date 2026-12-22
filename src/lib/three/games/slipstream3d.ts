@@ -15,7 +15,7 @@
  */
 import { Points, ShaderMaterial, type Object3D } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { rivalAt, SLIPSTREAM_REV, slipstreamPlace, SS_DIST, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, type SlipstreamState } from "@/lib/arcade/slipstream";
+import { rivalAt, SLIPSTREAM_REV, SLIPSTREAM_REV_2, slipstreamPlace, SS_DIST, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { repaintBeyondFrom, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamBeyondRect } from "@/lib/arcade/slipstream.renderer";
 import { drawSlipstreamHud, ordinal, slipstreamBellTick, slipstreamLeaderAt, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "@/lib/arcade/slipstreamHud.renderer";
 import { slipstreamRideE, trackE } from "@/lib/arcade/slipstreamView";
@@ -430,7 +430,7 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
 
 /** Slipstream was born with its 3D look: every rev-1 race has it. */
 export const threeView: ThreeViewModule<SlipstreamState> = {
-  supports: (state) => state.rev === SLIPSTREAM_REV,
+  supports: (state) => state.rev === SLIPSTREAM_REV || state.rev === SLIPSTREAM_REV_2,
   preload: () =>
     loadProps(SLIPSTREAM_3D_URL).then(
       () => undefined,

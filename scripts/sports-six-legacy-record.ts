@@ -74,7 +74,7 @@ function kitOf(p: any): Kit {
     case "racing":
       return { game: racingGameFor(p.racingRev, p.racingLevel), checkpoint: racingCheckpoint, interval: RACING_CHECKPOINT_INTERVAL, encode: encodeRacingRun };
     default:
-      return { game: slipstreamGameFor(p.level), checkpoint: slipstreamCheckpoint, interval: SS_CHECKPOINT_INTERVAL, encode: encodeSlipstreamRun };
+      return { game: slipstreamGameFor(p.level, p.slipstreamRev), checkpoint: slipstreamCheckpoint, interval: SS_CHECKPOINT_INTERVAL, encode: encodeSlipstreamRun };
   }
 }
 function rng(seed: number): (n: number) => number {

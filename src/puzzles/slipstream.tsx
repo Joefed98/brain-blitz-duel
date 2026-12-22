@@ -1,5 +1,5 @@
 /**
- * Slipstream's stage, reveal and intro example (slipstreamRev 1, Sports, Dec 2026; docs/arcade-standard/slipstream.md).
+ * Slipstream's stage, reveal and intro example (slipstreamRev 1 and 2, Sports, Dec 2026; docs/arcade-standard/slipstream.md).
  *
  * The controls are all gestures (Joe's gallery #725, round 3; no buttons):
  *  - press and hold anywhere in the lower half to sprint (Sprint A): after SLIPSTREAM_HOLD_TICKS with no swipe the
@@ -21,7 +21,7 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
   rivalAt, slipstreamCheckpoint, slipstreamPlace, slipstreamSeconds, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_M, SS_RIVALS, SS_SWIPE_DOWN, SS_SWIPE_LEFT,
-  SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
+  SLIPSTREAM_REV_DEALT, SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
 } from "@/lib/arcade/slipstream";
 import { slipstreamSounds } from "@/lib/fx/gameSounds";
 import { ordinal, SLIPSTREAM_BG, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamAmbient, slipstreamArtGame, slipstreamPlayGame, slipstreamScene } from "@/lib/arcade/slipstream.renderer";
@@ -51,7 +51,7 @@ function introInput(state: SlipstreamState): ArcadeInputEvent | null {
 }
 
 function SlipstreamIntroExample() {
-  const game = useMemo(() => slipstreamArtGame(), []);
+  const game = useMemo(() => slipstreamArtGame(null, SLIPSTREAM_REV_DEALT), []);
   return (
     <ArtStill
       game={game}
@@ -60,7 +60,7 @@ function SlipstreamIntroExample() {
       seed={11}
       ticks={420}
       input={introInput}
-      caption="Sit in a rival's slipstream to save energy, then swing out and sprint past. Beat all five to the line."
+      caption="Sit in a rival's slipstream to save energy, then swing out and sprint past. Be first to the line."
     />
   );
 }
@@ -80,7 +80,7 @@ export const SLIPSTREAM_LOSS_HOLD_MS = 3000;
 function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = slipstreamDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => slipstreamPlayGame(level), [level]);
+  const game = useMemo(() => slipstreamPlayGame(level, data?.slipstreamRev), [level, data?.slipstreamRev]);
   const started = useRef(false);
   const tickNow = useRef(0);
   /** The finger: its recent points (world px, tick), whether it is a hold in the lower half, and whether it swiped. */
@@ -200,14 +200,14 @@ export const slipstreamPuzzleParts = {
   check: () => false,
   revealHeading: "Your race",
   instructions: {
-    goal: "Three laps against five rivals: beat them all to the line.",
+    goal: "Three laps in a pack of six: be the first over the line.",
     how: [
       { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
       { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
       { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
       { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to swoop: on the gold chevrons for a perfect swoop." },
     ],
-    score: "Rivals beaten: 20 for each of 5, up to 100. Slipstream: up to 40 for 20 seconds in one. Slingshots: 6 for each rival you pass straight out of their slipstream or a swoop, up to 30. Speed: up to 30 for beating the fastest rival's time. Total 200.",
+    score: "Race: up to 149 for how far you get, 150 for finishing. Finish time: up to 50 more, all of it for crossing before the fastest rival. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: SlipstreamIntroExample,
   Stage: SlipstreamStage,
@@ -223,5 +223,5 @@ export const slipstreamPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...slipstreamPuzzleParts,
   name: gameDisplayName("slipstream"),
-  generate: () => ({ type: "slipstream", seed: 1, slipstreamRev: 1 }) satisfies SlipstreamPuzzleData,
+  generate: () => ({ type: "slipstream", seed: 1, slipstreamRev: SLIPSTREAM_REV_DEALT }) satisfies SlipstreamPuzzleData,
 };

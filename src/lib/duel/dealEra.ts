@@ -279,6 +279,11 @@ export const DEAL_PINS = {
   /** sports.server.ts: Cue Ball poolRev 6, before poolRev 7 (the gallery's bigger ball, Joe's round-2 review, 19 Dec 2026). */
   poolPreBigBall: { texts: false },
   /**
+   * slipstream.server.ts: Slipstream slipstreamRev 1, before slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions:
+   * ranked by finish time, Normal's energy on Hard and Expert). Checks written for slipstreamRev 1 pin it.
+   */
+  slipstreamPreAgreed: { texts: true },
+  /**
    * sports.server.ts: Cue Ball poolRev 7, before poolRev 8 (22 Dec 2026, the agreed gameplay decisions: position by the next
    * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
    */

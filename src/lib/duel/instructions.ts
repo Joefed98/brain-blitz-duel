@@ -1850,8 +1850,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("downhill"),
     },
     // Slipstream (Sports, Dec 2026, slipstreamRev 1; docs/arcade-standard/slipstream.md): the wheel, the swoop, the cover
-    // and the sprint, all gestures (Joe's signed gallery, #725 round 3).
-    slipstream: {
+    // and the sprint, all gestures (Joe's signed gallery, #725 round 3). slipstreamRev 2 (22 Dec 2026, the agreed gameplay
+    // decisions); slipstreamRev 1's words stay for a check that pins `slipstreamPreAgreed`.
+    slipstream: !dealPinned("slipstreamPreAgreed") ? {
+      goal: "Three laps in a pack of six: be the first over the line.",
+      how: [
+        { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
+        { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
+        { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
+        { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to swoop: on the gold chevrons for a perfect swoop." },
+        { action: "The mark on your energy", detail: "is what a sprint held from here to the line would take. The bell rings for the last lap.", helpOnly: true },
+        { action: "Slingshots:", detail: "pull out of a rival's slipstream, or swoop, and pass him while the speed lasts. It scores nothing by itself: it gets you to the line sooner.", helpOnly: true },
+        { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
+        { action: "The same rivals", detail: "for everyone: they never react to you. The faster finish wins; anyone still out at 75 s is placed by how far they got.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's rivals are slower and your slipstream stronger; Hard's and Expert's attack more, kick from further out and leave a shorter window to cover. Hard and Expert start you with Normal's energy.", helpOnly: true },
+      ],
+      score: liveStdHelp("slipstream"),
+    } : {
       goal: "Three laps against five rivals: beat them all to the line.",
       how: [
         { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
@@ -3007,7 +3022,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   freekick: { goal: "Score ten free kicks past the keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Draw the shot from the ball, or pass and strike." },
   racing: { goal: "Drive two laps as fast as you can.", how: "Go when the lights go out." },
   downhill: { goal: "Ski through every gate, fast.", how: "Drag to lean; swipe down to push, hold still to tuck." },
-  slipstream: { goal: "Beat five rivals over three laps.", how: "Ride in a wheel; hold below to sprint, swipe to move." },
+  slipstream: { goal: "Be first over the line after three laps.", how: "Ride in a wheel; hold below to sprint, swipe to move." },
   goldrush: { goal: "Dig out gems and climb out with them.", how: "Hold the pad to dig; Prop and TNT are your tools." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },

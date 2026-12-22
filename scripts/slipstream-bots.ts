@@ -47,13 +47,15 @@ const SHAPES: Record<Exclude<SkillLevel, "perfect">, BotShape> = {
 };
 
 /** A bot's run: its event log (what a phone sends) and the final state. */
-export function slipstreamBotEvents(seed: number, level: Level | null, skill: SkillLevel, human: Human = new Human("slipstream", seed, skill)): { events: ArcadeInputEvent[]; state: SlipstreamState } {
-  if (skill === "perfect") return slipstreamOracleEvents(seed, level);
+export function slipstreamBotEvents(seed: number, level: Level | null, skill: SkillLevel, human: Human = new Human("slipstream", seed, skill), rev = 1, noDraft = false): { events: ArcadeInputEvent[]; state: SlipstreamState } {
+  if (skill === "perfect") return slipstreamOracleEvents(seed, level, undefined, rev);
   const shape = SHAPES[skill];
   const finalM = Math.round(shape.finalM[0] + human.u() * (shape.finalM[1] - shape.finalM[0]));
   const rider = slipstreamRider({ ...shape.plan, finalM });
-  const game = slipstreamGameFor(level);
+  const game = slipstreamGameFor(level, rev);
   let s = game.init(seed);
+  // For measuring only (slipstream-bands --nodraft): the same race with the slipstream saving and giving nothing.
+  if (noDraft) s = { ...s, lv: { ...s.lv, draftBonus: 0, regen: 0, draftCost: s.lv.sprintCost } };
   const events: ArcadeInputEvent[] = [];
   let nextThink = 1 + human.reactTicks();
   /** Decisions not yet on the buttons: [tick it lands, ride]. */

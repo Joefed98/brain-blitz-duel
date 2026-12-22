@@ -1472,3 +1472,7 @@ recorded on main before the first change. None of the six had the shared Overcha
   sector points. One push-to-pass a race on the pit straight, two seconds, ended by braking; a shorter, narrower lane on each
   circuit (Park cut, Dockside lane, Mountain tunnel); Hard and Expert's walls moved out so the lane can be driven. The seeds
   are racingRev 5's. Pin `racingPreAgreed`.
+- **Slipstream slipstreamRev 2**: the race 150 (0 to 149 by distance, 150 at the line) and the finish time 50, full for
+  crossing before the fastest rival; nothing for rivals beaten, drafting or technique. Hard and Expert start with Normal's
+  energy, which moved almost nothing (the pack refills the tank within 5 s); drafting still decides the race. The final sprint
+  estimate is on the energy bar. Same seeds, proved again. Pin `slipstreamPreAgreed`.

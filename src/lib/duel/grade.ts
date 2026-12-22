@@ -2302,10 +2302,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Slipstream (Sports, Dec 2026, slipstreamRev 1): the ride log replayed on the stored seed and level.
+    // Slipstream (Sports, Dec 2026): the ride log replayed on the stored seed, level and slipstreamRev.
     case "slipstream": {
       const replayStart = performance.now();
-      const run = replaySlipstreamRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replaySlipstreamRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.slipstreamRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.finished && run.beaten === run.rivals;
