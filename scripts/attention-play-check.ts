@@ -15,11 +15,12 @@ import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { dealAt, gradeAnswer, norm, type Fail } from "./attention-play/lib";
 import { checkBomb } from "./attention-play/bomb";
+import { checkGround } from "./attention-play/commonground";
 import { checkMaze } from "./attention-play/maze";
 import { checkPair } from "./attention-play/pairmatch";
 import { checkSpot } from "./attention-play/spotdiff";
 
-const SECTIONS: Partial<Record<PuzzleType, (fail: Fail) => string>> = { spotdiff: checkSpot, pairmatch: checkPair, maze: checkMaze, bomb: checkBomb };
+const SECTIONS: Partial<Record<PuzzleType, (fail: Fail) => string>> = { spotdiff: checkSpot, pairmatch: checkPair, maze: checkMaze, bomb: checkBomb, commonground: checkGround };
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const wanted = (type: string) => only.length === 0 || only.includes(type);

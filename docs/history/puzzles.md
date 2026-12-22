@@ -434,3 +434,11 @@ re-recorded). The same check proves each game's rules and 200 through the server
   3 s (the server refuses more failures than fit the clock). Dealt live, one order proved by enumeration, every clue
   needed. 150 + speed 30 + 20 less 5 a failed attempt. Unfinished: 130 × (best right start − failed attempts) ÷ steps.
   The older stamps' live check and instant loss are untouched.
+- **Common Ground `commonGroundRev` 2**: the goal (24 / 22 / 20 / 18 pairs, on 6 / 8 / 9 / 10 pictures a card) ends the
+  run, 60 s. Pictures are thrown anywhere on the card, sized over a stored range (never under 15 % of the card), turned
+  and sometimes mirrored; neighbours' centres stay 0.4 of the card's radius apart and a tap circle ends halfway to the
+  next picture. Expert orders the same deck so four or more pictures with nearly the same outline face each other
+  (`commonGroundLookalikes.data.ts`, measured in a browser by `scripts/common-ground-lookalikes.ts`, which also proves no
+  two are told apart by colour alone). 150 + speed 30 (full by 34 / 36 / 38 / 40 s) + 20 less 4 a wrong tap. Unfinished:
+  130 × (pairs − wrong taps) ÷ goal. The found picture stays outlined 0.3 s, the lock counts down, and the reveal shows
+  the slowest pair. Tapping every picture in turn reaches Easy's goal on about 3 deals in 10 (2 in 100 above it).

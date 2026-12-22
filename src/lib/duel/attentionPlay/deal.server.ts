@@ -6,6 +6,7 @@
 import type { Level } from "@/lib/levels/levels";
 import { PAIR_CLEAR_COLOURS } from "../attentionOverhaul";
 import { PAIR_REV_PREVIEW } from "../attentionRedesign";
+import { COMMON_GROUND_REV } from "../commonGround";
 import { dealPinned } from "../dealEra";
 import { SPOT_REV_PAINTED } from "../doubleTakePainted";
 import { dealPaintedSpot } from "../doubleTakePainted.server";
@@ -13,6 +14,7 @@ import { MAZE_REV_GATES } from "../mazeGates";
 import { shuffled } from "../random";
 import { PAIR_SHAPES_PLAY, type PairCard, type PairPuzzleData, type PuzzleData, type SpotPuzzleData } from "../types";
 import { dealBombPlay } from "./bombDefusal.server";
+import { dealCommonGroundPlay } from "./commonGround.server";
 import { SPOT_PLAY_LEVELS, SPOT_REV_PLAY } from "./doubleTake";
 import { dealMazePlay } from "./labyrinth.server";
 import { PAIR_PLAY_LEVELS, PAIR_REV_PLAY } from "./matchmaker";
@@ -43,5 +45,6 @@ export function dealAttentionPlay(puzzle: PuzzleData, level: Level = "normal"): 
   if (puzzle.type === "pairmatch" && puzzle.pairRev === PAIR_REV_PREVIEW) return dealPairPlay(puzzle, level);
   if (puzzle.type === "bomb" && puzzle.bombVersion === 3) return dealBombPlay(puzzle, level);
   if (puzzle.type === "maze" && puzzle.mazeRev === MAZE_REV_GATES) return dealMazePlay(puzzle, level);
+  if (puzzle.type === "commonground" && puzzle.commonGroundRev === COMMON_GROUND_REV) return dealCommonGroundPlay(puzzle, level);
   return puzzle;
 }

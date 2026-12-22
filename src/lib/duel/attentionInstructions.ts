@@ -2,6 +2,7 @@ import { BOMB_LEVELS } from "@/lib/levels/attentionLevels.data";
 import type { PuzzleInstructions } from "./instructions";
 import type { Level } from "@/lib/levels/levels";
 import { bombPlayHelp } from "./attentionPlay/bombDefusal";
+import { commonGroundPlayHelp } from "./attentionPlay/commonGround";
 import { spotPlayHelp } from "./attentionPlay/doubleTake";
 import { mazePlayHelp } from "./attentionPlay/labyrinth";
 import { pairPlayHelp } from "./attentionPlay/matchmaker";
@@ -19,6 +20,8 @@ export function attentionInstructions(type: PuzzleType, level: Level): PuzzleIns
       return spotPlayHelp(level, 200, false) as PuzzleInstructions;
     case "bomb":
       return bombPlayHelp(level, 200, false) as PuzzleInstructions;
+    case "commonground":
+      return commonGroundPlayHelp(level, 200, false) as PuzzleInstructions;
     default:
       return null;
   }

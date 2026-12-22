@@ -38,6 +38,7 @@ import { ATTENTION_LEVEL_HELP_D3 } from "./attentionLevels";
 import { cupsInstructions } from "./cupsText";
 import { attentionPlayDealt } from "./attentionPlay/pin";
 import { bombPlayHelp } from "./attentionPlay/bombDefusal";
+import { commonGroundPlayHelp } from "./attentionPlay/commonGround";
 import { spotPlayHelp } from "./attentionPlay/doubleTake";
 import { mazePlayHelp } from "./attentionPlay/labyrinth";
 import { pairPlayHelp } from "./attentionPlay/matchmaker";
@@ -1080,7 +1081,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: logicStandardHelp("nonogram"),
     },
     // Common Ground (17 Dec 2026): a count game, no finish (commonGround.ts scoreCommonGround).
-    commonground: {
+    commonground: attentionPlayDealt() ? (commonGroundPlayHelp("normal", TOTAL_MARK, true) as PuzzleInstructions) : {
       goal: "Find the one picture both cards share, as many times as you can.",
       how: [
         { action: "Tap the picture", detail: "that is on both cards, on either card." },

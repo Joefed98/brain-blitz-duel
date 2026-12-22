@@ -38,11 +38,16 @@ import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
 import { SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
 import { BOMB_PLAY_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
+import { COMMON_GROUND_PLAY_LEVELS } from "@/lib/duel/attentionPlay/commonGround";
 import { MAZE_PLAY_LEVELS } from "@/lib/duel/attentionPlay/labyrinth";
 import { PAIR_PLAY_LEVELS } from "@/lib/duel/attentionPlay/matchmaker";
 import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
+const groundSettings = (l: "easy" | "hard" | "expert") => {
+  const { order, goal, fullByS } = COMMON_GROUND_PLAY_LEVELS[l];
+  return { order, fullAt: goal, fullByS };
+};
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par by brute force (balltrack-logic-check); a single answer only is not claimed." } as const;
 import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
@@ -496,14 +501,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { size: 10, perLine: 2, timeMs: 120_000, fullByS: 90 }, oneSolution: { proof: "scripts/queens-check.ts" } },
     },
   },
-  // Common Ground (commonGround.ts COMMON_GROUND_LEVEL_RULES, 17 Dec 2026): pictures a card (the plane's order + 1),
-  // their size and spread, and the pairs for a full score; 60 s at every level. Normal is 8 a card, 22 pairs. Every
-  // pair shares exactly one picture (common-ground-check proves each plane).
+  // Common Ground (commonGroundRev 2, duel/attentionPlay/commonGround.ts): pictures a card (the deck's order + 1), the
+  // pairs that end the run and the full-speed time; 60 s at every level. Normal is 8 a card, 22 pairs, 36 s. Every pair
+  // shares exactly one picture (common-ground-check proves each plane, attention-play-check every deal).
   commonground: {
     levels: {
-      easy: { settings: { order: 5, fullAt: 24 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
-      hard: { settings: { order: 8, fullAt: 20 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
-      expert: { settings: { order: 9, fullAt: 18 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      easy: { settings: groundSettings("easy"), oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      hard: { settings: groundSettings("hard"), oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      expert: { settings: groundSettings("expert"), oneSolution: { proof: "scripts/common-ground-check.ts" } },
     },
   },
   // Round Trip (roundTrip.ts ROUND_TRIP_LEVEL_RULES, Dec 2026): towns, their closest spacing, the clock and Expert's river

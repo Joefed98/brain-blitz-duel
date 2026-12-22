@@ -1,5 +1,6 @@
 import { spotPlay } from "./attentionPlay/doubleTake";
 import { bombPlay } from "./attentionPlay/bombDefusal";
+import { commonGroundPlay } from "./attentionPlay/commonGround";
 import { pairPlay } from "./attentionPlay/matchmaker";
 import { floodPlayable } from "./flood";
 import { flowCellCount, flowGrid } from "./flow";
@@ -2006,11 +2007,11 @@ const gridSummary: SummaryBuilder = (result, puzzle) => {
 };
 
 /** Common Ground (17 Dec 2026): pairs cleared and wrong taps, the server's own counts. */
-const commonGroundSummary: SummaryBuilder = (result) => {
+const commonGroundSummary: SummaryBuilder = (result, puzzle) => {
   const pairs = Number(result.extra?.["pairs"] ?? 0);
   const wrong = Number(result.extra?.["wrong"] ?? 0);
   return {
-    summary: `${pairs} ${pairs === 1 ? "pair" : "pairs"}`,
+    summary: commonGroundPlay(puzzle) && !result.is_correct ? `${pairs} of ${Number(result.extra?.["goal"] ?? 0)} pairs` : `${pairs} ${pairs === 1 ? "pair" : "pairs"}`,
     detail: wrong ? [`${wrong} wrong ${wrong === 1 ? "tap" : "taps"}`] : [],
   };
 }
