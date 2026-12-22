@@ -400,3 +400,17 @@ one move; Undo and Reset are free; the round ends at the drop that clears the la
 to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
 touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
 par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.
+
+## The Word gameplay build (22 Dec 2026, `src/lib/duel/wordPlay/`)
+
+The agreed changes of `docs/gameplay/games/<type>.md` for the Word games, gameplay only. Each game moves up one stamp with
+its own rules, deal and grade (`wordPlay/<game>.ts` holds its rules, help text and Trial numbers; `<game>.server.ts` its
+deal and grade), on the shared split in `wordPlay/score.ts`: 150 for the finish, 30 for speed, 20 for the game's skill,
+unfinished 130 × the verified share. `stamps.ts` lists the stamps; the deal pin `preWordPlay` deals the ones before.
+`word-play-legacy-check` proves every older round (recorded on main 73e2e2bc before the build) deals pinned and grades as
+it did.
+
+- **Slider `wordSlideRev 8`**: no Undo; padlocks for the round (Easy no limit, Normal 2, Hard and Expert 1), Reset costs
+  one move and keeps moves and spent padlocks, last-row swaps with every other row a word (locked or not), Expert's two
+  pairs of linked columns. Boards from `sliderBank.server.ts` (`scripts/slider-play-bank.ts`), each with its exact par
+  proved under these rules (`scripts/slider-play-solver.ts`). Check: `slider-play-check`.

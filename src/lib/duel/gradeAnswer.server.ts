@@ -25,6 +25,8 @@ import { gradeTrioAnswer } from "./standard/trio.server";
 import { gradeWordThiefAnswer } from "./standard/wordThief.server";
 import { gradeRoundTrip } from "./roundTrip.server";
 import { gradeTrueColours } from "./trueColours.server";
+import { gradeWordPlay } from "./wordPlay/grade.server";
+import { usesWordPlay } from "./wordPlay/stamps";
 import type { PuzzleData } from "./types";
 
 /**
@@ -47,6 +49,8 @@ export function gradeAnswer(
   // True Colours (trueColoursRev 1, Dec 2026): its own grade end to end, a tap log replayed against the stored cards and
   // held to the receipt (trueColours.server.ts), on the puzzle standard's shape. No older path ever graded it.
   if (puzzle.type === "truecolours") return gradeTrueColours({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
+  // The Word gameplay build (22 Dec 2026, wordPlay/stamps.ts): its stamps grade end to end in their own module.
+  if (usesWordPlay(puzzle)) return gradeWordPlay({ puzzle, ...standardParts(puzzle, sent), msRemaining, receivedMsRemaining });
   // On a standard stamp the phone appends a draft timeline (standard/timeline.ts): graded and stored without it.
   const std = usesStandard(puzzle);
   // On a standard stamp the body is cut to the game's answer cap before any grader reads it (and the whole text

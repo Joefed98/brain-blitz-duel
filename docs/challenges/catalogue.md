@@ -356,8 +356,8 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Slick | Make all five words in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `wordslide.par` |
-| Slide rule | Make all five words within 33 s. | Classic | Speed | finish, `parts.speed` ≥ 35 (by 33 s) |  | `wordslide.speed` |
+| Slick | Make all five words in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `wordslide.par` |
+| Slide rule | Make all five words within 33 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 33 s) |  | `wordslide.speed` |
 
 #### Lookout (`wordsearch`)
 

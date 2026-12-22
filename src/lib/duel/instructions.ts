@@ -383,6 +383,8 @@ import { fillMax, liveRecord } from "./roundMax";
 import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
+import { SLIDER_PLAY_INSTRUCTIONS } from "./wordPlay/slider";
+import { wordPlayDealt } from "./wordPlay/stamps";
 import type { PuzzleType } from "./types";
 
 /** A skill pay curve in words (E3): "Skill points pay on a rising scale: 15 pay 6, 30 pay 35, …, and the full 50 needs 85." Repeated values are skipped. */
@@ -468,7 +470,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("balance"),
     },
-    wordslide: {
+    wordslide: wordPlayDealt("wordslide") ? SLIDER_PLAY_INSTRUCTIONS : {
       goal: "Slide rows and columns until every row is a word.",
       how: [
         { action: "Swipe a row or column;", detail: "letters wrap round." },

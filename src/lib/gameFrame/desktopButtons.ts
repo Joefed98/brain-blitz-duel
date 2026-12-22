@@ -100,7 +100,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   tilegrid: { mode: "keep", hints: [ENTER(/^done$/i)] },
   wordhunt: { mode: "keep", hints: [ENTER(/^submit$/i)] },
   wordsearch: { mode: "keep", hints: [ENTER(/^done$/i)] },
-  wordslide: { mode: "keep", hints: [Z, R] },
+  wordslide: { mode: "keep", hints: [R] },
   wordsmith: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
   // Word Thief (Dec 2026): as Nucleus, Clear / Done / Enter.
   wordthief: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },

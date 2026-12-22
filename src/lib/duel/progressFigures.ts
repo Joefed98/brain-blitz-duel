@@ -25,6 +25,8 @@ import { decodeBulbs } from "./lightUp";
 import { decodeTileMoves, replayTiles, tilesLayout } from "./tiles";
 import { isJumbledGradient, JUMBLED_MOVABLE, jumbledInPlace, jumbledProgress, replayGradientAnswer } from "./jumbled";
 import { decodeSwapwordFor, replaySwapword, swapwordPlaced } from "./swapword";
+import { decodeSliderActions, replaySlider } from "./wordPlay/slider";
+import { usesWordPlay } from "./wordPlay/stamps";
 import { decodeSlideTokens, markedRowWord, replayWordSlide, slideSwapsOn, wordSlideSize, wsRows, WS_MARKED_ROWS, WS_SIZE } from "./wordSlide";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { FLOW_PAIRS, type BlockPlacement, type PuzzleData } from "./types";
@@ -187,7 +189,7 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
       // wordSlideRev 7 (D1, level deals): the stored size; Normal's 5 otherwise.
       const size = wordSlideSize(puzzle);
       const rowCount = wsRows(size).length;
-      const end = replayWordSlide(puzzle.grid, decodeSlideTokens(answer, size), { swaps: slideSwapsOn(puzzle), ...(size !== WS_SIZE ? { size } : {}) }).grid;
+      const end = usesWordPlay(puzzle) ? replaySlider(puzzle, decodeSliderActions(answer, size)).grid : replayWordSlide(puzzle.grid, decodeSlideTokens(answer, size), { swaps: slideSwapsOn(puzzle), ...(size !== WS_SIZE ? { size } : {}) }).grid;
       const made = wordSlideMadeRows(puzzle.grid, end, validRows as number[], size);
       // wordSlideRev 5 (wordNov7.ts): the credit is the slides closer to the words, or the rows made into other real
       // words, whichever counts more.

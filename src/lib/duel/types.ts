@@ -2932,6 +2932,10 @@ export interface WordSlidePuzzleData {
    */
   parFullAt?: number;
   parZeroAt?: number;
+  /** wordSlideRev 8 (wordPlay/slider.ts): locks for the round (absent: no limit), Expert's linked column pairs, and the finish time that still earns all the speed points. */
+  padlocks?: number;
+  links?: [number, number][];
+  fullByMs?: number;
 }
 
 /* ================================ Balance =============================== */

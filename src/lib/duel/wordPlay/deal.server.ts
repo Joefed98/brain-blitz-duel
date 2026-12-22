@@ -1,0 +1,18 @@
+/**
+ * The Word gameplay build's deals (22 Dec 2026, stamps.ts): generatePuzzle asks here first for a Word game of the build,
+ * at any level, and gets its own board from the room's seed; null while a check pins an older era (or for any other game).
+ */
+import type { Level } from "@/lib/levels/levels";
+import type { GenerateContext } from "../generate.server";
+import type { PuzzleData, PuzzleType } from "../types";
+import { dealSliderPlay } from "./sliderDeal.server";
+import { wordPlayDealt } from "./stamps";
+
+export function dealWordPlay(type: PuzzleType, context: GenerateContext): PuzzleData | null {
+  if (!wordPlayDealt(type)) return null;
+  const level: Level = context.level ?? "normal";
+  switch (type) {
+    case "wordslide": return dealSliderPlay(level, context.bankSeed);
+    default: return null;
+  }
+}

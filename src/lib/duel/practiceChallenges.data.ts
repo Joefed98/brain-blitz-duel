@@ -297,9 +297,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Interlock (tilegrid): 150 + speed 20 (33 s) + big words 30.
   ch("tilegrid", "Locked in", "Place all 15 tiles.", "C", "finish", false, all(FIN)),
   ch("tilegrid", "Big words", "Finish with 5+ letter words scoring at least the solution’s.", "C", "maxout", false, all(FIN, f("bigWordPoints", "gte", 30))),
-  // Slider (wordslide): 150 + speed 35 (33 s) + moves 15 (par).
-  ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(15), "wordslide.par"),
-  ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(35, 33), "wordslide.speed"),
+  // Slider (wordslide), wordSlideRev 8: 150 + speed 30 (33 s) + moves 20 (par).
+  ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(20), "wordslide.par"),
+  ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(30, 33), "wordslide.speed"),
   // Lookout (wordsearch): 150 + speed 20 (40 s) + bonus word 30.
   ch("wordsearch", "Hidden gem", "Find the unlisted seventh word.", "C", "fullset", false, bonus(30)),
   ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(20, 40)),
