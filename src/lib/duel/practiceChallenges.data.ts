@@ -190,10 +190,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("unblock", "Clear road", "Clear the lot in par moves.", "C", "par", false, bonus(20), "unblock.par"),
   ch("unblock", "Rush hour", "Clear the lot within 40 s.", "C", "speed", false, speed(30, 40), "unblock.speed"),
   ch("unblock", "Green wave", "Score 200 on an Expert jam.", "E", "perfect", true, score(200)),
-  // Tessellate (blockparty): 150 + speed 40 (40 s) + clean drops 10 (blockRev 4, the Pattern overhaul: moving a
-  // placed piece is free, each drop where a piece won't fit costs a share; 10 needs no illegal drop).
-  ch("blockparty", "No second thoughts", "Fill the board without dropping a piece where it won’t fit.", "C", "clean", false, all(FIN, eff(10))),
-  ch("blockparty", "Snap fit", "Fill the board within 40 s.", "C", "speed", false, speed(40, 40)),
+  // Tessellate (blockparty): 150 + speed 30 (40 s) + clean fit 20 (blockRev 5, 22 Dec 2026: 5 less for each drop that
+  // makes a clash; moving a piece and a refused drop are free).
+  ch("blockparty", "No second thoughts", "Fill the board without dropping a piece where it won’t fit its neighbours.", "C", "clean", false, all(FIN, f("illegalDrops", "eq", 0))),
+  ch("blockparty", "Snap fit", "Fill the board within 40 s.", "C", "speed", false, speed(30, 40)),
   // Skid (iceslide): 150 + speed 30 (30 s) + slides 20 (par).
   ch("iceslide", "Ice cool", "Reach the exit in par slides.", "C", "par", false, all(FIN, f("slides", "lte", "@parSlides"))),
   ch("iceslide", "Black ice", "Score 200 on a Hard rink.", "H", "perfect", false, score(200)),

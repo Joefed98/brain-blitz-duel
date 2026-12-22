@@ -120,6 +120,8 @@ export const TOPSY_STD = { stars: 15 } as const;
 export const LASER_STD = { perGem: 20, earlyPerGem: 1.5, mirrors: 5, firstShot: 5 } as const;
 /** Lightbender on laserRev 5 (22 Dec 2026, trials): 30 for time, 20 for the fewest mirrors; the first-shot award is gone. */
 export const LASER_GLASS_STD = { speed: 30, mirrors: 20, perGem: 20, earlyPerGem: 1.5 } as const;
+/** Tessellate on blockRev 5 (22 Dec 2026, trials): 20 less 5 for each drop that makes a clash; unfinished, 100 for squares and 30 for joins. */
+export const BLOCK_JOIN_STD = { speed: 30, clean: 20, perClash: 5, covered: 100, joins: 30 } as const;
 /** Chroma Lines: no path redrawn, less this per redraw. */
 export const FLOW_STD = { clean: 10, perRedraw: 2.5 } as const;
 /** Chroma Lines on flowRev 5 (22 Dec 2026, trials): what each finished connection broken later costs, whatever broke it. */

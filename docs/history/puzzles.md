@@ -447,3 +447,9 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
   steered or shielded; Expert's beam must go back through the glass. Speed 30, mirrors 20 at par to 0 at twice par (the
   glass uncounted), no first-shot award. Unfinished: the best single safe shot fired. The last shot stays drawn; Undo is
   gone (changes were always free). Check: `scripts/lightbender-glass-check.ts`.
+- **Tessellate, `blockRev` 5** (`docs/gameplay/games/blockparty.md`): pieces carry studs and sockets that turn and flip with
+  them; the answer adds each piece's pose. Boards are the proved boards that can be tiled two or more ways by shape, with
+  joins cut so one arrangement is left (`scripts/blockparty-joins-bank.ts` → `blockJoinBank.server.ts`): Easy one pair,
+  Normal two, Hard a chain of three, Expert four pairs of two kinds. Speed 30; clean fit 20 less 5 for each drop that makes
+  a clash, read by the server from the round's drafts. Unfinished: 100 x squares + 30 x joins, clashing pieces out.
+  Clashes show before the piece is let go; Undo is gone (lifting is free). Check: `scripts/tessellate-joins-check.ts`.

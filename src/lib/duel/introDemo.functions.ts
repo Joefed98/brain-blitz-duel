@@ -287,6 +287,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Pattern overhaul (15 Nov 2026): Tessellate's blockRev 4 (its presentation already refuses older coordinate demos,
   // wordInput.ts); the stamp too, as the other overhaul games, so only a demo recorded on blockRev 4 plays.
   if (data.type === "blockparty" && demo?.puzzle.type === "blockparty" && (demo.puzzle.blockRev ?? 0) < 4) return null;
+  // blockRev 5 (22 Dec 2026): studs and sockets; an older demo has none.
+  if (data.type === "blockparty" && demo?.puzzle.type === "blockparty" && demo.puzzle.blockRev !== PATTERN_DEC22_STAMPS.blockparty.rev) return null;
   // The Pattern overhaul (15 Nov 2026): Gridlock's unblockRev 4 gives an undone slide back (a demo recorded before it
   // counts the Undo as a move) and Lightbender's laserRev 4 undoes turns and moves too, so only a demo recorded on each
   // new stamp plays; until a live one is saved, the bundled demo plays (bundledDemos/).

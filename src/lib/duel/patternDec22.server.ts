@@ -3,6 +3,7 @@
  * re-deal a finished puzzle (the others decide the stamp in their own generator). One line a game.
  */
 import type { GenerateContext } from "./generate.server";
+import { dealBlockJoins } from "./blockJoins.server";
 import { dealFlowLanes } from "./flowLevels.server";
 import { dealIceSlideSave } from "./iceSlideLevels.server";
 import { dealLaserGlass } from "./laserLevels.server";
@@ -17,6 +18,7 @@ export function dealPatternDec22(puzzle: PuzzleData, context: GenerateContext): 
   if (puzzle.type === "unblock" && puzzle.unblockRev === 5) return dealUnblockJoint(puzzle, level, seed);
   if (puzzle.type === "flow" && puzzle.flowRev === 4) return dealFlowLanes(puzzle, level, seed);
   if (puzzle.type === "laser" && puzzle.laserRev === 4) return dealLaserGlass(puzzle, level, seed);
+  if (puzzle.type === "blockparty" && puzzle.blockRev === 4) return dealBlockJoins(puzzle, level, seed);
   if (puzzle.type === "iceslide" && puzzle.slideRev === 5) return dealIceSlideSave(puzzle, level, seed);
   return puzzle;
 }

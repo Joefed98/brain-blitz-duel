@@ -1225,9 +1225,25 @@ export interface BlockPlacement {
   /** Index into the tray piece list. */
   piece: number;
   cells: number[];
+  /** blockRev 5: the piece's pose, quarter turns 0-3, +4 flipped over (its connectors turn with it). */
+  pose?: number;
+}
+
+/** blockRev 5: a stud or socket on one side of a piece's own square (its shape as named, unturned). blockJoins.ts. */
+export interface BlockConnector {
+  piece: number;
+  r: number;
+  c: number;
+  dr: number;
+  dc: number;
+  /** Which shape and colour (BLOCK_JOIN_KINDS). */
+  kind: number;
+  stud: boolean;
 }
 
 export interface BlockPartyPuzzleData {
+  /** blockRev 5: the studs and sockets, a stud and its socket next to each other in the list. */
+  connectors?: BlockConnector[];
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "blockparty";

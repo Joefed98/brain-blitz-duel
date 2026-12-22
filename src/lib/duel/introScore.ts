@@ -118,7 +118,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     iceslide: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.iceslide : parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.iceslide : PATTERN_STD_INTRO.iceslide,
     // Heave pushRev 4 (the Pattern redesign, patternDec14.ts): Undo costs a move, so par counts moves.
     push: prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
-    laser: PATTERN_STD_INTRO.laser,
+    laser: prePatternDec22Pinned() ? PATTERN_STD_INTRO.laser : PATTERN_DEC22_INTRO.laser,
     tower: logicStandardIntro("tower"),
     tubes: logicStandardIntro("tubes"),
     safe: logicStandardIntro("safe"),
@@ -128,7 +128,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     flood: logicStandardIntro("flood"),
     tiles: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.tiles : PATTERN_STD_INTRO.tiles,
     rings: !dealPinned("ringsPreGears") ? ringsGearIntro() : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
-    blockparty: blockPatternIntro(),
+    blockparty: prePatternDec22Pinned() ? blockPatternIntro() : PATTERN_DEC22_INTRO.blockparty,
     shikaku: logicStandardIntro("shikaku"),
     fences: gridStandardIntro("fences"),
     fillomino: gridStandardIntro("fillomino"),

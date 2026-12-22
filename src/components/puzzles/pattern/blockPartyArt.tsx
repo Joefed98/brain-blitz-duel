@@ -534,3 +534,38 @@ const LitPiece = memo(function LitPiece({ cells, piece, id, cell }: { cells: Pt[
     </g>
   );
 });
+
+/**
+ * Studs and sockets (blockRev 5, 22 Dec 2026), drawn plainly: a stud is a solid shape standing out over its edge, a
+ * socket the same shape cut into its own square, so a joined stud fills its socket. Each kind has its own shape and
+ * colour. `clashing`: the ones to ring in red.
+ */
+const JOIN_COLOURS = ["#FFFFFF", "#22E4FF", "#FF8A3D"] as const;
+export function JoinArt({ joins, rows, cols, clashing }: {
+  joins: readonly { id: number; r: number; c: number; dr: number; dc: number; kind: number; stud: boolean }[];
+  rows: number;
+  cols: number;
+  clashing?: ReadonlySet<number> | undefined;
+}) {
+  const shape = (kind: number, x: number, y: number, size: number, way: number) =>
+    kind === 0 ? <circle cx={x} cy={y} r={size} />
+      : kind === 1 ? <path d={`M${x - size} ${y - size}L${x + size * 1.1} ${y}L${x - size} ${y + size}Z`} transform={`rotate(${way} ${x} ${y})`} />
+      : <rect x={x - size * 0.9} y={y - size * 0.9} width={size * 1.8} height={size * 1.8} />;
+  return (
+    <svg className="pointer-events-none absolute inset-0 z-[2] h-full w-full overflow-visible" viewBox={`0 0 ${cols * U} ${rows * U}`} aria-hidden="true">
+      {[...joins].sort((a, b) => Number(a.stud) - Number(b.stud)).map((k) => {
+        const out = (k.stud ? 0.6 : 0.4) * U;
+        const x = (k.c + 0.5) * U + k.dc * out, y = (k.r + 0.5) * U + k.dr * out;
+        // A wedge points the way its stud points, on both halves.
+        const way = (Math.atan2(k.dr, k.dc) * 180) / Math.PI + (k.stud ? 0 : 180);
+        const colour = JOIN_COLOURS[k.kind] ?? JOIN_COLOURS[0];
+        return (
+          <g key={k.id} data-bp-join={k.stud ? "stud" : "socket"} data-bp-join-kind={k.kind} data-bp-clash={clashing?.has(k.id) ? "" : undefined}>
+            <g fill={k.stud ? colour : "#0B1020"} stroke={k.stud ? "#0B1020" : colour} strokeWidth={U * (k.stud ? 0.03 : 0.05)} strokeLinejoin="round">{shape(k.kind, x, y, U * 0.16, way)}</g>
+            {clashing?.has(k.id) ? <circle cx={x} cy={y} r={U * 0.28} fill="none" stroke="var(--jz-loss)" strokeWidth={U * 0.07} /> : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

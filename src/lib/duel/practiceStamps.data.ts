@@ -7,7 +7,7 @@ export const PRACTICE_STAMPS = {
   "beat": "beatRev=15 puzzleScoreRev=3 speedPar=1",
   "bintoss": "binRev=10 puzzleScoreRev=3 speedPar=1",
   "blockfall": "blockfallRev=5 puzzleScoreRev=3 speedPar=1",
-  "blockparty": "blockRev=4 puzzleScoreRev=3 speedPar=1",
+  "blockparty": "blockRev=5 puzzleScoreRev=3 speedPar=1",
   "blueprint": "blueprintRev=2 puzzleScoreRev=3 speedPar=1",
   "bomb": "bombVersion=3 depthRev=2 puzzleScoreRev=3 speedPar=1",
   "breaker": "brkRev=15 puzzleScoreRev=3 speedPar=1",

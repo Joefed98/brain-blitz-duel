@@ -9,11 +9,12 @@ import { cleanPoints, parPoints, speedPoints } from "./shape";
 import { wasteFactor } from "../puzzleScoreRev";
 import type { TimedDraft } from "./timeline";
 import { patternLevelFullByS } from "./plLevelSpeed";
-import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, LASER_GLASS_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
+import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, LASER_GLASS_STD, BLOCK_JOIN_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
 import type { PuzzleData, UnblockVehicle, PuzzleType } from "../types";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
 import { applyMove, decodeMoves, isSolved as unblockSolved, vehicleCells } from "../unblock";
+import { joinState, poseFits } from "../blockJoins";
 import { blockGeometry, blockIllegalDrops, decodePlacements, verifyPlacements } from "../blockParty";
 import { usesPatternDec22 } from "../patternDec22";
 import { usesPatternNov15 } from "../patternNov15";
@@ -270,10 +271,46 @@ export function blockCleanDrops(puzzle: Of<"blockparty">, answer: string, finish
   return Math.max(0, counted - blockIllegalDrops(answer));
 }
 
+/** blockRev 5: the board an answer leaves, and its joins. */
+function blockJoined(puzzle: Of<"blockparty">, answer: string) {
+  const geo = blockGeometry(puzzle);
+  const legal = verifyPlacements(puzzle.blockers, decodePlacements(answer).filter((p) => poseFits(p, geo)), geo).legal;
+  return { legal, state: joinState(puzzle.connectors ?? [], legal, puzzle.blockers, geo) };
+}
+
+/** blockRev 5: the drops that made a clash, once each, from the round's record; null when there is none to read. */
+export function blockClashDrops(puzzle: Of<"blockparty">, drafts: readonly TimedDraft[] | null): number | null {
+  if (!drafts) return null;
+  let before = blockJoined(puzzle, "");
+  let drops = 0;
+  for (const d of drafts) {
+    const after = blockJoined(puzzle, d.draft);
+    const at = new Map(before.legal.map((p) => [p.piece, `${cellsKey(p.cells)}@${p.pose}`]));
+    if (after.legal.some((p) => at.get(p.piece) !== `${cellsKey(p.cells)}@${p.pose}` && after.state.clashing.has(p.piece))) drops++;
+    before = after;
+  }
+  return drops;
+}
+
 const tessellate: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"blockparty">;
     const pieces = blockGeometry(p).pieces.length;
+    if (usesPatternDec22(p, "blockparty")) {
+      const s = BLOCK_JOIN_STD;
+      const clashDrops = blockClashDrops(p, input.drafts);
+      if (input.graded.isCorrect) {
+        const bonus = clashDrops === null ? 0 : cleanPoints(s.clean, s.perClash, clashDrops);
+        return { finished: true, speed: speedPoints(s.speed, input.msLeft, input.limitMs, patternFullByS("blockparty", p) * 1000), bonus, measure: "clean", facts: { clashDrops, illegalDrops: clashDrops } };
+      }
+      // Clashing pieces, on either side of the clash, count for nothing; a join is counted once.
+      const { legal, state } = blockJoined(p, input.answer);
+      const good = legal.filter((x) => !state.clashing.has(x.piece));
+      const clear = joinState(p.connectors ?? [], good, p.blockers, blockGeometry(p));
+      const covered = good.reduce((m, x) => m + x.cells.length, 0);
+      const pairs = (p.connectors ?? []).length / 2;
+      return { finished: false, credit: (s.covered * covered) / blockGeometry(p).free + (pairs ? (s.joins * clear.matched) / pairs : 0), facts: { clashDrops, illegalDrops: clashDrops, goodSquares: covered, joins: clear.matched } };
+    }
     if (usesPatternNov15(p, "blockparty")) {
       const clean = blockCleanDrops(p, input.answer, input.graded.isCorrect);
       const bonus = pieces > 0 ? (BLOCK_STD.firstTime * clean) / pieces : 0;

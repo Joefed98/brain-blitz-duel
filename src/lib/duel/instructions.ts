@@ -742,7 +742,16 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     blockparty: {
       goal: "Fit every piece into the free squares.",
-      how: [
+      // blockRev 5 (22 Dec 2026): studs and sockets.
+      how: !prePatternDec22Pinned() ? [
+        { action: "Drag a piece", detail: "onto the board; tap it to turn, double-tap to flip. Its studs and sockets turn with it." },
+        { action: "Studs go in sockets", detail: "of the same shape, across the edge two pieces share." },
+        { action: "Fill every square", detail: "around the pegs with every stud in its socket." },
+        { action: "A clash costs 5:", detail: "a stud or socket against a peg, the edge or a plain side." },
+        { action: "Facing an empty square", detail: "a stud or socket can wait. A clash shows before you let go; lift any piece to put it right, free.", helpOnly: true },
+        { action: "Hold any square of a piece:", detail: "the piece lands with that square under your finger.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is a 5 × 5 board, four small pieces and one join; Hard 8 × 8, ten pieces and a chain of three, 70 seconds; Expert eleven pieces and four joins of two kinds, 70 seconds.", helpOnly: true },
+      ] : [
         // ---- tessellate:start (the Pattern overhaul, 15 Nov 2026: a double tap only flips; Undo and Reset)
         { action: "Tap a piece", detail: "to turn it." },
         // Pattern review fixes (15 Nov 2026): the double tap's flip was never in the help.
@@ -757,7 +766,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.
         { action: "Levels:", detail: "Easy is a 5 × 5 board and four small pieces; Hard an 8 × 8 board and ten pieces, 70 seconds; Expert eleven pieces with only one or two ways to finish.", helpOnly: true },
       ],
-      score: blockPatternHelp(),
+      score: prePatternDec22Pinned() ? blockPatternHelp() : PATTERN_DEC22_HELP.blockparty,
     },
     lightsout: {
       goal: "Turn every light off.",

@@ -14,6 +14,7 @@ export const PATTERN_DEC22_STAMPS = {
   rings: { key: "ringsRev", rev: 6 },
   flow: { key: "flowRev", rev: 5 },
   laser: { key: "laserRev", rev: 5 },
+  blockparty: { key: "blockRev", rev: 5 },
   iceslide: { key: "slideRev", rev: 6 },
   unblock: { key: "unblockRev", rev: 6 },
   untangle: { key: "untangleRev", rev: 2 },
