@@ -19,6 +19,7 @@ import {
   CURL_TRAVEL,
   CURL_WEIGHT_MAX,
   CU,
+  CURL6_PAUSE_MS,
   CURLING_REV,
   CURLING_RUN_TICKS,
   CURLING_H_V5,
@@ -135,7 +136,7 @@ function IntroExample() {
         <rect x="132" y="110" width="56" height="16" rx="4" fill="#2A3140" />
         <text x="160" y="121" textAnchor="middle" fontSize="8" fontWeight="700" fill="#FFFFFF66">Throw</text>
       </svg>
-      <p className="text-center text-xs text-muted-foreground">Tap the house view to set the target, slide the stone, pick In or Out, set the power bar in its gold zone, then Throw. Tap fast on the ice to carry your stone on. Red throws between your stones: its path shows first.</p>
+      <p className="text-center text-xs text-muted-foreground">Tap the house view to set the target, slide the stone, pick In or Out, set the power bar in its gold zone, then Throw. Tap fast on the ice to carry your stone on. Red throws after your 2nd, 4th and 6th stones: its path shows while you play.</p>
     </div>
   );
 }
@@ -406,6 +407,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         sounds={curlingSounds}
         endHoldMs={curlEndHoldMs}
         checkpoint={curlingCheckpoint}
+        // curlRev 6: the clock is the player's own; it stands still while the red team throws.
+        clockTick={rev >= 6 ? (s) => s.clock ?? s.tick : undefined}
         interval={SPORTS_CHECKPOINT_INTERVAL}
         encodeRun={encodeCurlingRun}
         discrete
@@ -606,7 +609,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
-        {result.thrown} of 8 thrown · {(puzzle.curlRev ?? 1) >= 4 ? `${result.counted} counted · ` : ""}{result.onButton} on the button · {result.takeouts} of {result.opponents} taken out
+        {result.thrown} of 8 thrown · {(puzzle.curlRev ?? 1) >= 6 ? `${result.onButton} on the button · ${result.house} nearer than every red` : `${(puzzle.curlRev ?? 1) >= 4 ? `${result.counted} counted · ` : ""}${result.onButton} on the button · ${result.takeouts} of ${result.opponents} taken out`}
       </p>
       {parts.map((part) => `${part.label}: ${part.detail}`).map((line) => (
         <p key={line} className="shrink-0 text-center font-mono text-sm text-muted-foreground">
@@ -625,7 +628,7 @@ export const curlingPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (CURLING_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "curling", seed: 1, curlRev: CURLING_REV }) satisfies CurlingPuzzleData,
+  generate: () => ({ type: "curling", seed: 1, curlRev: CURLING_REV, pauseMs: CURL6_PAUSE_MS }) satisfies CurlingPuzzleData,
   check: () => false,
   revealHeading: "Your stones",
   // A level other than Normal says what it changes on the intro (levelNotes.ts; the "?" help shows the same line).

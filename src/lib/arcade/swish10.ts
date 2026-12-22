@@ -40,6 +40,13 @@ export const BINTOSS_REV_COMEBACK = 10;
 /** The marker a binRev 10 state carries (folded into the checkpoint last). */
 export const SW_MARK = 10;
 
+/**
+ * The agreed gameplay (binRev 11, 22 Dec 2026, docs/gameplay/games/bintoss.md): the same booth, items and flight as
+ * binRev 10. Each throw pays once, for the route it declared: no bank points, no glass doubling, no all-ten part. The
+ * deal stamps which calls each throw offers (`swCalls`, every one proved possible: scripts/sports-gameplay/bintoss.ts).
+ */
+export const BINTOSS_REV_ROUTE = 11;
+
 export type SwLevel = "easy" | "normal" | "hard" | "expert";
 export const SW_LEVEL_NAMES: readonly SwLevel[] = ["easy", "normal", "hard", "expert"];
 export const SW_LEVEL_INDEX: Readonly<Record<SwLevel, number>> = { easy: 0, normal: 1, hard: 2, expert: 3 };
@@ -65,6 +72,45 @@ export const SW_LEVELS: Readonly<Record<SwLevel, SwLevelSettings>> = {
   hard: { items: 3, glass: true, moving: true, cart: false, combos: false, guide: 14 },
   expert: { items: 3, glass: true, moving: true, cart: true, combos: true, guide: 0 },
 };
+
+/* ---- binRev 11's Trial values, for Joe's tuning, all here. ---- */
+
+/** What a basket pays: straight in, off something with no call, the called item, the two called in order, a call not met. */
+export const SW11_POINTS = { direct: 10, uncalled: 15, single: 20, double: 25, wrong: 10 } as const;
+/** The run is full, and ends, here. */
+export const SW11_FULL = 200;
+
+export interface Sw11LevelSettings {
+  items: 1 | 2 | 3;
+  glass: boolean;
+  guide: number;
+  /** Throw by throw, what it adds: "m" an item moves, "b" the bucket moves, "d" a two-item call is offered. */
+  plan: readonly string[];
+}
+
+export const SW11_LEVELS: Readonly<Record<SwLevel, Sw11LevelSettings>> = {
+  // One still item: the route, the call and the long guide.
+  easy: { items: 1, glass: false, guide: 90, plan: ["", "", "", "", "", "", "", "", "", ""] },
+  // Every core mechanic, one at a time: still set-ups, then a moving item, the moving bucket and the two-item calls.
+  normal: { items: 2, glass: true, guide: 30, plan: ["", "", "m", "m", "b", "b", "d", "d", "d", "d"] },
+  // Two of the three on every throw.
+  hard: { items: 3, glass: true, guide: 14, plan: ["md", "bd", "mb", "md", "bd", "mb", "md", "bd", "mb", "md"] },
+  // All three on every throw, no guide.
+  expert: { items: 3, glass: true, guide: 0, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"] },
+};
+
+/** The settings a throw's set-up is dealt with. */
+function throwSettings(level: SwLevel, n: number, rev: number): SwLevelSettings {
+  if (rev < BINTOSS_REV_ROUTE) return SW_LEVELS[level];
+  const L = SW11_LEVELS[level];
+  const adds = L.plan[n] ?? "";
+  return { items: L.items, glass: L.glass, moving: adds.includes("m"), cart: adds.includes("b"), combos: adds.includes("d"), guide: L.guide };
+}
+
+/** The aim guide's length at a level (display only). */
+export function swGuideTicks(rev: number | undefined, level: SwLevel): number {
+  return (rev ?? 0) >= BINTOSS_REV_ROUTE ? SW11_LEVELS[level].guide : SW_LEVELS[level].guide;
+}
 
 /* ================================ World ================================= */
 
@@ -224,8 +270,7 @@ function easyKinds(seed: number): number[] {
 }
 
 /** The kinds a level deals, in a seeded pick (Easy: no glass; the fan and pad most often). */
-function pickKinds(seed: number, n: number, level: SwLevel): number[] {
-  const L = SW_LEVELS[level];
+function pickKinds(seed: number, n: number, L: SwLevelSettings): number[] {
   if (L.items === 1) return [easyKinds(seed)[n] ?? SW_FAN];
   const pool = [SW_PAD, SW_FAN, SW_BOOKS, SW_CRATE, ...(L.glass ? [SW_GLASS, SW_GLASS] : [])];
   const out: number[] = [];
@@ -237,12 +282,22 @@ function pickKinds(seed: number, n: number, level: SwLevel): number[] {
   return out;
 }
 
-/** The set-up for throw n (0-based) of a seed at a level. */
-export function swSetup(seed: number, n: number, level: SwLevel): SwSetup {
-  const L = SW_LEVELS[level];
+/**
+ * binRev 11: every call a set-up could offer, in a fixed order: each item, then each two in each order. A throw's
+ * stamped number picks from them (bit k: call k is offered).
+ */
+export function sw11Candidates(items: number, combos: boolean): number[][] {
+  const out: number[][] = Array.from({ length: items }, (_, i) => [i]);
+  if (combos) for (let a = 0; a < items; a++) for (let b = 0; b < items; b++) if (a !== b) out.push([a, b]);
+  return out;
+}
+
+/** The set-up for throw n (0-based) of a seed at a level (binRev 11: with the calls its stamped `mask` offers). */
+export function swSetup(seed: number, n: number, level: SwLevel, rev: number = BINTOSS_REV_COMEBACK, mask?: number): SwSetup {
+  const L = throwSettings(level, n, rev);
   const bx = (draw(seed, n, 2, 41) - 20) * P;
   const bz = (240 + draw(seed, n, 3, 51)) * P;
-  const kinds = pickKinds(seed, n, level);
+  const kinds = pickKinds(seed, n, L);
   const used = new Set<number>();
   const items: SwItem[] = [];
   const fanSide = draw(seed, n, 4, 2) === 0 ? 1 : -1;
@@ -286,6 +341,10 @@ export function swSetup(seed: number, n: number, level: SwLevel): SwSetup {
     const fan = items.findIndex((it) => it.kind === SW_FAN);
     const pair = fan >= 0 && (a === fan || b === fan) ? [fan, a === fan ? b : a] : [a, b];
     calls.push(pair);
+  }
+  if (rev >= BINTOSS_REV_ROUTE && mask !== undefined) {
+    const offered = sw11Candidates(items.length, L.combos).filter((_, k) => (mask >> k) & 1);
+    calls.splice(0, calls.length, ...offered);
   }
   return {
     bx,
@@ -561,9 +620,9 @@ export const SW_FLY = 1;
 export const SW_SHOW = 2;
 export const SW_DONE = 3;
 
-export function swInit(seed: number, level: SwLevel = "normal"): SwState {
+export function swInit(seed: number, level: SwLevel = "normal", rev: number = BINTOSS_REV_COMEBACK, calls?: readonly number[]): SwState {
   const setups: SwSetup[] = [];
-  for (let n = 0; n < SW_THROWS; n++) setups.push(swSetup(seed >>> 0, n, level));
+  for (let n = 0; n < SW_THROWS; n++) setups.push(swSetup(seed >>> 0, n, level, rev, calls?.[n]));
   return {
     tick: 0,
     rng: seed >>> 0,
@@ -583,7 +642,7 @@ export function swInit(seed: number, level: SwLevel = "normal"): SwState {
     readyTick: 0,
     wobbleTick: -1000,
     endedTick: 0,
-    rev: BINTOSS_REV_COMEBACK,
+    rev,
     acted: 0,
     sw: SW_MARK,
     level: SW_LEVEL_INDEX[level],
@@ -620,7 +679,7 @@ function resolveThrow(s: SwState, out: number): SwState {
   const isIn = out === SW_OUT_IN ? 1 : 0;
   const met = isIn === 1 && swCallMet(setup, s.call, b.order);
   const expert = s.level === SW_LEVEL_INDEX.expert;
-  const bank = isIn && (!expert || met) ? swBankPoints(setup, b.order) : 0;
+  const bank = (s.rev ?? 0) < BINTOSS_REV_ROUTE && isIn && (!expert || met) ? swBankPoints(setup, b.order) : 0;
   const t: SwThrow = { in: isIn, bank, called: met ? 1 : 0, call: s.call, order: [...b.order], out, crack: s.dropped, rim: s.wobbleTick >= s.phaseTick ? 1 : 0 };
   return {
     ...s,
@@ -632,6 +691,23 @@ function resolveThrow(s: SwState, out: number): SwState {
     resolved: s.resolved + 1,
     wobbleTick: out === SW_OUT_RIM || isIn ? s.tick : s.wobbleTick,
   };
+}
+
+/** binRev 11: the rest of a ball's flight, with everything moving on as it would have. */
+function landThrown(s: SwState): SwState {
+  const b: SwBall = { ...s.ball!, order: [...s.ball!.order] };
+  const dropped = { v: s.dropped };
+  let out = SW_OUT_FLYING;
+  let rimTick = s.wobbleTick;
+  for (let t = s.tick + 1; out === SW_OUT_FLYING; t++) {
+    out = swFlyTick(b, s.setups[s.throwIndex]!, t, dropped);
+    if (out === SW_OUT_RIM) {
+      rimTick = s.tick;
+      out = SW_OUT_FLYING;
+    }
+    if (out === SW_OUT_FLYING && t - s.phaseTick >= SW_FLIGHT_MAX) out = SW_OUT_MISS;
+  }
+  return resolveThrow({ ...s, ball: b, x: b.x, y: b.z, vx: b.vx, vy: b.vz, h: b.h, vh: b.vh, dropped: dropped.v, wobbleTick: rimTick }, out);
 }
 
 export function swStep(state: SwState, input: ArcadeInputEvent | null): SwState {
@@ -656,9 +732,11 @@ export function swStep(state: SwState, input: ArcadeInputEvent | null): SwState 
     s = { ...s, ball: b, x: b.x, y: b.z, vx: b.vx, vy: b.vz, h: b.h, vh: b.vh, dropped: dropped.v, wobbleTick: rimmed ? s.tick : s.wobbleTick };
     if (out !== SW_OUT_FLYING) s = resolveThrow(s, dropped.v && out === SW_OUT_MISS ? SW_OUT_MISS : out);
   } else if (s.phase === SW_SHOW && s.tick - s.phaseTick >= SW_SHOW_TICKS) {
-    if (s.throwIndex + 1 >= SW_THROWS) return { ...s, throwIndex: SW_THROWS, phase: SW_DONE, ended: 1, endedTick: s.tick };
+    if (s.throwIndex + 1 >= SW_THROWS || ((s.rev ?? 0) >= BINTOSS_REV_ROUTE && sw11Points(s) >= SW11_FULL)) return { ...s, throwIndex: SW_THROWS, phase: SW_DONE, ended: 1, endedTick: s.tick };
     s = { ...s, throwIndex: s.throwIndex + 1, phase: SW_READY, readyTick: s.tick, ball: null, x: 0, y: 0, vx: 0, vy: 0, h: SW_H0 * P, vh: 0, call: 0, dropped: 0 };
   }
+  // binRev 11: a ball already thrown when the clock runs out is played out and counts.
+  if (!s.ended && s.tick >= SW_RUN_TICKS && (s.rev ?? 0) >= BINTOSS_REV_ROUTE && s.phase === SW_FLY && s.ball) s = landThrown(s);
   if (!s.ended && s.tick >= SW_RUN_TICKS) s = { ...s, phase: SW_DONE, ended: 2, endedTick: s.tick };
   return s;
 }
@@ -684,6 +762,40 @@ export const SW_STD_SPEC: StdSpec = {
   ],
 };
 
+export const SW11_STD_SPEC: StdSpec = {
+  field: "binRev",
+  rev: BINTOSS_REV_ROUTE,
+  parts: [
+    {
+      key: "core",
+      label: "Baskets",
+      max: SW11_FULL,
+      of: SW11_FULL,
+      item: "basket point",
+      how: `${SW11_POINTS.direct} straight in, ${SW11_POINTS.uncalled} off an item with no call, ${SW11_POINTS.single} off the item you called, ${SW11_POINTS.double} off the two you called in order; a call you miss still pays ${SW11_POINTS.wrong} for the basket`,
+    },
+  ],
+};
+export const SW11_BAND_CURVE = bandCurve([0, SW11_FULL], [0, SW11_FULL]);
+
+/** What throw n's basket pays on binRev 11 (0 for a miss). */
+export function sw11ThrowPoints(s: Pick<SwState, "throws" | "setups">, n: number): number {
+  const t = s.throws[n];
+  if (!t?.in) return 0;
+  if (t.called) return (s.setups[n]!.calls[t.call - 1]?.length ?? 1) > 1 ? SW11_POINTS.double : SW11_POINTS.single;
+  if (t.call > 0) return SW11_POINTS.wrong;
+  return t.order.length ? SW11_POINTS.uncalled : SW11_POINTS.direct;
+}
+export function sw11Points(s: Pick<SwState, "throws" | "setups">): number {
+  let total = 0;
+  for (let n = 0; n < s.throws.length; n++) total += sw11ThrowPoints(s, n);
+  return total;
+}
+/** Two-item calls sunk (binRev 11). */
+export function sw11Doubles(s: Pick<SwState, "throws" | "setups">): number {
+  return s.throws.filter((t, n) => t.called && (s.setups[n]!.calls[t.call - 1]?.length ?? 1) > 1).length;
+}
+
 export const SW_BAND_CURVE = bandCurve([0, SW_THROWS], [0, SW_CORE_MAX]);
 
 export function swTotals(s: Pick<SwState, "throws">): { baskets: number; bank: number; called: number; throws: number } {
@@ -700,6 +812,7 @@ export function swTotals(s: Pick<SwState, "throws">): { baskets: number; bank: n
 
 export function swStdParts(state: SwState): StdPart[] {
   const t = swTotals(state);
+  if ((state.rev ?? 0) >= BINTOSS_REV_ROUTE) return [stdPart(SW11_STD_SPEC, "core", stdLine(SW11_FULL, sw11Points(state), SW11_FULL), `${t.baskets} in, ${t.called} called`)];
   const all = t.throws >= SW_THROWS && t.baskets >= SW_THROWS;
   return [
     stdPart(SW_STD_SPEC, "core", stdEach(t.baskets, SW_BASKET, SW_CORE_MAX), `${t.baskets} / ${SW_THROWS} baskets`),
@@ -717,6 +830,7 @@ export function swBandParts(state: SwState): BandParts {
   const parts = swStdParts(state);
   const core = parts[0]!.points;
   const t = swTotals(state);
+  if ((state.rev ?? 0) >= BINTOSS_REV_ROUTE) return { units: sw11Points(state), points: core, bonus: 0, penalty: 0, finished: core >= SW11_FULL, text: parts[0]!.detail };
   return { units: t.baskets, points: core, bonus: stdSum(parts) - core, penalty: 0, finished: t.baskets >= SW_THROWS, text: parts[0]!.detail };
 }
 
@@ -730,23 +844,25 @@ export function swLevelOf(level: string | null | undefined): SwLevel {
   return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
 }
 
-const games = new Map<SwLevel, ArcadeGame<BinTossState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<BinTossState, ArcadeInputEvent | null>>();
 
-/** Swish binRev 10's game at a level (the level is the deal's; rounds without one are Normal). */
-export function swishGame(level: SwLevel = "normal"): ArcadeGame<BinTossState, ArcadeInputEvent | null> {
-  let g = games.get(level);
+/** Swish's game at a level (the deal's; rounds without one are Normal), on binRev 10 or 11 (11 with its stamped calls). */
+export function swishGame(level: SwLevel = "normal", rev: number = BINTOSS_REV_COMEBACK, calls?: readonly number[]): ArcadeGame<BinTossState, ArcadeInputEvent | null> {
+  const key = `${level} ${rev} ${calls?.join(",") ?? ""}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "bintoss",
       runTicks: SW_RUN_TICKS,
-      init: (seed: number) => swInit(seed, level),
+      init: (seed: number) => swInit(seed, level, rev, calls),
       step: (s, input) => swStep(s as SwState, input),
       isOver: (s) => (s as SwState).ended !== 0,
       score: (s) => swScore(s as SwState),
       draw: () => {},
       inputRanges: SW_INPUT_RANGES,
     };
-    games.set(level, g);
+    if (games.size > 64) games.clear();
+    games.set(key, g);
   }
   return g;
 }

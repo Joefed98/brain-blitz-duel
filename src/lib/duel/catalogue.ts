@@ -319,10 +319,19 @@ export function puzzlePrepMs(puzzle: PuzzleData | undefined): number {
   return 0;
 }
 
+/**
+ * How long a puzzle's clock can stand still while the round goes on (its own `pauseMs`: Curl Champ's red throws, curlRev
+ * 6). The round lasts that much longer than its clock; the clock itself, its limit and its grading are unchanged.
+ */
+export function puzzlePauseMs(puzzle: PuzzleData | undefined): number {
+  const own = (puzzle as { pauseMs?: number } | undefined)?.pauseMs;
+  return typeof own === "number" && own > 0 ? own : 0;
+}
+
 /** How long the puzzle phase lasts for this puzzle (no definition sets durationMs). */
 export function puzzleDurationMs(puzzle: PuzzleData | undefined): number {
   if (!puzzle) return ROUND_MS;
-  return puzzlePrepMs(puzzle) + puzzleTimeLimitMs(puzzle);
+  return puzzlePrepMs(puzzle) + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle);
 }
 
 /** Arcade-category games plus any other type built on the arcade engine. */

@@ -21,7 +21,8 @@ import { dealPinned, setDealPin } from "./dealEra";
 import { freekickDealSeedV6 } from "./freekickDealV6.server";
 import { freekickDealSeedV7 } from "./freekickDealV7.server";
 import { freekickDealSeedV8 } from "./freekickDealV8.server";
-import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
+import { FREEKICK_REV_8, FREEKICK_REV_9 } from "@/lib/arcade/freekickV8";
+import { freekickDealSeed as freekickDealSeedV9 } from "./freekickDealV9.server";
 import { HOMERUN_REV_6, HOMERUN_REV_7, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
 import { homerunDealSeedV7 } from "./homerunDealV7.server";
@@ -37,11 +38,12 @@ import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, M
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { POOL_REV, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
-import { CURLING_REV, CURLING_REV_V4 } from "@/lib/arcade/curling";
+import { CURL6_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
 import { CURLING_LEVEL_BANKS_V5 } from "./curlingLevelBanksV5.server";
+import { curlingDealSeed } from "./curlingDealV6.server";
 import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
 import { POOL_BANK_V3 } from "./poolBankV3.server";
 import { POOL_BANK_V6 } from "./poolBankV6.server";
@@ -49,8 +51,9 @@ import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
 import { PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
-import { ALLEYROLL_REV_COMEBACK } from "@/lib/arcade/ringer3";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { ringerDealSeedV3 } from "./ringerDealV3.server";
+import { alleyrollDealSeed } from "./alleyrollDealV4.server";
 
 /**
  * homerunRev 5 (15 Nov 2026, the innings): the level's own proved deal (homerunDealV5.server.ts). `level` is the
@@ -71,12 +74,14 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   return { type: "homerun", seed: homerunDealSeedV5(arcadeSeed(), l), homerunRev: HOMERUN_REV_DEALT, ...(l !== "normal" ? { level: l } : {}) };
 }
 
-/** Top Bins deals freekickRev 8 (comebacks build 2, 18 Dec 2026) at every level; before that freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
+/** Top Bins deals freekickRev 9 (22 Dec 2026, the agreed gameplay) at every level; before that freekickRev 8 (comebacks build 2, 18 Dec 2026), and freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
 export function generateFreekick(level?: string | null): FreekickPuzzleData {
   if (dealPinned("sportsPreOverhaul")) return { type: "freekick", seed: freekickDealSeedV4(arcadeSeed()), freekickRev: 4 };
   const l = fkLevelOf(level);
   // Comebacks build 2 (18 Dec 2026): every level deals freekickRev 8 from its own proved deal (scripts/freekick-v8-deal.ts).
-  // Checks written for rev 6 / 7 pin freekickPreV8.
+  // Checks written for rev 6 / 7 pin freekickPreV8. The agreed gameplay (22 Dec 2026) deals freekickRev 9 the same way
+  // (scripts/sports-gameplay-deal.ts); checks written for rev 8 pin sportsPreGameplay.
+  if (!dealPinned("freekickPreV8") && !dealPinned("sportsPreGameplay")) return { type: "freekick", seed: freekickDealSeedV9(l, arcadeSeed()), freekickRev: FREEKICK_REV_9, ...(l !== "normal" ? { level: l } : {}) };
   if (!dealPinned("freekickPreV8")) return { type: "freekick", seed: freekickDealSeedV8(arcadeSeed(), l), freekickRev: FREEKICK_REV_8, ...(l !== "normal" ? { level: l } : {}) };
   // D6 (23 Nov 2026): a level deals freekickRev 7 (the wall's players the lever, FK_LEVEL_SETTINGS_V7) from its own proved
   // deal (scripts/freekick-d6-deal.ts); Normal keeps freekickRev 6. Checks written for the levels before pin d6PreLevels.
@@ -234,15 +239,20 @@ export function generateCurling(level?: string | null): CurlingPuzzleData {
     }
     return { type: "curling", seed: CURLING_BANK_V4[arcadeSeed() % CURLING_BANK_V4.length]!, curlRev: CURLING_REV_V4 };
   }
+  // The agreed gameplay (curlRev 6, 22 Dec 2026): seeds proved on it; the red team's turns stop the player's clock.
+  if (!dealPinned("sportsPreGameplay")) {
+    const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+    return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL6_PAUSE_MS };
+  }
   // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
   // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every
   // seed proved at 200 through the server's replay at its level; the deal stamps `level` itself (generate.server.ts).
   // curlRev 4 rounds replay on curlingBankV4 / curlingLevelBanks' sheets, curlRev 3 on curlingBankV3's, and so on.
   if (level === "easy" || level === "hard" || level === "expert") {
     const bank = CURLING_LEVEL_BANKS_V5[level];
-    return { type: "curling", seed: bank[arcadeSeed() % bank.length]!, curlRev: CURLING_REV };
+    return { type: "curling", seed: bank[arcadeSeed() % bank.length]!, curlRev: CURLING_REV_V5 };
   }
-  return { type: "curling", seed: CURLING_BANK_V5[arcadeSeed() % CURLING_BANK_V5.length]!, curlRev: CURLING_REV };
+  return { type: "curling", seed: CURLING_BANK_V5[arcadeSeed() % CURLING_BANK_V5.length]!, curlRev: CURLING_REV_V5 };
 }
 
 export function generateAlleyRoll(level?: unknown): AlleyRollPuzzleData {
@@ -253,6 +263,9 @@ export function generateAlleyRoll(level?: unknown): AlleyRollPuzzleData {
   // from its own proved deal (ringerDealV3.server.ts: seeds the oracle takes to 200 through the server's grade); the deal
   // stamps `level` off Normal and the sim's layout reads it.
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // alleyRollRev 4 (22 Dec 2026, docs/gameplay/games/alleyroll.md): every level from its own proved deal. Checks written
+  // for alleyRollRev 3 pin sportsPreGameplay.
+  if (!dealPinned("sportsPreGameplay")) return { type: "alleyroll", seed: alleyrollDealSeed(at, arcadeSeed()), alleyRollRev: ALLEYROLL_REV_SUM, ...(at === "normal" ? {} : { level: at }) };
   return { type: "alleyroll", seed: ringerDealSeedV3(at, arcadeSeed()), alleyRollRev: ALLEYROLL_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }) };
 }
 

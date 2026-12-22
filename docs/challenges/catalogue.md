@@ -614,25 +614,25 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Off the cushion | Score four bank shots off the back cushion. | Classic | Full set | line “Bank shots” = 20 of 20 |  | `alleyroll.off-the-cushion` |
-| Hot hand | Roll six 30+ balls in a row, so five count for the hot streak. | Classic | Streak | line “Hot streak” = 20 of 20 |  | `alleyroll.hot-hand` |
-| Called it | Land in the called cup five times on Hard. | Hard | Full set | line “Called cups” = 40 of 40 |  | `alleyroll.called-it` |
+| Off the cushion | Score four bank shots off the back cushion. | Classic | Full set | `banks` ≥ 4 |  | `alleyroll.off-the-cushion` |
+| Hot hand | Land six balls in a row in the tower’s 6 or better. | Classic | Streak | `streak` ≥ 5 |  | `alleyroll.hot-hand` |
+| Called it | Land in the gold cup five times on Hard. | Hard | Full set | `called` ≥ 5 |  | `alleyroll.called-it` |
 
 #### Swish (`bintoss`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Trick shots | Sink five called shots. | Classic | Full set | line “Called shots” = 35 of 35 |  | `bintoss.hoops` |
-| Nothing but bucket | Get all ten in. | Classic | Clean | line “All ten” = 15 of 15 |  | `bintoss.finish` |
-| Bank manager | Bank 120 points into the bucket on Hard. | Hard | Max-out | line “Bank points” = 50 of 50 | ● | `bintoss.bank-manager` |
+| Trick shots | Sink five called shots. | Classic | Full set | `called` ≥ 5 |  | `bintoss.hoops` |
+| Nothing but bucket | Sink eight throws. | Classic | Clean | `baskets` ≥ 8 |  | `bintoss.finish` |
+| Bank manager | Sink three double calls on Hard. | Hard | Max-out | `doubles` ≥ 3 | ● | `bintoss.bank-manager` |
 
 #### Flightpath (`bullseye`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Calm hands | Shoot three calm ends. | Classic | Full set | line “Calm ends” = 15 of 15 |  | `bullseye.on-a-roll` |
-| Dead centre | Put ten arrows in the X. | Classic | Max-out | line “Inner tens” = 30 of 30 |  | `bullseye.dead` |
-| Hoop shooter | Thread five hoop shots on Hard. | Hard | Full set | line “Hoop shots” = 25 of 25 | ● | `bullseye.one-hundred-and-twelve` |
+| Calm hands | Score 100 ring points. | Classic | Full set | `total` ≥ 100 |  | `bullseye.on-a-roll` |
+| Dead centre | Put ten arrows in the X. | Classic | Max-out | line “Inner tens” = 20 of 20 |  | `bullseye.dead` |
+| Read the wind | Put six arrows in the X on Hard. | Hard | Full set | `xs` ≥ 6 | ● | `bullseye.one-hundred-and-twelve` |
 
 #### Crazy Golf (`minigolf`)
 
@@ -655,9 +655,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Shot stone | Finish holding shot. | Classic | Target | line “Holding shot” = 10 of 10 |  | `curling.shot-stone` |
-| House clearance | Knock every red out of the house. | Classic | Max-out | line “Takeouts” = 20 of 20 |  | `curling.house-clearance` |
-| Red ring circus | Stop all eight stones in the red ring. | Classic | Full set | line “Red ring” = 20 of 20 | ● | `curling.red-ring-circus` |
+| Shot stone | Finish holding shot. | Classic | Target | `holding` = 1 |  | `curling.shot-stone` |
+| House party | Finish with four stones nearer than every red. | Classic | Max-out | line “Final house” = 80 of 80 |  | `curling.house-clearance` |
+| Red ring circus | Stop all eight stones in the red ring. | Classic | Full set | `inFourFoot` = 8 | ● | `curling.red-ring-circus` |
 
 #### Home Run (`homerun`)
 

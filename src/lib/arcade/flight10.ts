@@ -20,6 +20,11 @@
  *    in that arrow's wind, so a shot through it can still be an X.
  *  - Rings 10 to 1 every FP_RING from the centre, the X inside FP_X_R (an X is a 10 too); outside the face, 0.
  *
+ * bullRev 11 (22 Dec 2026, docs/gameplay/games/bullseye.md): every arrow adds its rings × 1.5 (180 over twelve) and each X
+ * 2 more, up to 20. No hoops, no calm-end award, no heartbeat. Held past its breath at full draw the sway keeps growing.
+ * Normal brings in wind, gusts and the sliding boss a set at a time; Hard and Expert combine them, further back on the last
+ * sets (FP11_LEVELS). An arrow already loosed when the clock runs out is flown out and counts.
+ *
  * Integer only (CLAUDE.md rule 1): positions in 1/256 cm, angles in 65536ths (trig.ts), the seed carried in state.
  */
 import { clampInt, inputRange, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type InputRange } from "./engine";
@@ -30,7 +35,9 @@ import { isin } from "./trig";
 
 /** The comeback's stamp (bullRev 9 is the darts stall on the arcade standard). */
 export const BULLSEYE_REV_COMEBACK = 10;
-/** Marks a bullRev 10 state (`fp`). */
+/** The agreed gameplay's stamp. */
+export const BULLSEYE_REV_SETS = 11;
+/** Marks a bullRev 10 or later state (`fp`). */
 export const FP_MARK = 10;
 
 export type FpLevel = "easy" | "normal" | "hard" | "expert";
@@ -65,6 +72,30 @@ export const FP_LEVELS: Readonly<Record<FpLevel, FpLevelSettings>> = {
   hard: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: false, slideEnds: [3, 4], bob: false, hoopFrom: 3, hoops: 6, farEnd: false, heartbeat: false },
   expert: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 3, hoops: 7, farEnd: true, heartbeat: true },
 };
+
+/** bullRev 11's settings: the level's, plus the sets (1-based) with gusts and those shot from further back. */
+export interface Fp11LevelSettings extends FpLevelSettings {
+  gustSets: readonly number[];
+  farSets: readonly number[];
+  /** The first set (1-based) with wind. */
+  windFrom: number;
+}
+
+const FP11_NONE = { hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false } as const;
+/** Trial values (Joe tunes these): the steady windows are 2.5 / 2 / 1.5 / 1 s (`breath`, ticks). */
+export const FP11_LEVELS: Readonly<Record<FpLevel, Fp11LevelSettings>> = {
+  easy: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, ...FP11_NONE, gustSets: [], farSets: [], windFrom: 1 },
+  normal: { breath: 120, sway: 8, wind: 1, windMax: 4, gusts: true, slideEnds: [4], bob: false, ...FP11_NONE, gustSets: [3], farSets: [], windFrom: 2 },
+  hard: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: true, slideEnds: [2, 4], bob: false, ...FP11_NONE, gustSets: [3, 4], farSets: [4], windFrom: 1 },
+  expert: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, ...FP11_NONE, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1 },
+};
+/** Trial: held past the breath, the sway goes from half again its size to three times it over this many ticks. */
+export const FP11_OVERHOLD_TICKS = 120;
+
+/** A level's settings on a stamp. */
+export function fpLevelSettings(level: FpLevel, rev: number = BULLSEYE_REV_COMEBACK): FpLevelSettings & Partial<Fp11LevelSettings> {
+  return rev >= BULLSEYE_REV_SETS ? FP11_LEVELS[level] : FP_LEVELS[level];
+}
 
 /* ================================ World ================================= */
 
@@ -182,8 +213,8 @@ export function fpHoopTick(T: number, d: number): number {
   return Math.floor((FP_HOOP_Z * T + d - 1) / d);
 }
 
-export function fpSetup(seed: number, level: FpLevel): FpSetup {
-  const L = FP_LEVELS[level];
+export function fpSetup(seed: number, level: FpLevel, rev: number = BULLSEYE_REV_COMEBACK): FpSetup {
+  const L = fpLevelSettings(level, rev);
   const s = seed >>> 0;
   const hoopSet = new Set<number>();
   const pool = Array.from({ length: FP_ARROWS - L.hoopFrom }, (_, i) => L.hoopFrom + i);
@@ -198,12 +229,12 @@ export function fpSetup(seed: number, level: FpLevel): FpSetup {
   for (let n = 0; n < FP_ARROWS; n++) {
     const end = Math.floor(n / FP_PER_END) + 1;
     let wind = 0;
-    if (L.wind > 0) {
+    if (L.wind > 0 && end >= (L.windFrom ?? 1)) {
       const key = L.wind === 1 ? end : 100 + n;
       const mag = 1 + draw(s, key, 50, L.windMax);
       wind = draw(s, key, 51, 2) ? mag : -mag;
     }
-    const d = L.farEnd && end === 4 ? FP_D_FAR : FP_D;
+    const d = (L.farSets ? L.farSets.includes(end) : L.farEnd && end === 4) ? FP_D_FAR : FP_D;
     const slides = L.slideEnds.includes(end);
     const plan: FpArrowPlan = {
       wind,
@@ -236,9 +267,10 @@ export function fpBossAt(plan: FpArrowPlan, tick: number): { x: number; y: numbe
   return { x, y };
 }
 
-/** Expert's gust push at a round tick (1/256 cm a tick², signed; 0 outside a gust window). */
-export function fpGustAt(seed: number, level: FpLevel, tick: number): number {
-  if (!FP_LEVELS[level].gusts) return 0;
+/** The gust push at a round tick (1/256 cm a tick², signed; 0 outside a gust window). bullRev 11: only in the level's gust sets. */
+export function fpGustAt(seed: number, level: FpLevel, tick: number, rev: number = BULLSEYE_REV_COMEBACK, arrow = 0): number {
+  const L = fpLevelSettings(level, rev);
+  if (!L.gusts || (L.gustSets && !L.gustSets.includes(Math.floor(arrow / FP_PER_END) + 1))) return 0;
   const g = Math.floor(tick / FP_GUST_EVERY);
   const start = g * FP_GUST_EVERY + 20 + draw(seed >>> 0, g, 70, FP_GUST_EVERY - FP_GUST_LEN - 20);
   if (tick < start || tick >= start + FP_GUST_LEN) return 0;
@@ -306,6 +338,8 @@ export interface FpState {
   /** Breath ticks used on this arrow; 1 while the breath runs. */
   breathUsed: number;
   breath: number;
+  /** bullRev 11: ticks held at full draw since the breath ran out. */
+  over?: number;
   flight: FpFlight | null;
   arrows: FpArrow[];
   total: number;
@@ -318,15 +352,15 @@ export function fpLevelOf(level: string | null | undefined): FpLevel {
   return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
 }
 
-export function fpInit(seed: number, level: FpLevel = "normal"): FpState {
+export function fpInit(seed: number, level: FpLevel = "normal", rev: number = BULLSEYE_REV_COMEBACK): FpState {
   return {
     tick: 0,
     rng: seed >>> 0,
     fp: FP_MARK,
-    rev: BULLSEYE_REV_COMEBACK,
+    rev,
     level: FP_LEVEL_INDEX[level],
     acted: 0,
-    setup: fpSetup(seed, level),
+    setup: fpSetup(seed, level, rev),
     arrowIndex: 0,
     phase: FP_READY,
     phaseTick: 0,
@@ -336,6 +370,7 @@ export function fpInit(seed: number, level: FpLevel = "normal"): FpState {
     stillSince: 0,
     breathUsed: 0,
     breath: 0,
+    ...(rev >= BULLSEYE_REV_SETS ? { over: 0 } : {}),
     flight: null,
     arrows: [],
     total: 0,
@@ -346,21 +381,26 @@ export function fpInit(seed: number, level: FpLevel = "normal"): FpState {
 
 export const fpLevelName = (s: Pick<FpState, "level">): FpLevel => FP_LEVEL_NAMES[s.level] ?? "normal";
 
+/** A state's level settings on its own stamp. */
+export const fpSettings = (s: Pick<FpState, "level" | "rev">) => fpLevelSettings(fpLevelName(s), s.rev);
+
+type SwayState = Pick<FpState, "drawV" | "breath" | "breathUsed" | "level" | "rev" | "over">;
+
 /** The sway's size now (1/256 cm): with the draw, a third while the breath runs, half again once it is spent. */
-export function fpSwayAmp(s: Pick<FpState, "drawV" | "breath" | "breathUsed" | "level">): number {
-  const L = FP_LEVELS[fpLevelName(s)];
+export function fpSwayAmp(s: SwayState): number {
+  const L = fpSettings(s);
   let a = FP_SWAY_MIN * P + Math.floor(((L.sway - FP_SWAY_MIN) * P * clampInt(s.drawV, 0, FP_DRAW_MAX)) / FP_DRAW_MAX);
   if (s.breath === 1) a = Math.floor(a / 3);
-  else if (s.breathUsed >= L.breath) a = Math.floor((a * 3) / 2);
+  else if (s.breathUsed >= L.breath) a = Math.floor((a * 3 * (FP11_OVERHOLD_TICKS + Math.min(s.over ?? 0, FP11_OVERHOLD_TICKS))) / (2 * FP11_OVERHOLD_TICKS));
   return a;
 }
 
 /** The sway's offset now (1/256 cm across, up). */
-export function fpSway(s: Pick<FpState, "drawV" | "breath" | "breathUsed" | "level" | "setup" | "tick">): { x: number; y: number } {
+export function fpSway(s: SwayState & Pick<FpState, "setup" | "tick">): { x: number; y: number } {
   const a = fpSwayAmp(s);
   const x = Math.floor((a * isin(s.tick * FP_SWAY_FX + s.setup.swayPh[0])) / 16384);
   let y = Math.floor((a * isin(s.tick * FP_SWAY_FY + s.setup.swayPh[1])) / 16384);
-  if (FP_LEVELS[fpLevelName(s)].heartbeat && s.tick % FP_BEAT_EVERY < FP_BEAT_LEN) y += FP_BEAT * P;
+  if (fpSettings(s).heartbeat && s.tick % FP_BEAT_EVERY < FP_BEAT_LEN) y += FP_BEAT * P;
   return { x, y };
 }
 
@@ -404,7 +444,7 @@ function flyTick(s: FpState): FpState {
   const t = s.tick - f.t0;
   // The release tick itself: the arrow leaves the bow; it flies from the next.
   if (t <= 0) return s;
-  const gust = fpGustAt(s.rng, fpLevelName(s), s.tick);
+  const gust = fpGustAt(s.rng, fpLevelName(s), s.tick, s.rev, s.arrowIndex);
   f.vx += plan.wind * FP_WIND_ACC + gust;
   f.dx += f.vx;
   if (gust) f.gust = 1;
@@ -444,14 +484,21 @@ export function fpStep(state: FpState, input: ArcadeInputEvent | null): FpState 
     }
   }
   if (s.phase === FP_DRAW) {
-    const L = FP_LEVELS[fpLevelName(s)];
+    const L = fpSettings(s);
     const steady = s.drawV >= FP_FULL && s.tick - s.stillSince >= FP_STILL && s.breathUsed < L.breath;
     s = steady ? { ...s, breath: 1, breathUsed: s.breathUsed + 1 } : { ...s, breath: 0 };
+    if (s.rev >= BULLSEYE_REV_SETS) s.over = s.drawV >= FP_FULL && s.breath === 0 && s.breathUsed >= L.breath ? (s.over ?? 0) + 1 : 0;
   } else if (s.phase === FP_FLY && s.flight) {
     s = flyTick(s);
   } else if (s.phase === FP_SHOW && s.tick - s.phaseTick >= FP_SHOW_TICKS) {
     if (s.arrowIndex + 1 >= FP_ARROWS) return { ...s, arrowIndex: FP_ARROWS, phase: FP_DONE, ended: 1, endedTick: s.tick };
     s = { ...s, arrowIndex: s.arrowIndex + 1, phase: FP_READY, phaseTick: s.tick, drawV: 0, aimX: 0, aimY: 0, breath: 0, breathUsed: 0, flight: null };
+  }
+  if (!s.ended && s.tick >= FP_RUN_TICKS && s.rev >= BULLSEYE_REV_SETS && s.phase === FP_FLY) {
+    // An arrow already loosed is flown out and counts.
+    while (s.phase === FP_FLY) s = flyTick({ ...s, tick: s.tick + 1 });
+    s = { ...s, tick: FP_RUN_TICKS, phaseTick: FP_RUN_TICKS };
+    if (s.arrows.length >= FP_ARROWS) return { ...s, arrowIndex: FP_ARROWS, phase: FP_DONE, ended: 1, endedTick: s.tick };
   }
   if (!s.ended && s.tick >= FP_RUN_TICKS) s = { ...s, phase: FP_DONE, ended: 2, endedTick: s.tick };
   return s;
@@ -481,6 +528,43 @@ export const FP_STD_SPEC: StdSpec = {
   ],
 };
 
+/** bullRev 11: rings × 1.5 (rounded down once, on the arrow total) and 2 an X. */
+export const FP11_CORE_MAX = 180;
+export const FP11_X_EACH = 2;
+export const FP11_X_MAX = 20;
+export const FP11_STD_SPEC: StdSpec = {
+  field: "bullRev",
+  rev: BULLSEYE_REV_SETS,
+  parts: [
+    { key: "core", label: "Arrow total", max: FP11_CORE_MAX, of: FP_ARROWS * 10, item: "ring point", how: "each arrow scores its ring, 0 to 10; the twelve are added up and count one and a half times" },
+    { key: "inner", label: "Inner tens", max: FP11_X_MAX, of: FP11_X_MAX / FP11_X_EACH, item: "X", how: `${FP11_X_EACH} more for each X, the small ring inside the 10` },
+  ],
+};
+export const FP11_BAND_CURVE = bandCurve([0, FP_ARROWS * 10], [0, FP11_CORE_MAX]);
+
+/** One set of three: its rings out of 30, its X count and its grouping (cm between its two furthest arrows; null until all three are on the face). */
+export interface FpSet {
+  arrows: FpArrow[];
+  rings: number;
+  xs: number;
+  group: number | null;
+}
+export function fpSets(s: Pick<FpState, "arrows">): FpSet[] {
+  const out: FpSet[] = [];
+  for (let i = 0; i < s.arrows.length; i += FP_PER_END) {
+    const arrows = s.arrows.slice(i, i + FP_PER_END);
+    let far = 0;
+    for (const a of arrows) for (const b of arrows) far = Math.max(far, (a.lx - b.lx) ** 2 + (a.ly - b.ly) ** 2);
+    out.push({
+      arrows,
+      rings: arrows.reduce((n, a) => n + a.ring, 0),
+      xs: arrows.reduce((n, a) => n + a.x10, 0),
+      group: arrows.length === FP_PER_END && arrows.every((a) => a.ring > 0) ? Math.round(Math.sqrt(far) / P) : null,
+    });
+  }
+  return out;
+}
+
 export const FP_BAND_CURVE = bandCurve([0, FP_CORE_FULL], [0, FP_CORE_MAX]);
 
 export function fpTotals(s: Pick<FpState, "arrows">): { total: number; xs: number; hoops: number; calm: number; arrows: number } {
@@ -502,6 +586,12 @@ export function fpTotals(s: Pick<FpState, "arrows">): { total: number; xs: numbe
 
 export function fpStdParts(state: FpState): StdPart[] {
   const t = fpTotals(state);
+  if (state.rev >= BULLSEYE_REV_SETS) {
+    return [
+      stdPart(FP11_STD_SPEC, "core", stdLine(FP11_CORE_MAX, t.total, FP_ARROWS * 10), `${t.total} of ${FP_ARROWS * 10} ring points`),
+      stdPart(FP11_STD_SPEC, "inner", stdEach(t.xs, FP11_X_EACH, FP11_X_MAX), `${t.xs} X${t.xs === 1 ? "" : "s"}`),
+    ];
+  }
   return [
     stdPart(FP_STD_SPEC, "core", stdLine(FP_CORE_MAX, t.total, FP_CORE_FULL), `${t.total} ring points`),
     stdPart(FP_STD_SPEC, "inner", stdEach(t.xs, FP_X_EACH, FP_X_MAX), `${t.xs} X${t.xs === 1 ? "" : "s"}`),
@@ -538,23 +628,25 @@ export function fpCheckpoint(s: FpState): FpCheckpoint {
   return { tick: s.tick, checksum: hashInts(fpCheckpointInts(s)) };
 }
 
-const games = new Map<FpLevel, ArcadeGame<FpState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<FpState, ArcadeInputEvent | null>>();
 
 /** Flightpath bullRev 10's game at a level (the deal's; rounds without one are Normal). */
-export function flightGame(level: FpLevel = "normal"): ArcadeGame<FpState, ArcadeInputEvent | null> {
-  let g = games.get(level);
+export function flightGame(level: FpLevel = "normal", rev: number = BULLSEYE_REV_COMEBACK): ArcadeGame<FpState, ArcadeInputEvent | null> {
+  const at = rev >= BULLSEYE_REV_SETS ? BULLSEYE_REV_SETS : BULLSEYE_REV_COMEBACK;
+  const key = `${level}:${at}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "bullseye",
       runTicks: FP_RUN_TICKS,
-      init: (seed: number) => fpInit(seed, level),
+      init: (seed: number) => fpInit(seed, level, at),
       step: (s, input) => fpStep(s, input),
       isOver: (s) => s.ended !== 0,
       score: (s) => fpScore(s),
       draw: () => {},
       inputRanges: FP_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(key, g);
   }
   return g;
 }

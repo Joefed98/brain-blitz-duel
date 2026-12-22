@@ -1,7 +1,7 @@
 import type { PuzzleData } from "./types";
 import { HOMERUN_REV_7, HOMERUN_REV_DEALT } from "@/lib/arcade/homerun";
 import { FREEKICK_REV_DEALT } from "@/lib/arcade/freekick";
-import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
+import { FREEKICK_REV_8, FREEKICK_REV_9 } from "@/lib/arcade/freekickV8";
 import { dealPinned } from "./dealEra";
 
 /**
@@ -14,7 +14,8 @@ export function sportsDemoPlays(type: string, puzzle: PuzzleData | null | undefi
   // demo stops (no demo on the intro) until one is recorded on rev 7.
   if (type === "homerun") return puzzle?.type === "homerun" && puzzle.homerunRev === (dealPinned("homerunPreV7") ? HOMERUN_REV_DEALT : HOMERUN_REV_7) && !puzzle.level;
   // Comebacks build 2 (18 Dec 2026): rooms deal freekickRev 8, so only a demo recorded on rev 8 plays; the stored
-  // rev-6 demo stops (no demo on the intro) until one is recorded on rev 8.
-  if (type === "freekick") return puzzle?.type === "freekick" && puzzle.freekickRev === (dealPinned("freekickPreV8") ? FREEKICK_REV_DEALT : FREEKICK_REV_8) && !puzzle.level;
+  // rev-6 demo stops (no demo on the intro) until one is recorded on rev 8. The agreed gameplay (22 Dec 2026): the same, on
+  // freekickRev 9.
+  if (type === "freekick") return puzzle?.type === "freekick" && puzzle.freekickRev === (dealPinned("freekickPreV8") ? FREEKICK_REV_DEALT : dealPinned("sportsPreGameplay") ? FREEKICK_REV_8 : FREEKICK_REV_9) && !puzzle.level;
   return true;
 }

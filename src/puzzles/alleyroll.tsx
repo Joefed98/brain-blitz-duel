@@ -15,7 +15,7 @@ import {
   AR_BG, AR_LANE_FAR, AR_WORLD_H, AR_WORLD_W, alleyRollArtGame, alleyRollScene, arNewView, drawAlleyRoll, ringerStill,
 } from "@/lib/arcade/alleyroll.renderer";
 import { arReleaseAt, ringer3SwipeInput, ringerSwipeInput } from "@/lib/arcade/alleyrollSwipe";
-import { ALLEYROLL_REV_COMEBACK, AR3_CALLED_POINTS, AR3_F_CALLED, ar3CalledCup, ar3Cups, ar3LevelOf, arInitV3 } from "@/lib/arcade/ringer3";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, arBoardPoints, AR3_CALLED_POINTS, AR3_F_CALLED, ar3CalledCup, ar3Cups, ar3LevelOf, arInitV3 } from "@/lib/arcade/ringer3";
 import { drawRinger3World, r3BarHeight, r3NewView, r3WorldCamera, ringer3ArtGame } from "@/lib/arcade/ringer3.renderer";
 import { r3LaneAt } from "@/lib/arcade/ringer3Layout";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -31,9 +31,9 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 const R3_BOX_W = 390;
 const R3_BOX_H = 792;
 
-/** The intro still (the comeback, alleyRollRev 3): ball 3 waiting, two down (a called cup and the 50), the ring turning. */
+/** The intro still (alleyRollRev 4): ball 3 waiting, two down (a gold cup and the tower's top), the ring turning. */
 function introState(): ArState {
-  const s = arInitV3(1, "normal");
+  const s = arInitV3(1, "normal", ALLEYROLL_REV_SUM);
   const tick = 150;
   const cups = ar3Cups(s.r3, tick);
   const hit = cups[s.called]!;
@@ -43,14 +43,14 @@ function introState(): ArState {
     acted: 1,
     called: ar3CalledCup(s.r3, 2),
     balls: [
-      { release: 0, points: AR3_CALLED_POINTS, x: Math.round(hit.x / 256), y: Math.round(hit.y / 256), f: AR3_F_CALLED },
-      { release: 0, points: 50, x: 0, y: 206 },
+      { release: 0, points: arBoardPoints(ALLEYROLL_REV_SUM, AR3_CALLED_POINTS), x: Math.round(hit.x / 256), y: Math.round(hit.y / 256), f: AR3_F_CALLED },
+      { release: 0, points: arBoardPoints(ALLEYROLL_REV_SUM, 50), x: 0, y: 206 },
     ],
   } as ArState;
 }
 
 function IntroExample() {
-  const view = useMemo(() => ({ ...r3NewView("normal"), release: -22 }), []);
+  const view = useMemo(() => ({ ...r3NewView("normal", ALLEYROLL_REV_SUM), release: -22 }), []);
   return (
     <CardStill
       width={R3_BOX_W}
@@ -85,7 +85,8 @@ export function arSwipeInput(startX: number, dx: number, dy: number, ms: number,
 function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: AlleyRollPuzzleData | null = puzzle.type === "alleyroll" ? puzzle : null;
   const level = ar3LevelOf(puzzleLevel(puzzle));
-  const view = useMemo(() => r3NewView(level), [level]);
+  const rev = data?.alleyRollRev ?? ALLEYROLL_REV_COMEBACK;
+  const view = useMemo(() => r3NewView(level, rev), [level, rev]);
   const game = useMemo(() => ringer3ArtGame(view), [view]);
   const g = useRef<{ trail: { x: number; y: number; at: number }[]; path: { x: number; y: number }[]; release: number } | null>(null);
   const charge = useRef<{ from: number } | null>(null);
@@ -289,6 +290,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const rev = puzzle.alleyRollRev ?? 1;
   const result = replayAlleyRollRun(puzzle.seed, myAnswer ?? "", rev, rev >= ALLEYROLL_REV_COMEBACK ? puzzleLevel(puzzle) : null);
   if (rev >= ALLEYROLL_REV_COMEBACK) {
+    // alleyRollRev 4: the balls' own values are the score, so the pills name what landed.
+    const sum = rev >= ALLEYROLL_REV_SUM;
     // The gallery's reveal pills: called cups, banks and the longest run of 30-or-better balls.
     let run = 0;
     let best = 0;
@@ -297,9 +300,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       best = Math.max(best, run);
     }
     const pills = [
-      `${result.called} called cup${result.called === 1 ? "" : "s"}`,
+      `${result.called} ${sum ? "gold" : "called"} cup${result.called === 1 ? "" : "s"}`,
       `${result.banks} bank${result.banks === 1 ? "" : "s"}`,
-      `${best} in a row`,
+      ...(sum ? [`${result.pockets} pocket${result.pockets === 1 ? "" : "s"}`] : [`${best} in a row`]),
     ];
     return (
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
@@ -333,7 +336,7 @@ export const alleyRollPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: ALLEYROLL_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "alleyroll", seed: 1, alleyRollRev: ALLEYROLL_REV_DEALT }) satisfies AlleyRollPuzzleData,
+  generate: () => ({ type: "alleyroll", seed: 1, alleyRollRev: ALLEYROLL_REV_SUM }) satisfies AlleyRollPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

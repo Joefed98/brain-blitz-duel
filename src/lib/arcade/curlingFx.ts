@@ -24,6 +24,7 @@ import {
   cm,
   curlCounts,
   curlDist,
+  curlHouseStones,
   curlInHouse,
   curlTakeouts,
   type CurlingState,
@@ -123,7 +124,7 @@ export function curlShortBy(s: Pick<CurlingState, "x" | "y" | "live" | "team" | 
   const d = curlDist(s.x[i]!, s.y[i]!) / CU;
   const edge = s.rev >= 4 ? CORE_EDGE_V4 : s.rev >= 3 ? CORE_EDGE_V3 : IN_HOUSE;
   let need = Math.max(0, d - edge);
-  if (s.rev >= 4 && !curlCounts(s, i)) {
+  if (s.rev >= 4 && s.rev < 6 && !curlCounts(s, i)) {
     // Nearer than the nearest red in the house (strictly).
     let red = Infinity;
     for (let j = 0; j < s.x.length; j++) {
@@ -138,6 +139,8 @@ export function curlShortBy(s: Pick<CurlingState, "x" | "y" | "live" | "team" | 
 /** The counting stones at the end, in throw order: your stones whose throw scored and that are still in play. */
 export function curlEndCounting(s: CurlingState): { stone: number; x: number; y: number }[] {
   const out: { stone: number; x: number; y: number }[] = [];
+  // curlRev 6: the final house itself, your stones nearer the button than every red there.
+  if (s.rev >= 6) return curlHouseStones(s).map((i) => ({ stone: i, x: s.x[i]! / CU, y: s.y[i]! / CU }));
   for (let k = 0; k < s.pts.length; k++) {
     const i = s.theirs + k;
     if ((s.pts[k] ?? 0) > 0 && s.live[i] && s.team[i] === TEAM_MINE) out.push({ stone: i, x: s.x[i]! / CU, y: s.y[i]! / CU });

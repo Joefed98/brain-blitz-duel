@@ -328,11 +328,11 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),
   // binRev 7: the wider fairground (430 × 728) drawn at 390 wide, so 660 tall.
   // binRev 10 (Swish's comeback, 18 Dec 2026): the pier drawn by its own art, 390 × 792 like the play screen.
-  bintoss: simple("#2ED3B7", 390, 560, swishRevealArt, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined, p.type === "bintoss" ? p.level : undefined), undefined, undefined,
+  bintoss: simple("#2ED3B7", 390, 560, swishRevealArt, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined, p.type === "bintoss" ? p.level : undefined, p.type === "bintoss" ? p.swCalls : undefined), undefined, undefined,
     (p) => (p.type === "bintoss" && (p.binRev ?? 0) >= BINTOSS_REV_COMEBACK ? 792 : p.type === "bintoss" && binTossIsExpand(p.binRev) ? Math.round((390 * BINTOSS_V7_WORLD_H) / BINTOSS_V7_WORLD_W) : 560)),
   // bullRev 10 (Flightpath's comeback, 18 Dec 2026): the boss close up with all twelve arrows (reveal B's stage), 390 × 560.
   bullseye: simple(GOLD, 390, 560, { draw: (ctx, state, size) => ((state as unknown as FpState).fp === FP_MARK ? drawFlightReveal(ctx, state as unknown as FpState, size) : drawBullseye(ctx, state as never, size)) }, (p, a) =>
-    p.type === "bullseye" && (p.bullRev ?? 0) >= 10 ? (replayFlight10Run(seedOf(p), a, p.level) as never) : replayBullseyeRun(seedOf(p), a, p.type === "bullseye" ? p.winds : [], p.type === "bullseye" ? p.bullRev : undefined),
+    p.type === "bullseye" && (p.bullRev ?? 0) >= 10 ? (replayFlight10Run(seedOf(p), a, p.level, p.bullRev) as never) : replayBullseyeRun(seedOf(p), a, p.type === "bullseye" ? p.winds : [], p.type === "bullseye" ? p.bullRev : undefined),
     // bullRev 8 (expansion E9) and 9 (the scoring standard): the taller range.
     undefined, undefined, (p) => (p.type === "bullseye" && (p.bullRev ?? 0) < 10 && bullseyeTallRev(p.bullRev) ? BULLSEYE_V8_WORLD_H : 560),
   ),
@@ -368,7 +368,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // frame for the backdrop and the demo.
   downhill: simple(GOLD, DOWNHILL_WORLD_W, DOWNHILL_WORLD_H, downhillArtGame(), (p, a) => {
     const d = downhillDealOf(p);
-    return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+    return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null, d?.downhillRev);
   }),
   // Gold Rush (Dec 2026): the last cave as a map, lit, the route walked in gold (the demo draws the last frame of play).
   goldrush: simple(GOLD, GOLDRUSH_WORLD_W, GOLDRUSH_WORLD_H,

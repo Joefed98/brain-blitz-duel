@@ -167,8 +167,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // hoverRev 16 (the flight race): the distance, then the time.
     hover: "Cross the finish line for 150, sooner for more. Up to {max}.",
     skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
-    bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
-    bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
+    bintoss: "Straight in 10, off an item 15, off the one you call 20, off two 25. Up to {max}.",
+    bullseye: "Each arrow scores its ring one and a half times; each X adds 2. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
     // and big lines, each part's maximum. matchupRev 16 (22 Dec 2026): goals, chests, gems and refills.
     matchup: "Clear gems; points for colour goals, treasure chests and planned refills. Up to {max}.",
@@ -184,10 +184,10 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     mahjong: "Clear pairs, with a bonus for a fast clear. Up to {max}.",
     minigolf: "Hole all five; bonuses for few strokes, birdies and a fast finish. Up to {max}.",
     pool: "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}.",
-    curling: "Stop near the button; bonuses for takeouts, the red ring and holding shot. Up to {max}.",
+    curling: "Your best six stones by closeness, then four nearer than every red. Up to {max}.",
     pinball: "Ramps called and combined, letters, drops, multiball, jackpots. Up to {max}.",
     homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}.",
-    freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : "Score goals; bonuses for top bins, under the wall, passes and five in a row. Up to {max}.",
+    freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : dealPinned("sportsPreGameplay") ? "Score goals; bonuses for top bins, under the wall, passes and five in a row. Up to {max}." : "16 a goal, and 10 more for each of the first four in a top corner. Up to {max}.",
     racing: "Keep your average speed high; a bonus for each clean sector. Up to {max}.",
     // Cards & Board (the arcade scoring standard from their first revision).
     freecell: "Move cards home, every one counts; bonuses for few moves and speed. Up to {max}.",
@@ -198,11 +198,11 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     storm: "Last as long as you can; bonuses for gold cells and no hits. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
-    downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
+    downhill: "150 for reaching the finish, the rest for your time. Up to {max}.",
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
     vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
-    alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
+    alleyroll: "Every ball scores where it lands: gold cup 24, pocket 20. Up to {max}.",
     goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",

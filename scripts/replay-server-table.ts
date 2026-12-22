@@ -68,8 +68,8 @@ export interface ServerReplay {
 const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   hover: (p, a) => replayHoverRun(p.seed, a, p.hoverRev),
   skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev),
-  bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev),
-  bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
+  bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev, p.level, p.swCalls),
+  bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level, p.bullRev) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
   // Swerve: only the comeback (swerveRev 2) has an engine replay.
   swerve: (p, a) => replaySwerve2Run(p.seed, a, p.level, p.swerveRev),
   matchup: (p, a) => replayMatchupRun(p.seed, a, p.matchupRev),
@@ -121,7 +121,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // The Sports group (30 Oct 2026).
   minigolf: (p, a) => replayMinigolfRun(p.seed, a, p.pars, p.golfRev, minigolfCourseOf(p)),
   pool: (p, a) => replayPoolRun(p.seed, a, p.poolRev),
-  curling: (p, a) => replayCurlingRun(p.seed, a, p.curlRev),
+  curling: (p, a) => replayCurlingRun(p.seed, a, p.curlRev, p.level),
   blockfall: (p, a) => replayBlockfallRun(p.seed, a, p.blockfallRev),
   alleyroll: (p, a) => replayAlleyRollRun(p.seed, a, p.alleyRollRev),
   // Puck Rush (puckRev 1, Dec 2026): on the stored level.

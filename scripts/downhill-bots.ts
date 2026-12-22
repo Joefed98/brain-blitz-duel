@@ -49,14 +49,14 @@ const SHAPES: Record<Exclude<SkillLevel, "perfect">, BotShape> = {
 };
 
 /** A bot's run: its event log (what a phone sends) and the final state. */
-export function downhillBotEvents(seed: number, level: Level | null, skill: SkillLevel, human: Human = new Human("downhill", seed, skill)): { events: ArcadeInputEvent[]; state: DownhillState } {
+export function downhillBotEvents(seed: number, level: Level | null, skill: SkillLevel, human: Human = new Human("downhill", seed, skill), rev = 1): { events: ArcadeInputEvent[]; state: DownhillState } {
   if (skill === "perfect") {
     // Flawless is the oracle's proved run (the first of its move sets to score 200, as the deal proves it).
     const r = downhillOracleRun(seed, level);
     return { events: r.events, state: r.live };
   }
   const shape = SHAPES[skill];
-  const game = downhillGameFor(level);
+  const game = downhillGameFor(level, rev);
   let s = game.init(seed);
   const all = downhillObjectives(s);
   const memory = new Set<number>();

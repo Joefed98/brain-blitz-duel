@@ -132,6 +132,7 @@ import { curlingBankV2SeedFor } from "../../src/lib/duel/curlingBankV2.server";
 import { curlingBankV3SeedFor } from "../../src/lib/duel/curlingBankV3.server";
 import { curlingBankV4SeedFor } from "../../src/lib/duel/curlingBankV4.server";
 import { curlingBankV5SeedFor } from "../../src/lib/duel/curlingBankV5.server";
+import { curlingDealSeed } from "../../src/lib/duel/curlingDealV6.server";
 
 export interface GameSpec {
   type: PuzzleType;
@@ -345,12 +346,12 @@ export const GAMES: GameSpec[] = [
     current: BULLSEYE_REV_TUNED,
     seedFor: plain,
     // bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): its own sim at the puzzle's level (Normal without one).
-    gameFor: (rev, seed) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame("normal") as never) : { ...bullseyeGameFor(rev), init: () => bullseyeInitFor(seed, bullseyeWinds(seed), rev) }),
-    gameForPuzzle: (p) => (p.type === "bullseye" && (p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame(fpLevelOf(p.level)) as never) : ({ ...bullseyeGameFor(p.type === "bullseye" ? p.bullRev : undefined), init: () => bullseyeInitFor(p.seed, bullseyeWinds(p.seed), p.type === "bullseye" ? p.bullRev : undefined) }) as never),
+    gameFor: (rev, seed) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame("normal", rev) as never) : { ...bullseyeGameFor(rev), init: () => bullseyeInitFor(seed, bullseyeWinds(seed), rev) }),
+    gameForPuzzle: (p) => (p.type === "bullseye" && (p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame(fpLevelOf(p.level), p.bullRev) as never) : ({ ...bullseyeGameFor(p.type === "bullseye" ? p.bullRev : undefined), init: () => bullseyeInitFor(p.seed, bullseyeWinds(p.seed), p.type === "bullseye" ? p.bullRev : undefined) }) as never),
     checkpoint: (s: never) => ((s as { fp?: number }).fp === FP_MARK ? (fpCheckpoint(s) as never) : bullseyeCheckpoint(s)),
     // A bullRev 10 run's checkpoints are tick and checksum only (encodeFlight10Run); the rest of the run is laid out alike.
     encode: (run) => ((run.checkpoints ?? []).some((c) => !("arrowIndex" in (c as object))) ? encodeFlight10Run(run as never) : encodeBullseyeRun(run)),
-    replay: (seed, raw, rev) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (replayFlight10Run(seed, raw) as never) : replayBullseyeRun(seed, raw, bullseyeWinds(seed), rev)),
+    replay: (seed, raw, rev) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (replayFlight10Run(seed, raw, null, rev) as never) : replayBullseyeRun(seed, raw, bullseyeWinds(seed), rev)),
   },
   // Pinball (dealt in rooms since 14 Oct 2026): born on the bands, so its one revision is both `live` and `next`.
   // pinRev 4 (E4, 25 Oct 2026): the taller table's game and checkpoint (pinball4.ts) through the same replay path.
@@ -439,13 +440,14 @@ export const GAMES: GameSpec[] = [
   },
   // Curling deals a bank sheet (opponent stones the oracle took out with every stone on the button), curlRev 2 since 31
   // Oct 2026, curlRev 3 since 1 Nov 2026, curlRev 4 (three reds, curling's count) since 3 Nov 2026, curlRev 5 (the red
-  // team's throws, taps to sweep; the signed Sports redesign) since Dec 2026.
+  // team's throws, taps to sweep; the signed Sports redesign) since Dec 2026, curlRev 6 (the agreed gameplay) from its own
+  // proved deal since 22 Dec 2026.
   {
     type: "curling",
     live: CURLING_REV,
-    seedFor: curlingBankV5SeedFor,
-    // curlRev 1 to 4 measure on their own banks' sheets.
-    seedForRev: (n, rev) => (rev === 1 ? curlingBankSeedFor(n) : rev === 2 ? curlingBankV2SeedFor(n) : rev === 3 ? curlingBankV3SeedFor(n) : rev === 4 ? curlingBankV4SeedFor(n) : undefined),
+    seedFor: (n) => curlingDealSeed("normal", roomSeed(n)),
+    // curlRev 1 to 5 measure on their own banks' sheets.
+    seedForRev: (n, rev) => (rev === 1 ? curlingBankSeedFor(n) : rev === 2 ? curlingBankV2SeedFor(n) : rev === 3 ? curlingBankV3SeedFor(n) : rev === 4 ? curlingBankV4SeedFor(n) : rev === 5 ? curlingBankV5SeedFor(n) : undefined),
     gameFor: (rev) => curlingGameFor(rev ?? 1),
     // The levels (16 Nov 2026): a dealt puzzle's level plays its own reds (Normal: the stamp's game as above).
     gameForPuzzle: (p) => curlingGameFor(p.curlRev ?? 1, p.level),

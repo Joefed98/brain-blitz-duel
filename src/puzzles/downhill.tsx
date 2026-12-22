@@ -1,5 +1,5 @@
 /**
- * Downhill's stage, reveal and intro example (downhillRev 1, Sports, Dec 2026; docs/arcade-standard/downhill.md).
+ * Downhill's stage, reveal and intro example (downhillRev 1 and, since 22 Dec 2026, 2: the race; Sports; docs/arcade-standard/downhill.md).
  *
  * The controls (Joe's gallery #724): a lean (kind 7, −64 … 64) sent on ticks where it changes, and a pole push, tuck
  * or stand (kind 10) sent on the tick it is asked for:
@@ -21,7 +21,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
-import { downhillCheckpoint, downhillClock, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillCheckpoint, downhillClock, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD, DOWNHILL_REV, DOWNHILL_REV_V1, downhillTime, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
+import { saveDownhillBest } from "@/lib/arcade/downhillBest";
 import { downhillSounds } from "@/lib/fx/gameSounds";
 import { DH_HUD_H, DH_HUD_W } from "@/lib/arcade/downhillHud.renderer";
 import { DOWNHILL_BG, DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillAmbient, downhillArtGame, downhillPlayGame, downhillScene } from "@/lib/arcade/downhill.renderer";
@@ -50,7 +51,7 @@ function introInput(state: DownhillState): ArcadeInputEvent | null {
 }
 
 function DownhillIntroExample() {
-  const game = useMemo(() => downhillArtGame(), []);
+  const game = useMemo(() => downhillArtGame(null, DOWNHILL_REV), []);
   return (
     <ArtStill
       game={game}
@@ -59,7 +60,7 @@ function DownhillIntroExample() {
       seed={11}
       ticks={520}
       input={introInput}
-      caption="Drag to lean, swipe down to push, hold still to tuck. Ski every gate, grab the gold flags, beat par."
+      caption="Drag to lean, swipe down to push, hold still to tuck. A missed gate adds a second. Beat par."
     />
   );
 }
@@ -138,7 +139,8 @@ export const DOWNHILL_HOLD_TICKS = 30;
 function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = downhillDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => downhillPlayGame(level), [level]);
+  const rev = data?.downhillRev ?? DOWNHILL_REV_V1;
+  const game = useMemo(() => downhillPlayGame(level, rev), [level, rev]);
   /** The lean from each control, and whether the player has touched any control yet. */
   const drag = useRef<{ x0: number; lean: number } | null>(null);
   const held = useRef(new Set<string>());
@@ -263,7 +265,11 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
         return true;
       }}
       overlay={<TiltButton status={tilt.status} onTap={() => (tilt.status === "on" ? tilt.stop() : void tilt.start())} />}
-      onSubmit={(answer) => onSubmit(answer)}
+      onSubmit={(answer) => {
+        // The device's best at this level, for the next run's splits (downhillRev 2; display only).
+        if (data && rev >= DOWNHILL_REV) saveDownhillBest(replayDownhillRun(data.seed, answer, level, rev).state);
+        onSubmit(answer);
+      }}
       onDraftAnswer={onDraftAnswer}
     />
   );
@@ -274,7 +280,9 @@ export const DOWNHILL_WIN_HOLD_MS = 3800;
 export const DOWNHILL_LOSS_HOLD_MS = 3000;
 
 /** The reveal's headline for a replayed run. */
-export function downhillLine(r: Pick<DownhillResult, "finished" | "time" | "par" | "gates" | "gold" | "poles">): string {
+export function downhillLine(r: Pick<DownhillResult, "finished" | "time" | "par" | "gates" | "gold" | "poles" | "state">): string {
+  if (r.state.rev >= DOWNHILL_REV)
+    return `${r.finished ? `Finished in ${downhillClock(downhillTime(r.state))} (par ${downhillClock(r.par)})` : "Out of time"} · ${r.gates} of ${DH_GATES} gates${r.poles ? ` · ${r.poles} pole${r.poles === 1 ? "" : "s"} hit` : ""}`;
   const how = r.finished ? `Finished in ${downhillClock(r.time)} (par ${downhillClock(r.par)})` : "Out of time";
   return `${how} · ${r.gates} of ${DH_GATES} gates · ${r.gold} of ${DH_GOLD} gold${r.poles ? ` · ${r.poles} pole${r.poles === 1 ? "" : "s"} hit` : ""}`;
 }
@@ -296,15 +304,15 @@ export const downhillPuzzleParts = {
   check: () => false,
   revealHeading: "Your run",
   instructions: {
-    goal: "Ski the slalom: through every gate, as fast as you can.",
+    goal: "Ski the slalom in the fastest time.",
     how: [
       { action: "Drag left or right", detail: "to lean; let go to run straight. Leaning hard turns fast but costs speed." },
-      { action: "Pass between", detail: "each gate's inner poles. Clip a pole or a flag panel and you slow down." },
+      { action: "Pass between", detail: "each gate's inner poles. A missed gate adds a second; clip a pole or a flag panel and you slow down." },
       { action: "Swipe down", detail: "to push with your poles as the rings meet round your boots (only while your skis run straight)." },
       { action: "Hold still", detail: "to tuck: faster, but you turn wider. Slide to lean and the tuck ends." },
       { action: "Tilt:", detail: "tap TILT to steer by tilting the phone instead." },
     ],
-    score: "Gates: every gate counts the same, up to 130. Gold flags: 3 for each of 10, up to 30. Speed: finish by the par time for all 40, none 3 seconds after it. Total 200.",
+    score: "Finish for 150; short of it, up to 149 by how far down you got. Time: finish by par for all 50, 5 fewer for each second after it. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: DownhillIntroExample,
   Stage: DownhillStage,
@@ -320,5 +328,5 @@ export const downhillPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...downhillPuzzleParts,
   name: gameDisplayName("downhill"),
-  generate: () => ({ type: "downhill", seed: 1, downhillRev: 1 }) satisfies DownhillPuzzleData,
+  generate: () => ({ type: "downhill", seed: 1, downhillRev: DOWNHILL_REV }) satisfies DownhillPuzzleData,
 };

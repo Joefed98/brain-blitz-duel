@@ -89,16 +89,17 @@ import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { rummyArrange, type RummyState } from "@/lib/arcade/cards/rummy";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
-import { DH_FLAT_VX, type DownhillState } from "@/lib/arcade/downhill";
+import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormStage, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
+import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 import type { CtState } from "@/lib/arcade/circuit";
 import { PR_LIVE, type PrState } from "@/lib/arcade/puckrush";
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
-import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_ROUTE, SW11_FULL, SW_FLY, SW_READY, SW_THROWS, sw11Points, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import type { SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
@@ -2697,11 +2698,11 @@ export function alleyRollSounds(): GameSounds<ArState> {
         if (state.phase === AR_SHOW && prev.phase === AR_FLY) {
           const pts = state.balls[state.balls.length - 1]?.points ?? 0;
           const before = state.balls[state.balls.length - 2]?.points ?? -1;
-          const at = state.rev >= ALLEYROLL_REV_RINGER ? AR2_STREAK_AT : AR_STREAK_AT;
-          if (pts === AR2_GOLD_POINTS) {
+          const at = arBoardPoints(state.rev, state.rev >= ALLEYROLL_REV_RINGER ? AR2_STREAK_AT : AR_STREAK_AT);
+          if (pts === (state.rev >= ALLEYROLL_REV_SUM ? arBoardPoints(state.rev, AR3_CALLED_POINTS) : AR2_GOLD_POINTS)) {
             sfx("alleyroll.goldCup", "arc_fair_bell", 0.9);
             feel("success");
-          } else if (pts === AR_POCKET_POINTS) {
+          } else if (pts === arBoardPoints(state.rev, AR_POCKET_POINTS)) {
             sfx("alleyroll.pocket", "arc_fair_sting", 0.9);
             feel("success");
           } else if (pts > 0) sfx("alleyroll.ring", "arc_fair_bucket", 0.8);
@@ -2906,7 +2907,7 @@ export function downhillSounds(): GameSounds<DownhillState> {
         if (state.ended && !prev.ended) {
           if (state.ended === 1) {
             effectCue("downhill.finish");
-            if (state.endTick <= state.plan.par) { effectCue("downhill.underPar"); feel("celebrate"); }
+            if (downhillTime(state) <= state.plan.par) { effectCue("downhill.underPar"); feel("celebrate"); }
             else feel("success");
           } else { effectCue("downhill.lightsOut"); feel("error"); }
         }
@@ -3102,7 +3103,8 @@ export function swish10Sounds(): GameSounds<BinTossState> {
         if (state.wobbleTick !== prev.wobbleTick && state.wobbleTick > 0 && state.phase === SW_FLY) sfx("bintoss.wobble", "arc_bounce", 0.7, 1, true);
         if ((state.ball?.order.length ?? 0) > (prev.ball?.order.length ?? 0) && state.phase === SW_FLY) effectCue("bintoss.spinnerKnock", 100);
         if (prev.phase === SW_READY && state.phase === SW_FLY) effectCue("bintoss.throw");
-        perfect(state.baskets === SW_THROWS);
+        // binRev 11 has no all-ten award: its flourish is the full 200.
+        perfect((state.rev ?? 0) >= BINTOSS_REV_ROUTE ? sw11Points(state) >= SW11_FULL : state.baskets === SW_THROWS);
       }
       prev = state;
     },

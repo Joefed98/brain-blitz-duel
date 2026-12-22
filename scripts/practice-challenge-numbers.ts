@@ -58,6 +58,7 @@ import { settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Chan
 import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed with Joe's approval, 22 Nov 2026
 import { PIN_CALL_TUNING } from "../src/lib/arcade/pinballCallTuning";
 import { MOON_CORE_FULL_M } from "../src/lib/arcade/ricochetNinja"; // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5)
+import { ALLEYROLL_REV_SUM, AR3_STREAK_AT, arBoardPoints } from "../src/lib/arcade/ringer3";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -244,15 +245,9 @@ function expectations(): Record<string, Expect> {
     "wavefront.saucer-spotter": { say: [[5, WAV_X_SAUCERS]] },
     "wavefront.not-a-scratch": { th: [[1, 1], [3, WAV_LIVES]] },
     // Comebacks build 1 (18 Dec 2026): Ringer's and Swish's challenges for their comeback stamps.
-    "alleyroll.off-the-cushion": { say: [[4, of("alleyroll", "Bank shots")]] },
-    "alleyroll.hot-hand": { say: [[6, of("alleyroll", "Hot streak") + 1], [30, Number(/scoring (\d+) or more/.exec(specPart("alleyroll", "Hot streak")?.how ?? "")?.[1])], [5, of("alleyroll", "Hot streak")]] },
-    "alleyroll.called-it": { say: [[5, of("alleyroll", "Called cups")]] },
-    "bintoss.hoops": { say: [[5, of("bintoss", "Called shots")]] },
-    "bintoss.finish": { say: [[10, of("bintoss", "Baskets")]] },
-    "bintoss.bank-manager": { say: [[120, of("bintoss", "Bank points")]] },
-    // Flightpath's comeback (bullRev 10): the three kept ids' new challenges.
-    "bullseye.on-a-roll": { say: [[3, of("bullseye", "Calm ends")]] },
-    "bullseye.one-hundred-and-twelve": { say: [[5, of("bullseye", "Hoop shots")]] },
+    // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
+    // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
+    "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
     // Swerve's comeback (swerveRev 2): its three challenges against the live spec.
     "swerve.close-shave": { say: [[20, of("swerve", "Near misses")]] },
     "swerve.lance-through": { say: [[10, of("swerve", "Lance breaks")]] },
@@ -265,15 +260,15 @@ function expectations(): Record<string, Expect> {
     "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
     "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
     "pool.clean-break": { th: [[0, 0]] },
-    "curling.red-ring-circus": { say: [[8, of("curling", "Red ring")]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
-    // are the part's own count; Top Bins' Skill shooter's five are 15 points at the part's own each.
+    // are the part's own count.
     "homerun.good-eye": { say: [[5, of("homerun", "Good eye")]] },
     "homerun.homers": { say: [[10, of("homerun", "Home runs")]] },
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
+    "curling.house-clearance": { say: [[4, of("curling", "Final house")]] },
     "freekick.five-alive": { say: [[5, 5]] },
-    "freekick.skill-shooter": { say: [[5, 15 / Number(/(\d+) for each goal under/.exec(specPart("freekick", "Skill shots")?.how ?? "")?.[1])]], th: [[15, 15]] },
-    "freekick.top-bins": { say: [[4, of("freekick", "Targets")]] },
+    "freekick.pass-master": { say: [[5, 5]] },
+    "freekick.top-bins": { say: [[4, of("freekick", "Top corners")]] },
     // Changed with Joe's approval, 23 Nov 2026 (D6: Apex racingRev 5's clean sectors full at 4 of 8, 10 each; racingRev 4's 5 each; Grand slam reads the count, `clean`).
     "racing.clean-half": { say: [[4, 40 / 10]], th: [[40, 4 * (maxOf("racing", "Clean sectors") / of("racing", "Clean sectors"))], [20, 4 * 5]] },
     // racingRev 4 reads pace10 (tenths of a km/h) itself: 2000 is 200 km/h; older stamps' Pace line as before.

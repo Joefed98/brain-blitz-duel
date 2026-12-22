@@ -298,8 +298,8 @@ const tiltWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Top Bins: players in the wall */
 
-/** freekickRev 6's Normal: a wall of 3 to 5 (freekick.ts FK_LEVEL_SETTINGS.normal). */
-const FK_NORMAL = { wall: [3, 5] };
+/** freekickRev 9's Normal: a wall of 4 (freekickV8.ts FK9_LEVEL_SETTINGS.normal). */
+const FK_NORMAL = { wall: [4, 4] };
 function FreekickPicture({ level, size }: LeverPictureProps) {
   const wall = (at("freekick", level, FK_NORMAL).wall as readonly number[]) ?? [3, 5];
   const n = wall[1]!;

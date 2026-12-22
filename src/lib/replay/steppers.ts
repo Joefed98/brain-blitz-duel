@@ -207,9 +207,9 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   // hoverRev 16 (the flight race): its own sim, and events (taps and boosts); a tap list before it.
   hover: (p) => rev(p, "hoverRev") === HOVER_REV_RACE ? { game: hoverRaceGameFor(puzzleLevel(p)) as AnyGame } : ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   skyline: (p) => ({ game: skylineGameFor(rev(p, "skylineRev"), puzzleLevel(p)) as AnyGame, taps: true }),
-  bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p)) as AnyGame }),
+  bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p), p.type === "bintoss" ? p.swCalls : undefined) as AnyGame }),
   // bullRev 10 (Flightpath's comeback): the archery sim at the deal's level; older revs the darts stall.
-  bullseye: (p) => (rev(p, "bullRev") ?? 0) >= BULLSEYE_REV_COMEBACK ? { game: flightGame(fpLevelOf(puzzleLevel(p))) as AnyGame } : ({
+  bullseye: (p) => (rev(p, "bullRev") ?? 0) >= BULLSEYE_REV_COMEBACK ? { game: flightGame(fpLevelOf(puzzleLevel(p)), rev(p, "bullRev")) as AnyGame } : ({
     game: bullseyeGame as AnyGame,
     init: () =>
       bullseyeInitFor(

@@ -1557,3 +1557,19 @@ Six Retro games rebuilt from `docs/gameplay/games/`, each on its next stamp, old
 `rallyPreAttack`), Fission `burstRev 18` (splits and fusions; `burstPreFusion`), Tempo `beatRev 16` (tracks and choices;
 `beatPreSong`), Pinball `pinRev 11` (the calls; `pinballPreCalls`). None has Overcharge. Trial numbers are in one
 `…Tuning.ts` file a game. Intro demos recorded on older stamps are refused until re-recorded.
+- **The agreed gameplay, Arcade · Sports** (22 Dec 2026, `docs/gameplay/README.md`, one page a game): each game on its next
+  stamp, gameplay only (the look comes later). Shared tools: one era pin `sportsPreGameplay` (`dealEra.ts`) deals every
+  Sports game on the stamp before; `scripts/sports-gameplay/<type>.ts` (each game's proof), `sports-gameplay-deal.ts` (proved
+  deals), `sports-gameplay-check`, and `sports-gameplay-legacy-check` (604 runs recorded on main 73e2e2bc before the build).
+  - Ringer `alleyRollRev` 4: the balls' values summed to 200, no dead panels, reversals and pulsing lanes from Normal
+    (`docs/arcade-standard/alleyroll.md`).
+  - Swish `binRev` 11: each basket pays once for its route (10 / 15 / 20 / 25), only calls proved possible are offered,
+    Normal brings in moving items, the moving bucket and two-item calls one at a time (`docs/arcade-standard/bintoss.md`).
+  - Flightpath `bullRev` 11: rings × 1.5 and 2 an X, no hoops or calm ends, overholding widens the sway, a recap after each
+    set, wind, gusts and the moving boss brought in a set at a time on Normal (`docs/arcade-standard/bullseye.md`).
+  - Curl Champ `curlRev` 6: two reds at the start and three thrown at every level, the clock stopped during red throws, the
+    best six deliveries plus the final house (`docs/arcade-standard/curling.md`).
+  - Downhill `downhillRev` 2: a race on the adjusted time, a second for a missed gate, splits and a personal best, linked
+    gates from Normal, no gold flags (`docs/arcade-standard/downhill.md`).
+  - Top Bins `freekickRev` 9: 16 a goal and 10 for each of the first four into either top corner, a keeper who reads every
+    shot that reached the goal, wind, a late jumper and a closing defender from Normal (`docs/arcade-standard/freekick.md`).

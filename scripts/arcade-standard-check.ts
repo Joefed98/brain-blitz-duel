@@ -74,8 +74,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // skylineRev 12 (22 Nov 2026, D5): skylineRev 11's play, floors full at 45, perfect drops at 30. Changed with Joe's approval, 23 Nov 2026 (routine
   // consequence of D5's skylineRev 12).
   { type: "skyline", field: "skylineRev", rev: 14, batch: "B" }, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-  { type: "bintoss", field: "binRev", rev: 10, batch: "B" }, // Swish's comeback (binRev 10, 18 Dec 2026; was rev 9)
-  { type: "bullseye", field: "bullRev", rev: 10, batch: "B" },
+  { type: "bintoss", field: "binRev", rev: 11, batch: "B" }, // The agreed gameplay (binRev 11, 22 Dec 2026; the comeback, binRev 10, 18 Dec 2026; was rev 9)
+  { type: "bullseye", field: "bullRev", rev: 11, batch: "B" }, // The agreed gameplay (bullRev 11, 22 Dec 2026; was the comeback, bullRev 10)
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7, one J-O-U-L-Z set.
   // pinRev 8 (16 Nov 2026, the Retro overhaul stage 3): pinRev 7's play with the outlane saves counted. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
   { type: "pinball", field: "pinRev", rev: 11, batch: "B" }, // pinRev 11 since 22 Dec 2026 (was rev: 10); Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
@@ -128,7 +128,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Home Run returns on homerunRev 7 (five parts summing to 200).
   { type: "homerun", field: "homerunRev", rev: 7, batch: "Sports" },
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins returns on freekickRev 8 (five parts summing to 200).
-  { type: "freekick", field: "freekickRev", rev: 8, batch: "Sports" },
+  { type: "freekick", field: "freekickRev", rev: 9, batch: "Sports" },
   // Apex (racing) deals racingRev 4 since 15 Nov 2026 (three named circuits; racingRev 3 from 3 Nov, 2 from 31 Oct 2026).
   // Changed 15 Nov 2026 (routine consequence of the Sports overhaul): the roster follows the dealt stamp.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps): racingRev 5, freecellRev 6, tripeaksRev 4.
@@ -170,21 +170,21 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // curlRev 3 since 1 Nov 2026 (the weight meter's draw zone, the aim line, a gentler weight line, the core re-fitted).
   // curlRev 4 since 3 Nov 2026 (the power bar, three reds a sheet, only stones nearer than every red in the house count).
   // curlRev 5 since Dec 2026 (the signed Sports redesign: the red team's throws, taps to sweep; Stones 150 + Takeouts 50).
-  { type: "curling", field: "curlRev", rev: 5, batch: "Sports" },
+  { type: "curling", field: "curlRev", rev: 6, batch: "Sports" },
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the standard (rev 1); Blockzone (Blockfall's id)
   // deals blockfallRev 2 since 3 Nov 2026 (90 s, no hold, four parts re-fitted).
   // blockfallRev 6 (22 Dec 2026, the gameplay record): cascades and Hold, one part (200).
   { type: "blockfall", field: "blockfallRev", rev: 6, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
-  { type: "downhill", field: "downhillRev", rev: 1, batch: "Sports" },
+  { type: "downhill", field: "downhillRev", rev: 2, batch: "Sports" },
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
   { type: "slipstream", field: "slipstreamRev", rev: 1, batch: "Sports" },
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.
   { type: "puckrush", field: "puckRev", rev: 1, batch: "Sports" },
   // Vertigo (Dec 2026): born on the standard at vertigoRev 1, three parts at every level.
   { type: "vertigo", field: "vertigoRev", rev: 1, batch: "Action" },
-  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): the turning ring, called cups, banks; four parts.
-  { type: "alleyroll", field: "alleyRollRev", rev: 3, batch: "Sports" },
+  // Ringer (alleyRollRev 4, 22 Dec 2026, the agreed gameplay; rev 3 the comeback, 18 Dec 2026): the balls' values summed.
+  { type: "alleyroll", field: "alleyRollRev", rev: 4, batch: "Sports" },
   // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   // goldrushRev 2 (22 Dec 2026, the gameplay record): the surface depot, banked value only (200).
   { type: "goldrush", field: "goldrushRev", rev: 2, batch: "Retro" },

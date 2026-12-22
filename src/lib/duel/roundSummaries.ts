@@ -15,6 +15,7 @@ import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
 import { MAHJONG_REV_BRIDGES } from "@/lib/arcade/mahjong";
 import { FC_REV_COSTS, FC_V8_TABLE, fcPlayLevelOf } from "@/lib/arcade/cards/freecell";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
+import { FREEKICK_REV_9, FREEKICK_V8_STD_SPEC } from "@/lib/arcade/freekickV8";
 import { LAB_STARS } from "./depth/labyrinth";
 import { usesStandard } from "./standard/stamps";
 import { usesWordPlay } from "./wordPlay/stamps";
@@ -1199,6 +1200,12 @@ const skylineSummary: SummaryBuilder = (result) => {
 const binTossSummary: SummaryBuilder = (result) => {
   const baskets = Number(result.extra?.["baskets"] ?? 0);
   const total = Number(result.extra?.["throws"] ?? 10);
+  // binRev 11: the run ends at 200 (often on the eighth throw), so it says what went in and by which calls.
+  if (result.extra?.["doubles"] !== undefined) {
+    const called = Number(result.extra["called"] ?? 0);
+    const doubles = Number(result.extra["doubles"]);
+    return { summary: `${baskets} in, ${called} called`, detail: [doubles > 0 ? `${doubles} off two items` : called > 0 ? "Off the item called" : "No calls sunk"] };
+  }
   return {
     summary: `${baskets} / ${total} in`,
     detail: [baskets >= total ? "Every throw in" : `${total - baskets} missed`],
@@ -1221,6 +1228,15 @@ const matchupSummary: SummaryBuilder = (result) => {
 };
 
 const bullseyeSummary: SummaryBuilder = (result) => {
+  // bullRev 11: twelve arrows, their inner tens and each set out of 30.
+  if (Array.isArray(result.extra?.["sets"])) {
+    const xs = Number(result.extra?.["xs"] ?? 0);
+    const sets = result.extra["sets"] as { rings: number }[];
+    return {
+      summary: `${result.score}, ${xs} inner ten${xs === 1 ? "" : "s"}`,
+      detail: [`${Number(result.extra?.["total"] ?? 0)} of 120 rings`, ...(sets.length ? [`Sets ${sets.map((q) => q.rings).join(", ")}`] : [])],
+    };
+  }
   const inner = Number(result.extra?.["inner"] ?? 0);
   return {
     summary: `${result.score}, ${inner} in the gold/red`,
@@ -1494,7 +1510,10 @@ const alleyRollSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
     // Ringer (alleyRollRev 2) adds the gold cup; rev 1's rounds read as before.
-    summary: n("alleyRollRev") >= 2
+    // alleyRollRev 3 and on: the gold (called) cups and the banks.
+    summary: n("alleyRollRev") >= 3
+      ? `${n("rings")} ring points, ${n("called")} gold cup${n("called") === 1 ? "" : "s"}, ${n("banks")} bank${n("banks") === 1 ? "" : "s"}`
+      : n("alleyRollRev") >= 2
       ? `${n("rings")} ring points, ${n("gold")} gold, ${n("pockets")} pocket${n("pockets") === 1 ? "" : "s"}`
       : `${n("rings")} ring points, ${n("pockets")} pocket${n("pockets") === 1 ? "" : "s"}`,
     detail: [`${n("balls")} of 9 balls, ${n("streak")} in a row`],
@@ -1505,6 +1524,14 @@ const alleyRollSummary: SummaryBuilder = (result) => {
 const downhillSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
+  // downhillRev 2 (22 Dec 2026): the adjusted time, and how many gates it carries a second for.
+  if (n("downhillRev") >= 2) {
+    const missed = n("missed");
+    return {
+      summary: result.extra?.["finished"] ? `Down in ${secs(n("raceTime"))} (par ${secs(n("par"))})` : `Course ${n("part_core")} of 150, out of time`,
+      detail: [missed === 0 ? "No gate missed" : `${missed} gate${missed === 1 ? "" : "s"} missed${result.extra?.["finished"] ? `, ${missed} s added` : ""}`, ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} hit`] : [])],
+    };
+  }
   return {
     summary: `${n("gates")} of ${n("gatesDealt") || 24} gates, ${n("gold")} of ${n("goldDealt") || 10} gold flags`,
     detail: [result.extra?.["finished"] ? `Finished in ${secs(n("time"))} (par ${secs(n("par"))})` : "Out of time", ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} hit`] : [])],
@@ -1617,6 +1644,12 @@ const poolSummary: SummaryBuilder = (result) => {
 
 const curlingSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  // curlRev 6: the best six deliveries and the final house.
+  if (result.extra?.["house"] != null)
+    return {
+      summary: `${n("onButton")} on the button, ${n("house")} nearer than every red at the end`,
+      detail: [partsLine(result, [["corePts", "Stones"], ["housePts", "Final house"]])],
+    };
   return {
     // curlRev 4 stores how many stones counted (nearer than every red in the house).
     summary:
@@ -1699,7 +1732,8 @@ const mahjongSummary: SummaryBuilder = (result) => {
 function sportsSummary(type: "homerun" | "freekick" | "racing"): SummaryBuilder {
   return (result, puzzle) => {
     // Home Run's parts changed with homerunRev 4 (4 parts): a stored round reads its own revision's.
-    const spec = puzzle.type === "homerun" ? homerunStdSpecFor(puzzle.homerunRev) : ARCADE_STANDARD[type]?.spec;
+    // Top Bins' changed with freekickRev 9 (22 Dec 2026).
+    const spec = puzzle.type === "homerun" ? homerunStdSpecFor(puzzle.homerunRev) : puzzle.type === "freekick" && (puzzle.freekickRev ?? 1) < FREEKICK_REV_9 ? FREEKICK_V8_STD_SPEC : ARCADE_STANDARD[type]?.spec;
     const parts = (spec?.parts ?? []).map((p) => ({ label: p.label, max: p.max, points: Number(result.extra?.[`part_${p.key}`] ?? 0) }));
     const [core, ...features] = parts;
     return {

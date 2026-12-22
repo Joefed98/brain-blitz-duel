@@ -75,7 +75,8 @@ import { decodeMahjongRun, replayMahjongRun } from "./mahjong";
 import { mahjongBridgesLeft } from "@/lib/arcade/mahjong";
 import { minesSafeFor } from "@/lib/arcade/minesweeper";
 import { decodeHomerunRun, replayHomerunRun } from "./homerun";
-import { decodeFreekickRun, replayFreekickRun } from "./freekick";
+import { FREEKICK_REV_9, type Fk8State } from "@/lib/arcade/freekickV8";
+import { decodeFreekickRun, replayFreekickRun, type FreekickResult } from "./freekick";
 import { decodeRacingRun, replayRacingRun } from "./racing";
 import { racingPace10, RACING_REV_4, RACING_REV_5, type RacingState } from "@/lib/arcade/racing";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -1818,6 +1819,8 @@ function gradeUnderRev(
           ...((puzzle.curlRev ?? 1) >= 4 ? { counted: run.counted } : {}),
           // curlRev 5: the red team's stones thrown (its two parts are core and takeouts; ring and hold read 0).
           ...((puzzle.curlRev ?? 1) >= 5 ? { redsThrown: run.redsThrown } : {}),
+          // curlRev 6: the final house (its two parts are core and house).
+          ...((puzzle.curlRev ?? 1) >= 6 ? { house: run.house, housePts: pts(parts, "house") } : {}),
           ...common(run),
         };
       }
@@ -1863,6 +1866,8 @@ function gradeUnderRev(
         ...(puzzle.type === "racing" && rev >= RACING_REV_4 ? { pace10: racingPace10((run as unknown as { state: RacingState }).state) } : {}),
         // D6 (23 Nov 2026; display data only): racingRev 5's clean sectors counted (the part is full at fewer than all
         // eight, so a practice challenge reads the count itself).
+        // freekickRev 9 (22 Dec 2026; display data only): the plain counts, for the practice challenges.
+        ...(puzzle.type === "freekick" && rev >= FREEKICK_REV_9 ? { goals: (run as unknown as FreekickResult).goals, corners: (run as unknown as FreekickResult).targets, bestRun: (run as unknown as FreekickResult).best, passGoals: (run as unknown as { state: Fk8State }).state.passGoals } : {}),
         ...(puzzle.type === "racing" && rev >= RACING_REV_5 ? { clean: (run as unknown as { state: RacingState }).state.clean } : {}),
       };
       break;
@@ -2250,12 +2255,16 @@ function gradeUnderRev(
     // Downhill (Sports, Dec 2026, downhillRev 1): the lean / push / tuck log replayed on the stored seed and level.
     case "downhill": {
       const replayStart = performance.now();
-      const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.downhillRev);
+      // downhillRev 2 (22 Dec 2026, the agreed gameplay): a race on the adjusted time (a second for each gate missed), which
+      // orders the players who finished; short of the finish the score is the way down.
+      const race = puzzle.downhillRev >= 2;
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
-      isCorrect = run.finished && run.gates === run.gatesDealt;
+      isCorrect = run.finished && (race || run.gates === run.gatesDealt);
       correctCount = run.gates;
-      errors = run.gatesDealt - run.gates;
+      errors = race ? run.missed : run.gatesDealt - run.gates;
+      if (race) storedMs = run.finished ? clamp(timeLimitMs - Math.round((run.raceTime * 1000) / 60), 0, timeLimitMs) : 0;
       score = run.score;
       extraDetail = {
         downhillRev: puzzle.downhillRev,
@@ -2270,6 +2279,7 @@ function gradeUnderRev(
         finished: run.finished,
         time: run.time,
         par: run.par,
+        ...(race ? { missed: run.missed, raceTime: run.raceTime, splits: [...run.splits] } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -3912,7 +3922,7 @@ function gradeUnderRev(
       // Same rule as the other arcade games: only the server's replay scores.
       const replayStart = performance.now();
       // binRev 10 (Swish's comeback) plays at the deal's level.
-      const run = replayBinTossRun(puzzle.seed, answer, puzzle.binRev, (puzzle.binRev ?? 0) >= 10 ? puzzleLevel(puzzle) : null);
+      const run = replayBinTossRun(puzzle.seed, answer, puzzle.binRev, (puzzle.binRev ?? 0) >= 10 ? puzzleLevel(puzzle) : null, puzzle.swCalls);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
@@ -3938,6 +3948,8 @@ function gradeUnderRev(
         ...(run.far !== undefined ? { far: run.far, close: run.close ?? 0 } : {}),
         // binRev 10: bank points and called shots.
         ...(run.bank !== undefined ? { bank: run.bank, called: run.called ?? 0 } : {}),
+        // binRev 11: the calls sunk, and the two-item ones among them.
+        ...(run.doubles !== undefined ? { called: run.called ?? 0, doubles: run.doubles } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -3975,7 +3987,7 @@ function gradeUnderRev(
       const replayStart = performance.now();
       // bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): its own replay at the stored level.
       if ((puzzle.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK) {
-        const run = replayFlight10Run(puzzle.seed, answer, puzzleLevel(puzzle));
+        const run = replayFlight10Run(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.bullRev);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         isCorrect = run.xs >= run.arrows;
@@ -3984,10 +3996,10 @@ function gradeUnderRev(
         extraDetail = {
           total: run.total,
           xs: run.xs,
-          hoops: run.hoops,
-          calm: run.calm,
+          // bullRev 11 has no hoops or calm ends; its sets are recapped.
+          ...(run.sets ? { sets: run.sets } : { hoops: run.hoops, calm: run.calm }),
           arrows: run.arrows,
-          bullRev: BULLSEYE_REV_COMEBACK,
+          bullRev: puzzle.bullRev ?? BULLSEYE_REV_COMEBACK,
           finished: run.finished,
           endedSeconds: run.endedSeconds,
           flagged: run.flagged,
