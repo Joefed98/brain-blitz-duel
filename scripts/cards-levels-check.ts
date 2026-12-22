@@ -35,6 +35,7 @@ import { TP_EXPERT_DEALS, TP_HARD_NOWRAP_DEALS } from "../src/lib/arcade/cards/t
 import { tpHintMove } from "../src/lib/arcade/cards/tripeaksSolver";
 import * as PY from "../src/lib/arcade/cards/pyramid";
 import * as FH from "../src/lib/arcade/cards/fiveHands";
+import { FH_DRAFT_SECONDS } from "../src/lib/arcade/cards/fiveHandsDraft";
 import * as MJ from "../src/lib/arcade/mahjong";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePyramidRun, encodeTripeaksRun } from "../src/lib/duel/cards";
 import { encodeMahjongRun } from "../src/lib/duel/mahjong";
@@ -118,11 +119,11 @@ console.log("1. The registry mirrors the sims; every level's clock is at most 12
     const tp = TP.TP_LEVEL_RULES_V4[l];
     const ts = reg.tripeaks!.levels[l]!.settings;
     const fhTable = reg.fivehands!.levels[l]!.settings;
-    if (l !== "easy") check(fhTable.pair === FH.fhRowHand([0, 13, 1, 2, 3], FH.FH_LEVEL_RULES[l].tableRev).points, `fivehands ${l}: registry pair value matches the level's table`);
+    if (l !== "easy") check(fhTable.pair === undefined && fhTable.guide === "none", `fivehands ${l}: one hands table at every level, no squares marked`);
     check(ts.glow === tp.glow && ts.wrap === tp.wrap && ts.undos === tp.undoLimit && ts.speedFullS === tp.speedFullS, `tripeaks ${l}: registry glow, wrap, undos and speed match the sim`);
-    const fh = FH.FH_LEVEL_RULES_V4[l];
+    const fh = FH_DRAFT_SECONDS[l];
     const hs = reg.fivehands!.levels[l]!.settings;
-    check(hs.fullAt === fh.full && hs.seconds === fh.seconds && hs.preview === fh.preview, `fivehands ${l}: registry figure, clock and preview match the sim`);
+    check(hs.seconds === fh && hs.guide === (l === "easy" ? "marked squares" : "none"), `fivehands ${l}: registry clock and guidance match the sim`);
     const py = PY.PY_LEVEL_RULES[l];
     const ps = reg.pyramid!.levels[l]!.settings;
     check(ps.passes === py.passes && ps.glow === py.glow, `pyramid ${l}: registry passes and glow match the sim`);

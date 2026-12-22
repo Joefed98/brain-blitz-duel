@@ -12,7 +12,8 @@ import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import { FC_LEVEL_RULES_V6, FC_REV_TABLE, fcLevelSpec } from "../src/lib/arcade/cards/freecell";
 import { mahjongLevelRulesFor, MAHJONG_REV_TURTLE, mahjongLevelSpec } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_REV_STOCK, TP_STOCK_TURNS, tpLevelSpec } from "../src/lib/arcade/cards/tripeaks";
-import { FH_LEVEL_RULES_V4, FH_REV_128, FH_REV_FLAT, FH_TURNS, FH_V3_TABLE_TEXT, fhLevelSpec, fhTableText } from "../src/lib/arcade/cards/fiveHands";
+import { FH_TURNS } from "../src/lib/arcade/cards/fiveHands";
+import { FH_DRAFT_SECONDS, FH_STD_SPEC_V5 } from "../src/lib/arcade/cards/fiveHandsDraft";
 import { PY_LEVEL_RULES_V4, PY_REV_ROWS, pyCardsIn, pyLevelSpec } from "../src/lib/arcade/cards/pyramid";
 
 const OUT = "src/lib/levels/cardLevelText.data.ts";
@@ -59,18 +60,16 @@ for (const l of LV) {
     intro: `Clear the peaks in long runs; speed full by ${tp.speedFullS} s. Up to 200.`,
     score: stdHelp(tpLevelSpec(l, TP_REV_STOCK)),
   };
-  // D6 (23 Nov 2026): the levels dealt today are fiveHandsRev 4's (FH_LEVEL_RULES_V4: 200 at the level's own hand points).
-  const fh = FH_LEVEL_RULES_V4[l];
-  const secs = (fh.seconds / (FH_TURNS + 1)).toFixed(1).replace(/\.0$/, "");
+  // fiveHandsRev 5 (22 Dec 2026): the draft; the clock, the decks and Easy's marked squares.
+  const secs = FH_DRAFT_SECONDS[l];
   text.fivehands[l] = {
-    goal: `Build five poker hands, then pick a column. ${fh.seconds} s, about ${secs} s a card.`,
+    goal: `Draft five poker hands, then pick a column, in ${secs} seconds.`,
     how: [
-      `${fh.seconds} seconds for your ${FH_TURNS} cards; 200 at ${fh.full} hand points${fh.tableRev === FH_REV_FLAT ? "" : `; ${fhTableText(fh.tableRev).split(", ").slice(0, 2).join(", ")} (bigger hands pay as Normal)`}.`,
-      ...(fh.preview ? [`The next ${fh.preview} cards show beside yours, and each column's value shows while you pick.`] : ["No preview of the next cards, no column values and no hints."]),
-      ...(fh.hintLimit === 0 ? [] : [hintLine(fh.hintCost, fh.hintLimit, l === "easy")]),
+      `${secs} seconds for your ${FH_TURNS} cards and the column; ${l === "easy" ? "decks where good hands come readily" : l === "hard" ? "decks whose cards pull between hands" : "decks that ask you to give hands up"}.`,
+      l === "easy" ? "Take up a card and the squares that suit it best are marked." : "No squares are marked; the hands are worth the same as on Normal.",
     ],
-    intro: `Make poker hands in five rows, then pick a column; 200 at ${fh.full} hand points. Up to 200.`,
-    score: stdHelp(fhLevelSpec(l, FH_REV_128)),
+    intro: "Make poker hands in five rows, then pick a column. Up to 200.",
+    score: stdHelp(FH_STD_SPEC_V5),
   };
   // D6 (23 Nov 2026): pyramidRev 4's rows, the stock left and the Kings.
   const py = PY_LEVEL_RULES_V4[l];
@@ -87,8 +86,6 @@ for (const l of LV) {
     score: stdHelp(pyLevelSpec(l, PY_REV_ROWS)),
   };
 }
-void FH_V3_TABLE_TEXT;
-
 const body = `/**
  * The Cards & Board levels' words (the overhaul's stage 3, 15 Nov 2026), written by scripts/cards-level-text.ts (do not
  * edit by hand): for each game and level, its goal, what changes (shown under HOW), the intro's SCORE line and the "?"

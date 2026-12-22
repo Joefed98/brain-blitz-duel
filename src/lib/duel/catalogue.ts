@@ -12,7 +12,7 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 import { gameTheme, type GameTheme } from "@/lib/fx/theme";
 
 /** One game's line as generated from its definition (catalogue.data.ts). */
@@ -270,6 +270,12 @@ export function shownTimeLimitMs(type: PuzzleType): number {
   return DEALT_CLOCK_MS[type] ?? typeTimeLimitMs(type);
 }
 
+/** Games whose clock grew with a new stamp: what a stored puzzle with no clock of its own was played on. */
+const STORED_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
+  // Before the draft (fiveHandsRev 5, 22 Dec 2026), whose every deal carries its clock.
+  fivehands: FIVEHANDS_TIME_MS,
+};
+
 /**
  * The clock length for a specific puzzle. A puzzle may carry its own limit —
  * Tower's five-disc variant does — which always wins over the type's default.
@@ -278,7 +284,7 @@ export function puzzleTimeLimitMs(puzzle: PuzzleData | undefined): number {
   if (!puzzle) return ROUND_MS;
   const own = (puzzle as { timeLimitMs?: number }).timeLimitMs;
   if (typeof own === "number" && own > 0) return own;
-  return typeTimeLimitMs(puzzle.type);
+  return STORED_CLOCK_MS[puzzle.type] ?? typeTimeLimitMs(puzzle.type);
 }
 
 

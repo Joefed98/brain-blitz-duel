@@ -36,6 +36,7 @@ import {
   practiceCheckWordFn,
   practiceCheckMovesFn,
   practiceGenerateFn,
+  practiceSameDealFn,
   practiceGradeFn,
   practiceStartFn,
 } from "@/lib/duel/practice.functions";
@@ -106,6 +107,7 @@ import { ONLINE_ONLY_TYPES } from "@/lib/offline/offlineStatus";
 import { syncOffline } from "@/lib/offline/install";
 import { notePracticeRoundFinished } from "@/lib/offline/packGrowth";
 import { takePackDeal } from "@/lib/offline/packs";
+import { SAME_DEAL_TYPES } from "@/lib/duel/practiceSameDeal";
 import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoice";
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { flushQueue, queueRun } from "@/lib/offline/queue";
@@ -423,6 +425,8 @@ function PracticeScreen() {
   // Dev only: "Intro examples" loads each game's fixed intro example and records touches.
   const [exampleMode, setExampleMode] = useState(false);
   const exampleRun = useRef(false);
+  /** This round is the last one's deal again (practiceSameDeal.ts): graded, never counted. */
+  const sameDealRun = useRef(false);
   const recorder = useRef<DemoRecorder | null>(null);
   const [recording, setRecording] = useState<PuzzleDemoLog | null>(null);
   const recordArea = useCallback(
@@ -463,7 +467,7 @@ function PracticeScreen() {
      * already in its 3-2-1 (Joe, 14 Nov 2026), since the page has just shown the game's goal and how to play; the
      * intro itself is unchanged. Otherwise (a ?game= link) the full intro, Goal / How / Ready, as before.
      */
-    async (next: PuzzleType, quick = false, levelOverride?: Level, hill = false) => {
+    async (next: PuzzleType, quick = false, levelOverride?: Level, hill = false, again?: { puzzle: PuzzleData; sealed: string }) => {
       unlockAudio();
       introCancelled.current = false;
       grading.current = false;
@@ -489,6 +493,7 @@ function PracticeScreen() {
       recorder.current = null;
       setRecording(null);
       exampleRun.current = exampleMode;
+      sameDealRun.current = again !== undefined;
       setNotice(null);
       setNoticeRetry(null);
       setOfflineRunId(null);
@@ -508,7 +513,10 @@ function PracticeScreen() {
       // The deal was asked for and failed (journeys B4): with a connection, that is not "not saved for offline play".
       let liveFailed = false;
       if (isOnline() || exampleMode) {
-        live = practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillRun.current ? { hill: true } : level !== NORMAL ? { level } : {}) } }).then(
+        live = (again
+          ? practiceSameDealFn({ data: again })
+          : practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillRun.current ? { hill: true } : level !== NORMAL ? { level } : {}) } })
+        ).then(
           (m) => m as Made,
           () => {
             liveFailed = true;
@@ -522,7 +530,7 @@ function PracticeScreen() {
         }
       }
       // Saved packs hold Normal deals only, so another level needs a connection (and a hill deal always does).
-      if (!made && !exampleMode && level === NORMAL && !hillRun.current) {
+      if (!made && !exampleMode && level === NORMAL && !hillRun.current && !again) {
         const deal = await takePackDeal(next);
         if (deal) {
           made = { puzzle: deal.puzzle, sealed: deal.sealed };
@@ -533,7 +541,7 @@ function PracticeScreen() {
       if (!made) {
         const name = PUZZLE_REGISTRY[next].name;
         const failedOnline = liveFailed && isOnline();
-        setNoticeRetry(failedOnline ? () => () => void load(next, quick, levelOverride, hill) : null);
+        setNoticeRetry(failedOnline ? () => () => void load(next, quick, levelOverride, hill, again) : null);
         setNotice(
           failedOnline
             ? `Couldn’t get a ${name} game. Check your signal, then try again.`
@@ -541,6 +549,8 @@ function PracticeScreen() {
             ? `${name} is online only.`
             : hillRun.current
               ? `${name}’s hill needs a connection.`
+              : again
+              ? "Playing the same deal again needs a connection."
               : level !== NORMAL
               ? `${name} on ${LEVEL_LABEL[level]} needs a connection. Normal games are saved for offline play.`
               : `No ${name} games are saved for offline play yet.`,
@@ -706,7 +716,7 @@ function PracticeScreen() {
       // reveal, so nothing there can make the board smaller.
       const hill = (rest as Graded).hill;
       if (hill) setLastHill({ game: (rest as Graded).puzzle.type, outcome: hill });
-      if (!wasExample) {
+      if (!wasExample && !sameDealRun.current) {
         // Stars and bests are the server's (the grade's own `progress`, counted on the account); intro examples never count.
         const record = practiceRunRecord(result.progress, deviceBest);
         applyPracticeRun(puzzle.type, result.progress);
@@ -1029,6 +1039,11 @@ function PracticeScreen() {
             startedAt={startedAt}
             now={now}
             onPlayAgain={() => void (hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true))}
+            onSameDeal={
+              SAME_DEAL_TYPES.has(type) && !hillRun.current && !exampleMode && sealed
+                ? () => void load(type, true, puzzleLevel(graded.puzzle), false, { puzzle: graded.puzzle, sealed })
+                : undefined
+            }
             onBack={() => setStage("list")}
             // A counted play can be sent as a one-game challenge (stage 8 PR 8): its deal is kept on the server.
             challenge={

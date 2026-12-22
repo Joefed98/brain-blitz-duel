@@ -88,6 +88,8 @@ import { TP_DEALS } from "@/lib/arcade/cards/tripeaksDeals.data";
 import { PS_REV } from "@/lib/arcade/cards/pokerSquares";
 import { FH_LEVEL_RULES, FH_LEVEL_RULES_V4, FH_REV, FH_REV_128, FH_REV_FLAT } from "@/lib/arcade/cards/fiveHands";
 import { FH_LEVEL_DECKS } from "./fiveHandsLevelDecks.server";
+import { FH_DRAFT_SECONDS, FH_REV_DRAFT, fhDraftLevelOf } from "@/lib/arcade/cards/fiveHandsDraft";
+import { FH_DRAFT_DECKS } from "./fiveHandsDraftDecks.server";
 import { MAHJONG_EXPERT_DEALS, MAHJONG_HARD_DEALS } from "./mahjongExpertDeals.server";
 import { ARCADE_PHASE_SLACK_MS } from "./catalogue";
 import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@/lib/arcade/cards/pyramid";
@@ -208,6 +210,13 @@ export function generatePokerSquares(): PokerSquaresPuzzleData {
 
 /** Five Hands: any seed; the sim shuffles the deck and proves its witness (perfect play reaches 200). */
 export function generateFiveHands(level?: Level): FiveHandsPuzzleData {
+  // fiveHandsRev 5 (22 Dec 2026): the draft, every level on its own proved decks (FH_DRAFT_DECKS). Checks written for the
+  // stamps before pin fivehandsPreDraft (or fivehandsPre128 / d6PreLevels, whose stamps are older still).
+  if (!dealPinned("fivehandsPreDraft") && !dealPinned("fivehandsPre128") && !dealPinned("d6PreLevels")) {
+    const name = fhDraftLevelOf(level);
+    const decks = FH_DRAFT_DECKS[name];
+    return { type: "fivehands", seed: decks[arcadeSeed() % decks.length]!, fiveHandsRev: FH_REV_DRAFT, timeLimitMs: FH_DRAFT_SECONDS[name] * 1000 + ARCADE_PHASE_SLACK_MS };
+  }
   // fiveHandsRev 4 (D6, 22 Nov 2026): rev 3's game, 200 at 112 hand points. Checks written for rev 3 pin fivehandsPre128.
   const fiveHandsRev = dealPinned("fivehandsPre128") ? FH_REV_FLAT : FH_REV;
   if (level === "easy" || level === "hard" || level === "expert") {

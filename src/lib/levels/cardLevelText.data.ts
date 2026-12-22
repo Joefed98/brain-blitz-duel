@@ -105,32 +105,31 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
   },
   "fivehands": {
     "easy": {
-      "goal": "Build five poker hands, then pick a column. 90 s, about 4.3 s a card.",
+      "goal": "Draft five poker hands, then pick a column, in 120 seconds.",
       "how": [
-        "90 seconds for your 20 cards; 200 at 94 hand points.",
-        "The next 2 cards show beside yours, and each column's value shows while you pick.",
-        "Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
+        "120 seconds for your 20 cards and the column; decks where good hands come readily.",
+        "Take up a card and the squares that suit it best are marked."
       ],
-      "intro": "Make poker hands in five rows, then pick a column; 200 at 94 hand points. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, 200 at 94 hand points (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
     },
     "hard": {
-      "goal": "Build five poker hands, then pick a column. 42 s, about 2 s a card.",
+      "goal": "Draft five poker hands, then pick a column, in 75 seconds.",
       "how": [
-        "42 seconds for your 20 cards; 200 at 100 hand points; pair 10, two pair 20 (bigger hands pay as Normal).",
-        "No preview of the next cards, no column values and no hints."
+        "75 seconds for your 20 cards and the column; decks whose cards pull between hands.",
+        "No squares are marked; the hands are worth the same as on Normal."
       ],
-      "intro": "Make poker hands in five rows, then pick a column; 200 at 100 hand points. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, 200 at 100 hand points (pair 10, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
     },
     "expert": {
-      "goal": "Build five poker hands, then pick a column. 30 s, about 1.4 s a card.",
+      "goal": "Draft five poker hands, then pick a column, in 60 seconds.",
       "how": [
-        "30 seconds for your 20 cards; 200 at 104 hand points; pair 10, two pair 15 (bigger hands pay as Normal).",
-        "No preview of the next cards, no column values and no hints."
+        "60 seconds for your 20 cards and the column; decks that ask you to give hands up.",
+        "No squares are marked; the hands are worth the same as on Normal."
       ],
-      "intro": "Make poker hands in five rows, then pick a column; 200 at 104 hand points. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, 200 at 104 hand points (pair 10, two pair 15, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
     }
   },
   "pyramid": {

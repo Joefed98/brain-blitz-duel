@@ -22,7 +22,22 @@ export const CARDS_DEMO_TABLE: Readonly<Partial<Record<string, number>>> = {
   freecell: 7,
   mahjong: 5,
   tripeaks: 7,
+  fivehands: 5,
 };
+
+/**
+ * Games whose rules have changed since their archived recording (22 Dec 2026, docs/gameplay/): the recording still
+ * plays on its own stamp (cardsDemoPlays), but it would teach another game, so the intro shows its still until one is
+ * recorded on today's stamp (CARDS_DEMO_TABLE).
+ */
+const CARDS_DEMO_CHANGED: ReadonlySet<string> = new Set(["fivehands"]);
+
+/** Whether the intro may show a saved demo for `type`: one the rule plays, on the game as it is now. */
+export function cardsDemoTeaches(type: string, puzzle: unknown): boolean {
+  if (!cardsDemoPlays(type, puzzle)) return false;
+  if (!CARDS_DEMO_CHANGED.has(type)) return true;
+  return (puzzle as Record<string, unknown>)[CARDS_DEMO_STAMPS[type]!.field] === CARDS_DEMO_TABLE[type];
+}
 
 /** Whether a saved demo's puzzle may play for `type` (always true for any other game). */
 export function cardsDemoPlays(type: string, puzzle: unknown): boolean {

@@ -27,12 +27,15 @@ import { FC_DEALS_EXPERT_V6, FC_DEALS_HARD_V6 } from "../src/lib/arcade/cards/fr
 import * as TP from "../src/lib/arcade/cards/tripeaks";
 import { TP_STOCK_PARS } from "../src/lib/arcade/cards/tripeaksStockPar.data";
 import * as FH from "../src/lib/arcade/cards/fiveHands";
+import { FH_DRAFT_SECONDS } from "../src/lib/arcade/cards/fiveHandsDraft";
 import { encodeFiveHandsRun, encodeFreecellRun, encodeTripeaksRun } from "../src/lib/duel/cards";
 import { FH_LEVEL_DECKS } from "../src/lib/duel/fiveHandsLevelDecks.server";
 import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): D6's level proofs are for mahjongRev 3, tripeaksRev 4 and pyramidRev 4, so their Overcharge eras are pinned (each new
 // stamp plays the one before it exactly at every level with one Overcharge window; overcharge-o4-check proves it).
 import { setDealPin } from "../src/lib/duel/dealEra";
+// 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
+setDealPin("fivehandsPreDraft", true);
 setDealPin("mahjongPreOvercharge", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);
@@ -116,7 +119,7 @@ console.log("1. The rules: the lever and figures, the registry, no hints on Hard
     }
     // The registry mirrors the sims.
     const fhS = reg.fivehands!.levels[l]!.settings;
-    check(fhS.fullAt === FH.FH_LEVEL_RULES_V4[l].full && fhS.seconds === FH.FH_LEVEL_RULES_V4[l].seconds, `fivehands ${l}: the registry's figure and clock match the sim`);
+    check(fhS.guide === (l === "easy" ? "marked squares" : "none") && fhS.seconds === FH_DRAFT_SECONDS[l], `fivehands ${l}: the registry's guidance and clock match the sim`);
     const fcS = reg.freecell!.levels[l]!.settings;
     check(fcS.cells === FC.FC_LEVEL_RULES_V6[l].cells && fcS.cards === 4 * FC.FC_LEVEL_RULES_V6[l].topRank && fcS.speedFullS === FC.FC_LEVEL_RULES_V6[l].speedFullS, `freecell ${l}: the registry's cells, cards and speed match the sim`);
     const tpS = reg.tripeaks!.levels[l]!.settings;

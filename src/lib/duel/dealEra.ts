@@ -333,6 +333,8 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /** arcade.server.ts: Five Hands fiveHandsRev 4, before the draft (fiveHandsRev 5, 22 Dec 2026). */
+  fivehandsPreDraft: { texts: true },
   /** rummy.ts: Rummy Rush rummyRev 1, before the deal's turn par (rummyRev 2, 22 Dec 2026). */
   rummyPrePar: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;

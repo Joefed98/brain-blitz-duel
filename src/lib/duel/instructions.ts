@@ -1653,7 +1653,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("pokersquares"),
     },
-    fivehands: {
+    fivehands: dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128") ? {
       goal: "Build five poker hands, one row each, then pick a column to add.",
       how: [
         { action: "Tap a row", detail: "to place your card in its next slot. Placed cards stay." },
@@ -1669,6 +1669,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Same deck, same order,", detail: "for everyone.", helpOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
         { action: "Levels:", detail: "Easy gives 90 seconds, shows your next two cards and what each column is worth, with free hints; Hard 42 seconds, no preview, no hints and a pair worth 10; Expert 30 seconds and two pair worth 15 too.", helpOnly: true },
+      ],
+      score: liveStdHelp("fivehands"),
+    } : {
+      // fiveHandsRev 5 (22 Dec 2026, docs/gameplay/games/fivehands.md): the draft.
+      goal: "Draft cards into a grid of poker hands, then pick a column to add.",
+      how: [
+        { action: "Take one of the two cards", detail: "and put it in any empty square. The other goes on the discards." },
+        { action: "Each square", detail: "belongs to a row and a column: both light up while your finger is on it." },
+        { action: "Then pick a column:", detail: "once the grid is full, tap one column and its hand adds to your rows’ (pick before the buzzer or it counts nothing)." },
+        { action: "Drag", detail: "a card straight to a square if you prefer.", helpOnly: true },
+        { action: "Hands:", detail: "high card 0, pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50, the same at every level. The Hands button shows this in the game.", helpOnly: true },
+        { action: "The next pair", detail: "is always shown, and every card you turn down stays in sight.", helpOnly: true },
+        { action: "At the buzzer", detail: "only full rows count: a row short of five cards scores nothing.", helpOnly: true },
+        { action: "Same cards, same order,", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy gives 120 seconds and marks the squares that suit your card; Normal 90 seconds, Hard 75 and Expert 60, on decks where the hands pull harder against each other.", helpOnly: true },
       ],
       score: liveStdHelp("fivehands"),
     },
@@ -2932,7 +2947,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   goldrush: { goal: "Dig out gems and climb out with them.", how: "Hold the pad to dig; Prop and TNT are your tools." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
-  fivehands: { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." },
+  fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Draft five poker hands, then pick a column.", how: "Take a card, then tap an empty square." },
   pyramid: { goal: "Clear the pyramid in pairs of 13.", how: "Tap two uncovered cards that add to 13." },
   minigolf: { goal: "Hole all five in few strokes.", how: "Pull back from the ball, then let go." },
   pool: { goal: "Pot your seven, then the black.", how: "Drag to aim; pull back the cue to shoot." },

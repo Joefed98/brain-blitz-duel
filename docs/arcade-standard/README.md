@@ -93,7 +93,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Free Cell | `freecell` | `freecellRev` 4 (3 Nov 2026, the 40-card deal; 3, 2 and 1 for stored rounds) | Cards & Board | [freecell.md](freecell.md) |
 | Summit | `tripeaks` | `tripeaksRev` 2 (3 Nov 2026, the stock par; 1 for stored rounds) | Cards & Board | [tripeaks.md](tripeaks.md) |
 | Full House (practice only since 1 Nov 2026) | `pokersquares` | `pokerSquaresRev` 2 | Cards & Board | [pokersquares.md](pokersquares.md) |
-| Five Hands | `fivehands` | `fiveHandsRev` 3 (3 Nov 2026, the flat table summed, not 200 on every deck; 2 and 1 for stored rounds) | Cards & Board | [fivehands.md](fivehands.md) |
+| Five Hands | `fivehands` | `fiveHandsRev` 5 (22 Dec 2026, the draft, every deck proved to 200; 4 to 1 for stored rounds, not 200 on every deck) | Cards & Board | [fivehands.md](fivehands.md) |
 | Iron Wall (was Bastion) | `bastion` | `bastionRev` 3 (born on 2) | Action | [bastion.md](bastion.md) |
 | Thirteen (was Pyramid) | `pyramid` | `pyramidRev` 1 | Cards & Board | [pyramid.md](pyramid.md) |
 | Golf Solitaire (practice only since 3 Nov 2026) | `golfsol` | `golfSolRev` 1 | Cards & Board | [golfsol.md](golfsol.md) |

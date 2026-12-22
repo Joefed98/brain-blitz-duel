@@ -157,7 +157,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
           { label: "Rows", value: `${rows.total}` },
           v3 ? { label: "Column", value: picked.column >= 0 ? `+${picked.points}` : "not picked" } : { label: "Points", value: `${rows.total}` },
         ],
-        sum: v3 ? `(${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""}) × ${fhMultText(s)}${(s.hints ?? 0) && fhLevelRulesOf(s)?.hintCost ? ` − ${(s.hints ?? 0) * fhLevelRulesOf(s)!.hintCost}` : ""} = ${fhPointsShown(s)}` : undefined,
+        sum: s.rev === 5 ? `${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""} = ${rows.total + picked.points}${rows.total + picked.points > 200 ? ", capped at 200" : ""}` : v3 ? `(${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""}) × ${fhMultText(s)}${(s.hints ?? 0) && fhLevelRulesOf(s)?.hintCost ? ` − ${(s.hints ?? 0) * fhLevelRulesOf(s)!.hintCost}` : ""} = ${fhPointsShown(s)}` : undefined,
         sumTo: v3 ? fhPointsShown(s) : undefined,
       };
     }

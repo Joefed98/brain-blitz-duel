@@ -299,6 +299,8 @@ import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
 import { rummyCheckpoint, rummyGameAt } from "@/lib/arcade/cards/rummy";
+import { fiveHandsDraftGame } from "../src/lib/arcade/cards/fiveHandsDraft";
+import { FH_DRAFT_DECKS } from "../src/lib/duel/fiveHandsDraftDecks.server";
 import { encodeRummyRunAt, replayRummyRun } from "@/lib/duel/rummy";
 import { landingCheckpoint, landingGameFor, LANDING_LEVELS, LL_CHECKPOINT_INTERVAL, type LandingArrival, type LandingLevel } from "@/lib/arcade/landing";
 import { dealLanding } from "@/lib/arcade/landingDeal";
@@ -1616,6 +1618,8 @@ const GAMES: Game[] = [
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
   // Rummy Rush rummyRev 2 (22 Dec 2026: the deal's turn par): each level on its own deals, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `rummy/par-${level}`, game: rummyGameAt(level, 2), checkpoint: rummyCheckpoint, mode: "events" as const, rate: 90, encode: encodeRummyRunAt(level, 2), replay: (seed: number, raw: string) => replayRummyRun(seed, raw, 2, level), seedFor: (n: number) => n % 200 })),
+  // Five Hands fiveHandsRev 5 (22 Dec 2026: the draft): each level on its own decks, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `fivehands/draft-${level}`, game: fiveHandsDraftGame(level), checkpoint: fhCheckpoint, mode: "events" as const, rate: 90, encode: encodeFiveHandsRun, replay: (seed: number, raw: string) => replayFiveHandsRun(seed, raw, 5, level), seedFor: (n: number) => FH_DRAFT_DECKS[level][n % FH_DRAFT_DECKS[level].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

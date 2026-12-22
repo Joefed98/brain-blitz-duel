@@ -51,7 +51,8 @@ import { dealPinned } from "../duel/dealEra";
 import { FC_REV, FC_STD_SPEC_V6, FC_STD_SPEC, FC_TABLE_CURVE } from "./cards/freecell";
 import { TP_OC_STD_SPEC, TP_REV_STOCK, TP_STOCK_SPEC, TP_TABLE_CURVE } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
-import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
+import { FH_STD_SPEC } from "./cards/fiveHands";
+import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
 import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
 import { STORM_REV, STORM_STD_SPEC } from "./storm";
 import { BANK_REV, CHARGEBANK_STD_SPEC } from "./chargebank";
@@ -243,7 +244,8 @@ export const LIVE_BANDS = {
   // Five Hands (31 Oct 2026): born on the arcade scoring standard at revision 1.
   // fiveHandsRev 3 (3 Nov 2026): the flat hand table, the hand points summed, capped at 200 (not every deck reaches it).
   // fiveHandsRev 4 (22 Nov 2026, the scoring review's I2): rev 3's game, 200 at 112 hand points (the realistic elite's level).
-  fivehands: { field: "fiveHandsRev", rev: FH_REV, curve: FH_V4_BAND_CURVE, std: FH_STD_SPEC, born: true },
+  // fiveHandsRev 5 (22 Dec 2026): the draft; the complete hands' points themselves, capped at 200.
+  fivehands: { field: "fiveHandsRev", rev: FH_REV_DRAFT, curve: stdCoreCurve(FH_STD_SPEC_V5), std: FH_STD_SPEC_V5, born: true },
   // Ricochet (1 Nov 2026): the ninja wall-climb, born on the arcade scoring standard at ricoRev 2 (the old shaft never had a band revision).
   // Moon Climb (ricoRev 3, 3 Nov 2026): its own parts (height, flow, lantern rides, scrolls); ricoRev 4 (15 Nov 2026) the bigger ninja, ricoRev 5 (22 Nov 2026) the 30 × 60 one, the same parts.
   // ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): ricoRev 5's play and lines, one seeded 8 s window of double metres.
@@ -335,6 +337,7 @@ export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   if (!live.std) throw new Error(`liveStdHelp: ${game} is not on the arcade scoring standard`);
   if (game === "freecell" && dealPinned("freecellPreTable")) return stdHelp(FC_STD_SPEC_V6, lead);
   if (game === "tripeaks" && (dealPinned("tripeaksPreTable") || dealPinned("tripeaksPreOvercharge"))) return stdHelp(TP_OC_STD_SPEC, lead);
+  if (game === "fivehands" && (dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128"))) return stdHelp(FH_STD_SPEC, lead);
   if (game === "rummy" && dealPinned("rummyPrePar")) return stdHelp(RUMMY_STD_SPEC, lead);
   return stdHelp(live.std, lead);
 }

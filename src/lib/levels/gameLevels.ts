@@ -839,11 +839,11 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   fivehands: {
     levels: {
-      // D6 (23 Nov 2026, fiveHandsRev 4's levels, FH_LEVEL_RULES_V4): the lever is seconds a card; 200 at the level's own
-      // hand points; decks from a proved list (fiveHandsLevelDecks.server.ts: the best arrangement at a human pace scores 200).
-      easy: { settings: { fullAt: 94, seconds: 90, preview: 2, columnValues: true, hints: "free" }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
-      hard: { settings: { fullAt: 100, seconds: 42, preview: 0, columnValues: false, pair: 10, twoPair: 20, hints: "none" }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
-      expert: { settings: { fullAt: 104, seconds: 30, preview: 0, columnValues: false, pair: 10, twoPair: 15, hints: "none" }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
+      // fiveHandsRev 5 (22 Dec 2026, FH_DRAFT_SECONDS): one hands table at every level; the clock and how hard the decks'
+      // cards pull against each other (fiveHandsDraftDecks.server.ts; fivehands-draft-check proves every deck reaches 200).
+      easy: { settings: { seconds: 120, conflict: "least", guide: "marked squares" }, oneSolution: { proof: "scripts/fivehands-draft-check.ts" } },
+      hard: { settings: { seconds: 75, conflict: "more", guide: "none" }, oneSolution: { proof: "scripts/fivehands-draft-check.ts" } },
+      expert: { settings: { seconds: 60, conflict: "most", guide: "none" }, oneSolution: { proof: "scripts/fivehands-draft-check.ts" } },
     },
   },
   // Thirteen (D6, 23 Nov 2026): pyramidRev 4's rows, a mirror of PY_LEVEL_RULES_V4 in src/lib/arcade/cards/pyramid.ts

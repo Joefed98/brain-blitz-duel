@@ -36,7 +36,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   freecell: [["Click", "move a card"], ["Drag", "to a pile"], ["↶ / ⟲", "undo / reset"]],
   tripeaks: [["Click", "play a card"], ["Space / S", "turn the stock"]],
   pokersquares: [["Click", "place the card"]],
-  fivehands: [["Click", "place your card in a row"]],
+  fivehands: [["Click", "take a card, then a square"]],
   pyramid: [["Click", "pick a card or pile"], ["↶ / ⟲", "undo / reset"]],
   rummy: [["Click", "draw, then discard a card"], ["S", "draw from the stock"], ["D", "draw the discard"]],
   golfsol: [["Click", "play a column"], ["1–7", "play a column"], ["Space / S", "draw"]],

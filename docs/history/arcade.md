@@ -1458,3 +1458,10 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
   going-out part. Either pile and the groups shown at every level, no draw recommended, Easy alone opening with a triple.
   Its own 200 deals a level, par set by careful play that never sees the stock (`scripts/rummy-panel.ts`). Pin
   `rummyPrePar` deals rummyRev 1 for its older checks. Check: rummy-par-check. Page: `docs/arcade-standard/rummy.md`.
+- **Five Hands `fiveHandsRev` 5**: the draft. One of two cards a turn into any empty square of a grid with five cards on its
+  diagonal, the next pair shown, the discards kept; complete rows plus one column, capped at 200, no multiplier, one hands
+  table at every level, 120/90/75/60 s. 200 proved decks a level (`scripts/fivehands-draft-decks.ts`), sorted by what
+  careful play makes of them; every one reaches 200, so the standard's named exception now covers the older stamps only.
+  Practice's reveal offers "Same deal again", graded and never counted (`practiceSameDeal.ts`). The archived intro demo
+  (fiveHandsRev 4) no longer shows: the intro has its still until one is recorded. Pin `fivehandsPreDraft`. Check:
+  fivehands-draft-check. Page: `docs/arcade-standard/fivehands.md`.
