@@ -1,0 +1,20 @@
+@font-face { font-family: "Archivo"; src: url("/fonts/archivo-var-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: "Press Start 2P"; src: url("/fonts/press-start-2p-400-latin.woff2") format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: #06080f; }
+body { width: 390px; height: 844px; overflow: hidden; position: relative; font-family: "Archivo", sans-serif; color: #eef2ff; -webkit-font-smoothing: antialiased; }
+#world { position: absolute; inset: 52px 0 0 0; overflow: hidden; }
+#world canvas { position: absolute; left: 0; top: 0; width: 390px; height: 792px; display: block; }
+/* The live header, as the app draws it (src/components/frame/header-line.css, timer.css). */
+#hd { position: absolute; inset: 0 0 auto 0; height: 52px; background: #06080f; display: flex; align-items: center; gap: 11px; padding: 0 4px 0 8px; z-index: 5; }
+#hd .ring { position: relative; width: 46px; height: 46px; flex: none; display: grid; place-items: center; }
+#hd .ring > svg { position: absolute; inset: 0; }
+#hd .ring .motif { position: static; width: 28px; height: 28px; color: var(--cat, #fff); }
+#hd .ring b { font: 900 24px "Archivo"; font-variant-numeric: tabular-nums; color: #e5484d; }
+#hd .nm { flex: 1; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+#hd .sc { font-size: 26px; font-weight: 800; font-stretch: 120%; color: #e2c07a; font-variant-numeric: tabular-nums; }
+#hd .ln { width: 1px; height: 26px; background: #1e2640; margin-left: 5px; }
+#hd .mn { width: 34px; height: 44px; display: grid; place-content: center; gap: 4px; }
+#hd .mn i { width: 3px; height: 3px; border-radius: 9px; background: #8f9bbf; }
+/* A floating glass control: 44 px, the thumb's size (Joe's rule), nothing behind it. */
+.glass { position: absolute; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; z-index: 4; }

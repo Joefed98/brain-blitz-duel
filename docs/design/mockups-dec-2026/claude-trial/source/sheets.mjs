@@ -1,0 +1,3 @@
+// One sheet per game from its finished frames. node sheets.mjs <game…>
+import { chromium } from "playwright"; const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
+await Promise.all(process.argv.slice(2).map(async (g) => { const p = await b.newPage({ viewport: { width: 1290, height: 900 }, deviceScaleFactor: 1.6 }); await p.goto(`http://127.0.0.1:5300/docs/design/mockups-dec-2026/claude-trial/source/sheet.html?g=${g}`); await p.waitForSelector("body[data-sheet]", { timeout: 60000 }); await p.locator("#s").screenshot({ path: new URL(`../${g}/sheet.jpg`, import.meta.url).pathname, type: "jpeg", quality: 92 }); console.log("sheet", g); })); await b.close();
