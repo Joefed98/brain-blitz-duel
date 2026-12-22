@@ -28,11 +28,13 @@ import type {
   TrailPuzzleData,
   PuzzleType,
 } from "../types";
-import type { StandardGame } from "./grade.server";
+import type { StandardContext, StandardGame, StandardInput, StandardResult } from "./grade.server";
 import { PARTIAL_SHARE_POINTS, usesPartialCredit } from "../partialCredit";
 import { solverShare } from "../puzzleProgress";
 import { pyramidPartialCredit, usesPyramidPartial } from "../pyramidPartial";
 import { ballparkBullPoints } from "../ballparkBullseyes";
+import { BALLPARK_LINES_BAND, BALLPARK_LINES_EARLY, BALLPARK_LINES_FULL_BY_S, BALLPARK_LINES_ITEM, BALLPARK_LINES_SPEED, ballparkLinesDealt } from "../ballparkLines";
+import { roundFinishOnce } from "../numberGameplay";
 import { splitTargetRounds, targetRoundPuzzle, targetRoundsDone, targetRoundsOf, usesTargetRounds } from "../targetRounds";
 import {
   BALLPARK_STD_BULL_MAX,
@@ -461,9 +463,43 @@ const checkout: StandardGame = {
 
 /* ------------------------------------------------------------------ Ballpark */
 
+/**
+ * ballparkRev 2 (ballparkLines.ts): 150 and the speed points times the mean accuracy, and the share of the numbers
+ * inside the full-credit band. No bullseyes and no cost for a wild guess (still counted, for the practice challenges).
+ */
+function gradeBallparkLines({ puzzle, answer, graded, msLeft, limitMs }: StandardInput, ctx: StandardContext): StandardResult {
+  const p = puzzle as NumlinePuzzleData;
+  const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev, p.numberClockRev);
+  const total = Math.max(1, results.length);
+  const bands = ballparkBands(p, { full: BALLPARK_STD_FULL, zero: BALLPARK_STD_ZERO, bullseye: BALLPARK_STD_BULLSEYE });
+  const acc = results.map((r) => (r.placed ? ballparkAccuracy(r.error, bands) : 0));
+  const sum = acc.reduce((a, b) => a + b, 0);
+  const average = sum / total;
+  const within = acc.filter((a) => a === 1).length;
+  const errors = results.flatMap((r) => (r.placed && r.error !== null ? [r.error] : []));
+  const facts = {
+    accuracy: Math.round(average * 1000) / 1000,
+    withinFull: within,
+    fullBand: bands.full,
+    wild: results.filter((r) => r.placed && r.error !== null && r.error >= BALLPARK_STD_WILD).length,
+    averageError: errors.length ? Math.round((errors.reduce((a, b) => a + b, 0) / errors.length) * 10_000) / 10_000 : null,
+  };
+  if (graded.isCorrect) {
+    const speed = speedPoints(BALLPARK_LINES_SPEED, msLeft, limitMs, (storedFullByS(p) ?? BALLPARK_LINES_FULL_BY_S) * 1000);
+    const full = within === total && speed >= BALLPARK_LINES_SPEED;
+    const parts = roundFinishOnce({ base: STANDARD_FINISH * average, speed: speed * average, bonus: (BALLPARK_LINES_BAND * within) / total }, full);
+    return { finished: true, ...parts, measure: "consistency", facts };
+  }
+  const placed = results.filter((r) => r.placed).length;
+  const early = ctx.partTimes(placed).reduce<number>((e, t, k) => e + earlyPoints((BALLPARK_LINES_EARLY / total) * (acc[k] ?? 0), [t], limitMs), 0);
+  return { finished: false, credit: BALLPARK_LINES_ITEM * sum + early, facts };
+}
+
 const ballpark: StandardGame = {
   parts: (_puzzle, draft) => decodeNumline(draft).length,
-  grade({ puzzle, answer, graded, msLeft, limitMs }, ctx) {
+  grade(input, ctx) {
+    const { puzzle, answer, graded, msLeft, limitMs } = input;
+    if (ballparkLinesDealt(puzzle)) return gradeBallparkLines(input, ctx);
     const p = puzzle as NumlinePuzzleData;
     const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev, p.numberClockRev);
     const total = Math.max(1, results.length);

@@ -41,6 +41,7 @@ import { cupsInstructions } from "./cupsText";
 const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
 import { operatorGapsDealt } from "./operatorGaps";
 import { preNumberOverhaulPinned } from "./numberOverhaul";
+import { numberDec22Dealt } from "./numberGameplay";
 import { preNumberRedesignPinned } from "./numberRedesign";
 import { prePatternNov15Pinned } from "./patternNov15";
 import { prePatternDec14Pinned } from "./patternDec14";
@@ -2667,12 +2668,16 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Drag the marker,", detail: "then tap Place." },
         { action: "After five marks,", detail: "see how close you were." },
         { action: "Estimate:", detail: "no calculator needed." },
-        { action: "Bullseyes:", detail: "land within 1.5% of the line for a bonus." },
+        numberDec22Dealt()
+          ? { action: "The dashes", detail: "split the line evenly; the longer one is halfway." }
+          : { action: "Bullseyes:", detail: "land within 1.5% of the line for a bonus." },
         { action: "The gold line", detail: "shows where the mark will land.", helpOnly: true },
         { action: "Past an end,", detail: "the marker stops at that end.", helpOnly: true },
         { action: "Placed numbers are locked.", detail: "Five numbers on each of three lines.", helpOnly: true },
         { action: "Numbers include", detail: "fractions, percentages, powers and roots.", helpOnly: true },
-        { action: "Levels:", detail: "Easy marks and numbers every tenth of 0 to 10, 0 to 100 and 0 to 1; Hard has harder fractions, −100 to 100 and 0 to 1,000; Expert opens on 0 to 10,000, then Hard’s fractions and negatives, in 75 s.", helpOnly: true },
+        numberDec22Dealt()
+          ? { action: "Levels:", detail: "Easy numbers the dash at every tenth; Normal has the same dashes without numbers; Hard has three dashes, harder fractions and a line from −100 to 100; Expert has one dash halfway, a line to 10,000 and 75 s.", helpOnly: true }
+          : { action: "Levels:", detail: "Easy marks and numbers every tenth of 0 to 10, 0 to 100 and 0 to 1; Hard has harder fractions, −100 to 100 and 0 to 1,000; Expert opens on 0 to 10,000, then Hard’s fractions and negatives, in 75 s.", helpOnly: true },
       ],
       score: standardNumberHelp("numline"),
     },

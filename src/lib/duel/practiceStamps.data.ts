@@ -65,7 +65,7 @@ export const PRACTICE_STAMPS = {
   "nightshift": "puzzleScoreRev=3 shiftRev=1 speedPar=1",
   "nonogram": "depthRev=2 nonogramDeadlineRev=1 notesRev=1 puzzleScoreRev=3 speedPar=1",
   "numhunt": "ascendRev=1 layoutRev=1 puzzleScoreRev=3 speedPar=1 tapRev=6",
-  "numline": "ballparkRev=1 depthRev=3 numberClockRev=1 numlineRev=2 puzzleScoreRev=3 speedPar=1",
+  "numline": "ballparkRev=2 depthRev=3 numberClockRev=1 numlineRev=2 puzzleScoreRev=3 speedPar=1",
   "numpyramid": "depthRev=3 puzzleScoreRev=3 speedPar=1",
   "orbit": "orbitRev=19 puzzleScoreRev=3 speedPar=1",
   "outpost": "outpostRev=1 puzzleScoreRev=3 speedPar=1",

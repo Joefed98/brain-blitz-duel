@@ -2086,7 +2086,11 @@ const numlineSummary: SummaryBuilder = (result) => {
   const placed = Number(result.extra?.["placed"] ?? 0);
   const close = Number(result.extra?.["withinFull"] ?? 0);
   // numlineRev 2 counts "close" within 1 %; stored rounds within 2 %.
-  const within = Number(result.extra?.["numlineRev"] ?? 1) >= 2 ? "1%" : "2%";
+  // ballparkRev 2 stores its own band (3 %, 4 % on Easy) and the average miss.
+  const band = result.extra?.["fullBand"];
+  const within = typeof band === "number" ? `${Math.round(band * 100)}%` : Number(result.extra?.["numlineRev"] ?? 1) >= 2 ? "1%" : "2%";
+  const off = result.extra?.["averageError"];
+  if (typeof off === "number") return { summary: `${placed} / 15 placed, ${close} within ${within}`, detail: [`${(off * 100).toFixed(1)}% off on average`] };
   return { summary: `${placed} / 15 placed, ${close} within ${within}`, detail: [] };
 };
 

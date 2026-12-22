@@ -3273,7 +3273,8 @@ export interface NumlinePuzzleData {
   stages: NumlineStageData[];
   /** Exact value of every item, stage by stage — private until the reveal. */
   values?: NumlineValue[][];
-  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %. */
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %.
+   * 2 (ballparkLines.ts, 22 Dec 2026) = the same dashes on every line, no bullseyes, 20 for the share inside the band. */
   ballparkRev?: number;
   /** Fixed inter-line clock and decimal threshold comparisons. Absent on the original ruler. */
   numberClockRev?: number;

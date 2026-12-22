@@ -51,6 +51,7 @@ import { RevealBoards, RevealFacts, useRevealBoard, type BoardMark } from "@/com
 import { Button } from "@/design/components/Button";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
+import { ballparkLinesDealt } from "@/lib/duel/ballparkLines";
 import { ballparkBands, ballparkWideDealt } from "@/lib/duel/numberRedesign";
 import { RulerStage } from "./numlineRuler";
 
@@ -1025,7 +1026,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const placed = all.filter((r) => r.error !== null);
   const avg = placed.length ? placed.reduce((sum, r) => sum + r.error!, 0) / placed.length : null;
   const worst = placed.reduce<NumlineRevealRow | null>((w, r) => (!w || r.error! > w.error! ? r : w), null);
-  const bullseyes = usesStandard(puzzle) || usesNumberDepth(puzzle);
+  const bullseyes = (usesStandard(puzzle) || usesNumberDepth(puzzle)) && !ballparkLinesDealt(puzzle);
   const line = lines[index]!;
   const truthLevels = labelLevels(
     line.rows.map((r) => REVEAL_SIDE + (r.truth / NUMLINE_SCALE) * (REVEAL_W - 2 * REVEAL_SIDE)),

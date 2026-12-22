@@ -400,3 +400,16 @@ one move; Undo and Reset are free; the round ends at the drop that clears the la
 to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
 touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
 par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.
+
+## Number games: the agreed gameplay (22 Dec 2026)
+
+Built from `docs/gameplay/games/<type id>.md`. Gameplay only; the look is a later job. A live deal of each game comes
+whole from its dealer in `src/lib/duel/numberGameplay.server.ts` on the new stamp. Any era pinned gives the older deal;
+`preNumberDec22` pins exactly the deal before this change. Each game's Trial numbers are in one file. Proof:
+`scripts/number-gameplay-check.ts` (every older stamp's recorded deals and grades unchanged, and 200 reached through the
+server on every deal of the new ones).
+
+- **Ballpark, `ballparkRev` 2** (`ballparkLines.ts`). The same three lines and the same dashes for every player at a
+  level, no snapping. A finish is 150 + 30 speed × average accuracy (full by 60 s, Expert 45 s) + 20 consistency (the share
+  of numbers inside the full-credit band); no bullseye bonus. Unfinished is 8 a number placed × its accuracy, plus up to
+  10 early. The full-credit bands are the ones from `ballparkRev` 1.

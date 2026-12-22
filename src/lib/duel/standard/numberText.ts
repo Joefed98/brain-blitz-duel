@@ -29,6 +29,8 @@ import {
 } from "../../arcade/tenDrop";
 import { EXACT_ELEGANT_TILES } from "../numberDepth";
 import { BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_EASY_FULL, BALLPARK_WIDE_EASY_ZERO, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
+import { BALLPARK_LINES_BAND, BALLPARK_LINES_FULL_BY_S, BALLPARK_LINES_ITEM, BALLPARK_LINES_SPEED } from "../ballparkLines";
+import { numberDec22Dealt } from "../numberGameplay";
 import { roundMaxFor } from "../roundMax";
 import type { PuzzleType } from "../types";
 import {
@@ -133,6 +135,14 @@ export function standardNumberHelp(type: PuzzleType): string {
         parts(CHECKOUT_STD_BOARD, "board checked out"),
       ], { total: max });
     case "numline": {
+      // ballparkRev 2 (ballparkLines.ts, 22 Dec 2026): no bullseyes; the share inside the full-credit band pays 20.
+      if (numberDec22Dealt())
+        return scoreList([
+          { label: "Accuracy", how: `place all 15 numbers; each scores in full within ${pct(BALLPARK_WIDE_FULL)} of the line’s length, nothing at ${pct(BALLPARK_WIDE_ZERO)} away (${pct(BALLPARK_WIDE_EASY_FULL)} and ${pct(BALLPARK_WIDE_EASY_ZERO)} on Easy)`, max: STANDARD_FINISH },
+          { label: "Speed", how: `place them all within ${BALLPARK_LINES_FULL_BY_S} s for all of it, falling to 0 at the buzzer, times your accuracy`, max: BALLPARK_LINES_SPEED },
+          { label: "Consistency", how: "the share of the 15 numbers placed close enough to score in full", max: BALLPARK_LINES_BAND },
+          { label: "Not finished", how: `up to ${BALLPARK_LINES_ITEM} for each number by how close, more for placing close ones early`, max: STANDARD_UNFINISHED_CAP },
+        ], { total: max });
       const wide = !preNumberRedesignPinned();
       return scoreList([
         // The Number redesign (ballparkRev 1): the wider bands.
@@ -189,6 +199,7 @@ export function standardNumberIntro(type: PuzzleType): string {
     case "checkout":
       return "Check out every board; bonuses for speed, few darts and big finishes. Up to {max}.";
     case "numline":
+      if (numberDec22Dealt()) return "Place each number close; bonuses for speed and consistency. Up to {max}.";
       return "Place each number close; bonuses for speed and bullseyes. Up to {max}.";
     default:
       return "";

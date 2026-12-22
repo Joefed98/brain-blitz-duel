@@ -448,8 +448,8 @@ marbles, Lost no marbles) went with the marble run.
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | In the ballpark | Place all 15 with none wildly off. | Classic | Clean | finish, `wild` = 0 |  | `numline.in-the-ballpark` |
-| Bullseye | Land eight bullseyes. | Classic | Target | `bullseyes` ≥ 8 |  | `numline.bullseye` |
-| Fifteen bulls | Land a bullseye with every number. | Classic | Max-out | `bullseyes` ≥ 15 | ● | `numline.fifteen-bulls` |
+| Bullseye | Place eight numbers close enough to score in full. | Classic | Target | `withinFull` ≥ 8 |  | `numline.bullseye` |
+| Fifteen bulls | Place all 15 close enough to score in full. | Classic | Max-out | `withinFull` ≥ 15 | ● | `numline.fifteen-bulls` |
 
 #### Tenfall (`tendrop`)
 

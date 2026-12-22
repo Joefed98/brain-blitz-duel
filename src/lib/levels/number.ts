@@ -37,9 +37,9 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "Five boards of odd numbers, each with two minus wedges and an exact dart count.",
   },
   numline: {
-    easy: "Every tenth of the ruler is marked with its number.",
-    hard: "Harder fractions, a line from −100 to 100 and one from 0 to 1,000.",
-    expert: "A line to 10,000 first, then Hard's fractions and negatives, in 75 seconds.",
+    easy: "A dash at every tenth of each line, each with its number.",
+    hard: "Only three dashes a line, harder fractions and a line from −100 to 100.",
+    expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 75 seconds.",
   },
   kakuro: {
     easy: "A small 5 × 5 grid with about ten white squares.",

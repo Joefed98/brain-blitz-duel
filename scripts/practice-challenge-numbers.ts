@@ -204,7 +204,7 @@ function expectations(): Record<string, Expect> {
     "checkout.fewest-darts": { say: [[5, helpCount("checkout", "boards")]] },
     "checkout.big-fish": { th: [[1, 1]] },
     "numline.in-the-ballpark": { say: [[15, helpCount("numline", "numbers")]] },
-    "numline.fifteen-bulls": { th: [[15, helpCount("numline", "numbers")]] },
+    "numline.fifteen-bulls": { say: [[15, helpCount("numline", "numbers")]] },
     "tendrop.ten-out-of-ten": { th: [[10, helpCount("tendrop", "targets")]] },
     "tendrop.no-overshoot": { th: [[10, helpCount("tendrop", "targets")]] },
     "tendrop.gold-tens": { th: [[10, helpCount("tendrop", "targets")]] },

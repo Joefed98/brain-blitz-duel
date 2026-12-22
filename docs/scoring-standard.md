@@ -673,3 +673,13 @@ deal's own maximum, so the dealt solution reaches 200; unfinished tiles counted 
 it), Slider `wordSlideRev 5` (unfinished credit from the solver distance to the dealt words, rising with every slide of
 a shortest line) and Lookout `wordSearchRev 5` (the miss penalty taken after the bonus word is added). The Word table
 above describes the stamps before, which grade exactly as it says.
+
+## Number games since 22 Dec 2026
+
+These rows replace the ones above for new rounds of these games; older stamps keep theirs. The Trial numbers are in the
+file named. Every total is rounded once, and 200 needs every full-credit condition met (`roundFinishOnce`,
+`src/lib/duel/numberGameplay.ts`).
+
+| Game | Stamp | Speed | Bonus | Unfinished | Numbers in |
+|---|---|---|---|---|---|
+| Ballpark (`numline`) | `ballparkRev` 2 | 30, full by 60 s (Expert 45), × average accuracy | consistency 20: the share of numbers inside the full-credit band | 8 a number × its accuracy, + up to 10 early | `ballparkLines.ts` |

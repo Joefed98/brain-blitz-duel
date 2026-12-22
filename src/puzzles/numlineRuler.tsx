@@ -34,6 +34,7 @@ import {
   numlineTicks,
 } from "@/lib/duel/numline";
 import { numlineTenthsCrossed } from "@/lib/duel/numlineFx";
+import { ballparkLinesDealt } from "@/lib/duel/ballparkLines";
 import { ballparkBands, ballparkItemValue } from "@/lib/duel/numberRedesign";
 import { BALLPARK_STD_BULLSEYE, BALLPARK_STD_FULL, BALLPARK_STD_ZERO } from "@/lib/duel/standard/number";
 import type { NumlinePuzzleData, NumlineStageData } from "@/lib/duel/types";
@@ -314,7 +315,9 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
     const yu = yOf(m.you);
     return m.truth === null ? yu : yu + (yOf(m.truth) - yu) * ease;
   });
-  const ticks = numlineTicks(stage);
+  // ballparkRev 2 (ballparkLines.ts): the dashes are the level's own on every line, so a line across zero draws only its
+  // ends here (no second dash or number at 0).
+  const ticks = ballparkLinesDealt(puzzle) ? [0, 1] : numlineTicks(stage);
   const labelYs = spreadLabels(markYs, top + 6, bot - 6, 28);
   const leftRoom = rx - 14;
   const labelSize = (text: string) => Math.max(11, Math.min(16, Math.floor(leftRoom / Math.max(1, text.length * 0.62))));

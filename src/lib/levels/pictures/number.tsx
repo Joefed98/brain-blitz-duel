@@ -10,6 +10,7 @@ import type { Level } from "../levels";
 import { BALANCE_NORMAL, type BalanceLevelSettings } from "@/lib/duel/balanceLevels";
 import { CHECKOUT_NORMAL, KAKURO_NORMAL, type CheckoutLevelSettings, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
 import { MEASURE_NORMAL, type MeasureLevelSettings } from "@/lib/duel/measureLevels";
+import { BALLPARK_LINES_LEVELS } from "@/lib/duel/ballparkLines";
 import type { NpLevelSettings } from "@/lib/duel/numberPyramidLevels";
 
 export interface LeverPictureProps {
@@ -164,17 +165,17 @@ const checkout: Picture = ({ level, size }) => {
 
 /** Ballpark: the ruler and the marks across it (numbered on Easy). */
 const numline: Picture = ({ level, size }) => {
-  const s = level === "normal" ? null : gameLevelSettings<{ marks?: number; markLabels?: boolean }>("numline", level);
-  const marks = s?.marks ?? 0;
+  const s = BALLPARK_LINES_LEVELS[level];
+  const marks = s.marks ?? 0;
   return (
-    <Frame size={size} label={marks ? `${marks - 1} marks${s?.markLabels ? ", each numbered" : ""}` : "no marks between the ends"}>
+    <Frame size={size} label={marks ? `${marks - 1} dash${marks === 2 ? "" : "es"}${s.markLabels ? ", each numbered" : ""}` : "no dashes between the ends"}>
       <rect x={6} y={46} width={88} height={8} rx={3} fill={INK} />
       <rect x={6} y={40} width={3} height={20} fill={GOLD} />
       <rect x={91} y={40} width={3} height={20} fill={GOLD} />
       {Array.from({ length: Math.max(0, marks - 1) }, (_, i) => (
         <g key={i}>
-          <rect x={6 + ((i + 1) * 88) / marks - 1} y={42} width={2} height={14} fill={GOLD} />
-          {s?.markLabels ? <rect x={6 + ((i + 1) * 88) / marks - 2.5} y={62} width={5} height={7} rx={1} fill={DIM} /> : null}
+          <rect x={6 + ((i + 1) * 88) / marks - 1} y={(i + 1) * 2 === marks ? 38 : 42} width={2} height={(i + 1) * 2 === marks ? 22 : 14} fill={GOLD} />
+          {s.markLabels ? <rect x={6 + ((i + 1) * 88) / marks - 2.5} y={62} width={5} height={7} rx={1} fill={DIM} /> : null}
         </g>
       ))}
     </Frame>

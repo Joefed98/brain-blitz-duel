@@ -344,10 +344,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("checkout", "Game shot", "Check out all five boards.", "C", "finish", false, all(FIN)),
   ch("checkout", "Fewest darts", "Check out all five in the fewest darts.", "C", "par", false, all(FIN, f("darts", "lte", "@fewestDarts"))),
   ch("checkout", "Big fish", "Take every big finish on offer.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
-  // Ballpark (numline): accuracy 150 + speed 20 (60 s) + bullseyes 30.
+  // Ballpark (numline, ballparkRev 2): accuracy 150 + speed 30 (60 s) + 20 for the share inside the full-credit band.
   ch("numline", "In the ballpark", "Place all 15 with none wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
-  ch("numline", "Bullseye", "Land eight bullseyes.", "C", "target", false, all(f("bullseyes", "gte", 8))),
-  ch("numline", "Fifteen bulls", "Land a bullseye with every number.", "C", "maxout", true, all(f("bullseyes", "gte", 15))),
+  ch("numline", "Bullseye", "Place eight numbers close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),
+  ch("numline", "Fifteen bulls", "Place all 15 close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
   // Tenfall (tendrop): 150 + speed 30 (60 s) + gold tiles 20.
   ch("tendrop", "Ten out of ten", "Hit all ten targets.", "C", "finish", false, all(f("cleared", "gte", 10))),
   ch("tendrop", "No overshoot", "Hit all ten without a reset.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),

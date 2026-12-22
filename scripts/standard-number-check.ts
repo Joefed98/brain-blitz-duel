@@ -56,6 +56,10 @@ import { pinPreLogic2 } from "../src/lib/duel/logicOverhaul2";
 import { pinPreSpeedOverhaul } from "../src/lib/duel/speedOverhaul";
 import { pinPrePyramidPartial } from "../src/lib/duel/pyramidPartial"; // Changed with Joe's approval, 22 Nov 2026
 import { pinPreBallparkBullseyes } from "../src/lib/duel/ballparkBullseyes"; // Changed with Joe's approval, 22 Nov 2026
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): this check proves the stamps
 // before it (Tenfall tenRev 5, Pull! clayRev 9), so it deals them (speedOverhaul.ts).
 pinPreSpeedOverhaul(true);
