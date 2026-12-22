@@ -217,7 +217,7 @@ const GAMES: Record<string, AnyGame> = {
   pyramid: pyramidArt as AnyGame,
   golfsol: golfSolArt as AnyGame,
   // Night Shift (shiftRev 1, Dec 2026): its moments are drawn in the world (spotted, the finishes), no success-layer events.
-  nightshift: nightshiftArtGame() as AnyGame,
+  nightshift: nightshiftArtGame(null, undefined, 2) as AnyGame,
   muggins: mugginsArt as AnyGame,
   // Rummy Rush (rummyRev 1, Dec 2026): the table's own finishes, no success-layer events (a refused tap puffs).
   rummy: rummyArtGame() as AnyGame,

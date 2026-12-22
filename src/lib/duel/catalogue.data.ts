@@ -123,7 +123,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   snap: { name: "Snap", category: "speed", timeLimitMs: 70000, revealHeading: "Your reactions", goal: "Tap when the new card matches the one before." },
   trio: { name: "Trio", category: "pattern", timeLimitMs: 90000, revealHeading: "Your trios", goal: "Find trios: three cards where each feature is all the same or all different." },
   rummy: { name: "Rummy Rush", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Arrange your seven cards into sets and runs, then go out." },
-  nightshift: { name: "Night Shift", category: "arcade", timeLimitMs: 108000, revealMs: 6000, revealHeading: "Your run", goal: "Sneak through three floors: grab each floor’s battery and reach its exit unseen." },
+  nightshift: { name: "Night Shift", category: "arcade", timeLimitMs: 108000, revealMs: 6000, revealHeading: "Your run", goal: "Steal the gold from three floors of the bank and reach the van unseen." },
   sprint: { name: "Hundred Metres", category: "speed", timeLimitMs: 25000, revealHeading: "Your race", goal: "Run 100 metres over the hurdles as fast as you can." },
   storm: { name: "The Storm", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Outlast the storm for 90 seconds." },
   chargebank: { name: "Charge & Bank", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Bank as much charge as you can in 60 seconds." },

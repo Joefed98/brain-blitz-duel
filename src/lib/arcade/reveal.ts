@@ -275,7 +275,7 @@ const BUILDERS: Record<string, Builder> = {
   // Night Shift (Dec 2026): the replay's floors, times seen and the clearing time.
   nightshift: (r, s) => ({
     axis: { value: Math.min(3, n(r, "floors")), max: 3, label: "Floors cleared" },
-    lines: [n(r, "floors") >= 3 ? `Three floors in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `seen ${n(r, "seen")}×` : "never seen"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 floors at the buzzer · seen ${n(r, "seen")}× → ${s}`],
+    lines: [((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 2 ? (n(r, "floors") >= 3 ? `Away with the gold in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `spotted ${n(r, "seen")}×` : "never spotted"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 escapes at the buzzer · spotted ${n(r, "seen")}× → ${s}`) : n(r, "floors") >= 3 ? `Three floors in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `seen ${n(r, "seen")}×` : "never seen"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 floors at the buzzer · seen ${n(r, "seen")}× → ${s}`],
     tiles: [
       { label: "Floors", value: `${Math.min(3, n(r, "floors"))} / 3` },
       { label: "Unseen", value: `${n(r, "unseenFloors")} / 3` },

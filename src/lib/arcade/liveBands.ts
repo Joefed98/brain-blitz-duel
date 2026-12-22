@@ -71,7 +71,7 @@ import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
 import { RUMMY_REV, RUMMY_STD_SPEC } from "./cards/rummy";
-import { NIGHTSHIFT_STD_SPEC, SHIFT_REV } from "./nightshift";
+import { NIGHTSHIFT_STD_SPEC_HEIST, SHIFT_REV_DEALT } from "./nightshift";
 import { MG_REV, MG_STD_SPEC, MG_V1_BAND_CURVE } from "./cards/muggins";
 import { MINIGOLF_REV_SIG, MINIGOLF_STD_SPEC_V5 } from "./minigolf";
 import { RC_REV, RC_STD_SPEC, RC_V1_BAND_CURVE } from "./reactor";
@@ -252,7 +252,7 @@ export const LIVE_BANDS = {
   // pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): pyramidRev 4's play and lines, one seeded 8 s window of double cards.
   pyramid: { field: "pyramidRev", rev: PY_REV_OC, curve: PY_V2_BAND_CURVE, std: PY_OC_STD_SPEC, born: true },
   // Night Shift (Dec 2026): born on the arcade scoring standard at shiftRev 1.
-  nightshift: { field: "shiftRev", rev: SHIFT_REV, curve: stdCoreCurve(NIGHTSHIFT_STD_SPEC), std: NIGHTSHIFT_STD_SPEC, born: true },
+  nightshift: { field: "shiftRev", rev: SHIFT_REV_DEALT, curve: stdCoreCurve(NIGHTSHIFT_STD_SPEC_HEIST), std: NIGHTSHIFT_STD_SPEC_HEIST, born: true },
   golfsol: { field: "golfSolRev", rev: GS_REV, curve: GS_V1_BAND_CURVE, std: GS_STD_SPEC, born: true },
   // Rummy Rush (Dec 2026): born on the arcade scoring standard at rummyRev 1.
   rummy: { field: "rummyRev", rev: RUMMY_REV, curve: stdCoreCurve(RUMMY_STD_SPEC), std: RUMMY_STD_SPEC, born: true },

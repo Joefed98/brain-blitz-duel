@@ -1466,3 +1466,9 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   seconds and returns the Dart to the last checkpoint, gems only mark the line, and the score is 150 for the gate and 50
   for speed. Placing uses the replay's own finish tick (`raceTime.ts`, shared by the later races), and the room's strip goes
   on progress with no ghost (`courseProgress.ts`). Deal pin `vertigoPreRace`.
+- **Night Shift, shiftRev 2** (`docs/arcade-standard/nightshift.md`): the bank heist. A gold bar on a pedestal in place of the
+  battery; taking it unlocks the exit, moves the shutters and, 0.8 s later, turns on security lights that were shown
+  beforehand. Sentries, cameras, automatic doors and conveyors join the patrols; being spotted also resets the floor's
+  triggered security. The score's shape and the clocks are rev 1's (bars 30, escapes 60, speed 60, unseen 45, perfect
+  heist 5). Every floor is proved to have an unseen way out from any moment its gold can be taken. Deal pin
+  `shiftPreHeist`.

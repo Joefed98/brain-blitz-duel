@@ -2814,7 +2814,7 @@ export function matchupCascadeFeel(prev: { cascades?: number }, state: { cascade
   if ((state.cascades ?? 0) > (prev.cascades ?? 0)) feel("success");
 }
 
-/** Night Shift: a soft step a tile, the battery, the exit unlocking, being spotted, a floor cleared, the clean finish
+/** Night Shift: a soft step a tile, the gold (shiftRev 1: the battery; the same cue), the exit unlocking, being spotted, a floor cleared, the clean finish
  *  and the buzzer. Display and sound only: it reads the sim's state, never writes it. */
 export function nightshiftSounds(): GameSounds<NsState> {
   let prev: NsState | null = null;

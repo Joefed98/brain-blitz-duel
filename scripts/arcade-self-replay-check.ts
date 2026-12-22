@@ -295,6 +295,7 @@ import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
 import { encodeNightshiftRun, replayNightshiftRun } from "@/lib/duel/nightshift";
 import { NIGHTSHIFT_DEALS } from "@/lib/duel/nightshiftDeal.server";
+import { NIGHTSHIFT_V2_DEAL } from "@/lib/duel/nightshiftDealV2.server";
 import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";

@@ -2444,7 +2444,7 @@ function gradeUnderRev(
     // Night Shift (Dec 2026, shiftRev 1): the floors are built from the stored seed and the run replayed; only that scores.
     case "nightshift": {
       const replayStart = performance.now();
-      const run = replayNightshiftRun(puzzle.seed, answer, puzzle.level);
+      const run = replayNightshiftRun(puzzle.seed, answer, puzzle.level, undefined, puzzle.shiftRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       const graded = gradeNightshiftAnswer(puzzle, answer, run);

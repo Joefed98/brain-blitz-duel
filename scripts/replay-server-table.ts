@@ -89,7 +89,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   bastion: (p, a) => (isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
   pyramid: (p, a) => replayPyramidRun(p.seed, a, p.pyramidRev),
   golfsol: (p, a) => replayGolfSolRun(p.seed, a, p.golfSolRev),
-  nightshift: (p, a) => replayNightshiftRun(p.seed, a, (p as { level?: Level | null }).level),
+  nightshift: (p, a) => replayNightshiftRun(p.seed, a, (p as { level?: Level | null }).level, undefined, p.shiftRev),
   // The Reactor (reactorRev 1, Dec 2026): on the stored level. Added with the new-games batch (21 Dec 2026).
   reactor: (p, a) => replayReactorRun(p.seed, a, (p as { reactorRev?: number | null }).reactorRev, (p as { level?: Level | null }).level),
   muggins: (p, a) => replayMugginsRun(p.seed, a, p.mugginsRev),

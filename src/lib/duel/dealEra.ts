@@ -182,6 +182,8 @@ export const DEAL_PINS = {
   swervePreLance: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
   vertigoPreRace: { texts: false },
+  /** arcade.server.ts: Night Shift on shiftRev 1, before the bank heist (22 Dec 2026). */
+  shiftPreHeist: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */
   snakePreOvercharge: { texts: false },
   /** arcade.server.ts: Blockzone blockfallRev 2 (Normal) and 3 (levels), before blockfallRev 4's Overcharge (stage 12 O1). */

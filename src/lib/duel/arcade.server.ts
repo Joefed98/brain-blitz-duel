@@ -5,6 +5,10 @@ import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MO
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { VERTIGO_REV, VERTIGO_REV_DEALT, vgLevelOf } from "@/lib/arcade/vertigo";
+import { SHIFT_REV_DEALT } from "@/lib/arcade/nightshift";
+import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
+import { generateNightshift } from "./nightshiftDeal.server";
+import { nightshiftDealSeedV2 } from "./nightshiftDealV2.server";
 import { vertigoDealSeedV2 } from "./vertigoDealV2.server";
 import { OUTPOST_REV_DEALT } from "@/lib/arcade/outpost";
 import type { Level } from "@/lib/levels/levels";
@@ -678,6 +682,17 @@ export function generateWavefront(level?: Level): WavefrontPuzzleData {
 /** Checks written for wavRev 15: deal Wavefront as rooms did before the wider formation (wavRev 15 from WAV_DEAL). */
 export function pinWavPreWide(on: boolean): boolean {
   return setDealPin("wavPreWide", on);
+}
+
+export function generateNightshiftDealt(roomSeed: number, level: Level = "normal"): NightshiftPuzzleData {
+  // shiftRev 2 (22 Dec 2026, docs/gameplay/games/nightshift.md): the bank heist, from its own proved deal.
+  if (dealPinned("shiftPreHeist")) return generateNightshift(roomSeed, level);
+  return { type: "nightshift", seed: nightshiftDealSeedV2(level, roomSeed), shiftRev: SHIFT_REV_DEALT, ...(level !== "normal" ? { level } : {}), timeLimitMs: nightshiftTimeMs(level) };
+}
+
+/** Checks written for shiftRev 1: deal Night Shift as before the heist (returns the previous setting). */
+export function pinShiftPreHeist(on: boolean): boolean {
+  return setDealPin("shiftPreHeist", on);
 }
 
 export function generateVertigo(level?: unknown): VertigoPuzzleData {

@@ -232,7 +232,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   pyramid: (p) => ({ game: pyramidGameAt(rev(p, "pyramidRev"), levelOfPuzzle(p)) as AnyGame }),
   golfsol: (p) => ({ game: golfSolGameFor(rev(p, "golfSolRev")) as AnyGame }),
   rummy: (p) => ({ game: rummyGameAt(levelOfPuzzle(p)) as AnyGame }),
-  nightshift: (p) => ({ game: nightshiftGameFor(levelOfPuzzle(p)) as AnyGame }),
+  nightshift: (p) => ({ game: nightshiftGameFor(levelOfPuzzle(p), p.type === "nightshift" ? p.shiftRev : undefined) as AnyGame }),
   muggins: (p) => ({ game: mugginsGameFor(rev(p, "mugginsRev")) as AnyGame }),
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),
   blockfall: (p) => ({ game: blockfallGameFor(rev(p, "blockfallRev"), puzzleLevel(p)) as AnyGame }),

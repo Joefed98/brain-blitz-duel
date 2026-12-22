@@ -114,7 +114,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   pyramid: (_p, look) => ((ctx, s, size) => withCardsLook(look, () => pyramidArt.draw(ctx, s, size))) as Draw,
   golfsol: () => golfSolArt.draw as Draw,
   rummy: (_p, look) => ((ctx, s, size) => withCardsLook(look, () => drawRummy(ctx, s as never, size))) as Draw,
-  nightshift: (p) => nightshiftArtGame(levelOfPuzzle(p)).draw as Draw,
+  nightshift: (p) => nightshiftArtGame(levelOfPuzzle(p), undefined, p.type === "nightshift" ? p.shiftRev : undefined).draw as Draw,
   muggins: () => mugginsArt.draw as Draw,
   curling: (_p, look) => ((ctx, s) => drawCurling(ctx, s, null, look)) as Draw,
   blockfall: () => blockfallArt.draw as Draw,

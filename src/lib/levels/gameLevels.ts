@@ -423,13 +423,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       },
     },
   },
-  // Night Shift (Dec 2026, shiftRev 1): a mirror of NS_LEVELS (src/lib/arcade/nightshift.ts), which the sim reads;
-  // nightshift-check proves the two the same and every proved deal at every level to 200 through the server replay.
+  // Night Shift (shiftRev 2, 22 Dec 2026): a mirror of NS_HEIST_LEVELS (src/lib/arcade/nightshift.ts), which the sim
+  // reads; nightshift-heist-check proves the two the same and every proved deal at every level to 200 through the server replay.
   nightshift: {
     levels: {
-      easy: { settings: { seconds: 120, guards: "1-2-2", guardBeats: 4, reach: 3, spread: 1, crates: 12, parPct: 250 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
-      hard: { settings: { seconds: 100, guards: "2-3-4", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 200 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
-      expert: { settings: { seconds: 90, guards: "3-4-4", guardBeats: 2, reach: 5, spread: 3, crates: 9, parPct: 180 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
+      easy: { settings: { seconds: 120, guards: "1-1-1", sentries: "0-1-1", cameras: "0-0-1", lights: "0-1-1", doors: "0-0-0", guardBeats: 4, reach: 3, spread: 1, crates: 13, parPct: 250 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
+      hard: { settings: { seconds: 100, guards: "1-2-3", sentries: "1-1-1", cameras: "1-1-1", lights: "1-1-2", doors: "1-1-2", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 200 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
+      expert: { settings: { seconds: 90, guards: "2-2-3", sentries: "1-2-2", cameras: "1-1-1", lights: "1-2-2", doors: "1-2-2", guardBeats: 2, reach: 5, spread: 3, crates: 9, parPct: 180 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
     },
   },
   // Kakuro (numberLevels.ts): Joe's decision of 15 Nov 2026, today's 6 × 6 game is Hard; Normal (kakuroRev 3,

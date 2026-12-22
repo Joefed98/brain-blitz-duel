@@ -1322,6 +1322,12 @@ const pyramidSummary: SummaryBuilder = (result) => {
 const nightshiftSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.["floors"] !== undefined ? result.extra?.[key] ?? 0 : 0);
   const seen = n("seen");
+  // shiftRev 2 (22 Dec 2026): the bank heist.
+  if (n("shiftRev") >= 2)
+    return {
+      summary: `${Math.min(3, n("bars"))} of 3 gold bars, ${Math.min(3, n("floors"))} of 3 escapes, ${seen ? `spotted ${seen} time${seen === 1 ? "" : "s"}` : "never spotted"}`,
+      detail: [n("floors") >= 3 ? `Away in ${n("finishSeconds").toFixed(1)} s` : "Not away at the buzzer"],
+    };
   return {
     summary: `${Math.min(3, n("floors"))} of 3 floors, ${seen ? `seen ${seen} time${seen === 1 ? "" : "s"}` : "never seen"}`,
     detail: [n("floors") >= 3 ? `Cleared in ${n("finishSeconds").toFixed(1)} s` : "Not out at the buzzer"],

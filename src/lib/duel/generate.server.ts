@@ -136,6 +136,7 @@ import {
   generateClayShoot,
   generateWavefront,
   generateBastion,
+  generateNightshiftDealt,
   generateVertigo,
   generateOutpost,
   generateRooftop,
@@ -187,7 +188,6 @@ import { generateBlueprint } from "./blueprint.server";
 import { generateUntangle } from "./untangle.server";
 import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS, checkoutLevelsPinned, kakuroLevelsPinned, type CheckoutLevelSettings, type KakuroLevelSettings } from "./numberLevels";
 import { randomBelow } from "./random";
-import { generateNightshift } from "./nightshiftDeal.server";
 import { saltSeed } from "./seededRng";
 import { generateRummy } from "./rummy";
 import { NORMAL, stampLevel, type Level } from "@/lib/levels/levels";
@@ -461,7 +461,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Rummy Rush (Dec 2026, rummyRev 1): the level's bank deal picked by the room seed salted by type.
   if (type === "rummy") return generateRummy(gameSeed(type, context), context.level);
   // Night Shift (Dec 2026, shiftRev 1): the level's proved deal picked by the room seed salted by type.
-  if (type === "nightshift") return generateNightshift(gameSeed(type, context), context.level);
+  if (type === "nightshift") return generateNightshiftDealt(gameSeed(type, context), context.level);
   if (type === "muggins") return generateMuggins();
   if (type === "reactor") return generateReactor(context.level);
   // golfRev 3 reads the level the deal asks for (the difficulty framework's context.level; absent on main: Normal).

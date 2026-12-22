@@ -51,9 +51,9 @@ export function graded(puzzle: PuzzleData, raw: string): { score: number; flagge
 }
 
 /** The deal file: each level's proved seeds and the room's pick from them. */
-export function dealSource(o: { doc: string; name: string; pick: string; kept: Record<string, readonly number[]>; tried: number }): string {
+export function dealSource(o: { doc: string; name: string; pick: string; kept: Record<string, readonly number[]>; tried: number; max?: number }): string {
   return `/**
- * ${o.doc} Kept of the ${o.tried} candidates: ${ACTION_LEVELS.map((l) => `${l} ${o.kept[l]!.length}`).join(", ")}.
+ * ${o.doc} ${o.max ? `The first ${o.max} kept` : "Kept"} of the ${o.tried} candidates: ${ACTION_LEVELS.map((l) => `${l} ${o.kept[l]!.length}`).join(", ")}.
  */
 export const ${o.name}: Readonly<Record<"easy" | "normal" | "hard" | "expert", readonly number[]>> = {
 ${ACTION_LEVELS.map((l) => `  ${l}: [${o.kept[l]!.join(",")}],`).join("\n")}
@@ -68,10 +68,11 @@ export function ${o.pick}(level: "easy" | "normal" | "hard" | "expert", roomSeed
 }
 
 /** A deal script's main: `--level=<l> --out=<json>` for one level, `--from=<dir>` to join them, `--check` to compare. */
-export function runDealScript(o: { file: string; doc: string; name: string; pick: string; candidates: readonly number[]; keep: (level: ActionLevel, seed: number) => boolean }): void {
+export function runDealScript(o: { file: string; doc: string; name: string; pick: string; candidates: readonly number[]; keep: (level: ActionLevel, seed: number) => boolean; max?: number }): void {
   const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const build = (level: ActionLevel) => {
-    const kept = o.candidates.filter((seed) => o.keep(level, seed));
+    const kept: number[] = [];
+    for (const seed of o.candidates) if (kept.length < (o.max ?? Number.POSITIVE_INFINITY) && o.keep(level, seed)) kept.push(seed);
     console.log(`${level}: ${kept.length}/${o.candidates.length}`);
     return kept;
   };
@@ -83,7 +84,7 @@ export function runDealScript(o: { file: string; doc: string; name: string; pick
   const from = arg("from");
   const kept: Record<string, number[]> = {};
   for (const l of ACTION_LEVELS) kept[l] = from ? JSON.parse(readFileSync(`${from}/${l}.json`, "utf8")) : build(l);
-  const text = dealSource({ doc: o.doc, name: o.name, pick: o.pick, kept, tried: o.candidates.length });
+  const text = dealSource({ doc: o.doc, name: o.name, pick: o.pick, kept, tried: o.candidates.length, ...(o.max ? { max: o.max } : {}) });
   if (process.argv.includes("--check")) {
     const same = existsSync(o.file) && readFileSync(o.file, "utf8") === text;
     console.log(`${same ? "PASS" : "FAIL"} ${o.file} ${same ? "matches" : "differs from"} a fresh build`);

@@ -496,7 +496,7 @@ export interface NumberHuntPuzzleData {
 // Rummy Rush (Dec 2026, rummyRev 1): its stored puzzle lives beside its replay.
 import type { RummyPuzzleData } from "./rummy";
 export type { RummyPuzzleData };
-// Night Shift (Dec 2026, shiftRev 1): its stored puzzle lives beside its replay.
+// Night Shift (Dec 2026, shiftRev 1; the bank heist, shiftRev 2): its stored puzzle lives beside its replay.
 import type { NightshiftPuzzleData } from "./nightshift";
 export type { NightshiftPuzzleData };
 

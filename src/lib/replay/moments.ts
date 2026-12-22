@@ -479,7 +479,7 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
     case "nightshift":
       return [
         { row: row("floor-unseen"), count: (s) => s.unseenFloors, label: () => "UNSEEN!" },
-        { row: row("out-of-building"), count: (s) => (s.ended === 1 && s.fi >= 3 ? 1 : 0), label: () => "OUT OF THE BUILDING!" },
+        { row: row("out-of-building"), count: (s) => (s.ended === 1 && s.fi >= 3 ? 1 : 0), label: (s) => ((s.rev ?? 1) >= 2 ? "AWAY WITH THE GOLD!" : "OUT OF THE BUILDING!") },
       ];
     default:
       return [];
