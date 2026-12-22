@@ -106,7 +106,8 @@ import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
 import { flightDealSeedV10 } from "./flightDealV10.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
-import { SWERVE_REV_FIELD } from "@/lib/arcade/swerve2";
+import { swerveDealSeedV4 } from "./swerveDealV4.server";
+import { SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
   BullseyePuzzleData,
@@ -299,7 +300,15 @@ export function generateSwerve(level?: unknown): SwervePuzzleData {
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765): the busy field (smaller rocks, many more decoys), from its own
   // proved deal (swerveDealV3.server.ts). Rev 2 was never dealt to a room; its rounds would still replay on rev 2's field.
-  return { type: "swerve", seed: swerveDealSeedV3(at, arcadeSeed()), swerveRev: SWERVE_REV_FIELD, ...(at === "normal" ? {} : { level: at }) };
+  if (dealPinned("swervePreLance")) return { type: "swerve", seed: swerveDealSeedV3(at, arcadeSeed()), swerveRev: SWERVE_REV_FIELD, ...(at === "normal" ? {} : { level: at }) };
+  // swerveRev 4 (22 Dec 2026, docs/gameplay/games/swerve.md): the Lance's own input, orange rocks and the final storm, from
+  // its own proved deal (swerveDealV4.server.ts).
+  return { type: "swerve", seed: swerveDealSeedV4(at, arcadeSeed()), swerveRev: SWERVE_REV_LANCE, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for swerveRev 3: deal Swerve on the busy field as before swerveRev 4 (returns the previous setting). */
+export function pinSwervePreLance(on: boolean): boolean {
+  return setDealPin("swervePreLance", on);
 }
 
 /** Checks written for the five-lane runner: deal Swerve unstamped as before the comeback (returns the previous setting). */

@@ -16,8 +16,8 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
-  SV_BIG, SV_CHARGE, SV_IRON, SV_LANCE_RANGE, SV_LEVELS, SV_LOCK_R, SV_RANGE, SV_ROLE_CLUSTER, SV_ROLE_DRIFT, SV_ROLE_WALL, SV_RUN_TICKS,
-  SV_BOX_X, SV_BOX_Y, SV_SHIELDS, SV_SHIP_R, SV_SMALL, SV_V, svLevelName, svRockAt, svShipZ, svWaveAt, swerveGame2, SWERVE_REV_COMEBACK, type SvLevel, type SvRock, type SvState,
+  SV4, SV_BIG, SV_BLAST, SV_CHARGE, SV_IRON, SV_LANCE_RANGE, SV_LEVELS, SV_LOCK_R, SV_RANGE, SV_ROLE_CLUSTER, SV_ROLE_DRIFT, SV_ROLE_MOVER, SV_ROLE_WALL, SV_RUN_TICKS,
+  SV_BOX_X, SV_BOX_Y, SV_SHIELDS, SV_SHIP_R, SV_SMALL, SV_V, svLevelName, svRockAt, svShipZ, svWaveAt, swerveGame2, SV_SHARDS_FULL, SWERVE_REV_COMEBACK, SWERVE_REV_LANCE, type SvLevel, type SvRock, type SvState,
 } from "./swerve2";
 import { svCamera, svPx, svScene, svScreen, SV_SEE } from "./swerveLayout";
 import type { CameraMatrices } from "@/lib/three/projection";
@@ -41,6 +41,8 @@ export function svBarHeight(h: number): number {
 /** The Fire button's diameter and its gap from the bar's right edge (the stage lays its touch target on it). */
 export const SV_FIRE_D = 60;
 export const SV_FIRE_RIGHT = 16;
+/** swerveRev 4's Lance button: its centre this far left of Fire's (px). */
+export const SV_LANCE_LEFT = 68;
 
 /** The view state the stage shares with the renderer. */
 export interface SvView {
@@ -260,6 +262,18 @@ function drawRock(ctx: CanvasRenderingContext2D, cam: CameraMatrices, seen: SvSe
   const id = seen.rock.id * 7 + (seen.extra ? (seen.rock.vx > 0 ? 3 : 5) : 0);
   const pts = svRockOutline(id).map((q) => ({ x: c.x + Math.cos(q.a) * r * q.k, y: c.y + Math.sin(q.a) * r * q.k }));
   const iron = seen.rock.kind === SV_IRON;
+  if (seen.rock.kind === SV_BLAST) {
+    // swerveRev 4's orange rock, drawn plainly: an orange disc on its sim outline (its mark is drawSwerveNear's, both modes).
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = "#c2531a";
+    ctx.beginPath();
+    pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = fade;
   // Low-poly facets: an inner ring (offset toward the light) joined to the outline, each face lit by its facing.
@@ -507,6 +521,48 @@ export function drawSwerveNear(ctx: CanvasRenderingContext2D, state: SvState, si
       ctx.fill();
     }
     ctx.shadowBlur = 0;
+  }
+  if (s.rev >= SWERVE_REV_LANCE) {
+    // Orange rocks (both modes): a pale rim on the sim's radius and a bright eight-point star, so the shape reads as well
+    // as the colour.
+    for (const seen of svSeen(s, 0)) {
+      if (seen.rock.kind !== SV_BLAST) continue;
+      const p = svScene(seen.x, seen.y, seen.ahead);
+      const c = svScreen(cam, p);
+      const r = svPx(cam, p, seen.rock.r);
+      if (c.depth <= 0 || r < 1.5) continue;
+      ctx.strokeStyle = "#ffd9b0";
+      ctx.lineWidth = Math.max(1, r * 0.08);
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, Math.max(0.5, r - ctx.lineWidth / 2), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#ffe08a";
+      ctx.beginPath();
+      for (let k = 0; k < 16; k++) {
+        const a = (k * Math.PI) / 8;
+        const d = r * (k % 2 ? 0.26 : 0.72);
+        ctx.lineTo(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    // A blast: its reach, for a third of a second.
+    const blast = s.lastBlast;
+    if (blast && s.tick - blast.tick < 20) {
+      const p = svScene(blast.x / P, blast.y / P, Math.max(0, blast.z - z));
+      const c = svScreen(cam, p);
+      if (c.depth > 0) {
+        const r = svPx(cam, p, SV4.blastReach);
+        const k = 1 - (s.tick - blast.tick) / 20;
+        ctx.fillStyle = `rgba(255,138,61,${0.35 * k})`;
+        ctx.strokeStyle = `rgba(255,217,176,${0.9 * k})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
   }
   // Bolts: bright streaks along the track.
   for (const b of s.bolts) {
@@ -757,7 +813,7 @@ export function svLockPreview(s: SvState): { seen: SvSeen } | null {
 }
 
 /** The controls bar's meter words. */
-export function svMeterWords(s: SvState): string {
+export function svMeterWords(s: Pick<SvState, "charge">): string {
   return s.charge >= SV_CHARGE ? "Lance ready" : `Near misses ${s.charge} of ${SV_CHARGE}`;
 }
 
@@ -873,6 +929,23 @@ export function drawSwerveOverlay(ctx: CanvasRenderingContext2D, state: SvState,
       if (!tagged) tag(ctx, from.x, from.y - 22, [{ t: "Drifting" }], "orange");
       tagged = true;
     }
+    if (s.rev >= SWERVE_REV_LANCE) {
+      // The final storm: its warning, and where the rocks drifting near the ship's line are heading (the nearest three).
+      if (s.tick >= SV4.stormFrom - 60 && s.tick < SV4.stormFrom + 120) tag(ctx, W / 2, wh * 0.16, [{ t: "Final storm" }], "orange");
+      let shown = 0;
+      for (const q of [...seen].reverse()) {
+        if (q.rock.role !== SV_ROLE_MOVER || q.ahead <= 0 || q.ahead > 700 || shown >= 3) continue;
+        const ticks = Math.ceil(q.ahead / SV_V);
+        const tx = q.x + (q.rock.vx * ticks) / P;
+        const ty = q.y + (q.rock.vy * ticks) / P;
+        if (Math.hypot(tx - s.x / P, ty - s.y / P) > 60) continue;
+        const from = at(q.x, q.y, q.ahead);
+        const to = at(tx, ty, 0);
+        dotted(ctx, [from, to], "rgba(255,138,61,0.8)");
+        arrowHead(ctx, from, to, "rgba(255,138,61,0.95)");
+        shown++;
+      }
+    }
     if (stormNow(s)) tag(ctx, W * 0.42, wh * 0.4, [{ t: "Debris storm" }], "orange");
     // The coach (until the first steer, the first four seconds).
     if (!s.acted && s.tick < 240) {
@@ -888,7 +961,10 @@ export function drawSwerveOverlay(ctx: CanvasRenderingContext2D, state: SvState,
       ctx.font = `800 14px ${FONT}`;
       ctx.fillText("Drag anywhere to steer", W / 2, by + 20);
       let fs = 12;
-      const lines = ["Tap Fire to break teal rocks. Iron won't break:", "go round it. Near misses charge the Lance."];
+      const lines =
+        s.rev >= SWERVE_REV_LANCE
+          ? ["Hold Fire to break teal rocks, go round iron.", "Near misses charge the Lance: tap it to fire."]
+          : ["Tap Fire to break teal rocks. Iron won't break:", "go round it. Near misses charge the Lance."];
       ctx.font = `600 ${fs}px ${FONT}`;
       while (Math.max(...lines.map((l) => ctx.measureText(l).width)) > bw - 16 && fs > 10) {
         fs -= 1;
@@ -1032,7 +1108,10 @@ export function drawSwerveOverlay(ctx: CanvasRenderingContext2D, state: SvState,
   const segW = 13;
   const gap = 4;
   const mw = SV_CHARGE * segW + (SV_CHARGE - 1) * gap;
-  const mx = W / 2 - mw / 2 + 4;
+  // swerveRev 4 has two buttons on the right, so its meter sits between the drag words and the Lance button.
+  const two = s.rev >= SWERVE_REV_LANCE;
+  const fireX = W - SV_FIRE_RIGHT - SV_FIRE_D / 2;
+  const mx = two ? (104 + (fireX - SV_LANCE_LEFT - SV_FIRE_D / 2)) / 2 - mw / 2 : W / 2 - mw / 2 + 4;
   for (let i = 0; i < SV_CHARGE; i++) {
     ctx.fillStyle = i < s.charge ? (full ? SV_GOLD : TEAL) : "#262840";
     ctx.beginPath();
@@ -1042,9 +1121,13 @@ export function drawSwerveOverlay(ctx: CanvasRenderingContext2D, state: SvState,
   ctx.textAlign = "center";
   ctx.fillStyle = full ? SV_GOLD : "#e6e1ea";
   ctx.font = `${full ? 800 : 600} 12px ${FONT}`;
-  ctx.fillText(svMeterWords(s), mx + mw / 2, cy + 9);
+  if (two && !full) {
+    // Two short lines: the space is narrower beside two buttons.
+    ctx.fillText("Near misses", mx + mw / 2, cy + 7);
+    ctx.fillText(`${s.charge} of ${SV_CHARGE}`, mx + mw / 2, cy + 21);
+  } else ctx.fillText(svMeterWords(s), mx + mw / 2, cy + 9);
   // Fire, Lance or Round over.
-  const fx = W - SV_FIRE_RIGHT - SV_FIRE_D / 2;
+  const fx = fireX;
   if (!live) {
     ctx.fillStyle = "#232638";
     ctx.beginPath();
@@ -1053,7 +1136,7 @@ export function drawSwerveOverlay(ctx: CanvasRenderingContext2D, state: SvState,
     ctx.fillStyle = "#aab0c8";
     ctx.font = `700 12px ${FONT}`;
     ctx.fillText("Round over", fx, cy + 0.5);
-  } else if (full) {
+  } else if (full && !two) {
     const g = ctx.createLinearGradient(0, cy - 24, 0, cy + 24);
     g.addColorStop(0, "#ffe7a3");
     g.addColorStop(1, "#e8b84a");
@@ -1075,6 +1158,20 @@ export function drawSwerveOverlay(ctx: CanvasRenderingContext2D, state: SvState,
     ctx.fillStyle = "#ffffff";
     ctx.font = `800 14px ${FONT}`;
     ctx.fillText("Fire", fx, cy + 0.5);
+  }
+  if (live && two) {
+    // The Lance's own button: dim until the charge is full, gold when it will fire.
+    const lx = fireX - SV_LANCE_LEFT;
+    ctx.fillStyle = full ? "#e8b84a" : "#1a1424";
+    ctx.beginPath();
+    ctx.arc(lx, cy, SV_FIRE_D / 2 - 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = full ? "#ffe7a3" : "#4a4560";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = full ? "#3a2405" : "#aab0c8";
+    ctx.font = `800 14px ${FONT}`;
+    ctx.fillText("Lance", lx, cy + 0.5);
   }
 }
 
@@ -1184,7 +1281,7 @@ export const SWERVE_FX: ArcadeFxSpec<SvState> = {
   events: [
     { kind: "pop", count: (s) => s.near ?? 0, label: () => "NEAR MISS!" },
     { kind: "streak", count: (s) => s.lances ?? 0, label: (s) => `LANCE! ${s.lastLance?.breaks ?? 0} BROKEN`, neon: true },
-    { kind: "final", count: (s) => ((s.shards ?? 0) >= 60 ? 1 : 0), label: () => "FULL SHARDS!" },
+    { kind: "final", count: (s) => ((s.shards ?? 0) >= (s.rev >= SWERVE_REV_LANCE ? SV4.shardsFull : SV_SHARDS_FULL) ? 1 : 0), label: () => "FULL SHARDS!" },
     { kind: "perfect", count: (s) => (s.ended === 1 && s.hits === 0 ? 1 : 0), label: () => "CLEAN RUN!" },
   ],
   misses: [{ count: (s) => s.hits ?? 0, at: () => null }],

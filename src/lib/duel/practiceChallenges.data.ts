@@ -441,8 +441,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("hover", "Chain gang", "Complete all five star chains.", "C", "fullset", false, all(f("starChains", "gte", 5))),
   ch("hover", "All the way", "Pass every barrier.", "C", "finish", true, all(f("gates", "gte", "@totalGates"), f("totalGates", "gte", 1))),
   // Swerve (swerve; the comeback, swerveRev 2, 18 Dec 2026): shards 100 + near misses 40 + Lance breaks 30 + untouched 30.
-  ch("swerve", "Close shave", "Make 20 near misses.", "C", "maxout", false, part("Near misses", 40)),
-  ch("swerve", "Lance through", "Break ten teal rocks with the Lance.", "C", "fullset", false, part("Lance breaks", 30)),
+  ch("swerve", "Close shave", "Make 30 near misses.", "C", "maxout", false, part("Near misses", 40)),
+  ch("swerve", "Lance through", "Break 24 teal rocks with the Lance.", "C", "fullset", false, part("Lance breaks", 30)),
   ch("swerve", "Clean through", "Fly through the field on Hard without losing a shield.", "H", "clean", true, part("Untouched", 30)),
   // Pinball (pinball): table points 130 + J-O-U-L-Z 20 + multiball 20 + jackpots 15 + ramp combos 15.
   ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 20), "pinball.multiball"),

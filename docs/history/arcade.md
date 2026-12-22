@@ -1451,3 +1451,13 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## Arcade · Action, the agreed gameplay changes (22 Dec 2026)
+
+Built from `docs/gameplay/games/<type>.md`, gameplay only (the look is a later batch). Before any sim changed, 180 runs of
+the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fixtures/action-gameplay-legacy.json.gz`);
+`action-gameplay-legacy-check` replays them, state by state and through the server, and is never re-recorded.
+
+- **Swerve, swerveRev 4** (`docs/arcade-standard/swerve.md`): the Lance's own press, orange rocks that explode, an iron
+  rock crossing in front of the Lance columns from Normal, the final storm from 45 s, targets of 150 shards, 30 near
+  misses and 24 Lance breaks (were 60, 20 and 10). Deal pin `swervePreLance`.

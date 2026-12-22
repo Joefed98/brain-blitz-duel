@@ -266,8 +266,8 @@ function expectations(): Record<string, Expect> {
     "bullseye.on-a-roll": { say: [[3, of("bullseye", "Calm ends")]] },
     "bullseye.one-hundred-and-twelve": { say: [[5, of("bullseye", "Hoop shots")]] },
     // Swerve's comeback (swerveRev 2): its three challenges against the live spec.
-    "swerve.close-shave": { say: [[20, of("swerve", "Near misses")]] },
-    "swerve.lance-through": { say: [[10, of("swerve", "Lance breaks")]] },
+    "swerve.close-shave": { say: [[30, of("swerve", "Near misses")]] },
+    "swerve.lance-through": { say: [[24, of("swerve", "Lance breaks")]] },
     "minigolf.birdie": { say: [[1, 1]], th: [[4, Number(/(\d+) for each hole under par/.exec(specPart("minigolf", "Under par")?.how ?? "")?.[1])]] },
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, withinS("minigolf", "Speed")]] },

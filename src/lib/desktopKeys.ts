@@ -63,7 +63,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   skyline: [["Space", "drop"]],
   snake: [["← → ↑ ↓", "turn"]],
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): free steering and Fire.
-  swerve: [["← → ↑ ↓", "steer"], ["Space", "fire"]],
+  swerve: [["← → ↑ ↓", "steer"], ["Space", "fire"], ["Shift", "Lance"]],
   swing: [["Space (hold)", "grapple"], ["↑ ↓", "reel"]],
   tilt: [["← →", "tilt"]],
   wavefront: [["← →", "move"]],

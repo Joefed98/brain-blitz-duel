@@ -5,7 +5,7 @@
  * replay that produced round_results.score.
  */
 
-import { SV_MARK, SV_SHARDS_FULL, SV_SHIELDS } from "./swerve2";
+import { SV4, SV_MARK, SV_SHARDS_FULL, SV_SHIELDS, SWERVE_REV_LANCE } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
 import { whackDepthScore, whackOcText, type WhackState } from "./whack";
@@ -137,7 +137,7 @@ const BUILDERS: Record<string, Builder> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
   // parts (svStdParts).
   swerve: (r) => ({
-    axis: { value: n(r, "shards"), max: SV_SHARDS_FULL, label: "Shards" },
+    axis: { value: n(r, "shards"), max: ((r["state"] as { rev?: number } | undefined)?.rev ?? 0) >= SWERVE_REV_LANCE ? SV4.shardsFull : SV_SHARDS_FULL, label: "Shards" },
     lines: [],
     tiles: [
       { label: "Near misses", value: String(n(r, "near")) },

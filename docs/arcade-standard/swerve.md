@@ -1,4 +1,34 @@
-# Swerve (`swerve`) on the arcade scoring standard — swerveRev 3
+# Swerve (`swerve`) on the arcade scoring standard — swerveRev 4
+
+## swerveRev 4, the Lance's own input and the final storm (22 Dec 2026)
+
+The agreed gameplay changes (`docs/gameplay/games/swerve.md`). Rooms deal swerveRev 4 at every level from its own proved
+deal (`src/lib/duel/swerveDealV4.server.ts`, `bun scripts/swerve4-deal.ts`: 260 of 260 candidates on Easy, Normal and
+Hard and 235 on Expert reach exactly 200 through the server's grade, unflagged). Rev 2 and 3 rounds replay, score and
+draw as before. Every trial value is in one object, `SV4` in `src/lib/arcade/swerve2.ts`.
+
+- **The Lance has its own press** (input k2; a second button beside Fire, Shift or L on a keyboard). Fire never spends
+  the charge. A press before the charge is full does nothing. The beam's own breaks are decided first; orange rocks it
+  hits go off after it, and what they break isn't a Lance break. From Normal up an iron rock crosses in front of each
+  Lance column, so the beam has to wait for it.
+- **Orange rocks** (radius 14, a star mark as well as the colour) explode when shot: every teal rock within 46 u of the
+  blast (132 u along the track) shatters whole and spills its shards, other orange rocks in reach go off on the same
+  tick, iron and the ship are untouched. Touching one costs a shield. The blast itself pays nothing.
+- **The final storm** from 45 s to the end: more decoys, more drifting rocks and longer Lance columns, harder level by
+  level. The safe way through is always kept: `scripts/swerve4-escape.ts` searches every ship position a tick at a time
+  for a path that never fires, on every dealt seed.
+- Same four parts and weights, new targets, so the storm still has points to give: the reference run has about two
+  thirds of each target at 45 s.
+
+| Part         | Max | How it pays                                             |
+| ------------ | --: | ------------------------------------------------------- |
+| Shards       | 100 | a straight line on shards collected, full at 150        |
+| Near misses  |  40 | a straight line, full at 30                             |
+| Lance breaks |  30 | a straight line on rocks the beam itself breaks, to 24  |
+| Untouched    |  30 | 10 for each shield still up when you fly out the field  |
+
+Check: `swerve4-check` (rooms, a sample of the proved deal and its escape paths, the Lance, blasts and chains, the storm;
+every seed with `CHECKS_FULL=1`); `swerve2-check` keeps rev 2 and 3 with the deal pin `swervePreLance`.
 
 ## swerveRev 3, the busy field (19 Dec 2026)
 

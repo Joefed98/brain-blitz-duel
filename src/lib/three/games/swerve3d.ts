@@ -29,7 +29,7 @@ import {
 } from "three";
 
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { SV_IRON, SV_MARK, SWERVE_REV_COMEBACK, type SvState } from "@/lib/arcade/swerve2";
+import { SV_BLAST, SV_IRON, SV_MARK, SWERVE_REV_COMEBACK, type SvState } from "@/lib/arcade/swerve2";
 import { drawSwerveBackdrop, drawSwerveNear, drawSwerveOverlay, svBarHeight, svLossTicks, svLightOf, svLive, svNewView, svSeen, svWorldCamera } from "@/lib/arcade/swerve2.renderer";
 import { svScene, SV_Z_SCALE } from "@/lib/arcade/swerveLayout";
 
@@ -149,6 +149,8 @@ class Swerve3dView implements ThreeView<SwerveState> {
   private rockGeo = new IcosahedronGeometry(SV_ROCK_MESH_R, 5);
   private teal: MeshStandardMaterial;
   private iron: MeshStandardMaterial;
+  // swerveRev 4's orange rock: a plain orange (its star and rim are drawSwerveNear's).
+  private orange = new MeshStandardMaterial({ color: "#c2531a", emissive: new Color("#7a2c08"), emissiveIntensity: 0.8, roughness: 0.7, flatShading: true });
   private engines: { core: Sprite; halo: Sprite; flame: Mesh }[] = [];
   private wings: Mesh[] = [];
   private ship = new Group();
@@ -252,7 +254,7 @@ class Swerve3dView implements ThreeView<SwerveState> {
     seen.forEach((q, i) => {
       const { m, turn } = this.rockMesh(i);
       m.visible = true;
-      turn.material = q.rock.kind === SV_IRON ? this.iron : this.teal;
+      turn.material = q.rock.kind === SV_IRON ? this.iron : q.rock.kind === SV_BLAST ? this.orange : this.teal;
       const p = svScene(q.x, q.y, q.ahead);
       m.position.set(p[0], p[1], p[2]);
       const r = q.rock.r;
