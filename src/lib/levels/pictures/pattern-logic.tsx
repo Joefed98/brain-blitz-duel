@@ -20,6 +20,7 @@ import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
 import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
+import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
 import { REGIONS_AGREED, REGIONS_NUMBERS_FROM } from "@/lib/duel/agreed/regions";
 import { FLOOD_WIDE_LEVELS, floodWideDealt } from "@/lib/duel/floodWide";
 import { BRIDGES_SIZE, FENCES_SIZE, FILLOMINO_SIZE, FLOOD_SIZE, LASER_COLS, PUSH_COLS, SAFE_DIALS, SAFE_TRIES, SLIDE_COLS, UNBLOCK_COLS } from "@/lib/duel/types";
@@ -138,7 +139,7 @@ export const NORMAL_NUMBERS = {
   shikaku: { rows: 11, rects: 17 },
   lightup: { rows: 10, walls: 20 },
   trail: { size: TR_SIZE, givens: 10 },
-  fences: { size: FENCES_SIZE, clues: 15 },
+  fences: { size: FENCES_SIZE, get clues() { return dealsAgreed("fences") ? LOOPLINE_AGREED.levels.normal.minClues : 15; } },
   fillomino: { size: FILLOMINO_SIZE, get givens() { return dealsAgreed("fillomino") ? REGIONS_NUMBERS_FROM.normal : 16; } },
   bridges: { size: BRIDGES_SIZE, islands: 10 },
 } as const;
@@ -292,6 +293,10 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Loopline: the grid and its numbered squares. */
   fences: (level) => {
+    if (dealsAgreed("fences")) {
+      const a = LOOPLINE_AGREED.levels[level];
+      return board(a.size, a.size, a.minClues, "ink", `a ${a.size} by ${a.size} grid, ${a.minClues} or more numbers`);
+    }
     const s = settingsOf("fences", level);
     const n = s?.size ?? N.fences.size;
     const clues = s?.minClues ?? N.fences.clues;

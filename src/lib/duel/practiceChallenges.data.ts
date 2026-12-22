@@ -173,7 +173,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Trail (trail): 150 + speed 40 (60 s) + clean path 10.
   ch("trail", "No backtracking", "Draw the whole path without undoing a step.", "C", "clean", false, all(FIN, f("cleanPath", "eq", 1))),
   ch("trail", "Trailblazer", "Finish the path within 60 s.", "C", "speed", false, speed(40, 60)),
-  // Loopline (fences): 150 + speed 40 (45 s) + clean loop 10.
+  // Loopline (fences): 150 + speed 30 (45 s) + clean loop 20 (fencesRev 2).
   ch("fences", "Closed loop", "Close the loop.", "C", "finish", false, all(FIN)),
   ch("fences", "Clean loop", "Close the loop with no wrong edges.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("fences", "Loop the loop", "Score 200 on a Hard loop.", "H", "perfect", true, score(200)),

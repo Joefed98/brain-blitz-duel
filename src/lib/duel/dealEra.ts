@@ -346,6 +346,8 @@ export const DEAL_PINS = {
   towerPreAgreed: { texts: true },
   /** Regions fillominoRev 3. */
   fillominoPreAgreed: { texts: true },
+  /** Loopline fencesRev 1. */
+  fencesPreAgreed: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

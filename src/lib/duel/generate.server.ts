@@ -178,6 +178,7 @@ import { dealsAgreed, isAgreedType } from "./agreed/deals";
 import { dealCodebreakerAgreed } from "./agreed/codebreaker.server";
 import { dealQueensAgreed } from "./agreed/queens.server";
 import { dealRoundTripAgreed } from "./agreed/roundTrip";
+import { dealLooplineAgreed } from "./agreed/loopline.server";
 import { dealRegionsAgreed } from "./agreed/regions.server";
 import { dealTowerAgreed } from "./agreed/tower.server";
 import { generateCommonGround } from "./commonGround.server";
@@ -385,6 +386,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (depth) return depth;
   // Agreed deals (agreed/, 22 Dec 2026) replace the games' level deals and banks below.
   if (type === "fillomino" && dealsAgreed("fillomino")) return dealRegionsAgreed(gameSeed(type, context), context.level ?? "normal");
+  if (type === "fences" && dealsAgreed("fences")) return dealLooplineAgreed(gameSeed(type, context), context.level ?? "normal");
   // Polypotions' levels (the Logic overhaul, logicLevels.ts) come from their own proved banks, before today's bank.
   if (type === "tubes") {
     const lv = levelSettings<TubesLevel>("tubes", context.level);

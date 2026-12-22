@@ -12,6 +12,7 @@ export const AGREED_PINS = {
   codebreaker: "codebreakerPreAgreed",
   tower: "towerPreAgreed",
   fillomino: "fillominoPreAgreed",
+  fences: "fencesPreAgreed",
 } as const satisfies Record<string, DealPin>;
 
 export type AgreedType = keyof typeof AGREED_PINS;

@@ -50,3 +50,12 @@ one answer with its links and two or more without any one of them, and still sho
 less 5 for a stroke that makes something red. Unfinished, 130 × (right − wrong) ÷ blanks. Hard shows 22–26 numbers and
 Expert 19–21 (they were 16–20 and 10–14): with fewer, no set of links left one answer. Boards are offline
 (`scripts/regions-agreed-bank.ts`, 60 / 60 / 60 / 30, each in eight turns). Check `regions-agreed-check`.
+
+## Loopline (`fencesRev` 2)
+
+Pairs of tagged edges (`ties`, one letter a pair) are both on the loop or both off it; Expert's one pair (≠) has exactly
+one on. Easy one pair, Normal a used and an unused one, Hard three with one across the board from any number. Every board
+has one answer with its pairs and two or more without any one of them. 150 + speed 30 + clean 20, less 5 for a stroke
+that makes a branch, an overfilled number or a loop closed too soon (once a stroke; a line turned into ✕ on the same edge
+within a second is the tap's own cycle and free). Boards are offline (`scripts/loopline-agreed-bank.ts`, 150 / 150 / 120
+/ 80, each in eight turns). Check `loopline-agreed-check` (`--part=k/n`).

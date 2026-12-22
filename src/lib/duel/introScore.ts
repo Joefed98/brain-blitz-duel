@@ -27,6 +27,7 @@ import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { QUEENS_AGREED_INTRO } from "./agreed/queens";
+import { LOOPLINE_AGREED_INTRO } from "./agreed/loopline";
 import { REGIONS_AGREED_INTRO } from "./agreed/regions";
 import { TOWER_AGREED_INTRO } from "./agreed/tower";
 import { fillMax, liveRecord } from "./roundMax";
@@ -132,7 +133,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     rings: !dealPinned("ringsPreGears") ? ringsGearIntro() : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
     blockparty: blockPatternIntro(),
     shikaku: logicStandardIntro("shikaku"),
-    fences: gridStandardIntro("fences"),
+    fences: dealsAgreed("fences") ? LOOPLINE_AGREED_INTRO : gridStandardIntro("fences"),
     fillomino: dealsAgreed("fillomino") ? REGIONS_AGREED_INTRO : gridStandardIntro("fillomino"),
     bridges: gridStandardIntro("bridges"),
     queens: dealsAgreed("queens") ? QUEENS_AGREED_INTRO : gridStandardIntro("queens"),

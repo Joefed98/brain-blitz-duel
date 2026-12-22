@@ -16,6 +16,7 @@
  * Every function is shared (phone and server): the decoders and replays it uses are the graders'.
  */
 import { usesStandard } from "./standard/stamps";
+import { looplineNumbersMet, usesLooplineAgreed } from "./agreed/loopline";
 import { regionsFinished, usesRegionsAgreed } from "./agreed/regions";
 import { gridProgressText } from "./gridPuzzles";
 import { swapwordBlindSwaps } from "./standard/word";
@@ -121,6 +122,12 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
   switch (puzzle.type) {
     // The four grid puzzles born on the standard (1 Nov 2026): items on the solution, and those off it.
     case "fences":
+      // Loopline fencesRev 2 (docs/gameplay/games/fences.md): others see how many numbers are met only.
+      if (usesLooplineAgreed(puzzle)) {
+        const { met, of } = looplineNumbersMet(puzzle, answer);
+        return { text: `${met}/${of} numbers met`, cost: null };
+      }
+      return gridProgressText(puzzle, answer);
     case "fillomino":
       // Regions fillominoRev 4 (docs/gameplay/games/fillomino.md): others see finished regions only.
       if (usesRegionsAgreed(puzzle) && puzzle.type === "fillomino") return { text: plural(regionsFinished(puzzle, answer), "region"), cost: null };

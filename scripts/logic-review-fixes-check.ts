@@ -38,6 +38,9 @@ import { SOUND_MANIFEST } from "../src/lib/fx/manifest";
 import { minesweeperGameFor, MINES_FLAG, MINES_HIDDEN, MINES_INPUT_TAP, MINES_MODE_FLAG, MINES_MODE_REVEAL, MINES_OPEN, minesCountFor, type MinesState } from "../src/lib/arcade/minesweeper";
 import { FLOOD_COLOURS, type PuzzleData } from "../src/lib/duel/types";
 import { sentAnswer } from "./standard-lib";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("fencesPreAgreed", true); // Loopline fencesRev 2 (22 Dec 2026) is loopline-agreed-check's
 
 const failures: string[] = [];
 let passes = 0;

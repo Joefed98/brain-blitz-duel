@@ -6,6 +6,8 @@ import type { Graded } from "../grade";
 import type { PuzzleData } from "../types";
 import { usesCodebreakerAgreed } from "./codebreaker";
 import { gradeCodebreakerAgreed } from "./codebreaker.server";
+import { usesLooplineAgreed } from "./loopline";
+import { gradeLooplineAgreed } from "./loopline.server";
 import { usesQueensAgreed } from "./queens";
 import { usesRoundTripAgreed } from "./roundTrip";
 import { gradeRoundTripAgreed } from "./roundTrip.server";
@@ -23,6 +25,7 @@ function graderOf(puzzle: PuzzleData): Grader | null {
   if (usesCodebreakerAgreed(puzzle)) return gradeCodebreakerAgreed as Grader;
   if (usesTowerAgreed(puzzle)) return gradeTowerAgreed as Grader;
   if (usesRegionsAgreed(puzzle)) return gradeRegionsAgreed as Grader;
+  if (usesLooplineAgreed(puzzle)) return gradeLooplineAgreed as Grader;
   return null;
 }
 

@@ -32,9 +32,11 @@ import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
+import { LOGIC_DOCK_CLASS, LOGIC_DOCK_NOTED_CLASS, LogicDock, LogicNote } from "@/components/puzzles/LogicDock";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { prefersReducedMotion } from "@/lib/motion";
+import { usesLooplineAgreed } from "@/lib/duel/agreed/loopline";
+import { loopTieBroken, type LoopTie } from "@/lib/duel/agreed/loopTies";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -164,6 +166,9 @@ export interface FencesFresh {
   crossed: readonly number[];
 }
 
+/** A pair's tag: A, B, C; the pair that uses exactly one is "≠". */
+const tieLabel = (tie: LoopTie, i: number) => (tie.opposite ? "≠" : "ABC"[i % 3]!);
+
 export function FencesBoard({
   size,
   clues,
@@ -179,6 +184,8 @@ export function FencesBoard({
   fresh,
   finish,
   still = false,
+  ties,
+  picked = null,
 }: {
   size: number;
   clues: readonly number[];
@@ -206,6 +213,10 @@ export function FencesBoard({
   finish?: "win" | "loss" | null | undefined;
   /** Reduced motion: the current and the sparks drawn still. */
   still?: boolean;
+  /** fencesRev 2: the tagged pairs, a letter on both edges ("≠" on the pair that uses exactly one). */
+  ties?: readonly LoopTie[] | undefined;
+  /** The tagged edge touched last: it and its partner are ringed (nothing is drawn). */
+  picked?: number | null;
 }) {
   const geo = geoOf(size, cellH, pad);
   const vw = viewW(geo);
@@ -363,6 +374,24 @@ export function FencesBoard({
           />
         );
       })}
+      {/* The tagged pairs, a third of the way along each edge so a ✕ in its middle still shows. */}
+      {(ties ?? []).flatMap((tie, i) =>
+        [tie.a, tie.b].map((e) => {
+          const { x1, y1, x2, y2 } = seg(e);
+          const [x, y] = [x1 + (x2 - x1) * 0.3, y1 + (y2 - y1) * 0.3];
+          const broken = loopTieBroken(tie, states);
+          const on = picked === tie.a || picked === tie.b;
+          return (
+            <g key={`t${e}`} data-loop-tie={i} data-tie-broken={broken ? "" : undefined} data-tie-lit={on ? "" : undefined} pointerEvents="none">
+              {on ? <line {...seg(e)} stroke="var(--jz-gold)" strokeWidth={tube * 0.6} strokeDasharray="10 8" opacity={0.9} /> : null}
+              <circle cx={x} cy={y} r={15} fill={broken ? "var(--jz-red)" : "var(--jz-text)"} stroke={on ? "var(--jz-gold)" : "var(--jz-bg)"} strokeWidth={on ? 5 : 3} />
+              <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill={broken ? "var(--jz-text)" : "var(--jz-bg)"}>
+                {tieLabel(tie, i)}
+              </text>
+            </g>
+          );
+        }),
+      )}
       {/* The loss: the wire's broken ends spark red. */}
       {finish === "loss"
         ? [...deg].flatMap(([d, n]) => {
@@ -473,6 +502,16 @@ export function fencesLiveBox(size: number, arenaW: number, arenaH: number): { w
   const cellH = Math.max(U, Math.min(U * FENCES_MAX_CELL_RATIO, (wantVh - 2 * LIVE_PAD) / size));
   const height = Math.round(((size * cellH + 2 * LIVE_PAD) / vw) * inner + 2 * FRAME_PAD);
   return { width, height, cellH };
+}
+
+/** The line above Undo: what the pairs mean, the one touched, or the one whose edges cannot both stand. */
+function tieNote(ties: readonly LoopTie[], states: readonly number[], picked: number | null): string {
+  const says = (t: LoopTie) => (t.opposite ? "exactly one of the two is on the loop" : "both on the loop, or both off");
+  const broken = ties.findIndex((t) => loopTieBroken(t, states));
+  if (broken >= 0) return `Pair ${tieLabel(ties[broken]!, broken)} disagrees: ${says(ties[broken]!)}`;
+  const at = ties.findIndex((t) => t.a === picked || t.b === picked);
+  if (at >= 0) return `Pair ${tieLabel(ties[at]!, at)}: ${says(ties[at]!)}`;
+  return ties[0]?.opposite ? "≠ pair: exactly one is on the loop" : "Same letter: both on the loop, or both off";
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
@@ -662,9 +701,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     return () => window.clearTimeout(timer);
   }, [loopWrong]);
 
+  // fencesRev 2 charges a whole stroke once, so its draft is sent when the finger lifts; the stamp before sends every edge.
+  const agreed = usesLooplineAgreed(data);
+  const [lifted, setLifted] = useState(0);
   useEffect(() => {
+    if (agreed && gesture.current?.dragging && !solved) return;
     onDraftAnswer?.(encoded);
-  }, [encoded, onDraftAnswer]);
+    // `lifted`: a drag's end sends what the drag held back.
+  }, [agreed, encoded, lifted, onDraftAnswer, solved]);
+  /** The tagged edge touched last. */
+  const [picked, setPicked] = useState<number | null>(null);
+  const pick = (edges: readonly number[]) => {
+    const ties = data?.ties;
+    if (ties) setPicked(edges.find((e) => ties.some((t) => t.a === e || t.b === e)) ?? null);
+  };
 
   useEffect(() => {
     if (!data || locked || submitted.current || !solved) return;
@@ -753,6 +803,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       // The first edge decides: dragging over a line erases, anything else draws.
       if (g.mode === null) g.mode = states[along[0]!] === FENCES_LINE ? FENCES_EMPTY : FENCES_LINE;
       if (along.some((edge) => g.before[edge] !== g.mode)) g.changed = true;
+      pick(along);
       paint(along, g.mode);
       g.dot = near.dot;
     },
@@ -770,6 +821,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       }
       if (!g || !active || submitted.current) return;
       // A tap cycles the nearest edge: empty → line → ✕ → empty.
+      pick([g.edge]);
       const now = states[g.edge] ?? FENCES_EMPTY;
       const next = now === FENCES_EMPTY ? FENCES_LINE : now === FENCES_LINE ? FENCES_CROSS : FENCES_EMPTY;
       setHistory((h) => [...h, states]);
@@ -787,6 +839,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   /** A drag that changed the board is one Undo step. */
   function endDrag(g: { before: number[]; changed: boolean }) {
     if (g.changed) setHistory((h) => [...h, g.before]);
+    setLifted((n) => n + 1);
   }
 
   const marked = states.some((s) => s !== FENCES_EMPTY);
@@ -835,6 +888,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       fresh={fresh}
       finish={finish}
       still={still}
+      ties={data.ties}
+      picked={finish ? null : picked}
     />
   );
   const button = "gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40";
@@ -865,8 +920,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           <LiveSummary inArena className="logic-status" items={[<SummaryItem key="lines" label="Lines" value={lineCount} />]} />
         </div>
       )}
-      <div data-game-controls="actions" data-logic-dock="fences" className={LOGIC_DOCK_CLASS}>
+      <div data-game-controls="actions" data-logic-dock="fences" className={agreed ? LOGIC_DOCK_NOTED_CLASS : LOGIC_DOCK_CLASS}>
+        {agreed ? <LogicNote text={tieNote(data.ties ?? [], states, picked)} /> : null}
         <LogicDock
+          undoCost={agreed ? "free" : undefined}
           canUndo={canUndo}
           canReset={canReset}
           onUndo={undo}
@@ -914,7 +971,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const clues = puzzle.clues.filter((c) => c >= 0).length;
   const board = (states: number[], compare: boolean) => (
     <div className="logic-glass-frame fences-frame w-full" data-ll-room="" style={{ aspectRatio: "1" }}>
-      <FencesBoard size={puzzle.size} clues={puzzle.clues} states={states} wrongEdges={compare ? wrong : undefined} missedEdges={compare ? missed : undefined} />
+      <FencesBoard size={puzzle.size} clues={puzzle.clues} ties={puzzle.ties} states={states} wrongEdges={compare ? wrong : undefined} missedEdges={compare ? missed : undefined} />
     </div>
   );
   const mistakes = extraCount(myExtra, "mistakes");
@@ -928,7 +985,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
       tally={tallySets(myEdges, solEdges, "lines")}
       facts={[
         ...(myCorrect ? [] : [{ label: "Numbers met", value: `${met} of ${clues}` }]),
-        ...(mistakes !== null ? [{ label: "Mistakes", value: String(mistakes) }] : []),
+        ...(mistakes !== null ? [{ label: usesLooplineAgreed(puzzle) ? "Strokes that broke a rule" : "Mistakes", value: String(mistakes) }] : []),
       ]}
     />
   );

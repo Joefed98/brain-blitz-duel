@@ -116,6 +116,7 @@ import { dealsAgreed } from "./agreed/deals";
 import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
 import { queensAgreedInstructions } from "./agreed/queens";
 import { roundTripAgreedInstructions } from "./agreed/roundTrip";
+import { looplineAgreedInstructions } from "./agreed/loopline";
 import { regionsAgreedInstructions } from "./agreed/regions";
 import { towerAgreedInstructions } from "./agreed/tower";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
@@ -2493,7 +2494,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: gridStandardHelp("queens"),
     },
-    fences: {
+    fences: dealsAgreed("fences") ? looplineAgreedInstructions() : {
       goal: "Draw one closed loop along the grid lines.",
       how: [
         { action: "Tap an edge", detail: "to draw a line; again for ✕, again to clear." },
