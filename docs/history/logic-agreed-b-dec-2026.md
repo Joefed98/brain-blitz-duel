@@ -59,3 +59,13 @@ has one answer with its pairs and two or more without any one of them. 150 + spe
 that makes a branch, an overfilled number or a loop closed too soon (once a stroke; a line turned into ✕ on the same edge
 within a second is the tap's own cycle and free). Boards are offline (`scripts/loopline-agreed-bank.ts`, 150 / 150 / 120
 / 80, each in eight turns). Check `loopline-agreed-check` (`--part=k/n`).
+
+## Polypotions (`tubesRev` 4)
+
+One spare is a vial with a collar: it takes one incoming pour all game (two on Easy); pouring out is a normal pour and
+gives no use back, and a refused pour spends nothing. Expert's second spare takes only its marked colour. Nothing is
+hidden. Undo and Reset give back liquid, use and count, at the limit too, and the Undo button says free. Par is exact,
+with the uses left in the solver's state (`agreed/vialsSolve.server.ts`), and every rack is impossible in its pours without
+the vial. On Hard and Expert every way of opening with the vial costs over par. 150 + speed 30 + pours 20 (0 at par + 6);
+unfinished, 65 × flasks corked + 65 × unlike layers parted. Racks are offline (`scripts/tubes-agreed-bank.ts`, 120 / 120
+/ 40 / 40, colours and places dealt afresh). Check `tubes-agreed-check`.

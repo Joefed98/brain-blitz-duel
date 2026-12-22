@@ -17,6 +17,9 @@
  */
 import { usesStandard } from "./standard/stamps";
 import { looplineNumbersMet, usesLooplineAgreed } from "./agreed/loopline";
+import { vialRulesOf } from "./agreed/potions";
+import { replayVials } from "./agreed/vials";
+import { decodeTubeLog } from "./tubes";
 import { regionsFinished, usesRegionsAgreed } from "./agreed/regions";
 import { gridProgressText } from "./gridPuzzles";
 import { swapwordBlindSwaps } from "./standard/word";
@@ -128,6 +131,13 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
         return { text: `${met}/${of} numbers met`, cost: null };
       }
       return gridProgressText(puzzle, answer);
+    case "tubes": {
+      // Polypotions tubesRev 4 (docs/gameplay/games/tubes.md): others see corked flasks only.
+      const rules = vialRulesOf(puzzle);
+      if (!rules) return null;
+      const { sorted } = replayVials(puzzle.tubes, rules, decodeTubeLog(answer, puzzle.tubes.length), puzzle.pourLimit ?? null);
+      return { text: `${sorted}/${new Set(puzzle.tubes.flat()).size} flasks corked`, cost: null };
+    }
     case "fillomino":
       // Regions fillominoRev 4 (docs/gameplay/games/fillomino.md): others see finished regions only.
       if (usesRegionsAgreed(puzzle) && puzzle.type === "fillomino") return { text: plural(regionsFinished(puzzle, answer), "region"), cost: null };

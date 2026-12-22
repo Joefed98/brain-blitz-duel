@@ -61,8 +61,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Measured pour | Sort every flask in par pours. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `tubes.measured-pour` |
-| Potion master | Sort a Hard set within 40 s. | Hard | Speed | finish, `parts.speed` ≥ 35 (by 40 s) |  | `tubes.potion-master` |
+| Measured pour | Sort every flask in par pours. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `tubes.measured-pour` |
+| Potion master | Sort a Hard set within 40 s. | Hard | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `tubes.potion-master` |
 
 #### Safe Cracker (`safe`)
 

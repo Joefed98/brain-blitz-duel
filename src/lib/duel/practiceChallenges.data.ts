@@ -142,9 +142,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Hanoi (tower): 150 + speed 30 (45 s) + par 20 (towerRev 3).
   ch("tower", "Monk’s patience", "Move the tower in the fewest possible moves.", "C", "par", false, bonus(20), "tower.par"),
   ch("tower", "Tower sprint", "Move the tower within 45 s.", "C", "speed", false, speed(30, 45), "tower.speed"),
-  // Polypotions (tubes): 150 + speed 35 (45 s) + par 15.
-  ch("tubes", "Measured pour", "Sort every flask in par pours.", "C", "par", false, bonus(15)),
-  ch("tubes", "Potion master", "Sort a Hard set within 40 s.", "H", "speed", false, speed(35, 40)),
+  // Polypotions (tubes): 150 + speed 30 (45 s) + par 20 (tubesRev 4).
+  ch("tubes", "Measured pour", "Sort every flask in par pours.", "C", "par", false, bonus(20)),
+  ch("tubes", "Potion master", "Sort a Hard set within 40 s.", "H", "speed", false, speed(30, 40)),
   // Safe Cracker (safe): 150 + speed 40 (30 s) + first try 10.
   ch("safe", "First turn", "Open the safe on your first try.", "C", "clean", false, all(FIN, f("openedOn", "eq", 1)), "safe.clean"),
   ch("safe", "Light fingers", "Open the safe within 30 s.", "C", "speed", false, speed(40, 30), "safe.speed"),

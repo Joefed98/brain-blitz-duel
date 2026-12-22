@@ -21,6 +21,7 @@ import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
 import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
+import { POTIONS_AGREED } from "@/lib/duel/agreed/potions";
 import { REGIONS_AGREED, REGIONS_NUMBERS_FROM } from "@/lib/duel/agreed/regions";
 import { FLOOD_WIDE_LEVELS, floodWideDealt } from "@/lib/duel/floodWide";
 import { BRIDGES_SIZE, FENCES_SIZE, FILLOMINO_SIZE, FLOOD_SIZE, LASER_COLS, PUSH_COLS, SAFE_DIALS, SAFE_TRIES, SLIDE_COLS, UNBLOCK_COLS } from "@/lib/duel/types";
@@ -229,6 +230,10 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Polypotions: the flasks and their layers (hidden layers grey). */
   tubes: (level) => {
+    if (dealsAgreed("tubes")) {
+      const a = POTIONS_AGREED.levels[level];
+      return row(a.flasks, a.capacity, `${a.flasks} flasks, ${a.colours} colours`);
+    }
     const s = settingsOf("tubes", level);
     const flasks = s?.flasks ?? N.tubes.flasks;
     return row(flasks, s?.capacity ?? N.tubes.capacity, `${flasks} flasks, ${s?.colours ?? N.tubes.colours} colours${s?.hidden ? ", layers hidden" : ""}`, s?.hidden === true);

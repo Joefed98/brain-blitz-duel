@@ -1837,6 +1837,12 @@ export interface TubesPuzzleData {
   tubesRev?: number;
   /** Pours allowed (tubesRev 1); public, rounded so it never shows the minimum. */
   pourLimit?: number;
+  /** tubesRev 4 (agreed/potions.ts): the marked spare and the incoming pours it takes all game. */
+  vial?: { flask: number; uses: number };
+  /** tubesRev 4, Expert: the second spare takes only this colour. */
+  only?: { flask: number; colour: number };
+  /** tubesRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
 }
 
 /* ============================= Safe Cracker ============================= */

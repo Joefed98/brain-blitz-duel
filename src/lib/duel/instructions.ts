@@ -117,6 +117,7 @@ import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
 import { queensAgreedInstructions } from "./agreed/queens";
 import { roundTripAgreedInstructions } from "./agreed/roundTrip";
 import { looplineAgreedInstructions } from "./agreed/loopline";
+import { potionsAgreedInstructions } from "./agreed/potions";
 import { regionsAgreedInstructions } from "./agreed/regions";
 import { towerAgreedInstructions } from "./agreed/tower";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
@@ -982,7 +983,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // The scoring standard (mazeRev 3): standard/attentionTexts.ts.
       score: parMovesDealt() ? PAR_MOVES_MAZE_HELP() : STANDARD_ATTENTION_HELP.maze(),
     },
-    tubes: {
+    tubes: dealsAgreed("tubes") ? potionsAgreedInstructions() : {
       goal: "Sort the potions so each flask is one colour.",
       how: [
         { action: "Tap a flask", detail: "to lift its top layers." },

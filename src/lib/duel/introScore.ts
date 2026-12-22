@@ -28,6 +28,7 @@ import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { QUEENS_AGREED_INTRO } from "./agreed/queens";
 import { LOOPLINE_AGREED_INTRO } from "./agreed/loopline";
+import { POTIONS_AGREED_INTRO } from "./agreed/potions";
 import { REGIONS_AGREED_INTRO } from "./agreed/regions";
 import { TOWER_AGREED_INTRO } from "./agreed/tower";
 import { fillMax, liveRecord } from "./roundMax";
@@ -123,7 +124,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     push: prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
     laser: PATTERN_STD_INTRO.laser,
     tower: dealsAgreed("tower") ? TOWER_AGREED_INTRO : logicStandardIntro("tower"),
-    tubes: logicStandardIntro("tubes"),
+    tubes: dealsAgreed("tubes") ? POTIONS_AGREED_INTRO : logicStandardIntro("tubes"),
     safe: logicStandardIntro("safe"),
     bomb: logicStandardIntro("bomb"),
     gravity: parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,

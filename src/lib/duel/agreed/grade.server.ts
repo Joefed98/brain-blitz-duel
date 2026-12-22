@@ -8,6 +8,8 @@ import { usesCodebreakerAgreed } from "./codebreaker";
 import { gradeCodebreakerAgreed } from "./codebreaker.server";
 import { usesLooplineAgreed } from "./loopline";
 import { gradeLooplineAgreed } from "./loopline.server";
+import { usesPotionsAgreed } from "./potions";
+import { gradePotionsAgreed } from "./potions.server";
 import { usesQueensAgreed } from "./queens";
 import { usesRoundTripAgreed } from "./roundTrip";
 import { gradeRoundTripAgreed } from "./roundTrip.server";
@@ -26,6 +28,7 @@ function graderOf(puzzle: PuzzleData): Grader | null {
   if (usesTowerAgreed(puzzle)) return gradeTowerAgreed as Grader;
   if (usesRegionsAgreed(puzzle)) return gradeRegionsAgreed as Grader;
   if (usesLooplineAgreed(puzzle)) return gradeLooplineAgreed as Grader;
+  if (usesPotionsAgreed(puzzle)) return gradePotionsAgreed as Grader;
   return null;
 }
 

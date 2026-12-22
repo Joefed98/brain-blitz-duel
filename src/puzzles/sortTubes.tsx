@@ -43,6 +43,8 @@ import "@/polish-logic/tubes-redesign.css";
 import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { ParMeter } from "@/components/puzzles/depth/ParMeter";
 import { usesDepth } from "@/lib/duel/logicDepth";
+import { vialRulesOf } from "@/lib/duel/agreed/potions";
+import { replayVials, vialPourAmount, type VialReplay, type VialRules } from "@/lib/duel/agreed/vials";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 // The eight game colours from the shared palette (GOLD is reserved for the lift highlight).
@@ -89,7 +91,10 @@ export function Tubes({
   justCorked,
   hiddenLayers,
   finish,
+  collar,
 }: {
+  /** tubesRev 4: the vial with its uses left, and Expert's spare that takes one colour. */
+  collar?: (VialRules & { left: number }) | undefined;
   /** The board's own finish (the redesign, 14 Dec 2026): "win" lights every corked flask, "loss" clouds the mixed ones. */
   finish?: "win" | "loss" | null | undefined;
   /** Flasks corked by the pour just made (they ring once). */
@@ -163,6 +168,16 @@ export function Tubes({
               } as CSSProperties}
             >
               <span aria-hidden="true" className="logic-flask-rim" />
+              {collar && (index === collar.vial.flask || index === collar.only?.flask) ? (
+                <span
+                  data-vial={index === collar.vial.flask ? collar.left : undefined}
+                  data-only={index === collar.only?.flask ? collar.only.colour : undefined}
+                  className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-center rounded-t-md bg-card py-0.5 text-center font-bold leading-none text-foreground"
+                  style={{ fontSize: compact ? 10 : 11 }}
+                >
+                  {index === collar.vial.flask ? (compact ? collar.left : `${collar.left} in`) : <span style={{ color: ballColour(collar.only!.colour) }}>{POTION_SYMBOLS[collar.only!.colour % POTION_SYMBOLS.length]}</span>}
+                </span>
+              ) : null}
               {sorted && (
                 <span aria-hidden="true" className="pointer-events-none absolute -top-[7px] left-1/2 z-10 -translate-x-1/2">
                   <span className="potion-cork logic-cork block h-[9px] w-[60%] min-w-[10px] rounded-[3px]" style={{ background: "linear-gradient(180deg, var(--cork), var(--cork-dark))", width: compact ? 12 : 20 }} />
@@ -320,14 +335,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   /** The board's own finish (the redesign): "win" lights every corked flask, "loss" clouds the mixed ones over. */
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
 
+  // tubesRev 4 (agreed/potions.ts): the vial, and the last allowed pour leaves Undo open.
+  const rules = isTubes ? vialRulesOf(puzzle) : null;
+  const capacity = tubesCapacity(start);
   const play = (log: TubeToken[]) =>
-    logged ? replayTubeLog(start, log, pourLimit, undefined, refund) : { ...replayTubes(start, log as TubeMove[]), outOfPours: false, depth: log.length };
+    rules ? replayVials(start, rules, log, pourLimit) : logged ? replayTubeLog(start, log, pourLimit, undefined, refund) : { ...replayTubes(start, log as TubeMove[]), outOfPours: false, depth: log.length };
   const encode = (log: TubeToken[]) => (logged ? encodeTubeLog(log) : encodeTubeMoves(log as TubeMove[]));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const replay = useMemo(() => play(moves), [start, moves, logged, pourLimit]);
+  /** False when the pour would be refused. */
+  const wouldPour = (from: number, to: number) =>
+    rules ? vialPourAmount(rules, replay as VialReplay, from, to, capacity) > 0 : canPour(replay.tubes, from, to);
   const historyFull = moves.length >= (logged ? TUBE_LOG_MAX : TUBE_MOVE_MAX);
   const terminal = locked || replay.solved || replay.outOfPours || (logged && historyFull);
-  const canEdit = !terminal && replay.depth > 0;
+  const canEdit = replay.depth > 0 && (rules ? !locked && !replay.solved && !historyFull : !terminal);
   const solving = useSolveFx("tubes", isTubes && replay.solved);
   // Flasks holding more than one colour (the buzzer's plaque counts them; the loss clouds each over).
   const unsortedCount = replay.tubes.filter((tube) => new Set(tube).size > 1).length;
@@ -431,7 +452,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   }, [moves, onDraftAnswer, logged]);
 
   useEffect(() => {
-    if (locked || submitted.current || !(replay.solved || replay.outOfPours)) return;
+    if (locked || submitted.current || !(replay.solved || (replay.outOfPours && !rules))) return;
     submitted.current = true;
     if (replay.solved) {
       playCorrect();
@@ -461,7 +482,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
       setLifted(null);
       return;
     }
-    if (!canPour(replay.tubes, lifted, tube)) {
+    if (!wouldPour(lifted, tube)) {
       // An invalid destination: the lifted flask tips toward it, nothing pours, it rights itself; the lift is kept.
       animateRefusedPour(boardRef.current, lifted, tube);
       // The flask that refused it gives a small shake (the kit's "wrong": a short fade under reduced motion).
@@ -557,10 +578,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
           </p>
         )}
         <div ref={boardRef} className="tubes-rack relative" style={{ "--pour-delay": `${pourDelay}ms` } as CSSProperties}>
-          <Tubes tubes={replay.tubes} lifted={lifted} shake={shake} onTube={terminal || historyFull ? undefined : tapTube} poured={poured} justCorked={justCorked} hiddenLayers={hiddenLayers} finish={finish} />
+          <Tubes tubes={replay.tubes} lifted={lifted} shake={shake} onTube={terminal || historyFull ? undefined : tapTube} poured={poured} justCorked={justCorked} hiddenLayers={hiddenLayers} finish={finish} collar={rules ? { ...rules, left: (replay as VialReplay).uses } : undefined} />
           {historyFull && !replay.solved && !replay.outOfPours && (
             <div role="status" className="logic-out-banner">{logged ? "Move history full" : "Move history full. Undo or reset."}</div>
           )}
+          {rules && replay.outOfPours && !finish ? (
+            <div role="status" data-out-of-pours="" className="logic-out-banner">
+              Out of pours. Undo to go on.
+            </div>
+          ) : null}
           {outShown ? (
             <div role="status" data-out-of-pours="" className="logic-out-banner">
               Out of pours
@@ -605,6 +631,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
           </svg>
           Undo
+          {/* tubesRev 4: what an Undo costs, said on the button (docs/gameplay/shared-puzzle-rules.md). */}
+          {rules ? (
+            <span className="text-xs font-normal" data-undo-cost="">
+              free
+            </span>
+          ) : null}
         </button>
         <button type="button" disabled={!canEdit} onClick={reset} className="tubes-action press">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -624,6 +656,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
  */
 /** The player's flasks for an answer, as the reveal draws them (the stage's own replay). */
 function replayMine(puzzle: TubesPuzzleData, answer: string) {
+  const rules = vialRulesOf(puzzle);
+  if (rules) return replayVials(puzzle.tubes, rules, decodeTubeLog(answer, puzzle.tubes.length), tubesPourLimit(puzzle));
   return tubesSendsUndo(puzzle)
     ? replayTubeLog(puzzle.tubes, decodeTubeLog(answer, puzzle.tubes.length), tubesPourLimit(puzzle), undefined, tubesRefundsUndo(puzzle))
     : replayTubes(puzzle.tubes, decodeTubeMoves(answer, puzzle.tubes.length));

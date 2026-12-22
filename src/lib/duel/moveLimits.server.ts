@@ -9,6 +9,7 @@
  * Where the minimum is private (Polypotions, Topsy-Turvy, Brimful), the shown
  * limit is rounded up to a multiple of 5 so it never gives the minimum away.
  */
+import { usesPotionsAgreed } from "./agreed/potions";
 import { dealtTopupRev } from "./depthTopup";
 import { COUNT_TOPUP_REV } from "./depth/tally";
 import {
@@ -62,6 +63,8 @@ function stampLimitsOnly(puzzle: PuzzleData): PuzzleData {
         moveLimit: Math.max(1, puzzle.par) + FLOOD_REV2_SPARE_MOVES,
       };
     case "tubes":
+      // tubesRev 4 (agreed/potions.ts) is dealt whole.
+      if (usesPotionsAgreed(puzzle)) return puzzle;
       if (!(puzzle.minMoves && puzzle.minMoves > 0)) return puzzle;
       return {
         ...puzzle,

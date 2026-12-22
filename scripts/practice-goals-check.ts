@@ -43,6 +43,7 @@
  *
  *   bun scripts/practice-goals-check.ts
  */
+import { POTIONS_AGREED } from "../src/lib/duel/agreed/potions";
 import { REGIONS_AGREED } from "../src/lib/duel/agreed/regions";
 import { TOWER_AGREED } from "../src/lib/duel/agreed/tower";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -158,7 +159,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   swapword: { speed: STD_SWAPWORD.speed, fullByS: STD_SWAPWORD.fullByS, bonus: STD_SWAPWORD.par },
   wordslide: { speed: STD_SLIDER.speed, fullByS: STD_SLIDER.fullByS, bonus: STD_SLIDER.par },
   // The full catalogue (wave 2 C1b): every other standard puzzle with a bonus or speed goal.
-  tubes: LOGIC_STANDARD.tubes,
+  tubes: { speed: POTIONS_AGREED.speed, fullByS: POTIONS_AGREED.levels.normal.fullByS, bonus: POTIONS_AGREED.pours }, // tubesRev 4 (22 Dec 2026)
   nonogram: LOGIC_STANDARD.nonogram,
   shikaku: LOGIC_STANDARD.shikaku,
   bomb: LOGIC_STANDARD.bomb,

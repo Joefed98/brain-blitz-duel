@@ -223,7 +223,7 @@ export function pickIntroDemo(type: string, live: IntroDemoRow | null, bundled: 
 }
 
 /** The field each of these games' agreed boards carries (agreed/deals.ts). */
-const AGREED_BOARD_RULE = { fillomino: "links", fences: "ties" } as const;
+const AGREED_BOARD_RULE = { fillomino: "links", fences: "ties", tubes: "vial" } as const;
 const isAgreedBoard = (type: string): type is keyof typeof AGREED_BOARD_RULE => Object.hasOwn(AGREED_BOARD_RULE, type);
 
 /** The saved demo for `type` if its stamp still plays today's game, else null (the rules below, one a game). */
