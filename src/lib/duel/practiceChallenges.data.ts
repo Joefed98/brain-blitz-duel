@@ -139,12 +139,12 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("sudoku", "Ink, not pencil", "Fill the grid without a single wrong digit.", "C", "clean", false, bonus(10), "sudoku.clean"),
   ch("sudoku", "Six by six by speed", "Solve it within 45 s.", "C", "speed", false, speed(40, 45), "sudoku.speed"),
   ch("sudoku", "Box clever", "Score 200 on a Hard grid: no mistakes, within 44 s.", "H", "perfect", true, score(200)),
-  // Hanoi (tower): 150 + speed 40 (45 s) + par 10.
-  ch("tower", "Monk’s patience", "Move the tower in the fewest possible moves.", "C", "par", false, bonus(10), "tower.par"),
-  ch("tower", "Tower sprint", "Move the tower within 45 s.", "C", "speed", false, speed(40, 45), "tower.speed"),
-  // Polypotions (tubes): 150 + speed 35 (45 s) + par 15.
-  ch("tubes", "Measured pour", "Sort every flask in par pours.", "C", "par", false, bonus(15)),
-  ch("tubes", "Potion master", "Sort a Hard set within 40 s.", "H", "speed", false, speed(35, 40)),
+  // Hanoi (tower): 150 + speed 30 (45 s) + par 20 (towerRev 3).
+  ch("tower", "Monk’s patience", "Move the tower in the fewest possible moves.", "C", "par", false, bonus(20), "tower.par"),
+  ch("tower", "Tower sprint", "Move the tower within 45 s.", "C", "speed", false, speed(30, 45), "tower.speed"),
+  // Polypotions (tubes): 150 + speed 30 (45 s) + par 20 (tubesRev 4).
+  ch("tubes", "Measured pour", "Sort every flask in par pours.", "C", "par", false, bonus(20)),
+  ch("tubes", "Potion master", "Sort a Hard set within 40 s.", "H", "speed", false, speed(30, 40)),
   // Safe Cracker (safe): 150 + speed 40 (30 s) + first try 10.
   ch("safe", "First turn", "Open the safe on your first try.", "C", "clean", false, all(FIN, f("openedOn", "eq", 1)), "safe.clean"),
   ch("safe", "Light fingers", "Open the safe within 30 s.", "C", "speed", false, speed(40, 30), "safe.speed"),
@@ -152,14 +152,14 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Mosaic (nonogram): 150 + speed 40 (60 s) + clean picture 10.
   ch("nonogram", "Steady brush", "Finish the picture with no wrong cells.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("nonogram", "Quick sketch", "Finish the picture within 60 s.", "C", "speed", false, speed(40, 60)),
-  // Colour Flood (flood): 150 + speed 10 (30 s) + par 40.
-  // Ball Tracker (balltrack, btRev 11): finish 150 + par 25 + first Go 10 + speed 15 (comebacks build 2, 18 Dec 2026).
+  // Colour Flood (flood): 150 + speed 30 (30 s) + par 20 (floodRev 4).
+  // Ball Tracker (balltrack, btRev 12): finish 150 + speed 30 (30 s) + changes 20; First Go has no bonus but stays a challenge.
   ch("balltrack", "First Go", "Get every marble home on your first Go.", "C", "clean", false, all(FIN, f("solvedAt", "eq", 1))),
   ch("balltrack", "Fewest switches", "Get every marble home in par changes.", "C", "par", true, all(FIN, f("changes", "lte", "@par"))),
-  ch("balltrack", "Marble rush", "Get every marble home within 30 s.", "C", "speed", false, speed(15, 30)),
-  ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(40), "flood.par"),
-  ch("flood", "Flash flood", "Flood the board within 30 s.", "C", "speed", false, speed(10, 30), "flood.speed"),
-  ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(40)),
+  ch("balltrack", "Marble rush", "Get every marble home within 30 s.", "C", "speed", false, speed(30, 30)),
+  ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(20), "flood.par"),
+  ch("flood", "Flash flood", "Flood the board within 30 s.", "C", "speed", false, speed(30, 30), "flood.speed"),
+  ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(20)),
   // Tents and Trees (tents): 150 + speed 40 (45 s) + clean camp 10.
   ch("tents", "Happy campers", "Pitch every tent with none in the wrong place.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("tents", "Glamping", "Score 200 on a Hard camp.", "H", "perfect", true, score(200)),
@@ -173,13 +173,13 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Trail (trail): 150 + speed 40 (60 s) + clean path 10.
   ch("trail", "No backtracking", "Draw the whole path without undoing a step.", "C", "clean", false, all(FIN, f("cleanPath", "eq", 1))),
   ch("trail", "Trailblazer", "Finish the path within 60 s.", "C", "speed", false, speed(40, 60)),
-  // Loopline (fences): 150 + speed 40 (45 s) + clean loop 10.
+  // Loopline (fences): 150 + speed 30 (45 s) + clean loop 20 (fencesRev 2).
   ch("fences", "Closed loop", "Close the loop.", "C", "finish", false, all(FIN)),
   ch("fences", "Clean loop", "Close the loop with no wrong edges.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("fences", "Loop the loop", "Score 200 on a Hard loop.", "H", "perfect", true, score(200)),
-  // Regions (fillomino): 150 + speed 40 (45 s) + clean fill 10.
+  // Regions (fillomino): 150 + speed 30 (45 s) + clean fill 20 (fillominoRev 4).
   ch("fillomino", "Right sizes", "Fill the grid with no wrong numbers.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
-  ch("fillomino", "Quick fill", "Fill the grid within 45 s.", "C", "speed", false, speed(40, 45)),
+  ch("fillomino", "Quick fill", "Fill the grid within 45 s.", "C", "speed", false, speed(30, 45)),
   // Island Link (bridges): 150 + speed 40 (45 s) + clean build 10.
   ch("bridges", "Bridge builder", "Link every island.", "C", "finish", false, all(FIN)),
   ch("bridges", "Chartered engineer", "Link a Hard chain with no wrong bridges.", "H", "clean", false, all(FIN, f("mistakes", "eq", 0))),

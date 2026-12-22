@@ -2,6 +2,9 @@
  * Drive the two real stages with independent route clocks and a stale React tick. */
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 const win = new Window({ url: "http://localhost/" });
 const globals = globalThis as Record<string, unknown>;

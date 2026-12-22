@@ -28,6 +28,7 @@ import {
   type BtlDeal,
   type BtlRun,
 } from "@/lib/duel/ballTrackLogic";
+import { usesBallTrackAgreed } from "@/lib/duel/agreed/ballTrack";
 import { btBoardLayout, btPose, type BtBoardLayout, type BtRunClock } from "@/lib/three/ballTrackBoard";
 import { ballTrack3dWanted, loadBallTrack3d, type BallTrack3dView } from "@/lib/three/ballTrackGate";
 import { soundCue } from "@/puzzles/logicFx";
@@ -135,6 +136,8 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
   const [tick, setTick] = useState(0);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const three = useBallTrack3d(true);
+  // btRev 12 (agreed/ballTrack.ts): a miss puts the chosen start back at once and names the first wrong cup.
+  const agreed = puzzle.type === "balltrack" && usesBallTrackAgreed(puzzle);
 
   useEffect(() => {
     onDraftAnswer?.(encoded);
@@ -225,7 +228,7 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
     replacesTally: true,
   });
 
-  const shownRun = run ?? lastRun;
+  const shownRun = run ?? (agreed && lastRun && !lastRun.solved ? null : lastRun);
   const clock: BtRunClock | null = shownRun
     ? { cfg: shownRun.cfg, runs: shownRun.runs, t: run ? (performance.now() - run.startedAt) / 1000 : n * shownRun.dur + 1, dur: shownRun.dur }
     : null;
@@ -252,7 +255,9 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
           ? `Last run: ${lastHomeLine(replay.goes[replay.goes.length - 1]!.home, n)}`
           : "No run yet"
         : lastRun
-          ? `Last run: ${lastHomeLine(lastHome, n)}`
+          ? agreed && stray >= 0
+            ? `Marble ${stray + 1} (${BTL_CUP_NAMES[deal.colours[stray]!]}) went to the ${BTL_CUP_NAMES[lastRun.runs[stray]!.cup]} cup`
+            : `Last run: ${lastHomeLine(lastHome, n)}`
           : changes === 0
             ? `${n} marbles, ${board.cups.length} cups`
             : changes < deal.par
@@ -284,7 +289,7 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
   if (stray >= 0 && lastRun) {
     const cup = lastRun.runs[stray]!.cup;
     const c = layout.cups[cup]!;
-    tags.push({ at: { x: c.x, y: c.rimY - 0.32 * layout.s }, text: `✕ ${BTL_CUP_NAMES[deal.colours[stray]!]} marble`, tone: "red" });
+    tags.push({ at: { x: c.x, y: c.rimY - 0.32 * layout.s }, text: agreed ? `✕ marble ${stray + 1}` : `✕ ${BTL_CUP_NAMES[deal.colours[stray]!]} marble`, tone: "red" });
   }
 
   // The 3D view draws the same pose under the board's buttons.
@@ -310,7 +315,9 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
       : finish === "loss"
         ? "Out of time"
         : lastRun
-          ? "Change a paddle, then Go again"
+          ? agreed
+            ? "Your start is back: change a paddle, then Go"
+            : "Change a paddle, then Go again"
           : actions.some((a) => a.k === "t")
             ? "Tap again to put a paddle back"
             : "Tap a paddle to change where it starts";
@@ -332,7 +339,7 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
             {finish === "win" ? (
               <div className="bt-finish" data-kind="win">
                 <span className="bt-finish-big">All home!</span>
-                <span className="bt-finish-small">{finishLine(n, changes, deal.par, replay.solvedAt)}</span>
+                <span className="bt-finish-small">{finishLine(n, changes, deal.par, agreed ? -1 : replay.solvedAt)}</span>
               </div>
             ) : finish === "loss" ? (
               <div className="bt-finish" data-kind="loss">
@@ -347,6 +354,12 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
         <div className="ldock bt-controls-row" data-logic-dock="balltrack">
           <button type="button" className="ldock-btn bt-ctl" data-puzzle-label="" disabled={busy || !actions.some((a) => a.k === "t")} onClick={undo}>
             Undo
+            {agreed ? (
+              <span className="text-xs font-normal" data-undo-cost="">
+                {" "}
+                free
+              </span>
+            ) : null}
           </button>
           <button type="button" className="ldock-btn bt-ctl" data-puzzle-label="" disabled={busy || replay.changedFromDeal.length === 0} onClick={reset}>
             Reset

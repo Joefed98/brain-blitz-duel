@@ -6,6 +6,8 @@
 .cr-tray { fill: #1b2a52; }
 .cr-tray-edge { fill: none; stroke: rgb(255 255 255 / 0.14); }
 .cr-walls { fill: none; stroke: #0a1022; stroke-linecap: square; }
+/* The optional high-contrast borders (queensRev 2). */
+.cr-walls-dash { fill: none; stroke: #ffffff; stroke-dasharray: 5 4; }
 .cr-sheen { fill: rgb(255 255 255 / 0.22); }
 .cr-r0 .cr-face { fill: #ff9a8a; } .cr-r0 .cr-deep { fill: #c8544a; }
 .cr-r1 .cr-face { fill: #ffcf6b; } .cr-r1 .cr-deep { fill: #c98f1f; }

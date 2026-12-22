@@ -11,7 +11,8 @@
  * across, the board scrolls), because nine or ten columns can't be 44 px wide on a phone. The win lights the rows in
  * turn, then every crown flashes gold and a band of light sweeps across, leaving a gold rim; the loss rings the crowns
  * that break a rule and links touching ones in red (the solution stays on the server until the reveal). Presentation
- * only: the answer, the grade and queensRev 1 are the first half's.
+ * only. On queensRev 2 (22 Dec 2026, agreed/queens.ts) a line above Undo and Reset shows the quota, then the tapped
+ * square's row, column and region counts, with a switch for high-contrast region borders.
  */
 import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -39,7 +40,8 @@ import { playCorrect } from "@/lib/sound";
 import { soundCue } from "@/lib/fx/soundCues";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
+import { LOGIC_DOCK_NOTED_CLASS, LogicDock, LogicNote } from "@/components/puzzles/LogicDock";
+import { queensCounts, usesQueensAgreed } from "@/lib/duel/agreed/queens";
 import { BOARD_FINISH_REDUCED_MS, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -125,6 +127,7 @@ export function Board({
   ch,
   rim,
   finish = null,
+  strong = false,
 }: {
   puzzle: Pick<QueensPuzzleData, "size" | "perLine" | "regions">;
   states: readonly number[];
@@ -137,6 +140,8 @@ export function Board({
   ch: number;
   rim: number;
   finish?: QueensBoardFinish | null;
+  /** The optional high-contrast region borders (queensRev 2): a wider wall with a light dash along it. */
+  strong?: boolean;
 }) {
   const { size: N, regions } = puzzle;
   const bw = N * cw + 2 * rim;
@@ -204,6 +209,12 @@ export function Board({
       })}
       <path d={walls} className="cr-walls" strokeWidth={wallW} />
       <rect x={rim - 1} y={rim - 1} width={N * cw + 2} height={N * ch + 2} className="cr-walls" strokeWidth={wallW} />
+      {strong ? (
+        <g data-strong-borders="">
+          <path d={walls} className="cr-walls" strokeWidth={wallW + 3} />
+          <path d={walls} className="cr-walls-dash" strokeWidth={2} />
+        </g>
+      ) : null}
       {links.map(([a, b]) => {
         const [x1, y1] = centre(a);
         const [x2, y2] = centre(b);
@@ -257,6 +268,14 @@ function GridIcon() {
   );
 }
 
+function BordersIcon() {
+  return (
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22">
+      <path d="M3 3h16v16H3zM11 3v8H3M11 11h8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeDasharray="4 2" />
+    </svg>
+  );
+}
+
 function LensIcon() {
   return (
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22">
@@ -277,6 +296,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   });
   const [history, setHistory] = useState<number[][]>([]);
   const [zoom, setZoom] = useState(false);
+  // The agreed rules: the square tapped last (its row, column and region counts) and the high-contrast borders.
+  const [picked, setPicked] = useState<number | null>(null);
+  const [strong, setStrong] = useState(false);
   const submitted = useRef(false);
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const live = useInFrame();
@@ -374,6 +396,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const tap = (q: number) => {
     if (!active || !data) return;
     const next = NEXT[states[q] ?? QUEENS_EMPTY]!;
+    setPicked(q);
     setHistory((h) => [...h, states]);
     setStates((cur) => cur.map((s, i) => (i === q ? next : s)));
     if (next === QUEENS_QUEEN) soundCue(queensClashes(data, [...crowns, q]).has(q) ? "queens.clash" : "queens.crown");
@@ -412,13 +435,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       const zw = Math.max(8, Math.floor((box.width - 10) / QUEENS_ZOOM_COLUMNS));
       board = (
         <div className="cr-zoom" data-queens-zoom="" style={{ width: box.width, height: Math.min(space.h, N * zw + 10) }}>
-          <Board puzzle={data} states={states} clashes={clashes} onTap={tap} label="Crowns board" cw={zw} ch={zw} rim={5} finish={finish} />
+          <Board puzzle={data} states={states} clashes={clashes} onTap={tap} label="Crowns board" strong={strong} cw={zw} ch={zw} rim={5} finish={finish} />
         </div>
       );
-    } else board = <Board puzzle={data} states={states} clashes={clashes} onTap={tap} label="Crowns board" cw={box.cw} ch={box.ch} rim={box.rim} finish={finish} />;
-  } else board = <Board puzzle={data} states={states} clashes={clashes} onTap={tap} label="Crowns board" cw={44} ch={44} rim={5} finish={finish} />;
+    } else board = <Board puzzle={data} states={states} clashes={clashes} onTap={tap} label="Crowns board" strong={strong} cw={box.cw} ch={box.ch} rim={box.rim} finish={finish} />;
+  } else board = <Board puzzle={data} states={states} clashes={clashes} onTap={tap} label="Crowns board" strong={strong} cw={44} ch={44} rim={5} finish={finish} />;
 
   const twin = live && !figureShown ? <span data-figure-twin="">{`${crowns.length} / ${goal} crowns`}</span> : null;
+  const agreed = usesQueensAgreed(data);
+  const each = data.perLine;
+  const at = picked === null ? null : queensCounts(data, crowns, picked);
+  const quota = at
+    ? `Row ${at.row}/${each} · Column ${at.column}/${each} · Region ${at.region}/${each}`
+    : `${each} ${each === 1 ? "crown" : "crowns"} in each row, column and region`;
   const zoomSwitch =
     zoomable && !finish ? (
       <span className="cr-zoomsw" role="group" aria-label="Board view">
@@ -436,8 +465,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       <div ref={arenaRef} data-game-arena="logic" className="cr-arena">
         {board}
       </div>
-      <div data-game-controls="actions" data-logic-dock="queens" className={LOGIC_DOCK_CLASS}>
+      <div data-game-controls="actions" data-logic-dock="queens" className={LOGIC_DOCK_NOTED_CLASS}>
+        {agreed ? (
+          <LogicNote text={quota}>
+            <button type="button" className="cr-zb" aria-pressed={strong} aria-label="High-contrast borders" onClick={() => setStrong((on) => !on)}>
+              <BordersIcon />
+            </button>
+          </LogicNote>
+        ) : null}
         <LogicDock
+          undoCost={agreed ? "free" : undefined}
           canUndo={canUndo}
           canReset={canReset}
           onUndo={undo}
@@ -494,7 +531,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
       yours={board(mine, true, "Your board")}
       solution={board(solution, false, "The solution")}
       tally={hasSolution ? tallySets(myCrowns, sol, "crowns") : null}
-      facts={mistakes !== null ? [{ label: "Wrong crowns", value: String(mistakes) }] : []}
+      facts={mistakes !== null ? [{ label: usesQueensAgreed(puzzle) ? "Clashing crowns" : "Wrong crowns", value: String(mistakes) }] : []}
     />
   );
 }

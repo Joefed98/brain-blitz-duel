@@ -1733,6 +1733,8 @@ export interface TowerPuzzleData {
   timeLimitMs: number;
   /** Level stamp (TOWER_REV_LEVELS): 1 = dealt on the levels' settings. Absent = today's deal. */
   towerRev?: number;
+  /** Full speed by this many seconds (towerRev 3 on every level). */
+  levelFullByS?: number;
   /** Generator figures for the dev readout. */
   stats?: TowerStats;
   /** Server-side only: one shortest sequence of moves. */
@@ -1835,6 +1837,12 @@ export interface TubesPuzzleData {
   tubesRev?: number;
   /** Pours allowed (tubesRev 1); public, rounded so it never shows the minimum. */
   pourLimit?: number;
+  /** tubesRev 4 (agreed/potions.ts): the marked spare and the incoming pours it takes all game. */
+  vial?: { flask: number; uses: number };
+  /** tubesRev 4, Expert: the second spare takes only this colour. */
+  only?: { flask: number; colour: number };
+  /** tubesRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
 }
 
 /* ============================= Safe Cracker ============================= */
@@ -2221,6 +2229,10 @@ export interface FloodPuzzleData {
   moveSpare?: number;
   colours?: number;
   timeLimitMs?: number;
+  /** floodRev 4 (agreed/flood.ts): two fronts, whether the other front's colour is locked, and Expert's matching join. */
+  fronts?: { lock: boolean; match: boolean };
+  /** floodRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
   /** The redesign's 10-wide boards (floodWide.ts, 14 Dec 2026): 1 = a 10-wide board from the wide bank. Absent = today's. */
   floodWideRev?: number;
 }
@@ -3624,6 +3636,10 @@ export interface FencesPuzzleData {
   clues: number[];
   /** The solver's difficulty grade (search nodes beyond pure deduction), public. */
   grade?: number;
+  /** fencesRev 2 (agreed/loopline.ts): pairs of tagged edges, both used or both left out (`opposite`: exactly one). */
+  ties?: { a: number; b: number; opposite?: true }[];
+  /** fencesRev 2: full speed by this many seconds. */
+  levelFullByS?: number;
   /** The loop's edges (fences.ts edge ids), sorted — private until the reveal. */
   solution?: number[];
 }
@@ -3641,6 +3657,10 @@ export interface FillominoPuzzleData {
   size: number;
   /** One per cell, row by row: the given number, or 0 for a blank. */
   givens: number[];
+  /** fillominoRev 4 (agreed/regions.ts): each link's cells hold the same number in different regions. */
+  links?: number[][];
+  /** fillominoRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
   grade?: number;
   /** Every cell's number — private until the reveal. */
   solution?: number[];

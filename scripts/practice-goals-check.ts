@@ -43,6 +43,11 @@
  *
  *   bun scripts/practice-goals-check.ts
  */
+import { BALLTRACK_AGREED } from "../src/lib/duel/agreed/ballTrack";
+import { FLOOD_AGREED } from "../src/lib/duel/agreed/flood";
+import { POTIONS_AGREED } from "../src/lib/duel/agreed/potions";
+import { REGIONS_AGREED } from "../src/lib/duel/agreed/regions";
+import { TOWER_AGREED } from "../src/lib/duel/agreed/tower";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -78,7 +83,6 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed wit
 import { STD_CRYPTOGRID, STD_SLIDER, STD_SWAPWORD } from "../src/lib/duel/standard/word";
 import { STANDARD_GAMES } from "../src/lib/duel/standard/games.server";
 import type { PuzzleType } from "../src/lib/duel/types";
-import { BTL_FULL_BY_MS, BTL_STD } from "../src/lib/duel/ballTrackLogic";
 import { GEAR_FULL_BY_MS, GEAR_STD } from "../src/lib/duel/ringsGear";
 
 const failures: string[] = [];
@@ -149,19 +153,19 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   tiles: { speed: PATTERN_STD.tiles.speed, fullByS: PATTERN_STD.tiles.fullByS, bonus: PATTERN_STD.tiles.par ?? -1 },
   lightsout: LOGIC_STANDARD.lightsout,
   sudoku: LOGIC_STANDARD.sudoku,
-  flood: LOGIC_STANDARD.flood,
-  tower: LOGIC_STANDARD.tower,
+  flood: { speed: FLOOD_AGREED.speed, fullByS: FLOOD_AGREED.levels.normal.fullByS, bonus: FLOOD_AGREED.par }, // floodRev 4 (22 Dec 2026)
+  tower: { speed: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal, bonus: TOWER_AGREED.moves }, // towerRev 3 (22 Dec 2026)
   safe: LOGIC_STANDARD.safe,
   codeword: { speed: STD_CRYPTOGRID.speed, fullByS: STD_CRYPTOGRID.fullByS, bonus: STD_CRYPTOGRID.clean },
   swapword: { speed: STD_SWAPWORD.speed, fullByS: STD_SWAPWORD.fullByS, bonus: STD_SWAPWORD.par },
   wordslide: { speed: STD_SLIDER.speed, fullByS: STD_SLIDER.fullByS, bonus: STD_SLIDER.par },
   // The full catalogue (wave 2 C1b): every other standard puzzle with a bonus or speed goal.
-  tubes: LOGIC_STANDARD.tubes,
+  tubes: { speed: POTIONS_AGREED.speed, fullByS: POTIONS_AGREED.levels.normal.fullByS, bonus: POTIONS_AGREED.pours }, // tubesRev 4 (22 Dec 2026)
   nonogram: LOGIC_STANDARD.nonogram,
   shikaku: LOGIC_STANDARD.shikaku,
   bomb: LOGIC_STANDARD.bomb,
   trail: { speed: NUMBER_STANDARD.trail.speed, fullByS: NUMBER_STANDARD.trail.fullByS, bonus: NUMBER_STANDARD.trail.bonus },
-  fillomino: GRID_STANDARD.fillomino,
+  fillomino: { speed: REGIONS_AGREED.speed, fullByS: REGIONS_AGREED.levels.normal.fullByS, bonus: REGIONS_AGREED.clean }, // fillominoRev 4 (22 Dec 2026)
   bridges: GRID_STANDARD.bridges,
   kakuro: GRID_STANDARD.kakuro,
   blockparty: { speed: PATTERN_STD.blockparty.speed, fullByS: PATTERN_STD.blockparty.fullByS, bonus: 0 },
@@ -186,7 +190,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   balance: NUMBER_STANDARD.balance,
   measure: NUMBER_STANDARD.measure,
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker btRev 11 (speed 15 by 30 s; par 25 + first Go 10).
-  balltrack: { speed: BTL_STD.speed, fullByS: BTL_FULL_BY_MS / 1000, bonus: BTL_STD.par + BTL_STD.firstGo },
+  balltrack: { speed: BALLTRACK_AGREED.speed, fullByS: BALLTRACK_AGREED.fullByMs / 1000, bonus: BALLTRACK_AGREED.changes }, // btRev 12 (22 Dec 2026)
 };
 /**
  * APPROVED by Joe, 11 Nov 2026, change (5): the part goals that may target a game's core part, an explicit allow-list

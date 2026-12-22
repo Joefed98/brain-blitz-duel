@@ -112,6 +112,16 @@ import {
   TILT_X_TWO_FROM,
 } from "@/lib/arcade/tilt";
 import { dealPinned } from "./dealEra";
+import { dealsAgreed } from "./agreed/deals";
+import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
+import { queensAgreedInstructions } from "./agreed/queens";
+import { roundTripAgreedInstructions } from "./agreed/roundTrip";
+import { ballTrackAgreedInstructions } from "./agreed/ballTrack";
+import { floodAgreedInstructions } from "./agreed/flood";
+import { looplineAgreedInstructions } from "./agreed/loopline";
+import { potionsAgreedInstructions } from "./agreed/potions";
+import { regionsAgreedInstructions } from "./agreed/regions";
+import { towerAgreedInstructions } from "./agreed/tower";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
 import { BUB_SPECIAL_BLOCK, BUB_TORPEDO_HITS, BUB_V3_JOKER_BLOCK, BUB_V8_CHESTS, BUB_V8_CHEST_FP, BUB_V8_FEATURE_MAX, BUB_V11_MINE_POPS, BUB_V12_REEF } from "@/lib/arcade/bubble";
@@ -929,7 +939,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: prePatternNov15Pinned() ? PATTERN_STD_HELP.laser : laserRev4Help(),
     },
     // towerRev 2 (the Logic redesign, 14 Dec 2026, towerScatter.ts): the rings start scattered, none on gold, 4 posts.
-    tower: towerScatterDealt()
+    tower: dealsAgreed("tower") ? towerAgreedInstructions() : towerScatterDealt()
       ? {
           goal: "Move every ring onto the gold post.",
           how: [
@@ -975,7 +985,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // The scoring standard (mazeRev 3): standard/attentionTexts.ts.
       score: parMovesDealt() ? PAR_MOVES_MAZE_HELP() : STANDARD_ATTENTION_HELP.maze(),
     },
-    tubes: {
+    tubes: dealsAgreed("tubes") ? potionsAgreedInstructions() : {
       goal: "Sort the potions so each flask is one colour.",
       how: [
         { action: "Tap a flask", detail: "to lift its top layers." },
@@ -1106,7 +1116,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: STANDARD_ATTENTION_HELP.pairmatch(),
     },
-    flood: {
+    flood: dealsAgreed("flood") ? floodAgreedInstructions() : {
       goal: "Flood the whole board with one colour.",
       how: [
         { action: "Tap a colour", detail: "to repaint your region." },
@@ -2476,7 +2486,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: logicStandardHelp("shikaku"),
     },
     // Crowns (id queens, 17 Dec 2026): every word says crown, never queen.
-    queens: {
+    queens: dealsAgreed("queens") ? queensAgreedInstructions() : {
       goal: "One crown in every row, column and region.",
       how: [
         { action: "Tap a square", detail: "once for ✕, twice for a crown, again to clear." },
@@ -2487,7 +2497,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: gridStandardHelp("queens"),
     },
-    fences: {
+    fences: dealsAgreed("fences") ? looplineAgreedInstructions() : {
       goal: "Draw one closed loop along the grid lines.",
       how: [
         { action: "Tap an edge", detail: "to draw a line; again for ✕, again to clear." },
@@ -2500,7 +2510,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: gridStandardHelp("fences"),
     },
-    fillomino: {
+    fillomino: dealsAgreed("fillomino") ? regionsAgreedInstructions() : {
       goal: "Split the grid into regions: a region of N squares holds N.",
       how: [
         // The puzzle batch of 3 Nov 2026: number first (pick a number, then tap or drag squares).
@@ -2590,7 +2600,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: standardNumberHelp("checkout"),
     },
     // Codebreaker (Dec 2026, codebreakerRev 1): codebreakerText.ts.
-    codebreaker: codebreakerInstructions(),
+    codebreaker: dealsAgreed("codebreaker") ? codebreakerAgreedInstructions() : codebreakerInstructions(),
     // Blueprint (Dec 2026, blueprintRev 1): blueprintText.ts.
     blueprint: blueprintInstructions(),
     // Untangle (Dec 2026, untangleRev 1): untangleText.ts.
@@ -2609,7 +2619,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: gridStandardHelp("kakuro"),
     },
     // Round Trip (Dec 2026): scored against the true shortest loop (roundTrip.ts scoreRoundTrip).
-    roundtrip: {
+    roundtrip: dealsAgreed("roundtrip") ? roundTripAgreedInstructions() : {
       goal: "Draw one loop through every town, as short as you can.",
       how: [
         { action: "Drag from Start", detail: "through every town and back to Start." },
@@ -2692,7 +2702,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // btRev 11 (comebacks build 2, 18 Dec 2026): a Logic puzzle (standard/ballTrackText.ts); the arcade stamps' words
     // below stay for a check that pins `balltrackPreLogic`.
-    balltrack: !dealPinned("balltrackPreLogic")
+    balltrack: !dealPinned("balltrackPreLogic") && dealsAgreed("balltrack")
+      ? ballTrackAgreedInstructions()
+      : !dealPinned("balltrackPreLogic")
       ? { goal: BALLTRACK_LOGIC_GOAL, how: BALLTRACK_LOGIC_HOW, score: ballTrackLogicHelp() }
       : {
         goal: "Steer every marble into the cup of its colour.",

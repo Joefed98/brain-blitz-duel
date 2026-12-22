@@ -23,6 +23,9 @@ import { logicDemoPlays } from "../src/lib/duel/logicDemoRules";
 import { LOGIC_OVERHAUL1_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEMO_GAMES, DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./logic-demos-lib";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("tubesPreAgreed", true); // Polypotions tubesRev 4 (22 Dec 2026) is tubes-agreed-check's
 
 const failures: string[] = [];
 let passes = 0;
