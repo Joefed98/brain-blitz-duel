@@ -1624,6 +1624,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `rally/v17/${lv}`, game: rallyGameFor(17, lv), checkpoint: rallyCheckpoint, mode: "events" as const, rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 17, lv) })),
   // Fission burstRev 18 (splits and fusions, 22 Dec 2026) at every level, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `burst/v18/${lv}`, game: burstGameFor(18, lv), checkpoint: burstCheckpoint, mode: "events" as const, rate: 120, controls: (s: any, w: ArcadeInputEvent) => burstEdge(s, w.k === BURST_INPUT_FIRE ? s.heldDir : (((Math.abs(w.a) % 3) - 1) as -1 | 0 | 1), w.k === BURST_INPUT_FIRE), encode: encodeBurstRun, replay: (seed: number, raw: string) => replayBurstRun(seed, raw, 18, lv) })),
+  // Tempo beatRev 16 (the tracks and choices, 22 Dec 2026) at every level, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `beat/v16/${lv}`, game: beatGameFor(16, lv), checkpoint: beatCheckpoint, mode: "events" as const, rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 16, lv) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

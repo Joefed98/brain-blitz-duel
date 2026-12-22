@@ -4,7 +4,7 @@ export const PRACTICE_STAMPS = {
   "balance": "balanceRev=5 depthRev=2 numberClockRev=1 puzzleScoreRev=3 speedPar=1",
   "balltrack": "btRev=11 puzzleScoreRev=3 speedPar=1",
   "bastion": "bastionRev=7 puzzleScoreRev=3 speedPar=1",
-  "beat": "beatRev=15 puzzleScoreRev=3 speedPar=1",
+  "beat": "beatRev=16 puzzleScoreRev=3 speedPar=1",
   "bintoss": "binRev=10 puzzleScoreRev=3 speedPar=1",
   "blockfall": "blockfallRev=5 puzzleScoreRev=3 speedPar=1",
   "blockparty": "blockRev=4 puzzleScoreRev=3 speedPar=1",

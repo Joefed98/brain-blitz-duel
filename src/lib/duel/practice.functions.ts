@@ -2,6 +2,7 @@ import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION } from "@/lib/arcade/orbit
 import { wordSlideSize } from "./wordSlide";
 import { ANSWER_MAX, COUNT_MAX, EXTRA_MAX, FOUND_MAX, KEY_MAX, LIST_MAX, NUMBER_MAX, PATH_MAX, PUZZLE_MAX, SEALED_MAX, SHORT_MAX, WORD_MAX } from "./inputLimits";
 import { bool, compact, listOf, maybe, numIn, oneOf, optional, record, sizedRecord, text, whole } from "@/lib/validate";
+import { SONG_KEYS, type SongKey } from "@/lib/arcade/beatSongTuning";
 import { LEVELS, NORMAL, levelOrNormal, type Level } from "@/lib/levels/levels";
 import { modeLevel } from "@/lib/levels/modes";
 import { createServerFn } from "@tanstack/react-start";
@@ -124,12 +125,12 @@ async function heldBack(type: string): Promise<boolean> {
  * A practice deal at a level (the difficulty framework, 15 Nov 2026): Normal is dealPractice exactly (kept as it was,
  * round-engine-parity-check reads it); another level the same deal with the level in its context.
  */
-async function dealPracticeAt(type: PuzzleType, unblockRow: unknown, level: Level): Promise<{ pub: PuzzleData; priv: Loose; seed: number }> {
-  if (level === NORMAL) return dealPractice(type, unblockRow);
+async function dealPracticeAt(type: PuzzleType, unblockRow: unknown, level: Level, track?: SongKey): Promise<{ pub: PuzzleData; priv: Loose; seed: number }> {
+  if (level === NORMAL && !track) return dealPractice(type, unblockRow);
   const { dealOne } = await import("./generate.server");
   const { newRoomSeed } = await import("./selection");
   const seed = newRoomSeed();
-  const { pub, priv } = splitPuzzle(dealOne(type, { unblockRow: unblockRow as never, bankSeed: seed, level }));
+  const { pub, priv } = splitPuzzle(dealOne(type, { unblockRow: unblockRow as never, bankSeed: seed, level, track }));
   return { pub: pub as PuzzleData, priv: priv as Loose, seed };
 }
 
@@ -152,7 +153,7 @@ async function weekHill(type: PuzzleType) {
 }
 
 export const practiceGenerateFn = createServerFn({ method: "POST" })
-  .inputValidator((input: { type: string; example?: boolean; level?: string; hill?: boolean }) => {
+  .inputValidator((input: { type: string; example?: boolean; level?: string; hill?: boolean; track?: string }) => {
     const b = record(input);
     return compact({
       type: text(b["type"], SHORT_MAX, "type"),
@@ -161,6 +162,8 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
       hill: optional(b["hill"], (x) => bool(x, "hill")),
       // The level asked for (src/lib/levels/): any of the four; the deal plays a level the game doesn't offer as Normal.
       level: optional(b["level"], (x) => oneOf(x, LEVELS, "level")),
+      // Tempo's track (beatRev 16); left out is a shuffle, and no other game reads it.
+      track: optional(b["track"], (x) => oneOf(x, SONG_KEYS, "track")),
     });
   })
   .handler(async ({ data }) => {
@@ -189,7 +192,7 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
       // Practice offers every level the game has, all open from the start (src/lib/levels/modes.ts).
       // King of the Hill (Stage 7 PR 6): this week's shared hill deal, at Expert, sealed with its hill mark.
       const hill = data.hill === true ? await weekHill(type) : null;
-      const { pub, priv } = hill ?? (await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null)));
+      const { pub, priv } = hill ?? (await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null), type === "beat" ? data.track : undefined));
       const tags = hill ? { __hill: hill.mark } : {};
       return { puzzle: pub, sealed: await sealDeal(pub, priv, { ...tags, __dealtAt: Date.now() }) };
     }

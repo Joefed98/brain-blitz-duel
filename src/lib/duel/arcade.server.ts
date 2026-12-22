@@ -60,6 +60,8 @@ import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RAL
 import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
+import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
+import { SONG_KEYS, songRotation, songTrackIndex, type SongKey } from "@/lib/arcade/beatSongTuning";
 import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
 import { beatDealSeedV13 } from "./beatDealV13.server";
 import { orbitFuelCourseForSeed, orbitLadderCourseForSeed, orbitXpCourseForSeed, orbitHolesForBankSeed, orbitRev3BankEntryForSeed, orbitRev3PlanetsForSeed, encodeRev3Planets } from "./orbitRev3Course.server";
@@ -609,7 +611,10 @@ export function generateBubble(level?: unknown): BubblePuzzleData {
   return { type: "bubble", seed: arcadeSeed(), bubbleRev: dealPinned("bubblePreOvercharge") ? BUB_REV_FAST : BUB_REV_OC };
 }
 
-export function generateBeat(level?: Level): BeatPuzzleData {
+/** Which track a deal plays: the day's shared one, one the player picked in Practice, or (left out) whichever the seed names. */
+export type BeatTrackPick = "rotation" | SongKey;
+
+export function generateBeat(level?: Level, track?: BeatTrackPick): BeatPuzzleData {
   // beatRev 10 (phone notes, 27 Oct 2026): beatRev 9's song with wider windows and a lighter chart, easiest from the fifth lane.
   // beatRev 11 (the arcade scoring standard, 29 Oct 2026): beatRev 10's play scored on the standard (docs/arcade-standard/beat.md).
   // beatRev 12 (the Retro overhaul, 15 Nov 2026): beatRev 11's play; a missed note scores 0 rather than −2. Checks
@@ -623,6 +628,14 @@ export function generateBeat(level?: Level): BeatPuzzleData {
   // in which judged notes count twice towards accuracy (beatPreOvercharge: beatRev 13 as rooms dealt it before).
   // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14's play on the same proved seeds, the Perfect streak worth 25
   // and Accuracy 120 (beatPreRedesign: beatRev 14 as rooms dealt it before).
+  // beatRev 16 (22 Dec 2026): the original tracks and their choices. The seed only names the track (every chart is proved at
+  // 200, beat16-check); beatPreSong deals beatRev 15 as rooms dealt it before.
+  if (!dealPinned("beatPreOvercharge") && !dealPinned("beatPreRedesign") && !dealPinned("beatPreSong")) {
+    const seed = arcadeSeed();
+    if (!track) return { type: "beat", seed, beatRev: BEAT_REV_SONG };
+    const want = track === "rotation" ? songRotation(Date.now()) : SONG_KEYS.indexOf(track);
+    return { type: "beat", seed: seed - songTrackIndex(seed) + SONG_KEYS.length + want, beatRev: BEAT_REV_SONG };
+  }
   if (!dealPinned("beatPreOvercharge") && !dealPinned("beatPreRedesign")) return { type: "beat", seed: beatDealSeedV13(arcadeSeed(), level), beatRev: BEAT_REV_STREAK25 };
   return { type: "beat", seed: beatDealSeedV13(arcadeSeed(), level), beatRev: dealPinned("beatPreOvercharge") ? BEAT_REV_LANES : BEAT_REV_OVERCHARGE };
 }

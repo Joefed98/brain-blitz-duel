@@ -161,7 +161,7 @@ const PLANS: Record<string, Plan> = {
     legend: { gold: "fever" },
     stats: (s) => [
       { label: "Perfect", value: `${num(s.perfect)}` },
-      { label: "Best streak", value: `${num(s.maxCombo)}` },
+      s.song ? { label: "Advanced", value: `${(s.song.picks as number[]).filter((p) => p === 2).length} of 5` } : { label: "Best streak", value: `${num(s.maxCombo)}` },
       { label: "Missed", value: `${num(s.misses)}` },
     ],
   },

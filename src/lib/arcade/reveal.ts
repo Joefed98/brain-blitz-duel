@@ -658,7 +658,16 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  beat: (r, s) => ({
+  beat: (r, s) => (r["state"] as { song?: unknown } | undefined)?.song ? ({
+    axis: { value: n(r, "hits"), max: n(r, "noteCount"), label: "Notes hit" },
+    lines: [`${n(r, "hits")} / ${n(r, "noteCount")} notes → ${s}`],
+    tiles: [
+      { label: "Perfects", value: String(n(r, "perfect")) },
+      { label: "Advanced", value: `${(r["state"] as { song: { picks: number[] } }).song.picks.filter((p) => p === 2).length} / 5` },
+      { label: "Best combo", value: String(n(r, "maxCombo")) },
+    ],
+    outcome: "time",
+  }) : ({
     axis: { value: n(r, "hits"), max: n(r, "noteCount"), label: "Notes hit" },
     lines: [`${n(r, "hits")} / ${n(r, "noteCount")} notes → ${s}`],
     tiles: [

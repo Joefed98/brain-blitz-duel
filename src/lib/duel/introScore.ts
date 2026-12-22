@@ -188,7 +188,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     muggins: "Score with the ends; bonuses for clearing your hand, speed and big plays. Up to {max}.",
     bubble: "Clear the reef; bonuses for a fast clear, chests, bank shots and combos. Up to {max}.",
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
-    beat: "Hit notes on the beat; bonuses for fevers, golden notes, double taps, streaks. Up to {max}.",
+    beat: "Hit notes on the beat; five choices pay up to 6 on blue, 10 on gold. Up to {max}.",
     wavefront: "Five waves 150, gunship 20, mothership 20, speed 10. Up to {max}.",
     flip: "Run clean: crashes cost time. Bonuses for sweet spots, double flips, flow. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",

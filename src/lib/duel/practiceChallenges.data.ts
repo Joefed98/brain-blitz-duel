@@ -412,11 +412,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("orbit", "Stargazer", "Collect all the stardust on Hard.", "H", "fullset", false, all(f("dust", "gte", "@dustTotal"), f("dustTotal", "gte", 1))),
 
   /* ================================================================ Retro */
-  // Tempo (beat): accuracy 130 + fever 25 + golden notes 15 + double taps 15 + perfect streak 15.
-  ch("beat", "Fever pitch", "Start all four fevers.", "C", "fullset", false, part("Fever", 25)),
-  // beatRev 13 (D5's ladder, 23 Nov 2026): the Golden notes part is full at 5 in every 9, so the goal counts the notes
-  // themselves (every one the chart deals, hit dead on), never the part; older stamps keep the part at its maximum.
-  ch("beat", "Golden ear", "Hit every golden note dead on.", "C", "maxout", false, all({ c: "since", path: "beatRev", from: 13, then: f("goldsHit", "gte", "@golds"), before: full("Golden notes", 15) }), "beat.gold"),
+  // Tempo (beat, beatRev 16): shared notes 150 + five choices up to 10 each.
+  ch("beat", "Fever pitch", "Start four fevers.", "C", "fullset", false, all(f("fevers", "gte", 4))),
+  ch("beat", "Golden ear", "Choose gold all five times.", "C", "maxout", false, all(f("advanced", "gte", 5)), "beat.gold"),
   ch("beat", "Encore", "Score 185 or more.", "C", "bigscore", true, score(185), "beat.score180"), // Changed with Joe's approval, 26 Nov 2026 (question 2: Tempo's Encore 180 → 185, D5's beatRev 13)
   // Blockzone (blockfall): lines 95 + pieces placed 65 + multi-line clears 24 + low stack 16.
   ch("blockfall", "Thirty lines", "Clear 30 lines.", "C", "target", false, all(f("lines", "gte", 30))),

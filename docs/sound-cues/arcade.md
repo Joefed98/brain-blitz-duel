@@ -378,3 +378,7 @@ Tempo's backing (`music_beat`, sound batch 4) is a recorded 120 BPM track locked
 (`syncBeatTrack` in `src/lib/sound.ts`): it starts at tick 120 on its first downbeat, is jumped back
 into place past 40 ms of drift and stops when the run ends or the player locks in. The synthesised beat
 (`beat.backing`) plays until the file has decoded, or if it fails.
+
+beatRev 16's two tracks (`music_beat_pixelrush`, `music_beat_neonhighway`, 22 Dec 2026) play the same way from tick 0
+(`syncSongTrack`): one file each, the band on the left channel and the lead on the right, mixed in the middle. The lead drops
+when a note is missed. A better recording can replace either file if it keeps the tempo, the bars and the two layers.

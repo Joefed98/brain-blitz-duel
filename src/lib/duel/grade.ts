@@ -86,6 +86,7 @@ import { decodeSliceRun, replaySliceRun } from "./slice";
 import { decodeBubbleRun, replayBubbleRun } from "./bubble";
 import { decodeBeatRun, replayBeatRun } from "./beat";
 import { beatAccuracy, beatFeatureCounts } from "@/lib/arcade/beat";
+import { SONG_GOLD, SONG_LET_GO, beatSongPoints } from "@/lib/arcade/beatSong";
 import { decodeWhackRun, replayWhackRun, whackDepthDetail } from "./whack";
 import { decodeTenDropRun, replayTenDropRun } from "./tenDrop";
 import { decodeWordfallRun, replayWordfallRun } from "./wordfall";
@@ -2706,7 +2707,9 @@ function gradeUnderRev(
         clientTick: run.clientTick,
         desyncTick: run.desyncTick,
         // beatRev 11 (the arcade scoring standard): the core measure and each feature against the song's own count.
-        ...(run.state.std ? { beatRev: puzzle.beatRev, accuracy: beatAccuracy(run.state), fevers: run.state.fevers ?? 0, goldsHit: run.state.goldsHit ?? 0, golds: beatFeatureCounts(run.state).golds, doublesDone: run.state.doublesDone ?? 0, doubles: beatFeatureCounts(run.state).doubles, maxStreak: run.state.maxStreak ?? 0 } : {}),
+        // beatRev 16: the track and each choice (1 Standard, 2 Advanced, 3 let go by), and the notes of the taken branches hit Perfect.
+        ...(run.state.song ? { beatRev: puzzle.beatRev, track: run.state.song.track, advanced: run.state.song.picks.filter((p) => p === SONG_GOLD).length, choicesMissed: run.state.song.picks.filter((p) => p === SONG_LET_GO).length, choicePoints: beatSongPoints(run.state).choices, fevers: run.state.fevers ?? 0, maxStreak: run.state.maxStreak ?? 0 } : {}),
+        ...(run.state.std && !run.state.song ? { beatRev: puzzle.beatRev, accuracy: beatAccuracy(run.state), fevers: run.state.fevers ?? 0, goldsHit: run.state.goldsHit ?? 0, golds: beatFeatureCounts(run.state).golds, doublesDone: run.state.doublesDone ?? 0, doubles: beatFeatureCounts(run.state).doubles, maxStreak: run.state.maxStreak ?? 0 } : {}),
         inputs: decodeBeatRun(answer).events.length,
         claimedScore: decodeBeatRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),

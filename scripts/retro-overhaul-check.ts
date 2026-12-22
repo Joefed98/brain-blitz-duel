@@ -61,6 +61,7 @@ import {
   BEAT_REV_STD,
   BEAT_STD_SPEC_V12,
   BEAT_REV_LANES, // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
+  BEAT_STD_SPEC_V15,
   BEAT_STD_SPEC_V13, // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
   type BeatState,
 } from "../src/lib/arcade/beat";
@@ -116,12 +117,12 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 /* ============================ Tempo beatRev 12 ============================ */
 {
   // 1. Wiring.
-  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 2 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1, "beat: rooms deal beatRev 15, the redesign one above beatRev 14, beatRev 13's play with Overcharge"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 3 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1, "beat: rooms deal beatRev 16, the tracks and choices, one above the redesign's beatRev 15"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   pinPreRetro(true);
   ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_STD, "beat: preRetro deals beatRev 11");
   pinPreRetro(false);
-  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 2, "beat: unpinned again, rooms deal beatRev 15"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
-  ok(LIVE_BANDS.beat.rev === BEAT_REV_LANES + 2 && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 2 && ARCADE_STANDARD.beat.spec === LIVE_BANDS.beat.std && JSON.stringify(LIVE_BANDS.beat.std?.parts.map((p) => p.key)) === JSON.stringify(BEAT_STD_SPEC_V13.parts.map((p) => p.key)), "beat: the help and the reveal read beatRev 15's spec, beatRev 13's part names"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (parts → part keys: beatRev 15 moves 10 from Accuracy to Perfect streak); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 3, "beat: unpinned again, rooms deal beatRev 16"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.beat.rev === BEAT_REV_LANES + 3 && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 3 && ARCADE_STANDARD.beat.spec === LIVE_BANDS.beat.std && JSON.stringify(LIVE_BANDS.beat.std?.parts.map((p) => p.key)) === JSON.stringify(["core", "choices"]) && JSON.stringify(BEAT_STD_SPEC_V15.parts.map((p) => p.key)) === JSON.stringify(BEAT_STD_SPEC_V13.parts.map((p) => p.key)), "beat: the help and the reveal read beatRev 16's spec; beatRev 15 keeps beatRev 13's part names"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2, on beatRev 15's spec); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (parts → part keys: beatRev 15 moves 10 from Accuracy to Perfect streak); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   ok(/missed note scores nothing/.test(BEAT_STD_SPEC_V12.parts[0]!.how), "beat: the help says a missed note scores nothing");
   ok(playRevOf("beat", BEAT_REV_FLOOR) === playRevOf("beat", BEAT_REV_STD), "beat: playRevOf maps beatRev 12 to beatRev 11's play");
   const g11 = beatGameFor(BEAT_REV_STD);

@@ -21,7 +21,7 @@ import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
 import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
-import { BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
+import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
 import { BLOCKFALL_REV_CHAIN } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { POOL_REV } from "@/lib/arcade/pool";
@@ -97,7 +97,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // or 14 plays.
   // beatRev 15 (the Retro redesign, 18 Dec 2026) plays beatRev 14 exactly (only the streak part's maximum moved): a demo
   // on 13, 14 or 15 plays (the dealt stamp and the two before; 12's is stopped now).
-  beat: [BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25],
+  // beatRev 16 (the tracks and choices) has its own charts, so only a demo recorded on it plays.
+  beat: [BEAT_REV_SONG],
   // Blockzone blockfallRev 2: only a demo recorded on it plays (blockfallRev 1 had the hold and the pads).
   // blockfallRev 4 (Overcharge, stage 12 O1) plays blockfallRev 2 exactly at Normal with one seeded window of double lines,
   // so a demo recorded on 2 (replaying on its own stamp, with no window) or 4 plays.

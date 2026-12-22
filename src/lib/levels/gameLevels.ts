@@ -55,7 +55,8 @@ import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
-import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, HOVER_LEVELS_V12, PINBALL_LEVELS, SNAKE_LEVELS_V16 } from "@/lib/arcade/retroLevels";
+import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
+import { BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, HOVER_LEVELS_V12, PINBALL_LEVELS, SNAKE_LEVELS_V16 } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -734,8 +735,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   touchdown: retroGameLevels(TOUCHDOWN_LEVELS_PLAIN),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
   divide: retroGameLevels(DIVIDE_LEVELS),
-  // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).
-  beat: retroGameLevels(BEAT_LEVELS_V13),
+  // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
+  // for each level.
+  beat: retroGameLevels(SONG_LEVELS),
   // burstRev 18 (22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
   burst: retroGameLevels(FUSION_LEVELS),
   // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).

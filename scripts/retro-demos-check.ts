@@ -39,13 +39,13 @@ const stopRules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
 // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
 // against that stamp's example deal (the era pin) and LIVE_BANDS' stamp must keep that stamp's play.
-const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breakerPreOvercharge", snake: "snakePreOvercharge", blockfall: "blockfallPreOvercharge", hover: "hoverPreOvercharge", burst: "burstPreOvercharge", wavefront: "wavPreOvercharge", pinball: "pinballPreOvercharge", cross: "crossPreOvercharge", rally: "rallyPreAttack" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): the five, as Breaker's; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): the four, as Breaker's
+const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breakerPreOvercharge", snake: "snakePreOvercharge", blockfall: "blockfallPreOvercharge", hover: "hoverPreOvercharge", burst: "burstPreOvercharge", wavefront: "wavPreOvercharge", pinball: "pinballPreOvercharge", cross: "crossPreOvercharge", rally: "rallyPreAttack", beat: "beatPreSong" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): the five, as Breaker's; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): the four, as Breaker's
 // Archive stamp, current stamp, archived recording accepted, current stamp eligible.
 // These pairs preserve the observed gates for review. A later recording change needs its own decision.
 const versions: Record<string, [number, number, boolean, boolean]> = {
   hover: [12, 14, false, true], breaker: [13, 15, false, true], blockfall: [2, 5, false, true],
   burst: [14, 18, false, true], wavefront: [16, 19, false, true], cross: [13, 18, false, true],
-  rally: [16, 17, false, true],
+  rally: [16, 17, false, true], beat: [15, 16, false, true],
 };
 for (const demo of fixture.demos) {
   const t = demo.type;
