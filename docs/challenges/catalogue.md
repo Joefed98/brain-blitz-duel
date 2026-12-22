@@ -325,7 +325,7 @@ marbles, Lost no marbles) went with the marble run.
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Cool head | Defuse the bomb. | Classic | Finish | finish |  | `bomb.cool-head` |
-| Snip snip | Defuse it within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 50 (by 30 s) |  | `bomb.snip-snip` |
+| Snip snip | Defuse it within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `bomb.snip-snip` |
 | Bomb squad | Defuse an Expert bomb. | Expert | Finish | finish | ● | `bomb.bomb-squad` |
 
 #### Nucleus (`wordsmith`)

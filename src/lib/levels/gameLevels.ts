@@ -36,7 +36,8 @@ import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
 import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
 import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
-import { BOMB_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { BOMB_PLAY_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
 import { MAZE_PLAY_LEVELS } from "@/lib/duel/attentionPlay/labyrinth";
 import { PAIR_PLAY_LEVELS } from "@/lib/duel/attentionPlay/matchmaker";
 import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
@@ -580,14 +581,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...TALLY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
-  // Bomb Defusal: the wires on the panel, the steps of the one answer, the card's clues (every one needed), Expert's
-  // instant explosion on the first wrong step (checked live on the server, no Reset), the clock, the bank's size and
-  // speed's full-by. Every banked card is proved by search to have exactly one answer.
+  // Bomb Defusal (bombVersion 4, duel/attentionPlay/bombDefusal.ts): the wires, the steps of the one answer, the cuts that
+  // change the panel and the actions that need it a certain way, the card's clues (every one needed), Expert's check of
+  // each step, the clock and speed's full-by. Every deal is proved by search to have exactly one answer.
   bomb: {
     levels: {
-      easy: { settings: { ...BOMB_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...BOMB_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...BOMB_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...BOMB_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...BOMB_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...BOMB_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
   // Landing Lights (landingRev 1, Dec 2026; lib/arcade/landing.ts LANDING_LEVEL_SPECS): runways in use, the most planes

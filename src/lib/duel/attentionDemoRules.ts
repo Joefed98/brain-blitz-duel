@@ -7,6 +7,7 @@
  */
 import { NORMAL, puzzleLevel } from "@/lib/levels/levels";
 import { COUNT_REV_MARKS, SCAN_REV_MINUTE } from "./attentionOverhaul";
+import { bombPlay } from "./attentionPlay/bombDefusal";
 import { attentionPlayDealt } from "./attentionPlay/pin";
 import { mazePlay } from "./attentionPlay/labyrinth";
 import { PAIR_REV_PLAY } from "./attentionPlay/matchmaker";
@@ -25,6 +26,6 @@ export function attentionDemoPlays(type: string, puzzle: PuzzleData | null | und
   if (puzzle.type === "countup") return puzzle.countRev === COUNT_REV_MARKS;
   if (puzzle.type === "pairmatch") return puzzle.pairRev === PAIR_REV_PLAY;
   if (puzzle.type === "maze") return attentionPlayDealt() ? mazePlay(puzzle) !== null : puzzle.mazeRev === MAZE_REV_GATES;
-  if (puzzle.type === "bomb") return puzzle.bombVersion === 3 && !puzzle.bombInstant;
+  if (puzzle.type === "bomb") return attentionPlayDealt() ? bombPlay(puzzle) !== null : puzzle.bombVersion === 3 && !puzzle.bombInstant;
   return true;
 }

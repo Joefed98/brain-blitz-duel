@@ -1,4 +1,5 @@
 import { spotPlay } from "./attentionPlay/doubleTake";
+import { bombPlay } from "./attentionPlay/bombDefusal";
 import { pairPlay } from "./attentionPlay/matchmaker";
 import { floodPlayable } from "./flood";
 import { flowCellCount, flowGrid } from "./flow";
@@ -912,6 +913,13 @@ const bombSummary: SummaryBuilder = (result, puzzle) => {
   if (puzzle.type !== "bomb") return { summary: "—", detail: [] };
   const prefix = Number(result.extra?.["correctPrefix"] ?? 0);
   const exploded = Boolean(result.extra?.["exploded"]);
+  if (bombPlay(puzzle)) {
+    const fails = Number(result.extra?.["fails"] ?? 0);
+    const failed = `${fails} failed attempt${fails === 1 ? "" : "s"}`;
+    return result.is_correct
+      ? { summary: `Defused, ${seconds(elapsedMs(result, puzzle))}`, detail: [failed] }
+      : { summary: `${prefix} / ${puzzle.stepCount}`, detail: [`${prefix} step${prefix === 1 ? "" : "s"} right from the start`, failed] };
+  }
   if (result.is_correct) {
     return {
       summary: `Defused, ${seconds(elapsedMs(result, puzzle))}`,

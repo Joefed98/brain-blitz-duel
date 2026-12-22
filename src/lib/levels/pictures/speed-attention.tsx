@@ -6,10 +6,11 @@
  *
  * Each picture is a 96 × 64 SVG in the design tokens' colours, with the lever in words as its label.
  */
+import { BOMB_PLAY_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
 import type { ReactElement, ReactNode } from "react";
 import type { Level } from "@/lib/levels/levels";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "@/lib/levels/speedLevels";
-import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "@/lib/levels/attentionLevels.data";
+import { MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "@/lib/levels/attentionLevels.data";
 import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
 
 export interface LeverPictureProps {
@@ -194,7 +195,7 @@ const labyrinth: LeverPicture = ({ level }) => {
 
 /** Bomb Defusal: the clues on the card (lines) over the clock (the gold bar, out of two minutes). */
 const bomb: LeverPicture = ({ level }) => {
-  const row = BOMB_LEVELS[level];
+  const row = BOMB_PLAY_LEVELS[level];
   const clues = row.clues[0];
   const seconds = Math.round(row.timeLimitMs / 1000);
   const gap = (H - 14) / (clues + 1);

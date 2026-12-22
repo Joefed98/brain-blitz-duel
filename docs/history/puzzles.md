@@ -426,3 +426,11 @@ re-recorded). The same check proves each game's rules and 200 through the server
   is frozen by exact search (`mazeFastest`): the fewest steps among the fastest ways out, 0.25 s kept clear of a gate's
   closing. 150 + speed 30 + steps 20. Unfinished: 130 × the least legal walk covered, keys included. A shut gate shows
   the seconds to its next opening, and the exit the keys taken.
+- **Bomb Defusal `bombVersion` 4**: some cuts change the panel (move the switch; on Expert, turn another wire a new
+  colour) and some actions need it a certain way, all on cards before play. Easy 5 wires, 4 steps, one change right beside
+  the step that needs it, 90 s; Normal 7 and 6, one change, 75 s; Hard two changes to the switch with a step that fits
+  only between them, 72 s; Expert one switch move and one wire turned, each step checked as it is made, 64 s. The answer
+  is a log of attempts (`w3,bA!w1`): a failed one names the first clue it broke, puts the panel back and holds the case
+  3 s (the server refuses more failures than fit the clock). Dealt live, one order proved by enumeration, every clue
+  needed. 150 + speed 30 + 20 less 5 a failed attempt. Unfinished: 130 × (best right start − failed attempts) ÷ steps.
+  The older stamps' live check and instant loss are untouched.

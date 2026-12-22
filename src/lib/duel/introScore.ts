@@ -1,4 +1,5 @@
 import { attentionPlayDealt } from "./attentionPlay/pin";
+import { BOMB_PLAY_INTRO } from "./attentionPlay/bombDefusal";
 import { SPOT_PLAY_INTRO } from "./attentionPlay/doubleTake";
 import { MAZE_PLAY_INTRO } from "./attentionPlay/labyrinth";
 import { PAIR_PLAY_INTRO } from "./attentionPlay/matchmaker";
@@ -124,7 +125,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tower: logicStandardIntro("tower"),
     tubes: logicStandardIntro("tubes"),
     safe: logicStandardIntro("safe"),
-    bomb: logicStandardIntro("bomb"),
+    bomb: attentionPlayDealt() ? BOMB_PLAY_INTRO : logicStandardIntro("bomb"),
     gravity: parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,
     nonogram: logicStandardIntro("nonogram"),
     flood: logicStandardIntro("flood"),

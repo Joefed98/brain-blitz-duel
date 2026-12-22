@@ -54,6 +54,7 @@ import { PRACTICE_CHALLENGES, challengeLive, challengeTarget, challengesFor, cha
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../src/lib/duel/parMoves";
 import { GRID_STANDARD } from "../src/lib/duel/standard/gridRules";
 import { NUMBER_STANDARD } from "../src/lib/duel/standard/number";
+import { BOMB_PLAY_LEVELS, BOMB_PLAY_STD } from "../src/lib/duel/attentionPlay/bombDefusal";
 import { PAIR_PLAY_LEVELS, PAIR_PLAY_STD } from "../src/lib/duel/attentionPlay/matchmaker";
 import { SPOT_PLAY_LEVELS, SPOT_PLAY_STD } from "../src/lib/duel/attentionPlay/doubleTake";
 import { ASCEND_STD, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD } from "../src/lib/duel/standard/attention";
@@ -161,7 +162,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   tubes: LOGIC_STANDARD.tubes,
   nonogram: LOGIC_STANDARD.nonogram,
   shikaku: LOGIC_STANDARD.shikaku,
-  bomb: LOGIC_STANDARD.bomb,
+  bomb: { speed: BOMB_PLAY_STD.speed, fullByS: BOMB_PLAY_LEVELS.normal.fullByS, bonus: BOMB_PLAY_STD.accuracy }, // bombVersion 4 (attentionPlay/bombDefusal.ts, 22 Dec 2026)
   trail: { speed: NUMBER_STANDARD.trail.speed, fullByS: NUMBER_STANDARD.trail.fullByS, bonus: NUMBER_STANDARD.trail.bonus },
   fillomino: GRID_STANDARD.fillomino,
   bridges: GRID_STANDARD.bridges,

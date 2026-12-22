@@ -42,6 +42,7 @@ import { mazeKeysOf, mazeKeysTaken, mazeKeysWalk } from "./mazeKeys";
 import { decodeTubeLog, decodeTubeMoves, replayTubeLog, replayTubes } from "./tubes";
 import { dialsCorrect, decodeSafePending, decodeSafeTries, safeOpenedOn, safeShapeOf } from "./safe";
 import { checkBombPlan, decodeBombActions, decodeBombConstraints } from "./bomb";
+import { BOMB_RESTORE_SLACK_MS, bombPlay, replayBombPlay } from "./attentionPlay/bombDefusal";
 import { decodeGravityTilts, replayGravity } from "./gravity";
 import { blockingCars } from "./unblock.server";
 import { chainTimeLimitMs, decodeChainAnswer, replayChain } from "./chain";
@@ -1077,6 +1078,16 @@ function gradeUnderRev(
       break;
     }
     case "bomb": {
+      const rules = bombPlay(puzzle);
+      if (rules) {
+        // bombVersion 4 (attentionPlay/bombDefusal.ts): a log of attempts against the changing panel. Each failure held
+        // the case for its restore, so a log with more of them than the clock allows is not a defuse.
+        const run = replayBombPlay(puzzle, answer, decodeBombActions(puzzle.sequence ?? ""));
+        isCorrect = run.defused && run.fails * rules.restoreMs <= timeLimitMs - ms + BOMB_RESTORE_SLACK_MS;
+        correctCount = run.best;
+        extraDetail = { defused: isCorrect, fails: run.fails, correctPrefix: run.best, required: puzzle.stepCount };
+        break;
+      }
       // Any order that carries out the required actions and respects every
       // ordering constraint defuses the bomb.
       const required = decodeBombActions(puzzle.required ?? puzzle.sequence ?? "");

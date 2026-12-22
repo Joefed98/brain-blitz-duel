@@ -279,9 +279,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pairmatch", "Golden couple", "Finish with at most two memory mistakes.", "C", "target", false, all(FIN, f("parts.efficiency", "gte", 16))),
   ch("pairmatch", "Total recall", "Finish without a memory mistake.", "C", "clean", false, all(FIN, f("parts.efficiency", "gte", 20))),
   ch("pairmatch", "Speed dating", "Find all 15 pairs within 56 s, the look included.", "C", "speed", false, speed(30, 56)),
-  // Bomb Defusal (bomb): defuse 150 + speed 50 (30 s).
+  // Bomb Defusal (bomb): defuse 150 + speed 30 (30 s) + 20 less 5 a failed attempt (bombVersion 4).
   ch("bomb", "Cool head", "Defuse the bomb.", "C", "finish", false, all(FIN)),
-  ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(50, 30)),
+  ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(30, 30)),
   ch("bomb", "Bomb squad", "Defuse an Expert bomb.", "E", "finish", true, all(FIN)),
 
   /* ================================================================ Word */

@@ -1934,7 +1934,9 @@ export interface BombPuzzleData {
   /** How many actions the plan needs — the "actions 2 / 6" counter. */
   stepCount: number;
   /** 2 for six-step rounds, 3 for six-step rounds with the plain-language card (14 Oct 2026); absent on stored four-step rounds. */
-  bombVersion?: 2 | 3;
+  bombVersion?: 2 | 3 | 4;
+  /** bombVersion 4 (attentionPlay/bombDefusal.ts): what the round is played and graded on. */
+  play?: import("./attentionPlay/bombDefusal").BombPlayRules;
   /** Version 2 carries its own clock; version 1 uses BOMB_TIME_MS. */
   timeLimitMs?: number;
   /**

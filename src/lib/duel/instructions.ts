@@ -37,6 +37,7 @@ import { preAttentionOverhaulPinned } from "./attentionOverhaul";
 import { ATTENTION_LEVEL_HELP_D3 } from "./attentionLevels";
 import { cupsInstructions } from "./cupsText";
 import { attentionPlayDealt } from "./attentionPlay/pin";
+import { bombPlayHelp } from "./attentionPlay/bombDefusal";
 import { spotPlayHelp } from "./attentionPlay/doubleTake";
 import { mazePlayHelp } from "./attentionPlay/labyrinth";
 import { pairPlayHelp } from "./attentionPlay/matchmaker";
@@ -1010,7 +1011,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("safe"),
     },
-    bomb: {
+    bomb: attentionPlayDealt() ? (bombPlayHelp("normal", TOTAL_MARK, true) as PuzzleInstructions) : {
       goal: "Defuse the bomb in six steps.",
       how: [
         { action: "Read every clue:", detail: "together they fix six steps in one order." },
