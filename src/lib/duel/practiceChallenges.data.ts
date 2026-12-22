@@ -300,9 +300,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Slider (wordslide), wordSlideRev 8: 150 + speed 30 (33 s) + moves 20 (par).
   ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(20), "wordslide.par"),
   ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(30, 33), "wordslide.speed"),
-  // Lookout (wordsearch): 150 + speed 20 (40 s) + bonus word 30.
-  ch("wordsearch", "Hidden gem", "Find the unlisted seventh word.", "C", "fullset", false, bonus(30)),
-  ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(20, 40)),
+  // Lookout (wordsearch): wordSearchRev 8: 150 + speed 30 (40 s) + message 20.
+  ch("wordsearch", "Between the lines", "Find every word and read the message with no wrong Check.", "C", "fullset", false, bonus(20)),
+  ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(30, 40)),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 200 → 195.
   ch("wordsearch", "Crow’s nest", "Score 195 or more on Hard.", "H", "bigscore", true, score(195)),
   // Roundabout (letterwheel), wheelRev 7: 150 + speed 30 (55 s) + accuracy 20 (the bonus jar and its two challenges are gone).

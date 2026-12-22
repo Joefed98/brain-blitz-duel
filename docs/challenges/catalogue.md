@@ -363,8 +363,8 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Hidden gem | Find the unlisted seventh word. | Classic | Full set | finish, `parts.efficiency` ≥ 30 |  | `wordsearch.hidden-gem` |
-| Eagle-eyed | Find all six within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 20 (by 40 s) |  | `wordsearch.eagle-eyed` |
+| Between the lines | Find every word and read the message with no wrong Check. | Classic | Full set | finish, `parts.efficiency` ≥ 20 |  | `wordsearch.between-the-lines` |
+| Eagle-eyed | Find all six within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `wordsearch.eagle-eyed` |
 | Crow’s nest | Score 195 or more on Hard. | Hard | Big score | `score` ≥ 195 | ● | `wordsearch.crows-nest` |
 
 #### Roundabout (`letterwheel`)

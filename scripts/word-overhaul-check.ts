@@ -56,6 +56,10 @@ import {
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { sentAnswer } from "./standard-lib";
 import type { PuzzleData } from "../src/lib/duel/types";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 const failures: string[] = [];
 let passes = 0;

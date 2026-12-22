@@ -14,6 +14,7 @@ import type { PuzzleType } from "../types";
 /** Each built game's stamp field and the build's stamp (a puzzle on it or later plays and grades by the build's rules). */
 export const WORD_PLAY_STAMPS: Partial<Record<PuzzleType, { key: string; rev: number }>> = {
   wordslide: { key: "wordSlideRev", rev: 8 },
+  wordsearch: { key: "wordSearchRev", rev: 8 },
   letterwheel: { key: "wheelRev", rev: 7 },
 };
 

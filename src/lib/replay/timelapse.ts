@@ -167,9 +167,10 @@ export const TIMELAPSE: Record<string, TimelapseSpec> = {
   // Lookout and Roundabout (23 Oct 2026): their stored lists are the words found, in order, and their
   // reveal boards draw the words found so far from a part of the list (found-so-far highlights, the
   // crossword filling in).
+  // Lookout wordSearchRev 8 writes its message Checks after "|": never a found word.
   wordsearch: {
     sep: ",",
-    tokens: comma,
+    tokens: (a) => comma(a.split("|")[0]!),
     prefix: joinComma,
     moves: same,
     min: () => null,

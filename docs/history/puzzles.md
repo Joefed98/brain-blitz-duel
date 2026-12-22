@@ -417,3 +417,8 @@ it did.
 - **Roundabout `wheelRev 7`**: no bonus jar; a slot tapped shows its pattern and how many unsolved words it crosses;
   slots fully exposed by their crossings count; other real words and repeats are free, a trace that is not a word costs 2
   accuracy points; Hard boards hold four words with one ending, Expert two sets of anagrams. Check: `roundabout-play-check`.
+- **Lookout `wordSearchRev 8`**: no bonus word; the leftover letters spell a short message of the theme, which the player
+  spaces after the search (gap taps free, a wrong Check costs 5 of 20, Done banks the search); speed counts to the last
+  listed word. Every unused letter is part of the message, so the grids are as big as the words and message need (7×7, 7×8,
+  8×9, 9×9). Boards from `lookoutBank.server.ts` (`scripts/lookout-play-bank.ts`), messages in `lookoutLines.server.ts`.
+  Check: `lookout-play-check`.

@@ -3514,6 +3514,15 @@ export interface WordSearchPuzzleData {
    * the index of the bonus word among them (private until every listed path is verified).
    */
   line?: { lengths: number[]; bonusAt: number };
+  /**
+   * The Word gameplay build (wordSearchRev 8, wordPlay/lookout.ts): the message the unused letters spell, every spacing a
+   * Check accepts, its own first (private until the reveal); the guide Easy (its word lengths) and Normal (how many words)
+   * show; and the time the speed points are full by.
+   */
+  messages?: string[];
+  messageLengths?: number[];
+  messageWords?: number;
+  fullByMs?: number;
 }
 
 export interface ShikakuPuzzleData {
