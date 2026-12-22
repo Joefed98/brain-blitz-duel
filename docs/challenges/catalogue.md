@@ -395,8 +395,8 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Swap shop | Finish in par swaps. | Classic | Par | finish, `parts.efficiency` ≥ 30 |  | `swapword.par` |
-| Quick swap | Finish within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 20 (by 60 s) |  | `swapword.speed` |
+| Swap shop | Finish in par swaps. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `swapword.par` |
+| Quick swap | Finish within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 60 s) |  | `swapword.speed` |
 
 #### Exact (`target`)
 

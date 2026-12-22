@@ -9,6 +9,7 @@ import { dealLookoutPlay } from "./lookout.server";
 import { dealRoundaboutPlay } from "./roundabout.server";
 import { dealSliderPlay } from "./sliderDeal.server";
 import { dealStrikeoutPlay } from "./strikeout.server";
+import { dealSwapwordPlay } from "./swapword.server";
 import { wordPlayDealt } from "./stamps";
 
 export function dealWordPlay(type: PuzzleType, context: GenerateContext): PuzzleData | null {
@@ -19,6 +20,7 @@ export function dealWordPlay(type: PuzzleType, context: GenerateContext): Puzzle
     case "letterwheel": return dealRoundaboutPlay(level, context.bankSeed);
     case "wordsearch": return dealLookoutPlay(level, context.bankSeed);
     case "strikeout": return dealStrikeoutPlay(level, context.bankSeed);
+    case "swapword": return dealSwapwordPlay(level, context.bankSeed);
     default: return null;
   }
 }

@@ -317,9 +317,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("codeword", "Clean crack", "Crack it without a wrong letter.", "C", "clean", false, bonus(10), "codeword.clean"),
   ch("codeword", "Codebreaker", "Crack it within 60 s.", "C", "speed", false, speed(40, 60), "codeword.speed"),
   ch("codeword", "Enigma", "Crack an Expert grid without a wrong letter.", "E", "clean", true, all(FIN, f("wrongEntered", "eq", 0))),
-  // Swapword (swapword): 150 + speed 20 (60 s) + swaps 30 (par).
-  ch("swapword", "Swap shop", "Finish in par swaps.", "C", "par", false, bonus(30), "swapword.par"),
-  ch("swapword", "Quick swap", "Finish within 60 s.", "C", "speed", false, speed(20, 60), "swapword.speed"),
+  // Swapword (swapwordRev 9): 150 + speed 30 (60 s) + swaps 20 (par).
+  ch("swapword", "Swap shop", "Finish in par swaps.", "C", "par", false, bonus(20), "swapword.par"),
+  ch("swapword", "Quick swap", "Finish within 60 s.", "C", "speed", false, speed(30, 60), "swapword.speed"),
 
   /* ================================================================ Number */
   // Exact (target): 150 + speed 35 (30 s) + elegance 15.

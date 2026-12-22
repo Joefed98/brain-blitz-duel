@@ -426,3 +426,8 @@ it did.
   every open word (the words light up before it is confirmed; a miss in all costs one strike); vowel guesses counted per
   word; no early-solve bonus. 20 less 2 a strike. Hard has words that open alike, Expert words with close look-alikes
   (`strikeoutBank.server.ts`, 400 sets a level, `scripts/strikeout-play-bank.ts`). strikeout-play-check.
+- **Swapword `swapwordRev 9`**: boards scrambled in loops of three and four tiles, with crossings among the wrong ones;
+  gold tiles move too, equal letters are refused free, the words a swap touches light up before release; swaps left shown
+  apart from par; the reveal steps through one shortest repair. 20 for par, evenly to 0 at the limit; unfinished, tiles put
+  home less those moved out. `swapwordBank.server.ts` (300 boards a level, par proved with equal letters interchangeable,
+  one arrangement, worked out from the marks; `scripts/swapword-play-bank.ts`). swapword-play-check.

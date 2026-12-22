@@ -3470,6 +3470,10 @@ export interface SwapwordPuzzleData {
   maxSwaps: number;
   /** Solved letters in tile order — private until the reveal. */
   solution?: string;
+  /** The Word gameplay build (swapwordRev 9): one shortest repair, a swap list of minSwaps swaps; private until the reveal. */
+  repair?: string;
+  /** swapwordRev 9: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
   /** The level's own clock (the Word overhaul's levels, 15 Nov 2026); absent: the game's 120 s. */
   timeLimitMs?: number;
   /**

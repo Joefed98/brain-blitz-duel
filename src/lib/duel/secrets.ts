@@ -165,7 +165,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   // The hidden words, the letter code and the solved board; live checks replay moves server-side.
   strikeout: ["words"],
   codeword: ["solution"],
-  swapword: ["solution"],
+  swapword: ["solution", "repair"],
   // Word Thief: the feed stays on the server; the live check drips each letter on the server's own round clock.
   wordthief: ["letters"],
   wavefront: [],

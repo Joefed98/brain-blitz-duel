@@ -383,6 +383,7 @@ import { fillMax, liveRecord } from "./roundMax";
 import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
+import { SWAPWORD_PLAY_INSTRUCTIONS } from "./wordPlay/swapword";
 import { STRIKEOUT_PLAY_INSTRUCTIONS } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INSTRUCTIONS } from "./wordPlay/lookout";
 import { ROUNDABOUT_PLAY_INSTRUCTIONS } from "./wordPlay/roundabout";
@@ -2803,7 +2804,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: preStandardPinned() ? stretchHelp("codeword", CODEWORD_STRETCH) : wordOverhaulDealt("codeword") ? CODEWORD_OVERHAUL_HELP : WORD_STANDARD_HELP.codeword,
     },
-    swapword: {
+    swapword: wordPlayDealt("swapword") ? SWAPWORD_PLAY_INSTRUCTIONS : {
       goal: "Swap tiles until all six words read correctly.",
       how: [
         { action: "Drag a tile onto another", detail: "to swap." },

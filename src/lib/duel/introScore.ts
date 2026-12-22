@@ -7,6 +7,7 @@ import { wordSearchBonusIntro } from "./wordSearchText";
 import { letterWheelJarIntro } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchIntro, strikeoutDepthIntro } from "./depth/stretchShapes";
 import { parBonusIntro } from "./parBonusText";
+import { SWAPWORD_PLAY_INTRO } from "./wordPlay/swapword";
 import { STRIKEOUT_PLAY_INTRO } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INTRO } from "./wordPlay/lookout";
 import { ROUNDABOUT_PLAY_INTRO } from "./wordPlay/roundabout";
@@ -60,7 +61,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INTRO : preStandardPinned() ? letterWheelJarIntro() : WORD_STANDARD_INTRO.letterwheel,
     strikeout: wordPlayDealt("strikeout") ? STRIKEOUT_PLAY_INTRO : preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
     codeword: preStandardPinned() ? stretchIntro("codeword", CODEWORD_STRETCH) : WORD_STANDARD_INTRO.codeword,
-    swapword: preStandardPinned() ? parBonusIntro("swapword", "swaps") : WORD_STANDARD_INTRO.swapword,
+    swapword: wordPlayDealt("swapword") ? SWAPWORD_PLAY_INTRO : preStandardPinned() ? parBonusIntro("swapword", "swaps") : WORD_STANDARD_INTRO.swapword,
     wordthief: thiefScoreLine(),
     wordfall: "Longer words score more; Qu counts as two letters. {max} for a big haul of words.",
 

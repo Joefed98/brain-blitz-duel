@@ -24,7 +24,8 @@ import { acceptedRects, decodeShikaku, shikakuHeightOf } from "./shikaku";
 import { decodeBulbs } from "./lightUp";
 import { decodeTileMoves, replayTiles, tilesLayout } from "./tiles";
 import { isJumbledGradient, JUMBLED_MOVABLE, jumbledInPlace, jumbledProgress, replayGradientAnswer } from "./jumbled";
-import { decodeSwapwordFor, replaySwapword, swapwordPlaced } from "./swapword";
+import { decodeSwapwordFor, replaySwapword, swapwordPlaced, swLatticeOf } from "./swapword";
+import { runSwapword, solvedWords } from "./wordPlay/swapword";
 import { decodeSliderActions, replaySlider } from "./wordPlay/slider";
 import { usesWordPlay } from "./wordPlay/stamps";
 import { decodeSlideTokens, markedRowWord, replayWordSlide, slideSwapsOn, wordSlideSize, wsRows, WS_MARKED_ROWS, WS_SIZE } from "./wordSlide";
@@ -175,6 +176,7 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
     case "swapword": {
       const solution = puzzle.solution ?? "";
       if (!solution) return null;
+      if (usesWordPlay(puzzle, "swapword")) return { text: `${solvedWords(puzzle, runSwapword(puzzle, answer).board)}/${swLatticeOf(puzzle).slots.length} words`, cost: null };
       const run = replaySwapword(puzzle.start, decodeSwapwordFor(puzzle, answer), puzzle.maxSwaps, solution);
       const { toPlace, placed, displaced } = swapwordCounts(puzzle.start, run.board, solution);
       // The scoring standard (swapwordRev 7, standard/word.ts): blind swaps count against the tiles placed too.
