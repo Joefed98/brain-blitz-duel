@@ -1467,7 +1467,7 @@ plainly, for the later look build. Each game deals proved seeds or courses built
   removed. `docs/arcade-standard/bubble.md`, coral-roots-check.
 - **Rainbow Bridge `inkRev` 19** (Stage 1: flexible ink; pin `inkPreFlex`): one rule for the bounce (how far the coin lands
   from a held point of the ink), anchors, a dashed preview of the bend, 60 proved courses a level and their mirrors. Coins
-  120, ink 50, speed 30. Bouncing clouds, clovers, trick shots and Overcharge removed. `docs/arcade-standard/inkbridge.md`,
+  120, ink 50, speed 30. Bouncing clouds, clovers and trick shots removed. `docs/arcade-standard/inkbridge.md`,
   ink-flex-check.
 - **Tilt `tiltRev` 15** (pressure plates; pin `tiltPrePlates`): at Hard and Expert one marble rests in a shallow dish to
   open a gate for the other, and the gate locks open once it is through; new Hard and Expert mazes with precision,

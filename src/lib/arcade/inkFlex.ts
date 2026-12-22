@@ -7,7 +7,7 @@
  *    ink always did; from there to `full` px it bends further and throws the coin back harder. So a short span between
  *    holds is rigid, a medium one flexes slightly and a long one is a springboard. Strokes that carry on from one another
  *    (an end within `join` px of another stroke) are one length of ink, so a chain of short strokes springs as a long one.
- *  - Clouds are scenery only; clovers, trick shots and Overcharge are gone.
+ *  - Clouds are scenery only; clovers and trick shots are gone.
  *  - A drop under way at the buzzer is played out on the last tick.
  *  - Scoring (rounded once): coins potted 120, ink efficiency 50, completion speed 30.
  *

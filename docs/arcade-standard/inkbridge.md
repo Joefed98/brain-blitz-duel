@@ -18,7 +18,7 @@ Rooms, practice, rated play and the Daily deal **`inkRev 19`** (`INK_REV_FLEX`, 
   ink back, and only the ink in the drop that pots the coin counts.
 - **The end:** a coin already falling at the buzzer finishes its drop on the last tick and counts if it lands in the pot.
   Potting the tenth coin ends the run.
-- **Removed:** bouncing clouds (scenery now), clovers, trick shots and Overcharge.
+- **Removed:** bouncing clouds (scenery now), clovers and trick shots.
 - **Left for Stage 2:** rotating paddles, one-way gates and moving platforms.
 
 | Part | Max | How |
