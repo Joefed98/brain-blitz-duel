@@ -3174,6 +3174,13 @@ export interface TrailPuzzleData {
   givens: (number | null)[];
   /** Cell index for each step 1–36 — private until the reveal. */
   solution?: number[];
+  /** Rules revision (logicDec22/trailRules.ts, 22 Dec 2026): 1 = regions with crossing counts. Absent = the older rules. */
+  trailRev?: number;
+  /** trailRev 1: the region of each square, and the crossings each region needs (-1 = shown as "?"). */
+  regions?: number[];
+  crossings?: number[];
+  /** trailRev 1: speed is full by this many seconds. */
+  fullByS?: number;
 }
 
 /** Brimful: four pouring puzzles in one round (120 s is a first guess, to tune after testing). */

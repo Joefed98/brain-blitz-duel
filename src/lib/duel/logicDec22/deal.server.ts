@@ -12,6 +12,7 @@ import { dealBox } from "./box.server";
 import { dealMosaic } from "./mosaic.server";
 import { dealSafeSlips } from "./safeSlips.server";
 import { dealShikaku } from "./shikaku.server";
+import { dealTrail } from "./trail.server";
 import { dealTentsCamp } from "./tents.server";
 
 export interface LogicDec22Context {
@@ -25,6 +26,7 @@ type Redeal = (stamps: Record<string, unknown>, context: LogicDec22Context) => R
 const GAMES: Partial<Record<string, Redeal>> = {
   tents: dealTentsCamp,
   lightup: dealLamp,
+  trail: dealTrail,
   bridges: dealReefs,
   shikaku: dealShikaku,
   nonogram: dealMosaic,

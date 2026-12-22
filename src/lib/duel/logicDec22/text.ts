@@ -26,6 +26,7 @@ import { BOX_LEVELS, BOX_SCORE } from "./boxRules";
 import { MOSAIC_LEVELS, MOSAIC_SCORE } from "./mosaicRules";
 import { SAFE_SLIPS_SCORE, SAFE_SLIP_LEVELS } from "./safeRules";
 import { SHIKAKU_LEVELS, SHIKAKU_SCORE } from "./shikakuRules";
+import { TRAIL_LEVELS, TRAIL_SCORE } from "./trailRules";
 import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
 
 export interface LogicDec22Text extends PuzzleInstructions {
@@ -96,6 +97,32 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         total: 200,
       }),
       intro: "Light every square; bonuses for speed and no wrong lamps. Up to 200.",
+    };
+  },
+  trail: () => {
+    const s = TRAIL_SCORE;
+    const l = TRAIL_LEVELS;
+    return {
+      goal: "Draw one path from 1 through every square, crossing each region’s line exactly as often as its count.",
+      how: [
+        { action: "Tap a neighbour", detail: "of the path’s end, or drag from it. Diagonals count." },
+        { action: "Fixed numbers", detail: "must be reached on their own step." },
+        { action: "Stepping into another region", detail: "uses one crossing of the region you leave and one of the region you enter." },
+        help("The counts above the board", "show crossings used and needed: green when exact, red when over. A white dot marks each crossing."),
+        help("Dragging up to a dashed line", "shows what crossing it would do to both counts, before you commit."),
+        help("A region that needs one crossing", "holds an end of the path, so visit it once and finish it in one go."),
+        help("Tap the path’s end or drag back", "to undo. Undo takes back your last square; Reset clears your path."),
+        help("Levels:", `Easy is ${l.easy.size} × ${l.easy.size} with ${l.easy.regions} regions; Hard ${l.hard.size} × ${l.hard.size} with ${l.hard.regions}; Expert has L-shaped regions, fewer fixed numbers and one count shown as ?.`),
+      ],
+      score: puzzleScoreList({
+        finish: "fill every square with every number and crossing count right",
+        speed: speedOf(s.speed, l),
+        bonuses: [{ label: "Clean path", how: `${s.perSquare} less for each of your squares taken back, by Undo, dragging back or Reset`, max: s.clean }],
+        unfinished: "the share of squares right, more for placing them early",
+        penalties: ["When not finished, wrong squares take away from right ones"],
+        total: 200,
+      }),
+      intro: "Complete the trail; bonuses for speed and few squares taken back. Up to 200.",
     };
   },
   bridges: () => {

@@ -24,6 +24,7 @@ export function logicDec22Level(level: string | undefined | null): LogicDec22Lev
 export const LOGIC_DEC22_STAMPS: Readonly<Record<string, readonly [field: string, value: number]>> = {
   tents: ["tentsRev", 1],
   lightup: ["lampRev", 1],
+  trail: ["trailRev", 1],
   bridges: ["bridgesRev", 2],
   shikaku: ["shikakuRev", 1],
   nonogram: ["mosaicRev", 1],

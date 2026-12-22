@@ -21,7 +21,7 @@ import { lampModel } from "./logicDec22/lampModel.server";
 import { lampFacing, orth, sightLine, lightUpHeightOf } from "./lightUp";
 import { rectArea, rectHas, rectValid, shikakuHeightOf, type ShikakuRect } from "./shikaku";
 import { orthNeighbours, tentsAllReach, tentsHeightOf, tentsMatchTrees, tentsOpenGround } from "./tents";
-import { trNeighbours, trSide } from "./trail";
+import { trCrossingsMet, trNeighbours, trRules, trSide } from "./trail";
 import type {
   BridgesPuzzleData,
   FencesPuzzleData,
@@ -380,6 +380,49 @@ function trailModel(p: TrailPuzzleData): Model<Uint8Array[]> {
     else for (let c = 0; c < cells; c++) if (p.givens[c] == null) d[c] = 1;
     return d;
   });
+  const rules = trRules(p);
+  /**
+   * trailRev 1, as a player counts: for each shown count, which steps can be inside or outside that region with the total
+   * still coming out exactly. Bit k of a mask = k crossings used so far.
+   */
+  const countCrossings = (s: Uint8Array[]): "no" | "same" | "changed" => {
+    let moved = false;
+    for (let r = 0; r < rules!.crossings.length; r++) {
+      const need = rules!.crossings[r]!;
+      if (need < 0) continue;
+      const may = s.map((d) => {
+        let m = 0;
+        for (let c = 0; c < cells; c++) if (d[c]) m |= rules!.regions[c] === r ? 2 : 1;
+        return m;
+      });
+      const ahead: [number, number][] = [];
+      for (let k = 0; k < cells; k++) {
+        const was = ahead[k - 1];
+        const at = (inside: 0 | 1) => (may[k]! & (inside ? 2 : 1) ? (was ? was[inside] | (was[inside ? 0 : 1] << 1) : 1) & ((2 << need) - 1) : 0);
+        ahead.push([at(0), at(1)]);
+      }
+      let after: [number, number] = [1, 1];
+      for (let k = cells - 1; k >= 0; k--) {
+        for (const inside of [0, 1] as const) {
+          if (!(may[k]! & (inside ? 2 : 1))) continue;
+          let fits = false;
+          for (let n = 0; n <= need && !fits; n++) fits = Boolean((ahead[k]![inside] >> n) & 1 && (after[inside] >> (need - n)) & 1);
+          if (fits) continue;
+          for (let c = 0; c < cells; c++)
+            if (s[k]![c] && (rules!.regions[c] === r) === Boolean(inside)) {
+              s[k]![c] = 0;
+              moved = true;
+            }
+          may[k]! &= inside ? 1 : 2;
+        }
+        if (!may[k]) return "no";
+        const from = after;
+        const on = (inside: 0 | 1) => (may[k]! & (inside ? 2 : 1) ? from[inside] : 0);
+        after = [on(0) | (on(1) << 1), on(1) | (on(0) << 1)];
+      }
+    }
+    return moved ? "changed" : "same";
+  };
   const deduce = (s: Uint8Array[]): boolean => {
     for (let changed = true; changed; ) {
       changed = false;
@@ -410,6 +453,11 @@ function trailModel(p: TrailPuzzleData): Model<Uint8Array[]> {
           for (let x = 0; x < cells; x++) if (x !== c && d[x]) (d[x] = 0), (changed = true);
         }
       }
+      if (rules && !changed) {
+        const counted = countCrossings(s);
+        if (counted === "no") return false;
+        changed = counted === "changed";
+      }
     }
     return true;
   };
@@ -430,7 +478,7 @@ function trailModel(p: TrailPuzzleData): Model<Uint8Array[]> {
           refuse: (t: Uint8Array[]) => void (t[k]![c] = 0),
         }));
       }),
-    finished: (s) => s.every((d) => d.reduce((a, b) => a + b, 0) === 1),
+    finished: (s) => s.every((d) => d.reduce((a, b) => a + b, 0) === 1) && (!rules || trCrossingsMet(rules, s.map((d) => d.indexOf(1)))),
   };
 }
 

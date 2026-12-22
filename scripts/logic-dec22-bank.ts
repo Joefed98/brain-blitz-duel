@@ -1,7 +1,8 @@
 /**
  * Builds the proved banks of the Logic gameplay build (22 Dec 2026, src/lib/duel/logicDec22/). For each level, board i is
  * whatever the game's own try makes from seed LEVEL_SEED + 7919 × i; the first `size` proved ones are kept with their i, so
- * a rebuild is the same byte for byte and any entry can be proved again on its own.
+ * any entry can be proved again on its own and a rebuild is the same byte for byte (Trail's Normal boards were collected
+ * over several runs: every one rebuilds from its i, though a fresh full run may keep a few others).
  *
  *   bun scripts/logic-dec22-bank.ts <game…> [--level=hard]   write the banks (on every core)
  *   bun scripts/logic-dec22-bank.ts <game…> --check          rebuild every entry from its own seed and compare
@@ -29,6 +30,7 @@ type Entry = { i: number } & Record<string, unknown>;
 export const LOGIC_DEC22_BANKS: Readonly<Record<string, () => Promise<BankSpec>>> = {
   tents: async () => ({ file: "tentsBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/tents.server")).tryTentsCamp, block: 60 }),
   lightup: async () => ({ file: "lampBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/lamp.server")).tryLamp, block: 400 }),
+  trail: async () => ({ file: "trailBank.server.json", size: { easy: 100, normal: 300, hard: 100, expert: 100 }, attempt: (await import("../src/lib/duel/logicDec22/trail.server")).tryTrail, block: 2 }),
   bridges: async () => ({ file: "bridgesBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/bridges.server")).tryReefs, block: 1500 }),
   safe: async () => ({ file: "safeBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/safeSlips.server")).trySafeSlips, block: 30 }),
   sudoku: async () => ({ file: "boxBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/box.server")).tryBox, block: 60 }),

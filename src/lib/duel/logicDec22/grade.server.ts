@@ -20,6 +20,8 @@ import { BOX_SCORE } from "./boxRules";
 import { dialsCorrect } from "../safe";
 import { SAFE_SLIPS_SCORE, codesLeft, replaySlips } from "./safeRules";
 import { MOSAIC_SCORE } from "./mosaicRules";
+import { TRAIL_SCORE } from "./trailRules";
+import { trCorrectPrefix, trCorrectTiles, trDecode, trSquaresTakenBack } from "../trail";
 import { LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_SCORE } from "./tentsRules";
 
@@ -126,6 +128,33 @@ export const lampGame: StandardGame = {
     const other = lamps.length - right;
     const credit = (s.share * right) / answer.size + ctx.early(s.early / answer.size, right) - s.wrongOff * other;
     return { finished: false, credit, facts: { right, other } };
+  },
+};
+
+/* ------------------------------------------------------------------ Trail (trailRev 1) */
+
+export const trailCrossingsGame: StandardGame = {
+  parts: (puzzle, draft) => {
+    const p = puzzle as Of<"trail">;
+    return trCorrectTiles(p.givens, trDecode(draft, p.givens.length), p.solution ?? []);
+  },
+  grade(input, ctx) {
+    const p = input.puzzle as Of<"trail">;
+    const s = TRAIL_SCORE;
+    const read = (d: string) => trDecode(d, p.givens.length);
+    if (input.graded.isCorrect) {
+      const back = input.drafts ? trSquaresTakenBack(p.givens, input.drafts.map((d) => read(d.draft))) : null;
+      return clean(input, { speed: s.speed, clean: s.clean, per: s.perSquare }, back, { cleanPath: back === 0 });
+    }
+    // Progress as today: squares right less the wrong ones, or the right run from the start, whichever is more.
+    const path = read(input.answer);
+    const solution = p.solution ?? [];
+    const toPlace = p.givens.filter((g) => g === null).length;
+    const mine = (cells: readonly number[]) => cells.filter((c) => c >= 0 && p.givens[c] === null).length;
+    const right = trCorrectTiles(p.givens, path, solution);
+    const run = mine(path.slice(0, trCorrectPrefix(path, solution)));
+    const share = Math.max(run, right - (mine(path) - right)) / toPlace;
+    return { finished: false, credit: s.share * share + ctx.early(s.early / toPlace, right), facts: { tilesRight: right } };
   },
 };
 

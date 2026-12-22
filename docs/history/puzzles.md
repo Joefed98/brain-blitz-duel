@@ -412,6 +412,8 @@ replay and score as before.
 - **Tents and Trees** `tentsRev` 1: a gate (two on Hard) that every tent must have a way to; hidden counts; hedges on Expert.
 - **Lamplighter** `lampRev` 1: brackets hold a corner lamp that lights two sides, turned by tapping; one bracket stays
   empty on Hard.
+- **Trail** `trailRev` 1: regions the path must cross into and out of an exact number of times, counted above the board; one
+  count hidden on Expert. 300 proved Normal boards, 100 on each other level.
 - **Island Link** `bridgesRev` 2: reefs with an exact number of planks across them; a plank past the total is refused.
 - **Shikaku** `shikakuRev` 1: boards graded by depth of deduction. The page leaves the wrong-rectangle cost, removals, the
   speed lines and the unfinished credit open, so today's stay, as trial constants.
