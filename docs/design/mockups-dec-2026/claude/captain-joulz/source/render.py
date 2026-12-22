@@ -12,7 +12,7 @@ LIST = {
     **{f"run-cycle-{i + 1}": (f"CYCLE{i}", 32) for i in range(8)},
 }
 
-SMALL = {"ink": 0.024, "inner": 0.008, "rimw": 0.030, "light": 1.12}
+SMALL = {"ink": 0.020, "inner": 0.007, "rimw": 0.042, "light": 1.45, "rim2": 0.90, "glow": 1.25}
 
 def one(a):
     import numpy as np

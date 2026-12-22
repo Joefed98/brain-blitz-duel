@@ -27,14 +27,14 @@ MATS = {
 }
 # shadow, base, light, ink
 PAL = {
-    "under": ("#0B1536", "#182C68", "#2B4A97", "#050917"),
-    "plate": ("#14244F", "#304F98", "#769CE8", "#070C1E"),
-    "plate2": ("#0F1936", "#22366A", "#4C6CB0", "#070C1E"),
-    "glove": ("#0B1230", "#1A2650", "#36508F", "#050917"),
-    "ink": ("#04070F", "#070C1A", "#101A34", "#020409"),
+    "under": ("#08090C", "#15181D", "#2C3139", "#020304"),
+    "plate": ("#0E1014", "#262A32", "#667080", "#030406"),
+    "plate2": ("#0A0B0E", "#1B1E24", "#444B56", "#030406"),
+    "glove": ("#090A0D", "#191C21", "#363C45", "#020304"),
+    "ink": ("#020304", "#050608", "#0C0E12", "#000000"),
     "navy": ("#0D1840", "#1C3478", "#3259B4", "#060B1F"),
     "steel": ("#1D3678", "#3560B8", "#6FA0EE", "#060B1F"),
-    "shell": ("#0D1840", "#1C3478", "#3A66C6", "#060B1F"),
+    "shell": ("#0D0F13", "#23272E", "#66707F", "#020304"),
     "gold": ("#D07F12", "#FFBE2E", "#FFE58C", "#4A2306"),
     "bolt": ("#EBA41E", "#FFDB56", "#FFF6C4", "#4A2306"),
     "cape": ("#CF7510", "#FFB521", "#FFDC6E", "#4A2306"),
@@ -42,7 +42,7 @@ PAL = {
     "emblem": ("#0F1B47", "#1C3580", "#2E54B4", "#060B1F"),
     "visor": ("#0FA6D6", "#2BE4FF", "#C9FBFF", "#04243A"),
     "glow": ("#17B4E0", "#4DEBFF", "#D8FDFF", "#04243A"),
-    "dark": ("#0A1230", "#152350", "#2A3F7C", "#060B1F"),
+    "dark": ("#07080A", "#121418", "#282C34", "#020304"),
     "sack": ("#7B4A22", "#B97A3E", "#E2AE6B", "#2C1606"),
     "rope": ("#8A5A22", "#D9A552", "#F6D592", "#2C1606"),
     "bar": ("#D98A0C", "#FFC928", "#FFE27A", "#4A2306"),
@@ -164,7 +164,7 @@ def smooth(a, b, x):
 
 def shade(g, names, px, J, look=None):
     """The drawing. look: rim colour / direction, a shadow tint, ink weight (units)."""
-    L = {"rim": "#BFF3FF", "rimdir": (-0.75, 0.66), "rimw": 0.017, "ink": 0.0105, "inner": 0.0050, "tint": None, "tintk": 0.0, "bounce": None, "light": 1.0, "rimk": 0.95}
+    L = {"rim": "#DCE8F4", "rimdir": (-0.75, 0.66), "rimw": 0.017, "ink": 0.0105, "inner": 0.0050, "tint": None, "tintk": 0.0, "bounce": None, "light": 1.0, "rimk": 0.95, "rim2": 0.42, "glow": 1.0}
     L.update(look or {})
     idm, N, P = g["id"], g["n"], g["p"]
     x, y, z = g["cam"]
@@ -209,7 +209,8 @@ def shade(g, names, px, J, look=None):
             az = np.degrees(np.arctan2(q[:, 1], q[:, 0]))
             el = np.degrees(np.arctan2(q[:, 2], np.hypot(q[:, 0], q[:, 1])))
             t = smooth(-24, 20, el)
-            c = HEX("#0A86C4") * (1 - t)[:, None] + HEX("#35E8FF") * t[:, None]
+            t = 0.35 + 0.65 * smooth(26, 2, np.abs(el + 2)) * smooth(95, 30, np.abs(az))  # lit from inside: hottest along the middle
+            c = HEX("#0FA9E8") * (1 - t)[:, None] + HEX("#7DF6FF") * t[:, None]
             k = smooth(9.0, 9.8, el - 0.10 * np.abs(az))
             c = c * (1 - 0.70 * k)[:, None] + HEX("#D9FDFF") * 0.70 * k[:, None]
             s = az + el * 0.75
@@ -218,6 +219,10 @@ def shade(g, names, px, J, look=None):
                 c = c * (1 - k)[:, None] + k[:, None]
         if mt == "glow":
             c = np.broadcast_to(HEX("#5CF0FF"), c.shape)
+        if n.startswith("bolt"):  # it gives light: no shade falls on it
+            f = ndi.distance_transform_edt(m)[m] / px
+            k = smooth(0.004, 0.022, f)
+            c = HEX("#FFB414") * (1 - k)[:, None] + HEX("#FFF3B4") * k[:, None]
         if mt in ("cape", "capein"):
             fold = ndl[m]
             k = smooth(0.62, 0.50, fold) * lit * 0.55
@@ -234,14 +239,14 @@ def shade(g, names, px, J, look=None):
         turn = (np.gradient(gx, axis=1) - np.gradient(gy, axis=0)) * px
         k = (smooth(26, 44, turn) * arm_ * (0.35 + 0.65 * smooth(-0.1, 0.4, ndl)) * 0.75)[..., None]
         k *= (ndi.maximum_filter(idm, 5) == ndi.minimum_filter(idm, 5))[..., None]  # never along a part's outline
-        col = col * (1 - k) + HEX("#B9D3FF") * k
+        col = col * (1 - k) + HEX("#C3CEDB") * k
 
     # the far side of him sits back a tone
     dep = np.where(on, P @ z, 0)
     far = smooth(0.10, 0.30, L.get("farat", 0.0) + (J["pel"] @ z) - dep) * L.get("far", 0.62)
     far = np.where(np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(("cape", "capein", "capebolt", "vis"))]), far * 0.3, far)
     warm = np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("gold", "bolt", "cape", "capein", "sack", "rope", "bar")])
-    farcol = np.where(warm[..., None], col * np.array([0.72, 0.52, 0.38]), col * 0.55 + HEX("#0B1540") * 0.12)
+    farcol = np.where(warm[..., None], col * np.array([0.72, 0.52, 0.38]), col * 0.62 + HEX("#1A1E26") * 0.12)
     col = col * (1 - far[..., None]) + farcol * far[..., None]
     if L["bounce"]:  # light coming up from the ground / the world
         k = (smooth(-0.15, -0.75, ny) * 0.45 * on)[..., None]
@@ -249,7 +254,7 @@ def shade(g, names, px, J, look=None):
     if L["tint"]:
         k = L["tintk"] * on[..., None]
         col = col * (1 - k) + (col * HEX(L["tint"]) * 1.25) * k
-    col = col * L["light"]
+    col = col * np.where(warm, 1.0, L["light"])[..., None]  # the gold keeps its own tone
 
     # the rim: the silhouette's band on the light's side, of a constant width, as an illustrator draws it
     dx, dy = L["rimdir"]
@@ -263,6 +268,14 @@ def shade(g, names, px, J, look=None):
     k = ndi.gaussian_filter(band.astype(np.float32), 0.8) * fac * L["rimk"] * on
     k = np.where(np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("visor", "glow")]), k * 0.3, k)[..., None]
     col = col * (1 - k) + HEX(L["rim"]) * k
+
+    # a thinner, dimmer rim down the other side, so black armour keeps its shape on a dark ground
+    if L["rim2"]:
+        q = r * 0.62
+        sh = ndi.shift(solid.astype(np.float32), (dy * 0.25 * q, dx * 1.25 * q), order=1)
+        k = ndi.gaussian_filter((on & (sh < 0.5)).astype(np.float32), 0.8) * smooth(0.05, 0.35, nx * -dx) * L["rim2"] * on
+        k = np.where(np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("visor", "glow", "bolt")]), 0, k)[..., None]
+        col = col * (1 - k) + HEX("#9FB4CC") * k
 
     # the line work
     dep = P @ z
@@ -316,10 +329,22 @@ def shade(g, names, px, J, look=None):
     k_out = aa(dist_out, ro) * ~on
     k_edge = aa(outer, ri * 0.7) * on
     col = col * (1 - k_edge[..., None]) + dark * k_edge[..., None]
-    o = HEX(L.get("inkcol", "#050A1C"))
+    o = HEX(L.get("inkcol", "#030405"))
     a = np.where(on, 1.0, k_out)
     col = np.where(on[..., None], col, o)
-    return np.dstack([np.clip(col, 0, 1), a])
+    col = np.clip(col, 0, 1)
+    # the light the visor and the bolt give: over him, and out into the air round him
+    pm = col * a[..., None]
+    for pre, tone, amount in (("visor", "#22D6FF", 1.0), ("earlight", "#22D6FF", 0.8), ("bolt", "#FFB21E", 1.0)):
+        m = np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(pre)])
+        if not m.any() or not L["glow"]:
+            continue
+        g_ = sum(w * ndi.gaussian_filter(m.astype(np.float32), s_ * px, truncate=3) for s_, w in ((0.010, 0.42), (0.030, 0.55), (0.075, 0.55)))
+        g_ = np.clip(g_ * amount * L["glow"], 0, 0.88) * np.where(m, 0.12, 1.0)
+        t = HEX(tone)
+        pm = 1 - (1 - pm) * (1 - g_[..., None] * t)
+        a = 1 - (1 - a) * (1 - g_)
+    return np.dstack([np.clip(pm / np.maximum(a, 1e-4)[..., None], 0, 1), a])
 
 
 def downsample(img, ss):
@@ -350,7 +375,7 @@ def draw(parts, J, yaw=30, elev=6, centre=None, w=None, h=None, px=330, ss=3, li
         r_ /= np.linalg.norm(r_)
         u_ = np.cross(eye, r_)
         a0, a1, b0, b1 = (A @ r_).min(), (A @ r_).max(), (A @ u_).min(), (A @ u_).max()
-        w, h = a1 - a0 + 0.08, b1 - b0 + 0.08
+        w, h = a1 - a0 + 0.24, b1 - b0 + 0.24
         centre = r_ * (a0 + a1) / 2 + u_ * (b0 + b1) / 2
     draw.frame = (centre, w, h)
     g = gbuffer(eye, up, centre, w, h, px * ss, lw)

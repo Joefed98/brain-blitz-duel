@@ -188,19 +188,34 @@ def stretch(kind, L, tag, gold=False):
     return ob
 
 
+def dealt(course, lo, hi):
+    """The deal's gates and surfaces between two ticks, as mid-play's spans had them."""
+    haz = [dict(w=h["w"], a=h["a"], b=h["b"], k=1 if h["k"] else 0) for g in course["gates"] for h in g["haz"] if h["b"] > lo and h["a"] < hi]
+    gold = {(g["gold"]["w"], g["gold"]["a"]): g["gold"] for g in course["gates"] if g["gold"]}
+    pat = [dict(w=p["w"], a=p["a"], b=p["b"], k=p["k"], gold=(p["w"], p["a"]) in gold) for p in course["patches"] if p["b"] > lo and p["a"] < hi]
+    have = {(p["w"], p["a"]) for p in pat}
+    pat += [dict(w=w, a=a, b=q["b"], k=1, gold=True) for (w, a), q in gold.items() if (w, a) not in have and q["b"] > lo and a < hi]
+    return dict(haz=haz, patches=pat)
+
+
 if __name__ == "__main__":
-    out, course = sys.argv[1], json.load(open(sys.argv[2]))["mid"]["course"]
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    obs = [floor(), wall("wallA", 13, 0.42, 0.075), wall("wallB", 14, 0.42, 0.075), wall("roof", 17, 0.50, 0.050), boulders("bank", 3, 0.42), boulders("crown", 9, 0.95), K.cluster(5, 7, 0.75), K.cluster(6, 5, 0.95), K.cluster(7, 8, 0.6), K.crust(), K.bed()]
-    done = set()
-    for h in course["haz"]:
-        n = max(2, round((h["b"] - h["a"]) * TICK / 0.56))
-        if not h["k"] and n not in done:
-            done.add(n)
-            obs += spikes(n, f"spikes{n}")
-    for i, p in enumerate(course["patches"]):
-        L = (p["b"] - p["a"]) * TICK
-        obs.append(stretch(p["k"], L, f"patch{i}", p.get("gold")))
-        gold = p.get("gold")
-        obs.append(kerb(f"kerb{i}", L, HEX("#D98A08") if gold else HEX("#3A2428"), HEX("#FFF0A8") if gold else {1: HEX("#8FE6FF"), 2: HEX("#B9A79C"), 3: HEX("#D8B078")}[p["k"]]))
-    K.export(os.path.join(out, "lava.glb"), obs)
+    out, course = sys.argv[1], json.load(open(sys.argv[2]))
+    SPANS = {"mid": (900, 1400), "start": (-60, 460), "last": (3130, 3400)}
+    keep_len = K.LEN
+    for name, (lo, hi) in SPANS.items():
+        c = dealt(course, lo, hi)
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        K.LEN = keep_len
+        obs = [floor(), wall("wallA", 13, 0.42, 0.075), wall("wallB", 14, 0.42, 0.075), wall("roof", 17, 0.50, 0.050), boulders("bank", 3, 0.42), boulders("crown", 9, 0.95), K.cluster(5, 7, 0.75), K.cluster(6, 5, 0.95), K.cluster(7, 8, 0.6)]
+        done = set()
+        for h in c["haz"]:
+            n = max(2, round((h["b"] - h["a"]) * TICK / 0.56))
+            if not h["k"] and n not in done:
+                done.add(n)
+                obs += spikes(n, f"spikes{n}")
+        for i, p in enumerate(c["patches"]):
+            L, g_ = (p["b"] - p["a"]) * TICK, p["gold"]
+            obs.append(stretch(p["k"], L, f"patch{i}", g_))
+            obs.append(kerb(f"kerb{i}", L, HEX("#D98A08") if g_ else HEX("#3A2428"), HEX("#FFF0A8") if g_ else {1: HEX("#8FE6FF"), 2: HEX("#B9A79C"), 3: HEX("#D8B078")}[p["k"]]))
+        K.export(os.path.join(out, f"cave-{name}.glb"), obs)
+        json.dump(c, open(os.path.join(out, f"cave-{name}.json"), "w"))

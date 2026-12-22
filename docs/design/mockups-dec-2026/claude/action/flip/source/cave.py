@@ -431,18 +431,21 @@ if __name__ == "__main__":
         export(os.path.join(out, "cave.glb"), obs)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "cave.blend"))
     else:
-        import captain
+        import hero
         import poses
-        import props
 
         for name in what.split(":")[1].split(","):
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            parts, _ = captain.build(props.with_props(getattr(poses, name)), 1.3)
+            parts, _ = hero.build(getattr(poses, name), 1.35)
+            parts = {k: v for k, v in parts.items() if not k.startswith(("seam", "slot"))}
             obs = []
-            for n, (v, f) in parts.items():
+            for n, part in parts.items():
+                v, f = part
                 me = bpy.data.meshes.new(n)
                 me.from_pydata(v.tolist(), [], f.tolist())
                 me.shade_smooth()
+                if getattr(part, "n", None) is not None:
+                    me.normals_split_custom_set_from_vertices(part.n.tolist())
                 ob = bpy.data.objects.new(n, me)
                 bpy.context.collection.objects.link(ob)
                 obs.append(ob)
