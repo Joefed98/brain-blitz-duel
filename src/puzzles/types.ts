@@ -47,6 +47,8 @@ export interface PuzzleStageProps {
    * so a room update mid-round cannot reset them.
    */
   stateKey?: string;
+  /** This is a Practice round (a game may offer aids there that no other mode has). */
+  practice?: boolean;
   /** Server-synced timestamp the puzzle phase started on both phones. */
   phaseStartedAt: number;
   /** Read the same clock as phaseStartedAt between renders. Local for practice and recorded demos. */

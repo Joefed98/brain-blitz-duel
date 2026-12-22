@@ -28,6 +28,7 @@ import { CARDS_DEMO_GAMES, CARDS_DEMOS_FILE, exampleDeal, type CardsDemo } from 
 import { setDealPin } from "../src/lib/duel/dealEra";
 // Keep the stored Normal Free Cell run on its recorded revision, after checking current deals.
 setDealPin("freecellPreTable", true);
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 setDealPin("mahjongPreOvercharge", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);

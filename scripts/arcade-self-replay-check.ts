@@ -198,10 +198,11 @@ import { BEAT_REV_FLOOR, BEAT_REV_STD } from "@/lib/arcade/beat";
 import { encodePinballRun, replayPinballRun } from "@/lib/duel/pinball";
 import { minesCheckpoint, minesweeperGameFor, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_STD } from "@/lib/arcade/minesweeper"; // Changed with Joe's approval, 22 Nov 2026
 import { encodeMinesweeperRun, replayMinesweeperRun } from "@/lib/duel/minesweeper";
-import { mahjongCheckpoint, mahjongGameFor, MAHJONG_REV_STD, MAHJONG_REV_UNDO } from "@/lib/arcade/mahjong";
+import { mahjongBridgeGame, mahjongCheckpoint, mahjongGameFor, MAHJONG_REV_STD, MAHJONG_REV_UNDO } from "@/lib/arcade/mahjong";
 import { encodeMahjongRun, replayMahjongRun } from "@/lib/duel/mahjong";
-import { fcCheckpoint, freecellGame, freecellGameFor } from "@/lib/arcade/cards/freecell";
-import { tpCheckpoint, tripeaksGame, tripeaksGameFor } from "@/lib/arcade/cards/tripeaks";
+import { MAHJONG_BRIDGE_DEALS } from "../src/lib/duel/mahjongBridgeDeals.server";
+import { fcCheckpoint, freecellGame, freecellGameFor, freecellV8Game } from "@/lib/arcade/cards/freecell";
+import { summitParkGame, tpCheckpoint, tripeaksGame, tripeaksGameFor } from "@/lib/arcade/cards/tripeaks";
 import { psCheckpoint, pokerSquaresGame, pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
 import { fhCheckpoint, fiveHandsGame, fiveHandsGameFor } from "@/lib/arcade/cards/fiveHands";
 import { pyCheckpoint, pyramidGame, pyramidGameFor } from "@/lib/arcade/cards/pyramid";
@@ -299,6 +300,8 @@ import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
 import { rummyCheckpoint, rummyGameAt } from "@/lib/arcade/cards/rummy";
+import { fiveHandsDraftGame } from "../src/lib/arcade/cards/fiveHandsDraft";
+import { FH_DRAFT_DECKS } from "../src/lib/duel/fiveHandsDraftDecks.server";
 import { encodeRummyRunAt, replayRummyRun } from "@/lib/duel/rummy";
 import { landingCheckpoint, landingGameFor, LANDING_LEVELS, LL_CHECKPOINT_INTERVAL, type LandingArrival, type LandingLevel } from "@/lib/arcade/landing";
 import { dealLanding } from "@/lib/arcade/landingDeal";
@@ -1618,6 +1621,16 @@ const GAMES: Game[] = [
   { key: "landing/v2", game: landingGameFor("normal", [], 2), gameFor: (seed: number) => landingGameFor(llSelf(seed, 2).level, llSelf(seed, 2).arrivals, 2), checkpoint: landingCheckpoint, mode: "events", rate: 200, interval: LL_CHECKPOINT_INTERVAL, encode: encodeLandingRun, replay: (seed: number, raw: string) => replayLandingRun({ type: "landing", landingRev: 2, ...llSelf(seed, 2), seed }, raw), seedFor: (n: number) => 1 + (n % 8) },
   // Minefield on the accuracy score (minesRev 8 Easy, 9 Normal, 10 Hard, 11 Expert; 22 Dec 2026), appended so every earlier entry keeps its stream.
   ...[8, 9, 10, 11].map((rev) => ({ key: `minesweeper/accuracy-${rev}`, game: minesweeperGameFor(rev), checkpoint: minesCheckpoint, mode: "events" as const, rate: 60, encode: encodeMinesweeperRun, replay: (seed: number, raw: string) => replayMinesweeperRun(seed, raw, rev) })),
+  // Rummy Rush rummyRev 2 (22 Dec 2026: the deal's turn par): each level on its own deals, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `rummy/par-${level}`, game: rummyGameAt(level, 2), checkpoint: rummyCheckpoint, mode: "events" as const, rate: 90, encode: encodeRummyRunAt(level, 2), replay: (seed: number, raw: string) => replayRummyRun(seed, raw, 2, level), seedFor: (n: number) => n % 200 })),
+  // Five Hands fiveHandsRev 5 (22 Dec 2026: the draft): each level on its own decks, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `fivehands/draft-${level}`, game: fiveHandsDraftGame(level), checkpoint: fhCheckpoint, mode: "events" as const, rate: 90, encode: encodeFiveHandsRun, replay: (seed: number, raw: string) => replayFiveHandsRun(seed, raw, 5, level), seedFor: (n: number) => FH_DRAFT_DECKS[level][n % FH_DRAFT_DECKS[level].length]! })),
+  // Free Cell freecellRev 8 (22 Dec 2026: one set of costs, cards home 130), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/costs-${level}`, game: freecellV8Game(level), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 8, level) })),
+  // Summit tripeaksRev 8 (22 Dec 2026: the park, no speed or Overcharge), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `tripeaks/park-${level}`, game: summitParkGame(level), checkpoint: tpCheckpoint, mode: "events" as const, rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 8, level) })),
+  // Mahjong Solitaire mahjongRev 6 (22 Dec 2026: keystones and bridges, no Shuffle or Overcharge), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `mahjong/bridges-${level}`, game: mahjongBridgeGame(level), checkpoint: mahjongCheckpoint, mode: "events" as const, rate: 120, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 6, level), seedFor: (n: number) => MAHJONG_BRIDGE_DEALS[level][n % MAHJONG_BRIDGE_DEALS[level].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

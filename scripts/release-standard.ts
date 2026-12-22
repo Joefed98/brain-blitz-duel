@@ -28,11 +28,12 @@ import { Human, HUMAN_LIMITS } from "./arcade-skill-bands/human";
 import { wavStdScore, WAV_RETRO_STD } from "../src/lib/arcade/wavefront";
 import { burstStdParts } from "../src/lib/arcade/burst";
 import {
-  MAHJONG_TURTLE_SPEC,
-  mahjongBuild,
+  MAHJONG_BRIDGE_SPEC,
+  mahjongBridgeBuild,
   mahjongStdParts,
   MAHJONG_INPUT_TAP,
 } from "../src/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_DEALS } from "../src/lib/duel/mahjongBridgeDeals.server";
 import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
 import { skylineProofRun } from "./skyline-ladder-deal";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
@@ -52,7 +53,7 @@ const revisions = {
   flip: 15,
   hover: 14,
   inkbridge: 18,
-  mahjong: 5,
+  mahjong: 6,
   ricochet: 8,
   swing: 20,
   wavefront: 18,
@@ -62,7 +63,7 @@ const specs = {
   blockfall: BF_CHAIN_SPEC,
   cross: CROSS_FAST_STD,
   inkbridge: INK_V18_STD,
-  mahjong: MAHJONG_TURTLE_SPEC,
+  mahjong: MAHJONG_BRIDGE_SPEC,
   ricochet: MOON_GESTURE_STD_SPEC,
   wavefront: WAV_RETRO_STD,
 };
@@ -112,11 +113,11 @@ type Log = { seed: number; raw: string };
 function proofs(id: Id): Log[] {
   if (id === "mahjong")
     return Array.from({ length: 40 }, (_, i) => {
-      const seed = roomSeed(i);
+      const seed = MAHJONG_BRIDGE_DEALS.normal[i]!;
       return route(
         id,
         seed,
-        mahjongBuild(seed, undefined, 5)
+        mahjongBridgeBuild(seed, "normal")
           .order.flat()
           .map((a, i) => ({
             t: i + 1,
@@ -205,7 +206,7 @@ const expected = {
   flip: { core: 100, sweets: 60, doubles: 20, flow: 20 },
   hover: { core: 120, chains: 30, gold: 20, tight: 20, centre: 10 },
   inkbridge: { core: 120, par: 30, tricks: 20, clovers: 10, speed: 20 },
-  mahjong: { core: 150, clean: 20, speed: 30 },
+  mahjong: { core: 160, speed: 40 },
   ricochet: { core: 125, flow: 30, rides: 30, scrolls: 15 },
   swing: { core: 110, par: 40, gates: 10, streak: 40 },
   wavefront: { core: 130, boss: 20, speed: 10, saucers: 30, weak: 10 },
@@ -246,8 +247,8 @@ export function currentEntry(old: StdEntry): StdEntry {
             seed: 0,
             raw:
               id === "freecell"
-                ? freecellFlawless(0, 20, 7).raw
-                : tripeaksFlawless(0, 15, 7).raw,
+                ? freecellFlawless(0, 20, 8).raw
+                : tripeaksFlawless(0, 15, 8).raw,
           };
         if (id === "skyline" || id === "bubble") {
           const replay = GAME_BY_TYPE.get(id)!.replay(
@@ -310,7 +311,7 @@ export function currentEntry(old: StdEntry): StdEntry {
       flip: 14,
       hover: 13,
       inkbridge: 17,
-      mahjong: 4,
+      mahjong: 5,
       ricochet: 7,
       swing: 19,
       wavefront: 17,
@@ -388,14 +389,14 @@ const partial = {
   flip: [1800, 145],
   hover: [1729, 117],
   inkbridge: [833, 76],
-  mahjong: [36, 85],
+  mahjong: [36, 80],
   ricochet: [1800, 174],
   swing: [2348, 125],
   wavefront: [2280, 112],
   bubble: [780, 131],
   skyline: [720, 144],
-  tripeaks: [345, 73],
-  freecell: [230, 42],
+  tripeaks: [345, 107],
+  freecell: [230, 39],
 } as const;
 function probe(
   id: keyof typeof partial,

@@ -14,15 +14,16 @@ import { replayFiveHandsRun, replayFreecellRun, replayPyramidRun, replayTripeaks
 import { replayMahjongRun } from "@/lib/duel/mahjong";
 import type { PuzzleData } from "@/lib/duel/types";
 import { drawFreecell, fcColStep, FC_BTN_ROW_Y, FC_COL_H, FC_COL_Y, FC_WORLD_W } from "@/lib/arcade/cards/freecell.renderer";
-import { fcCardsOf } from "@/lib/arcade/cards/freecell";
+import { FC_REV_COSTS, fcCardsOf } from "@/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "@/lib/levels/levels";
+import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
 import { drawTripeaks, TP_PILE_H, TP_PILE_Y, TP_WORLD_W } from "@/lib/arcade/cards/tripeaks.renderer";
 import { drawPyramid, PY_PILE_H, PY_PILE_Y, PY_WORLD_W } from "@/lib/arcade/cards/pyramid.renderer";
 import { pyCardsOf, pyPairsFullOf } from "@/lib/arcade/cards/pyramid";
 import { drawFiveHands, FH_DISCARD_H, FH_DISCARD_Y, FH_WORLD_W, fhPointsShown } from "@/lib/arcade/cards/fiveHands.renderer";
 import { fhLevelRulesOf, fhMultText, fhPickedHand, fhTotals } from "@/lib/arcade/cards/fiveHands";
 import { drawMahjong } from "@/lib/arcade/mahjong.renderer";
-import { MAHJONG_HUD_H, MAHJONG_PAIRS, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "@/lib/arcade/mahjong";
+import { mahjongBridgesLeft, MAHJONG_HUD_H, MAHJONG_PAIRS, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "@/lib/arcade/mahjong";
 
 /** The games this picture serves. */
 export const CARDS_REVEAL_TYPES: ReadonlySet<string> = new Set(["freecell", "mahjong", "tripeaks", "fivehands", "pyramid"]);
@@ -100,7 +101,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         facts: [
           { label: "Home", value: `${r.home}/${all}`, best: r.finished },
           { label: "Moves", value: `${r.moves} (par ${r.par})`, best: r.finished && r.moves <= r.par },
-          r.finished ? { label: "Time", value: secs(r.finishSeconds) } : { label: "Sorted", value: `${r.sorted}` },
+          r.finished ? { label: "Time", value: secs(r.finishSeconds) } : puzzle.freecellRev === FC_REV_COSTS ? { label: "Left", value: `${all - r.home}` } : { label: "Sorted", value: `${r.sorted}` },
         ],
         marks: { label: "Cards home", filled: r.home, of: all },
       };
@@ -117,7 +118,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
           : (ctx) => drawTripeaks(ctx, s, { width: TP_WORLD_W, height: 772 }),
         facts: [
           { label: "Cleared", value: `${r.cleared}/28`, best: r.finished },
-          { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
+          puzzle.tripeaksRev === TP_REV_PARK ? { label: "Park", value: ["Not used", "Played", "Still parked"][r.parked ?? 0]! } : { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
           (puzzle.tripeaksRev ?? 1) >= 2 ? { label: "Stock", value: `${r.stockTurns} (par ${r.stockPar})`, best: r.finished && r.stockTurns <= r.stockPar } : { label: "Time", value: r.finished ? secs(r.finishSeconds) : "–" },
         ],
         marks: { label: `Best run ${r.bestRun}`, filled: Math.min(10, r.bestRun), of: 10 },
@@ -157,7 +158,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
           { label: "Rows", value: `${rows.total}` },
           v3 ? { label: "Column", value: picked.column >= 0 ? `+${picked.points}` : "not picked" } : { label: "Points", value: `${rows.total}` },
         ],
-        sum: v3 ? `(${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""}) × ${fhMultText(s)}${(s.hints ?? 0) && fhLevelRulesOf(s)?.hintCost ? ` − ${(s.hints ?? 0) * fhLevelRulesOf(s)!.hintCost}` : ""} = ${fhPointsShown(s)}` : undefined,
+        sum: s.rev === 5 ? `${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""} = ${rows.total + picked.points}${rows.total + picked.points > 200 ? ", capped at 200" : ""}` : v3 ? `(${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""}) × ${fhMultText(s)}${(s.hints ?? 0) && fhLevelRulesOf(s)?.hintCost ? ` − ${(s.hints ?? 0) * fhLevelRulesOf(s)!.hintCost}` : ""} = ${fhPointsShown(s)}` : undefined,
         sumTo: v3 ? fhPointsShown(s) : undefined,
       };
     }
@@ -170,7 +171,9 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         draw: (ctx) => drawMahjong(ctx, r.state, { width: MAHJONG_WORLD_W, height: MAHJONG_WORLD_H }),
         facts: [
           { label: "Pairs", value: `${r.pairs}/${r.state.face.length / 2}`, best: r.cleared },
-          { label: "Shuffles", value: `${r.shuffles}`, best: r.cleared && r.shuffles === 0 },
+          r.state.bridges
+            ? { label: "Bridges", value: `${r.state.bridges.length - mahjongBridgesLeft(r.state)}/${r.state.bridges.length}`, best: mahjongBridgesLeft(r.state) === 0 }
+            : { label: "Shuffles", value: `${r.shuffles}`, best: r.cleared && r.shuffles === 0 },
           r.cleared ? { label: "Time", value: secs(r.clearedSeconds) } : { label: "Tiles left", value: `${r.state.face.length - r.pairs * 2}` },
         ],
         marks: { label: "Pairs taken", filled: r.pairs, of: r.state.face.length / 2 },

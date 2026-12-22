@@ -9,7 +9,7 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   balltrack: { easy: 60000, normal: 60000, hard: 60000, expert: 60000 },
   bomb: { normal: 75000 },
   bullseye: { easy: 63000, normal: 63000, hard: 63000, expert: 63000 },
-  fivehands: { easy: 93000, hard: 45000, expert: 33000 },
+  fivehands: { easy: 123000, hard: 78000, expert: 63000 },
   flood: { expert: 75000 },
   mahjong: { expert: 113000 },
   minesweeper: { expert: 108000 },

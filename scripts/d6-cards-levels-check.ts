@@ -27,12 +27,15 @@ import { FC_DEALS_EXPERT_V6, FC_DEALS_HARD_V6 } from "../src/lib/arcade/cards/fr
 import * as TP from "../src/lib/arcade/cards/tripeaks";
 import { TP_STOCK_PARS } from "../src/lib/arcade/cards/tripeaksStockPar.data";
 import * as FH from "../src/lib/arcade/cards/fiveHands";
+import { FH_DRAFT_SECONDS } from "../src/lib/arcade/cards/fiveHandsDraft";
 import { encodeFiveHandsRun, encodeFreecellRun, encodeTripeaksRun } from "../src/lib/duel/cards";
 import { FH_LEVEL_DECKS } from "../src/lib/duel/fiveHandsLevelDecks.server";
 import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): D6's level proofs are for mahjongRev 3, tripeaksRev 4 and pyramidRev 4, so their Overcharge eras are pinned (each new
 // stamp plays the one before it exactly at every level with one Overcharge window; overcharge-o4-check proves it).
 import { setDealPin } from "../src/lib/duel/dealEra";
+// 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 setDealPin("mahjongPreOvercharge", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);
@@ -116,11 +119,11 @@ console.log("1. The rules: the lever and figures, the registry, no hints on Hard
     }
     // The registry mirrors the sims.
     const fhS = reg.fivehands!.levels[l]!.settings;
-    check(fhS.fullAt === FH.FH_LEVEL_RULES_V4[l].full && fhS.seconds === FH.FH_LEVEL_RULES_V4[l].seconds, `fivehands ${l}: the registry's figure and clock match the sim`);
+    check(fhS.guide === (l === "easy" ? "marked squares" : "none") && fhS.seconds === FH_DRAFT_SECONDS[l], `fivehands ${l}: the registry's guidance and clock match the sim`);
     const fcS = reg.freecell!.levels[l]!.settings;
     check(fcS.cells === FC.FC_LEVEL_RULES_V6[l].cells && fcS.cards === 4 * FC.FC_LEVEL_RULES_V6[l].topRank && fcS.speedFullS === FC.FC_LEVEL_RULES_V6[l].speedFullS, `freecell ${l}: the registry's cells, cards and speed match the sim`);
     const tpS = reg.tripeaks!.levels[l]!.settings;
-    check(tpS.seconds === TP.TP_LEVEL_RULES_V4[l].seconds && tpS.stockTurns === TP.TP_LEVEL_RULES_V4[l].stockTurns && tpS.speedFullS === TP.TP_LEVEL_RULES_V4[l].speedFullS && tpS.glow === TP.TP_LEVEL_RULES_V4[l].glow, `tripeaks ${l}: the registry's clock, stock, speed and glow match the sim`);
+    check(tpS.seconds === TP.TP_LEVEL_RULES_V4[l].seconds && tpS.stockTurns === TP.TP_LEVEL_RULES_V4[l].stockTurns && tpS.speedFullS === undefined && tpS.glow === TP.TP_LEVEL_RULES_V4[l].glow, `tripeaks ${l}: the registry's clock, stock and glow match the sim`);
   }
 }
 
@@ -253,7 +256,8 @@ console.log("5. Mahjong mahjongRev 3: tiles in the stack, the layouts on the sam
     // The world fills a 375 px phone's width (the play screen, edge to edge): a tile's width there.
     check((minW * 375) / MJ.MAHJONG_WORLD_W >= 36, `mahjong ${l}: tiles at least 36 px wide on a 375 px phone (${((minW * 375) / MJ.MAHJONG_WORLD_W).toFixed(1)} px)`);
     const reg2 = reg.mahjong!.levels[l]!.settings;
-    check(reg2.tiles === lay.tiles && reg2.quads === r.quads && reg2.shuffleCost === r.shuffleCost && reg2.speedFullS === r.speedFullS, `mahjong ${l}: the registry mirrors the sim`);
+    const now = MJ.MAHJONG_BRIDGE_RULES[l];
+    check(reg2.tiles === now.layout.tiles && reg2.quads === now.quads && reg2.bridges === now.bridges.length && reg2.speedFullS === now.speedFullS && reg2.seconds === now.seconds, `mahjong ${l}: the registry mirrors the sim`);
     check((r.hintLimit === 0) === (l !== "easy") && MJ.mahjongLevelGame(l, MJ.MAHJONG_REV_LEVELS).init(5).face.length === lay.tiles, `mahjong ${l}: ${l === "easy" ? "free hints" : "no hints"}, the board dealt on its layout`);
     if (l !== "easy") check(run(MJ.mahjongLevelGame(l, MJ.MAHJONG_REV_LEVELS), 5, [mv(MJ.MAHJONG_INPUT_BUTTON, MJ.MAHJONG_BUTTON_HINT)]).hints === 0, `mahjong ${l}: a hint input counts nothing`);
     for (let n = 0; n < 6; n++) {

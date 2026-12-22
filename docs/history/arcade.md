@@ -1451,3 +1451,29 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## Cards & Board gameplay build (22 Dec 2026, from `docs/gameplay/`)
+
+- **Rummy Rush `rummyRev` 2**: Combined cards 140 (20 each) and Turn par 60 (out only, 5 less a turn over); no speed or
+  going-out part. Either pile and the groups shown at every level, no draw recommended, Easy alone opening with a triple.
+  Its own 200 deals a level, par set by careful play that never sees the stock (`scripts/rummy-panel.ts`). Pin
+  `rummyPrePar` deals rummyRev 1 for its older checks. Check: rummy-par-check. Page: `docs/arcade-standard/rummy.md`.
+- **Five Hands `fiveHandsRev` 5**: the draft. One of two cards a turn into any empty square of a grid with five cards on its
+  diagonal, the next pair shown, the discards kept; complete rows plus one column, capped at 200, no multiplier, one hands
+  table at every level, 120/90/75/60 s. 200 proved decks a level (`scripts/fivehands-draft-decks.ts`), sorted by what
+  careful play makes of them; every one reaches 200, so the standard's named exception now covers the older stamps only.
+  Practice's reveal offers "Same deal again", graded and never counted (`practiceSameDeal.ts`). The archived intro demo
+  (fiveHandsRev 4) no longer shows: the intro has its still until one is recorded. Pin `fivehandsPreDraft`. Check:
+  fivehands-draft-check. Page: `docs/arcade-standard/fivehands.md`.
+- **Free Cell `freecellRev` 8**: one set of costs at every level (a move, a group, an Undo and a Reset are one move each, no
+  limits; moves home by themselves and refused taps free). Cards home 130, Efficiency 50 (full through par, 0 at 1.5 × par)
+  and Speed 20, the last two for a finish only. Hints are drawn in Practice alone and are no longer an input; a press on a run
+  previews the free cells it needs. Same deals as rev 7. Pin `freecellPreCosts`. Check: freecell-costs-check. Page:
+  `docs/arcade-standard/freecell.md`.
+- **Summit `tripeaksRev` 8**: one card a game can be parked and played back; covered cards and the next stock card can be read.
+  Cards 140, Longest run 30, Stock par 30 (a clear only, 3 off a draw over); no speed, Overcharge, undo or hints. Each level has
+  its own 200 deals, the par the proved fewest draws with a run of ten in the same line. Pin `tripeaksPrePark`. Check:
+  summit-park-check. Page: `docs/arcade-standard/tripeaks.md`.
+- **Mahjong Solitaire `mahjongRev` 6**: bridges hold down two or three tiles each until their keystone pair is taken; holding the
+  second tile of a pair previews what it would free. Pairs 160, Speed 40; no Shuffle, no Overcharge, hints on Easy alone, Undo and
+  Reset free. Each level has its own 200 deals. Pin `mahjongPreBridges`. Check: `mahjong-bridges-check`.

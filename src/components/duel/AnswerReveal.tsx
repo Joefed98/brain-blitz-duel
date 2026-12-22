@@ -133,6 +133,8 @@ interface AnswerRevealProps {
    * the reveal then has no countdown. Rooms leave these out and keep their timed reveal.
    */
   onPlayAgain?: () => void;
+  /** Practice: the deal just played once more, where the game offers it (practiceSameDeal.ts). */
+  onSameDeal?: (() => void) | undefined;
   onBack?: () => void;
   /**
    * Practice only (P2, 22 Nov 2026): play this game at another level (the step-up card's "Play Hard"). With it, a run
@@ -160,6 +162,15 @@ function SolutionLocked({ text }: { text: string }) {
       <Icon name="lock" size={18} className="-m-px" />
       <span className="min-w-0">{text}</span>
     </p>
+  );
+}
+
+/** Practice's "Same deal again" (practiceSameDeal.ts), its own row over the actions: the run is graded and counts for nothing. */
+function SameDealRow({ onSameDeal }: { onSameDeal: () => void }) {
+  return (
+    <Button variant="secondary" size={44} block onClick={onSameDeal} data-same-deal="">
+      Same deal again (doesn’t count)
+    </Button>
   );
 }
 
@@ -936,6 +947,7 @@ function LiveAnswerReveal({
   now,
   revealMs,
   solutionLock = null,
+  onSameDeal,
   onPlayAgain,
   onBack,
   onPlayLevel,
@@ -1394,6 +1406,7 @@ function LiveAnswerReveal({
       />
       )}
       {practiceActions ? <PracticeJoules /> : null}
+      {practiceActions && onSameDeal ? <SameDealRow onSameDeal={onSameDeal} /> : null}
       {practiceActions && stepUp ? (
         <StepUpCard type={puzzle.type} level={puzzleLevel(puzzle)} next={stepUp} onNext={() => onPlayLevel?.(stepUp)} onPlayAgain={onPlayAgain} onBack={onBack} challenge={challenge} />
       ) : practiceActions ? (

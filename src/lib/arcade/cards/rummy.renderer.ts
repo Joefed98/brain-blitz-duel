@@ -38,6 +38,8 @@ import {
   rummyIsOut,
   rummyMeldedForScore,
   rummyStateLevel,
+  RUMMY_REV_PAR,
+  rummyScore,
   rummyStdParts,
   type RummyState,
 } from "./rummy";
@@ -323,6 +325,11 @@ export function rummyOuts(hand: readonly number[]): number[] {
   return outs;
 }
 
+/** rummyRev 1's Easy and Normal name the cards that would go out; rummyRev 2 never recommends a draw. */
+export function rummyTellsOuts(state: RummyState): boolean {
+  return state.rev < RUMMY_REV_PAR && rummyStateLevel(state).showMelds;
+}
+
 /** The prompt pill's words and tone. */
 export function rummyPrompt(state: RummyState): { text: string; tone: "plain" | "gold" | "red" } {
   if (state.ended === RUMMY_OUT) return { text: "", tone: "gold" };
@@ -333,7 +340,7 @@ export function rummyPrompt(state: RummyState): { text: string; tone: "plain" | 
   }
   if (state.drew < 0) {
     const level = rummyStateLevel(state);
-    if (level.showMelds) {
+    if (rummyTellsOuts(state)) {
       const outs = rummyOuts(state.hand);
       if (outs.length) {
         const names = outs.map(rummyCardName);
@@ -475,7 +482,7 @@ function drawRummyWorld(ctx: CanvasRenderingContext2D, state: RummyState, size: 
   const out = state.ended === RUMMY_OUT;
   const hand = shownHand(state);
   const melded = out ? RUMMY_HAND : Math.min(RUMMY_HAND, rummyArrange(state.drew < 0 || state.ended ? hand : state.rest).melded);
-  tableStats(ctx, W, [["TURN", String(state.turns + (live ? 1 : 0))], ["STOCK", String(state.stock.length - state.stockPos)], ["MELDED", `${melded}/${RUMMY_HAND}`]]);
+  tableStats(ctx, W, [["TURN", String(state.turns + (live ? 1 : 0))], ...(state.par !== undefined ? [["PAR", String(state.par)] as [string, string]] : []), ["STOCK", String(state.stock.length - state.stockPos)], ["MELDED", `${melded}/${RUMMY_HAND}`]]);
   const cards = new CardLayer(ctx, view?.motion ?? null);
   const pressed = view?.pressed ?? null;
 
@@ -495,7 +502,7 @@ function drawRummyWorld(ctx: CanvasRenderingContext2D, state: RummyState, size: 
   const under = state.pile[state.pile.length - 2];
   if (under !== undefined) cards.card(under, under, g.discardX, g.pileY, pw, ph, {}, true);
   if (top !== undefined) {
-    const one = live && state.drew < 0 && rummyStateLevel(state).showMelds && rummyOuts(state.hand).includes(top);
+    const one = live && state.drew < 0 && rummyTellsOuts(state) && rummyOuts(state.hand).includes(top);
     const glow = live && state.drew < 0 && rummyCanDraw(state, RUMMY_FROM_DISCARD) ? (samePress(pressed, { kind: "discard" }) ? 1 : one ? 0.9 : 0) : 0;
     cards.card(top, top, g.discardX, g.pileY, pw, ph, { glow, lift: 0.4 });
   } else tableSlot(ctx, g.discardX, g.pileY, pw, ph, -1, "EMPTY");
@@ -570,7 +577,7 @@ function drawRummyFinish(ctx: CanvasRenderingContext2D, state: RummyState, size:
   const age = finishPlaqueAge(ctx, state.finishTick || state.tick, "rummy") - (out ? RUMMY_OUT_SCENE_MS : RUMMY_BUZZER_SCENE_MS);
   if (age < 0) return;
   const parts = rummyStdParts(state) ?? [];
-  const score = rummyGameAt(rummyStateLevel(state).name).score(state);
+  const score = rummyScore(state);
   const table = rummyTableLayout(state, rummyViewH(size));
   const line = table.melds.length
     ? table.melds.map((m) => (rummyIsSet(m.cards) ? `set of ${RANK_WORD[rankOf(m.cards[0]!)]!.toLowerCase()}` : `run ${m.tag.slice(6).toLowerCase()}`)).join(" · ")
@@ -581,7 +588,9 @@ function drawRummyFinish(ctx: CanvasRenderingContext2D, state: RummyState, size:
   const rows: [string, string][] = out
     ? parts.map((p) =>
         p.key === "core"
-          ? ["Melded", `${melded} of ${RUMMY_HAND} · ${p.points}`]
+          ? [p.label, `${melded} of ${RUMMY_HAND} · ${p.points}`]
+          : p.key === "par"
+            ? [`Par ${state.par} · ${state.turns} turn${state.turns === 1 ? "" : "s"}`, String(p.points)]
           : p.key === "quick"
             ? [`Quick out · ${state.turns} turns`, String(p.points)]
             : p.key === "speed"
@@ -589,8 +598,8 @@ function drawRummyFinish(ctx: CanvasRenderingContext2D, state: RummyState, size:
               : [p.label, String(p.points)],
       )
     : [
-        ["Melded", `${melded} of ${RUMMY_HAND} · ${parts[0]?.points ?? Math.floor((RUMMY_CORE_MAX * melded) / RUMMY_HAND)}`],
-        ["Went out", "0"],
+        [parts[0]?.label ?? "Melded", `${melded} of ${RUMMY_HAND} · ${parts[0]?.points ?? Math.floor((RUMMY_CORE_MAX * melded) / RUMMY_HAND)}`],
+        [state.rev >= RUMMY_REV_PAR ? "Turn par" : "Went out", "0"],
         ["Left in hand", `${left.map(rummyCardName).join(" ")} · ${left.reduce((s, c) => s + rummyCardPoints(c), 0)} pts`],
       ];
   paintBanked(ctx, size.width, size.height, age, reducedMotion(), out ? lineCap : `${state.ended === RUMMY_STOCK_OUT ? "Stock empty" : "The buzzer"} · ${RUMMY_HAND - melded === 1 ? "one card" : `${RUMMY_HAND - melded} cards`} short`, rows, score);
@@ -669,8 +678,8 @@ function paintBanked(ctx: CanvasRenderingContext2D, w: number, h: number, ms: nu
   ctx.restore();
 }
 
-export function rummyArtGame(level?: string | null, view?: RummyView): ArcadeGame<RummyState, ArcadeInputEvent | null> {
-  return { ...rummyGameAt(level), draw: (ctx, state, size) => drawRummy(ctx, state, size, view) };
+export function rummyArtGame(level?: string | null, view?: RummyView, rev?: number | null): ArcadeGame<RummyState, ArcadeInputEvent | null> {
+  return { ...rummyGameAt(level, rev), draw: (ctx, state, size) => drawRummy(ctx, state, size, view) };
 }
 
 export { RUMMY_FROM_DISCARD, RUMMY_FROM_STOCK };

@@ -1,5 +1,5 @@
 /**
- * Rummy Rush's stage, run picture and intro example (Dec 2026, rummyRev 1), on the signed Cards & Board table
+ * Rummy Rush's stage, run picture and intro example (Dec 2026; rummyRev 2 since 22 Dec 2026), on the signed Cards & Board table
  * (docs/mockups/rummyrush-gallery/). The stage is the shared ArcadeCanvasStage: a tap on the stock or the discard pile
  * draws, a tap on a hand card discards it. The phone records the move log on the sim tick it applied; the server
  * replays it on the stored seed and level and keeps its own score. The run picture replays the same log for display
@@ -16,9 +16,9 @@ import {
   RUMMY_INPUT_DRAW,
   rummyCheckpoint,
   rummyGameAt,
-  rummyScoreLines,
   RUMMY_OUT,
-  RUMMY_REV,
+  RUMMY_REV_PAR,
+  RUMMY_STD_SPEC_V2,
   rummyArrange,
   rummyCardPoints,
   type RummyState,
@@ -38,13 +38,13 @@ import {
   rummyNewView,
   type RummyHit,
 } from "@/lib/arcade/cards/rummy.renderer";
-import { rummyLevelOf } from "@/lib/arcade/cards/rummyLevels";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { CARD_FACE_ASPECT } from "@/lib/arcade/cards/cardFace.renderer";
 import { drawRealCard, drawTableFelt, preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
 import { roundRect } from "@/lib/arcade/cards/cards.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { canvasRatio } from "@/lib/battery";
+import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { rummySounds } from "@/lib/fx/cardSounds";
 import { encodeRummyRunAt, replayRummyRun, rummyDealOfPuzzle, rummyTimeLimitMs, type RummyTurn } from "@/lib/duel/rummy";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
@@ -76,10 +76,11 @@ function sameHit(a: RummyHit, b: RummyHit): boolean {
 function RummyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const deal = rummyDealOfPuzzle(puzzle);
   const level = deal?.level ?? null;
+  const rev = deal?.rummyRev ?? null;
   const view = useMemo(() => rummyNewView(), []);
   const latest = useRef<RummyState | null>(null);
   const game = useMemo(() => {
-    const art = rummyArtGame(level, view);
+    const art = rummyArtGame(level, view, rev);
     return {
       ...art,
       draw: (ctx: CanvasRenderingContext2D, state: RummyState, size: { width: number; height: number }) => {
@@ -89,8 +90,8 @@ function RummyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
         art.draw(ctx, state, size);
       },
     };
-  }, [level, view]);
-  const encodeRun = useMemo(() => encodeRummyRunAt(level), [level]);
+  }, [level, view, rev]);
+  const encodeRun = useMemo(() => encodeRummyRunAt(level, rev), [level, rev]);
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const state = latest.current;
@@ -161,7 +162,7 @@ function RummyIntroExample() {
     <CardStill
       width={RUMMY_WORLD_W}
       height={RUMMY_WORLD_H}
-      draw={(ctx, size) => drawRummy(ctx, rummyGameAt(null).init(0), size)}
+      draw={(ctx, size) => drawRummy(ctx, rummyGameAt(null, RUMMY_REV_PAR).init(0), size)}
       caption="Draw a card, discard a card; go out when all seven sit in sets and runs."
     />
   );
@@ -410,7 +411,7 @@ function RummyReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
 /** Everything a PuzzleDefinition needs but key, category ("arcade", group Cards & Board) and generate. */
 export const rummyPuzzleParts = {
   name: RUMMY_NAME,
-  timeLimitMs: rummyTimeLimitMs(null),
+  timeLimitMs: rummyTimeLimitMs(null, RUMMY_REV_PAR),
   revealMs: 6_000,
   /** Graded from the replayed run, so check() never passes a run on its own; the score is the server's. */
   check: () => false,
@@ -423,7 +424,7 @@ export const rummyPuzzleParts = {
       { action: "A set is three or four of a rank;", detail: "a run is three or more of a suit in order (Ace low)." },
       { action: "When all seven sit in melds,", detail: "you go out. Everyone draws the same cards." },
     ],
-    score: rummyScoreLines(rummyLevelOf(null)).join(" "),
+    score: stdHelp(RUMMY_STD_SPEC_V2),
   } satisfies PuzzleInstructions,
   IntroExample: RummyIntroExample,
   Stage: RummyStage,
@@ -437,7 +438,7 @@ export const rummyPuzzle: PuzzleDefinition = {
   ...rummyPuzzleParts,
   name: gameDisplayName("rummy"),
   // The intro example: generateRummy(0, null) written out (the first Normal bank deal).
-  generate: () => ({ type: "rummy", seed: 0, rummyRev: RUMMY_REV, timeLimitMs: rummyTimeLimitMs(null) }) satisfies RummyPuzzleData,
+  generate: () => ({ type: "rummy", seed: 0, rummyRev: RUMMY_REV_PAR, timeLimitMs: rummyTimeLimitMs(null, RUMMY_REV_PAR) }) satisfies RummyPuzzleData,
 };
 
 export { RummyStage, RummyReveal, RummyIntroExample, RummyRunPicture };

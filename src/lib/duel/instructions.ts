@@ -1546,7 +1546,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("minesweeper", `Each mine hit costs ${MINES_HIT_COST}.`),
     },
-    mahjong: {
+    // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): keystones and bridges, no Shuffle, no Overcharge; the rounds before keep their help.
+    mahjong: !(["mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
+      goal: "Release the bridges and clear every matching pair.",
+      how: [
+        { action: "Tap two matching tiles", detail: "to take them away." },
+        { action: "Only free tiles:", detail: "nothing on top, and open on the left or right. Tap a blocked tile to see what holds it." },
+        { action: "A bridge", detail: "holds down the tiles under it. Take the two keystones with its letter to lift it; one pair can lift more than one bridge." },
+        { action: "Hold the second tile", detail: "of a pair to see what taking it would free. Let go and nothing is taken; tap to take the pair." },
+        { action: "Undo and Reset", detail: "are free and as often as you like; the clock keeps running. There is no Shuffle, so go back if you get stuck." },
+        { action: "Keystones", detail: "carry the letters of the bridges they lift, and match only each other. Once a bridge is up, the tiles under it are ordinary tiles.", helpOnly: true },
+        { action: "Undo a keystone pair", detail: "and its bridges come back down. A pair counts while it is off the board, so taking it again earns nothing more.", helpOnly: true },
+        { action: "Free pairs", detail: "at the top counts the matching pairs you can take right now; at 0, undo and try another way.", helpOnly: true },
+        { action: "Every stack can be cleared.", detail: "At the buzzer you keep the points for the pairs you have taken away.", helpOnly: true },
+        { action: "Faces:", detail: "dots, bamboo and characters 1–9, the four winds and three dragons; a face matches only itself.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 56 tiles, one short bridge with its keystones open from the start, and free hints. Normal has 72 tiles and one bridge. Hard has 80 tiles and three bridges, the last one’s keystones under the other two. Expert has 88 tiles in 110 seconds and four bridges, each hiding a keystone of the next.", helpOnly: true },
+      ],
+      score: liveStdHelp("mahjong"),
+    } : {
       goal: "Clear the stack in matching pairs.",
       how: [
         { action: "Tap two matching tiles", detail: "to take them away." },
@@ -1753,23 +1770,40 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // Cards & Board (30 Oct 2026): born on the arcade scoring standard; the SCORE text comes from each game's spec.
     freecell: {
-      goal: "Get all 40 cards home, fast, in two minutes.",
+      goal: "Get all 40 cards home in few moves, in two minutes.",
       how: [
         { action: "Ace to 10", detail: "in each suit: 40 cards, eight columns of five.", normalOnly: true },
         { action: "Tap a card", detail: "to move it (and the run on it) to its best spot." },
         { action: "Drag a card", detail: "to put it on a particular pile.", helpOnly: true },
         { action: "Build down", detail: "in alternating colours; home piles build up by suit from the Ace." },
-        { action: "Undo and Reset", detail: "are the buttons under the columns: Undo takes back the last move (as often as you like), Reset deals the cards back out (it asks first). Each counts as a move; the clock runs on.", normalOnly: true },
+        { action: "Undo and Reset", detail: "are the buttons under the columns: Undo takes back the last move (as often as you like), Reset deals the cards back out (it asks first). Each costs one move and your earlier moves still count; the clock runs on." },
         { action: "Four free cells", detail: "each hold one card. Empty cells and columns let you move longer runs at once.", helpOnly: true, normalOnly: true },
-        { action: "Safe cards fly home by themselves:", detail: "aces and twos, and a card whose lower cards of the other colour are home. They are not counted as moves.", helpOnly: true },
+        { action: "Hold a run", detail: "to see how many free cells moving it needs. A run moved together is one move.", helpOnly: true },
+        { action: "Safe cards fly home by themselves:", detail: "aces and twos, and a card whose lower cards of the other colour are home. They are not counted as moves, and nor is a tap that moves nothing.", helpOnly: true },
+        { action: "Hints", detail: "are for Practice only: the Hint button there lights one good move.", helpOnly: true },
         { action: "Par", detail: "is the fewest moves our solver found for this deal.", helpOnly: true },
         { action: "One deal for everyone,", detail: "always solvable.", helpOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Easy deals 32 cards with 5 free cells and free hints; Normal 40 cards with 4 free cells; Hard 40 cards with 3 free cells and no hints; Expert 48 cards with 2 free cells, no hints and 3 undos.", helpOnly: true },
+        { action: "Levels:", detail: "Easy deals 32 cards with 5 free cells; Normal 40 cards with 4; Hard 40 cards with 3; Expert 48 cards with 2. Undo and Reset cost the same on every level.", helpOnly: true },
       ],
       score: liveStdHelp("freecell"),
     },
-    tripeaks: {
+    // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): the park, no Overcharge; the rounds before keep their help.
+    tripeaks: !dealPinned("tripeaksPrePark") && !dealPinned("tripeaksPreStock") && !dealPinned("tripeaksPreTable") && !dealPinned("tripeaksPreOvercharge") && tripeaksEaseDealt() ? {
+      goal: "Clear the three peaks in long runs, with few stock cards.",
+      how: [
+        { action: "Tap an uncovered card", detail: "one higher or lower than the discard. Change direction as you like; an Ace goes with a King and a Two." },
+        { action: "Tap the stock", detail: "when you are stuck: the next stock card is face up, so you can plan for it. Drawing it ends your run of cards." },
+        { action: "Park one card a game:", detail: "press Park a card, then tap any uncovered card (or drag it to the park). Your run carries on, no longer and no shorter." },
+        { action: "Play the parked card", detail: "one higher or lower than the discard, like any other. It counts as cleared only once you play it." },
+        { action: "Stock par", detail: "at the top is the fewest stock cards this deal can be cleared with. Clear it within par for the full bonus; each card over costs 3 points.", helpOnly: true },
+        { action: "Covered cards", detail: "are dimmed, but you can read them; a card opens when both cards over it are gone.", helpOnly: true },
+        { action: "No plays left", detail: "ends the run: no card to play, no stock and nothing to park.", helpOnly: true },
+        { action: "One deal for everyone,", detail: "always clearable at stock par with a run of ten.", helpOnly: true },
+        { action: "Levels:", detail: "Easy gives 90 seconds and 23 stock cards, Normal 60 seconds and 23, Hard 45 seconds and 18, Expert 32 seconds and 14. Playable cards glow on Easy and Normal. The higher the level, the fewer ways through.", helpOnly: true },
+      ],
+      score: liveStdHelp("tripeaks"),
+    } : {
       goal: "Clear the three peaks.",
       how: [
         { action: "Tap a glowing card", detail: "one higher or lower than the discard; Ace and King wrap.", normalOnly: true },
@@ -1800,7 +1834,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("pokersquares"),
     },
-    fivehands: {
+    fivehands: dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128") ? {
       goal: "Build five poker hands, one row each, then pick a column to add.",
       how: [
         { action: "Tap a row", detail: "to place your card in its next slot. Placed cards stay." },
@@ -1816,6 +1850,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Same deck, same order,", detail: "for everyone.", helpOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
         { action: "Levels:", detail: "Easy gives 90 seconds, shows your next two cards and what each column is worth, with free hints; Hard 42 seconds, no preview, no hints and a pair worth 10; Expert 30 seconds and two pair worth 15 too.", helpOnly: true },
+      ],
+      score: liveStdHelp("fivehands"),
+    } : {
+      // fiveHandsRev 5 (22 Dec 2026, docs/gameplay/games/fivehands.md): the draft.
+      goal: "Draft cards into a grid of poker hands, then pick a column to add.",
+      how: [
+        { action: "Take one of the two cards", detail: "and put it in any empty square. The other goes on the discards." },
+        { action: "Each square", detail: "belongs to a row and a column: both light up while your finger is on it." },
+        { action: "Then pick a column:", detail: "once the grid is full, tap one column and its hand adds to your rows’ (pick before the buzzer or it counts nothing)." },
+        { action: "Drag", detail: "a card straight to a square if you prefer.", helpOnly: true },
+        { action: "Hands:", detail: "high card 0, pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50, the same at every level. The Hands button shows this in the game.", helpOnly: true },
+        { action: "The next pair", detail: "is always shown, and every card you turn down stays in sight.", helpOnly: true },
+        { action: "At the buzzer", detail: "only full rows count: a row short of five cards scores nothing.", helpOnly: true },
+        { action: "Same cards, same order,", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy gives 120 seconds and marks the squares that suit your card; Normal 90 seconds, Hard 75 and Expert 60, on decks where the hands pull harder against each other.", helpOnly: true },
       ],
       score: liveStdHelp("fivehands"),
     },
@@ -2082,8 +2131,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Draw:", detail: "tap the stock or the top of the discard pile." },
         { action: "Discard:", detail: "tap a loose card." },
         { action: "A set", detail: "is three or four of a rank; a run is three or more of a suit in order (Ace low)." },
-        { action: "When all seven sit in melds,", detail: "you go out: RUMMY!" },
-        { action: "Levels:", detail: "Easy has 120 seconds and friendlier hands; Normal 90 seconds; Hard 75 seconds, tougher hands and your melds not grouped; Expert 60 seconds and the stock only.", helpOnly: true },
+        { action: "When all seven combine,", detail: "you go out: RUMMY!" },
+        { action: "Your best groups", detail: "are laid out for you and regrouped as the hand changes. A card counts in one group only.", helpOnly: true },
+        { action: "Turn par", detail: "is shown at the top: careful play without seeing the stock has gone out in that many turns on this deal.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 120 seconds and starts with three cards combined; Normal has 90 seconds, Hard 75 and Expert 60, all starting with none, and the hands need more rebuilding at each step.", helpOnly: true },
         { action: "Same cards", detail: "for everyone, in the same order.", helpOnly: true },
       ],
       score: liveStdHelp("rummy"),
@@ -3160,7 +3211,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   goldrush: { goal: "Dig out gems and climb out with them.", how: "Hold the pad to dig; Prop and TNT are your tools." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
-  fivehands: { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." },
+  fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Draft five poker hands, then pick a column.", how: "Take a card, then tap an empty square." },
   pyramid: { goal: "Clear the pyramid in pairs of 13.", how: "Tap two uncovered cards that add to 13." },
   minigolf: { goal: "Hole all five in few strokes.", how: "Pull back from the ball, then let go." },
   pool: { goal: "Pot your seven, then the black.", how: "Drag to aim; pull back the cue to shoot." },

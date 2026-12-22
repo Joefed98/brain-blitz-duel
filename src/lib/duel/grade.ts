@@ -72,6 +72,7 @@ import { decodePinballRun, replayPinballRun } from "./pinball";
 import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
 import { decodeLandingRun, replayLandingRun } from "./landing";
 import { decodeMahjongRun, replayMahjongRun } from "./mahjong";
+import { mahjongBridgesLeft } from "@/lib/arcade/mahjong";
 import { minesSafeFor } from "@/lib/arcade/minesweeper";
 import { decodeHomerunRun, replayHomerunRun } from "./homerun";
 import { decodeFreekickRun, replayFreekickRun } from "./freekick";
@@ -1910,6 +1911,8 @@ function gradeUnderRev(
         stockLeft: run.stockLeft,
         // tripeaksRev 2: stock cards turned and the deal's stock par (the reveal's Stock par tile).
         ...((puzzle.tripeaksRev ?? 1) >= 2 ? { stockTurns: run.stockTurns, stockPar: run.stockPar } : {}),
+        // tripeaksRev 8: 0 the park unused, 1 the parked card played, 2 it is still parked.
+        ...(run.parked === undefined ? {} : { parked: run.parked }),
         ...(tpLevel ? { level: tpLevel, hints: run.hints, undos: run.undos } : {}),
         finished: run.finished,
         finishSeconds: run.finishSeconds,
@@ -2593,7 +2596,8 @@ function gradeUnderRev(
         mahjongRev: puzzle.mahjongRev ?? 1,
         pairs: run.pairs,
         ...(mjLevel ? { level: mjLevel, hints: run.state.hints ?? 0, of: run.state.face.length / 2 } : {}),
-        shuffles: run.shuffles,
+        // mahjongRev 6: no Shuffle; the bridges lifted of the deal's, and the undos.
+        ...(run.state.bridges ? { of: run.state.face.length / 2, bridges: run.state.bridges.length, bridgesLifted: run.state.bridges.length - mahjongBridgesLeft(run.state), undos: run.state.undos ?? 0 } : { shuffles: run.shuffles }),
         misses: run.misses,
         cleared: run.cleared,
         clearedSeconds: run.clearedSeconds,
