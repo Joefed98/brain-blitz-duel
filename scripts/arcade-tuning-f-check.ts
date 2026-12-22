@@ -540,7 +540,7 @@ section("Intro and \"?\" help");
   // rallyRev 13 (four parts with spin shots).
   if (want("rally")) ok(/second bumper/.test(help("rally")) && /45 s/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally", "The last miss ends the run.")) && help("rally").includes(`a pink pad on the far wall ${RALLY_V16_PAD_PTS}`) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 16 since the Retro redesign) and one value for a pink pad (2)"); // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
   // The arcade scoring standard (29 Oct 2026): Tempo's beatRev 11 help states its standard parts (beat-standard-check).
-  if (want("snake")) ok(/length 9/.test(help("snake")) && /every 4 stars, up to 11/.test(help("snake")) && /at most 14 rocks/.test(help("snake")) && PUZZLE_INSTRUCTIONS.snake.score.includes("up to 120"), "Meteor: rocks from length 9, every 4 stars, up to 11 (14 with the shower), and the top rooms deal (snakeRev 11's core since the arcade scoring standard, snakeRev 12's since 1 Nov 2026)");
+  if (want("snake")) ok(/Rocks hit only your head/.test(help("snake")) && /starts with 6 rocks/.test(help("snake")) && /starts with 10 rocks/.test(help("snake")) && PUZZLE_INSTRUCTIONS.snake.score.includes("up to 140"), "Meteor: rocks hit only the head, Hard's 6 and Expert's 10 at the start, and the top rooms deal (snakeRev 18)");
   if (want("orbit")) ok(/Any black hole ahead/.test(help("orbit")) && /any part of the rocket/.test(help("orbit")), "Orbit: any black hole ahead swallows any part of the rocket");
 }
 

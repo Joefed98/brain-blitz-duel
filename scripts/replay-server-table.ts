@@ -98,7 +98,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   slice: (p, a) => replaySliceRun(p.seed, a, p.sliceRev),
   bubble: (p, a) => replayBubbleRun(p.seed, a, p.bubbleRev, (p as { level?: unknown }).level),
   beat: (p, a) => replayBeatRun(p.seed, a, p.beatRev),
-  snake: (p, a) => replaySnakeRun(p.seed, a, p.snakeRev),
+  snake: (p, a) => replaySnakeRun(p.seed, a, p.snakeRev, p.level),
   cross: (p, a) => replayCrossRun(p.seed, a, p.crossRev),
   wavefront: (p, a) => replayWavefrontRun(p.seed, a, p.wavRev),
   flip: (p, a) => replayFlipRun(p.seed, a, p.flipRev),

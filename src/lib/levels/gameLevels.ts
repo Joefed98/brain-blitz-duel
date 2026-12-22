@@ -51,7 +51,8 @@ import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
-import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
+import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
+import { SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -696,8 +697,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   pinball: retroGameLevels(PINBALL_LEVELS),
   wavefront: retroGameLevels(WAVEFRONT_LEVELS_WIDE),
   cross: retroGameLevels(CROSS_LEVELS_V14),
-  // snakeRev 16 (D5's ladder, 23 Nov 2026): the table dealt today.
-  snake: retroGameLevels(SNAKE_LEVELS_V16),
+  // snakeRev 18 (22 Dec 2026, the bright tail and its loops): the wormhole pairs, rocks, pace and recoveries.
+  snake: retroGameLevels(SNAKE_LOOP_LEVELS),
   // The Reactor (reactorRev 1, 19 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,
   // pressure; 4 + the turbine; 5 + the coolant reserve; 6 + the backup), the bands' width, the drift (chevrons and its
   // pull a tick), the alarms and their steps and seconds, the turbine's window round the grid's demand and how often the

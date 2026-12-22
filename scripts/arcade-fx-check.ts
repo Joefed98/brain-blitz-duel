@@ -94,6 +94,7 @@ const { beatArtGame } = await import("../src/lib/arcade/beat.renderer");
 const { beatRev2Game } = await import("../src/lib/arcade/beat");
 const { snakeArtGame } = await import("../src/lib/arcade/snake.renderer");
 const { snakeRev3Game } = await import("../src/lib/arcade/snake");
+const { snakeLoopsFor } = await import("../src/lib/arcade/snakeLoops");
 const { burstArtGameFor } = await import("../src/lib/arcade/burst.renderer");
 const { wavefrontArtGameFor } = await import("../src/lib/arcade/wavefront.renderer");
 const { orbitArtGame } = await import("../src/lib/arcade/orbit.renderer");
@@ -450,6 +451,11 @@ if (FIRST_PART) {
       (s) => ({ ...s, dead: false, showerDone: 1, showerWarn: [...(s.showerCells ?? [])], showerLandTick: s.tick + 120 }),
       (s) => ({ ...s, dead: false, showerDone: 1, rocks: [...(s.rocks ?? []), ...(s.showerCells ?? [])] }),
       (s) => ({ ...s, eaten: s.queue.length }),
+      // snakeRev 18 (the bright tail): a loop closed round stars.
+      (s) => {
+        const loops = snakeLoopsFor("normal").init(5) as import("../src/lib/arcade/snakeLoops").SnakeLoopsState;
+        return { ...loops, tick: s.tick, lp: { ...loops.lp, captures: 1 } };
+      },
     ],
     burst: [
       (s) => ({ ...s, cleared: s.cleared + 1 }),

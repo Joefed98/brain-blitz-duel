@@ -69,7 +69,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Tilt | `tilt` | `tiltRev` 12 (10, then 11, before; Nov 2026) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 10 | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 12 (11 before, Nov 2026) | A | [matchup.md](matchup.md) |
-| Meteor | `snake` | `snakeRev` 12 | A | [snake.md](snake.md) |
+| Meteor | `snake` | `snakeRev` 12, live 18 | A | [snake.md](snake.md) |
 | Hover | `hover` | `hoverRev` 10 | A | [hover.md](hover.md) |
 | High Rise | `skyline` | `skylineRev` 9 | B | [skyline.md](skyline.md) |
 | Swish | `bintoss` | `binRev` 10 (the comeback, 18 Dec 2026; 9 before) | B | [bintoss.md](bintoss.md) |

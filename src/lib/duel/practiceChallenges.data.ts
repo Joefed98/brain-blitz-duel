@@ -120,6 +120,8 @@ const allBar = (bar: number, ...conds: ChallengeCond[]): ChallengeGoal => ({ kin
 
 const FIN: ChallengeCond = { c: "finish" };
 const f = (path: string, op: CmpOp, v: number | string): ChallengeCond => ({ c: "field", path, op, v });
+/** Meteor: the loops' rule (snakeRev 18), and the rule older rounds were played under. */
+const meteorLoops = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "snakeRev", from: 18, then, before });
 const sc = (op: CmpOp, v: number): ChallengeCond => ({ c: "score", op, v });
 const line = (label: string, op: CmpOp, v: number): ChallengeCond => ({ c: "line", label, op, v });
 const full = (label: string, max: number): ChallengeCond => ({ c: "full", label, max });
@@ -453,10 +455,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rally", "Target practice", "Hit all 6 gold targets.", "C", "fullset", false, all(f("bonusHits", "gte", 6))), // Changed with Joe's approval, 26 Nov 2026 (question 4: counts the 6 gold targets on rallyRev 14)
   // rallyRev 14 (D5's ladder, 23 Nov 2026): Hard's core is full at 15, so the goal counts the gold-ball hits themselves.
   ch("rally", "Rally king", "Return 23 gold balls on Hard.", "H", "target", false, all(f("goldHits", "gte", 23))),
-  // Meteor (snake): stars 120 + gold stars 40 + combos 20 + lane rides 10 + warp stars 10.
-  ch("snake", "Star eater", "Eat 36 stars; a gold star counts as two.", "C", "target", false, all(f("meteorParts.core", "gte", 120))),
+  // Meteor (snake; snakeRev 18, the bright tail and its loops: stars 140 + gold stars 40 + enclosed stars 20). Rounds on an
+  // older stamp keep the rule they were played under.
+  ch("snake", "Star eater", "Eat 35 stars.", "C", "target", false, all(meteorLoops(f("pellets", "gte", 35), f("meteorParts.core", "gte", 120)))),
   ch("snake", "Comet tail", "Score 165 or more.", "C", "bigscore", false, score(165)), // Changed with Joe's approval, 26 Nov 2026 (question 4: 150 got easier on snakeRev 16)
-  ch("snake", "Golden comet", "Eat all seven gold stars.", "C", "fullset", false, all(f("goldStars", "gte", "@goldStarsDealt"), f("goldStarsDealt", "gte", 7))),
+  ch("snake", "Golden comet", "Eat eight gold stars.", "C", "fullset", false, all(meteorLoops(f("goldStars", "gte", 8), f("goldStars", "gte", "@goldStarsDealt")), meteorLoops(f("goldStars", "gte", 8), f("goldStarsDealt", "gte", 7)))),
   // Wavefront (wavefront): ships 130 + boss destroyed 20 + boss speed 10 + saucers 30 + cannons and weak points 10.
   ch("wavefront", "Boss fight", "Destroy the boss.", "C", "finish", false, all(f("bossKilled", "gte", 1))),
   ch("wavefront", "Saucer spotter", "Shoot all five saucers.", "C", "fullset", false, all(f("saucers", "gte", 5))),

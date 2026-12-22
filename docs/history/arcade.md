@@ -1451,3 +1451,11 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## Meteor's bright tail and loops (22 Dec 2026)
+
+- **Meteor** `snakeRev` 18, the last game of the gameplay record's Retro round: the last 30 squares of the tail are bright and
+  may be crossed; a loop takes every star inside it, pays 1 more each and comes off the tail; the older tail, rocks and a
+  used-up recovery end the run. Edges, wormholes, captures and empty crossings restart the bright part. Stars 140, Gold
+  stars 40, Enclosed stars 20. No lanes, streaks, warp points or Overcharge. Its own sim `snakeLoops.ts`, trial numbers in
+  `snakeLoopsTuning.ts`; era pin `snakePreLoops`; 480 dealt seeds, 200 proved on each. `docs/arcade-standard/snake.md`.

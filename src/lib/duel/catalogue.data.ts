@@ -74,7 +74,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   slice: { name: "Slice", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Slice the flying food. Don’t cut the chillies." },
   bubble: { name: "Coral Pop", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Pop threes and free the treasure." },
   beat: { name: "Tempo", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Tap the notes in time." },
-  snake: { name: "Meteor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Eat the stars; don’t crash." },
+  snake: { name: "Meteor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Circle the stars with your tail." },
   cross: { name: "Spacewalk", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Dock five times before time runs out." },
   dual: { name: "Dual", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep both runners alive." },
   ricochet: { name: "Moon Climb", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your climb", goal: "Climb the moonlit temple as high as you can in a minute." },

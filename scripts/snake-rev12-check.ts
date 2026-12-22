@@ -23,13 +23,14 @@
  *   bun scripts/snake-rev12-check.ts [--record]
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SNAKE_REV_LOOPS, SNAKE_V18_BAND_CURVE } from "../src/lib/arcade/snakeLoops"; // snakeRev 18 (22 Dec 2026, the bright tail and its loops)
 import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human, ALL_LEVELS } from "./arcade-skill-bands/human";
-import { entry } from "./arcade-standard/snake";
+import { earlier as entry } from "./arcade-standard/snake";
 import type { StdRun } from "./arcade-standard/entry";
 import { playRevOf } from "./scoring-targets-revs";
 import { digest, type SnakeLegacyRecord } from "./snake-rev12-legacy";
@@ -85,8 +86,8 @@ const without = (s: SnakeState) => {
 /* 1. Wiring. */
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 13 (the edges
 // wrap, the core full at 36), one above snakeRev 12; the help reads its core line.
-ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): snakeRev 17, snakeRev 16's play with Overcharge */ && SNAKE_REV_LADDER === SNAKE_REV_12 + 4 /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 15 (14's rocks in three sizes, the first crash forgiven) */ && SNAKE_REV_12 === SNAKE_REV_STD + 1, "rooms deal snakeRev 12 (snakeRev 11 before 1 Nov 2026)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
-ok(LIVE_BANDS.snake.rev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE && SNAKE_V12_BAND_CURVE.points.at(-1) === SNAKE_V13_BAND_CURVE.points.at(-1), "the help reads snakeRev 12's core line"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_LOOPS /* 22 Dec 2026: snakeRev 18, the bright tail and its loops */ && SNAKE_REV_LADDER === SNAKE_REV_12 + 4 /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 15 (14's rocks in three sizes, the first crash forgiven) */ && SNAKE_REV_12 === SNAKE_REV_STD + 1, "rooms deal snakeRev 12 (snakeRev 11 before 1 Nov 2026)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+ok(LIVE_BANDS.snake.rev === SNAKE_REV_LOOPS && LIVE_BANDS.snake.curve === SNAKE_V18_BAND_CURVE && SNAKE_V12_BAND_CURVE.points.at(-1) === SNAKE_V13_BAND_CURVE.points.at(-1), "the help reads snakeRev 12's core line"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
 ok(JSON.stringify(SNAKE_V12_BAND_CURVE.units) === JSON.stringify([0, 28]) && JSON.stringify(SNAKE_V12_BAND_CURVE.points) === JSON.stringify([0, 120]), "the help's curve is the straight line 0 → 0, 20 → 120");
 ok(SNAKE_V12_CORE_STARS === 28 && SNAKE_V12_GOLD_CORE === 2, "the core is full at 28 core stars; a gold star counts 2");
 ok(ROUND_MAX.snake === 200, "ROUND_MAX: Meteor is 200");
@@ -97,15 +98,15 @@ ok(playRevOf("snake", SNAKE_REV_12) === 10 && playRevOf("snake", SNAKE_REV_STD) 
   // Text pass (4 Nov 2026): the help is a list, one line a part, then the total; the intro names the bonuses.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the help describes the dealt
   // snakeRev 14, whose stars line is full at 36 (snakeRev 13's); a gold star still counts 2.
-  ok(help.includes("a big gold star counts 2") && hasScorePart(help, "Stars", 120) && help.includes(`all of it at ${SNAKE_V13_CORE_STARS} stars`), `the help says a gold star counts 2 and the stars part is full at 36: ${help}`);
-  ok(hasScorePart(help, "Gold stars", 40) && hasScorePart(help, "Combos", 20) && hasScorePart(help, "Lane rides", 10) && hasScorePart(help, "Warp stars", 10) && help.endsWith("Total 200."), "the help lists every part and their 200");
-  const gold = PUZZLE_INSTRUCTIONS.snake.how.find((l) => l.action.startsWith("Gold comet stars"));
-  ok(Boolean(gold?.detail.includes("counts as 2 stars")), "the help's gold-star line says it counts as 2 stars");
+  ok(hasScorePart(help, "Stars", 140), `the help states the stars part rooms deal (snakeRev 18): ${help}`);
+  ok(hasScorePart(help, "Gold stars", 40) && hasScorePart(help, "Enclosed stars", 20) && help.endsWith("Total 200."), "the help lists every part and their 200");
+  const gold = PUZZLE_INSTRUCTIONS.snake.how.find((l) => l.action.startsWith("Star groups"));
+  ok(Boolean(gold?.detail.includes("round a gold star")), "the help says where the gold stars are (snakeRev 18: each in the middle of a group)");
   const intro = INTRO_SCORE.snake;
   ok(intro.length <= 90 && /stars/.test(intro) && intro.includes("gold stars") && intro.endsWith("Up to 200."), `the intro states the stars, the gold stars and the top: ${intro}`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the rule names the dealt snakeRev 13.
-  ok(demo.includes('demo.puzzle.snakeRev !== SNAKE_REV_GRACE && demo.puzzle.snakeRev !== SNAKE_REV_OVERCHARGE) return null;'), "the intro demo plays only when recorded on snakeRev 15, 16 or 17 (the same play)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(demo.includes('demo?.puzzle.type === "snake" && demo.puzzle.snakeRev !== SNAKE_REV_LOOPS) return null;'), "the intro demo plays only when recorded on snakeRev 18"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   const renderer = readFileSync("src/lib/arcade/snake.renderer.ts", "utf8");
   ok(renderer.includes("`STARS ${snakeCoreStars(state)}`") && !renderer.includes("`STARS ${state.eaten}`"), "the HUD counts the core's stars");
 }

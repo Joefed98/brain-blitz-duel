@@ -333,6 +333,8 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /** arcade.server.ts: Meteor snakeRev 17 (and older, by their own pins), before snakeRev 18's bright tail and loops (22 Dec 2026). */
+  snakePreLoops: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

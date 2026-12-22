@@ -60,6 +60,7 @@ import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
+import { isSnakeLoops, snakeLoopsParts } from "@/lib/arcade/snakeLoops";
 import { decodeBreakerRun, replayBreakerRun } from "./breaker";
 import { breakerStdParts, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
 import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
@@ -1428,6 +1429,18 @@ function gradeUnderRev(
         ...(puzzle.snakeRev ? { snakeRev: puzzle.snakeRev, rocks: run.rocks, rocksDodged: run.rocksDodged, rockHit: run.rockHit } : {}),
         // snakeRev 11 (the arcade scoring standard): each part's points (core, gold, combo, lane, warp).
         ...(run.state.std ? { meteorParts: snakeStdParts(run.state) } : {}),
+        // snakeRev 18 (22 Dec 2026, the bright tail and its loops): the parts' points and what the loops did.
+        ...(isSnakeLoops(run.state)
+          ? {
+              ...Object.fromEntries((snakeLoopsParts(run.state) ?? []).map((p) => [`part_${p.key}`, p.points])),
+              goldStars: run.state.goldsEaten ?? 0,
+              enclosed: run.state.lp.enclosed,
+              loops: run.state.lp.captures,
+              emptyLoops: run.state.lp.empties,
+              allIn: run.state.lp.done === 1,
+              recoveriesUsed: run.state.graceUsed ?? 0,
+            }
+          : {}),
         // Practice challenges (wave 2 C1b, display data only): gold stars eaten against gold stars dealt (snakeRev 12).
         ...(run.state.gold2 ? { goldStars: run.state.goldsEaten ?? 0, goldStarsDealt: (run.state.golds ?? []).length } : {}),
         length: run.length,
