@@ -7,6 +7,15 @@ import { wordSearchBonusIntro } from "./wordSearchText";
 import { letterWheelJarIntro } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchIntro, strikeoutDepthIntro } from "./depth/stretchShapes";
 import { parBonusIntro } from "./parBonusText";
+import { SWAPWORD_PLAY_INTRO } from "./wordPlay/swapword";
+import { THIEF_PLAY_INTRO } from "./wordPlay/thief";
+import { NUCLEUS_PLAY_INTRO } from "./wordPlay/nucleus";
+import { FORAGE_PLAY_INTRO } from "./wordPlay/forage";
+import { INTERLOCK_PLAY_INTRO } from "./wordPlay/interlock";
+import { STRIKEOUT_PLAY_INTRO } from "./wordPlay/strikeout";
+import { LOOKOUT_PLAY_INTRO } from "./wordPlay/lookout";
+import { ROUNDABOUT_PLAY_INTRO } from "./wordPlay/roundabout";
+import { wordPlayDealt } from "./wordPlay/stamps";
 import { WORD_STANDARD_INTRO } from "./standard/word";
 import { preStandardPinned } from "./standard/stamps";
 import { thiefScoreLine } from "./standard/wordThiefRules";
@@ -45,19 +54,19 @@ const arcadeOpen = (counts: string, penalty?: string) =>
 function introScoreTemplates(): Record<PuzzleType, string> {
   return {
     // Word
-    wordsmith: "Longer words score more; a bonus for the word using every tile. Up to {max}.",
-    wordhunt: preWordRedesignPinned()
+    wordsmith: wordPlayDealt("wordsmith") ? NUCLEUS_PLAY_INTRO : "Longer words score more; a bonus for the word using every tile. Up to {max}.",
+    wordhunt: wordPlayDealt("wordhunt") ? FORAGE_PLAY_INTRO : preWordRedesignPinned()
       ? "Longer words score more; bonuses for 6+ letters and the gold tile. Up to {max}."
       : "Gold doubles a word. Light every tile for 30 extra points. Up to {max}.",
     // The scoring standard (standard/word.ts); a check that pins the standard off reads the texts of the stamps before it.
-    tilegrid: preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
+    tilegrid: wordPlayDealt("tilegrid") ? INTERLOCK_PLAY_INTRO : preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
     wordslide: preStandardPinned() ? parBonusIntro("wordslide", "moves") : WORD_STANDARD_INTRO.wordslide,
-    wordsearch: preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
-    letterwheel: preStandardPinned() ? letterWheelJarIntro() : WORD_STANDARD_INTRO.letterwheel,
-    strikeout: preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
+    wordsearch: wordPlayDealt("wordsearch") ? LOOKOUT_PLAY_INTRO : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
+    letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INTRO : preStandardPinned() ? letterWheelJarIntro() : WORD_STANDARD_INTRO.letterwheel,
+    strikeout: wordPlayDealt("strikeout") ? STRIKEOUT_PLAY_INTRO : preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
     codeword: preStandardPinned() ? stretchIntro("codeword", CODEWORD_STRETCH) : WORD_STANDARD_INTRO.codeword,
-    swapword: preStandardPinned() ? parBonusIntro("swapword", "swaps") : WORD_STANDARD_INTRO.swapword,
-    wordthief: thiefScoreLine(),
+    swapword: wordPlayDealt("swapword") ? SWAPWORD_PLAY_INTRO : preStandardPinned() ? parBonusIntro("swapword", "swaps") : WORD_STANDARD_INTRO.swapword,
+    wordthief: wordPlayDealt("wordthief") ? THIEF_PLAY_INTRO : thiefScoreLine(),
     wordfall: "Longer words score more; Qu counts as two letters. {max} for a big haul of words.",
 
     // Number

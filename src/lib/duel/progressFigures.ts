@@ -25,6 +25,9 @@ import { decodeBulbs } from "./lightUp";
 import { decodeTileMoves, replayTiles, tilesLayout } from "./tiles";
 import { isJumbledGradient, JUMBLED_MOVABLE, jumbledInPlace, jumbledProgress, replayGradientAnswer } from "./jumbled";
 import { decodeSwapwordFor, replaySwapword, swapwordPlaced } from "./swapword";
+import { runSwapword, swapShare } from "./wordPlay/swapword";
+import { decodeSliderActions, replaySlider } from "./wordPlay/slider";
+import { usesWordPlay } from "./wordPlay/stamps";
 import { decodeSlideTokens, markedRowWord, replayWordSlide, slideSwapsOn, wordSlideSize, wsRows, WS_MARKED_ROWS, WS_SIZE } from "./wordSlide";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { FLOW_PAIRS, type BlockPlacement, type PuzzleData } from "./types";
@@ -173,6 +176,11 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
     case "swapword": {
       const solution = puzzle.solution ?? "";
       if (!solution) return null;
+      if (usesWordPlay(puzzle, "swapword")) {
+        // swapwordRev 9: the letters its credit counts (put home less moved out); rivals see solved words (the game's `achieved`).
+        const { toPlace } = swapwordCounts(puzzle.start, puzzle.start, solution);
+        return { text: `${Math.round(swapShare(puzzle.start, runSwapword(puzzle, answer).board, solution) * toPlace)}/${toPlace} letters home`, cost: null };
+      }
       const run = replaySwapword(puzzle.start, decodeSwapwordFor(puzzle, answer), puzzle.maxSwaps, solution);
       const { toPlace, placed, displaced } = swapwordCounts(puzzle.start, run.board, solution);
       // The scoring standard (swapwordRev 7, standard/word.ts): blind swaps count against the tiles placed too.
@@ -187,7 +195,7 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
       // wordSlideRev 7 (D1, level deals): the stored size; Normal's 5 otherwise.
       const size = wordSlideSize(puzzle);
       const rowCount = wsRows(size).length;
-      const end = replayWordSlide(puzzle.grid, decodeSlideTokens(answer, size), { swaps: slideSwapsOn(puzzle), ...(size !== WS_SIZE ? { size } : {}) }).grid;
+      const end = usesWordPlay(puzzle) ? replaySlider(puzzle, decodeSliderActions(answer, size)).grid : replayWordSlide(puzzle.grid, decodeSlideTokens(answer, size), { swaps: slideSwapsOn(puzzle), ...(size !== WS_SIZE ? { size } : {}) }).grid;
       const made = wordSlideMadeRows(puzzle.grid, end, validRows as number[], size);
       // wordSlideRev 5 (wordNov7.ts): the credit is the slides closer to the words, or the rows made into other real
       // words, whichever counts more.

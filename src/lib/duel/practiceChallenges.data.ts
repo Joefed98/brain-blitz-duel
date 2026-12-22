@@ -284,42 +284,42 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bomb", "Bomb squad", "Defuse an Expert bomb.", "E", "finish", true, all(FIN)),
 
   /* ================================================================ Word */
-  // Nucleus (wordsmith): words 180 + every-tile word 20.
-  ch("wordsmith", "Every last letter", "Make a word that uses every tile.", "C", "maxout", false, all(f("pangramBonus", "gt", 0))),
-  ch("wordsmith", "Fifteen and counting", "Make 15 words.", "C", "target", false, all(len("words", "gte", 15))),
+  // Nucleus (wordsmith), wordsmithRev 8: 150 at the target + speed 30 (50 s) + letters used 20 (par).
+  ch("wordsmith", "Short and sweet", "Score 150 or more with six words or fewer.", "C", "maxout", false, all(sc("gte", 150), len("words", "lte", 6))),
+  ch("wordsmith", "Critical mass", "Reach the target.", "C", "target", false, score(150)),
   ch("wordsmith", "Nuclear", "Score 180 or more.", "C", "bigscore", false, score(180)),
-  // Forage (wordhunt): words 150 + long words and gold 50.
+  // Forage (wordhunt), wordHuntRev 7: 150 at the target + speed 30 (45 s) + coverage 20 (27 tiles).
   ch("wordhunt", "Gold digger", "Find a word through the gold tile.", "C", "target", false, all(len("goldWords", "gte", 1))),
   ch("wordhunt", "Long haul", "Find three words of six letters or more.", "C", "target", false, all(f("longWords", "gte", 3))),
-  ch("wordhunt", "Clean forage", "Find 10 words without a single miss.", "C", "clean", false, all(len("words", "gte", 10), f("misses", "eq", 0))),
+  ch("wordhunt", "Full basket", "Find 15 words.", "C", "target", false, all(len("words", "gte", 15))),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 170 → 160.
   ch("wordhunt", "Forager supreme", "Score 160 or more on Hard.", "H", "bigscore", true, score(160)),
-  // Interlock (tilegrid): 150 + speed 20 (33 s) + big words 30.
+  // Interlock (tilegrid), tileGridRev 6: 150 + speed 30 (50 s) + accuracy 20 (5 off a failed Done).
   ch("tilegrid", "Locked in", "Place all 15 tiles.", "C", "finish", false, all(FIN)),
-  ch("tilegrid", "Big words", "Finish with 5+ letter words scoring at least the solution’s.", "C", "maxout", false, all(FIN, f("bigWordPoints", "gte", 30))),
-  // Slider (wordslide): 150 + speed 35 (33 s) + moves 15 (par).
-  ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(15), "wordslide.par"),
-  ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(35, 33), "wordslide.speed"),
-  // Lookout (wordsearch): 150 + speed 20 (40 s) + bonus word 30.
-  ch("wordsearch", "Hidden gem", "Find the unlisted seventh word.", "C", "fullset", false, bonus(30)),
-  ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(20, 40)),
+  ch("tilegrid", "One Done", "Finish without a Done that fails.", "C", "clean", false, bonus(20)),
+  // Slider (wordslide), wordSlideRev 8: 150 + speed 30 (33 s) + moves 20 (par).
+  ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(20), "wordslide.par"),
+  ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(30, 33), "wordslide.speed"),
+  // Lookout (wordsearch): wordSearchRev 8: 150 + speed 30 (40 s) + message 20.
+  ch("wordsearch", "Between the lines", "Find every word and read the message with no wrong Check.", "C", "fullset", false, bonus(20)),
+  ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(30, 40)),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 200 → 195.
   ch("wordsearch", "Crow’s nest", "Score 195 or more on Hard.", "H", "bigscore", true, score(195)),
-  // Roundabout (letterwheel): 150 + speed 20 (40 s) + bonus jar 30.
-  ch("letterwheel", "Jar of five", "Drop five bonus words in the jar.", "C", "target", false, all(f("bonusWords", "gte", 5))),
-  ch("letterwheel", "Jar full", "Finish with the jar full; a bonus word adds 1 to 4 drops.", "C", "maxout", false, all(FIN, f("jarPoints", "gte", 30))),
-  ch("letterwheel", "Dizzy", "Fill the crossword within 55 s.", "C", "speed", false, speed(20, 55)),
-  // Strikeout (strikeout): 150 + speed 20 (40 s) + early solves 20 + strikes left 10.
+  // Roundabout (letterwheel), wheelRev 7: 150 + speed 30 (55 s) + accuracy 20 (the bonus jar and its two challenges are gone).
+  ch("letterwheel", "Double figures", "Fill 10 crossword words.", "C", "target", false, all(f("slots", "gte", 10))),
+  ch("letterwheel", "Straight talker", "Fill the crossword without entering a word that isn’t real.", "C", "clean", false, all(FIN, f("misses", "eq", 0))),
+  ch("letterwheel", "Dizzy", "Fill the crossword within 55 s.", "C", "speed", false, speed(30, 55)),
+  // Strikeout (strikeout): strikeoutRev 10: 150 + speed 30 (45 s) + accuracy 20 (2 off a strike).
   ch("strikeout", "Five for five", "Solve all five words.", "C", "finish", false, all(FIN)),
-  ch("strikeout", "Strike light", "Solve all five with two strikes or fewer.", "C", "clean", false, all(FIN, f("strikePoints", "gte", 10))),
-  ch("strikeout", "Early bird", "Solve all five, each with 3 letters or more still hidden.", "C", "maxout", false, all(FIN, f("earlySolvePoints", "gte", 20))),
+  ch("strikeout", "Strike light", "Solve all five with two strikes or fewer.", "C", "clean", false, all(FIN, f("strikes", "lte", 2))),
+  ch("strikeout", "Clean slate", "Solve all five without a single strike.", "C", "maxout", false, all(FIN, f("strikes", "eq", 0))),
   // Cryptogrid (codeword): 150 + speed 40 (60 s) + clean crack 10.
   ch("codeword", "Clean crack", "Crack it without a wrong letter.", "C", "clean", false, bonus(10), "codeword.clean"),
   ch("codeword", "Codebreaker", "Crack it within 60 s.", "C", "speed", false, speed(40, 60), "codeword.speed"),
   ch("codeword", "Enigma", "Crack an Expert grid without a wrong letter.", "E", "clean", true, all(FIN, f("wrongEntered", "eq", 0))),
-  // Swapword (swapword): 150 + speed 20 (60 s) + swaps 30 (par).
-  ch("swapword", "Swap shop", "Finish in par swaps.", "C", "par", false, bonus(30), "swapword.par"),
-  ch("swapword", "Quick swap", "Finish within 60 s.", "C", "speed", false, speed(20, 60), "swapword.speed"),
+  // Swapword (swapwordRev 9): 150 + speed 30 (60 s) + swaps 20 (par).
+  ch("swapword", "Swap shop", "Finish in par swaps.", "C", "par", false, bonus(20), "swapword.par"),
+  ch("swapword", "Quick swap", "Finish within 60 s.", "C", "speed", false, speed(30, 60), "swapword.speed"),
 
   /* ================================================================ Number */
   // Exact (target): 150 + speed 35 (30 s) + elegance 15.

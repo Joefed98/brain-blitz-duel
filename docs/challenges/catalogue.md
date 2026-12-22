@@ -332,8 +332,8 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Every last letter | Make a word that uses every tile. | Classic | Max-out | `pangramBonus` > 0 |  | `wordsmith.every-last-letter` |
-| Fifteen and counting | Make 15 words. | Classic | Target | `words` count ≥ 15 |  | `wordsmith.fifteen-and-counting` |
+| Short and sweet | Score 150 or more with six words or fewer. | Classic | Max-out | `score` ≥ 150, `words` count ≤ 6 |  | `wordsmith.short-and-sweet` |
+| Critical mass | Reach the target. | Classic | Target | `score` ≥ 150 |  | `wordsmith.critical-mass` |
 | Nuclear | Score 180 or more. | Classic | Big score | `score` ≥ 180 |  | `wordsmith.nuclear` |
 
 #### Forage (`wordhunt`)
@@ -342,7 +342,7 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | Gold digger | Find a word through the gold tile. | Classic | Target | `goldWords` count ≥ 1 |  | `wordhunt.gold-digger` |
 | Long haul | Find three words of six letters or more. | Classic | Target | `longWords` ≥ 3 |  | `wordhunt.long-haul` |
-| Clean forage | Find 10 words without a single miss. | Classic | Clean | `words` count ≥ 10, `misses` = 0 |  | `wordhunt.clean-forage` |
+| Full basket | Find 15 words. | Classic | Target | `words` count ≥ 15 |  | `wordhunt.full-basket` |
 | Forager supreme | Score 160 or more on Hard. | Hard | Big score | `score` ≥ 160 | ● | `wordhunt.forager-supreme` |
 
 #### Interlock (`tilegrid`)
@@ -350,38 +350,38 @@ marbles, Lost no marbles) went with the marble run.
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Locked in | Place all 15 tiles. | Classic | Finish | finish |  | `tilegrid.locked-in` |
-| Big words | Finish with 5+ letter words scoring at least the solution’s. | Classic | Max-out | finish, `bigWordPoints` ≥ 30 |  | `tilegrid.big-words` |
+| One Done | Finish without a Done that fails. | Classic | Clean | finish, `parts.efficiency` ≥ 20 |  | `tilegrid.one-done` |
 
 #### Slider (`wordslide`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Slick | Make all five words in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `wordslide.par` |
-| Slide rule | Make all five words within 33 s. | Classic | Speed | finish, `parts.speed` ≥ 35 (by 33 s) |  | `wordslide.speed` |
+| Slick | Make all five words in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `wordslide.par` |
+| Slide rule | Make all five words within 33 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 33 s) |  | `wordslide.speed` |
 
 #### Lookout (`wordsearch`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Hidden gem | Find the unlisted seventh word. | Classic | Full set | finish, `parts.efficiency` ≥ 30 |  | `wordsearch.hidden-gem` |
-| Eagle-eyed | Find all six within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 20 (by 40 s) |  | `wordsearch.eagle-eyed` |
+| Between the lines | Find every word and read the message with no wrong Check. | Classic | Full set | finish, `parts.efficiency` ≥ 20 |  | `wordsearch.between-the-lines` |
+| Eagle-eyed | Find all six within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `wordsearch.eagle-eyed` |
 | Crow’s nest | Score 195 or more on Hard. | Hard | Big score | `score` ≥ 195 | ● | `wordsearch.crows-nest` |
 
 #### Roundabout (`letterwheel`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Jar of five | Drop five bonus words in the jar. | Classic | Target | `bonusWords` ≥ 5 |  | `letterwheel.jar-of-five` |
-| Jar full | Finish with the jar full; a bonus word adds 1 to 4 drops. | Classic | Max-out | finish, `jarPoints` ≥ 30 |  | `letterwheel.jar-full` |
-| Dizzy | Fill the crossword within 55 s. | Classic | Speed | finish, `parts.speed` ≥ 20 (by 55 s) |  | `letterwheel.dizzy` |
+| Double figures | Fill 10 crossword words. | Classic | Target | `slots` ≥ 10 |  | `letterwheel.double-figures` |
+| Straight talker | Fill the crossword without entering a word that isn’t real. | Classic | Clean | finish, `misses` = 0 |  | `letterwheel.straight-talker` |
+| Dizzy | Fill the crossword within 55 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 55 s) |  | `letterwheel.dizzy` |
 
 #### Strikeout (`strikeout`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Five for five | Solve all five words. | Classic | Finish | finish |  | `strikeout.five-for-five` |
-| Strike light | Solve all five with two strikes or fewer. | Classic | Clean | finish, `strikePoints` ≥ 10 |  | `strikeout.strike-light` |
-| Early bird | Solve all five, each with 3 letters or more still hidden. | Classic | Max-out | finish, `earlySolvePoints` ≥ 20 |  | `strikeout.early-bird` |
+| Strike light | Solve all five with two strikes or fewer. | Classic | Clean | finish, `strikes` ≤ 2 |  | `strikeout.strike-light` |
+| Clean slate | Solve all five without a single strike. | Classic | Max-out | finish, `strikes` = 0 |  | `strikeout.clean-slate` |
 
 #### Cryptogrid (`codeword`)
 
@@ -395,8 +395,8 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Swap shop | Finish in par swaps. | Classic | Par | finish, `parts.efficiency` ≥ 30 |  | `swapword.par` |
-| Quick swap | Finish within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 20 (by 60 s) |  | `swapword.speed` |
+| Swap shop | Finish in par swaps. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `swapword.par` |
+| Quick swap | Finish within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 60 s) |  | `swapword.speed` |
 
 #### Exact (`target`)
 

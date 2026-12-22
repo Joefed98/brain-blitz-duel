@@ -36,6 +36,10 @@ import { KITS } from "./puzzle-fairness/kits";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { dealAt } from "./level-tune";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 let checks = 0;
 const ok = (cond: unknown, message: string) => {

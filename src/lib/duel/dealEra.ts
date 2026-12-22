@@ -18,6 +18,8 @@ import { rebuildLiveRecords } from "./roundMax";
  * change rebuilds them (roundMax.ts `rebuildLiveRecords`), as the old pin functions did.
  */
 export const DEAL_PINS = {
+  /** wordPlay/stamps.ts: the Word games before the gameplay build (22 Dec 2026). */
+  preWordPlay: { texts: true },
   /** The first draft, bubbleRev 14 and inkRev 17. */
   strategyPreVisual: { texts: false },
   /** Coral Pop 13 and Rainbow Bridge 16, before the Strategy redesign. */

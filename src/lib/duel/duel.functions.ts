@@ -1,3 +1,4 @@
+import { usesWordPlay } from "./wordPlay/stamps";
 import { createServerFn } from "@tanstack/react-start";
 
 import { wordSlideSize } from "./wordSlide";
@@ -1842,6 +1843,8 @@ export const checkWordFn = createServerFn({ method: "POST" })
       const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
       const puzzle = mergePuzzle(pub, priv);
       if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
+      const { checkLookoutSpacing, LOOKOUT_SPACE } = await import("./wordPlay/lookout");
+      if (data.word === LOOKOUT_SPACE) return checkLookoutSpacing(puzzle, found, Array.isArray(data.path) ? data.path.map(Number) : []);
       const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
       if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
       const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
@@ -1853,6 +1856,7 @@ export const checkWordFn = createServerFn({ method: "POST" })
       return checkWordHuntPath(pub.grid, path, found, wordHuntMinLength(pub));
     }
     if (pub?.type === "tilegrid") {
+      if (usesWordPlay(pub, "tilegrid")) return (await import("./wordPlay/interlock.server")).checkInterlockWord(pub, String(data.word ?? ""));
       const { checkTileGridWord } = await import("./tileGrid.server");
       return checkTileGridWord(String(data.word ?? ""));
     }
@@ -1864,6 +1868,7 @@ export const checkWordFn = createServerFn({ method: "POST" })
       return { valid: false as const, points: 0, word: "", reason: "Not this round." };
     }
 
+    if (usesWordPlay(pub, "wordsmith")) return (await import("./wordPlay/nucleus.server")).checkNucleusWord(pub, String(data.word ?? ""), found);
     const { checkWordsmithWord } = await import("./wordsmith.server");
     return checkWordsmithWord(pub.letters, String(data.word ?? ""), found, pub.wordsmithRev, wordsmithMinLength(pub));
   });
