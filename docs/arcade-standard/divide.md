@@ -13,15 +13,18 @@ and the five maximums are divideRev 1's; what joins the chain and the field itse
 | Open cells | 16 × 30 = 480 | 20 × 34 = 680 (+42 %) |
 | Starting land | two rings of 24 px cells | a rail 8 world px wide (`DIVIDE_RAIL`) |
 | Field, world px | 480 × 816 | 496 × 832 |
-| Canvas, world px | 480 × 816, the frame inside it | 516 × 888: the field, a 10 px frame and a 36 px strip for the HUD's pills |
-| On a 390 px wide canvas | cells 18.7 × 19.0 px, land 37 px a side | cells 18.1 px square, rail 6.0 px a side, open area +31 % |
+| Canvas, world px | 480 × 816, the frame inside it | 496 × 832: the field itself, with no frame; the rail is the only edge |
+| On a 390 px wide canvas | cells 18.7 × 19.0 px, land 37 px a side | cells 18.9 px square, rail 6.3 px a side, open area +42 % |
 | Targets (Easy to Expert) | 264, 312, 346, 375 cells | 374, 442, 490, 531 cells |
 
   - The sim's lattice is 22 × 36: the rail is its outer ring, so leaving, returning and stopping on it follow the same rules as
     any land. From the rail's middle to the first cell's centre is 16 px, 4 ticks at the same speed; a cell is still 6 ticks.
   - You start on the rail in the middle of the bottom edge. Expert's edge patrol runs along the rail.
   - Each beacon sits wholly inside its own third of the open field (divideRev 1 could deal one a row over the line).
-  - The HUD's pills had been on the top border; they now have a strip of their own above the field.
+  - The HUD's pills sit small in the field's top corners, over the rail and the first open row; the depth and chain pills come
+    just under them while they are up.
+  - At home on the rail your spark is drawn small and whole against the board's edge. The patrol keeps its true place there, so
+    its outer side runs off the edge.
 
 | Part | Max | How |
 |---|---|---|
@@ -175,7 +178,7 @@ forked bolts back, cells flashing one by one and pre-charging cyan ahead, sweepi
 - "Close!" near misses;
 - the chain meter;
 - the gold swipe strip with its compass;
-- the bevelled gold frame;
+- the bevelled gold frame (`divideRev` 1 only; `divideRev` 2 has no frame, its rail is the only edge);
 - the in-world gold win (the gold slab runs hot and pulses, the frame lights; the open glass stays dark, as round 4 has it; then TARGET REACHED);
 - the in-world red loss (the wire shatters, the board and frame drain to mauve, the open bevels glow red, the frame edges red, OUT OF LIVES);
 - the #745 B reveal: the final board with every loop numbered, near misses ringed and cuts marked.
@@ -186,7 +189,7 @@ forked bolts back, cells flashing one by one and pre-charging cyan ahead, sweepi
   instanced mesh of bevelled glass tiles and a gold slab revealed by the claimed-cell mask, lit by point lights for your
   spark (gold), each hazard (orange) and the wire (cyan). The 2D art draws the wire, front, sparks and HUD over it. The
   2D renderer stays the fallback.
-- **Past the board** (`divideScene`, `ARENA_SCENE_GAMES`): the night and ghost circuitry run on past the frame, with a
+- **Past the board** (`divideScene`, `ARENA_SCENE_GAMES`): the night and ghost circuitry run on past the board, with a
   warm glow under its foot and a gold or red tint once the run ends. The frame's lit edge and engraved line run on the
   top and sides only, so no 1 px line sits along the foot where the scene meets it (arcade-fill-check).
 - **The bounds rule.** Cells are drawn on exactly the collision cells. A spark's hot core plus the wire's core sit within
