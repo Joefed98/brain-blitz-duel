@@ -1,5 +1,5 @@
 /**
- * The Storm's round plumbing (stormRev 1, Joulz, Dec 2026; docs/arcade-standard/storm.md): the phone sends its target
+ * The Storm's round plumbing (stormRev 1 and 2, Joulz, Dec 2026; docs/arcade-standard/storm.md): the phone sends its target
  * log; the server replays it on the STORED seed (a seed from the level's proved deal, stormDeal.server.ts) at the
  * stored level and keeps its own score (makeArcadeRun).
  *
@@ -8,7 +8,7 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
-import { stormCheckpoint, stormGameFor, stormLevelOf, stormStage, stormStdParts, stormSurvived, STORM_CELLS, STORM_CHECKPOINT_INTERVAL, STORM_CHECKPOINT_KEYS, STORM_REV, type StormCheckpoint, type StormState } from "@/lib/arcade/storm";
+import { stormCheckpoint, stormGameFor, stormLevelOf, stormStage, stormStdParts, stormSurvived, STORM_CELLS, STORM_CHECKPOINT_INTERVAL, STORM_CHECKPOINT_KEYS, STORM_REV, STORM_REV_SURVIVAL, stormRevOf, type StormCheckpoint, type StormState } from "@/lib/arcade/storm";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
@@ -22,18 +22,20 @@ export { STORM_TIME_MS } from "./types";
 export function stormDealOf(puzzle: unknown): StormPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "storm" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["stormRev"] !== STORM_REV) return null;
+  if (p["type"] !== "storm" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["stormRev"] !== STORM_REV && p["stormRev"] !== STORM_REV_SURVIVAL)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as StormPuzzleData;
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<StormState, StormCheckpoint>>>();
-function runFor(level?: Level | null) {
-  const key = stormLevelOf(level);
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<StormState, StormCheckpoint>>>();
+function runFor(level?: Level | null, rev?: number | null) {
+  const lv = stormLevelOf(level);
+  const sim = stormRevOf(rev);
+  const key = `${lv}/${sim}`;
   let r = runs.get(key);
   if (!r) {
-    r = makeArcadeRun<StormState, StormCheckpoint>({ tag: "storm", game: stormGameFor(key), checkpoint: stormCheckpoint, keys: STORM_CHECKPOINT_KEYS, interval: STORM_CHECKPOINT_INTERVAL });
+    r = makeArcadeRun<StormState, StormCheckpoint>({ tag: "storm", game: stormGameFor(lv, sim), checkpoint: stormCheckpoint, keys: STORM_CHECKPOINT_KEYS, interval: STORM_CHECKPOINT_INTERVAL });
     runs.set(key, r);
   }
   return r;
@@ -53,9 +55,12 @@ export interface StormResult extends FlatReplay<StormState, StormCheckpoint> {
   parts: StdPart[];
 }
 
-/** The single place a Storm score is worked out. `observe` (display only) sees every state the replay steps to. */
-export function replayStormRun(seed: number, raw: string, level?: Level | null, observe?: (state: StormState) => void): StormResult {
-  const r = runFor(level).replay(seed, raw, observe);
+/**
+ * The single place a Storm score is worked out. `observe` (display only) sees every state the replay steps to; `rev` is the
+ * stored puzzle's stormRev (absent: 1).
+ */
+export function replayStormRun(seed: number, raw: string, level?: Level | null, observe?: (state: StormState) => void, rev?: number | null): StormResult {
+  const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
   return {
     ...r,
@@ -99,7 +104,7 @@ export const STORM_PATH_EVERY = 6;
  * The stored run replayed through the real sim for the reveal's picture: the path, the hits, the close calls and the
  * gold cells taken and missed. Never a grade: the score and parts are the replay's.
  */
-export function stormRunSummary(seed: number, raw: string, level?: Level | null): StormRunSummary {
+export function stormRunSummary(seed: number, raw: string, level?: Level | null, rev?: number | null): StormRunSummary {
   const path: StormMark[] = [];
   const hitMarks: StormMark[] = [];
   const closeMarks: StormMark[] = [];
@@ -113,7 +118,7 @@ export function stormRunSummary(seed: number, raw: string, level?: Level | null)
     hits = s.hits;
     closes = s.closes;
     last = s;
-  });
+  }, rev);
   const end = (last as StormState | null) ?? r.state;
   const endTick = stormSurvived(end);
   const cellMarks = end.plan.cells

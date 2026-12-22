@@ -1369,7 +1369,8 @@ const stormSummary: SummaryBuilder = (result) => {
   const hits = n("hits");
   return {
     summary: `${result.extra?.["outlasted"] ? "Outlasted the storm" : `Struck down at ${Math.floor(tenths / 10)}.${tenths % 10} s`}, ${n("cells")} of 20 gold`,
-    detail: [`${n("closes")} close call${n("closes") === 1 ? "" : "s"}, ${hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "no hits"}`],
+    // stormRev 2 (22 Dec 2026): close calls earn nothing, so the line is the hits alone.
+    detail: n("stormRev") >= 2 ? [hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "No hits"] : [`${n("closes")} close call${n("closes") === 1 ? "" : "s"}, ${hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "no hits"}`],
   };
 };
 const chargebankSummary: SummaryBuilder = (result) => {

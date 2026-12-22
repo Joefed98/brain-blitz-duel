@@ -1614,6 +1614,8 @@ const GAMES: Game[] = [
   // Outpost (outpostRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
   { key: "outpost", game: outpostGameFor("normal"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1) },
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
+  // The Storm (stormRev 2, 22 Dec 2026): survival 140, no close-call points; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `storm/v2-${level}`, game: stormGameFor(level, 2), checkpoint: stormCheckpoint, mode: "events" as const, rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, level, undefined, 2), seedFor: (n: number) => STORM_DEALS[level][n % STORM_DEALS[level].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

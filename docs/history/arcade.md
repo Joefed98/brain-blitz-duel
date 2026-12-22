@@ -1451,3 +1451,13 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## The Joulz games' agreed gameplay (22 Dec 2026)
+
+Built from the signed pages in `docs/gameplay/games/`, gameplay only (the look is redrawn later on its own branch). Each
+game's older stamp replays and scores as before, proved on runs recorded before any change
+(`scripts/fixtures/<type>-rev1-runs.json`, frozen; `scripts/joulz-rev1-lib.ts`). None of these games had Overcharge.
+
+- **The Storm, `stormRev` 2** (`docs/arcade-standard/storm.md`): survival 140, gold cells 40, untouched 20; no points for a
+  close call (still shown and heard). A round places on verified survival, then score, then a draw
+  (`src/lib/duel/roundRank.ts`). The other players' sparks, an "N left" count, and Follow for a struck-down player.

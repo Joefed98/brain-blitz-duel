@@ -1691,17 +1691,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("blockfall"),
     },
-    // The Storm (stormRev 1, Joulz, 18 Dec 2026; docs/arcade-standard/storm.md).
+    // The Storm (stormRev 2, Joulz, 22 Dec 2026; docs/arcade-standard/storm.md).
     storm: {
       goal: "Outlast the storm for 90 seconds.",
       how: [
         { action: "Drag anywhere", detail: "to move your spark; it follows your finger from a distance." },
         { action: "Every threat warns first:", detail: "lit lanes leave a safe one, a closing ring shows its pocket, a sweep shows its gap." },
         { action: "Three hits", detail: "and you are struck down (four on Easy, two on Expert). Grab the gold cells as they appear." },
-        { action: "Close call:", detail: "step out of a threat’s way just as it strikes, once a threat.", helpOnly: true },
+        { action: "In a room", detail: "you see the other sparks (they can’t touch you). Whoever lasts longest places highest; last the same time and the score decides.", helpOnly: true },
+        { action: "A last-moment dodge", detail: "is shown and heard, but earns no points.", helpOnly: true },
         { action: "The storm rises", detail: "every 18 seconds, five stages in all.", helpOnly: true },
         { action: "The same storm", detail: "for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "Easy gives 4 hits and longer warnings; Hard brings the lanes, rings and sweeps in sooner with shorter warnings; Expert gives 2 hits, starts them almost at once and needs a closer dodge for a close call.", helpOnly: true },
+        { action: "Levels:", detail: "Easy gives 4 hits and longer warnings; Hard brings the lanes, rings and sweeps in sooner with shorter warnings; Expert gives 2 hits and starts them almost at once.", helpOnly: true },
       ],
       score: liveStdHelp("storm"),
     },

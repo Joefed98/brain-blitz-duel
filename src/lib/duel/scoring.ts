@@ -1,5 +1,6 @@
 import { WORDSMITH_REV_STAR } from "./wordStar";
 import { outcomeOf, placesOf, type Outcome, type RankRow } from "./ranking";
+import { survivalRank } from "./roundRank";
 import { roundPlacings, type RoundPlacing, type ScoringMode } from "./scoringMode";
 import { speedBonusCurve } from "./speedPar";
 import { bandCurve, bandOpen } from "../arcade/scoreBands";
@@ -404,6 +405,8 @@ export interface Standing {
   /** Points from that round, and whether the answer was right. */
   roundScore: number;
   roundCorrect: boolean | null;
+  /** Ticks survived in that round, only where survival places it (The Storm; roundRank.ts). */
+  roundSurvived?: number;
   answerMs: number;
   position: number;
   /** Where they stood after the previous round, or null for round one. */
@@ -429,7 +432,10 @@ export function roundPlacingsOf(
   players: readonly { slot: number }[],
   round: number,
 ): Map<number, RoundPlacing> {
-  const scores = players.map((p) => ({ slot: p.slot, score: resultFor([...results], p.slot, round)?.score ?? 0 }));
+  const scores = players.map((p) => {
+    const row = resultFor([...results], p.slot, round);
+    return { slot: p.slot, score: row?.score ?? 0, survived: survivalRank(row) };
+  });
   return new Map(roundPlacings(scores).map((r) => [r.slot, r]));
 }
 
@@ -525,6 +531,7 @@ export function standings(
         total: totalScoreThrough(results, p.player_slot, throughRound),
         roundScore: row?.score ?? 0,
         roundCorrect: row ? row.is_correct : null,
+        ...(survivalRank(row) !== undefined ? { roundSurvived: survivalRank(row)! } : {}),
         answerMs: answerMsThrough(results, p.player_slot, throughRound, tie),
         position: positions.get(p.player_slot) ?? inRoom.length,
         ...(knockout && (knockout.get(p.player_slot) ?? Infinity) <= throughRound ? { outRound: knockout.get(p.player_slot)! } : {}),

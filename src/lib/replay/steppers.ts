@@ -62,6 +62,7 @@ import { outpostGameFor } from "@/lib/arcade/outpost";
 import { rallyGameFor } from "@/lib/arcade/rally";
 import { sliceGameFor } from "@/lib/arcade/slice";
 import { reactorGameFor } from "@/lib/arcade/reactor";
+import { stormGameFor, stormRevOf } from "@/lib/arcade/storm";
 import { bubbleGameFor } from "@/lib/arcade/bubble";
 import { beatGameFor } from "@/lib/arcade/beat";
 import { snakeGameFor } from "@/lib/arcade/snake";
@@ -244,6 +245,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   minigolf: (p) => ({ game: minigolfGameFor(p.type === "minigolf" ? p.pars : undefined, p.type === "minigolf" ? p.golfRev : undefined, p.type === "minigolf" ? minigolfCourseOf(p) : {}) as AnyGame }),
   rally: (p) => ({ game: rallyGameFor(rev(p, "rallyRev"), puzzleLevel(p)) as AnyGame }),
   slice: (p) => ({ game: sliceGameFor(rev(p, "sliceRev")) as AnyGame }),
+  // The Storm (22 Dec 2026): Follow, so a struck-down player can watch the ones still in.
+  storm: (p) => ({ game: stormGameFor(levelOfPuzzle(p), stormRevOf(rev(p, "stormRev"))) as AnyGame }),
   reactor: (p) => ({ game: reactorGameFor(levelOfPuzzle(p), rev(p, "reactorRev")) as AnyGame }),
   bubble: (p) => ({ game: bubbleGameFor(rev(p, "bubbleRev"), (p as { level?: unknown }).level) as AnyGame }),
   beat: (p) => ({ game: beatGameFor(rev(p, "beatRev"), puzzleLevel(p)) as AnyGame }),

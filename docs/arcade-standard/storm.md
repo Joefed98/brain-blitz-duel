@@ -1,4 +1,40 @@
-# The Storm (`storm`, `stormRev` 1), a Joulz game, first half
+# The Storm (`storm`, `stormRev` 2), a Joulz game
+
+## stormRev 2 (22 Dec 2026): last player standing
+
+The agreed gameplay changes (`docs/gameplay/games/storm.md`). The storm itself is untouched: the same plan for a seed and
+level, the same warnings, cover, hits (struck down on the 4th / 3rd / 3rd / 2nd) and gold cells. What changed:
+
+| Part | Max | How |
+|---|---|---|
+| Survived (core) | 140 | a straight line of ticks survived, full at the whole 90 s |
+| Gold cells | 40 | 2 for each of the 20 dealt |
+| Untouched | 20 | outlast the storm with no hit |
+
+- **Close calls earn nothing.** The sim still counts a last-moment dodge, at most once a threat, for its label ("DODGED"),
+  edge light and sound. The run-banked card, the reveal's headline and its big numbers drop the count; the reveal's picture
+  keeps the dodge marks.
+- **Placing** (`src/lib/duel/roundRank.ts`): the longest verified survival places a round first, then the score, and level
+  on both is a draw whatever the clocks say. Survival is the server replay's own ticks (`extra.survived`). It reaches the
+  round results, the placing points, the TV and the replays' round winner. Totals still add up scores. Every other game and
+  stormRev 1 rounds place on score as before.
+- **The other sparks** (display only): each is sent through the rooms' ghost layer (`COURSE_GHOSTS.storm`) and drawn as a
+  plain disc of the spark's own size in that player's colour, under yours, fading as it nears you. A struck-down spark
+  bursts and goes. "N left" stands under the stage chip. Names show once two or fewer rivals are left. Positions come once a
+  second for up to four players and further apart in bigger rooms, so a rival glides between them.
+- **Spectating**: The Storm now has a replay source (`steppers.ts`), so a struck-down player can follow one still in.
+
+Trial values, one place each: cover `STORM_COVER_TICKS` (1.3 s) and `STORM_LEVELS` in the sim; `RIVAL_ALPHA`,
+`RIVAL_FADE_NEAR` / `RIVAL_FADE_FAR` and `RIVAL_NAMES_UPTO` in the renderer.
+
+**200 on every deal**: the four lists are stormRev 1's, seed for seed. `stormProveV2` (`scripts/storm-oracle.ts`) took all
+480 to exactly 200 through the server replay on 22 Dec 2026; storm-check re-proves a sample, and all with `--full`. The
+runs recorded on stormRev 1 before the change (`scripts/fixtures/storm-rev1-runs.json`) replay to the same score, parts
+and state.
+
+Everything below was written for stormRev 1. Its close-call points and score table no longer apply to new rounds.
+
+## stormRev 1, first half
 
 Built from Joe's prototype `prototypes/joulz-dec-2026/1-the-storm.html` (branch `claude/joulz-prototypes-dec-2026`) on
 the deterministic arcade engine, born on the arcade scoring standard. **First half only**: every file is new and nothing

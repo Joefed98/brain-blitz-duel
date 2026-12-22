@@ -2625,8 +2625,8 @@ export interface AlleyRollPuzzleData {
 export interface StormPuzzleData {
   type: "storm";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  stormRev: 1;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 22 Dec 2026 = survival 140, no close-call points). */
+  stormRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }

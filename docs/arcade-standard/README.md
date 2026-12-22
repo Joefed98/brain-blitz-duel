@@ -117,6 +117,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Gold Rush | `goldrush` | `goldrushRev` 1 (Dec 2026, born on the standard) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 1 (Dec 2026, born on the standard) | Retro | [touchdown.md](touchdown.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 1 (19 Dec 2026, born on the standard) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
+| The Storm (Joulz) | `storm` | `stormRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.
 

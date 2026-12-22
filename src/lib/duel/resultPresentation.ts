@@ -3,6 +3,7 @@ import { usesArcadeClock } from "./catalogue";
 import type { PuzzleType, RoundResultRow, StoredPuzzleType } from "./types";
 import { ordinal } from "./ordinal";
 import type { Standing } from "./scoring";
+import { survivalAhead, survivalRound } from "./roundRank";
 
 /**
  * The time a player used, ms, on the round's own clock (`clockMs`: an arcade run's length, else the
@@ -38,6 +39,9 @@ export function roundResultOrder<T extends Standing>(
   rows: T[],
   times: ReadonlyMap<number, number | null>,
 ): T[] {
+  // The Storm (roundRank.ts): survival, then the score; the clocks never split a draw.
+  const ranked = (row: T) => ({ survived: row.roundSurvived, score: row.roundScore });
+  if (survivalRound(rows.map(ranked))) return [...rows].sort((a, b) => survivalAhead(ranked(b), ranked(a)) || a.slot - b.slot);
   return [...rows].sort(
     (a, b) =>
       b.roundScore - a.roundScore ||
