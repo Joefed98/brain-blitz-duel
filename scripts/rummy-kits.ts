@@ -11,13 +11,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { DECK } from "../src/lib/arcade/cards/cards";
+import { DECK, rankOf, suitOf } from "../src/lib/arcade/cards/cards";
 import {
   RUMMY_CHECKPOINT_INTERVAL,
   RUMMY_FROM_DISCARD,
   RUMMY_FROM_STOCK,
   RUMMY_INPUT_DISCARD,
   RUMMY_INPUT_DRAW,
+  RUMMY_REV,
+  RUMMY_REV_PAR,
   rummyArrange,
   rummyCanDiscard,
   rummyCanDraw,
@@ -57,6 +59,13 @@ interface Solution {
   withDiscard: [number, number][];
   stockOnly: [number, number][] | null;
 }
+let solutionsV2: Record<string, { seed: number; par: number; line: [number, number][] }[]> | null = null;
+/** rummyRev 2's proof lines (scripts/rummy-bank-v2.ts): the no-peek panel's quickest run on each level's deals. */
+export function rummySolutionsV2(level: string): { seed: number; par: number; line: [number, number][] }[] {
+  solutionsV2 ??= JSON.parse(readFileSync(join(import.meta.dir, "fixtures/rummy-solutions-v2.json"), "utf8")) as Record<string, { seed: number; par: number; line: [number, number][] }[]>;
+  return solutionsV2[level]!;
+}
+
 let solutions: Map<number, Solution> | null = null;
 export function rummySolutionFor(dealSeed: number): Solution {
   if (!solutions) {
@@ -86,6 +95,14 @@ function liveOuts(hand: readonly number[], seen: ReadonlySet<number>): number {
   let outs = 0;
   for (let c = 0; c < DECK; c++) {
     if (seen.has(c) || hand.includes(c)) continue;
+    // Only a card that could join a meld with two of the hand's can raise the count (skipped for speed, same answer).
+    let near = 0;
+    let rank = 0;
+    for (const h of hand) {
+      if (rankOf(h) === rankOf(c)) rank++;
+      else if (suitOf(h) === suitOf(c) && Math.abs(rankOf(h) - rankOf(c)) <= 2) near++;
+    }
+    if (rank < 2 && near < 2) continue;
     // A card that lets the best seven of eight meld more than these seven.
     const eight = [...hand, c];
     let best = 0;
@@ -137,17 +154,17 @@ export interface RummyKitRun {
 }
 
 /**
- * Plays one run at `level` on puzzle seed `seed`. `kitSeed` drives the people's careless choices.
+ * Plays one run at `level` on puzzle seed `seed`. `kitSeed` drives the people's careless choices; `rev` is the stamp.
  */
-export function playRummyKit(kit: RummyKitLevel, seed: number, level: string | null, kitSeed = seed): RummyKitRun {
-  const game = rummyGameAt(level);
+export function playRummyKit(kit: RummyKitLevel, seed: number, level: string | null, kitSeed = seed, rev = RUMMY_REV): RummyKitRun {
+  const game = rummyGameAt(level, rev);
   let state = game.init(seed);
   const lv = rummyStateLevel(state);
   const rnd = kitRng(kitSeed ^ 0x2545f491);
   const events: ArcadeInputEvent[] = [];
   const checkpoints: RummyCheckpoint[] = [];
   const seen = new Set<number>(state.pile);
-  const witness = kit === "witness" ? (lv.discardDraw ? rummySolutionFor(RUMMY_DEALS[state.deal]![0]).withDiscard : rummySolutionFor(RUMMY_DEALS[state.deal]![0]).stockOnly) : null;
+  const witness = kit === "witness" ? (rev >= RUMMY_REV_PAR ? rummySolutionsV2(lv.name)[state.deal]!.line : lv.discardDraw ? rummySolutionFor(RUMMY_DEALS[state.deal]![0]).withDiscard : rummySolutionFor(RUMMY_DEALS[state.deal]![0]).stockOnly) : null;
   if (kit === "witness" && !witness) throw new Error(`deal ${state.deal} has no witness for level ${lv.name}`);
   let wi = 0;
   let wHalf = 0;
@@ -189,6 +206,6 @@ export function playRummyKit(kit: RummyKitLevel, seed: number, level: string | n
     if (tick % RUMMY_CHECKPOINT_INTERVAL === 0) checkpoints.push(rummyCheckpoint(state));
     if (game.isOver(state)) break;
   }
-  const answer = encodeRummyRunAt(level)({ seed, claimedScore: game.score(state), events, endTick: state.tick, checkpoints });
+  const answer = encodeRummyRunAt(level, rev)({ seed, claimedScore: game.score(state), events, endTick: state.tick, checkpoints });
   return { answer, state, events };
 }

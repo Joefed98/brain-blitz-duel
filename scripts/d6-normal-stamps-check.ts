@@ -49,6 +49,8 @@ function ok(cond: boolean, label: string): void {
 const deal = (type: string, n: number) => withSeededRandom(1000 + n, () => generatePuzzle(type as never, { bankSeed: 1000 + n })) as any;
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): these proofs are for D6's tripeaksRev 4 and pyramidRev 4, so the deals pin their Overcharge eras (tripeaksRev 5 and
 // pyramidRev 5 play them exactly with one Overcharge window; overcharge-o4-check proves it).
+// 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);
 const pinned = <T>(pin: Parameters<typeof setDealPin>[0], fn: () => T): T => {
@@ -65,7 +67,7 @@ console.log("1. Five Hands fiveHandsRev 4: 200 at 112 hand points");
   ok(FH_REV === 4 && FH_REV_128 === 4 && FH_CORE_FULL_V4 === 112 && fhCoreFullFor(4) === 112 && fhCoreFullFor(3) === 143, "fivehands: rooms deal fiveHandsRev 4, full at 112 (rev 3 keeps 143)");
   for (let n = 0; n < 8; n++) ok(deal("fivehands", n).fiveHandsRev === 4, `fivehands: Normal deal ${n} is fiveHandsRev 4`);
   ok(pinned("fivehandsPre128", () => deal("fivehands", 0).fiveHandsRev) === 3, "fivehands: the era pin fivehandsPre128 deals fiveHandsRev 3");
-  ok(LIVE_BANDS.fivehands.rev === 4 && LIVE_BANDS.fivehands.std?.rev === 4, "fivehands: LIVE_BANDS lists fiveHandsRev 4 with its spec");
+  ok(LIVE_BANDS.fivehands.rev === 5 && LIVE_BANDS.fivehands.std?.rev === 5, "fivehands: LIVE_BANDS lists fiveHandsRev 5 with its spec");
   const g3 = fiveHandsGameFor(3);
   const g4 = fiveHandsGameFor(4);
   for (const seed of [0, 9, 77, 4242]) ok(JSON.stringify({ ...g4.init(seed), rev: 3 }) === JSON.stringify(g3.init(seed)) && fhDeal(seed, 4).deck.join() === fhDeal(seed, 3).deck.join(), `fivehands: seed ${seed}'s rev 4 opening is rev 3's exactly (deck and state)`);

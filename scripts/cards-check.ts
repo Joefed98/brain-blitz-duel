@@ -70,7 +70,9 @@ import { shuffledDeck } from "../src/lib/arcade/cards/cards";
 import { TP_STOCK_PARS } from "../src/lib/arcade/cards/tripeaksStockPar.data";
 import { TP_V2_PAR_MAX, tpCheckpoint, tripeaksGameFor, tripeaksStdParts } from "../src/lib/arcade/cards/tripeaks";
 import { FH_INPUT_PICK, FH_STD_SPEC_V3, fhColumn, fhPicking } from "../src/lib/arcade/cards/fiveHands";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { withDealOptions, setDealPin } from "../src/lib/duel/dealEra";
+// 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 import { stdSpeed as stdSpeedOf } from "../src/lib/arcade/arcadeStandard";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 

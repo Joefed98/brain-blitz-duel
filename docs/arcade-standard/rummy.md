@@ -1,4 +1,60 @@
-# Rummy Rush on the arcade scoring standard (rummyRev 1, Dec 2026)
+# Rummy Rush on the arcade scoring standard (rummyRev 2, 22 Dec 2026)
+
+Built from `docs/gameplay/games/rummy.md`. rummyRev 1 (below, from "rummyRev 1") still replays and scores as it did.
+
+## The score (`RUMMY_STD_SPEC_V2`, sums to 200)
+
+| Part | Max | How |
+|---|---|---|
+| Combined cards | 140 | 20 for each of the seven cards in a non-overlapping set or run |
+| Turn par | 60 | Going out within the deal's par in turns; 5 less for each turn over, to 0. Nothing without going out |
+
+No speed or going-out part. No input scores 0, any played run at least 1. At time only the combined cards count.
+
+## What changed in play
+
+- Every level may draw the stock or the discard, and every level lays the best groups out.
+- Nothing recommends a draw: the ONE AWAY prompt and the lit winning discard are rummyRev 1's only.
+- The deal's par has its own plaque (TURN / PAR / STOCK / MELDED).
+- Easy opens with one completed triple; Normal, Hard and Expert open with nothing combined.
+
+## Trial values
+
+`RUMMY_V2_SECONDS` (120 / 90 / 75 / 60) and `RUMMY_V2_PAR_SLACK` (0) in `src/lib/arcade/cards/rummyLevels.ts`; the par's
+rank and each level's bands in `scripts/rummy-bank-v2.ts` (`RUMMY_PAR_RANK`, `RULES`; rebuild the deals after a change).
+
+## The deals and the par
+
+`scripts/rummy-panel.ts` plays each candidate shuffle in sixteen careful styles that see only the hand and the cards
+already shown, never the stock. Par is the fourth fewest turns any of them takes, and the proof line is the quickest, so
+200 never needs a hidden card. 200 deals a level (`rummyDealsV2.data.ts`; lines in
+`scripts/fixtures/rummy-solutions-v2.json`, never shipped):
+
+| Level | Opens with | Par | Rebuilding (the middle style's turns past par) | Cards wanted by a set and a run |
+|---|---|---|---|---|
+| Easy | one triple | 3–10 | 0–2 | any |
+| Normal | nothing | 6–12 | 0–4 | any |
+| Hard | nothing | 8–13 | 5–9 | at least 1 |
+| Expert | nothing | 8–13 | 10 or more | at least 1 |
+
+`scripts/rummy-par-check.ts` replays all 800 proof lines to 200 through `gradeSubmission`, and holds the level order.
+
+## Kit players (every deal; mean score)
+
+| Kit | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| weak | 168 | 139 | 115 | 98 |
+| average | 181 | 174 | 144 | 138 |
+| good | 191 | 187 | 169 | 157 |
+| great | 194 | 189 | 173 | 168 |
+| near | 195 | 190 | 175 | 173 |
+
+The reported inversion (good players scoring lower on Normal than Hard) is gone in these runs. Hard and Expert are close
+for the best kits: Expert's shorter clock costs them little. These are bots, not people.
+
+---
+
+# rummyRev 1 (Dec 2026)
 
 Joe's idea, our own name, rules and look: a quick solo rummy on the Cards & Board table, in the Cards & Board group,
 born on the standard. The first half (draft PR #699) wrote the sim, bank, replay and scoring in new files; the second

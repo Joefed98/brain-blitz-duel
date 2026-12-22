@@ -7,6 +7,9 @@ import { pairsOf } from "./attentionLevels";
 import { bastionBaseMax, bastionStdSpecFor } from "@/lib/arcade/bastionTank";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
+import { MAHJONG_REV_BRIDGES } from "@/lib/arcade/mahjong";
+import { FC_REV_COSTS, FC_V8_TABLE, fcPlayLevelOf } from "@/lib/arcade/cards/freecell";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
 import { LAB_STARS } from "./depth/labyrinth";
 import { usesStandard } from "./standard/stamps";
@@ -141,7 +144,7 @@ import {
   FREECELL_TIME_MS,
   TRIPEAKS_TIME_MS,
   POKERSQUARES_TIME_MS,
-  FIVEHANDS_TIME_MS,
+  FIVEHANDS_DRAFT_TIME_MS,
   PYRAMID_TIME_MS,
   GOLFSOL_TIME_MS,
   MUGGINS_TIME_MS,
@@ -194,7 +197,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   freecell: FREECELL_TIME_MS,
   tripeaks: TRIPEAKS_TIME_MS,
   pokersquares: POKERSQUARES_TIME_MS,
-  fivehands: FIVEHANDS_TIME_MS,
+  fivehands: FIVEHANDS_DRAFT_TIME_MS,
   pyramid: PYRAMID_TIME_MS,
   golfsol: GOLFSOL_TIME_MS,
   muggins: MUGGINS_TIME_MS,
@@ -1280,6 +1283,13 @@ const breakerSummary: SummaryBuilder = (result) => {
 const freecellSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const done = result.extra?.["finished"] === true;
+  if (n("freecellRev") === FC_REV_COSTS) {
+    const cards = 4 * FC_V8_TABLE[fcPlayLevelOf(result.extra?.["level"] as string | undefined)].topRank;
+    return {
+      summary: done ? `All ${cards} home, ${n("moves")} moves (par ${n("par")})` : `${n("home")} of ${cards} home`,
+      detail: [done ? `Finished in ${n("finishSeconds").toFixed(1)} s` : `${n("moves")} moves, par ${n("par")}`],
+    };
+  }
   return {
     summary: done ? `All 52 home, ${n("moves")} moves (par ${n("par")})` : `${n("home")} of 52 home, ${n("sorted")} in sorted runs`,
     detail: [done ? `Finished in ${n("finishSeconds").toFixed(1)} s` : `${n("moves")} moves, par ${n("par")}`],
@@ -1289,6 +1299,11 @@ const freecellSummary: SummaryBuilder = (result) => {
 const tripeaksSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const done = result.extra?.["finished"] === true;
+  if (n("tripeaksRev") === TP_REV_PARK)
+    return {
+      summary: `${n("cleared")} of 28 cleared, best run ${n("bestRun")}`,
+      detail: [done ? `Cleared with ${n("stockTurns")} stock cards (par ${n("stockPar")})` : n("parked") === 2 ? "A card still parked" : `${n("stockLeft")} stock cards left`],
+    };
   return {
     summary: `${n("cleared")} of 28 cleared, ${n("peaks")} peak tops, best run ${n("bestRun")}`,
     detail: [done ? `Cleared in ${n("finishSeconds").toFixed(1)} s` : `${n("stockLeft")} stock cards left`],
@@ -1554,6 +1569,14 @@ const minesweeperSummary: SummaryBuilder = (result) => {
 
 const mahjongSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  if (n("mahjongRev") === MAHJONG_REV_BRIDGES)
+    return {
+      summary: `${n("pairs")} of ${n("of")} pairs${result.extra?.["cleared"] === true ? ", cleared" : ""}`,
+      detail: [
+        `${n("bridgesLifted")} of ${n("bridges")} ${n("bridges") === 1 ? "bridge" : "bridges"} lifted`,
+        result.extra?.["cleared"] === true ? `Cleared in ${n("clearedSeconds").toFixed(1)} s` : "Board not cleared",
+      ],
+    };
   const shuffles = n("shuffles");
   return {
     summary: `${n("pairs")} of 36 pairs${result.extra?.["cleared"] === true ? ", cleared" : ""}`,

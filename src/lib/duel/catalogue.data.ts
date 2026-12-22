@@ -55,7 +55,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   freecell: { name: "Free Cell", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Get all 40 cards home, fast, in two minutes." },
   tripeaks: { name: "Summit", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Clear the three peaks." },
   pokersquares: { name: "Full House", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Build poker hands in every row and column." },
-  fivehands: { name: "Five Hands", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Build five poker hands, one row each, then pick a column to add." },
+  fivehands: { name: "Five Hands", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Draft cards into a grid of poker hands, then pick a column to add." },
   pyramid: { name: "Thirteen", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Clear the pyramid in pairs that add to 13." },
   golfsol: { name: "Golf Solitaire", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Clear all seven columns onto the foundation." },
   muggins: { name: "Muggins", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Play out your dominoes and score with the ends." },

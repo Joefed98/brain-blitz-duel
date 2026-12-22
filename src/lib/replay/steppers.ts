@@ -43,6 +43,7 @@ import { tripeaksGameAt } from "@/lib/arcade/cards/tripeaks";
 import { rummyGameAt } from "@/lib/arcade/cards/rummy";
 import { pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
 import { fiveHandsGameAt } from "@/lib/arcade/cards/fiveHands";
+import { FH_REV_DRAFT, fiveHandsDraftGame } from "@/lib/arcade/cards/fiveHandsDraft";
 import { ninjaGameFor } from "@/lib/arcade/ricochetNinja";
 import { ricoGame } from "@/lib/arcade/ricochet";
 import { isNinjaRev } from "@/lib/duel/ricochet";
@@ -226,12 +227,12 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   freecell: (p) => ({ game: freecellGameAt(rev(p, "freecellRev"), levelOfPuzzle(p)) as AnyGame }),
   tripeaks: (p) => ({ game: tripeaksGameAt(rev(p, "tripeaksRev"), levelOfPuzzle(p)) as AnyGame }),
   pokersquares: (p) => ({ game: pokerSquaresGameFor(rev(p, "pokerSquaresRev")) as AnyGame }),
-  fivehands: (p) => ({ game: fiveHandsGameAt(rev(p, "fiveHandsRev"), levelOfPuzzle(p)) as AnyGame }),
+  fivehands: (p) => ({ game: (rev(p, "fiveHandsRev") === FH_REV_DRAFT ? fiveHandsDraftGame(levelOfPuzzle(p)) : fiveHandsGameAt(rev(p, "fiveHandsRev"), levelOfPuzzle(p))) as AnyGame }),
   // Ricochet: the ninja wall-climb (ricoRev 2, events) or the original shaft (a tap list).
   ricochet: (p) => (isNinjaRev(rev(p, "ricoRev")) ? { game: ninjaGameFor(rev(p, "ricoRev"), puzzleLevel(p)) as AnyGame } : { game: ricoGame as AnyGame, taps: true }),
   pyramid: (p) => ({ game: pyramidGameAt(rev(p, "pyramidRev"), levelOfPuzzle(p)) as AnyGame }),
   golfsol: (p) => ({ game: golfSolGameFor(rev(p, "golfSolRev")) as AnyGame }),
-  rummy: (p) => ({ game: rummyGameAt(levelOfPuzzle(p)) as AnyGame }),
+  rummy: (p) => ({ game: rummyGameAt(levelOfPuzzle(p), (p as { rummyRev?: number }).rummyRev) as AnyGame }),
   nightshift: (p) => ({ game: nightshiftGameFor(levelOfPuzzle(p)) as AnyGame }),
   muggins: (p) => ({ game: mugginsGameFor(rev(p, "mugginsRev")) as AnyGame }),
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),

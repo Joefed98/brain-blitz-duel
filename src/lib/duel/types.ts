@@ -493,7 +493,7 @@ export interface NumberHuntPuzzleData {
   ascendRev?: number;
 }
 
-// Rummy Rush (Dec 2026, rummyRev 1): its stored puzzle lives beside its replay.
+// Rummy Rush (Dec 2026; rummyRev 2 since 22 Dec 2026): its stored puzzle lives beside its replay.
 import type { RummyPuzzleData } from "./rummy";
 export type { RummyPuzzleData };
 // Night Shift (Dec 2026, shiftRev 1): its stored puzzle lives beside its replay.
@@ -2565,6 +2565,8 @@ export const TRIPEAKS_TIME_MS = 63_000;
 export const POKERSQUARES_TIME_MS = 63_000;
 /** Five Hands: a 60-second run. */
 export const FIVEHANDS_TIME_MS = 63_000;
+/** Five Hands' draft (fiveHandsRev 5, 22 Dec 2026): Normal's 90 s run with its slack. */
+export const FIVEHANDS_DRAFT_TIME_MS = 93_000;
 /** Pyramid: a 90-second run. */
 export const PYRAMID_TIME_MS = 93_000;
 /** Golf Solitaire: a 75-second run. */
@@ -2724,8 +2726,10 @@ export interface FiveHandsPuzzleData {
   type: "fivehands";
   /** Shuffles the deck and proves its witness in the sim: the same 45 cards in the same order for everyone. */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 5 = the draft, 22 Dec 2026). */
   fiveHandsRev?: number;
+  /** The round's clock (level deals, and every fiveHandsRev 5 deal). */
+  timeLimitMs?: number;
 }
 
 export interface PyramidPuzzleData {

@@ -100,8 +100,8 @@ const freecellWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Summit: seconds on the clock */
 
-/** tripeaksRev 4's Normal: 60 s (cards/tripeaks.ts TP_RUN_TICKS), a stock of 24. */
-const TP_NORMAL = { seconds: 60, stockTurns: 24 };
+/** tripeaksRev 8's Normal: 60 s, 23 stock cards to draw (cards/tripeaks.ts SUMMIT_SECONDS, SUMMIT_DRAWS). */
+const TP_NORMAL = { seconds: 60, stockTurns: 23 };
 function TripeaksPicture({ level, size }: LeverPictureProps) {
   const s = at("tripeaks", level, TP_NORMAL);
   const H = heightOf(size);
@@ -136,16 +136,16 @@ const fiveHandsWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Mahjong: tiles in the stack */
 
-/** mahjongRev 2's Normal: 72 tiles in four layers (mahjong.ts MAHJONG_LAYOUT). */
-const MJ_NORMAL = { tiles: 72, layers: 4 };
+/** mahjongRev 6's Normal: 72 tiles in five layers under one bridge (mahjong.ts MAHJONG_BRIDGE_RULES.normal). */
+const MJ_NORMAL = { tiles: 72, layers: 5, bridges: 1 };
 function MahjongPicture({ level, size }: LeverPictureProps) {
   const s = at("mahjong", level, MJ_NORMAL);
   const H = heightOf(size);
   const layers = s.layers as number;
   const tiles = s.tiles as number;
-  // Each layer a band, its width the stack's share of the full 136 tiles.
-  const w = ((W - 24) * tiles) / 136;
-  const band = (H - 16) / 4;
+  // Each layer a band, its width the stack's share of the fullest board's 88 tiles.
+  const w = ((W - 24) * tiles) / 88;
+  const band = (H - 16) / 6;
   const out = [];
   for (let l = 0; l < layers; l++) {
     const lw = w * (1 - l * 0.18);
@@ -155,7 +155,7 @@ function MahjongPicture({ level, size }: LeverPictureProps) {
 }
 const mahjongWords = (level: Level) => {
   const s = at("mahjong", level, MJ_NORMAL);
-  return `${s.tiles} tiles in ${s.layers} layers`;
+  return `${s.tiles} tiles, ${s.bridges} ${s.bridges === 1 ? "bridge" : "bridges"}`;
 };
 
 /* ------------------------------------------------------------------ Home Run: pitch speed */

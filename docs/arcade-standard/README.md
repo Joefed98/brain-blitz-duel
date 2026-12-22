@@ -86,19 +86,19 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
 | Grappler | `swing` | `swingRev` 17 (16 before 3 Nov 2026, 15 before 1 Nov 2026) | D | [swing.md](swing.md) |
 | Minefield (was Minesweeper) | `minesweeper` | `minesRev` 1 | Cards & Board | [minesweeper.md](minesweeper.md) |
-| Mahjong Solitaire | `mahjong` | `mahjongRev` 2 (1 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
+| Mahjong Solitaire | `mahjong` | `mahjongRev` 6 (1–5 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
 | Home Run (was Home Run Derby) | `homerun` | `homerunRev` 4 (3 Nov 2026; 1 to 3 replay) | Sports | [homerun.md](homerun.md) |
 | Top Bins | `freekick` | `freekickRev` 4 (3 Nov 2026; 1 to 3 replay) | Sports | [freekick.md](freekick.md) |
 | Apex (was Racing) | `racing` | `racingRev` 3 (3 Nov 2026; 1 and 2 replay) | Sports | [racing.md](racing.md) |
-| Free Cell | `freecell` | `freecellRev` 4 (3 Nov 2026, the 40-card deal; 3, 2 and 1 for stored rounds) | Cards & Board | [freecell.md](freecell.md) |
-| Summit | `tripeaks` | `tripeaksRev` 2 (3 Nov 2026, the stock par; 1 for stored rounds) | Cards & Board | [tripeaks.md](tripeaks.md) |
+| Free Cell | `freecell` | `freecellRev` 8 (22 Dec 2026, one set of costs; 7 to 1 for stored rounds) | Cards & Board | [freecell.md](freecell.md) |
+| Summit | `tripeaks` | `tripeaksRev` 8 (22 Dec 2026, the park; 7 to 1 for stored rounds) | Cards & Board | [tripeaks.md](tripeaks.md) |
 | Full House (practice only since 1 Nov 2026) | `pokersquares` | `pokerSquaresRev` 2 | Cards & Board | [pokersquares.md](pokersquares.md) |
-| Five Hands | `fivehands` | `fiveHandsRev` 3 (3 Nov 2026, the flat table summed, not 200 on every deck; 2 and 1 for stored rounds) | Cards & Board | [fivehands.md](fivehands.md) |
+| Five Hands | `fivehands` | `fiveHandsRev` 5 (22 Dec 2026, the draft, every deck proved to 200; 4 to 1 for stored rounds, not 200 on every deck) | Cards & Board | [fivehands.md](fivehands.md) |
 | Iron Wall (was Bastion) | `bastion` | `bastionRev` 3 (born on 2) | Action | [bastion.md](bastion.md) |
 | Thirteen (was Pyramid) | `pyramid` | `pyramidRev` 1 | Cards & Board | [pyramid.md](pyramid.md) |
 | Golf Solitaire (practice only since 3 Nov 2026) | `golfsol` | `golfSolRev` 1 | Cards & Board | [golfsol.md](golfsol.md) |
 | Muggins (practice only) | `muggins` | `mugginsRev` 1 | Cards & Board | [muggins.md](muggins.md) |
-| Rummy Rush | `rummy` | `rummyRev` 1 (born on the standard, Dec 2026) | Cards & Board | [rummy.md](rummy.md) |
+| Rummy Rush | `rummy` | `rummyRev` 2 (turn par, 22 Dec 2026; born on the standard at 1) | Cards & Board | [rummy.md](rummy.md) |
 | Night Shift | `nightshift` | `shiftRev` 1 | Action | [nightshift.md](nightshift.md) |
 | The Reactor | `reactor` | `reactorRev` 1 (19 Dec 2026) | Action | [reactor.md](reactor.md) |
 | Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 2 (1 for stored rounds) | Sports | [minigolf.md](minigolf.md) |

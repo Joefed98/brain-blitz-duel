@@ -2361,6 +2361,8 @@ export function tripeaksSounds(): GameSounds<TpState> {
           sfx("tripeaks.deal", "move", 0.8);
           if (prev.run >= 2) effectCue("tripeaks.ladderBreak");
         }
+        // tripeaksRev 8: a card parked slides over with the deal's sound.
+        if ((state.parkUsed ?? 0) > (prev.parkUsed ?? 0)) sfx("tripeaks.deal", "move", 0.8);
         // A peak card turned face up by the play (the overhaul's flip; silent until its file is set).
         if (tpFaceUpCount(state) > tpFaceUpCount(prev)) effectCue("tripeaks.flip");
         if (state.peaks > prev.peaks) overCue("tripeaks.peakFly", () => sfx("tripeaks.peak", "correct", 0.7));

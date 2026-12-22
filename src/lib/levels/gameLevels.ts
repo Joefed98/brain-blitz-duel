@@ -815,35 +815,35 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // level's deals are proved clearable by cards-levels-check (banks re-solved, built deals proved by their witnesses).
   freecell: {
     levels: {
-      // D6 (23 Nov 2026, freecellRev 6's levels, FC_LEVEL_RULES_V6): the lever is free cells 5 / 4 (Normal) / 3 / 2.
-      easy: { settings: { cards: 32, cells: 5, undo: "free", hints: "free", parFull: "par", speedFullS: 60 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      hard: { settings: { cards: 40, cells: 3, undo: "a move", hints: "none", parFull: "par", speedFullS: 33 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      expert: { settings: { cards: 48, cells: 2, undo: "3", hints: "none", parFull: "par", speedFullS: 40, parMax: 38 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      // freecellRev 8 (22 Dec 2026, FC_V8_TABLE): the lever is free cells 5 / 4 (Normal) / 3 / 2; one set of costs.
+      easy: { settings: { cards: 32, cells: 5, undo: "a move", hints: "practice", parFull: "par", speedFullS: 60 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      hard: { settings: { cards: 40, cells: 3, undo: "a move", hints: "practice", parFull: "par", speedFullS: 33 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      expert: { settings: { cards: 48, cells: 2, undo: "a move", hints: "practice", parFull: "par", speedFullS: 40, parMax: 38 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
     },
   },
   mahjong: {
     levels: {
-      // mahjongRev 5: Turtle stacks of 56 / 72 (Normal) / 80 / 88 tiles.
-      easy: { settings: { tiles: 56, layers: 4, quads: 2, shuffleCost: 2, hints: "free", speedFullS: 70, seconds: 120 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      hard: { settings: { tiles: 80, layers: 5, quads: 18, shuffleCost: 10, hints: "none", speedFullS: 79, seconds: 120 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      expert: { settings: { tiles: 88, layers: 6, quads: 22, shuffleCost: 15, hints: "none", speedFullS: 100, seconds: 110 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      // mahjongRev 6 (22 Dec 2026, MAHJONG_BRIDGE_RULES): stacks of 56 / 72 (Normal) / 80 / 88 tiles with 1 / 1 / 3 / 4 bridges; no Shuffle.
+      easy: { settings: { tiles: 56, layers: 4, bridges: 1, quads: 2, hints: "free", speedFullS: 70, seconds: 120 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
+      hard: { settings: { tiles: 80, layers: 5, bridges: 3, quads: 12, hints: "none", speedFullS: 75, seconds: 120 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
+      expert: { settings: { tiles: 88, layers: 6, bridges: 4, quads: 18, hints: "none", speedFullS: 80, seconds: 110 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
     },
   },
   tripeaks: {
     levels: {
-      // D6 (23 Nov 2026, tripeaksRev 4's levels, TP_LEVEL_RULES_V4): the lever is seconds on the clock 90 / 60 (Normal) / 45 / 32.
-      easy: { settings: { seconds: 90, stockTurns: 23, glow: true, wrap: true, undos: 3, speedFullS: 30, hints: "free" }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      hard: { settings: { seconds: 45, stockTurns: 18, glow: false, wrap: true, undos: 0, speedFullS: 31, hints: "none" }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      expert: { settings: { seconds: 32, stockTurns: 14, glow: false, wrap: true, undos: 0, speedFullS: 27, hints: "none" }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      // tripeaksRev 8 (22 Dec 2026, SUMMIT_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 60 (Normal) / 45 / 32; one park a game.
+      easy: { settings: { seconds: 90, stockTurns: 23, glow: true, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
+      hard: { settings: { seconds: 45, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
+      expert: { settings: { seconds: 32, stockTurns: 14, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
     },
   },
   fivehands: {
     levels: {
-      // D6 (23 Nov 2026, fiveHandsRev 4's levels, FH_LEVEL_RULES_V4): the lever is seconds a card; 200 at the level's own
-      // hand points; decks from a proved list (fiveHandsLevelDecks.server.ts: the best arrangement at a human pace scores 200).
-      easy: { settings: { fullAt: 94, seconds: 90, preview: 2, columnValues: true, hints: "free" }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
-      hard: { settings: { fullAt: 100, seconds: 42, preview: 0, columnValues: false, pair: 10, twoPair: 20, hints: "none" }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
-      expert: { settings: { fullAt: 104, seconds: 30, preview: 0, columnValues: false, pair: 10, twoPair: 15, hints: "none" }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
+      // fiveHandsRev 5 (22 Dec 2026, FH_DRAFT_SECONDS): one hands table at every level; the clock and how hard the decks'
+      // cards pull against each other (fiveHandsDraftDecks.server.ts; fivehands-draft-check proves every deck reaches 200).
+      easy: { settings: { seconds: 120, conflict: "least", guide: "marked squares" }, oneSolution: { proof: "scripts/fivehands-draft-check.ts" } },
+      hard: { settings: { seconds: 75, conflict: "more", guide: "none" }, oneSolution: { proof: "scripts/fivehands-draft-check.ts" } },
+      expert: { settings: { seconds: 60, conflict: "most", guide: "none" }, oneSolution: { proof: "scripts/fivehands-draft-check.ts" } },
     },
   },
   // Thirteen (D6, 23 Nov 2026): pyramidRev 4's rows, a mirror of PY_LEVEL_RULES_V4 in src/lib/arcade/cards/pyramid.ts
@@ -855,13 +855,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { rows: 9, cards: 45, stock: 7, passes: 1, glow: false, kings: "3", deals: "hardest", hints: "none", speedFullS: 42, pairsFull: 21 }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
     },
   },
-  // Rummy Rush (Dec 2026, rummyRev 1): a mirror of RUMMY_LEVELS (src/lib/arcade/cards/rummyLevels.ts), which the sim
-  // reads; rummy-check proves the two the same and replays every level's witness lines to 200.
+  // Rummy Rush (22 Dec 2026, rummyRev 2): a mirror of RUMMY_LEVELS_V2 (src/lib/arcade/cards/rummyLevels.ts), which the sim
+  // reads; rummy-par-check proves the two the same and replays every level's proof lines to 200.
   rummy: {
     levels: {
-      easy: { settings: { seconds: 120, discard: true, dealTurns: "1-7", quickFull: 10, quickZero: 36, speedFullS: 60, melds: "shown" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
-      hard: { settings: { seconds: 75, discard: true, dealTurns: "9-12", quickFull: 12, quickZero: 30, speedFullS: 40, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
-      expert: { settings: { seconds: 60, discard: false, dealTurns: "1-12", quickFull: 12, quickZero: 28, speedFullS: 35, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
+      easy: { settings: { seconds: 120, discard: true, melds: "shown", pars: "3-10", opens: "one triple", rebuilding: "least" }, oneSolution: { proof: "scripts/rummy-par-check.ts" } },
+      hard: { settings: { seconds: 75, discard: true, melds: "shown", pars: "8-13", opens: "nothing combined", rebuilding: "more" }, oneSolution: { proof: "scripts/rummy-par-check.ts" } },
+      expert: { settings: { seconds: 60, discard: true, melds: "shown", pars: "8-13", opens: "nothing combined", rebuilding: "most" }, oneSolution: { proof: "scripts/rummy-par-check.ts" } },
     },
   },
   // Coral Pop (the Strategy overhaul, stage 3): colours, reef bubbles (chests included), shots between descents and

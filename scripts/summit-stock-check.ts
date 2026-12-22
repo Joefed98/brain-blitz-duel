@@ -17,6 +17,8 @@ import {
 import { encodeTripeaksRun, replayTripeaksRun } from "../src/lib/duel/cards";
 import { tripeaksParSolution } from "./cards/solutions";
 import { visibleTap } from "./cards/summitVisible";
+// This check is tripeaksRev 7's; tripeaksRev 8 (the park, 22 Dec 2026) has summit-park-check.
+setDealPin("tripeaksPrePark", true);
 
 const counts = { easy: 96, normal: 300, hard: 124, expert: 69 };
 type Level = keyof typeof counts;

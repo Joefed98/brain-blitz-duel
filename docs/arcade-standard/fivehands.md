@@ -1,6 +1,37 @@
-# Five Hands on the arcade scoring standard (fiveHandsRev 3, 3 Nov 2026; rev 2 1 Nov 2026; rev 1 31 Oct 2026)
+# Five Hands on the arcade scoring standard (fiveHandsRev 5, 22 Dec 2026; rev 4 23 Nov 2026; rev 3, 3 Nov 2026; rev 2 1 Nov 2026; rev 1 31 Oct 2026)
 
-## fiveHandsRev 3 (3 Nov 2026, Joe's Cards & Board batch: what rooms deal)
+## fiveHandsRev 5 (22 Dec 2026, `docs/gameplay/games/fivehands.md`: what rooms deal)
+
+The draft (`src/lib/arcade/cards/fiveHandsDraft.ts`), a new game on the same table:
+
+- **The deal:** five cards on the grid's diagonal, then twenty pairs. Each turn takes one card of the pair into any empty
+  square; the other goes on the discards, all kept in sight. The next pair is always shown. No order is forced.
+- **The end:** a full grid, then one tap names a column (kind 2, as before). The clock runs until then.
+- **Score:** the complete rows' hand points plus the named column's, capped at 200, never multiplied (`FH_STD_SPEC_V5`,
+  one part). `FH_HANDS_V3`'s table (pair 15 … straight flush 50) at every level. At the buzzer only complete rows count;
+  a column can only be named on a full grid, so an incomplete column never counts.
+- **Input kind 4** (`FH_INPUT_DRAFT`): a the card (0 left, 1 right), b the square (0–24, row by row).
+- **Trial values**, all in `fiveHandsDraft.ts`: `FH_DRAFT_SECONDS` 120 / 90 / 75 / 60 and `FH_DRAFT_GUIDE_SQUARES` 2 (Easy
+  marks the squares that suit the card in hand; no hints anywhere). The levels' decks: `FH_DRAFT_BANDS` and
+  `FH_DRAFT_DECKS_A_LEVEL` in `scripts/fivehands-draft-decks.ts`.
+- **The decks** (`src/lib/duel/fiveHandsDraftDecks.server.ts`, 200 a level) are sorted by what a careful player who never
+  looks past the next pair makes of them (mean hand points: Easy 193 and up, Normal 178–190, Hard 166–176, Expert
+  130–163). Each has a proof line (`scripts/fixtures/fivehands-draft-decks.json`) scoring exactly 200 through
+  `gradeSubmission`, so fiveHandsRev 5 doesn't need the "not 200 on every deck" exception; it stays for the older stamps.
+- **Practice** offers "Same deal again" on the reveal (`src/lib/duel/practiceSameDeal.ts`): graded, never counted.
+- fiveHandsRev 1 to 4 replay and score as before (fivehands-draft-check holds a sum of 132 runs recorded on main). The era
+  pin `fivehandsPreDraft` deals fiveHandsRev 4.
+
+Mean scores (fivehands-draft-check; bots, not people):
+
+| Level | Random | Weak | Average | Good | Great |
+| --- | --- | --- | --- | --- | --- |
+| Easy | 58 | 153 | 187 | 199 | 195 |
+| Normal | 57 | 144 | 180 | 192 | 188 |
+| Hard | 58 | 143 | 172 | 178 | 187 |
+| Expert | 55 | 138 | 160 | 164 | 181 |
+
+## fiveHandsRev 3 (3 Nov 2026, Joe's Cards & Board batch: what rooms dealt)
 
 **A deliberate exception to "200 on every deal"** (arcade-standard-check's `NOT_200_ON_EVERY_DEAL`, the only entry).
 

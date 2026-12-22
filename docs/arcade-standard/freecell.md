@@ -1,6 +1,31 @@
-# Free Cell (`freecell`) on the arcade scoring standard (freecellRev 5, 7 Nov 2026; rev 4 3 Nov 2026; rev 3 1 Nov 2026; rev 2 31 Oct 2026; rev 1 30 Oct 2026)
+# Free Cell (`freecell`) on the arcade scoring standard (freecellRev 8, 22 Dec 2026; rev 5 7 Nov 2026; rev 4 3 Nov 2026; rev 3 1 Nov 2026; rev 2 31 Oct 2026; rev 1 30 Oct 2026)
 
-## freecellRev 5 (7 Nov 2026, scoring audit issue 6: what rooms deal)
+## freecellRev 8 (22 Dec 2026, `docs/gameplay/games/freecell.md`: what rooms deal)
+
+The deals and the play are freecellRev 7's at every level (120 s; cards and free cells 32/5, 40/4, 40/3, 48/2). What changed
+is what things cost, and what pays:
+
+| Part | Max | How |
+| --- | --- | --- |
+| Cards home (core) | 130 | `stdLine(130, home, cards)`: every card home alike; nothing for sorted runs |
+| Efficiency | 50 | finished only: full through the deal's par, falling evenly to 0 at 1.5 × par, the same at every level |
+| Speed | 20 | finished only: full by the level's figure (`FC_V8_SPEED_FULL_S`, **Trial**: Easy 60, Normal 32, Hard 33, Expert 40 s, rev 7's), 0 at the buzzer |
+
+- **One set of costs at every level:** a card or a legal group moved is one move; an Undo and a Reset are one move each,
+  without limit, and the moves before them stay counted. Cards that fly home by themselves and taps that move nothing cost
+  nothing. The two buttons say "1 move". (Before: Easy's undo was free and Expert had three.)
+- **Hints are Practice's alone**, at every level: the Hint button is drawn there only, works out its move on the phone and is
+  not an input, so no log can carry one and no score reads one.
+- **Storage preview:** a press on a run says how many free cells moving it needs and how many there are (`fcStorage`).
+- **200 on every deal:** all 660 bank deals (120, 300, 120, 120) replay their stored par line to exactly 200 through
+  `gradeSubmission`, inside the full-speed time (freecell-costs-check).
+- **Buried low cards** (cards lying on an Ace or a Two, mean): Easy 1.72, Normal 2.18, Hard 2.24, Expert 2.54; mean par 15.6,
+  25.1, 26.3, 34.7.
+- Bots under human limits, mean score (24 deals a level; Expert 8), weak / average / good / great / near-perfect:
+  Easy 138 168 171 178 180; Normal 51 104 166 174 178; Hard 41 95 142 157 180; Expert 23 34 61 146 155. Bots, not people.
+- Pin `freecellPreCosts` deals freecellRev 7. Revisions 1 to 7 replay as before (the check compares a sum recorded on main).
+
+## freecellRev 5 (7 Nov 2026, scoring audit issue 6: what rooms dealt then)
 
 The audit (`docs/audit-nov-2026/scoring.md`, issues 6 and 22) found rev 4 kept 140 of the 200 for a finish (par 50,
 speed 90), and its core stopped rising at 50 units (25 of the 40 cards home), so 39 home scored the same 60 as 25.

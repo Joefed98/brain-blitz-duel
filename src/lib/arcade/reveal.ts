@@ -21,7 +21,9 @@ import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
 import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
-import { fcCardsFor, fcCoreUnitsFor } from "./cards/freecell";
+import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK } from "./cards/tripeaks";
+import { MAHJONG_REV_BRIDGES } from "./mahjong";
+import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
 import { rummyArrange, rummyCardPoints } from "./cards/rummy";
@@ -133,6 +135,50 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
   };
 }
 
+/** Mahjong mahjongRev 6 (22 Dec 2026): the deal's own pairs, the bridges lifted; no shuffles. */
+function mahjongBridges6(r: Run, s: number): ArcadeRevealData {
+  return {
+    axis: { value: n(r, "pairs"), max: n(r, "of"), label: "Pairs" },
+    lines: [`${n(r, "pairs")} / ${n(r, "of")} pairs → ${s}`],
+    tiles: [
+      { label: "Bridges lifted", value: `${n(r, "bridgesLifted")} / ${n(r, "bridges")}` },
+      { label: "Cleared", value: b(r, "cleared") ? sec(n(r, "clearedSeconds")) : "No" },
+    ],
+    outcome: b(r, "cleared") ? "finish" : "time",
+  };
+}
+
+/** Summit tripeaksRev 8 (22 Dec 2026): the longest run, the stock against par and the park; nothing for peak tops or speed. */
+function summitPark8(r: Run, s: number): ArcadeRevealData {
+  const seconds = SUMMIT_SECONDS[summitLevelOf(r["level"] as string | undefined)];
+  return {
+    axis: { value: n(r, "cleared"), max: 28, label: "Cards cleared" },
+    lines: [`${n(r, "cleared")} / 28 cleared → ${s}`],
+    tiles: [
+      { label: "Longest run", value: String(n(r, "bestRun")) },
+      { label: "Stock drawn", value: `${n(r, "stockTurns")} · par ${n(r, "stockPar")}` },
+      { label: "Park", value: ["Not used", "Played", "Still parked"][n(r, "parked")] ?? "Not used" },
+      { label: "Time", value: b(r, "finished") ? sec(n(r, "finishSeconds")) : "—" },
+    ],
+    outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < seconds ? "crash" : "time",
+  };
+}
+
+/** Free Cell freecellRev 8 (22 Dec 2026): cards home, then a finish's moves and time; nothing for sorted runs. */
+function freecellCosts(r: Run, s: number): ArcadeRevealData {
+  const cards = 4 * FC_V8_TABLE[fcPlayLevelOf(r["level"] as string | undefined)].topRank;
+  return {
+    axis: { value: n(r, "home"), max: cards, label: "Cards home" },
+    lines: [`${n(r, "home")} of ${cards} home, up to ${FC_V8_HOME_MAX} points → ${s}`],
+    tiles: [
+      { label: "Moves", value: `${n(r, "moves")} · par ${n(r, "par")}` },
+      { label: "Undo and Reset", value: String(n(r, "undos") + n(r, "resets")) },
+      { label: "Time", value: b(r, "finished") ? sec(n(r, "finishSeconds")) : "—" },
+    ],
+    outcome: b(r, "finished") ? "finish" : "time",
+  };
+}
+
 const BUILDERS: Record<string, Builder> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
   // parts (svStdParts).
@@ -178,7 +224,7 @@ const BUILDERS: Record<string, Builder> = {
   // Outpost (Dec 2026): the waves held on the axis, the parts from the standard.
   outpost: sportsBuilder("Wave points", (r) => b(r, "finished")),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
-  freecell: (r, s) => ({
+  freecell: (r, s) => (n(r, "freecellRev") === FC_REV_COSTS ? freecellCosts(r, s) : {
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },
     // freecellRev 3: the core is full at FC_CORE_UNITS_V3 units (home 2 each, sorted 1 each), well before all 52;
     // freecellRev 4: the 40-card deal, full at FC_CORE_UNITS_V4.
@@ -192,7 +238,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "finished") ? "finish" : "time",
   }),
-  tripeaks: (r, s) => ({
+  tripeaks: (r, s) => (n(r, "tripeaksRev") === TP_REV_PARK ? summitPark8(r, s) : {
     axis: { value: n(r, "cleared"), max: 28, label: "Cards cleared" },
     lines: [`${n(r, "cleared")} / 28 cleared → ${s}`],
     tiles: [
@@ -249,7 +295,7 @@ const BUILDERS: Record<string, Builder> = {
     lines: rev >= 3
       ? [
           // D6 (22 Nov 2026, display only): fiveHandsRev 4 scores 200 at 112 hand points (rev 3: × 1.4, capped at 200).
-          `${n(r, "total") - n(r, "columnPoints")} from the five rows + ${n(r, "column") >= 0 ? `${n(r, "columnPoints")} from column ${n(r, "column") + 1}` : "no column picked"} = ${n(r, "total")} hand points ${rev === 4 ? `of ${full}` : "× 1.4 (capped at 200)"} → ${s}`,
+          `${n(r, "total") - n(r, "columnPoints")} from the five rows + ${n(r, "column") >= 0 ? `${n(r, "columnPoints")} from column ${n(r, "column") + 1}` : "no column picked"} = ${n(r, "total")} hand points ${rev === 5 ? "(capped at 200)" : rev === 4 ? `of ${full}` : "× 1.4 (capped at 200)"} → ${s}`,
         ]
       : [`${n(r, "total")} hand points (full at ${full}) → ${s}`],
     tiles: [
@@ -299,12 +345,14 @@ const BUILDERS: Record<string, Builder> = {
     const melded = Math.min(7, n(r, "melded"));
     const left = b(r, "out") ? 0 : (state?.rest ?? []).filter((c) => !rummyArrange(state?.rest ?? []).melds.flat().includes(c)).reduce((a, c) => a + rummyCardPoints(c), 0);
     const pile = n(r, "pileDraws");
+    const par = (r["state"] as { par?: number } | undefined)?.par;
+    const parWords = par === undefined ? "" : ` (par ${par})`;
     return {
       axis: { value: melded, max: 7, label: "Cards in melds" },
-      lines: [b(r, "out") ? `Out in ${n(r, "turns")} turns · ${sec(n(r, "finishSeconds"))} · ${pile} from the pile → ${s}` : `${melded} of 7 melded at the buzzer · ${left} pts left → ${s}`],
+      lines: [b(r, "out") ? `Out in ${n(r, "turns")} turns${parWords} · ${sec(n(r, "finishSeconds"))} · ${pile} from the pile → ${s}` : `${melded} of 7 melded at the buzzer · ${left} pts left → ${s}`],
       tiles: [
         { label: "Melded", value: `${melded}/7` },
-        { label: "Turns", value: String(n(r, "turns")) },
+        { label: par === undefined ? "Turns" : `Turns (par ${par})`, value: String(n(r, "turns")) },
         b(r, "out") ? { label: "Out in", value: sec(n(r, "finishSeconds")) } : { label: "Left", value: `${left} pts` },
       ],
       outcome: b(r, "out") ? "finish" : "time",
@@ -501,7 +549,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
   }),
-  mahjong: (r, s) => ({
+  mahjong: (r, s) => (n(r, "mahjongRev") === MAHJONG_REV_BRIDGES ? mahjongBridges6(r, s) : {
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
     lines: [`${n(r, "pairs")} / 36 pairs → ${s}`],
     tiles: [

@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { FC_CHECKPOINT_INTERVAL, FC_INPUT_RESET, FC_INPUT_TAP, FC_REV, fcCardsFor, fcCheckpoint, type FcState } from "@/lib/arcade/cards/freecell";
+import { FC_CHECKPOINT_INTERVAL, FC_INPUT_HINT, FC_INPUT_RESET, FC_INPUT_TAP, FC_REV, FC_REV_COSTS, fcCardsFor, fcCardsOf, fcCheckpoint, type FcState } from "@/lib/arcade/cards/freecell";
 import { confirmHit } from "@/lib/arcade/cards/cardButtons.renderer";
 import {
   drawFreecell, fcButtonHit, fcCancelPointer, fcCardPointer, fcNewView, FC_BG, FC_WORLD_H, FC_WORLD_W, freecellArtGame,
@@ -16,6 +16,7 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { freecellPick, freecellSounds } from "@/lib/fx/cardSounds";
 import { cardConfirmCue } from "@/lib/fx/gameSounds";
 
+import { dealPinned } from "@/lib/duel/dealEra";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
 import { levelOfPuzzle } from "@/lib/levels/levels";
@@ -25,12 +26,13 @@ if (typeof window !== "undefined") preloadRealArt(["cards", "felt"]);
 
 /** Fixed intro still: a deal on the felt (drawn by the game's own renderer). */
 function IntroExample() {
-  return <CardStill width={FC_WORLD_W} height={FC_WORLD_H} draw={(ctx, size) => drawFreecell(ctx, freecellArtGame(undefined, FC_REV).init(0), size)} caption="Tap a card to send it to its best spot; drag for a particular one. Undo and Reset sit under the columns." />;
+  return <CardStill width={FC_WORLD_W} height={FC_WORLD_H} draw={(ctx, size) => drawFreecell(ctx, freecellArtGame(undefined, dealPinned("freecellPreCosts") ? FC_REV : FC_REV_COSTS).init(0), size)} caption="Tap a card to send it to its best spot; drag for a particular one. Undo and Reset sit under the columns." />;
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage({ puzzle, locked, onSubmit, onDraftAnswer, practice }: PuzzleStageProps) {
   const data: FreecellPuzzleData | null = puzzle.type === "freecell" ? puzzle : null;
   const view = useMemo(() => fcNewView(), []);
+  view.practice = practice === true;
   const latest = useRef<FcState | null>(null);
   const rev = data?.freecellRev ?? 1;
   const level = data ? levelOfPuzzle(data) : null;
@@ -58,7 +60,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }
     // freecellRev 2's Undo and Reset: a press and release on the same button (Reset then asks first).
     if (state.hist && (view.button || kind === "down")) {
-      const button = fcButtonHit(x, y, state);
+      const button = fcButtonHit(x, y, state, view.practice);
       if (kind === "down" && button) {
         view.button = button;
         view.start = null;
@@ -69,6 +71,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const held = view.button;
         view.button = 0;
         if (button !== held) return null;
+        // Practice's hint (freecellRev 8) is drawn on this phone alone: nothing is sent.
+        if (held === FC_INPUT_HINT && rev === FC_REV_COSTS) {
+          view.hintAt = state.tick;
+          return null;
+        }
         if (held === FC_INPUT_RESET) {
           view.confirm = true;
           cardConfirmCue();
@@ -108,8 +115,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   );
 }
 
-export function freecellLine(r: { home: number; finished: boolean; moves: number; par: number; finishSeconds: number }, rev?: number | null): string {
-  const all = fcCardsFor(rev);
+export function freecellLine(r: { home: number; finished: boolean; moves: number; par: number; finishSeconds: number; state?: FcState }, rev?: number | null): string {
+  const all = rev === FC_REV_COSTS && r.state ? fcCardsOf(r.state) : fcCardsFor(rev);
   return r.finished ? `All ${all} home in ${r.finishSeconds.toFixed(1)} s · ${r.moves} moves (par ${r.par})` : `${r.home} of ${all} cards home`;
 }
 
@@ -119,7 +126,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{freecellLine(result, puzzle.freecellRev)}</p>
-      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{result.sorted} cards in sorted runs · {result.moves} moves{result.undos + result.resets > 0 ? ` (${[result.undos ? `${result.undos} undo${result.undos === 1 ? "" : "s"}` : "", result.resets ? `${result.resets} reset${result.resets === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ")})` : ""}</p>
+      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{puzzle.freecellRev === FC_REV_COSTS ? "" : `${result.sorted} cards in sorted runs · `}{result.moves} moves{result.undos + result.resets > 0 ? ` (${[result.undos ? `${result.undos} undo${result.undos === 1 ? "" : "s"}` : "", result.resets ? `${result.resets} reset${result.resets === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ")})` : ""}</p>
       <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same deal for everyone</p>
     </div>
   );
@@ -132,7 +139,7 @@ export const freecellPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: FREECELL_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "freecell", seed: 0, freecellRev: FC_REV }) satisfies FreecellPuzzleData,
+  generate: () => ({ type: "freecell", seed: 0, freecellRev: FC_REV_COSTS }) satisfies FreecellPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

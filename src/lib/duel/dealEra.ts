@@ -278,7 +278,11 @@ export const DEAL_PINS = {
   freecellPreTable: { texts: true },
   tripeaksPreTable: { texts: true },
   tripeaksPreStock: { texts: true },
+  /** arcade.server.ts: Summit tripeaksRev 7, before tripeaksRev 8 (the park, 22 Dec 2026, docs/gameplay/games/tripeaks.md). */
+  tripeaksPrePark: { texts: true },
   mahjongPreTurtle: { texts: true },
+  /** arcade.server.ts: Mahjong mahjongRev 5, before mahjongRev 6 (keystones and bridges, 22 Dec 2026, docs/gameplay/games/mahjong.md). */
+  mahjongPreBridges: { texts: true },
   /** attentionRedesign.ts: the Attention games before the redesign (14 Dec 2026): Matchmaker pairRev 4, … */
   preAttentionRedesign: { texts: true },
   swingPreLight: { texts: false },
@@ -333,6 +337,12 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /** arcade.server.ts: Free Cell freecellRev 7, before cards home, efficiency and speed on one set of costs (freecellRev 8, 22 Dec 2026). */
+  freecellPreCosts: { texts: true },
+  /** arcade.server.ts: Five Hands fiveHandsRev 4, before the draft (fiveHandsRev 5, 22 Dec 2026). */
+  fivehandsPreDraft: { texts: true },
+  /** rummy.ts: Rummy Rush rummyRev 1, before the deal's turn par (rummyRev 2, 22 Dec 2026). */
+  rummyPrePar: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

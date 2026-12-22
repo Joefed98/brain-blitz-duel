@@ -153,7 +153,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     rally: "Hit gold balls back; bonuses for pink pads, gold targets and spin shots. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",
-    mahjong: "Clear pairs; bonuses for no shuffles and a fast clear. Up to {max}.",
+    mahjong: "Clear pairs, with a bonus for a fast clear. Up to {max}.",
     minigolf: "Hole all five; bonuses for few strokes, birdies and a fast finish. Up to {max}.",
     pool: "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}.",
     curling: "Stop near the button; bonuses for takeouts, the red ring and holding shot. Up to {max}.",
@@ -163,7 +163,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     racing: "Keep your average speed high; a bonus for each clean sector. Up to {max}.",
     // Cards & Board (the arcade scoring standard from their first revision).
     freecell: "Move cards home, every one counts; bonuses for few moves and speed. Up to {max}.",
-    tripeaks: "Clear the peaks; bonuses for peak tops, runs, a clear, few stock cards, speed. Up to {max}.",
+    tripeaks: "Clear the peaks; bonuses for a long run and for a clear with few stock cards. Up to {max}.",
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
     blockfall: "Clear lines; bonuses for pieces placed, multi-line clears and a low stack. Up to {max}.",
@@ -183,7 +183,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",
-    rummy: "Meld your seven cards; bonuses for going out, in few turns and fast. Up to {max}.",
+    rummy: "Combine your seven cards; go out in few turns for the bonus. Up to {max}.",
     muggins: "Score with the ends; bonuses for clearing your hand, speed and big plays. Up to {max}.",
     bubble: "Clear the reef; bonuses for a fast clear, chests, bank shots and combos. Up to {max}.",
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",

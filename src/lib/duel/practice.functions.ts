@@ -217,6 +217,24 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
   });
 
 /**
+ * The deal just played, sealed again for another go at it (practiceSameDeal.ts). Marked as an example is, so its run
+ * never counts; a hill's deal is refused.
+ */
+export const practiceSameDealFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string }) => {
+    const b = record(input);
+    return { puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed") };
+  })
+  .handler(async ({ data }) => {
+    if (!(await practiceLimit("deal"))) throw new Error(PRACTICE_BUSY);
+    const { SAME_DEAL_ID, SAME_DEAL_TYPES } = await import("./practiceSameDeal");
+    const type = playableType(String(data.puzzle?.type ?? ""));
+    const { pub, priv, hill } = await openDealOrThrow(data.sealed, data.puzzle);
+    if (!SAME_DEAL_TYPES.has(type) || hill !== undefined) throw new Error("That game deals a new round each time.");
+    return { puzzle: pub, sealed: await sealDeal(pub, priv, { __example: SAME_DEAL_ID, __dealtAt: Date.now() }) };
+  });
+
+/**
  * The round's clock has started on the phone (practiceReceipt.ts): the server's time, sealed for this deal, sent back
  * with the answer. Best effort on the phone; the grade bounds the claim without it too.
  */
