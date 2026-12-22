@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   OP_BUILD, OP_CHECKPOINT_INTERVAL, OP_COSTS, OP_INPUT, OP_PATH_NAMES, OP_PATH_WHAT, OP_SEND, OP_SEND_COINS, OP_SPECIAL, OP_SPECIAL_NAMES,
-  OP_TOWER_NAMES, OP_UPGRADE, opCanSend, opCanUpgrade, opCheckpoint, opDealOf, type OpState,
+  OP_TOWER_NAMES, OP_UPGRADE, OUTPOST_REV_CROSSING, opCanSend, opCanUpgrade, opCheckpoint, opDealOf, type OpState,
 } from "@/lib/arcade/outpost";
-import { OP_BG, drawOutpost, opNewView, opPadAt, opSetLiveView, opStill, outpostArtGame } from "@/lib/arcade/outpost.renderer";
+import { opEarlyScores, OP_X_EARLY, OP_X_PATH_WHAT, OP_X_SEND_COINS } from "@/lib/arcade/outpostCrossing";
+import { OP_BG, OP_STILL, drawOutpost, opNewView, opPadAt, opSetLiveView, opStill, outpostArtGame } from "@/lib/arcade/outpost.renderer";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { OUTPOST_TIME_MS, type OutpostPuzzleData } from "@/lib/duel/types";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -23,9 +24,9 @@ export const OP_WORLD_H = 471;
 /** A press on a tower held this long opens its two paths in the tray (the mockup's 0.3 s). */
 export const OP_HOLD_MS = 300;
 
-/** The intro still: the oracle's build a little way into wave 2. */
+/** The intro still: a proved run a little way into wave 3 (outpostRev 2). */
 function IntroExample() {
-  const state = useMemo(() => opStill(1, "normal", 1500), []);
+  const state = useMemo(() => opStill(OP_STILL.seed, "normal", OP_STILL.ticks, OUTPOST_REV_CROSSING), []);
   return (
     <CardStill
       width={OP_WORLD_W}
@@ -42,6 +43,8 @@ interface TrayInfo {
   wv: number;
   canSend: boolean;
   over: boolean;
+  /** Send early now would count as an early wave (outpostRev 2: enough of the last wave still on the road). */
+  scores: boolean;
   tw: readonly number[];
   br: readonly number[];
   canUp: readonly boolean[];
@@ -78,9 +81,11 @@ function Coin() {
 }
 
 /** The band under the field: the tray (three towers, or a tower's two paths) and Send early. */
-function Band({ info, sel, onBuild, onPath, onSend }: {
+function Band({ info, sel, crossing, onBuild, onPath, onSend }: {
   info: TrayInfo;
   sel: { pad: number; paths: boolean };
+  /** outpostRev 2: its own words for the paths, and the early wave's points on the button. */
+  crossing: boolean;
   onBuild: (kind: number) => void;
   onPath: (path: number) => void;
   onSend: () => void;
@@ -95,7 +100,7 @@ function Band({ info, sel, onBuild, onPath, onSend }: {
           kind: pathsFor,
           title: `${OP_TOWER_NAMES[pathsFor]} II: ${OP_PATH_NAMES[pathsFor]![p]}`,
           cost: OP_COSTS.path[pathsFor]!,
-          what: OP_PATH_WHAT[pathsFor]![p]!,
+          what: (crossing ? OP_X_PATH_WHAT : OP_PATH_WHAT)[pathsFor]![p]!,
           whatColour: "var(--jz-ink, #F3F1EC)",
           enabled: info.coins >= OP_COSTS.path[pathsFor]! && Boolean(info.canUp[sel.pad]),
           go: () => onPath(p),
@@ -110,7 +115,11 @@ function Band({ info, sel, onBuild, onPath, onSend }: {
           enabled: sel.pad >= 0 && (info.tw[sel.pad] ?? 0) < 0 && info.coins >= OP_COSTS.tower[k]!,
           go: () => onBuild(k),
         }));
-  const sendLabel = info.canSend ? `+${OP_SEND_COINS} coins, wave ${info.wv + 1} now` : "no wave yet";
+  const sendLabel = !info.canSend
+    ? "no wave yet"
+    : info.scores
+      ? `wave ${info.wv + 1}: +${OP_X_SEND_COINS} coins, +${OP_X_EARLY} if you win it`
+      : `+${crossing ? OP_X_SEND_COINS : OP_SEND_COINS} coins, wave ${info.wv + 1} now`;
   return (
     <div className="flex shrink-0 flex-col gap-2 px-2 pb-2.5 pt-2" data-game-controls="build">
       <div className="flex gap-2" style={{ height: cardH }}>
@@ -165,11 +174,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: OutpostPuzzleData | null = puzzle.type === "outpost" ? puzzle : null;
   const view = useMemo(() => opNewView(), []);
   const game = useMemo(() => {
-    const art = outpostArtGame(view, data?.level);
+    const art = outpostArtGame(view, data?.level, data?.outpostRev);
     return { ...art, draw: (ctx: CanvasRenderingContext2D, s: OpState, size: { width: number; height: number }) => {
       drawingLive(() => art.draw(ctx, s, size));
     } };
-  }, [view, data?.level]);
+  }, [view, data?.level, data?.outpostRev]);
   const stateRef = useRef<OpState | null>(null);
   const [sel, setSelState] = useState<{ pad: number; paths: boolean }>({ pad: -1, paths: false });
   const select = (pad: number, paths: boolean) => {
@@ -177,7 +186,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     view.paths = paths;
     setSelState({ pad, paths });
   };
-  const [info, setInfo] = useState<TrayInfo>({ coins: 0, wv: 0, canSend: false, over: false, tw: [], br: [], canUp: [] });
+  const [info, setInfo] = useState<TrayInfo>({ coins: 0, wv: 0, canSend: false, scores: false, over: false, tw: [], br: [], canUp: [] });
   const infoKey = useRef("");
   const sounds = useMemo(
     () => () => {
@@ -186,11 +195,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         frame: (s: OpState, running: boolean) => {
           stateRef.current = s;
           const canSend = opCanSend(opDealOf(s), s);
+          const scores = canSend && opEarlyScores(opDealOf(s), s);
           const canUp = s.tw.map((_, p) => opCanUpgrade(s, p));
-          const key = `${s.coins}|${s.wv}|${canSend}|${s.ended}|${s.tw.join(",")}|${s.br.join(",")}|${canUp.join(",")}`;
+          const key = `${s.coins}|${s.wv}|${canSend}|${scores}|${s.ended}|${s.tw.join(",")}|${s.br.join(",")}|${canUp.join(",")}`;
           if (key !== infoKey.current) {
             infoKey.current = key;
-            setInfo({ coins: s.coins, wv: s.wv, canSend, over: Boolean(s.ended), tw: s.tw, br: s.br, canUp });
+            setInfo({ coins: s.coins, wv: s.wv, canSend, scores, over: Boolean(s.ended), tw: s.tw, br: s.br, canUp });
           }
           inner.frame(s, running);
         },
@@ -308,6 +318,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         <Band
           info={info}
           sel={sel}
+          crossing={data?.outpostRev === OUTPOST_REV_CROSSING}
           onBuild={(k) => {
             if (sel.pad < 0) return;
             act(OP_BUILD, sel.pad, k);
@@ -352,7 +363,7 @@ export const outpostPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: OUTPOST_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "outpost", seed: 1, outpostRev: 1 }) satisfies OutpostPuzzleData,
+  generate: () => ({ type: "outpost", seed: 1, outpostRev: OUTPOST_REV_CROSSING }) satisfies OutpostPuzzleData,
   check: () => false,
   revealHeading: "Your defence",
   IntroExample,

@@ -1156,7 +1156,8 @@ const matchupSummary: SummaryBuilder = (result) => {
   const bestLine = Number(result.extra?.["bestLine"] ?? 0);
   const reshuffles = Number(result.extra?.["reshuffles"] ?? 0);
   return {
-    summary: `${raw.toLocaleString("en-GB")} pts → ${result.score}, ${swaps} swaps, best line ${bestLine || "-"}`,
+    // matchupRev 16 scores gems cleared (its raw is their count); earlier stamps' raw is match points.
+    summary: `${raw.toLocaleString("en-GB")} ${Number(result.extra?.["matchupRev"] ?? 0) >= 16 ? "gems" : "pts"} → ${result.score}, ${swaps} swaps, best line ${bestLine || "-"}`,
     detail: [
       `${swaps} scoring swap${swaps === 1 ? "" : "s"}`,
       ...(reshuffles > 0 ? [`${reshuffles} reshuffled`] : []),
@@ -1476,7 +1477,7 @@ const outpostSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
     summary: `${n("finished") ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("hearts")} of 4 hearts`,
-    detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} sent early`],
+    detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} ${n("outpostRev") === 2 ? "early waves defended" : "sent early"}`],
   };
 };
 
@@ -1636,7 +1637,7 @@ const bubbleSummary: SummaryBuilder = (result) => {
       `${Number(result.extra?.["shots"] ?? 0)} shots`,
       // bubbleRev 11 (the arcade scoring standard): the scored features.
       ...(result.extra?.["chests"] !== undefined
-        ? [`${Number(result.extra["chests"])} chests, ${Number(result.extra?.["banks"] ?? 0)} bank shots, ${Number(result.extra?.["combos"] ?? 0)} combos`]
+        ? [Number(result.extra["bubbleRev"] ?? 0) >= 16 ? `${Number(result.extra["chests"])} chests` : `${Number(result.extra["chests"])} chests, ${Number(result.extra?.["banks"] ?? 0)} bank shots, ${Number(result.extra?.["combos"] ?? 0)} combos`]
         : []),
     ],
   };
@@ -1920,7 +1921,9 @@ const tiltSummary: SummaryBuilder = (result) => {
         : survived
           ? `${head}, survived`
           : `${head}, ${result.extra?.["caught"] === true ? "caught by the red ball" : "dark hole"} at ${ended.toFixed(1)}s`,
-    detail: result.extra?.["tiltRev"]
+    detail: rev >= 15
+      ? [`${Number(result.extra?.["parsMet"] ?? 0)} / ${all} within par`, "Same mazes for everyone"]
+      : result.extra?.["tiltRev"]
       ? [`${Number(result.extra?.["stars"] ?? 0)} / ${Number(result.extra?.["totalStars"] ?? 0)} stars`, ...(quick > 0 ? [`${Number(result.extra?.["quickStars"] ?? 0)} / ${quick} quick stars`] : []), "Same mazes for everyone"]
       : ["Same mazes for everyone"],
   };

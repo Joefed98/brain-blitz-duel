@@ -156,6 +156,9 @@ export function nearMissInfo(
       // reef less the larger of its net shrink and a quarter of the bubbles burst or dropped (bubStdCleared,
       // BUB_V9_CREDIT_PER 4). 4 Dec 2026: "88 bubbles left to clear" beside "8 of 86 bubbles", the reef having grown.
       const start = number("startCount");
+      // bubbleRev 16 (coral roots): the reef's own bubbles still up, as the sim counts them.
+      const reefLeft = number("reefLeft");
+      if (reefLeft !== null) return extra["cleared"] !== true && reefLeft > 0 ? info(`${reefLeft} bubble${reefLeft === 1 ? "" : "s"} left to clear`, reefLeft, start) : null;
       if (extra["chests"] !== undefined && start !== null && start > 0) {
         const net = Math.max(0, Math.min(start, start - (number("bubblesLeft") ?? start)));
         const burst = Math.max(0, Math.min(start, Math.floor(((number("popped") ?? 0) + (number("dropped") ?? 0)) / 4)));

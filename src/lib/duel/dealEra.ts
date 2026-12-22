@@ -168,6 +168,13 @@ export const DEAL_PINS = {
   breakerPreOvercharge: { texts: false },
   /** arcade.server.ts: Gemstone matchupRev 14 at every level, before matchupRev 15's Overcharge (lane C, 29 Nov 2026). */
   matchupPreOvercharge: { texts: false },
+  /** arcade.server.ts: Gemstone matchupRev 15 (any seed) at every level, before matchupRev 16's planned refills (22 Dec 2026). */
+  matchupPreRefill: { texts: false },
+  /** arcade.server.ts: Coral Pop bubbleRev 15 at every level, before bubbleRev 16's coral roots (22 Dec 2026). */
+  bubblePreRoots: { texts: false },
+  /** arcade.server.ts: Rainbow Bridge inkRev 18 at every level, before inkRev 19's flexible ink (22 Dec 2026). */
+  inkPreFlex: { texts: false },
+  outpostPreCrossing: { texts: false },
   /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
   skylinePreOvercharge: { texts: false },
   /** sports.server.ts: Ringer alleyRollRev 2 (any seed, Normal only), before the comeback's alleyRollRev 3 (18 Dec 2026). */
@@ -220,6 +227,8 @@ export const DEAL_PINS = {
   orbitPreChase: { texts: false },
   /** arcade.server.ts: Tilt tiltRev 13 at every level, before tiltRev 14 leaned the disc (the Strategy redesign build, 18 Dec 2026). */
   tiltPreLean: { texts: false },
+  /** arcade.server.ts: Tilt tiltRev 14 at every level, before tiltRev 15's pressure plates (22 Dec 2026). */
+  tiltPrePlates: { texts: false },
   /** arcade.server.ts: Iron Wall bastionRev 6 at every level, before bastionRev 7's larger far tanks (the Action redesign review, 18 Dec 2026). */
   bastionPreBig: { texts: false },
   /** arcade.server.ts: Coral Pop bubbleRev 12 at every level, before bubbleRev 13's Overcharge (stage 12 O3, 4 Dec 2026). */

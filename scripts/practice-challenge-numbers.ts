@@ -24,9 +24,12 @@ import { FLIP_V13 } from "../src/lib/arcade/flip";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_STD } from "../src/lib/arcade/orbitRev3";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
+import { INK_FLEX_LEVELS } from "../src/lib/arcade/inkFlex";
 import { SWING_V17_CORE, SWING_V17_FULL, SWING_V17_GATES, SWING_V17_STREAK_BLOCK, SWING_V17_STREAK_EACH, SWING_V17_STREAK_MAX, SWING_V17_PAR_POINTS, SWING_V17_GATE_POINTS } from "../src/lib/arcade/swing";
-import { MATCHUP_V12_GOALS, MATCHUP_V12_GOALS_MAX, MATCHUP_V12_ICE_MAX, MATCHUP_V12_TREASURES, MATCHUP_V12_TREASURE_MAX } from "../src/lib/arcade/matchup";
-import { TILT_LEVELS, TILT_P_CLEAN_POINTS, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_T_MAZES } from "../src/lib/arcade/tilt";
+import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
+import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
+import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
+import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_CONFIG, CLAY_QUICK_FULL_TICKS, CLAY_STREAK_POINTS, CLAY_WIDE_FULL_TICKS } from "../src/lib/arcade/clayShoot";
 import { WHACK_COMBO_FULL_PCT, WHACK_COMBO_POINTS, WHACK_QUICK_WIDE_FULL_TICKS, whackComboMaxPips, whackComboMultiplier, whackQuickGame } from "../src/lib/arcade/whack";
@@ -94,14 +97,16 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "flip") specs.push(FLIP_V13);
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_STD);
-  if (type === "inkbridge") specs.push(inkStdSpecFor(14));
+  if (type === "inkbridge") specs.push(inkStdSpecFor(19));
   if (type === "swing")
     specs.push({ parts: [{ label: "Course", max: SWING_V17_CORE }, { label: "Pars", max: SWING_V17_PAR_POINTS }, { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, of: SWING_V17_GATES }, { label: "Clean-swing streak", max: SWING_V17_STREAK_MAX }] });
   if (type === "matchup")
-    specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V12_TREASURE_MAX, of: MATCHUP_V12_TREASURES }, { label: "Colour goals", max: MATCHUP_V12_GOALS_MAX, of: MATCHUP_V12_GOALS }, { label: "Ice", max: MATCHUP_V12_ICE_MAX, of: MATCHUP_V12_ICE_MAX }] });
+    // matchupRev 16 (22 Dec 2026): Normal's full figures; Treasure hunter is an Expert challenge, whose chests are the same two.
+    specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, of: MATCHUP_V16_LEVELS.expert.full.treasure }, { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, of: MATCHUP_V16_LEVELS.normal.full.goals }, { label: "Refills", max: MATCHUP_V16_REFILL_MAX }] });
   if (type === "tilt")
     // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13's Normal has three mazes (TILT_T_MAZES).
-    specs.push({ parts: [{ label: "Par", max: TILT_P_PAR_MAX, of: TILT_T_MAZES }, { label: "Clean run", max: TILT_P_CLEAN_POINTS, of: TILT_T_MAZES }, { label: "Speed", max: TILT_P_SPEED_POINTS }] });
+    // Changed 22 Dec 2026 (routine consequence of tiltRev 15): no clean-run or speed parts; par is "Par times" 30.
+    specs.push({ parts: [{ label: "Par times", max: TILT_V15_PAR, of: TILT_T_MAZES }] });
   for (const s of specs) {
     const p = s?.parts?.find((x: any) => x.label === label);
     if (p) return { max: p.max, of: p.of, how: p.how };
@@ -311,17 +316,20 @@ function expectations(): Record<string, Expect> {
     "balltrack.combo-breaker": { say: [[10, 10], [3, help("balltrack").includes("from the third in a row") ? 3 : NaN]], th: [[10, 10 * (maxOf("balltrack", "Combos") / of("balltrack", "Combos"))]] },
     "balltrack.golden-marbles": { say: [[6, of("balltrack", "Gold marbles")]] },
     "balltrack.lost-no-marbles": { say: [[36, of("balltrack", "Marbles home")]] },
-    "bubble.chests": { say: [[6, of("bubble", "Chests") || Number(/of the (\d+) chests/.exec(specPart("bubble", "Chests")?.how ?? "")?.[1])]] },
-    "bubble.off-the-wall": { say: [[30, 2 * maxOf("bubble", "Bank shots")]] },
-    "inkbridge.show-off": { say: [[4, of("inkbridge", "Trick shots")]] },
-    "matchup.ice-breaker": { say: [[10, of("matchup", "Ice")]] },
-    "matchup.goal-getter": { say: [[6, of("matchup", "Colour goals")]] },
-    "matchup.treasure-hunter": { say: [[6, of("matchup", "Treasure")]] },
+    // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Treasure for Chests, the shots for the bank shots.
+    "bubble.chests": { say: [[6, of("bubble", "Treasure") || Number(/of the (\d+) chests/.exec(specPart("bubble", "Treasure")?.how ?? "")?.[1])]] },
+    "bubble.every-shot-counts": { say: [[24, BUB_V16_LEVELS.hard.par]] },
+    // Changed 22 Dec 2026 (routine consequence of inkRev 19): the speed part for the trick shots.
+    "inkbridge.quick-draw": { say: [[35, INK_FLEX_LEVELS.hard.speedFullLeftS]] },
+    "matchup.forward-planner": {},
+    "matchup.goal-getter": { say: [[5, of("matchup", "Colour goals")]] },
+    "matchup.treasure-hunter": { say: [[2, of("matchup", "Treasure")]] },
     // Changed with Joe's approval, 23 Nov 2026 (D6): "all three mazes" on tiltRev 13's Normal.
-    "tilt.no-falls": { say: [[3, of("tilt", "Clean run")]] },
-    "tilt.par-four": { say: [[3, of("tilt", "Par")]] },
+    // Changed 22 Dec 2026 (routine consequence of tiltRev 15): no clean-run part; the run's own falls and finish time.
+    "tilt.no-falls": { say: [[3, TILT_T_MAZES]] },
+    "tilt.par-four": { say: [[3, of("tilt", "Par times")]] },
     // Changed with Joe's approval, 23 Nov 2026 (D6): the Hard level's own maze count and speed line (it read Normal's help, "all 4 within 60 s").
-    "tilt.marble-madness": { say: [[4, TILT_LEVELS.hard.sizes.length], [58, TILT_LEVELS.hard.speedFullS]] },
+    "tilt.marble-madness": { say: [[4, TILT_LEVELS_V15.hard.length], [58, 58]] },
     "clayshoot.bird-lover": {},
     "skyline.perfects": {},
   };

@@ -14,6 +14,7 @@ import {
   TILT_REV_BIG,
   TILT_REV_THREE,
   TILT_REV_LEAN,
+  TILT_REV_PLATES,
   TILT_INPUT_LEAN,
   TILT_LEAN_R,
   TILT_REV_STD,
@@ -31,7 +32,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 /** Fixed intro still: a tilted disc maze, the ball rolling toward the teal exit. */
 function IntroExample() {
   // The Strategy overhaul (15 Nov 2026): a real frame of today's game (scripts/shots/strategy-stills.ts).
-  return <FrameStill type="tilt" ratio={1.8643} caption="Spin the disc so each marble rolls into its own cup." />;
+  return <FrameStill type="tilt" ratio={1.8643} caption="Lean the table so each marble rolls into its own cup." />;
 }
 
 /** Desktop keys: px a tick of the virtual finger (a steady finger drag). */
@@ -45,7 +46,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const pad = useRef<{ x: number } | null>(null);
   // tiltRev 14 (the Strategy redesign build): the pad leans the disc. A touch that starts on the pad (or near it) leans
   // from the pad's centre; one anywhere else leans from where it went down. Letting go levels the disc.
-  const lean = data?.tiltRev === TILT_REV_LEAN;
+  const lean = data?.tiltRev === TILT_REV_LEAN || data?.tiltRev === TILT_REV_PLATES;
   const anchor = useRef<{ x: number; y: number } | null>(null);
   const keysHeld = useRef(new Set<string>());
   const keyLean = useRef<string>("");
@@ -78,7 +79,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       renderAtCanvasSize
       // The 3D engine's pilot (14 Dec 2026): today's stamp only, behind its switch (off by default; lib/three/gate.ts).
       // tiltRev 14 (the Strategy redesign build): the leaned table, on the same view.
-      view3d={data?.tiltRev === TILT_REV_THREE || data?.tiltRev === TILT_REV_LEAN ? "tilt" : undefined}
+      view3d={data?.tiltRev === TILT_REV_THREE || lean ? "tilt" : undefined}
       game={tiltArtGameFor(data?.tiltRev, data?.level)}
       sounds={tiltSounds}
       checkpoint={tiltCheckpoint}

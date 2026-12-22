@@ -108,26 +108,21 @@ import {
   TILT_P_SPEED_POINTS,
   TILT_S_MAZES,
   TILT_T_MAZES,
-  TILT_T_SPEED_FULL_S,
   TILT_X_TWO_FROM,
 } from "@/lib/arcade/tilt";
+import { TILT_V15_STD } from "@/lib/arcade/tiltPlates";
 import { dealPinned } from "./dealEra";
-import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
+import { fiveHands128Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
-import { BUB_SPECIAL_BLOCK, BUB_TORPEDO_HITS, BUB_V3_JOKER_BLOCK, BUB_V8_CHESTS, BUB_V8_CHEST_FP, BUB_V8_FEATURE_MAX, BUB_V11_MINE_POPS, BUB_V12_REEF } from "@/lib/arcade/bubble";
+import { BUB_V8_CHESTS, BUB_V16_LEVELS } from "@/lib/arcade/bubble";
 import {
   MATCHUP_V3_PAR_RAW,
   MATCHUP_V9_FEATURE_MAX,
-  MATCHUP_V12_BIG_MAX,
-  MATCHUP_V12_BIG_PTS,
-  MATCHUP_V12_CORE_MAX,
-  MATCHUP_V12_GOAL_PTS,
-  MATCHUP_V12_GOALS,
-  MATCHUP_V12_GOALS_MAX,
-  MATCHUP_V12_ICE_MAX,
-  MATCHUP_V12_ICE_PTS,
-  MATCHUP_V12_TREASURE_MAX,
-  MATCHUP_V12_TREASURE_PTS,
+  MATCHUP_V16_CORE_MAX,
+  MATCHUP_V16_GOALS_MAX,
+  MATCHUP_V16_LEVELS,
+  MATCHUP_V16_REFILL_MAX,
+  MATCHUP_V16_TREASURE_MAX,
   MATCHUP_V12_TREASURES,
 } from "@/lib/arcade/matchup";
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
@@ -184,23 +179,7 @@ import {
   WAV_STD_LIFE_COST,
   WAVEFRONT_STD,
   WAVEFRONT_STD_KEEP, WAV_RETRO_STD, WAV_V14_HEAVY_HITS, WAV_V16_SAUCERS_FULL, WAV_V16_WEAK_FULL } from "@/lib/arcade/wavefront";
-import {
-  INK_CLOUD_LEVELS,
-  INK_V13_CLOVERS,
-  INK_V13_CORE_MAX,
-  INK_V13_PAR_MAX,
-  INK_V13_SPEED_FULL,
-  INK_D6_FIGURES,
-  INK_V13_SPEED_MAX,
-  INK_V13_STD,
-  INK_LEVELS,
-  INK_FEATURE_MAX,
-  INK_RAW_SHAMROCK,
-  INK_RAW_SILVER,
-  INK_RAW_STAR,
-  INK_RAW_TRICK,
-  INK_V11_SKILL_PAY,
-} from "@/lib/arcade/inkBridge";
+import { INK_FLEX, INK_FLEX_LEVELS, INK_V19_STD } from "@/lib/arcade/inkFlex";
 import {
   SNAKE_V9_CAPS,
   SNAKE_V9_COLS,
@@ -1260,32 +1239,29 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     matchup: {
       goal: "Match gems to meet each goal.",
       how: [
-        { action: "Swap neighbours;", detail: "collect the goal’s colours." },
-        { action: "Match on frozen gems", detail: "to break the ice." },
+        { action: "Swap neighbours", detail: "to make a line of three." },
+        { action: "Look above the board:", detail: "those gems fall in next." },
         { action: "Bring chests down:", detail: "clear below, or swap." },
-        { action: "4, 5 or an L / T", detail: "makes a bomb or a star; 5 plus an L / T in one swap makes a jackpot.", helpOnly: true },
-        { action: "Six goals,", detail: `one for each colour, are shown under the board from the start: clear that many gems of the colour to meet it. Every gem of the colour counts, in a line, a cascade or a blast.`, helpOnly: true },
-        { action: "A frozen gem", detail: "can be swapped into or out of the ice only when the swap makes a line of three. Ice takes two hits: clear the gem in it (in a line, a cascade or a blast) and the ice cracks; clear the gem there again and it breaks. It never comes back.", helpOnly: true },
-        // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Easy has five colours, smaller goals, 5 frozen cells and the hint after 3 s; Normal six colours, 10 frozen cells, the hint after 5 s; Hard seven colours (the cyan heart is the seventh), bigger goals, 18 frozen cells and no hint; Expert eight colours (a white pearl too).", helpOnly: true },
-        { action: "The treasure chest", detail: `(a gold-banded chest, not a gem) can’t be matched or blasted. Two ways bring it down: clear gems in its column below it, so it drops into the gap, or swap it with a neighbour: it swaps with a gem that then makes a line of three. It is collected when it reaches the bottom row; ${MATCHUP_V12_TREASURES} come a round, one at a time.`, helpOnly: true },
-        { action: "Tip:", detail: "work low in the chest’s column. A line under the chest drops it one row for each gem cleared below it, and a glowing trail shows the column it falls down.", helpOnly: true },
-        { action: "Drag one gem onto its neighbour", detail: "to swap them. Matched gems clear and new ones fall in; your next swap waits until the board has settled.", helpOnly: true },
+        // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026; docs/gameplay/games/matchup.md).
+        { action: "Previews:", detail: "above each column are the next gems to fall into it, the lowest first. Plan a swap so that the gems falling in make lines of their own.", helpOnly: true },
+        { action: "Refill gems:", detail: "a gem you could see in a preview before your swap earns a refill point if it falls in and makes a line in that swap’s cascade. One cleared only by a blast doesn’t. After each swap a gold ring shows every preview gem that earned one.", helpOnly: true },
+        { action: "Colour goals", detail: "are under the board from the start: clear that many gems of the colour to meet one. Every gem of the colour counts, in a line, a cascade or a blast.", helpOnly: true },
+        { action: "The treasure chest", detail: `can’t be matched or blasted. Two ways bring it down: clear gems below it in its column, or swap it with a neighbour gem that then makes a line of three. It is collected at the bottom row; up to ${MATCHUP_V12_TREASURES} come a round, one at a time.`, helpOnly: true },
+        { action: "A frozen gem", detail: "can be swapped only when the swap makes a line of three. Ice takes two hits: clear the gem in it and the ice cracks; clear the gem there again and it breaks. It never comes back and earns nothing itself.", helpOnly: true },
+        { action: "Stones", detail: "(Hard and Expert) can’t be swapped or matched, and fall in with the gems. Clear a line right beside one, above, below, left or right, to break it.", helpOnly: true },
         { action: "Line of 4: a bomb", detail: "(clears around it). Line of 5: a white four-point star (its row and column). An L or T: a six-point star (both diagonals).", helpOnly: true },
-        { action: "A line of 5 and an L / T in one swap", detail: "makes a jackpot gem: it clears every gem of its colour plus its row and column.", helpOnly: true },
-        { action: "Specials", detail: "go off when you swap them or match next to them, and set each other off.", helpOnly: true },
-        { action: "Ninety seconds", detail: "on the same board for everyone; new gems drop from the same fixed queues.", helpOnly: true },
-        // matchupRev 15 (Overcharge, 29 Nov 2026).
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every gem you clear counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+        { action: "An L or T with a line of 5", detail: "makes a jackpot gem: it clears every gem of its colour plus its row and column.", helpOnly: true },
+        { action: "Specials", detail: "come only from the shape your own swap makes, never from a cascade. They go off when you swap them or match them, and set each other off.", helpOnly: true },
+        { action: "Drag one gem onto its neighbour", detail: "to swap them. Your next swap waits until the board has settled.", helpOnly: true },
+        { action: "Ninety seconds", detail: "on the same board for everyone; new gems drop from the same fixed queues. A swap made before time runs out keeps its whole cascade, and a full 200 ends the run.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has five colours, 3 preview gems a column, 5 frozen cells and a hint after 3 s; Normal six colours, 3 previews, 10 frozen cells and a hint after 5 s; Hard seven colours (the cyan heart is the seventh), 2 previews, 18 frozen cells, stones and no hint; Expert eight colours (a white pearl too), 2 previews, 18 frozen cells, more stones and no hint.`, helpOnly: true },
       ],
-      // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core on its straight line, then fixed
-      // amounts, to 200. matchupRev 13 (two-hit ice and levels): Normal's figures, the same as matchupRev 12's.
+      // matchupRev 16: Normal's figures (MATCHUP_V16_LEVELS.normal.full), each part a straight line, rounded once.
       score: scoreList([
-        { label: "Gems", how: "every gem cleared counts the same, in a line, a cascade or a blast, twice in Overcharge", max: MATCHUP_V12_CORE_MAX },
-        { label: "Treasure", how: `${MATCHUP_V12_TREASURE_PTS} for each treasure brought down`, max: MATCHUP_V12_TREASURE_MAX },
-        { label: "Goals", how: `${MATCHUP_V12_GOAL_PTS} for each of the ${MATCHUP_V12_GOALS} colour goals met`, max: MATCHUP_V12_GOALS_MAX },
-        { label: "Ice", how: `${MATCHUP_V12_ICE_PTS} for each frozen cell broken`, max: MATCHUP_V12_ICE_MAX },
-        { label: "Big lines", how: `${MATCHUP_V12_BIG_PTS} for each line of 4 or 5`, max: MATCHUP_V12_BIG_MAX },
+        { label: "Gems", how: `every gem cleared counts the same, all of it at ${MATCHUP_V16_LEVELS.normal.full.gems} gems`, max: MATCHUP_V16_CORE_MAX },
+        { label: "Goals", how: `an equal share for each colour goal met, all of it at ${MATCHUP_V16_LEVELS.normal.full.goals} goals`, max: MATCHUP_V16_GOALS_MAX },
+        { label: "Treasure", how: `an equal share for each chest brought down, all of it at ${MATCHUP_V16_LEVELS.normal.full.treasure} chests`, max: MATCHUP_V16_TREASURE_MAX },
+        { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V16_LEVELS.normal.full.refills} gems`, max: MATCHUP_V16_REFILL_MAX },
       ], { total: 200 }),
     },
     snake: {
@@ -1874,13 +1850,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     outpost: {
       goal: "Hold the outpost through every wave.",
       how: [
-        { action: "Tap a socket,", detail: "then a tower in the tray: Bolt (quick, long range), Frost (slows) or Mortar (splash, cracks armour, can’t hit flyers)." },
+        { action: "Tap a socket,", detail: "then a tower in the tray: Bolt (quick, long range), Frost (slows what’s near) or Mortar (blasts packs, can’t reach flyers)." },
         { action: "Tap a glowing tower", detail: "to fire its special when its ring is full: Chain, Freeze or Barrage." },
         { action: "Hold a tower", detail: "from wave 2 to pick one of its two upgrade paths; it’s for good." },
-        { action: "Send early", detail: "calls the next wave now for 20 coins; waves sent early and held score.", helpOnly: true },
-        { action: "The wave strip", detail: "shows what’s coming two waves ahead.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is six waves of grunts and runners; Normal eight with armoured; Hard ten with flyers and a second gate; Expert twelve, shielded orbs, faster waves and a fork.", helpOnly: true },
-        { action: "The same waves", detail: "for everyone.", helpOnly: true },
+        { action: "Bolt’s paths:", detail: "Arc jumps from its target to three more enemies close by, for packs. Lance goes straight through armour.", helpOnly: true },
+        { action: "Frost’s paths:", detail: "Glacier slows more, and its Freeze holds more enemies for longer. Anything Shatter freezes takes double damage and its armour counts for nothing.", helpOnly: true },
+        { action: "Mortar’s paths:", detail: "Cluster drops three smaller blasts along the road. Skyburst can hit flyers.", helpOnly: true },
+        { action: "The Crossing:", detail: "two roads meet at a junction and run on to the core as one. Cover the junction, or wear enemies down on each road first.", helpOnly: true },
+        { action: "The wave strip", detail: "shows the next three waves, so you can choose towers and paths for what’s coming.", helpOnly: true },
+        { action: "Send early", detail: "calls the next wave now for 20 coins. It scores only if a good part of the last wave is still on the road (the button says so) and you then destroy every enemy in the wave you called. Four such waves score; you don’t have to call them all.", helpOnly: true },
+        { action: "Hearts:", detail: "the core has four. Each enemy that reaches it costs one, and losing the fourth ends the run.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is six waves of grunts and runners, one road at a time; Normal eight on both roads, with armour; Hard ten, with flyers that cut across; Expert twelve, with shields and a branch that misses the junction.", helpOnly: true },
+        { action: "The same sockets and waves", detail: "for everyone.", helpOnly: true },
       ],
       score: liveStdHelp("outpost"),
     },
@@ -2020,25 +2001,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Dodges", how: "let the chillies pass", max: SLICE_V11_DODGE_CAP },
       ], { penalties: [`Each chilli you slice costs ${SLICE_V11_CHILLI} and ends the combo`], total: SLICE_V9_MAX }),
     },
+    // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026; docs/gameplay/games/bubble.md).
     bubble: {
-      goal: "Pop threes and free the treasure.",
+      goal: "Cut coral roots to free treasure.",
       how: [
         { action: "Drag to aim;", detail: "drag further for a faster shot." },
-        { action: "Chests pay", detail: "only when they fall with a cluster." },
-        { action: "Bank off walls;", detail: "pop back to back for combos." },
-        { action: "Crown Joker", detail: "matches any colour. Mines blast; torpedoes drill where aimed.", helpOnly: true },
-        { action: `${BUB_V8_CHESTS} treasure chests`, detail: "sit in the reef. Nothing matches a chest: cut what holds it up so it falls. A mine or torpedo that destroys one pays nothing.", helpOnly: true },
-        { action: "A bank shot", detail: "comes off a wall before it pops anything; every popping shot straight after another is a combo.", helpOnly: true },
-        { action: "Three of a colour pop", detail: "when they touch; bubbles left hanging fall. Bounce shots off the walls.", helpOnly: true },
-        { action: "The Joker (a black bubble with a gold crown and a rainbow rim)", detail: `joins every colour it touches and pops each group that reaches three. A mine pops the ${BUB_V11_MINE_POPS} bubbles nearest where it lands; bubbles left hanging then fall.`, helpOnly: true },
-        { action: "A torpedo never sticks:", detail: `it flies where you aim it, bank shots included, and destroys up to ${BUB_TORPEDO_HITS} bubbles it runs into on the way up. Bubbles left hanging then fall.`, helpOnly: true },
-        { action: "Specials come in the queue:", detail: `a Joker every ${BUB_V3_JOKER_BLOCK} shots or so, and one mine or torpedo somewhere in the first ${BUB_SPECIAL_BLOCK}.`, helpOnly: true },
-        { action: "Let go to shoot.", detail: "A faster shot comes from dragging further down the aim line: gold chevrons over the gun show its speed. It follows exactly the same path, only quicker.", helpOnly: true },
-        { action: `${BUB_V12_REEF} bubbles`, detail: "make the reef. Clear it all for a bonus, and more for clearing it fast.", helpOnly: true },
-        { action: "Ninety seconds", detail: "on the same field and queue for everyone.", helpOnly: true },
-        // bubbleRev 13 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every bubble you pop or drop counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy deals three colours, a smaller 75-bubble reef, an aim line that shows two bounces and the reef coming down every 10 shots; Normal the five colours and the reef above; Hard a 110-bubble reef that comes down every 5 shots and an aim line to one bounce; Expert six colours (the orange seahorse is the sixth), a 110-bubble reef coming down every 7 shots and a short aim line. The points below are Normal’s; every level’s parts still make 200.", helpOnly: true },
+        { action: "Pop a root bubble", detail: "and all it holds falls." },
+        { action: "Tap the next bubble", detail: "to swap it in." },
+        { action: "Three of a colour pop", detail: "when they touch. Bounce shots off the walls to reach round the reef.", helpOnly: true },
+        { action: "Coral roots", detail: "on the ceiling hold the reef up. A bubble stays only while touching bubbles join it to a standing root; the rest falls at once. A cut root never grows back, and a shot that sticks where no root holds it falls away.", helpOnly: true },
+        { action: "While you aim,", detail: "white rings show the bubbles your shot would pop and gold rings what would fall with them.", helpOnly: true },
+        { action: `${BUB_V8_CHESTS} treasure chests`, detail: "sit in the reef. Nothing matches a chest: cut what holds it up so it falls.", helpOnly: true },
+        { action: "Swap", detail: "as often as you like while no shot is in the air: tap the next bubble or the loaded one, or press X on a keyboard.", helpOnly: true },
+        { action: "Let go to shoot.", detail: "A faster shot follows exactly the same path, only quicker.", helpOnly: true },
+        { action: "The reef comes down", detail: "a row after a set number of shots. If it reaches the red line the run ends, and you keep the bubbles and chests you have cleared.", helpOnly: true },
+        { action: "Ninety seconds", detail: "on the same reef and the same bubbles for everyone. Clear the reef to finish early; a shot in the air as time runs out still counts.", helpOnly: true },
+        { action: "Levels:", detail: `Easy deals three colours, a root for each section, an aim line that shows two bounces and the reef coming down every ${BUB_V16_LEVELS.easy.every} shots; Normal five colours, every ${BUB_V16_LEVELS.normal.every} shots; Hard joins the sections, so one can hold up another, with an aim line to one bounce, every ${BUB_V16_LEVELS.hard.every} shots; Expert six colours (the orange seahorse is the sixth), a section with no root of its own and a short aim line, every ${BUB_V16_LEVELS.expert.every} shots. All the shot points take ${BUB_V16_LEVELS.easy.par} shots on Easy, ${BUB_V16_LEVELS.hard.par} on Hard and ${BUB_V16_LEVELS.expert.par} on Expert.`, helpOnly: true },
       ],
       // bubbleRev 11 (the arcade scoring standard): every part, its maximum and how it pays, 200 in all.
       score: liveStdHelp("bubble"),
@@ -2276,33 +2254,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveBandHelp("junction", "Each car counts 2 units and each bus 3; an ambulance through adds 4 units and one stopped takes 4 off; a driver who gives up takes 1 unit off (never below 0 units).", { more: "More traffic through", good: (u) => `counts ${u} units`, finish: "Lasting the minute adds 10." }),
     },
+    // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026; docs/gameplay/games/inkbridge.md).
     inkbridge: {
       goal: "Roll the coin into the pot.",
       how: [
         { action: "Draw a line,", detail: "then tap RELEASE to drop." },
-        { action: "Levels 9–10:", detail: "keep drawing as the coin falls." },
-        { action: "Ink par:", detail: "pot each level using little ink." },
-        { action: "Levels 1–4:", detail: "draw lines around the white birds, then tap RELEASE to drop the coin into a still pot.", helpOnly: true },
-        { action: "Levels 5–8:", detail: "the pot moves. Time the release so the coin rolls in.", helpOnly: true },
-        { action: "Levels 9–10, live:", detail: "draw one line, RELEASE, then keep drawing as the coin falls. Faded strokes commit when you lift your finger; you can’t draw through birds or near the coin.", helpOnly: true },
-        // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Easy has a wide 110 px pot that never moves, more ink, a quarter of the birds, no live levels and a clover on the easy line; Normal a 64 px pot; Hard a 48 px pot, two more birds a level, live from level 8 and a stricter ink par; Expert a 42 px pot, three more birds a level, swaying birds on levels 5 and 6, live from level 7 and the strictest ink par.", helpOnly: true },
-        { action: "Ink par:", detail: "the top of the screen shows the ink this level has taken and its par (“Ink 18 · par 54”), and a bar the ink left. Pot the coin using no more ink than the par for the level’s full ink-par points; a little over still pays some, twice the par nothing. Undo gives the ink back.", helpOnly: true },
-        { action: "Clovers:", detail: `${INK_V13_CLOVERS} levels in the run have a clover on a harder route, well away from the easy one. Roll the coin through it and into the pot: it counts only once the coin is potted. You never need it to finish a level.`, helpOnly: true },
-        { action: "Bounce clouds:", detail: `${INK_CLOUD_LEVELS} levels have a springy cloud that throws the coin back up: pot the coin after a bounce for a trick shot.`, helpOnly: true },
-        { action: "The pot moves between levels:", detail: "each level sets it lower, higher, further from the spout or closer to it, on its own hill. Every layout can be drawn within its ink.", helpOnly: true },
-        { action: "Ink is limited:", detail: "each level has a budget, with a larger shared supply for live levels.", helpOnly: true },
-        { action: "A failed drop", detail: "clears your lines: try again until the clock runs out.", helpOnly: true },
+        { action: "A long line", detail: "bends and bounces the coin." },
+        { action: "An anchor", detail: "holds ink stiff where it crosses." },
+        { action: "Flexible ink:", detail: `ink is held at both ends of a line and wherever it crosses an anchor. Within ${INK_FLEX.rigid} px of a hold it is stiff and the coin rolls. Further away it gives, and springs the coin back harder; past ${INK_FLEX.full} px it springs all it can. Lines that run on from one another count as one long line.`, helpOnly: true },
+        { action: "White dashes", detail: "under your ink show where it will bend, and how deep, before you release. No dashes, no bounce.", helpOnly: true },
+        { action: "The birds", detail: "stop the coin. Draw round them, or bounce over them; you can’t draw through one.", helpOnly: true },
+        { action: "The pot moves", detail: "between levels, and on some it never stands still: time the release so the coin drops in.", helpOnly: true },
+        { action: "Live levels:", detail: "draw one short line, RELEASE, then keep drawing as the coin falls. Faded ink turns solid when you lift your finger; you can’t draw near the coin.", helpOnly: true },
+        { action: "Ink par:", detail: "the top of the screen shows the ink this level has taken and its par (“Ink 18 · par 54”). Pot the coin using no more ink than the par for the level’s full ink points; a little over still pays some, twice the par nothing. Undo and Reset give the ink back.", helpOnly: true },
+        { action: "A failed drop", detail: "clears your lines: try again until the clock runs out. A coin still falling as time runs out counts if it lands in the pot.", helpOnly: true },
+        { action: "The clouds", detail: "are only scenery.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has a wide ${INK_FLEX_LEVELS.easy.potW} px pot that never moves, plenty of ink, no live levels and a first bridge marked out between two anchors; Normal a ${INK_FLEX_LEVELS.normal.potW} px pot that moves from level 5 and live levels 9–10; Hard a ${INK_FLEX_LEVELS.hard.potW} px pot, more birds, double bounces, less ink and live levels 8–10; Expert birds that sway, the least ink and live levels 7–10.`, helpOnly: true },
       ],
-      // inkRev 13 (Nov 2026) and 14 (3 Nov 2026, the same parts with a bigger coin, clovers and birds): levels on a straight
-      // line; ink par, trick shots, clovers and speed fixed amounts on top.
-      score: listFromSpec(INK_V13_STD, {
-        core: `${INK_V13_CORE_MAX / INK_LEVELS} for each level potted`,
-        par: inkD6Dealt() ? `up to ${INK_V13_PAR_MAX} for levels drawn within their ink par (${INK_D6_FIGURES.normal.parFull / 1000} of the ${INK_LEVELS} gets all of it), less above it` : `${INK_V13_PAR_MAX / INK_LEVELS} a level drawn within its ink par, less above it`,
-        tricks: "5 for each trick shot",
-        clovers: "5 for each clover",
-        speed: `pot all ten with ${inkD6Dealt() ? INK_D6_FIGURES.normal.speedFullLeftS : INK_V13_SPEED_FULL / 60} s left for all of it, falling to 0 at the buzzer`,
-      }),
+      score: listFromSpec(INK_V19_STD, Object.fromEntries(INK_V19_STD.parts.map((p) => [p.key, p.how ?? ""]))),
     },
 
     burst: {
@@ -2419,15 +2388,33 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Clean-swing streak", how: `${SWING_V17_STREAK_EACH} for every ${SWING_V17_STREAK_BLOCK} clean swings in a row`, max: SWING_V17_STREAK_MAX },
       ], { total: SWING_V17_MAX }),
     },
-    tilt: {
+    // tiltRev 15 (22 Dec 2026, pressure plates): the lean, the plates, mazes and par times. A check pinned to tiltRev 12
+    // (tiltPreThree) reads its text below.
+    tilt: tiltThreeDealt() ? {
+      goal: "Roll each marble into its own cup.",
+      how: [
+        { action: "Drag the pad", detail: "to lean the table." },
+        { action: "Keys open gates;", detail: `${TILT_T_MAZES} mazes in 90 seconds.` },
+        { action: "Two marbles", detail: "roll at once, each to its cup." },
+        { action: "Leaning:", detail: "the further you drag from the pad’s centre, the harder the marbles pull. Let go to level the table. On a computer, hold the arrows or WASD, two at once for a diagonal; short taps lean gently.", helpOnly: true },
+        { action: "Keys and gates:", detail: "a gate stays shut until either marble rolls over its key. A gate and its key share a colour.", helpOnly: true },
+        { action: "Pressure plates", detail: "(Hard and Expert) are shallow dishes. Rest one marble in the dish and its gate opens; lean gently and it stays put while you guide the other marble. Lean hard and it rolls out, and the gate shuts unless a marble is in the gateway. Once a marble is right through, the gate is locked open for that maze.", helpOnly: true },
+        { action: "Black holes:", detail: "a marble that falls in goes back to its start. The clock keeps running.", helpOnly: true },
+        { action: "Ice:", detail: "on the faintly frosted cells the marble keeps its speed and slides further, so ease off before a turn or a hole.", helpOnly: true },
+        { action: "Cups:", detail: "the blue marble goes in the blue cup, the amber marble in the amber cup. The maze is done when every marble is home. The marbles roll through each other.", helpOnly: true },
+        { action: "Par:", detail: "every maze has a par time, the same for everyone. The seconds left to it show top right; get every marble home before it runs out.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is three mazes with one marble and keys, no holes or ice; Normal three mazes with ice and holes, the amber marble joining on maze 3; Hard four tighter mazes, two with a pressure plate; Expert four bigger mazes with two marbles, a key gate and a plate gate in each, ice and more holes.", helpOnly: true },
+      ],
+      score: listFromSpec(TILT_V15_STD, Object.fromEntries(TILT_V15_STD.parts.map((p) => [p.key, p.how ?? ""]))),
+    } : {
       goal: "Roll each marble into its own cup.",
       how: [
         { action: "Drag left or right", detail: "to spin the maze." },
         // tiltRev 13 (D6, 22 Nov 2026): Normal deals tiltRev 12's first three mazes; the tight fourth is gone. A check
         // pinned to tiltRev 12 (tiltPreThree) reads its text.
-        { action: "Keys open gates;", detail: tiltThreeDealt() ? `${TILT_T_MAZES} mazes in 90 seconds.` : `maze ${TILT_S_MAZES}: small and tight.` },
+        { action: "Keys open gates;", detail: `maze ${TILT_S_MAZES}: small and tight.` },
         { action: `From maze ${TILT_X_TWO_FROM}, two marbles,`, detail: "each to its own cup." },
-        { action: "Marbles always roll down.", detail: `${tiltThreeDealt() ? `${TILT_T_MAZES} mazes, always all on screen.` : `${TILT_S_MAZES} mazes, always all on screen: three big ones, then a smaller, tighter one with the blue marble alone and no holes.`} A marble that falls into a black hole goes back to its start: it costs time and ends your clean run.`, helpOnly: true },
+        { action: "Marbles always roll down.", detail: `${TILT_S_MAZES} mazes, always all on screen: three big ones, then a smaller, tighter one with the blue marble alone and no holes. A marble that falls into a black hole goes back to its start: it costs time and ends your clean run.`, helpOnly: true },
         { action: "Keys and gates:", detail: "a gate across the way to the cup stays shut until either marble rolls over its key, which waits in a side passage before the gate. A gate and its key share a colour.", helpOnly: true },
         { action: "Ice:", detail: "on the faintly frosted cells the marble keeps its speed and slides further, so ease off before a turn or a hole.", helpOnly: true },
         { action: "Cups:", detail: "the blue marble goes in the blue cup, the amber marble in the amber cup, which always starts well away from it. Each marble can only leave through the gap by its own cup, and the maze is done when both are in. The marbles roll through each other.", helpOnly: true },
@@ -2438,14 +2425,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       // tiltRev 11 (3 Nov 2026): no gold stars; mazes on a straight line, then par, a clean run, all four and speed, 200 in all.
       // tiltRev 13 (D6, 22 Nov 2026): the same four parts over three mazes, speed full by 55 s.
-      score: tiltThreeDealt()
-        ? scoreList([
-            { label: "Mazes", how: `about ${Math.round(TILT_P_CORE_MAX / TILT_T_MAZES)} for each maze, part of it for getting closer to the exit`, max: TILT_P_CORE_MAX },
-            { label: "Par times", how: `${TILT_P_PAR_MAX / TILT_T_MAZES} for each maze finished within its par time`, max: TILT_P_PAR_MAX },
-            { label: "Clean run", how: `${TILT_P_CLEAN_POINTS / TILT_T_MAZES} for each maze finished before any marble falls in a hole`, max: TILT_P_CLEAN_POINTS },
-            { label: "Speed", how: `finish all ${TILT_T_MAZES} within ${TILT_T_SPEED_FULL_S} s for all of it, falling to 0 at the buzzer`, max: TILT_P_SPEED_POINTS },
-          ], { total: 200 })
-        : scoreList([
+      score: scoreList([
             { label: "Mazes", how: `${TILT_P_MAZE_POINTS + TILT_P_PROGRESS_POINTS} for each maze, part of it for getting closer to the exit`, max: TILT_P_CORE_MAX },
             { label: "Par times", how: `${TILT_P_PAR_POINTS} for each maze finished within its par time`, max: TILT_P_PAR_MAX },
             { label: "Clean run", how: `${TILT_P_CLEAN_POINTS / TILT_S_MAZES} for each maze finished before any marble falls in a hole`, max: TILT_P_CLEAN_POINTS },

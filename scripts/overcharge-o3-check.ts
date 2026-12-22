@@ -218,7 +218,7 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before}'s puzzle; ${c.pin} deals ${c.field} ${c.before} (${same})`);
   }
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): practice deals Ball Tracker's Logic puzzle (btRev 11) now.
-  const practiceRev = c.type === "balltrack" ? 11 : (c.after?.rev ?? c.rev);
+  const practiceRev = c.type === "balltrack" ? 11 : c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): practice deals it
   ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.after?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.after?.rev ?? c.rev}`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
   ok(new RegExp(`${c.field}=${practiceRev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
 
@@ -316,7 +316,9 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
 
   /* 6. The words */
   const help = PUZZLE_INSTRUCTIONS[c.type]!;
-  ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
+  // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Coral Pop's live game has no Overcharge, so its help no longer names it.
+  if (c.type === "bubble") ok(!help.how.some((h) => /Overcharge/.test(`${h.action} ${h.detail}`)), `${T}: the live help no longer mentions Overcharge`);
+  else ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
 
   console.log(`  ${T} ${c.field} ${c.rev}: ${checks - n0} checks, ${failures.length - f0} failed (${Date.now() - t0} ms)`);
 }

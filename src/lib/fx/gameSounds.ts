@@ -1140,6 +1140,8 @@ export function tiltSounds(): GameSounds<TiltState> {
         // into a black hole (the marble goes back to its start) is the old run-ending fall's cue.
         if ((state.quickTaken ?? 0) > (prev.quickTaken ?? 0)) sfx("tilt.starTaken", "arc_leaf_collect", 0.8, 1.25);
         if ((state.keysTaken ?? 0) > (prev.keysTaken ?? 0)) sfx("tilt.gate", "arc_latch");
+        // tiltRev 15: a plate's gate locking open is the same latch.
+        else if (state.level === prev.level && (state.plateLock ?? 0) > (prev.plateLock ?? 0)) sfx("tilt.gate", "arc_latch");
         // tiltRev 11 (no gold stars): a maze finished within its par plays the star's chime a little higher still.
         if ((state.parsMet ?? 0) > (prev.parsMet ?? 0)) sfx("tilt.starTaken", "arc_leaf_collect", 0.8, 1.5);
         if ((state.falls ?? 0) > (prev.falls ?? 0)) effectCue("tilt.pitFall");

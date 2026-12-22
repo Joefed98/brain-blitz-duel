@@ -17,7 +17,7 @@ import {
   inkWorldH,
   inkWorldHFor,
   INK_REV_HILLS,
-  INK_REV_D6, INK_REV_RIBBON, inkSkyWorld,
+  INK_REV_D6, INK_REV_RIBBON, INK_REV_FLEX, inkSkyWorld,
   INK_LEVEL_SETS,
   isInkDiff,
 } from "@/lib/arcade/inkBridge";
@@ -112,7 +112,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       <ArcadeCanvasStage
         diagKey="inkbridge"
         label={gameDisplayName("inkbridge")}
-        background={data?.inkRev===INK_REV_RIBBON?"transparent":INK_ART_BG}
+        background={data?.inkRev===INK_REV_RIBBON||data?.inkRev===INK_REV_FLEX?"transparent":INK_ART_BG}
         fitWorld
         scene={(ctx, view, state) => {
           inkArenaScene(ctx, view, inkSceneGround(state), inkWorldH(state), inkSunset(state));

@@ -19,6 +19,7 @@ import {
   bubbleGame, BUB_LAGOON_H,
   bubStdCleared,
   bubCellX,
+  bubV16Forecast,
   bubCellY,
   bubColour,
   bubIsSpecial,
@@ -1199,7 +1200,7 @@ function drawBubbleFinish(ctx: CanvasRenderingContext2D, state: BubState, size: 
       ms,
       state.cleared,
       state.cleared ? "Reef cleared" : state.dead ? "The reef reached the line" : "Time up",
-      `${cleared} / ${start} bubbles · ${state.chests ?? 0} treasures · ${state.combos ?? 0} combos`,
+      `${cleared} / ${start} bubbles · ${state.chests ?? 0} treasures · ${state.roots ? `${state.shots} shots` : `${state.combos ?? 0} combos`}`,
     );
     return;
   }
@@ -1397,6 +1398,8 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   ctx.setLineDash([]);
 
   }
+  // bubbleRev 16 (display only, plain until its look is built): each standing root, a coral stem from the ceiling to the bubble it holds.
+  if (state.roots) for (const cell of state.roots) drawRoot(ctx, X(bubCellX(0, cell % BUB_COLS)), ceiling, rs);
   // Field.
   const radius = (state.danger ? BUB_R : BUB_R-1) * rs;
   const squash = fxAmount(strategyFx("drop"));
@@ -1420,6 +1423,7 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
       blitBubble(ctx, value, X(bubCellX(row, col)) + shakeX, Y(bubCellY(row, state.descents)), radius, dpr);
     }
   }
+  if (state.roots) for (const cell of state.roots) drawRootCuff(ctx, X(bubCellX(0, cell % BUB_COLS)) + shakeX, Y(bubCellY(0, state.descents)), rs);
 
   // Pops and drops (presentation memory only).
   const m = memoFor(ctx, state);
@@ -1586,6 +1590,7 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
     const holding=bubNextColour(state,0), next=bubNextColour(state,1);
     if(holding)blitBubble(ctx,holding,gx,gy,radius,dpr,1,loadedHeading(state,holding));
     if(next)blitBubble(ctx,next,gx+71*rs,gy+12*rs,10.5*rs,dpr,1,loadedHeading(state,next));
+    if(state.roots)drawSwapSign(ctx,gx+71*rs,gy+34*rs,rs);
   } else {
   ctx.fillStyle = SEA_BRASS_DARK;
   ctx.beginPath();
@@ -1795,8 +1800,90 @@ export function drawBubbleAimTrail(
       ctx.stroke();
     }
   }
+  if (state.roots) drawForecast(ctx, state, shot, sx, sy, rs);
   ctx.restore();
   if(lagoon)ctx.restore();
+}
+
+/** bubbleRev 16: a coral root in the rock, its foot on the ceiling line above the bubble it holds. */
+function drawRoot(ctx: CanvasRenderingContext2D, x: number, ceiling: number, rs: number): void {
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const [colour, width] of [["#5A1F2E", 11], ["#FF8E7A", 6]] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width * rs;
+    ctx.beginPath();
+    ctx.moveTo(x, ceiling - 3 * rs);
+    ctx.lineTo(x, ceiling - 22 * rs);
+    ctx.moveTo(x, ceiling - 10 * rs);
+    ctx.lineTo(x - 10 * rs, ceiling - 19 * rs);
+    ctx.moveTo(x, ceiling - 10 * rs);
+    ctx.lineTo(x + 10 * rs, ceiling - 19 * rs);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** bubbleRev 16: the root's grip on the bubble it holds, inside the bubble's own edge (the score chips cover the stem). */
+function drawRootCuff(ctx: CanvasRenderingContext2D, x: number, y: number, rs: number): void {
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const [colour, width] of [["#5A1F2E", 7], ["#FF8E7A", 4]] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width * rs;
+    ctx.beginPath();
+    ctx.arc(x, y, (BUB_R - 4) * rs, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** bubbleRev 16: two arrows under the next bubble: tap to swap it with the loaded one. */
+function drawSwapSign(ctx: CanvasRenderingContext2D, x: number, y: number, rs: number): void {
+  ctx.save();
+  ctx.strokeStyle = "#DCECF5";
+  ctx.lineWidth = 2 * rs;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const side of [-1, 1]) {
+    const at = y + side * 3.5 * rs;
+    ctx.beginPath();
+    ctx.moveTo(x - side * 9 * rs, at);
+    ctx.lineTo(x + side * 9 * rs, at);
+    ctx.lineTo(x + side * 5 * rs, at - 3.5 * rs);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * bubbleRev 16: when the aimed shot would pop, the bubbles that pop (a white ring) and the part of the reef that falls
+ * with them (a gold ring), and the count beside the gun. The sim's own landing (bubV16Forecast), read only.
+ */
+function drawForecast(ctx: CanvasRenderingContext2D, state: BubState, shot: { vx: number; vy: number }, sx: number, sy: number, rs: number): void {
+  const out = bubV16Forecast(state, shot.vx, shot.vy);
+  if (!out || !out.popped.length) return;
+  const ring = (cell: number, colour: string) => {
+    const row = Math.floor(cell / BUB_COLS);
+    ctx.strokeStyle = colour;
+    ctx.beginPath();
+    ctx.arc(bubCellX(row, cell % BUB_COLS) * sx, bubCellY(row, state.descents) * sy, (BUB_R - 2) * rs, 0, Math.PI * 2);
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineWidth = 2.5 * rs;
+  for (const cell of out.fallen) ring(cell, "rgba(255,212,94,0.85)");
+  for (const cell of out.popped) ring(cell, "rgba(255,255,255,0.9)");
+  ctx.font = `800 ${Math.round(14 * rs)}px Archivo,sans-serif`;
+  ctx.textAlign = "center";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4 * rs;
+  ctx.strokeStyle = "rgba(4,16,34,0.85)";
+  ctx.fillStyle = "#FFFFFF";
+  const words = `${out.popped.length} pop${out.fallen.length ? ` · ${out.fallen.length} fall` : ""}`;
+  ctx.strokeText(words, (BUB_SHOOTER_X + LAGOON_SPEED_X) * sx, (bubShooterY(state) + 25) * sy);
+  ctx.fillText(words, (BUB_SHOOTER_X + LAGOON_SPEED_X) * sx, (bubShooterY(state) + 25) * sy);
+  ctx.restore();
 }
 
 /** bubbleRev 12: one champagne-gold chevron per fast-shot level, stacked over the gun (display only). */

@@ -6,6 +6,7 @@
  * graded runs carry. Re-record after a game's stored extra changes shape.
  *
  *   bun scripts/practice-challenges-record.ts [types…]
+ *   bun scripts/practice-challenges-record.ts --add <types…>   (a new stamp: every stored run stays, the new ones follow)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -93,8 +94,9 @@ export function readRecordedRuns(): RecordedRun[] {
 }
 
 if (import.meta.main) {
-  const only = process.argv.slice(2);
-  const keep = only.length && existsSync(PRACTICE_CHALLENGE_RUNS) ? readRecordedRuns().filter((r) => !only.includes(r.type)) : [];
+  const add = process.argv.includes("--add");
+  const only = process.argv.slice(2).filter((t) => t !== "--add");
+  const keep = only.length && existsSync(PRACTICE_CHALLENGE_RUNS) ? readRecordedRuns().filter((r) => add || !only.includes(r.type)) : [];
   const runs: RecordedRun[] = [...keep];
   const arcade = new Set(GAMES.map((g) => g.type as string));
   const quiet = console.error;

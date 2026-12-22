@@ -17,9 +17,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: the narrowest and quickest course, the sharpest turns, the most weak tiles and the longest gap.",
   },
   outpost: {
-    easy: "Easy: six waves of grunts and runners on one road.",
-    hard: "Hard: ten waves, a second gate whose road joins the first, and flyers that ignore the road.",
-    expert: "Expert: twelve faster waves, two gates, a fork, and shielded orbs that shrug off Frost.",
+    easy: "Easy: six waves of grunts and runners, one road at a time.",
+    hard: "Hard: ten waves on both roads, with armour and flyers that ignore the road.",
+    expert: "Expert: twelve faster waves, shielded orbs, and a branch that misses the junction.",
   },
   curling: {
     easy: "Easy: three red stones, one in the house and two thrown, further from the button; the stone’s whole path is shown, and the stones score more easily.",

@@ -36,8 +36,11 @@ import {
 import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
 import { skylineProofRun } from "./skyline-ladder-deal";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
+import { firstEntry as outpostFirstEntry } from "./arcade-standard/outpost";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { inkFlexEntry } from "./ink-flex-entry";
+import { leanEntry } from "./arcade-standard/tilt";
 const load = (file: string) =>
   JSON.parse(
     gunzipSync(
@@ -196,7 +199,9 @@ function proofs(id: Id): Log[] {
     .filter((w: Log & { level: string }) => w.level === "normal")
     .slice(0, 4);
 }
-export const historicalEntries: StdEntry[] = [];
+// Changed 22 Dec 2026 (routine consequence of outpostRev 2): outpostRev 1's entry too.
+// Changed 22 Dec 2026 (routine consequence of tiltRev 15): tiltRev 14's entry and its proofs still run, archived.
+export const historicalEntries: StdEntry[] = [leanEntry, outpostFirstEntry];
 const expected = {
   blockfall: { core: 95, pieces: 65, multi: 24, low: 16 },
   breaker: { core: 140, clear: 10, speed: 20, gold: 30 },
@@ -218,6 +223,9 @@ export function currentEntry(old: StdEntry): StdEntry {
     old.type === "tripeaks"
   ) {
     const id = old.type;
+    // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Coral Pop's proof run here is bubbleRev 15's, kept on it
+    // (coral-roots-check replays bubbleRev 16's).
+    const proofRev = id === "bubble" ? 15 : old.rev;
     return {
       ...old,
       extra: async (ok) => {
@@ -253,7 +261,7 @@ export function currentEntry(old: StdEntry): StdEntry {
           const replay = GAME_BY_TYPE.get(id)!.replay(
             proof.seed,
             proof.raw,
-            old.rev,
+            proofRev,
           );
           const values = (id === "skyline" ? skylineStdParts : bubbleStdParts)(
             replay.state,
@@ -274,7 +282,7 @@ export function currentEntry(old: StdEntry): StdEntry {
             Object.entries(limits).map(([k, v]) => [k, v, v]),
           );
         }
-        probe(id, old.rev, proof, ok);
+        probe(id, proofRev, proof, ok);
       },
     };
   }
@@ -298,7 +306,7 @@ export function currentEntry(old: StdEntry): StdEntry {
         }
       : old.help;
   let first: Log;
-  return {
+  const entry: StdEntry = {
     type: id,
     field: old.field,
     rev,
@@ -362,6 +370,14 @@ export function currentEntry(old: StdEntry): StdEntry {
       );
     },
   };
+  // Changed 22 Dec 2026 (routine consequence of inkRev 19): rooms deal Rainbow Bridge's flexible ink, so its live entry is
+  // inkRev 19's (ink-flex-entry.ts); inkRev 18's proofs all still run, as an archived entry. Its help is inkRev 19's now.
+  if (id === "inkbridge") {
+    const { help: _live, ...ribbon } = entry;
+    historicalEntries.push(ribbon);
+    return inkFlexEntry;
+  }
+  return entry;
 }
 function prefix(raw: string, t: number, score: number) {
   const fields = raw.split("~")[0]!.split("|");

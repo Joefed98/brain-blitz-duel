@@ -19,12 +19,17 @@ import { FLIP_REV_FLOW, FLIP_REV_GRACE, FLIP_REV_STD, FLIP_STD, FLIP_V11, FLIP_V
 import { HOVER_REV_STANDARD, HOVER_STD_CENTRE, HOVER_STD_CHAINS, HOVER_STD_CORE, HOVER_STD_GOLD, HOVER_STD_TIGHT } from "@/lib/arcade/hover";
 import { INK_REV_STD, inkStdSpecFor } from "@/lib/arcade/inkBridge";
 import {
+  MATCHUP_REV_REFILL,
   MATCHUP_REV_SIX,
   MATCHUP_V12_BIG_MAX,
   MATCHUP_V12_CORE_MAX,
   MATCHUP_V12_GOALS_MAX,
   MATCHUP_V12_ICE_MAX,
   MATCHUP_V12_TREASURE_MAX,
+  MATCHUP_V16_CORE_MAX,
+  MATCHUP_V16_GOALS_MAX,
+  MATCHUP_V16_REFILL_MAX,
+  MATCHUP_V16_TREASURE_MAX,
 } from "@/lib/arcade/matchup";
 import { ORBIT_REV_STD } from "@/lib/arcade/orbit";
 import { ORBIT_STD } from "@/lib/arcade/orbitRev3";
@@ -55,6 +60,14 @@ interface BandStdGame {
 
 const fromSpec = (spec: StdSpec): BandStdPart[] => spec.parts.map((p) => ({ label: p.label, max: p.max }));
 const at = (from: number, parts: readonly BandStdPart[]) => (rev: number) => (rev >= from ? parts : null);
+
+/** Gemstone's parts on matchupRev 16 (planned refills, Stage 1). */
+const MATCHUP_V16_BAND_PARTS: readonly BandStdPart[] = [
+  { label: "Gems cleared", max: MATCHUP_V16_CORE_MAX },
+  { label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, find: /^chests?\b/i },
+  { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, find: /^goals?\b/i },
+  { label: "Refills", max: MATCHUP_V16_REFILL_MAX, find: /^refills?\b/i },
+];
 
 export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   hover: {
@@ -130,13 +143,13 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   matchup: {
     field: "matchupRev",
-    parts: at(MATCHUP_REV_SIX, [
+    parts: (rev) => (rev >= MATCHUP_REV_REFILL ? MATCHUP_V16_BAND_PARTS : at(MATCHUP_REV_SIX, [
       { label: "Gems cleared", max: MATCHUP_V12_CORE_MAX },
       { label: "Treasure", max: MATCHUP_V12_TREASURE_MAX, find: /^treasures?\b/i },
       { label: "Colour goals", max: MATCHUP_V12_GOALS_MAX, find: /^goals?\b/i },
       { label: "Ice broken", max: MATCHUP_V12_ICE_MAX, find: /^ice\b/i },
       { label: "Big lines", max: MATCHUP_V12_BIG_MAX, find: /^big lines?\b/i },
-    ]),
+    ])(rev)),
   },
   inkbridge: { field: "inkRev", parts: (rev) => (rev >= INK_REV_STD ? fromSpec(inkStdSpecFor(rev)) : null) },
   tilt: {

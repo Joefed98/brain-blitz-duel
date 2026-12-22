@@ -22,6 +22,7 @@
  * into its cup while the player is on the way to a star or key.
  */
 import { tiltLeanEvent, TILT_LEAN_R, tiltCellCentre, tiltQuickFullLeftX, tiltQuickLeftX, tiltStarPoint, TILT_INPUT_DRAG, TILT_MAX_MAZES, TILT_RUN_TICKS, TILT_WORLD_W, type Maze, type TiltState } from "../../../src/lib/arcade/tilt";
+import { TILT_PLATE } from "../../../src/lib/arcade/tiltPlates";
 import { driveEvents, type SkillBot } from "../bot";
 import type { SkillLevel } from "../human";
 
@@ -39,10 +40,18 @@ const FINGER: Record<SkillLevel, number> = { weak: 6, average: 7, good: 8, great
  * is TILT_LEAN_R = 64 units, 40 phone px at 390 × 844): about 5–9 phone px a tick, a calm thumb, not a flick.
  */
 const PAD: Record<SkillLevel, number> = { weak: 8, average: 9, good: 10, great: 12, near: 13, elite: 14, perfect: 14 };
-/** The full lean toward a direction (65536 a turn; the sim's pull: x = sin, y = cos, as the turning disc's). */
+/**
+ * tiltRev 15 (pressure plates): the lean's size while the player imagines or makes a move, of TILT_LEAN_R. Full on every
+ * older stamp; gentle while one marble holds a dish.
+ */
+let SIZE = TILT_LEAN_R;
+/** tiltRev 15: the lean a player trusts a dish against, and how far their thumb strays from it (lean units, one sd). */
+const GENTLE = TILT_PLATE.hold - 8;
+const GENTLE_SD: Record<SkillLevel, number> = { weak: 7, average: 5, good: 4, great: 3, near: 2, elite: 1.5, perfect: 0 };
+/** The lean toward a direction (65536 a turn; the sim's pull: x = sin, y = cos, as the turning disc's). */
 function leanFor(target: number): { lx: number; ly: number } {
   const a = (target / TURN) * Math.PI * 2;
-  return { lx: Math.round(Math.sin(a) * TILT_LEAN_R), ly: Math.round(Math.cos(a) * TILT_LEAN_R) };
+  return { lx: Math.round(Math.sin(a) * SIZE), ly: Math.round(Math.cos(a) * SIZE) };
 }
 /** The lean's direction (as a disc angle; 0 when level). */
 function leanAngle(s: TiltState): number {
@@ -205,6 +214,9 @@ interface Goal {
   dir: number;
   /** tiltRev 4: the star's own point inside the target cell. */
   pt?: { x: number; y: number };
+  /** tiltRev 15: the plate the other marble holds while this one goes for its gate, or the plate this one is sent to. */
+  hold?: number;
+  seat?: number;
 }
 
 export const bot: SkillBot = ({ game, seed, human, fixes }) => {
@@ -266,6 +278,9 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
   let wanderUntil = -1;
   let switchedAt = -10000;
   let lastGoalKey = -1;
+  /** tiltRev 15: the marble sent to the plate, and the size of the lean wanted. */
+  let holder = -1;
+  let wantSize = TILT_LEAN_R;
   let deep: { from: number; a1: number; until1: number; a2: number; until2: number } | null = null;
   /** Fixes: the tilts the last look-ahead found no marble falling with (for a safe "try something else"). */
   let safeAngles: number[] = [];
@@ -283,6 +298,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     thinkSpent += thinkUntil - t;
     decided.clear();
     detour = null;
+    holder = -1;
     burnt.clear();
     // tiltRev 4 stars beside a black hole (not at their cell's centre) are a risk to the whole run: half as tempting.
     starPlan = (m.stars ?? []).filter((c, k) => {
@@ -368,11 +384,42 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
         return { which, cell: live[0]!, dir: -1 };
       }
       // A cup cut off by a shut gate: the nearest key that can be reached.
-      if (field(m, exit)[c]! >= 1e6) {
-        const keys = (m.keys ?? []).filter((k, i) => !((KEYS >> i) & 1) && dist[k]! < 1e6);
+      if (field(m, exit)[c]! >= 1e6 || (s.plate && (m.plates ?? []).some((_, k) => !(((s.plateLock ?? 0) >> k) & 1) && ((s.plateDown ?? 0) >> k) & 1))) {
+        // tiltRev 15: a gate only held open is still shut to a marble on an errand of its own.
+        const open = KEYS;
+        if (s.plate && m.plates?.length) KEYS &= ((1 << (m.keys?.length ?? 0)) - 1) | ((s.plateLock ?? 0) << (m.keys?.length ?? 0));
+        const reach = field(m, c);
+        KEYS = open;
+        const keys = (m.keys ?? []).filter((k, i) => !((KEYS >> i) & 1) && reach[k]! < 1e6);
         if (keys.length) {
           keys.sort((p, q) => dist[p]! - dist[q]!);
           return { which, cell: keys[0]!, dir: -1 };
+        }
+        // tiltRev 15: a plate gate in the way: one marble to its dish, then the other through while it is held.
+        const k = (m.plates ?? []).findIndex((_, i) => !(((s.plateLock ?? 0) >> i) & 1));
+        if (s.plate && k >= 0 && s.b) {
+          const plate = m.plates![k]!;
+          if ((s.plateDown ?? 0) & (1 << k)) {
+            const p = tiltCellCentre(m, plate);
+            const near = (w: number) => {
+              const q = bodyOf(s, w);
+              return q ? Math.abs(q.x - p.x) + Math.abs(q.y - p.y) : Infinity;
+            };
+            holder = near(0) <= near(1) ? 0 : 1;
+            focus = 1 - holder;
+            const g = 2 * ((m.keys?.length ?? 0) + k);
+            const gc = m.gates![g]!;
+            return { which: focus, cell: gc + DX[m.gates![g + 1]!]! + DY[m.gates![g + 1]!]! * m.n, dir: -1, hold: k };
+          }
+          const far = (w: number) => {
+            const q = bodyOf(s, w);
+            return q ? (field(m, plate)[cellAt(m, q.x, q.y)] ?? 1e6) : 1e7;
+          };
+          if (holder < 0) holder = far(0) <= far(1) ? 0 : 1;
+          if (far(holder) < 1e6) {
+            focus = holder;
+            return { which: holder, cell: plate, dir: -1, seat: k };
+          }
         }
         // This marble cannot reach a key: the other one must.
         if (bodyOf(s, 1 - which)) focus = 1 - which;
@@ -448,7 +495,14 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     const home = (p.aHome ?? 0) + (p.bHome ?? 0);
     v += (home - home0) * 1e10;
     v += ((p.stars ?? 0) - (s0.stars ?? 0) + (p.quickTaken ?? 0) - (s0.quickTaken ?? 0)) * (goal.dir < 0 ? 1e8 : 0);
-    if ((p.keysGot ?? 0) !== (s0.keysGot ?? 0)) v += 1e9;
+    if (s0.plate && m.plates?.length) {
+      // tiltRev 15: a key, a dish reached and a gate locked are each progress; a dish let go before its gate locks is not.
+      const keys = (1 << (m.keys?.length ?? 0)) - 1;
+      if (((p.keysGot ?? 0) & keys) !== ((s0.keysGot ?? 0) & keys)) v += 1e9;
+      if ((p.plateLock ?? 0) !== (s0.plateLock ?? 0)) v += 2e9;
+      else if (goal.seat !== undefined && (p.plateDown ?? 0) & (1 << goal.seat)) v += 1e9;
+      else if (goal.hold !== undefined && !((p.plateDown ?? 0) & (1 << goal.hold))) v -= 1e11;
+    } else if ((p.keysGot ?? 0) !== (s0.keysGot ?? 0)) v += 1e9;
     const b = bodyOf(p, goal.which);
     if (b) v -= pathDist(m, b.x, b.y, goal.cell, goal.dir, goal.pt);
     // A light pull on the other marble toward its own cup.
@@ -467,8 +521,12 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     const horizon = HORIZON[level];
     // Fixes: this glance the player also judges whether the marble could still be stopped short of a hole.
     const careful = !!fixes && human.chance(CAUTION[level]);
-    for (let k = 0; k < 24; k++) {
-      const target = (k * TURN) / 24;
+    // tiltRev 15: while a dish is held, a gentle lean any way is weighed beside a full one.
+    const sizes = goal.hold === undefined ? 1 : 2;
+    let size = TILT_LEAN_R;
+    for (let k = 0; k < 24 * sizes; k++) {
+      const target = ((k % 24) * TURN) / 24;
+      SIZE = sizes === 2 && k < 24 ? GENTLE : TILT_LEAN_R;
       let p: TiltState = seen;
       const turn = turnTicks(seen, target);
       // tiltRev 8: how fast a marble rolls past a hole the player has already fallen into.
@@ -492,8 +550,11 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
       if (v > bestV) {
         bestV = v;
         best = target;
+        size = SIZE;
       }
     }
+    wantSize = size === TILT_LEAN_R ? size : Math.max(8, Math.min(TILT_LEAN_R, Math.round(size + GENTLE_SD[level] * human.normal())));
+    SIZE = TILT_LEAN_R;
     return best;
   };
 
@@ -619,6 +680,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
           bestAt = t;
           bestProgress = Infinity;
         }
+        if (goal.hold === undefined) wantSize = TILT_LEAN_R;
         if (deep && t < deep.until2) {
           if (t >= deep.from) wantAngle = t < deep.until1 ? deep.a1 : deep.a2;
         } else if (t > wanderUntil) {
@@ -638,7 +700,9 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
   function turnToward(s: TiltState, t: number, target: number) {
     if (LEAN) {
       // tiltRev 14: the thumb slides on the pad toward the wanted lean at the player's pad speed (a little unsteady).
+      SIZE = wantSize;
       const w = leanFor(target);
+      SIZE = TILT_LEAN_R;
       const x = s.lx ?? 0;
       const y = s.ly ?? 0;
       const dx = w.lx - x;
