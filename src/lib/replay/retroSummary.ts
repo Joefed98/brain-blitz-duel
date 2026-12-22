@@ -145,14 +145,15 @@ const PLANS: Record<string, Plan> = {
   burst: {
     trackers: [
       { kind: "good", count: (s) => num(s.cleared) },
-      { kind: "gold", count: (s) => bits(num(s.goldHit)) },
+      { kind: "gold", count: (s) => (s.fu ? num(s.fu.fusions) : bits(num(s.goldHit))) },
       { kind: "miss", count: (s) => -num(s.lives) },
     ],
     legend: { good: "wave cleared", gold: "golden atom", miss: "life lost" },
+    legendFor: (s) => (s.fu ? { good: "wave cleared", gold: "fusion", miss: "life lost" } : null),
     stats: (s) => [
       { label: "Waves cleared", value: `${num(s.cleared)}` },
       { label: "Atoms popped", value: `${num(s.hits)}` },
-      { label: "Golden atoms", value: `${bits(num(s.goldHit))}` },
+      s.fu ? { label: "Fusions", value: `${num(s.fu.fusions)}` } : { label: "Golden atoms", value: `${bits(num(s.goldHit))}` },
     ],
   },
   beat: {

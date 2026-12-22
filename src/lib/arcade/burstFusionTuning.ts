@@ -43,25 +43,25 @@ export const FUSION_LEVELS: Readonly<Record<Level, FusionLevel>> = {
     lives: 4, sizePct: 125, unstable: 3,
     waves: [[S(), S()], [M()], [M(), S()], [M(), M()]],
     bossInto: [M(), M()],
-    parHit: 90, parMin: 360, parZeroPct: 300, accFull: 60, accZero: 20,
+    parHit: 75, parMin: 420, parZeroPct: 300, accFull: 60, accZero: 20,
   },
   normal: {
     lives: 3, sizePct: 100, unstable: 3,
     waves: [[M()], [L(BOUNCE_LIGHT)], [M(BOUNCE_HEAVY), M()], [L(), S(BOUNCE_LIGHT)]],
     bossInto: [L(), L()],
-    parHit: 60, parMin: 300, parZeroPct: 250, accFull: 70, accZero: 30,
+    parHit: 50, parMin: 510, parZeroPct: 250, accFull: 70, accZero: 30,
   },
   hard: {
     lives: 3, sizePct: 100, unstable: 3,
     waves: [[M(), M(BOUNCE_LIGHT)], [L(BOUNCE_HEAVY)], [L(BOUNCE_LIGHT), M(BOUNCE_HEAVY)], [L(BOUNCE_HEAVY), M(BOUNCE_LIGHT)]],
     bossInto: [L(BOUNCE_LIGHT), L(BOUNCE_HEAVY)],
-    parHit: 52, parMin: 300, parZeroPct: 220, accFull: 75, accZero: 40,
+    parHit: 46, parMin: 450, parZeroPct: 220, accFull: 75, accZero: 40,
   },
   expert: {
     lives: 2, sizePct: 100, unstable: 4,
     waves: [[M(), M(BOUNCE_LIGHT), M(BOUNCE_HEAVY)], [L(BOUNCE_LIGHT), M(BOUNCE_HEAVY)], [L(BOUNCE_HEAVY), M(BOUNCE_LIGHT)], [L(BOUNCE_LIGHT), L(BOUNCE_HEAVY)]],
     bossInto: [L(BOUNCE_LIGHT), L(BOUNCE_HEAVY)],
-    parHit: 46, parMin: 300, parZeroPct: 200, accFull: 80, accZero: 50,
+    parHit: 42, parMin: 450, parZeroPct: 200, accFull: 80, accZero: 50,
   },
 };
 

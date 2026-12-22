@@ -1965,6 +1965,14 @@ const hotFloorSummary: SummaryBuilder = (result) => {
 };
 
 const burstSummary: SummaryBuilder = (result) => {
+  // burstRev 18 (splits and fusions, 22 Dec 2026).
+  if (result.extra?.["fusions"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0);
+    return {
+      summary: x("done") ? `All 5 waves cleared at ${x("endedSeconds").toFixed(1)}s, ${x("fusions")} fusion${x("fusions") === 1 ? "" : "s"}` : `${x("cleared")} of 5 waves cleared, ${x("fusions")} fusion${x("fusions") === 1 ? "" : "s"}`,
+      detail: [`${x("beamsHit")} of ${x("beamsHit") + x("beamsMissed")} beams hit, ${x("lives")} ${x("lives") === 1 ? "life" : "lives"} left`],
+    };
+  }
   const wave = Math.max(1, Number(result.extra?.["wave"] ?? 1));
   const hits = Number(result.extra?.["hits"] ?? 0);
   const lost = Number(result.extra?.["livesLost"] ?? 0);

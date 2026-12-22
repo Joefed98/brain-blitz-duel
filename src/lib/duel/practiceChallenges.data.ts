@@ -426,9 +426,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("breaker", "Twenty-four carat", "Break every gold brick.", "C", "fullset", false, all(f("goldBroken", "gte", "@goldDealt"), f("goldDealt", "gte", 1))),
   ch("breaker", "No drops", "Break 55 bricks without losing a ball.", "C", "clean", false, all(f("bricks", "gte", 55), f("losses", "eq", 0))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the bricks themselves on brkRev 13)
   ch("breaker", "Wall breaker", "Clear the whole wall on Hard.", "H", "finish", false, all(f("cleared", "eq", 1))),
-  // Fission (burst): atoms 140 + wave clears 35 + golden atoms 25.
-  ch("burst", "Golden touch", "Pop all five golden atoms.", "C", "fullset", false, all(f("goldens", "gte", "@goldensDealt"), f("goldensDealt", "gte", 5))),
-  ch("burst", "Sharpshooter", "Pop 40 atoms without a wasted-shot cost.", "C", "clean", false, all(f("atoms", "gte", 40), f("missCost", "eq", 0))),
+  // Fission (burst, burstRev 18): waves 150 + clear speed 30 + accuracy 20.
+  ch("burst", "Golden touch", "Set off five fusions.", "C", "fullset", false, all(f("fusions", "gte", 5))),
+  ch("burst", "Sharpshooter", "Earn all 20 accuracy points.", "C", "clean", false, all(f("accuracyPts", "gte", 20))),
   ch("burst", "Meltdown", "Clear all five waves.", "C", "finish", false, all(f("done", "eq", 1))),
   // Spacewalk (cross): rows and crossings 150 + no-stop streak 30 + fast docks 20.
   ch("cross", "Unscathed", "Make four deliveries without a hit.", "C", "clean", false, all(f("crossings", "gte", 4), f("livesLost", "eq", 0))),

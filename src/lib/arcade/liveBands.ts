@@ -39,7 +39,8 @@ import { ORBIT_V14_BAND_CURVE } from "./orbitRev3";
 import { BEAT_REV_STREAK25, BEAT_REV_STRICT, BEAT_STD_SPEC_V15, BEAT_V15_BAND_CURVE } from "./beat";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
 import { SWING_REV_STRICT, SWING_V17_BAND_CURVE } from "./swing";
-import { BURST_REV_DIRECTIONAL, BURST_REV_STRICT, BURST_V10_BAND_CURVE } from "./burst";
+import { BURST_REV_STRICT } from "./burst";
+import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_BAND_CURVE, FP_STD_SPEC } from "./flight10";
 import { PIN_REV_OVERCHARGE, PIN_STD_SPEC_V10, PIN_V9_BAND_CURVE } from "./pinball4";
@@ -201,7 +202,8 @@ export const LIVE_BANDS = {
   // burstRev 12 (the Retro overhaul, 15 Nov 2026): burstRev 11 with the wave-clear bonus running out at 3× the quick time.
   // burstRev 13 (15 Nov 2026): bigger atoms; burstRev 14 (D5, 22 Nov 2026): the middle atoms, the same parts.
   // burstRev 15 (Overcharge, stage 12 O1, 3 Dec 2026): burstRev 14's play and lines, one seeded 8 s window of double atoms.
-  burst: { field: "burstRev", rev: BURST_REV_DIRECTIONAL, curve: BURST_V10_BAND_CURVE, strictRev: BURST_REV_STRICT },
+  // burstRev 18 (the gameplay build, 22 Dec 2026): the five waves 20/25/30/35/40; clear speed and accuracy add up to 50 more.
+  burst: { field: "burstRev", rev: BURST_REV_FUSION, curve: BURST_V18_BAND_CURVE, strictRev: BURST_REV_STRICT, std: BURST_FUSION_STD },
   // swingRev 17 (the sliding hooks and the clean-swing streak, 90 s): the course's straight line to 140, full at SWING_V17_FULL
   // per mille; pars, gates and the streak pay up to 60 more (the help says so).
   // swingRev 19 (D5, 23 Nov 2026, the ladder): swingRev 18 at every level with the pterodactyl's chase as the levels'

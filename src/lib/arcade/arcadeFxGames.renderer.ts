@@ -809,7 +809,8 @@ export const BURST_FX: ArcadeFxSpec<BurstState> = {
     // Mirrors the sim's own top-up condition (burstScoreOf): finished, no life lost, 4+ waves.
     {
       kind: "final",
-      count: (s) => (s.ended === 1 && s.lives === burstLivesOf(s) && s.cleared >= 4 ? 1 : 0),
+      // burstRev 18: every wave cleared with every life left.
+      count: (s) => (s.ended === 1 && s.lives === burstLivesOf(s) && (s.fu ? s.done === 1 : s.cleared >= 4) ? 1 : 0),
       label: () => "FLAWLESS!",
     },
   ],
@@ -1778,6 +1779,8 @@ export const BURST_FX_CLEAN: ArcadeFxSpec<BurstState> = {
     ...BURST_FX_TALL.events,
     { kind: "perfect", count: (s) => burstGoldenCount(s), at: (s) => ({ x: s.popX / 256, y: s.popY / 256 }), label: () => null, textOnly: true, bulbs: { pattern: "flash", colours: COOL_LIGHTS } },
     { kind: "clear", count: (s) => (s.cleanWaves ?? 0) + (s.quickWaves ?? 0), at: (s) => ({ x: BURST_WORLD_W / 2, y: burstFloorY(s) / 2 }), label: () => null, textOnly: true, bulbs: { pattern: "flash", colours: COOL_LIGHTS, strong: true } },
+    // burstRev 18: two atoms fused.
+    { kind: "perfect", count: (s) => s.fu?.fusions ?? 0, at: (s) => ({ x: s.fu!.fuseX / 256, y: s.fu!.fuseY / 256 }), label: () => "FUSION!", textOnly: true },
   ],
 };
 /** Taller worlds batch 2 (Oct 2026): Tempo beatRev 6, Slice sliceRev 6, Coral Pop bubbleRev 5. */

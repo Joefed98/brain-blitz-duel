@@ -188,6 +188,8 @@ export const DEAL_PINS = {
   burstPreRedesign: { texts: false },
   /** Restore the original snap-compatible Fission input contract. */
   burstPreDirectional: { texts: false },
+  /** arcade.server.ts: Fission burstRev 17 at every level, before burstRev 18's fusions (the gameplay build, 22 Dec 2026). */
+  burstPreFusion: { texts: false },
   /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
   burstPreOvercharge: { texts: false },
   /** Restore the wavRev 17 deal and seed selection before the gallery redesign. */

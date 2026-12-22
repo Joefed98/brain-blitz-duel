@@ -384,7 +384,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BurstState, lifeFlash: 
     key,
     "burst",
     // Not on a complete run, nor where the success layer says FLAWLESS! (its own condition, BURST_FX).
-    state.ended !== 0 && !state.done && !(state.ended === 1 && state.lives === burstLivesOf(state) && state.cleared >= 4),
+    state.ended !== 0 && !state.done && !(state.ended === 1 && !state.fu && state.lives === burstLivesOf(state) && state.cleared >= 4),
     state.tick,
     BURST_WORLD_W,
     burstFloorY(state),

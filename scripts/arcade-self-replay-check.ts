@@ -130,7 +130,7 @@ import { juncCheckpoint, junctionGame, junctionGameFor, JUNC_REV } from "@/lib/a
 import { encodeJunctionRun, replayJunctionRun } from "@/lib/duel/junction";
 import { inkBridgeGame, inkCheckpoint } from "@/lib/arcade/inkBridge";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "@/lib/duel/inkBridge";
-import { burstCheckpoint, burstGame, burstGameFor, BURST_REV } from "@/lib/arcade/burst";
+import { burstCheckpoint, burstEdge, burstGame, burstGameFor, BURST_INPUT_FIRE, BURST_REV } from "@/lib/arcade/burst";
 import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { orbitCheckpoint, orbitGame } from "@/lib/arcade/orbit";
 import { encodeOrbitRun, replayOrbitRun } from "@/lib/duel/orbit";
@@ -337,6 +337,8 @@ interface Game {
   seedFor?: (n: number) => number;
   /** Changed with Joe's approval, 27 Nov 2026 (D6): fewer runs than RUNS for an entry whose replays are slow (at most RUNS). */
   runs?: number;
+  /** What the game's own controls send for a random candidate on this state (or nothing), for a game whose server refuses any other input. */
+  controls?: (state: any, wild: ArcadeInputEvent) => ArcadeInputEvent | null;
   /** The game's checkpoint interval in ticks, when it is not INTERVAL (the run's server replay checks at its own). */
   interval?: number;
 }
@@ -1620,6 +1622,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `wavefront/v19/${lv}`, game: wavefrontGameFor(19, lv), checkpoint: wavCheckpoint, mode: "events" as const, rate: 300, encode: encodeWavefrontRun, replay: (seed: number, raw: string) => replayWavefrontRun(seed, raw, 19, lv) })),
   // Rally rallyRev 17 (setups and finishes, 22 Dec 2026) at every level, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `rally/v17/${lv}`, game: rallyGameFor(17, lv), checkpoint: rallyCheckpoint, mode: "events" as const, rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 17, lv) })),
+  // Fission burstRev 18 (splits and fusions, 22 Dec 2026) at every level, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `burst/v18/${lv}`, game: burstGameFor(18, lv), checkpoint: burstCheckpoint, mode: "events" as const, rate: 120, controls: (s: any, w: ArcadeInputEvent) => burstEdge(s, w.k === BURST_INPUT_FIRE ? s.heldDir : (((Math.abs(w.a) % 3) - 1) as -1 | 0 | 1), w.k === BURST_INPUT_FIRE), encode: encodeBurstRun, replay: (seed: number, raw: string) => replayBurstRun(seed, raw, 18, lv) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
@@ -1761,7 +1765,9 @@ for (const index of selected) {
         const last = swerve[swerve.length - 1];
         input = (last && last.tick === t ? last.dir : 0) as SwerveInput;
       } else {
-        if (wants) recordInput(events, candidate(ranges, t), ranges);
+        const wild = wants ? candidate(ranges, t) : null;
+        const sent = wild && spec.controls ? spec.controls(state, wild) : wild;
+        if (sent) recordInput(events, sent, ranges);
         input = inputAt(events, t);
       }
       state = game.step(state, input);

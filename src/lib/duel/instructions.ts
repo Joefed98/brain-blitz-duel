@@ -250,25 +250,9 @@ import {
 } from "@/lib/arcade/bullseye";
 import { RALLY_FINISH_PTS } from "@/lib/arcade/rallyAttack";
 import { RALLY_ATTACK_LEVELS, RALLY_ATTACK_TUNING } from "@/lib/arcade/rallyAttackTuning";
-import {
-  BURST_V9_CAPS,
-  BURST_V9_CLEAR_MAX,
-  BURST_V8_GOLDEN_PTS,
-  BURST_V8_GOLDENS,
-  BURST_V10_ATOMS,
-  BURST_V10_CLEAR_MAX,
-  BURST_V10_CLEAR_PER_WAVE,
-  BURST_V10_CORE_MAX,
-  BURST_V10_GOLDEN_MAX,
-  BURST_V10_GOLDEN_PTS,
-  BURST_V10_GOLDENS,
-  BURST_V10_LIFE_COST,
-  BURST_V11_FREE_MISSES,
-  BURST_V11_MISS_COST,
-  BURST_V10_WAVES,
-  BURST_V14_CLEAR_FULL,
-  BURST_V14_GOLD_FULL,
-} from "@/lib/arcade/burst";
+
+import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
+import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import {
   ORBIT_V12_PACE_FROM,
@@ -1956,7 +1940,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The pads and panels", detail: "take new places on the wall after each finish or miss, the same for everyone in the room.", helpOnly: true },
         { action: "Lose blue", detail: `and you lose a life and every lit chance. It serves again from mid-court after ${RALLY_ATTACK_TUNING.blueBackTicks / 60} seconds; gold and the clock carry on.`, helpOnly: true },
         { action: "The run ends", detail: "when you lose your last blue ball, at 200, or after 60 seconds. You keep what you have scored.", helpOnly: true },
-        { action: `From ${RALLY_ATTACK_LEVELS.normal.bumper1S} seconds a bumper`, detail: `appears mid-court (it blinks a warning first), and a second at ${RALLY_ATTACK_LEVELS.normal.bumper2S} seconds.`, helpOnly: true },
+        { action: `From ${RALLY_ATTACK_LEVELS.normal.bumper1S} seconds a bumper`, detail: `appears mid-court (it blinks a warning first), and a second bumper at ${RALLY_ATTACK_LEVELS.normal.bumper2S} seconds.`, helpOnly: true },
         { action: "Levels:", detail: `Easy has a wider paddle, wider finishes, no bumpers and ${RALLY_ATTACK_LEVELS.easy.lives} lives; Hard a narrower paddle, both bumpers from the first serve, a second gold ball and ${RALLY_ATTACK_LEVELS.hard.lives} lives; Expert the narrowest paddle and finishes, two gold balls, the fastest balls and ${RALLY_ATTACK_LEVELS.expert.lives} life. With two gold balls each has its own chance.`, helpOnly: true },
       ],
       score: liveStdHelp("rally"),
@@ -2271,30 +2255,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
 
     burst: {
-      goal: "Split the atoms. Don’t get hit.",
+      goal: "Split and fuse every atom in five waves.",
       how: [
         { action: "Hold bottom left or right to move,", detail: "tap higher up to fire." },
-        { action: `${BURST_V10_WAVES} waves:`, detail: "clear each fast for a bonus." },
-        { action: "Golden atoms:", detail: `${BURST_V14_GOLD_FULL} pay ${BURST_V10_GOLDEN_MAX}, but they hurt too.` },
-        { action: "An atom touching you (golden ones too)", detail: `costs a life (3 lives). Each life but your last costs ${BURST_V10_LIFE_COST} points; losing the last just ends the run.`, helpOnly: true },
-        { action: "Hold either bottom corner to walk. Tap above the dashed line to fire.", detail: `A red × marks a beam that reaches the top without a hit. You get one free miss for each atom you pop (at least ${BURST_V11_FREE_MISSES}), then each costs ${BURST_V11_MISS_COST}.`, helpOnly: true },
-        { action: "Big atoms split into smaller ones;", detail: "the smallest pop.", helpOnly: true },
-        { action: `${BURST_V10_WAVES} waves, ${BURST_V10_ATOMS} atoms:`, detail: `counting every piece the splits make. Clear all ${BURST_V10_WAVES} waves and the run is complete.`, helpOnly: true },
-        { action: "Wave-clear bonus:", detail: `each wave you clear earns up to ${BURST_V10_CLEAR_PER_WAVE}: the full ${BURST_V10_CLEAR_PER_WAVE} within its quick time (1 s plus 0.6 s for every atom it holds, splits included), then evenly less, down to 0 at three times that. ${BURST_V14_CLEAR_FULL} of those fill the whole ${BURST_V10_CLEAR_MAX}-point bonus.`, helpOnly: true },
-        { action: `${BURST_V10_GOLDENS} golden atoms:`, detail: `one with each wave, a second or two after it appears, at its own spot (the same for everyone in the room). It bounces like the other atoms and fades after about 5 seconds. A shot that reaches one scores ${Math.floor(BURST_V10_GOLDEN_MAX / BURST_V14_GOLD_FULL)}, and ${BURST_V14_GOLD_FULL} fill the ${BURST_V10_GOLDEN_MAX}-point bonus. It hurts like any atom: touching it costs a life.`, helpOnly: true },
-        { action: "Power-ups ride on atoms:", detail: "an atom showing a small icon drops that power-up when you split it (the same atoms for everyone). Walk under it to catch it. DOUBLE fires two beams a shot for 8 s; BURST fires three quick short shots a tap for 8 s; FREEZE stops every atom for 3 s. Frozen atoms still hurt if you walk into one. They score nothing themselves.", helpOnly: true },
-        // burstRev 15 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every atom you pop counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/burst.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy has 42 atoms, one small one first, drawn a quarter bigger, and 4 lives; Hard 103 atoms, two bouncing from the start; Expert 125 atoms, three at once from the start, and 2 lives.", helpOnly: true },
+        { action: "Hit the left side to send both halves right,", detail: "the right side to send them left, the middle to part them." },
+        { action: "White-ringed atoms fuse", detail: "with another of their size. Both go." },
+        { action: "One beam at a time.", detail: "A miss climbs to the top before you can fire again. The smallest atoms vanish when hit.", helpOnly: true },
+        { action: "A side hit", detail: "sends one half off fast and low, the other slow and high. Walls and the ceiling bounce atoms back exactly.", helpOnly: true },
+        { action: "A fusion counts everything", detail: "the two atoms would still have split into. Twins from the same split don’t fuse with each other, and plain atoms pass through.", helpOnly: true },
+        { action: "Shield:", detail: "the first fusion of a wave gives you one if you have none. It stays until an atom touches you.", helpOnly: true },
+        { action: "Arrows on atoms:", detail: "up bounces higher, down stays lower. Their halves do the same.", helpOnly: true },
+        { action: "Wave 5 is one big atom", detail: `with ${FUSION_BOSS_RINGS} rings. Break them, then aim the third hit: it splits in two.`, helpOnly: true },
+        { action: "A touch costs a life, never points.", detail: "You are safe for a second and the atoms keep moving. The run ends when all five waves are clear, your last life goes or the 90 seconds are up.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
       ],
-      // burstRev 10 (the arcade scoring standard, docs/arcade-standard/burst.md): the atoms on a straight line, wave clears, golden atoms, lives.
-      // burstRev 11 (the scoring audit, Nov 2026): the last life free, wasted shots cost, never more than half the atom points.
-      score: scoreList([
-        { label: "Atoms", how: `every atom and split piece popped counts the same (${BURST_V10_ATOMS} in the ${BURST_V10_WAVES} waves)`, max: BURST_V10_CORE_MAX },
-        { label: "Wave clears", how: `each wave cleared quickly earns up to ${BURST_V10_CLEAR_PER_WAVE}, and ${BURST_V14_CLEAR_FULL} of those fill it`, max: BURST_V10_CLEAR_MAX },
-        { label: "Golden atoms", how: `${Math.floor(BURST_V10_GOLDEN_MAX / BURST_V14_GOLD_FULL)} for one golden atom, all of it for ${BURST_V14_GOLD_FULL}`, max: BURST_V10_GOLDEN_MAX },
-      ], { penalties: [`Each life lost before your last costs ${BURST_V10_LIFE_COST}`, `Wasted shots beyond one for each atom popped (at least ${BURST_V11_FREE_MISSES} free) cost ${BURST_V11_MISS_COST} each`, "Lives and wasted shots never take more than half your atom points", "Power-ups score nothing"], total: 200 }),
+      score: stdHelp(BURST_FUSION_STD),
     },
     orbit: {
       goal: "Fly planet to planet to the sun.",

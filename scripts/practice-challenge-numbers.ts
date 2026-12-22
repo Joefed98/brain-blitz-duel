@@ -35,7 +35,7 @@ import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS, SNAKE_V12_CORE_STARS, SNAKE_V12_GOLD_CORE, SNAKE_V13_CORE_STARS } from "../src/lib/arcade/snake";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
 import { CROSS_V11_CLOSE_MAX, CROSS_V11_FLOW_EACH, CROSS_V11_FLOW_MAX } from "../src/lib/arcade/cross";
-import { BURST_V10_GOLDENS, BURST_V10_WAVES } from "../src/lib/arcade/burst";
+import { FUSION_ACCURACY_POINTS, FUSION_WAVES } from "../src/lib/arcade/burstFusion";
 import { HOVER_STD_CHAINS } from "../src/lib/arcade/hover";
 import { RALLY_V14_LINES } from "../src/lib/arcade/rally"; // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
 import { BF_LOW_FULL } from "../src/lib/arcade/blockfall";
@@ -233,9 +233,9 @@ function expectations(): Record<string, Expect> {
     "blockfall.low": { say: [[4, BF_LOW_FULL]] },
     "blockfall.multi": { say: [[4, 4], [2, 24 / 12], [6, 24 / 4]] },
     "breaker.twenty-four-carat": { th: [[1, 1]] },
-    "burst.golden-touch": { say: [[5, BURST_V10_GOLDENS]], th: [[5, BURST_V10_GOLDENS]] },
-    "burst.sharpshooter": { th: [[0, 0]] },
-    "burst.meltdown": { say: [[5, BURST_V10_WAVES]], th: [[1, 1]] },
+    "burst.golden-touch": { say: [[5, 5]], th: [[5, 5]] },
+    "burst.sharpshooter": { say: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]], th: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]] },
+    "burst.meltdown": { say: [[5, FUSION_WAVES]], th: [[1, 1]] },
     "cross.near-miss": { say: [[10, CROSS_V11_CLOSE_MAX]] },
     "cross.keep-moving": { say: [[4, CROSS_V11_FLOW_MAX / CROSS_V11_FLOW_EACH], [1, 1]], th: [[40, CROSS_V11_FLOW_MAX]] },
     "hover.tight-squeeze": { say: [[5, helpCount("hover", "tight gates") || 5]] },

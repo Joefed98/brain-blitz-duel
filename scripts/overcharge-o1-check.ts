@@ -55,7 +55,7 @@ import { bot as wavefrontBot } from "./arcade-skill-bands/bots/wavefront";
 import { Human } from "./arcade-skill-bands/human";
 
 /** Games whose dealt stamp has no Overcharge any more. */
-const OVERCHARGE_GONE = new Set<string>(["wavefront"]);
+const OVERCHARGE_GONE = new Set<string>(["wavefront", "burst"]);
 
 let checks = 0;
 const failures: string[] = [];

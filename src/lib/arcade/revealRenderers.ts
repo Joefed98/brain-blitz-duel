@@ -401,7 +401,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     heightFor: (p) => burstWorldHFor(p.type === "burst" ? p.burstRev : undefined),
     drawFinal: (ctx, p, a) => {
       const rev = p.type === "burst" ? p.burstRev : undefined;
-      burstArtGameFor(rev).draw(ctx, replayBurstRun(seedOf(p), a, rev).state, { width: 390, height: burstWorldHFor(rev) });
+      burstArtGameFor(rev, puzzleLevel(p)).draw(ctx, replayBurstRun(seedOf(p), a, rev, puzzleLevel(p)).state, { width: 390, height: burstWorldHFor(rev) });
       return null;
     },
   },

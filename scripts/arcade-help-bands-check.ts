@@ -55,7 +55,7 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   orbit: ["orbit", "orbitRev3"],
   beat: ["beat"],
   slice: ["slice"],
-  burst: ["burst"],
+  burst: ["burst", "burstFusion"],
   swing: ["swing"],
   bullseye: ["bullseye"],
   pinball: ["pinball", "pinball4"],

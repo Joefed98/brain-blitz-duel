@@ -18,7 +18,7 @@ import {
   BURST_GOLD,
   BURST_INPUT_FIRE,
   BURST_INPUT_MOVE,
-  BURST_REV_DIRECTIONAL,
+  burstDirectional,
   isBurstRetro,
   BURST_V8_GOLDENS,
   BURST_V10_GOLDENS,
@@ -30,6 +30,7 @@ import {
   BURST_WORLD_W,
   type BurstState,
 } from "@/lib/arcade/burst";
+import { burstFusionParts, BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { BURST_TIME_MS, type BurstPuzzleData } from "@/lib/duel/types";
 import { burstArtGameFor, burstScene } from "@/lib/arcade/burst.renderer";
@@ -62,12 +63,12 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 function IntroExample() {
   return (
     <ArtStill
-      game={burstArtGameFor(BURST_REV_DIRECTIONAL)}
+      game={burstArtGameFor(BURST_REV_FUSION)}
       worldW={BURST_WORLD_W}
-      worldH={burstWorldHFor(BURST_REV_DIRECTIONAL)}
+      worldH={burstWorldHFor(BURST_REV_FUSION)}
       ticks={150}
       input={null}
-      caption="Fire straight up to split the atoms. Clear each wave quickly for a bonus; don't let one touch you."
+      caption="Aim each split: atoms marked with a white ring fuse with others of their size."
     />
   );
 }
@@ -79,7 +80,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const arrowEdge = useRef<number | null>(null);
   const keyMove = useRef(heldHorizontal());
   const retro = isBurstRetro(data?.burstRev);
-  const directional = data?.burstRev === BURST_REV_DIRECTIONAL;
+  const directional = burstDirectional(data?.burstRev);
   const thumb = useFissionThumb() && !retro;
   const controls = useMemo(burstControls, [data?.seed, data?.burstRev, puzzleLevel(data)]);
   useEffect(() => {
@@ -237,7 +238,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         {burstLine(result)}
       </p>
       <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same waves for everyone</p>
-      {result.state.std ? (
+      {result.state.fu ? (
+        <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">
+          {`${burstFusionParts(result.state)!.map((p) => `${p.label} ${p.points}`).join(" · ")} · ${result.state.fu.fusions} fusion${result.state.fu.fusions === 1 ? "" : "s"}`}
+        </p>
+      ) : result.state.std ? (
         <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">
           {(() => {
             const p = burstStdParts(result.state);
@@ -264,7 +269,7 @@ export const burstPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: BURST_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "burst", seed: 1, burstRev: BURST_REV_DIRECTIONAL }) satisfies BurstPuzzleData,
+  generate: () => ({ type: "burst", seed: 1, burstRev: BURST_REV_FUSION }) satisfies BurstPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

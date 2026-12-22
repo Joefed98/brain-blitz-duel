@@ -16,6 +16,7 @@ import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_S
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
 import { BAND_SPECS } from "./bandParts";
 import { breakerStdParts, type BrkState } from "./breaker";
+import { FUSION_WAVES } from "./burstFusion";
 import { burstGoldenCount, burstStdParts, BURST_V10_GOLDENS, BURST_V10_WAVES, type BurstState } from "./burst";
 import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
@@ -837,6 +838,20 @@ const BUILDERS: Record<string, Builder> = {
     // burstRev 10 (the arcade scoring standard): the replayed state's parts (the stored result carries them flat).
     const st = (r["state"] && typeof r["state"] === "object" ? r["state"] : null) as BurstState | null;
     const std = st?.std ? burstStdParts(st) : null;
+    // burstRev 18 (splits and fusions, 22 Dec 2026): the waves, the fusions and the beams.
+    if (st?.fu) {
+      const hit = st.fu.landed.reduce((a, x) => a + x, 0), beams = hit + st.fu.missed.reduce((a, x) => a + x, 0);
+      return {
+        axis: { value: st.cleared, max: FUSION_WAVES, label: "Waves" },
+        lines: [`${st.cleared} of ${FUSION_WAVES} waves cleared → ${s}`],
+        tiles: [
+          { label: "Fusions", value: String(st.fu.fusions) },
+          { label: "Beams that hit", value: `${hit} / ${beams}` },
+          { label: "Lives left", value: String(Math.max(0, st.lives)) },
+        ],
+        outcome: ended(r, st.done === 1),
+      };
+    }
     const flat = typeof r["goldensDealt"] === "number";
     return {
     axis: { value: Math.max(1, n(r, "wave")), max: std || flat ? BURST_V10_WAVES : null, label: "Waves" },
