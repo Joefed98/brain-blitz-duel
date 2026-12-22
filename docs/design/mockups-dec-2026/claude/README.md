@@ -4,7 +4,7 @@ Pictures only: nothing in `src/` reads this folder. No picture is AI-generated.
 
 ## Captain Joulz, final
 
-- `captain-joulz/captain-joulz-sheet.png`: turnaround, 15 poses, the run cycle, 70 px on a dark and a light game, colours. Black armour, glowing visor and bolt, gold cape.
+- `captain-joulz/captain-joulz-sheet.png`: turnaround, 15 poses, the run cycle, 70 px on a dark and a light game, colours. Black armour, glowing visor and chest bolt, gold cape with a black bolt on the back. This is the Captain for every session to use.
 - `captain-joulz/poses/`: each picture as a transparent PNG, for other mockups. `small-*.png` is his drawing for the phone, saved at four times the size at which he stands 70 px.
 
 ## Action games

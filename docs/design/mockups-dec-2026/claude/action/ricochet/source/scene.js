@@ -364,7 +364,7 @@ export async function draw(g, S, s, w, h) {
     g.save(); g.globalCompositeOperation = "lighter"; g.filter = "blur(6px)"; spline(g, [[X + 74, Y - 150], [X + 66, Y - 96], [X + 24, Y - 46]]); g.strokeStyle = "rgba(255,190,80,0.20)"; g.lineWidth = 26; g.lineCap = "round"; g.stroke(); g.restore();
     glow(g, X + 50, Y - 40, 46, "#FFC66A", 0.75); glow(g, X + 50, Y - 40, 17, "#FFFFFF", 0.95);
   }
-  if (o.trail) trail(g, o.trail.map(([x, y]) => [x, sy(y)]), 15, "#FFB52E", 1);
+  if (o.trail) trail(g, o.trail.map(([x, y]) => [x, sy(y)]), 15, "#FFB52E", 1, "lighter", "lighter");
   const anchor = o.on ? o.on : name === "coil" || name === "wall" ? "bootL" : name.startsWith("hang") ? "bootL" : name === "tumble" ? "hip" : name === "ready" || name === "crouch" ? "bootR" : name === "celebrate" ? "bootR" : "ground";
   const left = o.left, wallAt = name === "coil" ? 3 : 3;
   if (anchor === "bootL") hero(g, S, name, left ? WL + wallAt : WR - wallAt, Y, { tall: T, on: "bootL", flip: !!left, rim, warm: { dir: [left ? -1 : 1, 0.4], col: "#FF8A4A", a: 0.30 } });

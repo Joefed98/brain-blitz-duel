@@ -95,7 +95,7 @@ const CAP: Record<string, (sun: boolean) => Material> = {
   gold: (n) => cel("#D07F12", "#FFBE2E", "#FFE58C", { glint: 0.8, rim: 0.4, sun: n }),
   cape: (n) => cel("#CF7510", "#FFB521", "#FFD560", { rim: 0, two: true, hi: 0.95, sun: n }),
   capein: (n) => cel("#DD8E17", "#F0A622", "#FFCB55", { rim: 0, two: true, hi: 0.97, sun: n }),
-  emblem: (n) => cel("#0F1B47", "#1C3580", "#2E54B4", { rim: 0, two: true, hi: 0.97, sun: n }),
+  emblem: (n) => cel("#09090B", "#151619", "#33353B", { rim: 0, two: true, hi: 0.97, sun: n }),
   visor: () => new MeshBasicMaterial({ color: "#6CF3FF", toneMapped: false, fog: false }),
   bolt: () => new MeshBasicMaterial({ color: "#FFE98E", toneMapped: false, fog: false }),
 };
