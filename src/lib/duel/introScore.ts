@@ -141,7 +141,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     hover: "Fly through barriers; bonuses for star chains, gold stars and tight gates. Up to {max}.",
     skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
     bintoss: "Straight in 10, off an item 15, off the one you call 20, off two 25. Up to {max}.",
-    bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
+    bullseye: "Each arrow scores its ring one and a half times; each X adds 2. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
     // and big lines, each part's maximum.
     matchup: "Clear gems; bonuses for treasure, colour goals, ice and big lines. Up to {max}.",

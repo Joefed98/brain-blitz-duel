@@ -418,6 +418,16 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   bullseye: (r, s) => {
+    // bullRev 11: twelve arrows, their rings and inner tens, and each set out of 30.
+    if (n(r, "bullRev") >= 11 || Array.isArray(r["sets"])) {
+      const sets = (r["sets"] ?? []) as { rings: number }[];
+      return {
+        axis: { value: n(r, "total"), max: 120, label: "Arrow total" },
+        lines: [`${n(r, "total")} of 120 rings → ${s}`],
+        tiles: [{ label: "Inner tens", value: String(n(r, "xs")) }, ...sets.map((q, i) => ({ label: `Set ${i + 1}`, value: `${q.rings} / 30` }))],
+        outcome: b(r, "finished") ? "finish" : "time",
+      };
+    }
     // bullRev 2: inner bulls and balloons score 12, so the axis runs to 120;
     // bullRev 4 balloons add up to 6 on top of the rings (126).
     const rev2 = n(r, "bullRev") === 2;

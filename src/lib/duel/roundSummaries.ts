@@ -1171,6 +1171,15 @@ const matchupSummary: SummaryBuilder = (result) => {
 };
 
 const bullseyeSummary: SummaryBuilder = (result) => {
+  // bullRev 11: twelve arrows, their inner tens and each set out of 30.
+  if (Array.isArray(result.extra?.["sets"])) {
+    const xs = Number(result.extra?.["xs"] ?? 0);
+    const sets = result.extra["sets"] as { rings: number }[];
+    return {
+      summary: `${result.score}, ${xs} inner ten${xs === 1 ? "" : "s"}`,
+      detail: [`${Number(result.extra?.["total"] ?? 0)} of 120 rings`, ...(sets.length ? [`Sets ${sets.map((q) => q.rings).join(", ")}`] : [])],
+    };
+  }
   const inner = Number(result.extra?.["inner"] ?? 0);
   return {
     summary: `${result.score}, ${inner} in the gold/red`,

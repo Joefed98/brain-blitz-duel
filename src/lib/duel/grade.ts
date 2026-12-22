@@ -3777,7 +3777,7 @@ function gradeUnderRev(
       const replayStart = performance.now();
       // bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): its own replay at the stored level.
       if ((puzzle.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK) {
-        const run = replayFlight10Run(puzzle.seed, answer, puzzleLevel(puzzle));
+        const run = replayFlight10Run(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.bullRev);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         isCorrect = run.xs >= run.arrows;
@@ -3786,10 +3786,10 @@ function gradeUnderRev(
         extraDetail = {
           total: run.total,
           xs: run.xs,
-          hoops: run.hoops,
-          calm: run.calm,
+          // bullRev 11 has no hoops or calm ends; its sets are recapped.
+          ...(run.sets ? { sets: run.sets } : { hoops: run.hoops, calm: run.calm }),
           arrows: run.arrows,
-          bullRev: BULLSEYE_REV_COMEBACK,
+          bullRev: puzzle.bullRev ?? BULLSEYE_REV_COMEBACK,
           finished: run.finished,
           endedSeconds: run.endedSeconds,
           flagged: run.flagged,

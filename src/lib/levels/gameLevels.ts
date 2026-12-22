@@ -943,16 +943,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { items: 3, glass: true, guide: 0, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"] } },
     },
   },
-  // Flightpath's comeback (bullRev 10, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): the breath hold (ticks),
-  // the sight's sway (cm), the wind (base flags and its most), gusts, the ends the boss slides on, the bob, the first
-  // hoop arrow and the hoops, Expert's far end and heartbeat. A mirror of FP_LEVELS in src/lib/arcade/flight10.ts (the
-  // sim reads its own; flight10-check proves the two match). Each level deals from its own proved deal
-  // (flightDealV10.server.ts).
+  // Flightpath (bullRev 11, 22 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 11"): the steady window (ticks), the
+  // sight's sway (cm), the wind (a wind a set or an arrow, its most, its first set), the sets with gusts, a sliding boss
+  // and a longer range, the bob. A mirror of FP11_LEVELS in src/lib/arcade/flight10.ts (the sim reads its own;
+  // sports-gameplay-check proves the two match). Each level deals from its own proved deal (flightDealV11.server.ts).
   bullseye: {
     levels: {
-      easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 7, hoops: 5, farEnd: false, heartbeat: false } },
-      hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: false, slideEnds: [3, 4], bob: false, hoopFrom: 3, hoops: 6, farEnd: false, heartbeat: false } },
-      expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 3, hoops: 7, farEnd: true, heartbeat: true } },
+      easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [], farSets: [], windFrom: 1 } },
+      hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: true, slideEnds: [2, 4], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [3, 4], farSets: [4], windFrom: 1 } },
+      expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1 } },
     },
   },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),

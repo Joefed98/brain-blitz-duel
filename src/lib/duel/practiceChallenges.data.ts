@@ -476,12 +476,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bintoss", "Trick shots", "Sink five called shots.", "C", "fullset", false, all(f("called", "gte", 5)), "bintoss.hoops"),
   ch("bintoss", "Nothing but bucket", "Sink eight throws.", "C", "clean", false, all(f("baskets", "gte", 8)), "bintoss.finish"),
   ch("bintoss", "Bank manager", "Sink three double calls on Hard.", "H", "maxout", true, all(f("doubles", "gte", 3))),
-  // Flightpath (bullseye; the comeback, bullRev 10, 18 Dec 2026): arrow total 130 + inner tens 30 + hoop shots 25 + calm
-  // ends 15. bullRev 9's streaks and dead-centre darts are gone: the three kept ids carry the comeback's challenges in
-  // their places, so a player's stored completions stay on the same three slots.
-  ch("bullseye", "Calm hands", "Shoot three calm ends.", "C", "fullset", false, part("Calm ends", 15), "bullseye.on-a-roll"),
-  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 30), "bullseye.dead"),
-  ch("bullseye", "Hoop shooter", "Thread five hoop shots on Hard.", "H", "fullset", true, part("Hoop shots", 25), "bullseye.one-hundred-and-twelve"),
+  // Flightpath (bullseye; bullRev 11, 22 Dec 2026): arrow total 180 + inner tens 20. The three kept ids carry the live
+  // stamp's challenges in their places, so a player's stored completions stay on the same three slots.
+  ch("bullseye", "Calm hands", "Score 100 ring points.", "C", "fullset", false, all(f("total", "gte", 100)), "bullseye.on-a-roll"),
+  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 20), "bullseye.dead"),
+  ch("bullseye", "Read the wind", "Put six arrows in the X on Hard.", "H", "fullset", true, all(f("xs", "gte", 6)), "bullseye.one-hundred-and-twelve"),
   // Crazy Golf (minigolf): holes 120 + par 40 + under par 20 + speed 20 (53 s).
   ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all(line("Under par", "gte", 4))),
   ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, part("Par", 40)),

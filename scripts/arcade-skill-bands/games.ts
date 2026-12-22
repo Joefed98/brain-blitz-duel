@@ -344,12 +344,12 @@ export const GAMES: GameSpec[] = [
     current: BULLSEYE_REV_TUNED,
     seedFor: plain,
     // bullRev 10 (Flightpath's comeback, archery, 18 Dec 2026): its own sim at the puzzle's level (Normal without one).
-    gameFor: (rev, seed) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame("normal") as never) : { ...bullseyeGameFor(rev), init: () => bullseyeInitFor(seed, bullseyeWinds(seed), rev) }),
-    gameForPuzzle: (p) => (p.type === "bullseye" && (p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame(fpLevelOf(p.level)) as never) : ({ ...bullseyeGameFor(p.type === "bullseye" ? p.bullRev : undefined), init: () => bullseyeInitFor(p.seed, bullseyeWinds(p.seed), p.type === "bullseye" ? p.bullRev : undefined) }) as never),
+    gameFor: (rev, seed) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame("normal", rev) as never) : { ...bullseyeGameFor(rev), init: () => bullseyeInitFor(seed, bullseyeWinds(seed), rev) }),
+    gameForPuzzle: (p) => (p.type === "bullseye" && (p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? (flightGame(fpLevelOf(p.level), p.bullRev) as never) : ({ ...bullseyeGameFor(p.type === "bullseye" ? p.bullRev : undefined), init: () => bullseyeInitFor(p.seed, bullseyeWinds(p.seed), p.type === "bullseye" ? p.bullRev : undefined) }) as never),
     checkpoint: (s: never) => ((s as { fp?: number }).fp === FP_MARK ? (fpCheckpoint(s) as never) : bullseyeCheckpoint(s)),
     // A bullRev 10 run's checkpoints are tick and checksum only (encodeFlight10Run); the rest of the run is laid out alike.
     encode: (run) => ((run.checkpoints ?? []).some((c) => !("arrowIndex" in (c as object))) ? encodeFlight10Run(run as never) : encodeBullseyeRun(run)),
-    replay: (seed, raw, rev) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (replayFlight10Run(seed, raw) as never) : replayBullseyeRun(seed, raw, bullseyeWinds(seed), rev)),
+    replay: (seed, raw, rev) => ((rev ?? 0) >= BULLSEYE_REV_COMEBACK ? (replayFlight10Run(seed, raw, null, rev) as never) : replayBullseyeRun(seed, raw, bullseyeWinds(seed), rev)),
   },
   // Pinball (dealt in rooms since 14 Oct 2026): born on the bands, so its one revision is both `live` and `next`.
   // pinRev 4 (E4, 25 Oct 2026): the taller table's game and checkpoint (pinball4.ts) through the same replay path.

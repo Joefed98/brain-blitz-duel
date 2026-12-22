@@ -1459,3 +1459,5 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
     (`docs/arcade-standard/alleyroll.md`).
   - Swish `binRev` 11: each basket pays once for its route (10 / 15 / 20 / 25), only calls proved possible are offered,
     Normal brings in moving items, the moving bucket and two-item calls one at a time (`docs/arcade-standard/bintoss.md`).
+  - Flightpath `bullRev` 11: rings × 1.5 and 2 an X, no hoops or calm ends, overholding widens the sway, a recap after each
+    set, wind, gusts and the moving boss brought in a set at a time on Normal (`docs/arcade-standard/bullseye.md`).

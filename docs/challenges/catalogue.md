@@ -660,9 +660,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Calm hands | Shoot three calm ends. | Classic | Full set | line “Calm ends” = 15 of 15 |  | `bullseye.on-a-roll` |
-| Dead centre | Put ten arrows in the X. | Classic | Max-out | line “Inner tens” = 30 of 30 |  | `bullseye.dead` |
-| Hoop shooter | Thread five hoop shots on Hard. | Hard | Full set | line “Hoop shots” = 25 of 25 | ● | `bullseye.one-hundred-and-twelve` |
+| Calm hands | Score 100 ring points. | Classic | Full set | `total` ≥ 100 |  | `bullseye.on-a-roll` |
+| Dead centre | Put ten arrows in the X. | Classic | Max-out | line “Inner tens” = 20 of 20 |  | `bullseye.dead` |
+| Read the wind | Put six arrows in the X on Hard. | Hard | Full set | `xs` ≥ 6 | ● | `bullseye.one-hundred-and-twelve` |
 
 #### Crazy Golf (`minigolf`)
 

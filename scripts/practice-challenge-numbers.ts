@@ -260,9 +260,6 @@ function expectations(): Record<string, Expect> {
     // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
     "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
-    // Flightpath's comeback (bullRev 10): the three kept ids' new challenges.
-    "bullseye.on-a-roll": { say: [[3, of("bullseye", "Calm ends")]] },
-    "bullseye.one-hundred-and-twelve": { say: [[5, of("bullseye", "Hoop shots")]] },
     // Swerve's comeback (swerveRev 2): its three challenges against the live spec.
     "swerve.close-shave": { say: [[20, of("swerve", "Near misses")]] },
     "swerve.lance-through": { say: [[10, of("swerve", "Lance breaks")]] },
