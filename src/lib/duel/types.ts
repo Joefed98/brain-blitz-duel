@@ -1377,9 +1377,10 @@ export interface SudokuPuzzleData {
   givens: number[];
   /**
    * Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same
-   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums.
+   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums. 3 = a wider
+   * set of Killer grids and the 30 + 20 score (logicDec22/boxRules.ts, 22 Dec 2026).
    */
-  sudokuRev?: 1 | 2;
+  sudokuRev?: 1 | 2 | 3;
   /** Killer Sudoku (sudokuRev 2): the cages covering the grid, each with its squares and sum (public). */
   cages?: { cells: number[]; sum: number }[];
   /** Killer Sudoku (sudokuRev 2): speed is full when solved within this many seconds (the level's own). */
@@ -1915,6 +1916,16 @@ export interface SafePuzzleData {
   timeLimitMs?: number;
   /** Server-side only: the digits that open the safe. */
   combination?: number[];
+  /** 1: sealed clue slips opened with keys (logicDec22/safeRules.ts, 22 Dec 2026). `clues` are the ones shown from the start. */
+  safeRev?: number;
+  /** safeRev 1: what each sealed slip is about (public; its value is not). */
+  slips?: import("./logicDec22/safeRules").SafeSlip[];
+  /** safeRev 1: the free keys. */
+  keys?: number;
+  /** safeRev 1: speed is full by this many seconds. */
+  fullByS?: number;
+  /** safeRev 1, server-side only: what each slip says, sent one at a time as it is opened (moves.server.ts). */
+  slipValues?: number[];
 }
 
 /* ============================ Bomb Defusal ============================= */
@@ -2203,6 +2214,12 @@ export interface NonoPuzzleData {
   timeLimitMs?: number;
   /** Easy: a row or column whose filled squares match its numbers locks (display and input only). */
   lockLines?: boolean;
+  /** 1: drawn pictures and the 30 + 20 score (logicDec22/mosaicRules.ts, 22 Dec 2026). */
+  mosaicRev?: number;
+  /** mosaicRev 1: speed is full by this many seconds. */
+  fullByS?: number;
+  /** mosaicRev 1, server-side only until the reveal: what the picture shows. */
+  picture?: string;
 }
 
 /* ============================== Pair Match ============================== */
@@ -2927,6 +2944,14 @@ export interface TentsPuzzleData {
   trees: number[];
   rowCounts: number[];
   colCounts: number[];
+  /** Rules revision (logicDec22/tentsRules.ts, 22 Dec 2026): 1 = every tent needs a way to a gate. Absent = the older rules. */
+  tentsRev?: number;
+  /** tentsRev 1: the gates, each on an edge square. */
+  gates?: { cell: number; side: "n" | "e" | "s" | "w" }[];
+  /** tentsRev 1, Expert: the edges between two squares a hedge closes to walking. */
+  hedges?: [number, number][];
+  /** tentsRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   /** The unique tent layout — private until the reveal. */
   solution?: number[];
 }
@@ -3240,6 +3265,13 @@ export interface TrailPuzzleData {
   givens: (number | null)[];
   /** Cell index for each step 1–36 — private until the reveal. */
   solution?: number[];
+  /** Rules revision (logicDec22/trailRules.ts, 22 Dec 2026): 1 = regions with crossing counts. Absent = the older rules. */
+  trailRev?: number;
+  /** trailRev 1: the region of each square, and the crossings each region needs (-1 = shown as "?"). */
+  regions?: number[];
+  crossings?: number[];
+  /** trailRev 1: speed is full by this many seconds. */
+  fullByS?: number;
 }
 
 /** Brimful: four pouring puzzles in one round (120 s is a first guess, to tune after testing). */
@@ -3629,6 +3661,10 @@ export interface ShikakuPuzzleData {
   /** Rows when taller than wide (the depth revision's bigger board, 25 Oct 2026); absent = `size` rows. */
   height?: number;
   type: "shikaku";
+  /** 1: boards graded by depth of deduction, and the 30 + 20 score (logicDec22/shikakuRules.ts, 22 Dec 2026). */
+  shikakuRev?: number;
+  /** shikakuRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   size: number;
   clues: { cell: number; n: number }[];
   /** The unique partition — private until the reveal. */
@@ -3649,6 +3685,12 @@ export interface LightUpPuzzleData {
   walls: number[];
   /** Parallel to walls: the number, or -1 for a plain wall. */
   wallNumbers: number[];
+  /** Rules revision (logicDec22/lampRules.ts, 22 Dec 2026): 1 = brackets hold corner lamps. Absent = the older rules. */
+  lampRev?: number;
+  /** lampRev 1: the bracket squares. */
+  brackets?: number[];
+  /** lampRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   /** The unique bulb layout — private until the reveal. */
   solution?: number[];
 }
@@ -3766,12 +3808,25 @@ export interface BridgesIsland {
   n: number;
 }
 
+/** A line of buoys between rows `line` and `line + 1` (across) or columns (down), over lanes `from` to `to`. */
+export interface BridgesReef {
+  across: boolean;
+  line: number;
+  from: number;
+  to: number;
+  need: number;
+}
+
 export interface BridgesPuzzleData {
   /** A level's own clock (src/lib/duel/logicLevels.ts); absent = the game's clock (Normal). */
   timeLimitMs?: number;
   type: "bridges";
-  /** 1: the first rules, on the scoring standard. */
+  /** 1: the first rules, on the scoring standard. 2: reefs (logicDec22/bridgesRules.ts, 22 Dec 2026). */
   bridgesRev?: number;
+  /** bridgesRev 2: the reefs, each with the exact planks that cross it (none on Easy). */
+  reefs?: BridgesReef[];
+  /** bridgesRev 2: speed is full by this many seconds. */
+  fullByS?: number;
   size: number;
   /** In cell order. */
   islands: BridgesIsland[];

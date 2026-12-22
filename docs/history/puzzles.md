@@ -614,3 +614,29 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
   sealed pipes on the source beyond the deal's. No level hides its open ends. Check: `scripts/pipeline-valve-check.ts`.
 - **Topsy-Turvy, gravityRev 10**: switch cups. A colour's cup can turn a striped wall once (clockwise or anticlockwise, through the squares it sweeps; a ball in the way makes it wait) or turn the whole tray once, with an automatic roll to the new bottom; a chain is one tilt. Easy keeps fixed blocks, Normal has a wall switch, Hard two tray switches, Expert one of the first and two of the second. No tilt limits or stars; 150 + speed 30 + tilts 20 over the round's exact par; Undo and Reset give tilts back. Boards: `scripts/topsy-switch-bank.ts` (exact par, every switch needed for it) into `topsySwitchBank.server.ts`; rules in `topsy.ts` (`topsyMove`); check `topsy-switch-check`.
 - **Heave, pushRev 5**: pressure plates and shutters. The gold crate on the gold plate (Expert also any crate on a steel plate) makes its shutter floor; off it, a wall. A push that would shut one on something is refused. The gold crate has no mark of its own and no bonus; 150 + speed 30 (45 s) + moves 20 (pushes left, Undos and pushes banked by Resets, over exact par). Boards: `scripts/push-plate-bank.ts` with the exact solver `scripts/push-plate-solve.ts` into `pushPlateBank.server.ts` (Hard: no solution opens the shutter only once); rules in `push.ts` (`PushGates`); check `push-plate-check`.
+
+## The agreed Logic gameplay, first nine games (22 Dec 2026, `docs/gameplay/games/`)
+
+Gameplay only (the look follows separately). The new deals are one layer, `src/lib/duel/logicDec22/` (`logicDec22` in
+`DEAL_LAYERS`, pin `preLogicDec22`): each game has its trial numbers in `<game>Rules.ts`, its boards and their proof in
+`<game>.server.ts`, and its proved bank beside it (`bun scripts/logic-dec22-bank.ts <game> [--check]`). All score
+150 + speed 30 + clean 20, unfinished at most 130 (Shikaku keeps its unfinished credit). Rounds on older stamps deal,
+replay and score as before.
+
+- **Tents and Trees** `tentsRev` 1: a gate (two on Hard) that every tent must have a way to; hidden counts; hedges on Expert.
+- **Lamplighter** `lampRev` 1: brackets hold a corner lamp that lights two sides, turned by tapping; one bracket stays
+  empty on Hard.
+- **Trail** `trailRev` 1: regions the path must cross into and out of an exact number of times, counted above the board; one
+  count hidden on Expert. 300 proved Normal boards, 100 on each other level.
+- **Island Link** `bridgesRev` 2: reefs with an exact number of planks across them; a plank past the total is refused.
+- **Shikaku** `shikakuRev` 1: boards graded by depth of deduction. The page leaves the wrong-rectangle cost, removals, the
+  speed lines and the unfinished credit open, so today's stay, as trial constants.
+- **Mosaic** `mosaicRev` 1: 64 drawn pictures, named on the reveal only.
+- **Box Six** `sudokuRev` 3: cages in more shapes with set openings per level; Expert marks clashes on the full grid only.
+- **Safe Cracker** `safeRev` 1: sealed clue slips opened with keys; Try opens once the clues leave one code. A slip's value
+  stays on the server until it is opened, so Practice needs a connection for this game.
+- **Minefield** `minesRev` 8 Easy, 9 Normal, 10 Hard, 11 Expert: 20 for no mines hit (5 off each) and 30 for speed, on the
+  same fields; docs/arcade-standard/minesweeper.md.
+
+Practice challenges read the 30 + 20 split on their stored 40 + 10 scale, so old bests keep their meaning. Check:
+`scripts/logic-dec22-check.ts` (older rounds, every bank board, 200 through the server replay, secrets, challenges).

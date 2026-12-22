@@ -44,6 +44,10 @@ import { dealAt, tune } from "./level-tune"; // Changed with Joe's approval, 22 
 import { personRun } from "./pattern-logic-human"; // Changed with Joe's approval, 22 Nov 2026
 import { readFileSync } from "node:fs";
 import { splitPuzzle } from "../src/lib/duel/secrets";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// The first level boards, which the check reads. The games' own boards per level since 22 Dec 2026 are proved in logic-dec22-check.
+setDealPin("preLogicDec22", true);
 
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const BOARDS = FULL ? 10 : 3;

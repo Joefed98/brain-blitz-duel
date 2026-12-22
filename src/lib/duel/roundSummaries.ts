@@ -911,6 +911,13 @@ const safeSummary: SummaryBuilder = (result, puzzle) => {
   if (puzzle.type !== "safe") return { summary: "—", detail: [] };
   const openedOn = Number(result.extra?.["openedOn"] ?? 0);
   const right = Number(result.extra?.["dialsRight"] ?? 0);
+  if (puzzle.safeRev) {
+    const opened = Number(result.extra?.["cluesOpened"] ?? 0);
+    const clues = `${opened} clue${opened === 1 ? "" : "s"} opened`;
+    return result.is_correct
+      ? { summary: `Opened, ${clues}, ${seconds(elapsedMs(result, puzzle))}`, detail: [openedOn === 1 ? "Opened first time" : `${openedOn} tries used`] }
+      : { summary: `Locked, ${clues}`, detail: [`${right} / ${puzzle.dialCount} dials right`] };
+  }
   if (result.is_correct) {
     return {
       summary: `Opened, ${ordinalTry(openedOn)} try, ${seconds(elapsedMs(result, puzzle))}`,
@@ -2441,7 +2448,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   tower: (p) => (p.type === "tower" ? `${p.minMoves} moves` : null),
   maze: () => null,
   tubes: (p) => (p.type === "tubes" && p.minMoves ? `${p.minMoves} pours` : null),
-  safe: (p) => (p.type === "safe" && p.combination ? p.combination.join("") : null),
+  safe: (p) => (p.type === "safe" && p.combination ? p.combination.join(p.dialMax && p.dialMax > 9 && p.safeRev ? " " : "") : null),
   bomb: () => null,
   gravity: (p) => (p.type === "gravity" && p.minMoves ? `${p.minMoves} tilts` : null),
   chain: () => null,

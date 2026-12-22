@@ -347,6 +347,11 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /**
+   * logicDec22/ (docs/gameplay "Puzzles · Logic", 22 Dec 2026): the Logic games before their agreed gameplay changes.
+   * Any other pinned era deals the older game too, so checks written for the stamps before are unchanged by it.
+   */
+  preLogicDec22: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

@@ -291,7 +291,9 @@ export function challengeValueOf(goal: ChallengeGoal, score: number, extra: Reco
     // goal, on the goal's own scale, so a best stored on an older round never counts as done.
     const most = goal.kind === "speed" ? extra!["speedMax"] : undefined;
     if (typeof most === "number" && most < goal.max) return v >= most ? goal.max : Math.min(v, goal.max - 1);
-    return Math.max(0, v);
+    // The Logic games' newer 30 + 20 split stores its own maximums: read on the goal's scale, so stored bests keep their meaning.
+    const of = extra![goal.kind === "bonus" ? "cleanOf" : "speedOf"];
+    return Math.max(0, typeof of === "number" && of > 0 ? Math.floor((v * goal.max) / of) : v);
   }
   const full: GradedRun = { score, extra, isCorrect: run?.isCorrect, reactionAvgMs: run?.reactionAvgMs };
   const target = challengeTarget(goal);

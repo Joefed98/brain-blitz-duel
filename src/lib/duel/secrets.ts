@@ -38,14 +38,14 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   tower: ["solution"],
   maze: ["solution"],
   tubes: ["minMoves", "solution"],
-  safe: ["combination"],
+  safe: ["combination", "slipValues"],
   bomb: ["sequence", "required", "constraints"],
   // gravityRev 3: the boards, stars and holes are public; the minimums and shortest routes are not.
   gravity: ["minMoves", "solution", "boardMins", "boardStarMins", "boardSolutions"],
   // The rule strip and nodes are public; one searched path stays private.
   chain: [],
   // The clues are public; the picture they describe is not.
-  nonogram: ["pattern"],
+  nonogram: ["pattern", "picture"],
   // The dealt board is needed to render flips; nothing else is hidden.
   pairmatch: [],
   // Common Ground: the sequence holds no secret (the common symbol is the player's to find).
