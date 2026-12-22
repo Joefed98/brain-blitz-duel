@@ -236,3 +236,69 @@ VICTOR = dict(  # on the crag, fist to the sky, the wind in his cape
     footL=F(0.10, 0.19, 0.108, (0.94, 0.30, 0)), footR=F(-0.08, -0.19, 0.108, (0.94, -0.30, 0)),
     cape=dict(BEHIND, pts=[(-0.30, 0.10, 0.96), (-0.50, 0.40, 0.76), (-0.66, 0.86, 0.80)], width=0.30, folds=4),
 )
+
+# The 2D games' own moments ----------------------------------------------------------------------------------------
+COIL = dict(  # Moon Climb: fully compressed against the wall ahead, a spring about to go
+    pelvis=((0.10, 0, 0.44), (0, -6, 0)), chest=(-34, 26, 0), head=(-34, -30, 0),
+    handL=H(0.50, 0.24, 0.98, (-0.2, 0.8, -0.5), shape="open", dir=(0.25, 0.05, 1), up=(-1, 0, 0.2)),
+    handR=H(-0.28, -0.36, 0.66, (-0.5, -0.5, 0.5), shape="open", dir=(-0.7, -0.3, -0.5), up=(0, -0.2, 1)),
+    footL=F(0.49, 0.12, 0.52, (0.08, 0, 1), up=(-1, 0, 0), pole=(0.1, 0.5, 1)), footR=F(0.49, -0.12, 0.24, (0.08, 0, 1), up=(-1, 0, 0), pole=(0.1, -0.5, 1)),
+    cape=dict(pts=[(-0.30, 0.03, 0.80), (-0.46, 0.03, 0.62), (-0.62, 0.03, 0.70)], width=0.34, folds=3, amp=0.055, phase=1.2, twist=1.6, across=(-0.2, 0.85, 0.4)),
+)
+RIDE = dict(  # hanging from a lantern as it climbs
+    pelvis=((0.02, 0, 0.86), (0, 4, 2)), chest=(-22, 0, 4), head=(0, -24, 0),
+    handL=H(0.08, 0.05, 1.88, (0.1, 0.9, 0), dir=(0.05, -0.1, 1), up=(-1, 0, 0)),
+    handR=H(0.02, -0.42, 0.98, (-0.6, -0.6, 0), dir=(0.1, -0.2, -1), up=(0, -1, 0)),
+    footL=F(-0.18, 0.09, 0.20, (0.45, 0, -0.90), pole=(1, 0.1, 0)), footR=F(0.12, -0.10, 0.34, (0.5, 0, -0.86), pole=(1, -0.1, 0.2)),
+    cape=dict(pts=[(-0.26, 0.03, 0.88), (-0.36, 0.03, 0.46), (-0.50, 0.03, 0.10)], width=0.32, folds=4, amp=0.05, phase=0.9, twist=1.2, across=(0.05, 0.95, 0.1)),
+)
+HANG = dict(  # out of time: by one hand on the wall ahead, looking up at what is left
+    pelvis=((0.10, 0, 0.72), (0, 2, -4)), chest=(-26, 8, 6), head=(4, -38, 0),
+    handL=H(0.52, 0.14, 1.70, (-0.3, 0.8, -0.2), shape="open", dir=(0.2, 0.0, 1), up=(-1, 0, 0.1)),
+    handR=H(0.02, -0.36, 0.72, (-0.6, -0.5, 0), dir=(0.1, -0.1, -1), up=(0, -1, 0)),
+    footL=F(0.44, 0.11, 0.42, (0.35, 0, 0.94), up=(-1, 0, 0.3), pole=(0.6, 0.4, 0.8)), footR=F(0.18, -0.10, 0.12, (0.6, 0, -0.80), pole=(1, -0.2, 0)),
+    cape=dict(pts=[(-0.22, 0.03, 0.84), (-0.28, 0.03, 0.44), (-0.34, 0.03, 0.12)], width=0.33, folds=4, amp=0.045, phase=0.2, twist=0.8, across=(-0.05, 0.96, 0)),
+)
+BACKSWING = dict(  # Grappler: at the back of the arc, the body trailing, eyes on the next catch
+    pelvis=((-0.26, 0, 0.88), (0, 40, 0)), chest=(-24, 26, 6), head=(0, -6, 0),
+    handL=H(0.16, 0.06, 1.74, (-0.2, 0.9, 0), dir=(0.2, -0.3, 1), up=(-1, 0, 0)),
+    handR=H(0.44, -0.30, 1.30, (0.2, -0.7, -0.6), shape="open", dir=(0.95, -0.1, 0.25), up=(0, -0.2, 1)),
+    footL=F(-0.80, 0.09, 0.44, (0.30, 0, -0.95), pole=(1, 0.1, -0.3)), footR=F(-0.52, -0.10, 0.28, (0.55, 0, -0.83), pole=(1, 0, 0)),
+    cape=dict(pts=[(-0.44, 0.03, 1.10), (-0.78, 0.03, 0.96), (-1.12, 0.03, 1.08)], width=0.33, folds=3, amp=0.05, phase=0.6, twist=2.2, across=(0.10, 0.76, 0.62)),
+)
+TUNNEL = dict(  # legs drawn up flat under a trunk
+    pelvis=((0.28, 0, 0.92), (0, -58, 0)), chest=(-26, -34, 4), head=(-4, 16, 0),
+    handL=H(0.12, 0.08, 1.56, (-0.6, 0.8, 0), dir=(0.05, -0.3, 1), up=(-1, 0, 0)),
+    handR=H(0.10, -0.08, 1.40, (-0.6, -0.8, 0), dir=(0.05, 0.3, 1), up=(-1, 0, 0)),
+    footL=F(0.86, 0.09, 1.00, (0.60, 0, 0.80), pole=(0.3, 0.2, 1)), footR=F(0.72, -0.10, 0.80, (0.70, 0, 0.70), pole=(0.3, -0.2, 1)),
+    cape=dict(pts=[(-0.26, 0.03, 0.86), (-0.62, 0.03, 0.72), (-1.00, 0.03, 0.80)], width=0.31, folds=3, amp=0.05, phase=1.6, twist=2.4, across=(0.10, 0.76, 0.62)),
+)
+SOAR = dict(  # out into the light, arms wide, chest to the sun
+    pelvis=((0, 0, 0.98), (0, 34, 0)), chest=(-34, 14, -6), head=(0, -20, 0),
+    handL=H(0.42, 0.46, 1.62, (0, 0.8, -0.4), shape="open", dir=(0.6, 0.5, 0.62), up=(-0.6, 0, 0.8)),
+    handR=H(-0.14, -0.62, 1.46, (-0.4, -0.7, -0.4), shape="open", dir=(-0.4, -0.86, 0.30), up=(-0.2, 0, 1)),
+    footL=F(-0.66, 0.10, 0.62, (-0.40, 0, -0.92), pole=(0.6, 0.1, -1)), footR=F(-0.42, -0.10, 0.40, (0.0, 0, -1), pole=(1, 0, -0.4)),
+    cape=dict(pts=[(-0.44, 0.03, 1.24), (-0.82, 0.03, 1.36), (-1.22, 0.03, 1.24)], width=0.34, folds=3, amp=0.05, phase=0.2, twist=2.4, across=(0, 0.75, 0.66)),
+)
+DANGLE = dict(  # out of time on the vine: the swing has died, one hand still held out to the finish
+    pelvis=((0.02, 0, 0.80), (0, 2, 0)), chest=(-24, 6, 6), head=(0, 2, 0),
+    handL=H(0.14, 0.05, 1.72, (-0.2, 0.9, 0), dir=(0.08, -0.35, 1), up=(-1, 0, 0)),
+    handR=H(0.52, -0.22, 1.14, (0, -0.6, -0.8), shape="open", dir=(0.95, 0, 0.1), up=(0, 0, 1)),
+    footL=F(-0.10, 0.09, 0.14, (0.55, 0, -0.83), pole=(1, 0.1, 0)), footR=F(0.16, -0.10, 0.24, (0.6, 0, -0.80), pole=(1, -0.1, 0.1)),
+    cape=dict(pts=[(-0.24, 0.03, 0.86), (-0.30, 0.03, 0.46), (-0.38, 0.03, 0.12)], width=0.33, folds=4, amp=0.045, phase=0.2, twist=0.8, across=(0.05, 0.96, 0)),
+)
+CAUGHT = dict(  # Night Shift: the beam is on him, both hands up, the bag gone
+    pelvis=((-0.04, 0, 0.76), (0, -8, 0)), chest=(0, -10, 0), head=(0, -14, 0),
+    handL=H(0.16, 0.42, 1.72, (-0.1, 1, -0.4), shape="open", dir=(-0.05, 0.15, 1), up=(-1, 0, 0)), handR=H(0.16, -0.42, 1.72, (-0.1, -1, -0.4), shape="open", dir=(-0.05, -0.15, 1), up=(-1, 0, 0)),
+    footL=F(0.10, 0.20, 0.108, (0.95, 0.28, 0)), footR=F(-0.20, -0.20, 0.108, (0.95, -0.28, 0)),
+    cape=dict(pts=[(-0.28, 0, 0.84), (-0.44, 0.02, 0.46), (-0.60, 0.06, 0.20)], width=0.36, folds=5, amp=0.05, phase=0.4, twist=0.3), mask=1,
+)
+SPENT3 = dict(SPENT, mask=1)
+GUARDWALK = dict(
+    pelvis=((0, 0, 0.80), (0, 2, 0)), chest=(-4, 2, 0), head=(0, 0, 0),
+    handL=H(-0.18, 0.30, 0.82, (-0.8, 0.4, 0), dir=(0, 0, -1)), handR=H(0.40, -0.22, 1.10, (-0.4, -0.7, -0.6), dir=(1, 0.1, -0.05), up=(0, 0, 1)),
+    footL=F(0.26, 0.10, 0.12, (0.96, 0, 0.20)), footR=F(-0.28, -0.10, 0.17, (0.82, 0, -0.55)),
+)
+GUARDSTAND = dict(GUARDWALK, footL=F(0.04, 0.15, 0.108, (0.95, 0.25, 0)), footR=F(-0.02, -0.15, 0.108, (0.95, -0.25, 0)), handL=H(0.02, 0.30, 0.84, (-0.7, 0.6, 0), dir=(0, 0, -1)))
+GUARDPOINT = dict(GUARDSTAND, handL=H(0.56, 0.14, 1.36, (-0.2, 0.8, -0.6), dir=(1, 0, 0.05)), chest=(10, 6, 0), footL=F(0.26, 0.16, 0.108, (0.95, 0.2, 0)), footR=F(-0.20, -0.16, 0.115, (0.9, -0.2, -0.2)))
+HANGLOW = dict(HANG, head=(4, 30, 0), chest=(-26, 16, 6), handR=H(0.06, -0.30, 0.66, (-0.6, -0.5, 0), dir=(0.15, 0, -1), up=(0, -1, 0)))  # the summit is dark: his head goes down
