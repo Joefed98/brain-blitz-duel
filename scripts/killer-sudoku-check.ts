@@ -52,6 +52,11 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import type { SudokuPuzzleData } from "../src/lib/duel/types";
 import { sentAnswer } from "./standard-lib";
 import { buildKillerBank, serialiseKillerBank } from "./killer-sudoku-bank";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// 22 Dec 2026: this check proves the deals before the Logic gameplay build, still replayed and graded the same; the new
+// stamps are proved in logic-dec22-check.
+setDealPin("preLogicDec22", true);
 
 let passed = 0;
 let failed = 0;

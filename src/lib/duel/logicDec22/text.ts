@@ -8,6 +8,7 @@ import type { PuzzleType } from "../types";
 import { logicDec22Live, type LogicDec22Level } from "./live";
 import { LAMP_LEVELS, LAMP_SCORE } from "./lampRules";
 import { REEF_LEVELS, REEF_SCORE } from "./bridgesRules";
+import { BOX_LEVELS, BOX_SCORE } from "./boxRules";
 import { MOSAIC_LEVELS, MOSAIC_SCORE } from "./mosaicRules";
 import { SHIKAKU_LEVELS, SHIKAKU_SCORE } from "./shikakuRules";
 import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
@@ -153,6 +154,32 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         total: 200,
       }),
       intro: "Complete the picture; bonuses for speed and no wrong squares. Up to 200.",
+    };
+  },
+  sudoku: () => {
+    const s = BOX_SCORE;
+    const l = BOX_LEVELS;
+    return {
+      goal: "1 to 6 once in every row, column and box; each cage adds to its sum.",
+      how: [
+        { action: "Tap a square,", detail: "then a number." },
+        { action: "Use 1–6 once", detail: "in each row, column and box." },
+        { action: "Each dashed cage", detail: "adds up to the sum on its tab, no digit twice." },
+        help("Start with small cages:", "a 3 in two squares is 1 and 2; an 11 is 5 and 6."),
+        help("Every row, column and box", "adds up to 21, so its cages can tell you the square left over."),
+        help("The square’s cage", "turns teal, with its running sum shown."),
+        help("A clash turns red:", "a digit repeated in a row, column, box or cage; a cage past its sum is outlined red."),
+        help("Pencil marks", "are free notes; the pad shows how many of each digit are left. Only one grid fits."),
+        help("Levels:", `Easy gives ${l.easy.givens} digits, cages of ${l.easy.sizes.join(" or ")}, and hides a digit once all six are placed; Normal gives ${l.normal.givens} and cages up to ${l.normal.sizes[1]}; Hard gives ${l.hard.givens}; Expert gives none, cages up to ${l.expert.sizes[1]}, and shows clashes only when you press Check.`),
+      ],
+      score: puzzleScoreList({
+        finish: "fill the grid correctly, every cage adding up to its sum",
+        speed: speedOf(s.speed, l),
+        bonuses: [{ label: "Clean grid", how: `no wrong digit entered, ${s.perWrong} less for each different one (clearing it doesn’t win it back; pencil marks are free)`, max: s.clean }],
+        unfinished: `the share of the blank squares filled correctly, more for filling them early, ${s.wrongOff} less for each wrong digit left`,
+        total: 200,
+      }),
+      intro: "Fill the grid; bonuses for speed and no wrong digits. Up to 200.",
     };
   },
 };

@@ -7,6 +7,7 @@ import { saltSeed } from "../seededRng";
 import { logicDec22Level, logicDec22Live, type LogicDec22Level } from "./live";
 import { dealLamp } from "./lamp.server";
 import { dealReefs } from "./bridges.server";
+import { dealBox } from "./box.server";
 import { dealMosaic } from "./mosaic.server";
 import { dealShikaku } from "./shikaku.server";
 import { dealTentsCamp } from "./tents.server";
@@ -25,6 +26,7 @@ const GAMES: Partial<Record<string, Redeal>> = {
   bridges: dealReefs,
   shikaku: dealShikaku,
   nonogram: dealMosaic,
+  sudoku: dealBox,
 };
 
 export function dealLogicDec22<T extends { type: string }>(puzzle: T, context?: { level?: string | undefined; bankSeed?: number | undefined }): T {

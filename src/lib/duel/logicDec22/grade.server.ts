@@ -14,6 +14,9 @@ import { REEF_SCORE } from "./bridgesRules";
 import { acceptedRects, decodeShikaku, shikakuHeightOf } from "../shikaku";
 import { SHIKAKU_SCORE } from "./shikakuRules";
 import { decodeNonoCells, decodeNonoCrossed, nonoCellsOf, nonoSizeOf, replayNonogram } from "../nonogram";
+import { decodeSudoku } from "../logic";
+import { gradeSudokuGrid } from "../logic.server";
+import { BOX_SCORE } from "./boxRules";
 import { MOSAIC_SCORE } from "./mosaicRules";
 import { LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_SCORE } from "./tentsRules";
@@ -180,5 +183,31 @@ export const mosaicDrawnGame: StandardGame = {
     const r = replayNonogram(pattern, mosaicFilled(p, input.answer));
     const credit = (s.share * r.correct) / Math.max(1, r.total) + ctx.early(s.early / Math.max(1, r.total), r.correct) - s.wrongOff * r.wrong;
     return { finished: false, credit, facts: { correct: r.correct, wrong: r.wrong } };
+  },
+};
+
+/* ------------------------------------------------------------------ Box Six (sudokuRev 3) */
+
+export const boxVariedGame: StandardGame = {
+  parts: (puzzle, draft) => {
+    const p = puzzle as Of<"sudoku">;
+    return gradeSudokuGrid(p.givens, p.solution ?? [], draft).correct;
+  },
+  grade(input, ctx) {
+    const p = input.puzzle as Of<"sudoku">;
+    const s = BOX_SCORE;
+    const solution = p.solution ?? [];
+    if (input.graded.isCorrect) {
+      const wrong = new Set<string>();
+      for (const { draft } of input.drafts ?? [])
+        decodeSudoku(draft).forEach((digit, cell) => {
+          if (digit && !p.givens[cell] && digit !== solution[cell]) wrong.add(`${cell}:${digit}`);
+        });
+      return clean(input, { speed: s.speed, clean: s.clean, per: s.perWrong }, input.drafts ? wrong.size : null);
+    }
+    const v = gradeSudokuGrid(p.givens, solution, input.answer);
+    const total = Math.max(1, v.total);
+    const credit = (s.share * v.correct) / total + ctx.early(s.early / total, v.correct) - s.wrongOff * v.wrong;
+    return { finished: false, credit, facts: { correct: v.correct, wrong: v.wrong } };
   },
 };

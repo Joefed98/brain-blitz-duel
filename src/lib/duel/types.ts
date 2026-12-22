@@ -1331,9 +1331,10 @@ export interface SudokuPuzzleData {
   givens: number[];
   /**
    * Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same
-   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums.
+   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums. 3 = a wider
+   * set of Killer grids and the 30 + 20 score (logicDec22/boxRules.ts, 22 Dec 2026).
    */
-  sudokuRev?: 1 | 2;
+  sudokuRev?: 1 | 2 | 3;
   /** Killer Sudoku (sudokuRev 2): the cages covering the grid, each with its squares and sum (public). */
   cages?: { cells: number[]; sum: number }[];
   /** Killer Sudoku (sudokuRev 2): speed is full when solved within this many seconds (the level's own). */
