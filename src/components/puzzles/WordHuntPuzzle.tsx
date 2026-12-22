@@ -31,6 +31,8 @@ import "@/polish-word/forage.css";
 import { wordHuntFreeMissesOf, wordHuntMissKeptPct } from "@/lib/duel/scoring";
 import { goldWave, rippleDelay, useWordFinish, wordCue, WORD_FINISH_SCORE } from "./wordFinish";
 import { useFamilyFinish } from "./familyFinish";
+import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
+import { forageTally, forageWorth } from "@/lib/duel/wordPlay/forage";
 import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
 import { forageLit, forageTileValue, forageWordValue, scoreForageLit, WORDHUNT_REV_LIT } from "@/lib/duel/wordRedesign";
@@ -232,6 +234,10 @@ export function WordHuntPuzzle({
   // wordHuntRev 3: long words and the golden tile multiply a word's points (wordHunt.ts); the counter shows them.
   const depth = wordHuntDepth(puzzle);
   const golden = depth ? puzzle.golden : undefined;
+  // wordHuntRev 7 (wordPlay/forage.ts): a target to reach, its time banked, then coverage to the buzzer; misses cost nothing.
+  const play = usesWordPlay(puzzle, "wordhunt");
+  const worthOf = useCallback((cells: readonly number[]) => (play ? forageWorth(grid, cells, golden) : forageWordValue(grid, cells, golden)), [play, grid, golden]);
+  const [reachedMs, setReachedMs] = useStageState<number | null>(stateKey, "wordHuntReached", () => null);
   const [path, setPath] = useState<number[]>([]);
   // Stage 2: a soft note for each letter the trace takes, rising; crossing the golden tile sparkles.
   const tracedLength = useRef(0);
@@ -246,7 +252,7 @@ export function WordHuntPuzzle({
   const [found, setFound] = useStageState<Found[]>(stateKey, "wordHuntFound", () => []);
   // wordHuntRev 2: traces of 4+ letters the check rejected; the server judges which are misses.
   const [misses, setMisses] = useStageState<number[][]>(stateKey, "wordHuntMisses", () => []);
-  const sendsMisses = (puzzle.wordHuntRev ?? 0) >= WORDHUNT_REV_MISSES;
+  const sendsMisses = !play && (puzzle.wordHuntRev ?? 0) >= WORDHUNT_REV_MISSES;
   const [flash, setFlash] = useState<"good" | "bad" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [acceptedWord, setAcceptedWord] = useState<string | null>(null);
@@ -273,13 +279,15 @@ export function WordHuntPuzzle({
   const points = found.reduce((sum, entry) => sum + entry.points, 0);
   /** What each found word shows on this board: its points, multiplied on wordHuntRev 3. */
   const valueOf = (entry: Found) =>
-    litRules ? forageWordValue(grid, entry.path, golden).value : depth ? wordHuntValue(entry.word, entry.path, golden, wordHuntMinLength(puzzle)).value : entry.points;
+    litRules ? worthOf(entry.path).value : depth ? wordHuntValue(entry.word, entry.path, golden, wordHuntMinLength(puzzle)).value : entry.points;
   const lit = litRules ? forageLit(found.map((entry) => entry.path)) : null;
   const allLit = lit !== null && lit.size >= grid.length;
   const shownPoints = depth ? found.reduce((sum, entry) => sum + valueOf(entry), 0) : points;
   const free = wordHuntFreeMissesOf(puzzle);
   const kept = wordHuntMissKeptPct(misses.length, found.length, free.base, free.perWord);
-  const depthScore = litRules
+  const depthScore = play
+    ? shownPoints >= (puzzle.target ?? Infinity) ? WORD_FINISH_SCORE : 0
+    : litRules
     ? scoreForageLit(shownPoints, allLit, kept, puzzle.valueFullAt).score
     : depth
     ? scoreWordHuntDepth(points, found.reduce((sum, entry) => sum + (valueOf(entry) - entry.points), 0), kept, puzzle.wordHuntRev ?? 0, wordHuntFullAtOf(puzzle)).score
@@ -323,6 +331,16 @@ export function WordHuntPuzzle({
     if (remaining <= 0) lockIn();
   }, [locked, now, phaseStartedAt, lockIn, puzzle.timeLimitMs]);
 
+  // wordHuntRev 7: the time the target is reached is banked and play goes on; a certain 200 ends the run.
+  useEffect(() => {
+    if (!play || locked || submitted.current) return;
+    const t = forageTally(puzzle, found.map((entry) => entry.path));
+    if (!t.reached) return;
+    const at = reachedMs ?? Math.max(0, now - phaseStartedAt);
+    if (reachedMs === null) setReachedMs(at);
+    if (at <= (puzzle.fullByMs ?? 0) && t.lit >= (puzzle.lightFor ?? Infinity)) lockIn();
+  }, [found]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const wordOf = useCallback(
     (cells: number[]) =>
       cells
@@ -351,7 +369,7 @@ export function WordHuntPuzzle({
     }
     if (!checkWord) return;
     if (pending.current.has(word) || foundRef.current.some((entry) => entry.word === word)) {
-      setMessage(pending.current.has(word) ? "Checking…" : "Already found");
+      setMessage(pending.current.has(word) ? "Checking…" : play ? "Already banked" : "Already found");
       return;
     }
     pending.current.add(word);
@@ -384,7 +402,7 @@ export function WordHuntPuzzle({
       setFlash("good");
       setMessage(null);
       if (litRules) {
-        const v = forageWordValue(grid, cells, golden);
+        const v = worthOf(cells);
         setAcceptedWord(`${verdict.word}${v.gold ? " ★ ×2" : ""} · ${v.value}`);
       } else if (depth) {
         const v = wordHuntValue(verdict.word, cells, golden, wordHuntMinLength(puzzle));
@@ -411,7 +429,7 @@ export function WordHuntPuzzle({
         setMisses(missesRef.current);
       }
     }
-  }, [checkWord, wordOf, sendsMisses, depth, golden, litRules, grid]);
+  }, [checkWord, wordOf, sendsMisses, depth, golden, litRules, grid, play, worthOf]);
 
   // Desktop keys: typing a letter taps a cell with it next to the path's end (the first such cell; anywhere to
   // start), Backspace taps the end again (taking it off), Enter submits the word.
@@ -540,7 +558,19 @@ export function WordHuntPuzzle({
   const missesNow = misses.length;
   const freeNow = free.base + free.perWord * found.length;
   const figureShown = useFrameFigure(
-    litRules
+    play
+      ? {
+          // wordHuntRev 7: the word value against the target; the tiles lit, and the banked time once it is reached.
+          layout: "row",
+          value: shownPoints,
+          of: puzzle.target ?? 0,
+          unit: "points",
+          side: [
+            { label: "Lit", value: `${lit?.size ?? 0}/${grid.length}`, ...((lit?.size ?? 0) >= (puzzle.lightFor ?? Infinity) ? { tone: "gold" as const } : {}) },
+            reachedMs === null ? { label: "Words", value: found.length } : { label: "Banked", value: `${Math.round(reachedMs / 1000)}s`, tone: "gold" as const },
+          ],
+        }
+      : litRules
       ? {
           layout: "row",
           value: lit?.size ?? 0,
@@ -637,7 +667,7 @@ export function WordHuntPuzzle({
             ) : (
               <>
                 <FitText as="span" className="min-w-0" data-fg-word-text="">{path.length ? wordOf(path) : ""}</FitText>
-                {path.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="">+{forageWordValue(grid, path, golden).value}</span> : null}
+                {path.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="">{play && found.some((entry) => entry.word === wordOf(path)) ? "Banked" : `+${worthOf(path).value}`}</span> : null}
               </>
             )}
           </div>

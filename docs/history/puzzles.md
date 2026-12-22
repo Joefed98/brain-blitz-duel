@@ -500,3 +500,55 @@ server on every deal of the new ones).
   other than the last failed Check's. Broken sums are marked only after a failed Check, until a stone in them moves.
   Finish 150 + 30 (by 75 s, Hard and Expert 90) + 20 less 5 a failed Check; unfinished 130 x right stones / all stones.
   Skip went (the pairs are linked, so there is no jumping between boards).
+
+## The Word gameplay build (22 Dec 2026, `src/lib/duel/wordPlay/`)
+
+The agreed changes of `docs/gameplay/games/<type>.md` for the Word games, gameplay only. Each game moves up one stamp with
+its own rules, deal and grade (`wordPlay/<game>.ts` holds its rules, help text and Trial numbers; `<game>.server.ts` its
+deal and grade), on the shared split in `wordPlay/score.ts`: 150 for the finish, 30 for speed, 20 for the game's skill,
+unfinished 130 × the verified share. `stamps.ts` lists the stamps; the deal pin `preWordPlay` deals the ones before.
+`word-play-legacy-check` proves every older round (recorded on main 73e2e2bc before the build) deals pinned and grades as
+it did.
+
+- **Slider `wordSlideRev 8`**: no Undo; padlocks for the round (Easy no limit, Normal 2, Hard and Expert 1), Reset costs
+  one move and keeps moves and spent padlocks, last-row swaps with every other row a word (locked or not), Expert's two
+  pairs of linked columns. Boards from `sliderBank.server.ts` (`scripts/slider-play-bank.ts`), each with its exact par
+  proved under these rules (`scripts/slider-play-solver.ts`). Check: `slider-play-check`.
+- **Roundabout `wheelRev 7`**: no bonus jar; a slot tapped shows its pattern and how many unsolved words it crosses;
+  slots fully exposed by their crossings count; other real words and repeats are free, a trace that is not a word costs 2
+  accuracy points; Hard boards hold four words with one ending, Expert two sets of anagrams. Check: `roundabout-play-check`.
+- **Lookout `wordSearchRev 8`**: no bonus word; the leftover letters spell a short message of the theme, which the player
+  spaces after the search (gap taps free, a wrong Check costs 5 of 20, Done banks the search); speed counts to the last
+  listed word. Every unused letter is part of the message, so the grids are as big as the words and message need (7×7, 7×8,
+  8×9, 9×9). Boards from `lookoutBank.server.ts` (`scripts/lookout-play-bank.ts`), messages in `lookoutLines.server.ts`.
+  Check: `lookout-play-check`.
+- **Strikeout `strikeoutRev 10`**: all five words on the board, played in any order; one shared consonant a round, tried on
+  every open word (the words light up before it is confirmed; a miss in all costs one strike); vowel guesses counted per
+  word; no early-solve bonus. 20 less 2 a strike. Hard has words that open alike, Expert words with close look-alikes
+  (`strikeoutBank.server.ts`, 400 sets a level, `scripts/strikeout-play-bank.ts`). strikeout-play-check.
+- **Swapword `swapwordRev 9`**: boards scrambled in loops of three and four tiles, with crossings among the wrong ones;
+  gold tiles move too, equal letters are refused free, the words a swap touches light up before release; swaps left shown
+  apart from par; the reveal steps through one shortest repair. 20 for par, evenly to 0 at the limit; unfinished, tiles put
+  home less those moved out. `swapwordBank.server.ts` (300 boards a level, par proved with equal letters interchangeable,
+  one arrangement, worked out from the marks; `scripts/swapword-play-bank.ts`). swapword-play-check.
+- **Interlock `tileGridRev 6`**: required crossings, a hollow cross that fills once a real word runs each way through it
+  (Easy 1, Normal 2, Hard 1 with its letter named, Expert 3 linked, checked on Done); no long-word points and nothing lost
+  for lifting a tile. 20 less 5 a Done that fails (the answer carries each failed grid, judged again on the server);
+  unfinished, the best connected group of real words, 80 % tiles and 20 % crossings. Words up to the board's side count.
+  `interlockBank.server.ts` (400 boards a level, `scripts/interlock-play-bank.ts`). interlock-play-check.
+- **Forage `wordHuntRev 7`**: a target on every board (word value: printed letter values, ×1.5 at six letters, ×2 from
+  seven, ×2 through gold). Reaching it is the finish and banks the time; play goes on for coverage, 20 points in full at 27
+  of 36 tiles on Easy and Normal, 25 on Hard, 24 on Expert. Misses cost nothing; repeats pay nothing. 6 by 6 at every
+  level; Hard and Expert count five letters or more. `forageBank.server.ts` (`scripts/forage-play-bank.ts`).
+  forage-play-check.
+- **Nucleus `wordsmithRev 8`**: a target (Easy 34, Normal 17, Hard 19, Expert 21) that ends the run; base word values, the
+  charges and the free every-tile word as on rev 7, no every-tile bonus. 20 for the fewest outer uses paid against par (the
+  best everyday route found without the every-tile word, plus a fifth), refills never taking any off. The box shows a word's
+  worth and uses before Enter; Bank shows when nothing on the ring can still be made. `nucleusBank.server.ts`
+  (`scripts/nucleus-play-bank.ts`). nucleus-play-check.
+- **Word Thief `thiefRev 2`**: the feed, word values, goals and extra points as on rev 1. A refused word costs no points
+  (no free tries, no debt): it locks Enter for 0.6 s, which the replay holds too; a word made once never counts again.
+  What a word would add shows before Enter, the next letter's time over the pool, and the banked words that can still
+  grow are outlined. 30 for the goal by 50 s (Easy) or 55 s, 20 for the extra points; the run ends when those are full.
+  Feeds are banked (`thiefBank.server.ts`, `scripts/thief-play-bank.ts`), each with ordinary players graded 200.
+  thief-play-check.

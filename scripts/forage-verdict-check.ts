@@ -12,6 +12,10 @@ import { challengesFor, evaluateChallenge } from "../src/lib/duel/practiceChalle
 import { standings } from "../src/lib/duel/scoring";
 import { momentCard } from "../src/lib/replay/cards";
 import { resultColumns } from "../src/lib/round/result";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 process.env["PRACTICE_SEAL_KEY"] ??= "local-forage-check";
 const deal = dealFor("wordhunt", "normal", 1);

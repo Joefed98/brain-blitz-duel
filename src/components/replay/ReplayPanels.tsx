@@ -464,7 +464,7 @@ function PuzzleTimelapseBoard({
     timers.push(window.setTimeout(onEnd, last + plan.frameMs));
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [plan]); // eslint-disable-line react-hooks/exhaustive-deps
-  const done = plan.spec.moves(frame);
+  const done = plan.spec.moves(frame, plan.tokens);
   const finished = frame >= plan.frames.length - 1;
   return (
     <div

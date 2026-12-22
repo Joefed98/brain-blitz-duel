@@ -14,6 +14,7 @@ import { ARCADE_STANDARD } from "@/lib/arcade/standard";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
 import { LAB_STARS } from "./depth/labyrinth";
 import { usesStandard } from "./standard/stamps";
+import { usesWordPlay } from "./wordPlay/stamps";
 import { solutionProgress } from "./progressFigures";
 import { PUZZLE_SCORE_REV_BANDS } from "./puzzleScoreRev2";
 import {
@@ -450,6 +451,10 @@ function wordsmithSummary(result: RoundResultRow, puzzle: PuzzleData): BuiltDeta
     : [];
   const points = typeof result.extra?.["points"] === "number" ? result.extra["points"] : 0;
   if (words.length === 0) return { summary: "No words", detail: [] };
+  if (puzzle.type === "wordsmith" && usesWordPlay(puzzle)) {
+    // wordsmithRev 8: the value against the target, and the outer uses against par.
+    return { summary: `${points} of ${puzzle.target ?? 0} points, ${Number(result.extra?.["uses"] ?? 0)} letter uses (par ${puzzle.usesPar ?? 0}) → ${result.score}`, detail: words };
+  }
   return {
     // wordsmithRev 1 and later score word points on a curve (scoring.ts); only older rounds use 2.5 ×.
     summary:
@@ -564,6 +569,14 @@ const wordHuntSummary: SummaryBuilder = (result, puzzle) => {
   const points = words.reduce((sum, word) => sum + wordHuntPoints(word), 0);
   // wordHuntRev 2: the share misses took off (stored by the grader), shown only when they cost something.
   const missCut = typeof result.extra?.["missCutPct"] === "number" ? result.extra["missCutPct"] : 0;
+  if (usesWordPlay(puzzle, "wordhunt")) {
+    // wordHuntRev 7: the word value against the target, and the tiles lit.
+    const x = (k: string) => Number(result.extra?.[k] ?? 0);
+    return {
+      summary: `${x("value")} of ${puzzle.target ?? 0} points, ${x("lit")} tiles lit → ${result.score}`,
+      detail: [result.is_correct ? `Target reached in ${seconds(x("reachedAtMs"))}` : seconds(elapsedMs(result, puzzle)), ...(words.length > 0 ? [words.join(", ")] : ["No words"])],
+    };
+  }
   // wordHuntRev 3 (word depth): the stored extras the long words and the golden tile added.
   if (((puzzle as { wordHuntRev?: number }).wordHuntRev ?? 0) >= 3) {
     const extras = Number(result.extra?.["extraPoints"] ?? 0);
@@ -2141,7 +2154,7 @@ const wordSearchSummary: SummaryBuilder = (result) => {
   const total = Number(result.extra?.["total"] ?? 6);
   // wordSearchRev 3 (word depth): the hidden bonus word.
   const bonus = result.extra?.["bonusFound"] === true;
-  return { summary: `${found} / ${total} found${bonus ? ", bonus word" : ""}`, detail: [] };
+  return { summary: `${found} / ${total} found${bonus ? ", bonus word" : ""}${result.extra?.["spaced"] === true ? ", message read" : ""}`, detail: [] };
 };
 
 const letterWheelSummary: SummaryBuilder = (result) => {

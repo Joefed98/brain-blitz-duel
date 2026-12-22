@@ -237,6 +237,11 @@ export interface WordsmithPuzzleData {
   minLength?: number;
   /** Levels (D1, 21 Nov 2026): word points at which the words part is full (Hard 80, Expert 70); absent = the stamp's curve. */
   wordsFullAt?: number;
+  /** The Word gameplay build (wordsmithRev 8, wordPlay/nucleus.ts): the word value that ends the run, and par for outer letters used. */
+  target?: number;
+  usesPar?: number;
+  /** wordsmithRev 8: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /** One combining step: two values and an operator, giving a new value. */
@@ -1109,6 +1114,11 @@ export interface WordHuntPuzzleData {
   extraFullAt?: number;
   /** The Word redesign (wordHuntRev 6): letter-value points at which the words part is full (from the deal's witness). */
   valueFullAt?: number;
+  /** The Word gameplay build (wordHuntRev 7, wordPlay/forage.ts): the word value that finishes, and the tiles lit that earn all the coverage points. */
+  target?: number;
+  lightFor?: number;
+  /** wordHuntRev 7: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2919,6 +2929,10 @@ export interface TileGridPuzzleData {
   tiles?: number;
   /** Levels (D1, tileGridRev 5, Expert): words light and bad runs show only on Done; absent = live, as today. */
   lightsOnDone?: boolean;
+  /** The Word gameplay build (tileGridRev 6): the required crossings, each with its letter on Hard (wordPlay/interlock.ts). */
+  crossings?: { cell: number; letter?: string }[];
+  /** tileGridRev 6: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /* ============================== Word Slide ============================== */
@@ -2943,6 +2957,10 @@ export interface WordSlidePuzzleData {
    */
   parFullAt?: number;
   parZeroAt?: number;
+  /** wordSlideRev 8 (wordPlay/slider.ts): locks for the round (absent: no limit), Expert's linked column pairs, and the finish time that still earns all the speed points. */
+  padlocks?: number;
+  links?: [number, number][];
+  fullByMs?: number;
 }
 
 /* ================================ Balance =============================== */
@@ -3419,6 +3437,8 @@ export interface LetterWheelPuzzleData {
    * seconds; absent = the stamp's own line (wheelRev 6: 55 s; before: 40 s).
    */
   speedFullByS?: number;
+  /** wheelRev 7 (wordPlay/roundabout.ts): the round-clock time by which a finish earns every speed point. */
+  fullByMs?: number;
 }
 
 /** Strikeout: reveal five hidden five-letter words a letter at a time; five strikes end it. */
@@ -3453,6 +3473,8 @@ export interface StrikeoutPuzzleData {
   strikeFree?: number;
   /** A level's own clock (puzzleTimeLimitMs reads it); absent: the game's 100 s. */
   timeLimitMs?: number;
+  /** The Word gameplay build (strikeoutRev 10): the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /** Cryptogrid: a filled 7 × 7 crossword with a number in every white cell. */
@@ -3495,6 +3517,10 @@ export interface SwapwordPuzzleData {
   maxSwaps: number;
   /** Solved letters in tile order — private until the reveal. */
   solution?: string;
+  /** The Word gameplay build (swapwordRev 9): one shortest repair, a swap list of minSwaps swaps; private until the reveal. */
+  repair?: string;
+  /** swapwordRev 9: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
   /** The level's own clock (the Word overhaul's levels, 15 Nov 2026); absent: the game's 120 s. */
   timeLimitMs?: number;
   /**
@@ -3541,6 +3567,15 @@ export interface WordSearchPuzzleData {
    * the index of the bonus word among them (private until every listed path is verified).
    */
   line?: { lengths: number[]; bonusAt: number };
+  /**
+   * The Word gameplay build (wordSearchRev 8, wordPlay/lookout.ts): the message the unused letters spell, every spacing a
+   * Check accepts, its own first (private until the reveal); the guide Easy (its word lengths) and Normal (how many words)
+   * show; and the time the speed points are full by.
+   */
+  messages?: string[];
+  messageLengths?: number[];
+  messageWords?: number;
+  fullByMs?: number;
 }
 
 export interface ShikakuPuzzleData {

@@ -27,6 +27,8 @@ import {
 import { dealtNotesRev } from "./phoneNotes";
 import type { SwapwordPuzzleData } from "./types";
 import { dealtDepthRev } from "./wordDepth";
+import { usesWordPlay } from "./wordPlay/stamps";
+import { swapwordPlayView } from "./wordPlay/swapword.server";
 import { rngBelow, rngShuffle, seededRng } from "./wordSeed.server";
 
 export const SW_MIN_TARGET = 9;
@@ -300,6 +302,7 @@ export function generateSwapword(seed: number): SwapwordPuzzleData {
 
 /** Live check: replays every swap and returns the marks for the board it leads to. */
 export function checkSwapwordMoves(puzzle: SwapwordPuzzleData, moves: string): SwView {
+  if (usesWordPlay(puzzle, "swapword")) return swapwordPlayView(puzzle, moves);
   // swapwordRev 8 (D1, 21 Nov 2026): a lattice board's own tiles and words (absent: today's figure eight).
   const lattice = swLatticeOf(puzzle);
   const swaps = decodeSwapword(moves, swGeometry(lattice).tiles);

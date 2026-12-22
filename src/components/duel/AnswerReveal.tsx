@@ -32,6 +32,7 @@ import { ARCADE_REVEAL_RENDERERS } from "@/lib/arcade/revealRenderers";
 import { puzzleDef, puzzleName, puzzleRevealMs, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { GameReveal } from "@/components/duel/GameParts";
 import { useGameDef } from "@/lib/duel/gameLoader";
+import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { achievedShare, achievedText, safeAchieved, type Achieved } from "@/lib/finish/achieved";
 import { boardBox } from "@/lib/boardBox";
 import { isRemovedType } from "@/lib/duel/removedGames";
@@ -1152,7 +1153,9 @@ function LiveAnswerReveal({
   }, [celebrate, myScore, round, startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The score line and practice's best (in the score band's column).
-  const scoreLineShown = myScore !== null && Boolean(storedScoreParts(myExtra)) && !REVEAL_SHOWS_PARTS.has(puzzle.type) && !(FINISH_ONLY_TYPES.has(puzzle.type) && storedScoreParts(myExtra)!.kind === "partial");
+  // The Word gameplay build (22 Dec 2026): Forage and Nucleus have a target now, so a run short of it says how far it got.
+  const finishOnly = FINISH_ONLY_TYPES.has(puzzle.type) && (myCorrect || !usesWordPlay(puzzle));
+  const scoreLineShown = myScore !== null && Boolean(storedScoreParts(myExtra)) && !REVEAL_SHOWS_PARTS.has(puzzle.type) && !(finishOnly && storedScoreParts(myExtra)!.kind === "partial");
   const scoreLineMin = puzzle.type === "tubes" ? 11 : 10;
   // Option B (Dec 2026): the strip's Breakdown (and the strip itself) opens the parts; on a computer they open in place under
   // the strip, elsewhere the breakdown sheet. The parts' words ride in the strip's line.
@@ -1292,7 +1295,7 @@ function LiveAnswerReveal({
           myScore === null ? null : topTier(myScore) ? (
             <TierReel score={myScore} value={stripSeq.value} rolling={!!stripSeq.plan && !stripSeq.landed} pulse={bandPulse} sound={false} data-reveal-word="tier" className="reveal-band-word reveal-band-tier" />
           ) : (
-            <StripWord data-reveal-word="low">{verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}</StripWord>
+            <StripWord data-reveal-word="low">{verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), finishOnly ? puzzle.type : undefined, achieved)}</StripWord>
           )
         }
         line={
@@ -1300,7 +1303,7 @@ function LiveAnswerReveal({
             <span data-verdict-row="" className="block min-w-0">
               {topTier(myScore) ? (
                 <FitText min={10} className="reveal-verdict">
-                  {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}
+                  {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), finishOnly ? puzzle.type : undefined, achieved)}
                 </FitText>
               ) : partsText ? (
                 <FitText min={scoreLineMin} data-reveal-score-line="" className="reveal-score-line">

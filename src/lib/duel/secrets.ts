@@ -160,12 +160,12 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
   // start (secretKeysOf).
   balltrack: ["par", "playbook", "solution"],
-  wordsearch: ["placements", "bonus", "line"],
+  wordsearch: ["placements", "bonus", "line", "messages"],
   letterwheel: ["words", "bonus"],
   // The hidden words, the letter code and the solved board; live checks replay moves server-side.
   strikeout: ["words"],
   codeword: ["solution"],
-  swapword: ["solution"],
+  swapword: ["solution", "repair"],
   // Word Thief: the feed stays on the server; the live check drips each letter on the server's own round clock.
   wordthief: ["letters"],
   wavefront: [],

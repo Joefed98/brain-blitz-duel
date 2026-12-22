@@ -395,6 +395,16 @@ import { fillMax, liveRecord } from "./roundMax";
 import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
+import { SWAPWORD_PLAY_INSTRUCTIONS } from "./wordPlay/swapword";
+import { THIEF_PLAY_INSTRUCTIONS } from "./wordPlay/thief";
+import { NUCLEUS_PLAY_INSTRUCTIONS } from "./wordPlay/nucleus";
+import { FORAGE_PLAY_INSTRUCTIONS } from "./wordPlay/forage";
+import { INTERLOCK_PLAY_INSTRUCTIONS } from "./wordPlay/interlock";
+import { STRIKEOUT_PLAY_INSTRUCTIONS } from "./wordPlay/strikeout";
+import { LOOKOUT_PLAY_INSTRUCTIONS } from "./wordPlay/lookout";
+import { ROUNDABOUT_PLAY_INSTRUCTIONS } from "./wordPlay/roundabout";
+import { SLIDER_PLAY_INSTRUCTIONS } from "./wordPlay/slider";
+import { wordPlayDealt } from "./wordPlay/stamps";
 import type { PuzzleType } from "./types";
 
 /** A skill pay curve in words (E3): "Skill points pay on a rising scale: 15 pay 6, 30 pay 35, …, and the full 50 needs 85." Repeated values are skipped. */
@@ -424,7 +434,7 @@ export interface PuzzleInstructions {
 
 function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
   return {
-    wordsmith: {
+    wordsmith: wordPlayDealt("wordsmith") ? NUCLEUS_PLAY_INSTRUCTIONS : {
       goal: "Make words that use the centre letter.",
       how: [
         { action: "Tap letters,", detail: "then Enter. 4+ letters a word." },
@@ -452,7 +462,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Every-tile word", how: "find the word that uses every tile (there’s always one)", fixed: WORDSMITH_V3_PANGRAM_BONUS },
       ], { total: "{max}" as unknown as number }),
     },
-    tilegrid: {
+    tilegrid: wordPlayDealt("tilegrid") ? INTERLOCK_PLAY_INSTRUCTIONS : {
       goal: "Build a mini crossword from your tiles.",
       how: [
         { action: "Tap a tile,", detail: "then a cell to place it." },
@@ -494,7 +504,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("balance"),
     },
-    wordslide: {
+    wordslide: wordPlayDealt("wordslide") ? SLIDER_PLAY_INSTRUCTIONS : {
       goal: "Slide rows and columns until every row is a word.",
       how: [
         { action: "Swipe a row or column;", detail: "letters wrap round." },
@@ -702,7 +712,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: STANDARD_ATTENTION_HELP.countup(),
     },
-    wordhunt: {
+    wordhunt: wordPlayDealt("wordhunt") ? FORAGE_PLAY_INSTRUCTIONS : {
       goal: "Find as many words as you can.",
       how: [
         { action: "Drag or tap", detail: "through touching letters." },
@@ -2785,7 +2795,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           boost: "a share for each marble home after a speed booster",
         }),
       },
-    wordsearch: {
+    wordsearch: wordPlayDealt("wordsearch") ? LOOKOUT_PLAY_INSTRUCTIONS : {
       goal: "Find the hidden words in the category (six on Normal).",
       how: [
         { action: "Drag in a straight line", detail: "through the letters." },
@@ -2805,7 +2815,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: preStandardPinned() ? wordSearchBonusHelp() : wordOverhaulDealt("wordsearch") ? LOOKOUT_OVERHAUL_HELP : wordNov7Dealt("wordsearch") ? WORD_NOV7_HELP.wordsearch : WORD_STANDARD_HELP.wordsearch,
     },
-    letterwheel: {
+    letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INSTRUCTIONS : {
       goal: "Fill the crossword from the letter wheel.",
       how: [
         { action: "Drag across the letters", detail: "and let go." },
@@ -2827,7 +2837,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: preStandardPinned() ? letterWheelJarHelp() : WORD_STANDARD_HELP.letterwheel,
     },
-    strikeout: {
+    strikeout: wordPlayDealt("strikeout") ? STRIKEOUT_PLAY_INSTRUCTIONS : {
       goal: "Reveal five long words, one at a time, before you run out of strikes (twelve on Normal).",
       how: [
         { action: "Tap a letter", detail: "to fill every matching tile in the word." },
@@ -2860,7 +2870,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: preStandardPinned() ? stretchHelp("codeword", CODEWORD_STRETCH) : wordOverhaulDealt("codeword") ? CODEWORD_OVERHAUL_HELP : WORD_STANDARD_HELP.codeword,
     },
-    swapword: {
+    swapword: wordPlayDealt("swapword") ? SWAPWORD_PLAY_INSTRUCTIONS : {
       goal: "Swap tiles until all six words read correctly.",
       how: [
         { action: "Drag a tile onto another", detail: "to swap." },
@@ -2929,7 +2939,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: trioScoreHelp("{max}" as unknown as number),
     },
     // Word Thief (Word, thiefRev 1, Dec 2026): the letters drip in on the server's clock.
-    wordthief: {
+    wordthief: wordPlayDealt("wordthief") ? THIEF_PLAY_INSTRUCTIONS : {
       goal: "Make words from the letters as they arrive, then grow them into longer ones.",
       how: [
         { action: "Tap letters,", detail: "then Enter, to bank a word of 3 or more letters." },
@@ -3012,7 +3022,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
   balltrack: { how: "Tap paddles, then press Go." },
   wordsearch: { goal: "Find the hidden words in the category." },
-  strikeout: { goal: "Reveal five long words before your strikes run out.", how: "Tap letters to fill the word." },
+  strikeout: { goal: "Work out five long words before your strikes run out.", how: "Tap a word, then a letter." },
   tendrop: { how: "Tap falling tiles to change the total." },
   numpyramid: { goal: "Each cell is the sum of the two below.", how: "Drag a tile into a cell." },
   trail: { goal: "One path from 1 to 36 through every square.", how: "Tap next to the path’s end." },

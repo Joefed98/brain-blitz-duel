@@ -40,6 +40,7 @@ import { dealWordOverhaul } from "./wordOverhaul.server";
 import { dealAttentionRedesignServer } from "./attentionRedesign.server";
 import { STRIKEOUT_REV_FIRST, STRIKEOUT_REV_EASY } from "./wordRedesign";
 import { dealWordRedesign } from "./wordRedesign.server";
+import { dealWordPlay } from "./wordPlay/deal.server";
 import { dealAttentionOverhaul } from "./attentionOverhaul";
 import { dealSpeedOverhaul } from "./speedOverhaul";
 import { dealPyramidPartial } from "./pyramidPartial";
@@ -369,6 +370,9 @@ function stampPlLevelSpeed(puzzle: PuzzleData, level: Level): PuzzleData {
 }
 
 function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleData {
+  // The Word gameplay build (22 Dec 2026, wordPlay/stamps.ts): its games deal their own boards at every level.
+  const wordPlay = dealWordPlay(type, context);
+  if (wordPlay) return wordPlay;
   // The Speed overhaul's levels (stage 3, 15 Nov 2026): Easy, Hard and Expert deals of the six Speed games; Normal
   // (no level) falls through to today's deal.
   const speedLevel = dealSpeedLevel(type, context.level);
