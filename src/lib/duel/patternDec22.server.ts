@@ -3,6 +3,7 @@
  * re-deal a finished puzzle (the others decide the stamp in their own generator). One line a game.
  */
 import type { GenerateContext } from "./generate.server";
+import { dealIceSlideSave } from "./iceSlideLevels.server";
 import { prePatternDec22Pinned } from "./patternDec22";
 import type { PuzzleData } from "./types";
 import { dealUnblockJoint } from "./unblock.server";
@@ -12,5 +13,6 @@ export function dealPatternDec22(puzzle: PuzzleData, context: GenerateContext): 
   const level = context?.level;
   const seed = context?.bankSeed;
   if (puzzle.type === "unblock" && puzzle.unblockRev === 5) return dealUnblockJoint(puzzle, level, seed);
+  if (puzzle.type === "iceslide" && puzzle.slideRev === 5) return dealIceSlideSave(puzzle, level, seed);
   return puzzle;
 }

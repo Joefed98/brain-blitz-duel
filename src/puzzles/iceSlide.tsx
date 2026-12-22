@@ -11,10 +11,13 @@ import {
   replaySlide,
   slideBoard,
   slideDims,
+  slideKeyDecision,
   slideOutcome,
   slideSearch,
   type SlideBoard,
 } from "@/lib/duel/slide";
+import { CostLabel } from "@/components/puzzles/CostLabel";
+import { usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { useGameKeys } from "@/lib/desktop";
 import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
 import { useStageState } from "@/lib/duel/stageState";
@@ -191,11 +194,13 @@ function Stage({
   // slideRev 5 (the Pattern overhaul): Undo and Reset give the slide back, so the count is the slides still standing,
   // as the server counts them; older stamps count every slide played.
   const overhaul = usesPatternNov15(data, "iceslide");
+  // slideRev 6 (22 Dec 2026): saving the thin ice; the exit gives no hint, only the way you point is shown.
+  const saves = usesPatternDec22(data, "iceslide");
   const slidesShown = countedSlides(replay, overhaul);
   const par = data ? shownPar(data) : null;
   // Display and sound only: one slide from the exit with the finish still at par, the exit glows (once per resting spot).
   const nearExit =
-    !animating && !replay.solved && par !== null && slidesShown + 1 <= par && oneSlideFromExit(board, replay);
+    !saves && !animating && !replay.solved && par !== null && slidesShown + 1 <= par && oneSlideFromExit(board, replay);
   const nearKey = useRef<string | null>(null);
   // The resting spot's key: the exit's near-miss pulse (the kit's nearMiss, stage 2) plays once per new key.
   const nearSpot = nearExit ? `${replay.cell}:${replay.mask}:${slidesShown}` : null;
@@ -324,6 +329,8 @@ function Stage({
       slideTimers.current = [];
     }, elapsed));
     if (!fixed) setMoves((current) => [...current, dir]);
+    // slideRev 6: a launched slide counts even if the clock runs out while the ball is still moving.
+    else if (saves) onDraftAnswer?.(encodeSlideMoves([...moves, dir]));
   };
 
   const swipe = useSwipe(slide, { disabled: locked || full || replay.solved || animating });
@@ -390,6 +397,7 @@ function Stage({
             exit={data.exit}
             ball={animating ? -1 : replay.cell}
             solving={solving}
+            signs={saves}
             nearExit={nearExit}
             nearPulse={nearSpot}
             ballFx={ballFx}
@@ -440,7 +448,7 @@ function Stage({
           data-ice-dock="undo"
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
-          Undo
+          {saves ? <CostLabel word="Undo" cost="free" /> : "Undo"}
         </button>
         <button
           type="button"
@@ -449,7 +457,7 @@ function Stage({
           data-ice-dock="reset"
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
-          Reset
+          {saves ? <CostLabel word="Reset" cost="free" /> : "Reset"}
         </button>
       </div>
     </div>
@@ -492,6 +500,8 @@ const ICE_REVEAL_VIEWS = [
   { id: "solution", label: "Solution" },
   { id: "yours", label: "Yours" },
 ] as const;
+/** slideRev 6: also the key decision, replayed: the crossing that spends the ice the way out needs. */
+const ICE_KEY_VIEWS = [ICE_REVEAL_VIEWS[0], { id: "key", label: "Key choice" }, ICE_REVEAL_VIEWS[1]] as const;
 
 /** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
@@ -517,7 +527,11 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
     if (won) onWinRef.current?.();
   }, [won]);
   // Solution and Yours on the template's views control (G4), one board at a time at the stage's size.
-  const view = useRevealViews(ICE_REVEAL_VIEWS);
+  const key = useMemo(
+    () => (puzzle.type === "iceslide" && usesPatternDec22(puzzle, "iceslide") && puzzle.solution ? slideKeyDecision(slideBoard(puzzle), puzzle.solution.split("") as SlideDir[]) : null),
+    [puzzle],
+  );
+  const view = useRevealViews(key ? ICE_KEY_VIEWS : ICE_REVEAL_VIEWS);
   // Outside the template (a replay, a bare render) there is no control: both boards are drawn, as before G4.
   const hosted = useRevealHosted();
   const boardRef = useRef<HTMLDivElement>(null);
@@ -574,6 +588,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
         ball={props.ball}
         route={props.route}
         fallen={props.fallen}
+        signs={usesPatternDec22(puzzle, "iceslide")}
       />
     </div>
   );
@@ -590,6 +605,15 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
             </p>
             <SlideChips dirs={best} label="Par route" view="solution" />
           </div>
+          {key ? (
+            <div hidden={hosted && view !== "key"} className="ice-reveal-col flex flex-col items-center gap-2" data-ice-key="">
+              {rink({ route: [key.from.cell, ...key.path], ball: key.from.cell, broken: key.mask, shown: view === "key" })}
+              <span className={`ice-reveal-label${hosted ? " sr-only" : ""}`}>Key choice</span>
+              <p className="ice-reveal-caption">
+                Slide {key.at + 1}: {DIR_NAME[key.trap]} breaks ice the way out needs. {DIR_NAME[key.take]} saves it.
+              </p>
+            </div>
+          ) : null}
           <div hidden={hosted && view !== "yours"} className="ice-reveal-col flex flex-col items-center gap-2" data-ice-yours="">
             {rink({ route: [puzzle.start, ...mine.standing.flat()], ball: mine.cell, broken: mine.mask, fallen: mine.fellAt, shown: view === "yours" })}
             <span className={`ice-reveal-label${hosted ? " sr-only" : ""}`}>Yours</span>

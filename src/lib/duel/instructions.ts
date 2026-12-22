@@ -863,15 +863,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         prePatternNov15Pinned()
           ? { action: "Swipe", detail: "to slide until something stops you." }
           : { action: "Swipe or tap an arrow", detail: "to slide until something stops you." },
-        prePatternNov15Pinned()
-          ? { action: "Arrows turn you;", detail: "avoid the holes." }
-          : { action: "Chevron tiles turn you;", detail: "holes send you back to the start." },
-        { action: "Portals", detail: "carry you across." },
+        !prePatternDec22Pinned()
+          ? { action: "Chevron tiles", detail: "turn you; portals carry you to their twin." }
+          : prePatternNov15Pinned()
+            ? { action: "Arrows turn you;", detail: "avoid the holes." }
+            : { action: "Chevron tiles turn you;", detail: "holes send you back to the start." },
+        // slideRev 6 (22 Dec 2026): the ice worth saving, and a fall that mends the board.
+        !prePatternDec22Pinned()
+          ? { action: "Thin ice", detail: "breaks after one crossing: save it for the way out. A hole puts you and the ice back to the start." }
+          : { action: "Portals", detail: "carry you across." },
         // The puzzle batch of 3 Nov 2026 (slideRev 3, parMoves.ts): no ice gems; the fewest slides score a bonus.
         parMovesDealt()
           ? { action: "Fewest slides", detail: parStrictDealt() ? "(par, shown on screen) score a bonus." : "(par) score a bonus." }
           : { action: "Ice gems", detail: "off the direct route score a bonus." },
-        { action: "Cracked ice", detail: "breaks after you cross it once.", helpOnly: true },
+        ...(prePatternDec22Pinned()
+          ? [{ action: "Cracked ice", detail: "breaks after you cross it once.", helpOnly: true }]
+          : []),
         // The Pattern overhaul (15 Nov 2026, slideRev 5): Undo and Reset give the slide back; the arrow pad or swipe is
         // chosen in the game menu (the pinned era keeps the lines before).
         ...(prePatternNov15Pinned()
@@ -884,7 +891,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
               { action: "Speed by level:", detail: "full within 20 s on Easy, 41 s on Hard and 50 s on Expert (both 100 s clocks).", helpOnly: true },
             ]),
       ],
-      score: parMovesDealt() ? parMovesPatternHelp("iceslide") : PATTERN_STD_HELP.iceslide,
+      score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.iceslide : parMovesDealt() ? parMovesPatternHelp("iceslide") : PATTERN_STD_HELP.iceslide,
     },
     push: {
       goal: "Push every crate onto a marked square.",

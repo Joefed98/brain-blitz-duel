@@ -66,6 +66,10 @@ const { ICESLIDE_LEVELS_NORMAL_FIXTURE, ICESLIDE_LEVELS_NORMAL_SEEDS, dealNormal
 import type { IceSlideLevelsNormalFixture } from "./pattern-overhaul-iceslide-levels-record";
 import type { IceSlideLevelSettings } from "../src/lib/levels/pattern/iceslide.levels";
 import type { SlidePuzzleData } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before slideRev 6 (22 Dec 2026), which has skid-save-check.ts.
+pinPrePatternDec22(true);
 
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
 const failures: string[] = [];

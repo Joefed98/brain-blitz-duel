@@ -15,6 +15,7 @@ import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, 
 import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
 import { applyMove, decodeMoves, isSolved as unblockSolved, vehicleCells } from "../unblock";
 import { blockGeometry, blockIllegalDrops, decodePlacements, verifyPlacements } from "../blockParty";
+import { usesPatternDec22 } from "../patternDec22";
 import { usesPatternNov15 } from "../patternNov15";
 import { blockPartyCounts, flowRouteCounts } from "../progressFigures";
 import { decodeSlideMoves, replaySlide, slideBoard, slideDistance, type SlideBoard, type SlideState } from "../slide";
@@ -347,7 +348,14 @@ const skid: StandardGame = {
       const overhaul = usesSkidOverhaul(p, "iceslide");
       if (input.graded.isCorrect) {
         const slides = countedSlides(replaySlide(memo(SLIDE_BOARDS, p, () => slideBoard(p)), decodeSlideMoves(input.answer, p.patternTimingRev)), overhaul);
-        return { finished: true, speed: skidSpeed(input), bonus: parMovesPar(p, slides, p.minMoves ?? 0), measure: "par", facts: { slides, parSlides: p.minMoves ?? 0 } };
+        return { finished: true, speed: skidSpeed(input), bonus: usesPatternDec22(p, "iceslide") ? parPoints(PAR_MOVES_STD.par, slides, p.minMoves ?? 0) : parMovesPar(p, slides, p.minMoves ?? 0), measure: "par", facts: { slides, parSlides: p.minMoves ?? 0 } };
+      }
+      // slideRev 6 (22 Dec 2026): 130 x the slides no longer needed, from where the ball and the ice stand.
+      if (usesPatternDec22(p, "iceslide")) {
+        const left = slideDist(p, replaySlide(memo(SLIDE_BOARDS, p, () => slideBoard(p)), decodeSlideMoves(input.answer, p.patternTimingRev)));
+        const need = p.minMoves ?? 0;
+        const saved = left === null ? 0 : Math.max(0, need - left);
+        return { finished: false, credit: need > 0 ? (PARTIAL_SHARE_POINTS * saved) / need : 0, facts: { routeClosed: saved, route: need } };
       }
       const { closed, total } = skidClosed(p, input.answer);
       const w = waste(num(input.graded.extra, overhaul ? "slidesPlayed" : "moves"), p.minMoves);

@@ -429,3 +429,8 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
   two of their lanes). A car home early stays movable. Easy keeps the gold car alone. Numbers: `UNBLOCK_JOINT_LEVELS`;
   boards: `scripts/unblock-joint-bank.ts` (exact par, and gold car first always costs extra). Undo and Reset are free.
   Unfinished: 130 x slides no longer needed ÷ par, from the final lot. Check: `scripts/gridlock-joint-check.ts`.
+- **Skid, `slideRev` 6.** Normal and above: every board holds a key decision, a slide over thin ice that looks shorter but
+  spends the ice the way out needs later (`SLIDE_SAVE_LEVELS`, `scripts/iceslide-save-bank.ts`). A fall puts the ball on the
+  start with the ice mended; a launched slide counts at the buzzer; pars are shorter; slides fall to 0 at twice par.
+  Unfinished: 130 x slides no longer needed ÷ par from the ball and the ice. Portal pairs carry shapes; the exit's
+  one-slide-away glow is gone; the reveal replays the key choice. Easy keeps its boards. Check: `scripts/skid-save-check.ts`.

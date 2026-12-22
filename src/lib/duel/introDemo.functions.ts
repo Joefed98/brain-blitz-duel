@@ -280,6 +280,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Pattern overhaul (15 Nov 2026): Skid's slideRev 5 gives undone slides back (and older demos may show ice gems),
   // so only a demo recorded on slideRev 5 plays; until then the intro shows its still.
   if (data.type === "iceslide" && demo?.puzzle.type === "iceslide" && (demo.puzzle.slideRev ?? 0) < 5) return null;
+  // slideRev 6 (22 Dec 2026): a fall mends the ice and thin ice is worth saving; an older demo would teach the old board.
+  if (data.type === "iceslide" && demo?.puzzle.type === "iceslide" && demo.puzzle.slideRev !== PATTERN_DEC22_STAMPS.iceslide.rev) return null;
   // The Pattern overhaul (15 Nov 2026): Tessellate's blockRev 4 (its presentation already refuses older coordinate demos,
   // wordInput.ts); the stamp too, as the other overhaul games, so only a demo recorded on blockRev 4 plays.
   if (data.type === "blockparty" && demo?.puzzle.type === "blockparty" && (demo.puzzle.blockRev ?? 0) < 4) return null;
