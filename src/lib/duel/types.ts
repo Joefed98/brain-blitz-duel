@@ -3759,7 +3759,7 @@ export const TOUCHDOWN_TIME_MS = 78_000;
 export interface TouchdownPuzzleData {
   type: "touchdown";
   seed: number;
-  touchdownRev: 1;
+  touchdownRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

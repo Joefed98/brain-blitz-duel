@@ -1618,6 +1618,8 @@ const GAMES: Game[] = [
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
   // Gold Rush goldrushRev 2 (22 Dec 2026, the surface depot): move, TNT and recovery logs at each level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/depot-${lv}`, game: goldrush2GameFor(lv), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush2Run(seed, raw, lv) })),
+  // Touchdown touchdownRev 2 (22 Dec 2026, one tank for five pads): turn and thrust logs at each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `touchdown/tank-${lv}`, game: touchdownGameFor(lv, 2), checkpoint: touchdownCheckpoint, mode: "events" as const, rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, lv, undefined, 2) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

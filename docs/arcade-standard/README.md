@@ -115,7 +115,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Swerve | `swerve` | `swerveRev` 2 (the comeback, 18 Dec 2026; born on it; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 2 (22 Dec 2026, the surface depot; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
-| Touchdown | `touchdown` | `touchdownRev` 1 (Dec 2026, born on the standard) | Retro | [touchdown.md](touchdown.md) |
+| Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 1 (19 Dec 2026, born on the standard) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.
@@ -462,9 +462,9 @@ Dig for gems under a surface depot and drive them back: Banked 200, a point for 
 and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayGoldrush2Run` (goldrush2-check).
 `goldrushRev` 1 (Gems out 120, Escape 40, Lives 25, Depth 15) replays on its own sim, proved by goldrush-check.
 [goldrush.md](goldrush.md) has the rules, the input format and the levels.
-## Touchdown (Retro, Dec 2026): `touchdownRev` 1
+## Touchdown (Retro): `touchdownRev` 2 (22 Dec 2026)
 
-Land a craft on a run of pads against gravity, wind and gusts, on one tank a pad. Born on the standard: Pads landed
-120 (full at the level's pads), Softness 30, Centre 30, Fuel 20 (full at the level's par) = 200, at Easy, Normal, Hard
-and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayTouchdownRun` (touchdown-check).
-[touchdown.md](touchdown.md) has the rules, the input format and the levels.
+Land five lunar pads in order on one tank: Landings 100, Precision 60 (centring, lean, sideways and fall speed), Efficiency
+20 and Speed 20 (both need all five pads), at Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly
+200 through `replayTouchdownRun` (touchdown2-check). `touchdownRev` 1 (Pads landed 120, Softness 30, Centre 30, Fuel 20)
+replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has the rules, the grades and the levels.

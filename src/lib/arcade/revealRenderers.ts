@@ -373,7 +373,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // Touchdown (Dec 2026): the last pad's world, its flight traced (cyan coasting, amber burning), START and the gust marked.
   touchdown: simple("#3DFFE0", TOUCHDOWN_WORLD_W, TOUCHDOWN_WORLD_H, touchdownArtGame(), (p, a) => {
     const d = touchdownDealOf(p);
-    return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+    return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.touchdownRev);
   }, undefined, touchdownRevealArt),
   curling: simple("#E8C35A", CURLING_W, CURLING_H, { draw: (ctx, s: CurlingState) => drawCurling(ctx, s, null) }, (p, a) => replayCurlingRun(seedOf(p), a, p.type === "curling" ? p.curlRev : undefined, p.type === "curling" ? p.level : undefined), undefined, undefined, (p) => curlingWorldHFor(p.type === "curling" ? p.curlRev : undefined)),
   pool: simple("#3FA672", POOL_W, POOL_H, { draw: (ctx, s: PoolState) => drawPool(ctx, s, null) }, (p, a) => replayPoolRun(seedOf(p), a, p.type === "pool" ? p.poolRev : undefined, (p as { level?: unknown }).level)),

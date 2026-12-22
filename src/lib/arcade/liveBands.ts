@@ -65,7 +65,7 @@ import { VERTIGO_REV_DEALT, VG_STD_SPEC, VG_BAND_CURVE } from "./vertigo";
 import { ALLEYROLL_REV_COMEBACK, AR3_BAND_CURVE, AR3_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC } from "./swerve2";
 import { GOLDRUSH_REV_DEPOT, GOLDRUSH2_STD_SPEC } from "./goldrush2";
-import { TOUCHDOWN_REV, TOUCHDOWN_STD_SPEC } from "./touchdown";
+import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { OUTPOST_REV_DEALT, OP_STD_SPEC, OP_BAND_CURVE } from "./outpost";
 import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
@@ -289,7 +289,8 @@ export const LIVE_BANDS = {
   // goldrushRev 2 (22 Dec 2026, the surface depot): banked value only, one part of 200.
   goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_DEPOT, curve: stdCoreCurve(GOLDRUSH2_STD_SPEC), std: GOLDRUSH2_STD_SPEC, born: true },
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
-  touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV, curve: stdCoreCurve(TOUCHDOWN_STD_SPEC), std: TOUCHDOWN_STD_SPEC, born: true },
+  // touchdownRev 2 (22 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
+  touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
   // Outpost (outpostRev 1, Dec 2026): born on the arcade scoring standard, four parts at every level.
   outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_BAND_CURVE, std: OP_STD_SPEC, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence

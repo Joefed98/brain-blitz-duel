@@ -1471,6 +1471,14 @@ const touchdownSummary: SummaryBuilder = (result) => {
   return {
     summary: `${n("landed")} of ${n("pads")} pads landed, ${n("fuelPct")}% fuel left`,
     detail: [how],
+  if (n("touchdownRev") >= 2) {
+    const c = n("crashes");
+    const end = result.extra?.["landedAll"] ? "Every pad landed" : why === 2 ? `Out of fuel on pad ${n("landed") + 1}` : `Out of time on pad ${n("landed") + 1}`;
+    return {
+      summary: `${n("landed")} of ${n("pads")} pads landed, ${n("perfects")} perfect`,
+      detail: [end, `${n("burntPct")}% of a tank burnt`, ...(c ? [`${c} crash${c === 1 ? "" : "es"}`] : [])],
+    };
+  }
   };
 };
 const reactorSummary: SummaryBuilder = (result) => {

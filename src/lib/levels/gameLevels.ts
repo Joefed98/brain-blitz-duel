@@ -49,7 +49,7 @@ import { CB_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH2_LEVELS_PLAIN } from "./goldrushLevels.data";
-import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
+import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
@@ -722,10 +722,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // routes, rock, walled gems) and the TNT. Plain data mirroring the sim's GOLDRUSH2_LEVELS (goldrush2-check proves they
   // agree); each level deals from its own proved list (goldrushDealV2.server.ts), every seed at 200.
   goldrush: retroGameLevels(GOLDRUSH2_LEVELS_PLAIN),
-  // Touchdown (Dec 2026, touchdownRev 1; docs/arcade-standard/touchdown.md "Levels"): the lever is the pad (narrower, more
-  // pads, stronger wind, Hard's ledge and Expert's sliding deck). Plain data mirroring the sim's TOUCHDOWN_LEVELS
-  // (touchdown-check proves they agree); each level deals from its own proved list (touchdownDeal.server.ts), every seed at 200.
-  touchdown: retroGameLevels(TOUCHDOWN_LEVELS_PLAIN),
+  // Touchdown (touchdownRev 2, 22 Dec 2026; docs/arcade-standard/touchdown.md "touchdownRev 2"): the lever is the approach
+  // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
+  // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).
+  touchdown: retroGameLevels(TOUCHDOWN2_LEVELS_PLAIN),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
   divide: retroGameLevels(DIVIDE_LEVELS),
   // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).

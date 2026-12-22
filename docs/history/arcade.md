@@ -1459,3 +1459,7 @@ The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only
 - **Gold Rush** `goldrushRev` 2: one cave under a surface depot, 90 s, only banked value scores (Banked 200); TNT with a
   3 s fuse, falling rocks and gems, damage and emergency recovery. A new sim (`goldrush2.ts`) beside revision 1's, which
   replays unchanged; era pin `goldrushPreDepot`. 480 dealt caves, 200 proved on each. `docs/arcade-standard/goldrush.md`.
+- **Touchdown** `touchdownRev` 2: five pads on one tank at every level, no steadying, landings graded on centring, lean,
+  sideways and fall speed, a crash returns to the approach (Landings 100, Precision 60, Efficiency 20, Speed 20). Gated in
+  revision 1's sim, which replays unchanged; era pin `touchdownPreOneTank`. 480 dealt courses, 200 and a recovery proved
+  on each. `docs/arcade-standard/touchdown.md`.

@@ -184,7 +184,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // goldrushRev 2 (22 Dec 2026, the gameplay record): the surface depot, banked value only (200).
   { type: "goldrush", field: "goldrushRev", rev: 2, batch: "Retro" },
   // Touchdown (Retro, Dec 2026): born on the standard at touchdownRev 1 (pads landed 120, soft 30, centre 30, fuel 20).
-  { type: "touchdown", field: "touchdownRev", rev: 1, batch: "Retro" },
+  // touchdownRev 2 (22 Dec 2026, the gameplay record): one tank for five pads, graded landings (100 / 60 / 20 / 20).
+  { type: "touchdown", field: "touchdownRev", rev: 2, batch: "Retro" },
   // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Outpost (Dec 2026): born on the standard at outpostRev 1, four parts at every level.

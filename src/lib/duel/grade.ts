@@ -2236,10 +2236,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Touchdown (Retro, Dec 2026, touchdownRev 1): the slider and thrust log replayed on the stored seed and level.
+    // Touchdown (Retro, Dec 2026, touchdownRev 1 and 2): the slider and thrust log replayed on the stored seed and level.
     case "touchdown": {
       const replayStart = performance.now();
-      const run = replayTouchdownRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayTouchdownRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.touchdownRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.landedAll;
@@ -2259,6 +2259,7 @@ function gradeUnderRev(
         crashVy: run.crashVy,
         crashTilt: run.crashTilt,
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        ...(puzzle.touchdownRev === 2 ? { perfects: run.perfects, crashes: run.crashes, burntPct: run.burntPct } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

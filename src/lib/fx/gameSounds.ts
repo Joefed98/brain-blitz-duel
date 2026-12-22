@@ -3191,7 +3191,8 @@ export function touchdownSounds(): GameSounds<TouchdownState> {
             feel("error");
           } else if (p.k === 3) effectCue("touchdown.dry");
           else if (p.k === 5) effectCue("touchdown.gust", 400);
-          else if (p.k === 4) effectCue("touchdown.nextPad");
+          else if (p.k === 4 || p.k === 7) effectCue("touchdown.nextPad");
+          else if (p.k === 8) effectCue("touchdown.land");
         }
         if (state.ended === 1 && !prev.ended) {
           effectCue("touchdown.win");
