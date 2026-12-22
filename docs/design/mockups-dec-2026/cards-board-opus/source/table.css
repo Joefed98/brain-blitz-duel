@@ -1,0 +1,73 @@
+/* The table every game shares: the live header, the felt under one pool of light, the cards and their shadows. */
+@font-face { font-family: Archivo; src: url("../../../../../public/fonts/archivo-var-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: #04060c; overflow: hidden; font-family: Archivo, sans-serif; -webkit-font-smoothing: antialiased; }
+#screen { position: relative; overflow: hidden; background: #04060c; }
+
+/* The live game's header, measured from the running game (52 px; PhoneShell.tsx, timer.css). */
+.hd { position: absolute; inset: 0 0 auto 0; height: 52px; z-index: 900; background: #04060c; color: #EEF2FF; }
+.hd .ring { position: absolute; left: 8px; top: 3px; width: 46px; height: 46px; }
+.hd .motif { position: absolute; left: 17px; top: 12px; width: 28px; height: 28px; fill: #FF5C93; }
+.hd .digits { position: absolute; left: 8px; width: 46px; top: 14px; text-align: center; font: 900 24px/24px Archivo; font-variant-numeric: tabular-nums; color: #E5484D; }
+.hd .name { position: absolute; left: 66px; top: 14px; font: 800 20px/24px Archivo; letter-spacing: -.2px; white-space: nowrap; }
+.hd .score { position: absolute; right: 59px; top: 11px; font: 800 24px/30px Archivo; font-stretch: 120%; font-variant-numeric: tabular-nums; color: #E2C07A; }
+.hd .rule { position: absolute; right: 46px; top: 12px; width: 1px; height: 28px; background: #223058; }
+.hd .menu { position: absolute; right: 14px; top: 16px; width: 20px; height: 20px; fill: #8F9BBF; }
+
+/* Felt: one pool of light, darker corners, a fine weave; a wooden rail at the top and bottom. */
+.felt { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; background:
+  radial-gradient(92% 52% at 50% 38%, rgba(132, 220, 168, .32) 0%, rgba(70, 164, 114, .17) 42%, rgba(0, 0, 0, 0) 78%),
+  radial-gradient(118% 78% at 50% 40%, #126A46 0%, #0D5638 40%, #073825 72%, #021B12 100%); }
+.felt::before { content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: soft-light; background: var(--weave); background-size: 180px 180px; }
+.felt::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 9px 14px -4px rgba(0, 0, 0, .6), inset 0 -9px 14px -4px rgba(0, 0, 0, .55), inset 0 0 60px rgba(0, 12, 8, .55); }
+.rail { position: absolute; left: 0; right: 0; height: 6px; z-index: 2; background: linear-gradient(180deg, #A2683E 0%, #6E3F22 34%, #42230F 100%); box-shadow: 0 1px 0 rgba(0, 0, 0, .65), 0 3px 6px rgba(0, 0, 0, .45); }
+.rail.top { top: 52px; }
+.rail.bot { bottom: 0; background: linear-gradient(180deg, #8A5631 0%, #5A3219 40%, #2E170A 100%); box-shadow: 0 -1px 0 rgba(0, 0, 0, .65); }
+/* The end of a round is a line round the same table: gold for a win, red for a loss. */
+.edge { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; z-index: 1; pointer-events: none; }
+.edge.win { box-shadow: inset 0 0 0 3px #F0CB78, inset 0 0 26px 5px rgba(246, 200, 104, .55); }
+.edge.loss { box-shadow: inset 0 0 0 3px #E5384F, inset 0 0 26px 5px rgba(229, 56, 79, .50); }
+.edge.over { z-index: 800; box-shadow: none; }
+.edge.over.win { border: 3px solid #F0CB78; }
+.edge.over.loss { border: 3px solid #E5384F; }
+
+.card { position: absolute; border-radius: calc(var(--w) * .075); background: linear-gradient(168deg, #FFFEFA 0%, #FFFBF0 48%, #F3EAD6 100%);
+  box-shadow: inset 0 0 0 .75px rgba(92, 74, 44, .34), inset 0 1px 0 #fff, 0 1px 0 #C9BD9F, 0 2px 2px rgba(0, 18, 10, .42), 0 5px 8px rgba(0, 18, 10, .36), 0 0 9px rgba(0, 18, 10, .34); }
+.card .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card .ix.ten { font-stretch: 62% !important; }
+.card .ix { font-family: Archivo; font-weight: 750; font-stretch: 84%; letter-spacing: -2px; }
+.card.down { background: linear-gradient(168deg, #FFFDF6, #EFE6D2); }
+/* Covered: the same card standing in the shadow of the cards on it, deepest where they touch. */
+.card.shade::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(130% 90% at 18% 0%, #CFC6AC 0%, #A39F88 45%, #6C7263 100%); mix-blend-mode: multiply; }
+.card.dim::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #B7B099 0%, #858872 100%); mix-blend-mode: multiply; }
+.card.lift { box-shadow: inset 0 0 0 .75px rgba(92, 74, 44, .34), inset 0 1px 0 #fff, 0 1px 0 #C9BD9F, 0 0 0 2px #F0CB78, 0 10px 12px rgba(0, 16, 9, .40), 0 20px 26px rgba(0, 16, 9, .42); }
+.card.lit { box-shadow: inset 0 0 0 .75px rgba(92, 74, 44, .34), inset 0 1px 0 #fff, 0 0 0 2px #F0CB78, 0 0 14px 3px rgba(246, 204, 116, .55), 0 6px 9px rgba(0, 18, 10, .4); }
+.card.quiet { box-shadow: inset 0 0 0 .75px rgba(92, 74, 44, .34), 0 1px 0 #C9BD9F, 0 2px 3px rgba(0, 18, 10, .4); }
+
+.slot { position: absolute; border-radius: calc(var(--w) * .075); background: linear-gradient(180deg, rgba(0, 24, 14, .56), rgba(0, 30, 18, .34)); box-shadow: inset 0 2px 5px rgba(0, 10, 6, .62), inset 0 0 0 1px rgba(0, 16, 10, .5), 0 1px 0 rgba(160, 228, 190, .22); display: grid; place-items: center; }
+.slot svg { width: 46%; fill: rgba(170, 224, 194, .30); }
+.slot.gold { background: linear-gradient(180deg, rgba(246, 204, 116, .40), rgba(246, 204, 116, .20)); box-shadow: inset 0 0 0 2px #F0CB78, 0 0 14px 2px rgba(246, 204, 116, .55); }
+.slot.red { background: linear-gradient(180deg, rgba(229, 56, 79, .46), rgba(229, 56, 79, .24)); box-shadow: inset 0 0 0 2px #FF5268, 0 0 14px 2px rgba(229, 56, 79, .60); }
+
+/* A counter: one small brass-edged tag lying on the felt. */
+.ctr { position: absolute; z-index: 3; display: flex; align-items: baseline; justify-content: center; padding: 0 9px; height: 28px; line-height: 28px; border-radius: 8px; white-space: nowrap; color: #FFF6DF; font: 800 18px/28px Archivo; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #0A3021, #062418); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6), 0 0 0 1px rgba(214, 170, 92, .62), 0 2px 5px rgba(0, 12, 7, .45); }
+.ctr small { font: 700 13px/28px Archivo; color: #A9CDB9; }
+.ctr.v { flex-direction: column; align-items: center; padding: 6px 0; line-height: 1; height: auto; gap: 3px; }
+.ctr.v b { font: 800 23px/22px Archivo; } .ctr.v small { font: 700 13px/13px Archivo; }
+
+/* The wooden buttons of the live game. */
+.btn { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; color: #FFF1DA; font: 800 16px/18px Archivo; background: linear-gradient(180deg, #7D4A2A 0%, #5C331A 55%, #472510 100%); box-shadow: inset 0 1px 0 rgba(255, 214, 164, .36), inset 0 0 0 1px rgba(0, 0, 0, .28), 0 2px 0 #2B1408, 0 5px 9px rgba(0, 12, 7, .5); }
+.btn small { font: 700 12px/14px Archivo; color: #EBC79C; }
+.btn.off { color: rgba(255, 241, 218, .5); } .btn.off small { color: rgba(235, 199, 156, .6); }
+.abs { position: absolute; pointer-events: none; }
+.card.lift.no { box-shadow: inset 0 0 0 .75px rgba(92, 74, 44, .34), inset 0 1px 0 #fff, 0 0 0 2px #FF5268, 0 10px 12px rgba(0, 16, 9, .40), 0 20px 26px rgba(0, 16, 9, .42); }
+.card.ring-red { box-shadow: inset 0 0 0 .75px rgba(92, 74, 44, .34), 0 0 0 2px #FF5268, 0 0 14px 3px rgba(229, 56, 79, .75); }
+/* Five Hands: a finished row's plate, the column's plate, and a finished row's name on a loss. */
+.plate { position: absolute; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-radius: 9px; color: #14202F; background: linear-gradient(172deg, #FFFEFA, #FFF9EA 50%, #EFE3C8); box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 4px #FFFBF0, inset 0 0 0 5.500px #D3A654, 0 1px 0 #BFAF8B, 0 5px 9px rgba(0, 18, 10, .45); }
+.plate span { font: 800 23px/28px Archivo; letter-spacing: -.2px; }
+.plate b { font: 850 32px/36px Archivo; font-stretch: 112%; font-variant-numeric: tabular-nums; color: #8A5A10; }
+.plate.gold { background: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%); box-shadow: inset 0 0 0 1.500px #FFF4D2, 0 2px 0 #96702C, 0 0 24px 4px rgba(246, 200, 104, .5), 0 8px 14px rgba(0, 18, 10, .5); }
+.plate.gold b { color: #14202F; }
+.ribbon { position: absolute; z-index: 30; height: 30px; text-align: center; font: 800 19px/30px Archivo; color: #14202F; border-radius: 6px; background: linear-gradient(180deg, #FBEDC4, #E2BE72); box-shadow: inset 0 0 0 1px #FFF4D2, 0 1px 0 #96702C, 0 4px 8px rgba(0, 18, 10, .5); }
+.slot.raised { z-index: 15; }
+.plate span { display: flex; align-items: center; gap: 14px; }
