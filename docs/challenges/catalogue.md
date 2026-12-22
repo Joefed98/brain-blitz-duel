@@ -88,7 +88,7 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | First Go | Get every marble home on your first Go. | Classic | Clean | finish, `solvedAt` = 1 |  | `balltrack.first-go` |
 | Fewest switches | Get every marble home in par changes. | Classic | Par | finish, `changes` ≤ `par` | ● | `balltrack.fewest-switches` |
-| Marble rush | Get every marble home within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 15 (by 30 s) |  | `balltrack.marble-rush` |
+| Marble rush | Get every marble home within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `balltrack.marble-rush` |
 
 #### Colour Flood (`flood`)
 

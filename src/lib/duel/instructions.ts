@@ -116,6 +116,7 @@ import { dealsAgreed } from "./agreed/deals";
 import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
 import { queensAgreedInstructions } from "./agreed/queens";
 import { roundTripAgreedInstructions } from "./agreed/roundTrip";
+import { ballTrackAgreedInstructions } from "./agreed/ballTrack";
 import { looplineAgreedInstructions } from "./agreed/loopline";
 import { potionsAgreedInstructions } from "./agreed/potions";
 import { regionsAgreedInstructions } from "./agreed/regions";
@@ -2700,7 +2701,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // btRev 11 (comebacks build 2, 18 Dec 2026): a Logic puzzle (standard/ballTrackText.ts); the arcade stamps' words
     // below stay for a check that pins `balltrackPreLogic`.
-    balltrack: !dealPinned("balltrackPreLogic")
+    balltrack: !dealPinned("balltrackPreLogic") && dealsAgreed("balltrack")
+      ? ballTrackAgreedInstructions()
+      : !dealPinned("balltrackPreLogic")
       ? { goal: BALLTRACK_LOGIC_GOAL, how: BALLTRACK_LOGIC_HOW, score: ballTrackLogicHelp() }
       : {
         goal: "Steer every marble into the cup of its colour.",

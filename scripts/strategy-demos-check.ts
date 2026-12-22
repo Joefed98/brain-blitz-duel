@@ -17,8 +17,10 @@ import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { DEMO_MAX_CHARS, DEMO_LENGTH_TICKS, runSeed } from "../src/lib/arcade/introDemo";
 import { dealtSignature } from "../src/lib/duel/dealSignature";
 import { DEMOS_FIXTURE, STRATEGY_DEMO_TYPES, exampleDeal, type DemoEntry } from "./strategy-demos-record";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { playRevOf } from "./scoring-targets-revs";
+
+setDealPin("balltrackPreAgreed", true); // Ball Tracker btRev 12 (22 Dec 2026) is balltrack-agreed-check's
 
 // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked

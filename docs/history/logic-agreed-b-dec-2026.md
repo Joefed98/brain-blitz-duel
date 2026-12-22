@@ -69,3 +69,11 @@ with the uses left in the solver's state (`agreed/vialsSolve.server.ts`), and ev
 the vial. On Hard and Expert every way of opening with the vial costs over par. 150 + speed 30 + pours 20 (0 at par + 6);
 unfinished, 65 × flasks corked + 65 × unlike layers parted. Racks are offline (`scripts/tubes-agreed-bank.ts`, 120 / 120
 / 40 / 40, colours and places dealt afresh). Check `tubes-agreed-check`.
+
+## Ball Tracker (`btRev` 12)
+
+btRev 11's boards, deals, pars and replay without the first-Go bonus: 150 + speed 30 (full to 30 s) + changes 20 (all at
+par, 0 at twice par). Changes are counted between Gos, so a planning Undo or Reset is free and never gives back what a Go
+spent. Unfinished, 130 × the best Go's gain over the untouched deal ÷ the marbles that left; no Go is 0. A miss puts the
+chosen start back at once and names the first wrong marble and cup, and the reveal steps through that marble's paddles.
+Check `balltrack-agreed-check` (every start of every deal).

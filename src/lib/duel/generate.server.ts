@@ -178,6 +178,7 @@ import { dealsAgreed, isAgreedType } from "./agreed/deals";
 import { dealCodebreakerAgreed } from "./agreed/codebreaker.server";
 import { dealQueensAgreed } from "./agreed/queens.server";
 import { dealRoundTripAgreed } from "./agreed/roundTrip";
+import { dealBallTrackAgreed } from "./agreed/ballTrack.server";
 import { dealLooplineAgreed } from "./agreed/loopline.server";
 import { dealPotionsAgreed } from "./agreed/potions.server";
 import { dealRegionsAgreed } from "./agreed/regions.server";
@@ -538,7 +539,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // An older Ball Tracker era (Overcharge, D6, D6's levels) was the arcade run too, so its pin deals it.
   if (type === "balltrack") {
     const arcade = dealPinned("balltrackPreLogic") || dealPinned("balltrackPreOvercharge") || dealPinned("balltrackPreD6") || dealPinned("d6PreLevels");
-    return arcade ? generateBallTrack(context.level) : generateBallTrackLogic(context.level);
+    if (arcade) return generateBallTrack(context.level);
+    return dealsAgreed("balltrack") ? dealBallTrackAgreed(context.level) : generateBallTrackLogic(context.level);
   }
   // Levels (stage 3 of the Number overhaul): Integer Pyramid's level banks, Operator's level equations; Normal as before.
   if (type === "numpyramid") return generateNumberPyramid(context.level);

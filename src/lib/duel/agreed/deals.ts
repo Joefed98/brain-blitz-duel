@@ -14,6 +14,7 @@ export const AGREED_PINS = {
   fillomino: "fillominoPreAgreed",
   fences: "fencesPreAgreed",
   tubes: "tubesPreAgreed",
+  balltrack: "balltrackPreAgreed",
 } as const satisfies Record<string, DealPin>;
 
 export type AgreedType = keyof typeof AGREED_PINS;

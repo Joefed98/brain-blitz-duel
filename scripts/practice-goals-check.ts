@@ -43,6 +43,7 @@
  *
  *   bun scripts/practice-goals-check.ts
  */
+import { BALLTRACK_AGREED } from "../src/lib/duel/agreed/ballTrack";
 import { POTIONS_AGREED } from "../src/lib/duel/agreed/potions";
 import { REGIONS_AGREED } from "../src/lib/duel/agreed/regions";
 import { TOWER_AGREED } from "../src/lib/duel/agreed/tower";
@@ -189,7 +190,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   balance: NUMBER_STANDARD.balance,
   measure: NUMBER_STANDARD.measure,
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker btRev 11 (speed 15 by 30 s; par 25 + first Go 10).
-  balltrack: { speed: BTL_STD.speed, fullByS: BTL_FULL_BY_MS / 1000, bonus: BTL_STD.par + BTL_STD.firstGo },
+  balltrack: { speed: BALLTRACK_AGREED.speed, fullByS: BALLTRACK_AGREED.fullByMs / 1000, bonus: BALLTRACK_AGREED.changes }, // btRev 12 (22 Dec 2026)
 };
 /**
  * APPROVED by Joe, 11 Nov 2026, change (5): the part goals that may target a game's core part, an explicit allow-list
