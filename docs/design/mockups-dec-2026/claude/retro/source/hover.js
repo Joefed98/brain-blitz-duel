@@ -1,5 +1,5 @@
 // Hover: the look before the Codex redesign (commit dc0b3aef8), lit and finished further.
-import { TAU, banked, bloom, clamp, css, cv, fbm, glow, lerp, mix, neon, rng, shock, sprite, stars, trail, edgeLight } from "./kit.js";
+import { TAU, banked, bloom, clamp, css, cv, fbm, glow, lerp, mix, neon, rng, shock, flare, sprite, stars, trail, edgeLight } from "./kit.js";
 const CY = "#3DFFE0", MG = "#FF4DFF", GD = "#FFD84A", GN = "#4BFF7A", OR = "#FF9A3C", LI = "#B49CFF", RD = "#FF3B5C";
 
 /* ── sky ── */
@@ -62,7 +62,7 @@ function saucer(c, x, y, { tilt = 0, w = 42, dead = 0, beam = 1, shields = 0, up
 /* ── gates ── */
 const HALF = 19;
 /** A: today's banded column as a lit glass tube; its bands are chevrons that point the way to fly. */
-function gateA(c, x, y0, y1, dir, col, k, open) {
+function gateA(c, x, y0, y1, dir, col, k, open, cap = clampEnd) {
   const len = y1 - y0; if (len <= 0) return;
   c.save(); glow(c, x, open === 1 ? y1 : y0, 70, col, 0.5 * k);
   const g = c.createLinearGradient(x - HALF, 0, x + HALF, 0); g.addColorStop(0, css(mix(col, "#070514", 0.35), 0.96)); g.addColorStop(0.18, css(mix(col, "#070514", 0.76), 0.95)); g.addColorStop(0.5, css(mix(col, "#070514", 0.86), 0.92)); g.addColorStop(0.82, css(mix(col, "#070514", 0.74), 0.95)); g.addColorStop(1, css(mix(col, "#070514", 0.4), 0.96));
@@ -78,7 +78,21 @@ function gateA(c, x, y0, y1, dir, col, k, open) {
   c.fillStyle = "rgba(255,255,255,.34)"; c.fillRect(x - HALF + 5, y0, 2.4, len); c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(x + HALF - 8, y0, 3.5, len);
   c.restore();
   neon(c, (p) => { p.moveTo(x - HALF, y0); p.lineTo(x - HALF, y1); p.moveTo(x + HALF, y0); p.lineTo(x + HALF, y1); }, col, 2, { a: k });
-  lip(c, x, open === 1 ? y1 : y0, open, k);
+  cap(c, x, open === 1 ? y1 : y0, open, k, col);
+}
+/** The docking clamp that closes a tube (Joe's pick, from Codex's gate B): a machined steel collar bolted over the glass, its flat gold face the edge of the gap. */
+function clampEnd(c, x, y, open, k, col) {
+  const w = HALF + 3; c.save(); c.translate(x, y); c.scale(1, open === 1 ? -1 : 1); glow(c, 0, 0, 58, "#FFD84A", 0.6 * k, 0.6); glow(c, 0, 18, 46, col, 0.5 * k);
+  // the shadow the collar throws on the glass
+  const s = c.createLinearGradient(0, 34, 0, 50); s.addColorStop(0, "rgba(3,2,12,.8)"); s.addColorStop(1, "rgba(3,2,12,0)"); c.fillStyle = s; c.fillRect(-HALF, 32, HALF * 2, 18);
+  const body = (p) => { p.moveTo(-w, 5); p.lineTo(w, 5); p.lineTo(w, 22); p.lineTo(w - 9, 36); p.lineTo(-w + 9, 36); p.lineTo(-w, 22); p.closePath(); };
+  const m = c.createLinearGradient(-w, 0, w, 0); for (const [p, q] of [[0, "#1A1E3E"], [0.1, "#6E7AB4"], [0.26, "#E4EAFF"], [0.36, "#A2AEDC"], [0.62, "#4A5488"], [0.9, "#20264E"], [1, "#4C5890"]]) m.addColorStop(p, css(mix(q, col, 0.16))); c.fillStyle = m; c.beginPath(); body(c); c.fill();
+  const v = c.createLinearGradient(0, 5, 0, 36); v.addColorStop(0, "rgba(255,255,255,.3)"); v.addColorStop(0.3, "rgba(255,255,255,0)"); v.addColorStop(0.62, "rgba(5,4,20,.1)"); v.addColorStop(1, "rgba(5,4,20,.66)"); c.fillStyle = v; c.beginPath(); body(c); c.fill();
+  neon(c, body, col, 1.8, { a: k, bloom: 0.8, core: null });
+  // a lit slot let into the steel, and a jaw line under it
+  c.fillStyle = "#070616"; c.beginPath(); c.roundRect(-w + 5, 9.5, w * 2 - 10, 10, 3); c.fill(); neon(c, (p) => { p.moveTo(-w + 10, 14.5); p.lineTo(w - 10, 14.5); }, col, 3.6, { a: k }); c.fillStyle = "rgba(6,5,22,.75)"; c.fillRect(-w + 11, 26, w * 2 - 22, 2.6); c.fillStyle = "rgba(235,240,255,.75)"; c.fillRect(-w + 11, 28.6, w * 2 - 22, 1);
+  // the face of the clamp: gold, flat, solid
+  const g = c.createLinearGradient(0, 0, 0, 7); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.3, "#FFE98A"); g.addColorStop(0.7, "#F5AA22"); g.addColorStop(1, "#8A4E0A"); c.fillStyle = g; c.beginPath(); c.roundRect(-w, 0, w * 2, 7, 1.6); c.fill(); c.restore();
 }
 /** The gold lip today's gates carry at the gap, lit. */
 function lip(c, x, y, open, k = 1, w = HALF + 4) {
@@ -124,7 +138,7 @@ function gateC(c, x, y0, y1, dir, col, k, open) {
 function gate(c, H, style, { x, top, bot, dir, col, k = 1 }, front = false) {
   if (style === "B") return gateB(c, x, top, bot, dir, col, k, H, front);
   if (front) return;
-  const f = style === "A" ? gateA : gateC; f(c, x, -6, top, dir, col, k, 1); f(c, x, bot, H + 6, dir, col, k, 0);
+  const f = style === "C" ? gateC : gateA, cap = style === "A0" ? lip : clampEnd; f(c, x, -6, top, dir, col, k, 1, cap); f(c, x, bot, H + 6, dir, col, k, 0, cap);
 }
 
 /* ── the race's two slim lines ── */
@@ -194,8 +208,14 @@ function options(style) {
   };
 }
 const PICK = "A";
+/** The home straight's own lights, a row above and a row below: gold as the race is won, or going out one by one as the clock runs down. */
+function course(c, W, H, lit, col, head = false) {
+  const n = 15; for (const y of [38, H - 52]) { c.fillStyle = "rgba(120,130,200,.3)"; c.fillRect(0, y - 0.7, W, 1.4);
+    for (let i = 0; i < n; i++) { const x = ((i + 0.5) * W) / n, k = clamp(lit * n - i); if (k) glow(c, x, y, 21, col, 0.85 * k); c.fillStyle = "#0C0E26"; c.beginPath(); c.arc(x, y, 6, 0, TAU); c.fill(); const g = c.createRadialGradient(x - 1.4, y - 1.6, 0, x, y, 4.6); g.addColorStop(0, css(mix("#3A3A66", "#FFFFFF", k))); g.addColorStop(0.5, css(mix("#24244A", mix(col, "#FFFFFF", 0.35), k))); g.addColorStop(1, css(mix("#15152E", col, k))); c.fillStyle = g; c.beginPath(); c.arc(x, y, 4.5, 0, TAU); c.fill(); c.strokeStyle = css(mix("#5A5C90", col, k), 0.8); c.lineWidth = 1; c.stroke(); }
+    if (head) flare(c, lit * W, y, 26, col); }
+}
 export const scenes = {
-  "gate-a": options("A"), "gate-b": options("B"), "gate-c": options("C"),
+  "gate-a": options("A0"), "gate-b": options("B"), "gate-c": options("C"),
   start(c, W, H) {
     sky(c, W, H); const y = H * 0.17, r = H > 700 ? 34 : 30, sy = H * 0.56;
     // the launch deck, then the gantry standing on it
@@ -217,6 +237,7 @@ export const scenes = {
     saucer(c, W * 0.34, sy, { shields: 3, w: 42, up: 0 });
     progress(c, W, 0); boost(c, W, H, 0); bloom(c, 10, 0.5);
   },
+  cruise: options("A"),
   mid(c, W, H) {
     sky(c, W, H); streaks(c, W, H); const s = H / 792;
     const G = [{ x: 146, top: 0.40 * H, bot: 0.40 * H + 146 * s, dir: 1, col: MG, k: 1.15 }, { x: 330, top: 0.16 * H, bot: 0.16 * H + 132 * s, dir: 1, col: CY }];
@@ -227,26 +248,26 @@ export const scenes = {
     progress(c, W, 0.47); boost(c, W, H, 0.62, true); bloom(c, 9, 0.52);
   },
   win1(c, W, H) {
-    sky(c, W, H); streaks(c, W, H, 0, 0, 12); const x = W * 0.5, y = H * 0.44; finishGate(c, x, H, GD, 1);
+    sky(c, W, H); streaks(c, W, H, 0, 0, 12); const x = W * 0.5, y = H * 0.44; course(c, W, H, 0.64, GD, true); finishGate(c, x, H, GD, 1);
     shock(c, x, y, 74, "#FFF3C0", 4); shock(c, x, y, 128, GD, 3, 0.65); glow(c, x, y, 230, GD, 0.85); afterburn(c, x + 26, y, 230); saucer(c, x + 44, y, { tilt: -0.1, shields: 2, beam: 0 });
     progress(c, W, 1, GD); boost(c, W, H, 0.12, true); bloom(c, 10, 0.55);
   },
   win2(c, W, H) {
-    sky(c, W, H, { warm: "#C98A2A", a: 1.15 }); const x = W * 0.5, y = H * 0.23; finishGate(c, W * 0.16, H, GD, 1); climb(c, x, y, H, 1);
+    sky(c, W, H, { warm: "#C98A2A", a: 1.15 }); const x = W * 0.5, y = H * 0.23; course(c, W, H, 1, GD); finishGate(c, W * 0.16, H, GD, 1); climb(c, x, y, H, 1);
     for (const [k, a] of [[0.36, 0.9], [0.55, 0.65], [0.76, 0.42]]) shock(c, x, H * k, 60 + k * 130, GD, 3, a, 0.3);
     saucer(c, x, y, { w: 54, beam: 0 }); progress(c, W, 1, GD); bloom(c, 11, 0.6);
   },
   win3(c, W, H) {
-    sky(c, W, H, { warm: "#C98A2A", a: 1.25 }); finishGate(c, W * 0.16, H, GD, 1); climb(c, W * 0.5, -30, H, 0.62); edgeLight(c, W, H, "#FFB52E", 0.3); progress(c, W, 1, GD); bloom(c, 11, 0.5); banked(c, W, H, [], true);
+    sky(c, W, H, { warm: "#C98A2A", a: 1.25 }); course(c, W, H, 1, GD); finishGate(c, W * 0.16, H, GD, 1); climb(c, W * 0.5, -30, H, 0.62); edgeLight(c, W, H, "#FFB52E", 0.3); progress(c, W, 1, GD); bloom(c, 11, 0.5); banked(c, W, H, [], true);
   },
   loss1(c, W, H) {
-    sky(c, W, H); finishGate(c, W * 0.9, H, "#8C9BE0", 0.15); gate(c, H, PICK, { x: 24, top: 0.3 * H, bot: 0.3 * H + 0.19 * H, dir: 0, col: LI, k: 0.7 });
+    sky(c, W, H); course(c, W, H, 0.86, CY); finishGate(c, W * 0.9, H, "#8C9BE0", 0.15); gate(c, H, PICK, { x: 24, top: 0.3 * H, bot: 0.3 * H + 0.19 * H, dir: 0, col: LI, k: 0.7 });
     const x = W * 0.5, y = H * 0.4; for (const [dx, dy, r, w] of [[-46, 6, 15, 0.8], [-76, -2, 21, 0.45], [-112, -14, 28, 0.15], [-150, -30, 34, 0]]) smoke(c, x + dx, y + dy, r, 0.75, w);
     glow(c, x - 24, y + 4, 56, "#FF7A2A", 0.95); afterburn(c, x - 16, y + 4, 44); saucer(c, x, y, { tilt: 0.12, beam: 0.35 });
     for (const [q, L, w] of [[2.75, 62, 10], [2.35, 46, 8], [2.0, 34, 7]]) trail(c, x - 16 + Math.cos(q) * L, y + 6 + Math.sin(q) * L, x - 16, y + 6, w, "#FFD24A", 1); arc(c, x - 17, y - 9, x + 19, y + 1, 8, "#8FE8FF", 1.6); progress(c, W, 0.93); boost(c, W, H, 0.04); bloom(c, 9, 0.5);
   },
   loss2(c, W, H) {
-    sky(c, W, H, { warm: "#8A2440", a: 0.8 }); finishGate(c, W * 0.86, H, "#8C9BE0", 0.05); const x = W * 0.5, y = H * 0.5;
+    sky(c, W, H, { warm: "#8A2440", a: 0.8 }); course(c, W, H, 0.42, CY); finishGate(c, W * 0.86, H, "#8C9BE0", 0.05); const x = W * 0.5, y = H * 0.5;
     for (const [dx, dy, r, w] of [[-14, -40, 26, 0.5], [-34, -78, 33, 0.25], [-50, -124, 40, 0.06], [-60, -176, 44, 0]]) smoke(c, x + dx, y + dy, r, 0.72, w);
     glow(c, x, y + 8, 150, RD, 0.75); saucer(c, x, y, { tilt: 0.42, w: 50, dead: 1, beam: 0 }); glow(c, x - 6, y + 14, 48, "#FF8A3A", 0.95);
     // the last charge crackles over the hull and out of the dead engine
@@ -255,9 +276,9 @@ export const scenes = {
     progress(c, W, 0.93, RD); bloom(c, 10, 0.55);
   },
   loss3(c, W, H) {
-    sky(c, W, H, { warm: "#A32A48", a: 1.05 }); finishGate(c, W * 0.8, H, RD, 0.12); const x = W * 0.42, y = H * 0.8;
+    sky(c, W, H, { warm: "#A32A48", a: 1.05 }); course(c, W, H, 0, CY); finishGate(c, W * 0.8, H, RD, 0.12); const x = W * 0.42, y = H - 76;
     for (const [dx, dy, r] of [[6, -40, 20], [16, -86, 28], [30, -140, 34]]) smoke(c, x + dx, y + dy, r, 0.4);
-    glow(c, x, y, 170, RD, 0.55); saucer(c, x, y, { tilt: 0.6, w: 48, dead: 1, beam: 0 }); glow(c, x + 6, y + 10, 16, "#FF5A3A", 0.9); edgeLight(c, W, H, RD, 0.34); progress(c, W, 0.93, RD); bloom(c, 10, 0.45); banked(c, W, H, [], false);
+    glow(c, x, y, 170, RD, 0.55); saucer(c, x, y, { tilt: 0.24, w: 50, dead: 1, beam: 0 }); glow(c, x + 6, y + 10, 16, "#FF5A3A", 0.9); edgeLight(c, W, H, RD, 0.34); progress(c, W, 0.93, RD); bloom(c, 10, 0.45); banked(c, W, H, [], false);
   },
 };
 function climb(c, x, y, H, a) {

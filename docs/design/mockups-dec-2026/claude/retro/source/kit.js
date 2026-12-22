@@ -175,3 +175,13 @@ export function glass(c, x, y, r, { tint = "#9FC4FF", a = 1 } = {}) {
   c.beginPath(); c.ellipse(x, y - r * 0.52, r * 0.62, r * 0.3, 0, 0, TAU); const h = c.createLinearGradient(0, y - r * 0.85, 0, y - r * 0.2); h.addColorStop(0, "rgba(255,255,255,0.36)"); h.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = h; c.fill();
   c.restore();
 }
+/** A finish word standing in the world: solid cast letters, `w` px wide, foot at `y`. */
+export function word(c, W, y, text, w, tone = "gold") {
+  const T = tone === "gold" ? { halo: "#FF9A1E", side: ["#B86208", "#4A1E02"], base: "#2A0E02", line: "#FFF6C0", face: ["#FFFCE0", "#FFE25A", "#FFBE1E", "#C8720A", "#F0A01A", "#FFEC8A"] } : { halo: "#FF2E4E", side: ["#8E1030", "#300412"], base: "#1A0208", line: "#FFD0D6", face: ["#FFF0EE", "#FF9AA0", "#FF5A6A", "#B01A38", "#E83A54", "#FFA8AE"] };
+  c.save(); c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; c.font = `900 100px ${FONT}`; const s = (100 * w) / c.measureText(text).width; c.font = `900 ${s}px ${FONT}`; const h = s * 0.7, d = Math.max(3, Math.round(s * 0.11));
+  c.save(); c.shadowColor = css(T.base, 0.85); c.shadowBlur = s * 0.45; c.fillStyle = T.base; c.fillText(text, W / 2, y + d); c.restore(); c.save(); c.shadowColor = T.halo; c.shadowBlur = s * 0.6; c.fillStyle = T.halo; c.fillText(text, W / 2, y); c.restore();
+  for (let i = d; i > 0; i--) { c.fillStyle = css(mix(T.side[0], T.side[1], i / d)); c.strokeStyle = c.fillStyle; c.lineWidth = s * 0.05; c.strokeText(text, W / 2, y + i); c.fillText(text, W / 2, y + i); }
+  c.strokeStyle = T.line; c.lineWidth = s * 0.05; c.strokeText(text, W / 2, y); const g = c.createLinearGradient(0, y - h, 0, y); [0, 0.3, 0.5, 0.53, 0.72, 1].forEach((p, i) => g.addColorStop(p, T.face[i])); c.fillStyle = g; c.fillText(text, W / 2, y); c.restore(); return h;
+}
+/** A point of light with four long rays: the head of a light that is travelling. */
+export function flare(c, x, y, r, col, a = 1) { glow(c, x, y, r * 1.5, col, a); glow(c, x, y, r * 0.5, "#FFFFFF", a); glow(c, x, y, r * 1.9, "#FFFFFF", 0.75 * a, 0.045); c.save(); c.translate(x, y); c.rotate(Math.PI / 2); glow(c, 0, 0, r * 1.6, "#FFFFFF", 0.75 * a, 0.045); c.restore(); }

@@ -1,5 +1,5 @@
 // Breaker: the signed-off round-4 screen, drawn to that standard. Hits read from material and cracks alone.
-import { TAU, banked, bloom, clamp, css, edgeLight, glow, hash, lerp, mix, neon, piece, rng, shock, stars, trail } from "./kit.js";
+import { TAU, banked, bloom, clamp, css, edgeLight, glow, hash, lerp, mix, neon, piece, rng, shock, flare, stars, trail } from "./kit.js";
 const ROW = ["#FF3158", "#FF6A2B", "#FFB01E", "#7BE03A", "#17D7A0", "#2CB7FF", "#6A74FF", "#B45CFF", "#FF4FB8"], CY = "#36E2F5", GD = "#FFD23A", RD = "#FF3B5C";
 const BW = (W) => (W - 18) / 9, BH = 27;
 const bx = (W, i) => 9 + i * BW(W), by = (j) => 34 + j * BH;
@@ -14,10 +14,15 @@ function field(c, W, H, { rail = CY, tint = "#2A3BFF" } = {}) {
   stars(c, W, H, 90, 17, undefined, 0.75);
   neon(c, (p) => { p.moveTo(4, -5); p.lineTo(4, H + 5); p.moveTo(W - 4, -5); p.lineTo(W - 4, H + 5); }, rail, 3);
 }
+/** Gold light climbing both rails from the floor, as far as `k` of the way up. */
+function climbRails(c, W, H, k) { const y = H * (1 - k); neon(c, (p) => { for (const x of [4, W - 4]) { p.moveTo(x, H + 5); p.lineTo(x, y); } }, GD, 4.4); for (const x of [4, W - 4]) { for (let q = y; q < H; q += 90) glow(c, x, q, 70, GD, 0.4); flare(c, x, y, 40, GD); } }
 const CRACKS = [[[0.5, 0], [0.44, 0.34], [0.6, 0.52], [0.52, 1]], [[0.44, 0.34], [0.2, 0.55], [0.12, 0.95]], [[0.6, 0.52], [0.82, 0.4], [1, 0.62]], [[0.2, 0.55], [0, 0.4]], [[0.82, 0.4], [0.88, 0]]];
 /** m: glass 1 · steel 2 · heavy 3 · gold 4. hits: how far the cracks have run. */
 function brick(c, x, y, w, h, col, m, hits = 0, { dark = 0, seed = 0, lit = 0 } = {}) {
   const p = 1.3, X = x + p, Y = y + p, w1 = w - 2 * p, h1 = h - 2 * p, r = 3.2, box = () => { c.beginPath(); c.roundRect(X, Y, w1, h1, r); };
+  if (dark >= 0.95) { // gone out: an empty shell, its colour only a thin line
+    const g = c.createLinearGradient(0, Y, 0, Y + h1); g.addColorStop(0, "rgba(30,24,58,.72)"); g.addColorStop(1, "rgba(10,7,26,.72)"); box(); c.fillStyle = g; c.fill(); c.strokeStyle = css(mix(m === 4 ? GD : col, "#6A6690", 0.35), 0.62); c.lineWidth = 1.3; c.stroke(); return;
+  }
   c.save(); if (!dark) glow(c, x + w / 2, y + h / 2, w * 0.95, m === 4 ? "#FFB01E" : col, m === 4 ? 0.62 : 0.26 + lit, 0.8);
   const lg = (...s) => { const g = c.createLinearGradient(0, Y, 0, Y + h1); s.forEach(([k, q]) => g.addColorStop(k, css(q))); return g; }, D = (q) => mix(q, "#0A0716", 0.8 * dark);
   box(); c.fillStyle = m === 4 ? lg([0, D("#FFF9D8")], [0.2, D("#FFE16A")], [0.52, D("#F7A81C")], [0.56, D("#C8740E")], [1, D("#FFCB4A")]) : m === 3 ? lg([0, D("#6A6C94")], [0.14, D("#2E3052")], [0.6, D("#14142C")], [1, D("#34365C")]) : m === 2 ? lg([0, D("#FFFFFF")], [0.16, D("#C6D2EE")], [0.5, D("#8595C2")], [0.54, D("#58668F")], [1, D("#A9B8DE")]) : lg([0, D(mix(col, "#FFFFFF", 0.72))], [0.16, D(mix(col, "#FFFFFF", 0.2))], [0.5, D(col)], [0.54, D(mix(col, "#0A0420", 0.24))], [1, D(mix(col, "#0A0420", 0.44))]);
@@ -75,7 +80,7 @@ export const scenes = {
   },
   // Slow motion: the ball is inside the last brick and gold light is coming out through every crack.
   win1(c, W, H) {
-    field(c, W, H, { tint: "#8A5A1E" }); hearts(c, 3, 2); const x = W * 0.5, y = H * 0.36, w = 112, h = 62; glow(c, x, y, 210, "#FFB01E", 0.5);
+    field(c, W, H, { tint: "#8A5A1E" }); hearts(c, 3, 2); const x = W * 0.5, y = H * 0.36, w = 112, h = 62; glow(c, x, y, 210, "#FFB01E", 0.5); climbRails(c, W, H, 0.3);
     for (let i = 7; i > 0; i--) { c.globalAlpha = 0.5 * (1 - i / 8); ball(c, x - 9 - i * 7.5, y + 24 + i * 27, { r: 12 - i * 0.7 }); } c.globalAlpha = 1;
     // rays through the cracks
     c.save(); c.globalCompositeOperation = "lighter"; for (const [a, L, q] of [[-2.5, 190, 0.1], [-1.9, 230, 0.07], [-1.2, 210, 0.11], [-0.55, 180, 0.08], [0.25, 170, 0.1], [2.8, 180, 0.09]]) { const g = c.createRadialGradient(x, y, 10, x, y, L); g.addColorStop(0, "rgba(255,240,180,.9)"); g.addColorStop(0.35, "rgba(255,200,80,.42)"); g.addColorStop(0.7, "rgba(255,170,30,.08)"); g.addColorStop(1, "rgba(255,170,30,0)"); c.fillStyle = g; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a - q) * L, y + Math.sin(a - q) * L); c.lineTo(x + Math.cos(a + q) * L, y + Math.sin(a + q) * L); c.fill(); } c.restore();
@@ -85,10 +90,10 @@ export const scenes = {
   },
   // The shockwave, and the last brick in five big pieces.
   win2(c, W, H) {
-    field(c, W, H, { rail: GD, tint: "#C8841E" }); hearts(c, 3, 2); const x = W * 0.5, y = H * 0.36; glow(c, x, y, 330, "#FFB01E", 0.95); glow(c, x, y, 120, "#FFFFFF", 1);
+    field(c, W, H, { tint: "#C8841E" }); climbRails(c, W, H, 0.84); hearts(c, 3, 2); const x = W * 0.5, y = H * 0.36; glow(c, x, y, 330, "#FFB01E", 0.95); glow(c, x, y, 120, "#FFFFFF", 1);
     shock(c, x, y, 172, GD, 7); shock(c, x, y, 150, "#FFFFFF", 2, 0.5); shock(c, x, y, 246, CY, 3, 0.6); shock(c, x, y, 84, "#FFF3C0", 5, 0.9);
     for (const [a, d, r, k, z] of [[-2.65, 118, -0.7, 0, 2.3], [-0.75, 126, 0.55, 1, 2.2], [0.55, 112, 1.1, 2, 2.1], [2.3, 122, -0.35, 3, 2.35], [-1.65, 104, 0.2, 2, 1.9]]) { const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; trail(c, x + Math.cos(a) * 26, y + Math.sin(a) * 26, px, py, 44, "#FFC24A", 0.6); piece(c, px, py, r, chunk[k].map(([p, q]) => [p * z, q * z]), "#FFC02E", { depth: 11, lit: "#FFFBE0", dark: "#6A3A04" }); }
-    for (const rx of [4, W - 4]) for (let i = 0; i < 6; i++) glow(c, rx, H * (0.1 + i * 0.17), 80, GD, 0.5); paddle(c, W * 0.42, H - 42, { col: GD, lights: [GD] }); bloom(c, 12, 0.6);
+    paddle(c, W * 0.42, H - 42, { col: GD, lights: [GD] }); bloom(c, 12, 0.6);
   },
   win3(c, W, H) {
     field(c, W, H, { rail: GD, tint: "#C8841E" }); hearts(c, 3, 2); const x = W * 0.5, y = H * 0.36; glow(c, x, y, 380, "#FFA81E", 0.8); shock(c, x, y, Math.min(W * 0.78, 320), GD, 4, 0.5);
@@ -97,16 +102,16 @@ export const scenes = {
   },
   // The last ball has gone past: the paddle takes the crack.
   loss1(c, W, H) {
-    field(c, W, H, { rail: RD, tint: "#5A1E5A" }); wall(c, W, { gone, hits: (i, j) => (hash(i, j, 5) > 0.42 ? 2 : 0), dark: (i, j) => (j < 1 ? 0.85 : j < 2 ? 0.45 : 0) }); hearts(c, 3, 0);
+    field(c, W, H, { rail: RD, tint: "#5A1E5A" }); wall(c, W, { gone, hits: (i, j) => (hash(i, j, 5) > 0.42 ? 2 : 0), dark: (i, j) => (j < 1 ? 1 : j < 2 ? 0.6 : 0) }); hearts(c, 3, 0);
     const x = W * 0.42, y = H - 42; ball(c, W * 0.7, H - 8, { vx: 60, vy: 170, col: RD }); glow(c, W * 0.7, H, 120, RD, 0.9); glow(c, x, y, 110, RD, 0.8); paddle(c, x, y, { lights: [] });
     neon(c, (p) => { p.moveTo(x - 1, y - 11); p.lineTo(x + 5, y - 3); p.lineTo(x - 5, y + 2); p.lineTo(x + 3, y + 11); p.moveTo(x + 5, y - 3); p.lineTo(x + 20, y + 3); p.moveTo(x - 5, y + 2); p.lineTo(x - 21, y - 2); }, RD, 3); bloom(c, 9, 0.5);
   },
   loss2(c, W, H) {
-    field(c, W, H, { rail: RD, tint: "#6A1430" }); wall(c, W, { gone, hits: (i, j) => (hash(i, j, 5) > 0.42 ? 2 : 0), dark: (i, j) => clamp(1.0 - (j - 4) * 0.3, 0.1, 0.94) }); hearts(c, 3, 0);
+    field(c, W, H, { rail: RD, tint: "#6A1430" }); wall(c, W, { gone, hits: (i, j) => (hash(i, j, 5) > 0.42 ? 2 : 0), dark: (i, j) => (j < 5 ? 1 : j < 6 ? 0.6 : 0) }); hearts(c, 3, 0);
     const x = W * 0.42, y = H - 58; glow(c, x, y, 190, RD, 0.95); glow(c, x, y + 4, 52, "#FFFFFF", 0.9); shock(c, x, y, 78, RD, 4, 0.9); paddle(c, x, y, { broken: 1.7, col: "#FF7A8E" }); bloom(c, 10, 0.55);
   },
   loss3(c, W, H) {
-    field(c, W, H, { rail: RD, tint: "#8A1434" }); wall(c, W, { gone, hits: (i, j) => (hash(i, j, 5) > 0.42 ? 2 : 0), dark: () => 0.86 }); hearts(c, 3, 0);
+    field(c, W, H, { rail: RD, tint: "#8A1434" }); wall(c, W, { gone, hits: (i, j) => (hash(i, j, 5) > 0.42 ? 2 : 0), dark: () => 1 }); hearts(c, 3, 0);
     const x = W * 0.42, y = H - 46; glow(c, x, y, 150, RD, 0.6); paddle(c, x, y, { broken: 2.1, col: "#D8506A" }); edgeLight(c, W, H, RD, 0.34); bloom(c, 9, 0.45); banked(c, W, H, [], false, H * 0.56);
   },
 };

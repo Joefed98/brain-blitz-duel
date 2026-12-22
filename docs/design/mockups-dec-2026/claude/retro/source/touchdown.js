@@ -1,5 +1,5 @@
 // Touchdown: today's neon moon, redrawn as a layered landscape with the pad's three zones shown by light alone.
-import { TAU, banked, bloom, clamp, css, cv, edgeLight, glass, glow, hash, lerp, mix, neon, piece, ramp, rng, shock, sprite, stars, trail } from "./kit.js";
+import { TAU, banked, bloom, clamp, css, cv, edgeLight, glass, glow, hash, lerp, mix, neon, piece, ramp, rng, shock, flare, word, sprite, stars, trail } from "./kit.js";
 import { smoke } from "./hover.js";
 const GD = "#FFD84A", CY = "#3DFFE0", MG = "#FF4DFF", GN = "#4BFF7A", RD = "#FF3B5C", AM = "#FF9A3C";
 
@@ -77,7 +77,7 @@ function pad(c, x, y, { w = 132, on = 1, col = GN, beam = 0, s = 1 } = {}) {
   const bar = (x0, ww, a, core) => { c.fillStyle = css(mix(col, "#0A0A26", 1 - a)); c.fillRect(x0, y - 1.5 * s, ww, 5.5 * s); if (core) { c.fillStyle = css(mix(col, "#FFFFFF", 0.85), on); c.fillRect(x0 + 1, y - 1.5 * s, ww - 2, 3.4 * s); } };
   bar(x - w / 2, w, 0.06); bar(x - cw / 2 - bw + 1, bw - 2, 0.5 * on); bar(x + cw / 2 + 1, bw - 2, 0.5 * on); bar(x - cw / 2, cw, 0.25 + 0.75 * on, true); if (on) { glow(c, x, y, 58 * s, col, 0.95 * on, 0.55); glow(c, x, y, 20 * s, "#FFFFFF", 0.7 * on, 0.5); }
   // beacons
-  for (const k of [-1, 1]) { const X = x + k * (w / 2 - 3 * s); c.fillStyle = "#2C3464"; c.fillRect(X - 2.5 * s, y - 11 * s, 5 * s, 12 * s); c.fillStyle = css(mix(beam ? GD : col, "#FFFFFF", 0.5 * (on || beam))); c.beginPath(); c.arc(X, y - 13 * s, 4 * s, 0, TAU); c.fill(); glow(c, X, y - 13 * s, 18 * s, beam ? GD : col, 0.8 * Math.max(on, beam)); }
+  for (const k of [-1, 1]) { const X = x + k * (w / 2 - 3 * s); c.fillStyle = "#2C3464"; c.fillRect(X - 2.5 * s, y - 11 * s, 5 * s, 12 * s); c.fillStyle = on || beam ? css(mix(beam ? GD : col, "#FFFFFF", 0.5 * (on || beam))) : "#2A2448"; c.beginPath(); c.arc(X, y - 13 * s, 4 * s, 0, TAU); c.fill(); glow(c, X, y - 13 * s, 18 * s, beam ? GD : col, 0.8 * Math.max(on, beam)); }
 }
 /** A beacon fired: a broad column of gold standing up off a pad. */
 function column(c, x, y, w0, w1, a, lean = 0, top = -20) { c.save(); for (const [k, col, al, m] of [[1, "#FF9A1E", 0.3], [0.7, "#FFB52E", 0.62], [0.62, "#FFC23A", 0.4, 1], [0.24, "#FFF6CF", 0.95, 1]]) { c.globalCompositeOperation = m ? "lighter" : "source-over"; const g = c.createLinearGradient(0, y, 0, top); g.addColorStop(0, css(col, al * a)); g.addColorStop(0.65, css(col, al * a * 0.42)); g.addColorStop(1, css(col, al * a * 0.06)); c.fillStyle = g; c.beginPath(); c.moveTo(x - (w0 / 2) * k, y); c.lineTo(x + (w0 / 2) * k, y); c.lineTo(x + lean + (w1 / 2) * k, top); c.lineTo(x + lean - (w1 / 2) * k, top); c.fill(); } c.restore(); glow(c, x, y, w0 * 2, "#FFE58A", a, 0.6); }
@@ -107,12 +107,15 @@ const L = (W, H) => { const big = H > 700; return { hz: H * (big ? 0.52 : 0.5), 
 const FEET = 24.6;
 
 /** The pulled-back view of the finish: all five pads on their own hills. */
-function valley(c, W, H, lit, mood) {
+function valley(c, W, H, lit, mood, on = null) {
   const hz = H * 0.5; sky(c, W, H, hz, { mood }); land(c, W, H, hz, { mood });
-  const X = [0.1, 0.3, 0.5, 0.7, 0.9].map((k) => k * W), Y = [0.8, 0.72, 0.84, 0.7, 0.79].map((k) => k * H), pw = W * 0.15;
-  const pts = [[-6, Y[0] + 12]]; X.forEach((x, i) => { pts.push([x - pw / 2 - 4, Y[i] + 7], [x + pw / 2 + 4, Y[i] + 7]); if (i < 4) pts.push([(x + X[i + 1]) / 2, (Y[i] + Y[i + 1]) / 2 + (i % 2 ? 20 : -16)]); }); pts.push([W + 6, Y[4] - 6]);
-  X.forEach((x, i) => { if (lit[i]) column(c, x, Y[i] - 2, 34, 74, lit[i], (W / 2 - x) * 0.5); }); ground(c, W, H, pts, { rim: mood === "gold" ? "#FFB84A" : CY });
-  X.forEach((x, i) => pad(c, x, Y[i], { w: pw, s: 0.62, on: lit[i] ? 1 : 0.35, col: lit[i] ? GD : GN, beam: lit[i] ? 1 : 0 })); return { X, Y };
+  const X = (on ? [0.09, 0.26, 0.6, 0.77, 0.92] : [0.1, 0.3, 0.5, 0.7, 0.9]).map((k) => k * W), Y = [0.8, 0.72, 0.84, 0.7, 0.79].map((k) => k * H), pw = W * 0.15;
+  const pts = [[-6, Y[0] + 12]]; X.forEach((x, i) => { pts.push([x - pw / 2 - 4, Y[i] + 7], [x + pw / 2 + 4, Y[i] + 7]); if (on && i === 1) pts.push([W * 0.355, H * 0.8], [W * 0.505, H * 0.8]); else if (i < 4) pts.push([(x + X[i + 1]) / 2, (Y[i] + Y[i + 1]) / 2 + (i % 2 ? 20 : -16)]); }); pts.push([W + 6, Y[4] - 6]);
+  X.forEach((x, i) => { // both beacons of a pad fire together; the newest pair is still climbing
+    if (!lit[i]) return; const up = lit[i] < 1, top = up ? lerp(Y[i], -20, lit[i]) : -20, lean = (W / 2 - x) * 0.42 * (up ? lit[i] : 1); column(c, x, Y[i] - 2, pw * 0.7, pw * 1.1, 0.34, lean, top);
+    for (const s of [-1, 1]) { const bx = x + s * (pw / 2 - 2); column(c, bx, Y[i] - 8, 11, 17, 1, lean, top); if (up) flare(c, bx + lean, top, 34, GD); }
+  }); ground(c, W, H, pts, { rim: mood === "gold" ? "#FFB84A" : mood === "red" ? "#FF5A6E" : CY, mood: mood === "red" ? "red" : null });
+  X.forEach((x, i) => pad(c, x, Y[i], { w: pw, s: 0.62, on: on ? on[i] : lit[i] ? 1 : 0.35, col: lit[i] ? GD : GN, beam: lit[i] ? 1 : 0 })); return { X, Y };
 }
 /** The broken lander: large pieces cut out of its own picture, with a thick torn edge. */
 const CUT = { dome: [[15, 0], [47, 0], [47, 19], [39, 22], [34, 18], [27, 23], [21, 19], [15, 21]], left: [[0, 17], [22, 17], [27, 22], [24, 27], [29, 31], [25, 36], [0, 36]], right: [[62, 17], [38, 17], [32, 21], [36, 27], [30, 32], [36, 36], [62, 36]], leg: [[0, 33], [17, 33], [20, 41], [13, 52], [0, 52]], noz: [[20, 32], [42, 32], [43, 45], [19, 45]] };
@@ -136,15 +139,15 @@ export const scenes = {
     const x = px + 9, y = l.y - 104; glow(c, x, l.y - 4, 90, "#FFB04A", 0.75, 0.35); lander(c, x, y, { rot: -0.1, thrust: 1.05 }); hud(c, W, H, { v: [0.42, 0.62, 0.42], done: 2, fuel: 0.52 }); controls(c, W, H, { press: true }); bloom(c, 9, 0.45);
   },
   // The fifth pad: down safely, and the beacons start to fire, one pad after the next.
-  win1(c, W, H) { const v = valley(c, W, H, [1, 1, 0.9, 0, 0]); lander(c, v.X[4] - 2, v.Y[4] - FEET * 0.8, { s: 0.8 }); hud(c, W, H, { v: [0, 0.5, 0.5], done: 5, fuel: 0.18 }); bloom(c, 10, 0.5); },
+  win1(c, W, H) { const v = valley(c, W, H, [1, 1, 0.52, 0, 0]); lander(c, v.X[4] - 2, v.Y[4] - FEET * 0.8, { s: 0.8 }); hud(c, W, H, { v: [0, 0.5, 0.5], done: 5, fuel: 0.18 }); bloom(c, 10, 0.5); },
   // All five standing: the lander goes up through the light.
   win2(c, W, H) {
-    valley(c, W, H, [1, 1, 1, 1, 1], "gold"); const x = W / 2, y = H * 0.25; glow(c, x, y, 230, "#FFC23A", 0.6);
+    valley(c, W, H, [1, 1, 1, 1, 1], "gold"); const x = W / 2, y = H * 0.2; glow(c, x, y, 230, "#FFC23A", 0.6);
     c.save(); c.globalCompositeOperation = "lighter"; for (let yy = y + 20; yy < H * 0.84; yy += 2) { const t = (yy - y) / (H * 0.84 - y), w = 14 + 30 * t, a = 0.7 * (1 - t) ** 0.8, g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "rgba(255,130,30,0)"); g.addColorStop(0.3, `rgba(255,170,50,${a * 0.5})`); g.addColorStop(0.5, `rgba(255,250,220,${a})`); g.addColorStop(0.7, `rgba(255,170,50,${a * 0.5})`); g.addColorStop(1, "rgba(255,130,30,0)"); c.fillStyle = g; c.fillRect(x - w, yy, w * 2, 2); } c.restore();
     for (const [k, r, a] of [[0.4, 58, 0.9], [0.54, 92, 0.6], [0.68, 128, 0.35]]) shock(c, x, H * k, r, "#FFE58A", 3, a, 0.3);
-    lander(c, x, y, { s: 1.5, thrust: 1.3 }); bloom(c, 10, 0.52);
+    lander(c, x, y, { s: 1.4, thrust: 1.3 }); const w = W * 0.84, b = H * (H > 700 ? 0.53 : 0.545); word(c, W, b, "COURSE", w); word(c, W, b + w * 0.25, "CLEAR", w * 0.86); bloom(c, 10, 0.46);
   },
-  win3(c, W, H) { valley(c, W, H, [0.85, 0.85, 0.85, 0.85, 0.85], "gold"); glow(c, W / 2, 0, 230, "#FFE58A", 0.85); bloom(c, 10, 0.48); banked(c, W, H, [], true, H * 0.4); },
+  win3(c, W, H) { valley(c, W, H, [1, 1, 1, 1, 1], "gold"); glow(c, W / 2, 0, 230, "#FFE58A", 0.85); const w = W * 0.8, b = H * (H > 700 ? 0.17 : 0.18); word(c, W, b, "COURSE", w); word(c, W, b + w * 0.25, "CLEAR", w * 0.86); bloom(c, 10, 0.44); banked(c, W, H, [], true, H * (H > 700 ? 0.46 : 0.51)); },
   // Crash: a foot catches the slope beside the pad.
   crash1(c, W, H) {
     const l = L(W, H); sky(c, W, H, l.hz); land(c, W, H, l.hz, { shift: 60 }); ground(c, W, H, near(W, H, l.y, l.px)); pad(c, l.px, l.y); const x = W * 0.79, y = l.y - 44; trail(c, x - 70, y - 190, x, y, 60, "#FF9A3C", 0.4); glow(c, x + 14, y + 26, 120, "#FF7A2A", 1); lander(c, x, y, { rot: 0.42, thrust: 0 }); glow(c, x + 14, y + 28, 46, "#FFFFFF", 1); shock(c, x + 14, y + 28, 46, "#FFC24A", 3.4, 0.95, 0.5); hud(c, W, H, { v: [0.96, 0.9, 0.82], done: 2, fuel: 0.4 }); controls(c, W, H, { a: 0.45 }); bloom(c, 10, 0.5);
@@ -161,10 +164,11 @@ export const scenes = {
   fuel1(c, W, H) {
     const l = L(W, H); sky(c, W, H, l.hz); land(c, W, H, l.hz, { shift: 60 }); ground(c, W, H, near(W, H, l.y, l.px)); pad(c, l.px, l.y); const x = W * 0.4, y = H * 0.36; for (const [dx, dy, r, a, w] of [[2, 46, 13, 1, 0.9], [-8, 74, 17, 0.9, 0.5], [6, 106, 22, 0.7, 0.2], [-10, 144, 27, 0.5, 0]]) smoke(c, x + dx, y + dy, r, a, w); lander(c, x, y, { rot: 0.12, thrust: 0.34 }); for (const [q, L, w] of [[1.2, 46, 9], [1.95, 40, 8], [1.5, 62, 7]]) trail(c, x + Math.cos(q) * L, y + 20 + Math.sin(q) * L, x - 1, y + 20, w, "#FFD24A", 1); hud(c, W, H, { v: [0.55, 0.58, 0.56], done: 3, fuel: 0 }); controls(c, W, H, { press: true }); bloom(c, 9, 0.45);
   },
+  // The lander drops out of the sky, and the pads it will never reach go dark one after the next.
   fuel2(c, W, H) {
-    const l = L(W, H); sky(c, W, H, l.hz, { mood: "red" }); land(c, W, H, l.hz, { mood: "red", shift: 60 }); ground(c, W, H, near(W, H, l.y, l.px), { mood: "red", rim: "#FF7A9A" }); pad(c, l.px, l.y, { on: 0.5 }); const x = W * 0.3, y = l.y - 150; for (const [dx, dy, r, a] of [[14, -52, 17, 0.8], [26, -98, 23, 0.65], [34, -152, 29, 0.45], [38, -212, 34, 0.28]]) smoke(c, x + dx, y + dy, r, a); for (const dx of [-22, 0, 22]) trail(c, x + dx + 26, y - 150, x + dx, y - 18, 5, "#FF9AB0", 0.55); glow(c, x, y, 80, RD, 0.4); lander(c, x, y, { rot: -0.46, dead: true, s: 1.12 }); hud(c, W, H, { v: [0.94, 0.3, 0.14], done: 3, fuel: 0, dead: true }); controls(c, W, H, { a: 0.35 }); bloom(c, 9, 0.45);
+    valley(c, W, H, [0, 0, 0, 0, 0], "red", [0, 0, 0.55, 1, 1]); const x = W * 0.36, y = H * 0.46; for (const [dx, dy, r, a] of [[12, -48, 17, 0.8], [22, -92, 23, 0.65], [28, -146, 29, 0.45], [30, -204, 34, 0.28]]) smoke(c, x + dx, y + dy, r, a); for (const dx of [-24, 0, 24]) trail(c, x + dx + 18, y - 160, x + dx, y - 20, 5, "#FF9AB0", 0.6); glow(c, x, y, 90, RD, 0.45); lander(c, x, y, { rot: -0.36, dead: true, s: 1.12 }); hud(c, W, H, { v: [0.94, 0.3, 0.14], done: 3, fuel: 0, dead: true }); bloom(c, 9, 0.45);
   },
   fuel3(c, W, H) {
-    const l = L(W, H); sky(c, W, H, l.hz, { mood: "red" }); land(c, W, H, l.hz, { mood: "red", shift: 60 }); ground(c, W, H, near(W, H, l.y, l.px), { mood: "red", rim: "#FF5A6E" }); pad(c, l.px, l.y, { on: 0.12, col: RD }); const x = W * 0.17, y = l.y - 14; for (const [dx, dy, r, a] of [[8, -38, 17, 0.6], [16, -76, 23, 0.4]]) smoke(c, x + dx, y + dy, r, a); glow(c, x, y + 10, 90, RD, 0.55); lander(c, x, y, { rot: 0.42, dead: true, s: 1.12 }); glow(c, x + 26, y + 12, 18, RD, 1); edgeLight(c, W, H, RD, 0.25); bloom(c, 9, 0.45); banked(c, W, H, [], false, H * 0.4);
+    valley(c, W, H, [0, 0, 0, 0, 0], "red", [0, 0, 0, 0, 0]); const x = W * 0.43, y = H * 0.8 - 25; for (const [dx, dy, r, a] of [[8, -40, 17, 0.6], [16, -82, 23, 0.45], [22, -130, 28, 0.25]]) smoke(c, x + dx, y + dy, r, a); glow(c, x, y + 12, 100, RD, 0.6); lander(c, x, y, { rot: 0.16, dead: true, s: 1.08 }); glow(c, x + 24, y + 12, 16, RD, 1); edgeLight(c, W, H, RD, 0.25); word(c, W, H * 0.2, "STRANDED", W * 0.86, "red"); bloom(c, 9, 0.42); banked(c, W, H, [], false, H * 0.38);
   },
 };
