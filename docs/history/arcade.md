@@ -1451,3 +1451,13 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## The Strategy gameplay build (22 Dec 2026, branch `claude/arcade-strategy-gameplay`)
+
+The agreed gameplay changes for "Arcade · Strategy" (`docs/gameplay/README.md`). Gameplay only: anything new is drawn
+plainly, for the later look build. Each game deals proved seeds or courses built by its own `scripts/*-deal.ts` on
+`scripts/strategy-deal-lib.ts`, and rounds its score once with `stdRoundOnce` (`src/lib/arcade/arcadeStandard.ts`).
+
+- **Gemstone `matchupRev` 16** (Stage 1: planned refills; pin `matchupPreRefill`): a 7 × 8 board with the next gems shown
+  above it, chests, two-hit ice, stones at Hard and Expert, specials only from the swap's own shape. Goals 65, treasure 65,
+  gems 40, refills 30. Overcharge removed. `docs/arcade-standard/matchup.md`, gemstone-queue-check.

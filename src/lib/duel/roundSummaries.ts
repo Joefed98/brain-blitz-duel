@@ -1156,7 +1156,8 @@ const matchupSummary: SummaryBuilder = (result) => {
   const bestLine = Number(result.extra?.["bestLine"] ?? 0);
   const reshuffles = Number(result.extra?.["reshuffles"] ?? 0);
   return {
-    summary: `${raw.toLocaleString("en-GB")} pts → ${result.score}, ${swaps} swaps, best line ${bestLine || "-"}`,
+    // matchupRev 16 scores gems cleared (its raw is their count); earlier stamps' raw is match points.
+    summary: `${raw.toLocaleString("en-GB")} ${Number(result.extra?.["matchupRev"] ?? 0) >= 16 ? "gems" : "pts"} → ${result.score}, ${swaps} swaps, best line ${bestLine || "-"}`,
     detail: [
       `${swaps} scoring swap${swaps === 1 ? "" : "s"}`,
       ...(reshuffles > 0 ? [`${reshuffles} reshuffled`] : []),

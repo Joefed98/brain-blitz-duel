@@ -34,12 +34,18 @@ import {
   matchupGoalsOf,
   matchupOcGems,
   matchupSixParts,
+  matchupV16Parts,
+  matchupV16RulesOf,
   MATCHUP_V12_BIG_MAX,
   MATCHUP_V12_CORE_MAX,
   MATCHUP_V12_GOALS_MAX,
   MATCHUP_V12_ICE_MAX,
   MATCHUP_V12_TREASURES,
   MATCHUP_V12_TREASURE_MAX,
+  MATCHUP_V16_CORE_MAX,
+  MATCHUP_V16_GOALS_MAX,
+  MATCHUP_V16_REFILL_MAX,
+  MATCHUP_V16_TREASURE_MAX,
   type MatchupState,
 } from "./matchup";
 import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
@@ -133,7 +139,29 @@ const MATCHUP_V12_SPEC: StdSpec = {
   ],
 };
 
+/** matchupRev 16 (planned refills, Stage 1). */
+const MATCHUP_V16_SPEC: StdSpec = {
+  field: "matchupRev",
+  rev: 16,
+  parts: [
+    { key: "core", label: "Gems cleared", max: MATCHUP_V16_CORE_MAX },
+    { key: "treasure", label: "Treasure", max: MATCHUP_V16_TREASURE_MAX },
+    { key: "goals", label: "Colour goals", max: MATCHUP_V16_GOALS_MAX },
+    { key: "refills", label: "Refills", max: MATCHUP_V16_REFILL_MAX },
+  ],
+};
+
 function matchupParts(s: MatchupState): StdPart[] | null {
+  if (s.queue16) {
+    const p = matchupV16Parts(s);
+    const { full } = matchupV16RulesOf(s);
+    return [
+      stdPart(MATCHUP_V16_SPEC, "core", p.core, of(s.gemsCleared ?? 0, full.gems, "gems")),
+      stdPart(MATCHUP_V16_SPEC, "treasure", p.treasure, `${of(s.treasures ?? 0, full.treasure, "chests")} brought down`),
+      stdPart(MATCHUP_V16_SPEC, "goals", p.goals, of(matchupGoalsMet(s), full.goals, "colours done")),
+      stdPart(MATCHUP_V16_SPEC, "refills", p.refills ?? 0, `${of(s.refills ?? 0, full.refills, "preview gems")} matched as they fell`),
+    ];
+  }
   if (!s.six) return null;
   const p = matchupSixParts(s);
   const gems = s.gemsCleared ?? 0;

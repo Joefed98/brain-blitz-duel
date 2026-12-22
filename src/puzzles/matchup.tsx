@@ -20,6 +20,7 @@ import {
   MATCHUP_REV_SIX,
   MATCHUP_REV_D6,
   MATCHUP_REV_OVERCHARGE,
+  MATCHUP_REV_REFILL,
   MATCHUP_REV_ICE2,
   matchupAnimationDuration,
   matchupBusy,
@@ -104,7 +105,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const MATCHUP_ROWS = matchupRowsFor(data?.matchupRev);
   /** matchupRev 12: its board is drawn zoomed (matchup.renderer SIX_ZOOM, display only). */
   // matchupRev 14 (D6) keeps matchupRev 12 and 13's six-goal board.
-  const six = data?.matchupRev === MATCHUP_REV_SIX || data?.matchupRev === MATCHUP_REV_ICE2 || data?.matchupRev === MATCHUP_REV_D6 || data?.matchupRev === MATCHUP_REV_OVERCHARGE;
+  const six = data?.matchupRev === MATCHUP_REV_SIX || data?.matchupRev === MATCHUP_REV_ICE2 || data?.matchupRev === MATCHUP_REV_D6 || data?.matchupRev === MATCHUP_REV_OVERCHARGE || data?.matchupRev === MATCHUP_REV_REFILL;
   const MATCHUP_WORLD_H = matchupWorldHFor(data?.matchupRev);
   /** matchupRev 2–4: keep swapping while gems clear and fall; each resolution step animates on its own. */
   const constantPlay = matchupConstantPlay(matchupGame.init(seed));
@@ -501,7 +502,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           rect={cursor.cell ? (() => {
             const {row,col}=cursor.cell;
             if (six && wrap.current) {
-              const size=wrap.current.getBoundingClientRect(),g=gemLayout(size);
+              const size=wrap.current.getBoundingClientRect(),g=gemLayout(size,MATCHUP_ROWS);
               const sx=MATCHUP_WORLD_W/size.width,sy=MATCHUP_WORLD_H/size.height;
               return { x:(g.x+col*g.w)*sx,y:(g.y+row*g.h)*sy,w:g.w*sx,h:g.h*sy };
             }
@@ -528,13 +529,17 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         ))}
       </svg>
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
-        {result.raw.toLocaleString("en-GB")} match points
+        {result.state.queue16 ? `${(result.state.gemsCleared ?? 0).toLocaleString("en-GB")} gems cleared` : `${result.raw.toLocaleString("en-GB")} match points`}
       </p>
       <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
         {result.swaps} swap{result.swaps === 1 ? "" : "s"} · best line {result.bestLine || "-"}
         {result.reshuffles > 0 ? ` · ${result.reshuffles} reshuffled` : ""}
       </p>
-      {result.state.std ? (
+      {result.state.queue16 ? (
+        <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
+          {matchupGoalsMet(result.state)} goals +{matchupStdParts(result.state).goals} · {result.state.treasures ?? 0} chests +{matchupStdParts(result.state).treasure} · {(result.state.gemsCleared ?? 0).toLocaleString("en-GB")} gems +{matchupStdParts(result.state).core} · {result.state.refills ?? 0} refills +{matchupStdParts(result.state).refills ?? 0}
+        </p>
+      ) : result.state.std ? (
         // matchupRev 11: the parts, each with its points (they add up to the score).
         <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
           {(result.state.gemsCleared ?? 0).toLocaleString("en-GB")} gems +{matchupStdParts(result.state).core} · {result.state.treasures ?? 0} treasure +{matchupStdParts(result.state).treasure} · {matchupGoalsMet(result.state)} goals +{matchupStdParts(result.state).goals} · {result.state.iceBroken ?? 0} ice +{matchupStdParts(result.state).ice} · {result.state.bigLines ?? 0} big lines +{matchupStdParts(result.state).big}

@@ -14,7 +14,7 @@ import { BT_V9_BAND_CURVE, BT_REV_OC, BT_REV_STRICT } from "./ballTrack";
 import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
 import { FLIP_REV_STRICT, FLIP_V13_BAND_CURVE } from "./flip";
 import { INK_REV_RIBBON, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
-import { MATCHUP_REV_OVERCHARGE, MATCHUP_REV_STRICT, MATCHUP_V14_BAND_CURVE } from "./matchup";
+import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
 import { BUB_REV_LAGOON, BUB_REV_STRICT, BUB_V12_BAND_CURVE, BUB_V15_STD_SPEC } from "./bubble";
 import { WAV_REV_STRICT, WAV_REV_RETRO, WAV_V18_BAND_CURVE } from "./wavefront";
 import { CROSS_REV_FAST, CROSS_REV_STRICT, CROSS_V16_BAND_CURVE } from "./cross";
@@ -131,7 +131,8 @@ export const LIVE_BANDS = {
   // matchupRev 13 (two-hit ice and levels): Normal's core line, matchupRev 12's (the help states Normal's figures).
   // matchupRev 14 (D6, 23 Nov 2026): Normal's parts full within the realistic elite's reach; its core line.
   // matchupRev 15 (Overcharge, 29 Nov 2026): matchupRev 14's play and lines, with one seeded 8 s window where gems count twice.
-  matchup: { field: "matchupRev", rev: MATCHUP_REV_OVERCHARGE, curve: MATCHUP_V14_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
+  // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026): Normal's gems line (0 → 40); goals, chests and refills on top.
+  matchup: { field: "matchupRev", rev: MATCHUP_REV_REFILL, curve: MATCHUP_V16_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
   // bubbleRev 11 (the arcade scoring standard): the core's straight line; the spec lists every part.
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play and lines, one seeded 8 s window of double bubbles.
   bubble: { field: "bubbleRev", rev: BUB_REV_LAGOON, curve: BUB_V12_BAND_CURVE, strictRev: BUB_REV_STRICT, std: BUB_V15_STD_SPEC },

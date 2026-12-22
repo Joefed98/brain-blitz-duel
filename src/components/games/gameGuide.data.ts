@@ -53,7 +53,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   skyline: {"goal":"Stack blocks as high as you can.","how":["Tap to drop the sliding block on the tower.","Perfect drops in a row build a streak.","3 lives: a miss costs one; the run goes on."]},
   bintoss: {"goal":"Bank trick shots into the bucket.","how":["Drag back from the ball and let go to throw.","Bank off items for points: fan 15, pad 10.","Tap Call to call a bank; sink it for a bonus."]},
   bullseye: {"goal":"Shoot arrows into the gold X.","how":["Pull down to draw; lift to shoot.","Hold still at full draw to steady.","Aim off for the wind on the flags."]},
-  matchup: {"goal":"Match gems to meet each goal.","how":["Swap neighbours; collect the goal’s colours.","Match on frozen gems to break the ice.","Bring chests down: clear below, or swap."]},
+  matchup: {"goal":"Match gems to meet each goal.","how":["Swap neighbours to make a line of three.","Look above the board: those gems fall in next.","Bring chests down: clear below, or swap."]},
   snake: {"goal":"Eat the stars; don’t crash.","how":["Swipe to turn. Off one edge, on at the other.","Red shadow? A rock lands there in 2 s.","Gold stars, lanes, wormholes: bonus points."]},
   cross: {"goal":"Dock five times before time runs out.","how":["Swipe up to hop. Dodge the ships and land in a lit bay.","Ride freighters and debris. They carry you sideways. Swipe to step off.","Keep moving. Link clean crossings. Fast pays only if you dock five times."]},
   dual: {"goal":"Keep both runners alive.","how":["Left thumb jumps the left runner.","Right thumb jumps the right runner. Tap again in the air to double jump.","Same course for everyone."]},

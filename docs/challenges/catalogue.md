@@ -781,9 +781,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Ice breaker | Break all ten frozen cells. | Classic | Max-out | line “Ice” = 10 of 10 |  | `matchup.ice-breaker` |
-| Goal getter | Meet all six colour goals. | Classic | Full set | line “Colour goals” = 36 of 36 |  | `matchup.goal-getter` |
-| Treasure hunter | Bring all six treasures down on Expert. | Expert | Full set | line “Treasure” = 36 of 36 |  | `matchup.treasure-hunter` |
+| Forward planner | Earn every refill point. | Classic | Max-out | line “Refills” = 30 of 30 |  | `matchup.forward-planner` |
+| Goal getter | Meet five colour goals. | Classic | Full set | line “Colour goals” = 65 of 65 |  | `matchup.goal-getter` |
+| Treasure hunter | Bring two treasure chests down on Expert. | Expert | Full set | line “Treasure” = 65 of 65 |  | `matchup.treasure-hunter` |
 
 #### Tilt (`tilt`)
 

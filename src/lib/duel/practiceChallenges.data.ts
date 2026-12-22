@@ -552,10 +552,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("inkbridge", "Lucky clover", "Collect both clovers.", "C", "fullset", false, all(full("Clovers", 10))),
   ch("inkbridge", "Ink saver", "Finish every level within ink par.", "C", "par", false, all(full("Ink par", 30))),
   ch("inkbridge", "Show-off", "Land all four trick shots.", "C", "fullset", true, all(full("Trick shots", 20))),
-  // Gemstone (matchup): gems 108 + treasure 36 + goals 36 + ice 10 + big lines 10.
-  ch("matchup", "Ice breaker", "Break all ten frozen cells.", "C", "maxout", false, all(full("Ice", 10))),
-  ch("matchup", "Goal getter", "Meet all six colour goals.", "C", "fullset", false, all(full("Colour goals", 36))),
-  ch("matchup", "Treasure hunter", "Bring all six treasures down on Expert.", "E", "fullset", false, all(full("Treasure", 36))),
+  // Gemstone (matchup): goals 65 + treasure 65 + gems 40 + refills 30 (matchupRev 16, 22 Dec 2026).
+  ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 30))),
+  ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 65))),
+  ch("matchup", "Treasure hunter", "Bring two treasure chests down on Expert.", "E", "fullset", false, all(full("Treasure", 65))),
   // Tilt (tilt): mazes 140 + par times 24 + clean run 12 + speed 24 (tiltRev 13: three mazes, 55 s).
   ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Clean run", 12))),
   ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par", 24))),

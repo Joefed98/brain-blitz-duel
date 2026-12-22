@@ -29,7 +29,7 @@ import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAK
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
 import { strategySeed, visualDeals } from "./strategyDeals.server";
 import { BUB_REV_LAGOON, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD } from "@/lib/arcade/bubble";
-import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
@@ -37,6 +37,7 @@ import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, isTiltLevel } from "@/lib/arcade/tilt";
 import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
+import { MATCHUP_DEAL_V16 } from "./matchupDealV16.server";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
 import { TILT_DEAL_V13 } from "./tiltDealV13.server";
 import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
@@ -359,6 +360,11 @@ export function pinBullseyePreComeback(on: boolean): boolean {
   return setDealPin("bullseyePreComeback", on);
 }
 
+/** One of a level's proved seeds, picked by the room's own seed. */
+function bankedSeed(bank: readonly number[], roomSeed: number): number {
+  return bank[(roomSeed >>> 0) % bank.length]!;
+}
+
 export function generateMatchup(level?: Level): MatchupPuzzleData {
   // matchupRev 10 (27 Oct 2026, phone-test notes): matchupRev 9's taller board with goals, ice and treasure, over 90 s,
   // with swaps into and out of ice that make a line, and the ice laid once. matchupRev 11 (the arcade scoring standard,
@@ -375,7 +381,11 @@ export function generateMatchup(level?: Level): MatchupPuzzleData {
   // matchupRev 15 (Overcharge, 29 Nov 2026; docs/arcade-standard/matchup.md "matchupRev 15"): matchupRev 14's play and
   // deals exactly, plus one seeded 8 s window of double gems (matchupPreOvercharge: matchupRev 14 as before).
   if (before) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_ICE2 };
-  return { type: "matchup", seed: arcadeSeed(), matchupRev: dealPinned("matchupPreOvercharge") ? MATCHUP_REV_D6 : MATCHUP_REV_OVERCHARGE };
+  if (dealPinned("matchupPreOvercharge")) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_D6 };
+  if (dealPinned("matchupPreRefill")) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_OVERCHARGE };
+  // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026; docs/gameplay/games/matchup.md): every level deals from its own
+  // proved seeds (scripts/gemstone-queue-deal.ts).
+  return { type: "matchup", seed: bankedSeed(MATCHUP_DEAL_V16[isLevel ? level : "normal"], arcadeSeed()), matchupRev: MATCHUP_REV_REFILL };
 }
 
 /** Checks written for Gemstone matchupRev 12: deal it as rooms did before two-hit ice (returns the previous setting). */

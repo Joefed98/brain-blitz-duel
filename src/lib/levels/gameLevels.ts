@@ -887,13 +887,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { colours: 5, balls: 42, dropTicks: 72, moves: 6, golds: 6, boosts: 2, homeFull: 37, goldFull: 4, comboFull: 20, boostFull: 37 }, oneSolution: BALLTRACK_OPEN },
     },
   },
-  // Gemstone (D6, 23 Nov 2026): matchupRev 14's levels, a copy of MATCHUP_V14_LEVELS (d6-strategy-levels-check proves the two the
+  // Gemstone: matchupRev 16's levels (22 Dec 2026), a copy of MATCHUP_V16_LEVELS (d6-strategy-levels-check proves the two the
   // same). The lever is the colours on the board: 5 / 6 (Normal) / 7 (the cyan heart) / 8 (a white pearl too).
   matchup: {
     levels: {
-      easy: { settings: { colours: 5, goals: [12, 18, 24, 30, 36], ice: 5, hintS: 3 } },
-      hard: { settings: { colours: 7, goals: [30, 40, 50, 60, 70, 80, 90], ice: 18, hintS: 0 } },
-      expert: { settings: { colours: 8, goals: [30, 38, 46, 54, 62, 70, 80, 90], ice: 18, hintS: 0 } },
+      easy: { settings: { colours: 5, goals: [12, 18, 24, 30, 36], ice: 5, hintS: 3, preview: 3, stones: 0 } },
+      hard: { settings: { colours: 7, goals: [18, 21, 24, 27, 30, 33, 36], ice: 18, hintS: 0, preview: 2, stones: 3 } },
+      expert: { settings: { colours: 8, goals: [16, 18, 20, 22, 24, 26, 28, 30], ice: 18, hintS: 0, preview: 2, stones: 5 } },
     },
   },
   // Tilt (D6, 23 Nov 2026): tiltRev 13's levels, a mirror of TILT_LEVELS_V13 in src/lib/arcade/tilt.ts, which the sim

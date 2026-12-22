@@ -168,6 +168,8 @@ export const DEAL_PINS = {
   breakerPreOvercharge: { texts: false },
   /** arcade.server.ts: Gemstone matchupRev 14 at every level, before matchupRev 15's Overcharge (lane C, 29 Nov 2026). */
   matchupPreOvercharge: { texts: false },
+  /** arcade.server.ts: Gemstone matchupRev 15 (any seed) at every level, before matchupRev 16's planned refills (22 Dec 2026). */
+  matchupPreRefill: { texts: false },
   /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
   skylinePreOvercharge: { texts: false },
   /** sports.server.ts: Ringer alleyRollRev 2 (any seed, Normal only), before the comeback's alleyRollRev 3 (18 Dec 2026). */

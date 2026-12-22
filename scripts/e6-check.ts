@@ -160,7 +160,7 @@ ok(dealt("bubble").bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, 
 // matchupRev 12 (gemstone-rev12-check).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): matchupRev 13 (two-hit ice
 // and levels) is the dealt stamp's successor; the help, demo gate and standard entry follow it.
-ok(dealt("matchup").matchupRev === MATCHUP_REV_D6 + 1 && MATCHUP_REV_ICE2 === MATCHUP_REV_SIX + 1, "Gemstone: rooms deal matchupRev 15 (a successor of matchupRev 9)"); // Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
+ok(dealt("matchup").matchupRev === MATCHUP_REV_D6 + 2 && MATCHUP_REV_ICE2 === MATCHUP_REV_SIX + 1, "Gemstone: rooms deal matchupRev 16 (a successor of matchupRev 9)"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md); // Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 {
   const bt = dealt("balltrack");
   // The arcade scoring standard (29 Oct 2026) deals btRev 8: btRev 7's play and bank, re-scored (arcade-standard-check).
@@ -172,7 +172,7 @@ for (const type of ["bubble", "matchup", "balltrack"]) ok(roundMaxFor(type) === 
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bubbleRev 13 plays bubbleRev 12 with one Overcharge window, so the rule names both.
   ok(/bubbleRev !== BUB_REV_FAST && demo\.puzzle\.bubbleRev !== BUB_REV_OC\) return null/.test(demo), "Coral Pop's demo stays stopped until recorded on bubbleRev 12 (the Strategy overhaul's stamp) or 13 (Overcharge)");
-  ok(/matchupRev !== MATCHUP_REV_D6\) return null/.test(demo), "Gemstone's demo stays stopped until recorded on matchupRev 14 (a successor of 9)"); // Changed with Joe's approval, 27 Nov 2026 (D6)
+  ok(/matchupRev !== MATCHUP_REV_REFILL\) return null/.test(demo), "Gemstone's demo stays stopped until recorded on matchupRev 16 (a successor of 9)"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16); // Changed with Joe's approval, 27 Nov 2026 (D6)
   // btRev 8 (the arcade scoring standard) keeps btRev 7's play: a demo recorded on either plays.
   ok(/!btIsV7Play\(demo\.puzzle\.btRev\)\) return null/.test(demo), "Ball Tracker's demo stays stopped until recorded on btRev 7 (or 8, the same play)");
 }

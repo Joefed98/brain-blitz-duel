@@ -143,8 +143,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
     bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
-    // and big lines, each part's maximum.
-    matchup: "Clear gems; bonuses for treasure, colour goals, ice and big lines. Up to {max}.",
+    // and big lines, each part's maximum. matchupRev 16 (22 Dec 2026): goals, chests, gems and refills.
+    matchup: "Clear gems; points for colour goals, treasure chests and planned refills. Up to {max}.",
     snake: "Eat stars; bonuses for gold stars, combos, lane rides and warps. Up to {max}.",
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.

@@ -188,7 +188,8 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // Two-hit ice and levels (the Strategy overhaul stage 3, 15 Nov 2026) moved it on to matchupRev 13; gemstone-levels-check
     // covers it. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul).
     // Changed with Joe's approval, 27 Nov 2026 (D6): matchupRev 14.
-    ["matchup", playRevOf("matchup", generateMatchup().matchupRev), MATCHUP_REV_PAR + 8],
+    // Changed 22 Dec 2026 (routine consequence of matchupRev 16): PAR + 8 → PAR + 10; gemstone-queue-check covers it.
+    ["matchup", playRevOf("matchup", generateMatchup().matchupRev), MATCHUP_REV_PAR + 10],
     // Taller worlds batch 3 (16 Oct 2026) then moved Grappler on to its taller cavern (swingRev 9); arcade-tuning-g3-check covers it.
     // Grappler's 200 expansion (26 Oct 2026) moved Grappler on to swingRev 13 (after swingRev 9's taller cavern); swing-x200-check covers it.
     // The assault course (27 Oct 2026) moved it on to swingRev 14 (swing-assault-check), the swinging course (29 Oct 2026)
@@ -298,7 +299,8 @@ if (want("matchup")) {
   // The live help shows the curve rooms deal today (Tuning F: 150 at 2,800; expansion E6: 150 at 3,200, e6-check;
   // matchupRev 10: 150 at 4,200, gemstone-rev10-check; matchupRev 11: gems cleared to 110, then fixed parts to 200,
   // gemstone-standard-check).
-  ok(hasScorePart(PUZZLE_INSTRUCTIONS.matchup.score, "Gems", 108) && PUZZLE_INSTRUCTIONS.matchup.how.some((h) => h.detail.includes("wait")), "the \"?\" help and intro say so");
+  // Changed 22 Dec 2026 (routine consequence of matchupRev 16): Gems 108 → 40.
+  ok(hasScorePart(PUZZLE_INSTRUCTIONS.matchup.score, "Gems", 40) && PUZZLE_INSTRUCTIONS.matchup.how.some((h) => h.detail.includes("wait")), "the \"?\" help and intro say so");
   // Find a valid swap on a fresh board, make it, then check the wait.
   const swaps: [number, number, number, number][] = [];
   for (let r = 0; r < MATCHUP_ROWS; r++)
