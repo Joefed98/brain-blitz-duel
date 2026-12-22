@@ -11,8 +11,8 @@
  *
  * The daily, challenges, legacy rooms (selection.ts `pickRoundOrder`) and scoring never read this.
  *
- * Pull! (`clayshoot`, Speed) is also in the Sports arcade group; Snap (Speed) is also in Cards & Board (22 Dec 2026,
- * docs/gameplay/games/snap.md).
+ * Pull! (`clayshoot`, Speed) is also in the Sports arcade group; Snap and True Colours (Speed) are also in Cards & Board
+ * (22 Dec 2026, docs/gameplay/games/).
  */
 import type { ArcadeGroup } from "./arcadeGroups";
 import { PUZZLE_REGISTRY, isRetired } from "./catalogue";
@@ -25,6 +25,7 @@ export type AlsoInPick = Exclude<PuzzleCategory, "arcade"> | ArcadeGroup;
 export const ALSO_IN: Readonly<Partial<Record<PuzzleType, AlsoInPick>>> = {
   clayshoot: "sports",
   snap: "cards",
+  truecolours: "cards",
 };
 
 /** The extra pick a game is listed in, or null. */

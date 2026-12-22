@@ -10,3 +10,8 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   wrong taps behind the bounce rule; full speed at 450 ms on average, held to the share of matches caught; mistakes by rule
   in the reveal; also listed in Cards & Board. snap-agreed-check (every level, 200 on every deal, snapRev 1 against
   `scripts/fixtures/snap-rev1-legacy.json`).
+- **True Colours `trueColoursRev 2`** (`TC_AGREED_*` in `src/lib/duel/trueColours.ts`): no streaks and no third-error end; a
+  wrong grab or a card that runs out loses that card, marks what it wanted for the 0.6 s lock and turns to the next; 18 of
+  20 right finish at 150, up to 1.5 a card for speed, 20 for accuracy less 4 a lost card; unfinished is right less wrong
+  against 18; wrong grabs and slow cards recorded apart; pattern cues on the colours; also listed in Cards & Board.
+  truecolours-agreed-check (200 on every deal, trueColoursRev 1 against `scripts/fixtures/truecolours-rev1-legacy.json`).

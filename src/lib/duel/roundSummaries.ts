@@ -2025,7 +2025,11 @@ const trueColoursSummary: SummaryBuilder = (result) => {
   const right = Number(x["right"] ?? 0);
   const strikes = Number(x["strikes"] ?? 0);
   const avg = Number(x["avgMs"]);
-  const slips = strikes === 0 ? "no slips" : `${strikes} ${strikes === 1 ? "slip" : "slips"}`;
+  // trueColoursRev 2 (no streak stored): both error types.
+  const wrong = Number(x["wrong"] ?? 0);
+  const late = Number(x["timeouts"] ?? 0);
+  const errors = [wrong ? `${wrong} wrong` : "", late ? `${late} too slow` : ""].filter(Boolean).join(", ");
+  const slips = strikes === 0 ? "no slips" : x["bestStreak"] === undefined ? errors : `${strikes} ${strikes === 1 ? "slip" : "slips"}`;
   return { summary: `${right} / 20 right, ${slips}${Number.isFinite(avg) ? `, average ${(avg / 1000).toFixed(2)} s` : ""}`, detail: [] };
 };
 
