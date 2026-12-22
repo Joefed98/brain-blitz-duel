@@ -253,12 +253,12 @@ export function typeTimeLimitMs(type: PuzzleType): number {
  * (review docs/design/game-reviews/); clock-display-check deals each game and fails if this map drifts.
  */
 export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
-  balance: 120_000,
   numline: 90_000,
   gravity: 120_000,
   spotdiff: 60_000,
   countup: 60_000,
-  bomb: 90_000,
+  // Matchmaker's play (pairPlay, 22 Dec 2026) deals Normal on a 96 s clock.
+  pairmatch: 96_000,
   // Eagle Eye's scanRev 5 (the Attention overhaul, 15 Nov 2026) deals every level on a 60 s clock.
   symscan: 60_000,
   // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026) deals every level on a 120 s clock.

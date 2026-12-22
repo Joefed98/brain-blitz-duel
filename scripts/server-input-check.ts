@@ -271,6 +271,7 @@ const BATCH_1: Spec[] = [
   /* batch 1: practice and intro demos */
   { file: "src/lib/duel/introDemo.functions.ts", name: "getIntroDemoFn", good: { type: "reaction" }, fields: { type: "text" } },
   { file: PR, name: "practiceGenerateFn", good: { type: "reaction", example: false }, fields: { type: "text", example: "bool", track: "text" } },
+  { file: PR, name: "practiceSameDealFn", good: { puzzle: PUZZLE, sealed: "x" }, fields: { puzzle: "object", sealed: "text" } },
   { file: PR, name: "practiceStartFn", good: { sealed: "x" }, fields: { sealed: "text" } },
   {
     file: PR,

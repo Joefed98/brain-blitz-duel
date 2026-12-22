@@ -2425,7 +2425,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "An anchor", detail: "holds ink stiff where it crosses." },
         { action: "Flexible ink:", detail: `ink is held at both ends of a line and wherever it crosses an anchor. Within ${INK_FLEX.rigid} px of a hold it is stiff and the coin rolls. Further away it gives, and springs the coin back harder; past ${INK_FLEX.full} px it springs all it can. Lines that run on from one another count as one long line.`, helpOnly: true },
         { action: "White dashes", detail: "under your ink show where it will bend, and how deep, before you release. No dashes, no bounce.", helpOnly: true },
-        { action: "The birds", detail: "stop the coin. Draw round them, or bounce over them; you can’t draw through one.", helpOnly: true },
+        { action: "The birds", detail: "stop the coin. Draw around them, or bounce over them; you can’t draw through one.", helpOnly: true },
         { action: "The pot moves", detail: "between levels, and on some it never stands still: time the release so the coin drops in.", helpOnly: true },
         { action: "Live levels:", detail: "draw one short line, RELEASE, then keep drawing as the coin falls. Faded ink turns solid when you lift your finger; you can’t draw near the coin.", helpOnly: true },
         { action: "Ink par:", detail: "the top of the screen shows the ink this level has taken and its par (“Ink 18 · par 54”). Pot the coin using no more ink than the par for the level’s full ink points; a little over still pays some, twice the par nothing. Undo and Reset give the ink back.", helpOnly: true },
@@ -2454,7 +2454,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: stdHelp(BURST_FUSION_STD),
     },
     orbit: {
-      goal: "Race everyone through the same planets. First to the sun wins.",
+      goal: "First to the sun wins the race.",
       how: [
         { action: "Circle to charge up,", detail: "then tap to launch." },
         { action: "More charge", detail: "flies faster and further." },

@@ -298,6 +298,7 @@ const finals = new Map<string, unknown>();
   const { orbitRev3ArtGame } = await import("../src/lib/arcade/orbit.renderer");
   const { drawCrossArt } = await import("../src/lib/arcade/cross.renderer");
   const { hoverArtGame } = await import("../src/lib/arcade/hover.renderer");
+  const { drawHoverRace } = await import("../src/lib/arcade/hoverRace.renderer");
   const rev = (p: Record<string, unknown>, k: string) => (typeof p[k] === "number" ? (p[k] as number) : undefined);
   const draws: Record<string, (ctx: CanvasRenderingContext2D, s: never, size: { width: number; height: number }) => void> = {
     flip: (c, s, z) => flipArtGameFor(rev(latest("flip").puzzle, "flipRev")).draw(c, s, z),
@@ -305,7 +306,8 @@ const finals = new Map<string, unknown>();
     ricochet: (c, s, z) => (moonArtGameFor(rev(latest("ricochet").puzzle, "ricoRev")) as { draw: (c: CanvasRenderingContext2D, s: never, z: unknown) => void }).draw(c, s, z),
     orbit: (c, s, z) => (orbitRev3ArtGame as unknown as { draw: (c: CanvasRenderingContext2D, s: never, z: unknown) => void }).draw(c, s, z),
     cross: (c, s, z) => drawCrossArt(c, s, z as never, true, true),
-    hover: (c, s, z) => hoverArtGame.draw!(c, s, z as never),
+    // hoverRev 16 (the flight race, 22 Dec 2026) has its own renderer.
+    hover: (c, s, z) => ((rev(latest("hover").puzzle, "hoverRev") ?? 0) >= 16 ? drawHoverRace(c, s, z as never) : hoverArtGame.draw!(c, s, z as never)),
   };
   const size = { width: 390, height: 730 };
   // (Grappler's captain and jungle, on the stamps since swingRev 20, are drawn once onto a canvas of their own.)

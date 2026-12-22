@@ -140,7 +140,8 @@ for (const set of readBreakerWitnesses()) {
 }
 ok(replayed >= 20 && withExtra > 0, `${replayed} witnesses replayed on both stamps, ${withExtra} of them with bricks in Overcharge`);
 
-const retro = JSON.parse(readFileSync("scripts/retro-demos.json", "utf8")) as { demos: { type: string; rev: number; score: number; run: string; puzzle: PuzzleData & { seed: number } }[] };
+// 22 Dec 2026: retro-demos.json holds today's demo; the one recorded before Overcharge is read from its frozen copy.
+const retro = JSON.parse(readFileSync("scripts/fixtures/breaker-demo-before-dec22.json", "utf8")) as { demos: { type: string; rev: number; score: number; run: string; puzzle: PuzzleData & { seed: number } }[] };
 const demo = retro.demos.find((d) => d.type === "breaker")!;
 {
   const events = new Map(decodeBreakerRun(demo.run).events.map((e) => [e.t, e]));

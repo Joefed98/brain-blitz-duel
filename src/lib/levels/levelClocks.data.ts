@@ -5,9 +5,8 @@
  * is out of date. Never edited by hand.
  */
 export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  balance: { easy: 90000, normal: 90000 },
+  balance: { hard: 120000, expert: 120000 },
   balltrack: { easy: 60000, normal: 60000, hard: 60000, expert: 60000 },
-  bomb: { normal: 75000 },
   bullseye: { easy: 63000, normal: 63000, hard: 63000, expert: 63000 },
   fivehands: { easy: 123000, hard: 78000, expert: 63000 },
   flood: { expert: 75000 },
@@ -16,7 +15,7 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   nightshift: { easy: 123000, hard: 103000, expert: 93000 },
   nonogram: { easy: 90000, expert: 100000 },
   numline: { expert: 75000 },
-  pairmatch: { easy: 94000, normal: 96000, hard: 98000, expert: 100000 },
+  pairmatch: { easy: 94000, hard: 98000, expert: 100000 },
   queens: { easy: 60000, hard: 120000, expert: 120000 },
   roundtrip: { easy: 60000, hard: 90000, expert: 90000 },
   rummy: { easy: 123000, hard: 78000, expert: 63000 },

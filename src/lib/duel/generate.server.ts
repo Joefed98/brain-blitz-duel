@@ -355,8 +355,7 @@ function dealLive(type: PuzzleType, requested: GenerateContext): PuzzleData {
   // Levels (phase 2 step 4): the level the game is played at; Normal deals exactly as before levels (no field).
   const level = resolveLevel(type, requested.level);
   const context: GenerateContext = level === NORMAL ? withoutLevel(requested) : { ...requested, level };
-  // The Attention gameplay build (22 Dec 2026, attentionPlay/): the seven Attention games' agreed rules, at every level.
-  return stampLevel(dealAttentionPlay(dealAtLevel(type, context), level), level);
+  return stampLevel(dealAtLevel(type, context), level);
 }
 
 function withoutLevel(context: GenerateContext): GenerateContext {
@@ -367,6 +366,11 @@ function withoutLevel(context: GenerateContext): GenerateContext {
 }
 
 function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
+  // The Attention gameplay build (22 Dec 2026, attentionPlay/): the seven Attention games' agreed rules, at every level.
+  return dealAttentionPlay(dealGameAtLevel(type, context), resolveLevel(type, context.level));
+}
+
+function dealGameAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
   // The Number games' agreed gameplay (22 Dec 2026, numberGameplay.server.ts): dealt whole on their new stamps; with any
   // era pinned they deal as before.
   const number = dealNumberGameplay(type, context.level, () => gameSeed(type, context));
