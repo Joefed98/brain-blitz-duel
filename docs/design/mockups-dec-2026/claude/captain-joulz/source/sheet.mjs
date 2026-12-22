@@ -16,7 +16,7 @@ const PAL = [["Armour", ["#14244F", "#304F98", "#769CE8"]], ["Suit", ["#0B1536",
 const GROUNDS = [["linear-gradient(#1B2A5C,#0C1433)", ["wall-landing", "crouch", "spring"]], ["linear-gradient(#5FAE57,#2E7446)", ["vine-swing", "flight", "tumble"]], ["linear-gradient(#202A4A,#11182F)", ["sneak", "loot-2", "loot-3"]], ["linear-gradient(#B9BED6,#8D93B4)", ["run", "sprint", "back"]]];
 const html = `<style>
 @font-face{font-family:A;src:url(data:font/woff2;base64,${b64(join(repo, "public/fonts/archivo-var-latin.woff2"))});font-weight:100 900;font-stretch:62% 125%}
-*{box-sizing:border-box;margin:0}body{width:1800px;padding:64px 60px 60px;background:radial-gradient(1500px 1100px at 50% 0,#33457F,#202C57 70%);color:#F3F6FF;font:600 22px A}
+*{box-sizing:border-box;margin:0}body{width:1800px;padding:64px 60px 60px;background:radial-gradient(1500px 1100px at 50% 0,#4A5F9E,#2C3B70 70%);color:#F3F6FF;font:600 22px A}
 h1{font:800 64px/1 A;letter-spacing:-.01em}h2{font:750 28px/1 A;margin:56px 0 18px}
 figure{display:flex;flex-direction:column;align-items:center}figure>div{flex:1;display:flex;align-items:flex-end;justify-content:center}figcaption{margin-top:14px;color:#C6D0F0}
 .turn{display:grid;grid-template-columns:repeat(5,1fr);margin-top:36px;align-items:end}.poses{display:grid;grid-template-columns:repeat(5,1fr);row-gap:40px}
