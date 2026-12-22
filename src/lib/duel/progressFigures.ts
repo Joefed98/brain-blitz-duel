@@ -16,6 +16,7 @@
  * Every function is shared (phone and server): the decoders and replays it uses are the graders'.
  */
 import { usesStandard } from "./standard/stamps";
+import { decodeFloodFronts, floodFrontsPlayed, usesFloodAgreed } from "./agreed/flood";
 import { looplineNumbersMet, usesLooplineAgreed } from "./agreed/loopline";
 import { vialRulesOf } from "./agreed/potions";
 import { replayVials } from "./agreed/vials";
@@ -137,6 +138,12 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
       if (!rules) return null;
       const { sorted } = replayVials(puzzle.tubes, rules, decodeTubeLog(answer, puzzle.tubes.length), puzzle.pourLimit ?? null);
       return { text: `${sorted}/${new Set(puzzle.tubes.flat()).size} flasks corked`, cost: null };
+    }
+    case "flood": {
+      // Colour Flood floodRev 4 (docs/gameplay/games/flood.md): others see the share covered.
+      if (!usesFloodAgreed(puzzle)) return null;
+      const r = floodFrontsPlayed(puzzle, decodeFloodFronts(answer));
+      return { text: `${r.held}/${r.playable} squares covered`, cost: null };
     }
     case "fillomino":
       // Regions fillominoRev 4 (docs/gameplay/games/fillomino.md): others see finished regions only.

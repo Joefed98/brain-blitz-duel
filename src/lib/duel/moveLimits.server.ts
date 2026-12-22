@@ -9,6 +9,7 @@
  * Where the minimum is private (Polypotions, Topsy-Turvy, Brimful), the shown
  * limit is rounded up to a multiple of 5 so it never gives the minimum away.
  */
+import { usesFloodAgreed } from "./agreed/flood";
 import { usesPotionsAgreed } from "./agreed/potions";
 import { dealtTopupRev } from "./depthTopup";
 import { COUNT_TOPUP_REV } from "./depth/tally";
@@ -55,6 +56,8 @@ export function stampMoveLimits(puzzle: PuzzleData): PuzzleData {
 function stampLimitsOnly(puzzle: PuzzleData): PuzzleData {
   switch (puzzle.type) {
     case "flood":
+      // floodRev 4 (agreed/flood.ts) is dealt whole.
+      if (usesFloodAgreed(puzzle)) return puzzle;
       // floodRev 2 (14 Oct 2026): par + 2 taps, stored on the puzzle. floodRev 3 (19 Oct 2026): the same
       // limit on a board from the cycle-proof bank (generateFlood, FLOOD_BANK_V3).
       return {

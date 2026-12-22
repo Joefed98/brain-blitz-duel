@@ -44,6 +44,10 @@ import { dealAt, tune } from "./level-tune"; // Changed with Joe's approval, 22 
 import { personRun } from "./pattern-logic-human"; // Changed with Joe's approval, 22 Nov 2026
 import { readFileSync } from "node:fs";
 import { splitPuzzle } from "../src/lib/duel/secrets";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("fencesPreAgreed", true); // Loopline fencesRev 2 (22 Dec 2026) is loopline-agreed-check's
+setDealPin("fillominoPreAgreed", true); // Regions fillominoRev 4 (22 Dec 2026) is regions-agreed-check's
 
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const BOARDS = FULL ? 10 : 3;

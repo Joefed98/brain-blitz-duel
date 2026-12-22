@@ -14,6 +14,7 @@ export const AGREED_PINS = {
   fillomino: "fillominoPreAgreed",
   fences: "fencesPreAgreed",
   tubes: "tubesPreAgreed",
+  flood: "floodPreAgreed",
   balltrack: "balltrackPreAgreed",
 } as const satisfies Record<string, DealPin>;
 
@@ -38,9 +39,12 @@ const OLDER_ERAS: readonly DealPin[] = [
   "preRegionsGiven",
 ];
 
+/** Eras that change one game's boards only. */
+const OLDER_OF: Partial<Record<AgreedType, readonly DealPin[]>> = { flood: ["floodPreWide", "preLogicDeadline"] };
+
 export const isAgreedType = (type: string): type is AgreedType => Object.hasOwn(AGREED_PINS, type);
 
 /** True when this game deals its agreed rules now (nothing older pinned). */
 export function dealsAgreed(type: AgreedType): boolean {
-  return !dealPinned(AGREED_PINS[type]) && pinnedPuzzleScoreRev() === null && !OLDER_ERAS.some((p) => dealPinned(p));
+  return !dealPinned(AGREED_PINS[type]) && pinnedPuzzleScoreRev() === null && ![...OLDER_ERAS, ...(OLDER_OF[type] ?? [])].some((p) => dealPinned(p));
 }

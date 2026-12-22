@@ -20,6 +20,7 @@ import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
 import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
+import { FLOOD_AGREED } from "@/lib/duel/agreed/flood";
 import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
 import { POTIONS_AGREED } from "@/lib/duel/agreed/potions";
 import { REGIONS_AGREED, REGIONS_NUMBERS_FROM } from "@/lib/duel/agreed/regions";
@@ -134,7 +135,7 @@ export const NORMAL_NUMBERS = {
   tubes: { flasks: 10, capacity: 5, colours: 8 },
   safe: { dials: SAFE_DIALS, tries: SAFE_TRIES },
   nonogram: { cols: 8, rows: 8 },
-  flood: { cols: FLOOD_SIZE, rows: FLOOD_SIZE, colours: 5 },
+  flood: { cols: FLOOD_SIZE, get rows() { return dealsAgreed("flood") ? FLOOD_AGREED.levels.normal.rows : FLOOD_SIZE; }, colours: 5 },
   minesweeper: { cols: 10, rows: 16, mines: 16 },
   tents: { rows: 9, trees: 12 },
   shikaku: { rows: 11, rects: 17 },
@@ -254,6 +255,10 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Colour Flood: the board and its blocked squares. */
   flood: (level) => {
+    if (dealsAgreed("flood")) {
+      const a = FLOOD_AGREED.levels[level];
+      return board(FLOOD_AGREED.cols, a.rows, a.stones, "ink", `a ${FLOOD_AGREED.cols} by ${a.rows} board in ${a.colours} colours`);
+    }
     // The redesign's 10-wide boards (floodWide.ts): Normal, Hard and Expert from their own table; Easy as before.
     const s = floodWideDealt() && level !== "easy" ? FLOOD_WIDE_LEVELS[level as "normal" | "hard" | "expert"] : settingsOf("flood", level);
     const cols = s?.cols ?? N.flood.cols;

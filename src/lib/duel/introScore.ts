@@ -28,6 +28,7 @@ import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { QUEENS_AGREED_INTRO } from "./agreed/queens";
 import { BALLTRACK_AGREED_INTRO } from "./agreed/ballTrack";
+import { FLOOD_AGREED_INTRO } from "./agreed/flood";
 import { LOOPLINE_AGREED_INTRO } from "./agreed/loopline";
 import { POTIONS_AGREED_INTRO } from "./agreed/potions";
 import { REGIONS_AGREED_INTRO } from "./agreed/regions";
@@ -130,7 +131,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     bomb: logicStandardIntro("bomb"),
     gravity: parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,
     nonogram: logicStandardIntro("nonogram"),
-    flood: logicStandardIntro("flood"),
+    flood: dealsAgreed("flood") ? FLOOD_AGREED_INTRO : logicStandardIntro("flood"),
     tiles: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.tiles : PATTERN_STD_INTRO.tiles,
     rings: !dealPinned("ringsPreGears") ? ringsGearIntro() : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
     blockparty: blockPatternIntro(),

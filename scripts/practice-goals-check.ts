@@ -44,6 +44,7 @@
  *   bun scripts/practice-goals-check.ts
  */
 import { BALLTRACK_AGREED } from "../src/lib/duel/agreed/ballTrack";
+import { FLOOD_AGREED } from "../src/lib/duel/agreed/flood";
 import { POTIONS_AGREED } from "../src/lib/duel/agreed/potions";
 import { REGIONS_AGREED } from "../src/lib/duel/agreed/regions";
 import { TOWER_AGREED } from "../src/lib/duel/agreed/tower";
@@ -82,7 +83,6 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed wit
 import { STD_CRYPTOGRID, STD_SLIDER, STD_SWAPWORD } from "../src/lib/duel/standard/word";
 import { STANDARD_GAMES } from "../src/lib/duel/standard/games.server";
 import type { PuzzleType } from "../src/lib/duel/types";
-import { BTL_FULL_BY_MS, BTL_STD } from "../src/lib/duel/ballTrackLogic";
 import { GEAR_FULL_BY_MS, GEAR_STD } from "../src/lib/duel/ringsGear";
 
 const failures: string[] = [];
@@ -153,7 +153,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   tiles: { speed: PATTERN_STD.tiles.speed, fullByS: PATTERN_STD.tiles.fullByS, bonus: PATTERN_STD.tiles.par ?? -1 },
   lightsout: LOGIC_STANDARD.lightsout,
   sudoku: LOGIC_STANDARD.sudoku,
-  flood: LOGIC_STANDARD.flood,
+  flood: { speed: FLOOD_AGREED.speed, fullByS: FLOOD_AGREED.levels.normal.fullByS, bonus: FLOOD_AGREED.par }, // floodRev 4 (22 Dec 2026)
   tower: { speed: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal, bonus: TOWER_AGREED.moves }, // towerRev 3 (22 Dec 2026)
   safe: LOGIC_STANDARD.safe,
   codeword: { speed: STD_CRYPTOGRID.speed, fullByS: STD_CRYPTOGRID.fullByS, bonus: STD_CRYPTOGRID.clean },

@@ -94,9 +94,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| High tide | Flood the board in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 40 |  | `flood.par` |
-| Flash flood | Flood the board within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 10 (by 30 s) |  | `flood.speed` |
-| Flood warning | Flood a Hard board in par moves. | Hard | Par | finish, `parts.efficiency` ≥ 40 |  | `flood.flood-warning` |
+| High tide | Flood the board in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `flood.par` |
+| Flash flood | Flood the board within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `flood.speed` |
+| Flood warning | Flood a Hard board in par moves. | Hard | Par | finish, `parts.efficiency` ≥ 20 |  | `flood.flood-warning` |
 
 #### Tents and Trees (`tents`)
 

@@ -350,6 +350,8 @@ export const DEAL_PINS = {
   fencesPreAgreed: { texts: true },
   /** Polypotions tubesRev 3. */
   tubesPreAgreed: { texts: true },
+  /** Colour Flood floodRev 3. */
+  floodPreAgreed: { texts: true },
   /** Ball Tracker btRev 11. */
   balltrackPreAgreed: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;

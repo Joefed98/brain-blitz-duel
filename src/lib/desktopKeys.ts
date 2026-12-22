@@ -124,7 +124,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   shikaku: [["← → ↑ ↓", "cell"], ["Hold Space + arrows", "draw a rectangle"], ["Space", "remove one"]],
   lightup: [["← → ↑ ↓", "cell"], ["Space", "lamp, mark, clear"]],
   bomb: [["1–9", "wire"], ["A / B", "button"], ["Enter", "defuse"], ["R", "reset"]],
-  flood: [["1–5", "colour"]],
+  flood: [["1–6", "top-left colour"], ["Q–Y", "bottom-right colour"]],
   lightsout: [["Z", "undo"], ["R", "reset"]],
   safe: [["← →", "drum"], ["↑ ↓", "turn"], ["Enter", "try"]],
   sudoku: [["← → ↑ ↓", "cell"], ["1–6", "digit"], ["Backspace", "clear"], ["P", "pencil"]],

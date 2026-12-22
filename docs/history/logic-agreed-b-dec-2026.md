@@ -77,3 +77,15 @@ par, 0 at twice par). Changes are counted between Gos, so a planning Undo or Res
 spent. Unfinished, 130 × the best Go's gain over the untouched deal ÷ the marbles that left; no Go is 0. A miss puts the
 chosen start back at once and names the first wrong marble and cup, and the reveal steps through that marble's paddles.
 Check `balltrack-agreed-check` (every start of every deal).
+
+## Colour Flood (`floodRev` 4)
+
+Two fronts, from the top-left and bottom-right corners, each with its own row of colours. From Normal, neither may take the
+colour the other holds. Once they touch they join in the colour just chosen and one row is left; on Expert touching only
+opens the other front's colour, and picking it joins them. Easy has no lock. Par is the exact fewest moves on every board, both fronts searched together
+(`agreed/floodFrontsSolve.server.ts`); no best-known par was needed. Taking the most each time misses par
+(but for a rare lucky tie), no blind round
+of colours on either front comes within par + 2, and on Normal and Hard the lock always costs a move. 150 + speed 30 + par
+20 (0 at par + 6, the limit); unfinished, up to 120 for squares held × useful paints and 10 for how early. The page has no
+Undo, so there is none. Boards are offline (`scripts/flood-agreed-bank.ts`, 200 / 200 / 60 / 60). Check
+`flood-agreed-check`.

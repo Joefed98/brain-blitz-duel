@@ -117,6 +117,7 @@ import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
 import { queensAgreedInstructions } from "./agreed/queens";
 import { roundTripAgreedInstructions } from "./agreed/roundTrip";
 import { ballTrackAgreedInstructions } from "./agreed/ballTrack";
+import { floodAgreedInstructions } from "./agreed/flood";
 import { looplineAgreedInstructions } from "./agreed/loopline";
 import { potionsAgreedInstructions } from "./agreed/potions";
 import { regionsAgreedInstructions } from "./agreed/regions";
@@ -1115,7 +1116,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: STANDARD_ATTENTION_HELP.pairmatch(),
     },
-    flood: {
+    flood: dealsAgreed("flood") ? floodAgreedInstructions() : {
       goal: "Flood the whole board with one colour.",
       how: [
         { action: "Tap a colour", detail: "to repaint your region." },

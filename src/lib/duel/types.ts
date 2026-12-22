@@ -2229,6 +2229,10 @@ export interface FloodPuzzleData {
   moveSpare?: number;
   colours?: number;
   timeLimitMs?: number;
+  /** floodRev 4 (agreed/flood.ts): two fronts, whether the other front's colour is locked, and Expert's matching join. */
+  fronts?: { lock: boolean; match: boolean };
+  /** floodRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
   /** The redesign's 10-wide boards (floodWide.ts, 14 Dec 2026): 1 = a 10-wide board from the wide bank. Absent = today's. */
   floodWideRev?: number;
 }
