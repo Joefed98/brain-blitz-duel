@@ -1,17 +1,20 @@
-/** Tilt's proposed play screen: a rectangular walnut-and-brass table as wide as the phone, drawn by the repo's 3D engine. */
+/** Tilt's proposed play screen: a tall walnut-and-brass table, 11 cells by 17, drawn by the repo's 3D engine. The same mazes on every phone. */
 import {
   AmbientLight,
+  CircleGeometry,
   CylinderGeometry,
+  RingGeometry,
+  ShapeGeometry,
   DirectionalLight,
   ExtrudeGeometry,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Path,
   PlaneGeometry,
   PointLight,
   Shape,
-  SphereGeometry,
   Color,
   SpotLight,
 } from "three";
@@ -203,32 +206,33 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     walnut = await picture(walnutUrl, [2, 2]),
     walnut2 = await picture(walnutUrl, [1, 1]);
   const tall = h > 700,
-    port = frame === "portrait",
+    held = frame === "held",
     k = Number(frame.split("-")[1] ?? 0),
     win = frame.startsWith("win"),
     loss = frame.startsWith("loss"),
-    mid = frame === "mid" || port;
+    mid = frame === "mid" || held;
   const C = 11,
-    R = port ? 17 : 12,
-    M = mazeFor(C, R, port ? 0 : frame === "start" ? 1 : mid ? 0 : win ? 2 : 3);
+    R = 17,
+    M = mazeFor(C, R, win ? 1 : loss ? 2 : 0);
   const engine = host(deep),
     scene = engine.scene;
   const edge = 0.36,
     HW = C / 2 + edge + 0.03,
     HR = R / 2 + edge + 0.03;
-  const boardPx = (w * (2 * HR)) / (2 * HW),
-    padR = 60,
-    room = h - boardPx - padR * 2,
-    air = port ? (tall ? room * 0.3 : 6) : room * (tall ? 0.27 : 0.2);
-  const midY = air + boardPx / 2;
+  // The table takes the width less a small margin, or as much of the height as leaves the pad its room.
+  const gap = tall ? 16 : 6,
+    padR = tall ? 60 : 50,
+    cell = Math.min((w - 16) / (2 * HW), (h - 2 * padR - gap * 3) / (2 * HR + 0.1)),
+    boardPx = cell * 2 * HR,
+    midY = gap + (tall ? 10 : 6) + boardPx / 2;
   const cam = fitCamera({
     w,
     h,
-    lean: 12,
-    fov: 32,
+    lean: 9,
+    fov: 17,
     mid: [0, 0, 0],
     at: midY,
-    margin: 1,
+    margin: (w - cell * 2 * HW) / 2,
     corners: [
       [-HW, 0.66, HR],
       [HW, 0.66, HR],
@@ -265,7 +269,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   }
 
   // The bench the table stands on, low enough for the lowest corner of the leaning table.
-  const low = port ? -1.55 : -1.1;
+  const low = -1.55;
   const bench = new Mesh(
     new PlaneGeometry(60, 60),
     new MeshStandardMaterial({ map: walnut, color: "#B07A50", roughness: 0.55 }),
@@ -286,7 +290,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   const table = new Group();
   scene.add(table);
   const lean: [number, number] = mid
-    ? [0.085, 0.07]
+    ? [0.05, 0.05]
     : loss && k === 1
       ? [0.03, -0.04]
       : win && k === 1
@@ -376,7 +380,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   for (const i of M.ice) table.add(box(0.99, 0.03, 0.99, iceM, X(i), 0.012, Z(i)));
 
   // Walls: tall walnut with a light maple cap; the win runs light through them from the cups outward.
-  const front = win ? [0, 0, 9.5, 99][k]! : 0,
+  const front = win ? [0, 0, 5.5, 99][k]! : 0,
     WH = 0.6,
     WT = 0.13;
   const heart = [(X(M.cup[0]) + X(M.cup[1])) / 2, (Z(M.cup[0]) + Z(M.cup[1])) / 2] as const;
@@ -397,9 +401,76 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     table.add(a, box(along ? L : WT + 0.035, 0.055, along ? WT + 0.035 : L, cap, x, WH + 0.02, z));
     if (on > 0.3) lit.push([x, WH, z]);
   };
+  // One colour and one mark for each pair: a diamond for the plate and its gate, a keyhole for the key and its gate.
+  const badge = (hue: string, kind: "plate" | "lock", bright: number) => {
+    const map = painted(256, 256, (p) => {
+      p.fillStyle = "#0B1512";
+      p.fillRect(0, 0, 256, 256);
+      p.fillStyle = hue;
+      p.beginPath();
+      p.arc(128, 128, 118, 0, 7);
+      p.fill();
+      p.fillStyle = "#FFFFFF";
+      p.beginPath();
+      if (kind === "plate") {
+        p.moveTo(128, 40);
+        p.lineTo(216, 128);
+        p.lineTo(128, 216);
+        p.lineTo(40, 128);
+        p.closePath();
+      } else {
+        p.arc(128, 100, 42, 0, 7);
+        p.moveTo(112, 110);
+        p.lineTo(144, 110);
+        p.lineTo(164, 200);
+        p.lineTo(92, 200);
+        p.closePath();
+      }
+      p.fill();
+    });
+    return new MeshStandardMaterial({
+      map,
+      emissiveMap: map,
+      emissive: "#FFFFFF",
+      emissiveIntensity: bright,
+      roughness: 0.4,
+    });
+  };
+  const disc = (m: MeshStandardMaterial, r: number, x: number, y: number, z: number) => {
+    const d = new Mesh(new CircleGeometry(r, 48), m);
+    d.rotation.x = -Math.PI / 2;
+    d.position.set(x, y, z);
+    return d;
+  };
+  /** A coloured floor tile with a true round hole in it, so what lies in the hole keeps its depth. */
+  const tile = (hue: string, bright: number, r: number, i: number) => {
+    const q = new Shape();
+    q.moveTo(-0.5, -0.5);
+    q.lineTo(0.5, -0.5);
+    q.lineTo(0.5, 0.5);
+    q.lineTo(-0.5, 0.5);
+    q.closePath();
+    const round = new Path();
+    round.absarc(0, 0, r, 0, Math.PI * 2, true);
+    q.holes.push(round);
+    const m = new Mesh(
+      new ShapeGeometry(q, 48),
+      new MeshStandardMaterial({
+        color: hue,
+        emissive: hue,
+        emissiveIntensity: bright,
+        roughness: 0.45,
+      }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(X(i), 0.012, Z(i));
+    m.receiveShadow = true;
+    return m;
+  };
   const between = (a: number, b: number, e: [number, number]) =>
     (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a);
   const gates: { x: number; z: number; turn: number; hue: string; open: boolean }[] = [];
+  // Held: the plate keeps it open. Locked: the other marble is through, and it stays open for good.
   const isOpen = { plate: frame !== "start", lock: win || loss };
   for (let i = 0; i < C * R; i++) {
     if (i % C < C - 1) {
@@ -420,18 +491,51 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
         if (between(i, i + C, e)) gates.push({ x: X(i), z: Z(i) + 0.5, turn: 0, hue, open });
     }
   }
+  const gold = new MeshBasicMaterial({ color: loss ? "#D9A018" : "#FFC61E", toneMapped: false });
   for (const q of gates) {
-    const g = new Group();
+    const g = new Group(),
+      kind = q.hue === PLATE ? "plate" : "lock",
+      locked = q.open && !(held && kind === "plate");
     g.position.set(q.x, 0, q.z);
     g.rotation.y = q.turn;
     table.add(g);
-    g.add(prop(set, "gate-posts", { pair: tint(q.hue, q.open ? 1.5 : 0.25) }));
-    // Two doors: shut across the gap, or swung right back against the walls and held there.
+    // Shut, a stout bar crosses the gap. Open, the bar is gone and the way through is lit in the pair's colour.
+    const bar = new MeshStandardMaterial({
+      color: q.hue,
+      emissive: q.hue,
+      emissiveIntensity: q.open ? 0.75 : 0.35,
+      roughness: 0.4,
+    });
+    g.add(q.open ? box(0.86, 0.02, 0.9, bar, 0, 0.012, 0) : box(0.84, 0.16, 0.24, bar, 0, 0.6, 0));
+    g.add(
+      prop(set, "gate-posts", {
+        pair: locked ? tint("#FFC23A", 0.9) : tint(q.hue, q.open ? 1.2 : 0.35),
+      }),
+    );
+    // Two doors: shut across the gap, or swung right back against the walls; locked, a brass bolt pins each one there.
     for (const s of [-1, 1]) {
-      const d = prop(set, "gate-leaf", { pair: tint(q.hue, q.open ? 0.55 : 0.3) });
-      d.position.x = s * 0.46;
-      d.rotation.y = (s > 0 ? Math.PI : 0) + (q.open ? s * 1.5 : 0);
+      const d = prop(set, "gate-leaf", { pair: tint(q.hue, q.open ? 0.7 : 0.4) });
+      d.position.x = s * (q.open ? 0.37 : 0.46);
+      d.rotation.y = (s > 0 ? Math.PI : 0) + (q.open ? s * (locked ? 1.5 : 1.12) : 0);
       g.add(d);
+      if (locked) g.add(box(0.2, 0.14, 0.16, gold, s * 0.4, 0.66, 0.36));
+    }
+    // The mark: on the shut doors, or on the open threshold; always upright to the player.
+    const m = disc(
+      badge(q.hue, kind, q.open ? 0.75 : 0.45),
+      q.open ? 0.27 : 0.25,
+      0,
+      q.open ? 0.03 : 0.78,
+      0,
+    );
+    m.rotation.z = -q.turn;
+    g.add(m);
+    if (locked) {
+      // Locked open: a broad gold ring closes round the mark, and stays.
+      const ring = new Mesh(new RingGeometry(0.29, 0.385, 56), gold);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.032;
+      g.add(ring);
     }
   }
 
@@ -447,35 +551,83 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     table.add(well);
   }
   const homes = win ? 2 : loss ? 1 : 0;
+  const blue: [string, string, string] = ["#1257E8", "#7FC0FF", "#0A2E9C"],
+    amber: [string, string, string] = ["#F28A0E", "#FFE08A", "#B34A00"];
+  /** A flat round of the marble's own swirl, for its cup's ring. */
+  const hoop = ([base, light, deep]: [string, string, string]) =>
+    painted(256, 256, (p) => {
+      p.fillStyle = base;
+      p.fillRect(0, 0, 256, 256);
+      p.translate(128, 128);
+      p.filter = "blur(1.5px)";
+      for (let n = 0; n < 12; n++) {
+        p.rotate(Math.PI / 6);
+        p.fillStyle = n % 2 ? light : deep;
+        p.beginPath();
+        p.moveTo(78, -6);
+        p.quadraticCurveTo(104, 4, 130, 34);
+        p.lineTo(130, 62);
+        p.quadraticCurveTo(100, 34, 78, 8);
+        p.closePath();
+        p.fill();
+      }
+    });
+  // Each cup is ringed in its own marble's glass, swirl and all, round a dark empty well.
   M.cup.forEach((u, n) => {
+    const hue = n ? AMBER : BLUE,
+      lit = n < homes || (win && k > 1);
+    table.add(tile(n ? "#A34C04" : "#0F37A2", lit ? 0.6 : 0.2, 0.47, u));
+    const ring = new Mesh(
+      new RingGeometry(0.33, 0.49, 72),
+      new MeshStandardMaterial({
+        map: hoop(n ? amber : blue),
+        emissiveMap: hoop(n ? amber : blue),
+        emissive: "#FFFFFF",
+        emissiveIntensity: lit ? 1 : 0.5,
+        roughness: 0.2,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(X(u), 0.075, Z(u));
+    table.add(ring);
     const cup = prop(set, "cup", {
-      pair: tint(n ? AMBER : BLUE, n < homes || (win && k > 1) ? 1.3 : 0.45),
-      well: tint(n ? "#7A3A00" : "#0B2F8A", 0.35),
+      pair: tint(hue, lit ? 1.3 : 0.45),
+      well: (q) => {
+        tint(n ? "#4A2006" : "#0C2060", lit ? 0.5 : 0.04)(q);
+        q.clearcoat = q.envMapIntensity = 0;
+        q.roughness = 1;
+      },
     });
     cup.position.set(X(u), 0, Z(u));
     table.add(cup);
   });
-  const seated = mid;
+  const seated = held;
   const dish = prop(set, "dish", { pair: tint(PLATE, seated ? 1.4 : 0.4) });
   dish.position.set(X(M.plate), 0.004, Z(M.plate));
   table.add(dish);
+  table.add(tile(PLATE, seated || isOpen.plate ? 0.7 : 0.2, 0.455, M.plate));
+  const mark = badge(PLATE, "plate", seated || isOpen.plate ? 0.8 : 0.5);
+  table.add(disc(mark, 0.3, X(M.plate), 0.0, Z(M.plate)));
   if (!win && !loss) {
+    table.add(
+      disc(
+        new MeshStandardMaterial({
+          color: LOCK,
+          emissive: LOCK,
+          emissiveIntensity: 0.3,
+          roughness: 0.5,
+        }),
+        0.47,
+        X(M.key),
+        0.01,
+        Z(M.key),
+      ),
+    );
     const key = prop(set, "key");
     key.position.set(X(M.key), 0.1, Z(M.key));
     key.rotation.y = 0.55;
     key.scale.setScalar(1.02);
     table.add(key);
-    const b = new Mesh(
-      new SphereGeometry(0.07, 20, 14),
-      new MeshPhysicalMaterial({
-        color: LOCK,
-        emissive: LOCK,
-        emissiveIntensity: 0.6,
-        clearcoat: 1,
-      }),
-    );
-    b.position.set(X(M.key) - 0.2, 0.19, Z(M.key) + 0.14);
-    table.add(b);
   }
 
   // The marbles: glass over a swirl, 30 px across.
@@ -507,13 +659,11 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
         q.emissiveIntensity = 0.2;
       },
     });
-    m.scale.setScalar(0.45);
+    m.scale.setScalar(0.435);
     m.position.set(x, y, z);
     m.rotation.set(turn, turn * 0.6, 0.5);
     table.add(m);
   };
-  const blue: [string, string, string] = ["#1257E8", "#7FC0FF", "#0A2E9C"],
-    amber: [string, string, string] = ["#F28A0E", "#FFE08A", "#B34A00"];
   const along = (p: number[], f: number): [number, number] => {
     const q = clamp(f) * (p.length - 1),
       i = Math.floor(q),
@@ -530,8 +680,17 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     add(blue, [X(M.start[0]), Z(M.start[0])]);
     add(amber, [X(M.start[1]), Z(M.start[1])]);
   } else if (mid) {
-    add(blue, [X(M.plate), Z(M.plate)], 0.37);
-    add(amber, along(M.way2, (gi + 2.2) / (M.way2.length - 1)));
+    // Held: blue sits in the dish while amber goes through. Then the gate is locked, and blue is free to leave.
+    const out = [M.plate];
+    for (let d = 0; d < 4 && out.length < 2; d++) {
+      const n = M.plate + [1, C, -1, -C][d]!,
+        shut = d === 0 ? M.wr[M.plate] : d === 1 ? M.wd[M.plate] : d === 2 ? M.wr[n] : M.wd[n];
+      const x = M.plate % C;
+      if (!shut && !(d === 0 && x === C - 1) && !(d === 2 && !x)) out.push(n);
+    }
+    if (held) add(blue, [X(M.plate), Z(M.plate)], 0.37);
+    else add(blue, along(out, 0.96));
+    add(amber, along(M.way2, (gi + (held ? -0.35 : 2.2)) / (M.way2.length - 1)));
   } else if (win) {
     add(blue, [X(M.cup[0]), Z(M.cup[0])], 0.15);
     const [cx, cz] = [X(M.cup[1]), Z(M.cup[1])],
@@ -567,10 +726,8 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   // The pad: 120 px, low down, its ball pushed the way the table leans.
   const pose = new Group();
   scene.add(pose);
-  const px1 = w / (2 * HW),
-    padY = port
-      ? h - padR - (tall ? 26 : 4)
-      : lerp(midY + boardPx / 2 + padR, h - padR, tall ? 0.72 : 0.6);
+  const px1 = cell,
+    padY = tall ? lerp(midY + boardPx / 2 + padR, h - padR, 0.62) : h - padR - 8;
   let pz = 0;
   {
     let lo = 0,
@@ -615,7 +772,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     if (q.open)
       for (const s of [-1, 1]) {
         const p = P(q.x + (q.turn ? 0 : s * 0.46), 0.66, q.z + (q.turn ? s * 0.46 : 0));
-        glow(c, p.x, p.y, 17, q.hue, loss ? 0.35 : 0.75);
+        glow(c, p.x, p.y, 13, held && q.hue === PLATE ? q.hue : "#FFC23A", loss ? 0.3 : 0.5);
       }
   if (seated) {
     const p = P(X(M.plate), 0, Z(M.plate));
@@ -634,7 +791,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     });
     for (const q of lit) {
       const p = P(...q);
-      glow(c, p.x, p.y, 15, "#FFB637", k === 3 ? 0.17 : 0.22);
+      glow(c, p.x, p.y, 15, "#FFB637", k === 3 ? 0.3 : 0.24);
     }
     if (k >= 2) {
       // Light round the brass rim: a run at the peak, the whole rim at the end.
@@ -657,7 +814,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
       }
       loop.forEach(([x, z], q) => {
         const f = q / 220,
-          s = k === 3 ? 0.42 : Math.max(0, 1 - Math.abs(f - 0.28) * 5, 1 - Math.abs(f - 0.78) * 5);
+          s = k === 3 ? 0.55 : Math.max(0, 1 - Math.abs(f - 0.28) * 5, 1 - Math.abs(f - 0.78) * 5);
         if (s > 0.02) {
           const p = P(x, 0.7, z);
           glow(c, p.x, p.y, 13, "#FFCB66", 0.62 * s);
@@ -692,6 +849,6 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     far = P(C / 2, 0, -R / 2);
   return {
     play: [Math.round(P(C / 2, 0, R / 2).x - near.x), Math.round(near.y - far.y)],
-    extra: `${C} × ${R} cells of ${px1.toFixed(0)} px; marbles ${(px1 * 0.9).toFixed(0)} px; pad ${padR * 2} px`,
+    extra: `${C} × ${R} cells of ${px1.toFixed(0)} px; marbles ${(px1 * 0.87).toFixed(0)} px; pad ${padR * 2} px`,
   };
 };

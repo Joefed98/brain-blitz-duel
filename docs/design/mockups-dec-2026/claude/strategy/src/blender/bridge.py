@@ -1,5 +1,4 @@
-"""Rainbow Bridge: the coin, its brass spout, the pot (waiting, and brimming over), the floating island, the anchor, birds and
-clouds, rendered in Cycles and given the same dark ink line as Captain Joulz."""
+"""Rainbow Bridge: the coin, its brass spout, the pot (waiting, and brimming over), the floating island, the anchor, and birds, rendered in Cycles and given the same dark ink line as Captain Joulz."""
 from kit import *
 import random
 from PIL import ImageFilter
@@ -66,19 +65,6 @@ def pot(full):
             coin((math.cos(a) * r, math.sin(a) * r, z), (random.uniform(0.4, 1.4), random.uniform(-0.6, 0.6), a), 0.32, (g1, g2))
 
 
-def cloud(name, balls, w):
-    """Crisp round puffs melted together only at their seams."""
-    scene(w, (0, 0, 0), (0, -10, 1.0), 620, 20, 0.8); obs = []
-    for x, z, r in balls:
-        obs.append(ball("p", r, (x, random.uniform(-0.3, 0.3), z), None, (1, 0.9, 1), 40))
-        for _ in range(3): a = random.uniform(-0.2, math.pi + 0.2); q = r * random.uniform(0.4, 0.56); obs.append(ball("q", q, (x + math.cos(a) * r * 0.78, -r * 0.35, z + math.sin(a) * r * 0.74), None, (1, 1, 1), 28))
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in obs: o.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); o = bpy.context.object; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    m = o.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = 0.045 * w / 9; m.use_smooth_shade = True; m = o.modifiers.new("s", "SMOOTH"); m.iterations = 7; m.factor = 0.5
-    o.data.materials.append(pbr("cloud", "#FFFFFF", rough=1)); save(name, 460)
-
-
 if want("coin"):
     scene(2.5, (0, 0, 0), (0.0, -10, 0.0), 420); g = pbr("g", "#F6A50C", **GOLD); g2 = pbr("g2", "#FFC93A", **GOLD); g3 = pbr("g3", "#FFF0A8", metal=0.35, rough=0.2, coat=1)
     cyl("rim", 1.06, 0.34, (0, 0, 0), g, 72, 0.09, (math.pi / 2, 0, 0)); cyl("in", 0.84, 0.4, (0, 0, 0), g2, 72, 0.04, (math.pi / 2, 0, 0)); torus("t", 0.86, 0.05, (0, -0.2, 0), g3, (math.pi / 2, 0, 0), 72, 12); bolt(g3, 0.62, 0, -0.24); save("coin", 200, 0.035)
@@ -112,8 +98,3 @@ def bird(name, up):
         for k in range(4): L = 1.25 - k * 0.13; o = ball("w", 1, (-0.15 - k * 0.36, side * -0.55, (1 if up else -1) * (0.85 - k * 0.12) + 0.1), w if side > 0 and k < 3 else s, (0.36, 0.16, L), 24); o.rotation_euler = (side * (0.5 if up else -0.4), (-0.55 - k * 0.22) * (1 if up else -1), 0)
     save(name, 200, 0.022)
 if want("bird"): bird("bird-up", True); bird("bird-down", False)
-if want("cloud"):
-    random.seed(2)
-    cloud("cloud-a", [(-2.2, 0, 1.0), (-1.1, 0.7, 1.25), (0.2, 1.1, 1.5), (1.5, 0.6, 1.2), (2.5, -0.05, 0.95), (0.3, -0.1, 1.3), (-0.9, -0.15, 1.1), (1.4, -0.2, 1.0)], 9)
-    cloud("cloud-b", [(-1.5, 0, 0.95), (-0.5, 0.75, 1.2), (0.8, 0.45, 1.2), (1.8, -0.1, 0.85), (0.2, -0.15, 1.1)], 7)
-    cloud("cloud-c", [(-3.6, -0.2, 0.9), (-2.4, 0.35, 1.15), (-1.0, 0.1, 1.1), (0.2, 0.75, 1.35), (1.5, 0.25, 1.15), (2.8, 0.45, 1.05), (3.8, -0.2, 0.8), (0.0, -0.35, 1.0)], 12)

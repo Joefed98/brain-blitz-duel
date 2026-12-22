@@ -49,7 +49,7 @@ export const GAMES: Record<string, MockGame> = {
   },
   tilt: {
     seconds: 90,
-    frames: { ...set(90, [44, 96], 17, 0), ...loss(0, 141), portrait: { left: 44, score: 96 } },
+    frames: { ...set(90, [44, 96], 17, 0), ...loss(0, 141), held: { left: 47, score: 96 } },
     load: () => import("./tilt"),
   },
   outpost: {

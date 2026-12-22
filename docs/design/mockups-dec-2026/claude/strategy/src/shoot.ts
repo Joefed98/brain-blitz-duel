@@ -31,7 +31,7 @@ const browser = await chromium.launch({
 const jobs = games.flatMap((game) =>
   (opt("frames")?.split(",") ?? Object.keys(GAMES[game]!.frames)).flatMap((frame) =>
     sizes
-      .filter((size) => frame !== "portrait" || size[1] > 700)
+      .filter((size) => frame !== "held" || size[1] > 700)
       .map((size) => ({ game, frame, size })),
   ),
 );

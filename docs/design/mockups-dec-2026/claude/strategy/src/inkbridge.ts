@@ -1,10 +1,9 @@
 /** Rainbow Bridge's proposed play screen: open sky to the foot of the phone, one slim ink bar, three round buttons. */
+import { CAPTAIN } from "./captain";
 import data from "./data/inkbridge.json";
 import type { MockModule } from "./games";
 import { arts, clamp, glint, glow, img, offscreen, rr, vgrad, type Ctx } from "./kit";
-import celebrate from "./art/captain-celebrate.webp?url";
-import crouch from "./art/captain-crouch.webp?url";
-import stand from "./art/captain-stand.webp?url";
+import { bank, settle, sky } from "./sky";
 
 type P = { x: number; y: number };
 type Level = (typeof data)["mid"];
@@ -32,13 +31,10 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
       "br-island",
       "br-bird-up",
       "br-bird-down",
-      "br-cloud-a",
-      "br-cloud-b",
-      "br-cloud-c",
     ] as const),
-    load(stand),
-    load(celebrate),
-    load(crouch),
+    load(CAPTAIN.wait.url),
+    load(CAPTAIN.cheer.url),
+    load(CAPTAIN.watch.url),
   ]);
   const k = Number(frame.split("-")[1] ?? 0),
     win = frame.startsWith("win"),
@@ -47,49 +43,19 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
     tall = h > 700;
   const L = data[win ? "win" : loss ? "loss" : mid ? "mid" : "start"] as Level;
   // The course (390 wide, its spout at 84) fills the screen's width where the height allows it.
-  const s = Math.min(w / 390, (h - 34) / 660),
+  const s = Math.min((w - 20) / 390, (h - 34) / 660),
     ox = (w - 390 * s) / 2,
     oy = 34 - 46 * s + (tall ? 14 : 0),
     X = (x: number) => ox + x * s,
     Y = (y: number) => oy + y * s;
 
-  // ---- the sky, lit from the upper right, open to the foot of the screen
-  const late = loss ? [0, 0, 1, 2][k]! : 0;
-  c.fillStyle =
-    late === 2
-      ? vgrad(c, 0, h, "#2C63CF", "#4C8BE6", "#86B4EE", "#F2C9B4", "#FFD9A0")
-      : late
-        ? vgrad(c, 0, h, "#2468DA", "#3D8EEE", "#6FB6F6", "#C3DAEE", "#FFE6BE")
-        : vgrad(c, 0, h, "#1E6BE0", "#2F8DF2", "#58B4FB", "#93D6FF", "#C9EEFF");
-  c.fillRect(0, 0, w, h);
-  // When the clock runs out the sun goes down behind the far cloud; nothing in front of it loses its light.
-  const sun: P = { x: w * 0.83, y: h * [0.17, 0.5, 0.82][late]! };
-  glow(c, sun.x, sun.y, w * 0.8, "#BFE4FF", 0.5, "source-over");
-  glow(c, sun.x, sun.y, w * 0.34, "#FFF3C4", 0.7, "source-over");
-  glow(c, sun.x, sun.y, w * 0.15, "#FFFBE8", 1, "source-over");
-  if (win && k >= 2) arc(c, X(L.pot), Y(L.potY) + 18 * s, w, h, k === 2 ? 0.94 : 1);
-  const far = (
-    n: "br-cloud-a" | "br-cloud-b" | "br-cloud-c",
-    x: number,
-    y: number,
-    ww: number,
-    al: number,
-  ) => {
-    const p = a[n];
-    c.save();
-    c.globalAlpha = al;
-    img(c, p, x, y, ww, (p.height / p.width) * ww);
-    c.restore();
-  };
-  far("br-cloud-b", w * 0.1, h * 0.24, 92, 0.6);
-  far("br-cloud-a", w * 0.98, h * 0.43, 128, 0.62);
-  far("br-cloud-b", w * 0.6, h * 0.31, 58, 0.45);
-  far("br-cloud-a", w * 0.03, h * 0.63, 112, 0.6);
-  // A quiet bank of cloud far below, so the island floats and the foot of the screen is still sky.
-  far("br-cloud-c", w * 0.76, h * 0.93, 300, 0.62);
-  far("br-cloud-c", w * 0.1, h * 0.98, 330, 0.82);
-  far("br-cloud-c", w * 0.62, h * 1.02, 380, 0.95);
-
+  // ---- the sky; when the clock runs out the sun goes down behind the bank and nothing in front of it loses its light
+  const late = loss ? ([0, 0, 1, 2] as const)[k as 0]! : 0;
+  sky(c, w, h, late);
+  const bow = win && k >= 2;
+  if (bow) arc(c, X(L.pot), Y(L.potY) + 18 * s, w, h, "far");
+  bank(c, w, h, late);
+  if (bow) arc(c, X(L.pot), Y(L.potY) + 18 * s, w, h, "near");
   // ---- the spout, and the island with its pot and the Captain
   const px = X(L.pot),
     py = Y(L.potY),
@@ -97,12 +63,12 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
     left = L.pot > 195 ? -1 : 1,
     full = win && k >= 2;
   const isleW = 212 * s,
-    isle = { x: clamp(px + left * 40 * s, isleW * 0.42, w - isleW * 0.42), y: py + 62 * s },
+    isle = { x: clamp(px + left * 40 * s, isleW * 0.5 + 8, w - isleW * 0.5 - 8), y: py + 62 * s },
     ip = a["br-island"],
-    ih = (ip.height / ip.width) * isleW;
+    ih = (ip.height / ip.width) * isleW * (tall ? 1 : 0.92);
   img(c, ip, isle.x, isle.y + ih * 0.39, isleW, ih);
   const capX = px + left * (loss && k >= 2 ? 88 : 74) * s,
-    capH = (win && k >= 2 ? 96 : loss && k >= 2 ? 62 : 84) * s,
+    capH = CAPTAIN[win && k >= 2 ? "cheer" : loss && k >= 2 ? "watch" : "wait"].tall * s,
     down = loss && k >= 2,
     cap = win && k >= 2 ? cheer : down ? watch : wait,
     cw = (cap.width / cap.height) * capH,
@@ -159,6 +125,40 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
         ? Math.round(L.path.length * 0.62)
         : 0,
     ball = L.path[step]!;
+  if (mid)
+    for (const line of strokes) {
+      // Before Release: the same rail, faint, where the coin will push it to, edged with bright dashes from anchor to anchor.
+      const n = line.length - 1,
+        hang = line.map((q, i) => ({
+          x: X(q.x),
+          y: Y(q.y) + Math.sin((Math.PI * i) / n) ** 0.86 * 40 * s,
+        }));
+      const trace = (off: number) => {
+        c.beginPath();
+        hang.forEach((q, i) => (i ? c.lineTo(q.x, q.y + off) : c.moveTo(q.x, q.y + off)));
+      };
+      c.save();
+      c.lineCap = c.lineJoin = "round";
+      BANDS.forEach((hue, i) => {
+        trace(((i - 3) * RAIL * s) / 7);
+        c.globalAlpha = 0.42;
+        c.strokeStyle = hue;
+        c.lineWidth = (RAIL * s) / 7 + 0.3;
+        c.stroke();
+      });
+      c.globalAlpha = 1;
+      c.setLineDash([7 * s, 8.5 * s]);
+      for (const [lw, hue] of [
+        [6.4, "rgba(23,20,58,0.62)"],
+        [3.6, "#FFFFFF"],
+      ] as const) {
+        trace((RAIL / 2 + 1.5) * s);
+        c.strokeStyle = hue;
+        c.lineWidth = lw * s;
+        c.stroke();
+      }
+      c.restore();
+    }
   if (drawn && !full)
     for (const line of strokes)
       rail(
@@ -168,33 +168,6 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
         loss ? [1, 1, 0.6, 0.22][k]! : 1,
       );
   L.anchors.forEach((q, i) => anchor(q, drawn && on[i]! && !full));
-  if (mid)
-    for (const line of strokes) {
-      // Before Release: a light dashed line hangs under the ink as far as the coin will push it.
-      const n = line.length - 1,
-        hang: P[] = [];
-      line.forEach((q, i) => {
-        const t = i / n,
-          d = Math.sin(Math.PI * t) ** 0.8 * 24;
-        hang.push({ x: X(q.x), y: Y(q.y) + (RAIL / 2 + 3 + d) * s });
-      });
-      const inner = hang.slice(Math.ceil(n * 0.09), Math.floor(n * 0.91) + 1);
-      c.save();
-      c.lineCap = c.lineJoin = "round";
-      c.setLineDash([1, 9 * s]);
-      for (const [lw, hue] of [
-        [6.6, "rgba(23,20,58,0.4)"],
-        [4.4, "#FFFFFF"],
-      ] as const) {
-        c.strokeStyle = hue;
-        c.lineWidth = lw * s;
-        c.beginPath();
-        inner.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)));
-        c.stroke();
-      }
-      c.restore();
-    }
-
   // ---- birds
   if (!(win && k >= 2))
     L.birds.forEach((b, i) => {
@@ -211,7 +184,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
     for (const [x, y, ww, f] of [
       [0.62, 0.36, 62, 1],
       [0.78, 0.45, 48, 1],
-      [0.44, 0.47, 44, 1],
+      [0.45, 0.36, 44, 1],
     ] as const) {
       const p = a[y > 0.4 ? "br-bird-down" : "br-bird-up"];
       c.save();
@@ -249,7 +222,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
     }
     if (win) glow(c, q.x, q.y, 34 * s, "#FFE38A", 0.85, "source-over");
     img(c, a["br-coin"], q.x, q.y, r, r);
-    if (loss && k === 3) far("br-cloud-c", q.x + 8, q.y + 33 * s, 150, 1);
+    if (loss && k === 3) settle(c, q.x, q.y + 17 * s, 30 * s);
   }
   if (win && k === 1) glow(c, px, py - 6 * s, 74 * s, "#FFD24A", 0.7);
   if (win && k === 2) fountain(c, a["br-coin"], px, py - 14 * s, s);
@@ -310,9 +283,12 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
   const yb = h - 34;
   const can = mid;
   const rest = win || loss;
-  button(c, 36, yb, "undo", can, rest);
-  button(c, 90, yb, "clear", can, rest);
-  button(c, w - 38, yb, "go", can, rest);
+  if (!rest) {
+    // The round is over: the controls are gone and the whole sky belongs to the finish.
+    button(c, 36, yb, "undo", can);
+    button(c, 90, yb, "clear", can);
+    button(c, w - 38, yb, "go", can);
+  }
   return {
     play: [w, h],
     extra: `the whole sky is the play area; the course is drawn ${Math.round(390 * s)} px wide; coin ${Math.round(COIN * 2 * s)} px, rails ${Math.round(RAIL * s)} px, buttons 44 px`,
@@ -393,12 +369,12 @@ function rail(c: Ctx, p: P[], wide: number, al: number): void {
 }
 
 /** The win's rainbow: up out of the pot, right across the sky. */
-function arc(c: Ctx, x: number, y: number, w: number, h: number, al: number): void {
+function arc(c: Ctx, x: number, y: number, w: number, h: number, part: "near" | "far"): void {
   const [o, q] = offscreen(w, h, 2),
     side = x < w / 2 ? 1 : -1,
     wide = 12.5,
-    foot = side > 0 ? w - 50 : 50,
-    cx = (x + foot) / 2,
+    foot = side > 0 ? w - 58 : 58,
+    cx = Math.round((x + foot) / 2),
     R = Math.abs(foot - x) / 2,
     ry = y - h * 0.17;
   q.lineCap = "butt";
@@ -424,14 +400,20 @@ function arc(c: Ctx, x: number, y: number, w: number, h: number, al: number): vo
   g.addColorStop(1, "rgba(255,255,255,0.12)");
   q.fillStyle = g;
   q.fillRect(0, 0, w, h);
+  // Drawn whole behind the bank, then its near foot again in front, where it springs from the pot.
   c.save();
-  c.globalAlpha = 0.5;
-  c.filter = "blur(18px)";
-  c.globalCompositeOperation = "lighter";
-  c.drawImage(o, 0, 0, w, h);
-  c.restore();
-  c.save();
-  c.globalAlpha = al;
+  if (part === "near") {
+    c.beginPath();
+    c.rect(side > 0 ? 0 : cx, h * 0.6, side > 0 ? cx : w - cx, h * 0.4);
+    c.clip();
+  } else {
+    c.save();
+    c.globalAlpha = 0.5;
+    c.filter = "blur(18px)";
+    c.globalCompositeOperation = "lighter";
+    c.drawImage(o, 0, 0, w, h);
+    c.restore();
+  }
   c.drawImage(o, 0, 0, w, h);
   c.restore();
 }
@@ -451,17 +433,10 @@ function fountain(c: Ctx, coin: HTMLImageElement, x: number, y: number, s: numbe
     c.restore();
   }
 }
-function button(
-  c: Ctx,
-  x: number,
-  y: number,
-  kind: "undo" | "clear" | "go",
-  on: boolean,
-  rest: boolean,
-): void {
+function button(c: Ctx, x: number, y: number, kind: "undo" | "clear" | "go", on: boolean): void {
   const go = kind === "go";
   c.save();
-  c.globalAlpha = on ? 1 : rest ? 0.5 : 0.62;
+  c.globalAlpha = on ? 1 : 0.62;
   c.save();
   c.shadowColor = "rgba(10,20,80,0.45)";
   c.shadowBlur = 14;
