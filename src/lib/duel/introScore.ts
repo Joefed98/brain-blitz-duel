@@ -7,6 +7,7 @@ import { wordSearchBonusIntro } from "./wordSearchText";
 import { letterWheelJarIntro } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchIntro, strikeoutDepthIntro } from "./depth/stretchShapes";
 import { parBonusIntro } from "./parBonusText";
+import { STRIKEOUT_PLAY_INTRO } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INTRO } from "./wordPlay/lookout";
 import { ROUNDABOUT_PLAY_INTRO } from "./wordPlay/roundabout";
 import { wordPlayDealt } from "./wordPlay/stamps";
@@ -57,7 +58,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     wordslide: preStandardPinned() ? parBonusIntro("wordslide", "moves") : WORD_STANDARD_INTRO.wordslide,
     wordsearch: wordPlayDealt("wordsearch") ? LOOKOUT_PLAY_INTRO : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
     letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INTRO : preStandardPinned() ? letterWheelJarIntro() : WORD_STANDARD_INTRO.letterwheel,
-    strikeout: preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
+    strikeout: wordPlayDealt("strikeout") ? STRIKEOUT_PLAY_INTRO : preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
     codeword: preStandardPinned() ? stretchIntro("codeword", CODEWORD_STRETCH) : WORD_STANDARD_INTRO.codeword,
     swapword: preStandardPinned() ? parBonusIntro("swapword", "swaps") : WORD_STANDARD_INTRO.swapword,
     wordthief: thiefScoreLine(),

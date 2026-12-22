@@ -16,6 +16,7 @@ export const WORD_PLAY_STAMPS: Partial<Record<PuzzleType, { key: string; rev: nu
   wordslide: { key: "wordSlideRev", rev: 8 },
   wordsearch: { key: "wordSearchRev", rev: 8 },
   letterwheel: { key: "wheelRev", rev: 7 },
+  strikeout: { key: "strikeoutRev", rev: 10 },
 };
 
 /** The Word games' earlier eras: while a check pins one, the deal is that era's. */

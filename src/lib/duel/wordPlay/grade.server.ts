@@ -11,6 +11,7 @@ import type { PuzzleData } from "../types";
 import { gradeLookoutPlay } from "./lookout.server";
 import { gradeRoundaboutPlay } from "./roundabout.server";
 import { gradeSliderPlay } from "./slider.server";
+import { gradeStrikeoutPlay } from "./strikeout.server";
 
 export interface PlayInput {
   answer: string;
@@ -30,6 +31,7 @@ export function gradeWordPlay(args: { puzzle: PuzzleData; body: string; timeline
     case "wordslide": return gradeSliderPlay(puzzle, input);
     case "letterwheel": return gradeRoundaboutPlay(puzzle, input);
     case "wordsearch": return gradeLookoutPlay(puzzle, input);
+    case "strikeout": return gradeStrikeoutPlay(puzzle, input);
     default: throw new Error(`No Word gameplay grade for ${puzzle.type}`);
   }
 }

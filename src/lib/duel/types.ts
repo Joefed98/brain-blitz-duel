@@ -3426,6 +3426,8 @@ export interface StrikeoutPuzzleData {
   strikeFree?: number;
   /** A level's own clock (puzzleTimeLimitMs reads it); absent: the game's 100 s. */
   timeLimitMs?: number;
+  /** The Word gameplay build (strikeoutRev 10): the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /** Cryptogrid: a filled 7 × 7 crossword with a number in every white cell. */

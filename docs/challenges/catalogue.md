@@ -380,8 +380,8 @@ marbles, Lost no marbles) went with the marble run.
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Five for five | Solve all five words. | Classic | Finish | finish |  | `strikeout.five-for-five` |
-| Strike light | Solve all five with two strikes or fewer. | Classic | Clean | finish, `strikePoints` ≥ 10 |  | `strikeout.strike-light` |
-| Early bird | Solve all five, each with 3 letters or more still hidden. | Classic | Max-out | finish, `earlySolvePoints` ≥ 20 |  | `strikeout.early-bird` |
+| Strike light | Solve all five with two strikes or fewer. | Classic | Clean | finish, `strikes` ≤ 2 |  | `strikeout.strike-light` |
+| Clean slate | Solve all five without a single strike. | Classic | Max-out | finish, `strikes` = 0 |  | `strikeout.clean-slate` |
 
 #### Cryptogrid (`codeword`)
 

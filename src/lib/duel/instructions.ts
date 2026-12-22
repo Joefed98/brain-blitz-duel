@@ -383,6 +383,7 @@ import { fillMax, liveRecord } from "./roundMax";
 import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
+import { STRIKEOUT_PLAY_INSTRUCTIONS } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INSTRUCTIONS } from "./wordPlay/lookout";
 import { ROUNDABOUT_PLAY_INSTRUCTIONS } from "./wordPlay/roundabout";
 import { SLIDER_PLAY_INSTRUCTIONS } from "./wordPlay/slider";
@@ -2769,7 +2770,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: preStandardPinned() ? letterWheelJarHelp() : WORD_STANDARD_HELP.letterwheel,
     },
-    strikeout: {
+    strikeout: wordPlayDealt("strikeout") ? STRIKEOUT_PLAY_INSTRUCTIONS : {
       goal: "Reveal five long words, one at a time, before you run out of strikes (twelve on Normal).",
       how: [
         { action: "Tap a letter", detail: "to fill every matching tile in the word." },
@@ -2954,7 +2955,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
   balltrack: { how: "Tap paddles, then press Go." },
   wordsearch: { goal: "Find the hidden words in the category." },
-  strikeout: { goal: "Reveal five long words before your strikes run out.", how: "Tap letters to fill the word." },
+  strikeout: { goal: "Work out five long words before your strikes run out.", how: "Tap a word, then a letter." },
   tendrop: { how: "Tap falling tiles to change the total." },
   numpyramid: { goal: "Each cell is the sum of the two below.", how: "Drag a tile into a cell." },
   trail: { goal: "One path from 1 to 36 through every square.", how: "Tap next to the path’s end." },

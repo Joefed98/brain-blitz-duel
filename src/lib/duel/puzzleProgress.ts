@@ -45,6 +45,8 @@ import { balancePlaceLimits, equationTryLimit, measureMoveLimits, splitCountSuff
 import { equationStageCorrect, parseOperators, splitStages } from "./stagedRounds";
 import { decodeMeasureActions, measureActions, measureApply, measureSolved, splitMeasureRound } from "./measure";
 import { measureBoardOut } from "./gameReviewNov15";
+import { usesWordPlay } from "./wordPlay/stamps";
+import { decodeStrikes, replayStrikes, strikeRules, strikeShare } from "./wordPlay/strikeout";
 import { decodeStrikeout2, replayStrikeout2, so2Rules, so2Tally, STRIKEOUT_REV2, strikeoutRevOf, so2RulesFor } from "./strikeout";
 import { isCommonPrefix, isWord } from "./dictionary.server";
 import { decodeSteps, madeDistance, replayTargetSteps } from "./target";
@@ -430,6 +432,7 @@ function strikeoutProgress(puzzle: Extract<PuzzleData, { type: "strikeout" }>, a
   if (strikeoutRevOf(puzzle) < STRIKEOUT_REV2) return null;
   const words = puzzle.words ?? [];
   if (!words.length) return 0;
+  if (usesWordPlay(puzzle, "strikeout")) return Math.min(1, strikeShare(replayStrikes(words, puzzle.givens ?? [], decodeStrikes(answer), isWord, strikeRules(puzzle))));
   const state = replayStrikeout2(words, puzzle.givens ?? [], decodeStrikeout2(answer), isWord, so2RulesFor(puzzle));
   const tally = so2Tally(state);
   const w = tally.solvedWords;

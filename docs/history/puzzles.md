@@ -422,3 +422,7 @@ it did.
   listed word. Every unused letter is part of the message, so the grids are as big as the words and message need (7×7, 7×8,
   8×9, 9×9). Boards from `lookoutBank.server.ts` (`scripts/lookout-play-bank.ts`), messages in `lookoutLines.server.ts`.
   Check: `lookout-play-check`.
+- **Strikeout `strikeoutRev 10`**: all five words on the board, played in any order; one shared consonant a round, tried on
+  every open word (the words light up before it is confirmed; a miss in all costs one strike); vowel guesses counted per
+  word; no early-solve bonus. 20 less 2 a strike. Hard has words that open alike, Expert words with close look-alikes
+  (`strikeoutBank.server.ts`, 400 sets a level, `scripts/strikeout-play-bank.ts`). strikeout-play-check.

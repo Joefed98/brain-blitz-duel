@@ -309,10 +309,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("letterwheel", "Double figures", "Fill 10 crossword words.", "C", "target", false, all(f("slots", "gte", 10))),
   ch("letterwheel", "Straight talker", "Fill the crossword without entering a word that isn’t real.", "C", "clean", false, all(FIN, f("misses", "eq", 0))),
   ch("letterwheel", "Dizzy", "Fill the crossword within 55 s.", "C", "speed", false, speed(30, 55)),
-  // Strikeout (strikeout): 150 + speed 20 (40 s) + early solves 20 + strikes left 10.
+  // Strikeout (strikeout): strikeoutRev 10: 150 + speed 30 (45 s) + accuracy 20 (2 off a strike).
   ch("strikeout", "Five for five", "Solve all five words.", "C", "finish", false, all(FIN)),
-  ch("strikeout", "Strike light", "Solve all five with two strikes or fewer.", "C", "clean", false, all(FIN, f("strikePoints", "gte", 10))),
-  ch("strikeout", "Early bird", "Solve all five, each with 3 letters or more still hidden.", "C", "maxout", false, all(FIN, f("earlySolvePoints", "gte", 20))),
+  ch("strikeout", "Strike light", "Solve all five with two strikes or fewer.", "C", "clean", false, all(FIN, f("strikes", "lte", 2))),
+  ch("strikeout", "Clean slate", "Solve all five without a single strike.", "C", "maxout", false, all(FIN, f("strikes", "eq", 0))),
   // Cryptogrid (codeword): 150 + speed 40 (60 s) + clean crack 10.
   ch("codeword", "Clean crack", "Crack it without a wrong letter.", "C", "clean", false, bonus(10), "codeword.clean"),
   ch("codeword", "Codebreaker", "Crack it within 60 s.", "C", "speed", false, speed(40, 60), "codeword.speed"),
