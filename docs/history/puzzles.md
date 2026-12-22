@@ -442,3 +442,10 @@ re-recorded). The same check proves each game's rules and 200 through the server
   two are told apart by colour alone). 150 + speed 30 (full by 34 / 36 / 38 / 40 s) + 20 less 4 a wrong tap. Unfinished:
   130 × (pairs − wrong taps) ÷ goal. The found picture stays outlined 0.3 s, the lock counts down, and the reveal shows
   the slowest pair. Tapping every picture in turn reaches Easy's goal on about 3 deals in 10 (2 in 100 above it).
+- **Three Cups `cupsRev` 2**: the levels keep every figure. All twelve shuffles are played whatever is missed (rev 1 ended
+  on the miss past the allowed ones). A fake (`moves` value 2) follows a real swap's own motion for its first 35 %, goes
+  42 % of the way and returns. No cup moves over 0.75 of a slot in a 30 fps frame, so the fastest rounds deal nearer
+  swaps. 150 + speed 30 on deciding time alone (full at 0.8 s a pick on average, 0 at the whole 5 s window) + 20 less 8 a
+  wrong or late pick. Unfinished: 130 × (right − wrong) ÷ 12. A pick on a cup that only joins after a timed-out round now
+  counts for its own round (rev 1 threw it away; its stored rounds still grade that way). The reveal offers the last,
+  hardest miss at a third of the speed.

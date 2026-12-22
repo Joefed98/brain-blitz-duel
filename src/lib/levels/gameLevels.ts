@@ -619,7 +619,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   // Three Cups (Dec 2026, cupsRev 1; plain data in cupsLevels.ts): rounds, when the 4th and 5th cups join, the swaps and
   // the swap time (first round to last), the fake swaps and from which round, the misses a finish allows. Every round
-  // has one answer, the cup the charge ends under, worked out from the deal (cups-check).
+  // has one answer, the cup the charge ends under, worked out from the deal (cups-check). cupsRev 2 (duel/attentionPlay/
+  // threeCups.ts) keeps every figure, plays every shuffle and never deals a swap too long to follow.
   cups: {
     levels: {
       easy: { settings: { ...CUPS_LEVELS.easy }, oneSolution: { proof: "scripts/cups-check.ts" } },

@@ -39,6 +39,7 @@ import { cupsInstructions } from "./cupsText";
 import { attentionPlayDealt } from "./attentionPlay/pin";
 import { bombPlayHelp } from "./attentionPlay/bombDefusal";
 import { commonGroundPlayHelp } from "./attentionPlay/commonGround";
+import { cupsPlayHelp } from "./attentionPlay/threeCups";
 import { spotPlayHelp } from "./attentionPlay/doubleTake";
 import { mazePlayHelp } from "./attentionPlay/labyrinth";
 import { pairPlayHelp } from "./attentionPlay/matchmaker";
@@ -622,7 +623,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: STANDARD_ATTENTION_HELP.symscan(),
     },
     // Three Cups (Dec 2026, cupsRev 1): cupsText.ts.
-    cups: cupsInstructions(),
+    cups: attentionPlayDealt() ? (cupsPlayHelp("normal", TOTAL_MARK, true) as PuzzleInstructions) : cupsInstructions(),
     spotdiff: attentionPlayDealt() ? (spotPlayHelp("normal", TOTAL_MARK, true) as PuzzleInstructions) : {
       goal: "Find six differences in each of two pictures.",
       how: [

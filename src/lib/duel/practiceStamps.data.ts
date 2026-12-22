@@ -25,7 +25,7 @@ export const PRACTICE_STAMPS = {
   "commonground": "commonGroundRev=2 puzzleScoreRev=3 speedPar=1",
   "countup": "countRev=7 puzzleScoreRev=3 speedPar=1",
   "cross": "crossRev=17 puzzleScoreRev=3 speedPar=1",
-  "cups": "cupsRev=1 puzzleScoreRev=3 speedPar=1",
+  "cups": "cupsRev=2 puzzleScoreRev=3 speedPar=1",
   "curling": "curlRev=5 puzzleScoreRev=3 speedPar=1",
   "dig": "puzzleScoreRev=3 speedPar=1",
   "divide": "divideRev=1 puzzleScoreRev=3 speedPar=1",
