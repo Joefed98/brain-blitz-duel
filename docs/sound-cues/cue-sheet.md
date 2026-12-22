@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 103 | 0 | 1209 | 1312 |
+| game event | 103 | 0 | 1208 | 1311 |
 | music | 10 | 0 | 129 | 139 |
 | success sting | 215 | 0 | 111 | 326 |
 | fail sting | 12 | 0 | 93 | 105 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 201 | 201 |
-| **all** | 349 | 1 | 1902 | 2252 |
+| **all** | 349 | 1 | 1901 | 2251 |
 
 ## Silent and placeholder cues
 
@@ -3406,7 +3406,6 @@ Grouped by game or screen.
 |---|---|---|---|---|---|---|---|---|
 | `swerve.fire` | Swerve: A bolt fired (overlapping; the comeback, Dec 2026) [arcade.md] |  | 0–120 | recorded sound | `arc_blaster` (shared) | 150 | game event | `swerve.fire` |
 | `swerve.lanceFire` | Swerve: The Lance fired [arcade.md] |  | 0–6 | recorded sound | `arc_laser_beam` (shared) | 600 | game event | `swerve.lanceFire` |
-| `swerve.blast` | Swerve: An orange rock goes off (swerveRev 4) [arcade.md] |  | 0–80 | recorded sound | `arc_retro_explode` (shared) | 500 | game event | `swerve.blast` |
 | `swerve.split` | Swerve: A rock split in two [arcade.md] |  | 0–60 | recorded sound | `arc_retro_explode` (shared) | 300 | game event | `swerve.split` |
 | `swerve.break` | Swerve: A rock cloud broken (overlapping) [arcade.md] |  | 0–120 | recorded sound | `arc_shape_pop` (shared) | 220 | game event | `swerve.break` |
 | `swerve.shards` | Swerve: A shard collected (overlapping) [arcade.md] |  | 0–60 | recorded sound | `arc_pickup` (shared) | 160 | game event | `swerve.shards` |
@@ -3891,7 +3890,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `circuit.stillLive`, `divide.claim`, `divide.won`, `reactor.step`, `storm.outlasted`, `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle`, `circuit.turn`, `divide.turn`, `divide.leave`, `storm.warn` | 50 |
 | `arc_retro_coin` | effects | `chargebank.bank`, `circuit.fresh`, `divide.beacon`, `storm.cell`, `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `goldrush.tnt`, `swerve.blast`, `swerve.split`, `divide.lost`, `storm.lanes`, `storm.struck`, `touchdown.crash` | 260 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe`, `circuit.dead`, `goldrush.tnt`, `swerve.split`, `divide.lost`, `storm.lanes`, `storm.struck`, `touchdown.crash` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `chargebank.surge`, `circuit.refused`, `storm.bolt`, `storm.sweep`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `goldrush.rockLand`, `puckrush.buzzer`, `vertigo.fall`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `outpost.upgrade`, `slipstream.bell`, `bintoss.allBaskets`, `divide.target`, `reactor.cleared`, `reactor.restart` | 400 |

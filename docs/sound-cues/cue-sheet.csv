@@ -1975,7 +1975,6 @@ tripeaks.peaksLight,Summit,Summit [cards-board-elevenlabs.md],,5–40 (per move)
 music.tripeaks,Summit,Summit: music_tripeaks,,loop,recorded sound,music_tripeaks,55700,music,music_tripeaks,
 swerve.fire,Swerve,"Swerve: A bolt fired (overlapping; the comeback, Dec 2026) [arcade.md]",,0–120,recorded sound,arc_blaster (shared),150,game event,swerve.fire,
 swerve.lanceFire,Swerve,Swerve: The Lance fired [arcade.md],,0–6,recorded sound,arc_laser_beam (shared),600,game event,swerve.lanceFire,
-swerve.blast,Swerve,Swerve: An orange rock goes off (swerveRev 4) [arcade.md],,0–80,recorded sound,arc_retro_explode (shared),500,game event,swerve.blast,
 swerve.split,Swerve,Swerve: A rock split in two [arcade.md],,0–60,recorded sound,arc_retro_explode (shared),300,game event,swerve.split,
 swerve.break,Swerve,Swerve: A rock cloud broken (overlapping) [arcade.md],,0–120,recorded sound,arc_shape_pop (shared),220,game event,swerve.break,
 swerve.shards,Swerve,Swerve: A shard collected (overlapping) [arcade.md],,0–60,recorded sound,arc_pickup (shared),160,game event,swerve.shards,

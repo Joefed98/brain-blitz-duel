@@ -3112,7 +3112,7 @@ export function swerve2Sounds(): GameSounds<SvState> {
       if (prev && state.tick > prev.tick) {
         if (state.bolts.length > prev.bolts.length) sfx("swerve.fire", "arc_blaster", 0.5, 1, true);
         if (state.lances > prev.lances) sfx("swerve.lanceFire", "arc_laser_beam");
-        else if ((state.blasts ?? 0) > (prev.blasts ?? 0)) sfx("swerve.blast", "arc_retro_explode");
+        else if ((state.blasts ?? 0) > (prev.blasts ?? 0)) sfx("swerve.split", "arc_retro_explode");
         else if (state.lastSplit && state.lastSplit.tick !== prev.lastSplit?.tick) sfx("swerve.split", "arc_retro_explode", 0.8);
         else if (state.clouds.length > prev.clouds.length) sfx("swerve.break", "arc_shape_pop", 0.7, 1, true);
         if (state.shards > prev.shards) sfx("swerve.shards", "arc_pickup", 0.6, 1, true);

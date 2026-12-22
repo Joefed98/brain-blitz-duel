@@ -1284,7 +1284,6 @@ const ENTRIES = {
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): no files yet; each falls back to a shared arcade sound.
   "swerve.fire": { channel: "effects", frequency: 0, ms: 150, url: null },
   "swerve.break": { channel: "effects", frequency: 0, ms: 220, url: null },
-  "swerve.blast": { channel: "effects", frequency: 0, ms: 500, url: null },
   "swerve.split": { channel: "effects", frequency: 0, ms: 300, url: null },
   "swerve.shards": { channel: "effects", frequency: 0, ms: 160, url: null },
   "swerve.nearMiss": { channel: "effects", frequency: 0, ms: 200, url: null },
