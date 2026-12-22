@@ -1266,7 +1266,11 @@ const snakeSummary: SummaryBuilder = (result) => {
       : result.extra?.["rockHit"] === true
         ? `${pellets} star${pellets === 1 ? "" : "s"}, hit a rock at ${ended.toFixed(1)}s`
         : `${pellets} star${pellets === 1 ? "" : "s"}, crashed at ${ended.toFixed(1)}s`,
-    detail: [survived ? "Lasted the whole minute" : "Run ended early"],
+    detail: [
+      result.extra?.["allIn"] === true ? "All 200 points in" : survived ? "Lasted the whole minute" : "Run ended early",
+      // snakeRev 18: what the loops circled.
+      ...(result.extra?.["enclosed"] !== undefined ? [`${Number(result.extra["enclosed"])} circled in ${Number(result.extra["loops"] ?? 0)} loop${Number(result.extra["loops"] ?? 0) === 1 ? "" : "s"}`] : []),
+    ],
   };
 };
 

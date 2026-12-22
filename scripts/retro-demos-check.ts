@@ -44,7 +44,7 @@ const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { snake: "snakePre
 // These pairs preserve the observed gates for review. A later recording change needs its own decision.
 const versions: Record<string, [number, number, boolean, boolean]> = {
   // 22 Dec 2026: re-recorded on the December gameplay stamps, so the recording is on the live stamp and plays.
-  hover: [16, 16, true, true], breaker: [16, 16, true, true], blockfall: [6, 6, true, true],
+  snake: [16, 18, false, true], hover: [16, 16, true, true], breaker: [16, 16, true, true], blockfall: [6, 6, true, true],
   burst: [18, 18, true, true], wavefront: [19, 19, true, true], cross: [18, 18, true, true],
   rally: [17, 17, true, true], beat: [16, 16, true, true], pinball: [11, 11, true, true],
 };

@@ -494,7 +494,7 @@ if (want("hover")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.hover.score, "Distance", 
 // (snake-rev12-check), so a good run counts 24 (snakeRev 11: eats 23).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 14 (15 since stage 3), whose stars
 // line is full at 36 (snakeRev 13's), and the help describes the dealt game.
-if (want("snake")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.snake.score, "Stars", 120) && PUZZLE_INSTRUCTIONS.snake.score.includes("all of it at 36 stars") && PUZZLE_INSTRUCTIONS.snake.score.endsWith("Total 200."), "Meteor's help states the stars part and the total rooms deal (snakeRev 12 since 1 Nov 2026, snake-rev12-check)");
+if (want("snake")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.snake.score, "Stars", 140) && PUZZLE_INSTRUCTIONS.snake.score.endsWith("Total 200."), "Meteor's help states the stars part and the total rooms deal (snakeRev 18, meteor-loops-check)");
 
 if (failures.length) {
   console.log(failures.slice(0, 60).join("\n"));

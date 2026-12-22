@@ -466,6 +466,8 @@ export const DEAL_PINS = {
   homerunPreV8: { texts: true },
   /** Charge Bank bankRev 1, Circuit Duel circuitRev 1, Reactor reactorRev 1, Storm stormRev 1 and Divide divideRev 1: the deals before 22 Dec 2026. Added at the batch merge. */
   joulzPreDec22: { texts: false },
+  /** arcade.server.ts: Meteor snakeRev 17 (and older, by their own pins), before snakeRev 18's bright tail and loops (22 Dec 2026). */
+  snakePreLoops: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

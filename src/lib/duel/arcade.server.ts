@@ -44,6 +44,8 @@ import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
 import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
+import { snakeLoopsDealSeed } from "./snakeDealV18.server";
+import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
 import { strategySeed, visualDeals } from "./strategyDeals.server";
 import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD, bubV16LevelName } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
@@ -489,7 +491,11 @@ export function generateSnake(level?: Level): SnakePuzzleData {
   if (dealPinned("snakePreLadder")) return { type: "snake", seed: arcadeSeed(), snakeRev: SNAKE_REV_GRACE };
   // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026; docs/arcade-standard/snake.md "snakeRev 17"): snakeRev 16's play and
   // proved deals exactly, plus one seeded 8 s window of double core stars (snakePreOvercharge: snakeRev 16 as before).
-  return { type: "snake", seed: snakeLevelDealSeed(level, arcadeSeed()), snakeRev: dealPinned("snakePreOvercharge") ? SNAKE_REV_LADDER : SNAKE_REV_OVERCHARGE };
+  if (dealPinned("snakePreOvercharge")) return { type: "snake", seed: snakeLevelDealSeed(level, arcadeSeed()), snakeRev: SNAKE_REV_LADDER };
+  // snakeRev 18 (22 Dec 2026; docs/gameplay/games/snake.md): the bright tail and its loops, a sim of its own with its own
+  // proved seeds a level (snakeDealV18.server.ts). snakePreLoops: snakeRev 17 as rooms dealt it before.
+  if (dealPinned("snakePreLoops")) return { type: "snake", seed: snakeLevelDealSeed(level, arcadeSeed()), snakeRev: SNAKE_REV_OVERCHARGE };
+  return { type: "snake", seed: snakeLoopsDealSeed(level, arcadeSeed()), snakeRev: SNAKE_REV_LOOPS };
 }
 
 export function generateCross(level?: Level): CrossPuzzleData {

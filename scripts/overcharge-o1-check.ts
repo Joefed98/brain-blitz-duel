@@ -19,6 +19,7 @@
  *
  *   bun scripts/overcharge-o1-check.ts [snake|blockfall|hover|burst|wavefront…]
  */
+import { SNAKE_REV_LOOPS } from "../src/lib/arcade/snakeLoops";
 import type { ArcadeGame } from "../src/lib/arcade/engine";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ocActive, ocWindow, OC_TICKS } from "../src/lib/arcade/overcharge";
@@ -76,6 +77,8 @@ interface Case {
   /** The stamp dealt before, at Normal and at a level (Blockzone's levels were blockfallRev 3). */
   before: (level: string) => number;
   pin: DealPin;
+  /** The stamp dealt since, and the pin that deals this one again (Meteor: snakeRev 18 deals no Overcharge). */
+  since?: { rev: number; pin: DealPin };
   gameFor: (rev: number, level?: Level) => AnyGame;
   units: (s: AnyState) => number;
   core: (s: AnyState) => number;
@@ -109,6 +112,7 @@ const CASES: Case[] = [
     rev: SNAKE_REV_OVERCHARGE,
     before: () => 16,
     pin: "snakePreOvercharge",
+    since: { rev: SNAKE_REV_LOOPS, pin: "snakePreLoops" },
     gameFor: g(snakeGameFor),
     units: s_(snakeCoreStars),
     core: (s) => snakeV16Parts(s as never).core,
@@ -218,15 +222,15 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     dealt[level] = [];
     for (let n = 0; n < 8; n++) {
       const opts = level === "normal" ? undefined : { level };
-      const now = withSeededRandom(9600 + n, () => generatePuzzle(c.type, opts as never)) as unknown as Record<string, unknown>;
+      const now = withSeededRandom(9600 + n, () => withDealOptions({ pins: c.since ? [c.since.pin] : [] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>;
       const before = withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>;
       if (now[c.field] === c.rev && before[c.field] === c.before(level) && now.seed === before.seed && now.level === before.level) same++;
       dealt[level]!.push(now.seed as number);
     }
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before(level)}'s seed; ${c.pin} deals ${c.field} ${c.before(level)} (${same})`);
   }
-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.since?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.since?.rev ?? c.rev}`);
+  ok(new RegExp(`${c.field}=${c.since?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
 
   /* 2. The window */
   {
@@ -317,8 +321,13 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
 
   /* 5. The intro demo keeps playing */
   const demo = (rev: number): IntroDemoRow => ({ game_type: c.type, seed: 1, puzzle: { type: c.type, seed: 1, [c.field]: rev } as never, input_log: { run: "1|0||0|" }, start_tick: 0, length_ticks: 600 });
-  ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
-  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
+  if (c.since) {
+    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} or ${c.rev} stays stopped`);
+    ok(acceptIntroDemo(c.type, demo(c.since.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.since.rev} plays`);
+  } else {
+    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
+    ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
+  }
 
   /* 6. The words */
   const help = PUZZLE_INSTRUCTIONS[c.type]!;
@@ -326,6 +335,7 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
   if (c.type === "blockfall" || c.type === "hover") ok(!/overcharge/i.test(JSON.stringify(help)), `${T}: the help no longer names Overcharge`);
   else // The gameplay build (22 Dec 2026) takes Overcharge out of these games with their next stamp (wavRev 19): their help must not name it.
   if (OVERCHARGE_GONE.has(c.type)) ok(!help.how.some((h) => /Overcharge/.test(h.action + h.detail)) && !/Overcharge/.test(help.score), `${T}: the help no longer names Overcharge`);
+  else if (c.since) ok(!/overcharge/i.test(JSON.stringify(help)), `${T}: the help no longer names Overcharge`);
   else ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
 
   console.log(`  ${T} ${c.field} ${c.rev}: ${checks - n0} checks, ${failures.length - f0} failed (${Date.now() - t0} ms)`);

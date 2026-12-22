@@ -44,7 +44,7 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   bubble: ["bubble"],
   cross: ["cross", "crossCargo"],
   rally: ["rally", "rallyAttack"],
-  snake: ["snake"],
+  snake: ["snake", "snakeLoops"],
   bintoss: ["binToss"],
   snip: ["snip"],
   hover: ["hover", "hoverRace"],

@@ -1655,3 +1655,11 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   no jumps. Course 150, Speed 50. Speed gates, dark runs, stalling vines, pars and the paid streak are gone. The practice
   challenges follow: "Gatecrasher" becomes "Dry feet" (no fall), "Vine time" 24 vines in a row, "King of the swingers" the
   line on Expert. Deal pin `swingPreRace`.
+
+## Meteor's bright tail and loops (22 Dec 2026)
+
+- **Meteor** `snakeRev` 18, the last game of the gameplay record's Retro round: the last 30 squares of the tail are bright and
+  may be crossed; a loop takes every star inside it, pays 1 more each and comes off the tail; the older tail, rocks and a
+  used-up recovery end the run. Edges, wormholes, captures and empty crossings restart the bright part. Stars 140, Gold
+  stars 40, Enclosed stars 20. No lanes, streaks, warp points or Overcharge. Its own sim `snakeLoops.ts`, trial numbers in
+  `snakeLoopsTuning.ts`; era pin `snakePreLoops`; 480 dealt seeds, 200 proved on each. `docs/arcade-standard/snake.md`.

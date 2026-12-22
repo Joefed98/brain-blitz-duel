@@ -49,6 +49,7 @@ import * as divide from "./divide";
 import * as reactor from "./reactor";
 import * as breaker from "./breaker";
 import * as hover from "./hover";
+import * as snake from "./snake";
 
 export interface ArcadeStdEntry {
   spec: StdSpec | null;
@@ -104,6 +105,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   reactor,
   breaker,
   hover,
+  snake,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

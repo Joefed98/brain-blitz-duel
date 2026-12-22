@@ -164,23 +164,7 @@ function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: st
 }
 import { HR_BOOST_TICKS, HR_GO_TICKS, HR_RACE_TICKS, HR_STALL_TICKS } from "@/lib/arcade/hoverRace";
 import { INK_FLEX, INK_FLEX_LEVELS, INK_V19_STD } from "@/lib/arcade/inkFlex";
-import {
-  SNAKE_V9_CAPS,
-  SNAKE_V9_COLS,
-  SNAKE_V9_ROWS,
-  SNAKE_STD_CAPS,
-  SNAKE_STD_COMBO_TICKS,
-  SNAKE_STD_CORE_MAX,
-  SNAKE_STD_GOLDS,
-  SNAKE_STD_LANE_POINTS,
-  SNAKE_STD_LANE_RIDE,
-  SNAKE_STD_WARP_TICKS,
-  SNAKE_STD_WARP_POINTS,
-  SNAKE_V12_CORE_STARS,
-  SNAKE_V13_CORE_STARS,
-  SNAKE_V12_GOLD_CORE,
-  SNAKE_V16_LINES,
-} from "@/lib/arcade/snake";
+import { LOOP_BRIGHT, LOOP_GROUP_MAX, LOOP_GROUP_MIN, LOOP_GROWTH, LOOP_HOLD_TICKS, SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
 import { BEAT_V9_CAPS, BEAT_V9_SKILL_PAY } from "@/lib/arcade/beat";
 import {
   SLICE_V9_BAND_CURVE,
@@ -1264,40 +1248,28 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V16_LEVELS.normal.full.refills} gems`, max: MATCHUP_V16_REFILL_MAX },
       ], { total: 200 }),
     },
+    // snakeRev 18 (22 Dec 2026, the bright tail and its loops; docs/arcade-standard/snake.md "snakeRev 18").
     snake: {
-      goal: "Eat the stars; don’t crash.",
+      goal: "Circle the stars with your tail.",
       how: [
         { action: "Swipe to turn.", detail: "Off one edge, on at the other." },
-        { action: "Red shadow?", detail: "A rock lands there in 2 s." },
-        { action: "Gold stars, lanes, wormholes:", detail: "bonus points." },
-        { action: "Quick stars build a combo;", detail: "wormholes and violet lanes are quick, risky shortcuts.", helpOnly: true },
-        { action: "At 20 stars,", detail: "a meteor shower drops 3 rocks. Duck.", helpOnly: true },
-        { action: "Wormholes:", detail: `three pairs of swirling mouths. Go into one and you come straight out of its twin, still heading the same way, so look before you leap. A star eaten within ${SNAKE_STD_WARP_TICKS / 60} s of a trip is a warp star (+${SNAKE_STD_WARP_POINTS}).`, helpOnly: true },
-        { action: "Gold comet stars:", detail: `about every 7 s a gold star appears for 5 s and fades. The ${SNAKE_STD_GOLDS} gold stars pay up to ${SNAKE_STD_CAPS.gold} points: each is worth about ${((100 * SNAKE_STD_CAPS.gold) / (SNAKE_STD_GOLDS * SNAKE_V16_LINES.goldPct)).toFixed(1)} the moment it appears, falling evenly to 0 as it fades. Each also counts as ${SNAKE_V12_GOLD_CORE} stars towards your stars. It doesn’t make you longer.`, helpOnly: true },
-        { action: "Violet speed lanes:", detail: `one row and two columns. Travelling along one you move faster; every ride of ${SNAKE_STD_LANE_RIDE} squares in a row along a lane scores ${SNAKE_STD_CAPS.lane / SNAKE_V16_LINES.laneFull}.`, helpOnly: true },
-        { action: "Combo:", detail: `eat stars within ${SNAKE_STD_COMBO_TICKS / 60} s of each other; from the third in a row each star adds ${SNAKE_STD_CAPS.combo / SNAKE_V16_LINES.comboFull} bonus points.`, helpOnly: true },
-        { action: "Rocks hit only your head.", detail: "A rock on your tail does nothing, and your tail passes through rocks. Rocks come in three sizes: one square, two squares side by side or one above the other, and a big 2 × 2 block. Keep your head off every square a rock covers.", helpOnly: true },
-        { action: "Rocks start at length 9:", detail: "one more every 4 stars, up to 11. Stars never appear on a rock.", helpOnly: true },
-        { action: "The meteor shower", detail: "comes once, when you reach 20 stars: three red shadows, then three rocks land together 2 s later. With the shower, at most 14 rocks.", helpOnly: true },
-        { action: "The edges wrap:", detail: "go out through one side and you come back in on the opposite side, in the same row or column. Stars make you longer and faster.", helpOnly: true },
-        { action: "Hit your tail or a rock with your head", detail: "and the run ends.", helpOnly: true },
-        { action: "Field:", detail: `${SNAKE_V9_COLS} squares across and ${SNAKE_V9_ROWS} down, so stars can be further away.`, helpOnly: true },
-        // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026).
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every star you eat counts twice towards your stars (a gold star four times). The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Everyone gets", detail: "the same stars, and every rock lands on the same square at the same moment.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/snake.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy has no rocks and no meteor shower, with 3 lives; Hard starts with 8 rocks and walls, one more every 3 seconds from 10 seconds in, with 2 lives; Expert starts with 16 rocks and walls, one more every 2 seconds from 5 seconds in, a quicker comet and 1 life.", helpOnly: true },
+        { action: "Circle stars,", detail: "then cross your bright tail." },
+        { action: "Red tail, rocks:", detail: "touch one and you crash." },
+        { action: "Bright tail:", detail: `the last ${LOOP_BRIGHT} squares behind you glow blue and are safe to cross. Everything past the white bar is dark red blocks, and hitting it is a crash.`, helpOnly: true },
+        { action: "Closing a loop:", detail: "every star inside is yours at its usual points, plus 1 more each. The loop vanishes from your tail, so you get shorter.", helpOnly: true },
+        { action: "An empty loop", detail: "is safe but pays nothing, and the tail you crossed turns red at once.", helpOnly: true },
+        { action: "The bright tail starts again", detail: "after any loop, after going round an edge and after a wormhole. A loop can’t use an edge or a wormhole.", helpOnly: true },
+        { action: "Star groups:", detail: `${LOOP_GROUP_MIN} to ${LOOP_GROUP_MAX} stars stand round a gold star. Circle the lot, or fly through them. The next group comes when the last one is gone.`, helpOnly: true },
+        { action: "Growing:", detail: `every star, gold or not, makes you ${LOOP_GROWTH} squares longer. You speed up as you eat.`, helpOnly: true },
+        { action: "Rocks hit only your head.", detail: "A red square shows where one will land. Your tail passes over rocks, and a loop does nothing to them.", helpOnly: true },
+        { action: "Wormholes:", detail: "go into a mouth and you come out of the one with the same number and colour, still heading the same way. You can still crash as you come out.", helpOnly: true },
+        { action: "Field:", detail: "19 squares across and 34 down.", helpOnly: true },
+        { action: "A saved crash", detail: `holds you still for ${LOOP_HOLD_TICKS / 60} s, halves your tail and lets you clear it safely. With no saves left, a crash ends the run.`, helpOnly: true },
+        { action: "All 200 points in:", detail: "the run ends there.", helpOnly: true },
+        { action: "Everyone gets", detail: "the same stars, wormholes and rocks, and every rock lands on the same square at the same moment.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has no wormholes, ${SNAKE_LOOP_LEVELS.easy.rockMax} rocks and ${SNAKE_LOOP_LEVELS.easy.recoveries} saves; Normal has one pair of wormholes, a shower of ${SNAKE_LOOP_LEVELS.normal.shower} rocks and ${SNAKE_LOOP_LEVELS.normal.recoveries} save; Hard starts with ${SNAKE_LOOP_LEVELS.hard.rocksAtStart} rocks and two pairs, with ${SNAKE_LOOP_LEVELS.hard.recoveries} save; Expert starts with ${SNAKE_LOOP_LEVELS.expert.rocksAtStart} rocks and three pairs, the quickest comet and no saves.`, helpOnly: true },
       ],
-      // snakeRev 12 (1 Nov 2026): stars on a straight line to 120, a big gold star counting 2; then four fixed feature parts,
-      // 200 in all. snakeRev 13 and 14 (the Retro overhaul): the line is full at 36 stars (was 28). snakeRev 16 (D5's
-      // ladder, 23 Nov 2026): the gold stars, combos and lane rides full sooner (SNAKE_V16_LINES).
-      score: scoreList([
-        { label: "Stars", how: `every star eaten counts, a big gold star counts ${SNAKE_V12_GOLD_CORE}; all of it at ${SNAKE_V16_LINES.fullAt} stars`, max: SNAKE_STD_CORE_MAX },
-        { label: "Gold stars", how: "eat a gold star soon after it appears for more", max: SNAKE_STD_CAPS.gold },
-        { label: "Combos", how: `${SNAKE_STD_CAPS.combo / SNAKE_V16_LINES.comboFull} for each star from the third eaten within ${SNAKE_STD_COMBO_TICKS / 60} s of the last`, max: SNAKE_STD_CAPS.combo },
-        { label: "Lane rides", how: `${SNAKE_STD_CAPS.lane / SNAKE_V16_LINES.laneFull} for every ${SNAKE_STD_LANE_RIDE} squares along a violet lane`, max: SNAKE_STD_CAPS.lane },
-        { label: "Warp stars", how: `${SNAKE_STD_WARP_POINTS} for a star eaten within ${SNAKE_STD_WARP_TICKS / 60} s of a wormhole`, max: SNAKE_STD_CAPS.warp },
-      ], { penalties: ["A crash ends the run"], total: 200 }),
+      score: liveStdHelp("snake"),
     },
     cross: {
       goal: "Deliver five cargoes before time runs out.",

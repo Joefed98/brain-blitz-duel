@@ -137,6 +137,7 @@ import { FLIP_DEAL } from "@/lib/duel/flipDeal.server";
 import { orbitRaceCourseForSeed } from "../src/lib/duel/orbitRaceBank.server";
 import { FLIP_V16_DEAL } from "@/lib/duel/flipDealV16.server";
 import { encodeSnakeRun, replaySnakeRun } from "@/lib/duel/snake";
+import { SNAKE18_DEALS } from "@/lib/duel/snakeDealV18.server";
 import { encodeSteadyRun, replaySteadyRun } from "@/lib/duel/steady";
 import { encodeSwerveRun, replaySwerveRun } from "@/lib/duel/swerve";
 import { wavCheckpoint, wavefrontGame, wavefrontGameFor, WAV_REV } from "@/lib/arcade/wavefront";
@@ -1774,6 +1775,8 @@ const GAMES: Game[] = [
     encode: encodeSwingRun,
     replay: (seed: number, raw: string) => replaySwingRun(seed, raw, 21, undefined, level),
   })),
+  // Meteor snakeRev 18 (22 Dec 2026, the bright tail and its loops): turns at each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `snake/loops-${lv}`, game: snakeGameFor(18, lv), checkpoint: snakeCheckpoint, mode: "events" as const, rate: 60, encode: encodeSnakeRun, replay: (seed: number, raw: string) => replaySnakeRun(seed, raw, 18, lv), seedFor: (n: number) => SNAKE18_DEALS[lv][n % SNAKE18_DEALS[lv].length]! })),
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

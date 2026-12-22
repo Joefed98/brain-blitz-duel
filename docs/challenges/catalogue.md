@@ -598,9 +598,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Star eater | Eat 36 stars; a gold star counts as two. | Classic | Target | `meteorParts.core` ≥ 120 |  | `snake.star-eater` |
+| Star eater | Eat 35 stars. | Classic | Target | from `snakeRev` 18: `pellets` ≥ 35; before: `meteorParts.core` ≥ 120 |  | `snake.star-eater` |
 | Comet tail | Score 165 or more. | Classic | Big score | `score` ≥ 165 |  | `snake.comet-tail` |
-| Golden comet | Eat all seven gold stars. | Classic | Full set | `goldStars` ≥ `goldStarsDealt`, `goldStarsDealt` ≥ 7 |  | `snake.golden-comet` |
+| Golden comet | Eat eight gold stars. | Classic | Full set | from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStars` ≥ `goldStarsDealt`, from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStarsDealt` ≥ 7 |  | `snake.golden-comet` |
 
 #### Wavefront (`wavefront`)
 

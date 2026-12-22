@@ -747,6 +747,14 @@ function snakeHead(s: SnakeState): { x: number; y: number } {
   };
 }
 
+/** Whether the rock that landed last is within `by` squares of the head. */
+function snakeRockNear(s: SnakeState, by: number): boolean {
+  const cols = snakeColsOf(s);
+  const rock = s.rocks?.[s.rocks.length - 1] ?? 0;
+  const head = s.body[0] ?? 0;
+  return Math.abs(snakeCol(rock, cols) - snakeCol(head, cols)) <= by && Math.abs(snakeRow(rock, cols) - snakeRow(head, cols)) <= by;
+}
+
 export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
   game: "snake",
   world: "retro",
@@ -766,7 +774,8 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     {
       kind: "pop",
       count: (s) => s.rocks?.length ?? 0,
-      when: (s) => !s.dead,
+      // snakeRev 18 lands up to 25 rocks a round: only one within two squares of the head is a dodge.
+      when: (s) => !s.dead && (!s.lp || snakeRockNear(s, 2)),
       at: (s) => {
         const rock = s.rocks?.[s.rocks.length - 1] ?? 0;
         return { x: snakeBoardXOf(s) + snakeCol(rock, snakeColsOf(s)) * SNAKE_CELL + SNAKE_CELL / 2, y: SNAKE_BOARD_Y + snakeRow(rock, snakeColsOf(s)) * SNAKE_CELL - 6 };
@@ -790,10 +799,13 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     },
     {
       kind: "final",
-      count: (s) => (s.queue.length > 0 && s.eaten >= s.queue.length ? 1 : 0),
+      // snakeRev 18: every star drawn is far more than a run eats; its end is all 200 points in.
+      count: (s) => ((s.queue.length > 0 && s.eaten >= s.queue.length) || s.lp?.done ? 1 : 0),
       at: snakeHead,
       label: () => null,
     },
+    // snakeRev 18 (22 Dec 2026): a loop closed round stars. Border light only: the board writes its own words.
+    { kind: "pop", count: (s) => s.lp?.captures ?? 0, at: snakeHead, label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
   ],
   misses: [{ count: (s) => (s.dead ? 1 : 0), at: snakeHead }],
 };

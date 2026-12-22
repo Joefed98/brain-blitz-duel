@@ -48,6 +48,7 @@ import { roomSeed } from "./arcade-skill-bands/games";
 import { dealSection, finish, ladderSection, legacyBotSection, legacySection, ok, pictureSection, registrySection, section, stampSection } from "./ladder-check-lib";
 import { closestSwipes, SNAKE_ORACLE_GAP } from "./snake-oracle";
 import { SNAKE_DEAL_PLAN } from "./snake-level-deal";
+import { SNAKE_LOOP_LEVELS } from "../src/lib/arcade/snakeLoopsTuning";
 import { SNAKE_LADDER_LEGACY } from "./snake-ladder-legacy-record";
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): these proofs were written for snakeRev 16, whose deals and play snakeRev 17 keeps exactly (overcharge-o1-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name snakeRev 17.
 {
@@ -60,8 +61,8 @@ const started = performance.now();
 legacySection(SNAKE_LADDER_LEGACY);
 await legacyBotSection(SNAKE_LADDER_LEGACY);
 stampSection("snake", "snakeRev", SNAKE_REV_LADDER, SNAKE_REV_GRACE, "snakePreLadder");
-ok(LIVE_BANDS.snake.rev === SNAKE_REV_LADDER + 1, `LIVE_BANDS lists snakeRev ${SNAKE_REV_LADDER + 1}, snakeRev ${SNAKE_REV_LADDER}'s play with Overcharge (${LIVE_BANDS.snake.rev})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-registrySection("snake", SNAKE_LEVELS_V16);
+ok(LIVE_BANDS.snake.rev === SNAKE_REV_LADDER + 2, `LIVE_BANDS lists snakeRev ${SNAKE_REV_LADDER + 2}, the bright tail and its loops (${LIVE_BANDS.snake.rev})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+registrySection("snake", SNAKE_LOOP_LEVELS); // snakeRev 18 (22 Dec 2026): the table rooms deal
 dealSection(SNAKE_DEAL_PLAN, (w) => {
   const gap = closestSwipes(w.events as ArcadeInputEvent[]);
   return [gap >= SNAKE_ORACLE_GAP, `${w.level} ${w.seed}: closest swipes ${gap} ticks apart`];

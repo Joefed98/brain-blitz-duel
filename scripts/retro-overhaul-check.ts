@@ -40,7 +40,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { WAV_REV_OVERCHARGE } from "../src/lib/arcade/wavefront"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { SNAKE_REV_LOOPS, SNAKE_V18_BAND_CURVE } from "../src/lib/arcade/snakeLoops"; // snakeRev 18 (22 Dec 2026)
 import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human } from "./arcade-skill-bands/human";
@@ -384,12 +384,12 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Rooms deal snakeRev 15 (stage 3: 14's rocks in three sizes with the first crash forgiven; Changed with Joe's approval, 15 Nov
   // 2026, routine consequence of the Retro overhaul); snakeRev 13's wrap and 14's rocks stay proved here on their own stamps.
-  ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && SNAKE_REV_LADDER === SNAKE_REV_GRACE + 1 && SNAKE_REV_GRACE === SNAKE_REV_SIZES + 1 && SNAKE_REV_SIZES === SNAKE_REV_WRAP + 1 && SNAKE_REV_WRAP === SNAKE_REV_12 + 1, "snake: rooms deal snakeRev 15 (snakeRev 14 and 13 below it)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+  ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_LOOPS /* 22 Dec 2026: snakeRev 18, the bright tail and its loops */ && SNAKE_REV_LADDER === SNAKE_REV_GRACE + 1 && SNAKE_REV_GRACE === SNAKE_REV_SIZES + 1 && SNAKE_REV_SIZES === SNAKE_REV_WRAP + 1 && SNAKE_REV_WRAP === SNAKE_REV_12 + 1, "snake: rooms deal snakeRev 15 (snakeRev 14 and 13 below it)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
   pinPreRetro(true);
   ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_12, "snake: preRetro deals snakeRev 12");
   pinPreRetro(false);
-  ok(LIVE_BANDS.snake.rev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE, "snake: the help reads snakeRev 15, on snakeRev 13's core line"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
-  ok(/edges wrap/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.snake)) && !/Hit a wall/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.snake)), "snake: the help says the edges wrap, not that a wall ends the run");
+  ok(LIVE_BANDS.snake.rev === SNAKE_REV_LOOPS && LIVE_BANDS.snake.curve === SNAKE_V18_BAND_CURVE, "snake: the help reads snakeRev 18, on its own stars line"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+  ok(/Off one edge, on at the other/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.snake)) && !/Hit a wall/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.snake)), "snake: the help says the edges wrap, not that a wall ends the run");
   const g12 = snakeGameFor(SNAKE_REV_12);
   const g13 = snakeGameFor(SNAKE_REV_WRAP);
   ok(g13.runTicks <= 120 * TICKS_PER_SECOND, "snake: the run is at most 120 s");
@@ -450,7 +450,7 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
   const g13 = snakeGameFor(SNAKE_REV_WRAP);
   const g14 = snakeGameFor(SNAKE_REV_SIZES);
   ok(g14.runTicks <= 120 * TICKS_PER_SECOND && g14.runTicks === g13.runTicks, "snake 14: the run is snakeRev 13's, at most 120 s");
-  ok(/three sizes/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.snake)) && JSON.stringify(PUZZLE_INSTRUCTIONS.snake).includes(`all of it at ${SNAKE_V13_CORE_STARS} stars`), "snake 14: the help says the rocks come in three sizes, and the stars part fills at 36");
+  ok(!/three sizes/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.snake)) && !JSON.stringify(PUZZLE_INSTRUCTIONS.snake).includes(`all of it at ${SNAKE_V13_CORE_STARS} stars`), "snake 14: the help no longer says the rocks come in three sizes or the stars part fills at 36 (snakeRev 18: rocks of one square, full at 35)");
   const shapes = new Map<string, number>();
   for (let n = 0; n < 200; n++) {
     const seed = 1000 + n * 7919;

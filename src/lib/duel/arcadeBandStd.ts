@@ -39,6 +39,7 @@ import { ORBIT_RACE_STD_SPEC } from "@/lib/arcade/orbitRace";
 import { isSwingRace, SWING_RACE_STD_SPEC } from "@/lib/arcade/swingRace";
 import { ORBIT_STD } from "@/lib/arcade/orbitRev3";
 import { SLICE_REV_STANDARD, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V11_DODGE_CAP, SLICE_V11_GOLD_CAP, SLICE_V11_TICKET_CAP } from "@/lib/arcade/slice";
+import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
 import { SNAKE_REV_STD, SNAKE_STD_CAPS, SNAKE_STD_CORE_MAX } from "@/lib/arcade/snake";
 import { SWING_REV_SLIDE, SWING_V17_CORE, SWING_V17_GATE_POINTS, SWING_V17_GATES, SWING_V17_PAR_POINTS, SWING_V17_STREAK_MAX } from "@/lib/arcade/swing";
 import { TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_REV_PAR } from "@/lib/arcade/tilt";
@@ -91,6 +92,14 @@ const HOVER_V10_PARTS: readonly BandStdPart[] = [
   { label: "Centre line", max: HOVER_STD_CENTRE, find: /centre line/i },
 ];
 
+const SNAKE_V11_PARTS: readonly BandStdPart[] = [
+  { label: "Stars eaten", max: SNAKE_STD_CORE_MAX },
+  { label: "Gold stars", max: SNAKE_STD_CAPS.gold, find: /^gold\b/i },
+  { label: "Combos", max: SNAKE_STD_CAPS.combo, find: /^combos?\b/i },
+  { label: "Lane rides", max: SNAKE_STD_CAPS.lane, find: /^lanes?\b/i },
+  { label: "Warp stars", max: SNAKE_STD_CAPS.warp, find: /^warps?\b/i },
+];
+
 export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   hover: {
     field: "hoverRev",
@@ -99,13 +108,8 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   snake: {
     field: "snakeRev",
-    parts: at(SNAKE_REV_STD, [
-      { label: "Stars eaten", max: SNAKE_STD_CORE_MAX },
-      { label: "Gold stars", max: SNAKE_STD_CAPS.gold, find: /^gold\b/i },
-      { label: "Combos", max: SNAKE_STD_CAPS.combo, find: /^combos?\b/i },
-      { label: "Lane rides", max: SNAKE_STD_CAPS.lane, find: /^lanes?\b/i },
-      { label: "Warp stars", max: SNAKE_STD_CAPS.warp, find: /^warps?\b/i },
-    ]),
+    // snakeRev 18 stores the standard's own part lines (standard/snake.ts).
+    parts: (rev) => (rev >= SNAKE_REV_STD && rev < SNAKE_REV_LOOPS ? SNAKE_V11_PARTS : null),
     // "3 stars + 1 gold ×2 (120 at 28)": the curve's own figures are jargon on the reveal.
     // "22 stars + 5 gold ×2": "22 stars and 5 gold stars, each worth 2" (6 Nov 2026, Joe's review: "counting 2").
     coreDetail: (text) =>

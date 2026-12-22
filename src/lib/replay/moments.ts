@@ -197,7 +197,9 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("snake", 1, "pop", "dodged", 25, "Rock dodged", "near-miss"),
   fx("snake", 2, "streak", "shower", 20, "Meteor shower incoming"),
   fx("snake", 3, "perfect", "shower-dodged", 60, "Meteor shower dodged", "near-miss"),
-  fx("snake", 4, "final", "all-eaten", 90, "Every star eaten", "finish"),
+  fx("snake", 4, "final", "all-eaten", 90, "Every star eaten, or all 200 in", "finish"),
+  // snakeRev 18 (22 Dec 2026, the bright tail and its loops).
+  fx("snake", 5, "pop", "loop", 45, "A loop closed round stars"),
   // Fission
   fx("burst", 0, "clear", "wave-cleared", 45, "Wave cleared"),
   fx("burst", 1, "perfect", "freeze", 30, "Freeze caught"),
