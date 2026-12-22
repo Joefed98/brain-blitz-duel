@@ -5,6 +5,7 @@
 import type { GenerateContext } from "./generate.server";
 import { dealFlowLanes } from "./flowLevels.server";
 import { dealIceSlideSave } from "./iceSlideLevels.server";
+import { dealLaserGlass } from "./laserLevels.server";
 import { prePatternDec22Pinned } from "./patternDec22";
 import type { PuzzleData } from "./types";
 import { dealUnblockJoint } from "./unblock.server";
@@ -15,6 +16,7 @@ export function dealPatternDec22(puzzle: PuzzleData, context: GenerateContext): 
   const seed = context?.bankSeed;
   if (puzzle.type === "unblock" && puzzle.unblockRev === 5) return dealUnblockJoint(puzzle, level, seed);
   if (puzzle.type === "flow" && puzzle.flowRev === 4) return dealFlowLanes(puzzle, level, seed);
+  if (puzzle.type === "laser" && puzzle.laserRev === 4) return dealLaserGlass(puzzle, level, seed);
   if (puzzle.type === "iceslide" && puzzle.slideRev === 5) return dealIceSlideSave(puzzle, level, seed);
   return puzzle;
 }

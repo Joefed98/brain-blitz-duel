@@ -118,6 +118,8 @@ export const ICE_STD = { gems: 20 } as const;
 export const TOPSY_STD = { stars: 15 } as const;
 /** Lightbender: per gem lit, its early extra, fewer mirrors (full at the solution's count, 0 at twice) and a first-shot solve. */
 export const LASER_STD = { perGem: 20, earlyPerGem: 1.5, mirrors: 5, firstShot: 5 } as const;
+/** Lightbender on laserRev 5 (22 Dec 2026, trials): 30 for time, 20 for the fewest mirrors; the first-shot award is gone. */
+export const LASER_GLASS_STD = { speed: 30, mirrors: 20, perGem: 20, earlyPerGem: 1.5 } as const;
 /** Chroma Lines: no path redrawn, less this per redraw. */
 export const FLOW_STD = { clean: 10, perRedraw: 2.5 } as const;
 /** Chroma Lines on flowRev 5 (22 Dec 2026, trials): what each finished connection broken later costs, whatever broke it. */

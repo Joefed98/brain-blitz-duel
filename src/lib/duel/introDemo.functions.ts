@@ -298,6 +298,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // unblockRev 6 (22 Dec 2026): every marked car home at once, so a demo of the gold car alone would teach the old rule.
   if (data.type === "unblock" && demo?.puzzle.type === "unblock" && demo.puzzle.unblockRev !== PATTERN_DEC22_STAMPS.unblock.rev) return null;
   if (data.type === "laser" && demo?.puzzle.type === "laser" && (demo.puzzle.laserRev ?? 0) < 4) return null;
+  // laserRev 5 (22 Dec 2026): the glass splitter; an older demo would teach the forking one.
+  if (data.type === "laser" && demo?.puzzle.type === "laser" && demo.puzzle.laserRev !== PATTERN_DEC22_STAMPS.laser.rev) return null;
   if (data.type === "tiles" && demo?.puzzle.type === "tiles" && (demo.puzzle.tilesRev ?? 0) < 4) return null;
   // Operator's gaps (puzzle polish, 3 Nov 2026, gapsRev 1): number and mixed gaps on a new screen, so a signs-only demo
   // stays stopped (the intro shows its still) until one is recorded on gapsRev 1.

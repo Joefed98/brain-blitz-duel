@@ -4,8 +4,8 @@
  */
 import { puzzleScoreList } from "../scoreList";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../parMoves";
-import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, PATTERN_STD } from "./patternRules";
-import { flowLevelTimes } from "./patternText";
+import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD } from "./patternRules";
+import { flowLevelTimes, laserLevelTimes } from "./patternText";
 
 const total = "{max}" as unknown as number;
 
@@ -24,6 +24,13 @@ export const PATTERN_DEC22_HELP = {
     unfinished: "the pairs you closed and the squares on their lines, half each; loose lines earn nothing",
     total,
   }),
+  laser: puzzleScoreList({
+    finish: "light all six gems in one shot that meets no bomb",
+    speed: { max: LASER_GLASS_STD.speed, fullByS: LASER_REV4_FULL_BY_S, note: laserLevelTimes() || undefined },
+    bonuses: [{ label: "Mirrors", how: "the fewest mirrors the board can be lit with (par, shown) on the winning shot, less for each one over, nothing at twice that; the splitter isn't counted", max: LASER_GLASS_STD.mirrors }],
+    unfinished: `your best single shot that met no bomb, ${LASER_GLASS_STD.perGem} a gem and up to ${LASER_GLASS_STD.earlyPerGem} more a gem for firing it early; a layout you never fired earns nothing`,
+    total,
+  }),
   iceslide: puzzleScoreList({
     finish: "reach the exit",
     speed: { max: PAR_MOVES_STD.speed, fullByS: PAR_STRICT_FULL_BY_S.iceslide },
@@ -35,6 +42,7 @@ export const PATTERN_DEC22_HELP = {
 
 export const PATTERN_DEC22_INTRO = {
   flow: "Join every pair, fill the board; bonuses for speed and unbroken lines. Up to {max}.",
+  laser: "Light all six gems in one safe shot; bonuses for speed and few mirrors. Up to {max}.",
   iceslide: "Reach the exit; bonuses for speed and the fewest slides. Up to {max}.",
   unblock: "Every marked car home at once; bonuses for speed and the fewest moves. Up to {max}.",
 } as const;

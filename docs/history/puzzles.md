@@ -440,3 +440,10 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
   short line of one colour strands another at the only way into its arrow or bridge lane (`FLOW_LANE_LEVELS`,
   `scripts/flow-lanes-bank.ts`; Expert chains two). Unfinished: half closed pairs, half the squares on them, each bridge
   lane apart. Unused bridge lanes and each arrow's way in are drawn. Check: `scripts/chroma-lanes-check.ts`.
+- **Lightbender, `laserRev` 5.** The glass splitter: the beam goes straight on and sends a copy to its own left or right, from
+  every side it is met; tap to swap sides. A bomb on either branch spoils the shot. Every level deals from proved banks
+  (`LASER_GLASS_LEVELS`, `scripts/laser-glass-bank.ts`) whose par is the exact fewest mirrors
+  (`laserGlassSolve.server.ts`): Easy has no glass; Normal needs it on one side; Hard's straight branch meets a bomb unless
+  steered or shielded; Expert's beam must go back through the glass. Speed 30, mirrors 20 at par to 0 at twice par (the
+  glass uncounted), no first-shot award. Unfinished: the best single safe shot fired. The last shot stays drawn; Undo is
+  gone (changes were always free). Check: `scripts/lightbender-glass-check.ts`.

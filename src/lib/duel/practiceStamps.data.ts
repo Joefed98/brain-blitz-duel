@@ -51,7 +51,7 @@ export const PRACTICE_STAMPS = {
   "junction": "junctionRev=3 puzzleScoreRev=3 speedPar=1",
   "kakuro": "kakuroRev=3 puzzleScoreRev=3 speedPar=1",
   "landing": "landingRev=1 puzzleScoreRev=3 speedPar=1",
-  "laser": "alogRev=1 laserRev=4 puzzleScoreRev=3 speedPar=1",
+  "laser": "alogRev=1 laserRev=5 puzzleScoreRev=3 speedPar=1",
   "letterwheel": "puzzleScoreRev=3 speedPar=1 wheelRev=6",
   "lightsout": "depthRev=3 puzzleScoreRev=3 speedPar=1",
   "lightup": "depthRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",

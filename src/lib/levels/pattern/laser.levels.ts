@@ -67,3 +67,30 @@ export const LEVELS_LASER: GameLevels<LaserLevelSettings> = {
     expert: { settings: { minMirrors: 10, maxMirrors: 12, spare: 0, minBombs: 9, maxBombs: 10, shots: 2, timeLimitMs: 75_000, fullByS: 38, humanTurns: 1000, humanMinTurns: 750 }, oneSolution: OPEN },
   },
 };
+
+/**
+ * laserRev 5 (22 Dec 2026, docs/gameplay/games/laser.md; every number a trial): the glass splitter's boards, from proved
+ * banks (scripts/laser-glass-bank.ts). `mirrors` is the exact fewest any lighting layout needs, glass included in the
+ * tray and never counted. What every fewest-mirror layout of a board must do:
+ *   needed  no layout without the glass lights the board on par's mirrors
+ *   steer   the glass's straight line, left alone, runs into a bomb
+ *   back    the beam meets the glass a second time, from another direction
+ */
+export type LaserGlassLevel = "easy" | "normal" | "hard" | "expert";
+export interface LaserGlassSettings {
+  glass: boolean;
+  mirrors: [number, number];
+  spare: number;
+  bombs: [number, number];
+  walls: [number, number];
+  shots: number;
+  steer: boolean;
+  back: boolean;
+  bank: number;
+}
+export const LASER_GLASS_LEVELS: Record<LaserGlassLevel, LaserGlassSettings> = {
+  easy: { glass: false, mirrors: [3, 4], spare: 3, bombs: [1, 1], walls: [18, 26], shots: 5, steer: false, back: false, bank: 160 },
+  normal: { glass: true, mirrors: [4, 5], spare: 2, bombs: [3, 4], walls: [18, 26], shots: 3, steer: false, back: false, bank: 240 },
+  hard: { glass: true, mirrors: [5, 6], spare: 1, bombs: [6, 7], walls: [18, 26], shots: 3, steer: true, back: false, bank: 160 },
+  expert: { glass: true, mirrors: [5, 6], spare: 0, bombs: [9, 10], walls: [18, 30], shots: 2, steer: false, back: true, bank: 120 },
+};

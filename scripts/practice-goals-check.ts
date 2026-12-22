@@ -70,7 +70,7 @@ import { PRACTICE_BEST_PREFIX } from "../src/lib/duel/practiceBest";
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_TYPES } from "../src/lib/duel/registry";
 // Changed with Joe's approval, 13 Nov 2026: ROUND_MAX no longer imported (only the removed gold-star reach line read it).
 import { standardFinish, standardUnfinished } from "../src/lib/duel/standard/shape";
-import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
+import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { TOPSY_NORMAL_FULL_BY_S } from "../src/lib/duel/topsyLine"; // Changed with Joe's approval, 22 Nov 2026
 import { PL_LEVEL_SPEED_GAMES, settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
@@ -168,7 +168,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   gravity: { speed: PAR_MOVES_STD.speed, fullByS: TOPSY_NORMAL_FULL_BY_S, bonus: PAR_MOVES_STD.par }, // Changed with Joe's approval, 22 Nov 2026 (gravityRev 9: 40 s)
   rings: { speed: GEAR_STD_TURNS.speed, fullByS: GEAR_FULL_BY_MS / 1000, bonus: GEAR_STD_TURNS.par }, // ringsRev 6 (22 Dec 2026): speed 30, turns 20
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt laserRev 4's full-speed time (30 s).
-  laser: { speed: PATTERN_STD.laser.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
+  laser: { speed: LASER_GLASS_STD.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt flowRev 3's full-speed time (30 s).
   flow: { speed: FLOW_LANES_STD.speed, fullByS: FLOW_REV3_FULL_BY_S, bonus: 0 },
   pipes: { speed: PATTERN_STD.pipes.speed, fullByS: PATTERN_STD.pipes.fullByS, bonus: PATTERN_STD.pipes.par ?? -1 },

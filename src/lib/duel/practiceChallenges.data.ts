@@ -209,11 +209,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rings", "Full circle", "Line every jewel up on its mark.", "C", "finish", false, all(FIN)),
   ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(20)),
   ch("rings", "Quick hands", "Line every jewel up within 25 s.", "C", "speed", false, speed(30, 25)),
-  // Lightbender (laser): 150 + speed 40 (30 s on laserRev 4, 15 s before) + mirrors 5 + first shot 5.
+  // Lightbender (laser): 150 + speed 30 (30 s) + mirrors 20 on laserRev 5.
   ch("laser", "One shot", "Light all six gems with your first FIRE.", "C", "clean", false, all(FIN, f("fires", "eq", 1))),
-  ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(10))),
+  ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(20), f("fires", "eq", 1))),
   // 15 s → 30 s (16 Nov 2026): laserRev 4 gives full speed by 30 s on Normal (patternRules.ts LASER_REV4_FULL_BY_S). Changed with Joe's approval, 16 Nov 2026 (Normal eased on new stamp).
-  ch("laser", "Speed of light", "Light all six within 30 s.", "C", "speed", true, speed(40, 30)),
+  ch("laser", "Speed of light", "Light all six within 30 s.", "C", "speed", true, speed(30, 30)),
   // Chroma Lines (flow): 150 + speed 30 (30 s) + unbroken lines 20 on flowRev 5.
   ch("flow", "No redraws", "Join every pair without redrawing a line.", "C", "clean", false, all(FIN, f("redraws", "eq", 0))),
   // 20 s → 30 s (16 Nov 2026): flowRev 3 gives full speed by 30 s on Normal (patternRules.ts FLOW_REV3_FULL_BY_S). Changed with Joe's approval, 16 Nov 2026 (Normal eased on new stamp).

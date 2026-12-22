@@ -1636,7 +1636,8 @@ export const LASER_BEAM_MS = 600;
 export const LASER_FADE_MS = 1_500;
 
 /** Diagonal mirrors and splitters with a vertical/horizontal input axis. */
-export type MirrorKind = "/" | "\\" | "S|" | "S-";
+/** GL and GR (laserRev 5): the glass splitter, whose beam goes straight on and sends a copy to its own left or right. */
+export type MirrorKind = "/" | "\\" | "S|" | "S-" | "GL" | "GR";
 
 /** Up, down, left, right — the direction a beam travels. */
 export type BeamDir = "U" | "D" | "L" | "R";

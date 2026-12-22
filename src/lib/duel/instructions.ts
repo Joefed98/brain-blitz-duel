@@ -929,7 +929,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     laser: {
       goal: "Light all six gems with one beam.",
-      how: [
+      // laserRev 5 (22 Dec 2026): the glass splitter.
+      how: !prePatternDec22Pinned() ? [
+        { action: "Drag mirrors and glass", detail: "onto the grid; tap a piece to turn it." },
+        { action: "The glass splitter", detail: "lets the beam straight on and sends a copy to one side." },
+        { action: "Tap FIRE:", detail: "three shots; a bomb on either branch spoils one." },
+        { action: "Use few mirrors:", detail: "par is the fewest; the splitter is free." },
+        { action: "The splitter’s arrows", detail: "show the straight way through and the side the copy takes, left or right of the beam; tap it to swap sides.", helpOnly: true },
+        { action: "Meet the glass again", detail: "from another side and it splits the beam again.", helpOnly: true },
+        { action: "Gem arrows:", detail: "marked gems only light from that direction.", helpOnly: true },
+        { action: "Your last shot", detail: "stays drawn on the board until you fire again. Moving, turning and taking pieces back is free; only a shot is spent.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has no splitter, one bomb and five shots; Hard sends the straight branch at a bomb unless you turn it; Expert has two shots, no spare mirror, a way back through the glass and 75 seconds.", helpOnly: true },
+      ] : [
         { action: "Drag mirrors", detail: "and the splitter onto the grid." },
         { action: "Tap a piece", detail: "to turn it." },
         { action: "Tap FIRE:", detail: "three shots; avoid bombs." },
@@ -947,7 +958,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             ]),
       ],
       // laserRev 4 (the Pattern overhaul): its own speed time and the levels’ times; older stamps keep the standard’s.
-      score: prePatternNov15Pinned() ? PATTERN_STD_HELP.laser : laserRev4Help(),
+      score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.laser : prePatternNov15Pinned() ? PATTERN_STD_HELP.laser : laserRev4Help(),
     },
     // towerRev 2 (the Logic redesign, 14 Dec 2026, towerScatter.ts): the rings start scattered, none on gold, 4 posts.
     tower: towerScatterDealt()

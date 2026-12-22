@@ -9,7 +9,7 @@ import { cleanPoints, parPoints, speedPoints } from "./shape";
 import { wasteFactor } from "../puzzleScoreRev";
 import type { TimedDraft } from "./timeline";
 import { patternLevelFullByS } from "./plLevelSpeed";
-import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
+import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, LASER_GLASS_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
 import type { PuzzleData, UnblockVehicle, PuzzleType } from "../types";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
@@ -540,6 +540,21 @@ const lightbender: StandardGame = {
   grade(input) {
     const p = input.puzzle as Of<"laser">;
     const extra = input.graded.extra;
+    // laserRev 5 (22 Dec 2026): the winning layout's mirrors (the glass is never counted); unfinished, the best single
+    // fired shot that met no bomb, by the moment it was fired. A layout never fired is worth nothing.
+    if (usesPatternDec22(p, "laser")) {
+      const s = LASER_GLASS_STD;
+      if (input.graded.isCorrect) {
+        const mirrors = num(extra, "solveMirrors") ?? Number.MAX_SAFE_INTEGER;
+        return { finished: true, speed: speedPoints(s.speed, input.msLeft, input.limitMs, patternFullByS("laser", p) * 1000), bonus: parPoints(s.mirrors, mirrors, p.par ?? 0), measure: "par", facts: { mirrors, par: p.par ?? 0 } };
+      }
+      let credit = 0, bestGems = 0;
+      for (const shot of laserShots(extra)) {
+        const worth = shot.bomb ? 0 : shot.gems * (s.perGem + s.earlyPerGem * (1 - Math.max(0, Math.min(input.limitMs, shot.t)) / input.limitMs));
+        if (worth > credit) [credit, bestGems] = [worth, shot.gems];
+      }
+      return { finished: false, credit, facts: { bestGems } };
+    }
     if (input.graded.isCorrect) {
       const mirrors = num(extra, "solveMirrors") ?? num(extra, "mirrorsPlaced");
       const fewer = mirrors === null || !p.par ? 0 : parPoints(LASER_STD.mirrors, mirrors, p.par);
