@@ -84,7 +84,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Rainbow Bridge | `inkbridge` | `inkRev` 14 (13 before, 3 Nov 2026; 12 before that) | C | [inkbridge.md](inkbridge.md) |
 | Orbit | `orbit` | `orbitRev` 20 | C | [orbit.md](orbit.md) |
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
-| Grappler | `swing` | `swingRev` 17 (16 before 3 Nov 2026, 15 before 1 Nov 2026) | D | [swing.md](swing.md) |
+| Grappler | `swing` | `swingRev` 21 | D | [swing.md](swing.md) |
 | Minefield (was Minesweeper) | `minesweeper` | `minesRev` 1 | Cards & Board | [minesweeper.md](minesweeper.md) |
 | Mahjong Solitaire | `mahjong` | `mahjongRev` 2 (1 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
 | Home Run (was Home Run Derby) | `homerun` | `homerunRev` 4 (3 Nov 2026; 1 to 3 replay) | Sports | [homerun.md](homerun.md) |

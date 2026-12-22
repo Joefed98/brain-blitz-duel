@@ -47,6 +47,7 @@ import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TIL
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
 import { orbitOcText, orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
 import { isRaceState } from "./orbitRace";
+import { isSwingRaceState, swingRaceStdParts } from "./swingRace";
 import { ORBIT_TOTAL } from "./orbit";
 import { caveStdParts, isCave } from "./flipCave";
 
@@ -100,6 +101,7 @@ const SWING_V15_SPEC: StdSpec = {
 };
 
 function swingParts(s: SwingState): StdPart[] | null {
+  if (isSwingRaceState(s)) return swingRaceStdParts(s);
   if (!s.slide && !s.rework) return null;
   const c = swingAssaultCounts(s);
   const pars = `${n(c.parsBeaten, "stretch", "stretches")} under par`;

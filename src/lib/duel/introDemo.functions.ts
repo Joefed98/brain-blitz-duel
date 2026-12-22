@@ -7,6 +7,7 @@ import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_DEALT } from "@/lib/arcade/bastionTank";
 import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { MOON_REV_RACE } from "@/lib/arcade/moonRace";
+import { SWING_REV_RACE } from "@/lib/arcade/swingRace";
 import { FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
@@ -458,7 +459,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // swingRev 18 (15 Nov 2026, the bigger hero on its own courses): only a demo recorded on swingRev 18 plays.
   // swingRev 19 (D5, 23 Nov 2026, the ladder): only a demo recorded on swingRev 19 plays. Changed with Joe's approval, 26 Nov 2026 (routine
   // consequence of D5's swingRev 19).
-  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== 20) return null;
+  // swingRev 21 (22 Dec 2026, the race through the jungle): new rules, so only a demo recorded on it plays.
+  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== SWING_REV_RACE) return null;
   // The expansion to 200 (orbitRev 12) shows a wider view with stardust, moons and asteroid fields, so Orbit's demo
   // stays stopped (the intro shows its still) until one is recorded on orbitRev 12.
   // orbitRev 13 (the arcade scoring standard) keeps orbitRev 12's play on new scoring; as flipRev 9 did, only a demo recorded on

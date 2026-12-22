@@ -288,11 +288,11 @@ export function swingSounds(): GameSounds<SwingState> {
   return {
     frame(state, running) {
       beginFrame("swing", state);
-      finish(state.ended !== 0 && (state.sections?.length ?? 0) > 0 && swingAssaultCounts(state).sections < swingAssaultCounts(state).sectionTotal);
+      finish(state.ended !== 0 && (state.race ? state.race.finishTick === null : (state.sections?.length ?? 0) > 0 && swingAssaultCounts(state).sections < swingAssaultCounts(state).sectionTotal));
       // Stage 2 (15 Nov 2026): a press that grabbed nothing (swingPress.ts judges it a few ticks on).
       if (running && observeSwingPress(state)) effectCue("swing.outOfReach");
       // The end: one tick of the tally for each stretch counted up (the renderer's count, swingEndTally).
-      if (state.slide && state.ended !== 0) {
+      if (state.slide && !state.race && state.ended !== 0) {
         const at = swingEndAt(state);
         const n = swingEndTally(state, (typeof performance === "undefined" ? 0 : performance.now()) - at, swingStill());
         if (tallied < 0) tallied = 0;
@@ -332,12 +332,12 @@ export function swingSounds(): GameSounds<SwingState> {
           const fly = Math.hypot(state.vx, state.vy) / 256;
           effectCue("swing.release", 0, 0.85 + 0.4 * Math.min(1, fly / (2 * SWING_V15_GATE_SPEED)));
           // A release fast enough to light a gate (rev 15+'s 3.5 px a tick): the speed whoosh on top (silent until Joe's file).
-          if (Math.hypot(state.vx, state.vy) >= SWING_V15_GATE_SPEED * 256) effectCue("swing.speedWhoosh");
+          if (Math.hypot(state.vx, state.vy) >= (state.race ? 2 : 1) * SWING_V15_GATE_SPEED * 256) effectCue("swing.speedWhoosh");
         }
         // The whole course cleared (the overhaul's "COURSE CLEARED!"; silent until Joe's file).
         if (jungle) {
           const total = state.sections?.length ?? 0;
-          if (total > 0 && (state.sec ?? 0) >= total && (prev.sec ?? 0) < total) effectCue("swing.courseCleared");
+          if (state.race ? state.race.finishTick !== null && prev.race!.finishTick === null : total > 0 && (state.sec ?? 0) >= total && (prev.sec ?? 0) < total) effectCue("swing.courseCleared");
           // Stage 2: each clean grab fills a segment of the streak meter, a note a step higher up the block of eight.
           if ((state.bestHook ?? -1) > (prev.bestHook ?? -1) && (state.streak ?? 0) > 0) {
             const step = SWING_STREAK_STEPS[((state.streak ?? 1) - 1) % SWING_STREAK_STEPS.length]!;

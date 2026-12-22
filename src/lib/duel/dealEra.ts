@@ -303,6 +303,8 @@ export const DEAL_PINS = {
   flipPreCave: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
   orbitPreRace: { texts: false },
+  /** arcade.server.ts: Grappler swingRev 20 and before, before the race through the jungle (swingRev 21, 22 Dec 2026). */
+  swingPreRace: { texts: false },
   hoverPreZoom: { texts: false },
   breakerPreSmooth: { texts: false },
   blockfallPreChain: { texts: false },

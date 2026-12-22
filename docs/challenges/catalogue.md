@@ -515,9 +515,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Gatecrasher | Fly through every gate. | Classic | Full set | line “Gates” = 10 of 10 |  | `swing.gatecrasher` |
-| Vine time | Make ten runs of eight clean swings. | Classic | Streak | line “Clean-swing streak” ≥ 20 |  | `swing.vine-time` |
-| King of the swingers | Get 70 % of the way on Expert. | Expert | Max-out | line “Course” = 110 of 110 |  | `swing.king-of-the-swingers` |
+| Dry feet | Cross the line without a fall. | Classic | Clean run | `permille` ≥ 1000 and `restarts` = 0 |  | `swing.gatecrasher` |
+| Vine time | Catch 24 new vines in a row without a fall. | Classic | Streak | `streakBlocks` ≥ 3 |  | `swing.vine-time` |
+| King of the swingers | Cross the line on Expert. | Expert | Max-out | `permille` ≥ 1000 |  | `swing.king-of-the-swingers` |
 
 #### Moon Climb (`ricochet`)
 

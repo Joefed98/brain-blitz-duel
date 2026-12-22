@@ -380,10 +380,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("flip", "Through the needle", "Get through the cave without a crash.", "C", "clean", false, all(f("saves", "eq", 0)), "flip.double-or-nothing"),
   ch("flip", "Gold rush", "Make ten gold landings.", "C", "fullset", false, all(f("sweets", "gte", 10)), "flip.sweet-spot"),
   ch("flip", "Cave runner", "Crash no more than twice on Hard.", "H", "clean", true, all(f("saves", "lte", 2)), "flip.flow-rider"),
-  // Grappler (swing): course 110 + pars 40 + gates 10 + clean-swing streak 40.
-  ch("swing", "Gatecrasher", "Fly through every gate.", "C", "fullset", false, all(full("Gates", 10))),
-  ch("swing", "Vine time", "Make ten runs of eight clean swings.", "C", "streak", false, all(line("Clean-swing streak", "gte", 20))),
-  ch("swing", "King of the swingers", "Get 70 % of the way on Expert.", "E", "maxout", false, all(full("Course", 110))),
+  // Grappler (swing; the race, swingRev 21, 22 Dec 2026): the whole course, falls, and runs of eight clean catches.
+  ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
+  ch("swing", "Vine time", "Catch 24 new vines in a row without a fall.", "C", "streak", false, all(f("streakBlocks", "gte", 3))),
+  ch("swing", "King of the swingers", "Cross the line on Expert.", "E", "maxout", false, all(f("permille", "gte", 1000))),
   // Moon Climb (ricochet; the race, ricoRev 9, 22 Dec 2026): Normal's summit is 190 m, Hard's 200 m.
   ch("ricochet", "Moonlit summit", "Climb to the summit, 190 m up.", "C", "fullset", false, all(f("metres", "gte", 190)), "ricochet.scroll-keeper"),
   ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),

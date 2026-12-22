@@ -3263,13 +3263,17 @@ function gradeUnderRev(
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
         console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
-      isCorrect = run.state.ended === 1;
+      // swingRev 21 (the race through the jungle): finished is over the line, ranked by the tick it was crossed on.
+      isCorrect = run.race ? run.race.finishTick !== null : run.state.ended === 1;
+      if (run.race) storedMs = raceStoredMs(timeLimitMs, run.race.finishTick);
       correctCount = run.metres;
       score = run.score;
       extraDetail = {
         metres: run.metres,
         survived: run.survived,
         survivedSeconds: run.survivedSeconds,
+        // (streakBlocks: whole runs of eight clean grabs in the best streak, as swingRev 17's results count them.)
+        ...(run.race ? { swingRev: puzzle.swingRev, ...run.race, finishTick: run.race.finishTick ?? 0, restarts: run.state.restarts ?? 0, streakBlocks: Math.trunc(run.race.bestStreak / 8) } : {}),
         // swingRev 4: stars taken (of starTotal) and what ended the run (1 dragon, 2 stalactite, 3 lava jet).
         ...(puzzle.swingRev === SWING_REV || puzzle.swingRev === SWING_REV_BAND || puzzle.swingRev === SWING_REV_TUNED || puzzle.swingRev === SWING_REV_TUNEC || puzzle.swingRev === SWING_REV_SPREAD || puzzle.swingRev === SWING_REV_TALL || puzzle.swingRev === SWING_REV_TARGET || puzzle.swingRev === SWING_REV_STRICT || puzzle.swingRev === SWING_REV_EXPAND ? { swingRev: puzzle.swingRev, stars: run.stars ?? 0, starTotal: run.starTotal ?? 0, cause: run.cause ?? 0 } : {}),
         // swingRev 13 (the 200 expansion): the features and their payout (raw skill points and what they paid).
@@ -3277,7 +3281,7 @@ function gradeUnderRev(
         // swingRev 14 (the assault course): sections, restarts, pars and the pickups banked, with the parts that add up to the score.
         // swingRev 15 (the swinging course): the same counts, the course's share reached and the three parts (core, pars, pickups).
         // swingRev 17 (the sliding hooks and the streak): the same counts with its four parts (core, pars, gates, streak).
-        ...(run.state.slide ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gates, gateTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gates, gateTotal, sliders: (run.state.sliders ?? []).length, streakBlocks: run.state.streakPaid ?? 0, permille: parts.permille, basePts: parts.core, parPts: parts.par, gatePts: parts.gates, streakPts: parts.streak, bonusPts: parts.par + parts.gates + parts.streak }))(swingAssaultCounts(run.state), swingSlideParts(run.state)) : run.state.rework ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, starsBanked, starTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, stars: starsBanked, starTotal, permille: parts.permille, basePts: parts.core, parPts: parts.par, pickupPts: parts.pickups, bonusPts: parts.par + parts.pickups }))(swingAssaultCounts(run.state), swingReworkParts(run.state)) : run.state.assault ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, starsBanked, starTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, stars: starsBanked, starTotal, basePts: parts.points, bonusPts: parts.bonus }))(swingAssaultCounts(run.state), swingBandPartsV14(run.state)) : {}),
+        ...(run.state.slide && !run.race ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gates, gateTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gates, gateTotal, sliders: (run.state.sliders ?? []).length, streakBlocks: run.state.streakPaid ?? 0, permille: parts.permille, basePts: parts.core, parPts: parts.par, gatePts: parts.gates, streakPts: parts.streak, bonusPts: parts.par + parts.gates + parts.streak }))(swingAssaultCounts(run.state), swingSlideParts(run.state)) : run.state.rework ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, starsBanked, starTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, stars: starsBanked, starTotal, permille: parts.permille, basePts: parts.core, parPts: parts.par, pickupPts: parts.pickups, bonusPts: parts.par + parts.pickups }))(swingAssaultCounts(run.state), swingReworkParts(run.state)) : run.state.assault ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, starsBanked, starTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, stars: starsBanked, starTotal, basePts: parts.points, bonusPts: parts.bonus }))(swingAssaultCounts(run.state), swingBandPartsV14(run.state)) : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

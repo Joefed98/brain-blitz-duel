@@ -74,6 +74,8 @@ import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV
 import { beatDealSeedV13 } from "./beatDealV13.server";
 import { orbitRaceLevelOf } from "@/lib/arcade/orbitRace";
 import { orbitRaceCourseForSeed } from "./orbitRaceBank.server";
+import { SWING_REV_RACE, swingRaceLevelOf } from "@/lib/arcade/swingRace";
+import { swingDealSeedV21 } from "./swingDealV21.server";
 import { orbitFuelCourseForSeed, orbitLadderCourseForSeed, orbitXpCourseForSeed, orbitHolesForBankSeed, orbitRev3BankEntryForSeed, orbitRev3PlanetsForSeed, encodeRev3Planets } from "./orbitRev3Course.server";
 import { proveSwingSeed } from "./swingProof.server";
 import { SWING_V9_BANK } from "./swingBankV9.server";
@@ -1074,7 +1076,15 @@ export function pinSwingPreLadder(on: boolean): boolean {
   return setDealPin("swingPreLadder", on);
 }
 
+/** Checks written for swingRev 20 and before: deal Grappler as before the race through the jungle (returns the previous setting). */
+export function pinSwingPreRace(on: boolean): boolean {
+  return setDealPin("swingPreRace", on);
+}
+
 export function generateSwing(level?: Level): SwingPuzzleData {
+  // swingRev 21 (22 Dec 2026, docs/gameplay/games/swing.md): the race through the jungle, from its own proved deal (swingDealV21.server.ts).
+  if (!(["swingPreRace", "swingPreAssault", "swingPreRework", "swingPreDark", "swingPreSlide", "swingPreBig", "swingPreLadder", "swingPreLight"] as const).some((p) => dealPinned(p)))
+    return { type: "swing", seed: swingDealSeedV21(swingRaceLevelOf(level), arcadeSeed()), swingRev: SWING_REV_RACE };
   const roomSeed = arcadeSeed();
   // swingRev 19 (the ladder, D5 23 Nov 2026): every level, Normal included, from the level's own proved deal
   // (swingLadderDeal.server.ts: courses on which the proof player held to Joe's human limits scores exactly 200 through

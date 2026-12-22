@@ -1915,6 +1915,14 @@ const snipSummary: SummaryBuilder = (result) => {
 };
 
 const swingSummary: SummaryBuilder = (result) => {
+  // swingRev 21 (the race through the jungle): the time over the line, or how far.
+  if (result.extra?.["finishTick"] !== undefined) {
+    const at = Number(result.extra["finishTick"]);
+    return {
+      summary: at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${Math.trunc(Number(result.extra["permille"] ?? 0) / 10)} % of the course at the buzzer`,
+      detail: ["Same course for everyone"],
+    };
+  }
   // swingRev 17 (the sliding hooks and the streak): the share of the course, restarts, pars, gates and the streak.
   if (Number(result.extra?.["swingRev"] ?? 0) >= 17) {
     const x = (k: string) => Number(result.extra?.[k] ?? 0);

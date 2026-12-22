@@ -100,6 +100,7 @@ import { proveSwingSeedV4 } from "../src/lib/duel/swingProof.server";
 import { SWING_V4_BANK } from "../src/lib/duel/swingBankV4.server";
 import { generateBreaker, generateBurst, generateSwing, generateWavefront, pinPreRetro } from "../src/lib/duel/arcade.server";
 import { playRevOf } from "./scoring-targets-revs";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help"; // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal the overhaul's stamps
 // (Breaker brkRev 12, Rally rallyRev 13, Meteor snakeRev 13…); this check was written for the deal before it, so it pins
@@ -407,7 +408,7 @@ if (want("swing")) {
   // The intro is the dealt revision's: since the swinging course (swingRev 15) it states the three parts (swing-rework-check).
   // swingRev 17 (3 Nov 2026, the sliding hooks; swing-slide-check): gates and the streak in place of gems and stars.
   // Text pass (4 Nov 2026): the intro names the bonuses in one plain sentence.
-  ok(/pars, gates and clean-swing streaks/.test(INTRO_SCORE.swing) && !INTRO_SCORE.swing.includes("otherwise"), "intro states the course and features (the swinging course's sliding hooks) and no partial cap (score bands)");
+  ok(/pars, gates and clean-swing streaks/.test(SWING_V20_HELP.intro) && !SWING_V20_HELP.intro.includes("otherwise"), "intro states the course and features (the swinging course's sliding hooks) and no partial cap (score bands)");
   // The bank: every entry has 10 stars; sampled entries reach 150 through the server replay.
   ok(SWING_V4_BANK.length >= 200 && SWING_V4_BANK.every((e) => e.stars === SWING_STARS), `${SWING_V4_BANK.length} banked courses, each proved with all 10 stars`);
   let reached = 0;
@@ -427,10 +428,10 @@ if (want("swing")) {
     if (replay.score === 150 && swingMetres(replay.state) >= 500) reached++;
   }
   ok(reached > 0, `150 is reachable on swingRev 4 through the server replay (${reached} of 3 sampled bank courses)`);
-  const text = JSON.stringify(PUZZLE_INSTRUCTIONS.swing) + INTRO_SCORE.swing + readFileSync(new URL("../src/puzzles/swing.tsx", import.meta.url), "utf8") + readFileSync(new URL("../src/components/duel/IntroDemo.tsx", import.meta.url), "utf8") + readFileSync(new URL("../src/lib/arcade/reveal.ts", import.meta.url), "utf8");
+  const text = JSON.stringify(SWING_V20_HELP) + SWING_V20_HELP.intro + readFileSync(new URL("../src/puzzles/swing.tsx", import.meta.url), "utf8") + readFileSync(new URL("../src/components/duel/IntroDemo.tsx", import.meta.url), "utf8") + readFileSync(new URL("../src/lib/arcade/reveal.ts", import.meta.url), "utf8");
   ok(!/dragons near the end/i.test(text), "no 'Watch out for dragons near the end' anywhere (intro, HOW, demo, help, reveal)");
   // The chaser is a pterodactyl in the jungle canopy since 3 Nov 2026 (swingRev 17's look; the same chase).
-  ok(/pterodactyl swoops in behind you/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.swing)), "the intro describes the chaser (the chasing dragon, a pterodactyl in the jungle)");
+  ok(/pterodactyl swoops in behind you/i.test(JSON.stringify(SWING_V20_HELP)), "the intro describes the chaser (the chasing dragon, a pterodactyl in the jungle)");
 }
 
 /* ============================ 3. Intro text rules ============================ */

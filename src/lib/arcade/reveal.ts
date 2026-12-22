@@ -906,6 +906,24 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   swing: (r, s) => {
+    // swingRev 21 (the race through the jungle): on the replay in its `race`, in a stored result as flat numbers.
+    const race = r["race"] && typeof r["race"] === "object" ? (r["race"] as Run) : "skipTotal" in r ? r : null;
+    if (race) {
+      const at = n(race, "finishTick");
+      const share = `${Math.trunc(n(race, "permille") / 10)} %`;
+      return {
+        axis: { value: Math.trunc(n(race, "permille") / 10), max: 100, label: "% of the course" },
+        lines: [at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${share} of the course → ${s}`],
+        tiles: [
+          { label: "Course", value: share },
+          { label: "Falls", value: String(n(race, "falls")) },
+          { label: "Caught", value: String(n(race, "caught")) },
+          { label: "Shortcuts", value: `${n(race, "skips")} / ${n(race, "skipTotal")}` },
+          { label: "Best streak", value: String(n(race, "bestStreak")) },
+        ],
+        outcome: at > 0 ? "finish" : "time",
+      };
+    }
     // swingRev 17 (the sliding hooks and the clean-swing streak): the share of the course on the axis; four parts add up to the stored score.
     if (n(r, "swingRev") >= 17) {
       const done = n(r, "sections") >= n(r, "sectionTotal") && n(r, "sectionTotal") > 0;

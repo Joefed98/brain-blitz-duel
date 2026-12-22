@@ -1651,6 +1651,16 @@ const GAMES: Game[] = [
       return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
     },
   })),
+  // Grappler swingRev 21 (22 Dec 2026: the race through the jungle), appended so every earlier entry keeps its index.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({
+    key: `swing/race-${level}`,
+    game: swingGameFor(21, level),
+    checkpoint: swingCheckpoint,
+    mode: "events" as const,
+    rate: 30,
+    encode: encodeSwingRun,
+    replay: (seed: number, raw: string) => replaySwingRun(seed, raw, 21, undefined, level),
+  })),
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

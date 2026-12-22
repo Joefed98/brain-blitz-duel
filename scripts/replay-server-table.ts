@@ -106,7 +106,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev),
   burst: (p, a) => replayBurstRun(p.seed, a, p.burstRev),
   orbit: (p, a) => replayOrbitRun(p.seed, a, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level),
-  swing: (p, a) => replaySwingRun(p.seed, a, p.swingRev),
+  swing: (p, a) => replaySwingRun(p.seed, a, p.swingRev, undefined, p.level),
   snip: (p, a) => replaySnipRun(p.seed, a, p.snipRev),
   tilt: (p, a) => replayTiltRun(p.seed, a, p.tiltRev, p.level),
   balltrack: (p, a) => replayBallTrackRun(p.course, p.seed, a, p.btRev),

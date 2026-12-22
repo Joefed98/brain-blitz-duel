@@ -24,7 +24,8 @@ import { CAVE_STD_SPEC, CV } from "../src/lib/arcade/flipCave";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
-import { SWING_V17_CORE, SWING_V17_FULL, SWING_V17_GATES, SWING_V17_STREAK_BLOCK, SWING_V17_STREAK_EACH, SWING_V17_STREAK_MAX, SWING_V17_PAR_POINTS, SWING_V17_GATE_POINTS } from "../src/lib/arcade/swing";
+import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
+import { SWING_RACE_OF, SWING_RACE_STD_SPEC } from "../src/lib/arcade/swingRace";
 import { MATCHUP_V12_GOALS, MATCHUP_V12_GOALS_MAX, MATCHUP_V12_ICE_MAX, MATCHUP_V12_TREASURES, MATCHUP_V12_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_LEVELS, TILT_P_CLEAN_POINTS, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_T_MAZES } from "../src/lib/arcade/tilt";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
@@ -95,8 +96,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
   if (type === "inkbridge") specs.push(inkStdSpecFor(14));
-  if (type === "swing")
-    specs.push({ parts: [{ label: "Course", max: SWING_V17_CORE }, { label: "Pars", max: SWING_V17_PAR_POINTS }, { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, of: SWING_V17_GATES }, { label: "Clean-swing streak", max: SWING_V17_STREAK_MAX }] });
+  if (type === "swing") specs.push(SWING_RACE_STD_SPEC);
   if (type === "matchup")
     specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V12_TREASURE_MAX, of: MATCHUP_V12_TREASURES }, { label: "Colour goals", max: MATCHUP_V12_GOALS_MAX, of: MATCHUP_V12_GOALS }, { label: "Ice", max: MATCHUP_V12_ICE_MAX, of: MATCHUP_V12_ICE_MAX }] });
   if (type === "tilt")
@@ -213,8 +213,9 @@ function expectations(): Record<string, Expect> {
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).
     // flipRev 16 (22 Dec 2026): the gold landings that pay in full; the crashes are counted themselves.
     "flip.sweet-spot": { say: [[10, CV.hardCap]] },
-    "swing.vine-time": { say: [[10, 20 / SWING_V17_STREAK_EACH], [8, SWING_V17_STREAK_BLOCK]], th: [[20, 10 * SWING_V17_STREAK_EACH]] },
-    "swing.king-of-the-swingers": { say: [[70, SWING_V17_FULL / 10]] },
+    "swing.gatecrasher": { th: [[1000, SWING_RACE_OF]] },
+    "swing.king-of-the-swingers": { th: [[1000, SWING_RACE_OF]] },
+    "swing.vine-time": { say: [[24, 3 * SWING_V17_STREAK_BLOCK]], th: [[3, 24 / SWING_V17_STREAK_BLOCK]] },
     // ricoRev 9 (22 Dec 2026, the race): the summits of Normal and Hard, the lantern rides counted themselves.
     "ricochet.scroll-keeper": { say: [[190, MOON_RACE_LEVELS.normal.summit / 40]] },
     "ricochet.moonwalker": { th: [[200, MOON_RACE_LEVELS.hard.summit / 40]] },

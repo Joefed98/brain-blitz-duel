@@ -37,6 +37,7 @@ import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
 import { skylineProofRun } from "./skyline-ladder-deal";
 import { entry as flipArchive } from "./arcade-standard-archive/flip";
 import { entry as orbitArchive } from "./arcade-standard-archive/orbit";
+import { entry as swingArchive } from "./arcade-standard-archive/swing";
 import { entry as ricochetArchive } from "./arcade-standard-archive/ricochet";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
 import type { StdEntry } from "./arcade-standard/entry";
@@ -217,6 +218,7 @@ const expected = {
 const newer: Partial<Record<Id, { entry: StdEntry; pin: string }>> = {
   flip: { entry: flipArchive, pin: "flipPreCave" },
   ricochet: { entry: ricochetArchive, pin: "ricoPreRace" },
+  swing: { entry: swingArchive, pin: "swingPreRace" },
 };
 export function currentEntry(old: StdEntry): StdEntry {
   // Orbit's entry for the stamp before the race (orbitRev 19) proves itself on its own courses: asserted beside the live one.

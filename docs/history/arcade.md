@@ -1499,3 +1499,9 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   the last one after a short hold. Course 150, Speed 50. Stardust, fuel, first-lap bonuses, the checkpoint button, paid
   slingshots and Overcharge are gone. The practice challenge "Stargazer" becomes two black holes on Hard. Deal pin
   `orbitPreRace`.
+- **Grappler, swingRev 21** (`docs/arcade-standard/swing.md`): a race through one jungle, on fewer and unevenly spaced
+  vines. Seven kinds of challenge, among them a safe low vine or a longer, faster flight past it. The speed carries through
+  every catch; a fall or the pterodactyl goes back to the last vine held or the platform section's start. One steady camera,
+  no jumps. Course 150, Speed 50. Speed gates, dark runs, stalling vines, pars and the paid streak are gone. The practice
+  challenges follow: "Gatecrasher" becomes "Dry feet" (no fall), "Vine time" 24 vines in a row, "King of the swingers" the
+  line on Expert. Deal pin `swingPreRace`.

@@ -305,6 +305,9 @@ const finals = new Map<string, unknown>();
     hover: (c, s, z) => hoverArtGame.draw!(c, s, z as never),
   };
   const size = { width: 390, height: 730 };
+  // (Grappler's captain and jungle, on the stamps since swingRev 20, are drawn once onto a canvas of their own.)
+  const page = globalThis as { document?: unknown };
+  page.document ??= { createElement: () => createCanvas(1, 1), documentElement: { dataset: {} } };
   // Renderers animate on the wall clock: every frame is drawn at the same frozen moment.
   const frozen = 1_700_000_000_000;
   performance.now = () => 123_456;

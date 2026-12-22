@@ -36,7 +36,8 @@ import { ORBIT_REV_RACE, ORBIT_REV_STRICT } from "./orbit";
 import { ORBIT_RACE_STD_SPEC, ORBIT_V20_BAND_CURVE } from "./orbitRace";
 import { BEAT_REV_STREAK25, BEAT_REV_STRICT, BEAT_STD_SPEC_V15, BEAT_V15_BAND_CURVE } from "./beat";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
-import { SWING_REV_STRICT, SWING_V17_BAND_CURVE } from "./swing";
+import { SWING_REV_STRICT } from "./swing";
+import { SWING_RACE_STD_SPEC, SWING_REV_RACE, SWING_V21_BAND_CURVE } from "./swingRace";
 import { BURST_REV_DIRECTIONAL, BURST_REV_STRICT, BURST_V10_BAND_CURVE } from "./burst";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_BAND_CURVE, FP_STD_SPEC } from "./flight10";
@@ -204,7 +205,8 @@ export const LIVE_BANDS = {
   // per mille; pars, gates and the streak pay up to 60 more (the help says so).
   // swingRev 19 (D5, 23 Nov 2026, the ladder): swingRev 18 at every level with the pterodactyl's chase as the levels'
   // lever and Normal's pars a little later; Normal's course line is unchanged (full at SWING_V17_FULL).
-  swing: { field: "swingRev", rev: 20, curve: SWING_V17_BAND_CURVE, strictRev: SWING_REV_STRICT },
+  // swingRev 21 (22 Dec 2026): the race through the jungle, Course 150 and Speed 50.
+  swing: { field: "swingRev", rev: SWING_REV_RACE, curve: SWING_V21_BAND_CURVE, strictRev: SWING_REV_STRICT, std: SWING_RACE_STD_SPEC },
   // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus the
   // bull streak and dead-centre darts.
   // Flightpath's comeback (bullRev 10, 18 Dec 2026): archery, 12 arrows in 4 ends; arrow total, inner tens, hoops, calm ends.
