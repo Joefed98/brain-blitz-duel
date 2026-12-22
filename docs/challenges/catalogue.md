@@ -523,9 +523,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Scroll keeper | Grab all three scrolls. | Classic | Full set | `scrolls` ≥ 3 |  | `ricochet.scroll-keeper` |
-| Lantern lift | Ride all six sky lanterns. | Classic | Full set | `rides` ≥ 6 |  | `ricochet.lantern-lift` |
-| Moonwalker | Climb 245 m on Hard. | Hard | Max-out | `metres` ≥ 245 |  | `ricochet.moonwalker` |
+| Moonlit summit | Climb to the summit, 190 m up. | Classic | Full set | `metres` ≥ 190 |  | `ricochet.scroll-keeper` |
+| Lantern lift | Ride three sky lanterns. | Classic | Full set | `rides` ≥ 3 |  | `ricochet.lantern-lift` |
+| Moonwalker | Climb to the summit on Hard. | Hard | Max-out | `metres` ≥ 200 |  | `ricochet.moonwalker` |
 
 #### High Rise (`skyline`)
 

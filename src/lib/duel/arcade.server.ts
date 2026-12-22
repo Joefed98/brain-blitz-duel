@@ -1,7 +1,9 @@
 import { retroDeal } from "./retroDeals.server";
 import { checkOverride } from "@/lib/checkOverride";
-import { dealPinned, setDealPin } from "./dealEra";
+import { dealPinned, setDealPin, type DealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
+import { MOON_REV_RACE, moonRaceLevelOf } from "@/lib/arcade/moonRace";
+import { moonDealSeedV9 } from "./moonDealV9.server";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { bastionDealSeedV8 } from "./bastionDealV8.server";
@@ -440,12 +442,20 @@ export function generateDual(): DualPuzzleData {
 
 /** Revision 8 validates a live gesture route at the resolved difficulty before dealing. */
 export function generateRicochet(level?: Level): RicoPuzzleData {
+  // ricoRev 9 (22 Dec 2026, docs/gameplay/games/ricochet.md): the race to the summit, from its own proved deal (moonDealV9.server.ts).
+  if (!dealPinned("ricoPreRace") && !["ricoPreBig", "ricoPreMid", "ricoPreOvercharge", "ricoPreVines", "ricoPreGestures"].some((p) => dealPinned(p as DealPin)))
+    return { type: "ricochet", seed: moonDealSeedV9(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_RACE };
   const seed = arcadeSeed();
   const ricoRev = dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : dealPinned("ricoPreOvercharge") ? MOON_MID_REV : dealPinned("ricoPreVines") ? MOON_OC_REV : dealPinned("ricoPreGestures") ? 7 : MOON_GESTURE_REV;
   // Verify the resolved difficulty before the room receives its seed. Only
   // the seed and stamp travel to the client, never the proof log.
   if (ricoRev === MOON_GESTURE_REV) moonDeal(seed, ricoRev, moonLevelOf(ricoRev, level));
   return { type: "ricochet", seed, ricoRev };
+}
+
+/** Checks written for ricoRev 8 and before: deal Moon Climb as before the race (returns the previous setting). */
+export function pinRicoPreRace(on: boolean): boolean {
+  return setDealPin("ricoPreRace", on);
 }
 
 /** Checks written for ricoRev 3: deal Moon Climb as rooms did before the bigger ninja (15 Nov 2026; returns the previous setting). */

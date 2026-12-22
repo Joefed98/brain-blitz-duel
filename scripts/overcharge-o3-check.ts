@@ -110,6 +110,7 @@ const CASES: Case[] = [
     rev: MOON_OC_REV,
     before: 5,
     pin: "ricoPreOvercharge",
+    after: { pin: "ricoPreVines", rev: 9, dropped: true },
     gameFor: (p, rev) => moonGameFor(rev, lvl(p)) as never,
     units: (s) => ninjaMetres(s as never),
     core: (s) => coreOf(moonStdParts(s as never)),

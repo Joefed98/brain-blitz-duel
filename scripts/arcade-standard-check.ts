@@ -194,7 +194,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine
   // consequence of the Action overhaul).
   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
-  { type: "ricochet", field: "ricoRev", rev: 8, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  { type: "ricochet", field: "ricoRev", rev: 9, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // The Storm (Joulz, 18 Dec 2026): born on the standard at stormRev 1 (pre-approved: follows from adding the game).
   { type: "storm", field: "stormRev", rev: 1, batch: "Joulz" },
   // Charge & Bank (Joulz, 18 Dec 2026): born on the standard at bankRev 1 (pre-approved: follows from adding the game).

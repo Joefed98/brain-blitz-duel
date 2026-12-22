@@ -53,7 +53,7 @@ import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
 import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed with Joe's approval, 22 Nov 2026
 import { PIN_V7_JOULZ_EACH } from "../src/lib/arcade/pinball4";
-import { MOON_CORE_FULL_M } from "../src/lib/arcade/ricochetNinja"; // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5)
+import { MOON_RACE_LEVELS } from "../src/lib/arcade/moonRace";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -217,11 +217,9 @@ function expectations(): Record<string, Expect> {
     "flip.sweet-spot": { say: [[5, of("flip", "Perfect landings")]] },
     "swing.vine-time": { say: [[10, 20 / SWING_V17_STREAK_EACH], [8, SWING_V17_STREAK_BLOCK]], th: [[20, 10 * SWING_V17_STREAK_EACH]] },
     "swing.king-of-the-swingers": { say: [[70, SWING_V17_FULL / 10]] },
-    "ricochet.scroll-keeper": { say: [[3, of("ricochet", "Scrolls")]] },
-    "ricochet.lantern-lift": { say: [[6, of("ricochet", "Lantern rides")]] },
-    // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5): 245 m is ricoRev 3–4's Height line (as
-    // Skyscraper keeps SKYLINE_V9_FULL_AT); ricoRev 5's is 220 m.
-    "ricochet.moonwalker": { say: [[245, MOON_CORE_FULL_M]] },
+    // ricoRev 9 (22 Dec 2026, the race): the summits of Normal and Hard, the lantern rides counted themselves.
+    "ricochet.scroll-keeper": { say: [[190, MOON_RACE_LEVELS.normal.summit / 40]] },
+    "ricochet.moonwalker": { th: [[200, MOON_RACE_LEVELS.hard.summit / 40]] },
     "skyline.gold": { say: [[40, SKY15.floors]] },
     "skyline.steady-crane": { say: [[10, SKYLINE_V9_STREAK_MAX]] },
     "skyline.skyscraper": { say: [[40, SKY15.floors]] },

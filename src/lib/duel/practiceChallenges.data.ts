@@ -384,12 +384,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("swing", "Gatecrasher", "Fly through every gate.", "C", "fullset", false, all(full("Gates", 10))),
   ch("swing", "Vine time", "Make ten runs of eight clean swings.", "C", "streak", false, all(line("Clean-swing streak", "gte", 20))),
   ch("swing", "King of the swingers", "Get 70 % of the way on Expert.", "E", "maxout", false, all(full("Course", 110))),
-  // Moon Climb (ricochet): height 125 + flow 30 + lantern rides 30 + scrolls 15. ricoRev 5 (D5, 23 Nov 2026) fills each
-  // part before the last item (scrolls at 2, rides at 3, Hard's height at 190 m), so these count the things themselves
-  // (Moonwalker 245 m on Hard: ricoRev 3–4's full height, MOON_CORE_FULL_M, past Hard's 190 m).
-  ch("ricochet", "Scroll keeper", "Grab all three scrolls.", "C", "fullset", false, all(f("scrolls", "gte", 3))),
-  ch("ricochet", "Lantern lift", "Ride all six sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 6))),
-  ch("ricochet", "Moonwalker", "Climb 245 m on Hard.", "H", "maxout", false, all(f("metres", "gte", 245))), // Changed with Joe's approval, 27 Nov 2026 (question M1: keeps 245 m, D5's ricoRev 5)
+  // Moon Climb (ricochet; the race, ricoRev 9, 22 Dec 2026): Normal's summit is 190 m, Hard's 200 m.
+  ch("ricochet", "Moonlit summit", "Climb to the summit, 190 m up.", "C", "fullset", false, all(f("metres", "gte", 190)), "ricochet.scroll-keeper"),
+  ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),
+  ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 200))),
   // High Rise (skyline; the pairs, skylineRev 15, 22 Dec 2026): five a floor, 200 at 40. Every Normal deal has six pairs or more.
   ch("skyline", "Topping out", "Build all 40 floors.", "C", "fullset", false, all(f("blocks", "gte", 40)), "skyline.gold"),
   ch("skyline", "Thirty perfect", "Make 30 perfect drops.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),

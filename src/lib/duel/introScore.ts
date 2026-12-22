@@ -203,7 +203,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
-    ricochet: "Climb high; bonuses for flow, lantern rides and scrolls. Up to {max}.",
+    ricochet: "Climb to score: 150 at the summit, plus up to 50 for a quick finish. Up to {max}.",
     rooftop: "The longer you last, the more you score. The full minute is {max}.",
     bastion: "Up to 150 for tank armour destroyed, 50 for the base’s health. Up to {max}.",
     hotfloor: arcadeOpen("each stage you survive"),

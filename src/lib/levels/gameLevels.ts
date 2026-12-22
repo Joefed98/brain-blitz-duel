@@ -778,17 +778,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { reachPx: 205, slidingVines: 30, stallTicks: 50, pterodactyl: true, darkRuns: 7, vineSwing: 145, chase: "first vine", chasePx: 4.1, parLaterTicks: 0, courseFullPct: 70, gatesFull: 5, streakFull: 19, parCapTicks: 150, parFullTicks: 4100, missKeepsStreak: false } },
     },
   },
-  // Moon Climb (the Action overhaul, 15 Nov 2026; docs/arcade-standard/ricochet.md "Levels"): the sim reads the stored
-  // level (ricochetNinja.ts MOON_MID_LEVELS on ricoRev 5, the values its towers are built and proved with and its parts
-  // are scored on; ricoRev 4's MOON_LEVELS kept for its own rounds); these are the live ones, for display. D5 (23 Nov
-  // 2026, the ladder): the lever is the blades on the walls (`blades`, × Normal's; `ice`, the share of the patches that
-  // are ice, Normal 0.4); Hard's knock-down 3.5 m; `fullM` the height part's full line (Normal 220 m) and `flowFull`,
-  // `ridesFull`, `scrollsFull` the other parts' (Normal 4 Flow steps, 3 rides, 2 scrolls).
+  // Moon Climb (ricoRev 9, the race, 22 Dec 2026; docs/arcade-standard/ricochet.md "ricoRev 9"): the sim reads the stored
+  // level (moonRace.ts MOON_RACE_LEVELS, mirrored; moon-race-check holds them equal): the summit, the time for all the
+  // speed points, the least gap between blades (px), the share of the wall patches' weight that is ice (Normal 1 in 3 of
+  // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 190 m, 34 s, 230 px, 4.5 m, one lantern.
   ricochet: {
     levels: {
-      easy: { settings: { blades: 0.5, ice: 0.3, knockM: 2, lanterns: 6, fullM: 220, flowFull: 4, ridesFull: 3, scrollsFull: 2 } },
-      hard: { settings: { blades: 1.3, ice: 0.65, knockM: 3.5, lanterns: 6, fullM: 190, flowFull: 3, ridesFull: 2, scrollsFull: 2 } },
-      expert: { settings: { blades: 1.6, ice: 0.88, knockM: 4, lanterns: 4, fullM: 160, flowFull: 2, ridesFull: 1, scrollsFull: 2 } },
+      easy: { settings: { summitM: 150, targetS: 30, bladeGapPx: 360, ice: 0.17, knockM: 3, lanterns: 1 } },
+      hard: { settings: { summitM: 200, targetS: 36, bladeGapPx: 180, ice: 0.5, knockM: 5.5, lanterns: 2 } },
+      expert: { settings: { summitM: 210, targetS: 38, bladeGapPx: 150, ice: 0.5, knockM: 6, lanterns: 2 } },
     },
   },
   // Orbit (docs/arcade-standard/orbit.md "Levels"): each level deals from its own proved bank

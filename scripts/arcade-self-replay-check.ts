@@ -112,6 +112,7 @@ import { encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
 import { encodeMatchupRun, replayMatchupRun } from "@/lib/duel/matchup";
 import { encodeRallyRun, replayRallyRun } from "@/lib/duel/rally";
 import { encodeMoonRun, encodeNinjaRun, encodeRicoRun, replayMoonRun, replayNinjaRun, replayRicoRun } from "@/lib/duel/ricochet";
+import { moonRaceGameFor } from "@/lib/arcade/moonRace";
 import { moonCheckpoint, moonGame, moonGameFor, ninjaCheckpoint, ninjaGame, NINJA_CHECKPOINT_INTERVAL } from "@/lib/arcade/ricochetNinja";
 import { encodeSkylineRun, replaySkylineRun } from "@/lib/duel/skyline";
 import { encodeSliceRun, replaySliceRun } from "@/lib/duel/slice";
@@ -1627,6 +1628,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `skyline/pairs-${level}`, game: skylineGameFor(15, level), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 15, level) })),
   // Iron Wall bastionRev 8 (22 Dec 2026, River Valley) at every level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bastion/valley-${level}`, interval: VALLEY_CHECKPOINT_INTERVAL, game: bastionValleyGames[level], checkpoint: valleyCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionValleyRun, replay: (seed: number, raw: string) => replayBastionValleyRun(seed, raw, level) })),
+  // ricoRev 9 (22 Dec 2026, the agreed gameplay changes): the race to the summit, at every level.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/race-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 9, level) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

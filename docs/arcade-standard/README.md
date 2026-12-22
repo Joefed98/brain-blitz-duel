@@ -109,10 +109,10 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Puck Rush | `puckrush` | `puckRev` 1 | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 2 | Action | [vertigo.md](vertigo.md) |
 | Outpost | `outpost` | `outpostRev` 1 | Strategy | [outpost.md](outpost.md) |
-| Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
+| Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 9 (22 Dec 2026, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 1 (born on the standard) | Attention | [landing.md](landing.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 3 (the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
-| Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
+| Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 9 (22 Dec 2026, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Swerve | `swerve` | `swerveRev` 4 (22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 1 (Dec 2026, born on the standard) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 1 (Dec 2026, born on the standard) | Retro | [touchdown.md](touchdown.md) |

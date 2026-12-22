@@ -107,6 +107,8 @@ export const DEAL_PINS = {
   preRetro: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 12, before the Action overhaul's grace (15 Nov 2026). */
   flipPreGrace: { texts: false },
+  /** arcade.server.ts: Moon Climb ricoRev 8 and before, before the race to the summit (ricoRev 9, 22 Dec 2026). */
+  ricoPreRace: { texts: false },
   /** arcade.server.ts: Moon Climb ricoRev 3, before the bigger ninja (the Action overhaul's stage 2, 15 Nov 2026). */
   ricoPreBig: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 15, before the bigger planets (the Action overhaul's stage 3, 15 Nov 2026). */

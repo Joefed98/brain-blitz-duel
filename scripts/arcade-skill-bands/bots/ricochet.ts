@@ -15,12 +15,14 @@ import {
   MODE_RIDE,
   MOON_FLOW_STEP,
   MOON_REV,
+  MOON_REV_RACE,
   moonDeal,
   NINJA_INPUT_TAP,
   type MoonState,
   type NinjaState,
 } from "../../../src/lib/arcade/ricochetNinja";
 import type { SkillLevel } from "../human";
+import { moonRaceBot } from "./moonRace";
 import { driveEvents, type SkillBot } from "../bot";
 
 const TAP = { k: NINJA_INPUT_TAP, a: 0, b: 0, c: 0, d: 0 };
@@ -37,7 +39,7 @@ const SCROLL_V = 110;
 const ITEM_WEIGHT: Record<SkillLevel, number> = { weak: 1, average: 1, good: 1, great: 1, near: 1, elite: 2.3, perfect: 3 };
 const ITEM_TRY: Record<SkillLevel, number> = { weak: 0.25, average: 0.5, good: 0.7, great: 0.85, near: 0.95, elite: 1, perfect: 1 };
 
-export const bot: SkillBot = (args) => ((args.rev ?? 2) >= MOON_REV ? moonBot(args) : ninjaBot(args));
+export const bot: SkillBot = (args) => ((args.rev ?? 2) >= MOON_REV_RACE ? moonRaceBot(args) : (args.rev ?? 2) >= MOON_REV ? moonBot(args) : ninjaBot(args));
 
 const ninjaBot: SkillBot = ({ game, seed, human }) => {
   const level = human.level as SkillLevel;

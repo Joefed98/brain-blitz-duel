@@ -154,6 +154,7 @@ import { decodeCrossRun, replayCrossRun } from "./cross";
 import { decodeDualRun, replayDualRun } from "./dual";
 import { decodeMoonRun, decodeNinjaRun, decodeRicoRun, isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } from "./ricochet";
 import { moonFullM, moonSkyCount, NINJA_CORE_FULL_M } from "@/lib/arcade/ricochetNinja";
+import { isMoonRace } from "@/lib/arcade/moonRace";
 import { decodeBinTossRun, replayBinTossRun } from "./binToss";
 import { decodeBullseyeRun, replayBullseyeRun } from "./bullseye";
 import { decodeFlight10Run, replayFlight10Run } from "./flight10";
@@ -1510,16 +1511,17 @@ function gradeUnderRev(
         const run = replayMoonRun(puzzle.seed, answer, puzzle.ricoRev, puzzleLevel(puzzle));
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
-        isCorrect = run.metres >= moonFullM(run.state);
+        // (ricoRev 9, the race: right at the summit, and its verified finish time places it.)
+        const moonRace = isMoonRace(puzzle.ricoRev);
+        isCorrect = moonRace ? (run.finishTick ?? null) !== null : run.metres >= moonFullM(run.state);
         correctCount = run.metres;
         score = run.score;
+        if (moonRace) storedMs = raceStoredMs(timeLimitMs, run.finishTick ?? null);
         extraDetail = {
           ricoRev: puzzle.ricoRev,
           metres: run.metres,
           rides: run.rides,
-          flow: run.flow,
-          bestFlow: run.bestFlow,
-          scrolls: run.scrolls,
+          ...(moonRace ? { finishTick: run.finishTick ?? 0, summitM: moonFullM(run.state) } : { flow: run.flow, bestFlow: run.bestFlow, scrolls: run.scrolls }),
           hits: run.hits,
           leaps: run.leaps,
           djs: run.djs,
@@ -1532,7 +1534,7 @@ function gradeUnderRev(
           claimedScore: decodeMoonRun(answer).claimedScore,
           ...(run.reason ? { reason: run.reason } : {}),
           // A level's own lantern count and full height (display only; absent at Normal, so Normal's extra is unchanged).
-          ...(run.state.lvl ? { rideTotal: moonSkyCount(run.state), fullM: moonFullM(run.state) } : {}),
+          ...(run.state.lvl && !moonRace ? { rideTotal: moonSkyCount(run.state), fullM: moonFullM(run.state) } : {}),
         };
         break;
       }

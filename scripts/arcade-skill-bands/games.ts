@@ -20,6 +20,7 @@ import { encodeWavefrontRun, replayWavefrontRun } from "../../src/lib/duel/wavef
 import { flipCheckpoint, flipGameFor, FLIP_REV, FLIP_REV_BAND, FLIP_REV_TUNEC } from "../../src/lib/arcade/flip";
 import { encodeFlipRun, replayFlipRun } from "../../src/lib/duel/flip";
 import { moonCheckpoint, MOON_REV, ninjaCheckpoint, ninjaGameFor, NINJA_REV, type NinjaState } from "../../src/lib/arcade/ricochetNinja";
+import { moonAnyGameFor } from "../../src/lib/arcade/moonRace";
 import { encodeMoonRun, encodeNinjaRun, replayMoonRun, replayNinjaRun } from "../../src/lib/duel/ricochet";
 import { inkBridgeGameFor, inkCheckpoint, INK_REV4, INK_REV_BAND, INK_REV_TUNEC } from "../../src/lib/arcade/inkBridge";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "../../src/lib/duel/inkBridge";
@@ -391,14 +392,14 @@ export const GAMES: GameSpec[] = [
       "ricochet",
       MOON_REV,
       NINJA_REV,
-      ninjaGameFor,
+      (rev) => moonAnyGameFor(rev),
       (s: NinjaState) => (s.rev >= MOON_REV ? moonCheckpoint(s as never) : ninjaCheckpoint(s)),
       encodeMoonRun,
       (seed, raw, rev) => ((rev ?? 2) >= MOON_REV ? replayMoonRun(seed, raw, rev) : replayNinjaRun(seed, raw)),
     ),
     encode: (run, rev) => ((rev ?? 2) >= MOON_REV ? encodeMoonRun(run) : encodeNinjaRun(run)),
-    // The difficulty levels (15 Nov 2026): the dealt puzzle's stamp and stored level (ricoRev 4).
-    gameForPuzzle: (p) => ninjaGameFor(p.ricoRev, p.level),
+    // The difficulty levels (15 Nov 2026): the dealt puzzle's stamp and stored level (ricoRev 4; ricoRev 9 the race to the summit).
+    gameForPuzzle: (p) => moonAnyGameFor(p.ricoRev, p.level),
   },
   // Iron Wall (id bastion): the tank-defence shooter, born on the arcade scoring standard at bastionRev 2 (1 Nov 2026);
   // bastionRev 3 (3 Nov 2026) eases waves 4–5 and adds the drones; any seed. "live" is rev 2, "next" rev 3.

@@ -35,6 +35,7 @@ import {
 } from "../src/lib/arcade/mahjong";
 import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
 import { skylineProofRun } from "./skyline-ladder-deal";
+import { entry as ricochetArchive } from "./arcade-standard-archive/ricochet";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -129,7 +130,7 @@ function proofs(id: Id): Log[] {
       );
     });
   if (id === "flip" || id === "swing" || id === "ricochet") {
-    const p = introExample(id),
+    const p = introExample(id, newer[id] ? [newer[id]!.pin] : []),
       seed = (p as { seed: number }).seed;
     const events: ArcadeInputEvent[] = [];
     if (id === "flip") {
@@ -210,7 +211,17 @@ const expected = {
   swing: { core: 110, par: 40, gates: 10, streak: 40 },
   wavefront: { core: 130, boss: 20, speed: 10, saucers: 30, weak: 10 },
 };
+/** A game whose rooms now deal a stamp past the archive here: the archive's own entry, and the pin that deals its stamp. */
+const newer: Partial<Record<Id, { entry: StdEntry; pin: string }>> = {
+  ricochet: { entry: ricochetArchive, pin: "ricoPreRace" },
+};
 export function currentEntry(old: StdEntry): StdEntry {
+  const past = newer[old.type as Id];
+  if (past && past.entry !== old) {
+    // The dealt stamp's own entry proves the live game; the archived one keeps every assertion it had.
+    historicalEntries.push(currentEntry(past.entry));
+    return old;
+  }
   if (
     old.type === "skyline" ||
     old.type === "bubble" ||

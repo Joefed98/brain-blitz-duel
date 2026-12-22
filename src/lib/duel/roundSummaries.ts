@@ -1228,6 +1228,16 @@ const dualSummary: SummaryBuilder = (result) => {
 };
 
 const ricoSummary: SummaryBuilder = (result) => {
+  // ricoRev 9, the race: the finish time, or the highest point.
+  if (result.extra?.["summitM"] !== undefined) {
+    const finish = Number(result.extra["finishTick"] ?? 0);
+    const hits = Number(result.extra["hits"] ?? 0);
+    const rides = Number(result.extra["rides"] ?? 0);
+    return {
+      summary: finish > 0 ? `Summit in ${(Math.floor((finish * 100) / 60) / 100).toFixed(2)}s` : `${Number(result.extra["metres"] ?? 0)} of ${Number(result.extra["summitM"])} m climbed`,
+      detail: [`${hits === 1 ? "1 hit" : `${hits} hits`}, ${rides === 1 ? "1 lantern ride" : `${rides} lantern rides`}, ${Number(result.extra["djs"] ?? 0)} double jumps`],
+    };
+  }
   // ricoRev 3, Moon Climb: the height, the lantern rides, the best Flow and the scrolls.
   if (result.extra?.["metres"] !== undefined && result.extra?.["rides"] !== undefined) {
     const m = Number(result.extra["metres"] ?? 0);

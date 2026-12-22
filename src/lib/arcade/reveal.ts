@@ -217,7 +217,19 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   // Moon Climb (ricoRev 3) has no coins or gold lanterns: its sky lantern rides and three scrolls (4 Nov 2026).
-  ricochet: (r, s) => "rides" in r ? {
+  // The race (ricoRev 9): the climb to the summit and the finish time.
+  ricochet: (r, s) => "summitM" in r ? {
+    axis: { value: n(r, "metres"), max: n(r, "summitM"), label: "Metres climbed" },
+    lines: [n(r, "finishTick") > 0 ? `Summit in ${(Math.floor((n(r, "finishTick") * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${n(r, "metres")} of ${n(r, "summitM")} m climbed → ${s}`],
+    tiles: [
+      { label: "Height", value: `${n(r, "metres")} m` },
+      { label: "Summit", value: `${n(r, "summitM")} m` },
+      { label: "Lantern rides", value: String(n(r, "rides")) },
+      { label: "Double jumps", value: String(n(r, "djs")) },
+      { label: "Hits", value: String(n(r, "hits")) },
+    ],
+    outcome: n(r, "finishTick") > 0 ? "finish" : "time",
+  } : "rides" in r ? {
     axis: { value: n(r, "metres"), max: NINJA_CORE_FULL_M, label: "Metres climbed" },
     lines: [`${n(r, "metres")} m climbed · ${n(r, "rides")} lantern rides · ${n(r, "scrolls")} scrolls → ${s}`],
     tiles: [

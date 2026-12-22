@@ -77,7 +77,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   snake: { name: "Meteor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Eat the stars; don’t crash." },
   cross: { name: "Spacewalk", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Dock five times before time runs out." },
   dual: { name: "Dual", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep both runners alive." },
-  ricochet: { name: "Moon Climb", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your climb", goal: "Climb the moonlit temple as high as you can in a minute." },
+  ricochet: { name: "Moon Climb", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your climb", goal: "Race everyone up the same moonlit temple. First to the summit wins." },
   whack: { name: "Bonk", category: "speed", timeLimitMs: 63000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Bonk gophers whose hats match the banner." },
   tents: { name: "Tents and Trees", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Pitch one tent beside every tree." },
   shikaku: { name: "Shikaku", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Cut the grid into rectangles, one number each." },

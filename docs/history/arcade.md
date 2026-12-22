@@ -1482,3 +1482,8 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   by a stopped tank finds another way after 4 s. The base has 100 health. Armour 150, base health 50 (only if the base
   stands). Drones, jams, weak spots and Overcharge are gone. Drawn in 2D for now; the other three battlefields are stage 2.
   Deal pin `bastionPreValley`.
+- **Moon Climb, ricoRev 9** (`docs/arcade-standard/ricochet.md`): a race to a summit (150 to 210 m by level). A crouch
+  builds while he slides and stops at full; quick leap or full crouch is the choice at every wall. Vines are climbed by
+  holding, sky lanterns stay in place and kick either way, a hit costs height and a second, nobody is out. Climb 150,
+  Speed 50. Scrolls, Flow, paid rides and Overcharge are gone. The practice challenges follow: "Scroll keeper" becomes
+  "Moonlit summit", "Lantern lift" is three rides, "Moonwalker" the summit on Hard. Deal pin `ricoPreRace`.
