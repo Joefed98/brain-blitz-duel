@@ -175,8 +175,8 @@ const BUILDERS: Record<string, Builder> = {
     const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);
     return { ...data, outcome: b(r, "meltdown") ? "crash" : "time" };
   },
-  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard.
-  outpost: sportsBuilder("Wave points", (r) => b(r, "finished")),
+  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard; outpostRev 2: the enemies destroyed.
+  outpost: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 2 ? "Enemy points" : "Wave points", (q) => b(q, "finished"))(r, s),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
   freecell: (r, s) => ({
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },

@@ -5,7 +5,8 @@ import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MO
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { VERTIGO_REV_DEALT } from "@/lib/arcade/vertigo";
-import { OUTPOST_REV_DEALT } from "@/lib/arcade/outpost";
+import { OUTPOST_REV, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
+import { OUTPOST_DEAL_CROSSING } from "./outpostDealCrossing.server";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import { TEN_DROP_DEPTH_REV } from "@/lib/arcade/tenDrop";
@@ -692,11 +693,15 @@ export function generateVertigo(): VertigoPuzzleData {
   // plays through the server's replay; vertigo-check). The level is stamped by the deal itself.
   return { type: "vertigo", seed: arcadeSeed(), vertigoRev: VERTIGO_REV_DEALT };
 }
-export function generateOutpost(): OutpostPuzzleData {
+export function generateOutpost(level?: Level): OutpostPuzzleData {
+  // outpostRev 2 (22 Dec 2026): The Crossing. Normal and every level deal from their own 120 proved seeds
+  // (scripts/outpost-crossing-deal.ts). outpostPreCrossing: outpostRev 1 as rooms dealt it before.
+  if (!dealPinned("outpostPreCrossing"))
+    return { type: "outpost", seed: bankedSeed(OUTPOST_DEAL_CROSSING[level && level !== "normal" ? level : "normal"], arcadeSeed()), outpostRev: OUTPOST_REV_CROSSING };
   // Outpost (outpostRev 1, Dec 2026): any seed at any level. The deal (src/lib/arcade/outpost.ts opDeal) draws the waves
   // again until the oracle holds every wave with all four hearts, every wave called early and its coins at par, so every
   // seed's run reaches 200 (the oracle's run plays through the server's replay; outpost-check). The level is stamped by the deal itself.
-  return { type: "outpost", seed: arcadeSeed(), outpostRev: OUTPOST_REV_DEALT };
+  return { type: "outpost", seed: arcadeSeed(), outpostRev: OUTPOST_REV };
 }
 
 export function generateBastion(level?: Level): BastionPuzzleData {

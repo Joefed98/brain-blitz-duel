@@ -108,7 +108,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
 | Puck Rush | `puckrush` | `puckRev` 1 | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 1 | Action | [vertigo.md](vertigo.md) |
-| Outpost | `outpost` | `outpostRev` 1 | Strategy | [outpost.md](outpost.md) |
+| Outpost | `outpost` | `outpostRev` 2 (The Crossing, 22 Dec 2026; 1 before) | Strategy | [outpost.md](outpost.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 1 (born on the standard) | Attention | [landing.md](landing.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 3 (the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
@@ -139,6 +139,7 @@ identical seeded run. Per-game detail, rules and assumptions are in this folder 
 | Tilt | `tiltRev` 10 | 140, 35 a maze (30 finish + 5 progress), 4 mazes | all four 10, speed 20 (full by 75 s), gold stars 30 | 200 |
 | Tilt (Nov 2026) | `tiltRev` 11 | 140, 35 a maze (15 finish + 20 progress), 4 mazes; no gold stars | par 24 (6 a maze within its par), clean run 12 (3 a maze before the first fall), speed 24 (all four, full by 60 s) | 200 |
 | Tilt (Dec 2026) | `tiltRev` 15 | 170, an equal share a maze (part of one for the maze being played) | par times 30, an equal share a maze within its par | 200 |
+| Outpost (Dec 2026) | `outpostRev` 2 | 120, the weight of the enemies destroyed | hearts kept 40, 10 a heart; early waves defended 40, 10 each up to four | 200 |
 | Fission | `burstRev` 10 | 140, share of all 87 atoms (splits count) | wave clears 35 (7 × 5), golden atoms 25; a lost life −5 | 200 |
 | Gemstone | `matchupRev` 11 | 110, gems cleared, full at 375 | treasure 40 (10 × 4), goals 30, ice 10, big lines 10 | 200 |
 | Gemstone (Nov 2026) | `matchupRev` 12 | 108, gems cleared, full at 360 | treasure 36 (6 × 6), goals 36 (6 × 6), ice 10, big lines 10 | 200 |

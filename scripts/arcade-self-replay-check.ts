@@ -225,7 +225,8 @@ import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
 import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
 import { vertigoGameFor, vgCheckpoint } from "@/lib/arcade/vertigo";
 import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
-import { opCheckpoint, outpostGameFor } from "@/lib/arcade/outpost";
+import { opCheckpoint, outpostGameFor, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
+import { OUTPOST_DEAL_CROSSING } from "@/lib/duel/outpostDealCrossing.server";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
@@ -1628,6 +1629,8 @@ const GAMES: Game[] = [
   ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "inkbridge/flex" : "inkbridge/flex-expert", game: inkBridgeGameFor(INK_REV_FLEX, lv), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, INK_REV_FLEX, lv) })),
   // Tilt tiltRev 15 (pressure plates, 22 Dec 2026), appended so every earlier entry keeps its PRNG stream.
   ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "tilt/plates" : "tilt/plates-expert", game: tiltGameForLevel(TILT_REV_PLATES, lv === "normal" ? undefined : lv), checkpoint: tiltCheckpoint, mode: "events" as const, rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_PLATES, lv === "normal" ? undefined : lv), seedFor: (n: number) => TILT_DEAL_PLATES[lv][n % TILT_DEAL_PLATES[lv].length]! })),
+  // Outpost outpostRev 2 (The Crossing, 22 Dec 2026), appended so every earlier entry keeps its PRNG stream.
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "outpost/crossing" : "outpost/crossing-expert", game: outpostGameFor(lv, OUTPOST_REV_CROSSING), checkpoint: opCheckpoint, mode: "events" as const, rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, OUTPOST_REV_CROSSING, lv === "normal" ? undefined : lv), seedFor: (n: number) => OUTPOST_DEAL_CROSSING[lv][n % OUTPOST_DEAL_CROSSING[lv].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

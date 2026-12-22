@@ -1477,7 +1477,7 @@ const outpostSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
     summary: `${n("finished") ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("hearts")} of 4 hearts`,
-    detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} sent early`],
+    detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} ${n("outpostRev") === 2 ? "early waves defended" : "sent early"}`],
   };
 };
 

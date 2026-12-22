@@ -2004,7 +2004,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Outpost (outpostRev 1, Dec 2026): the builds, upgrades, specials and early calls are replayed on the stored seed and level; only that scores.
+    // Outpost (outpostRev 1 and 2, Dec 2026): the builds, upgrades, specials and early calls are replayed on the stored seed and level; only that scores.
     case "outpost": {
       const replayStart = performance.now();
       const run = replayOutpostRun(puzzle.seed, answer, puzzle.outpostRev, puzzle.level);

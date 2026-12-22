@@ -1473,3 +1473,8 @@ plainly, for the later look build. Each game deals proved seeds or courses built
   open a gate for the other, and the gate locks open once it is through; new Hard and Expert mazes with precision,
   coordination and cooperation layouts. Easy and Normal keep tiltRev 14's mazes. Mazes 170, par times 30; the clean run and
   speed points removed. `docs/arcade-standard/tilt.md`, tilt-plates-check.
+- **Outpost `outpostRev` 2** (Stage 1: The Crossing; pin `outpostPreCrossing`): one map of two roads that meet, four socket
+  sets a level, themed waves, six upgrade paths that always act (Arc jumps, Lance pierces, Glacier holds more for longer,
+  Shatter doubles damage, Cluster three blasts, Skyburst hits flyers), and early waves that score only on a real overlap.
+  Enemies 120, hearts kept 40, early waves 40; the coins part removed. Timing the specials still scores no better than firing
+  at once. `docs/arcade-standard/outpost.md`, outpost-crossing-check.
