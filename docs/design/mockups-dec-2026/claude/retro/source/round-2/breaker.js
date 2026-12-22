@@ -1,0 +1,51 @@
+// Breaker, round 2: Codex's round 4 screen, shape for shape, relit with round 1's glow and colour.
+import { TAU, bloom, css, flare, glow, hash, lerp, mix, neon, rng, shock } from "../kit.js";
+const ROW = ["#FF2E63", "#FF6B3D", "#FFB928", "#74EE45", "#0CE6BB", "#25DAFF", "#5E74FF", "#C45CFF", "#FF47B8"], CY = "#3FF2FF", GD = "#FFD23A";
+const X0 = 12, BH = 19.4, PITCH = 22.4, TOP = 45;
+function field(c, W, H) {
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#110C44"); g.addColorStop(0.45, "#0A0B36"); g.addColorStop(1, "#04051C"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  glow(c, W * 0.5, H * 0.2, W, "#3A3BFF", 0.3); glow(c, W * 0.1, H * 0.66, W * 0.62, "#9A2AF0", 0.27); glow(c, W * 0.94, H * 0.72, W * 0.56, "#10AEDC", 0.25);
+  // Codex's grid: a level ceiling over the wall, the floor running away beneath it
+  c.lineWidth = 1; for (let k = 0; k < 6; k++) { c.strokeStyle = `rgba(96,140,255,${0.22 - k * 0.025})`; c.beginPath(); c.moveTo(0, 6 + k * 8); c.lineTo(W, 6 + k * 8); c.stroke(); }
+  const y0 = 40; for (let i = -8; i <= 8; i++) { const q = c.createLinearGradient(0, y0, 0, H); q.addColorStop(0, "rgba(90,130,255,.12)"); q.addColorStop(1, "rgba(80,150,255,.34)"); c.strokeStyle = q; c.beginPath(); c.moveTo(W / 2 + i * 30, y0); c.lineTo(W / 2 + i * 62, H); c.stroke(); } for (let y = 66, k = 0; y < H; y += 24 + k * 2.6, k++) { c.strokeStyle = `rgba(84,140,255,${0.1 + k * 0.011})`; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  const r = rng(12); for (let i = 0; i < 120; i++) { const s = r() > 0.85 ? 1.2 : 0.6; c.fillStyle = css(["#FFFFFF", "#FFE08A", "#7FF3FF", "#D9A0FF"][Math.floor(r() * 4)], 0.35 + r() * 0.6); c.beginPath(); c.arc(r() * W, r() * H, s, 0, TAU); c.fill(); }
+  for (const [u, v] of [[0.35, 0.465], [0.1, 0.707], [0.93, 0.723], [0.88, 0.912]]) { const x = W * u, y = H * v; glow(c, x, y, 13, "#C9D6FF", 0.9); c.fillStyle = "rgba(255,255,255,.95)"; c.fillRect(x - 3.6, y - 0.6, 7.2, 1.2); c.fillRect(x - 0.6, y - 3.6, 1.2, 7.2); }
+  for (const x of [5, W - 5]) { const l = c.createLinearGradient(x < 9 ? 0 : W, 0, x < 9 ? 60 : W - 60, 0); l.addColorStop(0, css(CY, 0.3)); l.addColorStop(1, css(CY, 0)); c.fillStyle = l; c.fillRect(x < 9 ? 0 : W - 60, 0, 60, H); } neon(c, (p) => { for (const x of [5, W - 5]) { p.moveTo(x, -5); p.lineTo(x, H + 5); } }, CY, 2.4, { bloom: 0.9 });
+}
+/** Codex's four bricks: 1 glass, 2 steel window, 3 chrome slot, 4 gold window. */
+function brick(c, x, y, w, h, col, m, crack, fade = 1) {
+  const halo = m === 2 ? "#A9C4FF" : m === 4 ? "#FFB51E" : col; if (crack === "halo") return glow(c, x + w / 2, y + h / 2, w * 1.02, halo, m === 4 ? 0.8 : 0.6, 0.72); c.save(); c.globalAlpha = fade;
+  const lg = (y0, y1, ...s) => { const g = c.createLinearGradient(0, y0, 0, y1); s.forEach(([p, k]) => g.addColorStop(p, css(k))); return g; }, box = (i, r) => { c.beginPath(); c.roundRect(x + i, y + i, w - 2 * i, h - 2 * i, r); };
+  if (m === 1) {
+    box(0, 3); c.fillStyle = lg(y, y + h, [0, mix(col, "#FFFFFF", 0.62)], [0.12, mix(col, "#FFFFFF", 0.18)], [0.5, col], [0.8, mix(col, "#14042E", 0.16)], [1, mix(col, "#14042E", 0.45)]); c.fill(); c.save(); box(0, 3); c.clip(); const s = c.createLinearGradient(0, y, 0, y + h); s.addColorStop(0, "rgba(255,255,255,.3)"); s.addColorStop(1, "rgba(255,255,255,.06)"); c.fillStyle = s; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w * 0.78, y); c.lineTo(x + w * 0.56, y + h * 0.42); c.lineTo(x + w * 0.34, y + h * 0.5); c.lineTo(x + w * 0.2, y + h); c.lineTo(x, y + h); c.fill(); c.restore();
+    c.fillStyle = "rgba(255,255,255,.92)"; c.fillRect(x + 3, y + 1, w - 6, 1.1); c.fillRect(x + 4, y + 2.6, w * 0.16, 1.5); box(0.5, 2.6); c.strokeStyle = css(mix(col, "#FFFFFF", 0.4), 0.9); c.lineWidth = 1; c.stroke();
+  } else if (m === 3) {
+    box(0, 3); c.fillStyle = css(col); c.fill(); box(1.6, 2.4); c.fillStyle = lg(y, y + h, [0, "#FFFFFF"], [0.2, "#9AA6C8"], [0.5, "#3A4468"], [0.8, "#A9B6D8"], [1, "#F4F8FF"]); c.fill(); box(4.6, 1.2); c.fillStyle = lg(y + 4, y + h - 4, [0, mix(col, "#12061E", 0.35)], [0.45, "#0E0A26"], [0.6, "#120C2C"], [1, mix(col, "#FFFFFF", 0.12)]); c.fill(); c.strokeStyle = "#0A0820"; c.lineWidth = 0.9; c.stroke(); neon(c, (p) => { p.moveTo(x + 8, y + h - 6.4); p.lineTo(x + w - 8, y + h - 6.4); }, col, 1.8, { core: null, a: 0.9 }); c.fillStyle = "rgba(255,255,255,.95)"; c.fillRect(x + 4, y + 2, w - 8, 1.1);
+  } else {
+    const G = m === 4, F = G ? ["#FFF8C8", "#FFC72E", "#C8760A", "#FFE27A"] : ["#FFFFFF", "#BCCBFF", "#7284CC", "#E2EAFF"]; box(0, 3); c.fillStyle = lg(y, y + h, [0, F[0]], [0.3, F[1]], [0.75, F[2]], [1, F[3]]); c.fill(); c.strokeStyle = css(F[0], 0.9); c.lineWidth = 0.9; box(0.5, 2.6); c.stroke(); box(4.4, 1); c.fillStyle = lg(y + 4, y + h - 4, ...(G ? [[0, "#D88A0C"], [0.5, "#FFC42E"], [0.72, "#FFE890"], [1, "#FFFFFF"]] : [[0, "#6E88E0"], [0.5, "#A9C2FF"], [0.72, "#D9E6FF"], [1, "#FFFFFF"]])); c.fill(); c.strokeStyle = G ? "#7A4204" : "#2A3670"; c.lineWidth = 1.1; c.stroke(); c.save(); box(4.8, 1); c.clip(); c.fillStyle = "rgba(255,255,255,.88)"; for (const k of [0.26, 0.38, 0.72]) { c.beginPath(); c.moveTo(x + w * k, y + 4); c.lineTo(x + w * k + 3, y + 4); c.lineTo(x + w * k - 4, y + h - 4); c.lineTo(x + w * k - 7, y + h - 4); c.fill(); } c.restore();
+  }
+  if (crack) { const K = crack > 1 ? [[[0.54, 0], [0.42, 0.34], [0.56, 0.48], [0.38, 0.72], [0.48, 1]], [[0.56, 0.48], [0.66, 0.34], [0.82, 0.66]]] : [[[0.56, 0], [0.42, 0.32], [0.56, 0.56]]]; for (const [o, q, z] of [[0.9, "rgba(255,255,255,.8)", 1.2], [0, "#05030F", 2.1]]) { c.strokeStyle = q; c.lineWidth = z; c.lineCap = c.lineJoin = "round"; K.forEach((l) => { c.beginPath(); l.forEach(([u, v], i) => (i ? c.lineTo : c.moveTo).call(c, x + u * w + o, y + v * h + o)); c.stroke(); }); } }
+  c.restore();
+}
+// kind of each brick; the second map is how far it has cracked; "." has gone
+const WALL = ["333144133", "112333211", "131111131", "211141112", "3131.1313", "12.....21", "1.......1", ".1.....1."], HIT = ["100020001", "000100000", "000000000", "000000000", "100000001", "000000020", "000000000", "000000000"];
+function ball(c, x, y, dx, dy, col, w = 6) { c.save(); const L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, g = c.createLinearGradient(x, y, x + dx, y + dy); g.addColorStop(0, css(col, 1)); g.addColorStop(0.5, css(col, 0.6)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(x + nx * w, y + ny * w); c.lineTo(x + dx, y + dy); c.lineTo(x - nx * w, y - ny * w); c.fill(); const h = c.createLinearGradient(x, y, x + dx * 0.6, y + dy * 0.6); h.addColorStop(0, "#FFFFFF"); h.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = h; c.beginPath(); c.moveTo(x + nx * w * 0.36, y + ny * w * 0.36); c.lineTo(x + dx * 0.6, y + dy * 0.6); c.lineTo(x - nx * w * 0.36, y - ny * w * 0.36); c.fill(); c.restore(); glow(c, x, y, 36, col, 1); const b = c.createRadialGradient(x - 2, y - 2.4, 0, x, y, 6.8); b.addColorStop(0, "#FFFFFF"); b.addColorStop(0.3, css(mix(col, "#FFFFFF", 0.8))); b.addColorStop(1, col); c.fillStyle = b; c.beginPath(); c.arc(x, y, 6.4, 0, TAU); c.fill(); c.strokeStyle = "#FFFFFF"; c.lineWidth = 1.4; c.stroke(); }
+const HEART = ["011000110", "111101111", "111111111", "111111111", "011111110", "001111100", "000111000", "000010000"];
+function orb(c, x, y, col, r = 5) { c.fillStyle = "#0A0626"; c.beginPath(); c.arc(x, y, r + 2.4, 0, TAU); c.fill(); const g = c.createRadialGradient(x - 1.6, y - 1.8, 0, x, y, r); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.4, css(mix(col, "#FFFFFF", 0.4))); g.addColorStop(1, col); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+/** Codex's striped trapezium. */
+function paddle(c, x, y) {
+  const w = 80, h = 13, half = (t) => lerp(w / 2 - 10, w / 2, t); glow(c, x, y, 118, CY, 0.62); glow(c, x, y + 12, 90, CY, 0.55, 0.26); const n = 6; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = half(t), yy = y - h / 2 + (i * h) / n; c.fillStyle = i === 0 || i === n - 1 ? "#FFFFFF" : i % 2 ? "#3FF2FF" : "#0FB4DC"; c.fillRect(x - a, yy, a * 2, h / n + 0.4); if (i && i < n - 1) { c.fillStyle = "#FFFFFF"; c.fillRect(x - a, yy, 2.4, h / n + 0.4); c.fillRect(x + a - 2.4, yy, 2.4, h / n + 0.4); } }
+  orb(c, x, y, CY); orb(c, x + 13, y, CY); orb(c, x - 13, y, GD); flare(c, x - 13, y, 12, GD, 0.6);
+}
+function power(c, x, y) { const w = 44, h = 29; glow(c, x, y, 82, GD, 0.85); c.fillStyle = "#100C2A"; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 6); c.fill(); neon(c, (p) => p.roundRect(x - w / 2, y - h / 2, w, h, 6), GD, 3); for (const [a, b] of [[0, -6], [-9, 6], [9, 6]]) { c.fillStyle = "#FFF6CF"; c.beginPath(); c.arc(x + a, y + b, 6.4, 0, TAU); c.fill(); const g = c.createRadialGradient(x + a - 1, y + b - 2, 0, x + a, y + b, 5.4); g.addColorStop(0, "#FFF3A0"); g.addColorStop(1, "#FFB01E"); c.fillStyle = g; c.beginPath(); c.arc(x + a, y + b, 4.7, 0, TAU); c.fill(); } }
+export const scenes = {
+  mid(c, W, H) {
+    field(c, W, H); const bw = (W - 2 * X0) / 9, x = W / 2, y = TOP + 4 * PITCH + 1;
+    for (let k = 0; k < 3; k++) { const X = 12 + k * 20.4, Y = 14; glow(c, X + 8, Y + 7, 19, "#FF3B8C", 0.7); HEART.forEach((r, j) => [...r].forEach((b, i) => { if (b === "1") { c.fillStyle = css(i < 3 && j < 2 ? "#FFE4EE" : mix("#FF5A98", "#D01A5E", j / 8)); c.fillRect(X + i * 1.8, Y + j * 1.8, 1.8, 1.8); } })); }
+    WALL.forEach((r, j) => [...r].forEach((m, i) => m !== "." && brick(c, X0 + i * bw + 0.8, TOP + j * PITCH, bw - 1.6, BH, ROW[j], Number(m), "halo")));
+    WALL.forEach((r, j) => [...r].forEach((m, i) => m !== "." && brick(c, X0 + i * bw + 0.8, TOP + j * PITCH, bw - 1.6, BH, ROW[j], Number(m), Number(HIT[j][i]))));
+    // the hit: Codex's rings and level flares, over the colour of the row that broke
+    glow(c, x, y + 24, 150, "#2FD890", 0.4); glow(c, x, y + 50, 108, "#5A5CFF", 0.62); glow(c, x, y, 46, GD, 0.5); shock(c, x, y + 26, 87, CY, 2.6, 0.8); shock(c, x, y + 26, 79, CY, 1, 0.35); shock(c, x, y + 52, 36, "#B96CFF", 2.6, 0.85); shock(c, x, y + 40, 28, "#5AC8FF", 2, 0.6); for (const [d, l, a] of [[0, 56, 0.9], [10, 70, 0.7], [32, 62, 0.6], [54, 52, 0.5]]) glow(c, x, y + d, l, "#FFFFFF", a, 0.035);
+    ball(c, x, y, 0, H * 0.4, GD, 8); ball(c, W * 0.735, H * 0.754, -42, 78, CY); power(c, W * 0.215, H * 0.6); paddle(c, x, H - 42); bloom(c, 8, 0.27);
+  },
+};

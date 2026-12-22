@@ -165,3 +165,5 @@ export const scenes = {
   loss3(c, W, H) { const m = mine(c, W, H, { map: LOSS, dig: { x: 4, y: 2.3, face: "up", spr: "up0" }, lamp: 0.12, mood: "red" }); const [x, fy] = m.at(4, 16), by = Math.min(fy + 12, H - 12); for (const [dx, dy, r, t, q] of [[-9, 0, 12, 0.9, 0.4], [12, 1, 12, 0.7, 1], [32, 1, 12, 0.95, 0.1], [2, -17, 12, 0.85, 0.7], [23, -16, 11, 0.6, 0.3], [11, -33, 12, 0.9, 0.2]]) coin(c, x + dx, by + dy, r, t, q); glow(c, x, by, 120, "#FF9A1E", 0.6); carried(c, m.X, m.Y - 74, "0", true); edgeLight(c, W, H, RD, 0.26); bloom(c, 8, 0.42); banked(c, W, H, [], false, H * 0.5); },
 };
 function spill(c, m, L) { const u = N * m.K; L.forEach(([dx, dy, r, t, q]) => { const x = m.X + dx * u, y = m.Y + dy * u; trail(c, x, y - 26 - dy * 5, x, y, r * 1.3, "#FFB01E", 0.55); coin(c, x, y, r, t, q); }); }
+// Shared with round 2.
+export { SPR, DIG, GEM, facets, poly, mine, beam, carried, controls };

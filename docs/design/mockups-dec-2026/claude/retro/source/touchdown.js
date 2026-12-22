@@ -172,3 +172,5 @@ export const scenes = {
     valley(c, W, H, [0, 0, 0, 0, 0], "red", [0, 0, 0, 0, 0]); const x = W * 0.43, y = H * 0.8 - 25; for (const [dx, dy, r, a] of [[8, -40, 17, 0.6], [16, -82, 23, 0.45], [22, -130, 28, 0.25]]) smoke(c, x + dx, y + dy, r, a); glow(c, x, y + 12, 100, RD, 0.6); lander(c, x, y, { rot: 0.16, dead: true, s: 1.08 }); glow(c, x + 24, y + 12, 16, RD, 1); edgeLight(c, W, H, RD, 0.25); word(c, W, H * 0.2, "STRANDED", W * 0.86, "red"); bloom(c, 9, 0.42); banked(c, W, H, [], false, H * 0.38);
   },
 };
+// Shared with round 2.
+export { sky, land, lander, hud, controls, wind, L, GD, GN, AM, RD, CY };

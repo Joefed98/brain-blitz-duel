@@ -19,8 +19,7 @@ function sky(c, W, H, { warm = null, a = 1 } = {}) {
 
 /* ── the saucer: today's gold hull and cyan dome, drawn at 40 px ── */
 const S = {};
-function saucerArt(dead) {
-  return sprite(42, 27, (x) => {
+const saucerVec = (dead) => (x) => {
     const el = (cx, cy, rx, ry, f) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fillStyle = f; x.fill(); };
     const lg = (y0, y1, ...s) => { const g = x.createLinearGradient(0, y0, 0, y1); s.forEach(([p, k]) => g.addColorStop(p, k)); return g; };
     // dome
@@ -37,8 +36,8 @@ function saucerArt(dead) {
     if (!dead) { x.fillStyle = "#FFF6CF"; x.fillRect(15, 24, 12, 1.6); }
     // rim lights
     [4.5, 11, 17.7, 24.3, 31, 37.5].forEach((k, i) => { x.fillStyle = dead ? "#3A2E18" : i % 2 ? "#FFFFFF" : "#FF5AD8"; x.beginPath(); x.arc(k, 17.6 + (Math.abs(k - 21) > 14 ? -0.6 : 0.8), 1.35, 0, TAU); x.fill(); });
-  }, 8);
-}
+};
+const saucerArt = (dead) => sprite(42, 27, saucerVec(dead), 8);
 function stamp(c, s, w, key) {
   if (!S[key]) { const t = cv(s.w, s.h), x = t.getContext("2d"), im = x.createImageData(s.w, s.h); for (let i = 0; i < s.w * s.h; i++) { const a = s.d[i * 4 + 3]; if (a < 0.45) continue; for (let k = 0; k < 3; k++) im.data[i * 4 + k] = s.d[i * 4 + k]; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); S[key] = t; }
   c.imageSmoothingEnabled = false; c.drawImage(S[key], -w / 2, (-w * s.h) / s.w / 2, w, (w * s.h) / s.w); c.imageSmoothingEnabled = true;
@@ -100,6 +99,7 @@ function lip(c, x, y, open, k = 1, w = HALF + 4) {
   const g = c.createLinearGradient(0, t, 0, t + 9); g.addColorStop(0, "#FFFBE0"); g.addColorStop(0.35, "#FFE16A"); g.addColorStop(0.7, "#F0A21C"); g.addColorStop(1, "#8A4E0A");
   c.fillStyle = g; c.beginPath(); c.roundRect(x - w, t, w * 2, 9, 3); c.fill(); c.fillStyle = "#FFFFFF"; c.fillRect(x - w + 4, open === 1 ? t + 6.6 : t + 1.2, w * 2 - 8, 1.4);
 }
+const goldEnd = (c, x, y, open, k) => lip(c, x, y, open, k);
 /** B: two slim rails and a neon hoop hung in the gap: the ship flies through the ring. */
 function gateB(c, x, top, bot, dir, col, k, H, front) {
   const cy = (top + bot) / 2, ry = (bot - top) / 2, rx = 21, tl = dir * 0.0;
@@ -138,7 +138,7 @@ function gateC(c, x, y0, y1, dir, col, k, open) {
 function gate(c, H, style, { x, top, bot, dir, col, k = 1 }, front = false) {
   if (style === "B") return gateB(c, x, top, bot, dir, col, k, H, front);
   if (front) return;
-  const f = style === "C" ? gateC : gateA, cap = style === "A0" ? lip : clampEnd; f(c, x, -6, top, dir, col, k, 1, cap); f(c, x, bot, H + 6, dir, col, k, 0, cap);
+  const f = style === "C" ? gateC : gateA, cap = style === "A0" ? goldEnd : clampEnd; f(c, x, -6, top, dir, col, k, 1, cap); f(c, x, bot, H + 6, dir, col, k, 0, cap);
 }
 
 /* ── the race's two slim lines ── */
@@ -291,3 +291,5 @@ function climb(c, x, y, H, a) {
   const r = rng(6); for (let i = 0; i < 16; i++) { const px = x + (r() - 0.5) * 150, py = y + 60 + r() * (H - y), L = 50 + r() * 130, g = c.createLinearGradient(0, py, 0, py + L); g.addColorStop(0, css("#FFE28C", 0.75 * a)); g.addColorStop(1, css("#FFE28C", 0)); c.fillStyle = g; c.fillRect(px, py, 2, L); }
   c.restore(); glow(c, x, Math.max(y, 0), 170, GD, 0.9 * a);
 }
+// Shared with round 2.
+export { saucerVec, gateA, clampEnd, goldEnd, HALF, boost, CY, MG, GD };

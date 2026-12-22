@@ -120,3 +120,5 @@ function lost(c, L, row, live) {
   // the piece that could not come in
   for (const [i, j] of SHAPE.T) { const [x, y] = at(L, i + 3, j); glow(c, x + s / 2, y + s / 2, s * 1.9, "#FF3B5C", 0.75); } for (const [i, j] of SHAPE.T) { const [x, y] = at(L, i + 3, j); block(c, x, y, s, "R", { lit: 0.5 }); }
 }
+// Shared with round 2.
+export { COL };

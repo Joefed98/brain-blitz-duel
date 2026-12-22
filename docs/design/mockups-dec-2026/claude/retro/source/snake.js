@@ -117,3 +117,5 @@ function heap(c, W, H, n, hot) {
   for (let k = n - 1; k >= 0; k--) { const t = k / n; if (t < 0.6) glow(c, ...B[k], r * 3, tone(t), hot > 0.7 ? 0.42 : 0.2 * (1 - t)); oldBead(c, ...B[k], r * 1.02, t, { col: tone(t) }); }
   glow(c, x, y, 70, "#FF7A3A", 0.8 * hot); const R = r * 1.62, g = c.createRadialGradient(x, y - 4, 0, x, y, R); g.addColorStop(0, hot > 0.7 ? "#FFF3C0" : "#FFB07A"); g.addColorStop(0.5, hot > 0.7 ? "#FFB43A" : "#D8543A"); g.addColorStop(1, hot > 0.7 ? "#C8431E" : "#5A1424"); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, R * 1.12, R * 0.86, 0, 0, TAU); c.fill(); c.strokeStyle = "rgba(255,214,170,.7)"; c.lineWidth = 1.3; c.stroke();
 }
+// Shared with round 2.
+export { sky, worm, shields, walk, P, CX, CZ, PK, GN };
