@@ -41,7 +41,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   rummy: [["Click", "draw, then discard a card"], ["S", "draw from the stock"], ["D", "draw the discard"]],
   golfsol: [["Click", "play a column"], ["1–7", "play a column"], ["Space / S", "draw"]],
   muggins: [["Click", "pick a tile, then an end"], ["D", "draw"]],
-  blockfall: [["← →", "move"], ["↑", "turn"], ["↓", "soft drop"], ["Space", "drop"]],
+  blockfall: [["← →", "move"], ["↑ / Z", "turn / back"], ["↓", "soft drop"], ["Space", "drop"], ["Shift", "hold"]],
   storm: [["Drag", "move your spark"], ["← → ↑ ↓", "move your spark"]],
   chargebank: [["Space / J", "charge"], ["B / Enter", "bank"]],
   circuit: [["Click", "turn a tile"], ["Arrows / Space", "pick a tile / turn it"], ["Hold Shift / O", "overdrive"]],

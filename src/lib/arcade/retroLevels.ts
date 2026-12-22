@@ -350,6 +350,26 @@ export const BLOCKFALL_LEVELS_V3: Table<BlockfallLv> = {
   hard: { gravityPct: 25, lockDelay: 15, previews: 2, fullAt: 51 },
   expert: { gravityPct: 15, lockDelay: 12, previews: 1, fullAt: 51, lowFull: 5, lowZero: 11 },
 };
+/** A level of Blockzone's blockfallRev 6 (22 Dec 2026; docs/arcade-standard/blockfall.md "blockfallRev 6"). */
+export interface Blockzone6Lv {
+  /** Ticks a row as a share of BF_ZONE_GRAVITY (higher is slower). */
+  gravityPct: number;
+  /** Ticks a resting piece waits before it locks. */
+  lockDelay: number;
+  previews: number;
+  /** The starting board: the lowest and highest column (0 and 0: empty), the covered gaps, the most squares in a row. */
+  startMin: number;
+  startMax: number;
+  startGaps: number;
+  startRowMax: number;
+}
+/** Every value Trial: how fast the pieces fall, the lock wait and the board to dig out of. Three previews at every level. */
+export const BLOCKFALL6_LEVELS: Readonly<Record<Level, Blockzone6Lv>> = {
+  easy: { gravityPct: 150, lockDelay: 45, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0 },
+  normal: { gravityPct: 100, lockDelay: 30, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0 },
+  hard: { gravityPct: 60, lockDelay: 24, previews: 3, startMin: 0, startMax: 4, startGaps: 0, startRowMax: 5 },
+  expert: { gravityPct: 35, lockDelay: 18, previews: 3, startMin: 0, startMax: 7, startGaps: 3, startRowMax: 5 },
+};
 export const HOVER_LEVELS: Table<HoverLv> = {
   easy: { shield: 1, gapPct: 115, scrollPct: 100 },
   hard: { shield: 0, gapPct: 100, scrollPct: 106 },

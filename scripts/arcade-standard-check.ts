@@ -169,7 +169,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "curling", field: "curlRev", rev: 5, batch: "Sports" },
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the standard (rev 1); Blockzone (Blockfall's id)
   // deals blockfallRev 2 since 3 Nov 2026 (90 s, no hold, four parts re-fitted).
-  { type: "blockfall", field: "blockfallRev", rev: 5, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  // blockfallRev 6 (22 Dec 2026, the gameplay record): cascades and Hold, one part (200).
+  { type: "blockfall", field: "blockfallRev", rev: 6, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
   { type: "downhill", field: "downhillRev", rev: 1, batch: "Sports" },
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
@@ -255,9 +256,11 @@ const dir = new URL("./arcade-standard/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "entry.ts").sort();
 const entries: StdEntry[] = [];
 for (const f of files) {
-  const e = ((await import(new URL(f, dir).href)) as { entry?: StdEntry }).entry;
+  const { entry: e, earlier } = (await import(new URL(f, dir).href)) as { entry?: StdEntry; earlier?: StdEntry };
   ok(!!e && f === `${e.type}.ts`, `${f}: exports \`entry\` for its own game`);
   if (e) entries.push(currentEntry(e));
+  // A re-stamped game keeps the proofs of the revision before (its own `earlier` entry), as an archive.
+  if (earlier) historicalEntries.push(currentEntry(earlier));
 }
 
 /* The roster: every game dealt on its standard revision has an entry; every entry is on the roster. */

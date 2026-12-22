@@ -1355,6 +1355,10 @@ const mugginsSummary: SummaryBuilder = (result) => {
 
 const blockfallSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  if (n("blockfallRev") === 6) {
+    const end = result.score === 200 ? "Full score" : result.extra?.["toppedOut"] ? "The way in was blocked" : "Played to the buzzer";
+    return { summary: `${n("lines")} rows, ${n("quads")} four at once`, detail: [end, `${n("chained")} row${n("chained") === 1 ? "" : "s"} by cascade`] };
+  }
   const multi = n("doubles") + n("triples") + n("quads");
   const pieces = n("blockfallRev") >= 2 ? `, ${n("pieces")} pieces` : "";
   return {
@@ -1467,10 +1471,6 @@ const goldrushSummary: SummaryBuilder = (result) => {
 const touchdownSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const why = n("why");
-  const how = result.extra?.["landedAll"] ? "Every pad landed" : why === 1 ? `Crashed on pad ${n("landed") + 1}` : why === 2 ? `The tank ran dry on pad ${n("landed") + 1}` : "Out of time";
-  return {
-    summary: `${n("landed")} of ${n("pads")} pads landed, ${n("fuelPct")}% fuel left`,
-    detail: [how],
   if (n("touchdownRev") >= 2) {
     const c = n("crashes");
     const end = result.extra?.["landedAll"] ? "Every pad landed" : why === 2 ? `Out of fuel on pad ${n("landed") + 1}` : `Out of time on pad ${n("landed") + 1}`;
@@ -1479,6 +1479,10 @@ const touchdownSummary: SummaryBuilder = (result) => {
       detail: [end, `${n("burntPct")}% of a tank burnt`, ...(c ? [`${c} crash${c === 1 ? "" : "es"}`] : [])],
     };
   }
+  const how = result.extra?.["landedAll"] ? "Every pad landed" : why === 1 ? `Crashed on pad ${n("landed") + 1}` : why === 2 ? `The tank ran dry on pad ${n("landed") + 1}` : "Out of time";
+  return {
+    summary: `${n("landed")} of ${n("pads")} pads landed, ${n("fuelPct")}% fuel left`,
+    detail: [how],
   };
 };
 const reactorSummary: SummaryBuilder = (result) => {

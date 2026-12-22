@@ -1463,3 +1463,7 @@ The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only
   sideways and fall speed, a crash returns to the approach (Landings 100, Precision 60, Efficiency 20, Speed 20). Gated in
   revision 1's sim, which replays unchanged; era pin `touchdownPreOneTank`. 480 dealt courses, 200 and a recovery proved
   on each. `docs/arcade-standard/touchdown.md`.
+- **Blockzone** `blockfallRev` 6: connected groups fall together after a clear and can clear again, Hold is back, Hard and
+  Expert start with blocks in the well, and one part pays the rows (3, 7, 12 or 18; a cascade row 4, the extras up to 15).
+  No Overcharge, no points for pieces placed or a low stack. Gated in the same sim; era pin `blockfallPreCascade`. 480
+  dealt seeds, 200 proved on each within the human limits. `docs/arcade-standard/blockfall.md`.

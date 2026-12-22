@@ -221,6 +221,7 @@ import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
 import { opCheckpoint, outpostGameFor } from "@/lib/arcade/outpost";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
+import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor } from "@/lib/arcade/minigolf";
@@ -1620,6 +1621,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/depot-${lv}`, game: goldrush2GameFor(lv), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush2Run(seed, raw, lv) })),
   // Touchdown touchdownRev 2 (22 Dec 2026, one tank for five pads): turn and thrust logs at each level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `touchdown/tank-${lv}`, game: touchdownGameFor(lv, 2), checkpoint: touchdownCheckpoint, mode: "events" as const, rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, lv, undefined, 2) })),
+  // Blockzone blockfallRev 6 (22 Dec 2026, cascades and Hold): logs at each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `blockfall/cascade-${lv}`, game: blockfallGameFor(6, lv), checkpoint: bfCheckpoint, mode: "events" as const, rate: 120, encode: encodeBlockfallRun, replay: (seed: number, raw: string) => replayBlockfallRun(seed, raw, 6, lv), seedFor: (n: number) => BLOCKFALL6_DEALS[lv][n % BLOCKFALL6_DEALS[lv].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

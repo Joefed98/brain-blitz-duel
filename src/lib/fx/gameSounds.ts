@@ -2516,7 +2516,7 @@ export function ninjaSounds(): GameSounds<NinjaState> {
 /**
  * Blockfall / Blockzone (1 Nov 2026; library sounds until Joe's files, docs/sound-cues/arcade.md): a move, a turn, a
  * piece landing, a clear (three or four rows at once the big one, with a haptic), the speed-up every 15 s and a
- * top-out (a hold on blockfallRev 1 plays the library note; Blockzone has none).
+ * top-out (a hold on blockfallRev 1 and 6 plays the library note).
  */
 export function blockfallSounds(): GameSounds<BfState> {
   let prev: BfState | null = null;
@@ -2532,7 +2532,7 @@ export function blockfallSounds(): GameSounds<BfState> {
         const q = prev.piece;
         if (state.pieces === prev.pieces && state.held === prev.held && p.turn !== q.turn) sfx("blockfall.turn", "arc_retro_blip", 0.45);
         else if (state.pieces === prev.pieces && state.held === prev.held && p.x !== q.x) sfx("blockfall.move", "arc_retro_blip", 0.3, 0.8);
-        // A held piece (blockfallRev 1 only; Blockzone has no hold): the library note.
+        // A held piece (blockfallRev 1 and 6; blockfallRev 2 to 5 have no hold): the library note.
         if (state.held > prev.held) sfx("arc_retro_note", "arc_retro_note", 0.5);
         const cleared = state.lines - prev.lines;
         if (cleared >= 3) {

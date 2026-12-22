@@ -418,10 +418,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // themselves (every one the chart deals, hit dead on), never the part; older stamps keep the part at its maximum.
   ch("beat", "Golden ear", "Hit every golden note dead on.", "C", "maxout", false, all({ c: "since", path: "beatRev", from: 13, then: f("goldsHit", "gte", "@golds"), before: full("Golden notes", 15) }), "beat.gold"),
   ch("beat", "Encore", "Score 185 or more.", "C", "bigscore", true, score(185), "beat.score180"), // Changed with Joe's approval, 26 Nov 2026 (question 2: Tempo's Encore 180 → 185, D5's beatRev 13)
-  // Blockzone (blockfall): lines 95 + pieces placed 65 + multi-line clears 24 + low stack 16.
+  // Blockzone (blockfall): one part, the rows cleared, 200 (blockfallRev 6, 22 Dec 2026): the last two read the run's own
+  // numbers, since the Low stack and Multi-line clears parts they read went with it.
   ch("blockfall", "Thirty lines", "Clear 30 lines.", "C", "target", false, all(f("lines", "gte", 30))),
-  ch("blockfall", "Low rider", "Finish with the stack in the bottom four rows.", "C", "clean", false, part("Low stack", 16), "blockfall.low"),
-  ch("blockfall", "Multi-tasker", "Clear four lines at once twice (or six doubles).", "C", "combo", false, part("Multi-line clears", 24), "blockfall.multi"),
+  ch("blockfall", "Low rider", "Clear 10 lines and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
+  ch("blockfall", "Multi-tasker", "Clear four lines at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
   // Breaker (breaker): bricks 140 + clear 10 + speed 20 + gold bricks 30.
   ch("breaker", "Twenty-four carat", "Break every gold brick.", "C", "fullset", false, all(f("goldBroken", "gte", "@goldDealt"), f("goldDealt", "gte", 1))),
   ch("breaker", "No drops", "Break 55 bricks without losing a ball.", "C", "clean", false, all(f("bricks", "gte", 55), f("losses", "eq", 0))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the bricks themselves on brkRev 13)

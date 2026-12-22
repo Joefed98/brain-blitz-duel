@@ -205,11 +205,13 @@ const PLANS: Record<string, Plan> = {
   },
   blockfall: {
     trackers: [
-      { kind: "good", count: (s) => num(s.lines) - 2 * num(s.doubles) - 3 * num(s.triples) - 4 * num(s.quads) },
-      { kind: "gold", count: (s) => num(s.doubles) + num(s.triples) + num(s.quads) },
+      { kind: "good", count: (s) => num(s.lines) - 2 * num(s.doubles) - 3 * num(s.triples) - 4 * num(s.quads) - num(s.chained) },
+      { kind: "gold", count: (s) => num(s.doubles) + num(s.triples) + num(s.quads) + num(s.chained) },
       { kind: "miss", count: (s) => (s.ended === 2 ? 1 : 0) },
     ],
     legend: { good: "single line", gold: "multi-line clear", miss: "top-out" },
+    // blockfallRev 6: a row a cascade cleared is marked gold too.
+    legendFor: (s) => (num(s.rev) === 6 ? { good: "single row", gold: "several at once, or a cascade", miss: "top-out" } : null),
     stats: (s, run) => [
       { label: "Lines", value: `${num(s.lines)}` },
       { label: "Best clear", value: run.peak.clear ? plural(run.peak.clear, "line") : "none" },

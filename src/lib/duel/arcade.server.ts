@@ -95,8 +95,9 @@ import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
 import { rcDeal, RC_REV } from "@/lib/arcade/reactor";
-import { BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
+import { BLOCKFALL_REV_CASCADE, BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
+import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
@@ -276,6 +277,10 @@ export function generateBlockfall(level?: Level): BlockfallPuzzleData {
   // held to the human limits takes it to 200 through the server replay) on the levels' new table; Normal stays
   // blockfallRev 2 from its deal. Checks written for blockfallRev 2's levels pin blockfallPreLevels.
   const room = arcadeSeed();
+  // blockfallRev 6 (22 Dec 2026, the gameplay record): cascades, Hold and one score, at every level from its own proved
+  // list (blockfallDealV6.server.ts); blockfallPreCascade deals blockfallRev 5 and older, with their own pins.
+  const cascades = !["blockfallPreCascade", "blockfallPreChain", "blockfallPreOvercharge", "blockfallPreLevels"].some((pin) => dealPinned(pin as "blockfallPreCascade"));
+  if (cascades) return { type: "blockfall", seed: blockfall6DealSeed(room, level ?? "normal"), blockfallRev: BLOCKFALL_REV_CASCADE };
   // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026; docs/arcade-standard/blockfall.md "blockfallRev 4"): the same
   // seeds and play at every level, plus one seeded 8 s window of double lines (blockfallPreOvercharge: 2 and 3 as before).
   const oc = !dealPinned("blockfallPreOvercharge");

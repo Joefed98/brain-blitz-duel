@@ -337,6 +337,8 @@ export const DEAL_PINS = {
   goldrushPreDepot: { texts: false },
   /** touchdown.server.ts: Touchdown touchdownRev 1 (a tank a pad), before touchdownRev 2 (one tank for the run, 22 Dec 2026). */
   touchdownPreOneTank: { texts: false },
+  /** arcade.server.ts: Blockzone blockfallRev 5 (and older, by their own pins), before blockfallRev 6's cascades (22 Dec 2026). */
+  blockfallPreCascade: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;
