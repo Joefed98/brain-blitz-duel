@@ -3526,6 +3526,10 @@ export interface ShikakuPuzzleData {
   /** Rows when taller than wide (the depth revision's bigger board, 25 Oct 2026); absent = `size` rows. */
   height?: number;
   type: "shikaku";
+  /** 1: boards graded by depth of deduction, and the 30 + 20 score (logicDec22/shikakuRules.ts, 22 Dec 2026). */
+  shikakuRev?: number;
+  /** shikakuRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   size: number;
   clues: { cell: number; n: number }[];
   /** The unique partition — private until the reveal. */

@@ -25,6 +25,7 @@ export const LOGIC_DEC22_STAMPS: Readonly<Record<string, readonly [field: string
   tents: ["tentsRev", 1],
   lightup: ["lampRev", 1],
   bridges: ["bridgesRev", 2],
+  shikaku: ["shikakuRev", 1],
 };
 /** False for a saved intro demo played on a game's older rules while the new ones are dealt: it shows the still instead. */
 export function logicDec22DemoPlays(type: string, puzzle: object | null | undefined): boolean {

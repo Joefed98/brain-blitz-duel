@@ -8,6 +8,7 @@ import type { PuzzleType } from "../types";
 import { logicDec22Live, type LogicDec22Level } from "./live";
 import { LAMP_LEVELS, LAMP_SCORE } from "./lampRules";
 import { REEF_LEVELS, REEF_SCORE } from "./bridgesRules";
+import { SHIKAKU_LEVELS, SHIKAKU_SCORE } from "./shikakuRules";
 import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
 
 export interface LogicDec22Text extends PuzzleInstructions {
@@ -103,6 +104,30 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         total: 200,
       }),
       intro: "Link every island; bonuses for speed and no wrong bridges. Up to 200.",
+    };
+  },
+  shikaku: () => {
+    const s = SHIKAKU_SCORE;
+    const l = SHIKAKU_LEVELS;
+    return {
+      goal: "Cut the grid into rectangles, one number each.",
+      how: [
+        { action: "Drag corner to corner", detail: "to draw a rectangle." },
+        { action: "Each number", detail: "is its rectangle’s size." },
+        { action: "Cover", detail: "every square." },
+        help("Leave room:", "a rectangle can fit its own number and still leave a neighbour no space. Compare the shapes before you draw."),
+        help("The outline turns green", "while you drag once its size matches the one number inside."),
+        help("Tap a rectangle", "to remove it. Undo takes back your last change; Reset clears the grid."),
+        help("Levels:", `Easy is 10 × ${l.easy.height} with plenty of clear starts; Normal 10 × ${l.normal.height}; Hard 10 × ${l.hard.height} with more shapes that fit and fewer clear starts; Expert 10 × ${l.expert.height}, planned several rectangles ahead.`),
+      ],
+      score: puzzleScoreList({
+        finish: "cut the grid into the right rectangles",
+        speed: speedOf(s.speed, l),
+        bonuses: [{ label: "Clean cuts", how: `no wrong rectangle ever drawn, ${s.perWrong} less for each different one (taking it off doesn’t win it back)`, max: s.clean }],
+        unfinished: "the share of the grid covered by correct rectangles, more for drawing them early, less what wrong ones cover",
+        total: 200,
+      }),
+      intro: "Cut the grid into rectangles; bonuses for speed and no wrong ones. Up to 200.",
     };
   },
 };

@@ -11,6 +11,8 @@ import { speedPoints } from "../standard/shape";
 import { decodeBulbs, decodeLampDots, lampCell } from "../lightUp";
 import { bridgesProgress, bridgesWrongKeys } from "../bridges";
 import { REEF_SCORE } from "./bridgesRules";
+import { acceptedRects, decodeShikaku, shikakuHeightOf } from "../shikaku";
+import { SHIKAKU_SCORE } from "./shikakuRules";
 import { LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_SCORE } from "./tentsRules";
 
@@ -134,3 +136,21 @@ export const reefsGame: StandardGame = {
     return { finished: false, credit, facts: { right, wrong } };
   },
 };
+
+/* ------------------------------------------------------------------ Shikaku (shikakuRev 1) */
+
+/** A finish on the 30 + 20 split; an unfinished grid keeps the live game's credit (the page leaves it open). */
+export const shikakuDeeperGame = (live: StandardGame): StandardGame => ({
+  ...(live.parts ? { parts: live.parts } : {}),
+  grade(input, ctx) {
+    if (!input.graded.isCorrect) return live.grade(input, ctx);
+    const p = input.puzzle as Of<"shikaku">;
+    const s = SHIKAKU_SCORE;
+    const key = (r: { r0: number; c0: number; r1: number; c1: number }) => `${r.r0},${r.c0},${r.r1},${r.c1}`;
+    const right = new Set((p.solution ?? []).map(key));
+    // Each different wrong rectangle the board ever held, however it went.
+    const drawn = (draft: string) => acceptedRects(decodeShikaku(draft, p.size, shikakuHeightOf(p)), p.clues, p.size).map(key);
+    const wrong = input.drafts ? new Set(input.drafts.flatMap((d) => drawn(d.draft).filter((r) => !right.has(r)))).size : null;
+    return clean(input, { speed: s.speed, clean: s.clean, per: s.perWrong }, wrong);
+  },
+});
