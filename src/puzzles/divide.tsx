@@ -300,7 +300,7 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     const node = card.current;
     if (!node) return;
     const w = Math.max(200, Math.round(node.clientWidth));
-    const world = divideWorldAt(rev, false);
+    const world = divideWorldAt(rev);
     setBox({ w, h: Math.round((w * world.h) / world.w) });
   }, [fit, summary, rev]);
   useLayoutEffect(() => {
