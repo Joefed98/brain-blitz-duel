@@ -183,7 +183,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",
-    rummy: "Meld your seven cards; bonuses for going out, in few turns and fast. Up to {max}.",
+    rummy: "Combine your seven cards; go out in few turns for the bonus. Up to {max}.",
     muggins: "Score with the ends; bonuses for clearing your hand, speed and big plays. Up to {max}.",
     bubble: "Clear the reef; bonuses for a fast clear, chests, bank shots and combos. Up to {max}.",
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",

@@ -153,7 +153,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "golfsol", field: "golfSolRev", rev: 1, batch: "Cards" },
   { type: "muggins", field: "mugginsRev", rev: 1, batch: "Cards" },
   // Rummy Rush (Dec 2026): born on the standard.
-  { type: "rummy", field: "rummyRev", rev: 1, batch: "Cards" },
+  { type: "rummy", field: "rummyRev", rev: 2, batch: "Cards" },
   // Night Shift (Action, Dec 2026): born on the standard at shiftRev 1.
   { type: "nightshift", field: "shiftRev", rev: 1, batch: "Action" },
   // The Sports group (30 Oct 2026): on the standard from their first stamp.

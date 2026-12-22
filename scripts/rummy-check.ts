@@ -53,9 +53,14 @@ import {
   rummyStdParts,
 } from "../src/lib/arcade/cards/rummy";
 import { RUMMY_DEALS } from "../src/lib/arcade/cards/rummyDeals.data";
-import { RUMMY_LEVELS, RUMMY_LEVEL_NAMES } from "../src/lib/arcade/cards/rummyLevels";
+import { RUMMY_DEALS_V2 } from "../src/lib/arcade/cards/rummyDealsV2.data";
+import { RUMMY_LEVELS, RUMMY_LEVELS_V2, RUMMY_LEVEL_NAMES } from "../src/lib/arcade/cards/rummyLevels";
 import { decodeRummyRun, encodeRummyRunAt, generateRummy, gradeRummyAnswer, isRummyPuzzle, replayRummyRun } from "../src/lib/duel/rummy";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { playRummyKit, RUMMY_KIT_LEVELS, rummySolutionFor } from "./rummy-kits";
+
+// This check is rummyRev 1's: the stamp every stored round before 22 Dec 2026 carries. rummy-par-check has rummyRev 2.
+setDealPin("rummyPrePar", true);
 
 const failures: string[] = [];
 let assertions = 0;
@@ -279,13 +284,14 @@ for (const name of RUMMY_LEVEL_NAMES) {
 }
 ok(rankOf(cardOf(2, 5)) === 5 && suitOf(cardOf(2, 5)) === 2, "the shared card model reads as before");
 {
-  // The level picker's table (gameLevels.ts) mirrors the sim's RUMMY_LEVELS.
+  // The level picker's table (gameLevels.ts) mirrors the sim's live rows (RUMMY_LEVELS_V2 since rummyRev 2, 22 Dec 2026).
   const { GAME_LEVELS } = await import("../src/lib/levels/gameLevels");
   const table = (GAME_LEVELS as Record<string, { levels: Record<string, { settings: Record<string, unknown> }> }>).rummy;
   for (const name of ["easy", "hard", "expert"] as const) {
-    const lv = RUMMY_LEVELS[name];
+    const lv = RUMMY_LEVELS_V2[name];
     const st = table?.levels[name]?.settings;
-    ok(!!st && st.seconds === lv.runS && st.discard === lv.discardDraw && st.dealTurns === `${lv.dealMin}-${lv.dealMax}` && st.quickFull === lv.quickFull && st.quickZero === lv.quickZero && st.speedFullS === lv.speedFullS && st.melds === (lv.showMelds ? "shown" : "hidden"), `${name}: gameLevels.ts mirrors RUMMY_LEVELS`);
+    const pars = RUMMY_DEALS_V2[name].map((d) => d[1]);
+    ok(!!st && st.seconds === lv.runS && st.discard === lv.discardDraw && st.pars === `${Math.min(...pars)}-${Math.max(...pars)}` && st.melds === (lv.showMelds ? "shown" : "hidden"), `${name}: gameLevels.ts mirrors RUMMY_LEVELS_V2 and its deals' pars`);
   }
 }
 

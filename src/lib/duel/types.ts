@@ -493,7 +493,7 @@ export interface NumberHuntPuzzleData {
   ascendRev?: number;
 }
 
-// Rummy Rush (Dec 2026, rummyRev 1): its stored puzzle lives beside its replay.
+// Rummy Rush (Dec 2026; rummyRev 2 since 22 Dec 2026): its stored puzzle lives beside its replay.
 import type { RummyPuzzleData } from "./rummy";
 export type { RummyPuzzleData };
 // Night Shift (Dec 2026, shiftRev 1): its stored puzzle lives beside its replay.

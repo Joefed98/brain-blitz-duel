@@ -333,6 +333,8 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /** rummy.ts: Rummy Rush rummyRev 1, before the deal's turn par (rummyRev 2, 22 Dec 2026). */
+  rummyPrePar: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

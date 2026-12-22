@@ -1451,3 +1451,10 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## Cards & Board gameplay build (22 Dec 2026, from `docs/gameplay/`)
+
+- **Rummy Rush `rummyRev` 2**: Combined cards 140 (20 each) and Turn par 60 (out only, 5 less a turn over); no speed or
+  going-out part. Either pile and the groups shown at every level, no draw recommended, Easy alone opening with a triple.
+  Its own 200 deals a level, par set by careful play that never sees the stock (`scripts/rummy-panel.ts`). Pin
+  `rummyPrePar` deals rummyRev 1 for its older checks. Check: rummy-par-check. Page: `docs/arcade-standard/rummy.md`.

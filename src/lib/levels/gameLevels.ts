@@ -855,13 +855,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { rows: 9, cards: 45, stock: 7, passes: 1, glow: false, kings: "3", deals: "hardest", hints: "none", speedFullS: 42, pairsFull: 21 }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
     },
   },
-  // Rummy Rush (Dec 2026, rummyRev 1): a mirror of RUMMY_LEVELS (src/lib/arcade/cards/rummyLevels.ts), which the sim
-  // reads; rummy-check proves the two the same and replays every level's witness lines to 200.
+  // Rummy Rush (22 Dec 2026, rummyRev 2): a mirror of RUMMY_LEVELS_V2 (src/lib/arcade/cards/rummyLevels.ts), which the sim
+  // reads; rummy-par-check proves the two the same and replays every level's proof lines to 200.
   rummy: {
     levels: {
-      easy: { settings: { seconds: 120, discard: true, dealTurns: "1-7", quickFull: 10, quickZero: 36, speedFullS: 60, melds: "shown" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
-      hard: { settings: { seconds: 75, discard: true, dealTurns: "9-12", quickFull: 12, quickZero: 30, speedFullS: 40, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
-      expert: { settings: { seconds: 60, discard: false, dealTurns: "1-12", quickFull: 12, quickZero: 28, speedFullS: 35, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
+      easy: { settings: { seconds: 120, discard: true, melds: "shown", pars: "3-10", opens: "one triple", rebuilding: "least" }, oneSolution: { proof: "scripts/rummy-par-check.ts" } },
+      hard: { settings: { seconds: 75, discard: true, melds: "shown", pars: "8-13", opens: "nothing combined", rebuilding: "more" }, oneSolution: { proof: "scripts/rummy-par-check.ts" } },
+      expert: { settings: { seconds: 60, discard: true, melds: "shown", pars: "8-13", opens: "nothing combined", rebuilding: "most" }, oneSolution: { proof: "scripts/rummy-par-check.ts" } },
     },
   },
   // Coral Pop (the Strategy overhaul, stage 3): colours, reef bubbles (chests included), shots between descents and

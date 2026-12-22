@@ -14,6 +14,7 @@ import {
   RUMMY_HAND,
   RUMMY_OUT,
   RUMMY_REV,
+  RUMMY_REV_PAR,
   rummyCheckpoint,
   rummyGameAt,
   rummyArrange,
@@ -21,13 +22,14 @@ import {
   type RummyCheckpoint,
   type RummyState,
 } from "@/lib/arcade/cards/rummy";
-import { RUMMY_LEVELS, rummyLevelOf, type RummyLevelName } from "@/lib/arcade/cards/rummyLevels";
+import { RUMMY_LEVELS, RUMMY_LEVELS_V2, rummyLevelOf, type RummyLevelName } from "@/lib/arcade/cards/rummyLevels";
+import { dealPinned } from "./dealEra";
 
 export interface RummyPuzzleData {
   type: "rummy";
   /** The room seed salted by type (generate.server.ts `gameSeed`); the sim picks the level's bank deal from it. */
   seed: number;
-  /** 1: the first rules, born on the arcade scoring standard. */
+  /** 1: the first rules, born on the arcade scoring standard. 2 (22 Dec 2026): combined cards and the deal's turn par. */
   rummyRev?: number;
   /** Absent: Normal. */
   level?: "easy" | "hard" | "expert";
@@ -45,29 +47,33 @@ export function rummyDealOfPuzzle(puzzle: unknown): RummyPuzzleData | null {
 }
 
 /** The round's clock: the level's run plus 3 s for the last move to reach the server (as the other card games). */
-export function rummyTimeLimitMs(level?: string | null): number {
-  return rummyLevelOf(level).runS * 1_000 + 3_000;
+export function rummyTimeLimitMs(level?: string | null, rev?: number | null): number {
+  const row = rummyLevelOf(level);
+  return ((rev ?? RUMMY_REV) >= RUMMY_REV_PAR ? RUMMY_LEVELS_V2[row.name] : row).runS * 1_000 + 3_000;
 }
 
 /** The deal: one stored puzzle a round (the second half's generatePuzzle branch calls this with `gameSeed(type, context)`). */
 export function generateRummy(seed: number, level?: RummyLevelName | null): RummyPuzzleData {
   const row = rummyLevelOf(level);
+  // rummyRev 2 (22 Dec 2026): its own deals, the turn par. Checks written for rummyRev 1 pin rummyPrePar.
+  const rummyRev = dealPinned("rummyPrePar") ? RUMMY_REV : RUMMY_REV_PAR;
   return {
     type: "rummy",
     seed: seed >>> 0,
-    rummyRev: RUMMY_REV,
+    rummyRev,
     ...(row.name !== "normal" ? { level: row.name } : {}),
-    timeLimitMs: rummyTimeLimitMs(row.name),
+    timeLimitMs: rummyTimeLimitMs(row.name, rummyRev),
   };
 }
 
 const RUNS = new Map<string, ReturnType<typeof makeArcadeRun<RummyState, RummyCheckpoint>>>();
-function runAt(level?: string | null) {
+function runAt(level?: string | null, rev?: number | null) {
   const name = rummyLevelOf(level).name;
-  let r = RUNS.get(name);
+  const key = `${name}/${(rev ?? RUMMY_REV) >= RUMMY_REV_PAR ? RUMMY_REV_PAR : RUMMY_REV}`;
+  let r = RUNS.get(key);
   if (!r) {
-    r = makeArcadeRun<RummyState, RummyCheckpoint>({ tag: "rummy", game: rummyGameAt(name), checkpoint: rummyCheckpoint, keys: RUMMY_CHECKPOINT_KEYS, interval: RUMMY_CHECKPOINT_INTERVAL });
-    RUNS.set(name, r);
+    r = makeArcadeRun<RummyState, RummyCheckpoint>({ tag: "rummy", game: rummyGameAt(name, rev), checkpoint: rummyCheckpoint, keys: RUMMY_CHECKPOINT_KEYS, interval: RUMMY_CHECKPOINT_INTERVAL });
+    RUNS.set(key, r);
   }
   return r;
 }
@@ -75,8 +81,8 @@ function runAt(level?: string | null) {
 export const encodeRummyRun = runAt(null).encode;
 export const decodeRummyRun = runAt(null).decode;
 /** A level's encoder (the wire format is the same at every level; the run length differs). */
-export function encodeRummyRunAt(level?: string | null) {
-  return runAt(level).encode;
+export function encodeRummyRunAt(level?: string | null, rev?: number | null) {
+  return runAt(level, rev).encode;
 }
 
 /**
@@ -102,11 +108,11 @@ export function rummyTurnLogOf(value: unknown): RummyTurn[] | null {
   return ok ? (value as RummyTurn[]) : null;
 }
 
-/** The single place a Rummy Rush score is worked out (rummyRev 1; a level deal on its level's game). */
-export function replayRummyRun(seed: number, raw: string, _rev?: number | null, level?: string | null): RummyResult {
+/** The single place a Rummy Rush score is worked out (no stamp: rummyRev 1; a level deal on its level's game). */
+export function replayRummyRun(seed: number, raw: string, rev?: number | null, level?: string | null): RummyResult {
   const turnLog: RummyTurn[] = [];
   let prev: RummyState | null = null;
-  const r = runAt(level).replay(seed, raw, (state) => {
+  const r = runAt(level, rev).replay(seed, raw, (state) => {
     if (prev && state.turns > prev.turns) {
       const threw = state.pile[state.pile.length - 1]!;
       turnLog.push([prev.drew, threw, state.ended === RUMMY_OUT ? RUMMY_HAND : Math.min(RUMMY_HAND, rummyArrange(state.rest).melded)]);
@@ -136,6 +142,8 @@ export function gradeRummyAnswer(puzzle: unknown, answer: string, replayed?: Rum
       hand: RUMMY_HAND,
       out: run.out,
       turns: run.turns,
+      // rummyRev 2: the deal's turn par.
+      ...(run.state.par !== undefined ? { par: run.state.par } : {}),
       pileDraws: run.pileDraws,
       // The reveal's turn strip (display only): [from, card thrown, cards in melds after it] a turn, from the replay.
       turnLog: run.turnLog,

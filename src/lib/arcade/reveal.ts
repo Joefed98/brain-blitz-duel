@@ -299,12 +299,14 @@ const BUILDERS: Record<string, Builder> = {
     const melded = Math.min(7, n(r, "melded"));
     const left = b(r, "out") ? 0 : (state?.rest ?? []).filter((c) => !rummyArrange(state?.rest ?? []).melds.flat().includes(c)).reduce((a, c) => a + rummyCardPoints(c), 0);
     const pile = n(r, "pileDraws");
+    const par = (r["state"] as { par?: number } | undefined)?.par;
+    const parWords = par === undefined ? "" : ` (par ${par})`;
     return {
       axis: { value: melded, max: 7, label: "Cards in melds" },
-      lines: [b(r, "out") ? `Out in ${n(r, "turns")} turns · ${sec(n(r, "finishSeconds"))} · ${pile} from the pile → ${s}` : `${melded} of 7 melded at the buzzer · ${left} pts left → ${s}`],
+      lines: [b(r, "out") ? `Out in ${n(r, "turns")} turns${parWords} · ${sec(n(r, "finishSeconds"))} · ${pile} from the pile → ${s}` : `${melded} of 7 melded at the buzzer · ${left} pts left → ${s}`],
       tiles: [
         { label: "Melded", value: `${melded}/7` },
-        { label: "Turns", value: String(n(r, "turns")) },
+        { label: par === undefined ? "Turns" : `Turns (par ${par})`, value: String(n(r, "turns")) },
         b(r, "out") ? { label: "Out in", value: sec(n(r, "finishSeconds")) } : { label: "Left", value: `${left} pts` },
       ],
       outcome: b(r, "out") ? "finish" : "time",
