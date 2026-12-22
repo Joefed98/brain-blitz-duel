@@ -1461,3 +1461,8 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
 - **Swerve, swerveRev 4** (`docs/arcade-standard/swerve.md`): the Lance's own press, orange rocks that explode, an iron
   rock crossing in front of the Lance columns from Normal, the final storm from 45 s, targets of 150 shards, 30 near
   misses and 24 Lance breaks (were 60, 20 and 10). Deal pin `swervePreLance`.
+- **Vertigo, vertigoRev 2** (`docs/arcade-standard/vertigo.md`): a race to the gate. The course splits and rejoins (a wide
+  longer road; a short narrow one with crumbling tiles, or a high bridge only a boosted hop reaches), a fall costs two
+  seconds and returns the Dart to the last checkpoint, gems only mark the line, and the score is 150 for the gate and 50
+  for speed. Placing uses the replay's own finish tick (`raceTime.ts`, shared by the later races), and the room's strip goes
+  on progress with no ghost (`courseProgress.ts`). Deal pin `vertigoPreRace`.

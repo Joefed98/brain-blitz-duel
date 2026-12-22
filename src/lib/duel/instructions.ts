@@ -1814,7 +1814,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("puckrush"),
     },
     vertigo: {
-      goal: "Fly the Dart to the gate without going over the edge.",
+      goal: "Race the Dart to the finish gate.",
       how: [
         { action: "Drag in the strip", detail: "to steer: the Dart follows your thumb." },
         { action: "Tap to hop", detail: "a gap, a sliding platform or a crumbling tile." },

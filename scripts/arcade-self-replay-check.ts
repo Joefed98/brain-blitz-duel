@@ -1614,6 +1614,11 @@ const GAMES: Game[] = [
   // Outpost (outpostRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
   { key: "outpost", game: outpostGameFor("normal"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1) },
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
+  // swerveRev 4 (22 Dec 2026, the agreed gameplay changes): the Lance's own input, orange rocks and the final storm (Expert).
+  { key: "swerve/lance", game: swerveGame2("expert", SWERVE_REV_LANCE), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "expert", SWERVE_REV_LANCE) },
+  // vertigoRev 2 (22 Dec 2026, the agreed gameplay changes): the race, its splits and recovery, at Normal and Expert.
+  { key: "vertigo/race", game: vertigoGameFor("normal", 2), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 2) },
+  { key: "vertigo/race-expert", game: vertigoGameFor("expert", 2), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 2, "expert") },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

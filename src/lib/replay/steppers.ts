@@ -237,7 +237,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),
   blockfall: (p) => ({ game: blockfallGameFor(rev(p, "blockfallRev"), puzzleLevel(p)) as AnyGame }),
   puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p)) as AnyGame }),
-  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p)) as AnyGame }),
+  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p), p.type === "vertigo" ? p.vertigoRev : undefined) as AnyGame }),
   alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev"), puzzleLevel(p)) as AnyGame }),
   outpost: (p) => ({ game: outpostGameFor(puzzleLevel(p)) as AnyGame }),
   pool: (p) => ({ game: poolGameFor(rev(p, "poolRev"), undefined, (p as { level?: unknown }).level) as AnyGame }),

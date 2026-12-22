@@ -246,7 +246,7 @@ const GAMES: Record<string, AnyGame> = {
   // Puck Rush (Dec 2026): the arena table's 2D renderer through its success layer, at Normal.
   puckrush: puckRushArtGame(null, "normal") as AnyGame,
   // Vertigo (Dec 2026): the sky course's 2D renderer through its success layer, at Normal.
-  vertigo: vertigoArtGame(null, "normal") as AnyGame,
+  vertigo: vertigoArtGame(null, "normal", 2) as AnyGame,
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field's own art through its success layer.
   swerve: (() => {
     const art = swerveArtGame(svNewView("normal"));

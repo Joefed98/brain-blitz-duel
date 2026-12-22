@@ -122,7 +122,7 @@ export const PRACTICE_STAMPS = {
   "tubes": "depthRev=3 puzzleScoreRev=3 speedPar=1 tubesRev=3",
   "unblock": "puzzleScoreRev=3 speedPar=1 unblockRev=5",
   "untangle": "puzzleScoreRev=3 speedPar=1 untangleRev=1",
-  "vertigo": "puzzleScoreRev=3 speedPar=1 vertigoRev=1",
+  "vertigo": "puzzleScoreRev=3 speedPar=1 vertigoRev=2",
   "wavefront": "puzzleScoreRev=3 speedPar=1 wavRev=18",
   "whack": "puzzleScoreRev=3 speedPar=1 whackRev=7",
   "wordfall": "puzzleScoreRev=3 speedPar=1 wordfallRev=3",

@@ -12,9 +12,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: the narrowest goal and the quickest keeper, two pillars, a bar sliding across the middle, and 12 goals to score.",
   },
   vertigo: {
-    easy: "Easy: a wide, slower course with gentle turns, few weak tiles and no sliding platforms.",
+    easy: "Easy: a wide, slower course with gentle turns, few weak tiles and no sliding platforms, and the widest short roads.",
     hard: "Hard: a narrower, quicker course with sharper turns, two sliding platforms and tiles in a turn.",
-    expert: "Expert: the narrowest and quickest course, the sharpest turns, the most weak tiles and the longest gap.",
+    expert: "Expert: the narrowest and quickest course, the sharpest turns, the most weak tiles, the longest gap and three splits.",
   },
   outpost: {
     easy: "Easy: six waves of grunts and runners on one road.",

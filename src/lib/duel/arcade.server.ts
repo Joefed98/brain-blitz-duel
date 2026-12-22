@@ -4,7 +4,8 @@ import { dealPinned, setDealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
-import { VERTIGO_REV_DEALT } from "@/lib/arcade/vertigo";
+import { VERTIGO_REV, VERTIGO_REV_DEALT, vgLevelOf } from "@/lib/arcade/vertigo";
+import { vertigoDealSeedV2 } from "./vertigoDealV2.server";
 import { OUTPOST_REV_DEALT } from "@/lib/arcade/outpost";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
@@ -679,11 +680,18 @@ export function pinWavPreWide(on: boolean): boolean {
   return setDealPin("wavPreWide", on);
 }
 
-export function generateVertigo(): VertigoPuzzleData {
+export function generateVertigo(level?: unknown): VertigoPuzzleData {
+  // vertigoRev 2 (22 Dec 2026, docs/gameplay/games/vertigo.md): the race, from its own proved deal (vertigoDealV2.server.ts).
+  if (!dealPinned("vertigoPreRace")) return { type: "vertigo", seed: vertigoDealSeedV2(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_DEALT };
   // Vertigo (vertigoRev 1, Dec 2026): any seed. The deal (src/lib/arcade/vertigo.ts vgDeal) draws the level's course
   // again until the oracle takes every gem and reaches the gate on it, so every seed's run reaches 200 (the oracle's run
   // plays through the server's replay; vertigo-check). The level is stamped by the deal itself.
-  return { type: "vertigo", seed: arcadeSeed(), vertigoRev: VERTIGO_REV_DEALT };
+  return { type: "vertigo", seed: arcadeSeed(), vertigoRev: VERTIGO_REV };
+}
+
+/** Checks written for vertigoRev 1: deal Vertigo as before the race (returns the previous setting). */
+export function pinVertigoPreRace(on: boolean): boolean {
+  return setDealPin("vertigoPreRace", on);
 }
 export function generateOutpost(): OutpostPuzzleData {
   // Outpost (outpostRev 1, Dec 2026): any seed at any level. The deal (src/lib/arcade/outpost.ts opDeal) draws the waves

@@ -48,7 +48,8 @@ function mapFor(sum: VgSummary, w: number, h: number): BoardMap {
   const lenCol = (sB - sA) / N_COL;
   const cw = (w - 2 * PAD_X - (N_COL - 1) * GAP_X) / N_COL;
   const colH = h - TOP - BOT;
-  const maxHw = Math.floor((d.rules.hw * 5) / 4);
+  // vertigoRev 2: room for both roads of a split side by side.
+  const maxHw = d.routes ? 2 * d.rules.hw : Math.floor((d.rules.hw * 5) / 4);
   return { sA, lenCol, cw, colH, ky: colH / lenCol, kx: (cw * 0.5) / (maxHw + 0.45 * VG_U), maxHw };
 }
 
@@ -71,7 +72,7 @@ function spans(m: BoardMap, a: number, b: number): [number, number, number][] {
   return out;
 }
 
-function box(m: BoardMap, a: number, b: number, c: number, u0: number, u1: number): [number, number, number, number] {
+function boxAt(m: BoardMap, a: number, b: number, c: number, u0: number, u1: number): [number, number, number, number] {
   const p = at(m, a, u0, c), q = at(m, b, u1, c);
   return [Math.min(p[0], q[0]), q[1], Math.abs(q[0] - p[0]), p[1] - q[1]];
 }
@@ -80,6 +81,9 @@ function drawPiece(ctx: Ctx, m: BoardMap, sum: VgSummary, p: VgPiece): void {
   const a = Math.max(p.s1, m.sA), b = p.s2;
   if (b <= a) return;
   const hw = Math.min(p.hw, m.maxHw);
+  // vertigoRev 2: a route's (or an apron's) own middle in the shared course's frame.
+  const mid = (p.route ? sum.deal.routes![p.route - 1]!.c : 0) + (p.cx ?? 0);
+  const box = (bm: BoardMap, x: number, y: number, c: number, u0: number, u1: number) => boxAt(bm, x, y, c, u0 + mid, u1 + mid);
   for (const [x, y, c] of spans(m, a, b)) {
     if (p.kind === VG_GAP) {
       // The drop between two pieces: a faint shaft of the clouds below.
@@ -139,9 +143,9 @@ function drawPiece(ctx: Ctx, m: BoardMap, sum: VgSummary, p: VgPiece): void {
       }
     });
   }
-  if (p.turn) {
+  if (p.turn && !p.route) {
     // A turn arrow beside the deck, on the outside, curling the way the course bends.
-    const q = at(m, (a + b) / 2, -p.turn * (hw + 0.28 * VG_U)), rr = 6, sd = p.turn;
+    const q = at(m, (a + b) / 2, mid - p.turn * (hw + 0.28 * VG_U)), rr = 6, sd = p.turn;
     ctx.strokeStyle = GOLD_PALE;
     ctx.lineWidth = 2;
     ctx.lineCap = "round";
@@ -167,11 +171,12 @@ function strokeRuns(ctx: Ctx, m: BoardMap, pts: VgSummaryPoint[], c: number, pic
       open = false;
       continue;
     }
+    if (p.cut) open = false;
     const q = at(m, p.s, p.u, c);
     if (!open) {
       // Start from the previous point (when it is in this column) so the runs join up.
       const prev = pts[i - 1];
-      if (prev && colOf(m, prev.s) === c) {
+      if (prev && !p.cut && colOf(m, prev.s) === c) {
         const r = at(m, prev.s, prev.u, c);
         ctx.moveTo(r[0], r[1]);
         ctx.lineTo(q[0], q[1]);
@@ -266,8 +271,20 @@ export function drawVertigoSummary(ctx: Ctx, w: number, h: number, sum: VgSummar
     ctx.lineTo(q[0] - 5, q[1] + 5);
     ctx.stroke();
   }
-  // The gems: taken cyan, missed hollow red.
-  d.gems.forEach((gm, i) => {
+  // vertigoRev 2: a red mark at every fall.
+  for (const f of sum.falls ?? []) {
+    const q = at(m, f.s, Math.max(-m.maxHw, Math.min(m.maxHw, f.u)));
+    ctx.strokeStyle = "#ff4d5e";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(q[0] - 5, q[1] - 5);
+    ctx.lineTo(q[0] + 5, q[1] + 5);
+    ctx.moveTo(q[0] + 5, q[1] - 5);
+    ctx.lineTo(q[0] - 5, q[1] + 5);
+    ctx.stroke();
+  }
+  // The gems: taken cyan, missed hollow red (vertigoRev 1; on rev 2 they only mark the line and are left out).
+  if (!sum.falls) d.gems.forEach((gm, i) => {
     if (gm.s > fin.s1) return;
     const q = at(m, gm.s, gm.u), r = 4.6, got = sum.got[i];
     ctx.beginPath();
@@ -296,7 +313,7 @@ export function drawVertigoSummary(ctx: Ctx, w: number, h: number, sum: VgSummar
   const st = at(m, m.sA, 0, 0), fn = at(m, m.sA + N_COL * m.lenCol, 0, N_COL - 1);
   lab(st[0], st[1] + 18, "Start", "#e7e3ff");
   lab(fn[0], fn[1] - 8, "Finish", GOLD_PALE);
-  const keys: [string, string, boolean][] = [[LINE, "Your line", false], [AIR, "Hop", true], [AMBER, "Boost", false], [GEM, "Gem", false]];
+  const keys: [string, string, boolean][] = [[LINE, "Your line", false], [AIR, "Hop", true], [AMBER, "Boost", false], ...(sum.falls ? [] : [[GEM, "Gem", false] as [string, string, boolean]])];
   ctx.font = `700 11px ${FONT}`;
   const widths = keys.map(([, t]) => 18 + ctx.measureText(t).width + 8);
   let kx = w - PAD_X - widths.reduce((a, b) => a + b, 0) + 8;

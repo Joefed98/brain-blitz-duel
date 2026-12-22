@@ -1440,6 +1440,12 @@ const puckRushSummary: SummaryBuilder = (result) => {
 };
 const vertigoSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  if (n("vertigoRev") >= 2) {
+    return {
+      summary: n("finished") ? `Through the gate in ${(Math.floor((n("finishTick") * 100) / 60) / 100).toFixed(2)} s` : `${n("coursePct")}% of the course`,
+      detail: [`${n("falls")} ${n("falls") === 1 ? "fall" : "falls"}, ${n("hops")} hops, ${n("boosts")} boosts`],
+    };
+  }
   return {
     summary: `${n("finished") ? "Through the gate" : `${n("coursePct")}% of the course`}, ${n("gems")} of ${n("gemsTotal")} gems`,
     detail: [`${n("hops")} hops, ${n("boosts")} boosts`],

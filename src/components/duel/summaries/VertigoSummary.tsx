@@ -51,15 +51,17 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
   if (!sum) return null;
   const words = vgSummaryWords(sum);
   const total = sum.got.length;
-  const label = `The course unrolled: ${words.title.toLowerCase()}, ${sum.gems} of ${total} gems, ${words.sub.toLowerCase()}`;
+  // vertigoRev 2 is a race: the finish time in the gems' place.
+  const time = sum.falls ? (sum.ended === 1 ? `${(Math.floor((sum.state.endTick * 100) / 60) / 100).toFixed(2)} s` : "No finish") : null;
+  const label = `The course unrolled: ${words.title.toLowerCase()}, ${time ? time.toLowerCase() : `${sum.gems} of ${total} gems`}, ${words.sub.toLowerCase()}`;
   return (
     <div data-vertigo-summary="" className="flex w-full flex-col gap-2">
       <div className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-black/30 px-3 py-2">
         <span data-run-stat="run" className="text-sm font-bold text-foreground">
           {`${words.title}, ${words.sub.charAt(0).toLowerCase()}${words.sub.slice(1)}`}
         </span>
-        <span data-run-stat="gems" className="text-sm font-bold" style={{ color: "var(--jz-gold-ink)" }}>
-          {`${sum.gems}/${total} gems`}
+        <span data-run-stat={time ? "time" : "gems"} className="text-sm font-bold" style={{ color: "var(--jz-gold-ink)" }}>
+          {time ?? `${sum.gems}/${total} gems`}
         </span>
       </div>
       <div ref={box} className="w-full overflow-hidden rounded-xl">

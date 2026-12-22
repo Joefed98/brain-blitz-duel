@@ -113,6 +113,7 @@ import { decodeChargebankRun, replayChargebankRun } from "./chargebank";
 import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
+import { raceStoredMs } from "./raceTime";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeDivideRun, replayDivideRun } from "./divide";
@@ -1975,7 +1976,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Vertigo (vertigoRev 1, Dec 2026): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
+    // Vertigo (Dec 2026; vertigoRev 2, a race, 22 Dec 2026): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
     case "vertigo": {
       const replayStart = performance.now();
       const run = replayVertigoRun(puzzle.seed, answer, puzzle.vertigoRev, puzzle.level);
@@ -1984,10 +1985,11 @@ function gradeUnderRev(
       isCorrect = run.finished;
       correctCount = run.gems;
       score = run.score;
+      const vertigoRace = (puzzle.vertigoRev ?? 1) >= 2;
+      if (vertigoRace) storedMs = raceStoredMs(timeLimitMs, run.finishTick);
       extraDetail = {
         vertigoRev: puzzle.vertigoRev ?? 1,
-        gems: run.gems,
-        gemsTotal: run.gemsTotal,
+        ...(vertigoRace ? { falls: run.falls, finishTick: run.finishTick ?? 0 } : { gems: run.gems, gemsTotal: run.gemsTotal }),
         coursePct: run.coursePct,
         hops: run.hops,
         boosts: run.boosts,
