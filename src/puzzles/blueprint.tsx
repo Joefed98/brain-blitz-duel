@@ -8,7 +8,7 @@
  * the clue, so nothing here is secret; the phone never sends a score.
  *
  * Easy draws the player's own shadows live. From Normal up they show the last Check and go stale after a move; a missed
- * Check costs 5. On Normal and Hard one lamp a puzzle: a tap on a shadow card lights it and that view stays live.
+ * Check costs 5 (blueprintRev 1 only; time alone from blueprintRev 2). On Normal and Hard one lamp a puzzle: a tap on a shadow card lights it and that view stays live.
  *
  * The look is Joe's signed round-3 mockup (PR 752): the shadow cards over a drafting sheet, the lit cubes on a navy plate
  * on a walnut block, drawn in 3D on src/lib/three (games/blueprint3d.ts) where the device allows and in 2D otherwise
@@ -712,7 +712,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
           <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Undo
+          Undo (free)
         </Button>
         <Button variant="secondary" size={50} className="blu-btn" data-blu-remove="" disabled={!playing || !canRemove} onClick={remove}>
           <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">

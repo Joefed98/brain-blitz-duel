@@ -418,3 +418,6 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
   cards go to the back of the deck, so a trio is always there to find and none comes back whole. Hard and Expert deal the
   best of `TRIO_DECK_TRIES` shuffles (more near matches; fewer trios at once). The run ends when 200 is certain. The
   result names the feature wrong claims failed on most. Check: `scripts/trio-short-check.ts`.
+- **Blueprint, `blueprintRev` 2.** A missed Check costs only time. Unfinished: 130 x the last checked build's share,
+  each view's squares filled less wrong extras over its goal's, averaged over the views; no Check scores 0. Hard's front
+  and side skylines each have `BLUEPRINT_HARD_PEAKS` peaks. Check: `scripts/blueprint-checked-check.ts`.

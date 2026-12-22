@@ -10,6 +10,7 @@ import { dealPinned, setDealPin } from "./dealEra";
 /** The stamp each game's agreed gameplay is dealt on. A game joins the table with its own change. */
 export const PATTERN_DEC22_STAMPS = {
   trio: { key: "trioRev", rev: 2 },
+  blueprint: { key: "blueprintRev", rev: 2 },
   untangle: { key: "untangleRev", rev: 2 },
 } as const;
 
