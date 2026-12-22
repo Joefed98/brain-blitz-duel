@@ -207,15 +207,6 @@ import {
 } from "@/lib/arcade/snake";
 import { BEAT_V9_CAPS, BEAT_V9_SKILL_PAY } from "@/lib/arcade/beat";
 import {
-  PIN_MULT_MAX,
-  PIN_PTS_BANK,
-  PIN_PTS_BUMPER,
-  PIN_PTS_SLING,
-  PIN_PTS_SPIN,
-  PIN_PTS_SPIN_LIT,
-  PIN_PTS_TARGET,
-} from "@/lib/arcade/pinball";
-import {
   SLICE_V9_BAND_CURVE,
   SLICE_V9_BONUS_CAP,
   SLICE_V9_DODGE_POINTS,
@@ -238,7 +229,7 @@ import {
   SLICE_V11_TICKET_CAP,
 } from "@/lib/arcade/slice";
 import { BINTOSS_FAR_THROWS, BINTOSS_V9_FAR, BINTOSS_V9_FAR_MAX, BINTOSS_V9_HOOP, BINTOSS_FAR_CAP, BINTOSS_FAR_POINTS, BINTOSS_V7_BAND_CURVE } from "@/lib/arcade/binToss";
-import { P4_PTS_COMBO, P4_PTS_JACKPOT, P4_PTS_JOULZ, P4_PTS_RAMP, P4_PTS_SKILL } from "@/lib/arcade/pinball4";
+import { PIN_CALL_LEVELS, PIN_CALL_TUNING } from "@/lib/arcade/pinballCallTuning";
 import {
   BULLSEYE_INNER_BULL_POINTS,
   BULLSEYE_RING_VALUES,
@@ -1548,28 +1539,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("curling"),
     },
+    // pinRev 11 (the gameplay build, 22 Dec 2026): calls, combinations and eight objectives, no Overcharge.
     pinball: {
-      goal: "Keep the ball in play and rack up table points.",
+      goal: "Light every goal on the table.",
       how: [
-        { action: "Hold left or right", detail: "to flip; any press plunges." },
-        { action: "Ramps, J-O-U-L-Z and jackpots", detail: "score bonuses." },
-        { action: "Lock 3 balls", detail: "for multiball and a jackpot." },
+        { action: "Hold left or right", detail: "to flip. Press to launch." },
+        { action: "Your launch side", detail: "lights that ramp: make it." },
+        { action: "Then the other ramp", detail: "in time: a combination." },
         { action: "Hold the left or right half", detail: "of the screen to raise that flipper; two thumbs raise both.", helpOnly: true },
-        { action: "Three balls, 90 seconds:", detail: "a lost ball comes back on the plunger.", helpOnly: true },
-        { action: "Skill shot:", detail: `the power meter in the right-hand lane rises and falls; any press, left or right, launches the ball at that power (it goes by itself if you wait). Soft drops the ball into Z, full power into J. Plunge into the flashing letter for ${P4_PTS_SKILL.toLocaleString("en-GB")}.`, helpOnly: true },
-        { action: "J-O-U-L-Z lanes:", detail: `a ball through a lane lights its letter (lit letters stay lit from ball to ball). Each flipper press shifts the lit letters, so line a dark one up under the ball. All five: ${P4_PTS_JOULZ.toLocaleString("en-GB")} table points and a J-O-U-L-Z bonus.`, helpOnly: true },
-        { action: "Two ramps:", detail: `roll the ball up a ramp fast enough for ${P4_PTS_RAMP.toLocaleString("en-GB")}. The left ramp drops the ball onto the U lane; the right one brings it back through the spinner. A ramp shot within 4 seconds of the last one is a combo: ${P4_PTS_COMBO.toLocaleString("en-GB")} more and a combo bonus.`, helpOnly: true },
-        { action: "Multiball:", detail: `a ramp shot lights the lock; with it lit, each ramp shot sinks the ball in the lock hole and a new one comes up. The third releases all three for 20 seconds with the jackpot lit: the target behind the drop targets, ${P4_PTS_JACKPOT.toLocaleString("en-GB")} a hit from below. A ball lost while another is in play costs nothing.`, helpOnly: true },
-        { action: "One table for everyone,", detail: "with no luck in it.", helpOnly: true },
-        { action: "Pink pop bumpers:", detail: `${PIN_PTS_BUMPER} a hit, and they kick the ball away.`, helpOnly: true },
-        { action: "Orange drop targets:", detail: `${PIN_PTS_TARGET} each. Knock all four down for ${PIN_PTS_BANK.toLocaleString("en-GB")} more and a lit spinner for 15 seconds.`, helpOnly: true },
-        { action: "Spinner in the left lane:", detail: `${PIN_PTS_SPIN} a turn, ${PIN_PTS_SPIN_LIT} while lit. A faster ball spins it more.`, helpOnly: true },
-        { action: "Yellow slingshots", detail: `kick the ball back across (${PIN_PTS_SLING} each).`, helpOnly: true },
+        { action: "Skill shot:", detail: "the power meter in the right-hand lane rises and falls, and any press launches the ball at that power (it goes by itself if you wait). Soft drops the ball into Z, full power into J. Launch into the flashing letter for a skill shot.", helpOnly: true },
+        { action: "Calls:", detail: "launch with the left flipper to light the left ramp, the right flipper to light the right one. Press both together to launch without a call. The lit ramp has a green lamp by it: make that ramp for a called ramp, and then the other one lights.", helpOnly: true },
+        { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_CALL_LEVELS.easy.comboS} seconds on Easy, ${PIN_CALL_LEVELS.normal.comboS} on Normal, ${PIN_CALL_LEVELS.hard.comboS} on Hard, ${PIN_CALL_LEVELS.expert.comboS} on Expert). Left then right pays once, right then left pays once. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
+        { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_CALL_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
+        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below.", helpOnly: true },
+        { action: "J-O-U-L-Z lanes:", detail: "a ball through a lane lights its letter, and letters stay lit from ball to ball. Each flipper press shifts them, so line a dark one up under the ball.", helpOnly: true },
+        { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_CALL_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
         { action: "A ball between the flippers drains.", detail: "Hold a flipper up to catch the ball on it, then let go and flip again to aim.", helpOnly: true },
-        // pinRev 10 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every table point you score counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/pinball.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy has longer flippers, 4 balls and a 10-second ball save; Hard shorter flippers and stronger gravity; Expert the shortest flippers, the strongest gravity and 2 balls.", helpOnly: true },
+        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 90 seconds are up. The strip at the top shows how far each goal has got.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has longer flippers, ${PIN_CALL_LEVELS.easy.balls} balls and a ${PIN_CALL_LEVELS.easy.saveS}-second ball save; Normal ${PIN_CALL_LEVELS.normal.balls} balls and a ${PIN_CALL_LEVELS.normal.saveS}-second one; Hard shorter flippers, stronger gravity and no ball save; Expert the shortest flippers, the strongest gravity and ${PIN_CALL_LEVELS.expert.balls} balls.`, helpOnly: true },
       ],
       score: liveStdHelp("pinball"),
     },
@@ -2854,7 +2841,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   landing: { goal: "Land every plane on its own runway.", how: "Drag a plane to the runway of its colour." },
   nonogram: { how: "Tap or drag to fill squares." },
   skyline: { how: "Tap to drop the block." },
-  pinball: { goal: "Keep the ball in play and score.", how: "Hold left or right to flip." },
+  pinball: { goal: "Light every goal on the table.", how: "Hold left or right to flip." },
   reactor: { goal: "Keep every system in its band.", how: "Hold a key to move a system." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
   homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe the pad to swing into a gap." },

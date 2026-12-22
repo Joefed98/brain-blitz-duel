@@ -200,6 +200,8 @@ export const DEAL_PINS = {
   wavPreFleet: { texts: false },
   /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
   wavPreOvercharge: { texts: false },
+  /** arcade.server.ts: Pinball pinRev 10 at every level, before pinRev 11's calls (the gameplay build, 22 Dec 2026). */
+  pinballPreCalls: { texts: false },
   /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
   pinballPreOvercharge: { texts: false },
   /** arcade.server.ts: Rally rallyRev 14 at every level, before rallyRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */

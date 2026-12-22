@@ -58,7 +58,7 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   burst: ["burst", "burstFusion"],
   swing: ["swing"],
   bullseye: ["bullseye"],
-  pinball: ["pinball", "pinball4"],
+  pinball: ["pinball", "pinball4", "pinballCalls"],
 };
 
 let checks = 0;

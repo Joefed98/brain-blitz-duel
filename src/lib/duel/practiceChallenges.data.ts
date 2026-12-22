@@ -442,9 +442,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("swerve", "Close shave", "Make 20 near misses.", "C", "maxout", false, part("Near misses", 40)),
   ch("swerve", "Lance through", "Break ten teal rocks with the Lance.", "C", "fullset", false, part("Lance breaks", 30)),
   ch("swerve", "Clean through", "Fly through the field on Hard without losing a shield.", "H", "clean", true, part("Untouched", 30)),
-  // Pinball (pinball): table points 130 + J-O-U-L-Z 20 + multiball 20 + jackpots 15 + ramp combos 15.
-  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 20), "pinball.multiball"),
-  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("J-O-U-L-Z", 20), "pinball.joulz"),
+  // Pinball (pinball, pinRev 11): general table 40 + letters 25 + drop targets 20 + skill shots 15 + called ramps 30 + combinations 30 + multiball 15 + jackpots 25.
+  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 15), "pinball.multiball"),
+  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 25), "pinball.joulz"),
   ch("pinball", "Jackpot", "Hit three jackpots.", "C", "fullset", true, all(f("jackpots", "gte", 3))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the jackpots themselves on pinRev 9)
   // Rally (rally, rallyRev 17): finishes 80 + gold returns 50 + setups 40 + blue returns 30.
   ch("rally", "Pink pong", "Strike pink pads five times.", "C", "target", false, all(f("targetHits", "gte", 5))), // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)

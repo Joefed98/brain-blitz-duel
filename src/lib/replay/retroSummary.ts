@@ -198,11 +198,16 @@ const PLANS: Record<string, Plan> = {
   pinball: {
     trackers: [
       { kind: "good", count: (s) => num(s.ramps) + num(s.locksMade) },
-      { kind: "gold", count: (s) => num(s.laneSets) + num(s.multiballs) + num(s.jackpots) },
+      { kind: "gold", count: (s) => (s.call ? num(s.call.lr) + num(s.call.rl) : 0) + num(s.laneSets) + num(s.multiballs) + num(s.jackpots) },
       { kind: "miss", count: (s) => num(s.lost) },
     ],
     legend: { good: "ramp or lock", gold: "J-O-U-L-Z, multiball or jackpot", miss: "ball drained" },
-    stats: (s) => [
+    legendFor: (s) => (s.call ? { good: "ramp or lock", gold: "combination, J-O-U-L-Z, multiball or jackpot", miss: "ball drained" } : null),
+    stats: (s) => s.call ? [
+      { label: "Called ramps", value: `${num(s.call.called)}` },
+      { label: "Combinations", value: `${num(s.call.lr) + num(s.call.rl)}` },
+      { label: "Jackpots", value: `${num(s.jackpots)}` },
+    ] : [
       { label: "J-O-U-L-Z sets", value: `${num(s.laneSets)}` },
       { label: "Ramps", value: `${num(s.ramps)}` },
       { label: "Multiballs", value: `${num(s.multiballs)}` },

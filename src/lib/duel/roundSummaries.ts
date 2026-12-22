@@ -1532,6 +1532,18 @@ const curlingSummary: SummaryBuilder = (result) => {
 };
 
 const pinballSummary: SummaryBuilder = (result) => {
+  // pinRev 11 (the calls, 22 Dec 2026).
+  if (result.extra?.["calledRamps"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0);
+    const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+    return {
+      summary: x("tableLit") ? `Every objective made at ${x("endedSeconds").toFixed(1)}s` : `${some(x("calledRamps"), "called ramp")}, ${some(x("combinations"), "combination")}, ${x("letters")} of 5 letters`,
+      detail: [
+        `${x("dropTargets")} of 4 drop targets, ${some(x("skills"), "skill shot")}, ${x("multiballs")} multiball, ${some(x("jackpots"), "jackpot")}`,
+        x("ballsLeft") > 0 ? `${some(x("ballsLeft"), "ball")} left` : "Every ball drained",
+      ],
+    };
+  }
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const left = n("ballsLeft");
   return {

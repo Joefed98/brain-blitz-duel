@@ -545,6 +545,22 @@ const BUILDERS: Record<string, Builder> = {
     outcome: "finish",
   }),
   pinball: (r, s) =>
+    // pinRev 11 (the calls, 22 Dec 2026): the eight objectives.
+    r["calls"]
+      ? {
+          axis: { value: (r["calls"] as { called: number }).called, max: null, label: "Called ramps" },
+          lines: [`${(r["calls"] as { called: number }).called} called ramps → ${s}`],
+          tiles: [
+            { label: "Combinations", value: String((r["calls"] as { combinations: number }).combinations) },
+            { label: "Letters", value: `${(r["calls"] as { letters: number }).letters} / 5` },
+            { label: "Drop targets", value: `${(r["calls"] as { dropTargets: number }).dropTargets} / 4` },
+            { label: "Skill shots", value: String(n(r, "skills")) },
+            { label: "Jackpots", value: String(n(r, "jackpots")) },
+            { label: "Balls left", value: String(n(r, "ballsLeft")) },
+          ],
+          outcome: (r["calls"] as { done: boolean }).done ? "finish" : n(r, "ballsLeft") > 0 ? "time" : "crash",
+        }
+      :
     // pinRev 6 (the arcade scoring standard; the lines come from its parts): no multiplier tile, its features instead.
     (r["state"] as { rev6?: number } | undefined)?.rev6
       ? {

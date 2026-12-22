@@ -24,6 +24,7 @@
  */
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { RALLY_ATTACK_LEVELS } from "@/lib/arcade/rallyAttackTuning";
+import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { FLEET_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
 import { checkOverride } from "@/lib/checkOverride";
@@ -56,7 +57,7 @@ import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
-import { BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, HOVER_LEVELS_V12, PINBALL_LEVELS, SNAKE_LEVELS_V16 } from "@/lib/arcade/retroLevels";
+import { BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, HOVER_LEVELS_V12, SNAKE_LEVELS_V16 } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -698,7 +699,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   breaker: retroGameLevels(BREAKER_LEVELS),
   // D5 (23 Nov 2026): the tables rooms deal, hoverRev 12 and crossRev 14 (retroLevels.ts keeps the older ones for replay).
   hover: retroGameLevels(HOVER_LEVELS_V12),
-  pinball: retroGameLevels(PINBALL_LEVELS),
+  // pinRev 11 (22 Dec 2026): the calls' levels (pinballCallTuning.ts).
+  pinball: retroGameLevels(PIN_CALL_LEVELS),
   // wavRev 19 (22 Dec 2026): the linked leaders' levels (wavefrontFleetTuning.ts).
   wavefront: retroGameLevels(FLEET_LEVELS),
   // crossRev 18 (22 Dec 2026): the cargo run's levels (crossCargoTuning.ts).

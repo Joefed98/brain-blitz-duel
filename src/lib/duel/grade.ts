@@ -1771,7 +1771,7 @@ function gradeUnderRev(
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
         console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
-      isCorrect = run.ballsLeft > 0;
+      isCorrect = run.calls ? run.calls.done : run.ballsLeft > 0;
       correctCount = run.bumps + run.drops;
       score = run.score;
       extraDetail = {
@@ -1787,6 +1787,8 @@ function gradeUnderRev(
         ...(pinIsExpanded(puzzle.pinRev) ? { ramps: run.ramps, bestCombo: run.bestCombo, multiballs: run.multiballs, jackpots: run.jackpots, skills: run.skills } : {}),
         // pinRev 6 (the arcade scoring standard): back-to-back ramp shots, one of its features.
         ...(puzzle.pinRev === PIN_REV_STD || puzzle.pinRev === PIN_REV_JOULZ || puzzle.pinRev === PIN_REV_SAVE || puzzle.pinRev === PIN_REV_LADDER || puzzle.pinRev === PIN_REV_OVERCHARGE ? { combos: run.combos } : {}),
+        // pinRev 11 (the calls): called ramps, combinations and the objectives made.
+        ...(run.calls ? { calledRamps: run.calls.called, combinations: run.calls.combinations, letters: run.calls.letters, dropTargets: run.calls.dropTargets, tableLit: run.calls.done ? 1 : 0 } : {}),
         lost: run.lost,
         ballsLeft: run.ballsLeft,
         endedSeconds: run.endedSeconds,

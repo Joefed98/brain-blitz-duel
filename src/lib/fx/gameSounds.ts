@@ -834,7 +834,7 @@ const PIN_MULTIBALL_STAGGER_MS = 120;
 
 /** The pinball run is over (the time, or every ball drained). */
 function pinOver(state: PinState): boolean {
-  return state.tick >= pinRunTicksOf(state) || state.lost >= pinBallsOf(state as never);
+  return state.tick >= pinRunTicksOf(state) || state.lost >= pinBallsOf(state as never) || ((state as Partial<Pin4State>).call !== undefined && state.endedTick > 0);
 }
 
 export function pinballSounds(): GameSounds<PinState> {

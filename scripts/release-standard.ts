@@ -25,6 +25,7 @@ import { breakerLadderParts } from "../src/lib/arcade/breaker";
 import { crossFlowScore, CROSS_FAST_STD } from "../src/lib/arcade/cross";
 import { entry as cross15 } from "./arcade-standard/archive/cross";
 import { entry as beat15 } from "./arcade-standard/archive/beat";
+import { entry as pinball10 } from "./arcade-standard/archive/pinball";
 import { entry as rally16 } from "./arcade-standard/archive/rally";
 import { entry as burst15 } from "./arcade-standard/archive/burst";
 import { entry as wavefront17 } from "./arcade-standard/archive/wavefront";
@@ -219,7 +220,7 @@ const expected = {
  * Games whose rooms have moved past this table's stamp (the gameplay build, 22 Dec 2026): the entry they had stays in
  * arcade-standard/archive/, and both it and this table's own entry are still proved, as archived ones.
  */
-const moved: Partial<Record<string, StdEntry>> = { beat: beat15, burst: burst15, cross: cross15, rally: rally16, wavefront: wavefront17 };
+const moved: Partial<Record<string, StdEntry>> = { beat: beat15, burst: burst15, cross: cross15, pinball: pinball10, rally: rally16, wavefront: wavefront17 };
 export function currentEntry(old: StdEntry): StdEntry {
   const archived = moved[old.type];
   if (archived && archived !== old) {
