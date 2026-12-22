@@ -12,11 +12,11 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  divideCheckpoint, divideInit, divideStep, DIVIDE_BEACONS, DIVIDE_FIELD, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_DOWN, DIVIDE_INPUT, DIVIDE_LEFT, DIVIDE_REV_DEALT, DIVIDE_RIGHT,
+  divideCheckpoint, divideInit, divideStep, DIVIDE_BEACONS, divideGridAt, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_DOWN, DIVIDE_INPUT, DIVIDE_LEFT, DIVIDE_REV_DEALT, DIVIDE_RIGHT,
   DIVIDE_TAP, DIVIDE_UP, type DivideState,
 } from "@/lib/arcade/divide";
 import {
-  divideArtGame, divideEndHoldMs, divideScene, divideSceneKey, drawDivide, drawDivideRunPicture, DIVIDE_BG, DIVIDE_WORLD_H, DIVIDE_WORLD_W,
+  divideArtGame, divideEndHoldMs, divideScene, divideSceneKey, drawDivide, drawDivideRunPicture, DIVIDE_BG, divideWorldAt,
 } from "@/lib/arcade/divide.renderer";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { divideSounds } from "@/lib/fx/gameSounds";
@@ -81,10 +81,11 @@ function introState(): DivideState {
 }
 
 function DivideIntroExample() {
+  const world = divideWorldAt(DIVIDE_REV_DEALT);
   return (
     <CardStill
-      width={DIVIDE_WORLD_W}
-      height={DIVIDE_WORLD_H}
+      width={world.w}
+      height={world.h}
       shownW={220}
       caption="Swipe to steer your spark off your gold land and back. Close the loop to claim the land; a spark that touches your trail cuts it. Go three cells deep to build a chain."
       draw={(ctx, size) => drawDivide(ctx, introState(), size, { reveal: false })}
@@ -186,6 +187,7 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
   const level = data?.level ?? null;
   const rev = data?.divideRev ?? DIVIDE_REV_DEALT;
   const game = useMemo(() => divideArtGame(level, rev), [level, rev]);
+  const world = divideWorldAt(rev);
   const board = useRef(stroke(SWIPE_WORLD));
   const [view, setView] = useState<StripView>({ dir: 0, out: false, ended: false, acted: false });
   const viewKey = useRef("");
@@ -235,8 +237,8 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
-      worldW={DIVIDE_WORLD_W}
-      worldH={DIVIDE_WORLD_H}
+      worldW={world.w}
+      worldH={world.h}
       game={game}
       checkpoint={divideCheckpoint}
       interval={DIVIDE_CHECKPOINT_INTERVAL}
@@ -287,6 +289,7 @@ const BOARD_MIN_H = 220;
  */
 export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const data = divideDealOf(puzzle);
+  const rev = data?.divideRev ?? DIVIDE_REV_DEALT;
   const card = useRef<HTMLDivElement | null>(null);
   const picture = useRef<HTMLCanvasElement | null>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -297,8 +300,9 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     const node = card.current;
     if (!node) return;
     const w = Math.max(200, Math.round(node.clientWidth));
-    setBox({ w, h: Math.round((w * DIVIDE_WORLD_H) / DIVIDE_WORLD_W) });
-  }, [fit, summary]);
+    const world = divideWorldAt(rev, false);
+    setBox({ w, h: Math.round((w * world.h) / world.w) });
+  }, [fit, summary, rev]);
   useLayoutEffect(() => {
     if (!box) return;
     const scroller = scrollerOf(card.current);
@@ -355,7 +359,7 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
         aria-label={`Your board: ${summary.pct}% claimed of a ${target}% target in ${summary.loops.length} ${summary.loops.length === 1 ? "loop" : "loops"}, ${summary.beacons} of ${DIVIDE_BEACONS} beacons, ${summary.cuts} ${summary.cuts === 1 ? "cut" : "cuts"}`}
       />
       <div className="sr-only" data-divide-loops="">
-        {summary.loops.map((lp, i) => `Loop ${i + 1}: +${Math.max(1, Math.round((lp.n * 100) / DIVIDE_FIELD))}%`).join(", ")}
+        {summary.loops.map((lp, i) => `Loop ${i + 1}: +${Math.max(1, Math.round((lp.n * 100) / divideGridAt(rev).field))}%`).join(", ")}
       </div>
     </div>
   );

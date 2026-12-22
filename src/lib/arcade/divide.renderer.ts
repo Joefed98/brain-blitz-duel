@@ -6,7 +6,9 @@
  *
  * The 2D renderer (the fallback for the 3D view, src/lib/three/games/divide3d.ts, and what stills and checks draw). It
  * draws at the canvas's own size (renderAtCanvasSize): the 20 × 34 cells fill the field inside a thin gold frame, so a
- * cell is a little taller or wider than square depending on the phone (the sim's grid never changes).
+ * cell is a little taller or wider than square depending on the phone (the sim's grid never changes). divideRev 2's world
+ * takes in the frame and a strip for the HUD's pills, so its cells are square: 20 × 34 open cells inside the thin gold rail
+ * that is your starting land, each drawn on its own rectangle.
  *
  * The bounds rule: a cell is drawn on exactly its rectangle (divideCellRect; the glass tile inset by its 1 px seam, the
  * gold slab on the cell), the trail runs through the cells' centres the sim measures from, and a plasma spark's hot core
@@ -31,15 +33,23 @@ import { finishPlaqueAge } from "./finishPlaque.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
-  divideCentre, divideClaim, divideGameFor, divideHazardAt, divideHazardLive, divideIsBorder, dividePct, divideScore, divideTargetCells, divideWon,
-  DIVIDE_BEACONS, DIVIDE_BORDER, DIVIDE_BOUNCE, DIVIDE_CELL, DIVIDE_CHAIN_WINDOW, DIVIDE_COLS, DIVIDE_CU, DIVIDE_DEEP, DIVIDE_FIELD, DIVIDE_H, DIVIDE_LIVES, DIVIDE_REV, DIVIDE_REV_DEEP,
-  DIVIDE_PATROL, DIVIDE_ROWS, DIVIDE_SPARK_R, DIVIDE_W, type DivideHazard, type DivideState,
+  divideCellX, divideCellY, divideCentre, divideClaim, divideGameFor, divideGridAt, divideHazardAt, divideHazardLive, divideIsBorder, divideLine, dividePct, divideScore, divideTargetCells, divideWon,
+  DIVIDE_BEACONS, DIVIDE_BORDER, DIVIDE_BOUNCE, DIVIDE_CELL, DIVIDE_CHAIN_WINDOW, DIVIDE_COLS, DIVIDE_CU, DIVIDE_DEEP, DIVIDE_GRID, DIVIDE_GRID_V2, DIVIDE_H, DIVIDE_LIVES, DIVIDE_REV, DIVIDE_REV_DEEP,
+  DIVIDE_PATROL, DIVIDE_ROWS, DIVIDE_SPARK_R, DIVIDE_W, type DivideGrid, type DivideHazard, type DivideState,
 } from "./divide";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export const DIVIDE_WORLD_W = DIVIDE_W;
 export const DIVIDE_WORLD_H = DIVIDE_H;
+/** divideRev 2's canvas, world px: the frame round the field, and the strip over it that the HUD's pills sit in. */
+const FRAME_V2 = 10;
+const HUD_V2 = 36;
+/** The canvas a stamp's board is drawn on, world px; `hud` false leaves the pills' strip out (the reveal's board). */
+export function divideWorldAt(rev: number, hud = true): { w: number; h: number } {
+  if (rev < DIVIDE_REV_DEEP) return { w: DIVIDE_WORLD_W, h: DIVIDE_WORLD_H };
+  return { w: DIVIDE_GRID_V2.w + 2 * FRAME_V2, h: DIVIDE_GRID_V2.h + 2 * FRAME_V2 + (hud ? HUD_V2 : 0) };
+}
 export const DIVIDE_BG = "#06080F";
 
 const OR = "#FF6A2B";
@@ -89,39 +99,83 @@ function hash(a: number, b: number): number {
 
 /* ================================ Layout ================================ */
 
-/** Where the board sits on a canvas of this size (CSS px): the frame, then the 20 × 34 cells filling the field. */
+/** Where the board sits on a canvas of this size (CSS px): the frame, then the stamp's cells filling the field. */
 export interface DivideLayout {
   w: number;
   h: number;
   /** The frame's thickness. */
   f: number;
+  /** The field's top left corner. */
   x0: number;
   y0: number;
+  /** A cell. */
   cw: number;
   ch: number;
+  g: DivideGrid;
+  /** The 20 × 34 square tiles' top left corner (inside the rail on divideRev 2). */
+  tx: number;
+  ty: number;
+  /** The HUD's pills: where their strip starts and its height; and where the words under them may start. */
+  hudY: number;
+  hudH: number;
+  top: number;
+  /** The cached plates' key for this layout. */
+  key: string;
 }
 
-export function divideLayout(size: CanvasSize): DivideLayout {
-  const f = Math.max(5, Math.round(Math.min(size.width / DIVIDE_COLS, size.height / DIVIDE_ROWS) * 0.42));
-  const cw = (size.width - 2 * f) / DIVIDE_COLS;
-  const ch = (size.height - 2 * f) / DIVIDE_ROWS;
-  return { w: size.width, h: size.height, f, x0: f, y0: f, cw, ch };
+export function divideLayout(size: CanvasSize, rev: number = DIVIDE_REV, hud = true): DivideLayout {
+  const g = divideGridAt(rev);
+  const thin = rev >= DIVIDE_REV_DEEP;
+  const world = divideWorldAt(rev, hud);
+  const f = thin ? (size.width * FRAME_V2) / world.w : Math.max(5, Math.round(Math.min(size.width / DIVIDE_COLS, size.height / DIVIDE_ROWS) * 0.42));
+  const strip = thin && hud ? (size.height * HUD_V2) / world.h : 0;
+  const x0 = f;
+  const y0 = f + strip;
+  // The field is this many cells across and down (the rail a part of one).
+  const cw = (size.width - 2 * f) / (g.w / DIVIDE_CELL);
+  const ch = (size.height - 2 * f - strip) / (g.h / DIVIDE_CELL);
+  const rail = g.edge / DIVIDE_CELL;
+  return {
+    w: size.width, h: size.height, f, x0, y0, cw, ch, g,
+    tx: thin ? x0 + rail * cw : x0,
+    ty: thin ? y0 + rail * ch : y0,
+    hudY: thin ? f : y0,
+    hudH: thin ? strip : ch * 2,
+    top: thin ? y0 + rail * ch : y0 + ch * g.border,
+    key: `${thin ? "v2:" : ""}${hud ? "" : "bare:"}${size.width}x${size.height}`,
+  };
 }
+
+/** Where lattice column `c` / row `r` starts on the canvas. */
+const colX = (L: DivideLayout, c: number) => L.x0 + (divideLine(L.g, c, L.g.cols) / DIVIDE_CELL) * L.cw;
+const rowY = (L: DivideLayout, r: number) => L.y0 + (divideLine(L.g, r, L.g.rows) / DIVIDE_CELL) * L.ch;
+/** How many cells wide columns `a` up to `b` are (the rail's are a part of one). */
+const spanCells = (g: DivideGrid, a: number, b: number) => (divideLine(g, b, g.cols) - divideLine(g, a, g.cols)) / DIVIDE_CELL;
+/** The middle of a box of cells (inclusive). */
+const boxX = (L: DivideLayout, b: { c0: number; c1: number }) => (colX(L, b.c0) + colX(L, b.c1 + 1)) / 2;
+const boxY = (L: DivideLayout, b: { r0: number; r1: number }) => (rowY(L, b.r0) + rowY(L, b.r1 + 1)) / 2;
 
 /** A cell's rectangle on the canvas (the collision cell; the bounds rule). */
 export function divideCellRect(L: DivideLayout, cell: number): { x: number; y: number; w: number; h: number } {
-  const c = cell % DIVIDE_COLS;
-  const r = Math.floor(cell / DIVIDE_COLS);
-  return { x: L.x0 + c * L.cw, y: L.y0 + r * L.ch, w: L.cw, h: L.ch };
+  const c = cell % L.g.cols;
+  const r = Math.floor(cell / L.g.cols);
+  const x = colX(L, c);
+  const y = rowY(L, r);
+  const { cols, rows, edge } = L.g;
+  return { x, y, w: c && c < cols - 1 ? L.cw : (edge / DIVIDE_CELL) * L.cw, h: r && r < rows - 1 ? L.ch : (edge / DIVIDE_CELL) * L.ch };
 }
 
 /** A sim position (1/256 world px) on the canvas. */
 export function divideToScreen(L: DivideLayout, x: number, y: number): [number, number] {
   return [L.x0 + (x / DIVIDE_CU) * L.cw, L.y0 + (y / DIVIDE_CU) * L.ch];
 }
+/** A mark's place (whole world px) on the canvas. */
+const markAt = (L: DivideLayout, m: { x: number; y: number }): [number, number] => [L.x0 + (m.x / DIVIDE_CELL) * L.cw, L.y0 + (m.y / DIVIDE_CELL) * L.ch];
 
-const cellCx = (L: DivideLayout, cell: number) => L.x0 + ((cell % DIVIDE_COLS) + 0.5) * L.cw;
-const cellCy = (L: DivideLayout, cell: number) => L.y0 + (Math.floor(cell / DIVIDE_COLS) + 0.5) * L.ch;
+const cellCx = (L: DivideLayout, cell: number) => L.x0 + (divideCellX(L.g, cell) / DIVIDE_CU) * L.cw;
+const cellCy = (L: DivideLayout, cell: number) => L.y0 + (divideCellY(L.g, cell) / DIVIDE_CU) * L.ch;
+/** A percentage of the stamp's open field, at least 1. */
+const share = (n: number, g: DivideGrid) => Math.max(1, Math.round((n * 100) / g.field));
 
 /* ================================ Cached plates ================================ */
 
@@ -186,8 +240,8 @@ const TRACES: Trace[] = (() => {
 function tracePath(c: Ctx, L: DivideLayout, t: Trace): void {
   c.beginPath();
   t.pts.forEach(([cc, rr], i) => {
-    const x = L.x0 + (cc + 0.5) * L.cw;
-    const y = L.y0 + (rr + 0.5) * L.ch;
+    const x = L.tx + (cc + 0.5) * L.cw;
+    const y = L.ty + (rr + 0.5) * L.ch;
     if (i) c.lineTo(x, y);
     else c.moveTo(x, y);
   });
@@ -210,8 +264,8 @@ export function paintDivideSubstrate(c: Ctx, L: DivideLayout): void {
   }
   c.fillStyle = "rgba(90,150,230,0.35)";
   for (let i = 0; i < 90; i++) {
-    const x = L.x0 + hash(i, 1) * L.cw * DIVIDE_COLS;
-    const y = L.y0 + hash(i, 2) * L.ch * DIVIDE_ROWS;
+    const x = L.tx + hash(i, 1) * L.cw * DIVIDE_COLS;
+    const y = L.ty + hash(i, 2) * L.ch * DIVIDE_ROWS;
     c.fillRect(x - 1, y - 1, 2, 2);
   }
 }
@@ -223,8 +277,8 @@ function paintGlass(c: Ctx, L: DivideLayout): void {
   const bev = Math.max(1.4, Math.min(L.cw, L.ch) * 0.13);
   for (let r = 0; r < DIVIDE_ROWS; r++) {
     for (let col = 0; col < DIVIDE_COLS; col++) {
-      const x = L.x0 + col * L.cw + seam;
-      const y = L.y0 + r * L.ch + seam;
+      const x = L.tx + col * L.cw + seam;
+      const y = L.ty + r * L.ch + seam;
       const w = L.cw - 2 * seam;
       const h = L.ch - 2 * seam;
       // The key light from the top left falls off towards the bottom right.
@@ -282,8 +336,8 @@ function paintBevels(c: Ctx, L: DivideLayout, rgb: string): void {
   c.fillStyle = `rgb(${rgb})`;
   for (let r = 0; r < DIVIDE_ROWS; r++) {
     for (let col = 0; col < DIVIDE_COLS; col++) {
-      const x = L.x0 + col * L.cw + 1;
-      const y = L.y0 + r * L.ch + 1;
+      const x = L.tx + col * L.cw + 1;
+      const y = L.ty + r * L.ch + 1;
       const w = L.cw - 2;
       const h = L.ch - 2;
       c.fillRect(x, y, w, bev);
@@ -321,27 +375,27 @@ function paintGold(c: Ctx, L: DivideLayout, hot: boolean): void {
   c.strokeStyle = "rgba(70,44,8,0.45)";
   c.beginPath();
   for (let col = 0; col <= DIVIDE_COLS; col++) {
-    const x = Math.round(L.x0 + col * L.cw) + 0.5;
-    c.moveTo(x, L.y0);
-    c.lineTo(x, L.y0 + L.ch * DIVIDE_ROWS);
+    const x = Math.round(L.tx + col * L.cw) + 0.5;
+    c.moveTo(x, L.ty);
+    c.lineTo(x, L.ty + L.ch * DIVIDE_ROWS);
   }
   for (let r = 0; r <= DIVIDE_ROWS; r++) {
-    const y = Math.round(L.y0 + r * L.ch) + 0.5;
-    c.moveTo(L.x0, y);
-    c.lineTo(L.x0 + L.cw * DIVIDE_COLS, y);
+    const y = Math.round(L.ty + r * L.ch) + 0.5;
+    c.moveTo(L.tx, y);
+    c.lineTo(L.tx + L.cw * DIVIDE_COLS, y);
   }
   c.stroke();
   c.strokeStyle = "rgba(255,240,196,0.25)";
   c.beginPath();
   for (let col = 0; col <= DIVIDE_COLS; col++) {
-    const x = Math.round(L.x0 + col * L.cw) + 1.5;
-    c.moveTo(x, L.y0);
-    c.lineTo(x, L.y0 + L.ch * DIVIDE_ROWS);
+    const x = Math.round(L.tx + col * L.cw) + 1.5;
+    c.moveTo(x, L.ty);
+    c.lineTo(x, L.ty + L.ch * DIVIDE_ROWS);
   }
   for (let r = 0; r <= DIVIDE_ROWS; r++) {
-    const y = Math.round(L.y0 + r * L.ch) + 1.5;
-    c.moveTo(L.x0, y);
-    c.lineTo(L.x0 + L.cw * DIVIDE_COLS, y);
+    const y = Math.round(L.ty + r * L.ch) + 1.5;
+    c.moveTo(L.tx, y);
+    c.lineTo(L.tx + L.cw * DIVIDE_COLS, y);
   }
   c.stroke();
   // The traces standing proud: a shadow, the raised run, its glow; pads and vias.
@@ -367,15 +421,15 @@ function paintGold(c: Ctx, L: DivideLayout, hot: boolean): void {
     const [vc, vr] = t.pts[t.pts.length - 1]!;
     c.fillStyle = "#FFF3CC";
     c.beginPath();
-    c.arc(L.x0 + (pc + 0.5) * L.cw, L.y0 + (pr + 0.5) * L.ch, 2.6, 0, TAU);
+    c.arc(L.tx + (pc + 0.5) * L.cw, L.ty + (pr + 0.5) * L.ch, 2.6, 0, TAU);
     c.fill();
     c.fillStyle = "#7A5A22";
     c.beginPath();
-    c.arc(L.x0 + (vc + 0.5) * L.cw, L.y0 + (vr + 0.5) * L.ch, 2.4, 0, TAU);
+    c.arc(L.tx + (vc + 0.5) * L.cw, L.ty + (vr + 0.5) * L.ch, 2.4, 0, TAU);
     c.fill();
     c.fillStyle = "#FFFBE8";
     c.beginPath();
-    c.arc(L.x0 + (vc + 0.5) * L.cw, L.y0 + (vr + 0.5) * L.ch, 1.2, 0, TAU);
+    c.arc(L.tx + (vc + 0.5) * L.cw, L.ty + (vr + 0.5) * L.ch, 1.2, 0, TAU);
     c.fill();
   }
 }
@@ -468,13 +522,14 @@ function drawFrame(c: Ctx, L: DivideLayout, tone: 0 | 1 | 2): void {
 function landPath(L: DivideLayout, on: (cell: number) => boolean): Path2D | null {
   if (typeof Path2D === "undefined") return null;
   const p = new Path2D();
-  for (let r = 0; r < DIVIDE_ROWS; r++) {
+  const { cols, rows } = L.g;
+  for (let r = 0; r < rows; r++) {
     let c0 = -1;
-    for (let col = 0; col <= DIVIDE_COLS; col++) {
-      const yes = col < DIVIDE_COLS && on(r * DIVIDE_COLS + col);
+    for (let col = 0; col <= cols; col++) {
+      const yes = col < cols && on(r * cols + col);
       if (yes && c0 < 0) c0 = col;
       if (!yes && c0 >= 0) {
-        p.rect(L.x0 + c0 * L.cw, L.y0 + r * L.ch, (col - c0) * L.cw, L.ch);
+        p.rect(colX(L, c0), rowY(L, r), spanCells(L.g, c0, col) * L.cw, divideCellRect(L, r * cols).h);
         c0 = -1;
       }
     }
@@ -487,27 +542,27 @@ function lipPaths(L: DivideLayout, on: (cell: number) => boolean): { lit: Path2D
   if (typeof Path2D === "undefined") return null;
   const lit = new Path2D();
   const dark = new Path2D();
-  for (let r = 0; r < DIVIDE_ROWS; r++) {
-    for (let col = 0; col < DIVIDE_COLS; col++) {
-      const i = r * DIVIDE_COLS + col;
+  const { cols, rows } = L.g;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const i = r * cols + col;
       if (!on(i)) continue;
-      const x = L.x0 + col * L.cw;
-      const y = L.y0 + r * L.ch;
-      if (r > 0 && !on(i - DIVIDE_COLS)) {
+      const { x, y, w, h } = divideCellRect(L, i);
+      if (r > 0 && !on(i - cols)) {
         lit.moveTo(x, y + 0.8);
-        lit.lineTo(x + L.cw, y + 0.8);
+        lit.lineTo(x + w, y + 0.8);
       }
       if (col > 0 && !on(i - 1)) {
         lit.moveTo(x + 0.8, y);
-        lit.lineTo(x + 0.8, y + L.ch);
+        lit.lineTo(x + 0.8, y + h);
       }
-      if (r < DIVIDE_ROWS - 1 && !on(i + DIVIDE_COLS)) {
-        dark.moveTo(x, y + L.ch - 0.8);
-        dark.lineTo(x + L.cw, y + L.ch - 0.8);
+      if (r < rows - 1 && !on(i + cols)) {
+        dark.moveTo(x, y + h - 0.8);
+        dark.lineTo(x + w, y + h - 0.8);
       }
-      if (col < DIVIDE_COLS - 1 && !on(i + 1)) {
-        dark.moveTo(x + L.cw - 0.8, y);
-        dark.lineTo(x + L.cw - 0.8, y + L.ch);
+      if (col < cols - 1 && !on(i + 1)) {
+        dark.moveTo(x + w - 0.8, y);
+        dark.lineTo(x + w - 0.8, y + h);
       }
     }
   }
@@ -712,7 +767,9 @@ function drawRoute(c: Ctx, L: DivideLayout, h: DivideHazard, tick: number, alpha
 /** A plasma spark: corona, two counter-turning spike crowns, the hot core (its collision radius) and orbiting embers. */
 function drawPlasma(c: Ctx, L: DivideLayout, x: number, y: number, t: number, seed: number, dim: boolean, low: boolean, tail: [number, number] | null): void {
   const rc = DIVIDE_SPARK_R * Math.min(L.cw, L.ch) / DIVIDE_CELL;
-  const r = Math.max(rc, Math.min(L.cw, L.ch) * 0.6);
+  const full = Math.min(L.cw, L.ch) * 0.6;
+  // The crown closes up beside the canvas's edge (the patrol on divideRev 2's rail); the hot core never changes.
+  const r = Math.max(rc, L.g === DIVIDE_GRID ? full : Math.min(full, sideRoom(L, x, y) / 1.75));
   c.save();
   if (dim) {
     c.globalAlpha = 0.5;
@@ -884,9 +941,9 @@ interface Stake {
 const stakeMemo = new Map<string, Stake>();
 const DC = [0, 0, 1, 0, -1];
 const DR = [0, -1, 0, 1, 0];
-export function divideStake(owned: readonly number[], trail: readonly number[], dir: number, hazards: readonly DivideHazard[], tick: number, claimHash: number): Stake | null {
+export function divideStake(owned: readonly number[], trail: readonly number[], dir: number, hazards: readonly DivideHazard[], tick: number, claimHash: number, g: DivideGrid = DIVIDE_GRID): Stake | null {
   if (!trail.length) return null;
-  const key = `${claimHash}:${trail.length}:${trail[trail.length - 1]}:${dir}:${Math.floor(tick / 20)}`;
+  const key = `${g.rev}:${claimHash}:${trail.length}:${trail[trail.length - 1]}:${dir}:${Math.floor(tick / 20)}`;
   const hit = stakeMemo.get(key);
   if (hit) return hit;
   const next = owned.slice();
@@ -894,14 +951,14 @@ export function divideStake(owned: readonly number[], trail: readonly number[], 
   for (const cell of trail) next[cell] = 1;
   const head = trail[trail.length - 1]!;
   if (dir) {
-    let col = head % DIVIDE_COLS;
-    let row = Math.floor(head / DIVIDE_COLS);
+    let col = head % g.cols;
+    let row = Math.floor(head / g.cols);
     const path: number[] = [];
     for (;;) {
       col += DC[dir]!;
       row += DR[dir]!;
-      if (col < 0 || row < 0 || col >= DIVIDE_COLS || row >= DIVIDE_ROWS) break;
-      const cell = row * DIVIDE_COLS + col;
+      if (col < 0 || row < 0 || col >= g.cols || row >= g.rows) break;
+      const cell = row * g.cols + col;
       if (owned[cell]) {
         for (const p of path) {
           next[p] = 1;
@@ -913,36 +970,40 @@ export function divideStake(owned: readonly number[], trail: readonly number[], 
       path.push(cell);
     }
   }
-  const pocket = extra.length ? divideClaim(next, hazards, tick) : [];
+  const pocket = extra.length ? divideClaim(next, hazards, tick, g) : [];
   const cells = [...trail, ...extra, ...pocket];
-  let c0 = DIVIDE_COLS;
-  let r0 = DIVIDE_ROWS;
+  let c0 = g.cols;
+  let r0 = g.rows;
   let c1 = 0;
   let r1 = 0;
   for (const cell of cells) {
-    const col = cell % DIVIDE_COLS;
-    const row = Math.floor(cell / DIVIDE_COLS);
+    const col = cell % g.cols;
+    const row = Math.floor(cell / g.cols);
     c0 = Math.min(c0, col);
     c1 = Math.max(c1, col);
     r0 = Math.min(r0, row);
     r1 = Math.max(r1, row);
   }
-  const out = { cells, pct: Math.max(1, Math.round((cells.length * 100) / DIVIDE_FIELD)), box: { c0, r0, c1, r1 } };
+  const out = { cells, pct: share(cells.length, g), box: { c0, r0, c1, r1 } };
   if (stakeMemo.size > 64) stakeMemo.clear();
   stakeMemo.set(key, out);
   return out;
 }
 
-function headingOfTrail(anchor: number, trail: readonly number[]): number {
+function headingOfTrail(anchor: number, trail: readonly number[], cols: number): number {
   const a = trail.length > 1 ? trail[trail.length - 2]! : anchor;
   const b = trail[trail.length - 1]!;
   const d = b - a;
-  return d === -DIVIDE_COLS ? 1 : d === 1 ? 2 : d === DIVIDE_COLS ? 3 : d === -1 ? 4 : 0;
+  return d === -cols ? 1 : d === 1 ? 2 : d === cols ? 3 : d === -1 ? 4 : 0;
 }
+
+/** Canvas px from a point to the canvas's nearest edge. */
+const sideRoom = (L: DivideLayout, x: number, y: number) => Math.min(x, y, L.w - x, L.h - y);
 
 /** Your spark: a navy disc ringed in gold with the bolt, a turning dashed halo, its gold light. */
 function drawYou(c: Ctx, L: DivideLayout, x: number, y: number, t: number, red: boolean, still: boolean): void {
-  const r = Math.min(L.cw, L.ch) * 0.82;
+  // On divideRev 2's rail the disc closes up, so the frame's side of it is never cut off.
+  const r = L.g === DIVIDE_GRID ? Math.min(L.cw, L.ch) * 0.82 : Math.min(L.cw * 0.82, sideRoom(L, x, y) - 1.2);
   const ring = red ? RED : GOLD2;
   c.save();
   const g = c.createRadialGradient(x, y, 0, x, y, r * 3);
@@ -992,8 +1053,8 @@ function pill(c: Ctx, x: number, y: number, w: number, h: number, edge: string):
 }
 
 function drawHud(c: Ctx, L: DivideLayout, s: DivideState, lostAge: number): void {
-  const h = clamp(Math.round(L.ch * 2 - 8), 20, 26);
-  const y = L.y0 + Math.max(2, (L.ch * 2 - h) / 2);
+  const h = clamp(Math.round(L.hudH - (L.g === DIVIDE_GRID ? 8 : 2)), 20, 26);
+  const y = L.hudY + Math.max(L.g === DIVIDE_GRID ? 2 : 0, (L.hudH - h) / 2);
   const fs = h >= 24 ? 15 : 13;
   c.save();
   c.textBaseline = "middle";
@@ -1010,7 +1071,7 @@ function drawHud(c: Ctx, L: DivideLayout, s: DivideState, lostAge: number): void
   // Land: claimed / target %, gold once reached.
   const reached = s.targetTick > 0;
   c.font = `800 ${fs + 1}px ${FONT}`;
-  const land = `${dividePct(s.land)}/${s.lv.target}%`;
+  const land = `${dividePct(s.land, L.g.field)}/${s.lv.target}%`;
   const tw = c.measureText(land).width;
   const pw = tw + 36;
   pill(c, x, y, pw, h, reached ? GOLD2 : "rgba(226,192,122,0.35)");
@@ -1088,7 +1149,7 @@ function drawChain(c: Ctx, L: DivideLayout, s: DivideState, t: number): void {
   const h = 26;
   const w = 168;
   const x = L.w - L.f - 4 - w;
-  const y = L.y0 + L.ch * 2 + 4;
+  const y = L.top + 4;
   c.save();
   if (s.chain > 1) {
     c.shadowColor = "rgba(34,228,255,0.45)";
@@ -1128,7 +1189,7 @@ function drawDepth(c: Ctx, L: DivideLayout, s: DivideState): void {
   const col = deep ? CY_PALE : GOLD2;
   const h = 26;
   const x = L.x0 + 4;
-  const y = L.y0 + L.ch * 2 + 4;
+  const y = L.top + 4;
   c.save();
   c.font = `800 13px ${FONT}`;
   // The pips stand clear of the longer word, so the pill keeps its size when the word changes.
@@ -1305,7 +1366,7 @@ function lossWash(c: Ctx, w: number, h: number, k: number): void {
 /** Light falling on the glass's bevels round a point, in a tint (soft: three clipped rings). */
 function lightOn(c: Ctx, L: DivideLayout, tint: "gold" | "orange" | "cyan" | "red", x: number, y: number, r: number, a: number, open: Path2D | null): void {
   const rgb = tint === "gold" ? "255,222,150" : tint === "orange" ? "255,120,60" : tint === "cyan" ? "60,225,255" : "255,70,90";
-  const p = plate(`divide-bev:${tint}:${L.w}x${L.h}`, L.w, L.h, (g) => paintBevels(g, L, rgb));
+  const p = plate(`divide-bev:${tint}:${L.key}`, L.w, L.h, (g) => paintBevels(g, L, rgb));
   c.save();
   if (open) c.clip(open);
   c.globalCompositeOperation = "lighter";
@@ -1361,7 +1422,7 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
   const c = ctx;
   const still = reducedMotion();
   const low = arcadeReducedEffects();
-  const L = divideLayout(size);
+  const L = divideLayout(size, s.rev, !opts.reveal);
   const ended = s.ended;
   const won = ended ? divideWon(s) : false;
   const reveal = Boolean(opts.reveal);
@@ -1371,7 +1432,7 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
   // The presentation clock in ticks: the sim's tick, carried on through the finish.
   const t = s.tick + age / (1000 / 60);
   const tc = still ? s.tick : t;
-  const key = `${L.w}x${L.h}`;
+  const key = L.key;
   const F = still || reveal ? null : frontOf(L, s, tc);
   const pending = F ? new Set<number>([...F.dist].filter(([, d]) => d > F.rad).map(([cell]) => cell)) : null;
   const isLand = (i: number) => s.owned[i] === 1 && !(pending && pending.has(i));
@@ -1428,8 +1489,8 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
           const seg = Math.abs(bc - ac) + Math.abs(br - ar);
           if (rest <= seg) {
             const f = seg ? rest / seg : 0;
-            const px = L.x0 + (ac + (bc - ac) * f + 0.5) * L.cw;
-            const py = L.y0 + (ar + (br - ar) * f + 0.5) * L.ch;
+            const px = L.tx + (ac + (bc - ac) * f + 0.5) * L.cw;
+            const py = L.ty + (ar + (br - ar) * f + 0.5) * L.ch;
             if (!low) {
               const g = c.createRadialGradient(px, py, 0, px, py, 6);
               g.addColorStop(0, "rgba(255,246,208,0.8)");
@@ -1488,7 +1549,7 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
   // 6. The wire and its stake.
   const cutAge = s.cut ? tc - s.cut.t : 1e9;
   if (s.trail.length && s.anchor >= 0 && !ended) {
-    const stake = divideStake(s.owned, s.trail, s.dir, s.plan.hazards, s.tick, s.claimHash);
+    const stake = divideStake(s.owned, s.trail, s.dir, s.plan.hazards, s.tick, s.claimHash, L.g);
     if (stake) {
       c.save();
       const p = landPath(L, (i) => stake.cells.includes(i) && !s.owned[i]);
@@ -1520,16 +1581,16 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
     }
     if (stake && stake.pct >= 2) {
       const narrow = stake.box.c1 - stake.box.c0 < 5;
-      const bx = narrow ? L.x0 + stake.box.c0 * L.cw - L.cw * 3.4 : L.x0 + ((stake.box.c0 + stake.box.c1 + 1) / 2) * L.cw;
-      const by = L.y0 + ((stake.box.r0 + stake.box.r1 + 1) / 2) * L.ch + (narrow ? 0 : L.ch * 3);
+      const bx = narrow ? colX(L, stake.box.c0) - L.cw * 3.4 : boxX(L, stake.box);
+      const by = boxY(L, stake.box) + (narrow ? 0 : L.ch * 3);
       const near = s.nearMask !== 0;
-      chip(c, L, `−${stake.pct}% if cut`, bx, clamp(by, L.y0 + L.ch * 4, L.h - L.f - L.ch * 2), near ? WARN : CY_PALE);
+      chip(c, L, `−${stake.pct}% if cut`, bx, clamp(by, L.top + L.ch * 2, L.h - L.f - L.ch * 2), near ? WARN : CY_PALE);
     }
   }
   // The cut: the wire shatters, red light, a burst.
   if (s.cut && cutAge < 150 && !reveal) {
     const cut = s.cut;
-    const [cx, cy] = [L.x0 + (cut.x / DIVIDE_CELL) * L.cw, L.y0 + (cut.y / DIVIDE_CELL) * L.ch];
+    const [cx, cy] = markAt(L, cut);
     const k = clamp01(1 - cutAge / 150);
     if (!low) lightOn(c, L, "red", cx, cy, lightR * 1.2, k, open);
     const pts = wirePoints(L, cut.anchor, cut.trail, null, null);
@@ -1590,6 +1651,9 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
     }
     c.restore();
   }
+  // divideRev 2's frame goes under the sparks: the rail they run on is right beside it.
+  const thin = L.g !== DIVIDE_GRID;
+  if (thin) drawFrame(c, L, ended && !reveal ? (won ? 1 : 2) : 0);
   // 7. The sparks.
   for (let i = 0; i < s.plan.hazards.length; i++) {
     const h = s.plan.hazards[i]!;
@@ -1663,15 +1727,17 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
     }
   }
   // 11. The frame (on a loss, browned out with the board).
-  drawFrame(c, L, ended && !reveal ? (won ? 1 : 2) : 0);
+  if (!thin) drawFrame(c, L, ended && !reveal ? (won ? 1 : 2) : 0);
   if (ended && !won && !reveal) {
-    c.save();
-    c.beginPath();
-    c.rect(0, 0, L.w, L.h);
-    c.rect(L.f, L.f, L.w - 2 * L.f, L.h - 2 * L.f);
-    c.clip("evenodd");
-    lossWash(c, L.w, L.h, clamp01(age / 600));
-    c.restore();
+    if (!thin) {
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, L.w, L.h);
+      c.rect(L.f, L.f, L.w - 2 * L.f, L.h - 2 * L.f);
+      c.clip("evenodd");
+      lossWash(c, L.w, L.h, clamp01(age / 600));
+      c.restore();
+    }
     c.strokeStyle = `rgba(255,110,130,${(0.85 * clamp01(age / 600)).toFixed(3)})`;
     c.lineWidth = 2;
     c.strokeRect(1, 1, L.w - 2, L.h - 2);
@@ -1697,17 +1763,17 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
   };
   for (const p of pops) {
     const a = tc - p.t;
-    const [px, py] = [L.x0 + (p.x / DIVIDE_CELL) * L.cw, L.y0 + (p.y / DIVIDE_CELL) * L.ch];
+    const [px, py] = markAt(L, p);
     if (p.k === 1 && a < 100) {
       const cl = s.loops.find((lp) => lp.t === p.t);
-      const mx = cl ? L.x0 + ((cl.c0 + cl.c1 + 1) / 2) * L.cw : px;
-      const my = cl ? L.y0 + ((cl.r0 + cl.r1 + 1) / 2) * L.ch : py;
+      const mx = cl ? boxX(L, cl) : px;
+      const my = cl ? boxY(L, cl) : py;
       const rise = ease(a / 100) * L.ch * 3;
       const alpha = a < 80 ? 1 : 1 - (a - 80) / 20;
       const chainPop = pops.find((q) => q.k === 5 && q.t === p.t);
       // Clear of the pills and the chain meter (the top 2 rows and the meter under them).
-      const top = L.y0 + L.ch * 2 + 30 + (chainPop ? 34 : 0) + 16;
-      const word = `+${Math.max(1, Math.round((p.v * 100) / DIVIDE_FIELD))}%`;
+      const top = L.top + 30 + (chainPop ? 34 : 0) + 16;
+      const word = `+${share(p.v, L.g)}%`;
       const wx = clamp(mx, 60, L.w - 60);
       const ty = chainPop
         ? clear(`Chain ×${chainPop.v}`, wx, clamp(my - rise, top, L.h - L.ch * 3) - 34, 22) + 34
@@ -1723,25 +1789,24 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
     }
     if (p.k === 7 && a < 60 && !ended && s.trail.length) {
       const wx = clamp(px, 40, L.w - 40);
-      haloText(c, "Deep", wx, clear("Deep", wx, Math.max(L.y0 + L.ch * 4, py - L.ch * 2.6), 20), 20, CY_PALE, a < 45 ? 1 : 1 - (a - 45) / 15);
+      haloText(c, "Deep", wx, clear("Deep", wx, Math.max(L.top + L.ch * 2, py - L.ch * 2.6), 20), 20, CY_PALE, a < 45 ? 1 : 1 - (a - 45) / 15);
     }
     if (p.k === 3 && a < 70 && !ended) {
       const wx = clamp(px, 50, L.w - 50);
-      haloText(c, "Close!", wx, clear("Close!", wx, Math.max(L.y0 + L.ch * 4, py - L.ch * 2.6), 24), 24, WARN, a < 55 ? 1 : 1 - (a - 55) / 15);
+      haloText(c, "Close!", wx, clear("Close!", wx, Math.max(L.top + L.ch * 2, py - L.ch * 2.6), 24), 24, WARN, a < 55 ? 1 : 1 - (a - 55) / 15);
     }
     if (p.k === 6 && a < 90 && !ended) {
-      haloText(c, "Target reached", L.w / 2, clear("Target reached", L.w / 2, L.y0 + L.ch * 6, 20), 20, GOLD2, a < 70 ? 1 : 1 - (a - 70) / 20);
+      haloText(c, "Target reached", L.w / 2, clear("Target reached", L.w / 2, L.top + L.ch * 4, 20), 20, GOLD2, a < 70 ? 1 : 1 - (a - 70) / 20);
     }
   }
   if (s.cut && cutAge < 150) {
     const cut = s.cut;
-    const cx = L.x0 + (cut.x / DIVIDE_CELL) * L.cw;
-    const cy = L.y0 + (cut.y / DIVIDE_CELL) * L.ch;
+    const [cx, cy] = markAt(L, cut);
     const al = cutAge < 120 ? 1 : 1 - (cutAge - 120) / 30;
-    haloText(c, "Trail cut", clamp(cx, 60, L.w - 60), Math.max(L.y0 + L.ch * 4, cy - Math.max(L.cw, L.ch) * 3), 20, "#FFD0D6", al);
-    const stake = divideStake(s.owned, cut.trail, headingOfTrail(cut.anchor, cut.trail), s.plan.hazards, cut.t, s.claimHash);
-    if (stake) chip(c, L, `Cut: −${stake.pct}% lost`, L.x0 + ((stake.box.c0 + stake.box.c1 + 1) / 2) * L.cw, clamp(L.y0 + ((stake.box.r0 + stake.box.r1 + 1) / 2) * L.ch + L.ch * 4, L.y0 + L.ch * 5, L.h - L.f - L.ch * 2), RED_PALE, al);
-    haloText(c, "−1 life", L.w - L.f - 74, L.y0 + L.ch * 2 + 18, 16, RED_PALE, al);
+    haloText(c, "Trail cut", clamp(cx, 60, L.w - 60), Math.max(L.top + L.ch * 2, cy - Math.max(L.cw, L.ch) * 3), 20, "#FFD0D6", al);
+    const stake = divideStake(s.owned, cut.trail, headingOfTrail(cut.anchor, cut.trail, L.g.cols), s.plan.hazards, cut.t, s.claimHash, L.g);
+    if (stake) chip(c, L, `Cut: −${stake.pct}% lost`, boxX(L, stake.box), clamp(boxY(L, stake.box) + L.ch * 4, L.top + L.ch * 3, L.h - L.f - L.ch * 2), RED_PALE, al);
+    haloText(c, "−1 life", L.w - L.f - 74, L.top + 18, 16, RED_PALE, al);
   }
   // 13. The start: the hint and Expert's warning.
   if (!s.acted && !ended) {
@@ -1822,7 +1887,7 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
 function drawCard(c: Ctx, L: DivideLayout, s: DivideState, won: boolean, age: number): void {
   const k = clamp01((age - (won ? DIVIDE_WIN_CARD_MS : DIVIDE_LOSS_CARD_MS)) / 220);
   if (k <= 0) return;
-  const pct = dividePct(s.land);
+  const pct = dividePct(s.land, L.g.field);
   const title = won ? "Target reached" : s.ended === 2 ? "Out of lives" : "Run banked";
   const sub = won
     ? `${pct}% claimed, ${s.cuts ? `${s.cuts} cut${s.cuts === 1 ? "" : "s"}` : "no cuts"}`
@@ -1833,7 +1898,7 @@ function drawCard(c: Ctx, L: DivideLayout, s: DivideState, won: boolean, age: nu
   const w = Math.min(L.w - L.f * 2 - 40, 300);
   const h = 62;
   const x = L.w / 2 - w / 2;
-  const y = won ? L.y0 + L.ch * 22 : L.y0 + L.ch * 8;
+  const y = L.top + L.ch * (won ? 20 : 6);
   c.save();
   c.globalAlpha = k;
   rrect(c, x, y, w, h, 16);
@@ -1896,8 +1961,8 @@ function drawCard(c: Ctx, L: DivideLayout, s: DivideState, won: boolean, age: nu
 export const DIVIDE_FX: ArcadeFxSpec<DivideState> = {
   game: "divide",
   world: "space",
-  width: DIVIDE_WORLD_W,
-  height: DIVIDE_WORLD_H,
+  width: divideWorldAt(DIVIDE_REV_DEEP).w,
+  height: divideWorldAt(DIVIDE_REV_DEEP).h,
   fit: "stretch",
   shake: false,
   edgeGlow: false,
@@ -1905,9 +1970,12 @@ export const DIVIDE_FX: ArcadeFxSpec<DivideState> = {
   misses: [{ count: (s) => s.cuts }],
 };
 
+/** A stored divideRev 1 round, on its own board. */
+const DIVIDE_FX_V1: ArcadeFxSpec<DivideState> = { ...DIVIDE_FX, width: DIVIDE_WORLD_W, height: DIVIDE_WORLD_H };
+
 /** The sim game with this art (what the stage and stills draw), through the shared miss effect. */
 export function divideArtGame(level?: Level | null, rev: number = DIVIDE_REV): ArcadeGame<DivideState, ArcadeInputEvent | null> {
-  return { ...divideGameFor(level, rev), draw: withArcadeFx(DIVIDE_FX, (ctx, s, size) => drawDivide(ctx, s, size)) };
+  return { ...divideGameFor(level, rev), draw: withArcadeFx(rev >= DIVIDE_REV_DEEP ? DIVIDE_FX : DIVIDE_FX_V1, (ctx, s, size) => drawDivide(ctx, s, size)) };
 }
 
 
@@ -1920,10 +1988,11 @@ export function divideArtGame(level?: Level | null, rev: number = DIVIDE_REV): A
  */
 export function divideScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: DivideState): void {
   const c = ctx;
+  const foot = view.worldH;
   const x0 = view.left;
   const x1 = view.right;
   const y0 = Math.min(0, view.boxTop ?? view.top);
-  const y1 = Math.max(DIVIDE_H, view.bottom);
+  const y1 = Math.max(foot, view.bottom);
   c.save();
   c.fillStyle = DIVIDE_BG;
   c.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -1946,12 +2015,12 @@ export function divideScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView,
     c.stroke();
   }
   // A soft warm glow under the frame's foot, fading into the night.
-  if (view.bottom > DIVIDE_H + 1) {
-    const g = c.createLinearGradient(0, DIVIDE_H, 0, Math.min(view.bottom, DIVIDE_H + 90));
+  if (view.bottom > foot + 1) {
+    const g = c.createLinearGradient(0, foot, 0, Math.min(view.bottom, foot + 90));
     g.addColorStop(0, "rgba(226,192,122,0.16)");
     g.addColorStop(1, "rgba(226,192,122,0)");
     c.fillStyle = g;
-    c.fillRect(x0, DIVIDE_H - 2, x1 - x0, Math.min(view.bottom, DIVIDE_H + 90) - DIVIDE_H + 2);
+    c.fillRect(x0, foot - 2, x1 - x0, Math.min(view.bottom, foot + 90) - foot + 2);
   }
   if (state?.ended) {
     c.fillStyle = divideWon(state) ? "rgba(226,192,122,0.08)" : "rgba(255,31,61,0.07)";
@@ -1984,14 +2053,14 @@ export interface DivideRunPictureData {
 export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRunPictureData, size: CanvasSize): void {
   const s = d.state;
   drawDivide(ctx, s, size, { reveal: true });
-  const L = divideLayout(size);
+  const L = divideLayout(size, s.rev, false);
   const c = ctx;
   c.save();
   s.loops.forEach((lp) => {
-    const x0 = L.x0 + lp.c0 * L.cw;
-    const y0 = L.y0 + lp.r0 * L.ch;
-    const x1 = L.x0 + (lp.c1 + 1) * L.cw;
-    const y1 = L.y0 + (lp.r1 + 1) * L.ch;
+    const x0 = colX(L, lp.c0);
+    const y0 = rowY(L, lp.r0);
+    const x1 = colX(L, lp.c1 + 1);
+    const y1 = rowY(L, lp.r1 + 1);
     c.save();
     c.globalAlpha = 0.8;
     c.strokeStyle = PALE;
@@ -2006,10 +2075,10 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
   const free = (b: { x0: number; y0: number; x1: number; y1: number }) =>
     b.x0 >= L.f && b.x1 <= L.w - L.f && b.y0 >= L.f && b.y1 <= L.h - L.f && !taken.some((t) => b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0);
   s.loops.forEach((lp, i) => {
-    const x0 = L.x0 + lp.c0 * L.cw;
-    const y0 = L.y0 + lp.r0 * L.ch;
-    const x1 = L.x0 + (lp.c1 + 1) * L.cw;
-    const y1 = L.y0 + (lp.r1 + 1) * L.ch;
+    const x0 = colX(L, lp.c0);
+    const y0 = rowY(L, lp.r0);
+    const x1 = colX(L, lp.c1 + 1);
+    const y1 = rowY(L, lp.r1 + 1);
     const big = y1 - y0 > 48 && x1 - x0 > 56;
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2 - (big ? 8 : 0);
@@ -2028,15 +2097,14 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     c.fillText(String(i + 1), cx, cy + 0.5);
     taken.push({ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r });
     if (big) {
-      const gain = `+${Math.max(1, Math.round((lp.n * 100) / DIVIDE_FIELD))}%`;
+      const gain = `+${share(lp.n, L.g)}%`;
       haloText(c, gain, cx, cy + r + 10, 13, PALE, 1, 800);
       const gw = gain.length * 8;
       taken.push({ x0: cx - gw / 2, y0: cy + r + 2, x1: cx + gw / 2, y1: cy + r + 18 });
     }
   });
   for (const m of d.nearMarks) {
-    const x = L.x0 + (m.x / DIVIDE_CELL) * L.cw;
-    const y = L.y0 + (m.y / DIVIDE_CELL) * L.ch;
+    const [x, y] = markAt(L, m);
     const r = Math.max(L.cw, L.ch) * 1.3;
     c.save();
     c.strokeStyle = WARN;
@@ -2068,8 +2136,7 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     c.restore();
   }
   for (const m of d.cutMarks) {
-    const x = L.x0 + (m.x / DIVIDE_CELL) * L.cw;
-    const y = L.y0 + (m.y / DIVIDE_CELL) * L.ch;
+    const [x, y] = markAt(L, m);
     const r = Math.min(L.cw, L.ch) * 0.7;
     c.save();
     c.strokeStyle = RED;

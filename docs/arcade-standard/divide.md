@@ -2,8 +2,26 @@
 
 ## divideRev 2 (22 Dec 2026): only deep captures chain
 
-The agreed gameplay change (`docs/gameplay/games/divide.md`). The field, the sparks, the controls, the captures, the targets
-and the five maximums are divideRev 1's; only what joins the chain differs.
+The agreed gameplay change (`docs/gameplay/games/divide.md`). The sparks, the controls, the captures, the target percentages
+and the five maximums are divideRev 1's; what joins the chain and the field itself differ.
+
+- **The field** (Joe, 22 Dec 2026, before the stamp was dealt anywhere): the two rings of starting land became a thin rail and
+  the open field grew into their place. `DIVIDE_GRID_V2` in `src/lib/arcade/divide.ts`:
+
+| | divideRev 1 | divideRev 2 |
+|---|---|---|
+| Open cells | 16 × 30 = 480 | 20 × 34 = 680 (+42 %) |
+| Starting land | two rings of 24 px cells | a rail 8 world px wide (`DIVIDE_RAIL`) |
+| Field, world px | 480 × 816 | 496 × 832 |
+| Canvas, world px | 480 × 816, the frame inside it | 516 × 888: the field, a 10 px frame and a 36 px strip for the HUD's pills |
+| On a 390 px wide canvas | cells 18.7 × 19.0 px, land 37 px a side | cells 18.1 px square, rail 6.0 px a side, open area +31 % |
+| Targets (Easy to Expert) | 264, 312, 346, 375 cells | 374, 442, 490, 531 cells |
+
+  - The sim's lattice is 22 × 36: the rail is its outer ring, so leaving, returning and stopping on it follow the same rules as
+    any land. From the rail's middle to the first cell's centre is 16 px, 4 ticks at the same speed; a cell is still 6 ticks.
+  - You start on the rail in the middle of the bottom edge. Expert's edge patrol runs along the rail.
+  - Each beacon sits wholly inside its own third of the open field (divideRev 1 could deal one a row over the line).
+  - The HUD's pills had been on the top border; they now have a strip of their own above the field.
 
 | Part | Max | How |
 |---|---|---|
@@ -13,8 +31,8 @@ and the five maximums are divideRev 1's; only what joins the chain differs.
 | Deep capture chains | 20 | 5 for a ×2 deep capture, 10 for each at ×3, the last trimmed to 20 |
 | Speed | 15 | full with the target reached by par, to 0 at the buzzer |
 
-- **A deep capture** gets at least three cells clear of the land owned when it left **and** claims at least 24 cells (wire and
-  pockets). `DIVIDE_DEEP` in `src/lib/arcade/divideLevels.ts` holds the three figures (depth, cells, window).
+- **A deep capture** gets at least three cells clear of the land owned when it left **and** claims at least 34 cells (wire and
+  pockets; 5 % of the field). `DIVIDE_DEEP` in `src/lib/arcade/divideLevels.ts` holds the three figures (depth, cells, window).
 - **Two points the page left open, and what was built.** Depth counts corners: it is the larger of the rows and the columns to
   the nearest land, so neither running alongside your land nor rounding a corner of it counts as deep. A shallow capture
   leaves the chain and its timer exactly as they were: it neither ends the chain nor refreshes the six seconds.
@@ -22,23 +40,23 @@ and the five maximums are divideRev 1's; only what joins the chain differs.
   fills, the chain's seconds left top right (as before), and under a capture's gain "Deep: chain started", "Too shallow to
   chain" or "Deep, but under 5%".
 - `DIVIDE_LEVELS_V2` starts as divideRev 1's table, on its own.
-- **200 on every deal**: the 120 seeds a level are kept; all 480 were proved again on this rule through the server replay by a
-  player whose swipes are never closer than 200 ms (`scripts/divide2-lib.ts`). divide2-check re-proves a sample, or every one
+- **200 on every deal**: the 120 seeds a level are kept; all 480 were proved again on this rule and this field through the server replay by a
+  player whose swipes are never closer than 160 ms (`scripts/divide2-lib.ts`). divide2-check re-proves a sample, or every one
   with `--full` (`--part=k/n` shares them out).
-- **The page's Hard probes** (the first 12 deals, `scripts/divide-bots.ts --probes 12`):
+- **The page's Hard probes** (the first 12 deals, `scripts/divide-bots.ts --probes 12`; loop sizes scaled to the 680 cells):
 
 | Bot | Median score | Chain filled | Target reached |
 |---|---|---|---|
-| Stays within two cells, starting border only | 48 | 0 of 12 | 0 of 12 |
-| Stays within two cells, any land | 160 | 0 of 12 (was 11) | 9 of 12 |
-| Darts exactly three out, starting border only | 91 | 12 of 12 | 0 of 12 |
-| Darts exactly three out, any land | 180 | 12 of 12 | 10 of 12 |
-| Repeats 24–32-cell captures | 180 | 12 of 12 | 10 of 12 |
+| Stays within two cells, rail only | 40 | 0 of 12 | 0 of 12 |
+| Stays within two cells, any land | 160 | 0 of 12 | 7 of 12 |
+| Darts exactly three out, rail only | 76 | 12 of 12 | 0 of 12 |
+| Darts exactly three out, any land | 180 | 12 of 12 | 9 of 12 |
+| Repeats captures just over the 5 % floor | 180 | 11 of 12 | 8 of 12 |
 
   So the rule stops shallow play filling the chain, but a player who darts out three cells and straight back still fills it.
-- Bot medians, 12 deals a level (weak / average / good / great / near-perfect / elite / flawless): Easy 190 / 180 / 175 / 155 /
-  160 / 195 / 195, Normal 113 / 143 / 116 / 170 / 190 / 200 / 200, Hard 76 / 115 / 88 / 135 / 180 / 195 / 200, Expert 98 / 70 / 40 /
-  123 / 160 / 200 / 200. On Easy the bolder bots are cut more often than the timid ones, as on divideRev 1.
+- Bot medians, 12 deals a level (weak / average / good / great / near-perfect / elite / flawless): Easy 190 / 190 / 170 / 180 / 165 / 195 / 195;
+  Normal 180 / 190 / 175 / 190 / 190 / 200 / 200; Hard 180 / 138 / 62 / 180 / 190 / 200 / 200; Expert 77 / 60 / 48 / 122 / 180 / 200 / 200.
+  The bigger field helps the weaker bots: on the 480-cell field the weakest had 113 on Normal and 76 on Hard.
 - Checks: divide2-check (this stamp), divide-check (the shared rules and divideRev 1).
 
 The rest of this page is divideRev 1's record.

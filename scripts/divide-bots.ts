@@ -9,7 +9,7 @@
  *   bun scripts/divide-bots.ts --probes [seeds=30]  # the Hard probes alone
  *   … --level=hard, --bands, --probe=darter  # one level, the bands alone, the probes whose name has the word
  */
-import { DIVIDE_REV_DEALT } from "../src/lib/arcade/divide";
+import { divideGridAt, DIVIDE_DEEP, DIVIDE_FIELD, DIVIDE_REV_DEALT, DIVIDE_REV_DEEP } from "../src/lib/arcade/divide";
 import type { Level } from "../src/lib/levels/levels";
 import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
 import { replayDivideRun } from "../src/lib/duel/divide";
@@ -37,6 +37,12 @@ export const DIVIDE_PROBES: readonly { name: string; what: string; policy: Divid
   { name: "Darter, any land", what: "loops of 24–40 cells, exactly 3 deep, from any of its land", policy: { foresight: 120, jitter: 4, top: 8, minGain: 24, maxGain: 40, minDepth: 3, maxDepth: 3, chainAware: true } },
 ];
 
+/** A bot's loop sizes are cells of divideRev 1's 480; on another field they keep the same share of it. */
+function sized(p: DividePolicy, rev: number): DividePolicy {
+  const k = divideGridAt(rev).field / DIVIDE_FIELD;
+  return { ...p, ...(p.minGain ? { minGain: Math.ceil(p.minGain * k) } : {}), ...(p.maxGain ? { maxGain: Math.floor(p.maxGain * k) } : {}) };
+}
+
 export interface BotRun {
   score: number;
   pct: number;
@@ -52,9 +58,10 @@ export interface BotRun {
 }
 
 export function botRun(seed: number, level: Level, policy: DividePolicy, i: number, rev = 1): BotRun {
-  const play = dividePlay(seed, level, { ...policy, rng: seed ^ (i * 0x9e3779b1), rev });
+  const play = dividePlay(seed, level, { ...sized(policy, rev), rng: seed ^ (i * 0x9e3779b1), rev });
   const answer = divideAnswerFor(seed, level, play.events, rev);
   const r = replayDivideRun(seed, answer, level, undefined, rev);
+  const floor = rev >= DIVIDE_REV_DEEP ? DIVIDE_DEEP.cells : 24;
   return {
     score: r.score,
     pct: r.pct,
@@ -63,8 +70,8 @@ export function botRun(seed: number, level: Level, policy: DividePolicy, i: numb
     beacons: r.beacons,
     won: r.won,
     loops: r.loops.length,
-    floorLoops: r.loops.filter((l) => l.n >= 24).length,
-    deepLoops: r.loops.filter((l) => l.n >= 24 && (l.depth ?? 0) >= 3).length,
+    floorLoops: r.loops.filter((l) => l.n >= floor).length,
+    deepLoops: r.loops.filter((l) => l.n >= floor && (l.depth ?? 0) >= 3).length,
     targetSecs: r.state.targetTick ? Math.round(r.state.targetTick / 6) / 10 : null,
     flagged: r.flagged,
   };
