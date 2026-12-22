@@ -31,6 +31,7 @@ import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batch
 import { ParMeter } from "@/components/puzzles/depth/ParMeter";
 import { usesDepth } from "@/lib/duel/logicDepth";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { usesTowerAgreed } from "@/lib/duel/agreed/tower";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 
@@ -443,6 +444,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
           </svg>
           Undo
+          {/* towerRev 3: what an Undo costs, said on the button (docs/gameplay/shared-puzzle-rules.md). */}
+          {isTower && usesTowerAgreed(puzzle) ? (
+            <span className="text-xs font-normal" data-undo-cost="">
+              free
+            </span>
+          ) : null}
         </button>
         <button
           type="button"

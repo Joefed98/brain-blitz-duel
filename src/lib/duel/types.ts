@@ -1733,6 +1733,8 @@ export interface TowerPuzzleData {
   timeLimitMs: number;
   /** Level stamp (TOWER_REV_LEVELS): 1 = dealt on the levels' settings. Absent = today's deal. */
   towerRev?: number;
+  /** Full speed by this many seconds (towerRev 3 on every level). */
+  levelFullByS?: number;
   /** Generator figures for the dev readout. */
   stats?: TowerStats;
   /** Server-side only: one shortest sequence of moves. */

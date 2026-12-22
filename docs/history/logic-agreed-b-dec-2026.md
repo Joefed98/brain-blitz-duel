@@ -32,3 +32,12 @@ places dealt afresh, never the code, and leaving at least 6 / 24 / 100 / 400 cod
 played again. 150 + speed 30 + tries 20 (full at the target, 0 on the last try); uncracked, 130 × the share of the way in
 logs from the codes left by row 0 to one. The targets are the page's trial values (4 / 5 / 7 / 8). A marks-only player
 now needs at most 3 / 4 / 6 / 7 tries for any code, one under each target. Check `codebreaker-agreed-check`.
+
+## Hanoi (`towerRev` 3)
+
+Undo and Reset are free: only the moves on the final board count, and the Undo button says so. 150 + speed 30 + moves 20
+(all at par, 0 at twice par); unfinished, 130 × the share of the exact moves that no longer remain. The scattered starts
+and par are towerRev 2's, kept only when their opening fits the level (`agreed/towerOpening.ts`): Easy has no false
+opening and its largest ring goes home early, Normal needs a second stack, Hard keeps few tidy pairs, Expert has at
+least one false opening (175 of the 300 banked starts, picked by `scripts/tower-openings.ts`). Clocks 90 / 90 / 90 /
+120 s and full-speed times 45 / 45 / 43 / 66 s are as before. Check `tower-agreed-check`.

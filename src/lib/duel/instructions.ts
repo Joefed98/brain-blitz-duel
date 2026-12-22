@@ -116,6 +116,7 @@ import { dealsAgreed } from "./agreed/deals";
 import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
 import { queensAgreedInstructions } from "./agreed/queens";
 import { roundTripAgreedInstructions } from "./agreed/roundTrip";
+import { towerAgreedInstructions } from "./agreed/tower";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
 import { BUB_SPECIAL_BLOCK, BUB_TORPEDO_HITS, BUB_V3_JOKER_BLOCK, BUB_V8_CHESTS, BUB_V8_CHEST_FP, BUB_V8_FEATURE_MAX, BUB_V11_MINE_POPS, BUB_V12_REEF } from "@/lib/arcade/bubble";
@@ -933,7 +934,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: prePatternNov15Pinned() ? PATTERN_STD_HELP.laser : laserRev4Help(),
     },
     // towerRev 2 (the Logic redesign, 14 Dec 2026, towerScatter.ts): the rings start scattered, none on gold, 4 posts.
-    tower: towerScatterDealt()
+    tower: dealsAgreed("tower") ? towerAgreedInstructions() : towerScatterDealt()
       ? {
           goal: "Move every ring onto the gold post.",
           how: [

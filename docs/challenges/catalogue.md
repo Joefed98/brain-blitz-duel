@@ -54,8 +54,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Monk’s patience | Move the tower in the fewest possible moves. | Classic | Par | finish, `parts.efficiency` ≥ 10 |  | `tower.par` |
-| Tower sprint | Move the tower within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 45 s) |  | `tower.speed` |
+| Monk’s patience | Move the tower in the fewest possible moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `tower.par` |
+| Tower sprint | Move the tower within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 45 s) |  | `tower.speed` |
 
 #### Polypotions (`tubes`)
 

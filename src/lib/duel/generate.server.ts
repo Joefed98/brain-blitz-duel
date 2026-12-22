@@ -178,6 +178,7 @@ import { dealsAgreed } from "./agreed/deals";
 import { dealCodebreakerAgreed } from "./agreed/codebreaker.server";
 import { dealQueensAgreed } from "./agreed/queens.server";
 import { dealRoundTripAgreed } from "./agreed/roundTrip";
+import { dealTowerAgreed } from "./agreed/tower.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
 import { generateSnap } from "./snap.server";
@@ -196,7 +197,7 @@ import { saltSeed } from "./seededRng";
 import { generateRummy } from "./rummy";
 import { NORMAL, stampLevel, type Level } from "@/lib/levels/levels";
 import { gameLevelSettings, resolveLevel } from "@/lib/levels/gameLevels";
-import { PL_LEVEL_SPEED_GAMES, settingsFullByS } from "./standard/plLevelSpeed";
+import { PL_LEVEL_SPEED_GAMES, settingsFullByS, storedLevelFullByS } from "./standard/plLevelSpeed";
 import { dealWordLevel } from "./wordLevels.server";
 import { dealAttentionLevel } from "./attentionLevels.server";
 
@@ -360,6 +361,8 @@ function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
 /** A D4 level deal carries its level's full-speed time (`levelFullByS`), so a later retune never moves it. */
 function stampPlLevelSpeed(puzzle: PuzzleData, level: Level): PuzzleData {
   if (!PL_LEVEL_SPEED_GAMES.includes(puzzle.type)) return puzzle;
+  // An agreed deal (agreed/, 22 Dec 2026) already carries its own.
+  if (storedLevelFullByS(puzzle) !== null) return puzzle;
   const fullByS = settingsFullByS(gameLevelSettings(puzzle.type, level));
   return fullByS === null ? puzzle : ({ ...puzzle, levelFullByS: fullByS } as unknown as PuzzleData);
 }
@@ -418,6 +421,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "iceslide") return generateIceSlide();
   if (type === "push") return generatePush();
   if (type === "laser") return generateLaser();
+  if (type === "tower" && dealsAgreed("tower")) return dealTowerAgreed(context.level ?? "normal");
   if (type === "tower") return generateTower(towerSettingsFor(context.level));
   if (type === "maze") return generateMaze();
   if (type === "tubes") return generateTubes();

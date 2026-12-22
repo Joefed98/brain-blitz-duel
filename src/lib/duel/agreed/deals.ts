@@ -10,6 +10,7 @@ export const AGREED_PINS = {
   queens: "queensPreAgreed",
   roundtrip: "roundtripPreAgreed",
   codebreaker: "codebreakerPreAgreed",
+  tower: "towerPreAgreed",
 } as const satisfies Record<string, DealPin>;
 
 export type AgreedType = keyof typeof AGREED_PINS;
@@ -29,6 +30,7 @@ const OLDER_ERAS: readonly DealPin[] = [
   "preNotesFree",
   "preLogicOverhaul1",
   "preLogic2",
+  "preTowerScatter",
 ];
 
 /** True when this game deals its agreed rules now (nothing older pinned). */

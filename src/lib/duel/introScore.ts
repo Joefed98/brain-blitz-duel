@@ -27,6 +27,7 @@ import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { QUEENS_AGREED_INTRO } from "./agreed/queens";
+import { TOWER_AGREED_INTRO } from "./agreed/tower";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
 import { CODEBREAKER_INTRO_SCORE } from "./standard/codebreakerRules";
@@ -119,7 +120,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Heave pushRev 4 (the Pattern redesign, patternDec14.ts): Undo costs a move, so par counts moves.
     push: prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
     laser: PATTERN_STD_INTRO.laser,
-    tower: logicStandardIntro("tower"),
+    tower: dealsAgreed("tower") ? TOWER_AGREED_INTRO : logicStandardIntro("tower"),
     tubes: logicStandardIntro("tubes"),
     safe: logicStandardIntro("safe"),
     bomb: logicStandardIntro("bomb"),

@@ -139,9 +139,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("sudoku", "Ink, not pencil", "Fill the grid without a single wrong digit.", "C", "clean", false, bonus(10), "sudoku.clean"),
   ch("sudoku", "Six by six by speed", "Solve it within 45 s.", "C", "speed", false, speed(40, 45), "sudoku.speed"),
   ch("sudoku", "Box clever", "Score 200 on a Hard grid: no mistakes, within 44 s.", "H", "perfect", true, score(200)),
-  // Hanoi (tower): 150 + speed 40 (45 s) + par 10.
-  ch("tower", "Monk’s patience", "Move the tower in the fewest possible moves.", "C", "par", false, bonus(10), "tower.par"),
-  ch("tower", "Tower sprint", "Move the tower within 45 s.", "C", "speed", false, speed(40, 45), "tower.speed"),
+  // Hanoi (tower): 150 + speed 30 (45 s) + par 20 (towerRev 3).
+  ch("tower", "Monk’s patience", "Move the tower in the fewest possible moves.", "C", "par", false, bonus(20), "tower.par"),
+  ch("tower", "Tower sprint", "Move the tower within 45 s.", "C", "speed", false, speed(30, 45), "tower.speed"),
   // Polypotions (tubes): 150 + speed 35 (45 s) + par 15.
   ch("tubes", "Measured pour", "Sort every flask in par pours.", "C", "par", false, bonus(15)),
   ch("tubes", "Potion master", "Sort a Hard set within 40 s.", "H", "speed", false, speed(35, 40)),

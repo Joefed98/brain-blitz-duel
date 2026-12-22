@@ -25,6 +25,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { decodeTowerMoves, encodeTowerMoves, replayTower, towerApply, towerCanMove, towerPegsFrom, towerStacksLegal, type TowerMove } from "../src/lib/duel/tower";
@@ -37,6 +38,9 @@ import type { PuzzleData, TowerPuzzleData } from "../src/lib/duel/types";
 import { buildScatterBank, scatterBankSource } from "./tower-scatter-bank";
 import { fullScatterTable, seededRng } from "./tower-scatter-lib";
 import type { LegacyDeal } from "./tower-scatter-legacy-record";
+
+// This check proves towerRev 2; the agreed rules after it (towerRev 3) are tower-agreed-check's.
+setDealPin("towerPreAgreed", true);
 
 let failures = 0;
 let passes = 0;

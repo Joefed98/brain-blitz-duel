@@ -114,7 +114,7 @@ export const PRACTICE_STAMPS = {
   "tiles": "puzzleScoreRev=3 speedPar=1 tilesRev=7",
   "tilt": "puzzleScoreRev=3 speedPar=1 tiltRev=14",
   "touchdown": "puzzleScoreRev=3 speedPar=1 touchdownRev=1",
-  "tower": "depthRev=3 puzzleScoreRev=3 speedPar=1 towerRev=2",
+  "tower": "depthRev=3 puzzleScoreRev=3 speedPar=1 towerRev=3",
   "trail": "depthRev=3 puzzleScoreRev=3 speedPar=1",
   "trio": "puzzleScoreRev=3 speedPar=1 trioRev=1",
   "tripeaks": "puzzleScoreRev=3 speedPar=1 tripeaksRev=7",
