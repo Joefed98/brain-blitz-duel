@@ -9,14 +9,17 @@
  *
  * Normal is never dealt here: it keeps today's live deal exactly.
  */
+import { LASER_REV_GLASS, isSplitter } from "./laser";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
-import type { LaserLevelSettings } from "@/lib/levels/pattern/laser.levels";
+import { LASER_GLASS_LEVELS, type LaserGlassLevel, type LaserLevelSettings } from "@/lib/levels/pattern/laser.levels";
 
 import { generateLaserLevel } from "./laser.server";
 import { LASER_EXPERT_BANK } from "./laserExpertBank.server";
+import { LASER_GLASS_BANK } from "./laserGlassBank.server";
 import { LASER_HARD_BANK } from "./laserHardBank.server";
-import { withSeededRandom } from "./random";
-import type { LaserPuzzleData } from "./types";
+import { randInt, withSeededRandom } from "./random";
+import { saltSeed, seededRng } from "./seededRng";
+import type { BeamDir, LaserPuzzleData, MirrorKind } from "./types";
 
 export type LaserBankLevel = "hard" | "expert";
 export const LASER_BANK_LEVELS: readonly LaserBankLevel[] = ["hard", "expert"];
@@ -87,4 +90,34 @@ export function drawLaserLevel(level: LaserBankLevel, seed: number | undefined, 
     }
   }
   return JSON.parse(JSON.stringify(chosen)) as LaserPuzzleData;
+}
+
+/** One entry of laserRev 5's bank as a puzzle's own fields: its fewest-mirror layout, and so its proved par. */
+export function readGlassBoard(entry: string, level: LaserGlassLevel): Pick<LaserPuzzleData, "source" | "dir" | "gems" | "directionalGems" | "bombs" | "blocks" | "mirrors" | "splitterPieces" | "par" | "solution"> {
+  const [from, gems, oneWay, bombs, walls, layout] = entry.split("|") as [string, string, string, string, string, string];
+  const nums = (s: string) => s.split(",").map(Number);
+  const solution = layout.split(",").map((p) => ({ cell: Number(p.split(":")[0]), kind: p.split(":")[1] as MirrorKind }));
+  const par = solution.filter((p) => !isSplitter(p.kind)).length;
+  const s = LASER_GLASS_LEVELS[level];
+  return {
+    source: Number(from.slice(0, -1)),
+    dir: from.slice(-1) as BeamDir,
+    gems: nums(gems),
+    directionalGems: oneWay.split(",").map((g) => ({ cell: Number(g.slice(0, -1)), from: g.slice(-1) as BeamDir })),
+    bombs: nums(bombs),
+    blocks: nums(walls),
+    mirrors: par + s.spare,
+    splitterPieces: s.glass ? 1 : 0,
+    par,
+    solution,
+  };
+}
+
+/** laserRev 5 (22 Dec 2026): every level from the glass splitter's proved bank by the deal's seed. */
+export function dealLaserGlass(puzzle: LaserPuzzleData, levelName: string | undefined, bankSeed: number | undefined): LaserPuzzleData {
+  const level: LaserGlassLevel = levelName === "easy" || levelName === "hard" || levelName === "expert" ? levelName : "normal";
+  const bank = LASER_GLASS_BANK[level];
+  const at = bankSeed === undefined ? randInt(0, bank.length - 1) : seededRng(saltSeed(bankSeed, `laser-glass:${level}`)).below(bank.length);
+  const { stats: _stats, ...rest } = puzzle;
+  return { ...rest, ...readGlassBoard(bank[at]!, level), ...(level === "normal" ? {} : { shots: LASER_GLASS_LEVELS[level].shots }), laserRev: LASER_REV_GLASS };
 }

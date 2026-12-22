@@ -65,6 +65,33 @@ export interface Topsy3dFrame {
   finish: { kind: "win" | "loss"; startMs: number; reduced: boolean } | null;
   /** Until when something on the board moves (the draw loop stops after it). */
   busyUntil: number;
+  /** gravityRev 10: the tray's quarter turns and the pivoting wall (0 as dealt, 1 turned), each with the change it is making. */
+  turns?: TopsyEase;
+  bar?: TopsyEase;
+  /** The pivoting wall waits for a ball to leave its path. */
+  barWaits?: boolean;
+}
+
+/** A figure easing from one value to another. */
+export interface TopsyEase {
+  from: number;
+  to: number;
+  startMs: number;
+  ms: number;
+}
+export const easeAt = (e: TopsyEase | undefined, now: number): number => (e ? e.from + (e.to - e.from) * smooth(e.ms > 0 ? (now - e.startMs) / e.ms : 1) : 0);
+export const easeTo = (e: TopsyEase | undefined, to: number, now: number, ms: number): TopsyEase => ({ from: easeAt(e, now), to, startMs: now, ms });
+
+/**
+ * A switch cup's ring in a 24 x 24 box (gravityRev 10), drawn outside the hole's own: dashed for the wall's switch, a solid
+ * arc for the tray's, each with an arrow head at the top pointing the way it turns.
+ */
+export function topsySwitchMark(kind: "bar" | "spin", dir: 1 | -1): { ring: string; dash: number[]; head: string } {
+  return {
+    ring: kind === "bar" ? "M12 1.2a10.8 10.8 0 1 0 0.001 0Z" : dir === 1 ? "M17.4 2.65A10.8 10.8 0 1 1 9.2 1.57" : "M6.6 2.65A10.8 10.8 0 1 0 14.8 1.57",
+    dash: kind === "bar" ? [3.4, 2.3] : [],
+    head: dir === 1 ? "M10.5 -2.4L17 1.4L10.5 5.2Z" : "M13.5 -2.4L7 1.4L13.5 5.2Z",
+  };
 }
 
 /** A fresh frame for a board (nothing moving). */

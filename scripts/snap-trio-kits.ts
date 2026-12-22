@@ -12,7 +12,8 @@ import {
   type SnapPuzzleData,
 } from "../src/lib/duel/snap";
 import {
-  TRIO_LOCK_MS,
+  trioLockMs,
+  trioShortRules,
   TRIO_TABLE,
   encodeTrioClaims,
   findTrios,
@@ -170,19 +171,19 @@ export function trioKitLog(puzzle: TrioPuzzleData, level: KitLevel, seed: number
       const next = trioClaim(state, slots, dims);
       claims.push({ slots, t });
       if (next) state = next;
-      else t += TRIO_LOCK_MS;
+      else t += trioLockMs(puzzle);
     }
     return encodeTrioClaims(claims);
   }
   const spec = TRIO_KIT[level];
-  const line = level === "perfect" && puzzle.level === "easy" ? trioBestLine(puzzle) : null;
+  const line = level === "perfect" && puzzle.level === "easy" && !trioShortRules(puzzle) ? trioBestLine(puzzle) : null;
   let step = 0;
   for (let guard = 0; guard < 400; guard++) {
     t += Math.max(700, Math.round(gauss(rng, spec.find, spec.sd)));
     if (t > limit) break;
     if (spec.wrong > 0 && rng.next() < spec.wrong) {
       claims.push({ slots: wrongSlots(rng, state, dims), t });
-      t += TRIO_LOCK_MS;
+      t += trioLockMs(puzzle);
       continue;
     }
     const slots = line ? line[step++] : (() => {

@@ -131,6 +131,7 @@ import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, O
 import { BT_BALLS, BT_V7_BALLS, btIsV7Play } from "@/lib/arcade/ballTrack";
 import { minigolfDemoPlays } from "./minigolfDemoRule";
 import { PATTERN_DEC14_STAMPS } from "./patternDec14";
+import { PATTERN_DEC22_STAMPS, prePatternDec22Pinned, usesPatternDec22 } from "./patternDec22";
 import { clashPlays3, CLASH_REV_DEPTH } from "@/lib/arcade/colourClash";
 
 /**
@@ -270,6 +271,12 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Pattern overhaul (15 Nov 2026): gravityRev 8 gives undone tilts back and limits each board to par + 8 (and
   // older demos may show stars), so only a demo recorded on gravityRev 8 plays; until then the intro shows its still.
   if (data.type === "gravity" && demo?.puzzle.type === "gravity" && (demo.puzzle.gravityRev ?? 0) < 8) return null;
+  // Trio, Blueprint, Untangle and Turntable on their 22 Dec 2026 stamps: a demo of the rules before doesn't play.
+  if (!prePatternDec22Pinned() && demo && (data.type === "trio" || data.type === "blueprint" || data.type === "untangle" || data.type === "rings") && demo.puzzle.type === data.type && !usesPatternDec22(demo.puzzle, data.type)) return null;
+  // pushRev 5 (22 Dec 2026): plates and shutters; an older demo has the gold crate's own mark.
+  if (!prePatternDec22Pinned() && data.type === "push" && demo?.puzzle.type === "push" && demo.puzzle.pushRev !== PATTERN_DEC22_STAMPS.push.rev) return null;
+  // gravityRev 10 (22 Dec 2026): switch cups and no tilt limits; an older demo has neither.
+  if (!prePatternDec22Pinned() && data.type === "gravity" && demo?.puzzle.type === "gravity" && demo.puzzle.gravityRev !== PATTERN_DEC22_STAMPS.gravity.rev) return null;
   // The Pattern overhaul (15 Nov 2026): Chroma Lines flowRev 3 cuts a crossed line and a tap on a dot no longer clears
   // it, so only a demo recorded on flowRev 3 plays; until then the intro shows its still.
   if (data.type === "flow" && demo?.puzzle.type === "flow" && (demo.puzzle.flowRev ?? 0) < 3) return null;
@@ -277,15 +284,23 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // demo recorded before it (the bundled flowRev 3 one included) stays stopped and the intro shows its still until one
   // is recorded on flowRev 4.
   if (data.type === "flow" && demo?.puzzle.type === "flow" && (demo.puzzle.flowRev ?? 0) < PATTERN_DEC14_STAMPS.flow!.to) return null;
+  // flowRev 5 (22 Dec 2026): a finished line is cut only after a hold, and costs points; older demos would teach the old rule.
+  if (!prePatternDec22Pinned() && data.type === "flow" && demo?.puzzle.type === "flow" && demo.puzzle.flowRev !== PATTERN_DEC22_STAMPS.flow.rev) return null;
   // The Pattern overhaul (15 Nov 2026): pipesRev 5 turns tiles both ways and shows leaks live, so a demo recorded
   // before it (clockwise taps, no spills) stays stopped until one is recorded on pipesRev 5; the intro shows its still.
   if (data.type === "pipes" && demo?.puzzle.type === "pipes" && (demo.puzzle.pipesRev ?? 0) < 5) return null;
+  // pipesRev 6 (22 Dec 2026): the water waits for the valve; an older demo has none.
+  if (!prePatternDec22Pinned() && data.type === "pipes" && demo?.puzzle.type === "pipes" && demo.puzzle.pipesRev !== PATTERN_DEC22_STAMPS.pipes.rev) return null;
   // The Pattern overhaul (15 Nov 2026): Skid's slideRev 5 gives undone slides back (and older demos may show ice gems),
   // so only a demo recorded on slideRev 5 plays; until then the intro shows its still.
   if (data.type === "iceslide" && demo?.puzzle.type === "iceslide" && (demo.puzzle.slideRev ?? 0) < 5) return null;
+  // slideRev 6 (22 Dec 2026): a fall mends the ice and thin ice is worth saving; an older demo would teach the old board.
+  if (!prePatternDec22Pinned() && data.type === "iceslide" && demo?.puzzle.type === "iceslide" && demo.puzzle.slideRev !== PATTERN_DEC22_STAMPS.iceslide.rev) return null;
   // The Pattern overhaul (15 Nov 2026): Tessellate's blockRev 4 (its presentation already refuses older coordinate demos,
   // wordInput.ts); the stamp too, as the other overhaul games, so only a demo recorded on blockRev 4 plays.
   if (data.type === "blockparty" && demo?.puzzle.type === "blockparty" && (demo.puzzle.blockRev ?? 0) < 4) return null;
+  // blockRev 5 (22 Dec 2026): studs and sockets; an older demo has none.
+  if (!prePatternDec22Pinned() && data.type === "blockparty" && demo?.puzzle.type === "blockparty" && demo.puzzle.blockRev !== PATTERN_DEC22_STAMPS.blockparty.rev) return null;
   // The Pattern overhaul (15 Nov 2026): Gridlock's unblockRev 4 gives an undone slide back (a demo recorded before it
   // counts the Undo as a move) and Lightbender's laserRev 4 undoes turns and moves too, so only a demo recorded on each
   // new stamp plays; until a live one is saved, the bundled demo plays (bundledDemos/).
@@ -294,7 +309,11 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // Expert), so a demo recorded before it (the bundled unblockRev 4 one included) stays stopped and the intro shows its
   // still until one is recorded on unblockRev 5.
   if (data.type === "unblock" && demo?.puzzle.type === "unblock" && (demo.puzzle.unblockRev ?? 0) < PATTERN_DEC14_STAMPS.unblock!.to) return null;
+  // unblockRev 6 (22 Dec 2026): every marked car home at once, so a demo of the gold car alone would teach the old rule.
+  if (!prePatternDec22Pinned() && data.type === "unblock" && demo?.puzzle.type === "unblock" && demo.puzzle.unblockRev !== PATTERN_DEC22_STAMPS.unblock.rev) return null;
   if (data.type === "laser" && demo?.puzzle.type === "laser" && (demo.puzzle.laserRev ?? 0) < 4) return null;
+  // laserRev 5 (22 Dec 2026): the glass splitter; an older demo would teach the forking one.
+  if (!prePatternDec22Pinned() && data.type === "laser" && demo?.puzzle.type === "laser" && demo.puzzle.laserRev !== PATTERN_DEC22_STAMPS.laser.rev) return null;
   if (data.type === "tiles" && demo?.puzzle.type === "tiles" && (demo.puzzle.tilesRev ?? 0) < 4) return null;
   // Operator's gaps (puzzle polish, 3 Nov 2026, gapsRev 1): number and mixed gaps on a new screen, so a signs-only demo
   // stays stopped (the intro shows its still) until one is recorded on gapsRev 1.

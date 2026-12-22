@@ -180,7 +180,7 @@ export const blockPatternIntro = (): string => (prePatternNov15Pinned() ? PATTER
  * Chroma Lines on flowRev 3: full speed by FLOW_REV3_FULL_BY_S on Normal and by each level's own time (flow.levels.ts),
  * so the help names them all.
  */
-function flowLevelTimes(): string {
+export function flowLevelTimes(): string {
   const parts = (["easy", "hard", "expert"] as const).flatMap((level) => {
     const s = gameLevelSettings<{ fullByS?: number }>("flow", level);
     return s?.fullByS ? [`${LEVEL_LABEL[level]} ${s.fullByS} s`] : [];
@@ -203,7 +203,7 @@ export function flowRev3Help(): string {
  * Lightbender on laserRev 4: full speed by LASER_REV4_FULL_BY_S on Normal and by each level's own time
  * (laser.levels.ts), so the help names them all.
  */
-function laserLevelTimes(): string {
+export function laserLevelTimes(): string {
   const parts = (["easy", "hard", "expert"] as const).flatMap((level) => {
     const s = gameLevelSettings<{ fullByS?: number }>("laser", level);
     return s?.fullByS ? [`${LEVEL_LABEL[level]} ${s.fullByS} s`] : [];

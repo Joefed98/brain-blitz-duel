@@ -137,16 +137,16 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Clear road | Free the gold car in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `unblock.par` |
-| Rush hour | Free the gold car within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `unblock.speed` |
+| Clear road | Clear the lot in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `unblock.par` |
+| Rush hour | Clear the lot within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `unblock.speed` |
 | Green wave | Score 200 on an Expert jam. | Expert | Perfect | `score` ≥ 200 | ● | `unblock.green-wave` |
 
 #### Tessellate (`blockparty`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| No second thoughts | Fill the board without dropping a piece where it won’t fit. | Classic | Clean | finish, `parts.efficiency` ≥ 10 |  | `blockparty.no-second-thoughts` |
-| Snap fit | Fill the board within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 40 s) |  | `blockparty.snap-fit` |
+| No second thoughts | Fill the board without a clashing drop. | Classic | Clean | finish, `parts.efficiency` ≥ 20 |  | `blockparty.no-second-thoughts` |
+| Snap fit | Fill the board within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `blockparty.snap-fit` |
 
 #### Skid (`iceslide`)
 
@@ -175,15 +175,15 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | One shot | Light all six gems with your first FIRE. | Classic | Clean | finish, `fires` = 1 |  | `laser.one-shot` |
-| Hall of mirrors | Light all six on the first shot with par mirrors. | Classic | Par | finish, `parts.efficiency` ≥ 10 |  | `laser.hall-of-mirrors` |
-| Speed of light | Light all six within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 30 s) | ● | `laser.speed-of-light` |
+| Hall of mirrors | Light all six on the first shot with par mirrors. | Classic | Par | finish, `parts.efficiency` ≥ 20, `fires` = 1 |  | `laser.hall-of-mirrors` |
+| Speed of light | Light all six within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) | ● | `laser.speed-of-light` |
 
 #### Chroma Lines (`flow`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | No redraws | Join every pair without redrawing a line. | Classic | Clean | finish, `redraws` = 0 |  | `flow.no-redraws` |
-| Paint stripper | Join every pair within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 30 s) |  | `flow.paint-stripper` |
+| Paint stripper | Join every pair within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `flow.paint-stripper` |
 | Spaghetti junction | Fill a Hard board. | Hard | Finish | finish |  | `flow.spaghetti-junction` |
 
 #### Pipeline (`pipes`)
@@ -191,16 +191,16 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | No leaks | Connect every pipe. | Classic | Finish | finish |  | `pipes.no-leaks` |
-| Plumber’s par | Connect every pipe in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 10 |  | `pipes.plumbers-par` |
-| Mains pressure | Connect a Hard network within 70 s. | Hard | Speed | finish, `parts.speed` ≥ 40 (by 70 s) |  | `pipes.mains-pressure` |
+| Plumber’s par | Connect every pipe in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `pipes.plumbers-par` |
+| Mains pressure | Fill a Hard network within 72 s. | Hard | Speed | finish, `parts.speed` ≥ 30 (by 72 s) |  | `pipes.mains-pressure` |
 
 #### Heave (`push`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Gold standard | Finish with the gold crate on the gold mark. | Classic | Target | finish, `goldHome` = 1 |  | `push.gold-standard` |
-| Heavy lifting | Gold crate home and par pushes. | Classic | Par | finish, `parts.efficiency` ≥ 25 |  | `push.heavy-lifting` |
-| Crate expectations | Place every crate within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 25 (by 45 s) |  | `push.crate-expectations` |
+| Gold standard | Score 200 in the warehouse. | Classic | Perfect | `score` ≥ 200 |  | `push.gold-standard` |
+| Heavy lifting | Finish in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `push.heavy-lifting` |
+| Crate expectations | Place every crate within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 45 s) |  | `push.crate-expectations` |
 
 #### Flash (`reaction`)
 

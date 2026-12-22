@@ -33,6 +33,10 @@ import {
   type PipesTurn,
 } from "@/lib/duel/depth4/pipesTaps";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
+import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
+import { decodePipesLog, encodePipesLog, PIPES_EVENT_CAP, quarterTurns, runPipes, sealedPipes, type PipesEvent } from "@/lib/duel/pipesValve";
+import { serverNow } from "@/lib/duel/clock";
+import { CostLabel } from "@/components/puzzles/CostLabel";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { playCorrect } from "@/lib/sound";
@@ -94,6 +98,8 @@ const PipeTileView = memo(function PipeTileView({
   surgeStep = 0,
   endArms = 0,
   endDelay = 0,
+  halves = false,
+  mark,
   defs,
 }: {
   /** The board's PipeDefs id. */
@@ -119,6 +125,10 @@ const PipeTileView = memo(function PipeTileView({
   endArms?: number;
   /** When this pipe's ends light in the loss (ms after it starts). */
   endDelay?: number;
+  /** pipesRev 6: a tap on the left half turns it back, on the right half on. */
+  halves?: boolean;
+  /** pipesRev 6: a dry pipe joined to the source, or one the water reaches next. */
+  mark?: "joined" | "next" | undefined;
 }) {
   const mask = tileOpenings(tile);
   const [turn, setTurn] = useState<{ key: number; dir: TurnDir }>({ key: 0, dir: 1 });
@@ -175,7 +185,13 @@ const PipeTileView = memo(function PipeTileView({
       {...gestures}
       onClick={
         onTurnCell &&
-        (() => {
+        ((e: ReactMouseEvent<HTMLButtonElement>) => {
+          if (halves) {
+            const box = e.currentTarget.getBoundingClientRect();
+            // A key press has no place on the tile: it turns clockwise.
+            turnTile(e.detail > 0 && e.clientX < box.left + box.width / 2 ? -1 : 1);
+            return;
+          }
           // A long press or swipe already turned the tile anticlockwise: its click is not a tap.
           if (press.current?.done) {
             press.current = null;
@@ -187,6 +203,7 @@ const PipeTileView = memo(function PipeTileView({
       }
       className="pipe-tile relative rounded-[6px]"
       data-lit={lit ? "true" : undefined}
+      data-pipe-mark={mark}
       data-wrong={wrong ? "true" : undefined}
       data-untouched={untouched ? "true" : undefined}
       data-two-way={twoWay && onTurnCell ? "true" : undefined}
@@ -272,6 +289,7 @@ export const PipesBoard = memo(function PipesBoard({
   solvedFlow = false,
   animateWater = false,
   finish = null,
+  valve,
 }: {
   tiles: PipeTile[];
   source: number;
@@ -296,6 +314,8 @@ export const PipesBoard = memo(function PipesBoard({
    * lit, dripping and pooling.
    */
   finish?: "win" | "loss" | null;
+  /** pipesRev 6: the pipes joined to the source, wet or dry (their open ends are capped), and those filling next. */
+  valve?: { joined: ReadonlySet<number>; next: ReadonlySet<number> } | undefined;
 }) {
   const depths = useMemo(() => pipelineDepths(tiles, source, cols), [tiles, source, cols]);
   const inflows = useMemo(() => pipeInflows(tiles, depths, cols), [tiles, depths, cols]);
@@ -318,7 +338,7 @@ export const PipesBoard = memo(function PipesBoard({
     for (const step of planWaterIn(joined)) runWater(layer(step.cell), layer(step.cell)?.firstElementChild ?? null, step, true);
     for (const step of planDrain(cut)) runWater(layer(step.cell), layer(step.cell)?.firstElementChild ?? null, step, false);
   }, [animateWater, connected, depths, inflows]);
-  const leakArms = useMemo(() => (showLeaks ? networkLeakArms(tiles, connected, cols) : null), [showLeaks, tiles, connected, cols]);
+  const leakArms = useMemo(() => (showLeaks ? networkLeakArms(tiles, valve?.joined ?? connected, cols) : null), [showLeaks, tiles, connected, cols, valve]);
   // The loss finish marks every open end of the network, shown live or not (Expert hides them while playing).
   const endArms = useMemo(() => (finish === "loss" ? networkLeakArms(tiles, connected, cols) : null), [finish, tiles, connected, cols]);
   const maxDepth = Math.max(0, ...depths.values());
@@ -356,7 +376,9 @@ export const PipesBoard = memo(function PipesBoard({
           key={cell}
           defs={defsId}
           cell={cell}
-          label={`Pipe tile ${cell + 1}`}
+          label={valve && cell === source ? "The source: opens the valve" : `Pipe tile ${cell + 1}`}
+          halves={Boolean(valve)}
+          mark={!valve || connected.has(cell) ? undefined : valve.next.has(cell) ? "next" : valve.joined.has(cell) ? "joined" : undefined}
           tile={tile}
           lit={connected.has(cell)}
           source={cell === source}
@@ -419,7 +441,9 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Tap a tile to turn it clockwise; hold or swipe it to turn it back. Join every pipe to the source with no leaks.
+        {prePatternDec22Pinned()
+          ? "Tap a tile to turn it clockwise; hold or swipe it to turn it back. Join every pipe to the source with no leaks."
+          : "Tap a pipe’s right half to turn it on, its left half to turn it back. Tap the source to let the water in."}
       </p>
       <div style={{ width: 132 }}>
         <PipesBoard tiles={INTRO_TILES} source={0} cols={3} connected={connected} showLeaks />
@@ -724,7 +748,14 @@ export function pipesRevealView(
   let mine: PipeTile[];
   let turns: number | null = null;
   let turned: Set<number>;
-  if (logged) {
+  const valve = usesPatternDec22(puzzle, "pipes");
+  if (valve) {
+    // pipesRev 6: the log run again to the end of the round, as the server ran it.
+    const run = runPipes(puzzle, decodePipesLog(myAnswer ?? "", puzzle.tiles.length), PIPES_TIME_MS);
+    mine = run.sides.map((sides) => ({ sides }));
+    turns = typeof myExtra?.["turns"] === "number" ? (myExtra["turns"] as number) : run.turns;
+    turned = new Set(mine.flatMap((tile, cell) => (tileOpenings(tile) !== tileOpenings(puzzle.tiles[cell]!) ? [cell] : [])));
+  } else if (logged) {
     const log = decodePipesTurns(myAnswer ?? "", puzzle.tiles.length, twoWay);
     const stored = typeof myExtra?.["turns"] === "number" ? (myExtra["turns"] as number) : null;
     turns = stored ?? log.length;
@@ -737,6 +768,8 @@ export function pipesRevealView(
   }
   const dims = pipesDims(puzzle);
   const state = pipesState(mine, puzzle.source, dims.cols);
+  // pipesRev 6: finished means filled, not only joined.
+  if (valve) state.solved = runPipes(puzzle, decodePipesLog(myAnswer ?? "", puzzle.tiles.length), PIPES_TIME_MS).filledAt !== null;
   const wrong = new Set<number>();
   const untouched = new Set<number>();
   if (!state.solved && puzzle.solution?.length === puzzle.tiles.length) {
@@ -821,7 +854,9 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
     ? `You: every pipe joined${timeLeft === null ? "" : `, ${timeLeft} s left`}`
     : myAnswer === null || myAnswer === ""
       ? "You: no turns"
-      : `You: ${connected} of ${pipesDims(puzzle).cells} joined to the source`;
+      : view.connected.size === pipesDims(puzzle).cells
+        ? "You: every pipe joined, but the water didn’t fill them in time"
+        : `You: ${connected} of ${pipesDims(puzzle).cells} joined to the source`;
 
   return (
     <div ref={winRef} className="pipes-reveal flex w-full min-h-0 flex-col items-center gap-2" data-pipes-reveal="">
@@ -874,6 +909,189 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   );
 }
 
+/** What the water is doing, in a line under the board (pipesRev 6). */
+function waterLine(run: ReturnType<typeof runPipes>, at: number): string {
+  if (run.filledAt !== null) return "Every pipe filled";
+  const left = run.nextAt === null ? "" : `${(Math.max(0, run.nextAt - at) / 1000).toFixed(1)} s`;
+  if (run.water === "drain") return `${run.spilled.length ? "Spill! Draining" : "Draining"}: ${left}`;
+  return run.water === "on" ? `Water on: next pipes in ${left}` : "Water off: tap the source to let it in";
+}
+
+/**
+ * Pipeline on pipesRev 6 (22 Dec 2026, docs/gameplay/games/pipes.md): the player lets the water in. The board is the log
+ * run to this moment (pipesValve.ts), the same way the server runs it, so what shows is what is graded.
+ */
+function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundNow = serverNow, stateKey = "pipes" }: PuzzleStageProps & { puzzle: PipesPuzzleData }) {
+  const [events, setEvents] = useStageState<PipesEvent[]>(stateKey, "pipeEvents", () => []);
+  const [undoable, setUndoable] = useStageState<number[]>(stateKey, "pipeUndo", () => []);
+  const eventsRef = useRef(events);
+  eventsRef.current = events;
+  // Never past the clock, never back: a frozen or locked round keeps the moment it stopped at.
+  const [, redraw] = useState(0);
+  const moment = useRef(0);
+  const clock = () => {
+    if (!locked) moment.current = Math.min(PIPES_TIME_MS, Math.max(moment.current, Math.round(roundNow() - phaseStartedAt)));
+    return moment.current;
+  };
+  const at = Math.max(clock(), events.at(-1)?.t ?? 0);
+  const run = runPipes(puzzle, events, at);
+  const { cols, rows, cells } = pipesDims(puzzle);
+  const filled = run.filledAt !== null;
+
+  // Draw again the moment the water moves (the round's own ticks move the countdown).
+  useEffect(() => {
+    if (locked || run.nextAt === null) return;
+    const timer = setTimeout(() => redraw((n) => n + 1), Math.max(0, run.nextAt - at) + 4);
+    return () => clearTimeout(timer);
+  });
+
+  // The memoised board keeps its props until something on it changes.
+  const sidesKey = run.sides.map((m) => m.toString(16)).join(""), wetKey = [...run.wet.keys()].join(), nextKey = run.front.join();
+  const tiles = useMemo<PipeTile[]>(() => run.sides.map((sides) => ({ sides })), [sidesKey]);
+  const wet = useMemo(() => new Set(run.wet.keys()), [wetKey]);
+  const valve = useMemo(() => ({ joined: sealedPipes(run.sides, puzzle.source, cols, rows).joined, next: new Set(run.front) }), [sidesKey, nextKey, puzzle.source, cols, rows]);
+
+  const solveFx = useSolveMoment(filled, "pipes.solve");
+  const inFrame = useFrameProgress(run.wet.size, cells, "filled");
+  const par = puzzle.par ?? 0;
+  const { counter, figureShown } = usePatternCounter({ value: run.turns, label: "Turns", of: par, unit: "par", ...(run.turns > par ? { tone: "warn" as const } : {}) });
+
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const began = useRef<{ kind: "win" | "loss"; at: number } | null>(null);
+  const startFinish = useCallback((kind: "win" | "loss") => {
+    if (began.current) return;
+    began.current = { kind, at: Date.now() };
+    setFinish(kind);
+    soundCue(kind === "win" ? "pipes.valve" : "pipes.leak");
+  }, []);
+  useEffect(() => {
+    if (solveFx) startFinish("win");
+  }, [solveFx, startFinish]);
+  useBoardFinish({
+    win: ({ reduced }) => {
+      const ms = reduced ? PIPES_FINISH_REDUCED_MS : PIPES_WIN_MS;
+      if (began.current) return began.current.kind === "win" ? Math.max(0, began.current.at + ms - Date.now()) : 0;
+      startFinish("win");
+      return ms;
+    },
+    loss: ({ reduced }) => {
+      if (began.current) return 0;
+      startFinish("loss");
+      return reduced ? PIPES_FINISH_REDUCED_MS : PIPES_LOSS_MS;
+    },
+  });
+
+  // The water's sounds: each layer it takes in, and a spill.
+  const heard = useRef({ wet: run.wet.size, spills: run.spills });
+  useEffect(() => {
+    const before = heard.current;
+    heard.current = { wet: run.wet.size, spills: run.spills };
+    if (run.spills > before.spills) soundCue("pipes.drain");
+    else if (run.wet.size > before.wet && !filled) soundCueAt("pipes.flow", pipeFlowRate(run.wet.size - before.wet));
+  }, [run.wet.size, run.spills, filled]);
+
+  const answer = useMemo(() => encodePipesLog(run.sides, events), [sidesKey, events]);
+  useEffect(() => {
+    if (events.length) onDraftAnswer?.(answer);
+  }, [answer, events.length, onDraftAnswer]);
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (locked || submitted.current || !filled) return;
+    submitted.current = true;
+    playCorrect();
+    onSubmit(answer);
+  }, [filled, locked, onSubmit, answer]);
+
+  const now = useRef<{ act: (cell: number, dir: TurnDir) => void }>({ act: () => {} });
+  const busy = locked || filled || submitted.current;
+  /** Logs one action at this moment; the water moves first, so a pipe that has just gone wet stays as it is. */
+  const log = (e: { k: "open" | "reset" } | { k: "turn"; cell: number; dir: 1 | -1 }): boolean => {
+    if (busy || eventsRef.current.length >= PIPES_EVENT_CAP) return false;
+    const t = Math.max(clock(), eventsRef.current.at(-1)?.t ?? 0);
+    const before = runPipes(puzzle, eventsRef.current, t);
+    if (before.filledAt !== null || (e.k === "turn" && before.wet.has(e.cell)) || (e.k === "open" && before.water !== "off")) return false;
+    eventsRef.current = [...eventsRef.current, { t, ...e } as PipesEvent];
+    setEvents(eventsRef.current);
+    return true;
+  };
+  now.current.act = (cell, dir) => {
+    setResetArmed(false);
+    if (cell === puzzle.source) {
+      if (log({ k: "open" })) soundCue("pipes.valve");
+      return;
+    }
+    if (!log({ k: "turn", cell, dir })) return;
+    soundCue("pipes.rotate");
+    setUndoable((list) => [...list, dir === 1 ? cell : -cell - 1]);
+  };
+  const act = useCallback((cell: number, dir: TurnDir) => now.current.act(cell, dir), []);
+
+  const [resetArmed, setResetArmed] = useState(false);
+  useEffect(() => {
+    if (!resetArmed) return;
+    const timer = setTimeout(() => setResetArmed(false), PIPES_RESET_ARM_MS);
+    return () => clearTimeout(timer);
+  }, [resetArmed]);
+  // Undo takes back the newest turn of a pipe that is still dry.
+  const undoAt = undoable.map((v) => !run.wet.has(turnOfLogged(v).cell)).lastIndexOf(true);
+  const undo = () => {
+    if (undoAt < 0) return;
+    const { cell, turn } = turnOfLogged(undoable[undoAt]!);
+    if (!log({ k: "turn", cell, dir: turn === 1 ? -1 : 1 })) return;
+    soundCue("pipes.undo");
+    setResetArmed(false);
+    setUndoable((list) => list.filter((_, i) => i !== undoAt));
+  };
+  const back = run.sides.reduce((sum, m, i) => sum + quarterTurns(m, tileOpenings(puzzle.tiles[i]!)), 0);
+  const reset = () => {
+    if (!resetArmed) return setResetArmed(true);
+    setResetArmed(false);
+    if (!log({ k: "reset" })) return;
+    soundCue("pipes.reset");
+    setUndoable([]);
+  };
+
+  return (
+    <div data-stage-column="3" data-polish="pipes" className="flex min-h-0 flex-1 flex-col gap-3">
+      {counter}
+      {inFrame ? null : (
+        <p className="text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          filled <span className="text-primary">{run.wet.size}</span> / {cells}
+        </p>
+      )}
+      <div data-game-arena="board" className="puzzle-square-space pipes-arena flex min-h-0 flex-1 flex-col items-center justify-center">
+        <div
+          className="pipes-play-board aspect-square"
+          data-solve-fx={solveFx ? "true" : undefined}
+          data-pipes-tall={rows !== cols ? "true" : undefined}
+          data-pipes-small={cols <= 5 ? "true" : undefined}
+          style={rows !== cols ? ({ "--pipes-ar": `${cols / rows}` } as CSSProperties) : undefined}
+        >
+          <PipesBoard tiles={tiles} source={puzzle.source} cols={cols} connected={wet} showLeaks valve={valve} gap={4} finish={finish} animateWater onTurn={locked ? undefined : act} />
+        </div>
+      </div>
+      <p className="shrink-0 text-center text-[13px] font-semibold leading-none tabular-nums" data-pipes-water={run.water} role="status" aria-live="off">
+        {waterLine(run, at)}
+      </p>
+      <div data-game-controls="actions" className="pipes-actions" data-with-pills={figureShown ? undefined : "true"}>
+        <Button variant="secondary" size={44} block disabled={busy || undoAt < 0} onClick={undo} data-pipes-undo="">
+          <CostLabel word="Undo" cost="+1 turn" />
+        </Button>
+        {figureShown ? null : <FramePills inArena testId="pipes" items={parPills("Turns", run.turns, par, "turns")} />}
+        <Button variant="secondary" size={44} block disabled={busy || (!back && run.water !== "on")} onClick={reset} data-pipes-reset="" data-armed={resetArmed ? "true" : undefined}>
+          <CostLabel word={resetArmed ? "Reset?" : "Reset"} cost={`${run.water === "off" ? "" : "drains, "}+${back} turns`} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** pipesRev 6's stage; every board dealt before it keeps its own. */
+function RevStage(props: PuzzleStageProps) {
+  const { puzzle } = props;
+  return puzzle.type === "pipes" && usesPatternDec22(puzzle, "pipes") ? <ValveStage {...props} puzzle={puzzle} /> : <Stage {...props} />;
+}
+
 /** The solved side-sets stay server-side; the server re-checks the flow itself. */
 export const pipesPuzzle: PuzzleDefinition = {
   key: "pipes",
@@ -885,7 +1103,7 @@ export const pipesPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "The connected network",
   IntroExample,
-  Stage,
+  Stage: RevStage,
   Reveal,
   achieved,
 };

@@ -42,6 +42,8 @@ import { resolve } from "node:path";
 
 import type { Browser, Page } from "playwright";
 
+import { usesPatternDec22 } from "../src/lib/duel/patternDec22";
+import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../src/lib/duel/pipesValve";
 import { decodeSides, rotateMask, tileOpenings } from "../src/lib/duel/logic";
 import { encodePipesTapAnswer, pipesAfterTaps } from "../src/lib/duel/depth4/pipesTaps";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
@@ -143,6 +145,18 @@ function pipesTapAnswer(p: Extract<PuzzleData, { type: "pipes" }>, sidesAnswer: 
   return encodePipesTapAnswer(pipesAfterTaps(p.tiles, taps), taps);
 }
 
+/** Pipeline on pipesRev 6: every turn of the solution, one each 100 ms, then the valve. */
+function pipesValveAnswer(p: Extract<PuzzleData, { type: "pipes" }>): string {
+  const log: PipesEvent[] = [];
+  let t = 0;
+  p.tiles.forEach((tile, cell) => {
+    const from = tileOpenings(tile), q = quarterTurns(from, p.solution![cell]!), dir = rotateMask(from, q) === p.solution![cell] ? 1 : -1;
+    for (let k = 0; k < q; k++) log.push({ t: (t += 100), k: "turn", cell, dir });
+  });
+  log.push({ t: t + 100, k: "open" });
+  return encodePipesLog(runPipes(p, log, Infinity).sides, log);
+}
+
 /** Topsy-Turvy (gravityRev 3+): each board's shortest tilt route, boards one after another (as standard-pattern-check). */
 function topsyAnswer(p: Extract<PuzzleData, { type: "gravity" }>): string {
   const tokens: string[] = [];
@@ -164,6 +178,9 @@ function fullAnswer(type: PuzzleType, p: PuzzleData): string | null {
   if (word) return word;
   // The D5 remodels: the kits play the legacy boards, so today's Gradient and Topsy-Turvy answers are built here.
   if (p.type === "tiles" && p.frame) return encodeGradient(gradientRoute(p.frame).map((n) => ({ a: Math.floor(n / 100), b: n % 100 })));
+  // The Pattern games' 22 Dec 2026 stamps: switch cups play par's stored routes; the released water plays its timed log.
+  if (p.type === "gravity" && usesPatternDec22(p, "gravity")) return (p.boardSolutions ?? []).join("");
+  if (p.type === "pipes" && usesPatternDec22(p, "pipes")) return pipesValveAnswer(p);
   if (p.type === "gravity" && p.boards) return topsyAnswer(p);
   const kit = KITS[type];
   if (!kit) return null;
@@ -299,7 +316,7 @@ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise
   let answer: string | null = null;
   // A page clock jump cannot advance a trusted server receipt. Keep the normal
   // round duration and the original 30 s reveal wait for these live deals.
-  const realRound = ["maze", "target", "wordsearch"].includes(game);
+  const realRound = ["maze", "target", "wordsearch", "pipes"].includes(game);
   const run = await openRound(browser, game, !ui && !realRound, ui ? null : () => answer);
   const full = run.deal;
   if (!ui) {

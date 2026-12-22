@@ -22,6 +22,9 @@ import {
   scoreSymbolScanStages,
   splitStages,
 } from "./stagedRounds";
+import { joinState, poseFits } from "./blockJoins";
+import { usesPatternDec22 } from "./patternDec22";
+import { decodePipesLog, PIPES_CLOCK_SLACK_MS, runPipes, sealedPipes } from "./pipesValve";
 import { blockGeometry, decodePlacements, encodePlacements, verifyPlacements } from "./blockParty";
 import { isDepth4 } from "./depth4/stamps";
 import { decodePipesTurns, pipesAfterTurns } from "./depth4/pipesTaps";
@@ -140,7 +143,7 @@ import { acceptedRects, decodeShikaku, scoreShikaku, shikakuCovered, shikakuHeig
 import { decodeBulbs, lightUpStatus, scoreLightUp } from "./lightUp";
 import { decodeBallTrackRun, replayBallTrackRun } from "./ballTrack";
 import { btlDealOf, replayBtl } from "./ballTrackLogic";
-import { gearDealOf, gearTrain, replayGear } from "./ringsGear";
+import { gearDealOf, gearPar, gearTrain, gearTurnsRules, replayGear } from "./ringsGear";
 import { scoreTrail, trComplete, trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid } from "./numberPyramid";
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
@@ -739,8 +742,12 @@ function gradeUnderRev(
       // Only placements that are legal together count towards the coverage.
       // blockRev 1 (depth batch 4): the 7×7 board and its twelve pieces.
       const geo = blockGeometry(puzzle);
-      const verdict = verifyPlacements(puzzle.blockers, decodePlacements(answer), geo);
-      isCorrect = verdict.solved;
+      const joins = usesPatternDec22(puzzle, "blockparty") ? (puzzle.connectors ?? []) : null;
+      const sent = decodePlacements(answer);
+      // blockRev 5 (22 Dec 2026): each piece in the pose it claims, and every stud in its socket.
+      const verdict = verifyPlacements(puzzle.blockers, joins ? sent.filter((p) => poseFits(p, geo)) : sent, geo);
+      const state = joins ? joinState(joins, verdict.legal, puzzle.blockers, geo) : null;
+      isCorrect = verdict.solved && (!state || (state.clashing.size === 0 && state.matched === joins!.length / 2));
       // Rev 1: an unfinished board earns only pieces placed where the stored solution has a piece of that shape.
       const credited = scoreRev1() && puzzle.solution?.length
         ? blockPartyCounts(puzzle.solution, verdict.legal).inSpot
@@ -748,7 +755,7 @@ function gradeUnderRev(
       // Rev 1: legal pieces off the solution count against, so dropping pieces at random earns about 0.
       score = scoreBlockParty(verdict.solved, ms, scoreRev1() ? 2 * credited - verdict.legal.length : credited, timeLimitMs);
       extraDetail = {
-        solved: verdict.solved,
+        solved: isCorrect,
         covered: verdict.covered,
         placements: encodePlacements(verdict.legal),
         // The bigger board's unfinished progress: its own pieces in the solution's spots (11 of 12 = one short).
@@ -785,6 +792,18 @@ function gradeUnderRev(
       break;
     }
     case "pipes": {
+      if (usesPatternDec22(puzzle, "pipes")) {
+        // pipesRev 6 (22 Dec 2026): the log is run again, water and all, no further than the time that has really passed.
+        const until = Math.min(timeLimitMs, timeLimitMs - ms + PIPES_CLOCK_SLACK_MS);
+        const run = runPipes(puzzle, decodePipesLog(answer, puzzle.tiles.length), until);
+        const { cols, rows } = pipesDims(puzzle);
+        const { joined, sealed } = sealedPipes(run.sides, puzzle.source, cols, rows);
+        isCorrect = run.filledAt !== null;
+        correctCount = sealed;
+        score = scorePipes(isCorrect, joined.size, ms, timeLimitMs, 0);
+        extraDetail = { solved: isCorrect, connected: joined.size, sealed, wet: run.wet.size, spills: run.spills, turns: run.turns, par: puzzle.par ?? 0, openedAt: run.openedAt };
+        break;
+      }
       // Connectivity and leaks are worked out here, so any valid layout counts.
       // pipesRev 1 (depth batch 4): the board comes from the tap log alone; the taps up to the solve are counted.
       // pipesRev 5 (the Pattern overhaul, patternNov15.ts): "-cell" in the log is an anticlockwise turn.
@@ -1300,6 +1319,7 @@ function gradeUnderRev(
           dealOnMarks: r.dealOnMarks,
           rings,
           landedAt: r.landedAt,
+          ...(gearTurnsRules(puzzle) ? { turnsLeft: gearPar(gearTrain(gear.level), r.pos) } : {}),
         };
         break;
       }

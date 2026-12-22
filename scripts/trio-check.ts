@@ -48,6 +48,10 @@ import {
   trioUnfinishedCredit,
 } from "../src/lib/duel/standard/trioRules";
 import { KIT_LEVELS, trioBestLine, trioKitLog } from "./snap-trio-kits";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are trioRev 1's own rules; trioRev 2 (22 Dec 2026) has trio-short-check.ts.
+pinPrePatternDec22(true);
 
 const failures: string[] = [];
 let assertions = 0;

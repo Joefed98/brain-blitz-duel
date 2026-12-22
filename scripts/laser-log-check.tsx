@@ -27,6 +27,10 @@
  *   bun scripts/laser-log-check.tsx
  */
 import { Window } from "happy-dom";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before laserRev 5 (22 Dec 2026), which has lightbender-glass-check.ts.
+pinPrePatternDec22(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 700 });
 const g = globalThis as Record<string, unknown>;

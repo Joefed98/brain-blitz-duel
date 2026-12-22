@@ -48,6 +48,10 @@ import { KITS } from "./puzzle-fairness/kits";
 import { SKILLS, makeRng } from "./puzzle-fairness/kit";
 import { blockLevelCandidate } from "./blockparty-levels-bank";
 import type { BlockPartyPuzzleData, PuzzleData } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// blockRev 5 (22 Dec 2026) deals studs and sockets; this check pins the stamps before it (tessellate-joins-check proves the new one).
+pinPrePatternDec22(true);
 
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const failures: string[] = [];

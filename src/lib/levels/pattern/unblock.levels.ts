@@ -73,3 +73,30 @@ export const UNBLOCK_TALL_LEVELS: Record<"hard" | "expert", UnblockTallSettings>
   hard: { ...LEVELS_UNBLOCK.levels.hard!.settings, rows: 8, exit: 3, cars: [14, 16] },
   expert: { ...LEVELS_UNBLOCK.levels.expert!.settings, rows: 9, exit: 4, minMoves: [32, 38], cars: [14, 16] },
 };
+
+/**
+ * unblockRev 6 (22 Dec 2026, docs/gameplay/games/unblock.md): every marked vehicle at its gate at the same time, on Normal
+ * and above (Easy keeps its own lot, the gold car alone). TRIAL numbers, for Joe's tuning; the clock and the full-speed
+ * time stay the level's own. Built by scripts/unblock-joint-bank.ts into src/lib/duel/unblockJointBank.server.ts.
+ */
+export type UnblockJointLevel = "normal" | "hard" | "expert";
+export interface UnblockJointSettings {
+  cols: number;
+  rows: number;
+  /** The gold car's row. */
+  exit: number;
+  /** The fewest slides to the joint finish, lowest and highest. */
+  minMoves: readonly [number, number];
+  /** At least this many extra slides when the gold car is got out first. */
+  poorPlan: number;
+  /** Most layouts a lot may reach (the server measures an unfinished lot over all of them). */
+  states: number;
+  /** The markings the builder tries on a lot, and the boards it keeps. */
+  tries: number;
+  bank: number;
+}
+export const UNBLOCK_JOINT_LEVELS: Readonly<Record<UnblockJointLevel, UnblockJointSettings>> = {
+  normal: { cols: 7, rows: 7, exit: 2, minMoves: [10, 15], poorPlan: 2, states: 100_000, tries: 24, bank: 240 },
+  hard: { cols: 7, rows: 8, exit: 3, minMoves: [16, 21], poorPlan: 2, states: 90_000, tries: 24, bank: 160 },
+  expert: { cols: 7, rows: 9, exit: 4, minMoves: [20, 27], poorPlan: 2, states: 90_000, tries: 24, bank: 50 },
+};

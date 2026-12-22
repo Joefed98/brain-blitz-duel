@@ -38,6 +38,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { Window } from "happy-dom";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// gravityRev 10 (22 Dec 2026) deals switch cups and no tilt limits; this check pins the stamps before it (topsy-switch-check proves the new one).
+pinPrePatternDec22(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 700 });
 const g = globalThis as Record<string, unknown>;

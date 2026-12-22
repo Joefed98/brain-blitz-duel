@@ -26,6 +26,10 @@ import { SOUND_MANIFEST } from "../src/lib/fx/manifest";
 import { BOARD_FINISH_REDUCED_MS } from "../src/lib/frame/puzzleFrame";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { roomPuzzle } from "./puzzle-fairness/run";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// blockRev 5 (22 Dec 2026) deals studs and sockets; this check pins the stamps before it (tessellate-joins-check proves the new one).
+pinPrePatternDec22(true);
 
 type Block = Extract<PuzzleData, { type: "blockparty" }>;
 const failures: string[] = [];

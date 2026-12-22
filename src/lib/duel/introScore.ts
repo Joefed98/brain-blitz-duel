@@ -39,6 +39,8 @@ import { partialCreditDealt } from "./partialCredit";
 import { standardNumberIntro } from "./standard/numberText";
 import { SPRINT_INTRO } from "./standard/sprintRules";
 import { ballTrackLogicIntro } from "./standard/ballTrackText";
+import { PATTERN_DEC22_INTRO } from "./standard/patternDec22Text";
+import { prePatternDec22Pinned } from "./patternDec22";
 import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
 import { fillMax, liveRecord } from "./roundMax";
@@ -123,26 +125,26 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     stroop: STANDARD_ATTENTION_INTRO.stroop,
 
     // Logic and pattern
-    unblock: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.unblock : PATTERN_STD_INTRO.unblock,
+    unblock: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.unblock : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.unblock : PATTERN_STD_INTRO.unblock,
     lightsout: logicStandardIntro("lightsout"),
     // Pipeline pipesRev 5 (the Pattern overhaul, patternNov15.ts): turns both ways, par in turns.
-    pipes: preNov7Pinned() || prePatternNov15Pinned() ? PATTERN_STD_INTRO.pipes : PIPES_TWO_WAY_INTRO,
+    pipes: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.pipes : preNov7Pinned() || prePatternNov15Pinned() ? PATTERN_STD_INTRO.pipes : PIPES_TWO_WAY_INTRO,
     sudoku: logicStandardIntro("sudoku"),
     flow: PATTERN_STD_INTRO.flow,
-    iceslide: parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.iceslide : PATTERN_STD_INTRO.iceslide,
+    iceslide: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.iceslide : parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.iceslide : PATTERN_STD_INTRO.iceslide,
     // Heave pushRev 4 (the Pattern redesign, patternDec14.ts): Undo costs a move, so par counts moves.
-    push: prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
-    laser: PATTERN_STD_INTRO.laser,
+    push: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.push : prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
+    laser: prePatternDec22Pinned() ? PATTERN_STD_INTRO.laser : PATTERN_DEC22_INTRO.laser,
     tower: logicStandardIntro("tower"),
     tubes: logicStandardIntro("tubes"),
     safe: logicStandardIntro("safe"),
     bomb: attentionPlayDealt() ? BOMB_PLAY_INTRO : logicStandardIntro("bomb"),
-    gravity: parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,
+    gravity: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.gravity : parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,
     nonogram: logicStandardIntro("nonogram"),
     flood: logicStandardIntro("flood"),
     tiles: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.tiles : PATTERN_STD_INTRO.tiles,
     rings: !dealPinned("ringsPreGears") ? ringsGearIntro() : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
-    blockparty: blockPatternIntro(),
+    blockparty: prePatternDec22Pinned() ? blockPatternIntro() : PATTERN_DEC22_INTRO.blockparty,
     shikaku: logicStandardIntro("shikaku"),
     fences: gridStandardIntro("fences"),
     fillomino: gridStandardIntro("fillomino"),

@@ -314,6 +314,10 @@ export const SHARDS: Record<string, string[]> = {
     "skins-check.ts",
     "pattern-overhaul-unblock-levels-check.ts",
     "pattern-overhaul-gravity-levels-check.ts",
+    // The Pattern games' agreed gameplay (22 Dec 2026): the three slow new checks (60-110 s each).
+    "gridlock-joint-check.ts",
+    "topsy-switch-check.ts",
+    "push-plate-check.ts",
     "wavefront-deal-check.ts",
     "pattern-overhaul-laser-levels-check.ts",
     "word-nov7-check.ts",

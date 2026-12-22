@@ -9,6 +9,7 @@ import {
   BlockGapsFx,
   BlockPiecesArt,
   BlockSweepFx,
+  JoinArt,
   BlockColsContext,
   BlockLitContext,
   PieceArt,
@@ -41,12 +42,14 @@ import {
   type BlockPartyPuzzleData,
   type BlockPlacement,
 } from "@/lib/duel/types";
+import { boardConnectors, joinState, poseOf, posedConnectors, type JoinState } from "@/lib/duel/blockJoins";
+import { usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { Button } from "@/design/components/Button";
 import { useGameKeys } from "@/lib/desktop";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish, type FrameFigure } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 
 /** One distinct fill per piece, shared by the tray and board. */
@@ -83,6 +86,7 @@ function PieceGlyph({
   cell,
   onCellPointerDown,
   turn,
+  joins,
 }: {
   offsets: Offsets;
   /** The piece's index (its colour). */
@@ -92,6 +96,8 @@ function PieceGlyph({
     ((event: React.PointerEvent<HTMLDivElement>, row: number, col: number) => void) | undefined;
   /** The tap that just changed this piece's pose, for a short turn animation. */
   turn?: "turn" | "flip" | undefined;
+  /** blockRev 5: its studs and sockets in this pose. */
+  joins?: ReturnType<typeof posedConnectors> | undefined;
 }) {
   const { rows, cols } = offsetsSize(offsets);
   return (
@@ -121,6 +127,7 @@ function PieceGlyph({
       >
         <PieceArt cells={offsets} piece={piece} tray />
       </svg>
+      {joins?.length ? <JoinArt joins={joins} rows={rows} cols={cols} /> : null}
     </div>
   );
 }
@@ -137,6 +144,7 @@ export function BlockBoard({
   finish,
   cols = N,
   lit,
+  joins,
 }: {
   blockers: number[];
   placements: BlockPlacement[];
@@ -153,6 +161,8 @@ export function BlockBoard({
   finish?: BlockFinish | null | undefined;
   /** Stage only (the Pattern redesign's lit look, 14 Dec 2026): the gallery's vector board and blocks, a square `cell` px. */
   lit?: { cell: number } | null | undefined;
+  /** blockRev 5: the studs and sockets of the placed pieces, and which of them clash. */
+  joins?: { on: ReturnType<typeof boardConnectors>; clashing: ReadonlySet<number> } | null | undefined;
 }) {
   const wave = useMemo(() => {
     if (!celebrate) return null;
@@ -175,6 +185,7 @@ export function BlockBoard({
       >
         <BlockBoardArt blockers={blockers} />
         <BlockPiecesArt placements={placements} colourFor={pieceColour} wave={wave} falls={falls} />
+        {joins?.on.length ? <JoinArt joins={joins.on.map((k) => ({ ...k, r: Math.floor(k.cell / cols), c: k.cell % cols }))} rows={cols} cols={cols} clashing={joins.clashing} /> : null}
         {flash ? <BlockDropFlash key={flash.n} cells={flash.cells} /> : null}
         {celebrate && <BlockSweepFx blockers={blockers} />}
         {finish?.kind === "win" ? (
@@ -270,6 +281,9 @@ export function BlockPartyPuzzle({
   const n = geo.cols;
   // blockRev 4 (the Pattern overhaul): Undo and Reset, and the answer reports its illegal drops.
   const overhaul = usesPatternNov15(puzzle, "blockparty");
+  // blockRev 5 (22 Dec 2026): studs and sockets. The figure counts the drops that made a clash (5 points each); lifting
+  // any piece is free, so there is no Undo.
+  const connectors = usesPatternDec22(puzzle, "blockparty") ? (puzzle.connectors ?? []) : null;
   const layoutRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -295,7 +309,7 @@ export function BlockPartyPuzzle({
   // A single tap's turn, held back for the double-tap window: the pose the piece shows until then.
   const [held, setHeld] = useState<{ piece: number; pose: { rot: number; flip: boolean } } | null>(null);
   const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [ghost, setGhost] = useState<{ cells: number[]; legal: boolean } | null>(null);
+  const [ghost, setGhost] = useState<{ cells: number[]; legal: boolean; joins?: JoinState } | null>(null);
   const lastTap = useRef<{ piece: number; at: number } | null>(null);
   const lifted = useRef<number | null>(null);
   // The last legal drop (stage 2): the piece's drop effect and its squares' flash play once for each.
@@ -308,8 +322,8 @@ export function BlockPartyPuzzle({
   illegalRef.current = illegal;
 
   const encode = useCallback(
-    (list: BlockPlacement[], drops: number) => (overhaul ? encodeBlockAnswer(list, drops) : encodePlacements(list)),
-    [overhaul],
+    (list: BlockPlacement[], drops: number) => (overhaul && !connectors ? encodeBlockAnswer(list, drops) : encodePlacements(list)),
+    [overhaul, connectors === null],
   );
 
   const offsetsFor = useCallback(
@@ -326,7 +340,25 @@ export function BlockPartyPuzzle({
     [held, offsetsFor],
   );
 
-  const covered = placed.reduce((sum, entry) => sum + entry.cells.length, 0);
+  /** A piece on these squares in the pose it is in (its pose is kept only for the studs and sockets). */
+  const placementOf = useCallback(
+    (piece: number, cells: number[]): BlockPlacement => {
+      const at = pose[piece] ?? { rot: 0, flip: false };
+      return connectors ? { piece, cells, pose: poseOf(at.rot, at.flip) } : { piece, cells };
+    },
+    [pose, connectors === null],
+  );
+  /** Whether a board is finished: every square covered and, on blockRev 5, every stud in its socket. */
+  const complete = (list: BlockPlacement[]) => {
+    if (list.reduce((sum, entry) => sum + entry.cells.length, 0) < geo.free) return false;
+    if (!connectors) return true;
+    const state = joinState(connectors, list, puzzle.blockers, geo);
+    return state.clashing.size === 0 && state.matched === connectors.length / 2;
+  };
+
+  // A full board with a stud out of its socket isn't finished: it shows one square short.
+  const filled = placed.reduce((sum, entry) => sum + entry.cells.length, 0);
+  const covered = filled < geo.free || complete(placed) ? filled : geo.free - 1;
   const celebrating = useSolveMoment(covered >= geo.free, "blockparty.solve");
   const inFrame = useInFrame();
   const [turned, setTurned] = useState<{ piece: number; kind: "turn" | "flip"; n: number } | null>(
@@ -462,7 +494,7 @@ export function BlockPartyPuzzle({
   const refuse = useCallback(
     (info?: DragInfo<DragItem>) => {
       soundCue("blockparty.illegal");
-      if (overhaul) setIllegal((current) => current + 1);
+      if (overhaul && !connectors) setIllegal((current) => current + 1);
       if (!info) return;
       if (info.item.from === "tray") {
         slideHome(info);
@@ -491,7 +523,12 @@ export function BlockPartyPuzzle({
         return;
       }
       const taken = blockedCells(info.item.piece);
-      setGhost({ cells, legal: cells.every((cell) => !taken.has(cell)) });
+      const legal = cells.every((cell) => !taken.has(cell));
+      // The clash a drop here would make shows before the piece is let go.
+      const joins = connectors && legal
+        ? joinState(connectors, [...placed.filter((p) => p.piece !== info.item.piece), placementOf(info.item.piece, cells)], puzzle.blockers, geo)
+        : undefined;
+      setGhost({ cells, legal, ...(joins ? { joins } : {}) });
     },
     onDrop: (info) => {
       setGhost(null);
@@ -559,12 +596,15 @@ export function BlockPartyPuzzle({
 
       const next = [
         ...placed.filter((entry) => entry.piece !== info.item.piece),
-        { piece: info.item.piece, cells },
+        placementOf(info.item.piece, cells),
       ];
-      commit(next, true);
+      // blockRev 5: only a changed drop that puts this piece in a clash counts on the figure.
+      const was = placed.find((entry) => entry.piece === info.item.piece);
+      if (connectors && was && was.cells.length === cells.length && was.cells.every((cell) => cells.includes(cell))) return true;
+      commit(next, connectors ? joinState(connectors, next, puzzle.blockers, geo).clashing.has(info.item.piece) : true);
       setDrop((current) => ({ piece: info.item.piece, cells, n: (current?.n ?? 0) + 1 }));
       soundCue("blockparty.place");
-      if (next.reduce((sum, entry) => sum + entry.cells.length, 0) >= geo.free) {
+      if (complete(next)) {
         lockIn(next);
       }
       return true;
@@ -573,7 +613,7 @@ export function BlockPartyPuzzle({
 
   /** Undo (blockRev 4): the board before the last change, the move given back. */
   const undo = useCallback(() => {
-    if (locked || history.length === 0) return;
+    if (locked || connectors || history.length === 0) return;
     setPlaced(history[history.length - 1]!);
     setHistory((current) => current.slice(0, -1));
     setMoves(moveHistory[moveHistory.length - 1] ?? 0);
@@ -600,7 +640,10 @@ export function BlockPartyPuzzle({
 
   // One placement per piece is par.
   const par = geo.pieces.length;
-  const { counter, figureShown } = usePatternCounter({ value: moves, label: "Moves", of: par, unit: "par", ...(moves > par ? { tone: "warn" as const } : {}) });
+  const { counter, figureShown } = usePatternCounter({ value: moves, label: "Moves", of: par, unit: "par", ...(moves > (connectors ? 0 : par) ? { tone: "warn" as const } : {}),
+    // blockRev 5: the clashing drops, against no par.
+    ...(connectors ? { label: "Clashes", of: undefined, unit: undefined } : {}) } as FrameFigure);
+  const boardJoins = connectors ? { on: boardConnectors(connectors, placed, geo), clashing: new Set(joinState(connectors, placed, puzzle.blockers, geo).clashes.map((k) => k.id)) } : null;
 
   useLayoutEffect(() => {
     setFramed(Boolean(layoutRef.current?.closest('[data-round-layout][data-frame="puzzle"]')));
@@ -662,6 +705,11 @@ export function BlockPartyPuzzle({
     },
   });
 
+  /** A tray piece's studs and sockets, in the pose the tray shows. */
+  const posedFor = (piece: number) => {
+    const at = (held?.piece === piece ? held.pose : pose[piece]) ?? { rot: 0, flip: false };
+    return posedConnectors(connectors ?? [], piece, at.rot, at.flip, geo);
+  };
   const inTray = geo.pieces.map((_, piece) => piece).filter(
     (piece) => !placed.some((entry) => entry.piece === piece),
   );
@@ -792,6 +840,7 @@ export function BlockPartyPuzzle({
           celebrate={celebrating && !framed}
           finish={finish}
           lit={inFrame ? { cell: boardCell } : null}
+          joins={boardJoins}
         >
           {/* Where the win's sparks start (the kit's win on an element of no size of its own: the board's box). */}
           <span data-bp-burst="" aria-hidden="true" className="bp-burst" />
@@ -802,7 +851,7 @@ export function BlockPartyPuzzle({
                   key={`ghost-${cell}`}
                   aria-hidden="true"
                   className={`bp-ghost pointer-events-none absolute border-2 border-dashed ${
-                    ghost.legal ? "border-current" : "bp-ghost--blocked border-warn/70 bg-warn/10"
+                    ghost.legal && !(connectors && ghost.joins?.clashing.has(draggedPiece)) ? "border-current" : "bp-ghost--blocked border-warn/70 bg-warn/10"
                   }`}
                   style={{
                     left: pct(cell % n, n),
@@ -813,6 +862,14 @@ export function BlockPartyPuzzle({
                   }}
                 />
               ))}
+              {ghost.joins?.clashes.length ? (
+                <JoinArt
+                  joins={ghost.joins.clashes.map((k) => ({ ...k, r: Math.floor(k.cell / n), c: k.cell % n }))}
+                  rows={n}
+                  cols={n}
+                  clashing={new Set(ghost.joins.clashes.map((k) => k.id))}
+                />
+              ) : null}
             </>
           )}
           {/* Placed pieces can be picked back up. */}
@@ -921,6 +978,7 @@ export function BlockPartyPuzzle({
                     offsets={offsets}
                     piece={piece}
                     cell={pieceCell}
+                    joins={connectors ? posedFor(piece) : undefined}
                     onCellPointerDown={(event, grabR, grabC) =>
                       drag.start({ piece, from: "tray", grabR, grabC })(event)
                     }
@@ -937,19 +995,25 @@ export function BlockPartyPuzzle({
 
       {overhaul ? (
         <div ref={actionsRef} data-game-controls="actions" className="bp-actions shrink-0">
-          <Button variant="secondary" size={44} onClick={undo} disabled={locked || history.length === 0} data-testid="blockparty-undo">
+          {connectors ? null : <Button variant="secondary" size={44} onClick={undo} disabled={locked || history.length === 0} data-testid="blockparty-undo">
             Undo
-          </Button>
+          </Button>}
           {/* Where the frame has no room for the big figure (a short phone), it stands between Undo and Reset (live
               rounds only: an intro demo keeps today's buttons, so its recorded touches land as before). */}
           {figureShown || !inFrame ? null : (
+            connectors ? (
+              <span className="bp-figure" data-figure-twin="" data-tone={moves > 0 ? "warn" : undefined} aria-label={`Clashes ${moves}`}>
+                <b>{moves}</b>
+                <span>{moves === 1 ? "clash" : "clashes"}</span>
+              </span>
+            ) :
             <span className="bp-figure" data-figure-twin="" data-tone={moves > par ? "warn" : undefined} aria-label={`Moves ${moves} of par ${par}`}>
               <b>{moves}</b>
               <span>/ {par} par</span>
             </span>
           )}
           <Button variant="secondary" size={44} onClick={reset} disabled={locked || placed.length === 0} data-testid="blockparty-reset">
-            Reset
+            Reset{connectors ? <small className="text-[11px] font-semibold opacity-80" data-control-cost="free">free</small> : null}
           </Button>
         </div>
       ) : null}

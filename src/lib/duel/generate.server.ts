@@ -34,6 +34,7 @@ import { dealGameReviewNov15 } from "./gameReviewNov15";
 import { dealPatternNov15 } from "./patternNov15";
 import { dealPatternDec14 } from "./patternDec14";
 import { varyPatternDec14 } from "./patternDec14.server";
+import { dealPatternDec22 } from "./patternDec22.server";
 import { dealTopsyLine } from "./topsyLine";
 import { withPipesTwoWayPar } from "./depth4/pipesTaps";
 import { dealWordOverhaul } from "./wordOverhaul.server";
@@ -191,7 +192,7 @@ import { generateTrueColours } from "./trueColours.server";
 import { generateLanding } from "./landing.server";
 import { generateCodebreaker } from "./codebreaker.server";
 import { generateBlueprint } from "./blueprint.server";
-import { generateUntangle } from "./untangle.server";
+import { dealUntangle } from "./untangleDeal.server";
 import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS, checkoutLevelsPinned, kakuroLevelsPinned, type CheckoutLevelSettings, type KakuroLevelSettings } from "./numberLevels";
 import { randomBelow } from "./random";
 import { generateNightshift } from "./nightshiftDeal.server";
@@ -309,6 +310,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   // Comebacks build 2 (18 Dec 2026, ringsGear.server.ts): Turntable ringsRev 5, the gear train at the deal's level, in
   // place of the concentric rings (the signed gallery, docs/mockups/retired-return-dec-2026/rings/design.md).
   { name: "ringsGears", deal: dealRingsGears },
+  // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts; docs/gameplay/).
+  { name: "patternDec22", deal: dealPatternDec22 },
   // Apply after the wide Flood replacement. Historical deals keep their original cutoff.
   {
     name: "logicDeadline",
@@ -601,7 +604,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Blueprint (Dec 2026, blueprintRev 1, born on the standard): the target stack from the room seed (salted by type) at the level.
   if (type === "blueprint") return generateBlueprint(gameSeed(type, context), context.level ?? null);
   // Untangle (Dec 2026, untangleRev 1, born on the standard): the beads from the room seed (salted by type) at the level.
-  if (type === "untangle") return generateUntangle(gameSeed(type, context), context.level ?? null);
+  if (type === "untangle") return dealUntangle(gameSeed(type, context), context.level ?? null);
   // Exact's levels (targetLevels.server.ts, 15 Nov 2026): Normal is today's deal below.
   if (type === "target" && context.level) {
     // D2 (22 Nov 2026): Hard and Expert are targets in a row (targetRounds.ts); Expert's last target still comes from its

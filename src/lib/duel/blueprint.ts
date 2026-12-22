@@ -22,6 +22,11 @@
 import { blueprintLevelOf, type BlueprintLevel } from "./blueprintLevels";
 
 export const BLUEPRINT_REV = 1;
+/**
+ * blueprintRev 2 (22 Dec 2026, docs/gameplay/games/blueprint.md): a missed Check costs only time, an unfinished round
+ * scores the last checked build, view by view, and Hard's front and side each stand in two peaks.
+ */
+export const BLUEPRINT_REV_CHECKED = 2;
 export const BLUEPRINT_MAX_N = 5;
 export const BLUEPRINT_MAX_H = 5;
 export const BLUEPRINT_LOG_PREFIX = "bp1:";
@@ -33,7 +38,7 @@ export const BLUEPRINT_VIEW_NAMES = ["Front", "Side", "Top"] as const;
 
 export interface BlueprintPuzzleData {
   type: "blueprint";
-  /** 1: the first rules, born on the puzzle scoring standard. */
+  /** 1: the first rules, born on the puzzle scoring standard. 2: free Checks, the checked build scores (BLUEPRINT_REV_CHECKED). */
   blueprintRev?: number;
   n: number;
   hm: number;
@@ -149,6 +154,35 @@ export function blueprintShare(heights: readonly number[], p: Pick<BlueprintPuzz
     }
   }
   return goal > 0 ? Math.max(0, Math.min(1, got / goal)) : 0;
+}
+
+/** True on blueprintRev 2's rules. */
+export function blueprintCheckedRules(p: Pick<BlueprintPuzzleData, "blueprintRev">): boolean {
+  return (p.blueprintRev ?? 1) >= BLUEPRINT_REV_CHECKED;
+}
+
+/** blueprintRev 2's unfinished share (0 … 1): in each shown view, its squares filled less wrong extras over its goal's; the mean. */
+export function blueprintViewShare(heights: readonly number[], p: Pick<BlueprintPuzzleData, "n" | "hm" | "views" | "front" | "side" | "top">): number {
+  const mine = blueprintShadows(heights, p.n);
+  const shares = blueprintViewsShown(p).map((v) => {
+    const got = blueprintViewGrid(v, mine, p.n, p.hm).flat();
+    const want = blueprintViewGrid(v, p, p.n, p.hm).flat();
+    const net = got.reduce((sum, on, i) => sum + (on ? (want[i] ? 1 : -1) : 0), 0);
+    return Math.max(0, net) / want.filter(Boolean).length;
+  });
+  return shares.reduce((a, b) => a + b, 0) / shares.length;
+}
+
+/** Peaks in a skyline: flat tops with lower ground (or the edge) on both sides. */
+export function blueprintPeaks(line: readonly number[]): number {
+  let peaks = 0;
+  for (let i = 0; i < line.length; ) {
+    let j = i;
+    while (j + 1 < line.length && line[j + 1] === line[i]) j++;
+    if (line[i]! > 0 && (line[i - 1] ?? 0) < line[i]! && (line[j + 1] ?? 0) < line[i]!) peaks++;
+    i = j + 1;
+  }
+  return peaks;
 }
 
 /* ================================ The fewest cubes ================================ */
@@ -315,6 +349,7 @@ export interface BlueprintCheck {
   t: number;
   match: boolean[];
   cubes: number;
+  heights: number[];
 }
 
 export interface BlueprintReplay {
@@ -362,7 +397,7 @@ export function replayBlueprint(p: Pick<BlueprintPuzzleData, "n" | "hm" | "views
     } else {
       const match = blueprintMatches(heights, p);
       const cubes = heights.reduce((a, b) => a + b, 0);
-      checks.push({ t: e.t, match, cubes });
+      checks.push({ t: e.t, match, cubes, heights: heights.slice() });
       if (cubes > 0 && match.every(Boolean)) return { heights, checks, finished: true, finishMs: e.t, missed, lamp, bestShare: 1, bestMs: bestMs ?? e.t, refused };
       missed++;
     }
