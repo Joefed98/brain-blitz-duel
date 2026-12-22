@@ -49,9 +49,11 @@ interface PuzzleInstructionsProps {
   afterHow?: ReactNode;
   /** The short form's time chip (RoundIntro's `.round-intro-time`), on the score line's row so the line is one (lane B, PR 2). */
   timeLine?: ReactNode;
+  /** The short form's how line for the way this phone plays (Vertigo's tilt); absent: the game's own. */
+  howLine?: string | undefined;
 }
 
-export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine }: PuzzleInstructionsProps) {
+export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine, howLine }: PuzzleInstructionsProps) {
   const base = PUZZLE_INSTRUCTIONS[type] ?? removedDefinition(type).instructions;
   // A Speed level's own goal and lines (the Speed overhaul), from the round's puzzle.
   const attention = attentionInstructions(type, level ?? puzzleLevel(puzzle));
@@ -77,7 +79,7 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     const shortText = own ? null : INTRO_SHORT[type];
     const goal = levelText ? levelText.goal : (shortText?.goal ?? instructions.goal);
     const first = how[0];
-    const line = shortText?.how ?? (first ? (first.action ? `${first.action} ${first.detail}` : first.detail) : "");
+    const line = howLine ?? shortText?.how ?? (first ? (first.action ? `${first.action} ${first.detail}` : first.detail) : "");
     // The score row (lane B, PR 3): a Normal round's parts are the checked data for the game; a level with its own score
     // text (the Cards & Board levels, a Speed level) is read from that text, so the row is always the level's real scoring.
     const scoreRow = own ? parseScoreParts(levelText ? levelText.score : instructions.score, roundMaxFor(type)) : (SCORE_ROW[type] ?? null);

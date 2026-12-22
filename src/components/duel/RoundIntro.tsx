@@ -35,6 +35,7 @@ import { CATEGORY_NAMES, FrameName } from "./GameFrame";
 import { GameMotif } from "@/design/components/GameMotif";
 import { hasMotif } from "@/lib/gameFrame/motif";
 import { GameMenu } from "./GameMenu";
+import { useVertigoIntro, VertigoSteerChoice } from "./VertigoSteerChoice";
 import { RoomChatSlot } from "./RoomFooter";
 import { Dots } from "./Dots";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
@@ -149,6 +150,8 @@ export function RoundIntro({
   const atLevel = puzzle ? levelOfPuzzle(puzzle) !== null : false;
   const arcadeDemo = hasIntroDemo(type) && savedArcadeDemo !== "pending" && !atLevel ? savedArcadeDemo : null;
   const reducedMotion = useReducedMotion();
+  // Vertigo on a phone (Joe, 22 Dec 2026): tilt or drag, asked once under the demo, and "straight" set by the Ready tap.
+  const steer = useVertigoIntro(type === "vertigo", startedAt);
   const loadedDef = useGameDef(type);
   const introLine = puzzle ? (loadedDef?.introLine?.(puzzle) ?? null) : null;
   // Arcade phases carry 3 s of invisible slack; show the run length only.
@@ -392,62 +395,66 @@ export function RoundIntro({
                 "No best yet"
               ) : (
                 <>
-                  <span className="intro-best-label">Best</span>
-                  <span className="intro-best-value">{deviceBest}</span>
+                    <span className="intro-best-label">Best</span>
+                    <span className="intro-best-value">{deviceBest}</span>
+                  </>
+                )}
+                {/* This game's stars, one per level, from the account's progress (the server's: useProgress.ts). */}
+                <Stars levels={levelStarsOf(practiceProgressNow(), type)} />
+              </span>
+            ) : null}
+            {topAction}
+            <GameMenu type={type} />
+          </div>
+        </div>
+        {counting ? (
+          <div className="flex flex-1 items-center justify-center" aria-live="polite">
+            <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
+          </div>
+        ) : (
+          <>
+            {/* One layout for every game: GOAL, HOW, the demo box, SCORE. The box is the same size with a demo,
+                while it loads and without one (IntroStage); the still fills it until a demo plays. */}
+            <div
+              ref={contentRef}
+              className="round-intro-content flex min-h-0 flex-1 flex-col items-center justify-start gap-2 overflow-hidden py-1"
+            >
+              <PuzzleInstructions
+                short
+                afterHow={<DesktopKeys type={type} />}
+                timeLine={
+                  // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
+                  // (demo-intro-check judges its box); a screen reader still hears the sentence.
+                  <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
+                    <Icon name="timer" size={18} />
+                    <span className="sr-only">You have {seconds} seconds</span>
+                    <span aria-hidden="true">{seconds} s</span>
+                  </p>
+                }
+                type={type}
+                level={puzzleLevel(puzzle)}
+                puzzle={puzzle}
+                howLine={steer.howLine}
+                beforeScore={
+                  <>
+                  <IntroStage
+                    key={type}
+                    still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
+                    aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
+                    // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
+                    // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
+                    demo={
+                      reducedMotion
+                        ? null
+                        : arcadeDemo
+                        ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
+                        : puzzleDemo
+                          ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} onAspect={setDemoAspect} />
+                          : null
+                    }
+                  />
+                  {steer.asking ? <VertigoSteerChoice /> : null}
                 </>
-              )}
-              {/* This game's stars, one per level, from the account's progress (the server's: useProgress.ts). */}
-              <Stars levels={levelStarsOf(practiceProgressNow(), type)} />
-            </span>
-          ) : null}
-          {topAction}
-          <GameMenu type={type} />
-        </div>
-      </div>
-      {counting ? (
-        <div className="flex flex-1 items-center justify-center" aria-live="polite">
-          <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
-        </div>
-      ) : (
-        <>
-          {/* One layout for every game: GOAL, HOW, the demo box, SCORE. The box is the same size with a demo,
-              while it loads and without one (IntroStage); the still fills it until a demo plays. */}
-          <div
-            ref={contentRef}
-            className="round-intro-content flex min-h-0 flex-1 flex-col items-center justify-start gap-2 overflow-hidden py-1"
-          >
-            <PuzzleInstructions
-              short
-              afterHow={<DesktopKeys type={type} />}
-              timeLine={
-                // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
-                // (demo-intro-check judges its box); a screen reader still hears the sentence.
-                <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
-                  <Icon name="timer" size={18} />
-                  <span className="sr-only">You have {seconds} seconds</span>
-                  <span aria-hidden="true">{seconds} s</span>
-                </p>
-              }
-              type={type}
-              level={puzzleLevel(puzzle)}
-              puzzle={puzzle}
-              beforeScore={
-                <IntroStage
-                  key={type}
-                  still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
-                  aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
-                  // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
-                  // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
-                  demo={
-                    reducedMotion
-                      ? null
-                      : arcadeDemo
-                      ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
-                      : puzzleDemo
-                        ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} onAspect={setDemoAspect} />
-                        : null
-                  }
-                />
               }
             />
             {introLine ? (
@@ -469,7 +476,10 @@ export function RoundIntro({
                 variant={ready ? "secondary" : "gold"}
                 size={52}
                 disabled={ready || !dataReady || !soundsReady}
-                onClick={onReady}
+                onClick={() => {
+                  steer.onReadyTap();
+                  onReady?.();
+                }}
                 className="min-w-0 flex-1"
               >
                 {!dataReady ? "Loading words…" : ready ? "Ready ✓" : "Ready"}

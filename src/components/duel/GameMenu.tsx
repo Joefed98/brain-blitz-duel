@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense, useEffect, useState } from "react";
 import { SchemeChooser } from "./ArenaGamePanel";
+import { VertigoSteerRow } from "./VertigoSteerChoice";
 import { useDesktop } from "@/lib/desktop";
 import { createPortal } from "react-dom";
 
@@ -89,6 +90,8 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
               {/* Apex's steering (the Sports redesign, Dec 2026; lib/arcade/racingSteer.ts): stick, tilt or two thumbs on a
                   phone, kept on this device; every scheme sends the stick's own event, so replays are unchanged. */}
               {type === "racing" && !desktop ? <SteeringRow /> : null}
+              {/* Vertigo's steering (22 Dec 2026; lib/arcade/vertigoSteer.ts): tilt or drag on a phone, the same choice as Settings'. */}
+              {type === "vertigo" ? <VertigoSteerRow /> : null}
               {/* The Attention overhaul's switch (directionControls.ts, the same store) for a menu-switch game the arrow-pad
                   row above doesn't already cover (puzzle train combine: Labyrinth is in both lists, so it draws the row). */}
               {type && MENU_DIRECTION_GAMES.includes(type) && !ARROW_PAD_GAMES.has(type) ? (
