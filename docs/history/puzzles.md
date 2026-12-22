@@ -400,3 +400,27 @@ one move; Undo and Reset are free; the round ends at the drop that clears the la
 to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
 touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
 par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.
+
+## The agreed Logic gameplay, first nine games (22 Dec 2026, `docs/gameplay/games/`)
+
+Gameplay only (the look follows separately). The new deals are one layer, `src/lib/duel/logicDec22/` (`logicDec22` in
+`DEAL_LAYERS`, pin `preLogicDec22`): each game has its trial numbers in `<game>Rules.ts`, its boards and their proof in
+`<game>.server.ts`, and its proved bank beside it (`bun scripts/logic-dec22-bank.ts <game> [--check]`). All score
+150 + speed 30 + clean 20, unfinished at most 130 (Shikaku keeps its unfinished credit). Rounds on older stamps deal,
+replay and score as before.
+
+- **Tents and Trees** `tentsRev` 1: a gate (two on Hard) that every tent must have a way to; hidden counts; hedges on Expert.
+- **Lamplighter** `lampRev` 1: brackets hold a corner lamp that lights two sides, turned by tapping; one bracket stays
+  empty on Hard.
+- **Island Link** `bridgesRev` 2: reefs with an exact number of planks across them; a plank past the total is refused.
+- **Shikaku** `shikakuRev` 1: boards graded by depth of deduction. The page leaves the wrong-rectangle cost, removals, the
+  speed lines and the unfinished credit open, so today's stay, as trial constants.
+- **Mosaic** `mosaicRev` 1: 64 drawn pictures, named on the reveal only.
+- **Box Six** `sudokuRev` 3: cages in more shapes with set openings per level; Expert marks clashes on the full grid only.
+- **Safe Cracker** `safeRev` 1: sealed clue slips opened with keys; Try opens once the clues leave one code. A slip's value
+  stays on the server until it is opened, so Practice needs a connection for this game.
+- **Minefield** `minesRev` 8 Easy, 9 Normal, 10 Hard, 11 Expert: 20 for no mines hit (5 off each) and 30 for speed, on the
+  same fields; docs/arcade-standard/minesweeper.md.
+
+Practice challenges read the 30 + 20 split on their stored 40 + 10 scale, so old bests keep their meaning. Check:
+`scripts/logic-dec22-check.ts` (older rounds, every bank board, 200 through the server replay, secrets, challenges).
