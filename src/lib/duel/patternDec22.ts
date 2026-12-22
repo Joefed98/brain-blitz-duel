@@ -15,6 +15,7 @@ export const PATTERN_DEC22_STAMPS = {
   flow: { key: "flowRev", rev: 5 },
   laser: { key: "laserRev", rev: 5 },
   gravity: { key: "gravityRev", rev: 10 },
+  push: { key: "pushRev", rev: 5 },
   pipes: { key: "pipesRev", rev: 6 },
   blockparty: { key: "blockRev", rev: 5 },
   iceslide: { key: "slideRev", rev: 6 },

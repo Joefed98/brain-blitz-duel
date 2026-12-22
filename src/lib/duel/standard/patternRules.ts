@@ -133,4 +133,6 @@ export const FLOW_LANES_STD = { speed: 30, clean: 20, perBreak: 4 } as const;
 /** flowRev 5: how long the finger holds on a finished line before it is cut, while the line shows what it is about to lose. */
 export const FLOW_CUT_HOLD_MS = 250;
 /** Heave: per crate on a marking, its early extra, and the gold crate on its gold mark. */
+/** Heave on pushRev 5 (22 Dec 2026): no gold bonus; moves are worth 20. The unfinished numbers stay PUSH_STD's. */
+export const PUSH_PLATE_STD = { speed: 30, moves: 20 } as const;
 export const PUSH_STD = { perCrate: 24, earlyPerCrate: 2, gold: 10 } as const;

@@ -9,7 +9,7 @@ import { cleanPoints, parPoints, speedPoints } from "./shape";
 import { wasteFactor } from "../puzzleScoreRev";
 import type { TimedDraft } from "./timeline";
 import { patternLevelFullByS } from "./plLevelSpeed";
-import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, LASER_GLASS_STD, BLOCK_JOIN_STD, PIPES_VALVE_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
+import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, LASER_GLASS_STD, BLOCK_JOIN_STD, PIPES_VALVE_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_PLATE_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
 import type { PuzzleData, UnblockVehicle, PuzzleType } from "../types";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
@@ -17,6 +17,7 @@ import { applyMove, decodeMoves, isSolved as unblockSolved, vehicleCells } from 
 import { joinState, poseFits } from "../blockJoins";
 import { decodePipesLog, runPipes, sealedPipes } from "../pipesValve";
 import { blockGeometry, blockIllegalDrops, decodePlacements, verifyPlacements } from "../blockParty";
+import { PUSH_PLATE_FULL_BY_S } from "@/lib/levels/pattern/push.levels";
 import { usesPatternDec22 } from "../patternDec22";
 import { usesPatternNov15 } from "../patternNov15";
 import { blockPartyCounts, flowRouteCounts } from "../progressFigures";
@@ -756,6 +757,9 @@ const heave: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"push">;
     const { replay, home, gold } = heaveState(p, input.answer);
+    if (usesPatternDec22(p, "push") && input.graded.isCorrect) {
+      return { finished: true, speed: speedPoints(PUSH_PLATE_STD.speed, input.msLeft, input.limitMs, PUSH_PLATE_FULL_BY_S * 1000), bonus: parPoints(PUSH_PLATE_STD.moves, replay.counted ?? replay.pushes, p.par ?? 0), measure: "par" };
+    }
     const goldPts = gold ? PUSH_STD.gold : 0;
     const used = replay.counted ?? replay.pushes;
     if (input.graded.isCorrect) return { finished: true, speed: speed("push", input), bonus: goldPts + par("push", used, p.minPushes), measure: "gold crate + par" };

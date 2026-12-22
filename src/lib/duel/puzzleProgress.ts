@@ -51,7 +51,7 @@ import { decodeSteps, madeDistance, replayTargetSteps } from "./target";
 import { decodeRingTaps, freshOffsets, RING_RESET, RING_TAPS, RING_UNDO, ringPatternIndex, ringsApply, ringsSolved } from "./rings";
 import { usesPatternDec22 } from "./patternDec22";
 import { applyMove, decodeMoves, isSolved as unblockSolved, replayUnblock } from "./unblock";
-import { decodePushMoves, movePusher, pushStep } from "./push";
+import { decodePushMoves, movePusher, pushShutters, pushStep } from "./push";
 import { pushUndoCosts, replayPushAnswer } from "./pushAnswer";
 import { decodeTileMoves, TILES_RESET, TILES_UNDO, tilesLayout, tilesSlide, tilesSolved, type TilesLayout } from "./tiles";
 import { decodePresses } from "./logic";
@@ -866,7 +866,7 @@ function pushProgress(puzzle: Extract<PuzzleData, { type: "push" }>, dirs: Slide
   const boards = [state];
   let pushes = 0;
   for (const dir of dirs) {
-    const r = movePusher(state, dir, walls);
+    const r = movePusher(state, dir, walls, pushShutters(puzzle));
     if (!r.moved) continue;
     state = r.state;
     if (r.pushed) { pushes++; boards.push(state); }

@@ -2,11 +2,12 @@
  * The Pattern games' words on their 22 Dec 2026 stamps (patternDec22.ts; docs/gameplay/games/<type id>.md): the "?" help's
  * SCORE text and the round intro's SCORE line (at most 90 characters), from the numbers the graders use. Shared, pure.
  */
+import { PUSH_PLATE_FULL_BY_S } from "@/lib/levels/pattern/push.levels";
 import { puzzleScoreList } from "../scoreList";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../parMoves";
 import { TOPSY_SWITCH_LEVELS } from "@/lib/levels/pattern/gravity.levels";
 import { PIPES_VALVE_LEVELS } from "@/lib/levels/pattern/pipes.levels";
-import { BLOCK_JOIN_STD, FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD, PIPES_VALVE_STD } from "./patternRules";
+import { BLOCK_JOIN_STD, FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD, PIPES_VALVE_STD, PUSH_PLATE_STD, PUSH_STD } from "./patternRules";
 import { flowLevelTimes, laserLevelTimes } from "./patternText";
 
 const total = "{max}" as unknown as number;
@@ -47,6 +48,13 @@ export const PATTERN_DEC22_HELP = {
     unfinished: "the share of the pipes joined to the source with every opening answered, beyond the deal's; water alone earns nothing",
     total,
   }),
+  push: puzzleScoreList({
+    finish: "every crate on a mark at the same time",
+    speed: { max: PUSH_PLATE_STD.speed, fullByS: PUSH_PLATE_FULL_BY_S },
+    bonuses: [{ label: "Moves", how: "the fewest pushes (par, shown) for all of it, less for each one over, nothing at twice that; a push that stays and each Undo is a move, and Reset keeps the count", max: PUSH_PLATE_STD.moves }],
+    unfinished: `${PUSH_STD.perCrate} for each more crate on a mark than at the start, up to ${PUSH_STD.earlyPerCrate} more for getting it there early; wasted moves take it down`,
+    total,
+  }),
   blockparty: puzzleScoreList({
     finish: "cover every free square with every stud in its socket",
     speed: { max: BLOCK_JOIN_STD.speed, fullByS: PATTERN_STD.blockparty.fullByS, note: "on Normal; every level has its own time" },
@@ -68,6 +76,7 @@ export const PATTERN_DEC22_INTRO = {
   laser: "Light all six gems in one safe shot; bonuses for speed and few mirrors. Up to {max}.",
   gravity: "Clear every board; bonuses for speed and the fewest tilts. Up to {max}.",
   pipes: "Fill every pipe with water; bonuses for speed and the fewest turns. Up to {max}.",
+  push: "Every crate on a mark; bonuses for speed and the fewest moves. Up to {max}.",
   blockparty: "Fill the board, studs in sockets; bonuses for speed and no clashes. Up to {max}.",
   iceslide: "Reach the exit; bonuses for speed and the fewest slides. Up to {max}.",
   unblock: "Every marked car home at once; bonuses for speed and the fewest moves. Up to {max}.",

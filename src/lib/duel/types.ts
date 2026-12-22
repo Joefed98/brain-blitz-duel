@@ -1601,6 +1601,10 @@ export interface PushPuzzleData {
   pushRev?: number;
   /** pushRev 1: the gold crate (an index into `crates`) and its gold mark (a cell in `targets`). */
   gold?: { crate: number; target: number };
+  /** pushRev 5 (22 Dec 2026): the gold crate (an index into `crates`), the shutters with their plates, and par. */
+  goldCrate?: number;
+  gates?: { cell: number; plate: number; gold?: true }[];
+  par?: number;
   /** Generator figures for the dev readout. */
   stats?: PushStats;
   /** Server-side only: the fewest pushes the layout can be finished in. */

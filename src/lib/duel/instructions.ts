@@ -918,7 +918,26 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.iceslide : parMovesDealt() ? parMovesPatternHelp("iceslide") : PATTERN_STD_HELP.iceslide,
     },
-    push: {
+    push: !prePatternDec22Pinned() ? {
+      // pushRev 5 (22 Dec 2026): plates and shutters.
+      goal: "Push every crate onto a marked square.",
+      how: [
+        { action: "Walk into a crate", detail: "to push it; crates can’t be pulled." },
+        { action: "The gold crate", detail: "on the gold plate holds a shutter open." },
+        { action: "Send crates through", detail: "before you move the gold one." },
+        { action: "Finish", detail: "with every crate on a mark; any mark will do." },
+        { action: "Swipe or use the arrows", detail: "to walk one square at a time. Walking is free; you push one crate at a time.", helpOnly: true },
+        { action: "Shutters", detail: "are floor while their plate is held (green) and a wall when it isn’t (red bars). A dashed line joins each plate to its shutter.", helpOnly: true },
+        { action: "A push that would shut one on a crate", detail: "is refused, and what is in the way is ringed: move it first.", helpOnly: true },
+        { action: "A crate on a mark", detail: "gets a gold ring, and can be pushed off again to open a way.", helpOnly: true },
+        { action: "Moves", detail: "count each push left on the board and each Undo; par is the fewest pushes, shown above the board.", helpOnly: true },
+        { action: "Undo", detail: "puts the last step back and counts as a move, so a push you undo costs the same as one you keep. Reset starts the room again and keeps the count.", helpOnly: true },
+        { action: "A crate cornered", detail: "off every mark gets an amber ring and a “!”: it can never leave, so undo it.", helpOnly: true },
+        { action: "Arrows or swipe:", detail: "choose in the game menu (⋮) or Settings → Game controls.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 3 crates and one guarded mark; Normal 5 and two sections; Hard 6, and the gold crate has to open the shutter twice; Expert 7, with a second shutter whose steel plate any crate can hold.", helpOnly: true },
+      ],
+      score: PATTERN_DEC22_HELP.push,
+    } : {
       goal: "Push every crate onto a marked square.",
       how: [
         { action: "Swipe or use the arrows", detail: "to walk." },

@@ -225,7 +225,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pipes", "Mains pressure", "Fill a Hard network within 72 s.", "H", "speed", false, speed(30, 72)),
   // Heave (push): 150 + speed 25 (45 s) + gold crate 10 + pushes 15 (par).
   ch("push", "Gold standard", "Finish with the gold crate on the gold mark.", "C", "target", false, all(FIN, f("goldHome", "eq", 1))),
-  ch("push", "Heavy lifting", "Gold crate home and par pushes.", "C", "par", false, all(FIN, eff(25))),
+  ch("push", "Heavy lifting", "Finish in par moves.", "C", "par", false, all(FIN, eff(20))),
   ch("push", "Crate expectations", "Place every crate within 45 s.", "C", "speed", false, speed(25, 45)),
 
   /* ================================================================ Speed */
