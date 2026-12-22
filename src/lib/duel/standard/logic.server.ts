@@ -32,8 +32,9 @@ import { leftWrongKeys, listLessOne, usesNotesFree } from "../notesFree";
 import { LOGIC_EARLY_POINTS, LOGIC_SHARE_POINTS, LOGIC_STANDARD, type LogicStandardType, floodSpareMoves } from "./logicRules";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { killerFullByS } from "../killerSudoku";
-import { byStamp, lampGame, tentsCampGame, boxVariedGame, mosaicDrawnGame, shikakuDeeperGame } from "../logicDec22/grade.server";
+import { byStamp, lampGame, tentsCampGame, boxVariedGame, mosaicDrawnGame, safeSlipsGame, shikakuDeeperGame } from "../logicDec22/grade.server";
 import { SUDOKU_REV_VARIED } from "../logicDec22/boxRules";
+import { SAFE_REV_SLIPS } from "../logicDec22/safeRules";
 import { MOSAIC_REV_DRAWN } from "../logicDec22/mosaicRules";
 import { SHIKAKU_REV_DEEPER } from "../logicDec22/shikakuRules";
 import { LAMP_REV_CORNER } from "../logicDec22/lampRules";
@@ -386,7 +387,8 @@ const lightup: StandardGame = {
 };
 
 /** This category's standard games, read by the grader (games.server.ts). */
-export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, safe, tower, tubes, bomb, flood,
+export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, tower, tubes, bomb, flood,
+  safe: byStamp((p) => p.type === "safe" && p.safeRev === SAFE_REV_SLIPS, safeSlipsGame, safe),
   sudoku: byStamp((p) => p.type === "sudoku" && p.sudokuRev === SUDOKU_REV_VARIED, boxVariedGame, sudoku),
   nonogram: byStamp((p) => p.type === "nonogram" && p.mosaicRev === MOSAIC_REV_DRAWN, mosaicDrawnGame, nonogram),
   tents: byStamp((p) => (p as Of<"tents">).tentsRev === TENTS_REV_CAMP, tentsCampGame, tents),

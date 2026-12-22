@@ -10,6 +10,7 @@ import { LAMP_LEVELS, LAMP_SCORE } from "./lampRules";
 import { REEF_LEVELS, REEF_SCORE } from "./bridgesRules";
 import { BOX_LEVELS, BOX_SCORE } from "./boxRules";
 import { MOSAIC_LEVELS, MOSAIC_SCORE } from "./mosaicRules";
+import { SAFE_SLIPS_SCORE, SAFE_SLIP_LEVELS } from "./safeRules";
 import { SHIKAKU_LEVELS, SHIKAKU_SCORE } from "./shikakuRules";
 import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
 
@@ -180,6 +181,33 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         total: 200,
       }),
       intro: "Fill the grid; bonuses for speed and no wrong digits. Up to 200.",
+    };
+  },
+  safe: () => {
+    const s = SAFE_SLIPS_SCORE;
+    const l = SAFE_SLIP_LEVELS;
+    const clocks = `Clock: Easy ${l.easy.timeLimitMs / 1000} s, Normal ${l.normal.timeLimitMs / 1000} s, Hard ${l.hard.timeLimitMs / 1000} s, Expert ${l.expert.timeLimitMs / 1000} s.`;
+    return {
+      goal: "Open the right clues, work out the code and crack the safe.",
+      how: [
+        { action: "Tap a sealed clue", detail: "to spend a key and see its number." },
+        { action: "Pick the clues", detail: "that together leave only one code." },
+        { action: "Set the dials", detail: "and press Try." },
+        help("Each sealed clue shows its dials", "and what it compares. A clue about ① and ② can’t tell two codes apart that differ only on ④."),
+        help("“Differ by”", "gives the gap, not which dial is higher; look for a clue that says which is higher."),
+        help("Try works", "once your open clues leave one code. Until then it says “Need another clue”."),
+        help("Out of keys?", `You can still open clues, one at a time, for ${s.perExtra} points of the clean crack each.`),
+        help("A wrong try", "marks the open clues it breaks; try as often as you like."),
+        help("Levels:", `Easy has ${l.easy.dials} dials of 0 to ${l.easy.max}, ${l.easy.slips} sealed clues and ${l.easy.keys} keys; Normal ${l.normal.dials} dials, ${l.normal.slips} clues and ${l.normal.keys} keys, with one best choice; Hard ${l.hard.dials} dials of 0 to ${l.hard.max}, ${l.hard.slips} clues and ${l.hard.keys} keys; Expert ${l.expert.dials} dials, ${l.expert.slips} clues and ${l.expert.keys} keys, and one clue opens only after another. ${clocks}`),
+      ],
+      score: puzzleScoreList({
+        finish: "open the safe",
+        speed: speedOf(s.speed, l),
+        bonuses: [{ label: "Clean crack", how: `only your free keys and no wrong try, ${s.perExtra} less for each extra clue or wrong try (spare keys earn nothing)`, max: s.clean }],
+        unfinished: `up to ${s.evidence} for how much your open clues narrow the code, and up to ${s.dials} for right dials once they leave one code`,
+        total: 200,
+      }),
+      intro: "Crack the code; bonuses for speed and no extra clues or wrong tries. Up to 200.",
     };
   },
 };

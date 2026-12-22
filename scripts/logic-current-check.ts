@@ -20,7 +20,7 @@ import { sentAnswer } from "./standard-lib";
 import { decodeTowerMoves } from "../src/lib/duel/tower";
 import { decodeTubeMoves, decodeTubeLog } from "../src/lib/duel/tubes";
 
-import { encodeSafeTries, safeShapeOf } from "../src/lib/duel/safe";
+import { spec as safeSlips } from "./logic-dec22/safe";
 import { encodeNonoCells } from "../src/lib/duel/nonogram";
 import { trEncode, trSlots } from "../src/lib/duel/trail";
 import { encodeFillomino } from "../src/lib/duel/fillomino";
@@ -129,7 +129,7 @@ for (const type of ["tubes", "safe", "nonogram", "tents", "shikaku", "lightup", 
     const answer = (() => {
       switch (p.type) {
         case "tubes": return p.solution!;
-        case "safe": return encodeSafeTries([p.combination!], safeShapeOf(p));
+        case "safe": return safeSlips.perfect(p).at(-1)!.answer;
         case "nonogram": return encodeNonoCells(p.pattern!.map(v => v ? 1 : 0));
         case "tents": return encodeTents(p.solution!);
         case "shikaku": return encodeShikaku(p.solution!);

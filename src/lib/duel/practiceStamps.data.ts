@@ -87,7 +87,7 @@ export const PRACTICE_STAMPS = {
   "rooftop": "puzzleScoreRev=3 speedPar=1",
   "roundtrip": "puzzleScoreRev=3 roundTripRev=1 speedPar=1",
   "rummy": "puzzleScoreRev=3 rummyRev=1 speedPar=1",
-  "safe": "depthRev=3 puzzleScoreRev=3 speedPar=1",
+  "safe": "depthRev=3 puzzleScoreRev=3 safeRev=1 speedPar=1",
   "shikaku": "depthRev=3 puzzleScoreRev=3 shikakuRev=1 speedPar=1",
   "skyline": "puzzleScoreRev=3 skylineRev=14 speedPar=1",
   "slice": "puzzleScoreRev=3 sliceRev=13 speedPar=1",

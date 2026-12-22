@@ -616,7 +616,7 @@ export const practiceCheckMovesFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const type = data.puzzle?.type;
-    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && type !== "wordthief" && type !== "codebreaker" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
+    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && type !== "wordthief" && type !== "codebreaker" && !(type === "bomb" && data.puzzle.bombInstant) && !(type === "safe" && data.puzzle.safeRev)) return null;
     // Speed fix F10: the limit alongside the moves' replay, the answer withheld over it, as practiceCheckWordFn.
     const allowed = practiceLimit("check");
     allowed.catch(() => undefined);

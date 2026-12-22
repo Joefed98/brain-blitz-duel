@@ -23,7 +23,9 @@ export type MovesView =
    * Bomb Defusal Expert (`bombInstant`, the Attention overhaul's levels): whether the steps so far are all right, and
    * how many of them. Never the answer: only that the bomb is still live after the steps the player made.
    */
-  | { type: "bomb"; live: boolean; steps: number };
+  | { type: "bomb"; live: boolean; steps: number }
+  /** Safe Cracker's sealed slips (safeRev 1): what each opened slip says, null for one still sealed. Never the code. */
+  | { type: "safe"; values: (number | null)[] };
 
 export const MOVES_TYPES = ["strikeout", "codeword", "swapword", "wordthief"] as const;
 

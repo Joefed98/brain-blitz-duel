@@ -38,7 +38,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   tower: ["solution"],
   maze: ["solution"],
   tubes: ["minMoves", "solution"],
-  safe: ["combination"],
+  safe: ["combination", "slipValues"],
   bomb: ["sequence", "required", "constraints"],
   // gravityRev 3: the boards, stars and holes are public; the minimums and shortest routes are not.
   gravity: ["minMoves", "solution", "boardMins", "boardStarMins", "boardSolutions"],

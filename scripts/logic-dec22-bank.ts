@@ -30,6 +30,7 @@ export const LOGIC_DEC22_BANKS: Readonly<Record<string, () => Promise<BankSpec>>
   tents: async () => ({ file: "tentsBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/tents.server")).tryTentsCamp, block: 60 }),
   lightup: async () => ({ file: "lampBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/lamp.server")).tryLamp, block: 400 }),
   bridges: async () => ({ file: "bridgesBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/bridges.server")).tryReefs, block: 1500 }),
+  safe: async () => ({ file: "safeBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/safeSlips.server")).trySafeSlips, block: 30 }),
   sudoku: async () => ({ file: "boxBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/box.server")).tryBox, block: 60 }),
   shikaku: async () => ({ file: "shikakuBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/shikaku.server")).tryShikaku, block: 400 }),
 };

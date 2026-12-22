@@ -38,7 +38,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   tower: {"goal":"Move every ring onto the gold post.","how":["The rings start scattered over the three plain posts; none is on gold.","Tap a post to lift its top ring, then tap another to drop it.","Never put a ring on a smaller one."]},
   maze: {"goal":"Draw a path from the start to the exit.","how":["Drag through the passages.","Walls block your way.","Reach the exit to finish."]},
   tubes: {"goal":"Sort the potions so each flask is one colour.","how":["Tap a flask to lift its top layers.","Tap another to pour onto the same colour.","Undo or Reset if you get stuck."]},
-  safe: {"goal":"Find the four-digit code that fits every clue.","how":["Use the arrows to set each dial.","Tap TRY to test it: three tries.","Only one code fits every clue."]},
+  safe: {"goal":"Open the right clues, work out the code and crack the safe.","how":["Tap a sealed clue to spend a key and see its number.","Pick the clues that together leave only one code.","Set the dials and press Try."]},
   bomb: {"goal":"Defuse the bomb in six steps.","how":["Read every clue: together they fix six steps in one order.","Do the six steps, then tap DEFUSE.","Nothing reacts live: the order is checked only at DEFUSE. Reset clears your steps."]},
   gravity: {"goal":"Tilt to roll every ball into its own hole, three boards in a row.","how":["Swipe or use the arrows to tilt the board.","Every ball rolls until it hits a block, the edge or a ball.","A ball drops home as it rolls over its own colour’s hole."]},
   chain: {"goal":"Tap 40 charms, following the cycle.","how":["Tap the five charms at the top in order: shape and colour.","Tap again before the gold ring empties.","After link 20, go backwards for 5 links."]},

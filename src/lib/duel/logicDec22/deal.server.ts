@@ -9,6 +9,7 @@ import { dealLamp } from "./lamp.server";
 import { dealReefs } from "./bridges.server";
 import { dealBox } from "./box.server";
 import { dealMosaic } from "./mosaic.server";
+import { dealSafeSlips } from "./safeSlips.server";
 import { dealShikaku } from "./shikaku.server";
 import { dealTentsCamp } from "./tents.server";
 
@@ -27,6 +28,7 @@ const GAMES: Partial<Record<string, Redeal>> = {
   shikaku: dealShikaku,
   nonogram: dealMosaic,
   sudoku: dealBox,
+  safe: dealSafeSlips,
 };
 
 export function dealLogicDec22<T extends { type: string }>(puzzle: T, context?: { level?: string | undefined; bankSeed?: number | undefined }): T {

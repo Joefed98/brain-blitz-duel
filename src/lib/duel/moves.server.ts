@@ -39,6 +39,11 @@ export async function checkPuzzleMoves(
     const { checkSwapwordMoves } = await import("./swapword.server");
     return { type: "swapword", ...checkSwapwordMoves(puzzle, moves) };
   }
+  if (puzzle.type === "safe" && puzzle.safeRev) {
+    const { slipsOpened } = await import("./logicDec22/safeRules");
+    const opened = slipsOpened(puzzle, moves);
+    return { type: "safe", values: (puzzle.slips ?? []).map((_, i) => (opened.includes(i) ? (puzzle.slipValues?.[i] ?? null) : null)) };
+  }
   if (puzzle.type === "bomb" && puzzle.bombInstant) {
     const { checkBombPlan, decodeBombActions, decodeBombConstraints } = await import("./bomb");
     const required = decodeBombActions(puzzle.required ?? puzzle.sequence ?? "");

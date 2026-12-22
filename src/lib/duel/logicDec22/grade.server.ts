@@ -17,6 +17,8 @@ import { decodeNonoCells, decodeNonoCrossed, nonoCellsOf, nonoSizeOf, replayNono
 import { decodeSudoku } from "../logic";
 import { gradeSudokuGrid } from "../logic.server";
 import { BOX_SCORE } from "./boxRules";
+import { dialsCorrect } from "../safe";
+import { SAFE_SLIPS_SCORE, codesLeft, replaySlips } from "./safeRules";
 import { MOSAIC_SCORE } from "./mosaicRules";
 import { LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_SCORE } from "./tentsRules";
@@ -209,5 +211,29 @@ export const boxVariedGame: StandardGame = {
     const total = Math.max(1, v.total);
     const credit = (s.share * v.correct) / total + ctx.early(s.early / total, v.correct) - s.wrongOff * v.wrong;
     return { finished: false, credit, facts: { correct: v.correct, wrong: v.wrong } };
+  },
+};
+
+/* ------------------------------------------------------------------ Safe Cracker (safeRev 1) */
+
+export const safeSlipsGame: StandardGame = {
+  parts: (puzzle, draft) => replaySlips(puzzle as Of<"safe">, draft).opened.length,
+  grade(input) {
+    const p = input.puzzle as Of<"safe">;
+    const s = SAFE_SLIPS_SCORE;
+    const run = replaySlips(p, input.answer);
+    if (input.graded.isCorrect) {
+      const openedOn = run.tries.length;
+      const extras = run.extraKeys + openedOn - 1;
+      const bonus = Math.max(0, s.clean - s.perExtra * extras);
+      return { finished: true, speed: speed(s.speed, input), bonus, measure: "clean", facts: { openedOn, extraKeys: run.extraKeys, mistakes: extras, speedOf: s.speed, cleanOf: s.clean } };
+    }
+    const values = p.slipValues ?? [];
+    const before = codesLeft(p, [], values);
+    const after = codesLeft(p, run.opened, values);
+    const removed = before > 1 ? 1 - Math.log(Math.max(1, after)) / Math.log(before) : 0;
+    const right = run.settled ? dialsCorrect(run.dials ?? run.tries.at(-1) ?? [], p.combination ?? []) : 0;
+    const credit = s.evidence * removed + (s.dials * right) / p.dialCount!;
+    return { finished: false, credit, facts: { dialsRight: right, cluesOpened: run.opened.length } };
   },
 };

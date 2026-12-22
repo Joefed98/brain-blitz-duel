@@ -1863,6 +1863,16 @@ export interface SafePuzzleData {
   timeLimitMs?: number;
   /** Server-side only: the digits that open the safe. */
   combination?: number[];
+  /** 1: sealed clue slips opened with keys (logicDec22/safeRules.ts, 22 Dec 2026). `clues` are the ones shown from the start. */
+  safeRev?: number;
+  /** safeRev 1: what each sealed slip is about (public; its value is not). */
+  slips?: import("./logicDec22/safeRules").SafeSlip[];
+  /** safeRev 1: the free keys. */
+  keys?: number;
+  /** safeRev 1: speed is full by this many seconds. */
+  fullByS?: number;
+  /** safeRev 1, server-side only: what each slip says, sent one at a time as it is opened (moves.server.ts). */
+  slipValues?: number[];
 }
 
 /* ============================ Bomb Defusal ============================= */
