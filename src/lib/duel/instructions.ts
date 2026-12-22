@@ -1457,14 +1457,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: stdHelp(HOMERUN_STD_SPEC_V5),
     },
     // freekickRev 8 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/freekick/design.md). The rev 6 / 7
-    // words below stay for a check that pins `freekickPreV8`.
+    // words below stay for a check that pins `freekickPreV8`. The agreed gameplay (22 Dec 2026, docs/gameplay/games/freekick.md)
+    // deals freekickRev 9.
     freekick: !dealPinned("freekickPreV8") ? {
       goal: "Score ten free kicks past the wall and the keeper.",
       how: [
-        { action: "Draw the shot", detail: "from the ball: the line is the path. Bend it to curl, make it longer to hit it harder." },
-        { action: "Direct shot or Short pass:", detail: "choose before each kick. On a pass the ball is squared to a runner; draw the strike as he meets the gold ring." },
-        { action: "The keeper reads you:", detail: "he leans toward the side of your last goal (shown above him). Change sides, or go where he can't reach." },
-        { action: "Top bins:", detail: "the gold hoop in a top corner. Through the hoop and in is a top bin." },
+        { action: "Draw the shot", detail: "from the ball: the line is its path." },
+        { action: "Go direct,", detail: "or pass and strike as he meets the ring." },
+        { action: "Aim for a top corner:", detail: "either one pays more." },
+        { action: "Bend and power:", detail: "bend the line to curl round the wall, make it longer to hit it harder.", helpOnly: true },
+        { action: "Direct shot or Short pass:", detail: "choose before each kick. On a pass the ball is squared to a runner; draw the strike as he meets the gold ring.", helpOnly: true },
+        { action: "The keeper reads you:", detail: "he leans toward the side of your last shot that reached the goal, scored or saved (shown above him). Change sides, or go where he can't reach.", helpOnly: true },
+        { action: "Top corners:", detail: "a ring marks each upper corner on every kick. In through either is a top corner.", helpOnly: true },
         { action: "The wall", detail: "jumps on some kicks (rings light under their boots): drive it low and it goes under.", helpOnly: true },
         { action: "Length:", detail: "a line that ends on the grass drops short; one past the bar flies over.", helpOnly: true },
         { action: "The pass", detail: "only counts if you strike as he meets the ring; too early or too late and it skews wide.", helpOnly: true },

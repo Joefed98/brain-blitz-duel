@@ -8,6 +8,7 @@ import { bastionBaseMax, bastionStdSpecFor } from "@/lib/arcade/bastionTank";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
+import { FREEKICK_REV_9, FREEKICK_V8_STD_SPEC } from "@/lib/arcade/freekickV8";
 import { LAB_STARS } from "./depth/labyrinth";
 import { usesStandard } from "./standard/stamps";
 import { solutionProgress } from "./progressFigures";
@@ -1602,7 +1603,8 @@ const mahjongSummary: SummaryBuilder = (result) => {
 function sportsSummary(type: "homerun" | "freekick" | "racing"): SummaryBuilder {
   return (result, puzzle) => {
     // Home Run's parts changed with homerunRev 4 (4 parts): a stored round reads its own revision's.
-    const spec = puzzle.type === "homerun" ? homerunStdSpecFor(puzzle.homerunRev) : ARCADE_STANDARD[type]?.spec;
+    // Top Bins' changed with freekickRev 9 (22 Dec 2026).
+    const spec = puzzle.type === "homerun" ? homerunStdSpecFor(puzzle.homerunRev) : puzzle.type === "freekick" && (puzzle.freekickRev ?? 1) < FREEKICK_REV_9 ? FREEKICK_V8_STD_SPEC : ARCADE_STANDARD[type]?.spec;
     const parts = (spec?.parts ?? []).map((p) => ({ label: p.label, max: p.max, points: Number(result.extra?.[`part_${p.key}`] ?? 0) }));
     const [core, ...features] = parts;
     return {

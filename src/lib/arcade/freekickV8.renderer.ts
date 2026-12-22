@@ -16,7 +16,8 @@ import {
   FK8_GOAL_H,
   FK8_GOAL_HALF_W,
   FK8_KICKS,
-  FK8_LEVEL_SETTINGS,
+  fk8Settings,
+  FREEKICK_REV_9,
   FK8_OUT_GOAL,
   FK8_OUT_MISTIMED,
   FK8_OUT_SAVED,
@@ -286,6 +287,27 @@ function drawHoop(ctx: CanvasRenderingContext2D, cam: CameraMatrices, k: Fk8Kick
   ctx.restore();
 }
 
+/**
+ * freekickRev 9's two corner targets, drawn plainly (the look is a later visual review): a thin ring in each upper
+ * corner whose inner edge is the sim's radius, and a faint fill that brightens on the corner a goal went into.
+ */
+function drawCorners(ctx: CanvasRenderingContext2D, cam: CameraMatrices, k: Fk8Kick, hit: number): void {
+  for (const side of [-1, 1]) {
+    const h = fk8Hoop(k, side);
+    const c = P(cam, h.x, h.y, 0);
+    const r = (h.r / 1000) * fk8PxPerMetre(cam, h.x, h.y, 0);
+    ctx.fillStyle = hit === side ? "rgba(244,197,66,0.45)" : "rgba(244,197,66,0.1)"; // design-lint-ignore: game art (the corner target)
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = FK8_ART.gold;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r + 0.6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
 /** A player standing at (x, z) mm, feet `lift` mm up: shirt, shorts, socks, head. `w` mm across. */
 /** A player's drawn box on the world (px): `w` mm across at his middle, from his feet to `h` mm up (display only). */
 export function fk8PlayerBox(cam: CameraMatrices, x: number, z: number, lift: number, w: number, h: number): { left: number; top: number; right: number; bottom: number; footX: number } {
@@ -354,7 +376,7 @@ export const FK8_RUNNER_H = 1820;
  */
 export function fk8RunnerSpot(s: Fk8State): { x: number; z: number } {
   const k = fk8KickOf(s);
-  const L = FK8_LEVEL_SETTINGS[s.level];
+  const L = fk8Settings(s.level, s.freekickRev);
   const sp = fk8StrikePoint(s);
   const meet = fk8MeetTick(s);
   const run = meet > 0 && s.phase === FK8_AIM ? Math.max(0, Math.min(1, 1 - (meet - s.tick) / (L.ring + FK8_SQUARE))) : 1;
@@ -599,11 +621,11 @@ export interface Fk8Pose {
 
 export function fk8Pose(s: Readonly<Fk8State>): Fk8Pose {
   const k = fk8KickOf(s as Fk8State);
-  const L = FK8_LEVEL_SETTINGS[s.level];
+  const L = fk8Settings(s.level, s.freekickRev);
   const t = s.shot ? s.tick - s.kickTick : 0;
   // The keeper: before the strike at his start (leaning toward your last goals), then sliding toward the ball.
-  const k0 = s.res ? s.res.k0 : fk8KeeperStart(s.level, s.sides);
-  const kx = s.res && s.shot ? fk8KeeperAt(s.level, s.shot, k0, Math.min(t, s.res.endT)) : k0;
+  const k0 = s.res ? s.res.k0 : fk8KeeperStart(s.level, s.sides, s.freekickRev);
+  const kx = s.res && s.shot ? fk8KeeperAt(s.level, s.shot, k0, Math.min(t, s.res.endT), s.freekickRev) : k0;
   const reads = L.reads > 0 && s.sides.length > 0 && k0 !== 0;
   const ghost = reads && s.phase === FK8_AIM ? Math.sign(k0) * 2600 : null;
   const lean = s.shot ? Math.max(-1, Math.min(1, (kx - k0) / 1500)) : k.feint && ghost !== null ? -Math.sign(k0) * 0.6 : 0;
@@ -644,7 +666,7 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
   }
   const k = fk8KickOf(s);
   const cam = fk8Camera(s);
-  const L = FK8_LEVEL_SETTINGS[s.level];
+  const L = fk8Settings(s.level, s.freekickRev);
   const world = !fk8Layer.overlay;
   if (world) drawStadium(ctx, cam, s.seed + Math.min(s.k, 9));
   if (world) drawGoal(ctx, cam);
@@ -652,7 +674,10 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
   const lastOut = s.outs[Math.min(s.k, FK8_KICKS - 1)] ?? -1;
   const lastFlags = s.flags[Math.min(s.k, FK8_KICKS - 1)] ?? 0;
   const flare = settled && lastOut === FK8_OUT_GOAL && lastFlags & 1 ? 1 : 0;
-  if (world) drawHoop(ctx, cam, k, flare);
+  if (world) {
+    if (k.both) drawCorners(ctx, cam, k, flare ? ((s.at[Math.min(s.k, FK8_KICKS - 1) * 2] ?? 0) >= 0 ? 1 : -1) : 0);
+    else drawHoop(ctx, cam, k, flare);
+  }
   const pose = fk8Pose(s);
   const { t, k0, kx, reads, ghost, lean } = pose;
   // Draw far to near: keeper, wall, runner, ball.
@@ -733,7 +758,7 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
     if (s.k === 0) {
       const h = fk8Hoop(k);
       const hp = P(cam, h.x, h.y + h.r + 260, 0);
-      chip(ctx, hp.x, hp.y, "Top bin");
+      chip(ctx, hp.x, hp.y, k.both ? "+10 in either corner" : "Top bin");
     }
     if (reads) chip(ctx, Math.min(FK8_W - 70, Math.max(70, P(cam, k0, 0, 0).x)), bar.y - 14, L.feint && k.feint ? "Keeper" : "Keeper reads", { text: L.feint && k.feint ? "feints" : k0 > 0 ? "right" : "left", colour: FK8_ART.cyan });
     else if (!L.reads) chip(ctx, Math.min(FK8_W - 70, Math.max(70, P(cam, 0, 0, 0).x + 60)), bar.y - 14, "Keeper", { text: "slow", colour: FK8_ART.cyan });
@@ -748,7 +773,7 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
   }
   // After each kick: its word, low on the pitch; the round's last kick: the finish with its edge.
   if (s.phase === FK8_SETTLE && lastOut >= 0) {
-    const word = lastOut === FK8_OUT_GOAL ? (lastFlags & 1 ? "Top bin!" : lastFlags & 2 ? "Under it!" : "Goal!") : OUT_WORD[lastOut] ?? "";
+    const word = lastOut === FK8_OUT_GOAL ? (lastFlags & 1 ? "Top bin!" : lastFlags & 2 && !k.both ? "Under it!" : "Goal!") : OUT_WORD[lastOut] ?? "";
     chip(ctx, FK8_W / 2, fk8View.h * 0.6, word);
   }
   if (s.phase === FK8_OVER) {
@@ -756,7 +781,7 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
     const read = lastOut === FK8_OUT_SAVED && k0 !== 0;
     const from = `${NUM_WORD[s.goals] ?? s.goals} from ten`;
     const word = win ? (lastFlags & 1 ? "Top bins!" : "Goal!") : OUT_WORD[lastOut] ?? "Full time";
-    const line = win ? (lastFlags & 1 ? `Through the hoop, ${from}` : `${from[0]!.toUpperCase()}${from.slice(1)}`) : read ? `He read it. ${from[0]!.toUpperCase()}${from.slice(1)}.` : `${from[0]!.toUpperCase()}${from.slice(1)}`;
+    const line = win ? (lastFlags & 1 ? `${k.both ? "Into the corner" : "Through the hoop"}, ${from}` : `${from[0]!.toUpperCase()}${from.slice(1)}`) : read ? `He read it. ${from[0]!.toUpperCase()}${from.slice(1)}.` : `${from[0]!.toUpperCase()}${from.slice(1)}`;
     if (!win) {
       ctx.fillStyle = "rgba(10,4,8,0.38)";
       ctx.fillRect(0, 0, FK8_W, fk8View.h);

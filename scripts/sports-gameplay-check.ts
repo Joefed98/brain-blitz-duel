@@ -24,7 +24,7 @@ import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, phoneAnswer, proofFor, proofRun, reaches200 } from "./sports-gameplay/proof";
 
 /** The games built so far, in the order they were built. */
-export const BUILT = ["alleyroll", "bintoss", "bullseye", "curling", "downhill"] as const;
+export const BUILT = ["alleyroll", "bintoss", "bullseye", "curling", "downhill", "freekick"] as const;
 
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const FULL = process.argv.includes("--full") || process.env["CHECKS_FULL"] === "1";

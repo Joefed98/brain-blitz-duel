@@ -44,7 +44,7 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
   const kickSeen = useRef<number>(-1);
   const drawing = useRef<{ x: number; y: number }[] | null>(null);
   const game = useMemo(() => {
-    const sim = freekickGameV8(data?.level);
+    const sim = freekickGameV8(data?.level, data?.freekickRev);
     return {
       ...sim,
       draw: (ctx: CanvasRenderingContext2D, s: Fk8State, size: CanvasSize) => {
@@ -57,7 +57,7 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
         drawingLive(() => drawFreekickV8(ctx, s, size, typeof performance === "undefined" ? 0 : performance.now()));
       },
     };
-  }, [data?.level]);
+  }, [data?.level, data?.freekickRev]);
 
   const pick = (next: Mode) => {
     want.current = next;

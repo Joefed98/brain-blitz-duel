@@ -21,7 +21,8 @@ import { dealPinned, setDealPin } from "./dealEra";
 import { freekickDealSeedV6 } from "./freekickDealV6.server";
 import { freekickDealSeedV7 } from "./freekickDealV7.server";
 import { freekickDealSeedV8 } from "./freekickDealV8.server";
-import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
+import { FREEKICK_REV_8, FREEKICK_REV_9 } from "@/lib/arcade/freekickV8";
+import { freekickDealSeed as freekickDealSeedV9 } from "./freekickDealV9.server";
 import { HOMERUN_REV_6, HOMERUN_REV_7, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
 import { homerunDealSeedV7 } from "./homerunDealV7.server";
@@ -73,12 +74,14 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   return { type: "homerun", seed: homerunDealSeedV5(arcadeSeed(), l), homerunRev: HOMERUN_REV_DEALT, ...(l !== "normal" ? { level: l } : {}) };
 }
 
-/** Top Bins deals freekickRev 8 (comebacks build 2, 18 Dec 2026) at every level; before that freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
+/** Top Bins deals freekickRev 9 (22 Dec 2026, the agreed gameplay) at every level; before that freekickRev 8 (comebacks build 2, 18 Dec 2026), and freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
 export function generateFreekick(level?: string | null): FreekickPuzzleData {
   if (dealPinned("sportsPreOverhaul")) return { type: "freekick", seed: freekickDealSeedV4(arcadeSeed()), freekickRev: 4 };
   const l = fkLevelOf(level);
   // Comebacks build 2 (18 Dec 2026): every level deals freekickRev 8 from its own proved deal (scripts/freekick-v8-deal.ts).
-  // Checks written for rev 6 / 7 pin freekickPreV8.
+  // Checks written for rev 6 / 7 pin freekickPreV8. The agreed gameplay (22 Dec 2026) deals freekickRev 9 the same way
+  // (scripts/sports-gameplay-deal.ts); checks written for rev 8 pin sportsPreGameplay.
+  if (!dealPinned("freekickPreV8") && !dealPinned("sportsPreGameplay")) return { type: "freekick", seed: freekickDealSeedV9(l, arcadeSeed()), freekickRev: FREEKICK_REV_9, ...(l !== "normal" ? { level: l } : {}) };
   if (!dealPinned("freekickPreV8")) return { type: "freekick", seed: freekickDealSeedV8(arcadeSeed(), l), freekickRev: FREEKICK_REV_8, ...(l !== "normal" ? { level: l } : {}) };
   // D6 (23 Nov 2026): a level deals freekickRev 7 (the wall's players the lever, FK_LEVEL_SETTINGS_V7) from its own proved
   // deal (scripts/freekick-d6-deal.ts); Normal keeps freekickRev 6. Checks written for the levels before pin d6PreLevels.

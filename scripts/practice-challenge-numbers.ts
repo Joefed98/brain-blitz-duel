@@ -273,14 +273,14 @@ function expectations(): Record<string, Expect> {
     "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
     "pool.clean-break": { th: [[0, 0]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
-    // are the part's own count; Top Bins' Skill shooter's five are 15 points at the part's own each.
+    // are the part's own count.
     "homerun.good-eye": { say: [[5, of("homerun", "Good eye")]] },
     "homerun.homers": { say: [[10, of("homerun", "Home runs")]] },
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
     "curling.house-clearance": { say: [[4, of("curling", "Final house")]] },
     "freekick.five-alive": { say: [[5, 5]] },
-    "freekick.skill-shooter": { say: [[5, 15 / Number(/(\d+) for each goal under/.exec(specPart("freekick", "Skill shots")?.how ?? "")?.[1])]], th: [[15, 15]] },
-    "freekick.top-bins": { say: [[4, of("freekick", "Targets")]] },
+    "freekick.pass-master": { say: [[5, 5]] },
+    "freekick.top-bins": { say: [[4, of("freekick", "Top corners")]] },
     // Changed with Joe's approval, 23 Nov 2026 (D6: Apex racingRev 5's clean sectors full at 4 of 8, 10 each; racingRev 4's 5 each; Grand slam reads the count, `clean`).
     "racing.clean-half": { say: [[4, 40 / 10]], th: [[40, 4 * (maxOf("racing", "Clean sectors") / of("racing", "Clean sectors"))], [20, 4 * 5]] },
     // racingRev 4 reads pace10 (tenths of a km/h) itself: 2000 is 200 km/h; older stamps' Pace line as before.

@@ -124,7 +124,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Home Run returns on homerunRev 7 (five parts summing to 200).
   { type: "homerun", field: "homerunRev", rev: 7, batch: "Sports" },
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins returns on freekickRev 8 (five parts summing to 200).
-  { type: "freekick", field: "freekickRev", rev: 8, batch: "Sports" },
+  { type: "freekick", field: "freekickRev", rev: 9, batch: "Sports" },
   // Apex (racing) deals racingRev 4 since 15 Nov 2026 (three named circuits; racingRev 3 from 3 Nov, 2 from 31 Oct 2026).
   // Changed 15 Nov 2026 (routine consequence of the Sports overhaul): the roster follows the dealt stamp.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps): racingRev 5, freecellRev 6, tripeaksRev 4.

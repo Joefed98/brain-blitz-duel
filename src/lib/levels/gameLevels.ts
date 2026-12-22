@@ -977,10 +977,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { flight: { 0: [27, 29], 1: [37, 40], 3: [51, 55] }, balls: 9, winContact: 4, winPower: 2, perfect: 1, bend: 1600, reach: 1650, ballOff: [5, 17], runsFull: 10, homersFull: 10, streakFull: 6, eyeFull: 5 } },
     },
   },
-  // Top Bins (D6, 23 Nov 2026: freekickRev 7 on level deals, Normal keeps freekickRev 6): the players in the wall the
-  // lever, with the keeper's reaction and speed, the wind, the corner hoop's last size, the jumping-wall kicks and each
-  // level's Targets and Skill-shot figures. A mirror of FK_LEVEL_SETTINGS_V7 and FK_V7_FULL in src/lib/arcade/freekick.ts
-  // (d6-sports-levels-check proves the two match). Each level deals from its own proved deal (freekickDealV7.server.ts).
+  // Top Bins (the agreed gameplay, 22 Dec 2026, freekickRev 9; before it D6's freekickRev 7): the players in the wall the
+  // lever, with the keeper (reaction, speed, lean, shots read), the corner targets' size, the wind, the rain, the pass's ring
+  // and window, and how far out and wide the kicks are. A mirror of FK9_LEVEL_SETTINGS in src/lib/arcade/freekickV8.ts
+  // (d6-sports-levels-check proves the two match). Each level deals from its own proved deal (freekickDealV9.server.ts).
   freekick: {
     levels: {
       easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 22, speed: 22, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500 } },

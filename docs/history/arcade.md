@@ -1465,3 +1465,5 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
     best six deliveries plus the final house (`docs/arcade-standard/curling.md`).
   - Downhill `downhillRev` 2: a race on the adjusted time, a second for a missed gate, splits and a personal best, linked
     gates from Normal, no gold flags (`docs/arcade-standard/downhill.md`).
+  - Top Bins `freekickRev` 9: 16 a goal and 10 for each of the first four into either top corner, a keeper who reads every
+    shot that reached the goal, wind, a late jumper and a closing defender from Normal (`docs/arcade-standard/freekick.md`).

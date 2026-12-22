@@ -299,6 +299,8 @@ export const SHARDS: Record<string, string[]> = {
     "word-game-tuning-check.ts",
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
     "arcade-self-replay-check.ts@2/4",
+    // The agreed Arcade · Sports gameplay (22 Dec 2026): two games a part, the parts together the whole check.
+    "sports-gameplay-check.ts@1/3",
     // Full-depth split (10 Nov 2026): at CHECKS_FULL=1 these ran ~340 s (swing-assault), ~540 s (cards) and ~400 s
     // (orbit-fuel) whole on CI, past run-checks' 300 s; each part is well under 200 s, the parts together the whole check.
     "swing-assault-check.ts@2/3",
@@ -396,6 +398,7 @@ export const SHARDS: Record<string, string[]> = {
     "deal-identity-check.ts@3/4",
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
     "arcade-self-replay-check.ts@3/4",
+    "sports-gameplay-check.ts@2/3",
     // From g's catch-all (3 Nov 2026 rebalance; ~360 s on PR #253's CI times): g ran ~31 min, d-f 6-10.
     "arcade-room-identity-check.ts",
     "flip-rev11-check.ts",
@@ -447,6 +450,7 @@ export const SHARDS: Record<string, string[]> = {
   e: [
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
     "arcade-self-replay-check.ts@4/4",
+    "sports-gameplay-check.ts@3/3",
     // The existing voice and crowd cues on their events (18 Nov 2026, the sound wiring; ~90 s, too slow for the catch-all).
     "voice-cues-check.ts",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.

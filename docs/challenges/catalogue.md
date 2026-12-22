@@ -701,9 +701,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Five alive | Score five in a row. | Classic | Streak | line “Five in a row” = 10 of 10 |  | `freekick.five-alive` |
-| Skill shooter | Score five skill shots. | Classic | Target | line “Skill shots” ≥ 15 |  | `freekick.skill-shooter` |
-| Top bins | Score through all four hoops. | Classic | Full set | line “Targets” = 40 of 40 | ● | `freekick.top-bins` |
+| Five alive | Score five in a row. | Classic | Streak | `bestRun` ≥ 5 |  | `freekick.five-alive` |
+| Pass master | Score five goals off the short pass. | Classic | Target | `passGoals` ≥ 5 |  | `freekick.pass-master` |
+| Top bins | Score four top bins. | Classic | Full set | line “Top corners” = 40 of 40 | ● | `freekick.top-bins` |
 
 #### Apex (`racing`)
 

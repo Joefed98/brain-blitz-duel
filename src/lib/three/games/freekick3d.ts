@@ -41,7 +41,7 @@ import {
   type Texture,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { FK8_AIM, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_LEVEL_SETTINGS, FK8_OVER, FK8_SETTLE, fk8KickOf, type Fk8State } from "@/lib/arcade/freekickV8";
+import { FK8_AIM, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OVER, FK8_SETTLE, fk8KickOf, fk8Settings, type Fk8State } from "@/lib/arcade/freekickV8";
 import { drawFreekickV8, fk8Layer } from "@/lib/arcade/freekickV8.renderer";
 import { FK8_W, fk8Camera, fk8PxPerMetre, fk8View } from "@/lib/arcade/freekickV8.view";
 import { createHost, type ThreeHost } from "../host";
@@ -235,6 +235,8 @@ class FreekickView implements ThreeView<Fk8State> {
   private readonly hoopGlow: Sprite;
   private readonly hoopLight: PointLight;
   private readonly hoopVeil: Mesh;
+  /** freekickRev 9: a plain ring and veil in each upper corner (left, right). */
+  private readonly corners: { g: Group; veil: MeshBasicMaterial }[] = [];
   private readonly sparks: Group;
   private readonly back: Mesh;
   private readonly backBase: Float32Array;
@@ -349,6 +351,15 @@ class FreekickView implements ThreeView<Fk8State> {
     W.add(this.hoopGlow);
     this.hoopLight = new PointLight(new Color("#FFC96A"), 6, 6, 1.5); // design-lint-ignore: 3D game art (gold hoop)
     W.add(this.hoopLight);
+    for (let i = 0; i < 2; i++) {
+      const veil = new MeshBasicMaterial({ color: new Color("#FFD36A"), transparent: true, opacity: 0.1, depthWrite: false, side: DoubleSide }); // design-lint-ignore: 3D game art (corner target)
+      const g = new Group();
+      // A unit hole: the ring's inner edge is on the sim's radius.
+      g.add(new Mesh(new TorusGeometry(1.03, 0.03, 8, 72), new MeshBasicMaterial({ color: new Color("#F0C96A") })), new Mesh(new CircleGeometry(1, 48), veil)); // design-lint-ignore: 3D game art (corner target)
+      g.visible = false;
+      this.corners.push({ g, veil });
+      W.add(g);
+    }
     this.sparks = new Group();
     const sr = rng(5);
     for (let i = 0; i < 60; i++) {
@@ -475,7 +486,7 @@ class FreekickView implements ThreeView<Fk8State> {
     fk8View.h = size.height / (size.width / FK8_W);
     const cam = fk8Camera(s as Fk8State);
     const k = fk8KickOf(s as Fk8State);
-    const L = FK8_LEVEL_SETTINGS[s.level];
+    const L = fk8Settings(s.level, s.freekickRev);
     // The ball's px per metre (world px) sets its extra 1.8 px (the bounds rule).
     const ppm0 = s.shot ? fk8PxPerMetre(cam, k.bx, 110, k.bz) : 0;
     const lay0 = fk3dLayout(s, ppm0 || 1);
@@ -517,8 +528,16 @@ class FreekickView implements ThreeView<Fk8State> {
     const g = lay.hoop.r * (3.6 + 3.4 * flare);
     this.hoopGlow.scale.set(g, g, 1);
     this.hoopLight.intensity = 6 + 10 * flare;
-    this.sparks.visible = flare === 1;
-    if (flare) {
+    this.sparks.visible = flare === 1 && !lay.both;
+    this.hoop.visible = this.hoopGlow.visible = this.hoopLight.visible = !lay.both;
+    this.corners.forEach((c, i) => {
+      c.g.visible = lay.both;
+      const side = i === 0 ? -1 : 1;
+      c.g.position.set(side * Math.abs(lay.hoop.x), lay.hoop.y, 0.02);
+      c.g.scale.setScalar(lay.hoop.r);
+      c.veil.opacity = flare && lay.goal && lay.goal.x >= 0 === side > 0 ? 0.45 : 0.1;
+    });
+    if (flare && !lay.both) {
       for (const c of this.sparks.children) {
         const u = c.userData as { a: number; r: number; speed: number };
         const p = 1 + 0.25 * Math.sin(sec * 3 * u.speed + u.a * 5);

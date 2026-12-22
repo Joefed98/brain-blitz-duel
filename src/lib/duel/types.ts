@@ -2531,7 +2531,7 @@ export interface FreekickPuzzleData {
   type: "freekick";
   /** A proved seed (freekickDeal.server.ts): every kick's spot, wall, keeper, wind and the targets. */
   seed: number;
-  /** Rules revision (1 = the first run, on the arcade scoring standard). */
+  /** Rules revision (1 = the first run, on the arcade scoring standard; 9 since 22 Dec 2026, the agreed gameplay). */
   freekickRev?: number;
   /**
    * The difficulty level it was dealt at (15 Nov 2026, freekickRev 5): absent for Normal (the rated level and every round

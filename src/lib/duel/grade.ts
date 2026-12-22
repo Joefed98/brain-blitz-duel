@@ -69,7 +69,8 @@ import { decodeLandingRun, replayLandingRun } from "./landing";
 import { decodeMahjongRun, replayMahjongRun } from "./mahjong";
 import { minesSafeFor } from "@/lib/arcade/minesweeper";
 import { decodeHomerunRun, replayHomerunRun } from "./homerun";
-import { decodeFreekickRun, replayFreekickRun } from "./freekick";
+import { FREEKICK_REV_9, type Fk8State } from "@/lib/arcade/freekickV8";
+import { decodeFreekickRun, replayFreekickRun, type FreekickResult } from "./freekick";
 import { decodeRacingRun, replayRacingRun } from "./racing";
 import { racingPace10, RACING_REV_4, RACING_REV_5, type RacingState } from "@/lib/arcade/racing";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -1757,6 +1758,8 @@ function gradeUnderRev(
         ...(puzzle.type === "racing" && rev >= RACING_REV_4 ? { pace10: racingPace10((run as unknown as { state: RacingState }).state) } : {}),
         // D6 (23 Nov 2026; display data only): racingRev 5's clean sectors counted (the part is full at fewer than all
         // eight, so a practice challenge reads the count itself).
+        // freekickRev 9 (22 Dec 2026; display data only): the plain counts, for the practice challenges.
+        ...(puzzle.type === "freekick" && rev >= FREEKICK_REV_9 ? { goals: (run as unknown as FreekickResult).goals, corners: (run as unknown as FreekickResult).targets, bestRun: (run as unknown as FreekickResult).best, passGoals: (run as unknown as { state: Fk8State }).state.passGoals } : {}),
         ...(puzzle.type === "racing" && rev >= RACING_REV_5 ? { clean: (run as unknown as { state: RacingState }).state.clean } : {}),
       };
       break;
