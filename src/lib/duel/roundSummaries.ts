@@ -1,4 +1,5 @@
 import { spotPlay } from "./attentionPlay/doubleTake";
+import { pairPlay } from "./attentionPlay/matchmaker";
 import { floodPlayable } from "./flood";
 import { flowCellCount, flowGrid } from "./flow";
 import { equationVerdict, gapStageText, usesOperatorGaps } from "./operatorGaps";
@@ -1021,8 +1022,12 @@ const pairMatchSummary: SummaryBuilder = (result, puzzle) => {
   const pairs = Number(result.extra?.["pairs"] ?? 0);
   const flips = Number(result.extra?.["flips"] ?? 0);
   return {
-    summary: `${pairs} / ${pairsOf(puzzle)}, ${flips} flips, ${seconds(elapsedMs(result, puzzle))}`,
-    detail: [result.is_correct ? "Every pair found" : "Board unfinished"],
+    // pairRev 6: the time is the play's, without the opening look.
+    summary: `${pairs} / ${pairsOf(puzzle)}, ${flips} flips, ${seconds(Math.max(0, elapsedMs(result, puzzle) - (pairPlay(puzzle)?.previewMs ?? 0)))}`,
+    detail: [
+      result.is_correct ? "Every pair found" : "Board unfinished",
+      ...(pairPlay(puzzle) ? [`${Number(result.extra?.["mismatches"] ?? 0)} mismatched, ${Number(result.extra?.["memoryMisses"] ?? 0)} memory mistakes`] : []),
+    ],
   };
 };
 

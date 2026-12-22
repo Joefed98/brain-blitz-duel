@@ -44,7 +44,7 @@ export const PERFECT_MOMENTS = {
   spotdiff: { name: "Spotted", kept: false },
   maze: { name: "On par", kept: false },
   bomb: { name: "Clean cut", kept: false },
-  pairmatch: { name: "Gold pair", kept: true },
+  pairmatch: { name: "Total recall", kept: false },
   cups: { name: "Never lost it", kept: false },
   landing: { name: "Clear skies", kept: false },
   unblock: { name: "On par", kept: false },

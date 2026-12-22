@@ -54,27 +54,34 @@ export function spotPlay(p: unknown): SpotPlayRules | null {
   return s && s.type === "spotdiff" && (s.spotRev ?? 0) >= SPOT_REV_PLAY && s.play ? s.play : null;
 }
 
-const N = SPOT_PLAY_LEVELS.normal;
 const lv = (l: Level) => `${SPOT_PLAY_LEVELS[l].differences} a picture, ${SPOT_PLAY_LEVELS[l].misses} misses, ${SPOT_PLAY_LEVELS[l].timeLimitMs / 1000} s`;
+const WORDS: Readonly<Record<number, string>> = { 4: "four", 6: "six", 8: "eight", 9: "nine" };
 
-export const spotPlayInstructions = () => ({
-  goal: "Find six differences in each of two pictures.",
-  how: [
-    { action: "Compare", detail: "the two panels." },
-    { action: "Tap a difference", detail: "in either panel, in any order." },
-    { action: "Find all six", detail: "and the second picture opens by itself. One clock runs for both." },
-    { action: `${N.misses} misses allowed`, detail: "in each picture; one more and the run can’t count as finished.", helpOnly: true },
-    { action: "Next picture", detail: "moves on early; you can’t go back.", helpOnly: true },
-    { action: "Levels:", detail: `Easy ${lv("easy")}; Hard ${lv("hard")}, subtler changes; Expert ${lv("expert")}, subtler changes.`, helpOnly: true },
-  ],
-  score: puzzleScoreList({
-    finish: `find all ${2 * N.differences} differences, with at most ${N.misses} wrong taps in each picture`,
-    speed: { max: SPOT_PLAY_STD.speed, fullByS: N.fullByS },
-    bonuses: [{ label: "Accuracy", how: `less ${SPOT_PLAY_STD.perWrong} for each wrong tap across both pictures`, max: SPOT_PLAY_STD.accuracy }],
-    unfinished: `${SPOT_PLAY_STD.share / (2 * N.differences)} for each difference found, more for finding it early`,
-    penalties: [`When not finished, each wrong tap costs ${SPOT_PLAY_STD.wrongCost}`],
-    total: "{max}" as unknown as number,
-  }),
-});
+/** The help at a level; `total` is the caller's (the shared texts fill their own mark in). */
+export function spotPlayHelp(level: Level, total: number, levelsLine: boolean) {
+  const N = SPOT_PLAY_LEVELS[level];
+  const n = WORDS[N.differences] ?? String(N.differences);
+  return {
+    goal: `Find ${n} differences in each of two pictures.`,
+    how: [
+      { action: "Compare", detail: "the two panels." },
+      { action: "Tap a difference", detail: "in either panel, in any order." },
+      { action: `Find all ${n}`, detail: "and the second picture opens by itself. One clock runs for both." },
+      { action: `${N.misses} misses allowed`, detail: "in each picture; one more and the run can’t count as finished.", helpOnly: true },
+      { action: "Next picture", detail: "moves on early; you can’t go back.", helpOnly: true },
+      ...(levelsLine
+        ? [{ action: "Levels:", detail: `Easy ${lv("easy")}; Hard ${lv("hard")}, subtler changes; Expert ${lv("expert")}, subtler changes.`, helpOnly: true }]
+        : [{ action: "Keyboard", detail: "Focus a picture, move with the arrows and press Space to mark.", helpOnly: true }]),
+    ],
+    score: puzzleScoreList({
+      finish: `find all ${2 * N.differences} differences, with at most ${N.misses} wrong taps in each picture`,
+      speed: { max: SPOT_PLAY_STD.speed, fullByS: N.fullByS },
+      bonuses: [{ label: "Accuracy", how: `less ${SPOT_PLAY_STD.perWrong} for each wrong tap across both pictures`, max: SPOT_PLAY_STD.accuracy }],
+      unfinished: level === "normal" ? `${SPOT_PLAY_STD.share / (2 * N.differences)} for each difference found, more for finding it early` : "a share for each difference found, more for finding it early",
+      penalties: [`When not finished, each wrong tap costs ${SPOT_PLAY_STD.wrongCost}`],
+      total,
+    }),
+  };
+}
 
 export const SPOT_PLAY_INTRO = "Find the differences; bonuses for speed and few wrong taps. Up to {max}.";

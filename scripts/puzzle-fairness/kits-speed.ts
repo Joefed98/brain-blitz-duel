@@ -14,6 +14,7 @@ import { mazeKeyTour, mazeKeysOf } from "../../src/lib/duel/mazeKeys";
 import { encodeMazeTrail, usesMazeDepth } from "../../src/lib/duel/depth/labyrinth";
 import { joinPairGoldTime, pairGoldTimed } from "../../src/lib/duel/depth/matchmaker";
 import { encodePairFlips, sameCard } from "../../src/lib/duel/pairmatch";
+import { pairPreviewMs } from "../../src/lib/duel/attentionRedesign";
 import { leveled, mazeLevel, pairLevel, scanLevel, spotLevel, tallyLevel } from "../../src/lib/duel/attentionLevels";
 import { joinStages } from "../../src/lib/duel/stagedRounds";
 import { markerState, targetCentre, watchLifeMs } from "../../src/lib/duel/stopWatch";
@@ -821,7 +822,7 @@ const matchmaker: PuzzleKit = {
     const flips: number[] = [];
     const steps: Step[] = [];
     // BASE 0.8 s per flip: look over the board, recall, tap.
-    let t = 0;
+    let t = pairPreviewMs(pd); // pairRev 5+: taps wait for the cards to turn over.
     const see = (i: number) => {
       if (rng.chance(memory)) known.add(i);
     };

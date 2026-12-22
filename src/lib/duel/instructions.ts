@@ -37,7 +37,11 @@ import { preAttentionOverhaulPinned } from "./attentionOverhaul";
 import { ATTENTION_LEVEL_HELP_D3 } from "./attentionLevels";
 import { cupsInstructions } from "./cupsText";
 import { attentionPlayDealt } from "./attentionPlay/pin";
-import { spotPlayInstructions } from "./attentionPlay/doubleTake";
+import { spotPlayHelp } from "./attentionPlay/doubleTake";
+import { pairPlayHelp } from "./attentionPlay/matchmaker";
+
+/** The Attention gameplay build's help ends "Total {max}."; the round's own maximum is filled in below. */
+const TOTAL_MARK = "{max}" as unknown as number;
 
 /** The Attention overhaul's help (15 Nov 2026, attentionOverhaul.ts) while its stamps are dealt. */
 const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
@@ -616,7 +620,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // Three Cups (Dec 2026, cupsRev 1): cupsText.ts.
     cups: cupsInstructions(),
-    spotdiff: attentionPlayDealt() ? (spotPlayInstructions() as PuzzleInstructions) : {
+    spotdiff: attentionPlayDealt() ? (spotPlayHelp("normal", TOTAL_MARK, true) as PuzzleInstructions) : {
       goal: "Find six differences in each of two pictures.",
       how: [
         { action: "Compare", detail: "the two panels." },
@@ -1094,7 +1098,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { penalties: ["Each wrong tap also costs one pair’s worth", `Short of the full count, the most is ${COMMON_GROUND_UNFINISHED_MAX}`], total: "{max}" as unknown as number },
       ),
     },
-    pairmatch: {
+    pairmatch: attentionPlayDealt() ? (pairPlayHelp("normal", TOTAL_MARK, true) as PuzzleInstructions) : {
       goal: "Find all fifteen pairs.",
       how: [
         { action: "Tap two cards", detail: "to turn them over." },

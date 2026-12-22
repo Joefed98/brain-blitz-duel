@@ -1,18 +1,14 @@
 import {
   BOMB_LEVELS,
   MAZE_LEVELS_GATES,
-  PAIR_LEVELS,
-  SPOT_LEVELS,
-  type PairLevel,
-  type SpotLevel,
 } from "@/lib/levels/attentionLevels.data";
 import type { PuzzleInstructions } from "./instructions";
 import type { Level } from "@/lib/levels/levels";
-import { PAIR_PREVIEW_MS } from "./attentionRedesign";
+import { spotPlayHelp } from "./attentionPlay/doubleTake";
+import { pairPlayHelp } from "./attentionPlay/matchmaker";
 import { GATE_BEAT_MS, GATE_OPEN_MS } from "./mazeGates";
 import { puzzleScoreList } from "./scoreList";
 import { MAZE_D3_FULL_BY_S } from "./d3Attention";
-import { PAIR_STD, SPOT_STD } from "./standard/attention";
 import type { PuzzleType } from "./types";
 
 /** Current Attention games. The intro takes the first line, help includes the rest. */
@@ -41,89 +37,10 @@ export function attentionInstructions(type: PuzzleType, level: Level): PuzzleIns
         }),
       };
     }
-    case "pairmatch": {
-      const row: PairLevel = PAIR_LEVELS[level];
-      const gold = ((row.goldWindowMs ?? PAIR_STD.goldWindowMs) + PAIR_PREVIEW_MS) / 1000;
-      return {
-        goal: `Find all ${row.pairs} pairs.`,
-        how: [
-          {
-            action: `Look for ${PAIR_PREVIEW_MS / 1000} seconds.`,
-            detail: "Then tap two cards at a time.",
-          },
-          {
-            action: "Matches stay up.",
-            detail: "Tap another card to turn a missed pair back sooner.",
-          },
-          { action: "Gold", detail: `counts in the first ${gold} seconds, including the preview.` },
-          ...(row.memoryMisses
-            ? [
-                {
-                  action: "Memory misses",
-                  detail: `count when you miss a match after seeing the first card’s partner. After ${row.extrasFullAt}, speed and bonuses shrink. At ${row.extrasZeroAt} they’re gone.`,
-                },
-              ]
-            : []),
-        ],
-        score: puzzleScoreList({
-          finish: "match every pair",
-          speed: { max: PAIR_STD.speed, fullByS: row.fullByS + PAIR_PREVIEW_MS / 1000 },
-          bonuses: [
-            { label: "Streak", how: "match pairs in a row", max: PAIR_STD.streak },
-            { label: "Gold pair", how: `match it within ${gold} s`, max: PAIR_STD.gold },
-          ],
-          unfinished: "credit for pairs, more for finding them early",
-          penalties: [
-            `After ${row.freeMisses} misses, every ${PAIR_STD.missesPerPair} more cost a pair’s points on an unfinished board`,
-          ],
-          total: 200,
-        }),
-      };
-    }
-    case "spotdiff": {
-      const row: SpotLevel = SPOT_LEVELS[level];
-      return {
-        goal: `Find ${row.differences} differences in each picture pair.`,
-        how: [
-          {
-            action: "Tap either picture.",
-            detail: row.mirror ? "The lower one is mirrored." : "Compare both scenes.",
-          },
-          { action: "Next picture", detail: "moves on permanently. Tap Done on the last pair." },
-          {
-            action: "Keyboard",
-            detail: "Focus a picture, move with the arrows and press Space to mark.",
-          },
-          {
-            action: "Misses",
-            detail: `Stay within ${row.missLimit ?? 5} per picture pair to finish.`,
-          },
-        ],
-        score: puzzleScoreList({
-          finish: "find all required differences within the miss limit",
-          speed: { max: SPOT_STD.speed, fullByS: row.fullByS },
-          bonuses: [
-            {
-              label: "No wrong taps",
-              how: "finish without a miss",
-              max: SPOT_STD.clean + (row.hidden ? 0 : SPOT_STD.hidden),
-            },
-            ...(row.hidden
-              ? [
-                  {
-                    label: "Hidden difference",
-                    how: "find the extra change in one picture pair",
-                    max: SPOT_STD.hidden,
-                  },
-                ]
-              : []),
-          ],
-          unfinished: "credit for finds, more for finding them early",
-          penalties: [`Each miss costs ${SPOT_STD.wrongCost} points on an unfinished round`],
-          total: 200,
-        }),
-      };
-    }
+    case "pairmatch":
+      return pairPlayHelp(level, 200, false) as PuzzleInstructions;
+    case "spotdiff":
+      return spotPlayHelp(level, 200, false) as PuzzleInstructions;
     case "bomb": {
       const row = BOMB_LEVELS[level];
       return {

@@ -65,6 +65,9 @@ const { scanStageMatches } = await import("../src/lib/duel/attentionRev");
 const { SPOT_BONUS_SCALE } = await import("../src/lib/duel/depth/doubleTake");
 const art = await import("../src/components/puzzles/attention/attentionArt");
 
+// 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
+(await import("../src/lib/duel/attentionPlay/pin")).pinPreAttentionPlay(true);
+
 const failures: string[] = [];
 const joinStagesFor = (p: import("../src/lib/duel/types").CountUpPuzzleData, first: number) =>
   p.stages.map((st, i) => String(i === 0 ? first : countUpStageTruth(st))).join("|");
@@ -325,6 +328,8 @@ for (const type of ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch
 
 /* ------------------------------------------------------------------ 10. challenges still achievable */
 {
+  // The challenges are written for the live deal, so this section reads it (22 Dec 2026).
+  (await import("../src/lib/duel/attentionPlay/pin")).pinPreAttentionPlay(false);
   const { challengesFor, evaluateChallenge } = await import("../src/lib/duel/practiceChallenges");
   const { joinStages } = await import("../src/lib/duel/stagedRounds");
   const { joinPairGoldTime } = await import("../src/lib/duel/depth/matchmaker");

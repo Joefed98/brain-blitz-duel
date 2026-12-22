@@ -54,8 +54,9 @@ import { PRACTICE_CHALLENGES, challengeLive, challengeTarget, challengesFor, cha
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../src/lib/duel/parMoves";
 import { GRID_STANDARD } from "../src/lib/duel/standard/gridRules";
 import { NUMBER_STANDARD } from "../src/lib/duel/standard/number";
+import { PAIR_PLAY_LEVELS, PAIR_PLAY_STD } from "../src/lib/duel/attentionPlay/matchmaker";
 import { SPOT_PLAY_LEVELS, SPOT_PLAY_STD } from "../src/lib/duel/attentionPlay/doubleTake";
-import { ASCEND_STD, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, PAIR_STD } from "../src/lib/duel/standard/attention";
+import { ASCEND_STD, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD } from "../src/lib/duel/standard/attention";
 import { STD_LOOKOUT, STD_ROUNDABOUT } from "../src/lib/duel/standard/word";
 import { ROUNDABOUT_STAR_FULL_BY_S } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 26 Nov 2026
 import { numbersReport } from "./practice-challenge-numbers";
@@ -179,7 +180,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   chain: { speed: CHAIN_STD.speed, fullByS: CHAIN_V4_FULL_BY_S, bonus: 0 },
   spotdiff: { speed: SPOT_PLAY_STD.speed, fullByS: SPOT_PLAY_LEVELS.normal.fullByS, bonus: SPOT_PLAY_STD.accuracy }, // spotRev 6 (attentionPlay/doubleTake.ts, 22 Dec 2026)
   countup: { speed: COUNT_STD.speed, fullByS: COUNT_STD.fullByS, bonus: 0 },
-  pairmatch: { speed: PAIR_STD.speed, fullByS: PAIR_STD.fullByS, bonus: 0 },
+  pairmatch: { speed: PAIR_PLAY_STD.speed, fullByS: PAIR_PLAY_LEVELS.normal.fullByS, bonus: PAIR_PLAY_STD.accuracy }, // pairRev 6 (attentionPlay/matchmaker.ts, 22 Dec 2026)
   wordsearch: { speed: STD_LOOKOUT.speed, fullByS: STD_LOOKOUT.fullByS, bonus: STD_LOOKOUT.bonus },
   letterwheel: { speed: STD_ROUNDABOUT.speed, fullByS: ROUNDABOUT_STAR_FULL_BY_S, bonus: STD_ROUNDABOUT.jar }, // Changed with Joe's approval, 26 Nov 2026
   target: NUMBER_STANDARD.target,

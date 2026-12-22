@@ -22,6 +22,7 @@ import { PAIR_PAIRS } from "../types";
 import type { CountUpPuzzleData, MazePuzzleData, SymbolScanPuzzleData, PuzzleType } from "../types";
 import { cleanPoints, earlyPoints, parPoints, speedPoints } from "./shape";
 import { SPOT_PLAY_STD, spotPlay } from "../attentionPlay/doubleTake";
+import { PAIR_PLAY_STD, pairPlay } from "../attentionPlay/matchmaker";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import type { StandardGame } from "./grade.server";
 import { MAZE_D3_FULL_BY_S, usesMazeD3 } from "../d3Attention";
@@ -273,6 +274,23 @@ const matchmaker: StandardGame = {
     if (puzzle.type !== "pairmatch") return { finished: false, credit: 0 };
     const flips = decodePairFlips(answer, pairCardsOf(puzzle));
     const replay = replayPairs(puzzle.cards, flips, pairsOf(puzzle));
+    // pairRev 6 (attentionPlay/matchmaker.ts): 150 + speed 30 from the end of the preview + memory 20 less 2 a mistake.
+    const play = pairPlay(puzzle);
+    if (play) {
+      const memoryMisses = pairMemoryMisses(puzzle.cards, flips);
+      const facts = { mismatches: Math.max(0, replay.tries - replay.pairs), memoryMisses };
+      if (graded.isCorrect) {
+        const playMs = limitMs - play.previewMs;
+        return {
+          finished: true,
+          speed: speedFor(PAIR_PLAY_STD.speed, play.fullByS, Math.min(msLeft, playMs), playMs),
+          bonus: cleanPoints(PAIR_PLAY_STD.accuracy, PAIR_PLAY_STD.perMistake, memoryMisses),
+          measure: "memory",
+          facts,
+        };
+      }
+      return { finished: false, credit: (PAIR_PLAY_STD.share * replay.pairs) / pairsOf(puzzle), facts };
+    }
     // Levels (stage 3 of the Attention overhaul): a level's board shares the same 120 and 9 over its own pairs, with
     // its own free misses and speed; Normal's figures are today's (8 and 0.6 a pair over 15, 14 free, full by 60 s).
     const lv = pairLevel(puzzle);

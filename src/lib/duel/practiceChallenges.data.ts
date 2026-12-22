@@ -275,10 +275,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Labyrinth (maze): 150 + speed 30 (32 s) + moves 20 (par).
   ch("maze", "Shortest way out", "Reach the exit in par moves.", "C", "par", false, all(FIN, f("steps", "lte", "@parSteps"))),
   ch("maze", "Minotaur", "Score 200 on a Hard maze.", "H", "perfect", true, score(200)),
-  // Matchmaker (pairmatch): 150 + speed 30 (60 s) + streak 5 + gold pair 15.
-  ch("pairmatch", "Golden couple", "Find the gold pair in the first 30 s.", "C", "target", false, all(f("goldPoints", "gte", 15))),
-  ch("pairmatch", "Total recall", "Match eight pairs in a row without a miss.", "C", "streak", false, all(f("streakPoints", "gte", 5))),
-  ch("pairmatch", "Speed dating", "Find all 15 pairs within 60 s.", "C", "speed", false, speed(30, 60)),
+  // Matchmaker (pairmatch, pairRev 6 since 22 Dec 2026): 150 + speed 30 (50 s after the 6 s look) + memory 20.
+  ch("pairmatch", "Golden couple", "Finish with at most two memory mistakes.", "C", "target", false, all(FIN, f("parts.efficiency", "gte", 16))),
+  ch("pairmatch", "Total recall", "Finish without a memory mistake.", "C", "clean", false, all(FIN, f("parts.efficiency", "gte", 20))),
+  ch("pairmatch", "Speed dating", "Find all 15 pairs within 56 s, the look included.", "C", "speed", false, speed(30, 56)),
   // Bomb Defusal (bomb): defuse 150 + speed 50 (30 s).
   ch("bomb", "Cool head", "Defuse the bomb.", "C", "finish", false, all(FIN)),
   ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(50, 30)),

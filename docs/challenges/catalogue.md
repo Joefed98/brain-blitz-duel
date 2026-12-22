@@ -316,9 +316,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Golden couple | Find the gold pair in the first 30 s. | Classic | Target | `goldPoints` ≥ 15 |  | `pairmatch.golden-couple` |
-| Total recall | Match eight pairs in a row without a miss. | Classic | Streak | `streakPoints` ≥ 5 |  | `pairmatch.total-recall` |
-| Speed dating | Find all 15 pairs within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 60 s) |  | `pairmatch.speed-dating` |
+| Golden couple | Finish with at most two memory mistakes. | Classic | Target | finish, `parts.efficiency` ≥ 16 |  | `pairmatch.golden-couple` |
+| Total recall | Finish without a memory mistake. | Classic | Clean | finish, `parts.efficiency` ≥ 20 |  | `pairmatch.total-recall` |
+| Speed dating | Find all 15 pairs within 56 s, the look included. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 56 s: the 6 s look, then 50 s) |  | `pairmatch.speed-dating` |
 
 #### Bomb Defusal (`bomb`)
 

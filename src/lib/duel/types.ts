@@ -2169,7 +2169,10 @@ export const PAIR_SHAPES = ["circle", "square", "triangle", "star"] as const;
 /** Matchmaker pairRev 4 (attentionOverhaul.ts) adds the hexagon and the diamond; older boards never hold them. */
 export const PAIR_SHAPES_CLEAR = ["circle", "square", "triangle", "star", "hexagon", "diamond"] as const;
 
-export type PairShape = (typeof PAIR_SHAPES_CLEAR)[number];
+/** Matchmaker pairRev 6 (attentionPlay/matchmaker.ts) adds four more card pictures; older boards never hold them. */
+export const PAIR_SHAPES_PLAY = [...PAIR_SHAPES_CLEAR, "heart", "moon", "drop", "cross"] as const;
+
+export type PairShape = (typeof PAIR_SHAPES_PLAY)[number];
 
 export interface PairCard {
   shape: PairShape;
@@ -2184,6 +2187,8 @@ export interface PairPuzzleData {
   pairRev?: number;
   /** pairRev 1: the gold pair's face (one of the fifteen), dealt on the server. */
   gold?: PairCard;
+  /** pairRev 6 (attentionPlay/matchmaker.ts): the numbers this round is played and graded on. */
+  play?: import("./attentionPlay/matchmaker").PairPlayRules;
   /** A level's own clock (attentionLevels.data.ts); absent at Normal (the game's 90 s). */
   timeLimitMs?: number;
 }

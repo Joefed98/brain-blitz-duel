@@ -1,5 +1,6 @@
 import { attentionPlayDealt } from "./attentionPlay/pin";
 import { SPOT_PLAY_INTRO } from "./attentionPlay/doubleTake";
+import { PAIR_PLAY_INTRO } from "./attentionPlay/matchmaker";
 import { preWordRedesignPinned } from "./wordRedesign";
 import { bandsIntro } from "./puzzleBandsText";
 import { logicStandardIntro } from "./standard/logicText";
@@ -99,7 +100,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     symscan: STANDARD_ATTENTION_INTRO.symscan,
     countup: STANDARD_ATTENTION_INTRO.countup,
     spotdiff: attentionPlayDealt() ? SPOT_PLAY_INTRO : STANDARD_ATTENTION_INTRO.spotdiff,
-    pairmatch: STANDARD_ATTENTION_INTRO.pairmatch,
+    pairmatch: attentionPlayDealt() ? PAIR_PLAY_INTRO : STANDARD_ATTENTION_INTRO.pairmatch,
     commonground: "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // Three Cups (Dec 2026): standard/cupsRules.ts.
     cups: CUPS_INTRO_SCORE,

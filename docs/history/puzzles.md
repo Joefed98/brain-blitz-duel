@@ -415,3 +415,7 @@ re-recorded). The same check proves each game's rules and 200 through the server
   60 / 80 s. Unfinished: 10 a difference, up to 0.8 for finding it early, less 4 a wrong tap (over Normal's twelve; the
   other levels share the same 120 and 9.6 over their own count). Scenes stay data (`PAINT_SCENES`): a new one needs no
   new stamp.
+- **Matchmaker `pairRev` 6**: no gold pair and no points for a streak; 8 / 15 / 21 / 28 pairs, all shown for 4 / 6 / 8 /
+  10 s, then 90 s of play (the look is on the round clock and never in the speed); 150 + speed 30 (full by 35 / 50 / 65 /
+  80 s of play) + memory 20 less 2 a memory mistake (both faces seen in play, two different ones turned). Four more card
+  pictures on Expert (heart, moon, drop, cross). Unfinished: 130 × the pairs' share.

@@ -42,8 +42,9 @@ import { BF_LOW_FULL } from "../src/lib/arcade/blockfall";
 import { TICKS_PER_SECOND } from "../src/lib/arcade/engine";
 import { FLASH_STEADY_TIGHT_MS, FLASH_STEADY_TIGHT_POINTS } from "../src/lib/duel/depth/flash";
 import { NUMHUNT_COUNT } from "../src/lib/duel/types";
-import { ASCEND_STD, PAIR_STD, SCAN_STD } from "../src/lib/duel/standard/attention";
+import { ASCEND_STD, SCAN_STD } from "../src/lib/duel/standard/attention";
 import { SPOT_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/doubleTake";
+import { PAIR_PLAY_LEVELS, PAIR_PLAY_STD } from "../src/lib/duel/attentionPlay/matchmaker";
 import { CHAIN_LEVELS } from "../src/lib/levels/speedLevels";
 import { STD_INTERLOCK, STD_ROUNDABOUT, STD_STRIKEOUT } from "../src/lib/duel/standard/word";
 import { lwJarDrops } from "../src/lib/duel/letterWheel";
@@ -170,9 +171,10 @@ function expectations(): Record<string, Expect> {
     "countup.head-count": { say: [[4, helpCount("countup", "trays")]], th: [[4, helpCount("countup", "trays")]] },
     "countup.quick-count": { say: [[4, helpCount("countup", "trays")]] },
     "maze.shortest-way-out": {},
-    "pairmatch.golden-couple": { say: [[30, PAIR_STD.goldWindowMs / 1000]], th: [[15, PAIR_STD.gold]] },
-    "pairmatch.total-recall": { say: [[8, PAIR_STD.streakFrom + PAIR_STD.streak]], th: [[5, PAIR_STD.streak]] },
-    "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")]] },
+    // pairRev 6 (22 Dec 2026): no gold pair and no streak points; the memory points of 20, less 2 a mistake.
+    "pairmatch.golden-couple": { say: [[2, 2]], th: [[16, PAIR_PLAY_STD.accuracy - 2 * PAIR_PLAY_STD.perMistake]] },
+    "pairmatch.total-recall": { th: [[20, PAIR_PLAY_STD.accuracy]] },
+    "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")], [56, PAIR_PLAY_LEVELS.normal.fullByS + PAIR_PLAY_LEVELS.normal.previewMs / 1000]] },
     "laser.one-shot": { say: [[6, helpCount("laser", "gems")]], th: [[1, 1]] },
     "laser.hall-of-mirrors": { say: [[6, helpCount("laser", "gems")]], th: [[10, Number(/Mirrors:[^.]*up to (\d+)/.exec(help("laser"))?.[1]) + Number(/First shot:[^.]*up to (\d+)/.exec(help("laser"))?.[1])]] },
     "laser.speed-of-light": { say: [[6, helpCount("laser", "gems")]] },

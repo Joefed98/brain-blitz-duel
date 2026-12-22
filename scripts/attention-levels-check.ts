@@ -30,6 +30,7 @@
  *
  *   bun scripts/attention-levels-check.ts        (CHECKS_FULL=1: more seeds and every bank entry)
  */
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -63,6 +64,9 @@ import type { BombPuzzleData, CountUpPuzzleData, MazePuzzleData, PairPuzzleData,
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 const SEEDS = Array.from({ length: FULL ? 40 : 10 }, (_, i) => 7_100 + i * 13);
+// 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
+pinPreAttentionPlay(true);
+
 const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as const;
 const OFF = ["easy", "hard", "expert"] as const;
 const ROWS = { symscan: SCAN_LEVELS, spotdiff: SPOT_LEVELS, countup: TALLY_LEVELS, maze: MAZE_LEVELS, bomb: BOMB_LEVELS, pairmatch: PAIR_LEVELS } as const;

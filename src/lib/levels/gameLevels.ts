@@ -36,7 +36,8 @@ import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
 import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
 import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
-import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { PAIR_PLAY_LEVELS } from "@/lib/duel/attentionPlay/matchmaker";
 import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
@@ -540,13 +541,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   ...WORD_LEVELS,
   // The Attention overhaul (stage 3, 15 Nov 2026): every lever per level in attentionLevels.data.ts, proved by
   // attention-levels-check (each level's boards: one answer, legibility, the clock, a human-like solver finishing Expert).
-  // Matchmaker: pairs, columns (the board grows downwards), the miss's flip-back, the clock, the shapes drawn from
-  // (fewer shapes: more cards share a shape), speed's full-by and the free misses.
+  // Matchmaker (pairRev 6, duel/attentionPlay/matchmaker.ts): the pairs, the opening look, the play clock after it,
+  // speed's full-by (from the end of the look) and the card pictures drawn from.
   pairmatch: {
     levels: {
-      easy: { settings: { ...PAIR_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...PAIR_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...PAIR_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...PAIR_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...PAIR_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...PAIR_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
   // Eagle Eye: each grid's size (a bigger grid grows downwards), the eagles facing the target, the first grid with two
