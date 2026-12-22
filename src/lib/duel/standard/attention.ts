@@ -25,6 +25,30 @@ export const ASCEND_STD = {
   flow: 10,
 } as const;
 
+/**
+ * Ascend's agreed gameplay (22 Dec 2026, `ascendRev 2`, docs/gameplay/games/numhunt.md): 150 for the finish, speed (full
+ * by the level's own time, falling evenly to 0 at the clock) and accuracy; no flow streak. Trial values, in one place.
+ */
+export const ASCEND_AGREED = {
+  /** Unfinished: up to this by the share of the numbers reached. */
+  share: 130,
+  speed: 30,
+  /** Normal's full-speed time (the levels carry their own, speedLevels.ts ASCEND_LEVELS). */
+  fullByS: 40,
+  accuracy: 20,
+  /** Each wrong tap takes this off the accuracy points, down to 0. */
+  wrongCost: 5,
+} as const;
+
+export function ascendAgreed(p: { ascendRev?: number }): boolean {
+  return (p.ascendRev ?? 0) >= 2;
+}
+
+/** The accuracy points left after `wrong` wrong taps. */
+export function ascendAccuracyPoints(wrong: number): number {
+  return Math.max(0, ASCEND_AGREED.accuracy - ASCEND_AGREED.wrongCost * Math.max(0, wrong));
+}
+
 /** Ascend's flow streak: the longest run of right taps with no wrong tap between (taps that change nothing don't break it). */
 export function ascendBestRun(outcomes: readonly AscendOutcome[]): number {
   let run = 0;
@@ -55,6 +79,17 @@ export const CHAIN_STD = { share: 120, early: 10, speed: 50, fullByS: 30 } as co
  */
 export const CHAIN_DEPTH_REV_D3 = 4;
 export const CHAIN_V4_FULL_BY_S = 33;
+
+/**
+ * The agreed gameplay (22 Dec 2026, `chainDepthRev 5`, chain.ts): 150 for the whole chain, speed (the same full-speed
+ * times) and accuracy, 5 a break. Trial values.
+ */
+export const CHAIN_AGREED = { share: 130, speed: 30, accuracy: 20, breakCost: 5 } as const;
+
+/** The accuracy points left after `breaks` breaks. */
+export function chainAccuracyPoints(breaks: number): number {
+  return Math.max(0, CHAIN_AGREED.accuracy - CHAIN_AGREED.breakCost * Math.max(0, breaks));
+}
 
 /** The full-by a stored Chain puzzle's speed is measured to: a D3 level deal's own, chainDepthRev 4's, else 30 s. */
 export function chainFullByS(p: ChainPuzzleData | null | undefined): number {

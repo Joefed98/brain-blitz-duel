@@ -1,4 +1,5 @@
 import { speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
+import { speedPreAgreedPinned } from "@/lib/duel/speedGameplay";
 /**
  * The Speed games' levels (the Speed overhaul, stage 3, 15 Nov 2026; docs/design/speed-art/README.md "Levels"): each
  * level's settings for Flash, Ascend, Don't Break the Chain, Bonk, Tenfall and Pull!, as plain data. GAME_LEVELS
@@ -167,6 +168,7 @@ export const ASCEND_LEVELS = {
  * at the human limits (scripts/d3-ladder.ts chain).
  */
 export const CHAIN_LEVELS = {
+  // `spare` is chainDepthRev 4's only (the agreed gameplay drops it: every break restarts the board).
   easy: { links: 24, bands: [{ upTo: 8, ms: 6_000 }, { upTo: 16, ms: 5_500 }, { upTo: 24, ms: 5_000 }], reverse: [], cycle: 4, block: 4, spare: 1, timeLimitMs: 60_000, fullByS: 30 },
   hard: { links: 48, bands: [{ upTo: 16, ms: 2_500 }, { upTo: 32, ms: 2_000 }, { upTo: 48, ms: 1_600 }], reverse: [[19, 24], [37, 42]], cycle: 6, block: 6, timeLimitMs: 60_000, fullByS: 40 },
   expert: { links: 56, bands: [{ upTo: 19, ms: 2_000 }, { upTo: 38, ms: 1_600 }, { upTo: 56, ms: 1_400 }], reverse: [[15, 21], [29, 35], [43, 49]], cycle: 7, block: 7, timeLimitMs: 70_000, fullByS: 50 },
@@ -203,6 +205,20 @@ export const TENFALL_LEVELS = {
 } as const satisfies Record<string, TenfallLevel>;
 
 /**
+ * tenRev 9 (the agreed gameplay, 22 Dec 2026): the full-speed time of each level, s, and its changes to TENFALL_LEVELS'
+ * operators, in per cent of the tiles (÷3 is Expert's alone). The deal's proved route ends TENFALL_ROUTE_SPARE_S sooner. Trial values.
+ */
+export const TENFALL_AGREED = {
+  easy: { fullByS: 65, mix: { div3: 0 } },
+  normal: { fullByS: 70, mix: { div3: 0 } },
+  hard: { fullByS: 76, mix: { div3: 0 } },
+  // Every operator, ×2 on about a quarter of the tiles: only the board and three more are in view, and at the overhaul's
+  // mix (20/12/12/15) a strong player within the human limits cleared six of the eight.
+  expert: { fullByS: 80, mix: { mul2: 26, div2: 8, div3: 8, minus: 12 } },
+} as const;
+export const TENFALL_ROUTE_SPARE_S = 5;
+
+/**
  * Normal (today): 25 clays, 11 alone then 7 pairs, 3 gold, 14–16 birds, today's speeds. A level's groups fly after its
  * singles (2 = a pair, 3 = a triple); golds scale with the clays (3 for 25).
  */
@@ -214,6 +230,17 @@ export const PULL_LEVELS = {
   hard: { clays: 30, pairs: 15, triples: 0, birds: 24, speedPct: 145, quickFullPct: 80 },
   expert: { clays: 36, pairs: 12, triples: 12, birds: 32, speedPct: 160, quickFullPct: 66 },
 } as const satisfies Record<string, PullLevel>;
+
+/**
+ * clayRev 14 (the agreed gameplay, 22 Dec 2026; trial values): the same clay counts mixed through the minute. Easy mainly
+ * singles with three gentle pairs, Hard fifteen crossing pairs at different heights, Expert nine overlapping pairs and
+ * six staggered triples. Normal's are CLAY_AGREED_NORMAL (arcade/clayShoot.ts).
+ */
+export const PULL_AGREED_LEVELS = {
+  easy: { clays: 20, singles: 14, groups: [2, 2, 2], golds: 0, birds: 6, speedPct: 80, overlap: false, fly: { offset: 24, offsetSpan: 13, cross: false, heightGap: 0 } },
+  hard: { clays: 30, singles: 0, groups: new Array<number>(15).fill(2), golds: 0, birds: 24, speedPct: 115, overlap: true, fly: { offset: 6, offsetSpan: 13, cross: true, heightGap: 140 } },
+  expert: { clays: 36, singles: 0, groups: [...new Array<number>(9).fill(2), ...new Array<number>(6).fill(3)], golds: 0, birds: 32, speedPct: 120, overlap: true, fly: { offset: 0, offsetSpan: 9, cross: false, heightGap: 0 } },
+};
 
 /** A Pull! level's clays as the sim stores them (clayShoot.ts ClayLevel): the groups in order, triples spread through. */
 export function pullLevelClays(level: PullLevel): { clays: number; singles: number; groups: number[]; golds: number; birds: number; speedPct: number; overlap: boolean; quickFullPct?: number } {
@@ -247,10 +274,10 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
   numhunt: {
     easy: "Easy: 16 numbers from 1 to 16, and the discs never move.",
     hard: "Hard: 32 numbers in 42 seconds, and the discs move every 10 seconds.",
-    expert: "Expert: 40 numbers from highest to lowest in 55 seconds, moving every 8 seconds.",
+    expert: "Expert: Highest to Lowest. 40 numbers in 55 seconds, moving every 8 seconds.",
   },
   chain: {
-    easy: "Easy: 4 charms to a cycle, 24 links with long windows, and one wrong tap forgiven.",
+    easy: "Easy: 4 charms to a cycle, 24 links with long windows.",
     hard: "Hard: 6 charms to a cycle, 48 links, shorter windows and two reversed boards.",
     expert: "Expert: 7 charms to a cycle, 56 links in 70 seconds and three reversed boards.",
   },
@@ -263,6 +290,12 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     easy: "Easy: 8 targets up to 60, plus and minus tiles only, falling slowly.",
     hard: "Hard: 10 targets from 40 up to 250, falling faster, with lots of ×2 tiles.",
     expert: "Expert: 8 targets from 150 up to 400, every operator, falling faster.",
+  },
+  // Snap (snapRev 2, 22 Dec 2026): its settings are snapLevels.ts's.
+  snap: {
+    easy: "Easy: 40 slower cards, two rules (number, then colour) and a longer pause between them.",
+    hard: "Hard: more pairs that fit the old rule, and matches that bunch up and then go quiet.",
+    expert: "Expert: the rule changes every 10 cards and old rules come back, each change announced.",
   },
   sprint: {
     easy: "Easy: 5 hurdles, a long take-off strip and a forgiving beat; full speed points at 12.0 s.",
@@ -286,8 +319,16 @@ export function speedLevelLine(type: string, level: string): string | null {
   if (level !== "easy" && level !== "hard" && level !== "expert") return null;
   // whackRev 7 (the Speed redesign, 14 Dec 2026): Bonk's portrait lawns (the pinned stamp keeps the square lawns' lines).
   if (type === "whack" && !speedPreRedesignPinned()) return WHACK_LAWN_LEVEL_LINES[level];
+  // clayRev 14 (the agreed gameplay, 22 Dec 2026): Pull!'s mixed launches.
+  if (type === "clayshoot" && !speedPreAgreedPinned()) return PULL_AGREED_LEVEL_LINES[level];
   return SPEED_LEVEL_LINES[type]?.[level] ?? null;
 }
+
+const PULL_AGREED_LEVEL_LINES = {
+  easy: "Easy: 20 slower clays, mostly alone with 3 pairs, and 6 birds.",
+  hard: "Hard: 30 fast clays in crossing pairs at different heights, and 24 birds.",
+  expert: "Expert: 36 of the fastest clays in pairs and triples, and 32 birds.",
+} as const;
 
 /** Bonk's level lines on whackRev 7's portrait lawns (3 by 3, 3 by 4 at Normal, 4 by 5, 5 by 6). */
 const WHACK_LAWN_LEVEL_LINES = {
@@ -329,6 +370,11 @@ type LevelEdit = { goal?: string; frameGoal?: string; how?: Record<string, Parti
 
 /** Keyed by Normal's how-line action; null drops the line (a rule the level doesn't have). */
 const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert", LevelEdit>>> = {
+  // Snap: Easy has two rules, Expert comes back to each.
+  snap: {
+    easy: { how: { "First match the number,": { detail: "then the colour." } } },
+    expert: { how: { "First match the number,": { action: "Every 10 cards the rule changes:", detail: "number, colour or two cards that add up to ten. Watch the banner." } } },
+  },
   // Hundred Metres: Easy runs five hurdles (Normal's goal says "the hurdles", so only the goal line changes).
   sprint: {
     easy: { goal: "Run 100 metres over five hurdles as fast as you can." },
@@ -339,10 +385,10 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "Wait for gold;": { detail: "it comes 9 times and stays for 0.6 seconds." }, "Only a full gold screen": { detail: "counts: 6 to 8 traps come before each." } } },
   },
   numhunt: {
-    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null } },
+    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null, "Just after a shuffle": null } },
     hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The edge ring": { detail: "empties over 10 seconds." } } },
     expert: {
-      goal: "Tap all 40 numbers from largest to smallest in 55 s.",
+      goal: "Highest to Lowest: tap all 40 numbers in 55 s, largest first.",
       frameGoal: "Tap the numbers highest to lowest",
       how: {
         "Find the smallest": { action: "Find the largest" },
@@ -356,10 +402,9 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
       goal: "Tap 24 charms, following the cycle.",
       how: {
         "Tap the five charms": { action: "Tap the four charms" },
-        "The lit charm": { detail: "is next. Your first wrong tap is forgiven. A second ends the chain." },
         "After link 20,": null,
         "Reverse:": null,
-        "Keep momentum": { detail: "– 6 s for links 1–8, 5.5 s for 9–16, 5 s for 17–24. The first tap is untimed; one wrong tap is forgiven." },
+        "Keep momentum": { detail: "– 6 s for links 1–8, 5.5 s for 9–16, 5 s for 17–24. The first tap is untimed." },
         "Every 5 links": { action: "Every 4 links", detail: "the board reshuffles with four new charms." },
       },
     },
@@ -385,16 +430,17 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     },
   },
   whack: {
-    easy: { how: { "The rule flips": { detail: "twice: watch the banner." } } },
-    hard: { how: { "The rule flips": { detail: "5–7 times: watch the banner." } } },
-    expert: { how: { "The rule flips": { detail: "7–9 times: watch the banner." } } },
+    easy: { how: { "The rule flips": { detail: "twice: watch the banner." }, "The colour changes": { detail: "twice: the next one is counted down above the banner." }, "A gopher can stay up": null } },
+    hard: { how: { "The rule flips": { detail: "5–7 times: watch the banner." }, "The colour changes": { detail: "5–7 times: the next one is counted down above the banner." } } },
+    expert: { how: { "The rule flips": { detail: "7–9 times: watch the banner." }, "The colour changes": { detail: "7–9 times: the next one is counted down above the banner." } } },
   },
   tendrop: {
-    easy: { how: { "×2, ÷2, ÷3 and −N": { action: "−N", detail: "takes away from the total." }, "A ÷ that doesn’t divide exactly": null } },
+    easy: { how: { "×2, ÷2 and −N": { action: "−N", detail: "takes away from the total." }, "×2, ÷2, ÷3 and −N": { action: "−N", detail: "takes away from the total." }, "A ÷ that doesn’t divide exactly": null } },
+    expert: { how: { "×2, ÷2 and −N": { action: "×2, ÷2, ÷3 and −N" } } },
   },
   clayshoot: {
-    easy: { goal: "Shoot all 20 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 6 white birds." } } },
-    hard: { goal: "Shoot all 30 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 24 white birds." }, "Later on, two fly at once": { action: "From the first pull, two fly at once" } } },
-    expert: { goal: "Shoot all 36 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 32 white birds." }, "Later on, two fly at once": { action: "From the first pull, three fly at once" } } },
+    easy: { goal: "Shoot all 20 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 6 white birds." }, "Singles and pairs": { detail: "come mixed: 14 clays alone and 3 gentle pairs." } } },
+    hard: { goal: "Shoot all 30 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 24 white birds." }, "Singles and pairs": { action: "Every clay", detail: "flies in a crossing pair, one high and one low." }, "Read the sign": { detail: "beside the shells: the sides the next pair comes from. Reload in time to have both shells." }, "Later on, two fly at once": { action: "From the first pull, two fly at once" } } },
+    expert: { goal: "Shoot all 36 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 32 white birds." }, "Singles and pairs": { action: "Pairs and triples", detail: "come mixed: 9 pairs and 6 triples. A triple’s third clay comes late enough to reload first." }, "Read the sign": { detail: "beside the shells: how many clays come next, and from which sides." }, "Later on, two fly at once": { action: "From the first pull, three fly at once" } } },
   },
 };

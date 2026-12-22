@@ -1,4 +1,5 @@
 import { SpeedFoot } from "@/polish-speed/SpeedFoot";
+import { Button } from "@/design/components/Button";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
@@ -23,15 +24,20 @@ import {
   tenDropGame,
   tenDropHolding,
   tenDropInit,
+  tdApply,
+  tdIncoming,
+  tdLabel,
   tdView,
   unpackTdLog,
   TD_CHECKPOINT_INTERVAL,
   TD_COL_W,
   TD_H,
+  TD_INPUT_CLEAR,
   TD_INPUT_TAP,
   TD_INPUT_TAP_TILE,
   TD_TILE_ID_MAX,
   TEN_DROP_LANE_REV,
+  TEN_DROP_STREAM_REV,
   TD_LOG_APPLIED,
   TD_LOG_CLEAR,
   TD_LOG_EMPTY,
@@ -42,7 +48,7 @@ import {
   TD_W,
   type TenDropState,
 } from "@/lib/arcade/tenDrop";
-import { encodeTenDropRun, replayTenDropRun } from "@/lib/duel/tenDrop";
+import { encodeTenDropRun, replayTenDropRun, tenStagesOf } from "@/lib/duel/tenDrop";
 import { TENDROP_TIME_MS, type TenDropPuzzleData } from "@/lib/duel/types";
 import { playCorrect, playRejectWrong, playWrong } from "@/lib/sound";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
@@ -209,6 +215,18 @@ const LOG_NAMES: Record<number, string> = {
   [TD_LOG_EMPTY]: "miss",
 };
 
+/** tenRev 9: a press this far from where it began (CSS px) is let go of without applying its tile. */
+const DRAG_CANCEL_PX = 44;
+
+/** tenRev 9's landing preview: what the pressed tile would do to the total, in words. */
+export function tdLanding(tile: number, total: number, target: number): string {
+  const label = tdLabel(tile);
+  const sum = `${total} ${/^\d/.test(label) ? `+ ${label}` : label.replace(/^(.)/, "$1 ")}`;
+  const result = tdApply(tile, total);
+  if (result === null) return `${sum} won’t go`;
+  return result > target ? `${sum} = ${result}: over, back to 0` : result === target ? `${sum} = ${result}: target` : `${sum} = ${result}`;
+}
+
 // Each group addresses a row from the bottom, left to right. Even the slowest
 // deal fits eight rows (three spawns minimum between tiles in one lane).
 const LANE_KEYS = "1234qwerasdfzxcv5678tyuighjkbnm,";
@@ -219,9 +237,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // The stored score revision rides in the sim state, so the phone's claim matches the server's replay.
   const scoreRev = data?.tenRev;
   // The Speed overhaul's levels: the level's stages ride on the puzzle (absent: today's ten).
-  const levelStages = data?.tenLevel?.stages ?? null;
+  const levelStages = data ? (tenStagesOf(data) ?? null) : null;
   // tenRev 8 (the Speed redesign): the lanes fill the box down to the controls and taps name their tile.
   const lane = (scoreRev ?? 0) >= TEN_DROP_LANE_REV;
+  // tenRev 9 (the agreed gameplay): a press shows where the tile lands and the release applies it; the next target and
+  // tiles are shown, and Clear empties the current total.
+  const stream = (scoreRev ?? 0) >= TEN_DROP_STREAM_REV;
+  /** The tiles held now, by pointer (or key), the latest last. */
+  const held = useRef(new Map<number | string, { col: number; id: number; x: number; y: number }>());
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const board = useRef<HTMLDivElement | null>(null);
@@ -240,21 +263,42 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const queueTile = (col: number, hit: { col: number; id: number } | null) => {
     pending.current.push({ t: 0, k: TD_INPUT_TAP_TILE, a: hit?.col ?? col, b: hit?.id ?? TD_TILE_ID_MAX, c: 0, d: 0 });
   };
+  const clearTotal = () => {
+    if (locked || submitted.current || tenDropGame.isOver(state.current)) return;
+    pending.current.push({ t: 0, k: TD_INPUT_CLEAR, a: 0, b: 0, c: 0, d: 0 });
+  };
+  /** Lets go of a held tile: applied if it is still falling, unless the finger was dragged away. */
+  const release = (id: number | string, apply: boolean) => {
+    const hold = held.current.get(id);
+    held.current.delete(id);
+    if (hold && apply && !locked && !submitted.current && state.current.tiles.some((t) => t.id === hold.id)) queueTile(hold.col, hold);
+  };
   useGameKeys((kind, key, event) => {
+    if (stream && key === "Backspace") {
+      if (kind === "down" && !event.repeat) clearTotal();
+      return true;
+    }
     const index = key.length === 1 ? LANE_KEYS.indexOf(key) : -1;
     if (index < 0 || (!lane && index >= 4)) return false;
+    if (stream && kind === "up") {
+      release(key, true);
+      return true;
+    }
     if (kind !== "down" || event.repeat || locked || submitted.current || tenDropGame.isOver(state.current)) return true;
     if (lane) {
       const box = board.current?.getBoundingClientRect();
       const col = index % 4;
-      if (box?.width && box.height) queueTile(col, tdLaneKeyTarget(state.current, box, col, Math.floor(index / 4)));
+      const hit = box?.width && box.height ? tdLaneKeyTarget(state.current, box, col, Math.floor(index / 4)) : null;
+      if (stream) {
+        if (hit) held.current.set(key, { col: hit.col, id: hit.id, x: 0, y: 0 });
+      } else if (box?.width && box.height) queueTile(col, hit);
     } else {
       const tap = tenDropKeyTap(key, state.current.tiles);
       if (tap) pending.current.push(tap);
     }
     return true;
   });
-  const [hud, setHud] = useState({ target: 0, total: 0, cleared: 0, tick: 0, flash: "" as "" | "red" | "gold" });
+  const [hud, setHud] = useState({ target: 0, total: 0, cleared: 0, tick: 0, flash: "" as "" | "red" | "gold", next: [] as number[], nextTarget: null as number | null, landing: "" });
   const [dev, setDev] = useState<string | null>(null);
   // Overshoots so far: each one flashes the board red once (the Speed redesign's overshoot).
   const [overs, setOvers] = useState(0);
@@ -284,6 +328,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     events.current = [];
     checkpoints.current = [];
     pending.current = [];
+    held.current.clear();
     submitted.current = false;
   }, [seed, scoreRev]);
 
@@ -372,10 +417,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const flash: "" | "red" | "gold" =
         tenDropHolding(s) ? "gold" : s.tick - s.resetTick < 24 ? "red" : "";
       const target = s.plan.targets[Math.min(s.stage, tdTargetsOf(s) - 1)]!;
-      const key = `${target}|${s.total}|${s.cleared}|${Math.ceil((tenDropGame.runTicks - s.tick) / 60)}|${flash}`;
+      // tenRev 9: the incoming tiles, the next target and the held tile's landing.
+      const next = stream ? tdIncoming(s) : [];
+      const nextTarget = stream ? (s.plan.targets[s.stage + 1] ?? null) : null;
+      for (const [id, hold] of held.current) if (!s.tiles.some((t) => t.id === hold.id)) held.current.delete(id);
+      const holding = [...held.current.values()].at(-1);
+      const holdTile = holding ? s.tiles.find((t) => t.id === holding.id) : undefined;
+      const landing = holdTile && !tenDropGame.isOver(s) ? tdLanding(holdTile.tile, s.total, target) : "";
+      const key = `${next.join()}|${landing}|${target}|${s.total}|${s.cleared}|${Math.ceil((tenDropGame.runTicks - s.tick) / 60)}|${flash}`;
       if (key !== shownKey) {
         shownKey = key;
-        setHud({ target, total: s.total, cleared: s.cleared, tick: s.tick, flash });
+        setHud({ target, total: s.total, cleared: s.cleared, tick: s.tick, flash, next, nextTarget, landing });
       }
       if (devOn && s.tick % 6 === 0) {
         const log = s.log
@@ -447,6 +499,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // tenRev 8: the tile drawn under the finger, by id (none: a tap on the empty board).
           const hit = tdLaneTileAt(state.current, { width: box.width, height: box.height }, event.clientX - box.left, event.clientY - box.top);
           const col = Math.min(3, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * 4)));
+          if (stream && hit) {
+            held.current.set(event.pointerId, { ...hit, x: event.clientX, y: event.clientY });
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            return;
+          }
           queueTile(col, hit);
           return;
         }
@@ -457,6 +514,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const col = Math.min(3, Math.max(0, Math.floor(wx / TD_COL_W)));
         pending.current.push({ t: 0, k: TD_INPUT_TAP, a: col, b: Math.round(wy), c: 0, d: 0 });
       }}
+      onPointerMove={(event) => {
+        const hold = held.current.get(event.pointerId);
+        if (hold && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > DRAG_CANCEL_PX) release(event.pointerId, false);
+      }}
+      onPointerUp={(event) => release(event.pointerId, true)}
+      onPointerCancel={(event) => release(event.pointerId, false)}
     >
       <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
       {lane && hud.cleared >= targetCount ? (
@@ -469,6 +532,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           {hud.target > hud.total ? `${hud.target - hud.total} short` : "Time ran out"}
         </span>
       ) : <TenBurst cleared={hud.cleared} />}
+      {hud.landing ? (
+        <span data-td-landing="" role="status" className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-background px-4 py-1.5 text-base font-bold text-foreground">
+          {hud.landing}
+        </span>
+      ) : null}
       {overs > 0 && hud.flash === "red" ? <div key={overs} data-td-over="" className="td-over-flash" aria-hidden="true" /> : null}
     </div>
   );
@@ -486,6 +554,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           {boardEl}
         </ArcadeArenaSlot>
       )}
+      {stream ? (
+        <div data-td-next="" className="flex shrink-0 items-center gap-2 px-3 pt-1 text-sm font-bold">
+          <span className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={`Next tiles ${hud.next.map(tdLabel).join(", ")}`}>
+            <span className="text-muted-foreground">Next</span>
+            {hud.next.map((tile, i) => (
+              <span key={i} data-td-next-tile="" className="td-intro-tile flex h-8 min-w-9 items-center justify-center rounded-md px-1 text-base">
+                {tdLabel(tile)}
+              </span>
+            ))}
+          </span>
+          {hud.nextTarget !== null ? <span data-td-next-target="" className="whitespace-nowrap">Then {hud.nextTarget}</span> : null}
+          <Button size={44} data-td-clear="" disabled={hud.total === 0 || locked || runOver} onClick={clearTotal}>Clear</Button>
+        </div>
+      ) : null}
       {lane && <SpeedFoot><div aria-hidden="true" className="td-wood-foot" /></SpeedFoot>}
       {tally ? (
         <FinishTally
@@ -511,17 +593,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 /** Stage 12's shared finish: the targets made ("7 of 10 targets"), from the reveal's own replay. */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "tendrop") return null;
-  const result = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, puzzle.tenLevel?.stages);
+  const result = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, tenStagesOf(puzzle));
   return count(result.cleared, tdTargetsOf(result.state), "targets");
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "tendrop") return null;
-  const result = replayTenDropRun(puzzle.seed, myAnswer ?? "", puzzle.tenRev, puzzle.tenLevel?.stages);
+  const result = replayTenDropRun(puzzle.seed, myAnswer ?? "", puzzle.tenRev, tenStagesOf(puzzle));
   // The Speed overhaul (Joe, 15 Nov 2026; display only): the ten targets as plaques, made ones in enamel, then the
   // figures that explain the score.
   const targets = result.state.plan.targets;
   const targetCount = tdTargetsOf(result.state);
+  const stream = result.actions !== undefined;
   const finishS = result.cleared >= targetCount ? Math.round(result.state.clearTick / 6) / 10 : null;
   return (
     <div className="flex w-full flex-col items-center gap-3">
@@ -540,9 +623,12 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         items={[
           // Only what the stored breakdown above doesn't already say.
           finishS !== null ? { id: "time", label: "Finished at", value: `${finishS} s`, tone: "gold" as const } : null,
+          // tenRev 9: what the efficiency part counts.
+          stream && finishS !== null ? { id: "actions", label: `Tiles and clears (par ${result.parTiles})`, value: result.actions ?? 0 } : null,
+          stream && result.resets > 0 ? { id: "resets", label: "Overshoots", value: result.resets } : null,
         ]}
       />
-      {result.resets > 4 ? <RevealCaption tone="warn">Each reset after the fourth cost 5</RevealCaption> : null}
+      {!stream && result.resets > 4 ? <RevealCaption tone="warn">Each reset after the fourth cost 5</RevealCaption> : null}
     </div>
   );
 }

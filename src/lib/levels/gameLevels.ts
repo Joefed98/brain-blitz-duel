@@ -53,6 +53,7 @@ const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par
 import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
+import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
 import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
 import { CB_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
@@ -672,6 +673,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...TRUE_COLOURS_LEVEL_RULES.easy }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
       hard: { settings: { ...TRUE_COLOURS_LEVEL_RULES.hard }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
       expert: { settings: { ...TRUE_COLOURS_LEVEL_RULES.expert }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
+    },
+  },
+  // Snap (snapLevels.ts, snapRev 2): the blocks of rules with their matches and look-alikes, the flips' pace and the pause
+  // before a rule. Every match is fixed by the cards, so there is nothing to prove unique.
+  snap: {
+    levels: {
+      easy: { settings: { ...SNAP_LEVELS.easy }, oneSolution: { open: "a speed game: the matches are fixed, only taps are timed" } },
+      hard: { settings: { ...SNAP_LEVELS.hard }, oneSolution: { open: "a speed game: the matches are fixed, only taps are timed" } },
+      expert: { settings: { ...SNAP_LEVELS.expert }, oneSolution: { open: "a speed game: the matches are fixed, only taps are timed" } },
     },
   },
   // Bonk: how long a target stays up (start and end of the run), the most up at once, the rule flips, the hedgehogs.

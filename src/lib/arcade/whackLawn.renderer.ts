@@ -135,6 +135,8 @@ function groundFor(width: number, height: number, scale: number, layout: LawnLay
 /** Kinds drawn: 0 gold hat, 1 red hat, 2 hedgehog, 6 the crowned gopher, 7 the curled hedgehog. */
 export const LAWN_CROWN = 6;
 export const LAWN_CURLED = 7;
+/** whackRev 8: the red hat as a pointed cone, so the two hats differ by shape as well as colour. */
+export const LAWN_RED_CONE = 8;
 
 /** A gopher standing in a burrow at (x, y) of half width u, risen `rise` (0 down, 1 up). */
 export function paintLawnGopher(c: Ctx, x: number, y: number, u: number, kind: number, rise = 1): void {
@@ -162,6 +164,12 @@ export function paintLawnGopher(c: Ctx, x: number, y: number, u: number, kind: n
     for (const [dx, dy, r, col] of [[0, -0.05, 0.13, C.redLight], [-0.6, 0.02, 0.09, "#4D8CFF"], [0.6, 0.02, 0.09, "#3DDC84"]] as const) {
       c.fillStyle = col; c.beginPath(); c.arc(x + dx * cw, cy + dy * bw, r * bw, 0, Math.PI * 2); c.fill();
     }
+    return;
+  }
+  if (kind === LAWN_RED_CONE) {
+    c.fillStyle = C.red;
+    c.beginPath(); c.moveTo(x - bw * 0.8, top + bw * 0.6); c.lineTo(x, top - bw * 0.12); c.lineTo(x + bw * 0.8, top + bw * 0.6); c.closePath(); c.fill();
+    c.fillStyle = C.redDeep; c.fillRect(x - bw * 1.12, top + bw * 0.54, bw * 2.24, bw * 0.2);
     return;
   }
   const hat = kind === 1 ? C.red : C.gold, hatS = kind === 1 ? C.redDeep : C.goldDeep;
@@ -303,6 +311,7 @@ export function drawBonkLawn(ctx: CanvasRenderingContext2D, state: WhackState, s
   for (const i of order) {
     const spawnTick = spawn[i], doneTick = state.doneTick[i], holeAt = hole[i], k = kind[i];
     if (spawnTick === undefined || doneTick === undefined || holeAt === undefined || k === undefined || spawnTick > tick) continue;
+    const look = state.ag && k === WHACK_RED ? LAWN_RED_CONE : k;
     const hl = layout.holes[holeAt];
     if (!hl) continue;
     const st = state.status[i];
@@ -313,16 +322,21 @@ export function drawBonkLawn(ctx: CanvasRenderingContext2D, state: WhackState, s
       const glow = ctx.createRadialGradient(hl.x, hl.y, 0, hl.x, hl.y, hl.u);
       glow.addColorStop(0, `rgba(255,226,160,${0.6 * grow})`); glow.addColorStop(1, "rgba(255,226,160,0)");
       ctx.fillStyle = glow; ctx.fillRect(hl.x - hl.u, hl.y - hl.ry, hl.u * 2, hl.ry * 2); ctx.restore();
-      character(ctx, hl, k, grow);
+      character(ctx, hl, look, grow);
+      // whackRev 8: tapped before its colour was on; it stays up under the wrong tap's red flash.
+      if (doneTick > 0 && tick - doneTick < 18) {
+        ctx.fillStyle = `rgba(229,48,63,${0.45 * (1 - (tick - doneTick) / 18)})`;
+        ctx.beginPath(); ctx.ellipse(hl.x, hl.y, hl.u * 1.15, hl.ry * 1.4, 0, 0, Math.PI * 2); ctx.fill();
+      }
     } else if (st === WHACK_STATUS_RETIRED) {
       const fall = (tick - doneTick) / 10;
-      if (fall < 1) character(ctx, hl, k, 1 - fall);
+      if (fall < 1) character(ctx, hl, look, 1 - fall);
     } else if (st === WHACK_STATUS_HIT) {
       const age = tick - doneTick;
       if (age < 8 && !calm) {
         // The bonked gopher squashes down into its burrow.
         const q = age / 8;
-        character(ctx, hl, k, 1 - q * 0.7, 1, 0);
+        character(ctx, hl, look, 1 - q * 0.7, 1, 0);
       }
       if (age < 12) {
         const p = age / 12;
@@ -346,7 +360,7 @@ export function drawBonkLawn(ctx: CanvasRenderingContext2D, state: WhackState, s
         ctx.save();
         ctx.globalAlpha = age < 12 ? 1 : 1 - (age - 12) / 6;
         if (k === WHACK_BOMB) character(ctx, hl, LAWN_CURLED, 1);
-        else character(ctx, hl, k, Math.max(0, 1 - age / 10));
+        else character(ctx, hl, look, Math.max(0, 1 - age / 10));
         ctx.fillStyle = `rgba(229,48,63,${0.45 * (1 - age / 18)})`;
         ctx.beginPath(); ctx.ellipse(hl.x, hl.y, hl.u * 1.15, hl.ry * 1.4, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();

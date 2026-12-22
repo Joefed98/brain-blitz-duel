@@ -238,23 +238,24 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("stopwatch", "In the zone", "Stop all ten watches in the gold zone.", "C", "fullset", false, all({ c: "all", path: "depth.zone" }, len("depth.zone", "eq", 10))),
   ch("stopwatch", "Bang on", "Hit dead centre five times.", "C", "target", false, all(f("depth.centreHits", "gte", 5))),
   ch("stopwatch", "Ten in a row", "Stop all ten in the zone without a break.", "H", "streak", false, all(f("depth.bestStreak", "gte", 10))),
-  // Ascend (numhunt): 150 + speed 40 (40 s) + flow 10.
+  // Ascend (numhunt): 150 + speed 30 (40 s) + accuracy 20.
   ch("numhunt", "No slips", "Tap all 24 without a wrong tap.", "C", "clean", false, all(FIN, f("wrongTaps", "eq", 0))),
   ch("numhunt", "In the flow", "Tap all 24 in one unbroken run of right taps.", "C", "streak", false, all(FIN, f("bestRun", "gte", 24))),
-  ch("numhunt", "Stairway", "Tap all 24 within 40 s.", "C", "speed", false, speed(40, 40)),
-  // Don't Break the Chain (chain): 150 + speed 50 (30 s).
+  ch("numhunt", "Stairway", "Tap all 24 within 40 s.", "C", "speed", false, speed(30, 40)),
+  // Don't Break the Chain (chain): 150 + speed 30 (33 s) + accuracy 20.
   ch("chain", "Unbroken", "Tap all 40 charms.", "C", "finish", false, all(FIN)),
-  ch("chain", "Chain reaction", "Tap all 40 within 33 s.", "C", "speed", false, speed(50, 33)),
+  ch("chain", "Chain reaction", "Tap all 40 within 33 s.", "C", "speed", false, speed(30, 33)),
   ch("chain", "Iron links", "Tap all 48 on Hard.", "H", "finish", false, all(FIN)),
-  // Bonk (whack): hits 150 + combo 44 + diamonds 6.
+  // Bonk (whack): hits 180 + quick hits 20 (whackRev 8).
   ch("whack", "Hedgehog friendly", "Bonk 30 or more without a wrong hat or a hedgehog.", "C", "clean", false, all(f("hits", "gte", 30), f("wrong", "eq", 0), f("bombs", "eq", 0))),
-  ch("whack", "Diamond geezer", "Bonk every diamond.", "C", "fullset", false, all(f("depth.diamondHits", "gte", "@depth.diamondTotal"), f("depth.diamondTotal", "gte", 1))),
-  ch("whack", "Combo king", "Bonk 46 in a row, each within 400 ms of rising.", "C", "combo", true, all(f("depth.combo", "gte", 44))),
+  ch("whack", "Diamond geezer", "Bonk every gopher that wears the banner’s hat.", "C", "fullset", false, all(f("hits", "gte", "@totalTargets"), f("totalTargets", "gte", 1))),
+  ch("whack", "Combo king", "Bonk 60 or more without one mistake.", "C", "combo", true, all(f("hits", "gte", 60), f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
   // Pull! (clayshoot): clays 110 + quick hits 40 + doubles 14 + streak 36. clayRev 10 (the Speed overhaul, 15 Nov 2026): a
-  // quick hit is full within 0.4 s (was a quarter second), so Dead eye says 400 ms; its condition is unchanged.
+  // quick hit is full within 0.4 s (was a quarter second). clayRev 14 (22 Dec 2026): no streak or double points, so Dead
+  // eye asks for every clay with nothing wasted, and Double trouble for every pair and triple.
   ch("clayshoot", "Bird lover", "Hit 15 clays without hitting a bird.", "C", "clean", false, all(f("hits", "gte", 15), f("birdHits", "eq", 0))),
-  ch("clayshoot", "Double trouble", "Hit both clays of every double.", "C", "fullset", false, all(f("depth.doublesHit", "gte", "@depth.doublesTotal"), f("depth.doublesTotal", "gte", 1))),
-  ch("clayshoot", "Dead eye", "Hit all 25 clays in a row, each within 400 ms.", "C", "streak", true, all(f("depth.streak", "gte", 36))),
+  ch("clayshoot", "Double trouble", "Hit every clay of every pair and triple.", "C", "fullset", false, all(f("depth.doublesHit", "gte", "@depth.doublesTotal"), f("depth.doublesTotal", "gte", 1))),
+  ch("clayshoot", "Dead eye", "Hit all 25 clays without a wasted shot or a bird.", "C", "streak", true, all(f("hits", "gte", 25), f("birdHits", "eq", 0), f("emptyShots", "eq", 0))),
 
   /* ================================================================ Attention */
   // Mixed Signals (stroop): finish 150 + speed 15 + streak 20 + gold words 15.
@@ -349,10 +350,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("numline", "In the ballpark", "Place all 15 with none wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
   ch("numline", "Bullseye", "Place eight numbers close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),
   ch("numline", "Fifteen bulls", "Place all 15 close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
-  // Tenfall (tendrop): 150 + speed 30 (60 s) + gold tiles 20.
+  // Tenfall (tendrop): 150 + speed 30 (70 s) + fewest tiles 20.
   ch("tendrop", "Ten out of ten", "Hit all ten targets.", "C", "finish", false, all(f("cleared", "gte", 10))),
   ch("tendrop", "No overshoot", "Hit all ten without a reset.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),
-  ch("tendrop", "Gold tens", "Hit all ten targets with a gold tile.", "C", "maxout", false, all(f("cleared", "gte", 10), f("goldTens", "gte", 10))),
+  ch("tendrop", "Nothing wasted", "Hit all ten targets for the full 200.", "C", "maxout", false, all(f("cleared", "gte", 10), sc("gte", 200)), "tendrop.gold-tens"),
   // Kakuro (kakuro): 150 + speed 40 (60 s) + clean grid 10.
   ch("kakuro", "Sum total", "Fill the grid without breaking a rule.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("kakuro", "Mental arithmetic", "Fill a Hard grid.", "H", "finish", false, all(FIN)),

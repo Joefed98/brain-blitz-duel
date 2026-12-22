@@ -97,7 +97,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     blueprint: BLUEPRINT_INTRO_SCORE,
     // Untangle (Dec 2026): standard/untangleRules.ts.
     untangle: UNTANGLE_INTRO_SCORE,
-    tendrop: "Hit all ten targets; bonuses for speed and gold tiles. Up to {max}.",
+    tendrop: "Hit all ten targets; bonuses for speed and few tiles. Up to {max}.",
 
     // Attention
     // Depth to 200 (tapRev 5): depth/speedTexts.ts.
@@ -107,9 +107,9 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // The scoring standard (27 Oct 2026): standard/attentionTexts.ts.
     numhunt: STANDARD_ATTENTION_INTRO.numhunt,
     chain: STANDARD_ATTENTION_INTRO.chain,
-    truecolours: "Grab all 20 cards right for 150, more for quick grabs and a long streak. Up to {max}.",
-    whack: "Hit the targets; bonuses for quick combos and diamonds; wrong taps cost. Up to {max}.",
-    clayshoot: "Hit the clays; bonuses for quick hits, doubles and streaks; birds cost. Up to {max}.",
+    truecolours: "Grab 18 of the 20 cards right for 150, more for quick, clean grabs. Up to {max}.",
+    whack: "Hit the targets; a bonus for quick hits; wrong taps cost. Up to {max}.",
+    clayshoot: "Hit the clays; bonuses for speed and accuracy; birds and wasted shots cost. Up to {max}.",
     symscan: STANDARD_ATTENTION_INTRO.symscan,
     countup: STANDARD_ATTENTION_INTRO.countup,
     spotdiff: attentionPlayDealt() ? SPOT_PLAY_INTRO : STANDARD_ATTENTION_INTRO.spotdiff,

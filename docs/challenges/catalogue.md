@@ -225,14 +225,14 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | No slips | Tap all 24 without a wrong tap. | Classic | Clean | finish, `wrongTaps` = 0 |  | `numhunt.no-slips` |
 | In the flow | Tap all 24 in one unbroken run of right taps. | Classic | Streak | finish, `bestRun` ≥ 24 |  | `numhunt.in-the-flow` |
-| Stairway | Tap all 24 within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 40 s) |  | `numhunt.stairway` |
+| Stairway | Tap all 24 within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `numhunt.stairway` |
 
 #### Don’t Break the Chain (`chain`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Unbroken | Tap all 40 charms. | Classic | Finish | finish |  | `chain.unbroken` |
-| Chain reaction | Tap all 40 within 33 s. | Classic | Speed | finish, `parts.speed` ≥ 50 (by 33 s) |  | `chain.chain-reaction` |
+| Chain reaction | Tap all 40 within 33 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 33 s) |  | `chain.chain-reaction` |
 | Iron links | Tap all 48 on Hard. | Hard | Finish | finish |  | `chain.iron-links` |
 
 #### Bonk (`whack`)
@@ -240,16 +240,16 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Hedgehog friendly | Bonk 30 or more without a wrong hat or a hedgehog. | Classic | Clean | `hits` ≥ 30, `wrong` = 0, `bombs` = 0 |  | `whack.hedgehog-friendly` |
-| Diamond geezer | Bonk every diamond. | Classic | Full set | `depth.diamondHits` ≥ `depth.diamondTotal`, `depth.diamondTotal` ≥ 1 |  | `whack.diamond-geezer` |
-| Combo king | Bonk 46 in a row, each within 400 ms of rising. | Classic | Combo | `depth.combo` ≥ 44 | ● | `whack.combo-king` |
+| Diamond geezer | Bonk every gopher that wears the banner’s hat. | Classic | Full set | `hits` ≥ `totalTargets`, `totalTargets` ≥ 1 |  | `whack.diamond-geezer` |
+| Combo king | Bonk 60 or more without one mistake. | Classic | Combo | `hits` ≥ 60, `wrong` = 0, `bombs` = 0, `empty` = 0 | ● | `whack.combo-king` |
 
 #### Pull! (`clayshoot`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Bird lover | Hit 15 clays without hitting a bird. | Classic | Clean | `hits` ≥ 15, `birdHits` = 0 |  | `clayshoot.bird-lover` |
-| Double trouble | Hit both clays of every double. | Classic | Full set | `depth.doublesHit` ≥ `depth.doublesTotal`, `depth.doublesTotal` ≥ 1 |  | `clayshoot.double-trouble` |
-| Dead eye | Hit all 25 clays in a row, each within 400 ms. | Classic | Streak | `depth.streak` ≥ 36 | ● | `clayshoot.dead-eye` |
+| Double trouble | Hit every clay of every pair and triple. | Classic | Full set | `depth.doublesHit` ≥ `depth.doublesTotal`, `depth.doublesTotal` ≥ 1 |  | `clayshoot.double-trouble` |
+| Dead eye | Hit all 25 clays without a wasted shot or a bird. | Classic | Streak | `hits` ≥ 25, `birdHits` = 0, `emptyShots` = 0 | ● | `clayshoot.dead-eye` |
 
 #### Mixed Signals (`stroop`)
 
@@ -433,7 +433,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Ten out of ten | Hit all ten targets. | Classic | Finish | `cleared` ≥ 10 |  | `tendrop.ten-out-of-ten` |
 | No overshoot | Hit all ten without a reset. | Classic | Clean | `cleared` ≥ 10, `resets` = 0 |  | `tendrop.no-overshoot` |
-| Gold tens | Hit all ten targets with a gold tile. | Classic | Max-out | `cleared` ≥ 10, `goldTens` ≥ 10 |  | `tendrop.gold-tens` |
+| Nothing wasted | Hit all ten targets for the full 200. | Classic | Max-out | `cleared` ≥ 10, `score` ≥ 200 |  | `tendrop.gold-tens` |
 
 #### Kakuro (`kakuro`)
 

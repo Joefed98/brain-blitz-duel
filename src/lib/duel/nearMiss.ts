@@ -116,7 +116,7 @@ export function nearMissInfo(
       return info(`${left} word point${left === 1 ? "" : "s"} short of ${roundMaxFor("wordfall")}`, left, par, true);
     }
     case "tendrop":
-      return remaining("cleared", 10, "target", "clear");
+      return remaining("cleared", number("targets") ?? 10, "target", "clear");
     case "wavefront":
       // wavRev 2: all five waves cleared leaves the boss.
       if (extra["wavRev"] !== undefined && number("wavesCleared") === 5) return extra["bossKilled"] ? null : remaining("bossHits", 36, "boss hit", "land");

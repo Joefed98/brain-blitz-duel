@@ -5,11 +5,12 @@
  * replay that produced round_results.score.
  */
 
+import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
 import { SV_MARK, SV_SHARDS_FULL, SV_SHIELDS } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
-import { whackDepthScore, whackOcText, type WhackState } from "./whack";
-import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
+import { WHACK_AGREED, whackAgreedScore, whackDepthScore, whackOcText, type WhackState } from "./whack";
+import { CLAY_AGREED, CLAY_DOUBLES, clayAgreedScore, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
@@ -58,6 +59,20 @@ function whackDepthLine(run: Run): string[] {
   if (!state?.dp) return [];
   const d = whackDepthScore(state);
   return [`Combo +${d.combo} (best run ${state.dp.best}) · diamonds +${d.diamonds} (${state.dp.hits} of ${state.dp.at.length})`];
+}
+
+/** whackRev 8 (the agreed gameplay): the two parts. */
+function whackAgreedLine(run: Run): string[] {
+  const state = run["state"] as WhackState | undefined;
+  if (!state?.ag) return [];
+  const d = whackAgreedScore(state);
+  return [`Hits ${d.hits} of ${WHACK_AGREED.hits} · quick hits ${d.quick} of ${WHACK_AGREED.quick}`];
+}
+
+/** Pull! clayRev 14 (the agreed gameplay): the three parts. */
+function clayAgreedLine(state: ClayState): string {
+  const d = clayAgreedScore(state);
+  return `Clays ${d.hits} of ${CLAY_AGREED.hits} · reactions ${d.quick} of ${CLAY_AGREED.quick} · accuracy ${d.accuracy} of ${CLAY_AGREED.accuracy}`;
 }
 
 /** Depth to 200, Pull! clayRev 9: the doubles and streak line. */
@@ -1030,7 +1045,7 @@ const BUILDERS: Record<string, Builder> = {
       n(r, "wrong") > 0 ? `−${3 * n(r, "wrong")} wrong` : "",
       n(r, "bombs") > 0 ? `−${5 * n(r, "bombs")} hedgehogs` : "",
       n(r, "empty") > 0 ? `−${3 * n(r, "empty")} empty` : "",
-      b(r, "perfect") ? "+15 all targets" : "",
+      b(r, "perfect") && !(r["state"] as WhackState | undefined)?.ag ? "+15 all targets" : "",
     ].filter(Boolean);
     return {
       axis: { value: n(r, "hits"), max: n(r, "totalTargets"), label: "Hits" },
@@ -1039,6 +1054,7 @@ const BUILDERS: Record<string, Builder> = {
         ...(penalties.length ? [mapped ? `Total ${penalties.join(" · ")}` : penalties.join(" · ")] : []),
         // whackRev 3 (depth to 200): the features' points past the hits' 150.
         ...whackDepthLine(r),
+        ...whackAgreedLine(r),
       ],
       tiles: [
         { label: "Wrong colour", value: String(n(r, "wrong")) },
@@ -1052,15 +1068,20 @@ const BUILDERS: Record<string, Builder> = {
     axis: { value: n(r, "hits"), max: n(r, "total") || 25, label: "Clays" },
     lines: [
       `${n(r, "hits")} / ${n(r, "total")} clays${clayOcText((r["state"] as ClayState | undefined) ?? {})} → ${s}`,
-      ...(n(r, "birdTotal") > 0
+      ...((r["state"] as ClayState | undefined)?.ag ? [clayAgreedLine(r["state"] as ClayState)] : []),
+      ...(n(r, "birdTotal") > 0 && !(r["state"] as ClayState | undefined)?.ag
         ? [`${n(r, "birdHits")} bird${n(r, "birdHits") === 1 ? "" : "s"} hit · −${n(r, "birdHits") * 10}${rawTotalMapped(r) ? " from the total" : ""}`]
         : []),
       // clayRev 9 (depth to 200): the features' points past the clays' 150.
       ...clayDepthLine(r),
     ],
     tiles: [
-      { label: "Gold", value: String(n(r, "goldHits")) },
-      { label: "Orange", value: String(n(r, "orangeHits")) },
+      ...((r["state"] as ClayState | undefined)?.ag
+        ? [{ label: "Clays", value: `${n(r, "hits")} / ${n(r, "total")}` }]
+        : [
+            { label: "Gold", value: String(n(r, "goldHits")) },
+            { label: "Orange", value: String(n(r, "orangeHits")) },
+          ]),
       ...(n(r, "birdTotal") > 0 ? [{ label: "Birds hit", value: String(n(r, "birdHits")) }] : []),
       { label: "Shots", value: String(n(r, "shots")) },
     ],
@@ -1085,6 +1106,25 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   tendrop: (r, s) => {
+    // tenRev 9 (the agreed gameplay): the targets, then the two bonuses of a finish.
+    const run = r as { actions?: number; state?: TenDropState };
+    if (run.actions !== undefined && run.state) {
+      const total = tdTargetsOf(run.state);
+      const cleared = n(r, "cleared");
+      const all = cleared >= total;
+      return {
+        axis: { value: cleared, max: total, label: "Targets" },
+        lines: all
+          ? [`${cleared} / ${total} targets → ${TD_STREAM_POINTS.finish}`, `Speed → ${n(r, "speedPoints")} of ${TD_STREAM_POINTS.speed}`, `Efficiency: ${run.actions} tiles and clears, par ${n(r, "parTiles")} → ${n(r, "efficiencyPoints")} of ${TD_STREAM_POINTS.efficiency}`]
+          : [`${cleared} / ${total} targets → ${s}`],
+        tiles: [
+          { label: "Targets", value: `${cleared} / ${total}` },
+          { label: "Overshoots", value: String(n(r, "resets")) },
+          { label: "Clears", value: String(n(r, "clears")) },
+        ],
+        outcome: all ? "finish" : "time",
+      };
+    }
     const done = n(r, "cleared") >= 10;
     return {
       axis: { value: n(r, "cleared"), max: 10, label: "Targets" },

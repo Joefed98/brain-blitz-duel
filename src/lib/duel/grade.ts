@@ -45,7 +45,7 @@ import { checkBombPlan, decodeBombActions, decodeBombConstraints } from "./bomb"
 import { BOMB_RESTORE_SLACK_MS, bombPlay, replayBombPlay } from "./attentionPlay/bombDefusal";
 import { decodeGravityTilts, replayGravity } from "./gravity";
 import { blockingCars } from "./unblock.server";
-import { chainTimeLimitMs, decodeChainAnswer, replayChain } from "./chain";
+import { chainRecovers, chainTimeLimitMs, decodeChainAnswer, replayChain } from "./chain";
 import { decodeNonoCells, nonoCellsOf, nonoSizeOf, replayNonogram } from "./nonogram";
 import { decodePairFlips, replayPairs } from "./pairmatch";
 import { decodeCupsLog, replayCups } from "./cups";
@@ -87,12 +87,13 @@ import { decodeSliceRun, replaySliceRun } from "./slice";
 import { decodeBubbleRun, replayBubbleRun } from "./bubble";
 import { decodeBeatRun, replayBeatRun } from "./beat";
 import { beatAccuracy, beatFeatureCounts } from "@/lib/arcade/beat";
-import { decodeWhackRun, replayWhackRun, whackDepthDetail } from "./whack";
-import { decodeTenDropRun, replayTenDropRun } from "./tenDrop";
+import { decodeWhackRun, replayWhackRun, whackAgreedDetail, whackDepthDetail } from "./whack";
+import { decodeTenDropRun, replayTenDropRun, tenStagesOf } from "./tenDrop";
+import { tdTargetsOf } from "@/lib/arcade/tenDrop";
 import { decodeWordfallRun, replayWordfallRun } from "./wordfall";
 import { ensureWordfallDict } from "./wordfallDict.server";
-import { clayDepthDetail, decodeClayRun, replayClayRun } from "./clayShoot";
-import { clayChargesEmptyShots, clayEmptyShotCost, clayEmptyShots } from "@/lib/arcade/clayShoot";
+import { clayAgreedDetail, clayDepthDetail, decodeClayRun, replayClayRun } from "./clayShoot";
+import { clayChargesEmptyShots, clayDoublesHit, clayEmptyShotCost, clayEmptyShots, clayOffShots } from "@/lib/arcade/clayShoot";
 import { decodeWavefrontRun, replayWavefrontRun } from "./wavefront";
 import { decodeBastionRun, decodeBastionTankRun, isBastionTank, replayBastionRun, replayBastionTankRun } from "./bastion";
 import { decodeRooftopRun, replayRooftopRun } from "./rooftop";
@@ -224,6 +225,7 @@ import { balancePlaceLimits, equationTryLimit, floodMoveLimit, gravityTiltLimit,
 import { gravitySolverProgress, tubesSolverProgress } from "./solverProgress.server";
 import { towerMovesLeft, towerScatterMovesLeft } from "./puzzleProgress";
 import { towerScatter } from "./towerScatter";
+import { sprintSlips } from "./sprint";
 import { gradeSprintLog, sprintFacts } from "./standard/sprintGrade";
 import {
   scoreWordSlide,
@@ -387,7 +389,7 @@ export function gradeRemoved(rawAnswer: string): Graded {
  * sees it, as this file's own path always has.
  */
 export function answerCapFor(puzzle: PuzzleData): number {
-  return ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : usesTapLog(puzzle) || puzzle.type === "sprint" ? TAP_LOG_ANSWER_CAP : usesActionLog(puzzle) ? ACTION_LOG_ANSWER_CAP : 4_000;
+  return ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : usesTapLog(puzzle) || puzzle.type === "sprint" || (puzzle.type === "chain" && chainRecovers(puzzle)) ? TAP_LOG_ANSWER_CAP : usesActionLog(puzzle) ? ACTION_LOG_ANSWER_CAP : 4_000;
 }
 
 function gradeUnderRev(
@@ -404,7 +406,7 @@ function gradeUnderRev(
   // far larger allowance; cutting a log short silently changes the replay.
   // Mixed Signals is an engine run too (fixed 19 Oct 2026): at 4,000 characters a busy run lost its last inputs, and a cut
   // inside its end tick replayed only a few ticks (close to 0). Stored answers were already cut there, so none regrades.
-  const answerCap = ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : tapLog || puzzle.type === "sprint" ? TAP_LOG_ANSWER_CAP : actionLog ? ACTION_LOG_ANSWER_CAP : 4_000;
+  const answerCap = ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : tapLog || puzzle.type === "sprint" || (puzzle.type === "chain" && chainRecovers(puzzle)) ? TAP_LOG_ANSWER_CAP : actionLog ? ACTION_LOG_ANSWER_CAP : 4_000;
   const answer = typeof rawAnswer === "string" ? rawAnswer.slice(0, answerCap) : "";
   let arcadeDiag: ArcadeDiag | null = null;
   /** The server replay result, for the stored arcade reveal summary. */
@@ -1170,11 +1172,11 @@ function gradeUnderRev(
     }
     case "chain": {
       // The timed tap list is re-walked: rule, board and momentum window all checked here.
-      const answerData = decodeChainAnswer(answer);
+      const answerData = decodeChainAnswer(answer, puzzle);
       const replay = replayChain(puzzle, answerData);
       isCorrect = replay.reason === "complete";
       correctCount = replay.links;
-      errors = replay.reason === "wrong" ? 1 : 0;
+      errors = replay.recover ? replay.recover.snaps.length : replay.reason === "wrong" ? 1 : 0;
       // chainTimeRev 1: time left is the claim (already held to the receipt
       // check), but never more than the replayed last tap allows.
       if (puzzle.chainTimeRev === CHAIN_TIME_REV && isCorrect && replay.lastT !== null)
@@ -1184,6 +1186,8 @@ function gradeUnderRev(
         links: replay.links,
         reason: replay.reason,
         claimedReason: answerData.reason,
+        // chainDepthRev 5: the breaks by kind and the longest uninterrupted chain.
+        ...(replay.recover ? { wrongCharms: replay.recover.wrong, lapses: replay.recover.lapses, bestRun: replay.recover.best } : {}),
       };
       break;
     }
@@ -2760,13 +2764,14 @@ function gradeUnderRev(
         claimedScore: decodeWhackRun(answer).claimedScore,
         // whackRev 3 (depth to 200): the base, the gold combo and the diamonds, stored for the reveal.
         ...(run.state.dp ? { depth: whackDepthDetail(run.state) } : {}),
+        ...(run.state.ag ? { agreed: whackAgreedDetail(run.state) } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
     }
     case "tendrop": {
       const replayStart = performance.now();
-      const run = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, puzzle.tenLevel?.stages);
+      const run = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, tenStagesOf(puzzle));
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
@@ -2791,6 +2796,10 @@ function gradeUnderRev(
         claimedScore: decodeTenDropRun(answer).claimedScore,
         // tenRev 4: tens made by the gold tile (absent on older revisions).
         ...(run.goldTens !== undefined ? { goldTens: run.goldTens } : {}),
+        // tenRev 9: the actions, their par and the two bonus parts.
+        ...(run.actions !== undefined
+          ? { targets: tdTargetsOf(run.state), actions: run.actions, clears: run.clears, parTiles: run.parTiles, speedPoints: run.speedPoints, efficiencyPoints: run.efficiencyPoints }
+          : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -2910,6 +2919,15 @@ function gradeUnderRev(
         claimedScore: decodeClayRun(answer).claimedScore,
         // clayRev 9 (depth to 200): the base, the doubles and the hit streak, stored for the reveal.
         ...(run.state.dp ? { depth: clayDepthDetail(run.state) } : {}),
+        // clayRev 14 (the agreed gameplay): the three parts, the wasted shots, and the pairs and triples hit whole (worth
+        // nothing in themselves; a practice challenge reads them).
+        ...(run.state.ag
+          ? {
+              emptyShots: clayOffShots(run.state),
+              agreed: clayAgreedDetail(run.state),
+              depth: { doublesHit: clayDoublesHit(run.state), doublesTotal: run.state.ag.groups.filter((g) => g.length > 1).length },
+            }
+          : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -3448,7 +3466,7 @@ function gradeUnderRev(
       isCorrect = g.finished;
       score = g.score;
       correctCount = r.cleared;
-      errors = r.stumbles + r.mistimed;
+      errors = sprintSlips(puzzle, r);
       extraDetail = { standard: 1, parts: g.parts, ...sprintFacts(puzzle, g) };
       storedMs = r.raceMs !== null ? Math.max(0, timeLimitMs - (puzzle.goMs + r.raceMs)) : 0;
       break;

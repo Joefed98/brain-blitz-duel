@@ -1,6 +1,6 @@
 import { speedLevelGoal, speedLevelLine } from "@/lib/levels/speedLevels";
 import { useGoalText } from "@/components/duel/GameFrame";
-import { puzzleLevel } from "@/lib/levels/levels";
+import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { speedArtCss } from "@/lib/fx/speedArt";
@@ -41,7 +41,8 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import { RevealCaption, RevealNumbers } from "@/components/puzzles/SpeedRevealKit";
 
 import { ascendFlow, liveFlowMultiplier, usesAscendDepth } from "@/lib/duel/depth/ascend";
-import { ascendBestRun, ascendStandard } from "@/lib/duel/standard/attention";
+import { ascendAgreed, ascendBestRun, ascendStandard } from "@/lib/duel/standard/attention";
+import { speedPreAgreedPinned } from "@/lib/duel/speedGameplay";
 
 import type { AscendLevel } from "@/lib/levels/speedLevels";
 import { useFrameFigure } from "@/components/frame/PuzzleFrame";
@@ -243,11 +244,16 @@ export function Circle({
   );
 }
 
-function IntroExample() {
+function IntroExample({ level }: { level?: Level | null } = {}) {
+  // Expert counts down: its example is the same board tapped from the highest number.
+  const down = level === "expert";
+  const place = (index: number) => (down ? EXAMPLE_SPOTS.length - 1 - index : index);
+  const next = EXAMPLE_SPOTS[place(3)]!;
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-4" data-ascend-order={down ? "down" : "up"}>
+      {down ? <p className="text-center text-lg font-bold">Highest to Lowest</p> : null}
       <p className="text-center text-sm text-muted-foreground">
-        Tap the numbers in order, smallest to largest, as fast as you can.
+        {down ? "Tap the numbers in order, largest to smallest, as fast as you can." : "Tap the numbers in order, smallest to largest, as fast as you can."}
       </p>
       <div className="relative h-44 w-64 speed-felt">
         {EXAMPLE_SPOTS.map((spot, index) => (
@@ -256,13 +262,13 @@ function IntroExample() {
             className="absolute -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
           >
-            <Circle n={spot.n} done={index < 3} size={38} />
+            <Circle n={spot.n} done={place(index) < 3} size={38} />
           </span>
         ))}
-        {/* Finger pointing at 68 — drawn inline, never a Unicode glyph. */}
+        {/* Finger pointing at the next number — drawn inline, never a Unicode glyph. */}
         <svg
           className="absolute text-primary"
-          style={{ left: `${EXAMPLE_SPOTS[3]!.x + 6}%`, top: `${EXAMPLE_SPOTS[3]!.y}%` }}
+          style={{ left: `${next.x + 6}%`, top: `${next.y}%` }}
           width="26"
           height="26"
           viewBox="0 0 24 24"
@@ -274,7 +280,7 @@ function IntroExample() {
           />
         </svg>
       </div>
-      <p className="text-center text-xs text-muted-foreground">Wrong taps cost you points; right taps in a row build a flow bonus.</p>
+      <p className="text-center text-xs text-muted-foreground">Each wrong tap costs accuracy points. Gold numbers are done.</p>
     </div>
   );
 }
@@ -588,7 +594,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
   const total = puzzle.type === "numhunt" ? puzzle.spots.length : 0;
   const reached = replay?.reached ?? 0;
   const nextN = puzzle.type === "numhunt" && !puzzle.ascendRev ? (layouts[0] ?? puzzle.spots)[Math.min(reached, total - 1)]?.n : undefined;
-  const independent = puzzle.type === "numhunt" && puzzle.ascendRev === 1;
+  const independent = puzzle.type === "numhunt" && (puzzle.ascendRev ?? 0) >= 1;
   useFrameFigure(
     !gallery || independent
       ? null
@@ -750,7 +756,7 @@ function Reveal({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         items={[
           { id: "reached", label: "Reached", value: `${Math.max(reached, 0)}/${total}`, tone: "gold" },
           { id: "wrong", label: "Wrong taps", value: errors, ...(errors > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
-          standard ? { id: "run", label: "Best run", value: bestRun } : null,
+          standard && !ascendAgreed(puzzle) ? { id: "run", label: "Best run", value: bestRun } : null,
           flow ? { id: "flow", label: "Flow bonus", value: `+${flow.flow}` } : null,
           finished ? { id: "time", label: "Time", value: `${(elapsedMs / 1000).toFixed(1)} s` } : null,
         ]}
@@ -899,7 +905,7 @@ export function buildNumberHunt(level?: AscendLevel): NumberHuntPuzzleData {
       layouts,
       tapRev: dealtTapRev("numhunt"),
       layoutRev: ASCEND_LAYOUT_REV,
-      ascendRev: 1,
+      ascendRev: speedPreAgreedPinned() ? 1 : 2,
       ...(level
         ? {
             moveMs: level.moveMs,

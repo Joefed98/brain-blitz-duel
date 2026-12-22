@@ -437,6 +437,19 @@ export interface AscendReplay {
 }
 
 /**
+ * ascendRev 2: for this long after each shuffle the board takes no taps, right or wrong, so a tap meant for where a
+ * number was a moment ago never picks another one. Trial value: longer than a phone takes to draw the new board and a
+ * thumb already on its way takes to land; shorter than finding the next number on it.
+ */
+export const ASCEND_SHUFFLE_GUARD_MS = 350;
+
+/** True while the board has just shuffled (ascendRev 2 ignores the tap). */
+export function ascendShuffling(puzzle: NumberHuntPuzzleData, t: number): boolean {
+  const index = ascendLayoutIndex(puzzle, t);
+  return index > 0 && t - index * ascendMoveMs(puzzle) < ASCEND_SHUFFLE_GUARD_MS;
+}
+
+/**
  * Walks an Ascend log against the layout on screen at each tap. The next
  * number in order clears it; a later number (or one not on the board) is a
  * wrong tap; a number already cleared, or any tap after the last number, is ignored.
@@ -446,13 +459,14 @@ export function replayAscend(
   taps: readonly NumberTap[],
 ): AscendReplay {
   const total = puzzle.spots.length;
+  const guarded = (puzzle.ascendRev ?? 0) >= 2;
   let reached = 0;
   let errors = 0;
   let finishedAt: number | null = null;
   const outcomes: AscendOutcome[] = [];
   for (const tap of taps) {
     const index = ascendLayoutAt(puzzle, tap.t).findIndex((spot) => spot.n === tap.n);
-    if (reached >= total || (index >= 0 && index < reached)) {
+    if (reached >= total || (index >= 0 && index < reached) || (guarded && ascendShuffling(puzzle, tap.t))) {
       outcomes.push("ignored");
       continue;
     }

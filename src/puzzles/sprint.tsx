@@ -26,9 +26,11 @@ import {
   decodeSprintLog,
   encodeSprintLog,
   replaySprint,
+  sprintAgreed,
   sprintDealOf,
   sprintLegs,
   sprintLevelRow,
+  sprintSlips,
   sprintTimeLimitMs,
   type SprintInput,
   type SprintInputKind,
@@ -53,6 +55,9 @@ export const SPRINT_NAME = "Hundred Metres";
 
 /** A press that moves this far up before it lifts is a jump. */
 const SWIPE_PX = 24;
+/** How long the beat cue stays after a stumble (ms). */
+const BEAT_CUE_MS = 1_200;
+
 /** The track view: metres shown behind and ahead of the runner, and the drawing's size. */
 const VIEW_BEHIND_M = 5;
 const VIEW_AHEAD_M = 20;
@@ -392,6 +397,9 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   const juiceAt = { left: L.RUNNER_X + L.CAPT_H * 0.4, top: myLane.y - L.CAPT_H * 0.95 };
   const shortM = Math.max(0, Math.ceil((SPRINT_DISTANCE_MM - replay.distanceMm) / 1000));
   const beats = sprintBeats(replay.outcomes, log.current);
+  const agreed = sprintAgreed(deal);
+  // The first beats after a stumble: when the runner's feet are back, which thumbs to tap (sprintRev 2).
+  const beatCue = agreed && !over && !stumbling && now >= deal.goMs && replay.end.stumbleAt > 0 && now - replay.end.stumbleAt < SPRINT_STUMBLE_MS + BEAT_CUE_MS;
   const firstHint = t < deal.goMs + 1_500 && replay.steps === 0;
 
   return (
@@ -438,6 +446,11 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
             STUMBLE
           </div>
         ) : null}
+        {beatCue ? (
+          <div className="sprint-juice" data-sprint-beat-cue="" style={{ left: `${juiceAt.left}px`, top: `${juiceAt.top}px` }}>
+            LEFT · RIGHT · LEFT
+          </div>
+        ) : null}
         {replay.dip && replay.dip.savedMs > 0 && (!won || since < WIN_BOARD_MS) ? (
           <div className="sprint-juice" data-sprint-dip="" style={{ left: `${L.RUNNER_X + L.CAPT_H * 1.15}px`, top: `${myLane.y - L.CAPT_H * 0.3}px` }}>
             DIP −{fmtDip(replay.dip.savedMs)} s
@@ -449,7 +462,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
             <span className="sprint-boardv" data-at="top">
               {fmtTime(replay.raceMs!)}
             </span>
-            {replay.dip && replay.dip.savedMs > 0 ? <span className="sprint-boards">DIP −{fmtDip(replay.dip.savedMs)} S</span> : null}
+            {replay.dip && replay.dip.savedMs > 0 ? <span className="sprint-boards">DIP −{fmtDip(replay.dip.savedMs)} S</span> : agreed ? <span className="sprint-boards">NO DIP · 0.5 S LOST</span> : null}
           </div>
         ) : null}
         {lost ? (
@@ -460,7 +473,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
                 {Math.floor(replay.distanceMm / 1000)} m
               </span>
               <span className="sprint-boards" data-tone="gold">
-                {Math.floor(replay.rhythmMm / 1000)} M IN RHYTHM
+                {agreed ? `${replay.cleared}/${deal.hurdles.length} HURDLES` : `${Math.floor(replay.rhythmMm / 1000)} M IN RHYTHM`}
               </span>
             </div>
             {since < LOSS_BANKED_MS ? (
@@ -645,11 +658,12 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
   const shown = laps.filter((l): l is number => l !== null);
   const best = shown.length ? Math.min(...shown) : 0;
   const finished = f.raceMs !== null;
-  const slips = f.stumbles + f.mistimed;
+  const agreed = sprintAgreed(puzzle);
+  const slips = sprintSlips(puzzle, f);
   const dipped = f.dipSavedMs !== null && f.dipSavedMs > 0;
   const line = finished
     ? [`${fmtTime(f.raceMs!)} s`, `${f.cleared} clean hurdle${f.cleared === 1 ? "" : "s"}`, ...(dipped ? [`dip −${fmtDip(f.dipSavedMs!)} s`] : slips ? [`${slips} stumble${slips === 1 ? "" : "s"}`] : [])].join(" · ")
-    : [`${Math.floor(f.distanceMm / 1000)} m`, `${Math.floor(f.rhythmMm / 1000)} m in rhythm`, `${slips} stumble${slips === 1 ? "" : "s"}`].join(" · ");
+    : [`${Math.floor(f.distanceMm / 1000)} m`, agreed ? `${f.cleared}/${puzzle.hurdles.length} hurdles` : `${Math.floor(f.rhythmMm / 1000)} m in rhythm`, `${slips} stumble${slips === 1 ? "" : "s"}`].join(" · ");
   const barMax = tall ? 112 : 62;
   const nums: [string, string][] = finished
     ? [
@@ -660,7 +674,7 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
       ]
     : [
         ["Distance", `${Math.floor(f.distanceMm / 1000)} m`],
-        ["In rhythm", `${Math.floor(f.rhythmMm / 1000)} m`],
+        agreed ? ["Hurdles", `${f.cleared}/${puzzle.hurdles.length}`] : ["In rhythm", `${Math.floor(f.rhythmMm / 1000)} m`],
         [slips === 1 ? "Stumble" : "Stumbles", String(slips)],
       ];
   const key: [string, string][] = [
