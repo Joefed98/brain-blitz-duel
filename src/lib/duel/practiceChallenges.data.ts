@@ -448,11 +448,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 20), "pinball.multiball"),
   ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("J-O-U-L-Z", 20), "pinball.joulz"),
   ch("pinball", "Jackpot", "Hit three jackpots.", "C", "fullset", true, all(f("jackpots", "gte", 3))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the jackpots themselves on pinRev 9)
-  // Rally (rally): gold-ball hits 140 + pink pads 30 + gold targets 30.
+  // Rally (rally, rallyRev 17): finishes 80 + gold returns 50 + setups 40 + blue returns 30.
   ch("rally", "Pink pong", "Strike pink pads five times.", "C", "target", false, all(f("targetHits", "gte", 5))), // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
-  ch("rally", "Target practice", "Hit all 6 gold targets.", "C", "fullset", false, all(f("bonusHits", "gte", 6))), // Changed with Joe's approval, 26 Nov 2026 (question 4: counts the 6 gold targets on rallyRev 14)
-  // rallyRev 14 (D5's ladder, 23 Nov 2026): Hard's core is full at 15, so the goal counts the gold-ball hits themselves.
-  ch("rally", "Rally king", "Return 23 gold balls on Hard.", "H", "target", false, all(f("goldHits", "gte", 23))),
+  ch("rally", "Target practice", "Score four difficult finishes.", "C", "fullset", false, all(f("difficults", "gte", 4))),
+  // rallyRev 17 (22 Dec 2026): the run ends at 200, so the goal is inside what a full run needs.
+  ch("rally", "Rally king", "Return 15 gold balls on Hard.", "H", "target", false, all(f("goldHits", "gte", 15))),
   // Meteor (snake): stars 120 + gold stars 40 + combos 20 + lane rides 10 + warp stars 10.
   ch("snake", "Star eater", "Eat 36 stars; a gold star counts as two.", "C", "target", false, all(f("meteorParts.core", "gte", 120))),
   ch("snake", "Comet tail", "Score 165 or more.", "C", "bigscore", false, score(165)), // Changed with Joe's approval, 26 Nov 2026 (question 4: 150 got easier on snakeRev 16)

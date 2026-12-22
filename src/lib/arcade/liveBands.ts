@@ -22,7 +22,8 @@ import { CROSS_REV_STRICT } from "./cross";
 import { CROSS_CARGO_STD, CROSS_REV_CARGO, CROSS_V18_BAND_CURVE } from "./crossCargo";
 import { MINES_REV_NORMAL, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
 import { MAHJONG_REV_TURTLE, MAHJONG_TURTLE_SPEC, MAHJONG_V1_BAND_CURVE } from "./mahjong";
-import { RALLY_REV_PLACE, RALLY_REV_STRICT, RALLY_STD_SPEC_V16, RALLY_V16_BAND_CURVE } from "./rally";
+import { RALLY_REV_STRICT } from "./rally";
+import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rallyAttack";
 import { SNAKE_REV_OVERCHARGE, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./snake";
 import { BINTOSS_REV_STRICT } from "./binToss";
 import { BINTOSS_REV_COMEBACK, SW_BAND_CURVE, SW_STD_SPEC } from "./swish10";
@@ -148,7 +149,8 @@ export const LIVE_BANDS = {
   // rallyRev 14 (D5's ladder, 23 Nov 2026): rallyRev 13's play; the lines lowered to the realistic elite's (rally.ts RALLY_V14_LINES).
   // rallyRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): rallyRev 14's play and lines, one seeded 8 s window of double gold-ball hits.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026): every return placed (corner 3, pad 2, elsewhere 1, gold target 5 more) to 150, best streak 50.
-  rally: { field: "rallyRev", rev: RALLY_REV_PLACE, curve: RALLY_V16_BAND_CURVE, strictRev: RALLY_REV_STRICT, std: RALLY_STD_SPEC_V16 },
+  // rallyRev 17 (the gameplay build, 22 Dec 2026): finishes 80, gold returns 50, setups 40, blue returns 30.
+  rally: { field: "rallyRev", rev: RALLY_REV_ATTACK, curve: RALLY_V17_BAND_CURVE, strictRev: RALLY_REV_STRICT, std: RALLY_ATTACK_STD },
   // snakeRev 12 (1 Nov 2026): the core's straight line to 120 at 20 core stars (a gold star counts 2); gold stars, combos, lane rides
   // and warp stars pay up to 80 more (the help says so). snakeRev 11: 120 at 27 stars (SNAKE_V11_BAND_CURVE).
   // snakeRev 13 (the Retro overhaul, 15 Nov 2026): wrap-around edges; the core full at 36 core stars.

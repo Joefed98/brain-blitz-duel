@@ -151,7 +151,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // crossRev 18 (22 Dec 2026): the cargo run.
     cross: "Deliver five cargoes; decks, clean trips and speed add more. Up to {max}.",
     breaker: "Break bricks; gold bricks 15 each (30 for two); a fast clear adds more. Up to {max}.",
-    rally: "Hit gold balls back; bonuses for pink pads, gold targets and spin shots. Up to {max}.",
+    rally: "Finishes 80, gold returns 50, setups 40, blue returns 30. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",
     mahjong: "Clear pairs; bonuses for no shuffles and a fast clear. Up to {max}.",

@@ -44,7 +44,7 @@ import { bot as crossBot } from "./arcade-skill-bands/bots/cross";
 import { Human } from "./arcade-skill-bands/human";
 
 /** Games whose dealt stamp has no Overcharge any more. */
-const OVERCHARGE_GONE = new Set<string>(["cross"]);
+const OVERCHARGE_GONE = new Set<string>(["cross", "rally"]);
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {
@@ -133,7 +133,7 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayRallyRun(seed, encodeRallyRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [12, 13, 14],
-    later: { pin: "rallyPreRedesign", rev: 16, demos: false }, // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
+    later: { pin: "rallyPreRedesign", rev: 17, demos: false }, // rallyRev 17 since 22 Dec 2026 (was rev: 16); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
   },
   {
     type: "beat",

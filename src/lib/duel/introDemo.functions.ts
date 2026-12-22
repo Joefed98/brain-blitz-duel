@@ -17,7 +17,7 @@ import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN } from "@/lib/arcade/tilt";
 import { CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_ZOOM } from "@/lib/arcade/hover";
-import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
+import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
 import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
@@ -87,7 +87,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // rallyRev 15 (Overcharge, stage 12 O2) plays rallyRev 14 with one seeded window of double gold-ball hits: a demo on 13,
   // 14 or 15 plays.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026) has a bigger ball (radius 12), so only a demo recorded on 16 plays.
-  rally: [RALLY_REV_PLACE],
+  // rallyRev 17 (setups and finishes) has its own rules, so only a demo recorded on it plays.
+  rally: [RALLY_REV_ATTACK],
   // beatRev 12 (the Retro overhaul) plays beatRev 11 exactly (a miss scores 0, not less), so a demo on either played.
   // beatRev 13 (D5's ladder, 23 Nov 2026) plays beatRev 12 exactly at Normal (only the golden-note and streak lines
   // moved), so a demo recorded on 12 or 13 plays (the dealt stamp and the one before it).

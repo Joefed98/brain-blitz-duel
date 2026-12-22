@@ -573,7 +573,25 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: n(r, "ballsLeft") > 0 ? "time" : "crash",
   },
-  rally: (r, s) => ({
+  rally: (r, s) => {
+    // rallyRev 17 (22 Dec 2026): setups and finishes (the four parts' lines come from the standard).
+    const atk = (r["state"] as { atk?: { setups: number; standards: number; difficults: number }; lives?: number } | undefined)?.atk;
+    if (atk) {
+      const lives = (r["state"] as { lives?: number }).lives ?? 0;
+      return {
+        axis: { value: atk.standards + atk.difficults, max: null, label: "Finishes" },
+        lines: [`${atk.difficults} difficult and ${atk.standards} standard finishes, ${atk.setups} setups → ${s}`],
+        tiles: [
+          { label: "Finishes", value: `${atk.difficults} difficult · ${atk.standards} standard` },
+          { label: "Setups", value: String(atk.setups) },
+          { label: "Gold returns", value: String(n(r, "goldHits")) },
+          { label: "Blue returns", value: String(n(r, "hits")) },
+          { label: "Lives left", value: String(lives) },
+        ],
+        outcome: s >= 200 ? "finish" : lives > 0 ? "time" : "crash",
+      };
+    }
+    return {
     axis: { value: n(r, "goldHits"), max: null, label: "Gold-ball hits" },
     lines: [
       ...(n(r, "rallyRev") === 2
@@ -590,7 +608,8 @@ const BUILDERS: Record<string, Builder> = {
       { label: "Paddle", value: `${n(r, "paddleWidth")} px` },
     ],
     outcome: ended(r, false),
-  }),
+    };
+  },
   slice: (r, s) => {
     // sliceRev 11 (the arcade scoring standard): the axis is foods cut out of foods thrown, its tiles the parts.
     const st = r["state"] as { v11?: number; foodCut?: number; foodMissed?: number; comboFoods?: number; golds?: number; breadTickets?: number; dodges?: number } | undefined;

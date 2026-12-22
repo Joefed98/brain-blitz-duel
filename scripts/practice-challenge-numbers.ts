@@ -247,7 +247,7 @@ function expectations(): Record<string, Expect> {
     "pinball.jackpot": { say: [[3, maxOf("pinball", "Jackpots") / 5]] },
     "rally.pink-pong": { say: [[5, RALLY_V14_LINES.padsFull]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
     "rally.target-practice": { say: [[6, Number(/of the (\d+) gold targets/.exec(specPart("rally", "Gold targets")?.how ?? "")?.[1])]] },
-    "rally.rally-king": { say: [[23, 23]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
+    "rally.rally-king": { say: [[15, 15]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13's core is full at
     // 36 core stars (snakeRev 12: 28), so the goal's text says 36.
     "snake.star-eater": { say: [[36, SNAKE_V13_CORE_STARS], [2, SNAKE_V12_GOLD_CORE]], th: [[120, SNAKE_STD_CORE_MAX]] },

@@ -920,7 +920,7 @@ export function rallySounds(): GameSounds<RallyState> {
     frame(state, running) {
       beginFrame("rally", state);
       start(running);
-      const rallyEnded = (r: RallyState) => r.dead || r.tick >= RALLY_RUN_TICKS;
+      const rallyEnded = (r: RallyState) => r.dead || r.tick >= RALLY_RUN_TICKS || Boolean(r.atk?.doneAt);
       if (prev && state.tick >= prev.tick) retroFinishSound("rally", rallyEnded(state), rallyEnded(prev), state.dead ? 200 : 0);
       if (prev && state.tick < prev.tick) rally = 0;
       if (prev && state.tick > prev.tick) {
@@ -931,7 +931,9 @@ export function rallySounds(): GameSounds<RallyState> {
         // rallyRev 13: a life lost (the run goes on), the serve after it and a spin shot.
         if (!state.dead && (state.lostAt ?? 0) > (prev.lostAt ?? 0)) { sfx("rally.lifeLost", "arc_retro_explode", 0.7); feel("impact"); }
         if ((prev.relaunch ?? 0) > 0 && (state.relaunch ?? 0) === 0 && !state.dead) effectCue("rally.serve");
-        if ((state.spinScores ?? 0) > (prev.spinScores ?? 0)) effectCue("rally.spinShot");
+        // rallyRev 17: a finish plays the spin shot's cue (its own sound is Codex's to choose).
+        const finishes = (r: RallyState) => (r.atk ? r.atk.standards + r.atk.difficults : 0);
+        if ((state.spinScores ?? 0) > (prev.spinScores ?? 0) || finishes(state) > finishes(prev)) effectCue("rally.spinShot");
         if (state.goldHits > prev.goldHits) sfx("rally.goldHit", "arc_retro_note");
         if (state.hits > prev.hits) {
           sfx("rally.hit", "arc_retro_blip", 1, Math.pow(2, Math.min(rally, 12) / 12), true, true);

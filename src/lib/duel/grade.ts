@@ -2564,9 +2564,11 @@ function gradeUnderRev(
         // rallyRev 10 (expansion E9): the gold bonus targets struck, for the reveal.
         // rallyRev 12 (the arcade scoring standard): 5 a target (6 before).
         // rallyRev 14 (D5's ladder): the targets part's own points (rallyBonusPartPoints; per target as before on every older stamp).
-        ...(run.state.exp ? { bonusHits: rallyBonusCount(run.state), bonusPts: rallyBonusPartPoints(run.state) } : {}),
+        ...(run.state.exp && !run.state.atk ? { bonusHits: rallyBonusCount(run.state), bonusPts: rallyBonusPartPoints(run.state) } : {}),
         // rallyRev 16 (the Retro redesign's placement scoring): the placements, their points and the best streak.
-        ...(run.state.place ? { corners: run.state.corners ?? 0, placePts: run.state.placePts ?? 0, bestStreak: run.state.bestStreak ?? 0 } : {}),
+        ...(run.state.place && !run.state.atk ? { corners: run.state.corners ?? 0, placePts: run.state.placePts ?? 0, bestStreak: run.state.bestStreak ?? 0 } : {}),
+        // rallyRev 17 (setups and finishes): the attack's counts and the blue balls left.
+        ...(run.state.atk ? { setups: run.state.atk.setups, standards: run.state.atk.standards, difficults: run.state.atk.difficults, missedFinishes: run.state.atk.missed, lives: run.state.lives ?? 0 } : {}),
         paddleWidth: run.paddleWidth,
         survived: run.survived,
         endedSeconds: run.endedSeconds,

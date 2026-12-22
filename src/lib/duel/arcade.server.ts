@@ -106,6 +106,8 @@ import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
 import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { crossCargoDealSeed } from "./crossCargoDeals.server";
+import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
+import { rallyAttackDealSeed } from "./rallyAttackDeals.server";
 import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { wavefrontFleetDealSeed } from "./wavefrontFleetDeals.server";
 import { flightDealSeedV10 } from "./flightDealV10.server";
@@ -567,6 +569,8 @@ export function generateRally(level?: Level): RallyPuzzleData {
   // rallyRev 16 (the Retro redesign, 18 Dec 2026): placement scoring, the return streak and the bigger ball, each level
   // dealt only from seeds the placement planner held to the human limits has taken to 200 (rallyRedesignDeals.server.ts);
   // rallyPreRedesign: rallyRev 15 as rooms dealt it before.
+  // rallyRev 17 (the gameplay build, 22 Dec 2026): setups and finishes, from its proved deal; rallyPreAttack: rallyRev 16.
+  if (!(["rallyPreOvercharge", "rallyPreRedesign", "rallyPreAttack"] as const).some((pin) => dealPinned(pin))) return { type: "rally", seed: rallyAttackDealSeed(level, arcadeSeed()), rallyRev: RALLY_REV_ATTACK };
   if (!dealPinned("rallyPreOvercharge") && !dealPinned("rallyPreRedesign")) return { type: "rally", seed: rallyRedesignDealSeed(level, arcadeSeed()), rallyRev: RALLY_REV_PLACE };
   return { type: "rally", seed: rallyLevelDealSeed(level, arcadeSeed()), rallyRev: dealPinned("rallyPreOvercharge") ? RALLY_REV_LADDER : RALLY_REV_OVERCHARGE };
 }

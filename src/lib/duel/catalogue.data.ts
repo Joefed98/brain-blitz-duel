@@ -69,7 +69,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   touchdown: { name: "Touchdown", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Land the craft on pad after pad: slow, level and on the centre mark, on one tank a pad." },
   reactor: { name: "The Reactor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep every system in its band and run each emergency sequence." },
   outpost: { name: "Outpost", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your defence", goal: "Hold the outpost through every wave." },
-  rally: { name: "Rally", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Place every return." },
+  rally: { name: "Rally", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Attack with gold, keep blue alive." },
   steady: { name: "Steady", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stay inside the track." },
   slice: { name: "Slice", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Slice the flying food. Don’t cut the chillies." },
   bubble: { name: "Coral Pop", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Pop threes and free the treasure." },

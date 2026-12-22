@@ -23,6 +23,7 @@
  * answers are open by design (word finds, reaction games). difficulty-check enforces it.
  */
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
+import { RALLY_ATTACK_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import { FLEET_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
 import { checkOverride } from "@/lib/checkOverride";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -53,7 +54,7 @@ import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
-import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16 } from "@/lib/arcade/retroLevels";
+import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, HOVER_LEVELS_V12, PINBALL_LEVELS, SNAKE_LEVELS_V16 } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -735,8 +736,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).
   beat: retroGameLevels(BEAT_LEVELS_V13),
   burst: retroGameLevels(BURST_LEVELS_SMALL),
-  // rallyRev 14 (D5's ladder, 23 Nov 2026): the table dealt today.
-  rally: retroGameLevels(RALLY_LEVELS_V14),
+  // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).
+  rally: retroGameLevels(RALLY_ATTACK_LEVELS),
   // Roofbound (D5, 23 Nov 2026, docs/arcade-standard/flip.md "Levels (D5, 23 Nov 2026)"): flipRev 14's running-speed
   // ladder, the sim's FLIP_V14_LEVEL_RULES, mirrored (flip-ladder-check); speeds in 1/256 px a tick, moversFrom in ticks
   // (null = none), crashCost and coreFull in half seconds, then each part's full line.

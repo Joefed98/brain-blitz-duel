@@ -1592,6 +1592,15 @@ function sportsSummary(type: "homerun" | "freekick" | "racing"): SummaryBuilder 
 }
 
 const rallySummary: SummaryBuilder = (result, puzzle) => {
+  // rallyRev 17 (22 Dec 2026): setups and finishes.
+  if (result.extra?.["setups"] !== undefined) {
+    const n = (key: string) => Number(result.extra?.[key] ?? 0);
+    const count = (k: number, one: string, more: string) => `${k} ${k === 1 ? one : more}`;
+    return {
+      summary: `${count(n("difficults"), "difficult finish", "difficult finishes")}, ${n("standards")} standard, ${count(n("setups"), "setup", "setups")}, ${n("goldHits")} gold and ${n("hits")} blue returns`,
+      detail: [result.extra?.["survived"] === true ? "Kept blue alive" : `Lost the last blue ball at ${n("endedSeconds").toFixed(1)}s`],
+    };
+  }
   const hits = Number(result.extra?.["hits"] ?? 0);
   const goldHits = Number(result.extra?.["goldHits"] ?? 0);
   const targetHits = Number(result.extra?.["targetHits"] ?? 0);

@@ -248,7 +248,8 @@ import {
   BULLSEYE_V8_STREAK_STEP,
   BULLSEYE_V9_DEAD_CAP,
 } from "@/lib/arcade/bullseye";
-import { RALLY_V10_BONUS_COUNT, RALLY_V10_BONUS_PTS, RALLY_V11_BONUS_LIFE, RALLY_V12_PAD_PTS, RALLY_V12_PADS_MAX, RALLY_V12_TARGET_PTS, RALLY_V12_TARGETS_MAX, RALLY_V13_LIVES, RALLY_V13_SPIN_MAX, RALLY_V13_SPIN_PTS, RALLY_V14_EACH, RALLY_V14_EACH_TEXT, RALLY_V14_LINES, RALLY_V16_CORNER_PTS, RALLY_V16_PAD_PTS, RALLY_V16_PLAIN_PTS, RALLY_V16_TARGET_PTS } from "@/lib/arcade/rally";
+import { RALLY_FINISH_PTS } from "@/lib/arcade/rallyAttack";
+import { RALLY_ATTACK_LEVELS, RALLY_ATTACK_TUNING } from "@/lib/arcade/rallyAttackTuning";
 import {
   BURST_V9_CAPS,
   BURST_V9_CLEAR_MAX,
@@ -1939,30 +1940,26 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("muggins"),
     },
     rally: {
-      // rallyRev 16 (the Retro redesign, 18 Dec 2026; docs/arcade-standard/rally.md "rallyRev 16"): every return placed.
-      goal: "Place every return.",
+      // rallyRev 17 (the gameplay build, 22 Dec 2026; docs/gameplay/games/rally.md): setups and finishes with gold.
+      goal: "Attack with gold, keep blue alive.",
       how: [
-        { action: "Drag the paddle.", detail: `A miss costs 1 of ${RALLY_V13_LIVES} lives.` },
-        { action: "Place each return:", detail: `corner +${RALLY_V16_CORNER_PTS}, pad +${RALLY_V16_PAD_PTS}, else +${RALLY_V16_PLAIN_PTS}.` },
-        { action: "Gold targets +5;", detail: "returns in a row = streak." },
+        { action: "Move the paddle.", detail: `Lose blue: 1 of ${RALLY_ATTACK_LEVELS.normal.lives} lives.` },
+        { action: "Gold onto pink", detail: "lights a finish." },
+        { action: "Then hit a finish:", detail: `wide ${RALLY_FINISH_PTS.standard}, narrow ${RALLY_FINISH_PTS.difficult}.` },
         { action: "Drag to move the paddle", detail: "along the bottom.", helpOnly: true },
-        { action: "Every hit", detail: "makes the paddle smaller and the ball faster.", helpOnly: true },
-        { action: "Every return scores once,", detail: `where it first gets to at the far end: the striped corner pads (the outer edges of the far quarter of the court) ${RALLY_V16_CORNER_PTS}, a pink pad on the far wall ${RALLY_V16_PAD_PTS}, anywhere else on the far wall ${RALLY_V16_PLAIN_PTS}. The orange ball and the gold balls score the same.`, helpOnly: true },
-        { action: "Two pink pads", detail: "sit on the far wall, one in each half. A return that hits one moves it to a new spot in its own half. The spots are the same for everyone in the room.", helpOnly: true },
-        { action: `${RALLY_V10_BONUS_COUNT} gold targets a round:`, detail: `each appears at its own moment and spot in the upper court (the same for everyone in the room) and stays about ${RALLY_V11_BONUS_LIFE / 60} seconds, its ring counting down. A ball you have returned that touches it scores ${RALLY_V16_TARGET_PTS} more, but never your run's first return.`, helpOnly: true },
-        { action: "A gold ball drops in", detail: "every ten seconds: one more ball to keep in play.", helpOnly: true },
-        { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle; swipe the paddle as you hit to spin the return: the ball sets off the way you swiped, then curves back round the other way (swipe left: it goes left, then bends right). The faster the swipe, the bigger the curve: bend it into a corner.", helpOnly: true },
-        { action: "From 30 seconds a bumper", detail: "appears mid-court (it blinks a warning first). Balls bounce off it like a mirror, at the same speed.", helpOnly: true },
-        { action: "For the last 15 seconds", detail: "a second bumper joins it (from 45 s, with the same blinking warning), always far enough away for a ball to pass between them.", helpOnly: true },
-        { action: "Your streak", detail: `counts returns in a row, any ball; any ball you miss starts it again. Your best streak scores.`, helpOnly: true },
-        { action: "Miss the orange ball", detail: `and you lose a life: it serves again from mid-court after a second and a half. Lose all ${RALLY_V13_LIVES} and the run is over: you keep what you have scored.`, helpOnly: true },
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every return's points count twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/rally.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy’s paddle is wider, with no bumpers and 4 lives; Hard’s is narrower, with both bumpers from the first serve and 2 lives; Expert’s is the narrowest, with both bumpers, 1 life and the fastest ball.", helpOnly: true },
+        { action: "Every return", detail: "makes the paddle narrower and the balls faster.", helpOnly: true },
+        { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle, the edges the widest. Walls and bumpers bounce a ball like a mirror, never at random.", helpOnly: true },
+        { action: "Swipe as you hit", detail: "to spin the return: it sets off the way you swiped, then curves back round the other way. Spin aims a shot; it scores nothing itself.", helpOnly: true },
+        { action: "The first gold ball", detail: `arrives after ${RALLY_ATTACK_LEVELS.normal.goldAtS[0]} seconds. Lose one and another arrives ${RALLY_ATTACK_TUNING.goldBackTicks / 60} seconds later; it costs no life.`, helpOnly: true },
+        { action: "Setup:", detail: "return a gold ball onto a pink pad on the far wall. The ball gets a white ring: your next return of it is a finish.", helpOnly: true },
+        { action: "Finish:", detail: `send the ringed ball onto one of the two finish panels, the wide cyan one (${RALLY_FINISH_PTS.standard}) or the narrow gold one (${RALLY_FINISH_PTS.difficult}). Off the side walls counts too. Miss and the chance is gone, but the setup’s points stay. The gold ball plays on either way.`, helpOnly: true },
+        { action: "The pads and panels", detail: "take new places on the wall after each finish or miss, the same for everyone in the room.", helpOnly: true },
+        { action: "Lose blue", detail: `and you lose a life and every lit chance. It serves again from mid-court after ${RALLY_ATTACK_TUNING.blueBackTicks / 60} seconds; gold and the clock carry on.`, helpOnly: true },
+        { action: "The run ends", detail: "when you lose your last blue ball, at 200, or after 60 seconds. You keep what you have scored.", helpOnly: true },
+        { action: `From ${RALLY_ATTACK_LEVELS.normal.bumper1S} seconds a bumper`, detail: `appears mid-court (it blinks a warning first), and a second at ${RALLY_ATTACK_LEVELS.normal.bumper2S} seconds.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy has a wider paddle, wider finishes, no bumpers and ${RALLY_ATTACK_LEVELS.easy.lives} lives; Hard a narrower paddle, both bumpers from the first serve, a second gold ball and ${RALLY_ATTACK_LEVELS.hard.lives} lives; Expert the narrowest paddle and finishes, two gold balls, the fastest balls and ${RALLY_ATTACK_LEVELS.expert.lives} life. With two gold balls each has its own chance.`, helpOnly: true },
       ],
-      // rallyRev 12 (the arcade scoring standard, docs/arcade-standard/rally.md): gold-ball hits on a straight line, pads and gold targets fixed.
-      // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives and spin shots. rallyRev 16: placement points and the best streak.
-      score: liveStdHelp("rally", `The last miss ends the run.`),
+      score: liveStdHelp("rally"),
     },
 
     steady: {

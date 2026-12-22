@@ -667,7 +667,8 @@ export const RALLY_FX: ArcadeFxSpec<RallyState> = {
       kind: "perfect",
       count: (s) => s.targetHits ?? 0,
       at: (s) => ({ x: (s.struckLeft ?? RALLY_WORLD_W / 2) + 22, y: 70 }),
-      label: () => "TARGET!",
+      // rallyRev 17's court says SETUP itself.
+      label: (s) => (s.atk ? null : "TARGET!"),
       textOnly: true,
       bulbs: { pattern: "flash", colours: RALLY_GOLD_BULBS, heat: rallyHeat, strong: true },
     },
