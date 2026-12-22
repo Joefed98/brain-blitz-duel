@@ -3,7 +3,9 @@
  * intro's SCORE line, from the numbers the server grades with, written with the game's maximum (roundMax.ts). The intro
  * stays within two phone lines with no scoring terms (intro-score-text-check). Shared and pure.
  */
+import { KAKURO_SUPPLY_CLEAN, KAKURO_SUPPLY_CLEAN_PER, KAKURO_SUPPLY_LEVELS, KAKURO_SUPPLY_SPEED } from "../kakuroSupply";
 import { preLogic2Pinned } from "../logicOverhaul2";
+import { numberDec22Dealt } from "../numberGameplay";
 import { roundMaxFor } from "../roundMax";
 import { GRID_STANDARD, type GridStandardType } from "./gridRules";
 import { puzzleScoreList } from "../scoreList";
@@ -45,6 +47,14 @@ const FINISH: Record<GridStandardType, string> = {
 /** The "?" help SCORE text: one line a part (scoreList.ts). */
 export function gridStandardHelp(type: GridStandardType): string {
   const r = GRID_STANDARD[type];
+  if (type === "kakuro" && numberDec22Dealt())
+    return puzzleScoreList({
+      finish: "fill the grid, using every copy of the ringed digits",
+      speed: { max: KAKURO_SUPPLY_SPEED, fullByS: KAKURO_SUPPLY_LEVELS.normal.fullByS },
+      bonuses: [{ label: "Accuracy", how: `no digit ever entered that broke a rule (erased ones too), ${KAKURO_SUPPLY_CLEAN_PER} less for each`, max: KAKURO_SUPPLY_CLEAN }],
+      unfinished: UNFINISHED[type],
+      total: roundMaxFor(type),
+    });
   const word = r.word.charAt(0).toUpperCase() + r.word.slice(1);
   return puzzleScoreList({
     finish: FINISH[type],

@@ -8,7 +8,7 @@
  *   2. Each game's new stamp (scripts/number-gameplay/<game>.ts): its deal's rules on every seed, its scoring worked by
  *      hand, and 200 reached on every deal through the server's grade at a pace a person can play.
  *
- *   bun scripts/number-gameplay-check.ts [games…]     (CHECKS_FULL=1 for more deals)
+ *   bun scripts/number-gameplay-check.ts [games…] [--part=k/n]     (CHECKS_FULL=1 for more deals)
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -21,14 +21,18 @@ import type { Level } from "../src/lib/levels/levels";
 import { dealAt } from "./level-tune";
 import { eq, ok, tally } from "./number-gameplay/lib";
 import { numlineSection } from "./number-gameplay/numline";
+import { kakuroSection } from "./number-gameplay/kakuro";
 import { targetSection } from "./number-gameplay/target";
 
 const SECTIONS: Readonly<Record<string, () => void | Promise<void>>> = {
   numline: numlineSection,
   target: targetSection,
+  kakuro: kakuroSection,
 };
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const want = (type: string) => only.length === 0 || only.includes(type);
+/** --part=k/n: every n-th game from the k-th (CI's shards; the shared parts run in the first). */
+const [part, of] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+const want = (type: string) => (only.length === 0 ? Object.keys(SECTIONS).indexOf(type) % of === part - 1 : only.includes(type));
 
 type Rec = { type: PuzzleType; level: Level; n: number; puzzle: PuzzleData; grades: { answer: string; ms: number; score: number; isCorrect: boolean; extra: unknown }[] };
 const fixture = JSON.parse(gunzipSync(readFileSync("scripts/fixtures/number-gameplay-legacy.json.gz")).toString()) as Rec[];

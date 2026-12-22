@@ -49,7 +49,7 @@ export const PRACTICE_STAMPS = {
   "iceslide": "patternTimingRev=1 puzzleScoreRev=3 slideRev=5 speedPar=1",
   "inkbridge": "inkRev=18 puzzleScoreRev=3 speedPar=1",
   "junction": "junctionRev=3 puzzleScoreRev=3 speedPar=1",
-  "kakuro": "kakuroRev=3 puzzleScoreRev=3 speedPar=1",
+  "kakuro": "kakuroRev=4 puzzleScoreRev=3 speedPar=1",
   "landing": "landingRev=1 puzzleScoreRev=3 speedPar=1",
   "laser": "alogRev=1 laserRev=4 puzzleScoreRev=3 speedPar=1",
   "letterwheel": "puzzleScoreRev=3 speedPar=1 wheelRev=6",

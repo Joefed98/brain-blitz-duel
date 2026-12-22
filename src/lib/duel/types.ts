@@ -3683,15 +3683,25 @@ export interface KakuroClue {
   right: number;
 }
 
+/** kakuroRev 4: a digit with an exact number of copies in the finished grid (0 = it can't appear). */
+export interface KakuroSupply {
+  digit: number;
+  copies: number;
+}
+
 export interface KakuroPuzzleData {
   type: "kakuro";
-  /** 1: the first rules, on the scoring standard. */
+  /** 1: the first rules, on the scoring standard. 4: some digits have an exact supply (kakuroSupply.ts). */
   kakuroRev?: number;
   size: number;
   /** The white cells, ascending. */
   white: number[];
   /** Every black cell that starts a run. */
   clues: KakuroClue[];
+  /** kakuroRev 4: the digits with an exact supply, public. */
+  supply?: KakuroSupply[];
+  /** kakuroRev 4, Expert: the clue helper lists every set of digits, whatever the supply. */
+  plainSets?: boolean;
   grade?: number;
   /** One per cell, row by row: the digit, 0 on black cells — private until the reveal. */
   solution?: number[];

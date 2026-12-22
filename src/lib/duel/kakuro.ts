@@ -66,13 +66,14 @@ export function kakuroRunState(run: KakuroRun, values: readonly number[]): "done
   return "open";
 }
 
-/** Solved by the rules alone (the board's solution is unique, so this is the solution). */
-export function kakuroSolvedGrid(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues">, values: readonly number[]): boolean {
+/** Solved by the rules alone (the board's solution is unique, so this is the solution). kakuroRev 4: every copy of a restricted digit used. */
+export function kakuroSolvedGrid(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues" | "supply">, values: readonly number[]): boolean {
   if (puzzle.white.some((c) => !values[c])) return false;
+  if (puzzle.supply?.some((s) => puzzle.white.filter((c) => values[c] === s.digit).length !== s.copies)) return false;
   return kakuroRuns(puzzle).every((run) => kakuroRunState(run, values) === "done");
 }
 
-export function kakuroSolved(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues">, answer: string): boolean {
+export function kakuroSolved(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues" | "supply">, answer: string): boolean {
   return kakuroSolvedGrid(puzzle, decodeKakuro(answer, puzzle));
 }
 

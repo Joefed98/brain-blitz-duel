@@ -414,6 +414,12 @@ server on every deal of the new ones).
   of numbers inside the full-credit band); no bullseye bonus. Unfinished is 8 a number placed × its accuracy, plus up to
   10 early. The full-credit bands are the ones from `ballparkRev` 1.
 - **Exact, `exactParRev` 2** (`exactParRounds.ts`, `exactRounds.server.ts`). The same play with better deals: every target
-  has several different last steps, the person-like solver reaches it, and Normal's target and every later one has a
+  has several different last steps, the person-like solver reaches it, and Normal's target and the later ones have a
   shortest sum that multiplies by a number made on the way. The 20 fewest-steps points compare the round's steps in total
   with its pars in total (they were averaged a target). The results show one shortest sum beside the player's steps.
+- **Kakuro, `kakuroRev` 4** (`kakuroSupply.ts`, `kakuroSupply.server.ts`). One to three digits have an exact supply: every
+  copy is used, no more go in, an unavailable digit never does. One answer with the supply, two or more without it, and
+  the person-like solver (which now weighs the supply) finishes every grid. A finish is 150 + 30 speed + 20 less 5 for
+  each rule-breaking digit entered. A mistake is a repeat in a run or the digit that first puts a run out of reach; a
+  later legal digit in a run already broken is not another one. Speed challenges read the round's own speed maximum
+  (`speedMax`), so an old best is never taken for a completed goal.

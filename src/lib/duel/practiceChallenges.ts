@@ -286,7 +286,12 @@ export function challengeValueOf(goal: ChallengeGoal, score: number, extra: Reco
     if (!isFinish(extra)) return 0;
     const parts = extra!["parts"] as { efficiency?: number; speed?: number };
     const v = goal.kind === "bonus" ? parts.efficiency : parts.speed;
-    return typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0;
+    if (typeof v !== "number" || !Number.isFinite(v)) return 0;
+    // A game whose speed part got smaller since the goal was written says its new most (`speedMax`): all of it meets the
+    // goal, on the goal's own scale, so a best stored on an older round never counts as done.
+    const most = goal.kind === "speed" ? extra!["speedMax"] : undefined;
+    if (typeof most === "number" && most < goal.max) return v >= most ? goal.max : Math.min(v, goal.max - 1);
+    return Math.max(0, v);
   }
   const full: GradedRun = { score, extra, isCorrect: run?.isCorrect, reactionAvgMs: run?.reactionAvgMs };
   const target = challengeTarget(goal);

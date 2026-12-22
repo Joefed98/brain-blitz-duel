@@ -53,6 +53,10 @@ import {
   type LocalDb,
   type RestServer,
 } from "./server-fn-harness";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 let passes = 0;
 const failures: string[] = [];

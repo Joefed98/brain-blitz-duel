@@ -2602,11 +2602,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Tap a square", detail: "then a number from 1 to 9." },
         { action: "Each run", detail: "adds to the clue before it; no digit twice in a run." },
+        ...(numberDec22Dealt() ? [{ action: "Ringed digits", detail: "have an exact supply. Use every copy; a crossed-out digit isn’t in the grid." }] : []),
         { action: "Use Notes", detail: "to try digits without entering them." },
+        ...(numberDec22Dealt() ? [{ action: "A used-up digit", detail: "turns grey. Tap its key to see where yours went; Clear gives the copy back.", helpOnly: true }] : []),
         { action: "After a digit,", detail: "the next empty square in its run is chosen for you.", helpOnly: true },
         { action: "A broken run", detail: "shows its clue in red with a thin red outline.", helpOnly: true },
         { action: "A mistake", detail: "is only a digit that breaks a rule: a repeat in a run, or a run that can no longer make its clue.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is a small 5 × 5 board; Hard a wider board, 7 across by 6 down; Expert a 7 × 7 board with longer chains of reasoning.", helpOnly: true },
+        numberDec22Dealt()
+          ? { action: "Levels:", detail: "Easy is a small 5 × 5 board with one digit missing; Normal has one missing and one used exactly once; Hard is 7 across by 6 down with two digits in short supply; Expert is 7 × 7 with three, and its clue sets ignore the supply.", helpOnly: true }
+          : { action: "Levels:", detail: "Easy is a small 5 × 5 board; Hard a wider board, 7 across by 6 down; Expert a 7 × 7 board with longer chains of reasoning.", helpOnly: true },
       ],
       score: gridStandardHelp("kakuro"),
     },

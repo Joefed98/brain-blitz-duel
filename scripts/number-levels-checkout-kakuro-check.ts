@@ -62,6 +62,10 @@ import { MAX_ROUND_CLOCK_MS, type Level } from "../src/lib/levels/levels";
 import { modeLevel } from "../src/lib/levels/modes";
 import type { CheckoutPuzzleData, CheckoutStageData, KakuroPuzzleData, PuzzleData } from "../src/lib/duel/types";
 import { tune } from "./level-tune";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 const failures: string[] = [];
 let passes = 0;

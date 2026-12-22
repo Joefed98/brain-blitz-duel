@@ -42,8 +42,8 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 75 seconds.",
   },
   kakuro: {
-    easy: "A small 5 × 5 grid with about ten white squares.",
-    hard: "A wider grid, seven squares across by six down, with 20 to 23 white squares.",
-    expert: "The full 7 × 7 grid with 26 to 28 white squares and longer chains of reasoning.",
+    easy: "A small 5 × 5 grid with about ten white squares and one digit you can’t use.",
+    hard: "Seven squares across by six down, with two digits in short supply.",
+    expert: "The full 7 × 7 grid with three digits in short supply and no help from the clue sets.",
   },
 };
