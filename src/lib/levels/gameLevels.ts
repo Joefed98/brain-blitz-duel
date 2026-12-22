@@ -733,14 +733,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   burst: retroGameLevels(BURST_LEVELS_SMALL),
   // rallyRev 14 (D5's ladder, 23 Nov 2026): the table dealt today.
   rally: retroGameLevels(RALLY_LEVELS_V14),
-  // Roofbound (D5, 23 Nov 2026, docs/arcade-standard/flip.md "Levels (D5, 23 Nov 2026)"): flipRev 14's running-speed
-  // ladder, the sim's FLIP_V14_LEVEL_RULES, mirrored (flip-ladder-check); speeds in 1/256 px a tick, moversFrom in ticks
-  // (null = none), crashCost and coreFull in half seconds, then each part's full line.
+  // Roofbound (flipRev 16, 22 Dec 2026, docs/arcade-standard/flip.md "flipRev 16"): the sim's CAVE_LEVELS, mirrored
+  // (flip-cave-check): a spike row's ticks, how often (per cent) a row leaves two walls clear, the changes of wall inside
+  // gates, the beds of spikes, the crumbling stretches and a gold landing's ticks.
   flip: {
     levels: {
-      easy: { settings: { speedStart: 768, speedStep: 90, stepTicks: 240, speedCap: 1792, moversFrom: null, sweetTicks: 10, sweetSpots: 8, crashCost: 10, sweetsFull: 3, coreFull: 110, doublesFull: 8, streakFull: 50 } },
-      hard: { settings: { speedStart: 1408, speedStep: 90, stepTicks: 180, speedCap: 3072, moversFrom: 240, sweetTicks: 1, sweetSpots: 8, crashCost: 40, sweetsFull: 5, coreFull: 110, doublesFull: 8, streakFull: 50 } },
-      expert: { settings: { speedStart: 1600, speedStep: 90, stepTicks: 150, speedCap: 3328, moversFrom: 120, sweetTicks: 1, sweetSpots: 10, crashCost: 50, sweetsFull: 5, coreFull: 110, doublesFull: 8, streakFull: 50 } },
+      easy: { settings: { row: 10, twoClear: 100, changes: 6, beds: 0, crumbling: 0, gold: 44 } },
+      hard: { settings: { row: 13, twoClear: 0, changes: 21, beds: 4, crumbling: 4, gold: 30 } },
+      expert: { settings: { row: 14, twoClear: 0, changes: 30, beds: 4, crumbling: 4, gold: 27 } },
     },
   },
   // High Rise (skylineRev 15, 22 Dec 2026, docs/arcade-standard/skyline.md "skylineRev 15"): the sim's SKYLINE_PAIR_RULES,

@@ -47,6 +47,7 @@ import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TIL
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
 import { orbitOcText, orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
 import { ORBIT_TOTAL } from "./orbit";
+import { caveStdParts, isCave } from "./flipCave";
 
 /** "1 gate" / "3 gates" (or the plural given). */
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -58,6 +59,7 @@ const secs = (ticks: number) => `${(Math.max(0, ticks) / 60).toFixed(1)} s`;
 /* ---- Roofbound: flipRev 11, 12 and 13 (states carry `flow`; 13 also `grace`) ---- */
 
 function flipParts(s: FlipState): StdPart[] | null {
+  if (isCave(s)) return caveStdParts(s);
   if (!s.flow) return null;
   // flipRev 13 (grace): every crash costs 10 s of clean time and none ends the run.
   // Levels (15 Nov 2026): a level's spec (perfect landings full at its count) and its own number of sweet spots.

@@ -1487,3 +1487,9 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   holding, sky lanterns stay in place and kick either way, a hit costs height and a second, nobody is out. Climb 150,
   Speed 50. Scrolls, Flow, paid rides and Overcharge are gone. The practice challenges follow: "Scroll keeper" becomes
   "Moonlit summit", "Lantern lift" is three rides, "Moonwalker" the summit on Hard. Deal pin `ricoPreRace`.
+- **Roofbound, flipRev 16** (`docs/arcade-standard/flip.md`): forty gates at one steady speed. The surface he jumps from sets
+  the crossing (stone, quick crystal, long rough rock, crumbling rock that breaks); twelve gates have a harder gold landing
+  beside a safe wall; a crash costs the gate and carries him on. Clean gates 160, Gold landings 40. Perfect landings, double
+  flips and the paid streak are gone. The practice challenges follow: "Double or nothing" becomes "Through the needle" (no
+  crash), "Sweet spot" becomes "Gold rush" (ten gold landings), "Flow rider" becomes "Cave runner" (two crashes at most on
+  Hard). Deal pin `flipPreCave`.

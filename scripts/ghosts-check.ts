@@ -41,7 +41,8 @@ const COURSE = ["flip", "swing", "ricochet", "orbit", "cross", "hover", "racing"
 type Run = { type: string; label: string; answer: string; score: number; puzzle: Record<string, unknown> & { type: string } };
 const fixture = JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: Run[] };
 const latest = (type: string): Run => {
-  const all = fixture.runs.filter((r) => r.puzzle?.type === type);
+  // Roofbound's flipRev 16 (22 Dec 2026) shows no ghosts (they would give the way through away): its last stamp that does.
+  const all = fixture.runs.filter((r) => r.puzzle?.type === type && !(type === "flip" && Number(r.puzzle["flipRev"]) >= 16));
   return all[all.length - 1]!;
 };
 

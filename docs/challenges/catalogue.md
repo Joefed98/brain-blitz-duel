@@ -507,9 +507,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Double or nothing | Land eight double flips. | Classic | Combo | line “Double flips” = 20 of 20 |  | `flip.double-or-nothing` |
-| Sweet spot | Land five sweet spots. | Classic | Full set | line “Perfect landings” = 60 of 60 |  | `flip.sweet-spot` |
-| Flow rider | Make 50 clean jumps in a row. | Classic | Streak | line “Flow streak” = 20 of 20 | ● | `flip.flow-rider` |
+| Through the needle | Get through the cave without a crash. | Classic | Clean | `saves` = 0 |  | `flip.double-or-nothing` |
+| Gold rush | Make ten gold landings. | Classic | Full set | `sweets` ≥ 10 |  | `flip.sweet-spot` |
+| Cave runner | Crash no more than twice on Hard. | Hard | Clean | `saves` ≤ 2 | ● | `flip.flow-rider` |
 
 #### Grappler (`swing`)
 

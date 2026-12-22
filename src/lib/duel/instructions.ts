@@ -367,11 +367,6 @@ import {
   FLIP_V8_TRAILS,
   FLIP_V8_TRAIL_POINTS,
   FLIP_V8_ZONE_POINTS,
-  FLIP_V11_STREAK_FULL,
-  FLIP_V13,
-  FLIP_V13_CORE_FULL,
-  FLIP_V13_CRASH_COST,
-  FLIP_V13_SWEETS_FULL,
   FLIP_V14_LEVEL_RULES,
 } from "@/lib/arcade/flip";
 import { bandCurve, type BandCurve } from "@/lib/arcade/scoreBands";
@@ -2240,21 +2235,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: "The longer you last, the more you score – the full minute is {max}.",
     },
     flip: {
-      goal: "Run through the cave and keep your flow streak.",
+      goal: "Get through the 40 gates of the cave without touching spikes or lava.",
       how: [
-        { action: "Tap to flip across.", detail: "Swipe left or right to run on that wall." },
-        { action: "Find the clear wall", detail: "before each row of spikes or lava. Land just before the row for a perfect." },
-        { action: "Move again straight after landing", detail: "for a double flip." },
-        { action: "Flow:", detail: "each clear row builds your streak. A crash breaks it and costs clean time. Keep running until the minute ends.", helpOnly: true },
-        { action: "Levels:", detail: "Rows come closer together as you move up. Each crash costs 5 seconds on Easy, 10 on Normal, 20 on Hard and 25 on Expert.", helpOnly: true },
+        { action: "Tap", detail: "to cross to the opposite wall." },
+        { action: "Swipe", detail: "left or right to cross to that wall." },
+        { action: "Land on gold", detail: "in a gate for extra points." },
+        { action: "Gates:", detail: "each one leaves a way through. In the air, everything passes under you: only what you land on or run into can hurt.", helpOnly: true },
+        { action: "What you jump from", detail: "decides the jump. Stone is the normal one.", helpOnly: true },
+        { action: "Crystal (blue)", detail: "makes the crossing about twice as quick.", helpOnly: true },
+        { action: "Rough rock (brown)", detail: "keeps you in the air twice as long, enough to pass over a bed of spikes on every wall.", helpOnly: true },
+        { action: "Crumbling rock (cracked)", detail: "breaks under you after three quarters of a second.", helpOnly: true },
+        { action: "Gold landings:", detail: "twelve gates have a second, harder way through: a short gold stretch between two rows of spikes. Land on it, then leave before it ends. The other way is always safe.", helpOnly: true },
+        { action: "A crash", detail: "loses that gate and your streak, then carries you to a wall that is clear at the next gate. You are never out.", helpOnly: true },
+        { action: "Levels:", detail: "Easy often leaves two walls clear. Higher levels leave one, change it more often inside a gate and make the gold shorter.", helpOnly: true },
       ],
-      score: listFromSpec(FLIP_V13, {
-        // Levels (15 Nov 2026): these are Normal's figures; the "Levels:" line above says what Easy, Hard and Expert change.
-        core: `every half second you run counts, less ${FLIP_V13_CRASH_COST / 2} s for each crash; ${FLIP_V13_CORE_FULL / 2} s clean for all of it`,
-        sweets: `${60 / FLIP_V13_SWEETS_FULL} for each perfect landing (${FLIP_V13_SWEETS_FULL} for all of it)`,
-        doubles: "2.5 for each double flip",
-        flow: `your longest run of clear rows (${FLIP_V11_STREAK_FULL} in a row for all of it)`,
-      }),
+      score: liveStdHelp("flip"),
     },
     junction: {
       goal: "Keep traffic moving, no crashes.",
@@ -2941,7 +2936,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   wavefront: { how: "Drag to move; firing is automatic." },
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
   nightshift: { goal: "Steal the gold from three floors unseen.", how: "Tap a tile to walk there; keep out of the light." },
-  flip: { goal: "Run through the cave.", how: "Tap to flip across. Swipe to either side." },
+  flip: { goal: "Get through the cave’s 40 gates.", how: "Tap to flip across. Swipe to either side." },
   swing: { how: "Hold to grab, let go to fly." },
   // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
   balltrack: { how: "Tap paddles, then press Go." },

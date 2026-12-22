@@ -728,7 +728,17 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  flip: (r, s) => b(r, "flow") ? {
+  // flipRev 16 (22 Dec 2026): forty gates; the clean ones, the gold landings and the longest run of clean gates.
+  flip: (r, s) => b(r, "cave") ? {
+    axis: { value: n(r, "clean"), max: 40, label: "Clean gates" },
+    lines: [`${n(r, "clean")} of 40 gates clean · ${n(r, "golds")} gold landing${n(r, "golds") === 1 ? "" : "s"} · best streak ${n(r, "streak")} → ${s}`],
+    tiles: [
+      { label: "Crashes", value: String(n(r, "saves")) },
+      { label: "Gold landings", value: `${n(r, "golds")} / ${n(r, "sweetsTotal")}` },
+      { label: "Best streak", value: String(n(r, "streak")) },
+    ],
+    outcome: "finish",
+  } : b(r, "flow") ? {
     // flipRev 11 (3 Nov 2026): no stars; clean time, perfect landings, double flips and the longest flow streak.
     axis: { value: Math.round(n(r, "survivedSeconds") * 10) / 10, max: 60, label: "Seconds survived" },
     // flipRev 13 (grace): no crash ends the run, so the line counts crashes (each costs clean time) and the first tile

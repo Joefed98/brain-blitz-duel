@@ -8,6 +8,7 @@ import { bastionBaseMax } from "@/lib/arcade/bastionTank";
 import { bastionSpecFor, BASTION_REV_VALLEY, VALLEY } from "@/lib/arcade/bastionValley";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { CV } from "@/lib/arcade/flipCave";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
 import { LAB_STARS } from "./depth/labyrinth";
 import { usesStandard } from "./standard/stamps";
@@ -1828,6 +1829,15 @@ const rooftopSummary: SummaryBuilder = (result) => {
 };
 
 const flipSummary: SummaryBuilder = (result) => {
+  // flipRev 16, the cave of gates.
+  if (result.extra?.["clean"] !== undefined) {
+    const golds = Number(result.extra["golds"] ?? 0);
+    const crashes = Number(result.extra["saves"] ?? 0);
+    return {
+      summary: `${Number(result.extra["clean"])} of ${CV.gates} gates clean`,
+      detail: [`${golds === 1 ? "1 gold landing" : `${golds} gold landings`}, ${crashes === 1 ? "1 crash" : `${crashes} crashes`}, best streak ${Number(result.extra["streak"] ?? 0)}`],
+    };
+  }
   const survived = result.extra?.["survived"] !== false;
   const ended = Number(result.extra?.["survivedSeconds"] ?? 0);
   return {

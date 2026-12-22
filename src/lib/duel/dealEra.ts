@@ -299,6 +299,8 @@ export const DEAL_PINS = {
   ricoPreGestures: { texts: false },
   skylinePreGold: { texts: false },
   flipPreCorridor: { texts: false },
+  /** arcade.server.ts: Roofbound flipRev 15 and before, before the cave of forty gates (flipRev 16, 22 Dec 2026). */
+  flipPreCave: { texts: false },
   hoverPreZoom: { texts: false },
   breakerPreSmooth: { texts: false },
   blockfallPreChain: { texts: false },

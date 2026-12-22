@@ -44,6 +44,7 @@ import {
   type FlipLevel,
   type FlipState,
 } from "../src/lib/arcade/flip";
+import { CAVE_LEVELS, GATE_BED, GATE_CRUMBLE, GATE_STEP, GATE_TRIPLE } from "../src/lib/arcade/flipCave";
 import { replayFlipRun } from "../src/lib/duel/flip";
 import { FLIP_DEAL_V13 } from "../src/lib/duel/flipDealV13.server";
 import { FLIP_LEVEL_DEALS } from "../src/lib/duel/flipLevelDeals.server";
@@ -101,11 +102,11 @@ const deal = (n: number, level?: FlipLevel) => {
   for (const level of LEVELS) {
     const r = FLIP_LEVEL_RULES[level];
     const settings = gameLevelSettings<Record<string, unknown>>("flip", level)!;
-    // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's flipRev 14): the registry mirrors the dealt ladder
-    // (FLIP_V14_LEVEL_RULES, flip-ladder-check); flipRev 13's FLIP_LEVEL_RULES is frozen with the sim.
-    const v14 = FLIP_V14_LEVEL_RULES[level];
-    const mirror = { speedStart: v14.speedStart, speedStep: v14.speedStep, stepTicks: v14.stepTicks, speedCap: v14.speedCap, moversFrom: v14.moversFrom, sweetTicks: v14.sweetTicks, sweetSpots: v14.sweetSeconds.length, crashCost: v14.crashCost, sweetsFull: v14.sweetsFull, coreFull: v14.coreFull, doublesFull: v14.doublesFull, streakFull: v14.streakFull };
-    ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(mirror).sort()), `${level}: gameLevels.ts mirrors the sim's dealt FLIP_V14_LEVEL_RULES`);
+    // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's flipRev 14): the registry mirrors the dealt stamp,
+    // flipRev 16's cave since 22 Dec 2026 (CAVE_LEVELS); the older tables are frozen with the sim.
+    const cave = CAVE_LEVELS[level];
+    const mirror = { row: cave.row, twoClear: cave.wide, changes: cave.mix[GATE_STEP]! + 2 * cave.mix[GATE_TRIPLE]!, beds: cave.mix[GATE_BED], crumbling: cave.mix[GATE_CRUMBLE], gold: cave.gold };
+    ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(mirror).sort()), `${level}: gameLevels.ts mirrors the sim's dealt CAVE_LEVELS`);
     const p = deal(3, level);
     ok(puzzleLevel(p) === level && p.type === "flip" && p.flipRev === FLIP_REV_GRACE, `${level}: the deal stamps level "${level}" on flipRev 13`);
     ok(p.type === "flip" && FLIP_LEVEL_DEALS[level].includes(p.seed), `${level}: the course comes from the level's own proved deal`);

@@ -101,7 +101,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   snake: (p, a) => replaySnakeRun(p.seed, a, p.snakeRev),
   cross: (p, a) => replayCrossRun(p.seed, a, p.crossRev),
   wavefront: (p, a) => replayWavefrontRun(p.seed, a, p.wavRev),
-  flip: (p, a) => replayFlipRun(p.seed, a, p.flipRev),
+  flip: (p, a) => replayFlipRun(p.seed, a, p.flipRev, p.level),
   junction: (p, a) => replayJunctionRun(p.seed, a, p.junctionRev),
   inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev),
   burst: (p, a) => replayBurstRun(p.seed, a, p.burstRev),

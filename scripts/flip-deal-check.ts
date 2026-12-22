@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human } from "./arcade-skill-bands/human";
-import { entry, flipTakesAll } from "./arcade-standard/flip";
+import { entry, flipTakesAll } from "./arcade-standard-archive/flip";
 import { buildFlipDeal, flipDealSource, FLIP_DEAL_FILE } from "./flip-deal";
 import { encodeFlipLog, FLIP_WITNESS_FIXTURE, type FlipWitness } from "./flip-x200-record";
 import { flipTap } from "./flip-x200-plan";

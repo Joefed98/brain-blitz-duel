@@ -35,6 +35,7 @@ import {
 } from "../src/lib/arcade/mahjong";
 import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
 import { skylineProofRun } from "./skyline-ladder-deal";
+import { entry as flipArchive } from "./arcade-standard-archive/flip";
 import { entry as ricochetArchive } from "./arcade-standard-archive/ricochet";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
 import type { StdEntry } from "./arcade-standard/entry";
@@ -213,6 +214,7 @@ const expected = {
 };
 /** A game whose rooms now deal a stamp past the archive here: the archive's own entry, and the pin that deals its stamp. */
 const newer: Partial<Record<Id, { entry: StdEntry; pin: string }>> = {
+  flip: { entry: flipArchive, pin: "flipPreCave" },
   ricochet: { entry: ricochetArchive, pin: "ricoPreRace" },
 };
 export function currentEntry(old: StdEntry): StdEntry {

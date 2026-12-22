@@ -35,6 +35,7 @@ import { TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POIN
 import { WAV_REV_RETRO, WAV_RETRO_STD, WAV_REV_STD, WAVEFRONT_STD } from "@/lib/arcade/wavefront";
 import type { StdSpec } from "@/lib/arcade/arcadeStandard";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { CAVE_STD_SPEC, FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
 
 /** One part as the reveal names it: its label, maximum and the words that find it in the stored features line. */
 interface BandStdPart {
@@ -117,7 +118,7 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   flip: {
     field: "flipRev",
-    parts: (rev) => (rev >= FLIP_REV_GRACE ? fromSpec(FLIP_V13) : rev >= FLIP_REV_FLOW ? fromSpec(FLIP_V11) : rev >= FLIP_REV_STD ? fromSpec(FLIP_STD) : null),
+    parts: (rev) => (rev >= FLIP_REV_CAVE ? fromSpec(CAVE_STD_SPEC) : rev >= FLIP_REV_GRACE ? fromSpec(FLIP_V13) : rev >= FLIP_REV_FLOW ? fromSpec(FLIP_V11) : rev >= FLIP_REV_STD ? fromSpec(FLIP_STD) : null),
   },
   swing: {
     field: "swingRev",

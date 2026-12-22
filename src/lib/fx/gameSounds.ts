@@ -23,6 +23,7 @@ import { SWING_CHASE_REACH, SWING_REV, SWING_ROCK_WARN, SWING_ROCK_WARN_V6, SWIN
 import { WAV_CELL, WAV_COLS, WAV_SHIP_H, wavDropPx, wavForm, wavShipY, wavStreakMult, type WavState } from "@/lib/arcade/wavefront";
 import { CROSS_CYCLE_FROM, CROSS_CYCLE_TWO_FROM, CROSS_KIND_BUS, CROSS_REV2, CROSS_ROADWORKS_FROM, CROSS_ROADWORKS_TWO_FROM, CROSS_X_BUS_FROM, CROSS_X_BUS_TWO_FROM, crossKindCrossed, type CrossState } from "@/lib/arcade/cross";
 import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/lib/arcade/flip";
+import { isCave } from "@/lib/arcade/flipCave";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
@@ -512,7 +513,8 @@ export function flipSounds(): GameSounds<FlipState> {
       if (prev && state.tick > prev.tick) {
         // flipRev 13 (grace): a crash respawns the runner instead of ending the run; the same crash sound and haptic, then
         // the rewind of the blink back (silent until its file).
-        const respawned = Boolean(state.grace) && (state.saves ?? 0) > (prev.saves ?? 0);
+        const cave = isCave(state) && isCave(prev) ? { now: state.cave, was: prev.cave } : null;
+        const respawned = Boolean(state.grace || cave) && (state.saves ?? 0) > (prev.saves ?? 0);
         if ((state.ended === 2 && prev.ended !== 2) || respawned) { sfx("flip.crash", "arc_crash"); feel("impact"); if (respawned) effectCue("flip.respawn"); }
         // The Action overhaul (flipRev 11–13): the flip's whoosh rises to the roof or falls to the floor (the library
         // flip until Joe's files); older revisions keep the one flip.
@@ -523,6 +525,18 @@ export function flipSounds(): GameSounds<FlipState> {
         }
         // flipRev 11–13: a landing's thud, each clean landing's rising flow note (a brighter one every 10th) and the
         // streak's break (all silent until their files).
+        // flipRev 16 (the cave of gates): the landing, the streak of clean gates and its break, a gold landing, and the
+        // crumbling rock starting to give, on the cues the flow revisions use.
+        if (cave && state.ended === 0) {
+          if (cave.now.landAt > cave.was.landAt) effectCue("flip.land", 60);
+          const streak = state.streak ?? 0;
+          const was = prev.streak ?? 0;
+          if (streak > was && streak % 10 === 0) effectCue("flip.flowTen");
+          else if (streak > was) effectCue("flip.flowTick", 0, 1 + (streak % 10) * 0.06);
+          else if (streak === 0 && was >= 3) effectCue("flip.flowBreak");
+          if (cave.now.goldAt > cave.was.goldAt) effectCue("flip.sweetGold");
+          if (cave.now.crumb > 0 && cave.was.crumb === 0) effectCue("flip.crackStart");
+        }
         if (state.flow && state.ended === 0) {
           if (prev.flipT === 1 && state.flipT === 0) effectCue("flip.land", 60);
           const streak = state.streak ?? 0;
