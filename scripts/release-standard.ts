@@ -42,6 +42,10 @@ import {
 import { MAHJONG_BRIDGE_DEALS } from "../src/lib/duel/mahjongBridgeDeals.server";
 import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
 import { skylineProofRun } from "./skyline-ladder-deal";
+import { entry as flipArchive } from "./arcade-standard-archive/flip";
+import { entry as orbitArchive } from "./arcade-standard-archive/orbit";
+import { entry as swingArchive } from "./arcade-standard-archive/swing";
+import { entry as ricochetArchive } from "./arcade-standard-archive/ricochet";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
 import { firstEntry as outpostFirstEntry } from "./arcade-standard/outpost";
 import type { StdEntry } from "./arcade-standard/entry";
@@ -139,7 +143,7 @@ function proofs(id: Id): Log[] {
       );
     });
   if (id === "flip" || id === "swing" || id === "ricochet") {
-    const p = introExample(id),
+    const p = introExample(id, newer[id] ? [newer[id]!.pin] : []),
       seed = (p as { seed: number }).seed;
     const events: ArcadeInputEvent[] = [];
     if (id === "flip") {
@@ -227,10 +231,24 @@ const expected = {
  * arcade-standard/archive/, and both it and this table's own entry are still proved, as archived ones.
  */
 const moved: Partial<Record<string, StdEntry>> = { beat: beat15, burst: burst15, cross: cross15, pinball: pinball10, rally: rally16, wavefront: wavefront17 };
+/** A game whose rooms now deal a stamp past the archive here: the archive's own entry, and the pin that deals its stamp. */
+const newer: Partial<Record<Id, { entry: StdEntry; pin: string }>> = {
+  flip: { entry: flipArchive, pin: "flipPreCave" },
+  ricochet: { entry: ricochetArchive, pin: "ricoPreRace" },
+  swing: { entry: swingArchive, pin: "swingPreRace" },
+};
 export function currentEntry(old: StdEntry): StdEntry {
   const archived = moved[old.type];
   if (archived && archived !== old) {
     historicalEntries.push(currentEntry(archived));
+    return old;
+  }
+  // Orbit's entry for the stamp before the race (orbitRev 19) proves itself on its own courses: asserted beside the live one.
+  if (old.type === "orbit" && old !== orbitArchive) historicalEntries.push(orbitArchive);
+  const past = newer[old.type as Id];
+  if (past && past.entry !== old) {
+    // The dealt stamp's own entry proves the live game; the archived one keeps every assertion it had.
+    historicalEntries.push(currentEntry(past.entry));
     return old;
   }
   if (
@@ -242,14 +260,16 @@ export function currentEntry(old: StdEntry): StdEntry {
     const id = old.type;
     // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Coral Pop's proof run here is bubbleRev 15's, kept on it
     // (coral-roots-check replays bubbleRev 16's).
-    const proofRev = id === "bubble" ? 15 : old.rev;
+    // High Rise's archive (its proof, parts and pinned prefix) is skylineRev 14's; skylineRev 15's own entry proves the dealt game.
+    const proofRev = id === "bubble" ? 15 : id === "skyline" ? 14 : old.rev;
     return {
       ...old,
       extra: async (ok) => {
         await old.extra?.(ok);
         let proof: Log;
         if (id === "skyline") {
-          const p = introExample(id);
+          // skylineRev 14's own deal (rooms deal skylineRev 15 since 22 Dec 2026).
+          const p = introExample(id, ["skylinePrePairs"]);
           proof = {
             seed: (p as { seed: number }).seed,
             raw: playDemoRun(

@@ -3124,8 +3124,8 @@ Grouped by game or screen.
 |---|---|---|---|---|---|---|---|---|
 | `nightshift.unlock` |  [arcade-effects.md] | The floor's exit opens to the thief (library: pool.blackUnlock) | 5–40 (per move) | recorded sound | `nightshift.unlock` | 390 | game event | `nightshift.unlock` |
 | `nightshift.step` | Night Shift: A step onto the next tile (spaced 60 ms or more; library: maze.step) [arcade.md] |  | 30–120 | recorded sound | `nightshift.step` | 38 | game event | `nightshift.step` |
-| `nightshift.battery` | Night Shift: The floor's battery picked up (library: arc_pickup) [arcade.md] |  | 0–3 | recorded sound | `nightshift.battery` | 100 | game event | `nightshift.battery` |
-| `nightshift.spotted` | Night Shift: Seen by a guard: back to the floor's start (library: alert.newHazard) [arcade.md] |  | 0–40 | recorded sound | `nightshift.spotted` | 648 | game event | `nightshift.spotted` |
+| `nightshift.battery` | Night Shift: The floor's gold taken (library: arc_pickup) [arcade.md] |  | 0–3 | recorded sound | `nightshift.battery` | 100 | game event | `nightshift.battery` |
+| `nightshift.spotted` | Night Shift: Spotted: back to the floor's start (library: alert.newHazard) [arcade.md] |  | 0–40 | recorded sound | `nightshift.spotted` | 648 | game event | `nightshift.spotted` |
 | `nightshift.floor` | Night Shift: A floor cleared through its exit (library: banner.clear) [arcade.md] |  | 0–2 | recorded sound | `nightshift.floor` | 720 | game event | `nightshift.floor` |
 | `nightshift.clear` | Night Shift: All three floors cleared (library: banner.fullClear) [arcade.md] |  | 0–1 | recorded sound | `nightshift.clear` | 840 | game event | `nightshift.clear` |
 | `nightshift.buzzer` | Night Shift: The buzzer, short of the third exit (library: moment.stage.fail) [arcade.md] |  | 0–1 | recorded sound | `nightshift.buzzer` | 800 | game event | `nightshift.buzzer` |

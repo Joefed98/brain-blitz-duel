@@ -12,6 +12,7 @@
  * The out-of-fuel sputter (cough, fizzle, drift) is in orbit.renderer.ts beside the fuel meter it shares a clock with.
  */
 import { ORBIT_TOTAL, type Planet } from "./orbit";
+import { isRaceState, OR } from "./orbitRace";
 import { ORBIT_GRACE_HOLD_TICKS, orbitTankOf, type OrbitRev3State } from "./orbitRev3";
 
 const FP = 256;
@@ -170,7 +171,7 @@ export function drawHoldRing(ctx: CanvasRenderingContext2D, s: OrbitRev3State, c
   else if ((holdEnds.get(ctx) ?? -1) > s.tick) holdEnds.delete(ctx); // a rewind
   ctx.save();
   if (hold > 0) {
-    const left = hold / ORBIT_GRACE_HOLD_TICKS;
+    const left = hold / (isRaceState(s) ? OR.recover : ORBIT_GRACE_HOLD_TICKS);
     ctx.lineCap = "round";
     ctx.strokeStyle = "rgba(255,255,255,0.18)";
     ctx.lineWidth = 3;
@@ -261,9 +262,11 @@ export function drawSunBloom(ctx: CanvasRenderingContext2D, s: OrbitRev3State, c
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#F5B82E";
   ctx.font = "800 24px 'Archivo', system-ui, sans-serif";
-  ctx.fillText(`ALL ${ORBIT_TOTAL} PLANETS!`, W / 2, by + 32);
+  // orbitRev 20: the race's own words, the time under them.
+  const race = isRaceState(s);
+  ctx.fillText(race ? "SUN REACHED!" : `ALL ${ORBIT_TOTAL} PLANETS!`, W / 2, by + 32);
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "800 26px 'Archivo', system-ui, sans-serif";
-  ctx.fillText(`${count} / ${ORBIT_TOTAL}`, W / 2, by + 68);
+  ctx.fillText(race ? `${(Math.floor((s.endedTick * 100) / 60) / 100).toFixed(2)} s` : `${count} / ${ORBIT_TOTAL}`, W / 2, by + 68);
   ctx.restore();
 }

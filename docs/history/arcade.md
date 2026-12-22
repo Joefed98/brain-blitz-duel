@@ -1601,3 +1601,57 @@ recorded on main before the first change. None of the six had the shared Overcha
   crossing before the fastest rival; nothing for rivals beaten, drafting or technique. Hard and Expert start with Normal's
   energy, which moved almost nothing (the pack refills the tank within 5 s); drafting still decides the race. The final sprint
   estimate is on the energy bar. Same seeds, proved again. Pin `slipstreamPreAgreed`.
+
+## Arcade · Action, the agreed gameplay changes (22 Dec 2026)
+
+Built from `docs/gameplay/games/<type>.md`, gameplay only (the look is a later batch). Before any sim changed, 180 runs of
+the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fixtures/action-gameplay-legacy.json.gz`);
+`action-gameplay-legacy-check` replays them, state by state and through the server, and is never re-recorded.
+
+- **Swerve, swerveRev 4** (`docs/arcade-standard/swerve.md`): the Lance's own press, orange rocks that explode, an iron
+  rock crossing in front of the Lance columns from Normal, the final storm from 45 s, targets of 150 shards, 30 near
+  misses and 24 Lance breaks (were 60, 20 and 10). Deal pin `swervePreLance`.
+- **Vertigo, vertigoRev 2** (`docs/arcade-standard/vertigo.md`): a race to the gate. The course splits and rejoins (a wide
+  longer road; a short narrow one with crumbling tiles, or a high bridge only a boosted hop reaches), a fall costs two
+  seconds and returns the Dart to the last checkpoint, gems only mark the line, and the score is 150 for the gate and 50
+  for speed. Placing uses the replay's own finish tick (`raceTime.ts`, shared by the later races), and the room's strip goes
+  on progress with no ghost (`courseProgress.ts`). Deal pin `vertigoPreRace`.
+- **Night Shift, shiftRev 2** (`docs/arcade-standard/nightshift.md`): the bank heist. A gold bar on a pedestal in place of the
+  battery; taking it unlocks the exit, moves the shutters and, 0.8 s later, turns on security lights that were shown
+  beforehand. Sentries, cameras, automatic doors and conveyors join the patrols; being spotted also resets the floor's
+  triggered security. The score's shape and the clocks are rev 1's (bars 30, escapes 60, speed 60, unseen 45, perfect
+  heist 5). Every floor is proved to have an unseen way out from any moment its gold can be taken. Deal pin
+  `shiftPreHeist`.
+- **High Rise, skylineRev 15** (`docs/arcade-standard/skyline.md`): the planned pairs. A narrow floor with steel supports on one
+  side is always followed by a wide one; landing it flush to the far edge lets the steel cover the bare roof, so the wide
+  floor keeps the tower's width. Five points a floor, 200 at 40 floors, where the run ends. Streak points, gold blocks,
+  rescue floors and Overcharge are gone. The practice challenges follow: "Gold top" becomes "Topping out" (all 40
+  floors) and "Skyscraper" is all 40 on Expert. Deal pin `skylinePrePairs`.
+- **Iron Wall, bastionRev 8** (`docs/arcade-standard/bastion.md`): stage 1, River Valley. Shells on the tracks stop a tank, on the
+  turret silence it, on the hull destroy it; roads bend, climb, cross a bridge and part at a junction, and a column held up
+  by a stopped tank finds another way after 4 s. The base has 100 health. Armour 150, base health 50 (only if the base
+  stands). Drones, jams, weak spots and Overcharge are gone. Drawn in 2D for now; the other three battlefields are stage 2.
+  Deal pin `bastionPreValley`.
+- **Moon Climb, ricoRev 9** (`docs/arcade-standard/ricochet.md`): a race to a summit (150 to 210 m by level). A crouch
+  builds while he slides and stops at full; quick leap or full crouch is the choice at every wall. Vines are climbed by
+  holding, sky lanterns stay in place and kick either way, a hit costs height and a second, nobody is out. Climb 150,
+  Speed 50. Scrolls, Flow, paid rides and Overcharge are gone. The practice challenges follow: "Scroll keeper" becomes
+  "Moonlit summit", "Lantern lift" is three rides, "Moonwalker" the summit on Hard. Deal pin `ricoPreRace`.
+- **Roofbound, flipRev 16** (`docs/arcade-standard/flip.md`): forty gates at one steady speed. The surface he jumps from sets
+  the crossing (stone, quick crystal, long rough rock, crumbling rock that breaks); twelve gates have a harder gold landing
+  beside a safe wall; a crash costs the gate and carries him on. Clean gates 160, Gold landings 40. Perfect landings, double
+  flips and the paid streak are gone. The practice challenges follow: "Double or nothing" becomes "Through the needle" (no
+  crash), "Sweet spot" becomes "Gold rush" (ten gold landings), "Flow rider" becomes "Cave runner" (two crashes at most on
+  Hard). Deal pin `flipPreCave`.
+- **Orbit, orbitRev 20** (`docs/arcade-standard/orbit.md`): a race to the sun over 40 planets. The charge builds while the
+  rocket circles and is the launch: soon and slow, or late, fast and far enough to pass a planet. A catch near the middle
+  turns and charges faster. Checkpoints are set by themselves every five planets; a crash or a missed flight goes back to
+  the last one after a short hold. Course 150, Speed 50. Stardust, fuel, first-lap bonuses, the checkpoint button, paid
+  slingshots and Overcharge are gone. The practice challenge "Stargazer" becomes two black holes on Hard. Deal pin
+  `orbitPreRace`.
+- **Grappler, swingRev 21** (`docs/arcade-standard/swing.md`): a race through one jungle, on fewer and unevenly spaced
+  vines. Seven kinds of challenge, among them a safe low vine or a longer, faster flight past it. The speed carries through
+  every catch; a fall or the pterodactyl goes back to the last vine held or the platform section's start. One steady camera,
+  no jumps. Course 150, Speed 50. Speed gates, dark runs, stalling vines, pars and the paid streak are gone. The practice
+  challenges follow: "Gatecrasher" becomes "Dry feet" (no fall), "Vine time" 24 vines in a row, "King of the swingers" the
+  line on Expert. Deal pin `swingPreRace`.

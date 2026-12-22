@@ -144,6 +144,7 @@ import {
   generateClayShoot,
   generateWavefront,
   generateBastion,
+  generateNightshiftDealt,
   generateVertigo,
   generateOutpost,
   generateRooftop,
@@ -206,7 +207,6 @@ import { generateBlueprint } from "./blueprint.server";
 import { dealUntangle } from "./untangleDeal.server";
 import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS, checkoutLevelsPinned, kakuroLevelsPinned, type CheckoutLevelSettings, type KakuroLevelSettings } from "./numberLevels";
 import { randomBelow } from "./random";
-import { generateNightshift } from "./nightshiftDeal.server";
 import { saltSeed } from "./seededRng";
 import { dealLogicDec22 } from "./logicDec22/deal.server";
 import { generateRummy } from "./rummy";
@@ -511,7 +511,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Rummy Rush (Dec 2026, rummyRev 1): the level's bank deal picked by the room seed salted by type.
   if (type === "rummy") return generateRummy(gameSeed(type, context), context.level);
   // Night Shift (Dec 2026, shiftRev 1): the level's proved deal picked by the room seed salted by type.
-  if (type === "nightshift") return generateNightshift(gameSeed(type, context), context.level);
+  if (type === "nightshift") return generateNightshiftDealt(gameSeed(type, context), context.level);
   if (type === "muggins") return generateMuggins();
   if (type === "reactor") return generateReactor(context.level);
   // golfRev 3 reads the level the deal asks for (the difficulty framework's context.level; absent on main: Normal).
@@ -554,7 +554,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "clayshoot") return generateClayShoot();
   if (type === "wavefront") return generateWavefront(context.level);
   if (type === "bastion") return generateBastion(context.level);
-  if (type === "vertigo") return generateVertigo();
+  if (type === "vertigo") return generateVertigo(context.level);
   if (type === "outpost") return generateOutpost(context.level);
   if (type === "rooftop") return generateRooftop();
   if (type === "flip") return generateFlip(context.level);

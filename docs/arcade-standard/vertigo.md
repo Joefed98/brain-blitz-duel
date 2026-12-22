@@ -1,5 +1,8 @@
 # Vertigo on the arcade scoring standard
 
+Live stamp: **`vertigoRev` 2**, the race (22 Dec 2026, [below](#vertigorev-2-the-race-22-dec-2026)). `vertigoRev` 1 replays and
+scores as it always did; its rules come first.
+
 **Vertigo** (`vertigo`, `vertigoRev` 1, Dec 2026; Action) flies the Dart, a small light craft, down a course hung
 above the clouds, built to Joe's signed round-3 mockup (#752: `docs/mockups/new-games-dec-2026/vertigo.html`,
 `games/vertigo.md`, the Blender scene in `src/3d/vertigo.py`). Born on the standard: there is no older stamp. Sim
@@ -61,3 +64,41 @@ No input scores 0; any played run at least 1. The oracle scores exactly 200 thro
 A lazy line, holding the centre and hopping every gap and platform on time (with its boosts at the end, or spent at
 once), never reaches 200 on any dealt course at any level and its median stays under 100 (vertigo-check), so the
 player must read each course's turns, tiles and platforms.
+
+## vertigoRev 2: the race (22 Dec 2026)
+
+Joe's agreed gameplay (`docs/gameplay/games/vertigo.md`). Everything not named here is rev 1's: the speeds, widths, turns,
+drift, tiles, platforms, hop, boost, strips, input kind and controls. Every trial number is in one place, `VG2` in
+`src/lib/arcade/vertigo.ts`.
+
+- **A race to the gate**, 45 s (48 s round clock). First verified crossing wins; the score is worked out from the finish,
+  and a round's placing (score, then time used) uses the finish tick of the server's replay (`src/lib/duel/raceTime.ts`,
+  stored as `ms_remaining`), never the submission's arrival. Equal ticks draw. Unfinished racers are placed by the furthest
+  point reached.
+- **Splits** (two a course, three at Expert): a wide apron, its line down the middle; the Dart takes the road on its side
+  of the line. The **wide road** swings out and back and is 120 % as long (Expert 125 %); the **short road** is narrow with
+  two runs of crumbling tiles and a glass stretch. Up to one split a course (40 / 50 / 60 / 70 % of courses) offers a **high
+  bridge** in place of the narrow road: 0.35 units up past a gap a plain hop cannot cross, so it takes a boosted hop at the
+  edge; arriving below its floor is a fall. The wide road never needs a boost.
+- **Progress** is measured in a distance both roads of a split share (the wide road's own length is folded into the Dart's
+  speed along it), so progress compares at every point and the longer road never inflates a position. The room's strip goes
+  on it (`src/lib/live/courseProgress.ts`); no live ghosts are drawn.
+- **Falls**: a 50-tick tumble, then back on the last checkpoint (each straight deck of the shared course, the aprons, the
+  start), held until 120 ticks after going over; steering is allowed while held. The clock runs on, the boost burning is
+  lost, stored cells stay, and a strip already paid never pays again. A checkpoint never puts the Dart further on than where
+  it fell. A fall in progress at the buzzer ends the run at the furthest point; the gate reached on the last tick is a finish.
+- **Gems** only mark the racing line and the short roads. They are not collected or scored.
+
+| Part | Max | How it pays |
+| --- | ---: | --- |
+| Course (core) | 150 | a straight line, `floor(150 × furthest ÷ course)`: 150 at the gate, never more than 149 short of it |
+| Speed | 50 | a finish only: `stdSpeedInt(50, endTick, target, 2700)`, all of it at the target, none at the buzzer |
+
+The target is the course's plain time by the direct roads, less what four boosts save (4 × 48 ticks), plus 60 ticks of
+slack. Rooms deal only proved seeds (`src/lib/duel/vertigoDealV2.server.ts`, built by `scripts/vertigo-race-deal.ts`): 260 a
+level, each at exactly 200 through the server's grade by the reference racer (`src/lib/arcade/vertigoRaceLine.ts`), and each
+flown clean by the wide roads with no boost.
+
+What the page asked to be tested (`scripts/vertigo-race-check.ts`): the centre line with timed hops never reaches 200 and
+its median stays under 150; a clean short road gains at least a second on the wide one; one fall half way still leaves time
+to finish; the same course with no boost spent scores about 184 to 191, by the wide roads about 178 to 183.

@@ -439,13 +439,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       },
     },
   },
-  // Night Shift (Dec 2026, shiftRev 1): a mirror of NS_LEVELS (src/lib/arcade/nightshift.ts), which the sim reads;
-  // nightshift-check proves the two the same and every proved deal at every level to 200 through the server replay.
+  // Night Shift (shiftRev 2, 22 Dec 2026): a mirror of NS_HEIST_LEVELS (src/lib/arcade/nightshift.ts), which the sim
+  // reads; nightshift-heist-check proves the two the same and every proved deal at every level to 200 through the server replay.
   nightshift: {
     levels: {
-      easy: { settings: { seconds: 120, guards: "1-2-2", guardBeats: 4, reach: 3, spread: 1, crates: 12, parPct: 250 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
-      hard: { settings: { seconds: 100, guards: "2-3-4", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 200 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
-      expert: { settings: { seconds: 90, guards: "3-4-4", guardBeats: 2, reach: 5, spread: 3, crates: 9, parPct: 180 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
+      easy: { settings: { seconds: 120, guards: "1-1-1", sentries: "0-1-1", cameras: "0-0-1", lights: "0-1-1", doors: "0-0-0", guardBeats: 4, reach: 3, spread: 1, crates: 13, parPct: 250 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
+      hard: { settings: { seconds: 100, guards: "1-2-3", sentries: "1-1-1", cameras: "1-1-1", lights: "1-1-2", doors: "1-1-2", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 200 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
+      expert: { settings: { seconds: 90, guards: "2-2-3", sentries: "1-2-2", cameras: "1-1-1", lights: "1-2-2", doors: "1-2-2", guardBeats: 2, reach: 5, spread: 3, crates: 9, parPct: 180 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
     },
   },
   // Kakuro (numberLevels.ts): Joe's decision of 15 Nov 2026, today's 6 × 6 game is Hard; Normal (kakuroRev 3,
@@ -764,80 +764,67 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   burst: retroGameLevels(FUSION_LEVELS),
   // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).
   rally: retroGameLevels(RALLY_ATTACK_LEVELS),
-  // Roofbound (D5, 23 Nov 2026, docs/arcade-standard/flip.md "Levels (D5, 23 Nov 2026)"): flipRev 14's running-speed
-  // ladder, the sim's FLIP_V14_LEVEL_RULES, mirrored (flip-ladder-check); speeds in 1/256 px a tick, moversFrom in ticks
-  // (null = none), crashCost and coreFull in half seconds, then each part's full line.
+  // Roofbound (flipRev 16, 22 Dec 2026, docs/arcade-standard/flip.md "flipRev 16"): the sim's CAVE_LEVELS, mirrored
+  // (flip-cave-check): a spike row's ticks, how often (per cent) a row leaves two walls clear, the changes of wall inside
+  // gates, the beds of spikes, the crumbling stretches and a gold landing's ticks.
   flip: {
     levels: {
-      easy: { settings: { speedStart: 768, speedStep: 90, stepTicks: 240, speedCap: 1792, moversFrom: null, sweetTicks: 10, sweetSpots: 8, crashCost: 10, sweetsFull: 3, coreFull: 110, doublesFull: 8, streakFull: 50 } },
-      hard: { settings: { speedStart: 1408, speedStep: 90, stepTicks: 180, speedCap: 3072, moversFrom: 240, sweetTicks: 1, sweetSpots: 8, crashCost: 40, sweetsFull: 5, coreFull: 110, doublesFull: 8, streakFull: 50 } },
-      expert: { settings: { speedStart: 1600, speedStep: 90, stepTicks: 150, speedCap: 3328, moversFrom: 120, sweetTicks: 1, sweetSpots: 10, crashCost: 50, sweetsFull: 5, coreFull: 110, doublesFull: 8, streakFull: 50 } },
+      easy: { settings: { row: 10, twoClear: 100, changes: 6, beds: 0, crumbling: 0, gold: 44 } },
+      hard: { settings: { row: 13, twoClear: 0, changes: 21, beds: 4, crumbling: 4, gold: 30 } },
+      expert: { settings: { row: 14, twoClear: 0, changes: 30, beds: 4, crumbling: 4, gold: 27 } },
     },
   },
-  // High Rise (D5, 23 Nov 2026, docs/arcade-standard/skyline.md "Levels (D5, 23 Nov 2026)"): skylineRev 12's block-width
-  // ladder, the sim's SKYLINE_V12_LEVEL_RULES, mirrored (skyline-ladder-check); startW in 1/256 px (260, 110 and 50 px),
-  // windFrom null = no wind, lines = each part's full line (floors, perfect drops, perfect streak, gold blocks).
+  // High Rise (skylineRev 15, 22 Dec 2026, docs/arcade-standard/skyline.md "skylineRev 15"): the sim's SKYLINE_PAIR_RULES,
+  // mirrored (skyline-pairs-check): the first roof's width (cap) and the snap in 1/256 px, the slide in 1/256 px a tick,
+  // windFrom null = no wind, and the ordinary floors before the first pair and between pairs.
   skyline: {
     levels: {
-      easy: { settings: { startW: 66560, speedStart: 320, speedStep: 10, speedMax: 640, tol: 1280, windFrom: null, trimRun: 3, lives: 3, lines: { floors: 40, perfects: 40, streak: 20, gold: 3 } } },
-      hard: { settings: { startW: 28160, speedStart: 768, speedStep: 26, speedMax: 1536, tol: 768, windFrom: 8, trimRun: 5, lives: 3, lines: { floors: 38, perfects: 24, streak: 6, gold: 2 } } },
-      expert: { settings: { startW: 12800, speedStart: 768, speedStep: 26, speedMax: 1536, tol: 768, windFrom: 0, trimRun: 5, lives: 3, lines: { floors: 38, perfects: 24, streak: 5, gold: 2 } } },
+      easy: { settings: { cap: 61440, speedStart: 512, speedStep: 14, speedMax: 1024, snap: 1024, windFrom: null, gust: 0, first: 3, firstMore: 1, gap: 4, gapMore: 1 } },
+      hard: { settings: { cap: 40960, speedStart: 768, speedStep: 22, speedMax: 1536, snap: 896, windFrom: 8, gust: 320, first: 2, firstMore: 1, gap: 1, gapMore: 1 } },
+      expert: { settings: { cap: 35840, speedStart: 832, speedStep: 24, speedMax: 1664, snap: 896, windFrom: 2, gust: 448, first: 1, firstMore: 1, gap: 0, gapMore: 1 } },
     },
   },
-  // Iron Wall (D5's ladder, 23 Nov 2026, docs/arcade-standard/bastion.md "Levels (D5, 23 Nov 2026)"): every level deals
-  // bastionRev 5, the lever the tanks in each wave (a fourth lane from Hard). The sim reads the stored level (BT5_LEVELS
-  // in bastionTank.ts, frozen under the stamp); these are the same numbers, for display (bastion-ladder-check mirrors them).
-  // Before the ladder (15 Nov 2026) Easy and Hard dealt bastionRev 4 and Expert bastionRev 3.
+  // Iron Wall (bastionRev 8, 22 Dec 2026, docs/arcade-standard/bastion.md "bastionRev 8"): every level plays River Valley;
+  // the sim's VALLEY_LEVELS, mirrored (bastion-valley-check): the roads in use, the tanks (and the last wave's), their
+  // armour, the heavies, the pace in per cent, the reload's green zone in thousandths and the cannons' warning in ticks.
   bastion: {
     levels: {
-      easy: { settings: { bastionRev: 5, lanes: 3, tanksAWave: 4, tanks: 20, heavies: 1, pace: [32, 36, 41, 56, 74], zoneMs: 320, weakPct: 260, base: 5 } },
-      hard: { settings: { bastionRev: 5, lanes: 4, tanksAWave: 8, tanks: 40, heavies: 10, pace: [40, 46, 51, 66, 84], zoneMs: 120, weakPct: 120, base: 3 } },
-      expert: { settings: { bastionRev: 5, lanes: 4, tanksAWave: 9, tanks: 45, heavies: 12, pace: [56, 56, 56, 70, 88], zoneMs: 90, weakPct: 100, base: 3 } },
+      easy: { settings: { roads: 2, tanks: 15, lastWave: 3, armour: 30, heavies: 1, pace: 74, zoneW: 170, charge: 210 } },
+      hard: { settings: { roads: 3, tanks: 27, lastWave: 7, armour: 61, heavies: 4, pace: 94, zoneW: 80, charge: 160 } },
+      expert: { settings: { roads: 4, tanks: 32, lastWave: 9, armour: 73, heavies: 5, pace: 100, zoneW: 60, charge: 150 } },
     },
   },
-  // Grappler (the Action overhaul, 15 Nov 2026; docs/arcade-standard/swing.md "Levels"): each level deals a course from
-  // its own proved deal (swingLevelDeal.server.ts) and the sim reads the stored level (swing.ts SWING_LEVELS, the values
-  // its courses are built, proved and played with); these are the same, for display. vineSwing (16 Nov 2026, Joe: levers
-  // that test human timing): the held vine's gravity, per cent, so Hard and Expert swing faster.
-  // swingRev 19 (D5, 23 Nov 2026, the ladder; swing.ts SWING_V19_LEVELS, mirrored, swing-ladder-check): the lever is the
-  // pterodactyl (chase: where it starts, chasePx its pace a tick), each stretch's par moved parLaterTicks and counted up
-  // to parCapTicks under it, the pars part full at parFullTicks in all, the course part full at courseFullPct, the gates part at gatesFull gates, the streak part at
-  // streakFull runs of eight clean grabs, and on Easy a miss keeps the clean-swing streak.
+  // Grappler (swingRev 21, the race, 22 Dec 2026; docs/arcade-standard/swing.md "swingRev 21"): the sim reads the stored
+  // level (swingRace.ts SWING_RACE_LEVELS, mirrored; swing-race-check holds them equal): how far a hand reaches, the moving
+  // vines, a narrow platform's width, where the pterodactyl starts, its pace a tick (hundredths of a px) and the time for
+  // all the speed points. Normal: 135 px, 2, 56 px, the last quarter, 156, 50 s.
   swing: {
     levels: {
-      easy: { settings: { reachPx: 250, slidingVines: 5, stallTicks: 200, pterodactyl: false, darkRuns: 0, vineSwing: 100, chase: "none", chasePx: 0, parLaterTicks: 120, courseFullPct: 35, gatesFull: 3, streakFull: 18, parCapTicks: 30, parFullTicks: 900, missKeepsStreak: true } },
-      hard: { settings: { reachPx: 220, slidingVines: 26, stallTicks: 55, pterodactyl: true, darkRuns: 6, vineSwing: 125, chase: "first vine", chasePx: 3.7, parLaterTicks: 6, courseFullPct: 70, gatesFull: 5, streakFull: 19, parCapTicks: 150, parFullTicks: 4400, missKeepsStreak: false } },
-      expert: { settings: { reachPx: 205, slidingVines: 30, stallTicks: 50, pterodactyl: true, darkRuns: 7, vineSwing: 145, chase: "first vine", chasePx: 4.1, parLaterTicks: 0, courseFullPct: 70, gatesFull: 5, streakFull: 19, parCapTicks: 150, parFullTicks: 4100, missKeepsStreak: false } },
+      easy: { settings: { reachPx: 165, movingVines: 0, narrowPx: 80, chase: "none", chasePx100: 0, targetS: 55 } },
+      hard: { settings: { reachPx: 125, movingVines: 4, narrowPx: 46, chase: "first vine", chasePx100: 164, targetS: 52 } },
+      expert: { settings: { reachPx: 118, movingVines: 5, narrowPx: 40, chase: "first vine", chasePx100: 195, targetS: 55 } },
     },
   },
-  // Moon Climb (the Action overhaul, 15 Nov 2026; docs/arcade-standard/ricochet.md "Levels"): the sim reads the stored
-  // level (ricochetNinja.ts MOON_MID_LEVELS on ricoRev 5, the values its towers are built and proved with and its parts
-  // are scored on; ricoRev 4's MOON_LEVELS kept for its own rounds); these are the live ones, for display. D5 (23 Nov
-  // 2026, the ladder): the lever is the blades on the walls (`blades`, × Normal's; `ice`, the share of the patches that
-  // are ice, Normal 0.4); Hard's knock-down 3.5 m; `fullM` the height part's full line (Normal 220 m) and `flowFull`,
-  // `ridesFull`, `scrollsFull` the other parts' (Normal 4 Flow steps, 3 rides, 2 scrolls).
+  // Moon Climb (ricoRev 9, the race, 22 Dec 2026; docs/arcade-standard/ricochet.md "ricoRev 9"): the sim reads the stored
+  // level (moonRace.ts MOON_RACE_LEVELS, mirrored; moon-race-check holds them equal): the summit, the time for all the
+  // speed points, the least gap between blades (px), the share of the wall patches' weight that is ice (Normal 1 in 3 of
+  // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 190 m, 34 s, 230 px, 4.5 m, one lantern.
   ricochet: {
     levels: {
-      easy: { settings: { blades: 0.5, ice: 0.3, knockM: 2, lanterns: 6, fullM: 220, flowFull: 4, ridesFull: 3, scrollsFull: 2 } },
-      hard: { settings: { blades: 1.3, ice: 0.65, knockM: 3.5, lanterns: 6, fullM: 190, flowFull: 3, ridesFull: 2, scrollsFull: 2 } },
-      expert: { settings: { blades: 1.6, ice: 0.88, knockM: 4, lanterns: 4, fullM: 160, flowFull: 2, ridesFull: 1, scrollsFull: 2 } },
+      easy: { settings: { summitM: 150, targetS: 30, bladeGapPx: 360, ice: 0.17, knockM: 3, lanterns: 1 } },
+      hard: { settings: { summitM: 200, targetS: 36, bladeGapPx: 180, ice: 0.5, knockM: 5.5, lanterns: 2 } },
+      expert: { settings: { summitM: 210, targetS: 38, bladeGapPx: 150, ice: 0.5, knockM: 6, lanterns: 2 } },
     },
   },
-  // Orbit (docs/arcade-standard/orbit.md "Levels"): each level deals from its own proved bank
-  // (scripts/orbit-fuel-bank.ts --level=…, built from these course settings); the sim reads tank and checkpoints from
-  // the stored level (ORBIT_LEVEL_RULES in orbitRev3.ts, which orbit-levels-check holds equal to these).
-  // D5 (23 Nov 2026, orbitRev 17's ladder; docs/arcade-standard/orbit.md "orbitRev 17: lines, belts and levels"): the
-  // lever is the asteroid belts round the planets. `belts` and `minWindow` are orbitRev 17's courses (its ladder banks,
-  // scripts/orbit-ladder-bank.ts from scripts/orbit-ladder-lib.ts LADDER_COURSES, which orbit-ladder-check holds equal to
-  // these): Easy none, Hard a belt round every fourth planet from the second, Expert round every third from the first;
-  // `window` and `beltsFrom` stay the orbitRev 16 banks' (scripts/orbit-fuel-bank.ts rebuilds those from them). `lines`
-  // are the parts' full lines at the level (ORBIT_V17_LEVEL_LINES in orbitRev3.ts): speed full with `speedFullLeft` ticks
-  // left, stardust at `dustFull` motes, slingshots at `slingsFull`, asteroid fields at `fieldsFull`, perfect orbits at `perfectFull`.
+  // Orbit (orbitRev 20, the race to the sun, 22 Dec 2026; docs/arcade-standard/orbit.md "orbitRev 20"): the sim reads the
+  // stored level (orbitRace.ts ORBIT_RACE_LEVELS, mirrored; orbit-race-check holds them equal): the orbits' size (px) and a
+  // lap (ticks) from the first planet to the last, how many belts, asteroid fields, moons and black holes, half the gap
+  // through a field (px) and the time for all the speed points (ticks). Normal: 98 to 74 px, 6 belts, 3 fields, 4 moons, 2 black holes.
   orbit: {
     levels: {
-      easy: { settings: { tank: 240, checkpoints: "auto", latMin: 30, latMax: 150, liftMin: 130, liftSpan: 70, window: 4, holesFrom: 25, beltsFrom: 25, belts: "none", minWindow: 4, lines: { speedFullLeft: 2025, dustFull: 22, slingsFull: 3, fieldsFull: 3, perfectFull: 16 } } },
-      hard: { settings: { tank: 140, checkpoints: "one", latMin: 110, latMax: 270, liftMin: 170, liftSpan: 80, window: 3, holesFrom: 15, beltsFrom: 25, belts: { from: 2, every: 4 }, minWindow: 3, lines: { speedFullLeft: 102, dustFull: 22, slingsFull: 3, fieldsFull: 2, perfectFull: 5 } } },
-      expert: { settings: { tank: 120, checkpoints: "none", latMin: 140, latMax: 300, liftMin: 190, liftSpan: 80, window: 2, holesFrom: 11, beltsFrom: 21, belts: { from: 1, every: 3 }, minWindow: 3, lines: { speedFullLeft: 102, dustFull: 22, slingsFull: 3, fieldsFull: 3, perfectFull: 6 } } },
+      easy: { settings: { ringPx: [118, 104], lapTicks: [160, 146], belts: 0, fields: 0, moons: 2, holes: 0, gapPx: 44, targetTicks: 3300 } },
+      hard: { settings: { ringPx: [82, 56], lapTicks: [106, 82], belts: 10, fields: 4, moons: 4, holes: 2, gapPx: 36, targetTicks: 3000 } },
+      expert: { settings: { ringPx: [76, 54], lapTicks: [102, 82], belts: 14, fields: 4, moons: 4, holes: 3, gapPx: 38, targetTicks: 3150 } },
     },
   },
   // The Cards & Board overhaul, stage 3 (15 Nov 2026; docs/arcade-standard/<game>.md "Levels"). Each game's sim holds the

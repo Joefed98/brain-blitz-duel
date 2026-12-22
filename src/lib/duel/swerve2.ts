@@ -62,13 +62,13 @@ export interface Swerve2Result {
   checkpoints: SvCheckpoint[];
 }
 
-/** The single place a swerveRev 2 or 3 score is worked out (`rev` is the round's stamp; 2 when left out). */
+/** The single place a swerveRev 2, 3 or 4 score is worked out (`rev` is the round's stamp; 2 when left out). */
 export function replaySwerve2Run(seed: number, raw: string, level?: string | null, rev?: number | null): Swerve2Result {
   const game = swerveGame2(svLevelOf(level), rev ?? SWERVE_REV_COMEBACK);
   const run = decodeSwerve2Run(raw);
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, SV_RUN_TICKS) : 0;
   const clientLag = endTick > 0 && endTick < SV_RUN_TICKS;
-  const check = checkInputEvents(run.events, SV_RUN_TICKS, SV_INPUT_RANGES);
+  const check = checkInputEvents(run.events, SV_RUN_TICKS, game.inputRanges ?? SV_INPUT_RANGES);
   const events = new Map<number, ArcadeInputEvent>();
   for (const e of check.events) events.set(e.t, e);
   const lastTick = clientLag ? endTick : SV_RUN_TICKS;

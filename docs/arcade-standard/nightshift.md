@@ -107,6 +107,86 @@ the way, so no Unseen part), above Normal's average p25 of 137. Reported, not tu
    that, as Charge & Bank does.
 7. Rough art (tiles, circles, a light overlay), no sounds, no intro demo.
 
+## shiftRev 2: the bank heist (22 Dec 2026)
+
+Joe's agreed gameplay (`docs/gameplay/games/nightshift.md`). Everything not named here is rev 1's: the grid, the beats, the
+sight rule, tap to walk, the pause and the return to the entrance, the clocks and the targets. Every trial number is in
+`NS2` and `NS_HEIST_LEVELS` in `src/lib/arcade/nightshift.ts`. The three floors are the bank lobby, the security level and
+the treasury, whose exit is the van.
+
+- **The gold** sits on a pedestal in the middle room; stepping on it takes it. That unlocks the exit, moves the shutters at
+  once and, `NS2.warm` beats (0.8 s) later, turns on the floor's **security lights**. All of it is shown before the theft: a
+  dashed shutter is one that will move (green opens, red closes), and a security light that is off already turns through its
+  pattern with a dashed outline round what it points at.
+- **Security.** Guards walk rev 1's routes. **Sentries** stand still and turn between two directions (4 guard steps each);
+  **cameras** stand on a wall or a crate, see further and turn through every open direction (3 steps each); **security
+  lights** do the same after the theft (2 steps each). Every pattern's length divides 24 guard steps, so a floor still
+  repeats. A dashed outline shows where any turning light goes next. Walls, crates, shut doors and shut shutters block sight.
+- **Automatic doors** open for 14 beats in every 24 (1.9 s in 3.2 s); the walk waits at a shut one. **Conveyors** (3 or 4
+  tiles) carry the player one more tile a beat; tapping one rides it to its end, and both tiles of that beat must be unlit.
+  Guards never stand on a door, a shutter, a conveyor, the gold, the entrance or the exit.
+- **Being spotted**: back to the entrance, the gold back on its pedestal, shutters and security lights reset, the floor no
+  longer unseen, a 0.4 s pause. Guards, doors, earlier floors and the clock carry on.
+- **The order in a beat**: walk (then conveyor), take the gold, escape, sight, then the buzzer. So an escape on the last
+  beat, or on the beat a light reaches the exit, is an escape; gold taken on a lit pedestal is spotted at once.
+- **What a floor must prove** before it is kept: the entrance is never seen in any state of the security; an unseen way
+  through exists from beat 0 (`nsHeistPath`); walking straight in and out is seen; from every beat at which the pedestal is
+  unlit, taking the gold leaves an unseen way out (`nsPickupsSafe`); and at Normal and up the floor still clears unseen with
+  the opening shutter walled off (a second way out).
+- **The deal**: 220 proved seeds a level (`src/lib/duel/nightshiftDealV2.server.ts`, built by
+  `scripts/nightshift-heist-deal.ts`), each at exactly 200 through the server's grade, unseen, both by the oracle and by the
+  same walk with a person's hands (a tap only where the way needs one, never more than two a second over the run). Seeds
+  whose floors take more than 40 draws are left out, so a phone builds a run in a fraction of a second.
+
+| Part | Max | How it pays |
+| --- | ---: | --- |
+| Gold and escapes (core) | 90 | 10 a gold bar and 20 an escape: a straight line over 9 steps |
+| Speed | 60 | all three escapes only: full at the target, 0 at the buzzer |
+| Unseen | 50 | 15 a floor escaped without being spotted, 5 more for a perfect heist |
+
+Each floor of the run, in order:
+
+| Level | Guards | Sentries | Cameras | Security lights | Closing shutters | Doors | Conveyors | Camera / light reach |
+|---|---|---|---|---|---|---|---|---|
+| Easy | 1, 1, 1 | 0, 1, 1 | 0, 0, 1 | 0, 1, 1 | 0, 0, 1 | none | none | 5 / 4 |
+| Normal | 1, 1, 2 | 1, 1, 1 | 0, 1, 1 | 1, 1, 1 | 0, 1, 1 | 1, 1, 1 | 1, 1, 1 | 6 / 5 |
+| Hard | 1, 2, 3 | 1, 1, 1 | 1, 1, 1 | 1, 1, 2 | 1, 1, 1 | 1, 1, 2 | 1, 1, 1 | 6 / 5 |
+| Expert | 2, 2, 3 | 1, 2, 2 | 1, 1, 1 | 1, 2, 2 | 1, 1, 1 | 1, 2, 2 | 1, 1, 1 | 7 / 6 |
+
+Every floor has one opening shutter, the shortcut.
+
+Bots on 30 dealt seeds a level (`bun scripts/nightshift-bands.ts --rev=2 --seeds=30 --level=<l>`; "cleared" is all three
+floors escaped, "seen" the times spotted in a run):
+
+| Level | Player | Min | P25 | Median | P75 | Max | Cleared | Unseen floors | Seen |
+|---|---|---|---|---|---|---|---|---|---|
+| Easy | rush | 1 | 1 | 30 | 60 | 147 | 7 % | 0.0 | 77.6 |
+| Easy | weak | 1 | 60 | 150 | 165 | 200 | 67 % | 0.9 | 16.8 |
+| Easy | average | 1 | 165 | 180 | 200 | 200 | 83 % | 2.0 | 4.5 |
+| Easy | good | 10 | 180 | 200 | 200 | 200 | 93 % | 2.4 | 1.6 |
+| Easy | great | 180 | 200 | 200 | 200 | 200 | 100 % | 2.8 | 0.2 |
+| Easy | perfect | 200 | 200 | 200 | 200 | 200 | 100 % | 3.0 | 0.0 |
+| Normal | rush | 1 | 1 | 1 | 30 | 60 | 0 % | 0.0 | 84.0 |
+| Normal | weak | 1 | 60 | 148 | 165 | 200 | 73 % | 0.7 | 16.8 |
+| Normal | average | 1 | 161 | 180 | 200 | 200 | 90 % | 1.9 | 3.7 |
+| Normal | good | 1 | 180 | 180 | 200 | 200 | 93 % | 2.2 | 1.7 |
+| Normal | great | 180 | 180 | 200 | 200 | 200 | 100 % | 2.7 | 0.3 |
+| Normal | perfect | 200 | 200 | 200 | 200 | 200 | 100 % | 3.0 | 0.0 |
+| Hard | rush | 1 | 1 | 1 | 10 | 60 | 0 % | 0.0 | 85.0 |
+| Hard | weak | 1 | 30 | 45 | 90 | 180 | 20 % | 0.6 | 38.5 |
+| Hard | average | 1 | 75 | 165 | 180 | 200 | 60 % | 1.5 | 10.5 |
+| Hard | good | 10 | 165 | 180 | 180 | 200 | 90 % | 1.7 | 3.0 |
+| Hard | great | 165 | 180 | 200 | 200 | 200 | 100 % | 2.7 | 0.3 |
+| Hard | perfect | 200 | 200 | 200 | 200 | 200 | 100 % | 3.0 | 0.0 |
+| Expert | rush | 1 | 1 | 1 | 1 | 30 | 0 % | 0.0 | 84.3 |
+| Expert | weak | 1 | 1 | 10 | 60 | 126 | 13 % | 0.1 | 43.1 |
+| Expert | average | 1 | 30 | 45 | 85 | 200 | 20 % | 0.7 | 19.7 |
+| Expert | good | 1 | 55 | 163 | 180 | 200 | 60 % | 1.5 | 6.3 |
+| Expert | great | 55 | 180 | 200 | 200 | 200 | 90 % | 2.4 | 1.3 |
+| Expert | perfect | 200 | 200 | 200 | 200 | 200 | 100 % | 3.0 | 0.0 |
+
+Rushing never pays past Easy; an untouched run is 0 everywhere, and no bot run was flagged.
+
 ## Files (all new)
 
 `src/lib/arcade/nightshift.ts` (sim, floors, sight, oracle search, scoring), `nightshift.renderer.ts` (art),

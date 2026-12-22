@@ -54,7 +54,10 @@ import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TIL
 import { tiltPlateParts, TILT_V15_STD } from "./tiltPlates";
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
 import { orbitOcText, orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
+import { isRaceState } from "./orbitRace";
+import { isSwingRaceState, swingRaceStdParts } from "./swingRace";
 import { ORBIT_TOTAL } from "./orbit";
+import { caveStdParts, isCave } from "./flipCave";
 
 /** "1 gate" / "3 gates" (or the plural given). */
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -66,6 +69,7 @@ const secs = (ticks: number) => `${(Math.max(0, ticks) / 60).toFixed(1)} s`;
 /* ---- Roofbound: flipRev 11, 12 and 13 (states carry `flow`; 13 also `grace`) ---- */
 
 function flipParts(s: FlipState): StdPart[] | null {
+  if (isCave(s)) return caveStdParts(s);
   if (!s.flow) return null;
   // flipRev 13 (grace): every crash costs 10 s of clean time and none ends the run.
   // Levels (15 Nov 2026): a level's spec (perfect landings full at its count) and its own number of sweet spots.
@@ -105,6 +109,7 @@ const SWING_V15_SPEC: StdSpec = {
 };
 
 function swingParts(s: SwingState): StdPart[] | null {
+  if (isSwingRaceState(s)) return swingRaceStdParts(s);
   if (!s.slide && !s.rework) return null;
   const c = swingAssaultCounts(s);
   const pars = `${n(c.parsBeaten, "stretch", "stretches")} under par`;
@@ -263,6 +268,12 @@ function orbitParts(s: OrbitRev3State): StdPart[] | null {
   const f = (key: string) => b.features[key] ?? 0;
   // orbitRev 17: its own lines (the level's), so each part's maximum and count read as the run scored.
   const spec = orbitStdSpecOf(s);
+  // orbitRev 20 (the race to the sun): how far, then how soon.
+  if (isRaceState(s))
+    return [
+      stdPart(spec, "core", b.core, finished ? "sun reached" : of(best, ORBIT_TOTAL, "planets")),
+      stdPart(spec, "pace", f("pace"), finished ? `the sun in ${secs(s.endedTick)}` : "for reaching the sun"),
+    ];
   return [
     stdPart(spec, "core", b.core, `${finished || best >= ORBIT_TOTAL ? "sun reached" : of(best, ORBIT_TOTAL, "planets")}${orbitOcText(s)}`),
     stdPart(spec, "speed", f("speed"), finished ? `${secs(left)} left` : "sun not reached"),

@@ -61,7 +61,7 @@ import { decodeSwerveRun, replaySwerveRun } from "./swerve";
 import { decodeSwerve2Run, replaySwerve2Run } from "./swerve2";
 import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
-import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
@@ -103,7 +103,7 @@ import { ensureWordfallDict } from "./wordfallDict.server";
 import { clayAgreedDetail, clayDepthDetail, decodeClayRun, replayClayRun } from "./clayShoot";
 import { clayChargesEmptyShots, clayDoublesHit, clayEmptyShotCost, clayEmptyShots, clayOffShots } from "@/lib/arcade/clayShoot";
 import { decodeWavefrontRun, replayWavefrontRun } from "./wavefront";
-import { decodeBastionRun, decodeBastionTankRun, isBastionTank, replayBastionRun, replayBastionTankRun } from "./bastion";
+import { decodeBastionRun, decodeBastionTankRun, decodeBastionValleyRun, isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "./bastion";
 import { decodeRooftopRun, replayRooftopRun } from "./rooftop";
 import { SLICE_V9_GOLDS } from "@/lib/arcade/slice";
 import { decodeFlipRun, replayFlipRun } from "./flip";
@@ -124,6 +124,7 @@ import { isCb2 } from "@/lib/arcade/chargebank2";
 import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
+import { raceStoredMs } from "./raceTime";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeGoldrush2Run, replayGoldrush2Run } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
@@ -172,6 +173,7 @@ import { decodeCrossRun, replayCrossRun } from "./cross";
 import { decodeDualRun, replayDualRun } from "./dual";
 import { decodeMoonRun, decodeNinjaRun, decodeRicoRun, isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } from "./ricochet";
 import { moonFullM, moonSkyCount, NINJA_CORE_FULL_M } from "@/lib/arcade/ricochetNinja";
+import { isMoonRace } from "@/lib/arcade/moonRace";
 import { decodeBinTossRun, replayBinTossRun } from "./binToss";
 import { decodeBullseyeRun, replayBullseyeRun } from "./bullseye";
 import { decodeFlight10Run, replayFlight10Run } from "./flight10";
@@ -1507,6 +1509,8 @@ function gradeUnderRev(
         ...(puzzle.skylineRev === SKYLINE_REV_STD || puzzle.skylineRev === SKYLINE_REV_COUNT || puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS || puzzle.skylineRev === 14 || puzzle.skylineRev === SKYLINE_REV_OVERCHARGE ? { golds: run.golds, milestones: run.milestones } : {}),
         // skylineRev 11 (lives): lives lost (display only; the score never reads it).
         ...(puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS || puzzle.skylineRev === 14 || puzzle.skylineRev === SKYLINE_REV_OVERCHARGE ? { livesLost: run.livesLost } : {}),
+        // skylineRev 15 (the pairs): lives lost and the narrow floors landed flush.
+        ...(puzzle.skylineRev === SKYLINE_REV_PAIRS ? { livesLost: run.livesLost, flush: run.flush } : {}),
         survived: run.survived,
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -1615,16 +1619,17 @@ function gradeUnderRev(
         const run = replayMoonRun(puzzle.seed, answer, puzzle.ricoRev, puzzleLevel(puzzle));
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
-        isCorrect = run.metres >= moonFullM(run.state);
+        // (ricoRev 9, the race: right at the summit, and its verified finish time places it.)
+        const moonRace = isMoonRace(puzzle.ricoRev);
+        isCorrect = moonRace ? (run.finishTick ?? null) !== null : run.metres >= moonFullM(run.state);
         correctCount = run.metres;
         score = run.score;
+        if (moonRace) storedMs = raceStoredMs(timeLimitMs, run.finishTick ?? null);
         extraDetail = {
           ricoRev: puzzle.ricoRev,
           metres: run.metres,
           rides: run.rides,
-          flow: run.flow,
-          bestFlow: run.bestFlow,
-          scrolls: run.scrolls,
+          ...(moonRace ? { finishTick: run.finishTick ?? 0, summitM: moonFullM(run.state) } : { flow: run.flow, bestFlow: run.bestFlow, scrolls: run.scrolls }),
           hits: run.hits,
           leaps: run.leaps,
           djs: run.djs,
@@ -1637,7 +1642,7 @@ function gradeUnderRev(
           claimedScore: decodeMoonRun(answer).claimedScore,
           ...(run.reason ? { reason: run.reason } : {}),
           // A level's own lantern count and full height (display only; absent at Normal, so Normal's extra is unchanged).
-          ...(run.state.lvl ? { rideTotal: moonSkyCount(run.state), fullM: moonFullM(run.state) } : {}),
+          ...(run.state.lvl && !moonRace ? { rideTotal: moonSkyCount(run.state), fullM: moonFullM(run.state) } : {}),
         };
         break;
       }
@@ -2102,7 +2107,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Vertigo (vertigoRev 1, Dec 2026): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
+    // Vertigo (Dec 2026; vertigoRev 2, a race, 22 Dec 2026): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
     case "vertigo": {
       const replayStart = performance.now();
       const run = replayVertigoRun(puzzle.seed, answer, puzzle.vertigoRev, puzzle.level);
@@ -2111,10 +2116,11 @@ function gradeUnderRev(
       isCorrect = run.finished;
       correctCount = run.gems;
       score = run.score;
+      const vertigoRace = (puzzle.vertigoRev ?? 1) >= 2;
+      if (vertigoRace) storedMs = raceStoredMs(timeLimitMs, run.finishTick);
       extraDetail = {
         vertigoRev: puzzle.vertigoRev ?? 1,
-        gems: run.gems,
-        gemsTotal: run.gemsTotal,
+        ...(vertigoRace ? { falls: run.falls, finishTick: run.finishTick ?? 0 } : { gems: run.gems, gemsTotal: run.gemsTotal }),
         coursePct: run.coursePct,
         hops: run.hops,
         boosts: run.boosts,
@@ -2609,7 +2615,7 @@ function gradeUnderRev(
     // Night Shift (Dec 2026, shiftRev 1): the floors are built from the stored seed and the run replayed; only that scores.
     case "nightshift": {
       const replayStart = performance.now();
-      const run = replayNightshiftRun(puzzle.seed, answer, puzzle.level);
+      const run = replayNightshiftRun(puzzle.seed, answer, puzzle.level, undefined, puzzle.shiftRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       const graded = gradeNightshiftAnswer(puzzle, answer, run);
@@ -3112,6 +3118,44 @@ function gradeUnderRev(
       break;
     }
     case "bastion": {
+      if (isBastionValley(puzzle.bastionRev)) {
+        // bastionRev 8 (22 Dec 2026, River Valley): armour destroyed and the base's health, from the server's replay alone.
+        const replayStart = performance.now();
+        const run = replayBastionValleyRun(puzzle.seed, answer, puzzleLevel(puzzle));
+        const decoded = decodeBastionValleyRun(answer);
+        revealRun = run as unknown as typeof revealRun;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run as unknown as Parameters<typeof buildArcadeDiag>[1], answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500) console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        isCorrect = run.score > 0;
+        correctCount = run.kills;
+        score = run.score;
+        extraDetail = {
+          bastionRev: puzzle.bastionRev,
+          std: true,
+          ...Object.fromEntries(run.parts.map((part) => [`part_${part.key}`, part.points])),
+          destroyedHp: run.destroyedHp,
+          armour: run.armour,
+          kills: run.kills,
+          tanks: run.tanks,
+          cut: run.cut,
+          silenced: run.silenced,
+          fast: run.fast,
+          shots: run.shots,
+          hits: run.hits,
+          health: run.health,
+          wave: run.wave,
+          fell: run.fell,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decoded.events.length,
+          claimedScore: decoded.claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       if (isBastionTank(puzzle.bastionRev)) {
         // bastionRev 2 (1 Nov 2026): the tank-defence shooter on the arcade scoring standard; the server's replay alone
         // scores, and the stored extra carries each part's points (numbers only) for the reveal.
@@ -3214,6 +3258,8 @@ function gradeUnderRev(
         ...(run.starsTotal > 0 ? { stars: run.stars, starsTotal: run.starsTotal } : {}),
         // flipRev 8 (the expansion): the features' counts and the skill points paid.
         ...(run.sweetsTotal > 0 ? { trailStars: run.trailStars, trailTotal: run.trailTotal, combos: run.combos, saves: run.saves, sweets: run.sweets, sweetsTotal: run.sweetsTotal, skill: run.skill } : {}),
+        // flipRev 16 (the cave of gates): the clean gates, the gold landings and the longest run of clean gates.
+        ...(run.cave ? { clean: run.clean, golds: run.golds, streak: run.streak } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,
@@ -3331,7 +3377,9 @@ function gradeUnderRev(
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
         console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
-      isCorrect = run.state.ended === 1;
+      // orbitRev 20 (the race to the sun): finished is the sun, ranked by the tick it was reached on.
+      isCorrect = run.race ? run.race.finishTick !== null : run.state.ended === 1;
+      if (run.race) storedMs = raceStoredMs(timeLimitMs, run.race.finishTick);
       correctCount = run.passed;
       score = run.score;
       extraDetail = {
@@ -3354,6 +3402,7 @@ function gradeUnderRev(
         ...(run.reason ? { reason: run.reason } : {}),
         // orbitRev 12 (the expansion to 200): the features the run took, as flat numbers.
         ...(run.xp ? { dust: run.xp.dust, dustTotal: run.xp.dustTotal, slings: run.xp.slings, slingsTotal: run.xp.slingsTotal, threads: run.xp.threads, threadsTotal: run.xp.threadsTotal, perfect: run.xp.perfect } : {}),
+        ...(run.race ? { finishTick: run.race.finishTick ?? 0, crashes: run.race.crashes, misses: run.race.misses, passedBy: run.race.passedBy } : {}),
         // orbitRev 17 (the lost flight): how many flights ended as lost (display only; the score never reads it).
         ...((run.state as { lost?: number }).lost ? { lostFlights: (run.state as { lostFlights?: number }).lostFlights ?? 0 } : {}),
       };
@@ -3410,13 +3459,17 @@ function gradeUnderRev(
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
         console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
-      isCorrect = run.state.ended === 1;
+      // swingRev 21 (the race through the jungle): finished is over the line, ranked by the tick it was crossed on.
+      isCorrect = run.race ? run.race.finishTick !== null : run.state.ended === 1;
+      if (run.race) storedMs = raceStoredMs(timeLimitMs, run.race.finishTick);
       correctCount = run.metres;
       score = run.score;
       extraDetail = {
         metres: run.metres,
         survived: run.survived,
         survivedSeconds: run.survivedSeconds,
+        // (streakBlocks: whole runs of eight clean grabs in the best streak, as swingRev 17's results count them.)
+        ...(run.race ? { swingRev: puzzle.swingRev, ...run.race, finishTick: run.race.finishTick ?? 0, restarts: run.state.restarts ?? 0, streakBlocks: Math.trunc(run.race.bestStreak / 8) } : {}),
         // swingRev 4: stars taken (of starTotal) and what ended the run (1 dragon, 2 stalactite, 3 lava jet).
         ...(puzzle.swingRev === SWING_REV || puzzle.swingRev === SWING_REV_BAND || puzzle.swingRev === SWING_REV_TUNED || puzzle.swingRev === SWING_REV_TUNEC || puzzle.swingRev === SWING_REV_SPREAD || puzzle.swingRev === SWING_REV_TALL || puzzle.swingRev === SWING_REV_TARGET || puzzle.swingRev === SWING_REV_STRICT || puzzle.swingRev === SWING_REV_EXPAND ? { swingRev: puzzle.swingRev, stars: run.stars ?? 0, starTotal: run.starTotal ?? 0, cause: run.cause ?? 0 } : {}),
         // swingRev 13 (the 200 expansion): the features and their payout (raw skill points and what they paid).
@@ -3424,7 +3477,7 @@ function gradeUnderRev(
         // swingRev 14 (the assault course): sections, restarts, pars and the pickups banked, with the parts that add up to the score.
         // swingRev 15 (the swinging course): the same counts, the course's share reached and the three parts (core, pars, pickups).
         // swingRev 17 (the sliding hooks and the streak): the same counts with its four parts (core, pars, gates, streak).
-        ...(run.state.slide ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gates, gateTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gates, gateTotal, sliders: (run.state.sliders ?? []).length, streakBlocks: run.state.streakPaid ?? 0, permille: parts.permille, basePts: parts.core, parPts: parts.par, gatePts: parts.gates, streakPts: parts.streak, bonusPts: parts.par + parts.gates + parts.streak }))(swingAssaultCounts(run.state), swingSlideParts(run.state)) : run.state.rework ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, starsBanked, starTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, stars: starsBanked, starTotal, permille: parts.permille, basePts: parts.core, parPts: parts.par, pickupPts: parts.pickups, bonusPts: parts.par + parts.pickups }))(swingAssaultCounts(run.state), swingReworkParts(run.state)) : run.state.assault ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, starsBanked, starTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, stars: starsBanked, starTotal, basePts: parts.points, bonusPts: parts.bonus }))(swingAssaultCounts(run.state), swingBandPartsV14(run.state)) : {}),
+        ...(run.state.slide && !run.race ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gates, gateTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gates, gateTotal, sliders: (run.state.sliders ?? []).length, streakBlocks: run.state.streakPaid ?? 0, permille: parts.permille, basePts: parts.core, parPts: parts.par, gatePts: parts.gates, streakPts: parts.streak, bonusPts: parts.par + parts.gates + parts.streak }))(swingAssaultCounts(run.state), swingSlideParts(run.state)) : run.state.rework ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, starsBanked, starTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, stars: starsBanked, starTotal, permille: parts.permille, basePts: parts.core, parPts: parts.par, pickupPts: parts.pickups, bonusPts: parts.par + parts.pickups }))(swingAssaultCounts(run.state), swingReworkParts(run.state)) : run.state.assault ? (({ sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, starsBanked, starTotal }, parts) => ({ swingRev: puzzle.swingRev, sections, sectionTotal, restarts, caught, parsBeaten, gems, gemTotal, gates, gateTotal, stars: starsBanked, starTotal, basePts: parts.points, bonusPts: parts.bonus }))(swingAssaultCounts(run.state), swingBandPartsV14(run.state)) : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

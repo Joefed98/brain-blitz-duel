@@ -109,6 +109,8 @@ export const DEAL_PINS = {
   preRetro: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 12, before the Action overhaul's grace (15 Nov 2026). */
   flipPreGrace: { texts: false },
+  /** arcade.server.ts: Moon Climb ricoRev 8 and before, before the race to the summit (ricoRev 9, 22 Dec 2026). */
+  ricoPreRace: { texts: false },
   /** arcade.server.ts: Moon Climb ricoRev 3, before the bigger ninja (the Action overhaul's stage 2, 15 Nov 2026). */
   ricoPreBig: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 15, before the bigger planets (the Action overhaul's stage 3, 15 Nov 2026). */
@@ -192,6 +194,16 @@ export const DEAL_PINS = {
   bullseyePreComeback: { texts: false },
   /** arcade.server.ts: Swerve unstamped (the five-lane runner), before the comeback's swerveRev 2 (the rock field, 18 Dec 2026). */
   swervePreComeback: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 3 (the busy field), before the Lance's own input and the final storm (swerveRev 4, 22 Dec 2026). */
+  swervePreLance: { texts: false },
+  /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
+  vertigoPreRace: { texts: false },
+  /** arcade.server.ts: High Rise on skylineRev 14, before the planned pairs (skylineRev 15, 22 Dec 2026). */
+  skylinePrePairs: { texts: false },
+  /** arcade.server.ts: Iron Wall on bastionRev 7, before River Valley (bastionRev 8, 22 Dec 2026). */
+  bastionPreValley: { texts: false },
+  /** arcade.server.ts: Night Shift on shiftRev 1, before the bank heist (22 Dec 2026). */
+  shiftPreHeist: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */
   snakePreOvercharge: { texts: false },
   /** arcade.server.ts: Blockzone blockfallRev 2 (Normal) and 3 (levels), before blockfallRev 4's Overcharge (stage 12 O1). */
@@ -346,6 +358,12 @@ export const DEAL_PINS = {
   ricoPreGestures: { texts: false },
   skylinePreGold: { texts: false },
   flipPreCorridor: { texts: false },
+  /** arcade.server.ts: Roofbound flipRev 15 and before, before the cave of forty gates (flipRev 16, 22 Dec 2026). */
+  flipPreCave: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
+  orbitPreRace: { texts: false },
+  /** arcade.server.ts: Grappler swingRev 20 and before, before the race through the jungle (swingRev 21, 22 Dec 2026). */
+  swingPreRace: { texts: false },
   hoverPreZoom: { texts: false },
   breakerPreSmooth: { texts: false },
   blockfallPreChain: { texts: false },

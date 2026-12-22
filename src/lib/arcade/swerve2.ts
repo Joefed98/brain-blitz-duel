@@ -35,8 +35,18 @@ export const SWERVE_REV_COMEBACK = 2;
  * iron, as the gallery's field is mostly teal), so two seconds of field hold twenty to thirty rocks instead of five. Every rule, wave and part is rev 2's; rev 2 rounds replay as dealt.
  */
 export const SWERVE_REV_FIELD = 3;
+/**
+ * swerveRev 4 (22 Dec 2026, docs/gameplay/games/swerve.md): the Lance has its own input and Fire never spends the charge;
+ * orange rocks explode and set off what is near them; an iron rock crosses in front of each Lance column from Normal up;
+ * from 45 s to the buzzer the field is the final storm. The four parts keep their weights, on new targets (SV4). Rev 3's
+ * rock sizes, levels and near-miss bands. Rev 2 and 3 rounds keep their field, rules and targets.
+ */
+export const SWERVE_REV_LANCE = 4;
 /** The newest stamp, the one rooms and practice deal. */
-export const SWERVE_REV_LATEST = SWERVE_REV_FIELD;
+export const SWERVE_REV_LATEST = SWERVE_REV_LANCE;
+
+/** The stamp a round plays on: 2, 3 or 4. */
+export const svRevOf = (rev: number): number => (rev >= SWERVE_REV_LANCE ? SWERVE_REV_LANCE : rev >= SWERVE_REV_FIELD ? SWERVE_REV_FIELD : SWERVE_REV_COMEBACK);
 
 /** A stamp's field: rock radii (u) and decoys a wave by level. */
 export interface SvField {
@@ -148,6 +158,8 @@ export const SV_COLUMN_AT: readonly number[] = [0, 120, 240, 360];
 export const SV_W_NEAR = 0;
 export const SV_W_BIG = 1;
 export const SV_W_LANCE = 2;
+/** swerveRev 4: an orange rock with teal rocks round it. */
+export const SV_W_BLAST = 3;
 /** The block of ten waves: five near misses fill the charge just before the column. */
 export const SV_BLOCK: readonly number[] = [SV_W_NEAR, SV_W_BIG, SV_W_NEAR, SV_W_BIG, SV_W_NEAR, SV_W_BIG, SV_W_NEAR, SV_W_BIG, SV_W_NEAR, SV_W_LANCE];
 
@@ -155,6 +167,8 @@ export const SV_BLOCK: readonly number[] = [SV_W_NEAR, SV_W_BIG, SV_W_NEAR, SV_W
 export const SV_BIG = 0;
 export const SV_SMALL = 1;
 export const SV_IRON = 2;
+/** An orange rock (swerveRev 4): shot, it explodes (SV4.blastReach). */
+export const SV_BLAST = 3;
 /** Rock roles (drawing and tags only). */
 export const SV_ROLE_DECOY = 0;
 export const SV_ROLE_NEAR = 1;
@@ -164,9 +178,61 @@ export const SV_ROLE_WALL = 4;
 export const SV_ROLE_CLUSTER = 5;
 export const SV_ROLE_DRIFT = 6;
 export const SV_ROLE_SPLIT = 7;
+/** swerveRev 4: the orange rock and the teal rocks round it, the iron that crosses a Lance column's line, a storm mover. */
+export const SV_ROLE_BLAST = 8;
+export const SV_ROLE_RING = 9;
+export const SV_ROLE_GATE = 10;
+export const SV_ROLE_MOVER = 11;
 
 export const SV_INPUT_STEER = 1;
 export const SV_INPUT_RANGES: readonly InputRange[] = [inputRange(SV_INPUT_STEER, [-SV_BOX_X, SV_BOX_X], [-SV_BOX_Y, SV_BOX_Y], [0, 1])];
+
+/** swerveRev 4's Lance: one press, fires only with the charge full (a press before that does nothing). */
+export const SV_INPUT_LANCE = 2;
+export const SV_INPUT_RANGES_V4: readonly InputRange[] = [...SV_INPUT_RANGES, inputRange(SV_INPUT_LANCE)];
+
+/**
+ * swerveRev 4's trial values (docs/gameplay/games/swerve.md: "Trial"), in one place for Joe's tuning. Changing one is a new
+ * stamp: it changes the field, the rules or the targets.
+ */
+export const SV4 = {
+  /** The final storm's first tick (45 s); it runs to the buzzer. */
+  stormFrom: 45 * TICKS_PER_SECOND,
+  /** The slot of the block of ten that is an orange rock before the storm (a big teal rock's in rev 3). */
+  blastSlot: 5,
+  /** The orange rock's radius; how far its blast reaches a rock's edge, across (u) and along the track (u). */
+  blastRockR: 14,
+  blastReach: 46,
+  blastAlong: 132,
+  /** The teal rocks standing round it (four, this far across), and the pairs that drift into its reach (u a tick). */
+  ring: 30,
+  ringDrifters: { easy: 0, normal: 2, hard: 2, expert: 2 },
+  ringDriftV: 1,
+  /** The iron in front of a Lance column: off the line this many ticks before the ship reaches it, crossing this fast. */
+  gateClear: 30,
+  gateV: 1,
+  /** The storm's columns: rocks and spacing (u). */
+  column: 6,
+  columnStep: 60,
+  /** The storm's extra decoys a wave, how many of four drift, and the fastest drift (1/256 u a tick). */
+  stormDecoys: { easy: 3, normal: 6, hard: 8, expert: 10 },
+  stormMovers: { easy: 1, normal: 2, hard: 2, expert: 3 },
+  stormV: { easy: 192, normal: 320, hard: 384, expert: 512 },
+  /** The targets that pay each part in full. */
+  shardsFull: 150,
+  nearFull: 30,
+  lanceFull: 24,
+} as const;
+
+/** The storm's waves, in order from its first: near-miss rocks (how many), an orange rock, a Lance column. */
+export const SV4_STORM: readonly { kind: number; near: number }[] = [
+  { kind: 0, near: 2 }, { kind: 3, near: 0 }, { kind: 0, near: 3 }, { kind: 2, near: 0 },
+  { kind: 0, near: 2 }, { kind: 3, near: 0 }, { kind: 0, near: 3 }, { kind: 2, near: 0 },
+  { kind: 0, near: 2 }, { kind: 3, near: 0 }, { kind: 0, near: 3 }, { kind: 2, near: 0 }, { kind: 3, near: 0 },
+];
+
+/** The first wave of the final storm. */
+export const SV4_STORM_WAVE = Math.ceil((SV4.stormFrom * SV_V - SV_Z0) / SV_WAVE);
 
 /* ============================== The field =============================== */
 
@@ -203,6 +269,8 @@ export interface SvWave {
   /** Hard's canyon, Expert's storm on this wave (tags and drawing). */
   canyon: number;
   storm: number;
+  /** swerveRev 4: 1 for the final storm's waves. */
+  last?: number;
 }
 
 export interface SvSetup {
@@ -229,6 +297,7 @@ const DIRS: readonly [number, number][] = [[256, 0], [181, 181], [0, 256], [-181
 export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_COMEBACK): SvSetup {
   const L = SV_LEVELS[level];
   const F = svField(rev);
+  const v4 = rev >= SWERVE_REV_LANCE;
   const s = seed >>> 0;
   const waves: SvWave[] = [];
   let wx = draw(s, 0, 1, 2 * SV_LINE_X + 1) - SV_LINE_X;
@@ -238,10 +307,11 @@ export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_C
       wx = clampInt(wx + draw(s, i, 1, 2 * SV_LINE_STEP + 1) - SV_LINE_STEP, -SV_LINE_X, SV_LINE_X);
       wy = clampInt(wy + draw(s, i, 2, 2 * SV_LINE_STEP + 1) - SV_LINE_STEP, -SV_LINE_Y, SV_LINE_Y);
     }
-    const kind = SV_BLOCK[i % SV_BLOCK.length]!;
+    const last = v4 && i >= SV4_STORM_WAVE;
+    const kind = last ? SV4_STORM[(i - SV4_STORM_WAVE) % SV4_STORM.length]!.kind : v4 && i % SV_BLOCK.length === SV4.blastSlot ? SV_W_BLAST : SV_BLOCK[i % SV_BLOCK.length]!;
     const canyon = L.canyons && i % 10 >= 3 && i % 10 <= 5 ? 1 : 0;
     const storm = L.storm && i % 20 >= 11 && i % 20 <= 15 ? 1 : 0;
-    waves.push({ z: SV_Z0 + i * SV_WAVE, kind, x: wx * P, y: wy * P, canyon, storm });
+    waves.push({ z: SV_Z0 + i * SV_WAVE, kind, x: wx * P, y: wy * P, canyon, storm, ...(last ? { last: 1 } : {}) });
   }
   const rocks: SvRock[] = [];
   const add = (r: Omit<SvRock, "id" | "vx" | "vy" | "t0" | "orbit" | "ph" | "w"> & Partial<SvRock>) =>
@@ -254,10 +324,41 @@ export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_C
       const [dx, dy] = DIRS[draw(s, i, 10, 8)]!;
       const d = touch(r) * 2 + L.band; // twice the distance to the middle of the band
       add({ z: w.z + SV_NEAR_AT, kind: L.ironNear ? SV_IRON : SV_SMALL, r, x: w.x + Math.floor((dx * d * P) / 512), y: w.y + Math.floor((dy * d * P) / 512), role: SV_ROLE_NEAR, wave: i });
+      // The storm's near-miss rocks come two and three to a wave: the second opposite the first, the third a quarter round.
+      if (w.last) {
+        const more = SV4_STORM[(i - SV4_STORM_WAVE) % SV4_STORM.length]!.near;
+        for (let k = 1; k < more; k++) {
+          const [ex, ey] = k === 1 ? [-dx, -dy] : [-dy, dx];
+          add({ z: w.z + SV_NEAR_AT + k * 120, kind: L.ironNear ? SV_IRON : SV_SMALL, r, x: w.x + Math.floor((ex * d * P) / 512), y: w.y + Math.floor((ey * d * P) / 512), role: SV_ROLE_NEAR, wave: i });
+        }
+      }
     } else if (w.kind === SV_W_BIG) {
       add({ z: w.z + SV_BIG_AT, kind: SV_BIG, r: F.big, x: w.x, y: w.y, role: SV_ROLE_TARGET, wave: i });
+    } else if (w.kind === SV_W_BLAST) {
+      // The orange rock on the line and four teal rocks round it; from Normal up two more drift in from either side, inside
+      // the blast's reach only for the last half second or so before the ship arrives (shot early, they are missed).
+      const z = w.z + SV_BIG_AT;
+      add({ z, kind: SV_BLAST, r: SV4.blastRockR, x: w.x, y: w.y, role: SV_ROLE_BLAST, wave: i });
+      const turn = draw(s, i, 50, 2);
+      for (let k = 0; k < 4; k++) {
+        const [dx, dy] = DIRS[k * 2 + turn]!;
+        add({ z: z + (k - 2) * 24, kind: SV_SMALL, r: F.small, x: w.x + dx * SV4.ring, y: w.y + dy * SV4.ring, role: SV_ROLE_RING, wave: i });
+      }
+      for (let k = 0; k < SV4.ringDrifters[level]; k++) {
+        const side = k % 2 ? 1 : -1;
+        add({ z: z + 72, kind: SV_SMALL, r: F.small, x: w.x + side * SV4.ring * P, y: w.y, vx: -side * SV4.ringDriftV * P, vy: 0, role: SV_ROLE_RING, wave: i });
+      }
+    } else if (w.last) {
+      for (let k = 0; k < SV4.column; k++) add({ z: w.z + k * SV4.columnStep, kind: SV_SMALL, r: F.small, x: w.x, y: w.y, role: SV_ROLE_COLUMN, wave: i });
     } else {
       for (const at of SV_COLUMN_AT) add({ z: w.z + at, kind: SV_SMALL, r: F.small, x: w.x, y: w.y, role: SV_ROLE_COLUMN, wave: i });
+    }
+    // swerveRev 4: from Normal up an iron rock crosses in front of the column, off the Lance's line SV4.gateClear ticks before
+    // the ship reaches it (and clear of the ship when it passes): fire too soon and the iron takes the beam.
+    if (v4 && L.ironNear && w.kind === SV_W_LANCE) {
+      const [dx, dy] = DIRS[draw(s, i, 51, 8)]!;
+      const off = (F.iron + SV_LANCE_R) * 256 + SV4.gateClear * SV4.gateV * 256;
+      add({ z: w.z - 24, kind: SV_IRON, r: F.iron, x: w.x + Math.floor((dx * off) / 256), y: w.y + Math.floor((dy * off) / 256), vx: dx * SV4.gateV, vy: dy * SV4.gateV, role: SV_ROLE_GATE, wave: i });
     }
     // Hard's spinning cluster round the line (iron in the ring), on big-rock waves.
     if (L.clusters && w.kind === SV_W_BIG && i % 4 === 1) {
@@ -275,8 +376,9 @@ export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_C
       const off = touch(F.small) + L.band + 36;
       add({ z, kind: SV_SMALL, r: F.small, x: w.x + side * off * P, y: w.y, vx: side * P, vy: 0, role: SV_ROLE_DRIFT, wave: i });
     }
-    // Decoys, clear of the line's band.
-    for (let k = 0; k < F.decoys[level]; k++) {
+    // Decoys, clear of the line's band (the storm's are more, and some of them drift; each is clear as the ship passes it).
+    const decoys = F.decoys[level] + (w.last ? SV4.stormDecoys[level] : 0);
+    for (let k = 0; k < decoys; k++) {
       for (let tryN = 0; tryN < 8; tryN++) {
         const n = i * 64 + k * 8 + tryN;
         const iron = draw(s, n, 40, 4) < Math.min(L.ironDecoys, F.ironOf4);
@@ -287,7 +389,9 @@ export function svSetup(seed: number, level: SvLevel, rev: number = SWERVE_REV_C
         const dx = x - w.x;
         const dy = y - w.y;
         if (dx * dx + dy * dy < clear * clear) continue;
-        add({ z: w.z - 96 + 12 * draw(s, n, 45, 47), kind: iron ? SV_IRON : r === F.big ? SV_BIG : SV_SMALL, r, x, y, role: SV_ROLE_DECOY, wave: i });
+        const mover = w.last && draw(s, n, 46, 4) < SV4.stormMovers[level];
+        const v = (salt: number) => draw(s, n, salt, 2 * SV4.stormV[level] + 1) - SV4.stormV[level];
+        add({ z: w.z - 96 + 12 * draw(s, n, 45, 47), kind: iron ? SV_IRON : r === F.big ? SV_BIG : SV_SMALL, r, x, y, ...(mover ? { vx: v(47), vy: v(48) } : {}), role: mover ? SV_ROLE_MOVER : SV_ROLE_DECOY, wave: i });
         break;
       }
     }
@@ -367,6 +471,10 @@ export interface SvState {
   lastHit: SvMark | null;
   lastLance: SvLanceMark | null;
   lastLock: SvMark | null;
+  /** swerveRev 4: orange rocks set off, rocks their blasts broke, and the last blast. */
+  blasts?: number;
+  blastBreaks?: number;
+  lastBlast?: SvMark | null;
   /** 1 out of the field with a shield left (a win), 2 the shields gone. */
   ended: number;
   endedTick: number;
@@ -384,7 +492,7 @@ export function svInit(seed: number, level: SvLevel = "normal", rev: number = SW
     tick: 0,
     rng: seed >>> 0,
     sv: SV_MARK,
-    rev: rev >= SWERVE_REV_FIELD ? SWERVE_REV_FIELD : SWERVE_REV_COMEBACK,
+    rev: svRevOf(rev),
     level: SV_LEVEL_NAMES.indexOf(level),
     acted: 0,
     setup,
@@ -413,6 +521,7 @@ export function svInit(seed: number, level: SvLevel = "normal", rev: number = SW
     lastLock: null,
     ended: 0,
     endedTick: 0,
+    ...(rev >= SWERVE_REV_LANCE ? { blasts: 0, blastBreaks: 0, lastBlast: null } : {}),
   };
 }
 
@@ -479,9 +588,66 @@ function liveBetween(s: SvState, from: number, to: number): { rock: SvRock; extr
   return out;
 }
 
+/**
+ * swerveRev 4: an orange rock goes off. Every teal rock ahead of the ship within reach shatters whole (a big one does not
+ * split) and spills its shards; another orange rock in reach goes off too, on the same tick; iron and the ship are
+ * untouched. Nothing a blast breaks counts as a Lance break, and the orange rock itself spills no shards.
+ */
+function detonate(s: Mut, first: { rock: SvRock; extra: boolean }): void {
+  const queue = [first];
+  markGone(s, first.rock, first.extra);
+  const ship = svShipZ(s.tick);
+  for (let q = 0; q < queue.length; q++) {
+    const { rock } = queue[q]!;
+    const c = svRockAt(rock, s.tick);
+    s.blasts = (s.blasts ?? 0) + 1;
+    s.lastBlast = { tick: s.tick, x: c.x, y: c.y, z: rock.z, r: rock.r };
+    for (const near of liveBetween(s, Math.max(ship, rock.z - SV4.blastAlong - 1), rock.z + SV4.blastAlong)) {
+      if (near.rock.kind === SV_IRON) continue;
+      const at = svRockAt(near.rock, s.tick);
+      const reach = (SV4.blastReach + near.rock.r) * P;
+      if (d2(at.x, at.y, c.x, c.y) > reach * reach) continue;
+      if (near.rock.kind === SV_BLAST) {
+        markGone(s, near.rock, near.extra);
+        queue.push(near);
+      } else {
+        breakRock(s, near.rock, near.extra, true);
+        s.blastBreaks = (s.blastBreaks ?? 0) + 1;
+      }
+    }
+  }
+}
+
+/** swerveRev 4's Lance: every teal rock on the ship's line until iron; the orange rocks on it go off after (their breaks are not the beam's). */
+function lance4(s: Mut): void {
+  const z = svShipZ(s.tick);
+  let breaks = 0;
+  let z1 = z + SV_LANCE_RANGE;
+  const blasts: { rock: SvRock; extra: boolean }[] = [];
+  for (const hit of liveBetween(s, z, z + SV_LANCE_RANGE)) {
+    const at = svRockAt(hit.rock, s.tick);
+    const reach = (hit.rock.r + SV_LANCE_R) * P;
+    if (d2(at.x, at.y, s.x, s.y) >= reach * reach) continue;
+    if (hit.rock.kind === SV_IRON) {
+      z1 = hit.rock.z;
+      break;
+    }
+    if (hit.rock.kind === SV_BLAST) blasts.push(hit);
+    else {
+      breakRock(s, hit.rock, hit.extra, true);
+      breaks += 1;
+    }
+  }
+  for (const b of blasts) if (!s.gone[b.rock.id]) detonate(s, b);
+  s.lanceBreaks += breaks;
+  s.lances += 1;
+  s.charge = 0;
+  s.lastLance = { tick: s.tick, x: s.x, y: s.y, z0: z, z1, breaks };
+}
+
 function shoot(s: Mut): void {
   const z = svShipZ(s.tick);
-  if (s.charge >= SV_CHARGE) {
+  if (s.charge >= SV_CHARGE && s.rev < SWERVE_REV_LANCE) {
     // The Lance: every teal rock on the ship's line, nearest first, until iron.
     let breaks = 0;
     let z1 = z + SV_LANCE_RANGE;
@@ -533,7 +699,8 @@ function moveBolts(s: Mut): void {
       const at = svRockAt(rock, s.tick);
       const reach = (rock.r + SV_BOLT_R) * P;
       if (d2(at.x, at.y, b.x, b.y) >= reach * reach) continue;
-      if (rock.kind !== SV_IRON) breakRock(s, rock, extra, false);
+      if (rock.kind === SV_BLAST) detonate(s, { rock, extra });
+      else if (rock.kind !== SV_IRON) breakRock(s, rock, extra, false);
       done = true;
       break;
     }
@@ -572,6 +739,10 @@ export function svStep(state: SvState, input: ArcadeInputEvent | null): SvState 
   const step = SV_STEER * P;
   s.x += clampInt(s.tx * P - s.x, -step, step);
   s.y += clampInt(s.ty * P - s.y, -step, step);
+  if (input && input.k === SV_INPUT_LANCE && s.rev >= SWERVE_REV_LANCE) {
+    s.acted = 1;
+    if (s.charge >= SV_CHARGE) lance4(s);
+  }
   if (s.cool > 0) s.cool -= 1;
   if (s.fire && s.cool === 0) {
     shoot(s);
@@ -615,8 +786,8 @@ export const SV_SHIELD_MAX = 30;
 
 export const SV_STD_SPEC: StdSpec = {
   field: "swerveRev",
-  // The dealt stamp (rev 3 since 19 Dec 2026, rev 2's parts); the standard's `from` keeps rev 2 rounds on it.
-  rev: SWERVE_REV_LATEST,
+  // Rev 2 and 3's parts (rev 4's are SV_STD_SPEC_V4).
+  rev: SWERVE_REV_FIELD,
   parts: [
     { key: "core", label: "Shards", max: SV_SHARDS_MAX, of: SV_SHARDS_FULL, item: "shard", how: `fly through the shards broken rocks spill, all of it at ${SV_SHARDS_FULL}` },
     { key: "near", label: "Near misses", max: SV_NEAR_MAX, of: SV_NEAR_MAX / SV_NEAR_EACH, item: "near miss", how: `${SV_NEAR_EACH} for each rock passed close without touching` },
@@ -625,13 +796,36 @@ export const SV_STD_SPEC: StdSpec = {
   ],
 };
 
-export const SV_BAND_CURVE = bandCurve([0, SV_SHARDS_FULL], [0, SV_SHARDS_MAX]);
+/** swerveRev 4's parts: the same four at the same weights, on SV4's targets. */
+export const SV_STD_SPEC_V4: StdSpec = {
+  field: "swerveRev",
+  rev: SWERVE_REV_LANCE,
+  parts: [
+    { key: "core", label: "Shards", max: SV_SHARDS_MAX, of: SV4.shardsFull, item: "shard", how: `fly through the shards broken rocks spill, all of it at ${SV4.shardsFull}` },
+    { key: "near", label: "Near misses", max: SV_NEAR_MAX, of: SV4.nearFull, item: "near miss", how: `rocks passed close without touching, all of it at ${SV4.nearFull}` },
+    { key: "lance", label: "Lance breaks", max: SV_LANCE_MAX, of: SV4.lanceFull, item: "rock", how: `teal rocks a Lance breaks, all of it at ${SV4.lanceFull}` },
+    { key: "untouched", label: "Untouched", max: SV_SHIELD_MAX, of: SV_SHIELDS, item: "shield", how: `${SV_SHIELD_EACH} for each shield still up when you fly out of the field` },
+  ],
+};
+
+/** A round's spec: rev 4's, or the comeback's for rev 2 and 3. */
+export const svStdSpec = (rev: number): StdSpec => (rev >= SWERVE_REV_LANCE ? SV_STD_SPEC_V4 : SV_STD_SPEC);
+
+export const SV_BAND_CURVE = bandCurve([0, SV4.shardsFull], [0, SV_SHARDS_MAX]);
 
 /** Shields counted for Untouched: only once out of the field (a run in progress has not kept them yet). */
 export const svShieldsKept = (s: Pick<SvState, "ended" | "shields">): number => (s.ended === 1 ? s.shields : 0);
 
 export function svStdParts(state: SvState): StdPart[] {
   const kept = svShieldsKept(state);
+  if (state.rev >= SWERVE_REV_LANCE) {
+    return [
+      stdPart(SV_STD_SPEC_V4, "core", stdLine(SV_SHARDS_MAX, state.shards, SV4.shardsFull), `${state.shards} shard${state.shards === 1 ? "" : "s"}`),
+      stdPart(SV_STD_SPEC_V4, "near", stdLine(SV_NEAR_MAX, state.near, SV4.nearFull), `${state.near} near miss${state.near === 1 ? "" : "es"}`),
+      stdPart(SV_STD_SPEC_V4, "lance", stdLine(SV_LANCE_MAX, state.lanceBreaks, SV4.lanceFull), `${state.lanceBreaks} Lance break${state.lanceBreaks === 1 ? "" : "s"}`),
+      stdPart(SV_STD_SPEC_V4, "untouched", stdEach(kept, SV_SHIELD_EACH, SV_SHIELD_MAX), `${kept} shield${kept === 1 ? "" : "s"} kept`),
+    ];
+  }
   return [
     stdPart(SV_STD_SPEC, "core", stdLine(SV_SHARDS_MAX, state.shards, SV_SHARDS_FULL), `${state.shards} shard${state.shards === 1 ? "" : "s"}`),
     stdPart(SV_STD_SPEC, "near", stdEach(state.near, SV_NEAR_EACH, SV_NEAR_MAX), `${state.near} near miss${state.near === 1 ? "" : "es"}`),
@@ -667,9 +861,9 @@ export function svCheckpoint(s: SvState): SvCheckpoint {
 
 const games = new Map<string, ArcadeGame<SvState, ArcadeInputEvent | null>>();
 
-/** Swerve's comeback game at a level (the deal's; rounds without one are Normal) and stamp (2 unless the round says 3). */
+/** Swerve's comeback game at a level (the deal's; rounds without one are Normal) and stamp (2 unless the round says 3 or 4). */
 export function swerveGame2(level: SvLevel = "normal", rev: number = SWERVE_REV_COMEBACK): ArcadeGame<SvState, ArcadeInputEvent | null> {
-  const r = rev >= SWERVE_REV_FIELD ? SWERVE_REV_FIELD : SWERVE_REV_COMEBACK;
+  const r = svRevOf(rev);
   const key = `${level}:${r}`;
   let g = games.get(key);
   if (!g) {
@@ -681,7 +875,7 @@ export function swerveGame2(level: SvLevel = "normal", rev: number = SWERVE_REV_
       isOver: (s) => s.ended !== 0,
       score: (s) => svScore(s),
       draw: () => {},
-      inputRanges: SV_INPUT_RANGES,
+      inputRanges: r >= SWERVE_REV_LANCE ? SV_INPUT_RANGES_V4 : SV_INPUT_RANGES,
     };
     games.set(key, g);
   }

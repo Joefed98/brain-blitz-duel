@@ -38,7 +38,7 @@ const RETIRED_13_NOV: readonly string[] = ["stroop", "tiles", "rings", "lightsou
 const SIM_MODULES: Record<LiveBandGame, string[]> = {
   balltrack: ["ballTrack"],
   wavefront: ["wavefront", "wavefrontFleet"],
-  flip: ["flip"],
+  flip: ["flip", "flipCave"],
   inkbridge: ["inkBridge"],
   matchup: ["matchup"],
   bubble: ["bubble"],
@@ -52,11 +52,11 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   junction: ["junction"],
   breaker: ["breaker"],
   tilt: ["tilt", "tiltPlates"], // Changed 22 Dec 2026 (routine consequence of tiltRev 15): its curve is in tiltPlates.ts
-  orbit: ["orbit", "orbitRev3"],
+  orbit: ["orbit", "orbitRev3", "orbitRace"],
   beat: ["beat", "beatSong"],
   slice: ["slice"],
   burst: ["burst", "burstFusion"],
-  swing: ["swing"],
+  swing: ["swing", "swingRace"],
   bullseye: ["bullseye"],
   pinball: ["pinball", "pinball4", "pinballCalls"],
 };

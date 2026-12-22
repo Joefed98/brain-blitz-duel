@@ -7,6 +7,7 @@
  */
 import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
+import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
 import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, stopCueLoop, stopSlotLoop } from "@/lib/sound";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
@@ -22,6 +23,8 @@ import { SWING_CHASE_REACH, SWING_REV, SWING_ROCK_WARN, SWING_ROCK_WARN_V6, SWIN
 import { WAV_CELL, WAV_COLS, WAV_SHIP_H, wavDropPx, wavForm, wavShipY, wavStreakMult, type WavState } from "@/lib/arcade/wavefront";
 import { CROSS_CYCLE_FROM, CROSS_CYCLE_TWO_FROM, CROSS_KIND_BUS, CROSS_REV2, CROSS_ROADWORKS_FROM, CROSS_ROADWORKS_TWO_FROM, CROSS_X_BUS_FROM, CROSS_X_BUS_TWO_FROM, crossKindCrossed, type CrossState } from "@/lib/arcade/cross";
 import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/lib/arcade/flip";
+import { isCave } from "@/lib/arcade/flipCave";
+import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
@@ -45,7 +48,7 @@ import { RACING_CAR_HALF, RACING_KMH_AT_VMAX, RACING_LAP, RACING_ROAD_X, RACING_
 import { btEventCountdown, btMovesOf, type BtCourse, type BtState } from "@/lib/arcade/ballTrack";
 import { JUNC_BUILD_EVERY, JUNC_BUILDS, type JuncState } from "@/lib/arcade/junction";
 import type { RcState } from "@/lib/arcade/reactor";
-import { skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLINE_RUN_TICKS, SKYLINE_V9_STREAK_MAX, type SkylineState } from "@/lib/arcade/skyline";
+import { skylineEnded, skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLINE_V9_STREAK_MAX, type SkylineState } from "@/lib/arcade/skyline";
 import { INK_BUCKET_H, INK_LIVE_PRE_CAP, inkBirdDx, inkBlockH, inkLiveNow, type InkState } from "@/lib/arcade/inkBridge";
 import { bubbleNearLine } from "@/lib/arcade/strategyFx";
 import { inkFailedOnBlock, inkShowsFinish } from "@/lib/arcade/inkBridge.renderer";
@@ -191,26 +194,30 @@ export function orbitSounds(): GameSounds<OrbitState> {
       else stopSlotLoop("orbit.ambience", "arc_space_ambience");
       if (prev && state.tick > prev.tick) {
         if (state.releaseTick !== prev.releaseTick && state.flying > 0) sfx("orbit.launch", "arc_thruster");
-        if (prev.checkpoint < 0 && state.checkpoint >= 0) sfx("orbit.checkpoint", "arc_pickup");
+        const race = isRaceState(state) ? state.race : null;
+        // orbitRev 20: every sector's checkpoint sounds as it is reached.
+        if (race ? state.checkpoint > prev.checkpoint : prev.checkpoint < 0 && state.checkpoint >= 0) sfx("orbit.checkpoint", "arc_pickup");
         // The Action overhaul (15 Nov 2026): an empty tank has its own sputter (orbitRev 14+), a crash keeps the crash.
         const fuelState = state as OrbitState & { fuel?: number; dry?: number; hold?: number; finished?: number; tank?: number };
         const fuelPrev = prev as typeof fuelState;
         if (state.respawnTick !== prev.respawnTick || (state.ended === 2 && prev.ended !== 2)) {
-          if (fuelState.dry !== undefined && fuelState.dry === state.tick) sfx("orbit.outOfFuel", "arc_lose_life");
+          // orbitRev 20: a missed flight sounds as an empty tank did, a crash as a crash.
+          const missed = isRaceState(state) && state.race.why === 2;
+          if (missed || (fuelState.dry !== undefined && fuelState.dry === state.tick)) sfx("orbit.outOfFuel", "arc_lose_life");
           else sfx("orbit.crash", "arc_crash");
           feel("impact");
         }
         // orbitRev 14+: a quarter of the tank left in flight starts the low-fuel beep (once a flight); the thruster's
         // hiss runs in flight, its pitch falling with the fuel left (silent until its recording is set).
-        if (fuelState.fuel !== undefined) {
+        if (race || fuelState.fuel !== undefined) {
           const flyingNow = state.flying > 0 && state.ended === 0;
           // Stage 2 (15 Nov 2026): the beep repeats every half second while the tank keeps falling (the gauge pulsing with it).
           // H5 (20 Nov 2026): the line is a quarter of this run's tank (a level's own), not 40 on every tank.
           const lowLine = Math.trunc((fuelState.tank ?? ORBIT_FULL_TANK) / 4);
-          const lowStep = fuelState.fuel <= lowLine && fuelState.fuel !== fuelPrev.fuel && (lowLine - fuelState.fuel) % ORBIT_LOW_FUEL_BEEP === 0;
-          if (flyingNow && fuelState.fuel > 0 && lowStep) sfx("orbit.lowFuel", "warning_tick");
+          const lowStep = fuelState.fuel !== undefined && fuelState.fuel <= lowLine && fuelState.fuel !== fuelPrev.fuel && (lowLine - fuelState.fuel) % ORBIT_LOW_FUEL_BEEP === 0;
+          if (flyingNow && lowStep && fuelState.fuel! > 0) sfx("orbit.lowFuel", "warning_tick");
           loopCue("orbit.thrust", flyingNow);
-          if (flyingNow) setCueLoopRate("orbit.thrust", 0.75 + 0.35 * Math.min(1, fuelState.fuel / lowLine / 4));
+          if (flyingNow) setCueLoopRate("orbit.thrust", 0.75 + 0.35 * (race ? race.launched / OR.full : Math.min(1, (fuelState.fuel ?? 0) / lowLine / 4)));
           // orbitRev 15 (grace): the respawn's hold ends with a ready blip.
           if ((fuelPrev.hold ?? 0) > 0 && (fuelState.hold ?? 0) === 0) sfx("orbit.respawnReady", "countdown_step");
           // Reaching the sun: the bloom's swell (silent until its recording is set; the banner keeps its cue).
@@ -285,11 +292,11 @@ export function swingSounds(): GameSounds<SwingState> {
   return {
     frame(state, running) {
       beginFrame("swing", state);
-      finish(state.ended !== 0 && (state.sections?.length ?? 0) > 0 && swingAssaultCounts(state).sections < swingAssaultCounts(state).sectionTotal);
+      finish(state.ended !== 0 && (state.race ? state.race.finishTick === null : (state.sections?.length ?? 0) > 0 && swingAssaultCounts(state).sections < swingAssaultCounts(state).sectionTotal));
       // Stage 2 (15 Nov 2026): a press that grabbed nothing (swingPress.ts judges it a few ticks on).
       if (running && observeSwingPress(state)) effectCue("swing.outOfReach");
       // The end: one tick of the tally for each stretch counted up (the renderer's count, swingEndTally).
-      if (state.slide && state.ended !== 0) {
+      if (state.slide && !state.race && state.ended !== 0) {
         const at = swingEndAt(state);
         const n = swingEndTally(state, (typeof performance === "undefined" ? 0 : performance.now()) - at, swingStill());
         if (tallied < 0) tallied = 0;
@@ -329,12 +336,12 @@ export function swingSounds(): GameSounds<SwingState> {
           const fly = Math.hypot(state.vx, state.vy) / 256;
           effectCue("swing.release", 0, 0.85 + 0.4 * Math.min(1, fly / (2 * SWING_V15_GATE_SPEED)));
           // A release fast enough to light a gate (rev 15+'s 3.5 px a tick): the speed whoosh on top (silent until Joe's file).
-          if (Math.hypot(state.vx, state.vy) >= SWING_V15_GATE_SPEED * 256) effectCue("swing.speedWhoosh");
+          if (Math.hypot(state.vx, state.vy) >= (state.race ? 2 : 1) * SWING_V15_GATE_SPEED * 256) effectCue("swing.speedWhoosh");
         }
         // The whole course cleared (the overhaul's "COURSE CLEARED!"; silent until Joe's file).
         if (jungle) {
           const total = state.sections?.length ?? 0;
-          if (total > 0 && (state.sec ?? 0) >= total && (prev.sec ?? 0) < total) effectCue("swing.courseCleared");
+          if (state.race ? state.race.finishTick !== null && prev.race!.finishTick === null : total > 0 && (state.sec ?? 0) >= total && (prev.sec ?? 0) < total) effectCue("swing.courseCleared");
           // Stage 2: each clean grab fills a segment of the streak meter, a note a step higher up the block of eight.
           if ((state.bestHook ?? -1) > (prev.bestHook ?? -1) && (state.streak ?? 0) > 0) {
             const step = SWING_STREAK_STEPS[((state.streak ?? 1) - 1) % SWING_STREAK_STEPS.length]!;
@@ -515,7 +522,8 @@ export function flipSounds(): GameSounds<FlipState> {
       if (prev && state.tick > prev.tick) {
         // flipRev 13 (grace): a crash respawns the runner instead of ending the run; the same crash sound and haptic, then
         // the rewind of the blink back (silent until its file).
-        const respawned = Boolean(state.grace) && (state.saves ?? 0) > (prev.saves ?? 0);
+        const cave = isCave(state) && isCave(prev) ? { now: state.cave, was: prev.cave } : null;
+        const respawned = Boolean(state.grace || cave) && (state.saves ?? 0) > (prev.saves ?? 0);
         if ((state.ended === 2 && prev.ended !== 2) || respawned) { sfx("flip.crash", "arc_crash"); feel("impact"); if (respawned) effectCue("flip.respawn"); }
         // The Action overhaul (flipRev 11–13): the flip's whoosh rises to the roof or falls to the floor (the library
         // flip until Joe's files); older revisions keep the one flip.
@@ -526,6 +534,18 @@ export function flipSounds(): GameSounds<FlipState> {
         }
         // flipRev 11–13: a landing's thud, each clean landing's rising flow note (a brighter one every 10th) and the
         // streak's break (all silent until their files).
+        // flipRev 16 (the cave of gates): the landing, the streak of clean gates and its break, a gold landing, and the
+        // crumbling rock starting to give, on the cues the flow revisions use.
+        if (cave && state.ended === 0) {
+          if (cave.now.landAt > cave.was.landAt) effectCue("flip.land", 60);
+          const streak = state.streak ?? 0;
+          const was = prev.streak ?? 0;
+          if (streak > was && streak % 10 === 0) effectCue("flip.flowTen");
+          else if (streak > was) effectCue("flip.flowTick", 0, 1 + (streak % 10) * 0.06);
+          else if (streak === 0 && was >= 3) effectCue("flip.flowBreak");
+          if (cave.now.goldAt > cave.was.goldAt) effectCue("flip.sweetGold");
+          if (cave.now.crumb > 0 && cave.was.crumb === 0) effectCue("flip.crackStart");
+        }
         if (state.flow && state.ended === 0) {
           if (prev.flipT === 1 && state.flipT === 0) effectCue("flip.land", 60);
           const streak = state.streak ?? 0;
@@ -1300,7 +1320,7 @@ export function skylineSounds(): GameSounds<SkylineState> {
   return {
     frame(state) {
       beginFrame("skyline", state);
-      finish(state.missed || state.tick >= SKYLINE_RUN_TICKS);
+      finish(skylineEnded(state));
       if (prev && state.tick > prev.tick) {
         if (state.blocks.length > prev.blocks.length) {
           sfx("skyline.drop", "arc_clank", 0.8, 1, true);
@@ -1326,7 +1346,7 @@ export function skylineSounds(): GameSounds<SkylineState> {
         }
         // The run's end (as the renderer's end card reads it): the floors count up while the camera pulls back,
         // after the miss's crash when the run ended on a miss.
-        const over = (s: SkylineState) => s.missed || s.tick >= SKYLINE_RUN_TICKS;
+        const over = skylineEnded;
         if (over(state) && !over(prev)) later(state.missed ? TALLY_AFTER_CRASH_MS : 0, () => effectCue("skyline.endCount"));
         if (state.missed && !prev.missed) { sfx("skyline.miss", "arc_crash"); feel("impact"); }
         // skylineRev 11 (lives): a miss that costs a life and the run carries on; the wide-block rescue arriving.
@@ -1795,6 +1815,53 @@ function bastionDroneUp(s: BastionTankState): boolean {
   return bastionDronesOf(s).some((d, n) => !(s.droneMask & (1 << n)) && bastionDronePos(d, s.tick) !== null);
 }
 
+/** Iron Wall's base is hit: its crash and the game's one haptic. */
+function baseHit(gain: number): void {
+  sfx("bastion.baseHit", "arc_crash", gain);
+  feel("impact");
+}
+
+/**
+ * Iron Wall's River Valley (bastionRev 8, 22 Dec 2026), on the game's own slots: the cannon, each landing (hull, a part
+ * broken, a tank destroyed, a miss), the reload, a dry click, each wave, an enemy cannon and a breach (with the base-hit
+ * haptic), and the end card's sting while the wall stands.
+ */
+export function bastionValleySounds(): GameSounds<ValleyState> {
+  let prev: ValleyState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("bastion", state);
+      if (prev && state.tick > prev.tick) {
+        if (state.shots > prev.shots) sfx("bastion.cannon", "arc_blaster", 0.85, 0.8);
+        if (state.dry > prev.dry) sfx("bastion.dry", "tick", 0.5);
+        if (state.reloads > prev.reloads) sfx("bastion.reload", "arc_latch", 0.7);
+        if (state.fast > prev.fast) sfx("bastion.fastReload", "arc_retro_coin", 0.8);
+        if (prev.reloadAt >= 0 && state.reloadAt < 0) sfx("bastion.loaded", "arc_latch", 0.5, 1.3);
+        for (const m of state.marks) {
+          if (m.t <= prev.tick) continue;
+          if (m.r === 4) {
+            sfx("bastion.kill", "arc_big_explode", 0.9);
+            effectCue("bastion.debris");
+          } else if (m.r === 2 || m.r === 3) sfx("bastion.weak", "arc_pickup", 0.8);
+          else if (m.r === 1) sfx("bastion.hit", "arc_retro_hit", 0.8);
+          else if (m.r === 0) sfx("bastion.miss", "arc_fair_thud", 0.5);
+        }
+        if (state.health < prev.health) {
+          baseHit(state.breached > prev.breached ? 1 : 0.7);
+        }
+        const first = VALLEY.waveStart[0];
+        if (valleyWave(state) !== valleyWave(prev) || (prev.tick < first && state.tick >= first)) sfx("bastion.wave", "arc_horn", 0.6);
+        if (prev.ended === 0 && (state.ended === 1 || state.ended === 3)) effectCue("bastion.wallHeld");
+      }
+      void running;
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
 /**
  * Iron Wall (id bastion; bastionRev 2 and 3): the cannon, a shell landing (a hull hit, a weak-spot hit, a tank destroyed, a miss), the
  * reload (its start, a fast reload, a jam), a dry click, each wave rolling in and a base hit. Each slot falls back to
@@ -1848,9 +1915,8 @@ export function bastionTankSounds(): GameSounds<BastionTankState> {
           }
         }
         if (state.breached > prev.breached) {
-          sfx("bastion.baseHit", "arc_crash", 1);
           effectCue("bastion.panelCrack");
-          feel("impact");
+          baseHit(1);
         }
         if (bastionWave(state) !== bastionWave(prev) || (prev.tick < BT2_WAVE_START[0] && state.tick >= BT2_WAVE_START[0])) sfx("bastion.wave", "arc_horn", 0.6);
         if (prev.ended === 0 && state.ended !== 0) {
@@ -2850,7 +2916,7 @@ export function matchupCascadeFeel(prev: { cascades?: number }, state: { cascade
   if ((state.cascades ?? 0) > (prev.cascades ?? 0)) feel("success");
 }
 
-/** Night Shift: a soft step a tile, the battery, the exit unlocking, being spotted, a floor cleared, the clean finish
+/** Night Shift: a soft step a tile, the gold (shiftRev 1: the battery; the same cue), the exit unlocking, being spotted, a floor cleared, the clean finish
  *  and the buzzer. Display and sound only: it reads the sim's state, never writes it. */
 export function nightshiftSounds(): GameSounds<NsState> {
   let prev: NsState | null = null;
@@ -3149,6 +3215,7 @@ export function swerve2Sounds(): GameSounds<SvState> {
       if (prev && state.tick > prev.tick) {
         if (state.bolts.length > prev.bolts.length) sfx("swerve.fire", "arc_blaster", 0.5, 1, true);
         if (state.lances > prev.lances) sfx("swerve.lanceFire", "arc_laser_beam");
+        else if ((state.blasts ?? 0) > (prev.blasts ?? 0)) sfx("swerve.split", "arc_retro_explode");
         else if (state.lastSplit && state.lastSplit.tick !== prev.lastSplit?.tick) sfx("swerve.split", "arc_retro_explode", 0.8);
         else if (state.clouds.length > prev.clouds.length) sfx("swerve.break", "arc_shape_pop", 0.7, 1, true);
         if (state.shards > prev.shards) sfx("swerve.shards", "arc_pickup", 0.6, 1, true);

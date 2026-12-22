@@ -36,6 +36,7 @@ import { mahjongGameAt } from "@/lib/arcade/mahjong";
 import { homerunGameFor } from "@/lib/arcade/homerun";
 import { bastionGame } from "@/lib/arcade/bastion";
 import { bastionTankGameFor } from "@/lib/arcade/bastionTank";
+import { bastionValleyGameFor, BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { freekickGameFor } from "@/lib/arcade/freekick";
 import { racingGameFor, racingLevelOf } from "@/lib/arcade/racing";
 import { freecellGameAt } from "@/lib/arcade/cards/freecell";
@@ -45,7 +46,7 @@ import { rummyGameAt } from "@/lib/arcade/cards/rummy";
 import { pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
 import { fiveHandsGameAt } from "@/lib/arcade/cards/fiveHands";
 import { FH_REV_DRAFT, fiveHandsDraftGame } from "@/lib/arcade/cards/fiveHandsDraft";
-import { ninjaGameFor } from "@/lib/arcade/ricochetNinja";
+import { moonAnyGameFor } from "@/lib/arcade/moonRace";
 import { ricoGame } from "@/lib/arcade/ricochet";
 import { isNinjaRev } from "@/lib/duel/ricochet";
 import { pyramidGameAt } from "@/lib/arcade/cards/pyramid";
@@ -225,7 +226,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   mahjong: (p) => ({ game: mahjongGameAt(rev(p, "mahjongRev"), levelOfPuzzle(p)) as AnyGame }),
   homerun: (p) => ({ game: homerunGameFor(rev(p, "homerunRev"), (p as { level?: string }).level) as AnyGame }),
   // Bastion: bastionRev 2's tank game; the original turret for unstamped rounds.
-  bastion: (p) => ({ game: ((rev(p, "bastionRev") ?? 1) >= 2 ? bastionTankGameFor(rev(p, "bastionRev"), (p as { level?: unknown }).level) : bastionGame) as AnyGame }),
+  bastion: (p) => ({ game: ((rev(p, "bastionRev") ?? 1) >= BASTION_REV_VALLEY ? bastionValleyGameFor((p as { level?: unknown }).level) : (rev(p, "bastionRev") ?? 1) >= 2 ? bastionTankGameFor(rev(p, "bastionRev"), (p as { level?: unknown }).level) : bastionGame) as AnyGame }),
   freekick: (p) => ({ game: freekickGameFor(rev(p, "freekickRev"), (p as { level?: string }).level) as AnyGame }),
   racing: (p) => ({ game: racingGameFor(rev(p, "racingRev"), racingLevelOf((p as { racingLevel?: unknown }).racingLevel)) as AnyGame }),
   freecell: (p) => ({ game: freecellGameAt(rev(p, "freecellRev"), levelOfPuzzle(p)) as AnyGame }),
@@ -233,16 +234,16 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   pokersquares: (p) => ({ game: pokerSquaresGameFor(rev(p, "pokerSquaresRev")) as AnyGame }),
   fivehands: (p) => ({ game: (rev(p, "fiveHandsRev") === FH_REV_DRAFT ? fiveHandsDraftGame(levelOfPuzzle(p)) : fiveHandsGameAt(rev(p, "fiveHandsRev"), levelOfPuzzle(p))) as AnyGame }),
   // Ricochet: the ninja wall-climb (ricoRev 2, events) or the original shaft (a tap list).
-  ricochet: (p) => (isNinjaRev(rev(p, "ricoRev")) ? { game: ninjaGameFor(rev(p, "ricoRev"), puzzleLevel(p)) as AnyGame } : { game: ricoGame as AnyGame, taps: true }),
+  ricochet: (p) => (isNinjaRev(rev(p, "ricoRev")) ? { game: moonAnyGameFor(rev(p, "ricoRev"), puzzleLevel(p)) as AnyGame } : { game: ricoGame as AnyGame, taps: true }),
   pyramid: (p) => ({ game: pyramidGameAt(rev(p, "pyramidRev"), levelOfPuzzle(p)) as AnyGame }),
   golfsol: (p) => ({ game: golfSolGameFor(rev(p, "golfSolRev")) as AnyGame }),
   rummy: (p) => ({ game: rummyGameAt(levelOfPuzzle(p), (p as { rummyRev?: number }).rummyRev) as AnyGame }),
-  nightshift: (p) => ({ game: nightshiftGameFor(levelOfPuzzle(p)) as AnyGame }),
+  nightshift: (p) => ({ game: nightshiftGameFor(levelOfPuzzle(p), p.type === "nightshift" ? p.shiftRev : undefined) as AnyGame }),
   muggins: (p) => ({ game: mugginsGameFor(rev(p, "mugginsRev")) as AnyGame }),
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),
   blockfall: (p) => ({ game: blockfallGameFor(rev(p, "blockfallRev"), puzzleLevel(p)) as AnyGame }),
   puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p), rev(p, "puckRev")) as AnyGame }),
-  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p)) as AnyGame }),
+  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p), p.type === "vertigo" ? p.vertigoRev : undefined) as AnyGame }),
   alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev"), puzzleLevel(p)) as AnyGame }),
   outpost: (p) => ({ game: outpostGameFor(puzzleLevel(p), rev(p, "outpostRev")) as AnyGame }),
   pool: (p) => ({ game: poolGameFor(rev(p, "poolRev"), undefined, (p as { level?: unknown }).level) as AnyGame }),

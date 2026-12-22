@@ -14,10 +14,11 @@ import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPla
 import { reducedMotion } from "./art.renderer";
 import {
   VG_BOOST_TICKS, VG_CELL_TICKS, VG_DART_HW, VG_GEM_R, VG_FALL, VG_FINISH, VG_GAP, VG_GLASS, VG_LAUNCH, VG_LAUNCH_TICKS, VG_MOVER,
-  VG_MOVER_LEAD, VG_MOVER_PW, VG_START, VG_TILES, VG_TILE_COLS, VG_U, vertigoGameFor, vertigoScore, vgDealOf, vgGot,
-  vgLevelAt, vgMoverX, vgReached, vgStep, type VgCourse, type VgPiece, type VgState,
+  VG_MOVER_LEAD, VG_MOVER_PW, VG_START, VG_TILES, VG_TILE_COLS, VG_U, vertigoGameFor, vertigoScore, VERTIGO_REV_RACE, VG_BACK, vgAfterGap, vgDealOf, vgGot,
+  vgLevelAt, vgLevelOf, vgMoverX, vgNext, vgReached, vgStep, type VgCourse, type VgPiece, type VgState,
 } from "./vertigo";
-import { VG_BANK_MAX, VG_HOVER, vgCamera, vgDartAt, vgHeading, vgLayout, vgPt, type VgLayout } from "./vertigoView";
+import { VG_BANK_MAX, VG_HOVER, vgCamera, vgDartAt, vgHeading, vgLayout, vgPieceLayout, vgPt, vgStateLayout, type VgLayout } from "./vertigoView";
+import { vgRaceRun } from "./vertigoRaceLine";
 import type { CameraMatrices } from "@/lib/three/projection";
 
 /* ================================ Look ================================ */
@@ -57,7 +58,7 @@ export interface VgView {
   /** The canvas size last drawn (CSS px). */
   size: CanvasSize;
   /** Display memory: the Dart's recent places (trail), keyed by tick. */
-  trail: { t: number; s: number; u: number; lift: number; boost: boolean }[];
+  trail: { t: number; s: number; u: number; lift: number; boost: boolean; route?: number }[];
 }
 
 export function vgNewView(): VgView {
@@ -210,6 +211,7 @@ const sim = (n: number) => n / VG_U;
 /** Masts with red beacons beside the course, every 13 units. */
 function drawMast(ctx: CanvasRenderingContext2D, cam: CameraMatrices, L: VgLayout, sp: number): void {
   const side = Math.round(sp / 13) % 2 ? 1 : -1;
+  if (L.course.routes?.some((r) => sp * VG_U > r.s1 - 6 * VG_U && sp * VG_U < r.s2 + 6 * VG_U)) return;
   const p = pieceAt(L.course, sp * VG_U);
   const u = side * (Math.max(sim(p.hw), 0.8) + 2.2);
   const a = P(cam, L, sp, u, -9);
@@ -228,7 +230,7 @@ function drawMast(ctx: CanvasRenderingContext2D, cam: CameraMatrices, L: VgLayou
 }
 
 function pieceAt(c: VgCourse, s: number): VgPiece {
-  for (let i = 0; i < c.pieces.length; i++) if (c.pieces[i]!.s2 > s) return c.pieces[i]!;
+  for (let i = 0; i < c.pieces.length; i++) if (c.pieces[i]!.s2 > s && !c.pieces[i]!.route) return c.pieces[i]!;
   return c.pieces[c.pieces.length - 1]!;
 }
 
@@ -286,8 +288,9 @@ function bricks(ctx: CanvasRenderingContext2D, cam: CameraMatrices, L: VgLayout,
   }
 }
 
-function drawPiece(ctx: CanvasRenderingContext2D, cam: CameraMatrices, L: VgLayout, st: VgState, i: number, from: number, to: number): void {
-  const c = L.course;
+function drawPiece(ctx: CanvasRenderingContext2D, cam: CameraMatrices, main: VgLayout, st: VgState, i: number, from: number, to: number): void {
+  const c = main.course;
+  const L = vgPieceLayout(main, i);
   const p = c.pieces[i]!;
   const a0 = Math.max(sim(p.s1), from);
   const b0 = Math.min(sim(p.s2), to);
@@ -407,18 +410,46 @@ function drawPiece(ctx: CanvasRenderingContext2D, cam: CameraMatrices, L: VgLayo
     }
   }
   // A hazard edge before a gap or a platform; a white lip after one.
-  const nx = c.pieces[i + 1];
-  if (nx && (nx.kind === VG_GAP || nx.kind === VG_MOVER) && sim(p.s2) <= to) {
+  for (const j of vgNext(c, i)) {
+    const nx = c.pieces[j]!;
+    if (!((nx.kind === VG_GAP || nx.kind === VG_MOVER) && sim(p.s2) <= to)) continue;
+    // At a split only the high bridge's side of the edge is a take-off.
+    const at = nx.route ? vgPieceLayout(main, j) : L;
+    const w = nx.route ? sim(nx.hw) : hw;
     for (let k = 0; k < 10; k += 2) {
-      const u0 = -hw + (2 * hw * k) / 10;
-      const u1 = -hw + (2 * hw * (k + 1)) / 10;
-      const q = [P(cam, L, sim(p.s2) - 0.32, u0, 0.006), P(cam, L, sim(p.s2) - 0.32, u1, 0.006), P(cam, L, sim(p.s2), u1, 0.006), P(cam, L, sim(p.s2), u0, 0.006)];
+      const u0 = -w + (2 * w * k) / 10;
+      const u1 = -w + (2 * w * (k + 1)) / 10;
+      const q = [P(cam, at, sim(p.s2) - 0.32, u0, 0.006), P(cam, at, sim(p.s2) - 0.32, u1, 0.006), P(cam, at, sim(p.s2), u1, 0.006), P(cam, at, sim(p.s2), u0, 0.006)];
       ctx.fillStyle = AMBER;
       if (poly(ctx, q)) ctx.fill();
     }
   }
-  const pv = c.pieces[i - 1];
-  if (pv && (pv.kind === VG_GAP || pv.kind === VG_MOVER) && sim(p.s1) >= from) {
+  // A split: the line between its two routes (the sim's own divide, straight ahead of the shared course's middle).
+  if (vgNext(c, i).length > 1) {
+    ctx.strokeStyle = "#FFF6E8";
+    for (let x = Math.max(a0, b0 - 3); x < b0 - 0.05; x += 0.6) {
+      const q0 = P(cam, main, x, 0, 0.01);
+      const q1 = P(cam, main, Math.min(b0, x + 0.38), 0, 0.01);
+      if (q0) ctx.lineWidth = Math.max(1, 12 / q0.d);
+      seg(ctx, q0, q1);
+    }
+  }
+  // A high bridge's front: a wall down to the take-off's height (below its top the Dart flies into it).
+  if (p.fl && sim(p.s1) >= from) {
+    const up = sim(p.fl);
+    const x = sim(p.s1) + 0.001;
+    const q = [P(cam, L, x, -hw, 0), P(cam, L, x, hw, 0), P(cam, L, x, hw, -up), P(cam, L, x, -hw, -up)];
+    if (q[0]) {
+      ctx.fillStyle = hz("#5A1A2A", q[0].d);
+      ctx.strokeStyle = hz(AMBER, q[0].d);
+      ctx.lineWidth = Math.max(1, 8 / q[0].d);
+      if (poly(ctx, q)) {
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+  if (vgAfterGap(c, i) && sim(p.s1) >= from) {
     ctx.strokeStyle = "#FFF6E8";
     const q0 = P(cam, L, sim(p.s1) + 0.03, -hw, 0.008);
     const q1 = P(cam, L, sim(p.s1) + 0.03, hw, 0.008);
@@ -505,7 +536,7 @@ function drawGems(ctx: CanvasRenderingContext2D, cam: CameraMatrices, L: VgLayou
     // Passed gems are gone (taken ones burst in the overlay; missed ones were flown by).
     if (i < st.gi) continue;
     // At the sim's own place (no bob: what is drawn is what is taken).
-    const q = P(cam, L, gs, sim(g.u), VG_HOVER + sim(g.h));
+    const q = P(cam, vgStateLayout(L, g), gs, sim(g.u), VG_HOVER + sim(g.h));
     if (!q) continue;
     // Its half width is the sim's pickup radius (VG_GEM_R): what is drawn is what is taken.
     const r = Math.max(2, (sim(VG_GEM_R) * cam.height) / 1.4 / q.d);
@@ -530,17 +561,18 @@ const HULL: readonly (readonly [number, number, number])[] = [
 const HULL_TOP: readonly (readonly number[])[] = [[0, 7, 1], [7, 3, 1], [1, 3, 2], [0, 1, 8], [8, 1, 4], [1, 2, 4]];
 
 /** The Dart and its trail, at its sim place (its bank from the steering). */
-function drawDart(ctx: CanvasRenderingContext2D, cam: CameraMatrices, L: VgLayout, st: VgState, view: VgView | null): void {
+function drawDart(ctx: CanvasRenderingContext2D, cam: CameraMatrices, main: VgLayout, st: VgState, view: VgView | null): void {
+  const L = vgStateLayout(main, st);
   const d = vgDartAt(st);
   const falling = st.phase === VG_FALL;
   const boost = st.boost > 0;
   // The trail: the view's memory of recent places, or a straight run behind when there is none.
-  const pts: { s: number; u: number; lift: number }[] = [];
+  const pts: { s: number; u: number; lift: number; route?: number | undefined }[] = [];
   const mem = view?.trail ?? [];
   if (mem.length > 1) for (const m of mem) pts.push(m);
-  else for (let k = 12; k >= 0; k--) pts.push({ s: d.s - (k / 12) * (boost ? 4.6 : 2.8), u: d.u, lift: d.lift });
-  if (st.phase !== VG_LAUNCH && pts.length > 1) {
-    const scr = pts.map((m) => P(cam, L, m.s, m.u, m.lift + 0.02));
+  else for (let k = 12; k >= 0; k--) pts.push({ s: d.s - (k / 12) * (boost ? 4.6 : 2.8), u: d.u, lift: d.lift, route: st.route });
+  if (st.phase !== VG_LAUNCH && st.phase !== VG_BACK && pts.length > 1) {
+    const scr = pts.map((m) => P(cam, vgStateLayout(main, m), m.s, m.u, m.lift + 0.02));
     ctx.save();
     ctx.lineCap = "round";
     for (const [w, col] of [[0.2, boost ? "rgba(255,140,40,0.45)" : "rgba(20,160,255,0.42)"], [0.05, boost ? "#FFD08A" : "#CFF6FF"]] as const) {
@@ -804,9 +836,12 @@ export function drawVertigoOverlay(ctx: CanvasRenderingContext2D, s: VgState, si
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
   // The loss in-world: the rail lit red where it went over.
+  const race = s.rev >= VERTIGO_REV_RACE;
   if (s.phase === VG_FALL || s.ended === 2) {
     const es = sim(s.fs);
     const p = deal.pieces[s.pi]!;
+    const LS = vgStateLayout(L, s);
+    const cx = p.cx ?? 0;
     const side = s.fallSide;
     ctx.save();
     ctx.shadowColor = "rgba(255,30,50,0.9)";
@@ -815,8 +850,8 @@ export function drawVertigoOverlay(ctx: CanvasRenderingContext2D, s: VgState, si
     ctx.lineCap = "round";
     const sides = side ? [side] : [-1, 1];
     for (const sd of sides) {
-      const a = P(cam, L, es - 0.45, (sd * p.hw) / VG_U, 0.03);
-      const b = P(cam, L, es + 0.45, (sd * p.hw) / VG_U, 0.03);
+      const a = P(cam, LS, es - 0.45, (cx + sd * p.hw) / VG_U, 0.03);
+      const b = P(cam, LS, es + 0.45, (cx + sd * p.hw) / VG_U, 0.03);
       if (a && b) {
         ctx.lineWidth = Math.max(3, 30 / a.d);
         seg(ctx, a, b);
@@ -826,7 +861,7 @@ export function drawVertigoOverlay(ctx: CanvasRenderingContext2D, s: VgState, si
   }
   // Juice above the Dart: a gem, a cell, a boost, a hop, the launch.
   const dp = vgDartAt(s);
-  const dart = P(cam, L, dp.s, dp.u, dp.lift);
+  const dart = P(cam, vgStateLayout(L, s), dp.s, dp.u, dp.lift);
   const jx = dart ? Math.max(110, Math.min(W - 110, dart.x)) : W / 2;
   const jy = dart ? dart.y - 56 : H * 0.5;
   if (!s.ended && s.phase !== VG_FALL) {
@@ -839,12 +874,22 @@ export function drawVertigoOverlay(ctx: CanvasRenderingContext2D, s: VgState, si
     if (s.phase === VG_LAUNCH) juice(ctx, s.tick < VG_LAUNCH_TICKS - 12 ? "Ready" : "Go", W / 2, H * 0.3, "#FFF0C4", 30);
     else if (s.tick < VG_LAUNCH_TICKS + 30) juice(ctx, "Go", W / 2, H * 0.3, "#FFF0C4", 30, 1 - (s.tick - VG_LAUNCH_TICKS) / 30);
   }
+  if (race && !s.ended) {
+    if (s.phase === VG_BACK) juice(ctx, "Back to the checkpoint", W / 2, H * 0.3, "#FFF0C4", 20);
+    const nx = vgNext(deal, s.pi);
+    // On a split's apron: which side the high bridge is on, and what it takes.
+    const high = nx.length > 1 ? nx.findIndex((j) => deal.routes![deal.pieces[j]!.route! - 1]!.kind === "high") : -1;
+    if (high >= 0 && s.phase !== VG_FALL) juice(ctx, `High bridge ${high ? "right" : "left"}: boost, then hop`, W / 2, H * 0.25, INK, 16);
+  }
   if (s.phase === VG_LAUNCH && view) juice(ctx, "It flies itself: you steer, hop, boost", W / 2, H * 0.2, INK, 15);
   // The pills at the top of the field: the level and gems; the boost cells.
   const gemsColour = s.ended === 1 ? "#5BE37D" : s.ended === 2 ? RED : INK;
   const lw = pill(ctx, 12, 12, "", LEVEL_LABEL[s.lv] ?? "Normal", INK);
-  pill(ctx, 12 + lw + 8, 12, "Gems", `${s.gems}/${deal.gems.length}`, gemsColour);
-  if (s.ended === 2 || s.phase === VG_FALL) {
+  const coursePct = Math.floor((vgReached(s, deal) * 100) / (deal.gate - deal.s0));
+  if (race) pill(ctx, 12 + lw + 8, 12, "Course", `${coursePct}%`, s.ended === 1 ? "#5BE37D" : s.ended ? RED : INK);
+  else pill(ctx, 12 + lw + 8, 12, "Gems", `${s.gems}/${deal.gems.length}`, gemsColour);
+  if (race) cellsPill(ctx, W - 12, 12, s);
+  else if (s.ended === 2 || s.phase === VG_FALL) {
     const pct = Math.floor((vgReached(s, deal) * 100) / (deal.gate - deal.s0));
     pill(ctx, W - 12, 12, "Course", `${pct}%`, RED, true);
   } else cellsPill(ctx, W - 12, 12, s);
@@ -858,7 +903,11 @@ export function drawVertigoOverlay(ctx: CanvasRenderingContext2D, s: VgState, si
       W,
       H,
       ms,
-      won
+      race
+        ? won
+          ? { headline: "Through the gate", line: `${(Math.floor((s.endTick * 100) / 60) / 100).toFixed(2)} s, ${s.falls ? `${s.falls} fall${s.falls === 1 ? "" : "s"}` : "no falls"}`, accent: GOLD }
+          : { headline: "Out of time", line: `${pct}% of the course`, accent: RED }
+        : won
         ? { headline: "Through the gate", line: `${s.gems} of ${deal.gems.length} gems, ${s.boosts} boost${s.boosts === 1 ? "" : "s"}`, accent: GOLD }
         : { headline: "Over the edge", line: `${pct}% of the course, ${s.gems} gems`, accent: RED },
       { still: reducedMotion(), cy: H * 0.62, dim: 0 },
@@ -881,14 +930,14 @@ export const VERTIGO_FX: ArcadeFxSpec<VgState> = {
     { kind: "final", count: (s) => (s.ended === 1 ? 1 : 0), label: () => "THROUGH!" },
   ],
   // Going over the edge is the miss: the shared miss puff where the Dart went over (the spec's 390 × 730 camera).
-  misses: [{ count: (s) => (s.phase === VG_FALL || s.ended === 2 ? 1 : 0), at: (s) => fallPoint(s) }],
+  misses: [{ count: (s) => (s.rev >= VERTIGO_REV_RACE ? s.falls! : s.phase === VG_FALL || s.ended === 2 ? 1 : 0), at: (s) => fallPoint(s) }],
 };
 
 function fallPoint(s: VgState): { x: number; y: number } {
   const deal = vgDealOf(s);
   const L = vgLayout(deal);
   const cam = vgCamera(L, s, 390, 730);
-  const p = P(cam, L, sim(s.fs || s.s), sim(s.u), VG_HOVER);
+  const p = P(cam, vgStateLayout(L, s), sim(s.fs || s.s), sim(s.u), VG_HOVER);
   return p ? { x: p.x, y: p.y } : { x: 195, y: 500 };
 }
 
@@ -897,12 +946,12 @@ export function vgNoteTrail(view: VgView, s: VgState): void {
   const last = view.trail[view.trail.length - 1];
   if (last && last.t > s.tick) view.trail.length = 0;
   if (last && last.t === s.tick) return;
-  if (s.phase === VG_LAUNCH) {
+  if (s.phase === VG_LAUNCH || s.phase === VG_BACK) {
     view.trail.length = 0;
     return;
   }
   const d = vgDartAt(s);
-  view.trail.push({ t: s.tick, s: d.s, u: d.u, lift: d.lift, boost: s.boost > 0 });
+  view.trail.push({ t: s.tick, s: d.s, u: d.u, lift: d.lift, boost: s.boost > 0, ...(s.route ? { route: s.route } : {}) });
   const keep = s.boost > 0 ? VG_BOOST_TICKS / 2 : 34;
   while (view.trail.length > keep) view.trail.shift();
 }
@@ -923,13 +972,14 @@ export function drawVertigo(ctx: CanvasRenderingContext2D, s: VgState, size: Can
 export const vertigoRevealArt = { draw: (ctx: CanvasRenderingContext2D, s: VgState, size: CanvasSize) => drawVertigo(ctx, s, size, null) };
 
 /** The stage's game: the sim at the level with this renderer (canvas-size drawing). */
-export function vertigoArtGame(view: VgView | null, level?: unknown): ArcadeGame<VgState, ArcadeInputEvent | null> {
-  const base = vertigoGameFor(level);
+export function vertigoArtGame(view: VgView | null, level?: unknown, rev?: number | null): ArcadeGame<VgState, ArcadeInputEvent | null> {
+  const base = vertigoGameFor(level, rev);
   return { ...base, draw: (ctx, s, size) => drawVertigo(ctx, s, size, view) };
 }
 
-/** A still of a deal: the oracle's run stepped `ticks` ticks (intro, shots). */
-export function vgStill(seed: number, level: unknown, ticks: number): VgState {
+/** A still of a deal: the reference run stepped `ticks` ticks (intro, shots). */
+export function vgStill(seed: number, level: unknown, ticks: number, rev: number = VERTIGO_REV_RACE): VgState {
+  if (rev >= VERTIGO_REV_RACE) return vgRaceRun(seed, vgLevelOf(level), { until: ticks }).state;
   const g = vertigoGameFor(level);
   let s = g.init(seed);
   const proof = vgDealOf(s).proof;

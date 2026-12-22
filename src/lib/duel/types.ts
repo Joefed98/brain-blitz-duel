@@ -503,7 +503,7 @@ export interface NumberHuntPuzzleData {
 // Rummy Rush (Dec 2026; rummyRev 2 since 22 Dec 2026): its stored puzzle lives beside its replay.
 import type { RummyPuzzleData } from "./rummy";
 export type { RummyPuzzleData };
-// Night Shift (Dec 2026, shiftRev 1): its stored puzzle lives beside its replay.
+// Night Shift (Dec 2026, shiftRev 1; the bank heist, shiftRev 2): its stored puzzle lives beside its replay.
 import type { NightshiftPuzzleData } from "./nightshift";
 export type { NightshiftPuzzleData };
 
@@ -2442,7 +2442,7 @@ export interface SwervePuzzleData {
   type: "swerve";
   /** Drives every row of the course — identical for everyone in the room. */
   seed: number;
-  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); absent = the five-lane runner. */
+  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); absent = the five-lane runner. */
   swerveRev?: number;
   /** The level the comeback's field was dealt at (absent = Normal). */
   level?: "easy" | "hard" | "expert";
@@ -2452,7 +2452,7 @@ export interface SkylinePuzzleData {
   type: "skyline";
   /** Decides which side the first block slides in from. */
   seed: number;
-  /** Rules revision (2 = wind gusts from block 20 and the perfect-streak bonus); absent = original rules. */
+  /** Rules revision (2 = wind gusts from block 20 and the perfect-streak bonus; 15 = the planned pairs of floors, 22 Dec 2026); absent = original rules. */
   skylineRev?: number;
 }
 
@@ -2540,7 +2540,7 @@ export interface RicoPuzzleData {
   type: "ricochet";
   /** Lays out the whole shaft of spikes (or, on ricoRev 2, the whole tower) — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts); absent = the original ball-and-spikes shaft. */
+  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts); absent = the original ball-and-spikes shaft. */
   ricoRev?: number;
 }
 
@@ -2766,14 +2766,14 @@ export interface PuckRushPuzzleData {
   /** The level it was dealt at (none: Normal); the sim plays this level's table (src/lib/arcade/puckrush.ts PR_LEVELS). */
   level?: "easy" | "hard" | "expert";
 }
-/** Vertigo: a run of about 30 s (at most 45; it ends at the gate or over the edge), plus three of slack. */
+/** Vertigo: a race of about 30 s (at most 45; it ends at the gate, on vertigoRev 1 also over the edge), plus three of slack. */
 export const VERTIGO_TIME_MS = 48_000;
 
 export interface VertigoPuzzleData {
   type: "vertigo";
   /** The run's seed: the course's pieces, turns, weak tiles, platform timing, strips and gems (each course proved). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40; 2 = the race, 22 Dec 2026: split routes, a fall costs two seconds, Course 150, Speed 50). */
   vertigoRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";
@@ -3125,7 +3125,8 @@ export interface BastionPuzzleData {
   seed: number;
   /**
    * Rules revision: absent = the original shapes turret (60 s, practice only since Oct 2026); 2 = the first-person
-   * tank-defence shooter on the arcade scoring standard (1 Nov 2026, src/lib/arcade/bastionTank.ts), dealt in rooms.
+   * tank-defence shooter on the arcade scoring standard (1 Nov 2026, src/lib/arcade/bastionTank.ts); 8 = River Valley
+   * (22 Dec 2026, src/lib/arcade/bastionValley.ts): winding roads, tracks, turret and hull, dealt in rooms.
    */
   bastionRev?: number;
 }
@@ -3146,7 +3147,7 @@ export interface FlipPuzzleData {
   type: "flip";
   /** Draws the whole corridor — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C); absent = original. */
+  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; flipCave.ts); absent = original. */
   flipRev?: number;
 }
 
@@ -3204,12 +3205,12 @@ export interface OrbitPuzzleData {
   type: "orbit";
   /** Draws the planet course — identical for everyone. */
   seed: number;
-  /** 3 = wider zig-zag world with a scrolling camera; 4 = black holes; 5 = score bands; 6 = fly-in (Tuning A); 7 = swept black holes (Tuning F); 8 = rev 7 in a taller 390 × 650 view; 12 = the expansion to 200 (450 × 782 view, extras); 13 = rev 12 scored on the arcade standard; 14 = the fuel meter on the fuel bank's zigzag courses; absent = legacy fixed-camera course. */
+  /** 3 = wider zig-zag world with a scrolling camera; 4 = black holes; 5 = score bands; 6 = fly-in (Tuning A); 7 = swept black holes (Tuning F); 8 = rev 7 in a taller 390 × 650 view; 12 = the expansion to 200 (450 × 782 view, extras); 13 = rev 12 scored on the arcade standard; 14 = the fuel meter on the fuel bank's zigzag courses; 20 = the race to the sun (orbitRace.ts) on its own courses (orbitRaceBank.server.ts); absent = legacy fixed-camera course. */
   orbitRev?: number;
   /** Rev3 only: the proved 0..ORBIT_TOTAL planet layout, shipped so client play, reveal and grading never re-prove the course. */
   planets?: OrbitRev3CompactPlanet[];
   /**
-   * Levels (orbitRev 16 only; stamped by the deal, never present at Normal): the level the course was dealt at, from
+   * Levels (orbitRev 16 and later; stamped by the deal, never present at Normal): the level the course was dealt at, from
    * that level's proved bank; the sim reads its rules (orbitLevelFields). Absent = Normal.
    */
   level?: "easy" | "hard" | "expert";
@@ -3221,7 +3222,7 @@ export interface OrbitPuzzleData {
 
 export interface SwingPuzzleData {
   type: "swing";
-  /** 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars). */
+  /** 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars); 21 = the race through the jungle, 22 Dec 2026 (swingRace.ts). */
   swingRev?: number;
   /** Draws the cavern — identical for everyone. */
   seed: number;

@@ -31,7 +31,8 @@ import { freekickDealSeedV7 } from "../src/lib/duel/freekickDealV7.server";
 import { freekickDealSeedV8 } from "../src/lib/duel/freekickDealV8.server";
 import { homerunDealSeedV7 } from "../src/lib/duel/homerunDealV7.server";
 import { homerunDealSeedV8 } from "../src/lib/duel/homerunDealV8.server";
-import { encodeBastionTankRun, replayBastionTankRun } from "../src/lib/duel/bastion";
+import { encodeBastionTankRun, encodeBastionValleyRun, replayBastionTankRun, replayBastionValleyRun } from "../src/lib/duel/bastion";
+import { bastionValleyGames, valleyCheckpoint, VALLEY_CHECKPOINT_INTERVAL } from "../src/lib/arcade/bastionValley";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_CHECKPOINT_INTERVAL, HOMERUN_REV_2, HOMERUN_REV_3, HOMERUN_REV_4, HOMERUN_REV_STD } from "../src/lib/arcade/homerun";
 import { encodeHomerunRun, replayHomerunRun } from "../src/lib/duel/homerun";
 import { HOMERUN_DEAL } from "../src/lib/duel/homerunDeal.server";
@@ -128,10 +129,13 @@ import { encodeHoverRaceRun, replayHoverRaceRun } from "@/lib/duel/hoverRace";
 import { encodeMatchupRun, replayMatchupRun } from "@/lib/duel/matchup";
 import { encodeRallyRun, replayRallyRun } from "@/lib/duel/rally";
 import { encodeMoonRun, encodeNinjaRun, encodeRicoRun, replayMoonRun, replayNinjaRun, replayRicoRun } from "@/lib/duel/ricochet";
+import { moonRaceGameFor } from "@/lib/arcade/moonRace";
 import { moonCheckpoint, moonGame, moonGameFor, ninjaCheckpoint, ninjaGame, NINJA_CHECKPOINT_INTERVAL } from "@/lib/arcade/ricochetNinja";
 import { encodeSkylineRun, replaySkylineRun } from "@/lib/duel/skyline";
 import { encodeSliceRun, replaySliceRun } from "@/lib/duel/slice";
 import { FLIP_DEAL } from "@/lib/duel/flipDeal.server";
+import { orbitRaceCourseForSeed } from "../src/lib/duel/orbitRaceBank.server";
+import { FLIP_V16_DEAL } from "@/lib/duel/flipDealV16.server";
 import { encodeSnakeRun, replaySnakeRun } from "@/lib/duel/snake";
 import { encodeSteadyRun, replaySteadyRun } from "@/lib/duel/steady";
 import { encodeSwerveRun, replaySwerveRun } from "@/lib/duel/swerve";
@@ -312,13 +316,14 @@ import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/ar
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
 import { BULLSEYE_REV_SETS, flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
-import { SWERVE_REV_FIELD, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
+import { SWERVE_REV_FIELD, SWERVE_REV_LANCE, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
 import { encodeNightshiftRun, replayNightshiftRun } from "@/lib/duel/nightshift";
 import { NIGHTSHIFT_DEALS } from "@/lib/duel/nightshiftDeal.server";
+import { NIGHTSHIFT_V2_DEAL } from "@/lib/duel/nightshiftDealV2.server";
 import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
@@ -1727,7 +1732,55 @@ const GAMES: Game[] = [
   // Slipstream slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal, then Expert.
   { key: "slipstream/v2", game: slipstreamGameFor("normal", 2), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "normal", 2) },
   { key: "slipstream/v2-expert", game: slipstreamGameFor("expert", 2), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "expert", 2) },
+  // swerveRev 4 (22 Dec 2026, the agreed gameplay changes): the Lance's own input, orange rocks and the final storm (Expert).
+  { key: "swerve/lance", game: swerveGame2("expert", SWERVE_REV_LANCE), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "expert", SWERVE_REV_LANCE) },
+  // vertigoRev 2 (22 Dec 2026, the agreed gameplay changes): the race, its splits and recovery, at Normal and Expert.
+  { key: "vertigo/race", game: vertigoGameFor("normal", 2), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 2) },
+  { key: "vertigo/race-expert", game: vertigoGameFor("expert", 2), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 2, "expert") },
+  // Night Shift shiftRev 2 (the bank heist, 22 Dec 2026): each level's game on its proved deal, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `nightshift/heist-${level}`, game: nightshiftGameFor(level, 2), checkpoint: nsCheckpoint, mode: "events" as const, rate: 40, encode: encodeNightshiftRun, replay: (seed: number, raw: string) => replayNightshiftRun(seed, raw, level, undefined, 2), seedFor: (n: number) => NIGHTSHIFT_V2_DEAL[level][n % NIGHTSHIFT_V2_DEAL[level].length]! })),
+  // High Rise skylineRev 15 (22 Dec 2026, the planned pairs) at every level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `skyline/pairs-${level}`, game: skylineGameFor(15, level), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 15, level) })),
+  // Iron Wall bastionRev 8 (22 Dec 2026, River Valley) at every level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bastion/valley-${level}`, interval: VALLEY_CHECKPOINT_INTERVAL, game: bastionValleyGames[level], checkpoint: valleyCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionValleyRun, replay: (seed: number, raw: string) => replayBastionValleyRun(seed, raw, level) })),
+  // ricoRev 9 (22 Dec 2026, the agreed gameplay changes): the race to the summit, at every level.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/race-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 9, level) })),
+  // flipRev 16 (22 Dec 2026, the agreed gameplay changes): the cave of forty gates, at every level on its proved deal.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/cave-${level}`, game: flipGameFor(16, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 16, level), seedFor: (n: number) => FLIP_V16_DEAL[level][n % FLIP_V16_DEAL[level].length]! })),
+  // orbitRev 20 (22 Dec 2026, the agreed gameplay changes): the race to the sun, at every level on its proved courses.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({
+    key: `orbit/race-${level}`,
+    game: orbitRev3Game,
+    gameFor: (seed: number) => {
+      const start = orbitStartForPuzzle(orbitRacePuzzleFor(level, seed))!;
+      return { ...orbitRev3Game, init: () => start(seed) };
+    },
+    checkpoint: orbitCheckpoint,
+    mode: "events" as const,
+    rate: 60,
+    encode: encodeOrbitRun,
+    replay: (seed: number, raw: string) => {
+      const p = orbitRacePuzzleFor(level, seed);
+      return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
+    },
+  })),
+  // Grappler swingRev 21 (22 Dec 2026: the race through the jungle), appended so every earlier entry keeps its index.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({
+    key: `swing/race-${level}`,
+    game: swingGameFor(21, level),
+    checkpoint: swingCheckpoint,
+    mode: "events" as const,
+    rate: 30,
+    encode: encodeSwingRun,
+    replay: (seed: number, raw: string) => replaySwingRun(seed, raw, 21, undefined, level),
+  })),
 ];
+
+/** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */
+function orbitRacePuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number) {
+  const row = orbitRaceCourseForSeed(seed, level);
+  return { orbitRev: 20 as const, planets: row.p, holes: row.h, extras: row.x, seed, ...(level === "normal" ? {} : { level }) };
+}
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
 const llDeals = new Map<string, { level: LandingLevel; arrivals: LandingArrival[] }>();

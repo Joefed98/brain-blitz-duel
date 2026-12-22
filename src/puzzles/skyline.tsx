@@ -21,10 +21,12 @@ import {
   type CanvasSize,
 } from "@/lib/arcade/engine";
 import {
+  skylineAimOf,
   skylineCheckpoint,
   skylineGameFor,
   SKYLINE_CHECKPOINT_INTERVAL,
   SKYLINE_REV_LIVES,
+  SKYLINE_REV_PAIRS,
   skylineWorldHFor,
   SKYLINE_RUN_TICKS,
   type SkylineState,
@@ -49,10 +51,10 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
  * at dusk, built by a steady drop (tap when the block lines up). Display only: the sim runs here only for the picture.
  */
 const stillGame = (() => {
-  const g = skylineGameFor(14);
+  const g = skylineGameFor(SKYLINE_REV_PAIRS);
   return {
     ...g,
-    step: (s: SkylineState) => g.step(s, Math.abs(s.x - s.blocks[s.blocks.length - 1]!.x) <= 1_400),
+    step: (s: SkylineState) => g.step(s, Math.abs(s.x - skylineAimOf(s)) <= 400),
     draw: drawSkylineArt,
   } as unknown as ArcadeGame<SkylineState, null>;
 })();
@@ -65,7 +67,7 @@ function IntroExample() {
       worldH={skylineWorldHFor(SKYLINE_REV_LIVES)}
       ticks={330}
       input={null}
-      caption="Tap to drop each floor. Line it up for a perfect drop. A miss costs one of your 3 lives."
+      caption="Tap to drop each floor. Land a narrow floor to one side so its steel opens for the wide one."
     />
   );
 }
@@ -221,7 +223,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (missedAt.current === null) {
           missedAt.current = time;
           plaqueHold = finishPlaqueHoldMs("skyline");
-        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, data?.skylineRev === 14 ? ACTION_HOLD : 0, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
+        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, (data?.skylineRev ?? 0) >= 14 ? ACTION_HOLD : 0, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
       }
       frameTiming.end();
     };
@@ -257,8 +259,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={SKYLINE_WORLD_W} height={skylineWorldHFor(data.skylineRev)} scene={skylineSceneFill(nightKey / SKYLINE_NIGHT_STEPS)} sceneKey={nightKey}>
-      <div ref={wrap} data-fill-slot={data.skylineRev === 14 ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
-        {data.skylineRev === 14 && <ActionEdge />}
+      <div ref={wrap} data-fill-slot={(data.skylineRev ?? 0) >= 14 ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+        {(data.skylineRev ?? 0) >= 14 && <ActionEdge />}
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
@@ -328,6 +330,8 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
     drawSkylineRunPicture(ctx, summary, { width, height: SKYLINE_PICTURE_H });
   }, [summary]);
   if (!summary) return null;
+  // skylineRev 15 (22 Dec 2026): no streak or gold; the numbers are the floors, the perfect drops and the pairs.
+  const paired = (puzzle.type === "skyline" ? (puzzle.skylineRev ?? 0) : 0) >= SKYLINE_REV_PAIRS;
   const trims = summary.floors.filter((f) => f.kind === "trim").length;
   const wides = summary.floors.filter((f) => f.kind === "wide").length;
   const golds = summary.floors.filter((f) => f.kind === "gold").length;
@@ -337,7 +341,7 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
       <div className="flex w-full items-start justify-center gap-2">
         <RunStat name="floors" value={summary.placed} label={summary.placed === 1 ? "Floor" : "Floors"} />
         <RunStat name="perfects" value={summary.perfects} label={summary.perfects === 1 ? "Perfect drop" : "Perfect drops"} />
-        <RunStat name="streak" value={summary.bestStreak} label="Best streak" />
+        {paired ? <RunStat name="flush" value={summary.flush} label={summary.flush === 1 ? "Flush narrow floor" : "Flush narrow floors"} /> : <RunStat name="streak" value={summary.bestStreak} label="Best streak" />}
       </div>
       <div ref={wrap} className="w-full">
         <canvas

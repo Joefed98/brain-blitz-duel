@@ -51,11 +51,11 @@ import {
 } from "../src/lib/arcade/swing";
 import { swingDragonLabelScale, SWING_DRAGON_LABEL_PX } from "../src/lib/arcade/swing.renderer";
 import { generateSwing } from "../src/lib/duel/arcade.server";
-import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { decodeSwingRun, encodeSwingRun, replaySwingRun } from "../src/lib/duel/swing";
 import { proveSwingSeedV4 } from "../src/lib/duel/swingProof.server";
 import { SWING_V4_BANK } from "../src/lib/duel/swingBankV4.server";
 import { playRevOf } from "./scoring-targets-revs";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help"; // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
 
 const FP = 256;
 const FIXTURE = "scripts/fixtures/swing-rev8-runs.json";
@@ -284,7 +284,7 @@ section("Dragon label size; help text");
   ok(SWING_DRAGON_LABEL_PX * 0.55 >= 8, `its smallest size stays legible (${(SWING_DRAGON_LABEL_PX * 0.55).toFixed(1)} px)`);
   const art = readFileSync("src/lib/arcade/swing.renderer.ts", "utf8");
   ok(/swingDragonLabelScale\(behind\)[\s\S]{0,700}strokeText\(`DRAGON \$\{behind\} m`/.test(art), "the label is sized by distance and outlined for contrast");
-  const help = PUZZLE_INSTRUCTIONS.swing!;
+  const help = SWING_V20_HELP;
   // Since swingRev 17 (3 Nov 2026, swing-slide-check) the live help has no stars to describe (rev 8's spread is proved above on its stamp).
   ok(!help.how.some((h) => /stars/i.test(`${h.action} ${h.detail}`)), "the live help has no stars to spread (swingRev 17 has none)");
 }

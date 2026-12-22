@@ -20,19 +20,20 @@ import { readFileSync } from "node:fs";
 
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
-import { FLIP_V13 } from "../src/lib/arcade/flip";
+import { CAVE_STD_SPEC, CV } from "../src/lib/arcade/flipCave";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
-import { ORBIT_STD } from "../src/lib/arcade/orbitRev3";
+import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
 import { INK_FLEX_LEVELS } from "../src/lib/arcade/inkFlex";
-import { SWING_V17_CORE, SWING_V17_FULL, SWING_V17_GATES, SWING_V17_STREAK_BLOCK, SWING_V17_STREAK_EACH, SWING_V17_STREAK_MAX, SWING_V17_PAR_POINTS, SWING_V17_GATE_POINTS } from "../src/lib/arcade/swing";
+import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
 import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
 import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
+import { SWING_RACE_OF, SWING_RACE_STD_SPEC } from "../src/lib/arcade/swingRace";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
-import { SKYLINE_V9_FULL_AT } from "../src/lib/arcade/skyline";
+import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS, SNAKE_V12_CORE_STARS, SNAKE_V12_GOLD_CORE, SNAKE_V13_CORE_STARS } from "../src/lib/arcade/snake";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
@@ -57,7 +58,7 @@ import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
 import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed with Joe's approval, 22 Nov 2026
 import { PIN_CALL_TUNING } from "../src/lib/arcade/pinballCallTuning";
-import { MOON_CORE_FULL_M } from "../src/lib/arcade/ricochetNinja"; // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5)
+import { MOON_RACE_LEVELS } from "../src/lib/arcade/moonRace";
 import { ALLEYROLL_REV_SUM, AR3_STREAK_AT, arBoardPoints } from "../src/lib/arcade/ringer3";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
@@ -95,13 +96,12 @@ function helpCount(type: string, noun: string): number {
 /** A live arcade spec's part (ARCADE_STANDARD, LIVE_BANDS std, or the reveal's own specs). */
 function specPart(type: string, label: string): { max: number; of?: number; how?: string } | null {
   const specs: any[] = [ARCADE_STANDARD[type]?.spec, (LIVE_BANDS as any)[type]?.std];
-  // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live spec is flipRev 13's.
-  if (type === "flip") specs.push(FLIP_V13);
+  // The live spec is flipRev 16's (22 Dec 2026).
+  if (type === "flip") specs.push(CAVE_STD_SPEC);
   if (type === "balltrack") specs.push(BT_STD);
-  if (type === "orbit") specs.push(ORBIT_STD);
+  if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
   if (type === "inkbridge") specs.push(inkStdSpecFor(19));
-  if (type === "swing")
-    specs.push({ parts: [{ label: "Course", max: SWING_V17_CORE }, { label: "Pars", max: SWING_V17_PAR_POINTS }, { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, of: SWING_V17_GATES }, { label: "Clean-swing streak", max: SWING_V17_STREAK_MAX }] });
+  if (type === "swing") specs.push(SWING_RACE_STD_SPEC);
   if (type === "matchup")
     // matchupRev 16 (22 Dec 2026): Normal's full figures; Treasure hunter is an Expert challenge, whose chests are the same two.
     specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, of: MATCHUP_V16_LEVELS.expert.full.treasure }, { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, of: MATCHUP_V16_LEVELS.normal.full.goals }, { label: "Refills", max: MATCHUP_V16_REFILL_MAX }] });
@@ -197,26 +197,23 @@ function expectations(): Record<string, Expect> {
     "tendrop.no-overshoot": { th: [[10, helpCount("tendrop", "targets")]] },
     "tendrop.gold-tens": { th: [[10, helpCount("tendrop", "targets")]] },
     // Arcade: counts from the spec parts' `of`.
-    "bastion.drones": { say: [[3, of("bastion", "Drones")]] },
-    "bastion.quick-hands": { say: [[10, of("bastion", "Fast reloads")]] },
+    // bastionRev 8 (22 Dec 2026): Iron Wall's goals read the counts themselves (silenced, fast, cut).
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).
-    "flip.double-or-nothing": { say: [[8, of("flip", "Double flips")]] },
-    "flip.flow-rider": { say: [[50, of("flip", "Flow streak")]] },
-    // The Action overhaul (15 Nov 2026): flipRev 13's perfect landings are full at five of the eight sweet spots.
-    "flip.sweet-spot": { say: [[5, of("flip", "Perfect landings")]] },
-    "swing.vine-time": { say: [[10, 20 / SWING_V17_STREAK_EACH], [8, SWING_V17_STREAK_BLOCK]], th: [[20, 10 * SWING_V17_STREAK_EACH]] },
-    "swing.king-of-the-swingers": { say: [[70, SWING_V17_FULL / 10]] },
-    "ricochet.scroll-keeper": { say: [[3, of("ricochet", "Scrolls")]] },
-    "ricochet.lantern-lift": { say: [[6, of("ricochet", "Lantern rides")]] },
-    // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5): 245 m is ricoRev 3–4's Height line (as
-    // Skyscraper keeps SKYLINE_V9_FULL_AT); ricoRev 5's is 220 m.
-    "ricochet.moonwalker": { say: [[245, MOON_CORE_FULL_M]] },
-    "skyline.gold": { say: [[5, Number(/of the (\d+) gold/.exec(specPart("skyline", "Gold blocks")?.how ?? "")?.[1])]] },
-    "skyline.steady-crane": { say: [[10, maxOf("skyline", "Perfect streak")]] },
-    "skyline.skyscraper": { say: [[61, SKYLINE_V9_FULL_AT]] },
+    // flipRev 16 (22 Dec 2026): the gold landings that pay in full; the crashes are counted themselves.
+    "flip.sweet-spot": { say: [[10, CV.hardCap]] },
+    "swing.gatecrasher": { th: [[1000, SWING_RACE_OF]] },
+    "swing.king-of-the-swingers": { th: [[1000, SWING_RACE_OF]] },
+    "swing.vine-time": { say: [[24, 3 * SWING_V17_STREAK_BLOCK]], th: [[3, 24 / SWING_V17_STREAK_BLOCK]] },
+    // ricoRev 9 (22 Dec 2026, the race): the summits of Normal and Hard, the lantern rides counted themselves.
+    "ricochet.scroll-keeper": { say: [[190, MOON_RACE_LEVELS.normal.summit / 40]] },
+    "ricochet.moonwalker": { th: [[200, MOON_RACE_LEVELS.hard.summit / 40]] },
+    "skyline.gold": { say: [[40, SKY15.floors]] },
+    "skyline.steady-crane": { say: [[10, SKYLINE_V9_STREAK_MAX]] },
+    "skyline.skyscraper": { say: [[40, SKY15.floors]] },
     "slice.combo-chef": { say: [[110, SLICE_V12_COMBO_FULL]] },
     "slice.golden-delicious": { th: [[1, 1]] },
-    "orbit.slingshot": { say: [[4, of("orbit", "Slingshots")]] },
+    "orbit.slingshot": { say: [[4, ORBIT_RACE_LEVELS.normal.moons]] },
+    "orbit.stargazer": { say: [[2, ORBIT_RACE_LEVELS.hard.holes]] },
     "beat.fever-pitch": { say: [[4, 4]], th: [[4, 4]] },
     "beat.gold": { say: [[5, of("beat", "Choices") / 10]], th: [[5, 5]] },
     "blockfall.low": { say: [[10, 10], [4, BF_LOW_FULL]] },
@@ -249,8 +246,8 @@ function expectations(): Record<string, Expect> {
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
     "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
     // Swerve's comeback (swerveRev 2): its three challenges against the live spec.
-    "swerve.close-shave": { say: [[20, of("swerve", "Near misses")]] },
-    "swerve.lance-through": { say: [[10, of("swerve", "Lance breaks")]] },
+    "swerve.close-shave": { say: [[30, of("swerve", "Near misses")]] },
+    "swerve.lance-through": { say: [[24, of("swerve", "Lance breaks")]] },
     "minigolf.birdie": { say: [[1, 1]], th: [[1, 1]] }, // golfRev 6: a stored birdie, no longer its points
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, 53]] }, // golfRev 6: the stored finish time (no Speed part)

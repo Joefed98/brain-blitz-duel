@@ -195,7 +195,7 @@ ok(tiltGameFor(TILT_REV_LIFT).init(7).lift === 1 && !tiltGameFor(TILT_REV_EXPAND
   // The text pass (F2, 4 Nov 2026) lists each part on its own line: Roofbound's from FLIP_V11's spec (listFromSpec), Tilt's four
   // parts each with its maximum, ending "Total 200." (scoreList).
   ok(
-    /listFromSpec\(FLIP_V13,/.test(help) &&
+    /score: liveStdHelp\("flip"\),/.test(help) &&
       ["TILT_P_CORE_MAX", "TILT_P_PAR_MAX", "TILT_P_CLEAN_POINTS", "TILT_P_SPEED_POINTS"].every((max) => new RegExp(`max: ${max} \\}`).test(help)) &&
       /max: TILT_P_SPEED_POINTS \},\n\s*\], \{ total: 200 \}\)/.test(help),
     "the help states the dealt parts (Roofbound's and Tilt's standard parts)",

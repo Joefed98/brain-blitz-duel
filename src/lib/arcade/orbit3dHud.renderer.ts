@@ -11,6 +11,7 @@ import { reducedMotion } from "./art.renderer";
 import { drawGraceHold, ORBIT_CHASE_HOLD_MS } from "./orbit.renderer";
 import { orbitBrushes } from "./orbitBrushes.renderer.js";
 import { FP, ORBIT_TOTAL } from "./orbit";
+import { isRaceState } from "./orbitRace";
 import { orbitStdScore, orbitTankOf, orbitXpCounts, ORBIT_XP_MOONS, type OrbitRev3State } from "./orbitRev3";
 import { stdTotal } from "./arcadeStandard";
 import { revealStdParts } from "./revealStdParts";
@@ -67,10 +68,14 @@ function pill(ctx: Ctx, x: number, y: number, label: string, value: string): num
 /** The pill row: PLANETS, SLING, DUST, left to right from (10, 10), wrapping 6 px under when the next won't fit. */
 export function drawOrbit3dPills(ctx: Ctx, state: OrbitRev3State, W: number): void {
   const c = orbitXpCounts(state);
+  const race = isRaceState(state);
   const items: [string, string][] = [
     ["Planets", `${Math.min(state.best, ORBIT_TOTAL)}/${ORBIT_TOTAL}`],
+    // orbitRev 20 (the race to the sun): the checkpoint a slip goes back to; its features score nothing.
+    ...(race ? (state.checkpoint > 0 ? [["CP", `${state.checkpoint}`] as [string, string]] : []) : ([
     ["Sling", `${c.slings}/${c.slingsTotal || ORBIT_XP_MOONS}`],
     ["Dust", `${c.dust}/${c.dustTotal}`],
+    ] as [string, string][])),
   ];
   let x = 10, y = 10;
   for (const [label, value] of items) {
@@ -200,7 +205,7 @@ export function drawOrbit3dOverlay(ctx: Ctx, state: OrbitRev3State, size: { widt
   const pf = (state.tick - m.perfectTick) / 60;
   if (pf >= 0 && pf < 1.2) orbitBrushes.pop(ctx, "PERFECT ORBIT", W / 2, H * 0.36, pf / 1.2, { size: 14 });
   drawOrbit3dPills(ctx, state, W);
-  drawOrbit3dFuel(ctx, state, W, H);
+  if (!isRaceState(state)) drawOrbit3dFuel(ctx, state, W, H);
   if ((state.hold ?? 0) > 0) drawGraceHold(ctx, state, W, H);
 }
 

@@ -6,7 +6,7 @@
  */
 
 import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
-import { SV_MARK, SV_SHARDS_FULL, SV_SHIELDS } from "./swerve2";
+import { SV4, SV_MARK, SV_SHARDS_FULL, SV_SHIELDS, SWERVE_REV_LANCE } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
 import { WHACK_AGREED, whackAgreedScore, whackDepthScore, whackOcText, type WhackState } from "./whack";
@@ -200,7 +200,7 @@ const BUILDERS: Record<string, Builder> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
   // parts (svStdParts).
   swerve: (r) => ({
-    axis: { value: n(r, "shards"), max: SV_SHARDS_FULL, label: "Shards" },
+    axis: { value: n(r, "shards"), max: ((r["state"] as { rev?: number } | undefined)?.rev ?? 0) >= SWERVE_REV_LANCE ? SV4.shardsFull : SV_SHARDS_FULL, label: "Shards" },
     lines: [],
     tiles: [
       { label: "Near misses", value: String(n(r, "near")) },
@@ -293,7 +293,19 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   // Moon Climb (ricoRev 3) has no coins or gold lanterns: its sky lantern rides and three scrolls (4 Nov 2026).
-  ricochet: (r, s) => "rides" in r ? {
+  // The race (ricoRev 9): the climb to the summit and the finish time.
+  ricochet: (r, s) => "summitM" in r ? {
+    axis: { value: n(r, "metres"), max: n(r, "summitM"), label: "Metres climbed" },
+    lines: [n(r, "finishTick") > 0 ? `Summit in ${(Math.floor((n(r, "finishTick") * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${n(r, "metres")} of ${n(r, "summitM")} m climbed → ${s}`],
+    tiles: [
+      { label: "Height", value: `${n(r, "metres")} m` },
+      { label: "Summit", value: `${n(r, "summitM")} m` },
+      { label: "Lantern rides", value: String(n(r, "rides")) },
+      { label: "Double jumps", value: String(n(r, "djs")) },
+      { label: "Hits", value: String(n(r, "hits")) },
+    ],
+    outcome: n(r, "finishTick") > 0 ? "finish" : "time",
+  } : "rides" in r ? {
     axis: { value: n(r, "metres"), max: NINJA_CORE_FULL_M, label: "Metres climbed" },
     lines: [`${n(r, "metres")} m climbed · ${n(r, "rides")} lantern rides · ${n(r, "scrolls")} scrolls → ${s}`],
     tiles: [
@@ -351,7 +363,7 @@ const BUILDERS: Record<string, Builder> = {
   // Night Shift (Dec 2026): the replay's floors, times seen and the clearing time.
   nightshift: (r, s) => ({
     axis: { value: Math.min(3, n(r, "floors")), max: 3, label: "Floors cleared" },
-    lines: [n(r, "floors") >= 3 ? `Three floors in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `seen ${n(r, "seen")}×` : "never seen"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 floors at the buzzer · seen ${n(r, "seen")}× → ${s}`],
+    lines: [((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 2 ? (n(r, "floors") >= 3 ? `Away with the gold in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `spotted ${n(r, "seen")}×` : "never spotted"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 escapes at the buzzer · spotted ${n(r, "seen")}× → ${s}`) : n(r, "floors") >= 3 ? `Three floors in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `seen ${n(r, "seen")}×` : "never seen"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 floors at the buzzer · seen ${n(r, "seen")}× → ${s}`],
     tiles: [
       { label: "Floors", value: `${Math.min(3, n(r, "floors"))} / 3` },
       { label: "Unseen", value: `${n(r, "unseenFloors")} / 3` },
@@ -449,7 +461,18 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  skyline: (r, s) => ({
+  // skylineRev 15 (22 Dec 2026): the pairs; the floors are the score.
+  skyline: (r, s) => (r["state"] as { pairs?: object } | undefined)?.pairs ? {
+    axis: { value: n(r, "blocks"), max: 40, label: "Floors" },
+    lines: [`${n(r, "blocks")} of 40 floors → ${s}`],
+    tiles: [
+      { label: "Floors", value: `${n(r, "blocks")} / 40` },
+      { label: "Perfect drops", value: String(n(r, "perfects")) },
+      { label: "Flush narrow floors", value: String(n(r, "flush")) },
+      { label: "Lives lost", value: `${n(r, "livesLost")} / 3` },
+    ],
+    outcome: n(r, "blocks") >= 40 ? "finish" : ended(r, false),
+  } : ({
     axis: { value: n(r, "blocks"), max: null, label: "Blocks stacked" },
     lines: [
       n(r, "skylineRev") >= 7
@@ -924,7 +947,17 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  flip: (r, s) => b(r, "flow") ? {
+  // flipRev 16 (22 Dec 2026): forty gates; the clean ones, the gold landings and the longest run of clean gates.
+  flip: (r, s) => b(r, "cave") ? {
+    axis: { value: n(r, "clean"), max: 40, label: "Clean gates" },
+    lines: [`${n(r, "clean")} of 40 gates clean · ${n(r, "golds")} gold landing${n(r, "golds") === 1 ? "" : "s"} · best streak ${n(r, "streak")} → ${s}`],
+    tiles: [
+      { label: "Crashes", value: String(n(r, "saves")) },
+      { label: "Gold landings", value: `${n(r, "golds")} / ${n(r, "sweetsTotal")}` },
+      { label: "Best streak", value: String(n(r, "streak")) },
+    ],
+    outcome: "finish",
+  } : b(r, "flow") ? {
     // flipRev 11 (3 Nov 2026): no stars; clean time, perfect landings, double flips and the longest flow streak.
     axis: { value: Math.round(n(r, "survivedSeconds") * 10) / 10, max: 60, label: "Seconds survived" },
     // flipRev 13 (grace): no crash ends the run, so the line counts crashes (each costs clean time) and the first tile
@@ -1065,6 +1098,25 @@ const BUILDERS: Record<string, Builder> = {
   },
   orbit: (r, s) => {
     const done = b(r, "finished");
+    // orbitRev 20 (the race to the sun): on the replay in its `race`, in a stored result as flat numbers.
+    const race = r["race"] && typeof r["race"] === "object" ? (r["race"] as Run) : "passedBy" in r ? r : null;
+    if (race) {
+      const feats = (r["xp"] && typeof r["xp"] === "object" ? r["xp"] : r) as Run;
+      const at = n(race, "finishTick");
+      return {
+        axis: { value: n(r, "passed"), max: 40, label: "Planets" },
+        lines: [done ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${n(r, "passed")} of 40 planets → ${s}`],
+        tiles: [
+          { label: "Planets", value: `${n(r, "passed")} / 40` },
+          { label: "Planets passed by", value: String(n(race, "passedBy")) },
+          { label: "Crashes", value: String(n(race, "crashes")) },
+          { label: "Missed flights", value: String(n(race, "misses")) },
+          ...(n(feats, "slingsTotal") > 0 ? [{ label: "Slingshots", value: `${n(feats, "slings")} / ${n(feats, "slingsTotal")}` }] : []),
+          ...(n(r, "holes") > 0 || n(r, "jumps") > 0 ? [{ label: "Black holes", value: String(n(r, "jumps")) }] : []),
+        ],
+        outcome: done ? "finish" : "time",
+      };
+    }
     // orbitRev 12: the features taken, on the replay (its `xp`) or as the stored result's flat numbers.
     const xp = (r["xp"] && typeof r["xp"] === "object" ? r["xp"] : r) as Run;
     return {
@@ -1090,6 +1142,24 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   swing: (r, s) => {
+    // swingRev 21 (the race through the jungle): on the replay in its `race`, in a stored result as flat numbers.
+    const race = r["race"] && typeof r["race"] === "object" ? (r["race"] as Run) : "skipTotal" in r ? r : null;
+    if (race) {
+      const at = n(race, "finishTick");
+      const share = `${Math.trunc(n(race, "permille") / 10)} %`;
+      return {
+        axis: { value: Math.trunc(n(race, "permille") / 10), max: 100, label: "% of the course" },
+        lines: [at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${share} of the course → ${s}`],
+        tiles: [
+          { label: "Course", value: share },
+          { label: "Falls", value: String(n(race, "falls")) },
+          { label: "Caught", value: String(n(race, "caught")) },
+          { label: "Shortcuts", value: `${n(race, "skips")} / ${n(race, "skipTotal")}` },
+          { label: "Best streak", value: String(n(race, "bestStreak")) },
+        ],
+        outcome: at > 0 ? "finish" : "time",
+      };
+    }
     // swingRev 17 (the sliding hooks and the clean-swing streak): the share of the course on the axis; four parts add up to the stored score.
     if (n(r, "swingRev") >= 17) {
       const done = n(r, "sections") >= n(r, "sectionTotal") && n(r, "sectionTotal") > 0;

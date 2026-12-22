@@ -270,7 +270,7 @@ function bzRaw(seed: number, events: ArcadeInputEvent[]): string {
   ok(/90 seconds/.test(bz) && /drag down/i.test(bz) && /flick/i.test(bz) && /"Hold:"/.test(bz) && !/pads?\b/i.test(bz), "help: Blockzone's 90 s, the soft drop, flick and Hold named, no pads");
   ok(!/tetr/i.test(bz), "help: no borrowed names");
   const mc = JSON.stringify(PUZZLE_INSTRUCTIONS.ricochet);
-  ok(/lantern/i.test(mc) && /ledge/i.test(mc) && /flow/i.test(mc) && !/coin/i.test(mc), "help: Moon Climb's lanterns, ledges and flow named, no coins");
+  ok(/lantern/i.test(mc) && /ledge/i.test(mc) && /summit/i.test(mc) && !/flow/i.test(mc) && !/coin/i.test(mc), "help: Moon Climb's lanterns, ledges and summit named, no flow (ricoRev 9) or coins");
   ok(PUZZLE_INSTRUCTIONS.ricochet.score.includes("200") && PUZZLE_INSTRUCTIONS.blockfall.score.includes("200"), "help: both SCORE texts state 200");
   for (const k of ["ricochet", "blockfall"] as const) {
     const line = INTRO_SCORE[k];

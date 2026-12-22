@@ -7,6 +7,7 @@
  * tick it was missed) to tint it red for a beat. Replays, demos and reveals never note a press, so never show it.
  * Nothing here reads or writes the sim's state beyond looking at it.
  */
+import { isSwingRaceState, SR } from "./swingRace";
 import { swingAnchorAt, swingHookLit, swingReworkRange, type SwingState } from "./swing";
 
 /** How long (ticks) the vine stays tinted red (half a second). */
@@ -27,13 +28,14 @@ export function noteSwingPress(): void {
 
 /** The nearest hook ahead of the hero that is drawn (lit), or -1. */
 function nearestAhead(s: SwingState): number {
+  const race = isSwingRaceState(s);
   const k = Math.min(s.sec ?? 0, (s.sections?.length ?? 1) - 1);
-  if (!s.sections || k < 0) return -1;
-  const [lo, hi] = swingReworkRange(s, k);
+  if (!race && (!s.sections || k < 0)) return -1;
+  const [lo, hi] = race ? [0, s.anchors.length] : swingReworkRange(s, k);
   let best = -1;
   let bestD = Infinity;
   for (let i = lo; i < hi && i < s.anchors.length; i++) {
-    if (s.dark && !swingHookLit(s, i)) continue;
+    if (s.dark && !race && !swingHookLit(s, i)) continue;
     const a = s.slide ? swingAnchorAt(s, i, s.tick) : s.anchors[i]!;
     if (a.x < s.x) continue;
     const d = Math.hypot(a.x - s.x, a.y - s.y);
@@ -54,7 +56,7 @@ export function observeSwingPress(s: SwingState): boolean {
     pressAnchors = s.ceil;
     return false;
   }
-  if (pressTick < 0 || pressAnchors !== s.ceil || s.tick < pressTick + JUDGE_AFTER) return false;
+  if (pressTick < 0 || pressAnchors !== s.ceil || s.tick < pressTick + JUDGE_AFTER + (s.race ? SR.buffer : 0)) return false;
   const at = pressTick;
   pressTick = -1;
   const grabbed = s.grabTick > at || s.rope >= 0;

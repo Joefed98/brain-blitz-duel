@@ -41,6 +41,10 @@ import { PRACTICE_STAMPS } from "../src/lib/duel/practiceStamps.data";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { bot } from "./arcade-skill-bands/bots/skyline";
 import { Human } from "./arcade-skill-bands/human";
+import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+
+// The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
+pinSkylinePrePairs(true);
 
 let checks = 0;
 const failures: string[] = [];
@@ -150,8 +154,9 @@ ok(!demoRevAccepted("skyline", 11), "a demo on skylineRev 11 stays stopped (the 
 /* 6. The words */
 {
   const help = PUZZLE_INSTRUCTIONS.skyline!;
-  ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly), "the help says what Overcharge is");
-  ok(/twice in Overcharge/.test(JSON.stringify(help.score)), "the score list says the floors count twice in Overcharge");
+  // skylineRev 15 (22 Dec 2026) dropped Overcharge, so the live help must not name it.
+  ok(!/overcharge/i.test(JSON.stringify(help.how)), "the live help no longer names Overcharge");
+  ok(!/overcharge/i.test(JSON.stringify(help.score)) && /5 for every floor that lands/.test(JSON.stringify(help.score)), "the live score list is skylineRev 15's, with no Overcharge");
 }
 
 if (failures.length) {

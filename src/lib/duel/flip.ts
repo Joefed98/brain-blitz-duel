@@ -21,6 +21,7 @@ import {
   type FlipCheckpoint,
   type FlipState,
 } from "@/lib/arcade/flip";
+import { CV, FLIP_REV_CAVE, isCave } from "@/lib/arcade/flipCave";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
 const runFor = (rev?: number | null) =>
@@ -94,6 +95,10 @@ export interface FlipResult extends FlatReplay<FlipState, FlipCheckpoint> {
   /** flipRev 13: true (with `flow`): no crash ends the run; `saves` counts every crash and `respawns` those with no checkpoint save. */
   grace?: boolean;
   respawns?: number;
+  /** flipRev 16 (the cave of gates): true, with the clean gates, the gold landings and the longest run of clean gates (`streak`). */
+  cave?: boolean;
+  clean?: number;
+  golds?: number;
 }
 
 export const encodeFlipRun = run.encode;
@@ -106,10 +111,11 @@ export const decodeFlipRun = run.decode;
 export function replayFlipRun(seed: number, raw: string, rev?: number | null, level?: string | null): FlipResult {
   // flipRev 12 is flipRev 11's game (only its deal differs).
   // flipRev 14 (D5) at a level: the ladder; without a level it is flipRev 13's Normal (never dealt so).
-  const result = (rev === 15 ? makeArcadeRun<FlipState, FlipCheckpoint>({ tag: "flip", game: flipGameFor(15, level), checkpoint: flipCheckpoint, keys: FLIP_CHECKPOINT_KEYS, interval: FLIP_CHECKPOINT_INTERVAL }) : rev === FLIP_REV_LADDER && isFlipLevel(level) ? runLadderAt(level) : rev === FLIP_REV_LADDER ? runGrace : rev === FLIP_REV_GRACE && isFlipLevel(level) ? runAt(level) : rev === FLIP_REV_GRACE ? runGrace : rev === FLIP_REV_FLOW || rev === FLIP_REV_DEAL ? runFlow : rev === FLIP_REV_STD ? runStd : rev === FLIP_REV_LIFT ? runLift : rev === FLIP_REV_EXPAND ? runExpand : rev === FLIP_REV_STRICT || rev === FLIP_REV_STRICT + 1 ? runStrict : rev === FLIP_REV_TARGET ? runTarget : rev === FLIP_REV_TUNEC ? runTunec : rev === FLIP_REV_BAND ? runBand : rev === FLIP_REV ? runV2 : run).replay(seed, raw);
+  const result = (rev === 15 || rev === FLIP_REV_CAVE ? makeArcadeRun<FlipState, FlipCheckpoint>({ tag: "flip", game: flipGameFor(rev, level), checkpoint: flipCheckpoint, keys: FLIP_CHECKPOINT_KEYS, interval: FLIP_CHECKPOINT_INTERVAL }) : rev === FLIP_REV_LADDER && isFlipLevel(level) ? runLadderAt(level) : rev === FLIP_REV_LADDER ? runGrace : rev === FLIP_REV_GRACE && isFlipLevel(level) ? runAt(level) : rev === FLIP_REV_GRACE ? runGrace : rev === FLIP_REV_FLOW || rev === FLIP_REV_DEAL ? runFlow : rev === FLIP_REV_STD ? runStd : rev === FLIP_REV_LIFT ? runLift : rev === FLIP_REV_EXPAND ? runExpand : rev === FLIP_REV_STRICT || rev === FLIP_REV_STRICT + 1 ? runStrict : rev === FLIP_REV_TARGET ? runTarget : rev === FLIP_REV_TUNEC ? runTunec : rev === FLIP_REV_BAND ? runBand : rev === FLIP_REV ? runV2 : run).replay(seed, raw);
   const s = result.state;
   return { ...result, survived: s.ended !== 2, survivedSeconds: s.tick / 60, stars: flipStarsTaken(s), starsTotal: s.stars?.length ?? 0,
     trailStars: flipTrailStars(s).stars, trailTotal: (s.trailGot?.length ?? 0) * 5, combos: s.combos ?? 0, saves: s.saves ?? 0,
-    sweets: flipSweetsTaken(s), sweetsTotal: s.corridor?.gates.length ?? s.v8?.sweets.length ?? 0, skill: s.grace ? flipGraceFeatures(s) : s.flow ? flipFlowFeatures(s) : s.std ? flipStdFeatures(s) : s.exp ? flipV8Features(s).total : 0, ...(s.std ? { std: true } : {}),
-    ...(s.flow ? { flow: true, streak: s.bestStreak ?? 0 } : {}), ...(s.grace ? { grace: true, respawns: s.respawns ?? 0 } : {}) };
+    sweets: flipSweetsTaken(s), sweetsTotal: isCave(s) ? CV.choices : s.corridor?.gates.length ?? s.v8?.sweets.length ?? 0, skill: s.grace ? flipGraceFeatures(s) : s.flow ? flipFlowFeatures(s) : s.std ? flipStdFeatures(s) : s.exp ? flipV8Features(s).total : 0, ...(s.std ? { std: true } : {}),
+    ...(s.flow ? { flow: true, streak: s.bestStreak ?? 0 } : {}), ...(s.grace ? { grace: true, respawns: s.respawns ?? 0 } : {}),
+    ...(isCave(s) ? { cave: true, clean: s.cave.clean, golds: s.cave.golds, streak: s.bestStreak ?? 0 } : {}) };
 }

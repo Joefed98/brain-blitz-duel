@@ -1,11 +1,12 @@
 /**
  * Night Shift round plumbing (shiftRev 1, Dec 2026, first half; docs/arcade-standard/nightshift.md): the phone sends its
  * input log; the server replays it on the STORED seed (a seed from the level's proved deal, nightshiftDeal.server.ts) and
- * keeps its own score (makeArcadeRun). Not registered yet: the stage reads a stored puzzle through `nightshiftDealOf`.
+ * keeps its own score (makeArcadeRun). The stage reads a stored puzzle through `nightshiftDealOf`. shiftRev 2 (22 Dec 2026)
+ * is the bank heist: the same log, clocks and grade, on its own floors, deal and score words.
  */
 import { isLevel, type Level } from "@/lib/levels/levels";
 import {
-  NS_CHECKPOINT_INTERVAL, NS_CHECKPOINT_KEYS, NS_LEVELS, SHIFT_REV, nightshiftGameFor, nightshiftStdParts, nsCheckpoint, nsLevelOf,
+  NS_CHECKPOINT_INTERVAL, NS_CHECKPOINT_KEYS, NS_LEVELS, SHIFT_REV, SHIFT_REV_HEIST, nightshiftGameFor, nightshiftStdParts, nsCheckpoint, nsLevelOf,
   type NsCheckpoint, type NsState,
 } from "@/lib/arcade/nightshift";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -15,7 +16,7 @@ import type { Graded } from "./resultShape";
 export interface NightshiftPuzzleData {
   type: "nightshift";
   seed: number;
-  shiftRev: 1;
+  shiftRev: 1 | 2;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
   /** The round's clock at the deal's level (the run plus 3 s). */
@@ -31,29 +32,29 @@ export function nightshiftTimeMs(level?: Level | null): number {
 export function nightshiftDealOf(puzzle: unknown): NightshiftPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "nightshift" || p["shiftRev"] !== SHIFT_REV) return null;
+  if (p["type"] !== "nightshift" || (p["shiftRev"] !== SHIFT_REV && p["shiftRev"] !== SHIFT_REV_HEIST)) return null;
   const seed = p["seed"];
   if (typeof seed !== "number" || !Number.isInteger(seed)) return null;
   const level = p["level"];
   if (level !== undefined && (!isLevel(level) || level === "normal")) return null;
   const timeLimitMs = p["timeLimitMs"];
-  return { type: "nightshift", seed, shiftRev: SHIFT_REV, ...(level ? { level } : {}), ...(typeof timeLimitMs === "number" ? { timeLimitMs } : {}) };
+  return { type: "nightshift", seed, shiftRev: p["shiftRev"], ...(level ? { level } : {}), ...(typeof timeLimitMs === "number" ? { timeLimitMs } : {}) };
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<NsState, NsCheckpoint>>>();
-function runFor(level?: Level | null) {
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<NsState, NsCheckpoint>>>();
+function runFor(level?: Level | null, rev: number = SHIFT_REV) {
   const name = nsLevelOf(level);
-  let r = runs.get(name);
+  let r = runs.get(`${name}|${rev}`);
   if (!r) {
     r = makeArcadeRun<NsState, NsCheckpoint>({
-      tag: "nightshift", game: nightshiftGameFor(name), checkpoint: nsCheckpoint, keys: NS_CHECKPOINT_KEYS, interval: NS_CHECKPOINT_INTERVAL,
+      tag: "nightshift", game: nightshiftGameFor(name, rev), checkpoint: nsCheckpoint, keys: NS_CHECKPOINT_KEYS, interval: NS_CHECKPOINT_INTERVAL,
     });
-    runs.set(name, r);
+    runs.set(`${name}|${rev}`, r);
   }
   return r;
 }
 
-/** The wire format is the same at every level. */
+/** The wire format is the same at every level and on every stamp. */
 export const encodeNightshiftRun = runFor("normal").encode;
 export const decodeNightshiftRun = runFor("normal").decode;
 
@@ -69,8 +70,8 @@ export interface NightshiftResult extends FlatReplay<NsState, NsCheckpoint> {
 }
 
 /** The single place a Night Shift score is worked out. */
-export function replayNightshiftRun(seed: number, raw: string, level?: Level | null, observe?: (state: NsState) => void): NightshiftResult {
-  const r = runFor(level).replay(seed, raw, observe);
+export function replayNightshiftRun(seed: number, raw: string, level?: Level | null, observe?: (state: NsState) => void, rev: number = SHIFT_REV): NightshiftResult {
+  const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
   return { ...r, floors: Math.min(s.fi, 3), seen: s.seen, unseenFloors: s.unseenFloors, finishTick: s.finishTick, finishSeconds: s.finishTick ? Math.round((s.finishTick / 60) * 10) / 10 : 0, parTicks: s.parTicks, parts: nightshiftStdParts(s) };
 }
@@ -79,7 +80,7 @@ export function replayNightshiftRun(seed: number, raw: string, level?: Level | n
 export function gradeNightshiftAnswer(puzzle: unknown, answer: string, replayed?: NightshiftResult): Graded {
   const deal = nightshiftDealOf(puzzle);
   if (!deal) throw new Error("not a Night Shift puzzle");
-  const run = replayed ?? replayNightshiftRun(deal.seed, answer, deal.level);
+  const run = replayed ?? replayNightshiftRun(deal.seed, answer, deal.level, undefined, deal.shiftRev);
   const s = run.state;
   return {
     answer,
@@ -89,12 +90,14 @@ export function gradeNightshiftAnswer(puzzle: unknown, answer: string, replayed?
     correctCount: run.floors,
     errors: null,
     extra: {
-      shiftRev: SHIFT_REV,
+      shiftRev: deal.shiftRev,
       ...(deal.level ? { level: deal.level } : {}),
       floors: run.floors,
       seen: run.seen,
       unseenFloors: run.unseenFloors,
       steps: s.steps,
+      // shiftRev 2: the bars held or carried out at the end.
+      ...(deal.shiftRev >= SHIFT_REV_HEIST ? { bars: run.floors + (s.battery && run.floors < 3 ? 1 : 0) } : {}),
       // The tick each floor was cleared (0 when not), for the reveal's floor strip (display only).
       cleared: [...s.cleared],
       finishSeconds: run.finishSeconds,

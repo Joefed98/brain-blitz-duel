@@ -217,7 +217,7 @@ const GAMES: Record<string, AnyGame> = {
   pyramid: pyramidArt as AnyGame,
   golfsol: golfSolArt as AnyGame,
   // Night Shift (shiftRev 1, Dec 2026): its moments are drawn in the world (spotted, the finishes), no success-layer events.
-  nightshift: nightshiftArtGame() as AnyGame,
+  nightshift: nightshiftArtGame(null, undefined, 2) as AnyGame,
   muggins: mugginsArt as AnyGame,
   // Rummy Rush (rummyRev 1, Dec 2026): the table's own finishes, no success-layer events (a refused tap puffs).
   rummy: rummyArtGame() as AnyGame,
@@ -246,7 +246,7 @@ const GAMES: Record<string, AnyGame> = {
   // Puck Rush (Dec 2026): the arena table's 2D renderer through its success layer, at Normal.
   puckrush: puckRushArtGame(null, "normal") as AnyGame,
   // Vertigo (Dec 2026): the sky course's 2D renderer through its success layer, at Normal.
-  vertigo: vertigoArtGame(null, "normal") as AnyGame,
+  vertigo: vertigoArtGame(null, "normal", 2) as AnyGame,
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field's own art through its success layer.
   swerve: (() => {
     const art = swerveArtGame(svNewView("normal"));
