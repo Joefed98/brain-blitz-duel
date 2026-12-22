@@ -7,7 +7,7 @@
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  divideCheckpoint, divideGameFor, divideLevelOf, divideStdParts, divideWon, dividePct, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_CHECKPOINT_KEYS, DIVIDE_REV, DIVIDE_REV_DEEP,
+  divideCheckpoint, divideGameFor, divideGridAt, divideLevelOf, divideStdParts, divideWon, dividePct, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_CHECKPOINT_KEYS, DIVIDE_REV, DIVIDE_REV_DEEP,
   type DivideCheckpoint, type DivideLoop, type DivideState,
 } from "@/lib/arcade/divide";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -63,7 +63,7 @@ export function replayDivideRun(seed: number, raw: string, level?: Level | null,
   const s = r.state;
   return {
     ...r,
-    pct: dividePct(s.land),
+    pct: dividePct(s.land, divideGridAt(s.rev).field),
     land: s.land,
     won: divideWon(s),
     cuts: s.cuts,

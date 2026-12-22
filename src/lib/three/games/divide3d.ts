@@ -25,7 +25,7 @@ import {
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { divideHazardAt, divideHazardLive, DIVIDE_COLS, DIVIDE_REV, DIVIDE_REV_DEEP, DIVIDE_ROWS, type DivideState } from "@/lib/arcade/divide";
-import { divideCellRect, divideLandNow, divideLayout, divideToScreen, drawDivide, paintDivideGold, paintDivideSubstrate } from "@/lib/arcade/divide.renderer";
+import { divideCellRect, divideLandNow, divideLayout, divideToScreen, drawDivide, paintDivideGold, paintDivideSubstrate, type DivideLayout } from "@/lib/arcade/divide.renderer";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { mul, invert, type CameraMatrices, type Mat4 } from "../projection";
@@ -99,12 +99,11 @@ class DivideView implements ThreeView<DivideState> {
   }
 
   /** The tiles, substrate and slab for a canvas size (rebuilt only when the size changes). */
-  private build(size: CanvasSize): void {
-    const key = `${size.width}x${size.height}`;
+  private build(size: CanvasSize, L: DivideLayout): void {
+    const key = L.key;
     if (key === this.sizeKey) return;
     this.sizeKey = key;
     const scene = this.host.scene;
-    const L = divideLayout(size);
     for (const m of [this.tiles, this.substrate, this.slab]) if (m) scene.remove(m);
     this.tiles?.dispose();
     this.tileGeo?.dispose();
@@ -128,8 +127,8 @@ class DivideView implements ThreeView<DivideState> {
     this.tiles = new InstancedMesh(this.tileGeo, this.glass, DIVIDE_COLS * DIVIDE_ROWS);
     const m = new Matrix4();
     for (let i = 0; i < DIVIDE_COLS * DIVIDE_ROWS; i++) {
-      const r = divideCellRect(L, i);
-      m.makeTranslation(r.x + r.w / 2, -(r.y + r.h / 2), 0);
+      // The square tiles (divideRev 2's rail is under the gold slab alone).
+      m.makeTranslation(L.tx + ((i % DIVIDE_COLS) + 0.5) * L.cw, -(L.ty + (Math.floor(i / DIVIDE_COLS) + 0.5) * L.ch), 0);
       this.tiles.setMatrixAt(i, m);
     }
     this.tiles.instanceMatrix.needsUpdate = true;
@@ -173,29 +172,27 @@ class DivideView implements ThreeView<DivideState> {
   }
 
   /** The claimed-cell mask (white where the land is drawn this frame; the claim front reveals cells as it passes). */
-  private updateMask(state: Readonly<DivideState>, size: CanvasSize, land: (cell: number) => boolean, key: string): void {
+  private updateMask(L: DivideLayout, land: (cell: number) => boolean, key: string): void {
     if (!this.mask || !this.maskTex || key === this.maskKey) return;
     this.maskKey = key;
     const c = this.mask.getContext("2d");
     if (!c) return;
-    const L = divideLayout(size);
     c.fillStyle = "#000";
     c.fillRect(0, 0, this.mask.width, this.mask.height);
     c.fillStyle = "#fff";
-    for (let i = 0; i < DIVIDE_COLS * DIVIDE_ROWS; i++) {
+    for (let i = 0; i < L.g.cols * L.g.rows; i++) {
       if (!land(i)) continue;
       const r = divideCellRect(L, i);
       c.fillRect(r.x, r.y, r.w, r.h);
     }
     this.maskTex.needsUpdate = true;
-    void state;
   }
 
   draw(state: Readonly<DivideState>, size: CanvasSize, ratio: number): void {
-    this.build(size);
-    const L = divideLayout(size);
+    const L = divideLayout(size, state.rev);
+    this.build(size, L);
     const now = divideLandNow(state as DivideState, L);
-    this.updateMask(state, size, now.land, now.key);
+    this.updateMask(L, now.land, now.key);
     const reach = Math.max(L.cw, L.ch);
     const [sx, sy] = divideToScreen(L, state.px, state.py);
     this.you.position.set(sx, -sy, 26);
@@ -239,7 +236,7 @@ class DivideView implements ThreeView<DivideState> {
   }
 }
 
-/** Both stamps draw the same board. */
+/** Both stamps are drawn, each on its own field (divideLayout). */
 const drawable = (state: DivideState) => state.rev === DIVIDE_REV || state.rev === DIVIDE_REV_DEEP;
 
 export const threeView: ThreeViewModule<DivideState> = {

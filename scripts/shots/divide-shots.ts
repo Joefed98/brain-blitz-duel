@@ -118,7 +118,7 @@ const want = (name: string) => ONLY.length === 0 || ONLY.includes(name);
 
 /** A strong player's policy (the bots' Great band, loops held to about a quarter of the field), so a loop the size of the
  * mockup's closes in the chain window. */
-const STRONG = { foresight: 120, jitter: 6, top: 6, maxWait: 144, maxDepth: 10, maxGain: 130, chainAware: true } as const;
+const STRONG = { foresight: 120, jitter: 6, top: 6, maxWait: 144, maxDepth: 10, maxGain: 180, chainAware: true } as const;
 /** Searches the dealt Normal seeds for a run that `pick` accepts. */
 function findRun(pick: (sd: number, events: ArcadeInputEvent[]) => Record<string, number> | null): { seed: number; events: ArcadeInputEvent[]; at: Record<string, number> } {
   for (const sd of DIVIDE_DEALS.normal.slice(0, 60)) {
@@ -130,7 +130,7 @@ function findRun(pick: (sd: number, events: ArcadeInputEvent[]) => Record<string
   }
   throw new Error("no dealt Normal run fits");
 }
-// Play 1 (a ×2 loop of 60–130 cells, the front 45 % across), play 2 (out on the wire early in the run, a third of the
+// Play 1 (a ×2 loop of 85–185 cells, the front 45 % across), play 2 (out on the wire early in the run, a third of the
 // field or less claimed, chain running, a near miss) and the win, from one run.
 const main = findRun((sd, events) => {
   let a = 0;
@@ -138,12 +138,12 @@ const main = findRun((sd, events) => {
   let held = false;
   const end = walk(sd, "normal", events, (s) => {
     const c5 = s.pops.find((q) => q.t === s.tick && q.k === 5 && q.v === 2);
-    if (!a && c5 && s.claim && s.claim.cells.length >= 60 && s.claim.cells.length <= 130 && s.land < 260) a = s.tick + Math.round(DIVIDE_SWEEP_TICKS * 0.45);
+    if (!a && c5 && s.claim && s.claim.cells.length >= 85 && s.claim.cells.length <= 185 && s.land < 370) a = s.tick + Math.round(DIVIDE_SWEEP_TICKS * 0.45);
     const n3 = s.pops.find((q) => q.t === s.tick && q.k === 3);
     // A candidate holds only if the wire is still out half a second later (not a loop closing on top of "Close!").
     if (b && !held && s.tick <= b + 30 && !s.trail.length) b = 0;
     if (b && s.tick > b + 30) held = true;
-    if (!b && n3 && s.trail.length >= 8 && s.chain >= 1 && s.land <= 150) b = s.tick + 4;
+    if (!b && n3 && s.trail.length >= 8 && s.chain >= 1 && s.land <= 212) b = s.tick + 4;
   });
   return a && b && end.ended === 1 ? { a, b, end: end.tick } : null;
 });
@@ -157,7 +157,7 @@ const oracleRun = replayDivideRun(seed, oracleAnswer, "normal", undefined, DIVID
 // The loss: a run that loses its third life early (a third of the field or less claimed, as the mockup's).
 const lost = findRun((sd, events) => {
   const end = walk(sd, "normal", events, () => {});
-  return end.ended === 2 && end.land <= 160 ? { end: 1 } : null;
+  return end.ended === 2 && end.land <= 226 ? { end: 1 } : null;
 });
 const lossSeed = lost.seed;
 const loss = lost.events;
