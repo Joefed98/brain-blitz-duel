@@ -1,0 +1,62 @@
+/* The one table for all five games: the live header, the felt, the cards, the few things that lie beside them. */
+@font-face { font-family: Archivo; src: url("../../../../../../public/fonts/archivo-var-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: #04060c; overflow: hidden; font-family: Archivo, sans-serif; -webkit-font-smoothing: antialiased; }
+#screen { position: relative; overflow: hidden; background: #04060c; }
+
+/* The live game's header, as it is (52 px; PhoneShell.tsx, timer.css). Not redrawn. */
+.hd { position: absolute; inset: 0 0 auto 0; height: 52px; z-index: 90; background: #04060c; color: #EEF2FF; }
+.hd .ring { position: absolute; left: 8px; top: 3px; width: 46px; height: 46px; }
+.hd .motif { position: absolute; left: 17px; top: 12px; width: 28px; height: 28px; fill: #FF5C93; }
+.hd .digits { position: absolute; left: 8px; width: 46px; top: 14px; text-align: center; font: 900 24px/24px Archivo; font-variant-numeric: tabular-nums; color: #E5484D; }
+.hd .name { position: absolute; left: 66px; top: 14px; font: 800 20px/24px Archivo; letter-spacing: -.2px; white-space: nowrap; }
+.hd .score { position: absolute; right: 59px; top: 11px; font: 800 24px/30px Archivo; font-stretch: 120%; font-variant-numeric: tabular-nums; color: #E2C07A; }
+.hd .rule { position: absolute; right: 46px; top: 12px; width: 1px; height: 28px; background: #223058; }
+.hd .menu { position: absolute; right: 14px; top: 16px; width: 20px; height: 20px; fill: #8F9BBF; }
+
+#felt, #cards { position: absolute; inset: 0; }
+#felt { background-size: 100% 100%; }
+#cards { z-index: 1; isolation: isolate; }
+
+.sp { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
+.sp > * { position: absolute; inset: 0; }
+.card, .csh, .shade, .deep, .rim, .hot { border-radius: calc(var(--w) * .07); }
+.card { overflow: hidden; background: linear-gradient(168deg, #FFFEFB 0%, #FFFCF3 48%, #F4EBD8 100%); box-shadow: inset 0 0 0 .75px rgba(92, 74, 44, .34), inset 0 1px 0 #fff, inset 0 -1.500px 1px rgba(150, 128, 84, .30); }
+.card .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card .ix { font-family: Archivo; font-weight: 750; font-stretch: 84%; letter-spacing: -2px; }
+.card .ix.ten { font-stretch: 62% !important; }
+.card.down { background: linear-gradient(168deg, #FBF7EA, #E9DFC8); }
+/* Covered: the same card in the shadow of what lies on it, warm where the lamp still reaches, deepest at the foot. */
+.shade { mix-blend-mode: multiply; background: linear-gradient(178deg, #E6D9B4 0%, #C9BA90 46%, #7A7354 82%, #55543C 100%); }
+.shade::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(98deg, rgba(60, 70, 52, 0) 58%, rgba(60, 62, 42, .34) 100%); }
+.deep { background: linear-gradient(180deg, #0A1F19, #04120E); }
+/* Joined, chosen or achieved: a fine gold rim and the light it throws on the felt. */
+.rim { box-shadow: 0 0 0 1.750px #F4CF7C, 0 0 9px 2px rgba(255, 214, 124, .62), 0 0 26px 7px rgba(246, 190, 84, .34); }
+/* The bar of light passing over a card. */
+.hot { overflow: hidden; }
+.hot i { position: absolute; top: -20%; bottom: -20%; width: 90%; transform: rotate(14deg); background: linear-gradient(90deg, rgba(255, 206, 96, 0), rgba(255, 210, 104, .62) 38%, rgba(255, 244, 206, .95) 52%, rgba(255, 210, 104, .62) 66%, rgba(255, 206, 96, 0)); mix-blend-mode: multiply; }
+
+.slot { border-radius: calc(var(--w) * .07); background: linear-gradient(180deg, rgba(0, 16, 11, .50), rgba(0, 20, 13, .26)); box-shadow: inset 0 2px 5px rgba(0, 6, 4, .62), inset 0 0 0 1px rgba(0, 12, 8, .5), 0 1px 0 rgba(150, 214, 176, .16); display: grid; place-items: center; }
+.slot svg { width: 54%; fill: rgba(150, 204, 174, .30); }
+.slot.gold { background: linear-gradient(180deg, rgba(246, 204, 116, .30), rgba(246, 204, 116, .13)); box-shadow: inset 0 0 0 1.500px #F0CB78, 0 0 12px 1px rgba(246, 204, 116, .42); }
+.slot.red { background: linear-gradient(180deg, rgba(206, 36, 54, .56), rgba(168, 24, 42, .38)); box-shadow: inset 0 2px 6px rgba(20, 0, 2, .6), inset 0 0 0 1.500px #FF6472, 0 0 13px 2px rgba(229, 56, 79, .50); }
+.band { border-radius: 8px; background: linear-gradient(180deg, rgba(255, 218, 134, .46), rgba(255, 214, 126, .36)); box-shadow: inset 0 0 0 1.250px rgba(255, 224, 150, .72), 0 0 20px 2px rgba(246, 204, 116, .42); }
+
+/* A counter: a small dark tag. */
+.ctr { display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 9px; white-space: nowrap; color: #FFF8E6; font: 800 17px/28px Archivo; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #0B2C21, #061B14); box-shadow: inset 0 1px 0 rgba(190, 236, 210, .10), 0 0 0 1px rgba(214, 178, 106, .55), 0 2px 5px rgba(0, 8, 5, .55); }
+.ctr small { font: 700 14px/28px Archivo; color: #A9CDB9; }
+.ctr.v { flex-direction: column; gap: 5px; }
+.ctr.v b { font: 850 40px/34px Archivo; letter-spacing: -1px; } .ctr.v small { font: 750 18px/17px Archivo; }
+
+.btn { display: grid; place-items: center; text-align: center; border-radius: 10px; color: #FFF1DA; font: 800 15px/16px Archivo; background: linear-gradient(180deg, #6F4125 0%, #502B15 55%, #3C1D0C 100%); box-shadow: inset 0 1px 0 rgba(255, 214, 164, .34), inset 0 0 0 1px rgba(0, 0, 0, .28), 0 2px 0 #221006, 0 5px 9px rgba(0, 8, 5, .55); }
+
+.plate { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-radius: 9px; overflow: hidden; color: #14202F; background: linear-gradient(172deg, #FFFEFA, #FFF9EA 50%, #EFE3C8); box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 4px #FFFBF0, inset 0 0 0 5.250px #D3A654, 0 1px 0 #BFAF8B, 0 6px 11px rgba(0, 12, 7, .55); }
+.plate span { font: 800 23px/28px Archivo; letter-spacing: -.2px; white-space: nowrap; }
+.plate b { font: 850 31px/36px Archivo; font-stretch: 112%; font-variant-numeric: tabular-nums; color: #8A5A10; }
+.plate.gold { background: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%); box-shadow: inset 0 0 0 1.500px #FFF4D2, 0 2px 0 #96702C, 0 0 26px 5px rgba(246, 200, 104, .5), 0 8px 14px rgba(0, 12, 7, .5); }
+.plate.gold b { color: #14202F; }
+.ribbon { text-align: center; font: 800 18px/28px Archivo; color: #14202F; border-radius: 5px; background: linear-gradient(180deg, #FBEDC4, #E2BE72); box-shadow: inset 0 0 0 1px #FFF4D2, 0 1px 0 #96702C, 0 4px 8px rgba(0, 12, 7, .55); white-space: nowrap; }
+.join { border-radius: 9px; box-shadow: 0 0 0 2.5px #F7D585, 0 0 9px 4px rgba(255, 220, 136, .85), 0 0 34px 12px rgba(248, 194, 88, .50); }
+.glow { border-radius: 50%; mix-blend-mode: screen; }
+.fill svg { position: absolute; overflow: visible; left: 0; top: 0; }
+.tl { position: absolute; inset: 0; } .tl svg { position: absolute; left: 0; top: 0; overflow: visible; }
