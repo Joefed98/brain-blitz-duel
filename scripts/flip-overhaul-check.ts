@@ -57,13 +57,15 @@ const F = await import("../src/lib/arcade/flip");
 const { flipArtGameFor, flipArenaSceneFor, FLIP_DEEP, flipCaveHeat } = await import("../src/lib/arcade/flipArt.renderer");
 const { replayFlipRun } = await import("../src/lib/duel/flip");
 const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+// Rooms deal flipRev 16 since 22 Dec 2026; this check reads the deals before it.
+(await import("../src/lib/duel/arcade.server")).pinFlipPreCave(true);
 const { FLIP_DEAL_V13 } = await import("../src/lib/duel/flipDealV13.server");
 const { FLIP_TIME_MS } = await import("../src/lib/duel/types");
 const { LIVE_BANDS } = await import("../src/lib/arcade/liveBands");
 const { buildArcadeReveal } = await import("../src/lib/arcade/reveal");
 const { PRACTICE_CHALLENGES } = await import("../src/lib/duel/practiceChallenges");
 const { buildFlipDealV13, flipDealSourceV13, flipTakesAllV13, FLIP_DEAL_FILE_V13 } = await import("./flip-deal");
-const { entry } = await import("./arcade-standard/flip");
+const { entry } = await import("./arcade-standard-archive/flip");
 const { encodeFlipLog, FLIP_WITNESS_FIXTURE } = await import("./flip-x200-record");
 const { flipTap } = await import("./flip-x200-plan");
 const { bot } = await import("./arcade-skill-bands/bots/flip");
@@ -198,7 +200,8 @@ section("5. the challenges stay possible");
       ok(b.features[key] === part.max, `course ${seed}: ${label} full (${b.features[key]} of ${part.max})`);
     }
   }
-  ok(mine.some((c) => c.text === "Land five sweet spots."), "Sweet spot asks for five sweet spots (perfect landings are full at 5 on flipRev 13)");
+  // flipRev 16 (22 Dec 2026): the challenge is Gold rush, the ten gold landings that pay.
+  ok(mine.some((c) => c.id === "flip.sweet-spot" && /ten gold landings/.test(c.text)), "Gold rush asks for the ten gold landings that pay (flipRev 16)");
 }
 
 section("6. the reveal");

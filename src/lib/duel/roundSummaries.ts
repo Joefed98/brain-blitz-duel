@@ -4,9 +4,11 @@ import { equationVerdict, gapStageText, usesOperatorGaps } from "./operatorGaps"
 import { usesParMoves } from "./parMoves";
 import { pipesDims } from "./logic";
 import { pairsOf } from "./attentionLevels";
-import { bastionBaseMax, bastionStdSpecFor } from "@/lib/arcade/bastionTank";
+import { bastionBaseMax } from "@/lib/arcade/bastionTank";
+import { bastionSpecFor, BASTION_REV_VALLEY, VALLEY } from "@/lib/arcade/bastionValley";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { CV } from "@/lib/arcade/flipCave";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
 import { LAB_STARS } from "./depth/labyrinth";
 import { usesStandard } from "./standard/stamps";
@@ -1118,6 +1120,16 @@ const skylineSummary: SummaryBuilder = (result) => {
   const perfects = Number(result.extra?.["perfects"] ?? 0);
   const survived = result.extra?.["survived"] === true;
   const ended = Number(result.extra?.["endedSeconds"] ?? 0);
+  // skylineRev 15 (22 Dec 2026): the pairs.
+  if (Number(result.extra?.["skylineRev"] ?? 0) >= 15)
+    return {
+      summary: blocks >= 40 ? `All 40 floors in ${ended.toFixed(1)}s` : survived ? `${blocks} of 40 floors, still standing` : `${blocks} of 40 floors, out of lives at ${ended.toFixed(1)}s`,
+      detail: [
+        `${perfects} perfect drop${perfects === 1 ? "" : "s"}`,
+        `${Number(result.extra?.["flush"] ?? 0)} narrow floors landed flush`,
+        `${Number(result.extra?.["livesLost"] ?? 0)} of 3 lives lost`,
+      ],
+    };
   return {
     summary: survived
       ? `${blocks} blocks, ${perfects} perfect, survived`
@@ -1217,6 +1229,16 @@ const dualSummary: SummaryBuilder = (result) => {
 };
 
 const ricoSummary: SummaryBuilder = (result) => {
+  // ricoRev 9, the race: the finish time, or the highest point.
+  if (result.extra?.["summitM"] !== undefined) {
+    const finish = Number(result.extra["finishTick"] ?? 0);
+    const hits = Number(result.extra["hits"] ?? 0);
+    const rides = Number(result.extra["rides"] ?? 0);
+    return {
+      summary: finish > 0 ? `Summit in ${(Math.floor((finish * 100) / 60) / 100).toFixed(2)}s` : `${Number(result.extra["metres"] ?? 0)} of ${Number(result.extra["summitM"])} m climbed`,
+      detail: [`${hits === 1 ? "1 hit" : `${hits} hits`}, ${rides === 1 ? "1 lantern ride" : `${rides} lantern rides`}, ${Number(result.extra["djs"] ?? 0)} double jumps`],
+    };
+  }
   // ricoRev 3, Moon Climb: the height, the lantern rides, the best Flow and the scrolls.
   if (result.extra?.["metres"] !== undefined && result.extra?.["rides"] !== undefined) {
     const m = Number(result.extra["metres"] ?? 0);
@@ -1322,6 +1344,12 @@ const pyramidSummary: SummaryBuilder = (result) => {
 const nightshiftSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.["floors"] !== undefined ? result.extra?.[key] ?? 0 : 0);
   const seen = n("seen");
+  // shiftRev 2 (22 Dec 2026): the bank heist.
+  if (n("shiftRev") >= 2)
+    return {
+      summary: `${Math.min(3, n("bars"))} of 3 gold bars, ${Math.min(3, n("floors"))} of 3 escapes, ${seen ? `spotted ${seen} time${seen === 1 ? "" : "s"}` : "never spotted"}`,
+      detail: [n("floors") >= 3 ? `Away in ${n("finishSeconds").toFixed(1)} s` : "Not away at the buzzer"],
+    };
   return {
     summary: `${Math.min(3, n("floors"))} of 3 floors, ${seen ? `seen ${seen} time${seen === 1 ? "" : "s"}` : "never seen"}`,
     detail: [n("floors") >= 3 ? `Cleared in ${n("finishSeconds").toFixed(1)} s` : "Not out at the buzzer"],
@@ -1440,6 +1468,12 @@ const puckRushSummary: SummaryBuilder = (result) => {
 };
 const vertigoSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  if (n("vertigoRev") >= 2) {
+    return {
+      summary: n("finished") ? `Through the gate in ${(Math.floor((n("finishTick") * 100) / 60) / 100).toFixed(2)} s` : `${n("coursePct")}% of the course`,
+      detail: [`${n("falls")} ${n("falls") === 1 ? "fall" : "falls"}, ${n("hops")} hops, ${n("boosts")} boosts`],
+    };
+  }
   return {
     summary: `${n("finished") ? "Through the gate" : `${n("coursePct")}% of the course`}, ${n("gems")} of ${n("gemsTotal")} gems`,
     detail: [`${n("hops")} hops, ${n("boosts")} boosts`],
@@ -1764,8 +1798,11 @@ const bastionSummary: SummaryBuilder = (result, puzzle) => {
     const ended = Number(result.extra?.["endedSeconds"] ?? 0);
     // Each stamp's own parts (rev 3 adds Drones; rev 4's are its level's, with the level's base).
     const level = (puzzle as { level?: unknown }).level;
-    const spec = bastionStdSpecFor(puzzle.bastionRev, level);
+    const spec = bastionSpecFor(puzzle.bastionRev, level);
     const parts = (spec?.parts ?? []).map((p) => `${p.label} ${Number(result.extra?.[`part_${p.key}`] ?? 0)}/${p.max}`);
+    // bastionRev 8 (River Valley): the base's health out of 100.
+    if ((puzzle.bastionRev ?? 1) >= BASTION_REV_VALLEY)
+      return { summary: fell ? `${kills} tanks, base fell at ${ended.toFixed(1)}s` : `${kills} tanks, base health ${Number(result.extra?.["health"] ?? 0)} / ${VALLEY.health}`, detail: parts };
     return {
       summary: fell ? `${kills} tanks, base fell at ${ended.toFixed(1)}s` : `${kills} tanks, base ${base} / ${bastionBaseMax(puzzle.bastionRev ?? 2, level)}`,
       detail: parts,
@@ -1792,6 +1829,15 @@ const rooftopSummary: SummaryBuilder = (result) => {
 };
 
 const flipSummary: SummaryBuilder = (result) => {
+  // flipRev 16, the cave of gates.
+  if (result.extra?.["clean"] !== undefined) {
+    const golds = Number(result.extra["golds"] ?? 0);
+    const crashes = Number(result.extra["saves"] ?? 0);
+    return {
+      summary: `${Number(result.extra["clean"])} of ${CV.gates} gates clean`,
+      detail: [`${golds === 1 ? "1 gold landing" : `${golds} gold landings`}, ${crashes === 1 ? "1 crash" : `${crashes} crashes`}, best streak ${Number(result.extra["streak"] ?? 0)}`],
+    };
+  }
   const survived = result.extra?.["survived"] !== false;
   const ended = Number(result.extra?.["survivedSeconds"] ?? 0);
   return {
@@ -1839,6 +1885,11 @@ const orbitSummary: SummaryBuilder = (result) => {
   const ended = Number(result.extra?.["survivedSeconds"] ?? 0);
   const left = Number(result.extra?.["secondsLeft"] ?? 0);
   const head = `${passed} / ${total} planets`;
+  // orbitRev 20 (the race to the sun): the time to the sun, or how far.
+  if (result.extra?.["finishTick"] !== undefined) {
+    const at = Number(result.extra["finishTick"]);
+    return { summary: at > 0 ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${head} at the buzzer`, detail: ["Same course for everyone"] };
+  }
   if (result.extra?.["finished"] === true)
     return { summary: `${passed} / ${total}, finished with ${left.toFixed(1)}s left`, detail: ["Same planets for everyone"] };
   return {
@@ -1864,6 +1915,14 @@ const snipSummary: SummaryBuilder = (result) => {
 };
 
 const swingSummary: SummaryBuilder = (result) => {
+  // swingRev 21 (the race through the jungle): the time over the line, or how far.
+  if (result.extra?.["finishTick"] !== undefined) {
+    const at = Number(result.extra["finishTick"]);
+    return {
+      summary: at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${Math.trunc(Number(result.extra["permille"] ?? 0) / 10)} % of the course at the buzzer`,
+      detail: ["Same course for everyone"],
+    };
+  }
   // swingRev 17 (the sliding hooks and the streak): the share of the course, restarts, pars, gates and the streak.
   if (Number(result.extra?.["swingRev"] ?? 0) >= 17) {
     const x = (k: string) => Number(result.extra?.[k] ?? 0);

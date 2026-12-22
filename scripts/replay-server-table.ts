@@ -4,7 +4,7 @@
  * scripts/replay-check.ts to prove the phone's replay stepper against it.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isBastionTank, replayBastionRun, replayBastionTankRun } from "../src/lib/duel/bastion";
+import { isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "../src/lib/duel/bastion";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { clashVariantOf } from "../src/lib/arcade/colourClash";
 import { replayHoverRun } from "../src/lib/duel/hover";
@@ -66,7 +66,7 @@ export interface ServerReplay {
 
 const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   hover: (p, a) => replayHoverRun(p.seed, a, p.hoverRev),
-  skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev),
+  skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev, p.level),
   bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev),
   bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
   // Swerve: only the comeback (swerveRev 2) has an engine replay.
@@ -84,12 +84,12 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   pokersquares: (p, a) => replayPokerSquaresRun(p.seed, a, p.pokerSquaresRev),
   fivehands: (p, a) => replayFiveHandsRun(p.seed, a, p.fiveHandsRev),
   // Ricochet: the ninja wall-climb on ricoRev 2, else the original shaft.
-  ricochet: (p, a) => (isMoonRev(p.ricoRev) ? replayMoonRun(p.seed, a, p.ricoRev) : isNinjaRev(p.ricoRev) ? replayNinjaRun(p.seed, a) : replayRicoRun(p.seed, a)),
+  ricochet: (p, a) => (isMoonRev(p.ricoRev) ? replayMoonRun(p.seed, a, p.ricoRev, p.level) : isNinjaRev(p.ricoRev) ? replayNinjaRun(p.seed, a) : replayRicoRun(p.seed, a)),
   // Bastion: bastionRev 2's tank game; the original turret for unstamped rounds.
-  bastion: (p, a) => (isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
+  bastion: (p, a) => (isBastionValley(p.bastionRev) ? replayBastionValleyRun(p.seed, a, p.level) : isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
   pyramid: (p, a) => replayPyramidRun(p.seed, a, p.pyramidRev),
   golfsol: (p, a) => replayGolfSolRun(p.seed, a, p.golfSolRev),
-  nightshift: (p, a) => replayNightshiftRun(p.seed, a, (p as { level?: Level | null }).level),
+  nightshift: (p, a) => replayNightshiftRun(p.seed, a, (p as { level?: Level | null }).level, undefined, p.shiftRev),
   // The Reactor (reactorRev 1, Dec 2026): on the stored level. Added with the new-games batch (21 Dec 2026).
   reactor: (p, a) => replayReactorRun(p.seed, a, (p as { reactorRev?: number | null }).reactorRev, (p as { level?: Level | null }).level),
   muggins: (p, a) => replayMugginsRun(p.seed, a, p.mugginsRev),
@@ -101,12 +101,12 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   snake: (p, a) => replaySnakeRun(p.seed, a, p.snakeRev),
   cross: (p, a) => replayCrossRun(p.seed, a, p.crossRev),
   wavefront: (p, a) => replayWavefrontRun(p.seed, a, p.wavRev),
-  flip: (p, a) => replayFlipRun(p.seed, a, p.flipRev),
+  flip: (p, a) => replayFlipRun(p.seed, a, p.flipRev, p.level),
   junction: (p, a) => replayJunctionRun(p.seed, a, p.junctionRev),
   inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev),
   burst: (p, a) => replayBurstRun(p.seed, a, p.burstRev),
-  orbit: (p, a) => replayOrbitRun(p.seed, a, p.orbitRev, p.planets, p.holes, p.extras),
-  swing: (p, a) => replaySwingRun(p.seed, a, p.swingRev),
+  orbit: (p, a) => replayOrbitRun(p.seed, a, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level),
+  swing: (p, a) => replaySwingRun(p.seed, a, p.swingRev, undefined, p.level),
   snip: (p, a) => replaySnipRun(p.seed, a, p.snipRev),
   tilt: (p, a) => replayTiltRun(p.seed, a, p.tiltRev, p.level),
   balltrack: (p, a) => replayBallTrackRun(p.course, p.seed, a, p.btRev),

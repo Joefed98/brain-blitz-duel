@@ -11,10 +11,11 @@
  * when the big rock is still whole, or when the Lance is charged on a column wave, on an anticipated moment (off by
  * twice the timing error; a slip adds a reaction, a second slip skips the shot). A big rock is left whole once it is
  * within 300 u (its pieces would not drift clear) and swerved round on an anticipated moment; a Lance wave without the
- * charge is planned beside the column. Swerves go to the side nearer the box's middle. The perfect level is the oracle.
+ * charge is planned beside the column. On swerveRev 4 an orange rock is shot from 20 ticks out (the drifting pair is in
+ * reach by then) and swerved round if it is still whole at 9; the Lance is pressed 26 ticks out, once the iron is clear. Swerves go to the side nearer the box's middle. The perfect level is the oracle.
  */
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { SV_CHARGE, SV_HOLD_TO, SV_BIG_R, SV_INPUT_STEER, SV_LEVELS, SV_SHIP_R, SV_ROLE_COLUMN, SV_ROLE_NEAR, SV_ROLE_TARGET, SV_W_BIG, SV_W_LANCE, svLevelName, svShipZ, type SvState } from "../../../src/lib/arcade/swerve2";
+import { SV_BLAST, SV_CHARGE, SV_HOLD_TO, SV_BIG_R, SV_INPUT_LANCE, SV_INPUT_STEER, SV_V, SV_W_BLAST, SWERVE_REV_LANCE, SV_LEVELS, SV_SHIP_R, SV_ROLE_COLUMN, SV_ROLE_NEAR, SV_ROLE_TARGET, SV_W_BIG, SV_W_LANCE, svLevelName, svShipZ, type SvState } from "../../../src/lib/arcade/swerve2";
 import { swerve2OracleRun } from "../../swerve2-oracle";
 import { driveEvents, type SkillBot } from "../bot";
 
@@ -27,7 +28,7 @@ const FIRE_CLEAR = 300;
 
 export const bot: SkillBot = ({ game, seed, human }) => {
   const init = game.init(seed) as SvState;
-  if (human.tier === "perfect") return { events: swerve2OracleRun(seed, svLevelName(init)).events };
+  if (human.tier === "perfect") return { events: swerve2OracleRun(seed, svLevelName(init), init.rev).events };
   const waves = init.setup.waves;
   const band = SV_LEVELS[svLevelName(init)].band;
   const safe = human.tier === "weak" || human.tier === "average";
@@ -39,6 +40,7 @@ export const bot: SkillBot = ({ game, seed, human }) => {
   let fired = -1;
   let dodgeAt = -1;
   let held = { a: 0, b: 0, c: 0 };
+  const v4 = init.rev >= SWERVE_REV_LANCE;
   return driveEvents(game as never, (s: SvState, t): Omit<ArcadeInputEvent, "t"> | null => {
     const z = svShipZ(t);
     while (wave + 1 < waves.length && z >= waves[wave]!.z + SV_HOLD_TO) wave++;
@@ -67,7 +69,7 @@ export const bot: SkillBot = ({ game, seed, human }) => {
     // A big rock still whole close ahead (the shot missed or never went): swerve off the line round it, once seen.
     // So is the Lance's column when the charge is short (the column stands on the line).
     const block = s.setup.rocks.find(
-      (r) => r.wave === wave && (r.role === SV_ROLE_TARGET || r.role === SV_ROLE_COLUMN) && !s.gone[r.id] && r.z > z && r.z - z < DODGE_AT && !(r.role === SV_ROLE_COLUMN && s.charge >= SV_CHARGE && fired !== wave),
+      (r) => r.wave === wave && (r.role === SV_ROLE_TARGET || r.role === SV_ROLE_COLUMN || r.kind === SV_BLAST) && !s.gone[r.id] && r.z > z && r.z - z < (r.kind === SV_BLAST ? 9 * SV_V : DODGE_AT) && !(r.role === SV_ROLE_COLUMN && s.charge >= SV_CHARGE && fired !== wave),
     );
     if (block) {
       // It has been in sight for seconds: the swerve is anticipated (off by the timing error), a lapse adds a reaction.
@@ -76,15 +78,22 @@ export const bot: SkillBot = ({ game, seed, human }) => {
     } else dodgeAt = -1;
     const there = want.a === spot.a && Math.abs(s.x / P - spot.a) <= 1 && Math.abs(s.y / P - spot.b) <= 1;
     if (there && fired !== wave && s.cool === 0) {
-      const big = s.setup.rocks.find((r) => r.wave === wave && r.role === SV_ROLE_TARGET);
-      const shot = (w.kind === SV_W_BIG && big && !s.gone[big.id]) || (w.kind === SV_W_LANCE && s.charge >= SV_CHARGE);
+      const big = s.setup.rocks.find((r) => r.wave === wave && (r.role === SV_ROLE_TARGET || r.kind === SV_BLAST));
+      const shot =
+        (w.kind === SV_W_BIG && big && !s.gone[big.id]) ||
+        (w.kind === SV_W_BLAST && big && !s.gone[big.id] && big.z - z <= 20 * SV_V) ||
+        (w.kind === SV_W_LANCE && s.charge >= SV_CHARGE && (!v4 || w.z - z <= 26 * SV_V));
       // Seen two seconds out, the shot is anticipated too: on the spot, off by the timing error (a lapse adds a reaction).
       if (shot && fireAt < 0) fireAt = t + Math.max(0, human.timingTicks(2)) + (human.slip() ? human.reactTicks() : 0);
       // Too close to break it and clear the pieces: leave it and swerve round it.
       const late = w.kind === SV_W_BIG && big !== undefined && big.z - z < FIRE_CLEAR;
       if (shot && !late && fireAt >= 0 && t >= fireAt) {
         fired = wave;
-        if (!human.slip()) want.c = 1;
+        if (!human.slip()) {
+          // swerveRev 4: the Lance is its own press.
+          if (v4 && w.kind === SV_W_LANCE) return { k: SV_INPUT_LANCE, a: 0, b: 0, c: 0, d: 0 };
+          want.c = 1;
+        }
       }
     }
     if (want.a === held.a && want.b === held.b && want.c === held.c) return null;

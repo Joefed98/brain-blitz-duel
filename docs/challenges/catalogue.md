@@ -498,43 +498,43 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Drone strike | Down all three drones. | Classic | Full set | line “Drones” = 30 of 30 |  | `bastion.drones` |
-| Hold the wall | Keep the base untouched. | Classic | Clean | line “Base intact” = 10 of 10 |  | `bastion.base` |
-| Quick hands | Make ten fast reloads. | Classic | Max-out | line “Fast reloads” = 20 of 20 |  | `bastion.quick-hands` |
-| Weak at the knees | Land 30 hits on glowing weak spots. | Classic | Max-out | `weak` ≥ 30 | ● | `bastion.weak-at-the-knees` |
+| Guns silent | Knock out five turrets. | Classic | Target | `silenced` ≥ 5 |  | `bastion.drones` |
+| Hold the wall | Keep the base untouched. | Classic | Clean | line “Base health” = 50 of 50 |  | `bastion.base` |
+| Quick hands | Make ten fast reloads. | Classic | Max-out | `fast` ≥ 10 |  | `bastion.quick-hands` |
+| Stopped cold | Cut the tracks of six tanks. | Classic | Target | `cut` ≥ 6 | ● | `bastion.weak-at-the-knees` |
 
 #### Roofbound (`flip`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Double or nothing | Land eight double flips. | Classic | Combo | line “Double flips” = 20 of 20 |  | `flip.double-or-nothing` |
-| Sweet spot | Land five sweet spots. | Classic | Full set | line “Perfect landings” = 60 of 60 |  | `flip.sweet-spot` |
-| Flow rider | Make 50 clean jumps in a row. | Classic | Streak | line “Flow streak” = 20 of 20 | ● | `flip.flow-rider` |
+| Through the needle | Get through the cave without a crash. | Classic | Clean | `saves` = 0 |  | `flip.double-or-nothing` |
+| Gold rush | Make ten gold landings. | Classic | Full set | `sweets` ≥ 10 |  | `flip.sweet-spot` |
+| Cave runner | Crash no more than twice on Hard. | Hard | Clean | `saves` ≤ 2 | ● | `flip.flow-rider` |
 
 #### Grappler (`swing`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Gatecrasher | Fly through every gate. | Classic | Full set | line “Gates” = 10 of 10 |  | `swing.gatecrasher` |
-| Vine time | Make ten runs of eight clean swings. | Classic | Streak | line “Clean-swing streak” ≥ 20 |  | `swing.vine-time` |
-| King of the swingers | Get 70 % of the way on Expert. | Expert | Max-out | line “Course” = 110 of 110 |  | `swing.king-of-the-swingers` |
+| Dry feet | Cross the line without a fall. | Classic | Clean run | `permille` ≥ 1000 and `restarts` = 0 |  | `swing.gatecrasher` |
+| Vine time | Catch 24 new vines in a row without a fall. | Classic | Streak | `streakBlocks` ≥ 3 |  | `swing.vine-time` |
+| King of the swingers | Cross the line on Expert. | Expert | Max-out | `permille` ≥ 1000 |  | `swing.king-of-the-swingers` |
 
 #### Moon Climb (`ricochet`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Scroll keeper | Grab all three scrolls. | Classic | Full set | `scrolls` ≥ 3 |  | `ricochet.scroll-keeper` |
-| Lantern lift | Ride all six sky lanterns. | Classic | Full set | `rides` ≥ 6 |  | `ricochet.lantern-lift` |
-| Moonwalker | Climb 245 m on Hard. | Hard | Max-out | `metres` ≥ 245 |  | `ricochet.moonwalker` |
+| Moonlit summit | Climb to the summit, 190 m up. | Classic | Full set | `metres` ≥ 190 |  | `ricochet.scroll-keeper` |
+| Lantern lift | Ride three sky lanterns. | Classic | Full set | `rides` ≥ 3 |  | `ricochet.lantern-lift` |
+| Moonwalker | Climb to the summit on Hard. | Hard | Max-out | `metres` ≥ 200 |  | `ricochet.moonwalker` |
 
 #### High Rise (`skyline`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Gold top | Land all five gold blocks perfectly. | Classic | Full set | `golds` ≥ 5 |  | `skyline.gold` |
+| Topping out | Build all 40 floors. | Classic | Full set | `blocks` ≥ 40 |  | `skyline.gold` |
 | Thirty perfect | Make 30 perfect drops. | Classic | Target | `perfects` ≥ 30 |  | `skyline.perfects` |
 | Steady crane | Make ten perfect drops in a row. | Classic | Streak | `bestStreak` ≥ 10 |  | `skyline.steady-crane` |
-| Skyscraper | Build 61 floors on Expert. | Expert | Max-out | `blocks` ≥ 61 | ● | `skyline.skyscraper` |
+| Skyscraper | Build all 40 floors on Expert. | Expert | Max-out | `blocks` ≥ 40 | ● | `skyline.skyscraper` |
 
 #### Slice (`slice`)
 
@@ -550,7 +550,7 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | Sun seeker | Reach the sun. | Classic | Finish | `finished` = 1 |  | `orbit.sun-seeker` |
 | Slingshot | Pull all four slingshots. | Classic | Full set | `slings` ≥ `slingsTotal`, `slingsTotal` ≥ 4 |  | `orbit.slingshot` |
-| Stargazer | Collect all the stardust on Hard. | Hard | Full set | `dust` ≥ `dustTotal`, `dustTotal` ≥ 1 |  | `orbit.stargazer` |
+| Stargazer | Fly into two black holes on Hard. | Hard | Full set | `jumps` ≥ 2 |  | `orbit.stargazer` |
 
 #### Tempo (`beat`)
 
@@ -604,8 +604,8 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Close shave | Make 20 near misses. | Classic | Max-out | line “Near misses” = 40 of 40 |  | `swerve.close-shave` |
-| Lance through | Break ten teal rocks with the Lance. | Classic | Full set | line “Lance breaks” = 30 of 30 |  | `swerve.lance-through` |
+| Close shave | Make 30 near misses. | Classic | Max-out | line “Near misses” = 40 of 40 |  | `swerve.close-shave` |
+| Lance through | Break 24 teal rocks with the Lance. | Classic | Full set | line “Lance breaks” = 30 of 30 |  | `swerve.lance-through` |
 | Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 30 of 30 | ● | `swerve.clean-through` |
 
 #### Pinball (`pinball`)

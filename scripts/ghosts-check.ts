@@ -41,7 +41,8 @@ const COURSE = ["flip", "swing", "ricochet", "orbit", "cross", "hover", "racing"
 type Run = { type: string; label: string; answer: string; score: number; puzzle: Record<string, unknown> & { type: string } };
 const fixture = JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: Run[] };
 const latest = (type: string): Run => {
-  const all = fixture.runs.filter((r) => r.puzzle?.type === type);
+  // Roofbound's flipRev 16 (22 Dec 2026) shows no ghosts (they would give the way through away): its last stamp that does.
+  const all = fixture.runs.filter((r) => r.puzzle?.type === type && !(type === "flip" && Number(r.puzzle["flipRev"]) >= 16));
   return all[all.length - 1]!;
 };
 
@@ -304,6 +305,9 @@ const finals = new Map<string, unknown>();
     hover: (c, s, z) => hoverArtGame.draw!(c, s, z as never),
   };
   const size = { width: 390, height: 730 };
+  // (Grappler's captain and jungle, on the stamps since swingRev 20, are drawn once onto a canvas of their own.)
+  const page = globalThis as { document?: unknown };
+  page.document ??= { createElement: () => createCanvas(1, 1), documentElement: { dataset: {} } };
   // Renderers animate on the wall clock: every frame is drawn at the same frozen moment.
   const frozen = 1_700_000_000_000;
   performance.now = () => 123_456;

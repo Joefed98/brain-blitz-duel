@@ -25,7 +25,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { encodeOrbitExtras, encodeOrbitHoles, encodeRev3Planets } from "../src/lib/arcade/orbitRev3";
 import { buildFuelCourse, fuelFailure, NORMAL_COURSE, setFuelCourse, type FuelCourseSpec } from "./orbit-fuel-lib";
 import type { OrbitFuelBankEntry } from "../src/lib/duel/orbitFuelBank.server";
-import { gameLevelSettings } from "../src/lib/levels/gameLevels";
+import { orbitV19LevelSettings } from "./orbit-v19-levels";
 import { ORBIT_FUEL_HOP_MAX, type OrbitLevelName } from "../src/lib/arcade/orbitRev3";
 
 const WORKERS = 3;
@@ -59,7 +59,7 @@ export function holePlanets(holesFrom: number): number[] {
 }
 /** A level's course spec from its GAME_LEVELS settings; the proved hop is at most a quarter short of the tank (and never past Normal's 120). */
 export function levelCourse(level: OrbitLevelName): FuelCourseSpec {
-  const c = gameLevelSettings<OrbitCourseSettings>("orbit", level);
+  const c = orbitV19LevelSettings<OrbitCourseSettings>(level);
   if (!c) throw new Error(`orbit has no ${level} level`);
   return {
     latMin: c.latMin,

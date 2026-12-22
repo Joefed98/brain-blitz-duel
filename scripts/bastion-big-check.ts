@@ -34,7 +34,7 @@ import {
 } from "../src/lib/arcade/bastionTank";
 import { paintTank, BT2_PIP_BACK, BT2_PIP_EMPTY, BT2_PIP_FILL } from "../src/lib/arcade/bastionTank.renderer";
 import { BASTION_DEAL_V5 } from "../src/lib/duel/bastionDealV5.server";
-import { generateBastion } from "../src/lib/duel/arcade.server";
+import { generateBastion, pinBastionPreValley } from "../src/lib/duel/arcade.server";
 import { setDealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { bastionPacedRun } from "./bastion-ladder-oracle";
@@ -163,6 +163,8 @@ function ok(cond: boolean, msg: string): void {
   const levels: BastionLadderLevel[] = [...BASTION_LADDER_LEVELS];
   let live = 0;
   let proved = 0;
+  // bastionRev 8 (22 Dec 2026, River Valley) is dealt now; this pin deals bastionRev 7 as rooms did.
+  pinBastionPreValley(true);
   for (let i = 0; i < 40; i++) {
     const level = levels[i % 4]!;
     const p = generateBastion(level === "normal" ? undefined : level);
@@ -170,6 +172,7 @@ function ok(cond: boolean, msg: string): void {
     if (BASTION_DEAL_V5[level].includes(p.seed)) proved++;
   }
   ok(live === 40 && proved === 40, `deal: rooms deal bastionRev 7 at every level (${live} of 40) on the proved seeds (${proved} of 40)`);
+  pinBastionPreValley(false);
   setDealPin("bastionPreBig", true);
   let old = 0;
   for (let i = 0; i < 20; i++) if (generateBastion(levels[i % 4] === "normal" ? undefined : levels[i % 4]).bastionRev === BASTION_REV_OC) old++;

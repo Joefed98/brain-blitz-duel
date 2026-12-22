@@ -10,6 +10,7 @@ import {
   type OrbitState,
 } from "@/lib/arcade/orbit";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
+import { isRaceState } from "@/lib/arcade/orbitRace";
 import { orbitRev3Game, orbitRev3Extra, orbitStartForPuzzle, orbitXpCounts, type OrbitExtrasRow, initRev3From, initRev4From, initBandFrom, initTunedFrom, initSweptFrom, initTallFrom, initTargetFrom, initStrictFrom, decodeOrbitHoles, decodeRev3Planets, buildCourse3, ORBIT_REV3_WORLD_W, type OrbitRev3State } from "@/lib/arcade/orbitRev3";
 import { orbitXpRev, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_SWEPT, ORBIT_REV_TALL, ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_TUNED } from "@/lib/arcade/orbit";
 import type { OrbitHoleRow, OrbitRev3CompactPlanet } from "@/lib/arcade/orbitRev3";
@@ -26,6 +27,8 @@ const run = makeArcadeRun<OrbitState, OrbitCheckpoint>({
 export type OrbitResult = FlatReplay<OrbitState | OrbitRev3State, OrbitCheckpoint> & ReturnType<typeof orbitExtra> & {
   /** orbitRev 12 only: the features taken (orbitXpCounts). */
   xp?: ReturnType<typeof orbitXpCounts>;
+  /** orbitRev 20 only: the tick the sun was reached (null: it wasn't), and the slips and planets passed on the way. */
+  race?: { finishTick: number | null; crashes: number; misses: number; passedBy: number };
 };
 
 export const encodeOrbitRun = run.encode;
@@ -45,7 +48,11 @@ export function replayOrbitRun(seed: number, raw: string, orbitRev?: number, pla
       interval: ORBIT_CHECKPOINT_INTERVAL,
     });
     const result = xpRun.replay(seed, raw, observe);
-    return { ...result, ...orbitRev3Extra(result.state), xp: orbitXpCounts(result.state) };
+    const end = result.state;
+    return {
+      ...result, ...orbitRev3Extra(end), xp: orbitXpCounts(end),
+      ...(isRaceState(end) ? { race: { finishTick: end.finished ? end.endedTick : null, crashes: end.race.crashes, misses: end.race.misses, passedBy: end.race.skips } } : {}),
+    };
   }
   if (orbitRev === ORBIT_REV3 || orbitRev === ORBIT_REV4 || orbitRev === ORBIT_REV_BAND || orbitRev === ORBIT_REV_TUNED || orbitRev === ORBIT_REV_SWEPT || orbitRev === ORBIT_REV_TALL || orbitRev === ORBIT_REV_TARGET || orbitRev === ORBIT_REV_STRICT) {
     const decoded = planets && planets.length > 0 ? decodeRev3Planets(planets) : buildCourse3(seed, ORBIT_REV3_WORLD_W).planets;

@@ -190,6 +190,7 @@ import { liveScoreMax } from "@/lib/live/packet";
 import type { RaceFeedInput } from "@/lib/live/raceFeed";
 import { useRaceFeed } from "@/lib/live/useRaceFeed";
 import { courseGhostOf, liveGhostGame } from "@/lib/live/courseGhosts";
+import { courseProgressGame } from "@/lib/live/courseProgress";
 import { useGhostLayer } from "@/lib/live/useGhostLayer";
 import { useFollowStream } from "@/lib/live/follow/useFollowStream";
 import { heldChatLine, roundChatHeld, roundFinishedWatching, stillPlayingNames } from "@/lib/live/liveStandings";
@@ -656,6 +657,8 @@ function DuelScreen() {
           // Stage 3 PR 4: a course game's round sends this run's position and draws the others as ghosts (Apex keeps its own
           // channel, raceGhosts.ts, for now).
           ghosts: liveGhostGame(puzzle.type) ? { snap: courseGhostOf(puzzle.type)!.snap } : null,
+          // A race without ghosts (22 Dec 2026): its racers go on progress along the course.
+          progress: courseProgressGame(puzzle.type),
         }
       : null;
   useRaceFeed(raceInput);

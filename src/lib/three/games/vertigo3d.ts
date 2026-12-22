@@ -34,11 +34,11 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import {
-  VG_BOOST_TICKS, VG_DART_HW, VG_FALL, VG_FINISH, VG_GAP, VG_GEM_R, VG_GLASS, VG_LAUNCH, VG_MOVER, VG_MOVER_LEAD, VG_MOVER_PW,
-  VG_START, VG_TILES, VG_TILE_COLS, VG_U, vgDealOf, vgMoverX, type VgCourse, type VgPiece, type VgState,
+  VG_BACK, VG_BOOST_TICKS, VG_DART_HW, VG_FALL, VG_FINISH, VG_GAP, VG_GEM_R, VG_GLASS, VG_LAUNCH, VG_MOVER, VG_MOVER_LEAD, VG_MOVER_PW,
+  VG_START, VG_TILES, VG_TILE_COLS, VG_U, vgAfterGap, vgDealOf, vgMoverX, vgNext, type VgCourse, type VgPiece, type VgState,
 } from "@/lib/arcade/vertigo";
 import { VERTIGO_FX, drawFireworks, drawVertigoOverlay, drawVertigoSky, vgLiveView, vgNoteTrail } from "@/lib/arcade/vertigo.renderer";
-import { VG_BANK_MAX, VG_HOVER, vgCamera, vgDartAt, vgHeading, vgLayout, vgPt, vgScenePt, type VgLayout } from "@/lib/arcade/vertigoView";
+import { VG_BANK_MAX, VG_HOVER, vgCamera, vgDartAt, vgHeading, vgLayout, vgPieceLayout, vgPt, vgScenePt, vgStateLayout, type VgLayout } from "@/lib/arcade/vertigoView";
 import type { Vec3 } from "../projection";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
@@ -191,7 +191,9 @@ class VertigoView implements ThreeView<VgState> {
       return mesh;
     };
     const c = deal;
+    const main = L;
     c.pieces.forEach((p, i) => {
+      const L = vgPieceLayout(main, i);
       const s1 = cu(p.s1);
       const s2 = cu(p.s2);
       const hw = cu(p.hw);
@@ -269,16 +271,27 @@ class VertigoView implements ThreeView<VgState> {
           add(loft(L, [x, x + 0.2], (s) => (s === x ? [[sd * hw * 0.84, 0.012], [sd * hw * 0.88, 0.012]] : [[sd * hw * 0.76, 0.012], [sd * hw * 0.8, 0.012]])), amberMat);
         }
       }
-      const nx = c.pieces[i + 1];
-      if (nx && (nx.kind === VG_GAP || nx.kind === VG_MOVER)) {
+      for (const j of vgNext(c, i)) {
+        const nx = c.pieces[j]!;
+        if (nx.kind !== VG_GAP && nx.kind !== VG_MOVER) continue;
+        // At a split only the high bridge's side of the edge is a take-off.
+        const at = nx.route ? vgPieceLayout(main, j) : L;
+        const w = nx.route ? cu(nx.hw) : hw;
         for (let k = 0; k < 10; k += 2) {
-          const u0 = -hw + (2 * hw * k) / 10;
-          const u1 = -hw + (2 * hw * (k + 1)) / 10;
-          add(loft(L, [s2 - 0.32, s2], () => [[u0, 0.006], [u1, 0.006]]), amberMat);
+          const u0 = -w + (2 * w * k) / 10;
+          const u1 = -w + (2 * w * (k + 1)) / 10;
+          add(loft(at, [s2 - 0.32, s2], () => [[u0, 0.006], [u1, 0.006]]), amberMat);
         }
       }
-      const pv = c.pieces[i - 1];
-      if (pv && (pv.kind === VG_GAP || pv.kind === VG_MOVER)) add(loft(L, [s1, s1 + 0.06], () => [[-hw, 0.008], [hw, 0.008]]), white);
+      // A split: the line between its two routes (the sim's own divide).
+      if (vgNext(c, i).length > 1) for (let x = s2 - 3; x < s2 - 0.05; x += 0.6) add(loft(main, [x, x + 0.38], () => [[-0.03, 0.01], [0.03, 0.01]]), white);
+      // A high bridge's front: a wall down to the take-off's height (below its top the Dart flies into it).
+      if (p.fl) {
+        const up = cu(p.fl);
+        add(loft(L, [s1 + 0.001, s1 + 0.04], () => [[-hw, 0], [hw, 0], [hw, -up], [-hw, -up]], true), this.weakMat);
+        for (const h of [0, -up]) add(loft(L, [s1 + 0.001, s1 + 0.004], () => [[-hw, h + 0.02], [hw, h + 0.02], [hw, h - 0.02], [-hw, h - 0.02]], true), amberMat);
+      }
+      if (vgAfterGap(c, i)) add(loft(L, [s1, s1 + 0.06], () => [[-hw, 0.008], [hw, 0.008]]), white);
       if (p.kind === VG_START) {
         for (const [rr, m] of [[0.62, edgeMat], [0.86, goldMat]] as const) {
           const pts: Vector3[] = [];
@@ -295,6 +308,7 @@ class VertigoView implements ThreeView<VgState> {
     // The masts, every 13 units, alternating sides.
     for (let sp = 6; sp < cu(c.pieces[c.pieces.length - 1]!.s2); sp += 13) {
       const side = Math.round(sp / 13) % 2 ? 1 : -1;
+      if (c.routes?.some((r) => sp > cu(r.s1) - 6 && sp < cu(r.s2) + 6)) continue;
       const p = this.pieceAt(sp);
       const u = side * (Math.max(cu(p.hw), 0.8) + 2.2);
       const mast = this.propMesh(props, "mast");
@@ -305,7 +319,7 @@ class VertigoView implements ThreeView<VgState> {
     c.gems.forEach((g) => {
       const m = this.propMesh(props, "gem");
       m.scale.set(VG_GEM_SHAPE.across, VG_GEM_SHAPE.tall, VG_GEM_SHAPE.across);
-      m.position.set(...vgScenePt(L, cu(g.s), cu(g.u), VG_HOVER + cu(g.h)));
+      m.position.set(...vgScenePt(vgStateLayout(L, g), cu(g.s), cu(g.u), VG_HOVER + cu(g.h)));
       scene.add(m);
       this.gems.push(m);
     });
@@ -338,7 +352,7 @@ class VertigoView implements ThreeView<VgState> {
 
   private pieceAt(s: number): VgPiece {
     const c = this.course;
-    for (const p of c.pieces) if (p.s2 > s * VG_U) return p;
+    for (const p of c.pieces) if (p.s2 > s * VG_U && !p.route) return p;
     return c.pieces[c.pieces.length - 1]!;
   }
 
@@ -434,14 +448,15 @@ class VertigoView implements ThreeView<VgState> {
       g.visible = i >= s.gi;
       if (!g.visible) return;
       const gem = this.course.gems[i]!;
-      g.position.set(...vgScenePt(L, cu(gem.s), cu(gem.u), VG_HOVER + cu(gem.h)));
+      g.position.set(...vgScenePt(vgStateLayout(L, gem), cu(gem.s), cu(gem.u), VG_HOVER + cu(gem.h)));
       g.rotation.y = s.tick * 0.04 + i;
     });
     // The Dart: its frame from the heading and the steering's bank (as the 2D renderer's).
     const falling = s.phase === VG_FALL;
-    const L0 = vgPt(L, d.s, d.u, d.lift);
+    const LS = vgStateLayout(L, s);
+    const L0 = vgPt(LS, d.s, d.u, d.lift);
     // The course's own heading at the Dart (no yaw: its wing tips stay on the sim's box across the course).
-  const th = vgHeading(L, d.s);
+  const th = vgHeading(LS, d.s);
   const fx = Math.sin(th);
   const fy = Math.cos(th);
     const bank = falling ? 1.9 + (s.tick - s.fallTick) * 0.08 : Math.max(-VG_BANK_MAX, Math.min(VG_BANK_MAX, cu(s.tu - s.u) * 0.9));
@@ -466,17 +481,17 @@ class VertigoView implements ThreeView<VgState> {
     this.host.render(size.width, size.height, ratio);
   }
 
-  private updateTrail(s: VgState, mem: readonly { s: number; u: number; lift: number; boost: boolean }[]): void {
+  private updateTrail(s: VgState, mem: readonly { s: number; u: number; lift: number; boost: boolean; route?: number }[]): void {
     const N = this.trailPos.length / 6;
-    const pts = s.phase === VG_LAUNCH ? [] : mem.slice(-N);
+    const pts = s.phase === VG_LAUNCH || s.phase === VG_BACK ? [] : mem.slice(-N);
     const boost = s.boost > 0;
     const col = new Color(boost ? "#FF8C28" : "#14A0FF"); // design-lint-ignore: 3D game art
     for (let k = 0; k < N; k++) {
       const m = pts[Math.min(k, pts.length - 1)];
       const f = pts.length > 1 ? Math.min(k, pts.length - 1) / (pts.length - 1) : 0;
       const w = 0.045 * (0.15 + 0.85 * f);
-      const a: Vec3 = m ? vgScenePt(this.L, m.s, m.u - w, m.lift + 0.02) : [0, -100, 0];
-      const b: Vec3 = m ? vgScenePt(this.L, m.s, m.u + w, m.lift + 0.02) : [0, -100, 0];
+      const a: Vec3 = m ? vgScenePt(vgStateLayout(this.L, m), m.s, m.u - w, m.lift + 0.02) : [0, -100, 0];
+      const b: Vec3 = m ? vgScenePt(vgStateLayout(this.L, m), m.s, m.u + w, m.lift + 0.02) : [0, -100, 0];
       this.trailPos.set(a, k * 6);
       this.trailPos.set(b, k * 6 + 3);
       const glow = pts.length > 1 ? f * f * 0.1 : 0;

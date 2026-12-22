@@ -1,5 +1,5 @@
 /**
- * Night Shift (Dec 2026, shiftRev 1): the floors, the sim's rules, the proved deal, the arcade standard's parts, the kit
+ * Night Shift (Dec 2026, shiftRev 1; shiftRev 2, the bank heist, has nightshift-heist-check): the floors, the sim's rules, the proved deal, the arcade standard's parts, the kit
  * players and the art.
  *
  *  1. The floors: seeds at every level build the same three floors every time, each keeping its rules (walls round the
@@ -158,7 +158,7 @@ for (const level of LEVELS) {
   ok(list.includes(p.seed) && (level === "normal") === (p.level === undefined), `${level}: a room's pick is in the deal, level stamped off Normal`);
   ok(nightshiftDealOf(p) !== null, `${level}: the stored puzzle reads back`);
 }
-ok(nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 2 }) === null && nightshiftDealOf({ type: "nightshift", seed: 1.5, shiftRev: 1 }) === null && nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 1, level: "normal" }) === null, "the guard refuses other stamps, odd seeds and a stamped Normal");
+ok(nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 3 }) === null && nightshiftDealOf({ type: "nightshift", seed: 1.5, shiftRev: 1 }) === null && nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 1, level: "normal" }) === null, "the guard refuses other stamps, odd seeds and a stamped Normal");
 
 // ── 4. The arcade standard's entry ───────────────────────────────────────────
 {

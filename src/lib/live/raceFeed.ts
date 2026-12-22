@@ -55,6 +55,8 @@ export interface RaceFeedInput {
   quietFromMs: number | null;
   /** A course game's round: positions are sent and the others drawn as ghosts; `snap` is the game's jump distance (ghosts.ts). */
   ghosts?: { snap: number } | null;
+  /** A race without ghosts (courseProgress.ts): its racers go on progress along the course, and no position is sent. */
+  progress?: boolean;
 }
 
 export interface RaceFeedDeps {
@@ -156,7 +158,8 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
   const heard = new Map<string, { packet: LivePacket; at: number }>();
   // Course games: this phone's position out, the others' as ghosts (none in the dark final round: no channel opens).
   const course = input.ghosts ?? null;
-  const releaseGhost = course && deps.wantGhost ? deps.wantGhost() : null;
+  const reads = !!course || !!input.progress;
+  const releaseGhost = reads && deps.wantGhost ? deps.wantGhost() : null;
   const book = course ? new GhostBook(course.snap) : null;
   const seatOf = new Map(input.seats.map((s) => [s.key, s]));
   const publishGhosts = deps.publishGhosts ?? (() => undefined);
@@ -197,7 +200,7 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
     timer = null;
     if (stopped) return;
     const score = deps.readScore();
-    const ghost = course && deps.readGhost ? deps.readGhost() : null;
+    const ghost = reads && deps.readGhost ? deps.readGhost() : null;
     const hushed = quiet();
     if (hushed && channel) {
       // The hidden finish: nothing more about rivals leaves or arrives, and their ghosts go.
@@ -211,8 +214,10 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
       const packet: LivePacket = { k: input.me.key, t: deps.serverNow() };
       if (score !== null) packet.sc = score;
       if (ghost) {
-        packet.gx = ghost.gx;
-        packet.gy = ghost.gy;
+        if (course) {
+          packet.gx = ghost.gx;
+          packet.gy = ghost.gy;
+        }
         if (ghost.pr !== undefined) packet.pr = ghost.pr;
       }
       // Stage 3 PR 8: the seat this phone follows travels in its packet, so that seat streams its inputs.

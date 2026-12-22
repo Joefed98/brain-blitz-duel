@@ -20,6 +20,7 @@ import { encodeWavefrontRun, replayWavefrontRun } from "../../src/lib/duel/wavef
 import { flipCheckpoint, flipGameFor, FLIP_REV, FLIP_REV_BAND, FLIP_REV_TUNEC } from "../../src/lib/arcade/flip";
 import { encodeFlipRun, replayFlipRun } from "../../src/lib/duel/flip";
 import { moonCheckpoint, MOON_REV, ninjaCheckpoint, ninjaGameFor, NINJA_REV, type NinjaState } from "../../src/lib/arcade/ricochetNinja";
+import { moonAnyGameFor } from "../../src/lib/arcade/moonRace";
 import { encodeMoonRun, encodeNinjaRun, replayMoonRun, replayNinjaRun } from "../../src/lib/duel/ricochet";
 import { inkBridgeGameFor, inkCheckpoint, INK_REV4, INK_REV_BAND, INK_REV_TUNEC } from "../../src/lib/arcade/inkBridge";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "../../src/lib/duel/inkBridge";
@@ -72,7 +73,7 @@ import { bullseyeCheckpoint, bullseyeGameFor, bullseyeInitFor, bullseyeWinds, BU
 import { encodeBullseyeRun, replayBullseyeRun } from "../../src/lib/duel/bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_MARK, flightGame, fpCheckpoint, fpLevelOf } from "../../src/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "../../src/lib/duel/flight10";
-import { SWERVE_REV_COMEBACK, SWERVE_REV_FIELD, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
+import { SWERVE_REV_COMEBACK, SWERVE_REV_LANCE, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "../../src/lib/duel/swerve2";
 import { PIN_REV } from "../../src/lib/arcade/pinball";
 import { pinballGameForAny, pinCheckpointAny } from "../../src/lib/arcade/pinball4";
@@ -111,7 +112,8 @@ import { blockfallDealSeedV2 } from "../../src/lib/duel/blockfallDealV2.server";
 import { alleyRollGameFor, arCheckpoint, ALLEYROLL_REV_DEALT } from "../../src/lib/arcade/alleyroll";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "../../src/lib/duel/alleyroll";
 import { bastionTankCheckpoint, bastionTankGameFor, BASTION_REV_IRON, BASTION_REV_TANK } from "../../src/lib/arcade/bastionTank";
-import { encodeBastionTankRun, replayBastionTankRun } from "../../src/lib/duel/bastion";
+import { bastionValleyGameFor } from "../../src/lib/arcade/bastionValley";
+import { encodeBastionTankRun, encodeBastionValleyRun, isBastionValley, replayBastionTankRun } from "../../src/lib/duel/bastion";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "../../src/lib/duel/cards";
 import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun } from "../../src/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor, MINIGOLF_REV, MINIGOLF_REV_CLASSIC } from "../../src/lib/arcade/minigolf";
@@ -390,21 +392,23 @@ export const GAMES: GameSpec[] = [
       "ricochet",
       MOON_REV,
       NINJA_REV,
-      ninjaGameFor,
+      (rev) => moonAnyGameFor(rev),
       (s: NinjaState) => (s.rev >= MOON_REV ? moonCheckpoint(s as never) : ninjaCheckpoint(s)),
       encodeMoonRun,
       (seed, raw, rev) => ((rev ?? 2) >= MOON_REV ? replayMoonRun(seed, raw, rev) : replayNinjaRun(seed, raw)),
     ),
     encode: (run, rev) => ((rev ?? 2) >= MOON_REV ? encodeMoonRun(run) : encodeNinjaRun(run)),
-    // The difficulty levels (15 Nov 2026): the dealt puzzle's stamp and stored level (ricoRev 4).
-    gameForPuzzle: (p) => ninjaGameFor(p.ricoRev, p.level),
+    // The difficulty levels (15 Nov 2026): the dealt puzzle's stamp and stored level (ricoRev 4; ricoRev 9 the race to the summit).
+    gameForPuzzle: (p) => moonAnyGameFor(p.ricoRev, p.level),
   },
   // Iron Wall (id bastion): the tank-defence shooter, born on the arcade scoring standard at bastionRev 2 (1 Nov 2026);
   // bastionRev 3 (3 Nov 2026) eases waves 4–5 and adds the drones; any seed. "live" is rev 2, "next" rev 3.
   // bastionRev 4 (15 Nov 2026, the levels): the level tuning plays each level's own game from the dealt puzzle.
   {
     ...simple("bastion", BASTION_REV_TANK, BASTION_REV_IRON, (rev) => bastionTankGameFor(rev), bastionTankCheckpoint, encodeBastionTankRun, (seed, raw, rev) => replayBastionTankRun(seed, raw, rev)),
-    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => bastionTankGameFor(puzzle.bastionRev, puzzle.level),
+    // bastionRev 8 (River Valley, 22 Dec 2026): its own game and log.
+    encode: (run, rev) => (isBastionValley(rev) ? encodeBastionValleyRun(run) : encodeBastionTankRun(run)),
+    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => (isBastionValley(puzzle.bastionRev) ? bastionValleyGameFor(puzzle.level) : bastionTankGameFor(puzzle.bastionRev, puzzle.level)),
   },
   // The Sports group (30 Oct 2026): Minigolf deals a bank course (seed and pars); golfRev 2 (crazy golf, 31 Oct 2026)
   // from its own bank, golfRev 1 (`seedForRev`) from the first.
@@ -452,18 +456,18 @@ export const GAMES: GameSpec[] = [
     encode: (run) => encodeCurlingRun(run),
     replay: (seed, raw, rev) => replayCurlingRun(seed, raw, rev),
   },
-  // Swerve's comeback (swerveRev 2, 18 Dec 2026; swerveRev 3, the busy field, live since 19 Dec 2026): the rock field at the puzzle's level (Normal without one); the
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026; swerveRev 3, the busy field, 19 Dec 2026; swerveRev 4, the Lance's own input and the final storm, live since 22 Dec 2026): the rock field at the puzzle's level (Normal without one); the
   // unstamped lane runner has no engine replay and no bot.
   {
     type: "swerve",
-    live: SWERVE_REV_FIELD,
-    next: SWERVE_REV_FIELD,
+    live: SWERVE_REV_LANCE,
+    next: SWERVE_REV_LANCE,
     seedFor: plain,
-    gameFor: () => swerveGame2("normal", SWERVE_REV_FIELD),
+    gameFor: () => swerveGame2("normal", SWERVE_REV_LANCE),
     gameForPuzzle: (p) => swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
     checkpoint: svCheckpoint,
     encode: (run) => encodeSwerve2Run(run),
-    replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_FIELD),
+    replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_LANCE),
   },
 ];
 

@@ -111,13 +111,18 @@ export const ORBIT_REV_OC = 18;
  * checkpoints (they never had a button). Parts, lines and maxima are orbitRev 18's.
  */
 export const ORBIT_REV_CHASE = 19;
+/**
+ * orbitRev 20 (the race to the sun, 22 Dec 2026; docs/gameplay/games/orbit.md, orbitRace.ts): new rules, courses and
+ * scoring on the same state fields, so the older stamps' views draw it.
+ */
+export const ORBIT_REV_RACE = 20;
 /** orbitRev 16's body size, % of orbitRev 15's (the sun's too). */
 export const ORBIT_BIG_PCT = 140;
 /** orbitRev 16: the space kept between a body and its own orbit path: the rocket's radius (10 px) and 3 px. */
 export const ORBIT_BIG_AIR = 13 * FP;
 /** The expansion's features and view: orbitRev 12, its score-only successor 13, the fuel revision 14, grace 15, the bigger planets 16 and the lost flight 17 (display, layout). */
 export function orbitXpRev(rev: number | null | undefined): boolean {
-  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC || rev === ORBIT_REV_CHASE;
+  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC || rev === ORBIT_REV_CHASE || rev === ORBIT_REV_RACE;
 }
 const FLIGHT_MAX = 150;
 export const ORBIT_FLIGHT_MAX = FLIGHT_MAX;
@@ -840,6 +845,9 @@ export function orbitCheckpoint(state: OrbitState): OrbitCheckpoint {
   // orbitRev 19 (no SET CHECKPOINT): its marker, last (earlier states never carry `noCp`).
   const nocp = state as { noCp?: number };
   if (nocp.noCp) values.push(nocp.noCp);
+  // orbitRev 20 (the race to the sun): the catch, the charge and the slips, last (earlier states never carry `race`).
+  const race = (state as { race?: { charge: number; depth: number; crashes: number; misses: number; skips: number } }).race;
+  if (race) values.push(race.charge, race.depth, race.crashes, race.misses, race.skips, (state as { hold?: number }).hold ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;

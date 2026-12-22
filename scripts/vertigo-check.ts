@@ -19,11 +19,11 @@
  */
 import { readFileSync } from "node:fs";
 import {
-  VERTIGO_REV_DEALT, VG_AIR, VG_FINISH, VG_GAP, VG_INPUT, VG_LAUNCH, VG_LAUNCH_TICKS, VG_LEVELS, VG_LEVEL_ORDER, VG_MOVER,
+  VERTIGO_REV, VG_AIR, VG_FINISH, VG_GAP, VG_INPUT, VG_LAUNCH, VG_LAUNCH_TICKS, VG_LEVELS, VG_LEVEL_ORDER, VG_MOVER,
   VG_RUN, VG_RUN_TICKS, VG_U, vertigoGameFor, vertigoScore, vgDeal, vgInit, vgSpeedAt, vgStep, type VgLevel, type VgState,
 } from "../src/lib/arcade/vertigo";
 import { decodeVertigoRun, encodeVertigoRun, replayVertigoRun } from "../src/lib/duel/vertigo";
-import { generateVertigo } from "../src/lib/duel/arcade.server";
+import { generateVertigo, pinVertigoPreRace } from "../src/lib/duel/arcade.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVEL_NOTES } from "../src/lib/levels/levelNotes";
@@ -164,10 +164,13 @@ for (const level of VG_LEVEL_ORDER) {
 
 /* 6. Rooms, names and words. */
 {
+  // vertigoRev 2 (the race) is dealt since 22 Dec 2026 (vertigo-race-check); this section deals the era before it.
+  pinVertigoPreRace(true);
   const dealt = generateVertigo();
-  ok(dealt.type === "vertigo" && dealt.vertigoRev === VERTIGO_REV_DEALT && Number.isInteger(dealt.seed), "deal: rooms deal vertigoRev 1 on a seed");
+  ok(dealt.type === "vertigo" && dealt.vertigoRev === VERTIGO_REV && Number.isInteger(dealt.seed), "deal: rooms deal vertigoRev 1 on a seed");
   const hard = generatePuzzle("vertigo", { level: "hard" }) as { level?: string; vertigoRev?: number };
   const normal = generatePuzzle("vertigo", {}) as { level?: string };
+  pinVertigoPreRace(false);
   ok(hard.level === "hard" && hard.vertigoRev === 1 && normal.level === undefined, "deal: the deal stamps a level other than Normal, and none at Normal");
   ok(gameDisplayName("vertigo") === "Vertigo", "name: Vertigo");
   ok(!!PUZZLE_INSTRUCTIONS.vertigo && /hop/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo)) && /boost/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo)), "help: says how to steer, hop and boost");

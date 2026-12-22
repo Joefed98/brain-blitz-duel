@@ -35,6 +35,10 @@ import {
 } from "../src/lib/arcade/mahjong";
 import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
 import { skylineProofRun } from "./skyline-ladder-deal";
+import { entry as flipArchive } from "./arcade-standard-archive/flip";
+import { entry as orbitArchive } from "./arcade-standard-archive/orbit";
+import { entry as swingArchive } from "./arcade-standard-archive/swing";
+import { entry as ricochetArchive } from "./arcade-standard-archive/ricochet";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -129,7 +133,7 @@ function proofs(id: Id): Log[] {
       );
     });
   if (id === "flip" || id === "swing" || id === "ricochet") {
-    const p = introExample(id),
+    const p = introExample(id, newer[id] ? [newer[id]!.pin] : []),
       seed = (p as { seed: number }).seed;
     const events: ArcadeInputEvent[] = [];
     if (id === "flip") {
@@ -210,7 +214,21 @@ const expected = {
   swing: { core: 110, par: 40, gates: 10, streak: 40 },
   wavefront: { core: 130, boss: 20, speed: 10, saucers: 30, weak: 10 },
 };
+/** A game whose rooms now deal a stamp past the archive here: the archive's own entry, and the pin that deals its stamp. */
+const newer: Partial<Record<Id, { entry: StdEntry; pin: string }>> = {
+  flip: { entry: flipArchive, pin: "flipPreCave" },
+  ricochet: { entry: ricochetArchive, pin: "ricoPreRace" },
+  swing: { entry: swingArchive, pin: "swingPreRace" },
+};
 export function currentEntry(old: StdEntry): StdEntry {
+  // Orbit's entry for the stamp before the race (orbitRev 19) proves itself on its own courses: asserted beside the live one.
+  if (old.type === "orbit" && old !== orbitArchive) historicalEntries.push(orbitArchive);
+  const past = newer[old.type as Id];
+  if (past && past.entry !== old) {
+    // The dealt stamp's own entry proves the live game; the archived one keeps every assertion it had.
+    historicalEntries.push(currentEntry(past.entry));
+    return old;
+  }
   if (
     old.type === "skyline" ||
     old.type === "bubble" ||
@@ -218,13 +236,16 @@ export function currentEntry(old: StdEntry): StdEntry {
     old.type === "tripeaks"
   ) {
     const id = old.type;
+    // High Rise's archive (its proof, parts and pinned prefix) is skylineRev 14's; skylineRev 15's own entry proves the dealt game.
+    const rev = id === "skyline" ? 14 : old.rev;
     return {
       ...old,
       extra: async (ok) => {
         await old.extra?.(ok);
         let proof: Log;
         if (id === "skyline") {
-          const p = introExample(id);
+          // skylineRev 14's own deal (rooms deal skylineRev 15 since 22 Dec 2026).
+          const p = introExample(id, ["skylinePrePairs"]);
           proof = {
             seed: (p as { seed: number }).seed,
             raw: playDemoRun(
@@ -253,7 +274,7 @@ export function currentEntry(old: StdEntry): StdEntry {
           const replay = GAME_BY_TYPE.get(id)!.replay(
             proof.seed,
             proof.raw,
-            old.rev,
+            rev,
           );
           const values = (id === "skyline" ? skylineStdParts : bubbleStdParts)(
             replay.state,
@@ -274,7 +295,7 @@ export function currentEntry(old: StdEntry): StdEntry {
             Object.entries(limits).map(([k, v]) => [k, v, v]),
           );
         }
-        probe(id, old.rev, proof, ok);
+        probe(id, rev, proof, ok);
       },
     };
   }

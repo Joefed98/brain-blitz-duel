@@ -21,6 +21,7 @@ import { flipRunnerPoint, type FlipState } from "@/lib/arcade/flip";
 import { ORBIT_TOTAL } from "@/lib/arcade/orbit";
 import { isMoonState, moonFullM, ninjaMetres, type NinjaState } from "@/lib/arcade/ricochetNinja";
 import { SWING_FINISH_M, swingMetres, type SwingState } from "@/lib/arcade/swing";
+import { isSwingRaceState, swingRaceShare } from "@/lib/arcade/swingRace";
 
 import type { GhostReading } from "./liveGhost";
 import { PROGRESS_MAX } from "./packet";
@@ -56,7 +57,7 @@ export const COURSE_GHOSTS = {
     read: (raw) => {
       const s = raw as SwingState;
       if (!s || !num(s.x) || !num(s.y)) return null;
-      const pr = s.sections?.length ? per(s.sec ?? 0, s.sections.length) : per(swingMetres(s), SWING_FINISH_M);
+      const pr = isSwingRaceState(s) ? swingRaceShare(s, PROGRESS_MAX) : s.sections?.length ? per(s.sec ?? 0, s.sections.length) : per(swingMetres(s), SWING_FINISH_M);
       return { gx: s.x, gy: s.y, pr };
     },
   },

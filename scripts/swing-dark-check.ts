@@ -82,14 +82,13 @@ import {
 import { bandPoints } from "../src/lib/arcade/scoreBands";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { generateSwing, pinSwingPreSlide } from "../src/lib/duel/arcade.server";
-import { INTRO_SCORE } from "../src/lib/duel/introScore";
-import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { SWING_TIME_MS } from "../src/lib/duel/types";
 import { encodeSwingRun, replaySwingRun } from "../src/lib/duel/swing";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { Human, ALL_LEVELS } from "./arcade-skill-bands/human";
 import { bot, randomBot } from "./arcade-skill-bands/bots/swing";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help"; // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
 
 const FP = 256;
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
@@ -563,7 +562,7 @@ console.log(`witness: ${playSeeds.length} courses cleared through the dark by th
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
   ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE && SWING_V16_BAND_CURVE.points[1] === 140, "the help's numbers come from the revision rooms deal (swingRev 19 on rev 17's curve, after 16)");
-  const help = PUZZLE_INSTRUCTIONS.swing!;
+  const help = SWING_V20_HELP;
   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
   // The jungle canopy (3 Nov 2026): ledges are tree platforms and the dark is the canopy's deep shade, the same rule.
   ok(/Platform runs are in deep shade/.test(text) && /lost in the canopy’s shade, vines and all/.test(text) && /Land on a platform to light the next part/.test(text) && /Vines in the shade can’t be grabbed/.test(text), "the help explains the dark ledge runs (the jungle's deep shade)");
@@ -574,7 +573,7 @@ console.log(`witness: ${playSeeds.length} courses cleared through the dark by th
   // Text pass (4 Nov 2026): the help is a list, one line a part, then the total; the intro is one plain sentence naming
   // the bonuses (the round's 90 seconds is the intro's time line).
   ok(hasScorePart(help.score, "Course", 110) && hasScorePart(help.score, "Pars", 40) && hasScorePart(help.score, "Gates", 10) && hasScorePart(help.score, "Clean-swing streak", 40) && help.score.endsWith("Total 200."), `the help's SCORE text states the parts totalling 200: "${help.score}"`);
-  ok(/pars/.test(INTRO_SCORE.swing) && /gates/.test(INTRO_SCORE.swing) && /Up to 200/.test(INTRO_SCORE.swing), `the intro score line: "${INTRO_SCORE.swing}"`);
+  ok(/pars/.test(SWING_V20_HELP.intro) && /gates/.test(SWING_V20_HELP.intro) && /Up to 200/.test(SWING_V20_HELP.intro), `the intro score line: "${SWING_V20_HELP.intro}"`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.

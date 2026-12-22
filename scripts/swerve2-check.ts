@@ -22,12 +22,12 @@ import { readFileSync } from "node:fs";
 import "../src/lib/duel/wordfallDict.server";
 import {
   SV_BOX_X, SV_BOX_Y, SV_IRON, SV_LEVELS, SV_LEVEL_NAMES, SV_ROLE_CLUSTER, SV_ROLE_DECOY, SV_ROLE_DRIFT, SV_ROLE_WALL, SV_RUN_TICKS,
-  SV_SHIP_R, SV_WALL_R, SWERVE_REV_COMEBACK, SWERVE_REV_FIELD, svField, SV_BIG_R, SV_IRON_R, SV_SMALL_R, svInit, svSetup, swerveGame2, type SvLevel,
+  SV_SHIP_R, SV_WALL_R, SWERVE_REV_COMEBACK, SWERVE_REV_FIELD, SWERVE_REV_LANCE, svField, SV_BIG_R, SV_IRON_R, SV_SMALL_R, svInit, svSetup, swerveGame2, type SvLevel,
 } from "../src/lib/arcade/swerve2";
 import { svCamera, svPx, svScene } from "../src/lib/arcade/swerveLayout";
 import { SV_OUTLINE_MIN, SV_SHIP_TIP_X, SV_SHIP_TIP_Y, svBarHeight } from "../src/lib/arcade/swerve2.renderer";
 import { encodeSwerve2Run, replaySwerve2Run } from "../src/lib/duel/swerve2";
-import { generateSwerve, pinSwervePreComeback } from "../src/lib/duel/arcade.server";
+import { generateSwerve, pinSwervePreComeback, pinSwervePreLance } from "../src/lib/duel/arcade.server";
 import { SWERVE_V2_DEAL, swerveDealSeedV2 } from "../src/lib/duel/swerveDealV2.server";
 import { SWERVE_V3_DEAL, swerveDealSeedV3 } from "../src/lib/duel/swerveDealV3.server";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
@@ -46,8 +46,9 @@ function ok(cond: boolean, label: string): void {
   if (!cond) failures.push(label);
 }
 
-/* 1. Rooms. */
+/* 1. Rooms (as before swerveRev 4: scripts/swerve4-check.ts proves what rooms deal now). */
 {
+  pinSwervePreLance(true);
   for (const level of SV_LEVEL_NAMES) {
     const p = generateSwerve(level === "normal" ? undefined : level) as { swerveRev?: number; level?: string; seed: number };
     ok(p.swerveRev === SWERVE_REV_FIELD && (level === "normal" ? p.level === undefined : p.level === level), `rooms: ${level} deals swerveRev 3${level === "normal" ? " (no level stamp)" : ` stamped ${level}`}`);
@@ -59,7 +60,8 @@ function ok(cond: boolean, label: string): void {
   const before = generateSwerve("hard") as { swerveRev?: number; level?: string };
   pinSwervePreComeback(false);
   ok(before.swerveRev === undefined && before.level === undefined, "rooms: before the comeback's pin, the five-lane runner exactly as before (unstamped, no level)");
-  ok(LIVE_BANDS.swerve?.rev === SWERVE_REV_FIELD && LIVE_BANDS.swerve?.std?.rev === SWERVE_REV_FIELD, "LIVE_BANDS carries the dealt stamp (swerveRev 3) and its spec");
+  pinSwervePreLance(false);
+  ok(LIVE_BANDS.swerve?.rev === SWERVE_REV_LANCE && LIVE_BANDS.swerve?.std?.rev === SWERVE_REV_LANCE, "LIVE_BANDS carries the dealt stamp (swerveRev 4) and its spec");
   const kept = SV_LEVEL_NAMES.map((l) => SWERVE_V2_DEAL[l].length);
   ok(kept.every((n) => n >= 250), `the proved deal keeps at least 250 of the 260 candidates at every level (${kept.join(" / ")})`);
   const kept3 = SV_LEVEL_NAMES.map((l) => SWERVE_V3_DEAL[l].length);
@@ -181,7 +183,7 @@ function ok(cond: boolean, label: string): void {
   ok(/Shards/.test(help.score) && /Near misses/.test(help.score) && /Lance/.test(help.score) && /Untouched/.test(help.score) && /200/.test(help.score), `help: the parts and 200: ${help.score}`);
   const intro = INTRO_SCORE.swerve ?? "";
   ok(intro.replace("{max}", "200").length <= 90 && /shards/i.test(intro) && /near misses/.test(intro) && /Lance/.test(intro) && !/coin/.test(intro), `intro: the score line names shards, near misses and the Lance within 90 characters (${intro})`);
-  ok(JSON.stringify(DESKTOP_KEYS.swerve) === JSON.stringify([["← → ↑ ↓", "steer"], ["Space", "fire"]]), "keys: arrows steer, Space fires");
+  ok(JSON.stringify(DESKTOP_KEYS.swerve) === JSON.stringify([["← → ↑ ↓", "steer"], ["Space", "fire"], ["Shift", "Lance"]]), "keys: arrows steer, Space fires, Shift fires the Lance");
 }
 
 if (failures.length) {

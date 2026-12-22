@@ -139,7 +139,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Arcade
     // hoverRev 10 (the arcade scoring standard): the five parts and their maximums.
     hover: "Fly through barriers; bonuses for star chains, gold stars and tight gates. Up to {max}.",
-    skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
+    skyline: "Five points for every floor you land, trimmed or not. Up to {max} at 40 floors.",
     bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
     bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
@@ -173,7 +173,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
-    vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
+    vertigo: "Score the distance you fly: 150 at the gate, plus up to 50 for a quick finish. Up to {max}.",
     alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
     goldrush: "Carry gems out of the cave; bonuses for a quick escape, lives kept and depth. Up to {max}.",
     touchdown: "Land every pad; bonuses for soft landings, the centre mark and fuel left. Up to {max}.",
@@ -181,7 +181,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     reactor: "Keep power in its band; bonuses for steady systems, clean alarms, no meltdown. Up to {max}.",
     outpost: "Score each wave held, plus hearts kept, coins spent well and waves sent early. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
-    nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
+    nightshift: "Escape three floors with the gold; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",
     rummy: "Meld your seven cards; bonuses for going out, in few turns and fast. Up to {max}.",
     muggins: "Score with the ends; bonuses for clearing your hand, speed and big plays. Up to {max}.",
@@ -189,13 +189,13 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
     beat: "Hit notes on the beat; bonuses for fevers, golden notes, double taps, streaks. Up to {max}.",
     wavefront: "Shoot ships, clear waves; bonuses for a fast boss kill, saucers and cannons. Up to {max}.",
-    flip: "Run clean: crashes cost time. Bonuses for sweet spots, double flips, flow. Up to {max}.",
+    flip: "Score 4 for each clean gate, and 4 more for a gold landing. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
     inkbridge: "Pot every level; bonuses for little ink, trick shots, clovers and speed. Up to {max}.",
     burst: "Pop atoms; fast wave clears and golden atoms pay; lives cost, wasted shots too. Up to {max}.",
-    orbit: "Reach planets; bonuses for speed, stardust, slingshots, fields and orbits. Up to {max}.",
+    orbit: "Get far to score: 150 at the sun, plus up to 50 for a quick finish. Up to {max}.",
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",
-    swing: "Swing along the course; bonuses for pars, gates and clean-swing streaks. Up to {max}.",
+    swing: "Get far to score: 150 over the line, plus up to 50 for a quick finish. Up to {max}.",
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
     tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
@@ -203,9 +203,9 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
-    ricochet: "Climb high; bonuses for flow, lantern rides and scrolls. Up to {max}.",
+    ricochet: "Climb to score: 150 at the summit, plus up to 50 for a quick finish. Up to {max}.",
     rooftop: "The longer you last, the more you score. The full minute is {max}.",
-    bastion: "Destroy tanks; bonuses for weak spots, fast reloads, drones, a safe base. Up to {max}.",
+    bastion: "Up to 150 for tank armour destroyed, 50 for the base’s health. Up to {max}.",
     hotfloor: arcadeOpen("each stage you survive"),
   };
 }

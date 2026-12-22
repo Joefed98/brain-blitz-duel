@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  VG_CHECKPOINT_INTERVAL, VG_INPUT, VG_STEER_MAX, VG_U, vgCheckpoint, vgLevelOf, type VgState,
+  VG_CHECKPOINT_INTERVAL, VG_INPUT, VG_STEER_MAX, VG_U, vgCheckpoint, vgCourseShare, vgLevelOf, type VgState,
 } from "@/lib/arcade/vertigo";
 import { VG_BG, drawVertigo, vertigoArtGame, vgNewView, vgSetLiveView, vgStill, type VgView } from "@/lib/arcade/vertigo.renderer";
 import { vgArenaScene } from "@/lib/arcade/vertigoScene.renderer";
@@ -135,14 +135,15 @@ function TouchStrip({ pending, over, launch }: { pending: React.RefObject<Pendin
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: VertigoPuzzleData | null = puzzle.type === "vertigo" ? puzzle : null;
   const level = vgLevelOf(data?.level);
+  const rev = data?.vertigoRev ?? 1;
   const view = useMemo(() => vgNewView(), []);
   const pending = useRef<Pending>({ a: 0, hop: false, boost: false });
   const game = useMemo(() => {
-    const art = vertigoArtGame(view, level);
+    const art = vertigoArtGame(view, level, rev);
     return { ...art, draw: (ctx: CanvasRenderingContext2D, s: VgState, size: { width: number; height: number }) => {
       drawingLive(() => art.draw(ctx, s, size));
     } };
-  }, [view, level]);
+  }, [view, level, rev]);
   // The strip's look follows the moment (a few renders a run): the launch pad, and the end.
   const [moment, setMomentState] = useState<"launch" | "run" | "over">("launch");
   const momentRef = useRef(moment);
@@ -197,6 +198,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       endHoldMs={() => finishPlaqueHoldMs("vertigo")}
       game={game}
       view3d="vertigo"
+      {...(rev >= 2 ? { ghost: progressReading } : {})}
       sounds={sounds}
       checkpoint={vgCheckpoint}
       interval={VG_CHECKPOINT_INTERVAL}
@@ -228,7 +230,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   );
 }
 
-export function vertigoLine(r: { finished: boolean; coursePct: number; gems: number; gemsTotal: number }): string {
+/** The race strip's reading (vertigoRev 2): the share of the course reached; no position (live ghosts come later). */
+const progressReading = (s: VgState) => ({ gx: 0, gy: 0, pr: vgCourseShare(s, 1000) });
+
+/** The run in a line; `finishTick` on vertigoRev 2 only. */
+export function vertigoLine(r: { finished: boolean; coursePct: number; gems: number; gemsTotal: number; finishTick?: number | null; race?: boolean }): string {
+  if (r.race) return r.finished ? `Through the gate in ${(Math.floor(((r.finishTick ?? 0) * 100) / 60) / 100).toFixed(2)} s` : `${r.coursePct}% of the course`;
   return `${r.finished ? "Through the gate" : `${r.coursePct}% of the course`} · ${r.gems} of ${r.gemsTotal} gems`;
 }
 
@@ -237,11 +244,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const result = replayVertigoRun(puzzle.seed, myAnswer ?? "", puzzle.vertigoRev, puzzle.level);
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
-      <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{vertigoLine(result)}</p>
+      <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{vertigoLine({ ...result, race: (puzzle.vertigoRev ?? 1) >= 2 })}</p>
       {result.parts.map((part) => (
         <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground">{`${part.label}: ${part.detail}`}</p>
       ))}
-      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">{`${result.hops} hops, ${result.boosts} boosts`}</p>
+      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">{`${(puzzle.vertigoRev ?? 1) >= 2 ? `${result.falls} ${result.falls === 1 ? "fall" : "falls"}, ` : ""}${result.hops} hops, ${result.boosts} boosts`}</p>
     </div>
   );
 }
@@ -253,7 +260,7 @@ export const vertigoPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: VERTIGO_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "vertigo", seed: 1, vertigoRev: 1 }) satisfies VertigoPuzzleData,
+  generate: () => ({ type: "vertigo", seed: 1, vertigoRev: 2 }) satisfies VertigoPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

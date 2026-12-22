@@ -63,6 +63,10 @@ import { puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { dealAt } from "./level-tune";
 import { SKYLINE_REV12_LEGACY, skylineFinalCheckpoint, stableExtra, type SkylineLegacyFixture } from "./skyline-rev12-legacy-record";
 import { skylineProofRun } from "./skyline-ladder-deal";
+import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+
+// The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
+pinSkylinePrePairs(true);
 
 let failures = 0;
 let passes = 0;

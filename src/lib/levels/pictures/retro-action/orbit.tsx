@@ -1,9 +1,8 @@
 /**
- * Orbit's lever picture (D5, 23 Nov 2026; the lever-picture slot, P2's src/lib/levels/leverPicture.tsx, whose worked
- * example is Breaker's): the asteroid belts round the planets. Drawn from the level's own settings (GAME_LEVELS.orbit's
- * `belts`, the display copy of orbitRev 17's courses, scripts/orbit-ladder-lib.ts LADDER_COURSES): the course's 40
- * planets and the sun as a snake of four rows from the first planet (bottom left), each belted planet ringed with rocks.
- * Normal is orbitRev 17 as rooms deal it, mirrored here (belts from planet 31, about every other one) so the Games page
+ * Orbit's lever picture (the lever-picture slot, src/lib/levels/leverPicture.tsx): the size of the planets' orbits and how
+ * many wear an asteroid belt. Drawn from the level's own settings (GAME_LEVELS.orbit, the display copy of orbitRev 20's
+ * ORBIT_RACE_LEVELS): the course's 40 planets and the sun as a snake of four rows from the first planet (bottom left), each
+ * at its orbit's size, the belted ones ringed with rocks and the black holes dark. Normal is mirrored here so the Games page
  * never loads the sim.
  */
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
@@ -15,26 +14,26 @@ export interface OrbitPictureProps {
   size: "l" | "s";
 }
 
-/** A course's belt rule: none, or a belt round every `every`-th planet from planet `from` (1-based). */
-type Belts = "none" | { from: number; every: number };
-/** orbitRev 17's Normal: belts from planet 31 (ORBIT_HAZARD_FROM), about half of them, drawn as every other one. */
-const NORMAL_BELTS: Belts = { from: 31, every: 2 };
+export interface OrbitPictureSettings {
+  ringPx: readonly number[];
+  belts: number;
+  holes: number;
+}
+/** orbitRev 20's Normal (orbit-race-check holds it to ORBIT_RACE_LEVELS.normal). */
+export const ORBIT_PICTURE_NORMAL: OrbitPictureSettings = { ringPx: [98, 74], belts: 6, holes: 2 };
 const PLANETS = 40;
 /** The bodies drawn: the 40 planets, then the sun (never belted). */
 const BODIES = PLANETS + 1;
 
-function beltsAt(level: Level): Belts {
-  if (level === "normal") return NORMAL_BELTS;
-  return gameLevelSettings<{ belts: Belts }>("orbit", level)?.belts ?? NORMAL_BELTS;
-}
-/** Is planet n (1-based) belted under this rule? */
-export function orbitPictureBelted(belts: Belts, n: number): boolean {
-  if (belts === "none") return false;
-  return n >= belts.from && (n - belts.from) % belts.every === 0;
-}
+const settingsAt = (level: Level): OrbitPictureSettings => gameLevelSettings<OrbitPictureSettings>("orbit", level) ?? ORBIT_PICTURE_NORMAL;
+/** Whether planet n (1-based) is one of `count` spread along the later planets (the picture's own spacing). */
+const spread = (n: number, count: number, from: number): boolean => {
+  for (let k = 0; k < count; k++) if (from + Math.round((k * (PLANETS - from)) / Math.max(1, count - 1)) === n) return true;
+  return false;
+};
 
 export function OrbitPicture({ level, size }: OrbitPictureProps) {
-  const belts = beltsAt(level);
+  const set = settingsAt(level);
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const pad = 10;
@@ -42,7 +41,6 @@ export function OrbitPicture({ level, size }: OrbitPictureProps) {
   const rows = 4;
   const dx = (W - pad * 2) / (cols - 1);
   const dy = (H - pad * 2) / (rows - 1);
-  const r = size === "l" ? 3.5 : 2.6;
   const parts = [];
   // The course as a snake: row 0 at the bottom, left to right, then right to left, and so on.
   const at = (n: number) => {
@@ -51,18 +49,22 @@ export function OrbitPicture({ level, size }: OrbitPictureProps) {
     const col = row % 2 === 0 ? k % cols : cols - 1 - (k % cols);
     return { x: pad + col * dx, y: H - pad - row * dy };
   };
-  for (let n = 1; n <= BODIES; n++) {
-    const { x, y } = at(n);
-    if (n < BODIES) {
-      const b = at(n + 1);
-      parts.push(<line key={`hop-${n}`} x1={x} y1={y} x2={b.x} y2={b.y} stroke="var(--jz-line)" strokeWidth={1} />);
-    }
+  for (let n = 1; n < BODIES; n++) {
+    const a = at(n);
+    const b = at(n + 1);
+    parts.push(<line key={`hop-${n}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--jz-line)" strokeWidth={1} />);
   }
   for (let n = 1; n <= BODIES; n++) {
     const { x, y } = at(n);
     const last = n === BODIES;
-    parts.push(<circle key={`p-${n}`} cx={x} cy={y} r={last ? r + 1.5 : r} fill={last ? "var(--jz-gold)" : "var(--jz-cyan)"} />);
-    if (!last && orbitPictureBelted(belts, n)) parts.push(<circle key={`belt-${n}`} cx={x} cy={y} r={r + 3} fill="none" stroke="var(--jz-text)" strokeWidth={1.4} strokeDasharray="2 1.5" />);
+    const ring = set.ringPx[0]! + ((set.ringPx[1]! - set.ringPx[0]!) * (n - 1)) / PLANETS;
+    const r = (ring / 118) * (size === "l" ? 5 : 3.8);
+    parts.push(<circle key={`p-${n}`} cx={x} cy={y} r={last ? (size === "l" ? 6 : 4.8) : r} fill={last ? "var(--jz-gold)" : "var(--jz-cyan)"} />);
+    if (!last && spread(n, set.belts, 8)) parts.push(<circle key={`belt-${n}`} cx={x} cy={y} r={r + 2.4} fill="none" stroke="var(--jz-text)" strokeWidth={1.4} strokeDasharray="2 1.5" />);
+  }
+  for (let k = 0; k < set.holes; k++) {
+    const { x, y } = at(12 + k * 9);
+    parts.push(<circle key={`hole-${k}`} data-hole="" cx={x + dx / 2} cy={y + dy * 0.45} r={size === "l" ? 3.4 : 2.6} fill="var(--jz-bg)" stroke="var(--jz-text)" strokeWidth={1.2} />);
   }
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-orbit-picture={level}>
@@ -73,9 +75,7 @@ export function OrbitPicture({ level, size }: OrbitPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function orbitWords(level: Level): string {
-  const belts = beltsAt(level);
-  if (belts === "none") return "No asteroid belts";
-  if (level === "normal") return "Belts near the sun";
-  const nth = belts.every === 2 ? "second" : belts.every === 3 ? "third" : belts.every === 4 ? "fourth" : `${belts.every}th`;
-  return belts.every === 1 ? "A belt round every planet" : `A belt round every ${nth} planet`;
+  const { belts, holes } = settingsAt(level);
+  if (!belts) return "Big orbits, no belts";
+  return `Up to ${belts} belts, ${holes} black holes`;
 }

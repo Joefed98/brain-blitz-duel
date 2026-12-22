@@ -19,6 +19,7 @@ import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { flipArenaSceneFor, flipArtGameFor } from "@/lib/arcade/flipArt.renderer";
 import { captainRunSheet } from "@/lib/arcade/captainRunSheet";
+import { FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
 import { flipSounds } from "@/lib/fx/gameSounds";
 import { flipEndHoldMs } from "@/lib/arcade/flipFx";
 import { flipRunTimeline } from "@/lib/duel/flipTimeline";
@@ -35,7 +36,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureP
 function IntroExample() {
   return (
     <ArtStill
-      game={flipArtGameFor(15)}
+      game={flipArtGameFor(FLIP_REV_CAVE)}
       worldW={FLIP_WORLD_W}
       worldH={flipWorldHFor(FLIP_REV_GRACE)}
       seed={FLIP_STILL_SEED}
@@ -54,20 +55,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Levels (15 Nov 2026): the stored puzzle's level picks the level's course (Normal: none, as before).
   const start = useRef<number | null>(null);
   const game = flipArtGameFor(data?.flipRev, puzzleLevel(data));
+  // flipRev 15 and 16: the four-sided cave (a swipe goes to the next wall round).
+  const cave = (data?.flipRev ?? 0) >= 15;
   // Stage 12 N3: start loading Captain Joulz's run sheet with the stage, so the runner has it from the first frames.
   captainRunSheet();
   return (
     <ArcadeCanvasStage
-      ghost={COURSE_GHOSTS.flip.read}
+      // flipRev 16 shows no other runners: where they are would give a gate’s way through away.
+      {...(data?.flipRev === FLIP_REV_CAVE ? {} : { ghost: COURSE_GHOSTS.flip.read })}
       diagKey="flip"
       label={gameDisplayName("flip")}
       background={FLIP_BG}
       fitWorld
-      fillSlot={data?.flipRev === 15}
-      overlay={data?.flipRev === 15 ? <ActionEdge /> : null}
-      renderAtCanvasSize={data?.flipRev === 15}
+      fillSlot={cave}
+      overlay={cave ? <ActionEdge /> : null}
+      renderAtCanvasSize={cave}
       scene={flipArenaSceneFor(data?.flipRev)}
-      {...(data?.flipRev === 15 ? {} : { ambient: flipAmbient })}
+      {...(cave ? {} : { ambient: flipAmbient })}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -75,14 +79,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldH={flipWorldHFor(data?.flipRev)}
       game={game}
       sounds={flipSounds}
-      endHoldMs={(state) => data?.flipRev === 15 ? ACTION_HOLD : flipEndHoldMs(state as FlipState)}
+      endHoldMs={(state) => cave ? ACTION_HOLD : flipEndHoldMs(state as FlipState)}
       checkpoint={flipCheckpoint}
       interval={FLIP_CHECKPOINT_INTERVAL}
       encodeRun={encodeFlipRun}
       discrete
       inputKind={FLIP_INPUT_TAP}
       pointer={(kind,x) => {
-        if (data?.flipRev !== 15) return kind==="down"?{a:0,b:0,c:0}:null;
+        if (!cave) return kind==="down"?{a:0,b:0,c:0}:null;
         if(kind==="down"){start.current=x;return null;}
         if(start.current===null)return null;
         const dx=x-start.current;
@@ -91,7 +95,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return {a:Math.abs(dx)<22?0:Math.sign(dx),b:0,c:0};
       }}
       keys={(kind, key, send, _state, event) => {
-        if(data?.flipRev===15 && (key==="ArrowLeft" || key==="ArrowRight")){
+        if(cave && (key==="ArrowLeft" || key==="ArrowRight")){
           if(kind==="down"&&!event.repeat)send({a:key==="ArrowLeft"?-1:1,b:0,c:0});
           return true;
         }

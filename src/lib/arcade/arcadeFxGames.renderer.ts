@@ -1859,8 +1859,9 @@ const V14_EVENTS: ArcadeFxSpec<SwingState>["events"] = [
 export const SWING_FX_V14: ArcadeFxSpec<SwingState> = {
   ...SWING_FX_V13,
   events: [
-    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault ? 0 : e.count(s)) })),
-    ...V14_EVENTS.map((e) => ({ ...e, count: (s: SwingState) => (s.assault ? e.count(s) : 0) })),
+    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault || s.race ? 0 : e.count(s)) })),
+    // (swingRev 21, the race: only its finish.)
+    ...V14_EVENTS.map((e) => ({ ...e, count: (s: SwingState) => (s.race ? (e.kind === "final" && s.race.finishTick !== null ? 1 : 0) : s.assault ? e.count(s) : 0) })),
   ],
   misses: [...(SWING_FX_V13.misses ?? []), { count: (s) => s.restarts ?? 0, at: (s, before) => swingAt(before ?? s, 0) }],
 };
@@ -1869,7 +1870,7 @@ function bitCountFx(n: number): number {
   for (let b = n; b; b &= b - 1) c += 1;
   return c;
 }
-export const swingFxFor = (s: SwingState): ArcadeFxSpec<SwingState> => (s.assault ? SWING_FX_V14 : s.expand ? SWING_FX_V13 : fxSpecAt(SWING_FX, swingWorldH(s)));
+export const swingFxFor = (s: SwingState): ArcadeFxSpec<SwingState> => (s.assault || s.race ? SWING_FX_V14 : s.expand ? SWING_FX_V13 : fxSpecAt(SWING_FX, swingWorldH(s)));
 /** orbitRev 12's drawn height (orbit.renderer.ts ORBIT_XP_DRAW_H: 782 + 80 rows above the frame; not imported, the renderer imports this module). */
 const ORBIT_XP_DRAW_H_FX = 862;
 /** The live round's drawn view on orbitRev 12 (the expansion to 200; 862 tall since 27 Oct 2026), with ORBIT_FX's events (ARCADE_FX_SPECS). */

@@ -264,8 +264,8 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `muggins.invalid` | Muggins | A play or draw refused | `wrong` (0.5) | 0–10 | 300 ms |
 | `muggins.clear` | Muggins | The hand emptied | `complete` | 0–1 | 1806 ms |
 | `nightshift.step` | Night Shift | A step onto the next tile (spaced 60 ms or more; library: maze.step) | `move` (0.35) | 30–120 | 38 ms |
-| `nightshift.battery` | Night Shift | The floor's battery picked up (library: arc_pickup) | `correct` | 0–3 | 100 ms |
-| `nightshift.spotted` | Night Shift | Seen by a guard: back to the floor's start (library: alert.newHazard) | `wrong` (0.6) | 0–40 | 648 ms |
+| `nightshift.battery` | Night Shift | The floor's gold taken (library: arc_pickup) | `correct` | 0–3 | 100 ms |
+| `nightshift.spotted` | Night Shift | Spotted: back to the floor's start (library: alert.newHazard) | `wrong` (0.6) | 0–40 | 648 ms |
 | `nightshift.floor` | Night Shift | A floor cleared through its exit (library: banner.clear) | `correct` | 0–2 | 720 ms |
 | `nightshift.clear` | Night Shift | All three floors cleared (library: banner.fullClear) | `complete` | 0–1 | 840 ms |
 | `nightshift.buzzer` | Night Shift | The buzzer, short of the third exit (library: moment.stage.fail) | `wrong` (0.6) | 0–1 | 800 ms |

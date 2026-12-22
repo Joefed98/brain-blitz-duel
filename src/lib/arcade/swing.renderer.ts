@@ -77,6 +77,7 @@ import { ANG_PER_RAD } from "./trig";
 import { ACTION_HUD_EDGE, ACTION_HUD_TOP, ACTION_ROW_STEP, ACTION_CHIP_H, actionChipWidth, drawActionHud, type ActionChip } from "./actionHud.renderer";
 import { drawPteroShadow, drawSpeedStreak, drawStreakMeter, drawSwingEnd, swingGrabFlex } from "./swingEffects.renderer";
 import { swingOutOfReach } from "./swingPress";
+import { isSwingRace, isSwingRaceState, raceTarget, SR, SWING_RACE_OF, swingRaceShare, swingRaceWon, type SwingRaceState } from "./swingRace";
 import {
   JUNGLE,
   drawJungleBackdrop,
@@ -120,7 +121,7 @@ const jungleFx = { ...SWING_FX_V14, events: [] };
 export function drawSwingArt(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
   if(state.dark===2 && state.ended){
     const counts=swingAssaultCounts(state);
-    return finishAction(ctx,state,size.width,size.height,"grap",counts.sections===counts.sectionTotal);
+    return finishAction(ctx,state,size.width,size.height,"grap",isSwingRaceState(state)?swingRaceWon(state):counts.sections===counts.sectionTotal);
   }
   arcadeFx(ctx, state.dark === 2 ? jungleFx : swingFxFor(state), state, () => drawSwingArtWorld(ctx, state, size), size);
 }
@@ -1085,8 +1086,8 @@ const slideArtGameV17 = { ...swingGameFor(SWING_REV_SLIDE), draw: drawSwingArt }
 const bigArtGameV18 = { ...swingGameFor(SWING_REV_BIG), draw: drawSwingArt };
 const levelArtGames = new Map<string, typeof swingArtGame>();
 export function swingArtGameFor(rev?: number, level?: unknown): typeof swingArtGame {
-  // (swingRev 19, the ladder: the stored level's course and rules, Normal when absent, drawn by swingRev 18's art.)
-  if (rev === 20 || rev === SWING_REV_LADDER) {
+  // (swingRev 19, the ladder: the stored level's course and rules, Normal when absent, drawn by swingRev 18's art; 21, the race.)
+  if (isSwingRace(rev) || rev === 20 || rev === SWING_REV_LADDER) {
     const key = `${rev}:ladder:${swingLadderLevel(level)}`;
     let g = levelArtGames.get(key);
     if (!g) levelArtGames.set(key, (g = { ...swingGameFor(rev, level), draw: drawSwingArt }));
@@ -1673,6 +1674,8 @@ function drawLedgeDim(ctx: CanvasRenderingContext2D, state: SwingState, width: n
 const jungleHero = heroGrow(Object.assign(heroPose(), { headR: 4.2, stick: 3 }), GRAPPLER_HERO_GROW);
 /** The "PTERODACTYL N m" label's full size (world px); its scale is swingDragonLabelScale's. */
 export const SWING_PTERO_LABEL_PX = 15;
+/** swingRev 21 (the race): how far under the hero's height the label stands, clear of the body (px). */
+export const SWING_RACE_PTERO_LABEL_DY = 38;
 /**
  * The Action overhaul (15 Nov 2026; display only): the held vine 1.35× as thick, the HUD chips 1.3× (their 10 px label
  * was about 8.7 px on a 390-wide phone; now about 11.3, the values about 17), the platform's PAR label 14 px (was 11).
@@ -1758,6 +1761,7 @@ export function drawGrapCaptain(
   y: number,
   held: boolean,
   t: number,
+  sy: (y: number) => number = grapHeight,
 ) {
   const frame = Math.floor(t * 24) % 24;
   const key = (held ? "hang" : "jump") + frame;
@@ -1789,8 +1793,8 @@ export function drawGrapCaptain(
     captains.set(key, sprite);
   }
   const r = SWING_V18_RADIUS / FP;
-  const top = grapHeight(y - r),
-    height = grapHeight(y + r) - top;
+  const top = sy(y - r),
+    height = sy(y + r) - top;
   const width = 2 * r - 2; // One world pixel of side clearance in either pose.
   ctx.drawImage(
     sprite.canvas,
@@ -1908,8 +1912,10 @@ function river(ctx: CanvasRenderingContext2D, W: number, H: number, end: number,
 
 function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
   const live = state.dark === 2;
-  const W = live ? GRAP_VIEW_W : swingWorldW(state);
-  const sy = live ? grapHeight : (y:number)=>y;
+  // swingRev 21 (the race): the sim's own smooth camera and its heights as they are.
+  const race = isSwingRaceState(state) ? state : null;
+  const W = race ? SR.viewW : live ? GRAP_VIEW_W : swingWorldW(state);
+  const sy = live && !race ? grapHeight : (y:number)=>y;
   const H = swingWorldH(state);
   const still = reducedMotion();
   const lite = arcadeReducedEffects();
@@ -1925,7 +1931,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
-  const cam = state.dark===2 ? heldView(ctx,state,W) : state.camX / FP;
+  const cam = live && !race ? heldView(ctx,state,W) : state.camX / FP;
   const sx = (x: number) => x / FP - cam;
   const first = Math.max(0, Math.min(state.ceil.length - 2, Math.trunc(cam*FP / COL) - 1));
   const last = Math.min(state.ceil.length - 1, first + Math.ceil(W / 40) + 2);
@@ -1958,6 +1964,13 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     drawJungleSqueeze(ctx, x0, x1, roofFrom, sy(sq.top / FP), true, sq.x0);
     drawJungleSqueeze(ctx, x0, x1, sy(sq.bottom / FP), floorTo, false, sq.x0);
   }
+  // swingRev 21: the rocks and fallen trunks, on the sim's own edges.
+  for (const b of race?.race.blocks ?? []) {
+    const x0 = sx(b.x0), x1 = sx(b.x1);
+    if (x1 < -10 || x0 > W + 10) continue;
+    const roof = b.y0 <= 0;
+    drawJungleSqueeze(ctx, x0, x1, roof ? 0 : b.y0 / FP, roof ? b.y1 / FP : H, roof, b.x0);
+  }
   // Speed gates.
   (state.gates ?? []).forEach((g, i) => {
     const x = sx(g.x);
@@ -1965,14 +1978,14 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     drawJungleGate(ctx, live ? { ...g, y0: sy(g.y0/FP)*FP, y1: sy(g.y1/FP)*FP } : g, x, ((state.gatesLit ?? 0) & (1 << i)) !== 0, i, state.tick, still, lite);
   });
   // Tree platforms: the stretch in play's start carries the arrow, the last the flag, those reached gold.
-  const k = Math.min(state.sec ?? 0, state.sections!.length - 1);
-  const cur = state.sections![k]!;
-  const reached = (i: number) => i === cur.from || state.sections!.some((sec, j) => j < (state.sec ?? 0) && sec.to === i);
+  const sections = state.sections ?? [];
+  const cur = sections[Math.min(state.sec ?? 0, sections.length - 1)];
+  const reached = (i: number) => race ? state.ledges![i]!.x <= race.race.best : i === cur?.from || sections.some((sec, j) => j < (state.sec ?? 0) && sec.to === i);
   (state.ledges ?? []).forEach((l, i) => {
     const x = sx(l.x);
     const half = l.half / FP;
     if (x < -half - 40 || x > W + half + 40) return;
-    const kind = i === state.ledges!.length - 1 ? 2 : i === cur.from ? 0 : 1;
+    const kind = i === state.ledges!.length - 1 ? 2 : i === cur?.from ? 0 : 1;
     if (live) {
       const top=sy(l.top/FP);
       const thickness=sy((l.top+SWING_LEDGE_THICK)/FP)-top;
@@ -2011,6 +2024,18 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     drawJungleGrabPoints(ctx, state, sx, W, t, still, lite, swingOutOfReach(state));
   }
 
+  // swingRev 21: a plain ring round the vine a press would take now.
+  if (race && !state.ended && state.rope < 0 && !(state.respawn ?? 0)) {
+    const next = raceTarget(race, state.x, state.y, state.tick);
+    if (next >= 0) {
+      const a = swingAnchorAt(state, next, state.tick);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx(a.x), sy(a.y / FP), 16, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
   const anchor = state.anchors[state.rope];
   if (anchor) successFrame(ctx, { id: "swing", tick: state.tick, count: Math.max(0, state.rope), eventTick: state.grabTick, colour: SWING_GOLD, width: W, height: H, point: { x: sx(swingAnchorAt(state, state.rope, state.tick).x), y: sy(anchor.y / FP), shape: "spark" } });
 
@@ -2091,7 +2116,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const blink = (state.respawn ?? 0) > 0 && !still && Math.floor(state.tick / 4) % 2 === 1;
   if (blink) ctx.globalAlpha = 0.35;
   ctx.save();
-  if (live) drawGrapCaptain(ctx,fx,state.y/FP,!!anchor,t);
+  if (live) drawGrapCaptain(ctx,fx,state.y/FP,!!anchor,t,sy);
   else {
     const radius=state.big?14:10;
     ctx.beginPath();ctx.rect(fx-radius-2,fy-radius-2,radius*2+4,radius*2+4);ctx.clip();
@@ -2131,7 +2156,8 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
       const k2 = swingDragonLabelScale(behind);
       if (k2 > 0) {
         const px = Math.round(SWING_PTERO_LABEL_PX * k2 * 10) / 10;
-        const ty = Math.max(px + 4, Math.min(H - 6, fy + px * 0.36));
+        // (The race holds the hero in the left third, under the label: there it stands clear below the hero.)
+        const ty = Math.max(px + 4, Math.min(H - 6, fy + px * 0.36 + (race ? SWING_RACE_PTERO_LABEL_DY : 0)));
         ctx.font = `800 ${px}px ${ARCADE_FX_DISPLAY_FONT}`;
         ctx.textAlign = "left";
         ctx.lineJoin = "round";
@@ -2156,6 +2182,12 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
  * par clock and GATES n / y on the second.
  */
 function drawSwingActionHud(ctx: CanvasRenderingContext2D, state: SwingState, W: number, still = false, lite = false): void {
+  if (isSwingRaceState(state)) {
+    const s = state as SwingRaceState;
+    actionPill(ctx, 10, 10, "COURSE", `${swingRaceWon(s) ? 100 : Math.min(99, Math.trunc(swingRaceShare(s, SWING_RACE_OF) / 10))} %`);
+    actionPill(ctx, W - 10, 10, "STREAK", "×" + swingStreakNow(state), true, true);
+    return;
+  }
   const c = swingAssaultCounts(state);
   const shown = Math.min(c.sectionTotal, c.sections + (c.sections < c.sectionTotal ? 1 : 0));
   const streak = swingStreakNow(state);

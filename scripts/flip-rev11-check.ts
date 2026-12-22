@@ -36,7 +36,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human, ALL_LEVELS } from "./arcade-skill-bands/human";
-import { entry, flipTakesAll } from "./arcade-standard/flip";
+import { entry, flipTakesAll, FLIP_V13_HELP } from "./arcade-standard-archive/flip";
 import type { StdRun } from "./arcade-standard/entry";
 import { playRevOf } from "./scoring-targets-revs";
 import { digest, type FlipLegacyRecord } from "./flip-rev11-legacy";
@@ -134,7 +134,8 @@ ok(JSON.stringify(FLIP_V11.parts.map((p) => [p.key, p.max, p.of])) === JSON.stri
 ok(FLIP_V11.parts.reduce((a, p) => a + p.max, 0) === 200 && FLIP_V11_SAVE_COST === 40 && FLIP_V11_DOUBLES === 8 && FLIP_V11_STREAK_FULL === 50, "the parts total 200; a saved crash costs 40 half seconds (20 s)");
 {
   const help = PUZZLE_INSTRUCTIONS.flip;
-  const score = help.score;
+  // flipRev 16 (22 Dec 2026): the live help is the cave's; flipRev 13's own list is asserted here from the archive.
+  const score = FLIP_V13_HELP;
   // Text pass (4 Nov 2026): the help is a list, one line a part, then the total ("A good run (100 points)", "Core 100 and the
   // features 100" and the history word "now" were internal or dated wording); the intro names the bonuses.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the help, intro and demo rule
@@ -148,7 +149,7 @@ ok(FLIP_V11.parts.reduce((a, p) => a + p.max, 0) === 200 && FLIP_V11_SAVE_COST =
   ok(intro.length === 3 && intro.every((l) => `${l.action} ${l.detail}`.length <= 110), "the intro HOW in three short lines");
   ok(!/Grab gold stars/.test(all), "the intro no longer asks for gold stars");
   const line = INTRO_SCORE.flip;
-  ok(line.length <= 90 && /crashes cost time/.test(line) && line.includes("sweet spots") && line.includes("flow") && line.endsWith("Up to 200."), `the intro states the parts and the top in ≤ 90 characters: ${line}`);
+  ok(line.length <= 90 && /each clean gate/.test(line) && line.includes("gold landing") && line.endsWith("Up to 200."), `the intro states the parts and the top in ≤ 90 characters: ${line}`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
   ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_GRACE) return null;'), "the intro demo plays only when recorded on flipRev 13 (the stamp rooms deal)");

@@ -61,6 +61,10 @@ import { encodeSkylineRun, replaySkylineRun } from "../src/lib/duel/skyline";
 import { generateSkyline } from "../src/lib/duel/arcade.server";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
+import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+
+// The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
+pinSkylinePrePairs(true);
 
 let checks = 0;
 const failures: string[] = [];

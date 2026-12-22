@@ -92,14 +92,13 @@ import { generateSwing, pinSwingPreBig } from "../src/lib/duel/arcade.server";
 pinSwingPreBig(true);
 import { SWING_SLIDE_DEAL } from "../src/lib/duel/swingSlideDeal.server";
 import { SWING_SLIDE_DEAL_SIZE, SWING_SLIDE_WITNESS, swingSlideVerdict, type SwingWitness } from "./swing-slide-deal";
-import { INTRO_SCORE } from "../src/lib/duel/introScore";
-import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { SWING_TIME_MS } from "../src/lib/duel/types";
 import { encodeSwingRun, replaySwingRun } from "../src/lib/duel/swing";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { Human, ALL_LEVELS } from "./arcade-skill-bands/human";
 import { bot, randomBot } from "./arcade-skill-bands/bots/swing";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help"; // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
 
 const FP = 256;
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
@@ -518,7 +517,7 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero): the live revision is 18, on rev 17's curve.
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
   ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE, "the help's numbers come from the revision rooms deal (swingRev 19, rev 17's curve)");
-  const help = PUZZLE_INSTRUCTIONS.swing!;
+  const help = SWING_V20_HELP;
   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
   // The jungle canopy (3 Nov 2026): sliding hooks are shown as swinging vines on the same paths.
   ok(/Swinging vines/.test(text) && /time the grab/.test(text) && /stops where you grab it/.test(text) && /none in the first quarter/.test(text), "the help explains the sliding hooks (swinging vines)");
@@ -530,7 +529,7 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
   // Text pass (4 Nov 2026): the help is a list, one line a part, then the total; the intro is one plain sentence naming
   // the bonuses (the round's 90 seconds is the intro's time line).
   ok(hasScorePart(help.score, "Course", SWING_V17_CORE) && hasScorePart(help.score, "Pars", SWING_V17_PAR_POINTS) && hasScorePart(help.score, "Gates", SWING_V17_GATE_POINTS * SWING_V17_GATES) && hasScorePart(help.score, "Clean-swing streak", SWING_V17_STREAK_MAX) && help.score.endsWith("Total 200.") && /clean-swing streak/i.test(help.score), `the help's SCORE text states the parts totalling 200: "${help.score}"`);
-  ok(/streak/.test(INTRO_SCORE.swing) && /gates/.test(INTRO_SCORE.swing) && !/gems/.test(INTRO_SCORE.swing) && /Up to (\{max\}|200)/.test(INTRO_SCORE.swing) && INTRO_SCORE.swing.replace("{max}", "200").length <= 90, `the intro score line (90 characters at most): "${INTRO_SCORE.swing}"`);
+  ok(/streak/.test(SWING_V20_HELP.intro) && /gates/.test(SWING_V20_HELP.intro) && !/gems/.test(SWING_V20_HELP.intro) && /Up to (\{max\}|200)/.test(SWING_V20_HELP.intro) && SWING_V20_HELP.intro.replace("{max}", "200").length <= 90, `the intro score line (90 characters at most): "${SWING_V20_HELP.intro}"`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.

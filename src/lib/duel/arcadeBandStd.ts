@@ -26,7 +26,9 @@ import {
   MATCHUP_V12_ICE_MAX,
   MATCHUP_V12_TREASURE_MAX,
 } from "@/lib/arcade/matchup";
-import { ORBIT_REV_STD } from "@/lib/arcade/orbit";
+import { ORBIT_REV_RACE, ORBIT_REV_STD } from "@/lib/arcade/orbit";
+import { ORBIT_RACE_STD_SPEC } from "@/lib/arcade/orbitRace";
+import { isSwingRace, SWING_RACE_STD_SPEC } from "@/lib/arcade/swingRace";
 import { ORBIT_STD } from "@/lib/arcade/orbitRev3";
 import { SLICE_REV_STANDARD, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V11_DODGE_CAP, SLICE_V11_GOLD_CAP, SLICE_V11_TICKET_CAP } from "@/lib/arcade/slice";
 import { SNAKE_REV_STD, SNAKE_STD_CAPS, SNAKE_STD_CORE_MAX } from "@/lib/arcade/snake";
@@ -35,6 +37,7 @@ import { TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POIN
 import { WAV_REV_RETRO, WAV_RETRO_STD, WAV_REV_STD, WAVEFRONT_STD } from "@/lib/arcade/wavefront";
 import type { StdSpec } from "@/lib/arcade/arcadeStandard";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { CAVE_STD_SPEC, FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
 
 /** One part as the reveal names it: its label, maximum and the words that find it in the stored features line. */
 interface BandStdPart {
@@ -117,16 +120,17 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   flip: {
     field: "flipRev",
-    parts: (rev) => (rev >= FLIP_REV_GRACE ? fromSpec(FLIP_V13) : rev >= FLIP_REV_FLOW ? fromSpec(FLIP_V11) : rev >= FLIP_REV_STD ? fromSpec(FLIP_STD) : null),
+    parts: (rev) => (rev >= FLIP_REV_CAVE ? fromSpec(CAVE_STD_SPEC) : rev >= FLIP_REV_GRACE ? fromSpec(FLIP_V13) : rev >= FLIP_REV_FLOW ? fromSpec(FLIP_V11) : rev >= FLIP_REV_STD ? fromSpec(FLIP_STD) : null),
   },
   swing: {
     field: "swingRev",
-    parts: at(SWING_REV_SLIDE, [
+    // swingRev 21 (the race): the course, then the speed.
+    parts: (rev) => (isSwingRace(rev) ? fromSpec(SWING_RACE_STD_SPEC) : at(SWING_REV_SLIDE, [
       { label: "Course", max: SWING_V17_CORE },
       { label: "Pars", max: SWING_V17_PAR_POINTS, find: /^pars?\b/i },
       { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, find: /^gates?\b/i },
       { label: "Clean-swing streak", max: SWING_V17_STREAK_MAX, find: /^streak\b/i },
-    ]),
+    ])(rev)),
   },
   matchup: {
     field: "matchupRev",
@@ -152,7 +156,8 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   balltrack: { field: "btRev", parts: at(BT_REV_STD, fromSpec(BT_STD)) },
   // The planets alone: the stardust, slingshots, fields and perfect orbits are their own rows.
-  orbit: { field: "orbitRev", parts: at(ORBIT_REV_STD, fromSpec(ORBIT_STD)), coreDetail: (text) => text.split(/ · | \| /)[0]! },
+  // orbitRev 20 (the race to the sun): the course, then the speed.
+  orbit: { field: "orbitRev", parts: (rev) => (rev >= ORBIT_REV_RACE ? fromSpec(ORBIT_RACE_STD_SPEC) : at(ORBIT_REV_STD, fromSpec(ORBIT_STD))(rev)), coreDetail: (text) => text.split(/ · | \| /)[0]! },
   breaker: {
     field: "brkRev",
     parts: at(BRK_REV_STD, [
