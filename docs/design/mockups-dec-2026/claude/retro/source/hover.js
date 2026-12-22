@@ -70,7 +70,7 @@ function gateA(c, x, y0, y1, dir, col, k, open, cap = clampEnd) {
   const st = 21, e = open === 1 ? y1 : y0;
   for (let i = 0; i * st < len + st; i++) {
     const yy = open === 1 ? e - 13 - i * st : e + 13 + i * st, a = lerp(1, 0.2, Math.min(1, (i * st) / 270)) * k, d = dir * 7;
-    c.globalCompositeOperation = "lighter"; c.lineJoin = "miter"; c.lineCap = "butt";
+    c.globalCompositeOperation = "lighter"; c.lineJoin = "miter"; c.lineCap = "butt"; if (!dir && K.mark) { K.mark(c, x, yy, col, a); continue; }
     for (const [w, al, cc] of [[13, 0.2, col], [6, 0.95, col], [2, 0.75, "#FFFFFF"]]) { c.strokeStyle = css(cc, al * a); c.lineWidth = w; c.beginPath(); c.moveTo(x - HALF - 1, yy + d); c.lineTo(x, yy - d); c.lineTo(x + HALF + 1, yy + d); c.stroke(); }
   }
   c.globalCompositeOperation = "source-over";
@@ -138,7 +138,7 @@ function gateC(c, x, y0, y1, dir, col, k, open) {
 function gate(c, H, style, { x, top, bot, dir, col, k = 1 }, front = false) {
   if (style === "B") return gateB(c, x, top, bot, dir, col, k, H, front);
   if (front) return;
-  const f = style === "C" ? gateC : gateA, cap = style === "A0" ? goldEnd : clampEnd; f(c, x, -6, top, dir, col, k, 1, cap); f(c, x, bot, H + 6, dir, col, k, 0, cap);
+  const f = style === "C" ? gateC : gateA, cap = style === "A0" ? goldEnd : K.cap; f(c, x, -6, top, dir, col, k, 1, cap); f(c, x, bot, H + 6, dir, col, k, 0, cap);
 }
 
 /* ── the race's two slim lines ── */
@@ -208,6 +208,8 @@ function options(style) {
   };
 }
 const PICK = "A";
+/** The parts round 2 swaps for its own; round 1 uses these. */
+const K = { sky, saucer, progress, streaks, cap: clampEnd, mark: null, still: false };
 /** The home straight's own lights, a row above and a row below: gold as the race is won, or going out one by one as the clock runs down. */
 function course(c, W, H, lit, col, head = false) {
   const n = 15; for (const y of [38, H - 52]) { c.fillStyle = "rgba(120,130,200,.3)"; c.fillRect(0, y - 0.7, W, 1.4);
@@ -217,7 +219,7 @@ function course(c, W, H, lit, col, head = false) {
 export const scenes = {
   "gate-a": options("A0"), "gate-b": options("B"), "gate-c": options("C"),
   start(c, W, H) {
-    sky(c, W, H); const y = H * 0.17, r = H > 700 ? 34 : 30, sy = H * 0.56;
+    K.sky(c, W, H); const y = H * 0.17, r = H > 700 ? 34 : 30, sy = H * 0.56;
     // the launch deck, then the gantry standing on it
     const dy = sy + 46; glow(c, W / 2, dy, W * 0.8, "#FF3B5C", 0.32, 0.4);
     const d = c.createLinearGradient(0, dy, 0, H); d.addColorStop(0, "#232A5C"); d.addColorStop(0.12, "#12163A"); d.addColorStop(1, "#060716"); c.fillStyle = d; c.beginPath(); c.moveTo(-2, dy); c.lineTo(W + 2, dy); c.lineTo(W + 2, H); c.lineTo(-2, H); c.fill();
@@ -234,51 +236,51 @@ export const scenes = {
     for (let i = 0; i < 3; i++) lamp(c, W / 2 + (i - 1) * (2 * r + 24), y + 21, r, "#FF2E4E", true);
     // red light falling from the lamps
     glow(c, W / 2, y + 120, W * 0.8, "#FF2E4E", 0.34, 0.9); glow(c, W / 2, dy + 26, W * 0.7, "#FF2E4E", 0.4, 0.22);
-    saucer(c, W * 0.34, sy, { shields: 3, w: 42, up: 0 });
-    progress(c, W, 0); boost(c, W, H, 0); bloom(c, 10, 0.5);
+    K.saucer(c, W * 0.34, sy, { shields: 3, w: 42, up: 0 });
+    K.progress(c, W, 0); boost(c, W, H, 0); bloom(c, 10, 0.5);
   },
   cruise: options("A"),
   mid(c, W, H) {
-    sky(c, W, H); streaks(c, W, H); const s = H / 792;
+    K.sky(c, W, H); K.streaks(c, W, H); const s = H / 792;
     const G = [{ x: 146, top: 0.40 * H, bot: 0.40 * H + 146 * s, dir: 1, col: MG, k: 1.15 }, { x: 330, top: 0.16 * H, bot: 0.16 * H + 132 * s, dir: 1, col: CY }];
     // the fork: a second way through the same gate, lower and narrower
     gate(c, H, PICK, G[0]);
     const f = G[1], b = 0.66 * H; gateA(c, f.x, -6, f.top, 1, f.col, 1, 1); gateA(c, f.x, f.bot, (f.bot + b) / 2, 1, f.col, 1, 0); gateA(c, f.x, (f.bot + b) / 2, b, -1, GD, 1, 1); gateA(c, f.x, b + 96 * s, H + 6, -1, GD, 1, 0);
-    const y = 0.40 * H + 62 * s; shock(c, 146, y + 6, 58 * s, GD, 2.4, 0.8); afterburn(c, 162, y + 3, 190); saucer(c, 176, y, { tilt: -0.16, shields: 2, beam: 0.4 });
-    progress(c, W, 0.47); boost(c, W, H, 0.62, true); bloom(c, 9, 0.52);
+    const y = 0.40 * H + 62 * s; shock(c, 146, y + 6, 58 * s, GD, 2.4, 0.8); afterburn(c, 162, y + 3, 190); K.saucer(c, 176, y, { tilt: -0.16, shields: 2, beam: 0.4 });
+    K.progress(c, W, 0.47); boost(c, W, H, 0.62, true); bloom(c, 9, 0.52);
   },
   win1(c, W, H) {
-    sky(c, W, H); streaks(c, W, H, 0, 0, 12); const x = W * 0.5, y = H * 0.44; course(c, W, H, 0.64, GD, true); finishGate(c, x, H, GD, 1);
-    shock(c, x, y, 74, "#FFF3C0", 4); shock(c, x, y, 128, GD, 3, 0.65); glow(c, x, y, 230, GD, 0.85); afterburn(c, x + 26, y, 230); saucer(c, x + 44, y, { tilt: -0.1, shields: 2, beam: 0 });
-    progress(c, W, 1, GD); boost(c, W, H, 0.12, true); bloom(c, 10, 0.55);
+    K.sky(c, W, H); K.streaks(c, W, H, 0, 0, 12); const x = W * 0.5, y = H * 0.44; course(c, W, H, 0.64, GD, true); finishGate(c, x, H, GD, 1);
+    shock(c, x, y, 74, "#FFF3C0", 4); shock(c, x, y, 128, GD, 3, 0.65); glow(c, x, y, 230, GD, 0.85); afterburn(c, x + 26, y, 230); K.saucer(c, x + 44, y, { tilt: -0.1, shields: 2, beam: 0 });
+    K.progress(c, W, 1, GD); boost(c, W, H, 0.12, true); bloom(c, 10, 0.55);
   },
   win2(c, W, H) {
-    sky(c, W, H, { warm: "#C98A2A", a: 1.15 }); const x = W * 0.5, y = H * 0.23; course(c, W, H, 1, GD); finishGate(c, W * 0.16, H, GD, 1); climb(c, x, y, H, 1);
+    K.sky(c, W, H, { warm: "#C98A2A", a: 1.15 }); const x = W * 0.5, y = H * 0.23; course(c, W, H, 1, GD); finishGate(c, W * 0.16, H, GD, 1); climb(c, x, y, H, 1);
     for (const [k, a] of [[0.36, 0.9], [0.55, 0.65], [0.76, 0.42]]) shock(c, x, H * k, 60 + k * 130, GD, 3, a, 0.3);
-    saucer(c, x, y, { w: 54, beam: 0 }); progress(c, W, 1, GD); bloom(c, 11, 0.6);
+    K.saucer(c, x, y, { w: 54, beam: 0 }); K.progress(c, W, 1, GD); bloom(c, 11, 0.6);
   },
   win3(c, W, H) {
-    sky(c, W, H, { warm: "#C98A2A", a: 1.25 }); course(c, W, H, 1, GD); finishGate(c, W * 0.16, H, GD, 1); climb(c, W * 0.5, -30, H, 0.62); edgeLight(c, W, H, "#FFB52E", 0.3); progress(c, W, 1, GD); bloom(c, 11, 0.5); banked(c, W, H, [], true);
+    K.sky(c, W, H, { warm: "#C98A2A", a: 1.25 }); course(c, W, H, 1, GD); finishGate(c, W * 0.16, H, GD, 1); climb(c, W * 0.5, -30, H, 0.62); edgeLight(c, W, H, "#FFB52E", 0.3); K.progress(c, W, 1, GD); bloom(c, 11, 0.5); banked(c, W, H, [], true);
   },
   loss1(c, W, H) {
-    sky(c, W, H); course(c, W, H, 0.86, CY); finishGate(c, W * 0.9, H, "#8C9BE0", 0.15); gate(c, H, PICK, { x: 24, top: 0.3 * H, bot: 0.3 * H + 0.19 * H, dir: 0, col: LI, k: 0.7 });
+    K.sky(c, W, H); course(c, W, H, 0.86, CY); finishGate(c, W * 0.9, H, "#8C9BE0", 0.15); gate(c, H, PICK, { x: 24, top: 0.3 * H, bot: 0.3 * H + 0.19 * H, dir: 0, col: K.mark ? CY : LI, k: 0.7 });
     const x = W * 0.5, y = H * 0.4; for (const [dx, dy, r, w] of [[-46, 6, 15, 0.8], [-76, -2, 21, 0.45], [-112, -14, 28, 0.15], [-150, -30, 34, 0]]) smoke(c, x + dx, y + dy, r, 0.75, w);
-    glow(c, x - 24, y + 4, 56, "#FF7A2A", 0.95); afterburn(c, x - 16, y + 4, 44); saucer(c, x, y, { tilt: 0.12, beam: 0.35 });
-    for (const [q, L, w] of [[2.75, 62, 10], [2.35, 46, 8], [2.0, 34, 7]]) trail(c, x - 16 + Math.cos(q) * L, y + 6 + Math.sin(q) * L, x - 16, y + 6, w, "#FFD24A", 1); arc(c, x - 17, y - 9, x + 19, y + 1, 8, "#8FE8FF", 1.6); progress(c, W, 0.93); boost(c, W, H, 0.04); bloom(c, 9, 0.5);
+    glow(c, x - 24, y + 4, 56, "#FF7A2A", 0.95); afterburn(c, x - 16, y + 4, 44); K.saucer(c, x, y, { tilt: 0.12, beam: 0.35 });
+    for (const [q, L, w] of [[2.75, 62, 10], [2.35, 46, 8], [2.0, 34, 7]]) trail(c, x - 16 + Math.cos(q) * L, y + 6 + Math.sin(q) * L, x - 16, y + 6, w, "#FFD24A", 1); arc(c, x - 17, y - 9, x + 19, y + 1, 8, "#8FE8FF", 1.6); K.progress(c, W, 0.93); boost(c, W, H, 0.04); bloom(c, 9, 0.5);
   },
   loss2(c, W, H) {
-    sky(c, W, H, { warm: "#8A2440", a: 0.8 }); course(c, W, H, 0.42, CY); finishGate(c, W * 0.86, H, "#8C9BE0", 0.05); const x = W * 0.5, y = H * 0.5;
+    K.sky(c, W, H, { warm: "#8A2440", a: 0.8 }); course(c, W, H, 0.42, CY); finishGate(c, W * 0.86, H, "#8C9BE0", 0.05); const x = W * 0.5, y = H * 0.5;
     for (const [dx, dy, r, w] of [[-14, -40, 26, 0.5], [-34, -78, 33, 0.25], [-50, -124, 40, 0.06], [-60, -176, 44, 0]]) smoke(c, x + dx, y + dy, r, 0.72, w);
-    glow(c, x, y + 8, 150, RD, 0.75); saucer(c, x, y, { tilt: 0.42, w: 50, dead: 1, beam: 0 }); glow(c, x - 6, y + 14, 48, "#FF8A3A", 0.95);
+    glow(c, x, y + 8, 150, RD, 0.75); K.saucer(c, x, y, { tilt: 0.42, w: 50, dead: 1, beam: 0 }); glow(c, x - 6, y + 14, 48, "#FF8A3A", 0.95);
     // the last charge crackles over the hull and out of the dead engine
     arc(c, x - 27, y - 18, x + 25, y - 4, 5, "#8FE8FF", 1.8); arc(c, x - 18, y + 2, x + 30, y + 18, 15, "#8FE8FF", 1.8); arc(c, x + 20, y - 8, x + 44, y - 34, 11, "#8FE8FF", 1.8);
     for (const [q, L, w] of [[1.85, 74, 5], [2.1, 50, 4], [1.62, 46, 3.4], [2.36, 62, 3]]) trail(c, x - 10 + Math.cos(q) * L, y + 14 + Math.sin(q) * L, x - 8, y + 12, w * 2.4, "#FFC24A", 0.95);
-    progress(c, W, 0.93, RD); bloom(c, 10, 0.55);
+    K.progress(c, W, 0.93, RD); bloom(c, 10, 0.55);
   },
   loss3(c, W, H) {
-    sky(c, W, H, { warm: "#A32A48", a: 1.05 }); course(c, W, H, 0, CY); finishGate(c, W * 0.8, H, RD, 0.12); const x = W * 0.42, y = H - 76;
+    K.sky(c, W, H, { warm: "#A32A48", a: 1.05 }); course(c, W, H, 0, CY); finishGate(c, W * 0.8, H, RD, 0.12); const x = W * 0.42, y = H - 76;
     for (const [dx, dy, r] of [[6, -40, 20], [16, -86, 28], [30, -140, 34]]) smoke(c, x + dx, y + dy, r, 0.4);
-    glow(c, x, y, 170, RD, 0.55); saucer(c, x, y, { tilt: 0.24, w: 50, dead: 1, beam: 0 }); glow(c, x + 6, y + 10, 16, "#FF5A3A", 0.9); edgeLight(c, W, H, RD, 0.34); progress(c, W, 0.93, RD); bloom(c, 10, 0.45); banked(c, W, H, [], false);
+    glow(c, x, y, 170, RD, 0.55); K.saucer(c, x, y, { tilt: 0.24, w: 50, dead: 1, beam: 0 }); glow(c, x + 6, y + 10, 16, "#FF5A3A", 0.9); edgeLight(c, W, H, RD, 0.34); K.progress(c, W, 0.93, RD); bloom(c, 10, 0.45); banked(c, W, H, [], false);
   },
 };
 function climb(c, x, y, H, a) {
@@ -288,8 +290,8 @@ function climb(c, x, y, H, a) {
     const g = c.createLinearGradient(x - w, 0, x + w, 0); for (const [p, col, al] of [[0, "#FF7A1E", 0], [0.2, "#FF8A1E", 0.22], [0.36, "#FFB52E", 0.62], [0.46, "#FFE58A", 0.95], [0.5, "#FFFFFF", 1], [0.54, "#FFE58A", 0.95], [0.64, "#FFB52E", 0.62], [0.8, "#FF8A1E", 0.22], [1, "#FF7A1E", 0]]) g.addColorStop(p, css(col, al * k));
     c.fillStyle = g; c.fillRect(x - w, yy, w * 2, 2);
   }
-  const r = rng(6); for (let i = 0; i < 16; i++) { const px = x + (r() - 0.5) * 150, py = y + 60 + r() * (H - y), L = 50 + r() * 130, g = c.createLinearGradient(0, py, 0, py + L); g.addColorStop(0, css("#FFE28C", 0.75 * a)); g.addColorStop(1, css("#FFE28C", 0)); c.fillStyle = g; c.fillRect(px, py, 2, L); }
+  const r = rng(6); for (let i = 0; i < (K.still ? 0 : 16); i++) { const px = x + (r() - 0.5) * 150, py = y + 60 + r() * (H - y), L = 50 + r() * 130, g = c.createLinearGradient(0, py, 0, py + L); g.addColorStop(0, css("#FFE28C", 0.75 * a)); g.addColorStop(1, css("#FFE28C", 0)); c.fillStyle = g; c.fillRect(px, py, 2, L); }
   c.restore(); glow(c, x, Math.max(y, 0), 170, GD, 0.9 * a);
 }
 // Shared with round 2.
-export { saucerVec, gateA, clampEnd, goldEnd, HALF, boost, CY, MG, GD };
+export { K, GN, OR, saucerVec, gateA, clampEnd, goldEnd, HALF, boost, CY, MG, GD };

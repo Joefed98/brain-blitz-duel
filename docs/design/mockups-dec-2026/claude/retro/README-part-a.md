@@ -7,22 +7,20 @@ Play area under the header: **390 × 792 px** on a 390 × 844 phone, **375 × 61
 
 ## Round 2
 
-Mid-play only for now: my set combined with the features Joe named from Codex. The start, win and loss screens follow once the two picks below are made.
+My set combined with the features Joe named from Codex: start, mid-play, win and loss for all six, at both phone sizes. Touchdown has two losses, a crash and running out of fuel.
 
+- **One sheet per game**: `round-2/<id>/<id>-sheet.webp`. Every frame is beside it at full size.
 - **Compare all six**: `round-2/compare-sheet.webp` (Codex, round 1 and round 2 side by side).
-- **Pick a comet**: `round-2/snake/comet-options-sheet.webp`. A is a fireball with a tail of burning crust; B is a burning rock with a tail of crystal blades.
-- **Pick a gate**: `round-2/hover/gate-options-sheet.webp`. A is the arrow gate with its gold lip; B is the glass tube with a docking clamp on each end.
+- **The options Joe picked from**, kept as they were: `round-2/snake/comet-options-sheet.webp` (neither: he chose today's comet) and `round-2/hover/gate-options-sheet.webp` (he chose A, the arrow gate).
 
-What came from where:
+What each game is made of:
 
-- **Gold Rush**: round 1's mine, sizes and buttons. Codex's four gems (kite, cushion, cut diamond, gold pyramid) and Codex's helmeted miner with the banded drill, redrawn at round 1's size.
-- **Touchdown**: round 1's sky, mountains, lander, dials and controls. The pad's three zones are green, gold and red light, tallest in the middle, so they show from the top of the screen. Codex's cut mesas, cloud bands and stony plain. The gradient under the pad is gone.
-- **Blockzone**: round 1's screen, kept. Only the white block is changed: it has a blue-grey edge now, because it was washing out.
-- **Breaker**: Codex's round 4 screen rebuilt shape for shape, with stronger colour and glow. The falling power-up is drawn larger than Codex's, because the brief asks for a big one.
-- **Meteor**: round 1's sky, wormholes and shields, with no grid. Codex's stars, rocks and red incoming rings.
-- **Hover**: Codex's violet space with still stars and no streaks. Round 1's ship drawn smooth, its race line at the top and its gold boost line at the bottom.
-
-To settle before Meteor is built: the rules page lets the player cross the newest part of the tail to close a loop and capture stars. Both comets show that part as soft light just behind the head, and everything after it as the part that kills.
+- **Gold Rush**: round 1's mine, sizes and buttons. Codex's four gems (kite, cushion, cut diamond, gold pyramid) and Codex's helmeted miner with the banded drill, redrawn at round 1's size, and drawn from above and below for the shaft.
+- **Touchdown**: round 1's sky, mountains, lander, dials and controls. The pad's three zones are green, gold and red light, tallest in the middle, so they show from the top of the screen. Codex's cut mesas, cloud bands and stony plain. The gradient under the pad is gone. The finish's valley of five pads is drawn in the same world.
+- **Blockzone**: round 1's screens, kept. Only the white block is changed: it has a blue-grey edge now, because it was washing out.
+- **Breaker**: Codex's round 4 screen rebuilt shape for shape, with stronger colour and glow. The falling power-up is drawn larger than Codex's, because the brief asks for a big one. The finishes use the same bricks and striped paddle.
+- **Meteor**: round 1's sky, wormholes and shields, with no grid. Codex's stars, rocks and red incoming rings. The comet is today's live one: the gold ball for a head and one round bead per cell behind it, in the live colours. The recent tail glows gold to pink to violet; the older tail is dark indigo with a hard edge.
+- **Hover**: Codex's violet space with still stars and no streaks. Round 1's ship drawn smooth, its race line at the top and its gold boost line at the bottom. The arrow gate says how to fly it: pink arrows up for rising, orange arrows down for falling, and a flat blue-green arrow for level. Every gap edge has the gold cap. Mid-play shows a correct pass: the gate's arrows all light at once, a ring opens through the gap, and new light runs into the boost line.
 
 ## Round 1: start here
 
@@ -63,4 +61,4 @@ The marquee is drawn without Codex's extra line of numbers, because the brief ru
 ## Drawing them again
 
 `source/` holds one scene file per game. `shots.mjs` draws the frames, `sheets.mjs` lays out the sheets and `webp.py` converts them, in that order from the repo root. `shots.mjs` needs a folder of header photos from the running app (`<id>-<390|375>-<start|mid|win|loss>.png`), which is not stored here.
-Round 2 lives in `source/round-2/`: add `--round=2` to `shots.mjs`, then run `sheets-2.mjs` with a folder of Codex's mid-play frames.
+Round 2 lives in `source/round-2/`: add `--round=2` to `shots.mjs` and `sheets.mjs`, then run `sheets-2.mjs` with a folder of Codex's mid-play frames for the compare sheet.

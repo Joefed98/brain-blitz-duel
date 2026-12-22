@@ -166,4 +166,4 @@ export const scenes = {
 };
 function spill(c, m, L) { const u = N * m.K; L.forEach(([dx, dy, r, t, q]) => { const x = m.X + dx * u, y = m.Y + dy * u; trail(c, x, y - 26 - dy * 5, x, y, r * 1.3, "#FFB01E", 0.55); coin(c, x, y, r, t, q); }); }
 // Shared with round 2.
-export { SPR, DIG, GEM, facets, poly, mine, beam, carried, controls };
+export { SPR, DIG, GEM, facets, poly, mine, beam, carried, controls, vflip };

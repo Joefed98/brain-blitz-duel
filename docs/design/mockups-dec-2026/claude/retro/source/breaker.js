@@ -115,3 +115,6 @@ export const scenes = {
     const x = W * 0.42, y = H - 46; glow(c, x, y, 150, RD, 0.6); paddle(c, x, y, { broken: 2.1, col: "#D8506A" }); edgeLight(c, W, H, RD, 0.34); bloom(c, 9, 0.45); banked(c, W, H, [], false, H * 0.56);
   },
 };
+
+// Shared with round 2.
+export { climbRails, chunk, CRACKS };

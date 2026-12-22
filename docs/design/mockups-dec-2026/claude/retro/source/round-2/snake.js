@@ -1,6 +1,6 @@
-// Meteor, round 2: round 1's sky, wormholes and shields; Codex's stars, rocks and incoming warnings; two new comets on one screen.
-import { TAU, bloom, clamp, css, cv, glow, hash, lerp, mix, neon, ramp, rng } from "../kit.js";
-import { CX, CZ, GN, P, PK, shields, sky, walk, worm } from "../snake.js";
+// Meteor, round 2: round 1's sky, wormholes and shields; Codex's stars, rocks and incoming warnings; and today's live comet, sharpened and lit.
+import { TAU, banked, bloom, clamp, css, edgeLight, flare, glow, lerp, mix, neon, ramp, shock } from "../kit.js";
+import { CX, CZ, HOLES, K, P, PK, SPEC, heap, holes, launch, shields, sky, walk } from "../snake.js";
 const RED = "#FF2430";
 const line = (c, pts, close = true) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (close) c.closePath(); };
 
@@ -24,59 +24,48 @@ function shower(c, W, H, list, dx, dy) {
   for (const [x, y, k] of list) { const [px, py] = P(W, H, x, y), R = lerp(25, 14, k); glow(c, px, py, R * 2.3, RED, 0.7); c.fillStyle = css("#5A0612", 0.42); c.beginPath(); c.arc(px, py, R, 0, TAU); c.fill(); neon(c, (p) => p.arc(px, py, R, 0, TAU), RED, 4.2, { core: "#FF9A90" }); const g = c.createRadialGradient(px - 2, py - 2.4, 0, px, py, 7); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.35, "#FFC9BE"); g.addColorStop(0.7, "#FF4A3A"); g.addColorStop(1, "#C01422"); c.fillStyle = g; c.beginPath(); c.arc(px, py, 6.4, 0, TAU); c.fill(); c.strokeStyle = "#FFF4F0"; c.lineWidth = 1.5; c.stroke(); }
 }
 
-/* ── the comets ── */
-/** The path, head first, turned into closely spaced points with rounded corners: [x, y, tangent x, tangent y, distance]. */
-function trace(W, H, path) {
-  const p = path.map(([x, y]) => P(W, H, x, y)), raw = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const a = [(p[i - 1][0] + p[i][0]) / 2, (p[i - 1][1] + p[i][1]) / 2], b = [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2]; for (let k = 0; k <= 10; k++) { const t = k / 10, u = 1 - t; raw.push([u * u * a[0] + 2 * u * t * p[i][0] + t * t * b[0], u * u * a[1] + 2 * u * t * p[i][1] + t * t * b[1]]); } } raw.push(p[p.length - 1]);
-  const o = []; let d = 0; for (let i = 0; i < raw.length; i++) { const a = raw[Math.max(0, i - 2)], b = raw[Math.min(raw.length - 1, i + 2)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (i) d += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]); o.push([raw[i][0], raw[i][1], (b[0] - a[0]) / L, (b[1] - a[1]) / L, d]); } return o;
+/* ── the comet: today's live one (drawOrbit in src/lib/arcade/snake.renderer.ts) ── */
+/** Its head: the live gold ball, white at the upper left, cream, then orange at the rim, on its own pool of gold light. */
+function ball(c, x, y, r, k = 1) {
+  glow(c, x, y, r * 6.4, "#FFAA00", 0.62 * k); glow(c, x, y, r * 3.3, "#FFB800", 0.95 * k); const g = c.createRadialGradient(x - r * 0.24, y - r * 0.32, 0, x, y, r); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.22, "#FFFFF2"); g.addColorStop(0.55, "#FFF586"); g.addColorStop(0.84, "#FFBE2A"); g.addColorStop(1, "#FF9900"); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  c.strokeStyle = "rgba(255,250,210,.9)"; c.lineWidth = r * 0.09; c.beginPath(); c.arc(x, y, r * 0.95, Math.PI * 0.95, Math.PI * 1.75); c.stroke();
 }
-const run = (c, S, d0, w, f) => { c.lineCap = "round"; c.lineJoin = "round"; for (let i = S.length - 2; i >= 0; i--) { if (S[i][4] < d0) break; const t = (S[i][4] - d0) / (S[S.length - 1][4] - d0); c.strokeStyle = f(t); c.lineWidth = w(t); c.beginPath(); c.moveTo(S[i][0], S[i][1]); c.lineTo(S[i + 1][0], S[i + 1][1]); c.stroke(); } };
-/** The newest stretch, still only light: soft, see-through, no edge. This is the part a loop is closed across. */
-function fresh(c, W, H, S, d1, r, col) { const t = cv(W * 2, H * 2), x = t.getContext("2d"); x.scale(2, 2); x.lineCap = "round"; for (let i = 0; i < S.length - 1 && S[i][4] < d1; i++) { x.strokeStyle = css(ramp(col, S[i][4] / d1)); x.lineWidth = r * lerp(1.5, 0.9, S[i][4] / d1); x.beginPath(); x.moveTo(S[i][0], S[i][1]); x.lineTo(S[i + 1][0], S[i + 1][1]); x.stroke(); } c.save(); c.globalCompositeOperation = "lighter"; for (const [b, a] of [[14, 0.75], [5, 0.7]]) { c.globalAlpha = a; c.filter = `blur(${b}px)`; c.drawImage(t, 0, 0, W, H); } c.restore(); }
-const tongue = (c, x, y, a, L, w, col, al) => { c.save(); c.translate(x, y); c.rotate(a); const g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, css(col, al)); g.addColorStop(0.55, css(col, al * 0.7)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(-w * 0.3, -w * 0.5); c.quadraticCurveTo(L * 0.42, -w * 0.62, L, w * 0.25); c.quadraticCurveTo(L * 0.4, w * 0.34, -w * 0.3, w * 0.5); c.fill(); c.restore(); };
-
-/** A: the fireball. A burning head, and behind it a wall of fire: molten red, dark crust, flames off both sides. */
-function fireball(c, W, H, path) {
-  const S = trace(W, H, path), r = Math.min(CX(W), CZ(H)) * 0.5, d0 = 78, D = S[S.length - 1][4], [hx, hy, tx, ty] = S[0], back = Math.atan2(ty, tx);
-  fresh(c, W, H, S, d0 + 22, r, ["#FFF6C8", "#FFC93D", "#FF7A2A"]);
-  c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < S.length; i += 9) if (S[i][4] > d0) glow(c, S[i][0], S[i][1], r * 4, "#FF3A14", 0.2); c.restore();
-  // flames licking off both sides, swept back along the tail
-  for (const [col, L0, w0, al] of [["#E8240E", 25, 12, 0.95], ["#FF6A14", 18, 9.5, 1], ["#FFC23A", 11, 6, 1]]) { let last = -99; for (let i = S.length - 1, n = 0; i >= 0; i--) { const [x, y, ux, uy, d] = S[i]; if (d < d0 || Math.abs(d - last) < 8.5) continue; last = d; n++; const t = (d - d0) / (D - d0), k = lerp(1, 0.6, t) * (0.72 + 0.55 * hash(n, L0, 4)); for (const s of [-1, 1]) { const nx = -uy * s, ny = ux * s, a = Math.atan2(ny * 0.95 + uy * 0.8, nx * 0.95 + ux * 0.8); tongue(c, x + nx * r * 0.62, y + ny * r * 0.62, a, L0 * k, w0 * k, col, al); } } }
-  const w = (k) => (t) => r * k * lerp(1, 0.66, t); run(c, S, d0, w(2.1), () => "#2A0408"); run(c, S, d0, w(1.72), (t) => css(ramp(["#FF8A1E", "#F0401A", "#B8182A"], t))); run(c, S, d0, w(1.16), (t) => css(ramp(["#8E1A0E", "#5A0A14", "#36061A"], t)));
-  // the crust, split by white-hot seams
-  let last = -99; for (let i = S.length - 1, n = 0; i >= 0; i--) { const [x, y, ux, uy, d] = S[i]; if (d < d0 + 6 || Math.abs(d - last) < 11) continue; last = d; n++; const t = (d - d0) / (D - d0), q = r * lerp(0.8, 0.52, t), f = n % 2 ? 1 : -1; neon(c, (p) => { p.moveTo(x - uy * q * f - ux * 4, y + ux * q * f - uy * 4); p.lineTo(x + uy * q * 0.1 * f + ux * 1, y - ux * q * 0.1 * f + uy * 1); p.lineTo(x + uy * q * 0.86 * f + ux * 5.4, y - ux * q * 0.86 * f + uy * 5.4); }, css(ramp(["#FFC23A", "#FF7A1E", "#F0402A"], t)).startsWith("rgba") ? mix(t < 0.5 ? "#FFC23A" : "#FF7A1E", t < 0.5 ? "#FF7A1E" : "#F0402A", (t * 2) % 1) : "#FF7A1E", lerp(2.2, 1.6, t), { core: "#FFF3C0", bloom: 0.8 }); }
-  // the head
-  const R = 17; glow(c, hx, hy, 118, "#FF7A0A", 0.85); glow(c, hx, hy, 60, "#FFC93D", 0.9);
-  c.save(); c.globalCompositeOperation = "source-over"; for (const [col, L, ww, sp, n] of [["#F0300E", 74, 21, 0.94, 7], ["#FF7A14", 60, 17, 0.8, 6], ["#FFC62E", 46, 13, 0.62, 5]]) for (let i = 0; i < n; i++) { const u = (i / (n - 1)) * 2 - 1, k = 1 - 0.34 * Math.abs(u) + 0.12 * (hash(i, L, 2) - 0.5); tongue(c, hx + Math.cos(back + (u * Math.PI) / 2) * R * 0.66, hy + Math.sin(back + (u * Math.PI) / 2) * R * 0.66, back + u * sp * 0.5, L * k, ww, col, 0.95); } c.restore();
-  const g = c.createRadialGradient(hx - tx * 5, hy - ty * 5, 1, hx, hy, R); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.45, "#FFFCDA"); g.addColorStop(0.7, "#FFE25A"); g.addColorStop(0.9, "#FF9A14"); g.addColorStop(1, "#F0520E"); c.fillStyle = g; c.beginPath(); c.arc(hx, hy, R, 0, TAU); c.fill(); c.lineCap = "round"; c.strokeStyle = "#FFFFFF"; c.lineWidth = 2.6; c.beginPath(); c.arc(hx, hy, R + 0.6, back + Math.PI - 1.05, back + Math.PI + 1.05); c.stroke(); glow(c, hx - tx * 6, hy - ty * 6, 24, "#FFFFFF", 0.9);
+/** A bright bead of the recent tail: the live bead's white glint and its colour, a crisp lit rim, light all round it. */
+function lit(c, x, y, r, col, k = 1) {
+  glow(c, x, y, r * 3.1, col, 0.62 * k); const g = c.createRadialGradient(x - r * 0.28, y - r * 0.36, 0, x, y, r); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.26, css(mix(col, "#FFFFFF", 0.62))); g.addColorStop(0.6, css(col)); g.addColorStop(1, css(mix(col, "#30063A", 0.2))); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = css(mix(col, "#FFFFFF", 0.55), 0.85); c.lineWidth = 1; c.beginPath(); c.arc(x, y, r - 0.5, Math.PI * 0.9, Math.PI * 1.8); c.stroke();
 }
-/** B: the burning rock. A cracked meteor under a white bow wave, dragging a line of spiked, glowing shards. */
-function meteorite(c, W, H, path) {
-  const S = trace(W, H, path), r = Math.min(CX(W), CZ(H)) * 0.5, d0 = 74, D = S[S.length - 1][4], [hx, hy, tx, ty] = S[0], back = Math.atan2(ty, tx);
-  fresh(c, W, H, S, d0 + 18, r, ["#E9FCFF", "#7FE3FF", "#4A8CFF"]);
-  // a ridge of crystal blades, one to each side in turn: long, faceted, and pointing outwards the whole way down
-  c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < S.length; i += 9) if (S[i][4] > d0) glow(c, S[i][0], S[i][1], r * 4.2, "#A01CFF", 0.24); c.restore();
-  const T = ["#B45CFF", "#F03AE0", "#FF2E8A"], B = []; let last = -99; for (let i = 0, n = 0; i < S.length; i++) { const [x, y, ux, uy, d] = S[i]; if (d < d0 || d - last < 9.5) continue; last = d; B.push([x, y, ux, uy, (d - d0) / (D - d0), n++]); }
-  run(c, S, d0, (t) => r * lerp(1.25, 0.9, t) + 3, () => "#0B0420");
-  for (const [x, y, ux, uy, t, n] of B.reverse()) for (const s of n % 2 ? [-1, 1] : [1, -1]) {
-    const col = ramp(T, t), L = r * lerp(2.05, 1.4, t) * (0.78 + 0.4 * hash(n, s + 2, 5)), w = r * lerp(0.62, 0.46, t), nx = -uy * s, ny = ux * s, sw = 0.34, tip = [x + nx * L + ux * L * sw, y + ny * L + uy * L * sw], a = [x - ux * w, y - uy * w], b = [x + ux * w, y + uy * w], m = [x + nx * L * 0.42 + ux * L * sw * 0.2, y + ny * L * 0.42 + uy * L * sw * 0.2];
-    line(c, [a, tip, b]); c.lineJoin = "miter"; c.strokeStyle = "#0B0420"; c.lineWidth = 3.4; c.stroke(); line(c, [a, tip, m]); c.fillStyle = css(mix(col, "#FFFFFF", 0.62)); c.fill(); line(c, [m, tip, b]); c.fillStyle = css(mix(col, "#1C0646", 0.52)); c.fill(); line(c, [a, m, b]); c.fillStyle = css(col); c.fill(); line(c, [a, tip, b], false); c.strokeStyle = css(mix(col, "#FFFFFF", 0.3)); c.lineWidth = 1.1; c.stroke();
-  }
-  run(c, S, d0, (t) => r * lerp(1.0, 0.7, t), (t) => css(ramp(["#5A14B8", "#7A1290", "#6A0E4E"], t))); run(c, S, d0, (t) => lerp(3.6, 2.2, t), (t) => css(ramp(["#FFFFFF", "#FFC4F4", "#FF7AB8"], t)));
-  // the head: burning gas behind, the rock itself, molten cracks, and the shock standing off its nose
-  glow(c, hx, hy, 122, "#2F9CFF", 0.8); for (const [col, L, ww, sp, n] of [["#1E5CFF", 84, 24, 0.8, 5], ["#35C8FF", 66, 19, 0.6, 5], ["#E4FBFF", 46, 13, 0.4, 3]]) for (let i = 0; i < n; i++) { const u = n > 1 ? (i / (n - 1)) * 2 - 1 : 0; tongue(c, hx + Math.cos(back + (u * Math.PI) / 2) * 13, hy + Math.sin(back + (u * Math.PI) / 2) * 13, back + u * sp * 0.4, L * (1 - 0.3 * Math.abs(u)), ww, col, 0.9); }
-  c.save(); c.translate(hx, hy); c.rotate(back - Math.PI / 2); const R = 20.5, O = [[-0.62, -0.84], [0.1, -1.04], [0.86, -0.72], [0.9, -0.02], [1.08, 0.42], [0.36, 0.98], [-0.34, 0.8], [-0.98, 0.62], [-0.9, -0.2]].map(([a, b]) => [a * R, b * R]), M = O.map(([a, b], i) => [a * (0.46 + 0.12 * hash(i, 1, 8)), b * (0.46 + 0.12 * hash(i, 2, 8))]); line(c, O); c.strokeStyle = "#0A0418"; c.lineWidth = 4; c.stroke();
-  O.forEach((p, i) => { const j = (i + 1) % 9, q = O[j], my = (p[1] + q[1]) / 2 / R, mx = (p[0] + q[0]) / 2 / R, l = clamp(0.5 - my * 0.5 - mx * 0.16), T = ["#1C1226", "#4A3040", "#9A6A58", "#FFC48A", "#FFF6DC"]; line(c, [p, q, M[j], M[i]]); c.fillStyle = css(ramp(T, l)); c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = 0.6; c.stroke(); }); line(c, M); c.fillStyle = "#7A4E4A"; c.fill(); line(c, [M[8], M[0], M[1], M[2], [0, 0]]); c.fillStyle = "#C88A6A"; c.fill();
-  neon(c, (p) => { p.moveTo(-0.72 * R, -0.36 * R); p.lineTo(-0.2 * R, -0.12 * R); p.lineTo(0.06 * R, 0.24 * R); p.lineTo(0.56 * R, 0.42 * R); p.moveTo(-0.2 * R, -0.12 * R); p.lineTo(0.3 * R, -0.52 * R); p.moveTo(0.06 * R, 0.24 * R); p.lineTo(-0.26 * R, 0.76 * R); }, "#FF7A1E", 3, { core: "#FFF3B0" });
-  line(c, O); c.strokeStyle = "rgba(255,240,214,.85)"; c.lineWidth = 1.3; c.stroke();
-  for (const [q, w, col, a] of [[R + 9, 9, "#3FB8FF", 0.4], [R + 6.4, 5, "#A8F0FF", 0.9], [R + 5.4, 2.4, "#FFFFFF", 1]]) { c.strokeStyle = css(col, a); c.lineWidth = w; c.lineCap = "round"; c.beginPath(); c.arc(0, 2, q, -Math.PI / 2 - 1.0, -Math.PI / 2 + 1.0); c.stroke(); } glow(c, 0, -R - 4, 40, "#BFF4FF", 0.9, 0.6); c.restore();
+/** The older tail: the same bead with the light gone out of it, dark, with a hard edge. */
+function dim(c, x, y, r, t, { col = null, a = 1 } = {}) {
+  const k = col ?? mix(ramp(SPEC.slice(7), t), "#140C38", 0.3); c.globalAlpha = a; c.fillStyle = "#04020F"; c.beginPath(); c.arc(x, y, r + 1.4, 0, TAU); c.fill(); const g = c.createRadialGradient(x - r * 0.3, y - r * 0.38, 0, x, y, r); g.addColorStop(0, css(mix(k, "#FFFFFF", 0.4))); g.addColorStop(0.32, css(k)); g.addColorStop(1, css(mix(k, "#0A0720", 0.5))); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = css(mix(k, "#C9C4FF", 0.4)); c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r - 0.6, 0, TAU); c.stroke(); c.globalAlpha = 1;
 }
-const A = walk(2, 31, "5R 6U 5L 6U 3R 6U"), B = walk(17, 32, "5L 6U 4R 6U 3L 6U");
+const size = (W, H) => Math.min(CX(W), CZ(H)) * 0.5;
+/** The live tail, one bead to a cell in the live colours: bright while it is recent, then dim and hard-edged. `gold`: how far gold has run up it. */
+function comet(c, W, H, path, fresh, { gold = 0, head = 1.34 } = {}) {
+  const p = path.map(([x, y]) => P(W, H, x, y)), n = p.length, r = size(W, H);
+  for (let i = n - 1; i > 0; i--) { const on = gold > 1 - i / n; if (i > fresh) { const t = (i - fresh) / Math.max(1, n - fresh - 1); if (on) lit(c, ...p[i], r * lerp(1, 0.84, t), mix("#FFD84A", "#F09A1E", t), 0.8); else dim(c, ...p[i], r * lerp(0.96, 0.8, t), t); } else { const t = i / fresh; lit(c, ...p[i], r * lerp(1.07, 1, t), on ? mix("#FFE46A", "#FFC23A", t) : ramp(SPEC.slice(0, 8), t), lerp(1.1, 0.75, t)); } }
+  if (head) ball(c, ...p[0], r * head);
+}
+Object.assign(HOLES, { mid: [[1.6, 7.6, PK, 0.4], [16.8, 17.2, PK, 1.6]], lose: [[3, 9, PK, 0.4], [16.4, 27, PK, 1.6]] });
+// The head has come round the star and just crossed its own bright tail; the old tail is well clear of it.
+const MID = walk(3, 31, "10R 5U 8L 11U 9R 6D 5L 10U");
+Object.assign(K, { rock, bead: (c, x, y, r, t, o) => (o?.col ? lit(c, x, y, r, o.col, 0.35) : dim(c, x, y, r, t, o)), blaze: (c, x, y, r) => ball(c, x, y, r), mid: MID });
+const group = (c, W, H) => { const [x, y] = P(W, H, 9, 5.6); for (let i = 0; i < 4; i++) { const q = -Math.PI / 2 + (i * TAU) / 4; star(c, x + Math.cos(q) * 47, y + Math.sin(q) * 47, 12.5); } star(c, x, y, 21, true); };
+const rocks = (c, W, H) => { rock(c, ...P(W, H, 16.6, 5), 24, 0.2); rock(c, ...P(W, H, 1.9, 19.6), 22, 2.4); };
 export const scenes = {
+  start(c, W, H) { sky(c, W, H); holes(c, W, H, "mid"); rock(c, ...P(W, H, 3.4, 20), 24, 0.2); star(c, ...P(W, H, 13, 8), 12.5); comet(c, W, H, walk(9, 29, "7U"), 7); shields(c, 2, 2); bloom(c, 8, 0.42); },
   mid(c, W, H) {
-    sky(c, W, H); worm(c, ...P(W, H, 1.6, 7.6), 20, PK, 0.4); worm(c, ...P(W, H, 16.8, 17), 20, PK, 1.6);
-    rock(c, ...P(W, H, 16.6, 5), 24, 0.2); rock(c, ...P(W, H, 9, 17.4), 22, 2.4);
-    const [gx, gy] = P(W, H, 9, 6.2); for (let i = 0; i < 4; i++) { const q = -Math.PI / 2 + (i * TAU) / 4; star(c, gx + Math.cos(q) * 47, gy + Math.sin(q) * 47, 12.5); } star(c, gx, gy, 21, true); star(c, ...P(W, H, 3, 16.6), 12.5);
-    fireball(c, W, H, A); meteorite(c, W, H, B); shower(c, W, H, [[9.4, 21.4, 0.1], [9.2, 24.4, 0.5], [9, 27.2, 0.85]], 42, -56); shields(c, 1, 2); bloom(c, 8, 0.42);
+    sky(c, W, H); holes(c, W, H, "mid"); rocks(c, W, H); group(c, W, H); star(c, ...P(W, H, 11.5, 18), 12.5);
+    shower(c, W, H, [[16.7, 21.9, 0.1], [16.4, 26, 0.5], [16.1, 29.6, 0.85]], 30, -52); comet(c, W, H, MID, 30); shields(c, 1, 2); bloom(c, 8, 0.42);
   },
+  // The last star is taken: gold runs up the whole tail into the head, and the head swells with it.
+  win1(c, W, H) {
+    sky(c, W, H); holes(c, W, H, "mid"); rocks(c, W, H); const [x, y] = P(W, H, ...MID[0]); glow(c, x, y, 220, "#FFB01E", 0.75); shock(c, x, y, 62, "#FFF3C0", 3.4, 0.9); shock(c, x, y, 96, "#FFC93D", 2.4, 0.5);
+    comet(c, W, H, MID, 30, { gold: 0.8, head: 0 }); const [gx, gy] = P(W, H, ...MID[Math.round(MID.length * 0.2)]); flare(c, gx, gy, 44, "#FFC93D"); ball(c, x, y, 25); shields(c, 1, 2); bloom(c, 9, 0.46);
+  },
+  win2(c, W, H) { sky(c, W, H, { warm: "gold" }); holes(c, W, H, "mid", true); launch(c, W, H, 0.15, true); bloom(c, 11, 0.5); },
+  win3(c, W, H) { sky(c, W, H, { warm: "gold" }); holes(c, W, H, "mid", true); launch(c, W, H, -0.1, false); edgeLight(c, W, H, "#FFA81E", 0.24); bloom(c, 10, 0.5); banked(c, W, H, [], true, H * 0.62); },
+  // The head meets a rock and stops dead; the tail is still coming.
+  loss1(c, W, H) { sky(c, W, H); holes(c, W, H, "lose"); const [x, y] = P(W, H, ...K.lose[0]); rock(c, x + 3, y - 42, 32, 0.4); comet(c, W, H, K.lose, 17); glow(c, x, y - 6, 130, "#FF7A3A", 0.6); glow(c, x, y - 16, 34, "#FFFFFF", 0.8); shock(c, x, y - 12, 50, "#FFB08A", 4, 0.9, 0.7); shock(c, x, y - 4, 104, RED, 3.6, 0.95); shields(c, 0, 2); bloom(c, 9, 0.48); },
+  loss2(c, W, H) { sky(c, W, H, { warm: "red" }); holes(c, W, H, "lose"); heap(c, W, H, 30, 1); shields(c, 0, 2); bloom(c, 9, 0.46); },
+  loss3(c, W, H) { sky(c, W, H, { warm: "red" }); holes(c, W, H, "lose"); heap(c, W, H, K.lose.length, 0.5); edgeLight(c, W, H, "#FF3B5C", 0.3); shields(c, 0, 2); bloom(c, 9, 0.42); banked(c, W, H, [], false, H * 0.7); },
 };

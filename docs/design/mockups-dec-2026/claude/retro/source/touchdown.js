@@ -106,16 +106,18 @@ const near = (W, H, y, px, pw = 150) => [[-6, y - 34], [W * 0.05, y - 58], [W * 
 const L = (W, H) => { const big = H > 700; return { hz: H * (big ? 0.52 : 0.5), y: H - (big ? 176 : 160), px: W * 0.47 }; };
 const FEET = 24.6;
 
+/** The parts round 2 swaps for its own; round 1 uses these. */
+const K = { pad, ground, land };
 /** The pulled-back view of the finish: all five pads on their own hills. */
 function valley(c, W, H, lit, mood, on = null) {
-  const hz = H * 0.5; sky(c, W, H, hz, { mood }); land(c, W, H, hz, { mood });
+  const hz = H * 0.5; sky(c, W, H, hz, { mood }); K.land(c, W, H, hz, { mood });
   const X = (on ? [0.09, 0.26, 0.6, 0.77, 0.92] : [0.1, 0.3, 0.5, 0.7, 0.9]).map((k) => k * W), Y = [0.8, 0.72, 0.84, 0.7, 0.79].map((k) => k * H), pw = W * 0.15;
   const pts = [[-6, Y[0] + 12]]; X.forEach((x, i) => { pts.push([x - pw / 2 - 4, Y[i] + 7], [x + pw / 2 + 4, Y[i] + 7]); if (on && i === 1) pts.push([W * 0.355, H * 0.8], [W * 0.505, H * 0.8]); else if (i < 4) pts.push([(x + X[i + 1]) / 2, (Y[i] + Y[i + 1]) / 2 + (i % 2 ? 20 : -16)]); }); pts.push([W + 6, Y[4] - 6]);
   X.forEach((x, i) => { // both beacons of a pad fire together; the newest pair is still climbing
     if (!lit[i]) return; const up = lit[i] < 1, top = up ? lerp(Y[i], -20, lit[i]) : -20, lean = (W / 2 - x) * 0.42 * (up ? lit[i] : 1); column(c, x, Y[i] - 2, pw * 0.7, pw * 1.1, 0.34, lean, top);
     for (const s of [-1, 1]) { const bx = x + s * (pw / 2 - 2); column(c, bx, Y[i] - 8, 11, 17, 1, lean, top); if (up) flare(c, bx + lean, top, 34, GD); }
-  }); ground(c, W, H, pts, { rim: mood === "gold" ? "#FFB84A" : mood === "red" ? "#FF5A6E" : CY, mood: mood === "red" ? "red" : null });
-  X.forEach((x, i) => pad(c, x, Y[i], { w: pw, s: 0.62, on: on ? on[i] : lit[i] ? 1 : 0.35, col: lit[i] ? GD : GN, beam: lit[i] ? 1 : 0 })); return { X, Y };
+  }); K.ground(c, W, H, pts, { rim: mood === "gold" ? "#FFB84A" : mood === "red" ? "#FF5A6E" : CY, mood: mood === "red" ? "red" : null });
+  X.forEach((x, i) => K.pad(c, x, Y[i], { w: pw, s: 0.62, on: on ? on[i] : lit[i] ? 1 : 0.35, col: lit[i] ? GD : GN, beam: lit[i] ? 1 : 0 })); return { X, Y };
 }
 /** The broken lander: large pieces cut out of its own picture, with a thick torn edge. */
 const CUT = { dome: [[15, 0], [47, 0], [47, 19], [39, 22], [34, 18], [27, 23], [21, 19], [15, 21]], left: [[0, 17], [22, 17], [27, 22], [24, 27], [29, 31], [25, 36], [0, 36]], right: [[62, 17], [38, 17], [32, 21], [36, 27], [30, 32], [36, 36], [62, 36]], leg: [[0, 33], [17, 33], [20, 41], [13, 52], [0, 52]], noz: [[20, 32], [42, 32], [43, 45], [19, 45]] };
@@ -132,10 +134,10 @@ function fire(c, x, y, r, a = 1) { const q = rng(5); glow(c, x, y, r * 2.6, "#FF
 
 export const scenes = {
   start(c, W, H) {
-    const l = L(W, H); sky(c, W, H, l.hz); land(c, W, H, l.hz); ground(c, W, H, near(W, H, l.y, l.px)); pad(c, l.px, l.y); lander(c, W * 0.3, H * 0.24, { rot: 0.14, thrust: 0.35 }); hud(c, W, H, { v: [0.24, 0.6, 0.56], done: 0, fuel: 1 }); controls(c, W, H); bloom(c, 8, 0.42);
+    const l = L(W, H); sky(c, W, H, l.hz); K.land(c, W, H, l.hz); K.ground(c, W, H, near(W, H, l.y, l.px)); K.pad(c, l.px, l.y); lander(c, W * 0.3, H * 0.24, { rot: 0.14, thrust: 0.35 }); hud(c, W, H, { v: [0.24, 0.6, 0.56], done: 0, fuel: 1 }); controls(c, W, H); bloom(c, 8, 0.42);
   },
   mid(c, W, H) {
-    const l = L(W, H); sky(c, W, H, l.hz); land(c, W, H, l.hz, { shift: 60 }); wind(c, W, H * 0.12, l.y - 60, H > 700 ? 12 : 9, 5); const px = W * 0.52; ground(c, W, H, near(W, H, l.y, px)); pad(c, px, l.y);
+    const l = L(W, H); sky(c, W, H, l.hz); K.land(c, W, H, l.hz, { shift: 60 }); wind(c, W, H * 0.12, l.y - 60, H > 700 ? 12 : 9, 5); const px = W * 0.52; K.ground(c, W, H, near(W, H, l.y, px)); K.pad(c, px, l.y);
     const x = px + 9, y = l.y - 104; glow(c, x, l.y - 4, 90, "#FFB04A", 0.75, 0.35); lander(c, x, y, { rot: -0.1, thrust: 1.05 }); hud(c, W, H, { v: [0.42, 0.62, 0.42], done: 2, fuel: 0.52 }); controls(c, W, H, { press: true }); bloom(c, 9, 0.45);
   },
   // The fifth pad: down safely, and the beacons start to fire, one pad after the next.
@@ -150,19 +152,19 @@ export const scenes = {
   win3(c, W, H) { valley(c, W, H, [1, 1, 1, 1, 1], "gold"); glow(c, W / 2, 0, 230, "#FFE58A", 0.85); const w = W * 0.8, b = H * (H > 700 ? 0.17 : 0.18); word(c, W, b, "COURSE", w); word(c, W, b + w * 0.25, "CLEAR", w * 0.86); bloom(c, 10, 0.44); banked(c, W, H, [], true, H * (H > 700 ? 0.46 : 0.51)); },
   // Crash: a foot catches the slope beside the pad.
   crash1(c, W, H) {
-    const l = L(W, H); sky(c, W, H, l.hz); land(c, W, H, l.hz, { shift: 60 }); ground(c, W, H, near(W, H, l.y, l.px)); pad(c, l.px, l.y); const x = W * 0.79, y = l.y - 44; trail(c, x - 70, y - 190, x, y, 60, "#FF9A3C", 0.4); glow(c, x + 14, y + 26, 120, "#FF7A2A", 1); lander(c, x, y, { rot: 0.42, thrust: 0 }); glow(c, x + 14, y + 28, 46, "#FFFFFF", 1); shock(c, x + 14, y + 28, 46, "#FFC24A", 3.4, 0.95, 0.5); hud(c, W, H, { v: [0.96, 0.9, 0.82], done: 2, fuel: 0.4 }); controls(c, W, H, { a: 0.45 }); bloom(c, 10, 0.5);
+    const l = L(W, H); sky(c, W, H, l.hz); K.land(c, W, H, l.hz, { shift: 60 }); K.ground(c, W, H, near(W, H, l.y, l.px)); K.pad(c, l.px, l.y); const x = W * 0.79, y = l.y - 44; trail(c, x - 70, y - 190, x, y, 60, "#FF9A3C", 0.4); glow(c, x + 14, y + 26, 120, "#FF7A2A", 1); lander(c, x, y, { rot: 0.42, thrust: 0 }); glow(c, x + 14, y + 28, 46, "#FFFFFF", 1); shock(c, x + 14, y + 28, 46, "#FFC24A", 3.4, 0.95, 0.5); hud(c, W, H, { v: [0.96, 0.9, 0.82], done: 2, fuel: 0.4 }); controls(c, W, H, { a: 0.45 }); bloom(c, 10, 0.5);
   },
   crash2(c, W, H) {
-    const l = L(W, H); sky(c, W, H, l.hz, { mood: "red" }); land(c, W, H, l.hz, { mood: "red", shift: 60 }); ground(c, W, H, near(W, H, l.y, l.px), { rim: "#FF6A4A", mood: "red" }); pad(c, l.px, l.y, { on: 0.25 }); const x = W * 0.68, y = l.y - 76; shock(c, x, y, 128, "#FFB04A", 4, 0.75); fire(c, x, y, 78);
+    const l = L(W, H); sky(c, W, H, l.hz, { mood: "red" }); K.land(c, W, H, l.hz, { mood: "red", shift: 60 }); K.ground(c, W, H, near(W, H, l.y, l.px), { rim: "#FF6A4A", mood: "red" }); K.pad(c, l.px, l.y, { on: 0.25 }); const x = W * 0.68, y = l.y - 76; shock(c, x, y, 128, "#FFB04A", 4, 0.75); fire(c, x, y, 78);
     for (const [k, dx, dy, r, s] of [["dome", -18, -168, -0.5, 1.8], ["left", -148, -72, -0.8, 1.75], ["right", 78, -112, 0.7, 1.6], ["leg", -112, 34, -1.3, 1.5], ["leg", 92, 10, 1.1, 1.45], ["noz", -78, -148, 0.6, 1.7]]) { trail(c, x + dx * 0.25, y + dy * 0.25, x + dx, y + dy, 34, "#FF9A3C", 0.6); bit(c, k, x + dx, y + dy, r, s * 1.12); } hud(c, W, H, { v: [1, 0.95, 0.9], done: 2, fuel: 0.4, dead: true }); bloom(c, 10, 0.52);
   },
   crash3(c, W, H) {
-    const l = L(W, H), G = near(W, H, l.y, l.px); sky(c, W, H, l.hz, { mood: "red" }); land(c, W, H, l.hz, { mood: "red", shift: 60 }); for (const [dy, r, a] of [[-60, 40, 0.7], [-120, 52, 0.55], [-190, 62, 0.35]]) smoke(c, W * 0.74 + dy * 0.12, l.y + dy, r, a, 0.3); ground(c, W, H, G, { rim: "#FF5A5A", mood: "red" }); pad(c, l.px, l.y, { on: 0.12, col: RD });
+    const l = L(W, H), G = near(W, H, l.y, l.px); sky(c, W, H, l.hz, { mood: "red" }); K.land(c, W, H, l.hz, { mood: "red", shift: 60 }); for (const [dy, r, a] of [[-60, 40, 0.7], [-120, 52, 0.55], [-190, 62, 0.35]]) smoke(c, W * 0.74 + dy * 0.12, l.y + dy, r, a, 0.3); K.ground(c, W, H, G, { rim: "#FF5A5A", mood: "red" }); K.pad(c, l.px, l.y, { on: 0.12, col: RD });
     fire(c, W * 0.75, l.y - 24, 30, 0.9); bit(c, "right", W * 0.83, l.y - 42, -0.32, 1.5); bit(c, "left", W * 0.17, l.y + 4, 0.42, 1.5); bit(c, "dome", l.px + 22, l.y - 13, 0.24, 1.5); bit(c, "leg", l.px - 38, l.y - 11, 1.52, 1.2); bit(c, "noz", W * 0.945, l.y - 52, -0.5, 1.3); edgeLight(c, W, H, RD, 0.25); bloom(c, 9, 0.45); banked(c, W, H, [], false, H * 0.4);
   },
   // Out of fuel: the engine coughs, then dies.
   fuel1(c, W, H) {
-    const l = L(W, H); sky(c, W, H, l.hz); land(c, W, H, l.hz, { shift: 60 }); ground(c, W, H, near(W, H, l.y, l.px)); pad(c, l.px, l.y); const x = W * 0.4, y = H * 0.36; for (const [dx, dy, r, a, w] of [[2, 46, 13, 1, 0.9], [-8, 74, 17, 0.9, 0.5], [6, 106, 22, 0.7, 0.2], [-10, 144, 27, 0.5, 0]]) smoke(c, x + dx, y + dy, r, a, w); lander(c, x, y, { rot: 0.12, thrust: 0.34 }); for (const [q, L, w] of [[1.2, 46, 9], [1.95, 40, 8], [1.5, 62, 7]]) trail(c, x + Math.cos(q) * L, y + 20 + Math.sin(q) * L, x - 1, y + 20, w, "#FFD24A", 1); hud(c, W, H, { v: [0.55, 0.58, 0.56], done: 3, fuel: 0 }); controls(c, W, H, { press: true }); bloom(c, 9, 0.45);
+    const l = L(W, H); sky(c, W, H, l.hz); K.land(c, W, H, l.hz, { shift: 60 }); K.ground(c, W, H, near(W, H, l.y, l.px)); K.pad(c, l.px, l.y); const x = W * 0.4, y = H * 0.36; for (const [dx, dy, r, a, w] of [[2, 46, 13, 1, 0.9], [-8, 74, 17, 0.9, 0.5], [6, 106, 22, 0.7, 0.2], [-10, 144, 27, 0.5, 0]]) smoke(c, x + dx, y + dy, r, a, w); lander(c, x, y, { rot: 0.12, thrust: 0.34 }); for (const [q, L, w] of [[1.2, 46, 9], [1.95, 40, 8], [1.5, 62, 7]]) trail(c, x + Math.cos(q) * L, y + 20 + Math.sin(q) * L, x - 1, y + 20, w, "#FFD24A", 1); hud(c, W, H, { v: [0.55, 0.58, 0.56], done: 3, fuel: 0 }); controls(c, W, H, { press: true }); bloom(c, 9, 0.45);
   },
   // The lander drops out of the sky, and the pads it will never reach go dark one after the next.
   fuel2(c, W, H) {
@@ -173,4 +175,4 @@ export const scenes = {
   },
 };
 // Shared with round 2.
-export { sky, land, lander, hud, controls, wind, L, GD, GN, AM, RD, CY };
+export { K, valley, bit, fire, FEET, sky, land, lander, hud, controls, wind, L, GD, GN, AM, RD, CY };

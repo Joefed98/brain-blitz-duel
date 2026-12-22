@@ -69,6 +69,9 @@ const holes = (c, W, H, k, gold) => HOLES[k].forEach(([x, y, col, s]) => worm(c,
 // The head has just crossed its own fresh ribbon; the old tail is well clear of it.
 const MID = walk(6, 31, "8R 4U 10L 7U 10R 4D 3L 8U"), LOSE = walk(3, 31, "9R 6U 7L 8U 3R 3D 4R 9U");
 
+/** The parts round 2 swaps for its own; round 1 uses these. */
+const K = { rock, bead: oldBead, blaze, mid: MID, lose: LOSE };
+
 export const scenes = {
   start(c, W, H) {
     sky(c, W, H); worm(c, ...P(W, H, 3, 8), 21, PK, 0.4); worm(c, ...P(W, H, 15, 28), 21, PK, 1.6); rock(c, ...P(W, H, 4, 20), 25, 0.3, 2);
@@ -97,25 +100,25 @@ export const scenes = {
 };
 /** The comet leaving: from where it stood, straight up off the top, a gold wake widening behind it. `k`: how high the head is, as a part of the field. */
 function launch(c, W, H, k, live) {
-  const [x, y0] = P(W, H, ...MID[0]), y = H * k, foot = y0 + H * 0.13, n = MID.length;
-  if (live) { const T = MID.slice(9, 38).map((p) => P(W, H, ...p)), r = Math.min(CX(W), CZ(H)) * 0.5; T.forEach((p, i) => glow(c, ...p, r * 3.4, "#FFB01E", 0.5)); T.reverse().forEach((p, i) => oldBead(c, ...p, r * lerp(0.7, 1.05, i / T.length), 0, { col: mix("#F09A1E", "#FFE46A", i / T.length) })); }
+  const [x, y0] = P(W, H, ...K.mid[0]), y = H * k, foot = y0 + H * 0.13, n = K.mid.length;
+  if (live) { const T = K.mid.slice(9, 38).map((p) => P(W, H, ...p)), r = Math.min(CX(W), CZ(H)) * 0.5; T.forEach((p, i) => glow(c, ...p, r * 3.4, "#FFB01E", 0.5)); T.reverse().forEach((p, i) => K.bead(c, ...p, r * lerp(0.7, 1.05, i / T.length), 0, { col: mix("#F09A1E", "#FFE46A", i / T.length) })); }
   shock(c, x, y0, 74, "#FFF3C0", 4, live ? 0.95 : 0.3); shock(c, x, y0, 142, GD, 3.4, live ? 0.75 : 0.45); shock(c, x, y0, 226, GD, 2.6, live ? 0.4 : 0.55); if (!live) shock(c, x, y0, 330, GD, 2.2, 0.35);
   c.save(); c.globalCompositeOperation = "lighter"; const a = live ? 1 : 0.8;
   for (const [w, col, al] of [[118, "#FF7A1E", 0.26], [84, "#FFA01E", 0.4], [54, "#FFC93D", 0.66], [30, "#FFE99A", 0.85], [13, "#FFFFFF", 1]]) { const g = c.createLinearGradient(0, Math.max(0, y), 0, foot); g.addColorStop(0, css(col, al * a)); g.addColorStop(0.55, css(col, al * 0.6 * a)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(x - w * 0.5, y); c.bezierCurveTo(x - w * 0.42, lerp(y, foot, 0.4), x - w * 0.16, lerp(y, foot, 0.75), x, foot); c.bezierCurveTo(x + w * 0.16, lerp(y, foot, 0.75), x + w * 0.42, lerp(y, foot, 0.4), x + w * 0.5, y); c.arc(x, y, w * 0.5, 0, Math.PI, true); c.fill(); }
-  c.restore(); if (live) { glow(c, x, y, 260, "#FF8A1E", 0.6); blaze(c, x, y, 38, [0, -1], 0.7); glow(c, x, y, 70, "#FFFFFF", 0.9); } else glow(c, x, 0, 280, "#FFB01E", 0.9);
+  c.restore(); if (live) { glow(c, x, y, 260, "#FF8A1E", 0.6); K.blaze(c, x, y, 38, [0, -1], 0.7); glow(c, x, y, 70, "#FFFFFF", 0.9); } else glow(c, x, 0, 280, "#FFB01E", 0.9);
 }
 /** The tail running into the stopped head: every bead that has arrived is stacked up behind it. */
 function heap(c, W, H, n, hot) {
-  const [x, y] = P(W, H, ...LOSE[0]), r = Math.min(CX(W), CZ(H)) * 0.47; rock(c, x + 3, y - 40, 32, 0.4, 6); if (hot > 0.7) shock(c, x, y + 8, 78, RD, 3.8, 0.95);
+  const [x, y] = P(W, H, ...K.lose[0]), r = Math.min(CX(W), CZ(H)) * 0.47; K.rock(c, x + 3, y - 40, 32, 0.4, 6); if (hot > 0.7) shock(c, x, y + 8, 78, RD, 3.8, 0.95);
   glow(c, x, y + 34, 170, "#FF4A3A", 0.7 * hot + 0.2);
   // it folds up behind the head like a concertina, each fold squashed closer than the last
   const B = [], pitch = hot > 0.7 ? 2.05 : 1.75, raw = []; for (let t = 0; t < 14; t += 0.004) { const A = 43 + 5 * Math.sin(t * 2.3); const v = Math.sin(t * Math.PI); raw.push([x + Math.sign(v) * Math.abs(v) ** 0.75 * A, y + r * 1.1 + t * pitch * r]); }
   for (let i = 1, d = 0; i < raw.length && B.length < n; i++) { d += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]); if (d >= r * 1.5) { B.push(raw[i]); d = 0; } } while (B.length < n) B.push(B[B.length - 1]);
-  const left = LOSE.length - n, from = LOSE.findIndex((p, i) => i > 2 && P(W, H, ...p)[1] > B[n - 1][1] + r * 1.4), rest = left ? LOSE.slice(from, from + left) : []; for (let i = rest.length - 1; i >= 0; i--) oldBead(c, ...P(W, H, ...rest[i]), r * lerp(0.95, 0.74, i / rest.length), i / rest.length);
+  const left = K.lose.length - n, from = K.lose.findIndex((p, i) => i > 2 && P(W, H, ...p)[1] > B[n - 1][1] + r * 1.4), rest = left ? K.lose.slice(from, from + left) : []; for (let i = rest.length - 1; i >= 0; i--) K.bead(c, ...P(W, H, ...rest[i]), r * lerp(0.95, 0.74, i / rest.length), i / rest.length);
   const tone = (t) => (hot > 0.7 ? ramp(SPEC, t) : mix(ramp(SPEC, t), "#4A1428", 0.45 + 0.25 * t)); c.lineCap = c.lineJoin = "round";
   for (let k = n - 1; k > 0; k--) for (const [w, col] of [[r * 2.1, "#0A0720"], [r * 1.5, css(mix(tone(k / n), "#0A0720", 0.3))]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(...B[k]); c.lineTo(...B[k - 1]); c.stroke(); }
-  for (let k = n - 1; k >= 0; k--) { const t = k / n; if (t < 0.6) glow(c, ...B[k], r * 3, tone(t), hot > 0.7 ? 0.42 : 0.2 * (1 - t)); oldBead(c, ...B[k], r * 1.02, t, { col: tone(t) }); }
+  for (let k = n - 1; k >= 0; k--) { const t = k / n; if (t < 0.6) glow(c, ...B[k], r * 3, tone(t), hot > 0.7 ? 0.42 : 0.2 * (1 - t)); K.bead(c, ...B[k], r * 1.02, t, { col: tone(t) }); }
   glow(c, x, y, 70, "#FF7A3A", 0.8 * hot); const R = r * 1.62, g = c.createRadialGradient(x, y - 4, 0, x, y, R); g.addColorStop(0, hot > 0.7 ? "#FFF3C0" : "#FFB07A"); g.addColorStop(0.5, hot > 0.7 ? "#FFB43A" : "#D8543A"); g.addColorStop(1, hot > 0.7 ? "#C8431E" : "#5A1424"); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, R * 1.12, R * 0.86, 0, 0, TAU); c.fill(); c.strokeStyle = "rgba(255,214,170,.7)"; c.lineWidth = 1.3; c.stroke();
 }
 // Shared with round 2.
-export { sky, worm, shields, walk, P, CX, CZ, PK, GN };
+export { K, SPEC, HOLES, holes, launch, heap, sky, worm, shields, walk, P, CX, CZ, PK, GN };

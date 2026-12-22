@@ -1,6 +1,6 @@
 // Gold Rush, round 2: round 1's mine and buttons, with Codex's four gems and Codex's miner redrawn at round 1's size.
 import { TAU, bloom, css, glow, lerp, sprite, trail } from "../kit.js";
-import { DIG, GEM, SPR, beam, carried, controls, facets, mine, poly } from "../goldrush.js";
+import { DIG, GEM, SPR, beam, carried, controls, facets, mine, poly, scenes as R1 } from "../goldrush.js";
 Object.assign(GEM, { 1: "#3DFF9A", 2: "#2FE6FF", 3: "#FF3F86", 4: "#FFD02E" });
 const W0 = "#FFFFFF", spark = (x, a, b, r) => { x.fillStyle = W0; for (const [u, v] of [[r, r * 0.17], [r * 0.17, r]]) { x.beginPath(); x.moveTo(a - u, b); x.lineTo(a, b - v); x.lineTo(a + u, b); x.lineTo(a, b + v); x.fill(); } x.beginPath(); x.arc(a, b, r * 0.34, 0, TAU); x.fill(); };
 const rim = (x, P, dark, col) => { for (const [w, q] of [[3.4, dark], [1.5, col]]) { x.strokeStyle = q; x.lineWidth = w; x.lineJoin = "round"; x.beginPath(); P.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.stroke(); } };
@@ -30,7 +30,24 @@ DIG.right = sprite(54, 34, (x) => {
   // tracks
   x.fillStyle = "#7282BC"; x.beginPath(); x.roundRect(1, 22, 31, 11.4, 5.6); x.fill(); x.fillStyle = "#070A1E"; x.beginPath(); x.roundRect(2.4, 23.4, 28.2, 8.6, 4.2); x.fill(); for (const k of [6.6, 11.6, 16.6, 21.6, 26.6]) { x.fillStyle = "#EAF0FF"; x.beginPath(); x.arc(k, 27.7, 2.4, 0, TAU); x.fill(); x.fillStyle = "#6E80C0"; x.beginPath(); x.arc(k, 27.7, 1.5, 0, TAU); x.fill(); }
 });
+/** The same miner seen on the shaft: drill at the foot going down, or overhead coming home, the gold riding in the seat behind. */
+const shaft = (up, load) => sprite(34, 52, (x) => {
+  const lg = (a, b, ...s) => { const g = x.createLinearGradient(a, 0, b, 0); s.forEach(([p, k]) => g.addColorStop(p, k)); return g; }, Y = (v) => (up ? 52 - v : v), q = (p, t) => [lerp(p[0], 17, t), lerp(p[1], 51, t)], P = (pts, f) => poly(x, pts.map(([a, b]) => [a, Y(b)]), f), R = (a, b, w, h, f, r = 0) => { x.fillStyle = f; x.beginPath(); x.roundRect(a, up ? 52 - b - h : b, w, h, r); x.fill(); };
+  // drill
+  const A = [5, 31], B = [29, 31]; P([[3, 30], [17, 52], [31, 30]], "#050818"); P([A, [17, 51], B], lg(5, 29, [0, "#FFFFFF"], [0.4, "#C6D6F0"], [1, "#6A7AA8"]));
+  for (let i = 0; i < 6; i++) { const t = 0.02 + i * 0.155, s = 0.13; P([q(A, t), q(A, t + 0.072), q(B, Math.min(1, t + s + 0.072)), q(B, Math.min(1, t + s))], "#0A1030"); P([q(A, t + 0.072), q(A, t + 0.108), q(B, Math.min(1, t + s + 0.108)), q(B, Math.min(1, t + s + 0.072))], "#2FF0FF"); }
+  // tracks either side of the body
+  for (const a of [0.6, 27.2]) { R(a, 4, 6.2, 25, "#7282BC", 3); R(a + 1.2, 5.2, 3.8, 22.6, "#070A1E", 1.8); for (let k = 7.6; k < 27; k += 4.4) { x.fillStyle = "#C9D4F4"; x.beginPath(); x.arc(a + 3.1, Y(k), 1.6, 0, TAU); x.fill(); } }
+  R(5.6, 3, 22.8, 26, "#4A1606", 2); R(4.4, 26, 25.2, 6.6, "#3E2204", 2); R(5.4, 27, 23.2, 4.6, lg(5, 29, [0, "#FFF8D0"], [0.4, "#FFD23A"], [1, "#B85A0C"]), 1.4);
+  // the miner, always the right way up
+  const o = up ? 24 : 5; x.fillStyle = "#E8641E"; x.fillRect(7, o + 11, 20, 10); x.fillStyle = "#FF8A3A"; x.fillRect(7, o + 11, 20, 3.4); x.fillStyle = "#B83C0C"; x.fillRect(10, o + 14, 3, 7); x.fillRect(21, o + 14, 3, 7); x.fillStyle = "#FFCB9C"; x.fillRect(9, o + 5, 16, 7.4); x.fillStyle = "#1A1030"; x.fillRect(12.4, o + 7, 2.4, 3.2); x.fillRect(19.2, o + 7, 2.4, 3.2);
+  x.fillStyle = "#6A3E02"; x.beginPath(); x.roundRect(7, o - 3.4, 20, 9.6, 3); x.fill(); x.fillStyle = "#FFD22E"; x.beginPath(); x.roundRect(9.6, o - 2.6, 14.8, 5, 2.4); x.fill(); x.fillStyle = "#F7B41C"; x.fillRect(8, o + 1.4, 18, 3.8); x.fillStyle = "#FFF9C8"; x.fillRect(11, o - 1.6, 5, 1.5); x.fillStyle = "#FFFFFF"; x.fillRect(15, o + 0.6, 4, 3.6);
+  // the load: nuggets heaped in the open back
+  if (load) for (const [a, b, r] of up ? [[10, 48, 3], [17, 49, 3.3], [24, 48, 3], [13.6, 45.4, 2.7], [20.6, 45.4, 2.7]] : [[10, 3.6, 2.4], [24, 3.6, 2.4]]) { x.fillStyle = "#8A4A04"; x.beginPath(); x.arc(a, b, r + 0.7, 0, TAU); x.fill(); x.fillStyle = "#FFC21E"; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); x.fillStyle = "#FFF6B8"; x.fillRect(a - r * 0.5, b - r * 0.6, r * 0.9, r * 0.6); }
+});
+Object.assign(DIG, { down0: shaft(false, false), down: shaft(false, true), up0: shaft(true, false), up: shaft(true, true) });
 export const scenes = {
+  ...R1,
   mid(c, W, H) {
     const m = mine(c, W, H, { dig: { x: 4, y: 8, face: "right" } }); beam(c, m, "right"); const tx = m.X + 70; glow(c, tx + 2, m.Y, 26, "#FFB04A", 0.9);
     for (const [dx, dy, r, q] of [[-6, -31, 6.4, 0.4], [9, -23, 4.8, 1.2], [-16, 26, 5.8, 2], [6, 28, 6.8, 0.9]]) { trail(c, tx, m.Y + 2, tx + dx, m.Y + dy, 7, "#FFB06A", 0.6); c.save(); c.translate(tx + dx, m.Y + dy); c.rotate(q); c.fillStyle = "#33222E"; c.fillRect(-r + 1, -r * 0.7 + 1.6, r * 2, r * 1.5); c.fillStyle = "#C08A8E"; c.fillRect(-r, -r * 0.7, r * 2, r * 1.4); c.fillStyle = "#F0C8B8"; c.fillRect(-r, -r * 0.7, r * 2, r * 0.45); c.restore(); }
