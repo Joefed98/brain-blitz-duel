@@ -238,10 +238,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("stopwatch", "In the zone", "Stop all ten watches in the gold zone.", "C", "fullset", false, all({ c: "all", path: "depth.zone" }, len("depth.zone", "eq", 10))),
   ch("stopwatch", "Bang on", "Hit dead centre five times.", "C", "target", false, all(f("depth.centreHits", "gte", 5))),
   ch("stopwatch", "Ten in a row", "Stop all ten in the zone without a break.", "H", "streak", false, all(f("depth.bestStreak", "gte", 10))),
-  // Ascend (numhunt): 150 + speed 40 (40 s) + flow 10.
+  // Ascend (numhunt): 150 + speed 30 (40 s) + accuracy 20.
   ch("numhunt", "No slips", "Tap all 24 without a wrong tap.", "C", "clean", false, all(FIN, f("wrongTaps", "eq", 0))),
   ch("numhunt", "In the flow", "Tap all 24 in one unbroken run of right taps.", "C", "streak", false, all(FIN, f("bestRun", "gte", 24))),
-  ch("numhunt", "Stairway", "Tap all 24 within 40 s.", "C", "speed", false, speed(40, 40)),
+  ch("numhunt", "Stairway", "Tap all 24 within 40 s.", "C", "speed", false, speed(30, 40)),
   // Don't Break the Chain (chain): 150 + speed 50 (30 s).
   ch("chain", "Unbroken", "Tap all 40 charms.", "C", "finish", false, all(FIN)),
   ch("chain", "Chain reaction", "Tap all 40 within 33 s.", "C", "speed", false, speed(50, 33)),

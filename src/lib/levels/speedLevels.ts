@@ -247,7 +247,7 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
   numhunt: {
     easy: "Easy: 16 numbers from 1 to 16, and the discs never move.",
     hard: "Hard: 32 numbers in 42 seconds, and the discs move every 10 seconds.",
-    expert: "Expert: 40 numbers from highest to lowest in 55 seconds, moving every 8 seconds.",
+    expert: "Expert: Highest to Lowest. 40 numbers in 55 seconds, moving every 8 seconds.",
   },
   chain: {
     easy: "Easy: 4 charms to a cycle, 24 links with long windows, and one wrong tap forgiven.",
@@ -350,10 +350,10 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "Wait for gold;": { detail: "it comes 9 times and stays for 0.6 seconds." }, "Only a full gold screen": { detail: "counts: 6 to 8 traps come before each." } } },
   },
   numhunt: {
-    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null } },
+    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null, "Just after a shuffle": null } },
     hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The edge ring": { detail: "empties over 10 seconds." } } },
     expert: {
-      goal: "Tap all 40 numbers from largest to smallest in 55 s.",
+      goal: "Highest to Lowest: tap all 40 numbers in 55 s, largest first.",
       frameGoal: "Tap the numbers highest to lowest",
       how: {
         "Find the smallest": { action: "Find the largest" },

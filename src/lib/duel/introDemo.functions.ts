@@ -322,7 +322,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
     const p = demo.puzzle;
     if (p.type !== type || puzzleLevel(p) !== NORMAL) return null;
     if (p.type === "reaction" && p.tapRev !== TAP_REV_FLASH_GALLERY) return null;
-    if (p.type === "numhunt" && (p.layoutRev !== ASCEND_LAYOUT_REV || p.ascendRev !== 1)) return null;
+    if (p.type === "numhunt" && (p.layoutRev !== ASCEND_LAYOUT_REV || (p.ascendRev !== 1 && p.ascendRev !== 2))) return null;
     if (p.type === "chain" && (p.chainClockRev !== 1 || !chainDemoCompatible(p))) return null;
     if (p.type === "clayshoot" && p.clayRev !== CLAY_REV_BARREL) return null;
     if (p.type === "whack" && p.whackRev !== WHACK_REV_LAWN) return null;

@@ -20,8 +20,9 @@ import {
 import { puzzleScoreList, scoreList } from "../scoreList";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, parStrictDealt } from "../parMoves";
 import { MAZE_D3_FULL_BY_S, d3MazeDealt } from "../d3Attention";
-import { ASCEND_STD, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD } from "./attention";
+import { ASCEND_AGREED, ASCEND_STD, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD } from "./attention";
 import { preD3SpeedPinned } from "../d3Normal";
+import { speedPreAgreedPinned } from "../speedGameplay";
 
 const TOTAL = "{max}" as unknown as number;
 
@@ -29,6 +30,13 @@ const TOTAL = "{max}" as unknown as number;
 
 export const STANDARD_ATTENTION_HELP = {
   numhunt: () =>
+    !speedPreAgreedPinned() ? puzzleScoreList({
+      finish: "tap all 24 numbers in order",
+      speed: { max: ASCEND_AGREED.speed, fullByS: ASCEND_AGREED.fullByS },
+      bonuses: [{ label: "Accuracy", how: `${ASCEND_AGREED.wrongCost} less for each wrong tap, down to 0; tapping a gold number is free`, max: ASCEND_AGREED.accuracy }],
+      unfinished: "the share of the numbers reached",
+      total: TOTAL,
+    }) :
     puzzleScoreList({
       finish: "tap all 24 numbers in order",
       speed: { max: ASCEND_STD.speed, fullByS: ASCEND_STD.fullByS, note: "each wrong tap takes a sixth of it" },

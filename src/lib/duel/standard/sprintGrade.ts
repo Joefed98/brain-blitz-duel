@@ -13,7 +13,8 @@
  */
 import { decodeSprintLog, replaySprint, sprintAgreed, sprintLegs, sprintSlips, sprintTimeLimitMs, type SprintPuzzleData, type SprintReplay } from "../sprint";
 import { standardFinish, standardUnfinished, type StandardScore } from "./shape";
-import { sprintBonusPoints, sprintSpeedPoints, sprintUnfinishedCredit } from "./sprintRules";
+import { fullOnlyWhenEarned } from "../speedGameplay";
+import { SPRINT_SPEED_MAX, sprintBonusPoints, sprintSpeedPoints, sprintUnfinishedCredit } from "./sprintRules";
 
 export interface SprintGrade {
   finished: boolean;
@@ -33,7 +34,9 @@ export function gradeSprintLog(puzzle: SprintPuzzleData, answer: string, latestM
   const { inputs, diag } = decodeSprintLog(answer, latestMs);
   const replay = replaySprint(puzzle, inputs);
   const finished = replay.raceMs !== null;
-  const speed = finished ? sprintSpeedPoints(replay.raceMs!, puzzle.speedFullMs, puzzle.speedZeroMs) : 0;
+  const raw = finished ? sprintSpeedPoints(replay.raceMs!, puzzle.speedFullMs, puzzle.speedZeroMs) : 0;
+  // sprintRev 2: all of the speed only for a time that earned it (never rounded up to 200).
+  const speed = sprintAgreed(puzzle) ? fullOnlyWhenEarned(raw, SPRINT_SPEED_MAX) : raw;
   const bonus = finished ? sprintBonusPoints(replay.cleared, puzzle.hurdles.length, sprintSlips(puzzle, replay)) : 0;
   const credit = finished ? 0 : sprintUnfinishedCredit(sprintAgreed(puzzle) ? replay.distanceMm : replay.rhythmMm);
   const s: StandardScore = finished ? standardFinish({ speed, bonus, measure: "clean" }) : standardUnfinished(credit);

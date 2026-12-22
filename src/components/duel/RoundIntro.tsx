@@ -137,7 +137,9 @@ export function RoundIntro({
   // A puzzle demo frames its content (demoBounds.ts): the box takes that shape once the demo reports it (lane B, PR 2).
   const [demoAspect, setDemoAspect] = useState<number | null>(null);
   useLayoutEffect(() => setDemoAspect(null), [type]);
-  const puzzleDemo = hasIntroDemo(type) ? null : savedPuzzleDemo;
+  // Ascend's Expert counts down: the Normal demo rises, so its own example shows (docs/gameplay/games/numhunt.md).
+  const countsDown = puzzle?.type === "numhunt" && puzzle.descending === true;
+  const puzzleDemo = hasIntroDemo(type) || countsDown ? null : savedPuzzleDemo;
   // Engine games play their demo once a recorded one is there; until then, and for good when it is
   // stopped or missing, the same box shows the game's still (IntroStage), so the intro never moves.
   const savedArcadeDemo = useArcadeIntroDemo(type);

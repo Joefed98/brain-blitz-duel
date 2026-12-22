@@ -20,3 +20,8 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   also a stumble; the ten clean-run points are lost to stumbles and mistimed dips, not mistimed jumps; short of the line
   counts the distance run; a beat cue after a stumble, and the time the dip saved or lost on the photo finish.
   sprint-agreed-check (200 at a steady 170 ms a step, sprintRev 1 against `scripts/fixtures/sprint-rev1-legacy.json`).
+- **Ascend `ascendRev 2`** (`ASCEND_AGREED` in `src/lib/duel/standard/attention.ts`, `ASCEND_SHUFFLE_GUARD_MS` in
+  `tapLog.ts`): no flow streak; 150 + speed 30 + accuracy 20, 5 off for each wrong tap and nothing else for it; the board
+  takes no taps for 0.35 s after a shuffle; unfinished is 130 by the share reached; Expert's intro says Highest to Lowest
+  with an example that falls (the rising Normal demo is not shown there). Boards and clocks unchanged. ascend-agreed-check
+  (200 on every deal, ascendRev 1 against `scripts/fixtures/ascend-rev1-legacy.json`).

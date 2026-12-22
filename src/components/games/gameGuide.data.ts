@@ -150,9 +150,9 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     expert: {"goal":"Tap the instant the screen turns gold.","how":["Wait for gold; it comes 9 times and stays for 0.6 seconds.","Only a full gold screen counts: 6 to 8 traps come before each.","Don’t guess: early taps are false starts."]},
   },
   numhunt: {
-    easy: {"goal":"Tap all 16 numbers from smallest to largest.","how":["Find the smallest number not yet tapped and tap it.","Keep going until every number is gold.","Flow: right taps in a row, with no wrong tap, build a bonus."]},
+    easy: {"goal":"Tap all 16 numbers from smallest to largest.","how":["Find the smallest number not yet tapped and tap it.","Keep going until every number is gold.","Wrong taps cost accuracy points; play carries on."]},
     hard: {"goal":"Tap all 32 numbers from smallest to largest in 42 s.","how":["Find the smallest number not yet tapped and tap it.","Keep going until every number is gold.","All the numbers move every 10 seconds."]},
-    expert: {"goal":"Tap all 40 numbers from largest to smallest in 55 s.","how":["Find the largest number not yet tapped and tap it.","Keep going until every number is gold.","All the numbers move every 8 seconds."]},
+    expert: {"goal":"Highest to Lowest: tap all 40 numbers in 55 s, largest first.","how":["Find the largest number not yet tapped and tap it.","Keep going until every number is gold.","All the numbers move every 8 seconds."]},
   },
   sprint: {
     easy: {"goal":"Run 100 metres over five hurdles as fast as you can.","how":["Tap left, right, left… a steady beat is faster than mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last 3 m to dip at the line."]},

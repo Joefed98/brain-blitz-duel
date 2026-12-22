@@ -23,9 +23,10 @@ import type { CountUpPuzzleData, MazePuzzleData, SymbolScanPuzzleData, PuzzleTyp
 import { earlyPoints, parPoints, speedPoints } from "./shape";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import type { StandardGame } from "./grade.server";
+import { fullOnlyWhenEarned } from "../speedGameplay";
 import { MAZE_D3_FULL_BY_S, usesMazeD3 } from "../d3Attention";
 import { mazeKeysOf, mazeKeysTaken, mazeKeysWalk, mazeTourSteps } from "../mazeKeys";
-import { ASCEND_STD, CHAIN_STD, chainFullByS, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD, ascendBestRun, ascendFlowPoints, mazeStarPoints, pairGoldPoints, pairStreakPoints } from "./attention";
+import { ASCEND_AGREED, ASCEND_STD, ascendAccuracyPoints, ascendAgreed, CHAIN_STD, chainFullByS, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD, ascendBestRun, ascendFlowPoints, mazeStarPoints, pairGoldPoints, pairStreakPoints } from "./attention";
 
 const speedFor = (max: number, fullByS: number, msLeft: number, limitMs: number) => speedPoints(max, msLeft, limitMs, fullByS * 1000);
 
@@ -39,6 +40,14 @@ const ascend: StandardGame = {
     const total = puzzle.spots.length;
     const reached = Math.min(total, replay.reached);
     const best = ascendBestRun(replay.outcomes);
+    if (ascendAgreed(puzzle)) {
+      // ascendRev 2 (the agreed gameplay): each wrong tap costs accuracy once and nothing else; no flow streak.
+      const facts = { bestRun: best, wrongTaps: replay.errors, accuracyPoints: ascendAccuracyPoints(replay.errors) };
+      if (!graded.isCorrect) return { finished: false, credit: (ASCEND_AGREED.share * reached) / total, facts };
+      const fullByS = typeof puzzle.fullByS === "number" && puzzle.fullByS > 0 ? puzzle.fullByS : ASCEND_AGREED.fullByS;
+      const speed = fullOnlyWhenEarned(speedFor(ASCEND_AGREED.speed, fullByS, msLeft, limitMs), ASCEND_AGREED.speed);
+      return { finished: true, speed, bonus: facts.accuracyPoints, measure: "clean", facts };
+    }
     const flow = ascendFlowPoints(best, total);
     const facts = { bestRun: best, flowPoints: Math.round(flow), wrongTaps: replay.errors };
     if (graded.isCorrect) {

@@ -25,6 +25,30 @@ export const ASCEND_STD = {
   flow: 10,
 } as const;
 
+/**
+ * Ascend's agreed gameplay (22 Dec 2026, `ascendRev 2`, docs/gameplay/games/numhunt.md): 150 for the finish, speed (full
+ * by the level's own time, falling evenly to 0 at the clock) and accuracy; no flow streak. Trial values, in one place.
+ */
+export const ASCEND_AGREED = {
+  /** Unfinished: up to this by the share of the numbers reached. */
+  share: 130,
+  speed: 30,
+  /** Normal's full-speed time (the levels carry their own, speedLevels.ts ASCEND_LEVELS). */
+  fullByS: 40,
+  accuracy: 20,
+  /** Each wrong tap takes this off the accuracy points, down to 0. */
+  wrongCost: 5,
+} as const;
+
+export function ascendAgreed(p: { ascendRev?: number }): boolean {
+  return (p.ascendRev ?? 0) >= 2;
+}
+
+/** The accuracy points left after `wrong` wrong taps. */
+export function ascendAccuracyPoints(wrong: number): number {
+  return Math.max(0, ASCEND_AGREED.accuracy - ASCEND_AGREED.wrongCost * Math.max(0, wrong));
+}
+
 /** Ascend's flow streak: the longest run of right taps with no wrong tap between (taps that change nothing don't break it). */
 export function ascendBestRun(outcomes: readonly AscendOutcome[]): number {
   let run = 0;
