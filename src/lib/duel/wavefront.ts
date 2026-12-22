@@ -16,6 +16,7 @@ import {
   type WavCheckpoint,
   type WavState,
 } from "@/lib/arcade/wavefront";
+import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { makeArcadeRun, type FlatRun, type FlatReplay } from "./arcadeRun";
 
 const run = makeArcadeRun<WavState, WavCheckpoint>({
@@ -193,7 +194,7 @@ function runOverchargeFor(rev: number, level?: Level | null): typeof runCharge {
 
 /** The single place a Wavefront score is worked out. */
 export function replayWavefrontRun(seed: number, raw: string, rev?: number | null, level?: Level | null): WavefrontResult {
-  const result = (rev === WAV_REV_RETRO || rev === WAV_REV_OVERCHARGE ? runOverchargeFor(rev, level) : rev === WAV_REV_WIDE ? runWideFor(level) : rev === WAV_REV_BIG ? runBigFor(level) : rev === WAV_REV_CHARGE ? runCharge : rev === WAV_REV_KEEP ? runKeep : rev === WAV_REV_STD ? runStd : rev === WAV_REV_PHONE ? runPhone : rev === WAV_REV_EXPAND ? runExpand : rev === WAV_REV_STRICT ? runStrict : rev === WAV_REV_TARGET ? runTarget : rev === WAV_REV_TALL ? runTall : rev === WAV_REV_TUNEC ? runTunec : rev === WAV_REV_SHAPES ? runShapes : rev === WAV_REV_BAND ? runBand : rev === WAV_REV ? runV2 : run).replay(seed, raw);
+  const result = (rev === WAV_REV_FLEET || rev === WAV_REV_RETRO || rev === WAV_REV_OVERCHARGE ? runOverchargeFor(rev, level) : rev === WAV_REV_WIDE ? runWideFor(level) : rev === WAV_REV_BIG ? runBigFor(level) : rev === WAV_REV_CHARGE ? runCharge : rev === WAV_REV_KEEP ? runKeep : rev === WAV_REV_STD ? runStd : rev === WAV_REV_PHONE ? runPhone : rev === WAV_REV_EXPAND ? runExpand : rev === WAV_REV_STRICT ? runStrict : rev === WAV_REV_TARGET ? runTarget : rev === WAV_REV_TALL ? runTall : rev === WAV_REV_TUNEC ? runTunec : rev === WAV_REV_SHAPES ? runShapes : rev === WAV_REV_BAND ? runBand : rev === WAV_REV ? runV2 : run).replay(seed, raw);
   const s = result.state;
   return {
     ...result,

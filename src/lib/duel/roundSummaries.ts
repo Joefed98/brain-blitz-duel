@@ -1190,6 +1190,17 @@ const crossSummary: SummaryBuilder = (result) => {
   const crossings = Number(result.extra?.["crossings"] ?? 0);
   const lost = Number(result.extra?.["livesLost"] ?? 0);
   const lanes = Number(result.extra?.["lanes"] ?? 0);
+  // crossRev 18: the cargo run.
+  if (result.extra?.["cargoDecks"] !== undefined) {
+    const clean = Number(result.extra["clean"] ?? 0);
+    return {
+      summary: crossLine({ crossings, livesLost: lost, cargo: true }),
+      detail: [
+        `Cargo carried to the second deck ${Number(result.extra["cargoDecks"])} of 5`,
+        `${clean} damage-free ${clean === 1 ? "delivery" : "deliveries"}, speed ${Number(result.extra["speed"] ?? 0)}`,
+      ],
+    };
+  }
   return {
     summary: crossLine({ crossings, livesLost: lost }),
     detail: [
@@ -1521,6 +1532,18 @@ const curlingSummary: SummaryBuilder = (result) => {
 };
 
 const pinballSummary: SummaryBuilder = (result) => {
+  // pinRev 11 (the calls, 22 Dec 2026).
+  if (result.extra?.["calledRamps"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0);
+    const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+    return {
+      summary: x("tableLit") ? `Every objective made at ${x("endedSeconds").toFixed(1)}s` : `${some(x("calledRamps"), "called ramp")}, ${some(x("combinations"), "combination")}, ${x("letters")} of 5 letters`,
+      detail: [
+        `${x("dropTargets")} of 4 drop targets, ${some(x("skills"), "skill shot")}, ${x("multiballs")} multiball, ${some(x("jackpots"), "jackpot")}`,
+        x("ballsLeft") > 0 ? `${some(x("ballsLeft"), "ball")} left` : "Every ball drained",
+      ],
+    };
+  }
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const left = n("ballsLeft");
   return {
@@ -1581,6 +1604,15 @@ function sportsSummary(type: "homerun" | "freekick" | "racing"): SummaryBuilder 
 }
 
 const rallySummary: SummaryBuilder = (result, puzzle) => {
+  // rallyRev 17 (22 Dec 2026): setups and finishes.
+  if (result.extra?.["setups"] !== undefined) {
+    const n = (key: string) => Number(result.extra?.[key] ?? 0);
+    const count = (k: number, one: string, more: string) => `${k} ${k === 1 ? one : more}`;
+    return {
+      summary: `${count(n("difficults"), "difficult finish", "difficult finishes")}, ${n("standards")} standard, ${count(n("setups"), "setup", "setups")}, ${n("goldHits")} gold and ${n("hits")} blue returns`,
+      detail: [result.extra?.["survived"] === true ? "Kept blue alive" : `Lost the last blue ball at ${n("endedSeconds").toFixed(1)}s`],
+    };
+  }
   const hits = Number(result.extra?.["hits"] ?? 0);
   const goldHits = Number(result.extra?.["goldHits"] ?? 0);
   const targetHits = Number(result.extra?.["targetHits"] ?? 0);
@@ -1651,6 +1683,7 @@ const beatSummary: SummaryBuilder = (result) => {
     summary: `${hits} / ${notes}, ${perfect} perfect, ${misses} miss${misses === 1 ? "" : "es"}`,
     detail: [
       `best combo ${Number(result.extra?.["maxCombo"] ?? 0)}`,
+      ...(typeof result.extra?.["advanced"] === "number" ? [`${Number(result.extra["advanced"])} of 5 choices Advanced, +${Number(result.extra?.["choicePoints"] ?? 0)}`] : []),
       // beatRev 11 (the arcade scoring standard): the features against the song's own counts.
       ...(typeof result.extra?.["accuracy"] === "number"
         ? [`${Number(result.extra?.["fevers"] ?? 0)} fever${Number(result.extra?.["fevers"] ?? 0) === 1 ? "" : "s"}, golden ${Number(result.extra?.["goldsHit"] ?? 0)} / ${Number(result.extra?.["golds"] ?? 0)}, doubles ${Number(result.extra?.["doublesDone"] ?? 0)} / ${Number(result.extra?.["doubles"] ?? 0)}, best Perfect streak ${Number(result.extra?.["maxStreak"] ?? 0)}`]
@@ -1745,6 +1778,14 @@ const wavefrontSummary: SummaryBuilder = (result) => {
   const head = `Wave ${wave}, ${shapes} ship${shapes === 1 ? "" : "s"}, ${saucers} saucer${saucers === 1 ? "" : "s"}`;
   // wavRev 2: the run ends early when the boss goes down.
   const bossDown = Number(result.extra?.["bossKilled"] ?? 0) > 0;
+  // wavRev 19: the shares its parts pay for.
+  if (result.extra?.["mothershipOf"] !== undefined) {
+    const share = (key: string) => `${Math.floor((100 * Number(result.extra?.[key] ?? 0)) / Number(result.extra?.[`${key}Of`] ?? 1))}%`;
+    return {
+      summary: bossDown ? `Mothership destroyed at ${ended.toFixed(1)}s, ${shapes} ships` : `Wave ${wave}, ${shapes} ship${shapes === 1 ? "" : "s"}, ${result.extra["breached"] ? "line breached" : survived ? "time up" : "destroyed"} at ${ended.toFixed(1)}s`,
+      detail: [`${Number(result.extra["wavesCleared"] ?? 0)} of 5 waves cleared, gunship ${share("gunship")}, mothership ${share("mothership")}`],
+    };
+  }
   return {
     summary: bossDown
       ? `Boss destroyed at ${ended.toFixed(1)}s, ${shapes} ships`
@@ -1937,6 +1978,14 @@ const hotFloorSummary: SummaryBuilder = (result) => {
 };
 
 const burstSummary: SummaryBuilder = (result) => {
+  // burstRev 18 (splits and fusions, 22 Dec 2026).
+  if (result.extra?.["fusions"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0);
+    return {
+      summary: x("done") ? `All 5 waves cleared at ${x("endedSeconds").toFixed(1)}s, ${x("fusions")} fusion${x("fusions") === 1 ? "" : "s"}` : `${x("cleared")} of 5 waves cleared, ${x("fusions")} fusion${x("fusions") === 1 ? "" : "s"}`,
+      detail: [`${x("beamsHit")} of ${x("beamsHit") + x("beamsMissed")} beams hit, ${x("lives")} ${x("lives") === 1 ? "life" : "lives"} left`],
+    };
+  }
   const wave = Math.max(1, Number(result.extra?.["wave"] ?? 1));
   const hits = Number(result.extra?.["hits"] ?? 0);
   const lost = Number(result.extra?.["livesLost"] ?? 0);

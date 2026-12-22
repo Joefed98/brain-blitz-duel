@@ -458,6 +458,8 @@ if (FIRST_PART) {
       // burstRev 8: a golden atom taken, a clean wave.
       (s) => ({ ...s, goldHit: (s.goldHit ?? 0) | 1, goldAt: s.tick + 1 }),
       (s) => ({ ...s, cleanWaves: (s.cleanWaves ?? 0) + 1 }),
+      // burstRev 18: a fusion.
+      (s) => ({ ...s, fu: { ...s.fu, fusions: (s.fu?.fusions ?? 0) + 1, fuseX: 195 * 256, fuseY: 200 * 256 } }),
     ],
     wavefront: [
       (s) => ({ ...s, saucers: s.saucers + 1 }),

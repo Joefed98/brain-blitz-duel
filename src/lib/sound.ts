@@ -657,7 +657,7 @@ export function unlockAudio(): void {
     resumeContext();
     unlocked = true;
     if (pendingRoundMusic) prepareRoundMusic(pendingRoundMusic);
-    if (pendingBeatTrack) prepareBeatTrack();
+    if (pendingBeatTrack) prepareBeatTrack(pendingBeatTrack);
     // The first tap's fetches start just after the tap's own task (speed fix F12, Dec 2026): starting 129 fetches
     // inside it held the tap's response (Home's Daily card ≈170 ms at 4×). The context is still unlocked in the gesture.
     loading ??= new Promise<void>((resolve) => afterNextPaint(resolve)).then(preload);
@@ -1542,7 +1542,7 @@ export const BEAT_TRACK_BOOST = 1.6;
 const BEAT_TRACK_FADE_MS = 300;
 let beatTrack: { source: AudioBufferSourceNode; gain: GainNode; at: number; offset: number; loop: { from: number; period: number } | null } | null = null;
 let beatLevel = 0;
-let pendingBeatTrack = false;
+let pendingBeatTrack: SoundId | null = null;
 
 /** True once Tempo's own track is decoded and can play: the synthesised beat then stays quiet. */
 export function beatTrackReady(): boolean {
@@ -1563,15 +1563,15 @@ export function beatTrackLoops(): boolean {
   return !!buffer && beatTrackReady() && !!beatTrackLoop(buffer);
 }
 
-/** Starts fetching and decoding Tempo's track (its intro, title or Prepare to Duel): a no-op once loaded. */
-export function prepareBeatTrack(): void {
-  if (!SOUND_MANIFEST[BEAT_TRACK]?.url) return;
+/** Starts fetching and decoding Tempo's track (its intro, title or Prepare to Duel): a no-op once loaded. A beatRev 16 round names its own. */
+export function prepareBeatTrack(id: SoundId = BEAT_TRACK): void {
+  if (!SOUND_MANIFEST[id]?.url) return;
   if (!ctx) {
-    pendingBeatTrack = true;
+    pendingBeatTrack = id;
     return;
   }
-  pendingBeatTrack = false;
-  if (!musicBuffers.has(BEAT_TRACK) && !musicLoads.has(BEAT_TRACK)) void loadMusicBuffer(BEAT_TRACK);
+  pendingBeatTrack = null;
+  if (!musicBuffers.has(id) && !musicLoads.has(id)) void loadMusicBuffer(id);
 }
 
 /** Tempo's level for the time left: BEAT_TRACK_LEVEL_FLOOR, rising with the arcade ramp to 1. */
@@ -1676,6 +1676,82 @@ export function stopBeatTrack(release = false, fadeMs = 0): void {
       }
   }
   if (release) releaseMusicBuffer(BEAT_TRACK);
+}
+
+/* ------------------------------------------- Tempo's own tracks (beatRev 16) */
+
+/*
+ * beatRev 16 plays a whole track from the run's first tick (scripts/tempo-tracks/render.ts: the file's first sample is
+ * tick 0 and a tick is a whole number of samples), so its place in the file is the sim's tick, put right whenever the two
+ * are more than 40 ms apart, as Tempo's bed is above. The file holds two layers, the band on the left channel and the
+ * lead on the right: both play in the middle, the lead at the level the stage asks for. The chart, judging, input log and
+ * score never read any of this.
+ */
+let songTrack: { id: SoundId; source: AudioBufferSourceNode; gain: GainNode; lead: GainNode; at: number; offset: number } | null = null;
+
+/** True once a track is decoded and can play: the synthesised beat then stays quiet. */
+export function songTrackReady(id: SoundId): boolean {
+  return !!SOUND_MANIFEST[id]?.url && musicBuffers.has(id) && ready() && !demoHushed();
+}
+
+/** Called every frame by Tempo's stage: the run's seconds (null once it is over), the time left and the lead's level. */
+export function syncSongTrack(id: SoundId, seconds: number | null, remainingMs: number, lead: number): void {
+  if (!SOUND_MANIFEST[id]?.url) return;
+  // Intro demos stay silent and never fetch the track.
+  if (demoHushed()) {
+    stopSongTrack();
+    return;
+  }
+  prepareBeatTrack(id);
+  if (seconds === null || !songTrackReady(id) || !ctx || !masterGain) {
+    stopSongTrack(null, seconds === null ? BEAT_TRACK_FADE_MS : 0);
+    return;
+  }
+  const buffer = musicBuffers.get(id)!;
+  const want = (loopPoints.get(id)?.start ?? 0) + seconds;
+  const level = isMusicMuted() ? 0 : beatTrackLevel(remainingMs) * musicVolume() * entryVolume(id);
+  if (songTrack && (songTrack.id !== id || Math.abs(songTrack.offset + (ctx.currentTime - songTrack.at) - want) > BEAT_TRACK_DRIFT_S)) stopSongTrack();
+  try {
+    if (!songTrack) {
+      if (want >= buffer.duration) return;
+      // A screen bed still up from the intro gives way, as it does for a round track.
+      if (currentTrack) dropCurrentTrack(150);
+      desiredTrack = null;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const gain = ctx.createGain();
+      const leadGain = ctx.createGain();
+      const layers = ctx.createChannelSplitter(2);
+      source.connect(layers);
+      layers.connect(gain, 0);
+      layers.connect(leadGain, 1);
+      leadGain.connect(gain);
+      gain.connect(masterGain);
+      source.start(ctx.currentTime, want);
+      songTrack = { id, source, gain, lead: leadGain, at: ctx.currentTime, offset: want };
+    }
+    songTrack.gain.gain.setValueAtTime(level, ctx.currentTime);
+    songTrack.lead.gain.setValueAtTime(lead, ctx.currentTime);
+  } catch (error) {
+    warnOnce("song track failed", error);
+  }
+}
+
+/** Stops Tempo's track, over `fadeMs` or at once; `release` also drops that track's decoded file (the stage went away). */
+export function stopSongTrack(release: SoundId | null = null, fadeMs = 0): void {
+  const track = songTrack;
+  songTrack = null;
+  if (track) {
+    if (fadeMs > 0 && ctx) fadeOut(track, fadeMs);
+    else
+      try {
+        track.source.stop();
+        track.source.disconnect();
+      } catch {
+        /* already stopped */
+      }
+  }
+  if (release) releaseMusicBuffer(release);
 }
 
 /* ------------------------------------------------------------------- music */

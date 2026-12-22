@@ -22,7 +22,7 @@
  *     weak points at 5 of 6), and a proof run on a dealt puzzle scores 200 through gradeAnswer at every level.
  */
 import { WAV_REV_OVERCHARGE } from "../src/lib/arcade/wavefront"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-import { withDealOptions } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
@@ -110,6 +110,8 @@ const legacy = JSON.parse(gunzipSync(readFileSync("scripts/fixtures/wavefront-wi
 }
 
 /* 2. The stamp and the pin. */
+// Rooms have moved on (wavRev 18, then 19 on 22 Dec 2026): this check deals wavRev 17's own deal.
+setDealPin("wavPreRedesign", true);
 {
   for (const level of LEVELS) {
     const p = withSeededRandom(0x5eed, () => generatePuzzle("wavefront", level === "normal" ? {} : { level })) as unknown as Record<string, unknown>;

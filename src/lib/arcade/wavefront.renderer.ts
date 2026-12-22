@@ -1,5 +1,6 @@
 import { drawFleet } from "./wavefrontRetro.renderer";
 import { WAV_REV_RETRO } from "./wavefront";
+import { WAV_REV_FLEET } from "./wavefrontFleet";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import type { Level } from "@/lib/levels/levels";
 import { drawStarLayers } from "./retroSpace.renderer";
@@ -1362,7 +1363,7 @@ const wavefrontArtGameWide = new Map<string, typeof wavefrontArtGame>();
 export function wavefrontArtGameFor(rev?: number | null, level?: Level | null): typeof wavefrontArtGame {
   // wavRev 16 (the wider formation): drawn by the same art (every ship from the state's own boxes).
   // wavRev 17 (Overcharge, stage 12 O1): wavRev 16 drawn as it is, the window's edge from the shared feel layer.
-  if (rev === WAV_REV_RETRO) return { ...wavefrontGameFor(rev, level), draw: drawWavefrontArt };
+  if (rev === WAV_REV_RETRO || rev === WAV_REV_FLEET) return { ...wavefrontGameFor(rev, level), draw: drawWavefrontArt };
   if (rev === WAV_REV_OVERCHARGE) {
     const key = `oc:${level ?? "normal"}`;
     let game = wavefrontArtGameWide.get(key);

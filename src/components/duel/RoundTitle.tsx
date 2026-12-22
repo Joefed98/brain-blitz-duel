@@ -10,6 +10,7 @@ import {
 import type { PuzzleType } from "@/lib/duel/types";
 import { FINAL_PUNCH_MS, roundMomentSpec } from "@/lib/fx/roomMoments";
 import { roundMusicFor } from "@/lib/fx/theme";
+import { songSoundFor } from "@/lib/arcade/beatSongTuning";
 import { playVoice, prepareBeatTrack, prepareRoundMusic, stopMusicExcept, type VoiceId } from "@/lib/sound";
 import { useMomentElapsed } from "@/lib/fx/useRoomMoments";
 import { RoomMomentFx } from "./RoomMomentFx";
@@ -46,7 +47,7 @@ export function RoundTitle({
   useEffect(() => {
     stopMusicExcept("music_round_title", 0);
     prepareRoundMusic(roundMusicFor(type, category));
-    if (type === "beat") prepareBeatTrack();
+    if (type === "beat") prepareBeatTrack(songSoundFor(null, serverNow()));
   }, [type, category]);
 
   useEffect(() => {

@@ -1145,6 +1145,9 @@ const ENTRIES = {
   "music_steady": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_swerve": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_logic_balltrack": { channel: "music", frequency: 0, ms: 0, url: null },
+  // Tempo beatRev 16's own tracks (22 Dec 2026, scripts/tempo-tracks/render.ts): two layers in one file, the band left and the lead right.
+  "music_beat_pixelrush": { channel: "music", frequency: 0, ms: 75000, url: "/sounds/music_beat_pixelrush.mp3", volume: 1 },
+  "music_beat_neonhighway": { channel: "music", frequency: 0, ms: 75000, url: "/sounds/music_beat_neonhighway.mp3", volume: 1 },
   "music_beat": { channel: "music", frequency: 0, ms: 60087, url: "/sounds/music_beat.mp3", volume: 1 },
   "music_word_codeword": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_word_wordhunt": { channel: "music", frequency: 0, ms: 0, url: null },

@@ -28,6 +28,22 @@ import {
   WAV_ARMOUR_CODE,
   WAV_BOSS_Y,
 } from "./wavefront";
+import {
+  ATK_BARRICADE,
+  ATK_VOLLEY,
+  fleetBossH,
+  fleetGift,
+  fleetPartOpen,
+  FLEET_SHIP_H,
+  FLEET_SHIP_W,
+  FLEET_SHIP_Y,
+  FLEET_WORLD_H,
+  LEAD_ARMOUR,
+  LEAD_SHIELD,
+  PART_CORE,
+  PART_GENERATOR,
+} from "./wavefrontFleet";
+import { FLEET_TUNING } from "./wavefrontFleetTuning";
 
 type Sprite = { c: ArtCanvas | null; w: number; h: number; paint: (c: C) => void };
 
@@ -435,7 +451,9 @@ function boss(ctx: C, x: number, y: number, W: number, t: number, hp: number, co
 export function fleetCamera(s: WavState, h: number) {
   const spans: [number, number][] = [[52, 72]];
   if (s.boss) spans.push([WAV_BOSS_Y, WAV_BOSS_Y + (s.boss.flagship ? 114 : 48)]);
-  else
+  if (s.fleet) {
+    for (const top of new Set(s.fleet.slots.map((at) => s.fy + at[1] - 8))) spans.push([top, top + 44]);
+  } else if (!s.boss)
     for (let row = 0; row < 6; row++) {
       const top = s.fy + row * 56 - 8;
       spans.push([top, top + 44]);
@@ -445,6 +463,81 @@ export function fleetCamera(s: WavState, h: number) {
     spans.push([cy - 22, cy + 22]);
   }
   return verticalCamera(40, 680, 40, h - 120, spans);
+}
+/** What a leader gives, and the colour of its links: shield, armour, dives together, faster fire. */
+const LEAD_MARK = ["O", "A", "V", "F"];
+const LEAD_COLOUR = ["#36e2f5", "#c9ceda", "#ffd45a", "#ff8a3d"];
+/** wavRev 19's rules, drawn plainly over the formation: links, shields, plates and what is about to come. */
+function drawOrders(ctx: C, s: WavState, y: (v: number) => number) {
+  const f = s.fleet!;
+  const away = new Set((s.divers ?? []).map((d) => d.cell));
+  const at = (i: number) => ({ x: s.fx + f.slots[i]![0] + 14, y: s.fy + f.slots[i]![1] + 14 });
+  ctx.lineWidth = 1.5;
+  for (const g of f.groups) {
+    if (!s.shapes[g.slot] || away.has(g.slot)) continue;
+    const from = at(g.slot);
+    ctx.strokeStyle = LEAD_COLOUR[g.kind]!;
+    ctx.globalAlpha = 0.45;
+    for (const m of g.members) {
+      if (!s.shapes[m] || away.has(m)) continue;
+      ctx.beginPath();
+      ctx.moveTo(from.x, y(from.y));
+      ctx.lineTo(at(m).x, y(at(m).y));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    label(ctx, LEAD_MARK[g.kind]!, from.x, y(from.y), LEAD_COLOUR[g.kind]!, "center", 11);
+  }
+  s.shapes.forEach((code, i) => {
+    if (!code) return;
+    const d = s.divers?.find((q) => q.cell === i);
+    const p = d ? wavDiverCentre(d) : at(i);
+    const top = y(p.y - 22),
+      h = y(p.y + 22) - top;
+    if (fleetGift(s, i) === LEAD_SHIELD) {
+      ctx.strokeStyle = LEAD_COLOUR[LEAD_SHIELD]!;
+      ctx.strokeRect(p.x - 21, top + 1, 42, h - 2);
+    }
+    if (f.plate[i]) px(ctx, p.x - 18, top + h - 6, 36, 5, LEAD_COLOUR[LEAD_ARMOUR]!);
+  });
+  const w = f.warn;
+  if (!w) return;
+  const lit = Math.trunc((s.tick - w.from) / 6) % 2 === 0;
+  const low = s.boss ? WAV_BOSS_Y + fleetBossH(f.stage) : Math.max(...w.cells.map((i) => at(i).y + 14), 0);
+  if (w.k === ATK_BARRICADE) {
+    const gap = f.lv.gapPx / 2;
+    ctx.fillStyle = lit ? "rgba(255,79,110,0.8)" : "rgba(255,79,110,0.4)";
+    ctx.fillRect(0, y(low) - 2, w.x - gap, 4);
+    ctx.fillRect(w.x + gap, y(low) - 2, 390 - w.x - gap, 4);
+  }
+  const marks = [...w.cells.filter((i) => s.shapes[i] && !away.has(i)).map((i) => ({ x: at(i).x, y: at(i).y + 14 })), ...(s.boss ? w.parts.map((i) => ({ x: s.boss!.x + f.parts[i]!.x, y: low })) : [])];
+  for (const m of marks) {
+    if (w.k === ATK_VOLLEY) {
+      ctx.strokeStyle = "rgba(255,79,110,0.5)";
+      for (const v of [-1, 0, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(m.x, y(m.y));
+        ctx.lineTo(m.x + (v * FLEET_TUNING.volleyFanFp * 90) / f.lv.boltFp, y(m.y + 90));
+        ctx.stroke();
+      }
+    }
+    if (w.k !== ATK_BARRICADE) label(ctx, "!", m.x, y(m.y) + 10, lit ? "#ffffff" : "#ff4f6e", "center", 14);
+  }
+}
+/** wavRev 19's boss parts, each at its own width: red to shoot, dim while closed, gone when shot off. */
+function drawParts(ctx: C, s: WavState, foot: number) {
+  const f = s.fleet!;
+  f.parts.forEach((p, i) => {
+    const x = s.boss!.x + p.x - p.w / 2;
+    px(ctx, x, foot - 22, p.w, 22, "#151830");
+    if (p.hp <= 0) return;
+    const open = fleetPartOpen(s, i);
+    const col = p.k === PART_CORE ? "#ffd45a" : p.k === PART_GENERATOR ? "#5cff7a" : "#ff4f6e";
+    ctx.globalAlpha = open ? 1 : 0.35;
+    px(ctx, x + 2, foot - 20, p.w - 4, 18, col);
+    ctx.globalAlpha = 1;
+    px(ctx, x + 4, foot - 8, ((p.w - 8) * p.hp) / p.max, 4, "#151830");
+  });
 }
 export function drawFleet(ctx: C, s: WavState, size: { width: number; height: number }) {
   ctx.save();
@@ -476,7 +569,11 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
     const carried = s.carry?.[i] ?? -1;
     if (carried >= 0) label(ctx, ["P", "S", "+"][carried] ?? "+", at.x, y(at.y), "#fff", "center");
   }
-  if (s.saucerDir) saucer(ctx, s.saucerX / 256, y(62), t);
+  if (s.fleet) drawOrders(ctx, s, y);
+  if (s.saucerDir) {
+    saucer(ctx, s.saucerX / 256, y(62), t);
+    if (s.fleet) label(ctx, ["P", "S", "+"][s.fleet.gift] ?? "+", s.saucerX / 256, y(62), "#ffffff", "center", 10);
+  }
   for (const p of s.pickups ?? []) {
     ctx.fillStyle = "#44d5ef";
     ctx.fillRect(p.x / 256 - 8, y(p.y / 256) - 8, 16, 16);
@@ -497,7 +594,8 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
   const bx = b ? b.x + wavBossW(b) / 2 : 195,
     by = y(WAV_BOSS_Y) + (b?.flagship ? 57 : 24);
   if (b && !win) {
-    boss(ctx, bx, by, wavBossW(b), t, b.hp / (b.maxHp ?? 36), wavCoreOpen(b, s.tick));
+    boss(ctx, bx, by, wavBossW(b), t, b.hp / (b.maxHp ?? 36), s.fleet ? fleetPartOpen(s, s.fleet.parts.length - 1) : wavCoreOpen(b, s.tick));
+    if (s.fleet) drawParts(ctx, s, by + (b.flagship ? 57 : 24));
     for (const [i, hp] of (b.guns ?? []).entries()) {
       const gx = b.x + wavCannonX(b, i);
       const gy = by + (b.flagship ? 18 : 8);
@@ -515,6 +613,15 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
     ctx.fillRect(s.shipX - 24, shipY + 34, 48, 4);
     ctx.fillStyle = fraction === 1 ? "#ffd45a" : "#36e2f5";
     ctx.fillRect(s.shipX - 24, shipY + 34, 48 * fraction, 4);
+  }
+  if (s.fleet && s.fleet.pulse > 0 && !ended) {
+    const n = FLEET_TUNING.deflectPx;
+    const top = y(FLEET_SHIP_Y - FLEET_SHIP_H / 2 - n);
+    ctx.strokeStyle = "#ffd45a";
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.4 + (0.6 * s.fleet.pulse) / FLEET_TUNING.deflectTicks;
+    ctx.strokeRect(s.shipX - FLEET_SHIP_W / 2 - n, top, FLEET_SHIP_W + 2 * n, Math.min(FLEET_SHIP_H + 2 * n, FLEET_WORLD_H - top));
+    ctx.globalAlpha = 1;
   }
   if (!ended || win) player(ctx, s.shipX, shipY + 5, 49, t, !!s.shield);
   ctx.restore();
@@ -536,7 +643,7 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
     win,
     [
       { label: "SHIPS", value: s.shapesDown },
-      { label: "SAUCERS", value: s.saucers },
+      s.fleet ? { label: "WAVES", value: s.wavesCleared } : { label: "SAUCERS", value: s.saucers },
     ],
     (k) => {
       ctx.save();

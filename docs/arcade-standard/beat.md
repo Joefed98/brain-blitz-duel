@@ -1,5 +1,52 @@
 # Tempo (`beat`) on the arcade scoring standard: beatRev 11
 
+## beatRev 16 (original tracks and choices, 22 Dec 2026)
+
+Every level deals **`beatRev 16`** (`BEAT_REV_SONG`, `src/lib/arcade/beatSong.ts`), built from `docs/gameplay/games/beat.md`:
+play a 75-second original track and choose how hard its next part is. Tapping, double taps, swipes, holds and their release,
+and the highway, are beatRev 15's; the chart, the choices and the scoring are its own (`beatPreSong` deals 15).
+
+- **The track.** Two for this stamp: Pixel Rush (129 BPM) and Neon Highway (112.5 BPM), each with an intro, verse,
+  build-up, chorus, instrumental and finale, and one chart a level. The seed names the track (`seed % 2`) and nothing else:
+  the same notes for everybody. Rooms, the Daily, challenges, tournaments and rated play share the day's track
+  (`songRotation`); Practice picks one or shuffles.
+- **The choice**, one in each of the five sections after the intro. The two parts show on cards, blue Standard on the left
+  and gold Advanced on the right, then for one quiet bar a tap on either half of the lanes takes that side (the middle lane
+  of an odd number is neither). The part starts a bar later and both last the same bars. Letting it go by plays Standard with
+  one missed note.
+- **Fever** starts by itself when the meter fills and lasts 8 seconds. It pays nothing.
+- **The music** plays from the sim's own clock in two layers, the band and the lead. The lead drops when a note is missed,
+  comes back with the next hits and lifts in Fever. Nothing in the sim reads it.
+
+| Part | Points |
+| --- | --- |
+| Shared notes (the core) | up to 150, by the timing of every note outside the choices |
+| Choices | five, each up to 6 on Standard or 10 on Advanced, by the timing of its own notes |
+
+A note is worth 100 % for a Perfect, 75 for a Good, 25 for an OK, nothing for a miss. The sum is kept exact and rounded down
+once, so 60 % on Advanced pays as a perfect Standard. All Standard is 180 at the most. No Overcharge, golden notes, streak
+or Fever points, and no lives.
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Lanes | 3 | 4, five from the Instrumental | 5 | 6 |
+| Windows (Perfect / Good / OK, ticks) | 5 / 10 / 16 | 4 / 8 / 13 | 3 / 6 / 11 | 3 / 6 / 11 |
+| Fall (ticks) | 110 | 90 | 75 | 60 |
+| Notes, all Advanced (Pixel Rush, Neon Highway) | 152, 117 | 231, 175 | 243, 185 | 280, 227 |
+
+**Trial numbers** are all in `src/lib/arcade/beatSongTuning.ts` (windows, fall, how long the cards show, Fever, the choice's
+miss, the days a track stays, the lead's levels). The notes themselves are in `scripts/tempo-tracks/tracks.ts`:
+`charts.ts` writes `beatSongs.data.ts` and `render.ts` the two audio files, from the same bars. Rounds dealt on beatRev 16
+need its charts for good, so a changed chart or another track is a new stamp.
+
+**The proof** (`beat16-check`). Every one of the 32 mixes of choices on both tracks at all four levels is playable by two
+thumbs with 14 ticks (0.23 s) to change lanes and at most two notes down, and scores its exact maximum: 200 with every
+choice Advanced, 180 with every choice Standard, through the server's replay with one input a tick, and with every hit
+early or late inside the Perfect window.
+
+**States** add `song` (track, level, choices, what each part has earned), folded into the checkpoint checksum last. A branch
+enters the chart when it is chosen. The intro demo needs a new recording.
+
 ## beatRev 15 (the Retro redesign, 18 Dec 2026; Joe's gallery #711, signed 14 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`beatRev 15`** (`BEAT_REV_STREAK25`), the change agreed on 13 Dec 2026:

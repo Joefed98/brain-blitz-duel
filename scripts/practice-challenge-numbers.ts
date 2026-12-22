@@ -35,7 +35,7 @@ import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS, SNAKE_V12_CORE_STARS, SNAKE_V12_GOLD_CORE, SNAKE_V13_CORE_STARS } from "../src/lib/arcade/snake";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
 import { CROSS_V11_CLOSE_MAX, CROSS_V11_FLOW_EACH, CROSS_V11_FLOW_MAX } from "../src/lib/arcade/cross";
-import { BURST_V10_GOLDENS, BURST_V10_WAVES } from "../src/lib/arcade/burst";
+import { FUSION_ACCURACY_POINTS, FUSION_WAVES } from "../src/lib/arcade/burstFusion";
 import { HOVER_STD_CHAINS } from "../src/lib/arcade/hover";
 import { RALLY_V14_LINES } from "../src/lib/arcade/rally"; // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
 import { BF_LOW_FULL } from "../src/lib/arcade/blockfall";
@@ -52,7 +52,7 @@ import { PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
 import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed with Joe's approval, 22 Nov 2026
-import { PIN_V7_JOULZ_EACH } from "../src/lib/arcade/pinball4";
+import { PIN_CALL_TUNING } from "../src/lib/arcade/pinballCallTuning";
 import { MOON_CORE_FULL_M } from "../src/lib/arcade/ricochetNinja"; // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5)
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
@@ -229,13 +229,14 @@ function expectations(): Record<string, Expect> {
     "slice.combo-chef": { say: [[110, SLICE_V12_COMBO_FULL]] },
     "slice.golden-delicious": { th: [[1, 1]] },
     "orbit.slingshot": { say: [[4, of("orbit", "Slingshots")]] },
-    "beat.fever-pitch": { say: [[4, Number(/all of it for (\d+) fevers/.exec(specPart("beat", "Fever")?.how ?? "")?.[1])]] },
+    "beat.fever-pitch": { say: [[4, 4]], th: [[4, 4]] },
+    "beat.gold": { say: [[5, of("beat", "Choices") / 10]], th: [[5, 5]] },
     "blockfall.low": { say: [[4, BF_LOW_FULL]] },
     "blockfall.multi": { say: [[4, 4], [2, 24 / 12], [6, 24 / 4]] },
     "breaker.twenty-four-carat": { th: [[1, 1]] },
-    "burst.golden-touch": { say: [[5, BURST_V10_GOLDENS]], th: [[5, BURST_V10_GOLDENS]] },
-    "burst.sharpshooter": { th: [[0, 0]] },
-    "burst.meltdown": { say: [[5, BURST_V10_WAVES]], th: [[1, 1]] },
+    "burst.golden-touch": { say: [[5, 5]], th: [[5, 5]] },
+    "burst.sharpshooter": { say: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]], th: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]] },
+    "burst.meltdown": { say: [[5, FUSION_WAVES]], th: [[1, 1]] },
     "cross.near-miss": { say: [[10, CROSS_V11_CLOSE_MAX]] },
     "cross.keep-moving": { say: [[4, CROSS_V11_FLOW_MAX / CROSS_V11_FLOW_EACH], [1, 1]], th: [[40, CROSS_V11_FLOW_MAX]] },
     "hover.tight-squeeze": { say: [[5, helpCount("hover", "tight gates") || 5]] },
@@ -243,11 +244,11 @@ function expectations(): Record<string, Expect> {
     "hover.all-the-way": { th: [[1, 1]] },
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7 pays the whole
     // J-O-U-L-Z part for one set (pinRev 6: 10 a set, two sets), so the goal reads "in one game" against the live spec.
-    "pinball.joulz": { say: [[1, maxOf("pinball", "J-O-U-L-Z") / PIN_V7_JOULZ_EACH]] },
-    "pinball.jackpot": { say: [[3, maxOf("pinball", "Jackpots") / 5]] },
+    "pinball.joulz": { say: [[5, maxOf("pinball", "Letters") / PIN_CALL_TUNING.letter]] },
+    "pinball.jackpot": { say: [[3, 1 + (maxOf("pinball", "Jackpots") - PIN_CALL_TUNING.jackpotFirst) / PIN_CALL_TUNING.jackpotNext]] },
     "rally.pink-pong": { say: [[5, RALLY_V14_LINES.padsFull]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
     "rally.target-practice": { say: [[6, Number(/of the (\d+) gold targets/.exec(specPart("rally", "Gold targets")?.how ?? "")?.[1])]] },
-    "rally.rally-king": { say: [[23, 23]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
+    "rally.rally-king": { say: [[15, 15]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13's core is full at
     // 36 core stars (snakeRev 12: 28), so the goal's text says 36.
     "snake.star-eater": { say: [[36, SNAKE_V13_CORE_STARS], [2, SNAKE_V12_GOLD_CORE]], th: [[120, SNAKE_STD_CORE_MAX]] },

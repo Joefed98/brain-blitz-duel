@@ -667,7 +667,8 @@ export const RALLY_FX: ArcadeFxSpec<RallyState> = {
       kind: "perfect",
       count: (s) => s.targetHits ?? 0,
       at: (s) => ({ x: (s.struckLeft ?? RALLY_WORLD_W / 2) + 22, y: 70 }),
-      label: () => "TARGET!",
+      // rallyRev 17's court says SETUP itself.
+      label: (s) => (s.atk ? null : "TARGET!"),
       textOnly: true,
       bulbs: { pattern: "flash", colours: RALLY_GOLD_BULBS, heat: rallyHeat, strong: true },
     },
@@ -808,7 +809,8 @@ export const BURST_FX: ArcadeFxSpec<BurstState> = {
     // Mirrors the sim's own top-up condition (burstScoreOf): finished, no life lost, 4+ waves.
     {
       kind: "final",
-      count: (s) => (s.ended === 1 && s.lives === burstLivesOf(s) && s.cleared >= 4 ? 1 : 0),
+      // burstRev 18: every wave cleared with every life left.
+      count: (s) => (s.ended === 1 && s.lives === burstLivesOf(s) && (s.fu ? s.done === 1 : s.cleared >= 4) ? 1 : 0),
       label: () => "FLAWLESS!",
     },
   ],
@@ -842,7 +844,7 @@ export const WAVEFRONT_FX: ArcadeFxSpec<WavState> = {
       count: (s) => s.wavesCleared,
       at: (s) => ({ x: s.shipX, y: wavShipY(s) - 30 }),
       // wavRev 10: the gunship after wave 3 counts as a wave; its banner names it, and the waves after it keep their own numbers.
-      label: (s, n) => (s.x10 && s.midKilled ? (n === 4 ? "GUNSHIP DOWN!" : `WAVE ${n - 1} CLEARED`) : `WAVE ${n} CLEARED`),
+      label: (s, n) => (s.x10 && s.midKilled && !s.fleet ? (n === 4 ? "GUNSHIP DOWN!" : `WAVE ${n - 1} CLEARED`) : `WAVE ${n} CLEARED`),
       sweep: true,
     },
     // wavRev 2: a diver shot down mid-dive, boss hits every 6, the boss destroyed (the final moment).
@@ -965,7 +967,7 @@ export const CROSS_FX: ArcadeFxSpec<CrossState> = {
       kind: "clear",
       count: (s) => s.crossings,
       at: () => ({ x: CROSS_WORLD_W / 2, y: CROSS_HUD_H + 30 }),
-      label: (s) => (s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
+      label: (s) => (s.cargo ? "DELIVERED!" : s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
     },
     // crossRev 2: past a cyclist lane or through the roadworks (original courses have neither).
     {
@@ -991,7 +993,7 @@ export const CROSS_FX: ArcadeFxSpec<CrossState> = {
       kind: "pop",
       count: (s) => (s.wide ? crossKindCrossed(s, CROSS_KIND_ISLAND) : 0),
       at: (s) => ({ x: px(crossColumnCentreFp(s.col)), y: crossLaneCentre(s.lane, crossGeomOf(s)) - 20 }),
-      label: () => "DOCKED!",
+      label: (s) => (s.cargo ? "SAFE DECK!" : "DOCKED!"),
     },
     {
       kind: "streak",
@@ -1777,6 +1779,8 @@ export const BURST_FX_CLEAN: ArcadeFxSpec<BurstState> = {
     ...BURST_FX_TALL.events,
     { kind: "perfect", count: (s) => burstGoldenCount(s), at: (s) => ({ x: s.popX / 256, y: s.popY / 256 }), label: () => null, textOnly: true, bulbs: { pattern: "flash", colours: COOL_LIGHTS } },
     { kind: "clear", count: (s) => (s.cleanWaves ?? 0) + (s.quickWaves ?? 0), at: (s) => ({ x: BURST_WORLD_W / 2, y: burstFloorY(s) / 2 }), label: () => null, textOnly: true, bulbs: { pattern: "flash", colours: COOL_LIGHTS, strong: true } },
+    // burstRev 18: two atoms fused.
+    { kind: "perfect", count: (s) => s.fu?.fusions ?? 0, at: (s) => ({ x: s.fu!.fuseX / 256, y: s.fu!.fuseY / 256 }), label: () => "FUSION!", textOnly: true },
   ],
 };
 /** Taller worlds batch 2 (Oct 2026): Tempo beatRev 6, Slice sliceRev 6, Coral Pop bubbleRev 5. */

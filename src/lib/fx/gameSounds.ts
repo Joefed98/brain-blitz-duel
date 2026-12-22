@@ -30,6 +30,7 @@ import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, BR
 import { RALLY_BUMPER2_FROM, RALLY_BUMPER_FROM, rallyPaddleW, rallyPaddleWOf, rallyTotalHits, RALLY_RUN_TICKS, type RallyState } from "@/lib/arcade/rally";
 import { PIN_BALLS, pinRunTicksOf, type PinState } from "@/lib/arcade/pinball";
 import type { Pin4State } from "@/lib/arcade/pinball4";
+import { fusionRadius } from "@/lib/arcade/burstFusion";
 import { burstRadius, burstCeiling, burstFloorY, burstLivesOf, type BurstState } from "@/lib/arcade/burst";
 import { BEAT_COMBO_TIERS, beatFallOf, BEAT_JUDGE_PENDING, BEAT_RUN_TICKS, BEAT_V9_RUN_TICKS, type BeatState } from "@/lib/arcade/beat";
 import { BINTOSS_AIM, BINTOSS_FLY, BINTOSS_NARROW_FROM, BINTOSS_THROWS, BINTOSS_WAIT, type BinTossState } from "@/lib/arcade/binToss";
@@ -833,7 +834,7 @@ const PIN_MULTIBALL_STAGGER_MS = 120;
 
 /** The pinball run is over (the time, or every ball drained). */
 function pinOver(state: PinState): boolean {
-  return state.tick >= pinRunTicksOf(state) || state.lost >= pinBallsOf(state as never);
+  return state.tick >= pinRunTicksOf(state) || state.lost >= pinBallsOf(state as never) || ((state as Partial<Pin4State>).call !== undefined && state.endedTick > 0);
 }
 
 export function pinballSounds(): GameSounds<PinState> {
@@ -920,7 +921,7 @@ export function rallySounds(): GameSounds<RallyState> {
     frame(state, running) {
       beginFrame("rally", state);
       start(running);
-      const rallyEnded = (r: RallyState) => r.dead || r.tick >= RALLY_RUN_TICKS;
+      const rallyEnded = (r: RallyState) => r.dead || r.tick >= RALLY_RUN_TICKS || Boolean(r.atk?.doneAt);
       if (prev && state.tick >= prev.tick) retroFinishSound("rally", rallyEnded(state), rallyEnded(prev), state.dead ? 200 : 0);
       if (prev && state.tick < prev.tick) rally = 0;
       if (prev && state.tick > prev.tick) {
@@ -931,7 +932,9 @@ export function rallySounds(): GameSounds<RallyState> {
         // rallyRev 13: a life lost (the run goes on), the serve after it and a spin shot.
         if (!state.dead && (state.lostAt ?? 0) > (prev.lostAt ?? 0)) { sfx("rally.lifeLost", "arc_retro_explode", 0.7); feel("impact"); }
         if ((prev.relaunch ?? 0) > 0 && (state.relaunch ?? 0) === 0 && !state.dead) effectCue("rally.serve");
-        if ((state.spinScores ?? 0) > (prev.spinScores ?? 0)) effectCue("rally.spinShot");
+        // rallyRev 17: a finish plays the spin shot's cue (its own sound is Codex's to choose).
+        const finishes = (r: RallyState) => (r.atk ? r.atk.standards + r.atk.difficults : 0);
+        if ((state.spinScores ?? 0) > (prev.spinScores ?? 0) || finishes(state) > finishes(prev)) effectCue("rally.spinShot");
         if (state.goldHits > prev.goldHits) sfx("rally.goldHit", "arc_retro_note");
         if (state.hits > prev.hits) {
           sfx("rally.hit", "arc_retro_blip", 1, Math.pow(2, Math.min(rally, 12) / 12), true, true);
@@ -963,7 +966,7 @@ export function rallySounds(): GameSounds<RallyState> {
 const BURST_BOUNCE_RATES = [0.7, 0.85, 1.05, 1.25];
 function burstTouching(s: BurstState): boolean {
   const ceil = burstCeiling(s.wave, burstFloorY(s));
-  return s.balls.some((b) => b.y / 256 - burstRadius(s, b.size) <= ceil + 2);
+  return s.balls.some((b) => b.y / 256 - (b.ring ? fusionRadius(s, b) : burstRadius(s, b.size)) <= ceil + 2);
 }
 
 /** A bonus or tally that follows a moment on the same frame sounds this long after it (later). */
@@ -980,7 +983,7 @@ export function burstSounds(): GameSounds<BurstState> {
     frame(state, running) {
       beginFrame("burst", state);
       start(running);
-      const burstBanked = (b: BurstState) => b.ended !== 0 && !b.done && !(b.ended === 1 && b.lives === burstLivesOf(b) && b.cleared >= 4);
+      const burstBanked = (b: BurstState) => b.ended !== 0 && !b.done && !(b.ended === 1 && !b.fu && b.lives === burstLivesOf(b) && b.cleared >= 4);
       if (prev && state.tick >= prev.tick) retroFinishSound("burst", burstBanked(state), burstBanked(prev), state.ended === 2 ? 200 : 0);
       if (prev && state.tick > prev.tick) {
         // Stage 12 F4: the last life lost sounds as a life lost; the RUN BANKED marquee's finish follows (no game-over sting).

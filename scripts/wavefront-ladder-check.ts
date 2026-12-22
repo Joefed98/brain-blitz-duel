@@ -33,6 +33,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { wavefrontGameFor, wavStdScore, wavWideLv, WAVEFRONT_STD_WIDE, WAV_REV_BIG, WAV_REV_WIDE, WAV_V16_SAUCERS_FULL, WAV_V16_WEAK_FULL, WAV_X_SAUCERS, type WavState } from "../src/lib/arcade/wavefront";
 import { WAVEFRONT_LEVELS, WAVEFRONT_LEVELS_WIDE } from "../src/lib/arcade/retroLevels";
+import { FLEET_LEVELS } from "../src/lib/arcade/wavefrontFleetTuning";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { pinWavPreWide } from "../src/lib/duel/arcade.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -134,7 +135,7 @@ const deal = (level: Level, seed: number) => withSeededRandom(seed, () => genera
 {
   for (const level of ["easy", "hard", "expert"] as const) {
     const lv = WAVEFRONT_LEVELS_WIDE[level];
-    ok(JSON.stringify(GAME_LEVELS.wavefront?.levels[level]?.settings) === JSON.stringify(lv), `${level}: the registry mirrors the sim's table`);
+    ok(JSON.stringify(GAME_LEVELS.wavefront?.levels[level]?.settings) === JSON.stringify(FLEET_LEVELS[level]), `${level}: the registry mirrors the dealt stamp's table (wavRev 19 since 22 Dec 2026)`);
     const s = wavefrontGameFor(WAV_REV_WIDE, level).init(11) as WavState;
     const n = wavefrontGameFor(WAV_REV_WIDE).init(11) as WavState;
     ok(s.lv === lv && s.lives === lv.lives && s.redSpeed === Math.trunc((n.redSpeed * lv.boltPct) / 100) && wavWideLv(s) === lv, `${level}: the run starts with the level's settings, ${lv.lives} lives and its bolts' speed`);
@@ -267,7 +268,7 @@ const deal = (level: Level, seed: number) => withSeededRandom(seed, () => genera
       const html = renderToStaticMarkup(createElement(WavefrontPicture, { level, size }));
       ok(html.includes(`data-wavefront-picture="${level}"`) && !/#[0-9a-fA-F]{3,6}\b/.test(html) && /var\(--jz-red\)/.test(html), `${level} ${size}: the picture draws, its colours tokens only`);
       const reds = (html.match(/var\(--jz-red\)/g) ?? []).length;
-      const want = level === "normal" ? 1 : WAVEFRONT_LEVELS_WIDE[level].volley;
+      const want = Math.trunc(240 / FLEET_LEVELS[level].shotEvery); // wavRev 19 (22 Dec 2026): the plain shots of four seconds
       ok(reds === want, `${level} ${size}: the picture's bolts are the level's volley (${reds}, ${want})`);
     }
     ok(wavefrontWords(level).length > 5 && wavefrontWords(level).length <= 40, `${level}: the words "${wavefrontWords(level)}"`);

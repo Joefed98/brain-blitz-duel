@@ -16,11 +16,14 @@ import { FLIP_REV_STRICT, FLIP_V13_BAND_CURVE } from "./flip";
 import { INK_REV_RIBBON, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
 import { MATCHUP_REV_OVERCHARGE, MATCHUP_REV_STRICT, MATCHUP_V14_BAND_CURVE } from "./matchup";
 import { BUB_REV_LAGOON, BUB_REV_STRICT, BUB_V12_BAND_CURVE, BUB_V15_STD_SPEC } from "./bubble";
-import { WAV_REV_STRICT, WAV_REV_RETRO, WAV_V18_BAND_CURVE } from "./wavefront";
-import { CROSS_REV_FAST, CROSS_REV_STRICT, CROSS_V16_BAND_CURVE } from "./cross";
+import { WAV_REV_STRICT } from "./wavefront";
+import { FLEET_STD, WAV_REV_FLEET, WAV_V19_BAND_CURVE } from "./wavefrontFleet";
+import { CROSS_REV_STRICT } from "./cross";
+import { CROSS_CARGO_STD, CROSS_REV_CARGO, CROSS_V18_BAND_CURVE } from "./crossCargo";
 import { MINES_REV_NORMAL, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
 import { MAHJONG_REV_TURTLE, MAHJONG_TURTLE_SPEC, MAHJONG_V1_BAND_CURVE } from "./mahjong";
-import { RALLY_REV_PLACE, RALLY_REV_STRICT, RALLY_STD_SPEC_V16, RALLY_V16_BAND_CURVE } from "./rally";
+import { RALLY_REV_STRICT } from "./rally";
+import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rallyAttack";
 import { SNAKE_REV_OVERCHARGE, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./snake";
 import { BINTOSS_REV_STRICT } from "./binToss";
 import { BINTOSS_REV_COMEBACK, SW_BAND_CURVE, SW_STD_SPEC } from "./swish10";
@@ -33,13 +36,15 @@ import { BRK_REV_SMOOTH, BRK_REV_STRICT, BRK_V13_BAND_CURVE } from "./breaker";
 import { TILT_REV_LEAN, TILT_REV_STRICT, TILT_V13_BAND_CURVE } from "./tilt";
 import { ORBIT_REV_STRICT, ORBIT_REV_CHASE } from "./orbit";
 import { ORBIT_V14_BAND_CURVE } from "./orbitRev3";
-import { BEAT_REV_STREAK25, BEAT_REV_STRICT, BEAT_STD_SPEC_V15, BEAT_V15_BAND_CURVE } from "./beat";
+import { BEAT_REV_STRICT } from "./beat";
+import { BEAT_REV_SONG, BEAT_SONG_STD, BEAT_V16_BAND_CURVE } from "./beatSong";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
 import { SWING_REV_STRICT, SWING_V17_BAND_CURVE } from "./swing";
-import { BURST_REV_DIRECTIONAL, BURST_REV_STRICT, BURST_V10_BAND_CURVE } from "./burst";
+import { BURST_REV_STRICT } from "./burst";
+import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_BAND_CURVE, FP_STD_SPEC } from "./flight10";
-import { PIN_REV_OVERCHARGE, PIN_STD_SPEC_V10, PIN_V9_BAND_CURVE } from "./pinball4";
+import { PIN_CALL_STD, PIN_REV_CALLS, PIN_V11_BAND_CURVE } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_7, HOMERUN_STD_SPEC_V7, HOMERUN_V7_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_8, FREEKICK_V8_BAND_CURVE, FREEKICK_V8_STD_SPEC } from "./freekickV8";
@@ -116,7 +121,8 @@ export const LIVE_BANDS = {
   // wavRev 14 (the Retro overhaul, 15 Nov 2026): wavRev 13 plus the charged shot; the same parts.
   // wavRev 15 (stage 3, 16 Nov 2026): larger hit cells. wavRev 16 (D5, 22 Nov 2026): the wider formation; the same parts.
   // wavRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): wavRev 16's play and lines, one seeded 8 s window of double core units.
-  wavefront: { field: "wavRev", rev: WAV_REV_RETRO, curve: WAV_V18_BAND_CURVE, strictRev: WAV_REV_STRICT },
+  // wavRev 19 (the gameplay build, 22 Dec 2026): the five waves 20/25/30/35/40; the bosses and speed add up to 50 more.
+  wavefront: { field: "wavRev", rev: WAV_REV_FLEET, curve: WAV_V19_BAND_CURVE, strictRev: WAV_REV_STRICT, std: FLEET_STD },
   // flipRev 11 (3 Nov 2026): the core's straight line (clean half seconds → 100; a saved crash costs 20 s); perfect landings,
   // double flips and the flow streak up to 100 more. flipRev 10: half seconds survived → 150 (FLIP_V10_BAND_CURVE).
   // flipRev 12 (3 Nov 2026): flipRev 11's game and core line, dealt from the proved courses.
@@ -138,13 +144,15 @@ export const LIVE_BANDS = {
   // crossRev 11 (3 Nov 2026): no coins; the core 150 on a straight line, full at 76 units; the no-stop streak 40 and close
   // calls 10 (the help says so); a hit costs 15. crossRev 10: 150 at 92 units (CROSS_V10_BAND_CURVE), coins and a clean streak.
   // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and 14's levels, one seeded 8 s window of double rows.
-  cross: { field: "crossRev", rev: CROSS_REV_FAST, curve: CROSS_V16_BAND_CURVE, strictRev: CROSS_REV_STRICT },
+  // crossRev 18 (the cargo run, 22 Dec 2026): 20 a delivery; decks, damage-free deliveries and speed add up to 100 more.
+  cross: { field: "crossRev", rev: CROSS_REV_CARGO, curve: CROSS_V18_BAND_CURVE, strictRev: CROSS_REV_STRICT, std: CROSS_CARGO_STD },
   // rallyRev 12 (the arcade scoring standard): gold-ball hits on a straight line, pads and gold targets fixed.
   // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives; gold hits 130 + pads 30 + targets 30 + spin shots 10.
   // rallyRev 14 (D5's ladder, 23 Nov 2026): rallyRev 13's play; the lines lowered to the realistic elite's (rally.ts RALLY_V14_LINES).
   // rallyRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): rallyRev 14's play and lines, one seeded 8 s window of double gold-ball hits.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026): every return placed (corner 3, pad 2, elsewhere 1, gold target 5 more) to 150, best streak 50.
-  rally: { field: "rallyRev", rev: RALLY_REV_PLACE, curve: RALLY_V16_BAND_CURVE, strictRev: RALLY_REV_STRICT, std: RALLY_STD_SPEC_V16 },
+  // rallyRev 17 (the gameplay build, 22 Dec 2026): finishes 80, gold returns 50, setups 40, blue returns 30.
+  rally: { field: "rallyRev", rev: RALLY_REV_ATTACK, curve: RALLY_V17_BAND_CURVE, strictRev: RALLY_REV_STRICT, std: RALLY_ATTACK_STD },
   // snakeRev 12 (1 Nov 2026): the core's straight line to 120 at 20 core stars (a gold star counts 2); gold stars, combos, lane rides
   // and warp stars pay up to 80 more (the help says so). snakeRev 11: 120 at 27 stars (SNAKE_V11_BAND_CURVE).
   // snakeRev 13 (the Retro overhaul, 15 Nov 2026): wrap-around edges; the core full at 36 core stars.
@@ -187,7 +195,8 @@ export const LIVE_BANDS = {
   // beatRev 13 (D5's ladder, 23 Nov 2026): beatRev 12's play at Normal; golden notes full at 5 in 9, the streak at 70 % of the notes.
   // beatRev 14 (Overcharge, stage 12 O2, 4 Dec 2026): beatRev 13's play and lines, one seeded 8 s window of double judged notes.
   // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14's play and lines; the Perfect streak worth 25, accuracy 120.
-  beat: { field: "beatRev", rev: BEAT_REV_STREAK25, curve: BEAT_V15_BAND_CURVE, strictRev: BEAT_REV_STRICT, std: BEAT_STD_SPEC_V15 },
+  // beatRev 16 (the gameplay build, 22 Dec 2026): the shared notes on a straight line to 150, five choices up to 50 more.
+  beat: { field: "beatRev", rev: BEAT_REV_SONG, curve: BEAT_V16_BAND_CURVE, strictRev: BEAT_REV_STRICT, std: BEAT_SONG_STD },
   // sliceRev 11 (the arcade scoring standard): the core's straight line to 120; combo, golden fruit, tickets and dodges pay up to 80 more.
   // sliceRev 12 (3 Nov 2026): bigger food; the core's straight line from half the food thrown to 120.
   slice: { field: "sliceRev", rev: SLICE_REV_LINE, curve: SLICE_V13_BAND_CURVE, strictRev: SLICE_REV_STRICT },
@@ -195,7 +204,8 @@ export const LIVE_BANDS = {
   // burstRev 12 (the Retro overhaul, 15 Nov 2026): burstRev 11 with the wave-clear bonus running out at 3× the quick time.
   // burstRev 13 (15 Nov 2026): bigger atoms; burstRev 14 (D5, 22 Nov 2026): the middle atoms, the same parts.
   // burstRev 15 (Overcharge, stage 12 O1, 3 Dec 2026): burstRev 14's play and lines, one seeded 8 s window of double atoms.
-  burst: { field: "burstRev", rev: BURST_REV_DIRECTIONAL, curve: BURST_V10_BAND_CURVE, strictRev: BURST_REV_STRICT },
+  // burstRev 18 (the gameplay build, 22 Dec 2026): the five waves 20/25/30/35/40; clear speed and accuracy add up to 50 more.
+  burst: { field: "burstRev", rev: BURST_REV_FUSION, curve: BURST_V18_BAND_CURVE, strictRev: BURST_REV_STRICT, std: BURST_FUSION_STD },
   // swingRev 17 (the sliding hooks and the clean-swing streak, 90 s): the course's straight line to 140, full at SWING_V17_FULL
   // per mille; pars, gates and the streak pay up to 60 more (the help says so).
   // swingRev 19 (D5, 23 Nov 2026, the ladder): swingRev 18 at every level with the pterodactyl's chase as the levels'
@@ -209,7 +219,8 @@ export const LIVE_BANDS = {
   // pinRev 7 (the Retro overhaul, 15 Nov 2026): pinRev 6 with one J-O-U-L-Z set filling its part.
   // pinRev 9 (D5's ladder, 23 Nov 2026): pinRev 8's play, table points full at 56,000, jackpots 8 each, ramp combos 8 each.
   // pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026): pinRev 9's play and lines, one seeded 8 s window of double table points.
-  pinball: { field: "pinRev", rev: PIN_REV_OVERCHARGE, curve: PIN_V9_BAND_CURVE, strictRev: PIN_REV_STRICT, std: PIN_STD_SPEC_V10 },
+  // pinRev 11 (the gameplay build, 22 Dec 2026): the general table 40; the other seven objectives add up to 160 more.
+  pinball: { field: "pinRev", rev: PIN_REV_CALLS, curve: PIN_V11_BAND_CURVE, strictRev: PIN_REV_STRICT, std: PIN_CALL_STD },
   // Cards & Board (30 Oct 2026), on the arcade scoring standard from their first revision: the core's straight line
   // (Minesweeper in per mille of the safe squares beyond the opening, Mahjong in pairs) and fixed features to 200.
   // minesRev 2 (13 Nov 2026): 20 mines, the same straight core line.

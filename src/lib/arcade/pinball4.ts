@@ -36,6 +36,7 @@ import type { Level } from "@/lib/levels/levels";
 import { clampInt, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { bandCurve, bandInit, bandPoints, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
+import { pinCallBandParts, pinCallDone, pinCallDrain, pinCallFold, pinCallInit, pinCallLaunch, pinCallLv, pinCallParts, pinCallPress, pinCallRamp, pinCallScore, pinCallTick, type PinCall } from "./pinballCalls";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { icos, isin, isqrt, TRIG_ONE } from "./trig";
 import {
@@ -75,6 +76,7 @@ import {
   PIN_REV_SAVE,
   PIN_REV_LADDER,
   PIN_REV_OVERCHARGE,
+  PIN_REV_CALLS,
   PIN_RIGHT,
   PIN_RUN_TICKS,
   PIN_V5_RUN_TICKS,
@@ -98,7 +100,7 @@ import {
   type Seg,
 } from "./pinball";
 
-export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE };
+export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_CALLS };
 
 /* ============================== Constants ============================== */
 
@@ -378,6 +380,9 @@ export interface Pin4State extends PinState, BandFields {
   /** pinRev 10 (Overcharge, stage 12 O2): the run's seeded window and the table points it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
+  /** pinRev 11 (22 Dec 2026): the calls, the combinations and the objectives made (pinballCalls.ts), and the ticks a combination waits. */
+  call?: PinCall;
+  comboTicks?: number;
   rev4: number;
   /** pinRev 5 (1): the 90-second run (absent on pinRev 4; pinRev 6 carries it too). */
   rev5?: number;
@@ -795,6 +800,7 @@ function score(s: Pin4State, hits: Hits): void {
   }
   if (hits.target >= 0 && ((s.targets >> hits.target) & 1) === 0) {
     s.targets |= 1 << hits.target;
+    if (s.call) s.call.drops |= 1 << hits.target;
     s.drops += 1;
     addPoints(s, PIN_PTS_TARGET);
     if (s.targets === 15) {
@@ -831,8 +837,9 @@ function endRide(s: Pin4State, b: P4Ball): void {
 
 /** A clean ramp shot: points, the next multiplier and the combo; the ball starts its ride. */
 function startRide(s: Pin4State, b: P4Ball, side: number): void {
-  const back = s.tick - s.rampExitAt <= P4_COMBO_TICKS;
-  s.combo = back ? s.combo + 1 : 1;
+  // pinRev 11: a combination is the lit ramp in its time, and none in multiball (pinballCalls.ts).
+  const back = s.call ? !p4Multiball(s) && pinCallRamp(s, side, s.comboTicks!) : s.tick - s.rampExitAt <= P4_COMBO_TICKS;
+  s.combo = s.call ? (back ? 2 : 1) : back ? s.combo + 1 : 1;
   s.bestCombo = Math.max(s.bestCombo, s.combo);
   s.ramps += 1;
   s.rampAt = s.tick;
@@ -908,6 +915,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
     slingAt: state.slingAt.slice(),
     extras: state.extras.map((b) => ({ ...b })),
     releases: state.releases.slice(),
+    ...(state.call ? { call: { ...state.call } } : {}),
   };
   let held = state.held;
   if (input && input.k === PIN_INPUT_FLIPPERS) held = clampInt(input.a, 0, 3);
@@ -920,6 +928,10 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
   if (pressed & PIN_LEFT) next.joulz = ((next.joulz >> 1) | ((next.joulz & 1) << top)) & all;
   if (pressed & PIN_RIGHT) next.joulz = ((next.joulz << 1) | (next.joulz >> top)) & all;
   next.lanes = next.joulz;
+  if (next.call) {
+    pinCallPress(next, pressed, held);
+    pinCallTick(next, p4Multiball(next));
+  }
 
   if (next.bankUp > 0 && tick >= next.bankUp) {
     next.targets = 0;
@@ -967,6 +979,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
         next.charge = -1;
         next.launchTick = tick;
         next.skillOpen = 1;
+        if (next.call) pinCallLaunch(next, held);
       }
     }
   } else {
@@ -1038,6 +1051,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       next.spinLit = 0;
       next.combo = 0;
       next.mbUntil = Math.min(next.mbUntil, tick);
+      if (next.call) pinCallDrain(next);
       if (next.lost >= pinBallsOf(next)) next.endedTick = tick;
     }
   }
@@ -1056,6 +1070,7 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       }
     }
   } else if (next.rev8 && next.outIn) next.outIn = 0;
+  if (next.call && next.endedTick === 0 && pinCallDone(next)) next.endedTick = tick;
   if (tick >= p4RunTicks(next) && next.endedTick === 0) next.endedTick = tick;
   return next;
 }
@@ -1209,6 +1224,8 @@ export function pin4Checkpoint(state: Pin4State) {
     ...(state.lad ? [state.lad, state.lv?.flipLen ?? 0] : []),
     // pinRev 10 (Overcharge, stage 12 O2) folds its window and extra in last, so pinRev 9's checksum is unchanged.
     ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : []),
+    // pinRev 11 (the calls) folds its fields in last.
+    ...(state.call ? pinCallFold(state.call) : []),
   ];
   for (const value of values) {
     checksum ^= value | 0;
@@ -1326,6 +1343,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** pinRev 6's parts (null on any earlier revision). */
 export function pinballStdParts(state: Pin4State): StdPart[] | null {
   if (!state || !state.rev6) return null;
+  if (state.call) return pinCallParts(state);
   const points = Math.max(0, state.points);
   const combos = state.combos ?? 0;
   const spec = state.oc ? PIN_STD_SPEC_V10 : state.lad ? PIN_STD_SPEC_V9 : state.rev8 ? PIN_STD_SPEC_V8 : state.rev7 ? PIN_STD_SPEC_V7 : PIN_STD_SPEC;
@@ -1346,6 +1364,7 @@ export function pinballStdParts(state: Pin4State): StdPart[] | null {
 
 /** pinRev 6 for the skill-band tool: units the table points, points the core, bonus the features. */
 export function pinball6BandParts(state: Pin4State): BandParts {
+  if (state.call) return pinCallBandParts(state);
   const parts = pinballStdParts(state) ?? [];
   const core = parts[0]?.points ?? 0;
   const units = Math.max(0, state.points);
@@ -1501,6 +1520,25 @@ export function pinball10For(level?: Level | null): ArcadeGame<Pin4State, Arcade
   return game;
 }
 
+/* ============ The calls (pinRev 11, 22 Dec 2026) ============ */
+
+const pinball11ByLevel = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
+/** pinRev 11 at a level (Normal when none): pinRev 8's table and play with the calls and eight objectives (pinballCalls.ts). */
+export function pinball11For(level?: Level | null): ArcadeGame<Pin4State, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = pinball11ByLevel.get(key);
+  if (!game) {
+    const { comboS, ...lv } = pinCallLv(level);
+    game = {
+      ...pinball8Game,
+      init: (seed) => ({ ...pinball8Game.init(seed), lad: 1, lv: { ...lv, fullAt: 0 }, call: pinCallInit(), comboTicks: comboS * TICKS_PER_SECOND }),
+      score: pinCallScore,
+    };
+    pinball11ByLevel.set(key, game);
+  }
+  return game;
+}
+
 /** A state's flipper length in whole px (the art reads it; Normal and every earlier revision PIN_FLIP_LEN). */
 export function pinFlipLenOf(state: { lv?: PinballLv }): number {
   return state.lv?.flipLen ?? PIN_FLIP_LEN;
@@ -1513,6 +1551,7 @@ export const P4_MAX_SPEED = PIN_MAX_SPEED;
 
 /** The game for any stored pinRev: pinRev 6 the standard, pinRev 5 the 90-second table, pinRev 4 this table, anything else pinball.ts's (pinballGameFor). */
 export function pinballGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  if (rev === PIN_REV_CALLS) return pinball11For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_OVERCHARGE) return pinball10For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_LADDER) return pinball9For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_SAVE) return pinball8For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;

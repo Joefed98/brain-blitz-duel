@@ -86,6 +86,7 @@ import { decodeSliceRun, replaySliceRun } from "./slice";
 import { decodeBubbleRun, replayBubbleRun } from "./bubble";
 import { decodeBeatRun, replayBeatRun } from "./beat";
 import { beatAccuracy, beatFeatureCounts } from "@/lib/arcade/beat";
+import { SONG_GOLD, SONG_LET_GO, beatSongPoints } from "@/lib/arcade/beatSong";
 import { decodeWhackRun, replayWhackRun, whackDepthDetail } from "./whack";
 import { decodeTenDropRun, replayTenDropRun } from "./tenDrop";
 import { decodeWordfallRun, replayWordfallRun } from "./wordfall";
@@ -121,6 +122,7 @@ import { decodeOutpostRun, replayOutpostRun } from "./outpost";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
+import { burstFusionParts } from "@/lib/arcade/burstFusion";
 import { burstCarryBonus, burstCleanBonus, burstGoldenCount, burstStdParts, BURST_V10_GOLDENS } from "@/lib/arcade/burst";
 import { decodeOrbitRun, replayOrbitRun } from "./orbit";
 import { decodeSwingRun, replaySwingRun } from "./swing";
@@ -149,6 +151,7 @@ import { gradeNumlineItems, numlineAccuracy, numlineFullError, scoreNumline } fr
 import { digCleanCollected, digDecode, digReplay, scoreDig } from "./dig";
 import { scoreWordSearch, wsDecode, wsGrade, wsRowsOf, wsSplitBonus } from "./wordSearch";
 import { LW_FREE_MISSES, lwDecode, lwDecodeLog, lwFreeMissesOf, lwGrade, lwTallyLog, lwUsesLog, scoreLetterWheel, scoreLetterWheelLog } from "./letterWheel";
+import { cargoScore } from "@/lib/arcade/crossCargo";
 import { decodeCrossRun, replayCrossRun } from "./cross";
 import { decodeDualRun, replayDualRun } from "./dual";
 import { decodeMoonRun, decodeNinjaRun, decodeRicoRun, isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } from "./ricochet";
@@ -1468,7 +1471,8 @@ function gradeUnderRev(
         claimedScore: decodeCrossRun(answer).claimedScore,
         // crossRev 9 (x200): coins and streak points (older rounds keep exactly their old fields).
         // crossRev 11: no coins; the no-stop streak's points (noStop: the streak's no-stop crossings in a row at the end).
-        ...(run.state.retro ? { noStop: run.state.streak ?? 0, streakPts: Math.min(30,run.state.streakPts ?? 0), fast: run.state.fast ?? 0 } : run.state.flow ? { noStop: run.state.streak ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : run.state.wide ? { coins: run.state.coinTotal ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : {}),
+        // crossRev 18: the cargo run's parts (order: each delivered bay + 1, base 6).
+        ...(run.state.cargo ? { firstDecks: run.state.cargo.first, cargoDecks: run.state.cargo.second, order: run.state.cargo.order, speed: cargoScore(run.state).features["speed"] ?? 0 } : run.state.retro ? { noStop: run.state.streak ?? 0, streakPts: Math.min(30,run.state.streakPts ?? 0), fast: run.state.fast ?? 0 } : run.state.flow ? { noStop: run.state.streak ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : run.state.wide ? { coins: run.state.coinTotal ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -1767,7 +1771,7 @@ function gradeUnderRev(
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
         console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
-      isCorrect = run.ballsLeft > 0;
+      isCorrect = run.calls ? run.calls.done : run.ballsLeft > 0;
       correctCount = run.bumps + run.drops;
       score = run.score;
       extraDetail = {
@@ -1783,6 +1787,8 @@ function gradeUnderRev(
         ...(pinIsExpanded(puzzle.pinRev) ? { ramps: run.ramps, bestCombo: run.bestCombo, multiballs: run.multiballs, jackpots: run.jackpots, skills: run.skills } : {}),
         // pinRev 6 (the arcade scoring standard): back-to-back ramp shots, one of its features.
         ...(puzzle.pinRev === PIN_REV_STD || puzzle.pinRev === PIN_REV_JOULZ || puzzle.pinRev === PIN_REV_SAVE || puzzle.pinRev === PIN_REV_LADDER || puzzle.pinRev === PIN_REV_OVERCHARGE ? { combos: run.combos } : {}),
+        // pinRev 11 (the calls): called ramps, combinations and the objectives made.
+        ...(run.calls ? { calledRamps: run.calls.called, combinations: run.calls.combinations, letters: run.calls.letters, dropTargets: run.calls.dropTargets, tableLit: run.calls.done ? 1 : 0 } : {}),
         lost: run.lost,
         ballsLeft: run.ballsLeft,
         endedSeconds: run.endedSeconds,
@@ -2562,9 +2568,11 @@ function gradeUnderRev(
         // rallyRev 10 (expansion E9): the gold bonus targets struck, for the reveal.
         // rallyRev 12 (the arcade scoring standard): 5 a target (6 before).
         // rallyRev 14 (D5's ladder): the targets part's own points (rallyBonusPartPoints; per target as before on every older stamp).
-        ...(run.state.exp ? { bonusHits: rallyBonusCount(run.state), bonusPts: rallyBonusPartPoints(run.state) } : {}),
+        ...(run.state.exp && !run.state.atk ? { bonusHits: rallyBonusCount(run.state), bonusPts: rallyBonusPartPoints(run.state) } : {}),
         // rallyRev 16 (the Retro redesign's placement scoring): the placements, their points and the best streak.
-        ...(run.state.place ? { corners: run.state.corners ?? 0, placePts: run.state.placePts ?? 0, bestStreak: run.state.bestStreak ?? 0 } : {}),
+        ...(run.state.place && !run.state.atk ? { corners: run.state.corners ?? 0, placePts: run.state.placePts ?? 0, bestStreak: run.state.bestStreak ?? 0 } : {}),
+        // rallyRev 17 (setups and finishes): the attack's counts and the blue balls left.
+        ...(run.state.atk ? { setups: run.state.atk.setups, standards: run.state.atk.standards, difficults: run.state.atk.difficults, missedFinishes: run.state.atk.missed, lives: run.state.lives ?? 0 } : {}),
         paddleWidth: run.paddleWidth,
         survived: run.survived,
         endedSeconds: run.endedSeconds,
@@ -2701,7 +2709,9 @@ function gradeUnderRev(
         clientTick: run.clientTick,
         desyncTick: run.desyncTick,
         // beatRev 11 (the arcade scoring standard): the core measure and each feature against the song's own count.
-        ...(run.state.std ? { beatRev: puzzle.beatRev, accuracy: beatAccuracy(run.state), fevers: run.state.fevers ?? 0, goldsHit: run.state.goldsHit ?? 0, golds: beatFeatureCounts(run.state).golds, doublesDone: run.state.doublesDone ?? 0, doubles: beatFeatureCounts(run.state).doubles, maxStreak: run.state.maxStreak ?? 0 } : {}),
+        // beatRev 16: the track and each choice (1 Standard, 2 Advanced, 3 let go by), and the notes of the taken branches hit Perfect.
+        ...(run.state.song ? { beatRev: puzzle.beatRev, track: run.state.song.track, advanced: run.state.song.picks.filter((p) => p === SONG_GOLD).length, choicesMissed: run.state.song.picks.filter((p) => p === SONG_LET_GO).length, choicePoints: beatSongPoints(run.state).choices, fevers: run.state.fevers ?? 0, maxStreak: run.state.maxStreak ?? 0 } : {}),
+        ...(run.state.std && !run.state.song ? { beatRev: puzzle.beatRev, accuracy: beatAccuracy(run.state), fevers: run.state.fevers ?? 0, goldsHit: run.state.goldsHit ?? 0, golds: beatFeatureCounts(run.state).golds, doublesDone: run.state.doublesDone ?? 0, doubles: beatFeatureCounts(run.state).doubles, maxStreak: run.state.maxStreak ?? 0 } : {}),
         inputs: decodeBeatRun(answer).events.length,
         claimedScore: decodeBeatRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
@@ -2906,6 +2916,8 @@ function gradeUnderRev(
         armourHits: run.armourHits,
         wavesCleared: run.wavesCleared,
         ...(puzzle.wavRev ? { wavRev: puzzle.wavRev, bossHits: run.bossHits, bossKilled: run.bossKilled, rammed: run.rammed } : {}),
+        // wavRev 19: each boss's hits dealt, and how the run ended.
+        ...(run.state.fleet ? { gunship: run.state.fleet.dmg[3], gunshipOf: run.state.fleet.tot[3], mothership: run.state.fleet.dmg[6], mothershipOf: run.state.fleet.tot[6], breached: run.state.fleet.breached, turned: run.state.fleet.turned } : {}),
         lives: run.lives,
         survived: run.survived,
         endedSeconds: run.endedSeconds,
@@ -3114,7 +3126,9 @@ function gradeUnderRev(
         // burstRev 8 (expansion E9): clean waves, golden atoms and the features' points, for the reveal.
         // burstRev 9 (phone-test notes): waves cleared with a time bonus, golden atoms and the features' points.
         // burstRev 10 (the arcade scoring standard): each part's points, golden atoms of the five dealt, and whether all five waves were cleared.
-        ...(run.state.std ? (() => { const p = burstStdParts(run.state); return { quickWaves: run.state.quickWaves ?? 0, goldens: burstGoldenCount(run.state), goldensDealt: BURST_V10_GOLDENS, atoms: p.atoms, core: p.core, clearPts: p.clear, goldPts: p.gold, lifeCost: p.lives, ...(run.state.aim ? { missCost: p.misses, wastedBeams: run.state.whiffs ?? 0 } : {}), done: run.state.done ?? 0, skill: p.clear + p.gold }; })() : run.state.carry ? { quickWaves: run.state.quickWaves ?? 0, goldens: burstGoldenCount(run.state), skill: burstCarryBonus(run.state).total } : run.state.exp ? { cleanWaves: run.state.cleanWaves ?? 0, goldens: burstGoldenCount(run.state), skill: burstCleanBonus(run.state).total } : {}),
+        // burstRev 18 (splits and fusions): each part's points, the fusions and shields, and the beams.
+        ...(run.state.fu ? (() => { const fu = run.state.fu, [core, speed, accuracy] = burstFusionParts(run.state)!; const sum = (list: number[]) => list.reduce((a, b) => a + b, 0); return { core: core!.points, speedPts: speed!.points, accuracyPts: accuracy!.points, fusions: fu.fusions, shields: fu.shields, beamsHit: sum(fu.landed), beamsMissed: sum(fu.missed), done: run.state.done ?? 0 }; })() :
+        run.state.std ? (() => { const p = burstStdParts(run.state); return { quickWaves: run.state.quickWaves ?? 0, goldens: burstGoldenCount(run.state), goldensDealt: BURST_V10_GOLDENS, atoms: p.atoms, core: p.core, clearPts: p.clear, goldPts: p.gold, lifeCost: p.lives, ...(run.state.aim ? { missCost: p.misses, wastedBeams: run.state.whiffs ?? 0 } : {}), done: run.state.done ?? 0, skill: p.clear + p.gold }; })() : run.state.carry ? { quickWaves: run.state.quickWaves ?? 0, goldens: burstGoldenCount(run.state), skill: burstCarryBonus(run.state).total } : run.state.exp ? { cleanWaves: run.state.cleanWaves ?? 0, goldens: burstGoldenCount(run.state), skill: burstCleanBonus(run.state).total } : {}),
         survived: run.survived,
         survivedSeconds: run.survivedSeconds,
         endedSeconds: run.endedSeconds,

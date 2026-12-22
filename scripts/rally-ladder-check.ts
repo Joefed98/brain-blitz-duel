@@ -40,6 +40,7 @@ import {
   rallyV14Parts,
   type RallyState,
 } from "../src/lib/arcade/rally";
+import { RALLY_ATTACK_LEVELS } from "../src/lib/arcade/rallyAttackTuning";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { RallyPicture, rallyWords } from "../src/lib/levels/pictures/retro-action/rally";
 import { Human } from "./arcade-skill-bands/human";
@@ -59,8 +60,8 @@ const started = performance.now();
 legacySection(RALLY_LADDER_LEGACY);
 await legacyBotSection(RALLY_LADDER_LEGACY);
 stampSection("rally", "rallyRev", RALLY_REV_LADDER, RALLY_REV_LIVES, "rallyPreLadder");
-ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 2, `LIVE_BANDS lists rallyRev ${RALLY_REV_LADDER + 2}, the redesign one above rallyRev ${RALLY_REV_LADDER + 1}, rallyRev ${RALLY_REV_LADDER}'s play with Overcharge (${LIVE_BANDS.rally.rev})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
-registrySection("rally", RALLY_LEVELS_V14);
+ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 3, `LIVE_BANDS lists rallyRev ${RALLY_REV_LADDER + 3}, setups and finishes, two above rallyRev ${RALLY_REV_LADDER + 1}, rallyRev ${RALLY_REV_LADDER}'s play with Overcharge (${LIVE_BANDS.rally.rev})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+registrySection("rally", RALLY_ATTACK_LEVELS); // rallyRev 17 since 22 Dec 2026 (was RALLY_LEVELS_V14)
 dealSection(RALLY_DEAL_PLAN);
 await ladderSection("rally");
 

@@ -13,7 +13,9 @@
  */
 import { BT_REV_STD, BT_STD } from "@/lib/arcade/ballTrack";
 import { BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
+import { BURST_FUSION_STD, BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { BURST_REV_STD, BURST_V10_PARTS } from "@/lib/arcade/burst";
+import { CROSS_CARGO_STD, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { CROSS_RETRO_STD, CROSS_FAST_STD, CROSS_REV_FAST, CROSS_REV_RETRO, CROSS_FLOW_STD, CROSS_KEEP_STD, CROSS_REV_FLOW, CROSS_REV_KEEP, CROSS_REV_STD, CROSS_STD } from "@/lib/arcade/cross";
 import { FLIP_REV_FLOW, FLIP_REV_GRACE, FLIP_REV_STD, FLIP_STD, FLIP_V11, FLIP_V13 } from "@/lib/arcade/flip";
 import { HOVER_REV_STANDARD, HOVER_STD_CENTRE, HOVER_STD_CHAINS, HOVER_STD_CORE, HOVER_STD_GOLD, HOVER_STD_TIGHT } from "@/lib/arcade/hover";
@@ -32,6 +34,7 @@ import { SLICE_REV_STANDARD, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V11_DODG
 import { SNAKE_REV_STD, SNAKE_STD_CAPS, SNAKE_STD_CORE_MAX } from "@/lib/arcade/snake";
 import { SWING_REV_SLIDE, SWING_V17_CORE, SWING_V17_GATE_POINTS, SWING_V17_GATES, SWING_V17_PAR_POINTS, SWING_V17_STREAK_MAX } from "@/lib/arcade/swing";
 import { TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_REV_PAR } from "@/lib/arcade/tilt";
+import { FLEET_STD, WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { WAV_REV_RETRO, WAV_RETRO_STD, WAV_REV_STD, WAVEFRONT_STD } from "@/lib/arcade/wavefront";
 import type { StdSpec } from "@/lib/arcade/arcadeStandard";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
@@ -88,7 +91,9 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   cross: {
     field: "crossRev",
     parts: (rev) =>
-      rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST
+      rev === CROSS_REV_CARGO
+        ? fromSpec(CROSS_CARGO_STD)
+        : rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST
         ? withFinds(fromSpec(rev === CROSS_REV_FAST ? CROSS_FAST_STD : CROSS_RETRO_STD), { "No-stop streak": /no-stop streak/i, "Fast docks": /fast docks/i })
         : rev >= CROSS_REV_FLOW
         ? withFinds(fromSpec(rev >= CROSS_REV_KEEP ? CROSS_KEEP_STD : CROSS_FLOW_STD), { "No-stop streak": /no-stop streak/i, "Close calls": /close calls?/i })
@@ -96,14 +101,14 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
           ? withFinds(fromSpec(CROSS_STD), { Coins: /coins?\b/i, Streak: /^streak\b/i, "Close calls": /close calls?/i })
           : null,
   },
-  wavefront: { field: "wavRev", parts: (rev) => rev === WAV_REV_RETRO ? fromSpec(WAV_RETRO_STD) : at(WAV_REV_STD, fromSpec(WAVEFRONT_STD))(rev) },
+  wavefront: { field: "wavRev", parts: (rev) => rev === WAV_REV_FLEET ? fromSpec(FLEET_STD) : rev === WAV_REV_RETRO ? fromSpec(WAV_RETRO_STD) : at(WAV_REV_STD, fromSpec(WAVEFRONT_STD))(rev) },
   burst: {
     field: "burstRev",
-    parts: at(BURST_REV_STD, [
+    parts: (rev) => rev === BURST_REV_FUSION ? fromSpec(BURST_FUSION_STD) : at(BURST_REV_STD, [
       { label: "Atoms popped", max: BURST_V10_PARTS.core },
       { label: "Wave clears", max: BURST_V10_PARTS.clear, find: /wave clears?/i },
       { label: "Golden atoms", max: BURST_V10_PARTS.gold, find: /golden atoms?/i },
-    ]),
+    ])(rev),
   },
   slice: {
     field: "sliceRev",

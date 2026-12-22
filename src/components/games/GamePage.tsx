@@ -82,6 +82,7 @@ export function GamePage({
   onPlay,
   onBack,
   hill,
+  options,
 }: {
   type: PuzzleType;
   name: string;
@@ -101,6 +102,8 @@ export function GamePage({
   onBack: () => void;
   /** King of the Hill (Stage 7 PR 6): the game's hill this week, at the bottom of the page (only for a game with a hill). */
   hill?: ReactNode;
+  /** A choice of this game's own, under its levels (Tempo's track). */
+  options?: ReactNode;
 }) {
   useEffect(() => {
     preloadGame(type);
@@ -231,6 +234,7 @@ export function GamePage({
           </span>
           <span className="sr-only">{`${starCountOf(progress, type)} of 3 stars`}</span>
         </section>
+        {options}
         {level !== chosen ? (
           <p data-game-page-level-note className="gm-page-level-note">
             {name} has no {LEVEL_LABEL[chosen]} level yet, so it plays Normal.

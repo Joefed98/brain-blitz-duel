@@ -1451,3 +1451,12 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## The gameplay build, Retro second half (22 Dec 2026)
+
+Six Retro games rebuilt from `docs/gameplay/games/`, each on its next stamp, older stamps untouched. Each game's page in
+`docs/arcade-standard/` has the rules, parts, Trial numbers and proof: Spacewalk `crossRev 18` (the cargo run; pin
+`crossPreCargo`), Wavefront `wavRev 19` (linked leaders; `wavPreFleet`), Rally `rallyRev 17` (setups and finishes;
+`rallyPreAttack`), Fission `burstRev 18` (splits and fusions; `burstPreFusion`), Tempo `beatRev 16` (tracks and choices;
+`beatPreSong`), Pinball `pinRev 11` (the calls; `pinballPreCalls`). None has Overcharge. Trial numbers are in one
+`…Tuning.ts` file a game. Intro demos recorded on older stamps are refused until re-recorded.

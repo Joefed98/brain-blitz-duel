@@ -16,6 +16,7 @@ import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_S
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
 import { BAND_SPECS } from "./bandParts";
 import { breakerStdParts, type BrkState } from "./breaker";
+import { FUSION_WAVES } from "./burstFusion";
 import { burstGoldenCount, burstStdParts, BURST_V10_GOLDENS, BURST_V10_WAVES, type BurstState } from "./burst";
 import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
@@ -544,6 +545,22 @@ const BUILDERS: Record<string, Builder> = {
     outcome: "finish",
   }),
   pinball: (r, s) =>
+    // pinRev 11 (the calls, 22 Dec 2026): the eight objectives.
+    r["calls"]
+      ? {
+          axis: { value: (r["calls"] as { called: number }).called, max: null, label: "Called ramps" },
+          lines: [`${(r["calls"] as { called: number }).called} called ramps → ${s}`],
+          tiles: [
+            { label: "Combinations", value: String((r["calls"] as { combinations: number }).combinations) },
+            { label: "Letters", value: `${(r["calls"] as { letters: number }).letters} / 5` },
+            { label: "Drop targets", value: `${(r["calls"] as { dropTargets: number }).dropTargets} / 4` },
+            { label: "Skill shots", value: String(n(r, "skills")) },
+            { label: "Jackpots", value: String(n(r, "jackpots")) },
+            { label: "Balls left", value: String(n(r, "ballsLeft")) },
+          ],
+          outcome: (r["calls"] as { done: boolean }).done ? "finish" : n(r, "ballsLeft") > 0 ? "time" : "crash",
+        }
+      :
     // pinRev 6 (the arcade scoring standard; the lines come from its parts): no multiplier tile, its features instead.
     (r["state"] as { rev6?: number } | undefined)?.rev6
       ? {
@@ -573,7 +590,25 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: n(r, "ballsLeft") > 0 ? "time" : "crash",
   },
-  rally: (r, s) => ({
+  rally: (r, s) => {
+    // rallyRev 17 (22 Dec 2026): setups and finishes (the four parts' lines come from the standard).
+    const atk = (r["state"] as { atk?: { setups: number; standards: number; difficults: number }; lives?: number } | undefined)?.atk;
+    if (atk) {
+      const lives = (r["state"] as { lives?: number }).lives ?? 0;
+      return {
+        axis: { value: atk.standards + atk.difficults, max: null, label: "Finishes" },
+        lines: [`${atk.difficults} difficult and ${atk.standards} standard finishes, ${atk.setups} setups → ${s}`],
+        tiles: [
+          { label: "Finishes", value: `${atk.difficults} difficult · ${atk.standards} standard` },
+          { label: "Setups", value: String(atk.setups) },
+          { label: "Gold returns", value: String(n(r, "goldHits")) },
+          { label: "Blue returns", value: String(n(r, "hits")) },
+          { label: "Lives left", value: String(lives) },
+        ],
+        outcome: s >= 200 ? "finish" : lives > 0 ? "time" : "crash",
+      };
+    }
+    return {
     axis: { value: n(r, "goldHits"), max: null, label: "Gold-ball hits" },
     lines: [
       ...(n(r, "rallyRev") === 2
@@ -590,7 +625,8 @@ const BUILDERS: Record<string, Builder> = {
       { label: "Paddle", value: `${n(r, "paddleWidth")} px` },
     ],
     outcome: ended(r, false),
-  }),
+    };
+  },
   slice: (r, s) => {
     // sliceRev 11 (the arcade scoring standard): the axis is foods cut out of foods thrown, its tiles the parts.
     const st = r["state"] as { v11?: number; foodCut?: number; foodMissed?: number; comboFoods?: number; golds?: number; breadTickets?: number; dodges?: number } | undefined;
@@ -638,7 +674,16 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  beat: (r, s) => ({
+  beat: (r, s) => (r["state"] as { song?: unknown } | undefined)?.song ? ({
+    axis: { value: n(r, "hits"), max: n(r, "noteCount"), label: "Notes hit" },
+    lines: [`${n(r, "hits")} / ${n(r, "noteCount")} notes → ${s}`],
+    tiles: [
+      { label: "Perfects", value: String(n(r, "perfect")) },
+      { label: "Advanced", value: `${(r["state"] as { song: { picks: number[] } }).song.picks.filter((p) => p === 2).length} / 5` },
+      { label: "Best combo", value: String(n(r, "maxCombo")) },
+    ],
+    outcome: "time",
+  }) : ({
     axis: { value: n(r, "hits"), max: n(r, "noteCount"), label: "Notes hit" },
     lines: [`${n(r, "hits")} / ${n(r, "noteCount")} notes → ${s}`],
     tiles: [
@@ -659,7 +704,16 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: ended(r, false),
   }),
-  cross: (r, s) => ({
+  cross: (r, s) => (r["state"] as { cargo?: unknown } | undefined)?.cargo ? ({
+    axis: { value: n(r, "crossings"), max: 5, label: "Deliveries" },
+    lines: [`${n(r, "crossings")} of 5 deliveries → ${s}`],
+    tiles: [
+      { label: "Deliveries", value: `${n(r, "crossings")} / 5` },
+      { label: "Damage-free", value: String(n(r, "clean")) },
+      { label: "Lives lost", value: String(n(r, "livesLost")) },
+    ],
+    outcome: n(r, "crossings") >= 5 ? "finish" : ended(r, false),
+  }) : ({
     axis: { value: n(r, "lanes"), max: null, label: "Lanes crossed" },
     lines: [
       `${n(r, "lanes")} lanes × ${CROSS_LANE_POINTS} = ${n(r, "lanes") * CROSS_LANE_POINTS}`,
@@ -674,6 +728,20 @@ const BUILDERS: Record<string, Builder> = {
     outcome: ended(r, false),
   }),
   wavefront: (r, s) => {
+    const fleet = (r["state"] as { fleet?: { dmg: number[]; tot: number[] } } | undefined)?.fleet;
+    if (fleet) {
+      const share = (i: number) => `${Math.floor((100 * fleet.dmg[i]!) / fleet.tot[i]!)}%`;
+      return {
+        axis: { value: n(r, "wavesCleared"), max: 5, label: "Waves" },
+        lines: [`${n(r, "wavesCleared")} of 5 waves cleared → ${s}`],
+        tiles: [
+          { label: "Gunship", value: share(3) },
+          { label: "Mothership", value: share(6) },
+          { label: "Lives left", value: String(Math.max(0, n(r, "lives"))) },
+        ],
+        outcome: n(r, "bossKilled") > 0 ? "finish" : ended(r, false),
+      };
+    }
     if (n(r, "wavRev") > 0) {
       // wavRev 2: five waves, then the boss.
       const killed = n(r, "bossKilled") > 0;
@@ -795,6 +863,20 @@ const BUILDERS: Record<string, Builder> = {
     // burstRev 10 (the arcade scoring standard): the replayed state's parts (the stored result carries them flat).
     const st = (r["state"] && typeof r["state"] === "object" ? r["state"] : null) as BurstState | null;
     const std = st?.std ? burstStdParts(st) : null;
+    // burstRev 18 (splits and fusions, 22 Dec 2026): the waves, the fusions and the beams.
+    if (st?.fu) {
+      const hit = st.fu.landed.reduce((a, x) => a + x, 0), beams = hit + st.fu.missed.reduce((a, x) => a + x, 0);
+      return {
+        axis: { value: st.cleared, max: FUSION_WAVES, label: "Waves" },
+        lines: [`${st.cleared} of ${FUSION_WAVES} waves cleared → ${s}`],
+        tiles: [
+          { label: "Fusions", value: String(st.fu.fusions) },
+          { label: "Beams that hit", value: `${hit} / ${beams}` },
+          { label: "Lives left", value: String(Math.max(0, st.lives)) },
+        ],
+        outcome: ended(r, st.done === 1),
+      };
+    }
     const flat = typeof r["goldensDealt"] === "number";
     return {
     axis: { value: Math.max(1, n(r, "wave")), max: std || flat ? BURST_V10_WAVES : null, label: "Waves" },

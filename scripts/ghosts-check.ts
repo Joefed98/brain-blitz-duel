@@ -41,7 +41,8 @@ const COURSE = ["flip", "swing", "ricochet", "orbit", "cross", "hover", "racing"
 type Run = { type: string; label: string; answer: string; score: number; puzzle: Record<string, unknown> & { type: string } };
 const fixture = JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: Run[] };
 const latest = (type: string): Run => {
-  const all = fixture.runs.filter((r) => r.puzzle?.type === type);
+  // Spacewalk shows no route ghosts from crossRev 18 (the cargo run, 22 Dec 2026): its reading is checked on the runs before.
+  const all = fixture.runs.filter((r) => r.puzzle?.type === type && !(type === "cross" && Number(r.puzzle["crossRev"]) >= 18));
   return all[all.length - 1]!;
 };
 
@@ -116,6 +117,8 @@ const finals = new Map<string, unknown>();
   const cross = finals.get("cross") as { crossings: number };
   const read = courseGhostOf("cross")!.read(cross)!;
   check(Math.floor(read.gx / CROSSING_STRIDE) === cross.crossings && read.gx % CROSSING_STRIDE < 400, "Spacewalk: the crossing done is carried in x, the column centre beside it");
+  const cargo = fixture.runs.filter((r) => r.puzzle?.type === "cross" && Number(r.puzzle["crossRev"]) >= 18);
+  check(cargo.length > 0 && cargo.every((r) => courseGhostOf("cross")!.read(replayToEnd(makeStepper(r.puzzle as never, r.answer)!, () => {}).state) === null), "Spacewalk's cargo run shows no route ghost");
   check(courseGhostOf("flip")!.read({}) === null && courseGhostOf("ricochet")!.read({ x: 1, y: 1, best: 1, rev: 1 }) === null, "a state of another shape (or the old Ricochet shaft) is no ghost");
 }
 

@@ -37,10 +37,10 @@ import {
   CROSS_SWIPE_PX,
   type CrossState,
   crossWorldHFor,
-  CROSS_REV_FAST,
   isCrossDockRev,
   CROSS_WORLD_W,
 } from "@/lib/arcade/cross";
+import { CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { decodeCrossRun, encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { ARCADE_CRASH_FREEZE_MS, type CrossPuzzleData } from "@/lib/duel/types";
 import { playWrong } from "@/lib/sound";
@@ -57,12 +57,12 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 function IntroExample() {
   return (
     <ArtStill
-      game={crossArtGameFor(CROSS_REV_FAST)}
+      game={crossArtGameFor(CROSS_REV_CARGO)}
       worldW={CROSS_WORLD_W}
-      worldH={crossWorldHFor(CROSS_REV_FAST)}
+      worldH={crossWorldHFor(CROSS_REV_CARGO)}
       ticks={60}
       input={null}
-      caption="Dodge the ships, ride cargo and land in a lit bay."
+      caption="Board a ship, take its cargo and dock at its bay."
     />
   );
 }
@@ -302,7 +302,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         <circle cx="78" cy="34" r="6" fill={CROSS_PLAYER} />
       </svg>
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
-        {crossLine(result)}
+        {crossLine({ ...result, cargo: !!result.state.cargo })}
       </p>
       <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
         {moves} move{moves === 1 ? "" : "s"} · same traffic for everyone
@@ -318,7 +318,7 @@ export const crossPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (CROSS_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "cross", seed: 1, crossRev: CROSS_REV_FAST }) satisfies CrossPuzzleData,
+  generate: () => ({ type: "cross", seed: 1, crossRev: CROSS_REV_CARGO }) satisfies CrossPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

@@ -118,6 +118,8 @@ export function nearMissInfo(
     case "tendrop":
       return remaining("cleared", 10, "target", "clear");
     case "wavefront":
+      // wavRev 19: all five waves cleared leaves the mothership, whose hits are its level's.
+      if (extra["mothershipOf"] !== undefined && number("wavesCleared") === 5) return remaining("mothership", number("mothershipOf"), "mothership hit", "land");
       // wavRev 2: all five waves cleared leaves the boss.
       if (extra["wavRev"] !== undefined && number("wavesCleared") === 5) return extra["bossKilled"] ? null : remaining("bossHits", 36, "boss hit", "land");
       return remaining("wavesCleared", 5, "wave", "clear");
