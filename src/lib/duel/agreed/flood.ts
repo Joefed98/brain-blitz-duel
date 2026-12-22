@@ -63,7 +63,7 @@ export function floodFrontsPlayed(p: FloodPuzzleData, moves: readonly number[]):
   return replayFloodFronts(p.grid, p.cols ?? FLOOD_AGREED.cols, floodRulesOf(p), moves, p.moveLimit ?? null);
 }
 
-export const FLOOD_AGREED_INTRO = "Join both fronts and flood the board; bonuses for speed and par. Up to 200.";
+export const FLOOD_AGREED_INTRO = "Join both fronts and flood the board; bonuses for speed and few moves. Up to 200.";
 
 export function floodAgreedInstructions(): PuzzleInstructions {
   const { easy, normal, hard, expert } = FLOOD_AGREED.levels;

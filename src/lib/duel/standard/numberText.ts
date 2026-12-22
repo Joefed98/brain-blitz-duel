@@ -229,7 +229,7 @@ export function standardNumberIntro(type: PuzzleType): string {
     case "equation":
       return "Make every equation true; bonuses for speed and right first time. Up to {max}.";
     case "balance":
-      if (numberDec22Dealt()) return "Balance every scale from the shared tray; bonuses for speed and par hangs. Up to {max}.";
+      if (numberDec22Dealt()) return "Balance every scale from the shared tray; bonuses for speed and few hangs. Up to {max}.";
       return "Balance every scale; bonuses for speed and hanging each weight once. Up to {max}.";
     case "numpyramid":
       if (numberDec22Dealt()) return "Build both pairs of pyramids; bonuses for speed and clean Checks. Up to {max}.";

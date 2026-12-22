@@ -344,6 +344,7 @@ export const SHARDS: Record<string, string[]> = {
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
     "flood-agreed-check.ts@3/4",
     "logic-levels-check.ts@2/4",
+    "arcade-standard-check.ts@2/2",
     "logic-dec22-check.ts@2/4", // the Logic gameplay build (22 Dec 2026): under 3 min a part on a busy 4-core machine
     // seat-key-check (14 Nov 2026, Security C1b, ~2 s, happy-dom): room-mates told apart by public id (me, host, chat,
     // muting, reactions, absent rivals) and stand-in rows by account id.
@@ -718,7 +719,8 @@ export const SHARDS: Record<string, string[]> = {
     // From g's catch-all (7 Nov 2026 rebalance; ~10 s on run 42372376743).
     "pool-check.ts",
     // From g's catch-all (3 Nov 2026 rebalance; ~336 s on PR #253's CI times): g ran ~31 min, d-f 6-10.
-    "arcade-standard-check.ts",
+    // Two parts since the gameplay batch (22 Dec 2026): whole, it runs past run-checks' 300 s.
+    "arcade-standard-check.ts@1/2",
     // Full-depth split (10 Nov 2026): at CHECKS_FULL=1 these ran ~340 s (swing-assault), ~540 s (cards) and ~400 s
     // (orbit-fuel) whole on CI, past run-checks' 300 s; each part is well under 200 s, the parts together the whole check.
     "cross-x200-check.ts",

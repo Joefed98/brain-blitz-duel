@@ -183,7 +183,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",
     mahjong: "Clear pairs, with a bonus for a fast clear. Up to {max}.",
-    minigolf: dealPinned("minigolfPreAgreed") ? "Hole all five; bonuses for few strokes, birdies and a fast finish. Up to {max}." : "Every hole pays, and more for holing it in par. Up to {max}.",
+    minigolf: dealPinned("minigolfPreAgreed") ? "Hole all five; bonuses for few strokes, birdies and a fast finish. Up to {max}." : "Every hole pays, and more for holing it in few strokes. Up to {max}.",
     pool: dealPinned("poolPreAgreed") ? "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}." : "Pot your balls, then the black; more for leaving a next pot; fouls cost. Up to {max}.",
     curling: "Your best six stones by closeness, then four nearer than every red. Up to {max}.",
     pinball: "Ramps called and combined, letters, drops, multiball, jackpots. Up to {max}.",
@@ -200,7 +200,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
     downhill: "150 for reaching the finish, the rest for your time. Up to {max}.",
-    slipstream: dealPinned("slipstreamPreAgreed") ? "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}." : "Up to 149 for how far you get, 150 for finishing, then up to 50 more for beating the fastest rival's time.",
+    slipstream: dealPinned("slipstreamPreAgreed") ? "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}." : "Up to 149 for distance, 150 for finishing, then up to 50 for beating the fastest rival.",
     puckrush: dealPinned("puckrushPreAgreed") ? "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}." : "Score your goals; more for few shots wasted and a fast finish. Up to {max}.",
     vertigo: "Score the distance you fly: 150 at the gate, plus up to 50 for a quick finish. Up to {max}.",
     alleyroll: "Every ball scores where it lands: gold cup 24, pocket 20. Up to {max}.",

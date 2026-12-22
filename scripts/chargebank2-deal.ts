@@ -51,6 +51,8 @@ import type { Level } from "@/lib/levels/levels";
 import { stampLevel } from "@/lib/levels/levels";
 import { BANK_REV_PULSE } from "@/lib/arcade/chargebank2";
 import type { ChargebankPuzzleData } from "./chargebank";
+import { generateChargebank } from "./chargebankDeal.server";
+import { dealPinned } from "./dealEra";
 
 export const CHARGEBANK2_DEALS: Readonly<Record<Level, readonly number[]>> = {
 ${LEVELS.map((l) => `  ${l}: [\n${list(l)}\n  ],`).join("\n")}
@@ -58,6 +60,7 @@ ${LEVELS.map((l) => `  ${l}: [\n${list(l)}\n  ],`).join("\n")}
 
 /** The stored puzzle for a room seed at a level (\`level\` only off Normal). */
 export function generateChargebank2(roomSeed: number, level: Level = "normal"): ChargebankPuzzleData {
+  if (dealPinned("joulzPreDec22")) return generateChargebank(roomSeed, level);
   const list = CHARGEBANK2_DEALS[level];
   return stampLevel<ChargebankPuzzleData>({ type: "chargebank", seed: list[(roomSeed >>> 0) % list.length]!, bankRev: BANK_REV_PULSE }, level);
 }

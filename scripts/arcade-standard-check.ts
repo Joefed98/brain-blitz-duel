@@ -23,7 +23,8 @@
  * And for the helper: stdLine and stdSpeed are straight lines (each step adds the same points, ± the floor), stdEach
  * pays so much each up to its cap, and stdFinal gives 0 with no input and at least 1 with any.
  *
- *   bun scripts/arcade-standard-check.ts [types…]
+ *   bun scripts/arcade-standard-check.ts [types…] [--part=k/n]   (every n-th entry from the k-th; the roster and the
+ *   helper's lines are checked in every part, so the parts together are the whole check)
  */
 import { readdirSync } from "node:fs";
 import { STD_MAX, stdEach, stdFinal, stdLine, stdSpecMax, stdSpeed } from "../src/lib/arcade/arcadeStandard";
@@ -239,6 +240,11 @@ const NOT_200_ON_EVERY_DEAL: ReadonlyMap<string, string> = new Map([
 ]);
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const [part, parts] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+if (!(Number.isInteger(part) && Number.isInteger(parts) && part >= 1 && part <= parts)) {
+  console.log("FAIL arcade-standard-check: bad --part (expected k/n with 1 <= k <= n)");
+  process.exit(1);
+}
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: boolean, label: string): void {
@@ -293,7 +299,7 @@ for (const e of entries) {
 }
 
 const summary: string[] = [];
-for (const e of [...entries, ...historicalEntries]) {
+for (const e of [...entries, ...historicalEntries].filter((_, i) => i % parts === part - 1)) {
   const archived = historicalEntries.includes(e);
   if (only.length && !only.includes(e.type)) continue;
   const t = e.type;

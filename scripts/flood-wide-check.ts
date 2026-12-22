@@ -127,8 +127,9 @@ for (const seed of [11, 12, 13, 14]) {
 // (the intro shows its still); a Normal demo on a wide board plays; pinned, the old demo plays as before.
 {
   const { logicDemoPlays } = await import("../src/lib/duel/logicDemoRules");
-  const { LOGIC_1_BUNDLED_DEMOS } = await import("../src/lib/duel/bundledDemos/logic1");
-  const old = LOGIC_1_BUNDLED_DEMOS.flood?.puzzle as unknown as PuzzleData | undefined;
+  // 22 Dec 2026: the bundled demo is on today's board now; the older one is read from its frozen copy.
+  const bundled = JSON.parse(readFileSync("scripts/fixtures/logic-demos-before-dec22.json", "utf8")) as { flood?: { puzzle: unknown } };
+  const old = bundled.flood?.puzzle as PuzzleData | undefined;
   if (!old || isFloodWide(old)) fail("demo: the bundled demo should be on the older board");
   else {
     if (logicDemoPlays("flood", old)) fail("demo: the older bundled demo still plays on the wide boards");
