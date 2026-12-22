@@ -8,7 +8,7 @@
  */
 import { HOMERUN_REV_DEALT } from "@/lib/arcade/homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_REV_7 } from "@/lib/arcade/freekick";
-import { RACING_REV_3, RACING_REV_4, RACING_REV_DEALT, type RacingLevelSettings } from "@/lib/arcade/racing";
+import { RACING_REV_3, RACING_REV_4, RACING_REV_5, RACING_REV_DEALT, racingV6Level, type RacingLevelSettings } from "@/lib/arcade/racing";
 import { checkOverride } from "@/lib/checkOverride";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import { NORMAL, type Level } from "@/lib/levels/levels";
@@ -100,11 +100,17 @@ export function generateRacing(level: Level = NORMAL): RacingPuzzleData {
   // racingRev 5 (D6, 23 Nov 2026): racingRev 4's play, pace and clean sectors within the realistic elite's reach; the
   // same proved deal (each circuit's oracle reaches rev 4's par, past rev 5's). Checks written for rev 4 pin
   // racingPreFive; the levels before D6 (rev 4 and their own settings) d6PreLevels.
-  const racingRev = dealPinned("racingPreFive") ? RACING_REV_4 : RACING_REV_DEALT;
+  // racingRev 6 (22 Dec 2026, the agreed gameplay decisions): the same proved deals (a seed only picks the circuit, and
+  // racing-v6-check proves every circuit and level at 200); racingPreAgreed deals racingRev 5.
+  const racingRev = dealPinned("racingPreFive") ? RACING_REV_4 : dealPinned("racingPreAgreed") ? RACING_REV_5 : RACING_REV_DEALT;
   const settings = level === NORMAL ? null : gameLevelSettings<RacingLevelSettings>("racing", level);
   if (!settings) return { type: "racing", seed: racingDealSeedV4(arcadeSeed()), racingRev };
   if (dealPinned("d6PreLevels") || racingRev === RACING_REV_4) return racingLevelDealBeforeD6(level as "easy" | "hard" | "expert");
   const deal = level === "easy" ? racingDealSeedV5Easy : level === "hard" ? racingDealSeedV5Hard : racingDealSeedV5Expert;
+  if (racingRev === RACING_REV_DEALT) {
+    // racingRev 6 stamps the road, the gravel and the aids, with its own walls and target times (RACING_V6_TRIAL.levels).
+    return { type: "racing", seed: deal(arcadeSeed()), racingRev, racingLevel: racingV6Level(settings, level as "easy" | "hard" | "expert") };
+  }
   return { type: "racing", seed: deal(arcadeSeed()), racingRev, racingLevel: {
       keep: settings.keep,
       road: settings.road,

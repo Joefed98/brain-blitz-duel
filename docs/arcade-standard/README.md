@@ -89,7 +89,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Mahjong Solitaire | `mahjong` | `mahjongRev` 2 (1 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
 | Home Run (was Home Run Derby) | `homerun` | `homerunRev` 8 (22 Dec 2026; 1 to 7 replay) | Sports | [homerun.md](homerun.md) |
 | Top Bins | `freekick` | `freekickRev` 4 (3 Nov 2026; 1 to 3 replay) | Sports | [freekick.md](freekick.md) |
-| Apex (was Racing) | `racing` | `racingRev` 3 (3 Nov 2026; 1 and 2 replay) | Sports | [racing.md](racing.md) |
+| Apex (was Racing) | `racing` | `racingRev` 6 (22 Dec 2026; 1 to 5 replay) | Sports | [racing.md](racing.md) |
 | Free Cell | `freecell` | `freecellRev` 4 (3 Nov 2026, the 40-card deal; 3, 2 and 1 for stored rounds) | Cards & Board | [freecell.md](freecell.md) |
 | Summit | `tripeaks` | `tripeaksRev` 2 (3 Nov 2026, the stock par; 1 for stored rounds) | Cards & Board | [tripeaks.md](tripeaks.md) |
 | Full House (practice only since 1 Nov 2026) | `pokersquares` | `pokerSquaresRev` 2 | Cards & Board | [pokersquares.md](pokersquares.md) |

@@ -507,9 +507,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, part("Five in a row", 15)),
   ch("freekick", "Pass master", "Score five goals off the short pass.", "C", "target", false, part("Pass and strike", 25)),
   ch("freekick", "Top bins", "Score four top bins.", "C", "fullset", true, part("Top bins", 40)),
-  // Apex (racing): pace 160 + clean sectors 40.
+  // Apex (racing): racingRev 6 the race 150 + finish time 50; before it pace 160 + clean sectors 40.
   // D6 (23 Nov 2026): racingRev 5's clean sectors are 10 each (full at 4), racingRev 4's 5 each; four clean either way.
-  ch("racing", "Clean half", "Drive four sectors clean.", "C", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: line("Clean sectors", "gte", 40), before: line("Clean sectors", "gte", 20) })),
+  // racingRev 6 (22 Dec 2026): clean sectors no longer score, so the goal reads the count stored with the run.
+  ch("racing", "Clean half", "Drive four sectors clean.", "C", "clean", false, all({ c: "since", path: "racingRev", from: 6, then: f("clean", "gte", 4), before: { c: "since", path: "racingRev", from: 5, then: line("Clean sectors", "gte", 40), before: line("Clean sectors", "gte", 20) } })),
   // racingRev 4 (the Sports overhaul, 15 Nov 2026): the stored average speed itself on the three circuits, each with its
   // own pace range; older stamps keep the Pace line (110 there is 200 km/h).
   ch("racing", "Two hundred club", "Average 200 km/h.", "C", "speed", false, all({ c: "since", path: "racingRev", from: 4, then: f("pace10", "gte", 2000), before: line("Pace", "gte", 110) })),

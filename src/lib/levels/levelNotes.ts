@@ -43,6 +43,13 @@ export const RACING_D6_NOTES: Readonly<Record<Exclude<Level, "normal">, string>>
   expert: "Expert: the narrowest road, tighter hairpins (Ridge Loop keeps its own), every km/h under par costs even more, the gravel keeps about a third of your speed, and only the corner speed signs help (no braking boards or racing line).",
 };
 
+/** Apex's levels on racingRev 6 (22 Dec 2026): racingRev 5's roads, ranked by finish time (no par pace). */
+export const RACING_V6_NOTES: Readonly<Record<Exclude<Level, "normal">, string>> = {
+  easy: "Easy: a wider road and lane, the gravel keeps 80 % of your speed, and braking points are painted before each sharp corner.",
+  hard: "Hard: a narrower road and lane, and the gravel keeps half your speed.",
+  expert: "Expert: the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), the gravel keeps about a third of your speed, and only the corner speed signs help (no braking boards or racing line).",
+};
+
 /** The line for a game at a level, or null (Normal, or a game with no note). */
 export function levelNote(type: string, level: Level): string | null {
   if (level === NORMAL) return null;

@@ -2545,12 +2545,13 @@ export interface RacingPuzzleData {
    * kerb and wall, tighter hairpins, the display aids and the level's par pace (src/lib/arcade/racing.ts
    * RacingLevelSettings). The sim and the server replay read this stored copy, never the registry.
    */
-  racingLevel?: { keep: number; road: number; kerb: number; wall: number; tight: number; tightBy?: number[]; aids: number; pace?: number[]; spread?: number; cleanFull?: number };
+  racingLevel?: { keep: number; road: number; kerb: number; wall: number; tight: number; tightBy?: number[]; aids: number; pace?: number[]; spread?: number; cleanFull?: number; time?: number[]; mouth?: number };
   /** A proved seed (racingDealV3.server.ts; racingDealV2.server.ts on rev 2, racingDeal.server.ts on rev 1): the track, identical for everyone. */
   seed: number;
   /**
    * Rules revision (1 = the first race, on the arcade scoring standard; 2 = the F1 lights start and the softer joystick;
-   * 3 = the softer gravel, corner speed signs and the pace score).
+   * 3 = the softer gravel, corner speed signs and the pace score; 4 and 5 = the three circuits; 6 = push-to-pass, the
+   * lanes and the finish-time score).
    */
   racingRev?: number;
 }

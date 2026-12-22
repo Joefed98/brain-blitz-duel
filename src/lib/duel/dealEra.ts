@@ -269,6 +269,11 @@ export const DEAL_PINS = {
    * goals 150, accuracy by progress 30, speed 20; the pillar and the bar taught apart on Normal). puckrush-check pins it.
    */
   puckrushPreAgreed: { texts: true },
+  /**
+   * sports.server.ts generateRacing: Apex racingRev 5, before racingRev 6 (22 Dec 2026, the agreed gameplay decisions: ranked
+   * by finish time, push-to-pass, a lane on each circuit). Checks written for racingRev 5 pin it.
+   */
+  racingPreAgreed: { texts: true },
   /** sports.server.ts: Cue Ball poolRev 5, before poolRev 6 (the signed Sports redesign: fouls −5, position zones, Dec 2026). */
   poolPreZones: { texts: true },
   /** sports.server.ts: Cue Ball poolRev 6, before poolRev 7 (the gallery's bigger ball, Joe's round-2 review, 19 Dec 2026). */

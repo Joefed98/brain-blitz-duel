@@ -160,7 +160,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pinball: "Score table points; bonuses for J-O-U-L-Z, multiball, jackpots, ramp combos. Up to {max}.",
     homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : dealPinned("homerunPreV8") ? "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}." : "Every run pays, and so does every hit or walk. Up to {max}.",
     freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : "Score goals; bonuses for top bins, under the wall, passes and five in a row. Up to {max}.",
-    racing: "Keep your average speed high; a bonus for each clean sector. Up to {max}.",
+    racing: dealPinned("racingPreAgreed") || dealPinned("racingPreFive") ? "Keep your average speed high; a bonus for each clean sector. Up to {max}." : "Up to 149 for how far you get, 150 for finishing, then up to 50 more for a fast time.",
     // Cards & Board (the arcade scoring standard from their first revision).
     freecell: "Move cards home, every one counts; bonuses for few moves and speed. Up to {max}.",
     tripeaks: "Clear the peaks; bonuses for peak tops, runs, a clear, few stock cards, speed. Up to {max}.",

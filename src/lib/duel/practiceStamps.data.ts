@@ -78,7 +78,7 @@ export const PRACTICE_STAMPS = {
   "push": "patternTimingRev=1 pushRev=4 puzzleScoreRev=3 speedPar=1",
   "pyramid": "puzzleScoreRev=3 pyramidRev=5 speedPar=1",
   "queens": "puzzleScoreRev=3 queensRev=1 speedPar=1",
-  "racing": "puzzleScoreRev=3 racingRev=5 speedPar=1",
+  "racing": "puzzleScoreRev=3 racingRev=6 speedPar=1",
   "rally": "puzzleScoreRev=3 rallyRev=16 speedPar=1",
   "reaction": "puzzleScoreRev=3 speedPar=1 tapRev=9",
   "reactor": "puzzleScoreRev=3 reactorRev=1 speedPar=1",

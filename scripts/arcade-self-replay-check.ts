@@ -42,13 +42,15 @@ import { encodeFreekickRun, replayFreekickRun } from "../src/lib/duel/freekick";
 import { FREEKICK_DEAL } from "../src/lib/duel/freekickDeal.server";
 import { FREEKICK_DEAL_V2 } from "../src/lib/duel/freekickDealV2.server";
 import { FREEKICK_DEAL_V3 } from "../src/lib/duel/freekickDealV3.server";
-import { racingCheckpoint, racingGameFor, RACING_CHECKPOINT_INTERVAL, RACING_REV_2, RACING_REV_3, RACING_REV_4, RACING_REV_STD } from "../src/lib/arcade/racing";
+import { racingCheckpoint, racingGameFor, RACING_CHECKPOINT_INTERVAL, RACING_REV_2, RACING_REV_3, RACING_REV_4, RACING_REV_STD, racingV6Level, type RacingLevelSettings } from "../src/lib/arcade/racing";
 import { FREEKICK_DEAL_V4 } from "../src/lib/duel/freekickDealV4.server";
 import { encodeRacingRun, replayRacingRun } from "../src/lib/duel/racing";
 import { RACING_DEAL } from "../src/lib/duel/racingDeal.server";
 import { RACING_DEAL_V2 } from "../src/lib/duel/racingDealV2.server";
 import { RACING_DEAL_V3 } from "../src/lib/duel/racingDealV3.server";
 import { RACING_DEAL_V4 } from "../src/lib/duel/racingDealV4.server";
+import { RACING_DEAL_V5_EXPERT } from "../src/lib/duel/racingDealV5Expert.server";
+import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import {
   inputAt,
   recordInput,
@@ -361,6 +363,9 @@ const orbitHoles = (seed: number) => {
 };
 /** The bank course with exactly this seed (its holes were proved on it). */
 const orbitCourse = (seed: number) => decodeRev3Planets(ORBIT_REV3_BANK.find((e) => e.seed === seed)!.planets);
+
+/** racingRev 6's Expert settings, as a deal stamps them. */
+const RACING_V6_EXPERT = racingV6Level(gameLevelSettings<RacingLevelSettings>("racing", "expert")!, "expert");
 
 const GAMES: Game[] = [
   {
@@ -1625,6 +1630,9 @@ const GAMES: Game[] = [
   // Puck Rush puckRev 2 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal and Expert.
   { key: "puckrush/v2", game: puckRushGameFor("normal", 2), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 2) },
   { key: "puckrush/v2-expert", game: puckRushGameFor("expert", 2), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 2, "expert") },
+  // Apex racingRev 6 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal and Expert on their dealt seeds.
+  { key: "racing/v6", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(6), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 6), seedFor: (n: number) => RACING_DEAL_V4[n % RACING_DEAL_V4.length]! },
+  { key: "racing/v6-expert", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(6, RACING_V6_EXPERT), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 6, RACING_V6_EXPERT), seedFor: (n: number) => RACING_DEAL_V5_EXPERT[n % RACING_DEAL_V5_EXPERT.length]! },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

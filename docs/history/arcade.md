@@ -1468,3 +1468,7 @@ recorded on main before the first change. None of the six had the shared Overcha
   read. Each serve carries its own obstacles, so Normal teaches the pillar and the sliding bar apart before Hard and
   Expert combine them. A rebound is ringed from the tick it can be shot. A shot on its way at the buzzer counts. Pin
   `puckrushPreAgreed`.
+- **Apex racingRev 6**: the race 150 (0 to 149 by course progress, 150 at the flag) and the finish time 50; no pace or clean
+  sector points. One push-to-pass a race on the pit straight, two seconds, ended by braking; a shorter, narrower lane on each
+  circuit (Park cut, Dockside lane, Mountain tunnel); Hard and Expert's walls moved out so the lane can be driven. The seeds
+  are racingRev 5's. Pin `racingPreAgreed`.

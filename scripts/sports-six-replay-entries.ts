@@ -36,6 +36,17 @@ const RUNS: Partial<Record<PuzzleType, { stamp: string; rev: number; run: () => 
       return { over: { seed }, raw: playV8(seed, shots.map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! })), "normal").raw };
     },
   },
+  racing: {
+    stamp: "racingRev",
+    rev: 6,
+    run: async () => {
+      const { RACING_DEAL_V4 } = await import("../src/lib/duel/racingDealV4.server");
+      const { oracleRun } = await import("./racing-oracle");
+      const { racingSubmission } = await import("./racing-deal");
+      const seed = RACING_DEAL_V4[0]!;
+      return { over: { seed }, raw: racingSubmission(seed, oracleRun(seed, 6), 6) };
+    },
+  },
   puckrush: {
     stamp: "puckRev",
     rev: 2,

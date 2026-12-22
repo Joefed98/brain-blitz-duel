@@ -1516,7 +1516,29 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: stdHelp(FREEKICK_V6_STD_SPEC),
     },
-    racing: {
+    // racingRev 6 (22 Dec 2026, the agreed gameplay decisions); racingRev 5's words stay for a check that pins `racingPreAgreed`.
+    racing: !(dealPinned("racingPreAgreed") || dealPinned("racingPreFive")) ? {
+      goal: "Drive two laps faster than everyone else.",
+      how: [
+        { action: "Five red lights:", detail: "go when they go out." },
+        { action: "Joystick:", detail: "left and right steer, push up to go, pull down to brake." },
+        { action: "PUSH:", detail: "one two-second burst of extra speed a race. Its button comes on along the pit straight; braking ends it early." },
+        { action: "The lane:", detail: "each circuit has a shorter way round one bend. Miss its opening and you lose more than it saves." },
+        { action: "Stay on the tarmac:", detail: "grass and walls cost time." },
+        { action: "The start:", detail: "the car waits on its grid spot while five red lights come on, one a second. When they all go out, the race clock starts.", helpOnly: true },
+        { action: "Steering", detail: "is gentle near the middle of the stick and turns the wheels smoothly; push it right out for full lock. Let go to coast.", helpOnly: true },
+        { action: "PUSH", detail: "is ready from the last corner of lap 1, and again on the run to the flag if you have not used it. It holds the throttle down for you.", helpOnly: true },
+        { action: "The three circuits", detail: "and their lanes: Sunset Park’s Park cut (left, at the first hairpin), Harbour Run’s Dockside lane (right, at the third long bend) and Ridge Loop’s Mountain tunnel (right, after the second hairpin).", helpOnly: true },
+        { action: "In a lane", detail: "a barrier stands between you and the road until the exit. Steer in before it starts and back out where it ends.", helpOnly: true },
+        { action: "Corner speed signs:", detail: "the red-ringed sign before a sharp corner shows the speed it can be taken at. Braking boards (150, 100, 50) count down to it.", helpOnly: true },
+        { action: "The gravel", detail: "slows the car to about two thirds of its speed; back on the tarmac it picks up faster.", helpOnly: true },
+        { action: "Sector times", detail: "show as you drive. They are for you alone and score nothing.", helpOnly: true },
+        { action: "Ghost cars", detail: "show the other players in the room. They can’t touch you and passing them scores nothing.", helpOnly: true },
+        { action: "Everyone", detail: "races the same track. The faster finish wins; anyone still out at 90 s is placed by how far they got.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help.", helpOnly: true },
+      ],
+      score: liveStdHelp("racing"),
+    } : {
       goal: "Drive two laps as fast and as cleanly as you can.",
       how: [
         { action: "Five red lights:", detail: "go when they go out." },
@@ -2983,7 +3005,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   minesweeper: { how: "Tap to reveal; numbers count mines." },
   homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe the pad to swing into a gap." },
   freekick: { goal: "Score ten free kicks past the keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Draw the shot from the ball, or pass and strike." },
-  racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
+  racing: { goal: "Drive two laps as fast as you can.", how: "Go when the lights go out." },
   downhill: { goal: "Ski through every gate, fast.", how: "Drag to lean; swipe down to push, hold still to tuck." },
   slipstream: { goal: "Beat five rivals over three laps.", how: "Ride in a wheel; hold below to sprint, swipe to move." },
   goldrush: { goal: "Dig out gems and climb out with them.", how: "Hold the pad to dig; Prop and TNT are your tools." },

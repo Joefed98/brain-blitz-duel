@@ -97,6 +97,12 @@ import {
   RACING_REV_2,
   RACING_REV_3,
   RACING_REV_4,
+  RACING_V6_TRIAL,
+  racingAltAhead,
+  racingAltMouth,
+  racingAltOf,
+  racingAltZone,
+  racingSplitShown,
   RACING_CIRCUITS,
   racingCircuitOf,
   RACING_ROAD_X,
@@ -1110,7 +1116,7 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
   const P = {
     grassA: new Path2D(), grassB: new Path2D(), gravelA: new Path2D(), gravelB: new Path2D(), runoff: new Path2D(),
     roadA: new Path2D(), roadB: new Path2D(), line: new Path2D(), kerbR: new Path2D(), kerbW: new Path2D(), edge: new Path2D(),
-    skid: new Path2D(), start: new Path2D(), startW: new Path2D(), dash: new Path2D(),
+    skid: new Path2D(), start: new Path2D(), startW: new Path2D(), dash: new Path2D(), lane: new Path2D(), laneEdge: new Path2D(),
   };
   const clipY = new Float64Array(edges).fill(B.y1);
   let maxY = B.y1;
@@ -1120,6 +1126,11 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
   const kw = lk.kerbW / RW;
   const ww = lk.wallW / RW;
   const brakePath = lk.brake ? new Path2D() : null;
+  // racingRev 6's lane: tarmac from the kerb to the tyre wall on its side, and the barrier between its mouth and exit.
+  const cut = racingAltOf(state);
+  const altMouth = racingAltMouth(state);
+  const altZone = (seg: number) => (cut ? racingAltZone(cut, altMouth, seg) : 0);
+  const dw = RACING_V6_TRIAL.divider / RACING_ROAD_X;
   // The Neon Night's kerbs chase (0 by default, and at rest under Reduce Motion).
   const chase = SK.world ? neonNightChase(skinTime()) : 0;
   for (let i = 0; i < DRAW_SEGS; i++) {
@@ -1159,6 +1170,15 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
     // Gravel traps over the grass (each surface path holds non-overlapping quads only: nonzero fills, no holes).
     if (gv & 1) quad(gp, p1.x, y1, p1.w, p2.x, p2.y, p2.w, -ww, -kw, -ww, -kw);
     if (gv & 2) quad(gp, p1.x, y1, p1.w, p2.x, p2.y, p2.w, kw, ww, kw, ww);
+    const zone = altZone(seg);
+    if (cut && zone) {
+      const [a, b] = cut.side > 0 ? [kw, ww] : [-ww, -kw];
+      quad(P.lane, p1.x, y1, p1.w, p2.x, p2.y, p2.w, a, b, a, b);
+      // Dashes down the middle of its mouth and exit, a line at its outer edge.
+      const o = cut.side * (ww - 0.05);
+      quad(P.laneEdge, p1.x, y1, p1.w, p2.x, p2.y, p2.w, o - 0.02, o + 0.02, o - 0.02, o + 0.02);
+      if (zone === 1 && k % 4 < 2) quad(P.laneEdge, p1.x, y1, p1.w, p2.x, p2.y, p2.w, cut.side * kw - 0.02, cut.side * kw + 0.02, cut.side * kw - 0.02, cut.side * kw + 0.02);
+    }
     const kerbHere = lk.kerb[seg]!;
     if (kerbHere) {
       const kp = Math.floor((k + chase) / 2) % 2 === 0 ? P.kerbR : P.kerbW;
@@ -1221,6 +1241,7 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
     ctx.fill(p);
     ctx.imageSmoothingEnabled = smoothing;
   };
+  if (cut) tarmac(P.lane, COL.runoff);
   tarmac(P.runoff, COL.runoff);
   tarmac(P.roadA, COL.roadA);
   tarmac(P.roadB, COL.roadB);
@@ -1229,6 +1250,7 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
   fill(P.kerbR, COL.kerbR);
   fill(P.kerbW, COL.kerbW);
   fill(P.edge, COL.edge);
+  if (cut) fill(P.laneEdge, COL.edge);
   fill(P.dash, SK.world ? COL.edge : "rgba(238,233,223,0.55)");
   if (brakePath) fill(brakePath, BRAKE_POINT_COL);
   fill(P.start, "#18181C");
@@ -1350,6 +1372,38 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
         ctx.lineTo(xa, ya - ha * 0.62);
         ctx.closePath();
         ctx.fill();
+      }
+      // racingRev 6: the barrier between the road and the lane, its two faces at the sim's own edges, the nearer last.
+      if (cut && altZone(seg) === 2) {
+        const ya = Math.min(p1.y, clip);
+        const faces = state.x * cut.side > RACING_ROAD_X * kw ? [kw, kw + dw] : [kw + dw, kw];
+        const at = (o: number, p: Proj) => p.x + cut.side * o * p.w;
+        const face = (o: number) => {
+          ctx.fillStyle = belt < 2 ? "#E6E0D6" : "#B8322C";
+          ctx.beginPath();
+          ctx.moveTo(at(o, p1), ya);
+          ctx.lineTo(at(o, p2), p2.y);
+          ctx.lineTo(at(o, p2), p2.y - WALL_H * p2.scale);
+          ctx.lineTo(at(o, p1), ya - WALL_H * p1.scale);
+          ctx.closePath();
+          ctx.fill();
+        };
+        face(faces[0]!);
+        ctx.fillStyle = "#3A3A40";
+        ctx.beginPath();
+        ctx.moveTo(at(kw, p1), ya - WALL_H * p1.scale);
+        ctx.lineTo(at(kw + dw, p1), ya - WALL_H * p1.scale);
+        ctx.lineTo(at(kw + dw, p2), p2.y - WALL_H * p2.scale);
+        ctx.lineTo(at(kw, p2), p2.y - WALL_H * p2.scale);
+        ctx.closePath();
+        ctx.fill();
+        face(faces[1]!);
+        // Its end, square to the road.
+        if (altZone(segOf(base + i - 1)) !== 2) {
+          ctx.fillStyle = "#E6E0D6";
+          const l = Math.min(at(kw, p1), at(kw + dw, p1));
+          ctx.fillRect(l, ya - WALL_H * p1.scale, dw * p1.w, WALL_H * p1.scale);
+        }
       }
       // Catch fence over the wall by the grandstand.
       for (const fence of lk.sprites[seg]!) {
@@ -1747,6 +1801,12 @@ function drawHud(ctx: Ctx2D, state: RacingState): void {
   chip(ctx, W - 12, 10, done ? timeText(state.finishTick - go) : timeText(Math.min(racingRaceTicks(state), RACING_RUN_TICKS)), "right", done);
   // racingRev 4: the circuit's name on the grid and for two seconds after lights out.
   if (state.rev >= RACING_REV_4 && state.tick < go + 120) chip(ctx, W / 2, 48, RACING_CIRCUITS[racingCircuitOf(state.seed)]!.name.toUpperCase(), "center", true);
+
+  // racingRev 6, plainly: the last sector's time for two seconds, and a signpost to the lane ahead.
+  const split = racingSplitShown(state);
+  if (split && !done) chip(ctx, W - 12, 48, `S${split.sector} ${(split.ticks / 60).toFixed(1)}`, "right");
+  const ahead = racingAltAhead(state);
+  if (ahead) chip(ctx, W / 2, 86, ahead.plan.side > 0 ? `${ahead.plan.name.toUpperCase()} \u25B6` : `\u25C0 ${ahead.plan.name.toUpperCase()}`, "center");
 
   // Speed, bottom left.
   const y = RACING_STICK_Y;
