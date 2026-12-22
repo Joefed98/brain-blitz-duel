@@ -84,6 +84,7 @@ function brkSlideDestroyed(s: BrkState): number {
   for (const row of s.slide ?? []) for (let c = 0; c < BRK_COLS; c++) if ((s.bricks[row * BRK_COLS + c] ?? 0) <= 0) n += 1;
   return n;
 }
+import { P12_WORLD_H } from "./pinballTallTuning";
 import { PIN_BUMPERS, PIN_LANE_POSTS, PIN_LANE_SENSOR_Y, PIN_LEFT_WALL, PIN_ORBIT_INNER, PIN_SPINNER_Y, PIN_TARGET_XS, PIN_TARGET_Y, PIN_WORLD_H, PIN_WORLD_W, type PinState } from "./pinball";
 import { rallyBonusCount, rallyBonusLife, rallyBonusPtsOf, rallyPaddleY, rallyWorldH,RALLY_V10_H, RALLY_V10_W, RALLY_SPEED_CAP, RALLY_SPEED_START, RALLY_TALL_H, RALLY_WORLD_H, RALLY_WORLD_W, type RallyState } from "./rally";
 import { BEAT_TALL_H, BEAT_WORLD_H, BEAT_WORLD_W, beatHitLineY, beatLaneXOf, beatLanesAt, beatWorldH, type BeatState } from "./beat";
@@ -2030,7 +2031,8 @@ export const ARCADE_FX_SPECS = {
   balltrack: fxSpecAt(BALLTRACK_FX, BT_V7_H),
   matchup: fxSpecAt(MATCHUP_FX, MATCHUP_V9_WORLD_H),
 
-  pinball: fxSpecAt(PINBALL_FX, 820),
+  // pinRev 12's taller table (22 Dec 2026), the one rooms deal.
+  pinball: fxSpecAt(PINBALL_FX, P12_WORLD_H),
   mahjong: MAHJONG_FX,
   homerun: HOMERUN_FX,
   freekick: FREEKICK_FX,

@@ -1663,3 +1663,8 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   used-up recovery end the run. Edges, wormholes, captures and empty crossings restart the bright part. Stars 140, Gold
   stars 40, Enclosed stars 20. No lanes, streaks, warp points or Overcharge. Its own sim `snakeLoops.ts`, trial numbers in
   `snakeLoopsTuning.ts`; era pin `snakePreLoops`; 480 dealt seeds, 200 proved on each. `docs/arcade-standard/snake.md`.
+
+**Pinball's taller table (`pinRev 12`, 22 Dec 2026).** pinRev 11's rules, parts and physics on a 390 × 776 table that fills the
+play box of a 390 × 844 phone, with more open table between the slingshots and the drops and the eight objectives lit on the
+table itself (`docs/arcade-standard/pinball.md`; pin `pinballPreTall`; positions in `pinballTallTuning.ts`; proved by
+`pinball12-check`). The intro demo needs a pinRev 12 recording.

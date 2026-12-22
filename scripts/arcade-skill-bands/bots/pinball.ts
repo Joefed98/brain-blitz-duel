@@ -19,7 +19,7 @@
  */
 import { type ArcadeGame, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { PIN_INPUT_FLIPPERS, PIN_MID_X, type PinState } from "../../../src/lib/arcade/pinball";
-import { p4PlungeLane, p4PowerAt, P4_LANE_COUNT, P4_RAIL, P4_SHIFT, type Pin4State } from "../../../src/lib/arcade/pinball4";
+import { p4PlungeLane, p4PowerAt, P4_LANE_COUNT, P4_RAIL, P4_SHIFT, P4_TABLE, p4TableOf, type Pin4State } from "../../../src/lib/arcade/pinball4";
 
 /** pinRev 4: left presses that put a dark J-O-U-L-Z letter on `lane` (each left press shifts the lit letters left one). */
 function presses(joulz: number, lane: number): number {
@@ -40,7 +40,7 @@ const PROTECT = 8000;
 const WEAK_REFLEX = 0.7;
 /** The ball counts as reaching the flippers below this line (world px; pinRev 4's lower table sits P4_SHIFT lower). */
 const ARRIVE_PX = 566;
-const shiftOf = (s: PinState) => ((s as Partial<Pin4State>).rev4 ? P4_SHIFT : 0);
+const shiftOf = (s: PinState) => ((s as Partial<Pin4State>).rev4 ? P4_SHIFT + (p4TableOf(s as Pin4State).pivots[0]![1] - P4_TABLE.pivots[0]![1]) : 0);
 /** pinRev 4: every ball in play (multiball's extras too). */
 const ballsOf = (s: PinState): { x: number; y: number; vy: number }[] => [...(s.live ? [s] : []), ...((s as Partial<Pin4State>).extras ?? [])];
 

@@ -18,10 +18,10 @@
 import { bandCurve, type BandParts } from "./scoreBands";
 import { stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import type { Level } from "@/lib/levels/levels";
-import { PIN_REV_CALLS } from "./pinball";
+import { PIN_REV_CALLS, PIN_REV_TALL } from "./pinball";
 import { PIN_CALL_LEVELS, PIN_CALL_MAX, PIN_CALL_TUNING as T, type PinCallLv } from "./pinballCallTuning";
 
-export { PIN_REV_CALLS };
+export { PIN_REV_CALLS, PIN_REV_TALL };
 
 /** A ramp: 0 none, 1 the left, 2 the right. */
 export type PinRamp = 0 | 1 | 2;
@@ -194,6 +194,9 @@ export const PIN_CALL_STD: StdSpec = {
     { key: "jackpots", label: "Jackpots", max: PIN_CALL_MAX.jackpots, how: `${T.jackpotFirst} for the first, ${T.jackpotNext} for each one after` },
   ],
 };
+
+/** pinRev 12 (the taller table): pinRev 11's parts and words exactly. */
+export const PIN_CALL_STD_V12: StdSpec = { ...PIN_CALL_STD, rev: PIN_REV_TALL };
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 

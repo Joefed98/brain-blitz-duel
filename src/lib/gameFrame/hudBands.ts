@@ -17,7 +17,9 @@
  * top), Coral Pop (its rock ledge), Roofbound (the runner and its crash shards), Grappler (the canopy, the darkness and
  * the streak meter), Spacewalk and Minefield (their success effects) reach the world's top; Blockzone's well glow (18)
  * and Thirteen's cards (15.6) leave too little to cut; and Free Cell, Summit and Five Hands drag a card wherever the
- * pointer goes. Never measured, as play reaches the top: Hover,
+ * pointer goes. Pinball had a band of
+ * 20 on pinRev 10, whose counts sat over the table; pinRev 12's taller table starts at the world's top (its arch is at
+ * 10), so nothing is cut (22 Dec 2026). Never measured, as play reaches the top: Hover,
  * Wavefront, Orbit, Rainbow Bridge, Moon Climb and Ball Tracker's marble queue; High Rise's crane cable runs to the top,
  * Iron Wall's crosshair can go anywhere, and Fission's lives ships sit at the very top. Retired games are never played.
  */
@@ -42,8 +44,6 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Breaker: the ball's glow and a brick's burst reach 31.1.
   // brkRev 14 (Overcharge) draws brkRev 13's world exactly (the window is the DOM feel layer), so its band is 13's.
   breaker: { top: 28, stamp: ["brkRev", 14] },
-  // Pinball: a bumper's glow reaches 23.1.
-  pinball: { top: 20, stamp: ["pinRev", 10] },
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
   matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 16] },

@@ -1,8 +1,71 @@
-# Pinball on the arcade scoring standard (`pinRev 6`, 29 Oct 2026; `pinRev 11`, 22 Dec 2026)
+# Pinball on the arcade scoring standard (`pinRev 6`, 29 Oct 2026; `pinRev 11` and `pinRev 12`, 22 Dec 2026)
+
+## pinRev 12 (the taller table, 22 Dec 2026)
+
+Every level deals **`pinRev 12`** (`PIN_REV_TALL`): pinRev 11's game, rules, parts and Trial numbers on a taller table.
+Nothing about the ball, gravity, the flippers, the plunger or the scoring changes; only positions do. `pinballPreTall` deals
+pinRev 11, which keeps its own table.
+
+**The size.** The play box on a 390 × 844 phone is 390 × 776: the screen less the 52 px game header (the signed one of 18
+December) and the 16 px at the foot. That is shorter than the 780 asked for, so the table is **390 × 776** and is drawn there at its own size, edge to edge.
+
+| Stamp | Table | Drawn on a 390 × 844 phone |
+| --- | --- | --- |
+| pinRev 1 to 3 | 390 × 700 | whole, at one scale |
+| pinRev 4 to 9 | 390 × 820 | whole, at one scale |
+| pinRev 10, 11 | 390 × 820 | full width, squashed to 776 px; two rows of counts over the top 56 px |
+| pinRev 12 | 390 × 776 | full width, not squashed; nothing over the top |
+
+On a computer the top 20 px used to be cut off (`src/lib/gameFrame/hudBands.ts`), where the counts sat. Nothing is cut from this table.
+The check lines Joe approved for it are in [pinball-rev12-check-lines.md](pinball-rev12-check-lines.md).
+
+So 776 is a smaller number than 820 and the playfield is still longer: pinRev 11 left the top of its table to the counts and
+more of its foot empty.
+
+| Distance | pinRev 11, table px | pinRev 11, drawn at 390 × 844 | pinRev 12, both |
+| --- | --- | --- | --- |
+| Drops to the slingshots (the open middle) | 90 | 85 | 150 |
+| Flippers to the drops | 270 | 256 | 330 |
+| Flippers to the low bumper | 358 | 339 | 418 |
+| Flippers to the ramp mouths | 440 | 416 | 488 |
+
+Drawn size, and the gap from a resting bat (Normal's, 56 px) to the table's foot:
+
+| Phone | Play box, filled by both | Gap, pinRev 11 | Gap, pinRev 12 |
+| --- | --- | --- | --- |
+| 375 × 667 | 375 × 599 | 31 px | 9 px |
+| 390 × 844 | 390 × 776 | 43 px | 14 px |
+| 430 × 932 | 430 × 864 | 48 px | 16 px |
+
+**How it is built.** Each group of parts is moved whole (`src/lib/arcade/pinballTallTuning.ts`, all **Trial**): the arch, lanes,
+lock and plunger 30 px up, the ramp mouths and spinner 60 up, the bumpers, drops and jackpot target 72 up, the slingshots,
+guides and flippers 12 up. The arch keeps its shape. A launched ball climbs the same distance to the gate, so the power meter
+reads the same. A launch's path depends on its power alone, so a few px decide whether its first fall can be answered: the
+shifts were picked from about 800 sets by how many launches can be on Hard and Expert, then by how many seeds the
+proof's player takes to 200 there. A state says which table it is on (`tall: 1`, folded into the checkpoint checksum last);
+`p4TableOf(state)` gives it.
+
+**On screen.** The eight objectives are lit inserts in the open middle, two rows of four: TABLE, DROP, COMBO, JOULZ, CALL,
+SKILL, MULTI, JACK, each filling as it goes and gold when full. A ball rolls over them. The rest is pinRev 11's art moved with
+its parts.
+
+**The proof** (`scripts/pinball12-deal.ts`, `pinball12-check`). Rooms deal 60 seeds a level. On each, pinRev 11's player (250 ms
+to answer, 150 ms between a thumb's presses) scores exactly 200 through the server's replay, in 89 / 85 / 88 / 88 seconds at most (Easy
+to Expert). Seeds on which the search found no such run are left out of the deal (1 of 61 on Hard, none on the
+other levels). The check also holds launches and
+the flippers to pinRev 11's tick for tick, and pinRev 1 to 11 to runs recorded before this stamp.
+
+**To watch when it is played.** The same player with one try at each choice (no second thoughts) averages, on pinRev 11 and then
+on pinRev 12: Easy 199 and 199, Normal 200 and 195 (24 and 20 seeds), Hard 193 and 152, Expert 148 and 149 (36 seeds). So Hard may play
+nearer to Expert than it did. If it does on a phone, the levels' own Trial numbers (ball save, gravity, flipper length) are the
+place to ease it; moving the table's parts means proving the deal again.
+
+The intro demo needs a new recording on this table.
+
 
 ## pinRev 11 (the calls, 22 Dec 2026)
 
-Every level deals **`pinRev 11`** (`PIN_REV_CALLS`, `src/lib/arcade/pinballCalls.ts`), built from
+Every level dealt **`pinRev 11`** (`PIN_REV_CALLS`, `src/lib/arcade/pinballCalls.ts`), built from
 `docs/gameplay/games/pinball.md`: light every table objective through controlled launches, calls and combinations. The table,
 the ball, the plunger, the ramps, the locks and multiball are pinRev 10's; the calls and the scoring are new, so pinRev 10
 and older are untouched (`pinballPreCalls` deals 10).

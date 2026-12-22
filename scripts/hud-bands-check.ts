@@ -58,7 +58,7 @@ const ok = (line: string) => {
 // 1: live games, today's stamps, sane sizes.
 {
   const entries = Object.entries(HUD_BANDS);
-  assert.ok(entries.length >= 6, "the bands cover the arcade games that have one");
+  assert.ok(entries.length >= 5, "the bands cover the arcade games that have one");
   for (const [type, band] of entries) {
     assert.ok(band, `${type}: a band`);
     assert.ok(isPlayable(type), `${type}: a live game (a retired game is never played)`);

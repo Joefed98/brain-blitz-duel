@@ -18,6 +18,12 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · 90 seconds. Keep the physical table, independent flippers, power-meter skill launch, letters, bumpers, slingshots, spinner, drops, ramps, locks, ball saves, outlane recoveries and three-ball 20-second multiball. Avoid unrestricted incidental farming.
 
+## Table
+
+**Agreed** · 22 December 2026 · A taller table that fills the play box from top to bottom at full width on a 390 × 844 phone, so the ball travels further and there is more time to aim. Every feature, rule and score stays as above. The extra length goes in the middle, between the slingshots and the drops and bumpers. The eight objective lamps are lit inserts on the table, with nothing above it.
+
+**Trial** · Built as `pinRev 12` at every level: a 390 × 776 table (the whole play box on a 390 × 844 phone, which is 776 px high, not 780). The positions are Trial numbers in `src/lib/arcade/pinballTallTuning.ts`. `pinRev 11` and older rounds keep their own tables.
+
 ## Cut
 
 **Agreed** · Prevent incidental farming. Retire the earlier call-heavy split.
