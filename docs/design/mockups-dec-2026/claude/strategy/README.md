@@ -10,6 +10,8 @@ Pictures only: nothing in `src/` reads this folder. Each game has one `sheet.jpg
 | Tilt | [tilt](tilt/sheet.jpg), and the [taller maze](tilt/portrait-390x844.webp) | 390 wide table, maze 356 x 370 | 375 wide table, maze 341 x 352 |
 | Rainbow Bridge | [inkbridge](inkbridge/sheet.jpg) | 390 x 792 | 375 x 615 |
 
+**Coral Pop, round 2:** Joe chose the Claude trial's screen, with Codex's coral roots. Two bubble styles wait for a pick in [bubble-round-2](bubble-round-2/sheet.jpg); the full set in `bubble/` is replaced after that.
+
 ## What the look build must settle
 
 - **Outpost's map.** The pictures use the road from the army set Joe accepted (two roads meet, a bridge, a loop, the base at the foot). The Crossing in PR 810 has a different road, with the core at the lower right.
