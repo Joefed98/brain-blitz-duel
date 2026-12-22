@@ -23,7 +23,7 @@ import {
   ACTIVE_PUZZLE_TYPES,
   ARCADE_PHASE_SLACK_MS,
   puzzleDurationMs,
-  puzzleRunMs,
+  puzzlePauseMs, puzzleRunMs,
   usesArcadeClock,
 } from "../src/lib/duel/registry";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
@@ -55,7 +55,8 @@ for (const type of ACTIVE_PUZZLE_TYPES as readonly PuzzleType[]) {
     continue;
   }
   arcadeGames++;
-  const run = puzzleRunMs(puzzle)!;
+  // Curl Champ curlRev 6 (22 Dec 2026): a run lasts its shown clock plus the time that clock stands still.
+  const run = puzzleRunMs(puzzle)! + puzzlePauseMs(puzzle);
   const timeout = roomTimeoutMs(puzzle);
   const close = roomPuzzleCloseMs(puzzle);
   check(timeout === duration + ARCADE_LATE_RUN_MS, `${type}: time-out ${timeout}, not the phase end + ${ARCADE_LATE_RUN_MS}`);

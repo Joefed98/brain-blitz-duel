@@ -210,8 +210,8 @@ import { mgCheckpoint, mugginsGame } from "@/lib/arcade/cards/muggins";
 import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun } from "@/lib/duel/cards";
 import { bfCheckpoint, blockfallGame, blockzoneGame } from "@/lib/arcade/blockfall";
 import { arCheckpoint, alleyRollGame, ringerGame } from "@/lib/arcade/alleyroll";
-import { ringer3Game } from "@/lib/arcade/ringer3";
-import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
+import { ALLEYROLL_REV_SUM, ringer3Game } from "@/lib/arcade/ringer3";
+import { BINTOSS_REV_COMEBACK, BINTOSS_REV_ROUTE } from "@/lib/arcade/swish10";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
 import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
@@ -286,7 +286,7 @@ import { SWING_V13_BANK } from "@/lib/duel/swingBankV13.server";
 import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/arcade/bullseye";
 // Changed with Joe's approval, 27 Nov 2026 (D6): the btRev 9, inkRev 16 and golfRev 4 entries at the end.
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
-import { flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_SETS, flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
 import { SWERVE_REV_FIELD, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
@@ -1614,6 +1614,15 @@ const GAMES: Game[] = [
   // Outpost (outpostRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
   { key: "outpost", game: outpostGameFor("normal"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1) },
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
+  // The agreed Arcade · Sports gameplay (22 Dec 2026, docs/gameplay/README.md), one entry a game, appended last.
+  { key: "alleyroll/sum", game: ringer3Game("expert", ALLEYROLL_REV_SUM), checkpoint: arCheckpoint, mode: "events", rate: 40, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, ALLEYROLL_REV_SUM, "expert") },
+  { key: "bintoss/route", game: binTossGameFor(BINTOSS_REV_ROUTE, "expert"), checkpoint: binTossCheckpoint, mode: "events", rate: 15, encode: encodeBinTossRun, replay: (seed: number, raw: string) => replayBinTossRun(seed, raw, BINTOSS_REV_ROUTE, "expert") },
+  { key: "bullseye/sets", game: flightGame("expert", BULLSEYE_REV_SETS), checkpoint: fpCheckpoint, mode: "events", rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, "expert", BULLSEYE_REV_SETS) },
+  // Curl Champ curlRev 6 (the red pairs through the game), Downhill downhillRev 2 (the race) and Top Bins freekickRev 9 (both
+  // corners) at Expert, appended last.
+  { key: "curling/house", game: curlingGameFor(6, "expert"), checkpoint: curlingCheckpoint, mode: "events", rate: 30, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 6, "expert") },
+  { key: "downhill/race", game: downhillGameFor("expert", 2), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, "expert", 2) },
+  { key: "freekick/corners", interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(9, "expert"), checkpoint: freekickCheckpoint, mode: "events", rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 9, "expert") },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

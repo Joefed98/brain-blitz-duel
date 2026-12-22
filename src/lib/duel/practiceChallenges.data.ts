@@ -465,21 +465,22 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   /* ================================================================ Sports */
   // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +
   // hot streak 20. New names (the rev 2 challenges named the gold cup and the pocket hits, which rev 3 has not).
-  ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, part("Bank shots", 20)),
-  ch("alleyroll", "Hot hand", "Roll six 30+ balls in a row, so five count for the hot streak.", "C", "streak", false, part("Hot streak", 20)),
-  ch("alleyroll", "Called it", "Land in the called cup five times on Hard.", "H", "fullset", false, part("Called cups", 40)),
-  // Swish (bintoss; the comeback, binRev 10, 18 Dec 2026): baskets 100 + bank points 50 + called shots 35 + all ten 15.
+  // alleyRollRev 4 (22 Dec 2026) has one part (ring points), so each reads the stored count: the same feat on both stamps.
+  ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, all(f("banks", "gte", 4))),
+  ch("alleyroll", "Hot hand", "Land six balls in a row in the tower’s 6 or better.", "C", "streak", false, all(f("streak", "gte", 5))),
+  ch("alleyroll", "Called it", "Land in the gold cup five times on Hard.", "H", "fullset", false, all(f("called", "gte", 5))),
+  // Swish (bintoss; binRev 11, 22 Dec 2026): one part, so its goals read the run's stored counts (a run ends at 200, so
+  // eight in is the most a run of two-item calls holds).
   // binRev 9's hoops and far buckets are gone: the two kept ids (bintoss.hoops, bintoss.finish) carry the comeback's
   // challenges in their places, so a player's stored completions stay on the same two slots.
-  ch("bintoss", "Trick shots", "Sink five called shots.", "C", "fullset", false, part("Called shots", 35), "bintoss.hoops"),
-  ch("bintoss", "Nothing but bucket", "Get all ten in.", "C", "clean", false, part("All ten", 15), "bintoss.finish"),
-  ch("bintoss", "Bank manager", "Bank 120 points into the bucket on Hard.", "H", "maxout", true, part("Bank points", 50)),
-  // Flightpath (bullseye; the comeback, bullRev 10, 18 Dec 2026): arrow total 130 + inner tens 30 + hoop shots 25 + calm
-  // ends 15. bullRev 9's streaks and dead-centre darts are gone: the three kept ids carry the comeback's challenges in
-  // their places, so a player's stored completions stay on the same three slots.
-  ch("bullseye", "Calm hands", "Shoot three calm ends.", "C", "fullset", false, part("Calm ends", 15), "bullseye.on-a-roll"),
-  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 30), "bullseye.dead"),
-  ch("bullseye", "Hoop shooter", "Thread five hoop shots on Hard.", "H", "fullset", true, part("Hoop shots", 25), "bullseye.one-hundred-and-twelve"),
+  ch("bintoss", "Trick shots", "Sink five called shots.", "C", "fullset", false, all(f("called", "gte", 5)), "bintoss.hoops"),
+  ch("bintoss", "Nothing but bucket", "Sink eight throws.", "C", "clean", false, all(f("baskets", "gte", 8)), "bintoss.finish"),
+  ch("bintoss", "Bank manager", "Sink three double calls on Hard.", "H", "maxout", true, all(f("doubles", "gte", 3))),
+  // Flightpath (bullseye; bullRev 11, 22 Dec 2026): arrow total 180 + inner tens 20. The three kept ids carry the live
+  // stamp's challenges in their places, so a player's stored completions stay on the same three slots.
+  ch("bullseye", "Calm hands", "Score 100 ring points.", "C", "fullset", false, all(f("total", "gte", 100)), "bullseye.on-a-roll"),
+  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 20), "bullseye.dead"),
+  ch("bullseye", "Read the wind", "Put six arrows in the X on Hard.", "H", "fullset", true, all(f("xs", "gte", 6)), "bullseye.one-hundred-and-twelve"),
   // Crazy Golf (minigolf): holes 120 + par 40 + under par 20 + speed 20 (53 s).
   ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all(line("Under par", "gte", 4))),
   ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, part("Par", 40)),
@@ -490,10 +491,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, part("Black", 10), "pool.black"),
   ch("pool", "Clean break", "Pot the black without a foul.", "C", "clean", false, all(full("Black", 10), f("fouls", "eq", 0))),
   ch("pool", "Run out", "Pot a ball straight after another, six times.", "C", "streak", false, part("Pots in a row", 30), "pool.streak"),
-  // Curl Champ (curling): stones 150 + takeouts 20 + red ring 20 + holding shot 10.
-  ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, part("Holding shot", 10)),
-  ch("curling", "House clearance", "Knock every red out of the house.", "C", "maxout", false, part("Takeouts", 20)),
-  ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, part("Red ring", 20)),
+  // Curl Champ (curling; curlRev 6, 22 Dec 2026): stones 120 + final house 80. The three kept ids carry the live stamp's
+  // challenges in their places, so a player's stored completions stay on the same three slots.
+  ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, all(f("holding", "eq", 1)), "curling.shot-stone"),
+  ch("curling", "House party", "Finish with four stones nearer than every red.", "C", "maxout", false, part("Final house", 80), "curling.house-clearance"),
+  ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, all(f("inFourFoot", "eq", 8)), "curling.red-ring-circus"),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
   ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, part("Good eye", 20)),
@@ -501,9 +503,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, part("Gap hits", 30)),
   // Top Bins (freekick, freekickRev 8 since 18 Dec 2026, comebacks build 2): goals 100 + top bins 40 + under the wall 20 +
   // pass and strike 25 + five in a row 15. "Skill shooter" (rev 5's skill shots, gone on rev 8) became "Pass master".
-  ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, part("Five in a row", 15)),
-  ch("freekick", "Pass master", "Score five goals off the short pass.", "C", "target", false, part("Pass and strike", 25)),
-  ch("freekick", "Top bins", "Score four top bins.", "C", "fullset", true, part("Top bins", 40)),
+  // freekickRev 9 (22 Dec 2026, the agreed gameplay): goals 160 + top corners 40; the run and the passes are plain counts.
+  ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, all(f("bestRun", "gte", 5))),
+  ch("freekick", "Pass master", "Score five goals off the short pass.", "C", "target", false, all(f("passGoals", "gte", 5))),
+  ch("freekick", "Top bins", "Score four top bins.", "C", "fullset", true, part("Top corners", 40)),
   // Apex (racing): pace 160 + clean sectors 40.
   // D6 (23 Nov 2026): racingRev 5's clean sectors are 10 each (full at 4), racingRev 4's 5 each; four clean either way.
   ch("racing", "Clean half", "Drive four sectors clean.", "C", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: line("Clean sectors", "gte", 40), before: line("Clean sectors", "gte", 20) })),

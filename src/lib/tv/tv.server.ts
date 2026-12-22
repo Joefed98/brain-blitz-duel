@@ -13,7 +13,7 @@ import { readRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
-import { puzzleInfo, puzzleName, puzzleTimeLimitMs, roomRevealMs } from "@/lib/duel/catalogue";
+import { puzzleInfo, puzzleName, puzzlePauseMs, puzzleTimeLimitMs, roomRevealMs } from "@/lib/duel/catalogue";
 import { roomPuzzleCloseMs } from "@/lib/duel/roomClose";
 import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
 import { roundClockMs } from "@/lib/duel/buzzer";
@@ -128,7 +128,7 @@ export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "cur
   const start = msOf(room.phase_started_at);
   if (!puzzle || start === null || !LIVE_SCORE_GAMES.has(puzzle.type)) return null;
   const topic = liveTopic(room.id, round, round >= room.round_count);
-  return topic ? { topic, scoreMax: liveScoreMax(puzzle.type), startMs: start, endMs: start + puzzleTimeLimitMs(puzzle) } : null;
+  return topic ? { topic, scoreMax: liveScoreMax(puzzle.type), startMs: start, endMs: start + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle) } : null;
 }
 
 /**

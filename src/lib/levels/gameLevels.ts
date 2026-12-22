@@ -921,38 +921,37 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // in the sim (MG_LEVELS: par, the stroke limit, the sails, the extra hazards, the slopes, the Speed time) and every
   // level's pars are proven on the hole bank; the deal reads `context.level` (sports.server.ts generateMinigolf).
   minigolf: { levels: { easy: { settings: {} }, hard: { settings: {} }, expert: { settings: {} } } },
-  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026; docs/arcade-standard/alleyroll.md "alleyRollRev 3"): the ring's speed,
-  // the cups' catch radius, the lanes' pulse, the ring's reversals, Expert's second ring, pin and dead panel. A mirror of
-  // AR3_LEVELS in src/lib/arcade/ringer3.ts (the sim reads its own; ringer3-check proves the two match). Each level deals
-  // from its own proved deal (ringerDealV3.server.ts).
+  // Ringer (alleyRollRev 4, 22 Dec 2026; docs/arcade-standard/alleyroll.md "alleyRollRev 4"): the ring's speed, the cups'
+  // catch radius, the lanes' pulse, the ring's reversals, the second ring and which way it turns, Expert's pin. A mirror of
+  // AR4_LEVELS in src/lib/arcade/ringer3.ts (the sim reads its own; sports-gameplay-check proves the two match). Each
+  // level deals from its own proved deal (alleyrollDealV4.server.ts).
   alleyroll: {
     levels: {
-      easy: { settings: { speed: [90, 120], catchR: 9, pulse: false, reverse: false, rings: 1, pin: false, dead: false, guide: true } },
-      hard: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 1, pin: false, dead: false, guide: false } },
-      expert: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 2, pin: true, dead: true, guide: false } },
+      easy: { settings: { speed: [90, 120], catchR: 9, pulse: false, reverse: false, rings: 1, pin: false, dead: false, guide: true, oppose: false } },
+      hard: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 2, pin: false, dead: false, guide: false, oppose: true } },
+      expert: { settings: { speed: [170, 210], catchR: 6, pulse: true, reverse: true, rings: 2, pin: true, dead: false, guide: false, oppose: true } },
     },
   },
-  // Swish's comeback (binRev 10, 18 Dec 2026; docs/arcade-standard/bintoss.md "binRev 10"): items a set-up, glass, the
-  // moving item, the bucket's cart, combo calls (bank points only on a called shot) and the aim guide's length. A mirror
-  // of SW_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; swish10-check proves the two match). Each level
-  // deals from its own proved deal (swishDealV10.server.ts).
+  // Swish (binRev 11, 22 Dec 2026; docs/arcade-standard/bintoss.md "binRev 11"): items a set-up, glass, the aim guide's
+  // length and what each throw adds ("m" an item moves, "b" the bucket moves, "d" a two-item call). A mirror of
+  // SW11_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; sports-gameplay-check proves the two match). Each
+  // level deals from its own proved deal (swishDealV11.server.ts).
   bintoss: {
     levels: {
-      easy: { settings: { items: 1, glass: false, moving: false, cart: false, combos: false, guide: 90 } },
-      hard: { settings: { items: 3, glass: true, moving: true, cart: false, combos: false, guide: 14 } },
-      expert: { settings: { items: 3, glass: true, moving: true, cart: true, combos: true, guide: 0 } },
+      easy: { settings: { items: 1, glass: false, guide: 90, plan: ["", "", "", "", "", "", "", "", "", ""] } },
+      hard: { settings: { items: 3, glass: true, guide: 14, plan: ["md", "bd", "mb", "md", "bd", "mb", "md", "bd", "mb", "md"] } },
+      expert: { settings: { items: 3, glass: true, guide: 0, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"] } },
     },
   },
-  // Flightpath's comeback (bullRev 10, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): the breath hold (ticks),
-  // the sight's sway (cm), the wind (base flags and its most), gusts, the ends the boss slides on, the bob, the first
-  // hoop arrow and the hoops, Expert's far end and heartbeat. A mirror of FP_LEVELS in src/lib/arcade/flight10.ts (the
-  // sim reads its own; flight10-check proves the two match). Each level deals from its own proved deal
-  // (flightDealV10.server.ts).
+  // Flightpath (bullRev 11, 22 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 11"): the steady window (ticks), the
+  // sight's sway (cm), the wind (a wind a set or an arrow, its most, its first set), the sets with gusts, a sliding boss
+  // and a longer range, the bob. A mirror of FP11_LEVELS in src/lib/arcade/flight10.ts (the sim reads its own;
+  // sports-gameplay-check proves the two match). Each level deals from its own proved deal (flightDealV11.server.ts).
   bullseye: {
     levels: {
-      easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 7, hoops: 5, farEnd: false, heartbeat: false } },
-      hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: false, slideEnds: [3, 4], bob: false, hoopFrom: 3, hoops: 6, farEnd: false, heartbeat: false } },
-      expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 3, hoops: 7, farEnd: true, heartbeat: true } },
+      easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [], farSets: [], windFrom: 1 } },
+      hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: true, slideEnds: [2, 4], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [3, 4], farSets: [4], windFrom: 1 } },
+      expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1 } },
     },
   },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),
@@ -978,15 +977,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { flight: { 0: [27, 29], 1: [37, 40], 3: [51, 55] }, balls: 9, winContact: 4, winPower: 2, perfect: 1, bend: 1600, reach: 1650, ballOff: [5, 17], runsFull: 10, homersFull: 10, streakFull: 6, eyeFull: 5 } },
     },
   },
-  // Top Bins (D6, 23 Nov 2026: freekickRev 7 on level deals, Normal keeps freekickRev 6): the players in the wall the
-  // lever, with the keeper's reaction and speed, the wind, the corner hoop's last size, the jumping-wall kicks and each
-  // level's Targets and Skill-shot figures. A mirror of FK_LEVEL_SETTINGS_V7 and FK_V7_FULL in src/lib/arcade/freekick.ts
-  // (d6-sports-levels-check proves the two match). Each level deals from its own proved deal (freekickDealV7.server.ts).
+  // Top Bins (the agreed gameplay, 22 Dec 2026, freekickRev 9; before it D6's freekickRev 7): the players in the wall the
+  // lever, with the keeper (reaction, speed, lean, shots read), the corner targets' size, the wind, the rain, the pass's ring
+  // and window, and how far out and wide the kicks are. A mirror of FK9_LEVEL_SETTINGS in src/lib/arcade/freekickV8.ts
+  // (d6-sports-levels-check proves the two match). Each level deals from its own proved deal (freekickDealV9.server.ts).
   freekick: {
     levels: {
-      easy: { settings: { zoneLo: 660, zoneHi: 840, react: 18, speed: 700, wall: [2, 2], wind: 0, hoopLast: 850, jumps: 0, targetsFull: 3, skillFull: 8 } },
-      hard: { settings: { zoneLo: 720, zoneHi: 800, react: 10, speed: 1050, wall: [5, 5], wind: 4, hoopLast: 800, jumps: 5, targetsFull: 4, skillFull: 9 } },
-      expert: { settings: { zoneLo: 720, zoneHi: 800, react: 5, speed: 1400, wall: [7, 7], wind: 8, hoopLast: 800, jumps: 8, targetsFull: 2, skillFull: 9 } },
+      easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 22, speed: 22, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500 } },
+      hard: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 480, react: 14, speed: 32, lean: 1300, reads: 2, curlPermille: 600, wind: 300, ring: 66, window: 8, defender: true, feint: true, near: 19000, far: 26000, across: 7000 } },
+      expert: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 420, react: 13, speed: 34, lean: 1400, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000, across: 8000 } },
     },
   },
   // Cue Ball (the Sports overhaul's stage 3, 15 Nov 2026; docs/arcade-standard/pool.md "Levels"): the same layouts and
@@ -1062,24 +1061,25 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { waves: 12, gates: 2, pads: 10, hp: 100, ramp: 20, pace: 160, coins: 190 } },
     },
   },
-  // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): the reds each end starts with and the aids. Plain data mirroring the
-  // sim's CURL_LEVEL_REDS and CURL_LEVEL_AIDS (curling-levels-check proves they agree); each level deals from its own
-  // proved bank (curlingLevelBanks.server.ts), every seed at 200.
+  // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): where the reds stop and the aids (curlRev 6: two in the
+  // house and three thrown at every level). Plain data mirroring the sim's CURL_REDS_V6 and CURL_LEVEL_AIDS
+  // (curling-levels-check proves they agree); each level deals its own proved seeds (curlingDealV6.server.ts).
   curling: {
     levels: {
-      easy: { settings: { reds: 2, minCm: 60, maxCm: 130, houseZone: true, aimLine: "full", coreFull: 60 } },
-      hard: { settings: { reds: 4, minCm: 30, maxCm: 90, houseZone: true, aimLine: "third" } },
-      expert: { settings: { reds: 5, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
+      easy: { settings: { reds: 2, thrown: 3, minCm: 60, maxCm: 130, houseZone: true, aimLine: "full" } },
+      hard: { settings: { reds: 2, thrown: 3, minCm: 30, maxCm: 90, houseZone: true, aimLine: "third" } },
+      expert: { settings: { reds: 2, thrown: 3, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
-  // Downhill (Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md "Levels"): the lever is the gates' width (124 /
-  // 100 (Normal) / 86 / 76 px), the course and the skis with it. Plain data mirroring the sim's DOWNHILL_LEVELS
-  // (downhill-check proves they agree); each level deals from its own proved bank (downhillDeal.server.ts), every seed at 200.
+  // Downhill (Dec 2026, downhillRev 1; downhillRev 2 since 22 Dec 2026, the race; docs/arcade-standard/downhill.md "Levels"):
+  // the lever is the gates' width (124 / 100 (Normal) / 86 / 76 px), the course and the skis with it, and the runs of close
+  // gates to link turns through (0 / 1 (Normal) / 2 / 3). Plain data mirroring the sim's DOWNHILL_LEVELS_V2
+  // (downhill-check proves they agree); each level deals from its own proved bank (downhillDealV2.server.ts), every seed at 200.
   downhill: {
     levels: {
-      easy: { settings: { gateW: 124, swing: [40, 110], spacing: [300, 360], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 1045, push: 96, tuckTop: 1376, tuckTurn: 49 } },
-      hard: { settings: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1100, push: 112, tuckTop: 1688, tuckTurn: 46 } },
-      expert: { settings: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1105, push: 112, tuckTop: 1728, tuckTurn: 49 } },
+      easy: { settings: { gateW: 124, swing: [40, 105], spacing: [310, 370], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 1130, push: 96, tuckTop: 1376, tuckTurn: 49, links: 0, linkSpacing: [310, 370], linkSwing: [40, 105] } },
+      hard: { settings: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1240, push: 112, tuckTop: 1688, tuckTurn: 46, links: 2, linkSpacing: [205, 230], linkSwing: [50, 80] } },
+      expert: { settings: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1260, push: 112, tuckTop: 1728, tuckTurn: 49, links: 3, linkSpacing: [190, 215], linkSwing: [54, 84] } },
     },
   },
 };

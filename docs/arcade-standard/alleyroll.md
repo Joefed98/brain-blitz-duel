@@ -1,5 +1,30 @@
 # Ringer (Alley Roll) on the arcade scoring standard
 
+## The agreed gameplay (alleyRollRev 4, 22 Dec 2026)
+
+From `docs/gameplay/games/alleyroll.md`. Rooms deal rev 4 at every level; rev 3 and older rounds replay and score as
+before (`sports-gameplay-legacy-check`, `comebacks-legacy-check`). Same lane, ramp, flight, swipe and spin as rev 3, same
+sim file (`src/lib/arcade/ringer3.ts`, `stamp` 4), replay `replayAlleyRollRun(seed, raw, 4, level)`.
+
+- **The balls' own values are the score**, summed and held to 200, with nothing on top: outer ring 2, tower 4 / 6 / 8 /
+  10, turning cup 12, corner (bank) pocket 20, gold cup 24. Five gold cups and four pockets are exactly 200; nine pockets
+  180. One part, `core` 200.
+- **No dead cushion panels**: every part of the back cushion returns a ball at half speed, at every level.
+- The run ends at 200, at the ninth ball, or at 60 s. A ball already rolled when the clock runs out still lands and counts.
+- Levels (`AR4_LEVELS`, every Trial value beside it): Easy one slow ring, wide cups, steady lanes, the aim guide. Normal
+  brings in everything: reversals signalled a second ahead, pulsing lanes and a second ring turning with the first. Hard
+  and Expert turn the rings against each other and narrow the cups (7, then 6 px). Expert keeps its brass pin
+  (`AR4_EXPERT_PIN`) until Joe decides.
+- Proved deal: `src/lib/duel/alleyrollDealV4.server.ts` (`bun scripts/sports-gameplay-deal.ts alleyroll`): the oracle, no
+  roll sooner than 0.25 s after its ball is ready, scores 200 through the server's grade on every seed dealt.
+
+| Part        | Max | How it pays                                       |
+| ----------- | --: | ------------------------------------------------- |
+| Ring points | 200 | what every ball lands in, added up and held to 200 |
+
+**Repeated banks** (the page asks): the same bank swipe can be rolled nine times for 180. The most forgiving bank swipe
+still lands with the release 3 lane units either side, the angle ±25 and the power ±40 (of 2,900–3,800). For Joe to weigh.
+
 ## Ringer's comeback (alleyRollRev 3, 18 Dec 2026)
 
 Ringer came back to rooms on 18 Dec 2026 (comebacks build 1, Joe's signed gallery round 2,

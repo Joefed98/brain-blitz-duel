@@ -51,6 +51,7 @@ import {
   CURLING_H_V5,
   curlNextRed,
   curlRedPath,
+  curlRedIntent,
   CURLING_H_V2,
   CURLING_H_V4,
   CURLING_STONES,
@@ -1333,10 +1334,32 @@ function redPreview(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView)
   ctx.restore();
 }
 
-/** The red team's path in the house view (curlRev 5, while it shows). */
+/** curlRev 6: the next scheduled red's intended path while you play the pair before it, thin and dashed, and where it would stop. */
+function redIntent(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView): void {
+  const path = curlRedIntent(s);
+  if (!path || path.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = "rgba(216,49,76,0.6)";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([4, 7]);
+  ctx.beginPath();
+  path.forEach((q, i) => {
+    const p = curlProject(q.x, q.y, v);
+    if (i === 0) ctx.moveTo(p.sx, p.sy);
+    else ctx.lineTo(p.sx, p.sy);
+  });
+  ctx.stroke();
+  const end = path[path.length - 1]!;
+  const p = curlProject(end.x, end.y, v);
+  ctx.beginPath();
+  ctx.ellipse(p.sx, p.sy, STONE_R * p.k, STONE_R * p.k * 0.42, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** The red team's path in the house view (curlRev 5, while it shows; curlRev 6, the scheduled one while you aim). */
 function insetRedPath(ctx: CanvasRenderingContext2D, s: CurlingState): void {
-  if (s.phase !== CURL_OPP_SHOW) return;
-  const path = curlRedPath(s);
+  const path = s.phase === CURL_OPP_SHOW ? curlRedPath(s) : s.phase === CURL_AIM ? curlRedIntent(s) : null;
   if (!path) return;
   const i = curlInsetFor(s.rev);
   const cx = i.x + i.w / 2;
@@ -1486,6 +1509,7 @@ function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim
   else paintStatic(ctx, v);
   const startX = aim?.startX ?? 0;
   if (s.phase === CURL_AIM && aim?.path) aimDots(ctx, aim.path, v);
+  if (s.phase === CURL_AIM) redIntent(ctx, s, v);
   if (s.phase === CURL_OPP_SHOW) redPreview(ctx, s, v);
   const order = s.x.map((_, k) => k).filter((k) => s.live[k]).sort((a, b) => s.y[a]! - s.y[b]!);
   for (const k of order) stone(ctx, s.x[k]! / CU, s.y[k]! / CU, s.team[k] === TEAM_MINE, k * 7919 + s.seed, s.vx[k] !== 0 || s.vy[k] !== 0, v);
@@ -1515,6 +1539,11 @@ export function drawCurlingHudV5(ctx: CanvasRenderingContext2D, s: CurlingState,
   inset(ctx, s, aim);
   insetRedPath(ctx, s);
   if (s.phase === CURL_AIM && aim) powerBarV5(ctx, aim);
+  if (s.phase === CURL_AIM && s.rev >= 6) {
+    // The red due after this pair, and how many of your stones come before it.
+    const next = s.redPlan?.[s.redNext ?? 0];
+    if (next) pillV5(ctx, CURLING_W / 2 + 30, 12, `RED IN ${next[1]! - s.thrown}`, { tone: "bad", align: "center" });
+  }
   if (s.phase === CURL_OPP_SHOW || s.phase === CURL_OPP_TRAVEL) {
     const left = Math.max(0, (s.redPlan?.length ?? 0) - (s.redNext ?? 0) + (s.phase === CURL_OPP_TRAVEL ? 1 : 0));
     pillV5(ctx, CURLING_W / 2 + 30, 12, s.phase === CURL_OPP_SHOW ? "RED TO THROW" : "RED THROWS", { tone: "bad", align: "center", small: left > 1 ? `${left} LEFT` : undefined });

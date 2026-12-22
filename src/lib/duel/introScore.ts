@@ -140,8 +140,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // hoverRev 10 (the arcade scoring standard): the five parts and their maximums.
     hover: "Fly through barriers; bonuses for star chains, gold stars and tight gates. Up to {max}.",
     skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
-    bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
-    bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
+    bintoss: "Straight in 10, off an item 15, off the one you call 20, off two 25. Up to {max}.",
+    bullseye: "Each arrow scores its ring one and a half times; each X adds 2. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
     // and big lines, each part's maximum.
     matchup: "Clear gems; bonuses for treasure, colour goals, ice and big lines. Up to {max}.",
@@ -156,10 +156,10 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     mahjong: "Clear pairs; bonuses for no shuffles and a fast clear. Up to {max}.",
     minigolf: "Hole all five; bonuses for few strokes, birdies and a fast finish. Up to {max}.",
     pool: "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}.",
-    curling: "Stop near the button; bonuses for takeouts, the red ring and holding shot. Up to {max}.",
+    curling: "Your best six stones by closeness, then four nearer than every red. Up to {max}.",
     pinball: "Score table points; bonuses for J-O-U-L-Z, multiball, jackpots, ramp combos. Up to {max}.",
     homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}.",
-    freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : "Score goals; bonuses for top bins, under the wall, passes and five in a row. Up to {max}.",
+    freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : dealPinned("sportsPreGameplay") ? "Score goals; bonuses for top bins, under the wall, passes and five in a row. Up to {max}." : "16 a goal, and 10 more for each of the first four in a top corner. Up to {max}.",
     racing: "Keep your average speed high; a bonus for each clean sector. Up to {max}.",
     // Cards & Board (the arcade scoring standard from their first revision).
     freecell: "Move cards home, every one counts; bonuses for few moves and speed. Up to {max}.",
@@ -170,11 +170,11 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     storm: "Last as long as you can; bonuses for gold cells, close calls and no hits. Up to {max}.",
     chargebank: "Bank charge; bonuses for clutch banks, a big deposit and pressure banks. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for overdrive, streaks and sparks. Up to {max}.",
-    downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
+    downhill: "150 for reaching the finish, the rest for your time. Up to {max}.",
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
     vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
-    alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
+    alleyroll: "Every ball scores where it lands: gold cup 24, pocket 20. Up to {max}.",
     goldrush: "Carry gems out of the cave; bonuses for a quick escape, lives kept and depth. Up to {max}.",
     touchdown: "Land every pad; bonuses for soft landings, the centre mark and fuel left. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, quick loops and speed. Up to {max}.",

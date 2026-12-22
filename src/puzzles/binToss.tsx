@@ -55,7 +55,7 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { BINTOSS_REV_COMEBACK, SW_CALL_MAX, SW_H0, SW_INPUT_THROW, SW_READY, swInit, swLevelOf, type SwState } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_COMEBACK, BINTOSS_REV_ROUTE, SW_CALL_MAX, SW_H0, SW_INPUT_THROW, SW_READY, swInit, swLevelOf, type SwState } from "@/lib/arcade/swish10";
 import { drawSwishWorld, swBarHeight, swCallChips, swishArtGame, swNewView, swWorldCamera } from "@/lib/arcade/swish10.renderer";
 import { swDragThrow, swScene, swScreen } from "@/lib/arcade/swishLayout";
 import { swish10Sounds } from "@/lib/fx/gameSounds";
@@ -73,7 +73,7 @@ function IntroExample() {
     <CardStill
       width={SW_BOX_W}
       height={SW_BOX_H}
-      draw={(ctx, size) => drawSwishWorld(ctx, { ...swInit(2, "normal"), tick: 60 }, { width: size.width, height: size.height + swBarHeight(size.height) }, view)}
+      draw={(ctx, size) => drawSwishWorld(ctx, { ...swInit(2, "normal", BINTOSS_REV_ROUTE), tick: 60 }, { width: size.width, height: size.height + swBarHeight(size.height) }, view)}
       caption="Drag back from the ball and let go: bank off an item into the bucket, and call your bank for more."
     />
   );
@@ -84,7 +84,8 @@ function Swish10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   const data: BinTossPuzzleData | null = puzzle.type === "bintoss" ? puzzle : null;
   const level = swLevelOf(puzzleLevel(puzzle));
   const view = useRef(swNewView(level)).current;
-  const game = useRef(swishArtGame(view)).current;
+  const rev = data?.binRev ?? BINTOSS_REV_COMEBACK;
+  const game = useRef(swishArtGame(view, rev, data?.swCalls)).current;
   const drag = useRef<{ from: { x: number; y: number } } | null>(null);
   const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / SW_BOX_W, y: (y * view.size.height) / SW_BOX_H });
   const ballAt = () => swScreen(swWorldCamera(view.size), swScene(0, 0, SW_H0));
@@ -554,10 +555,10 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "bintoss") return null;
   const comeback = (puzzle.binRev ?? 0) >= BINTOSS_REV_COMEBACK;
-  const result = replayBinTossRun(puzzle.seed, myAnswer ?? "", puzzle.binRev, comeback ? puzzleLevel(puzzle) : null);
+  const result = replayBinTossRun(puzzle.seed, myAnswer ?? "", puzzle.binRev, comeback ? puzzleLevel(puzzle) : null, puzzle.swCalls);
   if (comeback) {
     // The gallery's reveal pills: baskets, called shots and bank points.
-    const pills = [`${result.baskets} of ${BINTOSS_THROWS} in`, `${result.called ?? 0} called`, `${result.bank ?? 0} bank points`];
+    const pills = [`${result.baskets} of ${BINTOSS_THROWS} in`, `${result.called ?? 0} called`, result.doubles !== undefined ? `${result.doubles} two-item call${result.doubles === 1 ? "" : "s"}` : `${result.bank ?? 0} bank points`];
     return (
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
         <div className="flex flex-wrap justify-center gap-2">

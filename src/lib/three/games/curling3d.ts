@@ -50,7 +50,7 @@ import {
   type Texture,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { CU, CURL_AIM, CURL_OPP_SHOW, CURL_TRAVEL, CURLING_H_V5, CURLING_W, HOG_NEAR, TEAM_MINE, curlRedPath, type CurlingState } from "@/lib/arcade/curling";
+import { CU, CURL_AIM, CURL_OPP_SHOW, CURL_TRAVEL, CURLING_H_V5, CURLING_W, HOG_NEAR, TEAM_MINE, curlRedIntent, curlRedPath, type CurlingState } from "@/lib/arcade/curling";
 import { CURL_PRESENT } from "@/lib/arcade/curling.renderer";
 import { curlEndCounting, curlEndOutcome } from "@/lib/arcade/curlingFx";
 import { createHost, type ThreeHost } from "../host";
@@ -1006,18 +1006,20 @@ class CurlingView implements ThreeView<CurlingState> {
       d.position.set(p[0], p[1], p[2]);
     }
     // The red team's path while it shows.
-    const showing = s.phase === CURL_OPP_SHOW && !s.over;
+    // curlRev 6 also shows the scheduled red's intended path while you play the pair before it.
+    const due = s.phase === CURL_AIM && !s.over ? curlRedIntent(s) : null;
+    const showing = (s.phase === CURL_OPP_SHOW && !s.over) || due !== null;
     this.redPath.visible = showing;
     this.redEnd.visible = false;
     if (showing) {
-      const key = `${s.redNext ?? 0}:${s.thrown}`;
-      const rp = curlRedPath(s);
+      const key = due ? `${s.redNext ?? 0}:due` : `${s.redNext ?? 0}:${s.thrown}`;
+      const rp = due ?? curlRedPath(s);
       if (rp && key !== this.redPathKey) {
         this.redPathKey = key;
         this.redPath.geometry.dispose();
         this.redPath.geometry = ribbon(rp.map((q) => { const v = curl3dPoint(q.x, q.y); return new Vector3(v[0], 0, v[2]); }), 0.06, 0.35);
       }
-      if (rp && (s.redShow ?? 0) >= 30) {
+      if (rp && (due || (s.redShow ?? 0) >= 30)) {
         const e = curl3dPoint(rp[rp.length - 1]!.x, rp[rp.length - 1]!.y);
         this.redEnd.visible = true;
         this.redEnd.position.set(e[0], 0.006, e[2]);

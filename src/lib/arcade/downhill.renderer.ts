@@ -25,7 +25,7 @@ import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type ChaseCam, type Projected, type V3 } from "./chaseCam";
 import {
-  downhillGameFor, DH_FENCE_L, DH_FENCE_R, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
+  downhillGameFor, downhillTime, DOWNHILL_REV_V1, DH_FENCE_L, DH_FENCE_R, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
   type DownhillState,
 } from "./downhill";
 import { drawDownhillHud } from "./downhillHud.renderer";
@@ -845,8 +845,8 @@ export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, si
   const head = place(s.px / 256, s.py / 256, s.tuck ? 1.2 : 1.8);
   drawDownhillHud(ctx, s, place, head, null);
   if (s.ended === 1) {
-    popText(ctx, s.endTick <= s.plan.par ? "UNDER PAR" : "FINISHED", W / 2, H * 0.3, 32, GOLD);
-    popText(ctx, `${downhillClock(s.endTick)} · par ${downhillClock(s.plan.par)}`, W / 2, H * 0.3 + 34, 16, TEXT);
+    popText(ctx, downhillTime(s) <= s.plan.par ? "UNDER PAR" : "FINISHED", W / 2, H * 0.3, 32, GOLD);
+    popText(ctx, `${downhillClock(downhillTime(s))} · par ${downhillClock(s.plan.par)}`, W / 2, H * 0.3 + 34, 16, TEXT);
   } else if (s.ended === 2) {
     popText(ctx, "TIME", W / 2, H * 0.3, 32, RED);
     popText(ctx, `${DH_RUN_TICKS / 60} s on the clock`, W / 2, H * 0.3 + 32, 15, TEXT);
@@ -861,13 +861,13 @@ export function drawDownhillPlay(ctx: CanvasRenderingContext2D, s: DownhillState
 }
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
-export function downhillArtGame(level?: Level | null): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
-  return { ...downhillGameFor(level), draw: drawDownhill };
+export function downhillArtGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
+  return { ...downhillGameFor(level, rev), draw: drawDownhill };
 }
 
 /** The play stage's game: the art plus the view beyond the world. */
-export function downhillPlayGame(level?: Level | null): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
-  return { ...downhillGameFor(level), draw: drawDownhillPlay };
+export function downhillPlayGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
+  return { ...downhillGameFor(level, rev), draw: drawDownhillPlay };
 }
 
 /* ================================ Beyond the world ================================ */

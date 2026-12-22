@@ -7,7 +7,7 @@ import {
   type ArCheckpoint, type ArState,
 } from "@/lib/arcade/alleyroll";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
-import { ALLEYROLL_REV_COMEBACK, AR3_LEVEL_NAMES, ar3LevelOf, ar3Totals } from "@/lib/arcade/ringer3";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, arBoardPoints, AR3_LEVEL_NAMES, ar3LevelOf, ar3Totals } from "@/lib/arcade/ringer3";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
 const run = makeArcadeRun<ArState, ArCheckpoint>({ tag: "alleyroll", game: alleyRollGameFor(1), checkpoint: arCheckpoint, keys: AR_CHECKPOINT_KEYS, interval: AR_CHECKPOINT_INTERVAL });
@@ -15,7 +15,10 @@ const run = makeArcadeRun<ArState, ArCheckpoint>({ tag: "alleyroll", game: alley
 const ringerRun = makeArcadeRun<ArState, ArCheckpoint>({ tag: "alleyroll", game: alleyRollGameFor(ALLEYROLL_REV_RINGER), checkpoint: arCheckpoint, keys: AR_CHECKPOINT_KEYS, interval: AR_CHECKPOINT_INTERVAL });
 
 /** Ringer's comeback (alleyRollRev 3): one run plumbing a level (the deal's level sets the layout). */
-const comebackRuns = new Map(AR3_LEVEL_NAMES.map((level) => [level, makeArcadeRun<ArState, ArCheckpoint>({ tag: "alleyroll", game: alleyRollGameFor(ALLEYROLL_REV_COMEBACK, level), checkpoint: arCheckpoint, keys: AR_CHECKPOINT_KEYS, interval: AR_CHECKPOINT_INTERVAL })]));
+const levelRuns = (rev: number) => new Map(AR3_LEVEL_NAMES.map((level) => [level, makeArcadeRun<ArState, ArCheckpoint>({ tag: "alleyroll", game: alleyRollGameFor(rev, level), checkpoint: arCheckpoint, keys: AR_CHECKPOINT_KEYS, interval: AR_CHECKPOINT_INTERVAL })]));
+const comebackRuns = levelRuns(ALLEYROLL_REV_COMEBACK);
+/** alleyRollRev 4 (22 Dec 2026): the board's values summed to 200, on the same wire format. */
+const sumRuns = levelRuns(ALLEYROLL_REV_SUM);
 
 /** Encodes a run (the format is the same on every revision; `_rev` is accepted for symmetry with replay). */
 export function encodeAlleyRollRun(r: Parameters<typeof run.encode>[0], _rev?: number | null): string {
@@ -42,11 +45,11 @@ export interface AlleyRollResult extends FlatReplay<ArState, ArCheckpoint> {
 /** The single place an Alley Roll / Ringer score is worked out (no stamp: alleyRollRev 1; 2: Ringer). */
 export function replayAlleyRollRun(seed: number, raw: string, rev?: number | null, level?: string | null): AlleyRollResult {
   if ((rev ?? 1) >= ALLEYROLL_REV_COMEBACK) {
-    const r = comebackRuns.get(ar3LevelOf(level))!.replay(seed, raw);
+    const r = ((rev ?? 1) >= ALLEYROLL_REV_SUM ? sumRuns : comebackRuns).get(ar3LevelOf(level))!.replay(seed, raw);
     const s = r.state;
     const t = ar3Totals(s);
     return {
-      ...r, rings: t.rings, pockets: s.balls.slice(0, t.balls).filter((b) => b.points === 100).length, streak: t.streak, balls: t.balls,
+      ...r, rings: t.rings, pockets: s.balls.slice(0, t.balls).filter((b) => b.points === arBoardPoints(s.rev, 100)).length, streak: t.streak, balls: t.balls,
       points: s.balls.slice(0, t.balls).map((b) => b.points), finished: s.ended === 1, parts: alleyRollStdParts(s) ?? [], gold: 0, called: t.called, banks: t.banks,
     };
   }

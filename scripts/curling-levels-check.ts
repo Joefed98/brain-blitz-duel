@@ -21,10 +21,10 @@ import { readFileSync } from "node:fs";
 import {
   CURL_LEVEL_AIDS,
   CURL_LEVEL_REDS,
-  CURL_REDS_V5,
+  CURL_REDS_V6,
   CURL_NORMAL_AIDS,
   CU,
-  CURLING_REV,
+  CURLING_REV_V5 as CURLING_REV,
   curlAidsFor,
   curlCoreFullFor,
   CURL_V4_CORE_FULL,
@@ -35,6 +35,7 @@ import { replayCurlingRun } from "../src/lib/duel/curling";
 import { CURLING_LEVEL_BANKS } from "../src/lib/duel/curlingLevelBanks.server";
 import { CURLING_LEVEL_BANKS_V5 } from "../src/lib/duel/curlingLevelBanksV5.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { GAME_LEVELS, gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
@@ -43,6 +44,9 @@ import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { witnessRaw, type WitnessV2 } from "./curling-bank";
 import { normalDigest } from "./curling-levels-digest";
+
+// curlRev 6 (22 Dec 2026) deals from its own proved seeds; the banks below are curlRev 5's and 4's.
+setDealPin("sportsPreGameplay", true);
 
 const { curlingPuzzle } = await import("../src/puzzles/curling");
 
@@ -61,15 +65,15 @@ function ok(cond: boolean, what: string): void {
 ok(JSON.stringify(levelsOf("curling")) === JSON.stringify(["easy", "normal", "hard", "expert"]), "curling offers Easy, Normal, Hard and Expert");
 for (const lv of LEVELS) {
   const s = gameLevelSettings<Record<string, unknown>>("curling", lv);
-  const reds = CURL_LEVEL_REDS[lv];
+  const reds = CURL_REDS_V6[lv];
   const aids = CURL_LEVEL_AIDS[lv];
-  ok(!!s && s.reds === reds.reds && s.minCm === reds.minCm && s.maxCm === reds.maxCm, `${lv}: registry reds match the sim`);
+  ok(!!s && s.reds === reds.placed && s.thrown === reds.after.length && s.minCm === reds.minCm && s.maxCm === reds.maxCm, `${lv}: registry reds match the sim`);
   const line = aids.aimPart === 1 ? "full" : aids.aimPart === 3 ? "third" : "none";
   ok(!!s && s.houseZone === aids.houseZone && s.aimLine === line, `${lv}: registry aids match the sim`);
   const note = levelNote("curling", lv) ?? "";
-  ok(note.startsWith(lv[0]!.toUpperCase() + lv.slice(1) + ":") && note.includes(["", "", "", "three", "", "five", "six"][CURL_REDS_V5[lv].placed + CURL_REDS_V5[lv].after.length]!), `${lv}: its level line names the level and its curlRev 5 reds`);
+  ok(note.startsWith(lv[0]!.toUpperCase() + lv.slice(1) + ":") && note.includes(["", "", "", "three", "", "five", "six"][CURL_REDS_V6[lv].placed + CURL_REDS_V6[lv].after.length]!), `${lv}: its level line names the level and its curlRev 6 reds`);
   ok(curlingPuzzle.introLine?.({ type: "curling", seed: 1, curlRev: CURLING_REV, level: lv } as never) === note, `${lv}: the intro shows the level line`);
-  ok(curlCoreFullFor(lv) === ((s?.coreFull as number | undefined) ?? CURL_V4_CORE_FULL), `${lv}: the registry's core full figure matches the sim (${curlCoreFullFor(lv)})`);
+  ok(curlCoreFullFor(lv) === (lv === "easy" ? 60 : CURL_V4_CORE_FULL) && s?.coreFull === undefined, `${lv}: curlRev 4 and 5's core full figure (${curlCoreFullFor(lv)}); curlRev 6 has none`);
   ok(GAME_LEVELS.curling?.levels[lv]?.oneSolution === undefined, `${lv}: an arcade level needs no uniqueness proof`);
 }
 ok(levelNote("curling", "normal") === null && curlingPuzzle.introLine?.({ type: "curling", seed: 1, curlRev: CURLING_REV } as never) === null, "Normal has no level line");

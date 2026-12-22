@@ -1,4 +1,7 @@
 /**
+ * alleyRollRev 4 (22 Dec 2026, the agreed gameplay) is the dealt stamp: one 200-point sum of the balls' values
+ * (scripts/sports-gameplay/alleyroll.ts). Everything below about rev 3 is still asserted on rev 3. What it said:
+ *
  * arcade-standard-check's entry for `alleyroll` (Ringer). Since 18 Dec 2026 the standard revision is the comeback,
  * alleyRollRev 3 (docs/arcade-standard/alleyroll.md): perfect runs are the oracle's five called cups and four bank shots
  * on dealt seeds at every level, through the server's replay; the core is ring points on a straight line, full at
@@ -11,7 +14,6 @@
  * AR2_CORE_FULL (the near-perfect median); gold cup 10 a hit up to 3; roll streak 4 a ball up to 5; pocket hits 5 each
  * up to 2. Rev 1's rounds keep their three parts exactly (asserted in `extra`).
  */
-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import {
   AR2_CORE_FULL, AR_CORE_FULL, alleyRollGameFor, alleyRollStdParts, arInit, arInitV2, type ArBall, type ArState,
 } from "../../src/lib/arcade/alleyroll";
@@ -21,9 +23,12 @@ import {
   AR3_CORE_FULL, AR3_CORE_MAX, AR3_F_BANK, AR3_F_CALLED, AR3_LEVEL_NAMES, arInitV3, ringer3Game,
 } from "../../src/lib/arcade/ringer3";
 import { RINGER_V3_DEAL } from "../../src/lib/duel/ringerDealV3.server";
+import { AR3_STD_SPEC } from "../../src/lib/arcade/ringer3";
+import { gameplayEntry } from "../sports-gameplay/entry";
+import { proof } from "../sports-gameplay/alleyroll";
 import type { StdEntry } from "./entry";
 
-const spec = ARCADE_STANDARD.alleyroll!.spec!;
+const spec = AR3_STD_SPEC;
 const rec = (s: ArState) => Object.fromEntries((alleyRollStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: ArState) => Object.fromEntries((alleyRollStdParts(s) ?? []).map((p) => [p.key, p.max]));
 const ball = (points: number): ArBall => ({ release: 0, points, x: 0, y: 0 });
@@ -56,7 +61,7 @@ function coreOnly3(v: number): ArState {
   return ringer3(balls);
 }
 
-export const entry: StdEntry = {
+const before: StdEntry = {
   type: "alleyroll",
   field: "alleyRollRev",
   rev: 3,
@@ -111,3 +116,5 @@ export const entry: StdEntry = {
     ok(v1.map((p) => p.key).join() === "core,pockets,streak" && v1[0]!.points === Math.floor((150 * 290) / AR_CORE_FULL) && v1[1]!.points === 20 && v1[2]!.points === 12, "alleyroll: rev 1's rounds keep their three parts (core 150, pockets 30, hot streak 20)");
   },
 };
+
+export const entry: StdEntry = gameplayEntry(proof, before);

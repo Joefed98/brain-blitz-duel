@@ -197,10 +197,11 @@ export const ORACLE_MOVES: readonly OracleMoves[] = [
 ];
 
 /** The oracle's log on `seed` (it plans every `every` ticks on what the camera has shown). */
-export function downhillOracleEvents(seed: number, level?: Level | null, every = 2, moves: OracleMoves = ORACLE_MOVES[0]!): { events: ArcadeInputEvent[]; state: DownhillState } {
-  const game = downhillGameFor(level);
+export function downhillOracleEvents(seed: number, level?: Level | null, every = 2, moves: OracleMoves = ORACLE_MOVES[0]!, rev = 1, skip: (gate: number) => boolean = () => false): { events: ArcadeInputEvent[]; state: DownhillState } {
+  const game = downhillGameFor(level, rev);
   let s = game.init(seed);
-  const objs = downhillObjectives(s);
+  // `skip`: gates left out on purpose (the shortcut test, downhillRev 2).
+  const objs = downhillObjectives(s).filter((o) => o.kind !== "gate" || !skip(o.index));
   const memory = new Set<number>();
   const events: ArcadeInputEvent[] = [];
   let plan = { lean: 0, tuck: false, push: true };
@@ -214,8 +215,8 @@ export function downhillOracleEvents(seed: number, level?: Level | null, every =
 }
 
 /** A log played on the live sim, encoded as the phone encodes it, and replayed by the server. */
-export function downhillEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null) {
-  const game = downhillGameFor(level);
+export function downhillEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null, rev = 1) {
+  const game = downhillGameFor(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const checkpoints = [];
@@ -224,7 +225,7 @@ export function downhillEncodeAndReplay(seed: number, events: ArcadeInputEvent[]
     if (s.tick % DH_CHECKPOINT_INTERVAL === 0) checkpoints.push(downhillCheckpoint(s));
   }
   const raw = encodeDownhillRun({ seed, claimedScore: game.score(s), events, endTick: s.tick, checkpoints });
-  return { raw, live: s, result: replayDownhillRun(seed, raw, level) };
+  return { raw, live: s, result: replayDownhillRun(seed, raw, level, rev) };
 }
 
 /** The oracle's run on `seed`: the first of ORACLE_MOVES whose run scores 200 through the server replay (else the last). */

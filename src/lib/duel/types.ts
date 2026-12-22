@@ -2376,6 +2376,8 @@ export interface BinTossPuzzleData {
   binRev?: number;
   /** binRev 10 off Normal: the deal's level (the deal stamps it; the sim's set-ups read it). */
   level?: "easy" | "hard" | "expert";
+  /** binRev 11: the calls each throw offers (sw11Candidates' bits), every one proved possible when the seed was dealt. */
+  swCalls?: number[];
 }
 
 export interface BullseyePuzzleData {
@@ -2529,7 +2531,7 @@ export interface FreekickPuzzleData {
   type: "freekick";
   /** A proved seed (freekickDeal.server.ts): every kick's spot, wall, keeper, wind and the targets. */
   seed: number;
-  /** Rules revision (1 = the first run, on the arcade scoring standard). */
+  /** Rules revision (1 = the first run, on the arcade scoring standard; 9 since 22 Dec 2026, the agreed gameplay). */
   freekickRev?: number;
   /**
    * The difficulty level it was dealt at (15 Nov 2026, freekickRev 5): absent for Normal (the rated level and every round
@@ -2614,10 +2616,11 @@ export interface AlleyRollPuzzleData {
   seed: number;
   /**
    * Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup;
-   * 3 = Ringer's comeback, 18 Dec 2026: spin, speed lanes, the turning ring of cups with a called cup, banks and levels).
+   * 3 = Ringer's comeback, 18 Dec 2026: spin, speed lanes, the turning ring of cups with a called cup, banks and levels;
+   * 4 = 22 Dec 2026: the values a fifth of the size, summed to 200 with nothing on top; no dead panels).
    */
   alleyRollRev?: number;
-  /** alleyRollRev 3 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
+  /** alleyRollRev 3 and 4 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
   level?: "easy" | "hard" | "expert";
 }
 
@@ -3590,9 +3593,13 @@ export interface CurlingPuzzleData {
    * bar and Throw button, three red stones a sheet and curling's count (only stones nearer the button than every red
    * in the house score their closeness), the same parts. curlRev 5 (Dec 2026, the signed Sports redesign, dealt from
    * curlingBankV5.server.ts): sweep taps ahead of the stone and the red team's throws between yours; two parts,
-   * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5").
+   * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5"). curlRev 6 (22 Dec 2026, the agreed
+   * gameplay, dealt from curlingDealV6.server.ts): two reds and three scheduled red throws at every level, the player's
+   * own 120 s, Stones 120 (the best six deliveries) and Final house 80.
    */
   curlRev?: number;
+  /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
+  pauseMs?: number;
   /**
    * The level it was dealt at (the Sports overhaul's levels, 15 Nov 2026; stamped by the deal, only when it isn't
    * Normal): Easy 2 reds 60–130 cm, Hard 4 reds 30–90 cm, Expert 5 reds 20–70 cm, each from its own proved bank
@@ -3713,7 +3720,8 @@ export const DOWNHILL_TIME_MS = 63_000;
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  downhillRev: 1;
+  /** 2 since 22 Dec 2026 (the agreed gameplay: the race; downhillDealV2.server.ts). */
+  downhillRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

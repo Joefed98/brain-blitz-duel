@@ -55,7 +55,7 @@ import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { puzzleLevel } from "@/lib/levels/levels";
 import {
-  BULLSEYE_REV_COMEBACK, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_MIN_SHOT, FP_PER_END, FP_READY,
+  BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_MIN_SHOT, FP_PER_END, FP_READY,
   fpCheckpoint, fpInit, fpLevelOf, type FpState,
 } from "@/lib/arcade/flight10";
 import { drawFlightWorld, flightArtGame, fpBarHeight, fpNewView } from "@/lib/arcade/flight10.renderer";
@@ -76,7 +76,7 @@ function IntroExample() {
     <CardStill
       width={FP_BOX_W}
       height={FP_BOX_H}
-      draw={(ctx, size) => drawFlightWorld(ctx, { ...fpInit(2, "normal"), tick: 60 }, { width: size.width, height: size.height + fpBarHeight(size.height) }, view)}
+      draw={(ctx, size) => drawFlightWorld(ctx, { ...fpInit(2, "normal", BULLSEYE_REV_SETS), tick: 60 }, { width: size.width, height: size.height + fpBarHeight(size.height) }, view)}
       caption="Pull down to draw, hold still to steady your breath, let go: twelve arrows at the gold, wind and all."
     />
   );
@@ -94,7 +94,7 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   const data: BullseyePuzzleData | null = puzzle.type === "bullseye" ? puzzle : null;
   const level = fpLevelOf(puzzleLevel(puzzle));
   const view = useRef(fpNewView(level)).current;
-  const game = useRef(flightArtGame(view)).current;
+  const game = useRef(flightArtGame(view, data?.bullRev)).current;
   const pull = useRef<{ from: { x: number; y: number }; fullY: number | null; draw: number; baseX: number; baseY: number; sent: { x: number; y: number }; aimX: number; aimY: number } | null>(null);
   const keyAim = useRef<{ x: number; y: number; on: boolean }>({ x: 0, y: 0, on: false });
   const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / FP_BOX_W, y: (y * view.size.height) / FP_BOX_H });
@@ -469,9 +469,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "bullseye") return null;
   if ((puzzle.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK) {
     // The gallery's reveal pills: inner tens, hoops, calm ends; then every arrow's ring by end.
-    const r = replayFlight10Run(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle));
+    const r = replayFlight10Run(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle), puzzle.bullRev);
     const arrows = (r.state as FpState).arrows;
-    const pills = [`${r.xs} inner ten${r.xs === 1 ? "" : "s"}`, `${r.hoops} hoop${r.hoops === 1 ? "" : "s"}`, `${r.calm} calm end${r.calm === 1 ? "" : "s"}`];
+    const pills = r.sets ? [`${r.total} of ${FP_ARROWS * 10} rings`, `${r.xs} inner ten${r.xs === 1 ? "" : "s"}`] : [`${r.xs} inner ten${r.xs === 1 ? "" : "s"}`, `${r.hoops} hoop${r.hoops === 1 ? "" : "s"}`, `${r.calm} calm end${r.calm === 1 ? "" : "s"}`];
     return (
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
         <div className="flex flex-wrap justify-center gap-2">
@@ -479,6 +479,18 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
             <span key={pill} className="whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-sm font-bold text-foreground">{pill}</span>
           ))}
         </div>
+        {r.sets ? (
+          // Each set's recap: its arrows, its rings out of 30, its X count and its grouping.
+          <ul className="flex shrink-0 flex-col gap-1 text-sm text-foreground">
+            {r.sets.map((set, n) => (
+              <li key={n} className="flex flex-wrap justify-center gap-x-3">
+                <span className="font-bold">Set {n + 1}</span>
+                <span className="font-mono font-bold">{arrows.slice(n * FP_PER_END, n * FP_PER_END + FP_PER_END).map((a) => (a.x10 ? "X" : a.ring === 0 ? "M" : String(a.ring))).join(" ")}</span>
+                <span>{set.rings} of 30 · {set.xs} X{set.xs === 1 ? "" : "s"}{set.group !== null ? ` · ${set.group} cm group` : ""}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
         <div className="flex shrink-0 flex-wrap justify-center gap-3">
           {Array.from({ length: FP_ARROWS / FP_PER_END }, (_, end) => (
             <span key={end} className="font-mono text-base font-bold text-foreground">
@@ -486,7 +498,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
             </span>
           ))}
         </div>
-        <p className="shrink-0 text-center text-sm text-muted-foreground">{r.total} ring points · {r.arrows} of {FP_ARROWS} arrows · same range for everyone</p>
+        )}
+        <p className="shrink-0 text-center text-sm text-muted-foreground">{r.total} ring points · {arrows.length} of {FP_ARROWS} arrows · same range for everyone</p>
       </div>
     );
   }

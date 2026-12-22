@@ -13,6 +13,9 @@
  *  5. The bounds rule (CLAUDE.md rule 3): the wall's drawn ends sit within 2 px of the sim's wall half-width, its drawn
  *     top within 2 px of FK8_WALL_H, the ball's drawn radius on FK8_BALL_R, and the hoop's drawn rim within 2 px of the
  *     sim's radius, on every dealt kick.
+ *
+ * Changed on 22 Dec 2026 (the agreed gameplay, docs/gameplay/games/freekick.md): rooms deal freekickRev 9, which
+ * sports-gameplay-check proves; this check stays on freekickRev 8's own deal.
  */
 import { FREEKICK_REV_7 } from "../src/lib/arcade/freekick";
 import {
@@ -41,6 +44,7 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 import { fk8OracleRun } from "./freekick-v8-oracle";
 import { storedScoreFk8 } from "./freekick-v8-deal";
 
+setDealPin("sportsPreGameplay", true);
 const FULL = process.env["CHECKS_FULL"] === "1";
 let fails = 0;
 let passes = 0;

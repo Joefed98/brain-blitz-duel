@@ -158,8 +158,8 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
-  // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles.
-  downhill: sportsBuilder("Gate points", (r) => b(r, "finished")),
+  // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles; downhillRev 2: the course on the axis, time a tile.
+  downhill: (r, s) => sportsBuilder(((r["parts"] as { label: string }[] | undefined) ?? [])[0]?.label === "Course" ? "Course points" : "Gate points", (q) => b(q, "finished"))(r, s),
   // Slipstream (Dec 2026): rivals beaten on the axis, slipstream, slingshots and speed as tiles.
   slipstream: sportsBuilder("Rival points", (r) => b(r, "finished")),
   // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.
@@ -385,6 +385,18 @@ const BUILDERS: Record<string, Builder> = {
     const done = n(r, "baskets") >= 10;
     const hoops = n(r, "hoops");
     const bonus = 3 * n(r, "swishes");
+    // binRev 11: each basket's route is its points; the run ends at 200.
+    if (r["doubles"] !== undefined)
+      return {
+        axis: { value: n(r, "baskets"), max: 10, label: "Buckets" },
+        lines: [`${n(r, "baskets")} in → ${s}`],
+        tiles: [
+          { label: "Buckets", value: String(n(r, "baskets")) },
+          { label: "Called", value: String(n(r, "called")) },
+          { label: "Two-item calls", value: String(n(r, "doubles")) },
+        ],
+        outcome: s >= 200 || done ? "finish" : "time",
+      };
     return {
       axis: { value: n(r, "baskets"), max: 10, label: "Buckets" },
       lines:
@@ -406,6 +418,16 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   bullseye: (r, s) => {
+    // bullRev 11: twelve arrows, their rings and inner tens, and each set out of 30.
+    if (n(r, "bullRev") >= 11 || Array.isArray(r["sets"])) {
+      const sets = (r["sets"] ?? []) as { rings: number }[];
+      return {
+        axis: { value: n(r, "total"), max: 120, label: "Arrow total" },
+        lines: [`${n(r, "total")} of 120 rings → ${s}`],
+        tiles: [{ label: "Inner tens", value: String(n(r, "xs")) }, ...sets.map((q, i) => ({ label: `Set ${i + 1}`, value: `${q.rings} / 30` }))],
+        outcome: b(r, "finished") ? "finish" : "time",
+      };
+    }
     // bullRev 2: inner bulls and balloons score 12, so the axis runs to 120;
     // bullRev 4 balloons add up to 6 on top of the rings (126).
     const rev2 = n(r, "bullRev") === 2;
@@ -532,7 +554,17 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "black") ? "finish" : "time",
   }),
-  curling: (r, s) => ({
+  curling: (r, s) => (((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 6 ? {
+    // curlRev 6: the best six deliveries and the final house.
+    axis: { value: n(r, "onButton"), max: 8, label: "Stones on the button" },
+    lines: [`${n(r, "onButton")} of 8 on the button · ${n(r, "house")} nearer than every red → ${s}`],
+    tiles: [
+      { label: "In the red ring", value: `${n(r, "inFourFoot")} / 8` },
+      { label: "Final house", value: `${Math.min(4, n(r, "house"))} / 4` },
+      { label: "Holding shot", value: b(r, "holding") ? "Yes" : "No" },
+    ],
+    outcome: "finish",
+  } : {
     axis: { value: n(r, "onButton"), max: 8, label: "Stones on the button" },
     // curlRev 4: the stones that counted (nearer than every red in the house) too.
     lines: [((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 4 ? `${n(r, "onButton")} of 8 on the button · ${n(r, "counted")} counted → ${s}` : `${n(r, "onButton")} of 8 on the button → ${s}`],

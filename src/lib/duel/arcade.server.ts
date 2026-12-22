@@ -43,7 +43,8 @@ import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
 import { TILT_DEAL_LEVELS_V13 } from "./tiltDealLevelsV13.server";
 import { JUNC_REV_BAND } from "@/lib/arcade/junction";
 import { BINTOSS_REV_TARGET, BINTOSS_REV_STRICT, BINTOSS_REV_STD } from "@/lib/arcade/binToss";
-import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_COMEBACK, BINTOSS_REV_ROUTE } from "@/lib/arcade/swish10";
+import { swishDealRow } from "./swishDealV11.server";
 import { swishDealSeedV10 } from "./swishDealV10.server";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
 import { BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
@@ -100,11 +101,12 @@ import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
-import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 
 /** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
 import { flightDealSeedV10 } from "./flightDealV10.server";
+import { flightDealSeed } from "./flightDealV11.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { SWERVE_REV_FIELD } from "@/lib/arcade/swerve2";
 import type {
@@ -334,6 +336,11 @@ export function generateBinToss(level?: unknown): BinTossPuzzleData {
   // own proved deal (swishDealV10.server.ts: seeds the oracle takes to 200 through the server's grade); the deal stamps
   // `level` off Normal and the sim's set-ups read it.
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // The agreed gameplay (binRev 11, 22 Dec 2026): seeds proved on it, each with the calls its throws can offer.
+  if (!dealPinned("sportsPreGameplay")) {
+    const [seed, ...swCalls] = swishDealRow(at, arcadeSeed());
+    return { type: "bintoss", seed: seed!, binRev: BINTOSS_REV_ROUTE, ...(at === "normal" ? {} : { level: at }), swCalls };
+  }
   return { type: "bintoss", seed: swishDealSeedV10(at, arcadeSeed()), binRev: BINTOSS_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }) };
 }
 
@@ -351,6 +358,8 @@ export function generateBullseye(level?: unknown): BullseyePuzzleData {
   // deals from its own proved deal (flightDealV10.server.ts); the sim deals its own winds from the seed and level, so
   // `winds` is empty; `level` is stamped off Normal.
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // The agreed gameplay (bullRev 11, 22 Dec 2026): seeds proved on it.
+  if (!dealPinned("sportsPreGameplay")) return { type: "bullseye", seed: flightDealSeed(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_SETS, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
   return { type: "bullseye", seed: flightDealSeedV10(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
 }
 
