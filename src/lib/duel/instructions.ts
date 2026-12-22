@@ -1753,6 +1753,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap to hop", detail: "a gap, a sliding platform or a crumbling tile." },
         { action: "Swipe up to boost:", detail: "ride an amber edge strip to fill a cell, then spend it for 1.6 s at ×1.5." },
         { action: "Pick a side", detail: "where the course splits: the wide road is longer, the narrow one is short and crumbles." },
+        { action: "Tilt or drag:", detail: "on a phone, choose in the game menu (⋮) or Settings → Game controls. With tilt, lean the phone to steer and tap anywhere to hop.", helpOnly: true },
         { action: "A high bridge", detail: "is the short road on some splits: only a boosted hop, taken at the edge, reaches it.", helpOnly: true },
         { action: "Going over the edge", detail: "costs two seconds: you start again from the last checkpoint and the clock keeps running.", helpOnly: true },
         { action: "The first through the gate wins;", detail: "short of it, the furthest along.", helpOnly: true },

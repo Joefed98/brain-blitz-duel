@@ -35,6 +35,7 @@ oracle `scripts/vertigo-oracle.ts`.
   plain-speed time, so every deal at every level can reach 200. The oracle's finishing tick is the deal's par.
 - **Controls**: drag in the strip at the bottom to steer (the Dart moves as far as the thumb slides), tap it to hop,
   swipe up to boost. Computer: ← → or A D steer, Space or ↑ hop, Shift or W boost.
+- **Tilt** (phone only, Joe 22 Dec 2026; `src/lib/arcade/vertigoSteer.ts`, `scripts/vertigo-tilt-check.ts`): the phone's tilt from straight sends the same `a` (2° dead zone, full at 22°, 96 a tick, all Trial), a tap anywhere hops, a swipe up boosts, and no strip is drawn.
 
 ## Levels (gameLevels.ts mirrors VG_LEVELS; vertigo-check proves they agree)
 
