@@ -45,7 +45,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   // The rule strip and nodes are public; one searched path stays private.
   chain: [],
   // The clues are public; the picture they describe is not.
-  nonogram: ["pattern"],
+  nonogram: ["pattern", "picture"],
   // The dealt board is needed to render flips; nothing else is hidden.
   pairmatch: [],
   // Common Ground: the sequence holds no secret (the common symbol is the player's to find).

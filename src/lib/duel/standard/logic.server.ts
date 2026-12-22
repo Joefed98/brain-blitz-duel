@@ -32,7 +32,8 @@ import { leftWrongKeys, listLessOne, usesNotesFree } from "../notesFree";
 import { LOGIC_EARLY_POINTS, LOGIC_SHARE_POINTS, LOGIC_STANDARD, type LogicStandardType, floodSpareMoves } from "./logicRules";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { killerFullByS } from "../killerSudoku";
-import { byStamp, lampGame, tentsCampGame, shikakuDeeperGame } from "../logicDec22/grade.server";
+import { byStamp, lampGame, tentsCampGame, mosaicDrawnGame, shikakuDeeperGame } from "../logicDec22/grade.server";
+import { MOSAIC_REV_DRAWN } from "../logicDec22/mosaicRules";
 import { SHIKAKU_REV_DEEPER } from "../logicDec22/shikakuRules";
 import { LAMP_REV_CORNER } from "../logicDec22/lampRules";
 import { TENTS_REV_CAMP } from "../logicDec22/tentsRules";
@@ -384,7 +385,8 @@ const lightup: StandardGame = {
 };
 
 /** This category's standard games, read by the grader (games.server.ts). */
-export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, safe, nonogram, sudoku, tower, tubes, bomb, flood,
+export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, safe, sudoku, tower, tubes, bomb, flood,
+  nonogram: byStamp((p) => p.type === "nonogram" && p.mosaicRev === MOSAIC_REV_DRAWN, mosaicDrawnGame, nonogram),
   tents: byStamp((p) => (p as Of<"tents">).tentsRev === TENTS_REV_CAMP, tentsCampGame, tents),
   shikaku: byStamp((p) => p.type === "shikaku" && p.shikakuRev === SHIKAKU_REV_DEEPER, shikakuDeeperGame(shikaku), shikaku),
   lightup: byStamp((p) => (p as Of<"lightup">).lampRev === LAMP_REV_CORNER, lampGame, lightup) };

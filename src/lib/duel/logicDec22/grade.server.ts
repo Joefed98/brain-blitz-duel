@@ -13,6 +13,8 @@ import { bridgesProgress, bridgesWrongKeys } from "../bridges";
 import { REEF_SCORE } from "./bridgesRules";
 import { acceptedRects, decodeShikaku, shikakuHeightOf } from "../shikaku";
 import { SHIKAKU_SCORE } from "./shikakuRules";
+import { decodeNonoCells, decodeNonoCrossed, nonoCellsOf, nonoSizeOf, replayNonogram } from "../nonogram";
+import { MOSAIC_SCORE } from "./mosaicRules";
 import { LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_SCORE } from "./tentsRules";
 
@@ -154,3 +156,29 @@ export const shikakuDeeperGame = (live: StandardGame): StandardGame => ({
     return clean(input, { speed: s.speed, clean: s.clean, per: s.perWrong }, wrong);
   },
 });
+
+/* ------------------------------------------------------------------ Mosaic (mosaicRev 1) */
+
+const mosaicFilled = (p: Of<"nonogram">, draft: string) => decodeNonoCells(draft, nonoSizeOf(p), nonoCellsOf(p));
+
+export const mosaicDrawnGame: StandardGame = {
+  parts: (puzzle, draft) => {
+    const p = puzzle as Of<"nonogram">;
+    return replayNonogram(p.pattern ?? [], mosaicFilled(p, draft)).correct;
+  },
+  grade(input, ctx) {
+    const p = input.puzzle as Of<"nonogram">;
+    const s = MOSAIC_SCORE;
+    const pattern = p.pattern ?? [];
+    if (input.graded.isCorrect) {
+      // Free only when the very next tap crossed that square (an undone, cleared or reset fill stays a mistake).
+      const lessOne = listLessOne((d) => mosaicFilled(p, d));
+      const toCross = (cur: string, next: string, key: string) => decodeNonoCrossed(next) === Number(key) && lessOne(cur, next, key);
+      const wrong = input.drafts ? leftWrongKeys(input.drafts, (d) => mosaicFilled(p, d).filter((c) => !pattern[c]).map(String), toCross) : null;
+      return clean(input, { speed: s.speed, clean: s.clean, per: s.perWrong }, wrong);
+    }
+    const r = replayNonogram(pattern, mosaicFilled(p, input.answer));
+    const credit = (s.share * r.correct) / Math.max(1, r.total) + ctx.early(s.early / Math.max(1, r.total), r.correct) - s.wrongOff * r.wrong;
+    return { finished: false, credit, facts: { correct: r.correct, wrong: r.wrong } };
+  },
+};

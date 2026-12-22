@@ -2146,6 +2146,12 @@ export interface NonoPuzzleData {
   timeLimitMs?: number;
   /** Easy: a row or column whose filled squares match its numbers locks (display and input only). */
   lockLines?: boolean;
+  /** 1: drawn pictures and the 30 + 20 score (logicDec22/mosaicRules.ts, 22 Dec 2026). */
+  mosaicRev?: number;
+  /** mosaicRev 1: speed is full by this many seconds. */
+  fullByS?: number;
+  /** mosaicRev 1, server-side only until the reveal: what the picture shows. */
+  picture?: string;
 }
 
 /* ============================== Pair Match ============================== */

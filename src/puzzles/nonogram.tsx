@@ -1,11 +1,12 @@
 import { useLogicDeadline } from "./useLogicDeadline";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import {
   decodeNonoCells,
   encodeNonoCells,
+  encodeNonoDraft,
   lineSatisfied,
   nonoCellsOf,
   nonoLineOver,
@@ -449,7 +450,11 @@ function Stage({
   const [mode, setMode] = useState<"fill" | "cross">("fill");
   const [history, setHistory] = useState<NonoMarks[]>([]);
 
-  const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, marks, setMarks, encodeNonoCells);
+  /** mosaicRev 1: the filled square the last tap turned into a cross (a note, so not a mistake). */
+  const crossed = useRef<number | null>(null);
+  const crossing = (data?.mosaicRev ?? 0) >= 1;
+  const encodeDraft = useCallback((m: NonoMarks) => (crossing ? encodeNonoDraft(m, crossed.current) : encodeNonoCells(m)), [crossing]);
+  const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, marks, setMarks, encodeDraft);
 
   const lineCells = useMemo(() => {
     const across = Array.from({ length: W }, (_, i) => i);
@@ -662,6 +667,7 @@ function Stage({
     painted.current = new Set([index]);
     soundCue(next === 1 ? "nonogram.fill" : next === 2 ? "nonogram.mark" : "nonogram.clear");
     setTapped((current) => ({ index, key: (current?.key ?? 0) + 1 }));
+    crossed.current = current === 1 && next === 2 ? index : null;
     deadline.update(before.map((mark, at) => (at === index ? next : mark)) as NonoMarks);
   };
 
@@ -674,6 +680,7 @@ function Stage({
     // A rising tick per square painted (the run's length raises the pitch).
     soundCue(value === 1 ? "nonogram.paint" : value === 2 ? "nonogram.mark" : "nonogram.clear", Math.min(1.6, 1 + paintRun.current * 0.05));
     setTapped((current) => ({ index, key: (current?.key ?? 0) + 1 }));
+    crossed.current = value === 2 && deadline.read()[index] === 1 ? index : null;
     deadline.update((current) => current.map((mark, at) => (at === index ? value : mark)) as NonoMarks);
   };
 
@@ -683,6 +690,7 @@ function Stage({
     setHistory(history.slice(0, -1));
     soundCue("nonogram.undoStroke");
     gameFx("tap", boardRef.current, { silent: true });
+    crossed.current = null;
     deadline.update(previous);
   };
   const reset = () => {
@@ -691,6 +699,7 @@ function Stage({
     setHistory((h) => [...h, before].slice(-200));
     soundCue("nonogram.resetBoard");
     gameFx("tap", boardRef.current, { silent: true });
+    crossed.current = null;
     deadline.update(before.map(() => 0) as NonoMarks);
   };
   const pickMode = (next: "fill" | "cross") => {
@@ -821,7 +830,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       <div className="logic-reveal-board">
         <div className="logic-nono-pair">
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">Solution</span>
+            <span className="text-xs uppercase tracking-widest text-muted-foreground">{puzzle.picture ?? "Solution"}</span>
             <Board rows={puzzle.rows} cols={puzzle.cols} marks={solutionMarks} size={size} reveal />
           </div>
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
@@ -840,6 +849,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       </div>
       <RevealFacts
         items={[
+          ...(puzzle.picture ? [{ label: "The picture", value: puzzle.picture }] : []),
           { label: `Right of ${total}`, value: correct, tone: correct === total && !wrongCells.size ? "good" : undefined },
           { label: "Wrong", value: wrongCells.size, tone: wrongCells.size ? "bad" : undefined },
           { label: "Missed", value: missedCells.size },

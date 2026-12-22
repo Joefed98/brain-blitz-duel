@@ -8,6 +8,7 @@ import type { PuzzleType } from "../types";
 import { logicDec22Live, type LogicDec22Level } from "./live";
 import { LAMP_LEVELS, LAMP_SCORE } from "./lampRules";
 import { REEF_LEVELS, REEF_SCORE } from "./bridgesRules";
+import { MOSAIC_LEVELS, MOSAIC_SCORE } from "./mosaicRules";
 import { SHIKAKU_LEVELS, SHIKAKU_SCORE } from "./shikakuRules";
 import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
 
@@ -128,6 +129,30 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         total: 200,
       }),
       intro: "Cut the grid into rectangles; bonuses for speed and no wrong ones. Up to 200.",
+    };
+  },
+  nonogram: () => {
+    const s = MOSAIC_SCORE;
+    const l = MOSAIC_LEVELS;
+    return {
+      goal: "Fill the squares the numbers describe to reveal the picture.",
+      how: [
+        { action: "Each number", detail: "is a run of filled squares, in order along its row or column, with a gap between runs." },
+        { action: "Tap or drag", detail: "to fill squares; tap again for a ×." },
+        { action: "Match every line", detail: "to finish. The × marks are your notes." },
+        help("Start with the big runs:", "a 6 in a row of 8 always covers the middle four squares."),
+        help("Fill or Cross", "picks what a first tap gives. A drag does to every square what it did to the first."),
+        help("A line’s numbers dim", "when its squares match. Undo takes back your last stroke; Reset clears the board."),
+        help("Levels:", `Easy is ${l.easy.cols} × ${l.easy.rows} and crosses the gaps of a matched line for you; Normal ${l.normal.cols} × ${l.normal.rows}; Hard ${l.hard.cols} × ${l.hard.rows}; Expert ${l.expert.cols} × ${l.expert.rows}, where lines must be read together.`),
+      ],
+      score: puzzleScoreList({
+        finish: "complete the picture",
+        speed: speedOf(s.speed, l),
+        bonuses: [{ label: "Clean picture", how: `no wrong square filled, ${s.perWrong} less for each different one (a × is free, and so is a fill you turn straight into a ×)`, max: s.clean }],
+        unfinished: `the share of the picture filled, more for filling it early, ${s.wrongOff} less for each wrong square left`,
+        total: 200,
+      }),
+      intro: "Complete the picture; bonuses for speed and no wrong squares. Up to 200.",
     };
   },
 };
