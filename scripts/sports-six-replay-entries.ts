@@ -36,6 +36,14 @@ const RUNS: Partial<Record<PuzzleType, { stamp: string; rev: number; run: () => 
       return { over: { seed }, raw: playV8(seed, shots.map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! })), "normal").raw };
     },
   },
+  puckrush: {
+    stamp: "puckRev",
+    rev: 2,
+    run: async () => {
+      const { puckRushOracleRun } = await import("./puckrush-oracle");
+      return { over: { seed: 221226 }, raw: puckRushOracleRun(221226, "normal", 2).raw };
+    },
+  },
 };
 
 const spec = RUNS[type];

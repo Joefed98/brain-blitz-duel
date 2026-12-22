@@ -8,7 +8,7 @@ import { prLevelOf, prOracleEvents } from "../../../src/lib/arcade/puckrush";
 import { puckRushOracleRun } from "../../puckrush-oracle";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const eventsOf = (puzzle: any) => prOracleEvents(Number(puzzle.seed), prLevelOf(puzzle.level)).map((e) => ({ ...e, d: e.d ?? 0 }));
+const eventsOf = (puzzle: any) => prOracleEvents(Number(puzzle.seed), prLevelOf(puzzle.level), Number(puzzle.puckRev ?? 1)).map((e) => ({ ...e, d: e.d ?? 0 }));
 
 export const puckrushDriver: Driver = {
   board: `${STAGE} canvas`,
@@ -19,5 +19,5 @@ export const puckrushDriver: Driver = {
     await page.waitForRequest((r) => isPracticeGrade(r.url()), { timeout: 180_000 });
   },
   solveShotsMs: [150, 900, 1800],
-  answer: (puzzle) => puckRushOracleRun(Number(puzzle.seed), prLevelOf(puzzle.level)).raw,
+  answer: (puzzle) => puckRushOracleRun(Number(puzzle.seed), prLevelOf(puzzle.level), Number(puzzle.puckRev ?? 1)).raw,
 };

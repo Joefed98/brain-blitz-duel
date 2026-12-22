@@ -1,11 +1,35 @@
 # Puck Rush on the arcade scoring standard
 
-**Puck Rush** (`puckrush`, `puckRev` 1, Dec 2026; Sports) is air hockey against a keeper bot, built to Joe's signed
+**Puck Rush** (`puckrush`, `puckRev` 2; 1 replays; Dec 2026; Sports) is air hockey against a keeper bot, built to Joe's signed
 round-3 mockup (#752: `docs/mockups/new-games-dec-2026/puckrush.html`, `games/puckrush.md`, the Blender scene in
-`src/3d/puckrush.py`). Born on the standard: there is no older stamp. Sim `src/lib/arcade/puckrush.ts`, camera
+`src/3d/puckrush.py`). Born on the standard. Sim `src/lib/arcade/puckrush.ts`, camera
 `src/lib/arcade/puckrushView.ts`, 2D art (the fallback and the overlay) `puckrush.renderer.ts`, 3D view
 `src/lib/three/games/puckrush3d.ts` (models `scripts/three-art/puckrush.py`), stage `src/puzzles/puckrush.tsx`, replay
-`replayPuckRushRun(seed, raw, rev, level)`, check `scripts/puckrush-check.ts`, oracle `scripts/puckrush-oracle.ts`.
+`replayPuckRushRun(seed, raw, rev, level)`, checks `scripts/puckrush-check.ts` and `scripts/puckrush-v2-check.ts`, oracle `scripts/puckrush-oracle.ts`.
+
+## puckRev 2: the agreed gameplay decisions (22 Dec 2026)
+
+**Rooms deal puckRev 2** at every level (`PUCKRUSH_REV_DEALT`; `docs/gameplay/games/puckrush.md`). The table, the shot, the
+spin and the keeper are puckRev 1's. puckRev 1 rounds replay and score exactly as before (sports-six-legacy-check: 29 runs
+recorded on main before the change; puckrush-check under the pin `puckrushPreAgreed`). What changed:
+
+| Part         |     Max | How it pays                                                                                 |
+| ------------ | ------: | ------------------------------------------------------------------------------------------- |
+| Goals (core) |     150 | `stdLine(150, goals, target)`                                                               |
+| Accuracy     |      30 | goals ÷ shots, times goals ÷ target                                                         |
+| Speed        |      20 | a win only: full within 3 s a goal (`PR2_PAR_PER_GOAL`), none at the buzzer                 |
+| **Total**    | **200** |                                                                                             |
+
+- **No points for beating the read.** The keeper reacts after the release, as before.
+- **Obstacles are taught apart** (Trial, all in `PR2_TRIAL`): each serve carries its own. Easy none. Normal two open
+  serves, four with the pillar, four with the sliding bar, never both. Hard the pillar and the bar together, Expert two
+  pillars and the bar. Quotas 8 / 10 / 10 / 12.
+- **The ring**: `openTick` is the tick the puck became playable. A rebound coming back down your half is ringed at the
+  puck's own radius from that tick, white for its first 8 ticks, with the word "Shoot".
+- **The end**: the quota or 60 s. A shot on its way at the buzzer is played out once inside the last tick and counts;
+  nothing new is taken.
+- **The deal**: each of the first `target` serves is re-rolled until a shot scores on it from 45 ticks after it is ready
+  (0.75 s to look and aim). No fixed shot scores from more than 80 % of the serves at any level (puckrush-v2-check).
 
 ## Rules (puckRev 1)
 
@@ -30,7 +54,7 @@ round-3 mockup (#752: `docs/mockups/new-games-dec-2026/puckrush.html`, `games/pu
   the table through the camera); flick sideways as you let go for spin (0.45 / 0.9 / 1.5 px/ms for steps 1 / 2 / 3).
   Computer: ← → aim, ↑ ↓ spin, hold Space to charge and let go.
 
-## Levels (gameLevels.ts mirrors PR_LEVELS; puckrush-check proves they agree)
+## Levels of puckRev 1 (gameLevels.ts mirrors PR_LEVELS with puckRev 2's quotas and obstacles; puckrush-check proves they agree)
 
 | Level | Goal width | Keeper radius | Reach | Keeper speed | Delay | Spin push | Target | Pieces |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -43,7 +67,7 @@ The goal mouths are wider than the mockup's (0.56 / 0.48 / 0.42 / 0.38): at the 
 whole mouth from home and no serve can be proved. The keeper's track sits at 1.58 (the mockup's 1.5) so nothing passes
 behind it.
 
-## Parts (200 in all)
+## Parts of puckRev 1 (200 in all)
 
 | Part | Max | How it pays |
 | --- | ---: | --- |

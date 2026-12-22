@@ -4,6 +4,7 @@ import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
 import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7 } from "@/lib/arcade/homerun";
 import { poolStdSpecFor } from "@/lib/arcade/pool";
+import { PR_STD_SPEC } from "@/lib/arcade/puckrush";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -1842,7 +1843,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("slipstream"),
     },
-    puckrush: {
+    // puckRev 2 (22 Dec 2026, the agreed gameplay decisions); puckRev 1's words stay for a check that pins `puckrushPreAgreed`.
+    puckrush: !dealPinned("puckrushPreAgreed") ? {
+      goal: "Score the target of goals past the keeper bot before time runs out.",
+      how: [
+        { action: "Pull back below the puck", detail: "and let go to shoot: the shot goes the other way, a longer pull is harder." },
+        { action: "Flick sideways as you let go", detail: "to spin it: three steps of curl, more the faster you flick." },
+        { action: "The keeper reacts after you let go:", detail: "it moves to where the puck would go in a straight line. Shoot past its reach, bank it off a side rail or curl it." },
+        { action: "Rebounds:", detail: "a puck coming back down your half can be shot while it moves. A ring round it shows the moment it is yours.", helpOnly: true },
+        { action: "Pillars and the sliding bar", detail: "turn the puck away: go round them or bank off them. On Normal four serves have the pillar and four the bar, never both.", helpOnly: true },
+        { action: "The round ends", detail: "when you reach the target or time runs out. A shot already on its way at the end still counts.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wider goal, a slower keeper and 8 goals to score; Normal 10; Hard has the pillar and the bar together; Expert two pillars, the bar and 12 goals.", helpOnly: true },
+        { action: "The same serves and the same keeper", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("puckrush"),
+    } : {
       goal: "Score the target of goals past the keeper bot before time runs out.",
       how: [
         { action: "Pull back below the puck", detail: "and let go to shoot: the shot goes the other way, a longer pull is harder." },
@@ -1853,7 +1868,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy has a wider goal and a slower keeper with 8 goals to score; Hard adds a pillar; Expert a pair of pillars, a sliding bar and 12 goals.", helpOnly: true },
         { action: "The same serves and the same keeper", detail: "for everyone.", helpOnly: true },
       ],
-      score: liveStdHelp("puckrush"),
+      score: stdHelp(PR_STD_SPEC),
     },
     vertigo: {
       goal: "Fly the Dart to the gate without going over the edge.",

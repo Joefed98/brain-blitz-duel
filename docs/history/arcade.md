@@ -1464,3 +1464,7 @@ recorded on main before the first change. None of the six had the shared Overcha
   any clear next pot; no zones, pots in a row or speed. Fouls 5 / 10 / 10 / 15; tighter tables and a shorter aim line by
   level. A shot already played at the buzzer counts. Own proved banks, 60 a level (`poolBankV8.server.ts`). Pin
   `poolPreAgreed`.
+- **Puck Rush puckRev 2**: goals 150, accuracy 30 (shots scored, weighted by progress), speed 20; nothing for beating the
+  read. Each serve carries its own obstacles, so Normal teaches the pillar and the sliding bar apart before Hard and
+  Expert combine them. A rebound is ringed from the tick it can be shot. A shot on its way at the buzzer counts. Pin
+  `puckrushPreAgreed`.

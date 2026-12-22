@@ -14,7 +14,7 @@ import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPla
 import { reducedMotion } from "./art.renderer";
 import {
   prMouth, PR_HL, PR_HW, PR_RUN_TICKS, PR_KY, PR_LEVELS, PR_LIVE, PR_OUT_GOAL, PR_OUT_MISS, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U,
-  prBarX, prDealOf, prLevelAt, prPath, prStep, prTarget, puckRushGameFor, puckRushScore, type PrShot, type PrState,
+  prBarX, prCanShoot, prDealOf, prLevelAt, prPath, prStep, prTarget, puckRushGameFor, puckRushScore, type PrShot, type PrState,
 } from "./puckrush";
 import { prAt, prAtSim, prCamera, prRing, prScaleAt, prTableAt } from "./puckrushView";
 import type { CameraMatrices } from "@/lib/three/projection";
@@ -541,6 +541,25 @@ function drawReach(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrStat
   ctx.restore();
 }
 
+/** puckRev 2: a rebound has just become playable: a ring on the puck (its own radius) and the word, plainly. */
+function drawPlayable(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState): void {
+  if ((s.openTick ?? -1) < 0 || !s.shots || !prCanShoot(s)) return;
+  // A fresh serve is not a rebound: only a puck still coming back, or one that has stopped in your half.
+  if (s.phase !== PR_LIVE && s.phaseTick === s.readyTick) return;
+  const age = s.tick - s.openTick!;
+  const pts = prRing(cam, tu(s.x), tu(s.y), tu(PR_PR), PR_TABLE.puckH, 32);
+  ctx.save();
+  ctx.strokeStyle = age < 8 ? "#FFFFFF" : GREEN;
+  ctx.lineWidth = 3;
+  poly(ctx, pts);
+  ctx.stroke();
+  ctx.restore();
+  if (age < 45) {
+    const p = prAtSim(cam, s.x, s.y, PR_TABLE.puckH);
+    juice(ctx, "Shoot", p.x, p.y - 30, GREEN, 18);
+  }
+}
+
 function drawTrail(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState, view: PrView): void {
   const trail = view.trail;
   if (s.phase === PR_LIVE && (!trail.length || trail[trail.length - 1]!.t !== s.tick)) trail.push({ t: s.tick, x: s.x, y: s.y });
@@ -617,6 +636,7 @@ export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, s
     drawTrail(ctx, cam, s, view);
     if (s.phase === PR_READY || s.phase === PR_LIVE) drawAim(ctx, cam, s, view);
   }
+  drawPlayable(ctx, cam, s);
   // The start: a ghost thumb and the touch ring in the lit zone below the puck, before the first shot.
   if (!s.shots && s.phase === PR_READY && !view?.drag) {
     const p = prAtSim(cam, s.x, s.y);
@@ -679,7 +699,7 @@ export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, s
       H,
       ms,
       won
-        ? { headline: `${s.goals} goals, ${s.beats} beat the keeper`, line: `Target reached with ${Math.max(0, Math.floor((PR_RUN_TICKS - s.endTick) / 60))} s to spare`, accent: GOLD }
+        ? { headline: s.rev >= 2 ? `${s.goals} goals from ${s.shots} shots` : `${s.goals} goals, ${s.beats} beat the keeper`, line: `Target reached with ${Math.max(0, Math.floor((PR_RUN_TICKS - s.endTick) / 60))} s to spare`, accent: GOLD }
         : { headline: `Time up: ${s.goals} of ${target}`, line: `The keeper saved ${s.saves} of ${s.shots} shots`, accent: RED },
       { still: reducedMotion(), cy: H * 0.6, dim: 0 },
     );
@@ -715,14 +735,14 @@ export function drawPuckRush(ctx: CanvasRenderingContext2D, s: PrState, size: Ca
 export const puckRushRevealArt = { draw: (ctx: CanvasRenderingContext2D, s: PrState, size: CanvasSize) => withPrRevealCamera(() => drawPuckRush(ctx, s, size, null)) };
 
 /** The stage's game: the sim at the level with this renderer (canvas-size drawing). */
-export function puckRushArtGame(view: PrView | null, level?: unknown): ArcadeGame<PrState, ArcadeInputEvent | null> {
-  const base = puckRushGameFor(level);
+export function puckRushArtGame(view: PrView | null, level?: unknown, rev?: number | null): ArcadeGame<PrState, ArcadeInputEvent | null> {
+  const base = puckRushGameFor(level, rev);
   return { ...base, draw: (ctx, s, size) => drawPuckRush(ctx, s, size, view) };
 }
 
 /** A still of a deal after `ticks` (intro, shots): the sim stepped with no input. */
-export function prStill(seed: number, level: unknown, ticks: number): PrState {
-  const g = puckRushGameFor(level);
+export function prStill(seed: number, level: unknown, ticks: number, rev?: number | null): PrState {
+  const g = puckRushGameFor(level, rev);
   let s = g.init(seed);
   for (let i = 0; i < ticks && !g.isOver(s); i++) s = prStep(s, null);
   return s;

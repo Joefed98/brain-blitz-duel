@@ -49,7 +49,7 @@ import { POOL_BANK_V6 } from "./poolBankV6.server";
 import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { POOL_BANK_V8 } from "./poolBankV8.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
-import { PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
+import { PUCKRUSH_REV, PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
 import { ALLEYROLL_REV_COMEBACK } from "@/lib/arcade/ringer3";
 import { ringerDealSeedV3 } from "./ringerDealV3.server";
@@ -274,5 +274,7 @@ export function generatePuckRush(): PuckRushPuzzleData {
   // Puck Rush (puckRev 1, Dec 2026): any seed. The deal (src/lib/arcade/puckrush.ts prDeal) re-rolls each serve the
   // level's target needs until a shot beating the keeper's read is proved on it, so every seed's run reaches 200 (the
   // oracle plays those shots through the server's replay; puckrush-check). The level is stamped by the deal itself.
-  return { type: "puckrush", seed: arcadeSeed(), puckRev: PUCKRUSH_REV_DEALT };
+  // puckRev 2 (22 Dec 2026, the agreed gameplay decisions): the same, each serve proved with its own obstacles by any goal
+  // (puckrush-v2-check). Checks written for puckRev 1 pin puckrushPreAgreed.
+  return { type: "puckrush", seed: arcadeSeed(), puckRev: dealPinned("puckrushPreAgreed") ? PUCKRUSH_REV : PUCKRUSH_REV_DEALT };
 }

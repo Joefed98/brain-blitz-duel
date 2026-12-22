@@ -1622,6 +1622,9 @@ const GAMES: Game[] = [
   // Cue Ball poolRev 8 (22 Dec 2026, the agreed gameplay decisions), appended last: seed n is Normal's bank layout n, then Easy's.
   { key: "pool/v8", game: poolGameFor(8), seedFor: (n: number) => poolBankV8SeedFor(n), checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 8) },
   { key: "pool/v8-easy", game: poolGameFor(8, undefined, "easy"), seedFor: (n: number) => poolBankV8SeedFor(n, "easy"), checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 8, "easy") },
+  // Puck Rush puckRev 2 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal and Expert.
+  { key: "puckrush/v2", game: puckRushGameFor("normal", 2), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 2) },
+  { key: "puckrush/v2-expert", game: puckRushGameFor("expert", 2), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 2, "expert") },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

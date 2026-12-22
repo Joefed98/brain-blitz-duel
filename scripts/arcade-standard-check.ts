@@ -176,7 +176,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
   { type: "slipstream", field: "slipstreamRev", rev: 1, batch: "Sports" },
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.
-  { type: "puckrush", field: "puckRev", rev: 1, batch: "Sports" },
+  // puckRev 2 since 22 Dec 2026 (the agreed gameplay decisions: goals 150, accuracy by progress 30, speed 20).
+  { type: "puckrush", field: "puckRev", rev: 2, batch: "Sports" },
   // Vertigo (Dec 2026): born on the standard at vertigoRev 1, three parts at every level.
   { type: "vertigo", field: "vertigoRev", rev: 1, batch: "Action" },
   // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): the turning ring, called cups, banks; four parts.

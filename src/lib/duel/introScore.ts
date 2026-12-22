@@ -172,7 +172,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     circuit: "Run the pulse through fresh wire; bonuses for overdrive, streaks and sparks. Up to {max}.",
     downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
-    puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
+    puckrush: dealPinned("puckrushPreAgreed") ? "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}." : "Score your goals; more for few shots wasted and a fast finish. Up to {max}.",
     vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
     alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
     goldrush: "Carry gems out of the cave; bonuses for a quick escape, lives kept and depth. Up to {max}.",
