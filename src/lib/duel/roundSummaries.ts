@@ -1885,6 +1885,11 @@ const orbitSummary: SummaryBuilder = (result) => {
   const ended = Number(result.extra?.["survivedSeconds"] ?? 0);
   const left = Number(result.extra?.["secondsLeft"] ?? 0);
   const head = `${passed} / ${total} planets`;
+  // orbitRev 20 (the race to the sun): the time to the sun, or how far.
+  if (result.extra?.["finishTick"] !== undefined) {
+    const at = Number(result.extra["finishTick"]);
+    return { summary: at > 0 ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${head} at the buzzer`, detail: ["Same course for everyone"] };
+  }
   if (result.extra?.["finished"] === true)
     return { summary: `${passed} / ${total}, finished with ${left.toFixed(1)}s left`, detail: ["Same planets for everyone"] };
   return {

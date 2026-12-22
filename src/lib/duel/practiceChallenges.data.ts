@@ -398,11 +398,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("slice", "Mild", "Score 100 without cutting a chilli.", "C", "clean", false, all(sc("gte", 100), f("bombsHit", "eq", 0))),
   ch("slice", "Golden delicious", "Slice every golden fruit.", "C", "fullset", false, all(f("goldenSliced", "gte", "@goldenDealt"), f("goldenDealt", "gte", 1))),
   ch("slice", "Combo chef", "Slice 110 foods in combos.", "C", "combo", false, all(tile("Combo foods", "gte", 110))),
-  // Orbit (orbit): planets 130 + speed 20 + stardust 15 + slingshots 12 + asteroid fields 12 + perfect orbits 11.
+  // Orbit (orbit; orbitRev 20, the race to the sun): the sun 150 + speed 50; slingshots and black holes only save time.
   ch("orbit", "Sun seeker", "Reach the sun.", "C", "finish", false, all(f("finished", "eq", 1))),
-  // orbitRev 17 (D5, 23 Nov 2026) fills slingshots at 3 and stardust at 22 motes, so these count the things themselves.
   ch("orbit", "Slingshot", "Pull all four slingshots.", "C", "fullset", false, all(f("slings", "gte", "@slingsTotal"), f("slingsTotal", "gte", 4))),
-  ch("orbit", "Stargazer", "Collect all the stardust on Hard.", "H", "fullset", false, all(f("dust", "gte", "@dustTotal"), f("dustTotal", "gte", 1))),
+  ch("orbit", "Stargazer", "Fly into two black holes on Hard.", "H", "fullset", false, all(f("jumps", "gte", 2))),
 
   /* ================================================================ Retro */
   // Tempo (beat): accuracy 130 + fever 25 + golden notes 15 + double taps 15 + perfect streak 15.

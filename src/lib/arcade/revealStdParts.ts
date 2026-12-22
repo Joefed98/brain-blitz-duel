@@ -46,6 +46,7 @@ import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, IN
 import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_RUN_TICKS, TILT_S_MAZES, TILT_S_PROGRESS_SCALE, type TiltState } from "./tilt";
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
 import { orbitOcText, orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
+import { isRaceState } from "./orbitRace";
 import { ORBIT_TOTAL } from "./orbit";
 import { caveStdParts, isCave } from "./flipCave";
 
@@ -225,6 +226,12 @@ function orbitParts(s: OrbitRev3State): StdPart[] | null {
   const f = (key: string) => b.features[key] ?? 0;
   // orbitRev 17: its own lines (the level's), so each part's maximum and count read as the run scored.
   const spec = orbitStdSpecOf(s);
+  // orbitRev 20 (the race to the sun): how far, then how soon.
+  if (isRaceState(s))
+    return [
+      stdPart(spec, "core", b.core, finished ? "sun reached" : of(best, ORBIT_TOTAL, "planets")),
+      stdPart(spec, "pace", f("pace"), finished ? `the sun in ${secs(s.endedTick)}` : "for reaching the sun"),
+    ];
   return [
     stdPart(spec, "core", b.core, `${finished || best >= ORBIT_TOTAL ? "sun reached" : of(best, ORBIT_TOTAL, "planets")}${orbitOcText(s)}`),
     stdPart(spec, "speed", f("speed"), finished ? `${secs(left)} left` : "sun not reached"),

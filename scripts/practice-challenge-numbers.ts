@@ -22,7 +22,7 @@ import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { CAVE_STD_SPEC, CV } from "../src/lib/arcade/flipCave";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
-import { ORBIT_STD } from "../src/lib/arcade/orbitRev3";
+import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
 import { SWING_V17_CORE, SWING_V17_FULL, SWING_V17_GATES, SWING_V17_STREAK_BLOCK, SWING_V17_STREAK_EACH, SWING_V17_STREAK_MAX, SWING_V17_PAR_POINTS, SWING_V17_GATE_POINTS } from "../src/lib/arcade/swing";
 import { MATCHUP_V12_GOALS, MATCHUP_V12_GOALS_MAX, MATCHUP_V12_ICE_MAX, MATCHUP_V12_TREASURES, MATCHUP_V12_TREASURE_MAX } from "../src/lib/arcade/matchup";
@@ -93,7 +93,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   // The live spec is flipRev 16's (22 Dec 2026).
   if (type === "flip") specs.push(CAVE_STD_SPEC);
   if (type === "balltrack") specs.push(BT_STD);
-  if (type === "orbit") specs.push(ORBIT_STD);
+  if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
   if (type === "inkbridge") specs.push(inkStdSpecFor(14));
   if (type === "swing")
     specs.push({ parts: [{ label: "Course", max: SWING_V17_CORE }, { label: "Pars", max: SWING_V17_PAR_POINTS }, { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, of: SWING_V17_GATES }, { label: "Clean-swing streak", max: SWING_V17_STREAK_MAX }] });
@@ -223,7 +223,8 @@ function expectations(): Record<string, Expect> {
     "skyline.skyscraper": { say: [[40, SKY15.floors]] },
     "slice.combo-chef": { say: [[110, SLICE_V12_COMBO_FULL]] },
     "slice.golden-delicious": { th: [[1, 1]] },
-    "orbit.slingshot": { say: [[4, of("orbit", "Slingshots")]] },
+    "orbit.slingshot": { say: [[4, ORBIT_RACE_LEVELS.normal.moons]] },
+    "orbit.stargazer": { say: [[2, ORBIT_RACE_LEVELS.hard.holes]] },
     "beat.fever-pitch": { say: [[4, Number(/all of it for (\d+) fevers/.exec(specPart("beat", "Fever")?.how ?? "")?.[1])]] },
     "blockfall.low": { say: [[4, BF_LOW_FULL]] },
     "blockfall.multi": { say: [[4, 4], [2, 24 / 12], [6, 24 / 4]] },

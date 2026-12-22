@@ -24,6 +24,7 @@ import { WAV_CELL, WAV_COLS, WAV_SHIP_H, wavDropPx, wavForm, wavShipY, wavStreak
 import { CROSS_CYCLE_FROM, CROSS_CYCLE_TWO_FROM, CROSS_KIND_BUS, CROSS_REV2, CROSS_ROADWORKS_FROM, CROSS_ROADWORKS_TWO_FROM, CROSS_X_BUS_FROM, CROSS_X_BUS_TWO_FROM, crossKindCrossed, type CrossState } from "@/lib/arcade/cross";
 import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/lib/arcade/flip";
 import { isCave } from "@/lib/arcade/flipCave";
+import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
@@ -189,26 +190,30 @@ export function orbitSounds(): GameSounds<OrbitState> {
       else stopSlotLoop("orbit.ambience", "arc_space_ambience");
       if (prev && state.tick > prev.tick) {
         if (state.releaseTick !== prev.releaseTick && state.flying > 0) sfx("orbit.launch", "arc_thruster");
-        if (prev.checkpoint < 0 && state.checkpoint >= 0) sfx("orbit.checkpoint", "arc_pickup");
+        const race = isRaceState(state) ? state.race : null;
+        // orbitRev 20: every sector's checkpoint sounds as it is reached.
+        if (race ? state.checkpoint > prev.checkpoint : prev.checkpoint < 0 && state.checkpoint >= 0) sfx("orbit.checkpoint", "arc_pickup");
         // The Action overhaul (15 Nov 2026): an empty tank has its own sputter (orbitRev 14+), a crash keeps the crash.
         const fuelState = state as OrbitState & { fuel?: number; dry?: number; hold?: number; finished?: number; tank?: number };
         const fuelPrev = prev as typeof fuelState;
         if (state.respawnTick !== prev.respawnTick || (state.ended === 2 && prev.ended !== 2)) {
-          if (fuelState.dry !== undefined && fuelState.dry === state.tick) sfx("orbit.outOfFuel", "arc_lose_life");
+          // orbitRev 20: a missed flight sounds as an empty tank did, a crash as a crash.
+          const missed = isRaceState(state) && state.race.why === 2;
+          if (missed || (fuelState.dry !== undefined && fuelState.dry === state.tick)) sfx("orbit.outOfFuel", "arc_lose_life");
           else sfx("orbit.crash", "arc_crash");
           feel("impact");
         }
         // orbitRev 14+: a quarter of the tank left in flight starts the low-fuel beep (once a flight); the thruster's
         // hiss runs in flight, its pitch falling with the fuel left (silent until its recording is set).
-        if (fuelState.fuel !== undefined) {
+        if (race || fuelState.fuel !== undefined) {
           const flyingNow = state.flying > 0 && state.ended === 0;
           // Stage 2 (15 Nov 2026): the beep repeats every half second while the tank keeps falling (the gauge pulsing with it).
           // H5 (20 Nov 2026): the line is a quarter of this run's tank (a level's own), not 40 on every tank.
           const lowLine = Math.trunc((fuelState.tank ?? ORBIT_FULL_TANK) / 4);
-          const lowStep = fuelState.fuel <= lowLine && fuelState.fuel !== fuelPrev.fuel && (lowLine - fuelState.fuel) % ORBIT_LOW_FUEL_BEEP === 0;
-          if (flyingNow && fuelState.fuel > 0 && lowStep) sfx("orbit.lowFuel", "warning_tick");
+          const lowStep = fuelState.fuel !== undefined && fuelState.fuel <= lowLine && fuelState.fuel !== fuelPrev.fuel && (lowLine - fuelState.fuel) % ORBIT_LOW_FUEL_BEEP === 0;
+          if (flyingNow && lowStep && fuelState.fuel! > 0) sfx("orbit.lowFuel", "warning_tick");
           loopCue("orbit.thrust", flyingNow);
-          if (flyingNow) setCueLoopRate("orbit.thrust", 0.75 + 0.35 * Math.min(1, fuelState.fuel / lowLine / 4));
+          if (flyingNow) setCueLoopRate("orbit.thrust", 0.75 + 0.35 * (race ? race.launched / OR.full : Math.min(1, (fuelState.fuel ?? 0) / lowLine / 4)));
           // orbitRev 15 (grace): the respawn's hold ends with a ready blip.
           if ((fuelPrev.hold ?? 0) > 0 && (fuelState.hold ?? 0) === 0) sfx("orbit.respawnReady", "countdown_step");
           // Reaching the sun: the bloom's swell (silent until its recording is set; the banner keeps its cue).

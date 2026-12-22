@@ -43,7 +43,8 @@ import { ORBIT_LADDER_BANKS, ORBIT_LEVEL_BANKS } from "../src/lib/duel/orbitRev3
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { PRACTICE_CHALLENGES, goalMet } from "../src/lib/duel/practiceChallenges";
-import { gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
+import { levelsOf } from "../src/lib/levels/gameLevels";
+import { orbitV19LevelSettings } from "./orbit-v19-levels";
 import { dealAt } from "./level-tune";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { levelBankFile, ORBIT_BANK_LEVELS } from "./orbit-fuel-bank";
@@ -147,7 +148,7 @@ function slipFrom(s: OrbitRev3State): { after: OrbitRev3State; tick: number } | 
   ok(json(levelsOf("orbit")) === json(["easy", "normal", "hard", "expert"]), "Orbit offers Easy, Normal, Hard and Expert");
   ok(json(ORBIT_BANK_LEVELS) === json(LEVELS), "the bank script builds the three level banks");
   for (const level of LEVELS) {
-    const set = gameLevelSettings<{ tank: number; checkpoints: string }>("orbit", level)!;
+    const set = orbitV19LevelSettings<{ tank: number; checkpoints: string }>(level)!;
     const rules = ORBIT_LEVEL_RULES[level];
     ok(set && set.tank === rules.tank && set.checkpoints === rules.checkpoints, `${level}: GAME_LEVELS' tank and checkpoints are the sim's (${rules.tank} ticks, ${rules.checkpoints})`);
     const bank = ORBIT_LEVEL_BANKS[level];

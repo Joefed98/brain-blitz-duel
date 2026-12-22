@@ -3181,7 +3181,9 @@ function gradeUnderRev(
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
         console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
-      isCorrect = run.state.ended === 1;
+      // orbitRev 20 (the race to the sun): finished is the sun, ranked by the tick it was reached on.
+      isCorrect = run.race ? run.race.finishTick !== null : run.state.ended === 1;
+      if (run.race) storedMs = raceStoredMs(timeLimitMs, run.race.finishTick);
       correctCount = run.passed;
       score = run.score;
       extraDetail = {
@@ -3204,6 +3206,7 @@ function gradeUnderRev(
         ...(run.reason ? { reason: run.reason } : {}),
         // orbitRev 12 (the expansion to 200): the features the run took, as flat numbers.
         ...(run.xp ? { dust: run.xp.dust, dustTotal: run.xp.dustTotal, slings: run.xp.slings, slingsTotal: run.xp.slingsTotal, threads: run.xp.threads, threadsTotal: run.xp.threadsTotal, perfect: run.xp.perfect } : {}),
+        ...(run.race ? { finishTick: run.race.finishTick ?? 0, crashes: run.race.crashes, misses: run.race.misses, passedBy: run.race.passedBy } : {}),
         // orbitRev 17 (the lost flight): how many flights ended as lost (display only; the score never reads it).
         ...((run.state as { lost?: number }).lost ? { lostFlights: (run.state as { lostFlights?: number }).lostFlights ?? 0 } : {}),
       };

@@ -862,6 +862,25 @@ const BUILDERS: Record<string, Builder> = {
   },
   orbit: (r, s) => {
     const done = b(r, "finished");
+    // orbitRev 20 (the race to the sun): on the replay in its `race`, in a stored result as flat numbers.
+    const race = r["race"] && typeof r["race"] === "object" ? (r["race"] as Run) : "passedBy" in r ? r : null;
+    if (race) {
+      const feats = (r["xp"] && typeof r["xp"] === "object" ? r["xp"] : r) as Run;
+      const at = n(race, "finishTick");
+      return {
+        axis: { value: n(r, "passed"), max: 40, label: "Planets" },
+        lines: [done ? `Sun in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${n(r, "passed")} of 40 planets → ${s}`],
+        tiles: [
+          { label: "Planets", value: `${n(r, "passed")} / 40` },
+          { label: "Planets passed by", value: String(n(race, "passedBy")) },
+          { label: "Crashes", value: String(n(race, "crashes")) },
+          { label: "Missed flights", value: String(n(race, "misses")) },
+          ...(n(feats, "slingsTotal") > 0 ? [{ label: "Slingshots", value: `${n(feats, "slings")} / ${n(feats, "slingsTotal")}` }] : []),
+          ...(n(r, "holes") > 0 || n(r, "jumps") > 0 ? [{ label: "Black holes", value: String(n(r, "jumps")) }] : []),
+        ],
+        outcome: done ? "finish" : "time",
+      };
+    }
     // orbitRev 12: the features taken, on the replay (its `xp`) or as the stored result's flat numbers.
     const xp = (r["xp"] && typeof r["xp"] === "object" ? r["xp"] : r) as Run;
     return {

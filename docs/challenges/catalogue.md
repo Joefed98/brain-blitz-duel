@@ -550,7 +550,7 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | Sun seeker | Reach the sun. | Classic | Finish | `finished` = 1 |  | `orbit.sun-seeker` |
 | Slingshot | Pull all four slingshots. | Classic | Full set | `slings` ≥ `slingsTotal`, `slingsTotal` ≥ 4 |  | `orbit.slingshot` |
-| Stargazer | Collect all the stardust on Hard. | Hard | Full set | `dust` ≥ `dustTotal`, `dustTotal` ≥ 1 |  | `orbit.stargazer` |
+| Stargazer | Fly into two black holes on Hard. | Hard | Full set | `jumps` ≥ 2 |  | `orbit.stargazer` |
 
 #### Tempo (`beat`)
 

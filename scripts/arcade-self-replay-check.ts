@@ -117,6 +117,7 @@ import { moonCheckpoint, moonGame, moonGameFor, ninjaCheckpoint, ninjaGame, NINJ
 import { encodeSkylineRun, replaySkylineRun } from "@/lib/duel/skyline";
 import { encodeSliceRun, replaySliceRun } from "@/lib/duel/slice";
 import { FLIP_DEAL } from "@/lib/duel/flipDeal.server";
+import { orbitRaceCourseForSeed } from "../src/lib/duel/orbitRaceBank.server";
 import { FLIP_V16_DEAL } from "@/lib/duel/flipDealV16.server";
 import { encodeSnakeRun, replaySnakeRun } from "@/lib/duel/snake";
 import { encodeSteadyRun, replaySteadyRun } from "@/lib/duel/steady";
@@ -1633,7 +1634,30 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/race-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 9, level) })),
   // flipRev 16 (22 Dec 2026, the agreed gameplay changes): the cave of forty gates, at every level on its proved deal.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/cave-${level}`, game: flipGameFor(16, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 16, level), seedFor: (n: number) => FLIP_V16_DEAL[level][n % FLIP_V16_DEAL[level].length]! })),
+  // orbitRev 20 (22 Dec 2026, the agreed gameplay changes): the race to the sun, at every level on its proved courses.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({
+    key: `orbit/race-${level}`,
+    game: orbitRev3Game,
+    gameFor: (seed: number) => {
+      const start = orbitStartForPuzzle(orbitRacePuzzleFor(level, seed))!;
+      return { ...orbitRev3Game, init: () => start(seed) };
+    },
+    checkpoint: orbitCheckpoint,
+    mode: "events" as const,
+    rate: 60,
+    encode: encodeOrbitRun,
+    replay: (seed: number, raw: string) => {
+      const p = orbitRacePuzzleFor(level, seed);
+      return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
+    },
+  })),
 ];
+
+/** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */
+function orbitRacePuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number) {
+  const row = orbitRaceCourseForSeed(seed, level);
+  return { orbitRev: 20 as const, planets: row.p, holes: row.h, extras: row.x, seed, ...(level === "normal" ? {} : { level }) };
+}
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
 const llDeals = new Map<number, { level: LandingLevel; arrivals: LandingArrival[] }>();

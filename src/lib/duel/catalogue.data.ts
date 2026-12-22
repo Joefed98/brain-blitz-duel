@@ -89,7 +89,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   junction: { name: "Junction", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep traffic moving, no crashes." },
   inkbridge: { name: "Rainbow Bridge", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Roll the coin into the pot." },
   burst: { name: "Fission", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Split the atoms. Don’t get hit." },
-  orbit: { name: "Orbit", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Fly planet to planet to the sun." },
+  orbit: { name: "Orbit", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Race everyone through the same planets. First to the sun wins." },
   swing: { name: "Grappler", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Swing the jungle vines to the end." },
   snip: { name: "Scrumper", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Feed every fruit into the basket." },
   tilt: { name: "Tilt", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Roll each marble into its own cup." },

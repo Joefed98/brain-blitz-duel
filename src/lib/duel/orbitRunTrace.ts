@@ -7,6 +7,7 @@
  */
 import { ORBIT_TOTAL, type Planet } from "@/lib/arcade/orbit";
 import { orbitStdScore, orbitXpCounts, type OrbitRev3State } from "@/lib/arcade/orbitRev3";
+import { isRaceState } from "@/lib/arcade/orbitRace";
 import type { StdBreakdown } from "@/lib/arcade/arcadeStandard";
 import { replayOrbitRun, type OrbitResult } from "./orbit";
 import type { OrbitPuzzleData } from "./types";
@@ -53,7 +54,8 @@ export function traceOrbitRun(puzzle: OrbitPuzzleData, answer: string): OrbitRun
     if (slipped) {
       // Where the slip happened: the end of the flight (its last point, carried on to this tick on a respawn).
       const at = s.ended === 2 && s.respawnTick === was.respawnTick ? [s.x / FP, s.y / FP] : flight?.[flight.length - 1] ?? [was.x / FP, was.y / FP];
-      const fuel = s.dry !== undefined && (s.dry === s.respawnTick || s.dry === s.endedTick);
+      // orbitRev 20: a missed flight is marked as an empty tank was.
+      const fuel = isRaceState(s) ? s.race.why === 2 : s.dry !== undefined && (s.dry === s.respawnTick || s.dry === s.endedTick);
       slips.push({ x: at[0]!, y: at[1]!, kind: fuel ? "fuel" : "crash" });
       if (flight && s.ended === 2) flight.push([s.x / FP, s.y / FP]);
       flight = null;

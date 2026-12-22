@@ -301,6 +301,8 @@ export const DEAL_PINS = {
   flipPreCorridor: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 15 and before, before the cave of forty gates (flipRev 16, 22 Dec 2026). */
   flipPreCave: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
+  orbitPreRace: { texts: false },
   hoverPreZoom: { texts: false },
   breakerPreSmooth: { texts: false },
   blockfallPreChain: { texts: false },

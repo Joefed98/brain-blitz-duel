@@ -1493,3 +1493,9 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   flips and the paid streak are gone. The practice challenges follow: "Double or nothing" becomes "Through the needle" (no
   crash), "Sweet spot" becomes "Gold rush" (ten gold landings), "Flow rider" becomes "Cave runner" (two crashes at most on
   Hard). Deal pin `flipPreCave`.
+- **Orbit, orbitRev 20** (`docs/arcade-standard/orbit.md`): a race to the sun over 40 planets. The charge builds while the
+  rocket circles and is the launch: soon and slow, or late, fast and far enough to pass a planet. A catch near the middle
+  turns and charges faster. Checkpoints are set by themselves every five planets; a crash or a missed flight goes back to
+  the last one after a short hold. Course 150, Speed 50. Stardust, fuel, first-lap bonuses, the checkpoint button, paid
+  slingshots and Overcharge are gone. The practice challenge "Stargazer" becomes two black holes on Hard. Deal pin
+  `orbitPreRace`.

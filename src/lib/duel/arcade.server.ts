@@ -67,11 +67,13 @@ import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
 import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE, WAV_REV_RETRO } from "@/lib/arcade/wavefront";
 import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE, RALLY_REV_PLACE } from "@/lib/arcade/rally";
-import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE } from "@/lib/arcade/orbit";
+import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
 import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
 import { beatDealSeedV13 } from "./beatDealV13.server";
+import { orbitRaceLevelOf } from "@/lib/arcade/orbitRace";
+import { orbitRaceCourseForSeed } from "./orbitRaceBank.server";
 import { orbitFuelCourseForSeed, orbitLadderCourseForSeed, orbitXpCourseForSeed, orbitHolesForBankSeed, orbitRev3BankEntryForSeed, orbitRev3PlanetsForSeed, encodeRev3Planets } from "./orbitRev3Course.server";
 import { proveSwingSeed } from "./swingProof.server";
 import { SWING_V9_BANK } from "./swingBankV9.server";
@@ -898,6 +900,11 @@ export function generateBurst(level?: Level): BurstPuzzleData {
   return { type: "burst", seed: burstDealSeedV14(arcadeSeed(), level), burstRev: dealPinned("burstPreOvercharge") ? BURST_REV_SMALL : BURST_REV_OVERCHARGE };
 }
 
+/** Checks written for orbitRev 19 and before: deal Orbit as before the race to the sun (returns the previous setting). */
+export function pinOrbitPreRace(on: boolean): boolean {
+  return setDealPin("orbitPreRace", on);
+}
+
 /**
  * Checks written for orbitRev 13 (the arcade scoring standard) and earlier: deal the feature-bank course on orbitRev 13
  * as rooms did before the fuel meter (returns the previous setting), so they keep proving what they were written for.
@@ -957,6 +964,12 @@ export function pinOrbitPreLost(on: boolean): boolean {
 }
 
 export function generateOrbit(level?: Level): OrbitPuzzleData {
+  // orbitRev 20 (22 Dec 2026, docs/gameplay/games/orbit.md): the race to the sun, from its own proved courses (orbitRaceBank.server.ts).
+  if (!(["orbitPreRace", "orbitPreChase", "orbitPreOvercharge", "orbitPreLost", "orbitPreBig", "orbitPreGrace", "orbitPreFuel"] as const).some((p) => dealPinned(p))) {
+    const seed = arcadeSeed();
+    const course = orbitRaceCourseForSeed(seed, orbitRaceLevelOf(level));
+    return { type: "orbit", seed, orbitRev: ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
+  }
   const seed = arcadeSeed();
   // Levels (docs/arcade-standard/orbit.md "Levels"): Easy, Hard and Expert deal orbitRev 16 on a course from the
   // level's own proved bank, picked by the seed as Normal's; the deal stamps `level` and the sim reads its rules.

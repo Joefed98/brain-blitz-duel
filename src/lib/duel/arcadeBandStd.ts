@@ -26,7 +26,8 @@ import {
   MATCHUP_V12_ICE_MAX,
   MATCHUP_V12_TREASURE_MAX,
 } from "@/lib/arcade/matchup";
-import { ORBIT_REV_STD } from "@/lib/arcade/orbit";
+import { ORBIT_REV_RACE, ORBIT_REV_STD } from "@/lib/arcade/orbit";
+import { ORBIT_RACE_STD_SPEC } from "@/lib/arcade/orbitRace";
 import { ORBIT_STD } from "@/lib/arcade/orbitRev3";
 import { SLICE_REV_STANDARD, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V11_DODGE_CAP, SLICE_V11_GOLD_CAP, SLICE_V11_TICKET_CAP } from "@/lib/arcade/slice";
 import { SNAKE_REV_STD, SNAKE_STD_CAPS, SNAKE_STD_CORE_MAX } from "@/lib/arcade/snake";
@@ -153,7 +154,8 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   balltrack: { field: "btRev", parts: at(BT_REV_STD, fromSpec(BT_STD)) },
   // The planets alone: the stardust, slingshots, fields and perfect orbits are their own rows.
-  orbit: { field: "orbitRev", parts: at(ORBIT_REV_STD, fromSpec(ORBIT_STD)), coreDetail: (text) => text.split(/ · | \| /)[0]! },
+  // orbitRev 20 (the race to the sun): the course, then the speed.
+  orbit: { field: "orbitRev", parts: (rev) => (rev >= ORBIT_REV_RACE ? fromSpec(ORBIT_RACE_STD_SPEC) : at(ORBIT_REV_STD, fromSpec(ORBIT_STD))(rev)), coreDetail: (text) => text.split(/ · | \| /)[0]! },
   breaker: {
     field: "brkRev",
     parts: at(BRK_REV_STD, [

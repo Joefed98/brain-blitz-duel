@@ -279,30 +279,6 @@ import {
   BURST_V14_GOLD_FULL,
 } from "@/lib/arcade/burst";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
-import {
-  ORBIT_V12_PACE_FROM,
-  ORBIT_V12_PACE_FULL,
-  ORBIT_V12_SKILL_MAX,
-  ORBIT_V12_SKILL_PACED_FROM,
-  ORBIT_V12_SKILL_PAY,
-  ORBIT_XP_DUST_CAP,
-  ORBIT_XP_DUST_FULL,
-  ORBIT_XP_FIELDS,
-  ORBIT_XP_MOONS,
-  ORBIT_XP_MOTES,
-  ORBIT_XP_PERFECT_CAP,
-  ORBIT_XP_PERFECT_PER,
-  ORBIT_XP_SLING_CAP,
-  ORBIT_XP_SLING_PTS,
-  ORBIT_XP_THREAD_CAP,
-  ORBIT_XP_THREAD_PTS,
-  ORBIT_XP_TRAILS,
-  ORBIT_STD_V18,
-  ORBIT_V17_LINES,
-  ORBIT_STD_PERFECT_OF,
-  ORBIT_FUEL_MAX,
-  ORBIT_GRACE_HOLD_TICKS,
-} from "@/lib/arcade/orbitRev3";
 import { CROSS_FAST_STD } from "@/lib/arcade/cross";
 import {
   SWING_V15_CORE,
@@ -2323,41 +2299,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: [`Each life lost before your last costs ${BURST_V10_LIFE_COST}`, `Wasted shots beyond one for each atom popped (at least ${BURST_V11_FREE_MISSES} free) cost ${BURST_V11_MISS_COST} each`, "Lives and wasted shots never take more than half your atom points", "Power-ups score nothing"], total: 200 }),
     },
     orbit: {
-      goal: "Fly planet to planet to the sun.",
+      goal: "Race everyone through the same planets. First to the sun wins.",
       how: [
-        { action: "Tap to let go;", detail: "any orbit catches you." },
-        { action: "Grab stardust;", detail: "sling through moon halos." },
-        { action: "Thread rock gaps;", detail: "let go on the first lap.", helpOnly: true },
-        { action: "Fuel:", detail: "run dry and you’re back in 3 s." },
-        { action: "Checkpoint:", detail: "hold it; a crash returns you there.", helpOnly: true },
-        { action: "Black hole:", detail: "fly in, skip 5–6 planets.", helpOnly: true },
-        { action: "Top left:", detail: "planets and your checkpoint, then stardust and slingshots.", helpOnly: true },
-        { action: "You orbit automatically.", detail: "Tap to let go – you fly straight until an orbit catches you: any planet’s orbit you reach, even one you skip ahead to (the planets you pass count as reached).", helpOnly: true },
-        { action: "Fuel (bottom right):", detail: `it drains only while you fly between orbits and fills up again the moment an orbit catches you. A jump at any planet in reach lands with fuel to spare; fly off into empty space and it runs out after about ${Math.round(ORBIT_FUEL_MAX / 6) / 10} s: you go back to your checkpoint, or else to the planet you left, ready again after ${ORBIT_GRACE_HOLD_TICKS / 60} s.`, helpOnly: true },
-        { action: "Hold Set Checkpoint once while orbiting.", detail: "Your next crash returns you there at once. Without it, or after using it, a crash sends you back to the planet you left, ready again after a few seconds: the run never ends early. Orbits are belt-safe. On later planets, time arrival and departure through the opening in the outside asteroid ring – it turns once every 12 seconds.", helpOnly: true },
-        { action: "Orbits change shape.", detail: "Ovals speed up near the planet. On a figure-eight, let go only on the outer loops – never at the crossing.", helpOnly: true },
-        { action: "Black holes:", detail: "about every ten planets a small black hole sits beside one planet. Let go at just the right moment to fly into it and you come out beside a planet 5 or 6 further on and fly into its orbit over about a second; the planets you skip count as reached. A checkpoint you set before the jump still works.", helpOnly: true },
-        { action: "Any black hole ahead counts:", detail: "touch one with any part of the rocket on any flight, even from the planet before, and it swallows you; one you have already passed fades out.", helpOnly: true },
-        { action: "Stardust:", detail: `${ORBIT_XP_TRAILS} trails of gold motes lie on the best line between some planets. Fly through them to collect them.`, helpOnly: true },
-        { action: "Slingshot moons:", detail: `fly through one of the ${ORBIT_XP_MOONS} small moons’ soft halos without touching the moon and it flings you on at one and a half times the speed. Touching the moon is a crash.`, helpOnly: true },
-        { action: "Asteroid fields:", detail: `${ORBIT_XP_FIELDS} lines of rocks across some hops. Thread the gap in the middle of the line for a bonus; hitting a rock is a crash.`, helpOnly: true },
-        { action: "Perfect orbits:", detail: "let go while the gold arc still shows – during your first lap round the planet – and land in the next orbit.", helpOnly: true },
-        // orbitRev 18 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every planet you reach counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/orbit.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy has no asteroid belts, a bigger tank and automatic checkpoints; Hard a belt round every fourth planet, a smaller tank and one checkpoint; Expert a belt round every third planet from the first, the smallest tank and no checkpoint.", helpOnly: true },
+        { action: "Circle to charge up,", detail: "then tap to launch." },
+        { action: "More charge", detail: "flies faster and further." },
+        { action: "Hit a planet’s middle", detail: "to charge faster." },
+        { action: "The charge", detail: "shows in the rocket’s exhaust and in the trail along the orbit: longer and more gold as it fills. A quick launch reaches the next planet; a full charge can fly past one or two.", helpOnly: true },
+        { action: "Any planet you reach catches you.", detail: "Fly in near the middle for a close orbit: you go round faster and charge faster, but have less time to aim. Clip the edge for a wide, slow orbit.", helpOnly: true },
+        { action: "Moons:", detail: "fly through the ring round a small moon and it slings you on faster. Touching the moon itself is a crash.", helpOnly: true },
+        { action: "Black holes:", detail: "small and hard to hit. Fly into one and you come out several planets further on.", helpOnly: true },
+        { action: "Asteroids:", detail: "fly through the gap in a line of rocks, and time your way past the turning belts. You are safe from a planet’s belt while you circle it.", helpOnly: true },
+        { action: "Crash, or fly off into space,", detail: "and you go back to your last checkpoint after a moment. There is a checkpoint every five planets, set for you. You are never out, and your furthest point is kept.", helpOnly: true },
+        { action: "Slingshots, black holes and long flights", detail: "score nothing themselves. What they give you is time.", helpOnly: true },
+        { action: "At the buzzer,", detail: "a rocket already in flight finishes that flight. If nobody reaches the sun, the player who got furthest wins.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has big orbits and no asteroids or black holes; Normal has everything; Hard has smaller orbits, more belts and tighter gaps; Expert the smallest orbits, the most belts and three black holes.", helpOnly: true },
       ],
-      // orbitRev 13 (the arcade scoring standard) and 14 (the fuel meter): planets on a straight line to 130, then speed and the features, 200 in all.
-      // orbitRev 17 (D5, 23 Nov 2026): the same parts, each feature full at its own line (ORBIT_V17_LINES, Normal's).
-      // orbitRev 18 (Overcharge, stage 12 O3): orbitRev 17's parts and words under its own stamp.
-      score: listFromSpec(ORBIT_STD_V18, {
-        core: "every planet reached counts the same (one you jump past too), all of it at the sun",
-        speed: `reach the sun with ${Math.round(ORBIT_V17_LINES.speedFullLeft / 60)} s left for all of it, falling to 0 at the buzzer`,
-        dust: `every speck of stardust counts the same, all of it at ${ORBIT_V17_LINES.dustFull} specks`,
-        slings: `every slingshot round a moon counts the same, all of it at ${ORBIT_V17_LINES.slingsFull}`,
-        fields: "4 for each asteroid field crossed",
-        perfect: `every perfect orbit counts the same, all of it at ${ORBIT_V17_LINES.perfectFull}`,
-      }, ["Running out of fuel ends the run (or sends you back to your checkpoint)"]),
+      score: liveStdHelp("orbit"),
     },
 
     snip: {

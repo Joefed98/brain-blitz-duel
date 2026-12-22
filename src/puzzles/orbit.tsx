@@ -30,14 +30,14 @@ import { orbitArtGame, orbitDrawHFor, orbitEndHoldMs, orbitRev3ArtGame } from "@
 import { initBandFrom, initRev3From, initRev4From, initSweptFrom, initTallFrom, initTargetFrom, initStrictFrom, initTunedFrom, decodeOrbitHoles, decodeRev3Planets, orbitStartForPuzzle, orbitWorldWFor, ORBIT_REV3_WORLD_W, type OrbitRev3State } from "@/lib/arcade/orbitRev3";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ORBIT_INTRO_COURSE } from "./orbitIntroCourse.data";
-import { ORBIT_REV_BIG, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_SWEPT, ORBIT_REV_TALL, ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_TUNED, orbitXpRev } from "@/lib/arcade/orbit";
+import { ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_SWEPT, ORBIT_REV_TALL, ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_TUNED, orbitXpRev } from "@/lib/arcade/orbit";
 import { orbitSounds } from "@/lib/fx/gameSounds";
 import { FxCountUp } from "@/components/fx/GameFx";
 import { preloadOrbitPlanetMaps } from "@/lib/arcade/orbitPlanets.renderer";
 import { canvasRatio } from "@/lib/battery";
 import { drawOrbitRunMap, ORBIT_MAP_COLOURS } from "@/lib/arcade/orbitReveal.renderer";
 import { traceOrbitRun, type OrbitRunTrace } from "@/lib/duel/orbitRunTrace";
-import { ORBIT_TOTAL, ORBIT_REV_CHASE } from "@/lib/arcade/orbit";
+import { ORBIT_TOTAL, ORBIT_REV_CHASE, ORBIT_REV_RACE } from "@/lib/arcade/orbit";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
@@ -46,12 +46,11 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureP
 preloadOrbitPlanetMaps();
 
 /**
- * The intro still (the Action overhaul, 15 Nov 2026): the live renderer on the dealt revision (orbitRev 16), on the fixed
- * intro example's course (ORBIT_INTRO_COURSE), two seconds in: the rendered planets, their orbits, the stardust ahead,
- * the HUD and the fuel meter, as a round opens.
+ * The intro still (the Action overhaul, 15 Nov 2026): the live renderer on the dealt revision (orbitRev 20), on a dealt
+ * course (ORBIT_INTRO_COURSE), two seconds in, as a round opens.
  */
 const introGame = (() => {
-  const start = orbitStartForPuzzle({ orbitRev: ORBIT_REV_BIG, ...(ORBIT_INTRO_COURSE as unknown as Pick<OrbitPuzzleData, "planets" | "holes" | "extras">) });
+  const start = orbitStartForPuzzle({ orbitRev: ORBIT_REV_RACE, ...(ORBIT_INTRO_COURSE as unknown as Pick<OrbitPuzzleData, "planets" | "holes" | "extras">) });
   return { ...orbitRev3ArtGame, init: () => start!() } as unknown as typeof orbitRev3ArtGame;
 })();
 
@@ -59,12 +58,12 @@ function IntroExample() {
   return (
     <ArtStill
       game={introGame as never}
-      worldW={orbitWorldWFor(ORBIT_REV_BIG)}
-      worldH={orbitDrawHFor(ORBIT_REV_BIG)}
+      worldW={orbitWorldWFor(ORBIT_REV_RACE)}
+      worldH={orbitDrawHFor(ORBIT_REV_RACE)}
       ticks={120}
       input={null as never}
       shownW={180}
-      caption="Let go on the first lap; collect stardust, sling past moons, thread the rocks."
+      caption="Circle to charge up, then tap to launch at the next planet."
     />
   );
 }
@@ -165,7 +164,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       ghost={COURSE_GHOSTS.orbit.read}
       diagKey="orbit"
       // orbitRev 19 (the Action redesign build, 18 Dec 2026): the 3D chase camera where the 3D engine draws (gate.ts).
-      view3d={data?.orbitRev === ORBIT_REV_CHASE ? "orbit" : undefined}
+      view3d={data?.orbitRev === ORBIT_REV_CHASE || data?.orbitRev === ORBIT_REV_RACE ? "orbit" : undefined}
       scene={orbitFill}
       label={gameDisplayName("orbit")}
       background="transparent"
@@ -309,7 +308,7 @@ function BigStat({ label, value, of, countUp = false }: { label: string; value: 
   );
 }
 
-function LegendMark({ kind }: { kind: "flight" | "fuel" | "crash" | "dust" | "moon" }) {
+function LegendMark({ kind, label }: { label?: string | undefined; kind: "flight" | "fuel" | "crash" | "dust" | "moon" }) {
   const colour = ORBIT_MAP_COLOURS[kind];
   const text = { flight: "Flights", fuel: "Out of fuel", crash: "Crash", dust: "Stardust", moon: "Slingshot" }[kind];
   const mark =
@@ -327,7 +326,7 @@ function LegendMark({ kind }: { kind: "flight" | "fuel" | "crash" | "dust" | "mo
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       {mark}
-      {text}
+      {label ?? text}
     </span>
   );
 }
@@ -340,21 +339,23 @@ function LegendMark({ kind }: { kind: "flight" | "fuel" | "crash" | "dust" | "mo
 function RunView({ trace }: { trace: OrbitRunTrace }) {
   const fuel = trace.slips.filter((s) => s.kind === "fuel").length;
   const crashes = trace.slips.length - fuel;
+  const race = trace.result.race !== undefined;
   return (
     <div data-orbit-run-summary="" className="flex w-full shrink-0 flex-col items-center gap-3">
-      {trace.finished ? <p data-orbit-all-planets="" className="text-xl font-extrabold text-foreground">All {ORBIT_TOTAL} planets!</p> : null}
+      {trace.finished ? <p data-orbit-all-planets="" className="text-xl font-extrabold text-foreground">{race ? "Sun reached!" : `All ${ORBIT_TOTAL} planets!`}</p> : null}
       <div className="grid w-full max-w-sm grid-cols-4 gap-2">
         <BigStat label="Planets" value={trace.best} of={ORBIT_TOTAL} countUp />
-        <BigStat label="Stardust" value={trace.counts.dust} of={trace.counts.dustTotal} />
+        {/* orbitRev 20 (the race to the sun): the slips by kind, no stardust. */}
+        {race ? <BigStat label={crashes === 1 ? "Crash" : "Crashes"} value={crashes} /> : <BigStat label="Stardust" value={trace.counts.dust} of={trace.counts.dustTotal} />}
         <BigStat label="Slings" value={trace.counts.slings} of={trace.counts.slingsTotal} />
-        <BigStat label={trace.slips.length === 1 ? "Slip" : "Slips"} value={trace.slips.length} />
+        {race ? <BigStat label="Missed" value={fuel} /> : <BigStat label={trace.slips.length === 1 ? "Slip" : "Slips"} value={trace.slips.length} />}
       </div>
       <RunMap trace={trace} />
       <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground">
         <LegendMark kind="flight" />
-        {fuel ? <LegendMark kind="fuel" /> : null}
+        {fuel ? <LegendMark kind="fuel" label={race ? "Missed flight" : undefined} /> : null}
         {crashes ? <LegendMark kind="crash" /> : null}
-        <LegendMark kind="dust" />
+        {race ? null : <LegendMark kind="dust" />}
         <LegendMark kind="moon" />
       </div>
     </div>

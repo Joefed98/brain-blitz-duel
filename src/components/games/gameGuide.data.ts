@@ -107,7 +107,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   junction: {"goal":"Keep traffic moving, no crashes.","how":["Tap a light to switch its road red or green.","Every 12 s a new diagonal road joins.","Cars from crossing roads must not meet."]},
   inkbridge: {"goal":"Roll the coin into the pot.","how":["Draw a line, then tap RELEASE to drop.","Levels 9–10: keep drawing as the coin falls.","Ink par: pot each level using little ink."]},
   burst: {"goal":"Split the atoms. Don’t get hit.","how":["Hold bottom left or right to move, tap higher up to fire.","5 waves: clear each fast for a bonus.","Golden atoms: 2 pay 25, but they hurt too."]},
-  orbit: {"goal":"Fly planet to planet to the sun.","how":["Tap to let go; any orbit catches you.","Grab stardust; sling through moon halos.","Fuel: run dry and you’re back in 3 s."]},
+  orbit: {"goal":"Race everyone through the same planets. First to the sun wins.","how":["Circle to charge up, then tap to launch.","More charge flies faster and further.","Hit a planet’s middle to charge faster."]},
   snip: {"goal":"Feed every fruit into the basket.","how":["Swipe a rope to cut it; crooks catch fruit.","Feed every fruit; golden ones within 7 s.","Par: fewest cuts, under the par time."]},
   swing: {"goal":"Swing the jungle vines to the end.","how":["Hold to grab the nearest vine, let go to fly.","Swinging vines: time the grab as they swing.","Clean grabs in a row build a streak."]},
   tilt: {"goal":"Roll each marble into its own cup.","how":["Drag left or right to spin the maze.","Keys open gates; 3 mazes in 90 seconds.","From maze 3, two marbles, each to its own cup."]},

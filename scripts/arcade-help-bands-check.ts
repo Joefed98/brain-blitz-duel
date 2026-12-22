@@ -52,7 +52,7 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   junction: ["junction"],
   breaker: ["breaker"],
   tilt: ["tilt"],
-  orbit: ["orbit", "orbitRev3"],
+  orbit: ["orbit", "orbitRev3", "orbitRace"],
   beat: ["beat"],
   slice: ["slice"],
   burst: ["burst"],
