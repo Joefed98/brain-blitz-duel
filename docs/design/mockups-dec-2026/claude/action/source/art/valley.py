@@ -73,21 +73,21 @@ def paint(W=3072, H=3584):
     u, v = np.meshgrid((np.arange(W, dtype=np.float32) + .5) / W, (np.arange(H, dtype=np.float32) + .5) / H); x, y = gx(u).astype(np.float32), gy(v).astype(np.float32); uc, vc = np.meshgrid((np.arange(768) + .5) / 768, (np.arange(768) + .5) / 768); z = spread(height(gx(uc), gy(vc)), W, H)
     hx = np.gradient(z, axis=1) / np.gradient(x, axis=1); hy = np.gradient(z, axis=0) / np.gradient(y, axis=0); slope = np.hypot(hx, hy)
     n1 = fbm(x, y, 7, 6, 0); nf = fbm(x, y, 0.6, 5, 3, .62); nm = fbm(x, y, 2.1, 5, 2, .6); big = fbm(x, y, 21, 4, 4)
-    col = ramp(.5 + .20 * n1 + .10 * nm + .06 * nf, [(0, "#3d4a22"), (.35, "#58682f"), (.55, "#71803b"), (.75, "#8b8c48"), (1, "#a5985c")])
-    dirt = ramp(.5 + .16 * nm + .14 * nf, [(0, "#4c3a28"), (.45, "#7a6044"), (.75, "#987a54"), (1, "#b2946a")]); bare = sm(.75, 1.5, fbm(x, y, 4.5, 6, 5) + .3 * big + .25 * nf); col = mix(col, dirt, bare * .8); hd = .030 * nf + .04 * nm
+    col = ramp(.46 + .15 * n1 + .05 * nm + .03 * nf, [(0, "#2f5a20"), (.35, "#417527"), (.55, "#568b30"), (.75, "#6e9c3a"), (1, "#8fa94a")])
+    dirt = ramp(.5 + .16 * nm + .14 * nf, [(0, "#4c3a28"), (.45, "#7a6044"), (.75, "#987a54"), (1, "#b2946a")]); bare = .55 * sm(1.25, 1.9, fbm(x, y, 4.5, 6, 5) + .3 * big + .25 * nf); col = mix(col, dirt, bare * .8); hd = .012 * nf + .03 * nm
     rock = ramp(.5 + .22 * nf + .10 * nm, [(0, "#3f3d3b"), (.5, "#746e64"), (1, "#a89e8c")]); col = mix(col, rock, sm(.55, .95, slope + .10 * nf))
     e = bank(x, y); bk = 1 - sm(.3, 1.9, e + .45 * nm); mud = ramp(.5 + .2 * nf, [(0, "#4a3d2c"), (.6, "#8a7656"), (1, "#b09a74")]); col = mix(col, mud, bk * .92); peb = sm(.8, 1.4, fbm(x, y, .30, 3, 1)); col = mix(col, rock * 1.2, peb * bk * .7); hd += peb * bk * .05
-    col = mix(col, ramp(.5 + .3 * n1, [(0, "#475a32"), (.5, "#667444"), (1, "#8a8a58")]), sm(52, 84, y) * .6); rough = np.full(x.shape, .92, np.float32); br = onbridge(x, y, .1) & (e < .5); hh = HWF(y).astype(np.float32)
+    col = mix(col, ramp(.5 + .3 * n1, [(0, "#3c6a30"), (.5, "#568040"), (1, "#7b9650")]), sm(52, 84, y) * .6); rough = np.full(x.shape, .92, np.float32); br = onbridge(x, y, .1) & (e < .5); hh = HWF(y).astype(np.float32)
     ver = np.zeros_like(x); on = np.zeros_like(x); rut = np.zeros_like(x); cle = np.zeros_like(x); mid = np.zeros_like(x)
     for i in ORDER:
-        d, side, _, s = near_c(ROADS[i], W, H); q = d + .20 * nm + .07 * nf; o = 1 - sm(hh - .16, hh + .10, q); w = 1 - sm(hh, hh + .75, q + .35 * nm)
+        d, side, _, s = near_c(ROADS[i], W, H); q = d + .10 * nm + .02 * nf; o = 1 - sm(hh - .16, hh + .10, q); w = 1 - sm(hh, hh + .75, q + .35 * nm)
         if i == 0: o = np.where(br, 0, o); w = np.where(br, 0, w)
-        lane = hh * .54; r = np.exp(-((np.abs(side) - lane) / .52) ** 2); c = (np.sin(s * 2 * np.pi / .19) > .1) * np.exp(-((np.abs(side) - lane) / .33) ** 4) * sm(-.5, .6, fbm(x, y, 3.3, 3, 2)); mid = np.where(o > .5, np.exp(-(side / .55) ** 2), mid)
+        lane = hh * .54; r = np.exp(-((np.abs(side) - lane) / .52) ** 2); c = (np.sin(s * 2 * np.pi / .19) > .1) * np.exp(-((np.abs(side) - lane) / .33) ** 4) * sm(-.5, .6, fbm(x, y, 3.3, 3, 2)); mid = np.where(o > .5, np.exp(-(side / (.13 * hh)) ** 4), mid)
         w = w * (.55 + .45 * sm(6, 16, y)); ver = np.maximum(ver, w); rut = rut * (1 - o) + r * o; cle = cle * (1 - o) + c * o; on = np.maximum(on, o)
     # Pale packed earth, today's road colour: a dark verge, two worn ruts with cleat marks, grass down the middle.
-    col = mix(col, ramp(.5 + .2 * nm + .2 * nf, [(0, "#5e3d22"), (.5, "#8a5c33"), (1, "#a97a48")]), ver * .92); grit = fbm(x, y, .13, 3, 5, .7)
-    a = ramp(.52 + .15 * nm + .10 * grit + .10 * n1, [(0, "#635a58"), (.5, "#8d8381"), (1, "#b0a6a2")]); a = a * (1 - .20 * rut[..., None]) * (1 - .20 * cle[..., None]); a = mix(a, col * 1.05, np.clip(mid * sm(-.1, 1.1, nm + .4 * nf), 0, .55)); st = sm(1.3, 1.9, fbm(x, y, .22, 3, 4)); a = mix(a, rock * 1.25, st * .6)
-    wetk = (1 - sm(-.2, .9, e))[..., None]; a = a * (1 - .35 * wetk); col = mix(col, a, on); hd = hd * (1 - .6 * on) - .018 * cle * on - .03 * rut * on + .008 * grit * on; rough = rough * (1 - on) + .95 * on
+    col = mix(col, ramp(.5 + .1 * nm + .1 * nf, [(0, "#4f3a22"), (.5, "#67492a"), (1, "#7d5c37")]), ver * .92); grit = fbm(x, y, .13, 3, 5, .7)
+    a = ramp(.5 + .07 * nm + .04 * grit + .07 * n1, [(0, "#93784f"), (.5, "#b3966a"), (1, "#cbb083")]); a = a * (1 + .20 * rut[..., None]) * (1 - .13 * cle[..., None]); a = mix(a, col * 1.08, mid * .80 * sm(-1.6, -.5, nm))
+    wetk = (1 - sm(-.2, .9, e))[..., None]; a = a * (1 - .35 * wetk); col = mix(col, a, on); hd = hd * (1 - .6 * on) - .010 * cle * on - .03 * rut * on + .008 * grit * on; rough = rough * (1 - on) + .95 * on
     for cx, cy, Rr in ((-.2, 7.6, .8), (10.4, 9.0, 1.0), (-9.6, 13.5, 1.0), (-1.9, 18.2, 1.0), (13.4, 13, 1.1), (3.6, 33.5, 1.2), (-5.7, 18.9, 1.25), (5.0, 9.6, .7)):
         q = np.hypot(x - cx, y - cy) / Rr + .12 * nm; col = mix(col, np.broadcast_to(hexc("#1f1812"), col.shape), (1 - sm(.45, 1.35, q)) * .84); col = mix(col, dirt * 1.1, np.exp(-((q - 1.2) / .28) ** 2) * .75); hd += -.30 * Rr * (1 - sm(0, 1, q)) + .10 * Rr * np.exp(-((q - 1.05) / .22) ** 2)
     px = np.gradient(x, axis=1); py = np.gradient(y, axis=0); nx, ny = -np.gradient(hd, axis=1) / px, -np.gradient(hd, axis=0) / py; k = 1 / np.sqrt(nx ** 2 + ny ** 2 + 1); N = np.stack([nx * k, ny * k, k], -1) * .5 + .5

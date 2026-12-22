@@ -1,5 +1,7 @@
 // Iron Wall's sheet: the frame, the same frame marked, the built game's own picture of that tick, and the map from above. node map-sheet.mjs <built.png>
-import { chromium } from "playwright"; import { readFileSync } from "node:fs";
+import { chromium } from "playwright"; import { readFileSync as read, existsSync } from "node:fs";
+// The pictures are kept as JPG; a fresh photograph (PNG) wins.
+const readFileSync = (f, ...a) => read(existsSync(f) ? f : String(f).replace(/png$/, "jpg"), ...a);
 const S = JSON.parse(readFileSync(new URL("./art/valley-state.json", import.meta.url))), dir = new URL("../bastion/", import.meta.url).pathname, uri = (f) => "data:image/png;base64," + readFileSync(f).toString("base64");
 const sc = (z) => 400 / (400 + Math.max(0, z)), pt = (x, z, h = 0) => [195 + x * sc(z), 52 + 130 + 470 * sc(z) - h * sc(z)];
 const L = [["1", "Bridge road", "#ffd24a"], ["2", "Hillside road", "#ff7ab8"], ["3", "West road", "#6fe0ff"], ["4", "Crossing road", "#a6f07a"]], E = [["A", -250, 940], ["B", -520, 800], ["C", 620, 860]];
