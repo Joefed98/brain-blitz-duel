@@ -51,6 +51,10 @@ import { roomPuzzle } from "./puzzle-fairness/run";
 import { challengeById, evaluateChallenge } from "../src/lib/duel/practiceChallenges";
 import { STAR_SCORE } from "../src/lib/practice/progressRules";
 import { BLOCKPARTY_NOV15_PRESENTATION, puzzlePresentation } from "../src/components/puzzles/wordInput";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// blockRev 5 (22 Dec 2026) deals studs and sockets; this check pins the stamps before it (tessellate-joins-check proves the new one).
+pinPrePatternDec22(true);
 
 type Block = Extract<PuzzleData, { type: "blockparty" }>;
 const failures: string[] = [];

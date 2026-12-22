@@ -1157,6 +1157,17 @@ export interface UnblockPuzzleData {
   rows?: number;
   /** The exit's row, the gold car's (unblockRev 5's tall lots: the middle row). Absent = UNBLOCK_EXIT_ROW (2). Public. */
   exitRow?: number;
+  /**
+   * unblockRev 6 (22 Dec 2026), Normal and above: every marked vehicle's gate, the gold car's (id 0) first. The round is
+   * won only when every one stands at its gate at the same time. Absent = the gold car alone. Public.
+   */
+  gates?: UnblockGate[];
+}
+
+/** A marked vehicle's gate: the far end of its own lane (1 = right or bottom, -1 = left or top). */
+export interface UnblockGate {
+  id: number;
+  side: 1 | -1;
 }
 
 /** A Gridlock puzzle's lot size: its own `cols`, else 7 (every deal before levels). */
@@ -1170,6 +1181,8 @@ export interface UnblockLot {
   cols: number;
   rows: number;
   exit: number;
+  /** unblockRev 6's gates (the puzzle's own); absent = the gold car's exit alone. */
+  gates?: readonly UnblockGate[];
 }
 
 /**
@@ -1184,13 +1197,13 @@ export function lotOf(lot: UnblockLotArg = UNBLOCK_COLS): UnblockLot {
 }
 
 /** A Gridlock puzzle's lot: `cols`, `rows` (else the columns) and `exitRow` (else row 2). */
-export function unblockLot(puzzle: { cols?: number; rows?: number; exitRow?: number } | null | undefined): UnblockLot {
+export function unblockLot(puzzle: { cols?: number; rows?: number; exitRow?: number; gates?: UnblockGate[] } | null | undefined): UnblockLot {
   const cols = unblockCols(puzzle);
   const r = puzzle?.rows;
   const rows = typeof r === "number" && Number.isInteger(r) && r >= 5 && r <= 9 ? r : cols;
   const e = puzzle?.exitRow;
   const exit = typeof e === "number" && Number.isInteger(e) && e >= 0 && e < rows ? e : UNBLOCK_EXIT_ROW;
-  return { cols, rows, exit };
+  return { cols, rows, exit, ...(puzzle?.gates?.length ? { gates: puzzle.gates } : {}) };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1212,9 +1225,25 @@ export interface BlockPlacement {
   /** Index into the tray piece list. */
   piece: number;
   cells: number[];
+  /** blockRev 5: the piece's pose, quarter turns 0-3, +4 flipped over (its connectors turn with it). */
+  pose?: number;
+}
+
+/** blockRev 5: a stud or socket on one side of a piece's own square (its shape as named, unturned). blockJoins.ts. */
+export interface BlockConnector {
+  piece: number;
+  r: number;
+  c: number;
+  dr: number;
+  dc: number;
+  /** Which shape and colour (BLOCK_JOIN_KINDS). */
+  kind: number;
+  stud: boolean;
 }
 
 export interface BlockPartyPuzzleData {
+  /** blockRev 5: the studs and sockets, a stud and its socket next to each other in the list. */
+  connectors?: BlockConnector[];
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "blockparty";
@@ -1303,6 +1332,11 @@ export interface PipesPuzzleData {
   rows?: number;
   /** Expert: no live spill marks at the network's open ends during play (the reveal still shows them). */
   hideLeaks?: boolean;
+  /** pipesRev 6: how long the water takes over each layer of pipes, and how long a spill drains (pipesValve.ts). */
+  layerMs?: number;
+  drainMs?: number;
+  /** pipesRev 6: the fill time, in seconds, that earns full speed. */
+  fillByS?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1567,6 +1601,10 @@ export interface PushPuzzleData {
   pushRev?: number;
   /** pushRev 1: the gold crate (an index into `crates`) and its gold mark (a cell in `targets`). */
   gold?: { crate: number; target: number };
+  /** pushRev 5 (22 Dec 2026): the gold crate (an index into `crates`), the shutters with their plates, and par. */
+  goldCrate?: number;
+  gates?: { cell: number; plate: number; gold?: true }[];
+  par?: number;
   /** Generator figures for the dev readout. */
   stats?: PushStats;
   /** Server-side only: the fewest pushes the layout can be finished in. */
@@ -1623,7 +1661,8 @@ export const LASER_BEAM_MS = 600;
 export const LASER_FADE_MS = 1_500;
 
 /** Diagonal mirrors and splitters with a vertical/horizontal input axis. */
-export type MirrorKind = "/" | "\\" | "S|" | "S-";
+/** GL and GR (laserRev 5): the glass splitter, whose beam goes straight on and sends a copy to its own left or right. */
+export type MirrorKind = "/" | "\\" | "S|" | "S-" | "GL" | "GR";
 
 /** Up, down, left, right — the direction a beam travels. */
 export type BeamDir = "U" | "D" | "L" | "R";
@@ -1995,6 +2034,8 @@ export interface GravityPuzzleData {
   timeLimitMs?: number;
   /** gravityRev 3: each board's tilt limit (public; topsyTiltLimit of its minimum). */
   tiltLimits?: number[];
+  /** gravityRev 10 (22 Dec 2026): each board's par, shown in play (there are no tilt limits). */
+  boardPars?: number[];
   /** Server-side only (gravityRev 3): each board's fewest tilts to get every ball home. */
   boardMins?: number[];
   /** Server-side only (gravityRev 3): each board's fewest tilts home with every star. */

@@ -23,6 +23,10 @@ const { rotateMask, tileOpenings } = await import("../src/lib/duel/logic");
 const { pipesTurnsBack } = await import("../src/puzzles/pipes");
 import type { PipesTurn } from "../src/lib/duel/depth4/pipesTaps";
 import type { PuzzleData } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// pipesRev 6 (22 Dec 2026) lets the water in by hand; this check pins the stamps before it (pipeline-valve-check proves the new one).
+pinPrePatternDec22(true);
 
 type Pipes = Extract<PuzzleData, { type: "pipes" }>;
 const failures: string[] = [];

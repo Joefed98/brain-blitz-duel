@@ -6,18 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-267 challenges over 95 games. 50 of them, on the 18 retired games, are
+262 challenges over 93 games. 30 of them, on the 11 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-180 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+191 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 13 Classic pay 100 (live), 12 Hard pay 100 and 7 Expert pay 250 once
-264 challenges over 93 games. 41 of them, on the 15 retired games, are
-kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-182 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
-deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
-
-Coins (● in the table): 13 Classic pay 100 (live), 15 Hard pay 100 and 7 Expert pay 250 once
+Coins (● in the table): 14 Classic pay 100 (live), 15 Hard pay 100 and 7 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -78,17 +72,6 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Steady brush | Finish the picture with no wrong cells. | Classic | Clean | finish, `mistakes` = 0 |  | `nonogram.steady-brush` |
 | Quick sketch | Finish the picture within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `nonogram.quick-sketch` |
-
-#### Ball Tracker (`balltrack`)
-
-Back as a Logic puzzle (btRev 11, comebacks build 2, 18 Dec 2026); its three arcade challenges (Combo breaker, Golden
-marbles, Lost no marbles) went with the marble run.
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| First Go | Get every marble home on your first Go. | Classic | Clean | finish, `solvedAt` = 1 |  | `balltrack.first-go` |
-| Fewest switches | Get every marble home in par changes. | Classic | Par | finish, `changes` ≤ `par` | ● | `balltrack.fewest-switches` |
-| Marble rush | Get every marble home within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 15 (by 30 s) |  | `balltrack.marble-rush` |
 
 #### Colour Flood (`flood`)
 
@@ -154,16 +137,16 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Clear road | Free the gold car in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `unblock.par` |
-| Rush hour | Free the gold car within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `unblock.speed` |
+| Clear road | Clear the lot in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `unblock.par` |
+| Rush hour | Clear the lot within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `unblock.speed` |
 | Green wave | Score 200 on an Expert jam. | Expert | Perfect | `score` ≥ 200 | ● | `unblock.green-wave` |
 
 #### Tessellate (`blockparty`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| No second thoughts | Fill the board without dropping a piece where it won’t fit. | Classic | Clean | finish, `parts.efficiency` ≥ 10 |  | `blockparty.no-second-thoughts` |
-| Snap fit | Fill the board within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 40 s) |  | `blockparty.snap-fit` |
+| No second thoughts | Fill the board without a clashing drop. | Classic | Clean | finish, `parts.efficiency` ≥ 20 |  | `blockparty.no-second-thoughts` |
+| Snap fit | Fill the board within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `blockparty.snap-fit` |
 
 #### Skid (`iceslide`)
 
@@ -187,27 +170,20 @@ marbles, Lost no marbles) went with the marble run.
 | Colour rush | Rebuild the gradient within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 35 (by 30 s) |  | `tiles.speed` |
 | Spectrum | Rebuild an Expert gradient in par swaps. | Expert | Par | finish, `parts.efficiency` ≥ 15 |  | `tiles.spectrum` |
 
-#### Turntable (`rings`)
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| Full circle | Match every spoke. | Classic | Finish | finish |  | `rings.full-circle` |
-| Spin doctor | Match every spoke in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `rings.spin-doctor` |
-
 #### Lightbender (`laser`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | One shot | Light all six gems with your first FIRE. | Classic | Clean | finish, `fires` = 1 |  | `laser.one-shot` |
-| Hall of mirrors | Light all six on the first shot with par mirrors. | Classic | Par | finish, `parts.efficiency` ≥ 10 |  | `laser.hall-of-mirrors` |
-| Speed of light | Light all six within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 30 s) | ● | `laser.speed-of-light` |
+| Hall of mirrors | Light all six on the first shot with par mirrors. | Classic | Par | finish, `parts.efficiency` ≥ 20, `fires` = 1 |  | `laser.hall-of-mirrors` |
+| Speed of light | Light all six within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) | ● | `laser.speed-of-light` |
 
 #### Chroma Lines (`flow`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | No redraws | Join every pair without redrawing a line. | Classic | Clean | finish, `redraws` = 0 |  | `flow.no-redraws` |
-| Paint stripper | Join every pair within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 30 s) |  | `flow.paint-stripper` |
+| Paint stripper | Join every pair within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `flow.paint-stripper` |
 | Spaghetti junction | Fill a Hard board. | Hard | Finish | finish |  | `flow.spaghetti-junction` |
 
 #### Pipeline (`pipes`)
@@ -215,16 +191,16 @@ marbles, Lost no marbles) went with the marble run.
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | No leaks | Connect every pipe. | Classic | Finish | finish |  | `pipes.no-leaks` |
-| Plumber’s par | Connect every pipe in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 10 |  | `pipes.plumbers-par` |
-| Mains pressure | Connect a Hard network within 70 s. | Hard | Speed | finish, `parts.speed` ≥ 40 (by 70 s) |  | `pipes.mains-pressure` |
+| Plumber’s par | Connect every pipe in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `pipes.plumbers-par` |
+| Mains pressure | Fill a Hard network within 72 s. | Hard | Speed | finish, `parts.speed` ≥ 30 (by 72 s) |  | `pipes.mains-pressure` |
 
 #### Heave (`push`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Gold standard | Finish with the gold crate on the gold mark. | Classic | Target | finish, `goldHome` = 1 |  | `push.gold-standard` |
-| Heavy lifting | Gold crate home and par pushes. | Classic | Par | finish, `parts.efficiency` ≥ 25 |  | `push.heavy-lifting` |
-| Crate expectations | Place every crate within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 25 (by 45 s) |  | `push.crate-expectations` |
+| Gold standard | Bring every crate home without an Undo. | Classic | Clean | finish, `undos` = 0 |  | `push.gold-standard` |
+| Heavy lifting | Finish in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `push.heavy-lifting` |
+| Crate expectations | Place every crate within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 45 s) |  | `push.crate-expectations` |
 
 #### Flash (`reaction`)
 
@@ -467,12 +443,6 @@ marbles, Lost no marbles) went with the marble run.
 | Mental arithmetic | Fill a Hard grid. | Hard | Finish | finish |  | `kakuro.mental-arithmetic` |
 | Human calculator | Fill the grid within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `kakuro.human-calculator` |
 
-#### Three Cups (`cups`)
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| Shell game | Finish a run of Three Cups. | Classic | Finish | finish |  | `cups.shell-game` |
-| Never fooled | Pick the right cup in every round. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
 #### Codebreaker (`codebreaker`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -693,17 +663,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Good eye | Leave five more balls alone than you chase. | Classic | Target | line “Good eye” = 20 of 20 |  | `homerun.good-eye` |
-| Out of the park | Hit ten home runs. | Classic | Full set | line “Home runs” = 40 of 40 |  | `homerun.homers` |
-| Perfect ten | Make ten perfect swings in a row. | Classic | Streak | line “Perfect streak” = 40 of 40 | ● | `homerun.streak` |
-
-#### Top Bins (`freekick`)
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| Five alive | Score five in a row. | Classic | Streak | line “Five in a row” = 10 of 10 |  | `freekick.five-alive` |
-| Skill shooter | Score five skill shots. | Classic | Target | line “Skill shots” ≥ 15 |  | `freekick.skill-shooter` |
-| Top bins | Score through all four hoops. | Classic | Full set | line “Targets” = 40 of 40 | ● | `freekick.top-bins` |
+| Good eye | Leave five balls outside the zone alone. | Classic | Target | line “Good eye” = 20 of 20 |  | `homerun.good-eye` |
+| Out of the park | Hit three home runs. | Classic | Full set | line “Home runs” = 30 of 30 |  | `homerun.homers` |
+| Gap finder | Land five hits in the lit gaps. | Classic | Target | line “Gap hits” = 30 of 30 | ● | `homerun.gap-finder` |
 
 #### Apex (`racing`)
 

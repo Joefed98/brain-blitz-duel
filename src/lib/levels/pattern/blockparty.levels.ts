@@ -81,3 +81,16 @@ export const LEVELS_BLOCKPARTY: GameLevels = {
     },
   },
 };
+
+/**
+ * blockRev 5 (22 Dec 2026, docs/gameplay/games/blockparty.md; every number a trial): each level's stud and socket pairs,
+ * by kind (BLOCK_JOIN_KINDS); a chain is pairs that share a middle piece. Every bank board (scripts/blockparty-joins-bank.ts)
+ * can be tiled at least two ways by shape alone and just one way with its joins.
+ */
+export type BlockJoinLevel = "easy" | "normal" | "hard" | "expert";
+export const BLOCK_JOIN_LEVELS: Record<BlockJoinLevel, { kinds: readonly number[]; chain: boolean; bank: number }> = {
+  easy: { kinds: [0], chain: false, bank: 120 },
+  normal: { kinds: [0, 1], chain: false, bank: 240 },
+  hard: { kinds: [0, 1], chain: true, bank: 160 },
+  expert: { kinds: [0, 0, 1, 1], chain: false, bank: 120 },
+};

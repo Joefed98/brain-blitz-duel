@@ -187,13 +187,13 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
 
   /* ================================================================ Pattern */
   // Gridlock (unblock): 150 + speed 30 (40 s) + moves 20 (par).
-  ch("unblock", "Clear road", "Free the gold car in par moves.", "C", "par", false, bonus(20), "unblock.par"),
-  ch("unblock", "Rush hour", "Free the gold car within 40 s.", "C", "speed", false, speed(30, 40), "unblock.speed"),
+  ch("unblock", "Clear road", "Clear the lot in par moves.", "C", "par", false, bonus(20), "unblock.par"),
+  ch("unblock", "Rush hour", "Clear the lot within 40 s.", "C", "speed", false, speed(30, 40), "unblock.speed"),
   ch("unblock", "Green wave", "Score 200 on an Expert jam.", "E", "perfect", true, score(200)),
-  // Tessellate (blockparty): 150 + speed 40 (40 s) + clean drops 10 (blockRev 4, the Pattern overhaul: moving a
-  // placed piece is free, each drop where a piece won't fit costs a share; 10 needs no illegal drop).
-  ch("blockparty", "No second thoughts", "Fill the board without dropping a piece where it won’t fit.", "C", "clean", false, all(FIN, eff(10))),
-  ch("blockparty", "Snap fit", "Fill the board within 40 s.", "C", "speed", false, speed(40, 40)),
+  // Tessellate (blockparty): 150 + speed 30 (40 s) + clean fit 20 (blockRev 5, 22 Dec 2026: 5 less for each drop that
+  // makes a clash; moving a piece and a refused drop are free).
+  ch("blockparty", "No second thoughts", "Fill the board without a clashing drop.", "C", "clean", false, bonus(20)),
+  ch("blockparty", "Snap fit", "Fill the board within 40 s.", "C", "speed", false, speed(30, 40)),
   // Skid (iceslide): 150 + speed 30 (30 s) + slides 20 (par).
   ch("iceslide", "Ice cool", "Reach the exit in par slides.", "C", "par", false, all(FIN, f("slides", "lte", "@parSlides"))),
   ch("iceslide", "Black ice", "Score 200 on a Hard rink.", "H", "perfect", false, score(200)),
@@ -204,29 +204,29 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("tiles", "Smooth blend", "Rebuild the gradient in par swaps.", "C", "par", false, bonus(15), "tiles.par"),
   ch("tiles", "Colour rush", "Rebuild the gradient within 30 s.", "C", "speed", false, speed(35, 30), "tiles.speed"),
   ch("tiles", "Spectrum", "Rebuild an Expert gradient in par swaps.", "E", "par", false, bonus(15)),
-  // Turntable (rings, ringsRev 5, the gear train; comebacks build 2, 18 Dec 2026): 150 + par 30 + speed 20 (25 s). The two
+  // Turntable (rings, ringsRev 5, the gear train; comebacks build 2, 18 Dec 2026; ringsRev 6): 150 + speed 30 (25 s) + turns 20 (par). The two
   // older challenges keep their names and ids with the gear train's words and parts.
   ch("rings", "Full circle", "Line every jewel up on its mark.", "C", "finish", false, all(FIN)),
-  ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(30)),
-  ch("rings", "Quick hands", "Line every jewel up within 25 s.", "C", "speed", false, speed(20, 25)),
-  // Lightbender (laser): 150 + speed 40 (30 s on laserRev 4, 15 s before) + mirrors 5 + first shot 5.
+  ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(20)),
+  ch("rings", "Quick hands", "Line every jewel up within 25 s.", "C", "speed", false, speed(30, 25)),
+  // Lightbender (laser): 150 + speed 30 (30 s) + mirrors 20 on laserRev 5.
   ch("laser", "One shot", "Light all six gems with your first FIRE.", "C", "clean", false, all(FIN, f("fires", "eq", 1))),
-  ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(10))),
+  ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(20), f("fires", "eq", 1))),
   // 15 s → 30 s (16 Nov 2026): laserRev 4 gives full speed by 30 s on Normal (patternRules.ts LASER_REV4_FULL_BY_S). Changed with Joe's approval, 16 Nov 2026 (Normal eased on new stamp).
-  ch("laser", "Speed of light", "Light all six within 30 s.", "C", "speed", true, speed(40, 30)),
-  // Chroma Lines (flow): 150 + speed 40 (30 s on flowRev 3, 20 s before) + clean lines 10.
+  ch("laser", "Speed of light", "Light all six within 30 s.", "C", "speed", true, speed(30, 30)),
+  // Chroma Lines (flow): 150 + speed 30 (30 s) + unbroken lines 20 on flowRev 5.
   ch("flow", "No redraws", "Join every pair without redrawing a line.", "C", "clean", false, all(FIN, f("redraws", "eq", 0))),
   // 20 s → 30 s (16 Nov 2026): flowRev 3 gives full speed by 30 s on Normal (patternRules.ts FLOW_REV3_FULL_BY_S). Changed with Joe's approval, 16 Nov 2026 (Normal eased on new stamp).
-  ch("flow", "Paint stripper", "Join every pair within 30 s.", "C", "speed", false, speed(40, 30)),
+  ch("flow", "Paint stripper", "Join every pair within 30 s.", "C", "speed", false, speed(30, 30)),
   ch("flow", "Spaghetti junction", "Fill a Hard board.", "H", "finish", false, all(FIN)),
-  // Pipeline (pipes): 150 + speed 40 (60 s) + taps 10 (par).
+  // Pipeline (pipes): 150 + speed 30 (52 s) + turns 20 (par) (pipesRev 6, 22 Dec 2026: the released water).
   ch("pipes", "No leaks", "Connect every pipe.", "C", "finish", false, all(FIN)),
-  ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(10)),
-  ch("pipes", "Mains pressure", "Connect a Hard network within 70 s.", "H", "speed", false, speed(40, 70)),
+  ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(20)),
+  ch("pipes", "Mains pressure", "Fill a Hard network within 72 s.", "H", "speed", false, speed(30, 72)),
   // Heave (push): 150 + speed 25 (45 s) + gold crate 10 + pushes 15 (par).
-  ch("push", "Gold standard", "Finish with the gold crate on the gold mark.", "C", "target", false, all(FIN, f("goldHome", "eq", 1))),
-  ch("push", "Heavy lifting", "Gold crate home and par pushes.", "C", "par", false, all(FIN, eff(25))),
-  ch("push", "Crate expectations", "Place every crate within 45 s.", "C", "speed", false, speed(25, 45)),
+  ch("push", "Gold standard", "Score 200 in the warehouse.", "C", "perfect", false, score(200)),
+  ch("push", "Heavy lifting", "Finish in par moves.", "C", "par", false, all(FIN, eff(20))),
+  ch("push", "Crate expectations", "Place every crate within 45 s.", "C", "speed", false, speed(30, 45)),
 
   /* ================================================================ Speed */
   // Flash (reaction): reactions 186 + steady hand 15, capped at 200.

@@ -70,6 +70,8 @@ export function patternFullByS(type: PatternStdType, puzzle: { tilesRev?: number
   }
   // Pipeline's levels (Joe, 16 Nov 2026): a board dealt at a level is full speed by its level's `speedFullByS` where it
   // sets one (Expert 90 s); every other level, Normal and every board dealt before levels keep the game's 60 s.
+  const fillByS = (puzzle as { fillByS?: number }).fillByS;
+  if (type === "pipes" && fillByS) return fillByS;
   if (type === "pipes" && puzzle.level !== undefined) {
     const own = patternLevelFullByS("pipes", puzzle);
     if (own !== null) return own;
@@ -118,7 +120,19 @@ export const ICE_STD = { gems: 20 } as const;
 export const TOPSY_STD = { stars: 15 } as const;
 /** Lightbender: per gem lit, its early extra, fewer mirrors (full at the solution's count, 0 at twice) and a first-shot solve. */
 export const LASER_STD = { perGem: 20, earlyPerGem: 1.5, mirrors: 5, firstShot: 5 } as const;
+/** Lightbender on laserRev 5 (22 Dec 2026, trials): 30 for time, 20 for the fewest mirrors; the first-shot award is gone. */
+export const LASER_GLASS_STD = { speed: 30, mirrors: 20, perGem: 20, earlyPerGem: 1.5 } as const;
+/** Pipeline on pipesRev 6 (22 Dec 2026, trials): the fill time, and the fewest quarter turns. */
+export const PIPES_VALVE_STD = { speed: 30, turns: 20 } as const;
+/** Tessellate on blockRev 5 (22 Dec 2026, trials): 20 less 5 for each drop that makes a clash; unfinished, 100 for squares and 30 for joins. */
+export const BLOCK_JOIN_STD = { speed: 30, clean: 20, perClash: 5, covered: 100, joins: 30 } as const;
 /** Chroma Lines: no path redrawn, less this per redraw. */
 export const FLOW_STD = { clean: 10, perRedraw: 2.5 } as const;
+/** Chroma Lines on flowRev 5 (22 Dec 2026, trials): what each finished connection broken later costs, whatever broke it. */
+export const FLOW_LANES_STD = { speed: 30, clean: 20, perBreak: 4 } as const;
+/** flowRev 5: how long the finger holds on a finished line before it is cut, while the line shows what it is about to lose. */
+export const FLOW_CUT_HOLD_MS = 250;
 /** Heave: per crate on a marking, its early extra, and the gold crate on its gold mark. */
+/** Heave on pushRev 5 (22 Dec 2026): no gold bonus; moves are worth 20. The unfinished numbers stay PUSH_STD's. */
+export const PUSH_PLATE_STD = { speed: 30, moves: 20 } as const;
 export const PUSH_STD = { perCrate: 24, earlyPerCrate: 2, gold: 10 } as const;

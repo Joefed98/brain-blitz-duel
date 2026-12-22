@@ -6,7 +6,8 @@
  * them (blueprintFewest, exact) and one such stack goes to the private half (secrets.ts `stack`) for the reveal.
  */
 import { seededRng } from "./seededRng";
-import { blueprintDealProblems, blueprintFewest, blueprintShadows, blueprintShape, type BlueprintPuzzleData } from "./blueprint";
+import { prePatternDec22Pinned } from "./patternDec22";
+import { BLUEPRINT_REV_CHECKED, blueprintDealProblems, blueprintFewest, blueprintPeaks, blueprintShadows, blueprintShape, type BlueprintPuzzleData } from "./blueprint";
 import { blueprintLevelOf, type BlueprintLevelName } from "./blueprintLevels";
 
 /** Whether a shadow grid is mostly full (fewer than three more lit squares than dark ones is kept; the page's rule). */
@@ -14,8 +15,12 @@ function heavy(lit: number, all: number): boolean {
   return lit >= all - lit + 3;
 }
 
+/** TRIAL (Joe tunes): the peaks Hard's front and side skylines each need at least (blueprintRev 2). */
+export const BLUEPRINT_HARD_PEAKS = 2;
+
 export function generateBlueprint(seed: number, levelName?: BlueprintLevelName | null): BlueprintPuzzleData {
   const level = blueprintLevelOf(levelName);
+  const checked = !prePatternDec22Pinned();
   const rng = seededRng(seed);
   const { n, hm } = level;
   for (let tries = 0; tries < 20_000; tries++) {
@@ -29,12 +34,14 @@ export function generateBlueprint(seed: number, levelName?: BlueprintLevelName |
     const litSide = s.side.reduce((a, b) => a + b, 0);
     const litTop = [...s.top].filter((c) => c === "1").length;
     if (heavy(litFront, n * hm) || heavy(litSide, n * hm) || (level.views === 3 && heavy(litTop, n * n))) continue;
+    if (checked && level.name === "hard" && Math.min(blueprintPeaks(s.front), blueprintPeaks(s.side)) < BLUEPRINT_HARD_PEAKS) continue;
     const top = level.views === 3 ? s.top : null;
     const best = blueprintFewest(s.front, s.side, top, n);
     if (!best) continue;
     const puzzle: BlueprintPuzzleData = {
       type: "blueprint",
       ...blueprintShape(level),
+      ...(checked ? { blueprintRev: BLUEPRINT_REV_CHECKED } : {}),
       front: s.front,
       side: s.side,
       top,

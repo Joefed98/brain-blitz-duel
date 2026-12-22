@@ -70,6 +70,10 @@ const { PUSH_LEVELS_NORMAL_FIXTURE, PUSH_LEVELS_NORMAL_SEEDS } = await import(".
 import type { PushLevelsNormalFixture } from "./pattern-overhaul-push-levels-record";
 import type { PushLevelSettings } from "../src/lib/levels/pattern/push.levels";
 import type { PuzzleData, PushPuzzleData, SlideDir } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // pushRev 5 (22 Dec 2026) deals plates and shutters; this check pins the stamps before it (push-plate-check proves the new one).
+pinPrePatternDec22(true);
 
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const failures: string[] = [];

@@ -14,23 +14,29 @@
 
 import { scoreList } from "../scoreList";
 import { BLUEPRINT_MISSED_CHECK } from "../blueprint";
+import { prePatternDec22Pinned } from "../patternDec22";
 import { STANDARD_FINISH } from "./shape";
 
 export const BLUEPRINT_SPEED_MAX = 30;
 export const BLUEPRINT_CUBES_MAX = 20;
 export const BLUEPRINT_SHARE_MAX = 120;
 export const BLUEPRINT_EARLY_MAX = 10;
+/** blueprintRev 2: an unfinished round earns this times the last checked build's share (blueprintViewShare). */
+export const BLUEPRINT_CHECKED_MAX = 130;
 
 /** The help's SCORE list ("?"), in plain words from the numbers above. */
 export function blueprintHelpScore(live = false): string {
+  const before = prePatternDec22Pinned();
   return scoreList(
     [
       { label: "Finish", how: "Check with every shadow matching", fixed: STANDARD_FINISH },
       { label: "Speed", how: "match sooner for more, falling to 0 at the buzzer", max: BLUEPRINT_SPEED_MAX },
       { label: "Cubes", how: "use the fewest cubes that cast the shadows for all of it, falling to 0 at twice that", max: BLUEPRINT_CUBES_MAX },
-      { label: "Not matched", how: "the share of shadow squares you got right, and how early", max: BLUEPRINT_SHARE_MAX + BLUEPRINT_EARLY_MAX },
+      !before
+        ? { label: "Not matched", how: "the share of shadow squares right in your last Check, less wrong extras; no Check scores 0", max: BLUEPRINT_CHECKED_MAX }
+        : { label: "Not matched", how: "the share of shadow squares you got right, and how early", max: BLUEPRINT_SHARE_MAX + BLUEPRINT_EARLY_MAX },
     ],
-    { total: "{max}" as unknown as number, ...(live ? {} : { penalties: [`a missed Check costs ${BLUEPRINT_MISSED_CHECK} from Normal up, never below the finish`] }) },
+    { total: "{max}" as unknown as number, ...(live || !before ? {} : { penalties: [`a missed Check costs ${BLUEPRINT_MISSED_CHECK} from Normal up, never below the finish`] }) },
   );
 }
 

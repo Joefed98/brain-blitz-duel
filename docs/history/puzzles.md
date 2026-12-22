@@ -400,3 +400,65 @@ one move; Undo and Reset are free; the round ends at the drop that clears the la
 to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
 touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
 par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.
+
+## Pattern games' agreed gameplay (22 Dec 2026)
+
+The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. One switch pins the stamps before
+(`pinPrePatternDec22`, `src/lib/duel/patternDec22.ts`); `scripts/fixtures/pattern-dec22-legacy.json.gz` holds main
+73e2e2bc2's deals and grades of all twelve games, and each game's own check proves them unchanged.
+
+- **Untangle, `untangleRev` 2.** A drop is refused, and costs nothing, when a thread would pass within
+  `UNTANGLE_THREAD_GAP` of a bead it isn't tied to, or when the bead barely moves (`UNTANGLE_MIN_DRAG`). Par stays the
+  proved fewest, now with every par drag legal in order. Unfinished: 130 x the share of the starting crossings gone from
+  the final layout. Expert scrambles 5 to 7 beads, not 10. Normal, Hard and Expert deal from a proved bank
+  (`scripts/untangle-bank.ts`; each board in eight turns). Tap a bead then its spot also moves it.
+  Check: `scripts/untangle-legal-check.ts`.
+- **Trio, `trioRev` 2.** A wrong claim locks the table for `TRIO_LOCK_SHORT_MS` (1 s, was 3 s), names a feature that
+  failed and costs no points; the whole 20 is for trios beyond the goal; unfinished is 130 x trios found ÷ goal. Taken
+  cards go to the back of the deck, so a trio is always there to find and none comes back whole. Hard and Expert deal the
+  best of `TRIO_DECK_TRIES` shuffles (more near matches; fewer trios at once). The run ends when 200 is certain. The
+  result names the feature wrong claims failed on most. Check: `scripts/trio-short-check.ts`.
+- **Blueprint, `blueprintRev` 2.** A missed Check costs only time. Unfinished: 130 x the last checked build's share,
+  each view's squares filled less wrong extras over its goal's, averaged over the views; no Check scores 0. Hard's front
+  and side skylines each have `BLUEPRINT_HARD_PEAKS` peaks. Check: `scripts/blueprint-checked-check.ts`.
+- **Turntable, `ringsRev` 6.** The same gear trains and deals; speed is now 30 and turns 20 (`GEAR_STD_TURNS`), and an
+  unfinished round earns 130 x the turns no longer needed ÷ par, from the positions left standing. The two practice
+  challenges ask for the new parts. Check: `scripts/turntable-turns-check.ts`.
+- **Gridlock, `unblockRev` 6.** Normal and above: every marked car stands at its own gate at the same time (two marked
+  cars whose lanes cross; Hard adds a three-space lorry to the shortest line; Expert three marked cars and a blocker in
+  two of their lanes). A car home early stays movable. Easy keeps the gold car alone. Numbers: `UNBLOCK_JOINT_LEVELS`;
+  boards: `scripts/unblock-joint-bank.ts` (exact par, and gold car first always costs extra). Undo and Reset are free.
+  Unfinished: 130 x slides no longer needed ÷ par, from the final lot. Check: `scripts/gridlock-joint-check.ts`.
+- **Skid, `slideRev` 6.** Normal and above: every board holds a key decision, a slide over thin ice that looks shorter but
+  spends the ice the way out needs later (`SLIDE_SAVE_LEVELS`, `scripts/iceslide-save-bank.ts`). A fall puts the ball on the
+  start with the ice mended; a launched slide counts at the buzzer; pars are shorter; slides fall to 0 at twice par.
+  Unfinished: 130 x slides no longer needed ÷ par from the ball and the ice. Portal pairs carry shapes; the exit's
+  one-slide-away glow is gone; the reveal replays the key choice. Easy keeps its boards. Check: `scripts/skid-save-check.ts`.
+- **Chroma Lines, `flowRev` 5.** Speed 30, clean lines 20 less 4 for each finished connection broken, once each time, whatever
+  broke it (a cut, a redraw, Undo or Reset: the buttons show the price); trimming a loose line is free. A finished line is
+  cut only after the finger holds on it for 250 ms, the line marked meanwhile. Normal and above deal from boards where a
+  short line of one colour strands another at the only way into its arrow or bridge lane (`FLOW_LANE_LEVELS`,
+  `scripts/flow-lanes-bank.ts`; Expert chains two). Unfinished: half closed pairs, half the squares on them, each bridge
+  lane apart. Unused bridge lanes and each arrow's way in are drawn. Check: `scripts/chroma-lanes-check.ts`.
+- **Lightbender, `laserRev` 5.** The glass splitter: the beam goes straight on and sends a copy to its own left or right, from
+  every side it is met; tap to swap sides. A bomb on either branch spoils the shot. Every level deals from proved banks
+  (`LASER_GLASS_LEVELS`, `scripts/laser-glass-bank.ts`) whose par is the exact fewest mirrors
+  (`laserGlassSolve.server.ts`): Easy has no glass; Normal needs it on one side; Hard's straight branch meets a bomb unless
+  steered or shielded; Expert's beam must go back through the glass. Speed 30, mirrors 20 at par to 0 at twice par (the
+  glass uncounted), no first-shot award. Unfinished: the best single safe shot fired. The last shot stays drawn; Undo is
+  gone (changes were always free). Check: `scripts/lightbender-glass-check.ts`.
+- **Tessellate, `blockRev` 5** (`docs/gameplay/games/blockparty.md`): pieces carry studs and sockets that turn and flip with
+  them; the answer adds each piece's pose. Boards are the proved boards that can be tiled two or more ways by shape, with
+  joins cut so one arrangement is left (`scripts/blockparty-joins-bank.ts` → `blockJoinBank.server.ts`): Easy one pair,
+  Normal two, Hard a chain of three, Expert four pairs of two kinds. Speed 30; clean fit 20 less 5 for each drop that makes
+  a clash, read by the server from the round's drafts. Unfinished: 100 x squares + 30 x joins, clashing pieces out.
+  Clashes show before the piece is let go; Undo is gone (lifting is free). Check: `scripts/tessellate-joins-check.ts`.
+- **Pipeline, `pipesRev` 6** (`docs/gameplay/games/pipes.md`, its version to test): the water waits until the source, now the
+  valve and dealt right, is tapped; it takes in one layer of joined pipes at a time (Easy 2 s, else 1 s), wet pipes lock, and
+  an open end spills, shuts the valve and drains (Easy 1 s, else 3 s). The answer is a timed log that phone and server both
+  run (`pipesValve.ts`), the server no further than the time that has passed. A pipe's right half turns it on, its left half
+  back. Boards: `scripts/pipeline-valve-bank.ts` → `pipesValveBank.server.ts`, each with one layout and a full-speed time
+  (24 / 52 / 72 / 98 s) that opening early at `PIPES_PACE` meets and opening last misses. Speed 30, turns 20; unfinished by
+  sealed pipes on the source beyond the deal's. No level hides its open ends. Check: `scripts/pipeline-valve-check.ts`.
+- **Topsy-Turvy, gravityRev 10**: switch cups. A colour's cup can turn a striped wall once (clockwise or anticlockwise, through the squares it sweeps; a ball in the way makes it wait) or turn the whole tray once, with an automatic roll to the new bottom; a chain is one tilt. Easy keeps fixed blocks, Normal has a wall switch, Hard two tray switches, Expert one of the first and two of the second. No tilt limits or stars; 150 + speed 30 + tilts 20 over the round's exact par; Undo and Reset give tilts back. Boards: `scripts/topsy-switch-bank.ts` (exact par, every switch needed for it) into `topsySwitchBank.server.ts`; rules in `topsy.ts` (`topsyMove`); check `topsy-switch-check`.
+- **Heave, pushRev 5**: pressure plates and shutters. The gold crate on the gold plate (Expert also any crate on a steel plate) makes its shutter floor; off it, a wall. A push that would shut one on something is refused. The gold crate has no mark of its own and no bonus; 150 + speed 30 (45 s) + moves 20 (pushes left, Undos and pushes banked by Resets, over exact par). Boards: `scripts/push-plate-bank.ts` with the exact solver `scripts/push-plate-solve.ts` into `pushPlateBank.server.ts` (Hard: no solution opens the shutter only once); rules in `push.ts` (`PushGates`); check `push-plate-check`.

@@ -70,7 +70,9 @@ import { PRACTICE_BEST_PREFIX } from "../src/lib/duel/practiceBest";
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_TYPES } from "../src/lib/duel/registry";
 // Changed with Joe's approval, 13 Nov 2026: ROUND_MAX no longer imported (only the removed gold-star reach line read it).
 import { standardFinish, standardUnfinished } from "../src/lib/duel/standard/shape";
-import { FLOW_REV3_FULL_BY_S, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
+import { PIPES_VALVE_LEVELS } from "../src/lib/levels/pattern/pipes.levels";
+import { PUSH_PLATE_FULL_BY_S } from "../src/lib/levels/pattern/push.levels";
+import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, BLOCK_JOIN_STD, PIPES_VALVE_STD, PUSH_PLATE_STD, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { TOPSY_NORMAL_FULL_BY_S } from "../src/lib/duel/topsyLine"; // Changed with Joe's approval, 22 Nov 2026
 import { PL_LEVEL_SPEED_GAMES, settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
@@ -79,7 +81,7 @@ import { STD_CRYPTOGRID, STD_SLIDER, STD_SWAPWORD } from "../src/lib/duel/standa
 import { STANDARD_GAMES } from "../src/lib/duel/standard/games.server";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { BTL_FULL_BY_MS, BTL_STD } from "../src/lib/duel/ballTrackLogic";
-import { GEAR_FULL_BY_MS, GEAR_STD } from "../src/lib/duel/ringsGear";
+import { GEAR_FULL_BY_MS, GEAR_STD_TURNS } from "../src/lib/duel/ringsGear";
 
 const failures: string[] = [];
 let passes = 0;
@@ -164,15 +166,15 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   fillomino: GRID_STANDARD.fillomino,
   bridges: GRID_STANDARD.bridges,
   kakuro: GRID_STANDARD.kakuro,
-  blockparty: { speed: PATTERN_STD.blockparty.speed, fullByS: PATTERN_STD.blockparty.fullByS, bonus: 0 },
+  blockparty: { speed: BLOCK_JOIN_STD.speed, fullByS: PATTERN_STD.blockparty.fullByS, bonus: 0 },
   gravity: { speed: PAR_MOVES_STD.speed, fullByS: TOPSY_NORMAL_FULL_BY_S, bonus: PAR_MOVES_STD.par }, // Changed with Joe's approval, 22 Nov 2026 (gravityRev 9: 40 s)
-  rings: { speed: GEAR_STD.speed, fullByS: GEAR_FULL_BY_MS / 1000, bonus: GEAR_STD.par }, // ringsRev 5, the gear train (comebacks build 2, 18 Dec 2026)
+  rings: { speed: GEAR_STD_TURNS.speed, fullByS: GEAR_FULL_BY_MS / 1000, bonus: GEAR_STD_TURNS.par }, // ringsRev 6 (22 Dec 2026): speed 30, turns 20
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt laserRev 4's full-speed time (30 s).
-  laser: { speed: PATTERN_STD.laser.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
+  laser: { speed: LASER_GLASS_STD.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt flowRev 3's full-speed time (30 s).
-  flow: { speed: PATTERN_STD.flow.speed, fullByS: FLOW_REV3_FULL_BY_S, bonus: 0 },
-  pipes: { speed: PATTERN_STD.pipes.speed, fullByS: PATTERN_STD.pipes.fullByS, bonus: PATTERN_STD.pipes.par ?? -1 },
-  push: { speed: PATTERN_STD.push.speed, fullByS: PATTERN_STD.push.fullByS, bonus: PATTERN_STD.push.par ?? -1 },
+  flow: { speed: FLOW_LANES_STD.speed, fullByS: FLOW_REV3_FULL_BY_S, bonus: 0 },
+  pipes: { speed: PIPES_VALVE_STD.speed, fullByS: PIPES_VALVE_LEVELS.normal.fullByS, bonus: PIPES_VALVE_STD.turns },
+  push: { speed: PUSH_PLATE_STD.speed, fullByS: PUSH_PLATE_FULL_BY_S, bonus: PUSH_PLATE_STD.moves },
   numhunt: { speed: ASCEND_STD.speed, fullByS: ASCEND_STD.fullByS, bonus: ASCEND_STD.flow },
   // Changed with Joe's approval, 22 Nov 2026 (D3): the Chain deals chainDepthRev 4, speed full by 33 s.
   chain: { speed: CHAIN_STD.speed, fullByS: CHAIN_V4_FULL_BY_S, bonus: 0 },

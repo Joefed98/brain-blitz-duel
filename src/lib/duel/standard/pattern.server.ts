@@ -9,12 +9,16 @@ import { cleanPoints, parPoints, speedPoints } from "./shape";
 import { wasteFactor } from "../puzzleScoreRev";
 import type { TimedDraft } from "./timeline";
 import { patternLevelFullByS } from "./plLevelSpeed";
-import { BLOCK_STD, FLOW_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
+import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, LASER_GLASS_STD, BLOCK_JOIN_STD, PIPES_VALVE_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_PLATE_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
 import type { PuzzleData, UnblockVehicle, PuzzleType } from "../types";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
 import { applyMove, decodeMoves, isSolved as unblockSolved, vehicleCells } from "../unblock";
+import { joinState, poseFits } from "../blockJoins";
+import { decodePipesLog, runPipes, sealedPipes } from "../pipesValve";
 import { blockGeometry, blockIllegalDrops, decodePlacements, verifyPlacements } from "../blockParty";
+import { PUSH_PLATE_FULL_BY_S } from "@/lib/levels/pattern/push.levels";
+import { usesPatternDec22 } from "../patternDec22";
 import { usesPatternNov15 } from "../patternNov15";
 import { blockPartyCounts, flowRouteCounts } from "../progressFigures";
 import { decodeSlideMoves, replaySlide, slideBoard, slideDistance, type SlideBoard, type SlideState } from "../slide";
@@ -24,8 +28,8 @@ import { isTopsy, replayTopsyPuzzle, topsyLevelSettings } from "../topsy";
 import { TOPSY_NORMAL_FULL_BY_S, usesTopsyLine } from "../topsyLine";
 import { JUMBLED_MOVABLE, jumbledInPlace, replayGradientAnswer } from "../jumbled";
 import { decodeRingTaps, freshOffsets, replayRings, ringColour, ringsApply } from "../rings";
-import { GEAR_FULL_BY_MS, GEAR_STD, gearDealOf, gearOnMarks, gearUnfinishedCredit, replayGear } from "../ringsGear";
-import { decodeFlowPaths, flowCellCount, flowGrid, flowSquares, verifyFlow } from "../flow";
+import { GEAR_FULL_BY_MS, GEAR_STD, GEAR_STD_TURNS, gearDealOf, gearOnMarks, gearPar, gearTrain, gearTurnsCredit, gearTurnsRules, gearUnfinishedCredit, replayGear } from "../ringsGear";
+import { decodeFlowPaths, flowCellCount, flowFillTotal, flowGrid, flowSquares, verifyFlow } from "../flow";
 import { decodeSides, pipesDims, rotateMask, tileOpenings } from "../logic";
 import { usesPipesPlaced } from "../speedPipesNov7";
 import { gradePipesBoard } from "../logic.server";
@@ -56,6 +60,8 @@ function parMovesSpeed(type: PatternStdType, input: StandardInput): number {
   // slideRev 4 / gravityRev 7 (puzzle polish, 3 Nov 2026): full a little earlier.
   // Topsy-Turvy's difficulty levels (16 Nov 2026): a round dealt at a level is full speed by its level's time
   // (gravity.levels.ts `speedFullByS`); Normal and every round dealt before levels keep the stamp's.
+  // gravityRev 10 (22 Dec 2026): every level's own time is on its trial table.
+  if (usesPatternDec22(input.puzzle, "gravity")) return speedPoints(PAR_MOVES_STD.speed, input.msLeft, input.limitMs, TOPSY_SWITCH_LEVELS[puzzleLevel(input.puzzle)].fullByS * 1000);
   const level = type === "gravity" ? topsyLevelSettings(input.puzzle) : null;
   if (level && usesParStrict(input.puzzle)) return speedPoints(PAR_MOVES_STD.speed, input.msLeft, input.limitMs, (patternLevelFullByS("gravity", input.puzzle) ?? level.speedFullByS) * 1000);
   // Topsy-Turvy gravityRev 9 (D4, topsyLine.ts): Normal full speed by 40 s; gravityRev 7 and 8 keep the stricter 32 s.
@@ -269,10 +275,46 @@ export function blockCleanDrops(puzzle: Of<"blockparty">, answer: string, finish
   return Math.max(0, counted - blockIllegalDrops(answer));
 }
 
+/** blockRev 5: the board an answer leaves, and its joins. */
+function blockJoined(puzzle: Of<"blockparty">, answer: string) {
+  const geo = blockGeometry(puzzle);
+  const legal = verifyPlacements(puzzle.blockers, decodePlacements(answer).filter((p) => poseFits(p, geo)), geo).legal;
+  return { legal, state: joinState(puzzle.connectors ?? [], legal, puzzle.blockers, geo) };
+}
+
+/** blockRev 5: the drops that made a clash, once each, from the round's record; null when there is none to read. */
+export function blockClashDrops(puzzle: Of<"blockparty">, drafts: readonly TimedDraft[] | null): number | null {
+  if (!drafts) return null;
+  let before = blockJoined(puzzle, "");
+  let drops = 0;
+  for (const d of drafts) {
+    const after = blockJoined(puzzle, d.draft);
+    const at = new Map(before.legal.map((p) => [p.piece, `${cellsKey(p.cells)}@${p.pose}`]));
+    if (after.legal.some((p) => at.get(p.piece) !== `${cellsKey(p.cells)}@${p.pose}` && after.state.clashing.has(p.piece))) drops++;
+    before = after;
+  }
+  return drops;
+}
+
 const tessellate: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"blockparty">;
     const pieces = blockGeometry(p).pieces.length;
+    if (usesPatternDec22(p, "blockparty")) {
+      const s = BLOCK_JOIN_STD;
+      const clashDrops = blockClashDrops(p, input.drafts);
+      if (input.graded.isCorrect) {
+        const bonus = clashDrops === null ? 0 : cleanPoints(s.clean, s.perClash, clashDrops);
+        return { finished: true, speed: speedPoints(s.speed, input.msLeft, input.limitMs, patternFullByS("blockparty", p) * 1000), bonus, measure: "clean", facts: { clashDrops, illegalDrops: clashDrops } };
+      }
+      // Clashing pieces, on either side of the clash, count for nothing; a join is counted once.
+      const { legal, state } = blockJoined(p, input.answer);
+      const good = legal.filter((x) => !state.clashing.has(x.piece));
+      const clear = joinState(p.connectors ?? [], good, p.blockers, blockGeometry(p));
+      const covered = good.reduce((m, x) => m + x.cells.length, 0);
+      const pairs = (p.connectors ?? []).length / 2;
+      return { finished: false, credit: (s.covered * covered) / blockGeometry(p).free + (pairs ? (s.joins * clear.matched) / pairs : 0), facts: { clashDrops, illegalDrops: clashDrops, goodSquares: covered, joins: clear.matched } };
+    }
     if (usesPatternNov15(p, "blockparty")) {
       const clean = blockCleanDrops(p, input.answer, input.graded.isCorrect);
       const bonus = pieces > 0 ? (BLOCK_STD.firstTime * clean) / pieces : 0;
@@ -297,7 +339,8 @@ const tessellate: StandardGame = {
 import { countedSlides } from "../slide";
 import { usesPatternNov15 as usesSkidOverhaul } from "../patternNov15";
 import { gameLevelSettings as skidLevelSettings } from "@/lib/levels/gameLevels";
-import { puzzleLevel as skidPuzzleLevel } from "@/lib/levels/levels";
+import { puzzleLevel, puzzleLevel as skidPuzzleLevel } from "@/lib/levels/levels";
+import { TOPSY_SWITCH_LEVELS } from "@/lib/levels/pattern/gravity.levels";
 import type { IceSlideLevelSettings } from "@/lib/levels/pattern/iceslide.levels";
 
 /**
@@ -347,7 +390,14 @@ const skid: StandardGame = {
       const overhaul = usesSkidOverhaul(p, "iceslide");
       if (input.graded.isCorrect) {
         const slides = countedSlides(replaySlide(memo(SLIDE_BOARDS, p, () => slideBoard(p)), decodeSlideMoves(input.answer, p.patternTimingRev)), overhaul);
-        return { finished: true, speed: skidSpeed(input), bonus: parMovesPar(p, slides, p.minMoves ?? 0), measure: "par", facts: { slides, parSlides: p.minMoves ?? 0 } };
+        return { finished: true, speed: skidSpeed(input), bonus: usesPatternDec22(p, "iceslide") ? parPoints(PAR_MOVES_STD.par, slides, p.minMoves ?? 0) : parMovesPar(p, slides, p.minMoves ?? 0), measure: "par", facts: { slides, parSlides: p.minMoves ?? 0 } };
+      }
+      // slideRev 6 (22 Dec 2026): 130 x the slides no longer needed, from where the ball and the ice stand.
+      if (usesPatternDec22(p, "iceslide")) {
+        const left = slideDist(p, replaySlide(memo(SLIDE_BOARDS, p, () => slideBoard(p)), decodeSlideMoves(input.answer, p.patternTimingRev)));
+        const need = p.minMoves ?? 0;
+        const saved = left === null ? 0 : Math.max(0, need - left);
+        return { finished: false, credit: need > 0 ? (PARTIAL_SHARE_POINTS * saved) / need : 0, facts: { routeClosed: saved, route: need } };
       }
       const { closed, total } = skidClosed(p, input.answer);
       const w = waste(num(input.graded.extra, overhaul ? "slidesPlayed" : "moves"), p.minMoves);
@@ -458,10 +508,14 @@ function ringsSolvedSegments(puzzle: Of<"rings">, answer: string): { done: numbe
  */
 function gearGrade(input: StandardInput): ReturnType<StandardGame["grade"]> {
   const extra = input.graded.extra;
+  // ringsRev 6 (22 Dec 2026): speed 30 and turns 20; unfinished by the turns still needed (gearTurnsCredit).
+  const turnsRules = gearTurnsRules(input.puzzle as Of<"rings">);
+  const std = turnsRules ? GEAR_STD_TURNS : GEAR_STD;
   if (input.graded.isCorrect) {
-    const parPts = parPoints(GEAR_STD.par, num(extra, "moves") ?? Number.POSITIVE_INFINITY, num(extra, "par") ?? 1);
-    return { finished: true, speed: speedPoints(GEAR_STD.speed, input.msLeft, input.limitMs, GEAR_FULL_BY_MS), bonus: parPts, measure: "par", facts: { parPoints: Math.round(parPts) } };
+    const parPts = parPoints(std.par, num(extra, "moves") ?? Number.POSITIVE_INFINITY, num(extra, "par") ?? 1);
+    return { finished: true, speed: speedPoints(std.speed, input.msLeft, input.limitMs, GEAR_FULL_BY_MS), bonus: parPts, measure: "par", facts: { parPoints: Math.round(parPts) } };
   }
+  if (turnsRules) return { finished: false, credit: gearTurnsCredit(num(extra, "turnsLeft"), num(extra, "par") ?? 0) };
   const landed = extra?.["landedAt"];
   const credit = gearUnfinishedCredit(
     { onMarks: num(extra, "onMarks") ?? 0, dealOnMarks: num(extra, "dealOnMarks") ?? 0, landedAt: Array.isArray(landed) ? landed.filter((t): t is number => typeof t === "number") : [] },
@@ -486,6 +540,7 @@ const turntable: StandardGame = {
   },
   parts: (puzzle, draft) => {
     const gear = gearDealOf(puzzle as Of<"rings">);
+    if (gear && gearTurnsRules(puzzle as Of<"rings">)) return Math.max(0, gear.par - (gearPar(gearTrain(gear.level), replayGear(gear, draft).pos) ?? gear.par));
     if (gear) return Math.max(0, replayGear(gear, draft).onMarks - gearOnMarks(gear.start));
     return ringsSolvedSegments(puzzle as Of<"rings">, draft).done;
   },
@@ -527,6 +582,21 @@ const lightbender: StandardGame = {
   grade(input) {
     const p = input.puzzle as Of<"laser">;
     const extra = input.graded.extra;
+    // laserRev 5 (22 Dec 2026): the winning layout's mirrors (the glass is never counted); unfinished, the best single
+    // fired shot that met no bomb, by the moment it was fired. A layout never fired is worth nothing.
+    if (usesPatternDec22(p, "laser")) {
+      const s = LASER_GLASS_STD;
+      if (input.graded.isCorrect) {
+        const mirrors = num(extra, "solveMirrors") ?? Number.MAX_SAFE_INTEGER;
+        return { finished: true, speed: speedPoints(s.speed, input.msLeft, input.limitMs, patternFullByS("laser", p) * 1000), bonus: parPoints(s.mirrors, mirrors, p.par ?? 0), measure: "par", facts: { mirrors, par: p.par ?? 0 } };
+      }
+      let credit = 0, bestGems = 0;
+      for (const shot of laserShots(extra)) {
+        const worth = shot.bomb ? 0 : shot.gems * (s.perGem + s.earlyPerGem * (1 - Math.max(0, Math.min(input.limitMs, shot.t)) / input.limitMs));
+        if (worth > credit) [credit, bestGems] = [worth, shot.gems];
+      }
+      return { finished: false, credit, facts: { bestGems } };
+    }
     if (input.graded.isCorrect) {
       const mirrors = num(extra, "solveMirrors") ?? num(extra, "mirrorsPlaced");
       const fewer = mirrors === null || !p.par ? 0 : parPoints(LASER_STD.mirrors, mirrors, p.par);
@@ -581,7 +651,19 @@ const chroma: StandardGame = {
     const p = input.puzzle as Of<"flow">;
     if (input.graded.isCorrect) {
       const redraws = flowRedraws(p, input.drafts);
+      // flowRev 5 (22 Dec 2026): speed 30, and 20 less 4 for each finished connection broken, Undo and Reset included.
+      if (usesPatternDec22(p, "flow")) {
+        const s = FLOW_LANES_STD;
+        return { finished: true, speed: speedPoints(s.speed, input.msLeft, input.limitMs, patternFullByS("flow", p) * 1000), bonus: redraws === null ? 0 : cleanPoints(s.clean, s.perBreak, redraws), measure: "clean", facts: { redraws } };
+      }
       return { finished: true, speed: speed("flow", input), bonus: redraws === null ? 0 : cleanPoints(FLOW_STD.clean, FLOW_STD.perRedraw, redraws), measure: "clean", facts: { redraws } };
+    }
+    // flowRev 5: closed pairs and the squares (each bridge lane apart) on their lines, half each; loose lines earn nothing.
+    if (usesPatternDec22(p, "flow")) {
+      const grid = flowGrid(p), squares = flowSquares(p), walls = p.walls ?? [];
+      const v = verifyFlow(p.pairs, flowPaths(p, input.answer), walls, grid, squares);
+      const share = (v.pairsJoined / p.pairs.length + v.filled / flowFillTotal(grid, walls, squares)) / 2;
+      return { finished: false, credit: PARTIAL_SHARE_POINTS * share, facts: { pairsClosed: v.pairsJoined, squaresOnThem: v.filled } };
     }
     return { finished: false, credit: shareCredit(ctx, flowNet(p, input.answer), p.pairs.length) };
   },
@@ -633,14 +715,30 @@ function pipesConnected(puzzle: Of<"pipes">, answer: string): { done: number; to
   return { done: Math.max(0, now - start), total: puzzle.tiles.length - start };
 }
 
+/** pipesRev 6: the pipes joined to the source with every opening answered, beyond the deal's; the water adds nothing. */
+function pipesSealed(p: Of<"pipes">, sides: readonly number[]): { done: number; total: number } {
+  const { cols, rows } = pipesDims(p);
+  const start = sealedPipes(p.tiles.map((t) => tileOpenings(t)), p.source, cols, rows).sealed;
+  return { done: Math.max(0, sealedPipes(sides, p.source, cols, rows).sealed - start), total: p.tiles.length - start };
+}
+
 const pipeline: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"pipes">;
+    if (usesPatternDec22(p, "pipes")) {
+      const s = PIPES_VALVE_STD;
+      if (input.graded.isCorrect) return { finished: true, speed: speedPoints(s.speed, input.msLeft, input.limitMs, patternFullByS("pipes", p as { level?: unknown }) * 1000), bonus: parPoints(s.turns, num(input.graded.extra, "turns") ?? Infinity, p.par ?? 0), measure: "par" };
+      const { done, total } = pipesSealed(p, runPipes(p, decodePipesLog(input.answer, p.tiles.length), input.limitMs).sides);
+      return { finished: false, credit: total > 0 ? (PARTIAL_SHARE_POINTS * done) / total : 0 };
+    }
     if (input.graded.isCorrect) return { finished: true, speed: speed("pipes", input), bonus: par("pipes", num(input.graded.extra, "turns"), p.par), measure: "par" };
     const { done, total } = pipesConnected(p, input.answer);
     return { finished: false, credit: shareCredit(ctx, done, total) };
   },
-  parts: (puzzle, draft) => pipesConnected(puzzle as Of<"pipes">, draft).done,
+  parts: (puzzle, draft) => {
+    const p = puzzle as Of<"pipes">;
+    return usesPatternDec22(p, "pipes") ? pipesSealed(p, runPipes(p, decodePipesLog(draft, p.tiles.length), Infinity).sides).done : pipesConnected(p, draft).done;
+  },
 };
 
 /* ------------------------------------------------------------------ Heave (push) */
@@ -659,6 +757,9 @@ const heave: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"push">;
     const { replay, home, gold } = heaveState(p, input.answer);
+    if (usesPatternDec22(p, "push") && input.graded.isCorrect) {
+      return { finished: true, speed: speedPoints(PUSH_PLATE_STD.speed, input.msLeft, input.limitMs, PUSH_PLATE_FULL_BY_S * 1000), bonus: parPoints(PUSH_PLATE_STD.moves, replay.counted ?? replay.pushes, p.par ?? 0), measure: "par" };
+    }
     const goldPts = gold ? PUSH_STD.gold : 0;
     const used = replay.counted ?? replay.pushes;
     if (input.graded.isCorrect) return { finished: true, speed: speed("push", input), bonus: goldPts + par("push", used, p.minPushes), measure: "gold crate + par" };

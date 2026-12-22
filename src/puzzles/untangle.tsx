@@ -32,6 +32,7 @@ import {
   untangleCount,
   untangleDealOf,
   untangleDropProblem,
+  untangleLegalRules,
   untangleTimeLimitMs,
   type UntangleEvent,
   type UntanglePuzzleData,
@@ -141,7 +142,14 @@ function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, testId }: BoardP
 /* ================================ The stage ================================ */
 
 type Finish = { kind: "win" | "loss"; at: number; reduced: boolean };
-type Carry = { k: number; from: number[]; at: [number, number]; lift: number; startCount: number };
+type Carry = { k: number; from: number[]; at: [number, number]; lift: number; startCount: number; press: [number, number]; moved: boolean };
+/** A press that moves less than this (px) is a tap: it picks the bead up for a tap on its new spot, never a drop. */
+const TAP_PX = 10;
+/** Why a drop went back, in words (untangleDropProblem's reasons a player can cause). */
+const REFUSED: Readonly<Record<string, string>> = {
+  "onto another bead": "Beads can’t stack",
+  "a thread through a bead": "A thread can’t run through a bead",
+};
 
 function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const deal = untangleDealOf(puzzle);
@@ -149,6 +157,9 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
   const [events, setEvents] = useStageState<UntangleEvent[]>(key, "utEvents", () => []);
   const [finish, setFinish] = useState<Finish | null>(null);
   const [carry, setCarry] = useState<Carry | null>(null);
+  /** The bead picked by a tap, waiting for a tap on its new spot. */
+  const [picked, setPicked] = useState<number | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
   const [shake, setShake] = useState<{ k: number; at: number } | null>(null);
   const [, setTick] = useState(0);
   const submitted = useRef(false);
@@ -205,7 +216,15 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
   const down = (e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => {
     if (!playing || !deal || !X || carry) return;
     const k = untanglePick(X, dots, x, y);
-    if (k < 0) return;
+    setRefused(null);
+    if (k < 0) {
+      // A tap on an open spot: the picked bead goes there.
+      if (picked === null) return;
+      setPicked(null);
+      const [ux, uy] = utToUnits(X, x, y);
+      drop(picked, untangleClampSpot(ux, uy));
+      return;
+    }
     if (deal.pins.includes(k)) {
       setShake({ k, at: performance.now() });
       utSound("untangle.pinned", 0.5);
@@ -216,32 +235,48 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     const lift = e.pointerType === "mouse" ? 0 : UT_LIFT;
     const [bx, by] = utToPx(X, dots[k]!);
     // The bead rides where it was: the finger's offset is kept until it has moved the lift's height.
-    setCarry({ k, from: dots[k]!.slice(), at: [x + (bx - x), by + lift], lift, startCount: untangleCount(dots, deal.edges) });
+    setCarry({ k, from: dots[k]!.slice(), at: [x + (bx - x), by + lift], lift, startCount: untangleCount(dots, deal.edges), press: [x, y], moved: false });
     utSound("untangle.lift", 0.45);
   };
   const move = (_e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => {
     if (!carry) return;
-    setCarry({ ...carry, at: [x, y] });
+    const moved = carry.moved || Math.hypot(x - carry.press[0], y - carry.press[1]) >= TAP_PX;
+    if (moved) setCarry({ ...carry, at: [x, y], moved });
   };
   const up = (_e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => {
     if (!carry || !deal || !X) return;
-    const [ux, uy] = utToUnits(X, x, y - carry.lift);
-    const [sx, sy] = untangleClampSpot(ux, uy);
     setCarry(null);
-    if (!playing || untangleDropProblem(deal, dots, carry.k, sx, sy)) return;
-    const next = [...events, { k: "m" as const, d: carry.k, x: sx, y: sy, t: at() }];
-    setEvents(next);
-    const after = dots.map((q, k) => (k === carry.k ? [sx, sy] : q));
+    if (!carry.moved) {
+      setPicked(picked === carry.k ? null : carry.k);
+      return;
+    }
+    setPicked(null);
+    const [ux, uy] = utToUnits(X, x, y - carry.lift);
+    drop(carry.k, untangleClampSpot(ux, uy));
+  };
+  /** One relocation, however it was made: refused where the server would refuse it, else logged. */
+  const drop = (bead: number, [sx, sy]: [number, number]) => {
+    if (!playing || !deal) return;
+    const why = untangleDropProblem(deal, dots, bead, sx, sy);
+    if (why) {
+      setRefused(REFUSED[why] ?? null);
+      return;
+    }
+    const before = untangleCount(dots, deal.edges);
+    setEvents([...events, { k: "m" as const, d: bead, x: sx, y: sy, t: at() }]);
+    const after = dots.map((q, k) => (k === bead ? [sx, sy] : q));
     const left = untangleCount(after, deal.edges);
-    utSound(left === 0 ? "untangle.untangled" : left < carry.startCount ? "untangle.clear" : "untangle.drop", 0.5);
+    utSound(left === 0 ? "untangle.untangled" : left < before ? "untangle.clear" : "untangle.drop", 0.5);
   };
   const undo = () => {
     if (!playing || !rp || rp.moves === 0) return;
+    setPicked(null);
     setEvents([...events, { k: "u", t: at() }]);
     utSound("untangle.drop", 0.35);
   };
   const reset = () => {
     if (!playing || !rp || rp.moves === 0) return;
+    setPicked(null);
     setEvents([...events, { k: "r", t: at() }]);
     utSound("untangle.drop", 0.35);
   };
@@ -311,7 +346,7 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     dots: live ? live.dots : rp.dots,
     edges: deal.edges,
     pins: deal.pins,
-    drag: carry ? { k: carry.k, from: carry.from } : null,
+    drag: carry ? { k: carry.k, from: carry.from } : picked !== null && playing ? { k: picked, from: dots[picked]! } : null,
     delta: live ? live.delta : null,
     finish: won ? "win" : lost ? "loss" : null,
     glow,
@@ -332,16 +367,16 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
             <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Undo
+            Undo (free)
           </Button>
           <Button variant="secondary" size={50} className="ut-btn" data-ut-reset="" disabled={!playing || moves === 0} onClick={reset}>
             <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Reset
+            Reset (free)
           </Button>
         </div>
-        <p className="ut-rule">{deal.pins.length ? "Steel beads are pinned · one drag is one move" : "One drag is one move · Undo is free"}</p>
+        <p className="ut-rule" data-ut-note={refused ? "refused" : picked !== null ? "picked" : undefined}>{refused ? `${refused} · no move spent` : picked !== null ? "Now tap where it goes" : deal.pins.length ? "Steel beads are pinned · one drag is one move" : "One drag is one move · Undo is free"}</p>
       </div>
     </div>
   );
@@ -446,7 +481,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
     const over = rp.moves - deal.par;
     return { text: over <= 0 ? `${rp.moves} moves, on par` : `${rp.moves} moves, ${over} over par` };
   }
-  return count(Math.max(0, deal.start - rp.least), deal.start, "crossings gone", { one: "crossing gone" });
+  return count(Math.max(0, deal.start - (untangleLegalRules(deal) ? rp.crossings : rp.least)), deal.start, "crossings gone", { one: "crossing gone" });
 }
 
 export const untanglePuzzle: PuzzleDefinition = {

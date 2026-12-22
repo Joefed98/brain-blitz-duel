@@ -9,12 +9,15 @@
  */
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import type { Level } from "@/lib/levels/levels";
-import type { IceSlideLevelSettings } from "@/lib/levels/pattern/iceslide.levels";
+import { SLIDE_SAVE_LEVELS, type IceSlideLevelSettings, type SlideSaveLevel } from "@/lib/levels/pattern/iceslide.levels";
 
+import { ICESLIDE_SAVE_BANK } from "./iceSlideSaveBank.server";
+import { randInt } from "./random";
+import { saltSeed, seededRng } from "./seededRng";
 import { ICESLIDE_LEVEL_BANKS } from "./iceSlideLevelBank.server";
 import { withSeededRandom } from "./random";
 import { generateIceSlideLevel, verifyIceSlideLevelPuzzle } from "./slide.server";
-import type { SlidePuzzleData } from "./types";
+import type { SlideDir, SlidePuzzleData } from "./types";
 
 export type IceSlideLevel = Exclude<Level, "normal">;
 export const ICESLIDE_BANK_LEVELS: readonly IceSlideLevel[] = ["easy", "hard", "expert"];
@@ -87,4 +90,34 @@ export function drawIceSlideLevel(level: IceSlideLevel, seed: number | undefined
     }
   }
   return JSON.parse(JSON.stringify(chosen)) as SlidePuzzleData;
+}
+
+/** One entry of slideRev 6's bank as a puzzle's own fields. */
+export function readSaveBoard(entry: string, level: SlideSaveLevel): Pick<SlidePuzzleData, "walls" | "holes" | "arrows" | "portals" | "thin" | "start" | "exit" | "minMoves" | "par" | "solution" | "cols" | "rows"> {
+  const [walls, holes, arrows, portals, thin, start, exit, min, route] = entry.split("|") as string[];
+  const nums = (s: string) => (s ? s.split(",").map(Number) : []);
+  const { cols, rows } = SLIDE_SAVE_LEVELS[level];
+  return {
+    walls: nums(walls!),
+    holes: nums(holes!),
+    arrows: arrows ? arrows.split(",").map((a) => ({ cell: Number(a.slice(0, -1)), dir: a.slice(-1) as SlideDir })) : [],
+    portals: portals ? portals.split(",").map((p) => p.split("-").map(Number) as [number, number]) : [],
+    thin: nums(thin!),
+    start: Number(start),
+    exit: Number(exit),
+    minMoves: Number(min),
+    par: Number(min),
+    solution: route!,
+    ...(cols === 12 && rows === 12 ? {} : { cols, rows }),
+  };
+}
+
+/** slideRev 6 (22 Dec 2026): Normal, Hard and Expert from the key-decision bank by the deal's seed; Easy keeps its board. */
+export function dealIceSlideSave(puzzle: SlidePuzzleData, levelName: string | undefined, bankSeed: number | undefined): SlidePuzzleData {
+  if (levelName === "easy") return { ...puzzle, slideRev: 6 };
+  const level: SlideSaveLevel = levelName === "hard" || levelName === "expert" ? levelName : "normal";
+  const bank = ICESLIDE_SAVE_BANK[level];
+  const at = bankSeed === undefined ? randInt(0, bank.length - 1) : seededRng(saltSeed(bankSeed, `iceslide-save:${level}`)).below(bank.length);
+  const { stats: _stats, gems: _gems, ...kept } = puzzle;
+  return { ...kept, ...readSaveBoard(bank[at]!, level), slideRev: 6 };
 }

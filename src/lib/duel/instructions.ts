@@ -44,6 +44,7 @@ import { preNumberOverhaulPinned } from "./numberOverhaul";
 import { preNumberRedesignPinned } from "./numberRedesign";
 import { prePatternNov15Pinned } from "./patternNov15";
 import { prePatternDec14Pinned } from "./patternDec14";
+import { PATTERN_DEC22_HELP } from "./standard/patternDec22Text";
 import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, PUSH_DEC14_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
 import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
@@ -381,6 +382,7 @@ import { bandCurve, type BandCurve } from "@/lib/arcade/scoreBands";
 import { SNIP_X_FEATURE_MAX, SNIP_X_FEED_UNITS, SNIP_X_GOLD_RAW, SNIP_X_LEVELS, SNIP_X_PAR_MARGIN, SNIP_X_PAR_RAW, SNIP_X_PERFECT_RAW, SNIP_X_QUICK_RAW, SNIP_X_RAW_TOP, SNIP_X_SKILL_PAY, SNIP_X_STAR2_RAW, SNIP_X_STAR_UNITS } from "@/lib/arcade/snip";
 import { fillMax, liveRecord } from "./roundMax";
 import { snapScoreHelp } from "./standard/snapRules";
+import { prePatternDec22Pinned } from "./patternDec22";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
 import type { PuzzleType } from "./types";
@@ -711,10 +713,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           ], { penalties: [`Tracing non-words: ${WORDHUNT_FREE_MISSES} plus ${WORDHUNT_FREE_MISSES_PER_WORD} for each word found are free, then each takes ${WORDHUNT_MISS_COST_PCT} % off`], total: "{max}" as unknown as number }),
     },
     unblock: {
-      goal: "Slide the gold car out through the exit.",
+      goal: prePatternDec22Pinned() ? "Slide the gold car out through the exit." : "Bring every marked car to its gate at the same time.",
       how: [
         { action: "Drag a car", detail: "along its own direction." },
-        { action: "Clear a path", detail: "for the gold car." },
+        prePatternDec22Pinned() ? { action: "Clear a path", detail: "for the gold car." } : { action: "Match the signs:", detail: "each marked car has a gate with its own sign." },
         // Pattern review fixes (15 Nov 2026): the screen shows Moves and Par pills, and Undo keeps the move counted.
         { action: "Par", detail: "is the fewest moves, shown beside your moves." },
         // The Pattern overhaul (15 Nov 2026, unblockRev 4): Undo and Reset give the move back.
@@ -723,16 +725,33 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           : { action: "Undo and Reset", detail: "give the move back: only the slides left on the board count.", helpOnly: true },
         // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.
         // The Pattern redesign (14 Dec 2026, unblockRev 5): Hard and Expert on taller lots.
-        prePatternDec14Pinned()
+        ...(prePatternDec22Pinned()
+          ? []
+          : [
+              { action: "A car at its gate", detail: "stays on the lot and can still be moved: the round ends only when they are all home together.", helpOnly: true },
+              { action: "One slide", detail: "is one move, however far the car goes.", helpOnly: true },
+            ]),
+        !prePatternDec22Pinned()
+          ? { action: "Levels:", detail: "Easy is the gold car alone on a 6 × 6 lot; Normal two marked cars whose lanes cross; Hard a 7 × 8 lot, 70 seconds; Expert a 7 × 9 lot with three marked cars, 75 seconds.", helpOnly: true }
+          : prePatternDec14Pinned()
           ? { action: "Levels:", detail: "Easy is a half-empty 6 × 6 lot; Hard a fuller 7 × 7 lot and a longer line, 70 seconds; Expert the longest line, 75 seconds.", helpOnly: true }
           : { action: "Levels:", detail: "Easy is a half-empty 6 × 6 lot; Hard a taller 7 × 8 lot and a longer line, 70 seconds; Expert a 7 × 9 lot and the longest line, 75 seconds.", helpOnly: true },
       ],
       // Partial-credit fixes (7 Nov 2026, partialCredit.ts): the new stamp's unfinished credit.
-      score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.unblock : PATTERN_STD_HELP.unblock,
+      score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.unblock : partialCreditDealt() ? PARTIAL_PATTERN_HELP.unblock : PATTERN_STD_HELP.unblock,
     },
     blockparty: {
       goal: "Fit every piece into the free squares.",
-      how: [
+      // blockRev 5 (22 Dec 2026): studs and sockets.
+      how: !prePatternDec22Pinned() ? [
+        { action: "Drag a piece", detail: "onto the board; tap it to turn, double-tap to flip. Its studs and sockets turn with it." },
+        { action: "Studs go in sockets", detail: "of the same shape, across the edge two pieces share." },
+        { action: "Fill every square", detail: "around the pegs with every stud in its socket." },
+        { action: "A clash costs 5:", detail: "a stud or socket against a peg, the edge or a plain side." },
+        { action: "Facing an empty square", detail: "a stud or socket can wait. A clash shows before you let go; lift any piece to put it right, free.", helpOnly: true },
+        { action: "Hold any square of a piece:", detail: "the piece lands with that square under your finger.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is a 5 × 5 board, four small pieces and one join; Hard 8 × 8, ten pieces and a chain of three, 70 seconds; Expert eleven pieces and four joins of two kinds, 70 seconds.", helpOnly: true },
+      ] : [
         // ---- tessellate:start (the Pattern overhaul, 15 Nov 2026: a double tap only flips; Undo and Reset)
         { action: "Tap a piece", detail: "to turn it." },
         // Pattern review fixes (15 Nov 2026): the double tap's flip was never in the help.
@@ -747,7 +766,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.
         { action: "Levels:", detail: "Easy is a 5 × 5 board and four small pieces; Hard an 8 × 8 board and ten pieces, 70 seconds; Expert eleven pieces with only one or two ways to finish.", helpOnly: true },
       ],
-      score: blockPatternHelp(),
+      score: prePatternDec22Pinned() ? blockPatternHelp() : PATTERN_DEC22_HELP.blockparty,
     },
     lightsout: {
       goal: "Turn every light off.",
@@ -762,7 +781,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     pipes: {
       goal: "Connect every pipe to the source.",
       // pipesRev 5 (the Pattern overhaul, patternNov15.ts): turns both ways, leaks shown live.
-      how: prePatternNov15Pinned()
+      // pipesRev 6 (22 Dec 2026): the water is let in by hand.
+      how: !prePatternDec22Pinned()
+        ? [
+            { action: "Tap a pipe’s right half", detail: "to turn it clockwise, its left half to turn it back." },
+            { action: "Tap the source", detail: "to let the water in. It fills one more layer of joined pipes at a time." },
+            { action: "Keep turning", detail: "the dry pipes ahead of it; wet pipes lock." },
+            { action: "A spill", detail: "at an open end shuts the valve and drains the board. Your turns stay, the clock runs." },
+            { action: "Red caps", detail: "are open ends on the pipes joined to the source; the ringed pipes fill next.", helpOnly: true },
+            { action: "Opening early", detail: "saves time if you stay ahead of the water; opening last is safer and slower.", helpOnly: true },
+            { action: "Undo and Reset", detail: "turn dry pipes back, and every turn back counts. Reset drains the water first.", helpOnly: true },
+            { action: "Levels:", detail: "Easy is 5 × 5 with 2 seconds a layer and a 1-second drain; every other level 1 second a layer and a 3-second drain. Hard is 8 × 8 with branches at different depths; Expert 8 × 11, a long trunk with short branches.", helpOnly: true },
+          ]
+        : prePatternNov15Pinned()
         ? [
             { action: "Tap a tile", detail: "to rotate its pipe." },
             { action: "Join every opening", detail: "to another pipe." },
@@ -782,7 +813,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             { action: "Levels:", detail: "Easy is 5 × 5; Hard 8 × 8 with nearly every tile turned; Expert 8 × 11 with the spills hidden.", helpOnly: true },
           ],
       // pipesRev 4 (7 Nov 2026, speedPipesNov7.ts): the tiles turned to fit.
-      score: pipesPatternHelp(),
+      score: prePatternDec22Pinned() ? pipesPatternHelp() : PATTERN_DEC22_HELP.pipes,
     },
     // The Logic redesign (14 Dec 2026, killerSudoku.ts): Box Six is Killer Sudoku on sudokuRev 2.
     sudoku: preKillerPinned()
@@ -819,10 +850,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: flowSquaresDealt()
         ? [
             // The Pattern redesign (flowRev 4, flow.ts flowSquares): bridges and one-way squares from Normal up.
-            { action: "Drag from a dot", detail: "to its partner; draw over a line to cut it back." },
+            prePatternDec22Pinned()
+              ? { action: "Drag from a dot", detail: "to its partner; draw over a line to cut it back." }
+              : { action: "Drag from a dot", detail: "to its partner; hold on a finished line to cut it (it costs you)." },
             { action: "Fill every square", detail: "with a path; walls block." },
             { action: "A bridge", detail: "takes two lines straight over: one across, one up and down." },
-            { action: "Arrows", detail: "send a line straight through their way, from its bright start ball to its ringed end." },
+            prePatternDec22Pinned()
+              ? { action: "Arrows", detail: "send a line straight through their way, from its bright start ball to its ringed end." }
+              : { action: "Arrows", detail: "take a line from its bright start to its ringed end; a short line can block the only way in." },
             { action: "Drag from a loose end", detail: "to carry on (a tap leaves it as it is); Undo takes the last line back, Reset clears the board.", helpOnly: true },
             { action: "Each bead", detail: "has its own symbol, so close colours are easy to tell apart.", helpOnly: true },
             { action: "Levels:", detail: "Easy is 6 × 6 with 5 or 6 pairs and no bridges or arrows; Normal 9 × 9 with a bridge and two one-way squares; Hard 9 × 11 and Expert 9 × 13 (70 seconds), each with two bridges and two one-way squares.", helpOnly: true },
@@ -844,7 +879,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             { action: "Drag from a loose end", detail: "to carry on; tap a dot to clear its path.", helpOnly: true },
           ],
       // flowRev 3 (the Pattern overhaul): its own speed time and the levels’ times; older stamps keep the standard’s.
-      score: prePatternNov15Pinned() ? PATTERN_STD_HELP.flow : flowRev3Help(),
+      score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.flow : prePatternNov15Pinned() ? PATTERN_STD_HELP.flow : flowRev3Help(),
     },
     iceslide: {
       goal: "Slide the ball to the gold exit.",
@@ -853,15 +888,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         prePatternNov15Pinned()
           ? { action: "Swipe", detail: "to slide until something stops you." }
           : { action: "Swipe or tap an arrow", detail: "to slide until something stops you." },
-        prePatternNov15Pinned()
-          ? { action: "Arrows turn you;", detail: "avoid the holes." }
-          : { action: "Chevron tiles turn you;", detail: "holes send you back to the start." },
-        { action: "Portals", detail: "carry you across." },
+        !prePatternDec22Pinned()
+          ? { action: "Chevron tiles", detail: "turn you; portals carry you to their twin." }
+          : prePatternNov15Pinned()
+            ? { action: "Arrows turn you;", detail: "avoid the holes." }
+            : { action: "Chevron tiles turn you;", detail: "holes send you back to the start." },
+        // slideRev 6 (22 Dec 2026): the ice worth saving, and a fall that mends the board.
+        !prePatternDec22Pinned()
+          ? { action: "Thin ice", detail: "breaks after one crossing: save it for the way out. A hole puts you and the ice back to the start." }
+          : { action: "Portals", detail: "carry you across." },
         // The puzzle batch of 3 Nov 2026 (slideRev 3, parMoves.ts): no ice gems; the fewest slides score a bonus.
         parMovesDealt()
           ? { action: "Fewest slides", detail: parStrictDealt() ? "(par, shown on screen) score a bonus." : "(par) score a bonus." }
           : { action: "Ice gems", detail: "off the direct route score a bonus." },
-        { action: "Cracked ice", detail: "breaks after you cross it once.", helpOnly: true },
+        ...(prePatternDec22Pinned()
+          ? [{ action: "Cracked ice", detail: "breaks after you cross it once.", helpOnly: true }]
+          : []),
         // The Pattern overhaul (15 Nov 2026, slideRev 5): Undo and Reset give the slide back; the arrow pad or swipe is
         // chosen in the game menu (the pinned era keeps the lines before).
         ...(prePatternNov15Pinned()
@@ -874,9 +916,28 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
               { action: "Speed by level:", detail: "full within 20 s on Easy, 41 s on Hard and 50 s on Expert (both 100 s clocks).", helpOnly: true },
             ]),
       ],
-      score: parMovesDealt() ? parMovesPatternHelp("iceslide") : PATTERN_STD_HELP.iceslide,
+      score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.iceslide : parMovesDealt() ? parMovesPatternHelp("iceslide") : PATTERN_STD_HELP.iceslide,
     },
-    push: {
+    push: !prePatternDec22Pinned() ? {
+      // pushRev 5 (22 Dec 2026): plates and shutters.
+      goal: "Push every crate onto a marked square.",
+      how: [
+        { action: "Walk into a crate", detail: "to push it; crates can’t be pulled." },
+        { action: "The gold crate", detail: "on the gold plate holds a shutter open." },
+        { action: "Send crates through", detail: "before you move the gold one." },
+        { action: "Finish", detail: "with every crate on a mark; any mark will do." },
+        { action: "Swipe or use the arrows", detail: "to walk one square at a time. Walking is free; you push one crate at a time.", helpOnly: true },
+        { action: "Shutters", detail: "are floor while their plate is held (green) and a wall when it isn’t (red bars). A dashed line joins each plate to its shutter.", helpOnly: true },
+        { action: "A push that would shut one on a crate", detail: "is refused, and what is in the way is ringed: move it first.", helpOnly: true },
+        { action: "A crate on a mark", detail: "gets a gold ring, and can be pushed off again to open a way.", helpOnly: true },
+        { action: "Moves", detail: "count each push left on the board and each Undo; par is the fewest pushes, shown above the board.", helpOnly: true },
+        { action: "Undo", detail: "puts the last step back and counts as a move, so a push you undo costs the same as one you keep. Reset starts the room again and keeps the count.", helpOnly: true },
+        { action: "A crate cornered", detail: "off every mark gets an amber ring and a “!”: it can never leave, so undo it.", helpOnly: true },
+        { action: "Arrows or swipe:", detail: "choose in the game menu (⋮) or Settings → Game controls.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 3 crates and one guarded mark; Normal 5 and two sections; Hard 6, and the gold crate has to open the shutter twice; Expert 7, with a second shutter whose steel plate any crate can hold.", helpOnly: true },
+      ],
+      score: PATTERN_DEC22_HELP.push,
+    } : {
       goal: "Push every crate onto a marked square.",
       how: [
         { action: "Swipe or use the arrows", detail: "to walk." },
@@ -908,7 +969,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     laser: {
       goal: "Light all six gems with one beam.",
-      how: [
+      // laserRev 5 (22 Dec 2026): the glass splitter.
+      how: !prePatternDec22Pinned() ? [
+        { action: "Drag mirrors and glass", detail: "onto the grid; tap a piece to turn it." },
+        { action: "The glass splitter", detail: "lets the beam straight on and sends a copy to one side." },
+        { action: "Tap FIRE:", detail: "three shots; a bomb on either branch spoils one." },
+        { action: "Use few mirrors:", detail: "par is the fewest; the splitter is free." },
+        { action: "The splitter’s arrows", detail: "show the straight way through and the side the copy takes, left or right of the beam; tap it to swap sides.", helpOnly: true },
+        { action: "Meet the glass again", detail: "from another side and it splits the beam again.", helpOnly: true },
+        { action: "Gem arrows:", detail: "marked gems only light from that direction.", helpOnly: true },
+        { action: "Your last shot", detail: "stays drawn on the board until you fire again. Moving, turning and taking pieces back is free; only a shot is spent.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has no splitter, one bomb and five shots; Hard sends the straight branch at a bomb unless you turn it; Expert has two shots, no spare mirror, a way back through the glass and 75 seconds.", helpOnly: true },
+      ] : [
         { action: "Drag mirrors", detail: "and the splitter onto the grid." },
         { action: "Tap a piece", detail: "to turn it." },
         { action: "Tap FIRE:", detail: "three shots; avoid bombs." },
@@ -926,7 +998,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             ]),
       ],
       // laserRev 4 (the Pattern overhaul): its own speed time and the levels’ times; older stamps keep the standard’s.
-      score: prePatternNov15Pinned() ? PATTERN_STD_HELP.laser : laserRev4Help(),
+      score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.laser : prePatternNov15Pinned() ? PATTERN_STD_HELP.laser : laserRev4Help(),
     },
     // towerRev 2 (the Logic redesign, 14 Dec 2026, towerScatter.ts): the rings start scattered, none on gold, 4 posts.
     tower: towerScatterDealt()
@@ -1021,7 +1093,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("bomb"),
     },
-    gravity: {
+    gravity: !prePatternDec22Pinned() ? {
+      // gravityRev 10 (22 Dec 2026): switch cups, and no tilt limits.
+      goal: "Tilt to roll every ball into its own hole, board after board.",
+      how: [
+        { action: "Swipe or use the arrows", detail: "to tilt the board. Every ball rolls until something stops it." },
+        { action: "A ball drops home", detail: "as it rolls over its own colour’s hole, and then blocks the others." },
+        { action: "A dashed ring is a switch:", detail: "fill it and the striped wall turns to its dashed outline." },
+        { action: "A ring with a solid arrow", detail: "turns the whole tray, and the balls roll down on their own.", helpOnly: true },
+        { action: "If a ball is in the way,", detail: "the wall pulses and turns after the first roll that leaves its path clear.", helpOnly: true },
+        { action: "Several switches on one roll:", detail: "the wall turns first, then each tray turn in the order of the balls at the top.", helpOnly: true },
+        { action: "Fewest tilts", detail: "(par, shown on screen) score a bonus. The balls’ own rolls aren’t counted." },
+        { action: "Tilt as often as you like.", detail: "Undo gives the tilt back and Reset gives back the board’s; the clock keeps running.", helpOnly: true },
+        { action: "A tilt made in time", detail: "counts with everything it sets off.", helpOnly: true },
+        { action: "Arrows or a joystick:", detail: "choose in the game menu (⋮) or Settings → Game controls.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is two boards of 3 balls with no switches; Normal three of 6 with a turning wall; Hard three of 7 with tray turns; Expert three of 8 with both.", helpOnly: true },
+      ],
+      score: PATTERN_DEC22_HELP.gravity,
+    } : {
       // gravityRev 3 (the remodel, topsy.ts); stored older rounds keep their own reveal.
       goal: "Tilt to roll every ball into its own hole, three boards in a row.",
       how: [
@@ -2860,7 +2949,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Each card has a shape, a colour, a fill and a count", detail: "(one, two or three marks; Easy always shows one)." },
         { action: "Pick three cards.", detail: "For a trio, each feature must be the same on all three, or different on all three." },
-        { action: "A wrong pick locks the table", detail: "for 3 s." },
+        prePatternDec22Pinned()
+          ? { action: "A wrong pick locks the table", detail: "for 3 s." }
+          : { action: "A wrong pick locks the table", detail: "for a second and shows a feature that doesn’t fit. It costs no points." },
         { action: "A found trio is replaced", detail: "with new cards. Keep going after the goal for extra points." },
         { action: "Hard asks for more trios;", detail: "Expert puts only nine cards on the table.", helpOnly: true },
       ],
