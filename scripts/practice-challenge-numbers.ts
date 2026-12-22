@@ -172,12 +172,12 @@ function expectations(): Record<string, Expect> {
     "pairmatch.total-recall": { say: [[8, PAIR_STD.streakFrom + PAIR_STD.streak]], th: [[5, PAIR_STD.streak]] },
     "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")]] },
     "laser.one-shot": { say: [[6, helpCount("laser", "gems")]], th: [[1, 1]] },
-    "laser.hall-of-mirrors": { say: [[6, helpCount("laser", "gems")]], th: [[10, Number(/Mirrors:[^.]*up to (\d+)/.exec(help("laser"))?.[1]) + Number(/First shot:[^.]*up to (\d+)/.exec(help("laser"))?.[1])]] },
+    "laser.hall-of-mirrors": { say: [[6, helpCount("laser", "gems")]], th: [[20, Number(/Mirrors:[^.]*up to (\d+)/.exec(help("laser"))?.[1])], [1, 1]] },
     "laser.speed-of-light": { say: [[6, helpCount("laser", "gems")]] },
     // Changed with Joe's approval, 15 Nov 2026 (the Pattern overhaul's challenge re-check): blockRev 4's bonus is clean
     // drops, so the text has no number ("twice" is gone) and the threshold is the help's Clean drops maximum.
-    "blockparty.no-second-thoughts": { th: [[10, Number(/Clean drops:[^.]*up to (\d+)/.exec(help("blockparty"))?.[1])]] },
-    "push.heavy-lifting": { th: [[25, Number(/Gold crate:[^.]*up to (\d+)/.exec(help("push"))?.[1]) + (PATTERN_STD.push.par ?? NaN)]] },
+    "blockparty.no-second-thoughts": { th: [[20, Number(/Clean fit:[^.]*up to (\d+)/.exec(help("blockparty"))?.[1])]] },
+    "push.heavy-lifting": { th: [[20, Number(/Moves:[^.]*up to (\d+)/.exec(help("push"))?.[1])]] },
     "gravity.right-way-up": { th: [[20, PAR_MOVES_STD.par]] },
     "wordsmith.every-last-letter": { th: [[0, 0]] },
     "wordhunt.gold-digger": { th: [[1, 1]] },

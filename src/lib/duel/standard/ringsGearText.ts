@@ -31,7 +31,7 @@ export function ringsGearHelp(): string {
     finish: "every jewel on its mark",
     speed: { max: std.speed, fullByS: GEAR_FULL_BY_MS / 1000, what: "finish" },
     bonuses: [{ label: "Par", how: "line it up in the fewest turns (shown) for all of it, nothing at twice that", max: std.par }],
-    unfinished: before ? "the share of jewels you put on their marks beyond the deal’s own, more for getting each there early" : "how many fewer turns your rings now need; a jewel on its mark for a moment earns nothing by itself",
+    unfinished: before ? "the share of jewels you put on their marks beyond the deal’s own, more for getting each there early" : "how many fewer turns your rings need than at the start; a jewel on its mark for a moment earns nothing by itself",
     penalties: [],
     total: roundMaxFor("rings"),
   });

@@ -51,6 +51,10 @@ import { pinPreParMoves } from "../src/lib/duel/parMoves";
 import { pinPreNov7 } from "../src/lib/duel/speedPipesNov7";
 import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
 import { pinPrePartialCredit } from "../src/lib/duel/partialCredit";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+pinPrePatternDec22(true);
 
 // Written for the standard's stamps: the partial-credit fixes of 7 Nov 2026 (partialCredit.ts) deal
 // Gridlock, Turntable and Gradient one stamp above, so new deals here keep the standard's (partial-credit-check proves the new stamps).

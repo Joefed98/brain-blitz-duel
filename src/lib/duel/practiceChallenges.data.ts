@@ -192,7 +192,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("unblock", "Green wave", "Score 200 on an Expert jam.", "E", "perfect", true, score(200)),
   // Tessellate (blockparty): 150 + speed 30 (40 s) + clean fit 20 (blockRev 5, 22 Dec 2026: 5 less for each drop that
   // makes a clash; moving a piece and a refused drop are free).
-  ch("blockparty", "No second thoughts", "Fill the board without dropping a piece where it won’t fit its neighbours.", "C", "clean", false, all(FIN, f("illegalDrops", "eq", 0))),
+  ch("blockparty", "No second thoughts", "Fill the board without a clashing drop.", "C", "clean", false, bonus(20)),
   ch("blockparty", "Snap fit", "Fill the board within 40 s.", "C", "speed", false, speed(30, 40)),
   // Skid (iceslide): 150 + speed 30 (30 s) + slides 20 (par).
   ch("iceslide", "Ice cool", "Reach the exit in par slides.", "C", "par", false, all(FIN, f("slides", "lte", "@parSlides"))),
@@ -224,9 +224,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(20)),
   ch("pipes", "Mains pressure", "Fill a Hard network within 72 s.", "H", "speed", false, speed(30, 72)),
   // Heave (push): 150 + speed 25 (45 s) + gold crate 10 + pushes 15 (par).
-  ch("push", "Gold standard", "Finish with the gold crate on the gold mark.", "C", "target", false, all(FIN, f("goldHome", "eq", 1))),
+  ch("push", "Gold standard", "Score 200 in the warehouse.", "C", "perfect", false, score(200)),
   ch("push", "Heavy lifting", "Finish in par moves.", "C", "par", false, all(FIN, eff(20))),
-  ch("push", "Crate expectations", "Place every crate within 45 s.", "C", "speed", false, speed(25, 45)),
+  ch("push", "Crate expectations", "Place every crate within 45 s.", "C", "speed", false, speed(30, 45)),
 
   /* ================================================================ Speed */
   // Flash (reaction): reactions 186 + steady hand 15, capped at 200.

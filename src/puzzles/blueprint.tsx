@@ -15,6 +15,7 @@
  * (blueprintScene.ts), the same picture by the same isometric camera; the cards, labels, column outline and readout are
  * SVG and DOM over it. The figure is the cubes used with par at its right.
  */
+import { CostLabel } from "@/components/puzzles/CostLabel";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
@@ -712,7 +713,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
           <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Undo (free)
+          <CostLabel word="Undo" cost="free" />
         </Button>
         <Button variant="secondary" size={50} className="blu-btn" data-blu-remove="" disabled={!playing || !canRemove} onClick={remove}>
           <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">

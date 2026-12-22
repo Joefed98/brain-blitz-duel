@@ -32,6 +32,10 @@ import { BATCH_LEVELS, BATCH_TYPES, dealBatch, flawlessSolve, playBatch, spamBat
 import { gradeSteps, median } from "./standard-lib";
 import type { MazePuzzleData, PuzzleData } from "../src/lib/duel/types";
 import { verifyTopsyPuzzle } from "../src/lib/duel/topsy.server";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+pinPrePatternDec22(true);
 
 // This check proves the puzzle batch's stamps (mazeRev 4, gravityRev 6, slideRev 3); the stricter-par stamps above them
 // (puzzle polish, 3 Nov 2026) are proved by puzzle-polish-nov-check.

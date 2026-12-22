@@ -17,7 +17,7 @@ export const PATTERN_DEC22_HELP = {
     finish: "every marked car at its gate at the same time",
     speed: { max: PATTERN_STD.unblock.speed, fullByS: PATTERN_STD.unblock.fullByS },
     bonuses: [{ label: "Moves", how: "the fewest slides (par, shown) for all of it, less for each one over, nothing at twice that", max: PATTERN_STD.unblock.par! }],
-    unfinished: "how many fewer slides the lot now needs than at the start; a car at its gate earns nothing by itself",
+    unfinished: "how many fewer slides the lot needs than at the start; a car at its gate earns nothing by itself",
     total,
   }),
   flow: puzzleScoreList({
@@ -66,7 +66,7 @@ export const PATTERN_DEC22_HELP = {
     finish: "reach the exit",
     speed: { max: PAR_MOVES_STD.speed, fullByS: PAR_STRICT_FULL_BY_S.iceslide },
     bonuses: [{ label: "Slides", how: "reach it in the fewest slides (par, shown), less for each one over, nothing at twice that", max: PAR_MOVES_STD.par }],
-    unfinished: "how many fewer slides the exit now needs than at the start, counting the ice you broke",
+    unfinished: "how many fewer slides the exit needs than at the start, counting the ice you broke",
     total,
   }),
 } as const;

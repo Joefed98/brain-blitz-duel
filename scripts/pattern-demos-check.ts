@@ -36,6 +36,10 @@ import {
 } from "./server-fn-harness";
 import { canonicalJson, comparablePuzzle, loadPatternDemos, PATTERN_DEMO_GAMES, samePuzzle, type PatternDemo } from "./pattern-demos-lib";
 import { readSettings, saveDemos, type DemoCall, type DemoFn } from "./pattern-demos-save";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+pinPrePatternDec22(true);
 
 // Server functions run as the server bundle runs them (the harness's plugin), so install it before any import of one.
 await installServerFnPlugin();
