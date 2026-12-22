@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cards &amp; Board, round 5</title>
+<link rel="stylesheet" href="table.css">
+</head>
+<body>
+<!-- page.html?game=tripeaks&state=start|mid|win|loss&w=390&h=844 draws a still; &clip=win|loss plays the clip (add &play to watch it). -->
+<div id="screen"></div>
+<script>document.write(`<script src="states-${new URLSearchParams(location.search).get("game")}.js"><\/script>`)</script>
+<script src="deck.js"></script>
+<script src="tiles.js"></script>
+<script src="stage.js"></script>
+<script>document.write(`<script src="${new URLSearchParams(location.search).get("game")}.js"><\/script>`)</script>
+<script>boot()</script>
+</body>
+</html>
