@@ -55,7 +55,7 @@ export const PRACTICE_STAMPS = {
   "letterwheel": "puzzleScoreRev=3 speedPar=1 wheelRev=6",
   "lightsout": "depthRev=3 puzzleScoreRev=3 speedPar=1",
   "lightup": "depthRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",
-  "mahjong": "mahjongRev=5 puzzleScoreRev=3 speedPar=1",
+  "mahjong": "mahjongRev=6 puzzleScoreRev=3 speedPar=1",
   "matchup": "matchupRev=15 puzzleScoreRev=3 speedPar=1",
   "maze": "mazeRev=7 puzzleScoreRev=3 speedPar=1",
   "measure": "depthRev=3 measureRev=5 puzzleScoreRev=3 speedPar=1",

@@ -79,7 +79,8 @@ import { pinballGameForAny, pinCheckpointAny } from "../../src/lib/arcade/pinbal
 import { encodePinballRun, replayPinballRun } from "../../src/lib/duel/pinball";
 import { minesCheckpoint, minesweeperGameFor, MINES_REV_LOGIC } from "../../src/lib/arcade/minesweeper";
 import { encodeMinesweeperRun, replayMinesweeperRun } from "../../src/lib/duel/minesweeper";
-import { mahjongCheckpoint, mahjongGameAt, mahjongGameFor, MAHJONG_REV_STD } from "../../src/lib/arcade/mahjong";
+import { mahjongCheckpoint, mahjongGameAt, mahjongGameFor, MAHJONG_REV_BRIDGES } from "../../src/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_DEALS } from "../../src/lib/duel/mahjongBridgeDeals.server";
 import { encodeMahjongRun, replayMahjongRun } from "../../src/lib/duel/mahjong";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_REV_DEALT } from "../../src/lib/arcade/homerun";
 import { encodeHomerunRun, replayHomerunRun } from "../../src/lib/duel/homerun";
@@ -357,7 +358,7 @@ export const GAMES: GameSpec[] = [
   // Cards & Board (30 Oct 2026): born on the arcade scoring standard (one revision each, measured with --rev=now).
   // minesRev 2 (13 Nov 2026): Minefield in Logic with 20 mines.
   simple("minesweeper", MINES_REV_LOGIC, MINES_REV_LOGIC, minesweeperGameFor, minesCheckpoint, encodeMinesweeperRun, replayMinesweeperRun),
-  { ...simple("mahjong", MAHJONG_REV_STD, MAHJONG_REV_STD, mahjongGameFor, mahjongCheckpoint, encodeMahjongRun, replayMahjongRun), gameForPuzzle: (p) => mahjongGameAt(p.mahjongRev, levelOfPuzzle(p)) },
+  { ...simple("mahjong", MAHJONG_REV_BRIDGES, MAHJONG_REV_BRIDGES, mahjongGameFor, mahjongCheckpoint, encodeMahjongRun, replayMahjongRun), seedFor: (n) => MAHJONG_BRIDGE_DEALS.normal[roomSeed(n) % MAHJONG_BRIDGE_DEALS.normal.length]!, gameForPuzzle: (p) => mahjongGameAt(p.mahjongRev, levelOfPuzzle(p)) },
   // The Sports group (30 Oct 2026): born on the arcade scoring standard (rev 1 is live and next); rooms deal a seed from
   // each game's proved deal (the oracle took it to 200 through the server replay), picked by the room seed.
   // homerunRev 3 (1 Nov 2026): the swing choice and the pitcher's tell, on rev 3's own proved deal.

@@ -31,7 +31,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   nightshift: [["Click", "walk to a tile"], ["← → ↑ ↓ / WASD", "step one tile"]],
   pinball: [["← / Z", "left flipper"], ["→ / M", "right flipper"]],
   minesweeper: [["Click", "reveal (or flag)"], ["F", "Reveal / Flag switch"]],
-  mahjong: [["Click", "pick a tile"], ["S", "shuffle"], ["Z", "undo"], ["R", "reset"]],
+  mahjong: [["Click", "pick a tile"], ["Hold", "see what a pair frees"], ["Z", "undo"], ["R", "reset"]],
   // Cards & Board: the mouse plays them (a click is a tap, a drag a drag).
   freecell: [["Click", "move a card"], ["Drag", "to a pile"], ["↶ / ⟲", "undo / reset"]],
   tripeaks: [["Click", "play a card"], ["Space / S", "turn the stock"], ["P", "park a card, or play it"]],

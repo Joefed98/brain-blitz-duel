@@ -86,7 +86,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
 | Grappler | `swing` | `swingRev` 17 (16 before 3 Nov 2026, 15 before 1 Nov 2026) | D | [swing.md](swing.md) |
 | Minefield (was Minesweeper) | `minesweeper` | `minesRev` 1 | Cards & Board | [minesweeper.md](minesweeper.md) |
-| Mahjong Solitaire | `mahjong` | `mahjongRev` 2 (1 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
+| Mahjong Solitaire | `mahjong` | `mahjongRev` 6 (1–5 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
 | Home Run (was Home Run Derby) | `homerun` | `homerunRev` 4 (3 Nov 2026; 1 to 3 replay) | Sports | [homerun.md](homerun.md) |
 | Top Bins | `freekick` | `freekickRev` 4 (3 Nov 2026; 1 to 3 replay) | Sports | [freekick.md](freekick.md) |
 | Apex (was Racing) | `racing` | `racingRev` 3 (3 Nov 2026; 1 and 2 replay) | Sports | [racing.md](racing.md) |

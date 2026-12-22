@@ -1474,3 +1474,6 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
   Cards 140, Longest run 30, Stock par 30 (a clear only, 3 off a draw over); no speed, Overcharge, undo or hints. Each level has
   its own 200 deals, the par the proved fewest draws with a run of ten in the same line. Pin `tripeaksPrePark`. Check:
   summit-park-check. Page: `docs/arcade-standard/tripeaks.md`.
+- **Mahjong Solitaire `mahjongRev` 6**: bridges hold down two or three tiles each until their keystone pair is taken; holding the
+  second tile of a pair previews what it would free. Pairs 160, Speed 40; no Shuffle, no Overcharge, hints on Easy alone, Undo and
+  Reset free. Each level has its own 200 deals. Pin `mahjongPreBridges`. Check: `mahjong-bridges-check`.

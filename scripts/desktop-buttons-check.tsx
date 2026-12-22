@@ -92,7 +92,7 @@ function backed(type: string, key: string): boolean {
 }
 const SAMPLE_TEXT: Record<string, string[]> = {
   curling: ["↻ In", "↺ Out", "Throw"], homerun: ["Contact", "Power"], inkbridge: ["UNDO", "RESET", "RELEASE", "Drop again"],
-  mahjong: ["↶ Undo", "⤺ Reset", "⟳ Shuffle −5"], minigolf: ["Putt", "Chip"], orbit: ["SET CHECKPOINT"], pool: ["Spin: centre"],
+  mahjong: ["↶ Undo · free", "⤺ Reset · free"], minigolf: ["Putt", "Chip"], orbit: ["SET CHECKPOINT"], pool: ["Spin: centre"],
   bomb: ["Defuse", "Reset"], countup: ["7", "⌫", "Enter"], spotdiff: ["Next picture"], symscan: ["Submit"], fillomino: ["5", "Eraser"],
   minesweeper: ["Reveal", "⚑ Flag"], safe: ["Try"], sudoku: ["4", "Pencil", "Clear"], tower: ["Undo", "Reset"], trail: ["Undo", "Reset"],
   tubes: ["Undo", "Reset"], checkout: ["Undo", "Throw"], equation: ["+", "−", "×", "÷", "Next"], kakuro: ["8", "Pencil", "Clear"],

@@ -48,7 +48,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   curling: { mode: "keep", hints: [{ match: /\bIn$/, key: "I" }, { match: /\bOut$/, key: "O" }, ENTER(/^throw$/i)] },
   homerun: { mode: "keep", hints: [{ match: /^contact/i, key: "C" }, { match: /^power/i, key: "P" }], note: "Contact / Power exist on homerunRev 3 only" },
   inkbridge: { mode: "keep", hints: [{ match: /^undo$/i, key: "Z" }, R, ENTER(/^release$/i), { match: /^drop again$/i, key: "D" }] },
-  mahjong: { mode: "keep", hints: [{ match: /undo$/i, key: "Z" }, { match: /reset$/i, key: "R" }, { match: /shuffle/i, key: "S" }] },
+  mahjong: { mode: "keep", hints: [{ match: /undo( · free)?$/i, key: "Z" }, { match: /reset( · free)?$/i, key: "R" }] },
   minigolf: { mode: "keep", hints: [{ match: /^(putt|chip)$/i, key: "C" }], note: "C switches between putt and chip" },
   orbit: { mode: "keep", hints: [{ match: /checkpoint/i, key: "C" }] },
   pool: { mode: "keep", hints: [{ match: /^spin/i, key: "WASD" }] },

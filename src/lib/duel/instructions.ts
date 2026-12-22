@@ -1399,7 +1399,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("minesweeper", `Each mine hit costs ${MINES_HIT_COST}.`),
     },
-    mahjong: {
+    // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): keystones and bridges, no Shuffle, no Overcharge; the rounds before keep their help.
+    mahjong: !(["mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
+      goal: "Release the bridges and clear every matching pair.",
+      how: [
+        { action: "Tap two matching tiles", detail: "to take them away." },
+        { action: "Only free tiles:", detail: "nothing on top, and open on the left or right. Tap a blocked tile to see what holds it." },
+        { action: "A bridge", detail: "holds down the tiles under it. Take the two keystones with its letter to lift it; one pair can lift more than one bridge." },
+        { action: "Hold the second tile", detail: "of a pair to see what taking it would free. Let go and nothing is taken; tap to take the pair." },
+        { action: "Undo and Reset", detail: "are free and as often as you like; the clock keeps running. There is no Shuffle, so go back if you get stuck." },
+        { action: "Keystones", detail: "carry the letters of the bridges they lift, and match only each other. Once a bridge is up, the tiles under it are ordinary tiles.", helpOnly: true },
+        { action: "Undo a keystone pair", detail: "and its bridges come back down. A pair counts while it is off the board, so taking it again earns nothing more.", helpOnly: true },
+        { action: "Free pairs", detail: "at the top counts the matching pairs you can take right now; at 0, undo and try another way.", helpOnly: true },
+        { action: "Every stack can be cleared.", detail: "At the buzzer you keep the points for the pairs you have taken away.", helpOnly: true },
+        { action: "Faces:", detail: "dots, bamboo and characters 1–9, the four winds and three dragons; a face matches only itself.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 56 tiles, one short bridge with its keystones open from the start, and free hints. Normal has 72 tiles and one bridge. Hard has 80 tiles and three bridges, the last one’s keystones under the other two. Expert has 88 tiles in 110 seconds and four bridges, each hiding a keystone of the next.", helpOnly: true },
+      ],
+      score: liveStdHelp("mahjong"),
+    } : {
       goal: "Clear the stack in matching pairs.",
       how: [
         { action: "Tap two matching tiles", detail: "to take them away." },

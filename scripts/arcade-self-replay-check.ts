@@ -198,8 +198,9 @@ import { BEAT_REV_FLOOR, BEAT_REV_STD } from "@/lib/arcade/beat";
 import { encodePinballRun, replayPinballRun } from "@/lib/duel/pinball";
 import { minesCheckpoint, minesweeperGameFor, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_STD } from "@/lib/arcade/minesweeper"; // Changed with Joe's approval, 22 Nov 2026
 import { encodeMinesweeperRun, replayMinesweeperRun } from "@/lib/duel/minesweeper";
-import { mahjongCheckpoint, mahjongGameFor, MAHJONG_REV_STD, MAHJONG_REV_UNDO } from "@/lib/arcade/mahjong";
+import { mahjongBridgeGame, mahjongCheckpoint, mahjongGameFor, MAHJONG_REV_STD, MAHJONG_REV_UNDO } from "@/lib/arcade/mahjong";
 import { encodeMahjongRun, replayMahjongRun } from "@/lib/duel/mahjong";
+import { MAHJONG_BRIDGE_DEALS } from "../src/lib/duel/mahjongBridgeDeals.server";
 import { fcCheckpoint, freecellGame, freecellGameFor, freecellV8Game } from "@/lib/arcade/cards/freecell";
 import { summitParkGame, tpCheckpoint, tripeaksGame, tripeaksGameFor } from "@/lib/arcade/cards/tripeaks";
 import { psCheckpoint, pokerSquaresGame, pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
@@ -1624,6 +1625,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/costs-${level}`, game: freecellV8Game(level), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 8, level) })),
   // Summit tripeaksRev 8 (22 Dec 2026: the park, no speed or Overcharge), each level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `tripeaks/park-${level}`, game: summitParkGame(level), checkpoint: tpCheckpoint, mode: "events" as const, rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 8, level) })),
+  // Mahjong Solitaire mahjongRev 6 (22 Dec 2026: keystones and bridges, no Shuffle or Overcharge), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `mahjong/bridges-${level}`, game: mahjongBridgeGame(level), checkpoint: mahjongCheckpoint, mode: "events" as const, rate: 120, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 6, level), seedFor: (n: number) => MAHJONG_BRIDGE_DEALS[level][n % MAHJONG_BRIDGE_DEALS[level].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

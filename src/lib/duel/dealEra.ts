@@ -281,6 +281,8 @@ export const DEAL_PINS = {
   /** arcade.server.ts: Summit tripeaksRev 7, before tripeaksRev 8 (the park, 22 Dec 2026, docs/gameplay/games/tripeaks.md). */
   tripeaksPrePark: { texts: true },
   mahjongPreTurtle: { texts: true },
+  /** arcade.server.ts: Mahjong mahjongRev 5, before mahjongRev 6 (keystones and bridges, 22 Dec 2026, docs/gameplay/games/mahjong.md). */
+  mahjongPreBridges: { texts: true },
   /** attentionRedesign.ts: the Attention games before the redesign (14 Dec 2026): Matchmaker pairRev 4, … */
   preAttentionRedesign: { texts: true },
   swingPreLight: { texts: false },

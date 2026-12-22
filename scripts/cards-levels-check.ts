@@ -113,9 +113,9 @@ console.log("1. The registry mirrors the sims; every level's clock is at most 12
     const fc = FC.FC_LEVEL_RULES_V6[l];
     const fs = reg.freecell!.levels[l]!.settings;
     check(fs.cards === 4 * fc.topRank && fs.cells === fc.cells, `freecell ${l}: registry cards and cells match the sim (${fs.cards}, ${fs.cells})`);
-    const mj = MJ.MAHJONG_LEVEL_RULES_V3[l];
+    const mj = MJ.MAHJONG_BRIDGE_RULES[l];
     const ms = reg.mahjong!.levels[l]!.settings;
-    check(ms.tiles === mj.layout.tiles && ms.layers === mj.layout.layers && ms.quads === mj.quads && ms.shuffleCost === mj.shuffleCost, `mahjong ${l}: registry tiles, layers, faces dealt four times and shuffle cost match the sim`);
+    check(ms.tiles === mj.layout.tiles && ms.layers === mj.layout.layers && ms.quads === mj.quads && ms.bridges === mj.bridges.length && ms.seconds === mj.seconds && ms.speedFullS === mj.speedFullS && ms.shuffleCost === undefined, `mahjong ${l}: registry tiles, layers, faces dealt four times, bridges, clock and speed match the sim; no shuffle`);
     const tp = TP.TP_LEVEL_RULES_V4[l];
     const ts = reg.tripeaks!.levels[l]!.settings;
     const fhTable = reg.fivehands!.levels[l]!.settings;

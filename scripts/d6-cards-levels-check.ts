@@ -35,7 +35,7 @@ import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
 // stamp plays the one before it exactly at every level with one Overcharge window; overcharge-o4-check proves it).
 import { setDealPin } from "../src/lib/duel/dealEra";
 // 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
-setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true);
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 setDealPin("mahjongPreOvercharge", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);
@@ -256,7 +256,8 @@ console.log("5. Mahjong mahjongRev 3: tiles in the stack, the layouts on the sam
     // The world fills a 375 px phone's width (the play screen, edge to edge): a tile's width there.
     check((minW * 375) / MJ.MAHJONG_WORLD_W >= 36, `mahjong ${l}: tiles at least 36 px wide on a 375 px phone (${((minW * 375) / MJ.MAHJONG_WORLD_W).toFixed(1)} px)`);
     const reg2 = reg.mahjong!.levels[l]!.settings;
-    check(reg2.tiles === lay.tiles && reg2.quads === r.quads && reg2.shuffleCost === r.shuffleCost && reg2.speedFullS === r.speedFullS, `mahjong ${l}: the registry mirrors the sim`);
+    const now = MJ.MAHJONG_BRIDGE_RULES[l];
+    check(reg2.tiles === now.layout.tiles && reg2.quads === now.quads && reg2.bridges === now.bridges.length && reg2.speedFullS === now.speedFullS && reg2.seconds === now.seconds, `mahjong ${l}: the registry mirrors the sim`);
     check((r.hintLimit === 0) === (l !== "easy") && MJ.mahjongLevelGame(l, MJ.MAHJONG_REV_LEVELS).init(5).face.length === lay.tiles, `mahjong ${l}: ${l === "easy" ? "free hints" : "no hints"}, the board dealt on its layout`);
     if (l !== "easy") check(run(MJ.mahjongLevelGame(l, MJ.MAHJONG_REV_LEVELS), 5, [mv(MJ.MAHJONG_INPUT_BUTTON, MJ.MAHJONG_BUTTON_HINT)]).hints === 0, `mahjong ${l}: a hint input counts nothing`);
     for (let n = 0; n < 6; n++) {

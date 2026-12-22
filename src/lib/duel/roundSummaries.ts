@@ -8,6 +8,7 @@ import { bastionBaseMax, bastionStdSpecFor } from "@/lib/arcade/bastionTank";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
 import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
+import { MAHJONG_REV_BRIDGES } from "@/lib/arcade/mahjong";
 import { FC_REV_COSTS, FC_V8_TABLE, fcPlayLevelOf } from "@/lib/arcade/cards/freecell";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
 import { LAB_STARS } from "./depth/labyrinth";
@@ -1568,6 +1569,14 @@ const minesweeperSummary: SummaryBuilder = (result) => {
 
 const mahjongSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  if (n("mahjongRev") === MAHJONG_REV_BRIDGES)
+    return {
+      summary: `${n("pairs")} of ${n("of")} pairs${result.extra?.["cleared"] === true ? ", cleared" : ""}`,
+      detail: [
+        `${n("bridgesLifted")} of ${n("bridges")} ${n("bridges") === 1 ? "bridge" : "bridges"} lifted`,
+        result.extra?.["cleared"] === true ? `Cleared in ${n("clearedSeconds").toFixed(1)} s` : "Board not cleared",
+      ],
+    };
   const shuffles = n("shuffles");
   return {
     summary: `${n("pairs")} of 36 pairs${result.extra?.["cleared"] === true ? ", cleared" : ""}`,

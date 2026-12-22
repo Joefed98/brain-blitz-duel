@@ -823,10 +823,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   mahjong: {
     levels: {
-      // mahjongRev 5: Turtle stacks of 56 / 72 (Normal) / 80 / 88 tiles.
-      easy: { settings: { tiles: 56, layers: 4, quads: 2, shuffleCost: 2, hints: "free", speedFullS: 70, seconds: 120 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      hard: { settings: { tiles: 80, layers: 5, quads: 18, shuffleCost: 10, hints: "none", speedFullS: 79, seconds: 120 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      expert: { settings: { tiles: 88, layers: 6, quads: 22, shuffleCost: 15, hints: "none", speedFullS: 100, seconds: 110 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      // mahjongRev 6 (22 Dec 2026, MAHJONG_BRIDGE_RULES): stacks of 56 / 72 (Normal) / 80 / 88 tiles with 1 / 1 / 3 / 4 bridges; no Shuffle.
+      easy: { settings: { tiles: 56, layers: 4, bridges: 1, quads: 2, hints: "free", speedFullS: 70, seconds: 120 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
+      hard: { settings: { tiles: 80, layers: 5, bridges: 3, quads: 12, hints: "none", speedFullS: 75, seconds: 120 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
+      expert: { settings: { tiles: 88, layers: 6, bridges: 4, quads: 18, hints: "none", speedFullS: 80, seconds: 110 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
     },
   },
   tripeaks: {

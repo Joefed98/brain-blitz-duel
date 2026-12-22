@@ -78,6 +78,13 @@ export interface GradedRun {
 const STD_PART_LINE = /^([^:→]+): .* → (-?\d+) of (\d+)$/;
 
 function partLine(extra: Record<string, unknown> | null | undefined, label: string): { points: number; max: number } | null {
+  // mahjongRev 6 (22 Dec 2026) has no Shuffle part: "No shuffle" reads the pairs on the scale it was set on (150 and 20).
+  if (extra?.["mahjongRev"] === 6 && (label === "Pairs" || label === "No shuffles")) {
+    const max = label === "Pairs" ? 150 : 20;
+    const pairs = Number(extra["pairs"]);
+    const of = Number(extra["of"]);
+    return of > 0 && pairs >= 0 ? { points: Math.floor((max * Math.min(pairs, of)) / of), max } : null;
+  }
   const lines = (extra?.["reveal"] as { lines?: unknown } | undefined)?.lines;
   if (!Array.isArray(lines)) return null;
   for (const line of lines) {
@@ -248,6 +255,11 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
         ? falling(20, turns, Math.min(23, par + 8), 23)
         : 0;
     }
+  }
+  // mahjongRev 6 has no Shuffle: Hard's challenge still reads the clear's time (full by its full-Speed time, none at the buzzer).
+  if (extra["mahjongRev"] === 6 && label === "Speed") {
+    const seconds = extra["clearedSeconds"];
+    return extra["cleared"] === true && typeof seconds === "number" ? falling(30, Math.ceil(seconds), 75, 120) : 0;
   }
   if (extra["freecellRev"] === 7 || extra["freecellRev"] === 8) {
     if (label === "Cards") {

@@ -50,7 +50,7 @@ const deal = (type: string, n: number) => withSeededRandom(1000 + n, () => gener
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): these proofs are for D6's tripeaksRev 4 and pyramidRev 4, so the deals pin their Overcharge eras (tripeaksRev 5 and
 // pyramidRev 5 play them exactly with one Overcharge window; overcharge-o4-check proves it).
 // 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
-setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true);
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);
 const pinned = <T>(pin: Parameters<typeof setDealPin>[0], fn: () => T): T => {

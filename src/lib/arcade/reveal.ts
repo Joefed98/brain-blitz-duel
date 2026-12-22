@@ -22,6 +22,7 @@ import { stdLines } from "./arcadeStandard";
 import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
 import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK } from "./cards/tripeaks";
+import { MAHJONG_REV_BRIDGES } from "./mahjong";
 import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
@@ -131,6 +132,19 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
       tiles: parts.filter((p) => p.key !== "core").map((p) => ({ label: p.label, value: `${p.points} / ${p.max}` })),
       outcome: finished(r) ? "finish" : "time",
     };
+  };
+}
+
+/** Mahjong mahjongRev 6 (22 Dec 2026): the deal's own pairs, the bridges lifted; no shuffles. */
+function mahjongBridges6(r: Run, s: number): ArcadeRevealData {
+  return {
+    axis: { value: n(r, "pairs"), max: n(r, "of"), label: "Pairs" },
+    lines: [`${n(r, "pairs")} / ${n(r, "of")} pairs → ${s}`],
+    tiles: [
+      { label: "Bridges lifted", value: `${n(r, "bridgesLifted")} / ${n(r, "bridges")}` },
+      { label: "Cleared", value: b(r, "cleared") ? sec(n(r, "clearedSeconds")) : "No" },
+    ],
+    outcome: b(r, "cleared") ? "finish" : "time",
   };
 }
 
@@ -535,7 +549,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
   }),
-  mahjong: (r, s) => ({
+  mahjong: (r, s) => (n(r, "mahjongRev") === MAHJONG_REV_BRIDGES ? mahjongBridges6(r, s) : {
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
     lines: [`${n(r, "pairs")} / 36 pairs → ${s}`],
     tiles: [

@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import { FC_V8_TABLE, fcV8Spec } from "../src/lib/arcade/cards/freecell";
-import { mahjongLevelRulesFor, MAHJONG_REV_TURTLE, mahjongLevelSpec } from "../src/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_RULES, mahjongBridgeSpec } from "../src/lib/arcade/mahjong";
 import { SUMMIT_DRAWS, SUMMIT_SECONDS, SUMMIT_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
 import { FH_TURNS } from "../src/lib/arcade/cards/fiveHands";
 import { FH_DRAFT_SECONDS, FH_STD_SPEC_V5 } from "../src/lib/arcade/cards/fiveHandsDraft";
@@ -37,16 +37,17 @@ for (const l of LV) {
     intro: `Move all ${cards} cards home; bonuses for few moves and speed. Up to 200.`,
     score: stdHelp(fcV8Spec(l)),
   };
-  const mj = mahjongLevelRulesFor(MAHJONG_REV_TURTLE, l);
+  // mahjongRev 6 (22 Dec 2026): keystones and bridges; no Shuffle, and hints on Easy alone.
+  const mj = MAHJONG_BRIDGE_RULES[l];
   text.mahjong[l] = {
-    goal: `Clear all ${mj.layout.tiles} tiles in pairs${mj.seconds ? ` in ${mj.seconds} seconds` : ""}.`,
+    goal: `Clear all ${mj.layout.tiles} tiles in pairs${mj.seconds !== 120 ? ` in ${mj.seconds} seconds` : ""}.`,
     how: [
-      `${mj.layout.tiles} tiles in ${mj.layout.layers} layers; ${mj.quads === 34 ? "every face appears" : `${mj.quads} faces appear`} four times, so pick which pair to take carefully.`,
-      `A shuffle costs ${mj.shuffleCost}.`,
-      ...(mj.hintLimit === 0 ? [] : [hintLine(mj.hintCost, mj.hintLimit, l === "easy")]),
+      l === "easy" ? "One short bridge, with its keystones open from the start." : l === "hard" ? "Three bridges: the last one’s keystones lie under the other two." : "Four bridges, each hiding a keystone of the next.",
+      `${mj.quads} faces appear four times, so pick which pair to take carefully.`,
+      mj.hints ? hintLine(0, -1, true).replace("move", "pair").replace("a move", "a pair") : "No hints. Undo and Reset are free.",
     ],
-    intro: `Clear pairs of the ${mj.layout.tiles} tiles; bonuses for no shuffles and speed. Up to 200.`,
-    score: stdHelp(mahjongLevelSpec(l, MAHJONG_REV_TURTLE)),
+    intro: `Release the bridges and clear all ${mj.layout.tiles} tiles, with a bonus for speed. Up to 200.`,
+    score: stdHelp(mahjongBridgeSpec(l)),
   };
   // tripeaksRev 8 (22 Dec 2026): the park; no undo, hints or speed at any level.
   text.tripeaks[l] = {

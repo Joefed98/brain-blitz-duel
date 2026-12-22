@@ -92,7 +92,7 @@ export const GAME_IDENTITY_DATA = {
   bubble: { finish: "After REEF CLEARED! or any banner: plaque, % of the reef, bubbles cleared, combos", finishGap: null, has: "perfect, reef rumble, warning line", feel: null, overcharge: "yes", note: "N3: brighter, its window light back" },
   inkbridge: { finish: "ALL 10 LEVELS!, the Captain cheers; short of it: plaque, levels count up, par, tricks, clovers", finishGap: null, has: "TRICK SHOT!, coin burst, Captain cheers", feel: null, overcharge: "no", note: null },
   tilt: { finish: "After ALL MAZES!: plaque, mazes cleared, each maze's time", finishGap: null, has: "rim dial, maze spin-away", feel: null, overcharge: "no", note: null },
-  mahjong: { finish: "Tile shower, CLEARED!; at the buzzer the plaque, pairs matched counting up", finishGap: null, has: "pair matches", feel: null, overcharge: "yes", note: null },
+  mahjong: { finish: "Tile shower, CLEARED!; at the buzzer the plaque, pairs matched counting up", finishGap: null, has: "pair matches", feel: null, overcharge: "no", note: null },
   freecell: { finish: "Bouncing-cards cascade, ALL HOME!; at the buzzer the plaque, cards home counting up", finishGap: null, has: "home chime climbing a scale", feel: null, overcharge: "no", note: null },
   tripeaks: { finish: "Peaks light, CLEARED!; otherwise the plaque, cards cleared counting up", finishGap: null, has: "run pitch, feel pilot", feel: "pilot", overcharge: "no", note: null },
   rummy: { finish: "RUMMY!: the melds open into rows and light gold, sparks; at the buzzer the melds stay lit and the cards left dim under a red outline", finishGap: null, has: "tagged meld spreads, turn-par plaque", feel: null, overcharge: "no", note: null },

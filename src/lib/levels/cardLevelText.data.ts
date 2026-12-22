@@ -44,30 +44,32 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
     "easy": {
       "goal": "Clear all 56 tiles in pairs.",
       "how": [
-        "56 tiles in 4 layers; 2 faces appear four times, so pick which pair to take carefully.",
-        "A shuffle costs 2.",
-        "Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
+        "One short bridge, with its keystones open from the start.",
+        "2 faces appear four times, so pick which pair to take carefully.",
+        "Hints are free: the Hint button lights one good pair, and it lights by itself after 8 s without a pair."
       ],
-      "intro": "Clear pairs of the 56 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 28 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 2, up to 20. Speed: clear the board within 70 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Release the bridges and clear all 56 tiles, with a bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 28 pairs, each worth the same, up to 160. Speed: clear the board within 70 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
     },
     "hard": {
       "goal": "Clear all 80 tiles in pairs.",
       "how": [
-        "80 tiles in 5 layers; 18 faces appear four times, so pick which pair to take carefully.",
-        "A shuffle costs 10."
+        "Three bridges: the last one’s keystones lie under the other two.",
+        "12 faces appear four times, so pick which pair to take carefully.",
+        "No hints. Undo and Reset are free."
       ],
-      "intro": "Clear pairs of the 80 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 40 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 10, up to 20. Speed: clear the board within 79 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Release the bridges and clear all 80 tiles, with a bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 40 pairs, each worth the same, up to 160. Speed: clear the board within 75 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
     },
     "expert": {
       "goal": "Clear all 88 tiles in pairs in 110 seconds.",
       "how": [
-        "88 tiles in 6 layers; 22 faces appear four times, so pick which pair to take carefully.",
-        "A shuffle costs 15."
+        "Four bridges, each hiding a keystone of the next.",
+        "18 faces appear four times, so pick which pair to take carefully.",
+        "No hints. Undo and Reset are free."
       ],
-      "intro": "Clear pairs of the 88 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 44 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 15, up to 20. Speed: clear the board within 100 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Release the bridges and clear all 88 tiles, with a bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 44 pairs, each worth the same, up to 160. Speed: clear the board within 80 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
     }
   },
   "tripeaks": {

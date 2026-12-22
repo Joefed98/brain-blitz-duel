@@ -23,7 +23,7 @@ import { pyCardsOf, pyPairsFullOf } from "@/lib/arcade/cards/pyramid";
 import { drawFiveHands, FH_DISCARD_H, FH_DISCARD_Y, FH_WORLD_W, fhPointsShown } from "@/lib/arcade/cards/fiveHands.renderer";
 import { fhLevelRulesOf, fhMultText, fhPickedHand, fhTotals } from "@/lib/arcade/cards/fiveHands";
 import { drawMahjong } from "@/lib/arcade/mahjong.renderer";
-import { MAHJONG_HUD_H, MAHJONG_PAIRS, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "@/lib/arcade/mahjong";
+import { mahjongBridgesLeft, MAHJONG_HUD_H, MAHJONG_PAIRS, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "@/lib/arcade/mahjong";
 
 /** The games this picture serves. */
 export const CARDS_REVEAL_TYPES: ReadonlySet<string> = new Set(["freecell", "mahjong", "tripeaks", "fivehands", "pyramid"]);
@@ -171,7 +171,9 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         draw: (ctx) => drawMahjong(ctx, r.state, { width: MAHJONG_WORLD_W, height: MAHJONG_WORLD_H }),
         facts: [
           { label: "Pairs", value: `${r.pairs}/${r.state.face.length / 2}`, best: r.cleared },
-          { label: "Shuffles", value: `${r.shuffles}`, best: r.cleared && r.shuffles === 0 },
+          r.state.bridges
+            ? { label: "Bridges", value: `${r.state.bridges.length - mahjongBridgesLeft(r.state)}/${r.state.bridges.length}`, best: mahjongBridgesLeft(r.state) === 0 }
+            : { label: "Shuffles", value: `${r.shuffles}`, best: r.cleared && r.shuffles === 0 },
           r.cleared ? { label: "Time", value: secs(r.clearedSeconds) } : { label: "Tiles left", value: `${r.state.face.length - r.pairs * 2}` },
         ],
         marks: { label: "Pairs taken", filled: r.pairs, of: r.state.face.length / 2 },

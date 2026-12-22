@@ -55,7 +55,7 @@ import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { playBonk } from "./d3-speed-players";
 
 // This check is about the Overcharge stamps; Summit tripeaksRev 8 (22 Dec 2026) has none, so its era before is pinned.
-setDealPin("tripeaksPrePark", true);
+setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {
