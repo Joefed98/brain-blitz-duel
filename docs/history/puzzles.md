@@ -436,3 +436,8 @@ it did.
   for lifting a tile. 20 less 5 a Done that fails (the answer carries each failed grid, judged again on the server);
   unfinished, the best connected group of real words, 80 % tiles and 20 % crossings. Words up to the board's side count.
   `interlockBank.server.ts` (400 boards a level, `scripts/interlock-play-bank.ts`). interlock-play-check.
+- **Forage `wordHuntRev 7`**: a target on every board (word value: printed letter values, ×1.5 at six letters, ×2 from
+  seven, ×2 through gold). Reaching it is the finish and banks the time; play goes on for coverage, 20 points in full at 27
+  of 36 tiles on Easy and Normal, 25 on Hard, 24 on Expert. Misses cost nothing; repeats pay nothing. 6 by 6 at every
+  level; Hard and Expert count five letters or more. `forageBank.server.ts` (`scripts/forage-play-bank.ts`).
+  forage-play-check.

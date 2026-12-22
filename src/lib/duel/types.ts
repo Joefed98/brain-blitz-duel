@@ -1107,6 +1107,11 @@ export interface WordHuntPuzzleData {
   extraFullAt?: number;
   /** The Word redesign (wordHuntRev 6): letter-value points at which the words part is full (from the deal's witness). */
   valueFullAt?: number;
+  /** The Word gameplay build (wordHuntRev 7, wordPlay/forage.ts): the word value that finishes, and the tiles lit that earn all the coverage points. */
+  target?: number;
+  lightFor?: number;
+  /** wordHuntRev 7: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -288,10 +288,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("wordsmith", "Every last letter", "Make a word that uses every tile.", "C", "maxout", false, all(f("pangramBonus", "gt", 0))),
   ch("wordsmith", "Fifteen and counting", "Make 15 words.", "C", "target", false, all(len("words", "gte", 15))),
   ch("wordsmith", "Nuclear", "Score 180 or more.", "C", "bigscore", false, score(180)),
-  // Forage (wordhunt): words 150 + long words and gold 50.
+  // Forage (wordhunt), wordHuntRev 7: 150 at the target + speed 30 (45 s) + coverage 20 (27 tiles).
   ch("wordhunt", "Gold digger", "Find a word through the gold tile.", "C", "target", false, all(len("goldWords", "gte", 1))),
   ch("wordhunt", "Long haul", "Find three words of six letters or more.", "C", "target", false, all(f("longWords", "gte", 3))),
-  ch("wordhunt", "Clean forage", "Find 10 words without a single miss.", "C", "clean", false, all(len("words", "gte", 10), f("misses", "eq", 0))),
+  ch("wordhunt", "Full basket", "Find 15 words.", "C", "target", false, all(len("words", "gte", 15))),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 170 → 160.
   ch("wordhunt", "Forager supreme", "Score 160 or more on Hard.", "H", "bigscore", true, score(160)),
   // Interlock (tilegrid), tileGridRev 6: 150 + speed 30 (50 s) + accuracy 20 (5 off a failed Done).

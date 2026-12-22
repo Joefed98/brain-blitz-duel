@@ -19,6 +19,7 @@ export const WORD_PLAY_STAMPS: Partial<Record<PuzzleType, { key: string; rev: nu
   strikeout: { key: "strikeoutRev", rev: 10 },
   swapword: { key: "swapwordRev", rev: 9 },
   tilegrid: { key: "tileGridRev", rev: 6 },
+  wordhunt: { key: "wordHuntRev", rev: 7 },
 };
 
 /** The Word games' earlier eras: while a check pins one, the deal is that era's. */

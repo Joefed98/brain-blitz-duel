@@ -44,7 +44,7 @@ export const WORDHUNT_LEVELS: GameLevels<WordHuntLevelSettings> | null = {
 
 /** One plain line per level beyond Normal: what changes (the game page, the intro and the help say it). */
 export const WORDHUNT_LEVEL_ABOUT: Partial<Record<Exclude<Level, "normal">, string>> = {
-  easy: "Three-letter words count, every word scores more, misses are free, and 120 seconds.",
-  hard: "Only words of five letters or more count, six free misses, and 65 seconds.",
-  expert: "Only words of seven letters or more count, three free misses, and 40 seconds.",
+  easy: "Three-letter words count on a board rich in words, with 120 seconds.",
+  hard: "Only words of five letters or more count, rare letters sit round the edge, and 80 seconds.",
+  expert: "Five letters or more, few words through the rare letters, and 75 seconds.",
 };

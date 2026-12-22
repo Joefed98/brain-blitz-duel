@@ -384,6 +384,7 @@ import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
 import { SWAPWORD_PLAY_INSTRUCTIONS } from "./wordPlay/swapword";
+import { FORAGE_PLAY_INSTRUCTIONS } from "./wordPlay/forage";
 import { INTERLOCK_PLAY_INSTRUCTIONS } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INSTRUCTIONS } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INSTRUCTIONS } from "./wordPlay/lookout";
@@ -682,7 +683,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: STANDARD_ATTENTION_HELP.countup(),
     },
-    wordhunt: {
+    wordhunt: wordPlayDealt("wordhunt") ? FORAGE_PLAY_INSTRUCTIONS : {
       goal: "Find as many words as you can.",
       how: [
         { action: "Drag or tap", detail: "through touching letters." },

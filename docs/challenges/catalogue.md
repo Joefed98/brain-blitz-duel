@@ -342,7 +342,7 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | Gold digger | Find a word through the gold tile. | Classic | Target | `goldWords` count ≥ 1 |  | `wordhunt.gold-digger` |
 | Long haul | Find three words of six letters or more. | Classic | Target | `longWords` ≥ 3 |  | `wordhunt.long-haul` |
-| Clean forage | Find 10 words without a single miss. | Classic | Clean | `words` count ≥ 10, `misses` = 0 |  | `wordhunt.clean-forage` |
+| Full basket | Find 15 words. | Classic | Target | `words` count ≥ 15 |  | `wordhunt.full-basket` |
 | Forager supreme | Score 160 or more on Hard. | Hard | Big score | `score` ≥ 160 | ● | `wordhunt.forager-supreme` |
 
 #### Interlock (`tilegrid`)
