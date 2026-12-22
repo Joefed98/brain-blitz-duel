@@ -1274,7 +1274,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // snakeRev 18 (22 Dec 2026, the bright tail and its loops; docs/arcade-standard/snake.md "snakeRev 18").
     snake: {
-      goal: "Eat the stars; circle them with your bright tail.",
+      goal: "Circle the stars with your tail.",
       how: [
         { action: "Swipe to turn.", detail: "Off one edge, on at the other." },
         { action: "Circle stars,", detail: "then cross your bright tail." },

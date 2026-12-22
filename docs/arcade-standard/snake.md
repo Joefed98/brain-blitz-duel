@@ -1,8 +1,98 @@
-# Meteor (`snake`): the arcade scoring standard, snakeRev 11 and 12
+# Meteor (`snake`): the arcade scoring standard
+
+## snakeRev 18 (22 Dec 2026): the bright tail and its loops
+
+The rules agreed in `docs/gameplay/games/snake.md`, at every level. Rooms deal **`snakeRev 18`** (`SNAKE_REV_LOOPS`), a sim
+of its own beside `snake.ts`: `src/lib/arcade/snakeLoops.ts`. Every trial number is a `LOOP_…` constant or a field of
+`SNAKE_LOOP_LEVELS` in `src/lib/arcade/snakeLoopsTuning.ts`. Gameplay only: the look comes later.
+
+| Part | Max | How |
+|---|---|---|
+| Stars | 140 | 4 each, full at 35 (`LOOP_STARS_FULL`) |
+| Gold stars | 40 | 5 each, full at 8 (`LOOP_GOLDS_FULL`) |
+| Enclosed stars | 20 | 1 more for each star of either kind inside a loop |
+
+Nothing is paid for lanes, streaks, wormholes, edges, empty loops or surviving, and nothing fades. There is no Overcharge.
+The run ends at 200, at a crash with no recovery left, or at 60 s. An untouched run is 0; a played one with no star is 1.
+
+### The rules as built
+
+- **Order of a move:** the queued turn, the square ahead (edge, then wormhole), rock, tail, star or loop, then the tail
+  moves up. A crossing is judged on the tail as it is drawn before the move, so the very last square counts as tail even
+  though it is about to leave. Where a bright and an older square share a place, the older one wins: a crash.
+- **A loop** is the trail from the crossed square to the head. Its squares are the only walls; everything a walk from
+  outside the board cannot reach is inside. The crossed square stays the head's, and the older tail keeps its place.
+- **Growth** is 2 squares a star, paid out one a move. A capture takes the loop off first, then adds the growth, so
+  a loop that uses nearly the whole tail leaves a head that grows again.
+- **An empty crossing** is safe and gives **3 moves** clear of the tail (`LOOP_EMPTY_SAFE_STEPS`). Every ring and coil of a
+  30-square bright tail was tried (81,858 shapes, then 1.65 million random ones): the worst needs 3 moves, so 2 would be
+  too few. Captures, edges and wormholes give none.
+- **A recovery** holds the comet for 1 s, halves the tail (never under 6), keeps the score, then gives 6 moves clear of the
+  tail. Rocks still hit in those moves; none can land on the held head.
+- **Wormholes** keep the direction. The way out is a new start for the bright tail, and what stands there still hits.
+- **Stars:** five singles and one group of 3 to 6 round a gold star. The next group comes when all of the last is gone.
+- **Rocks** are one square, never on a star, a wormhole's three-square approach or the ring round a group.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Recoveries | 2 | 1 | 1 | 0 |
+| Ticks a square, start to quickest | 10 to 8 | 9 to 7 | 8 to 6 | 7 to 5 |
+| Wormhole pairs | 0 | 1, always the same two squares | 2 | 3 |
+| Rocks at the start, at most | 0, 4 | 0, 8 | 6, 14 | 10, 20 |
+| Rocks in the shower | 0 | 3 | 4 | 5 |
+| A rock's warning | 3 s | 2.5 s | 2 s | 1.5 s |
+| Room kept round a group | 3 squares | 3 | 2 | 2 |
+
+All levels start 12 squares long and quicken by a tick every 8 standard stars.
+
+### The 200 proof
+
+`bun scripts/meteor-loops-deal.ts` keeps a seed only when a planner held to 0.25 s to react (the first press too) and
+0.15 s between presses scores exactly 200 through the server's grade. meteor-loops-deal-check replays every stored run.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Seeds dealt, left out | 120, 0 | 120, 0 | 120, 0 | 120, 0 |
+| 200 reached, earliest | 29.9 s | 27.4 s | 24.4 s | 18.6 s |
+| half by | 40.5 s | 34.4 s | 30.7 s | 25.5 s |
+| latest | 59.7 s | 46.8 s | 41.8 s | 36.1 s |
+| Captures a run | 4 to 10 | 4 to 9 | 4 to 10 | 4 to 10 |
+
+The bright tail at a capture is 7 to 30 squares long, 16 in the middle, so there is time to grow a new one between loops.
+
+### Loops against other ways to play
+
+Bots, not people: an average and a strong player (`meteor-loops-bot.ts`), 100 runs a cell, mean score and how many of the
+100 reached 200.
+
+| | Loops round groups | Straight to stars, no loops | Many small loops | Plus empty crossings | Plus many edges |
+|---|---|---|---|---|---|
+| Easy, average | 194 (57) | 175 (0) | 176 (6) | 188 (25) | 190 (31) |
+| Easy, strong | 200 (96) | 178 (0) | 197 (17) | 198 (83) | 199 (90) |
+| Normal, average | 195 (74) | 168 (0) | 186 (14) | 192 (38) | 191 (53) |
+| Normal, strong | 200 (99) | 179 (0) | 197 (23) | 199 (96) | 199 (96) |
+| Hard, average | 189 (64) | 162 (0) | 176 (9) | 186 (46) | 189 (60) |
+| Hard, strong | 199 (97) | 179 (0) | 197 (29) | 200 (98) | 200 (97) |
+| Expert, average | 139 (25) | 105 (0) | 136 (2) | 141 (23) | 134 (18) |
+| Expert, strong | 183 (68) | 133 (0) | 171 (22) | 179 (64) | 180 (59) |
+
+- Going straight to the stars never reaches 200: without a loop the most is 180, and the tail grows to 60 to 120 squares.
+- Many small loops reach 200 far less often than loops round groups at every level; at Expert the average player's mean scores are level (139 and 136).
+- Empty crossings and edges earn nothing. A player who adds them to group loops ends on
+  about the same score and gets to 200 one to seven seconds later.
+
+**Bright tail of 24, 30 and 36** (24 runs a cell, three players): 24 is too short for the loop the weaker players want
+about one to two and a half times a run; 30 and 36 are almost never too short and play nearly the same. Tail crashes stay at 0 to 0.5
+a run for all three. The scores differ little (24 is slightly ahead, as the bots then fly tighter loops). 30 is kept.
+
+- **The deal:** `src/lib/duel/snakeDealV18.server.ts`. Older checks pin `snakePreLoops`, which deals snakeRev 17 as before.
+- **Older stamps:** snakeRev 2 to 17 and unstamped rounds replay and score as before (meteor-loops-check, 232 runs recorded
+  on main 73e2e2bc before any change).
+- **Intro demo:** stopped until one is recorded on snakeRev 18.
 
 ## snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026)
 
-Rooms, practice, rated play and the Daily deal **`snakeRev 17`** (`SNAKE_REV_OVERCHARGE`), Joe's rule for Overcharge (a new stamp per
+Rooms, practice, rated play and the Daily dealt **`snakeRev 17`** until 22 Dec 2026 (`SNAKE_REV_OVERCHARGE`), Joe's rule for Overcharge (a new stamp per
 game, older rounds replay exactly, no score-band tuning). It is snakeRev 16's game exactly at every level (the same proved deals, rocks, wormholes and full lines),
 on exactly the seed snakeRev 16 dealt, with one **Overcharge** window a run:
 
