@@ -39,9 +39,9 @@ def lathe(name, prof, mats, n=56):
 
 out = []
 # The key: a trefoil bow, a collared shaft and two teeth, lying flat.
-p = [torus("a", 0.105, 0.036, (x, y, 0.05), KEY, a=28, b=10) for x, y in ((-0.27, 0.0), (-0.16, 0.115), (-0.16, -0.115))]
-p += [cyl("s", 0.036, 0.5, (0.12, 0, 0.05), KEY, 16, rot=(0, math.pi / 2, 0)), ball("t", 0.044, (0.37, 0, 0.05), KEY, seg=16), cyl("c", 0.062, 0.05, (-0.04, 0, 0.05), KEY, 20, rot=(0, math.pi / 2, 0))]
-p += [box("b", (0.07, 0.14, 0.05), (0.3, -0.09, 0.05), KEY, 0.01), box("b", (0.06, 0.1, 0.05), (0.18, -0.07, 0.05), KEY, 0.01)]
+p = [torus("a", 0.108, 0.05, (x, y, 0.06), KEY, a=28, b=10) for x, y in ((-0.27, 0.0), (-0.16, 0.115), (-0.16, -0.115))]
+p += [cyl("s", 0.052, 0.5, (0.12, 0, 0.05), KEY, 16, rot=(0, math.pi / 2, 0)), ball("t", 0.06, (0.37, 0, 0.05), KEY, seg=16), cyl("c", 0.085, 0.06, (-0.04, 0, 0.05), KEY, 20, rot=(0, math.pi / 2, 0))]
+p += [box("b", (0.09, 0.17, 0.07), (0.3, -0.1, 0.05), KEY, 0.01), box("b", (0.08, 0.13, 0.07), (0.16, -0.08, 0.05), KEY, 0.01)]
 out.append(join("key", p))
 # The plate: a shallow dark dish with rings of its pair's colour, plainly a dish and never a marble.
 out.append(lathe("dish", [(0.0, -0.07, 0), (0.09, -0.069, 1), (0.21, -0.06, 0), (0.25, -0.05, 1), (0.32, -0.03, 0), (0.355, 0.03, 0), (0.42, 0.04, 2), (0.45, 0.02, 2), (0.47, -0.01, 2)], [PAIR, DARK, BRASS]))

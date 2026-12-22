@@ -1,11 +1,11 @@
-/** Round 3's sheets, last round beside this one: bun docs/design/mockups-dec-2026/claude/strategy/src/sheet3.ts [game…] */
+/** Round 4's sheets, last round beside this one: bun docs/design/mockups-dec-2026/claude/strategy/src/sheet4.ts [game…] */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const SET = resolve(dirname(fileURLToPath(import.meta.url)), ".."),
-  NEW = `${SET}/round-3`,
+  NEW = `${SET}/round-4`,
   only = process.argv.slice(2);
 const FRAMES = [
   ["start", "Start"],
@@ -30,60 +30,61 @@ interface Sheet {
 const SHEETS: Record<string, Sheet> = {
   inkbridge: {
     name: "Rainbow Bridge",
-    last: `${SET}/inkbridge/mid-390x844.webp`,
-    set: `${SET}/inkbridge`,
+    last: `${SET}/round-3/inkbridge/mid-390x844.webp`,
+    set: `${SET}/round-3/inkbridge`,
     changed: [
-      "Softer blue sky, a sun with long rays and a deep bank of cloud, after Codex's picture.",
-      "The clouds are soft and muted, so the coin, rails, anchors, birds and pot are the brightest things on screen.",
-      "The bend preview shows the rail itself, faint, at its lowest point, edged with bright dashes from anchor to anchor.",
-      "Captain Joulz is the armoured adult version. His three poses sit in one folder, so he is easy to swap.",
-      "Everything keeps a small margin. The buttons leave when the round ends, and the rainbow's far foot sinks into the cloud.",
+      "The island and its pot sit near the bottom, just above the buttons, with the cloud bank lowered to match.",
+      "The coin now travels most of the screen, from the dropper to the pot.",
+      "The anchors, rails and birds are spread through the taller sky.",
+      "The start screen has a second anchor, so the longer drop is not left empty.",
+      "On the small phone the island's rock is flatter, which lets the pot sit lower.",
+      "The sky, bend preview, Captain and both finishes are as they were.",
     ],
     play: [
-      "390 × 792 px, the whole sky. Coin 32 px, rails 16 px, buttons 44 px",
-      "375 × 615 px, the whole sky. Coin 30 px, rails 15 px, buttons 44 px",
-    ],
-    close: [
-      ["mid", [0, 318, 230, 118], "How far the rail will bend"],
-      ["mid", [190, 505, 195, 110], "The armoured Captain Joulz"],
+      "390 × 792 px, the whole sky. The coin drops 520 px to the pot, against 403 px at mid-play last round",
+      "375 × 615 px, the whole sky. The coin drops 410 px to the pot, against 374 px at mid-play last round",
     ],
   },
   tilt: {
     name: "Tilt",
-    last: `${SET}/tilt/mid-390x844.webp`,
-    set: `${SET}/tilt`,
+    last: `${SET}/round-3/tilt/mid-390x844.webp`,
+    set: `${SET}/round-3/tilt`,
     changed: [
-      "The taller 11 × 17 maze is now the design at both sizes, with a small margin all round.",
-      "The small phone keeps all 17 rows, so both players in a duel get the same maze.",
-      "The plate and its gate are both green with a white diamond. The key and its gate are both violet.",
-      "Shut, a bar crosses the gate. After the crossing the bar is gone, the way through is lit and a gold ring locks round the diamond.",
-      "Each cup is ringed in its own marble's swirl, round an empty well.",
+      "The coloured squares are gone. The same dark floor runs under the plates and gates, and under the cups too.",
+      "The disc behind the key is gone. The key itself is now the violet of its gate, and a little stouter.",
+      "A plate and its gate still share green and a white diamond. The key's gate keeps its keyhole.",
+      "A locked-open gate shows its mark in a gold ring, with gold bolts, on the plain floor.",
     ],
     play: [
       "maze 346 × 520 px. Cells 32 px, marbles 28 px, pad 120 px",
       "maze 303 × 454 px. Cells 28 px, marbles 24 px, pad 100 px",
     ],
     close: [
-      ["start", [70, 385, 190, 100], "Gate shut"],
-      ["held", [70, 385, 190, 100], "Blue holds the plate, amber crosses"],
-      ["mid", [70, 385, 190, 100], "Amber is through: locked open"],
+      ["start", [48, 126, 190, 74], "The key and its gate"],
+      ["start", [70, 385, 190, 88], "Gate shut"],
+      ["held", [70, 385, 190, 88], "Blue holds the plate, amber crosses"],
+      ["mid", [70, 385, 190, 88], "Amber is through: locked open"],
     ],
   },
   bubble: {
     name: "Coral Pop",
-    last: `${SET}/bubble-round-2/mid-a-and-b.jpg`,
+    last: `${SET}/round-3/bubble/mid-390x844.webp`,
+    set: `${SET}/round-3/bubble`,
     changed: [
-      "Every bubble is style B: solid, shiny colour.",
-      "The faces and dark raised creatures are gone. Each colour has one plain sea shape, pale and soft, set inside the glass.",
-      "The treasure chest bubble has the same quiet mark, in amber.",
-      "The full set is new: the start, the win, the loss and the smaller phone.",
-      "The reef has a small margin each side. The rest of the scene is round 2's.",
+      "The earned specials are back, in a brass chamber on the launcher's left: Joker on top, then Mine, then Torpedo.",
+      "Each has a colour no reef bubble has and its own pale mark: a crown, a sea mine, a torpedo.",
+      "Joker and Torpedo are earned here and the Mine's place is empty, with only a faint mark. At the start all three are empty.",
+      "The treasure chest bubble is round 2's again, with the real small chest inside.",
+      "The rescued chests moved right a little, clear of the chamber.",
     ],
     play: [
-      "390 × 566 px from the header to the rope. Bubbles 38 px, ten across",
-      "375 × 398 px from the header to the rope. Bubbles 36 px, ten across",
+      "390 × 566 px from the header to the rope. Bubbles 38 px, ten across. Chamber places 45 px apart",
+      "375 × 398 px from the header to the rope. Bubbles 36 px, ten across. Chamber places 44 px apart",
     ],
-    close: [["close", [0, 52, 390, 610], "The six marks, close up"]],
+    close: [
+      ["mid", [76, 658, 200, 168], "The chamber: two earned, one empty"],
+      ["close", [0, 66, 390, 392], "Every bubble, close up"],
+    ],
   },
 };
 
@@ -114,7 +115,7 @@ await Promise.all(
         )
         .join("");
       const near = (s.close ?? [])
-        .map((q) => crop(id, q, s.close!.length > 1 ? 560 : 420))
+        .map((q) => crop(id, q, s.close!.length > 2 ? 440 : 420))
         .join("");
       const html = `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:Archivo;src:url(data:font/woff2;base64,${face});font-weight:100 900}
@@ -124,7 +125,7 @@ h2{font-size:24px;font-weight:700;margin:40px 0 14px;color:#F2C96B}h2 span{color
 li{font-size:27px;line-height:1.36;font-weight:500;color:#DDE3F8;margin:0 0 15px;padding-left:4px}ul{padding-left:26px}
 .top{display:flex;gap:30px;align-items:flex-start}.side{flex:1;padding-left:18px}.side h2{margin-top:0}.near{display:flex;flex-direction:column;gap:14px}
 .row{display:flex;gap:20px;align-items:flex-start}figure img{width:100%;display:block;border-radius:14px}figcaption{font-size:19px;font-weight:600;color:#C5CEEC;margin-top:10px}</style>
-<h1>${s.name}, round 3</h1><div class="top">${card(s.last, "Last round", 480)}${card(`${NEW}/${id}/mid-390x844.webp`, "This round", 480)}<div class="side"><h2>What changed</h2><ul>${s.changed.map((q) => `<li>${q}</li>`).join("")}</ul></div>${near ? `<div class="near">${near}</div>` : ""}</div>${sizes}`;
+<h1>${s.name}, round 4</h1><div class="top">${card(s.last, "Last round", 480)}${card(`${NEW}/${id}/mid-390x844.webp`, "This round", 480)}<div class="side"><h2>What changed</h2><ul>${s.changed.map((q) => `<li>${q}</li>`).join("")}</ul></div>${near ? `<div class="near">${near}</div>` : ""}</div>${sizes}`;
       const page = await browser.newPage({
         deviceScaleFactor: 1.3,
         viewport: { width: 2560, height: 900 },

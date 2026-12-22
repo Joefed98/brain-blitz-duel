@@ -2,7 +2,7 @@
 import { CAPTAIN } from "./captain";
 import data from "./data/inkbridge.json";
 import type { MockModule } from "./games";
-import { arts, clamp, glint, glow, img, offscreen, rr, vgrad, type Ctx } from "./kit";
+import { arts, clamp, glint, glow, img, lerp, offscreen, rr, vgrad, type Ctx } from "./kit";
 import { bank, settle, sky } from "./sky";
 
 type P = { x: number; y: number };
@@ -11,6 +11,40 @@ const BANDS = ["#FF3B4E", "#FF8A1F", "#FFD923", "#35D05A", "#28B4FF", "#4B62FF",
   NAVY = "#17143A";
 const RAIL = 17,
   COIN = 17;
+
+/** The pieces spread over the taller course by hand: how far across (0 to 390) and how far down from the dropper to the pot (0 to 1). */
+const SPREAD: Record<string, { birds: [number, number][]; loose: [number, number][] }> = {
+  start: {
+    birds: [[268, 0.4]],
+    loose: [
+      [128, 0.3],
+      [226, 0.67],
+    ],
+  },
+  mid: {
+    birds: [
+      [212, 0.2],
+      [322, 0.46],
+    ],
+    loose: [[66, 0.83]],
+  },
+  win: {
+    birds: [
+      [92, 0.17],
+      [96, 0.5],
+      [300, 0.72],
+    ],
+    loose: [[196, 0.7]],
+  },
+  loss: {
+    birds: [
+      [54, 0.2],
+      [206, 0.34],
+      [316, 0.48],
+    ],
+    loose: [[340, 0.86]],
+  },
+};
 
 const load = (url: string) =>
   new Promise<HTMLImageElement>((ok, no) => {
@@ -46,8 +80,17 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
   const s = Math.min((w - 20) / 390, (h - 34) / 660),
     ox = (w - 390 * s) / 2,
     oy = 34 - 46 * s + (tall ? 14 : 0),
-    X = (x: number) => ox + x * s,
-    Y = (y: number) => oy + y * s;
+    X = (x: number) => ox + x * s;
+  // The island floats low, its rock just clear of the buttons, and the course is spread over all the sky above it.
+  const isleW = 212 * s,
+    ih = (tall ? 116 : 70) * (s / 0.95),
+    grass = h - (tall ? 26 : 25) - ih * 0.89,
+    rim = grass - 62 * s,
+    top = oy + 84 * s,
+    deep = (rim - top) / (L.potY - 84),
+    Y = (y: number) => top + (y - 84) * deep,
+    spread = SPREAD[win ? "win" : loss ? "loss" : frame]!,
+    down1 = (f: number) => lerp(top, rim, f);
 
   // ---- the sky; when the clock runs out the sun goes down behind the bank and nothing in front of it loses its light
   const late = loss ? ([0, 0, 1, 2] as const)[k as 0]! : 0;
@@ -58,14 +101,12 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
   if (bow) arc(c, X(L.pot), Y(L.potY) + 18 * s, w, h, "near");
   // ---- the spout, and the island with its pot and the Captain
   const px = X(L.pot),
-    py = Y(L.potY),
+    py = rim,
     potW = 100 * s,
     left = L.pot > 195 ? -1 : 1,
     full = win && k >= 2;
-  const isleW = 212 * s,
-    isle = { x: clamp(px + left * 40 * s, isleW * 0.5 + 8, w - isleW * 0.5 - 8), y: py + 62 * s },
-    ip = a["br-island"],
-    ih = (ip.height / ip.width) * isleW * (tall ? 1 : 0.92);
+  const isle = { x: clamp(px + left * 40 * s, isleW * 0.5 + 8, w - isleW * 0.5 - 8), y: grass },
+    ip = a["br-island"];
   img(c, ip, isle.x, isle.y + ih * 0.39, isleW, ih);
   const capX = px + left * (loss && k >= 2 ? 88 : 74) * s,
     capH = CAPTAIN[win && k >= 2 ? "cheer" : loss && k >= 2 ? "watch" : "wait"].tall * s,
@@ -107,9 +148,9 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
       (g) => Math.hypot(g.x0 - q.x, g.y0 - q.y) < 15 || Math.hypot(g.x1 - q.x, g.y1 - q.y) < 15,
     ),
   );
-  const anchor = (q: P, held: boolean) => {
-    if (held) glow(c, X(q.x), Y(q.y), 27 * s, "#FFE28A", 0.75, "source-over");
-    img(c, a["br-anchor"], X(q.x), Y(q.y), 33 * s, 33 * s);
+  const anchor = (x: number, y: number, held: boolean) => {
+    if (held) glow(c, x, y, 27 * s, "#FFE28A", 0.75, "source-over");
+    img(c, a["br-anchor"], x, y, 33 * s, 33 * s);
   };
   const drawn = frame !== "start";
   const strokes: P[][] = [];
@@ -118,6 +159,15 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
       if (L.starts.includes(i)) strokes.push([{ x: g.x0, y: g.y0 }]);
       strokes[strokes.length - 1]!.push({ x: g.x1, y: g.y1 });
     });
+  // On the taller course a rail's two ends move apart, and the line between keeps its own shape.
+  const placed = strokes.map((line) => {
+    const p = line[0]!,
+      q = line[line.length - 1]!;
+    return line.map((u) => {
+      const t = (u.x - p.x) / (q.x - p.x || 1);
+      return { x: X(u.x), y: lerp(Y(p.y), Y(q.y), t) + (u.y - lerp(p.y, q.y, t)) * s };
+    });
+  });
   // Where the coin is, and how far it has pushed the ink.
   const step = win
       ? [0, L.path.length - 7, L.path.length - 1, L.path.length - 1][k]!
@@ -126,12 +176,12 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
         : 0,
     ball = L.path[step]!;
   if (mid)
-    for (const line of strokes) {
+    for (const line of placed) {
       // Before Release: the same rail, faint, where the coin will push it to, edged with bright dashes from anchor to anchor.
       const n = line.length - 1,
         hang = line.map((q, i) => ({
-          x: X(q.x),
-          y: Y(q.y) + Math.sin((Math.PI * i) / n) ** 0.86 * 40 * s,
+          x: q.x,
+          y: q.y + Math.sin((Math.PI * i) / n) ** 0.86 * 40 * s,
         }));
       const trace = (off: number) => {
         c.beginPath();
@@ -160,21 +210,18 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
       c.restore();
     }
   if (drawn && !full)
-    for (const line of strokes)
-      rail(
-        c,
-        line.map((q) => ({ x: X(q.x), y: Y(q.y) })),
-        RAIL * s,
-        loss ? [1, 1, 0.6, 0.22][k]! : 1,
-      );
-  L.anchors.forEach((q, i) => anchor(q, drawn && on[i]! && !full));
+    for (const line of placed) rail(c, line, RAIL * s, loss ? [1, 1, 0.6, 0.22][k]! : 1);
+  L.anchors.forEach((q, i) => {
+    if (drawn && on[i]) anchor(X(q.x), Y(q.y), !full);
+  });
+  for (const [x, f] of spread.loose) anchor(X(x), down1(f), false);
   // ---- birds
   if (!(win && k >= 2))
-    L.birds.forEach((b, i) => {
+    spread.birds.forEach(([x, f], i) => {
       const p = a[(i + (mid ? 1 : 0)) % 2 ? "br-bird-down" : "br-bird-up"],
         bw = 66 * s;
       c.save();
-      c.translate(X((b.x0 + b.x1) / 2), Y(b.y + (b.h ?? 4096) / 512));
+      c.translate(X(x), down1(f));
       if (i % 2) c.scale(-1, 1);
       img(c, p, 0, 0, bw, (p.height / p.width) * bw);
       c.restore();
@@ -194,13 +241,19 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
       c.restore();
     }
 
-  // ---- the coin
+  // ---- the coin; on a rail it rests on the rail where the rail is now
+  const rest1 = (x: number, y: number): number => {
+    const seg = L.segs.find((g) => x >= Math.min(g.x0, g.x1) && x <= Math.max(g.x0, g.x1));
+    if (!seg) return Y(y);
+    const on1 = lerp(seg.y0, seg.y1, (x - seg.x0) / (seg.x1 - seg.x0 || 1));
+    return Y(on1) + (y - on1) * s;
+  };
   if (!full) {
     const q =
         loss && k >= 2
           ? { x: isle.x - isleW / 2 - 26 * s, y: k === 2 ? isle.y + 34 * s : h * 0.872 }
           : drawn && !mid
-            ? { x: X(ball[0]!), y: Y(ball[1]!) }
+            ? { x: X(ball[0]!), y: loss ? rest1(ball[0]!, ball[1]!) : Y(ball[1]!) }
             : { x: X(L.spout), y: Y(84) },
       r = COIN * s * 2 * 1.06;
     if (loss && k === 2)

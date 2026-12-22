@@ -131,7 +131,7 @@ export function bank(c: Ctx, w: number, h: number, late: 0 | 1 | 2): void {
         shade: mix(top.shade, foot.shade, f),
       },
       size = w * lerp(0.095, 0.15, f),
-      y0 = h * lerp(0.715, 1.0, f ** 0.92),
+      y0 = h * lerp(0.8, 1.0, f ** 0.92),
       n = Math.ceil(w / (size * 1.02)) + 1;
     c.save();
     c.globalAlpha = i ? 1 : 0.86;

@@ -1,6 +1,6 @@
 # Strategy mockups, stage 1 (December 2026)
 
-**Newest: [round 3](round-3/README.md)**, the closing round for Rainbow Bridge, Tilt and Coral Pop. Codex is finishing Gemstone and Outpost.
+**Newest: [round 4](round-4/README.md)**, Joe's changes to Rainbow Bridge, Tilt and Coral Pop after [round 3](round-3/README.md). Codex is finishing Gemstone and Outpost.
 
 Pictures only: nothing in `src/` reads this folder. Each game has one `sheet.jpg` (today beside the new screens, the play area's size, the change in one line) and its pictures at 2x: `start`, `mid`, `win-1` to `win-3` and `loss-1` to `loss-3` at 390x844 and 375x667.
 
@@ -12,7 +12,7 @@ Pictures only: nothing in `src/` reads this folder. Each game has one `sheet.jpg
 | Tilt | [tilt](tilt/sheet.jpg), and the [taller maze](tilt/portrait-390x844.webp) | 390 wide table, maze 356 x 370 | 375 wide table, maze 341 x 352 |
 | Rainbow Bridge | [inkbridge](inkbridge/sheet.jpg) | 390 x 792 | 375 x 615 |
 
-**Coral Pop, round 2:** Joe chose the Claude trial's screen, with Codex's coral roots. He then picked style B from [bubble-round-2](bubble-round-2/sheet.jpg), with quieter marks. The full set in [round 3](round-3/bubble/sheet.jpg) replaces the one in `bubble/`.
+**Coral Pop, round 2:** Joe chose the Claude trial's screen, with Codex's coral roots. He then picked style B from [bubble-round-2](bubble-round-2/sheet.jpg), with quieter marks. The full set in [round 4](round-4/bubble/sheet.jpg) replaces the one in `bubble/`.
 
 ## What the look build must settle
 

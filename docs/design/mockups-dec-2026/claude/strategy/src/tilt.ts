@@ -4,7 +4,6 @@ import {
   CircleGeometry,
   CylinderGeometry,
   RingGeometry,
-  ShapeGeometry,
   DirectionalLight,
   ExtrudeGeometry,
   Mesh,
@@ -442,31 +441,6 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     d.position.set(x, y, z);
     return d;
   };
-  /** A coloured floor tile with a true round hole in it, so what lies in the hole keeps its depth. */
-  const tile = (hue: string, bright: number, r: number, i: number) => {
-    const q = new Shape();
-    q.moveTo(-0.5, -0.5);
-    q.lineTo(0.5, -0.5);
-    q.lineTo(0.5, 0.5);
-    q.lineTo(-0.5, 0.5);
-    q.closePath();
-    const round = new Path();
-    round.absarc(0, 0, r, 0, Math.PI * 2, true);
-    q.holes.push(round);
-    const m = new Mesh(
-      new ShapeGeometry(q, 48),
-      new MeshStandardMaterial({
-        color: hue,
-        emissive: hue,
-        emissiveIntensity: bright,
-        roughness: 0.45,
-      }),
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(X(i), 0.012, Z(i));
-    m.receiveShadow = true;
-    return m;
-  };
   const between = (a: number, b: number, e: [number, number]) =>
     (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a);
   const gates: { x: number; z: number; turn: number; hue: string; open: boolean }[] = [];
@@ -499,14 +473,14 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     g.position.set(q.x, 0, q.z);
     g.rotation.y = q.turn;
     table.add(g);
-    // Shut, a stout bar crosses the gap. Open, the bar is gone and the way through is lit in the pair's colour.
+    // Shut, a stout bar crosses the gap. Open, the bar is gone and the plain floor runs through.
     const bar = new MeshStandardMaterial({
       color: q.hue,
       emissive: q.hue,
-      emissiveIntensity: q.open ? 0.75 : 0.35,
+      emissiveIntensity: 0.35,
       roughness: 0.4,
     });
-    g.add(q.open ? box(0.86, 0.02, 0.9, bar, 0, 0.012, 0) : box(0.84, 0.16, 0.24, bar, 0, 0.6, 0));
+    if (!q.open) g.add(box(0.84, 0.16, 0.24, bar, 0, 0.6, 0));
     g.add(
       prop(set, "gate-posts", {
         pair: locked ? tint("#FFC23A", 0.9) : tint(q.hue, q.open ? 1.2 : 0.35),
@@ -576,7 +550,6 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   M.cup.forEach((u, n) => {
     const hue = n ? AMBER : BLUE,
       lit = n < homes || (win && k > 1);
-    table.add(tile(n ? "#A34C04" : "#0F37A2", lit ? 0.6 : 0.2, 0.47, u));
     const ring = new Mesh(
       new RingGeometry(0.33, 0.49, 72),
       new MeshStandardMaterial({
@@ -605,28 +578,14 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   const dish = prop(set, "dish", { pair: tint(PLATE, seated ? 1.4 : 0.4) });
   dish.position.set(X(M.plate), 0.004, Z(M.plate));
   table.add(dish);
-  table.add(tile(PLATE, seated || isOpen.plate ? 0.7 : 0.2, 0.455, M.plate));
   const mark = badge(PLATE, "plate", seated || isOpen.plate ? 0.8 : 0.5);
   table.add(disc(mark, 0.3, X(M.plate), 0.0, Z(M.plate)));
   if (!win && !loss) {
-    table.add(
-      disc(
-        new MeshStandardMaterial({
-          color: LOCK,
-          emissive: LOCK,
-          emissiveIntensity: 0.3,
-          roughness: 0.5,
-        }),
-        0.47,
-        X(M.key),
-        0.01,
-        Z(M.key),
-      ),
-    );
-    const key = prop(set, "key");
-    key.position.set(X(M.key), 0.1, Z(M.key));
+    // The key is the colour of its gate, so the pair reads with nothing under it.
+    const key = prop(set, "key", { key: tint("#C868FF", 0.45) });
+    key.position.set(X(M.key) + 0.05, 0.1, Z(M.key) - 0.04);
     key.rotation.y = 0.55;
-    key.scale.setScalar(1.02);
+    key.scale.setScalar(1.12);
     table.add(key);
   }
 

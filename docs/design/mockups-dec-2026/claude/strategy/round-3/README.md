@@ -1,5 +1,7 @@
 # Strategy mockups, round 3 (December 2026)
 
+**Superseded by [round 4](../round-4/README.md).** These pictures stay as the record of the round.
+
 The closing round for the three games Joe picked: Rainbow Bridge, Tilt and Coral Pop. Pictures only. Start with each game's `sheet.jpg`, which shows the last round beside this one.
 
 | Game | Sheet | What changed |
@@ -21,6 +23,4 @@ Each folder has the start, mid-play, three frames of the win and three of the lo
 
 ## How they were made
 
-- Rainbow Bridge and Tilt: `../src/` (`inkbridge.ts`, `sky.ts`, `captain.ts`, `tilt.ts`), photographed by `../src/shoot.ts`. The source now draws round 3. Round 1's version is in this branch's history.
-- Coral Pop: `bubble/source/`. Run `node serve.mjs`, then `node shot.mjs`. `art/balls.py` renders the bubbles in Blender and `marks.js` draws the marks. It uses round 2's scene pictures from `../bubble-round-2/source/assets/`.
-- Sheets: `../src/sheet3.ts`.
+The scene code now draws round 4: see [its notes](../round-4/README.md). Round 3's version, and the script for its sheets, are in this branch's history at commit 438f1380.

@@ -1,11 +1,11 @@
-/* Coral Pop round 3: Joe's pick, style B, with plain pale marks. The scene (water, far reef, sand, corals, launcher and power bars,
+/* Coral Pop round 4: style B with plain pale marks, round 2's real chest in its bubble, and the chamber of earned specials. The scene (water, far reef, sand, corals, launcher and power bars,
    red rope, twisted roots) is round 2's own code; only its floor moves, so it fits both phones. No strip, no panel. */
 import { W, H, TAU, SS, frame, canvas, mount, imgs, header, rng, lerp, clamp, smooth, rgba, glow, bloom, noise2, field, done } from "./kit.js";
 import { mark } from "./marks.js";
-const KIND = { C: "crab", T: "starfish", F: "fish", J: "jellyfish", S: "shell", X: "chest" };
+const KIND = { C: "crab", T: "starfish", F: "fish", J: "jellyfish", S: "shell", X: "chest", K: "joker", M: "mine", P: "torpedo" };
 const OLD = "../../../bubble-round-2/source/assets/", SCENE = ["chest", "launcher", "rock", "coral-pink", "coral-orange", "coral-violet", "coral-teal", "tubes", "fan", "roots"];
-const I = await imgs({ ...Object.fromEntries(SCENE.map((k) => [k, `${OLD}${k}.webp`])), ...Object.fromEntries(Object.values(KIND).map((k) => [`ball-${k}`, `./assets/ball-${k}.webp`])), "chest-open": "./assets/chest-open.webp" });
-const RIM = { C: "#ff9a92", T: "#fff0a0", F: "#a4ffd0", J: "#aadcff", S: "#e8c4ff", X: "#ffe6b0" };
+const I = await imgs({ ...Object.fromEntries(SCENE.map((k) => [k, `${OLD}${k}.webp`])), ...Object.fromEntries(Object.values(KIND).map((k) => [`ball-${k}`, k === "chest" ? `${OLD}b-chest.webp` : `./assets/ball-${k}.webp`])), "chest-open": "./assets/chest-open.webp", chamber: "./assets/chamber.webp" });
+const RIM = { C: "#ff9a92", T: "#fff0a0", F: "#a4ffd0", J: "#aadcff", S: "#e8c4ff", X: "#ffe6b0", K: "#cfc4ff", M: "#dfeaf4", P: "#b4fff4" };
 /** Ten across with a small margin each side; the floor of the scene sits `B` higher on the shorter phone. */
 const D = 38, R = 18.9, B = H - 792, ROPE = 566 + B, LX = 195, LY = 690 + B, FLOOR = 778;
 const g = canvas(), { fbm } = noise2(5); mount(g);
@@ -34,7 +34,7 @@ function rope({ y = ROPE, hot = 0, drag = [] } = {}) { g.save(); const Y = (x) =
 function ball(k, x, y, { r = R, lit = 0, a = 1, rot = 0 } = {}) {
   if (lit) glow(g, x, y, r * (k === "X" ? 2.5 : 1.9), k === "X" ? "#ffcf6a" : "#fff2c0", (k === "X" ? 0.95 : 0.55) * lit);
   g.save(); g.globalAlpha = a; g.translate(x, y); g.drawImage(I[`ball-${KIND[k]}`], -r * 1.06, -r * 1.06, r * 2.12, r * 2.12);
-  g.save(); g.rotate(rot); g.drawImage(mark(KIND[k]), -r, -r, r * 2, r * 2); g.restore();
+  if (k !== "X") { g.save(); g.rotate(rot); g.drawImage(mark(KIND[k]), -r, -r, r * 2, r * 2); g.restore(); }
   g.globalCompositeOperation = "screen";
   const spot = (cx, cy, rx, ry, t, o) => { g.save(); g.translate(cx * r, cy * r); g.rotate(t); g.scale(rx * r, ry * r); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(255,255,255,${o})`); q.addColorStop(0.62, `rgba(255,255,255,${o * 0.86})`); q.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
   // The light leaving the glass low on the far side: a crescent, fine at both ends.
@@ -43,8 +43,13 @@ function ball(k, x, y, { r = R, lit = 0, a = 1, rot = 0 } = {}) {
   if (lit) { g.globalCompositeOperation = "source-over"; g.strokeStyle = rgba("#fffbe0", 0.95 * lit); g.lineWidth = 1.7; g.beginPath(); g.arc(0, 0, r - 0.4, 0, TAU); g.stroke(); if (k === "X") glow(g, 0, 0, r * 1.05, "#ffdf90", 0.22 * lit); }
   g.restore();
 }
+/** The chamber on the launcher's left: Joker, Mine and Torpedo, one of each at most. Each keeps its own place; an empty one shows only its faint mark. */
+function chamber(own = "", y = LY) {
+  shade(LX - 84, y + 8, 46, 78, 0.5); g.drawImage(I.chamber, LX - 135, y - 80, 150, 160);
+  [..."KMP"].forEach((k, i) => { const a = ((148.5 + i * 31.5) * Math.PI) / 180, x = LX + Math.cos(a) * 88.5, v = y - Math.sin(a) * 88.5; if (own.includes(k)) ball(k, x, v, { r: 16.6 }); else { g.save(); g.globalAlpha = 0.3; g.drawImage(mark(KIND[k]), x - 14.5, v - 14.5, 29, 29); g.restore(); } });
+}
 /** The launcher: brass, the speed ring sweeping round it, the loaded bubble in it and the next two on its arm. */
-function launcher({ load = "C", next = ["J", "T"], speed = 0.62, y = LY } = {}) { shade(LX, y + 8, 74, 60, 0.6); g.drawImage(I.launcher, LX - 175 * 0.5 * 1 - 0, y - 80, 260, 160); g.save(); g.lineCap = "round"; const cx = LX, r = 47.8, a0 = -Math.PI * 1.25, a1 = Math.PI * 0.25; const n = 18; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = lerp(a0, a1, t), on = t <= speed, c = t < 0.4 ? "#5ff0ff" : t < 0.75 ? "#ffd95a" : "#ff7a4a"; g.strokeStyle = on ? c : "rgba(150,210,235,0.22)"; g.lineWidth = 4.6; g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 3), y + Math.sin(a) * (r - 3)); g.lineTo(cx + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3)); g.stroke(); if (on) glow(g, cx + Math.cos(a) * r, y + Math.sin(a) * r, 9, c, 0.5); } g.restore(); if (load) ball(load, LX, y, { r: 26 }); if (next[0]) ball(next[0], LX + 98, y + 20, { r: 18.5 }); if (next[1]) ball(next[1], LX + 145, y + 30.5, { r: 14.5 }); }
+function launcher({ load = "C", next = ["J", "T"], speed = 0.62, y = LY, own = "" } = {}) { chamber(own, y); shade(LX, y + 8, 74, 60, 0.6); g.drawImage(I.launcher, LX - 175 * 0.5 * 1 - 0, y - 80, 260, 160); g.save(); g.lineCap = "round"; const cx = LX, r = 47.8, a0 = -Math.PI * 1.25, a1 = Math.PI * 0.25; const n = 18; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = lerp(a0, a1, t), on = t <= speed, c = t < 0.4 ? "#5ff0ff" : t < 0.75 ? "#ffd95a" : "#ff7a4a"; g.strokeStyle = on ? c : "rgba(150,210,235,0.22)"; g.lineWidth = 4.6; g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 3), y + Math.sin(a) * (r - 3)); g.lineTo(cx + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3)); g.stroke(); if (on) glow(g, cx + Math.cos(a) * r, y + Math.sin(a) * r, 9, c, 0.5); } g.restore(); if (load) ball(load, LX, y, { r: 26 }); if (next[0]) ball(next[0], LX + 98, y + 20, { r: 18.5 }); if (next[1]) ball(next[1], LX + 145, y + 30.5, { r: 14.5 }); }
 function finish(a = 0.14, v = 0.4) { const c = canvas(); c.drawImage(g.canvas, 0, 0, W, H); bloom(g, c.canvas, { blur: 9, a }); const q = g.createRadialGradient(W / 2, H * 0.42, 250, W / 2, H * 0.45, 580); q.addColorStop(0, "rgba(0,14,40,0)"); q.addColorStop(1, `rgba(0,14,40,${v})`); g.fillStyle = q; g.fillRect(0, 0, W, H); }
 const roots = (dy = 0, im = I.roots) => { g.save(); g.shadowColor = "rgba(0,20,50,0.55)"; g.shadowBlur = 7 * SS; g.shadowOffsetY = 5 * SS; g.drawImage(im, 0, -500 + dy, 390, 960); g.restore(); };
 /** A reef from rows of ten (nine on the odd rows): each bubble as [row, column, kind]. */
@@ -73,7 +78,7 @@ function stubs() { const c = canvas(), r = rng(17); c.drawImage(I.roots, 0, -500
 function flood(a) { g.save(); g.globalCompositeOperation = "screen"; const q = g.createLinearGradient(0, 0, 0, H * 0.72); q.addColorStop(0, `rgba(255,246,214,${a})`); q.addColorStop(0.5, `rgba(190,246,240,${a * 0.42})`); q.addColorStop(1, "rgba(190,246,240,0)"); g.fillStyle = q; g.fillRect(0, 0, W, H); g.filter = `blur(${9 * SS}px)`; for (const [x, w, d] of [[40, 22, 110], [128, 34, 170], [214, 26, 190], [300, 38, 230]]) { const s = g.createLinearGradient(0, 0, 0, H * 0.9); s.addColorStop(0, `rgba(255,252,226,${a * 0.75})`); s.addColorStop(1, "rgba(180,244,255,0)"); g.fillStyle = s; g.beginPath(); g.moveTo(x - w, -20); g.lineTo(x + w, -20); g.lineTo(x + d + w * 2.4, H * 0.9); g.lineTo(x + d - w * 1.4, H * 0.9); g.fill(); } g.restore(); }
 /** The reef come down on the launcher: bubbles shoulder each other aside, rest on its brass and pile on the bed. */
 function crush(L, dy, squash, steps = 260) {
-  const P = placed(L, dy).map(([k, x, y, r, c]) => ({ k, x, y, r, c, y0: y })), bed = H - 24, arm = [[LX, LY, 61], [LX + 98, LY + 20, 27], [LX + 145, LY + 30, 24]];
+  const P = placed(L, dy).map(([k, x, y, r, c]) => ({ k, x, y, r, c, y0: y })), bed = H - 24, arm = [...[148.5, 180, 211.5].map((d) => [LX + Math.cos((d * Math.PI) / 180) * 88.5, LY - Math.sin((d * Math.PI) / 180) * 88.5, 25]), [LX, LY, 61], [LX + 98, LY + 20, 27], [LX + 145, LY + 30, 24]];
   for (let n = 0; n < steps; n++) {
     for (const p of P) { p.y += (p.y0 + squash * (p.r / 9) - p.y) * 0.03; for (const [x, y, q] of arm) { const dx = p.x - x || 0.1, ey = p.y - y, d = Math.hypot(dx, ey), m = q + R; if (d < m) { p.x += (dx / d) * (m - d) * 0.6; p.y += (ey / d) * (m - d) * 0.6; } } p.x = clamp(p.x, R + 5, W - R - 5); p.y = Math.min(p.y, bed); }
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], dx = b.x - a.x, ey = b.y - a.y, d = Math.hypot(dx, ey) || 0.1, m = R * 1.93; if (d < m) { const s = ((m - d) / d) * 0.5; a.x -= dx * s; a.y -= ey * s; b.x += dx * s; b.y += ey * s; } }
@@ -87,18 +92,18 @@ const hang = (P, held = 0, j = 0) => { shades(P); const r = rng(9); for (const [
 const FR = {
   async start() { await HD({ score: 0, left: 1 }); base(); roots(); hang(placed(START)); rope(); launcher({ load: "J", next: ["C", "T"], speed: -1 }); finish(); },
   async mid() {
-    await HD({ score: 74, left: 0.55 }); base(); chestAt(128, FLOOR, 36); chestAt(166, FLOOR, 36, 1);
+    await HD({ score: 74, left: 0.55 }); base(); chestAt(172, FLOOR, 36); chestAt(210, FLOOR, 36, 1);
     roots(); const P = placed(MID); shades(P);
     // The two crabs that hold the lower part, and what drops when the third joins them.
     for (const [k, x, y, r, c] of P) { const hold = r === 4 && c < 4, falls = r > 4 && c < 4; if (falls) glow(g, x, y, 34, "#9ff4ff", 0.32); ball(k, x, y, { lit: hold ? 1 : 0 }); if (falls) { g.save(); g.strokeStyle = "rgba(214,252,255,0.85)"; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, R - 0.4, 0, TAU); g.stroke(); g.restore(); } }
     const [ex, ey] = at(4, 3), L = Math.hypot(ex - LX, ey - LY); ball("C", ex, ey, { a: 0.5 });
     for (let d = 74; d < L - 22; d += 15) { const t = d / L; g.fillStyle = `rgba(255,255,255,${0.96 - t * 0.3})`; g.beginPath(); g.arc(lerp(LX, ex, t), lerp(LY, ey, t), 3.3 - t * 1.1, 0, TAU); g.fill(); }
-    rope(); launcher(); finish();
+    rope(); launcher({ own: "KP" }); finish();
   },
   // The last roots break: everything they held is on its way down, the chests first.
   async "win-1"() {
     await HD({ score: 200, left: 0.2 }); base({ sun: 1.12 }); chestAt(160, 787, 62, 0, 0.5); chestAt(232, 788, 62, 1, 0.5); stubs(); rope();
-    pop("C", 84, 116, 1, 4); pop("C", 118, 128, 1.1, 9); pop("J", 300, 120, 1.05, 14); launcher({ load: null, next: [], speed: -1 });
+    pop("C", 84, 116, 1, 4); pop("C", 118, 128, 1.1, 9); pop("J", 300, 120, 1.05, 14); launcher({ load: null, next: [], speed: -1, own: "KP" });
     const u = (y) => lerp(130, LY - 40, y);
     for (const [k, x, y, a] of [["F", 60, 0.10, -0.4], ["T", 146, 0.13, 0.6], ["S", 262, 0.12, -0.5], ["J", 340, 0.16, 0.4], ["T", 100, 0.27, 0.3], ["J", 214, 0.26, -0.3], ["S", 40, 0.38, 0.7], ["F", 306, 0.36, -0.6]]) { for (let i = 5; i > 0; i--) ball(k, x, u(y) - i * 9, { a: 0.05 + 0.03 * (5 - i) }); ball(k, x, u(y), { rot: a }); }
     for (const [x, y, w, t] of [[160, 0.42, 56, -0.22], [262, 0.52, 56, 0.26], [70, 0.70, 58, 0.18], [330, 0.80, 58, -0.2]]) sinking(x, u(y), w, t);
@@ -106,29 +111,29 @@ const FR = {
   },
   // One after another they burst open: four are, the fifth goes now, the sixth is just down.
   async "win-2"() {
-    await HD({ score: 200, left: 0.2 }); base({ sun: 1.15, n: 30, l: 1.1, reefLit: 0.5 }); launcher({ load: null, next: [], speed: -1 }); plume(330, 742, 62, 36, 14, 4, 0.42);
+    await HD({ score: 200, left: 0.2 }); base({ sun: 1.15, n: 30, l: 1.1, reefLit: 0.5 }); launcher({ load: null, next: [], speed: -1, own: "KP" }); plume(330, 742, 62, 36, 14, 4, 0.42);
     gold(48, 716, 58, 1); chestAt(344, 722, 58, 1, 0.75); gold(106, 756, 66, 1); gold(290, 758, 66, 1.35, 1); gold(160, 788, 72, 1.05); gold(232, 789, 72, 1.05, 1); glow(g, 290, 716 + B, 96, "#fff0b8", 0.55);
     const r = rng(12); for (let i = 0; i < 58; i++) air(195 + (r() - 0.5) * 340, 60 + r() * (LY - 170), 1.5 + r() * r() * 8, 0.85); flood(0.24); finish(0.2, 0.16);
   },
   async "win-3"() {
-    await HD({ score: 200, left: 0.2 }); base({ sun: 1.25, n: 30, l: 1.2, reefLit: 1 }); launcher({ load: null, next: [], speed: -1 });
+    await HD({ score: 200, left: 0.2 }); base({ sun: 1.25, n: 30, l: 1.2, reefLit: 1 }); launcher({ load: null, next: [], speed: -1, own: "KP" });
     gold(48, 716, 58, 0.9); gold(344, 718, 58, 0.9, 1); gold(106, 756, 66, 0.9); gold(290, 758, 66, 0.9, 1); gold(160, 788, 72, 1); gold(232, 789, 72, 1, 1);
     const r = rng(31); for (let i = 0; i < 40; i++) air(r() * W, 30 + r() * (LY - 120), 1.5 + r() * r() * 7, 0.8); flood(0.36); finish(0.18, 0.06);
   },
   // The reef comes down through the rope and drags it under.
   async "loss-1"() {
-    await HD({ score: 96, left: 0.28 }); base(); chestAt(128, FLOOR, 40, 0, 0.6); chestAt(170, FLOOR, 40, 1, 0.6); const dy = ROPE + 26 - at(9, 4)[1]; roots(dy); hang(placed(LOST, dy), 0.55); rope({ hot: 1, drag: [[195, 44, 62]] });
-    const r = rng(3); for (let i = 0; i < 26; i++) air(r() * W, ROPE - 210 + r() * 260, 1.5 + r() * 4.5, 0.85); launcher({ load: "J", next: ["T", "S"], speed: 0.1 }); finish();
+    await HD({ score: 96, left: 0.28 }); base(); chestAt(172, FLOOR, 40, 0, 0.6); chestAt(214, FLOOR, 40, 1, 0.6); const dy = ROPE + 26 - at(9, 4)[1]; roots(dy); hang(placed(LOST, dy), 0.55); rope({ hot: 1, drag: [[195, 44, 62]] });
+    const r = rng(3); for (let i = 0; i < 26; i++) air(r() * W, ROPE - 210 + r() * 260, 1.5 + r() * 4.5, 0.85); launcher({ load: "J", next: ["T", "S"], speed: 0.1, own: "KP" }); finish();
   },
   async "loss-2"() {
-    await HD({ score: 96, left: 0.28 }); base(); launcher({ load: "J", next: ["T", "S"], speed: -1 }); const dy = LY - 44 - at(9, 4)[1]; roots(dy); hang(crush(LOST, dy, 34), 0.8, 0.9); plume(195, 776, 190, 44, 34, 6, 0.5); chestAt(46, 786, 50, 0, 1); chestAt(344, 788, 50, 1, 1);
+    await HD({ score: 96, left: 0.28 }); base(); launcher({ load: "J", next: ["T", "S"], speed: -1, own: "KP" }); const dy = LY - 44 - at(9, 4)[1]; roots(dy); hang(crush(LOST, dy, 34), 0.8, 0.9); plume(195, 776, 190, 44, 34, 6, 0.5); chestAt(46, 786, 50, 0, 1); chestAt(344, 788, 50, 1, 1);
     const r = rng(8); for (let i = 0; i < 40; i++) air(r() * W, LY - 330 + r() * 360, 2 + r() * r() * 8, 0.9); finish(0.14, 0.36);
   },
   async "loss-3"() {
-    await HD({ score: 96, left: 0.28 }); base({ sun: 1.05 }); launcher({ load: null, next: [], speed: -1 }); const dy = LY - 6 - at(9, 4)[1]; roots(dy); hang(crush(LOST, dy, 62), 1, 1.6); plume(195, 796, 190, 14, 14, 6, 0.32); chestAt(46, 789, 54, 0, 1.2); chestAt(344, 790, 54, 1, 1.2); finish(0.15, 0.2);
+    await HD({ score: 96, left: 0.28 }); base({ sun: 1.05 }); launcher({ load: null, next: [], speed: -1, own: "KP" }); const dy = LY - 6 - at(9, 4)[1]; roots(dy); hang(crush(LOST, dy, 62), 1, 1.6); plume(195, 796, 190, 14, 14, 6, 0.32); chestAt(46, 789, 54, 0, 1.2); chestAt(344, 790, 54, 1, 1.2); finish(0.15, 0.2);
   },
   /** The close-up: each bubble as big as the sheet needs it. */
-  async close() { await HD({ score: 74, left: 0.55 }); water({ sun: 0.8 }); g.fillStyle = "rgba(6,50,100,0.35)"; g.fillRect(0, 0, W, H); [..."CTFJSX"].forEach((k, i) => { const x = 100 + (i % 2) * 190, y = 120 + Math.floor(i / 2) * 200; shade(x + 4, y + 14, 88, 88, 0.4); ball(k, x, y, { r: 80 }); }); finish(0.08, 0.1); },
+  async close() { await HD({ score: 74, left: 0.55 }); water({ sun: 0.8 }); g.fillStyle = "rgba(6,50,100,0.35)"; g.fillRect(0, 0, W, H); [..."CTFJSXKMP"].forEach((k, i) => { const x = 70 + (i % 3) * 125, y = 80 + Math.floor(i / 3) * 130; shade(x + 4, y + 10, 62, 62, 0.4); ball(k, x, y, { r: 54 }); }); finish(0.08, 0.1); },
 };
 await FR[frame]();
 await done();
