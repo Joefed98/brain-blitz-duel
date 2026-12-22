@@ -435,9 +435,9 @@ server on every deal of the new ones).
   Every scale of a group in view over one shared tray. The answer is the round's log ("weight:scale:notch", or "weight"
   for back to the tray), replayed by the server, which counts the hangs. Each deal has exactly one sharing of the weights
   that levels every scale, other sets that level a scale on their own, and its level's number of dead ends (sharings that
-  level all but the last scale). Decided while building: a group confirms itself once all its scales are level with every
-  weight it needs hung; Expert's last weight can't be hung, so the weight left on the tray is the choice; the clocks
-  are 90 s on Easy and Normal and 120 s on Hard and Expert.
+  level all but the last scale). A group secures itself the moment all its scales are level with every weight it needs hung;
+  there is no Confirm step (Joe, 22 Dec 2026). Decided while building: Expert's last weight can't be hung, so the
+  weight left on the tray is the choice; the clocks are 90 s on Easy and Normal and 120 s on Hard and Expert.
 - **Integer Pyramid, `depthRev` 4** (`pyramidPairs.ts`, `pyramidPairs.server.ts`, `src/puzzles/pyramidPairs.tsx`).
   Two pairs in order, both pyramids of a pair always in view, one enlarged. A link is one empty brick in both, filled by
   one stone out of its marked tray, spent and cleared once. Every pair has one joint answer reached without a guess;
