@@ -37,7 +37,7 @@ function check(ok: boolean, label: string): void {
   console.log(`  ${ok ? "ok" : "FAIL"} ${label}`);
 }
 
-const COURSE = ["flip", "swing", "ricochet", "orbit", "cross", "hover", "racing"] as const;
+const COURSE = ["flip", "swing", "ricochet", "orbit", "cross", "hover", "racing", "storm"] as const;
 type Run = { type: string; label: string; answer: string; score: number; puzzle: Record<string, unknown> & { type: string } };
 const fixture = JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: Run[] };
 const latest = (type: string): Run => {
@@ -93,7 +93,7 @@ const { makeStepper, replayToEnd } = await import("../src/lib/replay/steppers");
 const { PROGRESS_MAX } = await import("../src/lib/live/packet");
 const finals = new Map<string, unknown>();
 {
-  check(JSON.stringify(Object.keys(COURSE_GHOSTS).sort()) === JSON.stringify([...COURSE].sort()), `the course games: Roofbound, Grappler, Moon Climb, Orbit, Spacewalk, Hover and Apex (${Object.keys(COURSE_GHOSTS).join(", ")})`);
+  check(JSON.stringify(Object.keys(COURSE_GHOSTS).sort()) === JSON.stringify([...COURSE].sort()), `the course games: Roofbound, Grappler, Moon Climb, Orbit, Spacewalk, Hover, Apex and The Storm (${Object.keys(COURSE_GHOSTS).join(", ")})`);
   check(COURSE.every((t) => (t === "racing" ? !liveGhostGame(t) : liveGhostGame(t))) && !liveGhostGame("breaker") && courseGhostOf("breaker") === null, "every course game but Apex rides the live channel; Apex keeps its own; other games have no ghost");
   for (const type of COURSE) {
     const run = latest(type);

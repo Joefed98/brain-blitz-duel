@@ -2629,7 +2629,8 @@ export function chargebankSounds(): GameSounds<CbState> {
         }
         const now = cbPhase(state.cycles, state.ci, state.tick);
         const was = cbPhase(prev.cycles, prev.ci, prev.tick);
-        if (now.lit > was.lit) sfx("chargebank.light", "arc_retro_note", 0.55, 0.9 + now.lit * 0.12);
+        // bankRev 2: the lights rise in pitch for a real surge and fall for a false alarm (the chevrons already say it).
+        if (now.lit > was.lit) sfx("chargebank.light", "arc_retro_note", 0.55, state.rev >= 2 && !now.cycle?.surge ? 1.26 - now.lit * 0.12 : 0.9 + now.lit * 0.12);
         if (now.fizzledAgo !== null && was.fizzledAgo === null) sfx("chargebank.fizzle", "arc_retro_blip", 0.45, 0.6);
         if (state.surges > prev.surges) {
           if (state.wipes > prev.wipes) {

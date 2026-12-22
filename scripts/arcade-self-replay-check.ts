@@ -65,12 +65,14 @@ import { STORM_DEALS } from "@/lib/duel/stormDeal.server";
 import { chargebankGameFor, cbCheckpoint } from "@/lib/arcade/chargebank";
 import { encodeChargebankRun, replayChargebankRun } from "@/lib/duel/chargebank";
 import { CHARGEBANK_DEALS } from "@/lib/duel/chargebankDeal.server";
+import { BANK_REV_PULSE, cb2Checkpoint, chargebankGameOf } from "@/lib/arcade/chargebank2";
+import { CHARGEBANK2_DEALS } from "@/lib/duel/chargebank2Deal.server";
 // Circuit Duel (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
-import { circuitGameFor, ctCheckpoint } from "@/lib/arcade/circuit";
+import { CIRCUIT_REV_WIRE, circuitGameFor, ctCheckpoint } from "@/lib/arcade/circuit";
 import { encodeCircuitRun, replayCircuitRun } from "@/lib/duel/circuit";
 import { CIRCUIT_DEALS } from "@/lib/duel/circuitDeal.server";
 // The Divide (Joulz, 19 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
-import { divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
+import { DIVIDE_REV_DEEP, divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
 import { encodeDivideRun, replayDivideRun } from "@/lib/duel/divide";
 import { DIVIDE_DEALS } from "@/lib/duel/divideDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";
@@ -93,8 +95,9 @@ import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCH
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
-import { rcCheckpoint, reactorGameFor, RC_CHECKPOINT_INTERVAL } from "@/lib/arcade/reactor";
+import { rcCheckpoint, reactorGameFor, RC_CHECKPOINT_INTERVAL, RC_REV_PEAK } from "@/lib/arcade/reactor";
 import { encodeReactorRun, replayReactorRun } from "@/lib/duel/reactor";
+import { REACTOR_DEALS_V2 } from "@/lib/duel/reactor2Deal.server";
 import { skylineCheckpoint, skylineGame, skylineGameFor, SKYLINE_REV } from "@/lib/arcade/skyline";
 import { sliceCheckpoint, sliceGame, sliceGameFor, SLICE_REV } from "@/lib/arcade/slice";
 import { snakeCheckpoint, snakeGame, snakeGameFor, SNAKE_REV, SNAKE_REV2 } from "@/lib/arcade/snake";
@@ -1631,6 +1634,16 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `tripeaks/park-${level}`, game: summitParkGame(level), checkpoint: tpCheckpoint, mode: "events" as const, rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 8, level) })),
   // Mahjong Solitaire mahjongRev 6 (22 Dec 2026: keystones and bridges, no Shuffle or Overcharge), each level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `mahjong/bridges-${level}`, game: mahjongBridgeGame(level), checkpoint: mahjongCheckpoint, mode: "events" as const, rate: 120, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 6, level), seedFor: (n: number) => MAHJONG_BRIDGE_DEALS[level][n % MAHJONG_BRIDGE_DEALS[level].length]! })),
+  // The Storm (stormRev 2, 22 Dec 2026): survival 140, no close-call points; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `storm/v2-${level}`, game: stormGameFor(level, 2), checkpoint: stormCheckpoint, mode: "events" as const, rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, level, undefined, 2), seedFor: (n: number) => STORM_DEALS[level][n % STORM_DEALS[level].length]! })),
+  // Charge & Bank (bankRev 2, 22 Dec 2026): timed pulses, true and false warnings; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `chargebank/v2-${level}`, game: chargebankGameOf(level, BANK_REV_PULSE), checkpoint: cb2Checkpoint, mode: "events" as const, rate: 12, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, level, undefined, BANK_REV_PULSE), seedFor: (n: number) => CHARGEBANK2_DEALS[level][n % CHARGEBANK2_DEALS[level].length]! })),
+  // Circuit Duel (circuitRev 2, 22 Dec 2026): Fresh wire 150, no points for Overdrive; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `circuit/v2-${level}`, game: circuitGameFor(level, CIRCUIT_REV_WIRE), checkpoint: ctCheckpoint, mode: "events" as const, rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, level, undefined, CIRCUIT_REV_WIRE), seedFor: (n: number) => CIRCUIT_DEALS[level][n % CIRCUIT_DEALS[level].length]! })),
+  // The Divide (divideRev 2, 22 Dec 2026): only deep captures chain; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `divide/v2-${level}`, game: divideGameFor(level, DIVIDE_REV_DEEP), checkpoint: divideCheckpoint, mode: "events" as const, rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, level, undefined, DIVIDE_REV_DEEP), seedFor: (n: number) => DIVIDE_DEALS[level][n % DIVIDE_DEALS[level].length]! })),
+  // The Reactor (22 Dec 2026): reactorRev 2 (Peak Demand) at each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `reactor/v2-${lv}`, interval: RC_CHECKPOINT_INTERVAL, game: reactorGameFor(lv, RC_REV_PEAK), checkpoint: rcCheckpoint, mode: "events" as const, rate: 20, encode: encodeReactorRun, replay: (seed: number, raw: string) => replayReactorRun(seed, raw, RC_REV_PEAK, lv), seedFor: (n: number) => REACTOR_DEALS_V2[lv][n % REACTOR_DEALS_V2[lv].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

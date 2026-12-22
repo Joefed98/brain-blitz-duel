@@ -109,8 +109,8 @@ export function TvScreen({
   };
   const layers = useLayers(key, view);
   const sound = onSoundOn ? <SoundButton onSoundOn={onSoundOn} /> : null;
-  const liveScores = useTvLive(view);
-  const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores });
+  const { scores: liveScores, risks: liveRisks } = useTvLive(view);
+  const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores, liveRisks });
   return (
     <div data-tv-screen={view.phase} data-tv-many={view.players.length > 10 || undefined} data-tv-show={moment} className="game-screen tv-screen">
       {layers.map((l) => (
@@ -306,6 +306,7 @@ interface DrawProps {
   loadReplay?: ((round: number) => Promise<ReplayRound | null>) | undefined;
   /** Live scores of the players still playing (useTvLive), only where the room's race strip shows them. */
   liveScores: Record<number, number>;
+  liveRisks: Record<number, number>;
 }
 
 /** Moments drawn over the whole window, as the room's own: Prepare to Duel (stage 8) and the round title's effects. */
@@ -337,7 +338,7 @@ function FullScreen({ view, moment, player, looks }: DrawProps) {
 
 /* ------------------------------------------------------------------ the stage's moments */
 
-function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScores }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
+function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScores, liveRisks }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
   if (moment === "lobby")
     return (
       <section data-tv-moment="lobby" className="tv-moment tv-lobby">
@@ -373,6 +374,7 @@ function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScor
             {moment === "live" && !p.finished && liveScores[p.slot] !== undefined ? (
               <span className="tv-tick tv-live-score" data-tv-live={p.slot}>
                 <span className="tv-live-tag">LIVE</span> {liveScores[p.slot]}
+                {liveRisks[p.slot] !== undefined ? <span data-tv-risk={p.slot}> safe, {liveRisks[p.slot]} at risk</span> : null}
               </span>
             ) : (
               <span className="tv-tick">{!ticks ? "Ready" : p.finished ? "✓ Finished" : p.away ? "Away" : moment === "reveal" ? "At the buzzer" : "Playing"}</span>

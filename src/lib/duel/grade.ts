@@ -117,6 +117,7 @@ import { decodeDownhillRun, replayDownhillRun } from "./downhill";
 import { decodeSlipstreamRun, replaySlipstreamRun } from "./slipstream";
 import { decodeStormRun, replayStormRun } from "./storm";
 import { decodeChargebankRun, replayChargebankRun } from "./chargebank";
+import { isCb2 } from "@/lib/arcade/chargebank2";
 import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
@@ -1984,10 +1985,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // The Storm (stormRev 1, Joulz, 18 Dec 2026): the target log replayed on the stored seed at the stored level.
+    // The Storm (stormRev 1 and 2, Joulz, Dec 2026): the target log replayed on the stored seed at the stored level.
     case "storm": {
       const replayStart = performance.now();
-      const run = replayStormRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      const run = replayStormRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.stormRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.outlasted;
@@ -2015,7 +2016,7 @@ function gradeUnderRev(
     // The Divide (divideRev 1, Joulz, 19 Dec 2026): the swipe log replayed on the stored seed at the stored level.
     case "divide": {
       const replayStart = performance.now();
-      const run = replayDivideRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      const run = replayDivideRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.divideRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.won;
@@ -2030,6 +2031,7 @@ function gradeUnderRev(
         beacons: run.beacons,
         chainPts: run.chainPts,
         loops: run.loops.length,
+        ...(puzzle.divideRev >= 2 ? { deep: run.loops.filter((l) => l.chain > 0).length } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -2105,10 +2107,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Circuit Duel (circuitRev 1, Joulz, 18 Dec 2026): the turn and overdrive log replayed on the stored seed and level.
+    // Circuit Duel (circuitRev 1 and 2, Joulz, Dec 2026): the turn and overdrive log replayed on the stored seed and level.
     case "circuit": {
       const replayStart = performance.now();
-      const run = replayCircuitRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      const run = replayCircuitRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.circuitRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = !run.dead && run.state.ended === 1;
@@ -2137,7 +2139,7 @@ function gradeUnderRev(
     // Charge & Bank (bankRev 1, Joulz, 18 Dec 2026): the tap log replayed on the stored seed at the stored level.
     case "chargebank": {
       const replayStart = performance.now();
-      const run = replayChargebankRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      const run = replayChargebankRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.bankRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.wipes === 0 && run.banked > 0;
@@ -2150,6 +2152,7 @@ function gradeUnderRev(
         clutches: run.clutches,
         surges: run.surges,
         pressured: run.pressured,
+        ...(isCb2(run.state) ? { target: run.state.target, pulsesOn: run.state.on, pulsesNear: run.state.near, pulsesMissed: run.state.missed } : {}),
         biggest: run.biggest,
         wipes: run.wipes,
         lostWiped: run.lostWiped,

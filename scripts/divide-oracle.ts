@@ -10,11 +10,14 @@
  * tries the best few with waits of 0, 6, 12 … ticks at the start cell, each run forward through the real sim, taking the
  * first that closes without a cut. While the chain is short of 20 it keeps every loop at the 5 % floor or more and
  * inside the 6 s window.
+ *
+ * divideRev 2 (22 Dec 2026): pass `rev: 2` and it counts a loop towards the chain only when it is deep as well (three cells
+ * from its land, corners included), and `paced` keeps every turn at least two cells after the last (200 ms), as a hand's swipes are.
  */
 import type { Level } from "../src/lib/levels/levels";
 import {
   divideCell, divideCentre, divideClaim, divideInit, divideScore, divideSparkCell, divideStep, divideTargetCells,
-  DIVIDE_BEACONS, DIVIDE_CHAIN_FLOOR, DIVIDE_CHAIN_MAX, DIVIDE_CHAIN_WINDOW, DIVIDE_COLS, DIVIDE_CU, DIVIDE_INPUT,
+  DIVIDE_BEACONS, DIVIDE_CHAIN_FLOOR, DIVIDE_DEEP, DIVIDE_REV, DIVIDE_REV_DEEP, DIVIDE_CHAIN_MAX, DIVIDE_CHAIN_WINDOW, DIVIDE_COLS, DIVIDE_CU, DIVIDE_INPUT,
   DIVIDE_FIELD, DIVIDE_ROWS, DIVIDE_RUN_TICKS, DIVIDE_TAP, type DivideState,
 } from "../src/lib/arcade/divide";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -102,6 +105,44 @@ function landPaths(s: DivideState, from: number, maxD: number): Map<number, numb
   return out;
 }
 
+/** Each cell's distance to the nearest land, corners included (0 on land). */
+function landSteps(owned: readonly number[]): Int16Array {
+  const out = new Int16Array(owned.length).fill(-1);
+  const q: number[] = [];
+  owned.forEach((o, i) => {
+    if (o) {
+      out[i] = 0;
+      q.push(i);
+    }
+  });
+  for (let h = 0; h < q.length; h++) {
+    const c = q[h]!;
+    for (let d = 0; d < 9; d++) {
+      const col = (c % DIVIDE_COLS) + (d % 3) - 1;
+      const row = Math.floor(c / DIVIDE_COLS) + Math.floor(d / 3) - 1;
+      if (col < 0 || row < 0 || col >= DIVIDE_COLS || row >= DIVIDE_ROWS) continue;
+      const n = divideCell(col, row);
+      if (out[n]! >= 0) continue;
+      out[n] = out[c]! + 1;
+      q.push(n);
+    }
+  }
+  return out;
+}
+
+/** Whether every straight stretch of a route is at least two cells long. */
+function unhurried(dirs: readonly number[]): boolean {
+  let run = 0;
+  for (let i = 0; i < dirs.length; i++) {
+    run++;
+    if (dirs[i + 1] !== dirs[i]) {
+      if (run < 2) return false;
+      run = 0;
+    }
+  }
+  return true;
+}
+
 /** Back-to-back loops still needed to fill the Chain part from here (each at the floor, inside the window). */
 function loopsNeeded(s: DivideState): number {
   let pts = s.chainPts;
@@ -174,6 +215,14 @@ export interface DividePolicy extends OracleOptions {
   edgeOnly?: boolean;
   /** Plans for the chain (keeps loops at the floor and in the window while it is short). */
   chainAware?: boolean;
+  /** The stamp to play (divideRev 1 when left out). */
+  rev?: number;
+  /** Turns at least two cells apart, and no wait shorter than that (a hand's swipes). */
+  paced?: boolean;
+  /** Open cells it keeps for each chain loop still to come (the floor when left out; divideRev 2's prover keeps more). */
+  room?: number;
+  /** Bots: the out leg's least depth (a player who always darts out this far). */
+  minDepth?: number;
   /** The bot's own PRNG seed (its timing slips; scripts only, never the sim). */
   rng?: number;
 }
@@ -202,7 +251,9 @@ export function dividePlay(seed: number, level: Level, policy: DividePolicy = {}
     botRng >>>= 0;
     return jitter ? botRng % (jitter + 1) : 0;
   };
-  let s = divideInit(seed, level);
+  const rev = policy.rev ?? DIVIDE_REV;
+  const minDepth = policy.minDepth ?? 0;
+  let s = divideInit(seed, level, rev);
   const events: ArcadeInputEvent[] = [];
   const target = divideTargetCells(s.lv);
   let fails = 0;
@@ -212,6 +263,7 @@ export function dividePlay(seed: number, level: Level, policy: DividePolicy = {}
     const chainOn = chainAware && s.chainPts < DIVIDE_CHAIN_MAX;
     const needBeacons = s.plan.beacons.filter((b, i) => !(s.bmask & (1 << i)));
     const cands: Cand[] = [];
+    const steps = rev >= DIVIDE_REV_DEEP ? landSteps(s.owned) : null;
     for (const [a, path] of paths) {
       if (policy.edgeOnly) {
         const ac = a % DIVIDE_COLS;
@@ -226,6 +278,8 @@ export function dividePlay(seed: number, level: Level, policy: DividePolicy = {}
           if (l1 > maxDepth) continue;
           const dirs = bite(s, a, d1, l1, d2, l2);
           if (!dirs) continue;
+          if (l1 < minDepth) continue;
+          if (policy.paced && !unhurried([...path, ...dirs])) continue;
           const back = dirs.length - l1 - l2;
           if (back > maxDepth + 1) continue;
           const est = Math.min(l1, back) * (l2 + 1);
@@ -255,12 +309,14 @@ export function dividePlay(seed: number, level: Level, policy: DividePolicy = {}
       for (const c of pocket) owned[c] = 1;
       const gain = cd.trail.length + pocket.length;
       const bgain = needBeacons.filter((b) => owned[b]).length;
+      // Whether the loop would join the chain: the floor's cells and, on divideRev 2, deep enough.
+      const joins = gain >= DIVIDE_CHAIN_FLOOR && (!steps || cd.trail.some((c) => steps[c]! >= DIVIDE_DEEP.depth));
       const remaining = Math.max(0, target - s.land);
       let value = Math.min(gain, chainOn ? 70 : remaining + 40) + bgain * 90;
-      if (chainOn && gain < DIVIDE_CHAIN_FLOOR) value *= 0.25;
+      if (chainOn && !joins) value *= 0.25;
       // Keep enough open field for the chain loops still to come.
       const openAfter = DIVIDE_FIELD - s.land - gain;
-      if (chainOn && openAfter < DIVIDE_CHAIN_FLOOR * (loopsNeeded(s) - (gain >= DIVIDE_CHAIN_FLOOR ? 1 : 0)) + 20) value *= 0.05;
+      if (chainOn && openAfter < DIVIDE_CHAIN_FLOOR * (loopsNeeded(s) - (joins ? 1 : 0)) + 20) value *= 0.05;
       if (chainOn && s.chain && s.tick + cd.ticks - s.chainAt > DIVIDE_CHAIN_WINDOW - 30) value *= 0.5;
       if (gain < minGain || gain > maxGain) value = -1;
       return { cd, gain, value: value / (cd.ticks + 30) };
@@ -270,10 +326,11 @@ export function dividePlay(seed: number, level: Level, policy: DividePolicy = {}
     for (const pick of scored.slice(0, top)) {
       if (pick.value < 0) break;
       for (let w = 0; w <= maxWait && !done; w += w < 24 ? 6 : 12) {
+        if (policy.paced && w && (w < 12 || (pick.cd.plan.land.length > 0 && !unhurried(pick.cd.plan.land)))) continue;
         const plan = { ...pick.cd.plan, wait: w };
         const trial = runPlan(s, plan, null);
         const tooBig = chainAware && trial.closed && s.chainPts < DIVIDE_CHAIN_MAX && trial.state.chainPts < DIVIDE_CHAIN_MAX &&
-          DIVIDE_FIELD - trial.state.land < DIVIDE_CHAIN_FLOOR * loopsNeeded(trial.state) + 10;
+          DIVIDE_FIELD - trial.state.land < (policy.room ?? DIVIDE_CHAIN_FLOOR) * loopsNeeded(trial.state) + 10;
         const unseen = trial.cut && trial.state.tick - s.tick > foresight;
         if ((trial.closed && !tooBig) || unseen) {
           const ev: ArcadeInputEvent[] = [];
@@ -321,8 +378,8 @@ if (import.meta.main) {
 }
 
 /** A run's answer as the phone would send it (events, end tick, checkpoints), built by stepping the real sim. */
-export function divideAnswerFor(seed: number, level: Level, events: readonly ArcadeInputEvent[]): string {
-  let s = divideInit(seed, level);
+export function divideAnswerFor(seed: number, level: Level, events: readonly ArcadeInputEvent[], rev: number = DIVIDE_REV): string {
+  let s = divideInit(seed, level, rev);
   const byTick = new Map(events.map((e) => [e.t, e]));
   const checkpoints: DivideCheckpoint[] = [];
   while (!s.ended) {

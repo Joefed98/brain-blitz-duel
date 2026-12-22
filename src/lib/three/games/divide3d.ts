@@ -24,7 +24,7 @@ import {
   SRGBColorSpace,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { divideHazardAt, divideHazardLive, DIVIDE_COLS, DIVIDE_REV, DIVIDE_ROWS, type DivideState } from "@/lib/arcade/divide";
+import { divideHazardAt, divideHazardLive, DIVIDE_COLS, DIVIDE_REV, DIVIDE_REV_DEEP, DIVIDE_ROWS, type DivideState } from "@/lib/arcade/divide";
 import { divideCellRect, divideLandNow, divideLayout, divideToScreen, drawDivide, paintDivideGold, paintDivideSubstrate } from "@/lib/arcade/divide.renderer";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
@@ -239,11 +239,14 @@ class DivideView implements ThreeView<DivideState> {
   }
 }
 
+/** Both stamps draw the same board. */
+const drawable = (state: DivideState) => state.rev === DIVIDE_REV || state.rev === DIVIDE_REV_DEEP;
+
 export const threeView: ThreeViewModule<DivideState> = {
-  supports: (state) => state.rev === DIVIDE_REV,
+  supports: drawable,
   preload: () => Promise.resolve(),
   async create(canvas, state, onLost) {
-    if (state.rev !== DIVIDE_REV) return null;
+    if (!drawable(state)) return null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
     return new DivideView(host, state);

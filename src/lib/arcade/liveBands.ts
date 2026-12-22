@@ -55,10 +55,10 @@ import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_STD_SPEC } from "./cards/fiveHands";
 import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
 import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
-import { STORM_REV, STORM_STD_SPEC } from "./storm";
-import { BANK_REV, CHARGEBANK_STD_SPEC } from "./chargebank";
-import { CIRCUIT_REV, CIRCUIT_STD_SPEC } from "./circuit";
-import { DIVIDE_REV, DIVIDE_STD_SPEC } from "./divide";
+import { STORM_REV_SURVIVAL, STORM_STD_SPEC_V2 } from "./storm";
+import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V2 } from "./chargebank2";
+import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
+import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
 import { SLIPSTREAM_REV, SLIPSTREAM_STD_SPEC } from "./slipstream";
@@ -76,7 +76,7 @@ import { RUMMY_REV_PAR, RUMMY_STD_SPEC, RUMMY_STD_SPEC_V2 } from "./cards/rummy"
 import { NIGHTSHIFT_STD_SPEC, SHIFT_REV } from "./nightshift";
 import { MG_REV, MG_STD_SPEC, MG_V1_BAND_CURVE } from "./cards/muggins";
 import { MINIGOLF_REV_SIG, MINIGOLF_STD_SPEC_V5 } from "./minigolf";
-import { RC_REV, RC_STD_SPEC, RC_V1_BAND_CURVE } from "./reactor";
+import { RC_REV_DEALT, RC_STD_SPEC_V2, RC_V2_BAND_CURVE } from "./reactor";
 import { MINIGOLF_REV_D6, MINIGOLF_STD_SPEC_V4 } from "./minigolf";
 import { POOL_REV, POOL_STD_SPEC } from "./pool";
 import { CURLING_REV, CURLING_STD_SPEC } from "./curling";
@@ -267,7 +267,7 @@ export const LIVE_BANDS = {
   rummy: { field: "rummyRev", rev: RUMMY_REV_PAR, curve: stdCoreCurve(RUMMY_STD_SPEC_V2), std: RUMMY_STD_SPEC_V2, born: true },
   muggins: { field: "mugginsRev", rev: MG_REV, curve: MG_V1_BAND_CURVE, std: MG_STD_SPEC, born: true },
   // The Reactor (Action, 19 Dec 2026): born on the arcade scoring standard at reactorRev 1.
-  reactor: { field: "reactorRev", rev: RC_REV, curve: RC_V1_BAND_CURVE, std: RC_STD_SPEC, born: true },
+  reactor: { field: "reactorRev", rev: RC_REV_DEALT, curve: RC_V2_BAND_CURVE, std: RC_STD_SPEC_V2, born: true },
   // The Sports group (30 Oct 2026): on the arcade scoring standard from their first stamp (the core's straight line, the spec's parts).
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026): the same four parts on the hole bank.
   // D6 (27 Nov 2026): golfRev 4, golfRev 3's holes on each level's own figures.
@@ -307,16 +307,18 @@ export const LIVE_BANDS = {
   // bastionRev 5 (D5's ladder, 23 Nov 2026): every level on rev 5, Normal bastionRev 4's Normal game with Weak spots full
   // at 27 hits (BT5_LEVELS); rooms deal Normal, whose spec this is.
   // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play and lines, one seeded 8 s window of double hit points.
-  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): born on the arcade scoring standard at stormRev 1.
-  storm: { field: "stormRev", rev: STORM_REV, curve: stdCoreCurve(STORM_STD_SPEC), std: STORM_STD_SPEC, born: true },
+  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): born on the arcade scoring standard at stormRev 1; stormRev 2 (22 Dec 2026) is the live one.
+  storm: { field: "stormRev", rev: STORM_REV_SURVIVAL, curve: stdCoreCurve(STORM_STD_SPEC_V2), std: STORM_STD_SPEC_V2, born: true },
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): born on the arcade scoring standard at bankRev 1.
-  chargebank: { field: "bankRev", rev: BANK_REV, curve: stdCoreCurve(CHARGEBANK_STD_SPEC), std: CHARGEBANK_STD_SPEC, born: true },
-  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): born on the arcade scoring standard at circuitRev 1.
-  circuit: { field: "circuitRev", rev: CIRCUIT_REV, curve: stdCoreCurve(CIRCUIT_STD_SPEC), std: CIRCUIT_STD_SPEC, born: true },
+  // bankRev 2 (22 Dec 2026): one part, energy secured, on a straight line to 200 at each deal's own target.
+  chargebank: { field: "bankRev", rev: BANK_REV_DEALT, curve: stdCoreCurve(CHARGEBANK_STD_SPEC_V2), std: CHARGEBANK_STD_SPEC_V2, born: true },
+  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): born on the arcade scoring standard at circuitRev 1;
+  // circuitRev 2 (22 Dec 2026): Fresh wire 150, no points for Overdrive.
+  circuit: { field: "circuitRev", rev: CIRCUIT_REV_DEALT, curve: stdCoreCurve(CIRCUIT_STD_SPEC_V2), std: CIRCUIT_STD_SPEC_V2, born: true },
   // bastionRev 7 (the Action redesign review, 18 Dec 2026): bastionRev 6's play, lines and window with the far tanks larger.
   bastion: { field: "bastionRev", rev: BASTION_REV_BIG, curve: BASTION_V5_BAND_CURVE, std: BASTION_STD_SPEC_V7.normal, born: true },
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): born on the arcade scoring standard at divideRev 1.
-  divide: { field: "divideRev", rev: DIVIDE_REV, curve: stdCoreCurve(DIVIDE_STD_SPEC), std: DIVIDE_STD_SPEC, born: true },
+  divide: { field: "divideRev", rev: DIVIDE_REV_DEEP, curve: stdCoreCurve(DIVIDE_STD_SPEC_V2), std: DIVIDE_STD_SPEC_V2, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;

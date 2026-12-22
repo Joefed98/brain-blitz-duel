@@ -22,6 +22,7 @@ import { RoomPanel } from "@/components/duel/RoomPanel";
 import { SteadyOrPlain } from "@/components/duel/SteadyStage";
 import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
+import { roundTopSlots } from "@/lib/duel/roundRank";
 import { soundCue } from "@/lib/fx/soundCues";
 import { hostKey, isSeat, seatKey } from "@/lib/duel/seatKey";
 import { useDemoKey } from "@/components/duel/demoKey";
@@ -1805,10 +1806,12 @@ function DuelScreen() {
           mySlot={mySlot}
           opponentSlot={opponentSlot}
           myRoundScore={myResult?.score ?? 0}
+          myRoundSurvived={myStanding?.roundSurvived}
           myVerdict={roundVerdict({ roundCorrect: myResult ? myResult.is_correct : null, roundScore: myResult?.score ?? 0 }, scoreOnlyVerdict(puzzle?.type))}
           mySummary={myStanding?.summary ?? "No answer"}
           myTime={formatElapsed(roundTimes.get(mySlot) ?? null, roundClock)}
           opponentRoundScore={opponentResult?.score ?? 0}
+          opponentRoundSurvived={opponentStanding?.roundSurvived}
           opponentVerdict={roundVerdict({
             roundCorrect: opponentResult ? opponentResult.is_correct : null,
             roundScore: opponentResult?.score ?? 0,
@@ -1837,13 +1840,14 @@ function DuelScreen() {
   if (phase === "standings") {
     const autoSeconds = Math.max(0, Math.ceil((STANDINGS_MS - (now - (phaseStart ?? now))) / 1000));
     // Above Continue: the round's winner (or those level on the top score) and the next round's game.
-    const topRound = Math.max(0, ...table.map((row) => row.roundScore));
+    const topSlots = roundTopSlots(table);
+    const roundWinners = table.filter((row) => topSlots.includes(row.slot));
     // A Mystery round's game is masked ("mystery") and the underdog's final isn't in the order until it's picked: no card.
     const nextRaw = duel.round_order?.[round];
     const nextType = isLiveType(nextRaw) ? nextRaw : undefined;
     const extras = {
-      winners: topRound > 0 ? table.filter((row) => row.roundScore === topRound).map((row) => ({ slot: row.slot, name: row.name })) : [],
-      winnerScore: topRound,
+      winners: roundWinners.map((row) => ({ slot: row.slot, name: row.name })),
+      winnerScore: roundWinners[0]?.roundScore ?? 0,
       game: puzzle?.type,
       next: round < (duel.round_count ?? TOTAL_ROUNDS) && nextType ? nextType : null,
     };

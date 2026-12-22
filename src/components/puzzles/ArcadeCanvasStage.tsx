@@ -178,6 +178,8 @@ interface Props<S, C> {
    * plays out (Orbit's out-of-fuel sputter). The answer is the run as it ended; 0 or absent submits at once.
    */
   endHoldMs?: (state: S) => number;
+  /** The points this run would lose if it went wrong now, for the room's TV (Charge & Bank's unbanked charge). Display only. */
+  liveRisk?: ((state: S) => number) | undefined;
   /**
    * A course game's ghost reading (stage 3 PR 4, src/lib/live/courseGhosts.ts): published while a room's live feed asks, so the
    * other players see this run as a ghost. Display only; read, never written back.
@@ -283,7 +285,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   useEffect(() => {
     if (!enabled) return;
     const tick = () => {
-      if (liveScoreWanted()) publishLiveScore((props.liveScore ?? game.score)(state.current));
+      if (liveScoreWanted()) publishLiveScore((props.liveScore ?? game.score)(state.current), propsRef.current.liveRisk?.(state.current) ?? null);
     };
     tick();
     const id = setInterval(tick, 1000);

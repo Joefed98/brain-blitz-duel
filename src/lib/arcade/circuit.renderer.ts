@@ -29,7 +29,7 @@ import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
-  CT_COLS, CT_CROSS, CT_DX, CT_DY, CT_E, CT_N, CT_OD_DEN, CT_OD_NUM, CT_OPP, CT_P_ONE, CT_ROWS, CT_S, CT_W, circuitGameFor, circuitScore, ctAccepts, ctAhead,
+  CIRCUIT_REV, CT_COLS, CT_CROSS, CT_DX, CT_DY, CT_E, CT_N, CT_OD_DEN, CT_OD_NUM, CT_OPP, CT_P_ONE, CT_ROWS, CT_S, CT_W, circuitGameFor, circuitScore, ctAccepts, ctAhead,
   ctExitFor, ctIndex, ctOnBoard, ctSpeedMilli, type CtState,
 } from "./circuit";
 import { reducedMotion } from "./art.renderer";
@@ -1130,8 +1130,9 @@ function paintBanked(c: Ctx, W: number, mid: number, s: CtState, alpha: number):
   const rows: [string, string][] = [
     ["Fresh tiles", String(s.fresh)],
     ["Best streak", String(s.best)],
-    ["Overdrive tiles", String(s.odFresh)],
-    ["Sparks kept", `${s.sparks} / ${s.lv.sparks}`],
+    // circuitRev 2 scores three things, so the card names three: Overdrive has no points of its own.
+    ...(s.rev >= 2 ? [] : [["Overdrive tiles", String(s.odFresh)] as [string, string]]),
+    [s.rev >= 2 ? "Sparks retained" : "Sparks kept", `${s.sparks} / ${s.lv.sparks}`],
   ];
   const rowH = 27;
   const ch = 18 + 20 + 36 + 8 + rows.length * rowH + 8 + 8 + 50 + 12;
@@ -1388,8 +1389,8 @@ export const CIRCUIT_FX: ArcadeFxSpec<CtState> = {
   misses: [{ count: (s) => s.burns }],
 };
 
-export function circuitArtGame(view?: CtView, level?: Level | null): ArcadeGame<CtState, ArcadeInputEvent | null> {
-  return { ...circuitGameFor(level), draw: withArcadeFx(CIRCUIT_FX, (ctx, state, size) => drawCircuit(ctx, state, size, view)) };
+export function circuitArtGame(view?: CtView, level?: Level | null, rev: number = CIRCUIT_REV): ArcadeGame<CtState, ArcadeInputEvent | null> {
+  return { ...circuitGameFor(level, rev), draw: withArcadeFx(CIRCUIT_FX, (ctx, state, size) => drawCircuit(ctx, state, size, view)) };
 }
 
 /* ============================== The reveal's run picture ============================== */

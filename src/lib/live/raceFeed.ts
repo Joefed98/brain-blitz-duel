@@ -64,6 +64,8 @@ export interface RaceFeedDeps {
   serverNow(): number;
   /** This phone's live run score, or null before the first reading (liveScore.ts). */
   readScore(): number | null;
+  /** The points this phone's run is holding at risk, when its game has any (liveScore.ts); only the TV shows them. */
+  readRisk?(): number | null;
   /** Asks the stage to publish its live score; returns the release. */
   wantScore(): () => void;
   /** This phone's own ghost position, when the stage publishes one (liveGhost.ts); course rounds only. */
@@ -210,6 +212,8 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
     if (channel && (score !== null || ghost)) {
       const packet: LivePacket = { k: input.me.key, t: deps.serverNow() };
       if (score !== null) packet.sc = score;
+      const atRisk = deps.readRisk?.() ?? null;
+      if (score !== null && atRisk !== null) packet.rk = atRisk;
       if (ghost) {
         packet.gx = ghost.gx;
         packet.gy = ghost.gy;

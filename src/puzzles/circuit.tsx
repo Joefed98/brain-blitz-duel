@@ -1,5 +1,5 @@
 /**
- * Circuit Duel's stage, reveal and intro example (circuitRev 1, Dec 2026; docs/arcade-standard/circuit.md), in the look
+ * Circuit Duel's stage, reveal and intro example (circuitRev 1, Dec 2026; circuitRev 2, 22 Dec 2026; docs/arcade-standard/circuit.md), in the look
  * Joe signed off (docs/mockups/joulz-games-gallery/circuit/, 14 Dec 2026; built 18 Dec 2026).
  *
  * The stage draws at the canvas's own size and fills its slot (portraitFill, renderAtCanvasSize): the HUD, the 6 × 8
@@ -18,7 +18,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  CT_CHECKPOINT_INTERVAL, CT_COLS, CT_DX, CT_DY, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_OPP, CT_ROWS, ctAccepts, ctAhead, ctCheckpoint, ctExitFor, ctIndex, ctOnBoard,
+  CIRCUIT_REV_DEALT, CT_CHECKPOINT_INTERVAL, CT_COLS, CT_DX, CT_DY, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_OPP, CT_ROWS, ctAccepts, ctAhead, ctCheckpoint, ctExitFor, ctIndex, ctOnBoard,
   type CtState,
 } from "@/lib/arcade/circuit";
 import {
@@ -46,7 +46,7 @@ function stillPilot(s: CtState): ArcadeInputEvent | null {
 }
 
 function IntroExample() {
-  const game = useMemo(() => circuitArtGame(), []);
+  const game = useMemo(() => circuitArtGame(undefined, undefined, CIRCUIT_REV_DEALT), []);
   return (
     <ArtStill
       game={game}
@@ -55,7 +55,7 @@ function IntroExample() {
       seed={7}
       ticks={420}
       input={stillPilot}
-      caption="Tap a tile to turn it. Keep the pulse on the wire; hold OVERDRIVE to run it faster."
+      caption="Tap a tile to turn it. Keep the pulse on fresh wire; hold OVERDRIVE to fit more in."
     />
   );
 }
@@ -112,7 +112,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = circuitDealOf(puzzle);
   const level: Level = puzzleLevel(data);
   const view = useMemo(() => ctNewView(), []);
-  const game = useMemo(() => circuitArtGame(view, level), [view, level]);
+  const rev = data?.circuitRev ?? CIRCUIT_REV_DEALT;
+  const game = useMemo(() => circuitArtGame(view, level, rev), [view, level, rev]);
   /** The overdrive the player is holding (touch area, the canvas strip or a key); the tick sends it when the sim's differs. */
   const wantOd = useRef(false);
   const lastOdSend = useRef(-100);
@@ -197,9 +198,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 }
 
 /** The reveal's headline for a replayed run (screen readers and the picture's label). */
-export function circuitLine(r: Pick<CircuitResult, "fresh" | "odFresh" | "best" | "burns" | "dead">): string {
+export function circuitLine(r: Pick<CircuitResult, "fresh" | "odFresh" | "best" | "burns" | "dead">, rev = 1): string {
   const end = r.dead ? "circuit dead" : r.burns === 0 ? "no burn-outs" : `${r.burns} burn-out${r.burns === 1 ? "" : "s"}`;
-  return `${r.fresh} fresh tiles · ${r.odFresh} in overdrive · best streak ${r.best} · ${end}`;
+  return `${r.fresh} fresh tiles${rev >= 2 ? "" : ` · ${r.odFresh} in overdrive`} · best streak ${r.best} · ${end}`;
 }
 
 /** The nearest ancestor that scrolls (the reveal's column), else the page. */
@@ -230,8 +231,8 @@ function KeyDot({ colour, ring }: { colour: string; ring?: boolean }) {
 }
 
 /**
- * Circuit Duel's picture of a run (the signed gallery's reveal, 14 Dec 2026): four big numbers (fresh tiles the main one,
- * in gold), then the final board as large as the space allows in the game's own panels and copper with every tile the
+ * Circuit Duel's picture of a run (the signed gallery's reveal, 14 Dec 2026): the big numbers (fresh tiles the main one,
+ * in gold; circuitRev 2 drops Overdrive's, which scores nothing: its stretches still show on the board and in the key), then the final board as large as the space allows in the game's own panels and copper with every tile the
  * pulse ran lit along its wire (fresh gold, overdrive white-hot, loops cyan), the sources numbered in order, each
  * burn-out a red tile with a cross and, if the run was still live at the buzzer, the pulse where it ended, from the
  * stored run replayed tick by tick through the real sim (circuitTraceOf); then the key. No score is worked out here:
@@ -292,12 +293,12 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
   const stats: { key: string; value: string; label: string; main?: boolean }[] = [
     { key: "fresh", value: `${r.fresh}`, label: r.fresh === 1 ? "Fresh tile" : "Fresh tiles", main: true },
     { key: "streak", value: `${r.best}`, label: "Best streak" },
-    { key: "overdrive", value: `${r.odFresh}`, label: "Overdrive" },
-    { key: "sparks", value: `${s.sparks}/${s.lv.sparks}`, label: "Sparks kept" },
+    ...(s.rev >= 2 ? [] : [{ key: "overdrive", value: `${r.odFresh}`, label: "Overdrive" }]),
+    { key: "sparks", value: `${s.sparks}/${s.lv.sparks}`, label: s.rev >= 2 ? "Sparks left" : "Sparks kept" },
   ];
   return (
     <div ref={box} data-circuit-run="" style={{ display: "flex", width: "100%", flexDirection: "column", alignItems: "center", gap: 10 }}>
-      <div data-reveal-stats="" style={{ display: "grid", width: "100%", gridTemplateColumns: "1.3fr 1fr 1fr 1fr", gap: 6 }}>
+      <div data-reveal-stats="" style={{ display: "grid", width: "100%", gridTemplateColumns: s.rev >= 2 ? "1.3fr 1fr 1fr" : "1.3fr 1fr 1fr 1fr", gap: 6 }}>
         {stats.map((stat) => (
           <div
             key={stat.key}
@@ -318,7 +319,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
         className="reveal-run-picture"
         style={{ display: "block", width: cssW, height: cssH, flexShrink: 0 }}
         role="img"
-        aria-label={`Your board at the end: ${circuitLine(r)}`}
+        aria-label={`Your board at the end: ${circuitLine(r, s.rev)}`}
         data-circuit-steps={trace.steps.length}
         data-circuit-burns={trace.burns.length}
       />
@@ -361,7 +362,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
 export function CircuitRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const data = circuitDealOf(puzzle);
   const level = puzzleLevel(data);
-  const trace = useMemo(() => (data && myAnswer ? circuitTraceOf(data.seed, myAnswer, level) : null), [data?.seed, level, myAnswer]);
+  const trace = useMemo(() => (data && myAnswer ? circuitTraceOf(data.seed, myAnswer, level, data.circuitRev) : null), [data?.seed, data?.circuitRev, level, myAnswer]);
   return trace ? <CircuitRunView trace={trace} /> : null;
 }
 
@@ -372,7 +373,7 @@ const PARTS_MIN_H = 640;
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = circuitDealOf(puzzle);
   const level = puzzleLevel(data);
-  const trace = useMemo(() => (data ? circuitTraceOf(data.seed, myAnswer ?? "", level) : null), [data?.seed, level, myAnswer]);
+  const trace = useMemo(() => (data ? circuitTraceOf(data.seed, myAnswer ?? "", level, data.circuitRev) : null), [data?.seed, data?.circuitRev, level, myAnswer]);
   const frame = useRef<HTMLDivElement>(null);
   const [roomy, setRoomy] = useState(true);
   useLayoutEffect(() => {
@@ -426,7 +427,7 @@ export const circuitPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...circuitPuzzleParts,
   name: gameDisplayName("circuit"),
-  generate: () => ({ type: "circuit", seed: 1, circuitRev: 1 }) satisfies CircuitPuzzleData,
+  generate: () => ({ type: "circuit", seed: 1, circuitRev: CIRCUIT_REV_DEALT }) satisfies CircuitPuzzleData,
 };
 
 export { Stage as CircuitStage, Reveal as CircuitReveal, IntroExample as CircuitIntroExample };

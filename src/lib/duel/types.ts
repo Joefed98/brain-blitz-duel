@@ -2687,7 +2687,7 @@ export interface ReactorPuzzleData {
   type: "reactor";
   /** The run's seed: the deal (drift, alarms, the grid's demand, the backup's trips) comes from it with the level. */
   seed: number;
-  /** Rules revision (1 = the first rules, born on the arcade scoring standard). */
+  /** Rules revision (1 = the first rules, born on the arcade scoring standard; 2 = Peak Demand, 22 Dec 2026). */
   reactorRev?: number;
   /** The level it was dealt at (none: Normal). */
   level?: "easy" | "hard" | "expert";
@@ -2718,8 +2718,8 @@ export interface AlleyRollPuzzleData {
 export interface StormPuzzleData {
   type: "storm";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  stormRev: 1;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 22 Dec 2026 = survival 140, no close-call points). */
+  stormRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -2727,8 +2727,8 @@ export interface StormPuzzleData {
 export interface ChargebankPuzzleData {
   type: "chargebank";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  bankRev: 1;
+  /** Rules revision (1 = the first rules; 2, 22 Dec 2026 = timed pulses, true and false warnings, one scoring measure). */
+  bankRev: 1 | 2;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
 }
@@ -2737,7 +2737,8 @@ export interface CircuitPuzzleData {
   type: "circuit";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  circuitRev: 1;
+  /** 1: the first rounds; 2 (22 Dec 2026): no points for Overdrive, Fresh wire 150. */
+  circuitRev: 1 | 2;
   /** Absent: Normal. */
   level?: Level;
 }
@@ -2771,7 +2772,8 @@ export interface DividePuzzleData {
   type: "divide";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  divideRev: 1;
+  /** 1: any loop of 5 % or more joined the chain (stored rounds); 2 (22 Dec 2026): only a deep one does. */
+  divideRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }

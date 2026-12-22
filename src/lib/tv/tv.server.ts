@@ -17,6 +17,7 @@ import { puzzleInfo, puzzleName, puzzleTimeLimitMs, roomRevealMs } from "@/lib/d
 import { roomPuzzleCloseMs } from "@/lib/duel/roomClose";
 import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
 import { roundClockMs } from "@/lib/duel/buzzer";
+import { survivalRank } from "@/lib/duel/roundRank";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import type { Standing } from "@/lib/duel/scoring";
 import { FINAL_SCORES_IN_MS, goneAtEnd } from "@/lib/duel/roomFlow";
@@ -147,7 +148,7 @@ export function tvRoundScores(
   const clock = roundClockMs(puzzle);
   const times = new Map(rows.map((r) => [r.player_slot, elapsedMs(r, limit, clock, puzzle?.type)]));
   const ordered = roundResultOrder(
-    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score }) as unknown as Standing),
+    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r) }) as unknown as Standing),
     times,
   );
   const marks = tieMarks(roundPlaces(ordered, times));

@@ -196,20 +196,21 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
   { type: "ricochet", field: "ricoRev", rev: 8, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // The Storm (Joulz, 18 Dec 2026): born on the standard at stormRev 1 (pre-approved: follows from adding the game).
-  { type: "storm", field: "stormRev", rev: 1, batch: "Joulz" },
+  // stormRev 2 (22 Dec 2026, the agreed gameplay changes: survival 140, no close-call points).
+  { type: "storm", field: "stormRev", rev: 2, batch: "Joulz" },
   // Charge & Bank (Joulz, 18 Dec 2026): born on the standard at bankRev 1 (pre-approved: follows from adding the game).
-  { type: "chargebank", field: "bankRev", rev: 1, batch: "Joulz" },
+  { type: "chargebank", field: "bankRev", rev: 2, batch: "Joulz" },
   // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).
-  { type: "circuit", field: "circuitRev", rev: 1, batch: "Joulz" },
+  { type: "circuit", field: "circuitRev", rev: 2, batch: "Joulz" },
   // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1; landingRev 2 (22 Dec 2026).
   { type: "landing", field: "landingRev", rev: 2, batch: "Attention" },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field, born on the standard; four parts.
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
   { type: "swerve", field: "swerveRev", rev: 3, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
-  { type: "divide", field: "divideRev", rev: 1, batch: "Joulz" },
+  { type: "divide", field: "divideRev", rev: 2, batch: "Joulz" },
   // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).
-  { type: "reactor", field: "reactorRev", rev: 1, batch: "Action" },
+  { type: "reactor", field: "reactorRev", rev: 2, batch: "Action" },
 ];
 
 /**

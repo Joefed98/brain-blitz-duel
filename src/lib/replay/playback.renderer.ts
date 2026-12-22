@@ -64,6 +64,7 @@ import { orbitRewardObserve } from "@/lib/arcade/orbitRewards.renderer";
 import { swingArtGame } from "@/lib/arcade/swing.renderer";
 import { drawSnipArt } from "@/lib/arcade/snip.renderer";
 import { snipCamera, snipWorldH, SNIP_CONFIG, type SnipState } from "@/lib/arcade/snip";
+import { drawStormWatched, STORM_WORLD_H, STORM_WORLD_W } from "@/lib/arcade/storm.renderer";
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
 import { btArtDraw } from "@/lib/arcade/ballTrackArt.renderer";
 import { whackArtGame } from "@/lib/arcade/whack.renderer";
@@ -160,6 +161,12 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
  * (useRoundAnalysis builds it from the stored result's look); the default for everything else.
  */
 export function makePlaybackDrawer(puzzle: PuzzleData, look: GameLook = NO_LOOK): PlaybackDrawer | null {
+  // The Storm (stormRev 2) keeps its own run picture for the reveal, so it has no arcade reveal entry: Follow and the
+  // highlights draw it through its own renderer.
+  if (puzzle.type === "storm") {
+    const size = { width: STORM_WORLD_W, height: STORM_WORLD_H };
+    return { worldW: STORM_WORLD_W, worldH: STORM_WORLD_H, accent: "#F2C75C", draw: (ctx, state) => drawStormWatched(ctx, state, size) };
+  }
   const reveal = ARCADE_REVEAL_RENDERERS[puzzle.type];
   if (!reveal) return null;
   const worldW = reveal.worldW;
