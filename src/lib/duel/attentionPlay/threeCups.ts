@@ -132,4 +132,4 @@ export function cupsPlayHelp(level: Level, total: number, levelsLine: boolean) {
   };
 }
 
-export const CUPS_PLAY_INTRO = "Track the charge through all twelve shuffles; bonuses for quick picks and no misses. Up to {max}.";
+export const CUPS_PLAY_INTRO = "Track the charge for twelve shuffles; bonuses for quick picks and no misses. Up to {max}.";
