@@ -25,6 +25,8 @@ import { levelsOf } from "@/lib/levels/gameLevels";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { fx } from "@/lib/fx";
 import { roundMusicFor } from "@/lib/fx/theme";
+import { serverNow } from "@/lib/duel/clock";
+import { songSoundFor } from "@/lib/arcade/beatSongTuning";
 import { loadGameSounds, prepareBeatTrack, prepareRoundMusic, startMusic, stopMusic, stopMusicIf } from "@/lib/sound";
 import { preloadGameData, useGameDataReady } from "@/lib/duel/gamePreload";
 import { useGameSoundsReady } from "@/lib/useGameSoundsReady";
@@ -239,12 +241,13 @@ export function RoundIntro({
   const rich = useRichMoments();
   useGoRelease(counting, startedAt, rich, final);
 
+  const beatSound = type === "beat" ? songSoundFor(puzzle, serverNow()) : undefined;
   // Rooms preload in starting/round_title; practice keeps its existing entry point.
   useEffect(() => {
     if (practice) prepareRoundMusic(roundMusicFor(type, puzzleDef(type).category));
     // Tempo's tick-locked track (no round bed): decoded during the intro so it plays from the first frame.
-    if (type === "beat") prepareBeatTrack();
-  }, [type, practice]);
+    if (type === "beat") prepareBeatTrack(beatSound);
+  }, [type, practice, beatSound]);
 
   // Grappler (swingRev 14, 15, 16 and 17) builds and proves its course from the seed: built while the intro is up (after its
   // first paint), so the round itself starts at once (rooms and practice; an async round's seed arrives at its start).

@@ -433,7 +433,7 @@ if (want("wavefront")) {
   ok(kill(WAV_KILL_WINDOW_V5 / 2) === 10 && kill(WAV_KILL_WINDOW_V5) === 0 && kill((WAV_KILL_WINDOW_V5 * 3) / 4) === 5, "the kill's bonus: 10 within half the window, 5 at three quarters, 0 at the end");
   for (let f = 0; f < WAV_KILL_WINDOW_V5; f += 30) if (kill(f + 30) > kill(f)) ok(false, `a slower kill scores more at ${f} ticks`);
   // The 200 expansion (wavRev 10) made saucers skill points ("3 a saucer") instead of base units.
-  ok(PUZZLE_INSTRUCTIONS.wavefront.goal.startsWith("Five waves") && (PUZZLE_INSTRUCTIONS.wavefront.score.includes("saucers count 1") || /\d+ (a|for each) saucer/.test(PUZZLE_INSTRUCTIONS.wavefront.score)) && PUZZLE_INSTRUCTIONS.wavefront.score.includes("within 20 s"), "the intro and help say five waves and the timed kill");
+  ok(PUZZLE_INSTRUCTIONS.wavefront.score.includes("for the five waves") && PUZZLE_INSTRUCTIONS.wavefront.score.includes("defeating the mothership, less the longer you take"), "the intro and help say five waves and the timed kill"); // The gameplay build, 22 Dec 2026: wavRev 19's words, and its saucers score nothing (was goal.startsWith("Five waves"), a score for saucers and "within 20 s")
   // 150 through the server replay: the skill-band player with a perfect profile (no lapses, no aim or timing error).
   let best = 0;
   for (let n = 0; n < 12 && best < 150; n++) {

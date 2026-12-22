@@ -134,6 +134,7 @@ import {
   generateSlice,
   generateBubble,
   generateBeat,
+  type BeatTrackPick,
   generateSkyline,
   generateSnake,
   generateSwerve,
@@ -235,6 +236,8 @@ export interface GenerateContext {
    * generator through this field, and stamps it on the puzzle (`level`, only when it isn't Normal).
    */
   level?: Level | undefined;
+  /** Tempo's track (beatRev 16): the day's shared one in rooms, the Daily, challenges and rated play; the player's in Practice. */
+  track?: BeatTrackPick | undefined;
 }
 
 /**
@@ -543,7 +546,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();
   if (type === "bubble") return generateBubble(context.level);
-  if (type === "beat") return generateBeat(context.level);
+  if (type === "beat") return generateBeat(context.level, context.track);
   if (type === "whack") return generateWhack();
   if (type === "tendrop") return generateTenDrop();
   if (type === "wordfall") return generateWordfall();
@@ -729,6 +732,7 @@ export function dealRounds(order: readonly PuzzleType[], context: RoundDealConte
         unblockRow: context.unblockRow ?? null,
         bankSeed: context.seed,
         recentBankKeys: context.recentBankKeys,
+        ...(type === "beat" ? { track: "rotation" as const } : {}),
         ...(context.level && context.level !== NORMAL ? { level: context.level } : {}),
       }),
     ),

@@ -83,6 +83,8 @@ export const COURSE_GHOSTS = {
     snap: 1_000,
     read: (raw) => {
       const s = raw as CrossState;
+      // crossRev 18: each player picks their own order, so no ghost shows a route.
+      if (s?.cargo) return null;
       if (!s || !num(s.col) || !num(s.lane) || !num(s.crossings)) return null;
       const cx = crossColumnCentreFp(s.col) / FP;
       const cy = crossLaneCentre(s.lane, crossGeomOf(s));

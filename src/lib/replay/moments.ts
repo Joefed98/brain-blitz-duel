@@ -205,6 +205,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // burstRev 8 (expansion E9): fire on burstRev 8 rounds only.
   fx("burst", 3, "perfect", "golden-atom", 45, "Golden atom taken"),
   fx("burst", 4, "clear", "clean-wave", 40, "Wave cleared without a miss"),
+  fx("burst", 5, "perfect", "fusion", 45, "Two atoms fused"),
   own("burst", "last-life-wave", 55, "Wave cleared on the last life", "near-miss"),
   // Wavefront
   fx("wavefront", 0, "perfect", "saucer", 55, "Saucer shot down"),

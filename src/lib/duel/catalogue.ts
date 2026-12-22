@@ -263,6 +263,8 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   symscan: 60_000,
   // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026) deals every level on a 120 s clock.
   sudoku: 120_000,
+  // Spacewalk's crossRev 18 (the cargo run, 22 Dec 2026) deals every level on a 90 s run.
+  cross: 93_000,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */

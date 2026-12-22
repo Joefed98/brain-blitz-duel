@@ -52,7 +52,7 @@ const walk = (dir: string, match: RegExp, out: string[] = []): string[] => {
 const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
 // 1. The HUD list, proved against the renderers.
-check(sameSet(HUD_SHOWS_SCORE, new Set(["matchup", "flip", "fivehands", "pinball"])), "the HUD-shows-score games are Gemstone, Roofbound, Five Hands and Pinball");
+check(sameSet(HUD_SHOWS_SCORE, new Set(["matchup", "flip", "fivehands"])), "the HUD-shows-score games are Gemstone, Roofbound and Five Hands"); // pinRev 11, 22 Dec 2026: Pinball's HUD shows its objectives, not its points (was "pinball" too)
 const matchup = read("src/lib/arcade/matchup.renderer.ts");
 check(/drawHudPill\(ctx, 8, SIX_HUD_Y, "Score", String\(matchupStdScore\(state\)\)\)/.test(matchup), "Gemstone's HUD draws its Score pill");
 check(/left:\s*\[\{\s*label:\s*"SCORE",\s*value:\s*String\(flipGame\.score\(state\)\)/.test(read("src/lib/arcade/flipArt.renderer.ts")), "Roofbound's HUD draws SCORE");
@@ -86,7 +86,7 @@ for (const type of HUD_SHOWS_SCORE) {
 }
 check(showsLiveScore("tilt", true) && showsLiveScore("homerun", true) && showsLiveScore("orbit", true), "a publishing arcade stage whose HUD has no score shows the live score");
 check(showsLiveScore("breaker", true) && showsLiveScore("snake", true) && showsLiveScore("hover", true) && showsLiveScore("cross", true), "a stage that runs its own loop and publishes shows the live score");
-check(!showsLiveScore("pinball", true) && !showsLiveScore("matchup", true), "Pinball and Gemstone publish, but their HUD already shows the score, so the bug shows the context");
+check(showsLiveScore("pinball", true) && !showsLiveScore("matchup", true), "Gemstone publishes, but its HUD already shows the score, so the bug shows the context; Pinball's HUD no longer shows its points, so the bug does"); // pinRev 11, 22 Dec 2026 (was !showsLiveScore("pinball", true))
 // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2).
   // Changed with Joe's approval, 19 Dec 2026: Swish (bintoss) publishes its live score since the comebacks build; Slice is the other arcade-screen game that publishes none.
   check(!showsLiveScore("snip", true) && !showsLiveScore("slice", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");
@@ -98,7 +98,7 @@ check(!showsLiveScore(undefined, true), "no game, no live score");
 check(scoreModeOf("Practice") === "practice" && scoreModeOf("Daily") === "daily" && scoreModeOf("Round 2 of 6") === "room" && scoreModeOf(undefined) === "room", "the mode comes from the frame's context label");
 const live = (type: PuzzleType, arcade: boolean) => scoreFace({ type, arcade, mode: "room" }).live;
 // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2).
-check(live("tilt", true) && live("homerun", true) && live("breaker", true) && !live("flip", true) && !live("pinball", true) && !live("equation", false) && !live("tilt", false) && !live("snip", true), "the live face is a publishing arcade game whose HUD doesn't show the score");
+check(live("tilt", true) && live("homerun", true) && live("breaker", true) && !live("flip", true) && live("pinball", true) /* pinRev 11, 22 Dec 2026 (was !live) */ && !live("equation", false) && !live("tilt", false) && !live("snip", true), "the live face is a publishing arcade game whose HUD doesn't show the score");
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
 const ctx = (label: string, value: number | null, note?: string, arcade = false) => contextLine(scoreModeOf(label), value, note, arcade);
 check(JSON.stringify(ctx("Practice", 132)) === JSON.stringify({ source: "best", text: "Best 132" }) && JSON.stringify(ctx("Practice", 132, undefined, true)) === JSON.stringify({ source: "best", text: "Best 132" }), "Practice's context is Best n");

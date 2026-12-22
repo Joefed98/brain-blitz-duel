@@ -1548,3 +1548,12 @@ The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only
   falling or level flight, forks, currents, one stored boost, shields and stalls (Distance 150, Speed 50). No stars, no
   Overcharge, no contact that ends a run. Its own sim `hoverRace.ts`; era pin `hoverPreRace`; 480 dealt courses, 200 proved
   on each. `docs/arcade-standard/hover.md`.
+
+## The gameplay build, Retro second half (22 Dec 2026)
+
+Six Retro games rebuilt from `docs/gameplay/games/`, each on its next stamp, older stamps untouched. Each game's page in
+`docs/arcade-standard/` has the rules, parts, Trial numbers and proof: Spacewalk `crossRev 18` (the cargo run; pin
+`crossPreCargo`), Wavefront `wavRev 19` (linked leaders; `wavPreFleet`), Rally `rallyRev 17` (setups and finishes;
+`rallyPreAttack`), Fission `burstRev 18` (splits and fusions; `burstPreFusion`), Tempo `beatRev 16` (tracks and choices;
+`beatPreSong`), Pinball `pinRev 11` (the calls; `pinballPreCalls`). None has Overcharge. Trial numbers are in one
+`…Tuning.ts` file a game. Intro demos recorded on older stamps are refused until re-recorded.

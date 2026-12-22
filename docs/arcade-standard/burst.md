@@ -1,4 +1,46 @@
-# Fission under the arcade scoring standard (`burstRev 10`)
+# Fission under the arcade scoring standard (`burstRev 10`; `burstRev 18`, 22 Dec 2026)
+
+## burstRev 18 (splits and fusions, 22 Dec 2026)
+
+Every level deals **`burstRev 18`** (`BURST_REV_FUSION`, `src/lib/arcade/burstFusion.ts`), built from
+`docs/gameplay/games/burst.md`: clear five waves in 90 seconds by aiming each split and setting up fusions. The chamber, the
+cannon, the beam and the controls are burstRev 17's; the rules are its own, so burstRev 17 and older are untouched
+(`burstPreFusion` deals 17).
+
+- **Splits by aim.** The part of an atom the beam strikes sets its halves: its left side sends both right, its right side both
+  left (one fast and low, the other slow and high), its middle parts them evenly. The smallest vanish. Nothing is random: the
+  walls and the ceiling are exact mirrors.
+- **Fusions.** Three fragments a wave (four on Expert), drawn from the seed, are unstable and carry a white ring. One that
+  touches another atom of its own size fuses with it: both go, and everything they would still have split into counts. The twin
+  from the same split is the one atom it does not fuse with (they start on top of each other). Plain atoms pass through each
+  other, and a fusion sets off nothing around it; a second pair can fuse on its own.
+- **Shield.** A wave's first fusion gives one if none is held. It carries over and breaks on a touch.
+- **Bounces.** From Normal, some atoms are light (they rise higher, an up arrow) or heavy (they stay lower, a down arrow);
+  their halves keep it. Hard and Expert mix both.
+- **Wave five** is one big atom with two rings. Each ring takes a hit; the third splits it by where it lands into two medium
+  atoms on Easy, two large on the others.
+- **A touch** without a shield costs a life and never points, then a second of protection while the atoms and the clock go on.
+- **The end:** all five waves clear, the last life or the clock.
+
+| Part | Points |
+| --- | --- |
+| Waves (the core) | 20, 25, 30, 35, 40: the share of each wave's hits, 150 |
+| Clear speed | up to 6 for each wave cleared: all of it within the wave's par, falling to 0 |
+| Accuracy | up to 4 for each wave cleared, by the share of its beams that hit |
+
+No golden atoms, power-ups, area reactions, Overcharge or charge for a life.
+
+**Trial numbers** are all in `src/lib/arcade/burstFusionTuning.ts` (`FUSION_LEVELS`, `FUSION_TUNING`): lives 4/3/3/2, each
+wave's atoms and bounces, the pars, the accuracy lines, how a side hit shares out speed, the bounce heights and the second of
+protection.
+
+**The proof** (`scripts/burst18-deal.ts`, `burst18-check`). Rooms deal 60 seeds a level. On each, a player that starts no press
+and fires no beam until 250 ms after the latest hit, fusion or entrance, and holds a move for at least 150 ms, scores exactly
+200 through the server's replay without losing a life, in 37 / 57 / 58 / 69 seconds at most (Easy to Expert). Seeds without
+such a run are left out of the deal (none on Easy and Expert, 3 of 63 on Normal, 4 of 64 on Hard).
+
+**States** add `fu` and the atoms' `bounce`, `unstable` and `ring`, folded into the checkpoint checksum last. The intro demo
+needs a new recording (older demos play the older rules).
 
 ## burstRev 15 (Overcharge, stage 12 O1, 3 Dec 2026)
 

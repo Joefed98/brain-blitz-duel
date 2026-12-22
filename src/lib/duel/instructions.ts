@@ -163,19 +163,6 @@ function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: st
   return scoreList(spec.parts.map((p) => ({ label: p.label, how: hows[p.key] ?? "", max: p.max })), { penalties, total: stdSpecMax(spec) });
 }
 import { HR_BOOST_TICKS, HR_GO_TICKS, HR_RACE_TICKS, HR_STALL_TICKS } from "@/lib/arcade/hoverRace";
-import {
-  WAV_BOSS_HP,
-  WAV_X_CANNON_HP,
-  WAV_X_CORE_DAMAGE,
-  WAV_X_CORE_PERIOD,
-  WAV_X_SAUCERS,
-  WAV_X_SHAPES,
-  WAV_X_SHIELD_TICKS,
-  WAV_X_SPREAD_VOLLEYS,
-  WAV_R11_CARRIERS,
-  WAV_STD_LIFE_COST,
-  WAVEFRONT_STD,
-  WAVEFRONT_STD_KEEP, WAV_RETRO_STD, WAV_V14_HEAVY_HITS, WAV_V16_SAUCERS_FULL, WAV_V16_WEAK_FULL } from "@/lib/arcade/wavefront";
 import { INK_FLEX, INK_FLEX_LEVELS, INK_V19_STD } from "@/lib/arcade/inkFlex";
 import {
   SNAKE_V9_CAPS,
@@ -195,15 +182,6 @@ import {
   SNAKE_V16_LINES,
 } from "@/lib/arcade/snake";
 import { BEAT_V9_CAPS, BEAT_V9_SKILL_PAY } from "@/lib/arcade/beat";
-import {
-  PIN_MULT_MAX,
-  PIN_PTS_BANK,
-  PIN_PTS_BUMPER,
-  PIN_PTS_SLING,
-  PIN_PTS_SPIN,
-  PIN_PTS_SPIN_LIT,
-  PIN_PTS_TARGET,
-} from "@/lib/arcade/pinball";
 import {
   SLICE_V9_BAND_CURVE,
   SLICE_V9_BONUS_CAP,
@@ -227,7 +205,7 @@ import {
   SLICE_V11_TICKET_CAP,
 } from "@/lib/arcade/slice";
 import { BINTOSS_FAR_THROWS, BINTOSS_V9_FAR, BINTOSS_V9_FAR_MAX, BINTOSS_V9_HOOP, BINTOSS_FAR_CAP, BINTOSS_FAR_POINTS, BINTOSS_V7_BAND_CURVE } from "@/lib/arcade/binToss";
-import { P4_PTS_COMBO, P4_PTS_JACKPOT, P4_PTS_JOULZ, P4_PTS_RAMP, P4_PTS_SKILL } from "@/lib/arcade/pinball4";
+import { PIN_CALL_LEVELS, PIN_CALL_TUNING } from "@/lib/arcade/pinballCallTuning";
 import {
   BULLSEYE_INNER_BULL_POINTS,
   BULLSEYE_RING_VALUES,
@@ -237,26 +215,11 @@ import {
   BULLSEYE_V8_STREAK_STEP,
   BULLSEYE_V9_DEAD_CAP,
 } from "@/lib/arcade/bullseye";
-import { RALLY_V10_BONUS_COUNT, RALLY_V10_BONUS_PTS, RALLY_V11_BONUS_LIFE, RALLY_V12_PAD_PTS, RALLY_V12_PADS_MAX, RALLY_V12_TARGET_PTS, RALLY_V12_TARGETS_MAX, RALLY_V13_LIVES, RALLY_V13_SPIN_MAX, RALLY_V13_SPIN_PTS, RALLY_V14_EACH, RALLY_V14_EACH_TEXT, RALLY_V14_LINES, RALLY_V16_CORNER_PTS, RALLY_V16_PAD_PTS, RALLY_V16_PLAIN_PTS, RALLY_V16_TARGET_PTS } from "@/lib/arcade/rally";
-import {
-  BURST_V9_CAPS,
-  BURST_V9_CLEAR_MAX,
-  BURST_V8_GOLDEN_PTS,
-  BURST_V8_GOLDENS,
-  BURST_V10_ATOMS,
-  BURST_V10_CLEAR_MAX,
-  BURST_V10_CLEAR_PER_WAVE,
-  BURST_V10_CORE_MAX,
-  BURST_V10_GOLDEN_MAX,
-  BURST_V10_GOLDEN_PTS,
-  BURST_V10_GOLDENS,
-  BURST_V10_LIFE_COST,
-  BURST_V11_FREE_MISSES,
-  BURST_V11_MISS_COST,
-  BURST_V10_WAVES,
-  BURST_V14_CLEAR_FULL,
-  BURST_V14_GOLD_FULL,
-} from "@/lib/arcade/burst";
+import { RALLY_FINISH_PTS } from "@/lib/arcade/rallyAttack";
+import { RALLY_ATTACK_LEVELS, RALLY_ATTACK_TUNING } from "@/lib/arcade/rallyAttackTuning";
+
+import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
+import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { BREAKER16_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
@@ -285,7 +248,10 @@ import {
   ORBIT_FUEL_MAX,
   ORBIT_GRACE_HOLD_TICKS,
 } from "@/lib/arcade/orbitRev3";
-import { CROSS_FAST_STD } from "@/lib/arcade/cross";
+import { CROSS_CARGO_STD } from "@/lib/arcade/crossCargo";
+import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
+import { FLEET_STD } from "@/lib/arcade/wavefrontFleet";
+import { FLEET_LEVELS, FLEET_TUNING } from "@/lib/arcade/wavefrontFleetTuning";
 import {
   SWING_V15_CORE,
   SWING_V15_GATES,
@@ -1397,24 +1363,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: ["A crash ends the run"], total: 200 }),
     },
     cross: {
-      goal: "Dock five times before time runs out.",
+      goal: "Deliver five cargoes before time runs out.",
       how: [
-        { action: "Swipe up to hop.", detail: "Dodge the ships and land in a lit bay." },
-        { action: "Ride freighters and debris.", detail: "They carry you sideways. Swipe to step off." },
-        { action: "Keep moving.", detail: "Link clean crossings. Fast pays only if you dock five times." },
-        { action: "Swipe down to go back", detail: "or sideways to line up with a bay. You can only jump onto the dock inside a bay.", helpOnly: true },
-        { action: "A hit sends you back", detail: "to the upper purple deck if you reached it, otherwise to the start.", helpOnly: true },
-        { action: "Fast docks", detail: "Each trip builds up to 4 pending points. Dock within 8 seconds for 4, then one less per started second. Forced waits are free.", helpOnly: true },
-        { action: "Beat the par", detail: "Finish all five to collect Fast. When PAR reaches zero, each started second costs 1 pending Fast point. Par includes four transfers and pauses on respawn.", helpOnly: true },
-        { action: "No-stop streak", detail: "Avoid hits and keep each pause to 1.5 seconds or less. The automatic wait between crossings is free.", helpOnly: true },
-        { action: "Overcharge", detail: "For 8 seconds each row and crossing counts twice.", helpOnly: true },
-        { action: "Levels", detail: "Higher levels pack the ships closer together. Easy gives four lives, Normal and Hard three, Expert two.", helpOnly: true },
+        { action: "Swipe to hop.", detail: "Dodge the ships and rest on the two purple decks." },
+        { action: "Board a ship", detail: "to take its cargo. Its symbol shows which bay to dock in." },
+        { action: "Pick your order.", detail: "Dock once at each of the five bays." },
+        { action: "Your cargo stays with you", detail: "through hops between ships, hits and steps back, until you dock at its bay.", helpOnly: true },
+        { action: "Finished bays stay lit.", detail: "Their ships still carry you but give no cargo.", helpOnly: true },
+        { action: "Swipe down to go back", detail: "or sideways to walk along a deck or a ship. The last hop works only into your cargo’s bay.", helpOnly: true },
+        { action: "A hit, or open space with no ship under you,", detail: "costs a life and sends you back to the last safe deck. You keep your cargo, and the clock keeps running.", helpOnly: true },
+        { action: "Levels", detail: `On Easy the four cargo rows fly as one deep ship. From Normal each row has its own ships, and Hard and Expert are faster with shorter ships. Easy gives ${CROSS_CARGO_LEVELS.easy.lives} lives, Normal and Hard ${CROSS_CARGO_LEVELS.normal.lives}, Expert ${CROSS_CARGO_LEVELS.expert.lives}.`, helpOnly: true },
       ],
-      score: listFromSpec(CROSS_FAST_STD, {
-        core: "each row counts once and each dock adds two more units",
-        streak: "10 for each no-stop crossing straight after another",
-        fast: "up to 4 per trip, paid only at dock five, minus 1 per started second past par",
-      }, ["Each hit costs 15 on Normal, but the last one just ends the run", "Hits never take more than half your rows and crossings points"]),
+      score: stdHelp(CROSS_CARGO_STD),
     },
     dual: {
       goal: "Keep both runners alive.",
@@ -1656,28 +1616,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("curling"),
     },
+    // pinRev 11 (the gameplay build, 22 Dec 2026): calls, combinations and eight objectives, no Overcharge.
     pinball: {
-      goal: "Keep the ball in play and rack up table points.",
+      goal: "Light every goal on the table.",
       how: [
-        { action: "Hold left or right", detail: "to flip; any press plunges." },
-        { action: "Ramps, J-O-U-L-Z and jackpots", detail: "score bonuses." },
-        { action: "Lock 3 balls", detail: "for multiball and a jackpot." },
+        { action: "Hold left or right", detail: "to flip. Press to launch." },
+        { action: "Your launch side", detail: "lights that ramp: make it." },
+        { action: "Then the other ramp", detail: "in time: a combination." },
         { action: "Hold the left or right half", detail: "of the screen to raise that flipper; two thumbs raise both.", helpOnly: true },
-        { action: "Three balls, 90 seconds:", detail: "a lost ball comes back on the plunger.", helpOnly: true },
-        { action: "Skill shot:", detail: `the power meter in the right-hand lane rises and falls; any press, left or right, launches the ball at that power (it goes by itself if you wait). Soft drops the ball into Z, full power into J. Plunge into the flashing letter for ${P4_PTS_SKILL.toLocaleString("en-GB")}.`, helpOnly: true },
-        { action: "J-O-U-L-Z lanes:", detail: `a ball through a lane lights its letter (lit letters stay lit from ball to ball). Each flipper press shifts the lit letters, so line a dark one up under the ball. All five: ${P4_PTS_JOULZ.toLocaleString("en-GB")} table points and a J-O-U-L-Z bonus.`, helpOnly: true },
-        { action: "Two ramps:", detail: `roll the ball up a ramp fast enough for ${P4_PTS_RAMP.toLocaleString("en-GB")}. The left ramp drops the ball onto the U lane; the right one brings it back through the spinner. A ramp shot within 4 seconds of the last one is a combo: ${P4_PTS_COMBO.toLocaleString("en-GB")} more and a combo bonus.`, helpOnly: true },
-        { action: "Multiball:", detail: `a ramp shot lights the lock; with it lit, each ramp shot sinks the ball in the lock hole and a new one comes up. The third releases all three for 20 seconds with the jackpot lit: the target behind the drop targets, ${P4_PTS_JACKPOT.toLocaleString("en-GB")} a hit from below. A ball lost while another is in play costs nothing.`, helpOnly: true },
-        { action: "One table for everyone,", detail: "with no luck in it.", helpOnly: true },
-        { action: "Pink pop bumpers:", detail: `${PIN_PTS_BUMPER} a hit, and they kick the ball away.`, helpOnly: true },
-        { action: "Orange drop targets:", detail: `${PIN_PTS_TARGET} each. Knock all four down for ${PIN_PTS_BANK.toLocaleString("en-GB")} more and a lit spinner for 15 seconds.`, helpOnly: true },
-        { action: "Spinner in the left lane:", detail: `${PIN_PTS_SPIN} a turn, ${PIN_PTS_SPIN_LIT} while lit. A faster ball spins it more.`, helpOnly: true },
-        { action: "Yellow slingshots", detail: `kick the ball back across (${PIN_PTS_SLING} each).`, helpOnly: true },
+        { action: "Skill shot:", detail: "the power meter in the right-hand lane rises and falls, and any press launches the ball at that power (it goes by itself if you wait). Soft drops the ball into Z, full power into J. Launch into the flashing letter for a skill shot.", helpOnly: true },
+        { action: "Calls:", detail: "launch with the left flipper to light the left ramp, the right flipper to light the right one. Press both together to launch without a call. The lit ramp has a green lamp by it: make that ramp for a called ramp, and then the other one lights.", helpOnly: true },
+        { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_CALL_LEVELS.easy.comboS} seconds on Easy, ${PIN_CALL_LEVELS.normal.comboS} on Normal, ${PIN_CALL_LEVELS.hard.comboS} on Hard, ${PIN_CALL_LEVELS.expert.comboS} on Expert). Left then right pays once, right then left pays once. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
+        { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_CALL_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
+        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below.", helpOnly: true },
+        { action: "J-O-U-L-Z lanes:", detail: "a ball through a lane lights its letter, and letters stay lit from ball to ball. Each flipper press shifts them, so line a dark one up under the ball.", helpOnly: true },
+        { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_CALL_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
         { action: "A ball between the flippers drains.", detail: "Hold a flipper up to catch the ball on it, then let go and flip again to aim.", helpOnly: true },
-        // pinRev 10 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every table point you score counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/pinball.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy has longer flippers, 4 balls and a 10-second ball save; Hard shorter flippers and stronger gravity; Expert the shortest flippers, the strongest gravity and 2 balls.", helpOnly: true },
+        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 90 seconds are up. The strip at the top shows how far each goal has got.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has longer flippers, ${PIN_CALL_LEVELS.easy.balls} balls and a ${PIN_CALL_LEVELS.easy.saveS}-second ball save; Normal ${PIN_CALL_LEVELS.normal.balls} balls and a ${PIN_CALL_LEVELS.normal.saveS}-second one; Hard shorter flippers, stronger gravity and no ball save; Expert the shortest flippers, the strongest gravity and ${PIN_CALL_LEVELS.expert.balls} balls.`, helpOnly: true },
       ],
       score: liveStdHelp("pinball"),
     },
@@ -2085,30 +2041,26 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("muggins"),
     },
     rally: {
-      // rallyRev 16 (the Retro redesign, 18 Dec 2026; docs/arcade-standard/rally.md "rallyRev 16"): every return placed.
-      goal: "Place every return.",
+      // rallyRev 17 (the gameplay build, 22 Dec 2026; docs/gameplay/games/rally.md): setups and finishes with gold.
+      goal: "Attack with gold, keep blue alive.",
       how: [
-        { action: "Drag the paddle.", detail: `A miss costs 1 of ${RALLY_V13_LIVES} lives.` },
-        { action: "Place each return:", detail: `corner +${RALLY_V16_CORNER_PTS}, pad +${RALLY_V16_PAD_PTS}, else +${RALLY_V16_PLAIN_PTS}.` },
-        { action: "Gold targets +5;", detail: "returns in a row = streak." },
+        { action: "Move the paddle.", detail: `Lose blue: 1 of ${RALLY_ATTACK_LEVELS.normal.lives} lives.` },
+        { action: "Gold onto pink", detail: "lights a finish." },
+        { action: "Then hit a finish:", detail: `wide ${RALLY_FINISH_PTS.standard}, narrow ${RALLY_FINISH_PTS.difficult}.` },
         { action: "Drag to move the paddle", detail: "along the bottom.", helpOnly: true },
-        { action: "Every hit", detail: "makes the paddle smaller and the ball faster.", helpOnly: true },
-        { action: "Every return scores once,", detail: `where it first gets to at the far end: the striped corner pads (the outer edges of the far quarter of the court) ${RALLY_V16_CORNER_PTS}, a pink pad on the far wall ${RALLY_V16_PAD_PTS}, anywhere else on the far wall ${RALLY_V16_PLAIN_PTS}. The orange ball and the gold balls score the same.`, helpOnly: true },
-        { action: "Two pink pads", detail: "sit on the far wall, one in each half. A return that hits one moves it to a new spot in its own half. The spots are the same for everyone in the room.", helpOnly: true },
-        { action: `${RALLY_V10_BONUS_COUNT} gold targets a round:`, detail: `each appears at its own moment and spot in the upper court (the same for everyone in the room) and stays about ${RALLY_V11_BONUS_LIFE / 60} seconds, its ring counting down. A ball you have returned that touches it scores ${RALLY_V16_TARGET_PTS} more, but never your run's first return.`, helpOnly: true },
-        { action: "A gold ball drops in", detail: "every ten seconds: one more ball to keep in play.", helpOnly: true },
-        { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle; swipe the paddle as you hit to spin the return: the ball sets off the way you swiped, then curves back round the other way (swipe left: it goes left, then bends right). The faster the swipe, the bigger the curve: bend it into a corner.", helpOnly: true },
-        { action: "From 30 seconds a bumper", detail: "appears mid-court (it blinks a warning first). Balls bounce off it like a mirror, at the same speed.", helpOnly: true },
-        { action: "For the last 15 seconds", detail: "a second bumper joins it (from 45 s, with the same blinking warning), always far enough away for a ball to pass between them.", helpOnly: true },
-        { action: "Your streak", detail: `counts returns in a row, any ball; any ball you miss starts it again. Your best streak scores.`, helpOnly: true },
-        { action: "Miss the orange ball", detail: `and you lose a life: it serves again from mid-court after a second and a half. Lose all ${RALLY_V13_LIVES} and the run is over: you keep what you have scored.`, helpOnly: true },
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every return's points count twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/rally.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy’s paddle is wider, with no bumpers and 4 lives; Hard’s is narrower, with both bumpers from the first serve and 2 lives; Expert’s is the narrowest, with both bumpers, 1 life and the fastest ball.", helpOnly: true },
+        { action: "Every return", detail: "makes the paddle narrower and the balls faster.", helpOnly: true },
+        { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle, the edges the widest. Walls and bumpers bounce a ball like a mirror, never at random.", helpOnly: true },
+        { action: "Swipe as you hit", detail: "to spin the return: it sets off the way you swiped, then curves back round the other way. Spin aims a shot; it scores nothing itself.", helpOnly: true },
+        { action: "The first gold ball", detail: `arrives after ${RALLY_ATTACK_LEVELS.normal.goldAtS[0]} seconds. Lose one and another arrives ${RALLY_ATTACK_TUNING.goldBackTicks / 60} seconds later; it costs no life.`, helpOnly: true },
+        { action: "Setup:", detail: "return a gold ball onto a pink pad on the far wall. The ball gets a white ring: your next return of it is a finish.", helpOnly: true },
+        { action: "Finish:", detail: `send the ringed ball onto one of the two finish panels, the wide cyan one (${RALLY_FINISH_PTS.standard}) or the narrow gold one (${RALLY_FINISH_PTS.difficult}). Off the side walls counts too. Miss and the chance is gone, but the setup’s points stay. The gold ball plays on either way.`, helpOnly: true },
+        { action: "The pads and panels", detail: "take new places on the wall after each finish or miss, the same for everyone in the room.", helpOnly: true },
+        { action: "Lose blue", detail: `and you lose a life and every lit chance. It serves again from mid-court after ${RALLY_ATTACK_TUNING.blueBackTicks / 60} seconds; gold and the clock carry on.`, helpOnly: true },
+        { action: "The run ends", detail: "when you lose your last blue ball, at 200, or after 60 seconds. You keep what you have scored.", helpOnly: true },
+        { action: `From ${RALLY_ATTACK_LEVELS.normal.bumper1S} seconds a bumper`, detail: `appears mid-court (it blinks a warning first), and a second bumper at ${RALLY_ATTACK_LEVELS.normal.bumper2S} seconds.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy has a wider paddle, wider finishes, no bumpers and ${RALLY_ATTACK_LEVELS.easy.lives} lives; Hard a narrower paddle, both bumpers from the first serve, a second gold ball and ${RALLY_ATTACK_LEVELS.hard.lives} lives; Expert the narrowest paddle and finishes, two gold balls, the fastest balls and ${RALLY_ATTACK_LEVELS.expert.lives} life. With two gold balls each has its own chance.`, helpOnly: true },
       ],
-      // rallyRev 12 (the arcade scoring standard, docs/arcade-standard/rally.md): gold-ball hits on a straight line, pads and gold targets fixed.
-      // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives and spin shots. rallyRev 16: placement points and the best streak.
-      score: liveStdHelp("rally", `The last miss ends the run.`),
+      score: liveStdHelp("rally"),
     },
 
     steady: {
@@ -2175,24 +2127,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Tap a lane", detail: "as its note reaches the line." },
         { action: "Hold tails, swipe arrows,", detail: "tap twin dots twice." },
-        { action: "Full meter? Tap it:", detail: "fever scores a bonus." },
-        { action: "Gold notes and Perfect streaks", detail: "score a bonus; five lanes from 40 s.", helpOnly: true },
-        { action: "Tail notes:", detail: "hold, let go at the end.", helpOnly: true },
-        { action: "Arrow notes:", detail: "swipe that way on the line.", helpOnly: true },
-        { action: "A 75-second song:", detail: "from 40 s, after a short break, the lanes become five (a pink fifth lane), easing in with a few seconds of single notes, and the last section is the busiest.", helpOnly: true },
-        { action: "Fever:", detail: "Perfects (and Goods, half as much) fill the meter at the top; a miss empties it. When it flashes TAP FEVER!, tap it to start 8 seconds of fever. Each fever you start earns a fixed bonus.", helpOnly: true },
-        { action: "Golden notes:", detail: "hit one dead on – on the very moment it meets the line – for a bonus.", helpOnly: true },
-        { action: "Double taps:", detail: "two notes with white dots, close together in one lane. Tap both; both Perfect earns a bonus.", helpOnly: true },
-        { action: "Perfect streak:", detail: "the longer your longest run of Perfects, the bigger the bonus (all of it for a run of 70 % of the song’s notes).", helpOnly: true },
-        { action: "Closer is better", detail: "– perfect, good, or just OK.", helpOnly: true },
+        { action: "Two cards?", detail: "Tap blue: easy. Gold: more points." },
+        { action: "The track:", detail: "75 seconds in six sections, the same notes for everyone. Rooms, the Daily and rated games share one track a day; in Practice pick one, or shuffle.", helpOnly: true },
+        { action: "The five choices:", detail: "one in every section after the intro. The cards show both parts first. While they are lit, tap any lane on the left half for Standard (blue) or on the right half for Advanced (gold); a middle lane is neither. The part starts a bar later.", helpOnly: true },
+        { action: "Not choosing", detail: "plays Standard with one missed note.", helpOnly: true },
+        { action: "Closer is better:", detail: "Perfect scores all of a note, Good three quarters, OK a quarter, a miss nothing.", helpOnly: true },
+        { action: "Tail notes:", detail: "press as the head reaches the line and let go as the tail does. Both ends must be Perfect for Perfect, or within Good for Good; otherwise it is a miss.", helpOnly: true },
+        { action: "Arrow notes:", detail: "flick your finger that way in the lane as the note reaches the line. A plain tap won’t hit them, and the wrong way is a miss.", helpOnly: true },
+        { action: "Double taps:", detail: "two notes with white dots, close together in one lane. Tap both.", helpOnly: true },
+        { action: "Fever:", detail: "starts by itself after a good run and lasts 8 seconds. It lifts the music and scores nothing extra.", helpOnly: true },
+        { action: "The lead tune", detail: "drops away when you miss and comes back when you hit.", helpOnly: true },
         { action: "A tap with no note", detail: "costs nothing.", helpOnly: true },
-        // beatRev 14 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every note you hit counts twice towards your accuracy. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Notes with a tail are holds", detail: "– press as the head reaches the line, release as the tail reaches it. Both ends must be Perfect for Perfect, or within Good for Good; otherwise Miss.", helpOnly: true },
-        { action: "Swipe notes (from 30 seconds)", detail: "show a left or right arrow. Flick your finger that way in the lane as the note reaches the line. A plain tap won’t hit them, and the wrong way is a miss.", helpOnly: true },
-        { action: "Keep a combo going", detail: "to light up the lanes at 10, 25 and 50 – a miss resets it.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/beat.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy has three lanes for the whole song, half the off-beats and chords, wider timing and slower notes; Hard five lanes from the first note, busier, tighter and faster; Expert six lanes from the first note, the busiest chart and the fastest notes.", helpOnly: true },
+        // Levels (beatRev 16, 22 Dec 2026; docs/arcade-standard/beat.md "beatRev 16").
+        { action: "Levels:", detail: "Easy has three lanes, the fewest notes, wide timing and slow notes; Normal four lanes and a fifth from the Instrumental; Hard five lanes, busier, tighter and faster; Expert six lanes, the busiest parts and the fastest notes.", helpOnly: true },
       ],
       score: liveStdHelp("beat"),
     },
@@ -2346,37 +2293,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: ["Each wrong hat or empty tap costs 3 and each hedgehog 5"], total: "{max}" as unknown as number }),
     },
     wavefront: {
-      goal: "Five waves and two bosses in 90 s.",
+      goal: "Break the formations and defeat the mothership.",
       how: [
         { action: "Drag to move;", detail: "you fire on your own." },
-        { action: "Shoot glowing carriers;", detail: "catch what they drop." },
-        { action: "Hold, then lift:", detail: "a heavy blast." },
-        { action: "Bosses:", detail: "hit the cannons and the open core.", helpOnly: true },
-        { action: "The charged shot:", detail: `keep your finger down at least a second, then lift it: a heavy blast flies up through ${WAV_V14_HEAVY_HITS} ships, cracks ${WAV_V14_HEAVY_HITS} armour plates at once and does double damage to a boss's cannons and open core. Your ship keeps firing on its own all the while.`, helpOnly: true },
-        { action: "Red bolts and divers cost a life:", detail: `you have 3. Each life but your last costs ${WAV_STD_LIFE_COST} points; losing the last just ends the run.`, helpOnly: true },
-        { action: "The run lasts 90 seconds.", detail: "Each new wave flies in from the top 2 seconds after you clear one. Don’t let a formation reach your line.", helpOnly: true },
-        { action: "From wave 3, ships peel off and dive at you,", detail: "then fly back to their place. Shoot them on the way; one that rams you costs a life.", helpOnly: true },
-        { action: "Each wave fills six columns", detail: `with ${WAV_X_SHAPES} ships. Waves 3 and 4 come down more slowly.`, helpOnly: true },
-        { action: "From wave 2, an armoured ship", detail: "flies with the fleet and takes 6–12 hits – every hit counts.", helpOnly: true },
-        { action: "Power-ups:", detail: `in every wave ${WAV_R11_CARRIERS} ships carry one (they glow green or cyan), the same ships for everyone in a room; shoot one down and its power-up falls from where it was. Spread (green): ${WAV_X_SPREAD_VOLLEYS} volleys with two extra bolts angled out. Shield (cyan): absorbs the next hit (${WAV_X_SHIELD_TICKS / 60} s).`, helpOnly: true },
-        { action: "A saucer flies over every 15 seconds:", detail: "shoot it down for points; it drops the purple laser (5 shots that pierce up to 3 enemies).", helpOnly: true },
-        { action: "After wave 3 a gunship flies in; after wave 5, the boss.", detail: `The boss comes only once wave 5 is destroyed. Each has two cannons (${WAV_X_CANNON_HP} hits each; a destroyed one stops firing) and a core that opens for half of every ${WAV_X_CORE_PERIOD / 60} s: a hit on the open core counts ${WAV_X_CORE_DAMAGE}. The boss’s bar shows its ${WAV_BOSS_HP} hit points; destroying it ends the run – the sooner after it arrives, the more it scores.`, helpOnly: true },
-        { action: "Weak points score:", detail: "each cannon you destroy and each boss whose open core you hit (once is enough) – six in a run.", helpOnly: true },
-        // wavRev 17 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every ship, armour hit and wave you clear counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/wavefront.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy fires one bolt at a time, at most 4 in the air, with no divers and 4 lives; Hard fires pairs from the first wave and threes from wave 3, with divers from wave 2; Expert fires threes, then fours, with divers from the first wave and 2 lives.", helpOnly: true },
+        { action: "Hold a second, then lift:", detail: "a heavy blast, and shots beside you turn back." },
+        { action: "Shoot the leaders first.", detail: "They shield, armour or speed up their ships." },
+        { action: "A leader’s letter shows what it gives.", detail: "O shields its ships: only a heavy blast or a shot you turn back gets through. A gives each a plate that takes one more hit. V makes them dive together. F makes them fire faster. It all stops when the leader falls.", helpOnly: true },
+        { action: "The heavy blast", detail: `goes through up to ${FLEET_TUNING.heavyPierce} ships, breaks plates and does ${FLEET_TUNING.heavyDamage} hits to a boss’s parts. Shots you turn back do ${FLEET_TUNING.deflectDamage}.`, helpOnly: true },
+        { action: "Attacks are shown before they come:", detail: "a fan of lines is a volley, a red bar is a barricade with a gap to stand in, and a ! marks each ship about to dive. Two together close in from both sides.", helpOnly: true },
+        { action: "A saucer brings more ships", detail: `unless you shoot it down first. Then it drops what it shows: S is Spread (${FLEET_TUNING.spreadVolleys} wider volleys), + is a Shield that takes one hit. Neither the saucer nor its ships score.`, helpOnly: true },
+        { action: "The gunship comes after wave 3.", detail: "Shoot off its two cannons, and hit the core while it is bright. The core alone brings it down.", helpOnly: true },
+        { action: "The mothership comes after wave 5.", detail: "Clear its escorts and both green generators, then its weapons, then the core. A part you destroy stops attacking.", helpOnly: true },
+        { action: "A hit costs a life, never points.", detail: "The run ends when the mothership falls, a formation reaches your line, your last life goes or the 90 seconds are up. You keep the points for everything you hit.", helpOnly: true },
+        { action: "Levels:", detail: `higher levels attack more often, warn you later and have tougher leaders and bosses. Easy gives ${FLEET_LEVELS.easy.lives} lives, Normal and Hard ${FLEET_LEVELS.normal.lives}, Expert ${FLEET_LEVELS.expert.lives}.`, helpOnly: true },
       ],
-      // wavRev 12 (the arcade scoring standard, docs/arcade-standard/wavefront.md): the core and fixed parts, 200 in all.
-      // wavRev 13 (Nov 2026, the scoring audit): the life that ends the run is free; lives take at most half the ships' points.
-      // wavRev 16 (D5, 23 Nov 2026): the saucers full at 4 of the 5, the cannons and weak points at 5 of the 6 (Normal).
-      score: listFromSpec(WAV_RETRO_STD, {
-        core: "ships, armour hits, waves and boss damage count, with full credit for destroying the mothership",
-        boss: "destroy the boss",
-        speed: "destroy it within 20 s of its arrival for all of it, nothing after 40 s",
-        saucers: `${30 / WAV_V16_SAUCERS_FULL} for each saucer shot down, and for every saucer still to come when you destroy the boss: ${WAV_V16_SAUCERS_FULL} of the ${WAV_X_SAUCERS} fill it`,
-        weak: `${10 / WAV_V16_WEAK_FULL} for each cannon destroyed and each boss whose open core you hit: ${WAV_V16_WEAK_FULL} of the 6 fill it`,
-      }, [`Each life lost costs ${WAV_STD_LIFE_COST}, but losing the last just ends the run`, "Lives never take more than half your ships, hits and waves points", "Power-ups score nothing"]),
+      score: stdHelp(FLEET_STD),
     },
     // Iron Wall (id bastion; bastionRev 3, 3 Nov 2026; docs/arcade-standard/bastion.md): the tank-defence shooter.
     // bastionRev 4 (15 Nov 2026, the levels): the text describes Normal, the level rooms, rated play and the Daily deal.
@@ -2467,30 +2398,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
 
     burst: {
-      goal: "Split the atoms. Don’t get hit.",
+      goal: "Split and fuse every atom in five waves.",
       how: [
         { action: "Hold bottom left or right to move,", detail: "tap higher up to fire." },
-        { action: `${BURST_V10_WAVES} waves:`, detail: "clear each fast for a bonus." },
-        { action: "Golden atoms:", detail: `${BURST_V14_GOLD_FULL} pay ${BURST_V10_GOLDEN_MAX}, but they hurt too.` },
-        { action: "An atom touching you (golden ones too)", detail: `costs a life (3 lives). Each life but your last costs ${BURST_V10_LIFE_COST} points; losing the last just ends the run.`, helpOnly: true },
-        { action: "Hold either bottom corner to walk. Tap above the dashed line to fire.", detail: `A red × marks a beam that reaches the top without a hit. You get one free miss for each atom you pop (at least ${BURST_V11_FREE_MISSES}), then each costs ${BURST_V11_MISS_COST}.`, helpOnly: true },
-        { action: "Big atoms split into smaller ones;", detail: "the smallest pop.", helpOnly: true },
-        { action: `${BURST_V10_WAVES} waves, ${BURST_V10_ATOMS} atoms:`, detail: `counting every piece the splits make. Clear all ${BURST_V10_WAVES} waves and the run is complete.`, helpOnly: true },
-        { action: "Wave-clear bonus:", detail: `each wave you clear earns up to ${BURST_V10_CLEAR_PER_WAVE}: the full ${BURST_V10_CLEAR_PER_WAVE} within its quick time (1 s plus 0.6 s for every atom it holds, splits included), then evenly less, down to 0 at three times that. ${BURST_V14_CLEAR_FULL} of those fill the whole ${BURST_V10_CLEAR_MAX}-point bonus.`, helpOnly: true },
-        { action: `${BURST_V10_GOLDENS} golden atoms:`, detail: `one with each wave, a second or two after it appears, at its own spot (the same for everyone in the room). It bounces like the other atoms and fades after about 5 seconds. A shot that reaches one scores ${Math.floor(BURST_V10_GOLDEN_MAX / BURST_V14_GOLD_FULL)}, and ${BURST_V14_GOLD_FULL} fill the ${BURST_V10_GOLDEN_MAX}-point bonus. It hurts like any atom: touching it costs a life.`, helpOnly: true },
-        { action: "Power-ups ride on atoms:", detail: "an atom showing a small icon drops that power-up when you split it (the same atoms for everyone). Walk under it to catch it. DOUBLE fires two beams a shot for 8 s; BURST fires three quick short shots a tap for 8 s; FREEZE stops every atom for 3 s. Frozen atoms still hurt if you walk into one. They score nothing themselves.", helpOnly: true },
-        // burstRev 15 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every atom you pop counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/burst.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy has 42 atoms, one small one first, drawn a quarter bigger, and 4 lives; Hard 103 atoms, two bouncing from the start; Expert 125 atoms, three at once from the start, and 2 lives.", helpOnly: true },
+        { action: "Hit the left side to send both halves right,", detail: "the right side to send them left, the middle to part them." },
+        { action: "White-ringed atoms fuse", detail: "with another of their size. Both go." },
+        { action: "One beam at a time.", detail: "A miss climbs to the top before you can fire again. The smallest atoms vanish when hit.", helpOnly: true },
+        { action: "A side hit", detail: "sends one half off fast and low, the other slow and high. Walls and the ceiling bounce atoms back exactly.", helpOnly: true },
+        { action: "A fusion counts everything", detail: "the two atoms would still have split into. Twins from the same split don’t fuse with each other, and plain atoms pass through.", helpOnly: true },
+        { action: "Shield:", detail: "the first fusion of a wave gives you one if you have none. It stays until an atom touches you.", helpOnly: true },
+        { action: "Arrows on atoms:", detail: "up bounces higher, down stays lower. Their halves do the same.", helpOnly: true },
+        { action: "Wave 5 is one big atom", detail: `with ${FUSION_BOSS_RINGS} rings. Break them, then aim the third hit: it splits in two.`, helpOnly: true },
+        { action: "A touch costs a life, never points.", detail: "You are safe for a second and the atoms keep moving. The run ends when all five waves are clear, your last life goes or the 90 seconds are up.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
       ],
-      // burstRev 10 (the arcade scoring standard, docs/arcade-standard/burst.md): the atoms on a straight line, wave clears, golden atoms, lives.
-      // burstRev 11 (the scoring audit, Nov 2026): the last life free, wasted shots cost, never more than half the atom points.
-      score: scoreList([
-        { label: "Atoms", how: `every atom and split piece popped counts the same (${BURST_V10_ATOMS} in the ${BURST_V10_WAVES} waves)`, max: BURST_V10_CORE_MAX },
-        { label: "Wave clears", how: `each wave cleared quickly earns up to ${BURST_V10_CLEAR_PER_WAVE}, and ${BURST_V14_CLEAR_FULL} of those fill it`, max: BURST_V10_CLEAR_MAX },
-        { label: "Golden atoms", how: `${Math.floor(BURST_V10_GOLDEN_MAX / BURST_V14_GOLD_FULL)} for one golden atom, all of it for ${BURST_V14_GOLD_FULL}`, max: BURST_V10_GOLDEN_MAX },
-      ], { penalties: [`Each life lost before your last costs ${BURST_V10_LIFE_COST}`, `Wasted shots beyond one for each atom popped (at least ${BURST_V11_FREE_MISSES} free) cost ${BURST_V11_MISS_COST} each`, "Lives and wasted shots never take more than half your atom points", "Power-ups score nothing"], total: 200 }),
+      score: stdHelp(BURST_FUSION_STD),
     },
     orbit: {
       goal: "Fly planet to planet to the sun.",
@@ -3131,7 +3053,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   landing: { goal: "Land every plane on its own runway.", how: "Drag a plane to the runway of its colour." },
   nonogram: { how: "Tap or drag to fill squares." },
   skyline: { how: "Tap to drop the block." },
-  pinball: { goal: "Keep the ball in play and score.", how: "Hold left or right to flip." },
+  pinball: { goal: "Light every goal on the table.", how: "Hold left or right to flip." },
   reactor: { goal: "Keep every system in its band.", how: "Hold a key to move a system." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
   homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe the pad to swing into a gap." },
@@ -3150,7 +3072,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   blockfall: { goal: "Clear rows, and make the rest fall into more.", how: "Drag to move, tap to turn." },
   touchdown: { goal: "Land all five pads, slow, level and central.", how: "Turn with the left thumb; hold THRUST with the right." },
   outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then a tower; tap a glowing one for its special." },
-  cross: { goal: "Dock five times before time runs out.", how: "Swipe up to go forward." },
+  cross: { goal: "Deliver five cargoes before time runs out.", how: "Swipe to hop. Board a ship to take its cargo." },
   ricochet: { goal: "Climb the temple as high as you can.", how: "Tap to leap to the other wall." },
   shikaku: { how: "Drag corner to corner." },
   lightup: { how: "A bulb lights its row and column." },

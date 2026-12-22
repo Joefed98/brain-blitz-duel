@@ -39,7 +39,7 @@ export function label(
   c.restore();
 }
 export function chip(c: C, x: number, title: string, value: string) {
-  const w = title === "CROSSINGS" ? 163 : title === "GUNSHIP" ? 150 : 114;
+  const w = title === "DELIVERIES" ? 175 : title === "CROSSINGS" ? 163 : title === "GUNSHIP" ? 150 : 114;
   rr(c, x, 10, w, 24, 6);
   c.fillStyle = "#080c20ed";
   c.fill();

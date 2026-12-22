@@ -20,14 +20,14 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
 | game event | 103 | 0 | 1208 | 1311 |
-| music | 10 | 0 | 129 | 139 |
+| music | 10 | 0 | 131 | 141 |
 | success sting | 215 | 0 | 111 | 326 |
 | fail sting | 12 | 0 | 93 | 105 |
 | UI tap | 9 | 0 | 67 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 201 | 201 |
-| **all** | 349 | 1 | 1901 | 2251 |
+| **all** | 349 | 1 | 1903 | 2253 |
 
 ## Silent and placeholder cues
 
@@ -1039,6 +1039,8 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Winner reveal | screen | | music_winner | `music_winner` |
 | Podium / final result | screen | | podium_loop | `podium_loop` |
 | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)) | screen | | music_final_round | `music_final_round` |
+| Tempo (arcade), Pixel Rush (beatRev 16) | screen | | music_beat_pixelrush | `music_beat_pixelrush` |
+| Tempo (arcade), Neon Highway (beatRev 16) | screen | | music_beat_neonhighway | `music_beat_neonhighway` |
 | Ball Tracker (its old arcade bed; Logic round bed is music_logic_balltrack) | screen | | music_balltrack | `music_balltrack` |
 | Cryptogrid | word | practice only | music_word_2 (shared) | `music_word_codeword` |
 | Forage | word | yes | music_word_2 (shared) | `music_word_wordhunt` |
@@ -1322,6 +1324,8 @@ Grouped by game or screen.
 | `music.winner` | Winner reveal: none (drum roll and voice) |  | loop | recorded sound | `music_winner` | 6300 | music | `music_winner` |
 | `music.podium` | Podium / final result: podium_loop |  | loop | recorded sound | `podium_loop` | loop | music | `podium_loop` |
 | `music.finalRound` | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)): in place of the game's own round bed, from the 3-2-1 to the buzzer; Tempo keeps its own track: music_final_round (Joe's pick, 5 Dec 2026) |  | loop | recorded sound | `music_final_round` | 58000 | music | `music_final_round` |
+| `music.beatPixelRush` | Tempo (arcade), Pixel Rush (beatRev 16): music_beat_pixelrush (music_beat_pixelrush.mp3, rendered by scripts/tempo-tracks/render.ts; band left, lead right, locked to the run's ticks) |  | loop | recorded sound | `music_beat_pixelrush` | 75000 | music | `music_beat_pixelrush` |
+| `music.beatNeonHighway` | Tempo (arcade), Neon Highway (beatRev 16): music_beat_neonhighway (as Pixel Rush) |  | loop | recorded sound | `music_beat_neonhighway` | 75000 | music | `music_beat_neonhighway` |
 | `music.balltrack-arcade` | Ball Tracker (its old arcade bed; Logic round bed is music_logic_balltrack): music_balltrack |  | loop | recorded sound | `music_balltrack` | loop | music | `music_balltrack` |
 
 ### Replays
@@ -4765,6 +4769,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `bastion.dustWind` | effects | `bastion.dustWind` | 4768 |
 | `bastion.stormFire` | effects | `bastion.stormFire` | 4818 |
 | `music_ricochet` | music | `music.ricochet` | loop |
+| `music_beat_pixelrush` | music | `music.beatPixelRush` | 75000 |
+| `music_beat_neonhighway` | music | `music.beatNeonHighway` | 75000 |
 | `music_beat` | music | `music.beat` | 60087 |
 | `balltrack.roll` | effects | `balltrack.roll` | 1694 |
 | `balltrack.wrong` | effects | `balltrack.wrong` | 300 |

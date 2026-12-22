@@ -526,8 +526,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Fever pitch | Start all four fevers. | Classic | Full set | line “Fever” = 25 of 25 |  | `beat.fever-pitch` |
-| Golden ear | Hit every golden note dead on. | Classic | Max-out | from `beatRev` 13: `goldsHit` ≥ `golds`; before: line “Golden notes” = 15 of 15 |  | `beat.gold` |
+| Fever pitch | Start four fevers. | Classic | Full set | `fevers` ≥ 4 |  | `beat.fever-pitch` |
+| Golden ear | Choose gold all five times. | Classic | Max-out | `advanced` ≥ 5 |  | `beat.gold` |
 | Encore | Score 185 or more. | Classic | Big score | `score` ≥ 185 | ● | `beat.score180` |
 
 #### Blockzone (`blockfall`)
@@ -550,17 +550,17 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Golden touch | Pop all five golden atoms. | Classic | Full set | `goldens` ≥ `goldensDealt`, `goldensDealt` ≥ 5 |  | `burst.golden-touch` |
-| Sharpshooter | Pop 40 atoms without a wasted-shot cost. | Classic | Clean | `atoms` ≥ 40, `missCost` = 0 |  | `burst.sharpshooter` |
+| Golden touch | Set off five fusions. | Classic | Full set | `fusions` ≥ 5 |  | `burst.golden-touch` |
+| Sharpshooter | Earn all 20 accuracy points. | Classic | Clean | `accuracyPts` ≥ 20 |  | `burst.sharpshooter` |
 | Meltdown | Clear all five waves. | Classic | Finish | `done` = 1 |  | `burst.meltdown` |
 
 #### Spacewalk (`cross`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Unscathed | Make four crossings without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
-| Express delivery | Earn 16 points from fast docks. | Classic | Target | `fast` ≥ 16 |  | `cross.express-delivery` |
-| Keep moving | Make three no-stop crossings, each after a no-stop one. | Classic | Streak | `streakPts` ≥ 30 | ● | `cross.keep-moving` |
+| Unscathed | Make four deliveries without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
+| Express delivery | Earn 20 points for completion speed. | Classic | Target | `speed` ≥ 20 |  | `cross.express-delivery` |
+| Keep moving | Make all five deliveries within 55 s. | Classic | Speed | `crossings` ≥ 5, `endedSeconds` ≤ 55 | ● | `cross.keep-moving` |
 
 #### Hover (`hover`)
 
@@ -582,8 +582,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Multiball madness | Start multiball. | Classic | Target | line “Multiball” = 20 of 20 |  | `pinball.multiball` |
-| Spell it out | Spell J-O-U-L-Z in one game. | Classic | Max-out | line “J-O-U-L-Z” = 20 of 20 |  | `pinball.joulz` |
+| Multiball madness | Start multiball. | Classic | Target | line “Multiball” = 15 of 15 |  | `pinball.multiball` |
+| Spell it out | Spell J-O-U-L-Z in one game. | Classic | Max-out | line “Letters” = 25 of 25 |  | `pinball.joulz` |
 | Jackpot | Hit three jackpots. | Classic | Full set | `jackpots` ≥ 3 | ● | `pinball.jackpot` |
 
 #### Rally (`rally`)
@@ -591,8 +591,8 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Pink pong | Strike pink pads five times. | Classic | Target | `targetHits` ≥ 5 |  | `rally.pink-pong` |
-| Target practice | Hit all 6 gold targets. | Classic | Full set | `bonusHits` ≥ 6 |  | `rally.target-practice` |
-| Rally king | Return 23 gold balls on Hard. | Hard | Target | `goldHits` ≥ 23 |  | `rally.rally-king` |
+| Target practice | Score four difficult finishes. | Classic | Full set | `difficults` ≥ 4 |  | `rally.target-practice` |
+| Rally king | Return 15 gold balls on Hard. | Hard | Target | `goldHits` ≥ 15 |  | `rally.rally-king` |
 
 #### Meteor (`snake`)
 
@@ -606,9 +606,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Boss fight | Destroy the boss. | Classic | Finish | `bossKilled` ≥ 1 |  | `wavefront.boss-fight` |
-| Saucer spotter | Shoot all five saucers. | Classic | Full set | `saucers` ≥ 5 |  | `wavefront.saucer-spotter` |
-| Not a scratch | Destroy the boss without losing a life. | Hard | Clean | `bossKilled` ≥ 1, `lives` ≥ 3 | ● | `wavefront.not-a-scratch` |
+| Boss fight | Destroy the mothership. | Classic | Finish | `bossKilled` ≥ 1 |  | `wavefront.boss-fight` |
+| Saucer spotter | Shoot down three saucers. | Classic | Full set | `saucers` ≥ 3 |  | `wavefront.saucer-spotter` |
+| Not a scratch | Destroy the mothership without losing a life. | Hard | Clean | `bossKilled` ≥ 1, `lives` ≥ 3 | ● | `wavefront.not-a-scratch` |
 
 #### Ringer (`alleyroll`)
 

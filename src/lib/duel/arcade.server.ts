@@ -17,6 +17,10 @@ import { flipLadderDealSeed } from "./flipLadderDeals.server";
 import { flipDealSeed } from "./flipDeal.server";
 import { wavDealSeed } from "./wavefrontDeal.server";
 import { wavDealSeedV16 } from "./wavefrontDealV16.server";
+import { BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
+import { burstFusionDealSeed } from "./burstFusionDeals.server";
+import { PIN_REV_CALLS } from "@/lib/arcade/pinball";
+import { pinballCallDealSeed } from "./pinballCallDeals.server";
 import { burstDealSeedV14 } from "./burstLevelDeals.server";
 import { flipDealSeedV13 } from "./flipDealV13.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
@@ -62,6 +66,8 @@ import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RAL
 import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
+import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
+import { SONG_KEYS, songRotation, songTrackIndex, type SongKey } from "@/lib/arcade/beatSongTuning";
 import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
 import { beatDealSeedV13 } from "./beatDealV13.server";
 import { orbitFuelCourseForSeed, orbitLadderCourseForSeed, orbitXpCourseForSeed, orbitHolesForBankSeed, orbitRev3BankEntryForSeed, orbitRev3PlanetsForSeed, encodeRev3Planets } from "./orbitRev3Course.server";
@@ -115,6 +121,12 @@ import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 
 /** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
+import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
+import { crossCargoDealSeed } from "./crossCargoDeals.server";
+import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
+import { rallyAttackDealSeed } from "./rallyAttackDeals.server";
+import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
+import { wavefrontFleetDealSeed } from "./wavefrontFleetDeals.server";
 import { flightDealSeedV10 } from "./flightDealV10.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { SWERVE_REV_FIELD } from "@/lib/arcade/swerve2";
@@ -446,6 +458,9 @@ export function generateCross(level?: Level): CrossPuzzleData {
   // stays crossRev 13, dealt as before.
   // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and crossRev 14's levels on the same deals, with
   // one seeded 8 s window of double rows and crossings (crossPreOvercharge: crossRev 13 and 14 as rooms dealt them before).
+  // crossRev 18 (the gameplay build, 22 Dec 2026): the cargo run on its own 90 s clock, from its proved deal.
+  if (!(["preRetro", "crossPreOvercharge", "crossPreRedesign", "crossPreFast", "crossPreCargo"] as const).some((pin) => dealPinned(pin)))
+    return { type: "cross", seed: crossCargoDealSeed(level, arcadeSeed()), crossRev: CROSS_REV_CARGO, timeLimitMs: (CROSS_CARGO_RUN_TICKS / 60) * 1000 + 3000 };
   if (!dealPinned("preRetro") && !dealPinned("crossPreOvercharge") && !dealPinned("crossPreRedesign"))
     return { type: "cross", seed: retroDeal("cross", level, arcadeSeed()), crossRev: dealPinned("crossPreFast") ? CROSS_REV_RETRO : CROSS_REV_FAST };
   const oc = !dealPinned("crossPreOvercharge");
@@ -502,6 +517,9 @@ export function generatePinball(level?: Level): PinballPuzzleData {
   // pinRev 6 (29 Oct 2026): pinRev 5's play on the arcade scoring standard (docs/arcade-standard/pinball.md).
   // pinRev 7 (the Retro overhaul, 15 Nov 2026): pinRev 6's play; one J-O-U-L-Z set fills its part (preRetro: pinRev 6).
   // pinRev 8 (stage 3, 16 Nov 2026): pinRev 7's play with the outlane saves counted.
+  // pinRev 11 (the gameplay build, 22 Dec 2026): the launch calls a ramp and eight objectives score, from its proved deal.
+  if (!(["preRetro", "pinballPreLadder", "pinballPreOvercharge", "pinballPreCalls"] as const).some((pin) => dealPinned(pin)))
+    return { type: "pinball", seed: pinballCallDealSeed(level, arcadeSeed()), pinRev: PIN_REV_CALLS };
   if (dealPinned("preRetro")) return { type: "pinball", seed: arcadeSeed(), pinRev: PIN_REV_STD };
   if (dealPinned("pinballPreLadder")) return { type: "pinball", seed: arcadeSeed(), pinRev: PIN_REV_SAVE };
   // pinRev 9 (D5's ladder, 23 Nov 2026; docs/arcade-standard/pinball.md "pinRev 9"): Normal pinRev 8's play on the refitted
@@ -608,6 +626,8 @@ export function generateRally(level?: Level): RallyPuzzleData {
   // rallyRev 16 (the Retro redesign, 18 Dec 2026): placement scoring, the return streak and the bigger ball, each level
   // dealt only from seeds the placement planner held to the human limits has taken to 200 (rallyRedesignDeals.server.ts);
   // rallyPreRedesign: rallyRev 15 as rooms dealt it before.
+  // rallyRev 17 (the gameplay build, 22 Dec 2026): setups and finishes, from its proved deal; rallyPreAttack: rallyRev 16.
+  if (!(["rallyPreOvercharge", "rallyPreRedesign", "rallyPreAttack"] as const).some((pin) => dealPinned(pin))) return { type: "rally", seed: rallyAttackDealSeed(level, arcadeSeed()), rallyRev: RALLY_REV_ATTACK };
   if (!dealPinned("rallyPreOvercharge") && !dealPinned("rallyPreRedesign")) return { type: "rally", seed: rallyRedesignDealSeed(level, arcadeSeed()), rallyRev: RALLY_REV_PLACE };
   return { type: "rally", seed: rallyLevelDealSeed(level, arcadeSeed()), rallyRev: dealPinned("rallyPreOvercharge") ? RALLY_REV_LADDER : RALLY_REV_OVERCHARGE };
 }
@@ -648,7 +668,10 @@ export function generateBubble(level?: unknown): BubblePuzzleData {
   return { type: "bubble", seed: arcadeSeed(), bubbleRev: dealPinned("bubblePreOvercharge") ? BUB_REV_FAST : BUB_REV_OC };
 }
 
-export function generateBeat(level?: Level): BeatPuzzleData {
+/** Which track a deal plays: the day's shared one, one the player picked in Practice, or (left out) whichever the seed names. */
+export type BeatTrackPick = "rotation" | SongKey;
+
+export function generateBeat(level?: Level, track?: BeatTrackPick): BeatPuzzleData {
   // beatRev 10 (phone notes, 27 Oct 2026): beatRev 9's song with wider windows and a lighter chart, easiest from the fifth lane.
   // beatRev 11 (the arcade scoring standard, 29 Oct 2026): beatRev 10's play scored on the standard (docs/arcade-standard/beat.md).
   // beatRev 12 (the Retro overhaul, 15 Nov 2026): beatRev 11's play; a missed note scores 0 rather than −2. Checks
@@ -662,6 +685,14 @@ export function generateBeat(level?: Level): BeatPuzzleData {
   // in which judged notes count twice towards accuracy (beatPreOvercharge: beatRev 13 as rooms dealt it before).
   // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14's play on the same proved seeds, the Perfect streak worth 25
   // and Accuracy 120 (beatPreRedesign: beatRev 14 as rooms dealt it before).
+  // beatRev 16 (22 Dec 2026): the original tracks and their choices. The seed only names the track (every chart is proved at
+  // 200, beat16-check); beatPreSong deals beatRev 15 as rooms dealt it before.
+  if (!dealPinned("beatPreOvercharge") && !dealPinned("beatPreRedesign") && !dealPinned("beatPreSong")) {
+    const seed = arcadeSeed();
+    if (!track) return { type: "beat", seed, beatRev: BEAT_REV_SONG };
+    const want = track === "rotation" ? songRotation(Date.now()) : SONG_KEYS.indexOf(track);
+    return { type: "beat", seed: seed - songTrackIndex(seed) + SONG_KEYS.length + want, beatRev: BEAT_REV_SONG };
+  }
   if (!dealPinned("beatPreOvercharge") && !dealPinned("beatPreRedesign")) return { type: "beat", seed: beatDealSeedV13(arcadeSeed(), level), beatRev: BEAT_REV_STREAK25 };
   return { type: "beat", seed: beatDealSeedV13(arcadeSeed(), level), beatRev: dealPinned("beatPreOvercharge") ? BEAT_REV_LANES : BEAT_REV_OVERCHARGE };
 }
@@ -710,6 +741,9 @@ export function generateWavefront(level?: Level): WavefrontPuzzleData {
   // own proved list (the seeds whose human-limited flawless witness reaches 200 at that level); Normal from Normal's.
   if (dealPinned("preRetro")) return { type: "wavefront", seed: arcadeSeed(), wavRev: WAV_REV_KEEP };
   if (dealPinned("wavPreWide")) return { type: "wavefront", seed: wavDealSeed(arcadeSeed()), wavRev: WAV_REV_BIG };
+  // wavRev 19 (the gameplay build, 22 Dec 2026): leaders, telegraphed attacks and boss parts, from its proved deal.
+  if (!(["wavPreOvercharge", "wavPreRedesign", "wavPreFleet"] as const).some((pin) => dealPinned(pin)))
+    return { type: "wavefront", seed: wavefrontFleetDealSeed(level, arcadeSeed()), wavRev: WAV_REV_FLEET };
   if (!dealPinned("preRetro") && !dealPinned("wavPreOvercharge") && !dealPinned("wavPreRedesign"))
     return { type: "wavefront", seed: retroDeal("wavefront", level, arcadeSeed()), wavRev: WAV_REV_RETRO };
   // wavRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): wavRev 16's play on the same proved deals, with one seeded 8 s window
@@ -888,6 +922,9 @@ export function generateBurst(level?: Level): BurstPuzzleData {
   // burstRev 14's levels and Normal scoring (D5, 23 Nov 2026, folded into the unshipped stamp): Normal and each level
   // deal from their own proved list (burstLevelDeals.server.ts: the seeds whose human-limited flawless witness reaches 200
   // at that level), the room seed picking the entry; burstPreSmall deals burstRev 13 on the room seed, as before.
+  // burstRev 18 (the gameplay build, 22 Dec 2026): splits by aim, fusions and a boss, from its proved deal.
+  if (!(["preRetro", "burstPreSmall", "burstPreOvercharge", "burstPreRedesign", "burstPreDirectional", "burstPreFusion"] as const).some((pin) => dealPinned(pin)))
+    return { type: "burst", seed: burstFusionDealSeed(level, arcadeSeed()), burstRev: BURST_REV_FUSION };
   if (dealPinned("preRetro")) return { type: "burst", seed: arcadeSeed(), burstRev: BURST_REV_AIM };
   if (dealPinned("burstPreSmall")) return { type: "burst", seed: arcadeSeed(), burstRev: BURST_REV_BIG };
   if (!dealPinned("preRetro") && !dealPinned("burstPreOvercharge") && !dealPinned("burstPreRedesign"))

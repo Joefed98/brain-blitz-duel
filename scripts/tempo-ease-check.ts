@@ -53,7 +53,7 @@ import {
   BEAT_V9_FIVE_FROM,
   BEAT_V9_RUN_TICKS,
   BEAT_WINDOWS,
-  type BeatState, BEAT_REV_FLOOR, BEAT_STD_SPEC_V12, BEAT_REV_LANES, BEAT_STD_SPEC_V13 } from "../src/lib/arcade/beat"; // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
+  type BeatState, BEAT_REV_FLOOR, BEAT_STD_SPEC_V12, BEAT_REV_LANES, BEAT_STD_SPEC_V15, BEAT_STD_SPEC_V13 } from "../src/lib/arcade/beat"; // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
 
 const RECORD = process.argv.includes("--record");
 const FIXTURE = "scripts/fixtures/tempo-ease-runs.json.gz";
@@ -73,8 +73,8 @@ const spec = GAME_BY_TYPE.get("beat" as never)!;
 // The arcade scoring standard (29 Oct 2026) moved rooms on to beatRev 11, beatRev 10's play on the standard
 // (beat-standard-check); beatRev 10 stays proved here.
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): rooms deal beatRev 14, beatRev 13's play with Overcharge.
-ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 2 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1 && BEAT_REV_STD === BEAT_REV_EASE + 1 && BEAT_REV_EASE === BEAT_REV_200 + 1, "rooms deal beatRev 11 (beatRev 10, one above beatRev 9, before the scoring standard)"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (LANES + 1 → LANES + 2); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
-ok(LIVE_BANDS.beat.rev === BEAT_REV_LANES + 2 && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 2 && JSON.stringify(LIVE_BANDS.beat.std?.parts.map((p) => p.key)) === JSON.stringify(BEAT_STD_SPEC_V13.parts.map((p) => p.key)) && BEAT_STD_SPEC_V13.parts.length === BEAT_STD_SPEC.parts.length && BEAT_V10_BAND_CURVE === BEAT_V9_BAND_CURVE, "beatRev 10 scored on beatRev 9's curve; the help reads beatRev 11's standard"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (LANES + 1 → LANES + 2; parts → part keys: beatRev 15 moves 10 from Accuracy to Perfect streak); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
+ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 3 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1 && BEAT_REV_STD === BEAT_REV_EASE + 1 && BEAT_REV_EASE === BEAT_REV_200 + 1, "rooms deal beatRev 11 (beatRev 10, one above beatRev 9, before the scoring standard)"); // The gameplay build, 22 Dec 2026: beatRev 16 (was BEAT_REV_LANES + 2); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (LANES + 1 → LANES + 2); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
+ok(LIVE_BANDS.beat.rev === BEAT_REV_LANES + 3 && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 3 && JSON.stringify(BEAT_STD_SPEC_V15.parts.map((p) => p.key)) === JSON.stringify(BEAT_STD_SPEC_V13.parts.map((p) => p.key)) && BEAT_STD_SPEC_V13.parts.length === BEAT_STD_SPEC.parts.length && BEAT_V10_BAND_CURVE === BEAT_V9_BAND_CURVE, "beatRev 10 scored on beatRev 9's curve; the help reads beatRev 11's standard"); // The gameplay build, 22 Dec 2026: beatRev 16 has its own two parts, so the part keys are compared on beatRev 15's spec (was BEAT_REV_LANES + 2 and LIVE_BANDS' parts); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (LANES + 1 → LANES + 2; parts → part keys: beatRev 15 moves 10 from Accuracy to Perfect streak); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
 ok(ROUND_MAX.beat === 200, "Tempo's round maximum stays 200");
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): beatRev 12 plays beatRev 11 exactly, so the guard reads the accepted pair
 // (demoRevAccepted, its stamps pinned exactly by arcade-review-fixes-check).

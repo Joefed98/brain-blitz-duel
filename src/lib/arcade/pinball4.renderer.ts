@@ -1,6 +1,8 @@
 import * as G from "./galleryTable.renderer";
 import {light,unlight,portrait,pool as halo} from "./gallery.renderer";
 import { chips, finishProgress, bank } from "./retroRound.renderer";
+import { pinCallDone, pinCallLetters, pinCallPoints } from "./pinballCalls";
+import { PIN_CALL_MAX } from "./pinballCallTuning";
 /**
  * Pinball pinRev 4 art (the world expansion, docs/expansions/e4.md): the taller table in the same Retro
  * look as pinball.renderer.ts (Polish A2: neon rails, chrome, the purple plastics, gold flippers), whose
@@ -113,6 +115,9 @@ import {
   pinFlipLenOf,
   PIN_REV_LADDER,
   PIN_REV_OVERCHARGE,
+  PIN_REV_CALLS,
+  pinball11For,
+  p4Multiball,
   pinBallsOf,
   pinball7Game,
   type P4Ball,
@@ -637,7 +642,7 @@ function ballPoint(s: Pin4State, b: P4Ball): { x: number; y: number; raised: boo
   }
   const lockRide = b.ride > P4_RIDE_LOCK;
   const side = (lockRide ? b.ride - P4_RIDE_LOCK : b.ride) - 1;
-  const pts = s.oc ? (lockRide ? CABINET_LOCKS : CABINET_RIDES)[side]! : lockRide ? LOCK_PATHS[side]! : RIDE_PATHS[side]!;
+  const pts = s.oc || s.call ? (lockRide ? CABINET_LOCKS : CABINET_RIDES)[side]! : lockRide ? LOCK_PATHS[side]! : RIDE_PATHS[side]!;
   const k = Math.min(1, b.rideT / (lockRide ? P4_LOCK_RIDE_TICKS : P4_RAMP_TICKS));
   return { ...along(pts, k), raised: true };
 }
@@ -792,8 +797,43 @@ function drawMeter(ctx: Ctx, s: Pin4State, t: number): void {
   if (blink(t, 300)) retroText(ctx, "TAP!", P4_LANE_X, METER_TOP - 14, 8, LOCK_GOLD, "center");
 }
 
+/** pinRev 11: the eight objectives' progress, always in view. A finished one turns gold. */
+function drawObjectives(ctx: Ctx, s: Pin4State): void {
+  const c = s.call!;
+  const p = pinCallPoints(s);
+  const chip = (label: string, value: string, key: keyof typeof PIN_CALL_MAX): [string, string, string] => [label, value, p[key] >= PIN_CALL_MAX[key] ? LOCK_GOLD : "#FBF4FF"];
+  const letters = [..."JOULZ"].map((ch, i) => (s.laneSets || s.joulz & (1 << i) ? ch : "·")).join("");
+  let drops = 0;
+  for (let i = 0; i < 4; i++) drops += (c.drops >> i) & 1;
+  // 28 letters a row at most: the strip's smallest type fills the width with that.
+  chips(ctx, P4_WORLD_W, [chip("TABLE", `${p.table}`, "table"), chip("DROP", `${drops}/4`, "drops")], [chip("COMBO", `${Math.min(1, c.lr) + Math.min(1, c.rl)}/2`, "combinations"), chip("", pinCallLetters(s) === 5 ? "JOULZ" : letters, "letters")], 0, 2);
+  chips(ctx, P4_WORLD_W, [chip("CALL", `${Math.min(3, c.called)}/3`, "called"), chip("SKILL", `${Math.min(3, s.skills)}/3`, "skills")], [chip("MULTI", s.multiballs ? "1" : "0", "multiball"), chip("JACK", `${Math.min(3, s.jackpots)}/3`, "jackpots")], 0, 30);
+}
+
+/**
+ * pinRev 11: the lit ramp's lamp by its mouth, with the time left for a combination under it. Before a launch that names
+ * a ramp both lamps blink. The LOCK words are bright while the lock is lit.
+ */
+function drawCalls(c: Ctx, s: Pin4State, t: number, y: (v: number) => number): void {
+  const call = s.call!;
+  const choosing = !s.live && s.charge >= 0 && !call.lit && !call.last;
+  const rest = p4Multiball(s);
+  for (const [i, x] of [106, 286].entries()) {
+    const on = !rest && (choosing ? blink(t, 260) : call.lit === i + 1);
+    if (on) halo(c, x, y(342), 22, "rgba(75,255,122,.5)");
+    G.tri(c, x, y(342), 7, PIN_COLOURS.laneOn, on);
+    const combo = !rest && call.lit === i + 1 && call.clock > 0;
+    retroText(c, combo ? "COMBO" : "LOCK", x, y(359), 11, combo ? PIN_COLOURS.laneOn : s.lockLit ? LOCK_GOLD : "#8A7A4A", "center", combo || s.lockLit ? 6 : 0);
+    if (combo) {
+      c.fillStyle = PIN_COLOURS.laneOn;
+      c.fillRect(x - 20, y(376), 40 * Math.min(1, call.clock / Math.max(1, s.comboTicks ?? 1)), 3);
+    }
+  }
+}
+
 /** The table goals are counts, independent of the server's points curve. */
 function drawHud(ctx: Ctx, s: Pin4State): void {
+  if (s.call) return drawObjectives(ctx, s);
   const letters = [..."JOULZ"].map((ch,i)=>s.laneSets||s.joulz&(1<<i)?ch:"·").join("");
   chips(ctx,P4_WORLD_W,[["RAMPS",Math.min(3,s.ramps)+"/3","#FF79DC"]],[["",letters,"#FFD45A"]],0,2);
   const targets=s.banks?4:s.targets.toString(2).replaceAll("0","").length;
@@ -908,7 +948,7 @@ export const PINBALL4_FX: ArcadeFxSpec<Pin4State> = {
     // three times (drawJoulz, below) in place of the shared layer's neon border.
     { kind: "streak", count: (s) => s.laneSets, at: () => ({ x: 186, y: P4_LANE_SENSOR_Y + 70 }), label: (s) => (s.rev6 ? "J-O-U-L-Z!" : `J-O-U-L-Z! x${s.mult}`), colour: () => PIN_JOULZ_GOLD, textOnly: true, bulbs: STRONG },
     { kind: "combo", count: (s) => s.spins, minDelta: 8, at: () => ({ x: ORBIT_MID + 30, y: P4_SPINNER_Y }), label: () => "SPINNER!", textOnly: true, bulbs: RIPPLE },
-    { kind: "combo", count: (s) => s.ramps, at: (s) => ({ x: s.rampSide === 2 ? 270 : 110, y: P4_RAMP_Y + 60 }), label: (s) => (s.rev6 ? (s.combo > 1 ? "COMBO!" : "RAMP!") : s.combo > 1 ? `COMBO x${s.combo}!` : `RAMP! x${s.mult}`), textOnly: true, bulbs: RIPPLE },
+    { kind: "combo", count: (s) => s.ramps, at: (s) => ({ x: s.rampSide === 2 ? 270 : 110, y: P4_RAMP_Y + 60 }), label: (s) => (s.rev6 ? (s.combo > 1 ? "COMBO!" : s.call?.calledAt === s.rampAt ? "CALLED!" : "RAMP!") : s.combo > 1 ? `COMBO x${s.combo}!` : `RAMP! x${s.mult}`), textOnly: true, bulbs: RIPPLE },
     { kind: "perfect", count: (s) => s.locksMade, at: () => ({ x: P4_MID_X, y: 236 }), label: (s) => (s.locks === 0 ? "MULTIBALL!" : null), textOnly: true, neon: true, bulbs: STRONG },
     { kind: "clear", count: (s) => s.jackpots, at: () => ({ x: P4_MID_X, y: P4_JACKPOT.a[1] - 30 }), label: () => "JACKPOT!", textOnly: true, neon: true, sweep: true, bulbs: STRONG },
     { kind: "perfect", count: (s) => s.skills, at: (s) => ({ x: laneCentre(Math.max(0, s.skillLane)), y: P4_LANE_SENSOR_Y + 50 }), label: () => "SKILL SHOT!", textOnly: true, neon: true, bulbs: STRONG },
@@ -967,7 +1007,7 @@ function drawJoulz(c: Ctx, s: Pin4State, key: object): void {
 
 function draw(ctx: Ctx, state: PinState, size: CanvasSize): void {
   const s = state as Pin4State;
-  if(s.oc)return portrait(ctx,size,390,h=>arcadeFx(ctx,{...PINBALL4_FX,height:h},s,()=>playTable(ctx,s,h)));
+  if(s.oc||s.call)return portrait(ctx,size,390,h=>arcadeFx(ctx,{...PINBALL4_FX,height:h},s,()=>playTable(ctx,s,h)));
   retroScreen(ctx, size, P4_WORLD_W, P4_WORLD_H, "fit", (c) => {
     arcadeFx(c, PINBALL4_FX, s, () => drawWorld(c, s, ctx));
     drawJoulz(c, s, ctx);
@@ -989,6 +1029,16 @@ const pinball8ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent 
 /** pinRev 9 (D5's ladder): pinRev 8's table and art, a level's flippers drawn at their own length (from the state). */
 const pinball9ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
 export function pinballArtGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  // pinRev 11 (the calls, 22 Dec 2026): pinRev 10's cabinet with the call lamps and the objectives.
+  if (rev === PIN_REV_CALLS) {
+    const key = `call:${level ?? "normal"}`;
+    let game = pinball9ArtGames.get(key);
+    if (!game) {
+      game = { ...pinball11For(level), draw: (ctx, state, size) => draw(ctx, state, size) };
+      pinball9ArtGames.set(key, game);
+    }
+    return game as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
+  }
   // pinRev 10 (Overcharge, stage 12 O2): pinRev 9's art on its Overcharge game.
   if (rev === PIN_REV_OVERCHARGE) {
     const key = `oc:${level ?? "normal"}`;
@@ -1199,8 +1249,9 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   G.tri(c, 29, y(458), 6, ink(458, gold), s.tick < s.spinLit);
   // Keep the ramp count and arrows together beyond the left orbit rail.
   const rampX = 75;
-  for (let i = 0; i < 3; i++) G.tri(c, rampX, y(364 + i * 19), 6, ink(369, "#FF72EB"), i < s.ramps);
-  retroText(c, Math.min(3, s.ramps) + "/3", rampX, y(418), 11, "#FFB2F2", "center", 5);
+  const made = s.call ? s.call.called : s.ramps;
+  for (let i = 0; i < 3; i++) G.tri(c, rampX, y(364 + i * 19), 6, ink(369, "#FF72EB"), i < made);
+  retroText(c, Math.min(3, made) + "/3", rampX, y(418), 11, "#FFB2F2", "center", 5);
   light(c, gold, 13);
   c.strokeStyle = gold;
   c.lineWidth = 3;
@@ -1211,7 +1262,8 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   c.stroke();
   unlight(c);
   retroText(c, "LOCK", P4_LOCK_X, y(142), 11, gold, "center", 8);
-  for (const x of [106, 286]) {
+  if (s.call) drawCalls(c, s, t, y);
+  else for (const x of [106, 286]) {
     G.tri(c, x, y(342), 6, gold, !!s.lockLit);
     retroText(c, "LOCK", x, y(359), 11, gold, "center", 6);
   }
@@ -1251,7 +1303,7 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     c.beginPath();
     c.arc(x, y(485), 3, 0, Math.PI * 2);
     c.fill();
-    retroText(c, "×" + (i + 2), x, y(568), 11, ink(568, s.mult >= i + 2 ? gold : "#AC9460"), "center", 3);
+    if (!s.call) retroText(c, "×" + (i + 2), x, y(568), 11, ink(568, s.mult >= i + 2 ? gold : "#AC9460"), "center", 3);
   });
   for (let j = 0; j < 3; j++) {
     const yy = y(535) - j * 8;
@@ -1366,8 +1418,12 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     over,
     390,
     h,
-    won ? "TABLE LIT" : "",
-    [
+    (s.call ? pinCallDone(s) : won) ? "TABLE LIT" : "",
+    s.call ? [
+      { label: "CALLED", value: s.call.called },
+      { label: "COMBOS", value: s.call.lr + s.call.rl },
+      { label: "JACKPOTS", value: s.jackpots },
+    ] : [
       { label: "POINTS", value: s.points },
       { label: "RAMPS", value: s.ramps },
       { label: "TARGETS", value: s.drops },

@@ -22,6 +22,8 @@ import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/compo
 import { readGamesView, rememberGamesView, type GamesView } from "@/components/games/gamesView";
 import { FIRST_GAME, FIRST_GAME_COACH } from "@/lib/firstOpen";
 import { GamePage } from "@/components/games/GamePage";
+import { TrackRow } from "@/components/games/TrackRow";
+import type { SongKey } from "@/lib/arcade/beatSongTuning";
 import { gamePageLink } from "@/lib/nav/gamePage";
 import { useMyIdentity } from "@/lib/identity/identityApi";
 import { useEarlyAccessHeld } from "@/lib/plus/plusApi";
@@ -276,6 +278,10 @@ function PracticeScreen() {
     setGamesView(next);
   }, []);
   const levelChoice = useLevelChoice();
+  // Tempo's track in Practice (beatRev 16): null shuffles.
+  const [track, setTrack] = useState<SongKey | null>(null);
+  const trackRef = useRef(track);
+  trackRef.current = track;
   // Wave 2 E2: the player's own tile style on their game tiles, and the games early access holds back (Joulz Plus).
   const myTileStyle = useMyIdentity().loadout?.slots["tile-style"] ?? null;
   const heldBack = useEarlyAccessHeld();
@@ -515,7 +521,7 @@ function PracticeScreen() {
       if (isOnline() || exampleMode) {
         live = (again
           ? practiceSameDealFn({ data: again })
-          : practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillRun.current ? { hill: true } : level !== NORMAL ? { level } : {}) } })
+          : practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillRun.current ? { hill: true } : level !== NORMAL ? { level } : {}), ...(next === "beat" && trackRef.current && !exampleMode ? { track: trackRef.current } : {}) } })
         ).then(
           (m) => m as Made,
           () => {
@@ -850,6 +856,7 @@ function PracticeScreen() {
                 level={levelChoice.games[pageType] ?? levelChoice.catalogue}
                 onLevel={(next) => setGameLevel(pageType, next)}
                 onPlay={() => void load(pageType, true)}
+                options={pageType === "beat" ? <TrackRow track={track} onTrack={setTrack} /> : null}
                 hill={hasHill(pageType) ? (
                     <HillPanel
                       game={pageType}

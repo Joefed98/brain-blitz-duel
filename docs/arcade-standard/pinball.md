@@ -1,4 +1,51 @@
-# Pinball on the arcade scoring standard (pinRev 6, 29 Oct 2026)
+# Pinball on the arcade scoring standard (`pinRev 6`, 29 Oct 2026; `pinRev 11`, 22 Dec 2026)
+
+## pinRev 11 (the calls, 22 Dec 2026)
+
+Every level deals **`pinRev 11`** (`PIN_REV_CALLS`, `src/lib/arcade/pinballCalls.ts`), built from
+`docs/gameplay/games/pinball.md`: light every table objective through controlled launches, calls and combinations. The table,
+the ball, the plunger, the ramps, the locks and multiball are pinRev 10's; the calls and the scoring are new, so pinRev 10
+and older are untouched (`pinballPreCalls` deals 10).
+
+- **The call.** The flipper that launches the ball names its ramp: left the left one, right the right one, and that ramp
+  lights. Both flippers together (the second within 0.1 s of the first) or a launch by itself calls nothing.
+- **Combinations.** After any ramp the other one lights. Making the lit ramp is a called ramp; making it within the level's
+  time after the ramp before is a combination. Left then right pays once, right then left pays once.
+- **Interruptions.** Locking a ball keeps the call, and its time waits until the next ball is loose on the table; that launch
+  names nothing. A ball save does the same. A drained ball ends the sequence. Calls rest in multiball.
+- **General table.** Bumpers, slingshots, the spinner and locks each fill at most 14 of its 40 points, so no single toy can
+  be farmed.
+- **The end:** every objective made (200), the last ball or 90 seconds.
+
+| Part | Points |
+| --- | --- |
+| General table (the core) | 40: a point for 2 bumper hits, 2 slingshot hits or 4 spins, 4 a lock |
+| Letters | 25: 5 for each of J-O-U-L-Z |
+| Drop targets | 20: 5 for each of the four, once |
+| Skill shots | 15: 5 each |
+| Called ramps | 30: 10 each |
+| Combinations | 30: 15 each way |
+| Multiball | 15 for starting it |
+| Jackpots | 25: 5, then 10, then 10 |
+
+No table score, multiplier or Overcharge.
+
+**Trial numbers** are all in `src/lib/arcade/pinballCallTuning.ts` (`PIN_CALL_LEVELS`, `PIN_CALL_TUNING`): balls 4/3/3/2, ball
+save 10/5/0/0 s, gravity 100/100/110/115 %, multiball 20 s, flippers 62/56/52/50 px, the combination time 15/12/9/7 s, and
+every rate in the table above.
+
+**The proof** (`scripts/pinball11-deal.ts`, `pinball11-check`). Rooms deal 60 seeds a level. On each, a player that answers a
+ball only 250 ms after its last bounce and presses a thumb again no sooner than 150 ms scores exactly 200 through the
+server's replay, in 76 / 88 / 88 / 88 seconds at most (Easy to Expert). Seeds on which the search found no such run are left out of the deal
+(8 of 68 on Easy, 9 of 69 on Normal, 11 of 71 on
+Hard, 9 of 69 on Expert).
+
+**On screen.** A strip of eight counts at the top (gold when full), a green lamp by the lit ramp, both lamps blinking before a
+launch that will name one, and a time bar while a combination waits. The game header shows the live score (the table no longer
+prints one).
+
+**States** add `call` and `comboTicks`; `call` is folded into the checkpoint checksum last. The intro demo needs a new
+recording (older demos play the older rules).
 
 ## pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026)
 

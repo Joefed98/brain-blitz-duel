@@ -1016,15 +1016,17 @@ export const PIN_REV_SAVE = 8;
 export const PIN_REV_LADDER = 9;
 /** pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026): pinRev 9's table, play and lines at every level, with one seeded 8 s window in which table points count twice towards the core. */
 export const PIN_REV_OVERCHARGE = 10;
+/** The calls (22 Dec 2026, pinballCalls.ts): the launch names a ramp, eight objectives, no Overcharge. */
+export const PIN_REV_CALLS = 11;
 
 /** The taller table (pinball4.ts) plays on pinRev 4 and every later revision. */
 export function pinIsExpanded(rev?: number | null): boolean {
-  return rev === PIN_REV_EXPAND || rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE;
+  return rev === PIN_REV_EXPAND || rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS;
 }
 
 /** The run length of a stored pinRev: 90 s on pinRev 5 and 6, 60 s on every older revision. */
 export function pinRunTicksFor(rev?: number | null): number {
-  return rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE ? PIN_V5_RUN_TICKS : PIN_RUN_TICKS;
+  return rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS ? PIN_V5_RUN_TICKS : PIN_RUN_TICKS;
 }
 
 /** The run length of a live state (pinRev 5's and 6's states carry `rev5`). */

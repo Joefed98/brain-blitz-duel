@@ -37,13 +37,13 @@ const RETIRED_13_NOV: readonly string[] = ["stroop", "tiles", "rings", "lightsou
 
 const SIM_MODULES: Record<LiveBandGame, string[]> = {
   balltrack: ["ballTrack"],
-  wavefront: ["wavefront"],
+  wavefront: ["wavefront", "wavefrontFleet"],
   flip: ["flip"],
   inkbridge: ["inkBridge"],
   matchup: ["matchup"],
   bubble: ["bubble"],
-  cross: ["cross"],
-  rally: ["rally"],
+  cross: ["cross", "crossCargo"],
+  rally: ["rally", "rallyAttack"],
   snake: ["snake"],
   bintoss: ["binToss"],
   snip: ["snip"],
@@ -53,12 +53,12 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   breaker: ["breaker"],
   tilt: ["tilt", "tiltPlates"], // Changed 22 Dec 2026 (routine consequence of tiltRev 15): its curve is in tiltPlates.ts
   orbit: ["orbit", "orbitRev3"],
-  beat: ["beat"],
+  beat: ["beat", "beatSong"],
   slice: ["slice"],
-  burst: ["burst"],
+  burst: ["burst", "burstFusion"],
   swing: ["swing"],
   bullseye: ["bullseye"],
-  pinball: ["pinball", "pinball4"],
+  pinball: ["pinball", "pinball4", "pinballCalls"],
 };
 
 let checks = 0;

@@ -1,4 +1,45 @@
-# Wavefront on the arcade scoring standard (wavRev 12, 29 Oct 2026)
+# Wavefront on the arcade scoring standard (wavRev 12, 29 Oct 2026; wavRev 19, 22 Dec 2026)
+
+## wavRev 19 (linked leaders, 22 Dec 2026)
+
+Every level deals **`wavRev 19`** (`WAV_REV_FLEET`, `src/lib/arcade/wavefrontFleet.ts`), built from
+`docs/gameplay/games/wavefront.md`: break the formations and defeat the mothership in 90 seconds. The world, the ship, the
+controls and the drawing are wavRev 18's; the rules are its own, so wavRev 18 and older are untouched (`wavPreFleet` deals 18).
+
+- **Leaders.** Each of the first four waves has one, the last two; a line joins a leader to its ships. O: its ships stop plain
+  bolts. A: each carries a plate worth one more hit. V: they dive together. F: they fire faster. All of it ends with the leader.
+- **Attacks** are shown for the level's warning first: a volley (a fan of three), a dive, a barricade (a row of bolts with one
+  gap) and a pincer (two dives closing in). Wave one brings volleys and dives, wave two barricades, wave three pincers; waves
+  four and five bring all four, more often. The seed draws them in advance; ships already shot down cannot make them.
+- **Holding** one second and lifting fires the heavy blast (through three ships, breaking plates, three hits to a boss's part,
+  past a shield) and pulses for 0.2 s, 16 px beyond the ship: enemy bolts there turn back for two damage.
+- **The saucer** (one in each wave from the second) brings the ships that fill the leader's open column unless it is shot down.
+  Then it drops what it shows: Spread (8 volleys) or a one-hit Shield, two of each a run. Neither it nor its ships score.
+- **The gunship** (after wave three): two cannons and a core that opens 70 of every 120 ticks. **The mothership** (after wave
+  five): escorts and two generators, then four weapons, then the core. A core's fall takes what is left of its ship.
+- **A hit** costs a life and never points, then 1.5 s of protection. A ship diving into the player flies on.
+- **The end:** the mothership's fall, a formation at the ship's line, the last life or the clock.
+
+| Part | Points |
+| --- | --- |
+| Waves (the core) | 20, 25, 30, 35, 40: the share of each wave's hits dealt, 150 |
+| Gunship | 20, by the share of its hits dealt |
+| Mothership | 20, by the share of its hits dealt |
+| Completion speed (the mothership down) | 10 at the level's par, falling to 0 at 90 s |
+
+No Overcharge, no saucer, reinforcement, weak-point or reflection points, no piercing pickup, no charge for a life, no ghosts.
+
+**Trial numbers** are all in `src/lib/arcade/wavefrontFleetTuning.ts` (`FLEET_LEVELS`, `FLEET_TUNING`, `FLEET_FORMS`): lives
+4/3/3/2, the pace of shots and attacks, the warning (0.9/0.75/0.67/0.6 s), the hits of leaders and parts, the par
+(66/70/74/76 s) and the 0.2 s deflection window, which the page asks to be tried on a phone before threats are added.
+
+**The proof** (`scripts/wavefront19-deal.ts`, `wavefront19-check`). Rooms deal 60 seeds a level. On each, a player that sees a
+bolt, a dive or a warning only 250 ms after it appears, moves at most 6 px a tick (what the arrow keys give), decides every
+150 ms and lifts and touches again to charge scores exactly 200 through the server's replay without losing a life. No seed tried
+was refused.
+
+**States** add `fleet`, folded into the checkpoint checksum last. The intro demo needs a new recording (older demos play the
+older rules).
 
 ## wavRev 17 (Overcharge, stage 12 O1, 3 Dec 2026)
 

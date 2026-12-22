@@ -16,14 +16,14 @@ import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_CHARGE } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_PLATES } from "@/lib/arcade/tilt";
-import { CROSS_REV_RETRO, CROSS_REV_FAST } from "@/lib/arcade/cross";
+import { CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
-import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
-import { WAV_REV_RETRO } from "@/lib/arcade/wavefront";
-import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
+import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
+import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
+import { BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
-import { BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
+import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
 import { BLOCKFALL_REV_CASCADE } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { POOL_REV } from "@/lib/arcade/pool";
@@ -39,7 +39,7 @@ import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { TEN_DROP_STREAM_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
-import { PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
+import { PIN_REV_CALLS } from "@/lib/arcade/pinball";
 import { ASCEND_LAYOUT_REV, TAP_REV_FLASH_GALLERY } from "./speedRedesign";
 import { chainDemoCompatible } from "./chain";
 import { pairUsesDepth } from "./depth/matchmaker";
@@ -69,25 +69,29 @@ export const SAME_PLAY_DEMO_REVS = {
   // the formation wider, so only a demo recorded on wavRev 16 plays.
   // wavRev 17 (Overcharge, stage 12 O1) plays wavRev 16 with one seeded window of double core units: a demo on 16 or 17 plays.
   // wavRev 18 changes the formation and hulls. Only a recording on this stamp fits.
-  wavefront: [WAV_REV_RETRO],
+  // wavRev 19 (linked leaders) has its own rules, so only a demo recorded on it plays.
+  wavefront: [WAV_REV_FLEET],
   // burstRev 13 (the Retro overhaul, 15 Nov 2026) has bigger atoms, so only a demo recorded on burstRev 13 plays (burstRev
   // 12 played burstRev 11 exactly; its demos and 11's are stopped now).
   // burstRev 14 (D5, 22 Nov 2026) has the middle atoms, so only a demo recorded on burstRev 14 plays (13's is stopped).
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
   // burstRev 16 changes the cannon bounds. Revision 17 shares them. Demos replay on their own stamp.
-  burst: [BURST_REV_RETRO, BURST_REV_DIRECTIONAL],
+  // burstRev 18 (splits and fusions) has its own rules, so only a demo recorded on it plays.
+  burst: [BURST_REV_FUSION],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.
   // Identical inputs, traffic and docking rules. Only the Fast award differs.
-  cross: [CROSS_REV_RETRO, CROSS_REV_FAST],
+  // crossRev 18 (the cargo run) has its own rules, so only a demo recorded on it plays.
+  cross: [CROSS_REV_CARGO],
   // rallyRev 13 (the Retro overhaul) plays rallyRev 12 tick for tick until the first miss, so a demo on either plays.
   // rallyRev 14 (D5's ladder, 23 Nov 2026) plays rallyRev 13 exactly at Normal (only the lines moved), so a demo recorded on 13
   // or 14 plays (the dealt stamp and the one before it; 12's is stopped now).
   // rallyRev 15 (Overcharge, stage 12 O2) plays rallyRev 14 with one seeded window of double gold-ball hits: a demo on 13,
   // 14 or 15 plays.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026) has a bigger ball (radius 12), so only a demo recorded on 16 plays.
-  rally: [RALLY_REV_PLACE],
+  // rallyRev 17 (setups and finishes) has its own rules, so only a demo recorded on it plays.
+  rally: [RALLY_REV_ATTACK],
   // beatRev 12 (the Retro overhaul) plays beatRev 11 exactly (a miss scores 0, not less), so a demo on either played.
   // beatRev 13 (D5's ladder, 23 Nov 2026) plays beatRev 12 exactly at Normal (only the golden-note and streak lines
   // moved), so a demo recorded on 12 or 13 plays (the dealt stamp and the one before it).
@@ -95,7 +99,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // or 14 plays.
   // beatRev 15 (the Retro redesign, 18 Dec 2026) plays beatRev 14 exactly (only the streak part's maximum moved): a demo
   // on 13, 14 or 15 plays (the dealt stamp and the two before; 12's is stopped now).
-  beat: [BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25],
+  // beatRev 16 (the tracks and choices) has its own charts, so only a demo recorded on it plays.
+  beat: [BEAT_REV_SONG],
   // Blockzone blockfallRev 2: only a demo recorded on it plays (blockfallRev 1 had the hold and the pads).
   // blockfallRev 4 (Overcharge, stage 12 O1) plays blockfallRev 2 exactly at Normal with one seeded window of double lines,
   // so a demo recorded on 2 (replaying on its own stamp, with no window) or 4 plays.
@@ -548,7 +553,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // pinRev 7 (the Retro overhaul) plays pinRev 6 exactly: a demo recorded on either plays.
   // pinRev 9 (D5's ladder) plays pinRev 8 exactly at Normal (only its lines moved): a demo recorded on it plays too.
   // pinRev 10 (Overcharge, stage 12 O2) plays pinRev 9 with one seeded window of double table points: a demo on it plays too.
-  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_STD && demo.puzzle.pinRev !== PIN_REV_JOULZ && demo.puzzle.pinRev !== PIN_REV_SAVE && demo.puzzle.pinRev !== PIN_REV_LADDER && demo.puzzle.pinRev !== PIN_REV_OVERCHARGE) return null;
+  // pinRev 11 (the calls) has its own goals and scoring, so only a demo recorded on it plays.
+  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_CALLS) return null;
   // World expansion E5 (25 Oct 2026, docs/expansions/e5.md): Swish binRev 7 and Slice sliceRev 9
   // play in larger worlds with new features; an older demo would show the old world (and its touches would land
   // elsewhere), so each shows its still until a demo is recorded on its new revision.

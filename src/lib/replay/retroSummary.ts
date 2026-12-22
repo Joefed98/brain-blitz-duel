@@ -151,14 +151,15 @@ const PLANS: Record<string, Plan> = {
   burst: {
     trackers: [
       { kind: "good", count: (s) => num(s.cleared) },
-      { kind: "gold", count: (s) => bits(num(s.goldHit)) },
+      { kind: "gold", count: (s) => (s.fu ? num(s.fu.fusions) : bits(num(s.goldHit))) },
       { kind: "miss", count: (s) => -num(s.lives) },
     ],
     legend: { good: "wave cleared", gold: "golden atom", miss: "life lost" },
+    legendFor: (s) => (s.fu ? { good: "wave cleared", gold: "fusion", miss: "life lost" } : null),
     stats: (s) => [
       { label: "Waves cleared", value: `${num(s.cleared)}` },
       { label: "Atoms popped", value: `${num(s.hits)}` },
-      { label: "Golden atoms", value: `${bits(num(s.goldHit))}` },
+      s.fu ? { label: "Fusions", value: `${num(s.fu.fusions)}` } : { label: "Golden atoms", value: `${bits(num(s.goldHit))}` },
     ],
   },
   beat: {
@@ -166,7 +167,7 @@ const PLANS: Record<string, Plan> = {
     legend: { gold: "fever" },
     stats: (s) => [
       { label: "Perfect", value: `${num(s.perfect)}` },
-      { label: "Best streak", value: `${num(s.maxCombo)}` },
+      s.song ? { label: "Advanced", value: `${(s.song.picks as number[]).filter((p) => p === 2).length} of 5` } : { label: "Best streak", value: `${num(s.maxCombo)}` },
       { label: "Missed", value: `${num(s.misses)}` },
     ],
   },
@@ -190,7 +191,11 @@ const PLANS: Record<string, Plan> = {
       { kind: "miss", count: (s) => -num(s.lives) },
     ],
     legend: { good: "crossing", gold: "close call", miss: "hit" },
-    stats: (s, run) => [
+    stats: (s, run) => s.cargo ? [
+      { label: "Deliveries", value: `${num(s.crossings)}` },
+      { label: "Damage-free", value: `${num(s.clean)}` },
+      { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },
+    ] : [
       { label: "Crossings", value: `${num(s.crossings)}` },
       { label: "Best no-stop streak", value: `${run.peak.streak ?? 0}` },
       { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },
@@ -199,11 +204,16 @@ const PLANS: Record<string, Plan> = {
   pinball: {
     trackers: [
       { kind: "good", count: (s) => num(s.ramps) + num(s.locksMade) },
-      { kind: "gold", count: (s) => num(s.laneSets) + num(s.multiballs) + num(s.jackpots) },
+      { kind: "gold", count: (s) => (s.call ? num(s.call.lr) + num(s.call.rl) : 0) + num(s.laneSets) + num(s.multiballs) + num(s.jackpots) },
       { kind: "miss", count: (s) => num(s.lost) },
     ],
     legend: { good: "ramp or lock", gold: "J-O-U-L-Z, multiball or jackpot", miss: "ball drained" },
-    stats: (s) => [
+    legendFor: (s) => (s.call ? { good: "ramp or lock", gold: "combination, J-O-U-L-Z, multiball or jackpot", miss: "ball drained" } : null),
+    stats: (s) => s.call ? [
+      { label: "Called ramps", value: `${num(s.call.called)}` },
+      { label: "Combinations", value: `${num(s.call.lr) + num(s.call.rl)}` },
+      { label: "Jackpots", value: `${num(s.jackpots)}` },
+    ] : [
       { label: "J-O-U-L-Z sets", value: `${num(s.laneSets)}` },
       { label: "Ramps", value: `${num(s.ramps)}` },
       { label: "Multiballs", value: `${num(s.multiballs)}` },

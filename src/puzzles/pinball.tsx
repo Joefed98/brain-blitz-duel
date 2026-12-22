@@ -9,11 +9,12 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { pinballGlowFill, PIN_COLOURS } from "@/lib/arcade/pinball.renderer";
 import { pinball4Scene, pinballArtGameForAny, pinballWorldHFor } from "@/lib/arcade/pinball4.renderer";
-import { pinballGameForAny, pinCheckpointAny, PIN_REV_LADDER, type Pin4State } from "@/lib/arcade/pinball4";
+import { pinballGameForAny, pinCheckpointAny, PIN_REV_CALLS, pinBallsOf, type Pin4State } from "@/lib/arcade/pinball4";
 import { pinballSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { inputAt, recordInput } from "@/lib/arcade/engine";
 import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { pinCallLetters } from "@/lib/arcade/pinballCalls";
 import { useEffect, useRef, useState, useMemo } from "react";
 
 import { MAX_CATCH_UP_TICKS, TICK_MS, TICKS_PER_SECOND, type ArcadeInputEvent, type CanvasSize } from "@/lib/arcade/engine";
@@ -46,12 +47,12 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 function IntroExample() {
   return (
     <ArtStill
-      game={pinballArtGameForAny(PIN_REV_LADDER)}
+      game={pinballArtGameForAny(PIN_REV_CALLS)}
       worldW={PIN_WORLD_W}
-      worldH={pinballWorldHFor(PIN_REV_LADDER)}
+      worldH={pinballWorldHFor(PIN_REV_CALLS)}
       ticks={30}
       input={null}
-      caption="Hold either side to flip. Light J-O-U-L-Z, lock balls on the ramps, start multiball."
+      caption="Hold either side to flip. The side you launch with lights a ramp: make it, then the other."
     />
   );
 }
@@ -243,7 +244,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4Scene : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? undefined : pinballAmbient} playCentre>
-      <div ref={wrap} data-retro-view={data.pinRev === 10 ? "pinball" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
+      <div ref={wrap} data-retro-view={data.pinRev === 10 || data.pinRev === PIN_REV_CALLS ? "pinball" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
@@ -262,6 +263,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "pinball") return null;
   const result = replayPinballRun(puzzle.seed, myAnswer ?? "", puzzle.pinRev, puzzleLevel(puzzle));
+  // pinRev 11 (the calls): what the run made of the table; the score and its parts are the server's (AnswerReveal).
+  const state = result.state as Pin4State;
+  if (state.call) {
+    const line = "shrink-0 text-center font-mono text-base text-muted-foreground";
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
+        <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
+          {state.call.called} called ramps · {state.call.lr + state.call.rl} combinations
+        </p>
+        <p className={line}>
+          {pinCallLetters(state)} of 5 letters · {result.skills} skill shots · {result.multiballs} multiball · {result.jackpots} jackpots
+        </p>
+        <p className={line}>
+          {result.bumps} bumper hits · {state.slings} slingshot hits · {result.spins} spins
+        </p>
+        <p className={line}>{result.calls?.done ? `Every objective made in ${result.endedSeconds.toFixed(1)}s` : result.ballsLeft > 0 ? `${result.ballsLeft} of ${pinBallsOf(state)} balls left at the buzzer` : `Every ball drained at ${result.endedSeconds.toFixed(1)}s`}</p>
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
@@ -290,7 +310,7 @@ export const pinballPuzzle: PuzzleDefinition = {
   // pinRev 5's 90 s run (older rounds run 60 s and end there; their clock shows the extra 30 s unused, as Tempo's beatRev 9).
   timeLimitMs: (PIN_V5_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "pinball", seed: 1, pinRev: PIN_REV_LADDER }) satisfies PinballPuzzleData,
+  generate: () => ({ type: "pinball", seed: 1, pinRev: PIN_REV_CALLS }) satisfies PinballPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

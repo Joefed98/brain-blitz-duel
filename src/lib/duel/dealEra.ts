@@ -200,12 +200,20 @@ export const DEAL_PINS = {
   burstPreRedesign: { texts: false },
   /** Restore the original snap-compatible Fission input contract. */
   burstPreDirectional: { texts: false },
+  /** arcade.server.ts: Fission burstRev 17 at every level, before burstRev 18's fusions (the gameplay build, 22 Dec 2026). */
+  burstPreFusion: { texts: false },
   /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
   burstPreOvercharge: { texts: false },
   /** Restore the wavRev 17 deal and seed selection before the gallery redesign. */
   wavPreRedesign: { texts: false },
+  /** arcade.server.ts: Rally rallyRev 16 at every level, before rallyRev 17's setups and finishes (the gameplay build, 22 Dec 2026). */
+  rallyPreAttack: { texts: false },
+  /** arcade.server.ts: Wavefront wavRev 18 at every level, before wavRev 19's linked leaders (the gameplay build, 22 Dec 2026). */
+  wavPreFleet: { texts: false },
   /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
   wavPreOvercharge: { texts: false },
+  /** arcade.server.ts: Pinball pinRev 10 at every level, before pinRev 11's calls (the gameplay build, 22 Dec 2026). */
+  pinballPreCalls: { texts: false },
   /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
   pinballPreOvercharge: { texts: false },
   /** arcade.server.ts: Rally rallyRev 14 at every level, before rallyRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
@@ -216,6 +224,10 @@ export const DEAL_PINS = {
   rallyPreRedesign: { texts: false },
   /** arcade.server.ts: Tempo beatRev 14 at every level, before beatRev 15's Perfect streak worth 25 (the Retro redesign, 18 Dec 2026). */
   beatPreRedesign: { texts: false },
+  /** arcade.server.ts: Tempo beatRev 15 at every level, before beatRev 16's tracks and choices (the gameplay build, 22 Dec 2026). */
+  beatPreSong: { texts: false },
+  /** arcade.server.ts: Spacewalk crossRev 17 at every level, before crossRev 18's cargo run (the gameplay build, 22 Dec 2026). */
+  crossPreCargo: { texts: false },
   /** Restore the original Fast awards on the same revision 16 deal bank. */
   crossPreFast: { texts: false },
   /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */

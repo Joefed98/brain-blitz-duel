@@ -22,6 +22,11 @@
  * boards have exactly one solution (a script that exists and runs in CI), or `{ open: "<why>" }` for a game whose
  * answers are open by design (word finds, reaction games). difficulty-check enforces it.
  */
+import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
+import { RALLY_ATTACK_LEVELS } from "@/lib/arcade/rallyAttackTuning";
+import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
+import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
+import { FLEET_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
 import { checkOverride } from "@/lib/checkOverride";
 import type { PuzzleType } from "@/lib/duel/types";
 import { LOGIC_GAME_LEVELS } from "@/lib/duel/logicOverhaul2Levels";
@@ -61,7 +66,8 @@ import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH2_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
-import { BEAT_LEVELS_V13, BLOCKFALL6_LEVELS, BREAKER16_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_RACE_LEVELS, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
+import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
+import { BLOCKFALL6_LEVELS, BREAKER16_LEVELS, HOVER_RACE_LEVELS, SNAKE_LEVELS_V16 } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -713,9 +719,12 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   breaker: retroGameLevels(BREAKER16_LEVELS),
   // hoverRev 16 (22 Dec 2026): the shields, the openings, level flight's tolerance and the currents, from the race's own table.
   hover: retroGameLevels(HOVER_RACE_LEVELS),
-  pinball: retroGameLevels(PINBALL_LEVELS),
-  wavefront: retroGameLevels(WAVEFRONT_LEVELS_WIDE),
-  cross: retroGameLevels(CROSS_LEVELS_V14),
+  // pinRev 11 (22 Dec 2026): the calls' levels (pinballCallTuning.ts).
+  pinball: retroGameLevels(PIN_CALL_LEVELS),
+  // wavRev 19 (22 Dec 2026): the linked leaders' levels (wavefrontFleetTuning.ts).
+  wavefront: retroGameLevels(FLEET_LEVELS),
+  // crossRev 18 (22 Dec 2026): the cargo run's levels (crossCargoTuning.ts).
+  cross: retroGameLevels(CROSS_CARGO_LEVELS),
   // snakeRev 16 (D5's ladder, 23 Nov 2026): the table dealt today.
   snake: retroGameLevels(SNAKE_LEVELS_V16),
   // The Reactor (reactorRev 2, 22 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,
@@ -748,11 +757,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   touchdown: retroGameLevels(TOUCHDOWN2_LEVELS_PLAIN),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
   divide: retroGameLevels(DIVIDE_LEVELS_V2),
-  // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).
-  beat: retroGameLevels(BEAT_LEVELS_V13),
-  burst: retroGameLevels(BURST_LEVELS_SMALL),
-  // rallyRev 14 (D5's ladder, 23 Nov 2026): the table dealt today.
-  rally: retroGameLevels(RALLY_LEVELS_V14),
+  // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
+  // for each level.
+  beat: retroGameLevels(SONG_LEVELS),
+  // burstRev 18 (22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
+  burst: retroGameLevels(FUSION_LEVELS),
+  // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).
+  rally: retroGameLevels(RALLY_ATTACK_LEVELS),
   // Roofbound (D5, 23 Nov 2026, docs/arcade-standard/flip.md "Levels (D5, 23 Nov 2026)"): flipRev 14's running-speed
   // ladder, the sim's FLIP_V14_LEVEL_RULES, mirrored (flip-ladder-check); speeds in 1/256 px a tick, moversFrom in ticks
   // (null = none), crashCost and coreFull in half seconds, then each part's full line.
