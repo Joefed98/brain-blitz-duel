@@ -1524,3 +1524,27 @@ plainly, for the later look build. Each game deals proved seeds or courses built
   Shatter doubles damage, Cluster three blasts, Skyburst hits flyers), and early waves that score only on a real overlap.
   Enemies 120, hearts kept 40, early waves 40; the coins part removed. Timing the specials still scores no better than firing
   at once. `docs/arcade-standard/outpost.md`, outpost-crossing-check.
+
+## The gameplay record: Arcade · Retro (22 Dec 2026)
+
+The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only; the look comes later.
+
+- **Gold Rush** `goldrushRev` 2: one cave under a surface depot, 90 s, only banked value scores (Banked 200); TNT with a
+  3 s fuse, falling rocks and gems, damage and emergency recovery. A new sim (`goldrush2.ts`) beside revision 1's, which
+  replays unchanged; era pin `goldrushPreDepot`. 480 dealt caves, 200 proved on each. `docs/arcade-standard/goldrush.md`.
+- **Touchdown** `touchdownRev` 2: five pads on one tank at every level, no steadying, landings graded on centring, lean,
+  sideways and fall speed, a crash returns to the approach (Landings 100, Precision 60, Efficiency 20, Speed 20). Gated in
+  revision 1's sim, which replays unchanged; era pin `touchdownPreOneTank`. 480 dealt courses, 200 and a recovery proved
+  on each. `docs/arcade-standard/touchdown.md`.
+- **Blockzone** `blockfallRev` 6: connected groups fall together after a clear and can clear again, Hold is back, Hard and
+  Expert start with blocks in the well, and one part pays the rows (3, 7, 12 or 18; a cascade row 4, the extras up to 15).
+  No Overcharge, no points for pieces placed or a low stack. Gated in the same sim; era pin `blockfallPreCascade`. 480
+  dealt seeds, 200 proved on each within the human limits. `docs/arcade-standard/blockfall.md`.
+- **Breaker** `brkRev` 16: a settled paddle sends the ball back charged (through three standard bricks, or double on a
+  tougher one), powers are caught and stored, a lost last ball costs a life and the store; bricks take 1 to 4 hits (Bricks
+  180, Wall cleared 10, Speed 10). No Fireball, no Overcharge. Its own init and step at the end of `breaker.ts`; era pin
+  `breakerPreCharge`; 480 dealt walls, 200 proved on each. `docs/arcade-standard/breaker.md`.
+- **Hover** `hoverRev` 16: a flight race over a fixed course: lights and a flying start, barriers that ask for rising,
+  falling or level flight, forks, currents, one stored boost, shields and stalls (Distance 150, Speed 50). No stars, no
+  Overcharge, no contact that ends a run. Its own sim `hoverRace.ts`; era pin `hoverPreRace`; 480 dealt courses, 200 proved
+  on each. `docs/arcade-standard/hover.md`.

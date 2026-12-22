@@ -32,6 +32,7 @@ import { FP_MARK, fpCheckpoint, type FpState } from "./flight10";
 import { crossCheckpoint } from "./cross";
 import { dualCheckpoint } from "./dual";
 import { hoverCheckpoint } from "./hover";
+import { hoverRaceCheckpoint, isHoverRace } from "./hoverRace";
 import { matchupCheckpoint } from "./matchup";
 import { rallyCheckpoint } from "./rally";
 import { ricoCheckpoint } from "./ricochet";
@@ -74,6 +75,7 @@ import { slipstreamCheckpoint } from "./slipstream";
 import { prCheckpoint } from "./puckrush";
 import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
+import { goldrush2Checkpoint, isGoldrush2 } from "./goldrush2";
 import { touchdownCheckpoint } from "./touchdown";
 import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
@@ -117,7 +119,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),
   cross: crossCheckpoint,
   dual: dualCheckpoint,
-  hover: hoverCheckpoint,
+  hover: (s: any) => (isHoverRace(s) ? hoverRaceCheckpoint(s) : hoverCheckpoint(s)),
   matchup: matchupCheckpoint,
   rally: rallyCheckpoint,
   // Ricochet: Moon Climb (ricoRev 3), the ninja wall-climb (ricoRev 2) or the original shaft.
@@ -152,7 +154,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026
   landing: landingCheckpoint,
-  goldrush: goldrushCheckpoint,
+  goldrush: (s: any) => (isGoldrush2(s) ? goldrush2Checkpoint(s) : goldrushCheckpoint(s)),
   touchdown: touchdownCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
 };

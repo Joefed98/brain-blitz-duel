@@ -535,8 +535,8 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Thirty lines | Clear 30 lines. | Classic | Target | `lines` ≥ 30 |  | `blockfall.thirty-lines` |
-| Low rider | Finish with the stack in the bottom four rows. | Classic | Clean | line “Low stack” = 16 of 16 |  | `blockfall.low` |
-| Multi-tasker | Clear four lines at once twice (or six doubles). | Classic | Combo | line “Multi-line clears” = 24 of 24 |  | `blockfall.multi` |
+| Low rider | Clear 10 lines and finish within the bottom four rows. | Classic | Clean | `height` ≤ 4, `lines` ≥ 10 |  | `blockfall.low` |
+| Multi-tasker | Clear four lines at once twice. | Classic | Combo | `quads` ≥ 2 |  | `blockfall.multi` |
 
 #### Breaker (`breaker`)
 
@@ -566,9 +566,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Tight squeeze | Thread all five tight gates. | Classic | Full set | `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
-| Chain gang | Complete all five star chains. | Classic | Full set | `starChains` ≥ 5 |  | `hover.chain-gang` |
-| All the way | Pass every barrier. | Classic | Finish | `gates` ≥ `totalGates`, `totalGates` ≥ 1 | ● | `hover.all-the-way` |
+| Tight squeeze | Fly the narrow lane of all four forks. | Classic | Full set | from `hoverRev` 16: `narrows` ≥ 4; before: `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
+| Chain gang | Cross ten barriers in a row with the right motion. | Classic | Streak | from `hoverRev` 16: `bestRun` ≥ 10; before: `starChains` ≥ 5 |  | `hover.chain-gang` |
+| All the way | Cross the finish line. | Classic | Finish | from `hoverRev` 16: `finished` = 1; before: `gates` ≥ `totalGates`, from `hoverRev` 16: `finished` = 1; before: `totalGates` ≥ 1 | ● | `hover.all-the-way` |
 
 #### Swerve (`swerve`)
 

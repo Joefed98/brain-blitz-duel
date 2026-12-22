@@ -43,6 +43,7 @@ import { DIVIDE_FX } from "./divide.renderer";
 import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
+import { isHoverRace, type HoverRaceState } from "./hoverRace";
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
 
 /** hoverRev 2: passed barriers of one kind (original courses have none, so these stay 0). */
@@ -433,6 +434,9 @@ export function rallyHeat(s: RallyState): number {
   return Math.max(0, Math.min(1, Math.max(length, pace)));
 }
 
+/** A count on hoverRev 16's own state (hoverRace.ts); 0 on every other round's. */
+const hoverRaceCount = (s: unknown, of: (r: HoverRaceState) => number): number => (isHoverRace(s) ? of(s) : 0);
+
 export const HOVER_FX: ArcadeFxSpec<HoverState> = {
   game: "hover",
   world: "retro",
@@ -443,7 +447,7 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     // Polish G: every barrier passed flashes the border in the next colour of the cycle (very faintly since Tuning F).
     {
       kind: "pop",
-      count: (s) => s.gates,
+      count: (s) => s.gates ?? 0,
       label: () => null,
       textOnly: true,
       bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, level: HOVER_BARRIER_LIGHT },
@@ -451,7 +455,7 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     // Every seventh barrier changes colour: a new "zone" reached (the border blinks its colour three times, at under half strength since Tuning F).
     {
       kind: "streak",
-      count: (s) => s.gates,
+      count: (s) => s.gates ?? 0,
       every: 7,
       at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }),
       label: (_s, n) => `ZONE ${Math.floor(n / 7) + 1}`,
@@ -532,11 +536,16 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
       colour: () => "#FFD84A",
       textOnly: true,
     },
+    // hoverRev 16 (22 Dec 2026, the flight race; counts stay 0 on every earlier round): a flying start, a boost, the line.
+    // Border light only: the race writes its own words by the saucer.
+    { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
+    { kind: "streak", count: (s) => hoverRaceCount(s, (r) => r.boosts), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
+    { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
   ],
   misses: [
     { count: (s) => (s.crashed ? 1 : 0), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
     // hoverRev 9: a shield breaking in place of a crash.
-    { count: (s) => s.shieldBreaks ?? 0, at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
+    { count: (s) => s.shieldBreaks ?? hoverRaceCount(s, (r) => r.used + r.wrecks), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
   ],
 };
 

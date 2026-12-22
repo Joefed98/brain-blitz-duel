@@ -30,7 +30,7 @@ import {
   BF_INPUT_DROP, BF_LOCK_TICKS, BF_PREVIEW, BF_ZONE_CORE_FULL, BF_ZONE_GRAVITY, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_ZONE, bfApply, bfCheckpoint, bfPreviewsOf, bfZoneGravityOf,
   bfZoneLowPoints, blockfallGameFor, blockfallStdParts, type BfState,
 } from "../src/lib/arcade/blockfall";
-import { BLOCKFALL_LEVELS, BLOCKFALL_LEVELS_V3, RETRO_LEVEL_TABLES } from "../src/lib/arcade/retroLevels";
+import { BLOCKFALL6_LEVELS, BLOCKFALL_LEVELS, BLOCKFALL_LEVELS_V3, RETRO_LEVEL_TABLES } from "../src/lib/arcade/retroLevels";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -118,7 +118,7 @@ section("3. The levels as dealt");
 {
   ok(json(levelsOf("blockfall")) === json(["easy", "normal", "hard", "expert"]), "Blockzone offers all four levels");
   ok(RETRO_LEVEL_TABLES.blockfall === BLOCKFALL_LEVELS_V3, "the Retro table is blockfallRev 3's");
-  for (const level of OFF) ok(json(GAME_LEVELS.blockfall!.levels[level]!.settings) === json(BLOCKFALL_LEVELS_V3[level]), `the registry's ${level} is the sim's row`);
+  for (const level of OFF) ok(json(GAME_LEVELS.blockfall!.levels[level]!.settings) === json(BLOCKFALL6_LEVELS[level]), `the registry's ${level} is the sim's row`); // blockfallRev 6 (22 Dec 2026): the levels page shows the dealt revision's table
   const steps = (level: (typeof OFF)[number]) => {
     const s = blockfallGameFor(3, level).init(1);
     return BF_ZONE_GRAVITY.map((_, i) => bfZoneGravityOf(s, i));
@@ -210,8 +210,8 @@ section("5b. The phone and the server agree on every level (random play, blockfa
 section("6. The lever picture");
 {
   for (const level of LEVELS) {
-    const ticks = level === "normal" ? 48 : Math.round((48 * BLOCKFALL_LEVELS_V3[level].gravityPct) / 100);
-    const previews = level === "normal" ? 3 : BLOCKFALL_LEVELS_V3[level].previews;
+    const ticks = level === "normal" ? 48 : Math.round((48 * BLOCKFALL6_LEVELS[level].gravityPct) / 100); // blockfallRev 6's table (22 Dec 2026)
+    const previews = level === "normal" ? 3 : BLOCKFALL6_LEVELS[level].previews;
     for (const size of ["l", "s"] as const) {
       const html = renderToStaticMarkup(createElement(BlockfallPicture, { level, size }));
       ok(html.includes(`data-ticks-a-row="${ticks}"`) && html.includes(`data-previews="${previews}"`) && (html.match(/key=|<rect/g) ?? []).length >= previews + 9 && !/#[0-9a-fA-F]{3,6}\b/.test(html), `the lever picture at ${level} (${size}): a row every ${ticks} ticks, ${previews} previews, colours only through tokens`);

@@ -1,4 +1,58 @@
-# Gold Rush (`goldrush`, `goldrushRev` 1), a Retro game
+# Gold Rush (`goldrush`), a Retro game
+
+Rooms deal **`goldrushRev` 2** since 22 Dec 2026 (the gameplay record, `docs/gameplay/games/goldrush.md`). `goldrushRev` 1
+(below, "goldrushRev 1") is a separate sim: its stored rounds replay and score exactly as before.
+
+## `goldrushRev` 2: the surface depot (22 Dec 2026)
+
+Bring the most valuable haul back to the depot before time runs out. One cave under a surface depot, 90 seconds; only
+banked value scores.
+
+Files: sim `src/lib/arcade/goldrush2.ts` (every Trial value is a named constant at its top), plain art
+`src/lib/arcade/goldrush2.renderer.ts`, stage `src/puzzles/goldrush2.tsx`, round plumbing `src/lib/duel/goldrush2.ts`,
+deal `src/lib/duel/goldrushDealV2.server.ts` (built by `scripts/goldrush2-deal.ts`), oracle `scripts/goldrush2-oracle.ts`,
+check `scripts/goldrush2-check.ts`. The era pin `goldrushPreDepot` (`dealEra.ts`) deals revision 1 for older checks.
+
+- **Moving.** Four ways, whole tiles. A tap moves one tile; held, the vehicle keeps moving and digs. A press during a
+  move is the queued turn. Digging a tile takes 12 ticks, a tunnel 6, and tunnels stay. Rock and bedrock stop it.
+- **Gems** are worth 1, 3, 5 and 10, in four bands of depth. They go aboard unbanked. Arriving at the depot banks the
+  load and repairs the vehicle. There is no limit on the load.
+- **TNT** goes down at the vehicle's own tile: a 3 s fuse, then the square one tile each way. Every charge in reach goes
+  off with it. Soil and rock go; bedrock, gems and crates stay.
+- **Falls.** A rock, gem or crate with nothing under it shakes for 33 ticks, then falls a tile every 6. A falling rock
+  destroys the vehicle; a falling gem or crate is collected on contact, keeps its value, stacks, and can end up under
+  rocks. The vehicle holds up a rock resting on it.
+- **Damage.** One blast damages the vehicle (25 % slower until repaired), a second destroys it; two charges going off
+  together are two blasts. Destroyed, or after emergency recovery (held 2 s): the load is lost, the bank kept, 3 s until it is
+  back at the depot, and no TNT is given back.
+- **Supply crates** hold more TNT, once each.
+- **The end.** 200 banked ends the run. At the buzzer whatever is aboard is lost.
+- **The order of a tick**, the same on the phone and the server: input, recovery, respawn, move and pickups, fuses and
+  blasts, falls (bottom row first), the depot, the clock.
+
+**Input**: kind 10, `a` = 0 release, 1 up, 2 right, 3 down, 4 left, 5 TNT, 6 recovery pressed, 7 recovery let go.
+
+| Level | Rows | Gems worth 1 / 3 / 5 / 10 | Rocks (resting on a gem) | Open routes | Walled pockets (double walled) | TNT + crates |
+| --- | --- | --- | --- | --- | --- | --- |
+| Easy | 28 | 14 / 18 / 16 / 14 | 10 (0) | 5 | 1 (0) | 5 + 3 × 2 |
+| Normal | 30 | 12 / 16 / 16 / 10 | 22 (8) | 3 | 3 (0) | 3 + 3 × 1 |
+| Hard | 32 | 10 / 14 / 14 / 6 | 32 (12) | 2 | 5 (2) | 3 + 3 × 1 |
+| Expert | 34 | 10 / 14 / 14 / 6 | 42 (16) | 1 | 6 (3) | 2 + 3 × 1 |
+
+Each pocket holds two more gems worth 10. A double-walled one has bedrock over and under it, so only its ends can be
+blasted, a wall at a time or with charges that chain.
+
+**Scoring**: Banked 200, a point for a point of value. No points for digging, TNT, depth or surviving.
+
+**The deal and the proof.** 120 seeds a level; the oracle's log on every one banks exactly 200 through
+`replayGoldrush2Run`, unflagged, with at least 6 s left (goldrush2-check, every run). The slowest finishes at 39.8 s
+(Easy), 44.8 s (Normal), 52.6 s (Hard) and 59.1 s (Expert).
+
+**Shallow loops and recovery** (the page's open detail): on every dealt cave checked the top half holds under 100, so
+shallow loops cannot reach 200; recovery banks nothing, so it only saves time with an empty vehicle.
+
+## `goldrushRev` 1 (Dec 2026)
+
 
 Dig down through three seeded caves for gems, under falling rocks and patrolling beetles, by the light of a lamp that
 runs down, and climb out with the pack. Built to the signed round-3 mockup (#752, `docs/mockups/new-games-dec-2026/`,

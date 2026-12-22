@@ -31,14 +31,32 @@
  * half the speed limit or less, 0 at the limit; Centre 30, per pad full inside the gold band, half in the green, none
  * on the amber edge; Fuel 20, the fuel left at the landings across the run, full at the par amount. Any run that
  * played scores at least 1; no input scores 0.
+ *
+ * touchdownRev 2 (22 Dec 2026, the gameplay record, docs/gameplay/games/touchdown.md): the same craft, gravity, wind and
+ * clock, with every rev 2 rule gated on `state.rev`, so a revision 1 log replays as it always did.
+ *  - Five pads at every level and one gravity, thrust and set of landing limits; the levels change the pads' widths and
+ *    heights, the obstacles, the wind and the fuel.
+ *  - Nothing steadies the craft: the left thumb turns it either way (input `a` under 4 left, over 4 right) and it keeps
+ *    the lean it is left at.
+ *  - One tank for the run. A pad landed for the first time puts the level's share back (never the last, never past full).
+ *  - A landing grades four things perfect, good or rough: centring, lean, sideways speed and fall speed. Past any limit
+ *    is a crash: after TD2_CRASH_TICKS the craft is back at the start of that approach with the fuel it had.
+ *  - A slow, level landing off the pad is safe and earns nothing; thrust lifts off again. With the tank empty, a crash
+ *    or a landing off the pad ends the run.
  */
 import type { Level } from "@/lib/levels/levels";
 import { ARCADE_INPUT_BUTTON, inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
-import { stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
+import { stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
 
-/** touchdownRev 1: the stamp every dealt round carries. */
+/** touchdownRev 1: the stamp every round dealt before 22 Dec 2026 carries. */
 export const TOUCHDOWN_REV = 1;
+/** touchdownRev 2 (22 Dec 2026): one tank for the run, no steadying, graded landings, crashes return to the approach. */
+export const TOUCHDOWN_REV2 = 2;
+export type TouchdownRev = 1 | 2;
+export function touchdownRevOf(rev?: number | null): TouchdownRev {
+  return rev === TOUCHDOWN_REV2 ? 2 : 1;
+}
 
 /* ================================ World ================================ */
 
@@ -105,7 +123,12 @@ export interface TouchdownLevel {
   tank: number;
   parFuel: number;
   /** The ground's shape: 0 rolling with the pad in it, 1 the pad on a ledge with a drop beside it, 2 Expert's rail. */
-  terrain: 0 | 1 | 2;
+  terrain: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  /** touchdownRev 2: the share of the tank a landed pad puts back (percent), and the two run-long pars. */
+  refillPct?: number;
+  /** Ticks of thrust across the whole run for all of Efficiency; the run's tick for all of Speed. */
+  parUsed?: number;
+  parTick?: number;
 }
 
 export const TOUCHDOWN_LEVELS: Readonly<Record<Level, TouchdownLevel>> = {
@@ -114,6 +137,50 @@ export const TOUCHDOWN_LEVELS: Readonly<Record<Level, TouchdownLevel>> = {
   hard: { pads: 6, padCols: 7, deckPx: 0, grav: 18, thrust: 43, safeTenths: 12, tiltQ: 24, windMin: 400, windMax: 1100, gustMin: 1, gustMax: 2, gustV: 2400, tank: 480, parFuel: 100, terrain: 1 },
   expert: { pads: 6, padCols: 0, deckPx: 72, grav: 25, thrust: 52, safeTenths: 10, tiltQ: 20, windMin: 300, windMax: 1100, gustMin: 1, gustMax: 2, gustV: 2400, tank: 480, parFuel: 90, terrain: 2 },
 };
+
+/* ---- touchdownRev 2: every Trial value, for Joe's tuning. ---- */
+
+/** Pads a run, at every level. */
+export const TD2_PADS = 5;
+/** One tank for the run (ticks of thrust: 20 s), and the wait after a crash before the approach starts again. */
+export const TD2_TANK = 1200;
+export const TD2_CRASH_TICKS = 120;
+/** Gravity and thrust, the same at every level (revision 1's Normal). */
+const TD2_GRAV = 18;
+const TD2_THRUST = 41;
+/**
+ * The landing's limits [perfect, good, rough]: up to the first is perfect, up to the second good, up to the third rough,
+ * past it a crash. Fall and sideways speed in tenths of the readout (px/s ÷ 20), lean in quarter degrees. Centring is the
+ * pad's own painted bands: gold perfect, green good, the amber edge rough, a foot off the pad no landing.
+ */
+export const TD2_FALL: readonly [number, number, number] = [7, 11, 15];
+export const TD2_SIDE: readonly [number, number, number] = [3, 6, 10];
+export const TD2_LEAN: readonly [number, number, number] = [10, 20, 32];
+/** Precision points for each of a landing's four grades: rough, good, perfect (12 a pad). */
+export const TD2_GRADE_POINTS: readonly [number, number, number] = [1, 2, 3];
+/** A safe landing off the pad needs ground under both feet within this many px. */
+export const TD2_REST_PX = 12;
+
+const TD2_BASE = { pads: TD2_PADS, deckPx: 0, grav: TD2_GRAV, thrust: TD2_THRUST, safeTenths: TD2_FALL[2], tiltQ: TD2_LEAN[2], tank: TD2_TANK, parFuel: 0 } as const;
+
+/**
+ * touchdownRev 2's levels. `terrain` 3 broad open ground, 4 pads on hills and in dips, 5 a pad between rock stacks,
+ * 6 a pad on a tower among other towers.
+ */
+export const TOUCHDOWN2_LEVELS: Readonly<Record<Level, TouchdownLevel>> = {
+  easy: { ...TD2_BASE, padCols: 14, windMin: 0, windMax: 0, gustMin: 0, gustMax: 0, gustV: 0, terrain: 3, refillPct: 25, parUsed: 1450, parTick: 3450 },
+  normal: { ...TD2_BASE, padCols: 10, windMin: 200, windMax: 600, gustMin: 0, gustMax: 1, gustV: 1400, terrain: 4, refillPct: 20, parUsed: 1450, parTick: 3450 },
+  hard: { ...TD2_BASE, padCols: 8, windMin: 250, windMax: 700, gustMin: 0, gustMax: 1, gustV: 1700, terrain: 5, refillPct: 15, parUsed: 1500, parTick: 3500 },
+  expert: { ...TD2_BASE, padCols: 7, windMin: 300, windMax: 750, gustMin: 1, gustMax: 2, gustV: 2000, terrain: 6, refillPct: 10, parUsed: 1500, parTick: 3500 },
+};
+/** A level's row at a revision. */
+export function touchdownLevelRow(level: Level, rev: TouchdownRev): TouchdownLevel {
+  return rev === 2 ? TOUCHDOWN2_LEVELS[level] : TOUCHDOWN_LEVELS[level];
+}
+/** Every tick of thrust a level gives a run: the tank and the pads' refills (all but the last's). */
+export function touchdown2Supply(lv: TouchdownLevel): number {
+  return lv.tank + (lv.pads - 1) * Math.floor((lv.tank * (lv.refillPct ?? 0)) / 100);
+}
 
 /** The level a run was dealt at (absent on a deal = Normal). */
 export function touchdownLevelOf(level?: Level | null): Level {
@@ -242,12 +309,82 @@ function pick(rng: number, n: number): { rng: number; v: number } {
   return { rng: r.state, v: r.value };
 }
 
+/**
+ * touchdownRev 2's ground (terrain 3 … 6), written over the rolling walk: the pad's first column and its top.
+ *  3 (Easy): a broad pad in open rolling ground; 4 (Normal): the pad up on a hill or down in a dip, the ground stepping
+ *  away from it; 5 (Hard): a stack of rock a few columns to each side of the pad; 6 (Expert): the pad on a tower over a
+ *  low floor, with one or two other towers standing apart from it.
+ */
+function terrain2(rng0: number, lv: TouchdownLevel, ground: number[]): { rng: number; padY: number; c0: number } {
+  const H = TD_WORLD_H;
+  let rng = rng0;
+  const next = (n: number): number => {
+    const r = pick(rng, n);
+    rng = r.rng;
+    return r.v;
+  };
+  const w = lv.padCols;
+  if (lv.terrain === 3) {
+    const c0 = 2 + next(TD_COLS - 4 - w);
+    const padY = art(Math.floor((H * 80) / 100));
+    for (let c = c0; c < c0 + w; c++) ground[c] = padY;
+    return { rng, padY, c0 };
+  }
+  if (lv.terrain === 4) {
+    const c0 = 2 + next(TD_COLS - 4 - w);
+    const padY = art(Math.floor((H * (60 + next(25))) / 100));
+    for (let c = c0; c < c0 + w; c++) ground[c] = padY;
+    // The ground walks away from the pad either side, up out of a dip or down off a hill.
+    const lo = Math.floor((H * 58) / 100);
+    const hi = Math.floor((H * 90) / 100);
+    for (const dir of [-1, 1]) {
+      let y = padY;
+      for (let c = dir < 0 ? c0 - 1 : c0 + w; c >= 0 && c < TD_COLS; c += dir) {
+        y = Math.max(lo, Math.min(hi, y + next(25) - 12));
+        ground[c] = art(y);
+      }
+    }
+    return { rng, padY, c0 };
+  }
+  if (lv.terrain === 5) {
+    const c0 = 7 + next(TD_COLS - 14 - w + 1);
+    const padY = art(Math.floor((H * (72 + next(11))) / 100));
+    for (let c = c0; c < c0 + w; c++) ground[c] = padY;
+    // Two stacks, two columns wide: the gap to the pad and the height are dealt for each side.
+    const stack = (at: number) => {
+      const top = art(Math.floor((H * (52 + next(10))) / 100));
+      for (let c = at; c < at + 2; c++) if (c >= 0 && c < TD_COLS) ground[c] = top;
+    };
+    stack(c0 - 4 - next(3));
+    stack(c0 + w + 2 + next(3));
+    return { rng, padY, c0 };
+  }
+  // Expert: a low floor, the pad's tower, and other towers at least five columns from it.
+  for (let c = 0; c < TD_COLS; c++) ground[c] = art(Math.floor((H * (88 + next(4))) / 100));
+  const c0 = 3 + next(TD_COLS - 6 - w + 1);
+  const padY = art(Math.floor((H * (54 + next(19))) / 100));
+  for (let c = c0; c < c0 + w; c++) ground[c] = padY;
+  const spots: number[] = [];
+  for (let c = 1; c <= TD_COLS - 3; c++) if (c + 1 < c0 - 5 || c > c0 + w + 4) spots.push(c);
+  const towers = 1 + next(2);
+  let first = -99;
+  for (let i = 0; i < towers && spots.length; i++) {
+    const at = spots[next(spots.length)]!;
+    if (Math.abs(at - first) < 5) continue;
+    first = at;
+    const top = art(Math.floor((H * (48 + next(16))) / 100));
+    ground[at] = top;
+    ground[at + 1] = top;
+  }
+  return { rng, padY, c0 };
+}
+
 /** Px snapped down to the art grid. */
 const art = (px: number): number => Math.floor(px / TD_ART) * TD_ART;
 
 /** Pad `k` of a seed's run at a level (pure: the same for every player and the server). */
-export function touchdownPad(seed: number, levelName: Level, k: number): TouchdownPad {
-  const lv = TOUCHDOWN_LEVELS[touchdownLevelOf(levelName)];
+export function touchdownPad(seed: number, levelName: Level, k: number, rev: TouchdownRev = 1): TouchdownPad {
+  const lv = touchdownLevelRow(touchdownLevelOf(levelName), rev);
   let rng = (seed ^ Math.imul(k + 1, 0x9e3779b1) ^ 0x70d0) | 0;
   const H = TD_WORLD_H;
   const ground: number[] = new Array(TD_COLS).fill(0);
@@ -265,7 +402,13 @@ export function touchdownPad(seed: number, levelName: Level, k: number): Touchdo
   let padR = 0;
   let slide: TouchdownPad["slide"] = null;
   let deck = 0;
-  if (lv.terrain === 0) {
+  if (lv.terrain >= 3) {
+    const t = terrain2(rng, lv, ground);
+    rng = t.rng;
+    padY = t.padY;
+    padL = t.c0 * TD_COL_PX;
+    padR = (t.c0 + lv.padCols) * TD_COL_PX;
+  } else if (lv.terrain === 0) {
     r = pick(rng, TD_COLS - 4 - lv.padCols);
     rng = r.rng;
     const c0 = 2 + r.v;
@@ -315,8 +458,9 @@ export function touchdownPad(seed: number, levelName: Level, k: number): Touchdo
   }
   // The spawn: within 110 px of the pad's middle (Expert: anywhere across, so some pads mean clearing a spire).
   const padMid = (padL + padR) >> 1;
-  const sx0 = lv.terrain === 2 ? 40 : Math.max(60, padMid - 110);
-  const sx1 = lv.terrain === 2 ? TD_WORLD_W - 40 : Math.min(TD_WORLD_W - 60, padMid + 110);
+  const wide = lv.terrain === 2 || lv.terrain === 6;
+  const sx0 = wide ? 40 : Math.max(60, padMid - 110);
+  const sx1 = wide ? TD_WORLD_W - 40 : Math.min(TD_WORLD_W - 60, padMid + 110);
   r = pick(rng, sx1 - sx0 + 1);
   rng = r.rng;
   const spawnX = sx0 + r.v;
@@ -410,6 +554,18 @@ export interface TouchdownLanding {
   centre: number;
   fuel: number;
   tilt: number;
+  /** touchdownRev 2: the sideways speed (1/4096 px a tick) and the grades (centring, lean, sideways, fall: 0 rough, 1 good, 2 perfect). */
+  vx?: number;
+  grades?: readonly [number, number, number, number];
+}
+
+/** touchdownRev 2: a landing's grade as a whole is its worst part: 0 rough, 1 good, 2 perfect. */
+export function touchdownGrade(l: Pick<TouchdownLanding, "grades">): number {
+  return l.grades ? Math.min(...l.grades) : 0;
+}
+/** How many of a run's landings were perfect in every part (touchdownRev 2). */
+export function touchdownPerfects(landings: readonly TouchdownLanding[]): number {
+  return landings.filter((l) => l.grades && touchdownGrade(l) === 2).length;
 }
 
 export interface TouchdownState {
@@ -422,7 +578,7 @@ export interface TouchdownState {
   pad: number;
   deal: TouchdownPad;
   padStart: number;
-  /** 0 flying, 1 landed and holding (until holdEnd). */
+  /** 0 flying, 1 landed and holding (until holdEnd); touchdownRev 2: 2 down off the pad, 3 crashed (until holdEnd). */
   phase: number;
   holdEnd: number;
   /** The craft's centre (1/256 px) with the 1/16 sub-steps, its velocity (1/4096 px a tick), its lean (quarter °). */
@@ -454,6 +610,10 @@ export interface TouchdownState {
   crashVy: number;
   crashAng: number;
   acted: number;
+  /** touchdownRev 2: ticks of thrust burnt in the run, crashes, and the fuel the last landing put back (ticks). */
+  used: number;
+  crashes: number;
+  refill: number;
   pops: TouchdownPop[];
   /** This pad's flight: x px, y px, burning, every TD_TRAIL_EVERY ticks (the reveal's trace; display only). */
   trail: number[];
@@ -464,7 +624,7 @@ export interface TouchdownState {
 }
 
 function startPad(s: TouchdownState, k: number, tick: number): TouchdownState {
-  const deal = touchdownPad(s.seed, s.level, k);
+  const deal = touchdownPad(s.seed, s.level, k, touchdownRevOf(s.rev));
   return {
     ...s,
     pad: k,
@@ -480,7 +640,7 @@ function startPad(s: TouchdownState, k: number, tick: number): TouchdownState {
     vy: 341,
     ang: 0,
     burning: 0,
-    fuel: s.lv.tank,
+    fuel: s.rev >= 2 ? s.fuel : s.lv.tank,
     inGust: 0,
     wind: deal.wind,
     trail: [deal.spawnX, TD_SPAWN_Y, 0],
@@ -490,17 +650,17 @@ function startPad(s: TouchdownState, k: number, tick: number): TouchdownState {
   };
 }
 
-export function touchdownInit(seed: number, levelName?: Level | null): TouchdownState {
+export function touchdownInit(seed: number, levelName?: Level | null, rev: TouchdownRev = 1): TouchdownState {
   const level = touchdownLevelOf(levelName);
-  const lv = TOUCHDOWN_LEVELS[level];
+  const lv = touchdownLevelRow(level, rev);
   const base: TouchdownState = {
-    rev: TOUCHDOWN_REV,
+    rev,
     tick: 0,
     seed,
     level,
     lv,
     pad: 0,
-    deal: touchdownPad(seed, level, 0),
+    deal: touchdownPad(seed, level, 0, rev),
     padStart: 0,
     phase: 0,
     holdEnd: 0,
@@ -527,6 +687,9 @@ export function touchdownInit(seed: number, levelName?: Level | null): Touchdown
     crashVy: 0,
     crashAng: 0,
     acted: 0,
+    used: 0,
+    crashes: 0,
+    refill: 0,
     pops: [],
     trail: [],
     gustX: -1,
@@ -570,8 +733,8 @@ export function touchdownCellBox(x: number, y: number, cell: TouchdownCell): { l
 
 /** What the craft touches at (x, y, q) on a pad tick: nothing, or the cells that overlap ground or deck. */
 interface Contact {
-  /** Every overlapping cell, and whether each overlaps only the pad's surface. */
-  cells: { cell: TouchdownCell; onPad: boolean }[];
+  /** Every overlapping cell, whether each overlaps only the pad's surface, and how far it is in from the top (1/256 px). */
+  cells: { cell: TouchdownCell; onPad: boolean; depth: number }[];
 }
 
 function contactAt(pad: TouchdownPad, padTick: number, x: number, y: number, q: number): Contact | null {
@@ -592,6 +755,7 @@ function contactAt(pad: TouchdownPad, padTick: number, x: number, y: number, q: 
     const b = touchdownCellBox(x, y, cell);
     let groundHit = false;
     let onPadGround = true;
+    let depth = 0;
     // The ground's columns under the cell (Easy, Normal and Hard's pad is ground at the pad's top inside its span).
     const c0 = Math.floor(b.l / (TD_COL_PX * TD_FP));
     const c1 = Math.floor((b.r - 1) / (TD_COL_PX * TD_FP));
@@ -599,6 +763,7 @@ function contactAt(pad: TouchdownPad, padTick: number, x: number, y: number, q: 
       const top = touchdownGroundTop(pad, c) * TD_FP;
       if (b.b <= top) continue;
       groundHit = true;
+      depth = Math.max(depth, b.b - top);
       const colL = c * TD_COL_PX * TD_FP;
       const colR = colL + TD_COL_PX * TD_FP;
       if (pad.deck || top !== padY || colL < pl || colR > pr) onPadGround = false;
@@ -608,7 +773,7 @@ function contactAt(pad: TouchdownPad, padTick: number, x: number, y: number, q: 
     const hit = groundHit || deckHit;
     const onPad = pad.deck ? deckHit && !groundHit : onPadGround;
     if (!hit) continue;
-    (hits ??= []).push({ cell, onPad });
+    (hits ??= []).push({ cell, onPad, depth });
   }
   return hits ? { cells: hits } : null;
 }
@@ -632,6 +797,21 @@ export function touchdownStep(prev: TouchdownState, input: ArcadeInputEvent | nu
     s.thrust = input.b ? 1 : 0;
   }
 
+  if (s.rev >= 2 && s.phase !== 0 && s.phase !== 1) {
+    // touchdownRev 2: crashed (back to the start of this approach once the wait is over), or down off the pad.
+    if (s.phase === 3) {
+      s.burning = 0;
+      if (s.tick >= TD_RUN_TICKS) return endRun(s, 2, 3, null);
+      if (s.tick >= s.holdEnd) s = { ...startPad(s, s.pad, s.tick), pops: pushPop(s.pops, { t: s.tick, k: 7, v: 0, z: 0, s: 0 }) };
+      return s;
+    }
+    if (!s.thrust || s.fuel <= 0) {
+      s.burning = 0;
+      return s.tick >= TD_RUN_TICKS ? endRun(s, 2, 3, null) : s;
+    }
+    s.phase = 0; // Thrust lifts it off again: the tick flies as any other.
+  }
+
   if (s.phase === 1) {
     if (s.tick >= s.holdEnd) s = { ...startPad(s, s.pad + 1, s.tick), pops: pushPop(s.pops, { t: s.tick, k: 4, v: 0, z: 0, s: 0 }) };
     if (s.tick >= TD_RUN_TICKS) return endRun(s, 2, 3, null);
@@ -642,7 +822,9 @@ export function touchdownStep(prev: TouchdownState, input: ArcadeInputEvent | nu
   const pt = s.tick - s.padStart;
 
   // Turn towards the slider's lean.
-  const target = (s.slider - TD_SLIDER_LEVEL) * TD_LEAN_STEP;
+  // touchdownRev 2: the thumb turns the craft while it is held, and nothing brings it back.
+  const turn = Math.sign(s.slider - TD_SLIDER_LEVEL);
+  const target = s.rev >= 2 ? (turn ? turn * TD_MAX_Q : s.ang) : (s.slider - TD_SLIDER_LEVEL) * TD_LEAN_STEP;
   if (s.ang < target) s.ang = Math.min(target, s.ang + TD_TURN);
   else if (s.ang > target) s.ang = Math.max(target, s.ang - TD_TURN);
 
@@ -653,6 +835,7 @@ export function touchdownStep(prev: TouchdownState, input: ArcadeInputEvent | nu
   s.burning = s.thrust && s.fuel > 0 ? 1 : 0;
   if (s.burning) {
     s.fuel -= 1;
+    if (s.rev >= 2) s.used += 1;
     ax += sdiv(lv.thrust * tdSin(s.ang), 65536);
     ay -= sdiv(lv.thrust * tdCos(s.ang), 65536);
     if (!wasBurning) s.pops = pushPop(s.pops, { t: s.tick, k: 6, v: 0, z: 0, s: 0 });
@@ -711,7 +894,7 @@ export function touchdownStep(prev: TouchdownState, input: ArcadeInputEvent | nu
 
   // Touchdown?
   const hit = contactAt(s.deal, pt, s.x, s.y, s.ang);
-  if (hit) return touchdown(s, pt, hit);
+  if (hit) return s.rev >= 2 ? touchdown2(s, prev, pt, hit) : touchdown(s, pt, hit);
 
   if (s.tick >= TD_RUN_TICKS) return endRun(s, 2, 3, null);
   return s;
@@ -775,6 +958,86 @@ function touchdown(s: TouchdownState, pt: number, hit: Contact): TouchdownState 
   };
 }
 
+/** A figure's grade against [perfect, good, rough] (2, 1, 0), or -1 past the last. `v` and the limits share units. */
+function grade2(v: number, lim: readonly [number, number, number], unit: number): number {
+  return v <= lim[0] * unit ? 2 : v <= lim[1] * unit ? 1 : v <= lim[2] * unit ? 0 : -1;
+}
+
+/** touchdownRev 2: the craft met the ground. A graded pad, a safe landing off it, or a crash. */
+function touchdown2(s: TouchdownState, prev: TouchdownState, pt: number, hit: Contact): TouchdownState {
+  const span = touchdownPadSpan(s.deal, pt);
+  const boxes = touchdownCraftGrid(s.ang).filter((c) => c.leg === 2).map((f) => touchdownCellBox(s.x, s.y, f));
+  const footL = Math.min(...boxes.map((b) => b.l));
+  const footR = Math.max(...boxes.map((b) => b.r));
+  const fall = grade2(Math.max(0, s.vy) * 30, TD2_FALL, 4096);
+  const side = grade2(Math.abs(s.vx) * 30, TD2_SIDE, 4096);
+  const lean = grade2(Math.abs(s.ang), TD2_LEAN, 1);
+  // Down on its legs, on top of what they met (a leg against a rock's side is a crash).
+  const onLegs = hit.cells.every((h) => h.cell.leg > 0 && h.depth <= (TD_ART + 1) * TD_FP);
+  if (onLegs && fall >= 0 && side >= 0 && lean >= 0) {
+    if (hit.cells.every((h) => h.onPad) && footL >= span.l * TD_FP && footR <= span.r * TD_FP) return landed2(s, span, [lean, side, fall]);
+    // Off the pad: safe only with ground close under both feet.
+    const under = (x: number): number => touchdownGroundTop(s.deal, Math.floor(x / (TD_COL_PX * TD_FP))) * TD_FP;
+    const low = Math.max(...boxes.map((b) => b.b));
+    if (under(footL) - low <= TD2_REST_PX * TD_FP && under(footR - 1) - low <= TD2_REST_PX * TD_FP) {
+      const down: TouchdownState = { ...s, x: prev.x, y: prev.y, xf: 0, yf: 0, ang: prev.ang, vx: 0, vy: 0, burning: 0, phase: 2 };
+      down.pops = pushPop(s.pops, { t: s.tick, k: 8, v: 0, z: 0, s: 0 });
+      return s.fuel > 0 ? (s.tick >= TD_RUN_TICKS ? endRun(down, 2, 3, null) : down) : endRun(down, 2, 2, null);
+    }
+  }
+  const crash: TouchdownState = {
+    ...s,
+    burning: 0,
+    phase: 3,
+    holdEnd: s.tick + TD2_CRASH_TICKS,
+    crashes: s.crashes + 1,
+    crashX: s.x,
+    crashY: s.y,
+    crashVy: s.vy,
+    crashAng: s.ang,
+    pops: pushPop(s.pops, { t: s.tick, k: 2, v: 0, z: 0, s: 0 }),
+  };
+  // Nothing left to fly the approach again with.
+  if (s.fuel <= 0) return endRun(crash, 2, 2, null);
+  return s.tick >= TD_RUN_TICKS ? endRun(crash, 2, 3, null) : crash;
+}
+
+/** touchdownRev 2: a pad landed for the first time, graded, the tank topped up unless it is the last. */
+function landed2(s: TouchdownState, span: { l: number; r: number }, [lean, side, fall]: readonly [number, number, number]): TouchdownState {
+  const lv = s.lv;
+  let low = -Infinity;
+  for (const c of touchdownCraftGrid(s.ang)) low = Math.max(low, touchdownCellBox(s.x, s.y, c).b);
+  const y = s.y - (low - s.deal.padY * TD_FP);
+  const off = s.x - (span.l + span.r) * (TD_FP >> 1);
+  const width = (span.r - span.l) * TD_FP;
+  const a = Math.abs(off) * 100;
+  const centre = a <= 12 * width ? 2 : 2 * a <= 62 * width - 100 * TD_FOOT_HALF ? 1 : 0;
+  const landing: TouchdownLanding = { vy: Math.max(0, s.vy), off, soft: 500 * fall, centre: 500 * centre, fuel: s.fuel, tilt: s.ang, vx: s.vx, grades: [centre, lean, side, fall] };
+  const landings = [...s.landings, landing];
+  const last = landings.length >= lv.pads;
+  const fuel = last ? s.fuel : Math.min(lv.tank, s.fuel + Math.floor((lv.tank * lv.refillPct!) / 100));
+  const before = touchdownPartsSum(s);
+  let out: TouchdownState = {
+    ...s,
+    y,
+    yf: 0,
+    vx: 0,
+    vy: 0,
+    burning: 0,
+    landings,
+    refill: fuel - s.fuel,
+    fuel,
+    dry: fuel > 0 ? 0 : 1,
+    phase: 1,
+    holdEnd: s.tick + TD_HOLD_TICKS,
+    trail: s.trail.length < TD_TRAIL_MAX * 3 ? [...s.trail, s.x >> 8, y >> 8, 0] : s.trail,
+  };
+  if (last) out = endRun(out, 1, 0, null);
+  else if (s.tick >= TD_RUN_TICKS) out = endRun(out, 2, 3, null);
+  out.pops = pushPop(s.pops, { t: s.tick, k: 1, v: touchdownPartsSum(out) - before, z: touchdownGrade(landing), s: 500 * fall });
+  return out;
+}
+
 /** The pad's tick now (the deck's slide and the gusts read it). */
 export function touchdownPadTick(s: Pick<TouchdownState, "tick" | "padStart">): number {
   return s.tick - s.padStart;
@@ -818,8 +1081,41 @@ export function touchdownParts(lv: TouchdownLevel, landings: readonly TouchdownL
   ];
 }
 
+/** touchdownRev 2's parts: Landings 100, Precision 60, Efficiency 20 and Speed 20 (the last two need every pad). */
+export const TD2_LANDINGS_MAX = 100;
+export const TD2_PRECISION_MAX = 60;
+export const TD2_EFFICIENCY_MAX = 20;
+export const TD2_SPEED_MAX = 20;
+export const TOUCHDOWN2_STD_SPEC: StdSpec = {
+  field: "touchdownRev",
+  rev: TOUCHDOWN_REV2,
+  parts: [
+    { key: "core", label: "Landings", max: TD2_LANDINGS_MAX, of: TD2_PADS, item: "pad", how: `${TD2_LANDINGS_MAX / TD2_PADS} for each pad you land, in order` },
+    { key: "precision", label: "Precision", max: TD2_PRECISION_MAX, of: TD2_PRECISION_MAX, item: "point", how: `for centring, lean, sideways speed and fall speed: ${TD2_GRADE_POINTS[2]} perfect, ${TD2_GRADE_POINTS[1]} good, ${TD2_GRADE_POINTS[0]} rough` },
+    { key: "efficiency", label: "Efficiency", max: TD2_EFFICIENCY_MAX, of: 1, item: "run", how: "with all five pads landed, the less fuel you burn the more it pays" },
+    { key: "speed", label: "Speed", max: TD2_SPEED_MAX, of: 1, item: "run", how: "with all five pads landed, the sooner the better" },
+  ],
+};
+
+function touchdown2Parts(s: TouchdownState): StdPart[] {
+  const lv = s.lv;
+  const n = s.landings.length;
+  let pts = 0;
+  for (const l of s.landings) for (const g of l.grades ?? []) pts += TD2_GRADE_POINTS[g]!;
+  const all = n >= lv.pads;
+  const perfects = touchdownPerfects(s.landings);
+  return [
+    stdPart(TOUCHDOWN2_STD_SPEC, "core", stdLine(TD2_LANDINGS_MAX, n, lv.pads), `${n} of ${lv.pads} pads`),
+    stdPart(TOUCHDOWN2_STD_SPEC, "precision", pts, n ? `${perfects} perfect landing${perfects === 1 ? "" : "s"}` : "no landing"),
+    stdPart(TOUCHDOWN2_STD_SPEC, "efficiency", all ? stdSpeedInt(TD2_EFFICIENCY_MAX, s.used, lv.parUsed!, touchdown2Supply(lv)) : 0, all ? `${Math.round((s.used * 100) / lv.tank)}% of a tank burnt` : "needs every pad"),
+    stdPart(TOUCHDOWN2_STD_SPEC, "speed", all ? stdSpeedInt(TD2_SPEED_MAX, s.ended ? s.endTick : s.tick, lv.parTick!, TD_RUN_TICKS) : 0, all ? `${Math.ceil((s.ended ? s.endTick : s.tick) / 60)} s` : "needs every pad"),
+  ];
+}
+
 export function touchdownStdParts(state: TouchdownState): StdPart[] | null {
-  if (!state || state.rev !== TOUCHDOWN_REV) return null;
+  if (!state) return null;
+  if (state.rev === TOUCHDOWN_REV2) return touchdown2Parts(state);
+  if (state.rev !== TOUCHDOWN_REV) return null;
   return touchdownParts(state.lv, state.landings);
 }
 
@@ -846,7 +1142,9 @@ export interface TouchdownCheckpoint {
 export function touchdownChecksum(state: TouchdownState): number {
   const l: number[] = [];
   for (const x of state.landings) l.push(x.vy, x.off, x.soft, x.centre, x.fuel, x.tilt);
+  const two = state.rev >= 2 ? [state.used, state.crashes, state.refill] : [];
   return hashInts([
+    ...two,
     state.tick, state.pad, state.padStart, state.phase, state.holdEnd, state.x, state.y, state.xf, state.yf, state.vx, state.vy,
     state.ang, state.slider, state.thrust, state.burning, state.fuel, state.dry, state.inGust, state.wind, state.ended, state.why,
     state.acted, hashInts(l), hashInts(state.trail),
@@ -861,24 +1159,25 @@ export function touchdownCheckpoint(state: TouchdownState): TouchdownCheckpoint 
 
 export const TD_INPUT_RANGES = [inputRange(TD_INPUT, [0, TD_SLIDER_STEPS - 1], [0, 1])] as const;
 
-const games = new Map<Level, ArcadeGame<TouchdownState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<TouchdownState, ArcadeInputEvent | null>>();
 
-/** Touchdown at a level (Normal when absent): what the phone plays and the server replays. */
-export function touchdownGameFor(levelName?: Level | null): ArcadeGame<TouchdownState, ArcadeInputEvent | null> {
+/** Touchdown at a level (Normal when absent) and revision: what the phone plays and the server replays. */
+export function touchdownGameFor(levelName?: Level | null, rev: TouchdownRev = 1): ArcadeGame<TouchdownState, ArcadeInputEvent | null> {
   const level = touchdownLevelOf(levelName);
-  let g = games.get(level);
+  const key = `${level}/${rev}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "touchdown",
       runTicks: TD_RUN_TICKS,
-      init: (seed: number) => touchdownInit(seed, level),
+      init: (seed: number) => touchdownInit(seed, level, rev),
       step: touchdownStep,
       isOver: (state) => state.ended !== 0,
       score: touchdownScore,
       draw: () => {},
       inputRanges: TD_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(key, g);
   }
   return g;
 }

@@ -42,7 +42,13 @@ import {
   touchdownStep,
   touchdownTenths,
   touchdownWindAt,
+  touchdownPerfects,
+  TD2_CRASH_TICKS,
+  TD2_FALL,
+  TD2_LEAN,
+  TD2_SIDE,
   type TouchdownPad,
+  type TouchdownRev,
   type TouchdownState,
 } from "./touchdown";
 import type { Level } from "@/lib/levels/levels";
@@ -506,7 +512,7 @@ function ghostOf(s: TouchdownState): { pts: number[]; x: number; ok: boolean } |
     g = touchdownStep(g, null);
   }
   const landed = g.landings.length > s.landings.length;
-  const x = landed || g.ended ? (landed ? g.x : g.crashX) / TD_FP : g.x / TD_FP;
+  const x = landed || g.phase === 2 ? g.x / TD_FP : g.ended || g.phase === 3 ? g.crashX / TD_FP : g.x / TD_FP;
   return { pts, x, ok: landed };
 }
 
@@ -529,7 +535,9 @@ export function drawTouchdown(ctx: CanvasRenderingContext2D, s: TouchdownState, 
   const pt = touchdownPadTick(s);
   const t = still ? 0 : (s.ended ? s.endTick + since * 0.06 : s.tick) / 60;
   const lv = s.lv;
-  const wreck = s.ended === 2 && (s.why === 1 || (s.why === 2 && s.crashY !== 0));
+  // touchdownRev 2: a crash waits out its delay, then the approach starts again.
+  const wreck = s.rev >= 2 ? s.phase === 3 : s.ended === 2 && (s.why === 1 || (s.why === 2 && s.crashY !== 0));
+  const wreckMs = s.rev >= 2 && !s.ended ? ((s.tick - s.holdEnd + TD2_CRASH_TICKS) * 1000) / 60 : since;
   const won = s.ended === 1;
   const lastLand = [...s.pops].reverse().find((p) => p.k === 1);
   const landAge = lastLand ? (s.ended ? s.endTick - lastLand.t + since * 0.06 : s.tick - lastLand.t) : Infinity;
@@ -543,7 +551,7 @@ export function drawTouchdown(ctx: CanvasRenderingContext2D, s: TouchdownState, 
   if (!buffer || buffer.length !== base.length) buffer = new Float32Array(base.length);
   buffer.set(base);
   const P = makePix(aw, ah, buffer);
-  if (wreck && !still && since < 400 && !reveal) {
+  if (wreck && !still && wreckMs < 400 && !reveal) {
     P.sx = 1;
     P.sy = -1;
   }
@@ -747,7 +755,7 @@ export function drawTouchdown(ctx: CanvasRenderingContext2D, s: TouchdownState, 
     const onPad = s.crashX >= span.l * TD_FP && s.crashX <= span.r * TD_FP;
     const floor = onPad ? Math.min(gy, padY) : gy;
     const cy = Math.min(AY(v, s.crashY / TD_FP) + 4, floor) - 2;
-    const grow = reveal || still ? 1 : clamp(since / 260, 0.3, 1);
+    const grow = reveal || still ? 1 : clamp(wreckMs / 260, 0.3, 1);
     const rx = stream(17);
     for (let i = 0; i < 18; i++) P.dpx(cx - 14 + i * 1.6, floor - 1, "#120a20", 0.9);
     for (let i = 0; i < 14; i++) for (let j = 0; j < 4; j++) P.dpx(cx - 5 + (rx() - 0.5) * (6 + i), cy - 20 * grow - i * 2.4 * grow + j, i < 4 ? "#5a5070" : "#7a7298", 0.75 - i * 0.04);
@@ -943,18 +951,22 @@ function drawWords(ctx: CanvasRenderingContext2D, s: TouchdownState, v: Touchdow
   const pillY = 8;
   drawHudPill(ctx, 10, pillY, "Pad", `${Math.min(s.pad + 1, lv.pads)}/${lv.pads}`, { h: HUD_PILL_H });
   drawHudPill(ctx, W - 10, pillY, "", LEVEL_TAG[s.level], { align: "right", h: HUD_PILL_H });
+  const two = s.rev >= 2;
+  if (two) drawHudPill(ctx, 94, pillY, "Perfect", String(touchdownPerfects(s.landings)), { h: HUD_PILL_H });
   // The four readouts at the world's top: an icon, a number, a bar against this level's limit.
   const r = touchdownReadouts(s);
   const safe = lv.safeTenths / 10;
   const tiltLim = lv.tiltQ / 4;
+  // touchdownRev 2: green is a perfect landing's figure, amber a good or rough one's, red a crash's.
+  const graded = (val: number, lim: readonly [number, number, number], unit: number) => (Math.abs(val) * unit <= lim[0] ? C.green : Math.abs(val) * unit <= lim[2] ? C.amber : C.red);
   const tone = (val: number, lim: number) => (Math.abs(val) <= lim ? C.green : Math.abs(val) <= lim * 1.5 ? C.amber : C.red);
   const tw = Math.min(64, Math.floor((W - 20 - 40 - 18) / 4));
   const gy = 46;
   const ws = Math.abs(r.wind);
   const tiles: [string, string, string, number][] = [
-    ["down", r.down.toFixed(1), tone(r.down, safe), r.down / (safe * 2)],
-    ["side", Math.abs(r.side).toFixed(1), tone(r.side, 0.6), Math.abs(r.side) / 1.2],
-    ["tilt", `${r.tilt}°`, tone(r.tilt, tiltLim), r.tilt / (tiltLim * 2)],
+    ["down", r.down.toFixed(1), two ? graded(r.down, TD2_FALL, 10) : tone(r.down, safe), r.down / (safe * 2)],
+    ["side", Math.abs(r.side).toFixed(1), two ? graded(r.side, TD2_SIDE, 10) : tone(r.side, 0.6), Math.abs(r.side) / (two ? TD2_SIDE[2] / 5 : 1.2)],
+    ["tilt", `${r.tilt}°`, two ? graded(r.tilt, TD2_LEAN, 4) : tone(r.tilt, tiltLim), r.tilt / (tiltLim * 2)],
     ["wind", `${r.wind < 0 ? "<" : r.wind > 0 ? ">" : ""}${ws}`, r.gust ? C.amber : ws ? C.lilac : "#8f9bbf", ws / 5],
   ];
   tiles.forEach(([icon, val, c, frac], i) => {
@@ -1017,11 +1029,12 @@ function drawWords(ctx: CanvasRenderingContext2D, s: TouchdownState, v: Touchdow
       const cw = ctx.measureText(text).width + 34;
       chip(ctx, f.dir > 0 ? fxCss - cw / 2 - 6 : fxCss + cw / 2 + 6, H * 0.3, text, C.amber, W, f.dir);
     }
-    if (s.dry) chip(ctx, W / 2, H * 0.22, "TANK DRY", C.red, W);
+    if (two && s.dry) chip(ctx, W / 2, H * 0.22, "TANK EMPTY", C.red, W);
+    else if (s.dry) chip(ctx, W / 2, H * 0.22, "TANK DRY", C.red, W);
   }
   // The first pad's hint, until the first touch.
   if (!s.acted && s.pad === 0 && !s.ended) {
-    const lines: [string, string, string][] = [["Left thumb ", "leans", ", let go to level"], ["Right thumb ", "THRUST", " to slow your fall"]];
+    const lines: [string, string, string][] = [two ? ["Left thumb ", "turns", ", and it stays turned"] : ["Left thumb ", "leans", ", let go to level"], ["Right thumb ", "THRUST", " to slow your fall"]];
     lines.forEach(([a, b, c], i) => {
       ctx.font = `700 13px ${TEXT_FONT}`;
       const wa = ctx.measureText(a).width;
@@ -1052,7 +1065,7 @@ function drawWords(ctx: CanvasRenderingContext2D, s: TouchdownState, v: Touchdow
     const k = clamp(w.landAge / 12, 0, 1);
     const rise = clamp(w.landAge / 50, 0, 1) * 0.04 * H;
     const zoneCol = land.z === 2 ? C.gold : land.z === 1 ? C.green : C.amber;
-    const word = land.s === 1000 && land.z === 2 ? "SOFT & CENTRAL" : land.z === 2 ? "CENTRAL" : land.s === 1000 ? "SOFT" : "LANDED";
+    const word = two ? `${["ROUGH", "GOOD", "PERFECT"][land.z]}${s.refill > 0 ? `, FUEL +${Math.round((s.refill * 100) / lv.tank)}%` : ""}` : land.s === 1000 && land.z === 2 ? "SOFT & CENTRAL" : land.z === 2 ? "CENTRAL" : land.s === 1000 ? "SOFT" : "LANDED";
     const span = touchdownPadSpan(s.deal, touchdownPadTick(s));
     const x = clamp(v.X((span.l + span.r) / 2), 70, W - 70);
     const y = Math.min(v.Y(s.deal.padY) - 0.24 * H, H * 0.56) - rise;
@@ -1074,13 +1087,24 @@ function drawWords(ctx: CanvasRenderingContext2D, s: TouchdownState, v: Touchdow
     ctx.fillText(word, x, y + 26);
     ctx.globalAlpha = 1;
   }
+  // touchdownRev 2: down off the pad, or crashed and waiting for the approach to start again.
+  if (two && !s.ended && s.phase >= 2) {
+    const secs = Math.max(1, Math.ceil((s.holdEnd - s.tick) / 60));
+    chip(ctx, W / 2, H * 0.4, s.phase === 3 ? `AGAIN IN ${secs}` : "OFF THE PAD: THRUST TO LIFT OFF", s.phase === 3 ? C.red : C.amber, W);
+  }
   if (s.ended) drawFinish(ctx, s, size, w.since, w.still);
   ctx.restore();
 }
 
 /** The run's line for the finish plaque and the reveal. */
-export function touchdownFinishWords(s: Pick<TouchdownState, "ended" | "why" | "pad" | "landings" | "lv" | "crashVy" | "crashAng">): { title: string; sub: string } {
+export function touchdownFinishWords(s: Pick<TouchdownState, "rev" | "ended" | "why" | "pad" | "landings" | "lv" | "crashVy" | "crashAng">): { title: string; sub: string } {
   const n = s.landings.length;
+  if (s.rev >= 2) {
+    const perfect = touchdownPerfects(s.landings);
+    const down = `${n ? PAD_WORDS[n] : "No"} pad${n === 1 ? "" : "s"} landed`;
+    if (s.ended === 1) return { title: perfect === n ? "Clean touchdown" : "Every pad landed", sub: `${PAD_WORDS[perfect]} perfect landing${perfect === 1 ? "" : "s"}` };
+    return { title: `${s.why === 2 ? "Out of fuel" : "Out of time"} on pad ${s.pad + 1}`, sub: down };
+  }
   if (s.ended === 1) {
     const clean = s.landings.every((l) => l.soft === 1000 && l.centre === 1000);
     return { title: clean ? "Clean touchdown" : "Every pad landed", sub: `${PAD_WORDS[n] ?? n} pads, all on the board` };
@@ -1181,8 +1205,8 @@ function drawRevealMarks(ctx: CanvasRenderingContext2D, s: TouchdownState, v: To
 /* ───────────────────────── games ───────────────────────── */
 
 /** The play art at a level: the sim with this renderer's draw. */
-export function touchdownArtGame(level?: Level | null): ArcadeGame<TouchdownState, ArcadeInputEvent | null> {
-  const g = touchdownGameFor(level);
+export function touchdownArtGame(level?: Level | null, rev: TouchdownRev = 1): ArcadeGame<TouchdownState, ArcadeInputEvent | null> {
+  const g = touchdownGameFor(level, rev);
   return { ...g, draw: (ctx, state, size) => drawTouchdown(ctx, state, size) };
 }
 
@@ -1206,11 +1230,11 @@ export const TOUCHDOWN_FX: ArcadeFxSpec<TouchdownState> = {
     { kind: "streak", count: (s) => s.landings.length, label: () => null, neon: true },
     { kind: "clear", count: (s) => (s.ended === 1 ? 1 : 0), label: () => null, sweep: true },
   ],
-  misses: [{ count: (s) => (s.ended === 2 && s.why === 1 ? 1 : 0) }],
+  misses: [{ count: (s) => s.crashes + (s.ended === 2 && s.why === 1 ? 1 : 0) }],
 };
 
 /** The play art wrapped in the shared success layer (the stage draws this). */
-export function touchdownPlayGame(level?: Level | null): ArcadeGame<TouchdownState, ArcadeInputEvent | null> {
-  const g = touchdownArtGame(level);
+export function touchdownPlayGame(level?: Level | null, rev: TouchdownRev = 1): ArcadeGame<TouchdownState, ArcadeInputEvent | null> {
+  const g = touchdownArtGame(level, rev);
   return { ...g, draw: withArcadeFx(TOUCHDOWN_FX, g.draw) };
 }

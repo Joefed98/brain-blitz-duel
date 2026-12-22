@@ -3,4 +3,4 @@
  * Overcharge since stage 12 O1, 3 Dec 2026: blockfallRev 2's parts, the Lines line naming Overcharge) and the parts of every
  * revision (blockfallRev 1's three, blockfallRev 2's four), re-exported from the sim.
  */
-export { BF_CHAIN_SPEC as spec, blockfallStdParts as parts } from "../blockfall";
+export { BF_CASCADE_SPEC as spec, blockfallStdParts as parts } from "../blockfall";

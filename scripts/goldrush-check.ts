@@ -19,7 +19,7 @@
  */
 import { inputAt, recordInput, rngStep, rngValue, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  GOLDRUSH_LEVELS, goldrushCave, goldrushChecksum, goldrushCheckpoint, goldrushGameFor, goldrushInit, goldrushOpen, goldrushQuota, goldrushStep,
+  GOLDRUSH_LEVELS, goldrushCave, goldrushChecksum, goldrushCheckpoint, goldrushFullValue, goldrushGameFor, goldrushInit, goldrushOpen, goldrushQuota, goldrushStdParts, goldrushStep,
   GR_ARM_PROP, GR_ARM_TNT, GR_BED, GR_CHECKPOINT_INTERVAL, GR_DEPTHS, GR_DIG_TICKS, GR_DIRT, GR_DOWN, GR_EMPTY, GR_FALL_TICKS, GR_GEM, GR_GEM_VALUE,
   GR_HATCH, GR_INPUT, GR_INPUT_RANGES, GR_LADDER, GR_LEFT, GR_LIVES, GR_PROP, GR_RELEASE, GR_RIGHT, GR_ROCK, GR_TAKE_EXIT, GR_TAKE_HATCH, GR_UP,
   GR_WALK_TICKS, GR_WOBBLE_TICKS, type GoldrushState,
@@ -31,6 +31,7 @@ import { GOLDRUSH_DEALS, goldrushDealSeed } from "../src/lib/duel/goldrushDeal.s
 import { GOLDRUSH_LEVELS_PLAIN, GOLDRUSH_NORMAL_PLAIN } from "../src/lib/levels/goldrushLevels.data";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { goldrushOracleRun } from "./goldrush-oracle";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 
 /** Seeds a level's deal list holds (scripts/goldrush-deal.ts). */
 const GR_DEAL_SIZE = 120;
@@ -67,7 +68,7 @@ function run(s: GoldrushState, a: number | null, n = 1): GoldrushState {
     }
     console.log(`  ${level}: ${list.length} deal seeds, every one 200 through the server replay${worst < 200 ? ` (worst ${worst})` : ""}`);
     for (const room of [0, 1, 7, 12345, 0x7fffffff, -5]) {
-      const d = generateGoldrush(room, level);
+      const d = withDealOptions({ pins: ["goldrushPreDepot"] }, () => generateGoldrush(room, level));
       ok(list.includes(d.seed) && d.seed === goldrushDealSeed(room, level) && d.goldrushRev === 1, `${level}: room seed ${room} deals one of the level's proved seeds`);
       ok(level === "normal" ? d.level === undefined : d.level === level, `${level}: the level is stored only off Normal`);
     }
@@ -218,6 +219,33 @@ for (const level of LEVELS) {
   ok(game.score(s) === 0 && game.score({ ...s, ended: 2, why: 3, tick: 1500 }) === 0, "no input scores 0");
   ok(game.score({ ...s, acted: 1, ended: 2, why: 1 }) >= 1, "a played run scores at least 1");
   ok(game.score({ ...s, acted: 1, ended: 2, why: 1, pack: 20, packValue: 150, reached: 1 }) === 5, "a pack not carried out scores no gems (depth only)");
+}
+
+/* 5b. The revision 1 standard entry's own assertions, moved here on 22 Dec 2026 when STANDARD_ROSTER went to goldrushRev 2. */
+{
+  const base = goldrushInit(3, "normal");
+  const part = (st: GoldrushState, key: string) => goldrushStdParts(st)!.find((p) => p.key === key)!.points;
+  const partMax = goldrushStdParts({ ...base, acted: 1 })!.map((p) => [p.key, p.max].join(" ")).join(", ");
+  ok(partMax === "core 120, escape 40, lives 25, depth 15", `the parts are 120, 40, 25 and 15 (${partMax})`);
+  const full = goldrushFullValue(base.lv);
+  ok(full === 8 * 19, "Normal's core is full at every gem of three depths (8 × (4 + 6 + 9))");
+  let lineOk = true;
+  for (let v = 0; v <= full + 3; v++) {
+    const st: GoldrushState = { ...base, acted: 1, ended: 1, why: 0, endTick: 600, tick: 600, lampLeft: 0, lives: 1, reached: 0, banked: Math.ceil(v / 4), bankedValue: v };
+    if (part(st, "core") !== Math.floor((120 * Math.min(v, full)) / full) || part(st, "escape") + part(st, "lives") + part(st, "depth") !== 0) lineOk = false;
+  }
+  ok(lineOk, `the core is a straight line to 120 at ${full}, with nothing else earned`);
+  const out = { ...base, acted: 1, ended: 1, why: 0, endTick: 900, tick: 900, banked: 3, bankedValue: 12, lives: GR_LIVES, reached: 1 };
+  ok(part({ ...base, acted: 1, ended: 2, why: 1, pack: 20, packValue: 120 }, "core") === 0, "a pack not carried out scores no gems in the core");
+  ok(part({ ...out, lampLeft: base.lv.parLamp }, "escape") === 40 && part({ ...out, lampLeft: base.lv.parLamp + 600 }, "escape") === 40, "escape is full with the par lamp left or more");
+  ok(part({ ...out, lampLeft: 0 }, "escape") === 0 && part({ ...out, lampLeft: base.lv.parLamp / 2 }, "escape") === 20, "escape falls on a straight line to 0 with the lamp out");
+  ok(part({ ...base, acted: 1, ended: 2, why: 3, lampLeft: 999 }, "escape") === 0, "no escape points without climbing out");
+  ok(part(out, "lives") === 25 && part({ ...out, lives: 2 }, "lives") === 12 && part({ ...out, lives: 1 }, "lives") === 0, "lives 25 with three kept, 12 with two, 0 with one");
+  ok(part({ ...out, lives: 3, ended: 2, why: 2 }, "lives") === 0, "no lives points without climbing out");
+  ok(part({ ...out, reached: 1 }, "depth") === 5 && part({ ...out, reached: 3 }, "depth") === 15 && part({ ...out, ended: 2, why: 1, reached: 2 }, "depth") === 10, "5 a depth reached, escape or not");
+  const game = goldrushGameFor("normal");
+  ok(game.score({ ...base, acted: 1, ended: 2, why: 1, endTick: 200, tick: 200, reached: 0 }) === 1, "a move, then crushed with an empty pack, scores 1");
+  ok(goldrushStdParts({ ...base, rev: 0, acted: 1 }) === null, "a state before the standard has no standard parts");
 }
 
 /* 6. The levels and the art's bounds. */

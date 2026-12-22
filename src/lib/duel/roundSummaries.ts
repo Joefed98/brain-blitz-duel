@@ -1118,6 +1118,15 @@ const tilesSummary: SummaryBuilder = (result, puzzle) => {
 };
 
 const hoverSummary: SummaryBuilder = (result) => {
+  // hoverRev 16 (22 Dec 2026, the flight race): the time to the line, or how far the run got.
+  if (result.extra?.["raceSeconds"] !== undefined) {
+    const n = (key: string) => Number(result.extra?.[key] ?? 0);
+    const wrecks = n("wrecks");
+    return {
+      summary: result.extra?.["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
+      detail: [`${n("boosts")} ${n("boosts") === 1 ? "boost" : "boosts"}`, wrecks ? `${wrecks} ${wrecks === 1 ? "stall" : "stalls"}` : "Never stalled"],
+    };
+  }
   const gates = Number(result.extra?.["gates"] ?? 0);
   const total = Number(result.extra?.["totalGates"] ?? 0);
   const survived = result.extra?.["survived"] === true;
@@ -1301,6 +1310,14 @@ const ricoSummary: SummaryBuilder = (result) => {
 };
 
 const breakerSummary: SummaryBuilder = (result) => {
+  // brkRev 16: the bricks broken of those dealt, and the charged returns.
+  if (result.extra?.["arc"] !== undefined) {
+    const n = (key: string) => Number(result.extra?.[key] ?? 0);
+    return {
+      summary: result.extra["cleared"] === true ? `Cleared at ${n("endedSeconds").toFixed(1)}s` : `${n("bricks")} of ${n("bricksAll")} bricks`,
+      detail: [`${n("charged")} charged ${n("charged") === 1 ? "return" : "returns"}, ${n("losses")} ${n("losses") === 1 ? "ball" : "balls"} lost`],
+    };
+  }
   const hits = Number(result.extra?.["hits"] ?? 0);
   const left = Number(result.extra?.["bricksLeft"] ?? 0);
   const powerUps = Number(result.extra?.["powerUps"] ?? 0);
@@ -1414,6 +1431,10 @@ const mugginsSummary: SummaryBuilder = (result) => {
 
 const blockfallSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  if (n("blockfallRev") === 6) {
+    const end = result.score === 200 ? "Full score" : result.extra?.["toppedOut"] ? "The way in was blocked" : "Played to the buzzer";
+    return { summary: `${n("lines")} rows, ${n("quads")} four at once`, detail: [end, `${n("chained")} row${n("chained") === 1 ? "" : "s"} by cascade`] };
+  }
   const multi = n("doubles") + n("triples") + n("quads");
   const pieces = n("blockfallRev") >= 2 ? `, ${n("pieces")} pieces` : "";
   return {
@@ -1509,6 +1530,14 @@ const vertigoSummary: SummaryBuilder = (result) => {
 /** Gold Rush (Dec 2026): the gems carried out and how the run ended, as the grader stored them. */
 const goldrushSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  // goldrushRev 2 (22 Dec 2026, the surface depot): the value banked, the trips and what was lost.
+  if (n("goldrushRev") >= 2) {
+    const gone = n("lostValue") + n("aboard");
+    return {
+      summary: `${n("banked")} banked in ${n("trips")} ${n("trips") === 1 ? "trip" : "trips"}`,
+      detail: [gone ? `${gone} lost on the way` : "Nothing lost", `Deepest row ${n("deepest")}`],
+    };
+  }
   const why = n("why");
   const how = result.extra?.["escaped"] ? `Climbed out from depth ${n("reached")}` : why === 1 ? "Crushed by a rock" : why === 3 ? "The lamp went out" : why === 2 ? "Out of lives" : "Out of time";
   return {
@@ -1520,6 +1549,14 @@ const goldrushSummary: SummaryBuilder = (result) => {
 const touchdownSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const why = n("why");
+  if (n("touchdownRev") >= 2) {
+    const c = n("crashes");
+    const end = result.extra?.["landedAll"] ? "Every pad landed" : why === 2 ? `Out of fuel on pad ${n("landed") + 1}` : `Out of time on pad ${n("landed") + 1}`;
+    return {
+      summary: `${n("landed")} of ${n("pads")} pads landed, ${n("perfects")} perfect`,
+      detail: [end, `${n("burntPct")}% of a tank burnt`, ...(c ? [`${c} crash${c === 1 ? "" : "es"}`] : [])],
+    };
+  }
   const how = result.extra?.["landedAll"] ? "Every pad landed" : why === 1 ? `Crashed on pad ${n("landed") + 1}` : why === 2 ? `The tank ran dry on pad ${n("landed") + 1}` : "Out of time";
   return {
     summary: `${n("landed")} of ${n("pads")} pads landed, ${n("fuelPct")}% fuel left`,

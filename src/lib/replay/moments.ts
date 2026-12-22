@@ -75,6 +75,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("hover", 7, "clear", "star-chain", 55, "A whole star chain"),
   fx("hover", 8, "pop", "shield", 10, "Shield picked up"),
   fx("hover", 9, "combo", "centre-line", 35, "Along a tight gate’s centre line"),
+  // hoverRev 16 (22 Dec 2026, the flight race): fire on its rounds only.
+  fx("hover", 10, "pop", "flying-start", 40, "A flying start"),
+  fx("hover", 11, "streak", "boost", 35, "A stored boost used"),
+  fx("hover", 12, "final", "finish-line", 90, "Across the finish line", "finish"),
   // Breaker
   fx("breaker", 0, "perfect", "power-up", 25, "Power-up caught"),
   fx("breaker", 1, "streak", "bricks", 20, "Bricks streak (every 10)"),
@@ -134,8 +138,8 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("blockfall", 2, "final", "full-lines", 80, "The core’s lines reached"),
   // Gold Rush (Dec 2026): GOLDRUSH_FX in goldrush.renderer.ts.
   fx("goldrush", 0, "pop", "gem", 10, "A gem into the pack"),
-  fx("goldrush", 1, "streak", "braced", 40, "A prop braced a rock"),
-  fx("goldrush", 2, "clear", "out", 80, "Climbed out with the pack", "finish"),
+  fx("goldrush", 1, "streak", "braced", 40, "A rock braced, or a load banked"),
+  fx("goldrush", 2, "clear", "out", 80, "Out with the pack, or 200 banked", "finish"),
   fx("alleyroll", 0, "pop", "ring-points", 10, "A ball in a ring"),
   fx("alleyroll", 1, "streak", "pocket-hit", 50, "A 100 pocket"),
   fx("alleyroll", 2, "final", "full-points", 80, "The core’s ring points reached"),

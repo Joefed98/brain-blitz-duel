@@ -392,6 +392,16 @@ export const DEAL_PINS = {
   fivehandsPreDraft: { texts: true },
   /** rummy.ts: Rummy Rush rummyRev 1, before the deal's turn par (rummyRev 2, 22 Dec 2026). */
   rummyPrePar: { texts: true },
+  /** goldrush.server.ts: Gold Rush goldrushRev 1 (three depths and a lamp), before goldrushRev 2 (the surface depot, 22 Dec 2026). */
+  goldrushPreDepot: { texts: false },
+  /** touchdown.server.ts: Touchdown touchdownRev 1 (a tank a pad), before touchdownRev 2 (one tank for the run, 22 Dec 2026). */
+  touchdownPreOneTank: { texts: false },
+  /** arcade.server.ts: Blockzone blockfallRev 5 (and older, by their own pins), before blockfallRev 6's cascades (22 Dec 2026). */
+  blockfallPreCascade: { texts: false },
+  /** arcade.server.ts: Breaker brkRev 15 (and older, by their own pins), before brkRev 16's charged returns (22 Dec 2026). */
+  breakerPreCharge: { texts: false },
+  /** hover.server.ts: Hover hoverRev 14 (and older, by their own pins), before hoverRev 16's flight race (22 Dec 2026). */
+  hoverPreRace: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;
