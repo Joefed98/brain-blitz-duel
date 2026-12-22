@@ -414,3 +414,6 @@ it did.
   one move and keeps moves and spent padlocks, last-row swaps with every other row a word (locked or not), Expert's two
   pairs of linked columns. Boards from `sliderBank.server.ts` (`scripts/slider-play-bank.ts`), each with its exact par
   proved under these rules (`scripts/slider-play-solver.ts`). Check: `slider-play-check`.
+- **Roundabout `wheelRev 7`**: no bonus jar; a slot tapped shows its pattern and how many unsolved words it crosses;
+  slots fully exposed by their crossings count; other real words and repeats are free, a trace that is not a word costs 2
+  accuracy points; Hard boards hold four words with one ending, Expert two sets of anagrams. Check: `roundabout-play-check`.

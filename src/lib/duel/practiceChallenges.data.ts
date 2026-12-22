@@ -305,10 +305,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("wordsearch", "Eagle-eyed", "Find all six within 40 s.", "C", "speed", false, speed(20, 40)),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 200 → 195.
   ch("wordsearch", "Crow’s nest", "Score 195 or more on Hard.", "H", "bigscore", true, score(195)),
-  // Roundabout (letterwheel): 150 + speed 20 (40 s) + bonus jar 30.
-  ch("letterwheel", "Jar of five", "Drop five bonus words in the jar.", "C", "target", false, all(f("bonusWords", "gte", 5))),
-  ch("letterwheel", "Jar full", "Finish with the jar full; a bonus word adds 1 to 4 drops.", "C", "maxout", false, all(FIN, f("jarPoints", "gte", 30))),
-  ch("letterwheel", "Dizzy", "Fill the crossword within 55 s.", "C", "speed", false, speed(20, 55)),
+  // Roundabout (letterwheel), wheelRev 7: 150 + speed 30 (55 s) + accuracy 20 (the bonus jar and its two challenges are gone).
+  ch("letterwheel", "Double figures", "Fill 10 crossword words.", "C", "target", false, all(f("slots", "gte", 10))),
+  ch("letterwheel", "Straight talker", "Fill the crossword without entering a word that isn’t real.", "C", "clean", false, all(FIN, f("misses", "eq", 0))),
+  ch("letterwheel", "Dizzy", "Fill the crossword within 55 s.", "C", "speed", false, speed(30, 55)),
   // Strikeout (strikeout): 150 + speed 20 (40 s) + early solves 20 + strikes left 10.
   ch("strikeout", "Five for five", "Solve all five words.", "C", "finish", false, all(FIN)),
   ch("strikeout", "Strike light", "Solve all five with two strikes or fewer.", "C", "clean", false, all(FIN, f("strikePoints", "gte", 10))),

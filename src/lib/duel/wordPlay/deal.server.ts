@@ -5,6 +5,7 @@
 import type { Level } from "@/lib/levels/levels";
 import type { GenerateContext } from "../generate.server";
 import type { PuzzleData, PuzzleType } from "../types";
+import { dealRoundaboutPlay } from "./roundabout.server";
 import { dealSliderPlay } from "./sliderDeal.server";
 import { wordPlayDealt } from "./stamps";
 
@@ -13,6 +14,7 @@ export function dealWordPlay(type: PuzzleType, context: GenerateContext): Puzzle
   const level: Level = context.level ?? "normal";
   switch (type) {
     case "wordslide": return dealSliderPlay(level, context.bankSeed);
+    case "letterwheel": return dealRoundaboutPlay(level, context.bankSeed);
     default: return null;
   }
 }

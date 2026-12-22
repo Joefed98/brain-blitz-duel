@@ -371,9 +371,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Jar of five | Drop five bonus words in the jar. | Classic | Target | `bonusWords` ≥ 5 |  | `letterwheel.jar-of-five` |
-| Jar full | Finish with the jar full; a bonus word adds 1 to 4 drops. | Classic | Max-out | finish, `jarPoints` ≥ 30 |  | `letterwheel.jar-full` |
-| Dizzy | Fill the crossword within 55 s. | Classic | Speed | finish, `parts.speed` ≥ 20 (by 55 s) |  | `letterwheel.dizzy` |
+| Double figures | Fill 10 crossword words. | Classic | Target | `slots` ≥ 10 |  | `letterwheel.double-figures` |
+| Straight talker | Fill the crossword without entering a word that isn’t real. | Classic | Clean | finish, `misses` = 0 |  | `letterwheel.straight-talker` |
+| Dizzy | Fill the crossword within 55 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 55 s) |  | `letterwheel.dizzy` |
 
 #### Strikeout (`strikeout`)
 

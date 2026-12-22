@@ -8,6 +8,7 @@ import { latestTapMs } from "../grade";
 import { puzzleTimeLimitMs } from "../catalogue";
 import { decodeTimeline, type TimedDraft } from "../standard/timeline";
 import type { PuzzleData } from "../types";
+import { gradeRoundaboutPlay } from "./roundabout.server";
 import { gradeSliderPlay } from "./slider.server";
 
 export interface PlayInput {
@@ -26,6 +27,7 @@ export function gradeWordPlay(args: { puzzle: PuzzleData; body: string; timeline
   const input: PlayInput = { answer: body, msLeft, limitMs, drafts: decodeTimeline(args.timeline, body, latestTapMs(limitMs, args.receivedMsRemaining)) };
   switch (puzzle.type) {
     case "wordslide": return gradeSliderPlay(puzzle, input);
+    case "letterwheel": return gradeRoundaboutPlay(puzzle, input);
     default: throw new Error(`No Word gameplay grade for ${puzzle.type}`);
   }
 }

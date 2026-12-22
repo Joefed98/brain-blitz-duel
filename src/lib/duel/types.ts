@@ -3390,6 +3390,8 @@ export interface LetterWheelPuzzleData {
    * seconds; absent = the stamp's own line (wheelRev 6: 55 s; before: 40 s).
    */
   speedFullByS?: number;
+  /** wheelRev 7 (wordPlay/roundabout.ts): the round-clock time by which a finish earns every speed point. */
+  fullByMs?: number;
 }
 
 /** Strikeout: reveal five hidden five-letter words a letter at a time; five strikes end it. */

@@ -383,6 +383,7 @@ import { fillMax, liveRecord } from "./roundMax";
 import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
+import { ROUNDABOUT_PLAY_INSTRUCTIONS } from "./wordPlay/roundabout";
 import { SLIDER_PLAY_INSTRUCTIONS } from "./wordPlay/slider";
 import { wordPlayDealt } from "./wordPlay/stamps";
 import type { PuzzleType } from "./types";
@@ -2745,7 +2746,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: preStandardPinned() ? wordSearchBonusHelp() : wordOverhaulDealt("wordsearch") ? LOOKOUT_OVERHAUL_HELP : wordNov7Dealt("wordsearch") ? WORD_NOV7_HELP.wordsearch : WORD_STANDARD_HELP.wordsearch,
     },
-    letterwheel: {
+    letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INSTRUCTIONS : {
       goal: "Fill the crossword from the letter wheel.",
       how: [
         { action: "Drag across the letters", detail: "and let go." },
