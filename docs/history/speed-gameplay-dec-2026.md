@@ -38,7 +38,8 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   starts from 0. No gold tiles and no reset cost; 150 + speed 30 + efficiency 20 (the par to twice the par; an overshoot
   and a Clear count, a refused tile is free); unfinished 130 by the share of targets. A press previews the landing, the
   release applies it, a drag away leaves it; the next three tiles and the next target show under the board, with Clear
-  (`TD_INPUT_CLEAR`). ÷3 is Expert's alone. The deal keeps a seed only when a player who sees the board and the next three
+  (`TD_INPUT_CLEAR`). ÷3 is Expert's alone; Expert's ×2 falls on
+  about a quarter of the tiles, so a strong player within the human limits can finish its eight targets. The deal keeps a seed only when a player who sees the board and the next three
   tiles (1.5 s to read a target, 0.6 s a tap) finishes 5 s inside full speed; that route's tiles are the par, stored with
   the stages. tendrop-agreed-check (200 on every deal, tenRev 8 against `scripts/fixtures/tendrop-rev8-legacy.json`).
 - **Bonk `whackRev 8`** (`WHACK_AGREED`, `buildAgreedSchedule`, `stepAgreed`, `whackAgreedScore` in
