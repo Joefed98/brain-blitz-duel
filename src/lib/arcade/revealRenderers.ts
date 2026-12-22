@@ -383,7 +383,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     390,
     620,
     wavefrontGame,
-    (p, a) => replayWavefrontRun(seedOf(p), a, p.type === "wavefront" ? p.wavRev : undefined),
+    (p, a) => replayWavefrontRun(seedOf(p), a, p.type === "wavefront" ? p.wavRev : undefined, puzzleLevel(p)),
     (s) => ({ x: s.shipX, y: wavShipY(s) }),
     undefined,
     (p) => wavefrontWorldHFor(p.type === "wavefront" ? p.wavRev : undefined),

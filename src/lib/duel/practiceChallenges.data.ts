@@ -457,10 +457,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("snake", "Star eater", "Eat 36 stars; a gold star counts as two.", "C", "target", false, all(f("meteorParts.core", "gte", 120))),
   ch("snake", "Comet tail", "Score 165 or more.", "C", "bigscore", false, score(165)), // Changed with Joe's approval, 26 Nov 2026 (question 4: 150 got easier on snakeRev 16)
   ch("snake", "Golden comet", "Eat all seven gold stars.", "C", "fullset", false, all(f("goldStars", "gte", "@goldStarsDealt"), f("goldStarsDealt", "gte", 7))),
-  // Wavefront (wavefront): ships 130 + boss destroyed 20 + boss speed 10 + saucers 30 + cannons and weak points 10.
-  ch("wavefront", "Boss fight", "Destroy the boss.", "C", "finish", false, all(f("bossKilled", "gte", 1))),
-  ch("wavefront", "Saucer spotter", "Shoot all five saucers.", "C", "fullset", false, all(f("saucers", "gte", 5))),
-  ch("wavefront", "Not a scratch", "Destroy the boss without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), f("lives", "gte", 3))),
+  // Wavefront (wavefront, wavRev 19): waves 150 + gunship 20 + mothership 20 + completion speed 10.
+  ch("wavefront", "Boss fight", "Destroy the mothership.", "C", "finish", false, all(f("bossKilled", "gte", 1))),
+  ch("wavefront", "Saucer spotter", "Shoot down three saucers.", "C", "fullset", false, all(f("saucers", "gte", 3))),
+  ch("wavefront", "Not a scratch", "Destroy the mothership without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), f("lives", "gte", 3))),
 
   /* ================================================================ Sports */
   // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +

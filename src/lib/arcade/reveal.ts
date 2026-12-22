@@ -683,6 +683,20 @@ const BUILDERS: Record<string, Builder> = {
     outcome: ended(r, false),
   }),
   wavefront: (r, s) => {
+    const fleet = (r["state"] as { fleet?: { dmg: number[]; tot: number[] } } | undefined)?.fleet;
+    if (fleet) {
+      const share = (i: number) => `${Math.floor((100 * fleet.dmg[i]!) / fleet.tot[i]!)}%`;
+      return {
+        axis: { value: n(r, "wavesCleared"), max: 5, label: "Waves" },
+        lines: [`${n(r, "wavesCleared")} of 5 waves cleared → ${s}`],
+        tiles: [
+          { label: "Gunship", value: share(3) },
+          { label: "Mothership", value: share(6) },
+          { label: "Lives left", value: String(Math.max(0, n(r, "lives"))) },
+        ],
+        outcome: n(r, "bossKilled") > 0 ? "finish" : ended(r, false),
+      };
+    }
     if (n(r, "wavRev") > 0) {
       // wavRev 2: five waves, then the boss.
       const killed = n(r, "bossKilled") > 0;

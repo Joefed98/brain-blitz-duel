@@ -1756,6 +1756,14 @@ const wavefrontSummary: SummaryBuilder = (result) => {
   const head = `Wave ${wave}, ${shapes} ship${shapes === 1 ? "" : "s"}, ${saucers} saucer${saucers === 1 ? "" : "s"}`;
   // wavRev 2: the run ends early when the boss goes down.
   const bossDown = Number(result.extra?.["bossKilled"] ?? 0) > 0;
+  // wavRev 19: the shares its parts pay for.
+  if (result.extra?.["mothershipOf"] !== undefined) {
+    const share = (key: string) => `${Math.floor((100 * Number(result.extra?.[key] ?? 0)) / Number(result.extra?.[`${key}Of`] ?? 1))}%`;
+    return {
+      summary: bossDown ? `Mothership destroyed at ${ended.toFixed(1)}s, ${shapes} ships` : `Wave ${wave}, ${shapes} ship${shapes === 1 ? "" : "s"}, ${result.extra["breached"] ? "line breached" : survived ? "time up" : "destroyed"} at ${ended.toFixed(1)}s`,
+      detail: [`${Number(result.extra["wavesCleared"] ?? 0)} of 5 waves cleared, gunship ${share("gunship")}, mothership ${share("mothership")}`],
+    };
+  }
   return {
     summary: bossDown
       ? `Boss destroyed at ${ended.toFixed(1)}s, ${shapes} ships`

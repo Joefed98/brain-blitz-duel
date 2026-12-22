@@ -106,6 +106,8 @@ import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
 import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { crossCargoDealSeed } from "./crossCargoDeals.server";
+import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
+import { wavefrontFleetDealSeed } from "./wavefrontFleetDeals.server";
 import { flightDealSeedV10 } from "./flightDealV10.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { SWERVE_REV_FIELD } from "@/lib/arcade/swerve2";
@@ -663,6 +665,9 @@ export function generateWavefront(level?: Level): WavefrontPuzzleData {
   // own proved list (the seeds whose human-limited flawless witness reaches 200 at that level); Normal from Normal's.
   if (dealPinned("preRetro")) return { type: "wavefront", seed: arcadeSeed(), wavRev: WAV_REV_KEEP };
   if (dealPinned("wavPreWide")) return { type: "wavefront", seed: wavDealSeed(arcadeSeed()), wavRev: WAV_REV_BIG };
+  // wavRev 19 (the gameplay build, 22 Dec 2026): leaders, telegraphed attacks and boss parts, from its proved deal.
+  if (!(["wavPreOvercharge", "wavPreRedesign", "wavPreFleet"] as const).some((pin) => dealPinned(pin)))
+    return { type: "wavefront", seed: wavefrontFleetDealSeed(level, arcadeSeed()), wavRev: WAV_REV_FLEET };
   if (!dealPinned("preRetro") && !dealPinned("wavPreOvercharge") && !dealPinned("wavPreRedesign"))
     return { type: "wavefront", seed: retroDeal("wavefront", level, arcadeSeed()), wavRev: WAV_REV_RETRO };
   // wavRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): wavRev 16's play on the same proved deals, with one seeded 8 s window

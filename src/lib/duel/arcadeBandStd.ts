@@ -33,6 +33,7 @@ import { SLICE_REV_STANDARD, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V11_DODG
 import { SNAKE_REV_STD, SNAKE_STD_CAPS, SNAKE_STD_CORE_MAX } from "@/lib/arcade/snake";
 import { SWING_REV_SLIDE, SWING_V17_CORE, SWING_V17_GATE_POINTS, SWING_V17_GATES, SWING_V17_PAR_POINTS, SWING_V17_STREAK_MAX } from "@/lib/arcade/swing";
 import { TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_REV_PAR } from "@/lib/arcade/tilt";
+import { FLEET_STD, WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { WAV_REV_RETRO, WAV_RETRO_STD, WAV_REV_STD, WAVEFRONT_STD } from "@/lib/arcade/wavefront";
 import type { StdSpec } from "@/lib/arcade/arcadeStandard";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
@@ -99,7 +100,7 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
           ? withFinds(fromSpec(CROSS_STD), { Coins: /coins?\b/i, Streak: /^streak\b/i, "Close calls": /close calls?/i })
           : null,
   },
-  wavefront: { field: "wavRev", parts: (rev) => rev === WAV_REV_RETRO ? fromSpec(WAV_RETRO_STD) : at(WAV_REV_STD, fromSpec(WAVEFRONT_STD))(rev) },
+  wavefront: { field: "wavRev", parts: (rev) => rev === WAV_REV_FLEET ? fromSpec(FLEET_STD) : rev === WAV_REV_RETRO ? fromSpec(WAV_RETRO_STD) : at(WAV_REV_STD, fromSpec(WAVEFRONT_STD))(rev) },
   burst: {
     field: "burstRev",
     parts: at(BURST_REV_STD, [

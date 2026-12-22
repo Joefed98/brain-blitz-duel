@@ -18,7 +18,7 @@ import { CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_ZOOM } from "@/lib/arcade/hover";
 import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
-import { WAV_REV_RETRO } from "@/lib/arcade/wavefront";
+import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
@@ -67,7 +67,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // the formation wider, so only a demo recorded on wavRev 16 plays.
   // wavRev 17 (Overcharge, stage 12 O1) plays wavRev 16 with one seeded window of double core units: a demo on 16 or 17 plays.
   // wavRev 18 changes the formation and hulls. Only a recording on this stamp fits.
-  wavefront: [WAV_REV_RETRO],
+  // wavRev 19 (linked leaders) has its own rules, so only a demo recorded on it plays.
+  wavefront: [WAV_REV_FLEET],
   // burstRev 13 (the Retro overhaul, 15 Nov 2026) has bigger atoms, so only a demo recorded on burstRev 13 plays (burstRev
   // 12 played burstRev 11 exactly; its demos and 11's are stopped now).
   // burstRev 14 (D5, 22 Nov 2026) has the middle atoms, so only a demo recorded on burstRev 14 plays (13's is stopped).

@@ -172,19 +172,6 @@ import {
   HOVER_V12_FIT,
 } from "@/lib/arcade/hover";
 import {
-  WAV_BOSS_HP,
-  WAV_X_CANNON_HP,
-  WAV_X_CORE_DAMAGE,
-  WAV_X_CORE_PERIOD,
-  WAV_X_SAUCERS,
-  WAV_X_SHAPES,
-  WAV_X_SHIELD_TICKS,
-  WAV_X_SPREAD_VOLLEYS,
-  WAV_R11_CARRIERS,
-  WAV_STD_LIFE_COST,
-  WAVEFRONT_STD,
-  WAVEFRONT_STD_KEEP, WAV_RETRO_STD, WAV_V14_HEAVY_HITS, WAV_V16_SAUCERS_FULL, WAV_V16_WEAK_FULL } from "@/lib/arcade/wavefront";
-import {
   INK_CLOUD_LEVELS,
   INK_V13_CLOVERS,
   INK_V13_CORE_MAX,
@@ -308,6 +295,8 @@ import {
 } from "@/lib/arcade/orbitRev3";
 import { CROSS_CARGO_STD } from "@/lib/arcade/crossCargo";
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
+import { FLEET_STD } from "@/lib/arcade/wavefrontFleet";
+import { FLEET_LEVELS, FLEET_TUNING } from "@/lib/arcade/wavefrontFleetTuning";
 import {
   SWING_V15_CORE,
   SWING_V15_GATES,
@@ -2171,37 +2160,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: ["Each wrong hat or empty tap costs 3 and each hedgehog 5"], total: "{max}" as unknown as number }),
     },
     wavefront: {
-      goal: "Five waves and two bosses in 90 s.",
+      goal: "Break the formations and defeat the mothership.",
       how: [
         { action: "Drag to move;", detail: "you fire on your own." },
-        { action: "Shoot glowing carriers;", detail: "catch what they drop." },
-        { action: "Hold, then lift:", detail: "a heavy blast." },
-        { action: "Bosses:", detail: "hit the cannons and the open core.", helpOnly: true },
-        { action: "The charged shot:", detail: `keep your finger down at least a second, then lift it: a heavy blast flies up through ${WAV_V14_HEAVY_HITS} ships, cracks ${WAV_V14_HEAVY_HITS} armour plates at once and does double damage to a boss's cannons and open core. Your ship keeps firing on its own all the while.`, helpOnly: true },
-        { action: "Red bolts and divers cost a life:", detail: `you have 3. Each life but your last costs ${WAV_STD_LIFE_COST} points; losing the last just ends the run.`, helpOnly: true },
-        { action: "The run lasts 90 seconds.", detail: "Each new wave flies in from the top 2 seconds after you clear one. Don’t let a formation reach your line.", helpOnly: true },
-        { action: "From wave 3, ships peel off and dive at you,", detail: "then fly back to their place. Shoot them on the way; one that rams you costs a life.", helpOnly: true },
-        { action: "Each wave fills six columns", detail: `with ${WAV_X_SHAPES} ships. Waves 3 and 4 come down more slowly.`, helpOnly: true },
-        { action: "From wave 2, an armoured ship", detail: "flies with the fleet and takes 6–12 hits – every hit counts.", helpOnly: true },
-        { action: "Power-ups:", detail: `in every wave ${WAV_R11_CARRIERS} ships carry one (they glow green or cyan), the same ships for everyone in a room; shoot one down and its power-up falls from where it was. Spread (green): ${WAV_X_SPREAD_VOLLEYS} volleys with two extra bolts angled out. Shield (cyan): absorbs the next hit (${WAV_X_SHIELD_TICKS / 60} s).`, helpOnly: true },
-        { action: "A saucer flies over every 15 seconds:", detail: "shoot it down for points; it drops the purple laser (5 shots that pierce up to 3 enemies).", helpOnly: true },
-        { action: "After wave 3 a gunship flies in; after wave 5, the boss.", detail: `The boss comes only once wave 5 is destroyed. Each has two cannons (${WAV_X_CANNON_HP} hits each; a destroyed one stops firing) and a core that opens for half of every ${WAV_X_CORE_PERIOD / 60} s: a hit on the open core counts ${WAV_X_CORE_DAMAGE}. The boss’s bar shows its ${WAV_BOSS_HP} hit points; destroying it ends the run – the sooner after it arrives, the more it scores.`, helpOnly: true },
-        { action: "Weak points score:", detail: "each cannon you destroy and each boss whose open core you hit (once is enough) – six in a run.", helpOnly: true },
-        // wavRev 17 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every ship, armour hit and wave you clear counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/wavefront.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy fires one bolt at a time, at most 4 in the air, with no divers and 4 lives; Hard fires pairs from the first wave and threes from wave 3, with divers from wave 2; Expert fires threes, then fours, with divers from the first wave and 2 lives.", helpOnly: true },
+        { action: "Hold a second, then lift:", detail: "a heavy blast, and shots beside you turn back." },
+        { action: "Shoot the leaders first.", detail: "They shield, armour or speed up their ships." },
+        { action: "A leader’s letter shows what it gives.", detail: "O shields its ships: only a heavy blast or a shot you turn back gets through. A gives each a plate that takes one more hit. V makes them dive together. F makes them fire faster. It all stops when the leader falls.", helpOnly: true },
+        { action: "The heavy blast", detail: `goes through up to ${FLEET_TUNING.heavyPierce} ships, breaks plates and does ${FLEET_TUNING.heavyDamage} hits to a boss’s parts. Shots you turn back do ${FLEET_TUNING.deflectDamage}.`, helpOnly: true },
+        { action: "Attacks are shown before they come:", detail: "a fan of lines is a volley, a red bar is a barricade with a gap to stand in, and a ! marks each ship about to dive. Two together close in from both sides.", helpOnly: true },
+        { action: "A saucer brings more ships", detail: `unless you shoot it down first. Then it drops what it shows: S is Spread (${FLEET_TUNING.spreadVolleys} wider volleys), + is a Shield that takes one hit. Neither the saucer nor its ships score.`, helpOnly: true },
+        { action: "The gunship comes after wave 3.", detail: "Shoot off its two cannons, and hit the core while it is bright. The core alone brings it down.", helpOnly: true },
+        { action: "The mothership comes after wave 5.", detail: "Clear its escorts and both green generators, then its weapons, then the core. A part you destroy stops attacking.", helpOnly: true },
+        { action: "A hit costs a life, never points.", detail: "The run ends when the mothership falls, a formation reaches your line, your last life goes or the 90 seconds are up. You keep the points for everything you hit.", helpOnly: true },
+        { action: "Levels:", detail: `higher levels attack more often, warn you later and have tougher leaders and bosses. Easy gives ${FLEET_LEVELS.easy.lives} lives, Normal and Hard ${FLEET_LEVELS.normal.lives}, Expert ${FLEET_LEVELS.expert.lives}.`, helpOnly: true },
       ],
-      // wavRev 12 (the arcade scoring standard, docs/arcade-standard/wavefront.md): the core and fixed parts, 200 in all.
-      // wavRev 13 (Nov 2026, the scoring audit): the life that ends the run is free; lives take at most half the ships' points.
-      // wavRev 16 (D5, 23 Nov 2026): the saucers full at 4 of the 5, the cannons and weak points at 5 of the 6 (Normal).
-      score: listFromSpec(WAV_RETRO_STD, {
-        core: "ships, armour hits, waves and boss damage count, with full credit for destroying the mothership",
-        boss: "destroy the boss",
-        speed: "destroy it within 20 s of its arrival for all of it, nothing after 40 s",
-        saucers: `${30 / WAV_V16_SAUCERS_FULL} for each saucer shot down, and for every saucer still to come when you destroy the boss: ${WAV_V16_SAUCERS_FULL} of the ${WAV_X_SAUCERS} fill it`,
-        weak: `${10 / WAV_V16_WEAK_FULL} for each cannon destroyed and each boss whose open core you hit: ${WAV_V16_WEAK_FULL} of the 6 fill it`,
-      }, [`Each life lost costs ${WAV_STD_LIFE_COST}, but losing the last just ends the run`, "Lives never take more than half your ships, hits and waves points", "Power-ups score nothing"]),
+      score: stdHelp(FLEET_STD),
     },
     // Iron Wall (id bastion; bastionRev 3, 3 Nov 2026; docs/arcade-standard/bastion.md): the tank-defence shooter.
     // bastionRev 4 (15 Nov 2026, the levels): the text describes Normal, the level rooms, rated play and the Daily deal.

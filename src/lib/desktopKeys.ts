@@ -66,7 +66,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   swerve: [["← → ↑ ↓", "steer"], ["Space", "fire"]],
   swing: [["Space (hold)", "grapple"], ["↑ ↓", "reel"]],
   tilt: [["← →", "tilt"]],
-  wavefront: [["← →", "move"]],
+  wavefront: [["← →", "move"], ["Space", "hold, let go: blast"]],
   // Arcade, practice only
   beat: [["D F J K", "lanes (D F Space J K on five, F Space J on three, S D F J K L on six)"], ["← →", "flick"], ["Enter", "fever"]],
   vertigo: [["← → / A D", "steer"], ["Space / ↑", "hop"], ["Shift / W", "boost"]],

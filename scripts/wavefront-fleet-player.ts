@@ -1,0 +1,183 @@
+/**
+ * A player for Wavefront wavRev 19, held to human limits, used to prove the deal (scripts/wavefront19-deal.ts):
+ *  - it sees an enemy bolt, a dive or a warning only LOOK ticks (250 ms) after it appears;
+ *  - its finger moves at most SLIDE px a tick (what the arrow keys give) and it changes its mind at most every THINK
+ *    ticks (150 ms);
+ *  - a heavy blast is a real gesture: hold a second, lift, and touch again at least 150 ms later.
+ * It plays the real sim; every log is then replayed by the server.
+ */
+import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { wavCheckpoint, wavefrontGameFor, WAV_CHECKPOINT_INTERVAL, type WavState } from "../src/lib/arcade/wavefront";
+import { fleetGift, fleetPartOpen, fleetSaucerX, FLEET_SHIP_Y, LEAD_SHIELD, PART_CORE, WAV_REV_FLEET } from "../src/lib/arcade/wavefrontFleet";
+import { FLEET_TUNING as T } from "../src/lib/arcade/wavefrontFleetTuning";
+import { encodeWavefrontRun, replayWavefrontRun } from "../src/lib/duel/wavefront";
+import type { Level } from "../src/lib/levels/levels";
+
+export const LOOK = 15;
+export const THINK = 9;
+export const SLIDE = 6;
+const FP = 256;
+const AHEAD = 78;
+
+export interface FleetRun {
+  score: number;
+  raw: string;
+  state: WavState;
+  events: ArcadeInputEvent[];
+}
+/** What a style changes: how wide a berth it gives, how it weighs targets, whether it goes for the saucer. */
+export interface FleetStyle {
+  berth: number;
+  leader: number;
+  saucer: number;
+  low: number;
+  heavy: number;
+}
+
+export function playFleet(seed: number, level: Level, style: FleetStyle): FleetRun {
+  const game = wavefrontGameFor(WAV_REV_FLEET, level);
+  let s = game.init(seed);
+  const events: ArcadeInputEvent[] = [];
+  const checkpoints = [];
+  /** When each enemy bolt was first seen: bolts are matched by their own line down the screen. */
+  let seen = new Map<string, number>();
+  let hold = 0, lifted = -99, target = 195, thought = -99;
+  const shipHalf = 28 + style.berth;
+  while (!game.isOver(s)) {
+    const f = s.fleet!;
+    const now = s.tick;
+    const next = new Map<string, number>();
+    const known: { x: number; y: number; v: number; vy: number }[] = [];
+    s.reds.forEach((r) => {
+      const vy = r.vy ?? f.lv.boltFp;
+      const key = `${(r.x - Math.round(((r.v ?? 0) * r.y) / vy)) >> 9}:${(r.y - vy * now) >> 8}:${r.v ?? 0}`;
+      const at = seen.get(key) ?? now;
+      next.set(key, at);
+      if (now - at >= LOOK) known.push({ x: r.x / FP, y: r.y / FP, v: (r.v ?? 0) / FP, vy: vy / FP });
+    });
+    seen = next;
+    const dives = s.divers!.filter((d) => d.t >= LOOK && d.t < T.diveTicks).map((d) => ({ d, x1: d.tx / FP }));
+    /** The danger of standing at x, k ticks from now. */
+    const threat = (x: number, k: number): number => {
+      let bad = 0;
+      for (const r of known) {
+        const y = r.y + r.vy * k;
+        if (y + 12 < FLEET_SHIP_Y - 26 || y > FLEET_SHIP_Y + 26) continue;
+        const off = Math.abs(r.x + r.v * k - x);
+        if (off < shipHalf) bad += off < 30 ? 40 : 6;
+      }
+      for (const { d } of dives) {
+        const t = d.t + k;
+        if (t > T.diveTicks) continue;
+        const y = (d.y0 + ((828 * FP - d.y0) * t) / T.diveTicks) / FP;
+        if (Math.abs(y - FLEET_SHIP_Y) > 46) continue;
+        const dx = (d.x0 + ((d.tx - d.x0) * t) / T.diveTicks) / FP + d.sway * Math.sin((Math.PI * t) / T.diveTicks);
+        const off = Math.abs(dx - x);
+        if (off < 48 + style.berth) bad += off < 50 ? 40 : 6;
+      }
+      // A shown barricade: be near its gap when it comes.
+      return s.invuln > k ? 0 : bad;
+    };
+    const cost = (to: number): number => {
+      let x = s.shipX, bad = 0;
+      for (let k = 1; k <= AHEAD; k += 2) {
+        x += Math.max(-2 * SLIDE, Math.min(2 * SLIDE, to - x));
+        bad += threat(x, k);
+        if (bad > 400) break;
+      }
+      return bad;
+    };
+    /** A boss's left edge k ticks from now (it slides from wall to wall). */
+    const bossAt = (k: number): number => {
+      let x = s.boss!.x, dir = s.boss!.dir;
+      const far = 378 - (f.stage === 3 ? 96 : 334);
+      for (let t = 1; t <= k; t++) {
+        if (f.stage === 3 || (now + t) % T.mothershipStep === 0) x += dir;
+        if (x <= 12 || x >= far) dir = -dir;
+      }
+      return x;
+    };
+    if (now - thought >= THINK) {
+      thought = now;
+      // Where to shoot from: each target's place when a bolt fired now would meet it.
+      const wants: { x: number; w: number }[] = [];
+      const flight = (y: number) => Math.max(0, (FLEET_SHIP_Y - 26 - y) / (T.boltSpeedFp / FP));
+      if (s.boss) {
+        f.parts.forEach((p, i) => {
+          const eta = flight(180);
+          const x = bossAt(Math.round(eta)) + p.x;
+          const open = fleetPartOpen(s, i);
+          if (open) wants.push({ x, w: p.k === PART_CORE ? 60 : 40 });
+          else if (p.hp > 0 && f.stage === 3 && p.k === PART_CORE && (now + eta - f.from) % T.corePeriod < T.coreOpen) wants.push({ x, w: 60 });
+        });
+      }
+      const flying = new Map(s.divers!.map((d) => [d.cell, d]));
+      const under = new Map<number, number>();
+      s.shapes.forEach((c, i) => {
+        if (!c || flying.has(i)) return;
+        const at = under.get(f.slots[i]![0]);
+        if (at === undefined || f.slots[i]![1] > f.slots[at]![1]) under.set(f.slots[i]![0], i);
+      });
+      s.shapes.forEach((c, i) => {
+        if (!c) return;
+        const lead = f.groups.some((g) => g.slot === i);
+        const d = flying.get(i);
+        if (d) {
+          const t = d.t + 24;
+          if (d.t > T.diveTicks || t > T.diveTicks - 30) {
+            const home = s.fx + f.slots[i]![0] + 14;
+            wants.push({ x: home, w: 8 });
+          } else wants.push({ x: (d.x0 + ((d.tx - d.x0) * t) / T.diveTicks) / FP + d.sway * Math.sin((Math.PI * t) / T.diveTicks), w: 12 });
+          return;
+        }
+        if (under.get(f.slots[i]![0]) !== i) return;
+        const y = s.fy + f.slots[i]![1];
+        const steps = Math.trunc(flight(y) / Math.max(6, f.lv.stepTicks));
+        const shut = !lead && fleetGift(s, i) === LEAD_SHIELD;
+        wants.push({ x: (s.boss ? bossAt(Math.round(flight(y))) + 53 : s.fx + s.dir * 8 * steps) + f.slots[i]![0] + 14, w: lead ? style.leader : shut ? 1 : 20 + (style.low * f.slots[i]![1]) / 54 });
+      });
+      if (s.saucerDir && f.flown < T.saucerDeployPx) wants.push({ x: fleetSaucerX(s) + s.saucerDir * T.saucerSpeedPx * flight(62), w: style.saucer });
+      for (const p of s.pickups!) if (p.y / FP > 450) wants.push({ x: p.x / FP, w: 14 });
+      let best = target, least = Infinity;
+      const w = f.warn && now - f.warn.from >= LOOK ? f.warn : null;
+      for (let x = 27; x <= 363; x += 7) {
+        let gain = 0;
+        for (const q of wants) {
+          const off = Math.abs(q.x - x);
+          if (off < 20) gain = Math.max(gain, q.w + (20 - off) / 2);
+        }
+        const c = cost(x) * 5 + Math.abs(x - s.shipX) / 9 - gain + (w && w.k === 3 ? Math.abs(w.x - x) / 30 : 0);
+        if (c < least) {
+          least = c;
+          best = x;
+        }
+      }
+      target = best;
+    }
+    const x = Math.round(s.shipX + Math.max(-SLIDE, Math.min(SLIDE, target - s.shipX)));
+    let c = 0;
+    if (!hold && now - lifted >= THINK) {
+      hold = now + 1;
+      c = 1;
+    } else if (hold && now + 1 - hold >= T.chargeTicks && Math.abs(target - x) < 4) {
+      // Let go when a blast will meet something, or a seen bolt is about to land in the pulse.
+      const near = known.some((r) => Math.abs(r.x - x) < 38 && r.y > 640 && r.y < 712);
+      const meets = s.enter === 0 && (s.boss ? true : s.shapes.some((q, i) => q && Math.abs(s.fx + f.slots[i]![0] + 14 - x) < 22));
+      if (near || (meets && now + 1 - hold >= style.heavy)) {
+        c = 2;
+        hold = 0;
+        lifted = now;
+      }
+    }
+    const ev: ArcadeInputEvent | null = x !== s.aimX || c ? { t: now + 1, k: ARCADE_INPUT_DRAG, a: x, b: 0, c, d: 0 } : null;
+    if (ev) events.push(ev);
+    s = game.step(s, ev);
+    if (s.tick % WAV_CHECKPOINT_INTERVAL === 0) checkpoints.push(wavCheckpoint(s));
+  }
+  const score = game.score(s);
+  return { score, state: s, events, raw: encodeWavefrontRun({ seed, claimedScore: score, events, endTick: s.tick, checkpoints } as never) };
+}
+export function serverFleet(seed: number, level: Level, raw: string) {
+  return replayWavefrontRun(seed, raw, WAV_REV_FLEET, level);
+}
+export const STYLES: readonly FleetStyle[] = [0, 6, 12].flatMap((berth) => [28, 46].flatMap((leader) => [0, 26].flatMap((saucer) => [0, 5].flatMap((low) => [62, 90].map((heavy) => ({ berth, leader, saucer, low, heavy }))))));

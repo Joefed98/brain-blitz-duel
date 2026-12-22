@@ -192,6 +192,8 @@ export const DEAL_PINS = {
   burstPreOvercharge: { texts: false },
   /** Restore the wavRev 17 deal and seed selection before the gallery redesign. */
   wavPreRedesign: { texts: false },
+  /** arcade.server.ts: Wavefront wavRev 18 at every level, before wavRev 19's linked leaders (the gameplay build, 22 Dec 2026). */
+  wavPreFleet: { texts: false },
   /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
   wavPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
