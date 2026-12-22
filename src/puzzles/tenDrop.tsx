@@ -555,7 +555,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         </ArcadeArenaSlot>
       )}
       {stream ? (
-        <div data-td-next="" className="flex shrink-0 items-center gap-2 px-3 py-1 text-sm font-bold">
+        <div data-td-next="" className="flex shrink-0 items-center gap-2 px-3 pt-1 text-sm font-bold">
           <span className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={`Next tiles ${hud.next.map(tdLabel).join(", ")}`}>
             <span className="text-muted-foreground">Next</span>
             {hud.next.map((tile, i) => (

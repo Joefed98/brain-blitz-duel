@@ -341,6 +341,12 @@ function MomentumRing({ left, size, warn, fill = false }: { left: number; size: 
   );
 }
 
+/** The chain broke or snapped: a wrong tap buzzes (lib/haptics.ts), a stall is no wrong answer; a recorded file on chain.breakTone replaces the tone. */
+function breakFeedback(wrong: boolean): void {
+  if (wrong) haptic("error", { inGame: true });
+  if (!playCueSlot("chain.breakTone")) playTone(220, 380, "sawtooth", 0.3, 70);
+}
+
 const EXAMPLE_CYCLE: ChainRuleItem[] = [
   { shape: "circle", colour: "RED" },
   { shape: "square", colour: "BLUE" },
@@ -491,10 +497,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
       onDraftAnswer?.(answer);
       if (reason === "complete") onSubmit(answer);
       else {
-        // Haptics (lib/haptics.ts): a wrong tap broke the chain (a stall is no wrong answer).
-        if (reason === "wrong") haptic("error", { inGame: true });
-        // A recorded file on chain.breakTone replaces the placeholder tone.
-        if (!playCueSlot("chain.breakTone")) playTone(220, 380, "sawtooth", 0.3, 70);
+        breakFeedback(reason === "wrong");
         setTimeout(() => onSubmit(answer), BREAK_HOLD_MS);
       }
     },
@@ -547,8 +550,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
   const snapsShown = useRef(snaps.length);
   useEffect(() => {
     if (snaps.length > snapsShown.current && !locked) {
-      if (lastSnap?.kind === "wrong") haptic("error", { inGame: true });
-      if (!playCueSlot("chain.breakTone")) playTone(220, 380, "sawtooth", 0.3, 70);
+      breakFeedback(lastSnap?.kind === "wrong");
     }
     snapsShown.current = snaps.length;
   }, [snaps.length]); // eslint-disable-line react-hooks/exhaustive-deps
