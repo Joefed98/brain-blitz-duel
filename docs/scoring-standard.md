@@ -683,3 +683,4 @@ file named. Every total is rounded once, and 200 needs every full-credit conditi
 | Game | Stamp | Speed | Bonus | Unfinished | Numbers in |
 |---|---|---|---|---|---|
 | Ballpark (`numline`) | `ballparkRev` 2 | 30, full by 60 s (Expert 45), × average accuracy | consistency 20: the share of numbers inside the full-credit band | 8 a number × its accuracy, + up to 10 early | `ballparkLines.ts` |
+| Exact (`target`) | `exactParRev` 2 | 30, full by 30 s (Hard 55, Expert 88) | steps 20: the round's steps against its summed pars, 0 at twice | 130 × (targets hit + the current one's share) ÷ targets | `exactParRounds.ts` |

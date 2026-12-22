@@ -28,6 +28,7 @@ import type {
   TrailPuzzleData,
   PuzzleType,
 } from "../types";
+import { EXACT_ROUNDS_PAR, EXACT_ROUNDS_SPEED, exactRoundsDealt } from "../exactParRounds";
 import type { StandardContext, StandardGame, StandardInput, StandardResult } from "./grade.server";
 import { PARTIAL_SHARE_POINTS, usesPartialCredit } from "../partialCredit";
 import { solverShare } from "../puzzleProgress";
@@ -161,6 +162,14 @@ function exactParFinish(p: TargetNumberPuzzleData, parts: readonly string[], msL
   const rounds = targetRoundsOf(p);
   const steps = rounds.map((r, i) => exactStepsToHit(r.tiles, r.target, parts[i] ?? ""));
   const pars = rounds.map((_, i) => exactParOf(p, i));
+  if (exactRoundsDealt(p)) {
+    // exactParRev 2 (exactParRounds.ts): the round's steps in total against its pars in total, rounded once.
+    const used = steps.reduce<number>((sum, n) => sum + (n ?? Infinity), 0);
+    const par = pars.reduce<number>((sum, n) => sum + (n ?? 0), 0);
+    const time = speedPoints(EXACT_ROUNDS_SPEED, msLeft, limitMs, storedFullByS(p)! * 1000);
+    const made = roundFinishOnce({ speed: time, bonus: parPoints(EXACT_ROUNDS_PAR, used, par) }, used <= par && time >= EXACT_ROUNDS_SPEED);
+    return { finished: true as const, ...made, measure: "par", facts: { ...(rounds.length > 1 ? { targets: rounds.length } : {}), steps, pars, tilesUsed: used + rounds.length, minTiles: par + rounds.length } };
+  }
   const bonus = steps.reduce<number>((sum, used, i) => sum + (used === null || pars[i] === null ? 0 : parPoints(EXACT_PAR_BONUS, used, pars[i]!)), 0) / rounds.length;
   const fullByS = storedFullByS(p) ?? NUMBER_STANDARD.target!.fullByS;
   const speed = speedPoints(EXACT_PAR_SPEED, msLeft, limitMs, fullByS * 1000);

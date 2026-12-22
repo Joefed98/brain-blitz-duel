@@ -7,8 +7,10 @@ import { BALLPARK_LINES_LEVELS, BALLPARK_REV_LINES } from "./ballparkLines";
 import { BALLPARK_REV_BULLS } from "./ballparkBullseyes";
 import { numberDec22Dealt } from "./numberGameplay";
 import { generateNumlineLevel } from "./numlineLevels.server";
+import { EXACT_REV_PARTIAL } from "./partialCredit";
 import { PUZZLE_SCORE_REV_DEALT } from "./puzzleScoreRev";
 import { SPEED_PAR_VERSION } from "./speedPar";
+import { generateExactRounds } from "./exactRounds.server";
 import { NORMAL, type Level } from "../levels/levels";
 import type { PuzzleData, PuzzleType } from "./types";
 
@@ -16,6 +18,7 @@ type Dealer = (seed: number, level: Level) => object;
 
 const DEALERS: Partial<Record<PuzzleType, Dealer>> = {
   numline: (seed, level) => ({ ...generateNumlineLevel(seed, BALLPARK_LINES_LEVELS[level]), depthRev: BALLPARK_REV_BULLS, ballparkRev: BALLPARK_REV_LINES, numberClockRev: 1 }),
+  target: (seed, level) => ({ ...generateExactRounds(seed, level), depthRev: EXACT_REV_PARTIAL, numberClockRev: 1 }),
 };
 
 export function dealNumberGameplay(type: PuzzleType, level: Level | undefined, seed: () => number): PuzzleData | null {

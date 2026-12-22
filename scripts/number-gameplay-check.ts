@@ -21,9 +21,11 @@ import type { Level } from "../src/lib/levels/levels";
 import { dealAt } from "./level-tune";
 import { eq, ok, tally } from "./number-gameplay/lib";
 import { numlineSection } from "./number-gameplay/numline";
+import { targetSection } from "./number-gameplay/target";
 
 const SECTIONS: Readonly<Record<string, () => void | Promise<void>>> = {
   numline: numlineSection,
+  target: targetSection,
 };
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const want = (type: string) => only.length === 0 || only.includes(type);

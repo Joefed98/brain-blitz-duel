@@ -272,7 +272,7 @@ export interface TargetNumberPuzzleData {
   timeLimitMs?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
-  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance. */
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance; 2 = better deals, one par for the round (exactParRounds.ts). */
   exactParRev?: number;
   /** exactParRev 1, one target: its par, the fewest steps any exact answer needs (public). */
   par?: number;

@@ -39,6 +39,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
+import { EXACT_ROUNDS_PAR, exactRoundsDealt } from "@/lib/duel/exactParRounds";
 import { parPoints } from "@/lib/duel/standard/shape";
 
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
@@ -609,6 +610,11 @@ function TargetStage({
   const finishText = () => {
     if (finish === "loss") return away === null ? "No moves" : `Closest ${away} off`;
     if (par === null) return "On target";
+    if (exactRoundsDealt(puzzle)) {
+      const made = [...previous.map((answer) => decodeSteps(answer).length), steps.length];
+      const pars = made.map((_, i) => exactParOf(puzzle, i) ?? 0);
+      return `Par bonus +${Math.round(parPoints(EXACT_ROUNDS_PAR, made.reduce((a, b) => a + b, 0), pars.reduce((a, b) => a + b, 0)))}`;
+    }
     const total = previous.reduce((sum, answer, i) => {
       const priorPar = exactParOf(puzzle, i);
       return sum + (priorPar === null ? 0 : parPoints(EXACT_PAR_BONUS, decodeSteps(answer).length, priorPar));
@@ -864,6 +870,16 @@ function Route({ steps, target }: { steps: readonly TargetStep[]; target: number
   return <div className="exact-rv-route">{steps.map((step, i) => <RouteStep key={i} step={step} target={target} made={made} />)}</div>;
 }
 
+/** exactParRev 2: a sum as plain lines, one step a line. */
+function StepList({ caption, steps }: { caption: string; steps: readonly TargetStep[] }) {
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <p className="exact-rv-caption">{caption}</p>
+      {steps.length ? steps.map((step, i) => <p key={i} className="whitespace-nowrap text-sm font-bold tabular-nums">{formatStep(step)}</p>) : <p className="exact-rv-caption">No steps made</p>}
+    </div>
+  );
+}
+
 /**
  * The answer reveal (the Number overhaul, 15 Nov 2026): the target plate beside your closest number (how far off),
  * then your route against a way to the target, each drawn as tiles (a step a row), and the numbers behind the score.
@@ -889,6 +905,8 @@ function TargetReveal({
   const [side, setSide] = useState<RevealSide>(hit ? "yours" : "solution");
   const showing: RevealSide = canSwitch ? side : "yours";
   const madeSteps = replay.steps.length;
+  // exactParRev 2: one shortest sum stands beside the player's steps, no switch.
+  const beside = exactRoundsDealt(puzzle) && way.length > 0;
   return (
     <div className="exact-reveal" data-exact-reveal>
       <PolishStyle id="target-reveal" css={EXACT_REVEAL_CSS} />
@@ -903,8 +921,14 @@ function TargetReveal({
           <span className="exact-rv-plate-note">{hit ? "Spot on" : madeSteps === 0 ? "No steps made" : `${away} away`}</span>
         </div>
       </div>
-      {canSwitch ? <RevealView value={showing} onChange={setSide} yoursLabel="Your route" /> : null}
-      <div data-reveal-side={showing} className="exact-rv-route">
+      {beside ? (
+        <div className="grid w-full grid-cols-2 gap-2" data-exact-beside="">
+          <StepList caption="Your steps" steps={replay.steps} />
+          <StepList caption={`Fewest: ${way.length} ${way.length === 1 ? "step" : "steps"}`} steps={way} />
+        </div>
+      ) : null}
+      {canSwitch && !beside ? <RevealView value={showing} onChange={setSide} yoursLabel="Your route" /> : null}
+      {beside ? null : <div data-reveal-side={showing} className="exact-rv-route">
         {showing === "solution" ? (
           <>
             <p className="exact-rv-caption">{par !== null ? `A way in ${way.length} ${way.length === 1 ? "step" : "steps"}` : depth ? `A way with ${EXACT_ELEGANT_TILES} numbers` : "A way to the target"}</p>
@@ -915,7 +939,7 @@ function TargetReveal({
         ) : (
           <p className="exact-rv-empty">No steps made</p>
         )}
-      </div>
+      </div>}
       <RevealFacts facts={[
         { label: "Your steps", value: madeSteps },
         // The Number redesign (exactParRev 1): the par the steps were measured against, in place of numbers used.

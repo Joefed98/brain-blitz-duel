@@ -413,3 +413,7 @@ server on every deal of the new ones).
   level, no snapping. A finish is 150 + 30 speed × average accuracy (full by 60 s, Expert 45 s) + 20 consistency (the share
   of numbers inside the full-credit band); no bullseye bonus. Unfinished is 8 a number placed × its accuracy, plus up to
   10 early. The full-credit bands are the ones from `ballparkRev` 1.
+- **Exact, `exactParRev` 2** (`exactParRounds.ts`, `exactRounds.server.ts`). The same play with better deals: every target
+  has several different last steps, the person-like solver reaches it, and Normal's target and every later one has a
+  shortest sum that multiplies by a number made on the way. The 20 fewest-steps points compare the round's steps in total
+  with its pars in total (they were averaged a target). The results show one shortest sum beside the player's steps.
