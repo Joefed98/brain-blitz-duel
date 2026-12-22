@@ -333,6 +333,8 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /** goldrush.server.ts: Gold Rush goldrushRev 1 (three depths and a lamp), before goldrushRev 2 (the surface depot, 22 Dec 2026). */
+  goldrushPreDepot: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

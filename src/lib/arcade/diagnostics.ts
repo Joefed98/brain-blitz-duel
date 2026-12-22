@@ -74,6 +74,7 @@ import { slipstreamCheckpoint } from "./slipstream";
 import { prCheckpoint } from "./puckrush";
 import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
+import { goldrush2Checkpoint, isGoldrush2 } from "./goldrush2";
 import { touchdownCheckpoint } from "./touchdown";
 import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
@@ -152,7 +153,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026
   landing: landingCheckpoint,
-  goldrush: goldrushCheckpoint,
+  goldrush: (s: any) => (isGoldrush2(s) ? goldrush2Checkpoint(s) : goldrushCheckpoint(s)),
   touchdown: touchdownCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
 };

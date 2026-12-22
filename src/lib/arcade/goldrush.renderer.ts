@@ -39,6 +39,7 @@ import {
   GR_WOBBLE_TICKS,
   type GoldrushState,
 } from "./goldrush";
+import { isGoldrush2, type Goldrush2State } from "./goldrush2";
 import type { Level } from "@/lib/levels/levels";
 
 /** The world the stage maps pointers in (the art itself draws at the canvas's own size: portraitFill). */
@@ -1271,11 +1272,12 @@ export const GOLDRUSH_FX: ArcadeFxSpec<GoldrushState> = {
   shake: false,
   textInset: 40,
   events: [
-    { kind: "pop", count: (s) => s.pack, label: () => "+GEM", textOnly: true },
-    { kind: "streak", count: (s) => s.propsUsed, label: () => "BRACED", neon: true },
+    // goldrushRev 2 (the surface depot) runs on its own sim: gems taken, then each load banked.
+    { kind: "pop", count: (s) => (isGoldrush2(s) ? (s as unknown as Goldrush2State).gems : s.pack), label: () => "+GEM", textOnly: true },
+    { kind: "streak", count: (s) => (isGoldrush2(s) ? (s as unknown as Goldrush2State).trips : s.propsUsed), label: (s) => (isGoldrush2(s) ? "BANKED" : "BRACED"), neon: true },
     { kind: "clear", count: (s) => (s.ended === 1 ? 1 : 0), label: () => null, sweep: true },
   ],
-  misses: [{ count: (s) => s.touches }],
+  misses: [{ count: (s) => (isGoldrush2(s) ? (s as unknown as Goldrush2State).damages + (s as unknown as Goldrush2State).lost : s.touches) }],
 };
 
 /** The play art wrapped in the shared success layer (the stage draws this). */

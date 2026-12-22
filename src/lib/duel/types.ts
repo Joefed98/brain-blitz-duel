@@ -3736,6 +3736,8 @@ export interface SlipstreamPuzzleData {
 /**
  * Gold Rush (Retro, Dec 2026; docs/arcade-standard/goldrush.md): a seeded three-depth dig on the arcade standard. The
  * seed is one of the level's proved deal seeds (goldrushDeal.server.ts); the server replays the move log on it.
+ * goldrushRev 2 (22 Dec 2026, the gameplay record): one cave under a surface depot, only banked value scores
+ * (src/lib/arcade/goldrush2.ts; seeds from goldrushDealV2.server.ts). Rev 1 rounds replay on their own sim.
  */
 /** Gold Rush's round clock: the 90 s run + 3 s. */
 export const GOLDRUSH_TIME_MS = 93_000;
@@ -3743,7 +3745,7 @@ export const GOLDRUSH_TIME_MS = 93_000;
 export interface GoldrushPuzzleData {
   type: "goldrush";
   seed: number;
-  goldrushRev: 1;
+  goldrushRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

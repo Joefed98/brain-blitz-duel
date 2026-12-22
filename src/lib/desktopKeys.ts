@@ -45,7 +45,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   storm: [["Drag", "move your spark"], ["← → ↑ ↓", "move your spark"]],
   chargebank: [["Space / J", "charge"], ["B / Enter", "bank"]],
   circuit: [["Click", "turn a tile"], ["Arrows / Space", "pick a tile / turn it"], ["Hold Shift / O", "overdrive"]],
-  goldrush: [["← → ↑ ↓ / WASD (hold)", "dig and move"], ["P", "prop"], ["T", "TNT"], ["E / R", "exit / deeper"]],
+  goldrush: [["← → ↑ ↓ / WASD (hold)", "dig and move"], ["Space", "TNT"], ["R (hold 2 s)", "recovery"]],
   touchdown: [["← → / A D (hold)", "lean"], ["Space / ↑ / W (hold)", "thrust"]],
   divide: [["Swipe / drag", "steer your spark"], ["← → ↑ ↓", "steer your spark"], ["Space", "stop on your land"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],

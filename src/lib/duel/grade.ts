@@ -114,6 +114,7 @@ import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
+import { decodeGoldrush2Run, replayGoldrush2Run } from "./goldrush2";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
@@ -2167,9 +2168,42 @@ function gradeUnderRev(
       };
       break;
     }
-    // Gold Rush (Retro, Dec 2026, goldrushRev 1): the move log replayed on the stored seed and level.
+    // Gold Rush (Retro, Dec 2026): the move log replayed on the stored seed and level, by the round's own sim.
     case "goldrush": {
       const replayStart = performance.now();
+      if (puzzle.goldrushRev === 2) {
+        // goldrushRev 2 (22 Dec 2026, the surface depot): only banked value scores.
+        const run = replayGoldrush2Run(puzzle.seed, answer, puzzle.level ?? null);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.complete;
+        correctCount = run.gems;
+        score = run.score;
+        extraDetail = {
+          goldrushRev: puzzle.goldrushRev,
+          ...(puzzle.level ? { level: puzzle.level } : {}),
+          complete: run.complete,
+          banked: run.banked,
+          trips: run.trips,
+          gems: run.gems,
+          aboard: run.aboard,
+          lostValue: run.lostValue,
+          lost: run.lost,
+          recoveries: run.recoveries,
+          blasts: run.blasts,
+          deepest: run.deepest,
+          ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeGoldrush2Run(answer).events.length,
+          claimedScore: decodeGoldrush2Run(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const run = replayGoldrushRun(puzzle.seed, answer, puzzle.level ?? null);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);

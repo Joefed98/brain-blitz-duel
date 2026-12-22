@@ -100,6 +100,7 @@ import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10"
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import type { SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
+import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
 import type { OpState } from "@/lib/arcade/outpost";
@@ -3131,14 +3132,15 @@ export function swerve2Sounds(): GameSounds<SvState> {
 /**
  * Gold Rush (Retro, Dec 2026): a dig, a gem into the pack, a rock starting to shake and landing, a prop going in, the TNT,
  * a beetle's bite, the way down to the next depth, and the finish (out by the ladder, or crushed / the lamp out). Every
- * slot plays a library stand-in until Joe's recordings (manifest.ts "Gold Rush").
+ * slot plays a library stand-in until Joe's recordings (manifest.ts "Gold Rush"). goldrushRev 2 (the surface depot) plays
+ * the same cues: the way-down cue as the depot banks, the crush for a lost vehicle, the prop's for a crate or a charge.
  */
-export function goldrushSounds(): GameSounds<GoldrushState> {
-  let prev: GoldrushState | null = null;
+export function goldrushSounds(): GameSounds<GoldrushState | Goldrush2State> {
+  let prev: GoldrushState | Goldrush2State | null = null;
   return {
     frame(state, running) {
       beginFrame("goldrush", state);
-      const shaking = running && !state.ended && state.rocks.some((r) => r.st === 1);
+      const shaking = running && !state.ended && ("gr2" in state ? state.loose : state.rocks).some((r) => r.st === 1);
       loopCue("goldrush.rumble", shaking, SURFACE_VOLUME);
       if (prev && state.tick > prev.tick) {
         for (const p of state.pops) {
@@ -3147,15 +3149,15 @@ export function goldrushSounds(): GameSounds<GoldrushState> {
           if (p.k === 1) { effectCue("goldrush.gem", 60); feel("success"); }
           else if (p.k === 2) effectCue("goldrush.dig", 90);
           else if (p.k === 3) { effectCue("goldrush.rockLand", 120); feel("impact"); }
-          else if (p.k === 4) effectCue("goldrush.prop");
+          else if (p.k === 4 || p.k === 12 || p.k === 13) effectCue("goldrush.prop");
           else if (p.k === 5) { effectCue("goldrush.tnt"); feel("impact"); }
-          else if (p.k === 6) { effectCue("goldrush.hurt", 200); feel("error"); }
+          else if (p.k === 6 || ("gr2" in state && (p.k === 7 || p.k === 15))) { effectCue(p.k === 6 ? "goldrush.hurt" : "goldrush.crush", 200); feel("error"); }
           else if (p.k === 8) effectCue("goldrush.deeper");
           else if (p.k === 11) effectCue("goldrush.wobble", 300);
         }
         if (state.ended && !prev.ended) {
           if (state.ended === 1) { effectCue("goldrush.escape"); feel("celebrate"); }
-          else { effectCue(state.why === 1 ? "goldrush.crush" : "goldrush.lampOut"); feel("error"); }
+          else { effectCue("why" in state && state.why === 1 ? "goldrush.crush" : "goldrush.lampOut"); feel("error"); }
         }
       }
       prev = state;

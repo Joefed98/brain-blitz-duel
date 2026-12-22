@@ -167,7 +167,19 @@ const BUILDERS: Record<string, Builder> = {
   // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.
   vertigo: sportsBuilder("Course points", (r) => b(r, "finished")),
   // Gold Rush (Dec 2026): gems out on the axis, escape, lives and depth as tiles.
-  goldrush: sportsBuilder("Gem points", (r) => b(r, "escaped")),
+  // goldrushRev 2 (the surface depot): the value banked on the axis, how it was won as the tiles.
+  goldrush: (r, score) => ("trips" in r
+    ? {
+        axis: { value: Math.min(200, n(r, "banked")), max: 200, label: "Banked" },
+        lines: [],
+        tiles: [
+          { label: "Trips", value: String(n(r, "trips")) },
+          { label: "Lost on the way", value: String(n(r, "lostValue") + n(r, "aboard")) },
+          { label: "Deepest", value: String(n(r, "deepest")) },
+        ],
+        outcome: b(r, "complete") ? "finish" : "time",
+      }
+    : sportsBuilder("Gem points", (x) => b(x, "escaped"))(r, score)),
   // Touchdown (Dec 2026): pads landed on the axis, softness, centre and fuel as tiles.
   touchdown: sportsBuilder("Pad points", (r) => b(r, "landedAll")),
   // The Reactor (19 Dec 2026): the Output core on the axis, a tile for each feature; a meltdown is a crash.

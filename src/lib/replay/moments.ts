@@ -134,8 +134,8 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("blockfall", 2, "final", "full-lines", 80, "The core’s lines reached"),
   // Gold Rush (Dec 2026): GOLDRUSH_FX in goldrush.renderer.ts.
   fx("goldrush", 0, "pop", "gem", 10, "A gem into the pack"),
-  fx("goldrush", 1, "streak", "braced", 40, "A prop braced a rock"),
-  fx("goldrush", 2, "clear", "out", 80, "Climbed out with the pack", "finish"),
+  fx("goldrush", 1, "streak", "braced", 40, "A rock braced, or a load banked"),
+  fx("goldrush", 2, "clear", "out", 80, "Out with the pack, or 200 banked", "finish"),
   fx("alleyroll", 0, "pop", "ring-points", 10, "A ball in a ring"),
   fx("alleyroll", 1, "streak", "pocket-hit", 50, "A 100 pocket"),
   fx("alleyroll", 2, "final", "full-points", 80, "The core’s ring points reached"),

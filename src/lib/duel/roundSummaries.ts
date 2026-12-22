@@ -1448,6 +1448,14 @@ const vertigoSummary: SummaryBuilder = (result) => {
 /** Gold Rush (Dec 2026): the gems carried out and how the run ended, as the grader stored them. */
 const goldrushSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  // goldrushRev 2 (22 Dec 2026, the surface depot): the value banked, the trips and what was lost.
+  if (n("goldrushRev") >= 2) {
+    const gone = n("lostValue") + n("aboard");
+    return {
+      summary: `${n("banked")} banked in ${n("trips")} ${n("trips") === 1 ? "trip" : "trips"}`,
+      detail: [gone ? `${gone} lost on the way` : "Nothing lost", `Deepest row ${n("deepest")}`],
+    };
+  }
   const why = n("why");
   const how = result.extra?.["escaped"] ? `Climbed out from depth ${n("reached")}` : why === 1 ? "Crushed by a rock" : why === 3 ? "The lamp went out" : why === 2 ? "Out of lives" : "Out of time";
   return {

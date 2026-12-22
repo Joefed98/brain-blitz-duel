@@ -114,7 +114,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 3 (the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Swerve | `swerve` | `swerveRev` 2 (the comeback, 18 Dec 2026; born on it; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
-| Gold Rush | `goldrush` | `goldrushRev` 1 (Dec 2026, born on the standard) | Retro | [goldrush.md](goldrush.md) |
+| Gold Rush | `goldrush` | `goldrushRev` 2 (22 Dec 2026, the surface depot; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 1 (Dec 2026, born on the standard) | Retro | [touchdown.md](touchdown.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 1 (19 Dec 2026, born on the standard) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 
@@ -456,12 +456,12 @@ Five Hands is the standard's one exception to 200 on every deal (above): with th
 the flawless run reaches 200 on 165 of 200 fresh seeds, not all. Golf Solitaire is retired to practice (as Full House) and Pyramid
 is shown as Thirteen (display name only). Each game's page has the full tables, fresh seeds and assumptions.
 
-## Gold Rush (Retro, Dec 2026): `goldrushRev` 1
+## Gold Rush (Retro): `goldrushRev` 2 (22 Dec 2026)
 
-Dig for gems through three seeded caves and climb out with them. Born on the standard: Gems out 120 (banked value, full
-at every gem of the three depths), Escape 40 (lamp left, full at the level's par), Lives 25, Depth 15 = 200, at Easy,
-Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayGoldrushRun`
-(goldrush-check). [goldrush.md](goldrush.md) has the rules, the input format and the levels.
+Dig for gems under a surface depot and drive them back: Banked 200, a point for a point of value, at Easy, Normal, Hard
+and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayGoldrush2Run` (goldrush2-check).
+`goldrushRev` 1 (Gems out 120, Escape 40, Lives 25, Depth 15) replays on its own sim, proved by goldrush-check.
+[goldrush.md](goldrush.md) has the rules, the input format and the levels.
 ## Touchdown (Retro, Dec 2026): `touchdownRev` 1
 
 Land a craft on a run of pads against gravity, wind and gusts, on one tank a pad. Born on the standard: Pads landed
