@@ -2863,6 +2863,14 @@ export interface TentsPuzzleData {
   trees: number[];
   rowCounts: number[];
   colCounts: number[];
+  /** Rules revision (logicDec22/tentsRules.ts, 22 Dec 2026): 1 = every tent needs a way to a gate. Absent = the older rules. */
+  tentsRev?: number;
+  /** tentsRev 1: the gates, each on an edge square. */
+  gates?: { cell: number; side: "n" | "e" | "s" | "w" }[];
+  /** tentsRev 1, Expert: the edges between two squares a hedge closes to walking. */
+  hedges?: [number, number][];
+  /** tentsRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   /** The unique tent layout — private until the reveal. */
   solution?: number[];
 }

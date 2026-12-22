@@ -1,0 +1,117 @@
+/**
+ * Builds the proved banks of the Logic gameplay build (22 Dec 2026, src/lib/duel/logicDec22/). For each level, board i is
+ * whatever the game's own try makes from seed LEVEL_SEED + 7919 × i; the first `size` proved ones are kept with their i, so
+ * a rebuild is the same byte for byte and any entry can be proved again on its own.
+ *
+ *   bun scripts/logic-dec22-bank.ts <game…> [--level=hard]   write the banks (on every core)
+ *   bun scripts/logic-dec22-bank.ts <game…> --check          rebuild every entry from its own seed and compare
+ */
+import { cpus } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
+
+import { withSeededRandom } from "../src/lib/duel/random";
+import { LOGIC_DEC22_LEVELS, type LogicDec22Level } from "../src/lib/duel/logicDec22/live";
+
+export interface BankSpec {
+  file: string;
+  size: number;
+  /** One try under the seeded randomness: a proved entry, or null. */
+  attempt(level: LogicDec22Level): unknown | null;
+  /** Tries in a worker's block. */
+  block?: number;
+}
+type Entry = { i: number } & Record<string, unknown>;
+
+/** The builders, loaded on demand so one game's bank never needs another's. */
+export const LOGIC_DEC22_BANKS: Readonly<Record<string, () => Promise<BankSpec>>> = {
+  tents: async () => ({ file: "tentsBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/tents.server")).tryTentsCamp, block: 60 }),
+};
+
+const LEVEL_SEED: Readonly<Record<LogicDec22Level, number>> = { easy: 20261222, normal: 20262222, hard: 20263222, expert: 20264222 };
+
+export function rebuildEntry(spec: BankSpec, level: LogicDec22Level, i: number): Entry | null {
+  const made = withSeededRandom((LEVEL_SEED[level] + 7919 * i) >>> 0, () => spec.attempt(level));
+  return made ? { i, ...(made as object) } : null;
+}
+export const bankPath = (spec: BankSpec) => new URL(`../src/lib/duel/logicDec22/${spec.file}`, import.meta.url);
+export const readBank = (spec: BankSpec) => JSON.parse(readFileSync(bankPath(spec), "utf8")) as Record<LogicDec22Level, Entry[]>;
+
+async function buildLevel(game: string, spec: BankSpec, level: LogicDec22Level): Promise<Entry[]> {
+  const block = spec.block ?? 200;
+  const done = new Map<number, Entry[]>();
+  let next = 0;
+  const kept = (): { list: Entry[]; full: boolean } => {
+    const seen = new Set<string>();
+    const list: Entry[] = [];
+    for (let b = 0; done.has(b); b++)
+      for (const e of done.get(b)!) {
+        const { i: _i, ...rest } = e;
+        const key = JSON.stringify(rest);
+        if (seen.has(key) || list.length >= spec.size) continue;
+        seen.add(key);
+        list.push(e);
+      }
+    return { list, full: list.length >= spec.size };
+  };
+  const worker = async () => {
+    const proc = Bun.spawn(["bun", import.meta.path, game, `--worker=${level}`], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+    const reader = proc.stdout.getReader();
+    const text = new TextDecoder();
+    let buffer = "";
+    while (!kept().full) {
+      const b = next++;
+      proc.stdin.write(`${b * block} ${block}\n`);
+      await proc.stdin.flush();
+      while (!buffer.includes("\n")) {
+        const { value, done: end } = await reader.read();
+        if (end) throw new Error(`${game} ${level}: a worker stopped`);
+        buffer += text.decode(value);
+      }
+      const at = buffer.indexOf("\n");
+      done.set(b, JSON.parse(buffer.slice(0, at)) as Entry[]);
+      buffer = buffer.slice(at + 1);
+    }
+    proc.kill();
+  };
+  await Promise.all(Array.from({ length: Math.max(1, cpus().length) }, worker));
+  return kept().list;
+}
+
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const games = args.filter((a) => !a.startsWith("--"));
+  const only = args.find((a) => a.startsWith("--level="))?.slice(8);
+  const asWorker = args.find((a) => a.startsWith("--worker="))?.slice(9) as LogicDec22Level | undefined;
+  if (asWorker) {
+    const spec = await LOGIC_DEC22_BANKS[games[0]!]!();
+    for await (const line of console) {
+      const [from, n] = line.split(" ").map(Number);
+      const out: Entry[] = [];
+      for (let i = from!; i < from! + n!; i++) {
+        const e = rebuildEntry(spec, asWorker, i);
+        if (e) out.push(e);
+      }
+      console.log(JSON.stringify(out));
+    }
+    process.exit(0);
+  }
+  let failed = 0;
+  for (const game of games.length ? games : Object.keys(LOGIC_DEC22_BANKS)) {
+    const spec = await LOGIC_DEC22_BANKS[game]!();
+    const bank = readBank(spec);
+    for (const level of LOGIC_DEC22_LEVELS) {
+      if (only && level !== only) continue;
+      const started = Date.now();
+      if (args.includes("--check")) {
+        const bad = bank[level].filter((e) => JSON.stringify(rebuildEntry(spec, level, e.i)) !== JSON.stringify(e));
+        if (bad.length || bank[level].length !== spec.size) failed++;
+        console.log(`${bad.length ? "FAIL" : "PASS"} ${game} ${level}: ${bank[level].length} boards, ${bad.length} differ from their seed's rebuild (${Date.now() - started} ms)`);
+        continue;
+      }
+      bank[level] = await buildLevel(game, spec, level);
+      writeFileSync(bankPath(spec), `{\n${LOGIC_DEC22_LEVELS.map((l) => `  "${l}": [\n${(bank[l] ?? []).map((e) => `    ${JSON.stringify(e)}`).join(",\n")}\n  ]`).join(",\n")}\n}\n`);
+      console.log(`${game} ${level}: ${bank[level].length} boards, the last from try ${bank[level].at(-1)?.i} (${Math.round((Date.now() - started) / 1000)} s)`);
+    }
+  }
+  if (failed) process.exit(1);
+}
