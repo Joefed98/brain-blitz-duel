@@ -41,6 +41,7 @@ import { markedRowWord } from "./wordSlide";
 import { wordSlideMadeRows } from "./progressFigures";
 import { trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { balanceScaleCount, balanceScalesSolved, decodeBalance } from "./balance";
+import { balanceSharedDealt, balanceSharedLevel, replayBalanceShared } from "./balanceShared";
 import { balancePlaceLimits, equationTryLimit, measureMoveLimits, splitCountSuffix } from "./moveLimits";
 import { equationStageCorrect, parseOperators, splitStages } from "./stagedRounds";
 import { decodeMeasureActions, measureActions, measureApply, measureSolved, splitMeasureRound } from "./measure";
@@ -290,6 +291,8 @@ export function targetProgress(distance: number, target: number): number {
 /* --------------------------------------------------------------------- staged number games */
 
 function balanceProgress(puzzle: Extract<PuzzleData, { type: "balance" }>, answer: string): number {
+  // balanceRev 6 (shared trays): the scales standing level.
+  if (balanceSharedDealt(puzzle)) return balanceSharedLevel(replayBalanceShared(puzzle, answer)) / puzzle.scales.length;
   const total = balanceScaleCount(puzzle);
   if (!total) return 0;
   const placeLimits = balancePlaceLimits(puzzle);

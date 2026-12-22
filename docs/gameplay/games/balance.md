@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show the hang count, par and each beam’s balance. In the [shared-tray example](https://github.com/Joefed98/brain-blitz-duel/blob/6e0f8b9454ac0a0b2fa64b2839ab62542859aaa9/docs/mockups/puzzle-twists-dec-2026/balance/README.md), 3 and 5 can balance A but leave B stranded. Giving A the 2, 3 and 4 saves the 5 and 7 for B. Confirm the group together.
+**Agreed** · Show the hang count, par and each beam’s balance. In the [shared-tray example](https://github.com/Joefed98/brain-blitz-duel/blob/6e0f8b9454ac0a0b2fa64b2839ab62542859aaa9/docs/mockups/puzzle-twists-dec-2026/balance/README.md), 3 and 5 can balance A but leave B stranded. Giving A the 2, 3 and 4 saves the 5 and 7 for B. There is no Confirm step: a group secures itself the moment every scale in it is level with the tray used as the rules require (every tray weight hung, except Expert’s spare).
 
 ## Controls
 

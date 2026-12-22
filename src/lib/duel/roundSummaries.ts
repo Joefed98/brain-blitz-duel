@@ -2077,6 +2077,13 @@ const measureSummary: SummaryBuilder = (result, puzzle) => {
 const checkoutSummary: SummaryBuilder = (result, puzzle) => {
   const solved = Number(result.extra?.["solved"] ?? 0);
   const fewest = Number(result.extra?.["fewest"] ?? 0);
+  // checkoutRev 5 (checkoutWedges.ts): the round's targets, darts and busts.
+  const targets = result.extra?.["targets"];
+  if (typeof targets === "number") {
+    const busts = Number(result.extra?.["busts"] ?? 0);
+    const parts = [`${Number(result.extra?.["darts"] ?? 0)} darts (fewest ${Number(result.extra?.["fewestDarts"] ?? 0)})`, ...(busts ? [`${busts} ${busts === 1 ? "bust" : "busts"}`] : [])];
+    return { summary: `${solved} / ${targets} checked out${result.is_correct ? `, ${seconds(elapsedMs(result, puzzle))}` : ""}`, detail: parts };
+  }
   const detail = solved ? [`${fewest} in the fewest darts`] : [];
   if (result.is_correct) return { summary: `5 / 5 checked out, ${seconds(elapsedMs(result, puzzle))}`, detail };
   return { summary: `${solved} / 5 checked out`, detail };
@@ -2086,7 +2093,11 @@ const numlineSummary: SummaryBuilder = (result) => {
   const placed = Number(result.extra?.["placed"] ?? 0);
   const close = Number(result.extra?.["withinFull"] ?? 0);
   // numlineRev 2 counts "close" within 1 %; stored rounds within 2 %.
-  const within = Number(result.extra?.["numlineRev"] ?? 1) >= 2 ? "1%" : "2%";
+  // ballparkRev 2 stores its own band (3 %, 4 % on Easy) and the average miss.
+  const band = result.extra?.["fullBand"];
+  const within = typeof band === "number" ? `${Math.round(band * 100)}%` : Number(result.extra?.["numlineRev"] ?? 1) >= 2 ? "1%" : "2%";
+  const off = result.extra?.["averageError"];
+  if (typeof off === "number") return { summary: `${placed} / 15 placed, ${close} within ${within}`, detail: [`${(off * 100).toFixed(1)}% off on average`] };
   return { summary: `${placed} / 15 placed, ${close} within ${within}`, detail: [] };
 };
 

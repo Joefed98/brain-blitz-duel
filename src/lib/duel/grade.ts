@@ -144,6 +144,9 @@ import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
 import { measureBoardOut } from "./gameReviewNov15";
 import { gradeCheckoutStages, scoreCheckout } from "./checkout";
+import { pyramidPairsDealt, pyramidPairsRight, replayPyramidPairs } from "./pyramidPairs";
+import { balanceSharedDealt, balanceSharedLevel, replayBalanceShared } from "./balanceShared";
+import { checkoutWedgesDealt, replayCheckoutLog } from "./checkoutWedges";
 import { checkoutBust } from "./numberOverhaul";
 import { gradeNumlineItems, numlineAccuracy, numlineFullError, scoreNumline } from "./numline";
 import { digCleanCollected, digDecode, digReplay, scoreDig } from "./dig";
@@ -432,6 +435,15 @@ function gradeUnderRev(
     }
     case "balance": {
       // The server recomputes every torque; any balanced arrangement counts.
+      if (balanceSharedDealt(puzzle)) {
+        // balanceRev 6 (balanceShared.ts): the round's log replayed, its hangs counted here; the scoring standard scores it.
+        const run = replayBalanceShared(puzzle, answer);
+        isCorrect = run.secured === puzzle.groups.length;
+        correctCount = balanceSharedLevel(run);
+        score = 0;
+        extraDetail = { solved: correctCount, scales: run.level.flat(), groupsSecured: run.secured, groups: puzzle.groups.length, hangs: run.hangs, balanceRev: puzzle.balanceRev };
+        break;
+      }
       // balanceRev 1: the answer ends "#h1,h2,h3", the phone's hang count per scale; a scale hung more
       // often than its stored limit does not count (the counts are the phone's word: moveLimits.ts).
       const placeLimits = balancePlaceLimits(puzzle);
@@ -3364,6 +3376,15 @@ function gradeUnderRev(
     }
     case "checkout": {
       // Every stage's darts are re-added against the stored board, target and finishing ring.
+      if (checkoutWedgesDealt(puzzle)) {
+        // checkoutRev 5 (checkoutWedges.ts): the round's log replayed on one board; the scoring standard scores it.
+        const run = replayCheckoutLog(puzzle, answer);
+        isCorrect = run.done === puzzle.stages.length;
+        correctCount = run.best;
+        score = 0;
+        extraDetail = { solved: run.best, targets: puzzle.stages.length, checkoutRev: puzzle.checkoutRev, darts: run.thrown, busts: run.busts, resets: run.resets };
+        break;
+      }
       // checkoutRev 3 (numberOverhaul.ts): no dart on a board's way to its checkout may bust.
       const results = gradeCheckoutStages(puzzle.stages, puzzle.minDarts ?? [], answer, checkoutBust(puzzle));
       const solved = results.filter((r) => r.solved).length;
@@ -3483,6 +3504,17 @@ function gradeUnderRev(
       break;
     }
     case "numpyramid": {
+      if (pyramidPairsDealt(puzzle)) {
+        // depthRev 4 (pyramidPairs.ts): the round's log replayed, its Checks counted here; the scoring standard scores it.
+        const run = replayPyramidPairs(puzzle, answer);
+        const { right, total } = pyramidPairsRight(puzzle, run);
+        isCorrect = run.passed === puzzle.pairs.length;
+        correctCount = right;
+        errors = run.failed.reduce((a, b) => a + b, 0);
+        score = 0;
+        extraDetail = { completed: run.passed * 2, pairs: run.passed, failedChecks: errors, right, stones: total };
+        break;
+      }
       // Each placement map is checked against its stored tray and private solution.
       const decoded = npDecodeRound(answer);
       const boards = puzzle.pyramids.map((board, index) => {

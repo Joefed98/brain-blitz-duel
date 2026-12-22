@@ -424,7 +424,7 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Solid base | Build all four pyramids clean. | Classic | Clean | finish, `cleanPyramids` ≥ 4 |  | `numpyramid.solid-base` |
+| Solid base | Build all four pyramids with no failed Check. | Classic | Clean | finish, `cleanPyramids` ≥ 4 |  | `numpyramid.solid-base` |
 | Pharaoh | Score 180 on Expert. | Expert | Perfect | `score` ≥ 180 | ● | `numpyramid.pharaoh` |
 
 #### Brimful (`measure`)
@@ -439,17 +439,17 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Game shot | Check out all five boards. | Classic | Finish | finish |  | `checkout.game-shot` |
+| Game shot | Check out all five targets. | Classic | Finish | finish |  | `checkout.game-shot` |
 | Fewest darts | Check out all five in the fewest darts. | Classic | Par | finish, `darts` ≤ `fewestDarts` |  | `checkout.fewest-darts` |
-| Big fish | Take every big finish on offer. | Classic | Max-out | finish, `bigFinishes` ≥ `bigBoards`, `bigBoards` ≥ 1 |  | `checkout.big-fish` |
+| Big fish | Finish the round with a target checked out on the inner bull. | Classic | Max-out | finish, `bigFinishes` ≥ `bigBoards`, `bigBoards` ≥ 1 |  | `checkout.big-fish` |
 
 #### Ballpark (`numline`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | In the ballpark | Place all 15 with none wildly off. | Classic | Clean | finish, `wild` = 0 |  | `numline.in-the-ballpark` |
-| Bullseye | Land eight bullseyes. | Classic | Target | `bullseyes` ≥ 8 |  | `numline.bullseye` |
-| Fifteen bulls | Land a bullseye with every number. | Classic | Max-out | `bullseyes` ≥ 15 | ● | `numline.fifteen-bulls` |
+| Bullseye | Place eight numbers close enough to score in full. | Classic | Target | `withinFull` ≥ 8 |  | `numline.bullseye` |
+| Fifteen bulls | Place all 15 close enough to score in full. | Classic | Max-out | `withinFull` ≥ 15 | ● | `numline.fifteen-bulls` |
 
 #### Tenfall (`tendrop`)
 

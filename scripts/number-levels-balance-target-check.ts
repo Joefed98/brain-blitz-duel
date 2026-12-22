@@ -34,6 +34,10 @@ import { gameLevelSettings, levelsOf, withGameLevels } from "../src/lib/levels/g
 import { MAX_ROUND_CLOCK_MS, puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { pinPreNumberOverhaul } from "../src/lib/duel/numberOverhaul";
 import type { BalancePuzzleData, PuzzleData, TargetNumberPuzzleData } from "../src/lib/duel/types";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 let failures = 0;
 let passes = 0;

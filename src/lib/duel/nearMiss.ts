@@ -145,6 +145,9 @@ export function nearMissInfo(
       return remaining("solved", 4, "puzzle", "solve");
     case "checkout": {
       const solved = number("solved");
+      // checkoutRev 5: targets, as many as the round has.
+      const targets = number("targets");
+      if (targets !== null) return remaining("solved", targets, "target", "check out");
       return solved !== null && solved >= 0 && solved < 5
         ? info(`${5 - solved} board${5 - solved === 1 ? "" : "s"} short of all five`, 5 - solved, 5)
         : null;
