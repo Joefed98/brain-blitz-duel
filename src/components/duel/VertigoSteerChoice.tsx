@@ -1,10 +1,10 @@
 /**
  * Vertigo's Tilt or Drag choice on a phone (Joe, 22 Dec 2026; input only, lib/arcade/vertigoSteer.ts): asked once in the
- * round intro's demo box before the first run, then one row in the game menu and in Settings. A computer draws none of it.
+ * round intro, under the demo, before the first run, then one row in the game menu and in Settings. A computer draws none of it.
  */
 import { useEffect, useState } from "react";
 import { FitText } from "@/components/app/FitText";
-import { Icon, ModeButton, Segmented } from "@/design/components";
+import { Icon, Segmented } from "@/design/components";
 import {
   forgetStraight,
   pickTilt,
@@ -26,7 +26,7 @@ export function useVertigoIntro(vertigo: boolean, startedAt: number) {
   const hand = useSteersByHand();
   const steer = useVertigoSteer();
   const mine = vertigo && hand;
-  // Once asked, the box keeps the answer for the rest of this intro.
+  // Once asked, the row keeps the answer for the rest of this intro.
   const [askedAt, setAskedAt] = useState<number | null>(null);
   const asking = mine && (steer === null || askedAt === startedAt);
   useEffect(() => {
@@ -37,52 +37,57 @@ export function useVertigoIntro(vertigo: boolean, startedAt: number) {
   }, [vertigo, startedAt]);
   return {
     asking,
-    howLine: !mine || steer === "drag" ? undefined : `${steer === "tilt" ? "Tilt the phone to steer. " : ""}Tap to hop, swipe up to boost.`,
+    // One line all the while the question is up, so an answer moves nothing; a phone that drags keeps the game's own line.
+    howLine: asking ? "Tap to hop, swipe up to boost." : mine && steer === "tilt" ? "Tilt to steer, tap to hop, swipe up to boost." : undefined,
     onReadyTap: () => {
       if (mine && steer === "tilt") void takeStraight();
     },
   };
 }
 
-/** The one question before the first run. The tap on Tilt is also iPhone's motion permission, and sets straight. */
+/**
+ * The one question before the first run, under the demo. The tap on Tilt is also iPhone's motion permission, and sets
+ * straight. It keeps its height through every answer, so nothing on the intro moves.
+ */
 export function VertigoSteerChoice() {
   const steer = useVertigoSteer();
   const motion = useVertigoMotion();
   const [failed, setFailed] = useState(false);
-  const waiting = steer === null && motion === "asking";
-  const [title, line] = waiting
-    ? ["One moment", "If your phone asks, allow motion."]
-    : steer === "tilt"
-      ? ["Tilt it is", "Hold the phone how you like to play, then tap Ready. That angle is straight."]
+  const pick = (v: VertigoSteer) => {
+    setFailed(false);
+    if (v === "drag") setVertigoSteer("drag");
+    else
+      void pickTilt().then((ok) => {
+        setFailed(!ok);
+        if (!ok) setVertigoSteer("drag");
+      });
+  };
+  const line =
+    motion === "asking"
+      ? "If your phone asks, allow motion."
       : failed
-        ? ["You’ll steer by dragging", `${noTilt(motion)}. Slide a thumb in the strip at the bottom.`]
-        : ["Drag it is", "Slide a thumb in the strip at the bottom."];
+        ? `${noTilt(motion)}, so you’ll steer by drag.`
+        : steer === "tilt"
+          ? "Hold it how you like to play, then tap Ready."
+          : steer === "drag"
+            ? "Slide a thumb in the strip at the bottom."
+            : "Change it any time in the game menu or Settings.";
   return (
-    <div data-vertigo-steer-choice={steer ?? "ask"} className="flex w-full max-w-sm flex-col gap-3 p-4 text-center" aria-live="polite">
-      {steer === null && !waiting ? (
-        <>
-          <h2 className="jz-heading">How do you want to steer?</h2>
-          <ModeButton
-            data-vertigo-steer="tilt"
-            label="Tilt"
-            detail="Lean the phone"
-            onClick={() =>
-              void pickTilt().then((ok) => {
-                if (ok) return;
-                setFailed(true);
-                setVertigoSteer("drag");
-              })
-            }
-          />
-          <ModeButton data-vertigo-steer="drag" label="Drag" detail="Slide a thumb" onClick={() => setVertigoSteer("drag")} />
-        </>
-      ) : (
-        <>
-          <h2 className="jz-heading">{title}</h2>
-          <div className="jz-label">{line}</div>
-          {waiting ? null : <div className="jz-caption">Change it any time in the game menu or Settings.</div>}
-        </>
-      )}
+    <div data-vertigo-steer-choice={steer ?? "ask"} className="flex w-full shrink-0 flex-col gap-1 text-center">
+      <h2 className="jz-label">How do you want to steer?</h2>
+      <Segmented
+        label="How do you want to steer?"
+        radio
+        value={steer}
+        onChange={pick}
+        options={[
+          { value: "tilt", label: "Tilt the phone", data: { "data-vertigo-steer": "tilt" } },
+          { value: "drag", label: "Drag a thumb", data: { "data-vertigo-steer": "drag" } },
+        ]}
+      />
+      <div role="status">
+        <FitText className="jz-caption">{line}</FitText>
+      </div>
     </div>
   );
 }
