@@ -384,6 +384,7 @@ import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
 import { SWAPWORD_PLAY_INSTRUCTIONS } from "./wordPlay/swapword";
+import { THIEF_PLAY_INSTRUCTIONS } from "./wordPlay/thief";
 import { NUCLEUS_PLAY_INSTRUCTIONS } from "./wordPlay/nucleus";
 import { FORAGE_PLAY_INSTRUCTIONS } from "./wordPlay/forage";
 import { INTERLOCK_PLAY_INSTRUCTIONS } from "./wordPlay/interlock";
@@ -2876,7 +2877,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: trioScoreHelp("{max}" as unknown as number),
     },
     // Word Thief (Word, thiefRev 1, Dec 2026): the letters drip in on the server's clock.
-    wordthief: {
+    wordthief: wordPlayDealt("wordthief") ? THIEF_PLAY_INSTRUCTIONS : {
       goal: "Make words from the letters as they arrive, then grow them into longer ones.",
       how: [
         { action: "Tap letters,", detail: "then Enter, to bank a word of 3 or more letters." },

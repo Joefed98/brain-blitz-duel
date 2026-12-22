@@ -15,6 +15,7 @@ import { gradeSliderPlay } from "./slider.server";
 import { gradeForagePlay } from "./forage.server";
 import { gradeInterlockPlay } from "./interlock.server";
 import { gradeSwapwordPlay } from "./swapword.server";
+import { gradeThiefPlay } from "./thief.server";
 import { gradeStrikeoutPlay } from "./strikeout.server";
 
 export interface PlayInput {
@@ -22,6 +23,8 @@ export interface PlayInput {
   /** Time left at the finish (the trusted figure) and the round's clock. */
   msLeft: number;
   limitMs: number;
+  /** The latest time on the round clock an input can hold (the server's receipt). */
+  latestMs: number;
   /** The drafts sent with the answer and when (null without them). */
   drafts: TimedDraft[] | null;
 }
@@ -30,7 +33,8 @@ export function gradeWordPlay(args: { puzzle: PuzzleData; body: string; timeline
   const { puzzle, body } = args;
   const limitMs = puzzleTimeLimitMs(puzzle);
   const msLeft = Math.max(0, Math.min(limitMs, Number.isFinite(args.msRemaining) ? args.msRemaining : 0));
-  const input: PlayInput = { answer: body, msLeft, limitMs, drafts: decodeTimeline(args.timeline, body, latestTapMs(limitMs, args.receivedMsRemaining)) };
+  const latestMs = latestTapMs(limitMs, args.receivedMsRemaining);
+  const input: PlayInput = { answer: body, msLeft, limitMs, latestMs, drafts: decodeTimeline(args.timeline, body, latestMs) };
   switch (puzzle.type) {
     case "wordslide": return gradeSliderPlay(puzzle, input);
     case "letterwheel": return gradeRoundaboutPlay(puzzle, input);
@@ -40,6 +44,7 @@ export function gradeWordPlay(args: { puzzle: PuzzleData; body: string; timeline
     case "tilegrid": return gradeInterlockPlay(puzzle, input);
     case "wordhunt": return gradeForagePlay(puzzle, input);
     case "wordsmith": return gradeNucleusPlay(puzzle, input);
+    case "wordthief": return gradeThiefPlay(puzzle, input);
     default: throw new Error(`No Word gameplay grade for ${puzzle.type}`);
   }
 }

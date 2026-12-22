@@ -446,3 +446,9 @@ it did.
   best everyday route found without the every-tile word, plus a fifth), refills never taking any off. The box shows a word's
   worth and uses before Enter; Bank shows when nothing on the ring can still be made. `nucleusBank.server.ts`
   (`scripts/nucleus-play-bank.ts`). nucleus-play-check.
+- **Word Thief `thiefRev 2`**: the feed, word values, goals and extra points as on rev 1. A refused word costs no points
+  (no free tries, no debt): it locks Enter for 0.6 s, which the replay holds too; a word made once never counts again.
+  What a word would add shows before Enter, the next letter's time over the pool, and the banked words that can still
+  grow are outlined. 30 for the goal by 50 s (Easy) or 55 s, 20 for the extra points; the run ends when those are full.
+  Feeds are banked (`thiefBank.server.ts`, `scripts/thief-play-bank.ts`), each with ordinary players graded 200.
+  thief-play-check.

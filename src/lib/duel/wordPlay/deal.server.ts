@@ -13,6 +13,7 @@ import { dealStrikeoutPlay } from "./strikeout.server";
 import { dealForagePlay } from "./forage.server";
 import { dealInterlockPlay } from "./interlock.server";
 import { dealSwapwordPlay } from "./swapword.server";
+import { dealThiefPlay } from "./thief.server";
 import { wordPlayDealt } from "./stamps";
 
 export function dealWordPlay(type: PuzzleType, context: GenerateContext): PuzzleData | null {
@@ -27,6 +28,7 @@ export function dealWordPlay(type: PuzzleType, context: GenerateContext): Puzzle
     case "tilegrid": return dealInterlockPlay(level, context.bankSeed);
     case "wordhunt": return dealForagePlay(level, context.bankSeed);
     case "wordsmith": return dealNucleusPlay(level, context.bankSeed);
+    case "wordthief": return dealThiefPlay(level, context.bankSeed);
     default: return null;
   }
 }
