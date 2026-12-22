@@ -114,6 +114,7 @@ import {
 import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { queensAgreedInstructions } from "./agreed/queens";
+import { roundTripAgreedInstructions } from "./agreed/roundTrip";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
 import { BUB_SPECIAL_BLOCK, BUB_TORPEDO_HITS, BUB_V3_JOKER_BLOCK, BUB_V8_CHESTS, BUB_V8_CHEST_FP, BUB_V8_FEATURE_MAX, BUB_V11_MINE_POPS, BUB_V12_REEF } from "@/lib/arcade/bubble";
@@ -2611,7 +2612,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: gridStandardHelp("kakuro"),
     },
     // Round Trip (Dec 2026): scored against the true shortest loop (roundTrip.ts scoreRoundTrip).
-    roundtrip: {
+    roundtrip: dealsAgreed("roundtrip") ? roundTripAgreedInstructions() : {
       goal: "Draw one loop through every town, as short as you can.",
       how: [
         { action: "Drag from Start", detail: "through every town and back to Start." },

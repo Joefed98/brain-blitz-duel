@@ -338,6 +338,8 @@ export const DEAL_PINS = {
    * the words before that game's agreed stamp. Crowns queensRev 1.
    */
   queensPreAgreed: { texts: true },
+  /** Round Trip roundTripRev 1. */
+  roundtripPreAgreed: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

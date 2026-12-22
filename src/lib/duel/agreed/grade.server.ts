@@ -5,6 +5,8 @@
 import type { Graded } from "../grade";
 import type { PuzzleData } from "../types";
 import { usesQueensAgreed } from "./queens";
+import { usesRoundTripAgreed } from "./roundTrip";
+import { gradeRoundTripAgreed } from "./roundTrip.server";
 import { gradeQueensAgreed } from "./queens.server";
 import { agreedRun, type AgreedRun } from "./shell.server";
 
@@ -21,6 +23,7 @@ export function gradeAgreed(
   msRemaining: number,
   receivedMsRemaining?: number,
 ): Graded | null {
+  if (usesRoundTripAgreed(puzzle) && puzzle.type === "roundtrip") return gradeRoundTripAgreed(puzzle, parts().body, receivedMsRemaining);
   const grader = graderOf(puzzle);
   return grader ? grader(agreedRun(puzzle, parts(), msRemaining, receivedMsRemaining) as AgreedRun<never>) : null;
 }

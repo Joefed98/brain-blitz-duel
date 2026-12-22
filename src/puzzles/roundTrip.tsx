@@ -23,6 +23,7 @@ import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { LOGIC_DOCK_CLASS, ResetIcon, UndoIcon } from "@/components/puzzles/LogicDock";
 import { serverNow } from "@/lib/duel/clock";
+import { penLegCostKm, roundTripEventsOf, roundTripReplayOf, usesRoundTripAgreed } from "@/lib/duel/agreed/roundTrip";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   ROUND_TRIP_INTRO_SEED,
@@ -31,14 +32,12 @@ import {
   RT_MAP_W,
   RT_UNIT,
   dealRoundTrip,
-  decodeRoundTrip,
   encodeRoundTrip,
   formatOver,
   legCrossings,
   legDistanceKm,
   loopLengthKm,
   pathLengthKm,
-  replayRoundTrip,
   riverCrossings,
   riverYAt,
   roundTripCosts,
@@ -347,6 +346,17 @@ function Tolls({ X, puzzle, order, closed }: { X: MapLayout; puzzle: RoundTripPu
   return <>{out}</>;
 }
 
+/** The leg home from the open end, dashed (its cost, tolls in, is the figure slot's "Way home"). */
+function WayHome({ X, from, to }: { X: MapLayout; from: { x: number; y: number }; to: { x: number; y: number } }) {
+  const p = X.P(from);
+  const q = X.P(to);
+  return (
+    <g data-rt-way-home="" pointerEvents="none">
+      <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#cfe6ff" strokeWidth={1.8} strokeDasharray="2 6" strokeLinecap="round" opacity={0.75} />
+    </g>
+  );
+}
+
 interface TownMarks {
   joined: (i: number) => boolean;
   lit?: ((i: number) => boolean) | null;
@@ -431,6 +441,10 @@ export interface MapView {
   /** The reveal: the best loop as a gold ghost and your detour legs in orange. */
   best?: readonly number[] | null;
   tag?: { at: { x: number; y: number }; text: string } | null;
+  /** roundTripRev 2: the leg the pen is drawing, priced with its tolls (km); else its plain length. */
+  penKm?: number | null;
+  /** roundTripRev 2: draw the leg straight home from the open end. */
+  wayHome?: boolean;
   /** The river's note in the corner (live and level pictures). */
   riverNote?: boolean;
 }
@@ -533,6 +547,7 @@ export function RoundTripMap({
         {dim && !view.closed ? (
           <line x1={openPt.x} y1={openPt.y} x2={X.P(towns[0]!).x} y2={X.P(towns[0]!).y} stroke={RED} strokeWidth={2.2} strokeDasharray="3 6" strokeLinecap="round" opacity={0.8} data-rt-home="" />
         ) : null}
+        {view.wayHome ? <WayHome X={X} from={towns[open]!} to={towns[0]!} /> : null}
         <Tolls X={X} puzzle={puzzle} order={order} closed={view.closed} />
         {crosses.map((c, i) => {
           const p = X.P(c);
@@ -597,7 +612,7 @@ export function RoundTripMap({
           ) : null}
           <rect x={pen.x - 31} y={Math.max(14, pen.y - 26) - 12} width={62} height={24} rx={12} fill="rgb(4 14 22 / 0.9)" stroke="rgb(127 239 255 / 0.7)" strokeWidth={1.2} />
           <text x={pen.x} y={Math.max(14, pen.y - 26) + 4.5} textAnchor="middle" fontSize={13} fontWeight={800} fill="#dffbff" data-rt-leg="">
-            {`+${Math.round(penLegKm)} km`}
+            {`+${Math.round(view.penKm ?? penLegKm)} km`}
           </text>
         </g>
       ) : null}
@@ -647,7 +662,7 @@ type Finish = { kind: "win" | "loss"; t: number } | null;
 
 /** Decodes a stored log for display (the stored score is the server's). */
 function replayFor(puzzle: RoundTripPuzzleData, answer: string | null) {
-  return replayRoundTrip(puzzle, decodeRoundTrip(answer ?? "", puzzle.timeLimitMs).events);
+  return roundTripReplayOf(puzzle, roundTripEventsOf(puzzle, answer ?? ""));
 }
 
 /** The column's rule between the arena and the dock (styles.css: 12 px), and a spare px. */
@@ -663,7 +678,7 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   logRef.current = events;
   const live = useInFrame();
   const clock = () => Math.max(0, Math.round((roundNow ? roundNow() : serverNow()) - phaseStartedAt));
-  const replay = useMemo(() => (data ? replayRoundTrip(data, events) : null), [data, events]);
+  const replay = useMemo(() => (data ? roundTripReplayOf(data, events) : null), [data, events]);
   const costs = useMemo(() => (data ? roundTripCosts(data) : null), [data]);
 
   // The board's free space: the column less the dock, the tray pad and the figure slot (as Common Ground measures it).
@@ -737,31 +752,38 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   const order = replay?.order ?? [0];
   const closed = replay?.closed ?? false;
   const kind = finish?.kind ?? null;
+  const agreed = usesRoundTripAgreed(data);
+  /** The leg home, tolls in, once there is a way out to compare it with. */
+  const homeKm = agreed && costs && !closed && order.length > 2 ? costs[order[order.length - 1]!]![0]! : null;
+  // roundTripRev 2: Undo or Clear on a closed loop warns first and acts on the second press.
+  const [armed, setArmed] = useState<"undo" | "clear" | null>(null);
   const lenKm = costs ? (closed ? loopLengthKm(costs, order) : pathLengthKm(costs, order)) : 0;
   const bestKm = data?.bestKm ?? 0;
   const townsJoined = closed ? n : order.length;
   const figureShown = useFrameFigure(
     data
       ? kind === "win" || closed
-        ? { value: km(lenKm), unit: "km", cols: [{ label: "Best", value: `${km(bestKm)} km` }, { label: "Over", value: formatOver(lenKm / bestKm - 1) }], tone: "gold" as const }
+        ? { value: km(lenKm), unit: "km", cols: [{ label: "Best", value: `${km(bestKm)} km` }, { label: "Over", value: formatOver(lenKm / bestKm - 1) }], ...(agreed && kind !== "win" ? {} : { tone: "gold" as const }) }
         : {
             value: km(lenKm),
             unit: "km",
             cols: [
               { label: "Best", value: `${km(bestKm)} km` },
-              { label: "Towns", value: `${townsJoined} / ${n}` },
+              // roundTripRev 2: the way home takes the towns' place once there is one to weigh (the map shows the towns).
+              homeKm !== null && !kind ? { label: "Way home", value: `+${km(homeKm)} km` } : { label: "Towns", value: `${townsJoined} / ${n}` },
             ],
             ...(kind === "loss" ? { tone: "warn" as const } : {}),
           }
       : null,
   );
 
-  // Z / Backspace undo a leg, R clears (desktop); the handlers are set below once the map is known.
-  const keysRef = useRef<{ undo: () => void; clear: () => void } | null>(null);
+  // Z / Backspace undo a leg, R clears, F finishes a closed loop (desktop); the handlers are set below once the map is known.
+  const keysRef = useRef<{ undo: () => void; clear: () => void; finish: () => void } | null>(null);
   useGameKeys((kind, key, event) => {
-    const used = key === "z" || key === "Backspace" || key === "r";
+    const used = key === "z" || key === "Backspace" || key === "r" || (key === "f" && agreed);
     if (!used || kind !== "down" || event.repeat) return used;
-    if (key === "r") keysRef.current?.clear();
+    if (key === "f") keysRef.current?.finish();
+    else if (key === "r") keysRef.current?.clear();
     else keysRef.current?.undo();
     return true;
   });
@@ -772,7 +794,9 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   const X = roundTripLayout(w, h);
   const ox = (w - X.bw) / 2;
   const oy = (h - X.bh) / 2;
-  const active = !locked && !sent.current && !finish && !closed;
+  /** Input is open; the pen also needs an open loop. */
+  const playing = !locked && !sent.current && !finish;
+  const active = playing && !closed;
 
   const toBoard = (clientX: number, clientY: number): { x: number; y: number } | null => {
     const svg = svgRef.current;
@@ -820,7 +844,7 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
     let log = current;
     // Join every town the pen is in reach of (passing over a town joins it, as the design says).
     for (let guard = 0; guard < n + 1; guard++) {
-      const r = replayRoundTrip(data, log);
+      const r = roundTripReplayOf(data, log);
       if (r.closed) break;
       const town = reachable(p, REACH, r.order);
       if (town === null) break;
@@ -832,7 +856,9 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
         soundCue("roundtrip.close");
         drag.current = null;
         setPen(null);
-        send(log);
+        // roundTripRev 2: the round waits for Finish (or the clock), so the draft holds the closed loop meanwhile.
+        if (agreed) onDraftAnswer?.(encodeRoundTrip(log));
+        else send(log);
         return log;
       }
       soundCue("roundtrip.join");
@@ -876,26 +902,63 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
       }
     : {};
 
-  const canUndo = active && order.length > 1;
-  const canClear = active && order.length > 1;
+  const canUndo = (agreed ? playing : active) && order.length > 1;
+  const canClear = canUndo;
+  /** On a closed loop the first press only warns: a new close takes a new speed time. */
+  const warned = (what: "undo" | "clear") => {
+    if (!closed || armed === what) {
+      setArmed(null);
+      return true;
+    }
+    setArmed(what);
+    return false;
+  };
   const undo = () => {
-    if (!canUndo) return;
+    if (!canUndo || !warned("undo")) return;
     soundCue("roundtrip.undo");
     append({ k: "undo", t: Math.max(clock(), logRef.current[logRef.current.length - 1]?.t ?? 0) });
   };
   const clear = () => {
-    if (!canClear) return;
+    if (!canClear || !warned("clear")) return;
     soundCue("roundtrip.clear");
     append({ k: "clear", t: Math.max(clock(), logRef.current[logRef.current.length - 1]?.t ?? 0) });
   };
-  keysRef.current = { undo, clear };
+  const canFinish = agreed && playing && closed;
+  const finishRound = () => {
+    if (!canFinish) return;
+    const last = logRef.current[logRef.current.length - 1]?.t ?? 0;
+    const log: RoundTripEvent[] = [...logRef.current, { k: "finish", t: Math.max(clock(), last) }];
+    logRef.current = log;
+    setEvents(log);
+    send(log);
+  };
+  keysRef.current = { undo, clear, finish: finishRound };
 
   const ft = finish?.t ?? 0;
   const lit = kind === "win" ? Math.floor(lerp(0, n + 1, Math.min(1, ft / (WIN_SECONDS * 0.85)))) : undefined;
   // Crossed legs are never in the best loop on a flat map; with the Expert tolls they can be, so no hint there.
-  const crosses = data.river ? [] : legCrossings(data.towns, order, closed);
+  // roundTripRev 2 rings them at every level, as something to look at again and never as a promise of a saving.
+  const crosses = data.river && !agreed ? [] : legCrossings(data.towns, order, closed);
   const next = pen ? reachable(pen, REACH * 2.2, order) : null;
-  const hint = !kind && order.length === 1 ? "Drag from Start through every town and home" : !kind && crosses.length ? "Legs cross: a crossing is never in the best loop" : null;
+  /** The live leg's price: the real leg once the pen is near a town, else as the pen draws it; tolls in both. */
+  const penKmOf = (at: { x: number; y: number }): number => {
+    const from = order[order.length - 1]!;
+    if (next !== null) return costs[from]![next]!;
+    return penLegCostKm(data, from, { x: ((at.x - ox - PAD) / X.sc) * RT_UNIT, y: ((at.y - oy - PAD) / X.sc) * RT_UNIT });
+  };
+  const crossHint = !agreed ? "Legs cross: a crossing is never in the best loop" : data.river ? "Legs cross here. Compare the cost, tolls included" : "Legs cross here. Look for another order";
+  const hint = kind
+    ? null
+    : order.length === 1
+      ? "Drag from Start through every town and home"
+      : armed && closed && playing
+        ? `${armed === "undo" ? "Undo opens the loop" : "Clear drops the loop"}: your speed time is lost. Press again to go on`
+        : crosses.length
+          ? crossHint
+          : closed && playing
+            ? "Loop closed. Finish, or undo to shorten it"
+            : null;
+  const hintTone = order.length === 1 || (!armed && !crosses.length) ? "start" : "cross";
   const twin = live && !figureShown ? <span data-figure-twin="" className="rt-twin">{`${km(lenKm)} km, best ${km(bestKm)} km`}</span> : null;
   const view: MapView = {
     order,
@@ -903,8 +966,10 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
     finish: kind,
     ...(lit !== undefined ? { lit } : {}),
     pen: pen && !kind ? pen : null,
+    ...(agreed && pen ? { penKm: penKmOf(pen) } : {}),
+    wayHome: !kind && homeKm !== null,
     next,
-    cross: !kind && !data.river,
+    cross: !kind && (agreed || !data.river),
     riverNote: true,
   };
   return (
@@ -913,7 +978,7 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
         {twin}
         <RoundTripMap puzzle={data} view={view} w={w} h={h} uid="live" label={`Map of ${n} towns`} svgRef={svgRef} handlers={handlers} />
         {hint ? (
-          <div className="rt-toast" data-tone={order.length === 1 ? "start" : "cross"} aria-live="polite">
+          <div className="rt-toast" data-tone={hintTone} aria-live="polite">
             <span className="rt-toast-dot" aria-hidden="true" />
             <span>{hint}</span>
           </div>
@@ -922,12 +987,26 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
       <div ref={dockRef} data-game-controls="actions" data-logic-dock="roundtrip" className={LOGIC_DOCK_CLASS}>
         <button type="button" className="ldock-btn rt-dock-btn" disabled={!canUndo} onClick={undo}>
           <UndoIcon />
-          Undo leg
+          {agreed ? (
+            <span className="ldock-two">
+              <span>Undo leg</span>
+              <span className="ldock-cost" data-undo-cost="">
+                {closed ? "resets speed" : "free"}
+              </span>
+            </span>
+          ) : (
+            "Undo leg"
+          )}
         </button>
         <button type="button" className="ldock-btn rt-dock-btn" disabled={!canClear} onClick={clear}>
           <ResetIcon />
           Clear
         </button>
+        {agreed ? (
+          <button type="button" className="ldock-btn rt-dock-btn" disabled={!canFinish} onClick={finishRound}>
+            Finish
+          </button>
+        ) : null}
       </div>
     </div>
   );

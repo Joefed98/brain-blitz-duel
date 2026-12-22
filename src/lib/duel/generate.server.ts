@@ -176,6 +176,7 @@ import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
 import { generateQueens } from "./queens.server";
 import { dealsAgreed } from "./agreed/deals";
 import { dealQueensAgreed } from "./agreed/queens.server";
+import { dealRoundTripAgreed } from "./agreed/roundTrip";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
 import { generateSnap } from "./snap.server";
@@ -570,7 +571,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Hundred Metres (Dec 2026, sprintRev 1): the race from the room seed salted by type, at the asked level.
   if (type === "sprint") return generateSprint(gameSeed(type, context), context.level);
   // Round Trip (Dec 2026): the map from the room seed (salted by type and level), at the room's level.
-  if (type === "roundtrip") return generateRoundTrip(gameSeed(type, context), context.level ?? "normal");
+  if (type === "roundtrip") return (dealsAgreed("roundtrip") ? dealRoundTripAgreed : generateRoundTrip)(gameSeed(type, context), context.level ?? "normal");
   // True Colours (Dec 2026): the twenty cards from the room seed (salted by type and level), at the room's level.
   if (type === "truecolours") return generateTrueColours(gameSeed(type, context), context.level ?? "normal");
   // Landing Lights (Dec 2026): the arrival schedule from the room seed (salted by type), at the room's level, proved by

@@ -15,3 +15,12 @@ and Reset are free and never give a charge back). Unfinished: 130 × (right − 
 full-speed times are unchanged, but Hard is drawn again until plain deduction places at most 2 crowns from the empty
 board (it averaged 3.4, now 1.5). The line above Undo shows the quota, then the tapped square's row, column and region
 counts; a switch draws the region borders in high contrast. The help gives Expert's 120 s. Check `queens-agreed-check`.
+
+## Round Trip (`roundTripRev` 2)
+
+A closed loop stays open to Undo and Clear until Finish ("f" in the pen log); the last close is the one timed and
+measured, and a closed loop left at time counts as it stands. The first Undo or Clear on a closed loop only warns. The
+pen's leg and the way home show their cost with tolls; crossing legs ring red at every level, with words that promise
+nothing. Hard's towns stand in four clusters where always going to the nearest town costs at least 5 % over the best.
+150 / 25 / 25 and 120 open are unchanged, so a careless loop closed by 30 s is 175, as much as the best loop closed at the
+buzzer. Check `roundtrip-agreed-check`.
