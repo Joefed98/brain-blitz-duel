@@ -10,10 +10,12 @@
  *  - juice words where they happen (IN #3'S SLIPSTREAM, PERFECT SWOOP, + SLINGSHOT, #4 KICKS, ON HIS WHEEL, SPRINT,
  *    BELL LAP, DING), one at a time as in the gallery: queued in the order they happen, each starting once the last has
  *    faded, never two at once; and the finishes' words (FIRST OVER THE LINE; your place, dimmed; TIME in red).
+ *  - slipstreamRev 2 (22 Dec 2026): the final sprint's estimate: a mark on the energy bar where a sprint held from here to
+ *    the line would need it, and how far your energy would carry you ("SPRINT 60 M", "SPRINT TO THE LINE" in gold).
  * Every word comes from the sim's state and its moments (pops), so a replay shows the same HUD.
  */
 import {
-  rivalAt, slipstreamExitGap, slipstreamInBend, slipstreamPlace, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS,
+  rivalAt, SLIPSTREAM_REV_2, slipstreamExitGap, slipstreamInBend, slipstreamPlace, slipstreamSprintNeed, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS,
   type SlipstreamState,
 } from "./slipstream";
 import { slipstreamRideE } from "./slipstreamView";
@@ -22,6 +24,8 @@ export const SS_HUD_W = 390;
 export const SS_HUD_H = 720;
 /** The hint chip's middle (the gallery's 62 px under the frame's top band: 70 px into the world). */
 export const SS_HUD_HINT_Y = 70;
+/** slipstreamRev 2's sprint estimate, under the hint chip's row at the right. */
+export const SS_HUD_SPRINT_Y = 92;
 /** Where the lower half (the sprint's press) starts. */
 export const SS_HUD_HOLD_TOP = SS_HUD_H / 2;
 const FONT = "Archivo, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -448,6 +452,19 @@ export function drawSlipstreamHud(ctx: CanvasRenderingContext2D, s: Readonly<Sli
     ctx.beginPath();
     ctx.roundRect(14, 44, Math.max(6, (SS_HUD_W - 28) * share), 6, 3);
     ctx.fill();
+  }
+
+  // slipstreamRev 2: how far your energy would carry a sprint held from here, and the mark it must reach to last to the line.
+  if (s.rev >= SLIPSTREAM_REV_2 && !s.ended) {
+    const need = slipstreamSprintNeed(s);
+    const toLine = need <= s.energy;
+    if (need <= SS_E_MAX) {
+      ctx.fillStyle = toLine ? GOLD : TEXT;
+      ctx.fillRect(14 + ((SS_HUD_W - 28) * need) / SS_E_MAX - 1, 41, 2, 12);
+    }
+    // In steps of 5 m, so it reads steadily.
+    const metres = Math.floor((Math.floor(s.energy / s.lv.sprintCost) * s.lv.sprint) / (5 * SS_M)) * 5;
+    stripPill(ctx, SS_HUD_W - 10, SS_HUD_SPRINT_Y, [[toLine ? "SPRINT TO THE LINE" : `SPRINT ${metres} M`, 11, 700, toLine ? GOLD : DIM, 0.4]], true);
   }
 
   // The cover window, for every attack you could cover now.

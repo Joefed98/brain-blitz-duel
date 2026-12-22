@@ -12,21 +12,27 @@
  *
  * racingRev 3 (3 Nov 2026): driven exactly as racingRev 2. The bots do not read the corner speed signs (each level's
  * corner judgement is its share of the limit, as before), so the bands measure the gravel and the pace score alone.
+ *
+ * racingRev 6 (22 Dec 2026): great, near-perfect and elite drivers take the circuit's lane, following its line through the
+ * same late view and thumb error; every level but weak uses push-to-pass, a reaction after it comes on (RACING_BOT_V6).
  */
 import { inputAt, recordInput, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import {
   racingBalanceSpeed,
   racingGoTick,
+  racingPushReady,
   racingTrackOf,
   RACING_BRAKE,
+  RACING_INPUT_PUSH,
   RACING_INPUT_RANGES,
   RACING_INPUT_STICK,
   RACING_LAP_SEGS,
   RACING_LAPS,
+  RACING_REV_6,
   RACING_SEG,
   type RacingState,
 } from "../../../src/lib/arcade/racing";
-import { oracleRun, racingDriverInput, racingStickFor, type DriveTuning } from "../../racing-oracle";
+import { oracleRun, racingDriverInput, racingStickFor, racingV6Line, type DriveTuning } from "../../racing-oracle";
 import type { SkillBot } from "../bot";
 import type { SkillLevel } from "../human";
 
@@ -42,6 +48,9 @@ interface Style {
   /** Stick resolution the player holds (units). */
   quant: number;
 }
+
+/** Who takes the lane and who uses push-to-pass on racingRev 6 (a measuring tool may change it: racing-v6-bands.ts). */
+export const RACING_BOT_V6: { lane: SkillLevel[]; push: SkillLevel[] } = { lane: ["great", "near", "elite"], push: ["average", "good", "great", "near", "elite"] };
 
 const STYLE: Record<Exclude<SkillLevel, "perfect">, Style> = {
   weak: { share: 0.66, spread: 0.24, brakeShare: 0.6, every: 7, gain: 0.08, quant: 20 },
@@ -96,13 +105,16 @@ export const bot: SkillBot = ({ game, seed, human }) => {
   let nextMove = 1 + human.reactTicks();
   let held = { a: 0, b: 0 };
   let sent = "";
+  const v6 = rev >= RACING_REV_6;
+  const plan = { lane: RACING_BOT_V6.lane.includes(human.level), pushFrom: null };
+  let pushOn = 0;
   if (go) nextMove = go;
   while (!game.isOver(state) && state.tick < game.runTicks) {
     const t = state.tick + 1;
     history.push({ s: state.s, x: state.x, v: state.v });
     if (t >= nextMove) {
       const seen = history[Math.max(0, history.length - 1 - lag)]!;
-      const ctl = racingDriverInput(state, profile, tune, seen);
+      const ctl = racingDriverInput(state, profile, v6 ? { ...tune, line: racingV6Line({ ...state, s: seen.s }, plan) } : tune, seen);
       // The same thumb error over racingRev 2's longer steering throw (64 world px for full lock, not 46) moves the stick less.
       const aim = human.aim(rev >= 2 ? (100 / 60) * (46 / 64) : 100 / 60);
       const q = st.quant;
@@ -112,6 +124,13 @@ export const bot: SkillBot = ({ game, seed, human }) => {
       };
       nextMove = t + Math.max(1, st.every + human.int(-1, 1));
       lag = human.lagTicks();
+    }
+    if (v6 && !state.pushAt && RACING_BOT_V6.push.includes(human.level) && racingPushReady(state) && state.pedal > 0) {
+      if (!pushOn) pushOn = t + human.reactTicks();
+      if (t >= pushOn) {
+        state = game.step(state, recordInput(events, { t, k: RACING_INPUT_PUSH, a: 1, b: 0, c: 0, d: 0 }, game.inputRanges)) as RacingState;
+        continue;
+      }
     }
     const key = `${held.a},${held.b}`;
     if (key !== sent) {

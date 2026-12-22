@@ -466,7 +466,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "reactor") return generateReactor(context.level);
   // golfRev 3 reads the level the deal asks for (the difficulty framework's context.level; absent on main: Normal).
   if (type === "minigolf") return generateMinigolf((context as { level?: unknown }).level);
-  if (type === "pool") return generatePool();
+  // Cue Ball deals each level from its own proved bank since poolRev 8 (22 Dec 2026).
+  if (type === "pool") return generatePool(context.level);
   // Curl Champ's levels (the Sports overhaul): Easy, Hard and Expert deal from their own proved banks; Normal as before.
   if (type === "curling") return generateCurling(context.level);
   if (type === "blockfall") return generateBlockfall(context.level);

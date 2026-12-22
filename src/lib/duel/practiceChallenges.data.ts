@@ -481,32 +481,37 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 30), "bullseye.dead"),
   ch("bullseye", "Hoop shooter", "Thread five hoop shots on Hard.", "H", "fullset", true, part("Hoop shots", 25), "bullseye.one-hundred-and-twelve"),
   // Crazy Golf (minigolf): holes 120 + par 40 + under par 20 + speed 20 (53 s).
-  ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all(line("Under par", "gte", 4))),
-  ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, part("Par", 40)),
-  ch("minigolf", "Quick round", "Hole all five within 53 s.", "C", "speed", false, part("Speed", 20)),
+  // golfRev 6 (22 Dec 2026): birdies and time no longer score, so those goals read the counts stored with the run.
+  ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: f("birdies", "gte", 1), before: line("Under par", "gte", 4) })),
+  ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Par", 40) })),
+  ch("minigolf", "Quick round", "Hole all five within 53 s.", "C", "speed", false, all({ c: "since", path: "golfRev", from: 6, then: f("holed", "gte", 5), before: full("Speed", 20) }, { c: "since", path: "golfRev", from: 6, then: f("finishS", "lte", 53), before: full("Speed", 20) })),
   // golfRev 3 (15 Nov 2026): Hard's par is the best route, so its under-par bonus is for holing in par.
-  ch("minigolf", "Under, under", "Hole all five in par on Hard, where par is the best route.", "H", "par", true, part("Under par", 20)),
+  ch("minigolf", "Under, under", "Hole all five in par on Hard, where par is the best route.", "H", "par", true, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Under par", 20) })),
   // Cue Ball (pool): your balls 140 + black 10 + pots in a row 30 + speed 20 (69 s).
-  ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, part("Black", 10), "pool.black"),
-  ch("pool", "Clean break", "Pot the black without a foul.", "C", "clean", false, all(full("Black", 10), f("fouls", "eq", 0))),
-  ch("pool", "Run out", "Pot a ball straight after another, six times.", "C", "streak", false, part("Pots in a row", 30), "pool.streak"),
+  // poolRev 8 (22 Dec 2026): the black pays 30 and pots in a row no longer score, so Run out reads the stored count.
+  ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }), "pool.black"),
+  ch("pool", "Clean break", "Pot the black without a foul.", "C", "clean", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }, f("fouls", "eq", 0))),
+  ch("pool", "Run out", "Pot a ball straight after another, six times.", "C", "streak", false, all({ c: "since", path: "poolRev", from: 8, then: f("follows", "gte", 6), before: full("Pots in a row", 30) }), "pool.streak"),
   // Curl Champ (curling): stones 150 + takeouts 20 + red ring 20 + holding shot 10.
   ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, part("Holding shot", 10)),
   ch("curling", "House clearance", "Knock every red out of the house.", "C", "maxout", false, part("Takeouts", 20)),
   ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, part("Red ring", 20)),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
-  ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, part("Good eye", 20)),
-  ch("homerun", "Out of the park", "Hit three home runs.", "C", "fullset", false, part("Home runs", 30), "homerun.homers"),
-  ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, part("Gap hits", 30)),
+  // homerunRev 8 (22 Dec 2026): those three no longer score, so the same goals read the counts stored with the run; an
+  // older stamp's run reads its parts as before.
+  ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, all({ c: "since", path: "homerunRev", from: 8, then: f("taken", "gte", 5), before: full("Good eye", 20) })),
+  ch("homerun", "Out of the park", "Hit three home runs.", "C", "fullset", false, all({ c: "since", path: "homerunRev", from: 8, then: f("homers", "gte", 3), before: full("Home runs", 30) }), "homerun.homers"),
+  ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, all({ c: "since", path: "homerunRev", from: 8, then: f("gapHits", "gte", 5), before: full("Gap hits", 30) })),
   // Top Bins (freekick, freekickRev 8 since 18 Dec 2026, comebacks build 2): goals 100 + top bins 40 + under the wall 20 +
   // pass and strike 25 + five in a row 15. "Skill shooter" (rev 5's skill shots, gone on rev 8) became "Pass master".
   ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, part("Five in a row", 15)),
   ch("freekick", "Pass master", "Score five goals off the short pass.", "C", "target", false, part("Pass and strike", 25)),
   ch("freekick", "Top bins", "Score four top bins.", "C", "fullset", true, part("Top bins", 40)),
-  // Apex (racing): pace 160 + clean sectors 40.
+  // Apex (racing): racingRev 6 the race 150 + finish time 50; before it pace 160 + clean sectors 40.
   // D6 (23 Nov 2026): racingRev 5's clean sectors are 10 each (full at 4), racingRev 4's 5 each; four clean either way.
-  ch("racing", "Clean half", "Drive four sectors clean.", "C", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: line("Clean sectors", "gte", 40), before: line("Clean sectors", "gte", 20) })),
+  // racingRev 6 (22 Dec 2026): clean sectors no longer score, so the goal reads the count stored with the run.
+  ch("racing", "Clean half", "Drive four sectors clean.", "C", "clean", false, all({ c: "since", path: "racingRev", from: 6, then: f("clean", "gte", 4), before: { c: "since", path: "racingRev", from: 5, then: line("Clean sectors", "gte", 40), before: line("Clean sectors", "gte", 20) } })),
   // racingRev 4 (the Sports overhaul, 15 Nov 2026): the stored average speed itself on the three circuits, each with its
   // own pace range; older stamps keep the Pace line (110 there is 200 km/h).
   ch("racing", "Two hundred club", "Average 200 km/h.", "C", "speed", false, all({ c: "since", path: "racingRev", from: 4, then: f("pace10", "gte", 2000), before: line("Pace", "gte", 110) })),

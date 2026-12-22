@@ -1,4 +1,49 @@
-# Slipstream (`slipstream`, `slipstreamRev` 1), a Sports game
+# Slipstream (`slipstream`, `slipstreamRev` 2; 1 for stored rounds), a Sports game
+
+Rooms deal **`slipstreamRev` 2** since 22 Dec 2026: see "slipstreamRev 2" next. The rest of this page is slipstreamRev 1's
+record; its track, gestures, rivals and deal are slipstreamRev 2's too.
+
+## slipstreamRev 2: the agreed gameplay decisions (22 Dec 2026; what rooms deal)
+
+`docs/gameplay/games/slipstream.md`. The same race, gestures, five scripted rivals and dealt seeds as slipstreamRev 1, which
+replays and scores exactly as before (sports-six-legacy-check, slipstream-check). The pin `slipstreamPreAgreed` deals it.
+
+| Part        |     Max | How it pays                                                                             |
+| ----------- | ------: | --------------------------------------------------------------------------------------- |
+| Race (core) |     150 | 0 to 149 by distance until the line, 150 for finishing                                  |
+| Finish time |      50 | all of it for crossing before the fastest rival, in a straight line to none 8 s after   |
+| **Total**   | **200** | rivals beaten, drafting, slingshots, swoops and covers score nothing of their own       |
+
+- **Ranking**: a later finish never scores more, so players rank by finish time, then by distance if unfinished. Two players
+  at 200 are split by the room's own tie-break.
+- **Energy**: Hard and Expert start with Normal's 600 (500 and 400 before). Trial values: `SLIPSTREAM_V2_TRIAL`.
+- **The final sprint estimate**: the pill under the speed says how far your energy would carry a sprint ("SPRINT 60 M"). Once
+  the line is within a full tank's reach, a mark on the energy bar shows what a sprint held from here would take, gold with
+  "SPRINT TO THE LINE" once you have it. It counts a sprint in the open, on the inside lane, already up to speed.
+- **The last-lap bell** rings as the leader starts lap 3, with DING and BELL LAP, as on slipstreamRev 1.
+- **The deal**: slipstreamRev 1's 120 seeds a level, each with a stored proof plan at 200 through the server replay
+  (`scripts/slipstream-witness-v2.ts`, `slipstream-v2-check`).
+
+**What Normal's energy changed: next to nothing.** The elite bot under the human input limits, the same deals, races won
+outright (all five beaten):
+
+| Level  | slipstreamRev 1, first 12 | slipstreamRev 2, first 12 | slipstreamRev 1, all 120 | slipstreamRev 2, all 120 |
+| ------ | ------------------------: | ------------------------: | -----------------------: | -----------------------: |
+| Hard   |                      1/12 |                      1/12 |                   25/120 |                   25/120 |
+| Expert |                      0/12 |                      0/12 |                    7/120 |                    7/120 |
+
+Everyone fills the tank to its 1,000 limit in the pack: after 3.4 s at 600, 4.2 s at Hard's old 500 and 5 s at Expert's old
+400. So where you start is forgotten well before the finish: no Hard race ended on a different tick, and 5 of 120 at Expert
+did. To move the win rate, the levers are the rivals' final kicks (`rKick`, `rKickM`), the size of the tank or the cost of a
+sprint.
+
+**Does drafting still decide the race? Yes.** The same riders on the same deals with the slipstream saving and giving nothing
+(`slipstream-bands --rev=2 --limits --nodraft`) win outright 13/120 on Easy (108 with drafting), and 0/120 on Normal (68),
+Hard (25) and Expert (7). The elite's median score falls from 200 / 200 / 196 / 189 to 187 / 166 / 155 / 150.
+
+Shared human drafting waits for the live server, as the decision page says.
+
+## slipstreamRev 1
 
 Short-track cycling on the deterministic arcade engine, born on the arcade scoring standard. The first half (13 Dec
 2026) built the sim, the deal and the 2D chase view unregistered; the second half (18 Dec 2026) added the gestures of

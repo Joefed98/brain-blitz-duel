@@ -124,6 +124,7 @@ import { poolBankV2SeedFor } from "../../src/lib/duel/poolBankV2.server";
 import { poolBankV3SeedFor } from "../../src/lib/duel/poolBankV3.server";
 import { poolBankV6SeedFor } from "../../src/lib/duel/poolBankV6.server";
 import { poolBankV7SeedFor } from "../../src/lib/duel/poolBankV7.server";
+import { poolBankV8SeedFor } from "../../src/lib/duel/poolBankV8.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "../../src/lib/arcade/curling";
 import { encodeCurlingRun, replayCurlingRun } from "../../src/lib/duel/curling";
 import { curlingBankSeedFor } from "../../src/lib/duel/curlingBank.server";
@@ -416,7 +417,7 @@ export const GAMES: GameSpec[] = [
     gameFor: (rev, seed) => minigolfGameFor(minigolfParsOf(seed), minigolfRevOf(rev, seed)),
     // golfRev 3 (the Crazy Golf overhaul): the dealt holes, pars and level (the level tool, scripts/level-tune.ts).
     // D6 (27 Nov 2026): golfRev 4 plays golfRev 3's holes on its own figures.
-    gameForPuzzle: (p) => (p.golfRev === 3 || p.golfRev === 4 || p.golfRev === 5 ? minigolfGameFor(p.pars, p.golfRev, { holes: p.holes, level: p.level ?? "normal" }) : minigolfGameFor(p.pars ?? minigolfParsOf(p.seed), minigolfRevOf(p.golfRev ?? null, p.seed))),
+    gameForPuzzle: (p) => (p.golfRev === 3 || p.golfRev === 4 || p.golfRev === 5 || p.golfRev === 6 ? minigolfGameFor(p.pars, p.golfRev, { holes: p.holes, level: p.level ?? "normal" }) : minigolfGameFor(p.pars ?? minigolfParsOf(p.seed), minigolfRevOf(p.golfRev ?? null, p.seed))),
     checkpoint: minigolfCheckpoint,
     encode: (run) => encodeMinigolfRun(run),
     replay: (seed, raw, rev) => replayMinigolfRun(seed, raw, minigolfParsOf(seed), minigolfRevOf(rev ?? null, seed)),
@@ -426,9 +427,10 @@ export const GAMES: GameSpec[] = [
     type: "pool",
     live: POOL_REV,
     // poolRev 7 (19 Dec 2026, the gallery's bigger ball) deals its own re-proved bank (poolRev 3's layouts, 59 of 60).
-    seedFor: poolBankV7SeedFor,
+    // poolRev 8 (22 Dec 2026, the agreed gameplay decisions): Normal's bank.
+    seedFor: (n) => poolBankV8SeedFor(n),
     // poolRev 2, 3, 4, 5 and 6 measure on their own banks' layouts.
-    seedForRev: (n, rev) => (rev === 2 ? poolBankV2SeedFor(n) : rev === 3 || rev === 4 || rev === 5 ? poolBankV3SeedFor(n) : rev === 6 ? poolBankV6SeedFor(n) : undefined),
+    seedForRev: (n, rev) => (rev === 2 ? poolBankV2SeedFor(n) : rev === 3 || rev === 4 || rev === 5 ? poolBankV3SeedFor(n) : rev === 6 ? poolBankV6SeedFor(n) : rev === 7 ? poolBankV7SeedFor(n) : undefined),
     gameFor: (rev) => poolGameFor(rev),
     // The level (stage 3): the dealt puzzle's level rides on the state, so the bot sees its preview and fouls cost its level's.
     gameForPuzzle: (puzzle) => poolGameForPuzzle(puzzle),

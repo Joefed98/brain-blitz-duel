@@ -268,19 +268,22 @@ function expectations(): Record<string, Expect> {
     // Swerve's comeback (swerveRev 2): its three challenges against the live spec.
     "swerve.close-shave": { say: [[20, of("swerve", "Near misses")]] },
     "swerve.lance-through": { say: [[10, of("swerve", "Lance breaks")]] },
-    "minigolf.birdie": { say: [[1, 1]], th: [[4, Number(/(\d+) for each hole under par/.exec(specPart("minigolf", "Under par")?.how ?? "")?.[1])]] },
+    "minigolf.birdie": { say: [[1, 1]], th: [[1, 1]] }, // golfRev 6: a stored birdie, no longer its points
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
-    "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, withinS("minigolf", "Speed")]] },
-    "minigolf.under-under": { say: [[5, of("minigolf", "Under par")]] },
-    "pool.run-out": { say: [[6, of("pool", "Pots in a row")]] },
-    "pool.streak": { say: [[6, of("pool", "Pots in a row")]] },
+    "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, 53]] }, // golfRev 6: the stored finish time (no Speed part)
+    "minigolf.under-under": { say: [[5, of("minigolf", "Par")]] },
+    // Changed 22 Dec 2026 (poolRev 8, listed for Joe in the PR): pots in a row no longer score, so six is the challenge's own count.
+    "pool.run-out": { say: [[6, 6]] },
+    "pool.streak": { say: [[6, 6]] },
     "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
     "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
     "pool.clean-break": { th: [[0, 0]] },
     "curling.red-ring-circus": { say: [[8, of("curling", "Red ring")]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
     // are the part's own count; Top Bins' Skill shooter's five are 15 points at the part's own each.
-    "homerun.good-eye": { say: [[5, of("homerun", "Good eye")]] },
+    // Changed 22 Dec 2026 (homerunRev 8, the agreed gameplay decisions, listed for Joe in the PR): Good eye, Home runs and Gap
+    // hits are no longer parts of the score, so their numbers are the challenge's own count (`since` homerunRev 8).
+    "homerun.good-eye": { say: [[5, 5]] },
     "homerun.homers": { say: [[10, of("homerun", "Home runs")]] },
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
     "freekick.five-alive": { say: [[5, 5]] },

@@ -2,7 +2,10 @@ import { speedPreRedesignPinned } from "./speedRedesign";
 import { sprintHelp } from "./standard/sprintRules";
 import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
-import { HOMERUN_STD_SPEC_V5 } from "@/lib/arcade/homerun";
+import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7 } from "@/lib/arcade/homerun";
+import { MINIGOLF_STD_SPEC_V5 } from "@/lib/arcade/minigolf";
+import { poolStdSpecFor } from "@/lib/arcade/pool";
+import { PR_STD_SPEC } from "@/lib/arcade/puckrush";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -1419,9 +1422,30 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("mahjong", `Each Shuffle costs ${MAHJONG_SHUFFLE_COST}.`),
     },
     // The Sports group (30 Oct 2026; docs/arcade-standard/homerun.md, freekick.md, racing.md).
+    // homerunRev 8 (22 Dec 2026, the agreed gameplay decisions; docs/gameplay/games/homerun.md). The rev 7 words below stay
+    // for a check that pins `homerunPreV8`.
+    homerun: !dealPinned("homerunPreV7") && !dealPinned("homerunPreV8") ? {
+      goal: "Bat through one innings: bring home ten runs on ten hits and walks before three outs.",
+      how: [
+        { action: "Swipe the pad to swing", detail: "as the ball arrives; swipe towards a lit gap to place it. Leave it alone to take." },
+        { action: "Contact or Power:", detail: "choose before the pitch. Contact is easier to time and hits line drives, Power is harder to time and carries over the wall." },
+        { action: "Leave balls outside the zone:", detail: "four are a walk. Take a strike or swing and miss three times and you’re out." },
+        { action: "Gaps:", detail: "the lit gaps between the fielders are hits; a ball into a fielder is caught. From Normal up the fielders shift for each batter (the radar shows how)." },
+        { action: "Read the pitch:", detail: "each kind leaves its own coloured wake (fastball white, curveball red, slider cyan, changeup green, splitter gold). On Easy and Normal the lens shows its seams and names it.", helpOnly: true },
+        { action: "The strike zone:", detail: "the dashed box. A ball that touches it is a strike if you leave it; four wholly outside it are a walk.", helpOnly: true },
+        { action: "Timing:", detail: "a perfect swing goes exactly where you aimed; early pulls it, late pushes it, and either takes some distance off.", helpOnly: true },
+        { action: "Runners:", detail: "run by themselves. They move up by the hit’s bases, a runner on second scores on a single, and a walk pushes them on.", helpOnly: true },
+        { action: "The wall:", detail: "from Normal up the centre fielder climbs it and catches a ball that only just clears it. Aim away from him.", helpOnly: true },
+        { action: "The innings ends", detail: "at three outs, when the clock runs out, or once you have ten runs and ten hits or walks.", helpOnly: true },
+        { action: "Levels:", detail: "Easy throws fastballs and changeups, names every pitch and closes a timing ring on the ball; Normal adds curveballs, sliders, splitters, a low arm slot, the shifts and the climbing centre fielder; Hard takes the lens away, tunnels pitches and tightens the timing; Expert is quicker again, with a deeper shift and the tightest timing.", helpOnly: true },
+        { action: "In Practice,", detail: "look back at any pitch of your innings after it ends.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same pitches and shifts in the same order.", helpOnly: true },
+      ],
+      score: liveStdHelp("homerun"),
+    } :
     // homerunRev 7 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/homerun/design.md). The rev 5 / 6
     // words below stay for a check that pins `homerunPreV7`.
-    homerun: !dealPinned("homerunPreV7") ? {
+    !dealPinned("homerunPreV7") ? {
       goal: "Bat through one innings: score as many runs as you can before three outs.",
       how: [
         { action: "Swipe the pad to swing", detail: "as the ball arrives; swipe towards a lit gap to place it. Leave it alone to take." },
@@ -1436,7 +1460,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy throws fastballs and changeups, names every pitch and closes a timing ring on the ball; Normal adds curveballs and a shift for each batter; Hard adds sliders and pitches that tunnel, with no lens; Expert a late-dropping splitter, a changing arm slot, a deeper shift and a centre fielder who climbs the wall.", helpOnly: true },
         { action: "Everyone", detail: "faces the same pitches and shifts in the same order.", helpOnly: true },
       ],
-      score: liveStdHelp("homerun"),
+      score: stdHelp(HOMERUN_STD_SPEC_V7),
     } : {
       goal: "Bat through one innings: score as many runs as you can before three outs.",
       how: [
@@ -1493,7 +1517,29 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: stdHelp(FREEKICK_V6_STD_SPEC),
     },
-    racing: {
+    // racingRev 6 (22 Dec 2026, the agreed gameplay decisions); racingRev 5's words stay for a check that pins `racingPreAgreed`.
+    racing: !(dealPinned("racingPreAgreed") || dealPinned("racingPreFive")) ? {
+      goal: "Drive two laps faster than everyone else.",
+      how: [
+        { action: "Five red lights:", detail: "go when they go out." },
+        { action: "Joystick:", detail: "left and right steer, push up to go, pull down to brake." },
+        { action: "PUSH:", detail: "one two-second burst of extra speed a race. Its button comes on along the pit straight; braking ends it early." },
+        { action: "The lane:", detail: "each circuit has a shorter way round one bend. Miss its opening and you lose more than it saves." },
+        { action: "Stay on the tarmac:", detail: "grass and walls cost time." },
+        { action: "The start:", detail: "the car waits on its grid spot while five red lights come on, one a second. When they all go out, the race clock starts.", helpOnly: true },
+        { action: "Steering", detail: "is gentle near the middle of the stick and turns the wheels smoothly; push it right out for full lock. Let go to coast.", helpOnly: true },
+        { action: "PUSH", detail: "is ready from the last corner of lap 1, and again on the run to the flag if you have not used it. It holds the throttle down for you.", helpOnly: true },
+        { action: "The three circuits", detail: "and their lanes: Sunset Park’s Park cut (left, at the first hairpin), Harbour Run’s Dockside lane (right, at the third long bend) and Ridge Loop’s Mountain tunnel (right, after the second hairpin).", helpOnly: true },
+        { action: "In a lane", detail: "a barrier stands between you and the road until the exit. Steer in before it starts and back out where it ends.", helpOnly: true },
+        { action: "Corner speed signs:", detail: "the red-ringed sign before a sharp corner shows the speed it can be taken at. Braking boards (150, 100, 50) count down to it.", helpOnly: true },
+        { action: "The gravel", detail: "slows the car to about two thirds of its speed; back on the tarmac it picks up faster.", helpOnly: true },
+        { action: "Sector times", detail: "show as you drive. They are for you alone and score nothing.", helpOnly: true },
+        { action: "Ghost cars", detail: "show the other players in the room. They can’t touch you and passing them scores nothing.", helpOnly: true },
+        { action: "Everyone", detail: "races the same track. The faster finish wins; anyone still out at 90 s is placed by how far they got.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help.", helpOnly: true },
+      ],
+      score: liveStdHelp("racing"),
+    } : {
       goal: "Drive two laps as fast and as cleanly as you can.",
       how: [
         { action: "Five red lights:", detail: "go when they go out." },
@@ -1515,7 +1561,31 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // The Sports group (30 Oct 2026; docs/arcade-standard/minigolf.md, pool.md, curling.md): on the arcade scoring
     // standard from their first stamps.
-    minigolf: {
+    // golfRev 6 (22 Dec 2026, the agreed gameplay decisions); golfRev 5's words stay for a check that pins `minigolfPreAgreed`.
+    minigolf: !dealPinned("minigolfPreAgreed") ? {
+      goal: "Hole all five holes in as few strokes as you can.",
+      how: [
+        { action: "Pull back from the ball", detail: "to aim and set the power; let go to play the shot." },
+        { action: "Putt or Chip:", detail: "choose at the foot of the screen. A chip flies over water, sand and low walls, then rolls on." },
+        { action: "Par for each hole", detail: "is shown at the top; hole out in par or better for the full score." },
+        { action: "Landing pads:", detail: "chip onto them. A spring bounces the ball high over walls and buildings, the shortcut; a dark rubber pad stops it dead; a gold plate kicks it the way its arrow points.", helpOnly: true },
+        { action: "The map button,", detail: "top right, shows the whole hole; tap it to open the plan and tap anywhere to close it.", helpOnly: true },
+        { action: "The power meter and the dots", detail: "show the power and the aim: a putt's dots run to its first bounce, ringed in gold; a chip's arc to where it lands.", helpOnly: true },
+        { action: "Slopes:", detail: "the light and the mowing stripes show the ground. A lit face rises towards the top left; the stripes bend over every bump.", helpOnly: true },
+        { action: "The last two holes", detail: "roll on uneven ground: gentle mounds push the ball away, hollows pull it in.", helpOnly: true },
+        { action: "Windmills:", detail: "the sails turn across the doorway. Wait for the gap, then putt through; a sail knocks the ball back. A chip meets them too.", helpOnly: true },
+        { action: "Tunnels:", detail: "roll over a dark hole and the ball pops out of the outlet ringed in the same colour. Some holes have two, to different places.", helpOnly: true },
+        { action: "Loop-the-loops:", detail: "roll in hard enough and the ball goes round and out of the far end; too slow and it rolls back out.", helpOnly: true },
+        { action: "Bridges", detail: "cross the water; bowls round the cup gather a ball in.", helpOnly: true },
+        { action: "Sand", detail: "slows a rolling ball hard and stops a chip dead; castle gates have one archway; the striped curved walls carry the ball round.", helpOnly: true },
+        { action: "Water:", detail: "one stroke added, and the ball goes back where you played it from.", helpOnly: true },
+        { action: "Levels:", detail: "Easy allows par + 4 strokes and slower sails; Normal par + 3; Hard par + 3, extra hazards, smaller landing pads and a shorter aim line; Expert par + 2, faster sails, the smallest pads and the shortest line. The ground plays the same at every level.", helpOnly: true },
+        { action: "Par is what a strong player scores on the hole", detail: "at the level (never below the best route we proved), so a missed line can still be made up with a chip, a bank or a shortcut.", helpOnly: true },
+        { action: "When time runs out,", detail: "a ball already moving finishes its roll and counts. An unfinished hole pays by how close the ball lies.", helpOnly: true },
+        { action: "Every round is five holes", detail: "from a bank of proven holes, the same five for everyone. On Normal they hold every surface, obstacle and shortcut between them.", helpOnly: true },
+      ],
+      score: liveStdHelp("minigolf"),
+    } : {
       goal: "Hole all five holes in as few strokes as you can.",
       how: [
         { action: "Pull back from the ball", detail: "to aim and set the power; let go to play the shot." },
@@ -1536,9 +1606,31 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Par is what a strong player scores on the hole", detail: "at the level (never below the best route we proved), so a birdie takes a sharper line or a shortcut.", helpOnly: true },
         { action: "Every round is five holes", detail: "from a bank of proven holes, the same five for everyone.", helpOnly: true },
       ],
-      score: liveStdHelp("minigolf"),
+      score: stdHelp(MINIGOLF_STD_SPEC_V5),
     },
-    pool: {
+    // poolRev 8 (22 Dec 2026, the agreed gameplay decisions); poolRev 7's words stay for a check that pins `poolPreAgreed`.
+    pool: !dealPinned("poolPreAgreed") && !dealPinned("poolPreZones") ? {
+      goal: "Pot your seven, spots or stripes, then the black, without a miss.",
+      how: [
+        { action: "Your set:", detail: "each table deals you spots or stripes; the chip top left shows which, the ones you have potted faded. The black stays locked until they’re down." },
+        { action: "Drag anywhere on the table", detail: "to turn the cue round the cue ball; drag further from the ball for finer aim." },
+        { action: "Pull the cue back", detail: "on the power bar at the bottom and let go to shoot." },
+        { action: "Leave a next pot:", detail: "pot one of yours and stop the cue ball where any of your balls has a clear, straight way to a pocket. It scores Position points, five times." },
+        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul (−10)." },
+        { action: "What counts as a next pot:", detail: "nothing between the cue ball and the ball, nothing between the ball and the pocket, no cushion needed. The ball is ringed when you leave one. After your last ball, it is the black.", helpOnly: true },
+        { action: "Tap the table", detail: "to point the cue straight at that spot.", helpOnly: true },
+        { action: "The aim line", detail: "runs to the first ball it hits and ends in a ghost ball, where the cue ball will meet it.", helpOnly: true },
+        { action: "Power:", detail: "the further you pull the cue, the harder the shot; the bar shows it in %.", helpOnly: true },
+        { action: "Spin:", detail: "tap the spin ball, bottom right, and place the red dot anywhere on it: high for top spin (follow), low for back spin (draw, which pulls the cue ball back), left or right for side, which bends the bounce off a cushion.", helpOnly: true },
+        { action: "Cue ball potted:", detail: "a scratch; it comes back to its spot and costs you 5 seconds.", helpOnly: true },
+        { action: "The black is last:", detail: "it counts only once your seven are down (Easy: five).", helpOnly: true },
+        { action: "The black too early", detail: "(before then) ends your run with no black points.", helpOnly: true },
+        { action: "When time runs out,", detail: "a shot already played rolls to its end and counts. Everything you potted stays.", helpOnly: true },
+        { action: "Every layout is proved clearable", detail: "without a miss, with full Position points. The same table and set for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy needs five of your seven before the black, runs the object ball’s line all the way and a foul costs 5; Normal needs all seven, shows a shorter line and a foul costs 10; Hard packs the balls tighter and shortens the line again; Expert is the tightest, with only the ghost ball, and a foul costs 15.", helpOnly: true },
+      ],
+      score: liveStdHelp("pool", "Each foul costs 10 (Easy 5, Expert 15)."),
+    } : {
       goal: "Pot your seven, spots or stripes, then the black, without a miss.",
       how: [
         { action: "Your set:", detail: "each table deals you spots or stripes; the chip top left shows which, the ones you have potted faded. The black stays locked until they’re down." },
@@ -1556,7 +1648,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Every layout is proved clearable", detail: "without a miss, with full Position points. The same table and set for everyone.", helpOnly: true },
         { action: "Levels:", detail: "Easy runs the object ball's path all the way, opens the black once 5 of your 7 are down and a foul costs 3; Normal is as above; Hard: a foul costs 8; Expert: a foul costs 10.", helpOnly: true },
       ],
-      score: liveStdHelp("pool", "Each foul costs 5."),
+      score: stdHelp(poolStdSpecFor(7), "Each foul costs 5."),
     },
     curling: {
       goal: "Beat the red stones to the button with all eight of yours.",
@@ -1783,8 +1875,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("downhill"),
     },
     // Slipstream (Sports, Dec 2026, slipstreamRev 1; docs/arcade-standard/slipstream.md): the wheel, the swoop, the cover
-    // and the sprint, all gestures (Joe's signed gallery, #725 round 3).
-    slipstream: {
+    // and the sprint, all gestures (Joe's signed gallery, #725 round 3). slipstreamRev 2 (22 Dec 2026, the agreed gameplay
+    // decisions); slipstreamRev 1's words stay for a check that pins `slipstreamPreAgreed`.
+    slipstream: !dealPinned("slipstreamPreAgreed") ? {
+      goal: "Three laps in a pack of six: be the first over the line.",
+      how: [
+        { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
+        { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
+        { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
+        { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to swoop: on the gold chevrons for a perfect swoop." },
+        { action: "The mark on your energy", detail: "is what a sprint held from here to the line would take. The bell rings for the last lap.", helpOnly: true },
+        { action: "Slingshots:", detail: "pull out of a rival's slipstream, or swoop, and pass him while the speed lasts. It scores nothing by itself: it gets you to the line sooner.", helpOnly: true },
+        { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
+        { action: "The same rivals", detail: "for everyone: they never react to you. The faster finish wins; anyone still out at 75 s is placed by how far they got.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's rivals are slower and your slipstream stronger; Hard's and Expert's attack more, kick from further out and leave a shorter window to cover. Hard and Expert start you with Normal's energy.", helpOnly: true },
+      ],
+      score: liveStdHelp("slipstream"),
+    } : {
       goal: "Three laps against five rivals: beat them all to the line.",
       how: [
         { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
@@ -1798,7 +1905,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("slipstream"),
     },
-    puckrush: {
+    // puckRev 2 (22 Dec 2026, the agreed gameplay decisions); puckRev 1's words stay for a check that pins `puckrushPreAgreed`.
+    puckrush: !dealPinned("puckrushPreAgreed") ? {
+      goal: "Score the target of goals past the keeper bot before time runs out.",
+      how: [
+        { action: "Pull back below the puck", detail: "and let go to shoot: the shot goes the other way, a longer pull is harder." },
+        { action: "Flick sideways as you let go", detail: "to spin it: three steps of curl, more the faster you flick." },
+        { action: "The keeper reacts after you let go:", detail: "it moves to where the puck would go in a straight line. Shoot past its reach, bank it off a side rail or curl it." },
+        { action: "Rebounds:", detail: "a puck coming back down your half can be shot while it moves. A ring round it shows the moment it is yours.", helpOnly: true },
+        { action: "Pillars and the sliding bar", detail: "turn the puck away: go round them or bank off them. On Normal four serves have the pillar and four the bar, never both.", helpOnly: true },
+        { action: "The round ends", detail: "when you reach the target or time runs out. A shot already on its way at the end still counts.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wider goal, a slower keeper and 8 goals to score; Normal 10; Hard has the pillar and the bar together; Expert two pillars, the bar and 12 goals.", helpOnly: true },
+        { action: "The same serves and the same keeper", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("puckrush"),
+    } : {
       goal: "Score the target of goals past the keeper bot before time runs out.",
       how: [
         { action: "Pull back below the puck", detail: "and let go to shoot: the shot goes the other way, a longer pull is harder." },
@@ -1809,7 +1930,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy has a wider goal and a slower keeper with 8 goals to score; Hard adds a pillar; Expert a pair of pillars, a sliding bar and 12 goals.", helpOnly: true },
         { action: "The same serves and the same keeper", detail: "for everyone.", helpOnly: true },
       ],
-      score: liveStdHelp("puckrush"),
+      score: stdHelp(PR_STD_SPEC),
     },
     vertigo: {
       goal: "Fly the Dart to the gate without going over the edge.",
@@ -2924,9 +3045,9 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   minesweeper: { how: "Tap to reveal; numbers count mines." },
   homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe the pad to swing into a gap." },
   freekick: { goal: "Score ten free kicks past the keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Draw the shot from the ball, or pass and strike." },
-  racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
+  racing: { goal: "Drive two laps as fast as you can.", how: "Go when the lights go out." },
   downhill: { goal: "Ski through every gate, fast.", how: "Drag to lean; swipe down to push, hold still to tuck." },
-  slipstream: { goal: "Beat five rivals over three laps.", how: "Ride in a wheel; hold below to sprint, swipe to move." },
+  slipstream: { goal: "Be first over the line after three laps.", how: "Ride in a wheel; hold below to sprint, swipe to move." },
   goldrush: { goal: "Dig out gems and climb out with them.", how: "Hold the pad to dig; Prop and TNT are your tools." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },

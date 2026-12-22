@@ -571,13 +571,13 @@ export function drawSlipstreamPlay(ctx: CanvasRenderingContext2D, s: SlipstreamS
 }
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
-export function slipstreamArtGame(level?: Level | null): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
-  return { ...slipstreamGameFor(level), draw: drawSlipstream };
+export function slipstreamArtGame(level?: Level | null, rev?: number): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
+  return { ...slipstreamGameFor(level, rev), draw: drawSlipstream };
 }
 
 /** The play stage's game: the art plus the view beyond the world. */
-export function slipstreamPlayGame(level?: Level | null): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
-  return { ...slipstreamGameFor(level), draw: drawSlipstreamPlay };
+export function slipstreamPlayGame(level?: Level | null, rev?: number): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
+  return { ...slipstreamGameFor(level, rev), draw: drawSlipstreamPlay };
 }
 
 /* ================================ Beyond the world ================================ */

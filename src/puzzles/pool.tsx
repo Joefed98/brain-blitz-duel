@@ -36,6 +36,8 @@ import {
   POOL_H,
   POOL_INPUT_SHOT,
   POOL_REV,
+  POOL_REV_AGREED,
+  POOL_V8_TRIAL,
   POOL_REV_ZONES,
   POOL_RUN_TICKS_V4,
   poolSetName,
@@ -563,6 +565,14 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
  */
 export function poolLevelLine(level: unknown, rev?: unknown): string | null {
   const lv = poolLevelOf(level);
+  if (poolRevOf(typeof rev === "number" ? rev : undefined) >= POOL_REV_AGREED) {
+    const at = lv ?? "normal";
+    const cost = POOL_V8_TRIAL[at].foul;
+    if (at === "easy") return `Easy: ${POOL_V8_TRIAL.easy.need} of your 7 before the black, a full-length preview; a foul costs ${cost}.`;
+    if (at === "normal") return `Normal: all 7 before the black, a shorter preview; a foul costs ${cost}.`;
+    if (at === "hard") return `Hard: the balls lie closer and the preview is shorter again; a foul costs ${cost}.`;
+    return `Expert: the tightest table, only the ghost ball shows, and a foul costs ${cost}.`;
+  }
   if (poolRevOf(typeof rev === "number" ? rev : undefined) >= POOL_REV_ZONES) {
     const at = lv ?? "normal";
     const cost = poolFoulPts(lv ? { level: lv, rev: POOL_REV_ZONES } : { rev: POOL_REV_ZONES });

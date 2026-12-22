@@ -8,7 +8,7 @@ import { NORMAL, type Level } from "./levels";
 export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
   puckrush: {
     easy: "Easy: a wider goal and a slower keeper that reacts later, more spin on every flick, and 8 goals to score.",
-    hard: "Hard: a narrower goal, a quicker keeper with more reach, and a pillar in front of the goal.",
+    hard: "Hard: a narrower goal, a quicker keeper with more reach, and a pillar and a sliding bar together on every serve.",
     expert: "Expert: the narrowest goal and the quickest keeper, two pillars, a bar sliding across the middle, and 12 goals to score.",
   },
   vertigo: {
@@ -41,6 +41,13 @@ export const RACING_D6_NOTES: Readonly<Record<Exclude<Level, "normal">, string>>
   easy: "Easy: a wider road, a lower par pace, the gravel keeps 80 % of your speed, and braking points are painted before each sharp corner.",
   hard: "Hard: a narrower road with the tyre walls closer, every km/h under the par pace costs more, and the gravel keeps half your speed.",
   expert: "Expert: the narrowest road, tighter hairpins (Ridge Loop keeps its own), every km/h under par costs even more, the gravel keeps about a third of your speed, and only the corner speed signs help (no braking boards or racing line).",
+};
+
+/** Apex's levels on racingRev 6 (22 Dec 2026): racingRev 5's roads, ranked by finish time (no par pace). */
+export const RACING_V6_NOTES: Readonly<Record<Exclude<Level, "normal">, string>> = {
+  easy: "Easy: a wider road and lane, the gravel keeps 80 % of your speed, and braking points are painted before each sharp corner.",
+  hard: "Hard: a narrower road and lane, and the gravel keeps half your speed.",
+  expert: "Expert: the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), the gravel keeps about a third of your speed, and only the corner speed signs help (no braking boards or racing line).",
 };
 
 /** The line for a game at a level, or null (Normal, or a game with no note). */

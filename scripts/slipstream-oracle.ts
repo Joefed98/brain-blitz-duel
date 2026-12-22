@@ -12,7 +12,9 @@
  * slipstream-deal.ts keeps only seeds on which its log, encoded as the phone encodes it, scores exactly 200 through the
  * server replay. The skill-band bots (scripts/slipstream-bots.ts) ride the same plans with a Human's limits.
  *
- *   bun scripts/slipstream-oracle.ts [--level=hard] [seed…]
+ * Every function takes the slipstreamRev it plays (1 when absent; 2 is dealt since 22 Dec 2026).
+ *
+ *   bun scripts/slipstream-oracle.ts [--level=hard] [--rev=2] [seed…]
  *
  * Script-only: floats and Math are fine here; the result is an input log the sim replays.
  */
@@ -174,8 +176,8 @@ export const ORACLE_PLANS: RidePlan[] = (() => {
 })();
 
 /** A plan ridden on `seed`: the phone's log and the end state. */
-export function slipstreamRideEvents(seed: number, plan: RidePlan, level?: Level | null): { events: ArcadeInputEvent[]; state: SlipstreamState } {
-  const game = slipstreamGameFor(level);
+export function slipstreamRideEvents(seed: number, plan: RidePlan, level?: Level | null, rev = 1): { events: ArcadeInputEvent[]; state: SlipstreamState } {
+  const game = slipstreamGameFor(level, rev);
   let s = game.init(seed);
   const rider = slipstreamRider(plan);
   const events: ArcadeInputEvent[] = [];
@@ -206,13 +208,13 @@ export function nearPlans(p: RidePlan): RidePlan[] {
 }
 
 /** The oracle's log on `seed`: the best plan of the grid, then of the plans near the best (first best wins). */
-export function slipstreamOracleEvents(seed: number, level?: Level | null, plans: readonly RidePlan[] = ORACLE_PLANS): { events: ArcadeInputEvent[]; state: SlipstreamState; plan: RidePlan } {
-  const game = slipstreamGameFor(level);
+export function slipstreamOracleEvents(seed: number, level?: Level | null, plans: readonly RidePlan[] = ORACLE_PLANS, rev = 1): { events: ArcadeInputEvent[]; state: SlipstreamState; plan: RidePlan } {
+  const game = slipstreamGameFor(level, rev);
   let best: { events: ArcadeInputEvent[]; state: SlipstreamState; plan: RidePlan } | null = null;
   let bestScore = -1;
   const tryAll = (list: readonly RidePlan[]) => {
     for (const plan of list) {
-      const r = slipstreamRideEvents(seed, plan, level);
+      const r = slipstreamRideEvents(seed, plan, level, rev);
       const sc = game.score(r.state);
       if (sc > bestScore) {
         bestScore = sc;
@@ -228,8 +230,8 @@ export function slipstreamOracleEvents(seed: number, level?: Level | null, plans
 }
 
 /** A log played on the live sim, encoded as the phone encodes it, and replayed by the server. */
-export function slipstreamEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null) {
-  const game = slipstreamGameFor(level);
+export function slipstreamEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null, rev = 1) {
+  const game = slipstreamGameFor(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const checkpoints = [];
@@ -238,20 +240,21 @@ export function slipstreamEncodeAndReplay(seed: number, events: ArcadeInputEvent
     if (s.tick % SS_CHECKPOINT_INTERVAL === 0) checkpoints.push(slipstreamCheckpoint(s));
   }
   const raw = encodeSlipstreamRun({ seed, claimedScore: game.score(s), events, endTick: s.tick, checkpoints });
-  return { raw, live: s, result: replaySlipstreamRun(seed, raw, level) };
+  return { raw, live: s, result: replaySlipstreamRun(seed, raw, level, rev) };
 }
 
-export function slipstreamOracleRun(seed: number, level?: Level | null) {
-  const { events, plan } = slipstreamOracleEvents(seed, level);
-  return { events, plan, ...slipstreamEncodeAndReplay(seed, events, level) };
+export function slipstreamOracleRun(seed: number, level?: Level | null, rev = 1) {
+  const { events, plan } = slipstreamOracleEvents(seed, level, ORACLE_PLANS, rev);
+  return { events, plan, ...slipstreamEncodeAndReplay(seed, events, level, rev) };
 }
 
 if (import.meta.main) {
   const level = (process.argv.find((a) => a.startsWith("--level="))?.slice(8) ?? "normal") as Level;
+  const rev = Number(process.argv.find((a) => a.startsWith("--rev="))?.slice(6) ?? 1);
   const seeds = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
   for (const seed of seeds.length ? seeds : [1, 2, 3, 4, 5, 6, 7, 8]) {
     const t0 = performance.now();
-    const { result: r, plan } = slipstreamOracleRun(seed, level);
+    const { result: r, plan } = slipstreamOracleRun(seed, level, rev);
     console.log(
       `${level} seed ${seed}: ${r.score}${r.flagged ? " FLAGGED" : ""} · ${r.parts.map((p) => p.points).join("/")} · beaten ${r.beaten} · draft ${(r.draftTicks / 60).toFixed(1)} s · slings ${r.slingshots} · ${r.finished ? `${(r.time / 60).toFixed(1)} s (par ${(r.par / 60).toFixed(1)} s)` : "not finished"} · plan ${JSON.stringify(plan)} · ${Math.round(performance.now() - t0)} ms`,
     );

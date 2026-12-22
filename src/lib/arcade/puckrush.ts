@@ -22,6 +22,12 @@
  * the read 40 (5 for each goal off a bank or a curl that goes in on the far side from a keeper drawn at least a quarter
  * of its reach the other way, up to 8); Speed 25 (a win only: full by PR_PAR_PER_GOAL ticks a goal of the target, 0 at the buzzer); Accuracy 15 (the
  * share of shots that scored). Any played run scores at least 1; no input scores 0.
+ *
+ * puckRev 2 (22 Dec 2026, the agreed gameplay decisions, docs/gameplay/games/puckrush.md): the same table, keeper and
+ * shot. Goals 150, Accuracy 30 (the share of shots that scored, weighted by the share of the goals made) and Speed 20; no
+ * points for beating the read. Every serve carries its own obstacles (PR2_TRIAL `course`): Normal teaches the pillar and
+ * the sliding bar one at a time, Hard and Expert play them together. `openTick` marks the tick a puck coming back down
+ * becomes playable. A shot on its way at the buzzer is played out once and counts. puckRev 1 is exactly as before.
  */
 import { inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSpeed, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -30,7 +36,11 @@ import { hashInts } from "./cards/cards";
 import { icos, isin, isqrt } from "./trig";
 
 export const PUCKRUSH_REV = 1;
-export const PUCKRUSH_REV_DEALT = PUCKRUSH_REV;
+/** puckRev 2: goals, accuracy by progress and speed (the agreed gameplay decisions). */
+export const PUCKRUSH_REV_AGREED = 2;
+export const PUCKRUSH_REV_DEALT = PUCKRUSH_REV_AGREED;
+/** A stored revision as the sim reads it (anything past 2 plays as 2). */
+export const puckRevOf = (rev?: number | null): number => ((rev ?? 1) >= PUCKRUSH_REV_AGREED ? PUCKRUSH_REV_AGREED : PUCKRUSH_REV);
 export const PR_RUN_TICKS = 60 * 60;
 export const PR_INPUT_SHOT = 1;
 
@@ -102,6 +112,27 @@ export function prLevelOf(level: unknown): PrLevel {
   return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
 }
 
+/** What a serve of puckRev 2 carries: an open table, the pillars, the sliding bar, or both. */
+export type PrCourse = "open" | "pillar" | "bar" | "both";
+/**
+ * puckRev 2's Trial values, for Joe's tuning (docs/gameplay/games/puckrush.md), all in one place: the goal quota, what each
+ * serve carries (in order, then round again), and the level's pillars and bar. The rest of a level is PR_LEVELS'.
+ */
+export const PR2_TRIAL: Readonly<Record<PrLevel, { target: number; course: readonly PrCourse[]; pillars: PrLevelRules["pillars"]; bar: NonNullable<PrLevelRules["bar"]> | null }>> = {
+  easy: { target: 8, course: ["open"], pillars: [], bar: null },
+  normal: {
+    target: 10,
+    course: ["open", "open", "pillar", "pillar", "pillar", "pillar", "bar", "bar", "bar", "bar"],
+    pillars: [[0, u(0.72)]],
+    bar: { y: u(-0.05), half: u(0.22), travel: u(0.42) },
+  },
+  hard: { target: 10, course: ["both"], pillars: [[0, u(0.72)]], bar: { y: u(-0.05), half: u(0.24), travel: u(0.42) } },
+  expert: { target: 12, course: ["both"], pillars: PR_LEVELS.expert.pillars, bar: PR_LEVELS.expert.bar },
+};
+/** puckRev 2 (Trial): Speed is full within this many ticks a goal, and the proof shoots this long after a serve is ready. */
+export const PR2_PAR_PER_GOAL = 180;
+export const PR2_ORACLE_WAIT = 45;
+
 /* ================================ The deal ================================ */
 
 export interface PrDeal {
@@ -115,6 +146,8 @@ export interface PrDeal {
   spots: readonly (readonly [number, number])[];
   /** The proved shot for each of the first `target` serves (the oracle's; the check replays them). */
   proof: readonly PrShot[];
+  /** puckRev 2: this deal as each kind of serve plays it (its obstacles in `rules`). */
+  courses?: Readonly<Partial<Record<PrCourse, PrDeal>>>;
 }
 
 export interface PrShot {
@@ -195,6 +228,8 @@ export interface PrState {
   ended: number;
   endTick: number;
   std: number;
+  /** puckRev 2: the tick the puck last became playable (a serve ready, or a rebound come back over the midline). */
+  openTick?: number;
 }
 
 /* ================================ Physics ================================ */
@@ -423,6 +458,18 @@ export function prShotAt(angle: number, speed: number, spin: number): PrShot {
   return { a: trunc((isin(angle) * speed) / 16384), b: trunc((icos(angle) * speed) / 16384), c: spin };
 }
 
+/** puckRev 2's proof shot: the first goal within `maxTicks`, the plainest first (no spin, then more). */
+function prAnyGoal(deal: PrDeal, x: number, y: number, barT: number, maxTicks: number): PrShot | null {
+  for (const spin of [0, 1, -1, 2, -2, 3, -3])
+    for (const speed of ORACLE_SPEEDS)
+      for (const angle of ORACLE_ANGLES) {
+        const shot = prShotAt(angle, speed, spin);
+        const r = prTryShot(deal, x, y, barT, shot);
+        if (r.out === PR_OUT_GOAL && r.ticks <= maxTicks) return shot;
+      }
+  return null;
+}
+
 /**
  * The oracle's shot for a fresh serve from (x, y), taken `barT` ticks after it was ready: the first goal that beats the
  * read (a bank or a curl past a wrong-footed keeper) within `maxTicks`, else null.
@@ -443,15 +490,25 @@ export function prBestShot(deal: PrDeal, x: number, y: number, barT: number, max
 /** The longest a proved shot may take (so the oracle's run is inside Speed's par). */
 export const PR_PROOF_MAX_TICKS = PR_PAR_PER_GOAL - PR_SHOW_TICKS - PR_SERVE_TICKS - PR_ORACLE_WAIT - 2;
 
+export const PR2_PROOF_MAX_TICKS = PR2_PAR_PER_GOAL - PR_SHOW_TICKS - PR_SERVE_TICKS - PR2_ORACLE_WAIT - 2;
+
 const dealCache = new Map<string, PrDeal>();
 
+/** What serve `serve` carries at a level on puckRev 2. */
+export function prCourseAt(level: PrLevel, serve: number): PrCourse {
+  const course = PR2_TRIAL[level].course;
+  return course[serve % course.length]!;
+}
+
 /** The deal for a seed and level: everything from the seed, the first `target` serves proved. */
-export function prDeal(seed: number, level: PrLevel): PrDeal {
-  const key = `${seed >>> 0}:${level}`;
+export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV): PrDeal {
+  const v2 = puckRevOf(rev) >= PUCKRUSH_REV_AGREED;
+  const key = `${seed >>> 0}:${level}${v2 ? ":2" : ""}`;
   const hit = dealCache.get(key);
   if (hit) return hit;
-  const rules = PR_LEVELS[level];
-  let rng = hashInts([seed >>> 0, 0x5075636b, PR_LEVEL_ORDER.indexOf(level)]) | 0;
+  const own = PR2_TRIAL[level];
+  const rules: PrLevelRules = v2 ? { ...PR_LEVELS[level], target: own.target, pillars: own.pillars, bar: own.bar } : PR_LEVELS[level];
+  let rng = hashInts([seed >>> 0, 0x5075636b, PR_LEVEL_ORDER.indexOf(level), ...(v2 ? [2] : [])]) | 0;
   const draw = (n: number) => {
     const r = rngBelow(rng, n);
     rng = r.state;
@@ -462,6 +519,7 @@ export function prDeal(seed: number, level: PrLevel): PrDeal {
   const delay = rules.delay + draw(3) - 1;
   const barPeriod = rules.bar ? 140 + 2 * draw(31) : 0;
   const base: PrDeal = { level, rules, keeperSpeed, delay, barPeriod, spots: [], proof: [] };
+  const course = (name: PrCourse): PrDeal => ({ ...base, rules: { ...rules, pillars: name === "open" || name === "bar" ? [] : rules.pillars, bar: name === "open" || name === "pillar" ? null : rules.bar } });
   const spots: [number, number][] = [];
   const proof: PrShot[] = [];
   for (let i = 0; i < PR_SERVES; i++) {
@@ -472,7 +530,9 @@ export function prDeal(seed: number, level: PrLevel): PrDeal {
         spots.push([sx, sy]);
         break;
       }
-      const shot = prBestShot(base, sx, sy, PR_ORACLE_WAIT, PR_PROOF_MAX_TICKS);
+      const shot = v2
+        ? prAnyGoal(course(prCourseAt(level, i)), sx, sy, PR2_ORACLE_WAIT, PR2_PROOF_MAX_TICKS)
+        : prBestShot(base, sx, sy, PR_ORACLE_WAIT, PR_PROOF_MAX_TICKS);
       if (shot) {
         spots.push([sx, sy]);
         proof.push(shot);
@@ -481,7 +541,10 @@ export function prDeal(seed: number, level: PrLevel): PrDeal {
       if (tries > 200) throw new Error("puckrush: no provable serve");
     }
   }
-  const deal: PrDeal = { ...base, spots, proof };
+  const deal: PrDeal = {
+    ...base, spots, proof,
+    ...(v2 ? { courses: Object.fromEntries([...new Set(own.course)].map((n) => [n, { ...course(n), spots, proof }])) } : {}),
+  };
   if (dealCache.size > 64) dealCache.clear();
   dealCache.set(key, deal);
   return deal;
@@ -489,13 +552,14 @@ export function prDeal(seed: number, level: PrLevel): PrDeal {
 
 /* ================================ The sim ================================ */
 
-export function prInit(seed: number, level: PrLevel = "normal"): PrState {
-  const deal = prDeal(seed, level);
+export function prInit(seed: number, level: PrLevel = "normal", rev: number = PUCKRUSH_REV): PrState {
+  const deal = prDeal(seed, level, rev);
   const [sx] = deal.spots[0]!;
   return {
-    tick: 0, rev: PUCKRUSH_REV, seed: seed >>> 0, lv: PR_LEVEL_ORDER.indexOf(level), phase: PR_SERVE, phaseTick: 0, serve: 0, readyTick: 0,
+    tick: 0, rev: puckRevOf(rev), seed: seed >>> 0, lv: PR_LEVEL_ORDER.indexOf(level), phase: PR_SERVE, phaseTick: 0, serve: 0, readyTick: 0,
     x: sx, y: PR_SPOT_START_Y, vx: 0, vy: 0, spin: 0, touched: 0, rails: 0, shotTick: 0, kx: 0, ktx: 0, kdir: 0, reads: [], crossed: 0, wrong: 0,
     goals: 0, beats: 0, shots: 0, saves: 0, out: PR_OUT_NONE, outTick: 0, log: [], acted: 0, rejects: 0, ended: 0, endTick: 0, std: 1,
+    ...(puckRevOf(rev) >= PUCKRUSH_REV_AGREED ? { openTick: -1 } : {}),
   };
 }
 
@@ -503,8 +567,10 @@ export function prLevelAt(s: Pick<PrState, "lv">): PrLevel {
   return PR_LEVEL_ORDER[s.lv] ?? "normal";
 }
 
-export function prDealOf(s: Pick<PrState, "seed" | "lv">): PrDeal {
-  return prDeal(s.seed, prLevelAt(s));
+/** The deal a state plays: on puckRev 2 with its serve's own obstacles in `rules`. */
+export function prDealOf(s: Pick<PrState, "seed" | "lv" | "rev" | "serve">): PrDeal {
+  const deal = prDeal(s.seed, prLevelAt(s), s.rev);
+  return deal.courses?.[prCourseAt(prLevelAt(s), s.serve)] ?? deal;
 }
 
 /** Whether the sim takes a shot now: the puck at rest in your half, or coming back down it. */
@@ -518,6 +584,44 @@ function serveNext(s: PrState, deal: PrDeal): PrState {
   const serve = Math.min(s.serve + 1, deal.spots.length - 1);
   const [sx] = deal.spots[serve]!;
   return { ...s, phase: PR_SERVE, phaseTick: s.tick, serve, x: sx, y: PR_SPOT_START_Y, vx: 0, vy: 0, spin: 0, touched: 0, rails: 0, crossed: 0, wrong: 0, ktx: 0 };
+}
+
+/** One tick of a live puck and its keeper; `late` counts the ticks a shot plays on past the buzzer (puckRev 2). */
+function liveTick(state: PrState, deal: PrDeal, late = 0): PrState {
+  let s = state;
+  const w: World = {
+    x: s.x, y: s.y, vx: s.vx, vy: s.vy, spin: s.spin, touched: s.touched, rails: s.rails, kx: s.kx, ktx: s.ktx, kdir: s.kdir,
+    crossed: s.crossed, wrong: s.wrong, reads: s.reads.slice(), since: s.tick + late - 1 - s.shotTick, barT: s.tick + late - 1 - s.readyTick, event: 0,
+  };
+  physTick(w, deal);
+  s = { ...s, x: w.x, y: w.y, vx: w.vx, vy: w.vy, spin: w.spin, touched: w.touched, rails: w.rails, kx: w.kx, ktx: w.ktx, kdir: w.kdir, reads: w.reads, crossed: w.crossed, wrong: w.wrong };
+  const mark = (out: number, beat: number): PrState => {
+    const log = s.log.slice();
+    const last = log[log.length - 1];
+    if (last && last.out === PR_OUT_NONE) log[log.length - 1] = { ...last, out, beat };
+    return { ...s, log, out, outTick: s.tick };
+  };
+  if (w.event === 4) {
+    s = mark(PR_OUT_SAVE, 0);
+    s.saves++;
+  } else if (w.event === PR_OUT_GOAL) {
+    const last = s.log[s.log.length - 1];
+    const fresh = last ? last.out === PR_OUT_NONE : false;
+    const beat = s.rev < PUCKRUSH_REV_AGREED && fresh && (s.rails > 0 || s.spin !== 0) && s.wrong ? 1 : 0;
+    s = fresh ? mark(PR_OUT_GOAL, beat) : { ...s, out: PR_OUT_GOAL, outTick: s.tick };
+    s = { ...s, goals: s.goals + 1, beats: s.beats + beat, phase: PR_SHOW, phaseTick: s.tick, vx: 0, vy: 0 };
+    if (s.goals >= deal.rules.target) return { ...s, ended: 1, endTick: s.tick };
+  } else if (w.event === PR_OUT_MISS) {
+    const last = s.log[s.log.length - 1];
+    s = last && last.out === PR_OUT_NONE ? mark(PR_OUT_MISS, 0) : s;
+    s = { ...s, phase: PR_SHOW, phaseTick: s.tick, vx: 0, vy: 0 };
+  } else if (w.event === 5) {
+    // At rest in your half: ready to shoot again from where it stopped (the bar's clock runs on).
+    const last = s.log[s.log.length - 1];
+    s = last && last.out === PR_OUT_NONE ? mark(PR_OUT_MISS, 0) : s;
+    s = { ...s, phase: PR_READY, phaseTick: s.tick };
+  }
+  return s;
 }
 
 export function prStep(state: PrState, input: ArcadeInputEvent | null): PrState {
@@ -543,40 +647,17 @@ export function prStep(state: PrState, input: ArcadeInputEvent | null): PrState 
     s = { ...s, x: sx, y, kx: s.kx + step };
     if (k >= PR_SERVE_TICKS) s = { ...s, phase: PR_READY, phaseTick: s.tick, readyTick: s.tick, y: sy, kx: 0, ktx: 0, kdir: 0 };
   } else if (s.phase === PR_LIVE) {
-    const w: World = {
-      x: s.x, y: s.y, vx: s.vx, vy: s.vy, spin: s.spin, touched: s.touched, rails: s.rails, kx: s.kx, ktx: s.ktx, kdir: s.kdir,
-      crossed: s.crossed, wrong: s.wrong, reads: s.reads.slice(), since: s.tick - 1 - s.shotTick, barT: s.tick - 1 - s.readyTick, event: 0,
-    };
-    physTick(w, deal);
-    s = { ...s, x: w.x, y: w.y, vx: w.vx, vy: w.vy, spin: w.spin, touched: w.touched, rails: w.rails, kx: w.kx, ktx: w.ktx, kdir: w.kdir, reads: w.reads, crossed: w.crossed, wrong: w.wrong };
-    const mark = (out: number, beat: number): PrState => {
-      const log = s.log.slice();
-      const last = log[log.length - 1];
-      if (last && last.out === PR_OUT_NONE) log[log.length - 1] = { ...last, out, beat };
-      return { ...s, log, out, outTick: s.tick };
-    };
-    if (w.event === 4) {
-      s = mark(PR_OUT_SAVE, 0);
-      s.saves++;
-    } else if (w.event === PR_OUT_GOAL) {
-      const last = s.log[s.log.length - 1];
-      const fresh = last ? last.out === PR_OUT_NONE : false;
-      const beat = fresh && (s.rails > 0 || s.spin !== 0) && s.wrong ? 1 : 0;
-      s = fresh ? mark(PR_OUT_GOAL, beat) : { ...s, out: PR_OUT_GOAL, outTick: s.tick };
-      s = { ...s, goals: s.goals + 1, beats: s.beats + beat, phase: PR_SHOW, phaseTick: s.tick, vx: 0, vy: 0 };
-      if (s.goals >= deal.rules.target) return { ...s, ended: 1, endTick: s.tick };
-    } else if (w.event === PR_OUT_MISS) {
-      const last = s.log[s.log.length - 1];
-      s = last && last.out === PR_OUT_NONE ? mark(PR_OUT_MISS, 0) : s;
-      s = { ...s, phase: PR_SHOW, phaseTick: s.tick, vx: 0, vy: 0 };
-    } else if (w.event === 5) {
-      // At rest in your half: ready to shoot again from where it stopped (the bar's clock runs on).
-      const last = s.log[s.log.length - 1];
-      s = last && last.out === PR_OUT_NONE ? mark(PR_OUT_MISS, 0) : s;
-      s = { ...s, phase: PR_READY, phaseTick: s.tick };
-    }
+    s = liveTick(s, deal);
+    if (s.ended) return s;
   } else if (s.phase === PR_SHOW && s.tick - s.phaseTick >= PR_SHOW_TICKS) s = serveNext(s, deal);
-  if (!s.ended && s.tick >= PR_RUN_TICKS) s = { ...s, ended: 2, endTick: s.tick };
+  const v2 = s.rev >= PUCKRUSH_REV_AGREED;
+  if (!s.ended && s.tick >= PR_RUN_TICKS) {
+    // puckRev 2: a shot already on its way is played out to its goal, save or miss (SHOT_LIMIT ends it); nothing new.
+    if (v2) for (let late = 1; s.phase === PR_LIVE && !s.ended && s.log[s.log.length - 1]?.out === PR_OUT_NONE; late++) s = liveTick(s, deal, late);
+    if (!s.ended) s = { ...s, ended: 2, endTick: s.tick };
+  }
+  // puckRev 2: the instant the puck becomes playable (the art rings it).
+  if (v2 && prCanShoot(s) && !prCanShoot(state)) s = { ...s, openTick: s.tick };
   return s;
 }
 
@@ -599,14 +680,34 @@ export const PR_STD_SPEC: StdSpec = {
   ],
 };
 
-export function prTarget(s: Pick<PrState, "lv">): number {
-  return PR_LEVELS[prLevelAt(s)].target;
+/** puckRev 2's parts. */
+export const PR2_GOALS_MAX = 150;
+export const PR2_ACC_MAX = 30;
+export const PR2_SPEED_MAX = 20;
+export const PR_STD_SPEC_V2: StdSpec = {
+  field: "puckRev",
+  rev: PUCKRUSH_REV_AGREED,
+  parts: [
+    { key: "core", label: "Goals", max: PR2_GOALS_MAX, item: "goal", how: "a straight line over the goals, all of it at the level's target" },
+    { key: "accuracy", label: "Accuracy", max: PR2_ACC_MAX, how: "the share of your shots that scored, times the share of the target reached" },
+    { key: "speed", label: "Speed", max: PR2_SPEED_MAX, how: `reach the target fast: all of it within ${PR2_PAR_PER_GOAL / 60} s a goal, none at the buzzer` },
+  ],
+};
+
+export function prTarget(s: Pick<PrState, "lv" | "rev">): number {
+  return s.rev >= PUCKRUSH_REV_AGREED ? PR2_TRIAL[prLevelAt(s)].target : PR_LEVELS[prLevelAt(s)].target;
 }
 
 export function puckRushStdParts(state: PrState): StdPart[] | null {
   if (!state || !state.std) return null;
   const target = prTarget(state);
   const won = state.ended === 1;
+  if (state.rev >= PUCKRUSH_REV_AGREED)
+    return [
+      stdPart(PR_STD_SPEC_V2, "core", stdLine(PR2_GOALS_MAX, state.goals, target), `${state.goals} of ${target} goals`),
+      stdPart(PR_STD_SPEC_V2, "accuracy", state.shots ? stdLine(PR2_ACC_MAX, state.goals * Math.min(state.goals, target), state.shots * target) : 0, `${state.goals} of ${state.shots} shots, ${state.goals} of ${target} goals`),
+      stdPart(PR_STD_SPEC_V2, "speed", won ? stdSpeed(PR2_SPEED_MAX, state.endTick, target * PR2_PAR_PER_GOAL, PR_RUN_TICKS) : 0, won ? `${Math.max(0, Math.floor((PR_RUN_TICKS - state.endTick) / 60))} s left` : "no win"),
+    ];
   const speed = won ? stdSpeed(PR_SPEED_MAX, state.endTick, target * PR_PAR_PER_GOAL, PR_RUN_TICKS) : 0;
   const acc = state.shots ? stdLine(PR_ACC_MAX, state.goals, state.shots) : 0;
   return [
@@ -621,7 +722,7 @@ export function puckRushScore(state: PrState): number {
   return stdScore(puckRushStdParts(state) ?? [], Boolean(state.acted));
 }
 
-export const PR_BAND_CURVE = bandCurve([0, 1], [0, PR_GOALS_MAX]);
+export const PR_BAND_CURVE = bandCurve([0, 1], [0, PR2_GOALS_MAX]);
 
 export function puckRushBandParts(state: PrState): BandParts {
   const parts = puckRushStdParts(state) ?? [];
@@ -647,38 +748,41 @@ export function prCheckpoint(s: PrState): PrCheckpoint {
 
 const INPUT_RANGES = [inputRange(PR_INPUT_SHOT, [-PR_VMAX * 2, PR_VMAX * 2], [-PR_VMAX * 2, PR_VMAX * 2], [-PR_SPIN_STEPS, PR_SPIN_STEPS])];
 
-const games = new Map<PrLevel, ArcadeGame<PrState, ArcadeInputEvent | null>>();
-/** The game at a level (Normal unless the stored puzzle says otherwise). */
-export function puckRushGameFor(level?: unknown): ArcadeGame<PrState, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<PrState, ArcadeInputEvent | null>>();
+/** The game at a level (Normal unless the stored puzzle says otherwise) and a stored revision (none: puckRev 1). */
+export function puckRushGameFor(level?: unknown, rev?: number | null): ArcadeGame<PrState, ArcadeInputEvent | null> {
   const lv = prLevelOf(level);
-  let g = games.get(lv);
+  const r = puckRevOf(rev);
+  const key = `${lv}:${r}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "puckrush",
       runTicks: PR_RUN_TICKS,
-      init: (seed) => prInit(seed, lv),
+      init: (seed) => prInit(seed, lv, r),
       step: prStep,
       isOver: (s) => s.ended !== 0,
       score: puckRushScore,
       draw: () => {},
       inputRanges: INPUT_RANGES,
     };
-    games.set(lv, g);
+    games.set(key, g);
   }
   return g;
 }
 export const puckRushGame = puckRushGameFor("normal");
 
 /** The oracle's whole run for a deal: each proved shot PR_ORACLE_WAIT ticks after its serve is ready (an input log). */
-export function prOracleEvents(seed: number, level: PrLevel): ArcadeInputEvent[] {
-  const game = puckRushGameFor(level);
-  const deal = prDeal(seed, level);
+export function prOracleEvents(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV): ArcadeInputEvent[] {
+  const game = puckRushGameFor(level, rev);
+  const deal = prDeal(seed, level, rev);
+  const wait = puckRevOf(rev) >= PUCKRUSH_REV_AGREED ? PR2_ORACLE_WAIT : PR_ORACLE_WAIT;
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   let pending: ArcadeInputEvent | null = null;
   while (!s.ended) {
     const t = s.tick + 1;
-    if (!pending && s.phase === PR_READY && s.tick - s.readyTick + 1 >= PR_ORACLE_WAIT && s.serve < deal.proof.length) {
+    if (!pending && s.phase === PR_READY && s.tick - s.readyTick + 1 >= wait && s.serve < deal.proof.length) {
       const shot = deal.proof[s.serve]!;
       pending = { t, k: PR_INPUT_SHOT, a: shot.a, b: shot.b, c: shot.c, d: 0 };
     }

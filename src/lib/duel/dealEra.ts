@@ -264,10 +264,35 @@ export const DEAL_PINS = {
   minigolfPreD6: { texts: true },
   /** sports.server.ts: Crazy Golf golfRev 4, before golfRev 5 (the signed Sports redesign: elite pars, landing pads, Dec 2026). */
   minigolfPreSig: { texts: true },
+  /**
+   * sports.server.ts: Crazy Golf on golfRev 5 (four parts, golfRev 5's hole bank), before golfRev 6 (22 Dec 2026, the
+   * agreed gameplay decisions: 24 a hole and 16 for its target). Checks written for golfRev 5 pin it.
+   */
+  minigolfPreAgreed: { texts: true },
+  /**
+   * sports.server.ts generatePuckRush: Puck Rush puckRev 1, before puckRev 2 (22 Dec 2026, the agreed gameplay decisions:
+   * goals 150, accuracy by progress 30, speed 20; the pillar and the bar taught apart on Normal). puckrush-check pins it.
+   */
+  puckrushPreAgreed: { texts: true },
+  /**
+   * sports.server.ts generateRacing: Apex racingRev 5, before racingRev 6 (22 Dec 2026, the agreed gameplay decisions: ranked
+   * by finish time, push-to-pass, a lane on each circuit). Checks written for racingRev 5 pin it.
+   */
+  racingPreAgreed: { texts: true },
   /** sports.server.ts: Cue Ball poolRev 5, before poolRev 6 (the signed Sports redesign: fouls −5, position zones, Dec 2026). */
   poolPreZones: { texts: true },
   /** sports.server.ts: Cue Ball poolRev 6, before poolRev 7 (the gallery's bigger ball, Joe's round-2 review, 19 Dec 2026). */
   poolPreBigBall: { texts: false },
+  /**
+   * slipstream.server.ts: Slipstream slipstreamRev 1, before slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions:
+   * ranked by finish time, Normal's energy on Hard and Expert). Checks written for slipstreamRev 1 pin it.
+   */
+  slipstreamPreAgreed: { texts: true },
+  /**
+   * sports.server.ts: Cue Ball poolRev 7, before poolRev 8 (22 Dec 2026, the agreed gameplay decisions: position by the next
+   * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
+   */
+  poolPreAgreed: { texts: true },
   /** sports.server.ts: Curl Champ curlRev 4's banks (Normal curlingBankV4, the levels curlingLevelBanks), before curlRev 5 (the signed Sports redesign, Dec 2026). */
   curlingPreRedesign: { texts: false },
   /**
@@ -333,6 +358,11 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /**
+   * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
+   * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
+   */
+  homerunPreV8: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

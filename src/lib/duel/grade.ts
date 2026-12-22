@@ -68,7 +68,8 @@ import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
 import { decodeLandingRun, replayLandingRun } from "./landing";
 import { decodeMahjongRun, replayMahjongRun } from "./mahjong";
 import { minesSafeFor } from "@/lib/arcade/minesweeper";
-import { decodeHomerunRun, replayHomerunRun } from "./homerun";
+import { decodeHomerunRun, homerunCounts, replayHomerunRun } from "./homerun";
+import { HOMERUN_REV_8, type HomerunState } from "@/lib/arcade/homerun";
 import { decodeFreekickRun, replayFreekickRun } from "./freekick";
 import { decodeRacingRun, replayRacingRun } from "./racing";
 import { racingPace10, RACING_REV_4, RACING_REV_5, type RacingState } from "@/lib/arcade/racing";
@@ -1651,9 +1652,11 @@ function gradeUnderRev(
         score = run.score;
         extraDetail = {
           golfRev: puzzle.golfRev ?? 1,
-          ...(puzzle.golfRev === 3 || puzzle.golfRev === 4 || puzzle.golfRev === 5 ? { chips: run.state.chips, lips: run.state.lips, level: run.state.level } : {}),
+          ...((puzzle.golfRev ?? 1) >= 3 ? { chips: run.state.chips, lips: run.state.lips, level: run.state.level } : {}),
           // golfRev 5: the landing pads the run landed on (display only; the parts are the server's counts as before).
-          ...(puzzle.golfRev === 5 ? { pads: run.state.pads ?? 0 } : {}),
+          ...((puzzle.golfRev ?? 1) >= 5 ? { pads: run.state.pads ?? 0 } : {}),
+          // golfRev 6: when the fifth hole dropped (seconds; 0 if not all holed): it no longer scores, a practice challenge reads it.
+          ...((puzzle.golfRev ?? 1) >= 6 ? { finishS: Math.ceil(run.state.finishTick / 60) } : {}),
           holed: run.holed,
           strokes: run.strokes,
           atPar: run.pars,
@@ -1681,6 +1684,8 @@ function gradeUnderRev(
           black: run.black ? 1 : 0,
           fouls: run.fouls,
           streakBest: run.streakBest,
+          // poolRev 8: pots that left a clear next pot, and pots straight after another (no longer scored; a practice challenge reads it).
+          ...((puzzle.poolRev ?? 1) >= 8 ? { positions: run.state.positions ?? 0, positionPts: pts(parts, "position"), follows: run.state.follows } : {}),
           corePts: pts(parts, "core"),
           blackPts: pts(parts, "black"),
           streakPts: pts(parts, "streak"),
@@ -1752,6 +1757,9 @@ function gradeUnderRev(
         ...(run.reason ? { reason: run.reason } : {}),
         // Apex racingRev 4 (the Sports overhaul, 15 Nov 2026; display data only, nothing scores or ranks from it): the
         // run's average speed in tenths of a km/h, so "Average 200 km/h" means 200 km/h on all three circuits.
+        // Home Run homerunRev 8 (22 Dec 2026; display data only): home runs, lit-gap hits and balls taken no longer score, so a
+        // practice challenge reads their counts here.
+        ...(puzzle.type === "homerun" && rev >= HOMERUN_REV_8 ? homerunCounts((run as unknown as { state: HomerunState }).state) : {}),
         ...(puzzle.type === "racing" && rev >= RACING_REV_4 ? { pace10: racingPace10((run as unknown as { state: RacingState }).state) } : {}),
         // D6 (23 Nov 2026; display data only): racingRev 5's clean sectors counted (the part is full at fewer than all
         // eight, so a practice challenge reads the count itself).
@@ -2296,10 +2304,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Slipstream (Sports, Dec 2026, slipstreamRev 1): the ride log replayed on the stored seed and level.
+    // Slipstream (Sports, Dec 2026): the ride log replayed on the stored seed, level and slipstreamRev.
     case "slipstream": {
       const replayStart = performance.now();
-      const run = replaySlipstreamRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replaySlipstreamRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.slipstreamRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.finished && run.beaten === run.rivals;

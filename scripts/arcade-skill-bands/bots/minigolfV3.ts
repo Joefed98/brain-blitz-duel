@@ -32,8 +32,13 @@ const MOVE_TICKS = 9;
 type Witness = Record<string, { shots: [number, number, number, number, number][]; holed: number }>;
 let witness: Witness | null = null;
 let witnessV5: Witness | null = null;
+let witnessV6: Witness | null = null;
 /** The bank's witness routes: golfRev 3's, or golfRev 5's own (its holes carry pads and cuts). */
 function witnessOf(rev = 3): Witness {
+  if (rev >= 6) {
+    witnessV6 ??= JSON.parse(readFileSync(new URL("../../fixtures/minigolf-holes-witness-v6.json", import.meta.url), "utf8")) as Witness;
+    return witnessV6;
+  }
   if (rev >= 5) {
     witnessV5 ??= JSON.parse(readFileSync(new URL("../../fixtures/minigolf-holes-witness-v5.json", import.meta.url), "utf8")) as Witness;
     return witnessV5;
