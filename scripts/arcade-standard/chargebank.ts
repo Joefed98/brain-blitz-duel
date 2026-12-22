@@ -8,13 +8,19 @@
  * full at the level's `bankFull` (Normal's 27,000 here); Clutch banks 40 shared evenly over the run's surges; Biggest
  * deposit 15 on a straight line; Banked under pressure 15 on a straight line of deposits made under a lit warning
  * light, full at the level's `pressureFull` (Normal 9). Wipes cost nothing extra.
+ *
+ * bankRev 2 (22 Dec 2026) is the dealt entry (`entry`): one part, energy secured, on a straight line to 200 at each
+ * deal's own target; nothing without a deposit. bankRev 1's entry stays below as `entryV1`.
  */
 import {
   CB_CLUTCH_MAX, CB_CORE_MAX, CB_DEPOSIT_MAX, CB_PRESSURE_MAX, CB_LEVELS, CHARGEBANK_STD_SPEC, cbInit, chargebankGame, chargebankStdParts,
   type CbState,
 } from "../../src/lib/arcade/chargebank";
 import { CHARGEBANK_DEALS } from "../../src/lib/duel/chargebankDeal.server";
+import { BANK_REV_PULSE, CB2_TARGET_TYPICAL, CHARGEBANK_STD_SPEC_V2, cb2Init, chargebank2StdParts, chargebankGameOf, type Cb2State } from "../../src/lib/arcade/chargebank2";
+import { CHARGEBANK2_DEALS } from "../../src/lib/duel/chargebank2Deal.server";
 import { LEVELS } from "../../src/lib/levels/levels";
+import { phoneRun2, STRATEGIES, steadyRun } from "../chargebank2-lib";
 import { chargebankOracleRun } from "../chargebank-oracle";
 import type { StdEntry } from "./entry";
 
@@ -28,7 +34,8 @@ function coreOnly(banked: number): CbState {
   return { ...cbInit(3), banked, clutches: 0, biggest: 0, pressured: 0, wipes: 3, acted: 1, ended: 1 };
 }
 
-export const entry: StdEntry = {
+/** bankRev 1 (stored rounds): its entry as it was, run by chargebank-check. */
+export const entryV1: StdEntry = {
   type: "chargebank",
   field: "bankRev",
   rev: 1,
@@ -70,5 +77,46 @@ export const entry: StdEntry = {
     const hard = { ...cbInit(5, "hard"), acted: 1, ended: 1 };
     ok(part({ ...hard, banked: CB_LEVELS.hard.bankFull }, "core") === CB_CORE_MAX && part({ ...hard, banked: CB_LEVELS.hard.bankFull - 1 }, "core") < CB_CORE_MAX,
       "chargebank: a level's state is full at its own bankFull");
+  },
+};
+
+const spec2 = CHARGEBANK_STD_SPEC_V2;
+const game2 = chargebankGameOf("normal", BANK_REV_PULSE);
+const rec2 = (s: CbState) => Object.fromEntries(chargebank2StdParts(s as Cb2State).map((p) => [p.key, p.points]));
+const maxes2 = (s: CbState) => Object.fromEntries(chargebank2StdParts(s as Cb2State).map((p) => [p.key, p.max]));
+
+/** bankRev 2, dealt from 22 Dec 2026: the steady player's runs (a human's timing) on deal seeds at every level. */
+export const entry: StdEntry = {
+  type: "chargebank",
+  field: "bankRev",
+  rev: BANK_REV_PULSE,
+  parts: spec2.parts,
+  spec: spec2,
+  perfect: () =>
+    LEVELS.flatMap((level) => {
+      const list = CHARGEBANK2_DEALS[level];
+      const picks = level === "normal" ? [0, 1, 150, list.length - 1] : [0, list.length - 1];
+      return picks.map((i) => {
+        const r = steadyRun(list[i]!, level).result;
+        return { label: `${level} deal seed ${list[i]}'s steady run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec2(r.state), partMaxes: maxes2(r.state) };
+      });
+    }),
+  played: () => [
+    { label: "one small deposit", score: game2.score({ ...cb2Init(4), banked: 1, deposits: 1, acted: 1, ended: 1 }), want: 1 },
+    { label: "every pulse met and nothing banked (no points without a deposit)", score: phoneRun2(4, "normal", STRATEGIES.neverBanks!(4, "normal")).result.score, want: 0 },
+  ],
+  idle: () => [{ label: "an untouched init(12)", score: game2.score(cb2Init(12)) }],
+  core: {
+    fullAt: CB2_TARGET_TYPICAL,
+    at: (banked) => ({ ...cb2Init(3), target: CB2_TARGET_TYPICAL, banked, deposits: 1, acted: 1, ended: 1 }),
+    parts: (s: Cb2State) => chargebank2StdParts(s),
+  },
+  help: { terms: ["target", "deposit"] },
+  extra(ok) {
+    const s = { ...cb2Init(5), acted: 1, ended: 1, deposits: 1 };
+    const pts = (st: Cb2State) => chargebank2StdParts(st)[0]!.points;
+    ok(chargebank2StdParts(s).length === 1, "chargebank rev 2: one part only");
+    ok(pts({ ...s, banked: s.target }) === 200 && pts({ ...s, banked: s.target - 1 }) === 199 && pts({ ...s, banked: s.target * 3 }) === 200, "chargebank rev 2: 200 only from the deal's own target, rounded down, capped");
+    ok(pts({ ...s, banked: 9000, clutches: 9, biggest: 7500, pressured: 9, wipes: 0 }) === pts({ ...s, banked: 9000, clutches: 0, biggest: 0, pressured: 0, wipes: 5 }), "chargebank rev 2: clutches, the biggest deposit, deposits under a light and wipes pay and cost nothing themselves");
   },
 };

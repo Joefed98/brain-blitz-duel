@@ -167,6 +167,9 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // Night Shift (Dec 2026): NIGHTSHIFT_FX has no success events either; two own counters.
   own("nightshift", "floor-unseen", 50, "A floor crossed unseen", "near-miss"),
   own("nightshift", "out-of-building", 90, "Out of the building", "finish"),
+  // The Storm (22 Dec 2026): STORM_FX declares no success events; two own counters.
+  own("storm", "dodge", 20, "A last-moment dodge", "near-miss"),
+  own("storm", "outlasted", 90, "Outlasted the storm", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),
@@ -480,6 +483,11 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
       return [
         { row: row("floor-unseen"), count: (s) => s.unseenFloors, label: () => "UNSEEN!" },
         { row: row("out-of-building"), count: (s) => (s.ended === 1 && s.fi >= 3 ? 1 : 0), label: () => "OUT OF THE BUILDING!" },
+      ];
+    case "storm":
+      return [
+        { row: row("dodge"), count: (s) => s.closes, label: () => "DODGED!" },
+        { row: row("outlasted"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "OUTLASTED!" },
       ];
     default:
       return [];

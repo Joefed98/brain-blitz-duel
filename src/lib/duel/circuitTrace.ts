@@ -5,7 +5,7 @@
  * burn-out with its cell and cause. Display only: the stored score is the server's; nothing here grades.
  */
 import type { Level } from "@/lib/levels/levels";
-import type { CtState } from "@/lib/arcade/circuit";
+import { CIRCUIT_REV, type CtState } from "@/lib/arcade/circuit";
 import { replayCircuitRun, type CircuitResult } from "./circuit";
 
 /** One tile the pulse ran through: its cell, the sides it came in and left by, and how it counted. */
@@ -44,7 +44,7 @@ export interface CircuitTrace {
 }
 
 /** The stored run's trace (the real sim, tick by tick). */
-export function circuitTraceOf(seed: number, raw: string, level?: Level | null): CircuitTrace {
+export function circuitTraceOf(seed: number, raw: string, level?: Level | null, rev: number = CIRCUIT_REV): CircuitTrace {
   const steps: CtTraceStep[] = [];
   const burns: CtTraceBurn[] = [];
   const sources: CtTraceSource[] = [];
@@ -64,6 +64,6 @@ export function circuitTraceOf(seed: number, raw: string, level?: Level | null):
     if (s.burns > p.burns) burns.push({ x: s.burnX, y: s.burnY, cause: s.burnCause, tick: s.tick, side: p.pulse ? p.pulse.to : 0 });
     // A source released its pulse this tick.
     if (!p.pulse && s.pulse) sources.push({ x: p.src.x, y: p.src.y, side: p.src.side });
-  });
+  }, rev);
   return { steps, burns, sources, result, state: result.state };
 }

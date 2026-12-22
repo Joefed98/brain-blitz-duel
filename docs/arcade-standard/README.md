@@ -100,7 +100,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Muggins (practice only) | `muggins` | `mugginsRev` 1 | Cards & Board | [muggins.md](muggins.md) |
 | Rummy Rush | `rummy` | `rummyRev` 1 (born on the standard, Dec 2026) | Cards & Board | [rummy.md](rummy.md) |
 | Night Shift | `nightshift` | `shiftRev` 1 | Action | [nightshift.md](nightshift.md) |
-| The Reactor | `reactor` | `reactorRev` 1 (19 Dec 2026) | Action | [reactor.md](reactor.md) |
+| The Reactor | `reactor` | `reactorRev` 2 (22 Dec 2026; 1 for stored rounds) | Action | [reactor.md](reactor.md) |
 | Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 2 (1 for stored rounds) | Sports | [minigolf.md](minigolf.md) |
 | Cue Ball (was Speed Pool) | `pool` | `poolRev` 4 (3 Nov 2026; 3, 2 and 1 for stored rounds) | Sports | [pool.md](pool.md) |
 | Curl Champ (was Curling) | `curling` | `curlRev` 4 (1, 2 and 3 for stored rounds) | Sports | [curling.md](curling.md) |
@@ -116,7 +116,10 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Swerve | `swerve` | `swerveRev` 2 (the comeback, 18 Dec 2026; born on it; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 1 (Dec 2026, born on the standard) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 1 (Dec 2026, born on the standard) | Retro | [touchdown.md](touchdown.md) |
-| The Divide (Joulz) | `divide` | `divideRev` 1 (19 Dec 2026, born on the standard) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
+| The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
+| The Storm (Joulz) | `storm` | `stormRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
+| Charge & Bank (Joulz) | `chargebank` | `bankRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
+| Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.
 

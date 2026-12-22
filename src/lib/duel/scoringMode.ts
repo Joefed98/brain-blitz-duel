@@ -60,6 +60,8 @@ export function placingPoints(players: number, place: number): number {
   return placingTable(players)[place - 1] ?? 0;
 }
 
+import { survivalAhead, survivalRound } from "./roundRank";
+
 export interface RoundPlacing {
   slot: number;
   /** 1 + the players who scored more this round (level scores share the place). */
@@ -69,14 +71,16 @@ export interface RoundPlacing {
 
 /**
  * One round's places and points. `scores` holds every player the standings list (a player with no answer
- * scores 0); `players` is the room's size for the points table (the same list's length by default).
+ * scores 0); `players` is the room's size for the points table (the same list's length by default). A round that
+ * places on survival (`survived`, roundRank.ts) compares that first.
  */
 export function roundPlacings(
-  scores: readonly { slot: number; score: number }[],
+  scores: readonly { slot: number; score: number; survived?: number | undefined }[],
   players = scores.length,
 ): RoundPlacing[] {
+  const survival = survivalRound(scores);
   return scores.map((row) => {
-    const place = 1 + scores.filter((other) => other.score > row.score).length;
+    const place = 1 + scores.filter((other) => (survival ? survivalAhead(other, row) > 0 : other.score > row.score)).length;
     return { slot: row.slot, place, points: placingPoints(players, place) };
   });
 }

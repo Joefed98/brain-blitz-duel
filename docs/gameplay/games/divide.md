@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · **Field** — Start in the middle of the bottom border. The outer two rings of a 20 × 34 grid are yours. All percentages use the 480 open cells inside the border. Place one gold beacon in each third of the field. Claim each once when its cell becomes yours.
+**Agreed** · 22 December 2026 · **Field** — Start in the middle of the bottom edge. Your starting land is a thin rail round the edge of the play area, no more than about 8 px a side as drawn, in place of the two rings of border cells. Travel along it and return to it to close a capture. The open field fills the space inside: 20 × 34 square cells, 680 in all, up from 480. All percentages use the 680 open cells. Place one gold beacon in each third of the field. Claim each once when its cell becomes yours.
 
 **Agreed** · **Capture** — Leaving your land exposes the wire. Return to owned land at a cell centre to claim the wire and all pockets containing no live hazard. If every pocket is empty of hazards, leave the largest open. A shallow loop can still claim a large pocket and any beacon inside.
 
@@ -26,13 +26,13 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · Previously a capture of 24 cells alone could qualify. Now the player must venture at least three cells from existing territory during that excursion **and** claim at least 24 new cells on closing, equal to 5% of the original field. Count the new wire and captured pockets towards area. Depth comes from the route travelled. A large pocket alone cannot meet both requirements.
+**Agreed** · Previously a capture of 24 cells alone could qualify. Now the player must venture at least three cells from existing territory during that excursion **and** claim at least 34 new cells on closing, equal to 5% of the 680-cell field (24 of the earlier 480). Count the new wire and captured pockets towards area. Depth comes from the route travelled. A large pocket alone cannot meet both requirements.
 
 ## Add
 
 **Agreed** · **Timing** — The first deep capture starts the chain. Close the next deep capture within six seconds to reach ×2 and earn 5 points. A third within six seconds of the second reaches ×3 and earns 10. Further timely deep captures earn 10 each up to the overall 20-point cap. A cut or an expired window resets the chain. Shallow captures award no chain points and never refresh the timer.
 
-**Agreed** · **Example** — A two-cell-deep sweep claiming 32 cells earns land only, plus any beacon. A three-cell-deep loop claiming 24 qualifies. Four qualifying captures five seconds apart with no cuts earn 0, 5, 10 and the final 5 points. With eight seconds left and a 15-point deficit, a player can risk crossing between sparks for a beacon and the next chain award.
+**Agreed** · **Example** — A two-cell-deep sweep claiming 40 cells earns land only, plus any beacon. A three-cell-deep loop claiming 34 qualifies. Four qualifying captures five seconds apart with no cuts earn 0, 5, 10 and the final 5 points. With eight seconds left and a 15-point deficit, a player can risk crossing between sparks for a beacon and the next chain award.
 
 ## Controls
 
@@ -45,7 +45,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Agreed** | Easy | One slow spark on a loop | 55% | 40 s |
 | **Agreed** | Normal | Two sparks on loops | 65% | 40 s |
 | **Agreed** | Hard | Three sparks bouncing off walls | 72% | 42 s |
-| **Agreed** | Expert | Two fast loops and two fast bouncers. Keep the edge patrol on the starting ring for the final 15 seconds. | 78% | 45 s |
+| **Agreed** | Expert | Two fast loops and two fast bouncers. Keep the edge patrol on the rail for the final 15 seconds. | 78% | 45 s |
 
 ## Scoring
 
@@ -68,7 +68,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · **Details to test** — Measure depth from the nearest land owned at launch, so running alongside the border cannot fake depth. Confirm the grid distance convention and whether an intervening shallow capture immediately resets the chain or simply leaves its timer running. Make it clear when depth has been reached and how long remains to close the next loop.
+**Agreed** · **Details to test** — Measure depth from the nearest land owned at launch, so running alongside the rail cannot fake depth. Confirm the grid distance convention and whether an intervening shallow capture immediately resets the chain or simply leaves its timer running. Make it clear when depth has been reached and how long remains to close the next loop.
 
 **Trial** · **Reason for changing the chain** — In the development report’s first 12 Hard deals, a bot repeating 24–32-cell captures earned the full chain on 12 of 12 and a median score of 180. Another bot staying within two cells of any owned land filled the chain on 11 of 12. Tiny captures still reached the land target on all 12. The depth rule tackles the chain advantage. The wider value of safe play still needs testing.
 

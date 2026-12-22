@@ -45,12 +45,12 @@ import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
-import { CB_LEVELS } from "@/lib/arcade/chargebankLevels";
-import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
+import { CB2_LEVELS } from "@/lib/arcade/chargebankLevels";
+import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
-import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
+import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -698,10 +698,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   cross: retroGameLevels(CROSS_LEVELS_V14),
   // snakeRev 16 (D5's ladder, 23 Nov 2026): the table dealt today.
   snake: retroGameLevels(SNAKE_LEVELS_V16),
-  // The Reactor (reactorRev 1, 19 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,
+  // The Reactor (reactorRev 2, 22 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,
   // pressure; 4 + the turbine; 5 + the coolant reserve; 6 + the backup), the bands' width, the drift (chevrons and its
   // pull a tick), the alarms and their steps and seconds, the turbine's window round the grid's demand and how often the
-  // demand moves, the backup's trips. The sim's RC_LEVELS, mirrored (reactor-check); Normal is 4 systems, 2800 bands,
+  // demand moves, the backup's trips. The sim's RC_LEVELS_V2, mirrored (reactor-check); Normal is 4 systems, 2800 bands,
   // 1 chevron (pull 2), 5 alarms of 4 steps in 7 s, a 2200 window, 3 demand moves.
   reactor: {
     levels: {
@@ -714,10 +714,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   blockfall: retroGameLevels(BLOCKFALL_LEVELS_V3),
   // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): stormRev 1's levels, each dealt from its own proved deal.
   storm: retroGameLevels(STORM_LEVELS),
-  // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 1's levels, each from its own proved deal.
-  chargebank: retroGameLevels(CB_LEVELS),
-  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 1's levels, each from its own proved deal.
-  circuit: retroGameLevels(CIRCUIT_LEVELS),
+  // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 2's levels (22 Dec 2026), each from its own proved deal.
+  chargebank: retroGameLevels(CB2_LEVELS),
+  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 2's levels (22 Dec 2026), each from its own proved deal.
+  circuit: retroGameLevels(CIRCUIT_LEVELS_V2),
   // Gold Rush (Dec 2026, goldrushRev 1; docs/arcade-standard/goldrush.md "Levels"): the lever is the cave (deeper, more
   // rocks and beetles, a quicker lamp). Plain data mirroring the sim's GOLDRUSH_LEVELS (goldrush-check proves they agree);
   // each level deals from its own proved list (goldrushDeal.server.ts), every seed at 200.
@@ -727,7 +727,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // (touchdown-check proves they agree); each level deals from its own proved list (touchdownDeal.server.ts), every seed at 200.
   touchdown: retroGameLevels(TOUCHDOWN_LEVELS_PLAIN),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
-  divide: retroGameLevels(DIVIDE_LEVELS),
+  divide: retroGameLevels(DIVIDE_LEVELS_V2),
   // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).
   beat: retroGameLevels(BEAT_LEVELS_V13),
   burst: retroGameLevels(BURST_LEVELS_SMALL),

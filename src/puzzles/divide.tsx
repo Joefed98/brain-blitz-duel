@@ -1,5 +1,5 @@
 /**
- * The Divide's stage, reveal and intro example (divideRev 1, Joulz, Dec 2026; docs/arcade-standard/divide.md), built to
+ * The Divide's stage, reveal and intro example (divideRev 1 and 2, Joulz, Dec 2026; docs/arcade-standard/divide.md), built to
  * the signed round-4 mockup (gallery #752).
  *
  * The control: a swipe anywhere. A swipe on the board or on the gold swipe strip under it sets the spark's heading (the
@@ -12,11 +12,11 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  divideCheckpoint, divideInit, divideStep, DIVIDE_BEACONS, DIVIDE_FIELD, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_DOWN, DIVIDE_INPUT, DIVIDE_LEFT, DIVIDE_RIGHT,
+  divideCheckpoint, divideInit, divideStep, DIVIDE_BEACONS, divideGridAt, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_DOWN, DIVIDE_INPUT, DIVIDE_LEFT, DIVIDE_REV_DEALT, DIVIDE_RIGHT,
   DIVIDE_TAP, DIVIDE_UP, type DivideState,
 } from "@/lib/arcade/divide";
 import {
-  divideArtGame, divideEndHoldMs, divideScene, divideSceneKey, drawDivide, drawDivideRunPicture, DIVIDE_BG, DIVIDE_WORLD_H, DIVIDE_WORLD_W,
+  divideArtGame, divideEndHoldMs, divideScene, divideSceneKey, drawDivide, drawDivideRunPicture, DIVIDE_BG, divideWorldAt,
 } from "@/lib/arcade/divide.renderer";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { divideSounds } from "@/lib/fx/gameSounds";
@@ -70,7 +70,7 @@ function stroke(threshold: number) {
 
 /** The intro still: a fixed seed, the spark out on a short loop (an autopilot for the picture only). */
 function introState(): DivideState {
-  let s = divideInit(7, "normal");
+  let s = divideInit(7, "normal", DIVIDE_REV_DEALT);
   const plan: [number, number][] = [[1, DIVIDE_UP], [40, DIVIDE_LEFT], [70, DIVIDE_DOWN], [130, DIVIDE_UP], [150, DIVIDE_RIGHT]];
   for (let t = 1; t <= 160 && !s.ended; t++) {
     const p = plan.find(([at]) => at === t);
@@ -81,12 +81,13 @@ function introState(): DivideState {
 }
 
 function DivideIntroExample() {
+  const world = divideWorldAt(DIVIDE_REV_DEALT);
   return (
     <CardStill
-      width={DIVIDE_WORLD_W}
-      height={DIVIDE_WORLD_H}
+      width={world.w}
+      height={world.h}
       shownW={220}
-      caption="Swipe to steer your spark off your gold land and back. Close the loop to claim the land; a spark that touches your trail cuts it."
+      caption="Swipe to steer your spark off your gold land and back. Close the loop to claim the land; a spark that touches your trail cuts it. Go three cells deep to build a chain."
       draw={(ctx, size) => drawDivide(ctx, introState(), size, { reveal: false })}
     />
   );
@@ -184,7 +185,9 @@ function SwipeStrip({ view, send, locked }: { view: StripView; send: (payload: P
 function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = divideDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => divideArtGame(level), [level]);
+  const rev = data?.divideRev ?? DIVIDE_REV_DEALT;
+  const game = useMemo(() => divideArtGame(level, rev), [level, rev]);
+  const world = divideWorldAt(rev);
   const board = useRef(stroke(SWIPE_WORLD));
   const [view, setView] = useState<StripView>({ dir: 0, out: false, ended: false, acted: false });
   const viewKey = useRef("");
@@ -234,8 +237,8 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
-      worldW={DIVIDE_WORLD_W}
-      worldH={DIVIDE_WORLD_H}
+      worldW={world.w}
+      worldH={world.h}
       game={game}
       checkpoint={divideCheckpoint}
       interval={DIVIDE_CHECKPOINT_INTERVAL}
@@ -286,18 +289,20 @@ const BOARD_MIN_H = 220;
  */
 export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const data = divideDealOf(puzzle);
+  const rev = data?.divideRev ?? DIVIDE_REV_DEALT;
   const card = useRef<HTMLDivElement | null>(null);
   const picture = useRef<HTMLCanvasElement | null>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [fit, setFit] = useState(0);
-  const summary = useMemo(() => (data ? divideRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const summary = useMemo(() => (data ? divideRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.divideRev) : null), [data?.seed, data?.level, data?.divideRev, myAnswer]);
 
   useLayoutEffect(() => {
     const node = card.current;
     if (!node) return;
     const w = Math.max(200, Math.round(node.clientWidth));
-    setBox({ w, h: Math.round((w * DIVIDE_WORLD_H) / DIVIDE_WORLD_W) });
-  }, [fit, summary]);
+    const world = divideWorldAt(rev);
+    setBox({ w, h: Math.round((w * world.h) / world.w) });
+  }, [fit, summary, rev]);
   useLayoutEffect(() => {
     if (!box) return;
     const scroller = scrollerOf(card.current);
@@ -354,7 +359,7 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
         aria-label={`Your board: ${summary.pct}% claimed of a ${target}% target in ${summary.loops.length} ${summary.loops.length === 1 ? "loop" : "loops"}, ${summary.beacons} of ${DIVIDE_BEACONS} beacons, ${summary.cuts} ${summary.cuts === 1 ? "cut" : "cuts"}`}
       />
       <div className="sr-only" data-divide-loops="">
-        {summary.loops.map((lp, i) => `Loop ${i + 1}: +${Math.max(1, Math.round((lp.n * 100) / DIVIDE_FIELD))}%`).join(", ")}
+        {summary.loops.map((lp, i) => `Loop ${i + 1}: +${Math.max(1, Math.round((lp.n * 100) / divideGridAt(rev).field))}%`).join(", ")}
       </div>
     </div>
   );
@@ -363,7 +368,7 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
 /** The game's own reveal: the line, the board, then the score's parts, small. */
 function DivideReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = divideDealOf(puzzle);
-  const result = useMemo(() => (data ? divideRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const result = useMemo(() => (data ? divideRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.divideRev) : null), [data?.seed, data?.level, data?.divideRev, myAnswer]);
   if (!data || !result) return null;
   return (
     <div data-divide-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
@@ -395,7 +400,7 @@ export const dividePuzzle: PuzzleDefinition = {
   Stage: DivideStage,
   Reveal: DivideReveal,
   RunPicture: DivideRunPicture,
-  generate: () => ({ type: "divide", seed: 1, divideRev: 1 }) satisfies DividePuzzleData,
+  generate: () => ({ type: "divide", seed: 1, divideRev: DIVIDE_REV_DEALT }) satisfies DividePuzzleData,
 };
 
 export { DivideStage, DivideReveal, DivideIntroExample };

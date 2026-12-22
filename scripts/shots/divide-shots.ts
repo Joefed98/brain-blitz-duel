@@ -22,7 +22,7 @@ import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import type { Level } from "../../src/lib/levels/levels";
-import { divideInit, divideStep, DIVIDE_INPUT, DIVIDE_UP, type DivideState } from "../../src/lib/arcade/divide";
+import { DIVIDE_REV_DEEP, divideInit, divideStep, DIVIDE_INPUT, DIVIDE_UP, type DivideState } from "../../src/lib/arcade/divide";
 import { DIVIDE_SWEEP_TICKS } from "../../src/lib/arcade/divide.renderer";
 import { replayDivideRun } from "../../src/lib/duel/divide";
 import { DIVIDE_DEALS } from "../../src/lib/duel/divideDeal.server";
@@ -103,7 +103,7 @@ function page(): Plugin {
 /** Steps a run's events through the sim, calling `see` on every state. */
 function walk(seed: number, level: Level, events: readonly ArcadeInputEvent[], see: (s: DivideState) => void): DivideState {
   const byTick = new Map(events.map((e) => [e.t, e]));
-  let s = divideInit(seed, level);
+  let s = divideInit(seed, level, DIVIDE_REV_DEEP);
   while (!s.ended) {
     s = divideStep(s, byTick.get(s.tick + 1) ?? null);
     see(s);
@@ -118,19 +118,19 @@ const want = (name: string) => ONLY.length === 0 || ONLY.includes(name);
 
 /** A strong player's policy (the bots' Great band, loops held to about a quarter of the field), so a loop the size of the
  * mockup's closes in the chain window. */
-const STRONG = { foresight: 120, jitter: 6, top: 6, maxWait: 144, maxDepth: 10, maxGain: 130, chainAware: true } as const;
+const STRONG = { foresight: 120, jitter: 6, top: 6, maxWait: 144, maxDepth: 10, maxGain: 180, chainAware: true } as const;
 /** Searches the dealt Normal seeds for a run that `pick` accepts. */
 function findRun(pick: (sd: number, events: ArcadeInputEvent[]) => Record<string, number> | null): { seed: number; events: ArcadeInputEvent[]; at: Record<string, number> } {
   for (const sd of DIVIDE_DEALS.normal.slice(0, 60)) {
     for (let i = 0; i < 3; i++) {
-      const p = dividePlay(sd, "normal", { ...STRONG, rng: sd ^ (i * 0x9e3779b1) });
+      const p = dividePlay(sd, "normal", { ...STRONG, rng: sd ^ (i * 0x9e3779b1), rev: DIVIDE_REV_DEEP });
       const at = pick(sd, p.events);
       if (at) return { seed: sd, events: p.events, at };
     }
   }
   throw new Error("no dealt Normal run fits");
 }
-// Play 1 (a ×2 loop of 60–130 cells, the front 45 % across), play 2 (out on the wire early in the run, a third of the
+// Play 1 (a ×2 loop of 85–185 cells, the front 45 % across), play 2 (out on the wire early in the run, a third of the
 // field or less claimed, chain running, a near miss) and the win, from one run.
 const main = findRun((sd, events) => {
   let a = 0;
@@ -138,12 +138,12 @@ const main = findRun((sd, events) => {
   let held = false;
   const end = walk(sd, "normal", events, (s) => {
     const c5 = s.pops.find((q) => q.t === s.tick && q.k === 5 && q.v === 2);
-    if (!a && c5 && s.claim && s.claim.cells.length >= 60 && s.claim.cells.length <= 130 && s.land < 260) a = s.tick + Math.round(DIVIDE_SWEEP_TICKS * 0.45);
+    if (!a && c5 && s.claim && s.claim.cells.length >= 85 && s.claim.cells.length <= 185 && s.land < 370) a = s.tick + Math.round(DIVIDE_SWEEP_TICKS * 0.45);
     const n3 = s.pops.find((q) => q.t === s.tick && q.k === 3);
     // A candidate holds only if the wire is still out half a second later (not a loop closing on top of "Close!").
     if (b && !held && s.tick <= b + 30 && !s.trail.length) b = 0;
     if (b && s.tick > b + 30) held = true;
-    if (!b && n3 && s.trail.length >= 8 && s.chain >= 1 && s.land <= 150) b = s.tick + 4;
+    if (!b && n3 && s.trail.length >= 8 && s.chain >= 1 && s.land <= 212) b = s.tick + 4;
   });
   return a && b && end.ended === 1 ? { a, b, end: end.tick } : null;
 });
@@ -152,17 +152,17 @@ const oracle = main.events;
 const playA = main.at["a"]!;
 const playB = main.at["b"]!;
 const endTick = main.at["end"]!;
-const oracleAnswer = divideAnswerFor(seed, "normal", oracle);
-const oracleRun = replayDivideRun(seed, oracleAnswer, "normal");
+const oracleAnswer = divideAnswerFor(seed, "normal", oracle, DIVIDE_REV_DEEP);
+const oracleRun = replayDivideRun(seed, oracleAnswer, "normal", undefined, DIVIDE_REV_DEEP);
 // The loss: a run that loses its third life early (a third of the field or less claimed, as the mockup's).
 const lost = findRun((sd, events) => {
   const end = walk(sd, "normal", events, () => {});
-  return end.ended === 2 && end.land <= 160 ? { end: 1 } : null;
+  return end.ended === 2 && end.land <= 226 ? { end: 1 } : null;
 });
 const lossSeed = lost.seed;
 const loss = lost.events;
-const lossAnswer = divideAnswerFor(lossSeed, "normal", loss);
-const lossRun = replayDivideRun(lossSeed, lossAnswer, "normal");
+const lossAnswer = divideAnswerFor(lossSeed, "normal", loss, DIVIDE_REV_DEEP);
+const lossRun = replayDivideRun(lossSeed, lossAnswer, "normal", undefined, DIVIDE_REV_DEEP);
 console.log(`main: seed ${seed}, ${oracleRun.score}, play-a ${playA}, play-b ${playB}, end ${endTick}; loss: seed ${lossSeed}, ${lossRun.score} at ${lossRun.state.tick}`);
 
 const { createServer } = await import("vite");
@@ -241,7 +241,7 @@ async function shot(p: Page, name: string, w: number, h: number) {
 }
 
 const stage = (p: Record<string, unknown>) => ({ mode: "stage", puzzle: p, three: THREE });
-const puzzle = (sd: number, level?: Level) => ({ type: "divide", seed: sd, divideRev: 1, ...(level && level !== "normal" ? { level } : {}) });
+const puzzle = (sd: number, level?: Level) => ({ type: "divide", seed: sd, divideRev: 2, ...(level && level !== "normal" ? { level } : {}) });
 for (const [w, h] of sizes) {
   for (const lv of ["start", "easy", "normal", "hard", "expert"] as const) {
     if (!want(lv)) continue;

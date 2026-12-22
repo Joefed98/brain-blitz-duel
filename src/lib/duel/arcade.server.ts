@@ -94,7 +94,8 @@ import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
-import { rcDeal, RC_REV } from "@/lib/arcade/reactor";
+import { RC_REV_DEALT } from "@/lib/arcade/reactor";
+import { REACTOR_DEALS_V2 } from "./reactor2Deal.server";
 import { BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
@@ -248,18 +249,15 @@ export function generateGolfSol(): GolfSolPuzzleData {
 }
 
 /**
- * The Reactor: a seed whose deal at this level keeps a witness run (rcDeal: the drift, alarms, demand and trips are
- * re-dealt on the seed's stream until the witness reaches 200; a seed that never does is skipped), so every dealt
- * deal lets perfect play reach 200. The deal stamps the level itself.
+ * The Reactor (reactorRev 2, 22 Dec 2026): a seed from the level's proved list, on each of which a player with two thumbs
+ * reaches 200 through the server's replay (scripts/reactor2-deal.ts). The drift, alarms, demand and trips come from the
+ * seed; Peak Demand is at the same times in every round. The deal stamps the level itself.
  */
 export function generateReactor(level?: Level): ReactorPuzzleData {
-  for (let i = 0; i < 16; i++) {
-    const seed = arcadeSeed();
-    if (rcDeal(seed, level ?? "normal").tries >= 0) return { type: "reactor", seed, reactorRev: RC_REV };
-  }
-  return { type: "reactor", seed: RC_FALLBACK_SEED, reactorRev: RC_REV };
+  const seeds = REACTOR_DEALS_V2[level ?? "normal"];
+  return { type: "reactor", seed: seeds[randomBelow(seeds.length)]!, reactorRev: RC_REV_DEALT };
 }
-/** A seed proved at every level (reactor-check), dealt only if sixteen random seeds all failed (never seen). */
+/** reactorRev 1's fallback: a seed proved at every level (reactor-check). No longer dealt. */
 export const RC_FALLBACK_SEED = 1;
 
 /** Muggins: any seed; the sim shuffles the tiles and proves a witness line (perfect play reaches 200). */

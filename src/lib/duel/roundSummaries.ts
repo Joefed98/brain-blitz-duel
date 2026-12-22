@@ -1369,7 +1369,8 @@ const stormSummary: SummaryBuilder = (result) => {
   const hits = n("hits");
   return {
     summary: `${result.extra?.["outlasted"] ? "Outlasted the storm" : `Struck down at ${Math.floor(tenths / 10)}.${tenths % 10} s`}, ${n("cells")} of 20 gold`,
-    detail: [`${n("closes")} close call${n("closes") === 1 ? "" : "s"}, ${hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "no hits"}`],
+    // stormRev 2 (22 Dec 2026): close calls earn nothing, so the line is the hits alone.
+    detail: n("stormRev") >= 2 ? [hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "No hits"] : [`${n("closes")} close call${n("closes") === 1 ? "" : "s"}, ${hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "no hits"}`],
   };
 };
 const chargebankSummary: SummaryBuilder = (result) => {
@@ -1377,7 +1378,8 @@ const chargebankSummary: SummaryBuilder = (result) => {
   const wipes = n("wipes");
   return {
     summary: `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
-    detail: [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
+    // bankRev 2 (22 Dec 2026): one measure, so the line is the target, not the older parts.
+    detail: n("bankRev") >= 2 ? [`Target ${n("target").toLocaleString("en-GB")}, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`] : [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
   };
 };
 const circuitSummary: SummaryBuilder = (result) => {
@@ -1385,7 +1387,7 @@ const circuitSummary: SummaryBuilder = (result) => {
   const burns = n("burns");
   return {
     summary: `${n("fresh")} fresh tiles, best streak ${n("best")}`,
-    detail: [`${n("odFresh")} in overdrive, ${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
+    detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
   };
 };
 const divideSummary: SummaryBuilder = (result) => {
@@ -1393,7 +1395,7 @@ const divideSummary: SummaryBuilder = (result) => {
   const cuts = n("cuts");
   return {
     summary: `${n("pct")}% claimed, ${n("beacons")} of 3 beacons, ${cuts ? `${cuts} cut${cuts === 1 ? "" : "s"}` : "no cuts"}`,
-    detail: [result.extra?.["won"] ? "Target reached" : "Target missed"],
+    detail: [`${result.extra?.["won"] ? "Target reached" : "Target missed"}${n("divideRev") >= 2 ? `, ${n("deep")} deep capture${n("deep") === 1 ? "" : "s"}` : ""}`],
   };
 };
 

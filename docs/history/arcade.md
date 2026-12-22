@@ -1451,3 +1451,24 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## The Joulz games' agreed gameplay (22 Dec 2026)
+
+Built from the signed pages in `docs/gameplay/games/`, gameplay only (the look is redrawn later on its own branch). Each
+game's older stamp replays and scores as before, proved on runs recorded before any change
+(`scripts/fixtures/<type>-rev1-runs.json`, frozen; `scripts/joulz-rev1-lib.ts`). None of these games had Overcharge.
+
+- **The Storm, `stormRev` 2** (`docs/arcade-standard/storm.md`): survival 140, gold cells 40, untouched 20; no points for a
+  close call (still shown and heard). A round places on verified survival, then score, then a draw
+  (`src/lib/duel/roundRank.ts`). The other players' sparks, an "N left" count, and Follow for a struck-down player.
+- **Charge & Bank, `bankRev` 2** (`docs/arcade-standard/chargebank.md`): CHARGE pressed in time with a closing ring, every
+  warning three lights with chevrons that say real or false from the first, the last surge always real and on the buzzer,
+  one scoring measure (energy secured) against the deal's own target. The live packet gained `rk`, points at risk, for the TV.
+- **Circuit Duel, `circuitRev` 2** (`docs/arcade-standard/circuit.md`): Overdrive earns nothing itself; Fresh wire 150, Best
+  streak 30, Sparks retained 20. The run is circuitRev 1's, move for move.
+- **The Divide, `divideRev` 2** (`docs/arcade-standard/divide.md`): a capture joins the chain only when it goes three cells
+  clear of your land, corners included, and claims 34; a shallow one leaves the chain and its timer alone. The two rings of starting land became a
+  thin rail and the open field grew from 480 to 680 cells.
+- **The Reactor, `reactorRev` 2** (`docs/arcade-standard/reactor.md`): Peak Demand, three ten-second periods (15 s, 32 s and 50 s to
+  the buzzer, each announced five seconds before). Output doubles only then, with power in the gold stripe and every system in
+  range; the all-round stripe bonus is gone. Dealt from 120 seeds a level proved by a two-thumb player.

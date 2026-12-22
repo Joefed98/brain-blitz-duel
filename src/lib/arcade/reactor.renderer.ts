@@ -15,9 +15,9 @@ import { drawActionHud, type ActionChip } from "./actionHud.renderer";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
 import {
-  rcBand, rcInBand, rcKeyChip, rcOverdrive, rcRules, rcBit, RC_ALARM_TITLES, RC_FULL, RC_GEN, RC_HEAT, RC_KEY_COOL, RC_KEY_NAMES,
-  RC_KEY_REFILL, RC_KEY_START, RC_KEY_STEAM, RC_KEY_VENT, RC_KEY_RODS, RC_LOW, RC_OD, RC_OUT_FULL, RC_POWER, RC_PRESS, RC_STEP_NAMES,
-  RC_SWEEP, RC_TANK, RC_TRACE_EVERY, RC_TURB, RC_WIN_HI, RC_WIN_LO, RC_DEM_WARN, RC_RUN_TICKS, rcCleanAlarms,
+  rcBand, rcInBand, rcKeyChip, rcAllSafe, rcDoubling, rcPeak, rcTune, rcRules, rcBit, RC_ALARM_TITLES, RC_FULL, RC_GEN, RC_HEAT, RC_KEY_COOL, RC_KEY_NAMES,
+  RC_KEY_REFILL, RC_KEY_START, RC_KEY_STEAM, RC_KEY_VENT, RC_KEY_RODS, RC_POWER, RC_PRESS, RC_STEP_NAMES, RC_SYSTEM_NAMES,
+  RC_REV_PEAK, RC_TANK, RC_TRACE_EVERY, RC_TURB, RC_DEM_WARN, RC_RUN_TICKS, rcCleanAlarms,
   rcInit,
   type RcState,
 } from "./reactor";
@@ -449,7 +449,9 @@ interface View {
   T: number;
   mode: Mode;
   fin: "win" | "loss" | null;
+  /** Output doubling now, and Peak Demand if it is on or announced (reactorRev 2). */
   od: boolean;
+  peak: ReturnType<typeof rcPeak>;
   held: (k: number) => boolean;
   inb: (i: number) => boolean;
   /** Drift arrows per system (heat, power, pressure, turbine, reserve): [up, count] or null. */
@@ -459,7 +461,7 @@ interface View {
 }
 
 function view(s: RcState): View {
-  const rules = rcRules(s.level);
+  const rules = rcRules(s.level, s.rev);
   const fin = s.ended === 1 ? "win" : s.ended === 2 ? "loss" : null;
   const [, hHi] = rcBand(s, RC_HEAT);
   const mode: Mode = fin === "win" ? "win" : fin === "loss" ? "melt" : s.v[RC_HEAT]! > hHi ? "hot" : "calm";
@@ -482,11 +484,11 @@ function view(s: RcState): View {
     if (alarmGauge === RC_HEAT) pulse.add(RC_KEY_COOL);
     else if (alarmGauge === RC_POWER || alarmGauge === RC_PRESS) pulse.add(RC_KEY_VENT);
     if (rules.sys >= 6 && !s.gen) pulse.add(RC_KEY_START);
-    if (rules.sys >= 5 && s.v[RC_TANK]! < RC_LOW) pulse.add(RC_KEY_REFILL);
+    if (rules.sys >= 5 && s.v[RC_TANK]! < rcTune(s.rev).low) pulse.add(RC_KEY_REFILL);
     if (rules.sys >= 4 && s.v[RC_TURB]! < s.demand - rules.window / 2) pulse.add(RC_KEY_STEAM);
   }
   return {
-    s, sys: rules.sys, one: rules.one, T: s.tick / 60, mode, fin, od: !fin && rcOverdrive(s), held,
+    s, sys: rules.sys, one: rules.one, T: s.tick / 60, mode, fin, od: !fin && rcDoubling(s), peak: fin ? null : rcPeak(s), held,
     inb: (i: number) => fin === "win" || (i === RC_GEN ? s.gen === 1 : rcInBand(s, i)), drift, pulse, alarmGauge,
   };
 }
@@ -909,7 +911,7 @@ function drawTank(ctx: CanvasRenderingContext2D, x0: number, y0: number, w: numb
   const cx = x0 + w / 2;
   const yOf = (l: number) => y0 + hgt - clamp(l, 0, 1) * hgt;
   const ly = yOf(v);
-  const low = RC_LOW / RC_FULL;
+  const low = rcTune(s.rev).low / RC_FULL;
   rr(ctx, x0 - 5, y0 - 7, w + 10, hgt + 14, 9);
   ctx.fillStyle = "#070a16";
   ctx.fill();
@@ -962,7 +964,8 @@ function drawGen(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numbe
   const s = V.s;
   const win = V.fin === "win";
   const mode = V.fin ? "run" : s.gen ? "run" : s.held & rcBit(RC_KEY_START) ? "crank" : "down";
-  const sweep = s.sweep / RC_SWEEP;
+  const K = rcTune(s.rev);
+  const sweep = s.sweep / K.sweep;
   ctx.beginPath();
   ctx.arc(cx, cy, r * 1.16, 0, Math.PI * 2);
   ctx.fillStyle = "#05070e";
@@ -991,7 +994,7 @@ function drawGen(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numbe
   if (mode === "crank") {
     const a0 = -Math.PI / 2;
     const ang = (f: number) => a0 + f * Math.PI * 2;
-    arc(ctx, cx, cy, r * 0.86, ang(RC_WIN_LO / RC_SWEEP), ang((RC_WIN_HI + 1) / RC_SWEEP), "#2fbf71", r * 0.2);
+    arc(ctx, cx, cy, r * 0.86, ang(K.winLo / K.sweep), ang((K.winHi + 1) / K.sweep), "#2fbf71", r * 0.2);
     ctx.globalAlpha = 0.55;
     arc(ctx, cx, cy, r * 0.86, ang(0), ang(sweep), "#fff", r * 0.08);
     ctx.globalAlpha = 1;
@@ -1106,10 +1109,13 @@ function drawGauge(ctx: CanvasRenderingContext2D, L: RcLayout, V: View, gi: numb
   ctx.fillRect(X, yOf(hi), tw, yOf(lo) - yOf(hi));
   if (gi === RC_POWER) {
     const oy0 = yOf(hi);
-    const oy1 = yOf(hi - RC_OD / RC_FULL);
+    const oy1 = yOf(hi - rcTune(s.rev).od / RC_FULL);
+    // reactorRev 2: the stripe only pays in Peak Demand, so it stays dim until one is announced.
+    const live = s.rev !== RC_REV_PEAK || V.peak !== null;
+    ctx.save();
+    ctx.globalAlpha = live ? 1 : 0.35;
     ctx.fillStyle = "rgba(226,192,122,0.3)";
     ctx.fillRect(X, oy0, tw, oy1 - oy0);
-    ctx.save();
     ctx.beginPath();
     ctx.rect(X, oy0, tw, oy1 - oy0);
     ctx.clip();
@@ -1168,7 +1174,7 @@ function drawGauge(ctx: CanvasRenderingContext2D, L: RcLayout, V: View, gi: numb
   for (const l of [lo, hi]) if (l < 0.999) line(ctx, X, yOf(l), X + tw, yOf(l), "#59e08f", 2);
   ctx.restore();
   for (let i = 1; i < 10; i++) line(ctx, X + tw - (i % 5 ? 6 : 11), gy1 - (H * i) / 10, X + tw, gy1 - (H * i) / 10, "rgba(255,255,255,0.3)", 1.2);
-  if (gi === RC_POWER) {
+  if (gi === RC_POWER && (s.rev !== RC_REV_PEAK || V.peak !== null)) {
     ctx.font = font(13, 900);
     ctx.textAlign = "center";
     ctx.lineWidth = 3;
@@ -1193,7 +1199,7 @@ function drawGauge(ctx: CanvasRenderingContext2D, L: RcLayout, V: View, gi: numb
   ctx.lineWidth = 1.2;
   ctx.stroke();
   if (gi === RC_POWER && V.od) {
-    rr(ctx, X - 3, yOf(hi) - 3, tw + 6, yOf(hi - RC_OD / RC_FULL) - yOf(hi) + 6, 5);
+    rr(ctx, X - 3, yOf(hi) - 3, tw + 6, yOf(hi - rcTune(s.rev).od / RC_FULL) - yOf(hi) + 6, 5);
     ctx.globalAlpha = 0.9;
     ctx.strokeStyle = "#f6e2ab";
     ctx.lineWidth = 2;
@@ -1256,12 +1262,12 @@ function drawGauge(ctx: CanvasRenderingContext2D, L: RcLayout, V: View, gi: numb
 
 function stripMessage(V: View): { title: string; sub: string; warn?: boolean; calm?: boolean } {
   const s = V.s;
-  const rules = rcRules(s.level);
+  const rules = rcRules(s.level, s.rev);
   if (V.fin === "win") return { title: "Reactor held", sub: "Every system ran to the buzzer", calm: true };
   if (V.fin === "loss") return { title: "Meltdown", sub: `Heat hit the top at ${Math.floor(s.finishTick / 3600)}:${String(Math.floor(s.finishTick / 60) % 60).padStart(2, "0")}`, warn: true };
   if (rules.sys >= 6 && !s.gen) return { title: "Backup down: pumps at half speed", sub: "Hold Start, let go when the sweep is in the green", warn: true };
   if (rules.sys >= 5 && s.v[RC_TANK]! <= 0) return { title: "Reserve dry", sub: "Coolant does nothing until you Refill", warn: true };
-  if (rules.sys >= 5 && s.v[RC_TANK]! < RC_LOW) return { title: "Reserve low", sub: "Refill it before Coolant runs dry", warn: true };
+  if (rules.sys >= 5 && s.v[RC_TANK]! < rcTune(s.rev).low) return { title: "Reserve low", sub: "Refill it before Coolant runs dry", warn: true };
   if (rules.sys >= 4) {
     const [lo, hi] = rcBand(s, RC_TURB);
     if (s.v[RC_TURB]! < lo) return { title: "The grid calls for more", sub: "Turbine below demand · hold Steam", warn: true };
@@ -1285,7 +1291,7 @@ function stripMessage(V: View): { title: string; sub: string; warn?: boolean; ca
 
 function drawStrip(ctx: CanvasRenderingContext2D, L: RcLayout, V: View) {
   const s = V.s;
-  const rules = rcRules(s.level);
+  const rules = rcRules(s.level, s.rev);
   const x = 12;
   const w = L.w - 24;
   const y0 = L.stripY;
@@ -1543,6 +1549,41 @@ function drawThumb(ctx: CanvasRenderingContext2D, x: number, y: number, flip: bo
   ctx.restore();
 }
 
+/** Peak Demand in words (reactorRev 2): when it starts, then whether output is doubling and, if not, what is stopping it. */
+export function rcPeakWords(s: RcState): { head: string; note: string; tone: "soon" | "double" | "lost" } | null {
+  const peak = rcPeak(s);
+  if (!peak || s.ended) return null;
+  const secs = Math.ceil(peak.left / 60);
+  if (!peak.on) return { head: `Peak Demand in ${Math.max(1, secs)} s`, note: "Power to the gold", tone: "soon" };
+  const head = `Peak Demand ${secs} s`;
+  if (rcDoubling(s)) return { head, note: "Output ×2", tone: "double" };
+  if (!rcAllSafe(s)) {
+    const out = Array.from({ length: rcRules(s.level, s.rev).sys }, (_, i) => i).filter((i) => !rcInBand(s, i));
+    // Power last: when another system is out too, that is the one to put right first.
+    const gi = out.find((i) => i !== RC_POWER) ?? RC_POWER;
+    return { head, note: `${RC_SYSTEM_NAMES[gi]} ${gi === RC_GEN ? "down" : "out of range"}`, tone: "lost" };
+  }
+  return { head, note: "Power to the gold", tone: "lost" };
+}
+
+/** Peak Demand's plate, two lines over the core (clear of the machines' names and the gauges): plain, for the look to come. */
+function drawPeak(ctx: CanvasRenderingContext2D, L: RcLayout, V: View) {
+  const m = rcPeakWords(V.s);
+  if (!m) return;
+  // From Hard the reserve stands beside the core: stop short of it.
+  const w = L.tank ? 2 * (L.tank.cx - L.tank.w / 2 - L.w / 2) - 6 : clamp(L.w * 0.39, 124, 160);
+  const y = L.cy - 20;
+  rr(ctx, L.w / 2 - w / 2, y, w, 40, 10);
+  ctx.fillStyle = m.tone === "double" ? "#e2c07a" : "rgba(10,15,32,0.94)";
+  ctx.fill();
+  ctx.strokeStyle = m.tone === "lost" ? "#ff5a6e" : "#e2c07a";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const ink = m.tone === "double" ? "#06080f" : m.tone === "lost" ? "#ffd0d6" : "#f6e2ab";
+  fitText(ctx, L.w / 2, y + 17, m.head, 13, 800, ink, w - 10);
+  fitText(ctx, L.w / 2, y + 33, m.note, 12, 700, ink, w - 10);
+}
+
 function drawKeys(ctx: CanvasRenderingContext2D, L: RcLayout, V: View) {
   ctx.save();
   ctx.globalAlpha = 1;
@@ -1564,9 +1605,9 @@ function drawKeys(ctx: CanvasRenderingContext2D, L: RcLayout, V: View) {
 /** The HUD's pills (the Action group's one HUD): the level, the alarm count and Output. */
 function drawPills(ctx: CanvasRenderingContext2D, L: RcLayout, V: View) {
   const s = V.s;
-  const rules = rcRules(s.level);
+  const rules = rcRules(s.level, s.rev);
   const n = s.alarm >= 0 ? s.alarm + 1 : Math.max(1, s.nextAlarm);
-  const out = Math.min(100, Math.floor((100 * s.out) / RC_OUT_FULL));
+  const out = Math.min(100, Math.floor((100 * s.out) / rcTune(s.rev).outFull));
   const left: ActionChip[] = [
     { label: "", value: s.level.charAt(0).toUpperCase() + s.level.slice(1), tone: "plain" },
     { label: "ALARM", value: `${Math.min(n, rules.alarms)}/${rules.alarms}`, tone: s.alarm >= 0 && !V.fin ? "bad" : "plain" },
@@ -1579,7 +1620,7 @@ function drawPills(ctx: CanvasRenderingContext2D, L: RcLayout, V: View) {
 function drawFinish(ctx: CanvasRenderingContext2D, L: RcLayout, V: View) {
   if (!V.fin || !finishPlaqueLive()) return;
   const s = V.s;
-  const rules = rcRules(s.level);
+  const rules = rcRules(s.level, s.rev);
   const won = V.fin === "win";
   const words = ["three", "four", "five", "six"][rules.sys - 3]!;
   drawFinishPlaque(
@@ -1588,8 +1629,8 @@ function drawFinish(ctx: CanvasRenderingContext2D, L: RcLayout, V: View) {
     L.h,
     finishPlaqueAge(ctx, s.finishTick, "reactor"),
     won
-      ? { headline: "REACTOR HELD", line: `${words.toUpperCase()} SYSTEMS STABLE`, chips: [{ label: "Output", value: Math.min(100, Math.floor((100 * s.out) / RC_OUT_FULL)), suffix: "%" }, { label: "Alarms clean", value: rcCleanAlarms(s), suffix: ` / ${rules.alarms}` }] }
-      : { headline: "MELTDOWN", line: `HEAT HIT THE TOP AT ${Math.floor(s.finishTick / 3600)}:${String(Math.floor(s.finishTick / 60) % 60).padStart(2, "0")}`, chips: [{ label: "Output", value: Math.min(100, Math.floor((100 * s.out) / RC_OUT_FULL)), suffix: "%" }, { label: "Alarms clean", value: rcCleanAlarms(s), suffix: ` / ${rules.alarms}` }], accent: "#ff5a6e" },
+      ? { headline: "REACTOR HELD", line: `${words.toUpperCase()} SYSTEMS STABLE`, chips: [{ label: "Output", value: Math.min(100, Math.floor((100 * s.out) / rcTune(s.rev).outFull)), suffix: "%" }, { label: "Alarms clean", value: rcCleanAlarms(s), suffix: ` / ${rules.alarms}` }] }
+      : { headline: "MELTDOWN", line: `HEAT HIT THE TOP AT ${Math.floor(s.finishTick / 3600)}:${String(Math.floor(s.finishTick / 60) % 60).padStart(2, "0")}`, chips: [{ label: "Output", value: Math.min(100, Math.floor((100 * s.out) / rcTune(s.rev).outFull)), suffix: "%" }, { label: "Alarms clean", value: rcCleanAlarms(s), suffix: ` / ${rules.alarms}` }], accent: "#ff5a6e" },
     { still: reducedMotion(), cy: L.h * 0.47 },
   );
 }
@@ -1631,6 +1672,7 @@ function drawReactorRoom(ctx: CanvasRenderingContext2D, state: RcState, size: Ca
     ctx.restore();
   }
   ctx.restore();
+  drawPeak(ctx, L, V);
   drawStrip(ctx, L, V);
   if (V.fin) {
     const g = ctx.createRadialGradient(L.w / 2, L.worldH * (V.fin === "win" ? 0.3 : 0.18), 0, L.w / 2, L.worldH * 0.3, L.h * 0.85);
@@ -1685,7 +1727,7 @@ export const RC_REVEAL_H = 560;
 export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState, size: CanvasSize): void {
   const w = size.width;
   const hh = size.height;
-  const rules = rcRules(state.level);
+  const rules = rcRules(state.level, state.rev);
   ctx.save();
   ctx.fillStyle = "#070b17";
   ctx.fillRect(0, 0, w, hh);
@@ -1764,7 +1806,11 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
     if (gi === RC_POWER) {
       const [, hi] = rcBand(state, RC_POWER);
       ctx.fillStyle = "rgba(226,192,122,0.28)";
-      ctx.fillRect(padL, yOf(hi), w - padL - padR, yOf(hi - RC_OD) - yOf(hi));
+      const K = rcTune(state.rev);
+      const stripe = yOf(hi - K.od) - yOf(hi);
+      // reactorRev 2: the stripe only paid in Peak Demand, so it is shown there alone.
+      if (state.rev === RC_REV_PEAK) for (const from of K.peaks) ctx.fillRect(xOf(from), yOf(hi), xOf(from + K.peakTicks) - xOf(from), stripe);
+      else ctx.fillRect(padL, yOf(hi), w - padL - padR, stripe);
     }
     if (gi === RC_TURB) {
       ctx.save();
@@ -1779,7 +1825,7 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
     if (gi === RC_TANK) {
       ctx.save();
       ctx.setLineDash([4, 3]);
-      line(ctx, padL, yOf(RC_LOW), w - padR, yOf(RC_LOW), "#ff5a6e", 1.6);
+      line(ctx, padL, yOf(rcTune(state.rev).low), w - padR, yOf(rcTune(state.rev).low), "#ff5a6e", 1.6);
       ctx.restore();
       // Each refill: one soft column where the reserve climbed by a real amount (a third of a tank or more).
       const tr = state.tr[RC_TANK]!;
@@ -1833,7 +1879,7 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
     const secs = ((best * RC_TRACE_EVERY) / 60).toFixed(1);
     const nm = RC_SYS_LOOK[gi]!.name.charAt(0) + RC_SYS_LOOK[gi]!.name.slice(1).toLowerCase();
     let note = best > 0 ? `${nm} ran ${secs} s out` : `${nm} held in band`;
-    if (gi === RC_POWER && state.od > 0 && best < 4) note = `Overdrive ×2 for ${Math.round(state.od / 60)} s`;
+    if (gi === RC_POWER && state.od > 0 && best < 4) note = state.rev === RC_REV_PEAK ? `Output ×2 for ${Math.round(state.od / 60)} s` : `Overdrive ×2 for ${Math.round(state.od / 60)} s`;
     if (gi === RC_TURB) note = best > 0 ? `Grid calls, longest ${secs} s off` : "Grid calls, every one caught";
     if (gi === RC_TANK) note = tr.some((v) => v <= 0) ? "Ran dry" : best > 0 ? `Low for ${secs} s` : "Refilled in time";
     const nx = best > 0 ? clamp(xOf(tickOf(bestAt)), padL + 70, w - padR - 70) : w - padR - 70;

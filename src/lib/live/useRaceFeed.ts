@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { checkOverride } from "@/lib/checkOverride";
 import { serverNow } from "@/lib/duel/clock";
-import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
+import { readLiveRisk, readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 
 import { setLiveGhostSource } from "./ghosts";
 import { readLiveGhost, wantLiveGhost } from "./liveGhost";
@@ -30,6 +30,7 @@ export function useRaceFeed(input: RaceFeedInput | null): void {
         clock: { now: () => Date.now(), setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) },
         serverNow,
         readScore: readLiveScore,
+        readRisk: readLiveRisk,
         wantScore: wantLiveScore,
         readGhost: readLiveGhost,
         wantGhost: wantLiveGhost,

@@ -15,7 +15,10 @@
  *  - Hover: gx the distance scrolled (1/256 px), gy the disc's height (1/256 px).
  *  - Apex: gx the track distance `s`, gy the lateral `x` (raceGhosts.ts's units; Apex's live ghosts stay on their own channel
  *    in this PR, so only its recorded ghost is read here).
+ *  - The Storm (22 Dec 2026; docs/gameplay/games/storm.md): gx, gy the spark's centre (1/256 px); a struck-down spark sends
+ *    STORM_GHOST_OUT, so the others' screens burst it and take it off the count at once.
  */
+import { STORM_GHOST_OUT, type StormState } from "@/lib/arcade/storm";
 import { CROSS_GHOST_STRIDE, crossColumnCentreFp, crossGeomOf, crossLaneCentre, type CrossState } from "@/lib/arcade/cross";
 import { flipRunnerPoint, type FlipState } from "@/lib/arcade/flip";
 import { ORBIT_TOTAL } from "@/lib/arcade/orbit";
@@ -92,6 +95,15 @@ export const COURSE_GHOSTS = {
       const s = raw as { distance?: unknown; y?: unknown };
       if (!s || !num(s.distance) || !num(s.y)) return null;
       return { gx: s.distance, gy: s.y };
+    },
+  },
+  storm: {
+    // The spark moves at most 13 px a tick, so any honest move inside the arena glides; only the struck-down mark jumps.
+    snap: 800 * FP,
+    read: (raw) => {
+      const s = raw as StormState;
+      if (!s || !num(s.px) || !num(s.py) || !num(s.ended)) return null;
+      return s.ended === 2 ? { gx: STORM_GHOST_OUT, gy: STORM_GHOST_OUT } : { gx: s.px, gy: s.py };
     },
   },
   racing: {
