@@ -98,7 +98,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   ricochet: {"goal":"Climb the moonlit temple as high as you can in a minute.","how":["Tap to leap to the other wall.","Tap again in the air for one double jump: extra lift and a short hang, to clear a blade or reach a scroll.","Touch a sky lantern in a leap to ride it up; tap the side of the screen to leap off towards that wall."]},
   wordfall: {"goal":"Make words to clear the falling letters.","how":["Tap touching tiles to spell a word.","Tap the last again or Enter; 3+ letters.","Don’t let a column overflow."]},
   tendrop: {"goal":"Make the running total hit each target.","how":["Tap falling tiles to apply them to the total.","×2, ÷2 and −N change the total.","Overshoot and the total drops to 0."]},
-  clayshoot: {"goal":"Shoot all 25 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Gold clays are faster and worth double.","Don’t shoot the 14–16 white birds."]},
+  clayshoot: {"goal":"Shoot all 25 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Read the sign beside the shells: how many clays come next, and from which sides. Keep two shells for a pair."]},
   whack: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes 3–5 times: the next one is counted down above the banner.","Never tap a hedgehog."]},
   wavefront: {"goal":"Five waves and two bosses in 90 s.","how":["Drag to move; you fire on your own.","Shoot glowing carriers; catch what they drop.","Hold, then lift: a heavy blast."]},
   bastion: {"goal":"Hold the wall against five waves of tanks as the battlefield turns to smoke.","how":["Drag anywhere to aim; the crosshair floats above your thumb. Lift to fire.","Hit the glowing weak spot for double damage, while it is open. Far tanks wear a badge: S Scout, M Medium, H Heavy.","Five shells. Swipe down to reload early; tap while the needle is in the green for a fast reload."]},
@@ -167,9 +167,9 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     expert: {"goal":"Make the running total hit each target.","how":["Tap falling tiles to apply them to the total.","×2, ÷2, ÷3 and −N change the total.","Overshoot and the total drops to 0."]},
   },
   clayshoot: {
-    easy: {"goal":"Shoot all 20 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Gold clays are faster and worth double.","Don’t shoot the 6 white birds."]},
-    hard: {"goal":"Shoot all 30 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Gold clays are faster and worth double.","Don’t shoot the 24 white birds."]},
-    expert: {"goal":"Shoot all 36 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Gold clays are faster and worth double.","Don’t shoot the 32 white birds."]},
+    easy: {"goal":"Shoot all 20 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Read the sign beside the shells: how many clays come next, and from which sides. Keep two shells for a pair."]},
+    hard: {"goal":"Shoot all 30 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Read the sign beside the shells: the sides the next pair comes from. Reload in time to have both shells."]},
+    expert: {"goal":"Shoot all 36 clays without hitting a bird.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Read the sign beside the shells: how many clays come next, and from which sides."]},
   },
   whack: {
     easy: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The colour changes twice: the next one is counted down above the banner.","Never tap a hedgehog."]},

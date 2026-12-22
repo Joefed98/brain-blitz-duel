@@ -48,6 +48,7 @@ import { dealWordStar } from "./wordStar";
 import { dealD3Speed } from "./d3Normal";
 import { dealTenfallAgreed } from "./tenDropDeal.server";
 import { dealWhackAgreed } from "./whackDeal.server";
+import { dealClayAgreed } from "./clayDeal.server";
 import { activeDealPins, dealPinned, withDealOptions, type DealOptions } from "./dealEra";
 import { dealPartialCredit } from "./partialCredit";
 import { dealNotesFree } from "./notesFree";
@@ -276,7 +277,9 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   // Tenfall tenRev 9 (the agreed gameplay, 22 Dec 2026, tenDropDeal.server.ts): one run of tiles with a proved route.
   { name: "tenfallAgreed", deal: (p, context) => dealTenfallAgreed(p, context.level) },
   // Bonk whackRev 8 (22 Dec 2026): the agreed gameplay, on a proved seed.
-  { name: "whackAgreed", deal: (p) => dealWhackAgreed(p) },
+  { name: "whackAgreed", deal: (p, context) => dealWhackAgreed(p, context.level) },
+  // Pull! clayRev 14 (22 Dec 2026): the agreed gameplay, on a proved seed.
+  { name: "clayAgreed", deal: (p, context) => dealClayAgreed(p, context.level) },
   // D3 (22 Nov 2026, d3Attention.ts): Labyrinth mazeRev 6 (speed full by 34 s), Joe's approved Normal scoring stamp.
   { name: "d3Maze", deal: dealD3Maze },
   // The open word finds' refit (D1, 21 Nov 2026, wordStar.ts): Nucleus, Forage and Roundabout one stamp up.

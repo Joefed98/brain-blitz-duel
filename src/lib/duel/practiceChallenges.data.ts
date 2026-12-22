@@ -251,10 +251,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("whack", "Diamond geezer", "Bonk every gopher that wears the banner’s hat.", "C", "fullset", false, all(f("hits", "gte", "@totalTargets"), f("totalTargets", "gte", 1))),
   ch("whack", "Combo king", "Bonk 60 or more without one mistake.", "C", "combo", true, all(f("hits", "gte", 60), f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
   // Pull! (clayshoot): clays 110 + quick hits 40 + doubles 14 + streak 36. clayRev 10 (the Speed overhaul, 15 Nov 2026): a
-  // quick hit is full within 0.4 s (was a quarter second), so Dead eye says 400 ms; its condition is unchanged.
+  // quick hit is full within 0.4 s (was a quarter second). clayRev 14 (22 Dec 2026): no streak or double points, so Dead
+  // eye asks for every clay with nothing wasted, and Double trouble for every pair and triple.
   ch("clayshoot", "Bird lover", "Hit 15 clays without hitting a bird.", "C", "clean", false, all(f("hits", "gte", 15), f("birdHits", "eq", 0))),
-  ch("clayshoot", "Double trouble", "Hit both clays of every double.", "C", "fullset", false, all(f("depth.doublesHit", "gte", "@depth.doublesTotal"), f("depth.doublesTotal", "gte", 1))),
-  ch("clayshoot", "Dead eye", "Hit all 25 clays in a row, each within 400 ms.", "C", "streak", true, all(f("depth.streak", "gte", 36))),
+  ch("clayshoot", "Double trouble", "Hit every clay of every pair and triple.", "C", "fullset", false, all(f("depth.doublesHit", "gte", "@depth.doublesTotal"), f("depth.doublesTotal", "gte", 1))),
+  ch("clayshoot", "Dead eye", "Hit all 25 clays without a wasted shot or a bird.", "C", "streak", true, all(f("hits", "gte", 25), f("birdHits", "eq", 0), f("emptyShots", "eq", 0))),
 
   /* ================================================================ Attention */
   // Mixed Signals (stroop): finish 150 + speed 15 + streak 20 + gold words 15.

@@ -50,3 +50,13 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   fills it, a missed one adds none), less 3, 3 and 5. The red hat is a pointed cone. A seed is dealt only when a player
   at 0.33 s to react and 0.2 s between taps scores 200. whack-agreed-check (whackRev 0 to 7 against
   `scripts/fixtures/whack-rev7-legacy.json`).
+- **Pull! `clayRev 14`** (`CLAY_AGREED`, `CLAY_AGREED_NORMAL`, `clayAgreedGame`, `clayAgreedScore` in
+  `src/lib/arcade/clayShoot.ts`; `PULL_AGREED_LEVELS`; the deal `src/lib/duel/clayDeal.server.ts`): no gold clays, streak,
+  pair bonus or Overcharge. Singles, pairs and triples are mixed through the minute, with the next group's size and sides
+  shown beside the shells. Each clay's reaction window is fixed when the schedule is built (a single full to 0.5 s, both
+  clays of a pair to 0.63 s from the later launch, a triple's third to 0.5 s, nothing 0.4 s after that) and nothing the
+  player does moves it. 150 for the share of clays hit + 30 for the mean reaction credit over every clay + 20 for accuracy
+  (4 off a wasted shot or a pull on an empty gun, 8 off a bird, never below 0). A seed is dealt only when a player at
+  0.33 s to react and 0.2 s between shots scores 200 whichever clay of each pair is shot first. Some singles are followed
+  too soon to reload, so reloading after every single costs the best players points. clayshoot-agreed-check (clayRev 0 to
+  13 against `scripts/fixtures/clayshoot-rev13-legacy.json`).

@@ -9,7 +9,7 @@
  * otherwise (an older stamp, a missing count) the stored lines show as before.
  */
 import { bandMapTotal } from "@/lib/arcade/scoreBands";
-import { CLAY_CONFIG, CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_FREE_EMPTY_SHOTS, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS, clayScore } from "@/lib/arcade/clayShoot";
+import { CLAY_AGREED, CLAY_CONFIG, CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_FREE_EMPTY_SHOTS, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS, clayScore } from "@/lib/arcade/clayShoot";
 import { CLASH_STD_FINISH, CLASH_STD_GOLD, CLASH_STD_SHARE, CLASH_STD_SPEED, CLASH_STD_STREAK, CLASH_STD_UNFINISHED_TOP } from "@/lib/arcade/colourClash";
 import {
   WHACK_AGREED,
@@ -85,6 +85,19 @@ function whackRows(extra: Extra): Rows | null {
 
 /** Pull! (clayRev 9): clays, each cost through the hit map, the quick shots, the doubles and the streak. */
 function clayRows(extra: Extra, rev: number | undefined): Rows | null {
+  // clayRev 14 (the agreed gameplay): the three parts, the accuracy line saying what was taken off it.
+  const agreed = extra?.["agreed"] as { hits?: number; quick?: number; accuracy?: number; off?: number } | undefined;
+  const made = num(extra?.["hits"]);
+  if (agreed && made !== null && num(agreed.hits) !== null && num(agreed.quick) !== null && num(agreed.accuracy) !== null) {
+    const off = num(agreed.off) ?? 0;
+    const shotBirds = num(extra?.["birdHits"]) ?? 0;
+    const faults = [off > 0 ? plural(off, "wasted shot", "wasted shots") : "", shotBirds > 0 ? plural(shotBirds, "bird", "birds") : ""].filter(Boolean).join(", ");
+    return rows(
+      [part("Clays", `${made} of ${num(extra?.["total"]) ?? CLAY_CONFIG.clays}`, agreed.hits!, CLAY_AGREED.hits), agreed.hits!],
+      [part("Reactions", "the average over every clay", agreed.quick!, CLAY_AGREED.quick), agreed.quick!],
+      [part("Accuracy", made ? faults || "no shot wasted" : "no clays hit", agreed.accuracy!, CLAY_AGREED.accuracy), agreed.accuracy!],
+    );
+  }
   const orange = num(extra?.["orangeHits"]);
   const gold = num(extra?.["goldHits"]);
   const birds = num(extra?.["birdHits"]) ?? 0;

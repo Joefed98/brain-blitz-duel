@@ -19,7 +19,7 @@ export const PRACTICE_STAMPS = {
   "chargebank": "bankRev=1 puzzleScoreRev=3 speedPar=1",
   "checkout": "checkoutRev=4 depthRev=3 puzzleScoreRev=3 speedPar=1",
   "circuit": "circuitRev=1 puzzleScoreRev=3 speedPar=1",
-  "clayshoot": "clayRev=13 puzzleScoreRev=3 speedPar=1",
+  "clayshoot": "clayRev=14 puzzleScoreRev=3 speedPar=1",
   "codebreaker": "codebreakerRev=1 puzzleScoreRev=3 speedPar=1",
   "codeword": "codewordRev=7 puzzleScoreRev=3 speedPar=1",
   "commonground": "commonGroundRev=1 puzzleScoreRev=3 speedPar=1",

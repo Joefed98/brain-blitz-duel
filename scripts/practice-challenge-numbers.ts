@@ -28,7 +28,7 @@ import { SWING_V17_CORE, SWING_V17_FULL, SWING_V17_GATES, SWING_V17_STREAK_BLOCK
 import { MATCHUP_V12_GOALS, MATCHUP_V12_GOALS_MAX, MATCHUP_V12_ICE_MAX, MATCHUP_V12_TREASURES, MATCHUP_V12_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_LEVELS, TILT_P_CLEAN_POINTS, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_T_MAZES } from "../src/lib/arcade/tilt";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
-import { CLAY_CONFIG, CLAY_QUICK_FULL_TICKS, CLAY_STREAK_POINTS, CLAY_WIDE_FULL_TICKS } from "../src/lib/arcade/clayShoot";
+import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
 import { SKYLINE_V9_FULL_AT } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS, SNAKE_V12_CORE_STARS, SNAKE_V12_GOLD_CORE, SNAKE_V13_CORE_STARS } from "../src/lib/arcade/snake";
@@ -136,8 +136,8 @@ function expectations(): Record<string, Expect> {
     "stopwatch.ten-in-a-row": { say: [[10, 10]] },
     "whack.diamond-geezer": { th: [[1, 1]] },
     "clayshoot.double-trouble": { th: [[1, 1]] },
-    // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): clayRev 10's 400 ms window.
-    "clayshoot.dead-eye": { say: [[25, CLAY_CONFIG.clays], [400, (CLAY_WIDE_FULL_TICKS * 1000) / 60]], th: [[36, CLAY_STREAK_POINTS]] },
+    // clayRev 14 (22 Dec 2026): the streak is gone; the challenge asks for every clay and no waste.
+    "clayshoot.dead-eye": { say: [[25, CLAY_AGREED_NORMAL.clays]] },
     "stroop.sorted": { say: [[52, CLASH_QUEUE]], th: [[1, 1]] },
     "stroop.all-that-glitters": { th: [[1, 1]] },
     "stroop.colour-blind": { say: [[52, CLASH_QUEUE]], th: [[20, CLASH_STD_STREAK]] },

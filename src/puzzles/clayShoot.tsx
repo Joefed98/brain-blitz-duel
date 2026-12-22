@@ -45,7 +45,11 @@ import {
   CLAY_DOUBLES,
   CLAY_REV_DEPTH,
   CLAY_REV_WIDE,
+  CLAY_AGREED,
+  CLAY_REV_AGREED,
   CLAY_REV_BARREL,
+  clayNextGroup,
+  clayOffShots,
   CLAY_INPUT_RELOAD,
   CLAY_RELOAD_TICKS,
   CLAY_SHELLS,
@@ -228,6 +232,13 @@ function IntroExample() {
   );
 }
 
+/** clayRev 14: the next launch in words, its size and the side each clay comes from; never its path. */
+export function nextSign(state: ClayState): string {
+  const next = clayNextGroup(state);
+  if (!next) return "No more clays";
+  return `Next ${next.size}: ${next.sides.map((side) => (side === 0 ? "left" : "right")).join(", ")}`;
+}
+
 function Pips({ status, kind }: { status: number[]; kind: number[] }) {
   return (
     <div className="flex justify-center gap-0.5">
@@ -258,7 +269,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const game = clayArtGameFor(data?.clayRev, data?.pullLevel);
   const clayTotal = data?.pullLevel?.clays ?? CLAY_COUNT;
   // clayRev 13 (the Speed redesign): the double barrel, two shells and the swipe down on the gun to reload.
-  const barrel = data?.clayRev === CLAY_REV_BARREL;
+  const barrel = (data?.clayRev ?? 0) >= CLAY_REV_BARREL;
+  // clayRev 14 (the agreed gameplay): the next-group sign beside the shells, and the accuracy points in place of the streak.
+  const agreed = data?.clayRev === CLAY_REV_AGREED;
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const board = useRef<HTMLDivElement | null>(null);
@@ -273,7 +286,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof clayCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
-  const [hud, setHud] = useState({ hits: 0, orangeHits: 0, goldHits: 0, birdHits: 0, status: new Array<number>(clayTotal).fill(0), streak: 1, doubles: 0 });
+  const [hud, setHud] = useState({ hits: 0, orangeHits: 0, goldHits: 0, birdHits: 0, status: new Array<number>(clayTotal).fill(0), streak: 1, doubles: 0, accuracy: CLAY_AGREED.accuracy as number, next: agreed ? nextSign(state.current) : "" });
   const [dev, setDev] = useState<string | null>(null);
   // clayRev 13: the shells loaded, the reload under way (its start tick, or -1), shots fired (the gun's kick), the sky's size.
   const [gun, setGun] = useState({ sh: CLAY_SHELLS, reloadFrom: -1, kick: 0, w: 0, h: 0 });
@@ -408,10 +421,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         seenDoubles = doubles;
         seenMultiplier = multiplier;
       }
-      const key = `${s.status.join("")}:${s.birdHits ?? 0}:${multiplier}`;
+      const accuracy = s.ag ? Math.max(0, CLAY_AGREED.accuracy - CLAY_AGREED.offCost * clayOffShots(s) - CLAY_AGREED.birdCost * (s.birdHits ?? 0)) : 0;
+      const sign = s.ag ? nextSign(s) : "";
+      const key = `${s.status.join("")}:${s.birdHits ?? 0}:${multiplier}:${accuracy}:${sign}`;
       if (key !== shownKey) {
         shownKey = key;
-        setHud({ hits: s.hits, orangeHits: s.orangeHits, goldHits: s.goldHits, birdHits: s.birdHits ?? 0, status: [...s.status], streak: multiplier, doubles });
+        setHud({ hits: s.hits, orangeHits: s.orangeHits, goldHits: s.goldHits, birdHits: s.birdHits ?? 0, status: [...s.status], streak: multiplier, doubles, accuracy, next: sign });
       }
       if (devOn && s.tick % 6 === 0) {
         const log = s.log
@@ -530,7 +545,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           <HudPills
             testId="clayshoot-streak"
             className="clay-hud-pills"
-            items={[{ id: "streak", label: "Streak", value: `×${hud.streak}`, ...(hud.streak > 1 ? { tone: "gold" as const } : {}) }]}
+            items={[agreed ? { id: "accuracy", label: "Accuracy", value: `${hud.accuracy}/${CLAY_AGREED.accuracy}` } : { id: "streak", label: "Streak", value: `×${hud.streak}`, ...(hud.streak > 1 ? { tone: "gold" as const } : {}) }]}
           />
         </div>
       ) : data.clayRev === CLAY_REV_DEPTH || data.clayRev === CLAY_REV_WIDE ? (
@@ -611,6 +626,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             <div data-clay-shells={gun.sh} className="clay-shells">
               {Array.from({ length: CLAY_SHELLS }, (_, i) => <ClayShell key={i} full={i < gun.sh && gun.reloadFrom < 0} />)}
               <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>
+              {agreed && !runOver ? <span data-clay-next="">{hud.next}</span> : null}
             </div>
             {!runOver && gun.sh === 0 && gun.reloadFrom < 0 ? (
               <div data-clay-reload-cue="" className="clay-reload-cue" aria-hidden="true">
@@ -689,17 +705,17 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "clayshoot") return null;
   const result = replayClayRun(puzzle.seed, myAnswer ?? "", puzzle.clayRev, puzzle.pullLevel);
   const groups = puzzle.pullLevel?.groups;
-  const groupCount = groups?.length ?? CLAY_DOUBLES;
-  const groupLabel = groups?.includes(3) ? (groups.includes(2) ? "Groups" : "Triples") : "Doubles";
+  const groupCount = result.state.ag ? result.state.ag.groups.filter((g) => g.length > 1).length : (groups?.length ?? CLAY_DOUBLES);
+  const groupLabel = result.state.ag ? (groups?.includes(3) ? "Pairs and triples" : "Pairs") : groups?.includes(3) ? (groups.includes(2) ? "Groups" : "Triples") : "Doubles";
   // The Speed overhaul (Joe, 15 Nov 2026; display only): every clay in launch order (orange or gold filled when
   // hit, hollow when it got away), then the figures that explain the score.
   const s = result.state;
   const pips = s.status.map((st, i) => (st === CLAY_HIT ? (s.schedule.kind[i] === CLAY_KIND_GOLD ? ("gold" as const) : ("hit" as const)) : ("miss" as const)));
-  const doubles = s.dp ? clayDoublesHit(s) : null;
+  const doubles = s.dp || (s.ag && groupCount) ? clayDoublesHit(s) : null;
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <RevealPanel title="Every clay" testId="clayshoot">
-        <RevealPips testId="clayshoot" label={`${result.hits} of ${result.total} clays hit`} pips={pips} groups={groupCount} />
+        <RevealPips testId="clayshoot" label={`${result.hits} of ${result.total} clays hit`} pips={pips} groups={s.ag ? 0 : groupCount} />
         <RevealCaption>{result.hits} of {result.total} hit · Filled for hits, hollow for misses</RevealCaption>
       </RevealPanel>
       <RevealNumbers
@@ -708,6 +724,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           // Only what the stored breakdown above doesn't already say.
           s.dp ? { id: "streak", label: "Best streak", value: s.dp.best, ...(s.dp.best > 0 ? { tone: "gold" as const } : {}) } : null,
           doubles !== null ? { id: "doubles", label: groupLabel, value: `${doubles}/${groupCount}` } : null,
+          s.ag ? { id: "wasted", label: "Wasted shots", value: clayOffShots(s), ...(clayOffShots(s) ? { tone: "warn" as const } : {}) } : null,
           { id: "birds", label: "Birds hit", value: result.birdHits, ...(result.birdHits ? { tone: "warn" as const } : result.hits ? { tone: "good" as const } : {}) },
         ]}
       />

@@ -4,7 +4,7 @@
  */
 import { whackGameFor, WHACK_INPUT_TAP, WHACK_REV_AGREED, WHACK_REV_LAWN, WHACK_STATUS_UP, type WhackLevel } from "@/lib/arcade/whack";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
-import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
+import { NORMAL, type Level } from "@/lib/levels/levels";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import type { PuzzleData } from "./types";
 
@@ -42,7 +42,7 @@ export const WHACK_PROVED_SEED: Readonly<Record<Level, number>> = { easy: 1000, 
 const TRIES = 60;
 const nextSeed = (seed: number) => (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b) & 0x7fffffff;
 
-export function dealWhackAgreed(puzzle: PuzzleData): PuzzleData {
+export function dealWhackAgreed(puzzle: PuzzleData, name: Level = NORMAL): PuzzleData {
   if (puzzle.type !== "whack" || puzzle.whackRev !== WHACK_REV_LAWN || speedPreAgreedPinned()) return puzzle;
   const level = puzzle.bonkLevel ?? null;
   let seed = puzzle.seed;
@@ -50,6 +50,6 @@ export function dealWhackAgreed(puzzle: PuzzleData): PuzzleData {
     if (whackRoute(seed, level).score === 200) return { ...puzzle, seed, whackRev: WHACK_REV_AGREED };
     seed = nextSeed(seed);
   }
-  return { ...puzzle, seed: WHACK_PROVED_SEED[puzzleLevel(puzzle) ?? NORMAL], whackRev: WHACK_REV_AGREED };
+  return { ...puzzle, seed: WHACK_PROVED_SEED[name], whackRev: WHACK_REV_AGREED };
 }
 

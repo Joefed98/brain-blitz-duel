@@ -67,7 +67,7 @@ import { WORDHUNT_DEPTH_BASE_MAX, WORDHUNT_DEPTH_BONUS_MAX, WORDHUNT_V4_BASE_CUR
 import { bangOnDepthHelp, flashDepthHelp } from "./depth/speedTexts";
 import { BAND_GOOD_POINTS, bandMapTotal, bandOpen, bandPoints, bandTop, bandUnitsFor } from "@/lib/arcade/scoreBands";
 import { WHACK_BANDS_MAP, WHACK_COMBO_POINTS, WHACK_DIAMOND_POINTS, WHACK_DIAMONDS, WHACK_QUICK_ZERO_TICKS, WHACK_AGREED } from "@/lib/arcade/whack";
-import { CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS } from "@/lib/arcade/clayShoot";
+import { CLAY_AGREED, CLAY_RELOAD_TICKS, CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS } from "@/lib/arcade/clayShoot";
 import { WORDFALL_BANDS_MAP } from "@/lib/arcade/wordfall";
 
 /** Nucleus wordsmithRev 3's help numbers: the word points that first reach each score, then the curve's top. */
@@ -2134,38 +2134,60 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // tenRev 5 (the scoring standard, the dealt stamp): standard/numberText.ts.
       score: standardNumberHelp("tendrop"),
     },
-    clayshoot: {
-      goal: "Shoot all 25 clays without hitting a bird.",
-      how: [
-        { action: "Tap a clay", detail: "to shoot exactly there." },
-        { action: "Gold clays", detail: "are faster and worth double." },
-        { action: "Don’t shoot", detail: "the 14–16 white birds." },
-        // clayRev 13 (the Speed redesign, 14 Dec 2026): the double barrel.
-        ...(speedPreRedesignPinned()
-          ? [{ action: "Unlimited shots,", detail: "no reload.", helpOnly: true }]
-          : [{ action: "Two shells:", detail: "swipe down on the gun to reload (0.6 s)." }]),
-        { action: "Later on, two fly at once", detail: "– keep watching both edges.", helpOnly: true },
-        { action: "Each bird hit", detail: "costs 10.", helpOnly: true },
-        ...(speedPreRedesignPinned()
-          ? [{ action: "Aim, don’t spray:", detail: "30 shots that hit nothing are free, then every 20 more cost 1.", helpOnly: true }]
-          : [{ action: "Reload in a lull:", detail: "with both barrels empty a shot only clicks; a triple’s third clay comes late enough to reload.", helpOnly: true }]),
-        // clayRev 13: the reload takes the fourth intro line; doubles and streaks move to the help.
-        { action: "Doubles and streaks:", detail: "hit both clays of a pair, and clays in a row, for bonuses.", ...(speedPreRedesignPinned() ? {} : { helpOnly: true }) },
-        { action: "The hit streak", detail: "grows ×2 from the 5th clay in a row, ×3 from the 10th, ×4 from the 15th; a clay that gets away or a bird ends it.", helpOnly: true },
-        // clayRev 12 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every clay you hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 20 slower clays, 3 doubles, 6 birds; Hard 30 fast clays, every one in a double, 24 birds; Expert 36 of the fastest, every one in a triple, 32 birds.", helpOnly: true },
-      ],
-      score: scoreList([
-        { label: "Clays", how: "more for each clay hit, a gold one worth double, and a bonus for all 25 with no bird hit", max: bandMapTotal(CLAY_QUICK_HIT_MAP, 150) },
-        // clayRev 10 (the Speed overhaul): the wider window; the pinned clayRev 9 keeps its words.
-        // D3's clayRev 11 (d3Normal.ts): most of them quick is all of it; the pinned stamps keep their words.
-        { label: "Quick hits", how: clayQuickHitsText(clayQuickWindowText()), max: CLAY_QUICK_POINTS },
-        { label: "Doubles", how: `hit both clays of each of the ${CLAY_DOUBLES} doubles, more for quick hits`, max: CLAY_DOUBLE_POINTS * CLAY_DOUBLES },
-        { label: "Streak", how: "hit all 25 in one unbroken streak, more for quick hits", max: CLAY_STREAK_POINTS },
-        // clayRev 13 (the Speed redesign): two shells and the reload replace the spray penalty.
-      ], { penalties: speedPreRedesignPinned() ? ["Each bird hit costs 10", "After 30 shots, every 20 that hit nothing cost 1"] : ["Each bird hit costs 10"], total: "{max}" as unknown as number }),
-    },
+    clayshoot: speedPreAgreedPinned()
+      ? {
+          goal: "Shoot all 25 clays without hitting a bird.",
+          how: [
+            { action: "Tap a clay", detail: "to shoot exactly there." },
+            { action: "Gold clays", detail: "are faster and worth double." },
+            { action: "Don’t shoot", detail: "the 14–16 white birds." },
+            // clayRev 13 (the Speed redesign, 14 Dec 2026): the double barrel.
+            ...(speedPreRedesignPinned()
+              ? [{ action: "Unlimited shots,", detail: "no reload.", helpOnly: true }]
+              : [{ action: "Two shells:", detail: "swipe down on the gun to reload (0.6 s)." }]),
+            { action: "Later on, two fly at once", detail: "– keep watching both edges.", helpOnly: true },
+            { action: "Each bird hit", detail: "costs 10.", helpOnly: true },
+            ...(speedPreRedesignPinned()
+              ? [{ action: "Aim, don’t spray:", detail: "30 shots that hit nothing are free, then every 20 more cost 1.", helpOnly: true }]
+              : [{ action: "Reload in a lull:", detail: "with both barrels empty a shot only clicks; a triple’s third clay comes late enough to reload.", helpOnly: true }]),
+            // clayRev 13: the reload takes the fourth intro line; doubles and streaks move to the help.
+            { action: "Doubles and streaks:", detail: "hit both clays of a pair, and clays in a row, for bonuses.", ...(speedPreRedesignPinned() ? {} : { helpOnly: true }) },
+            { action: "The hit streak", detail: "grows ×2 from the 5th clay in a row, ×3 from the 10th, ×4 from the 15th; a clay that gets away or a bird ends it.", helpOnly: true },
+            // clayRev 12 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
+            { action: "Overcharge:", detail: "once a run, for 8 seconds, every clay you hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+            { action: "Levels:", detail: "Easy 20 slower clays, 3 doubles, 6 birds; Hard 30 fast clays, every one in a double, 24 birds; Expert 36 of the fastest, every one in a triple, 32 birds.", helpOnly: true },
+          ],
+          score: scoreList([
+            { label: "Clays", how: "more for each clay hit, a gold one worth double, and a bonus for all 25 with no bird hit", max: bandMapTotal(CLAY_QUICK_HIT_MAP, 150) },
+            // clayRev 10 (the Speed overhaul): the wider window; the pinned clayRev 9 keeps its words.
+            // D3's clayRev 11 (d3Normal.ts): most of them quick is all of it; the pinned stamps keep their words.
+            { label: "Quick hits", how: clayQuickHitsText(clayQuickWindowText()), max: CLAY_QUICK_POINTS },
+            { label: "Doubles", how: `hit both clays of each of the ${CLAY_DOUBLES} doubles, more for quick hits`, max: CLAY_DOUBLE_POINTS * CLAY_DOUBLES },
+            { label: "Streak", how: "hit all 25 in one unbroken streak, more for quick hits", max: CLAY_STREAK_POINTS },
+            // clayRev 13 (the Speed redesign): two shells and the reload replace the spray penalty.
+          ], { penalties: speedPreRedesignPinned() ? ["Each bird hit costs 10", "After 30 shots, every 20 that hit nothing cost 1"] : ["Each bird hit costs 10"], total: "{max}" as unknown as number }),
+        }
+      : {
+          // clayRev 14 (the agreed gameplay, 22 Dec 2026).
+          goal: "Shoot all 25 clays without hitting a bird.",
+          how: [
+            { action: "Tap a clay", detail: "to shoot exactly there." },
+            { action: "Two shells:", detail: `swipe down on the gun to reload (${CLAY_RELOAD_TICKS / 60} s), from empty or with one left.` },
+            { action: "Read the sign", detail: "beside the shells: how many clays come next, and from which sides. Keep two shells for a pair." },
+            { action: "Don’t shoot", detail: "the 15 white birds." },
+            { action: "Singles and pairs", detail: "come mixed: 11 clays alone and 7 pairs. Shoot a pair in either order.", helpOnly: true },
+            { action: "Should you reload?", detail: "Another clay can follow a single at once, too soon to reload. When a pair is next, reload straight away.", helpOnly: true },
+            { action: "The clock on each clay", detail: "is set before the round. A miss, a late reload or an empty gun never makes it wait.", helpOnly: true },
+            { action: "A clay in front of a bird", detail: "takes the shot.", helpOnly: true },
+            { action: "During a reload,", detail: "taps do nothing and cost nothing.", helpOnly: true },
+            { action: "Levels:", detail: "Easy 20 slower clays, 3 gentle pairs, 6 birds; Hard 30 fast clays in crossing pairs, 24 birds; Expert 36 of the fastest in pairs and triples, 32 birds.", helpOnly: true },
+          ],
+          score: scoreList([
+            { label: "Clays", how: "a share for each clay hit", max: CLAY_AGREED.hits },
+            { label: "Quick hits", how: `hit each clay within ${CLAY_AGREED.singleFullTicks / 60} s of its launch (nothing after ${(CLAY_AGREED.singleFullTicks + CLAY_AGREED.fadeTicks) / 60} s); a pair’s clock starts at its second clay and is a little longer; the average over every clay counts, a miss as nothing`, max: CLAY_AGREED.quick },
+            { label: "Accuracy", how: "whole with no shot wasted; none without a hit", max: CLAY_AGREED.accuracy },
+          ], { penalties: [`Each shot that hits nothing, or pull on an empty gun, takes ${CLAY_AGREED.offCost} off accuracy, and each bird ${CLAY_AGREED.birdCost}, never below 0`], total: "{max}" as unknown as number }),
+        },
     whack: {
       goal: "Bonk gophers whose hats match the banner.",
       how: [

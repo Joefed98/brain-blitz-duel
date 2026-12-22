@@ -91,8 +91,8 @@ import { decodeTenDropRun, replayTenDropRun, tenStagesOf } from "./tenDrop";
 import { tdTargetsOf } from "@/lib/arcade/tenDrop";
 import { decodeWordfallRun, replayWordfallRun } from "./wordfall";
 import { ensureWordfallDict } from "./wordfallDict.server";
-import { clayDepthDetail, decodeClayRun, replayClayRun } from "./clayShoot";
-import { clayChargesEmptyShots, clayEmptyShotCost, clayEmptyShots } from "@/lib/arcade/clayShoot";
+import { clayAgreedDetail, clayDepthDetail, decodeClayRun, replayClayRun } from "./clayShoot";
+import { clayChargesEmptyShots, clayDoublesHit, clayEmptyShotCost, clayEmptyShots, clayOffShots } from "@/lib/arcade/clayShoot";
 import { decodeWavefrontRun, replayWavefrontRun } from "./wavefront";
 import { decodeBastionRun, decodeBastionTankRun, isBastionTank, replayBastionRun, replayBastionTankRun } from "./bastion";
 import { decodeRooftopRun, replayRooftopRun } from "./rooftop";
@@ -2894,6 +2894,15 @@ function gradeUnderRev(
         claimedScore: decodeClayRun(answer).claimedScore,
         // clayRev 9 (depth to 200): the base, the doubles and the hit streak, stored for the reveal.
         ...(run.state.dp ? { depth: clayDepthDetail(run.state) } : {}),
+        // clayRev 14 (the agreed gameplay): the three parts, the wasted shots, and the pairs and triples hit whole (worth
+        // nothing in themselves; a practice challenge reads them).
+        ...(run.state.ag
+          ? {
+              emptyShots: clayOffShots(run.state),
+              agreed: clayAgreedDetail(run.state),
+              depth: { doublesHit: clayDoublesHit(run.state), doublesTotal: run.state.ag.groups.filter((g) => g.length > 1).length },
+            }
+          : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

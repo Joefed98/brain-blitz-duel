@@ -1,4 +1,5 @@
 import { speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
+import { speedPreAgreedPinned } from "@/lib/duel/speedGameplay";
 /**
  * The Speed games' levels (the Speed overhaul, stage 3, 15 Nov 2026; docs/design/speed-art/README.md "Levels"): each
  * level's settings for Flash, Ascend, Don't Break the Chain, Bonk, Tenfall and Pull!, as plain data. GAME_LEVELS
@@ -228,6 +229,17 @@ export const PULL_LEVELS = {
   expert: { clays: 36, pairs: 12, triples: 12, birds: 32, speedPct: 160, quickFullPct: 66 },
 } as const satisfies Record<string, PullLevel>;
 
+/**
+ * clayRev 14 (the agreed gameplay, 22 Dec 2026; trial values): the same clay counts mixed through the minute. Easy mainly
+ * singles with three gentle pairs, Hard fifteen crossing pairs at different heights, Expert nine overlapping pairs and
+ * six staggered triples. Normal's are CLAY_AGREED_NORMAL (arcade/clayShoot.ts).
+ */
+export const PULL_AGREED_LEVELS = {
+  easy: { clays: 20, singles: 14, groups: [2, 2, 2], golds: 0, birds: 6, speedPct: 80, overlap: false, fly: { offset: 24, offsetSpan: 13, cross: false, heightGap: 0 } },
+  hard: { clays: 30, singles: 0, groups: new Array<number>(15).fill(2), golds: 0, birds: 24, speedPct: 115, overlap: true, fly: { offset: 6, offsetSpan: 13, cross: true, heightGap: 140 } },
+  expert: { clays: 36, singles: 0, groups: [...new Array<number>(9).fill(2), ...new Array<number>(6).fill(3)], golds: 0, birds: 32, speedPct: 125, overlap: true, fly: { offset: 0, offsetSpan: 9, cross: false, heightGap: 0 } },
+};
+
 /** A Pull! level's clays as the sim stores them (clayShoot.ts ClayLevel): the groups in order, triples spread through. */
 export function pullLevelClays(level: PullLevel): { clays: number; singles: number; groups: number[]; golds: number; birds: number; speedPct: number; overlap: boolean; quickFullPct?: number } {
   const groups: number[] = [];
@@ -305,8 +317,16 @@ export function speedLevelLine(type: string, level: string): string | null {
   if (level !== "easy" && level !== "hard" && level !== "expert") return null;
   // whackRev 7 (the Speed redesign, 14 Dec 2026): Bonk's portrait lawns (the pinned stamp keeps the square lawns' lines).
   if (type === "whack" && !speedPreRedesignPinned()) return WHACK_LAWN_LEVEL_LINES[level];
+  // clayRev 14 (the agreed gameplay, 22 Dec 2026): Pull!'s mixed launches.
+  if (type === "clayshoot" && !speedPreAgreedPinned()) return PULL_AGREED_LEVEL_LINES[level];
   return SPEED_LEVEL_LINES[type]?.[level] ?? null;
 }
+
+const PULL_AGREED_LEVEL_LINES = {
+  easy: "Easy: 20 slower clays, mostly alone with 3 pairs, and 6 birds.",
+  hard: "Hard: 30 fast clays in crossing pairs at different heights, and 24 birds.",
+  expert: "Expert: 36 of the fastest clays in pairs and triples, and 32 birds.",
+} as const;
 
 /** Bonk's level lines on whackRev 7's portrait lawns (3 by 3, 3 by 4 at Normal, 4 by 5, 5 by 6). */
 const WHACK_LAWN_LEVEL_LINES = {
@@ -417,8 +437,8 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "×2, ÷2 and −N": { action: "×2, ÷2, ÷3 and −N" } } },
   },
   clayshoot: {
-    easy: { goal: "Shoot all 20 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 6 white birds." } } },
-    hard: { goal: "Shoot all 30 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 24 white birds." }, "Later on, two fly at once": { action: "From the first pull, two fly at once" } } },
-    expert: { goal: "Shoot all 36 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 32 white birds." }, "Later on, two fly at once": { action: "From the first pull, three fly at once" } } },
+    easy: { goal: "Shoot all 20 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 6 white birds." }, "Singles and pairs": { detail: "come mixed: 14 clays alone and 3 gentle pairs." } } },
+    hard: { goal: "Shoot all 30 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 24 white birds." }, "Singles and pairs": { action: "Every clay", detail: "flies in a crossing pair, one high and one low." }, "Read the sign": { detail: "beside the shells: the sides the next pair comes from. Reload in time to have both shells." }, "Later on, two fly at once": { action: "From the first pull, two fly at once" } } },
+    expert: { goal: "Shoot all 36 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 32 white birds." }, "Singles and pairs": { action: "Pairs and triples", detail: "come mixed: 9 pairs and 6 triples. A triple’s third clay comes late enough to reload first." }, "Read the sign": { detail: "beside the shells: how many clays come next, and from which sides." }, "Later on, two fly at once": { action: "From the first pull, three fly at once" } } },
   },
 };

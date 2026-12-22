@@ -36,7 +36,7 @@ import {
 } from "../../src/lib/arcade/whack";
 import { encodeWhackRun } from "../../src/lib/duel/whack";
 import {
-  clayBarrelOf, CLAY_INPUT_RELOAD, clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W,
+  clayBarrelOf, clayNextGroup, CLAY_INPUT_RELOAD, clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W,
   type ClayState,
 } from "../../src/lib/arcade/clayShoot";
 import { encodeClayRun } from "../../src/lib/duel/clayShoot";
@@ -611,6 +611,8 @@ function birdAt(s: ClayState, i: number, dt: number): { x: number; y: number } {
 /** A shot at (x, y), clamped to the sky (clayRev 6: the taller one). */
 const shotIn = (s: ClayState, x: number, y: number): Ev => ({ k: CLAY_INPUT_SHOT, a: Math.round(Math.max(0, Math.min(CLAY_W, x))), b: Math.round(Math.max(0, Math.min(clayWorldH(s), y))), c: 0 });
 
+/** `eager`: the player reloads after every single, whatever is next (a measure of that habit; off in every check). */
+export const CLAY_KIT = { eager: false };
 const clayKit: PuzzleKit = {
   type: "clayshoot",
   nothing: (p) => clayDrive(p, null).raw,
@@ -654,6 +656,10 @@ const clayKit: PuzzleKit = {
       const barrel = clayBarrelOf(s);
       if (barrel && barrel.rl >= 0 && t < barrel.rl) return null;
       if (barrel && barrel.rl < 0 && barrel.sh === 0) {
+        return { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 };
+      }
+      // clayRev 14: with nothing in the air, a reload for what the next-group sign shows.
+      if (s.ag && barrel && barrel.rl < 0 && barrel.sh === 1 && !s.status.includes(CLAY_FLYING) && ((clayNextGroup(s)?.size ?? 0) > 1 || CLAY_KIT.eager)) {
         return { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 };
       }
       // The clay that leaves soonest among those in flight (oldest launch first).

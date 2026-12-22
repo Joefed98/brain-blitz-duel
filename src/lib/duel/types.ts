@@ -2835,11 +2835,11 @@ export interface WordfallPuzzleData {
 
 export interface ClayShootPuzzleData {
   /** The Speed overhaul's levels (15 Nov 2026): the level's clays (clayShoot.ts ClayLevel); absent = today's 25. */
-  pullLevel?: { clays: number; singles: number; groups: number[]; golds: number; birds: number; speedPct: number; overlap: boolean };
+  pullLevel?: { clays: number; singles: number; groups: number[]; golds: number; birds: number; speedPct: number; overlap: boolean; fly?: { offset: number; offsetSpan: number; cross: boolean; heightGap: number } };
   type: "clayshoot";
   /** Draws the whole launch schedule — identical for everyone. */
   seed: number;
-  /** 2 = seeded white birds and bird-hit penalties; 3 = 10–12 birds; 4 = empty shots cost beyond 30; 5 = 14–16 birds; 6 = the taller 360 × 680 sky; 7 score bands; 8 quick shots; 9 depth to 200 (doubles and the hit streak). Absent = original clay-only run. */
+  /** 2 = seeded white birds and bird-hit penalties; 3 = 10–12 birds; 4 = empty shots cost beyond 30; 5 = 14–16 birds; 6 = the taller 360 × 680 sky; 7 score bands; 8 quick shots; 9 depth to 200 (doubles and the hit streak); 14 the agreed gameplay (CLAY_AGREED: mixed launches, fixed windows). Absent = original clay-only run. */
   clayRev?: number;
 }
 

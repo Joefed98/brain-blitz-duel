@@ -1746,6 +1746,14 @@ const clayShootSummary: SummaryBuilder = (result, puzzle) => {
   const emptyCost = Number(result.extra?.["emptyShotCost"] ?? 0);
   // clayRev 7 (score bands): the total goes through a curve, so bird and empty-shot costs are not score points.
   const unit = puzzle.type === "clayshoot" && (puzzle.clayRev ?? 0) >= CLAY_REV_BANDS ? " from the total" : "";
+  // clayRev 14 (the agreed gameplay): the three parts.
+  const agreed = result.extra?.["agreed"] as { hits: number; quick: number; accuracy: number; off: number } | undefined;
+  if (agreed) {
+    return {
+      summary: `${hits} / ${total} clays`,
+      detail: [`Clays ${agreed.hits}, reactions ${agreed.quick}, accuracy ${agreed.accuracy} (${agreed.off} wasted shot${agreed.off === 1 ? "" : "s"}, ${birds} bird${birds === 1 ? "" : "s"} hit)`],
+    };
+  }
   return {
     summary: `${hits} / ${total} clays`,
     detail: [`${orange} orange, ${gold} gold, ${shots} shot${shots === 1 ? "" : "s"}${birdTotal > 0 ? `, ${birds} bird${birds === 1 ? "" : "s"} hit (−${birds * 10}${unit})` : ""}${emptyCost > 0 ? `, ${empty} empty shot${empty === 1 ? "" : "s"} (−${emptyCost}${unit})` : ""}`],

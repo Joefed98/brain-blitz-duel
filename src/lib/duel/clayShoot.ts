@@ -6,7 +6,9 @@
 
 import {
   clayCheckpoint,
+  clayAgreedScore,
   clayDepthScore,
+  clayOffShots,
   clayDoublesHit,
   clayCountOf,
   type ClayLevel,
@@ -156,6 +158,12 @@ export function replayClayRun(seed: number, raw: string, rev?: number | null, le
   if (check.reason) result.reason = check.reason;
   else if (mismatch) result.reason = "score did not match the replay";
   return result;
+}
+
+/** clayRev 14: the score's parts and the wasted shots, stored on the round (`extra.agreed`) for the reveal. */
+export function clayAgreedDetail(state: ClayState) {
+  const { hits, quick, accuracy } = clayAgreedScore(state);
+  return { hits, quick, accuracy, off: clayOffShots(state) };
 }
 
 /** clayRev 9: the score's parts and the features' counts, stored on the round (`extra.depth`) for the reveal. */
