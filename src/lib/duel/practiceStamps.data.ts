@@ -59,7 +59,7 @@ export const PRACTICE_STAMPS = {
   "matchup": "matchupRev=15 puzzleScoreRev=3 speedPar=1",
   "maze": "mazeRev=7 puzzleScoreRev=3 speedPar=1",
   "measure": "depthRev=3 measureRev=5 puzzleScoreRev=3 speedPar=1",
-  "minesweeper": "minesHoldRev=1 minesRev=3 puzzleScoreRev=3 speedPar=1",
+  "minesweeper": "minesHoldRev=1 minesRev=9 puzzleScoreRev=3 speedPar=1",
   "minigolf": "golfRev=5 puzzleScoreRev=3 speedPar=1",
   "muggins": "mugginsRev=1 puzzleScoreRev=3 speedPar=1",
   "nightshift": "puzzleScoreRev=3 shiftRev=1 speedPar=1",

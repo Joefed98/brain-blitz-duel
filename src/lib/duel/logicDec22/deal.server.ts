@@ -7,6 +7,7 @@ import { saltSeed } from "../seededRng";
 import { logicDec22Level, logicDec22Live, type LogicDec22Level } from "./live";
 import { dealLamp } from "./lamp.server";
 import { dealReefs } from "./bridges.server";
+import { MINES_ACC_OF } from "../../arcade/minesweeper";
 import { dealBox } from "./box.server";
 import { dealMosaic } from "./mosaic.server";
 import { dealSafeSlips } from "./safeSlips.server";
@@ -29,6 +30,7 @@ const GAMES: Partial<Record<string, Redeal>> = {
   nonogram: dealMosaic,
   sudoku: dealBox,
   safe: dealSafeSlips,
+  minesweeper: (base) => ({ ...base, minesRev: MINES_ACC_OF[base["minesRev"] as number] ?? base["minesRev"] }),
 };
 
 export function dealLogicDec22<T extends { type: string }>(puzzle: T, context?: { level?: string | undefined; bankSeed?: number | undefined }): T {

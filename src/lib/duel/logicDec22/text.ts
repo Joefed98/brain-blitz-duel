@@ -2,6 +2,20 @@
  * The help and score texts of the Logic gameplay build (22 Dec 2026), from the numbers the server grades with. They replace
  * the older texts in instructions.ts and introScore.ts while the new stamps are dealt (live.ts). Shared and pure.
  */
+import { stdHelp } from "../../arcade/arcadeStandard";
+import { TICKS_PER_SECOND } from "../../arcade/engine";
+import {
+  minesGeoFor,
+  MINES_EARLY_MAX,
+  MINES_HIT_COST,
+  MINES_REV_EASY_ACC,
+  MINES_REV_EXPERT_ACC,
+  MINES_REV_HARD_ACC,
+  MINES_REV_NORMAL_ACC,
+  MINES_SHARE_MAX,
+  MINES_STD_SPEC_ACC,
+  type MinesGeo,
+} from "../../arcade/minesweeper";
 import type { PuzzleInstructionLine, PuzzleInstructions } from "../instructions";
 import { puzzleScoreList } from "../scoreList";
 import type { PuzzleType } from "../types";
@@ -208,6 +222,25 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         total: 200,
       }),
       intro: "Crack the code; bonuses for speed and no extra clues or wrong tries. Up to 200.",
+    };
+  },
+  minesweeper: () => {
+    const [easy, normal, hard, expert] = [MINES_REV_EASY_ACC, MINES_REV_NORMAL_ACC, MINES_REV_HARD_ACC, MINES_REV_EXPERT_ACC].map(minesGeoFor) as [MinesGeo, MinesGeo, MinesGeo, MinesGeo];
+    const s = (ticks: number) => ticks / TICKS_PER_SECOND;
+    return {
+      goal: "Reveal every safe square before time runs out.",
+      how: [
+        { action: "Tap a square", detail: "to reveal it; the number counts the mines around it." },
+        { action: "Flag a mine", detail: "with the Reveal / Flag switch, or a long press." },
+        { action: "Tap a number", detail: "whose flags are all placed to reveal the rest round it." },
+        help("The opening is revealed for you:", "every board can be solved by logic alone, no guessing."),
+        help("A mine you hit", "stays marked and counts like a flag; play goes on. A wrong flag can make a tapped number hit a mine."),
+        help("Flags", "are optional: only the safe squares need opening. Tap a flag with the switch on Flag to lift it."),
+        help("One board for everyone,", `on Normal ${normal.count} mines on ${normal.cols} × ${normal.rows}, ${s(normal.runTicks)} seconds.`),
+        help("Levels:", `Easy is ${easy.cols} × ${easy.rows} with ${easy.count} mines; Hard ${hard.count} mines, ${s(hard.runTicks)} seconds; Expert ${expert.count} mines on the same ${expert.cols} × ${expert.rows} with a small opening, ${s(expert.runTicks)} seconds. For full speed: Easy ${s(easy.speedFullTicks)} s, Hard ${s(hard.speedFullTicks)} s, Expert ${s(expert.speedFullTicks)} s.`),
+      ],
+      score: stdHelp(MINES_STD_SPEC_ACC, `If time runs out: ${MINES_SHARE_MAX} for the share of safe squares you opened and ${MINES_EARLY_MAX} for opening them early, less ${MINES_HIT_COST} for each mine hit.`),
+      intro: "Clear the board; bonuses for speed and for hitting no mines. Up to 200.",
     };
   },
 };

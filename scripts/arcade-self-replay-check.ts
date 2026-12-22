@@ -1614,6 +1614,8 @@ const GAMES: Game[] = [
   // Outpost (outpostRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
   { key: "outpost", game: outpostGameFor("normal"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1) },
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
+  // Minefield on the accuracy score (minesRev 8 Easy, 9 Normal, 10 Hard, 11 Expert; 22 Dec 2026), appended so every earlier entry keeps its stream.
+  ...[8, 9, 10, 11].map((rev) => ({ key: `minesweeper/accuracy-${rev}`, game: minesweeperGameFor(rev), checkpoint: minesCheckpoint, mode: "events" as const, rate: 60, encode: encodeMinesweeperRun, replay: (seed: number, raw: string) => replayMinesweeperRun(seed, raw, rev) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
