@@ -1469,3 +1469,7 @@ plainly, for the later look build. Each game deals proved seeds or courses built
   from a held point of the ink), anchors, a dashed preview of the bend, 60 proved courses a level and their mirrors. Coins
   120, ink 50, speed 30. Bouncing clouds, clovers, trick shots and Overcharge removed. `docs/arcade-standard/inkbridge.md`,
   ink-flex-check.
+- **Tilt `tiltRev` 15** (pressure plates; pin `tiltPrePlates`): at Hard and Expert one marble rests in a shallow dish to
+  open a gate for the other, and the gate locks open once it is through; new Hard and Expert mazes with precision,
+  coordination and cooperation layouts. Easy and Normal keep tiltRev 14's mazes. Mazes 170, par times 30; the clean run and
+  speed points removed. `docs/arcade-standard/tilt.md`, tilt-plates-check.

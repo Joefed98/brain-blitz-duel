@@ -51,7 +51,7 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   skyline: ["skyline"],
   junction: ["junction"],
   breaker: ["breaker"],
-  tilt: ["tilt"],
+  tilt: ["tilt", "tiltPlates"], // Changed 22 Dec 2026 (routine consequence of tiltRev 15): its curve is in tiltPlates.ts
   orbit: ["orbit", "orbitRev3"],
   beat: ["beat"],
   slice: ["slice"],

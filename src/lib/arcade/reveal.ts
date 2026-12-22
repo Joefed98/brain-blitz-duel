@@ -1001,7 +1001,7 @@ const BUILDERS: Record<string, Builder> = {
     if (n(r, "tiltRev") >= 11)
       return {
         axis: { value: n(r, "mazes"), max: all, label: "Mazes" },
-        lines: [`${n(r, "mazes")} / ${all} mazes · ${n(r, "parsMet")} under par · ${n(r, "falls") > 0 ? `clean for ${n(r, "cleanMazes")}` : "clean run"} → ${s}`],
+        lines: [`${n(r, "mazes")} / ${all} mazes · ${n(r, "parsMet")} under par${n(r, "tiltRev") >= 15 ? "" : n(r, "falls") > 0 ? ` · clean for ${n(r, "cleanMazes")}` : " · clean run"} → ${s}`],
         tiles: [
           { label: "Mazes", value: `${n(r, "mazes")} / ${all}` },
           { label: "Under par", value: `${n(r, "parsMet")} / ${all}` },

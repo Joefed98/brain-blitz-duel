@@ -789,6 +789,6 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| No falls | Finish all three mazes without a marble falling. | Classic | Clean | line “Clean run” = 12 of 12 |  | `tilt.no-falls` |
-| Par four | Beat par time in all three mazes. | Classic | Par | line “Par” = 24 of 24 |  | `tilt.par-four` |
-| Marble madness | Finish all four Hard mazes within 58 s. | Hard | Speed | line “Speed” = 24 of 24 | ● | `tilt.marble-madness` |
+| No falls | Finish all three mazes without a marble falling. | Classic | Clean | line “Mazes” = 170 of 170, `falls` = 0 |  | `tilt.no-falls` |
+| Par four | Beat par time in all three mazes. | Classic | Par | line “Par times” = 30 of 30 |  | `tilt.par-four` |
+| Marble madness | Finish all four Hard mazes within 58 s. | Hard | Speed | line “Mazes” = 170 of 170, `endedSeconds` ≤ 58 | ● | `tilt.marble-madness` |

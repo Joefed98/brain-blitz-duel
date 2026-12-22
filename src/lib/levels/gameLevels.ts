@@ -896,14 +896,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { colours: 8, goals: [16, 18, 20, 22, 24, 26, 28, 30], ice: 18, hintS: 0, preview: 2, stones: 5 } },
     },
   },
-  // Tilt (D6, 23 Nov 2026): tiltRev 13's levels, a mirror of TILT_LEVELS_V13 in src/lib/arcade/tilt.ts, which the sim
-  // reads (d6-strategy-levels-check proves the two the same). The lever is the marbles you steer at once: one / one
-  // (amber on maze 3, Normal) / two on mazes 1–3 / two on every maze.
+  // Tilt: tiltRev 15's levels (22 Dec 2026), a copy of tiltV15LevelSettings in src/lib/arcade/tiltPlates.ts, which the
+  // sim reads (tilt-plates-check proves the two the same). The lever is what one lean must do at once: one marble / one, then
+  // two (Normal) / two, and a pressure plate on two mazes / two, a key gate and a plate gate on every maze.
   tilt: {
     levels: {
-      easy: { settings: { mazes: 3, sizes: [11, 11, 13], routes: [28, 28, 34], pits: [0, 0, 0], ice: [0, 0, 0], icePassages: 0, twoMazes: [], pitHops: 2, parScale: 300, speedFullS: 70 } },
-      hard: { settings: { mazes: 4, sizes: [11, 13, 13, 15], routes: [28, 34, 34, 54], pits: [3, 3, 3, 3], ice: [2, 2, 2, 2], icePassages: 2, twoMazes: [1, 2, 3], pitHops: 2, parScale: 230, speedFullS: 85 } },
-      expert: { settings: { mazes: 4, sizes: [15, 15, 15, 17], routes: [54, 54, 54, 54], pits: [4, 4, 4, 4], ice: [4, 4, 4, 4], icePassages: 2, twoMazes: [1, 2, 3, 4], pitHops: 2, parScale: 200, speedFullS: 90, cleanFull: 2 } },
+      easy: { settings: { mazes: 3, sizes: [11, 11, 13], routes: [28, 28, 34], pits: [0, 0, 0], ice: [0, 0, 0], twoMazes: [], plateMazes: [], keyMazes: [1, 2, 3], parScale: 300 } },
+      hard: { settings: { mazes: 4, sizes: [11, 11, 13, 13], routes: [28, 24, 42, 30], pits: [3, 2, 4, 3], ice: [2, 1, 2, 2], twoMazes: [1, 2, 4], plateMazes: [2, 4], keyMazes: [1, 3, 4], parScale: 122 } },
+      expert: { settings: { mazes: 4, sizes: [13, 13, 15, 15], routes: [30, 32, 34, 36], pits: [3, 3, 4, 4], ice: [3, 3, 4, 4], twoMazes: [1, 2, 3, 4], plateMazes: [1, 2, 3, 4], keyMazes: [1, 2, 3, 4], parScale: 112 } },
     },
   },
   // Rainbow Bridge: inkRev 19's levels (22 Dec 2026), a copy of INK_FLEX_LEVELS in src/lib/arcade/inkFlex.ts, which the sim

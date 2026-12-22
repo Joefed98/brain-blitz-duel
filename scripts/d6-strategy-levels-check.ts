@@ -60,6 +60,7 @@ import {
 import { pearlCutPoints } from "../src/lib/arcade/matchupPearl.renderer";
 import { replayMatchupRun } from "../src/lib/duel/matchup";
 import { tiltLevelGameV13, TILT_LEVELS_V13, TILT_REV_BIG, TILT_REV_THREE, type TiltLevel } from "../src/lib/arcade/tilt";
+import { tiltV15LevelSettings } from "../src/lib/arcade/tiltPlates";
 import { TILT_DEAL_LEVELS_V13 } from "../src/lib/duel/tiltDealLevelsV13.server";
 import { btTraysAt, makeBallTrackGame, BT_COLOUR_FIVE, BT_D6_LEVELS, BT_D6_NORMAL_FULL, BT_PALETTE, BT_REV_D6, BT_REV_OC, BT_REV_STD, type BtCourse } from "../src/lib/arcade/ballTrack"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): BT_REV_OC
 import { btStarPath } from "../src/lib/arcade/ballTrackColours.renderer";
@@ -176,9 +177,9 @@ console.log("2. Tilt tiltRev 13's levels: the marbles steered at once");
 {
   const two: Record<L, readonly number[]> = { easy: [], hard: [1, 2, 3], expert: [1, 2, 3, 4] };
   for (const l of LEVELS) {
-    const own = TILT_LEVELS_V13[l] as unknown as Record<string, unknown>;
+    const own = tiltV15LevelSettings(l) as unknown as Record<string, unknown>; // Changed 22 Dec 2026 (routine consequence of tiltRev 15): the registry mirrors tiltRev 15's levels
     const mirror = reg.tilt!.levels[l]!.settings;
-    check(mirror["mazes"] === TILT_LEVELS_V13[l].sizes.length && Object.keys(mirror).every((k) => k === "mazes" || JSON.stringify(mirror[k]) === JSON.stringify(own[k])) && Object.keys(own).every((k) => k in mirror), `tilt ${l}: the registry mirrors TILT_LEVELS_V13`);
+    check(mirror["mazes"] === tiltV15LevelSettings(l).sizes.length && Object.keys(mirror).every((k) => k === "mazes" || JSON.stringify(mirror[k]) === JSON.stringify(own[k])) && Object.keys(own).every((k) => k in mirror), `tilt ${l}: the registry mirrors tiltV15LevelSettings`);
     check(JSON.stringify(TILT_LEVELS_V13[l].twoMazes) === JSON.stringify(two[l]), `tilt ${l}: two marbles on mazes ${two[l].join(", ") || "none"}`);
     check(TILT_DEAL_LEVELS_V13[l].length >= 60, `tilt ${l}: ${TILT_DEAL_LEVELS_V13[l].length} proved seeds (at least 60)`);
     for (let n = 0; n < 4; n++) {

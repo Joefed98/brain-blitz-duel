@@ -1921,7 +1921,9 @@ const tiltSummary: SummaryBuilder = (result) => {
         : survived
           ? `${head}, survived`
           : `${head}, ${result.extra?.["caught"] === true ? "caught by the red ball" : "dark hole"} at ${ended.toFixed(1)}s`,
-    detail: result.extra?.["tiltRev"]
+    detail: rev >= 15
+      ? [`${Number(result.extra?.["parsMet"] ?? 0)} / ${all} within par`, "Same mazes for everyone"]
+      : result.extra?.["tiltRev"]
       ? [`${Number(result.extra?.["stars"] ?? 0)} / ${Number(result.extra?.["totalStars"] ?? 0)} stars`, ...(quick > 0 ? [`${Number(result.extra?.["quickStars"] ?? 0)} / ${quick} quick stars`] : []), "Same mazes for everyone"]
       : ["Same mazes for everyone"],
   };

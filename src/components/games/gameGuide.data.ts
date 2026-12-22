@@ -110,7 +110,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   orbit: {"goal":"Fly planet to planet to the sun.","how":["Tap to let go; any orbit catches you.","Grab stardust; sling through moon halos.","Fuel: run dry and you’re back in 3 s."]},
   snip: {"goal":"Feed every fruit into the basket.","how":["Swipe a rope to cut it; crooks catch fruit.","Feed every fruit; golden ones within 7 s.","Par: fewest cuts, under the par time."]},
   swing: {"goal":"Swing the jungle vines to the end.","how":["Hold to grab the nearest vine, let go to fly.","Swinging vines: time the grab as they swing.","Clean grabs in a row build a streak."]},
-  tilt: {"goal":"Roll each marble into its own cup.","how":["Drag left or right to spin the maze.","Keys open gates; 3 mazes in 90 seconds.","From maze 3, two marbles, each to its own cup."]},
+  tilt: {"goal":"Roll each marble into its own cup.","how":["Drag the pad to lean the table.","Keys open gates; 3 mazes in 90 seconds.","Two marbles roll at once, each to its cup."]},
   hotfloor: {"goal":"Plan a route to the exit before the floor falls.","how":["Each number is how many hops that tile lasts after you press GO.","Tap tiles to draw your route, then GO. Stay within the hop budget. UNDO removes the last tile.","You have 120 seconds."]},
   shikaku: {"goal":"Cut the grid into rectangles, one number each.","how":["Drag corner to corner to draw a rectangle.","Each number is its rectangle’s size.","Cover every square."]},
   queens: {"goal":"One crown in every row, column and region.","how":["Tap a square once for ✕, twice for a crown, again to clear.","No two crowns touch, not even at a corner."]},

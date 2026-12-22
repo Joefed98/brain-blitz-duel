@@ -51,6 +51,7 @@ import {
 import { inkFlexParts } from "./inkFlex";
 import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
 import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_RUN_TICKS, TILT_S_MAZES, TILT_S_PROGRESS_SCALE, type TiltState } from "./tilt";
+import { tiltPlateParts, TILT_V15_STD } from "./tiltPlates";
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
 import { orbitOcText, orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
 import { ORBIT_TOTAL } from "./orbit";
@@ -209,6 +210,15 @@ const TILT_V11_SPEC: StdSpec = {
 
 function tiltParts(s: TiltState): StdPart[] | null {
   if (!s.parClean) return null;
+  // tiltRev 15 (pressure plates): its two parts, rounded once.
+  if (s.plate) {
+    const q = tiltPlateParts(s);
+    const part = q.mazes < q.all && s.progMaze === q.mazes ? Math.trunc((100 * Math.max(0, Math.min(TILT_S_PROGRESS_SCALE, s.prog ?? 0))) / TILT_S_PROGRESS_SCALE) : 0;
+    return [
+      stdPart(TILT_V15_STD, "core", q.core, `${of(q.mazes, q.all, "mazes")}${part > 0 ? ` · ${part} % of the next` : ""}`),
+      stdPart(TILT_V15_STD, "par", q.par, `${n(q.parsMet, "maze")} within par`),
+    ];
+  }
   const p = tiltParParts(s);
   // Levels (stage 3): a level's run counts its own mazes; every Normal tiltRev 11 and 12 run has TILT_S_MAZES. tiltRev
   // 13's Normal runs (`three`) count their own three (4 Dec 2026: a three-maze 200 read "3 of 4 mazes"); older runs are

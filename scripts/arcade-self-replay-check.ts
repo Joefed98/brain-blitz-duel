@@ -92,6 +92,8 @@ import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcad
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { INK_REV_FLEX } from "@/lib/arcade/inkBridge";
+import { tiltGameForLevel, TILT_REV_PLATES } from "@/lib/arcade/tilt";
+import { TILT_DEAL_PLATES } from "@/lib/duel/tiltDealPlates.server";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
 import { BUBBLE_DEAL_V16 } from "@/lib/duel/bubbleDealV16.server";
 import { MATCHUP_DEAL_V16 } from "@/lib/duel/matchupDealV16.server";
@@ -1624,6 +1626,8 @@ const GAMES: Game[] = [
   ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "bubble/roots" : "bubble/roots-expert", game: bubbleGameFor(BUB_REV_ROOTS, lv), checkpoint: bubCheckpoint, mode: "events" as const, rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, BUB_REV_ROOTS, lv), seedFor: (n: number) => BUBBLE_DEAL_V16[lv][n % BUBBLE_DEAL_V16[lv].length]! })),
   // Rainbow Bridge inkRev 19 (flexible ink, Stage 1, 22 Dec 2026), appended so every earlier entry keeps its PRNG stream.
   ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "inkbridge/flex" : "inkbridge/flex-expert", game: inkBridgeGameFor(INK_REV_FLEX, lv), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, INK_REV_FLEX, lv) })),
+  // Tilt tiltRev 15 (pressure plates, 22 Dec 2026), appended so every earlier entry keeps its PRNG stream.
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "tilt/plates" : "tilt/plates-expert", game: tiltGameForLevel(TILT_REV_PLATES, lv === "normal" ? undefined : lv), checkpoint: tiltCheckpoint, mode: "events" as const, rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_PLATES, lv === "normal" ? undefined : lv), seedFor: (n: number) => TILT_DEAL_PLATES[lv][n % TILT_DEAL_PLATES[lv].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

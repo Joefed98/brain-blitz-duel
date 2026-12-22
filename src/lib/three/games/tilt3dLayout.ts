@@ -10,6 +10,7 @@
  * scenery (a marble is home once it leaves the maze through its exit).
  */
 import { TILT_B_CUP, tiltCellCentre, type Maze, type TiltState } from "@/lib/arcade/tilt";
+import { TILT_PLATE } from "@/lib/arcade/tiltPlates";
 
 const FP = 256;
 const DX = [1, 0, -1, 0];
@@ -254,6 +255,38 @@ export function gatePieces(m: Maze, state: Readonly<TiltState>, w: number = TILT
     out.push({ ...bar("gate", edgeSegment(m, gates[2 * k]!, gates[2 * k + 1]!), w, TILT3D.gateH, String(k)), plate: TILT3D.gatePlateR });
   }
   return out;
+}
+
+/**
+ * tiltRev 15's pressure plates: each dish, a ring at the sim's own rim on the disc's face, and whether its gate is shut,
+ * held open or locked open, with the gated edge (the open gate's marks lie flat on the face; a shut one is a gatePiece).
+ */
+export interface PlatePiece {
+  colour: number;
+  x: number;
+  y: number;
+  rim: number;
+  down: boolean;
+  gate: "shut" | "held" | "locked";
+  edge: Piece;
+}
+export function platePieces(m: Maze, state: Readonly<TiltState>, w: number = TILT3D.gateW): PlatePiece[] {
+  const keys = m.keys?.length ?? 0;
+  const o = halfOf(m);
+  return (m.plates ?? []).map((c, k) => {
+    const p = tiltCellCentre(m, c);
+    const locked = ((state.plateLock ?? 0) >> k) & 1;
+    const open = ((state.keysGot ?? 0) >> (keys + k)) & 1;
+    return {
+      colour: keys + k,
+      x: p.x / FP - o,
+      y: p.y / FP - o,
+      rim: TILT_PLATE.rim,
+      down: Boolean(((state.plateDown ?? 0) >> k) & 1),
+      gate: locked ? "locked" : open ? "held" : "shut",
+      edge: bar("gate", edgeSegment(m, m.gates![2 * (keys + k)]!, m.gates![2 * (keys + k) + 1]!), w, 0.6, String(keys + k)),
+    };
+  });
 }
 
 /** A cup beyond an exit (tiltArt.renderer.ts cupOfB): scenery, never a collision. */

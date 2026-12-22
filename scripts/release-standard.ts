@@ -39,6 +39,7 @@ import { placeholderRun } from "../src/lib/arcade/introDemo";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { inkFlexEntry } from "./ink-flex-entry";
+import { leanEntry } from "./arcade-standard/tilt";
 const load = (file: string) =>
   JSON.parse(
     gunzipSync(
@@ -197,7 +198,8 @@ function proofs(id: Id): Log[] {
     .filter((w: Log & { level: string }) => w.level === "normal")
     .slice(0, 4);
 }
-export const historicalEntries: StdEntry[] = [];
+// Changed 22 Dec 2026 (routine consequence of tiltRev 15): tiltRev 14's entry and its proofs still run, archived.
+export const historicalEntries: StdEntry[] = [leanEntry];
 const expected = {
   blockfall: { core: 95, pieces: 65, multi: 24, low: 16 },
   breaker: { core: 140, clear: 10, speed: 20, gold: 30 },

@@ -197,7 +197,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",
     swing: "Swing along the course; bonuses for pars, gates and clean-swing streaks. Up to {max}.",
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
-    tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
+    // tiltRev 15 (22 Dec 2026): mazes and par times only.
+    tilt: "Finish the mazes; bonus points for beating each maze’s time. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
     balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : ballTrackLogicIntro(),
     swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",

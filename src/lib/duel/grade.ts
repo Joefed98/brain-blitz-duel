@@ -3265,6 +3265,8 @@ function gradeUnderRev(
         ...(run.parsMet !== undefined ? { parsMet: run.parsMet, cleanMazes: run.cleanMazes } : {}),
         // Levels (stage 3): a level's run stores its level and maze count (absent on every Normal round).
         ...(run.state.lvl ? { level: run.state.lvl, totalMazes: run.state.list.length } : {}),
+        // tiltRev 15: every run stores its maze count.
+        ...(run.state.plate ? { totalMazes: run.state.list.length } : {}),
         survived: run.survived,
         survivedSeconds: run.survivedSeconds,
         endedSeconds: run.endedSeconds,

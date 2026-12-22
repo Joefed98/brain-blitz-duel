@@ -80,7 +80,7 @@ import {
   TILT_REV_BAND,
   TILT_REV_EXPAND,
   TILT_REV_BIG,
-  TILT_REV_THREE,
+  TILT_REV_PLATES,
   TILT_REV_TUNEC,
   TILT_STARS_PER_MAZE,
   TILT_STAR_MOUTH,
@@ -222,7 +222,8 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // tiltRev 11 (3 Nov 2026) then took the gold stars away and added par times and a clean run; tilt-rev11-check covers it.
     // tiltRev 12 (3 Nov 2026) then made the marbles and keys bigger (its own play); tilt-rev12-check covers it.
     // Changed with Joe's approval, 27 Nov 2026 (D6's Normal scoring stamp): tiltRev 13, three mazes; d6-normal-stamps-check covers it.
-    ["tilt", playRevOf("tilt", generateTilt().tiltRev), TILT_REV_THREE],
+    // Changed 22 Dec 2026 (routine consequence of tiltRev 15): pressure plates; tilt-plates-check covers it.
+    ["tilt", playRevOf("tilt", generateTilt().tiltRev), TILT_REV_PLATES],
     // World expansion E5 (25 Oct 2026) moved Slice on to its larger board (sliceRev 9); expansion-e5-check covers it.
     // sliceRev 10 (27 Oct 2026, Joe's phone notes): sliceRev 9 with bigger onions and golden fruit; expansion-e5-check covers it.
     // sliceRev 12 (3 Nov 2026, bigger food; slice-food-check) plays on its own (bigger hit sizes), so it is not lifted to 10.

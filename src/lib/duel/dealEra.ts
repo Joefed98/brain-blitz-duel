@@ -226,6 +226,8 @@ export const DEAL_PINS = {
   orbitPreChase: { texts: false },
   /** arcade.server.ts: Tilt tiltRev 13 at every level, before tiltRev 14 leaned the disc (the Strategy redesign build, 18 Dec 2026). */
   tiltPreLean: { texts: false },
+  /** arcade.server.ts: Tilt tiltRev 14 at every level, before tiltRev 15's pressure plates (22 Dec 2026). */
+  tiltPrePlates: { texts: false },
   /** arcade.server.ts: Iron Wall bastionRev 6 at every level, before bastionRev 7's larger far tanks (the Action redesign review, 18 Dec 2026). */
   bastionPreBig: { texts: false },
   /** arcade.server.ts: Coral Pop bubbleRev 12 at every level, before bubbleRev 13's Overcharge (stage 12 O3, 4 Dec 2026). */
