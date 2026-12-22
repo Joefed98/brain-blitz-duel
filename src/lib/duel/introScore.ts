@@ -170,8 +170,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
     bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
-    // and big lines, each part's maximum.
-    matchup: "Clear gems; bonuses for treasure, colour goals, ice and big lines. Up to {max}.",
+    // and big lines, each part's maximum. matchupRev 16 (22 Dec 2026): goals, chests, gems and refills.
+    matchup: "Clear gems; points for colour goals, treasure chests and planned refills. Up to {max}.",
     snake: "Eat stars; bonuses for gold stars, combos, lane rides and warps. Up to {max}.",
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.
@@ -206,25 +206,27 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     touchdown: "Land every pad; bonuses for soft landings, the centre mark and fuel left. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
     reactor: "Make electricity; bonuses for steady systems, clean alarms, no meltdown. Up to {max}.",
-    outpost: "Score each wave held, plus hearts kept, coins spent well and waves sent early. Up to {max}.",
+    // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.
+    outpost: "Destroy every enemy, keep your hearts and win waves you called early. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     nightshift: "Clear three floors; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",
     rummy: "Combine your seven cards; go out in few turns for the bonus. Up to {max}.",
     muggins: "Score with the ends; bonuses for clearing your hand, speed and big plays. Up to {max}.",
-    bubble: "Clear the reef; bonuses for a fast clear, chests, bank shots and combos. Up to {max}.",
+    bubble: "Clear the reef; points for treasure chests and for using few shots. Up to {max}.",
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
     beat: "Hit notes on the beat; bonuses for fevers, golden notes, double taps, streaks. Up to {max}.",
     wavefront: "Shoot ships, clear waves; bonuses for a fast boss kill, saucers and cannons. Up to {max}.",
     flip: "Run clean: crashes cost time. Bonuses for sweet spots, double flips, flow. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
-    inkbridge: "Pot every level; bonuses for little ink, trick shots, clovers and speed. Up to {max}.",
+    inkbridge: "Pot every coin; points for using little ink and for finishing fast. Up to {max}.",
     burst: "Pop atoms; fast wave clears and golden atoms pay; lives cost, wasted shots too. Up to {max}.",
     orbit: "Reach planets; bonuses for speed, stardust, slingshots, fields and orbits. Up to {max}.",
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",
     swing: "Swing along the course; bonuses for pars, gates and clean-swing streaks. Up to {max}.",
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
-    tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
+    // tiltRev 15 (22 Dec 2026): mazes and par times only.
+    tilt: "Finish the mazes; bonus points for beating each maze’s time. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
     balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : dealsAgreed("balltrack") ? BALLTRACK_AGREED_INTRO : ballTrackLogicIntro(),
     swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",

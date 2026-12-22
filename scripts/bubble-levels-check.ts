@@ -33,6 +33,7 @@ import {
   BUB_CHEST,
   BUB_COLOUR_COUNT,
   BUB_LEVELS,
+  BUB_V16_LEVELS,
   BUB_PALETTE,
   BUB_REV_FAST,
   BUB_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
@@ -79,7 +80,8 @@ const LEVELS: BubLevel[] = ["easy", "hard", "expert"];
 section("The registry, the deal and where levels apply");
 {
   ok(json(levelsOf("bubble")) === json(["easy", "normal", "hard", "expert"]), "Coral Pop offers Easy, Normal, Hard and Expert");
-  for (const level of LEVELS) ok(json(gameLevelSettings("bubble", level)) === json(BUB_LEVELS[level]), `${level}: the registry's settings are the sim's frozen ones (${json(BUB_LEVELS[level])})`);
+  // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): the registry mirrors BUB_V16_LEVELS.
+  for (const level of LEVELS) ok(json(gameLevelSettings("bubble", level)) === json(BUB_V16_LEVELS[level]), `${level}: the registry's settings are the sim's frozen ones (${json(BUB_V16_LEVELS[level])})`);
   ok(gameLevelSettings("bubble", "normal") === null, "Normal has no settings (today's game)");
   const deal = (seed: number, level?: "easy" | "normal" | "hard" | "expert") => withSeededRandom(seed, () => generatePuzzle("bubble", level ? { level } : {}));
   for (const seed of [3, 17, 4242]) {

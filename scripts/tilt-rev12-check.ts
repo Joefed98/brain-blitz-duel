@@ -56,7 +56,8 @@ import {
   TILT_V12_BAND_CURVE,
   TILT_X_H,
   tiltCellCentre,
-  type TiltState, TILT_REV_LEAN } from "../src/lib/arcade/tilt";
+  type TiltState, TILT_REV_LEAN, TILT_REV_PLATES } from "../src/lib/arcade/tilt";
+import { TILT_V15_BAND_CURVE } from "../src/lib/arcade/tiltPlates";
 import { replayTiltRun } from "../src/lib/duel/tilt";
 import { TILT_REV_THREE, TILT_V13_BAND_CURVE } from "../src/lib/arcade/tilt";
 import { TILT_BANK } from "../src/lib/duel/tiltBank.server";
@@ -69,7 +70,7 @@ import { ROUND_MAX } from "../src/lib/duel/roundMax";
 import { tiltStateDigest } from "./tilt-expand-record";
 import { jsonDigest, randomLog, botLog, type Row } from "./tilt-rev11-record";
 import { roomIdentity } from "./room-identity/tilt";
-import { entry } from "./arcade-standard/tilt";
+import { leanEntry as entry } from "./arcade-standard/tilt"; // Changed 22 Dec 2026 (routine consequence of tiltRev 15): tiltRev 14's entry, kept whole under its own name
 import { dealFileText, tiltDealVerdict, TILT_DEAL_WITNESS, type TiltWitness } from "./tilt-deal";
 import type { StdRun } from "./arcade-standard/entry";
 import { pinPreTiltThree } from "../src/lib/duel/d6Normal";
@@ -111,7 +112,8 @@ section("wiring: the deal, the parts, the standard module, the demo and the rend
   const live = LIVE_BANDS.tilt as { field: string; rev: number; curve: typeof TILT_V12_BAND_CURVE };
   // Changed with Joe's approval, 23 Nov 2026 (D6): LIVE_BANDS lists tiltRev 13 on the same core line.
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
-  ok(live.field === "tiltRev" && live.rev === TILT_REV_LEAN && live.curve === TILT_V13_BAND_CURVE && TILT_V13_BAND_CURVE === TILT_V12_BAND_CURVE && TILT_V12_BAND_CURVE === TILT_V11_BAND_CURVE, "LIVE_BANDS: tiltRev 14 (since 18 Dec 2026; 13 since D6) on tiltRev 12's and 11's core line");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(live.field === "tiltRev" && live.rev === TILT_REV_PLATES && live.curve === TILT_V15_BAND_CURVE && TILT_V13_BAND_CURVE === TILT_V12_BAND_CURVE && TILT_V12_BAND_CURVE === TILT_V11_BAND_CURVE, "LIVE_BANDS: tiltRev 15 on its own line (since 22 Dec 2026; 14 since 18 Dec 2026; 13 since D6) on tiltRev 12's and 11's core line");
   ok(TILT_P_CORE_MAX === 140 && TILT_P_PAR_MAX === 24 && TILT_P_CLEAN_POINTS === 12 && TILT_P_SPEED_POINTS === 24 && TILT_P_CORE_MAX + TILT_P_PAR_MAX + TILT_P_CLEAN_POINTS + TILT_P_SPEED_POINTS === 200, "parts: core 140, par 24, clean 12, speed 24 = 200");
   ok(v12.score === tiltParScore && ROUND_MAX.tilt === 200, "tiltRev 12 scores with tiltRev 11's parts; ROUND_MAX 200");
   ok(tiltWorldHFor(TILT_REV_BIG) === TILT_X_H && tiltIsExpand(TILT_REV_BIG), "tiltRev 12 plays in the expansion's world");
@@ -127,7 +129,8 @@ section("wiring: the deal, the parts, the standard module, the demo and the rend
   ok(perfect.length >= 1 && perfect.every((r) => r.score === 200 && entry.parts.every((p) => r.parts?.[p.key] === p.max)), `the standard module's perfect runs: 200 with every part full (${JSON.stringify(perfect)})`);
   const demos = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
-  ok(/tiltRev !== TILT_REV_LEAN\) return null/.test(demos), "the intro demo plays only when recorded on the dealt tiltRev 14 (18 Dec 2026; 13 since D6)"); // Changed with Joe's approval, 23 Nov 2026
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(/tiltRev !== TILT_REV_PLATES\) return null/.test(demos), "the intro demo plays only when recorded on the dealt tiltRev 15 (22 Dec 2026; 14 since 18 Dec 2026; 13 since D6)"); // Changed with Joe's approval, 23 Nov 2026
   const server = readFileSync("src/lib/duel/arcade.server.ts", "utf8");
   ok(/TILT_DEAL_V12\[/.test(server) && /tiltRev: TILT_REV_BIG/.test(server), "generateTilt deals TILT_DEAL_V12 on tiltRev 12");
   const art = readFileSync("src/lib/arcade/tiltArt.renderer.ts", "utf8");

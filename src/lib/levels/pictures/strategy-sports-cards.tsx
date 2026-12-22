@@ -251,7 +251,7 @@ const slipstreamWords = (level: Level) => (level === "normal" ? "Today's cover w
 
 /* ------------------------------------------------------------------ Gemstone: colours on the board */
 
-/** matchupRev 14's Normal: six colours (matchup.ts MATCHUP_V14_LEVELS.normal). */
+/** matchupRev 16's Normal: six colours (matchup.ts MATCHUP_V16_LEVELS.normal). */
 const MU_NORMAL = { colours: 6 };
 /** The gem colours in the board's order (player palette tokens; the art is the game's own). */
 const GEM_TONES = ["--jz-player-0", "--jz-player-2", "--jz-player-4", "--jz-player-6", "--jz-player-8", "--jz-player-1", "--jz-player-3", "--jz-text"];

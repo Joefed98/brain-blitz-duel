@@ -13,9 +13,10 @@ import { roundMaxFor } from "../duel/roundMax";
 import { BT_V9_BAND_CURVE, BT_REV_OC, BT_REV_STRICT } from "./ballTrack";
 import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
 import { FLIP_REV_STRICT, FLIP_V13_BAND_CURVE } from "./flip";
-import { INK_REV_RIBBON, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
-import { MATCHUP_REV_OVERCHARGE, MATCHUP_REV_STRICT, MATCHUP_V14_BAND_CURVE } from "./matchup";
-import { BUB_REV_LAGOON, BUB_REV_STRICT, BUB_V12_BAND_CURVE, BUB_V15_STD_SPEC } from "./bubble";
+import { INK_REV_FLEX, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
+import { INK_V19_STD } from "./inkFlex";
+import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
+import { BUB_REV_ROOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V16_STD_SPEC } from "./bubble";
 import { WAV_REV_STRICT, WAV_REV_RETRO, WAV_V18_BAND_CURVE } from "./wavefront";
 import { CROSS_REV_FAST, CROSS_REV_STRICT, CROSS_V16_BAND_CURVE } from "./cross";
 import { MINES_REV_NORMAL_ACC, MINES_STD_SPEC_ACC, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
@@ -30,7 +31,8 @@ import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V14, SKYLINE_V12_BAND_CURVE } from
 import { HOVER_REV_ZOOM, HOVER_REV_STRICT, HOVER_V12_BAND_CURVE } from "./hover";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
 import { BRK_REV_SMOOTH, BRK_REV_STRICT, BRK_V13_BAND_CURVE } from "./breaker";
-import { TILT_REV_LEAN, TILT_REV_STRICT, TILT_V13_BAND_CURVE } from "./tilt";
+import { TILT_REV_PLATES, TILT_REV_STRICT } from "./tilt";
+import { TILT_V15_BAND_CURVE, TILT_V15_STD } from "./tiltPlates";
 import { ORBIT_REV_STRICT, ORBIT_REV_CHASE } from "./orbit";
 import { ORBIT_V14_BAND_CURVE } from "./orbitRev3";
 import { BEAT_REV_STREAK25, BEAT_REV_STRICT, BEAT_STD_SPEC_V15, BEAT_V15_BAND_CURVE } from "./beat";
@@ -68,7 +70,8 @@ import { ALLEYROLL_REV_COMEBACK, AR3_BAND_CURVE, AR3_STD_SPEC } from "./ringer3"
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC } from "./swerve2";
 import { GOLDRUSH_REV, GOLDRUSH_STD_SPEC } from "./goldrush";
 import { TOUCHDOWN_REV, TOUCHDOWN_STD_SPEC } from "./touchdown";
-import { OUTPOST_REV_DEALT, OP_STD_SPEC, OP_BAND_CURVE } from "./outpost";
+import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
+import { OP_X_STD } from "./outpostCrossing";
 import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
@@ -127,16 +130,19 @@ export const LIVE_BANDS = {
   // inkRev 14 (3 Nov 2026: inkRev 13's rules and parts with a bigger coin, clovers and birds; inkRev 13 before it, clovers,
   // ink par, more birds): levels on a straight line to 120; ink par, trick shots, clovers and speed add up to 80 more.
   // D6 (27 Nov 2026): inkRev 16, inkRev 15's world on each level's own figures (the levels line unchanged).
-  inkbridge: { field: "inkRev", rev: INK_REV_RIBBON, curve: INK_V13_BAND_CURVE, strictRev: INK_REV_STRICT },
+  // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026): 12 for each coin potted (0 → 120); ink efficiency and speed on top.
+  inkbridge: { field: "inkRev", rev: INK_REV_FLEX, curve: INK_V13_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V19_STD },
   // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core's straight line (gems cleared, to
   // 108); treasure, goals, ice and big lines pay fixed amounts on top, to 200 (the help says so). matchupRev 11 before it.
   // matchupRev 13 (two-hit ice and levels): Normal's core line, matchupRev 12's (the help states Normal's figures).
   // matchupRev 14 (D6, 23 Nov 2026): Normal's parts full within the realistic elite's reach; its core line.
   // matchupRev 15 (Overcharge, 29 Nov 2026): matchupRev 14's play and lines, with one seeded 8 s window where gems count twice.
-  matchup: { field: "matchupRev", rev: MATCHUP_REV_OVERCHARGE, curve: MATCHUP_V14_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
+  // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026): Normal's gems line (0 → 40); goals, chests and refills on top.
+  matchup: { field: "matchupRev", rev: MATCHUP_REV_REFILL, curve: MATCHUP_V16_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
   // bubbleRev 11 (the arcade scoring standard): the core's straight line; the spec lists every part.
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play and lines, one seeded 8 s window of double bubbles.
-  bubble: { field: "bubbleRev", rev: BUB_REV_LAGOON, curve: BUB_V12_BAND_CURVE, strictRev: BUB_REV_STRICT, std: BUB_V15_STD_SPEC },
+  // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026): the share of the reef's own bubbles (0 → 120); chests and shots on top.
+  bubble: { field: "bubbleRev", rev: BUB_REV_ROOTS, curve: BUB_V16_BAND_CURVE, strictRev: BUB_REV_STRICT, std: BUB_V16_STD_SPEC },
   // crossRev 11 (3 Nov 2026): no coins; the core 150 on a straight line, full at 76 units; the no-stop streak 40 and close
   // calls 10 (the help says so); a hit costs 15. crossRev 10: 150 at 92 units (CROSS_V10_BAND_CURVE), coins and a clean streak.
   // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and 14's levels, one seeded 8 s window of double rows.
@@ -178,7 +184,8 @@ export const LIVE_BANDS = {
   // tiltRev 12 (3 Nov 2026): tiltRev 11's parts and straight line (35 a maze, to 140) with bigger marbles and keys.
   // tiltRev 13 (22 Nov 2026, the scoring review's I8): Normal deals tiltRev 12's first three mazes, each part over three
   // (the core's straight line 46⅔ a maze, to 140), speed full by 55 s.
-  tilt: { field: "tiltRev", rev: TILT_REV_LEAN, curve: TILT_V13_BAND_CURVE, strictRev: TILT_REV_STRICT },
+  // tiltRev 15 (pressure plates, 22 Dec 2026): mazes whole and part 170 on a straight line, par times 30 on top.
+  tilt: { field: "tiltRev", rev: TILT_REV_PLATES, curve: TILT_V15_BAND_CURVE, strictRev: TILT_REV_STRICT, std: TILT_V15_STD },
   // orbitRev 13 (the arcade scoring standard): planets on a straight line to 130; speed and features pay up to 70 more.
   // orbitRev 14 (the fuel meter): the same parts and straight line on the fuel bank's zigzag courses.
   // orbitRev 17 (22 Nov 2026, D5 item H4): orbitRev 16's play and parts; a lost flight ends at once.
@@ -298,8 +305,8 @@ export const LIVE_BANDS = {
   goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV, curve: stdCoreCurve(GOLDRUSH_STD_SPEC), std: GOLDRUSH_STD_SPEC, born: true },
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
   touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV, curve: stdCoreCurve(TOUCHDOWN_STD_SPEC), std: TOUCHDOWN_STD_SPEC, born: true },
-  // Outpost (outpostRev 1, Dec 2026): born on the arcade scoring standard, four parts at every level.
-  outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_BAND_CURVE, std: OP_STD_SPEC, born: true },
+  // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
+  outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
   // shooter was born on the arcade scoring standard at bastionRev 2 (the original Bastion, unstamped, never had a score band).
   // bastionRev 4 (15 Nov 2026, the difficulty levels): a gentler game at Easy, Normal and Hard (bastionRev 3's game is

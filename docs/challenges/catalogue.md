@@ -8,10 +8,10 @@ is Twenty-four carat) and the goals written in scoring language rewritten as the
 
 262 challenges over 93 games. 30 of them, on the 11 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-191 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+190 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 14 Classic pay 100 (live), 15 Hard pay 100 and 7 Expert pay 250 once
+Coins (● in the table): 13 Classic pay 100 (live), 15 Hard pay 100 and 7 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -727,30 +727,30 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Reef raider | Clear the whole reef. | Classic | Finish | line “Reef cleared” = 10 of 10 |  | `bubble.clear` |
-| Treasure chest | Drop all six chests. | Classic | Full set | line “Chests” = 30 of 30 |  | `bubble.chests` |
-| Off the wall | Make 30 bank shots on Hard. | Hard | Max-out | line “Bank shots” = 15 of 15 |  | `bubble.off-the-wall` |
+| Reef raider | Clear the whole reef. | Classic | Finish | line “Bubbles cleared” = 120 of 120 |  | `bubble.clear` |
+| Treasure chest | Drop all six chests. | Classic | Full set | line “Treasure” = 60 of 60 |  | `bubble.chests` |
+| Every shot counts | Clear the reef in 24 shots on Hard. | Hard | Max-out | line “Shots” = 20 of 20 |  | `bubble.every-shot-counts` |
 
 #### Rainbow Bridge (`inkbridge`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Lucky clover | Collect both clovers. | Classic | Full set | line “Clovers” = 10 of 10 |  | `inkbridge.lucky-clover` |
-| Ink saver | Finish every level within ink par. | Classic | Par | line “Ink par” = 30 of 30 |  | `inkbridge.ink-saver` |
-| Show-off | Land all four trick shots. | Classic | Full set | line “Trick shots” = 20 of 20 | ● | `inkbridge.show-off` |
+| Pot of gold | Pot all ten coins. | Classic | Finish | line “Coins potted” = 120 of 120 |  | `inkbridge.pot-of-gold` |
+| Ink saver | Finish every level within ink par. | Classic | Par | line “Ink efficiency” = 50 of 50 |  | `inkbridge.ink-saver` |
+| Quick draw | Pot all ten coins on Hard with 35 seconds left. | Hard | Max-out | line “Completion speed” = 30 of 30 |  | `inkbridge.quick-draw` |
 
 #### Gemstone (`matchup`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Ice breaker | Break all ten frozen cells. | Classic | Max-out | line “Ice” = 10 of 10 |  | `matchup.ice-breaker` |
-| Goal getter | Meet all six colour goals. | Classic | Full set | line “Colour goals” = 36 of 36 |  | `matchup.goal-getter` |
-| Treasure hunter | Bring all six treasures down on Expert. | Expert | Full set | line “Treasure” = 36 of 36 |  | `matchup.treasure-hunter` |
+| Forward planner | Earn every refill point. | Classic | Max-out | line “Refills” = 30 of 30 |  | `matchup.forward-planner` |
+| Goal getter | Meet five colour goals. | Classic | Full set | line “Colour goals” = 65 of 65 |  | `matchup.goal-getter` |
+| Treasure hunter | Bring two treasure chests down on Expert. | Expert | Full set | line “Treasure” = 65 of 65 |  | `matchup.treasure-hunter` |
 
 #### Tilt (`tilt`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| No falls | Finish all three mazes without a marble falling. | Classic | Clean | line “Clean run” = 12 of 12 |  | `tilt.no-falls` |
-| Par four | Beat par time in all three mazes. | Classic | Par | line “Par” = 24 of 24 |  | `tilt.par-four` |
-| Marble madness | Finish all four Hard mazes within 58 s. | Hard | Speed | line “Speed” = 24 of 24 | ● | `tilt.marble-madness` |
+| No falls | Finish all three mazes without a marble falling. | Classic | Clean | line “Mazes” = 170 of 170, `falls` = 0 |  | `tilt.no-falls` |
+| Par four | Beat par time in all three mazes. | Classic | Par | line “Par times” = 30 of 30 |  | `tilt.par-four` |
+| Marble madness | Finish all four Hard mazes within 58 s. | Hard | Speed | line “Mazes” = 170 of 170, `endedSeconds` ≤ 58 | ● | `tilt.marble-madness` |

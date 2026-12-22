@@ -59,7 +59,8 @@ import {
   TILT_X_STARS,
   TILT_X_STAR_HOPS,
   type Maze,
-  type TiltState, TILT_REV_LEAN } from "../src/lib/arcade/tilt";
+  type TiltState, TILT_REV_LEAN, TILT_REV_PLATES } from "../src/lib/arcade/tilt";
+import { TILT_V15_BAND_CURVE } from "../src/lib/arcade/tiltPlates";
 import { encodeTiltRun, replayTiltRun } from "../src/lib/duel/tilt";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
@@ -355,7 +356,8 @@ for (const n of [0, 1, 2]) {
   // Since 3 Nov 2026 tiltRev 12 on the same line (tilt-rev12-check).
   // Changed with Joe's approval, 23 Nov 2026 (D6): LIVE_BANDS and the standard entry name the dealt tiltRev 13 (tiltRev 12's first three mazes, on tiltRev 11's core line).
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
-  ok(live.rev === TILT_REV_LEAN && live.curve === TILT_V11_BAND_CURVE && TILT_V9_BAND_CURVE.units.join() === TILT_V8_BAND_CURVE.units.join() && live.strictRev === TILT_REV_STRICT, "LIVE_BANDS lists the dealt tiltRev 14 on its curve (tiltRev 11's line; tiltRev 9 on tiltRev 8's units), tiltRev 6 as its strict revision");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(live.rev === TILT_REV_PLATES && live.curve === TILT_V15_BAND_CURVE && TILT_V9_BAND_CURVE.units.join() === TILT_V8_BAND_CURVE.units.join() && live.strictRev === TILT_REV_STRICT, "LIVE_BANDS lists the dealt tiltRev 15 on its curve (tiltRev 11's line; tiltRev 9 on tiltRev 8's units), tiltRev 6 as its strict revision");
 }
 
 if (failures.length) {

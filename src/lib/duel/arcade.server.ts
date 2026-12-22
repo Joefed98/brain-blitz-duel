@@ -5,7 +5,8 @@ import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MO
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { VERTIGO_REV_DEALT } from "@/lib/arcade/vertigo";
-import { OUTPOST_REV_DEALT } from "@/lib/arcade/outpost";
+import { OUTPOST_REV, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
+import { OUTPOST_DEAL_CROSSING } from "./outpostDealCrossing.server";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import { TEN_DROP_DEPTH_REV } from "@/lib/arcade/tenDrop";
@@ -21,22 +22,25 @@ import { flipDealSeedV13 } from "./flipDealV13.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
-import { INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
+import { INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
 import { inkBigDealSeed } from "./inkBigDeal.server";
 import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
 import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
 import { strategySeed, visualDeals } from "./strategyDeals.server";
-import { BUB_REV_LAGOON, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD } from "@/lib/arcade/bubble";
-import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
+import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD, bubV16LevelName } from "@/lib/arcade/bubble";
+import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_REV_BRIDGES, mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
-import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, isTiltLevel } from "@/lib/arcade/tilt";
+import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, TILT_REV_PLATES, isTiltLevel } from "@/lib/arcade/tilt";
+import { TILT_DEAL_PLATES } from "./tiltDealPlates.server";
 import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
+import { MATCHUP_DEAL_V16 } from "./matchupDealV16.server";
+import { BUBBLE_DEAL_V16 } from "./bubbleDealV16.server";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
 import { TILT_DEAL_V13 } from "./tiltDealV13.server";
 import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
@@ -378,6 +382,11 @@ export function pinBullseyePreComeback(on: boolean): boolean {
   return setDealPin("bullseyePreComeback", on);
 }
 
+/** One of a level's proved seeds, picked by the room's own seed. */
+function bankedSeed(bank: readonly number[], roomSeed: number): number {
+  return bank[(roomSeed >>> 0) % bank.length]!;
+}
+
 export function generateMatchup(level?: Level): MatchupPuzzleData {
   // matchupRev 10 (27 Oct 2026, phone-test notes): matchupRev 9's taller board with goals, ice and treasure, over 90 s,
   // with swaps into and out of ice that make a line, and the ice laid once. matchupRev 11 (the arcade scoring standard,
@@ -394,7 +403,11 @@ export function generateMatchup(level?: Level): MatchupPuzzleData {
   // matchupRev 15 (Overcharge, 29 Nov 2026; docs/arcade-standard/matchup.md "matchupRev 15"): matchupRev 14's play and
   // deals exactly, plus one seeded 8 s window of double gems (matchupPreOvercharge: matchupRev 14 as before).
   if (before) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_ICE2 };
-  return { type: "matchup", seed: arcadeSeed(), matchupRev: dealPinned("matchupPreOvercharge") ? MATCHUP_REV_D6 : MATCHUP_REV_OVERCHARGE };
+  if (dealPinned("matchupPreOvercharge")) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_D6 };
+  if (dealPinned("matchupPreRefill")) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_OVERCHARGE };
+  // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026; docs/gameplay/games/matchup.md): every level deals from its own
+  // proved seeds (scripts/gemstone-queue-deal.ts).
+  return { type: "matchup", seed: bankedSeed(MATCHUP_DEAL_V16[isLevel ? level : "normal"], arcadeSeed()), matchupRev: MATCHUP_REV_REFILL };
 }
 
 /** Checks written for Gemstone matchupRev 12: deal it as rooms did before two-hit ice (returns the previous setting). */
@@ -615,6 +628,10 @@ export function generateBubble(level?: unknown): BubblePuzzleData {
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play at every level on the same reefs, with one seeded
   // 8 s window of double bubbles (bubblePreOvercharge: bubbleRev 12 as rooms dealt it before).
   if (!dealPinned("bubblePreOvercharge") && !dealPinned("strategyPreRedesign")) {
+    // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026; docs/gameplay/games/bubble.md): every level deals from its own proved
+    // seeds (scripts/coral-roots-deal.ts). bubblePreRoots: bubbleRev 15 as rooms dealt it before.
+    if (!dealPinned("strategyPreVisual") && !dealPinned("bubblePreRoots"))
+      return { type: "bubble", seed: bankedSeed(BUBBLE_DEAL_V16[bubV16LevelName(level)], arcadeSeed()), bubbleRev: BUB_REV_ROOTS };
     if (!dealPinned("strategyPreVisual"))
       return { type: "bubble", seed: strategySeed("bubble", level, arcadeSeed(), visualDeals), bubbleRev: BUB_REV_LAGOON };
     return { type: "bubble", seed: strategySeed("bubble", level, arcadeSeed()), bubbleRev: BUB_REV_ARC };
@@ -702,11 +719,15 @@ export function generateVertigo(): VertigoPuzzleData {
   // plays through the server's replay; vertigo-check). The level is stamped by the deal itself.
   return { type: "vertigo", seed: arcadeSeed(), vertigoRev: VERTIGO_REV_DEALT };
 }
-export function generateOutpost(): OutpostPuzzleData {
+export function generateOutpost(level?: Level): OutpostPuzzleData {
+  // outpostRev 2 (22 Dec 2026): The Crossing. Normal and every level deal from their own 120 proved seeds
+  // (scripts/outpost-crossing-deal.ts). outpostPreCrossing: outpostRev 1 as rooms dealt it before.
+  if (!dealPinned("outpostPreCrossing"))
+    return { type: "outpost", seed: bankedSeed(OUTPOST_DEAL_CROSSING[level && level !== "normal" ? level : "normal"], arcadeSeed()), outpostRev: OUTPOST_REV_CROSSING };
   // Outpost (outpostRev 1, Dec 2026): any seed at any level. The deal (src/lib/arcade/outpost.ts opDeal) draws the waves
   // again until the oracle holds every wave with all four hearts, every wave called early and its coins at par, so every
   // seed's run reaches 200 (the oracle's run plays through the server's replay; outpost-check). The level is stamped by the deal itself.
-  return { type: "outpost", seed: arcadeSeed(), outpostRev: OUTPOST_REV_DEALT };
+  return { type: "outpost", seed: arcadeSeed(), outpostRev: OUTPOST_REV };
 }
 
 export function generateBastion(level?: Level): BastionPuzzleData {
@@ -836,6 +857,9 @@ export function generateInkBridge(level?: string): InkBridgePuzzleData {
   // (INK_D6_FIGURES). Checks written for inkRev 15 pin inkPreD6; the levels before D6, d6PreLevels.
   const before = dealPinned("inkPreD6");
   if (!before && !dealPinned("d6PreLevels") && !dealPinned("strategyPreRedesign")) {
+    // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026; docs/gameplay/games/inkbridge.md): every seed plays one of its level's
+    // 120 proved deals (inkFlex.ts, scripts/ink-flex-courses.ts). inkPreFlex: inkRev 18 as rooms dealt it before.
+    if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex")) return { type: "inkbridge", seed: arcadeSeed(), inkRev: INK_REV_FLEX };
     if (!dealPinned("strategyPreVisual"))
       return { type: "inkbridge", seed: strategySeed("inkbridge", level, arcadeSeed(), visualDeals), inkRev: INK_REV_RIBBON };
     return { type: "inkbridge", seed: strategySeed("inkbridge", level, arcadeSeed()), inkRev: INK_REV_SKY };
@@ -1054,6 +1078,11 @@ export function generateSwing(level?: Level): SwingPuzzleData {
 }
 
 export function generateTilt(level?: Level): TiltPuzzleData {
+  // tiltRev 15 (22 Dec 2026): pressure plates; Normal and every level deal from their own proved lists
+  // (scripts/tilt-plates-deal.ts). Checks written for tiltRev 14 pin tiltPrePlates.
+  if (!dealPinned("tiltPrePlates") && !dealPinned("tiltPreLean") && !dealPinned("tiltPreThree") && !dealPinned("d6PreLevels")) {
+    return { type: "tilt", seed: bankedSeed(TILT_DEAL_PLATES[level && isTiltLevel(level) ? level : "normal"], arcadeSeed()), tiltRev: TILT_REV_PLATES };
+  }
   // tiltRev 14 (the Strategy redesign build, 18 Dec 2026): the pad leans the disc; Normal and every level deal from their
   // own proved lists (TILT_DEAL_LEAN, scripts/tilt-lean-deal.ts). Checks written for tiltRev 13 pin tiltPreLean.
   if (!dealPinned("tiltPreLean") && !dealPinned("tiltPreThree") && !dealPinned("d6PreLevels")) {

@@ -148,7 +148,8 @@ console.log("2. Cue Ball poolRev 5: Speed from the fifth pot");
 console.log("3. Tilt tiltRev 13: Normal deals three mazes");
 {
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14; its pin tiltPreLean deals tiltRev 13 as before).
-  ok(TILT_REV_THREE === 13 && TILT_T_MAZES === 3 && TILT_T_SPEED_FULL_S === 55 && LIVE_BANDS.tilt.rev === 14, "tilt: tiltRev 13 has three mazes, speed full by 55 s; LIVE_BANDS lists the dealt tiltRev 14");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15): rooms deal tiltRev 15 (was 14).
+  ok(TILT_REV_THREE === 13 && TILT_T_MAZES === 3 && TILT_T_SPEED_FULL_S === 55 && LIVE_BANDS.tilt.rev === 15, "tilt: tiltRev 13 has three mazes, speed full by 55 s; LIVE_BANDS lists the dealt tiltRev 15");
   for (let n = 0; n < 8; n++) {
     const p = pinned("tiltPreLean", () => deal("tilt", n));
     ok(p.tiltRev === 13 && TILT_DEAL_V13.includes(p.seed) && !("level" in p), `tilt: under tiltPreLean, Normal deal ${n} is tiltRev 13 from TILT_DEAL_V13`);

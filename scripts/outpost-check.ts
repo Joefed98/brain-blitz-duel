@@ -21,7 +21,7 @@
 import { readFileSync } from "node:fs";
 import {
   OP_BUILD, OP_COSTS, OP_COOLDOWN, OP_FLYER, OP_INPUT, OP_LEVELS, OP_LEVEL_RULES, OP_PATH_KEYS, OP_RUN_TICKS, OP_SEND, OP_SHIELDED,
-  OP_SPECIAL, OP_UPGRADE, OUTPOST_REV_DEALT, opDeal, opInit, opMap, opPlanFor, opPlayPlan, opPerfect, opStep, outpostGameFor,
+  OP_SPECIAL, OP_UPGRADE, OUTPOST_REV, opDeal, opInit, opMap, opPlanFor, opPlayPlan, opPerfect, opStep, outpostGameFor,
   outpostScore, outpostStdParts, OP_PLAN_MIXES, type OpLevel, type OpState,
 } from "../src/lib/arcade/outpost";
 import { decodeOutpostRun, encodeOutpostRun, replayOutpostRun } from "../src/lib/duel/outpost";
@@ -32,6 +32,8 @@ import { LEVEL_NOTES } from "../src/lib/levels/levelNotes";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
+import { withDealOptions } from "../src/lib/duel/dealEra";
+import { crossingLevelSettings } from "../src/lib/arcade/outpostCrossing";
 import { outpostOracleRun } from "./outpost-oracle";
 
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
@@ -48,9 +50,11 @@ for (const level of ["easy", "hard", "expert"] as const) {
   const r = OP_LEVEL_RULES[level];
   const mp = opMap(level);
   ok(
-    !!plain && plain["waves"] === r.waves && plain["gates"] === mp.gates.length && plain["pads"] === mp.pads.length && plain["hp"] === r.hp &&
-      plain["ramp"] === r.ramp && plain["pace"] === r.pace && plain["coins"] === r.coins,
-    `levels: GAME_LEVELS.outpost.${level} mirrors OP_LEVEL_RULES.${level} and its map`,
+    // Changed 22 Dec 2026 (routine consequence of outpostRev 2): the registry mirrors The Crossing; outpostRev 1's own
+    // settings are pinned to what it dealt (docs/arcade-standard/outpost.md "Levels").
+    !!plain && JSON.stringify(plain) === JSON.stringify(crossingLevelSettings(level)) &&
+      JSON.stringify([r.waves, mp.gates.length, mp.pads.length, r.ramp, r.pace, r.coins]) === JSON.stringify({ easy: [6, 1, 8, 30, 100, 150], hard: [10, 2, 10, 15, 180, 170], expert: [12, 2, 10, 20, 160, 190] }[level]),
+    `levels: GAME_LEVELS.outpost.${level} mirrors outpostRev 2's settings, and outpostRev 1 keeps its own`,
   );
 }
 for (let i = 1; i < OP_LEVELS.length; i++) {
@@ -168,10 +172,12 @@ for (const level of OP_LEVELS) {
 
 /* 7. Rooms, names and words. */
 {
-  const dealt = generateOutpost();
-  ok(dealt.type === "outpost" && dealt.outpostRev === OUTPOST_REV_DEALT && Number.isInteger(dealt.seed), "deal: rooms deal outpostRev 1 on a seed");
-  const hard = generatePuzzle("outpost", { level: "hard" }) as { level?: string; outpostRev?: number };
-  const normal = generatePuzzle("outpost", {}) as { level?: string };
+  // Changed 22 Dec 2026 (routine consequence of outpostRev 2): outpostRev 1 deals under its pin.
+  const old = { pins: ["outpostPreCrossing"] as const };
+  const dealt = withDealOptions(old, () => generateOutpost());
+  ok(dealt.type === "outpost" && dealt.outpostRev === OUTPOST_REV && Number.isInteger(dealt.seed), "deal: under outpostPreCrossing rooms deal outpostRev 1 on a seed");
+  const hard = withDealOptions(old, () => generatePuzzle("outpost", { level: "hard" })) as { level?: string; outpostRev?: number };
+  const normal = withDealOptions(old, () => generatePuzzle("outpost", {})) as { level?: string };
   ok(hard.level === "hard" && hard.outpostRev === 1 && normal.level === undefined, "deal: the deal stamps a level other than Normal, and none at Normal");
   ok(gameDisplayName("outpost") === "Outpost", "name: Outpost");
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.outpost ?? {});

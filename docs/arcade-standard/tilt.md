@@ -1,7 +1,51 @@
 # Tilt on the arcade scoring standard: tiltRev 10 (29 Oct 2026), tiltRev 11 and tiltRev 12 (3 Nov 2026)
 
-Rooms and practice deal `tiltRev 12` since 3 Nov 2026 (the next section); the tiltRev 11 and tiltRev 10 sections below
+Rooms and practice deal `tiltRev 15` since 22 Dec 2026 (the next section). They dealt `tiltRev 12` from 3 Nov 2026; the tiltRev 11 and tiltRev 10 sections below
 describe the stamps before it, which still replay and score exactly as written.
+
+## tiltRev 15 (pressure plates, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`tiltRev 15`** (`TILT_REV_PLATES`, `src/lib/arcade/tiltPlates.ts`), from
+[docs/gameplay/games/tilt.md](../gameplay/games/tilt.md), on tiltRev 14's leaned table, pad, marbles, keys, ice and holes:
+
+- **Easy and Normal** play tiltRev 14's own mazes and pars. **Hard and Expert** have new mazes, each with one of three
+  layouts: precision (one narrow route), coordination (two marbles, one lean), cooperation (one marble holds a plate, or
+  takes a key, for the other). Every Expert maze is a cooperation with a key gate as well.
+- **Pressure plates.** A shallow dish at a dead end, linked to a gate. A marble in it opens the gate. A lean of 40 of the
+  pad's 64 or less keeps it there; more and it climbs the rim and rolls out. Short taps of an arrow key keep it seated.
+- **The gate** shuts again when the dish empties, but never on a marble standing in the gateway. Once one marble is right
+  through, the gate is locked open for the rest of the maze.
+- **No blocked table.** Both cups are beyond every gate, and every dish and key can be reached from the near side, so the
+  marbles can always finish in some order.
+- **Two falls on one tick** both send their marble back to its start. A cup reached on the last tick counts.
+- **Progress** in the maze being played is the nearest the marbles have been to home, so going over the same ground again
+  pays nothing. It pays at most 60 % of the maze's share.
+- **Removed:** the clean run and speed points.
+
+| Part | Max | How |
+|---|---|---|
+| Mazes (core) | 170 | an equal share a maze, and part of one for the maze being played |
+| Par times | 30 | an equal share for each maze finished within its par |
+
+| Trial value (`TILT_LEVELS_V15`, `TILT_PLATE`) | Hard | Expert |
+|---|---|---|
+| Mazes, cells across | 11, 11, 13, 13 | 13, 13, 15, 15 |
+| Layouts | coordination, cooperation, precision, cooperation with a key | cooperation with a key, all four |
+| Holes a maze | 3, 2, 4, 3 | 3, 3, 4, 4 |
+| Ice patches a maze | 2, 1, 2, 2 | 3, 3, 4, 4 |
+| Par, % of the maze's walk times | 122 | 112 |
+
+The dish's rim is 9 px, its hold 40 of 64 and its damping a quarter of the marble's speed a tick, at both levels. The score
+is rounded once from the exact sum (`stdRoundOnce`).
+
+**The proof.** 120 deals a level (`src/lib/duel/tiltDealPlates.server.ts`), each with a stored run
+(`scripts/fixtures/tilt-plates-witness.json.gz`) that slides a thumb on the pad and starts no new slide sooner than 9 ticks
+after the last; the server's replay grades every one exactly 200. `bun scripts/tilt-plates-deal.ts --check` replays all 480;
+tilt-plates-check proves the rules. The pin `tiltPrePlates` deals tiltRev 14 as before.
+
+**Measured** with the skill-band bot (8 deals a level), the median score weak / average / near-perfect / elite: Easy 180 /
+200 / 200 / 200, Normal 170 / 170 / 190 / 200, Hard 89 / 140 / 185 / 200,
+Expert 20 / 106 / 200 / 192. A guide for Joe's tuning, not a target.
 
 ## Levels (stage 3)
 

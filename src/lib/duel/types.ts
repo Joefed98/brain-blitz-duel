@@ -2785,9 +2785,9 @@ export interface OutpostPuzzleData {
   type: "outpost";
   /** The run's seed: the waves' orbs, their order, spacing and paths (each deal proved at 200 by the oracle). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Waves held 110, Outpost intact 40, Coins 25, Sent early 25). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Waves held 110, Outpost intact 40, Coins 25, Sent early 25; 2 = The Crossing: Enemies destroyed 120, Hearts kept 40, Early waves defended 40). */
   outpostRev?: number;
-  /** The level it was dealt at (none: Normal); the sim plays this level's map and waves (src/lib/arcade/outpost.ts OP_LEVEL_RULES). */
+  /** The level it was dealt at (none: Normal); the sim plays this level's map and waves (src/lib/arcade/outpost.ts OP_LEVEL_RULES; outpostRev 2: outpostCrossing.ts OP_X_LEVELS). */
   level?: "easy" | "hard" | "expert";
 }
 

@@ -13,6 +13,7 @@
  *   bun scripts/gemstone-rev10-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { MATCHUP_REV_REFILL, MATCHUP_V16_BAND_CURVE } from "../src/lib/arcade/matchup";
 import { readFileSync } from "node:fs";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human, type SkillLevel } from "./arcade-skill-bands/human";
@@ -68,8 +69,8 @@ section("Rooms deal matchupRev 10's successor; older revisions keep 60 s");
 // matchupRev 12 (six goals and six treasures, gemstone-rev12-check) then moved them on again.
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): matchupRev 13 (two-hit ice
 // and levels) is the dealt stamp's successor; the help, demo gate and standard entry follow it.
-for (let k = 0; k < 5; k++) ok((generatePuzzle("matchup") as any).matchupRev === MATCHUP_REV_D6 + 1, "rooms deal matchupRev 15 (a successor of matchupRev 10)"); // Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
-ok(LIVE_BANDS.matchup.rev === MATCHUP_REV_D6 + 1 && LIVE_BANDS.matchup.curve === MATCHUP_V14_BAND_CURVE && JSON.stringify(MATCHUP_V13_BAND_CURVE) === JSON.stringify(MATCHUP_V12_BAND_CURVE), "the help reads matchupRev 15, on matchupRev 14's curve (a successor of matchupRev 10)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15); // Changed with Joe's approval, 27 Nov 2026 (D6)
+for (let k = 0; k < 5; k++) ok((generatePuzzle("matchup") as any).matchupRev === MATCHUP_REV_REFILL, "rooms deal matchupRev 16 (a successor of matchupRev 10)"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md); // Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
+ok(LIVE_BANDS.matchup.rev === MATCHUP_REV_REFILL && LIVE_BANDS.matchup.curve === MATCHUP_V16_BAND_CURVE && JSON.stringify(MATCHUP_V13_BAND_CURVE) === JSON.stringify(MATCHUP_V12_BAND_CURVE), "the help reads matchupRev 16, on its own curve (a successor of matchupRev 10)"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15); // Changed with Joe's approval, 27 Nov 2026 (D6)
 ok(MATCHUP_V10_BAND_CURVE.points[MATCHUP_V10_BAND_CURVE.points.length - 1] === 150, "matchupRev 10's own curve is unchanged (150 at its top)");
 for (const rev of [undefined, 2, 3, 4, 5, 6, 7, 8, 9]) {
   ok(matchupGameFor(rev).runTicks === MATCHUP_RUN_TICKS && MATCHUP_RUN_TICKS === 3600, `matchupRev ${rev ?? "none"}: 60 s`);
@@ -79,7 +80,7 @@ for (const rev of [undefined, 2, 3, 4, 5, 6, 7, 8, 9]) {
 ok(matchupWorldHFor(MATCHUP_REV_ICE) === MATCHUP_V9_WORLD_H && matchupRowsFor(MATCHUP_REV_ICE) === MATCHUP_V9_ROWS, "the 7 × 10 board in the 390 × 720 world");
 {
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
-  ok(/matchupRev !== MATCHUP_REV_D6\) return null/.test(demo), "Gemstone's demo stays stopped until recorded on matchupRev 14 (a successor of matchupRev 10)"); // Changed with Joe's approval, 27 Nov 2026 (D6)
+  ok(/matchupRev !== MATCHUP_REV_REFILL\) return null/.test(demo), "Gemstone's demo stays stopped until recorded on matchupRev 16 (a successor of matchupRev 10)"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16); // Changed with Joe's approval, 27 Nov 2026 (D6)
 }
 
 /* 2. 90 s */

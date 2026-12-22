@@ -28,7 +28,7 @@ import {
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
-import { OP_FLYER, OP_ORB_KEYS, OP_U, opDealOf, opFrozen, opLevelAt, opMap, opOrbXY, type OpState } from "@/lib/arcade/outpost";
+import { OP_FLYER, OP_ORB_KEYS, OP_U, opDealOf, opFrozen, opMap, opMapKeyAt, opOrbXY, type OpState } from "@/lib/arcade/outpost";
 import { OP_FLY_Z, OP_ORB_LIFT, OP_ORB_R, type OpCam, type Vec3 } from "@/lib/arcade/outpostScene";
 import { coreModel, newModel, portalModel, towerModel, type OpModel } from "@/lib/arcade/outpostModel";
 import { OP_ORB_COL, OUTPOST_FX, drawOpFlashes, drawOpGround, drawOpOverlay, opFieldCamera, opKindOf, opLiveView, type OpView } from "@/lib/arcade/outpost.renderer";
@@ -154,7 +154,7 @@ class OutpostView implements ThreeView<OpState> {
   }
 
   private paintBackdrop(s: OpState, size: CanvasSize, ratio: number): void {
-    const level = opLevelAt(s);
+    const level = opMapKeyAt(s);
     const fin = s.ended === 1 ? 1 : s.ended ? 2 : 0;
     const key = `${level}|${size.width}|${size.height}|${opKindOf(s)}|${fin}|${ratio}`;
     if (key === this.backdropKey) return;
@@ -190,7 +190,7 @@ class OutpostView implements ThreeView<OpState> {
 
   /** Builds the scene's pieces for a state, as the overlay sees it (both read the same state). */
   sync(s: OpState): void {
-    const level = opLevelAt(s);
+    const level = opMapKeyAt(s);
     const mp = opMap(level);
     const fin = s.ended === 1 ? "win" : s.ended ? "loss" : "";
     const sk = `${level}|${fin}`;
@@ -253,7 +253,7 @@ class OutpostView implements ThreeView<OpState> {
     const s = state as OpState;
     this.paintBackdrop(s, size, Math.min(2, ratio));
     this.sync(s);
-    const cam = opFieldCamera(opLevelAt(s), size.width, size.height, opKindOf(s));
+    const cam = opFieldCamera(opMapKeyAt(s), size.width, size.height, opKindOf(s));
     this.host.setCamera(opSceneCamera(cam, size.width, size.height));
     this.host.render(size.width, size.height, ratio);
   }

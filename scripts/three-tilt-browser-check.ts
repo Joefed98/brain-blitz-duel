@@ -14,14 +14,15 @@
  *   bun scripts/three-tilt-browser-check.ts [--url=<origin>]
  */
 import type { Browser, Page } from "playwright";
-import { TILT_REV_LEAN } from "../src/lib/arcade/tilt";
+import { TILT_REV_PLATES } from "../src/lib/arcade/tilt";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { INTRO_EXAMPLE_SEED } from "../src/lib/duel/puzzleDemo";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { decodeTiltRun, replayTiltRun } from "../src/lib/duel/tilt";
 import { startServer } from "./arcade-perf";
 import { warmUp } from "./browser-load";
-import { oracleRun } from "./tilt-oracle";
+import { tiltPlatesRunString } from "./tilt-plates-deal";
+import { tiltPlatesRun } from "./tilt-plates-oracle";
 
 const CHROMIUM = process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium";
 const URL_ARG = process.argv.find((a) => a.startsWith("--url="))?.slice(6);
@@ -33,8 +34,9 @@ const fail = (m: string) => {
 const pass = (m: string) => console.log(`PASS ${m}`);
 
 const example = withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("tilt", {})) as unknown as { seed: number; tiltRev: number };
-if (example.tiltRev !== TILT_REV_LEAN) fail(`the intro example deals tiltRev ${example.tiltRev}, not today's ${TILT_REV_LEAN}`);
-const oracle = oracleRun(example.seed, TILT_REV_LEAN);
+// Changed 22 Dec 2026 (routine consequence of tiltRev 15): the example and the oracle's run are tiltRev 15's.
+if (example.tiltRev !== TILT_REV_PLATES) fail(`the intro example deals tiltRev ${example.tiltRev}, not today's ${TILT_REV_PLATES}`);
+const oracle = { raw: tiltPlatesRunString(example.seed, "normal", tiltPlatesRun(example.seed, undefined, 9).events) };
 const oracleEvents = decodeTiltRun(oracle.raw).events;
 
 /** A server function's name from its dev URL (base64 of its file and export; scripts/shots/capture.ts). */
@@ -163,7 +165,7 @@ try {
   // 1. Same run, 3D on and off.
   const on = await play(browser, origin, { three: true, audit: true });
   const off = await play(browser, origin, { audit: true });
-  const server = replayTiltRun(example.seed, oracle.raw, TILT_REV_LEAN);
+  const server = replayTiltRun(example.seed, oracle.raw, TILT_REV_PLATES);
   const want = JSON.stringify(server.state);
   if (!on.answer || !off.answer) fail(`same run: the run did not end (3D ${on.answer ? "yes" : "no"}, 2D ${off.answer ? "yes" : "no"})`);
   else if (on.answer !== off.answer) {

@@ -26,7 +26,7 @@ import {
   BUB_REV_STD,
   BUB_V11_MINE_POPS,
   BUB_V11_STD_SPEC,
-  BUB_V12_STD_SPEC,
+  BUB_V16_STD_SPEC,
   BUB_REV_FAST,
   BUB_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   type BubState,
@@ -78,7 +78,8 @@ for (const seed of [1, 7, 12345, 987654321, 2_000_000_011]) {
 }
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
 ok(withDealOptions({ pins: ["strategyPreRedesign"] }, () => generateBubble()).bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `pre-redesign rooms deal bubbleRev ${BUB_REV_OC}, bubbleRev ${BUB_REV_FAST}'s play with Overcharge`);
-ok(String(PUZZLE_INSTRUCTIONS.bubble?.score ?? "").includes(stdHelpLines(BUB_V12_STD_SPEC)), "the help states every part and the 200 (the dealt bubbleRev 12 spec)");
+// Changed 22 Dec 2026 (routine consequence of bubbleRev 16): the live help states bubbleRev 16's parts.
+ok(String(PUZZLE_INSTRUCTIONS.bubble?.score ?? "").includes(stdHelpLines(BUB_V16_STD_SPEC)), "the help states every part and the 200 (the dealt bubbleRev 16 spec)");
 
 /* 3. The mine. */
 {

@@ -92,6 +92,13 @@ import { crossCheckpoint, crossGame, crossGameFor, CROSS_REV, CROSS_REV2 } from 
 import { dualCheckpoint, dualGame } from "@/lib/arcade/dual";
 import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcade/hover";
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
+import { INK_REV_FLEX } from "@/lib/arcade/inkBridge";
+import { tiltGameForLevel, TILT_REV_PLATES } from "@/lib/arcade/tilt";
+import { TILT_DEAL_PLATES } from "@/lib/duel/tiltDealPlates.server";
+import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
+import { BUBBLE_DEAL_V16 } from "@/lib/duel/bubbleDealV16.server";
+import { MATCHUP_DEAL_V16 } from "@/lib/duel/matchupDealV16.server";
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
@@ -222,7 +229,8 @@ import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
 import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
 import { vertigoGameFor, vgCheckpoint } from "@/lib/arcade/vertigo";
 import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
-import { opCheckpoint, outpostGameFor } from "@/lib/arcade/outpost";
+import { opCheckpoint, outpostGameFor, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
+import { OUTPOST_DEAL_CROSSING } from "@/lib/duel/outpostDealCrossing.server";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
@@ -1644,6 +1652,15 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `divide/v2-${level}`, game: divideGameFor(level, DIVIDE_REV_DEEP), checkpoint: divideCheckpoint, mode: "events" as const, rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, level, undefined, DIVIDE_REV_DEEP), seedFor: (n: number) => DIVIDE_DEALS[level][n % DIVIDE_DEALS[level].length]! })),
   // The Reactor (22 Dec 2026): reactorRev 2 (Peak Demand) at each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `reactor/v2-${lv}`, interval: RC_CHECKPOINT_INTERVAL, game: reactorGameFor(lv, RC_REV_PEAK), checkpoint: rcCheckpoint, mode: "events" as const, rate: 20, encode: encodeReactorRun, replay: (seed: number, raw: string) => replayReactorRun(seed, raw, RC_REV_PEAK, lv), seedFor: (n: number) => REACTOR_DEALS_V2[lv][n % REACTOR_DEALS_V2[lv].length]! })),
+  // Gemstone matchupRev 16 (22 Dec 2026, the Strategy gameplay build: previews, chests, stones), appended last at Normal and Expert.
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "matchup/refill" : "matchup/refill-expert", game: matchupGameFor(MATCHUP_REV_REFILL, lv), checkpoint: matchupCheckpoint, mode: "events" as const, rate: 60, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_REFILL, lv), seedFor: (n: number) => MATCHUP_DEAL_V16[lv][n % MATCHUP_DEAL_V16[lv].length]! })),  // Coral Pop bubbleRev 16 (22 Dec 2026, the Strategy gameplay build: coral roots, the swap), appended last at Normal and Expert.
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "bubble/roots" : "bubble/roots-expert", game: bubbleGameFor(BUB_REV_ROOTS, lv), checkpoint: bubCheckpoint, mode: "events" as const, rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, BUB_REV_ROOTS, lv), seedFor: (n: number) => BUBBLE_DEAL_V16[lv][n % BUBBLE_DEAL_V16[lv].length]! })),
+  // Rainbow Bridge inkRev 19 (flexible ink, Stage 1, 22 Dec 2026), appended so every earlier entry keeps its PRNG stream.
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "inkbridge/flex" : "inkbridge/flex-expert", game: inkBridgeGameFor(INK_REV_FLEX, lv), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, INK_REV_FLEX, lv) })),
+  // Tilt tiltRev 15 (pressure plates, 22 Dec 2026), appended so every earlier entry keeps its PRNG stream.
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "tilt/plates" : "tilt/plates-expert", game: tiltGameForLevel(TILT_REV_PLATES, lv === "normal" ? undefined : lv), checkpoint: tiltCheckpoint, mode: "events" as const, rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_PLATES, lv === "normal" ? undefined : lv), seedFor: (n: number) => TILT_DEAL_PLATES[lv][n % TILT_DEAL_PLATES[lv].length]! })),
+  // Outpost outpostRev 2 (The Crossing, 22 Dec 2026), appended so every earlier entry keeps its PRNG stream.
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "outpost/crossing" : "outpost/crossing-expert", game: outpostGameFor(lv, OUTPOST_REV_CROSSING), checkpoint: opCheckpoint, mode: "events" as const, rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, OUTPOST_REV_CROSSING, lv === "normal" ? undefined : lv), seedFor: (n: number) => OUTPOST_DEAL_CROSSING[lv][n % OUTPOST_DEAL_CROSSING[lv].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

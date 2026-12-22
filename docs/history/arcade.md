@@ -1497,3 +1497,30 @@ game's older stamp replays and scores as before, proved on runs recorded before 
 - **The Reactor, `reactorRev` 2** (`docs/arcade-standard/reactor.md`): Peak Demand, three ten-second periods (15 s, 32 s and 50 s to
   the buzzer, each announced five seconds before). Output doubles only then, with power in the gold stripe and every system in
   range; the all-round stripe bonus is gone. Dealt from 120 seeds a level proved by a two-thumb player.
+
+## The Strategy gameplay build (22 Dec 2026, branch `claude/arcade-strategy-gameplay`)
+
+The agreed gameplay changes for "Arcade · Strategy" (`docs/gameplay/README.md`). Gameplay only: anything new is drawn
+plainly, for the later look build. Each game deals proved seeds or courses built by its own `scripts/*-deal.ts` on
+`scripts/strategy-deal-lib.ts`, and rounds its score once with `stdRoundOnce` (`src/lib/arcade/arcadeStandard.ts`).
+
+- **Gemstone `matchupRev` 16** (Stage 1: planned refills; pin `matchupPreRefill`): a 7 × 8 board with the next gems shown
+  above it, chests, two-hit ice, stones at Hard and Expert, specials only from the swap's own shape. Goals 65, treasure 65,
+  gems 40, refills 30. Overcharge removed. `docs/arcade-standard/matchup.md`, gemstone-queue-check.
+- **Coral Pop `bubbleRev` 16** (Stage 1: coral roots; pin `bubblePreRoots`): three sections that hang from coral roots, a
+  cut root drops all it alone held, linked sections at Hard and Expert, the loaded and next bubbles swap, and rings show
+  what a shot would clear. Bubbles 120, treasure 60, shots 20. Overcharge, special bubbles, bank-shot and combo points
+  removed. `docs/arcade-standard/bubble.md`, coral-roots-check.
+- **Rainbow Bridge `inkRev` 19** (Stage 1: flexible ink; pin `inkPreFlex`): one rule for the bounce (how far the coin lands
+  from a held point of the ink), anchors, a dashed preview of the bend, 60 proved courses a level and their mirrors. Coins
+  120, ink 50, speed 30. Bouncing clouds, clovers and trick shots removed. `docs/arcade-standard/inkbridge.md`,
+  ink-flex-check.
+- **Tilt `tiltRev` 15** (pressure plates; pin `tiltPrePlates`): at Hard and Expert one marble rests in a shallow dish to
+  open a gate for the other, and the gate locks open once it is through; new Hard and Expert mazes with precision,
+  coordination and cooperation layouts. Easy and Normal keep tiltRev 14's mazes. Mazes 170, par times 30; the clean run and
+  speed points removed. `docs/arcade-standard/tilt.md`, tilt-plates-check.
+- **Outpost `outpostRev` 2** (Stage 1: The Crossing; pin `outpostPreCrossing`): one map of two roads that meet, four socket
+  sets a level, themed waves, six upgrade paths that always act (Arc jumps, Lance pierces, Glacier holds more for longer,
+  Shatter doubles damage, Cluster three blasts, Skyburst hits flyers), and early waves that score only on a real overlap.
+  Enemies 120, hearts kept 40, early waves 40; the coins part removed. Timing the specials still scores no better than firing
+  at once. `docs/arcade-standard/outpost.md`, outpost-crossing-check.

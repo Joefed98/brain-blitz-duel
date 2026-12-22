@@ -72,7 +72,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   rally: { name: "Rally", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Place every return." },
   steady: { name: "Steady", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stay inside the track." },
   slice: { name: "Slice", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Slice the flying food. Don’t cut the chillies." },
-  bubble: { name: "Coral Pop", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Pop threes and free the treasure." },
+  bubble: { name: "Coral Pop", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Cut coral roots to free treasure." },
   beat: { name: "Tempo", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Tap the notes in time." },
   snake: { name: "Meteor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Eat the stars; don’t crash." },
   cross: { name: "Spacewalk", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Dock five times before time runs out." },

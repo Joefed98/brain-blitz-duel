@@ -46,7 +46,7 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   pinball: { top: 20, stamp: ["pinRev", 10] },
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
-  matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 15] },
+  matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 16] },
   // Tilt: the empty table above the disc and under it, 190.2 from the foot. The highest draw is a text pop, "GATE OPEN!"
   // at 121.4 (130 would cut its top), less 3 units; the success burst, which flies up to 78.8, is held inside the
   // visible table (arcadeFx inset). Cut with the panels hidden too.

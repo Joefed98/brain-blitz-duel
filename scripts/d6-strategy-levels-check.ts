@@ -35,7 +35,8 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
 import { pinPreBalltrackD6, pinPreD6Levels, pinPreInkD6, pinPreMatchupD6, pinPreTiltThree } from "../src/lib/duel/d6Normal";
-import { setDealPin } from "../src/lib/duel/dealEra";
+import { INK_FLEX_LEVELS } from "../src/lib/arcade/inkFlex";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_D6, INK_REV_HILLS, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
 import { inkBigVerdict, inkLevelWitnessFile, INK_HILLS_WITNESS } from "./ink-big-deal";
 import {
@@ -52,11 +53,14 @@ import {
   MATCHUP_REV_ICE2,
   MATCHUP_TREASURE,
   MATCHUP_V14_LEVELS,
+  MATCHUP_V16_LEVELS,
+  MATCHUP_REV_REFILL,
   type MatchupState,
 } from "../src/lib/arcade/matchup";
 import { pearlCutPoints } from "../src/lib/arcade/matchupPearl.renderer";
 import { replayMatchupRun } from "../src/lib/duel/matchup";
 import { tiltLevelGameV13, TILT_LEVELS_V13, TILT_REV_BIG, TILT_REV_THREE, type TiltLevel } from "../src/lib/arcade/tilt";
+import { tiltV15LevelSettings } from "../src/lib/arcade/tiltPlates";
 import { TILT_DEAL_LEVELS_V13 } from "../src/lib/duel/tiltDealLevelsV13.server";
 import { btTraysAt, makeBallTrackGame, BT_COLOUR_FIVE, BT_D6_LEVELS, BT_D6_NORMAL_FULL, BT_PALETTE, BT_REV_D6, BT_REV_OC, BT_REV_STD, type BtCourse } from "../src/lib/arcade/ballTrack"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): BT_REV_OC
 import { btStarPath } from "../src/lib/arcade/ballTrackColours.renderer";
@@ -98,7 +102,7 @@ console.log("1. Gemstone matchupRev 14: the gem colours");
   for (const l of [...LEVELS, "normal"] as const) {
     check(MATCHUP_V14_LEVELS[l].colours === colours[l], `gemstone ${l}: ${colours[l]} colours`);
     for (let n = 0; n < 4; n++) {
-      const p = dealAt("matchup", l, n);
+      const p = withDealOptions({ pins: ["matchupPreRefill"] }, () => dealAt("matchup", l, n)); // Changed 22 Dec 2026 (routine consequence of matchupRev 16): matchupPreRefill deals matchupRev 15 as rooms did
       // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): rooms deal matchupRev 15 (matchupRev 14's game at the level, with Overcharge; gemstone-overcharge-check).
       check(p.matchupRev === MATCHUP_REV_D6 + 1 && (l === "normal" ? !("level" in p) : p.level === l), `gemstone ${l} ${n}: matchupRev 15${l === "normal" ? ", no level" : `, level ${l}`}`);
     }
@@ -115,9 +119,10 @@ console.log("1. Gemstone matchupRev 14: the gem colours");
     check(plain.join() === want.join(), `gemstone ${l}: the board and queues hold exactly ${colours[l]} colours (${plain.join()})`);
   }
   for (const l of LEVELS) {
-    const mirror = reg.matchup!.levels[l]!.settings as { colours: number; goals: number[]; ice: number; hintS: number };
-    const own = MATCHUP_V14_LEVELS[l];
-    check(mirror.colours === own.colours && JSON.stringify(mirror.goals) === JSON.stringify(own.ladder) && mirror.ice === own.ice && mirror.hintS === own.hintS && Object.keys(mirror).length === 4, `gemstone ${l}: the registry mirrors MATCHUP_V14_LEVELS`);
+    const mirror = reg.matchup!.levels[l]!.settings as { colours: number; goals: number[]; ice: number; hintS: number; preview: number; stones: number };
+    // Changed 22 Dec 2026 (routine consequence of matchupRev 16): the registry mirrors its table, previews and stones too.
+    const own = MATCHUP_V16_LEVELS[l];
+    check(mirror.colours === own.colours && JSON.stringify(mirror.goals) === JSON.stringify(own.ladder) && mirror.ice === own.ice && mirror.hintS === own.hintS && mirror.preview === own.preview && mirror.stones === own.stones && Object.keys(mirror).length === 6, `gemstone ${l}: the registry mirrors MATCHUP_V16_LEVELS`);
   }
   // Normal plays matchupRev 13's game exactly (the same init but for the mark), on its own figures.
   for (const seed of [1, 7, 99]) {
@@ -129,7 +134,7 @@ console.log("1. Gemstone matchupRev 14: the gem colours");
   check(JSON.stringify(MATCHUP_V14_LEVELS.normal.full) === JSON.stringify({ gems: 320, treasure: 2, goals: 4, ice: 7, big: 2 }), "gemstone normal: the parts full at 320 gems, 2 treasures, 4 goals, 7 ice cells, 2 big lines");
   // The levels before: matchupPreD6 deals matchupRev 13 everywhere; d6PreLevels only the levels.
   pinned(pinPreMatchupD6, () => check(LEVELS.every((l) => dealAt("matchup", l, 0).matchupRev === MATCHUP_REV_ICE2) && dealAt("matchup", "normal", 0).matchupRev === MATCHUP_REV_ICE2, "matchupPreD6: Gemstone deals matchupRev 13 at every level"));
-  pinned(pinPreD6Levels, () => check(LEVELS.every((l) => dealAt("matchup", l, 0).matchupRev === MATCHUP_REV_ICE2) && dealAt("matchup", "normal", 0).matchupRev === MATCHUP_REV_D6 + 1, "d6PreLevels: Gemstone's levels deal matchupRev 13, Normal matchupRev 15")); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
+  pinned(pinPreD6Levels, () => check(LEVELS.every((l) => dealAt("matchup", l, 0).matchupRev === MATCHUP_REV_ICE2) && dealAt("matchup", "normal", 0).matchupRev === MATCHUP_REV_REFILL, "d6PreLevels: Gemstone's levels deal matchupRev 13, Normal matchupRev 16")); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
   // The eighth gem: its own cut, a teardrop (pointed top, round base), no other gem's.
   {
     const pts = pearlCutPoints(0, 0, 10);
@@ -172,9 +177,9 @@ console.log("2. Tilt tiltRev 13's levels: the marbles steered at once");
 {
   const two: Record<L, readonly number[]> = { easy: [], hard: [1, 2, 3], expert: [1, 2, 3, 4] };
   for (const l of LEVELS) {
-    const own = TILT_LEVELS_V13[l] as unknown as Record<string, unknown>;
+    const own = tiltV15LevelSettings(l) as unknown as Record<string, unknown>; // Changed 22 Dec 2026 (routine consequence of tiltRev 15): the registry mirrors tiltRev 15's levels
     const mirror = reg.tilt!.levels[l]!.settings;
-    check(mirror["mazes"] === TILT_LEVELS_V13[l].sizes.length && Object.keys(mirror).every((k) => k === "mazes" || JSON.stringify(mirror[k]) === JSON.stringify(own[k])) && Object.keys(own).every((k) => k in mirror), `tilt ${l}: the registry mirrors TILT_LEVELS_V13`);
+    check(mirror["mazes"] === tiltV15LevelSettings(l).sizes.length && Object.keys(mirror).every((k) => k === "mazes" || JSON.stringify(mirror[k]) === JSON.stringify(own[k])) && Object.keys(own).every((k) => k in mirror), `tilt ${l}: the registry mirrors tiltV15LevelSettings`);
     check(JSON.stringify(TILT_LEVELS_V13[l].twoMazes) === JSON.stringify(two[l]), `tilt ${l}: two marbles on mazes ${two[l].join(", ") || "none"}`);
     check(TILT_DEAL_LEVELS_V13[l].length >= 60, `tilt ${l}: ${TILT_DEAL_LEVELS_V13[l].length} proved seeds (at least 60)`);
     for (let n = 0; n < 4; n++) {
@@ -261,7 +266,7 @@ console.log("4. Rainbow Bridge inkRev 16: the pot's width, each part on its leve
   const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
   const pots: Record<L, number> = { easy: 110, hard: 48, expert: 42 };
   for (const l of LEVELS) {
-    check(INK_LEVEL_SETS[l].potW === pots[l] && reg.inkbridge!.levels[l]!.settings["potW"] === pots[l], `inkbridge ${l}: the pot ${pots[l]} px (Normal's ${INK_BUCKET_W}), the registry the same`);
+    check(INK_LEVEL_SETS[l].potW === pots[l] && reg.inkbridge!.levels[l]!.settings["potW"] === INK_FLEX_LEVELS[l].potW, `inkbridge ${l}: the pot ${pots[l]} px (Normal's ${INK_BUCKET_W}), the registry inkRev 19's (${INK_FLEX_LEVELS[l].potW})`); // Changed 22 Dec 2026 (routine consequence of inkRev 19): the registry mirrors the dealt stamp's levels
     for (let n = 0; n < 4; n++) {
       const p = dealAt("inkbridge", l, n);
       check(p.inkRev === INK_REV_D6 && p.level === l, `inkbridge ${l} ${n}: inkRev 16, level ${l}`);

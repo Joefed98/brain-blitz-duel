@@ -131,7 +131,7 @@ function GemPiece({ colour, size, dim }: { colour: number; size: number; dim: bo
       canvas.width = Math.round(size * k);
       canvas.height = Math.round(size * k);
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      art.paintMatchupGem(ctx, colour < 6 ? colour : sim.MATCHUP_KIND7, size / 2, size / 2, size * 0.44, 0);
+      art.paintMatchupGem(ctx, sim.matchupKindOfColour(colour), size / 2, size / 2, size * 0.44, 0);
     });
     return () => {
       live = false;

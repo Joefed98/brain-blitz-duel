@@ -2073,7 +2073,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Outpost (outpostRev 1, Dec 2026): the builds, upgrades, specials and early calls are replayed on the stored seed and level; only that scores.
+    // Outpost (outpostRev 1 and 2, Dec 2026): the builds, upgrades, specials and early calls are replayed on the stored seed and level; only that scores.
     case "outpost": {
       const replayStart = performance.now();
       const run = replayOutpostRun(puzzle.seed, answer, puzzle.outpostRev, puzzle.level);
@@ -2726,7 +2726,9 @@ function gradeUnderRev(
         bubblesLeft: run.bubblesLeft,
         ...(puzzle.bubbleRev ? { bubbleRev: puzzle.bubbleRev, jokers: run.jokers, bombs: run.bombs, lines: run.lines } : {}),
         // bubbleRev 11 (the arcade scoring standard): the scored features' counts.
-        ...(run.state.std ? { chests: run.state.chests ?? 0, banks: run.state.banks ?? 0, combos: run.state.combos ?? 0 } : {}),
+        ...(run.state.std && !run.state.roots ? { chests: run.state.chests ?? 0, banks: run.state.banks ?? 0, combos: run.state.combos ?? 0 } : {}),
+        // bubbleRev 16 (coral roots): the chests, the swaps and the reef's own bubbles still up.
+        ...(run.state.roots ? { chests: run.state.chests ?? 0, swaps: run.state.swaps ?? 0, reefLeft: (run.state.origTotal ?? 0) - (run.state.origCleared ?? 0) } : {}),
         startCount: run.state.startCount,
         cleared: run.cleared,
         survived: run.survived,
@@ -3170,6 +3172,8 @@ function gradeUnderRev(
         ...(run.cloudLevels ? { tricks: run.tricks, cloudLevels: run.cloudLevels, silver: run.silver, silverTotal: run.silverTotal, shamrock: run.shamrock } : {}),
         // inkRev 13: the clovers on offer (the potted ones are `shamrock`) and the levels potted within their ink par.
         ...(run.cloverTotal ? { cloverTotal: run.cloverTotal, parLevels: run.parLevels } : {}),
+        // inkRev 19 (flexible ink): no clovers; the levels potted within their ink par.
+        ...(run.state.flex ? { inkRev: 19, parLevels: run.parLevels } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,
@@ -3348,6 +3352,8 @@ function gradeUnderRev(
         ...(run.parsMet !== undefined ? { parsMet: run.parsMet, cleanMazes: run.cleanMazes } : {}),
         // Levels (stage 3): a level's run stores its level and maze count (absent on every Normal round).
         ...(run.state.lvl ? { level: run.state.lvl, totalMazes: run.state.list.length } : {}),
+        // tiltRev 15: every run stores its maze count.
+        ...(run.state.plate ? { totalMazes: run.state.list.length } : {}),
         survived: run.survived,
         survivedSeconds: run.survivedSeconds,
         endedSeconds: run.endedSeconds,

@@ -28,8 +28,9 @@ import {
   BUB_CHECKPOINT_INTERVAL,
   BUB_GOLD,
   BUB_INPUT_SHOT,
+  BUB_INPUT_SWAP,
   BUB_REV_FAST,
-  BUB_REV_OC, BUB_REV_ARC, BUB_REV_LAGOON,
+  BUB_REV_OC, BUB_REV_ARC, BUB_REV_LAGOON, BUB_REV_ROOTS,
   bubFastLevel,
   BUB_R,
   BUB_RUN_TICKS,
@@ -39,6 +40,7 @@ import {
   BUB_WALL,
   BUB_WORLD_W,
   bubbleWorldHFor,
+  bubSwapHit,
   type BubState,
 } from "@/lib/arcade/bubble";
 import { LAGOON_VIEW, lagoonCelebration, lagoonScene, bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
@@ -87,7 +89,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const aim = useRef<{ vx: number; vy: number; fast?: number } | null>(null);
   // bubbleRev 12: dragging further down the aim line shoots faster (the same path, only quicker).
   // bubbleRev 13 (Overcharge, stage 12 O3) keeps bubbleRev 12's fast shots.
-  const lagoon = data?.bubbleRev === BUB_REV_LAGOON;
+  // bubbleRev 16 (coral roots): bubbleRev 15's tank and controls, with the loaded and next bubbles free to swap.
+  const canSwap = data?.bubbleRev === BUB_REV_ROOTS;
+  const lagoon = canSwap || data?.bubbleRev === BUB_REV_LAGOON;
   const fastShots = lagoon || data?.bubbleRev === BUB_REV_FAST || data?.bubbleRev === BUB_REV_OC || data?.bubbleRev === BUB_REV_ARC;
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
@@ -114,6 +118,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         aim.current = null;
         if (shot) pending.current.push({ t: 0, k: BUB_INPUT_SHOT, a: shot.vx, b: shot.vy, c: 0, d: 0 });
       }
+      return true;
+    }
+    if (canSwap && key.toLowerCase() === "x") {
+      if (kind === "down" && !event.repeat && open) pending.current.push({ t: 0, k: BUB_INPUT_SWAP, a: 0, b: 0, c: 0, d: 0 });
       return true;
     }
     if (directionOf(key) === null) return false;
@@ -339,7 +347,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {
               event.currentTarget.releasePointerCapture(event.pointerId);
             }
-            if (!start || !shot || locked || submitted.current) return;
+            if (!start || locked || submitted.current) return;
+            if (!shot) {
+              // A tap on the gun's bubbles (no drag) swaps them.
+              if (canSwap && bubSwapHit(start) && bubSwapHit(worldPoint(event))) pending.current.push({ t: 0, k: BUB_INPUT_SWAP, a: 0, b: 0, c: 0, d: 0 });
+              return;
+            }
             pending.current.push({ t: 0, k: BUB_INPUT_SHOT, a: shot.vx, b: shot.vy, c: shot.fast ?? 0, d: 0 });
           }}
           onPointerCancel={(event) => {
@@ -358,7 +371,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "bubble") return null;
   const result = replayBubbleRun(puzzle.seed, myAnswer ?? "", puzzle.bubbleRev, (puzzle as { level?: unknown }).level);
-  const shots = decodeBubbleRun(myAnswer ?? "").events.length;
+  const shots = decodeBubbleRun(myAnswer ?? "").events.filter((e) => e.k === BUB_INPUT_SHOT).length;
+  const roots = Boolean(result.state.roots);
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
@@ -382,14 +396,16 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           ? ` · reached the line at ${result.endedSeconds.toFixed(1)}s`
           : ""}
       </p>
-      {puzzle.bubbleRev ? (
+      {puzzle.bubbleRev && !roots ? (
         <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
           Jokers {result.jokers} · bombs {result.bombs} · torpedoes {result.lines}
         </p>
       ) : null}
       {result.state.reef ? (
         <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
-          Chests {result.state.chests ?? 0} · banks {result.state.banks ?? 0} · combos {result.state.combos ?? 0}
+          {roots
+            ? `Chests ${result.state.chests ?? 0} · swaps ${result.state.swaps ?? 0}`
+            : `Chests ${result.state.chests ?? 0} · banks ${result.state.banks ?? 0} · combos ${result.state.combos ?? 0}`}
         </p>
       ) : null}
     </div>
