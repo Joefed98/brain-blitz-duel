@@ -1332,6 +1332,11 @@ export interface PipesPuzzleData {
   rows?: number;
   /** Expert: no live spill marks at the network's open ends during play (the reveal still shows them). */
   hideLeaks?: boolean;
+  /** pipesRev 6: how long the water takes over each layer of pipes, and how long a spill drains (pipesValve.ts). */
+  layerMs?: number;
+  drainMs?: number;
+  /** pipesRev 6: the fill time, in seconds, that earns full speed. */
+  fillByS?: number;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -24,6 +24,7 @@ import {
 } from "./stagedRounds";
 import { joinState, poseFits } from "./blockJoins";
 import { usesPatternDec22 } from "./patternDec22";
+import { decodePipesLog, PIPES_CLOCK_SLACK_MS, runPipes, sealedPipes } from "./pipesValve";
 import { blockGeometry, decodePlacements, encodePlacements, verifyPlacements } from "./blockParty";
 import { isDepth4 } from "./depth4/stamps";
 import { decodePipesTurns, pipesAfterTurns } from "./depth4/pipesTaps";
@@ -776,6 +777,18 @@ function gradeUnderRev(
       break;
     }
     case "pipes": {
+      if (usesPatternDec22(puzzle, "pipes")) {
+        // pipesRev 6 (22 Dec 2026): the log is run again, water and all, no further than the time that has really passed.
+        const until = Math.min(timeLimitMs, timeLimitMs - ms + PIPES_CLOCK_SLACK_MS);
+        const run = runPipes(puzzle, decodePipesLog(answer, puzzle.tiles.length), until);
+        const { cols, rows } = pipesDims(puzzle);
+        const { joined, sealed } = sealedPipes(run.sides, puzzle.source, cols, rows);
+        isCorrect = run.filledAt !== null;
+        correctCount = sealed;
+        score = scorePipes(isCorrect, joined.size, ms, timeLimitMs, 0);
+        extraDetail = { solved: isCorrect, connected: joined.size, sealed, wet: run.wet.size, spills: run.spills, turns: run.turns, par: puzzle.par ?? 0, openedAt: run.openedAt };
+        break;
+      }
       // Connectivity and leaks are worked out here, so any valid layout counts.
       // pipesRev 1 (depth batch 4): the board comes from the tap log alone; the taps up to the solve are counted.
       // pipesRev 5 (the Pattern overhaul, patternNov15.ts): "-cell" in the log is an anticlockwise turn.

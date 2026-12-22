@@ -112,7 +112,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     unblock: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.unblock : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.unblock : PATTERN_STD_INTRO.unblock,
     lightsout: logicStandardIntro("lightsout"),
     // Pipeline pipesRev 5 (the Pattern overhaul, patternNov15.ts): turns both ways, par in turns.
-    pipes: preNov7Pinned() || prePatternNov15Pinned() ? PATTERN_STD_INTRO.pipes : PIPES_TWO_WAY_INTRO,
+    pipes: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.pipes : preNov7Pinned() || prePatternNov15Pinned() ? PATTERN_STD_INTRO.pipes : PIPES_TWO_WAY_INTRO,
     sudoku: logicStandardIntro("sudoku"),
     flow: PATTERN_STD_INTRO.flow,
     iceslide: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.iceslide : parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.iceslide : PATTERN_STD_INTRO.iceslide,

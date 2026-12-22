@@ -9,12 +9,13 @@ import { cleanPoints, parPoints, speedPoints } from "./shape";
 import { wasteFactor } from "../puzzleScoreRev";
 import type { TimedDraft } from "./timeline";
 import { patternLevelFullByS } from "./plLevelSpeed";
-import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, LASER_GLASS_STD, BLOCK_JOIN_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
+import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, LASER_GLASS_STD, BLOCK_JOIN_STD, PIPES_VALVE_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
 import type { PuzzleData, UnblockVehicle, PuzzleType } from "../types";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
 import { applyMove, decodeMoves, isSolved as unblockSolved, vehicleCells } from "../unblock";
 import { joinState, poseFits } from "../blockJoins";
+import { decodePipesLog, runPipes, sealedPipes } from "../pipesValve";
 import { blockGeometry, blockIllegalDrops, decodePlacements, verifyPlacements } from "../blockParty";
 import { usesPatternDec22 } from "../patternDec22";
 import { usesPatternNov15 } from "../patternNov15";
@@ -710,14 +711,30 @@ function pipesConnected(puzzle: Of<"pipes">, answer: string): { done: number; to
   return { done: Math.max(0, now - start), total: puzzle.tiles.length - start };
 }
 
+/** pipesRev 6: the pipes joined to the source with every opening answered, beyond the deal's; the water adds nothing. */
+function pipesSealed(p: Of<"pipes">, sides: readonly number[]): { done: number; total: number } {
+  const { cols, rows } = pipesDims(p);
+  const start = sealedPipes(p.tiles.map((t) => tileOpenings(t)), p.source, cols, rows).sealed;
+  return { done: Math.max(0, sealedPipes(sides, p.source, cols, rows).sealed - start), total: p.tiles.length - start };
+}
+
 const pipeline: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"pipes">;
+    if (usesPatternDec22(p, "pipes")) {
+      const s = PIPES_VALVE_STD;
+      if (input.graded.isCorrect) return { finished: true, speed: speedPoints(s.speed, input.msLeft, input.limitMs, patternFullByS("pipes", p as { level?: unknown }) * 1000), bonus: parPoints(s.turns, num(input.graded.extra, "turns") ?? Infinity, p.par ?? 0), measure: "par" };
+      const { done, total } = pipesSealed(p, runPipes(p, decodePipesLog(input.answer, p.tiles.length), input.limitMs).sides);
+      return { finished: false, credit: total > 0 ? (PARTIAL_SHARE_POINTS * done) / total : 0 };
+    }
     if (input.graded.isCorrect) return { finished: true, speed: speed("pipes", input), bonus: par("pipes", num(input.graded.extra, "turns"), p.par), measure: "par" };
     const { done, total } = pipesConnected(p, input.answer);
     return { finished: false, credit: shareCredit(ctx, done, total) };
   },
-  parts: (puzzle, draft) => pipesConnected(puzzle as Of<"pipes">, draft).done,
+  parts: (puzzle, draft) => {
+    const p = puzzle as Of<"pipes">;
+    return usesPatternDec22(p, "pipes") ? pipesSealed(p, runPipes(p, decodePipesLog(draft, p.tiles.length), Infinity).sides).done : pipesConnected(p, draft).done;
+  },
 };
 
 /* ------------------------------------------------------------------ Heave (push) */

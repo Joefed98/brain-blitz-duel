@@ -453,3 +453,10 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
   Normal two, Hard a chain of three, Expert four pairs of two kinds. Speed 30; clean fit 20 less 5 for each drop that makes
   a clash, read by the server from the round's drafts. Unfinished: 100 x squares + 30 x joins, clashing pieces out.
   Clashes show before the piece is let go; Undo is gone (lifting is free). Check: `scripts/tessellate-joins-check.ts`.
+- **Pipeline, `pipesRev` 6** (`docs/gameplay/games/pipes.md`, its version to test): the water waits until the source, now the
+  valve and dealt right, is tapped; it takes in one layer of joined pipes at a time (Easy 2 s, else 1 s), wet pipes lock, and
+  an open end spills, shuts the valve and drains (Easy 1 s, else 3 s). The answer is a timed log that phone and server both
+  run (`pipesValve.ts`), the server no further than the time that has passed. A pipe's right half turns it on, its left half
+  back. Boards: `scripts/pipeline-valve-bank.ts` → `pipesValveBank.server.ts`, each with one layout and a full-speed time
+  (24 / 52 / 72 / 98 s) that opening early at `PIPES_PACE` meets and opening last misses. Speed 30, turns 20; unfinished by
+  sealed pipes on the source beyond the deal's. No level hides its open ends. Check: `scripts/pipeline-valve-check.ts`.

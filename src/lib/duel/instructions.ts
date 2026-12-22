@@ -781,7 +781,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     pipes: {
       goal: "Connect every pipe to the source.",
       // pipesRev 5 (the Pattern overhaul, patternNov15.ts): turns both ways, leaks shown live.
-      how: prePatternNov15Pinned()
+      // pipesRev 6 (22 Dec 2026): the water is let in by hand.
+      how: !prePatternDec22Pinned()
+        ? [
+            { action: "Tap a pipe’s right half", detail: "to turn it clockwise, its left half to turn it back." },
+            { action: "Tap the source", detail: "to let the water in. It fills one more layer of joined pipes at a time." },
+            { action: "Keep turning", detail: "the dry pipes ahead of it; wet pipes lock." },
+            { action: "A spill", detail: "at an open end shuts the valve and drains the board. Your turns stay, the clock runs." },
+            { action: "Red caps", detail: "are open ends on the pipes joined to the source; the ringed pipes fill next.", helpOnly: true },
+            { action: "Opening early", detail: "saves time if you stay ahead of the water; opening last is safer and slower.", helpOnly: true },
+            { action: "Undo and Reset", detail: "turn dry pipes back, and every turn back counts. Reset drains the water first.", helpOnly: true },
+            { action: "Levels:", detail: "Easy is 5 × 5 with 2 seconds a layer and a 1-second drain; every other level 1 second a layer and a 3-second drain. Hard is 8 × 8 with branches at different depths; Expert 8 × 11, a long trunk with short branches.", helpOnly: true },
+          ]
+        : prePatternNov15Pinned()
         ? [
             { action: "Tap a tile", detail: "to rotate its pipe." },
             { action: "Join every opening", detail: "to another pipe." },
@@ -801,7 +813,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             { action: "Levels:", detail: "Easy is 5 × 5; Hard 8 × 8 with nearly every tile turned; Expert 8 × 11 with the spills hidden.", helpOnly: true },
           ],
       // pipesRev 4 (7 Nov 2026, speedPipesNov7.ts): the tiles turned to fit.
-      score: pipesPatternHelp(),
+      score: prePatternDec22Pinned() ? pipesPatternHelp() : PATTERN_DEC22_HELP.pipes,
     },
     // The Logic redesign (14 Dec 2026, killerSudoku.ts): Box Six is Killer Sudoku on sudokuRev 2.
     sudoku: preKillerPinned()

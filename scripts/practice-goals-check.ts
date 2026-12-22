@@ -70,7 +70,8 @@ import { PRACTICE_BEST_PREFIX } from "../src/lib/duel/practiceBest";
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_TYPES } from "../src/lib/duel/registry";
 // Changed with Joe's approval, 13 Nov 2026: ROUND_MAX no longer imported (only the removed gold-star reach line read it).
 import { standardFinish, standardUnfinished } from "../src/lib/duel/standard/shape";
-import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, BLOCK_JOIN_STD, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
+import { PIPES_VALVE_LEVELS } from "../src/lib/levels/pattern/pipes.levels";
+import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, BLOCK_JOIN_STD, PIPES_VALVE_STD, LASER_REV4_FULL_BY_S, PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { TOPSY_NORMAL_FULL_BY_S } from "../src/lib/duel/topsyLine"; // Changed with Joe's approval, 22 Nov 2026
 import { PL_LEVEL_SPEED_GAMES, settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
@@ -171,7 +172,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   laser: { speed: LASER_GLASS_STD.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt flowRev 3's full-speed time (30 s).
   flow: { speed: FLOW_LANES_STD.speed, fullByS: FLOW_REV3_FULL_BY_S, bonus: 0 },
-  pipes: { speed: PATTERN_STD.pipes.speed, fullByS: PATTERN_STD.pipes.fullByS, bonus: PATTERN_STD.pipes.par ?? -1 },
+  pipes: { speed: PIPES_VALVE_STD.speed, fullByS: PIPES_VALVE_LEVELS.normal.fullByS, bonus: PIPES_VALVE_STD.turns },
   push: { speed: PATTERN_STD.push.speed, fullByS: PATTERN_STD.push.fullByS, bonus: PATTERN_STD.push.par ?? -1 },
   numhunt: { speed: ASCEND_STD.speed, fullByS: ASCEND_STD.fullByS, bonus: ASCEND_STD.flow },
   // Changed with Joe's approval, 22 Nov 2026 (D3): the Chain deals chainDepthRev 4, speed full by 33 s.

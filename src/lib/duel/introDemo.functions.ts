@@ -279,6 +279,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Pattern overhaul (15 Nov 2026): pipesRev 5 turns tiles both ways and shows leaks live, so a demo recorded
   // before it (clockwise taps, no spills) stays stopped until one is recorded on pipesRev 5; the intro shows its still.
   if (data.type === "pipes" && demo?.puzzle.type === "pipes" && (demo.puzzle.pipesRev ?? 0) < 5) return null;
+  // pipesRev 6 (22 Dec 2026): the water waits for the valve; an older demo has none.
+  if (data.type === "pipes" && demo?.puzzle.type === "pipes" && demo.puzzle.pipesRev !== PATTERN_DEC22_STAMPS.pipes.rev) return null;
   // The Pattern overhaul (15 Nov 2026): Skid's slideRev 5 gives undone slides back (and older demos may show ice gems),
   // so only a demo recorded on slideRev 5 plays; until then the intro shows its still.
   if (data.type === "iceslide" && demo?.puzzle.type === "iceslide" && (demo.puzzle.slideRev ?? 0) < 5) return null;

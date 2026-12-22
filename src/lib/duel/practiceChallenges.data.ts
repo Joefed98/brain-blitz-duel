@@ -219,10 +219,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // 20 s → 30 s (16 Nov 2026): flowRev 3 gives full speed by 30 s on Normal (patternRules.ts FLOW_REV3_FULL_BY_S). Changed with Joe's approval, 16 Nov 2026 (Normal eased on new stamp).
   ch("flow", "Paint stripper", "Join every pair within 30 s.", "C", "speed", false, speed(30, 30)),
   ch("flow", "Spaghetti junction", "Fill a Hard board.", "H", "finish", false, all(FIN)),
-  // Pipeline (pipes): 150 + speed 40 (60 s) + taps 10 (par).
+  // Pipeline (pipes): 150 + speed 30 (52 s) + turns 20 (par) (pipesRev 6, 22 Dec 2026: the released water).
   ch("pipes", "No leaks", "Connect every pipe.", "C", "finish", false, all(FIN)),
-  ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(10)),
-  ch("pipes", "Mains pressure", "Connect a Hard network within 70 s.", "H", "speed", false, speed(40, 70)),
+  ch("pipes", "Plumber’s par", "Connect every pipe in par turns.", "C", "par", false, bonus(20)),
+  ch("pipes", "Mains pressure", "Fill a Hard network within 72 s.", "H", "speed", false, speed(30, 72)),
   // Heave (push): 150 + speed 25 (45 s) + gold crate 10 + pushes 15 (par).
   ch("push", "Gold standard", "Finish with the gold crate on the gold mark.", "C", "target", false, all(FIN, f("goldHome", "eq", 1))),
   ch("push", "Heavy lifting", "Gold crate home and par pushes.", "C", "par", false, all(FIN, eff(25))),

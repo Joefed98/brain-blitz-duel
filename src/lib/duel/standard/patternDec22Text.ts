@@ -4,7 +4,8 @@
  */
 import { puzzleScoreList } from "../scoreList";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../parMoves";
-import { BLOCK_JOIN_STD, FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD } from "./patternRules";
+import { PIPES_VALVE_LEVELS } from "@/lib/levels/pattern/pipes.levels";
+import { BLOCK_JOIN_STD, FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD, PIPES_VALVE_STD } from "./patternRules";
 import { flowLevelTimes, laserLevelTimes } from "./patternText";
 
 const total = "{max}" as unknown as number;
@@ -31,6 +32,13 @@ export const PATTERN_DEC22_HELP = {
     unfinished: `your best single shot that met no bomb, ${LASER_GLASS_STD.perGem} a gem and up to ${LASER_GLASS_STD.earlyPerGem} more a gem for firing it early; a layout you never fired earns nothing`,
     total,
   }),
+  pipes: puzzleScoreList({
+    finish: "fill every pipe with water, every opening joined",
+    speed: { max: PIPES_VALVE_STD.speed, fullByS: PIPES_VALVE_LEVELS.normal.fullByS, note: `Easy ${PIPES_VALVE_LEVELS.easy.fullByS} s, Hard ${PIPES_VALVE_LEVELS.hard.fullByS} s, Expert ${PIPES_VALVE_LEVELS.expert.fullByS} s; the last pipe filling stops the clock` },
+    bonuses: [{ label: "Turns", how: "the fewest quarter turns, either way (par, shown) for all of it, less for each one over, nothing at twice that; the valve isn't a turn, and turning back counts", max: PIPES_VALVE_STD.turns }],
+    unfinished: "the share of the pipes joined to the source with every opening answered, beyond the deal's; water alone earns nothing",
+    total,
+  }),
   blockparty: puzzleScoreList({
     finish: "cover every free square with every stud in its socket",
     speed: { max: BLOCK_JOIN_STD.speed, fullByS: PATTERN_STD.blockparty.fullByS, note: "on Normal; every level has its own time" },
@@ -50,6 +58,7 @@ export const PATTERN_DEC22_HELP = {
 export const PATTERN_DEC22_INTRO = {
   flow: "Join every pair, fill the board; bonuses for speed and unbroken lines. Up to {max}.",
   laser: "Light all six gems in one safe shot; bonuses for speed and few mirrors. Up to {max}.",
+  pipes: "Fill every pipe with water; bonuses for speed and the fewest turns. Up to {max}.",
   blockparty: "Fill the board, studs in sockets; bonuses for speed and no clashes. Up to {max}.",
   iceslide: "Reach the exit; bonuses for speed and the fewest slides. Up to {max}.",
   unblock: "Every marked car home at once; bonuses for speed and the fewest moves. Up to {max}.",
