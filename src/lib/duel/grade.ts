@@ -220,6 +220,7 @@ import { balancePlaceLimits, equationTryLimit, floodMoveLimit, gravityTiltLimit,
 import { gravitySolverProgress, tubesSolverProgress } from "./solverProgress.server";
 import { towerMovesLeft, towerScatterMovesLeft } from "./puzzleProgress";
 import { towerScatter } from "./towerScatter";
+import { sprintSlips } from "./sprint";
 import { gradeSprintLog, sprintFacts } from "./standard/sprintGrade";
 import {
   scoreWordSlide,
@@ -3414,7 +3415,7 @@ function gradeUnderRev(
       isCorrect = g.finished;
       score = g.score;
       correctCount = r.cleared;
-      errors = r.stumbles + r.mistimed;
+      errors = sprintSlips(puzzle, r);
       extraDetail = { standard: 1, parts: g.parts, ...sprintFacts(puzzle, g) };
       storedMs = r.raceMs !== null ? Math.max(0, timeLimitMs - (puzzle.goMs + r.raceMs)) : 0;
       break;

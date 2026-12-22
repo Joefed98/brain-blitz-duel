@@ -179,7 +179,7 @@ import { generateCups } from "./cups.server";
 import { generateSnap, generateSnapAgreed } from "./snap.server";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import { generateTrio } from "./trio.server";
-import { generateSprint } from "./sprint.server";
+import { generateSprintLive } from "./sprint.server";
 import { generateRoundTrip } from "./roundTrip.server";
 import { generateTrueColours } from "./trueColours.server";
 import { generateLanding } from "./landing.server";
@@ -566,8 +566,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "snap") return speedPreAgreedPinned() ? generateSnap(gameSeed(type, context)) : generateSnapAgreed(gameSeed(type, context), context.level ?? "normal");
   // Trio's levels (Dec 2026, trioRev 1): Easy, Hard and Expert; Normal (no level) is the twelve-card, four-feature game.
   if (type === "trio") return generateTrio(gameSeed(type, context), context.level === "easy" || context.level === "hard" || context.level === "expert" ? context.level : undefined);
-  // Hundred Metres (Dec 2026, sprintRev 1): the race from the room seed salted by type, at the asked level.
-  if (type === "sprint") return generateSprint(gameSeed(type, context), context.level);
+  // Hundred Metres (Dec 2026, sprintRev 2): the race from the room seed salted by type, at the asked level.
+  if (type === "sprint") return generateSprintLive(gameSeed(type, context), context.level);
   // Round Trip (Dec 2026): the map from the room seed (salted by type and level), at the room's level.
   if (type === "roundtrip") return generateRoundTrip(gameSeed(type, context), context.level ?? "normal");
   // True Colours (Dec 2026): the twenty cards from the room seed (salted by type and level), at the room's level.

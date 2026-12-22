@@ -639,6 +639,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Swipe up", detail: "in the gold strip before each hurdle to clear it." },
         { action: "Swipe down", detail: "in the last 3 m to dip at the line." },
         { action: "Out of rhythm, or the same thumb twice,", detail: "and you stumble.", helpOnly: true },
+        { action: "Hit a hurdle", detail: "and you lose speed and its points; start your beat again with either thumb.", helpOnly: true },
         { action: "The dip", detail: "takes up to 0.5 s off your time: all of it in the last metre. Too early, or twice, and you lurch.", helpOnly: true },
         { action: "On a computer:", detail: "F and J (or the arrows) to step, Space or up to jump, S or down to dip.", helpOnly: true },
         { action: "Levels:", detail: "Easy is five hurdles, a long take-off strip and a forgiving beat; Hard a shorter strip and a stricter beat; Expert ten unevenly spaced hurdles, the shortest strip and the strictest beat.", helpOnly: true },

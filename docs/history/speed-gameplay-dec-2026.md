@@ -15,3 +15,8 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   20 right finish at 150, up to 1.5 a card for speed, 20 for accuracy less 4 a lost card; unfinished is right less wrong
   against 18; wrong grabs and slow cards recorded apart; pattern cues on the colours; also listed in Cards & Board.
   truecolours-agreed-check (200 on every deal, trueColoursRev 1 against `scripts/fixtures/truecolours-rev1-legacy.json`).
+- **Hundred Metres `sprintRev 2`** (`sprintAgreed`, `sprintSlips` in `src/lib/duel/sprint.ts`; numbers in
+  `standard/sprintRules.ts` and `sprintLevels.ts`, unchanged): a knocked hurdle starts a fresh beat, so one impact is never
+  also a stumble; the ten clean-run points are lost to stumbles and mistimed dips, not mistimed jumps; short of the line
+  counts the distance run; a beat cue after a stumble, and the time the dip saved or lost on the photo finish.
+  sprint-agreed-check (200 at a steady 170 ms a step, sprintRev 1 against `scripts/fixtures/sprint-rev1-legacy.json`).
