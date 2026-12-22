@@ -16,7 +16,7 @@ import { BRK_REV_CHARGE } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN } from "@/lib/arcade/tilt";
 import { CROSS_REV_RETRO, CROSS_REV_FAST } from "@/lib/arcade/cross";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
-import { HOVER_REV_ZOOM } from "@/lib/arcade/hover";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
 import { WAV_REV_RETRO } from "@/lib/arcade/wavefront";
 import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
@@ -385,7 +385,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // hoverRev 12 (D5) plays hoverRev 11 exactly on Normal (only the full lines moved; the HUD shows counts): a demo on either plays.
   // hoverRev 13 (Overcharge, stage 12 O1) plays hoverRev 12 with one seeded window of double barriers: a demo on 11, 12 or 13 plays.
   // Only the current presentation is eligible. Keep archived replays intact.
-  if (data.type === "hover" && demo?.puzzle.type === "hover" && demo.puzzle.hoverRev !== HOVER_REV_ZOOM) return null;
+  if (data.type === "hover" && demo?.puzzle.type === "hover" && demo.puzzle.hoverRev !== HOVER_REV_RACE) return null; // hoverRev 16 (22 Dec 2026) is another game: only its own demo plays
   // Rally rallyRev 11 (phone notes, 27 Oct 2026): spin shots now curve visibly and targets last 5 s, so an older demo
   // would play differently; it stays stopped until one is recorded on rallyRev 11. rallyRev 12 (the arcade scoring
   // standard, 29 Oct 2026) reverses the spin and scores 200 on the standard, so only a rallyRev 12 demo plays.

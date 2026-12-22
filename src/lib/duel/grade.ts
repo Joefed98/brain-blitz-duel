@@ -115,6 +115,8 @@ import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeGoldrush2Run, replayGoldrush2Run } from "./goldrush2";
+import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
@@ -1296,6 +1298,39 @@ function gradeUnderRev(
       // The run is replayed from the stored seed; the phone's own score is
       // never trusted, only recorded as a claim on the stored result.
       const replayStart = performance.now();
+      if (puzzle.hoverRev === HOVER_REV_RACE) {
+        // hoverRev 16 (22 Dec 2026, the flight race): the distance flown, and the time of a finish.
+        const run = replayHoverRaceRun(puzzle.seed, answer, puzzleLevel(puzzle));
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.finished;
+        correctCount = run.state.right;
+        score = run.score;
+        extraDetail = {
+          hoverRev: puzzle.hoverRev,
+          finished: run.finished,
+          raceSeconds: run.raceSeconds,
+          flown: run.flown,
+          right: run.state.right,
+          wrong: run.state.wrong,
+          bestRun: run.state.best,
+          narrows: run.state.narrows,
+          boosts: run.state.boosts,
+          shieldsUsed: run.state.used,
+          wrecks: run.state.wrecks,
+          flyingStart: run.state.flying,
+          ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeHoverRaceRun(answer).events.length,
+          claimedScore: decodeHoverRaceRun(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const run = replayHoverRun(puzzle.seed, answer, puzzle.hoverRev, puzzleLevel(puzzle));
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);

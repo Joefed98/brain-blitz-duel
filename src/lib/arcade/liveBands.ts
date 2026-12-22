@@ -27,7 +27,8 @@ import { BINTOSS_REV_COMEBACK, SW_BAND_CURVE, SW_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
 import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V14, SKYLINE_V12_BAND_CURVE } from "./skyline";
-import { HOVER_REV_ZOOM, HOVER_REV_STRICT, HOVER_V12_BAND_CURVE } from "./hover";
+import { HOVER_REV_STRICT } from "./hover";
+import { HR_V16_BAND_CURVE, HOVER_RACE_STD_SPEC, HOVER_REV_RACE } from "./hoverRace";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
 import { BRK16_SPEC, BRK_V16_BAND_CURVE, BRK_REV_CHARGE, BRK_REV_STRICT } from "./breaker";
 import { TILT_REV_LEAN, TILT_REV_STRICT, TILT_V13_BAND_CURVE } from "./tilt";
@@ -157,7 +158,8 @@ export const LIVE_BANDS = {
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).
   // hoverRev 12 (D5, 23 Nov 2026): the same five parts on fitted lines; the core full at HOVER_V12_FIT.coreAt barriers.
   // hoverRev 13 (Overcharge, stage 12 O1, 3 Dec 2026): hoverRev 12's play and lines, one seeded 8 s window of double barriers.
-  hover: { field: "hoverRev", rev: HOVER_REV_ZOOM, curve: HOVER_V12_BAND_CURVE, strictRev: HOVER_REV_STRICT },
+  // hoverRev 16 (22 Dec 2026, the flight race): the distance 150, the time 50.
+  hover: { field: "hoverRev", rev: HOVER_REV_RACE, curve: HR_V16_BAND_CURVE, strictRev: HOVER_REV_STRICT, std: HOVER_RACE_STD_SPEC },
   // skylineRev 9 (the arcade scoring standard): floors on a straight line to 140, then perfect drops, the streak and gold.
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // skylineRev 12 (22–23 Nov 2026, D5): skylineRev 11's play on Normal; floors full at 45 (140), perfect drops at 24, the

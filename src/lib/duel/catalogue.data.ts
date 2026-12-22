@@ -39,7 +39,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   flood: { name: "Colour Flood", category: "logic", timeLimitMs: 60000, revealMs: 5000, revealHeading: "The board", goal: "Flood the whole board with one colour." },
   tiles: { name: "Gradient", category: "pattern", timeLimitMs: 60000, revealMs: 5000, revealHeading: "The gradient", goal: "Swap tiles to rebuild the colour gradient." },
   rings: { name: "Turntable", category: "pattern", timeLimitMs: 60000, revealMs: 5000, revealHeading: "In line", goal: "Turn the rings until every jewel meets its mark." },
-  hover: { name: "Hover", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Fly through the barrier gaps." },
+  hover: { name: "Hover", category: "arcade", timeLimitMs: 96000, revealMs: 6000, revealHeading: "Your run", goal: "Build speed, reach the finish." },
   swerve: { name: "Swerve", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Break teal rocks, collect shards." },
   skyline: { name: "High Rise", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stack blocks as high as you can." },
   bintoss: { name: "Swish", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your throws", goal: "Bank trick shots into the bucket." },

@@ -32,6 +32,7 @@ import { FP_MARK, fpCheckpoint, type FpState } from "./flight10";
 import { crossCheckpoint } from "./cross";
 import { dualCheckpoint } from "./dual";
 import { hoverCheckpoint } from "./hover";
+import { hoverRaceCheckpoint, isHoverRace } from "./hoverRace";
 import { matchupCheckpoint } from "./matchup";
 import { rallyCheckpoint } from "./rally";
 import { ricoCheckpoint } from "./ricochet";
@@ -118,7 +119,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),
   cross: crossCheckpoint,
   dual: dualCheckpoint,
-  hover: hoverCheckpoint,
+  hover: (s: any) => (isHoverRace(s) ? hoverRaceCheckpoint(s) : hoverCheckpoint(s)),
   matchup: matchupCheckpoint,
   rally: rallyCheckpoint,
   // Ricochet: Moon Climb (ricoRev 3), the ninja wall-climb (ricoRev 2) or the original shaft.

@@ -51,7 +51,7 @@ import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH2_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
-import { BEAT_LEVELS_V13, BLOCKFALL6_LEVELS, BREAKER16_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
+import { BEAT_LEVELS_V13, BLOCKFALL6_LEVELS, BREAKER16_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_RACE_LEVELS, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -692,8 +692,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // The Retro overhaul, stage 3 (16 Nov 2026): the Retro games' levels, plain data from retroLevels.ts.
   // brkRev 16 (22 Dec 2026): the wall, the lives, the paddle, the ball and the sliding rows, from its own table.
   breaker: retroGameLevels(BREAKER16_LEVELS),
-  // D5 (23 Nov 2026): the tables rooms deal, hoverRev 12 and crossRev 14 (retroLevels.ts keeps the older ones for replay).
-  hover: retroGameLevels(HOVER_LEVELS_V12),
+  // hoverRev 16 (22 Dec 2026): the shields, the openings, level flight's tolerance and the currents, from the race's own table.
+  hover: retroGameLevels(HOVER_RACE_LEVELS),
   pinball: retroGameLevels(PINBALL_LEVELS),
   wavefront: retroGameLevels(WAVEFRONT_LEVELS_WIDE),
   cross: retroGameLevels(CROSS_LEVELS_V14),

@@ -137,8 +137,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     dig: "Fill the drain with clean water for 100, more if you’re quick and use few digs.",
 
     // Arcade
-    // hoverRev 10 (the arcade scoring standard): the five parts and their maximums.
-    hover: "Fly through barriers; bonuses for star chains, gold stars and tight gates. Up to {max}.",
+    // hoverRev 16 (the flight race): the distance, then the time.
+    hover: "Cross the finish line for 150, sooner for more. Up to {max}.",
     skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
     bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
     bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",

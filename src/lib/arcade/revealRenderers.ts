@@ -84,6 +84,10 @@ import { CLASH_WORLD_H, CLASH_WORLD_W, clashWorldHFor } from "./colourClash";
 import { colourClashArtGameFor } from "./colourClash.renderer";
 
 import { replayHoverRun } from "@/lib/duel/hover";
+import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
+import type { HoverState } from "./hover";
+import { HOVER_REV_RACE, isHoverRace } from "./hoverRace";
+import { drawHoverRace } from "./hoverRace.renderer";
 import { replaySkylineRun } from "@/lib/duel/skyline";
 import { replayHomerunRun } from "@/lib/duel/homerun";
 import { replayFreekickRun } from "@/lib/duel/freekick";
@@ -314,7 +318,13 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   vertigo: simple(GOLD, 390, 730, vertigoRevealArt, (p, a) => replayVertigoRun(seedOf(p), a, p.type === "vertigo" ? p.vertigoRev : undefined, puzzleLevel(p))),
   alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined, p.type === "alleyroll" ? p.level : undefined)),
   outpost: simple(GOLD, 359, 426, outpostRevealArt, (p, a) => replayOutpostRun(seedOf(p), a, p.type === "outpost" ? p.outpostRev : undefined, puzzleLevel(p))),
-  hover: simple("#2ED3B7", 390, 560, hoverGame, (p, a) => replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined), undefined, hoverRevealGame, (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
+  // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer.
+  hover: simple("#2ED3B7", 390, 560,
+    { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },
+    (p, a) => (p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
+    undefined,
+    { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverRevealGame.draw(ctx, state, size)) },
+    (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),
   // binRev 7: the wider fairground (430 × 728) drawn at 390 wide, so 660 tall.
   // binRev 10 (Swish's comeback, 18 Dec 2026): the pier drawn by its own art, 390 × 792 like the play screen.

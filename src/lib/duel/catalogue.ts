@@ -278,6 +278,8 @@ export function puzzleTimeLimitMs(puzzle: PuzzleData | undefined): number {
   if (!puzzle) return ROUND_MS;
   const own = (puzzle as { timeLimitMs?: number }).timeLimitMs;
   if (typeof own === "number" && own > 0) return own;
+  // Hover before the flight race (hoverRev 16, 22 Dec 2026) stored no clock of its own: those rounds keep their 63 s.
+  if (puzzle.type === "hover") return 63_000;
   return typeTimeLimitMs(puzzle.type);
 }
 

@@ -12,6 +12,7 @@ import { whackDepthScore, whackOcText, type WhackState } from "./whack";
 import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
+import { hoverRaceTicks, isHoverRace } from "./hoverRace";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
 import { BAND_SPECS } from "./bandParts";
@@ -333,6 +334,20 @@ const BUILDERS: Record<string, Builder> = {
     outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < 90 ? "crash" : "time",
   }),
   hover: (r, s) => {
+    // hoverRev 16 (the flight race): the share of the course on the axis, how it was flown as the tiles.
+    const race = r["state"];
+    if (isHoverRace(race))
+      return {
+        axis: { value: Math.min(100, Math.floor((100 * race.distance) / race.course.len)), max: 100, label: "Course flown" },
+        lines: [],
+        tiles: [
+          { label: race.ended === 1 ? "Finished in" : "Out of time", value: sec(hoverRaceTicks(race) / 60) },
+          { label: "Right motions", value: String(race.right) },
+          { label: "Boosts", value: String(race.boosts) },
+          { label: "Stalls", value: String(race.wrecks) },
+        ],
+        outcome: race.ended === 1 ? "finish" : "time",
+      };
     const done = n(r, "gates") >= n(r, "totalGates") && n(r, "totalGates") > 0;
     // hoverRev 9 (the 200 expansion): the base, then the skill points (tight gates, chains, centre lines).
     if (r["tightGates"] !== undefined)

@@ -143,34 +143,7 @@ import { towerScatterDealt } from "./towerScatter";
 function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: string[] = []): string {
   return scoreList(spec.parts.map((p) => ({ label: p.label, how: hows[p.key] ?? "", max: p.max })), { penalties, total: stdSpecMax(spec) });
 }
-import {
-  HOVER_CENTRE_POINTS,
-  HOVER_CENTRE_TOP,
-  HOVER_CENTRE_TOL,
-  HOVER_SKILL_SLACK,
-  HOVER_CHAIN_POINTS,
-  HOVER_CHAINS,
-  HOVER_PICKUPS,
-  HOVER_REACHABLE_GATES,
-  HOVER_SKILL_MAX,
-  HOVER_SKILL_PAY,
-  HOVER_STARS,
-  HOVER_TIGHT_GATES,
-  HOVER_TIGHT_POINTS,
-  HOVER_V2_GATES_SCORE,
-  HOVER_V2_STARS_SCORE,
-  HOVER_STD_CENTRE,
-  HOVER_STD_CENTRE_FULL,
-  HOVER_STD_CENTRE_ZERO,
-  HOVER_STD_CHAIN_SHARE,
-  HOVER_STD_CHAIN_WHOLE,
-  HOVER_STD_CHAINS,
-  HOVER_STD_CORE,
-  HOVER_STD_GOLD,
-  HOVER_STD_MAX,
-  HOVER_STD_TIGHT,
-  HOVER_V12_FIT,
-} from "@/lib/arcade/hover";
+import { HR_BOOST_TICKS, HR_GO_TICKS, HR_RACE_TICKS, HR_STALL_TICKS } from "@/lib/arcade/hoverRace";
 import {
   WAV_BOSS_HP,
   WAV_X_CANNON_HP,
@@ -283,7 +256,7 @@ import {
 } from "@/lib/arcade/burst";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { BREAKER16_LEVELS } from "@/lib/arcade/retroLevels";
+import { BREAKER16_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
   ORBIT_V12_PACE_FROM,
@@ -1138,34 +1111,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.rings : PATTERN_STD_HELP.rings,
     },
     hover: {
-      goal: "Fly through the barrier gaps.",
+      goal: "Build speed, reach the finish.",
       how: [
-        { action: "Tap to hover up;", detail: "let go to drop." },
-        { action: "Tight gates:", detail: "thread them, centre for more." },
-        { action: "Star chains:", detail: "sweep them; shields take a crash." },
-        { action: "Touch gold stars", detail: "in tight gaps for a bonus. Later barriers have two gaps, or slide.", helpOnly: true },
-        { action: "Hit anything", detail: "and the run ends. Gold stars sit near the edge of a gap, so they are risky.", helpOnly: true },
-        // hoverRev 12 (D5, 23 Nov 2026): the parts' fitted full lines (HOVER_V12_FIT).
-        { action: `${HOVER_TIGHT_GATES} tight gates:`, detail: `a narrow gold-rimmed second gap on a barrier. Fly through it without touching anything for ${HOVER_STD_TIGHT / HOVER_V12_FIT.tightAt} points, all ${HOVER_STD_TIGHT} for ${HOVER_V12_FIT.tightAt} of them.`, helpOnly: true },
-        { action: "The centre line:", detail: `a faint line through each tight gate lights up as you fly along it. Stay within ${HOVER_STD_CENTRE_FULL / 256} px of it across the barrier for the most, less the further you stray, none from ${HOVER_STD_CENTRE_ZERO / 256} px.`, helpOnly: true },
-        { action: `${HOVER_CHAINS} star chains:`, detail: `5 to 7 stars on one flap’s arc between two barriers. Each chain pays for its share of stars touched, more for every one of them: all ${HOVER_STD_CHAINS} for ${HOVER_V12_FIT.chainsAt / ((HOVER_STD_CHAIN_SHARE + HOVER_STD_CHAIN_WHOLE))} whole chains.`, helpOnly: true },
-        { action: `${HOVER_PICKUPS} shield bubbles`, detail: "sit at the same places for everyone. Touch one for a shield: your next crash breaks it instead and you fly on, untouchable for a moment.", helpOnly: true },
-        { action: "Two-gap barriers:", detail: "fly through either gap. Sliding barriers move slowly and steadily up and down.", helpOnly: true },
-        { action: "Sky:", detail: "the flight area fills your screen, and gaps sit anywhere from near the top to near the bottom. The faint stars behind are scenery only.", helpOnly: true },
-        { action: "Everyone flies", detail: `the same course for sixty seconds: ${HOVER_REACHABLE_GATES} barriers in a clean run (the first a wide warm-up gap) and ${HOVER_STARS} gold stars.`, helpOnly: true },
-        // hoverRev 13 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every barrier you pass counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/hover.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy’s gaps are a quarter taller and never slide, and you start with three shields; Hard’s gaps are a quarter narrower; Expert’s are narrower still, with no shield.", helpOnly: true },
+        { action: "Tap to rise;", detail: "let go to fall." },
+        { action: "Follow the arrows:", detail: "rise, fall or fly level." },
+        { action: "Bar full?", detail: "Swipe right along it to boost." },
+        { action: "The start:", detail: `three red lights, then green. A first tap within ${HR_GO_TICKS / 60} s of green is a flying start, a second of extra speed; a tap on red loses it. A later tap starts you at normal speed.`, helpOnly: true },
+        { action: "Barriers:", detail: "arrows up mean cross while rising, arrows down while falling, two level bars while flying nearly level. The right motion makes you faster and fills a quarter of the energy bar; the wrong one slows you down.", helpOnly: true },
+        { action: "The boost:", detail: `a full bar stores one boost, ${HR_BOOST_TICKS / 60} seconds of extra speed. Swiping never lifts the saucer, so the other thumb keeps tapping. The bar fills again once the boost is used.`, helpOnly: true },
+        { action: "Forks:", detail: "the wide lane makes you a little faster, the narrow lane much more. One narrow lane holds a spare shield.", helpOnly: true },
+        { action: "Currents:", detail: "green arrows lift you, orange ones pull you down, for as long as you are inside.", helpOnly: true },
+        { action: "Hitting something", detail: `costs a shield, and nothing slows. Without one you stall for ${HR_STALL_TICKS / 60} seconds and start again from base speed. It never ends the race.`, helpOnly: true },
+        { action: "Sky:", detail: "the flight area fills your screen, and openings sit anywhere from near the top to near the bottom. The faint stars behind are scenery only.", helpOnly: true },
+        { action: "The race", detail: `is the same course for everyone, with ${HR_RACE_TICKS / 60} seconds to reach the line.`, helpOnly: true },
+        { action: "Levels:", detail: `${LEVELS.map((level) => { const { shields } = HOVER_RACE_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${shields === 0 ? "no shields" : shields === 1 ? "one shield" : `${shields} shields`}`; }).join("; ")}. The openings get smaller, the currents stronger and level flight stricter as the level rises.`, helpOnly: true },
       ],
-      // hoverRev 10 (the arcade scoring standard): five parts, each with its maximum, adding up to 200; hoverRev 12 (D5): their fitted lines.
-      score: scoreList([
-        { label: "Barriers", how: HOVER_V12_FIT.coreAt === HOVER_REACHABLE_GATES ? `fly through the ${HOVER_REACHABLE_GATES} barriers, each worth the same` : `every barrier counts the same, all of it at ${HOVER_V12_FIT.coreAt} barriers`, max: HOVER_STD_CORE },
-        { label: "Star chains", how: `touch a chain’s stars, more for the whole chain, all of it at ${HOVER_V12_FIT.chainsAt / (HOVER_STD_CHAIN_SHARE + HOVER_STD_CHAIN_WHOLE)} whole chains`, max: HOVER_STD_CHAINS },
-        { label: "Gold stars", how: HOVER_STD_GOLD % HOVER_V12_FIT.goldAt === 0 ? `${HOVER_STD_GOLD / HOVER_V12_FIT.goldAt} for each gold star, all of it at ${HOVER_V12_FIT.goldAt}` : `every gold star counts the same, all of it at ${HOVER_V12_FIT.goldAt}`, max: HOVER_STD_GOLD },
-        { label: "Tight gates", how: `${HOVER_STD_TIGHT / HOVER_V12_FIT.tightAt} for each tight gate flown through`, max: HOVER_STD_TIGHT },
-        { label: "Centre lines", how: "fly a tight gate along its centre line", max: HOVER_STD_CENTRE },
-      ], { penalties: ["A crash ends the run"], total: HOVER_STD_MAX }),
+      score: liveStdHelp("hover"),
     },
     swerve: {
       // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the rock field in 3D.

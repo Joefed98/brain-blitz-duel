@@ -1471,3 +1471,7 @@ The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only
   tougher one), powers are caught and stored, a lost last ball costs a life and the store; bricks take 1 to 4 hits (Bricks
   180, Wall cleared 10, Speed 10). No Fireball, no Overcharge. Its own init and step at the end of `breaker.ts`; era pin
   `breakerPreCharge`; 480 dealt walls, 200 proved on each. `docs/arcade-standard/breaker.md`.
+- **Hover** `hoverRev` 16: a flight race over a fixed course: lights and a flying start, barriers that ask for rising,
+  falling or level flight, forks, currents, one stored boost, shields and stalls (Distance 150, Speed 50). No stars, no
+  Overcharge, no contact that ends a run. Its own sim `hoverRace.ts`; era pin `hoverPreRace`; 480 dealt courses, 200 proved
+  on each. `docs/arcade-standard/hover.md`.

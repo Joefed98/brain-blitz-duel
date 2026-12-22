@@ -120,6 +120,8 @@ const allBar = (bar: number, ...conds: ChallengeCond[]): ChallengeGoal => ({ kin
 
 const FIN: ChallengeCond = { c: "finish" };
 const f = (path: string, op: CmpOp, v: number | string): ChallengeCond => ({ c: "field", path, op, v });
+/** Hover: the flight race's rule (hoverRev 16), and the rule older rounds were played under. */
+const hoverRace = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "hoverRev", from: 16, then, before });
 const sc = (op: CmpOp, v: number): ChallengeCond => ({ c: "score", op, v });
 const line = (label: string, op: CmpOp, v: number): ChallengeCond => ({ c: "line", label, op, v });
 const full = (label: string, max: number): ChallengeCond => ({ c: "full", label, max });
@@ -435,12 +437,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("cross", "Unscathed", "Make four crossings without a hit.", "C", "clean", false, all(f("crossings", "gte", 4), f("livesLost", "eq", 0))),
   ch("cross", "Express delivery", "Earn 16 points from fast docks.", "C", "target", false, all(f("fast", "gte", 16))),
   ch("cross", "Keep moving", "Make three no-stop crossings, each after a no-stop one.", "C", "streak", true, all(f("streakPts", "gte", 30))),
-  // Hover (hover): barriers 120 + star chains 30 + gold stars 20 + tight gates 20 + centre lines 10.
-  ch("hover", "Tight squeeze", "Thread all five tight gates.", "C", "fullset", false, all(f("tightGates", "gte", 5))),
-  // D5 (23 Nov 2026): the chains themselves, so hoverRev 12's lower star-chains line does not make it easier (on every earlier
-  // stamp 30 chain points was exactly all five chains whole).
-  ch("hover", "Chain gang", "Complete all five star chains.", "C", "fullset", false, all(f("starChains", "gte", 5))),
-  ch("hover", "All the way", "Pass every barrier.", "C", "finish", true, all(f("gates", "gte", "@totalGates"), f("totalGates", "gte", 1))),
+  // Hover (hover; hoverRev 16, the flight race: distance 150 + speed 50). Rounds on an older stamp keep the rule they were played under.
+  ch("hover", "Tight squeeze", "Fly the narrow lane of all four forks.", "C", "fullset", false, all(hoverRace(f("narrows", "gte", 4), f("tightGates", "gte", 5)))),
+  ch("hover", "Chain gang", "Cross ten barriers in a row with the right motion.", "C", "streak", false, all(hoverRace(f("bestRun", "gte", 10), f("starChains", "gte", 5)))),
+  ch("hover", "All the way", "Cross the finish line.", "C", "finish", true, all(hoverRace(f("finished", "eq", 1), f("gates", "gte", "@totalGates")), hoverRace(f("finished", "eq", 1), f("totalGates", "gte", 1)))),
   // Swerve (swerve; the comeback, swerveRev 2, 18 Dec 2026): shards 100 + near misses 40 + Lance breaks 30 + untouched 30.
   ch("swerve", "Close shave", "Make 20 near misses.", "C", "maxout", false, part("Near misses", 40)),
   ch("swerve", "Lance through", "Break ten teal rocks with the Lance.", "C", "fullset", false, part("Lance breaks", 30)),

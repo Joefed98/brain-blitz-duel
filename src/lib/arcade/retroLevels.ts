@@ -422,6 +422,28 @@ export const HOVER_LEVELS_V12: Table<HoverLvV12> = {
   expert: { shield: 0, gapPct: 70, scrollPct: 100, slide: 1, coreAt: 20, chainsAt: 12, goldAt: 3, tightAt: 3, centreAt: 400 },
 };
 
+/** Hover on hoverRev 16 (22 Dec 2026, the flight race; docs/arcade-standard/hover.md "hoverRev 16"): Trial numbers, Normal's
+ * included, read by hoverRace.ts. */
+export interface HoverRaceLevel {
+  /** Shields at the start. */
+  shields: number;
+  /** A barrier's opening and a fork's narrow lane (px). */
+  gap: number;
+  narrow: number;
+  /** Level flight's tolerance: the vertical speed allowed either way (1/256 px a tick). */
+  level: number;
+  /** How far one opening can sit from the last (px). */
+  swing: number;
+  /** A current's pull (1/256 px a tick, each tick; gravity is 90). */
+  current: number;
+}
+export const HOVER_RACE_LEVELS: Readonly<Record<Level, HoverRaceLevel>> = {
+  easy: { shields: 3, gap: 236, narrow: 140, level: 960, swing: 140, current: 30 },
+  normal: { shields: 2, gap: 208, narrow: 128, level: 800, swing: 170, current: 40 },
+  hard: { shields: 1, gap: 184, narrow: 118, level: 660, swing: 200, current: 50 },
+  expert: { shields: 0, gap: 164, narrow: 110, level: 560, swing: 230, current: 60 },
+};
+
 /** Every Retro game's table, by game id. */
 export const RETRO_LEVEL_TABLES = {
   breaker: BREAKER_LEVELS,

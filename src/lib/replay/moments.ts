@@ -75,6 +75,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("hover", 7, "clear", "star-chain", 55, "A whole star chain"),
   fx("hover", 8, "pop", "shield", 10, "Shield picked up"),
   fx("hover", 9, "combo", "centre-line", 35, "Along a tight gate’s centre line"),
+  // hoverRev 16 (22 Dec 2026, the flight race): fire on its rounds only.
+  fx("hover", 10, "pop", "flying-start", 40, "A flying start"),
+  fx("hover", 11, "streak", "boost", 35, "A stored boost used"),
+  fx("hover", 12, "final", "finish-line", 90, "Across the finish line", "finish"),
   // Breaker
   fx("breaker", 0, "perfect", "power-up", 25, "Power-up caught"),
   fx("breaker", 1, "streak", "bricks", 20, "Bricks streak (every 10)"),

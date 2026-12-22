@@ -74,7 +74,7 @@ export const PERFECT_MOMENTS = {
   queens: { name: "Crowned", kept: false },
   commonground: { name: "Twin sight", kept: false },
   roundtrip: { name: "Shortest loop", kept: false },
-  hover: { name: "Dead centre", kept: true },
+  hover: { name: "Flying start", kept: true },
   breaker: { name: "Wall cleared", kept: true },
   pinball: { name: "J-O-U-L-Z", kept: true },
   blockfall: { name: "Four lines", kept: false },

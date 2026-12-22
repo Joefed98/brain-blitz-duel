@@ -1057,7 +1057,7 @@ function hoverEffects(ctx: CanvasRenderingContext2D, state: HoverState): void {
 }
 
 // Round 3 nebula and seeded parallax layers.
-function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, camX: number, bottom:number) {
+export function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, camX: number, bottom:number) {
   const sky = ctx.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, "#0B0F2A");
   sky.addColorStop(1, "#06081A");

@@ -24,6 +24,7 @@ import { CROSS_CYCLE_FROM, CROSS_CYCLE_TWO_FROM, CROSS_KIND_BUS, CROSS_REV2, CRO
 import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/lib/arcade/flip";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
+import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
 import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
 import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, BRK_RUN_TICKS, type BrkState } from "@/lib/arcade/breaker";
@@ -572,8 +573,12 @@ function retroStart(cue: SoundId) {
   };
 }
 
-export function hoverSounds(): GameSounds<HoverState> {
+/** hoverRev 16 (22 Dec 2026, the flight race) plays the same cues: the thrust's blip counts the lights, the gate's chime
+ * climbs with each right motion in a row, the scrape for a wrong one, the coins for a boost, a narrow lane and a shield. */
+export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
   let prev: HoverState | null = null;
+  let was: HoverRaceState | null = null;
+  const crash = () => { sfx("hover.crash", "arc_retro_explode"); feel("impact"); };
   const start = retroStart("hover.start");
   // The Retro overhaul (stage 2): the gate chime steps up a semitone for each gate in a row passed without a scrape
   // or a shield breaking (at most an octave), and a scrape (retroMoments' hoverScrape, the renderer's sparks) zings.
@@ -582,13 +587,32 @@ export function hoverSounds(): GameSounds<HoverState> {
   return {
     frame(state, running) {
       beginFrame("hover", state);
+      if (isHoverRace(state)) {
+        const last = was;
+        was = state;
+        start(running && state.tick >= HR_START_TICKS);
+        if (!last || state.tick <= last.tick) return;
+        const light = (s: HoverRaceState) => (s.tick < HR_START_TICKS ? Math.floor(s.tick / HR_LIGHT_TICKS) : -1);
+        if (hoverRaceTicks(state) === 0 && light(state) > light(last)) sfx("hover.thrust", "arc_retro_blip", 0.6, 0.7, true);
+        if (state.vy === HR_KICK && last.vy !== HR_KICK) sfx("hover.thrust", "arc_retro_blip", 0.18, 0.7, true);
+        if (state.boosts > last.boosts || state.flying > last.flying) sfx("hover.star", "arc_retro_pickup", 0.9, 1.25);
+        if (state.popAt > last.popAt) {
+          if (state.pop === HR_POP_RIGHT || state.pop === HR_POP_STORED) sfx("hover.gate", "arc_retro_note", 1, Math.pow(2, Math.min(state.run, 12) / 12), true, true);
+          if (state.pop === HR_POP_STORED || state.pop === HR_POP_NARROW || state.pop === HR_POP_PICK) sfx("hover.star", "arc_retro_coin", 0.8);
+          if (state.pop === HR_POP_WRONG) sfx("hover.scrape", "arc_retro_blip", 0.45, 1.9, true);
+          if (state.pop === HR_POP_SHIELD) sfx("hover.shieldShatter", "arc_retro_hit", 0.9);
+          if (state.pop === HR_POP_WRECK) crash();
+        }
+        if (state.ended === 1 && last.ended !== 1) effectCue("hover.flyOff");
+        return;
+      }
       start(running);
       if (prev && state.tick >= prev.tick) retroFinishSound("hover", state.crashed, prev.crashed, 200);
       if (prev && state.tick < prev.tick) { clean = 0; scraped = -1; }
       // Stage 3 of the Retro overhaul: a run flown to the end flies off the top (the round-end payoff).
       if (prev && hoverSurvived(state) && !hoverSurvived(prev)) effectCue("hover.flyOff");
       if (prev && state.tick > prev.tick) {
-        if (state.crashed && !prev.crashed) { sfx("hover.crash", "arc_retro_explode"); feel("impact"); }
+        if (state.crashed && !prev.crashed) crash();
         else {
           if (state.vy === HOVER_IMPULSE && prev.vy !== HOVER_IMPULSE) sfx("hover.thrust", "arc_retro_blip", 0.18, 0.7, true);
           const scrape = hoverScrape(state);

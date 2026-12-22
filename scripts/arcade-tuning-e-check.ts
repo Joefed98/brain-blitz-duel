@@ -488,7 +488,7 @@ if (want("snip")) {
 // Screen audit Oct 2026: a plain line and a good run from the curve rooms deal (arcade-help-bands-check).
 // Hover: the curve rooms deal since the arcade scoring standard (hoverRev 10, barriers on one line to 120; hover-standard-check).
 // Text pass (4 Nov 2026): the help lists the parts ("A good run (100 points)" was internal wording, now gone).
-if (want("hover")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.hover.score, "Barriers", 120), "Hover's help states the barriers part rooms deal (hoverRev 10 since the arcade scoring standard)");
+if (want("hover")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.hover.score, "Distance", 150), "Hover's help states the distance part rooms deal (hoverRev 16)");
 // The arcade scoring standard (29 Oct 2026) moved Meteor on to snakeRev 11: stars on a straight line to 120 at 27, then the
 // feature parts to 200 (snake-standard-check). snakeRev 12 (1 Nov 2026): the core full at 28 stars, a gold star counting 2
 // (snake-rev12-check), so a good run counts 24 (snakeRev 11: eats 23).

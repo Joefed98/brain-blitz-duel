@@ -48,7 +48,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   flood: {"goal":"Flood the whole board with one colour.","how":["Tap a colour to repaint your region.","Your region grows into touching cells of it.","You start from the top-left corner."]},
   tiles: {"goal":"Swap tiles to rebuild the colour gradient.","how":["Tap a tile, then another, to swap them (or drag one onto the other).","Read the colours: they get lighter or darker, and shift hue, across the board.","A tile in its right place locks (dotted), as the four corners are."]},
   rings: {"goal":"Turn the rings until every jewel meets its mark.","how":["Tap a ring, then turn it with Left or Right.","Only the rings it touches (dashed) turn, the other way.","A small pinion turns twice as far."]},
-  hover: {"goal":"Fly through the barrier gaps.","how":["Tap to hover up; let go to drop.","Tight gates: thread them, centre for more.","Star chains: sweep them; shields take a crash."]},
+  hover: {"goal":"Build speed, reach the finish.","how":["Tap to rise; let go to fall.","Follow the arrows: rise, fall or fly level.","Bar full? Swipe right along it to boost."]},
   swerve: {"goal":"Break teal rocks, collect shards.","how":["Drag to steer, tap Fire to shoot.","Fly close past rocks to charge the Lance.","Touch a rock and lose a shield (3)."]},
   skyline: {"goal":"Stack blocks as high as you can.","how":["Tap to drop the sliding block on the tower.","Perfect drops in a row build a streak.","3 lives: a miss costs one; the run goes on."]},
   bintoss: {"goal":"Bank trick shots into the bucket.","how":["Drag back from the ball and let go to throw.","Bank off items for points: fan 15, pad 10.","Tap Call to call a bank; sink it for a bonus."]},

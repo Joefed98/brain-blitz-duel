@@ -420,6 +420,10 @@ if (FIRST_PART) {
       (s) => ({ ...s, chainsDone: (s.chainsDone ?? 0) + 1 }),
       (s) => ({ ...s, pickupsTaken: [...(s.pickupsTaken ?? []), 0] }),
       (s) => ({ ...s, ctrLog: [...(s.ctrLog ?? []), 4 * 4 + 3], ctrPts: (s.ctrPts ?? 0) + 3 }),
+      // hoverRev 16 (the flight race): a flying start, a boost, the finish line.
+      (s) => ({ ...s, race16: 1, flying: 1 }),
+      (s) => ({ ...s, race16: 1, boosts: 1 }),
+      (s) => ({ ...s, race16: 1, ended: 1 }),
     ],
     // brkRev 9: a 9-column wall (gold bricks apart), then the gold-brick and combo moments.
     breaker: [

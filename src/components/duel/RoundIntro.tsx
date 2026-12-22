@@ -1,6 +1,6 @@
 import { preloadThreeView } from "@/lib/three/gate";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { puzzleDef, puzzleName, typeTimeLimitMs, usesArcadeClock } from "@/lib/duel/catalogue";
+import { puzzleDef, puzzleName, puzzleTimeLimitMs, typeTimeLimitMs, usesArcadeClock } from "@/lib/duel/catalogue";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 import { preloadStrategyArt } from "@/lib/arcade/strategyArt";
 
@@ -151,8 +151,7 @@ export function RoundIntro({
   // Any puzzle that carries its own stored clock shows it (Bomb v2 90 s, Counterweight balanceRev 2 120 s,
   // Ballpark numlineRev 2 90 s, Double Take spotRev 1 and Tally countRev 2 60 s, Tower's five discs): it is the
   // same limit puzzleTimeLimitMs gives the round's phase and grading. Stored rounds without one use the type limit.
-  const ownLimit = (puzzle as { timeLimitMs?: number } | null)?.timeLimitMs;
-  const limitMs = typeof ownLimit === "number" && ownLimit > 0 ? ownLimit : typeTimeLimitMs(type);
+  const limitMs = puzzle ? puzzleTimeLimitMs(puzzle) : typeTimeLimitMs(type);
   const seconds = Math.round((limitMs - (usesArcadeClock(type) ? 3000 : 0)) / 1000);
   const twoPlayer = activeCount === 2;
   const theme = puzzleDef(type).theme;

@@ -1072,6 +1072,15 @@ const tilesSummary: SummaryBuilder = (result, puzzle) => {
 };
 
 const hoverSummary: SummaryBuilder = (result) => {
+  // hoverRev 16 (22 Dec 2026, the flight race): the time to the line, or how far the run got.
+  if (result.extra?.["raceSeconds"] !== undefined) {
+    const n = (key: string) => Number(result.extra?.[key] ?? 0);
+    const wrecks = n("wrecks");
+    return {
+      summary: result.extra?.["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
+      detail: [`${n("boosts")} ${n("boosts") === 1 ? "boost" : "boosts"}`, wrecks ? `${wrecks} ${wrecks === 1 ? "stall" : "stalls"}` : "Never stalled"],
+    };
+  }
   const gates = Number(result.extra?.["gates"] ?? 0);
   const total = Number(result.extra?.["totalGates"] ?? 0);
   const survived = result.extra?.["survived"] === true;

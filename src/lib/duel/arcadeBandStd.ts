@@ -17,6 +17,7 @@ import { BURST_REV_STD, BURST_V10_PARTS } from "@/lib/arcade/burst";
 import { CROSS_RETRO_STD, CROSS_FAST_STD, CROSS_REV_FAST, CROSS_REV_RETRO, CROSS_FLOW_STD, CROSS_KEEP_STD, CROSS_REV_FLOW, CROSS_REV_KEEP, CROSS_REV_STD, CROSS_STD } from "@/lib/arcade/cross";
 import { FLIP_REV_FLOW, FLIP_REV_GRACE, FLIP_REV_STD, FLIP_STD, FLIP_V11, FLIP_V13 } from "@/lib/arcade/flip";
 import { HOVER_REV_STANDARD, HOVER_STD_CENTRE, HOVER_STD_CHAINS, HOVER_STD_CORE, HOVER_STD_GOLD, HOVER_STD_TIGHT } from "@/lib/arcade/hover";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { INK_REV_STD, inkStdSpecFor } from "@/lib/arcade/inkBridge";
 import {
   MATCHUP_REV_SIX,
@@ -63,16 +64,19 @@ const BRK_V11_PARTS: readonly BandStdPart[] = [
   { label: "Gold bricks", max: BRK_V11_GOLD_MAX, find: /^gold\b/i },
 ];
 
+const HOVER_V10_PARTS: readonly BandStdPart[] = [
+  { label: "Barriers passed", max: HOVER_STD_CORE },
+  { label: "Star chains", max: HOVER_STD_CHAINS, find: /star chains?/i },
+  { label: "Gold stars", max: HOVER_STD_GOLD, find: /gold stars?/i },
+  { label: "Tight gates", max: HOVER_STD_TIGHT, find: /tight gates?/i },
+  { label: "Centre line", max: HOVER_STD_CENTRE, find: /centre line/i },
+];
+
 export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   hover: {
     field: "hoverRev",
-    parts: at(HOVER_REV_STANDARD, [
-      { label: "Barriers passed", max: HOVER_STD_CORE },
-      { label: "Star chains", max: HOVER_STD_CHAINS, find: /star chains?/i },
-      { label: "Gold stars", max: HOVER_STD_GOLD, find: /gold stars?/i },
-      { label: "Tight gates", max: HOVER_STD_TIGHT, find: /tight gates?/i },
-      { label: "Centre line", max: HOVER_STD_CENTRE, find: /centre line/i },
-    ]),
+    // hoverRev 16 stores the standard's own part lines (standard/hover.ts).
+    parts: (rev) => (rev >= HOVER_REV_STANDARD && rev < HOVER_REV_RACE ? HOVER_V10_PARTS : null),
   },
   snake: {
     field: "snakeRev",

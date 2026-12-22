@@ -23,7 +23,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   burst: [["← →", "move"], ["Space", "fire"]],
   cross: [["← → ↑ ↓", "step"]],
   flip: [["Space", "flip"]],
-  hover: [["Space", "flap"]],
+  hover: [["Space", "rise"], ["→", "boost"]],
   homerun: [["C / P", "Contact or Power"], ["Mouse swipe, or Space", "swing (hold ← / → to aim)"]],
   inkbridge: [["Mouse", "draw"], ["Enter", "release"], ["Z", "undo"], ["R", "reset"], ["D", "drop again"]],
   matchup: [["← → ↑ ↓", "move"], ["Space", "pick"], ["Arrow", "swap picked gem"]],
