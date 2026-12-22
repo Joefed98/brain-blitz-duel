@@ -1,6 +1,7 @@
 // Gold Rush, round 2: round 1's mine and buttons, with Codex's four gems and Codex's miner redrawn at round 1's size.
 import { TAU, bloom, css, glow, lerp, sprite, trail } from "../kit.js";
 import { DIG, GEM, SPR, beam, carried, controls, facets, mine, poly, scenes as R1 } from "../goldrush.js";
+import { RAW } from "./raw.js";
 Object.assign(GEM, { 1: "#3DFF9A", 2: "#2FE6FF", 3: "#FF3F86", 4: "#FFD02E" });
 const W0 = "#FFFFFF", spark = (x, a, b, r) => { x.fillStyle = W0; for (const [u, v] of [[r, r * 0.17], [r * 0.17, r]]) { x.beginPath(); x.moveTo(a - u, b); x.lineTo(a, b - v); x.lineTo(a + u, b); x.lineTo(a, b + v); x.fill(); } x.beginPath(); x.arc(a, b, r * 0.34, 0, TAU); x.fill(); };
 const rim = (x, P, dark, col) => { for (const [w, q] of [[3.4, dark], [1.5, col]]) { x.strokeStyle = q; x.lineWidth = w; x.lineJoin = "round"; x.beginPath(); P.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.stroke(); } };
@@ -53,4 +54,6 @@ export const scenes = {
     for (const [dx, dy, r, q] of [[-6, -31, 6.4, 0.4], [9, -23, 4.8, 1.2], [-16, 26, 5.8, 2], [6, 28, 6.8, 0.9]]) { trail(c, tx, m.Y + 2, tx + dx, m.Y + dy, 7, "#FFB06A", 0.6); c.save(); c.translate(tx + dx, m.Y + dy); c.rotate(q); c.fillStyle = "#33222E"; c.fillRect(-r + 1, -r * 0.7 + 1.6, r * 2, r * 1.5); c.fillStyle = "#C08A8E"; c.fillRect(-r, -r * 0.7, r * 2, r * 1.4); c.fillStyle = "#F0C8B8"; c.fillRect(-r, -r * 0.7, r * 2, r * 0.45); c.restore(); }
     glow(c, m.X + 20, m.Y - 22, 16, "#FFF2C0", 0.9); carried(c, m.X - 4, m.Y - 47, "38"); controls(c, W, H, 2); bloom(c, 7, 0.42);
   },
+  /** Joe's A / B: the very same moment with the pickups as raw finds. */
+  "mid-raw"(c, W, H) { const cut = { ...SPR }; Object.assign(SPR, RAW); try { scenes.mid(c, W, H); } finally { Object.assign(SPR, cut); } },
 };

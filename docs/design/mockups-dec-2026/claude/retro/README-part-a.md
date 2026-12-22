@@ -5,6 +5,13 @@ Every picture is a canvas render at 2x. The header is the app's own, photographe
 
 Play area under the header: **390 × 792 px** on a 390 × 844 phone, **375 × 615 px** on a 375 × 667 phone.
 
+## Round 2: signed, and two picks open
+
+Joe signed Meteor, Blockzone, Breaker and Touchdown as drawn. Their wins and losses get a separate review later. Two picks are open, both on `round-2/ab-sheet.webp`, each the same mid-play moment drawn twice:
+
+- **Hover's ship**: A is the round 2 ship. B is today's live ship, block for block from the game's own drawing code, crisp and lit, at the same width. The small marker on the race line changes with it.
+- **Gold Rush's pickups**: A is the cut gems. B is raw finds in the same places and colours: rough green ore, uncut blue crystal, a broken pink geode and a large gold nugget, each still gripped by broken stone.
+
 ## Round 2
 
 My set combined with the features Joe named from Codex: start, mid-play, win and loss for all six, at both phone sizes. Touchdown has two losses, a crash and running out of fuel.
@@ -61,4 +68,4 @@ The marquee is drawn without Codex's extra line of numbers, because the brief ru
 ## Drawing them again
 
 `source/` holds one scene file per game. `shots.mjs` draws the frames, `sheets.mjs` lays out the sheets and `webp.py` converts them, in that order from the repo root. `shots.mjs` needs a folder of header photos from the running app (`<id>-<390|375>-<start|mid|win|loss>.png`), which is not stored here.
-Round 2 lives in `source/round-2/`: add `--round=2` to `shots.mjs` and `sheets.mjs`, then run `sheets-2.mjs` with a folder of Codex's mid-play frames for the compare sheet.
+Round 2 lives in `source/round-2/`: add `--round=2` to `shots.mjs` and `sheets.mjs`, then run `sheets-2.mjs` with a folder of Codex's mid-play frames for the compare sheet. `sheet-ab.mjs` lays out the A / B sheet.
