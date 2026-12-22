@@ -209,8 +209,7 @@ function expectations(): Record<string, Expect> {
     "tendrop.no-overshoot": { th: [[10, helpCount("tendrop", "targets")]] },
     "tendrop.gold-tens": { th: [[10, helpCount("tendrop", "targets")]] },
     // Arcade: counts from the spec parts' `of`.
-    "bastion.drones": { say: [[3, of("bastion", "Drones")]] },
-    "bastion.quick-hands": { say: [[10, of("bastion", "Fast reloads")]] },
+    // bastionRev 8 (22 Dec 2026): Iron Wall's goals read the counts themselves (silenced, fast, cut).
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).
     "flip.double-or-nothing": { say: [[8, of("flip", "Double flips")]] },
     "flip.flow-rider": { say: [[50, of("flip", "Flow streak")]] },

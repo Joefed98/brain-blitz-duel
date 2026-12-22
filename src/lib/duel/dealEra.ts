@@ -184,6 +184,8 @@ export const DEAL_PINS = {
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: High Rise on skylineRev 14, before the planned pairs (skylineRev 15, 22 Dec 2026). */
   skylinePrePairs: { texts: false },
+  /** arcade.server.ts: Iron Wall on bastionRev 7, before River Valley (bastionRev 8, 22 Dec 2026). */
+  bastionPreValley: { texts: false },
   /** arcade.server.ts: Night Shift on shiftRev 1, before the bank heist (22 Dec 2026). */
   shiftPreHeist: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */

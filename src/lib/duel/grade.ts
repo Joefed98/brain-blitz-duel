@@ -93,7 +93,7 @@ import { ensureWordfallDict } from "./wordfallDict.server";
 import { clayDepthDetail, decodeClayRun, replayClayRun } from "./clayShoot";
 import { clayChargesEmptyShots, clayEmptyShotCost, clayEmptyShots } from "@/lib/arcade/clayShoot";
 import { decodeWavefrontRun, replayWavefrontRun } from "./wavefront";
-import { decodeBastionRun, decodeBastionTankRun, isBastionTank, replayBastionRun, replayBastionTankRun } from "./bastion";
+import { decodeBastionRun, decodeBastionTankRun, decodeBastionValleyRun, isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "./bastion";
 import { decodeRooftopRun, replayRooftopRun } from "./rooftop";
 import { SLICE_V9_GOLDS } from "@/lib/arcade/slice";
 import { decodeFlipRun, replayFlipRun } from "./flip";
@@ -2924,6 +2924,44 @@ function gradeUnderRev(
       break;
     }
     case "bastion": {
+      if (isBastionValley(puzzle.bastionRev)) {
+        // bastionRev 8 (22 Dec 2026, River Valley): armour destroyed and the base's health, from the server's replay alone.
+        const replayStart = performance.now();
+        const run = replayBastionValleyRun(puzzle.seed, answer, puzzleLevel(puzzle));
+        const decoded = decodeBastionValleyRun(answer);
+        revealRun = run as unknown as typeof revealRun;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run as unknown as Parameters<typeof buildArcadeDiag>[1], answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500) console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        isCorrect = run.score > 0;
+        correctCount = run.kills;
+        score = run.score;
+        extraDetail = {
+          bastionRev: puzzle.bastionRev,
+          std: true,
+          ...Object.fromEntries(run.parts.map((part) => [`part_${part.key}`, part.points])),
+          destroyedHp: run.destroyedHp,
+          armour: run.armour,
+          kills: run.kills,
+          tanks: run.tanks,
+          cut: run.cut,
+          silenced: run.silenced,
+          fast: run.fast,
+          shots: run.shots,
+          hits: run.hits,
+          health: run.health,
+          wave: run.wave,
+          fell: run.fell,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decoded.events.length,
+          claimedScore: decoded.claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       if (isBastionTank(puzzle.bastionRev)) {
         // bastionRev 2 (1 Nov 2026): the tank-defence shooter on the arcade scoring standard; the server's replay alone
         // scores, and the stored extra carries each part's points (numbers only) for the reveal.

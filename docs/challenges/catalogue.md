@@ -498,10 +498,10 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Drone strike | Down all three drones. | Classic | Full set | line “Drones” = 30 of 30 |  | `bastion.drones` |
-| Hold the wall | Keep the base untouched. | Classic | Clean | line “Base intact” = 10 of 10 |  | `bastion.base` |
-| Quick hands | Make ten fast reloads. | Classic | Max-out | line “Fast reloads” = 20 of 20 |  | `bastion.quick-hands` |
-| Weak at the knees | Land 30 hits on glowing weak spots. | Classic | Max-out | `weak` ≥ 30 | ● | `bastion.weak-at-the-knees` |
+| Guns silent | Knock out five turrets. | Classic | Target | `silenced` ≥ 5 |  | `bastion.drones` |
+| Hold the wall | Keep the base untouched. | Classic | Clean | line “Base health” = 50 of 50 |  | `bastion.base` |
+| Quick hands | Make ten fast reloads. | Classic | Max-out | `fast` ≥ 10 |  | `bastion.quick-hands` |
+| Stopped cold | Cut the tracks of six tanks. | Classic | Target | `cut` ≥ 6 | ● | `bastion.weak-at-the-knees` |
 
 #### Roofbound (`flip`)
 

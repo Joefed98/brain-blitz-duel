@@ -8,7 +8,8 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { bastionGame, BAS_WORLD_H, BAS_WORLD_W } from "./bastion";
 import { BT2_WORLD_H, BT2_WORLD_W } from "./bastionTank";
 import { bastionTankArtGame } from "./bastionTank.renderer";
-import { isBastionTank, replayBastionRun, replayBastionTankRun } from "@/lib/duel/bastion";
+import { drawValley } from "./bastionValley.renderer";
+import { isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "@/lib/duel/bastion";
 import { isBallTrackArcade, type PuzzleData } from "@/lib/duel/types";
 
 import { hoverArtGame as hoverGame, hoverRevealGame } from "./hover.renderer";
@@ -261,7 +262,8 @@ const BASTION_REVEAL: ArcadeRevealRenderer = {
   worldH: BT2_WORLD_H,
   heightFor: (p) => (bastionTankRound(p) ? BT2_WORLD_H : BAS_WORLD_H),
   drawFinal: (ctx, puzzle, answer) => {
-    if (bastionTankRound(puzzle)) bastionTankArtGame.draw(ctx, replayBastionTankRun(seedOf(puzzle), answer, puzzle.type === "bastion" ? puzzle.bastionRev : undefined, (puzzle as { level?: unknown }).level).state, { width: BT2_WORLD_W, height: BT2_WORLD_H });
+    if (puzzle.type === "bastion" && isBastionValley(puzzle.bastionRev)) drawValley(ctx, replayBastionValleyRun(seedOf(puzzle), answer, (puzzle as { level?: unknown }).level).state, { width: BT2_WORLD_W, height: BT2_WORLD_H });
+    else if (bastionTankRound(puzzle)) bastionTankArtGame.draw(ctx, replayBastionTankRun(seedOf(puzzle), answer, puzzle.type === "bastion" ? puzzle.bastionRev : undefined, (puzzle as { level?: unknown }).level).state, { width: BT2_WORLD_W, height: BT2_WORLD_H });
     else bastionGame.draw(ctx, replayBastionRun(seedOf(puzzle), answer).state, { width: BAS_WORLD_W, height: BAS_WORLD_H });
     return null;
   },

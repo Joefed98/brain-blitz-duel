@@ -22,6 +22,7 @@ import { drawMahjong } from "@/lib/arcade/mahjong.renderer";
 import { homerunArtGame } from "@/lib/arcade/homerun.renderer";
 import { bastionGame } from "@/lib/arcade/bastion";
 import { bastionTankArtGameFor } from "@/lib/arcade/bastionTank.renderer";
+import { BASTION_REV_VALLEY, drawValley } from "@/lib/arcade/bastionValley.renderer";
 import { freekickArtGame, withFreekickLook } from "@/lib/arcade/freekick.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { NO_LOOK, type GameLook } from "@/lib/arcade/skins/look";
@@ -103,7 +104,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   minesweeper: () => drawMinesweeper as Draw,
   mahjong: () => drawMahjong as Draw,
   homerun: () => homerunArtGame.draw as Draw,
-  bastion: (p) => (((p as { bastionRev?: number }).bastionRev ?? 1) >= 2 ? bastionTankArtGameFor((p as { bastionRev?: number }).bastionRev, (p as { level?: unknown }).level).draw : bastionGame.draw) as Draw,
+  bastion: (p) => (((p as { bastionRev?: number }).bastionRev ?? 1) >= BASTION_REV_VALLEY ? drawValley : ((p as { bastionRev?: number }).bastionRev ?? 1) >= 2 ? bastionTankArtGameFor((p as { bastionRev?: number }).bastionRev, (p as { level?: unknown }).level).draw : bastionGame.draw) as Draw,
   freekick: (_p, look) => ((ctx, s, size) => withFreekickLook(look, () => freekickArtGame.draw(ctx, s, size))) as Draw,
   racing: (_p, look) => ((ctx, s, size) => drawRacingArt(ctx, s, size, look)) as Draw,
   freecell: () => freecellArt.draw as Draw,

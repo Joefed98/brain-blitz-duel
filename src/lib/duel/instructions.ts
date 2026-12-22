@@ -84,6 +84,7 @@ const RANGE_0_200 = Array.from({ length: 201 }, (_, i) => i);
 /** Search range for the open games' help numbers (word points rising). */
 const RANGE_0_80 = Array.from({ length: 81 }, (_, i) => i);
 import { CLASH_QUEUE } from "@/lib/arcade/colourClash";
+import { VALLEY, VALLEY_KINDS, valleyTankCount } from "@/lib/arcade/bastionValley";
 import {
   SKY15,
   SKYLINE_PAIR_RULES,
@@ -2209,32 +2210,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         weak: `${10 / WAV_V16_WEAK_FULL} for each cannon destroyed and each boss whose open core you hit: ${WAV_V16_WEAK_FULL} of the 6 fill it`,
       }, [`Each life lost costs ${WAV_STD_LIFE_COST}, but losing the last just ends the run`, "Lives never take more than half your ships, hits and waves points", "Power-ups score nothing"]),
     },
-    // Iron Wall (id bastion; bastionRev 3, 3 Nov 2026; docs/arcade-standard/bastion.md): the tank-defence shooter.
-    // bastionRev 4 (15 Nov 2026, the levels): the text describes Normal, the level rooms, rated play and the Daily deal.
+    // Iron Wall (id bastion; bastionRev 8, 22 Dec 2026; docs/arcade-standard/bastion.md): River Valley.
     bastion: {
-      goal: "Hold the wall against five waves of tanks as the battlefield turns to smoke.",
+      goal: "Hold the wall against five waves of tanks.",
       how: [
         { action: "Drag anywhere to aim;", detail: "the crosshair floats above your thumb. Lift to fire." },
-        { action: "Shells take a moment to land:", detail: "lead a moving tank.", helpOnly: true },
-        { action: "Hit the glowing weak spot", detail: "for double damage, while it is open. Far tanks wear a badge: S Scout, M Medium, H Heavy." },
-        { action: "Five shells.", detail: "Swipe down to reload early; tap while the needle is in the green for a fast reload." },
-        { action: "Three drones drift across the sky:", detail: "lead one a little ahead to shoot it down for a bonus." },
-        { action: "Scouts take 1 hit, Mediums 2 and Heavies 4;", detail: "the pips above each tank show what is left, and far off a tank wears its letter badge (S, M or H) above its pips.", helpOnly: true },
-        { action: "The battlefield changes as you fight:", detail: "a clear evening for waves 1 and 2, a dusty desert for 3 and 4, then a storm of battle smoke for the last wave. The tanks and the road look the same throughout.", helpOnly: true },
-        { action: "Weak spots open and close:", detail: "each glows orange for well over a second, then shuts briefly. A shell on a shut one is a plain hull hit.", helpOnly: true },
-        { action: "The last two waves", detail: "are bigger and press harder, and every tank speeds up or slows down once on its way in.", helpOnly: true },
-        { action: "A drone", detail: "drifts straight across in about seven seconds; a shell into the sky takes half a second to get there. Drones never hit the base.", helpOnly: true },
+        { action: "Break what matters:", detail: "tracks to stop a tank, turret to silence it, hull to destroy it." },
+        { action: "Five shells.", detail: "Swipe down to reload early; tap in the green to halve the wait." },
+        { action: "Shells take a moment to land:", detail: "lead a moving tank, more on a bend, where it turns side-on.", helpOnly: true },
+        { action: "Tracks:", detail: "a tank with its tracks cut never moves again, but its cannon still fires. The turret: a silenced tank never fires again, but it can still reach the wall. Only hull hits wear its armour down; a shell on a part that is already broken goes into the hull.", helpOnly: true },
+        { action: "Three tanks:", detail: `Scouts are fast, take ${VALLEY_KINDS.armour[0]} hit and make for the wall. Mediums take ${VALLEY_KINDS.armour[1]} and fire on it. Heavies are slow, take ${VALLEY_KINDS.armour[2]} and hit hardest. The pips above a tank show what’s left.`, helpOnly: true },
+        { action: "A red ring", detail: "fills over a tank as its cannon charges. It fires when the ring closes.", helpOnly: true },
+        { action: "The base", detail: `starts on ${VALLEY.health} health. A Medium’s shot costs ${VALLEY_KINDS.shot[1]} and a Heavy’s ${VALLEY_KINDS.shot[2]}; a tank that reaches the wall costs ${VALLEY_KINDS.breach[0]} (Scout), ${VALLEY_KINDS.breach[1]} (Medium) or ${VALLEY_KINDS.breach[2]} (Heavy). At none the run ends, and you keep your armour points.`, helpOnly: true },
+        { action: "River Valley:", detail: `tanks cross the bridge in single file, so a stopped leader holds up the column. After ${VALLEY.divert / 60} seconds the rest find another way round (an amber arrow warns you). Roads split at the junction, and the hillside road climbs, so aim higher there.`, helpOnly: true },
+        { action: "Reloading", detail: "takes 2 seconds and starts by itself when you run dry. A tap while the needle is in the green makes it 1. A missed tap changes nothing.", helpOnly: true },
         { action: "Small, slow drags", detail: "move the crosshair less than your thumb, for fine aim.", helpOnly: true },
-        { action: "Empty, the gun reloads by itself in 2 seconds.", detail: "A tap in the green finishes it in half the time; a tap outside jams it for half a second more. The first time you run dry, the panel reminds you once: swipe down to reload early.", helpOnly: true },
-        { action: "A tank that reaches the wall hits the base.", detail: "Four hits and the run ends early (you keep your score).", helpOnly: true },
+        { action: "The end:", detail: "the run ends at 60 seconds, when every tank is gone, or when the base falls. Shells already in the air still land.", helpOnly: true },
         { action: "On a computer:", detail: "the mouse aims, click fires, R reloads and Space is the fast-reload tap.", helpOnly: true },
-        { action: "Everyone", detail: "faces the same tanks in the same waves, and the same drones.", helpOnly: true },
-        // bastionRev 6 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every hit point of armour you destroy counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/bastion.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy sends 4 tanks a wave down three lanes; Hard opens a fourth lane and sends 8; Expert sends 9 down four lanes, fast from the first wave, with a narrower reload zone and the smallest weak spots.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same tanks on the same roads at the same times. What you hit changes what they do next.", helpOnly: true },
+        { action: "Levels:", detail: `Easy sends ${valleyTankCount("easy")} slow tanks down two roads, with a wide green zone. Normal sends ${valleyTankCount("normal")} on three, with columns over the bridge. Hard sends ${valleyTankCount("hard")}, several groups at once. Expert sends ${valleyTankCount("expert")} on four crossing roads, with the tightest reload.`, helpOnly: true },
       ],
-      score: liveStdHelp("bastion", "Four hits on the base end the run."),
+      score: liveStdHelp("bastion", "Base health scores only if the base stands."),
     },
     rooftop: {
       goal: "Survive the rooftops as long as you can.",

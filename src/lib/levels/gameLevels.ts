@@ -753,15 +753,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { cap: 35840, speedStart: 832, speedStep: 24, speedMax: 1664, snap: 896, windFrom: 2, gust: 448, first: 1, firstMore: 1, gap: 0, gapMore: 1 } },
     },
   },
-  // Iron Wall (D5's ladder, 23 Nov 2026, docs/arcade-standard/bastion.md "Levels (D5, 23 Nov 2026)"): every level deals
-  // bastionRev 5, the lever the tanks in each wave (a fourth lane from Hard). The sim reads the stored level (BT5_LEVELS
-  // in bastionTank.ts, frozen under the stamp); these are the same numbers, for display (bastion-ladder-check mirrors them).
-  // Before the ladder (15 Nov 2026) Easy and Hard dealt bastionRev 4 and Expert bastionRev 3.
+  // Iron Wall (bastionRev 8, 22 Dec 2026, docs/arcade-standard/bastion.md "bastionRev 8"): every level plays River Valley;
+  // the sim's VALLEY_LEVELS, mirrored (bastion-valley-check): the roads in use, the tanks (and the last wave's), their
+  // armour, the heavies, the pace in per cent, the reload's green zone in thousandths and the cannons' warning in ticks.
   bastion: {
     levels: {
-      easy: { settings: { bastionRev: 5, lanes: 3, tanksAWave: 4, tanks: 20, heavies: 1, pace: [32, 36, 41, 56, 74], zoneMs: 320, weakPct: 260, base: 5 } },
-      hard: { settings: { bastionRev: 5, lanes: 4, tanksAWave: 8, tanks: 40, heavies: 10, pace: [40, 46, 51, 66, 84], zoneMs: 120, weakPct: 120, base: 3 } },
-      expert: { settings: { bastionRev: 5, lanes: 4, tanksAWave: 9, tanks: 45, heavies: 12, pace: [56, 56, 56, 70, 88], zoneMs: 90, weakPct: 100, base: 3 } },
+      easy: { settings: { roads: 2, tanks: 15, lastWave: 3, armour: 30, heavies: 1, pace: 74, zoneW: 170, charge: 210 } },
+      hard: { settings: { roads: 3, tanks: 27, lastWave: 7, armour: 61, heavies: 4, pace: 94, zoneW: 80, charge: 160 } },
+      expert: { settings: { roads: 4, tanks: 32, lastWave: 9, armour: 73, heavies: 5, pace: 100, zoneW: 60, charge: 150 } },
     },
   },
   // Grappler (the Action overhaul, 15 Nov 2026; docs/arcade-standard/swing.md "Levels"): each level deals a course from

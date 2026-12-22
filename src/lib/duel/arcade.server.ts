@@ -4,6 +4,8 @@ import { dealPinned, setDealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
+import { bastionDealSeedV8 } from "./bastionDealV8.server";
+import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { VERTIGO_REV, VERTIGO_REV_DEALT, vgLevelOf } from "@/lib/arcade/vertigo";
 import { SHIFT_REV_DEALT } from "@/lib/arcade/nightshift";
 import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
@@ -729,8 +731,11 @@ export function generateBastion(level?: Level): BastionPuzzleData {
   // `bastionPreLadder`: rev 4 at Easy, Normal and Hard and rev 3 at Expert, on any seed, as rooms dealt before.
   if (dealPinned("bastionPreLevels")) return { type: "bastion", seed: arcadeSeed(), bastionRev: BASTION_REV_IRON };
   if (dealPinned("bastionPreLadder")) return { type: "bastion", seed: arcadeSeed(), bastionRev: level === "expert" ? BASTION_REV_IRON : BASTION_REV_LEVELS };
-  const asked = level ? gameLevelSettings<{ bastionRev: number }>("bastion", level)?.bastionRev : undefined;
-  const rev = asked ?? BASTION_REV_DEALT;
+  // bastionRev 8 (22 Dec 2026, Joe's agreed gameplay; docs/arcade-standard/bastion.md "bastionRev 8"): River Valley, on its
+  // own proved seeds at every level. bastionPreValley (or any older pin): bastionRev 7 and before, as rooms dealt them.
+  if (!dealPinned("bastionPreValley") && !dealPinned("bastionPreBig") && !dealPinned("bastionPreOvercharge"))
+    return { type: "bastion", seed: bastionDealSeedV8(bastionLadderLevelOf(level), arcadeSeed()), bastionRev: BASTION_REV_VALLEY };
+  const rev = BASTION_REV_DEALT;
   // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play at every level on the same proved seeds, with one
   // seeded 8 s window of double hit points (bastionPreOvercharge: bastionRev 5 as rooms dealt it before).
   const oc = rev === BASTION_REV_LADDER && !dealPinned("bastionPreOvercharge");
@@ -879,6 +884,11 @@ export function generateBurst(level?: Level): BurstPuzzleData {
  */
 export function pinOrbitPreFuel(on: boolean): boolean {
   return setDealPin("orbitPreFuel", on);
+}
+
+/** Checks written for bastionRev 7: deal Iron Wall as before River Valley (returns the previous setting). */
+export function pinBastionPreValley(on: boolean): boolean {
+  return setDealPin("bastionPreValley", on);
 }
 
 /** Checks written for skylineRev 14: deal High Rise as before the pairs (returns the previous setting). */

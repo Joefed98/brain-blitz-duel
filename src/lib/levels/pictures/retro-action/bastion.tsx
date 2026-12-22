@@ -1,10 +1,8 @@
 /**
- * Iron Wall's lever picture (D5's ladder, 23 Nov 2026; docs/arcade-standard/bastion.md "Levels (D5, 23 Nov 2026)"): one
- * wave rolling down the road, drawn from the level's own settings (GAME_LEVELS.bastion, the display copy of the sim's
- * BT5_LEVELS that bastion-ladder-check mirrors): the road's lanes (three, or four from Hard), the tanks in each wave (the
- * lever) and the heavies' share of them, drawn bigger. Normal is bastionRev 5's Normal as rooms deal it, bastionRev 4's
- * Normal game: three lanes, 30 tanks in five waves (6 a wave), 5 of them heavies, mirrored here so the Games page never
- * loads the sim. Colours only through design tokens.
+ * Iron Wall's lever picture (bastionRev 8, 22 Dec 2026; docs/arcade-standard/bastion.md "bastionRev 8"): River Valley's
+ * roads winding in to the wall and the level's last wave on them, from the level's own settings (GAME_LEVELS.bastion,
+ * the display copy of the sim's VALLEY_LEVELS that bastion-valley-check mirrors); the heavies are drawn bigger. Normal's
+ * are mirrored here so the Games page never loads the sim. Colours only through design tokens.
  */
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import type { Level } from "@/lib/levels/levels";
@@ -16,23 +14,27 @@ export interface BastionPictureProps {
 }
 
 interface BastionLevelView {
-  lanes: 3 | 4;
-  tanksAWave: number;
+  roads: number;
   tanks: number;
+  lastWave: number;
   heavies: number;
 }
 
-/** bastionRev 5's Normal: bastionRev 4's Normal game (bastionTank.ts BT5_LEVELS.normal, the plan's 30 tanks, 5 heavies). */
-const NORMAL: BastionLevelView = { lanes: 3, tanksAWave: 6, tanks: 30, heavies: 5 };
-/** The sim's lanes at the wall (bastionTank.ts BT2_LANE_X and BT5_LANE_X) over the road's 192 px half width. */
-const LANES: Record<3 | 4, readonly number[]> = { 3: [-128, 0, 128], 4: [-144, -48, 48, 144] };
-const ROAD_HALF = 192;
+/** bastionRev 8's Normal (bastionValley.ts VALLEY_LEVELS.normal). */
+const NORMAL: BastionLevelView = { roads: 3, tanks: 21, lastWave: 6, heavies: 2 };
+/** The roads in the order the levels bring them in, as points across (0–1) and down (0 the horizon, 1 the wall). */
+const ROADS: readonly (readonly (readonly [number, number])[])[] = [
+  [[0.36, 0], [0.42, 0.22], [0.42, 0.42], [0.62, 0.62], [0.55, 1]],
+  [[0.12, 0], [0.24, 0.25], [0.2, 0.5], [0.3, 0.72], [0.28, 1]],
+  [[0.42, 0.1], [0.72, 0.24], [0.76, 0.44], [0.7, 0.7], [0.72, 1]],
+  [[0.95, 0.05], [0.9, 0.3], [0.64, 0.5], [0.44, 0.72], [0.42, 1]],
+];
 
 /** The level's settings, Normal's when the registry has none. */
 export function bastionLevelView(level: Level): BastionLevelView {
   if (level === "normal") return NORMAL;
   const s = gameLevelSettings<Partial<BastionLevelView>>("bastion", level);
-  return { lanes: s?.lanes === 4 ? 4 : 3, tanksAWave: s?.tanksAWave ?? NORMAL.tanksAWave, tanks: s?.tanks ?? NORMAL.tanks, heavies: s?.heavies ?? NORMAL.heavies };
+  return { roads: s?.roads ?? NORMAL.roads, tanks: s?.tanks ?? NORMAL.tanks, lastWave: s?.lastWave ?? NORMAL.lastWave, heavies: s?.heavies ?? NORMAL.heavies };
 }
 
 export function BastionPicture({ level, size }: BastionPictureProps) {
@@ -41,34 +43,31 @@ export function BastionPicture({ level, size }: BastionPictureProps) {
   const H = size === "l" ? 112 : 80;
   const top = 10;
   const bottom = H - 6;
-  const vx = W / 2;
-  const half = W / 2 - 10;
-  // Perspective: a depth t in 0 (horizon) … 1 (the wall) sits at y and scales lateral offsets by s.
-  const at = (t: number) => ({ y: top + (bottom - top) * t, s: 0.12 + 0.88 * t });
-  const lanes = LANES[lv.lanes];
-  const dividers = lanes.slice(1).map((x, i) => (lanes[i]! + x) / 2);
-  const heavies = Math.round((lv.tanksAWave * lv.heavies) / lv.tanks);
-  // The wave's tanks: lanes in turn (never the same twice running), alternate depths, the heavies nearest.
-  const tanks = Array.from({ length: lv.tanksAWave }, (_, i) => {
-    const lane = (i * (lv.lanes === 4 ? 3 : 2)) % lv.lanes;
-    const t = 0.3 + 0.6 * ((lv.tanksAWave - 1 - i) / Math.max(1, lv.tanksAWave - 1));
-    return { lane, t, heavy: i >= lv.tanksAWave - heavies };
+  const roads = ROADS.slice(0, lv.roads);
+  const point = ([x, t]: readonly [number, number]) => ({ x: 10 + (W - 20) * x, y: top + (bottom - top) * t });
+  /** A place `t` of the way down a road. */
+  const along = (road: readonly (readonly [number, number])[], t: number) => {
+    const i = Math.max(1, road.findIndex((p) => p[1] >= t));
+    const [a, b] = [road[i - 1]!, road[i]!];
+    return point([a[0] + ((b[0] - a[0]) * (t - a[1])) / (b[1] - a[1]), t]);
+  };
+  const heavies = Math.min(lv.heavies, 2);
+  const tanks = Array.from({ length: lv.lastWave }, (_, i) => {
+    const road = i % roads.length;
+    const t = 0.9 - (Math.floor(i / roads.length) * 0.62) / Math.ceil(lv.lastWave / roads.length) - 0.06 * road;
+    return { ...along(roads[road]!, t), s: 0.4 + 0.6 * t, heavy: i < heavies };
   });
-  const edge = (side: -1 | 1) => `${vx + side * half * at(0).s},${at(0).y} ${vx + side * half},${at(1).y}`;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-bastion-picture={level} data-lanes={lv.lanes} data-tanks={lv.tanksAWave}>
-      <polygon points={`${edge(-1)} ${edge(1).split(" ").reverse().join(" ")}`} fill="var(--jz-surface-2)" stroke="var(--jz-text-3)" strokeWidth={1} />
-      {dividers.map((d) => (
-        <line key={d} x1={vx + (d / ROAD_HALF) * half * at(0).s} y1={at(0).y} x2={vx + (d / ROAD_HALF) * half} y2={at(1).y} stroke="var(--jz-text-3)" strokeWidth={1} strokeDasharray="4 4" />
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-bastion-picture={level} data-roads={lv.roads} data-tanks={lv.lastWave}>
+      {roads.map((road, i) => (
+        <polyline key={i} points={road.map((p) => `${point(p).x},${point(p).y}`).join(" ")} fill="none" stroke="var(--jz-surface-2)" strokeWidth={13} strokeLinejoin="round" />
       ))}
       {tanks.map((tank, i) => {
-        const { y, s } = at(tank.t);
-        const x = vx + (lanes[tank.lane]! / ROAD_HALF) * half * s;
-        const w = (tank.heavy ? 30 : 22) * s;
-        const h = (tank.heavy ? 14 : 10) * s;
-        return <rect key={i} x={x - w / 2} y={y - h} width={w} height={h} rx={1.5} fill={tank.heavy ? "var(--jz-red)" : "var(--jz-gold)"} />;
+        const w = (tank.heavy ? 24 : 17) * tank.s;
+        const h = (tank.heavy ? 13 : 9) * tank.s;
+        return <rect key={i} x={tank.x - w / 2} y={tank.y - h} width={w} height={h} rx={1.5} fill={tank.heavy ? "var(--jz-red)" : "var(--jz-gold)"} />;
       })}
-      <rect x={vx - half} y={bottom} width={half * 2} height={3} fill="var(--jz-text-2)" />
+      <rect x={10} y={bottom} width={W - 20} height={3} fill="var(--jz-text-2)" />
     </svg>
   );
 }
@@ -76,5 +75,5 @@ export function BastionPicture({ level, size }: BastionPictureProps) {
 /** The lever in a few words, from the same settings. */
 export function bastionWords(level: Level): string {
   const lv = bastionLevelView(level);
-  return `${lv.tanksAWave} tanks a wave on ${lv.lanes} lanes`;
+  return `${lv.tanks} tanks on ${lv.roads} roads`;
 }

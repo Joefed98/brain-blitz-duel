@@ -4,7 +4,8 @@ import { SHORT_MAX } from "./inputLimits";
 import { attentionDemoPlays } from "./attentionDemoRules";
 import { cardsDemoPlays } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
-import { BASTION_REV_DEALT, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arcade/bastionTank";
+import { BASTION_REV_DEALT } from "@/lib/arcade/bastionTank";
+import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { INK_REV_RIBBON } from "@/lib/arcade/inkBridge";
@@ -352,7 +353,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // moved), so a Normal demo recorded on 4 plays too; every other stamp, and any level's demo, stays stopped.
   // bastionRev 6 (Overcharge, stage 12 O3) plays bastionRev 5 with one seeded window of double hit points: a Normal demo on 6
   // plays too.
-  if (data.type === "bastion" && demo?.puzzle.type === "bastion" && demo.puzzle.bastionRev !== BASTION_REV_DEALT && !(demo.puzzle.bastionRev === BASTION_REV_OC && (demo.puzzle as { level?: unknown }).level === undefined) && !(demo.puzzle.bastionRev === BASTION_REV_LEVELS && (demo.puzzle as { level?: unknown }).level === undefined)) return null;
+  // bastionRev 8 (22 Dec 2026) is a new game on a new map (River Valley): only a demo recorded on it plays.
+  if (data.type === "bastion" && demo?.puzzle.type === "bastion" && demo.puzzle.bastionRev !== BASTION_REV_VALLEY) return null;
   // Moon Climb (15 Nov 2026, ricoRev 4, the Action overhaul): the bigger ninja on its own collision box. A demo of the old
   // shaft, the ninja wall-climb (ricoRev 2) or the smaller ninja (ricoRev 3) would show other rules, so only a demo
   // recorded on ricoRev 4 plays; until one is, the intro shows its still. ricoRev 5 (22 Nov 2026) the 30 × 60 ninja on

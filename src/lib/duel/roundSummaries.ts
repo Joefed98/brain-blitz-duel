@@ -4,7 +4,8 @@ import { equationVerdict, gapStageText, usesOperatorGaps } from "./operatorGaps"
 import { usesParMoves } from "./parMoves";
 import { pipesDims } from "./logic";
 import { pairsOf } from "./attentionLevels";
-import { bastionBaseMax, bastionStdSpecFor } from "@/lib/arcade/bastionTank";
+import { bastionBaseMax } from "@/lib/arcade/bastionTank";
+import { bastionSpecFor, BASTION_REV_VALLEY, VALLEY } from "@/lib/arcade/bastionValley";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
@@ -1786,8 +1787,11 @@ const bastionSummary: SummaryBuilder = (result, puzzle) => {
     const ended = Number(result.extra?.["endedSeconds"] ?? 0);
     // Each stamp's own parts (rev 3 adds Drones; rev 4's are its level's, with the level's base).
     const level = (puzzle as { level?: unknown }).level;
-    const spec = bastionStdSpecFor(puzzle.bastionRev, level);
+    const spec = bastionSpecFor(puzzle.bastionRev, level);
     const parts = (spec?.parts ?? []).map((p) => `${p.label} ${Number(result.extra?.[`part_${p.key}`] ?? 0)}/${p.max}`);
+    // bastionRev 8 (River Valley): the base's health out of 100.
+    if ((puzzle.bastionRev ?? 1) >= BASTION_REV_VALLEY)
+      return { summary: fell ? `${kills} tanks, base fell at ${ended.toFixed(1)}s` : `${kills} tanks, base health ${Number(result.extra?.["health"] ?? 0)} / ${VALLEY.health}`, detail: parts };
     return {
       summary: fell ? `${kills} tanks, base fell at ${ended.toFixed(1)}s` : `${kills} tanks, base ${base} / ${bastionBaseMax(puzzle.bastionRev ?? 2, level)}`,
       detail: parts,

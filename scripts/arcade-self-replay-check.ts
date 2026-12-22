@@ -29,7 +29,8 @@ import { freekickDealSeedV6 } from "../src/lib/duel/freekickDealV6.server";
 import { freekickDealSeedV7 } from "../src/lib/duel/freekickDealV7.server";
 import { freekickDealSeedV8 } from "../src/lib/duel/freekickDealV8.server";
 import { homerunDealSeedV7 } from "../src/lib/duel/homerunDealV7.server";
-import { encodeBastionTankRun, replayBastionTankRun } from "../src/lib/duel/bastion";
+import { encodeBastionTankRun, encodeBastionValleyRun, replayBastionTankRun, replayBastionValleyRun } from "../src/lib/duel/bastion";
+import { bastionValleyGames, valleyCheckpoint, VALLEY_CHECKPOINT_INTERVAL } from "../src/lib/arcade/bastionValley";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_CHECKPOINT_INTERVAL, HOMERUN_REV_2, HOMERUN_REV_3, HOMERUN_REV_4, HOMERUN_REV_STD } from "../src/lib/arcade/homerun";
 import { encodeHomerunRun, replayHomerunRun } from "../src/lib/duel/homerun";
 import { HOMERUN_DEAL } from "../src/lib/duel/homerunDeal.server";
@@ -1624,6 +1625,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `nightshift/heist-${level}`, game: nightshiftGameFor(level, 2), checkpoint: nsCheckpoint, mode: "events" as const, rate: 40, encode: encodeNightshiftRun, replay: (seed: number, raw: string) => replayNightshiftRun(seed, raw, level, undefined, 2), seedFor: (n: number) => NIGHTSHIFT_V2_DEAL[level][n % NIGHTSHIFT_V2_DEAL[level].length]! })),
   // High Rise skylineRev 15 (22 Dec 2026, the planned pairs) at every level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `skyline/pairs-${level}`, game: skylineGameFor(15, level), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 15, level) })),
+  // Iron Wall bastionRev 8 (22 Dec 2026, River Valley) at every level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bastion/valley-${level}`, interval: VALLEY_CHECKPOINT_INTERVAL, game: bastionValleyGames[level], checkpoint: valleyCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionValleyRun, replay: (seed: number, raw: string) => replayBastionValleyRun(seed, raw, level) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

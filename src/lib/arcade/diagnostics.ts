@@ -50,6 +50,7 @@ import { clayCheckpoint } from "./clayShoot";
 import { wavCheckpoint } from "./wavefront";
 import { basCheckpoint } from "./bastion";
 import { bastionTankCheckpoint, BASTION_REV_TANK } from "./bastionTank";
+import { isValley, valleyCheckpoint } from "./bastionValley";
 import { roofCheckpoint } from "./rooftop";
 import { flipCheckpoint } from "./flip";
 import { juncCheckpoint } from "./junction";
@@ -134,7 +135,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   clayshoot: clayCheckpoint,
   wavefront: wavCheckpoint,
   // bastionRev 2's state carries `rev`; the original Bastion's has none.
-  bastion: (state: { rev?: number }) => ((state.rev ?? 0) >= BASTION_REV_TANK ? bastionTankCheckpoint(state as never) : basCheckpoint(state as never)),
+  bastion: (state: { rev?: number }) => (isValley(state) ? valleyCheckpoint(state) : (state.rev ?? 0) >= BASTION_REV_TANK ? bastionTankCheckpoint(state as never) : basCheckpoint(state as never)),
   rooftop: roofCheckpoint,
   flip: flipCheckpoint,
   junction: juncCheckpoint,

@@ -7,6 +7,7 @@
  */
 import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
+import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
 import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, stopCueLoop, stopSlotLoop } from "@/lib/sound";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
@@ -1762,6 +1763,53 @@ function bastionDroneUp(s: BastionTankState): boolean {
   return bastionDronesOf(s).some((d, n) => !(s.droneMask & (1 << n)) && bastionDronePos(d, s.tick) !== null);
 }
 
+/** Iron Wall's base is hit: its crash and the game's one haptic. */
+function baseHit(gain: number): void {
+  sfx("bastion.baseHit", "arc_crash", gain);
+  feel("impact");
+}
+
+/**
+ * Iron Wall's River Valley (bastionRev 8, 22 Dec 2026), on the game's own slots: the cannon, each landing (hull, a part
+ * broken, a tank destroyed, a miss), the reload, a dry click, each wave, an enemy cannon and a breach (with the base-hit
+ * haptic), and the end card's sting while the wall stands.
+ */
+export function bastionValleySounds(): GameSounds<ValleyState> {
+  let prev: ValleyState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("bastion", state);
+      if (prev && state.tick > prev.tick) {
+        if (state.shots > prev.shots) sfx("bastion.cannon", "arc_blaster", 0.85, 0.8);
+        if (state.dry > prev.dry) sfx("bastion.dry", "tick", 0.5);
+        if (state.reloads > prev.reloads) sfx("bastion.reload", "arc_latch", 0.7);
+        if (state.fast > prev.fast) sfx("bastion.fastReload", "arc_retro_coin", 0.8);
+        if (prev.reloadAt >= 0 && state.reloadAt < 0) sfx("bastion.loaded", "arc_latch", 0.5, 1.3);
+        for (const m of state.marks) {
+          if (m.t <= prev.tick) continue;
+          if (m.r === 4) {
+            sfx("bastion.kill", "arc_big_explode", 0.9);
+            effectCue("bastion.debris");
+          } else if (m.r === 2 || m.r === 3) sfx("bastion.weak", "arc_pickup", 0.8);
+          else if (m.r === 1) sfx("bastion.hit", "arc_retro_hit", 0.8);
+          else if (m.r === 0) sfx("bastion.miss", "arc_fair_thud", 0.5);
+        }
+        if (state.health < prev.health) {
+          baseHit(state.breached > prev.breached ? 1 : 0.7);
+        }
+        const first = VALLEY.waveStart[0];
+        if (valleyWave(state) !== valleyWave(prev) || (prev.tick < first && state.tick >= first)) sfx("bastion.wave", "arc_horn", 0.6);
+        if (prev.ended === 0 && (state.ended === 1 || state.ended === 3)) effectCue("bastion.wallHeld");
+      }
+      void running;
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
 /**
  * Iron Wall (id bastion; bastionRev 2 and 3): the cannon, a shell landing (a hull hit, a weak-spot hit, a tank destroyed, a miss), the
  * reload (its start, a fast reload, a jam), a dry click, each wave rolling in and a base hit. Each slot falls back to
@@ -1815,9 +1863,8 @@ export function bastionTankSounds(): GameSounds<BastionTankState> {
           }
         }
         if (state.breached > prev.breached) {
-          sfx("bastion.baseHit", "arc_crash", 1);
           effectCue("bastion.panelCrack");
-          feel("impact");
+          baseHit(1);
         }
         if (bastionWave(state) !== bastionWave(prev) || (prev.tick < BT2_WAVE_START[0] && state.tick >= BT2_WAVE_START[0])) sfx("bastion.wave", "arc_horn", 0.6);
         if (prev.ended === 0 && state.ended !== 0) {

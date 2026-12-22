@@ -4,7 +4,7 @@
  * scripts/replay-check.ts to prove the phone's replay stepper against it.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isBastionTank, replayBastionRun, replayBastionTankRun } from "../src/lib/duel/bastion";
+import { isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "../src/lib/duel/bastion";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { clashVariantOf } from "../src/lib/arcade/colourClash";
 import { replayHoverRun } from "../src/lib/duel/hover";
@@ -86,7 +86,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // Ricochet: the ninja wall-climb on ricoRev 2, else the original shaft.
   ricochet: (p, a) => (isMoonRev(p.ricoRev) ? replayMoonRun(p.seed, a, p.ricoRev) : isNinjaRev(p.ricoRev) ? replayNinjaRun(p.seed, a) : replayRicoRun(p.seed, a)),
   // Bastion: bastionRev 2's tank game; the original turret for unstamped rounds.
-  bastion: (p, a) => (isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
+  bastion: (p, a) => (isBastionValley(p.bastionRev) ? replayBastionValleyRun(p.seed, a, p.level) : isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
   pyramid: (p, a) => replayPyramidRun(p.seed, a, p.pyramidRev),
   golfsol: (p, a) => replayGolfSolRun(p.seed, a, p.golfSolRev),
   nightshift: (p, a) => replayNightshiftRun(p.seed, a, (p as { level?: Level | null }).level, undefined, p.shiftRev),

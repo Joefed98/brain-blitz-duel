@@ -1477,3 +1477,8 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   floor keeps the tower's width. Five points a floor, 200 at 40 floors, where the run ends. Streak points, gold blocks,
   rescue floors and Overcharge are gone. The practice challenges follow: "Gold top" becomes "Topping out" (all 40
   floors) and "Skyscraper" is all 40 on Expert. Deal pin `skylinePrePairs`.
+- **Iron Wall, bastionRev 8** (`docs/arcade-standard/bastion.md`): stage 1, River Valley. Shells on the tracks stop a tank, on the
+  turret silence it, on the hull destroy it; roads bend, climb, cross a bridge and part at a junction, and a column held up
+  by a stopped tank finds another way after 4 s. The base has 100 health. Armour 150, base health 50 (only if the base
+  stands). Drones, jams, weak spots and Overcharge are gone. Drawn in 2D for now; the other three battlefields are stage 2.
+  Deal pin `bastionPreValley`.

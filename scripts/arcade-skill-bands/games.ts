@@ -111,7 +111,8 @@ import { blockfallDealSeedV2 } from "../../src/lib/duel/blockfallDealV2.server";
 import { alleyRollGameFor, arCheckpoint, ALLEYROLL_REV_DEALT } from "../../src/lib/arcade/alleyroll";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "../../src/lib/duel/alleyroll";
 import { bastionTankCheckpoint, bastionTankGameFor, BASTION_REV_IRON, BASTION_REV_TANK } from "../../src/lib/arcade/bastionTank";
-import { encodeBastionTankRun, replayBastionTankRun } from "../../src/lib/duel/bastion";
+import { bastionValleyGameFor } from "../../src/lib/arcade/bastionValley";
+import { encodeBastionTankRun, encodeBastionValleyRun, isBastionValley, replayBastionTankRun } from "../../src/lib/duel/bastion";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "../../src/lib/duel/cards";
 import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun } from "../../src/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor, MINIGOLF_REV, MINIGOLF_REV_CLASSIC } from "../../src/lib/arcade/minigolf";
@@ -404,7 +405,9 @@ export const GAMES: GameSpec[] = [
   // bastionRev 4 (15 Nov 2026, the levels): the level tuning plays each level's own game from the dealt puzzle.
   {
     ...simple("bastion", BASTION_REV_TANK, BASTION_REV_IRON, (rev) => bastionTankGameFor(rev), bastionTankCheckpoint, encodeBastionTankRun, (seed, raw, rev) => replayBastionTankRun(seed, raw, rev)),
-    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => bastionTankGameFor(puzzle.bastionRev, puzzle.level),
+    // bastionRev 8 (River Valley, 22 Dec 2026): its own game and log.
+    encode: (run, rev) => (isBastionValley(rev) ? encodeBastionValleyRun(run) : encodeBastionTankRun(run)),
+    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => (isBastionValley(puzzle.bastionRev) ? bastionValleyGameFor(puzzle.level) : bastionTankGameFor(puzzle.bastionRev, puzzle.level)),
   },
   // The Sports group (30 Oct 2026): Minigolf deals a bank course (seed and pars); golfRev 2 (crazy golf, 31 Oct 2026)
   // from its own bank, golfRev 1 (`seedForRev`) from the first.

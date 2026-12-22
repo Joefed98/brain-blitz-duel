@@ -2986,7 +2986,8 @@ export interface BastionPuzzleData {
   seed: number;
   /**
    * Rules revision: absent = the original shapes turret (60 s, practice only since Oct 2026); 2 = the first-person
-   * tank-defence shooter on the arcade scoring standard (1 Nov 2026, src/lib/arcade/bastionTank.ts), dealt in rooms.
+   * tank-defence shooter on the arcade scoring standard (1 Nov 2026, src/lib/arcade/bastionTank.ts); 8 = River Valley
+   * (22 Dec 2026, src/lib/arcade/bastionValley.ts): winding roads, tracks, turret and hull, dealt in rooms.
    */
   bastionRev?: number;
 }

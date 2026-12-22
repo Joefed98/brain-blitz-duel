@@ -205,7 +205,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     steady: "Start on {max}. Touching the edge: lose 5.",
     ricochet: "Climb high; bonuses for flow, lantern rides and scrolls. Up to {max}.",
     rooftop: "The longer you last, the more you score. The full minute is {max}.",
-    bastion: "Destroy tanks; bonuses for weak spots, fast reloads, drones, a safe base. Up to {max}.",
+    bastion: "Up to 150 for tank armour destroyed, 50 for the base’s health. Up to {max}.",
     hotfloor: arcadeOpen("each stage you survive"),
   };
 }
