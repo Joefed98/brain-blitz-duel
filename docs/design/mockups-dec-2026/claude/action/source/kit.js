@@ -30,17 +30,17 @@ export const spline = (g, p, start = true) => {
 export const at = (p, t) => { const s = clamp(t, 0, 0.99999) * (p.length - 1), i = Math.floor(s), u = s - i, a = p[i - 1] ?? p[i], b = p[i], c = p[i + 1], d = p[i + 2] ?? c; return [0, 1].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u)); };
 
 /**
- * A surface with relief, lit pixel by pixel. sample(x, y, o) fills o.h (height, px), o.r/g/b (0 to 1), o.a, o.s (shine), o.e (own light).
+ * A surface with relief, lit pixel by pixel. sample(x, y, o) fills o.h (height, px), o.r/g/b (0 to 1), o.a, o.s (shine), o.e (own light), o.lr/lg/lb (coloured light that falls on it).
  * lights: {x, y, z, col, k, r} (a lamp reaching r px) or {dir: [x, y, z], col, k}.
  */
 export function relief(x0, y0, w, h, sample, lights, amb, dpr = 2) {
   const W = Math.round(w * dpr), H = Math.round(h * dpr), g = sheet(w, h, dpr), im = g.createImageData(W, H), D = im.data;
-  const hs = new Float32Array((W + 1) * (H + 1)), px = new Float32Array(W * H * 6), o = { h: 0, r: 0, g: 0, b: 0, a: 1, s: 0, e: 0 };
+  const hs = new Float32Array((W + 1) * (H + 1)), px = new Float32Array(W * H * 6), own = new Float32Array(W * H * 3), o = { h: 0, r: 0, g: 0, b: 0, a: 1, s: 0, e: 0, lr: 0, lg: 0, lb: 0 };
   for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) {
-    o.a = 1; o.s = 0; o.e = 0; o.h = 0;
+    o.a = 1; o.s = 0; o.e = 0; o.h = 0; o.lr = o.lg = o.lb = 0;
     sample(x0 + (i + 0.5) / dpr, y0 + (j + 0.5) / dpr, o);
     hs[j * (W + 1) + i] = o.h;
-    if (i < W && j < H) px.set([o.r, o.g, o.b, o.a, o.s, o.e], (j * W + i) * 6);
+    if (i < W && j < H) { px.set([o.r, o.g, o.b, o.a, o.s, o.e], (j * W + i) * 6); own.set([o.lr, o.lg, o.lb], (j * W + i) * 3); }
   }
   const L = lights.map((l) => ({ ...l, c: rgb(l.col).map((v) => (v / 255) * l.k) })), A = rgb(amb[0]).map((v) => (v / 255) * amb[1]);
   for (const l of L) if (l.dir) { const n = Math.hypot(...l.dir); l.d = l.dir.map((v) => v / n); }
@@ -48,7 +48,8 @@ export function relief(x0, y0, w, h, sample, lights, amb, dpr = 2) {
     const q = (j * W + i) * 6;
     if (!px[q + 3]) continue;
     const k = j * (W + 1) + i, nx = (hs[k] - hs[k + 1]) * dpr, ny = (hs[k] - hs[k + W + 1]) * dpr, m = 1 / Math.sqrt(nx * nx + ny * ny + 1), X = x0 + i / dpr, Y = y0 + j / dpr;
-    let r = A[0], G = A[1], b = A[2], sr = 0, sg = 0, sb = 0;
+    const w = (j * W + i) * 3;
+    let r = A[0] + own[w], G = A[1] + own[w + 1], b = A[2] + own[w + 2], sr = 0, sg = 0, sb = 0;
     for (const l of L) {
       let dx, dy, dz, f = 1;
       if (l.d) [dx, dy, dz] = l.d;

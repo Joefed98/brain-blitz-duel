@@ -9,7 +9,7 @@ const G = {
   flip: [60, { start: [60, 0, 0], mid: [41, 0.28, 41], crash: [43, 0.25, 37], win: [9, 1, 187], loss: [0, 0.93, 139] }],
   ricochet: [60, { start: [60, 0, 0], mid: [33, 0.46, 68], hit: [31, 0.46, 68], win: [22, 1, 191], loss: [0, 0.92, 137] }],
   swing: [90, { start: [90, 0, 0], mid: [58, 0.37, 55], tunnel: [47, 0.52, 77], chase: [24, 0.80, 119], fall: [51, 0.44, 65], win: [13, 1, 184], loss: [0, 0.95, 141] }],
-  nightshift: [105, { start: [105, null, 0], mid: [78, null, 10], spotted: [63, null, 45], after: [70, null, 10], win: [21, null, 200], loss: [0, null, 120] }],
+  nightshift: [105, { start: [105, null, 0], mid: [71, null, 45], after: [64, null, 55], spotted: [52, null, 45], win: [38, null, 200], loss: [0, null, 100] }],
 };
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 for (const [game, [limit, frames]] of Object.entries(G)) {
