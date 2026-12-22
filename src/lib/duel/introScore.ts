@@ -23,6 +23,8 @@ import { partialCreditDealt } from "./partialCredit";
 import { standardNumberIntro } from "./standard/numberText";
 import { SPRINT_INTRO } from "./standard/sprintRules";
 import { ballTrackLogicIntro } from "./standard/ballTrackText";
+import { PATTERN_DEC22_INTRO } from "./standard/patternDec22Text";
+import { prePatternDec22Pinned } from "./patternDec22";
 import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
 import { fillMax, liveRecord } from "./roundMax";
@@ -107,7 +109,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     stroop: STANDARD_ATTENTION_INTRO.stroop,
 
     // Logic and pattern
-    unblock: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.unblock : PATTERN_STD_INTRO.unblock,
+    unblock: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.unblock : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.unblock : PATTERN_STD_INTRO.unblock,
     lightsout: logicStandardIntro("lightsout"),
     // Pipeline pipesRev 5 (the Pattern overhaul, patternNov15.ts): turns both ways, par in turns.
     pipes: preNov7Pinned() || prePatternNov15Pinned() ? PATTERN_STD_INTRO.pipes : PIPES_TWO_WAY_INTRO,

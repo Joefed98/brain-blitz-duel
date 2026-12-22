@@ -9,7 +9,8 @@ import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
 import { UnblockBoard, UnblockPuzzle, litAspect, unblockLook } from "@/components/puzzles/UnblockPuzzle";
 import { LitCar } from "@/components/puzzles/pattern/unblockLit";
-import { applyMove, countedMoves, decodeMoves, position, replayUnblock, vehicleCells } from "@/lib/duel/unblock";
+import { prePatternDec22Pinned } from "@/lib/duel/patternDec22";
+import { applyMove, countedMoves, decodeMoves, gateHome, position, replayUnblock, vehicleCells } from "@/lib/duel/unblock";
 import { unblockCarSprite } from "@/components/puzzles/pattern/unblockArt";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
 import "@/polish-layout/polish-nov3-pattern.css";
@@ -26,7 +27,25 @@ const EXAMPLE_VEHICLES: UnblockVehicle[] = [
   { id: 2, axis: "v", len: 2, row: 2, col: 5 },
 ];
 
+/** unblockRev 6's example: two marked cars whose lanes cross (22 Dec 2026). */
+const JOINT_VEHICLES: UnblockVehicle[] = [
+  { id: 0, axis: "h", len: 2, row: 2, col: 0 },
+  { id: 1, axis: "v", len: 2, row: 0, col: 4 },
+  { id: 2, axis: "h", len: 2, row: 5, col: 3 },
+];
+const JOINT_GATES = [{ id: 0, side: 1 as const }, { id: 1, side: 1 as const }];
+
 function IntroExample() {
+  if (!prePatternDec22Pinned())
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <p className="text-sm text-muted-foreground">Slide the cars. Bring every marked car to the gate with its own sign, all at the same time.</p>
+        <div className="relative" style={{ width: 150 }}>
+          <UnblockBoard vehicles={JOINT_VEHICLES} size={150} gates={JOINT_GATES} />
+        </div>
+        <p className="text-xs text-muted-foreground">Fewer moves earn a bonus; Undo gives a move back. Beat the clock.</p>
+      </div>
+    );
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
@@ -198,6 +217,10 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const n = unblockLot(puzzle);
   const before = laneBlockers(start, n).length;
   const replay = safeReplay(start, answer, n);
+  if (puzzle.gates) {
+    const home = replay ? puzzle.gates.filter((g) => gateHome(replay.vehicles, g, n)).length : 0;
+    return count(home, puzzle.gates.length, "cars lined up", { one: "car lined up" });
+  }
   const left = replay ? laneBlockers(replay.vehicles, n).length : before;
   const of = Math.max(1, before);
   return count(replay?.solved ? of : before - left, of, "cars cleared", { one: "car cleared" });
@@ -285,7 +308,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   const replay = start.length > 0 && myAnswer !== null ? safeReplay(start, myAnswer, lot) : null;
   const overhaul = usesPatternNov15(puzzle, "unblock");
   const yours = replay?.vehicles ?? null;
-  const blockers = yours && !myCorrect ? laneBlockers(yours, lot) : [];
+  const blockers = yours && !myCorrect && !puzzle.gates ? laneBlockers(yours, lot) : [];
+  const homeCount = yours && puzzle.gates ? puzzle.gates.filter((g) => gateHome(yours, g, lot)).length : 0;
 
   // The key numbers from the stored grade (its `moves`, par and time left); the replay only stands in on a row
   // stored without them.
@@ -301,14 +325,14 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   const solutionBoard = (
     <div className="unblock-reveal-space">
       <div ref={view === "solution" ? boardRef : undefined} className="unblock-reveal-board" data-unblock-reveal-step={frame} style={fitStyle}>
-        <UnblockBoard vehicles={shown} cols={n} rows={lot.rows} exit={lot.exit} look={look} />
+        <UnblockBoard vehicles={shown} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates} />
       </div>
     </div>
   );
   const yoursBoard = yours ? (
     <div className="unblock-reveal-space">
       <div ref={view === "yours" || !available ? boardRef : undefined} className="unblock-reveal-board" data-unblock-yours-board={myCorrect ? "solved" : "unfinished"} style={fitStyle}>
-        <UnblockBoard vehicles={yours} cols={n} rows={lot.rows} exit={lot.exit} look={look}>{blockers.length ? <BlockerMarks vehicles={yours} ids={blockers} n={n} rows={lot.rows} /> : null}</UnblockBoard>
+        <UnblockBoard vehicles={yours} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates}>{blockers.length ? <BlockerMarks vehicles={yours} ids={blockers} n={n} rows={lot.rows} /> : null}</UnblockBoard>
       </div>
     </div>
   ) : null;
@@ -331,6 +355,10 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
               <p className="unblock-reveal-note" data-unblock-blockers={blockers.length}>
                 {blockers.length === 1 ? "1 car" : `${blockers.length} cars`} still in the gold car’s way
               </p>
+            ) : puzzle.gates && !myCorrect ? (
+              <p className="unblock-reveal-note">
+                {homeCount} of {puzzle.gates.length} marked cars lined up
+              </p>
             ) : null}
           </div>
         </div>
@@ -344,7 +372,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
       ) : start.length > 0 ? (
         <div className="unblock-reveal-space">
           <div ref={boardRef} className="unblock-reveal-board" style={fitStyle}>
-            <UnblockBoard vehicles={start} cols={n} rows={lot.rows} exit={lot.exit} look={look} />
+            <UnblockBoard vehicles={start} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates} />
           </div>
         </div>
       ) : null}

@@ -34,6 +34,7 @@ import { dealGameReviewNov15 } from "./gameReviewNov15";
 import { dealPatternNov15 } from "./patternNov15";
 import { dealPatternDec14 } from "./patternDec14";
 import { varyPatternDec14 } from "./patternDec14.server";
+import { dealPatternDec22 } from "./patternDec22.server";
 import { dealTopsyLine } from "./topsyLine";
 import { withPipesTwoWayPar } from "./depth4/pipesTaps";
 import { dealWordOverhaul } from "./wordOverhaul.server";
@@ -295,6 +296,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   // Comebacks build 2 (18 Dec 2026, ringsGear.server.ts): Turntable ringsRev 5, the gear train at the deal's level, in
   // place of the concentric rings (the signed gallery, docs/mockups/retired-return-dec-2026/rings/design.md).
   { name: "ringsGears", deal: dealRingsGears },
+  // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts; docs/gameplay/).
+  { name: "patternDec22", deal: dealPatternDec22 },
   // Apply after the wide Flood replacement. Historical deals keep their original cutoff.
   {
     name: "logicDeadline",

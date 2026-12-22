@@ -130,6 +130,7 @@ import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, O
 import { BT_BALLS, BT_V7_BALLS, btIsV7Play } from "@/lib/arcade/ballTrack";
 import { minigolfDemoPlays } from "./minigolfDemoRule";
 import { PATTERN_DEC14_STAMPS } from "./patternDec14";
+import { PATTERN_DEC22_STAMPS } from "./patternDec22";
 import { clashPlays3, CLASH_REV_DEPTH } from "@/lib/arcade/colourClash";
 
 /**
@@ -290,6 +291,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // Expert), so a demo recorded before it (the bundled unblockRev 4 one included) stays stopped and the intro shows its
   // still until one is recorded on unblockRev 5.
   if (data.type === "unblock" && demo?.puzzle.type === "unblock" && (demo.puzzle.unblockRev ?? 0) < PATTERN_DEC14_STAMPS.unblock!.to) return null;
+  // unblockRev 6 (22 Dec 2026): every marked car home at once, so a demo of the gold car alone would teach the old rule.
+  if (data.type === "unblock" && demo?.puzzle.type === "unblock" && demo.puzzle.unblockRev !== PATTERN_DEC22_STAMPS.unblock.rev) return null;
   if (data.type === "laser" && demo?.puzzle.type === "laser" && (demo.puzzle.laserRev ?? 0) < 4) return null;
   if (data.type === "tiles" && demo?.puzzle.type === "tiles" && (demo.puzzle.tilesRev ?? 0) < 4) return null;
   // Operator's gaps (puzzle polish, 3 Nov 2026, gapsRev 1): number and mixed gaps on a new screen, so a signs-only demo

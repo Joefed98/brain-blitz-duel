@@ -424,3 +424,8 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
 - **Turntable, `ringsRev` 6.** The same gear trains and deals; speed is now 30 and turns 20 (`GEAR_STD_TURNS`), and an
   unfinished round earns 130 x the turns no longer needed ÷ par, from the positions left standing. The two practice
   challenges ask for the new parts. Check: `scripts/turntable-turns-check.ts`.
+- **Gridlock, `unblockRev` 6.** Normal and above: every marked car stands at its own gate at the same time (two marked
+  cars whose lanes cross; Hard adds a three-space lorry to the shortest line; Expert three marked cars and a blocker in
+  two of their lanes). A car home early stays movable. Easy keeps the gold car alone. Numbers: `UNBLOCK_JOINT_LEVELS`;
+  boards: `scripts/unblock-joint-bank.ts` (exact par, and gold car first always costs extra). Undo and Reset are free.
+  Unfinished: 130 x slides no longer needed ÷ par, from the final lot. Check: `scripts/gridlock-joint-check.ts`.

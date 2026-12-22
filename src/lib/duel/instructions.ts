@@ -44,6 +44,7 @@ import { preNumberOverhaulPinned } from "./numberOverhaul";
 import { preNumberRedesignPinned } from "./numberRedesign";
 import { prePatternNov15Pinned } from "./patternNov15";
 import { prePatternDec14Pinned } from "./patternDec14";
+import { PATTERN_DEC22_HELP } from "./standard/patternDec22Text";
 import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, PUSH_DEC14_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
 import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
@@ -712,10 +713,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           ], { penalties: [`Tracing non-words: ${WORDHUNT_FREE_MISSES} plus ${WORDHUNT_FREE_MISSES_PER_WORD} for each word found are free, then each takes ${WORDHUNT_MISS_COST_PCT} % off`], total: "{max}" as unknown as number }),
     },
     unblock: {
-      goal: "Slide the gold car out through the exit.",
+      goal: prePatternDec22Pinned() ? "Slide the gold car out through the exit." : "Bring every marked car to its gate at the same time.",
       how: [
         { action: "Drag a car", detail: "along its own direction." },
-        { action: "Clear a path", detail: "for the gold car." },
+        prePatternDec22Pinned() ? { action: "Clear a path", detail: "for the gold car." } : { action: "Match the signs:", detail: "each marked car has a gate with its own sign." },
         // Pattern review fixes (15 Nov 2026): the screen shows Moves and Par pills, and Undo keeps the move counted.
         { action: "Par", detail: "is the fewest moves, shown beside your moves." },
         // The Pattern overhaul (15 Nov 2026, unblockRev 4): Undo and Reset give the move back.
@@ -724,12 +725,20 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           : { action: "Undo and Reset", detail: "give the move back: only the slides left on the board count.", helpOnly: true },
         // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.
         // The Pattern redesign (14 Dec 2026, unblockRev 5): Hard and Expert on taller lots.
-        prePatternDec14Pinned()
+        ...(prePatternDec22Pinned()
+          ? []
+          : [
+              { action: "A car at its gate", detail: "stays on the lot and can still be moved: the round ends only when they are all home together.", helpOnly: true },
+              { action: "One slide", detail: "is one move, however far the car goes.", helpOnly: true },
+            ]),
+        !prePatternDec22Pinned()
+          ? { action: "Levels:", detail: "Easy is the gold car alone on a 6 × 6 lot; Normal two marked cars whose lanes cross; Hard a 7 × 8 lot, 70 seconds; Expert a 7 × 9 lot with three marked cars, 75 seconds.", helpOnly: true }
+          : prePatternDec14Pinned()
           ? { action: "Levels:", detail: "Easy is a half-empty 6 × 6 lot; Hard a fuller 7 × 7 lot and a longer line, 70 seconds; Expert the longest line, 75 seconds.", helpOnly: true }
           : { action: "Levels:", detail: "Easy is a half-empty 6 × 6 lot; Hard a taller 7 × 8 lot and a longer line, 70 seconds; Expert a 7 × 9 lot and the longest line, 75 seconds.", helpOnly: true },
       ],
       // Partial-credit fixes (7 Nov 2026, partialCredit.ts): the new stamp's unfinished credit.
-      score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.unblock : PATTERN_STD_HELP.unblock,
+      score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.unblock : partialCreditDealt() ? PARTIAL_PATTERN_HELP.unblock : PATTERN_STD_HELP.unblock,
     },
     blockparty: {
       goal: "Fit every piece into the free squares.",

@@ -1157,6 +1157,17 @@ export interface UnblockPuzzleData {
   rows?: number;
   /** The exit's row, the gold car's (unblockRev 5's tall lots: the middle row). Absent = UNBLOCK_EXIT_ROW (2). Public. */
   exitRow?: number;
+  /**
+   * unblockRev 6 (22 Dec 2026), Normal and above: every marked vehicle's gate, the gold car's (id 0) first. The round is
+   * won only when every one stands at its gate at the same time. Absent = the gold car alone. Public.
+   */
+  gates?: UnblockGate[];
+}
+
+/** A marked vehicle's gate: the far end of its own lane (1 = right or bottom, -1 = left or top). */
+export interface UnblockGate {
+  id: number;
+  side: 1 | -1;
 }
 
 /** A Gridlock puzzle's lot size: its own `cols`, else 7 (every deal before levels). */
@@ -1170,6 +1181,8 @@ export interface UnblockLot {
   cols: number;
   rows: number;
   exit: number;
+  /** unblockRev 6's gates (the puzzle's own); absent = the gold car's exit alone. */
+  gates?: readonly UnblockGate[];
 }
 
 /**
@@ -1184,13 +1197,13 @@ export function lotOf(lot: UnblockLotArg = UNBLOCK_COLS): UnblockLot {
 }
 
 /** A Gridlock puzzle's lot: `cols`, `rows` (else the columns) and `exitRow` (else row 2). */
-export function unblockLot(puzzle: { cols?: number; rows?: number; exitRow?: number } | null | undefined): UnblockLot {
+export function unblockLot(puzzle: { cols?: number; rows?: number; exitRow?: number; gates?: UnblockGate[] } | null | undefined): UnblockLot {
   const cols = unblockCols(puzzle);
   const r = puzzle?.rows;
   const rows = typeof r === "number" && Number.isInteger(r) && r >= 5 && r <= 9 ? r : cols;
   const e = puzzle?.exitRow;
   const exit = typeof e === "number" && Number.isInteger(e) && e >= 0 && e < rows ? e : UNBLOCK_EXIT_ROW;
-  return { cols, rows, exit };
+  return { cols, rows, exit, ...(puzzle?.gates?.length ? { gates: puzzle.gates } : {}) };
 }
 
 /* -------------------------------------------------------------------------- */
