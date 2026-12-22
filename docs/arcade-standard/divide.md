@@ -1,4 +1,49 @@
-# The Divide (`divide`, `divideRev` 1), a Joulz game
+# The Divide (`divide`, `divideRev` 2), a Joulz game
+
+## divideRev 2 (22 Dec 2026): only deep captures chain
+
+The agreed gameplay change (`docs/gameplay/games/divide.md`). The field, the sparks, the controls, the captures, the targets
+and the five maximums are divideRev 1's; only what joins the chain differs.
+
+| Part | Max | How |
+|---|---|---|
+| Territory (core) | 100 | a straight line of the land claimed, full at the level's target |
+| Gold beacons | 40 | a share for each of the three |
+| Clean captures | 25 | reach the target, less 10 for each cut |
+| Deep capture chains | 20 | 5 for a ×2 deep capture, 10 for each at ×3, the last trimmed to 20 |
+| Speed | 15 | full with the target reached by par, to 0 at the buzzer |
+
+- **A deep capture** gets at least three cells clear of the land owned when it left **and** claims at least 24 cells (wire and
+  pockets). `DIVIDE_DEEP` in `src/lib/arcade/divideLevels.ts` holds the three figures (depth, cells, window).
+- **Two points the page left open, and what was built.** Depth counts corners: it is the larger of the rows and the columns to
+  the nearest land, so neither running alongside your land nor rounding a corner of it counts as deep. A shallow capture
+  leaves the chain and its timer exactly as they were: it neither ends the chain nor refreshes the six seconds.
+- **What the player sees**, drawn plainly: three depth pips top left while the wire is out, "Deep" on the board as the third
+  fills, the chain's seconds left top right (as before), and under a capture's gain "Deep: chain started", "Too shallow to
+  chain" or "Deep, but under 5%".
+- `DIVIDE_LEVELS_V2` starts as divideRev 1's table, on its own.
+- **200 on every deal**: the 120 seeds a level are kept; all 480 were proved again on this rule through the server replay by a
+  player whose swipes are never closer than 200 ms (`scripts/divide2-lib.ts`). divide2-check re-proves a sample, or every one
+  with `--full` (`--part=k/n` shares them out).
+- **The page's Hard probes** (the first 12 deals, `scripts/divide-bots.ts --probes 12`):
+
+| Bot | Median score | Chain filled | Target reached |
+|---|---|---|---|
+| Stays within two cells, starting border only | 48 | 0 of 12 | 0 of 12 |
+| Stays within two cells, any land | 160 | 0 of 12 (was 11) | 9 of 12 |
+| Darts exactly three out, starting border only | 91 | 12 of 12 | 0 of 12 |
+| Darts exactly three out, any land | 180 | 12 of 12 | 10 of 12 |
+| Repeats 24–32-cell captures | 180 | 12 of 12 | 10 of 12 |
+
+  So the rule stops shallow play filling the chain, but a player who darts out three cells and straight back still fills it.
+- Bot medians, 12 deals a level (weak / average / good / great / near-perfect / elite / flawless): Easy 190 / 180 / 175 / 155 /
+  160 / 195 / 195, Normal 113 / 143 / 116 / 170 / 190 / 200 / 200, Hard 76 / 115 / 88 / 135 / 180 / 195 / 200, Expert 98 / 70 / 40 /
+  123 / 160 / 200 / 200. On Easy the bolder bots are cut more often than the timid ones, as on divideRev 1.
+- Checks: divide2-check (this stamp), divide-check (the shared rules and divideRev 1).
+
+The rest of this page is divideRev 1's record.
+
+# divideRev 1
 
 Built to the signed round-4 mockup (gallery #752, `docs/mockups/new-games-dec-2026/games/divide.md` on
 `claude/zen-faraday-p2h6ow`; Joe signed round 4 on 19 Dec 2026) on the deterministic arcade engine, born on the arcade

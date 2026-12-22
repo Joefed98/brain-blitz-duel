@@ -1395,7 +1395,7 @@ const divideSummary: SummaryBuilder = (result) => {
   const cuts = n("cuts");
   return {
     summary: `${n("pct")}% claimed, ${n("beacons")} of 3 beacons, ${cuts ? `${cuts} cut${cuts === 1 ? "" : "s"}` : "no cuts"}`,
-    detail: [result.extra?.["won"] ? "Target reached" : "Target missed"],
+    detail: [`${result.extra?.["won"] ? "Target reached" : "Target missed"}${n("divideRev") >= 2 ? `, ${n("deep")} deep capture${n("deep") === 1 ? "" : "s"}` : ""}`],
   };
 };
 

@@ -207,7 +207,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
   { type: "swerve", field: "swerveRev", rev: 3, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
-  { type: "divide", field: "divideRev", rev: 1, batch: "Joulz" },
+  { type: "divide", field: "divideRev", rev: 2, batch: "Joulz" },
   // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).
   { type: "reactor", field: "reactorRev", rev: 1, batch: "Action" },
 ];

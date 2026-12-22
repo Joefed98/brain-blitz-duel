@@ -72,7 +72,7 @@ import { CIRCUIT_REV_WIRE, circuitGameFor, ctCheckpoint } from "@/lib/arcade/cir
 import { encodeCircuitRun, replayCircuitRun } from "@/lib/duel/circuit";
 import { CIRCUIT_DEALS } from "@/lib/duel/circuitDeal.server";
 // The Divide (Joulz, 19 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
-import { divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
+import { DIVIDE_REV_DEEP, divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
 import { encodeDivideRun, replayDivideRun } from "@/lib/duel/divide";
 import { DIVIDE_DEALS } from "@/lib/duel/divideDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";

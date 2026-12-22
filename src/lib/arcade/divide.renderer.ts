@@ -32,7 +32,7 @@ import type { ArenaSceneView } from "./arenaScene.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   divideCentre, divideClaim, divideGameFor, divideHazardAt, divideHazardLive, divideIsBorder, dividePct, divideScore, divideTargetCells, divideWon,
-  DIVIDE_BEACONS, DIVIDE_BORDER, DIVIDE_BOUNCE, DIVIDE_CELL, DIVIDE_CHAIN_WINDOW, DIVIDE_COLS, DIVIDE_CU, DIVIDE_FIELD, DIVIDE_H, DIVIDE_LIVES,
+  DIVIDE_BEACONS, DIVIDE_BORDER, DIVIDE_BOUNCE, DIVIDE_CELL, DIVIDE_CHAIN_WINDOW, DIVIDE_COLS, DIVIDE_CU, DIVIDE_DEEP, DIVIDE_FIELD, DIVIDE_H, DIVIDE_LIVES, DIVIDE_REV, DIVIDE_REV_DEEP,
   DIVIDE_PATROL, DIVIDE_ROWS, DIVIDE_SPARK_R, DIVIDE_W, type DivideHazard, type DivideState,
 } from "./divide";
 
@@ -1117,6 +1117,53 @@ function drawChain(c: Ctx, L: DivideLayout, s: DivideState, t: number): void {
   c.restore();
 }
 
+/**
+ * divideRev 2, top left under the pills while the wire is out: how deep this trip has been, a pip a cell, and "Deep" once
+ * it is deep enough for the chain. Drawn plainly (the look is redrawn later).
+ */
+function drawDepth(c: Ctx, L: DivideLayout, s: DivideState): void {
+  if (s.rev < DIVIDE_REV_DEEP || !s.trail.length || s.ended) return;
+  const reach = s.reach ?? 0;
+  const deep = reach >= DIVIDE_DEEP.depth;
+  const col = deep ? CY_PALE : GOLD2;
+  const h = 26;
+  const x = L.x0 + 4;
+  const y = L.y0 + L.ch * 2 + 4;
+  c.save();
+  c.font = `800 13px ${FONT}`;
+  // The pips stand clear of the longer word, so the pill keeps its size when the word changes.
+  const pips = 10 + c.measureText("Depth").width + 13;
+  const w = pips + DIVIDE_DEEP.depth * 14;
+  pill(c, x, y, w, h, col);
+  c.textBaseline = "middle";
+  c.textAlign = "left";
+  c.font = `800 13px ${FONT}`;
+  c.fillStyle = deep ? col : INK_2;
+  c.fillText(deep ? "Deep" : "Depth", x + 10, y + h / 2 + 0.5);
+  for (let i = 0; i < DIVIDE_DEEP.depth; i++) {
+    c.beginPath();
+    c.arc(x + pips + i * 14, y + h / 2, 4, 0, TAU);
+    if (i < reach) {
+      c.fillStyle = col;
+      c.fill();
+    } else {
+      c.strokeStyle = "rgba(255,255,255,0.45)";
+      c.lineWidth = 1.4;
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
+/** divideRev 2: what a closed loop says under its gain when it isn't a chain step: why it counted, or why it didn't. */
+export function divideLoopWord(s: Pick<DivideState, "rev">, loop: { n: number; depth?: number; chain: number }): string {
+  if (s.rev < DIVIDE_REV_DEEP || loop.chain > 1) return "";
+  if (loop.chain === 1) return "Deep: chain started";
+  const deep = (loop.depth ?? 0) >= DIVIDE_DEEP.depth;
+  if (deep) return "Deep, but under 5%";
+  return loop.n >= DIVIDE_DEEP.cells ? "Too shallow to chain" : "";
+}
+
 /* ================================ The claim front ================================ */
 
 function drawFrontBack(c: Ctx, L: DivideLayout, F: Front, t: number, low: boolean): void {
@@ -1668,6 +1715,15 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
       if (chainPop) clear(word, wx, ty, 28);
       haloText(c, word, wx, ty, 28, "#FFF1C4", alpha);
       if (chainPop) haloText(c, `Chain ×${chainPop.v}`, wx, ty - 34, 22, CY_PALE, alpha);
+      const why = cl ? divideLoopWord(s, cl) : "";
+      if (why) {
+        const nx = clamp(mx, 84, L.w - 84);
+        haloText(c, why, nx, clear(why, nx, ty + 25, 14), 14, cl!.chain ? CY_PALE : INK, alpha);
+      }
+    }
+    if (p.k === 7 && a < 60 && !ended && s.trail.length) {
+      const wx = clamp(px, 40, L.w - 40);
+      haloText(c, "Deep", wx, clear("Deep", wx, Math.max(L.y0 + L.ch * 4, py - L.ch * 2.6), 20), 20, CY_PALE, a < 45 ? 1 : 1 - (a - 45) / 15);
     }
     if (p.k === 3 && a < 70 && !ended) {
       const wx = clamp(px, 50, L.w - 50);
@@ -1757,6 +1813,7 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
   const lostAge = s.cut ? tc - s.cut.t : -1;
   drawHud(c, L, s, (lostAge >= 0 && lostAge < 150) || (ended === 2) ? 1 : -1);
   drawChain(c, L, s, tc);
+  drawDepth(c, L, s);
   // 15. The finish card.
   if (ended) drawCard(c, L, s, won, age);
   c.restore();
@@ -1849,8 +1906,8 @@ export const DIVIDE_FX: ArcadeFxSpec<DivideState> = {
 };
 
 /** The sim game with this art (what the stage and stills draw), through the shared miss effect. */
-export function divideArtGame(level?: Level | null): ArcadeGame<DivideState, ArcadeInputEvent | null> {
-  return { ...divideGameFor(level), draw: withArcadeFx(DIVIDE_FX, (ctx, s, size) => drawDivide(ctx, s, size)) };
+export function divideArtGame(level?: Level | null, rev: number = DIVIDE_REV): ArcadeGame<DivideState, ArcadeInputEvent | null> {
+  return { ...divideGameFor(level, rev), draw: withArcadeFx(DIVIDE_FX, (ctx, s, size) => drawDivide(ctx, s, size)) };
 }
 
 

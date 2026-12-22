@@ -177,7 +177,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
     goldrush: "Carry gems out of the cave; bonuses for a quick escape, lives kept and depth. Up to {max}.",
     touchdown: "Land every pad; bonuses for soft landings, the centre mark and fuel left. Up to {max}.",
-    divide: "Claim land to the target; bonuses for beacons, no cuts, quick loops and speed. Up to {max}.",
+    divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
     reactor: "Keep power in its band; bonuses for steady systems, clean alarms, no meltdown. Up to {max}.",
     outpost: "Score each wave held, plus hearts kept, coins spent well and waves sent early. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",

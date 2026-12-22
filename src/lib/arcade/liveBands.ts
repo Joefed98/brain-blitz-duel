@@ -56,7 +56,7 @@ import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfal
 import { STORM_REV_SURVIVAL, STORM_STD_SPEC_V2 } from "./storm";
 import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V2 } from "./chargebank2";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
-import { DIVIDE_REV, DIVIDE_STD_SPEC } from "./divide";
+import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
 import { SLIPSTREAM_REV, SLIPSTREAM_STD_SPEC } from "./slipstream";
@@ -309,7 +309,7 @@ export const LIVE_BANDS = {
   // bastionRev 7 (the Action redesign review, 18 Dec 2026): bastionRev 6's play, lines and window with the far tanks larger.
   bastion: { field: "bastionRev", rev: BASTION_REV_BIG, curve: BASTION_V5_BAND_CURVE, std: BASTION_STD_SPEC_V7.normal, born: true },
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): born on the arcade scoring standard at divideRev 1.
-  divide: { field: "divideRev", rev: DIVIDE_REV, curve: stdCoreCurve(DIVIDE_STD_SPEC), std: DIVIDE_STD_SPEC, born: true },
+  divide: { field: "divideRev", rev: DIVIDE_REV_DEEP, curve: stdCoreCurve(DIVIDE_STD_SPEC_V2), std: DIVIDE_STD_SPEC_V2, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;

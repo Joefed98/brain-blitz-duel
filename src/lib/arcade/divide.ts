@@ -33,6 +33,11 @@
  * (5 a ×2 loop, 10 a ×3 loop); Speed 15, full with the target reached by the level's par, to 0 at the buzzer. Any run
  * that played scores at least 1; no input scores 0.
  *
+ * **divideRev 2** (22 Dec 2026; docs/gameplay/games/divide.md) changes the chain alone: a capture joins it only when it is
+ * *deep*, that is the spark went at least DIVIDE_DEEP.depth cells from the nearest land owned when it left, corners included, **and** closing
+ * claimed at least DIVIDE_DEEP.cells. A shallow capture keeps its land and beacons, scores no chain points and leaves the
+ * chain and its timer exactly as they were. Everything else, and every divideRev 1 round, is as it was.
+ *
  * Integer maths only: positions in 1/256 world px, squared distances, no floats, no wall clock, the engine's PRNG for
  * the deal. `step` is pure.
  */
@@ -40,12 +45,21 @@ import type { Level } from "@/lib/levels/levels";
 import { inputRange, isqrt, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
-import { DIVIDE_LEVELS, type DivideLevel } from "./divideLevels";
+import { DIVIDE_DEEP, DIVIDE_LEVELS, DIVIDE_LEVELS_V2, type DivideLevel } from "./divideLevels";
 
-export { DIVIDE_LEVELS, type DivideLevel };
+export { DIVIDE_DEEP, DIVIDE_LEVELS, DIVIDE_LEVELS_V2, type DivideLevel };
 
-/** divideRev 1: the stamp every dealt round carries. */
+/** divideRev 1 (19 Dec 2026): stored rounds. */
 export const DIVIDE_REV = 1;
+/** divideRev 2 (22 Dec 2026): only deep captures join the chain. */
+export const DIVIDE_REV_DEEP = 2;
+/** The stamp new rounds are dealt. */
+export const DIVIDE_REV_DEALT = DIVIDE_REV_DEEP;
+
+/** The levels a stamp plays by. */
+export function divideLevelsAt(rev: number): Readonly<Record<Level, DivideLevel>> {
+  return rev >= DIVIDE_REV_DEEP ? DIVIDE_LEVELS_V2 : DIVIDE_LEVELS;
+}
 
 export const DIVIDE_COLS = 20;
 export const DIVIDE_ROWS = 34;
@@ -182,8 +196,8 @@ export function divideRouteCells(h: DivideHazard): number[] {
 }
 
 /** The whole field, dealt from the seed at init: every spark and beacon. */
-export function dividePlan(seed: number, levelName: Level = "normal"): DividePlan & { rng: number } {
-  const lv = DIVIDE_LEVELS[divideLevelOf(levelName)];
+export function dividePlan(seed: number, levelName: Level = "normal", rev: number = DIVIDE_REV): DividePlan & { rng: number } {
+  const lv = divideLevelsAt(rev)[divideLevelOf(levelName)];
   let rng = seed | 0;
   const draw = (n: number) => {
     const r = rngBelow(rng, n);
@@ -271,7 +285,7 @@ export function dividePlan(seed: number, levelName: Level = "normal"): DividePla
 /* ================================ State ================================ */
 
 /** A moment for the renderer's juice: 1 a loop closed (v = cells gained), 2 a cut, 3 a near miss, 4 a beacon taken,
- * 5 the chain rose (v = ×n), 6 the target reached. x, y in whole world px. */
+ * 5 the chain rose (v = ×n), 6 the target reached, 7 (divideRev 2) this trip is deep enough. x, y in whole world px. */
 export interface DividePop {
   t: number;
   k: number;
@@ -295,6 +309,8 @@ export interface DivideLoop {
   chain: number;
   /** A spark came close to its trail. */
   near: number;
+  /** divideRev 2: the furthest the trip went from your land, in cells. */
+  depth?: number;
 }
 
 export interface DivideState {
@@ -325,6 +341,8 @@ export interface DivideState {
   chain: number;
   chainAt: number;
   chainPts: number;
+  /** divideRev 2: how deep this trip has been so far, in cells from your land (0 at home). */
+  reach?: number;
   /** Near misses (display), and which sparks came close to this trail (bitmask). */
   nears: number;
   nearMask: number;
@@ -344,14 +362,14 @@ export interface DivideState {
   loops: readonly DivideLoop[];
 }
 
-export function divideInit(seed: number, levelName?: Level | null): DivideState {
+export function divideInit(seed: number, levelName?: Level | null, rev: number = DIVIDE_REV): DivideState {
   const level = divideLevelOf(levelName);
-  const lv = DIVIDE_LEVELS[level];
-  const plan = dividePlan(seed, level);
+  const lv = divideLevelsAt(rev)[level];
+  const plan = dividePlan(seed, level, rev);
   const owned = new Array<number>(DIVIDE_COLS * DIVIDE_ROWS).fill(0);
   for (let r = 0; r < DIVIDE_ROWS; r++) for (let c = 0; c < DIVIDE_COLS; c++) if (divideIsBorder(c, r)) owned[divideCell(c, r)] = 1;
   return {
-    rev: DIVIDE_REV,
+    rev,
     ...(level === "normal" ? {} : { level }),
     lv,
     plan: { hazards: plan.hazards, beacons: plan.beacons },
@@ -372,6 +390,7 @@ export function divideInit(seed: number, levelName?: Level | null): DivideState 
     chain: 0,
     chainAt: -100000,
     chainPts: 0,
+    ...(rev >= DIVIDE_REV_DEEP ? { reach: 0 } : {}),
     nears: 0,
     nearMask: 0,
     targetTick: 0,
@@ -500,6 +519,19 @@ function canMove(heading: number, cell: number, dir: number, trail: readonly num
   return true;
 }
 
+/** Cells from a cell to the nearest land, corners included (1 touches it, even at a corner; the larger of rows and columns). */
+export function divideDepth(owned: readonly number[], cell: number): number {
+  const c0 = cell % DIVIDE_COLS;
+  const r0 = Math.floor(cell / DIVIDE_COLS);
+  let best = DIVIDE_COLS + DIVIDE_ROWS;
+  for (let i = 0; i < owned.length; i++) {
+    if (!owned[i]) continue;
+    const d = Math.max(Math.abs((i % DIVIDE_COLS) - c0), Math.abs(Math.floor(i / DIVIDE_COLS) - r0));
+    if (d < best) best = d;
+  }
+  return best;
+}
+
 export function divideStep(state: DivideState, input: ArcadeInputEvent | null): DivideState {
   if (state.ended) return state;
   const tick = state.tick + 1;
@@ -511,6 +543,8 @@ export function divideStep(state: DivideState, input: ArcadeInputEvent | null): 
   let claim = state.claim;
   let cut = state.cut;
   let loops = state.loops;
+  const deepRule = state.rev >= DIVIDE_REV_DEEP;
+  let reach = state.reach ?? 0;
   if (input && input.k === DIVIDE_INPUT && input.a >= 1 && input.a <= 5) {
     want = input.a;
     acted = 1;
@@ -538,6 +572,11 @@ export function divideStep(state: DivideState, input: ArcadeInputEvent | null): 
           nearMask = 0;
         }
         trail = [...trail, next];
+        if (deepRule) {
+          const was = reach;
+          reach = Math.max(reach, divideDepth(owned, next));
+          if (was < DIVIDE_DEEP.depth && reach >= DIVIDE_DEEP.depth) pops = pushPop(pops, { t: tick, k: 7, x: divideCentre(next % DIVIDE_COLS) >> 8, y: divideCentre(Math.floor(next / DIVIDE_COLS)) >> 8, v: reach });
+        }
       }
     }
   }
@@ -579,6 +618,7 @@ export function divideStep(state: DivideState, input: ArcadeInputEvent | null): 
     want = 0;
     chain = 0;
     chainAt = -100000;
+    reach = 0;
     nearMask = 0;
   } else if (trail.length && atCentre(px, py) && owned[divideSparkCell({ px, py })] === 1) {
     // Home: the loop closes.
@@ -605,7 +645,7 @@ export function divideStep(state: DivideState, input: ArcadeInputEvent | null): 
       if (row > r1) r1 = row;
     }
     let loopChain = 0;
-    if (gained >= DIVIDE_CHAIN_FLOOR) {
+    if (deepRule ? gained >= DIVIDE_DEEP.cells && reach >= DIVIDE_DEEP.depth : gained >= DIVIDE_CHAIN_FLOOR) {
       chain = chain && tick - chainAt <= DIVIDE_CHAIN_WINDOW ? Math.min(DIVIDE_CHAIN_CAP, chain + 1) : 1;
       chainAt = tick;
       loopChain = chain;
@@ -628,7 +668,8 @@ export function divideStep(state: DivideState, input: ArcadeInputEvent | null): 
       pops = pushPop(pops, { t: tick, k: 6, x: px >> 8, y: py >> 8, v: land });
     }
     claim = { t: tick, at, cells };
-    loops = [...loops, { t: tick, n: gained, c0, r0, c1, r1, at, chain: loopChain, near: nearMask ? 1 : 0 }];
+    loops = [...loops, { t: tick, n: gained, c0, r0, c1, r1, at, chain: loopChain, near: nearMask ? 1 : 0, ...(deepRule ? { depth: reach } : {}) }];
+    reach = 0;
     trail = [];
     anchor = -1;
     dir = 0;
@@ -643,7 +684,7 @@ export function divideStep(state: DivideState, input: ArcadeInputEvent | null): 
   if (ended) endTick = tick;
   return {
     ...state, tick, px, py, dir, want, acted, lives, cuts, anchor, trail, owned, land, nears, nearMask, chain, chainAt, chainPts,
-    bmask, beacons, targetTick, ended, endTick, claimHash, pops, claim, cut, loops,
+    bmask, beacons, targetTick, ended, endTick, claimHash, pops, claim, cut, loops, ...(deepRule ? { reach } : {}),
   };
 }
 
@@ -670,24 +711,38 @@ export const DIVIDE_STD_SPEC: StdSpec = {
   ],
 };
 
+/** divideRev 2's parts: the same five maximums, the chain fed by deep captures alone. */
+export const DIVIDE_STD_SPEC_V2: StdSpec = {
+  field: "divideRev",
+  rev: DIVIDE_REV_DEEP,
+  parts: [
+    { key: "core", label: "Territory", max: DIVIDE_CORE_MAX, of: divideTargetCells(DIVIDE_LEVELS_V2.normal), item: "cell", how: "every cell you claim counts the same, all of it at the level's land target" },
+    { key: "beacons", label: "Gold beacons", max: DIVIDE_BEACONS_MAX, of: DIVIDE_BEACONS, item: "beacon", how: "a share for each of the three gold beacons you enclose" },
+    { key: "clean", label: "Clean captures", max: DIVIDE_CLEAN_MAX, of: 1, item: "run", how: `reach the target, less ${DIVIDE_CLEAN_CUT} for each cut trail` },
+    { key: "chain", label: "Deep capture chains", max: DIVIDE_CHAIN_MAX, of: DIVIDE_CHAIN_MAX / DIVIDE_CHAIN_X2, item: "deep capture", how: `${DIVIDE_CHAIN_X2} for a ×2 deep capture and ${DIVIDE_CHAIN_X3} for each at ×3, every one within ${DIVIDE_DEEP.window / 60} s of the last` },
+    { key: "speed", label: "Speed", max: DIVIDE_SPEED_MAX, of: 1, item: "run", how: "full with the target reached by the level's par, to 0 at the buzzer" },
+  ],
+};
+
 /** Percent of the field claimed, whole (rounded down). */
 export function dividePct(land: number): number {
   return Math.floor((land * 100) / DIVIDE_FIELD);
 }
 
 export function divideStdParts(state: DivideState): StdPart[] | null {
-  if (!state || state.rev !== DIVIDE_REV) return null;
+  const spec = state?.rev === DIVIDE_REV ? DIVIDE_STD_SPEC : state?.rev === DIVIDE_REV_DEEP ? DIVIDE_STD_SPEC_V2 : null;
+  if (!spec) return null;
   const target = divideTargetCells(state.lv);
   const reached = state.targetTick > 0;
   const clean = reached ? Math.max(0, DIVIDE_CLEAN_MAX - DIVIDE_CLEAN_CUT * state.cuts) : 0;
   const speed = reached ? stdSpeedInt(DIVIDE_SPEED_MAX, state.targetTick, state.lv.par, DIVIDE_RUN_TICKS) : 0;
   const secs = (t: number) => `${Math.floor(t / 60)}.${Math.floor((t % 60) / 6)} s`;
   return [
-    stdPart(DIVIDE_STD_SPEC, "core", stdLine(DIVIDE_CORE_MAX, state.land, target), `${dividePct(state.land)} % of ${state.lv.target} %`),
-    stdPart(DIVIDE_STD_SPEC, "beacons", stdLine(DIVIDE_BEACONS_MAX, state.beacons, DIVIDE_BEACONS), `${state.beacons} of ${DIVIDE_BEACONS}`),
-    stdPart(DIVIDE_STD_SPEC, "clean", clean, reached ? (state.cuts ? `${state.cuts} cut${state.cuts === 1 ? "" : "s"}` : "no cuts") : "target not reached"),
-    stdPart(DIVIDE_STD_SPEC, "chain", stdEach(state.chainPts, 1, DIVIDE_CHAIN_MAX), `${state.chainPts} chain points`),
-    stdPart(DIVIDE_STD_SPEC, "speed", speed, reached ? `target at ${secs(state.targetTick)}` : "target not reached"),
+    stdPart(spec, "core", stdLine(DIVIDE_CORE_MAX, state.land, target), `${dividePct(state.land)} % of ${state.lv.target} %`),
+    stdPart(spec, "beacons", stdLine(DIVIDE_BEACONS_MAX, state.beacons, DIVIDE_BEACONS), `${state.beacons} of ${DIVIDE_BEACONS}`),
+    stdPart(spec, "clean", clean, reached ? (state.cuts ? `${state.cuts} cut${state.cuts === 1 ? "" : "s"}` : "no cuts") : "target not reached"),
+    stdPart(spec, "chain", stdEach(state.chainPts, 1, DIVIDE_CHAIN_MAX), `${state.chainPts} chain points`),
+    stdPart(spec, "speed", speed, reached ? `target at ${secs(state.targetTick)}` : "target not reached"),
   ];
 }
 
@@ -712,7 +767,7 @@ export interface DivideCheckpoint {
 }
 
 export function divideChecksum(s: DivideState): number {
-  return hashInts([s.tick, s.px, s.py, s.dir, s.want, s.lives, s.cuts, s.land, s.bmask, s.chain, s.chainAt, s.chainPts, s.targetTick, s.ended, s.acted, s.anchor, s.claimHash, ...s.trail]);
+  return hashInts([s.tick, s.px, s.py, s.dir, s.want, s.lives, s.cuts, s.land, s.bmask, s.chain, s.chainAt, s.chainPts, s.targetTick, s.ended, s.acted, s.anchor, s.claimHash, ...(s.rev >= DIVIDE_REV_DEEP ? [s.reach ?? 0] : []), ...s.trail]);
 }
 
 export function divideCheckpoint(s: DivideState): DivideCheckpoint {
@@ -723,24 +778,25 @@ export function divideCheckpoint(s: DivideState): DivideCheckpoint {
 
 export const DIVIDE_INPUT_RANGES = [inputRange(DIVIDE_INPUT, [1, 5])] as const;
 
-const games = new Map<Level, ArcadeGame<DivideState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<DivideState, ArcadeInputEvent | null>>();
 
 /** The Divide at a level (Normal when absent): what the phone plays and the server replays. */
-export function divideGameFor(levelName?: Level | null): ArcadeGame<DivideState, ArcadeInputEvent | null> {
+export function divideGameFor(levelName?: Level | null, rev: number = DIVIDE_REV): ArcadeGame<DivideState, ArcadeInputEvent | null> {
   const level = divideLevelOf(levelName);
-  let g = games.get(level);
+  const key = `${rev}:${level}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "divide",
       runTicks: DIVIDE_RUN_TICKS,
-      init: (seed: number) => divideInit(seed, level),
+      init: (seed: number) => divideInit(seed, level, rev),
       step: divideStep,
       isOver: (state) => state.ended !== 0,
       score: divideScore,
       draw: () => {},
       inputRanges: DIVIDE_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(key, g);
   }
   return g;
 }

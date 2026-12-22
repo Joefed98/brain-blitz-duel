@@ -2679,7 +2679,8 @@ export interface DividePuzzleData {
   type: "divide";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  divideRev: 1;
+  /** 1: any loop of 5 % or more joined the chain (stored rounds); 2 (22 Dec 2026): only a deep one does. */
+  divideRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }

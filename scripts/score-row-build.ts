@@ -27,6 +27,9 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "alleyroll:Bank shots": { short: "Bank" },
   "circuit:Sparks retained": { short: "Sparks" },
   "chargebank:Clutch banks": { short: "Clutch" },
+  "divide:Gold beacons": { short: "Gold" },
+  "divide:Clean captures": { short: "Clean" },
+  "divide:Deep capture chains": { short: "Deep" },
   "storm:Gold cells": { short: "Gold" },
   "storm:Close calls": { short: "Close" },
 };
