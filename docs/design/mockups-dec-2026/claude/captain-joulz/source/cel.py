@@ -17,6 +17,9 @@ HEX = lambda h: np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], float) / 25
 
 # part prefix -> (material)
 MATS = {
+    # the soldier (hero.py)
+    "under": "under", "shoe": "glove", "plate": "plate", "ridge": "plate2", "rib": "plate2", "gorget": "plate2", "trim": "gold", "seam": "ink", "slot": "ink", "inset": "dark", "belt": "gold", "pouch": "plate2", "glove": "glove", "knuckle": "gold",
+    "rimvisor": "dark", "rimear": "plate2", "vent": "ink",
     "suit": "navy", "cap": "steel", "captrim": "gold", "knee": "steel", "helmet": "shell", "crest": "gold", "rim": "gold", "visor": "visor",
     "ear": "gold", "earlight": "glow", "bolt": "bolt", "belt": "gold", "buckle": "bolt", "gaunt": "gold", "cuff": "bolt", "hand": "gold",
     "boot": "gold", "bootcuff": "bolt", "sole": "dark", "cape": "cape", "capein": "capein", "capebolt": "emblem", "clasp": "bolt", "collar": "cape",
@@ -24,13 +27,18 @@ MATS = {
 }
 # shadow, base, light, ink
 PAL = {
+    "under": ("#0B1536", "#182C68", "#2B4A97", "#050917"),
+    "plate": ("#14244F", "#304F98", "#769CE8", "#070C1E"),
+    "plate2": ("#0F1936", "#22366A", "#4C6CB0", "#070C1E"),
+    "glove": ("#0B1230", "#1A2650", "#36508F", "#050917"),
+    "ink": ("#04070F", "#070C1A", "#101A34", "#020409"),
     "navy": ("#0D1840", "#1C3478", "#3259B4", "#060B1F"),
     "steel": ("#1D3678", "#3560B8", "#6FA0EE", "#060B1F"),
     "shell": ("#0D1840", "#1C3478", "#3A66C6", "#060B1F"),
     "gold": ("#D07F12", "#FFBE2E", "#FFE58C", "#4A2306"),
     "bolt": ("#EBA41E", "#FFDB56", "#FFF6C4", "#4A2306"),
     "cape": ("#CF7510", "#FFB521", "#FFDC6E", "#4A2306"),
-    "capein": ("#93430A", "#C9690F", "#EC9422", "#3A1804"),
+    "capein": ("#DD8E17", "#F0A622", "#FFCB55", "#4A2306"),
     "emblem": ("#0F1B47", "#1C3580", "#2E54B4", "#060B1F"),
     "visor": ("#0FA6D6", "#2BE4FF", "#C9FBFF", "#04243A"),
     "glow": ("#17B4E0", "#4DEBFF", "#D8FDFF", "#04243A"),
@@ -62,10 +70,13 @@ def to_scene(parts):
     b.inputs["Roughness"].default_value = 1
     b.inputs["Specular IOR Level"].default_value = 0
     names = []
-    for i, (n, (v, f)) in enumerate(parts.items()):
+    for i, (n, part) in enumerate(parts.items()):
+        v, f = part
         me = bpy.data.meshes.new(n)
         me.from_pydata(v.tolist(), [], f.tolist())
         me.shade_smooth()
+        if getattr(part, "n", None) is not None:
+            me.normals_split_custom_set_from_vertices(part.n.tolist())
         me.materials.append(m)
         ob = bpy.data.objects.new(n, me)
         ob.pass_index = i + 1
@@ -153,7 +164,7 @@ def smooth(a, b, x):
 
 def shade(g, names, px, J, look=None):
     """The drawing. look: rim colour / direction, a shadow tint, ink weight (units)."""
-    L = {"rim": "#BFF3FF", "rimdir": (-0.75, 0.66), "rimw": 0.017, "ink": 0.0125, "inner": 0.0062, "tint": None, "tintk": 0.0, "bounce": None, "light": 1.0, "rimk": 0.95}
+    L = {"rim": "#BFF3FF", "rimdir": (-0.75, 0.66), "rimw": 0.017, "ink": 0.0105, "inner": 0.0050, "tint": None, "tintk": 0.0, "bounce": None, "light": 1.0, "rimk": 0.95}
     L.update(look or {})
     idm, N, P = g["id"], g["n"], g["p"]
     x, y, z = g["cam"]
@@ -176,19 +187,19 @@ def shade(g, names, px, J, look=None):
         d, v = ndl[m], vis[m]
         lit = smooth(0.10, 0.16, d) * v
         gold = mt in ("gold", "bolt", "cape", "bar")
-        hi_at = {"navy": 0.86, "cape": 0.90, "sack": 0.88, "capein": 0.95}.get(mt, 0.80)
+        hi_at = {"navy": 0.86, "under": 0.90, "cape": 0.90, "sack": 0.88, "capein": 0.95}.get(mt, 0.80)
         hi = smooth(hi_at, hi_at + 0.03, d) * v
         c = sh * (1 - lit)[:, None] + ba * lit[:, None]
         # a soft turn inside each tone keeps it from going flat
         c = c * (0.90 + 0.13 * np.clip(d, -0.4, 1) + 0.03 * ny[m])[:, None]
         if mt not in ("visor", "glow"):
             c = c * (1 - hi)[:, None] + li * hi[:, None]
-        if mt in ("shell", "gold", "bolt", "steel"):  # a small hard glint
+        if mt in ("shell", "gold", "bolt", "steel", "plate"):  # a small hard glint
             h = g["light"] + z
             h = h / np.linalg.norm(h)
             s = N[m] @ h
             t0 = 0.985 if mt == "shell" else 0.965
-            k = smooth(t0, t0 + 0.006, s) * v * (0.95 if mt != "steel" else 0.5)
+            k = smooth(t0, t0 + 0.006, s) * v * (0.95 if mt not in ("steel", "plate") else 0.6)
             c = c * (1 - k)[:, None] + np.array([1, 1, 1.0]) * k[:, None]
         if mt in ("gold", "cape", "bolt"):  # warm bounce in the shade, by the lower edge
             k = smooth(-0.35, -0.65, ny[m]) * (1 - lit) * 0.55
@@ -214,6 +225,16 @@ def shade(g, names, px, J, look=None):
         col[m] = c
         ink[m] = ik_
         grp[m] = mats.index(mt) + 1
+
+    # the plates' edges catch the light: a bright line where the surface turns sharply outward
+    arm_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("plate", "plate2")])
+    if arm_.any():
+        gx = ndi.gaussian_filter(nx, 2.4 * px / 1200)
+        gy = ndi.gaussian_filter(ny, 2.4 * px / 1200)
+        turn = (np.gradient(gx, axis=1) - np.gradient(gy, axis=0)) * px
+        k = (smooth(26, 44, turn) * arm_ * (0.35 + 0.65 * smooth(-0.1, 0.4, ndl)) * 0.75)[..., None]
+        k *= (ndi.maximum_filter(idm, 5) == ndi.minimum_filter(idm, 5))[..., None]  # never along a part's outline
+        col = col * (1 - k) + HEX("#B9D3FF") * k
 
     # the far side of him sits back a tone
     dep = np.where(on, P @ z, 0)
@@ -255,7 +276,12 @@ def shade(g, names, px, J, look=None):
         e[:, :-1] |= d1
         return e
 
-    e_id = edge(idm, 0)
+    # a seam is part of its plate: no line round it
+    whole = idm.copy()
+    for i, n in enumerate(names):
+        if n.startswith("seam_"):
+            whole[idm == i + 1] = names.index(n.split("_")[1]) + 1
+    e_id = edge(whole, 0)
     slope = 1.2 / px * 6
     e_dep = edge(dep, 0.030 + slope)
     e_nrm = np.zeros((H, W), bool)
@@ -265,7 +291,7 @@ def shade(g, names, px, J, look=None):
             e_nrm[:-1] |= dd
         else:
             e_nrm[:, :-1] |= dd
-    fold = [i + 1 for i, n in enumerate(names) if n.startswith(("hand", "cape", "suit", "sack", "leaf"))]
+    fold = [i + 1 for i, n in enumerate(names) if n.startswith(("hand", "glove", "cape", "suit", "under", "sack", "leaf"))]
     e_nrm &= np.isin(idm, fold)
 
     def clean(e, least):
@@ -328,4 +354,15 @@ def draw(parts, J, yaw=30, elev=6, centre=None, w=None, h=None, px=330, ss=3, li
         centre = r_ * (a0 + a1) / 2 + u_ * (b0 + b1) / 2
     draw.frame = (centre, w, h)
     g = gbuffer(eye, up, centre, w, h, px * ss, lw)
+    for i, (n, part) in enumerate(parts.items()):  # the hard armour: its normal pixel by pixel, from the field itself
+        if getattr(part, "f", None) is None or n.startswith(("under", "glove", "shoe", "sole", "collar")):
+            continue
+        m = g["id"] == i + 1
+        if m.any():
+            v = g["p"][m].astype(np.float64)
+            slope = lambda v: np.stack([part.f(v + e_) - part.f(v - e_) for e_ in np.eye(3) * 0.0010], -1) / 0.0020
+            d = slope(v)
+            v = v - d * np.clip(part.f(v), -0.004, 0.004)[:, None] / ((d**2).sum(1, keepdims=True) + 1e-6)  # the mesh cuts corners: back onto the true surface
+            d = slope(v)
+            g["n"][m] = d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9)
     return downsample(shade(g, names, px * ss, J, look), ss)

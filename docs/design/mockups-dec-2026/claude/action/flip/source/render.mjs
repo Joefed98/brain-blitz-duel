@@ -1,4 +1,4 @@
-// node render.mjs <glb dir> <out.png> <shot.json | -> : bundles roof3d.ts on the repo's engine and draws one frame.
+// node render.mjs <glb dir> <out-%.png> <shots.json> : bundles lava3d.ts on the repo's engine and draws one frame.
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,10 +9,10 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const here = dirname(fileURLToPath(import.meta.url));
 const [glb, out, shotFile] = process.argv.slice(2);
 const shots = JSON.parse(readFileSync(shotFile, "utf8"));
-execFileSync("bun", ["build", join(here, "roof3d.ts"), "--outfile", join(glb, "roof3d.js"), "--define", "import.meta.env.DEV=true", "--target", "browser"], { stdio: ["ignore", "ignore", "inherit"] });
+execFileSync("bun", ["build", join(here, "lava3d.ts"), "--outfile", join(glb, "lava3d.js"), "--define", "import.meta.env.DEV=true", "--target", "browser"], { stdio: ["ignore", "ignore", "inherit"] });
 const server = createServer((q, r) => {
   const f = join(glb, q.url.slice(1).split("?")[0]);
-  if (q.url === "/") return r.setHeader("content-type", "text/html").end("<body style='margin:0'><canvas id=c></canvas><script type=module src=/roof3d.js></script>");
+  if (q.url === "/") return r.setHeader("content-type", "text/html").end("<body style='margin:0'><canvas id=c></canvas><script type=module src=/lava3d.js></script>");
   if (!existsSync(f)) return r.writeHead(404).end();
   r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream').end(readFileSync(f));
 }).listen(0);

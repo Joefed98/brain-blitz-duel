@@ -7,7 +7,38 @@ import captain as C
 from captain import V, box, cone, ell, frame, mesh, norm, smax, smin
 
 
+def hood(J, fine):
+    """The soldier's: a black band tied round the combat helmet, his visor two slits in it."""
+    Rh, hc = J["Rh"], J["hed"]
+    out = {}
+
+    def band(P):
+        a, el = J["angles"](P)
+        top = np.interp(a, [0, 25, 60, 100, 180], [23, 28, 28, 22, 14])
+        bot = np.interp(a, [0, 10, 34, 62, 100, 180], [-27, -31, -33, -24, -8, -8])
+        ex, ey = a - 33, el - 0.5 - (a - 33) * 0.20
+        eye = np.hypot(ex / 25.0, ey / np.where(ey > 0, 9.0, 13.0)) - 1
+        d = np.maximum(np.maximum(el - top, bot - el), -eye * 11) * math.pi / 180 * 0.142
+        return smax(smax(J["skull"](P, 0.019), -J["skull"](P, 0.002), 0.003), d, 0.004)
+
+    out["mask"] = mesh(band, hc - 0.21, hc + 0.21, 0.0036 * fine)
+    kn = hc + Rh @ V(-0.170, 0, 0.018)
+    out["knot"] = mesh(lambda P: ell(P, kn, Rh, (0.022, 0.028, 0.026)), kn - 0.06, kn + 0.06, 0.0036 * fine)
+    for i, (dy, dz) in enumerate(((0.03, 0.015), (-0.04, -0.06))):
+        a, b, c = kn, kn + Rh @ V(-0.09, dy, dz + 0.02), kn + Rh @ V(-0.21, dy * 1.8, dz * 1.7 - 0.01)
+        out[f"knottail{i}"] = mesh(
+            lambda P: smax(smin(cone(P, a, b, 0.012, 0.024), cone(P, b, c, 0.024, 0.009), 0.02), np.abs((P - a) @ Rh[:, 1] - dy * ((P - a) @ -Rh[:, 0]) / 0.09) - 0.008, 0.005), kn - 0.32, kn + 0.2, 0.0042 * fine
+        )
+    return out
+
+
 def mask(J, fine):
+    if "skull" in J:
+        return hood(J, fine)
+    return mask1(J, fine)
+
+
+def mask1(J, fine):
     """A burglar's band round the helmet; the visor shows as two eyes; the knot's tails fly behind."""
     Rh, hc = J["Rh"], J["hed"]
     out = {}
@@ -45,9 +76,12 @@ def mask(J, fine):
 def sack(n):
     def f(J, fine):
         Rc = J["Rc"]
-        r = (0.155, 0.215, 0.285)[n - 1]
+        big = "skull" in J
+        r = ((0.175, 0.240, 0.315) if big else (0.155, 0.215, 0.285))[n - 1]
         hand = J["wrR"] + J["RhandR"][:, 0] * 0.06
         neck = J["chs"] + Rc @ V(-0.20 - 0.02 * n, -0.10, 0.085)
+        if big:
+            neck = J["chs"] + Rc @ V(-0.27 - 0.02 * n, -0.15, 0.200)
         c = neck + V(-0.10 - 0.55 * r, 0.05, -0.95 * r - 0.02)
         ax = norm(neck - c)
         R = frame(ax, V(-1, 0, 0))
@@ -68,6 +102,8 @@ def sack(n):
         top = neck + ax * 0.05
         out["sackneck"] = mesh(lambda P: cone(P, neck, top + ax * 0.02, 0.040, 0.062) + 0.006 * np.cos(np.arctan2((P - neck) @ R[:, 1], (P - neck) @ R[:, 2]) * 7), neck - 0.15, neck + 0.18, 0.005 * fine)
         mid = J["chs"] + Rc @ V(-0.02, -0.175, 0.185)
+        if big:
+            mid = J["chs"] + Rc @ V(-0.03, -0.165, 0.275)
         out["ropeback"] = mesh(lambda P: np.minimum(cone(P, neck, mid, 0.017, 0.017), cone(P, mid, hand, 0.017, 0.017)), np.minimum(neck, hand) - 0.2, np.maximum(neck, hand) + 0.2, 0.005 * fine)
         for k, (dx, dy, dz, tw) in enumerate([(0.06, 0.0, 0.0, 10), (0.085, 0.03, 0.035, -22), (0.055, -0.045, 0.02, 34)][:n]):  # the bars, peeping out
             b = neck + R @ V(dx, dy, dz)
@@ -107,7 +143,9 @@ def tube(pts, r, name, leaves=0, seed=3):
 
 
 def with_props(p):
-    p = dict(p)
+    if p.get("ready"):
+        return p
+    p = dict(p, ready=True)
     ex = list(p.get("extra", []))
     if p.get("mask"):
         ex.append(mask)

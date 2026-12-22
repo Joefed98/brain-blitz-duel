@@ -238,8 +238,8 @@ def hand(P, w, R, s, shape):
 def cape_mesh(J, c, nu=121, nv=101):
     """c: pts (3+ points of the centre line after the shoulders, his frame unless world), width, folds, phase, hem (the way across)."""
     Rc = J["Rc"]
-    top = J["chs"] + Rc @ V(-0.128, 0, 0.105)
-    pts = [top + Rc @ V(0.045, 0, 0.035), top] + [V(*q) for q in c["pts"]]
+    top = J["chs"] + Rc @ V(*c.get("top", (-0.128, 0, 0.105)))
+    pts = [top + Rc @ V(*c.get("tuck", (0.045, 0, 0.035))), top] + [V(*q) for q in c["pts"]]
     pts = [2 * pts[0] - pts[1]] + pts + [2 * pts[-1] - pts[-2]]
     seg = len(pts) - 3
     vs = np.linspace(0, 1, nv)
@@ -261,13 +261,14 @@ def cape_mesh(J, c, nu=121, nv=101):
     us = np.linspace(-1, 1, nu)
     P = np.zeros((nv, nu, 3))
     N = np.zeros((nv, nu, 3))
+    w0_ = c.get("shoulder", 0.150)
     W1, folds, ph, amp = c.get("width", 0.36), c.get("folds", 3), c.get("phase", 0.0), c.get("amp", 0.045)
     for i, v in enumerate(vs):
         e = min(1, v * 1.6)
         W = norm(w0 * (1 - e) + w1 * e)
         W = norm(W - T[i] * (W @ T[i]))
         n = np.cross(W, T[i])  # away from his back
-        w = 0.150 + (W1 - 0.150) * (v ** 0.85)
+        w = w0_ + (W1 - w0_) * (v ** 0.85)
         wave = np.cos(math.pi * folds * us + ph + v * c.get("twist", 1.0))
         a = amp * (v ** c.get("calm", 0.8))
         wrap = c.get("wrap", 0.05) * (us**2) * (1 - v) ** 2 * 1.2 + c.get("cup", 0.03) * us**2 * v
@@ -277,7 +278,7 @@ def cape_mesh(J, c, nu=121, nv=101):
     # pointed hem: each column ends a little higher between the points
     pt = c.get("points", 4)
     tri = np.abs(((us + 1) / 2 * pt) % 1.0 - 0.5) * 2  # 1 at the points, 0 between
-    end = 1 - 0.13 * (1 - tri**1.3)
+    end = 1 - c.get("hem", 0.13) * (1 - tri**1.3)
     Q = np.zeros_like(P)
     for j in range(nu):
         t = vs * end[j] * (nv - 1)
@@ -300,7 +301,7 @@ def cape_mesh(J, c, nu=121, nv=101):
     # the bolt on the back: the quads of the outer sheet inside the shape, lifted a hair
     size = c.get("bolt", 1.0)
     Lc = np.linalg.norm(np.diff(C, axis=0), axis=1).sum()
-    bw = 0.150 + (W1 - 0.150) * (np.clip(UV[..., 1], 0, 1) ** 0.85)
+    bw = w0_ + (W1 - w0_) * (np.clip(UV[..., 1], 0, 1) ** 0.85)
     bx, bz = UV[..., 0] * bw, (0.46 - UV[..., 1]) * Lc
     return (outer, F), (inner, F[:, ::-1]), (Q + N * 0.0085, bx / size, (bz + c.get("boltup", 0.0)) / size / c.get("boltz", 1.0))
 
