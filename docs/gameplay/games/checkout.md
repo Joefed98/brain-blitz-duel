@@ -36,7 +36,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Race progress** — Show each rival’s completed target count in the header, without revealing throws. The opening checkout should move the standings early.
 
-**Agreed** · **Post-game explanation** — Once the round is over, show the score, which throw closed each wedge and a minimum-dart route. When a player got stuck, identify the earlier throw that made a later target impossible and show a better choice. Check this against all legal continuations before blaming a throw. A slower valid route or a timeout alone is no evidence of a trap. Keep the gold win edge and red loss edge.
+**Agreed** · **Post-game explanation** — Once the round is over, show the score, which throw closed each wedge and a minimum-dart route. When a player got stuck, identify the earlier throw that made a later target impossible and show a better choice. Check this against all legal continuations before blaming a throw. A slower valid route or a timeout alone is no evidence of a trap. The win and the loss play on the board, with no coloured edge (Joe’s finish rules).
 
 **Trial** · **Worked Normal deal** — The targets are 40, 56, 8, 81 and 36, with respective limits of 1, 2, 1, 3 and 1 darts. D means double and T means treble.
 
