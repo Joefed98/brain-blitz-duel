@@ -2945,6 +2945,16 @@ export interface BalanceScale {
   pegs?: number;
 }
 
+/** balanceRev 6 (balanceShared.ts): the next `scales` of the puzzle's scales share this tray. */
+export interface BalanceGroup {
+  scales: number;
+  tray: number[];
+  /** Hangs the group allows. */
+  limit: number;
+  /** One weight has to stay on the tray (which one is the player's to find). */
+  spare?: boolean;
+}
+
 export interface BalancePuzzleData {
   /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
   numberClockRev?: number;
@@ -2952,7 +2962,9 @@ export interface BalancePuzzleData {
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
   scales: BalanceScale[];
-  /** Server-side only until reveal: one balanced peg per tray weight, per scale. */
+  /** balanceRev 6: the shared trays, each over the next few of `scales` (whose own trays are empty). */
+  groups?: BalanceGroup[];
+  /** Server-side only until reveal: one balanced peg per tray weight, per scale (balanceRev 6: a spot code per weight, per group). */
   solutions?: number[][];
   /** Placement limit revision (moveLimits.ts, 13 Oct 2026): 1 = harder small scales, `placeLimits` hangs per scale, the hang counts recorded in the answer. 2 (14 Oct 2026) = as 1, plus a fourth 10-notch scale, 120 s and the rev-2 scale points (balance.ts). Absent = no limit. */
   balanceRev?: number;

@@ -23,6 +23,8 @@ import { applyOperation, LARGE_TILES, decodeSteps, replayTargetSteps, encodeStep
 import { equationStageCorrect, joinStages } from "../../src/lib/duel/stagedRounds";
 import { gapSlots, gapStageCorrect, joinGapSegment, splitGapSegment, usesOperatorGaps } from "../../src/lib/duel/operatorGaps";
 import { balancePlaceLimits, equationTryLimit, joinCountSuffix } from "../../src/lib/duel/moveLimits";
+import { balanceGroupScales, balanceSharedDealt, balanceSpotOf, replayBalanceShared, type BalanceSharedPuzzle } from "../../src/lib/duel/balanceShared";
+import { balanceDeadEnds, balanceSets } from "../../src/lib/duel/balanceShared.server";
 import { encodeBalance, scalePegs, scaleSolved, type Placement } from "../../src/lib/duel/balance";
 import { NP_SET_SIZE, npComplete, npEncodeRound, type NpPlacements } from "../../src/lib/duel/numberPyramid";
 import { trComplete, trEncode, trSlots, trTapPath, trUndoPlayer, TR_CELLS } from "../../src/lib/duel/trail";
@@ -438,11 +440,80 @@ function balanceEncode(puzzle: BalancePuzzleData, placements: Placement[], hangs
   return balancePlaceLimits(puzzle) ? joinCountSuffix(encodeBalance(placements), hangs) : encodeBalance(placements);
 }
 
+/** balanceRev 6: seconds a weight takes to place by its notches (the older levels' 4 and 5 s below;
+ * 7 s rather than their 10 on ten notches, as a beam here takes two or three weights, not five), and one dead end to see. */
+const SHARED_BASE = { 6: 4, 8: 5, 10: 7 } as const;
+const SHARED_DEAD_END = { 6: 2, 8: 2.5, 10: 5 } as const;
+const SHARED_HIDDEN = 1.1;
+
+/**
+ * A player on balanceRev 6 (balanceShared.ts): they weigh the sharings a person meets first (balanceDeadEnds), some seen
+ * through in the head and some hung before they show, then hang the right one. A slip is a weight on a wrong notch, moved
+ * along its scale after. The hangs a wrong sharing costs are the ones its weights take to change scales.
+ */
+export function balanceSharedPlay(puzzle: BalanceSharedPuzzle, rng: Rng, skill: Skill): Play {
+  const rec = recorder();
+  const events: string[] = [];
+  const send = (e: string) => {
+    events.push(e);
+    rec.push(events.join(","));
+  };
+  const now = () => replayBalanceShared(puzzle, events.join(","));
+  puzzle.groups.forEach((group, g) => {
+    const scales = balanceGroupScales(puzzle, g);
+    const pegs = scalePegs(scales[0]!) as 6 | 8 | 10;
+    const base = SHARED_BASE[pegs] * (puzzle.hideBalance ? SHARED_HIDDEN : 1);
+    const spots = puzzle.solutions![g]!.map(balanceSpotOf);
+    const sets = scales.map((s) => balanceSets(s, group.tray));
+    const dead = balanceDeadEnds(scales, group.tray, sets, group.spare === true, 99) ?? 0;
+    const freeOn = (scale: number) => Array.from({ length: pegs }, (_, p) => p).filter((p) => !scales[scale]!.fixed.some((f) => f.peg === p) && !now().spots[g]!.some((s) => s?.scale === scale && s.peg === p));
+    for (let d = 0; d < dead; d++) {
+      rec.wait(thinkMs(rng, SHARED_DEAD_END[pegs] * (puzzle.hideBalance ? SHARED_HIDDEN : 1), skill));
+      // Now and then the dead end is only seen with a weight already hung on the wrong scale, and it has to change scales
+      // (a modelling assumption: twice as often with three scales, as a sharing then has two others it can strand).
+      if (!rng.chance(skill.err * (scales.length - 1)) || now().hangs[g]! >= group.limit - group.tray.length) continue;
+      const w = rng.pick(spots.flatMap((s, i) => (s && !now().spots[g]![i] ? [i] : [])));
+      if (w === undefined) continue;
+      const wrong = (spots[w]!.scale + 1) % scales.length;
+      const peg = rng.pick(freeOn(wrong));
+      send(`${w}:${wrong}:${peg}`);
+      rec.wait(thinkMs(rng, base * 0.6, skill));
+      send(String(w));
+    }
+    const slips: number[] = [];
+    for (const w of rng.shuffle(spots.flatMap((s, i) => (s ? [i] : [])))) {
+      rec.wait(thinkMs(rng, base, skill));
+      const s = spots[w]!;
+      const other = freeOn(s.scale).filter((p) => !spots.some((x) => x?.scale === s.scale && x.peg === p));
+      if (rng.chance(skill.err) && other.length) {
+        slips.push(w);
+        send(`${w}:${s.scale}:${rng.pick(other)}`);
+      } else send(`${w}:${s.scale}:${s.peg}`);
+    }
+    for (const w of slips) {
+      if (now().secured > g) break;
+      rec.wait(thinkMs(rng, base * 0.6, skill));
+      send(`${w}:${spots[w]!.scale}:${spots[w]!.peg}`);
+    }
+    rec.wait(HOLD_MS);
+  });
+  return { steps: rec.steps };
+}
+
 const balanceKit: PuzzleKit = {
   type: "balance",
-  nothing: (p) => balanceEncode(p as BalancePuzzleData, (p as BalancePuzzleData).scales.map((s) => s.tray.map(() => null)), (p as BalancePuzzleData).scales.map(() => 0)),
+  nothing: (p) => balanceSharedDealt(p as BalancePuzzleData) ? "" : balanceEncode(p as BalancePuzzleData, (p as BalancePuzzleData).scales.map((s) => s.tray.map(() => null)), (p as BalancePuzzleData).scales.map(() => 0)),
   spam(p, rng, limitMs) {
     const puzzle = p as BalancePuzzleData;
+    if (balanceSharedDealt(puzzle)) {
+      // balanceRev 6: weights thrown at any notches, the answer the log of it.
+      const random = (n: number) =>
+        Array.from({ length: n }, () => {
+          const group = rng.pick(puzzle.groups);
+          return `${rng.int(0, group.tray.length - 1)}:${rng.int(0, group.scales - 1)}:${rng.int(0, scalePegs(puzzle.scales[0]!) - 1)}`;
+        }).join(",");
+      return [{ label: "place-once", answer: random(puzzle.groups[0]!.tray.length) }, { label: "random-40", answer: random(40) }];
+    }
     const limits = balancePlaceLimits(puzzle);
     const out: SpamPlay[] = [];
     const randomHang = (gapMs: number, label: string) => {
@@ -484,6 +555,7 @@ const balanceKit: PuzzleKit = {
     const BASE_6 = 4;
     const HIDDEN_FACTOR = 1.1;
     const puzzle = p as BalancePuzzleData;
+    if (balanceSharedDealt(puzzle)) return balanceSharedPlay(puzzle, rng, skill);
     const limits = balancePlaceLimits(puzzle);
     const rec = recorder();
     const placements: Placement[] = puzzle.scales.map((s) => s.tray.map(() => null));

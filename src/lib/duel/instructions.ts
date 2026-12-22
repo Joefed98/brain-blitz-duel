@@ -50,6 +50,7 @@ import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { preRegionsGivenPinned } from "./regionsSizes";
 import { blockPatternHelp } from "./standard/patternText"; // tessellate (Pattern overhaul)
+import { BALANCE_SHARED_SPARE_HANGS } from "./balanceShared";
 import { standardNumberHelp } from "./standard/numberText";
 import {
   scoreWordHunt,
@@ -455,7 +456,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: preStandardPinned() ? stretchHelp("tilegrid", TILEGRID_STRETCH_TOPUP) : wordNov7Dealt("tilegrid") ? WORD_NOV7_HELP.tilegrid : WORD_STANDARD_HELP.tilegrid,
     },
-    balance: {
+    balance: numberDec22Dealt() ? {
+      goal: "Balance all the scales from one shared tray.",
+      how: [
+        { action: "Tap a weight,", detail: "then a notch on any scale. Further out counts for more." },
+        { action: "Share them out:", detail: "a set that balances one scale can leave another stuck. Every weight must hang (all but one on Expert)." },
+        { action: "Moving along a scale", detail: "is free. Moving to another scale, or hanging from the tray, costs a hang." },
+        { action: "Tap a hung weight", detail: "to pick it up; tap it again to put it back on the tray." },
+        { action: "A 2 on notch 3", detail: "equals a 3 on notch 2. Weight times distance must match on both sides.", helpOnly: true },
+        { action: "Grey weights", detail: "are fixed.", helpOnly: true },
+        { action: "The two bars", detail: "show the turning force on each side. They match when a scale is level.", helpOnly: true },
+        { action: "Hangs are limited", detail: `to the tray and ${BALANCE_SHARED_SPARE_HANGS} more. With none left you can still move weights along their own scale.`, helpOnly: true },
+        { action: "Levels:", detail: "Easy is two short scales and four weights; Normal two pairs of scales, five weights a pair; Hard three 10-notch scales sharing seven weights; Expert three scales with no numbers, and one weight that has to stay on the tray.", helpOnly: true },
+      ],
+      score: standardNumberHelp("balance"),
+    } : {
       goal: "Balance each of the four scales.",
       how: [
         { action: "Tap a weight,", detail: "then a notch on the beam." },

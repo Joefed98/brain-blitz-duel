@@ -144,6 +144,7 @@ import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
 import { measureBoardOut } from "./gameReviewNov15";
 import { gradeCheckoutStages, scoreCheckout } from "./checkout";
+import { balanceSharedDealt, balanceSharedLevel, replayBalanceShared } from "./balanceShared";
 import { checkoutWedgesDealt, replayCheckoutLog } from "./checkoutWedges";
 import { checkoutBust } from "./numberOverhaul";
 import { gradeNumlineItems, numlineAccuracy, numlineFullError, scoreNumline } from "./numline";
@@ -433,6 +434,15 @@ function gradeUnderRev(
     }
     case "balance": {
       // The server recomputes every torque; any balanced arrangement counts.
+      if (balanceSharedDealt(puzzle)) {
+        // balanceRev 6 (balanceShared.ts): the round's log replayed, its hangs counted here; the scoring standard scores it.
+        const run = replayBalanceShared(puzzle, answer);
+        isCorrect = run.secured === puzzle.groups.length;
+        correctCount = balanceSharedLevel(run);
+        score = 0;
+        extraDetail = { solved: correctCount, scales: run.level.flat(), groupsSecured: run.secured, groups: puzzle.groups.length, hangs: run.hangs, balanceRev: puzzle.balanceRev };
+        break;
+      }
       // balanceRev 1: the answer ends "#h1,h2,h3", the phone's hang count per scale; a scale hung more
       // often than its stored limit does not count (the counts are the phone's word: moveLimits.ts).
       const placeLimits = balancePlaceLimits(puzzle);

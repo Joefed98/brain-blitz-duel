@@ -13,6 +13,7 @@
  */
 import type { Level } from "../levels/levels";
 import { CHECKOUT_BULL, CHECKOUT_BULL_VALUE, checkoutBustsAt, checkoutDartAllowed, checkoutFinisher, checkoutOptions, type CheckoutDart } from "./checkout";
+import { stripTimeline } from "./standard/timeline";
 import type { CheckoutPuzzleData, CheckoutStageData } from "./types";
 
 export const CHECKOUT_REV_WEDGES = 5;
@@ -127,7 +128,7 @@ export interface CheckoutRun {
 }
 
 export function checkoutEvents(log: string): string[] {
-  return String(log ?? "").split(",").map((e) => e.trim()).filter(Boolean);
+  return stripTimeline(String(log ?? "")).split(",").map((e) => e.trim()).filter(Boolean);
 }
 
 function dartOf(event: string): CheckoutDart | null {

@@ -130,8 +130,9 @@ export const BAL_REV2_SCALE_POINTS = [15, 25, 30, 55] as const;
 /** Stage weights for scales 1 / 2 / 3 when the round is unfinished. */
 export const BAL_STAGE_POINTS = [20, 40, 60] as const;
 
-/** The puzzle's scale count: 4 on balanceRev 2, else 3. */
-export function balanceScaleCount(puzzle: { scales: readonly unknown[] }): number {
+/** The puzzle's scale count: its own on balanceRev 6 (shared trays), 4 on balanceRev 2, else 3. */
+export function balanceScaleCount(puzzle: { scales: readonly unknown[]; groups?: readonly unknown[] }): number {
+  if (puzzle.groups) return puzzle.scales.length;
   return puzzle.scales.length === BAL_REV2_SCALES ? BAL_REV2_SCALES : BAL_SCALES;
 }
 

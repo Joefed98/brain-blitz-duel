@@ -142,11 +142,13 @@ import { clashPlays3, CLASH_REV_DEPTH } from "@/lib/arcade/colourClash";
 export const NUMBER_DEMO_GAMES = ["balance", "target", "equation", "numpyramid", "measure", "checkout", "numline", "kakuro"] as const;
 export const NUMBER_DEMO_REV = 1;
 export const NUMBER_DEMO_MIN_STAMPS: Partial<Record<(typeof NUMBER_DEMO_GAMES)[number], { field: string; min: number }>> = {
-  balance: { field: "balanceRev", min: 5 },
+  balance: { field: "balanceRev", min: 6 },
+  numline: { field: "ballparkRev", min: 2 },
+  target: { field: "exactParRev", min: 2 },
   equation: { field: "gapsRev", min: 2 },
   measure: { field: "measureRev", min: 5 },
-  checkout: { field: "checkoutRev", min: 4 },
-  kakuro: { field: "kakuroRev", min: 3 },
+  checkout: { field: "checkoutRev", min: 5 },
+  kakuro: { field: "kakuroRev", min: 4 },
 };
 
 /** Whether a saved demo of `type` may play under the Number overhaul's rule (other games: always). */

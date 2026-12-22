@@ -6,6 +6,7 @@
 import { equationVerdict } from "../operatorGaps";
 import { CHECKOUT_BULL, gradeCheckoutStages, splitCheckoutRound, decodeCheckoutDarts, checkoutBigFinish } from "../checkout";
 import { CHECKOUT_WEDGES_EARLY, CHECKOUT_WEDGES_SPEED, CHECKOUT_WEDGES_TARGET, checkoutBustPoints, checkoutFewestPoints, checkoutWedgesDealt, replayCheckoutLog } from "../checkoutWedges";
+import { BALANCE_SHARED_EARLY, BALANCE_SHARED_PAR, BALANCE_SHARED_SHARE, BALANCE_SHARED_SPEED, balanceSharedDealt, balanceSharedLevel, balanceSharedPar, replayBalanceShared } from "../balanceShared";
 import { checkoutBust } from "../numberOverhaul";
 import { decodeBalance, balanceScalesSolved } from "../balance";
 import { gradeMeasureBoards } from "../measure";
@@ -259,8 +260,19 @@ function balanceVerdicts(puzzle: BalancePuzzleData, answer: string): { balanced:
 }
 
 const counterweight: StandardGame = {
-  parts: (puzzle, draft) => balanceVerdicts(puzzle as BalancePuzzleData, draft).balanced.filter(Boolean).length,
+  parts: (puzzle, draft) => (balanceSharedDealt(puzzle) ? balanceSharedLevel(replayBalanceShared(puzzle, draft)) : balanceVerdicts(puzzle as BalancePuzzleData, draft).balanced.filter(Boolean).length),
   grade({ puzzle, answer, graded, msLeft, limitMs }, ctx) {
+    if (balanceSharedDealt(puzzle)) {
+      // balanceRev 6 (balanceShared.ts): 30 for speed, 20 for par hangs over every group, rounded once.
+      const run = replayBalanceShared(puzzle, answer);
+      const level = balanceSharedLevel(run);
+      const used = run.hangs.reduce((a, b) => a + b, 0);
+      const par = balanceSharedPar(puzzle);
+      const total = puzzle.scales.length;
+      if (!graded.isCorrect) return { finished: false, credit: (BALANCE_SHARED_SHARE * level) / total + ctx.early(BALANCE_SHARED_EARLY / total, level), facts: { scalesBalanced: level, groupsSecured: run.secured } };
+      const time = speedPoints(BALANCE_SHARED_SPEED, msLeft, limitMs, storedFullByS(puzzle)! * 1000);
+      return { finished: true, ...roundFinishOnce({ speed: time, bonus: parPoints(BALANCE_SHARED_PAR, used, par) }, time >= BALANCE_SHARED_SPEED && used <= par), measure: "par", facts: { hangsUsed: used, parHangs: par, groupsSecured: run.secured, speedMax: BALANCE_SHARED_SPEED } };
+    }
     const p = puzzle as BalancePuzzleData;
     const { balanced, hangs } = balanceVerdicts(p, answer);
     const scales = balanced.filter(Boolean).length;

@@ -7,7 +7,7 @@
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
 import type { Level } from "../levels";
-import { BALANCE_NORMAL, type BalanceLevelSettings } from "@/lib/duel/balanceLevels";
+import { BALANCE_SHARED_LEVELS } from "@/lib/duel/balanceShared";
 import { CHECKOUT_WEDGES_LEVELS } from "@/lib/duel/checkoutWedges";
 import { KAKURO_NORMAL, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
 import { MEASURE_NORMAL, type MeasureLevelSettings } from "@/lib/duel/measureLevels";
@@ -36,26 +36,26 @@ function Frame({ size = 64, label, children }: { size?: number | undefined; labe
   );
 }
 
-/** Counterweight: the first scale's beam and notches, the weights already hung (gold) and those to hang. */
+/** Counterweight: a group's scales with their notches, over the one tray they share (a gold weight stays on it). */
 const balance: Picture = ({ level, size }) => {
-  const s = (level === "normal" ? BALANCE_NORMAL : gameLevelSettings<BalanceLevelSettings>("balance", level)) ?? BALANCE_NORMAL;
-  const scale = (s.scales ?? BALANCE_NORMAL.scales!)[0]!;
-  const notches = scale.pegs;
-  const step = 86 / notches;
+  const l = BALANCE_SHARED_LEVELS[level];
+  const step = 86 / l.pegs;
+  const gap = 66 / l.scales;
+  const w = 88 / l.tray;
   return (
-    <Frame size={size} label={`${notches} notches, ${scale.fixed} hung, ${scale.loose} to hang${s.hide ? ", no readout" : ""}`}>
-      <rect x={6} y={40} width={88} height={5} rx={2} fill={INK} />
-      <polygon points="50,46 42,62 58,62" fill={DIM} />
-      {Array.from({ length: notches }, (_, i) => (
-        <rect key={i} x={7 + i * step + step / 2 - 1} y={36} width={2} height={4} fill={DIM} />
+    <Frame size={size} label={`${l.scales} scales of ${l.pegs} notches sharing ${l.tray} weights${l.spare ? ", one stays on the tray" : ""}${l.hide ? ", no numbers" : ""}`}>
+      {Array.from({ length: l.scales }, (_, s) => (
+        <g key={s}>
+          <rect x={6} y={14 + s * gap} width={88} height={4} rx={2} fill={INK} />
+          <polygon points={`50,${16 + s * gap} 45,${26 + s * gap} 55,${26 + s * gap}`} fill={DIM} />
+          {Array.from({ length: l.pegs }, (_, i) => (
+            <rect key={i} x={7 + i * step + step / 2 - 1} y={10 + s * gap} width={2} height={4} fill={DIM} />
+          ))}
+        </g>
       ))}
-      {Array.from({ length: scale.fixed }, (_, i) => (
-        <rect key={`f${i}`} x={7 + (i * 3 + 1) * step} y={46} width={step - 1} height={9} rx={2} fill={GOLD} />
+      {Array.from({ length: l.tray }, (_, i) => (
+        <rect key={`t${i}`} x={6 + i * w} y={80} width={w - 3} height={13} rx={2} fill={l.spare && i === l.tray - 1 ? GOLD : INK} />
       ))}
-      {Array.from({ length: scale.loose }, (_, i) => (
-        <rect key={`l${i}`} x={8 + i * 13} y={76} width={10} height={14} rx={2} fill={INK} />
-      ))}
-      {s.hide ? null : <rect x={36} y={8} width={28} height={14} rx={4} fill={DIM} />}
     </Frame>
   );
 };

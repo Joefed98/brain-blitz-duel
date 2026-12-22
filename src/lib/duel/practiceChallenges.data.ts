@@ -329,7 +329,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Operator (equation): 150 + speed 40 (60 s) + first try 10.
   ch("equation", "First time right", "Get all four equations right first time.", "C", "clean", false, all(FIN, f("cleanEquations", "gte", 4))),
   ch("equation", "Smooth operator", "Fill a Hard set within 60 s.", "H", "speed", false, speed(40, 60)),
-  // Counterweight (balance): 150 + speed 35 (60 s) + hangs 15 (par).
+  // Counterweight (balance, balanceRev 6): 150 + speed 30 (60 s) + hangs 20 (par).
   ch("balance", "Perfectly balanced", "Balance all four scales in par hangs.", "C", "par", false, all(FIN, f("hangsUsed", "lte", "@parHangs"))),
   ch("balance", "Heavyweight", "Balance all four within 60 s.", "C", "speed", false, speed(35, 60)),
   // Integer Pyramid (numpyramid): 150 + speed 40 (75 s) + clean pyramids 10.

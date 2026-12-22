@@ -7,9 +7,9 @@ import type { Level } from "./levels";
 
 export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
   balance: {
-    easy: "Three short scales of six notches, with two or three light weights to hang on each.",
-    hard: "Every scale is ten notches long from the first, with two weights already hung on each.",
-    expert: "Ten-notch scales with three to six weights to hang, fewer spare hangs and no readout.",
+    easy: "Two short scales of six notches, sharing four weights.",
+    hard: "Three ten-notch scales, all in view, share seven weights.",
+    expert: "Three ten-notch scales with no numbers, and one of the eight weights has to stay on the tray.",
   },
   target: {
     easy: "A two-digit target that two or three of the numbers make, with two large numbers.",

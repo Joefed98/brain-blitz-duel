@@ -3,6 +3,7 @@
  * the round intro SCORE line for the rounds rooms deal today. Every figure comes from number.ts (Tenfall: tenDrop.ts);
  * the maximum is the game's own (roundMaxFor).
  */
+import { BALANCE_SHARED_EARLY, BALANCE_SHARED_LEVELS, BALANCE_SHARED_PAR, BALANCE_SHARED_SHARE, BALANCE_SHARED_SPEED } from "../balanceShared";
 import { CHECKOUT_WEDGES_BUST, CHECKOUT_WEDGES_BUST_COST, CHECKOUT_WEDGES_EARLY, CHECKOUT_WEDGES_FEWEST, CHECKOUT_WEDGES_FEWEST_ZERO, CHECKOUT_WEDGES_FULL_BY_S, CHECKOUT_WEDGES_SPEED, CHECKOUT_WEDGES_TARGET } from "../checkoutWedges";
 import { preLogic2Pinned, TRAIL_UNDO_COST } from "../logicOverhaul2";
 import { preSpeedOverhaulPinned } from "../speedOverhaul";
@@ -97,6 +98,14 @@ export function standardNumberHelp(type: PuzzleType): string {
         parts(NUMBER_PART_POINTS, "equation right"),
       ], { total: max });
     case "balance":
+      // balanceRev 6 (balanceShared.ts, 22 Dec 2026): shared trays.
+      if (numberDec22Dealt())
+        return scoreList([
+          finish("balance all four scales (two on Easy, three on Hard and Expert)"),
+          speedLine(BALANCE_SHARED_SPEED, BALANCE_SHARED_LEVELS.normal.fullByS),
+          { label: "Par hangs", how: "hang each weight you need once (par) for all of it, nothing at twice par", max: BALANCE_SHARED_PAR },
+          { label: "Not finished", how: `${BALANCE_SHARED_SHARE} times the share of all the scales standing level, up to ${BALANCE_SHARED_EARLY} more for being early with them`, max: STANDARD_UNFINISHED_CAP },
+        ], { total: max });
       return scoreList([
         finish("balance all four scales"),
         speed(type),
@@ -198,6 +207,7 @@ export function standardNumberIntro(type: PuzzleType): string {
     case "equation":
       return "Make every equation true; bonuses for speed and right first time. Up to {max}.";
     case "balance":
+      if (numberDec22Dealt()) return "Balance every scale from the shared tray; bonuses for speed and par hangs. Up to {max}.";
       return "Balance every scale; bonuses for speed and hanging each weight once. Up to {max}.";
     case "numpyramid":
       return pyramidPartialDealt()
