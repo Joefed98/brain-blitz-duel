@@ -3,6 +3,7 @@
  * per-game checks a room's checkWordFn and practice's practiceCheckWordFn run). The private half is
  * read only for the games that match against it; only the verdict goes back.
  */
+import { usesWordPlay } from "./wordPlay/stamps";
 import { wordSlideSize } from "./wordSlide";
 import { mergePuzzle } from "./secrets";
 import type { PuzzleData } from "./types";
@@ -40,6 +41,7 @@ export async function checkRoundWord(
     return checkWordHuntPath(pub.grid, path, found, wordHuntMinLength(pub));
   }
   if (pub.type === "tilegrid") {
+    if (usesWordPlay(pub, "tilegrid")) return (await import("./wordPlay/interlock.server")).checkInterlockWord(pub, String(data.word ?? ""));
     const { checkTileGridWord } = await import("./tileGrid.server");
     return checkTileGridWord(String(data.word ?? ""));
   }

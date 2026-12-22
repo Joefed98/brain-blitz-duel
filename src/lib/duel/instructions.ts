@@ -384,6 +384,7 @@ import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
 import { SWAPWORD_PLAY_INSTRUCTIONS } from "./wordPlay/swapword";
+import { INTERLOCK_PLAY_INSTRUCTIONS } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INSTRUCTIONS } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INSTRUCTIONS } from "./wordPlay/lookout";
 import { ROUNDABOUT_PLAY_INSTRUCTIONS } from "./wordPlay/roundabout";
@@ -446,7 +447,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Every-tile word", how: "find the word that uses every tile (there’s always one)", fixed: WORDSMITH_V3_PANGRAM_BONUS },
       ], { total: "{max}" as unknown as number }),
     },
-    tilegrid: {
+    tilegrid: wordPlayDealt("tilegrid") ? INTERLOCK_PLAY_INSTRUCTIONS : {
       goal: "Build a mini crossword from your tiles.",
       how: [
         { action: "Tap a tile,", detail: "then a cell to place it." },

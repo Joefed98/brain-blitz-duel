@@ -45,6 +45,7 @@ import { balancePlaceLimits, equationTryLimit, measureMoveLimits, splitCountSuff
 import { equationStageCorrect, parseOperators, splitStages } from "./stagedRounds";
 import { decodeMeasureActions, measureActions, measureApply, measureSolved, splitMeasureRound } from "./measure";
 import { measureBoardOut } from "./gameReviewNov15";
+import { judgeInterlock } from "./wordPlay/interlock";
 import { usesWordPlay } from "./wordPlay/stamps";
 import { decodeStrikes, replayStrikes, strikeRules, strikeShare } from "./wordPlay/strikeout";
 import { decodeStrikeout2, replayStrikeout2, so2Rules, so2Tally, STRIKEOUT_REV2, strikeoutRevOf, so2RulesFor } from "./strikeout";
@@ -126,6 +127,7 @@ export function rev3Progress(input: ProgressInput): number | null {
       const cells = decodeTileGrid(answer, tileGridSize(puzzle));
       if (!puzzle.tray.length || judgeTileGrid(cells, puzzle.tray).placed === 0) return 0;
       if (!tileGridFitsTray(cells, puzzle.tray)) return 0;
+      if (usesWordPlay(puzzle, "tilegrid")) return judgeInterlock(puzzle, cells, isWord).share;
       // Tiles inside a real word. A run still being extended into a longer word (TANGE on the way to
       // TANGENT: the whole run starts an everyday word) keeps the word it already spells from its start (TANG).
       const counted = new Set<number>();

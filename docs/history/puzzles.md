@@ -431,3 +431,8 @@ it did.
   apart from par; the reveal steps through one shortest repair. 20 for par, evenly to 0 at the limit; unfinished, tiles put
   home less those moved out. `swapwordBank.server.ts` (300 boards a level, par proved with equal letters interchangeable,
   one arrangement, worked out from the marks; `scripts/swapword-play-bank.ts`). swapword-play-check.
+- **Interlock `tileGridRev 6`**: required crossings, a hollow cross that fills once a real word runs each way through it
+  (Easy 1, Normal 2, Hard 1 with its letter named, Expert 3 linked, checked on Done); no long-word points and nothing lost
+  for lifting a tile. 20 less 5 a Done that fails (the answer carries each failed grid, judged again on the server);
+  unfinished, the best connected group of real words, 80 % tiles and 20 % crossings. Words up to the board's side count.
+  `interlockBank.server.ts` (400 boards a level, `scripts/interlock-play-bank.ts`). interlock-play-check.

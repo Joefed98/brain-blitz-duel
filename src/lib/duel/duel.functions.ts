@@ -1,3 +1,4 @@
+import { usesWordPlay } from "./wordPlay/stamps";
 import { createServerFn } from "@tanstack/react-start";
 
 import { wordSlideSize } from "./wordSlide";
@@ -1855,6 +1856,7 @@ export const checkWordFn = createServerFn({ method: "POST" })
       return checkWordHuntPath(pub.grid, path, found, wordHuntMinLength(pub));
     }
     if (pub?.type === "tilegrid") {
+      if (usesWordPlay(pub, "tilegrid")) return (await import("./wordPlay/interlock.server")).checkInterlockWord(pub, String(data.word ?? ""));
       const { checkTileGridWord } = await import("./tileGrid.server");
       return checkTileGridWord(String(data.word ?? ""));
     }

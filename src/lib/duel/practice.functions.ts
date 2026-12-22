@@ -1,3 +1,4 @@
+import { usesWordPlay } from "./wordPlay/stamps";
 import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION } from "@/lib/arcade/orbit";
 import { wordSlideSize } from "./wordSlide";
 import { ANSWER_MAX, COUNT_MAX, EXTRA_MAX, FOUND_MAX, KEY_MAX, LIST_MAX, NUMBER_MAX, PATH_MAX, PUZZLE_MAX, SEALED_MAX, SHORT_MAX, WORD_MAX } from "./inputLimits";
@@ -596,6 +597,7 @@ async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found
     return checkWordHuntPath(data.puzzle.grid, path, found, wordHuntMinLength(data.puzzle));
   }
   if (data.puzzle.type === "tilegrid") {
+    if (usesWordPlay(data.puzzle, "tilegrid")) return (await import("./wordPlay/interlock.server")).checkInterlockWord(data.puzzle, String(data.word ?? ""));
     const { checkTileGridWord } = await import("./tileGrid.server");
     return checkTileGridWord(String(data.word ?? ""));
   }

@@ -2908,6 +2908,10 @@ export interface TileGridPuzzleData {
   tiles?: number;
   /** Levels (D1, tileGridRev 5, Expert): words light and bad runs show only on Done; absent = live, as today. */
   lightsOnDone?: boolean;
+  /** The Word gameplay build (tileGridRev 6): the required crossings, each with its letter on Hard (wordPlay/interlock.ts). */
+  crossings?: { cell: number; letter?: string }[];
+  /** tileGridRev 6: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /* ============================== Word Slide ============================== */

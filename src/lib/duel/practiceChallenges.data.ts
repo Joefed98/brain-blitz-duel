@@ -294,9 +294,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("wordhunt", "Clean forage", "Find 10 words without a single miss.", "C", "clean", false, all(len("words", "gte", 10), f("misses", "eq", 0))),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 170 → 160.
   ch("wordhunt", "Forager supreme", "Score 160 or more on Hard.", "H", "bigscore", true, score(160)),
-  // Interlock (tilegrid): 150 + speed 20 (33 s) + big words 30.
+  // Interlock (tilegrid), tileGridRev 6: 150 + speed 30 (50 s) + accuracy 20 (5 off a failed Done).
   ch("tilegrid", "Locked in", "Place all 15 tiles.", "C", "finish", false, all(FIN)),
-  ch("tilegrid", "Big words", "Finish with 5+ letter words scoring at least the solution’s.", "C", "maxout", false, all(FIN, f("bigWordPoints", "gte", 30))),
+  ch("tilegrid", "One Done", "Finish without a Done that fails.", "C", "clean", false, bonus(20)),
   // Slider (wordslide), wordSlideRev 8: 150 + speed 30 (33 s) + moves 20 (par).
   ch("wordslide", "Slick", "Make all five words in par moves.", "C", "par", false, bonus(20), "wordslide.par"),
   ch("wordslide", "Slide rule", "Make all five words within 33 s.", "C", "speed", false, speed(30, 33), "wordslide.speed"),

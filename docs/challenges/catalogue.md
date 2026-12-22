@@ -350,7 +350,7 @@ marbles, Lost no marbles) went with the marble run.
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Locked in | Place all 15 tiles. | Classic | Finish | finish |  | `tilegrid.locked-in` |
-| Big words | Finish with 5+ letter words scoring at least the solution’s. | Classic | Max-out | finish, `bigWordPoints` ≥ 30 |  | `tilegrid.big-words` |
+| One Done | Finish without a Done that fails. | Classic | Clean | finish, `parts.efficiency` ≥ 20 |  | `tilegrid.one-done` |
 
 #### Slider (`wordslide`)
 

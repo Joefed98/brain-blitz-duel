@@ -8,6 +8,7 @@ import { letterWheelJarIntro } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchIntro, strikeoutDepthIntro } from "./depth/stretchShapes";
 import { parBonusIntro } from "./parBonusText";
 import { SWAPWORD_PLAY_INTRO } from "./wordPlay/swapword";
+import { INTERLOCK_PLAY_INTRO } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INTRO } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INTRO } from "./wordPlay/lookout";
 import { ROUNDABOUT_PLAY_INTRO } from "./wordPlay/roundabout";
@@ -55,7 +56,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
       ? "Longer words score more; bonuses for 6+ letters and the gold tile. Up to {max}."
       : "Gold doubles a word. Light every tile for 30 extra points. Up to {max}.",
     // The scoring standard (standard/word.ts); a check that pins the standard off reads the texts of the stamps before it.
-    tilegrid: preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
+    tilegrid: wordPlayDealt("tilegrid") ? INTERLOCK_PLAY_INTRO : preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
     wordslide: preStandardPinned() ? parBonusIntro("wordslide", "moves") : WORD_STANDARD_INTRO.wordslide,
     wordsearch: wordPlayDealt("wordsearch") ? LOOKOUT_PLAY_INTRO : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
     letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INTRO : preStandardPinned() ? letterWheelJarIntro() : WORD_STANDARD_INTRO.letterwheel,
