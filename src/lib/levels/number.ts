@@ -32,9 +32,9 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "No tap on any puzzle, the big jug starts full, and fewer pours are allowed.",
   },
   checkout: {
-    easy: "Three standard boards with small targets, any dart finishes, in 120 seconds.",
-    hard: "Odd numbers from the first board, then a x4 ring, minus wedges and an exact dart count.",
-    expert: "Five boards of odd numbers, each with two minus wedges and an exact dart count.",
+    easy: "Three targets with three darts each, and any dart can finish. Only finishing wedges close.",
+    hard: "Uneven, shuffled numbers. A scoring treble closes that treble ring, and two or more finishes are traps.",
+    expert: "Two minus wedges and exact dart counts, and every scoring dart closes its wedge.",
   },
   numline: {
     easy: "A dash at every tenth of each line, each with its number.",

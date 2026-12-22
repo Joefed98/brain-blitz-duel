@@ -5,6 +5,7 @@
  */
 import { BALLPARK_LINES_LEVELS, BALLPARK_REV_LINES } from "./ballparkLines";
 import { BALLPARK_REV_BULLS } from "./ballparkBullseyes";
+import { generateCheckoutWedges } from "./checkoutWedges.server";
 import { numberDec22Dealt } from "./numberGameplay";
 import { generateNumlineLevel } from "./numlineLevels.server";
 import { EXACT_REV_PARTIAL } from "./partialCredit";
@@ -21,6 +22,7 @@ const DEALERS: Partial<Record<PuzzleType, Dealer>> = {
   numline: (seed, level) => ({ ...generateNumlineLevel(seed, BALLPARK_LINES_LEVELS[level]), depthRev: BALLPARK_REV_BULLS, ballparkRev: BALLPARK_REV_LINES, numberClockRev: 1 }),
   target: (seed, level) => ({ ...generateExactRounds(seed, level), depthRev: EXACT_REV_PARTIAL, numberClockRev: 1 }),
   kakuro: generateKakuroSupply,
+  checkout: generateCheckoutWedges,
 };
 
 export function dealNumberGameplay(type: PuzzleType, level: Level | undefined, seed: () => number): PuzzleData | null {

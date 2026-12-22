@@ -2077,6 +2077,13 @@ const measureSummary: SummaryBuilder = (result, puzzle) => {
 const checkoutSummary: SummaryBuilder = (result, puzzle) => {
   const solved = Number(result.extra?.["solved"] ?? 0);
   const fewest = Number(result.extra?.["fewest"] ?? 0);
+  // checkoutRev 5 (checkoutWedges.ts): the round's targets, darts and busts.
+  const targets = result.extra?.["targets"];
+  if (typeof targets === "number") {
+    const busts = Number(result.extra?.["busts"] ?? 0);
+    const parts = [`${Number(result.extra?.["darts"] ?? 0)} darts (fewest ${Number(result.extra?.["fewestDarts"] ?? 0)})`, ...(busts ? [`${busts} ${busts === 1 ? "bust" : "busts"}`] : [])];
+    return { summary: `${solved} / ${targets} checked out${result.is_correct ? `, ${seconds(elapsedMs(result, puzzle))}` : ""}`, detail: parts };
+  }
   const detail = solved ? [`${fewest} in the fewest darts`] : [];
   if (result.is_correct) return { summary: `5 / 5 checked out, ${seconds(elapsedMs(result, puzzle))}`, detail };
   return { summary: `${solved} / 5 checked out`, detail };

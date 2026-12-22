@@ -8,7 +8,8 @@ import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
 import type { Level } from "../levels";
 import { BALANCE_NORMAL, type BalanceLevelSettings } from "@/lib/duel/balanceLevels";
-import { CHECKOUT_NORMAL, KAKURO_NORMAL, type CheckoutLevelSettings, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
+import { CHECKOUT_WEDGES_LEVELS } from "@/lib/duel/checkoutWedges";
+import { KAKURO_NORMAL, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
 import { MEASURE_NORMAL, type MeasureLevelSettings } from "@/lib/duel/measureLevels";
 import { BALLPARK_LINES_LEVELS } from "@/lib/duel/ballparkLines";
 import type { NpLevelSettings } from "@/lib/duel/numberPyramidLevels";
@@ -142,22 +143,22 @@ const measure: Picture = ({ level, size }) => {
   );
 };
 
-/** Checkout: the first board's wedges (odd numbers drawn uneven), its minus wedges red and its darts. */
+/** Checkout: the board's wedges (uneven numbers drawn uneven), its minus wedges red, a closed one dark, and its targets. */
 const checkout: Picture = ({ level, size }) => {
-  const s = (level === "normal" ? CHECKOUT_NORMAL : gameLevelSettings<CheckoutLevelSettings>("checkout", level)) ?? CHECKOUT_NORMAL;
-  const plan = (s.boards ?? CHECKOUT_NORMAL.boards!)[0]!;
-  const odd = plan.wedges === "uneven";
+  const l = CHECKOUT_WEDGES_LEVELS[level];
+  const odd = l.wedges !== "standard";
+  const targets = l.limits[0]!;
   return (
-    <Frame size={size} label={`${odd ? "odd numbers" : plan.wedges === "shuffled" ? "shuffled numbers" : "a standard board"}${plan.negatives ? ", minus wedges" : ""}${plan.exact ? `, exactly ${plan.maxDarts} darts` : ""}`}>
+    <Frame size={size} label={`${targets.length} targets on ${l.wedges === "standard" ? "a standard board" : l.wedges === "negative" ? "uneven numbers with minus wedges" : "uneven numbers"}${l.exact ? ", exact dart counts" : ""}`}>
       {Array.from({ length: 20 }, (_, i) => {
         const a0 = (2 * Math.PI * i) / 20 - Math.PI / 2;
         const a1 = a0 + (2 * Math.PI) / 20;
         const r = odd ? 26 + ((i * 7) % 5) * 3 : 34;
-        const minus = plan.negatives && (i === 3 || i === 12);
+        const minus = l.wedges === "negative" && (i === 3 || i === 12);
         return <path key={i} d={`M50 44 L${50 + r * Math.cos(a0)} ${44 + r * Math.sin(a0)} L${50 + r * Math.cos(a1)} ${44 + r * Math.sin(a1)} Z`} fill={minus ? RED : i % 2 ? INK : DIM} />;
       })}
-      {Array.from({ length: plan.maxDarts }, (_, i) => (
-        <rect key={`d${i}`} x={50 - plan.maxDarts * 7 + i * 14} y={86} width={10} height={10} rx={2} fill={plan.exact ? GOLD : INK} />
+      {targets.map((_, i) => (
+        <rect key={`d${i}`} x={50 - targets.length * 7 + i * 14} y={86} width={10} height={10} rx={2} fill={l.exact ? GOLD : INK} />
       ))}
     </Frame>
   );

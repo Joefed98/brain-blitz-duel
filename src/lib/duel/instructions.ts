@@ -2574,7 +2574,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("measure"),
     },
-    checkout: {
+    checkout: numberDec22Dealt() ? {
+      goal: "Check out every target in order on one board.",
+      how: [
+        { action: "Hold to aim,", detail: "then release to throw a dart." },
+        { action: "Hit zero exactly", detail: "within the darts shown as dots, ending on a double or the inner bull." },
+        { action: "The finishing wedge closes:", detail: "it scores nothing for the rest of the round, so plan ahead for the later targets." },
+        { action: "Stuck?", detail: "Reset round reopens the board at the first target. Your time and darts still count." },
+        { action: "Outer bull = 25,", detail: "inner bull = 50 (a double). Finishing on it closes the bull.", helpOnly: true },
+        { action: "Slide to adjust.", detail: "Release outside the board to cancel.", helpOnly: true },
+        { action: "Undo dart", detail: "takes back a dart at this target, and it no longer counts. A target checked out is final.", helpOnly: true },
+        { action: "Bust:", detail: "below zero, zero without a double, or 1 left. That target starts again; the darts still count.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is three targets that any dart can finish; Normal five on a double, with a finish that is a trap; Hard uneven numbers, two or more traps, and a scoring treble closes that treble ring; Expert minus wedges and exact dart counts, and every scoring dart closes its wedge.", helpOnly: true },
+      ],
+      score: standardNumberHelp("checkout"),
+    } : {
       goal: "Score exactly the target with your darts.",
       how: [
         { action: "Hold to aim,", detail: "then release to throw a dart." },

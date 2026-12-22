@@ -3,6 +3,7 @@
  * the round intro SCORE line for the rounds rooms deal today. Every figure comes from number.ts (Tenfall: tenDrop.ts);
  * the maximum is the game's own (roundMaxFor).
  */
+import { CHECKOUT_WEDGES_BUST, CHECKOUT_WEDGES_BUST_COST, CHECKOUT_WEDGES_EARLY, CHECKOUT_WEDGES_FEWEST, CHECKOUT_WEDGES_FEWEST_ZERO, CHECKOUT_WEDGES_FULL_BY_S, CHECKOUT_WEDGES_SPEED, CHECKOUT_WEDGES_TARGET } from "../checkoutWedges";
 import { preLogic2Pinned, TRAIL_UNDO_COST } from "../logicOverhaul2";
 import { preSpeedOverhaulPinned } from "../speedOverhaul";
 import { preD3SpeedPinned } from "../d3Normal";
@@ -130,6 +131,15 @@ export function standardNumberHelp(type: PuzzleType): string {
         parts(NUMBER_PART_POINTS, "puzzle solved"),
       ], { total: max });
     case "checkout":
+      // checkoutRev 5 (checkoutWedges.ts, 22 Dec 2026): one board, every target in order.
+      if (numberDec22Dealt())
+        return scoreList([
+          finish("check out all five targets (three on Easy)"),
+          { label: "Speed", how: `finish within ${CHECKOUT_WEDGES_FULL_BY_S} s for all of it, falling to 0 at the buzzer`, max: CHECKOUT_WEDGES_SPEED },
+          { label: "Fewest darts", how: `use the round’s fewest darts for all of it, nothing at ${halves(CHECKOUT_WEDGES_FEWEST_ZERO)} times that`, max: CHECKOUT_WEDGES_FEWEST },
+          { label: "No busts", how: `${halves(CHECKOUT_WEDGES_BUST_COST)} less for each bust`, max: CHECKOUT_WEDGES_BUST },
+          { label: "Not finished", how: `${CHECKOUT_WEDGES_TARGET} for each target checked out, up to ${CHECKOUT_WEDGES_EARLY} more each for being early`, max: 4 * (CHECKOUT_WEDGES_TARGET + CHECKOUT_WEDGES_EARLY) },
+        ], { total: max });
       return scoreList([
         finish("check out all five boards"),
         speed(type),
@@ -200,6 +210,7 @@ export function standardNumberIntro(type: PuzzleType): string {
     case "measure":
       return "Solve every puzzle; bonuses for speed and the fewest pours. Up to {max}.";
     case "checkout":
+      if (numberDec22Dealt()) return "Check out every target; bonuses for speed, few darts and no busts. Up to {max}.";
       return "Check out every board; bonuses for speed, few darts and big finishes. Up to {max}.";
     case "numline":
       if (numberDec22Dealt()) return "Place each number close; bonuses for speed and consistency. Up to {max}.";

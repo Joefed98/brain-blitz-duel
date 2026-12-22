@@ -44,6 +44,7 @@ import {
   joinCheckoutRound,
   type CheckoutDart,
 } from "../../src/lib/duel/checkout";
+import { checkoutLogDone, checkoutLookahead, checkoutPath, checkoutWedgesDealt, replayCheckoutLog } from "../../src/lib/duel/checkoutWedges";
 import { checkoutBust } from "../../src/lib/duel/numberOverhaul";
 import { checkoutLevelsBoard } from "../../src/lib/duel/numberLevels";
 import { puzzleLevel } from "../../src/lib/levels/levels";
@@ -854,12 +855,92 @@ export function checkoutBoardEffort(s: CheckoutStageData): number {
 }
 const EFFORT = { anyRing: 0.8, shuffled: 1.15, uneven: 1.25, negatives: 1.1 };
 
+/**
+ * checkoutRev 5: the share of a dart's time each later target takes to weigh before the first dart at a target (which
+ * finishes it needs left open), longer when setup darts close things too.
+ */
+const CHECKOUT_AHEAD = { finish: 0.12, treble: 0.2, every: 0.28 } as const;
+/** On numbers that aren't a dartboard's own, no out is known by heart: each dart past a target's first adds this share. */
+const CHECKOUT_SUMS = 0.25;
+
+/**
+ * checkoutRev 5 (checkoutWedges.ts): a player who works along the targets, throwing a way that leaves the later ones
+ * open. Before each target they look ahead (a longer look on the harder closings); a slip (skill.err a dart) throws a
+ * wrong dart, which they take back unless it bust; with no way left they reset the round.
+ */
+export function checkoutWedgesPlay(puzzle: CheckoutPuzzleData, rng: Rng, skill: Skill): Play {
+  const rec = recorder();
+  const events: string[] = [];
+  const send = (e: string) => {
+    events.push(e);
+    rec.push(events.join(","));
+  };
+  const board = puzzle.stages[0]!;
+  const base = 5 * checkoutBoardEffort(board);
+  const look = checkoutLookahead(20_000);
+  const least = puzzle.minDarts ?? [];
+  let guard = 0;
+  for (;;) {
+    const run = replayCheckoutLog(puzzle, events.join(","));
+    if (run.done === puzzle.stages.length || guard++ > 60) break;
+    const quick = checkoutPath(puzzle, run.done, run.closed, look, least);
+    const path = quick && quick !== "none" ? quick : checkoutPath(puzzle, run.done, run.closed, look);
+    if (!path || path === "none") {
+      rec.wait(thinkMs(rng, base * 2, skill));
+      send("R");
+      continue;
+    }
+    rec.wait(thinkMs(rng, base * CHECKOUT_AHEAD[puzzle.closing ?? "finish"] * (board.anyRing ? 0 : puzzle.stages.length - 1 - run.done) + 0.2, skill));
+    const sums = puzzle.closing === "finish" ? 1 : 1 + CHECKOUT_SUMS * (path[0]!.length - 1);
+    for (const dart of path[0]!) {
+      rec.wait(thinkMs(rng, base * sums, skill));
+      if (!rng.chance(skill.err)) {
+        send(`${dart.wedge}:${dart.ring}`);
+        continue;
+      }
+      const before = replayCheckoutLog(puzzle, events.join(","));
+      const wrong = rng.pick(checkoutOptions(board));
+      send(`${wrong.wedge}:${wrong.ring}`);
+      const after = replayCheckoutLog(puzzle, events.join(","));
+      rec.wait(thinkMs(rng, base * 0.6, skill));
+      if (after.done === before.done && after.busts === before.busts) {
+        while (replayCheckoutLog(puzzle, events.join(",")).darts.length) {
+          rec.wait(TAP_MS);
+          send("u");
+        }
+      }
+      break;
+    }
+    rec.wait(900);
+  }
+  return { steps: rec.steps };
+}
+
 const checkoutKit: PuzzleKit = {
   type: "checkout",
   nothing: () => joinCheckoutRound([]),
   spam(p, rng, limitMs) {
     const puzzle = p as CheckoutPuzzleData;
     const out: SpamPlay[] = [];
+    if (checkoutWedgesDealt(puzzle)) {
+      // checkoutRev 5: random darts until the buzzer, and the biggest finisher first (darts at finishing rings only).
+      const throws = (pick: () => CheckoutDart) => {
+        const events: string[] = [];
+        for (let t = 900; t < limitMs; t += 900) {
+          const d = pick();
+          events.push(`${d.wedge}:${d.ring}`);
+          if (checkoutLogDone(puzzle, events.join(","))) break;
+          if (replayCheckoutLog(puzzle, events.join(",")).darts.length >= puzzle.stages[0]!.maxDarts) events.push("u");
+        }
+        return events.join(",");
+      };
+      const options = checkoutOptions(puzzle.stages[0]!);
+      const doubles = options.filter((d) => d.ring === 2);
+      return [
+        { label: "random-darts", answer: throws(() => rng.pick(options)) },
+        { label: "random-doubles", answer: throws(() => rng.pick(doubles)) },
+      ];
+    }
     // Random darts (wedge + ring each), the last in the finishing ring, Throw; on a refusal Undo them all and move to the next board.
     {
       const solved: string[] = puzzle.stages.map(() => "");
@@ -921,6 +1002,7 @@ const checkoutKit: PuzzleKit = {
     // BASE 5 s per dart: find a wedge on an odd board and subtract in your head (wedge + ring taps).
     const BASE_DART = 5;
     const puzzle = p as CheckoutPuzzleData;
+    if (checkoutWedgesDealt(puzzle)) return checkoutWedgesPlay(puzzle, rng, skill);
     const rec = recorder();
     const solved: string[] = puzzle.stages.map(() => "");
     // Levels (checkoutRev 4, numberLevels.ts, and Hard's boards stamped `level`): each dart takes longer on a stranger

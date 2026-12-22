@@ -340,10 +340,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("measure", "Fill her up", "Measure all four targets.", "C", "finish", false, all(FIN)),
   ch("measure", "Not a drop spilt", "Measure all four in par pours.", "C", "par", false, all(FIN, f("pours", "lte", "@parPours"))),
   ch("measure", "Quick pint", "Measure all four within 60 s.", "C", "speed", false, speed(35, 60)),
-  // Checkout (checkout): 150 + speed 30 (60 s) + darts 10 + big finishes 10.
-  ch("checkout", "Game shot", "Check out all five boards.", "C", "finish", false, all(FIN)),
+  // Checkout (checkout, checkoutRev 5): 150 + speed 30 (60 s) + fewest darts 15 + no busts 5.
+  ch("checkout", "Game shot", "Check out all five targets.", "C", "finish", false, all(FIN)),
   ch("checkout", "Fewest darts", "Check out all five in the fewest darts.", "C", "par", false, all(FIN, f("darts", "lte", "@fewestDarts"))),
-  ch("checkout", "Big fish", "Take every big finish on offer.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
+  ch("checkout", "Big fish", "Finish the round with a target checked out on the inner bull.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
   // Ballpark (numline, ballparkRev 2): accuracy 150 + speed 30 (60 s) + 20 for the share inside the full-credit band.
   ch("numline", "In the ballpark", "Place all 15 with none wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
   ch("numline", "Bullseye", "Place eight numbers close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),

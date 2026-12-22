@@ -4,7 +4,8 @@
  * history (wrong numbers entered, tiles undone) comes from the draft timeline. Tenfall scores in its sim (tenRev 5).
  */
 import { equationVerdict } from "../operatorGaps";
-import { gradeCheckoutStages, splitCheckoutRound, decodeCheckoutDarts, checkoutBigFinish } from "../checkout";
+import { CHECKOUT_BULL, gradeCheckoutStages, splitCheckoutRound, decodeCheckoutDarts, checkoutBigFinish } from "../checkout";
+import { CHECKOUT_WEDGES_EARLY, CHECKOUT_WEDGES_SPEED, CHECKOUT_WEDGES_TARGET, checkoutBustPoints, checkoutFewestPoints, checkoutWedgesDealt, replayCheckoutLog } from "../checkoutWedges";
 import { checkoutBust } from "../numberOverhaul";
 import { decodeBalance, balanceScalesSolved } from "../balance";
 import { gradeMeasureBoards } from "../measure";
@@ -450,10 +451,22 @@ export function checkoutBigPoints(puzzle: CheckoutPuzzleData, answer: string, so
 const checkout: StandardGame = {
   parts: (puzzle, draft) => {
     const p = puzzle as CheckoutPuzzleData;
+    if (checkoutWedgesDealt(p)) return replayCheckoutLog(p, draft).best;
     return gradeCheckoutStages(p.stages, p.minDarts ?? [], draft, checkoutBust(p)).filter((r) => r.solved).length;
   },
   grade({ puzzle, answer, graded, msLeft, limitMs }, ctx) {
     const p = puzzle as CheckoutPuzzleData;
+    if (checkoutWedgesDealt(p)) {
+      // checkoutRev 5 (checkoutWedges.ts): 30 for speed, 15 for the round's fewest darts, 5 less 2½ a bust, rounded once.
+      const run = replayCheckoutLog(p, answer);
+      const min = (p.minDarts ?? []).reduce((a, b) => a + b, 0);
+      // A big finish is one on the inner bull; the "Big fish" challenge asks for one.
+      const facts = { boardsSolved: run.best, darts: run.thrown, fewestDarts: min, busts: run.busts, bigBoards: 1, bigFinishes: run.outs.filter((o) => o[o.length - 1]!.wedge === CHECKOUT_BULL).length };
+      if (!graded.isCorrect) return { finished: false, credit: CHECKOUT_WEDGES_TARGET * run.best + ctx.early(CHECKOUT_WEDGES_EARLY, run.best), facts };
+      const time = speedPoints(CHECKOUT_WEDGES_SPEED, msLeft, limitMs, storedFullByS(puzzle)! * 1000);
+      const bonus = checkoutFewestPoints(run.thrown, min) + checkoutBustPoints(run.busts);
+      return { finished: true, ...roundFinishOnce({ speed: time, bonus }, time >= CHECKOUT_WEDGES_SPEED && run.thrown <= min && run.busts === 0), measure: "bonus", facts };
+    }
     const results = gradeCheckoutStages(p.stages, p.minDarts ?? [], answer, checkoutBust(p));
     const solved = results.map((r) => r.solved);
     const count = solved.filter(Boolean).length;

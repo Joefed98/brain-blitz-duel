@@ -87,6 +87,8 @@ export function tapsFor(type: PuzzleType, prev: string, next: string): number {
     const after = decodeSteps(next).length;
     return after >= before ? 3 * (after - before) : before - after;
   }
+  // checkoutRev 5: a dart is one press on the board, as are Undo and Reset (its log only grows).
+  if (type === "checkout" && !next.includes("|")) return prev === next ? 0 : 1;
   if (type === "checkout") return prev === next ? 2 : 3;
   return 2 * changed(prev, next);
 }

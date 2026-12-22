@@ -685,3 +685,4 @@ file named. Every total is rounded once, and 200 needs every full-credit conditi
 | Ballpark (`numline`) | `ballparkRev` 2 | 30, full by 60 s (Expert 45), × average accuracy | consistency 20: the share of numbers inside the full-credit band | 8 a number × its accuracy, + up to 10 early | `ballparkLines.ts` |
 | Exact (`target`) | `exactParRev` 2 | 30, full by 30 s (Hard 55, Expert 88) | steps 20: the round's steps against its summed pars, 0 at twice | 130 × (targets hit + the current one's share) ÷ targets | `exactParRounds.ts` |
 | Kakuro (`kakuro`) | `kakuroRev` 4 | 30, full by 60 s (Expert 77) | accuracy 20, less 5 a rule-breaking digit entered | 120 × (right − wrong) ÷ squares, + up to 10 early | `kakuroSupply.ts` |
+| Checkout (`checkout`) | `checkoutRev` 5 | 30, full by 60 s | fewest darts 15 (nothing at 1½ times), no busts 5 less 2½ each | 24 a target, + up to 2 each early | `checkoutWedges.ts` |

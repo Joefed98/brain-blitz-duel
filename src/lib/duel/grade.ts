@@ -144,6 +144,7 @@ import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
 import { measureBoardOut } from "./gameReviewNov15";
 import { gradeCheckoutStages, scoreCheckout } from "./checkout";
+import { checkoutWedgesDealt, replayCheckoutLog } from "./checkoutWedges";
 import { checkoutBust } from "./numberOverhaul";
 import { gradeNumlineItems, numlineAccuracy, numlineFullError, scoreNumline } from "./numline";
 import { digCleanCollected, digDecode, digReplay, scoreDig } from "./dig";
@@ -3364,6 +3365,15 @@ function gradeUnderRev(
     }
     case "checkout": {
       // Every stage's darts are re-added against the stored board, target and finishing ring.
+      if (checkoutWedgesDealt(puzzle)) {
+        // checkoutRev 5 (checkoutWedges.ts): the round's log replayed on one board; the scoring standard scores it.
+        const run = replayCheckoutLog(puzzle, answer);
+        isCorrect = run.done === puzzle.stages.length;
+        correctCount = run.best;
+        score = 0;
+        extraDetail = { solved: run.best, targets: puzzle.stages.length, checkoutRev: puzzle.checkoutRev, darts: run.thrown, busts: run.busts, resets: run.resets };
+        break;
+      }
       // checkoutRev 3 (numberOverhaul.ts): no dart on a board's way to its checkout may bust.
       const results = gradeCheckoutStages(puzzle.stages, puzzle.minDarts ?? [], answer, checkoutBust(puzzle));
       const solved = results.filter((r) => r.solved).length;

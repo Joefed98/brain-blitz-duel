@@ -423,3 +423,11 @@ server on every deal of the new ones).
   each rule-breaking digit entered. A mistake is a repeat in a run or the digit that first puts a run out of reach; a
   later legal digit in a run already broken is not another one. Speed challenges read the round's own speed maximum
   (`speedMax`), so an old best is never taken for a completed goal.
+- **Checkout, `checkoutRev` 5** (`checkoutWedges.ts`, `checkoutWedges.server.ts`, `src/puzzles/checkoutWedges.tsx`). One
+  board, every target in order, and the finishing wedge closes. The answer is the round's log ("wedge:ring", `u`, `R`),
+  replayed by the server. Each deal has a way through in every target's own fewest darts (so the sum is the round's
+  fewest) and its level's traps, each proved by trying every legal continuation. Decided while building: Undo takes the
+  dart back whole (it no longer counts, what it closed reopens); a bust reopens what its darts closed, but they count;
+  out of darts without a bust, the player undoes or resets; a reset keeps darts and busts, and a round cut short pays for
+  the most targets out at once. The results name the finish that made a later target impossible only when that is proved.
+  The "Big fish" challenge now asks for a finish on the inner bull, as big finishes no longer pay.

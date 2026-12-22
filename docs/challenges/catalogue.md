@@ -439,9 +439,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Game shot | Check out all five boards. | Classic | Finish | finish |  | `checkout.game-shot` |
+| Game shot | Check out all five targets. | Classic | Finish | finish |  | `checkout.game-shot` |
 | Fewest darts | Check out all five in the fewest darts. | Classic | Par | finish, `darts` ≤ `fewestDarts` |  | `checkout.fewest-darts` |
-| Big fish | Take every big finish on offer. | Classic | Max-out | finish, `bigFinishes` ≥ `bigBoards`, `bigBoards` ≥ 1 |  | `checkout.big-fish` |
+| Big fish | Finish the round with a target checked out on the inner bull. | Classic | Max-out | finish, `bigFinishes` ≥ `bigBoards`, `bigBoards` ≥ 1 |  | `checkout.big-fish` |
 
 #### Ballpark (`numline`)
 

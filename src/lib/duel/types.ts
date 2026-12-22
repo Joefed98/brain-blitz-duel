@@ -3218,8 +3218,10 @@ export interface CheckoutPuzzleData {
   type: "checkout";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
-  /** Rules revision; 1 = the first rules. */
+  /** Rules revision; 1 = the first rules. 5: every target in order on one board whose wedges close (checkoutWedges.ts). */
   checkoutRev: number;
+  /** checkoutRev 5: what a dart closes (checkoutWedges.ts CheckoutClosing). */
+  closing?: "finish" | "treble" | "every";
   stages: CheckoutStageData[];
   /** Fewest darts per stage (exhaustive search) — private until the reveal. */
   minDarts?: number[];

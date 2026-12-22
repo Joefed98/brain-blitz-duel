@@ -17,7 +17,8 @@ import { NUMBER_PYRAMID_BANK } from "../src/lib/duel/numberPyramidBank.server";
 import { checkoutBustFreeOrder, checkoutOptions, checkoutValid, decodeCheckoutDarts, encodeCheckoutDarts, joinCheckoutRound } from "../src/lib/duel/checkout";
 import { checkoutPersonFinds } from "../src/lib/duel/checkout.server";
 import { checkoutBust } from "../src/lib/duel/numberOverhaul";
-import { checkoutBoardEffort } from "./puzzle-fairness/kits-number";
+import { checkoutWedgesDealt } from "../src/lib/duel/checkoutWedges";
+import { checkoutBoardEffort, checkoutWedgesPlay } from "./puzzle-fairness/kits-number";
 import { thinkMs, type Play, type Rng, type Skill, type Step } from "./puzzle-fairness/kit";
 import { setNumberPlayer } from "./number-human";
 
@@ -138,6 +139,7 @@ const CHECKOUT_DART_S = 5;
 
 function checkoutPlayer(p: unknown, rng: Rng, skill: Skill): Play {
   const puzzle = p as CheckoutPuzzleData;
+  if (checkoutWedgesDealt(puzzle)) return checkoutWedgesPlay(puzzle, rng, skill);
   const steps: Step[] = [];
   let t = 0;
   const solved: string[] = puzzle.stages.map(() => "");
