@@ -12,6 +12,7 @@
 import { latestTapMs, type Graded } from "../grade";
 import { cupsFullByMs, cupsTimeLimitMs, decodeCupsLog, isCupsPuzzle, replayCups, type CupsPuzzleData, type CupsReplay } from "../cups";
 import type { PuzzleType } from "../types";
+import { cupsDecidingMs, cupsPlay, scoreCupsPlay } from "../attentionPlay/threeCups";
 import type { StandardGame } from "./grade.server";
 import { speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 import { CUPS_SPEED_MAX, cupsBonusPoints, cupsUnfinishedCredit } from "./cupsRules";
@@ -30,6 +31,9 @@ export function gradeCupsLog(puzzle: CupsPuzzleData, answer: string, latestMs = 
   const limit = cupsTimeLimitMs(puzzle);
   const { picks, diag } = decodeCupsLog(answer, latestMs);
   const replay = replayCups(puzzle, picks, latestMs);
+  const inputs = { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first };
+  const play = cupsPlay(puzzle);
+  if (play) return { ...scoreCupsPlay(puzzle, play, replay), replay, inputs };
   const errors = replay.wrong + replay.missed;
   const finished = replay.complete && errors <= puzzle.allowedErrors;
   const s: StandardScore = finished
@@ -39,7 +43,7 @@ export function gradeCupsLog(puzzle: CupsPuzzleData, answer: string, latestMs = 
         measure: "clean",
       })
     : standardUnfinished(cupsUnfinishedCredit(replay.correct, replay.wrong, puzzle.rounds.length));
-  return { finished, score: s.score, parts: s.parts, replay, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first } };
+  return { finished, score: s.score, parts: s.parts, replay, inputs };
 }
 
 /**
@@ -89,6 +93,7 @@ function cupsFacts(puzzle: CupsPuzzleData, g: CupsGrade): Record<string, unknown
     wrong: r.wrong,
     missed: r.missed,
     stray: r.stray,
+    ...(cupsPlay(puzzle) ? { decidingMs: cupsDecidingMs(r) } : {}),
     picks: r.rounds.map((x, i) => ({ cups: puzzle.rounds[i]!.cups, pick: x.pick, answer: x.answer, ms: x.pickMs === null ? null : x.pickMs - x.openMs })),
     inputs: g.inputs,
   };
@@ -105,7 +110,7 @@ export const CUPS_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
       const puzzle = input.puzzle;
       const g = gradeCupsLog(puzzle, input.answer, input.latestMs);
       const facts = cupsFacts(puzzle, g);
-      if (g.finished && g.parts.kind === "finish") return { finished: true, speed: g.parts.speed ?? 0, bonus: g.parts.efficiency ?? 0, measure: "clean", facts };
+      if (g.finished && g.parts.kind === "finish") return { finished: true, speed: g.parts.speed ?? 0, bonus: g.parts.efficiency ?? 0, measure: g.parts.measure ?? "clean", facts };
       return { finished: false, credit: g.score, facts };
     },
   },

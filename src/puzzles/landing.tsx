@@ -3,7 +3,8 @@
  * the edges; drag from a plane to draw its path (the line's end is drawn 42 px above the thumb) and end it on the runway
  * of its colour and shape to land it. Two planes inside the warning distance ring red (over 1 s is a close call); two
  * planes touching end the run. The low-fuel plane counts 2. The sim is lib/arcade/landing.ts (fixed 60-tick steps,
- * integer px); the server replays the drag log against the stored arrival schedule and keeps its own score.
+ * integer px); the server replays the drag log against the stored arrival schedule and keeps its own score. landingRev 2
+ * (22 Dec 2026, docs/gameplay/games/landing.md): approach arrows, Expert's two rushes, and the reveal's busiest moment.
  */
 import { useEffect, useMemo, useRef } from "react";
 
@@ -13,11 +14,13 @@ import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.rende
 import {
   landingCheckpoint,
   landingGameFor,
+  landingScoreParts,
   LANDING_REV,
   LL_CHECKPOINT_INTERVAL,
   LL_FP,
   LL_H,
   LL_INPUT,
+  LL_PEAK_PLANES,
   LL_W,
   type LandingLevel,
   type LandingState,
@@ -87,10 +90,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: LandingPuzzleData | null = puzzle.type === "landing" ? puzzle : null;
   const level: LandingLevel = data?.level ?? "normal";
   const arrivals = data?.arrivals;
+  const rev = data?.landingRev;
   const game = useMemo(() => {
-    const g = landingGameFor(level, arrivals ?? []);
+    const g = landingGameFor(level, arrivals ?? [], rev);
     return { ...g, draw: (ctx: CanvasRenderingContext2D, s: LandingState, _size: CanvasSize) => drawingLive(() => drawLanding(ctx, s)) };
-  }, [level, arrivals]);
+  }, [level, arrivals, rev]);
   // The finger: down on the field starts a drag (the sim grabs the plane nearest, if any); every move after is sent.
   const down = useRef(false);
   if (!data) return null;
@@ -110,6 +114,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       checkpoint={landingCheckpoint}
       interval={LL_CHECKPOINT_INTERVAL}
       encodeRun={encodeLandingRun}
+      liveScore={(s) => landingScoreParts(s).core}
       inputKind={LL_INPUT}
       sounds={landingSounds}
       endHoldMs={() => finishPlaqueHoldMs("landing")}
@@ -218,6 +223,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         ? `${r.close} close ${r.close === 1 ? "call" : "calls"}${r.diverted ? `, ${r.diverted} diverted` : ""} −${Math.min(30, cost)}`
         : "No close calls"
     : "";
+  // landingRev 2: the run's busiest moment, and how often two planes came too close.
+  const t = r?.traffic;
+  const busy = t
+    ? `Most in the air: ${t.peak}${t.busySeconds > 0 ? ` · ${LL_PEAK_PLANES} or more for ${t.busySeconds} s` : ""} · ${t.near.length} near ${t.near.length === 1 ? "miss" : "misses"}`
+    : null;
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2" data-landing-reveal="">
       <div className="flex min-h-0 w-full flex-1 items-start justify-center" style={{ maxWidth: 360 }}>
@@ -227,6 +237,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         {left}
         {right ? <span className="text-muted-foreground">{` · ${right}`}</span> : null}
       </p>
+      {busy ? <p className="w-full whitespace-normal break-words text-center text-sm text-muted-foreground">{busy}</p> : null}
     </div>
   );
 }
@@ -236,7 +247,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 let practiceDeal: LandingPuzzleData | null = null;
 /** A practice round when no room deals one: the fixed seed-1 Normal schedule (the same proof as a room's deal). */
 function practiceRound(): LandingPuzzleData {
-  practiceDeal ??= { type: "landing", landingRev: LANDING_REV, seed: 1, arrivals: dealLanding(1, "normal").arrivals };
+  practiceDeal ??= { type: "landing", landingRev: LANDING_REV, seed: 1, arrivals: dealLanding(1, "normal", LANDING_REV).arrivals };
   return practiceDeal;
 }
 

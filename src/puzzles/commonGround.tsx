@@ -30,6 +30,7 @@ import {
   type CommonGroundTap,
 } from "@/lib/duel/commonGround";
 import { commonGroundGlyph, commonGroundGlyphName, type GlyphColour } from "@/lib/duel/commonGroundSymbols";
+import { COMMON_GROUND_HIT_MS, commonGroundPlay, commonGroundSlowest } from "@/lib/duel/attentionPlay/commonGround";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { soundCue } from "@/lib/fx/soundCues";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
@@ -116,12 +117,12 @@ function glyphCss(c: GlyphColour, main: GlyphColour): string {
 /** A picture as a die-cut sticker (the signed mockup's), centred on 0, 0 at `size` px across (a 100-unit picture scaled
  *  down): a soft cast shadow and a white cut edge round all its parts, a thin dark outline, each part in its colour lit
  *  from the top left with a gloss, then its own details. */
-function Sticker({ id, size, turn, dim, clip }: { id: number; size: number; turn: number; dim: boolean; clip: string }) {
+function Sticker({ id, size, turn, flip, dim, clip }: { id: number; size: number; turn: number; flip?: boolean | undefined; dim: boolean; clip: string }) {
   const g = commonGroundGlyph(id);
   const k = size / 100;
   const edge = "color-mix(in srgb, #140C1E 60%, transparent)";
   return (
-    <g transform={`rotate(${turn}) scale(${k}) translate(-50 -50)`} opacity={dim ? 0.3 : 1} strokeLinejoin="round" strokeLinecap="round">
+    <g transform={`rotate(${turn}) scale(${flip ? -k : k} ${k}) translate(-50 -50)`} opacity={dim ? 0.3 : 1} strokeLinejoin="round" strokeLinecap="round">
       <clipPath id={clip}>
         {g.parts.map((p, i) => (
           <path key={i} d={p.d} />
@@ -166,6 +167,8 @@ interface CardMarks {
   ringA?: number;
   dimOthers?: boolean;
   lock?: boolean;
+  /** The picture just found, outlined on the card that stays (commonGroundRev 2). */
+  hit?: number | null;
   /** A wrong tap's picture (red ring and cross). */
   wrong?: number | null;
   glow?: number;
@@ -210,7 +213,9 @@ function Card({
         // The 22 px floor is for the live board's fingers; a small card (the intro, the tile) scales it down.
         const floor = Math.min(TAP_MIN_PX, r * 0.3);
         const ringR = Math.max(floor, sz * 0.72);
-        const hit = Math.max(floor, sz * 0.6);
+        // commonGroundRev 2: a tap circle ends halfway to the nearest picture, so a tap on one never counts as its neighbour.
+        const reach = commonGroundPlay(puzzle) ? Math.min(...places.map((q) => (q === p ? Infinity : Math.hypot(q.x - p.x, q.y - p.y) * r))) / 2 : Infinity;
+        const hit = Math.min(reach, Math.max(floor, sz * 0.6));
         const cross = Math.max(Math.min(16, r * 0.2), sz * 0.5) / 2;
         const tap = onTap
           ? {
@@ -236,7 +241,7 @@ function Card({
           >
             <circle r={hit} fill="transparent" />
             {marks.ring && isShared ? <circle r={sz * 1.1} fill={marks.ring === "gold" ? "url(#cg-gold-glow)" : "url(#cg-cyan-glow)"} opacity={0.8 * ringA} /> : null}
-            <Sticker id={p.s} size={sz} turn={p.turn} dim={Boolean(marks.dimOthers && !isShared)} clip={`cgc-${uid}-${index}-${p.s}`} />
+            <Sticker id={p.s} size={sz} turn={p.turn} flip={p.flip} dim={Boolean(marks.dimOthers && !isShared)} clip={`cgc-${uid}-${index}-${p.s}`} />
             {marks.ring && isShared ? (
               <circle
                 r={ringR}
@@ -248,6 +253,7 @@ function Card({
                 data-shared-ring={marks.ring}
               />
             ) : null}
+            {marks.hit === p.s ? <circle r={ringR} fill="none" stroke="var(--jz-gold)" strokeWidth={3.5} pointerEvents="none" data-hit-mark="" /> : null}
             {marks.wrong === p.s ? (
               <g stroke="var(--jz-red)" strokeWidth={4} strokeLinecap="round" fill="none" data-wrong-mark="">
                 <circle r={ringR} />
@@ -416,13 +422,30 @@ function Stage({ puzzle, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnsw
 
   // Redraw when a lock ends (the red mark and the dim lift on their own).
   const lockedUntil = replay?.lockedUntil ?? 0;
+  const play = commonGroundPlay(data);
   useEffect(() => {
     const left = lockedUntil - clock();
     if (left <= 0) return;
     const id = setTimeout(() => setTick((k) => k + 1), left + 16);
-    return () => clearTimeout(id);
+    // commonGroundRev 2 counts the lock down in tenths.
+    const tenths = play ? setInterval(() => setTick((k) => k + 1), 100) : undefined;
+    const stop = setTimeout(() => clearInterval(tenths), left);
+    return () => {
+      clearTimeout(id);
+      clearTimeout(stop);
+      clearInterval(tenths);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lockedUntil]);
+  // The found picture's outline lifts by itself; it never holds up a tap.
+  const foundAt = play && replay?.right ? replay.shownAt : -COMMON_GROUND_HIT_MS;
+  useEffect(() => {
+    const left = foundAt + COMMON_GROUND_HIT_MS - clock();
+    if (left <= 0) return;
+    const id = setTimeout(() => setTick((k) => k + 1), left + 16);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foundAt]);
 
   const send = () => {
     if (sent.current) return;
@@ -529,8 +552,9 @@ function Stage({ puzzle, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnsw
   } else {
     const w = shownLock && lastWrong ? lastWrong.s : null;
     const onCard = (i: 0 | 1) => (w !== null && (data.cards[index + i] ?? []).includes(w) ? w : null);
+    const hit = right > 0 && clock() < foundAt + COMMON_GROUND_HIT_MS ? commonSymbol(data.cards[right - 1]!, data.cards[right]!) : null;
     marks = [
-      { lock: shownLock, wrong: onCard(0) },
+      { lock: shownLock, wrong: onCard(0), hit },
       { lock: shownLock, wrong: onCard(1) },
     ];
   }
@@ -546,7 +570,11 @@ function Stage({ puzzle, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnsw
         <Pair puzzle={data} index={index} w={w} h={h} marks={marks} onTap={kind ? undefined : tap} bolt={bolt} uid="live" label="Two cards" />
       </div>
       <p ref={chipRef} className="cg-chip" aria-live="polite" data-lock-chip={shownLock ? "" : undefined} data-blank={!shownLock && (kind || right > 0) ? "" : undefined}>
-        {shownLock ? "Not on both cards, wait 0.8 s" : !kind && right === 0 ? "Tap the one picture on both cards" : "\u00a0"}
+        {shownLock
+          ? play
+            ? `Not on both cards. Locked: ${(Math.max(1, Math.ceil((replay.lockedUntil - clock()) / 100)) / 10).toFixed(1)} s`
+            : "Not on both cards, wait 0.8 s"
+          : !kind && right === 0 ? "Tap the one picture on both cards" : "\u00a0"}
       </p>
     </div>
   );
@@ -560,13 +588,20 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "commonground") return null;
   const r = replayCommonGround(puzzle, decodeForDisplay(myAnswer), puzzle.timeLimitMs);
   const reached = r.right >= puzzle.fullAt;
-  const index = Math.min(reached ? Math.max(0, r.right - 1) : r.right, puzzle.cards.length - 2);
-  const ring = reached ? ("gold" as const) : ("cyan" as const);
+  // commonGroundRev 2 shows the pair that took longest; the older stamp the last one reached.
+  const slowest = commonGroundPlay(puzzle) ? commonGroundSlowest(r) : null;
+  const index = slowest ? slowest.pair : Math.min(reached ? Math.max(0, r.right - 1) : r.right, puzzle.cards.length - 2);
+  const ring = reached || slowest ? ("gold" as const) : ("cyan" as const);
   return (
     <div data-common-ground-reveal="" className="cg-reveal">
       <p className="cg-reveal-line">
         {r.right} of {puzzle.fullAt} pairs · {r.wrong ? `${r.wrong} wrong ${r.wrong === 1 ? "tap" : "taps"}` : "no wrong taps"}
       </p>
+      {slowest ? (
+        <p className="cg-reveal-line" data-slowest-pair={slowest.pair}>
+          Slowest pair: {(slowest.ms / 1000).toFixed(1)} s, the {commonGroundGlyphName(commonSymbol(puzzle.cards[index]!, puzzle.cards[index + 1]!))}
+        </p>
+      ) : null}
       <Pair
         puzzle={puzzle}
         index={index}
@@ -578,7 +613,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           { ring, dimOthers: true },
         ]}
         uid="reveal"
-        label={reached ? "The last pair you found" : "The pair on the cards at the end"}
+        label={slowest ? "The pair you took longest over" : reached ? "The last pair you found" : "The pair on the cards at the end"}
       />
     </div>
   );
@@ -621,7 +656,7 @@ export const commonGroundPuzzle: PuzzleDefinition = {
   generate: () => INTRO,
   check: (answer, puzzle) =>
     puzzle.type === "commonground" && replayCommonGround(puzzle, decodeForDisplay(answer), puzzle.timeLimitMs).right >= puzzle.fullAt,
-  revealHeading: "The last pair",
+  revealHeading: "Your pairs",
   IntroExample: CommonGroundIntroExample,
   Stage,
   Reveal,

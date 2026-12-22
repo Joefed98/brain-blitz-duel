@@ -217,7 +217,7 @@ export const LIVE_BANDS = {
   minesweeper: { field: "minesRev", rev: MINES_REV_NORMAL, curve: MINES_V1_BAND_CURVE, std: MINES_STD_SPEC_V3, born: true },
   // mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026): mahjongRev 2's play and lines, one seeded 8 s window of double pairs.
   mahjong: { field: "mahjongRev", rev: MAHJONG_REV_TURTLE, curve: MAHJONG_V1_BAND_CURVE, std: MAHJONG_TURTLE_SPEC, born: true },
-  // Landing Lights (Dec 2026), an Attention game on the arcade engine, born on the standard (landingRev 1): Landings 120 on
+  // Landing Lights (Dec 2026), an Attention game on the arcade engine, born on the standard (landingRev 1; landingRev 2 on 22 Dec 2026): Landings 120 on
   // a straight line to the level's goal (Normal 26), Survive 50, Clean 30.
   landing: { field: "landingRev", rev: LANDING_REV, curve: LL_BAND_CURVE, std: LL_STD_SPEC, born: true },
   // The Sports group (30 Oct 2026), born on the arcade scoring standard (rev 1; no earlier band revision).

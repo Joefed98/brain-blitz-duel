@@ -29,6 +29,8 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { pairSprite } from "@/components/puzzles/attention/attentionArt";
 import { pairClear } from "@/lib/duel/attentionOverhaul";
+import { PAIR_ENAMEL } from "@/lib/duel/attentionPalette.data";
+import { pairPlay } from "@/lib/duel/attentionPlay/matchmaker";
 import { leveled, pairCardsOf, pairFlipBackMs, pairGoldWindowMs, pairLevelCols, pairsOf } from "@/lib/duel/attentionLevels";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { storedScoreParts } from "@/lib/duel/puzzleScoreRev";
@@ -45,8 +47,23 @@ function ClearFace({ card, size }: { card: PairCard; size: number }) {
   return <img src={pairSprite(card.shape, card.colour)} alt="" draggable={false} className="pairmatch-symbol pointer-events-none select-none" style={{ width: size, height: size }} />;
 }
 
+/** pairRev 6's four new card pictures, drawn plainly in the clear palette until they get rendered inlays. */
+const PLAIN_FACES: Partial<Record<PairCard["shape"], string>> = {
+  heart: "M12 21.5C5 16 1.8 12.4 1.8 8.2 1.8 5 4.2 2.8 7 2.8c2 0 3.8 1.1 5 3 1.2-1.9 3-3 5-3 2.8 0 5.2 2.2 5.2 5.4 0 4.2-3.2 7.8-10.2 13.3Z",
+  moon: "M15.5 2.2A10 10 0 1 0 21.8 15.4 8.2 8.2 0 0 1 15.5 2.2Z",
+  drop: "M12 1.6C15.8 7 19.6 11 19.6 15a7.6 7.4 0 0 1-15.2 0C4.4 11 8.2 7 12 1.6Z",
+  cross: "M8.3 1.9h7.4v6.4h6.4v7.4h-6.4v6.4H8.3v-6.4H1.9V8.3h6.4Z",
+};
+function PlainFace({ card, size }: { card: PairCard; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="pairmatch-symbol pointer-events-none">
+      <path d={PLAIN_FACES[card.shape]} fill={PAIR_ENAMEL[card.colour as keyof typeof PAIR_ENAMEL]} stroke="var(--jz-gold)" strokeWidth={1.2} strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function CardFace({ card, size, clear = false }: { card: PairCard; size: number; clear?: boolean }) {
-  if (clear) return <ClearFace card={card} size={size} />;
+  if (clear) return card.shape in PLAIN_FACES ? <PlainFace card={card} size={size} /> : <ClearFace card={card} size={size} />;
   const fill = GLYPH_COLOURS[card.colour];
   const stroke = "var(--card-foreground, #0a0a0f)";
   return (
@@ -237,7 +254,6 @@ function IntroExample() {
           glyph={40}
           compact
           clear
-          gold={EXAMPLE_CARDS[0]}
         />
       </div>
       <p className="text-center text-xs text-muted-foreground">Match all fifteen pairs. Tap another card to skip a miss’s wait.</p>
@@ -569,6 +585,10 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
 
   const matched = new Set(replay.matched);
   const clear = pairClear(puzzle);
+  // pairRev 6: the three counts apart (the server's own when it stored them), and the time without the opening look.
+  const play = pairPlay(puzzle);
+  const mismatches = Number(myExtra?.["mismatches"] ?? Math.max(0, replay.tries - replay.pairs));
+  const memoryMistakes = Number(myExtra?.["memoryMisses"] ?? 0);
   const matchMs = typeof myExtra?.["goldMs"] === "number" ? myExtra["goldMs"] : depth?.goldMs;
   const goldText = depth
     ? depth.goldTry !== null && matchMs != null
@@ -595,6 +615,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
         items={[
           { id: "pairs", label: "Pairs", value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
+          play ? { id: "mismatches", label: "Mismatches", value: mismatches } : null,
+          play ? { id: "memory", label: "Memory mistakes", minLabelPx: 11, value: memoryMistakes, tone: memoryMistakes === 0 ? "good" : undefined } : null,
           depth
             ? {
                 id: "streak",
@@ -606,6 +628,11 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
           depth ? { id: "gold", label: "Gold", value: goldText, tone: depth.goldTry !== null ? "good" : undefined } : null,
         ]}
       />
+      {play && elapsed !== null && myCorrect ? (
+        <p data-pair-reveal-bonus="" className="text-center text-sm font-semibold text-muted-foreground">
+          Finished in {Math.max(0, elapsed - play.previewMs / 1000).toFixed(1)} s of play
+        </p>
+      ) : null}
       {depth ? (
         <p data-pair-reveal-bonus="" className="text-center text-sm font-semibold text-muted-foreground">
           {pairStandard(puzzle)

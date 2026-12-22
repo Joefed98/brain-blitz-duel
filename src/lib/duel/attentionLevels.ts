@@ -6,6 +6,8 @@
  * Every puzzle without a level reads exactly as before: each helper gives today's figure for it. D3 (22 Nov 2026): a
  * level deal carrying `levelRev: 2` reads the D3 tables; a level deal without it reads the `*_REV1` table it was dealt on.
  */
+import { spotPlay } from "./attentionPlay/doubleTake";
+import { MAZE_PLAY_LEVELS, mazePlay } from "./attentionPlay/labyrinth";
 import { usesMazeGates } from "./mazeGates";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import {
@@ -136,6 +138,8 @@ export function pairMemoryMisses(cards: readonly { shape: string; colour: string
 
 /** The puzzle's Labyrinth level row (Normal's for every puzzle without a level). */
 export function mazeLevel(puzzle: MazePuzzleData | null | undefined): MazeLevel {
+  // mazeRev 8 (attentionPlay/labyrinth.ts): its own levels, Normal included.
+  if (mazePlay(puzzle)) return MAZE_PLAY_LEVELS[puzzleLevel(puzzle)];
   // mazeRev 7 (the redesign's gates): the bigger Hard and Expert boards and their clocks.
   if (usesMazeGates(puzzle)) return MAZE_LEVELS_GATES[puzzleLevel(puzzle)];
   return rowOf<MazeLevel>(puzzle, MAZE_LEVELS, MAZE_LEVELS_REV1);
@@ -171,12 +175,12 @@ export function spotGridOf(puzzle: SpotPuzzleData | null | undefined): { cols: n
 
 /** Differences in each picture: a level's own count, else today's six. */
 export function spotPerPicture(puzzle: SpotPuzzleData | null | undefined): number {
-  return puzzle && leveled(puzzle) ? spotLevel(puzzle).differences : SPOT_DIFFERENCES;
+  return spotPlay(puzzle)?.differences ?? (puzzle && leveled(puzzle) ? spotLevel(puzzle).differences : SPOT_DIFFERENCES);
 }
 
 /** Wrong taps a picture may hold and still finish: levelRev 2's own, else null (today's limit). */
 export function spotMissLimit(puzzle: SpotPuzzleData | null | undefined): number | null {
-  return puzzle && levelRev2(puzzle) ? (spotLevel(puzzle).missLimit ?? null) : null;
+  return spotPlay(puzzle)?.misses ?? (puzzle && levelRev2(puzzle) ? (spotLevel(puzzle).missLimit ?? null) : null);
 }
 
 /** True when the lower panel of each picture is drawn mirrored left to right (the stored flag; levelRev 2's Expert). */

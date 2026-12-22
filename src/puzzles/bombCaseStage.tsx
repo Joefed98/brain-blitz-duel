@@ -44,6 +44,8 @@ export interface CaseBoardProps {
   blastAt: number | null;
   disabled: boolean;
   onAction: (action: BombAction) => void;
+  /** bombVersion 4: the card the last failed attempt broke first. */
+  broken?: number | null;
 }
 
 /** The goal line carries the step count. Share the remaining height between
@@ -143,7 +145,7 @@ export function CaseBoard(props: CaseBoardProps) {
   const keyBox = Math.max(44, geo.kz * 2 + 6);
   return (
     <div ref={space} className="bomb-case-board" data-bomb-case-board="" style={{ width: "100%" }}>
-      <ClueCards cards={cards} ctx={{ wires, buttons }} actions={actions} cols={cols} cardH={cardH} />
+      <ClueCards cards={cards} ctx={{ wires, buttons }} actions={actions} cols={cols} cardH={cardH} broken={props.broken ?? null} />
       <div
         className="bomb-case-wrap"
         data-bomb-status={props.status}
@@ -219,7 +221,10 @@ export function CaseReveal({
   order,
   defused,
   time,
+  panelAfter,
 }: {
+  /** bombVersion 4: the panel once these steps are done (older bombs never change). */
+  panelAfter?: (done: BombAction[]) => { wires: WireColour[]; switchPosition: BombSwitch };
   wires: WireColour[];
   buttons: BombButton[];
   switchPosition: BombSwitch;
@@ -250,6 +255,7 @@ export function CaseReveal({
   }, [shown, order.length]);
   const height = Math.round(Math.min(360, width * 0.86));
   const done = order.slice(0, shown);
+  const panel = panelAfter?.(done) ?? { wires, switchPosition };
   return (
     <div
       ref={ref}
@@ -258,9 +264,9 @@ export function CaseReveal({
       style={{ width: "100%", display: "flex", justifyContent: "center", margin: "4px 0 10px" }}
     >
       <BombCase
-        wires={wires}
+        wires={panel.wires}
         buttons={buttons}
-        switchPosition={switchPosition}
+        switchPosition={panel.switchPosition}
         cut={done.filter((a) => a[0] === "w").map((a) => Number.parseInt(a.slice(1), 10))}
         pressed={done.filter((a) => a[0] === "b").map((a) => a.slice(1) as "A" | "B")}
         numbers={done}

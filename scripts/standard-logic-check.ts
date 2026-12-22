@@ -16,6 +16,7 @@
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { pinPreStandard, STANDARD_STAMPS, usesStandard } from "../src/lib/duel/standard/stamps";
 import { FLOOD_REV3_SPARE_MOVES, FLOOD_REV_TIGHT, FLOOD_STANDARD_SPARE_MOVES, LOGIC_STANDARD_TYPES, type LogicStandardType } from "../src/lib/duel/standard/logicRules";
 import { decodeSudoku as decodeSudokuGrid, encodePresses, encodeSudoku } from "../src/lib/duel/logic";
@@ -39,6 +40,8 @@ import { pinPreNotesFree } from "../src/lib/duel/notesFree";
 // Written for the standard's stamps: the partial-credit fixes of 7 Nov 2026 (partialCredit.ts) deal
 // Blackout, Hanoi and Polypotions one stamp above, so new deals here keep the standard's (partial-credit-check proves the new stamps).
 pinPrePartialCredit(true);
+// 22 Dec 2026: the Attention gameplay build deals Bomb Defusal one stamp later (attention-play-check); this check reads the stamps before it.
+pinPreAttentionPlay(true);
 
 const PRINT = process.argv.includes("--print");
 const started = performance.now();

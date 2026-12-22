@@ -1,3 +1,10 @@
+import { attentionPlayDealt } from "./attentionPlay/pin";
+import { BOMB_PLAY_INTRO } from "./attentionPlay/bombDefusal";
+import { COMMON_GROUND_PLAY_INTRO } from "./attentionPlay/commonGround";
+import { CUPS_PLAY_INTRO } from "./attentionPlay/threeCups";
+import { SPOT_PLAY_INTRO } from "./attentionPlay/doubleTake";
+import { MAZE_PLAY_INTRO } from "./attentionPlay/labyrinth";
+import { PAIR_PLAY_INTRO } from "./attentionPlay/matchmaker";
 import { preWordRedesignPinned } from "./wordRedesign";
 import { bandsIntro } from "./puzzleBandsText";
 import { logicStandardIntro } from "./standard/logicText";
@@ -96,14 +103,14 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     clayshoot: "Hit the clays; bonuses for quick hits, doubles and streaks; birds cost. Up to {max}.",
     symscan: STANDARD_ATTENTION_INTRO.symscan,
     countup: STANDARD_ATTENTION_INTRO.countup,
-    spotdiff: STANDARD_ATTENTION_INTRO.spotdiff,
-    pairmatch: STANDARD_ATTENTION_INTRO.pairmatch,
-    commonground: "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
+    spotdiff: attentionPlayDealt() ? SPOT_PLAY_INTRO : STANDARD_ATTENTION_INTRO.spotdiff,
+    pairmatch: attentionPlayDealt() ? PAIR_PLAY_INTRO : STANDARD_ATTENTION_INTRO.pairmatch,
+    commonground: attentionPlayDealt() ? COMMON_GROUND_PLAY_INTRO : "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // Three Cups (Dec 2026): standard/cupsRules.ts.
-    cups: CUPS_INTRO_SCORE,
+    cups: attentionPlayDealt() ? CUPS_PLAY_INTRO : CUPS_INTRO_SCORE,
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
-    maze: parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
+    maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,
 
     // Logic and pattern
@@ -120,7 +127,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tower: logicStandardIntro("tower"),
     tubes: logicStandardIntro("tubes"),
     safe: logicStandardIntro("safe"),
-    bomb: logicStandardIntro("bomb"),
+    bomb: attentionPlayDealt() ? BOMB_PLAY_INTRO : logicStandardIntro("bomb"),
     gravity: parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,
     nonogram: logicStandardIntro("nonogram"),
     flood: logicStandardIntro("flood"),

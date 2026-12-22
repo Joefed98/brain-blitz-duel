@@ -35,6 +35,7 @@ import {
   pairUsesDepth,
 } from "../src/lib/duel/depth/matchmaker";
 import { hashText, makeRng, type Play, type Rng } from "./puzzle-fairness/kit";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { pinPrePhoneNotes } from "../src/lib/duel/phoneNotes";
 import { PAIR_DEPTH_INTRO, pairDepthHelp } from "../src/lib/duel/depth/matchmaker";
 import { bandsHelp } from "../src/lib/duel/puzzleBandsText";
@@ -44,6 +45,8 @@ import { STANDARD_ATTENTION_HELP, STANDARD_ATTENTION_INTRO } from "../src/lib/du
 // Written for the stamps before Joe's phone notes (27 Oct 2026): new deals stay on them here; phone-notes-check proves
 // the stamps rooms deal now.
 pinPrePhoneNotes(true);
+// 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
+pinPreAttentionPlay(true);
 import { BOT_LEVELS, ELITE, botRuns, levelRow, printTable } from "./depth/chain-pair-bots";
 
 let checks = 0;

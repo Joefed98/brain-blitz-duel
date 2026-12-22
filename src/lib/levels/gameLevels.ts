@@ -36,9 +36,18 @@ import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
 import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
 import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
-import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { BOMB_PLAY_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
+import { COMMON_GROUND_PLAY_LEVELS } from "@/lib/duel/attentionPlay/commonGround";
+import { MAZE_PLAY_LEVELS } from "@/lib/duel/attentionPlay/labyrinth";
+import { PAIR_PLAY_LEVELS } from "@/lib/duel/attentionPlay/matchmaker";
+import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
+const groundSettings = (l: "easy" | "hard" | "expert") => {
+  const { order, goal, fullByS } = COMMON_GROUND_PLAY_LEVELS[l];
+  return { order, fullAt: goal, fullByS };
+};
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par by brute force (balltrack-logic-check); a single answer only is not claimed." } as const;
 import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
@@ -492,14 +501,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { size: 10, perLine: 2, timeMs: 120_000, fullByS: 90 }, oneSolution: { proof: "scripts/queens-check.ts" } },
     },
   },
-  // Common Ground (commonGround.ts COMMON_GROUND_LEVEL_RULES, 17 Dec 2026): pictures a card (the plane's order + 1),
-  // their size and spread, and the pairs for a full score; 60 s at every level. Normal is 8 a card, 22 pairs. Every
-  // pair shares exactly one picture (common-ground-check proves each plane).
+  // Common Ground (commonGroundRev 2, duel/attentionPlay/commonGround.ts): pictures a card (the deck's order + 1), the
+  // pairs that end the run and the full-speed time; 60 s at every level. Normal is 8 a card, 22 pairs, 36 s. Every pair
+  // shares exactly one picture (common-ground-check proves each plane, attention-play-check every deal).
   commonground: {
     levels: {
-      easy: { settings: { order: 5, fullAt: 24 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
-      hard: { settings: { order: 8, fullAt: 20 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
-      expert: { settings: { order: 9, fullAt: 18 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      easy: { settings: groundSettings("easy"), oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      hard: { settings: groundSettings("hard"), oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      expert: { settings: groundSettings("expert"), oneSolution: { proof: "scripts/common-ground-check.ts" } },
     },
   },
   // Round Trip (roundTrip.ts ROUND_TRIP_LEVEL_RULES, Dec 2026): towns, their closest spacing, the clock and Expert's river
@@ -539,13 +548,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   ...WORD_LEVELS,
   // The Attention overhaul (stage 3, 15 Nov 2026): every lever per level in attentionLevels.data.ts, proved by
   // attention-levels-check (each level's boards: one answer, legibility, the clock, a human-like solver finishing Expert).
-  // Matchmaker: pairs, columns (the board grows downwards), the miss's flip-back, the clock, the shapes drawn from
-  // (fewer shapes: more cards share a shape), speed's full-by and the free misses.
+  // Matchmaker (pairRev 6, duel/attentionPlay/matchmaker.ts): the pairs, the opening look, the play clock after it,
+  // speed's full-by (from the end of the look) and the card pictures drawn from.
   pairmatch: {
     levels: {
-      easy: { settings: { ...PAIR_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...PAIR_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...PAIR_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...PAIR_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...PAIR_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...PAIR_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
   // Eagle Eye: each grid's size (a bigger grid grows downwards), the eagles facing the target, the first grid with two
@@ -558,14 +567,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...SCAN_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
-  // Double Take: each picture's grid (Expert's 8 × 8 grows downwards), its differences, their kinds (Easy colour and
-  // shape only; Expert's turns weighted up), the hidden seventh, Hard's subtler (still legible) colours, the clock and
-  // speed's full-by. Each picture is kept only when its panels differ in exactly the dealt ways.
+  // Double Take (spotRev 6, duel/attentionPlay/doubleTake.ts): each scene's differences, the wrong taps a scene may
+  // hold, the clock, speed's full-by and which changes are dealt (Hard and Expert the smaller, subtler ones).
   spotdiff: {
     levels: {
-      easy: { settings: { ...SPOT_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...SPOT_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...SPOT_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...SPOT_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...SPOT_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...SPOT_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
   // Tally: the trays' shapes (none above 110; Easy three trays), each tray's answer range, the near-miss groups, the
@@ -578,17 +586,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...TALLY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
-  // Bomb Defusal: the wires on the panel, the steps of the one answer, the card's clues (every one needed), Expert's
-  // instant explosion on the first wrong step (checked live on the server, no Reset), the clock, the bank's size and
-  // speed's full-by. Every banked card is proved by search to have exactly one answer.
+  // Bomb Defusal (bombVersion 4, duel/attentionPlay/bombDefusal.ts): the wires, the steps of the one answer, the cuts that
+  // change the panel and the actions that need it a certain way, the card's clues (every one needed), Expert's check of
+  // each step, the clock and speed's full-by. Every deal is proved by search to have exactly one answer.
   bomb: {
     levels: {
-      easy: { settings: { ...BOMB_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...BOMB_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...BOMB_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...BOMB_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...BOMB_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...BOMB_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
-  // Landing Lights (landingRev 1, Dec 2026; lib/arcade/landing.ts LANDING_LEVEL_SPECS): runways in use, the most planes
+  // Landing Lights (landingRev 2, Dec 2026; lib/arcade/landing.ts LANDING_LEVEL_SPECS): runways in use, the most planes
   // in the air, the goal, jets and helicopters, low-fuel planes and the gap between arrivals. A real-time game: every
   // dealt schedule is built with a planner's path log that lands every plane with no close call, and
   // scripts/landing-200-check.ts sends that log through the server's replay to 200 at every level.
@@ -601,17 +609,18 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and
   // the long ones), turns and junctions on the route, the carving's branch share, Expert's hidden exit, the clock and
-  // speed's full-by. Every carved maze is perfect: exactly one route joins the start and the exit.
+  // speed's full-by; mazeRev 8 (duel/attentionPlay/labyrinth.ts) adds the gates, their bypasses and their timing.
   maze: {
     levels: {
-      easy: { settings: { ...MAZE_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...MAZE_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...MAZE_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...MAZE_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...MAZE_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...MAZE_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
   // Three Cups (Dec 2026, cupsRev 1; plain data in cupsLevels.ts): rounds, when the 4th and 5th cups join, the swaps and
   // the swap time (first round to last), the fake swaps and from which round, the misses a finish allows. Every round
-  // has one answer, the cup the charge ends under, worked out from the deal (cups-check).
+  // has one answer, the cup the charge ends under, worked out from the deal (cups-check). cupsRev 2 (duel/attentionPlay/
+  // threeCups.ts) keeps every figure, plays every shuffle and never deals a swap too long to follow.
   cups: {
     levels: {
       easy: { settings: { ...CUPS_LEVELS.easy }, oneSolution: { proof: "scripts/cups-check.ts" } },
