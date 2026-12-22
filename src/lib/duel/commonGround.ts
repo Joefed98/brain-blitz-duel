@@ -18,6 +18,7 @@
  * Not yet registered (no PuzzleType): the second half adds `CommonGroundPuzzleData` to types.ts's union, the registry,
  * catalogue, names, levels and identity. Until then the type lives here.
  */
+import { commonGroundPlay, commonGroundPlayLayout, type CommonGroundPlayRules } from "./attentionPlay/commonGround";
 import { saltSeed, seededRng } from "./seededRng";
 
 export const COMMON_GROUND_REV = 1;
@@ -68,6 +69,8 @@ export interface CommonGroundPuzzleData {
   cards: number[][];
   /** The layout seed (each card's places, sizes and turns: commonGroundLayout). */
   look: number;
+  /** commonGroundRev 2 (attentionPlay/commonGround.ts): what the round is drawn and graded on. */
+  play?: CommonGroundPlayRules;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -301,7 +304,7 @@ export interface CommonGroundReplay {
  * for its feedback; the server's walk is the grade.
  */
 export function replayCommonGround(
-  puzzle: Pick<CommonGroundPuzzleData, "cards">,
+  puzzle: Pick<CommonGroundPuzzleData, "cards"> & Partial<CommonGroundPuzzleData>,
   taps: readonly CommonGroundTap[],
   upTo = Number.POSITIVE_INFINITY,
 ): CommonGroundReplay {
@@ -315,7 +318,8 @@ export function replayCommonGround(
     shownAt: 0,
     lockedUntil: 0,
   };
-  const last = puzzle.cards.length - 1;
+  // commonGroundRev 2 ends at the goal: no tap after it counts, right or wrong.
+  const last = commonGroundPlay(puzzle) ? puzzle.fullAt! : puzzle.cards.length - 1;
   for (const tap of taps) {
     if (tap.t > upTo) break;
     if (out.right >= last) {
@@ -408,13 +412,17 @@ export interface CommonGroundPlace {
   size: number;
   /** Degrees. */
   turn: number;
+  /** Mirrored before it is turned (commonGroundRev 2). */
+  flip?: true;
 }
 
 /**
  * Where each symbol of card `index` in the sequence sits: one in the middle and the rest on a ring, the ring turned,
  * each symbol sized and turned, all from the deal's `look` (the same on every phone). Display only.
  */
-export function commonGroundLayout(puzzle: Pick<CommonGroundPuzzleData, "cards" | "look" | "level">, index: number): CommonGroundPlace[] {
+export function commonGroundLayout(puzzle: Pick<CommonGroundPuzzleData, "cards" | "look" | "level"> & Partial<CommonGroundPuzzleData>, index: number): CommonGroundPlace[] {
+  const play = commonGroundPlay(puzzle);
+  if (play) return commonGroundPlayLayout(puzzle, play, index);
   const card = puzzle.cards[index] ?? [];
   const rule = COMMON_GROUND_LEVEL_RULES[commonGroundLevelOf(puzzle)];
   const rng = seededRng(saltSeed(puzzle.look, `card:${index}`));

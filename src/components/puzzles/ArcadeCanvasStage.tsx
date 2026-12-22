@@ -183,6 +183,9 @@ interface Props<S, C> {
    * other players see this run as a ghost. Display only; read, never written back.
    */
   ghost?: (state: S) => GhostReading | null;
+  /** What the header and the rivals see while the run is on, in place of the whole running score (Landing Lights: its
+   * landings only). Display only. */
+  liveScore?: (state: S) => number;
   /**
    * The 3D engine (14 Dec 2026; display only): the game id whose 3D view (lib/three/gate.ts THREE_VIEWS) draws the world
    * when its switch is on and the device allows; the sim, input log and pointer mapping are unchanged either way.
@@ -280,7 +283,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   useEffect(() => {
     if (!enabled) return;
     const tick = () => {
-      if (liveScoreWanted()) publishLiveScore(game.score(state.current));
+      if (liveScoreWanted()) publishLiveScore((props.liveScore ?? game.score)(state.current));
     };
     tick();
     const id = setInterval(tick, 1000);

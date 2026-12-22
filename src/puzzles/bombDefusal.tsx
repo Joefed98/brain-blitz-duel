@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useOwnClock } from "@/lib/gameFrame/frameTimer";
 import { bombClueCards, bombClueDone } from "@/lib/duel/bombClues";
+import { bombPlay, decodeBombLog, replayBombPlay } from "@/lib/duel/attentionPlay/bombDefusal";
 import { CaseBoard, CaseReveal } from "./bombCaseStage";
+import { BombPlayReveal, BombPlayStage } from "./bombPlayStage";
 import { BEAT_CLEAR_MS, FinishStamp, OWN_MOMENT_MS, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
 import { holdForFamilyFinish } from "@/lib/fx/finishMoment";
 import { perfectMomentName } from "@/lib/words/moments";
@@ -64,7 +66,7 @@ interface PanelProps {
   lastAction?: { action: BombAction; key: number } | null;
 }
 
-function ledText(seconds: number): string {
+export function ledText(seconds: number): string {
   const s = Math.max(0, seconds);
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
@@ -311,15 +313,20 @@ function IntroExample() {
 
 // Only the parsed icon rules use buttons solely by letter. Older text
 // rules can depend on the actual colour, so they keep the dealt caps.
-function displayButtons(puzzle: BombPuzzleData, icons: boolean): BombButton[] {
-  if (!icons || puzzle.bombVersion !== 3) return puzzle.buttons;
+export function displayButtons(puzzle: BombPuzzleData, icons: boolean): BombButton[] {
+  if (!icons || (puzzle.bombVersion ?? 1) < 3) return puzzle.buttons;
   return puzzle.buttons.map((button) => ({
     ...button,
     colour: button.label === "A" ? "RED" : "BLUE",
   }));
 }
 
-function Stage({
+/** bombVersion 4 plays on its own stage (bombPlayStage.tsx); every older bomb keeps this one. */
+function Stage(props: PuzzleStageProps) {
+  return bombPlay(props.puzzle) ? <BombPlayStage {...props} /> : <OlderStage {...props} />;
+}
+
+function OlderStage({
   puzzle,
   phaseStartedAt,
   now,
@@ -606,7 +613,7 @@ export function bombActionAllowed(actions: readonly BombAction[], action: BombAc
 }
 
 /** One step as a small picture: a wire's braided sleeve with its number, or a button's cap with its letter; "—" for none. */
-function StepPicture({
+export function StepPicture({
   action,
   wires,
   buttons,
@@ -643,7 +650,7 @@ function StepPicture({
 }
 
 /** The reveal's status lamp: red, turning green on a verified defuse. */
-function BombLamp({ defused }: { defused: boolean }) {
+export function BombLamp({ defused }: { defused: boolean }) {
   const cued = useRef(false);
   useEffect(() => {
     if (!defused || cued.current) return;
@@ -655,7 +662,8 @@ function BombLamp({ defused }: { defused: boolean }) {
 
 /** Whether a revealed plan replays as an explosion; the answer reveal plays its cue. */
 export function bombRevealExploded(puzzle: PuzzleRevealProps["puzzle"], answer: string | null | undefined): boolean {
-  if (puzzle.type !== "bomb") return false;
+  // bombVersion 4: a failed attempt puts the panel back; nothing goes off before the buzzer.
+  if (puzzle.type !== "bomb" || bombPlay(puzzle)) return false;
   const required = decodeBombActions(puzzle.required ?? puzzle.sequence ?? "");
   return checkBombPlan(required, decodeBombConstraints(puzzle.constraints ?? ""), decodeBombActions(answer ?? "")).exploded;
 }
@@ -666,6 +674,12 @@ export function bombRevealExploded(puzzle: PuzzleRevealProps["puzzle"], answer: 
  */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "bomb") return null;
+  if (bombPlay(puzzle)) {
+    const log = decodeBombLog(answer);
+    // The public half: the steps on the case, never how many are right.
+    if (!puzzle.sequence) return count(log.draft.length, puzzle.stepCount, "steps made", { one: "step made" });
+    return count(replayBombPlay(puzzle, answer, decodeBombActions(puzzle.sequence)).best, puzzle.stepCount, "steps", { verb: "Defused" });
+  }
   const mine = decodeBombActions(answer);
   const plan = puzzle.required ?? puzzle.sequence;
   // The public half has no plan to check against: the steps made, said as such.
@@ -675,7 +689,11 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   return count(replay.correctPrefix, required.length, "steps", { verb: "Defused" });
 }
 
-function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: PuzzleRevealProps) {
+function Reveal(props: PuzzleRevealProps) {
+  return bombPlay(props.puzzle) ? <BombPlayReveal {...props} /> : <OlderReveal {...props} />;
+}
+
+function OlderReveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: PuzzleRevealProps) {
   if (puzzle.type !== "bomb") return null;
   const cards = bombClueCards(puzzle.rules);
   const buttons = displayButtons(puzzle, !!cards);

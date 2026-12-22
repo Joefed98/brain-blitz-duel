@@ -1,3 +1,7 @@
+import { spotPlay } from "./attentionPlay/doubleTake";
+import { bombPlay } from "./attentionPlay/bombDefusal";
+import { commonGroundPlay } from "./attentionPlay/commonGround";
+import { pairPlay } from "./attentionPlay/matchmaker";
 import { floodPlayable } from "./flood";
 import { flowCellCount, flowGrid } from "./flow";
 import { equationVerdict, gapStageText, usesOperatorGaps } from "./operatorGaps";
@@ -408,7 +412,7 @@ function spotDifferenceSummary(result: RoundResultRow, puzzle: PuzzleData): Buil
   if (puzzle.type === "spotdiff" && usesSpotRev1(puzzle)) {
     const taps = parseSpotTaps(result.answer, SPOT_REV1_SCENES);
     const r = spotTwoResult(puzzle, result.answer);
-    const total = SPOT_REV1_SCENES * SPOT_REV1_PER_SCENE;
+    const total = SPOT_REV1_SCENES * (spotPlay(puzzle)?.differences ?? SPOT_REV1_PER_SCENE);
     const found = r.found.reduce((a, b) => a + b, 0);
     const detail = (puzzle.differences ?? []).map((difference, index) => {
       const got = difference.cells.some((cell) => (taps[difference.scene ?? 0] ?? []).includes(cell));
@@ -910,6 +914,13 @@ const bombSummary: SummaryBuilder = (result, puzzle) => {
   if (puzzle.type !== "bomb") return { summary: "—", detail: [] };
   const prefix = Number(result.extra?.["correctPrefix"] ?? 0);
   const exploded = Boolean(result.extra?.["exploded"]);
+  if (bombPlay(puzzle)) {
+    const fails = Number(result.extra?.["fails"] ?? 0);
+    const failed = `${fails} failed attempt${fails === 1 ? "" : "s"}`;
+    return result.is_correct
+      ? { summary: `Defused, ${seconds(elapsedMs(result, puzzle))}`, detail: [failed] }
+      : { summary: `${prefix} / ${puzzle.stepCount}`, detail: [`${prefix} step${prefix === 1 ? "" : "s"} right from the start`, failed] };
+  }
   if (result.is_correct) {
     return {
       summary: `Defused, ${seconds(elapsedMs(result, puzzle))}`,
@@ -1020,8 +1031,12 @@ const pairMatchSummary: SummaryBuilder = (result, puzzle) => {
   const pairs = Number(result.extra?.["pairs"] ?? 0);
   const flips = Number(result.extra?.["flips"] ?? 0);
   return {
-    summary: `${pairs} / ${pairsOf(puzzle)}, ${flips} flips, ${seconds(elapsedMs(result, puzzle))}`,
-    detail: [result.is_correct ? "Every pair found" : "Board unfinished"],
+    // pairRev 6: the time is the play's, without the opening look.
+    summary: `${pairs} / ${pairsOf(puzzle)}, ${flips} flips, ${seconds(Math.max(0, elapsedMs(result, puzzle) - (pairPlay(puzzle)?.previewMs ?? 0)))}`,
+    detail: [
+      result.is_correct ? "Every pair found" : "Board unfinished",
+      ...(pairPlay(puzzle) ? [`${Number(result.extra?.["mismatches"] ?? 0)} mismatched, ${Number(result.extra?.["memoryMisses"] ?? 0)} memory mistakes`] : []),
+    ],
   };
 };
 
@@ -1710,9 +1725,12 @@ const landingSummary: SummaryBuilder = (result) => {
   const diverted = Number(x["diverted"] ?? 0);
   const ended = Number(x["endedSeconds"] ?? 0);
   const head = `${landed} landed${fuel ? `, ${fuel} on low fuel` : ""} (goal ${goal})`;
+  // landingRev 2: the busiest the sky got.
+  const traffic = x["traffic"] as { peak: number; busySeconds: number } | undefined;
   const detail = [
     x["crashed"] === true ? `Planes touched at ${Math.floor(ended)} s` : "All 75 s without a touch",
     `${close} close call${close === 1 ? "" : "s"}${diverted ? `, ${diverted} diverted` : ""}`,
+    ...(traffic ? [`Most in the air: ${traffic.peak}${traffic.busySeconds > 0 ? `, 7 or more for ${traffic.busySeconds} s` : ""}`] : []),
   ];
   return { summary: head, detail };
 };
@@ -1992,11 +2010,11 @@ const gridSummary: SummaryBuilder = (result, puzzle) => {
 };
 
 /** Common Ground (17 Dec 2026): pairs cleared and wrong taps, the server's own counts. */
-const commonGroundSummary: SummaryBuilder = (result) => {
+const commonGroundSummary: SummaryBuilder = (result, puzzle) => {
   const pairs = Number(result.extra?.["pairs"] ?? 0);
   const wrong = Number(result.extra?.["wrong"] ?? 0);
   return {
-    summary: `${pairs} ${pairs === 1 ? "pair" : "pairs"}`,
+    summary: commonGroundPlay(puzzle) && !result.is_correct ? `${pairs} of ${Number(result.extra?.["goal"] ?? 0)} pairs` : `${pairs} ${pairs === 1 ? "pair" : "pairs"}`,
     detail: wrong ? [`${wrong} wrong ${wrong === 1 ? "tap" : "taps"}`] : [],
   };
 }

@@ -18,6 +18,7 @@ import {
   landingRunways,
   landingScoreParts,
   llLineEnd,
+  LL_APPROACH,
   LL_FP,
   LL_FUEL_TICKS,
   LL_H,
@@ -1007,6 +1008,27 @@ function drawHint(ctx: CanvasRenderingContext2D, y: number): void {
 
 const LEVEL_NAMES: Record<LandingLevel, string> = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
 
+/** landingRev 2: which way in to each runway, as plain arrows in its colour between its approach point and its threshold. */
+function drawApproach(ctx: CanvasRenderingContext2D, runways: readonly LandingRunway[]): void {
+  for (const r of runways) {
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    ctx.rotate((r.ang * Math.PI) / 180);
+    ctx.strokeStyle = rgba(llColourHex(r.c), 0.85);
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const x of [-LL_APPROACH + 8, -LL_APPROACH + 22]) {
+      ctx.beginPath();
+      ctx.moveTo(x - 5, -8);
+      ctx.lineTo(x + 4, 0);
+      ctx.lineTo(x - 5, 8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function drawPills(ctx: CanvasRenderingContext2D, s: LandingState): void {
   const goal = landingLevelSpec(s.level).goal;
   const y = 10;
@@ -1104,6 +1126,7 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
   const busy = new Set<number>();
   for (const p of s.planes) if (p.ok && p.c !== LL_HELI_C) busy.add(p.c);
   drawRabbits(ctx, runways, t, busy);
+  if (s.rec && !over) drawApproach(ctx, runways);
   // Landings rolling out (1.5 s) and helicopters settling.
   for (const l of s.landings) {
     const age = (s.tick - l.tick) / 90;

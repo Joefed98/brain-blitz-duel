@@ -19,6 +19,7 @@ import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/f
 import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { HudPills } from "@/components/puzzles/HudPills";
 import { RevealCaption, RevealNumbers, RevealPanel, RevealPips, type PipState } from "@/components/puzzles/SpeedRevealKit";
+import { Button } from "@/design/components/Button";
 import { canvasRatio } from "@/lib/battery";
 import { serverNow } from "@/lib/duel/clock";
 import {
@@ -39,6 +40,7 @@ import {
   type CupsRound,
   type CupsRoundResult,
 } from "@/lib/duel/cups";
+import { cupsHardestMiss, cupsPlay, cupsSlowed } from "@/lib/duel/attentionPlay/threeCups";
 import { cupsLevelOf } from "@/lib/duel/cupsLevels";
 import { cupsInstructions } from "@/lib/duel/cupsText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -315,7 +317,9 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
   });
 
   const errors = replay ? replay.wrong + replay.missed : 0;
-  const out = !!deal && errors > deal.allowedErrors;
+  const play = cupsPlay(deal);
+  // cupsRev 2 plays on past the allowed misses; only the older stamp runs out.
+  const out = !!deal && !play && errors > deal.allowedErrors;
   const live = replay?.live;
   const settled = replay?.rounds[replay.rounds.length - 1];
   const showingResult = live?.phase === "result" || live?.phase === "done";
@@ -390,7 +394,11 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
             {
               id: "misses",
               label: "Misses",
-              value: (
+              value: play ? (
+                <span data-cups-misses={errors} aria-label={`${errors} missed, a finish allows ${deal.allowedErrors}`}>
+                  {`${errors} (${deal.allowedErrors} allowed)`}
+                </span>
+              ) : (
                 <span className="cups-pips" data-cups-misses={errors} aria-label={`${errors} of ${deal.allowedErrors} misses`}>
                   {Array.from({ length: pips }, (_, i) => (
                     <i key={i} data-on={i < errors ? "" : undefined} />
@@ -459,10 +467,51 @@ function cupsRevealFigures(puzzle: CupsPuzzleData, myAnswer: string | null, extr
   };
 }
 
+/**
+ * cupsRev 2's slow replay of the hardest shuffle missed: the same moves at a third of the speed, from the charge going
+ * under to the cups lifting on the pick and the right cup. It plays only when asked.
+ */
+function CupsSlowReplay({ puzzle, index, pick }: { puzzle: CupsPuzzleData; index: number; pick: number | null }) {
+  const [at, setAt] = useState<number | null>(null);
+  const round = useMemo(() => cupsSlowed(puzzle.rounds[index]!), [puzzle, index]);
+  const stopMs = CUPS_SHOW_MS + CUPS_LOWER_MS + cupsShuffleMs(round);
+  const endMs = stopMs + 2_000;
+  const playing = at !== null && at < endMs;
+  useEffect(() => {
+    if (!playing) return;
+    const from = performance.now() - (at ?? 0);
+    let raf = requestAnimationFrame(function frame() {
+      const now = performance.now() - from;
+      setAt(Math.min(now, endMs));
+      if (now < endMs) raf = requestAnimationFrame(frame);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const answer = cupsAnswerOf(round);
+  const settled: CupsRoundResult = { startMs: 0, openMs: stopMs, closeMs: stopMs, pick, pickMs: null, answer, correct: false };
+  return (
+    <RevealPanel title={`Your hardest miss: round ${index + 1}`} testId="cups-replay">
+      {at === null ? null : (
+        <div className="flex justify-center" data-cups-replay={playing ? "playing" : "done"}>
+          <CupsBoard w={300} h={200} cups={round.cups} picture={at < stopMs ? playPicture(round, at, at / 1000, false) : resultPicture(round, settled, at - stopMs, at / 1000)} />
+        </div>
+      )}
+      {playing ? null : (
+        <div className="flex justify-center">
+          <Button variant="secondary" size={44} data-cups-watch="" onClick={() => setAt(0)}>
+            {at === null ? "Watch it slowly" : "Watch again"}
+          </Button>
+        </div>
+      )}
+    </RevealPanel>
+  );
+}
+
 function CupsReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
   const puzzle = cupsDealOf(stored);
   if (!puzzle) return null;
   const f = cupsRevealFigures(puzzle, myAnswer, myExtra);
+  const hardest = cupsPlay(puzzle) ? cupsHardestMiss(f.picks) : null;
   const timed = f.picks.filter((p) => p.ms !== null && p.pick === p.answer).map((p) => p.ms!);
   const avg = timed.length ? Math.round(timed.reduce((a, b) => a + b, 0) / timed.length) : null;
   const pips: PipState[] = puzzle.rounds.map((_, i) => {
@@ -485,6 +534,7 @@ function CupsReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
         <RevealPips testId="cups" label="Your picks, round by round" pips={pips} groups={4} />
         <RevealCaption>{`${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps each round" : "Faster swaps each round"} · same shuffles for everyone`}</RevealCaption>
       </RevealPanel>
+      {hardest === null ? null : <CupsSlowReplay puzzle={puzzle} index={hardest} pick={f.picks[hardest]!.pick} />}
     </>
   );
 }

@@ -400,3 +400,57 @@ one move; Undo and Reset are free; the round ends at the drop that clears the la
 to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
 touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
 par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.
+
+## The Attention gameplay build (22 Dec 2026)
+
+The agreed rules of `docs/gameplay/games/` for the seven Attention games, gameplay only (the look comes later). One file a
+game in `src/lib/duel/attentionPlay/` holds its rules and every number for tuning; the numbers a round is graded on are
+stored in the puzzle (`play`). The deal is `attentionPlay/deal.server.ts`, the last step of `generatePuzzle`, one stamp up
+at every level; checks for the stamps before pin `preAttentionPlay`. Legacy proof: attention-play-check
+(`scripts/fixtures/attention-play-legacy.json.gz`, 84 deals and 3189 grades recorded on main 73e2e2bc2; never
+re-recorded). The same check proves each game's rules and 200 through the server on every deal it tries.
+
+- **Double Take `spotRev` 6**: no hidden difference and no mirrored panel; the first scene moves on by itself after its
+  last difference and the second ends the run; 150 + speed 30 + accuracy 20 less 5 a wrong tap. Full speed by 25 / 40 /
+  60 / 80 s. Unfinished: 10 a difference, up to 0.8 for finding it early, less 4 a wrong tap (over Normal's twelve; the
+  other levels share the same 120 and 9.6 over their own count). Scenes stay data (`PAINT_SCENES`): a new one needs no
+  new stamp.
+- **Matchmaker `pairRev` 6**: no gold pair and no points for a streak; 8 / 15 / 21 / 28 pairs, all shown for 4 / 6 / 8 /
+  10 s, then 90 s of play (the look is on the round clock and never in the speed); 150 + speed 30 (full by 35 / 50 / 65 /
+  80 s of play) + memory 20 less 2 a memory mistake (both faces seen in play, two different ones turned). Four more card
+  pictures on Expert (heart, moon, drop, cross). Unfinished: 130 × the pairs' share.
+- **Labyrinth `mazeRev` 8**: one gate and an obvious bypass on Easy, three alternating gates on Normal, three spread
+  gates and two keys on Hard, four and four keys in different quarters on Expert (a second key order within 12 % of the
+  best); bypasses 4 to 8 steps longer. The ball walks 8 cells a second on every control (`play.stepMs`), and the server
+  holds a trail to it. On Normal, Hard and Expert a detour finishes at least 0.4 s before the shortest corridor can. Par
+  is frozen by exact search (`mazeFastest`): the fewest steps among the fastest ways out, 0.25 s kept clear of a gate's
+  closing. 150 + speed 30 + steps 20. Unfinished: 130 × the least legal walk covered, keys included. A shut gate shows
+  the seconds to its next opening, and the exit the keys taken.
+- **Bomb Defusal `bombVersion` 4**: some cuts change the panel (move the switch; on Expert, turn another wire a new
+  colour) and some actions need it a certain way, all on cards before play. Easy 5 wires, 4 steps, one change right beside
+  the step that needs it, 90 s; Normal 7 and 6, one change, 75 s; Hard two changes to the switch with a step that fits
+  only between them, 72 s; Expert one switch move and one wire turned, each step checked as it is made, 64 s. The answer
+  is a log of attempts (`w3,bA!w1`): a failed one names the first clue it broke, puts the panel back and holds the case
+  3 s (the server refuses more failures than fit the clock). Dealt live, one order proved by enumeration, every clue
+  needed. 150 + speed 30 + 20 less 5 a failed attempt. Unfinished: 130 × (best right start − failed attempts) ÷ steps.
+  The older stamps' live check and instant loss are untouched.
+- **Common Ground `commonGroundRev` 2**: the goal (24 / 22 / 20 / 18 pairs, on 6 / 8 / 9 / 10 pictures a card) ends the
+  run, 60 s. Pictures are thrown anywhere on the card, sized over a stored range (never under 15 % of the card), turned
+  and sometimes mirrored; neighbours' centres stay 0.4 of the card's radius apart and a tap circle ends halfway to the
+  next picture. Expert orders the same deck so four or more pictures with nearly the same outline face each other
+  (`commonGroundLookalikes.data.ts`, measured in a browser by `scripts/common-ground-lookalikes.ts`, which also proves no
+  two are told apart by colour alone). 150 + speed 30 (full by 34 / 36 / 38 / 40 s) + 20 less 4 a wrong tap. Unfinished:
+  130 × (pairs − wrong taps) ÷ goal. The found picture stays outlined 0.3 s, the lock counts down, and the reveal shows
+  the slowest pair. Tapping every picture in turn reaches Easy's goal on about 3 deals in 10 (2 in 100 above it).
+- **Three Cups `cupsRev` 2**: the levels keep every figure. All twelve shuffles are played whatever is missed (rev 1 ended
+  on the miss past the allowed ones). A fake (`moves` value 2) follows a real swap's own motion for its first 35 %, goes
+  42 % of the way and returns. No cup moves over 0.75 of a slot in a 30 fps frame, so the fastest rounds deal nearer
+  swaps. 150 + speed 30 on deciding time alone (full at 0.8 s a pick on average, 0 at the whole 5 s window) + 20 less 8 a
+  wrong or late pick. Unfinished: 130 × (right − wrong) ÷ 12. A pick on a cup that only joins after a timed-out round now
+  counts for its own round (rev 1 threw it away; its stored rounds still grade that way). The reveal offers the last,
+  hardest miss at a third of the speed.
+- **Landing Lights `landingRev` 2**: the field, planes, levels and parts stay. Expert's deal is kept only if its clean run
+  has two separate peaks of seven or more planes, each held 2 s; planes come in at least 120 px from the one before. A
+  contact is resolved before a landing on the same tick, a run with no landing scores 0 and a touched run at most 199. The
+  round stores its peak, its time at seven or more and every near miss. Details: `docs/arcade-standard/landing.md`. The
+  numbers are in `src/lib/arcade/landing.ts`; this one is an arcade sim, so nothing of it sits in `attentionPlay/`.

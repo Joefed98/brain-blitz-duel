@@ -1,3 +1,4 @@
+import { pairPlay } from "./attentionPlay/matchmaker";
 import type { Database } from "@/integrations/supabase/types";
 import { record, text } from "@/lib/validate";
 import { SHORT_MAX } from "./inputLimits";
@@ -330,7 +331,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   }
   // Depth to 200 (25 Oct 2026): Matchmaker's pairRev 1 deals a gold pair and shows the streak; an older demo has
   // neither, so it stays stopped (the intro shows its still) until one is recorded on pairRev 1.
-  if (data.type === "pairmatch" && demo?.puzzle.type === "pairmatch" && !pairUsesDepth(demo.puzzle)) return null;
+  if (data.type === "pairmatch" && demo?.puzzle.type === "pairmatch" && !pairUsesDepth(demo.puzzle) && !pairPlay(demo.puzzle)) return null;
   // Rev-1 Letterfall demos fall faster, deal vowel-heavy runs and have no Enter box under the well.
   if (data.type === "wordfall" && demo?.puzzle.type === "wordfall" && demo.puzzle.wordfallRev !== WORDFALL_REV) return null;
   // Taller worlds batch 1 (16 Oct 2026): a demo recorded on an older revision would show the short world (and its

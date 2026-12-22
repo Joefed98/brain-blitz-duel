@@ -25,6 +25,7 @@
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -45,6 +46,9 @@ import { limitsRun } from "./d3-attention-proof";
 import { measure, type D3Game } from "./d3-ladder-lib";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import type { BombPuzzleData, CountUpPuzzleData, MazePuzzleData, PairPuzzleData, PuzzleData, SpotPuzzleData } from "../src/lib/duel/types";
+
+// 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
+pinPreAttentionPlay(true);
 
 const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as const satisfies readonly D3Game[];
 const OFF = ["easy", "hard", "expert"] as const;

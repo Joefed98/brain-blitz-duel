@@ -556,6 +556,7 @@ export function ArrowPad({
   onPress,
   disabled = false,
   repeatMs,
+  stickRepeatMs = 180,
   directions = ["L", "U", "D", "R"],
   expanded = false,
   modeSwitch = true,
@@ -567,6 +568,8 @@ export function ArrowPad({
   arrowGlyphs?: boolean;
   disabled?: boolean;
   repeatMs?: number | undefined;
+  /** The joystick's own repeat (Labyrinth mazeRev 8 gives both controls one pace). Default unchanged. */
+  stickRepeatMs?: number;
   directions?: readonly ("U" | "D" | "L" | "R")[];
   expanded?: boolean;
   /**
@@ -691,8 +694,8 @@ export function ArrowPad({
     stickDirection.current = direction;
     stop();
     press.current(direction);
-    if (repeatMs) timer.current = setInterval(() => press.current(direction), 180);
-  }, [disabled, expanded, repeatMs, stop]);
+    if (repeatMs) timer.current = setInterval(() => press.current(direction), stickRepeatMs);
+  }, [disabled, expanded, repeatMs, stickRepeatMs, stop]);
 
   const releaseStick = useCallback(() => {
     stickOrigin.current = null;

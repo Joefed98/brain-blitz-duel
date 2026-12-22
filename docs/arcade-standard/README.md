@@ -110,7 +110,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Vertigo | `vertigo` | `vertigoRev` 1 | Action | [vertigo.md](vertigo.md) |
 | Outpost | `outpost` | `outpostRev` 1 | Strategy | [outpost.md](outpost.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
-| Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 1 (born on the standard) | Attention | [landing.md](landing.md) |
+| Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 2 (born on the standard at 1) | Attention | [landing.md](landing.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 3 (the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Swerve | `swerve` | `swerveRev` 2 (the comeback, 18 Dec 2026; born on it; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |

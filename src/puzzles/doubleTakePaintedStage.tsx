@@ -16,6 +16,7 @@ import { useGameKeys } from "@/lib/desktop";
 import { canvasRatio } from "@/lib/battery";
 import { parseSpotTaps, SPOT_TWO_WRONG_LIMIT } from "@/lib/duel/attentionRev";
 import { spotMissLimit, spotMirrored, spotPerPicture } from "@/lib/duel/attentionLevels";
+import { spotPlay } from "@/lib/duel/attentionPlay/doubleTake";
 import {
   PAINT_PLAY_H,
   PAINT_SCENES,
@@ -393,6 +394,11 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     submitted.current = key;
     onSubmit(answer);
   };
+  // spotRev 6: the first picture moves on by itself with its last difference; the second ends the run (above).
+  const autoAdvance = spotPlay(data) !== null;
+  useEffect(() => {
+    if (autoAdvance && sceneFinished && !lastScene && !locked && !finish) skip();
+  }, [autoAdvance, sceneFinished, lastScene, locked, finish]); // eslint-disable-line react-hooks/exhaustive-deps
   useGameKeys((kind, pressed, event) => {
     if ((event.target as HTMLElement | null)?.closest?.("[data-dt-paint-panel]")) return false;
     if (!data || (pressed !== "Enter" && pressed !== "n")) return false;
@@ -516,7 +522,7 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
           >
             <span>Next picture</span>
           </button>
-        ) : (
+        ) : autoAdvance ? null : (
           <button type="button" onClick={done} disabled={locked || !sceneFinished} data-dt-done="" data-attn-action="primary" className="attn-action dt-paint-next tap-target rounded-xl font-display text-sm font-bold tracking-wide disabled:opacity-40">
             Done
           </button>

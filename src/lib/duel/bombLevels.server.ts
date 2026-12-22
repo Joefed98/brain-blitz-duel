@@ -30,7 +30,7 @@ export function bombFamilyCap(l: BombLevers): Record<Family, number> {
   return { step: big ? 3 : 2, before: big ? 6 : 5, next: big ? 3 : 2, which: 3 };
 }
 
-interface Clue {
+export interface Clue {
   id: string;
   text: string;
   family: Family;

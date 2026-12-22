@@ -264,23 +264,24 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Eagle Eye (symscan): 150 + speed 10 (20 s) + clean grids 40.
   ch("symscan", "Sharp eyes", "Finish all three grids clean.", "C", "clean", false, all(FIN, f("cleanGrids", "gte", 3))),
   ch("symscan", "Bird of prey", "Score 200 on Hard.", "H", "perfect", true, score(200)),
-  // Double Take (spotdiff): 150 + speed 20 (40 s) + no wrong taps 10 + hidden difference 20.
-  ch("spotdiff", "Seventh sense", "Find the hidden seventh difference.", "C", "fullset", false, all(FIN, f("hiddenPoints", "gte", 20))),
+  // Double Take (spotdiff, spotRev 6 since 22 Dec 2026): 150 + speed 30 (40 s) + accuracy 20. "Seventh sense" asked for the
+  // hidden seventh difference, which spotRev 6 no longer deals.
+  ch("spotdiff", "Seventh sense", "Find seven differences in one run.", "C", "fullset", false, all(f("found", "gte", 7))),
   ch("spotdiff", "No guesswork", "Find them all without a wrong tap.", "C", "clean", false, all(FIN, f("wrongTaps", "eq", 0))),
-  ch("spotdiff", "Spot on", "Find them all within 40 s.", "C", "speed", false, speed(20, 40)),
+  ch("spotdiff", "Spot on", "Find them all within 40 s.", "C", "speed", false, speed(30, 40)),
   // Tally (countup): 150 + speed 50 (30 s).
   ch("countup", "Head count", "Get all four trays right.", "C", "finish", false, all(FIN, f("exactTrays", "gte", 4))),
   ch("countup", "Quick count", "Get all four right within 30 s.", "C", "speed", false, speed(50, 30)),
   // Labyrinth (maze): 150 + speed 30 (32 s) + moves 20 (par).
   ch("maze", "Shortest way out", "Reach the exit in par moves.", "C", "par", false, all(FIN, f("steps", "lte", "@parSteps"))),
   ch("maze", "Minotaur", "Score 200 on a Hard maze.", "H", "perfect", true, score(200)),
-  // Matchmaker (pairmatch): 150 + speed 30 (60 s) + streak 5 + gold pair 15.
-  ch("pairmatch", "Golden couple", "Find the gold pair in the first 30 s.", "C", "target", false, all(f("goldPoints", "gte", 15))),
-  ch("pairmatch", "Total recall", "Match eight pairs in a row without a miss.", "C", "streak", false, all(f("streakPoints", "gte", 5))),
-  ch("pairmatch", "Speed dating", "Find all 15 pairs within 60 s.", "C", "speed", false, speed(30, 60)),
-  // Bomb Defusal (bomb): defuse 150 + speed 50 (30 s).
+  // Matchmaker (pairmatch, pairRev 6 since 22 Dec 2026): 150 + speed 30 (50 s after the 6 s look) + memory 20.
+  ch("pairmatch", "Golden couple", "Finish with at most two memory mistakes.", "C", "target", false, all(FIN, f("parts.efficiency", "gte", 16))),
+  ch("pairmatch", "Total recall", "Finish without a memory mistake.", "C", "clean", false, all(FIN, f("parts.efficiency", "gte", 20))),
+  ch("pairmatch", "Speed dating", "Find all 15 pairs within 56 s, the look included.", "C", "speed", false, speed(30, 56)),
+  // Bomb Defusal (bomb): defuse 150 + speed 30 (30 s) + 20 less 5 a failed attempt (bombVersion 4).
   ch("bomb", "Cool head", "Defuse the bomb.", "C", "finish", false, all(FIN)),
-  ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(50, 30)),
+  ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(30, 30)),
   ch("bomb", "Bomb squad", "Defuse an Expert bomb.", "E", "finish", true, all(FIN)),
 
   /* ================================================================ Word */

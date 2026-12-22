@@ -15,6 +15,7 @@ import { decodeTubeLog, decodeTubeMoves, replayTubeLog, replayTubes, sortedTubeC
 import { tubesPourLimit, tubesRefundsUndo, tubesSendsUndo, floodMoveLimit } from "../moveLimits";
 import { decodeSafePending, decodeSafeTries, dialsCorrect, safeOpenedOn, safeShapeOf } from "../safe";
 import { checkBombPlan, decodeBombActions, decodeBombConstraints } from "../bomb";
+import { BOMB_PLAY_STD, bombPlay, replayBombPlay } from "../attentionPlay/bombDefusal";
 import { bombLevel, leveled } from "../attentionLevels";
 import { decodeNonoCells, nonoCellsOf, nonoSizeOf, replayNonogram } from "../nonogram";
 import { decodeFloodMoves, floodColoursOf, floodColsOf, floodPlayable, replayFlood } from "../flood";
@@ -235,9 +236,15 @@ function bombPrefix(p: Of<"bomb">, answer: string): { prefix: number; steps: num
 }
 
 const bomb: StandardGame = {
-  parts: (p, a) => bombPrefix(p as Of<"bomb">, a).prefix,
+  parts: (p, a) => (bombPlay(p) ? replayBombPlay(p as Of<"bomb">, a, decodeBombActions((p as Of<"bomb">).sequence ?? "")).best : bombPrefix(p as Of<"bomb">, a).prefix),
   grade(input, ctx) {
     const p = input.puzzle as Of<"bomb">;
+    const play = bombPlay(p);
+    if (play) {
+      const run = replayBombPlay(p, input.answer, decodeBombActions(p.sequence ?? ""));
+      if (input.graded.isCorrect) return { finished: true, speed: speedPoints(BOMB_PLAY_STD.speed, input.msLeft, input.limitMs, play.fullByS * 1000), bonus: Math.max(0, BOMB_PLAY_STD.accuracy - BOMB_PLAY_STD.perFail * run.fails), measure: "bonus" };
+      return { finished: false, credit: (BOMB_PLAY_STD.share * Math.max(0, run.best - run.fails)) / p.stepCount };
+    }
     // A level's panel (the Attention overhaul, stage 3): speed full by the level's own time.
     if (input.graded.isCorrect) {
       if (leveled(p)) return { finished: true, speed: speedPoints(LOGIC_STANDARD.bomb.speed, input.msLeft, input.limitMs, bombLevel(p).fullByS * 1000), bonus: 0, measure: "bonus" };

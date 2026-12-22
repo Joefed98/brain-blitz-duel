@@ -4,6 +4,7 @@
  * Colour Flood, Tents and Trees, Shikaku, Lamplighter. Answers are built with
  * the same encoders the phone Stages use; nothing here scores.
  */
+import { bombPlay, encodeBombLog } from "../../src/lib/duel/attentionPlay/bombDefusal";
 import { sudokuLogicSolve } from "../../src/lib/duel/sudokuLogic";
 import { leveled } from "../../src/lib/duel/attentionLevels";
 import type {
@@ -663,6 +664,14 @@ const bombKit: PuzzleKit = {
     const pz = p as BombPuzzleData;
     const all = bombAll(pz);
     const steps = pz.stepCount || 4;
+    // bombVersion 4: blind orders sent one after another, as many as the restore's hold lets into the clock.
+    if (bombPlay(pz)) {
+      const tries = Array.from({ length: 16 }, () => rng.shuffle(all).slice(0, steps));
+      return [
+        { label: "blind-attempts", answer: encodeBombLog({ attempts: tries, draft: [] }) },
+        { label: "tap-all-in-order", answer: encodeBombLog({ attempts: [], draft: all.slice(0, steps) }) },
+      ];
+    }
     return [
       { label: "tap-all-in-order", answer: encodeBombActions(all) },
       { label: "tap-all-shuffled", answer: encodeBombActions(rng.shuffle(all)) },
@@ -671,6 +680,31 @@ const bombKit: PuzzleKit = {
   },
   play(p, rng, skill) {
     const pz = p as BombPuzzleData;
+    const rules = bombPlay(pz);
+    if (rules) {
+      // bombVersion 4: read every card, enter the order, and on a slip read the broken clue again and re-enter it.
+      const order = decodeBombActions(pz.sequence ?? "");
+      const out: Step[] = [];
+      const attempts: string[][] = [];
+      let at = pz.rules.reduce((sum) => sum + thinkMs(rng, BOMB_RULE, skill), 0);
+      while (attempts.length < 12) {
+        const slipAt = rng.chance(Math.min(0.6, skill.err * 3)) ? rng.int(0, order.length - 2) : -1;
+        const seq = [...order];
+        if (slipAt >= 0) [seq[slipAt], seq[slipAt + 1]] = [seq[slipAt + 1]!, seq[slipAt]!];
+        const draft: string[] = [];
+        for (const a of seq) {
+          at += thinkMs(rng, BOMB_ACT, skill);
+          draft.push(a);
+          out.push({ answer: encodeBombLog({ attempts, draft }), atMs: at });
+        }
+        at += thinkMs(rng, 1, skill);
+        attempts.push(seq);
+        out.push({ answer: encodeBombLog({ attempts, draft: [] }), atMs: at });
+        if (slipAt < 0) break;
+        at += rules.restoreMs + thinkMs(rng, BOMB_RULE, skill);
+      }
+      return { steps: out };
+    }
     const required = decodeBombActions(pz.required ?? pz.sequence ?? "");
     const constraints = decodeBombConstraints(pz.constraints ?? "");
     const plan = canonicalBombOrder(required, constraints) ?? required;
