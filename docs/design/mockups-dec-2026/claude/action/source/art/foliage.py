@@ -54,6 +54,6 @@ def merge(T, pts, s0, s1, low=0.0):
 if __name__ == "__main__":
     grass(); grass("reed.webp", 1.05, 60, (("#4a3f22", "#c3a866"), ("#3b3a1c", "#9b8d4c"))); needle(); leaf(); Z = np.load(OUT / "valley.npz"); o = {}
     J = lambda P: tuple(np.concatenate([p[i] for p in P]) for i in range(3)); tuft = lambda h, w: J([quad(np.array([-math.cos(a) * w / 2, -math.sin(a) * w / 2, 0]), np.array([math.cos(a) * w, math.sin(a) * w, 0]), np.array([0, 0, h]), np.array([0, 0, 1.0])) for a in (0, 2.1)])
-    for n, T, s0, s1, low in (("grass", [tuft(.62, .62)], .35, 1.15, .04), ("reed", [tuft(1.5, .9)], .7, 1.3, .1), ("bush", [J(oak(s, small=True)) for s in range(3)], .7, 1.5, .1), ("pine", [J(pine(s)) for s in range(6)], .62, 1.15, .1), ("oak", [J(oak(20 + s)) for s in range(4)], .7, 1.1, .1)):
+    for n, T, s0, s1, low in (("grass", [tuft(.80, .85)], .45, 1.25, .04), ("reed", [tuft(1.5, .9)], .7, 1.3, .1), ("bush", [J(oak(s, small=True)) for s in range(3)], .7, 1.5, .1), ("pine", [J(pine(s)) for s in range(6)], .62, 1.15, .1), ("oak", [J(oak(20 + s)) for s in range(4)], .7, 1.1, .1)):
         for k, a in zip("vunk", merge(T, Z[n], s0, s1, low)): o[f"{n}_{k}"] = a
     np.savez_compressed(OUT / "foliage.npz", **o); print({k: v.shape for k, v in o.items() if k.endswith("_v")})

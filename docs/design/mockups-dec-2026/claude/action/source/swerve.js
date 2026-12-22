@@ -1,4 +1,4 @@
-import { W, H, TAU, frame, header, world, canvas, mount, imgs, rng, lerp, clamp, smooth, rgba, glow, sprite, bloom, noise2, field, done } from "./kit.js";
+import { W, H, TAU, frame, header, world, crop, place, canvas, mount, imgs, rng, lerp, clamp, smooth, rgba, glow, sprite, bloom, noise2, field, done } from "./kit.js";
 const A = "./assets/swerve/";
 const I = await imgs(Object.fromEntries(["ship", "ship-l", "ship-r", "teal0", "teal1", "teal2", "iron0", "iron1", "orange0", "planet", "chunk0", "chunk1", "chunk2", "chunk3", "shard0", "shard1", "shard2", "shard3", "wing-l", "wing-r", "core", "pod", "ship-front", "ship-side"].map((k) => [k, A + k + ".webp"])));
 Object.assign(I, await imgs({ fire0: "./assets/fx/fire0.webp", burn0: "./assets/fx/burn0.webp" }));
@@ -97,7 +97,7 @@ function shatter(g, x, y, R, seed, { n = 5, spread = 1, fog = 0, crystals = 12 }
   for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r() * 0.8, d = R * (0.62 + r() * 0.45) * spread; rock(g, "chunk" + (i % 4), x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9, R * (0.62 + r() * 0.4), { rot: r() * TAU, fog, light: { x, y, col: "#7df6ff", a: 0.46 }, bright: 0.86 }); }
 }
 function control(x, y, kind, on = 0) {
-  const el = document.createElement("div"); el.className = "glass"; el.style.cssText = `left:${x - 22}px;top:${y - 22}px`;
+  const el = document.createElement("div"); el.className = "glass"; { const p = place(x, y); el.style.cssText = `left:${p.x - 22}px;top:${p.y - 22}px`; }
   const col = kind === "lance" ? "#35e0ff" : "#ff5a6e", c = 2 * Math.PI * 20.5, seg = c / 5;
   el.style.background = `radial-gradient(circle at 34% 24%, rgba(255,255,255,.34), rgba(255,255,255,.07) 42%, rgba(10,6,36,.42) 100%)`; el.style.backdropFilter = "blur(7px) saturate(1.3)";
   el.style.boxShadow = `inset 0 1px 1px rgba(255,255,255,.55), inset 0 -7px 12px rgba(0,0,20,.35), 0 5px 14px rgba(4,0,24,.5)`;
@@ -126,11 +126,18 @@ function cloud(g, cx, cy, n, seed, { rx = 90, ry = 80, z0 = 7, z1 = 21, pull = n
   for (const [x, y, z, ro, k] of Q) { const t = pull ?? { x: VP.x, y: VP.y }, dx = x - t.x, dy = y - t.y, l = Math.hypot(dx, dy) || 1, T = z * 2.6 * (pull ? -1 : 1); g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createLinearGradient(x, y, x - (dx / l) * T, y - (dy / l) * T); gr.addColorStop(0, "rgba(70,245,225,0.55)"); gr.addColorStop(1, "rgba(70,245,225,0)"); g.strokeStyle = gr; g.lineWidth = z * 0.42; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x - (dx / l) * T, y - (dy / l) * T); g.stroke(); g.restore(); glow(g, x, y, z * 1.7, "#1fead6", 0.55, 2); sprite(g, I["shard" + k], x, y, z, { rot: ro, filter: "brightness(1.4) saturate(1.2)" }); }
 }
 
+/** The final storm, seen and not named: the light goes out of the sky everywhere but ahead. */
+function storm(g, k, vp) { const gr = g.createRadialGradient(vp.x, vp.y, 40, vp.x, vp.y, 520); gr.addColorStop(0, "rgba(6,2,26,0)"); gr.addColorStop(0.45, `rgba(6,2,26,${k * 0.75})`); gr.addColorStop(1, `rgba(4,1,18,${k})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+/** The pale sun of open space. */
+function dawn(g, x, y, R) { glow(g, x, y, R * 5, "#ff9a58", 0.22, 1.9); glow(g, x, y, R * 2.4, "#ffbf6a", 0.42, 1.9); g.save(); g.filter = "blur(2px)"; const gr = g.createRadialGradient(x, y, 0, x, y, R * 0.62); gr.addColorStop(0, "#fff8e0"); gr.addColorStop(0.7, "#ffeab0"); gr.addColorStop(1, "#ffcf7c"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R * 0.62, 0, TAU); g.fill(); g.restore(); glow(g, x, y, R * 1.05, "#ffe3a0", 0.55, 1.5); }
+/** What she had opened: two teal rocks in halves, still alight. */
+function opened(g, k = 1) { for (const [x, y, R, sd] of [[70, 372, 34 * k, 27], [118, 424, 22 * k, 9]]) { glow(g, x, y, R * 2.4, "#1fead6", 0.5, 1.8); shatter(g, x, y, R, sd, { n: 4, crystals: 0, spread: 1.0 }); } }
+
 /* ---- the frames ---- */
 const g = mount(canvas());
 const FR = {
   async mid() {
-    await header({ id: "swerve", name: "Swerve", score: 84, left: 0.38 }); shieldIcons(2);
+    await header({ id: "swerve", name: "Swerve", score: 84, left: 0.38 }); shieldIcons(2); crop(92);
     sky(g); planet(g, 268, 96, 236, 0.02); belt(g, 21, 320, 26); streaks(g, 190, 4, 1.9);
     const S = { x: 176, y: 606 }, N = { x: 178, y: 560 }, E = { x: 204, y: 262 }, at = (t) => ({ x: lerp(N.x, E.x, t), y: lerp(N.y, E.y, t) }), lt = (t, a = 0.6) => ({ ...at(t), col: "#5fe9ff", a });
     // The field: orange that will go off, teal that breaks, iron that will not.
@@ -154,103 +161,74 @@ const FR = {
     vignette(g, 0.42); control(346, 706, "fire"); control(288, 736, "lance", 1);
   },
 
-  /* Win: sixty seconds up. The last gap; out through it; the shards join the planet's ring. */
+  /* The start: three shields, an open field, the first rock already in line. */
+  async start() {
+    await header({ id: "swerve", name: "Swerve", score: 0, left: 0.97 }); shieldIcons(3); crop(96);
+    sky(g); planet(g, 286, 178, 300, 0.02); belt(g, 21, 260, 40); streaks(g, 150, 4, 1.7);
+    rock(g, "teal1", 60, 300, 40, { rot: 1.4, fog: 0.16 }); rock(g, "iron1", 330, 356, 58, { rot: 1.1, fog: 0.08 }); rock(g, "orange0", 296, 286, 30, { rot: 0.4, fog: 0.2 }); rock(g, "teal2", 120, 246, 24, { rot: 2, fog: 0.32 });
+    rock(g, "teal0", 178, 372, 92, { rot: 0.7, light: { x: 188, y: 430, col: "#ffcf7a", a: 0.5 } }); bolt(g, 190, 448, 1.0); bolt(g, 193, 528, 1.25);
+    rock(g, "iron0", 26, 506, 128, { rot: 2.0 });
+    ship(g, 196, 612, { k: 1.0, len: 1.25 }); streaks(g, 40, 77, 3.0); vignette(g, 0.42); control(346, 706, "fire"); control(288, 736, "lance", 0);
+  },
+
+  /* Win: sixty seconds up. The storm's last wall and the light behind it; out through the gap; open space, the pale sun over the great planet. */
   async "win-1"() {
-    await header({ id: "swerve", name: "Swerve", score: 176, left: 0.02, secs: 1 });
-    const vp = { x: 196, y: 250 }; sky(g, { vx: 196, vy: 250, warm: 1.2 }); planet(g, 196, 236, 250, -0.06, { far: 0.1, bright: 1.1 }); glow(g, 196, 240, 190, "#ffb9f0", 0.30, 1.8);
-    belt(g, 33, 240, 74, vp); streaks(g, 260, 9, 2.6, vp);
-    const L = { x: 196, y: 250, col: "#ffc6f2", a: 0.55 };
-    rock(g, "teal1", 84, 300, 70, { rot: 0.5, fog: 0.05, light: L }); rock(g, "teal2", 306, 318, 78, { rot: 3, fog: 0.03, light: L });
-    rock(g, "iron0", 40, 450, 210, { rot: 0.4, light: { ...L, a: 0.75 } }); rock(g, "iron1", 366, 470, 240, { rot: 2.6, light: { ...L, a: 0.75 } });
-    ship(g, 200, 520, { k: 0.86, rot: 0.02, len: 2.5 });
-    rock(g, "teal0", 30, 770, 260, { rot: 1.4, blur: 2, light: { ...L, a: 0.5 } }); rock(g, "teal2", 392, 760, 200, { rot: 0.2, blur: 2, light: { ...L, a: 0.5 } });
-    vignette(g, 0.4);
+    await header({ id: "swerve", name: "Swerve", score: 164, left: 0.02, secs: 1 }); shieldIcons(2); crop(110);
+    const vp = { x: 200, y: 268 }; sky(g, { vx: vp.x, vy: vp.y, warm: 0.4 }); storm(g, 0.62, vp); dawn(g, vp.x, vp.y, 52);
+    belt(g, 33, 380, 30, vp); streaks(g, 300, 9, 2.8, vp); const L = { ...vp, col: "#ffe2a0", a: 0.8 };
+    for (const [k, x, y, z, ro, f] of [["teal2", 128, 214, 46, 1, 0.12], ["iron1", 280, 210, 58, 2.1, 0.10], ["teal0", 330, 268, 62, 0.4, 0.06], ["iron0", 74, 276, 78, 0.8, 0.05], ["orange0", 258, 330, 40, 0, 0.05], ["teal1", 122, 352, 70, 0.5, 0.02], ["teal2", 318, 372, 84, 3, 0]]) rock(g, k, x, y, z, { rot: ro, fog: f, light: L });
+    rock(g, "iron0", 34, 474, 214, { rot: 0.4, light: { ...L, a: 0.5 } }); rock(g, "iron1", 372, 488, 226, { rot: 1.5, light: { ...L, a: 0.22 } });
+    ship(g, 202, 566, { k: 0.94, rot: 0.03, len: 2.6, lit: "#ffe0a0" });
+    rock(g, "teal0", 20, 776, 240, { rot: 1.4, blur: 2, light: { ...L, a: 0.4 } }); rock(g, "teal2", 398, 768, 190, { rot: 0.2, blur: 2, light: { ...L, a: 0.4 } }); vignette(g, 0.5);
   },
   async "win-2"() {
-    await header({ id: "swerve", name: "Swerve", score: 200, left: 0, secs: 0 });
-    // The camera swings round: the belt behind, the ship bursting out of it towards us with every shard it took.
-    const vp = { x: 214, y: 232 }; sky(g, { vx: vp.x, vy: vp.y, warm: 0.5 }); belt(g, 61, 420, 12, vp); streaks(g, 160, 19, 2, vp);
-    const L = { x: vp.x, y: vp.y, col: "#7df6ff", a: 0.7 };
-    for (const [k, x, y, s, ro] of [["iron1", 96, 170, 92, 1], ["teal1", 318, 150, 84, 2], ["teal2", 56, 300, 110, 0.4], ["iron0", 352, 296, 120, 2.2], ["teal0", 146, 112, 48, 1.2], ["orange0", 268, 88, 40, 0]]) rock(g, k, x, y, s, { rot: ro, fog: 0.05, light: L });
-    glow(g, vp.x, vp.y, 260, "#2f7bff", 0.5, 1.6); burst(g, vp.x, vp.y, 96, "#55f0ff", 31, 60);
-    // Two wakes of light from the gap to the engines, and the shard cloud between them.
-    const r = rng(71), S = { x: 176, y: 470 };
-    g.save(); g.globalCompositeOperation = "lighter";
-    for (const [dx, w, col, a] of [[-26, 44, "#1f7dff", 0.35], [46, 44, "#1f7dff", 0.35], [-26, 18, "#59e9ff", 0.7], [46, 18, "#59e9ff", 0.7], [-26, 5, "#ffffff", 0.9], [46, 5, "#ffffff", 0.9]]) { const x1 = S.x + dx, y1 = S.y - (dx < 0 ? 22 : 42); const gr = g.createLinearGradient(vp.x, vp.y, x1, y1); gr.addColorStop(0, rgba(col, a * 0.4)); gr.addColorStop(1, rgba(col, a)); g.fillStyle = gr; g.beginPath(); g.moveTo(vp.x, vp.y); g.quadraticCurveTo((vp.x + x1) / 2 + dx * 0.25 - w / 4, (vp.y + y1) / 2, x1 - w / 2, y1); g.lineTo(x1 + w / 2, y1); g.quadraticCurveTo((vp.x + x1) / 2 + dx * 0.25 + w / 4, (vp.y + y1) / 2, vp.x, vp.y); g.fill(); }
-    g.restore();
-    const Q = []; for (let i = 0; i < 64; i++) { const t = Math.pow(r(), 0.8), a = (r() - 0.5) * 2, X = lerp(vp.x, 180, t) + a * lerp(6, 235, t), Y = lerp(vp.y, 640, t) + (r() - 0.5) * 120 * t; Q.push([X, Y, lerp(3, 25, t) * (0.6 + r() * 0.7), r() * TAU, i % 4]); }
-    Q.sort((a, b) => a[2] - b[2]);
-    const draw = (q) => { glow(g, q[0], q[1], q[2] * 1.9, "#1fead6", 0.6, 2); sprite(g, I["shard" + q[4]], q[0], q[1], q[2], { rot: q[3], filter: "brightness(1.4) saturate(1.2)" }); };
-    Q.filter((q) => q[2] < 15).forEach(draw);
-    glow(g, S.x - 28, S.y - 32, 46, "#59e9ff", 0.9); glow(g, S.x + 44, S.y - 52, 46, "#59e9ff", 0.9);
-    sprite(g, I["ship-front"], S.x + 8, S.y, 372, { rot: 0.05, filter: "brightness(1.18) saturate(1.3) contrast(1.05)" });
-    Q.filter((q) => q[2] >= 15).forEach(draw);
-    vignette(g, 0.35);
+    await header({ id: "swerve", name: "Swerve", score: 184, left: 0, secs: 0 }); crop(84);
+    // The camera swings round: the storm is behind her, and she comes out of its mouth straight past us, into the sun.
+    const vp = { x: 214, y: 240 }; sky(g, { vx: vp.x, vy: vp.y, warm: 0.7 }); storm(g, 0.45, vp); belt(g, 61, 460, 14, vp); streaks(g, 150, 19, 2, vp);
+    glow(g, vp.x, vp.y, 250, "#2f7bff", 0.55, 1.6); glow(g, vp.x, vp.y, 92, "#8fe9ff", 0.9, 1.7); glow(g, vp.x, vp.y, 36, "#ffffff", 1, 1.2);
+    const L = { x: vp.x, y: vp.y, col: "#7df6ff", a: 0.7 }, F = { x: 200, y: 760, col: "#ffe2a4", a: 0.85 };
+    for (const [k, x, y, z, ro] of [["iron1", 92, 172, 104, 1], ["teal1", 330, 156, 92, 2], ["teal2", 54, 306, 124, 0.4], ["iron0", 356, 304, 138, 2.2], ["teal0", 150, 118, 54, 1.2], ["orange0", 262, 96, 44, 0], ["teal2", 206, 92, 34, 0.7]]) rock(g, k, x, y, z, { rot: ro, fog: 0.03, light: L });
+    const S = { x: 178, y: 492 }; g.save(); g.globalCompositeOperation = "lighter";
+    for (const [dx, w, col, a] of [[-26, 44, "#1f7dff", 0.35], [46, 44, "#1f7dff", 0.35], [-26, 18, "#59e9ff", 0.7], [46, 18, "#59e9ff", 0.7], [-26, 5, "#ffffff", 0.9], [46, 5, "#ffffff", 0.9]]) { const x1 = S.x + dx, y1 = S.y - (dx < 0 ? 22 : 42), gr = g.createLinearGradient(vp.x, vp.y, x1, y1); gr.addColorStop(0, rgba(col, a * 0.4)); gr.addColorStop(1, rgba(col, a)); g.fillStyle = gr; g.beginPath(); g.moveTo(vp.x, vp.y); g.quadraticCurveTo((vp.x + x1) / 2 + dx * 0.25 - w / 4, (vp.y + y1) / 2, x1 - w / 2, y1); g.lineTo(x1 + w / 2, y1); g.quadraticCurveTo((vp.x + x1) / 2 + dx * 0.25 + w / 4, (vp.y + y1) / 2, vp.x, vp.y); g.fill(); } g.restore();
+    glow(g, S.x - 28, S.y - 32, 50, "#59e9ff", 0.9); glow(g, S.x + 44, S.y - 52, 50, "#59e9ff", 0.9); glow(g, 195, 830, 330, "#ffcf82", 0.42, 1.7);
+    sprite(g, I["ship-front"], S.x + 8, S.y, 384, { rot: 0.05, filter: "brightness(1.24) saturate(1.28) contrast(1.05)" });
+    rock(g, "iron1", 14, 700, 196, { rot: 0.7, blur: 1.4, light: F }); rock(g, "teal0", 392, 676, 168, { rot: 2.1, blur: 1.2, light: F }); vignette(g, 0.32);
   },
   async "win-3"() {
-    await header({ id: "swerve", name: "Swerve", score: 200, left: 0, secs: 0 });
-    sky(g, { vx: 210, vy: 330, warm: 1 }); const P = { x: 214, y: 352, w: 640, rot: 0.06 };
-    glow(g, 60, 190, 320, "#ffb7ee", 0.28, 1.8); planet(g, P.x, P.y, P.w, P.rot, { far: 0.06, bright: 1.05 });
-    // The shards it carried settle into the ring: a bright lane of crystal round the planet, in front only where the ring is.
-    const r = rng(5), ra = 0.38 * 640 * 0.99, rb = ra * 0.445, tilt = -0.375 + P.rot, c = Math.cos(tilt), s = Math.sin(tilt);
-    const at = (a, k = 1) => ({ x: P.x + c * Math.cos(a) * ra * k - s * Math.sin(a) * rb * k, y: P.y + s * Math.cos(a) * ra * k + c * Math.sin(a) * rb * k });
-    const lane = (a0, a1, al) => { g.save(); g.globalCompositeOperation = "lighter"; for (const [w, col, k] of [[20, "#0fbfb0", 0.16], [9, "#25e8d6", 0.32], [2.4, "#d8fffb", 0.85]]) { g.strokeStyle = rgba(col, k * al); g.lineWidth = w; g.lineCap = "round"; g.beginPath(); for (let i = 0; i <= 80; i++) { const p = at(lerp(a0, a1, i / 80)); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke(); } g.restore(); };
-    lane(-0.62, 3.72, 1);
-    for (let i = 0; i < 96; i++) { const a = lerp(-0.6, 3.7, r()), k = 1 + (r() - 0.5) * 0.10, p = at(a, k), near = (Math.sin(a) + 1) / 2, z = lerp(3.4, 13, near) * (0.55 + r() * 0.7); glow(g, p.x, p.y, z * 1.8, "#1fead6", 0.55, 2); sprite(g, I["shard" + (i % 4)], p.x, p.y, z, { rot: r() * TAU, filter: "brightness(1.45) saturate(1.15)" }); }
-    // The ship peels off along the same curve, its wake joining the lane.
-    const S = { x: 118, y: 600 };
-    g.save(); g.globalCompositeOperation = "lighter"; const e = at(0.55); for (const [w, col, al] of [[22, "#1f7dff", 0.30], [9, "#4de6ff", 0.55], [2.4, "#ffffff", 0.9]]) for (const o of [-15, 14]) { const gr = g.createLinearGradient(e.x, e.y, S.x + 50, S.y); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(1, rgba(col, al)); g.strokeStyle = gr; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(e.x, e.y); g.bezierCurveTo(e.x - 20, e.y + 60, S.x + 190, S.y - 20 + o, S.x + 48, S.y + 2 + o); g.stroke(); } g.restore();
-    glow(g, S.x + 44, S.y + 4, 46, "#59e9ff", 0.75);
-    sprite(g, I["ship-side"], S.x, S.y, 196, { rot: -0.02, filter: "brightness(1.15) saturate(1.3) contrast(1.05)" });
-    vignette(g, 0.4);
+    await header({ id: "swerve", name: "Swerve", score: 184, left: 0, secs: 0 }); crop(70);
+    sky(g, { vx: 120, vy: 150, warm: 1.3 }); const P = { x: 226, y: 366, w: 640, rot: 0.06 }; dawn(g, 84, 170, 74); planet(g, P.x, P.y, P.w, P.rot, { far: 0.03, bright: 1.12 }); glow(g, 96, 196, 150, "#ffcf82", 0.18, 1.9);
+    // The storm she came through, small and far below. She climbs away round the planet towards the light, her wake drawing the way out.
+    const L = { x: 100, y: 180, col: "#ffe2a4", a: 0.55 }; belt(g, 71, 150, 10, { x: 390, y: 760 }); for (const [k, x, y, z, ro] of [["iron0", 366, 706, 66, 1], ["teal1", 318, 748, 50, 2], ["teal0", 380, 768, 74, 0.6], ["orange0", 282, 772, 26, 0]]) rock(g, k, x, y, z, { rot: ro, fog: 0.22, light: L });
+    const S = { x: 128, y: 588 }; g.save(); g.globalCompositeOperation = "lighter";
+    for (const [w, col, al] of [[24, "#1f7dff", 0.32], [10, "#4de6ff", 0.6], [2.6, "#ffffff", 0.95]]) for (const o of [-15, 14]) { const gr = g.createLinearGradient(372, 742, S.x + 48, S.y); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.35, rgba(col, al * 0.5)); gr.addColorStop(1, rgba(col, al)); g.strokeStyle = gr; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(372, 742); g.bezierCurveTo(340, 668, S.x + 170, S.y + 26 + o, S.x + 48, S.y + 2 + o); g.stroke(); } g.restore();
+    glow(g, S.x + 44, S.y + 4, 50, "#59e9ff", 0.8); sprite(g, I["ship-side"], S.x, S.y, 218, { rot: -0.02, filter: "brightness(1.22) saturate(1.28) contrast(1.05)" }); vignette(g, 0.32);
   },
-  /* Loss: the last shield goes on iron. The strike; she breaks up; the pilot's pod gets clear through her own shards. */
+  /* Loss: the third shield goes on iron. The strike; she blows into three; the pilot's pod gets clear, and the rocks she opened still burn teal. */
   async "loss-1"() {
-    await header({ id: "swerve", name: "Swerve", score: 118, left: 0.3 });
-    sky(g); planet(g, 92, 118, 300, 0.02); streaks(g, 90, 4, 1.4); belt(g, 21, 300, 26);
-    const C = { x: 256, y: 540 }, L = { ...C, col: "#ffb36b", a: 0.85 };
-    rock(g, "teal1", 70, 372, 66, { rot: 0.4, fog: 0.06, light: { ...L, a: 0.3 } }); rock(g, "teal2", 150, 316, 38, { rot: 2, fog: 0.25 }); rock(g, "teal0", 330, 330, 46, { rot: 0.7, fog: 0.15 }); rock(g, "orange0", 260, 262, 34, { fog: 0.2 });
-    ship(g, 160, 590, { im: "ship-r", rot: -0.05, shields: 0, len: 0.7, k: 1.02 });
-    rock(g, "iron1", 330, 512, 190, { rot: 2.4, light: L });
-    // The last shield: a whole arc on the far side, torn open where it met the iron, the torn plates flying off it.
-    const r = rng(14), e = (a, k = 1) => ({ x: 162 + Math.cos(a) * 122 * k, y: 594 + Math.sin(a) * 52 * k });
-    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
-    for (const [lw, al, col] of [[16, 0.12, "#35e0ff"], [6, 0.35, "#35e0ff"], [2, 1, "#d8fbff"]]) { g.strokeStyle = rgba(col, al); g.lineWidth = lw; g.beginPath(); g.ellipse(162, 594, 122, 52, 0, 0.85, 5.0); g.stroke(); }
-    for (let i = 0; i < 13; i++) { const a = -1.28 + i * 0.17, far = Math.abs(a + 0.25), k = 1.06 + 0.42 * r() * (1.3 - far), p = e(a, k), t = Math.atan2(Math.cos(a) * 52, -Math.sin(a) * 122) + (r() - 0.5) * 1.5, L2 = 12 + r() * 20, th = 7 + r() * 9; g.save(); g.translate(p.x, p.y); g.rotate(t); g.beginPath(); g.moveTo(-L2 / 2, 0); g.quadraticCurveTo(0, -L2 * 0.22, L2 / 2, th * 0.1); g.lineTo(L2 * 0.36, th); g.lineTo(-L2 * 0.1, th * 0.62); g.lineTo(-L2 * 0.42, th * 0.9); g.closePath(); const gr = g.createLinearGradient(0, -4, 0, th); gr.addColorStop(0, "rgba(160,245,255,0.85)"); gr.addColorStop(1, "rgba(40,150,255,0.12)"); g.fillStyle = gr; g.fill(); g.strokeStyle = "rgba(225,253,255,0.95)"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-L2 / 2, 0); g.quadraticCurveTo(0, -L2 * 0.22, L2 / 2, th * 0.1); g.stroke(); g.restore(); glow(g, p.x, p.y, 20, "#35d8ff", 0.35); }
-    g.restore();
-    burst(g, C.x, C.y, 74, "#ff9a3c", 41, 46); glow(g, C.x, C.y, 150, "#ff7a2a", 0.4);
-    sprite(g, I["chunk2"], 292, 602, 0.1); vignette(g, 0.4);
+    await header({ id: "swerve", name: "Swerve", score: 118, left: 0.3 }); shieldIcons(0); crop(110);
+    sky(g); planet(g, 92, 118, 300, 0.02); streaks(g, 150, 4, 1.8); belt(g, 21, 300, 26); const C = { x: 252, y: 556 }, L = { ...C, col: "#ffb36b", a: 0.95 }; opened(g);
+    rock(g, "teal2", 150, 306, 38, { rot: 2, fog: 0.25 }); rock(g, "teal0", 336, 330, 46, { rot: 0.7, fog: 0.15 }); rock(g, "orange0", 262, 262, 34, { fog: 0.2 });
+    ship(g, 160, 592, { im: "ship-r", rot: -0.07, shields: 0, len: 0.7, k: 1.06, lit: "#ffb060" }); rock(g, "iron1", 328, 516, 204, { rot: 2.4, light: L });
+    glow(g, C.x, C.y, 190, "#ff6a22", 0.6, 1.8); sprite(g, I.fire0, C.x, C.y, 176, { rot: 0.9, op: "screen" }); sprite(g, I.fire0, C.x - 4, C.y + 2, 104, { rot: 2.6, op: "lighter", a: 0.9 }); glow(g, C.x, C.y, 54, "#fff2cf", 1, 1.4);
+    rock(g, "chunk1", 214, 470, 44, { rot: 1, light: L }); rock(g, "chunk2", 290, 668, 52, { rot: 2, light: L }); vignette(g, 0.4);
   },
   async "loss-2"() {
-    await header({ id: "swerve", name: "Swerve", score: 118, left: 0.29 });
-    sky(g, { vx: 190, vy: 520, warm: 0.8 }); planet(g, 92, 118, 300, 0.02); belt(g, 21, 300, 26);
-    const C = { x: 184, y: 540 }, L = { ...C, col: "#ffb067", a: 0.95 };
-    rock(g, "teal1", 64, 360, 70, { rot: 0.5, light: L }); rock(g, "teal0", 330, 326, 50, { rot: 0.7, fog: 0.1, light: L }); rock(g, "orange0", 262, 254, 36, { fog: 0.16 }); rock(g, "teal2", 152, 300, 36, { rot: 2, fog: 0.25, light: { ...L, a: 0.5 } });
-    rock(g, "iron1", 372, 470, 196, { rot: 2.7, light: L });
-    // Shock ring in the plane of flight.
-    g.save(); g.globalCompositeOperation = "lighter"; g.translate(C.x, C.y + 6); for (const [w, col, a] of [[34, "#ff6a2a", 0.14], [12, "#ffb066", 0.32], [2.6, "#fff3dd", 0.9]]) { g.strokeStyle = rgba(col, a); g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, 196, 70, -0.08, 0, TAU); g.stroke(); } g.restore();
-    glow(g, C.x, C.y, 260, "#ff6a22", 0.55, 1.7); sprite(g, I.fire0, C.x, C.y, 330, { rot: 0.4, op: "screen" }); sprite(g, I.fire0, C.x + 4, C.y - 4, 214, { rot: 2.3, op: "lighter", a: 0.8 }); glow(g, C.x, C.y, 92, "#fff2cf", 1, 1.5);
-    const r = rng(8); for (let i = 0; i < 40; i++) { const a = r() * TAU, d = 90 + r() * 170, z = 6 + r() * 13, X = C.x + Math.cos(a) * d, Y = C.y + Math.sin(a) * d * 0.95; glow(g, X, Y, z * 2, "#1fead6", 0.55); sprite(g, I["shard" + (i % 4)], X, Y, z, { rot: r() * TAU, filter: "brightness(1.45) saturate(1.2)" }); }
-    const wf = { filter: "brightness(1.1) saturate(1.3) contrast(1.08)" };
-    sprite(g, I["wing-l"], 62, 610, 122, { rot: -0.7, ...wf }); sprite(g, I["wing-r"], 304, 640, 118, { rot: 0.9, ...wf }); sprite(g, I.core, 196, 446, 128, { rot: -0.75, ...wf });
-    glow(g, 62 + 38, 590, 26, "#ff9a3c", 0.9); glow(g, 304 - 36, 622, 26, "#ff9a3c", 0.9); glow(g, 178, 494, 30, "#ffb45a", 0.9);
-    vignette(g, 0.3);
+    await header({ id: "swerve", name: "Swerve", score: 118, left: 0.29 }); shieldIcons(0); crop(110);
+    sky(g, { vx: 190, vy: 520, warm: 0.8 }); planet(g, 92, 118, 300, 0.02); belt(g, 21, 300, 26); const C = { x: 184, y: 556 }, L = { ...C, col: "#ffb067", a: 0.95 }; opened(g);
+    rock(g, "teal0", 336, 326, 50, { rot: 0.7, fog: 0.1, light: L }); rock(g, "orange0", 262, 254, 36, { fog: 0.16 }); rock(g, "teal2", 150, 300, 36, { rot: 2, fog: 0.25, light: { ...L, a: 0.5 } }); rock(g, "iron1", 374, 470, 206, { rot: 2.7, light: L });
+    for (const [x, y, z, ro, a] of [[116, 500, 190, 0.5, 0.75], [262, 512, 180, 2.2, 0.7], [190, 660, 200, 3.6, 0.7]]) sprite(g, I.burn0, x, y, z, { rot: ro, a, op: "screen" });
+    glow(g, C.x, C.y, 280, "#ff6a22", 0.6, 1.7); sprite(g, I.fire0, C.x, C.y, 372, { rot: 0.4, op: "screen" }); sprite(g, I.fire0, C.x + 4, C.y - 4, 236, { rot: 2.3, op: "lighter", a: 0.8 }); glow(g, C.x, C.y, 88, "#fff2cf", 1, 1.5);
+    const wf = { filter: "brightness(1.12) saturate(1.3) contrast(1.08)" }; sprite(g, I["wing-l"], 64, 626, 142, { rot: -0.7, ...wf }); sprite(g, I["wing-r"], 310, 652, 138, { rot: 0.9, ...wf }); sprite(g, I.core, 196, 440, 146, { rot: -0.75, ...wf });
+    glow(g, 108, 602, 30, "#ff9a3c", 0.9); glow(g, 268, 632, 30, "#ff9a3c", 0.9); glow(g, 176, 494, 34, "#ffb45a", 0.9); vignette(g, 0.3);
   },
   async "loss-3"() {
-    await header({ id: "swerve", name: "Swerve", score: 118, left: 0.26 });
-    const L = { x: 170, y: 560, col: "#ff9d55", a: 0.4 };
-    sky(g, { warm: 0.3 }); planet(g, 92, 118, 300, 0.02); belt(g, 21, 300, 26); rock(g, "orange0", 282, 236, 38, { fog: 0.14 }); rock(g, "teal1", 40, 352, 78, { rot: 0.6, light: L }); rock(g, "teal0", 346, 324, 58, { rot: 0.9, fog: 0.05, light: L });
-    glow(g, 176, 580, 230, "#ff6a2a", 0.22, 1.8); sprite(g, I.burn0 ?? I.fire0, 176, 588, 210, { a: 0.55, rot: 1.2, op: "screen" });
-    const r = rng(18), wf = { filter: "brightness(1.0) saturate(1.25) contrast(1.06)" };
-    rock(g, "iron1", 384, 520, 206, { rot: 2.9, light: L });
-    sprite(g, I["wing-l"], 40, 690, 150, { rot: -1.7, ...wf }); sprite(g, I["wing-r"], 292, 712, 128, { rot: 2.0, ...wf }); sprite(g, I.core, 150, 604, 138, { rot: -2.3, ...wf });
-    glow(g, 78, 668, 22, "#ff8a35", 0.8); glow(g, 262, 690, 20, "#ff8a35", 0.8); glow(g, 186, 570, 34, "#ff9a45", 0.7);
-    // Everything she had gathered opens out in her wake and stays bright; the pod runs up through the middle of it.
-    const path = (t) => ({ x: lerp(lerp(168, 236, t), lerp(236, 214, t), t), y: lerp(lerp(560, 430, t), lerp(430, 300, t), t) });
-    g.save(); g.globalCompositeOperation = "lighter"; for (const [w, col, al] of [[20, "#1f7dff", 0.35], [8, "#4de6ff", 0.6], [2.4, "#ffffff", 0.95]]) for (let i = 0; i < 40; i++) { const a = path(i / 40), b = path((i + 1.2) / 40); g.strokeStyle = rgba(col, al * Math.pow(i / 40, 1.5)); g.lineWidth = w * (0.3 + 0.7 * i / 40); g.lineCap = "round"; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } g.restore();
-    for (let i = 0; i < 74; i++) { const t = r(), p = path(t), sd = (r() - 0.5) * lerp(330, 90, t), z = lerp(17, 5, t) * (0.6 + r() * 0.6), X = p.x + sd, Y = p.y + (r() - 0.5) * 80 + 14; glow(g, X, Y, z * 2, "#1fead6", 0.6); sprite(g, I["shard" + (i % 4)], X, Y, z, { rot: r() * TAU, filter: "brightness(1.5) saturate(1.2)" }); }
-    const e = path(1); glow(g, e.x + 2, e.y + 8, 44, "#59e9ff", 0.9); sprite(g, I.pod, e.x + 5, e.y - 10, 50, { rot: -0.72, filter: "brightness(1.2) saturate(1.3)" });
-    vignette(g, 0.4);
+    await header({ id: "swerve", name: "Swerve", score: 118, left: 0.26 }); shieldIcons(0); crop(120);
+    const L = { x: 170, y: 560, col: "#ff9d55", a: 0.4 }; sky(g, { warm: 0.3 }); planet(g, 92, 118, 300, 0.02); belt(g, 21, 300, 26); opened(g, 1.25); rock(g, "orange0", 282, 236, 38, { fog: 0.14 }); rock(g, "teal0", 350, 324, 58, { rot: 0.9, fog: 0.05, light: L });
+    glow(g, 176, 590, 240, "#ff6a2a", 0.26, 1.8); sprite(g, I.burn0, 176, 596, 230, { a: 0.6, rot: 1.2, op: "screen" }); sprite(g, I.burn0, 236, 540, 150, { a: 0.4, rot: 3.1, op: "screen" }); const wf = { filter: "brightness(1.04) saturate(1.25) contrast(1.06)" }; rock(g, "iron1", 386, 520, 214, { rot: 2.9, light: L });
+    sprite(g, I["wing-l"], 50, 688, 158, { rot: -1.7, ...wf }); sprite(g, I["wing-r"], 300, 690, 140, { rot: 2.0, ...wf }); sprite(g, I.core, 152, 590, 148, { rot: -2.3, ...wf }); glow(g, 90, 664, 24, "#ff8a35", 0.8); glow(g, 268, 668, 22, "#ff8a35", 0.8); glow(g, 190, 554, 36, "#ff9a45", 0.75);
+    const path = (t) => ({ x: lerp(lerp(168, 236, t), lerp(236, 214, t), t), y: lerp(lerp(550, 430, t), lerp(430, 300, t), t) });
+    g.save(); g.globalCompositeOperation = "lighter"; for (const [w, col, al] of [[20, "#1f7dff", 0.35], [8, "#4de6ff", 0.6], [2.4, "#ffffff", 0.95]]) for (let i = 0; i < 40; i++) { const a = path(i / 40), b = path((i + 1.2) / 40); g.strokeStyle = rgba(col, al * Math.pow(i / 40, 1.5)); g.lineWidth = w * (0.3 + (0.7 * i) / 40); g.lineCap = "round"; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } g.restore();
+    const e = path(1); glow(g, e.x + 2, e.y + 8, 44, "#59e9ff", 0.9); sprite(g, I.pod, e.x + 5, e.y - 10, 58, { rot: -0.72, filter: "brightness(1.2) saturate(1.3)" }); vignette(g, 0.38);
   },
 };
 await FR[frame]();

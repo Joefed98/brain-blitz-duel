@@ -54,8 +54,8 @@ function ringTex(w) {
   g.putImageData(id, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 /** A world of radius `r` at `pos`, lit from `sun`. `axis` leans it, `turn` spins it. */
-export async function planet(name, { r = 1, pos = [0, 0, 0], sun = [10, 10, 10], axis = [0.25, 1, 0.1], turn = 0, amb = "#0c1430", lit = [1, 0.97, 0.9], gain = 1, direct = 1, ortho = null, seg = 96, air = 1 } = {}) {
-  const w = WORLDS[name], C = new THREE.Vector3(...pos), SUN = new THREE.Vector3(...sun), ax = new THREE.Vector3(...axis).normalize(), g = new THREE.Group(); g.position.copy(C);
+export async function planet(name, { r = 1, pos = [0, 0, 0], sun = [10, 10, 10], axis = [0.25, 1, 0.1], turn = 0, amb = "#0c1430", lit = [1, 0.97, 0.9], gain = 1, direct = 1, ortho = null, seg = 96, air = 1, bare = false } = {}) {
+  const w = bare ? { ...WORLDS[name], ring: null } : WORLDS[name], C = new THREE.Vector3(...pos), SUN = new THREE.Vector3(...sun), ax = new THREE.Vector3(...axis).normalize(), g = new THREE.Group(); g.position.copy(C);
   const [c, n, e, k] = await Promise.all([tex(name + "-c", true), tex(name + "-n"), w.em ? tex(name + "-e", true) : black(), w.clouds ? tex(name + "-k") : black()]);
   const mr = w.ring ? ringTex(w.ring) : black(), uL = new THREE.Vector3(...lit), Q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
   const cam = { uOrtho: { value: ortho ? 1 : 0 }, uView: { value: new THREE.Vector3(...(ortho ?? [0, 0, 1])).normalize() } };

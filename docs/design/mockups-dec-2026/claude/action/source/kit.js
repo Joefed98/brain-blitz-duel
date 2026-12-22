@@ -4,6 +4,12 @@ export const q = new URLSearchParams(location.search);
 export const frame = q.get("f") ?? "mid";
 export const SS = Number(q.get("ss") ?? 2);
 
+/** The phone: 390 x 844, or another size with ?w=&h=. Everything is drawn 390 wide; a smaller phone sees a shorter part of it, `top` px down. */
+export const PW = Number(q.get("w") ?? 390), PH = Number(q.get("h") ?? 844), PK = PW / W, VH = PH - HEAD;
+document.body.style.width = PW + "px"; document.body.style.height = PH + "px";
+export const place = (x, y) => (PH === 844 ? { x, y } : { x: PW - (W - x), y: VH - (H - y) });
+export function crop(top) { if (PH === 844) return; const t = Math.max(0, Math.min(H - VH / PK, top)); for (const c of document.querySelectorAll("#world canvas")) { c.style.transformOrigin = "0 0"; c.style.transform = `translateY(${-t * PK}px) scale(${PK})`; } }
+
 const RING = ["#2FBF71", "#8BD86A", "#F2D04B", "#F28C38", "#E5484D"];
 /** The live header. `left` is the share of the round left; `secs` replaces the motif in the last ten seconds. */
 const CAT = { orbit: "#FF4D4D", swerve: "#FF4D4D", bastion: "#FF4D4D", touchdown: "#36E2F5", bubble: "#8E80FF", kakuro: "#3DDC84" };
