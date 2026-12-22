@@ -419,3 +419,10 @@ re-recorded). The same check proves each game's rules and 200 through the server
   10 s, then 90 s of play (the look is on the round clock and never in the speed); 150 + speed 30 (full by 35 / 50 / 65 /
   80 s of play) + memory 20 less 2 a memory mistake (both faces seen in play, two different ones turned). Four more card
   pictures on Expert (heart, moon, drop, cross). Unfinished: 130 × the pairs' share.
+- **Labyrinth `mazeRev` 8**: one gate and an obvious bypass on Easy, three alternating gates on Normal, three spread
+  gates and two keys on Hard, four and four keys in different quarters on Expert (a second key order within 12 % of the
+  best); bypasses 4 to 8 steps longer. The ball walks 8 cells a second on every control (`play.stepMs`), and the server
+  holds a trail to it. On Normal, Hard and Expert a detour finishes at least 0.4 s before the shortest corridor can. Par
+  is frozen by exact search (`mazeFastest`): the fewest steps among the fastest ways out, 0.25 s kept clear of a gate's
+  closing. 150 + speed 30 + steps 20. Unfinished: 130 × the least legal walk covered, keys included. A shut gate shows
+  the seconds to its next opening, and the exit the keys taken.

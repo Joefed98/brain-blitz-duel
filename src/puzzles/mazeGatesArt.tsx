@@ -31,6 +31,7 @@ export function MazeGatesLayer({
   k,
   clockMs,
   passed,
+  showNext = false,
 }: {
   gates: readonly MazeGate[];
   cells: readonly number[];
@@ -40,6 +41,8 @@ export function MazeGatesLayer({
   clockMs: number;
   /** Gate cells the trail has walked through. */
   passed: ReadonlySet<number>;
+  /** mazeRev 8: a shut gate shows the seconds until it opens. */
+  showNext?: boolean;
 }) {
   return (
     <g data-maze-gates="">
@@ -128,6 +131,11 @@ export function MazeGatesLayer({
               transform={`rotate(-90 ${bx} ${by})`}
               opacity={0.9}
             />
+            {showNext && !open ? (
+              <text x={cx} y={cy} dominantBaseline="central" textAnchor="middle" fontSize={0.72} fontWeight={800} fill="var(--jz-ink, #fff)" stroke="var(--jz-bg)" strokeWidth={0.18} paintOrder="stroke" data-maze-gate-next="">
+                {(Math.ceil((GATE_BEAT_MS - phase) / 100) / 10).toFixed(1)}
+              </text>
+            ) : null}
           </g>
         );
       })}

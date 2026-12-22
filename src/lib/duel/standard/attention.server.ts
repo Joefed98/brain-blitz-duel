@@ -9,6 +9,7 @@ import { decodeNumberTaps, replayAscend } from "../tapLog";
 import { parseCount, parseSelection, splitStages } from "../stagedRounds";
 import { COUNT_REV2_TRAYS, countUpStageTruth, parseSpotTaps, scanStageMatches, spotTwoResult, SPOT_REV1_SCENES } from "../attentionRev";
 import { mazeColsOf, verifyMazePath } from "../maze";
+import { MAZE_PLAY_STD, mazePlay, mazeStepsLeft } from "../attentionPlay/labyrinth";
 import { decodeMazeTrail, mazeStarsTaken, mazeTrailRoute, mazeTrailWalk } from "../depth/labyrinth";
 import { MAZE_REV1_DEAD_ZONE } from "../scoring";
 import { wasteFactor } from "../puzzleScoreRev";
@@ -241,6 +242,20 @@ const labyrinth: StandardGame = {
   parts: (puzzle, draft) => (puzzle.type === "maze" ? mazeRun(puzzle, draft).steps : 0),
   grade({ puzzle, answer, graded, limitMs, msLeft }, ctx) {
     if (puzzle.type !== "maze") return { finished: false, credit: 0 };
+    const play = mazePlay(puzzle);
+    if (play) {
+      const cols = mazeColsOf(puzzle);
+      const keys = mazeKeysOf(puzzle);
+      const walk = mazeKeysWalk(puzzle.cells, puzzle.start, puzzle.exit, decodeMazeTrail(answer, puzzle.start, cols, puzzle.cells.length), cols, keys);
+      const steps = Math.max(0, walk.length - 1);
+      const par = puzzle.par!;
+      const facts = { steps, parSteps: par };
+      if (graded.isCorrect) return { finished: true, speed: speedFor(MAZE_PLAY_STD.speed, play.fullByS, msLeft, limitMs), bonus: parPoints(MAZE_PLAY_STD.steps, steps, par, play.parZeroAt * par), measure: "par", facts };
+      const whole = mazeStepsLeft(puzzle, puzzle.start, new Set());
+      const left = mazeStepsLeft(puzzle, walk[walk.length - 1] ?? puzzle.start, new Set(mazeKeysTaken(walk, keys).map((i) => keys[i]!)));
+      const share = Math.max(0, (whole - left) / whole);
+      return { finished: false, credit: MAZE_PLAY_STD.share * share, facts: { ...facts, progress: Math.floor(100 * share) } };
+    }
     const run = mazeRun(puzzle, answer);
     // mazeRev 4 (the puzzle batch of 3 Nov 2026, parMoves.ts): no stars; a finish is 150 + speed + par moves.
     if (usesParMoves(puzzle)) {

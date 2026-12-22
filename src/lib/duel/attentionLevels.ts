@@ -7,6 +7,7 @@
  * level deal carrying `levelRev: 2` reads the D3 tables; a level deal without it reads the `*_REV1` table it was dealt on.
  */
 import { spotPlay } from "./attentionPlay/doubleTake";
+import { MAZE_PLAY_LEVELS, mazePlay } from "./attentionPlay/labyrinth";
 import { usesMazeGates } from "./mazeGates";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import {
@@ -137,6 +138,8 @@ export function pairMemoryMisses(cards: readonly { shape: string; colour: string
 
 /** The puzzle's Labyrinth level row (Normal's for every puzzle without a level). */
 export function mazeLevel(puzzle: MazePuzzleData | null | undefined): MazeLevel {
+  // mazeRev 8 (attentionPlay/labyrinth.ts): its own levels, Normal included.
+  if (mazePlay(puzzle)) return MAZE_PLAY_LEVELS[puzzleLevel(puzzle)];
   // mazeRev 7 (the redesign's gates): the bigger Hard and Expert boards and their clocks.
   if (usesMazeGates(puzzle)) return MAZE_LEVELS_GATES[puzzleLevel(puzzle)];
   return rowOf<MazeLevel>(puzzle, MAZE_LEVELS, MAZE_LEVELS_REV1);

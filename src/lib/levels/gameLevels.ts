@@ -36,7 +36,8 @@ import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
 import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
 import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
-import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { BOMB_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { MAZE_PLAY_LEVELS } from "@/lib/duel/attentionPlay/labyrinth";
 import { PAIR_PLAY_LEVELS } from "@/lib/duel/attentionPlay/matchmaker";
 import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
 
@@ -602,12 +603,12 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and
   // the long ones), turns and junctions on the route, the carving's branch share, Expert's hidden exit, the clock and
-  // speed's full-by. Every carved maze is perfect: exactly one route joins the start and the exit.
+  // speed's full-by; mazeRev 8 (duel/attentionPlay/labyrinth.ts) adds the gates, their bypasses and their timing.
   maze: {
     levels: {
-      easy: { settings: { ...MAZE_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...MAZE_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...MAZE_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...MAZE_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...MAZE_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...MAZE_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
   // Three Cups (Dec 2026, cupsRev 1; plain data in cupsLevels.ts): rounds, when the 4th and 5th cups join, the swaps and

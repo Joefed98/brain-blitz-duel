@@ -1,5 +1,6 @@
 import { attentionPlayDealt } from "./attentionPlay/pin";
 import { SPOT_PLAY_INTRO } from "./attentionPlay/doubleTake";
+import { MAZE_PLAY_INTRO } from "./attentionPlay/labyrinth";
 import { PAIR_PLAY_INTRO } from "./attentionPlay/matchmaker";
 import { preWordRedesignPinned } from "./wordRedesign";
 import { bandsIntro } from "./puzzleBandsText";
@@ -106,7 +107,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     cups: CUPS_INTRO_SCORE,
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
-    maze: parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
+    maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,
 
     // Logic and pattern

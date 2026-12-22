@@ -63,6 +63,7 @@ import {
   usesMazeGates,
 } from "@/lib/duel/mazeGates";
 import { mazeKeyTour } from "@/lib/duel/mazeKeys";
+import { mazeFastest, mazePlay } from "@/lib/duel/attentionPlay/labyrinth";
 import { serverNow } from "@/lib/duel/clock";
 import { MazeGatesLayer } from "./mazeGatesArt";
 import "@/polish-attention/attention-redesign.css";
@@ -588,12 +589,90 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
   };
 
   /**
+   * mazeRev 8 (attentionPlay/labyrinth.ts): the finger, the joystick and the arrows only plan cells ahead of the ball;
+   * the ball walks them at the round's one pace. Lifting the finger drops the rest of the plan. A shut gate holds a
+   * dragged ball at its mouth and lets it in when it opens; an arrow press is simply refused.
+   */
+  const play = isMaze ? mazePlay(puzzle) : null;
+  const planned = useRef<number[]>([]);
+  const dragging = useRef(false);
+  const nextStepAt = useRef(play?.stepMs ?? 0);
+  const walkTimer = useRef<number | null>(null);
+  const stopWalk = () => {
+    if (walkTimer.current !== null) window.clearTimeout(walkTimer.current);
+    walkTimer.current = null;
+  };
+  const headNow = () => {
+    const route = mazeTrailRoute(trailRef.current);
+    return route[route.length - 1] ?? start;
+  };
+  const walkOn = useRef<() => void>(() => undefined);
+  walkOn.current = () => {
+    walkTimer.current = null;
+    const cell = planned.current[0];
+    if (!play || cell === undefined || locked || submitted.current) return;
+    const now = Math.max(roundClock(), timesRef.current[timesRef.current.length - 1] ?? 0);
+    const wait = (ms: number) => {
+      walkTimer.current = window.setTimeout(() => walkOn.current(), Math.max(4, ms));
+    };
+    if (now < nextStepAt.current) return wait(nextStepAt.current - now);
+    const gate = gates.find((g) => g.cell === cell);
+    if (gate && !gateOpenAt(gate, now)) {
+      gateShut();
+      if (dragging.current) return wait(gateMsToChange(gate, now) + 4);
+      planned.current = [];
+      return;
+    }
+    if (gate) {
+      timesRef.current = [...timesRef.current, now];
+      setGateTimes(timesRef.current);
+      attnSound("maze.gatePass", { volume: 0.5 });
+    }
+    planned.current = planned.current.slice(1);
+    trailRef.current = [...trailRef.current, cell];
+    setTrail(trailRef.current);
+    // A late timer never owes the ball more than one step's catching up, and never lets it run ahead of the pace.
+    nextStepAt.current = Math.max(nextStepAt.current + play.stepMs, now + play.stepMs / 2);
+    if (planned.current.length) wait(nextStepAt.current - roundClock());
+  };
+  /** Plans the ball on to `cell`: straight along a corridor, or back over cells planned and not walked yet. */
+  const plan = (cell: number) => {
+    const ahead = [...planned.current];
+    const head = headNow();
+    const tip = ahead[ahead.length - 1] ?? head;
+    if (cell === tip || trailRef.current.length + ahead.length > LAB_TRAIL_MAX) return;
+    // An arrow held keeps one step in hand, so letting go stops the ball at once.
+    if (!dragging.current && ahead.length > 1) return;
+    for (const target of mazeStraightFill(tip, cell, cols) ?? [cell]) {
+      const last = ahead[ahead.length - 1] ?? head;
+      if (ahead.length && target === (ahead[ahead.length - 2] ?? head)) {
+        ahead.pop();
+        continue;
+      }
+      if (!mazeOpen(cells, last, target, cols)) {
+        bump();
+        break;
+      }
+      ahead.push(target);
+    }
+    planned.current = ahead;
+    if (walkTimer.current === null && ahead.length) walkOn.current();
+  };
+  useEffect(() => stopWalk, []);
+  useEffect(() => {
+    if (!locked && !solved) return;
+    planned.current = [];
+    stopWalk();
+  }, [locked, solved]);
+
+  /**
    * One cell touched by the finger: the route grows only into a cell next to its
    * end with no wall between, and retraces when the finger goes back. Anything
    * else is ignored — the route is never reset by a stray touch.
    */
   const touch = (cell: number) => {
     if (locked || submitted.current || solved) return;
+    if (play) return plan(cell);
     // A fast drag that jumped squares along a straight line fills them in, one step each (attention review fixes,
     // 15 Nov 2026), stopping at the first wall; anything else is the single (refused) step it always was.
     const lastOf = (route: number[]) => route[route.length - 1] ?? start;
@@ -695,7 +774,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
             lightBoardFinish(fin);
             const { reduced } = fin;
             setFinish("loss");
-            setLossRoute(keys.length ? mazeKeyTour(cells, cols, start, keys, exit) : mazeRoute(cells, start, exit, cols));
+            setLossRoute(play && puzzle.type === "maze" ? (mazeFastest(puzzle, play.stepMs)?.route ?? []) : keys.length ? mazeKeyTour(cells, cols, start, keys, exit) : mazeRoute(cells, start, exit, cols));
             return reduced ? 240 : 800;
           },
         }
@@ -704,7 +783,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
 
   /** The arrows drive the very same route as the finger does. */
   const step = (dir: "U" | "D" | "L" | "R") => {
-    const last = path[path.length - 1] ?? start;
+    const last = play ? (planned.current[planned.current.length - 1] ?? headNow()) : (path[path.length - 1] ?? start);
     const col = last % cols;
     const row = Math.floor(last / cols);
     if (dir === "U" && row === 0) return bump();
@@ -748,10 +827,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
 
       <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center" style={cap !== null ? { maxHeight: cap } : undefined}>
         {/* mazeRev 1: the same board box as before (taller-than-square by k), split into 23 rows. */}
-        <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} hedge={gated} maxWidth={cap ?? undefined} ghost={lossRoute ?? undefined} overlay={keys.length || gated ? (
+        <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={play ? (cell) => { dragging.current = true; touch(cell); } : touch} onRelease={play ? () => { dragging.current = false; planned.current = []; stopWalk(); } : undefined} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} hedge={gated} maxWidth={cap ?? undefined} ghost={lossRoute ?? undefined} overlay={keys.length || gated ? (
           <>
-            {gated ? <MazeGatesLayer gates={gates} cells={cells} cols={cols} k={(k * cols) / rows} clockMs={clockMs} passed={passed} /> : null}
-            {keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} /> : null}
+            {gated ? <MazeGatesLayer gates={gates} cells={cells} cols={cols} k={(k * cols) / rows} clockMs={clockMs} passed={passed} showNext={play !== null} /> : null}
+            {keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} count={play !== null} /> : null}
           </>
         ) : undefined} />
         {onPar ? <FinishStamp text={perfectMomentName("maze") ?? "On par"} sub={`${walked} steps`} /> : null}
@@ -790,7 +869,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
                 <path d="M4 9h11a5 5 0 0 1 0 10h-4" />
               </svg>
             </button>
-            <ArrowPad onPress={step} disabled={locked || solved} repeatMs={240} menuSwitch arrowGlyphs />
+            <ArrowPad onPress={step} disabled={locked || solved} repeatMs={play?.stepMs ?? 240} stickRepeatMs={play?.stepMs ?? 180} menuSwitch arrowGlyphs />
           </div>
         ) : (
           <ArrowPad onPress={step} disabled={locked || solved} repeatMs={240} expanded menuSwitch />
@@ -850,7 +929,9 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
     myMsRemaining === undefined ? null : Math.round((timeLimitMs - myMsRemaining) / 100) / 10;
 
   const walked = walk ? Math.max(0, walk.length - 1) : Math.max(0, mine.length - 1);
-  const best = revealKeys.length
+  // mazeRev 8: the par route itself, the fastest way out.
+  const fastest = mazePlay(puzzle) ? mazeFastest(puzzle, mazePlay(puzzle)!.stepMs) : null;
+  const best = fastest ? fastest.route : revealKeys.length
     ? mazeKeyTour(puzzle.cells, cols, puzzle.start, revealKeys, puzzle.exit)
     : (puzzle.solution ?? []);
   const shortest = shownPar(puzzle) ?? Math.max(0, best.length - 1);
@@ -901,7 +982,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       <RevealLegend
         items={[
           { mark: "trail", label: "Your trail" },
-          { mark: "route", label: revealKeys.length ? "Route via all keys" : "Shortest route" },
+          { mark: "route", label: fastest ? "Fastest route" : revealKeys.length ? "Route via all keys" : "Shortest route" },
         ]}
       />
       <RevealStats
@@ -912,7 +993,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
             : {
                 id: "far",
                 label: myCorrect ? "Reached" : "How far",
-                value: myCorrect ? "Exit" : `${Math.round(verdict.progress * 100)} %`,
+                value: myCorrect ? "Exit" : `${fastest ? Number(myExtra?.["progress"] ?? 0) : Math.round(verdict.progress * 100)} %`,
                 tone: myCorrect ? "good" : undefined,
               },
           // mazeRev 4: the steps taken against par (the stored figures on a finish).

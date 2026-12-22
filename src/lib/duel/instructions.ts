@@ -38,6 +38,7 @@ import { ATTENTION_LEVEL_HELP_D3 } from "./attentionLevels";
 import { cupsInstructions } from "./cupsText";
 import { attentionPlayDealt } from "./attentionPlay/pin";
 import { spotPlayHelp } from "./attentionPlay/doubleTake";
+import { mazePlayHelp } from "./attentionPlay/labyrinth";
 import { pairPlayHelp } from "./attentionPlay/matchmaker";
 
 /** The Attention gameplay build's help ends "Total {max}."; the round's own maximum is filled in below. */
@@ -962,7 +963,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           ],
           score: logicStandardHelp("tower"),
         },
-    maze: {
+    maze: attentionPlayDealt() ? (mazePlayHelp("normal", TOTAL_MARK, true) as PuzzleInstructions) : {
       goal: "Draw a path from the start to the exit.",
       how: [
         { action: "Drag", detail: "through the passages." },

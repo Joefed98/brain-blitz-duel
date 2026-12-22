@@ -36,7 +36,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   push: {"goal":"Push every crate onto a marked square.","how":["Swipe or use the arrows to walk.","Walk into a crate to push it.","Crates can’t be pulled, so plan ahead."]},
   laser: {"goal":"Light all six gems with one beam.","how":["Drag mirrors and the splitter onto the grid.","Tap a piece to turn it.","Tap FIRE: three shots; avoid bombs."]},
   tower: {"goal":"Move every ring onto the gold post.","how":["The rings start scattered over the three plain posts; none is on gold.","Tap a post to lift its top ring, then tap another to drop it.","Never put a ring on a smaller one."]},
-  maze: {"goal":"Draw a path from the start to the exit.","how":["Drag through the passages.","Walls block your way.","Reach the exit to finish."]},
+  maze: {"goal":"Draw a path from the start to the exit.","how":["Drag, or use the arrows or joystick. Let go to stop; the clock runs on.","Gates open for 2.2 s, then shut for 1.8 s. Wait, or take the longer way round."]},
   tubes: {"goal":"Sort the potions so each flask is one colour.","how":["Tap a flask to lift its top layers.","Tap another to pour onto the same colour.","Undo or Reset if you get stuck."]},
   safe: {"goal":"Find the four-digit code that fits every clue.","how":["Use the arrows to set each dial.","Tap TRY to test it: three tries.","Only one code fits every clue."]},
   bomb: {"goal":"Defuse the bomb in six steps.","how":["Read every clue: together they fix six steps in one order.","Do the six steps, then tap DEFUSE.","Nothing reacts live: the order is checked only at DEFUSE. Reset clears your steps."]},

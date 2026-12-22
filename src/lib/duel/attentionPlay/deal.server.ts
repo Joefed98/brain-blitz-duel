@@ -9,9 +9,11 @@ import { PAIR_REV_PREVIEW } from "../attentionRedesign";
 import { dealPinned } from "../dealEra";
 import { SPOT_REV_PAINTED } from "../doubleTakePainted";
 import { dealPaintedSpot } from "../doubleTakePainted.server";
+import { MAZE_REV_GATES } from "../mazeGates";
 import { shuffled } from "../random";
 import { PAIR_SHAPES_PLAY, type PairCard, type PairPuzzleData, type PuzzleData, type SpotPuzzleData } from "../types";
 import { SPOT_PLAY_LEVELS, SPOT_REV_PLAY } from "./doubleTake";
+import { dealMazePlay } from "./labyrinth.server";
 import { PAIR_PLAY_LEVELS, PAIR_REV_PLAY } from "./matchmaker";
 
 function dealSpotPlay(p: SpotPuzzleData, level: Level): SpotPuzzleData {
@@ -38,5 +40,6 @@ export function dealAttentionPlay(puzzle: PuzzleData, level: Level = "normal"): 
   if (dealPinned("preAttentionPlay")) return puzzle;
   if (puzzle.type === "spotdiff" && puzzle.spotRev === SPOT_REV_PAINTED) return dealSpotPlay(puzzle, level);
   if (puzzle.type === "pairmatch" && puzzle.pairRev === PAIR_REV_PREVIEW) return dealPairPlay(puzzle, level);
+  if (puzzle.type === "maze" && puzzle.mazeRev === MAZE_REV_GATES) return dealMazePlay(puzzle, level);
   return puzzle;
 }

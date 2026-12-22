@@ -1792,6 +1792,8 @@ export interface MazePuzzleData {
   keys?: number[];
   /** mazeRev 7 (the Attention redesign, mazeGates.ts): rhythm gates on the best route, each with a bypass; absent: none. */
   gates?: { cell: number; offsetMs: number }[];
+  /** mazeRev 8 (attentionPlay/labyrinth.ts): the walking pace and the numbers the round is graded on. */
+  play?: { stepMs: number; fullByS: number; parZeroAt: number };
 }
 
 /* ============================ Sort the Tubes ============================ */
