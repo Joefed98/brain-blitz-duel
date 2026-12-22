@@ -20,6 +20,7 @@
  *
  *   bun scripts/cross-ladder-check.ts
  */
+import { CROSS_CARGO_LEVELS } from "../src/lib/arcade/crossCargoTuning";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
@@ -103,7 +104,8 @@ section("3. The levels as dealt");
 {
   for (const level of CROSS_DEAL_LEVELS) {
     const reg = GAME_LEVELS.cross?.levels[level]?.settings;
-    ok(JSON.stringify(reg) === JSON.stringify(CROSS_LEVELS_V14[level]), `${level}: the registry is CROSS_LEVELS_V14's row (${JSON.stringify(reg)})`);
+    // The gameplay build, 22 Dec 2026: rooms deal crossRev 18, so the registry shows its table (crossCargoTuning.ts).
+    ok(JSON.stringify(reg) === JSON.stringify(CROSS_CARGO_LEVELS[level]), `${level}: the registry is CROSS_CARGO_LEVELS's row (${JSON.stringify(reg)})`);
   }
   ok(
     JSON.stringify(CROSS_LEVELS) ===

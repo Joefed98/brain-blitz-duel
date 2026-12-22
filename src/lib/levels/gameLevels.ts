@@ -22,6 +22,7 @@
  * boards have exactly one solution (a script that exists and runs in CI), or `{ open: "<why>" }` for a game whose
  * answers are open by design (word finds, reaction games). difficulty-check enforces it.
  */
+import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { checkOverride } from "@/lib/checkOverride";
 import type { PuzzleType } from "@/lib/duel/types";
 import { LOGIC_GAME_LEVELS } from "@/lib/duel/logicOverhaul2Levels";
@@ -51,7 +52,7 @@ import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
-import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
+import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -695,7 +696,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   hover: retroGameLevels(HOVER_LEVELS_V12),
   pinball: retroGameLevels(PINBALL_LEVELS),
   wavefront: retroGameLevels(WAVEFRONT_LEVELS_WIDE),
-  cross: retroGameLevels(CROSS_LEVELS_V14),
+  // crossRev 18 (22 Dec 2026): the cargo run's levels (crossCargoTuning.ts).
+  cross: retroGameLevels(CROSS_CARGO_LEVELS),
   // snakeRev 16 (D5's ladder, 23 Nov 2026): the table dealt today.
   snake: retroGameLevels(SNAKE_LEVELS_V16),
   // The Reactor (reactorRev 1, 19 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,

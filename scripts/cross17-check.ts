@@ -24,7 +24,7 @@ const bank = JSON.parse(
   gunzipSync(readFileSync("scripts/fixtures/retro-b-wins.json.gz")).toString(),
 ).cross;
 for (const level of ALL_LEVELS) {
-  const puzzle = dealAt("cross", level, 0);
+  const puzzle = withDealOptions({ pins: ["crossPreCargo"] }, () => dealAt("cross", level, 0));
   const game = crossGameFor(17, level);
   const list = retroSeeds.cross[level];
   assert.deepEqual(

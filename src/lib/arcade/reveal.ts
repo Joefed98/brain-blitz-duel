@@ -659,7 +659,16 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: ended(r, false),
   }),
-  cross: (r, s) => ({
+  cross: (r, s) => (r["state"] as { cargo?: unknown } | undefined)?.cargo ? ({
+    axis: { value: n(r, "crossings"), max: 5, label: "Deliveries" },
+    lines: [`${n(r, "crossings")} of 5 deliveries → ${s}`],
+    tiles: [
+      { label: "Deliveries", value: `${n(r, "crossings")} / 5` },
+      { label: "Damage-free", value: String(n(r, "clean")) },
+      { label: "Lives lost", value: String(n(r, "livesLost")) },
+    ],
+    outcome: n(r, "crossings") >= 5 ? "finish" : ended(r, false),
+  }) : ({
     axis: { value: n(r, "lanes"), max: null, label: "Lanes crossed" },
     lines: [
       `${n(r, "lanes")} lanes × ${CROSS_LANE_POINTS} = ${n(r, "lanes") * CROSS_LANE_POINTS}`,

@@ -149,6 +149,7 @@ import { gradeNumlineItems, numlineAccuracy, numlineFullError, scoreNumline } fr
 import { digCleanCollected, digDecode, digReplay, scoreDig } from "./dig";
 import { scoreWordSearch, wsDecode, wsGrade, wsRowsOf, wsSplitBonus } from "./wordSearch";
 import { LW_FREE_MISSES, lwDecode, lwDecodeLog, lwFreeMissesOf, lwGrade, lwTallyLog, lwUsesLog, scoreLetterWheel, scoreLetterWheelLog } from "./letterWheel";
+import { cargoScore } from "@/lib/arcade/crossCargo";
 import { decodeCrossRun, replayCrossRun } from "./cross";
 import { decodeDualRun, replayDualRun } from "./dual";
 import { decodeMoonRun, decodeNinjaRun, decodeRicoRun, isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } from "./ricochet";
@@ -1468,7 +1469,8 @@ function gradeUnderRev(
         claimedScore: decodeCrossRun(answer).claimedScore,
         // crossRev 9 (x200): coins and streak points (older rounds keep exactly their old fields).
         // crossRev 11: no coins; the no-stop streak's points (noStop: the streak's no-stop crossings in a row at the end).
-        ...(run.state.retro ? { noStop: run.state.streak ?? 0, streakPts: Math.min(30,run.state.streakPts ?? 0), fast: run.state.fast ?? 0 } : run.state.flow ? { noStop: run.state.streak ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : run.state.wide ? { coins: run.state.coinTotal ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : {}),
+        // crossRev 18: the cargo run's parts (order: each delivered bay + 1, base 6).
+        ...(run.state.cargo ? { firstDecks: run.state.cargo.first, cargoDecks: run.state.cargo.second, order: run.state.cargo.order, speed: cargoScore(run.state).features["speed"] ?? 0 } : run.state.retro ? { noStop: run.state.streak ?? 0, streakPts: Math.min(30,run.state.streakPts ?? 0), fast: run.state.fast ?? 0 } : run.state.flow ? { noStop: run.state.streak ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : run.state.wide ? { coins: run.state.coinTotal ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

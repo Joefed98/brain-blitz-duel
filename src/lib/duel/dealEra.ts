@@ -204,6 +204,8 @@ export const DEAL_PINS = {
   rallyPreRedesign: { texts: false },
   /** arcade.server.ts: Tempo beatRev 14 at every level, before beatRev 15's Perfect streak worth 25 (the Retro redesign, 18 Dec 2026). */
   beatPreRedesign: { texts: false },
+  /** arcade.server.ts: Spacewalk crossRev 17 at every level, before crossRev 18's cargo run (the gameplay build, 22 Dec 2026). */
+  crossPreCargo: { texts: false },
   /** Restore the original Fast awards on the same revision 16 deal bank. */
   crossPreFast: { texts: false },
   /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */

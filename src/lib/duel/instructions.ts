@@ -306,7 +306,8 @@ import {
   ORBIT_FUEL_MAX,
   ORBIT_GRACE_HOLD_TICKS,
 } from "@/lib/arcade/orbitRev3";
-import { CROSS_FAST_STD } from "@/lib/arcade/cross";
+import { CROSS_CARGO_STD } from "@/lib/arcade/crossCargo";
+import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import {
   SWING_V15_CORE,
   SWING_V15_GATES,
@@ -1324,24 +1325,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: ["A crash ends the run"], total: 200 }),
     },
     cross: {
-      goal: "Dock five times before time runs out.",
+      goal: "Deliver five cargoes before time runs out.",
       how: [
-        { action: "Swipe up to hop.", detail: "Dodge the ships and land in a lit bay." },
-        { action: "Ride freighters and debris.", detail: "They carry you sideways. Swipe to step off." },
-        { action: "Keep moving.", detail: "Link clean crossings. Fast pays only if you dock five times." },
-        { action: "Swipe down to go back", detail: "or sideways to line up with a bay. You can only jump onto the dock inside a bay.", helpOnly: true },
-        { action: "A hit sends you back", detail: "to the upper purple deck if you reached it, otherwise to the start.", helpOnly: true },
-        { action: "Fast docks", detail: "Each trip builds up to 4 pending points. Dock within 8 seconds for 4, then one less per started second. Forced waits are free.", helpOnly: true },
-        { action: "Beat the par", detail: "Finish all five to collect Fast. When PAR reaches zero, each started second costs 1 pending Fast point. Par includes four transfers and pauses on respawn.", helpOnly: true },
-        { action: "No-stop streak", detail: "Avoid hits and keep each pause to 1.5 seconds or less. The automatic wait between crossings is free.", helpOnly: true },
-        { action: "Overcharge", detail: "For 8 seconds each row and crossing counts twice.", helpOnly: true },
-        { action: "Levels", detail: "Higher levels pack the ships closer together. Easy gives four lives, Normal and Hard three, Expert two.", helpOnly: true },
+        { action: "Swipe to hop.", detail: "Dodge the ships and rest on the two purple decks." },
+        { action: "Board a ship", detail: "to take its cargo. Its symbol shows which bay to dock in." },
+        { action: "Pick your order.", detail: "Dock once at each of the five bays." },
+        { action: "Your cargo stays with you", detail: "through hops between ships, hits and steps back, until you dock at its bay.", helpOnly: true },
+        { action: "Finished bays stay lit.", detail: "Their ships still carry you but give no cargo.", helpOnly: true },
+        { action: "Swipe down to go back", detail: "or sideways to walk along a deck or a ship. The last hop works only into your cargo’s bay.", helpOnly: true },
+        { action: "A hit, or open space with no ship under you,", detail: "costs a life and sends you back to the last safe deck. You keep your cargo, and the clock keeps running.", helpOnly: true },
+        { action: "Levels", detail: `On Easy the four cargo rows fly as one deep ship. From Normal each row has its own ships, and Hard and Expert are faster with shorter ships. Easy gives ${CROSS_CARGO_LEVELS.easy.lives} lives, Normal and Hard ${CROSS_CARGO_LEVELS.normal.lives}, Expert ${CROSS_CARGO_LEVELS.expert.lives}.`, helpOnly: true },
       ],
-      score: listFromSpec(CROSS_FAST_STD, {
-        core: "each row counts once and each dock adds two more units",
-        streak: "10 for each no-stop crossing straight after another",
-        fast: "up to 4 per trip, paid only at dock five, minus 1 per started second past par",
-      }, ["Each hit costs 15 on Normal, but the last one just ends the run", "Hits never take more than half your rows and crossings points"]),
+      score: stdHelp(CROSS_CARGO_STD),
     },
     dual: {
       goal: "Keep both runners alive.",
@@ -2938,7 +2933,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   blockfall: { goal: "Clear as many lines as you can.", how: "Drag to move, tap to turn." },
   touchdown: { goal: "Land slow, level and central, pad after pad.", how: "Lean with the left thumb; hold THRUST with the right." },
   outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then a tower; tap a glowing one for its special." },
-  cross: { goal: "Dock five times before time runs out.", how: "Swipe up to go forward." },
+  cross: { goal: "Deliver five cargoes before time runs out.", how: "Swipe to hop. Board a ship to take its cargo." },
   ricochet: { goal: "Climb the temple as high as you can.", how: "Tap to leap to the other wall." },
   shikaku: { how: "Drag corner to corner." },
   lightup: { how: "A bulb lights its row and column." },

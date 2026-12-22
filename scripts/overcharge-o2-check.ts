@@ -42,6 +42,9 @@ import { bot as rallyBot } from "./arcade-skill-bands/bots/rally";
 import { bot as beatBot } from "./arcade-skill-bands/bots/beat";
 import { bot as crossBot } from "./arcade-skill-bands/bots/cross";
 import { Human } from "./arcade-skill-bands/human";
+
+/** Games whose dealt stamp has no Overcharge any more. */
+const OVERCHARGE_GONE = new Set<string>(["cross"]);
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {
@@ -295,7 +298,9 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
 
   /* 6. The words */
   const help = PUZZLE_INSTRUCTIONS[c.type]!;
-  ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
+  // The gameplay build (22 Dec 2026) takes Overcharge out of these games with their next stamp (crossRev 18): their help must not name it.
+  if (OVERCHARGE_GONE.has(c.type)) ok(!help.how.some((h) => /Overcharge/.test(h.action + h.detail)) && !/Overcharge/.test(help.score), `${T}: the help no longer names Overcharge`);
+  else ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
 
   console.log(`  ${T} ${c.field} ${c.rev}: ${checks - n0} checks, ${failures.length - f0} failed (${Date.now() - t0} ms)`);
 }

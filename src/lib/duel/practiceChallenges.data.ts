@@ -431,9 +431,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("burst", "Sharpshooter", "Pop 40 atoms without a wasted-shot cost.", "C", "clean", false, all(f("atoms", "gte", 40), f("missCost", "eq", 0))),
   ch("burst", "Meltdown", "Clear all five waves.", "C", "finish", false, all(f("done", "eq", 1))),
   // Spacewalk (cross): rows and crossings 150 + no-stop streak 30 + fast docks 20.
-  ch("cross", "Unscathed", "Make four crossings without a hit.", "C", "clean", false, all(f("crossings", "gte", 4), f("livesLost", "eq", 0))),
-  ch("cross", "Express delivery", "Earn 16 points from fast docks.", "C", "target", false, all(f("fast", "gte", 16))),
-  ch("cross", "Keep moving", "Make three no-stop crossings, each after a no-stop one.", "C", "streak", true, all(f("streakPts", "gte", 30))),
+  ch("cross", "Unscathed", "Make four deliveries without a hit.", "C", "clean", false, all(f("crossings", "gte", 4), f("livesLost", "eq", 0))),
+  ch("cross", "Express delivery", "Earn 20 points for completion speed.", "C", "target", false, all(f("speed", "gte", 20))),
+  ch("cross", "Keep moving", "Make all five deliveries within 55 s.", "C", "speed", true, all(f("crossings", "gte", 5), f("endedSeconds", "lte", 55))),
   // Hover (hover): barriers 120 + star chains 30 + gold stars 20 + tight gates 20 + centre lines 10.
   ch("hover", "Tight squeeze", "Thread all five tight gates.", "C", "fullset", false, all(f("tightGates", "gte", 5))),
   // D5 (23 Nov 2026): the chains themselves, so hoverRev 12's lower star-chains line does not make it easier (on every earlier

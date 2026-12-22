@@ -184,7 +184,11 @@ const PLANS: Record<string, Plan> = {
       { kind: "miss", count: (s) => -num(s.lives) },
     ],
     legend: { good: "crossing", gold: "close call", miss: "hit" },
-    stats: (s, run) => [
+    stats: (s, run) => s.cargo ? [
+      { label: "Deliveries", value: `${num(s.crossings)}` },
+      { label: "Damage-free", value: `${num(s.clean)}` },
+      { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },
+    ] : [
       { label: "Crossings", value: `${num(s.crossings)}` },
       { label: "Best no-stop streak", value: `${run.peak.streak ?? 0}` },
       { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },

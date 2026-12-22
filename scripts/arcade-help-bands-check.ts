@@ -42,7 +42,7 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   inkbridge: ["inkBridge"],
   matchup: ["matchup"],
   bubble: ["bubble"],
-  cross: ["cross"],
+  cross: ["cross", "crossCargo"],
   rally: ["rally"],
   snake: ["snake"],
   bintoss: ["binToss"],

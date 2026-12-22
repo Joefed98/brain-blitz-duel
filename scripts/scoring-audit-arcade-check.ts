@@ -240,7 +240,7 @@ for (const r of newRuns) {
 {
   const help = (t: string) => PUZZLE_INSTRUCTIONS[t as keyof typeof PUZZLE_INSTRUCTIONS]!;
   const all = (t: string) => help(t).score + " " + help(t).how.map((h) => `${h.action} ${h.detail}`).join(" ");
-  ok(/last one just ends the run/.test(help("cross").score) && /half your rows and crossings points/.test(help("cross").score), "Spacewalk's help: the last hit is free; hits take at most half");
+  ok(!/hit costs|at most half|more than half/.test(help("cross").score) && /costs a life/.test(all("cross")), "Spacewalk's help: a hit costs a life, never points (crossRev 18, 22 Dec 2026)");
   ok(/losing the last just ends the run/.test(help("wavefront").score) && /half your ships, hits and waves points/.test(help("wavefront").score), "Wavefront's help: the last life is free; lives take at most half");
   ok(/before your last costs/.test(help("burst").score) && /Wasted shots beyond one for each atom popped/.test(help("burst").score) && /half your atom points/.test(help("burst").score) && /wasted/.test(all("burst")), "Fission's help: the last life is free, wasted shots, the half cap");
   ok(/wasted shots/.test(INTRO_SCORE.burst) && INTRO_SCORE.burst.length <= 90, `Fission's intro names wasted shots: ${INTRO_SCORE.burst}`);

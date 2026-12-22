@@ -965,7 +965,7 @@ export const CROSS_FX: ArcadeFxSpec<CrossState> = {
       kind: "clear",
       count: (s) => s.crossings,
       at: () => ({ x: CROSS_WORLD_W / 2, y: CROSS_HUD_H + 30 }),
-      label: (s) => (s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
+      label: (s) => (s.cargo ? "DELIVERED!" : s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
     },
     // crossRev 2: past a cyclist lane or through the roadworks (original courses have neither).
     {
@@ -991,7 +991,7 @@ export const CROSS_FX: ArcadeFxSpec<CrossState> = {
       kind: "pop",
       count: (s) => (s.wide ? crossKindCrossed(s, CROSS_KIND_ISLAND) : 0),
       at: (s) => ({ x: px(crossColumnCentreFp(s.col)), y: crossLaneCentre(s.lane, crossGeomOf(s)) - 20 }),
-      label: () => "DOCKED!",
+      label: (s) => (s.cargo ? "SAFE DECK!" : "DOCKED!"),
     },
     {
       kind: "streak",

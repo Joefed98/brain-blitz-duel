@@ -14,6 +14,7 @@
 import { BT_REV_STD, BT_STD } from "@/lib/arcade/ballTrack";
 import { BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
 import { BURST_REV_STD, BURST_V10_PARTS } from "@/lib/arcade/burst";
+import { CROSS_CARGO_STD, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { CROSS_RETRO_STD, CROSS_FAST_STD, CROSS_REV_FAST, CROSS_REV_RETRO, CROSS_FLOW_STD, CROSS_KEEP_STD, CROSS_REV_FLOW, CROSS_REV_KEEP, CROSS_REV_STD, CROSS_STD } from "@/lib/arcade/cross";
 import { FLIP_REV_FLOW, FLIP_REV_GRACE, FLIP_REV_STD, FLIP_STD, FLIP_V11, FLIP_V13 } from "@/lib/arcade/flip";
 import { HOVER_REV_STANDARD, HOVER_STD_CENTRE, HOVER_STD_CHAINS, HOVER_STD_CORE, HOVER_STD_GOLD, HOVER_STD_TIGHT } from "@/lib/arcade/hover";
@@ -88,7 +89,9 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   cross: {
     field: "crossRev",
     parts: (rev) =>
-      rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST
+      rev === CROSS_REV_CARGO
+        ? fromSpec(CROSS_CARGO_STD)
+        : rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST
         ? withFinds(fromSpec(rev === CROSS_REV_FAST ? CROSS_FAST_STD : CROSS_RETRO_STD), { "No-stop streak": /no-stop streak/i, "Fast docks": /fast docks/i })
         : rev >= CROSS_REV_FLOW
         ? withFinds(fromSpec(rev >= CROSS_REV_KEEP ? CROSS_KEEP_STD : CROSS_FLOW_STD), { "No-stop streak": /no-stop streak/i, "Close calls": /close calls?/i })

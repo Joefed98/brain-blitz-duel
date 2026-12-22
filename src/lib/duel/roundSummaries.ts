@@ -1190,6 +1190,17 @@ const crossSummary: SummaryBuilder = (result) => {
   const crossings = Number(result.extra?.["crossings"] ?? 0);
   const lost = Number(result.extra?.["livesLost"] ?? 0);
   const lanes = Number(result.extra?.["lanes"] ?? 0);
+  // crossRev 18: the cargo run.
+  if (result.extra?.["cargoDecks"] !== undefined) {
+    const clean = Number(result.extra["clean"] ?? 0);
+    return {
+      summary: crossLine({ crossings, livesLost: lost, cargo: true }),
+      detail: [
+        `Cargo carried to the second deck ${Number(result.extra["cargoDecks"])} of 5`,
+        `${clean} damage-free ${clean === 1 ? "delivery" : "deliveries"}, speed ${Number(result.extra["speed"] ?? 0)}`,
+      ],
+    };
+  }
   return {
     summary: crossLine({ crossings, livesLost: lost }),
     detail: [
