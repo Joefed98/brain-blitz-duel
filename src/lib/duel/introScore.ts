@@ -145,7 +145,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
     // and big lines, each part's maximum.
     matchup: "Clear gems; bonuses for treasure, colour goals, ice and big lines. Up to {max}.",
-    snake: "Eat stars; bonuses for gold stars, combos, lane rides and warps. Up to {max}.",
+    // snakeRev 18 (the bright tail and its loops): the three parts.
+    snake: "Eat stars, and gold stars for more; circle a star for 1 extra. Up to {max}.",
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.
     cross: "Fast pays only at dock five. Link no-stop crossings. Hits cost points. Up to {max}.",

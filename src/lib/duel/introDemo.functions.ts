@@ -23,7 +23,7 @@ import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
 import { BLOCKFALL_REV_CHAIN } from "@/lib/arcade/blockfall";
-import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
+import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
 import { POOL_REV } from "@/lib/arcade/pool";
 import { ALLEYROLL_REV_COMEBACK } from "@/lib/arcade/ringer3";
 import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
@@ -418,7 +418,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // snakeRev 16 (D5's ladder, 23 Nov 2026) plays snakeRev 15 exactly at Normal (only the lines moved), so a demo on 15 or 16 plays.
   // snakeRev 17 (Overcharge, stage 12 O1) plays snakeRev 16 exactly with one seeded window of double stars: a demo on 15,
   // 16 (each replays on its own stamp, with no window) or 17 plays.
-  if (data.type === "snake" && demo?.puzzle.type === "snake" && demo.puzzle.snakeRev !== SNAKE_REV_LADDER && demo.puzzle.snakeRev !== SNAKE_REV_GRACE && demo.puzzle.snakeRev !== SNAKE_REV_OVERCHARGE) return null;
+  // snakeRev 18 (22 Dec 2026, the bright tail and its loops) is another game: only a demo recorded on it plays.
+  if (data.type === "snake" && demo?.puzzle.type === "snake" && demo.puzzle.snakeRev !== SNAKE_REV_LOOPS) return null;
   // x200 (26 Oct 2026, docs/expansions/x200-cross.md): Jaywalk crossRev 9 plays a taller 13-lane road with the island,
   // coins, buses and motorbikes; an older demo would show the 9-lane road, so it stays stopped until one is recorded there.
   // The arcade scoring standard (29 Oct 2026, docs/arcade-standard/cross.md): crossRev 10 thins the first crossings'

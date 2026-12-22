@@ -26,6 +26,7 @@ import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
 import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
+import { isSnakeLoops, snakeLoopFalling } from "@/lib/arcade/snakeLoops";
 import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, BRK_RUN_TICKS, type BrkState } from "@/lib/arcade/breaker";
 import { RALLY_BUMPER2_FROM, RALLY_BUMPER_FROM, rallyPaddleW, rallyPaddleWOf, rallyTotalHits, RALLY_RUN_TICKS, type RallyState } from "@/lib/arcade/rally";
 import { PIN_BALLS, pinRunTicksOf, type PinState } from "@/lib/arcade/pinball";
@@ -637,7 +638,7 @@ export function snakeSounds(): GameSounds<SnakeState> {
     frame(state, running) {
       beginFrame("snake", state);
       start(running);
-      const snakeBanked = (n: SnakeState) => !(n.queue.length > 0 && n.eaten >= n.queue.length) && (n.dead || n.tick >= SNAKE_RUN_TICKS);
+      const snakeBanked = (n: SnakeState) => !n.lp?.done && !(n.queue.length > 0 && n.eaten >= n.queue.length) && (n.dead || n.tick >= SNAKE_RUN_TICKS);
       if (prev && state.tick >= prev.tick) retroFinishSound("snake", snakeBanked(state), snakeBanked(prev), state.dead ? 200 : 0);
       if (prev && state.tick > prev.tick) {
         if (state.dead && !prev.dead) { sfx("snake.dead", "arc_retro_explode"); feel("impact"); }
@@ -648,6 +649,16 @@ export function snakeSounds(): GameSounds<SnakeState> {
         // snakeRev 2: a rock's shadow appears, then it lands clear of the head.
         else if ((state.rocks?.length ?? 0) > (prev.rocks?.length ?? 0)) sfx("snake.rockLand", "arc_retro_hit", 0.7);
         else if ((state.rockWarn ?? -1) >= 0 && (prev.rockWarn ?? -1) < 0) sfx("snake.rockWarn", "arc_retro_note", 0.5, 0.7);
+        // snakeRev 18: its shadows (several at once are the shower), a loop closed round stars, and an empty one.
+        if (isSnakeLoops(state) && isSnakeLoops(prev) && !state.dead) {
+          const shadows = snakeLoopFalling(state);
+          const fresh = shadows.length - snakeLoopFalling(prev).filter((r) => r.tick > state.tick).length;
+          if (fresh > 1) sfx("snake.showerAlarm", "arc_retro_note", 0.7, 0.5, true);
+          else if (fresh > 0) sfx("snake.rockWarn", "arc_retro_note", 0.5, 0.7);
+          if (shadows.some((r) => r.tick - prev!.tick > SNAKE_ROCK_FALL_TICKS && r.tick - state.tick <= SNAKE_ROCK_FALL_TICKS)) effectCue("snake.rockFalling", 300);
+          if (state.lp.captures > prev.lp.captures) effectCue("snake.laneWhoosh", 300);
+          if (state.lp.empties > prev.lp.empties) effectCue("snake.rockGraze", 200);
+        }
         // snakeRev 3 meteor shower: a low alarm as the three shadows appear.
         if ((state.showerDone ?? 0) > (prev.showerDone ?? 0)) sfx("snake.showerAlarm", "arc_retro_note", 0.7, 0.5, true);
         // The rock (or the shower) falls in over its last 0.8 s before impact.
