@@ -28,6 +28,7 @@ import { Button, Icon, Panel, Row, Segmented, SwitchKnob } from "@/design/compon
 import { useAccount } from "@/lib/account/accountApi";
 import { APP_BUILD_ID, buildLabel } from "@/lib/appVersion";
 import { APPEARANCE_OPTIONS, setAppearance, useAppearance } from "@/lib/appearance";
+import { VertigoSteerRow } from "@/components/duel/VertigoSteerChoice";
 import { setArrowControl, useArrowControl } from "@/lib/arrowControl";
 import { GAME_TIMERS, GAME_TIMER_LABEL } from "@/config/gameFrameConfig";
 import { setGameTimer, useGameTimer } from "@/lib/gameFrame/headerStyle";
@@ -179,6 +180,8 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
                 ]}
               />
             </div>
+            {/* Vertigo's steering (22 Dec 2026; lib/arcade/vertigoSteer.ts): a phone's or tablet's row only. */}
+            <VertigoSteerRow settings />
             {/* Haptics (on by default): main moments only. Drawn only where the device can vibrate (Joe, 15 Nov 2026). */}
             {hapticsSupported ? <SwitchRow label="Haptics" on={haptics} onChange={setHapticsOn} data="haptics" /> : null}
             {/* Battery saver (off by default): fewer particles and glows, puzzles at 30 fps. */}

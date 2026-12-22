@@ -33,6 +33,7 @@ import { CATEGORY_NAMES, FrameName } from "./GameFrame";
 import { GameMotif } from "@/design/components/GameMotif";
 import { hasMotif } from "@/lib/gameFrame/motif";
 import { GameMenu } from "./GameMenu";
+import { useVertigoIntro, VertigoSteerChoice } from "./VertigoSteerChoice";
 import { RoomChatSlot } from "./RoomFooter";
 import { Dots } from "./Dots";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
@@ -145,6 +146,8 @@ export function RoundIntro({
   const atLevel = puzzle ? levelOfPuzzle(puzzle) !== null : false;
   const arcadeDemo = hasIntroDemo(type) && savedArcadeDemo !== "pending" && !atLevel ? savedArcadeDemo : null;
   const reducedMotion = useReducedMotion();
+  // Vertigo on a phone (Joe, 22 Dec 2026): tilt or drag, asked once in the demo box, and "straight" set by the Ready tap.
+  const steer = useVertigoIntro(type === "vertigo", startedAt);
   const loadedDef = useGameDef(type);
   const introLine = puzzle ? (loadedDef?.introLine?.(puzzle) ?? null) : null;
   // Arcade phases carry 3 s of invisible slack; show the run length only.
@@ -427,15 +430,16 @@ export function RoundIntro({
               type={type}
               level={puzzleLevel(puzzle)}
               puzzle={puzzle}
+              howLine={steer.howLine}
               beforeScore={
                 <IntroStage
                   key={type}
-                  still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
+                  still={steer.asking ? <VertigoSteerChoice /> : <GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
                   aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
                   // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
                   // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
                   demo={
-                    reducedMotion
+                    reducedMotion || steer.asking
                       ? null
                       : arcadeDemo
                       ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
@@ -465,7 +469,10 @@ export function RoundIntro({
                 variant={ready ? "secondary" : "gold"}
                 size={52}
                 disabled={ready || !dataReady || !soundsReady}
-                onClick={onReady}
+                onClick={() => {
+                  steer.onReadyTap();
+                  onReady?.();
+                }}
                 className="min-w-0 flex-1"
               >
                 {!dataReady ? "Loading words…" : ready ? "Ready ✓" : "Ready"}
