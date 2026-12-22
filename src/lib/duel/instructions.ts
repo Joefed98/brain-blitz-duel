@@ -3046,6 +3046,9 @@ export const PUZZLE_INSTRUCTIONS: Record<PuzzleType, PuzzleInstructions> = liveR
  */
 export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: string }>> = {
   tilegrid: { how: "Tap a tile, then a cell." },
+  wordhunt: { goal: "Reach the target, then light the tiles.", how: "Drag or tap through touching letters." },
+  swapword: { goal: "Swap tiles until every word reads.", how: "Drag a tile onto another." },
+  chargebank: { goal: "Bank as much charge as you can.", how: "Tap CHARGE as the ring meets the mark." },
   wordslide: { how: "Swipe a row or column." },
   equation: { how: "Signs go in circles, numbers in squares." },
   reaction: { how: "Ignore amber and the word GOLD." },
