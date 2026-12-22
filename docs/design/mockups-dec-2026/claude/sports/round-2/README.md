@@ -1,5 +1,7 @@
 # Sports mockups, part B: round 2, play screens
 
+**Joe's view so far:** Crazy Golf, Slipstream, Top Bins and Home Run are signed. Downhill and Apex have been redrawn from the review and wait for a yes.
+
 Pictures only. Each sheet shows round 1 beside round 2 at 390×844 and 375×667. The single frames are in `<game>/frames/` at 2×.
 
 **Play area on every sheet:** 390×792 px and 375×615 px: the whole screen under the app's own 52 px header.
@@ -35,19 +37,19 @@ The win and loss frames are still round 1's, with the old Captain. They wait for
 **Downhill**
 
 - The camera is higher and further back, so the gates climb the slope one above another.
-- The next gate is taller and in full colour, with white lamps and a soft band of its colour on the snow between its flags.
-- Later gates fade step by step. A gate already passed has amber lamps.
+- The next gate is taller and in full colour, with white lamps and a hard-edged line of its colour dyed across the snow between its flags.
+- Later gates are painted paler step by step. They are solid, not see-through, so their edges stay hard. A gate already passed has amber lamps.
 - The gates stand a little closer together from side to side, so both flags of the next gate stay on screen.
 - The timing arch is now a thin truss high over the course, after gates 8 and 16, so it cannot cover a gate. The split hangs from it.
-- The crowd, chalets, nets and flags are paler and further back.
+- The crowd is paler and there are fewer flags.
 - Round 1's separate pole-push screen is replaced by the two linked turns.
+- Sharpened after Joe's review: cut ridges and ice grain in the snow, hard shadows and ski tracks, crisp nets along the course edges, less haze over the village, sharp rock on the mountains, small lamp glows, and thrown snow drawn as hard grains with only a thin haze. There is no speed blur anywhere.
 
 **Apex**
 
-- The camera is higher and further back, looking over the car into the bend.
+- The camera is round 1's again on all three circuits, as Joe asked. The sun and moon are back in their round 1 places.
 - A solid amber racing line is painted on the road: wide in, tight to the inside kerb, wide out.
 - Each alternate road's own surface (brick, concrete, pale tunnel slab) now starts on the main road, with a gold and navy kerb and lamps set into it from the first metre.
-- The sun and the moon moved so they stay in view.
 - The Captain's new helmet is in the cockpit. From this camera the car hides most of it.
 
 **Slipstream**

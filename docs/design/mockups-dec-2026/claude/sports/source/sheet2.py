@@ -16,7 +16,8 @@ GAMES = {
     "freekick": ("Top Bins", [("Drawing the shot", "aim", "aim")]),
 }
 SIZES = [(390, 844), (375, 667)]
-K, Z = 2, 1.5
+K = 2
+Z = float(os.environ.get("SHEET_SCALE", "1.5"))   # 2 keeps every pixel of the frames (used for Downhill and Apex)
 BG, PAIR, INK, SOFT, GOLD = "#0d1122", "#171d36", "#ffffff", "#aeb8d6", "#e8b04a"
 px = lambda v: round(v * Z)
 
@@ -39,7 +40,7 @@ def frame(game, shot, w, h):
     im.paste(body, (0, 52 * K))
     d = f"{OUT}/{game}/frames"
     os.makedirs(d, exist_ok=True)
-    im.save(f"{d}/{shot}-{w}x{h}.webp", quality=86, method=5)
+    im.save(f"{d}/{shot}-{w}x{h}.webp", quality=93, method=5)
     return im
 
 

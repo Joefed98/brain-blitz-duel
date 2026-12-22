@@ -61,4 +61,6 @@ ARCHIVO=<archivo.ttf> python source/sheet.py <renders> <headers> <today> .
 ARCHIVO=<archivo.ttf> python source/sheet2.py <renders> <headers> round-2
 ```
 
+The Downhill and Apex sheets are drawn with `SHEET_SCALE=2`, so they keep every pixel of the frames.
+
 Round 1's start and mid-play scenes for Crazy Golf, Downhill, Apex, Slipstream and Top Bins were redrawn for round 2. The code that drew the round 1 versions is in commit `ef7d63541`.

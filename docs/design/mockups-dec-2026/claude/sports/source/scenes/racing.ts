@@ -717,19 +717,8 @@ const chase = (
   );
 };
 
-/** Round 2's chase camera: high enough to look over the car at the bend and both roads. */
-const over = (c: Ctx, o: { x: number; at: V3; roll?: number }) => {
-  const tall = c.size.h / c.size.w > 1.8;
-  return c.cam(
-    [o.x, tall ? 4.7 : 4.8, tall ? 8.1 : 9.0],
-    [o.at[0], o.at[1] + (tall ? -0.25 : -0.95), o.at[2]],
-    tall ? 60 : 50,
-    o.roll ?? 0,
-  );
-};
-
 /* ---------- Sunset Park */
-function sunsetAir(c: Ctx, sunU = 0.73, sunV = 0.15): void {
+function sunsetAir(c: Ctx, sunU = 0.73): void {
   const s = c.scene;
   dome(
     s,
@@ -748,9 +737,9 @@ function sunsetAir(c: Ctx, sunU = 0.73, sunV = 0.15): void {
       const w = fbm(N, x / 70, y / 9, 6),
         m = smooth(0.47, 0.6, w) * Math.exp(-((hh - 0.26) ** 2) * 14),
         lit = mixc([255, 190, 128], [150, 70, 118], clamp(hh * 2.4)),
-        e = du * du + (hh - sunV) ** 2 * 3.2,
+        e = du * du + (hh - 0.15) ** 2 * 3.2,
         sg = Math.exp(-e * 26),
-        dsk = smooth(0.0016, 0.001, du * du + (hh - sunV) ** 2 * 2.47),
+        dsk = smooth(0.0016, 0.001, du * du + (hh - 0.15) ** 2 * 2.47),
         q = mixc(base, lit, m * 0.8);
       return h < 0
         ? [150, 96, 92]
@@ -849,7 +838,7 @@ function racingLine(s: T.Object3D, p: Path, x0: number, t0 = 0.02): void {
     I: number[] = [];
   for (let i = 0; i <= n; i++) {
     const t = lerp(t0, 0.8, i / n),
-      w = 0.19 + 0.13 * smooth(0.15, 0.45, t); // a touch wider far off, so it holds up at a distance
+      w = 0.13 + 0.19 * smooth(0.15, 0.45, t); // a touch wider far off, so it holds up at a distance
     P.push(...p.at(t, off(t) - w, 0.05), ...p.at(t, off(t) + w, 0.05));
     U.push(0, (t * p.L) / 3, 1, (t * p.L) / 3);
     if (i) {
@@ -864,7 +853,7 @@ function racingLine(s: T.Object3D, p: Path, x0: number, t0 = 0.02): void {
   g.computeVertexNormals();
   const worn = paint(64, 256, (x, y) => {
     const k = 0.86 + (N(x * 0.7, y * 0.12) - 0.5) * 0.34;
-    return [255 * k, 184 * k, 44 * k];
+    return [255 * k, 168 * k, 22 * k];
   });
   s.add(
     mesh(
@@ -1019,7 +1008,7 @@ function entry(
 }
 async function park(c: Ctx): Promise<void> {
   const s = c.scene;
-  sunsetAir(c, 0.774, c.size.h / c.size.w > 1.8 ? 0.15 : 0.108);
+  sunsetAir(c, 0.79);
   ground(s, grassTex([116, 122, 58], [78, 98, 46]));
   const M = new Path([
       [0, 0, 30],
@@ -1489,8 +1478,8 @@ async function ridgeLoop(c: Ctx): Promise<void> {
             : mixc([48, 58, 122], [12, 18, 54], clamp((hh - 0.12) / 0.5)),
         w = fbm(N, x / 90, y / 13, 6),
         m = smooth(0.48, 0.66, w) * Math.exp(-((hh - 0.2) ** 2) * 18),
-        du = (x / 2048 - 0.7305) * 6.283,
-        dv = (hh - (c.size.h / c.size.w > 1.8 ? 0.128 : 0.1)) * 1.571,
+        du = (x / 2048 - 0.789) * 6.283,
+        dv = (hh - 0.265) * 1.571,
         r = Math.hypot(du, dv),
         moon = smooth(0.046, 0.043, r),
         crat = fbm(N, x / 7, y / 7, 3),
@@ -2137,7 +2126,7 @@ export const shots: Shot[] = [
   {
     name: "park",
     async run(c) {
-      over(c, { x: 0.35, at: [0.75, 0.35, -15], roll: 0.8 });
+      chase(c, { at: [-0.1, 0.45, -9], dx: 0.35, roll: 1.2 });
       await park(c);
       await car(c, [0.3, 0, 0], 180 + 2.5, { soldier: true, spin: true, steer: 3, roll: -0.8 });
       vortex(c, 2.5, [0.3, 0, 0]);
@@ -2147,7 +2136,7 @@ export const shots: Shot[] = [
   {
     name: "harbour",
     async run(c) {
-      over(c, { x: 0.2, at: [0.5, 0.35, -15], roll: -0.6 });
+      chase(c, { at: [-0.6, 0.45, -9], dx: 0.1, roll: -1.2 });
       await harbour(c);
       await car(c, [-0.2, 0, 0], 180 + 5, { soldier: true, spin: true, steer: 5, roll: -1 });
       vortex(c, 5, [-0.2, 0, 0]);
@@ -2157,7 +2146,7 @@ export const shots: Shot[] = [
   {
     name: "ridge",
     async run(c) {
-      over(c, { x: 0.35, at: [0.55, 0.35, -15] });
+      chase(c, { at: [0.2, 0.45, -9], dx: 0.4 });
       await ridgeLoop(c);
       await car(c, [0.3, 0, 0], 180 + 1, { soldier: true, spin: true });
       vortex(c, 1, [0.3, 0, 0]);

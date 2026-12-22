@@ -69,19 +69,49 @@ const gate = (i: number) => {
   return { x, z, col: i % 2 ? BLUE : RED };
 };
 
-function peaks(s: T.Object3D, at: V3, w: number, d: number, h: number, seed: number): void {
-  const U = 300,
-    V = 96,
+/** Bare rock showing through snow in hard-edged ledges. */
+let cliffT: T.Texture | null = null;
+const cliff = () =>
+  (cliffT ??= paint(
+    2048,
+    2048,
+    (x, y) => {
+      const lean = y + x * 0.35,
+        a = fbm(N, x / 62, lean / 24, 6),
+        b = fbm(N, x / 15 + 50, lean / 6 + 50, 4),
+        t = a * 0.66 + b * 0.34 + (fbm(N, x / 260 + 7, y / 200, 3) - 0.47) * 0.35,
+        r = smooth(0.545, 0.565, t), // the snow line on each ledge
+        v = 0.86 + (b - 0.45) * 0.9;
+      return [
+        lerp(255, 142 * v, r * 0.42),
+        lerp(255, 158 * v, r * 0.42),
+        lerp(255, 196 * v, r * 0.42),
+      ];
+    },
+    { repeat: [1, 1], mirror: true },
+  ));
+function peaks(
+  s: T.Object3D,
+  at: V3,
+  w: number,
+  d: number,
+  h: number,
+  seed: number,
+  fine = false,
+): void {
+  const U = fine ? 760 : 300,
+    V = fine ? 210 : 96,
     P: number[] = [],
     C: number[] = [],
     I: number[] = [],
+    UV: number[] = [],
     H = (u: number, v: number) => {
       let a = 0,
         k = 0.55,
         x = u * 7 + seed * 11 + 9,
         y = v * 4.2 * (d / 400) + seed * 5 + 9;
       x += 0.35 * N(u * 9, v * 6 + 3);
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < (fine ? 5 : 7); i++) {
         a += k * (1 - Math.abs(2 * N(x, y) - 1)) ** 1.7;
         x *= 2.07;
         y *= 2.07;
@@ -95,10 +125,14 @@ function peaks(s: T.Object3D, at: V3, w: number, d: number, h: number, seed: num
         v = j / V,
         y = H(u, v) * h * (0.62 + 0.5 * N(u * 5 + seed * 3, 2));
       P.push((u - 0.5) * w, y, -v * d);
+      UV.push(((u - 0.5) * w) / 600 + 0.5, y / 600); // seen face on, so the rock is laid on face on: no stretching
       const e = 0.0025,
         sl =
           Math.abs(H(u + e, v) - H(u - e, v)) + Math.abs(H(u, v + e * 3) - H(u, v - e * 3)) * 0.5,
-        rock = smooth(0.05, 0.1, sl + (fbm(N, u * 190, v * 70, 3) - 0.45) * 0.08) * 0.92,
+        rock =
+          smooth(0.05, 0.1, sl + (fbm(N, u * 190, v * 70, 3) - 0.45) * 0.08) *
+          0.92 *
+          (fine ? 0.3 : 1),
         low = smooth(0.24, 0.1, y / h) * 0.55;
       const q = mixc(mixc([0.86, 0.91, 1.0], [0.25, 0.28, 0.38], rock), [0.13, 0.22, 0.25], low);
       C.push(...q);
@@ -111,12 +145,14 @@ function peaks(s: T.Object3D, at: V3, w: number, d: number, h: number, seed: num
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
   g.setAttribute("color", new T.Float32BufferAttribute(C, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(UV, 2));
   g.setIndex(I);
   g.computeVertexNormals();
   const m = mesh(
     g,
     new T.MeshStandardMaterial({
       vertexColors: true,
+      map: fine ? cliff() : null,
       roughness: 0.9,
       side: T.DoubleSide,
       envMapIntensity: 0.55,
@@ -449,7 +485,7 @@ async function mountain(
     [{ dir: sd, size: 6, color: "#fff0d4", power: 26 }],
     0.62,
   );
-  s.fog = new T.Fog("#cfe3f6", o.clear ? 60 : 90, o.clear ? 820 : 1050);
+  s.fog = new T.Fog("#cfe3f6", o.clear ? 150 : 90, o.clear ? 1500 : 1050);
   s.add(new T.HemisphereLight("#a8cbff", "#dfeaff", 0.62));
   const fz = o.back ? o.eye[2] + 14 : o.eye[2] - 18;
   sun(
@@ -458,17 +494,31 @@ async function mountain(
     3.5,
     [sd[0] * 46, sd[1] * 46, sd[2] * 46],
     [mid(fz), hill(mid(fz), fz), fz],
-    30,
-    { radius: 2.4, bias: -0.0005, nb: 0.06, far: 110 },
+    o.clear ? 24 : 30,
+    o.clear
+      ? { radius: 0.9, map: 8192, bias: -0.0004, nb: 0.03, far: 110 }
+      : { radius: 2.4, bias: -0.0005, nb: 0.06, far: 110 },
   );
-  peaks(s, [40, -72, -400], 1500, 420, 235, 1);
-  peaks(s, [-60, -64, -262], 1000, 170, 62, 4);
+  peaks(s, [40, -72, -400], 1500, 420, 235, 1, o.clear);
+  peaks(s, [-60, -64, -262], 1000, 170, 62, 4, o.clear);
   if (o.back) peaks(s, [0, 0, 190], 1400, 380, 250, 2);
   // the snow: groomed corduroy between the nets, soft drifts outside
   const cord = paint(
-      1024,
-      1024,
+      o.clear ? 2048 : 1024,
+      o.clear ? 2048 : 1024,
       (x, y) => {
+        if (o.clear) {
+          // round 2: cut ridges with a lit face and a shaded groove, hard ice grain, and the machine's pass lines
+          const u = (x / 2048) * 26 + (N(y * 0.02, Math.floor((x / 2048) * 26) * 3.1) - 0.5) * 0.08,
+            t = u - Math.floor(u),
+            ridge = t < 0.16 ? -0.135 : t < 0.3 ? 0.055 : t < 0.72 ? 0.02 : -0.02,
+            g = N(x * 0.8, y * 0.8) - 0.5,
+            chip = N(x * 0.23 + 40, y * 0.23) > 0.86 ? 0.045 : 0,
+            nick = N(x * 0.11 + 9, y * 0.3) > 0.88 ? -0.05 : 0,
+            pass = x % 1024 < 14 ? -0.13 : x % 1024 < 24 ? 0.06 : 0,
+            k = 0.935 + ridge + g * 0.07 + chip + nick + pass;
+          return [236 * k, 244 * k, 255 * Math.min(1, k * 1.03)];
+        }
         const r = Math.sin((x / 1024) * Math.PI * 2 * 26),
           e = N(x * 0.9, y * 0.5) - 0.5,
           f = fbm(N, x / 170, y / 230, 4) - 0.45,
@@ -484,7 +534,7 @@ async function mountain(
       (x, y) => {
         const f = fbm(N, x / 60, y / 60, 5) - 0.45,
           e = N(x * 0.9, y * 0.9) - 0.5,
-          k = 0.95 + f * 0.13 + e * 0.05;
+          k = 0.95 + f * (o.clear ? 0.2 : 0.13) + e * (o.clear ? 0.11 : 0.05);
         return [242 * k, 248 * k, 255 * Math.min(1, k)];
       },
       { repeat: [1, 1] },
@@ -545,9 +595,10 @@ async function mountain(
   );
   // the nets
   const nt = tex(
-    256,
-    128,
+    1024,
+    512,
     (g) => {
+      g.scale(4, 4);
       g.strokeStyle = "#ff4a1c";
       g.lineWidth = 5;
       for (let i = -128; i < 256; i += 32) {
@@ -603,16 +654,17 @@ async function mountain(
         alphaTest: 0.3,
         side: T.DoubleSide,
         roughness: 0.7,
-        color: o.clear ? "#e9c3bb" : "#ffffff",
+        color: o.clear ? "#f4d9d2" : "#ffffff",
         emissive: "#ff4a1c",
-        emissiveIntensity: o.clear ? 0.04 : 0.12,
+        emissiveIntensity: o.clear ? 0.08 : 0.12,
       }),
     );
     s.add(m);
   }
   // gates: two panels on sprung poles; a gate taken cleanly keeps its lamps burning
   const pan = (col: string) =>
-      tex(256, 192, (g) => {
+      tex(1024, 768, (g) => {
+        g.scale(4, 4);
         g.fillStyle = col;
         g.fillRect(0, 0, 256, 192);
         g.fillStyle = "rgba(255,255,255,.95)";
@@ -813,11 +865,11 @@ async function mountain(
         const m = (q as T.Mesh).material as T.MeshStandardMaterial | undefined;
         if (!m?.color || done.has(m)) return;
         done.add(m);
-        m.color.lerp(air, 0.12);
+        m.color.lerp(air, 0.05);
         m.onBeforeCompile = (sh) => {
           sh.fragmentShader = sh.fragmentShader.replace(
             "#include <fog_fragment>",
-            "gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.70,.80,.90), .42);\n#include <fog_fragment>",
+            "gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.70,.80,.90), .17);\n#include <fog_fragment>",
           );
         };
       });
@@ -904,7 +956,7 @@ async function mountain(
     eye: o.eye,
     seed: 6,
     fog: o.clear
-      ? { color: "#cfe0f2", near: -40, far: 90, max: 0.36 }
+      ? { color: "#cfe0f2", near: -20, far: 160, max: 0.36 }
       : { color: "#cfe3f6", near: 70, far: 420, max: 0.6 },
     mix:
       o.mood === "hush"
@@ -941,15 +993,27 @@ function clearGate(s: T.Object3D, i: number, k: number, PT: Record<string, T.Tex
   const g0 = gate(i),
     next = k === 0,
     lit = k < 0,
-    op = k <= 0 ? 1 : ([0.62, 0.36, 0.2, 0.12][k - 1] ?? 0.07),
+    pale = k <= 0 ? 0 : ([0.3, 0.52, 0.66, 0.75][k - 1] ?? 0.82),
     H = next ? 2.15 : 1.85,
     W = next ? 1.06 : 0.92,
-    fade = { transparent: op < 1, opacity: op, depthWrite: op >= 1 };
+    snow = new T.Color("#e3ebf8"),
+    // later gates are paler paint, never see-through: every edge stays hard
+    faded = (m: T.MeshStandardMaterial) => {
+      if (pale)
+        m.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace(
+            "#include <fog_fragment>",
+            `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(${snow.r.toFixed(3)},${snow.g.toFixed(3)},${snow.b.toFixed(3)}), ${pale.toFixed(2)});\n#include <fog_fragment>`,
+          );
+        };
+      m.customProgramCacheKey = () => `gate${pale}`;
+      return m;
+    };
   for (const e of [-1, 1]) {
     const cx = g0.x + e * 1.62,
       y = hill(cx, g0.z),
-      pm = mat(g0.col, 0.35, 0, { clearcoat: 0.5, ...fade }),
-      sag = new T.PlaneGeometry(W, W * 0.8, 10, 4),
+      pm = faded(mat(g0.col, 0.35, 0, { clearcoat: 0.5 })) as T.MeshPhysicalMaterial,
+      sag = new T.PlaneGeometry(W, W * 0.8, 24, 4),
       P = sag.getAttribute("position");
     for (let j = 0; j < P.count; j++) P.setZ(j, Math.sin((P.getX(j) / W + 0.5) * Math.PI) * 0.07);
     sag.computeVertexNormals();
@@ -959,7 +1023,7 @@ function clearGate(s: T.Object3D, i: number, k: number, PT: Record<string, T.Tex
           rod([cx + q, y - 0.2, g0.z], [cx + q, y + H, g0.z], next ? 0.05 : 0.038, pm, 12).geometry,
           pm,
           [0, 0, 0],
-          { cast: op > 0.5 },
+          { cast: k < 5 },
         ),
       );
       const r = s.children[s.children.length - 1]!,
@@ -978,43 +1042,48 @@ function clearGate(s: T.Object3D, i: number, k: number, PT: Record<string, T.Tex
             [cx + q, y + H + 0.05, g0.z],
             { cast: false },
           ),
-          glow(lit ? "#ff8a10" : "#ffffff", next ? 1.0 : 0.7, 0.8, [cx + q, y + H + 0.05, g0.z]),
+          mesh(
+            new T.CylinderGeometry(0.085, 0.07, 0.09, 20),
+            mat(NAVY, 0.35, 0.3),
+            [cx + q, y + H - 0.03, g0.z],
+            { cast: false },
+          ),
+          glow(lit ? "#ff8a10" : "#ffffff", 0.5, 0.45, [cx + q, y + H + 0.05, g0.z]),
         );
     }
     s.add(
       mesh(
         sag,
-        new T.MeshStandardMaterial({
-          map: PT[g0.col]!,
-          side: T.DoubleSide,
-          roughness: 0.65,
-          emissive: g0.col,
-          emissiveIntensity: next ? 0.35 : 0,
-          ...fade,
-        }),
+        faded(
+          new T.MeshStandardMaterial({
+            map: PT[g0.col]!,
+            side: T.DoubleSide,
+            roughness: 0.65,
+            emissive: g0.col,
+            emissiveIntensity: next ? 0.35 : 0,
+          }),
+        ),
         [cx, y + H - 0.55, g0.z],
-        { cast: op > 0.5 },
+        { cast: k < 5 },
       ),
     );
-    if (op > 0.3) s.add(contact([cx, y + 0.03, g0.z], 1.3, 0.4, 0.35 * op));
   }
   if (!next) return;
-  // the way through: the gate's own colour lying on the snow between its panels
+  // the way through: the gate's own colour as a dyed line across the snow, hard-edged like the dye on a real course
   const w = 1.12,
-    d = 1.0,
+    d = 0.34,
     P: number[] = [],
     K: number[] = [],
     I: number[] = [],
-    cl = new T.Color(g0.col).lerp(new T.Color("#ffffff"), 0.12);
+    cl = new T.Color(g0.col);
   const nx = 12,
     nz = 6;
   for (let a = 0; a <= nz; a++)
     for (let b = 0; b <= nx; b++) {
       const x = g0.x + lerp(-w, w, b / nx),
-        z = g0.z + lerp(-d, d, a / nz),
-        e = Math.sin((Math.PI * a) / nz) * smooth(0, 0.12, b / nx) * smooth(1, 0.88, b / nx);
+        z = g0.z + lerp(-d, d, a / nz);
       P.push(x, hill(x, z) + 0.025, z);
-      K.push(cl.r, cl.g, cl.b, 0.72 * e);
+      K.push(cl.r, cl.g, cl.b, 0.8);
       if (a && b) {
         const q = a * (nx + 1) + b;
         I.push(q, q - 1, q - nx - 1, q - 1, q - nx - 2, q - nx - 1);
@@ -1140,7 +1209,7 @@ async function skier(
     k.clearcoat = 1;
     k.roughness = 0.3;
   });
-  const cs = contact([0, 0.02, 0], 1.3, 2.4, 0.5);
+  const cs = contact([0, 0.02, 0], slim ? 0.7 : 1.3, slim ? 1.9 : 2.4, slim ? 0.3 : 0.5);
   q.add(cs);
 }
 /** The two cut lines his edges leave in the corduroy. */
@@ -1154,19 +1223,22 @@ function tracks(c: Ctx, f: (z: number) => number, z0: number, z1: number, gap = 
       const z = lerp(z0, z1, i / n),
         x = f(z) + e * gap,
         d = Math.atan2(f(z + 0.1) - f(z - 0.1), 0.2),
-        w = 0.05 + Math.abs(Math.sin(d)) * 0.13;
-      for (const [q, k] of [
-        [-w, 0.0],
-        [0, 0.55],
-        [w, 0.0],
+        w = 0.045 + Math.abs(Math.sin(d)) * 0.07;
+      const f1 = smooth(1, 0.8, i / n);
+      for (const [q, dark] of [
+        [-w * 0.6, 1],
+        [w * 0.6, 1],
+        [w * 0.6, 0],
+        [w * 1.05, 0],
       ] as const) {
         P.push(x + q, hill(x + q, z) + 0.012, z);
-        C.push(0.42, 0.55, 0.78, k * smooth(1, 0.7, i / n));
+        if (dark) C.push(0.36, 0.5, 0.76, 0.62 * f1);
+        else C.push(1, 1, 1, 0.85 * f1);
       }
       if (i)
-        for (const j of [0, 1]) {
-          const a = (i - 1) * 3 + j;
-          I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3);
+        for (const j of [0, 2]) {
+          const a = (i - 1) * 4 + j;
+          I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4);
         }
     }
     const g = new T.BufferGeometry();
@@ -1280,12 +1352,18 @@ function billow(c: Ctx, x: number, z: number, side: number): void {
     const k = i / 22;
     P.push({
       p: Y(x + side * (0.5 + k * 1.3 + R() * 0.3), z + 0.5 + k * 1.3, 0.14 + k * 0.3 + R() * 0.12),
-      s: 0.4 + k * 0.8,
-      o: 0.66 - k * 0.42,
+      s: 0.3 + k * 0.5,
+      o: 0.34 - k * 0.24,
     });
   }
   spray(c, P, [
-    { from: Y(x + side * 0.4, z + 0.3, 0.05), dir: [side * 1.7, 0.6, 1.3], n: 380, sp: 1.1 },
+    {
+      from: Y(x + side * 0.4, z + 0.3, 0.05),
+      dir: [side * 1.7, 0.6, 1.3],
+      n: 1100,
+      sp: 1.15,
+      size: 0.026,
+    },
   ]);
 }
 /** At gate i, carving hard for the one after it. */
@@ -1393,13 +1471,20 @@ export const shots: Shot[] = [
       const e = ride(c, x, z, 15, 0.5);
       await mountain(c, { eye: e, passed: 15, clear: true });
       await skier(c, "cj_ski_tuck", x, z, -4);
-      tracks(c, (q) => lineX(q), z + 0.7, z + 9);
+      tracks(c, (q) => lineX(q) + (x - lineX(z)) * smooth(z + 9, z, q), z + 0.7, z + 9);
       spray(
         c,
         [...Array(12)].map((_, i) => ({
           p: Y(x + (i % 2 ? 0.2 : -0.2), z + 0.9 + i * 0.12, 0.08),
-          s: 0.28 + i * 0.05,
-          o: 0.5 - i * 0.03,
+          s: 0.2 + i * 0.02,
+          o: 0.24 - i * 0.018,
+        })),
+        [-1, 1].map((q) => ({
+          from: Y(x + q * 0.2, z + 0.7, 0.03),
+          dir: [q * 0.35, 0.3, 1.9] as V3,
+          n: 320,
+          sp: 0.5,
+          size: 0.022,
         })),
       );
     },
