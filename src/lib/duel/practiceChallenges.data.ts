@@ -204,11 +204,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("tiles", "Smooth blend", "Rebuild the gradient in par swaps.", "C", "par", false, bonus(15), "tiles.par"),
   ch("tiles", "Colour rush", "Rebuild the gradient within 30 s.", "C", "speed", false, speed(35, 30), "tiles.speed"),
   ch("tiles", "Spectrum", "Rebuild an Expert gradient in par swaps.", "E", "par", false, bonus(15)),
-  // Turntable (rings, ringsRev 5, the gear train; comebacks build 2, 18 Dec 2026): 150 + par 30 + speed 20 (25 s). The two
+  // Turntable (rings, ringsRev 5, the gear train; comebacks build 2, 18 Dec 2026; ringsRev 6): 150 + speed 30 (25 s) + turns 20 (par). The two
   // older challenges keep their names and ids with the gear train's words and parts.
   ch("rings", "Full circle", "Line every jewel up on its mark.", "C", "finish", false, all(FIN)),
-  ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(30)),
-  ch("rings", "Quick hands", "Line every jewel up within 25 s.", "C", "speed", false, speed(20, 25)),
+  ch("rings", "Spin doctor", "Line every jewel up in par turns.", "C", "par", false, bonus(20)),
+  ch("rings", "Quick hands", "Line every jewel up within 25 s.", "C", "speed", false, speed(30, 25)),
   // Lightbender (laser): 150 + speed 40 (30 s on laserRev 4, 15 s before) + mirrors 5 + first shot 5.
   ch("laser", "One shot", "Light all six gems with your first FIRE.", "C", "clean", false, all(FIN, f("fires", "eq", 1))),
   ch("laser", "Hall of mirrors", "Light all six on the first shot with par mirrors.", "C", "par", false, all(FIN, eff(10))),

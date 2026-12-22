@@ -138,7 +138,7 @@ import { acceptedRects, decodeShikaku, scoreShikaku, shikakuCovered, shikakuHeig
 import { decodeBulbs, lightUpStatus, scoreLightUp } from "./lightUp";
 import { decodeBallTrackRun, replayBallTrackRun } from "./ballTrack";
 import { btlDealOf, replayBtl } from "./ballTrackLogic";
-import { gearDealOf, gearTrain, replayGear } from "./ringsGear";
+import { gearDealOf, gearPar, gearTrain, gearTurnsRules, replayGear } from "./ringsGear";
 import { scoreTrail, trComplete, trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid } from "./numberPyramid";
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
@@ -1273,6 +1273,7 @@ function gradeUnderRev(
           dealOnMarks: r.dealOnMarks,
           rings,
           landedAt: r.landedAt,
+          ...(gearTurnsRules(puzzle) ? { turnsLeft: gearPar(gearTrain(gear.level), r.pos) } : {}),
         };
         break;
       }

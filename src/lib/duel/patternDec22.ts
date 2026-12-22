@@ -11,6 +11,7 @@ import { dealPinned, setDealPin } from "./dealEra";
 export const PATTERN_DEC22_STAMPS = {
   trio: { key: "trioRev", rev: 2 },
   blueprint: { key: "blueprintRev", rev: 2 },
+  rings: { key: "ringsRev", rev: 6 },
   untangle: { key: "untangleRev", rev: 2 },
 } as const;
 

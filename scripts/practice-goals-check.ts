@@ -79,7 +79,7 @@ import { STD_CRYPTOGRID, STD_SLIDER, STD_SWAPWORD } from "../src/lib/duel/standa
 import { STANDARD_GAMES } from "../src/lib/duel/standard/games.server";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { BTL_FULL_BY_MS, BTL_STD } from "../src/lib/duel/ballTrackLogic";
-import { GEAR_FULL_BY_MS, GEAR_STD } from "../src/lib/duel/ringsGear";
+import { GEAR_FULL_BY_MS, GEAR_STD_TURNS } from "../src/lib/duel/ringsGear";
 
 const failures: string[] = [];
 let passes = 0;
@@ -166,7 +166,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   kakuro: GRID_STANDARD.kakuro,
   blockparty: { speed: PATTERN_STD.blockparty.speed, fullByS: PATTERN_STD.blockparty.fullByS, bonus: 0 },
   gravity: { speed: PAR_MOVES_STD.speed, fullByS: TOPSY_NORMAL_FULL_BY_S, bonus: PAR_MOVES_STD.par }, // Changed with Joe's approval, 22 Nov 2026 (gravityRev 9: 40 s)
-  rings: { speed: GEAR_STD.speed, fullByS: GEAR_FULL_BY_MS / 1000, bonus: GEAR_STD.par }, // ringsRev 5, the gear train (comebacks build 2, 18 Dec 2026)
+  rings: { speed: GEAR_STD_TURNS.speed, fullByS: GEAR_FULL_BY_MS / 1000, bonus: GEAR_STD_TURNS.par }, // ringsRev 6 (22 Dec 2026): speed 30, turns 20
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt laserRev 4's full-speed time (30 s).
   laser: { speed: PATTERN_STD.laser.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt flowRev 3's full-speed time (30 s).

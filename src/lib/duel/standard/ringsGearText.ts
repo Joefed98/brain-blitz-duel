@@ -3,7 +3,8 @@
  * "?" help, its SCORE text from the numbers the server grades with (GEAR_STD), and the round intro's SCORE line. Shared
  * and pure. The concentric rings' words stay in instructions.ts and introScore.ts behind the `ringsPreGears` pin.
  */
-import { GEAR_FULL_BY_MS, GEAR_STD } from "../ringsGear";
+import { prePatternDec22Pinned } from "../patternDec22";
+import { GEAR_FULL_BY_MS, GEAR_STD, GEAR_STD_TURNS } from "../ringsGear";
 import { roundMaxFor } from "../roundMax";
 import { puzzleScoreList } from "../scoreList";
 import type { PuzzleInstructionLine } from "../instructions";
@@ -23,12 +24,14 @@ export const RINGS_GEAR_HOW: [PuzzleInstructionLine, PuzzleInstructionLine, ...P
 
 /** The "?" help SCORE text: one line a part (scoreList.ts). */
 export function ringsGearHelp(): string {
+  const before = prePatternDec22Pinned();
+  const std = before ? GEAR_STD : GEAR_STD_TURNS;
   return puzzleScoreList({
     finishLabel: "Finish",
     finish: "every jewel on its mark",
-    speed: { max: GEAR_STD.speed, fullByS: GEAR_FULL_BY_MS / 1000, what: "finish" },
-    bonuses: [{ label: "Par", how: "line it up in the fewest turns (shown) for all of it, nothing at twice that", max: GEAR_STD.par }],
-    unfinished: "the share of jewels you put on their marks beyond the deal’s own, more for getting each there early",
+    speed: { max: std.speed, fullByS: GEAR_FULL_BY_MS / 1000, what: "finish" },
+    bonuses: [{ label: "Par", how: "line it up in the fewest turns (shown) for all of it, nothing at twice that", max: std.par }],
+    unfinished: before ? "the share of jewels you put on their marks beyond the deal’s own, more for getting each there early" : "how many fewer turns your rings now need; a jewel on its mark for a moment earns nothing by itself",
     penalties: [],
     total: roundMaxFor("rings"),
   });

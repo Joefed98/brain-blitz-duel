@@ -421,3 +421,6 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
 - **Blueprint, `blueprintRev` 2.** A missed Check costs only time. Unfinished: 130 x the last checked build's share,
   each view's squares filled less wrong extras over its goal's, averaged over the views; no Check scores 0. Hard's front
   and side skylines each have `BLUEPRINT_HARD_PEAKS` peaks. Check: `scripts/blueprint-checked-check.ts`.
+- **Turntable, `ringsRev` 6.** The same gear trains and deals; speed is now 30 and turns 20 (`GEAR_STD_TURNS`), and an
+  unfinished round earns 130 x the turns no longer needed ÷ par, from the positions left standing. The two practice
+  challenges ask for the new parts. Check: `scripts/turntable-turns-check.ts`.

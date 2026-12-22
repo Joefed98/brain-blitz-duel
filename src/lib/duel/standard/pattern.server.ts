@@ -24,7 +24,7 @@ import { isTopsy, replayTopsyPuzzle, topsyLevelSettings } from "../topsy";
 import { TOPSY_NORMAL_FULL_BY_S, usesTopsyLine } from "../topsyLine";
 import { JUMBLED_MOVABLE, jumbledInPlace, replayGradientAnswer } from "../jumbled";
 import { decodeRingTaps, freshOffsets, replayRings, ringColour, ringsApply } from "../rings";
-import { GEAR_FULL_BY_MS, GEAR_STD, gearDealOf, gearOnMarks, gearUnfinishedCredit, replayGear } from "../ringsGear";
+import { GEAR_FULL_BY_MS, GEAR_STD, GEAR_STD_TURNS, gearDealOf, gearOnMarks, gearPar, gearTrain, gearTurnsCredit, gearTurnsRules, gearUnfinishedCredit, replayGear } from "../ringsGear";
 import { decodeFlowPaths, flowCellCount, flowGrid, flowSquares, verifyFlow } from "../flow";
 import { decodeSides, pipesDims, rotateMask, tileOpenings } from "../logic";
 import { usesPipesPlaced } from "../speedPipesNov7";
@@ -458,10 +458,14 @@ function ringsSolvedSegments(puzzle: Of<"rings">, answer: string): { done: numbe
  */
 function gearGrade(input: StandardInput): ReturnType<StandardGame["grade"]> {
   const extra = input.graded.extra;
+  // ringsRev 6 (22 Dec 2026): speed 30 and turns 20; unfinished by the turns still needed (gearTurnsCredit).
+  const turnsRules = gearTurnsRules(input.puzzle as Of<"rings">);
+  const std = turnsRules ? GEAR_STD_TURNS : GEAR_STD;
   if (input.graded.isCorrect) {
-    const parPts = parPoints(GEAR_STD.par, num(extra, "moves") ?? Number.POSITIVE_INFINITY, num(extra, "par") ?? 1);
-    return { finished: true, speed: speedPoints(GEAR_STD.speed, input.msLeft, input.limitMs, GEAR_FULL_BY_MS), bonus: parPts, measure: "par", facts: { parPoints: Math.round(parPts) } };
+    const parPts = parPoints(std.par, num(extra, "moves") ?? Number.POSITIVE_INFINITY, num(extra, "par") ?? 1);
+    return { finished: true, speed: speedPoints(std.speed, input.msLeft, input.limitMs, GEAR_FULL_BY_MS), bonus: parPts, measure: "par", facts: { parPoints: Math.round(parPts) } };
   }
+  if (turnsRules) return { finished: false, credit: gearTurnsCredit(num(extra, "turnsLeft"), num(extra, "par") ?? 0) };
   const landed = extra?.["landedAt"];
   const credit = gearUnfinishedCredit(
     { onMarks: num(extra, "onMarks") ?? 0, dealOnMarks: num(extra, "dealOnMarks") ?? 0, landedAt: Array.isArray(landed) ? landed.filter((t): t is number => typeof t === "number") : [] },
@@ -486,6 +490,7 @@ const turntable: StandardGame = {
   },
   parts: (puzzle, draft) => {
     const gear = gearDealOf(puzzle as Of<"rings">);
+    if (gear && gearTurnsRules(puzzle as Of<"rings">)) return Math.max(0, gear.par - (gearPar(gearTrain(gear.level), replayGear(gear, draft).pos) ?? gear.par));
     if (gear) return Math.max(0, replayGear(gear, draft).onMarks - gearOnMarks(gear.start));
     return ringsSolvedSegments(puzzle as Of<"rings">, draft).done;
   },

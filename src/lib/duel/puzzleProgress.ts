@@ -30,7 +30,7 @@
  * Every search is exact and bounded by a node budget per round, so grading can never stall: a board the
  * budget cannot settle counts as no closer. Server-only (imported by generate.server.ts and checks).
  */
-import { gearDealOf, replayGear } from "./ringsGear";
+import { gearDealOf, gearPar, gearTrain, gearTurnsRules, replayGear } from "./ringsGear";
 import { equationVerdict, usesOperatorGaps } from "./operatorGaps";
 import { pairCardsOf, pairsOf } from "./attentionLevels";
 import { judgeTileGrid } from "./tileGrid.server";
@@ -162,6 +162,8 @@ export function rev3Progress(input: ProgressInput): number | null {
       const gear = gearDealOf(puzzle);
       if (gear) {
         const r = replayGear(gear, answer);
+        // ringsRev 6: the turns no longer needed, of par.
+        if (gearTurnsRules(puzzle)) return Math.max(0, 1 - (gearPar(gearTrain(gear.level), r.pos) ?? gear.par) / gear.par);
         const room = gear.start.length - r.dealOnMarks;
         return r.solved ? 1 : room > 0 ? Math.max(0, r.onMarks - r.dealOnMarks) / room : 0;
       }
