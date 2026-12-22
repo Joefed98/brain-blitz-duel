@@ -189,7 +189,9 @@ export function ctLayout(W: number, A: number): CtLayout {
   const tall = A >= 700;
   const hudH = tall ? 58 : 48;
   const odH = tall ? 52 : 44;
-  const foot = tall ? 8 : 12;
+  // The OVERDRIVE strip is the lowest control: it ends at least 16 px above the arena's bottom, as every arcade control does
+  // (bottom-clearance-check; it was 8 px on a tall screen, 12 px on a short one, 22 Dec 2026).
+  const foot = 16;
   const m = 8;
   const odY = A - foot - odH;
   const top = hudH + 4;
