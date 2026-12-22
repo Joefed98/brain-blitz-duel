@@ -15,6 +15,6 @@ for (const type of ["freecell", "tripeaks", "mahjong", "fivehands"] as const) {
   assert(!cardsDemoPlays(type, { ...pub, level: "hard" }));
   assert(!cardsDemoPlays(type, { ...pub, type: "other" }));
   assert(cardsDemoTeaches(type, pub));
-  if (type === "fivehands") assert(!cardsDemoTeaches(type, { ...pub, [field]: CARDS_DEMO_STAMPS[type]!.rev }), "the intro never teaches the old rules");
+  if (type === "fivehands" || type === "tripeaks") assert(!cardsDemoTeaches(type, { ...pub, [field]: CARDS_DEMO_STAMPS[type]!.rev }), "the intro never teaches the old rules");
   console.log(type, rev, "Normal intro accepted, invalid stamps, levels and types rejected");
 }

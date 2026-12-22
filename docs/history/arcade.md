@@ -1470,3 +1470,7 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
   and Speed 20, the last two for a finish only. Hints are drawn in Practice alone and are no longer an input; a press on a run
   previews the free cells it needs. Same deals as rev 7. Pin `freecellPreCosts`. Check: freecell-costs-check. Page:
   `docs/arcade-standard/freecell.md`.
+- **Summit `tripeaksRev` 8**: one card a game can be parked and played back; covered cards and the next stock card can be read.
+  Cards 140, Longest run 30, Stock par 30 (a clear only, 3 off a draw over); no speed, Overcharge, undo or hints. Each level has
+  its own 200 deals, the par the proved fewest draws with a run of ten in the same line. Pin `tripeaksPrePark`. Check:
+  summit-park-check. Page: `docs/arcade-standard/tripeaks.md`.

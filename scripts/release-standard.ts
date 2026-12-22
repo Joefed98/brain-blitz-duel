@@ -247,7 +247,7 @@ export function currentEntry(old: StdEntry): StdEntry {
             raw:
               id === "freecell"
                 ? freecellFlawless(0, 20, 8).raw
-                : tripeaksFlawless(0, 15, 7).raw,
+                : tripeaksFlawless(0, 15, 8).raw,
           };
         if (id === "skyline" || id === "bubble") {
           const replay = GAME_BY_TYPE.get(id)!.replay(
@@ -394,7 +394,7 @@ const partial = {
   wavefront: [2280, 112],
   bubble: [780, 131],
   skyline: [720, 144],
-  tripeaks: [345, 73],
+  tripeaks: [345, 107],
   freecell: [230, 39],
 } as const;
 function probe(

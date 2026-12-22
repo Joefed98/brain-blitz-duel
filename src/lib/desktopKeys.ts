@@ -34,7 +34,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   mahjong: [["Click", "pick a tile"], ["S", "shuffle"], ["Z", "undo"], ["R", "reset"]],
   // Cards & Board: the mouse plays them (a click is a tap, a drag a drag).
   freecell: [["Click", "move a card"], ["Drag", "to a pile"], ["↶ / ⟲", "undo / reset"]],
-  tripeaks: [["Click", "play a card"], ["Space / S", "turn the stock"]],
+  tripeaks: [["Click", "play a card"], ["Space / S", "turn the stock"], ["P", "park a card, or play it"]],
   pokersquares: [["Click", "place the card"]],
   fivehands: [["Click", "take a card, then a square"]],
   pyramid: [["Click", "pick a card or pile"], ["↶ / ⟲", "undo / reset"]],

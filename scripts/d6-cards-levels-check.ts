@@ -35,7 +35,7 @@ import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
 // stamp plays the one before it exactly at every level with one Overcharge window; overcharge-o4-check proves it).
 import { setDealPin } from "../src/lib/duel/dealEra";
 // 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
-setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true);
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true);
 setDealPin("mahjongPreOvercharge", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);
@@ -123,7 +123,7 @@ console.log("1. The rules: the lever and figures, the registry, no hints on Hard
     const fcS = reg.freecell!.levels[l]!.settings;
     check(fcS.cells === FC.FC_LEVEL_RULES_V6[l].cells && fcS.cards === 4 * FC.FC_LEVEL_RULES_V6[l].topRank && fcS.speedFullS === FC.FC_LEVEL_RULES_V6[l].speedFullS, `freecell ${l}: the registry's cells, cards and speed match the sim`);
     const tpS = reg.tripeaks!.levels[l]!.settings;
-    check(tpS.seconds === TP.TP_LEVEL_RULES_V4[l].seconds && tpS.stockTurns === TP.TP_LEVEL_RULES_V4[l].stockTurns && tpS.speedFullS === TP.TP_LEVEL_RULES_V4[l].speedFullS && tpS.glow === TP.TP_LEVEL_RULES_V4[l].glow, `tripeaks ${l}: the registry's clock, stock, speed and glow match the sim`);
+    check(tpS.seconds === TP.TP_LEVEL_RULES_V4[l].seconds && tpS.stockTurns === TP.TP_LEVEL_RULES_V4[l].stockTurns && tpS.speedFullS === undefined && tpS.glow === TP.TP_LEVEL_RULES_V4[l].glow, `tripeaks ${l}: the registry's clock, stock and glow match the sim`);
   }
 }
 

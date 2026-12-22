@@ -100,8 +100,8 @@ const freecellWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Summit: seconds on the clock */
 
-/** tripeaksRev 4's Normal: 60 s (cards/tripeaks.ts TP_RUN_TICKS), a stock of 24. */
-const TP_NORMAL = { seconds: 60, stockTurns: 24 };
+/** tripeaksRev 8's Normal: 60 s, 23 stock cards to draw (cards/tripeaks.ts SUMMIT_SECONDS, SUMMIT_DRAWS). */
+const TP_NORMAL = { seconds: 60, stockTurns: 23 };
 function TripeaksPicture({ level, size }: LeverPictureProps) {
   const s = at("tripeaks", level, TP_NORMAL);
   const H = heightOf(size);

@@ -97,8 +97,8 @@ import { racingDealSeedV3 } from "../../src/lib/duel/racingDealV3.server";
 import { fcCheckpoint, freecellGameAt, FC_REV_COSTS } from "../../src/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "../../src/lib/levels/levels";
 import { FC_DEALS_V4 } from "../../src/lib/arcade/cards/freecellDealsV4.data";
-import { tpCheckpoint, tripeaksGameAt, tripeaksGameFor, TP_REV } from "../../src/lib/arcade/cards/tripeaks";
-import { TP_DEALS } from "../../src/lib/arcade/cards/tripeaksDeals.data";
+import { tpCheckpoint, tripeaksGameAt, tripeaksGameFor, TP_REV_PARK } from "../../src/lib/arcade/cards/tripeaks";
+import { SUMMIT_PARK_DEALS } from "../../src/lib/arcade/cards/summitParkDeals.data";
 import { psCheckpoint, pokerSquaresGameFor, PS_REV } from "../../src/lib/arcade/cards/pokerSquares";
 import { fhCheckpoint, fiveHandsGameAt, fiveHandsGameFor, FH_REV } from "../../src/lib/arcade/cards/fiveHands";
 import { pyCheckpoint, pyramidGameAt, pyramidGameFor, PY_REV } from "../../src/lib/arcade/cards/pyramid";
@@ -369,7 +369,7 @@ export const GAMES: GameSpec[] = [
   // index (the room seed modulo the bank); Poker Squares any seed.
   // The difficulty levels (15 Nov 2026): a level deal plays its level's game (level-tune.ts reads gameForPuzzle).
   { ...simple("freecell", FC_REV_COSTS, FC_REV_COSTS, (rev) => freecellGameAt(rev, null), fcCheckpoint, encodeFreecellRun, replayFreecellRun), seedFor: (n) => roomSeed(n) % FC_DEALS_V4.length, gameForPuzzle: (p) => freecellGameAt(p.freecellRev, levelOfPuzzle(p)) },
-  { ...simple("tripeaks", TP_REV, TP_REV, tripeaksGameFor, tpCheckpoint, encodeTripeaksRun, replayTripeaksRun), seedFor: (n) => roomSeed(n) % TP_DEALS.length, gameForPuzzle: (p) => tripeaksGameAt(p.tripeaksRev, levelOfPuzzle(p)) },
+  { ...simple("tripeaks", TP_REV_PARK, TP_REV_PARK, tripeaksGameFor, tpCheckpoint, encodeTripeaksRun, replayTripeaksRun), seedFor: (n) => roomSeed(n) % SUMMIT_PARK_DEALS.normal.length, gameForPuzzle: (p) => tripeaksGameAt(p.tripeaksRev, levelOfPuzzle(p)) },
   simple("pokersquares", PS_REV, PS_REV, pokerSquaresGameFor, psCheckpoint, encodePokerSquaresRun, replayPokerSquaresRun),
   // Five Hands (31 Oct 2026): born on the arcade standard; any seed (the sim deals the deck and proves its witness).
   { ...simple("fivehands", FH_REV, FH_REV, fiveHandsGameFor, fhCheckpoint, encodeFiveHandsRun, replayFiveHandsRun), gameForPuzzle: (p) => fiveHandsGameAt(p.fiveHandsRev, levelOfPuzzle(p)) },

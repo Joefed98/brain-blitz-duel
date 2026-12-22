@@ -1624,7 +1624,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("freecell"),
     },
-    tripeaks: {
+    // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): the park, no Overcharge; the rounds before keep their help.
+    tripeaks: !dealPinned("tripeaksPrePark") && !dealPinned("tripeaksPreStock") && !dealPinned("tripeaksPreTable") && !dealPinned("tripeaksPreOvercharge") && tripeaksEaseDealt() ? {
+      goal: "Clear the three peaks in long runs, with few stock cards.",
+      how: [
+        { action: "Tap an uncovered card", detail: "one higher or lower than the discard. Change direction as you like; an Ace goes with a King and a Two." },
+        { action: "Tap the stock", detail: "when you are stuck: the next stock card is face up, so you can plan for it. Drawing it ends your run of cards." },
+        { action: "Park one card a game:", detail: "press Park a card, then tap any uncovered card (or drag it to the park). Your run carries on, no longer and no shorter." },
+        { action: "Play the parked card", detail: "one higher or lower than the discard, like any other. It counts as cleared only once you play it." },
+        { action: "Stock par", detail: "at the top is the fewest stock cards this deal can be cleared with. Clear it within par for the full bonus; each card over costs 3 points.", helpOnly: true },
+        { action: "Covered cards", detail: "are dimmed, but you can read them; a card opens when both cards over it are gone.", helpOnly: true },
+        { action: "No plays left", detail: "ends the run: no card to play, no stock and nothing to park.", helpOnly: true },
+        { action: "One deal for everyone,", detail: "always clearable at stock par with a run of ten.", helpOnly: true },
+        { action: "Levels:", detail: "Easy gives 90 seconds and 23 stock cards, Normal 60 seconds and 23, Hard 45 seconds and 18, Expert 32 seconds and 14. Playable cards glow on Easy and Normal. The higher the level, the fewer ways through.", helpOnly: true },
+      ],
+      score: liveStdHelp("tripeaks"),
+    } : {
       goal: "Clear the three peaks.",
       how: [
         { action: "Tap a glowing card", detail: "one higher or lower than the discard; Ace and King wrap.", normalOnly: true },

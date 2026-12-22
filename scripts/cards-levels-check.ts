@@ -120,7 +120,7 @@ console.log("1. The registry mirrors the sims; every level's clock is at most 12
     const ts = reg.tripeaks!.levels[l]!.settings;
     const fhTable = reg.fivehands!.levels[l]!.settings;
     if (l !== "easy") check(fhTable.pair === undefined && fhTable.guide === "none", `fivehands ${l}: one hands table at every level, no squares marked`);
-    check(ts.glow === tp.glow && ts.wrap === tp.wrap && ts.undos === tp.undoLimit && ts.speedFullS === tp.speedFullS, `tripeaks ${l}: registry glow, wrap, undos and speed match the sim`);
+    check(ts.glow === tp.glow && ts.wrap === tp.wrap && ts.undos === 0 && ts.hints === "none" && ts.parks === 1 && ts.seconds === TP.SUMMIT_SECONDS[l] && ts.stockTurns === TP.SUMMIT_DRAWS[l] && ts.speedFullS === undefined, `tripeaks ${l}: registry glow, wrap, park, clock and stock match the sim; no undo, hints or speed`);
     const fh = FH_DRAFT_SECONDS[l];
     const hs = reg.fivehands!.levels[l]!.settings;
     check(hs.seconds === fh && hs.guide === (l === "easy" ? "marked squares" : "none"), `fivehands ${l}: registry clock and guidance match the sim`);

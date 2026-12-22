@@ -74,32 +74,32 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
     "easy": {
       "goal": "Clear the three peaks, one up or down from the discard, in 90 seconds.",
       "how": [
-        "90 seconds; the whole stock; the easiest deals.",
-        "Playable cards glow; Ace and King wrap.",
-        "3 undos, back one play or stock card each. Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
+        "90 seconds and 23 stock cards; the easiest deals.",
+        "Playable cards glow; an Ace goes with a King and a Two.",
+        "Park one card a game: your run carries on, and you play it back like any other card."
       ],
-      "intro": "Clear the peaks in long runs; speed full by 30 s. Up to 200.",
-      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 30 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
+      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
     },
     "hard": {
       "goal": "Clear the three peaks, one up or down from the discard, in 45 seconds.",
       "how": [
-        "45 seconds; the stock cut to 18 cards.",
-        "No glow: find the playable cards yourself; Ace and King wrap.",
-        "No undo and no hints."
+        "45 seconds and 18 stock cards; deals with fewer ways through.",
+        "No glow: find the playable cards yourself; an Ace goes with a King and a Two.",
+        "Park one card a game: your run carries on, and you play it back like any other card."
       ],
-      "intro": "Clear the peaks in long runs; speed full by 31 s. Up to 200.",
-      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 31 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
+      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
     },
     "expert": {
       "goal": "Clear the three peaks, one up or down from the discard, in 32 seconds.",
       "how": [
-        "32 seconds; the stock cut to 14 cards.",
-        "No glow: find the playable cards yourself; Ace and King wrap.",
-        "No undo and no hints."
+        "32 seconds and 14 stock cards; the deals with the fewest ways through.",
+        "No glow: find the playable cards yourself; an Ace goes with a King and a Two.",
+        "Park one card a game: your run carries on, and you play it back like any other card."
       ],
-      "intro": "Clear the peaks in long runs; speed full by 27 s. Up to 200.",
-      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 27 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
+      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
     }
   },
   "fivehands": {

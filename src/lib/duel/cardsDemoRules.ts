@@ -1,3 +1,5 @@
+import { dealPinned, type DealPin } from "./dealEra";
+
 /**
  * Base stamps of the archived Normal recordings. Keep reading those demos on
  * their own rules. New recordings can also use the explicit revisions below.
@@ -21,24 +23,25 @@ export const CARDS_DEMO_OVERCHARGE: Readonly<Record<string, number>> = { mahjong
 export const CARDS_DEMO_TABLE: Readonly<Partial<Record<string, number>>> = {
   freecell: 8,
   mahjong: 5,
-  tripeaks: 7,
+  tripeaks: 8,
   fivehands: 5,
 };
 
 /** A recording on the stamp before today's still plays where the play is the same (Free Cell: only the points moved). */
-const CARDS_DEMO_BEFORE: Readonly<Partial<Record<string, number>>> = { freecell: 7 };
+const CARDS_DEMO_BEFORE: Readonly<Partial<Record<string, number>>> = { freecell: 7, tripeaks: 7 };
 
 /**
  * Games whose rules have changed since their archived recording (22 Dec 2026, docs/gameplay/): the recording still
  * plays on its own stamp (cardsDemoPlays), but it would teach another game, so the intro shows its still until one is
- * recorded on today's stamp (CARDS_DEMO_TABLE).
+ * recorded on today's stamp (CARDS_DEMO_TABLE). Under the pin named, the rules before are the ones dealt.
  */
-const CARDS_DEMO_CHANGED: ReadonlySet<string> = new Set(["fivehands"]);
+const CARDS_DEMO_CHANGED: Readonly<Partial<Record<string, DealPin>>> = { fivehands: "fivehandsPreDraft", tripeaks: "tripeaksPrePark" };
 
 /** Whether the intro may show a saved demo for `type`: one the rule plays, on the game as it is now. */
 export function cardsDemoTeaches(type: string, puzzle: unknown): boolean {
   if (!cardsDemoPlays(type, puzzle)) return false;
-  if (!CARDS_DEMO_CHANGED.has(type)) return true;
+  const pin = CARDS_DEMO_CHANGED[type];
+  if (!pin || dealPinned(pin)) return true;
   return (puzzle as Record<string, unknown>)[CARDS_DEMO_STAMPS[type]!.field] === CARDS_DEMO_TABLE[type];
 }
 

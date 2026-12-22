@@ -83,8 +83,9 @@ import { FC_REV, FC_REV_COSTS, fcPlayLevelOf, fcV8Bank, FC_REV_PAR98, FC_REV_SHA
 import { TP_EXPERT_DEALS, TP_HARD_NOWRAP_DEALS } from "@/lib/arcade/cards/tripeaksExpert.data";
 import { TP_EASY_DEALS } from "@/lib/arcade/cards/tripeaks";
 import { FC_DEALS } from "@/lib/arcade/cards/freecellDeals.data";
-import { TP_LEVEL_RULES_V4, TP_REV, TP_REV_EASE, TP_REV_OC, TP_REV_PAR, TP_REV_SHARE, TP_REV_TABLE, TP_REV_STOCK, tpV4Deals } from "@/lib/arcade/cards/tripeaks";
+import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK, TP_LEVEL_RULES_V4, TP_REV, TP_REV_EASE, TP_REV_OC, TP_REV_PAR, TP_REV_SHARE, TP_REV_TABLE, TP_REV_STOCK, tpV4Deals } from "@/lib/arcade/cards/tripeaks";
 import { TP_DEALS } from "@/lib/arcade/cards/tripeaksDeals.data";
+import { SUMMIT_PARK_DEALS } from "@/lib/arcade/cards/summitParkDeals.data";
 import { PS_REV } from "@/lib/arcade/cards/pokerSquares";
 import { FH_LEVEL_RULES, FH_LEVEL_RULES_V4, FH_REV, FH_REV_128, FH_REV_FLAT } from "@/lib/arcade/cards/fiveHands";
 import { FH_LEVEL_DECKS } from "./fiveHandsLevelDecks.server";
@@ -188,6 +189,12 @@ export function generateFreecell(level?: Level): FreecellPuzzleData {
 
 /** TriPeaks: a bank deal (its index), proved clearable with a run of ten. */
 export function generateTripeaks(level?: Level): TripeaksPuzzleData {
+  // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): the park and no Overcharge, every level on its own proved
+  // deals. Checks written for the stamps before pin tripeaksPrePark (or an older Summit pin).
+  if (!(["tripeaksPrePark", "tripeaksPreStock", "tripeaksPreTable", "tripeaksPreOvercharge", "tripeaksPreEase", "cardsPreShare", "d6PreLevels"] as const).some((pin) => dealPinned(pin))) {
+    const name = summitLevelOf(level);
+    return { type: "tripeaks", seed: randomBelow(SUMMIT_PARK_DEALS[name].length), tripeaksRev: TP_REV_PARK, timeLimitMs: SUMMIT_SECONDS[name] * 1000 + ARCADE_PHASE_SLACK_MS } as TripeaksPuzzleData;
+  }
   // tripeaksRev 4 (D6, 23 Nov 2026): rev 3's game on easier run, stock par and speed figures. Checks written for rev 3
   // pin tripeaksPreEase.
   const tripeaksRev = dealPinned("tripeaksPreEase") ? TP_REV_SHARE : TP_REV;

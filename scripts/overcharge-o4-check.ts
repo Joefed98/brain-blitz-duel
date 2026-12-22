@@ -37,7 +37,7 @@ import { encodeMahjongRun, replayMahjongRun } from "../src/lib/duel/mahjong";
 import { encodePyramidRun, encodeTripeaksRun, replayPyramidRun, replayTripeaksRun } from "../src/lib/duel/cards";
 import { decodeClayRun, encodeClayRun, replayClayRun } from "../src/lib/duel/clayShoot";
 import { decodeWhackRun, encodeWhackRun, replayWhackRun } from "../src/lib/duel/whack";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { engineScoreLines } from "../src/lib/duel/engineBreakdown";
@@ -54,6 +54,8 @@ import { KITS_ENGINE } from "./puzzle-fairness/kits-engine";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { playBonk } from "./d3-speed-players";
 
+// This check is about the Overcharge stamps; Summit tripeaksRev 8 (22 Dec 2026) has none, so its era before is pinned.
+setDealPin("tripeaksPrePark", true);
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {

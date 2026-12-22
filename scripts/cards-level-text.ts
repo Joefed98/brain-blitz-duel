@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import { FC_V8_TABLE, fcV8Spec } from "../src/lib/arcade/cards/freecell";
 import { mahjongLevelRulesFor, MAHJONG_REV_TURTLE, mahjongLevelSpec } from "../src/lib/arcade/mahjong";
-import { TP_LEVEL_RULES_V4, TP_REV_STOCK, TP_STOCK_TURNS, tpLevelSpec } from "../src/lib/arcade/cards/tripeaks";
+import { SUMMIT_DRAWS, SUMMIT_SECONDS, SUMMIT_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
 import { FH_TURNS } from "../src/lib/arcade/cards/fiveHands";
 import { FH_DRAFT_SECONDS, FH_STD_SPEC_V5 } from "../src/lib/arcade/cards/fiveHandsDraft";
 import { PY_LEVEL_RULES_V4, PY_REV_ROWS, pyCardsIn, pyLevelSpec } from "../src/lib/arcade/cards/pyramid";
@@ -48,16 +48,16 @@ for (const l of LV) {
     intro: `Clear pairs of the ${mj.layout.tiles} tiles; bonuses for no shuffles and speed. Up to 200.`,
     score: stdHelp(mahjongLevelSpec(l, MAHJONG_REV_TURTLE)),
   };
-  const tp = TP_LEVEL_RULES_V4[l];
+  // tripeaksRev 8 (22 Dec 2026): the park; no undo, hints or speed at any level.
   text.tripeaks[l] = {
-    goal: `Clear the three peaks, one up or down from the discard, in ${tp.seconds} seconds.`,
+    goal: `Clear the three peaks, one up or down from the discard, in ${SUMMIT_SECONDS[l]} seconds.`,
     how: [
-      `${tp.seconds} seconds; ${tp.stockTurns === TP_STOCK_TURNS ? "the whole stock" : `the stock cut to ${tp.stockTurns} cards`}${l === "easy" ? "; the easiest deals" : ""}.`,
-      `${tp.glow ? "Playable cards glow" : "No glow: find the playable cards yourself"}; ${tp.wrap ? "Ace and King wrap" : "no wrap: an Ace never goes on a King or a King on an Ace"}.`,
-      tp.hintLimit === 0 ? (tp.undoLimit ? `${tp.undoLimit} undos; no hints.` : "No undo and no hints.") : `${tp.undoLimit ? `${tp.undoLimit} undos, back one play or stock card each. ` : ""}${hintLine(tp.hintCost, tp.hintLimit, l === "easy")}`,
+      `${SUMMIT_SECONDS[l]} seconds and ${SUMMIT_DRAWS[l]} stock cards; ${l === "easy" ? "the easiest deals" : l === "hard" ? "deals with fewer ways through" : "the deals with the fewest ways through"}.`,
+      `${l === "easy" ? "Playable cards glow" : "No glow: find the playable cards yourself"}; an Ace goes with a King and a Two.`,
+      "Park one card a game: your run carries on, and you play it back like any other card.",
     ],
-    intro: `Clear the peaks in long runs; speed full by ${tp.speedFullS} s. Up to 200.`,
-    score: stdHelp(tpLevelSpec(l, TP_REV_STOCK)),
+    intro: "Clear the peaks in long runs, with few stock cards. Up to 200.",
+    score: stdHelp(SUMMIT_STD_SPEC),
   };
   // fiveHandsRev 5 (22 Dec 2026): the draft; the clock, the decks and Easy's marked squares.
   const secs = FH_DRAFT_SECONDS[l];

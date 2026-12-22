@@ -1846,6 +1846,8 @@ function gradeUnderRev(
         stockLeft: run.stockLeft,
         // tripeaksRev 2: stock cards turned and the deal's stock par (the reveal's Stock par tile).
         ...((puzzle.tripeaksRev ?? 1) >= 2 ? { stockTurns: run.stockTurns, stockPar: run.stockPar } : {}),
+        // tripeaksRev 8: 0 the park unused, 1 the parked card played, 2 it is still parked.
+        ...(run.parked === undefined ? {} : { parked: run.parked }),
         ...(tpLevel ? { level: tpLevel, hints: run.hints, undos: run.undos } : {}),
         finished: run.finished,
         finishSeconds: run.finishSeconds,

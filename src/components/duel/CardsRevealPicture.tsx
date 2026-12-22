@@ -16,6 +16,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { drawFreecell, fcColStep, FC_BTN_ROW_Y, FC_COL_H, FC_COL_Y, FC_WORLD_W } from "@/lib/arcade/cards/freecell.renderer";
 import { FC_REV_COSTS, fcCardsOf } from "@/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "@/lib/levels/levels";
+import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
 import { drawTripeaks, TP_PILE_H, TP_PILE_Y, TP_WORLD_W } from "@/lib/arcade/cards/tripeaks.renderer";
 import { drawPyramid, PY_PILE_H, PY_PILE_Y, PY_WORLD_W } from "@/lib/arcade/cards/pyramid.renderer";
 import { pyCardsOf, pyPairsFullOf } from "@/lib/arcade/cards/pyramid";
@@ -117,7 +118,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
           : (ctx) => drawTripeaks(ctx, s, { width: TP_WORLD_W, height: 772 }),
         facts: [
           { label: "Cleared", value: `${r.cleared}/28`, best: r.finished },
-          { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
+          puzzle.tripeaksRev === TP_REV_PARK ? { label: "Park", value: ["Not used", "Played", "Still parked"][r.parked ?? 0]! } : { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
           (puzzle.tripeaksRev ?? 1) >= 2 ? { label: "Stock", value: `${r.stockTurns} (par ${r.stockPar})`, best: r.finished && r.stockTurns <= r.stockPar } : { label: "Time", value: r.finished ? secs(r.finishSeconds) : "–" },
         ],
         marks: { label: `Best run ${r.bestRun}`, filled: Math.min(10, r.bestRun), of: 10 },

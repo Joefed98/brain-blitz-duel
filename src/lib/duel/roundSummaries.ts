@@ -7,6 +7,7 @@ import { pairsOf } from "./attentionLevels";
 import { bastionBaseMax, bastionStdSpecFor } from "@/lib/arcade/bastionTank";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
 import { FC_REV_COSTS, FC_V8_TABLE, fcPlayLevelOf } from "@/lib/arcade/cards/freecell";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
 import { LAB_STARS } from "./depth/labyrinth";
@@ -1297,6 +1298,11 @@ const freecellSummary: SummaryBuilder = (result) => {
 const tripeaksSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const done = result.extra?.["finished"] === true;
+  if (n("tripeaksRev") === TP_REV_PARK)
+    return {
+      summary: `${n("cleared")} of 28 cleared, best run ${n("bestRun")}`,
+      detail: [done ? `Cleared with ${n("stockTurns")} stock cards (par ${n("stockPar")})` : n("parked") === 2 ? "A card still parked" : `${n("stockLeft")} stock cards left`],
+    };
   return {
     summary: `${n("cleared")} of 28 cleared, ${n("peaks")} peak tops, best run ${n("bestRun")}`,
     detail: [done ? `Cleared in ${n("finishSeconds").toFixed(1)} s` : `${n("stockLeft")} stock cards left`],

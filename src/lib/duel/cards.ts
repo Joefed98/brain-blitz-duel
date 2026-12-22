@@ -7,7 +7,7 @@ import {
   fcCheckpoint, fcHomeCount, fcSortedCards, freecellGameFor, freecellLevelGame, freecellV8Game, fcPlayLevelOf, FC_REV_COSTS, type FcPlayLevel, FC_CHECKPOINT_INTERVAL, FC_CHECKPOINT_KEYS, type FcCheckpoint, type FcLevelName, type FcState,
 } from "@/lib/arcade/cards/freecell";
 import {
-  tpCheckpoint, tripeaksGameFor, tripeaksLevelGame, tripeaksOcGame, TP_REV_OC, TP_CHECKPOINT_INTERVAL, TP_CHECKPOINT_KEYS, type TpCheckpoint, type TpState,
+  tpCheckpoint, tripeaksGameFor, tripeaksLevelGame, tripeaksOcGame, TP_REV_OC, TP_CHECKPOINT_INTERVAL, TP_CHECKPOINT_KEYS, type TpCheckpoint, type TpState, summitLevelOf, summitParkGame, TP_REV_PARK, type SummitLevel,
 } from "@/lib/arcade/cards/tripeaks";
 import {
   psCheckpoint, psTotals, pokerSquaresGameFor, PS_CHECKPOINT_INTERVAL, PS_CHECKPOINT_KEYS, type PsCheckpoint, type PsState,
@@ -158,9 +158,19 @@ export interface TripeaksResult extends FlatReplay<TpState, TpCheckpoint> {
   /** The difficulty levels: hints asked for and undos made (0 at Normal). */
   hints: number;
   undos: number;
+  /** tripeaksRev 8: 0 the park unused, 1 the parked card played, 2 it is still parked. */
+  parked?: number;
 }
 
 const tpLevelRuns = new Map<string, ReturnType<typeof makeArcadeRun<TpState, TpCheckpoint>>>();
+const tpParkRuns = new Map<SummitLevel, ReturnType<typeof makeArcadeRun<TpState, TpCheckpoint>>>();
+/** tripeaksRev 8's run (the park, 22 Dec 2026) at a level; a deal without one is Normal's. */
+function tpParkRun(level: string | null | undefined) {
+  const name = summitLevelOf(level);
+  let r = tpParkRuns.get(name);
+  if (!r) tpParkRuns.set(name, (r = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: summitParkGame(name), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL })));
+  return r;
+}
 /** A level deal's run: tripeaksRev 4's are D6's levels (23 Nov 2026), any earlier stamp the levels before them. */
 function tpLevelRun(level: LevelName, rev: number | null | undefined) {
   const v4 = (rev ?? 0) >= 4;
@@ -174,11 +184,11 @@ function tpLevelRun(level: LevelName, rev: number | null | undefined) {
 
 /** The single place a Summit score is worked out (no stamp: tripeaksRev 1; a level deal on its level's game). */
 export function replayTripeaksRun(seed: number, raw: string, rev?: number | null, level?: string | null): TripeaksResult {
-  const r = (isLevelName(level) ? tpLevelRun(level, rev) : rev === 7 ? tpRun7 : rev === 6 ? tpRun6 : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
+  const r = (rev === TP_REV_PARK ? tpParkRun(level) : isLevelName(level) ? tpLevelRun(level, rev) : rev === 7 ? tpRun7 : rev === 6 ? tpRun6 : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
   const s = r.state;
   return {
     ...r, cleared: s.clearedCount, peaks: s.peaks, bestRun: s.bestRun, finished: s.ended === 1, finishSeconds: s.finishTick / 60, stockLeft: s.stock.length - s.stockPos,
-    stockTurns: s.turns, stockPar: s.stockPar ?? 0, hints: s.hints ?? 0, undos: s.undos ?? 0,
+    stockTurns: s.turns, stockPar: s.stockPar ?? 0, ...(s.parked === undefined ? {} : { parked: s.parked >= 0 ? 2 : s.parkUsed ? 1 : 0 }), hints: s.hints ?? 0, undos: s.undos ?? 0,
   };
 }
 

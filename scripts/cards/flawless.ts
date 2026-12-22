@@ -5,7 +5,8 @@
  */
 import { recordInput, inputAt, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { FC_CHECKPOINT_INTERVAL, FC_INPUT_MOVE, fcCheckpoint, freecellGameAt, type FcState } from "../../src/lib/arcade/cards/freecell";
-import { TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, tpCheckpoint, tripeaksGameFor, type TpState } from "../../src/lib/arcade/cards/tripeaks";
+import { TP_REV_PARK, TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, tpCheckpoint, tripeaksGameFor, type TpState } from "../../src/lib/arcade/cards/tripeaks";
+import { summitLineAct, summitParkLine } from "./summitParkBots";
 import { PS_CHECKPOINT_INTERVAL, PS_INPUT_PLACE, psCheckpoint, psTargetGrid, pokerSquaresGameFor, type PsState } from "../../src/lib/arcade/cards/pokerSquares";
 import { FH_CHECKPOINT_INTERVAL, FH_INPUT_PICK, FH_INPUT_PLACE, fhCheckpoint, fhDeal, fiveHandsGameFor, type FhState } from "../../src/lib/arcade/cards/fiveHands";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun } from "../../src/lib/duel/cards";
@@ -49,6 +50,7 @@ export function freecellFlawless(seed: number, gap = 20, rev = 1): { raw: string
 export function tripeaksFlawless(seed: number, gap = 15, rev = 1): { raw: string; state: TpState } {
   const game = tripeaksGameFor(rev);
   const deal = game.init(seed).deal;
+  if (rev === TP_REV_PARK) return play(game, seed, summitParkLine("normal", deal).map((a) => ({ ...summitLineAct(a), b: 0, c: 0, d: 0 })), gap, tpCheckpoint, TP_CHECKPOINT_INTERVAL, encodeTripeaksRun);
   const taps = (rev >= 2 ? tripeaksParSolution(deal, rev) : tripeaksSolution(deal)).map((a) => ({ k: TP_INPUT_TAP, a, b: 0, c: 0, d: 0 }));
   return play(game, seed, taps, gap, tpCheckpoint, TP_CHECKPOINT_INTERVAL, encodeTripeaksRun);
 }

@@ -163,7 +163,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     racing: "Keep your average speed high; a bonus for each clean sector. Up to {max}.",
     // Cards & Board (the arcade scoring standard from their first revision).
     freecell: "Move cards home, every one counts; bonuses for few moves and speed. Up to {max}.",
-    tripeaks: "Clear the peaks; bonuses for peak tops, runs, a clear, few stock cards, speed. Up to {max}.",
+    tripeaks: "Clear the peaks; bonuses for a long run and for a clear with few stock cards. Up to {max}.",
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
     blockfall: "Clear lines; bonuses for pieces placed, multi-line clears and a low stack. Up to {max}.",

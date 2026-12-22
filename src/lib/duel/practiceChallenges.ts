@@ -233,7 +233,12 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
   const falling = (max: number, n: number, full: number, zero: number) =>
     n <= full ? max : n >= zero ? 0 : Math.floor((max * (zero - n)) / (zero - full));
   const finished = extra["finished"] === true;
-  if (extra["tripeaksRev"] === 6 || extra["tripeaksRev"] === 7) {
+  if (extra["tripeaksRev"] === 6 || extra["tripeaksRev"] === 7 || extra["tripeaksRev"] === 8) {
+    // tripeaksRev 8 has no speed points: its challenge still reads the Hard deal's time (full by 31 s, none at 45 s).
+    if (label === "Speed" && extra["tripeaksRev"] === 8) {
+      const seconds = extra["finishSeconds"];
+      return finished && typeof seconds === "number" ? falling(25, Math.ceil(seconds), 31, 45) : 0;
+    }
     if (label === "Peak tops") return Math.min(3, count("peaks") ?? 0) * 10;
     if (label === "Longest run") return Math.floor((10 * Math.min(6, count("bestRun") ?? 0)) / 6);
     if (label === "Stock par") {

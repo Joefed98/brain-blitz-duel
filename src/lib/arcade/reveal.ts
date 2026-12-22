@@ -21,6 +21,7 @@ import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
 import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
+import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK } from "./cards/tripeaks";
 import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
@@ -133,6 +134,22 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
   };
 }
 
+/** Summit tripeaksRev 8 (22 Dec 2026): the longest run, the stock against par and the park; nothing for peak tops or speed. */
+function summitPark8(r: Run, s: number): ArcadeRevealData {
+  const seconds = SUMMIT_SECONDS[summitLevelOf(r["level"] as string | undefined)];
+  return {
+    axis: { value: n(r, "cleared"), max: 28, label: "Cards cleared" },
+    lines: [`${n(r, "cleared")} / 28 cleared → ${s}`],
+    tiles: [
+      { label: "Longest run", value: String(n(r, "bestRun")) },
+      { label: "Stock drawn", value: `${n(r, "stockTurns")} · par ${n(r, "stockPar")}` },
+      { label: "Park", value: ["Not used", "Played", "Still parked"][n(r, "parked")] ?? "Not used" },
+      { label: "Time", value: b(r, "finished") ? sec(n(r, "finishSeconds")) : "—" },
+    ],
+    outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < seconds ? "crash" : "time",
+  };
+}
+
 /** Free Cell freecellRev 8 (22 Dec 2026): cards home, then a finish's moves and time; nothing for sorted runs. */
 function freecellCosts(r: Run, s: number): ArcadeRevealData {
   const cards = 4 * FC_V8_TABLE[fcPlayLevelOf(r["level"] as string | undefined)].topRank;
@@ -207,7 +224,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "finished") ? "finish" : "time",
   }),
-  tripeaks: (r, s) => ({
+  tripeaks: (r, s) => (n(r, "tripeaksRev") === TP_REV_PARK ? summitPark8(r, s) : {
     axis: { value: n(r, "cleared"), max: 28, label: "Cards cleared" },
     lines: [`${n(r, "cleared")} / 28 cleared → ${s}`],
     tiles: [
