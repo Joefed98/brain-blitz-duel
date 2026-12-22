@@ -267,6 +267,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Pattern overhaul (15 Nov 2026): gravityRev 8 gives undone tilts back and limits each board to par + 8 (and
   // older demos may show stars), so only a demo recorded on gravityRev 8 plays; until then the intro shows its still.
   if (data.type === "gravity" && demo?.puzzle.type === "gravity" && (demo.puzzle.gravityRev ?? 0) < 8) return null;
+  // gravityRev 10 (22 Dec 2026): switch cups and no tilt limits; an older demo has neither.
+  if (data.type === "gravity" && demo?.puzzle.type === "gravity" && demo.puzzle.gravityRev !== PATTERN_DEC22_STAMPS.gravity.rev) return null;
   // The Pattern overhaul (15 Nov 2026): Chroma Lines flowRev 3 cuts a crossed line and a tap on a dot no longer clears
   // it, so only a demo recorded on flowRev 3 plays; until then the intro shows its still.
   if (data.type === "flow" && demo?.puzzle.type === "flow" && (demo.puzzle.flowRev ?? 0) < 3) return null;

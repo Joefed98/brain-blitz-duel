@@ -9,6 +9,7 @@ import { dealIceSlideSave } from "./iceSlideLevels.server";
 import { dealLaserGlass } from "./laserLevels.server";
 import { prePatternDec22Pinned } from "./patternDec22";
 import { dealPipesValve } from "./pipesValve.server";
+import { dealTopsySwitch } from "./topsySwitch.server";
 import type { PuzzleData } from "./types";
 import { dealUnblockJoint } from "./unblock.server";
 
@@ -22,5 +23,6 @@ export function dealPatternDec22(puzzle: PuzzleData, context: GenerateContext): 
   if (puzzle.type === "blockparty" && puzzle.blockRev === 4) return dealBlockJoins(puzzle, level, seed);
   if (puzzle.type === "pipes" && puzzle.pipesRev === 5) return dealPipesValve(puzzle, level, seed);
   if (puzzle.type === "iceslide" && puzzle.slideRev === 5) return dealIceSlideSave(puzzle, level, seed);
+  if (puzzle.type === "gravity" && (puzzle.gravityRev === 8 || puzzle.gravityRev === 9)) return dealTopsySwitch(puzzle, level, seed);
   return puzzle;
 }

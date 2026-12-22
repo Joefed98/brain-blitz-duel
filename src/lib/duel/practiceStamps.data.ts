@@ -42,7 +42,7 @@ export const PRACTICE_STAMPS = {
   "freekick": "freekickRev=8 puzzleScoreRev=3 speedPar=1",
   "goldrush": "goldrushRev=1 puzzleScoreRev=3 speedPar=1",
   "golfsol": "golfSolRev=1 puzzleScoreRev=3 speedPar=1",
-  "gravity": "gravityRev=9 patternTimingRev=1 puzzleScoreRev=3 speedPar=1",
+  "gravity": "gravityRev=10 patternTimingRev=1 puzzleScoreRev=3 speedPar=1",
   "homerun": "homerunRev=7 puzzleScoreRev=3 speedPar=1",
   "hotfloor": "puzzleScoreRev=3 speedPar=1",
   "hover": "hoverRev=14 puzzleScoreRev=3 speedPar=1",

@@ -24,6 +24,10 @@ import { replayTopsyPuzzle } from "../src/lib/duel/topsy";
 import type { GravityDir, GravityPuzzleData } from "../src/lib/duel/types";
 import { startServer } from "./arcade-perf";
 import { warmUp } from "./browser-load";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// gravityRev 10 (22 Dec 2026) deals switch cups and no tilt limits; this check pins the stamps before it (topsy-switch-check proves the new one).
+pinPrePatternDec22(true);
 
 const CHROMIUM = process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium";
 const URL_ARG = process.argv.find((a) => a.startsWith("--url="))?.slice(6);

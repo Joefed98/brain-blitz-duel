@@ -59,6 +59,8 @@ function parMovesSpeed(type: PatternStdType, input: StandardInput): number {
   // slideRev 4 / gravityRev 7 (puzzle polish, 3 Nov 2026): full a little earlier.
   // Topsy-Turvy's difficulty levels (16 Nov 2026): a round dealt at a level is full speed by its level's time
   // (gravity.levels.ts `speedFullByS`); Normal and every round dealt before levels keep the stamp's.
+  // gravityRev 10 (22 Dec 2026): every level's own time is on its trial table.
+  if (usesPatternDec22(input.puzzle, "gravity")) return speedPoints(PAR_MOVES_STD.speed, input.msLeft, input.limitMs, TOPSY_SWITCH_LEVELS[puzzleLevel(input.puzzle)].fullByS * 1000);
   const level = type === "gravity" ? topsyLevelSettings(input.puzzle) : null;
   if (level && usesParStrict(input.puzzle)) return speedPoints(PAR_MOVES_STD.speed, input.msLeft, input.limitMs, (patternLevelFullByS("gravity", input.puzzle) ?? level.speedFullByS) * 1000);
   // Topsy-Turvy gravityRev 9 (D4, topsyLine.ts): Normal full speed by 40 s; gravityRev 7 and 8 keep the stricter 32 s.
@@ -336,7 +338,8 @@ const tessellate: StandardGame = {
 import { countedSlides } from "../slide";
 import { usesPatternNov15 as usesSkidOverhaul } from "../patternNov15";
 import { gameLevelSettings as skidLevelSettings } from "@/lib/levels/gameLevels";
-import { puzzleLevel as skidPuzzleLevel } from "@/lib/levels/levels";
+import { puzzleLevel, puzzleLevel as skidPuzzleLevel } from "@/lib/levels/levels";
+import { TOPSY_SWITCH_LEVELS } from "@/lib/levels/pattern/gravity.levels";
 import type { IceSlideLevelSettings } from "@/lib/levels/pattern/iceslide.levels";
 
 /**

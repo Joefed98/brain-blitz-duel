@@ -1074,7 +1074,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("bomb"),
     },
-    gravity: {
+    gravity: !prePatternDec22Pinned() ? {
+      // gravityRev 10 (22 Dec 2026): switch cups, and no tilt limits.
+      goal: "Tilt to roll every ball into its own hole, board after board.",
+      how: [
+        { action: "Swipe or use the arrows", detail: "to tilt the board. Every ball rolls until something stops it." },
+        { action: "A ball drops home", detail: "as it rolls over its own colour’s hole, and then blocks the others." },
+        { action: "A dashed ring is a switch:", detail: "fill it and the striped wall turns to its dashed outline." },
+        { action: "A ring with a solid arrow", detail: "turns the whole tray, and the balls roll down on their own.", helpOnly: true },
+        { action: "If a ball is in the way,", detail: "the wall pulses and turns after the first roll that leaves its path clear.", helpOnly: true },
+        { action: "Several switches on one roll:", detail: "the wall turns first, then each tray turn in the order of the balls at the top.", helpOnly: true },
+        { action: "Fewest tilts", detail: "(par, shown on screen) score a bonus. The balls’ own rolls aren’t counted." },
+        { action: "Tilt as often as you like.", detail: "Undo gives the tilt back and Reset gives back the board’s; the clock keeps running.", helpOnly: true },
+        { action: "A tilt made in time", detail: "counts with everything it sets off.", helpOnly: true },
+        { action: "Arrows or a joystick:", detail: "choose in the game menu (⋮) or Settings → Game controls.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is two boards of 3 balls with no switches; Normal three of 6 with a turning wall; Hard three of 7 with tray turns; Expert three of 8 with both.", helpOnly: true },
+      ],
+      score: PATTERN_DEC22_HELP.gravity,
+    } : {
       // gravityRev 3 (the remodel, topsy.ts); stored older rounds keep their own reveal.
       goal: "Tilt to roll every ball into its own hole, three boards in a row.",
       how: [

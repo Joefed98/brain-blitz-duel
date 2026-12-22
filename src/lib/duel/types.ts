@@ -2030,6 +2030,8 @@ export interface GravityPuzzleData {
   timeLimitMs?: number;
   /** gravityRev 3: each board's tilt limit (public; topsyTiltLimit of its minimum). */
   tiltLimits?: number[];
+  /** gravityRev 10 (22 Dec 2026): each board's par, shown in play (there are no tilt limits). */
+  boardPars?: number[];
   /** Server-side only (gravityRev 3): each board's fewest tilts to get every ball home. */
   boardMins?: number[];
   /** Server-side only (gravityRev 3): each board's fewest tilts home with every star. */

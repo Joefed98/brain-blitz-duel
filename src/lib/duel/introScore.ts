@@ -123,7 +123,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tubes: logicStandardIntro("tubes"),
     safe: logicStandardIntro("safe"),
     bomb: logicStandardIntro("bomb"),
-    gravity: parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,
+    gravity: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.gravity : parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,
     nonogram: logicStandardIntro("nonogram"),
     flood: logicStandardIntro("flood"),
     tiles: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.tiles : PATTERN_STD_INTRO.tiles,
