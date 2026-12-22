@@ -21,15 +21,16 @@ import { serverNow } from "@/lib/duel/clock";
 import { TAP_LOG_MAX, encodeTapTimes, decodeTapTimes } from "@/lib/duel/tapLog";
 import {
   SNAP_COLOURS,
+  SNAP_REV_AGREED,
   SNAP_RULE_COLOUR,
   SNAP_RULE_NUMBER,
   SNAP_RULE_TEN,
   SNAP_TIME_MS,
   snapDealOf,
   replaySnap,
-  snapGapMs,
+  snapGapOf,
   snapMatches,
-  snapRuleAt,
+  snapRuleOf,
   snapRunEndMs,
   snapTimeLimitMs,
   snapWindowIndex,
@@ -42,7 +43,14 @@ import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useStageState } from "@/lib/duel/stageState";
 import { soundCue } from "@/lib/fx/soundCues";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
-import { SNAP_FINISH_MAX_MISSES, SNAP_FINISH_MAX_WRONG } from "@/lib/duel/standard/snapRules";
+import {
+  SNAP_AGREED_SPEED_FULL_MS,
+  SNAP_FINISH_MAX_MISSES,
+  SNAP_FINISH_MAX_WRONG,
+  SNAP_SPEED_FULL_MS,
+} from "@/lib/duel/standard/snapRules";
+import { puzzleLevel } from "@/lib/levels/levels";
+import { speedLevelLine } from "@/lib/levels/speedLevels";
 import {
   RevealBars,
   RevealCaption,
@@ -106,11 +114,11 @@ export function snapShownRule(
   const next = top + 1;
   if (next < puzzle.cards.length && puzzle.phases.includes(next) && next > 0) {
     // The pause starts when the last card of the stretch has had its whole gap.
-    const pauseFrom = puzzle.at[top]! + snapGapMs(top, puzzle.cards.length);
-    if (t >= pauseFrom) return { rule: snapRuleAt(puzzle.phases, next), fresh: true };
+    const pauseFrom = puzzle.at[top]! + snapGapOf(puzzle, top);
+    if (t >= pauseFrom) return { rule: snapRuleOf(puzzle, next), fresh: true };
   }
-  if (top < 0) return { rule: snapRuleAt(puzzle.phases, 0), fresh: true };
-  const rule = snapRuleAt(puzzle.phases, top);
+  if (top < 0) return { rule: snapRuleOf(puzzle, 0), fresh: true };
+  const rule = snapRuleOf(puzzle, top);
   // The new rule keeps its highlight through the stretch's first card (nothing to match yet).
   return { rule, fresh: puzzle.phases.includes(top) };
 }
@@ -141,6 +149,19 @@ const SNAP_RULE_RAIL: Record<
 };
 const SNAP_RULES: readonly SnapRule[] = [SNAP_RULE_NUMBER, SNAP_RULE_COLOUR, SNAP_RULE_TEN];
 
+/** The rules a deal plays, in the rail's order (Easy has no Make 10). */
+const railRules = (deal: SnapPuzzleData): readonly SnapRule[] =>
+  deal.rules ? SNAP_RULES.filter((r) => deal.rules!.includes(r)) : SNAP_RULES;
+
+/** Is rule `r` over by card `top`: no later block of the deal plays it (Expert's rules come back). */
+function ruleOver(deal: SnapPuzzleData, r: SnapRule, top: number, shown: SnapRule): boolean {
+  if (!deal.rules) return r < shown;
+  return r !== shown && !deal.rules.some((rule, b) => {
+    const end = deal.phases[b + 1] ?? deal.cards.length;
+    return rule === r && end > Math.max(0, top);
+  });
+}
+
 /** How long a catch's "334 ms" pop and a wrong tap's shake stay up (ms of round clock). */
 const SNAP_FEEDBACK_MS = 700;
 /** The finishes' lengths before the shared tally and the reveal (ms). */
@@ -161,7 +182,7 @@ export function snapPips(
   return puzzle.cards.map((_, k): SnapPip => {
     if (k > top) return "up";
     if (replay.caughtAt[k] !== null && replay.caughtAt[k] !== undefined) return "caught";
-    if (k === top && t < puzzle.at[k]! + snapGapMs(k, puzzle.cards.length) + 150) return "cur";
+    if (k === top && t < puzzle.at[k]! + snapGapOf(puzzle, k) + 150) return "cur";
     return match[k] ? "miss" : "plain";
   });
 }
@@ -267,7 +288,7 @@ export function snapPileBox(w: number, h: number) {
   return { ch, cw, top, px };
 }
 
-/** The win's deck: sixty small cards in three stretches of two rows, every caught match lit gold. */
+/** The win's deck: the run's small cards, two rows to a stretch, every caught match lit gold. */
 function WinDeck({
   puzzle,
   pips,
@@ -282,23 +303,26 @@ function WinDeck({
   avg: number | null;
 }) {
   const cols = 10;
+  // Two rows of ten to a stretch: three stretches for sixty cards, two for Easy's forty.
+  const groups = Math.max(1, Math.ceil(puzzle.cards.length / 20));
+  const rowCount = groups * 2;
   const gap = h < 420 ? 3 : 4;
   const ratio = h < 420 ? 1.22 : 1.36;
   const plateH = 84;
   // As wide as the table allows, but never taller than leaves the average's plate on the table (12 px above and below).
-  const chFit = (h - 24 - 14 - plateH - 6 * gap - 2 * (gap * 2 + 2)) / 6;
+  const chFit = (h - 24 - 14 - plateH - rowCount * gap - (groups - 1) * (gap * 2 + 2)) / rowCount;
   const cw = Math.max(12, Math.min(Math.floor((w - 28 - gap * (cols - 1)) / cols), Math.floor(chFit / ratio)));
   const ch = Math.round(cw * ratio);
-  const deckH = 6 * ch + 6 * gap + 2 * (gap * 2 + 2);
+  const deckH = rowCount * ch + rowCount * gap + (groups - 1) * (gap * 2 + 2);
   const top = Math.max(14, Math.round((h - (deckH + 14 + plateH)) / 2));
   const rows: ReactNode[] = [];
-  for (let g = 0; g < 3; g++)
+  for (let g = 0; g < groups; g++)
     for (let r = 0; r < 2; r++)
       rows.push(
         <div
           className="snap-deck-row"
           key={`${g}-${r}`}
-          style={{ gap, marginBottom: r ? (g < 2 ? gap * 2 + 2 : 0) : gap }}
+          style={{ gap, marginBottom: r ? (g < groups - 1 ? gap * 2 + 2 : 0) : gap }}
         >
           {Array.from({ length: cols }, (_, j) => {
             const k = g * 20 + r * 10 + j;
@@ -397,7 +421,7 @@ function SnapStage({
     const top = snapCardIndexAt(deal, now);
     const rule = snapShownRule(deal, now);
     const pop = feedback && now < feedback.until ? feedback.at : -1;
-    return `${top}|${rule.rule}|${rule.fresh ? 1 : 0}|${now >= runEnd ? 1 : 0}|${pop}|${top >= 0 && now >= deal.at[top]! + snapGapMs(top, deal.cards.length) + 150 ? 1 : 0}`;
+    return `${top}|${rule.rule}|${rule.fresh ? 1 : 0}|${now >= runEnd ? 1 : 0}|${pop}|${top >= 0 && now >= deal.at[top]! + snapGapOf(deal, top) + 150 ? 1 : 0}`;
   };
   const shownKey = useRef("");
   useEffect(() => {
@@ -438,11 +462,11 @@ function SnapStage({
     if (!deal) return;
     const shown = snapShownRule(deal, t);
     const top = snapCardIndexAt(deal, t);
-    const id = `${key}:${shown.rule}`;
+    const id = `${key}:${top}:${shown.rule}`;
     if (
       shown.fresh &&
       top >= 0 &&
-      shown.rule !== snapRuleAt(deal.phases, top) &&
+      shown.rule !== snapRuleOf(deal, top) &&
       ruleCue.current !== id
     ) {
       ruleCue.current = id;
@@ -512,7 +536,7 @@ function SnapStage({
   const shown = deal
     ? snapShownRule(deal, t)
     : { rule: SNAP_RULE_NUMBER as SnapRule, fresh: false };
-  const pausing = !!deal && shown.fresh && top >= 0 && shown.rule !== snapRuleAt(deal.phases, top);
+  const pausing = !!deal && shown.fresh && top >= 0 && shown.rule !== snapRuleOf(deal, top);
   const rail = SNAP_RULE_RAIL[shown.rule];
   const reactions = replay ? replay.reactions : [];
   const avg = reactions.length
@@ -521,9 +545,9 @@ function SnapStage({
   const missedNow = pipsNow.filter((k) => k === "miss").length;
   const gap =
     deal && top >= 0
-      ? snapGapMs(top, deal.cards.length)
+      ? snapGapOf(deal, top)
       : deal
-        ? snapGapMs(0, deal.cards.length)
+        ? snapGapOf(deal, 0)
         : 0;
 
   const figure = !deal
@@ -623,9 +647,9 @@ function SnapStage({
   })();
   const tableRule =
     outcome === "loss" && lossIdx >= 0
-      ? snapRuleAt(deal.phases, lossIdx)
+      ? snapRuleOf(deal, lossIdx)
       : outcome === "win"
-        ? SNAP_RULE_TEN
+        ? snapRuleOf(deal, deal.cards.length - 1)
         : shown.rule;
   const tint = SNAP_RULE_RAIL[tableRule].hue;
   const tableStyle = { ["--snap-glow" as string]: tint } as CSSProperties;
@@ -642,9 +666,9 @@ function SnapStage({
       {/* The board is the rail and the table together, so the frame keeps its tray gap above the rail too. */}
       <div className="snap-board" data-game-arena="tall">
         <div className="snap-rail" data-snap-rail="" role="list" aria-label="Rules">
-          {SNAP_RULES.map((r) => {
+          {railRules(deal).map((r) => {
             const on = ruleOn === 3 || r === ruleOn || (pausing && r === shown.rule);
-            const done = !on && r < shown.rule;
+            const done = !on && ruleOver(deal, r, top, shown.rule);
             return (
               <div
                 key={r}
@@ -694,7 +718,7 @@ function SnapStage({
           ) : (
             <>
               <div className="snap-gauge" data-snap-gauge="" aria-hidden="true">
-                {[0, 1, 2].map((g) => (
+                {Array.from({ length: Math.ceil(pipsNow.length / 20) }, (_, g) => g).map((g) => (
                   <div key={g}>
                     {pipsNow.slice(g * 20, g * 20 + 20).map((kind, j) => (
                       <u
@@ -737,7 +761,7 @@ function SnapStage({
                     <b>{pipsNow[lossIdx] === "miss" ? "Missed it" : "Wrong tap"}</b>
                     <span>
                       {pipsNow[lossIdx] === "miss"
-                        ? SNAP_RULE_RAIL[snapRuleAt(deal.phases, lossIdx)].matched
+                        ? SNAP_RULE_RAIL[snapRuleOf(deal, lossIdx)].matched
                         : "Those two didn't match"}
                     </span>
                   </div>
@@ -814,7 +838,7 @@ function SnapStage({
                   !pausing &&
                   prev &&
                   cur &&
-                  snapRuleAt(deal.phases, top) === SNAP_RULE_TEN &&
+                  snapRuleOf(deal, top) === SNAP_RULE_TEN &&
                   !deal.phases.includes(top) ? (
                     <div className="snap-sum" style={{ top: Math.round(box.top + box.ch + 14) }}>
                       {prev.r} + {cur.r} = {prev.r + cur.r}
@@ -900,6 +924,7 @@ function snapRevealFigures(
     return {
       perCard: stored as (number | null)[],
       wrong: typeof extra?.["wrong"] === "number" ? (extra["wrong"] as number) : 0,
+      wrongAt: Array.isArray(extra?.["wrongAt"]) ? (extra["wrongAt"] as number[]) : [],
     };
   }
   const log = myAnswer?.startsWith("log1:")
@@ -914,13 +939,29 @@ function snapRevealFigures(
       return match[k] ? -1 : null;
     }),
     wrong: replay.wrong,
+    wrongAt: log.filter((_, i) => replay.outcomes[i] === "wrong"),
   };
+}
+
+/** Each rule's mistakes over the run: its missed matches and the wrong taps made under it. */
+function mistakesByRule(puzzle: SnapPuzzleData, perCard: readonly (number | null)[], wrongAt: readonly number[]) {
+  return railRules(puzzle).map((rule) => ({
+    rule,
+    missed: perCard.filter((v, k) => v === -1 && snapRuleOf(puzzle, k) === rule).length,
+    wrong: wrongAt.filter((t) => {
+      const k = snapWindowIndex(puzzle, t);
+      return k >= 0 && snapRuleOf(puzzle, k) === rule;
+    }).length,
+  }));
 }
 
 function SnapReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
   const puzzle = snapDealOf(stored);
   if (!puzzle) return null;
-  const { perCard, wrong } = snapRevealFigures(puzzle, myAnswer, myExtra);
+  const { perCard, wrong, wrongAt } = snapRevealFigures(puzzle, myAnswer, myExtra);
+  const agreed = (puzzle.snapRev ?? 1) >= SNAP_REV_AGREED;
+  const fullMs = agreed ? SNAP_AGREED_SPEED_FULL_MS : SNAP_SPEED_FULL_MS;
+  const goodMs = agreed ? 650 : 500;
   const matches = perCard.filter((v): v is number => v !== null);
   const reactions = matches.filter((v) => v >= 0);
   const missed = matches.length - reactions.length;
@@ -953,6 +994,19 @@ function SnapReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
           },
         ]}
       />
+      {agreed && missed + wrong > 0 ? (
+        <RevealPanel title="Mistakes by rule" testId="snap-rules">
+          <RevealNumbers
+            testId="snap-rules"
+            items={mistakesByRule(puzzle, perCard, wrongAt).map((m) => ({
+              id: `rule-${m.rule}`,
+              label: `${SNAP_RULE_RAIL[m.rule].name}: ${m.missed} missed, ${m.wrong} wrong`,
+              value: m.missed + m.wrong,
+              tone: m.missed + m.wrong > 0 ? ("warn" as const) : ("good" as const),
+            }))}
+          />
+        </RevealPanel>
+      ) : null}
       {matches.length ? (
         <RevealPanel title="Each match" testId="snap">
           <RevealBars
@@ -970,16 +1024,16 @@ function SnapReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
                     share: 1 - Math.min(ms, 800) / 900,
                     text: `${ms}`,
                     tone:
-                      ms < 300
+                      (agreed ? ms <= fullMs : ms < fullMs)
                         ? ("gold" as const)
-                        : ms < 500
+                        : ms < goodMs
                           ? ("good" as const)
                           : ("slow" as const),
                     label: `Match ${i + 1} - ${ms} ms`,
                   },
             )}
           />
-          <RevealCaption>Taller is faster · gold under 300 ms</RevealCaption>
+          <RevealCaption>Taller is faster · gold {agreed ? "by" : "under"} {fullMs} ms</RevealCaption>
         </RevealPanel>
       ) : null}
     </>
@@ -1019,7 +1073,8 @@ export const snapPuzzle: PuzzleDefinition = {
   key: "snap",
   name: gameDisplayName("snap"),
   category: "speed",
-  generate: () => ({ type: "snap", snapRev: 1, cards: [], at: [], phases: [] }),
+  introLine: (puzzle) => speedLevelLine(puzzle.type, puzzleLevel(puzzle)),
+  generate: () => ({ type: "snap", snapRev: SNAP_REV_AGREED, cards: [], at: [], phases: [] }),
 };
 
 export { SnapStage, SnapReveal, SnapIntroExample };

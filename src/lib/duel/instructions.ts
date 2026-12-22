@@ -1,4 +1,5 @@
 import { speedPreRedesignPinned } from "./speedRedesign";
+import { speedPreAgreedPinned } from "./speedGameplay";
 import { sprintHelp } from "./standard/sprintRules";
 import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
@@ -65,8 +66,8 @@ import { withPuzzleScoreRev } from "./puzzleScoreRev";
 import { WORDHUNT_DEPTH_BASE_MAX, WORDHUNT_DEPTH_BONUS_MAX, WORDHUNT_V4_BASE_CURVE, WORDHUNT_V4_BONUS_CURVE } from "./wordHunt";
 import { bangOnDepthHelp, flashDepthHelp } from "./depth/speedTexts";
 import { BAND_GOOD_POINTS, bandMapTotal, bandOpen, bandPoints, bandTop, bandUnitsFor } from "@/lib/arcade/scoreBands";
-import { WHACK_BANDS_MAP, WHACK_COMBO_POINTS, WHACK_DIAMOND_POINTS, WHACK_DIAMONDS, WHACK_QUICK_ZERO_TICKS } from "@/lib/arcade/whack";
-import { CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS } from "@/lib/arcade/clayShoot";
+import { WHACK_BANDS_MAP, WHACK_COMBO_POINTS, WHACK_DIAMOND_POINTS, WHACK_DIAMONDS, WHACK_QUICK_ZERO_TICKS, WHACK_AGREED } from "@/lib/arcade/whack";
+import { CLAY_AGREED, CLAY_RELOAD_TICKS, CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS } from "@/lib/arcade/clayShoot";
 import { WORDFALL_BANDS_MAP } from "@/lib/arcade/wordfall";
 
 /** Nucleus wordsmithRev 3's help numbers: the word points that first reach each score, then the curve's top. */
@@ -135,7 +136,7 @@ import { stdCore, stdFeatures, stdFeaturesHelp, stdSpecMax, type StdSpec } from 
 import { scoreList } from "./scoreList";
 import { COMMON_GROUND_CLEAN_MAX, COMMON_GROUND_CLEAN_PER, COMMON_GROUND_LEVEL_RULES, COMMON_GROUND_LOCK_MS, COMMON_GROUND_PAIRS_MAX, COMMON_GROUND_UNFINISHED_MAX } from "./commonGround";
 import { ROUND_TRIP_FULL_BY_MS, ROUND_TRIP_LENGTH_MAX, ROUND_TRIP_LEVEL_RULES, ROUND_TRIP_OPEN_MAX, ROUND_TRIP_SPEED_MAX, ROUND_TRIP_TOLL_KM, ROUND_TRIP_ZERO_OVER } from "./roundTrip";
-import { TC_CARDS, TC_LOCK_MS, TC_REACTION_MAX, TC_STREAK_MAX, TC_STREAK_PERFECT, TC_UNFINISHED_PER_RIGHT, TC_WRONG_COST, TRUE_COLOURS_LEVEL_RULES } from "./trueColours";
+import { TC_AGREED_ACCURACY_MAX, TC_AGREED_GOAL, TC_AGREED_MISS_COST, TC_CARDS, TC_LOCK_MS, TC_REACTION_MAX, TC_REACTION_PER_CARD, TRUE_COLOURS_LEVEL_RULES } from "./trueColours";
 import { STANDARD_FINISH, STANDARD_UNFINISHED_CAP } from "./standard/shape";
 import { towerScatterDealt } from "./towerScatter";
 
@@ -564,7 +565,12 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Find the smallest", detail: "number not yet tapped and tap it." },
         { action: "Keep going", detail: "until every number is gold." },
         { action: "All the numbers", detail: "move every 15 seconds." },
-        { action: "Flow:", detail: "right taps in a row, with no wrong tap, build a bonus." },
+        ...(speedPreAgreedPinned()
+          ? [{ action: "Flow:", detail: "right taps in a row, with no wrong tap, build a bonus." }]
+          : [
+              { action: "Wrong taps", detail: "cost accuracy points; play carries on." },
+              { action: "Just after a shuffle", detail: "the board takes no taps for a third of a second, so a number that moved under your thumb never counts.", helpOnly: true },
+            ]),
         { action: "The edge ring", detail: "empties as the next shuffle approaches.", helpOnly: true },
         { action: "Levels:", detail: "Easy 16 numbers from 1 to 16 that never move; Hard 32 numbers in 42 seconds, moving every 10 seconds; Expert 40 numbers from highest to lowest in 55 seconds, moving every 8 seconds.", helpOnly: true },
       ],
@@ -639,6 +645,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Swipe up", detail: "in the gold strip before each hurdle to clear it." },
         { action: "Swipe down", detail: "in the last 3 m to dip at the line." },
         { action: "Out of rhythm, or the same thumb twice,", detail: "and you stumble.", helpOnly: true },
+        { action: "Hit a hurdle", detail: "and you lose speed and its points; start your beat again with either thumb.", helpOnly: true },
         { action: "The dip", detail: "takes up to 0.5 s off your time: all of it in the last metre. Too early, or twice, and you lurch.", helpOnly: true },
         { action: "On a computer:", detail: "F and J (or the arrows) to step, Space or up to jump, S or down to dip.", helpOnly: true },
         { action: "Levels:", detail: "Easy is five hurdles, a long take-off strip and a forgiving beat; Hard a shorter strip and a stricter beat; Expert ten unevenly spaced hurdles, the shortest strip and the strictest beat.", helpOnly: true },
@@ -1051,12 +1058,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap the five charms", detail: "at the top in order: shape and colour." },
         { action: "Tap again", detail: "before the gold ring empties." },
         { action: "After link 20,", detail: "go backwards for 5 links." },
-        { action: "The lit charm", detail: "in the preview is the one you need next. Each right tap adds a link; one wrong tap ends the chain.", helpOnly: true },
+        { action: "The lit charm", detail: `in the preview is the one you need next. Each right tap adds a link${speedPreAgreedPinned() ? "; one wrong tap ends the chain" : ""}.`, helpOnly: true },
+        ...(speedPreAgreedPinned()
+          ? []
+          : [{ action: "A break", detail: "– a wrong charm, or a ring that empties – restarts this board from its first charm. Finished boards stay made and the clock keeps running." }]),
         { action: "Keep momentum", detail: "– 3 s for links 1–13, 2.5 s for 14–26, 2 s for 27–40. The first tap is untimed.", helpOnly: true },
         { action: "Every 5 links", detail: "the board reshuffles with five new charms.", helpOnly: true },
         { action: "Reverse:", detail: "a banner warns from link 17; links 21–25 run last to first (the arrows point back).", helpOnly: true },
         { action: "Watch for look-alikes:", detail: "right shape, wrong colour.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 4 charms to a cycle, 24 links, one wrong tap forgiven; Hard 6 charms, 48 links, two reversed boards; Expert 7 charms, 56 links in 70 seconds, three reversed boards.", helpOnly: true },
+        { action: "Levels:", detail: "Easy 4 charms to a cycle, 24 links; Hard 6 charms, 48 links, two reversed boards; Expert 7 charms, 56 links in 70 seconds, three reversed boards.", helpOnly: true },
       ],
       // The scoring standard (chainDepthRev 3): no milestones; standard/attentionTexts.ts.
       score: STANDARD_ATTENTION_HELP.chain(),
@@ -2108,71 +2118,114 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Make the running total hit each target.",
       how: [
         { action: "Tap falling tiles", detail: "to apply them to the total." },
-        { action: "×2, ÷2, ÷3 and −N", detail: "change the total." },
+        { action: speedPreAgreedPinned() ? "×2, ÷2, ÷3 and −N" : "×2, ÷2 and −N", detail: "change the total." },
         { action: "Overshoot", detail: "and the total drops to 0." },
-        { action: "Gold tiles:", detail: "hit a target with one for bonus points." },
-        { action: "Tiles apply", detail: "in the order you tap them.", helpOnly: true },
+        ...(speedPreAgreedPinned()
+          ? [{ action: "Gold tiles:", detail: "hit a target with one for bonus points." }, { action: "Tiles apply", detail: "in the order you tap them.", helpOnly: true }]
+          : [
+              { action: "Look ahead:", detail: "the next three tiles and the next target are shown." },
+              { action: "Press a tile", detail: "to see where it lands; let go to use it, or drag away to leave it.", helpOnly: true },
+              { action: "Clear", detail: "puts the current total back to 0. It counts as one tile.", helpOnly: true },
+              { action: "Each target", detail: "starts from 0. Targets you’ve hit are safe, and the same tiles fall for everyone.", helpOnly: true },
+            ]),
         { action: "A ÷ that doesn’t divide exactly", detail: "is refused.", helpOnly: true },
         { action: "Levels:", detail: "Easy 8 targets up to 60, plus and minus only, falling slowly; Hard 10 targets from 40 to 250, falling faster, lots of ×2; Expert 8 targets from 150 to 400, every operator.", helpOnly: true },
       ],
       // tenRev 5 (the scoring standard, the dealt stamp): standard/numberText.ts.
       score: standardNumberHelp("tendrop"),
     },
-    clayshoot: {
-      goal: "Shoot all 25 clays without hitting a bird.",
-      how: [
-        { action: "Tap a clay", detail: "to shoot exactly there." },
-        { action: "Gold clays", detail: "are faster and worth double." },
-        { action: "Don’t shoot", detail: "the 14–16 white birds." },
-        // clayRev 13 (the Speed redesign, 14 Dec 2026): the double barrel.
-        ...(speedPreRedesignPinned()
-          ? [{ action: "Unlimited shots,", detail: "no reload.", helpOnly: true }]
-          : [{ action: "Two shells:", detail: "swipe down on the gun to reload (0.6 s)." }]),
-        { action: "Later on, two fly at once", detail: "– keep watching both edges.", helpOnly: true },
-        { action: "Each bird hit", detail: "costs 10.", helpOnly: true },
-        ...(speedPreRedesignPinned()
-          ? [{ action: "Aim, don’t spray:", detail: "30 shots that hit nothing are free, then every 20 more cost 1.", helpOnly: true }]
-          : [{ action: "Reload in a lull:", detail: "with both barrels empty a shot only clicks; a triple’s third clay comes late enough to reload.", helpOnly: true }]),
-        // clayRev 13: the reload takes the fourth intro line; doubles and streaks move to the help.
-        { action: "Doubles and streaks:", detail: "hit both clays of a pair, and clays in a row, for bonuses.", ...(speedPreRedesignPinned() ? {} : { helpOnly: true }) },
-        { action: "The hit streak", detail: "grows ×2 from the 5th clay in a row, ×3 from the 10th, ×4 from the 15th; a clay that gets away or a bird ends it.", helpOnly: true },
-        // clayRev 12 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every clay you hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 20 slower clays, 3 doubles, 6 birds; Hard 30 fast clays, every one in a double, 24 birds; Expert 36 of the fastest, every one in a triple, 32 birds.", helpOnly: true },
-      ],
-      score: scoreList([
-        { label: "Clays", how: "more for each clay hit, a gold one worth double, and a bonus for all 25 with no bird hit", max: bandMapTotal(CLAY_QUICK_HIT_MAP, 150) },
-        // clayRev 10 (the Speed overhaul): the wider window; the pinned clayRev 9 keeps its words.
-        // D3's clayRev 11 (d3Normal.ts): most of them quick is all of it; the pinned stamps keep their words.
-        { label: "Quick hits", how: clayQuickHitsText(clayQuickWindowText()), max: CLAY_QUICK_POINTS },
-        { label: "Doubles", how: `hit both clays of each of the ${CLAY_DOUBLES} doubles, more for quick hits`, max: CLAY_DOUBLE_POINTS * CLAY_DOUBLES },
-        { label: "Streak", how: "hit all 25 in one unbroken streak, more for quick hits", max: CLAY_STREAK_POINTS },
-        // clayRev 13 (the Speed redesign): two shells and the reload replace the spray penalty.
-      ], { penalties: speedPreRedesignPinned() ? ["Each bird hit costs 10", "After 30 shots, every 20 that hit nothing cost 1"] : ["Each bird hit costs 10"], total: "{max}" as unknown as number }),
-    },
+    clayshoot: speedPreAgreedPinned()
+      ? {
+          goal: "Shoot all 25 clays without hitting a bird.",
+          how: [
+            { action: "Tap a clay", detail: "to shoot exactly there." },
+            { action: "Gold clays", detail: "are faster and worth double." },
+            { action: "Don’t shoot", detail: "the 14–16 white birds." },
+            // clayRev 13 (the Speed redesign, 14 Dec 2026): the double barrel.
+            ...(speedPreRedesignPinned()
+              ? [{ action: "Unlimited shots,", detail: "no reload.", helpOnly: true }]
+              : [{ action: "Two shells:", detail: "swipe down on the gun to reload (0.6 s)." }]),
+            { action: "Later on, two fly at once", detail: "– keep watching both edges.", helpOnly: true },
+            { action: "Each bird hit", detail: "costs 10.", helpOnly: true },
+            ...(speedPreRedesignPinned()
+              ? [{ action: "Aim, don’t spray:", detail: "30 shots that hit nothing are free, then every 20 more cost 1.", helpOnly: true }]
+              : [{ action: "Reload in a lull:", detail: "with both barrels empty a shot only clicks; a triple’s third clay comes late enough to reload.", helpOnly: true }]),
+            // clayRev 13: the reload takes the fourth intro line; doubles and streaks move to the help.
+            { action: "Doubles and streaks:", detail: "hit both clays of a pair, and clays in a row, for bonuses.", ...(speedPreRedesignPinned() ? {} : { helpOnly: true }) },
+            { action: "The hit streak", detail: "grows ×2 from the 5th clay in a row, ×3 from the 10th, ×4 from the 15th; a clay that gets away or a bird ends it.", helpOnly: true },
+            // clayRev 12 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
+            { action: "Overcharge:", detail: "once a run, for 8 seconds, every clay you hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+            { action: "Levels:", detail: "Easy 20 slower clays, 3 doubles, 6 birds; Hard 30 fast clays, every one in a double, 24 birds; Expert 36 of the fastest, every one in a triple, 32 birds.", helpOnly: true },
+          ],
+          score: scoreList([
+            { label: "Clays", how: "more for each clay hit, a gold one worth double, and a bonus for all 25 with no bird hit", max: bandMapTotal(CLAY_QUICK_HIT_MAP, 150) },
+            // clayRev 10 (the Speed overhaul): the wider window; the pinned clayRev 9 keeps its words.
+            // D3's clayRev 11 (d3Normal.ts): most of them quick is all of it; the pinned stamps keep their words.
+            { label: "Quick hits", how: clayQuickHitsText(clayQuickWindowText()), max: CLAY_QUICK_POINTS },
+            { label: "Doubles", how: `hit both clays of each of the ${CLAY_DOUBLES} doubles, more for quick hits`, max: CLAY_DOUBLE_POINTS * CLAY_DOUBLES },
+            { label: "Streak", how: "hit all 25 in one unbroken streak, more for quick hits", max: CLAY_STREAK_POINTS },
+            // clayRev 13 (the Speed redesign): two shells and the reload replace the spray penalty.
+          ], { penalties: speedPreRedesignPinned() ? ["Each bird hit costs 10", "After 30 shots, every 20 that hit nothing cost 1"] : ["Each bird hit costs 10"], total: "{max}" as unknown as number }),
+        }
+      : {
+          // clayRev 14 (the agreed gameplay, 22 Dec 2026).
+          goal: "Shoot all 25 clays without hitting a bird.",
+          how: [
+            { action: "Tap a clay", detail: "to shoot exactly there." },
+            { action: "Two shells:", detail: `swipe down on the gun to reload (${CLAY_RELOAD_TICKS / 60} s), from empty or with one left.` },
+            { action: "Read the sign", detail: "beside the shells: how many clays come next, and from which sides. Keep two shells for a pair." },
+            { action: "Don’t shoot", detail: "the 15 white birds." },
+            { action: "Singles and pairs", detail: "come mixed: 11 clays alone and 7 pairs. Shoot a pair in either order.", helpOnly: true },
+            { action: "Should you reload?", detail: "Another clay can follow a single at once, too soon to reload. When a pair is next, reload straight away.", helpOnly: true },
+            { action: "The clock on each clay", detail: "is set before the round. A miss, a late reload or an empty gun never makes it wait.", helpOnly: true },
+            { action: "A clay in front of a bird", detail: "takes the shot.", helpOnly: true },
+            { action: "During a reload,", detail: "taps do nothing and cost nothing.", helpOnly: true },
+            { action: "Levels:", detail: "Easy 20 slower clays, 3 gentle pairs, 6 birds; Hard 30 fast clays in crossing pairs, 24 birds; Expert 36 of the fastest in pairs and triples, 32 birds.", helpOnly: true },
+          ],
+          score: scoreList([
+            { label: "Clays", how: "a share for each clay hit", max: CLAY_AGREED.hits },
+            { label: "Quick hits", how: `hit each clay within ${CLAY_AGREED.singleFullTicks / 60} s of its launch (nothing after ${(CLAY_AGREED.singleFullTicks + CLAY_AGREED.fadeTicks) / 60} s); a pair’s clock starts at its second clay and is a little longer; the average over every clay counts, a miss as nothing`, max: CLAY_AGREED.quick },
+            { label: "Accuracy", how: "whole with no shot wasted; none without a hit", max: CLAY_AGREED.accuracy },
+          ], { penalties: [`Each shot that hits nothing, or pull on an empty gun, takes ${CLAY_AGREED.offCost} off accuracy, and each bird ${CLAY_AGREED.birdCost}, never below 0`], total: "{max}" as unknown as number }),
+        },
     whack: {
       goal: "Bonk gophers whose hats match the banner.",
       how: [
         { action: "Tap a gopher", detail: "in the banner’s hat colour." },
-        { action: "The rule flips", detail: "3–5 times: watch the banner." },
+        speedPreAgreedPinned()
+          ? { action: "The rule flips", detail: "3–5 times: watch the banner." }
+          : { action: "The colour changes", detail: "3–5 times: the next one is counted down above the banner." },
         { action: "Never tap", detail: "a hedgehog." },
         { action: "Gophers pop up briefly", detail: "– the window shrinks as the run goes on.", helpOnly: true },
         { action: "Hedgehogs cost 5;", detail: "a wrong-colour hat or an empty burrow costs 3.", helpOnly: true },
         // whackRev 6 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every right hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+        ...(speedPreAgreedPinned()
+          ? [{ action: "Overcharge:", detail: "once a run, for 8 seconds, every right hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true }]
+          : [
+              // whackRev 8 (the agreed gameplay, 22 Dec 2026).
+              { action: "A gopher can stay up", detail: "as the colour changes. Your tap is judged by the banner at that moment, so wait for the change if its hat is next.", helpOnly: true },
+              { action: "Two hats:", detail: "gold is a round hard hat, red a pointed cone.", helpOnly: true },
+            ]),
         // The Speed redesign (14 Dec 2026, whackRev 7): the portrait lawns, Normal 3 by 4.
         speedPreRedesignPinned()
           ? { action: "Levels:", detail: "Easy a 3 by 3 lawn, two up at once, up longer; Hard a 5 by 5 lawn, 5 to 7 rule flips, more hedgehogs; Expert a 6 by 6 lawn, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true }
-          : { action: "Levels:", detail: "Normal is a 3 by 4 lawn; Easy 3 by 3, two up at once, up longer; Hard 4 by 5, 5 to 7 rule flips, more hedgehogs; Expert 5 by 6, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true },
+          : { action: "Levels:", detail: speedPreAgreedPinned() ? "Normal is a 3 by 4 lawn; Easy 3 by 3, two up at once, up longer; Hard 4 by 5, 5 to 7 rule flips, more hedgehogs; Expert 5 by 6, 7 to 9 rule flips, a hedgehog in five." : "Normal is a 3 by 4 lawn; Easy 3 by 3, up longer, 2 changes with no gopher up across one; Hard 4 by 5, 5 to 7 changes, more hedgehogs; Expert 5 by 6, 7 to 9 changes, a hedgehog in five.", helpOnly: true },
+        ...(speedPreAgreedPinned()
+          ? [
         { action: "Combo and diamonds:", detail: "right hits in a row multiply; tap the rare diamond fast." },
         { action: "The gold combo", detail: "grows ×2 from the 6th right hit in a row, ×3 from the 11th, ×4 from the 16th; a wrong hat, a hedgehog or an empty burrow ends it (a gopher left to sink does not).", helpOnly: true },
+            ]
+          : []),
       ],
-      score: scoreList([
+      score: speedPreAgreedPinned() ? scoreList([
         // D3's whackRev 5 (d3Normal.ts): nearly all the targets count as all and the wider quick window; the pinned
         // whackRev 4 keeps its words.
         { label: "Hits", how: bonkHitsText(), max: 150 },
         { label: "Combo", how: bonkComboText(Math.round((WHACK_QUICK_ZERO_TICKS * 1000) / 60)), max: WHACK_COMBO_POINTS },
         { label: "Diamonds", how: `${WHACK_DIAMOND_POINTS} for each of the ${WHACK_DIAMONDS} diamonds`, max: WHACK_DIAMOND_POINTS * WHACK_DIAMONDS },
+      ], { penalties: ["Each wrong hat or empty tap costs 3 and each hedgehog 5"], total: "{max}" as unknown as number }) : scoreList([
+        { label: "Hits", how: "more for every target hit; nearly all of them earns all of it", max: WHACK_AGREED.hits },
+        { label: "Quick hits", how: `hit each target within ${WHACK_AGREED.quickFullTicks / 60} s of the moment you can (nothing after ${WHACK_AGREED.quickZeroTicks / 60} s); a missed target earns none`, max: WHACK_AGREED.quick },
       ], { penalties: ["Each wrong hat or empty tap costs 3 and each hedgehog 5"], total: "{max}" as unknown as number }),
     },
     wavefront: {
@@ -2638,9 +2691,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "True colour on the card?", detail: "Grab that object." },
         { action: "None?", detail: "Grab the object whose shape and colour are both missing from the card: there is always exactly one." },
-        { action: "A wrong grab", detail: `costs ${TC_WRONG_COST} and locks you out for ${TC_LOCK_MS / 1000} s; the card stays up.`, helpOnly: true },
-        { action: "A card that runs out", detail: "counts as a wrong grab. A third wrong grab ends the round.", helpOnly: true },
-        { action: "Streak:", detail: "three right in a row is ×2, six is ×3; a slip puts it back to ×1. It multiplies right grabs, never speed.", helpOnly: true },
+        { action: "A wrong grab", detail: `loses the card and locks you out for ${TC_LOCK_MS / 1000} s, then the next card comes.`, helpOnly: true },
+        { action: "A card that runs out", detail: "is lost too. After a lost card, the right object is marked.", helpOnly: true },
+        { action: "Pattern badges:", detail: "each colour has its own pattern, on the table and on the card.", helpOnly: true },
         { action: "Upside down", detail: "(Hard, Expert): an object drawn upside down does not count at all.", helpOnly: true },
         { action: "Words", detail: "(Expert): a word is the thing it names, in the colour of its ink.", helpOnly: true },
         {
@@ -2651,12 +2704,12 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: scoreList(
         [
-          { label: "All cards right", how: `all ${TC_CARDS} grabbed right with fewer than three wrong`, max: STANDARD_FINISH },
-          { label: "Reaction", how: `1.5 a card for a grab by the level's quick time (Normal ${TRUE_COLOURS_LEVEL_RULES.normal.fullByMs / 1000} s), falling to none at the card's end`, max: TC_REACTION_MAX },
-          { label: "Streak", how: `each right card scores its multiplier, the round's total (at most ${TC_STREAK_PERFECT}) scaled to ${TC_STREAK_MAX}`, max: TC_STREAK_MAX },
+          { label: "Finish", how: `play all ${TC_CARDS} cards with at least ${TC_AGREED_GOAL} right`, fixed: STANDARD_FINISH },
+          { label: "Speed", how: `${TC_REACTION_PER_CARD} a card for a grab by the level's quick time (Normal ${TRUE_COLOURS_LEVEL_RULES.normal.fullByMs / 1000} s), falling to none at the card's end`, max: TC_REACTION_MAX },
+          { label: "Accuracy", how: `${TC_AGREED_MISS_COST} less for each wrong grab or card that ran out`, max: TC_AGREED_ACCURACY_MAX },
         ],
         {
-          penalties: [`A wrong grab or a lost card: −${TC_WRONG_COST}, never below ${STANDARD_FINISH} when all are right`, `Not finished: ${TC_UNFINISHED_PER_RIGHT} a right card plus half the streak, less ${TC_WRONG_COST} a wrong grab, up to ${STANDARD_UNFINISHED_CAP}`],
+          penalties: [`Not finished: right cards less wrong grabs, against the ${TC_AGREED_GOAL}, up to ${STANDARD_UNFINISHED_CAP}`],
           total: "{max}" as unknown as number,
         },
       ),
@@ -2843,13 +2896,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("tents"),
     },
-    // Snap (Speed, snapRev 1, Dec 2026): one run for everyone, no levels.
+    // Snap (Speed, snapRev 2, 22 Dec 2026): Easy, Normal, Hard and Expert (speedLevels.ts rewrites the lines a level changes).
     snap: {
       goal: "Tap when the new card matches the one before.",
       how: [
         { action: "First match the number,", detail: "then the colour, then two cards that add up to ten." },
         { action: "Cards come faster and faster.", detail: "A new rule gets a short pause first." },
-        { action: "Only tap a match:", detail: "a wrong tap costs points." },
+        { action: "Only tap a match:", detail: "after a change, pairs that fit the old rule turn up to catch you out." },
+        { action: "One tap a card counts.", detail: "Holding a key or tapping the same card again does nothing.", helpOnly: true },
         { action: "The bar over the cards", detail: "shows the run: gold for a match you caught, red for one you missed.", helpOnly: true },
       ],
       score: snapScoreHelp("{max}" as unknown as number),
@@ -2965,7 +3019,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   trio: { how: "Each feature all the same, or all different." },
   wordthief: { how: "Tap letters, then Enter. Tap a word to grow it." },
   roundtrip: { goal: "One loop through every town, as short as you can.", how: "Drag from Start; the pen rides above your thumb." },
-  truecolours: { goal: "Grab the object in its true colour, else the odd one out.", how: "Tap the object; a wrong grab costs 5." },
+  truecolours: { goal: "Grab the object in its true colour, else the odd one out.", how: "Tap the object; a wrong grab loses the card." },
   codebreaker: { goal: "Crack the hidden colour code.", how: "Fill a row from the tray, then Check." },
   blueprint: { goal: "Stack cubes to cast every shadow.", how: "Tap a column to add a cube, then Check." },
   untangle: { goal: "Drag the beads until no threads cross.", how: "Drag a bead; its threads follow." },

@@ -19,10 +19,13 @@ import {
   TD_CONFIG,
   TD_H,
   TD_INPUT_TAP,
+  TD_INPUT_TAP_TILE,
   TD_TARGETS,
+  type TenDropStage,
   type TenDropState,
 } from "@/lib/arcade/tenDrop";
 import { encodeTenDropRun } from "@/lib/duel/tenDrop";
+import { tdRoute } from "@/lib/duel/tenDropRoute";
 import { thinkMs, type Rng, type Skill } from "./puzzle-fairness/kit";
 
 type Ev = Omit<ArcadeInputEvent, "t">;
@@ -143,14 +146,20 @@ export function playTenDrop(seed: number, rev: number | undefined, rng: Rng, ski
 
 /**
  * A scripted best run for the 200 proof: no reaction or think time, it taps the tile it plans for (gold tens
- * first, then fewest tiles) as soon as the tile is fully on the board.
+ * first, then fewest tiles) as soon as the tile is fully on the board. From tenRev 9 pass the deal's `stages`: it
+ * plays the deal's own proved route (tenDropRoute.ts).
  */
-export function playTenDropPerfect(seed: number, rev: number, goldWeight = 6): TenDropPlayed {
-  let state = tenDropInit(seed, rev);
+export function playTenDropPerfect(seed: number, rev: number, goldWeight = 6, stages?: readonly TenDropStage[]): TenDropPlayed {
+  let state = tenDropInit(seed, rev, stages);
+  const route = state.plan.stream && stages ? new Map(tdRoute(state.plan, stages)!.taps.flat().map((tap) => [tap.tick, tap.tile])) : null;
   const events: ArcadeInputEvent[] = [];
   const cps: ReturnType<typeof tenDropCheckpoint>[] = [];
   let decided = 0;
   const pick = (s: TenDropState): Ev | null => {
+    if (route) {
+      const tile = s.tiles.find((x) => x.id === route.get(s.tick + 1));
+      return tile ? { k: TD_INPUT_TAP_TILE, a: tile.col, b: tile.id, c: 0, d: 0 } : null;
+    }
     if (tenDropHolding(s) || s.cleared > s.stage || s.cleared >= TD_TARGETS) return null;
     const target = s.plan.targets[s.stage]!;
     const queue = s.plan.queues[s.stage]!;

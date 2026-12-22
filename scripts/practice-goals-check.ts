@@ -54,7 +54,7 @@ import { PRACTICE_CHALLENGES, challengeLive, challengeTarget, challengesFor, cha
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../src/lib/duel/parMoves";
 import { GRID_STANDARD } from "../src/lib/duel/standard/gridRules";
 import { NUMBER_STANDARD } from "../src/lib/duel/standard/number";
-import { ASCEND_STD, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, PAIR_STD, SPOT_STD } from "../src/lib/duel/standard/attention";
+import { ASCEND_AGREED, CHAIN_AGREED, CHAIN_V4_FULL_BY_S, COUNT_STD, PAIR_STD, SPOT_STD } from "../src/lib/duel/standard/attention";
 import { STD_LOOKOUT, STD_ROUNDABOUT } from "../src/lib/duel/standard/word";
 import { ROUNDABOUT_STAR_FULL_BY_S } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 26 Nov 2026
 import { numbersReport } from "./practice-challenge-numbers";
@@ -173,9 +173,9 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   flow: { speed: PATTERN_STD.flow.speed, fullByS: FLOW_REV3_FULL_BY_S, bonus: 0 },
   pipes: { speed: PATTERN_STD.pipes.speed, fullByS: PATTERN_STD.pipes.fullByS, bonus: PATTERN_STD.pipes.par ?? -1 },
   push: { speed: PATTERN_STD.push.speed, fullByS: PATTERN_STD.push.fullByS, bonus: PATTERN_STD.push.par ?? -1 },
-  numhunt: { speed: ASCEND_STD.speed, fullByS: ASCEND_STD.fullByS, bonus: ASCEND_STD.flow },
+  numhunt: { speed: ASCEND_AGREED.speed, fullByS: ASCEND_AGREED.fullByS, bonus: ASCEND_AGREED.accuracy }, // ascendRev 2 (22 Dec 2026)
   // Changed with Joe's approval, 22 Nov 2026 (D3): the Chain deals chainDepthRev 4, speed full by 33 s.
-  chain: { speed: CHAIN_STD.speed, fullByS: CHAIN_V4_FULL_BY_S, bonus: 0 },
+  chain: { speed: CHAIN_AGREED.speed, fullByS: CHAIN_V4_FULL_BY_S, bonus: CHAIN_AGREED.accuracy }, // chainDepthRev 5 (22 Dec 2026)
   spotdiff: { speed: SPOT_STD.speed, fullByS: SPOT_STD.fullByS, bonus: SPOT_STD.clean },
   countup: { speed: COUNT_STD.speed, fullByS: COUNT_STD.fullByS, bonus: 0 },
   pairmatch: { speed: PAIR_STD.speed, fullByS: PAIR_STD.fullByS, bonus: 0 },

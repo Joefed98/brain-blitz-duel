@@ -394,6 +394,8 @@ function observe(ctx: CanvasRenderingContext2D, s: TenDropState, now: number): M
   m.logTick = Math.max(m.logTick, lastLog);
   m.tick = s.tick;
   // A new target sweeps the old lane contents away: they fade where they were.
+  // (tenRev 9: the tiles keep falling through a new target, so nothing fades.)
+  if (s.stage > m.stage && s.actions !== undefined) m.stage = s.stage;
   if (s.stage > m.stage) {
     for (const t of m.tiles.values()) {
       m.ghosts.push({ x: t.col * TD_COL_W + TILE_X, y: t.y / 256, label: tdLabel(t.tile), look: lookOf(t.tile, false, t.gold), at: now, ms: GHOST_MS, grow: false });

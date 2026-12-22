@@ -46,6 +46,9 @@ import { dealPyramidPartial } from "./pyramidPartial";
 import { dealBallparkBullseyes } from "./ballparkBullseyes";
 import { dealWordStar } from "./wordStar";
 import { dealD3Speed } from "./d3Normal";
+import { dealTenfallAgreed } from "./tenDropDeal.server";
+import { dealWhackAgreed } from "./whackDeal.server";
+import { dealClayAgreed } from "./clayDeal.server";
 import { activeDealPins, dealPinned, withDealOptions, type DealOptions } from "./dealEra";
 import { dealPartialCredit } from "./partialCredit";
 import { dealNotesFree } from "./notesFree";
@@ -176,9 +179,10 @@ import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
 import { generateQueens } from "./queens.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
-import { generateSnap } from "./snap.server";
+import { generateSnap, generateSnapAgreed } from "./snap.server";
+import { speedPreAgreedPinned } from "./speedGameplay";
 import { generateTrio } from "./trio.server";
-import { generateSprint } from "./sprint.server";
+import { generateSprintLive } from "./sprint.server";
 import { generateRoundTrip } from "./roundTrip.server";
 import { generateTrueColours } from "./trueColours.server";
 import { generateLanding } from "./landing.server";
@@ -270,6 +274,12 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   // D3's Normal scoring stamps (22 Nov 2026, d3Normal.ts): Flash tapRev 8 and the other Speed games' new stamps, so a
   // player at the human limits can reach 200.
   { name: "d3Speed", deal: dealD3Speed },
+  // Tenfall tenRev 9 (the agreed gameplay, 22 Dec 2026, tenDropDeal.server.ts): one run of tiles with a proved route.
+  { name: "tenfallAgreed", deal: (p, context) => dealTenfallAgreed(p, context.level) },
+  // Bonk whackRev 8 (22 Dec 2026): the agreed gameplay, on a proved seed.
+  { name: "whackAgreed", deal: (p, context) => dealWhackAgreed(p, context.level) },
+  // Pull! clayRev 14 (22 Dec 2026): the agreed gameplay, on a proved seed.
+  { name: "clayAgreed", deal: (p, context) => dealClayAgreed(p, context.level) },
   // D3 (22 Nov 2026, d3Attention.ts): Labyrinth mazeRev 6 (speed full by 34 s), Joe's approved Normal scoring stamp.
   { name: "d3Maze", deal: dealD3Maze },
   // The open word finds' refit (D1, 21 Nov 2026, wordStar.ts): Nucleus, Forage and Roundabout one stamp up.
@@ -561,12 +571,12 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "commonground") return generateCommonGround(gameSeed(type, context), context.level ?? "normal");
   // Three Cups (Dec 2026, cupsRev 1, born on the standard): the whole run from the room seed (salted by type) at the level.
   if (type === "cups") return generateCups(gameSeed(type, context), context.level ?? null);
-  // Snap has no levels: one run for everyone (snapRev 1).
-  if (type === "snap") return generateSnap(gameSeed(type, context));
+  // Snap (snapRev 2, 22 Dec 2026): the run at the room's level; the pinned era deals snapRev 1's one run for everyone.
+  if (type === "snap") return speedPreAgreedPinned() ? generateSnap(gameSeed(type, context)) : generateSnapAgreed(gameSeed(type, context), context.level ?? "normal");
   // Trio's levels (Dec 2026, trioRev 1): Easy, Hard and Expert; Normal (no level) is the twelve-card, four-feature game.
   if (type === "trio") return generateTrio(gameSeed(type, context), context.level === "easy" || context.level === "hard" || context.level === "expert" ? context.level : undefined);
-  // Hundred Metres (Dec 2026, sprintRev 1): the race from the room seed salted by type, at the asked level.
-  if (type === "sprint") return generateSprint(gameSeed(type, context), context.level);
+  // Hundred Metres (Dec 2026, sprintRev 2): the race from the room seed salted by type, at the asked level.
+  if (type === "sprint") return generateSprintLive(gameSeed(type, context), context.level);
   // Round Trip (Dec 2026): the map from the room seed (salted by type and level), at the room's level.
   if (type === "roundtrip") return generateRoundTrip(gameSeed(type, context), context.level ?? "normal");
   // True Colours (Dec 2026): the twenty cards from the room seed (salted by type and level), at the room's level.

@@ -24,7 +24,7 @@ import {
   usesScanRev1,
   usesSpotRev1,
 } from "./attentionRev";
-import { chainRules } from "./chain";
+import { chainRecovers, chainRules } from "./chain";
 import { tilesLayout } from "./tiles";
 import { isTopsy, topsyTotalBalls, TOPSY_STARS } from "./topsy";
 import { isJumbledGradient, JUMBLED_MOVABLE } from "./jumbled";
@@ -984,6 +984,14 @@ const chainSummary: SummaryBuilder = (result, puzzle) => {
   const links = Number(result.extra?.["links"] ?? 0);
   const rules = chainRules(puzzle);
   const reason = String(result.extra?.["reason"] ?? "timer");
+  // chainDepthRev 5: the best uninterrupted chain and the breaks by kind.
+  if (chainRecovers(puzzle)) {
+    const n = (key: string) => Number(result.extra?.[key] ?? 0);
+    return {
+      summary: `${links} / ${rules.length} links, ${seconds(elapsedMs(result, puzzle))}`,
+      detail: [reason === "complete" ? "Full chain" : "Time ran out", `Best chain ${n("bestRun")}, wrong charms ${n("wrongCharms")}, windows that ran out ${n("lapses")}`],
+    };
+  }
   const ending =
     reason === "complete"
       ? "Full chain"
@@ -1679,6 +1687,14 @@ const tenDropSummary: SummaryBuilder = (result) => {
   const resets = Number(result.extra?.["resets"] ?? 0);
   // tenRev 4: tens made by the gold tile.
   const gold = result.extra?.["goldTens"];
+  // tenRev 9: the level's own count, and the tiles used against the par.
+  const actions = result.extra?.["actions"];
+  if (typeof actions === "number") {
+    return {
+      summary: `${cleared} / ${Number(result.extra?.["targets"] ?? 10)} targets`,
+      detail: [`${actions} tiles and clears, par ${Number(result.extra?.["parTiles"] ?? 0)}`, `${resets} overshoot${resets === 1 ? "" : "s"}`],
+    };
+  }
   return {
     summary: `${cleared} / 10 targets`,
     detail: [`${resets} reset${resets === 1 ? "" : "s"}`, ...(typeof gold === "number" ? [`${gold} gold ten${gold === 1 ? "" : "s"}`] : [])],
@@ -1730,6 +1746,14 @@ const clayShootSummary: SummaryBuilder = (result, puzzle) => {
   const emptyCost = Number(result.extra?.["emptyShotCost"] ?? 0);
   // clayRev 7 (score bands): the total goes through a curve, so bird and empty-shot costs are not score points.
   const unit = puzzle.type === "clayshoot" && (puzzle.clayRev ?? 0) >= CLAY_REV_BANDS ? " from the total" : "";
+  // clayRev 14 (the agreed gameplay): the three parts.
+  const agreed = result.extra?.["agreed"] as { hits: number; quick: number; accuracy: number; off: number } | undefined;
+  if (agreed) {
+    return {
+      summary: `${hits} / ${total} clays`,
+      detail: [`Clays ${agreed.hits}, reactions ${agreed.quick}, accuracy ${agreed.accuracy} (${agreed.off} wasted shot${agreed.off === 1 ? "" : "s"}, ${birds} bird${birds === 1 ? "" : "s"} hit)`],
+    };
+  }
   return {
     summary: `${hits} / ${total} clays`,
     detail: [`${orange} orange, ${gold} gold, ${shots} shot${shots === 1 ? "" : "s"}${birdTotal > 0 ? `, ${birds} bird${birds === 1 ? "" : "s"} hit (−${birds * 10}${unit})` : ""}${emptyCost > 0 ? `, ${empty} empty shot${empty === 1 ? "" : "s"} (−${emptyCost}${unit})` : ""}`],
@@ -2025,7 +2049,11 @@ const trueColoursSummary: SummaryBuilder = (result) => {
   const right = Number(x["right"] ?? 0);
   const strikes = Number(x["strikes"] ?? 0);
   const avg = Number(x["avgMs"]);
-  const slips = strikes === 0 ? "no slips" : `${strikes} ${strikes === 1 ? "slip" : "slips"}`;
+  // trueColoursRev 2 (no streak stored): both error types.
+  const wrong = Number(x["wrong"] ?? 0);
+  const late = Number(x["timeouts"] ?? 0);
+  const errors = [wrong ? `${wrong} wrong` : "", late ? `${late} too slow` : ""].filter(Boolean).join(", ");
+  const slips = strikes === 0 ? "no slips" : x["bestStreak"] === undefined ? errors : `${strikes} ${strikes === 1 ? "slip" : "slips"}`;
   return { summary: `${right} / 20 right, ${slips}${Number.isFinite(avg) ? `, average ${(avg / 1000).toFixed(2)} s` : ""}`, detail: [] };
 };
 

@@ -60,6 +60,7 @@ import type { Driver } from "./shots/driver";
 import { DRIVERS } from "./shots/drivers";
 import { wordAnswer } from "./shots/word-answers";
 import { playTenDropPerfect } from "./tendrop-depth-player";
+import { tenStagesOf } from "../src/lib/duel/tenDrop";
 import { playFromCatalogue } from "./practice-side-lib";
 
 const args = process.argv.slice(2);
@@ -406,7 +407,7 @@ async function roomRounds(): Promise<number> {
   // graded by the built room grader, must be a finish of 150 or more and match the source.
   for (const type of ["stroop", "tendrop"] as const) {
     const p = withSeededRandom(6100, () => generatePuzzle(type, { bankSeed: 6100 }));
-    const answer = type === "tendrop" ? playTenDropPerfect((p as unknown as { seed: number }).seed, (p as unknown as { tenRev: number }).tenRev).raw : fullAnswer(type, p);
+    const answer = type === "tendrop" ? playTenDropPerfect((p as unknown as { seed: number }).seed, (p as unknown as { tenRev: number }).tenRev, undefined, tenStagesOf(p as never)).raw : fullAnswer(type, p);
     if (answer === null) {
       failures.push(`${type}: no finished run to grade`);
       continue;
