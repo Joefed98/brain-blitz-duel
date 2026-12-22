@@ -52,6 +52,10 @@ import { BridgesBoard } from "../src/puzzles/bridges";
 import { FillominoBoard } from "../src/puzzles/fillomino";
 import { LOGIC_ART_URLS } from "../src/puzzles/logicArt.data";
 import { sentAnswer } from "./standard-lib";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("fillominoPreAgreed", true); // Regions fillominoRev 4 (22 Dec 2026) is regions-agreed-check's
+setDealPin("fencesPreAgreed", true); // Loopline fencesRev 2 (22 Dec 2026) is loopline-agreed-check's
 
 let checks = 0;
 const failures: string[] = [];

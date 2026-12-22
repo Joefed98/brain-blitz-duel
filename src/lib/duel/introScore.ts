@@ -43,6 +43,14 @@ import { PATTERN_DEC22_INTRO } from "./standard/patternDec22Text";
 import { prePatternDec22Pinned } from "./patternDec22";
 import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
+import { dealsAgreed } from "./agreed/deals";
+import { QUEENS_AGREED_INTRO } from "./agreed/queens";
+import { BALLTRACK_AGREED_INTRO } from "./agreed/ballTrack";
+import { FLOOD_AGREED_INTRO } from "./agreed/flood";
+import { LOOPLINE_AGREED_INTRO } from "./agreed/loopline";
+import { POTIONS_AGREED_INTRO } from "./agreed/potions";
+import { REGIONS_AGREED_INTRO } from "./agreed/regions";
+import { TOWER_AGREED_INTRO } from "./agreed/tower";
 import { fillMax, liveRecord } from "./roundMax";
 import { withLogicDec22Intro } from "./logicDec22/text";
 import type { PuzzleType } from "./types";
@@ -136,21 +144,21 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Heave pushRev 4 (the Pattern redesign, patternDec14.ts): Undo costs a move, so par counts moves.
     push: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.push : prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
     laser: prePatternDec22Pinned() ? PATTERN_STD_INTRO.laser : PATTERN_DEC22_INTRO.laser,
-    tower: logicStandardIntro("tower"),
-    tubes: logicStandardIntro("tubes"),
+    tower: dealsAgreed("tower") ? TOWER_AGREED_INTRO : logicStandardIntro("tower"),
+    tubes: dealsAgreed("tubes") ? POTIONS_AGREED_INTRO : logicStandardIntro("tubes"),
     safe: logicStandardIntro("safe"),
     bomb: attentionPlayDealt() ? BOMB_PLAY_INTRO : logicStandardIntro("bomb"),
     gravity: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.gravity : parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.gravity : PATTERN_STD_INTRO.gravity,
     nonogram: logicStandardIntro("nonogram"),
-    flood: logicStandardIntro("flood"),
+    flood: dealsAgreed("flood") ? FLOOD_AGREED_INTRO : logicStandardIntro("flood"),
     tiles: partialCreditDealt() ? PARTIAL_PATTERN_INTRO.tiles : PATTERN_STD_INTRO.tiles,
     rings: !dealPinned("ringsPreGears") ? ringsGearIntro() : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.rings : PATTERN_STD_INTRO.rings,
     blockparty: prePatternDec22Pinned() ? blockPatternIntro() : PATTERN_DEC22_INTRO.blockparty,
     shikaku: logicStandardIntro("shikaku"),
-    fences: gridStandardIntro("fences"),
-    fillomino: gridStandardIntro("fillomino"),
+    fences: dealsAgreed("fences") ? LOOPLINE_AGREED_INTRO : gridStandardIntro("fences"),
+    fillomino: dealsAgreed("fillomino") ? REGIONS_AGREED_INTRO : gridStandardIntro("fillomino"),
     bridges: gridStandardIntro("bridges"),
-    queens: gridStandardIntro("queens"),
+    queens: dealsAgreed("queens") ? QUEENS_AGREED_INTRO : gridStandardIntro("queens"),
     lightup: logicStandardIntro("lightup"),
     tents: logicStandardIntro("tents"),
     dig: "Fill the drain with clean water for 100, more if you’re quick and use few digs.",
@@ -218,7 +226,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
     tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
-    balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : ballTrackLogicIntro(),
+    balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : dealsAgreed("balltrack") ? BALLTRACK_AGREED_INTRO : ballTrackLogicIntro(),
     swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",

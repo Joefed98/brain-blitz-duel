@@ -49,6 +49,9 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 // The first level boards, which the check reads. The games' own boards per level since 22 Dec 2026 are proved in logic-dec22-check.
 setDealPin("preLogicDec22", true);
 
+setDealPin("fencesPreAgreed", true); // Loopline fencesRev 2 (22 Dec 2026) is loopline-agreed-check's
+setDealPin("fillominoPreAgreed", true); // Regions fillominoRev 4 (22 Dec 2026) is regions-agreed-check's
+
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const BOARDS = FULL ? 10 : 3;
 const BANK_SAMPLE = FULL ? LOGIC_LEVEL_BANK_SIZE : 6;

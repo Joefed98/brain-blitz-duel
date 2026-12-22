@@ -359,12 +359,13 @@ export function dealRoundTrip(seed: number, level: RoundTripLevel = "normal"): R
 /*  The answer: the pen's log                                                  */
 /* -------------------------------------------------------------------------- */
 
-export type RoundTripEvent = { k: "join"; town: number; t: number } | { k: "undo"; t: number } | { k: "clear"; t: number };
+/** `finish` (written "f") only on roundTripRev 2 (agreed/roundTrip.ts); an older log never carries it. */
+export type RoundTripEvent = { k: "join"; town: number; t: number } | { k: "undo"; t: number } | { k: "clear"; t: number } | { k: "finish"; t: number };
 
 export function encodeRoundTrip(events: readonly RoundTripEvent[]): string {
   return (
     ROUND_TRIP_LOG_PREFIX +
-    events.map((e) => `${e.k === "join" ? Math.trunc(e.town) : e.k === "undo" ? "u" : "x"}@${Math.max(0, Math.round(e.t))}`).join(",")
+    events.map((e) => `${e.k === "join" ? Math.trunc(e.town) : e.k === "undo" ? "u" : e.k === "finish" ? "f" : "x"}@${Math.max(0, Math.round(e.t))}`).join(",")
   );
 }
 
@@ -379,7 +380,7 @@ export interface RoundTripDiag {
 const INT = /^\d+$/;
 
 /** Reads a log, repairing it as the tap logs do: unreadable or late events dropped, out-of-order ones moved up. */
-export function decodeRoundTrip(answer: string, latestMs = Infinity): { events: RoundTripEvent[]; diag: RoundTripDiag } {
+export function decodeRoundTrip(answer: string, latestMs = Infinity, withFinish = false): { events: RoundTripEvent[]; diag: RoundTripDiag } {
   const diag: RoundTripDiag = { received: 0, dropped: 0, clamped: 0 };
   const raw = typeof answer === "string" ? answer : "";
   if (!raw.startsWith(ROUND_TRIP_LOG_PREFIX)) {
@@ -395,7 +396,7 @@ export function decodeRoundTrip(answer: string, latestMs = Infinity): { events: 
     const at = item.indexOf("@");
     const head = at < 0 ? "" : item.slice(0, at);
     const tail = at < 0 ? "" : item.slice(at + 1);
-    if (index >= ROUND_TRIP_EVENT_MAX || !INT.test(tail) || !(head === "u" || head === "x" || INT.test(head))) {
+    if (index >= ROUND_TRIP_EVENT_MAX || !INT.test(tail) || !(head === "u" || head === "x" || (withFinish && head === "f") || INT.test(head))) {
       diag.dropped++;
       return;
     }
@@ -411,6 +412,7 @@ export function decodeRoundTrip(answer: string, latestMs = Infinity): { events: 
     previous = t;
     if (head === "u") events.push({ k: "undo", t });
     else if (head === "x") events.push({ k: "clear", t });
+    else if (head === "f") events.push({ k: "finish", t });
     else events.push({ k: "join", town: Number(head), t });
   });
   return { events, diag };
@@ -442,7 +444,8 @@ export function replayRoundTrip(p: Pick<RoundTripPuzzleData, "towns">, events: r
       ignored++;
       continue;
     }
-    if (e.k === "undo") {
+    if (e.k === "finish") ignored++;
+    else if (e.k === "undo") {
       if (order.length > 1) order = order.slice(0, -1);
       undos++;
     } else if (e.k === "clear") {

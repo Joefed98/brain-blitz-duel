@@ -217,8 +217,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     }
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before}'s puzzle; ${c.pin} deals ${c.field} ${c.before} (${same})`);
   }
-  // Comebacks build 2 (18 Dec 2026, for Joe's yes): practice deals Ball Tracker's Logic puzzle (btRev 11) now.
-  const practiceRev = c.type === "balltrack" ? 11 : (c.after?.rev ?? c.rev);
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): practice deals Ball Tracker's Logic puzzle now: btRev 12 (22 Dec 2026).
+  const practiceRev = c.type === "balltrack" ? 12 : (c.after?.rev ?? c.rev);
   ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.after?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.after?.rev ?? c.rev}`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
   ok(new RegExp(`${c.field}=${practiceRev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
 

@@ -10,6 +10,9 @@ import { splitPuzzle } from "../src/lib/duel/secrets";
 import { puzzlePrepMs, puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { splitTimeline } from "../src/lib/duel/standard/timeline";
 import { gradeRoomAnswer } from "../src/lib/duel/roomGrade.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 const executablePath = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
 assert.ok(executablePath, "set PLAYWRIGHT_CHROMIUM");

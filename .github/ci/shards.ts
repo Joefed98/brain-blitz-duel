@@ -200,6 +200,10 @@ export const SHARDS: Record<string, string[]> = {
   // arcade-self-replay-check's entries are split into parts on separate jobs.
   // ~282 s of checks on run 38608375501's times.
   a: [
+    // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
+    "regions-agreed-check.ts@1/4",
+    // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
+    "flood-agreed-check.ts@1/4",
     "logic-levels-check.ts@1/4",
     "logic-dec22-check.ts@1/4", // the Logic gameplay build (22 Dec 2026): under 3 min a part on a busy 4-core machine
     // From g's catch-all (7 Nov 2026 rebalance, docs/audit-nov-2026/build-health.md item 10; ~188 s on Checks run
@@ -257,6 +261,10 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   b: [
+    // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
+    "regions-agreed-check.ts@2/4",
+    // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
+    "flood-agreed-check.ts@2/4",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.
     "deal-identity-check.ts@1/4",
     // From g's catch-all (7 Nov 2026 rebalance; ~10 s on run 42372376743).
@@ -329,6 +337,10 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   c: [
+    // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
+    "regions-agreed-check.ts@3/4",
+    // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
+    "flood-agreed-check.ts@3/4",
     "logic-levels-check.ts@2/4",
     "logic-dec22-check.ts@2/4", // the Logic gameplay build (22 Dec 2026): under 3 min a part on a busy 4-core machine
     // seat-key-check (14 Nov 2026, Security C1b, ~2 s, happy-dom): room-mates told apart by public id (me, host, chat,
@@ -398,6 +410,10 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   d: [
+    // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
+    "regions-agreed-check.ts@4/4",
+    // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
+    "flood-agreed-check.ts@4/4",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.
     "deal-identity-check.ts@3/4",
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.

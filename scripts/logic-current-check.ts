@@ -31,6 +31,9 @@ import { encodeFences, fencesEdgeCount } from "../src/lib/duel/fences";
 import { encodeBridges } from "../src/lib/duel/bridges";
 import { minesCheckpoint, minesweeperGameFor, MINES_CHECKPOINT_INTERVAL, minesCleared, MINES_HIDDEN, MINES_INPUT_TAP, MINES_MODE_REVEAL } from "../src/lib/arcade/minesweeper";
 import { encodeMinesweeperRun } from "../src/lib/duel/minesweeper";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 const longLog = Array(401).fill("0>1").join(",");
 assert.equal(decodeTowerMoves(longLog).length, 400);
@@ -63,7 +66,11 @@ for (const level of ["easy", "normal", "hard", "expert"] as const) {
   for (const type of ["sudoku", "flood", "tower", "minesweeper"] as const) {
     const p = withSeededRandom(41, () => generatePuzzle(type, { level, bankSeed: 41 }));
     assert.equal(p.type, type);
-    if (level === "normal") assert.equal(stampSignature(p), dealtSignature(type));
+    // The stamp is today's deal, Colour Flood's too (its pin above lifted for this one deal).
+    if (type === "flood") setDealPin("floodPreAgreed", false);
+    const today = withSeededRandom(41, () => generatePuzzle(type, { level, bankSeed: 41 }));
+    if (type === "flood") setDealPin("floodPreAgreed", true);
+    if (level === "normal") assert.equal(stampSignature(today), dealtSignature(type));
     if (p.type === "minesweeper") {
       assert.equal(p.minesHoldRev, 1);
       for (const kind of ["win", "loss", null] as const) {

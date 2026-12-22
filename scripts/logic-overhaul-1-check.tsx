@@ -16,6 +16,11 @@
  */
 import { Window } from "happy-dom";
 import { existsSync, readFileSync } from "node:fs";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("tubesPreAgreed", true); // Polypotions tubesRev 4 (22 Dec 2026) is tubes-agreed-check's
+setDealPin("towerPreAgreed", true); // Hanoi towerRev 3 (22 Dec 2026) is tower-agreed-check's
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 844 });
 const g = globalThis as Record<string, unknown>;

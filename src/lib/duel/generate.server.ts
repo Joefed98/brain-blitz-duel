@@ -181,6 +181,16 @@ import { generateBridges } from "./bridges.server";
 import { dealLogicLevel } from "./logicLevelDeal.server";
 import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
 import { generateQueens } from "./queens.server";
+import { dealsAgreed, isAgreedType } from "./agreed/deals";
+import { dealCodebreakerAgreed } from "./agreed/codebreaker.server";
+import { dealQueensAgreed } from "./agreed/queens.server";
+import { dealRoundTripAgreed } from "./agreed/roundTrip";
+import { dealBallTrackAgreed } from "./agreed/ballTrack.server";
+import { dealFloodAgreed } from "./agreed/flood.server";
+import { dealLooplineAgreed } from "./agreed/loopline.server";
+import { dealPotionsAgreed } from "./agreed/potions.server";
+import { dealRegionsAgreed } from "./agreed/regions.server";
+import { dealTowerAgreed } from "./agreed/tower.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
 import { generateSnap, generateSnapAgreed } from "./snap.server";
@@ -201,7 +211,7 @@ import { dealLogicDec22 } from "./logicDec22/deal.server";
 import { generateRummy } from "./rummy";
 import { NORMAL, stampLevel, type Level } from "@/lib/levels/levels";
 import { gameLevelSettings, resolveLevel } from "@/lib/levels/gameLevels";
-import { PL_LEVEL_SPEED_GAMES, settingsFullByS } from "./standard/plLevelSpeed";
+import { PL_LEVEL_SPEED_GAMES, settingsFullByS, storedLevelFullByS } from "./standard/plLevelSpeed";
 import { dealWordLevel } from "./wordLevels.server";
 import { dealAttentionLevel } from "./attentionLevels.server";
 import { dealAttentionPlay } from "./attentionPlay/deal.server";
@@ -381,6 +391,9 @@ function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
 /** A D4 level deal carries its level's full-speed time (`levelFullByS`), so a later retune never moves it. */
 function stampPlLevelSpeed(puzzle: PuzzleData, level: Level): PuzzleData {
   if (!PL_LEVEL_SPEED_GAMES.includes(puzzle.type)) return puzzle;
+  if (storedLevelFullByS(puzzle) !== null) return puzzle;
+  // An agreed deal (agreed/, 22 Dec 2026) already carries its own, from its trial constants.
+  if ("levelFullByS" in puzzle && isAgreedType(puzzle.type) && dealsAgreed(puzzle.type)) return puzzle;
   const fullByS = settingsFullByS(gameLevelSettings(puzzle.type, level));
   return fullByS === null ? puzzle : ({ ...puzzle, levelFullByS: fullByS } as unknown as PuzzleData);
 }
@@ -402,6 +415,11 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Depth batch 4 (docs/depth/d4-pattern.md): eight Pattern / Logic games deal their 200-point stamp.
   const depth = dealDepth4(type, context);
   if (depth) return depth;
+  // Agreed deals (agreed/, 22 Dec 2026) replace the games' level deals and banks below.
+  if (type === "fillomino" && dealsAgreed("fillomino")) return dealRegionsAgreed(gameSeed(type, context), context.level ?? "normal");
+  if (type === "fences" && dealsAgreed("fences")) return dealLooplineAgreed(gameSeed(type, context), context.level ?? "normal");
+  if (type === "tubes" && dealsAgreed("tubes")) return dealPotionsAgreed(gameSeed(type, context), context.level ?? "normal");
+  if (type === "flood" && dealsAgreed("flood")) return dealFloodAgreed(gameSeed(type, context), context.level ?? "normal");
   // Polypotions' levels (the Logic overhaul, logicLevels.ts) come from their own proved banks, before today's bank.
   if (type === "tubes") {
     const lv = levelSettings<TubesLevel>("tubes", context.level);
@@ -442,6 +460,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "iceslide") return generateIceSlide();
   if (type === "push") return generatePush();
   if (type === "laser") return generateLaser();
+  if (type === "tower" && dealsAgreed("tower")) return dealTowerAgreed(context.level ?? "normal");
   if (type === "tower") return generateTower(towerSettingsFor(context.level));
   if (type === "maze") return generateMaze();
   if (type === "tubes") return generateTubes();
@@ -550,7 +569,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // An older Ball Tracker era (Overcharge, D6, D6's levels) was the arcade run too, so its pin deals it.
   if (type === "balltrack") {
     const arcade = dealPinned("balltrackPreLogic") || dealPinned("balltrackPreOvercharge") || dealPinned("balltrackPreD6") || dealPinned("d6PreLevels");
-    return arcade ? generateBallTrack(context.level) : generateBallTrackLogic(context.level);
+    if (arcade) return generateBallTrack(context.level);
+    return dealsAgreed("balltrack") ? dealBallTrackAgreed(context.level) : generateBallTrackLogic(context.level);
   }
   // Levels (stage 3 of the Number overhaul): Integer Pyramid's level banks, Operator's level equations; Normal as before.
   if (type === "numpyramid") return generateNumberPyramid(context.level);
@@ -585,7 +605,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "bridges") return generateBridges(gameSeed(type, context));
   if (type === "kakuro") return dealKakuroLevel(gameSeed(type, context), context.level);
   // Crowns and Common Ground (17 Dec 2026): from the room seed (salted by type and level), at the room's level.
-  if (type === "queens") return generateQueens(gameSeed(type, context), context.level ?? "normal");
+  if (type === "queens") return (dealsAgreed("queens") ? dealQueensAgreed : generateQueens)(gameSeed(type, context), context.level ?? "normal");
   if (type === "commonground") return generateCommonGround(gameSeed(type, context), context.level ?? "normal");
   // Three Cups (Dec 2026, cupsRev 1, born on the standard): the whole run from the room seed (salted by type) at the level.
   if (type === "cups") return generateCups(gameSeed(type, context), context.level ?? null);
@@ -596,14 +616,14 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Hundred Metres (Dec 2026, sprintRev 2): the race from the room seed salted by type, at the asked level.
   if (type === "sprint") return generateSprintLive(gameSeed(type, context), context.level);
   // Round Trip (Dec 2026): the map from the room seed (salted by type and level), at the room's level.
-  if (type === "roundtrip") return generateRoundTrip(gameSeed(type, context), context.level ?? "normal");
+  if (type === "roundtrip") return (dealsAgreed("roundtrip") ? dealRoundTripAgreed : generateRoundTrip)(gameSeed(type, context), context.level ?? "normal");
   // True Colours (Dec 2026): the twenty cards from the room seed (salted by type and level), at the room's level.
   if (type === "truecolours") return generateTrueColours(gameSeed(type, context), context.level ?? "normal");
   // Landing Lights (Dec 2026): the arrival schedule from the room seed (salted by type), at the room's level, proved by
   // the deal's own planner (lib/arcade/landingDeal.ts).
   if (type === "landing") return generateLanding(gameSeed(type, context), context.level ?? "normal");
   // Codebreaker (Dec 2026, codebreakerRev 1, born on the standard): the code from the room seed (salted by type) at the level.
-  if (type === "codebreaker") return generateCodebreaker(gameSeed(type, context), context.level ?? null);
+  if (type === "codebreaker") return (dealsAgreed("codebreaker") ? dealCodebreakerAgreed : generateCodebreaker)(gameSeed(type, context), context.level ?? null);
   // Blueprint (Dec 2026, blueprintRev 1, born on the standard): the target stack from the room seed (salted by type) at the level.
   if (type === "blueprint") return generateBlueprint(gameSeed(type, context), context.level ?? null);
   // Untangle (Dec 2026, untangleRev 1, born on the standard): the beads from the room seed (salted by type) at the level.

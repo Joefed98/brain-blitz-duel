@@ -38,6 +38,7 @@ import { encodeBallTrackRun, replayBallTrackRun } from "@/lib/duel/ballTrack";
 import { BALLTRACK_TIME_MS, isBallTrackArcade, type BallTrackArcadePuzzleData, type BallTrackPuzzleData } from "@/lib/duel/types";
 import { BT_REV_LOGIC, BTL_TIME_MS, btlBoard, btlDealOf, replayBtl } from "@/lib/duel/ballTrackLogic";
 import { BallTrackLogicStage } from "@/components/puzzles/balltrack/BallTrackLogicStage";
+import { usesBallTrackAgreed } from "@/lib/duel/agreed/ballTrack";
 import { BallTrackLogicReveal } from "@/components/puzzles/balltrack/BallTrackLogicReveal";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -424,7 +425,7 @@ function btSwitchUpIn(course: BtCourse, tick: number): number | null {
 function Reveal(props: PuzzleRevealProps) {
   const { puzzle, myAnswer } = props;
   const deal = btlDealOf(puzzle.type === "balltrack" ? puzzle : null);
-  if (deal && puzzle.type === "balltrack") return <BallTrackLogicReveal deal={deal} answer={myAnswer ?? ""} solution={"solution" in puzzle && Array.isArray(puzzle.solution) ? puzzle.solution : null} />;
+  if (deal && puzzle.type === "balltrack") return <BallTrackLogicReveal deal={deal} answer={myAnswer ?? ""} solution={"solution" in puzzle && Array.isArray(puzzle.solution) ? puzzle.solution : null} agreed={usesBallTrackAgreed(puzzle)} />;
   return <ArcadeRevealView {...props} />;
 }
 

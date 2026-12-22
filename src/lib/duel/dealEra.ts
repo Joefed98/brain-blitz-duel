@@ -352,6 +352,27 @@ export const DEAL_PINS = {
    * Any other pinned era deals the older game too, so checks written for the stamps before are unchanged by it.
    */
   preLogicDec22: { texts: true },
+  /**
+   * The agreed gameplay build, second half of Logic (22 Dec 2026; agreed/deals.ts): one pin a game, each the deal and
+   * the words before that game's agreed stamp. Crowns queensRev 1.
+   */
+  queensPreAgreed: { texts: true },
+  /** Round Trip roundTripRev 1. */
+  roundtripPreAgreed: { texts: true },
+  /** Codebreaker codebreakerRev 1. */
+  codebreakerPreAgreed: { texts: true },
+  /** Hanoi towerRev 2. */
+  towerPreAgreed: { texts: true },
+  /** Regions fillominoRev 3. */
+  fillominoPreAgreed: { texts: true },
+  /** Loopline fencesRev 1. */
+  fencesPreAgreed: { texts: true },
+  /** Polypotions tubesRev 3. */
+  tubesPreAgreed: { texts: true },
+  /** Colour Flood floodRev 3. */
+  floodPreAgreed: { texts: true },
+  /** Ball Tracker btRev 11. */
+  balltrackPreAgreed: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

@@ -27,6 +27,7 @@ import { gradeRoundTrip } from "./roundTrip.server";
 import { gradeTrueColours } from "./trueColours.server";
 import { gradeWordPlay } from "./wordPlay/grade.server";
 import { usesWordPlay } from "./wordPlay/stamps";
+import { gradeAgreed } from "./agreed/grade.server";
 import type { PuzzleData } from "./types";
 
 /**
@@ -40,6 +41,10 @@ export function gradeAnswer(
   extra?: SubmitExtra,
   receivedMsRemaining?: number,
 ): Graded {
+  // The agreed gameplay build (22 Dec 2026, agreed/): a puzzle on its game's agreed stamp has its own grade end to end;
+  // every older stamp gets null here and is graded exactly as before.
+  const agreed = gradeAgreed(puzzle, () => standardParts(puzzle, sent), msRemaining, receivedMsRemaining);
+  if (agreed) return agreed;
   // Common Ground (commonGroundRev 1, 17 Dec 2026): its own grade end to end, a tap log replayed against the stored
   // sequence and held to the receipt (commonGround.server.ts). No older path ever graded it.
   if (puzzle.type === "commonground") return gradeCommonGround({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });

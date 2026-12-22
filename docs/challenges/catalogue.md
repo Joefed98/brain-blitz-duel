@@ -48,15 +48,15 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Monk’s patience | Move the tower in the fewest possible moves. | Classic | Par | finish, `parts.efficiency` ≥ 10 |  | `tower.par` |
-| Tower sprint | Move the tower within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 45 s) |  | `tower.speed` |
+| Monk’s patience | Move the tower in the fewest possible moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `tower.par` |
+| Tower sprint | Move the tower within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 45 s) |  | `tower.speed` |
 
 #### Polypotions (`tubes`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Measured pour | Sort every flask in par pours. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `tubes.measured-pour` |
-| Potion master | Sort a Hard set within 40 s. | Hard | Speed | finish, `parts.speed` ≥ 35 (by 40 s) |  | `tubes.potion-master` |
+| Measured pour | Sort every flask in par pours. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `tubes.measured-pour` |
+| Potion master | Sort a Hard set within 40 s. | Hard | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `tubes.potion-master` |
 
 #### Safe Cracker (`safe`)
 
@@ -77,9 +77,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| High tide | Flood the board in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 40 |  | `flood.par` |
-| Flash flood | Flood the board within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 10 (by 30 s) |  | `flood.speed` |
-| Flood warning | Flood a Hard board in par moves. | Hard | Par | finish, `parts.efficiency` ≥ 40 |  | `flood.flood-warning` |
+| High tide | Flood the board in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `flood.par` |
+| Flash flood | Flood the board within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `flood.speed` |
+| Flood warning | Flood a Hard board in par moves. | Hard | Par | finish, `parts.efficiency` ≥ 20 |  | `flood.flood-warning` |
 
 #### Tents and Trees (`tents`)
 
@@ -123,7 +123,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Right sizes | Fill the grid with no wrong numbers. | Classic | Clean | finish, `mistakes` = 0 |  | `fillomino.right-sizes` |
-| Quick fill | Fill the grid within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 45 s) |  | `fillomino.quick-fill` |
+| Quick fill | Fill the grid within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 45 s) |  | `fillomino.quick-fill` |
 
 #### Island Link (`bridges`)
 

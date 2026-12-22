@@ -36,6 +36,9 @@ import { floodMoveLimit } from "../src/lib/duel/moveLimits";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import type { FloodPuzzleData, PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { floodLegacyAnswers, floodLegacyDeal, floodPlayer, type FloodLegacyDeal } from "./flood-wide-legacy-record";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 const FULL = process.env.CHECKS_FULL === "1";
 const started = performance.now();

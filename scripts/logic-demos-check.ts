@@ -24,6 +24,9 @@ import { LOGIC_OVERHAUL1_PRESENTATION, puzzleInputDemoCompatible, puzzlePresenta
 import { setDealPin } from "../src/lib/duel/dealEra";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEMO_GAMES, DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./logic-demos-lib";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("tubesPreAgreed", true); // Polypotions tubesRev 4 (22 Dec 2026) is tubes-agreed-check's
 
 // 22 Dec 2026: the demo rules are proved on the deals the demos were recorded on; the Logic gameplay build's new stamps
 // stop them (logicDec22/live.ts, proved in logic-dec22-check).
