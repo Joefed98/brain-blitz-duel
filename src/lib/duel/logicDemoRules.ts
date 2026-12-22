@@ -9,7 +9,7 @@
  *  - Colour Flood's 10-wide boards (floodWideRev 1, 14 Dec 2026, floodWide.ts): while they are dealt, a demo recorded on
  *    the older board (the bundled one included) stops, and the intro shows its still until one is recorded on the new board.
  */
-import { MINES_REV_NORMAL } from "@/lib/arcade/minesweeper";
+import { MINES_REV_NORMAL, MINES_REV_NORMAL_ACC } from "@/lib/arcade/minesweeper";
 import { puzzleLevel } from "@/lib/levels/levels";
 
 import { floodWideDealt, isFloodWide } from "./floodWide";
@@ -25,7 +25,7 @@ export function logicDemoPlays(type: string, puzzle: PuzzleData | null | undefin
   if (!logicDec22DemoPlays(type, puzzle)) return false;
   if (!(LOGIC_OVERHAUL1_GAMES as readonly string[]).includes(type)) return true;
   if (!puzzle || puzzle.type !== type || puzzleLevel(puzzle) !== "normal") return false;
-  if (type === "minesweeper") return puzzle.type === "minesweeper" && puzzle.minesRev === MINES_REV_NORMAL;
+  if (type === "minesweeper") return puzzle.type === "minesweeper" && (puzzle.minesRev === MINES_REV_NORMAL || puzzle.minesRev === MINES_REV_NORMAL_ACC);
   if (type === "tower" && towerScatterDealt() && !towerScatter(puzzle)) return false;
   if (type === "sudoku" && !preKillerPinned() && !isKillerSudoku(puzzle)) return false;
   if (type === "flood" && floodWideDealt() && !isFloodWide(puzzle)) return false;

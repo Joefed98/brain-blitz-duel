@@ -464,6 +464,8 @@ export const DEAL_PINS = {
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
    */
   homerunPreV8: { texts: true },
+  /** Charge Bank bankRev 1, Circuit Duel circuitRev 1, Reactor reactorRev 1, Storm stormRev 1 and Divide divideRev 1: the deals before 22 Dec 2026. Added at the batch merge. */
+  joulzPreDec22: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

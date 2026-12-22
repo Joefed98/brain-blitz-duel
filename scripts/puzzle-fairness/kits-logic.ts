@@ -41,6 +41,7 @@ import { clueHolds, encodeSafeDraft, encodeSafeTries, safeShapeOf, SAFE_SHAPE_TO
 import { puzzleScoreRevOf } from "../../src/lib/duel/puzzleScoreRev";
 import { canonicalBombOrder, decodeBombActions, decodeBombConstraints, encodeBombActions, bombPredecessors } from "../../src/lib/duel/bomb";
 import { encodeNonoCells, nonoCellsOf, nonoDimsOf, type NonoMarks } from "../../src/lib/duel/nonogram";
+import { usesFloodAgreed } from "../../src/lib/duel/agreed/flood";
 import { encodeFloodMoves, floodApply, floodColoursOf, floodColsOf, floodSolved } from "../../src/lib/duel/flood";
 import { encodeTents, orthNeighbours } from "../../src/lib/duel/tents";
 import { encodeShikaku, rectHas, rectValid, rectsOverlap, type ShikakuRect } from "../../src/lib/duel/shikaku";
@@ -819,6 +820,20 @@ const nonoKit: PuzzleKit = {
 // BASE 3 s per colour tap: a good player weighs which colour swallows most (~12 taps in 40 s).
 const FLOOD_BASE = 3;
 
+/** Two fronts (floodRev 4, 22 Dec 2026): each move of the plan is a pot on one front's row; a slip costs the time to see it and Undo it, which is free. */
+function floodFrontsPlay(pz: FloodPuzzleData, rng: Rng, skill: Skill): { steps: Step[] } {
+  const base = FLOOD_BASE * (1 + Math.max(0, floodColoursOf(pz) - 5) * 0.2) * Math.sqrt(pz.grid.length / 196);
+  let t = 0;
+  const moves: number[] = [];
+  const steps = (pz.solution ?? []).map((move) => {
+    if (rng.chance(skill.err)) t += thinkMs(rng, base, skill);
+    t += thinkMs(rng, base, skill);
+    moves.push(move);
+    return { answer: encodeFloodMoves(moves), atMs: t };
+  });
+  return { steps };
+}
+
 const floodKit: PuzzleKit = {
   type: "flood",
   nothing: () => encodeFloodMoves([]),
@@ -846,6 +861,7 @@ const floodKit: PuzzleKit = {
   },
   play(p, rng, skill) {
     const pz = p as FloodPuzzleData;
+    if (usesFloodAgreed(pz)) return floodFrontsPlay(pz, rng, skill);
     let grid = pz.grid;
     const moves: number[] = [];
     const steps: Step[] = [];

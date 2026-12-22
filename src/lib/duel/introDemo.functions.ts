@@ -6,7 +6,6 @@ import { SHORT_MAX } from "./inputLimits";
 import { attentionDemoPlays } from "./attentionDemoRules";
 import { cardsDemoTeaches } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
-import { BASTION_REV_DEALT } from "@/lib/arcade/bastionTank";
 import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { MOON_REV_RACE } from "@/lib/arcade/moonRace";
 import { SWING_REV_RACE } from "@/lib/arcade/swingRace";
@@ -132,12 +131,13 @@ export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: num
  * moves its entry, its stop rule below and its recorded run together.
  */
 export const ACTION_DEMO_REVS = {
-  flip: 15,
-  swing: 20,
-  ricochet: 8,
-  bastion: BASTION_REV_DEALT,
-  skyline: 14,
-  orbit: ORBIT_REV_LOST, // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17)
+  // 22 Dec 2026: the December gameplay batch's stamps, with the demos re-recorded on them.
+  flip: FLIP_REV_CAVE,
+  swing: SWING_REV_RACE,
+  ricochet: MOON_REV_RACE,
+  bastion: BASTION_REV_VALLEY,
+  skyline: 15,
+  orbit: ORBIT_REV_RACE,
 } as const;
 import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_TUNED, ORBIT_REV_XP, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: ORBIT_REV_LOST)
 import { BT_BALLS, BT_V7_BALLS, btIsV7Play } from "@/lib/arcade/ballTrack";

@@ -1,5 +1,5 @@
 {
- "recordedOn": "minesRev 3, Normal, the intro example deal",
+ "recordedOn": "minesRev 9, Normal, the intro example deal",
  "rows": [
   {
    "game_type": "minesweeper",
@@ -7,7 +7,8 @@
    "puzzle": {
     "type": "minesweeper",
     "seed": 2107625504,
-    "minesRev": 3,
+    "minesRev": 9,
+    "minesHoldRev": 1,
     "speedPar": 1,
     "puzzleScoreRev": 3
    },

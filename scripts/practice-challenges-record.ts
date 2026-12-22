@@ -19,6 +19,7 @@ import { gradeAnswer, generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { puzzleTimeLimitMs, ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { proofDemoRun } from "./gameplay-demos-lib";
 import { GAMES } from "./arcade-skill-bands/games";
 import { Human } from "./arcade-skill-bands/human";
 import { KITS } from "./puzzle-fairness/kits";
@@ -63,6 +64,13 @@ async function arcadeRun(type: string, level: string, seed: number): Promise<Rec
   const rev = field && typeof puzzle[field] === "number" ? puzzle[field] : null;
   const s = Number(puzzle.seed);
   const game: any = type === "balltrack" && puzzle.course ? makeBallTrackGame(puzzle.course, rev) : spec.gameFor(rev, s);
+  // The December 2026 gameplay stamps the skill-band bot can't play: the game's own proof player's one run (22 Dec 2026).
+  const proof = await proofDemoRun(type, puzzle);
+  if (proof) {
+    if (level !== "elite") return null;
+    const g = gradeAnswer(puzzle, proof, 0);
+    return { type, level, seed, score: g.score, isCorrect: g.isCorrect, reactionAvgMs: g.reactionAvgMs, extra: slim(g.extra) };
+  }
   const out = bot({ game, seed: s, rev, human: new Human(type as any, s, level as any), fixes: true });
   let state = game.init(s);
   const checkpoints: unknown[] = [];

@@ -5,11 +5,12 @@
  * replacement tile and every source come from the seed on the phone and on the server alike, so there is no private half.
  */
 import type { Level } from "@/lib/levels/levels";
-import { CIRCUIT_REV_DEALT } from "@/lib/arcade/circuit";
+import { CIRCUIT_REV, CIRCUIT_REV_DEALT } from "@/lib/arcade/circuit";
+import { dealPinned } from "./dealEra";
 import { circuitDealSeed } from "./circuitDeal.server";
 import type { CircuitPuzzleData } from "./circuit";
 
 /** A round's puzzle from the room's own seed (rooms: the room seed salted by game; practice: a fresh random seed). */
 export function generateCircuit(seed: number, level: Level = "normal"): CircuitPuzzleData {
-  return { type: "circuit", seed: circuitDealSeed(seed, level), circuitRev: CIRCUIT_REV_DEALT, ...(level === "normal" ? {} : { level }) };
+  return { type: "circuit", seed: circuitDealSeed(seed, level), circuitRev: dealPinned("joulzPreDec22") ? CIRCUIT_REV : CIRCUIT_REV_DEALT, ...(level === "normal" ? {} : { level }) };
 }

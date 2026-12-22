@@ -4,7 +4,7 @@
  * scripts/fixtures/crazy-golf-demos.json as the row the manual "Save intro demos" workflow writes to `intro_demos` after
  * the final merge. Nothing here touches a database.
  */
-import { minigolfCheckpoint, minigolfGameFor, MINIGOLF_REV_COURSE, type MinigolfState } from "../src/lib/arcade/minigolf";
+import { minigolfCheckpoint, minigolfGameFor, type MinigolfState } from "../src/lib/arcade/minigolf";
 import { encodeSportsRun, SPORTS_CHECKPOINT_INTERVAL } from "../src/lib/arcade/sportsKit";
 import { replayMinigolfRun } from "../src/lib/duel/minigolf";
 import { DEMO_LENGTH_TICKS, DEMO_START_TICK, runAtTick } from "../src/lib/arcade/introDemo";
@@ -46,7 +46,7 @@ export async function exampleDeal(game: DemoGame): Promise<DemoRow["puzzle"]> {
 
 /** The run string the phone sends for these inputs, on the example deal's holes (Normal). */
 export function encodeDemoRun(puzzle: DemoRow["puzzle"], events: ArcadeInputEvent[]): string {
-  const g = minigolfGameFor(puzzle.pars, MINIGOLF_REV_COURSE, { holes: puzzle.holes, level: "normal" });
+  const g = minigolfGameFor(puzzle.pars, puzzle.golfRev, { holes: puzzle.holes, level: "normal" });
   const at = new Map(events.map((e) => [e.t, e]));
   const checkpoints = [];
   let s = g.init(puzzle.seed);

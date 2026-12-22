@@ -74,12 +74,17 @@ async function tap(page: Page, loc: ReturnType<Page["locator"]>, after = 380) {
   await pause(page, after);
 }
 
+/** A control's own text: a merged Exact tile also carries a badge (how it was made) and a Kakuro digit its copies left,
+ * neither of which is its number. */
+const faceText = (el: ReturnType<Page["locator"]>) =>
+  el.evaluate((node) => ((node.querySelector(".exr-face") ?? node) as HTMLElement).innerText.trim().split("\n")[0]!.trim());
+
 async function tapText(page: Page, scope: ReturnType<Page["locator"]>, value: string | number, after?: number) {
   const want = String(value);
   const n = await scope.count();
   for (let i = 0; i < n; i++) {
     const t = scope.nth(i);
-    if ((await t.innerText()).trim() === want) return tap(page, t, after);
+    if ((await faceText(t)) === want) return tap(page, t, after);
   }
   throw new Error(`no control "${want}"`);
 }
@@ -92,7 +97,7 @@ async function exactBot(page: Page, puzzle: Full) {
   for (const s of puzzle.solution as { a: number; b: number; operator: string }[]) {
     // A merge leaves its result picked: a step that starts from it goes straight to the operator.
     const picked = stage(page).locator('[data-game-controls="numbers"] button[aria-pressed="true"]');
-    const startsPicked = (await picked.count()) > 0 && (await picked.first().innerText()).trim() === String(s.a);
+    const startsPicked = (await picked.count()) > 0 && (await faceText(picked.first())) === String(s.a);
     if (!startsPicked) await tapText(page, tiles(), s.a, 300);
     const label = s.operator === "-" ? "−" : s.operator;
     await tap(page, stage(page).locator('[data-game-controls="operators"] button', { hasText: label }).first(), 300);
@@ -103,7 +108,7 @@ async function exactBot(page: Page, puzzle: Full) {
     let done = false;
     for (let i = 0; i < n && !done; i++) {
       const t = all.nth(i);
-      if ((await t.innerText()).trim() !== String(s.b)) continue;
+      if ((await faceText(t)) !== String(s.b)) continue;
       const picked = (await t.getAttribute("aria-pressed")) === "true" || (await t.getAttribute("data-selected")) != null;
       if (!skipped && picked) {
         skipped = true;
@@ -131,8 +136,45 @@ async function operatorBot(page: Page, puzzle: Full) {
   }
 }
 
+/** Integer Pyramid in pairs (depthRev 4): A's stones then B's, bottom row first, a linked brick once; then Check. */
+async function pyramidPairsBot(page: Page, puzzle: Full) {
+  const { npPairBoard } = await import("../src/lib/duel/pyramidPairs");
+  for (let pair = 0; pair < puzzle.pairs.length; pair++) {
+    if (pair > 0) {
+      await page.getByText(new RegExp(`Pair ${pair + 1}/${puzzle.pairs.length}`)).filter({ visible: true }).first().waitFor({ timeout: 10_000 });
+      await pause(page, 500);
+    }
+    const board = npPairBoard(puzzle, pair);
+    const used = new Set<number>();
+    const filled = new Set<number>();
+    let big = 0;
+    for (const side of [0, 1] as const) {
+      const solution: number[] = puzzle.solutions[pair * 2 + side];
+      const cells = board.givens[side].map((g, i) => (g == null ? i : -1)).filter((i) => i >= 0).sort((a, b) => b - a);
+      for (const cell of cells) {
+        const slot = board.slot(side, cell);
+        if (filled.has(slot)) continue;
+        const stone = board.stones.findIndex((s, i) => !used.has(i) && s.value === solution[cell] && (s.side === null || board.owner(slot) === null || s.side === board.owner(slot)));
+        if (stone < 0) throw new Error(`Integer Pyramid: no stone ${solution[cell]} for ${side}:${cell}`);
+        used.add(stone);
+        filled.add(slot);
+        const brick = () => stage(page).locator(`[data-np-pair-cell="${side}:${cell}"]`).first();
+        // The first tap on the smaller pyramid brings it forward.
+        if (side !== big) {
+          await tap(page, brick(), 320);
+          big = side;
+        }
+        await tap(page, stage(page).locator(`[data-np-tray] [data-np-stone="${stone}"]`).first(), 150);
+        await tap(page, brick(), 200);
+      }
+    }
+    await tap(page, stage(page).getByRole("button", { name: "Check", exact: true }), 500);
+  }
+}
+
 /** Integer Pyramid: for each empty stone, its number from the tray, then the stone. */
 async function pyramidBot(page: Page, puzzle: Full) {
+  if (puzzle.pairs) return pyramidPairsBot(page, puzzle);
   for (let index = 0; index < puzzle.pyramids.length; index++) {
     if (index > 0) {
       await page.getByText(new RegExp(`(Stage|Pyramid) ${index + 1} of ${puzzle.pyramids.length}`)).filter({ visible: true }).first().waitFor({ timeout: 10_000 }); // Changed with Joe's approval, 22 Nov 2026
@@ -151,8 +193,40 @@ async function pyramidBot(page: Page, puzzle: Full) {
   }
 }
 
+/** Ballpark's tall ruler (ballparkRev 1 on): a short drag up or down to each value's true height, then Place. */
+async function ballparkRulerBot(page: Page, puzzle: Full) {
+  const END_ROOM = 35; // numlineRuler.tsx: the room above and below the ruler inside its drawing
+  let k = 0;
+  for (const [si, s] of (puzzle.stages as { lo: number; hi: number }[]).entries()) {
+    // The line before shows its answers for a moment; the next one opens at "Placed 0/5".
+    await stage(page).getByText(new RegExp(`Line\\s*${si + 1}\\s*/`)).first().waitFor({ timeout: 15_000 });
+    await stage(page).getByText(/Placed\s*0\s*\//).first().waitFor({ timeout: 15_000 });
+    await pause(page, 500);
+    for (const v of puzzle.values[si]) {
+      const share = numlineShare(s, numlineValue(v));
+      const at = await stage(page).locator("[data-ruler]").first().evaluate((el, [f, room]) => {
+        const r = el.getBoundingClientRect();
+        const H = (el as SVGSVGElement).viewBox.baseVal.height;
+        return { x: r.left + r.width / 2, y: r.top + ((H - room! - f! * (H - 2 * room!)) * r.height) / H };
+      }, [share, END_ROOM]);
+      const from = at.y + (k++ % 2 ? -36 : 36);
+      await page.mouse.move(at.x, from);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(at.x, from + ((at.y - from) * i) / 6);
+        await pause(page, 25);
+      }
+      await pause(page, 60);
+      await page.mouse.up();
+      await pause(page, 160);
+      await tap(page, stage(page).getByRole("button", { name: /^place$/i }), 260);
+    }
+  }
+}
+
 /** Ballpark: a short drag to each value's true place on the line, then Place. */
 async function ballparkBot(page: Page, puzzle: Full) {
+  if (puzzle.ballparkRev) return ballparkRulerBot(page, puzzle);
   const SIDE = 22;
   let k = 0;
   for (const [si, s] of (puzzle.stages as { lo: number; hi: number }[]).entries()) {
@@ -204,8 +278,31 @@ async function tapInside(page: Page, loc: ReturnType<Page["locator"]>, after = 3
   await pause(page, after);
 }
 
+/** Counterweight on a shared tray (balanceRev 6): each group's weights, each to its scale (code / 16) and peg (code % 16). */
+async function balanceSharedBot(page: Page, puzzle: Full) {
+  let first = 0;
+  for (const [g, group] of (puzzle.groups as { scales: number; tray: number[] }[]).entries()) {
+    if (g > 0) {
+      await stage(page).locator(`[data-tray-cup]`).nth(group.tray.length - 1).waitFor({ timeout: 10_000 });
+      await pause(page, 900);
+    }
+    for (const w of group.tray.keys()) {
+      const code = puzzle.solutions[g][w] as number;
+      if (code < 0) continue;
+      const scale = Math.floor(code / 16);
+      const peg = code % 16;
+      const half = ((puzzle.scales[first + scale] as { pegs?: number }).pegs ?? 8) / 2;
+      const name = peg < half ? `Place at distance ${half - peg} on the left` : `Place at distance ${peg - half + 1} on the right`;
+      await tap(page, stage(page).locator(`[data-tray-cup="${w}"]`).first(), 300);
+      await tap(page, stage(page).locator(`[data-shared-scale="${scale}"]`).getByRole("button", { name, exact: true }).first(), 420);
+    }
+    first += group.scales;
+  }
+}
+
 /** Counterweight: each tray weight, then the notch of its solution peg. */
 async function balanceBot(page: Page, puzzle: Full) {
+  if (puzzle.groups) return balanceSharedBot(page, puzzle);
   const total = puzzle.scales.length;
   for (let s = 0; s < total; s++) {
     if (s > 0) {
@@ -245,8 +342,29 @@ async function brimfulBot(page: Page, puzzle: Full) {
   }
 }
 
+/** Checkout on one board (checkoutRev 5): every dart thrown by a tap on its own band, each target's route in turn. */
+async function checkoutBoardBot(page: Page, puzzle: Full) {
+  // Band middles in the board's 200-unit box (checkout.tsx's rings, a double-out radius of 83).
+  const middle: Record<number, number> = { 1: 62, 2: 77, 3: 47 };
+  for (const [i, st] of (puzzle.stages as { maxDarts: number }[]).entries()) {
+    for (const d of decodeCheckoutDarts(puzzle.routes[i], st.maxDarts)) {
+      const box = await stage(page).locator("[data-checkout-tap]").first().boundingBox();
+      if (!box) throw new Error("Checkout: no board");
+      const r = d.wedge === CHECKOUT_BULL ? (d.ring === 2 ? 0 : 8) : middle[d.ring]!;
+      const at = ((d.wedge === CHECKOUT_BULL ? 0 : d.wedge * 18) - 90) * (Math.PI / 180);
+      await page.mouse.move(box.x + (box.width * (100 + r * Math.cos(at))) / 200, box.y + (box.height * (100 + r * Math.sin(at))) / 200);
+      await page.mouse.down();
+      await pause(page, 260);
+      await page.mouse.up();
+      await pause(page, 950);
+    }
+    await pause(page, 1100);
+  }
+}
+
 /** Checkout: each board's stored fewest-darts route: the wedge (unless still picked), the ring, then Throw. */
 async function checkoutBot(page: Page, puzzle: Full) {
+  if (puzzle.closing) return checkoutBoardBot(page, puzzle);
   const ringLabel = (wedge: number, ring: number) => (wedge === CHECKOUT_BULL ? (ring === 2 ? "Bull 50" : "25") : ["", "Single", "Double", "Treble", "×4"][ring] ?? `×${ring}`);
   for (const [i, st] of (puzzle.stages as { maxDarts: number }[]).entries()) {
     if (i > 0) await pause(page, 1300);

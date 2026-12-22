@@ -41,9 +41,11 @@ for (const type of ["bubble", "inkbridge"] as const) {
     seed: Number(original.puzzle.seed),
     input_log: { run: original.run },
   });
-  assert.equal(old, null);
+  // 22 Dec 2026: the fixture's demo is recorded on today's stamp, so once saved live it plays and wins over the bundle.
+  assert.equal(stampSignature(original.puzzle), dealtSignature(type));
+  assert.notEqual(old, null);
+  assert.equal(pickIntroDemo(type, old, row), old);
   if (!held) {
-    assert.equal(pickIntroDemo(type, old, row), row);
     assert.equal(pickIntroDemo(type, null, row), row);
   }
   const live = { ...row };

@@ -125,7 +125,7 @@ import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
-import { RC_REV_DEALT } from "@/lib/arcade/reactor";
+import { rcDeal, RC_REV, RC_REV_DEALT } from "@/lib/arcade/reactor";
 import { REACTOR_DEALS_V2 } from "./reactor2Deal.server";
 import { BLOCKFALL_REV_CASCADE, BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
@@ -312,10 +312,17 @@ export function generateGolfSol(): GolfSolPuzzleData {
  * seed; Peak Demand is at the same times in every round. The deal stamps the level itself.
  */
 export function generateReactor(level?: Level): ReactorPuzzleData {
+  if (dealPinned("joulzPreDec22")) {
+    for (let i = 0; i < 16; i++) {
+      const seed = arcadeSeed();
+      if (rcDeal(seed, level ?? "normal").tries >= 0) return { type: "reactor", seed, reactorRev: RC_REV };
+    }
+    return { type: "reactor", seed: RC_FALLBACK_SEED, reactorRev: RC_REV };
+  }
   const seeds = REACTOR_DEALS_V2[level ?? "normal"];
   return { type: "reactor", seed: seeds[randomBelow(seeds.length)]!, reactorRev: RC_REV_DEALT };
 }
-/** reactorRev 1's fallback: a seed proved at every level (reactor-check). No longer dealt. */
+/** reactorRev 1's fallback: a seed proved at every level (reactor-check). Dealt only under joulzPreDec22. */
 export const RC_FALLBACK_SEED = 1;
 
 /** Muggins: any seed; the sim shuffles the tiles and proves a witness line (perfect play reaches 200). */

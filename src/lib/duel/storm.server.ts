@@ -4,7 +4,8 @@
  * first half: the second half calls `generateStorm(gameSeed("storm", context), level)` from generatePuzzle.
  */
 import type { Level } from "@/lib/levels/levels";
-import { STORM_REV_SURVIVAL } from "@/lib/arcade/storm";
+import { STORM_REV, STORM_REV_SURVIVAL } from "@/lib/arcade/storm";
+import { dealPinned } from "./dealEra";
 import { stormDealSeed } from "./stormDeal.server";
 import type { StormPuzzleData } from "./storm";
 
@@ -12,5 +13,5 @@ import type { StormPuzzleData } from "./storm";
 export function generateStorm(roomSeed: number, level?: Level | null): StormPuzzleData {
   const lv: Level = level && level !== "normal" ? level : "normal";
   const seed = stormDealSeed(roomSeed, lv);
-  return { type: "storm", seed, stormRev: STORM_REV_SURVIVAL, ...(lv === "normal" ? {} : { level: lv }) };
+  return { type: "storm", seed, stormRev: dealPinned("joulzPreDec22") ? STORM_REV : STORM_REV_SURVIVAL, ...(lv === "normal" ? {} : { level: lv }) };
 }

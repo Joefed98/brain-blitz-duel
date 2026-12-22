@@ -100,6 +100,27 @@ try {
           await page.locator(`[data-game-stage] button[aria-label="Post ${to! + 1}"]`).first().click();
           await page.waitForTimeout(480);
         }
+      } else if (game === "sudoku") {
+        // Box Six (sudokuRev 3): a square, then its number on the killer pad.
+        const p = puzzle as unknown as { givens: number[]; solution: number[] };
+        for (let cell = 0; cell < p.solution.length; cell++) {
+          if (p.givens[cell]) continue;
+          await page.locator(`[data-game-stage] [data-killer-cell="${cell}"]`).first().click();
+          await page.waitForTimeout(160);
+          await page.locator(`[data-game-stage] .killer-key[aria-label^="${p.solution[cell]},"]`).first().click();
+          await page.waitForTimeout(240);
+        }
+      } else if (game === "flood") {
+        // Colour Flood (floodRev 4): each move a pot on one front's row (10 + colour is the bottom-right front's).
+        for (const move of (puzzle as unknown as { solution: number[] }).solution) {
+          const row = page.locator(`[data-game-stage] [data-front="${move >= 10 ? 1 : 0}"] [data-pot="${move % 10}"]`).first();
+          const box = (await row.boundingBox({ timeout: 5_000 }))!;
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await page.mouse.down();
+          await page.waitForTimeout(50);
+          await page.mouse.up();
+          await page.waitForTimeout(750);
+        }
       } else {
         const driver = LOGIC_DRIVERS[game]!;
         await driver.partial?.({ page, puzzle, wait: (ms) => page.waitForTimeout(ms) });

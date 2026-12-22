@@ -7,7 +7,9 @@
 import { isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "../src/lib/duel/bastion";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { clashVariantOf } from "../src/lib/arcade/colourClash";
+import { HOVER_REV_RACE } from "../src/lib/arcade/hoverRace";
 import { replayHoverRun } from "../src/lib/duel/hover";
+import { replayHoverRaceRun } from "../src/lib/duel/hoverRace";
 import { isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } from "../src/lib/duel/ricochet";
 import { replaySkylineRun } from "../src/lib/duel/skyline";
 import { replayBinTossRun } from "../src/lib/duel/binToss";
@@ -42,7 +44,7 @@ import { replayTiltRun } from "../src/lib/duel/tilt";
 import { replayBallTrackRun } from "../src/lib/duel/ballTrack";
 import { replayWhackRun } from "../src/lib/duel/whack";
 import { replayClayRun } from "../src/lib/duel/clayShoot";
-import { replayTenDropRun } from "../src/lib/duel/tenDrop";
+import { replayTenDropRun, tenStagesOf } from "../src/lib/duel/tenDrop";
 import { replayWordfallRun } from "../src/lib/duel/wordfall";
 import { replayColourClashRun } from "../src/lib/duel/colourClash";
 import { minigolfCourseOf, replayMinigolfRun } from "../src/lib/duel/minigolf";
@@ -58,6 +60,7 @@ import { replayStormRun } from "../src/lib/duel/storm";
 import { replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { replayVertigoRun } from "../src/lib/duel/vertigo";
 import { replayOutpostRun } from "../src/lib/duel/outpost";
+import { puzzleLevel } from "../src/lib/levels/levels";
 
 export interface ServerReplay {
   score: number;
@@ -66,7 +69,7 @@ export interface ServerReplay {
 }
 
 const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
-  hover: (p, a) => replayHoverRun(p.seed, a, p.hoverRev),
+  hover: (p, a) => (p.hoverRev === HOVER_REV_RACE ? replayHoverRaceRun(p.seed, a, puzzleLevel(p)) : replayHoverRun(p.seed, a, p.hoverRev)),
   skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev, p.level),
   bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev, p.level, p.swCalls),
   bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level, p.bullRev) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
@@ -115,7 +118,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   balltrack: (p, a) => replayBallTrackRun(p.course, p.seed, a, p.btRev),
   whack: (p, a) => replayWhackRun(p.seed, a, p.whackRev),
   clayshoot: (p, a) => replayClayRun(p.seed, a, p.clayRev),
-  tendrop: (p, a) => replayTenDropRun(p.seed, a, p.tenRev),
+  tendrop: (p, a) => replayTenDropRun(p.seed, a, p.tenRev, tenStagesOf(p)),
   wordfall: (p, a) => replayWordfallRun(p.seed, a, p.wordfallRev),
   stroop: (p, a) => replayColourClashRun(p.seed, a, clashVariantOf(p)),
   // The Sports group (30 Oct 2026).

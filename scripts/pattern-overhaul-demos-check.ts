@@ -62,6 +62,13 @@ function introExample(type: Game): PuzzleData {
     : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type));
 }
 
+/**
+ * 22 Dec 2026: the app now bundles demos recorded on the agreed gameplay's stamps (proved by pattern-demos-check). This
+ * check's touch replays are the older stamps' rules, so it reads the rows bundled until then, frozen in a fixture.
+ */
+const BEFORE = (JSON.parse(readFileSync("scripts/fixtures/pattern-demos-before-dec22.json", "utf8")) as { rows: Record<string, IntroDemoRow> }).rows;
+const demoRow = (game: string): IntroDemoRow | null => BEFORE[game] ?? null;
+
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 /* ------------------------------------------------------------------ geometry: touches to the board */
@@ -283,12 +290,12 @@ ok(
 );
 ok(bundledIntroDemo("push") === null && bundledIntroDemo("toString") === null, "no bundled demo for other games (Heave's live demo plays)");
 for (const game of ALSO_BUNDLED) {
-  const row = bundledIntroDemo(game);
+  const row = demoRow(game);
   ok(row !== null && acceptIntroDemo(game, row) === row && pickIntroDemo(game, null, row) === row, `${game}: bundled, accepted on today's stamp and chosen with no live row`);
 }
 
 for (const game of GAMES) {
-  const row = bundledIntroDemo(game);
+  const row = demoRow(game);
   ok(row !== null, `${game}: bundled`);
   if (!row) continue;
   const bytes = readFileSync(`src/lib/duel/bundledDemos/${game}.json`).length;
