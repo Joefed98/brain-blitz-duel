@@ -30,7 +30,7 @@ import { TILT_LEVELS, TILT_P_CLEAN_POINTS, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, 
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_CONFIG, CLAY_QUICK_FULL_TICKS, CLAY_STREAK_POINTS, CLAY_WIDE_FULL_TICKS } from "../src/lib/arcade/clayShoot";
 import { WHACK_COMBO_FULL_PCT, WHACK_COMBO_POINTS, WHACK_QUICK_WIDE_FULL_TICKS, whackComboMaxPips, whackComboMultiplier, whackQuickGame } from "../src/lib/arcade/whack";
-import { SKYLINE_V9_FULL_AT } from "../src/lib/arcade/skyline";
+import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS, SNAKE_V12_CORE_STARS, SNAKE_V12_GOLD_CORE, SNAKE_V13_CORE_STARS } from "../src/lib/arcade/snake";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
@@ -223,9 +223,9 @@ function expectations(): Record<string, Expect> {
     // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5): 245 m is ricoRev 3–4's Height line (as
     // Skyscraper keeps SKYLINE_V9_FULL_AT); ricoRev 5's is 220 m.
     "ricochet.moonwalker": { say: [[245, MOON_CORE_FULL_M]] },
-    "skyline.gold": { say: [[5, Number(/of the (\d+) gold/.exec(specPart("skyline", "Gold blocks")?.how ?? "")?.[1])]] },
-    "skyline.steady-crane": { say: [[10, maxOf("skyline", "Perfect streak")]] },
-    "skyline.skyscraper": { say: [[61, SKYLINE_V9_FULL_AT]] },
+    "skyline.gold": { say: [[40, SKY15.floors]] },
+    "skyline.steady-crane": { say: [[10, SKYLINE_V9_STREAK_MAX]] },
+    "skyline.skyscraper": { say: [[40, SKY15.floors]] },
     "slice.combo-chef": { say: [[110, SLICE_V12_COMBO_FULL]] },
     "slice.golden-delicious": { th: [[1, 1]] },
     "orbit.slingshot": { say: [[4, of("orbit", "Slingshots")]] },

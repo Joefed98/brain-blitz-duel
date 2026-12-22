@@ -50,7 +50,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   rings: {"goal":"Turn the rings until every jewel meets its mark.","how":["Tap a ring, then turn it with Left or Right.","Only the rings it touches (dashed) turn, the other way.","A small pinion turns twice as far."]},
   hover: {"goal":"Fly through the barrier gaps.","how":["Tap to hover up; let go to drop.","Tight gates: thread them, centre for more.","Star chains: sweep them; shields take a crash."]},
   swerve: {"goal":"Break teal rocks, collect shards.","how":["Drag to steer, hold Fire to shoot.","Fly close past rocks to charge the Lance, then tap Lance.","Touch a rock and lose a shield (3)."]},
-  skyline: {"goal":"Stack blocks as high as you can.","how":["Tap to drop the sliding block on the tower.","Perfect drops in a row build a streak.","3 lives: a miss costs one; the run goes on."]},
+  skyline: {"goal":"Stack 40 floors in 60 seconds.","how":["Tap to drop each floor on the tower.","Narrow floors: land away from the steel.","The steel then holds up the next wide floor."]},
   bintoss: {"goal":"Bank trick shots into the bucket.","how":["Drag back from the ball and let go to throw.","Bank off items for points: fan 15, pad 10.","Tap Call to call a bank; sink it for a bonus."]},
   bullseye: {"goal":"Shoot arrows into the gold X.","how":["Pull down to draw; lift to shoot.","Hold still at full draw to steady.","Aim off for the wind on the flags."]},
   matchup: {"goal":"Match gems to meet each goal.","how":["Swap neighbours; collect the goal’s colours.","Match on frozen gems to break the ice.","Bring chests down: clear below, or swap."]},

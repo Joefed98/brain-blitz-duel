@@ -43,7 +43,7 @@ import { RACING_CAR_HALF, RACING_KMH_AT_VMAX, RACING_LAP, RACING_ROAD_X, RACING_
 import { btEventCountdown, btMovesOf, type BtCourse, type BtState } from "@/lib/arcade/ballTrack";
 import { JUNC_BUILD_EVERY, JUNC_BUILDS, type JuncState } from "@/lib/arcade/junction";
 import type { RcState } from "@/lib/arcade/reactor";
-import { skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLINE_RUN_TICKS, SKYLINE_V9_STREAK_MAX, type SkylineState } from "@/lib/arcade/skyline";
+import { skylineEnded, skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLINE_V9_STREAK_MAX, type SkylineState } from "@/lib/arcade/skyline";
 import { INK_BUCKET_H, INK_LIVE_PRE_CAP, inkBirdDx, inkBlockH, inkLiveNow, type InkState } from "@/lib/arcade/inkBridge";
 import { bubbleNearLine } from "@/lib/arcade/strategyFx";
 import { inkFailedOnBlock, inkShowsFinish } from "@/lib/arcade/inkBridge.renderer";
@@ -1267,7 +1267,7 @@ export function skylineSounds(): GameSounds<SkylineState> {
   return {
     frame(state) {
       beginFrame("skyline", state);
-      finish(state.missed || state.tick >= SKYLINE_RUN_TICKS);
+      finish(skylineEnded(state));
       if (prev && state.tick > prev.tick) {
         if (state.blocks.length > prev.blocks.length) {
           sfx("skyline.drop", "arc_clank", 0.8, 1, true);
@@ -1293,7 +1293,7 @@ export function skylineSounds(): GameSounds<SkylineState> {
         }
         // The run's end (as the renderer's end card reads it): the floors count up while the camera pulls back,
         // after the miss's crash when the run ended on a miss.
-        const over = (s: SkylineState) => s.missed || s.tick >= SKYLINE_RUN_TICKS;
+        const over = skylineEnded;
         if (over(state) && !over(prev)) later(state.missed ? TALLY_AFTER_CRASH_MS : 0, () => effectCue("skyline.endCount"));
         if (state.missed && !prev.missed) { sfx("skyline.miss", "arc_crash"); feel("impact"); }
         // skylineRev 11 (lives): a miss that costs a life and the run carries on; the wide-block rescue arriving.

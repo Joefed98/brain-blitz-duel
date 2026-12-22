@@ -104,7 +104,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // recorded on 11 or 12 plays (as every other game's list: the dealt stamp and the one before it).
   // skylineRev 13 (Overcharge, 29 Nov 2026) plays skylineRev 12 exactly (one seeded window of double floors), so a demo
   // recorded on 12 (the live one) keeps playing on its own stamp, and one recorded on 13 plays (the dealt stamp and the one before it).
-  skyline: [14],
+  // skylineRev 15 (22 Dec 2026): new floors and pairs, so only a demo recorded on it plays.
+  skyline: [15],
 } as const;
 
 export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: number | null | undefined): boolean {

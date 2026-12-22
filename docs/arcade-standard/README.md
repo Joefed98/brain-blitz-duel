@@ -71,7 +71,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Gemstone | `matchup` | `matchupRev` 12 (11 before, Nov 2026) | A | [matchup.md](matchup.md) |
 | Meteor | `snake` | `snakeRev` 12 | A | [snake.md](snake.md) |
 | Hover | `hover` | `hoverRev` 10 | A | [hover.md](hover.md) |
-| High Rise | `skyline` | `skylineRev` 9 | B | [skyline.md](skyline.md) |
+| High Rise | `skyline` | `skylineRev` 15 | B | [skyline.md](skyline.md) |
 | Swish | `bintoss` | `binRev` 10 (the comeback, 18 Dec 2026; 9 before) | B | [bintoss.md](bintoss.md) |
 | Flightpath | `bullseye` | `bullRev` 10 (the comeback, archery, 18 Dec 2026; 9 before) | B | [bullseye.md](bullseye.md) |
 | Pinball | `pinball` | `pinRev` 6 | B | [pinball.md](pinball.md) |
@@ -199,7 +199,7 @@ replays runs recorded on the live stamp before the change). Per-game notes, assu
 
 | Game | Stamp | Core (max, full at) | Features | Play change |
 | --- | --- | --- | --- | --- |
-| High Rise | `skylineRev` 9 | floors 140, full at 61 (near median) | perfect drops 30 (share of drops, over at least 61), perfect streak 10 (1 per perfect in the best streak), gold blocks 20 (4 each of 5 seeded golds) | 5 seeded gold blocks, one per fifth of blocks 4–60; no multiplier or milestone points |
+| High Rise (skylineRev 15 since 22 Dec 2026: floors 200, five each to 40; skyline.md) | `skylineRev` 9 | floors 140, full at 61 (near median) | perfect drops 30 (share of drops, over at least 61), perfect streak 10 (1 per perfect in the best streak), gold blocks 20 (4 each of 5 seeded golds) | 5 seeded gold blocks, one per fifth of blocks 4–60; no multiplier or milestone points |
 | Swish | `binRev` 9 | buckets 130 (13 each, +1 a close miss), full at 10 | far buckets 36 (6 each, throws 1–6), hoops 24 (8 each of 3), all ten in 10 | exactly 3 hoops on every seed (rev 8 sometimes dealt fewer) |
 | Flightpath | `bullRev` 9 | dart total 150, full at **112** (Joe: 130) | bull streak 30 (as today), dead-centre 20 (shared between the darts whose 10 is the middle ring) | none |
 | Pinball | `pinRev` 6 | table points 130, full at 61,000 (near median 60,780) | J-O-U-L-Z 20 (10 a set, up to 2), multiball 20, jackpots 15 (5 each, 3), ramp combos 15 (5 each, 3) | the table's ×2–×5 multiplier and rising combo chain are gone (×1, a flat 1,000 a combo) |

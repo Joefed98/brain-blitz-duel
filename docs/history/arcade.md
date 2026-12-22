@@ -1472,3 +1472,8 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
   triggered security. The score's shape and the clocks are rev 1's (bars 30, escapes 60, speed 60, unseen 45, perfect
   heist 5). Every floor is proved to have an unseen way out from any moment its gold can be taken. Deal pin
   `shiftPreHeist`.
+- **High Rise, skylineRev 15** (`docs/arcade-standard/skyline.md`): the planned pairs. A narrow floor with steel supports on one
+  side is always followed by a wide one; landing it flush to the far edge lets the steel cover the bare roof, so the wide
+  floor keeps the tower's width. Five points a floor, 200 at 40 floors, where the run ends. Streak points, gold blocks,
+  rescue floors and Overcharge are gone. The practice challenges follow: "Gold top" becomes "Topping out" (all 40
+  floors) and "Skyscraper" is all 40 on Expert. Deal pin `skylinePrePairs`.

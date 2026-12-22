@@ -139,7 +139,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Arcade
     // hoverRev 10 (the arcade scoring standard): the five parts and their maximums.
     hover: "Fly through barriers; bonuses for star chains, gold stars and tight gates. Up to {max}.",
-    skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
+    skyline: "Five points for every floor you land, trimmed or not. Up to {max} at 40 floors.",
     bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
     bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice

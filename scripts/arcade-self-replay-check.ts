@@ -1620,6 +1620,10 @@ const GAMES: Game[] = [
   // vertigoRev 2 (22 Dec 2026, the agreed gameplay changes): the race, its splits and recovery, at Normal and Expert.
   { key: "vertigo/race", game: vertigoGameFor("normal", 2), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 2) },
   { key: "vertigo/race-expert", game: vertigoGameFor("expert", 2), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 2, "expert") },
+  // Night Shift shiftRev 2 (the bank heist, 22 Dec 2026): each level's game on its proved deal, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `nightshift/heist-${level}`, game: nightshiftGameFor(level, 2), checkpoint: nsCheckpoint, mode: "events" as const, rate: 40, encode: encodeNightshiftRun, replay: (seed: number, raw: string) => replayNightshiftRun(seed, raw, level, undefined, 2), seedFor: (n: number) => NIGHTSHIFT_V2_DEAL[level][n % NIGHTSHIFT_V2_DEAL[level].length]! })),
+  // High Rise skylineRev 15 (22 Dec 2026, the planned pairs) at every level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `skyline/pairs-${level}`, game: skylineGameFor(15, level), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 15, level) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

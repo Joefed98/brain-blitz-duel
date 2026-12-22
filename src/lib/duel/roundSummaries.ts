@@ -1118,6 +1118,16 @@ const skylineSummary: SummaryBuilder = (result) => {
   const perfects = Number(result.extra?.["perfects"] ?? 0);
   const survived = result.extra?.["survived"] === true;
   const ended = Number(result.extra?.["endedSeconds"] ?? 0);
+  // skylineRev 15 (22 Dec 2026): the pairs.
+  if (Number(result.extra?.["skylineRev"] ?? 0) >= 15)
+    return {
+      summary: blocks >= 40 ? `All 40 floors in ${ended.toFixed(1)}s` : survived ? `${blocks} of 40 floors, still standing` : `${blocks} of 40 floors, out of lives at ${ended.toFixed(1)}s`,
+      detail: [
+        `${perfects} perfect drop${perfects === 1 ? "" : "s"}`,
+        `${Number(result.extra?.["flush"] ?? 0)} narrow floors landed flush`,
+        `${Number(result.extra?.["livesLost"] ?? 0)} of 3 lives lost`,
+      ],
+    };
   return {
     summary: survived
       ? `${blocks} blocks, ${perfects} perfect, survived`

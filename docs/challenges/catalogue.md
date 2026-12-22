@@ -531,10 +531,10 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Gold top | Land all five gold blocks perfectly. | Classic | Full set | `golds` ≥ 5 |  | `skyline.gold` |
+| Topping out | Build all 40 floors. | Classic | Full set | `blocks` ≥ 40 |  | `skyline.gold` |
 | Thirty perfect | Make 30 perfect drops. | Classic | Target | `perfects` ≥ 30 |  | `skyline.perfects` |
 | Steady crane | Make ten perfect drops in a row. | Classic | Streak | `bestStreak` ≥ 10 |  | `skyline.steady-crane` |
-| Skyscraper | Build 61 floors on Expert. | Expert | Max-out | `blocks` ≥ 61 | ● | `skyline.skyscraper` |
+| Skyscraper | Build all 40 floors on Expert. | Expert | Max-out | `blocks` ≥ 40 | ● | `skyline.skyscraper` |
 
 #### Slice (`slice`)
 
@@ -604,8 +604,8 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Close shave | Make 20 near misses. | Classic | Max-out | line “Near misses” = 40 of 40 |  | `swerve.close-shave` |
-| Lance through | Break ten teal rocks with the Lance. | Classic | Full set | line “Lance breaks” = 30 of 30 |  | `swerve.lance-through` |
+| Close shave | Make 30 near misses. | Classic | Max-out | line “Near misses” = 40 of 40 |  | `swerve.close-shave` |
+| Lance through | Break 24 teal rocks with the Lance. | Classic | Full set | line “Lance breaks” = 30 of 30 |  | `swerve.lance-through` |
 | Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 30 of 30 | ● | `swerve.clean-through` |
 
 #### Pinball (`pinball`)

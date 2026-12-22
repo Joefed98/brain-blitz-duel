@@ -23,6 +23,7 @@ import { wavDealSeed } from "./wavefrontDeal.server";
 import { wavDealSeedV16 } from "./wavefrontDealV16.server";
 import { burstDealSeedV14 } from "./burstLevelDeals.server";
 import { flipDealSeedV13 } from "./flipDealV13.server";
+import { skylineDealSeedV15 } from "./skylineDealV15.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
@@ -39,7 +40,7 @@ import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
-import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS } from "@/lib/arcade/skyline";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, isTiltLevel } from "@/lib/arcade/tilt";
 import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
@@ -335,6 +336,8 @@ export function generateSkyline(level?: Level): SkylinePuzzleData {
   if (dealPinned("skylinePreLives")) return { type: "skyline", seed: arcadeSeed(), skylineRev: SKYLINE_REV_COUNT };
   if (dealPinned("skylinePreCount")) return { type: "skyline", seed: arcadeSeed(), skylineRev: SKYLINE_REV_LIVES };
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // skylineRev 15 (22 Dec 2026, docs/gameplay/games/skyline.md): the planned pairs, from their own proved deal.
+  if (!dealPinned("skylinePrePairs") && !dealPinned("skylinePreOvercharge") && !dealPinned("skylinePreGold")) return { type: "skyline", seed: skylineDealSeedV15(at, arcadeSeed()), skylineRev: SKYLINE_REV_PAIRS };
   // skylineRev 13 (Overcharge, 29 Nov 2026; docs/arcade-standard/skyline.md "skylineRev 13"): skylineRev 12's play and
   // proved deals exactly, plus one seeded 8 s window of double floors (skylinePreOvercharge: skylineRev 12 as before).
   const seed = skylineDealSeedV12(at, arcadeSeed());
@@ -876,6 +879,11 @@ export function generateBurst(level?: Level): BurstPuzzleData {
  */
 export function pinOrbitPreFuel(on: boolean): boolean {
   return setDealPin("orbitPreFuel", on);
+}
+
+/** Checks written for skylineRev 14: deal High Rise as before the pairs (returns the previous setting). */
+export function pinSkylinePrePairs(on: boolean): boolean {
+  return setDealPin("skylinePrePairs", on);
 }
 
 /**

@@ -85,12 +85,8 @@ const RANGE_0_200 = Array.from({ length: 201 }, (_, i) => i);
 const RANGE_0_80 = Array.from({ length: 81 }, (_, i) => i);
 import { CLASH_QUEUE } from "@/lib/arcade/colourClash";
 import {
-  SKYLINE_V2_BLOCK_POINTS,
-  SKYLINE_V2_PERFECT_POINTS,
-  SKYLINE_WIND_FROM,
-  SKYLINE_V12_LEVEL_RULES,
-  SKYLINE_PERFECT_TOL,
-  SKYLINE_V11_LIVES,
+  SKY15,
+  SKYLINE_PAIR_RULES,
 } from "@/lib/arcade/skyline";
 import { JUNC_V2_BUS_POINTS, JUNC_V2_CAR_POINTS, JUNC_V2_SURVIVE_BONUS } from "@/lib/arcade/junction";
 import {
@@ -1198,31 +1194,26 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("swerve"),
     },
     skyline: {
-      goal: "Stack blocks as high as you can.",
+      goal: "Stack 40 floors in 60 seconds.",
       how: [
-        { action: "Tap to drop", detail: "the sliding block on the tower." },
-        { action: "Perfect drops", detail: "in a row build a streak." },
-        { action: "Next block:", detail: "gold, narrow or wide.", helpOnly: true },
-        { action: "3 lives:", detail: "a miss costs one; the run goes on." },
-        { action: "Lives:", detail: "you have 3 at every level. A block that misses the tower falls away and costs a life; the same block comes again and your streak starts over. Losing the last life ends the run. A tap just after a lost life is ignored, so a double tap can’t cost two.", helpOnly: true },
-        { action: "A wide block helps:", detail: "after five drops in a row that aren’t perfect, the next block is a wide one. Centre it and the tower widens again.", helpOnly: true },
-        { action: "Next-block preview:", detail: "five gold blocks come in every run, at the same places for everyone; land one to score it. A perfect gold counts double. Narrow is harder and wide easier; both count as a floor like any other.", helpOnly: true },
-        // skylineRev 13 (Overcharge, 29 Nov 2026).
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every floor you place counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // skylineRev 12's ladder (D5, 23 Nov 2026): no wind on Easy, from block 8 on Hard and from the first block on Expert.
-        { action: `From block ${SKYLINE_WIND_FROM}`, detail: `an arrow shows the wind (none on Easy, from block ${SKYLINE_V12_LEVEL_RULES.hard.windFrom} on Hard, from the first block on Expert).`, helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/skyline.md "Levels (D5, 23 Nov 2026)"): skylineRev 12's block-width ladder.
+        { action: "Tap to drop", detail: "each floor on the tower." },
+        { action: "Narrow floors:", detail: "land away from the steel." },
+        { action: "The steel", detail: "then holds up the next wide floor." },
+        // skylineRev 15 (22 Dec 2026, docs/gameplay/games/skyline.md): the planned pairs.
+        { action: "Pairs of floors:", detail: "a narrow floor carries folded steel supports on one side, and a wide floor always follows it. The dashed line on the roof shows how far the steel can reach. The sides take turns.", helpOnly: true },
+        { action: "Land it to the far side:", detail: "with steel on the left, put the narrow floor flush with the roof’s right edge. The steel covers all the bare roof, so an accurate wide floor keeps the tower’s full width. In the middle, only the marked side is covered and you lose the rest. Past the edge, what hangs over breaks off.", helpOnly: true },
+        { action: "Overhang is cut", detail: "so the next floor is narrower. An edge that lands within a few pixels of the one below counts as flush, on a wide roof or a thin one.", helpOnly: true },
+        { action: "Perfect drops", detail: "win width back: line an ordinary floor up on both sides and the tower grows a little, up to the width it started at. They don’t score on their own.", helpOnly: true },
+        { action: "Lives:", detail: `you have ${SKY15.lives} at every level. A floor that misses falls away and costs a life; the tower and its steel stay, and the same floor comes again. Losing the last life ends the run. A tap just after a lost life is ignored, so a double tap can’t cost two.`, helpOnly: true },
+        { action: "NEXT", detail: "shows the three floors to come: narrow ones with the side their steel is on, and wide ones.", helpOnly: true },
+        { action: `Wind from floor ${SKYLINE_PAIR_RULES.normal.windFrom}:`, detail: "WIND SOON names the side a second before each gust. While it blows, it pushes the sliding floor that way.", helpOnly: true },
+        { action: "The end:", detail: `the run ends at ${SKY15.floors} floors, on your last life or at 60 seconds. A drop made before the buzzer counts.`, helpOnly: true },
         {
           action: "Levels:",
-          detail: `Easy’s blocks start wider and slide slower, a drop within ${SKYLINE_V12_LEVEL_RULES.easy.tol / 256} px is perfect, there is no wind and a wide block comes after ${SKYLINE_V12_LEVEL_RULES.easy.trimRun} trims in a row; Hard’s blocks start about half as wide, with wind from block ${SKYLINE_V12_LEVEL_RULES.hard.windFrom}; Expert’s start a quarter as wide, with wind from the first block. ${SKYLINE_V12_LEVEL_RULES.easy.lives} lives at every level.`,
+          detail: `Easy starts wide and slow, with few pairs and no wind. Normal has more pairs and wind from floor ${SKYLINE_PAIR_RULES.normal.windFrom}. Hard starts narrower, with pairs closer together and wind from floor ${SKYLINE_PAIR_RULES.hard.windFrom}. Expert is fast, with strong gusts from floor ${SKYLINE_PAIR_RULES.expert.windFrom} and pairs almost back to back.`,
           helpOnly: true,
         },
-        { action: "Overhang is cut", detail: "so the next block is narrower. Line it up exactly (a perfect drop) and the block grows back a little.", helpOnly: true },
-        { action: "Perfect streak:", detail: "your longest run of perfect drops in a row counts, up to 10. A drop that isn’t perfect resets it.", helpOnly: true },
-        { action: "Narrow and wide blocks", detail: "are perfect when centred on the top. A centred wide block stays whole, so the tower widens; off-centre, the overhang is cut as usual.", helpOnly: true },
-        { action: "Wind:", detail: `once ${SKYLINE_WIND_FROM} blocks are placed (on Normal), a flag flies from the top block. Still flag: no wind. It starts waving about a second before a gust and streams the way the gust blows. Every gust is the same strength and nudges the sliding block that way while it blows.`, helpOnly: true },
-        { action: "Taller view, more sky:", detail: "the tower climbs higher before the camera pulls back.", helpOnly: true },
-        { action: "Everyone", detail: "gets the same gusts at the same moments.", helpOnly: true },
+        { action: "Everyone", detail: "gets the same floors, steel sides and gusts.", helpOnly: true },
       ],
       score: liveStdHelp("skyline"),
     },
@@ -2928,7 +2919,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   clayshoot: { how: "Swipe down to reload." },
   landing: { goal: "Land every plane on its own runway.", how: "Drag a plane to the runway of its colour." },
   nonogram: { how: "Tap or drag to fill squares." },
-  skyline: { how: "Tap to drop the block." },
+  skyline: { how: "Tap to drop the floor." },
   pinball: { goal: "Keep the ball in play and score.", how: "Hold left or right to flip." },
   reactor: { goal: "Keep every system in its band.", how: "Hold a key to move a system." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },

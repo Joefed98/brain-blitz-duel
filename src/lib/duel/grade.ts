@@ -56,7 +56,7 @@ import { decodeSwerveRun, replaySwerveRun } from "./swerve";
 import { decodeSwerve2Run, replaySwerve2Run } from "./swerve2";
 import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
-import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
@@ -1401,6 +1401,8 @@ function gradeUnderRev(
         ...(puzzle.skylineRev === SKYLINE_REV_STD || puzzle.skylineRev === SKYLINE_REV_COUNT || puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS || puzzle.skylineRev === 14 || puzzle.skylineRev === SKYLINE_REV_OVERCHARGE ? { golds: run.golds, milestones: run.milestones } : {}),
         // skylineRev 11 (lives): lives lost (display only; the score never reads it).
         ...(puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS || puzzle.skylineRev === 14 || puzzle.skylineRev === SKYLINE_REV_OVERCHARGE ? { livesLost: run.livesLost } : {}),
+        // skylineRev 15 (the pairs): lives lost and the narrow floors landed flush.
+        ...(puzzle.skylineRev === SKYLINE_REV_PAIRS ? { livesLost: run.livesLost, flush: run.flush } : {}),
         survived: run.survived,
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

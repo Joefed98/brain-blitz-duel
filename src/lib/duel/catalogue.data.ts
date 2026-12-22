@@ -41,7 +41,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   rings: { name: "Turntable", category: "pattern", timeLimitMs: 60000, revealMs: 5000, revealHeading: "In line", goal: "Turn the rings until every jewel meets its mark." },
   hover: { name: "Hover", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Fly through the barrier gaps." },
   swerve: { name: "Swerve", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Break teal rocks, collect shards." },
-  skyline: { name: "High Rise", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stack blocks as high as you can." },
+  skyline: { name: "High Rise", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stack 40 floors in 60 seconds." },
   bintoss: { name: "Swish", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your throws", goal: "Bank trick shots into the bucket." },
   bullseye: { name: "Flightpath", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your arrows", goal: "Shoot arrows into the gold X." },
   matchup: { name: "Gemstone", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your board", goal: "Match gems to meet each goal." },

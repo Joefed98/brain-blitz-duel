@@ -662,7 +662,7 @@ function drawGustLines(ctx: CanvasRenderingContext2D, dir: number, tick: number,
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawSkylineArt(ctx: CanvasRenderingContext2D, state: SkylineState, size: CanvasSize, crashIndicator = true): void {
-  if (state.perfectGold !== undefined) return drawRise(ctx, state, size);
+  if (state.perfectGold !== undefined || state.pairs) return drawRise(ctx, state, size);
   arcadeFx(ctx, state.expandRev ? SKYLINE_FX_EXPAND : skylineFxFor(state), state, () => drawSkylineArtWorld(ctx, state, size, crashIndicator), size);
 }
 
@@ -1639,10 +1639,14 @@ export const SKYLINE_RUN_COLOURS = {
 } as const;
 
 export interface SkylineRunPictureFloor { x: number; w: number; kind: "base" | "trim" | "perfect" | "wide" | "gold" }
+/** skylineRev 15: the supports in the run picture. */
+export const SKYLINE_STEEL_COLOUR = "#e9a23b";
 export interface SkylineRunPicture {
   floors: readonly SkylineRunPictureFloor[];
   losses: readonly { floor: number; x: number; w: number }[];
   bestRun: { from: number; to: number } | null;
+  /** skylineRev 15: the supports beside their floors: [floor, left edge, width] each. */
+  steel?: readonly number[];
 }
 
 /** The picture's floor height (CSS px) for this many floors in this height: as tall as fits, 3 to 14 px. */
@@ -1696,6 +1700,10 @@ export function drawSkylineRunPicture(ctx: CanvasRenderingContext2D, run: Skylin
       ctx.fillRect(x, y + fh - 1, w, 1);
     }
   });
+  // skylineRev 15: the steel supports beside the narrow floors, under the wide ones.
+  const steel = run.steel ?? [];
+  ctx.fillStyle = SKYLINE_STEEL_COLOUR;
+  for (let n = 0; n < steel.length; n += 3) ctx.fillRect(x0 + px(steel[n + 1]!) * sx, yOf(steel[n]!), px(steel[n + 2]!) * sx, fh);
   // The best streak: a gold bracket to the right of the tower over its floors.
   if (run.bestRun && run.bestRun.to > run.bestRun.from) {
     let right = 0;

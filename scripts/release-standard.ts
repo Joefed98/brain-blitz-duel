@@ -218,13 +218,16 @@ export function currentEntry(old: StdEntry): StdEntry {
     old.type === "tripeaks"
   ) {
     const id = old.type;
+    // High Rise's archive (its proof, parts and pinned prefix) is skylineRev 14's; skylineRev 15's own entry proves the dealt game.
+    const rev = id === "skyline" ? 14 : old.rev;
     return {
       ...old,
       extra: async (ok) => {
         await old.extra?.(ok);
         let proof: Log;
         if (id === "skyline") {
-          const p = introExample(id);
+          // skylineRev 14's own deal (rooms deal skylineRev 15 since 22 Dec 2026).
+          const p = introExample(id, ["skylinePrePairs"]);
           proof = {
             seed: (p as { seed: number }).seed,
             raw: playDemoRun(
@@ -253,7 +256,7 @@ export function currentEntry(old: StdEntry): StdEntry {
           const replay = GAME_BY_TYPE.get(id)!.replay(
             proof.seed,
             proof.raw,
-            old.rev,
+            rev,
           );
           const values = (id === "skyline" ? skylineStdParts : bubbleStdParts)(
             replay.state,
@@ -274,7 +277,7 @@ export function currentEntry(old: StdEntry): StdEntry {
             Object.entries(limits).map(([k, v]) => [k, v, v]),
           );
         }
-        probe(id, old.rev, proof, ok);
+        probe(id, rev, proof, ok);
       },
     };
   }
