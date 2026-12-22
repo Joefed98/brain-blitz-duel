@@ -1,0 +1,331 @@
+"""
+The 2D render of Captain Joulz: Blender gives, for each pixel, which part it is, which way it faces, where it is and
+whether the key light reaches it; the inking and the colour are drawn from those (flat cel tones, a crisp shadow, a
+rim light, coloured line work, thicker round the silhouette).
+"""
+import math
+import os
+import tempfile
+
+import bpy
+import numpy as np
+import OpenEXR
+from PIL import Image
+from scipy import ndimage as ndi
+
+HEX = lambda h: np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], float) / 255
+
+# part prefix -> (material)
+MATS = {
+    "suit": "navy", "cap": "steel", "captrim": "gold", "knee": "steel", "helmet": "shell", "crest": "gold", "rim": "gold", "visor": "visor",
+    "ear": "gold", "earlight": "glow", "bolt": "bolt", "belt": "gold", "buckle": "bolt", "gaunt": "gold", "cuff": "bolt", "hand": "gold",
+    "boot": "gold", "bootcuff": "bolt", "sole": "dark", "cape": "cape", "capein": "capein", "capebolt": "emblem", "clasp": "bolt", "collar": "cape",
+    "sack": "sack", "sackneck": "sack", "rope": "rope", "bar": "bar", "mask": "mask", "knot": "mask", "strap": "rope", "vine": "vine", "leaf": "leaf", "wall": "stone", "wallcap": "stone",
+}
+# shadow, base, light, ink
+PAL = {
+    "navy": ("#0D1840", "#1C3478", "#3259B4", "#060B1F"),
+    "steel": ("#1D3678", "#3560B8", "#6FA0EE", "#060B1F"),
+    "shell": ("#0D1840", "#1C3478", "#3A66C6", "#060B1F"),
+    "gold": ("#D07F12", "#FFBE2E", "#FFE58C", "#4A2306"),
+    "bolt": ("#EBA41E", "#FFDB56", "#FFF6C4", "#4A2306"),
+    "cape": ("#CF7510", "#FFB521", "#FFDC6E", "#4A2306"),
+    "capein": ("#93430A", "#C9690F", "#EC9422", "#3A1804"),
+    "emblem": ("#0F1B47", "#1C3580", "#2E54B4", "#060B1F"),
+    "visor": ("#0FA6D6", "#2BE4FF", "#C9FBFF", "#04243A"),
+    "glow": ("#17B4E0", "#4DEBFF", "#D8FDFF", "#04243A"),
+    "dark": ("#0A1230", "#152350", "#2A3F7C", "#060B1F"),
+    "sack": ("#7B4A22", "#B97A3E", "#E2AE6B", "#2C1606"),
+    "rope": ("#8A5A22", "#D9A552", "#F6D592", "#2C1606"),
+    "bar": ("#D98A0C", "#FFC928", "#FFE27A", "#4A2306"),
+    "mask": ("#05070F", "#10152A", "#2B355C", "#02030A"),
+    "vine": ("#2B6B2A", "#57A83C", "#9CDC62", "#0E2A12"),
+    "leaf": ("#2F7A2E", "#62B944", "#AEE676", "#0E2A12"),
+    "stone": ("#2A3358", "#46527F", "#6877A8", "#0B1026"),
+}
+PAL = {k: tuple(HEX(c) for c in v) for k, v in PAL.items()}
+
+
+def mat_of(part):
+    key = part
+    while key and key not in MATS:
+        key = key[:-1]
+    return MATS[key]
+
+
+def to_scene(parts):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    m = bpy.data.materials.new("w")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (1, 1, 1, 1)
+    b.inputs["Roughness"].default_value = 1
+    b.inputs["Specular IOR Level"].default_value = 0
+    names = []
+    for i, (n, (v, f)) in enumerate(parts.items()):
+        me = bpy.data.meshes.new(n)
+        me.from_pydata(v.tolist(), [], f.tolist())
+        me.shade_smooth()
+        me.materials.append(m)
+        ob = bpy.data.objects.new(n, me)
+        ob.pass_index = i + 1
+        bpy.context.collection.objects.link(ob)
+        names.append(n)
+    return names
+
+
+def gbuffer(eye_dir, up, centre, w, h, px, light):
+    """An orthographic view w × h units at px pixels a unit; `light` points from him to the lamp."""
+    sc = bpy.context.scene
+    from mathutils import Matrix
+
+    z = np.asarray(eye_dir, float)
+    z /= np.linalg.norm(z)
+    x = np.cross(up, z)
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    cam = bpy.data.cameras.new("c")
+    cam.type = "ORTHO"
+    cam.ortho_scale = max(w, h)
+    cam.clip_end = 100
+    co = bpy.data.objects.new("c", cam)
+    M = np.eye(4)
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, y, z, np.asarray(centre) + z * 20
+    co.matrix_world = Matrix(M.tolist())
+    sc.collection.objects.link(co)
+    sc.camera = co
+    su = bpy.data.lights.new("s", "SUN")
+    su.energy = math.pi
+    su.angle = 0
+    so = bpy.data.objects.new("s", su)
+    lz = np.asarray(light, float)
+    lz /= np.linalg.norm(lz)
+    lx = np.cross((0, 0.01, 1), lz)
+    lx /= np.linalg.norm(lx)
+    M = np.eye(4)
+    M[:3, 0], M[:3, 1], M[:3, 2] = lx, np.cross(lz, lx), lz
+    so.matrix_world = Matrix(M.tolist())
+    sc.collection.objects.link(so)
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 1
+    sc.cycles.use_denoising = False
+    sc.cycles.max_bounces = 0
+    sc.cycles.pixel_filter_type = "BOX"
+    sc.cycles.filter_width = 0.01
+    sc.render.film_transparent = True
+    sc.render.resolution_x, sc.render.resolution_y = int(w * px), int(h * px)
+    vl = sc.view_layers[0]
+    vl.use_pass_normal = vl.use_pass_position = vl.use_pass_object_index = True
+    im = sc.render.image_settings
+    if hasattr(im, "media_type"):
+        im.media_type = "MULTI_LAYER_IMAGE"
+    im.file_format = "OPEN_EXR_MULTILAYER"
+    im.color_depth = "32"
+    path = os.path.join(tempfile.gettempdir(), f"g{os.getpid()}.exr")
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    f = OpenEXR.File(path, separate_channels=True)
+    ch = {k: c.pixels for p in f.parts for k, c in p.channels.items()}
+    os.remove(path)
+
+    def get(name, comps):
+        out = []
+        for c in comps:
+            k = [q for q in ch if q.endswith(f"{name}.{c}")]
+            out.append(ch[k[0]])
+        return np.stack(out, -1)
+
+    return {
+        "lit": get("Combined", "R")[..., 0],
+        "n": get("Normal", "XYZ"),
+        "p": get("Position", "XYZ"),
+        "id": np.rint(get("Object Index", "X")[..., 0]).astype(int),
+        "cam": (x, y, z),
+        "light": lz,
+    }
+
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def shade(g, names, px, J, look=None):
+    """The drawing. look: rim colour / direction, a shadow tint, ink weight (units)."""
+    L = {"rim": "#BFF3FF", "rimdir": (-0.75, 0.66), "rimw": 0.017, "ink": 0.0125, "inner": 0.0062, "tint": None, "tintk": 0.0, "bounce": None, "light": 1.0, "rimk": 0.95}
+    L.update(look or {})
+    idm, N, P = g["id"], g["n"], g["p"]
+    x, y, z = g["cam"]
+    H, W = idm.shape
+    on = idm > 0
+    ndl = N @ g["light"]
+    vis = np.where(ndl > 0.02, g["lit"] / np.maximum(ndl, 0.02), 0) > 0.5
+    nx, ny, nz = N @ x, N @ y, N @ z
+    col = np.zeros((H, W, 3))
+    ink = np.zeros((H, W, 3))
+    grp = np.zeros((H, W), int)
+    mats = sorted(set(mat_of(n) for n in names))
+    Rh, hc = J["Rh"], J["hed"]
+    for i, n in enumerate(names):
+        m = idm == i + 1
+        if not m.any():
+            continue
+        mt = mat_of(n)
+        sh, ba, li, ik_ = PAL[mt]
+        d, v = ndl[m], vis[m]
+        lit = smooth(0.10, 0.16, d) * v
+        gold = mt in ("gold", "bolt", "cape", "bar")
+        hi_at = {"navy": 0.86, "cape": 0.90, "sack": 0.88, "capein": 0.95}.get(mt, 0.80)
+        hi = smooth(hi_at, hi_at + 0.03, d) * v
+        c = sh * (1 - lit)[:, None] + ba * lit[:, None]
+        # a soft turn inside each tone keeps it from going flat
+        c = c * (0.90 + 0.13 * np.clip(d, -0.4, 1) + 0.03 * ny[m])[:, None]
+        if mt not in ("visor", "glow"):
+            c = c * (1 - hi)[:, None] + li * hi[:, None]
+        if mt in ("shell", "gold", "bolt", "steel"):  # a small hard glint
+            h = g["light"] + z
+            h = h / np.linalg.norm(h)
+            s = N[m] @ h
+            t0 = 0.985 if mt == "shell" else 0.965
+            k = smooth(t0, t0 + 0.006, s) * v * (0.95 if mt != "steel" else 0.5)
+            c = c * (1 - k)[:, None] + np.array([1, 1, 1.0]) * k[:, None]
+        if mt in ("gold", "cape", "bolt"):  # warm bounce in the shade, by the lower edge
+            k = smooth(-0.35, -0.65, ny[m]) * (1 - lit) * 0.55
+            c = c * (1 - k)[:, None] + HEX("#FF9A2E") * k[:, None]
+        if mt == "visor":
+            q = (P[m] - hc) @ Rh
+            az = np.degrees(np.arctan2(q[:, 1], q[:, 0]))
+            el = np.degrees(np.arctan2(q[:, 2], np.hypot(q[:, 0], q[:, 1])))
+            t = smooth(-24, 20, el)
+            c = HEX("#0A86C4") * (1 - t)[:, None] + HEX("#35E8FF") * t[:, None]
+            k = smooth(9.0, 9.8, el - 0.10 * np.abs(az))
+            c = c * (1 - 0.70 * k)[:, None] + HEX("#D9FDFF") * 0.70 * k[:, None]
+            s = az + el * 0.75
+            for a, b, o in ((-34, -17, 0.92), (-12, -7, 0.70)):
+                k = smooth(a, a + 0.8, s) * smooth(b + 0.8, b, s) * o
+                c = c * (1 - k)[:, None] + k[:, None]
+        if mt == "glow":
+            c = np.broadcast_to(HEX("#5CF0FF"), c.shape)
+        if mt in ("cape", "capein"):
+            fold = ndl[m]
+            k = smooth(0.62, 0.50, fold) * lit * 0.55
+            c = c * (1 - k)[:, None] + (sh * 0.35 + ba * 0.65) * np.array([1.0, 0.93, 0.8]) * k[:, None]
+        col[m] = c
+        ink[m] = ik_
+        grp[m] = mats.index(mt) + 1
+
+    # the far side of him sits back a tone
+    dep = np.where(on, P @ z, 0)
+    far = smooth(0.10, 0.30, L.get("farat", 0.0) + (J["pel"] @ z) - dep) * L.get("far", 0.62)
+    far = np.where(np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(("cape", "capein", "capebolt", "vis"))]), far * 0.3, far)
+    warm = np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("gold", "bolt", "cape", "capein", "sack", "rope", "bar")])
+    farcol = np.where(warm[..., None], col * np.array([0.72, 0.52, 0.38]), col * 0.55 + HEX("#0B1540") * 0.12)
+    col = col * (1 - far[..., None]) + farcol * far[..., None]
+    if L["bounce"]:  # light coming up from the ground / the world
+        k = (smooth(-0.15, -0.75, ny) * 0.45 * on)[..., None]
+        col = col * (1 - k) + HEX(L["bounce"]) * k
+    if L["tint"]:
+        k = L["tintk"] * on[..., None]
+        col = col * (1 - k) + (col * HEX(L["tint"]) * 1.25) * k
+    col = col * L["light"]
+
+    # the rim: the silhouette's band on the light's side, of a constant width, as an illustrator draws it
+    dx, dy = L["rimdir"]
+    r = L["rimw"] * px
+    solid = ndi.binary_dilation(on, iterations=1)
+    sh = ndi.shift(solid.astype(np.float32), (-dy * -1 * -r, -dx * r), order=1)  # moved away from the rim side
+    # (rows run down: the rim side is up for +dy)
+    sh = ndi.shift(solid.astype(np.float32), (dy * r, -dx * r), order=1)
+    band = on & (sh < 0.5)
+    fac = smooth(0.05, 0.35, nx * dx + ny * dy)
+    k = ndi.gaussian_filter(band.astype(np.float32), 0.8) * fac * L["rimk"] * on
+    k = np.where(np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("visor", "glow")]), k * 0.3, k)[..., None]
+    col = col * (1 - k) + HEX(L["rim"]) * k
+
+    # the line work
+    dep = P @ z
+    dep = np.where(on, dep, -9)
+
+    def edge(a, thr):
+        e = np.zeros((H, W), bool)
+        d0 = np.abs(np.diff(a, axis=0)) > thr
+        d1 = np.abs(np.diff(a, axis=1)) > thr
+        e[:-1] |= d0
+        e[:, :-1] |= d1
+        return e
+
+    e_id = edge(idm, 0)
+    slope = 1.2 / px * 6
+    e_dep = edge(dep, 0.030 + slope)
+    e_nrm = np.zeros((H, W), bool)
+    for ax in (0, 1):  # creases (fingers, folds): facing changes sharply between neighbours
+        dd = (np.take(N, range(1, N.shape[ax]), ax) * np.take(N, range(0, N.shape[ax] - 1), ax)).sum(-1) < 0.80
+        if ax == 0:
+            e_nrm[:-1] |= dd
+        else:
+            e_nrm[:, :-1] |= dd
+    fold = [i + 1 for i, n in enumerate(names) if n.startswith(("hand", "cape", "suit", "sack", "leaf"))]
+    e_nrm &= np.isin(idm, fold)
+
+    def clean(e, least):
+        lab, k = ndi.label(ndi.binary_dilation(e, iterations=2))
+        if not k:
+            return e
+        size = ndi.sum(e, lab, range(1, k + 1))
+        return e & np.isin(lab, 1 + np.flatnonzero(size > least))
+
+    e_dep = clean(e_dep & ~ndi.binary_dilation(e_id, iterations=3), 0.045 * px) | (e_dep & e_id)
+    e_nrm = clean(e_nrm, 0.030 * px)
+    soft_ids = [i + 1 for i, n in enumerate(names) if n.startswith(("earlight", "capebolt", "captrim", "cuff", "bootcuff", "buckle", "clasp"))]
+    outer = ndi.distance_transform_edt(on)
+    ro, ri = L["ink"] * px, L["inner"] * px
+    din = ndi.distance_transform_edt(~(e_id | e_dep | e_nrm))
+    aa = lambda dist, r_: np.clip(r_ - dist + 0.5, 0, 1)
+    k_in = aa(din, np.where(np.isin(idm, soft_ids), ri * 0.75, ri)) * on
+    # coloured lines inside, dark round the outside
+    dark = ink
+    col = col * (1 - k_in[..., None]) + dark * k_in[..., None]
+    dist_out = ndi.distance_transform_edt(~on)
+    k_out = aa(dist_out, ro) * ~on
+    k_edge = aa(outer, ri * 0.7) * on
+    col = col * (1 - k_edge[..., None]) + dark * k_edge[..., None]
+    o = HEX(L.get("inkcol", "#050A1C"))
+    a = np.where(on, 1.0, k_out)
+    col = np.where(on[..., None], col, o)
+    return np.dstack([np.clip(col, 0, 1), a])
+
+
+def downsample(img, ss):
+    H, W = img.shape[0] // ss * ss, img.shape[1] // ss * ss
+    im = img[:H, :W]
+    pm = im[..., :3] * im[..., 3:]
+    f = lambda a: a.reshape(H // ss, ss, W // ss, ss, -1).mean((1, 3))
+    a = f(im[..., 3:])
+    c = f(pm) / np.maximum(a, 1e-6)
+    out = np.dstack([c, a])
+    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
+def draw(parts, J, yaw=30, elev=6, centre=None, w=None, h=None, px=330, ss=3, light=(-0.42, -0.80, 0.80), look=None, roll=0.0):
+    """yaw: how far the camera comes round from his right side towards his front. light is in the view's axes (right, away, up)."""
+    a, e = math.radians(yaw), math.radians(elev)
+    eye = np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)])
+    names = to_scene(parts)
+    right = np.array([math.cos(a), math.sin(a), 0])
+    upv = np.cross(eye, right)
+    lw = right * light[0] - eye * light[1] + upv * light[2]
+    up = np.array([0, 0, 1.0]) if abs(elev) < 80 else np.array([math.cos(a + math.pi / 2), math.sin(a + math.pi / 2), 0.0])
+    if roll:
+        up = upv * math.cos(math.radians(roll)) + right * math.sin(math.radians(roll))
+    if centre is None:  # frame him: every part, with room for the line round him
+        A = np.concatenate([v[::7] for v, _ in parts.values()])
+        r_ = np.cross(up, eye)
+        r_ /= np.linalg.norm(r_)
+        u_ = np.cross(eye, r_)
+        a0, a1, b0, b1 = (A @ r_).min(), (A @ r_).max(), (A @ u_).min(), (A @ u_).max()
+        w, h = a1 - a0 + 0.08, b1 - b0 + 0.08
+        centre = r_ * (a0 + a1) / 2 + u_ * (b0 + b1) / 2
+    draw.frame = (centre, w, h)
+    g = gbuffer(eye, up, centre, w, h, px * ss, lw)
+    return downsample(shade(g, names, px * ss, J, look), ss)

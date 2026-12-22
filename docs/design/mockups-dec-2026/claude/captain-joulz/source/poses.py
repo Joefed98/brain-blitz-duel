@@ -1,0 +1,192 @@
+"""The poses: hips (place, yaw/pitch/roll), chest, head, hands, feet and the cape's centre line, x forward, z up."""
+import numpy as np
+
+H = lambda x, y, z, pole=(-0.6, 0, -0.8), shape="fist", **k: dict(at=(x, y, z), pole=pole, shape=shape, **k)
+F = lambda x, y, z, dir=(1, 0, 0), **k: dict(at=(x, y, z), dir=dir, **k)
+
+STAND = dict(
+    pelvis=((0, 0, 0.80), (0, 0, 0)), chest=(0, -3, 0), head=(0, 2, 0),
+    handL=H(0.06, 0.38, 0.80, (-0.5, 0.7, 0), up=(0, 1, 0)), handR=H(0.06, -0.38, 0.80, (-0.5, -0.7, 0), up=(0, -1, 0)),
+    footL=F(0.0, 0.150, 0.108, (0.95, 0.28, 0)), footR=F(0.0, -0.150, 0.108, (0.95, -0.28, 0)),
+    cape=dict(pts=[(-0.20, 0, 0.80), (-0.24, 0, 0.30)], width=0.37, folds=5, amp=0.050, phase=0.4, twist=0.3, points=4),
+)
+
+# Speed ---------------------------------------------------------------------------------------------------------
+RUN = dict(
+    pelvis=((0, 0, 0.84), (8, 14, 0)), chest=(-22, 26, 0), head=(6, 6, 0),
+    handL=H(0.44, 0.12, 1.20, (-0.1, 0.5, -0.9)), handR=H(-0.32, -0.30, 0.98, (-0.8, -0.2, 0.7), dir=(0.45, 0, -0.9)),
+    footL=F(-0.56, 0.09, 0.40, (0.30, 0, -0.95), pole=(1, 0, -0.1)), footR=F(0.36, -0.09, 0.40, (0.92, 0, 0.36)),
+    cape=dict(pts=[(-0.44, 0.03, 1.15), (-0.80, 0.03, 1.05), (-1.12, 0.03, 1.18)], width=0.36, folds=3, amp=0.042, phase=0.6, twist=2.2, across=(0, 0.72, 0.70)),
+)
+SPRINT = dict(  # full stretch, driving off the back toe
+    pelvis=((0, 0, 0.86), (10, 20, 0)), chest=(-26, 34, 0), head=(4, 8, 0),
+    handL=H(0.52, 0.10, 1.30, (0.1, 0.5, -0.9), shape="flat", dir=(0.55, 0, 0.83), up=(0, 1, 0)),
+    handR=H(-0.36, -0.30, 1.04, (-0.8, -0.2, 0.7), shape="flat", dir=(-0.1, 0, -1), up=(0, -1, 0)),
+    footL=F(-0.60, 0.09, 0.30, (0.62, 0, -0.78), pole=(1, 0, 0.1)), footR=F(0.40, -0.09, 0.52, (0.90, 0, 0.44), pole=(0.8, 0, 1)),
+    cape=dict(pts=[(-0.46, 0.03, 1.22), (-0.86, 0.03, 1.20), (-1.28, 0.03, 1.10)], width=0.31, folds=3, amp=0.045, phase=2.4, twist=3.0, across=(0, 0.75, 0.66)),
+)
+DIP = dict(  # chest thrown at the tape, arms flung back
+    pelvis=((-0.10, 0, 0.78), (4, 34, 0)), chest=(-14, 62, 0), head=(0, 26, 0),
+    handL=H(-0.18, 0.52, 1.20, (-0.4, 0.2, 0.9), shape="open", dir=(-0.88, 0.3, 0.34), up=(0.2, 0.2, 1)),
+    handR=H(-0.24, -0.42, 1.14, (-0.4, -0.2, 0.9), shape="open", dir=(-0.88, -0.3, 0.30), up=(0.2, -0.2, 1)),
+    footL=F(-0.70, 0.09, 0.26, (0.42, 0, -0.90), pole=(1, 0, -0.2)), footR=F(0.24, -0.09, 0.115, (1, 0, 0)),
+    cape=dict(pts=[(-0.32, 0.03, 1.30), (-0.70, 0.03, 1.42), (-1.10, 0.03, 1.36)], width=0.33, folds=3, amp=0.05, phase=0.2, twist=2.6, across=(0, 0.75, 0.66)),
+)
+
+# Moon Climb ----------------------------------------------------------------------------------------------------
+CROUCH = dict(  # fully compressed, a coil about to go
+    pelvis=((-0.10, 0, 0.34), (0, 42, 0)), chest=(-20, 48, 0), head=(4, -14, 0),
+    handL=H(0.44, 0.24, 0.20, (0.2, 0.9, 0.5), shape="open", dir=(0.7, 0.1, -0.70), up=(0.7, 0, 0.7)),
+    handR=H(-0.34, -0.34, 0.60, (-0.3, -0.3, 0.9), dir=(-0.9, -0.1, -0.2)),
+    footL=F(-0.24, 0.13, 0.17, (0.86, 0.1, -0.50), pole=(1, 0.35, 0.4)), footR=F(0.12, -0.15, 0.108, (0.98, -0.2, 0), pole=(1, -0.5, 0.9)),
+    cape=dict(pts=[(-0.42, 0.02, 0.74), (-0.72, 0.02, 0.50), (-1.04, 0.02, 0.40)], width=0.38, folds=3, amp=0.05, phase=1.0, twist=1.6, across=(0, 0.74, 0.67)),
+)
+SPRING = dict(  # straight up through the fist
+    pelvis=((0, 0, 0.98), (0, -4, 4)), chest=(-22, -10, -4), head=(0, -30, 0),
+    handL=H(0.24, 0.24, 1.86, (0.4, 0.8, 0.1), dir=(0.12, 0.0, 1), up=(-1, 0, 0)),
+    handR=H(-0.22, -0.36, 0.98, (-0.8, -0.4, 0.2), dir=(-0.1, -0.1, -1), up=(0, -1, 0)),
+    footL=F(-0.24, 0.09, 0.33, (0.25, 0, -0.97), pole=(1, 0, 0)), footR=F(0.10, -0.10, 0.62, (0.55, 0, -0.83), pole=(1, 0, 0.3)),
+    cape=dict(pts=[(-0.24, 0.03, 0.86), (-0.32, 0.03, 0.44), (-0.56, 0.03, 0.10)], width=0.29, folds=3, amp=0.05, phase=0.3, twist=2.0, across=(0.18, 0.95, 0.1)),
+)
+WALL = dict(  # both feet and a hand on the wall ahead (x = 0.62), looking up over his shoulder
+    pelvis=((0.02, 0, 0.62), (0, -14, 0)), chest=(-24, 4, 0), head=(-14, -22, 0),
+    handL=H(0.50, 0.17, 1.24, (-0.2, 0.7, -0.7), shape="open", dir=(0.25, 0.05, 1), up=(-1, 0, 0.2)),
+    handR=H(-0.30, -0.42, 0.98, (-0.6, -0.4, -0.3), shape="open", dir=(-0.9, -0.3, 0.1), up=(0, -0.2, 1)),
+    footL=F(0.49, 0.11, 0.74, (0.08, 0, 1), up=(-1, 0, 0), pole=(0.3, 0.4, 1)), footR=F(0.49, -0.11, 0.36, (0.08, 0, 1), up=(-1, 0, 0), pole=(0.5, -0.4, 1)),
+    cape=dict(pts=[(-0.32, 0.03, 1.10), (-0.52, 0.03, 1.26), (-0.72, 0.03, 1.56)], width=0.32, folds=3, amp=0.055, phase=1.2, twist=2.4, across=(-0.45, 0.80, 0.1)),
+    wall=0.605,
+)
+CLIMB = dict(  # hand over hand up a vine
+    pelvis=((0, 0, 0.78), (-6, 4, -4)), chest=(-26, -4, 6), head=(0, -30, 0),
+    handL=H(0.30, 0.03, 1.66, (-0.3, 0.9, 0), dir=(0.45, -0.75, 0.5), up=(-0.4, 0, 1)),
+    handR=H(0.31, -0.03, 1.18, (-0.3, -0.9, -0.5), dir=(0.5, 0.80, 0.1), up=(-0.2, 0, 1)),
+    footL=F(0.24, 0.06, 0.24, (0.75, -0.3, -0.5), pole=(1, 0.8, 0.1)), footR=F(0.24, -0.06, 0.56, (0.75, 0.3, -0.45), pole=(0.8, -0.9, 0.4)),
+    cape=dict(pts=[(-0.28, 0, 0.82), (-0.38, 0, 0.42), (-0.56, 0, 0.16)], width=0.33, folds=4, amp=0.045, phase=0.2, twist=1.0, across=(-0.12, 0.98, 0)),
+    vine=[(0.40, 0, 2.0), (0.385, 0, 1.5), (0.38, 0, 1.0), (0.36, 0, 0.55), (0.38, 0, 0.1), (0.42, 0, -0.1)],
+)
+
+# Grappler ------------------------------------------------------------------------------------------------------
+SWING = dict(  # one hand on the vine at the bottom of the arc: legs thrown ahead, the free arm trailing
+    pelvis=((0.26, 0, 0.78), (0, -40, 0)), chest=(-30, -22, 6), head=(-4, 4, 0),
+    handL=H(0.10, 0.06, 1.70, (-0.4, 0.9, 0), dir=(0.08, -0.35, 1), up=(-1, 0, 0)),
+    handR=H(-0.36, -0.40, 1.02, (-0.5, -0.4, -0.7), shape="open", dir=(-0.85, -0.3, -0.10), up=(-0.1, -0.3, 1)),
+    footL=F(0.80, 0.09, 0.50, (0.86, 0, 0.50), pole=(0.6, 0, 1)), footR=F(0.56, -0.10, 0.32, (0.76, 0, -0.62), pole=(1, 0, 0.8)),
+    cape=dict(pts=[(-0.24, 0.03, 0.92), (-0.60, 0.03, 0.70), (-1.00, 0.03, 0.70)], width=0.34, folds=3, amp=0.05, phase=0.6, twist=2.2, across=(0.10, 0.76, 0.62)),
+    vine=[(0.44, 0, 2.6), (0.26, 0, 2.15), (0.14, 0, 1.74), (0.10, 0, 1.50), (-0.02, 0, 1.10), (-0.20, 0, 0.80), (-0.26, 0, 0.56)],
+)
+FLY = dict(  # let go, reaching for the next one
+    pelvis=((-0.06, 0, 0.96), (4, 52, 0)), chest=(-24, 46, 0), head=(4, 2, 0),
+    handL=H(0.74, 0.12, 1.50, (0.0, 0.8, -0.5), shape="open", dir=(0.80, 0, 0.6), up=(-0.6, 0, 0.8)),
+    handR=H(-0.10, -0.46, 1.36, (-0.6, -0.5, 0.4), shape="open", dir=(-0.7, -0.6, 0.35), up=(0, 0, 1)),
+    footL=F(-0.66, 0.09, 0.78, (-0.55, 0, -0.83), pole=(0.6, 0, -1)), footR=F(-0.24, -0.10, 0.44, (0.10, 0, -1), pole=(1, 0, -0.2)),
+    cape=dict(pts=[(-0.34, 0.03, 1.36), (-0.70, 0.03, 1.50), (-1.10, 0.03, 1.42)], width=0.36, folds=3, amp=0.05, phase=1.8, twist=2.4, across=(0, 0.72, 0.70)),
+)
+TUMBLE = dict(  # head over heels, tucked
+    pelvis=((-0.12, 0, 1.12), (0, 138, 0)), chest=(-14, 170, 0), head=(62, 190, 0),
+    handL=H(0.38, 0.30, 0.98, (0.7, 0.6, -0.3), shape="open", dir=(0.75, 0.3, 0.6), up=(0, 0, 1)),
+    handR=H(0.36, -0.42, 0.80, (0.3, -0.7, -0.6), shape="open", dir=(0.88, -0.2, 0.32), up=(0, 0, 1)),
+    footL=F(0.10, 0.13, 1.58, (0.80, 0.1, 0.60), up=(-0.6, 0, 0.8), pole=(1, 0.2, 0.4)), footR=F(0.40, -0.13, 1.34, (0.9, -0.1, 0.1), up=(0, 0, 1), pole=(0.5, -0.2, 0.6)),
+    cape=dict(pts=[(-0.42, 0.02, 0.94), (-0.66, 0.02, 1.20), (-0.76, 0.02, 1.56)], width=0.33, folds=3, amp=0.055, phase=0.9, twist=2.4, across=(0.35, 0.86, 0.2)),
+)
+
+# Night Shift ---------------------------------------------------------------------------------------------------
+SNEAK = dict(  # up on the toes, low, a finger's breadth from the wall
+    pelvis=((0, 0, 0.66), (4, 22, 0)), chest=(-22, 34, 0), head=(-6, -2, 0),
+    handL=H(0.44, 0.20, 0.98, (-0.1, 0.8, -0.5), shape="claw", dir=(0.8, -0.1, 0.10), up=(0.2, 0, 1)),
+    handR=H(0.16, -0.34, 0.86, (-0.8, -0.5, 0.1), shape="claw", dir=(0.75, 0.0, 0.15), up=(0.2, 0, 1)),
+    footL=F(-0.34, 0.10, 0.20, (0.78, 0, -0.62), pole=(1, 0.1, 0.2)), footR=F(0.34, -0.10, 0.24, (0.86, 0, -0.50), pole=(1, -0.1, 0.8)),
+    cape=dict(pts=[(-0.34, 0.02, 0.84), (-0.44, 0.02, 0.50), (-0.58, 0.02, 0.18)], width=0.33, folds=4, amp=0.045, phase=0.8, twist=1.0, across=(0, 0.95, 0.25)),
+    mask=1,
+)
+
+
+def LOOT(n):
+    """One, two, three bars in the bag: heavier each time, and he shows it."""
+    lean = (12, 20, 28)[n - 1]
+    hip = (0.79, 0.76, 0.70)[n - 1]
+    return dict(
+        pelvis=((0, 0, hip), (2, lean * 0.5, 0)), chest=(-14, lean, 0), head=(-6, -2 + n, 0),
+        handR=H(0.17 + 0.02 * n, -0.20, hip + 0.44, (0.3, -0.9, -0.5), dir=(-0.35, 0.35, 0.87), up=(0.9, -0.2, 0.3)),
+        handL=H(0.40, 0.24, hip + 0.10, (-0.6, 0.7, -0.3), dir=(0.8, 0, -0.5)),
+        footL=F(-0.36, 0.10, 0.19, (0.80, 0, -0.60), pole=(1, 0.1, 0.1)), footR=F(0.32, -0.10, 0.12, (0.98, 0, 0.18), pole=(1, -0.1, 0.4)),
+        mask=1, sack=n,
+        cape=dict(pts=[(-0.27, 0.07 + 0.08 * (n == 3), hip + 0.10), (-0.40, 0.08, hip - 0.20), (-0.62, 0.08, 0.20)], width=0.30 - 0.05 * (n == 3), folds=3, amp=0.045, phase=0.8, twist=1.0, across=(0.05, 0.95, 0.25)),
+    )
+
+
+LOOT1, LOOT2, LOOT3 = LOOT(1), LOOT(2), LOOT(3)
+
+# Every game ----------------------------------------------------------------------------------------------------
+CELEBRATE = dict(  # off the ground, fist to the sky
+    pelvis=((0, 0, 1.02), (-4, -6, 0)), chest=(-22, -14, 6), head=(-10, -16, 8),
+    handL=H(0.16, 0.30, 1.97, (0.3, 0.9, 0), dir=(0.05, 0.02, 1), up=(-1, 0, 0)),
+    handR=H(0.06, -0.52, 1.10, (-0.7, -0.6, -0.1), dir=(0.75, 0.35, 0.40), up=(0, -0.6, 0.8)),
+    footL=F(-0.40, 0.11, 0.52, (0.05, 0, -1), pole=(1, 0.2, -0.3)), footR=F(0.24, -0.13, 0.66, (0.62, -0.05, -0.78), pole=(1, -0.25, 0.7)),
+    cape=dict(pts=[(-0.34, 0.02, 1.02), (-0.62, 0.02, 0.78), (-0.98, 0.02, 0.80)], width=0.40, folds=4, amp=0.055, phase=0.3, twist=1.8, across=(0.05, 0.80, 0.60)),
+)
+
+
+def _cr(keys, t):
+    """A closed smooth curve through (time, values) keys."""
+    n = len(keys)
+    ts = [k[0] for k in keys]
+    i = max(j for j in range(n) if ts[j] <= t + 1e-9)
+    g = lambda j: np.array(keys[j % n][1], float)
+    t0, t1 = ts[i], ts[(i + 1) % n] + (1 if i == n - 1 else 0)
+    f = (t - t0) / (t1 - t0)
+    a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
+    return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f**3)
+
+
+# The ankle through one stride: x, z, the toe's direction (x, z)
+_FOOT = [
+    (0.00, (0.36, 0.15, 0.97, 0.24)), (0.12, (0.12, 0.108, 1.0, 0.0)), (0.26, (-0.24, 0.12, 0.97, -0.25)), (0.38, (-0.50, 0.24, 0.62, -0.78)),
+    (0.52, (-0.52, 0.52, -0.10, -1.0)), (0.66, (-0.14, 0.58, 0.20, -0.97)), (0.80, (0.24, 0.52, 0.75, -0.55)), (0.91, (0.42, 0.34, 0.95, 0.30)),
+]
+
+
+def run_at(t, speed=1.0):
+    """The run cycle at t in 0–1 (0: the right heel strikes)."""
+    t %= 1.0
+    s2 = np.cos(4 * np.pi * (t - 0.40))
+    sw = np.cos(2 * np.pi * (t - 0.02))  # +1: right foot ahead, left hand ahead
+    f = {}
+    for s, ph, y in (("R", 0.0, -0.09), ("L", 0.5, 0.09)):
+        x, z, dx, dz = _cr(_FOOT, (t + ph) % 1.0)
+        f[s] = F(x, y, z, (dx, 0, dz), pole=(1, 0, 0.15))
+    z = 0.80 + 0.035 * s2
+    a = lambda k: (0.44 * k if k > 0 else 0.34 * k)
+    hand = lambda k, y: H(a(k), y * (0.12 + 0.18 * (0.5 - k / 2)), z + 0.26 + 0.12 * max(k, 0) - 0.06 * max(-k, 0), (-0.45 - 0.3 * -k, y * 0.4, -0.9 * max(k, 0) + 0.7 * max(-k, 0)))
+    w = np.sin(2 * np.pi * t * 2)
+    return dict(
+        pelvis=((0, 0, z), (8 * sw, 14, 0)), chest=(-20 * sw, 25 + 2 * s2, 0), head=(-2 * sw, 6 - 2 * s2, 0),
+        handL=hand(sw, 1), handR=hand(-sw, -1), footL=f["L"], footR=f["R"],
+        cape=dict(pts=[(-0.42, 0.03, z + 0.32), (-0.80, 0.03, z + 0.22 + 0.05 * w), (-1.12, 0.03, z + 0.32 - 0.07 * w)], width=0.36, folds=3, amp=0.042, phase=0.6 + 2 * np.pi * t, twist=2.2, across=(0, 0.72, 0.70)),
+    )
+
+
+for _i in range(8):
+    globals()[f"CYCLE{_i}"] = run_at(_i / 8)
+
+
+def roof(t):
+    """The run seen from behind (Roofbound): the cape lifts off his back and shows the bolt."""
+    p = run_at(t)
+    z = p["pelvis"][0][2]
+    w = np.sin(2 * np.pi * t * 2)
+    p["cape"] = dict(pts=[(-0.36, 0.05, z + 0.30), (-0.68, 0.17 + 0.03 * w, z + 0.24), (-0.98, 0.36 + 0.04 * w, z + 0.25)], width=0.34, folds=3, amp=0.05, phase=0.5 + 2 * np.pi * t, twist=1.8, across=(0.16, 0.90, 0.40 + 0.1 * w), points=4, bolt=0.86)
+    return p
+
+
+for _i in range(8):
+    globals()[f"ROOF{_i}"] = roof(_i / 8)
+
+
+ROOFKEY = dict(  # Roofbound's mid-stride, posed for the camera behind him: elbows wide, the back boot kicked up at us
+    pelvis=((0, 0.0, 0.86), (-6, 12, -5)), chest=(16, 20, 5), head=(4, 4, -3),
+    handR=H(0.36, -0.36, 1.30, (-0.35, -0.9, -0.6), dir=(0.45, 0.35, 0.85), up=(-0.8, 0, 0.5)),
+    handL=H(-0.30, 0.44, 0.98, (-0.6, 0.6, 0.5), dir=(0.1, -0.1, -1), up=(0, 1, 0)),
+    footL=F(-0.02, 0.09, 0.108, (0.99, 0.08, 0), pole=(1, 0.2, 0.1)),
+    footR=F(-0.52, -0.17, 0.52, (0.05, -0.12, -1.0), pole=(1, -0.25, -0.1)),
+    cape=dict(pts=[(-0.34, 0.02, 1.10), (-0.60, 0.13, 0.96), (-0.86, 0.36, 0.98)], width=0.35, folds=3, amp=0.05, phase=1.4, twist=1.8, across=(0.10, 0.94, 0.30), points=4, bolt=1.0, boltz=1.25, boltup=-0.06, calm=1.5, rise=0),
+)
