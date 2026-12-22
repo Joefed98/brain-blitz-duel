@@ -5,7 +5,9 @@ from PIL import Image
 
 W = os.environ["WORK"]
 ID = dict(ringer="alleyroll", puck="puckrush", swish="bintoss", flight="bullseye", curl="curling")
-SHARED = dict(recap="mid", sweep="mid")  # frames that show the mid-play score
+SHARED = dict(
+    recap="mid", sweep="mid", near="mid", middle="mid", far="mid"
+)  # frames that show the mid-play score
 for path in sorted(glob.glob(f"{W}/out/*.png")):
     m = re.fullmatch(r"(\w+)-(390|375)-(\w+)\.png", os.path.basename(path))
     if not m or m[1] not in ID:

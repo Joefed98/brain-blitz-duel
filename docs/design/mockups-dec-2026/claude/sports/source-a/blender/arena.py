@@ -17,7 +17,11 @@ seat = M("seat", "#1c3f94", 0.6)
 st = []
 A = st.append
 SW = 2.35
-Y0, Y1 = -6.0, 17.2
+# "long" (arenalong.py) is the same hall at the game's own length: 28.35 m from the release to the far tee
+LONG = "long" in sys.argv
+NAME = "arenalong" if LONG else "arena"
+Y0, Y1 = (-25.0 if LONG else -6.0), 17.2
+SL, SC = (56, -7) if LONG else (30, 6)  # the side stands: length, centre
 # the low bumper boards, a line of light along their foot
 for s in (-1, 1):
     A(box("b", (0.16, Y1 - Y0, 0.26), (s * (SW + 0.08), (Y0 + Y1) / 2, 0.13), bnavy, 0.03))
@@ -28,6 +32,13 @@ A(box("bel", (2 * SW, 0.02, 0.02), (0, Y1 - 0.004, 0.055), edge, 0.004))
 A(box("bt2", (2 * SW, 0.05, 0.02), (0, Y1 + 0.08, 0.265), goldl, 0.004))
 
 
+# posts along the boards, so the eye can count off the length
+for i in range(int((Y1 - Y0) / 2.9) + 1 if LONG else 0):
+    for s in (-1, 1):
+        A(box("bp", (0.24, 0.16, 0.36), (s * (SW + 0.12), Y1 - i * 2.9, 0.18), bnavy, 0.03))
+        A(box("bpl", (0.2, 0.11, 0.03), (s * (SW + 0.12), Y1 - i * 2.9, 0.37), goldl, 0.006))
+
+
 # the stands: a wall, then tiers, at the far end and both sides
 def tiers(kind, n=9):
     for i in range(n):
@@ -36,19 +47,19 @@ def tiers(kind, n=9):
             A(box("t", (26, 1.0, 0.52), (0, Y1 + 3.1 + i * 0.92, z - 0.26), con, 0))
         else:
             s = kind
-            A(box("t", (1.0, 30, 0.52), (s * (SW + 3.3 + i * 0.92), 6, z - 0.26), con, 0))
+            A(box("t", (1.0, SL, 0.52), (s * (SW + 3.3 + i * 0.92), SC, z - 0.26), con, 0))
 
 
 A(box("wf", (26, 0.14, 1.02), (0, Y1 + 2.5, 0.51), brd, 0.02))
 A(box("wfl", (26, 0.03, 0.05), (0, Y1 + 2.42, 1.0), goldl, 0.005))
 A(tube("rf", [(-13, Y1 + 2.5, 1.32), (13, Y1 + 2.5, 1.32)], 0.022, rail, smooth=False))
 for s in (-1, 1):
-    A(box("ws", (0.14, 30, 1.02), (s * (SW + 2.7), 6, 0.51), brd, 0.02))
-    A(box("wsl", (0.03, 30, 0.05), (s * (SW + 2.62), 6, 1.0), goldl, 0.005))
+    A(box("ws", (0.14, SL, 1.02), (s * (SW + 2.7), SC, 0.51), brd, 0.02))
+    A(box("wsl", (0.03, SL, 0.05), (s * (SW + 2.62), SC, 1.0), goldl, 0.005))
     A(
         tube(
             "rs",
-            [(s * (SW + 2.7), -9, 1.32), (s * (SW + 2.7), 21, 1.32)],
+            [(s * (SW + 2.7), SC - SL / 2, 1.32), (s * (SW + 2.7), 21, 1.32)],
             0.022,
             rail,
             smooth=False,
@@ -58,7 +69,7 @@ for s in (-1, 1):
 tiers("far")
 # roof trusses with floods
 fl = []
-for y in (3.0, 8.0, 13.0, 18.0):
+for y in ((-17.0, -12.0, -7.0, -2.0) if LONG else ()) + (3.0, 8.0, 13.0, 18.0):
     z = 6.6
     for dz in (0, 0.5):
         A(tube("tr", [(-8, y, z + dz), (8, y, z + dz)], 0.045, truss, smooth=False))
@@ -91,10 +102,10 @@ for y in (3.0, 8.0, 13.0, 18.0):
         fl.append([x, y - 0.13, z - 0.43])
 ic = box("icef", (2 * SW, Y1 - Y0, 0.02), (0, (Y0 + Y1) / 2, -0.01), ice, 0)
 area((0, 6, 5.5), 4, 900, "#eef5ff", (0, 6, 0), sy=14)
-probe("arena", (0, 5.0, 0.6), 512, 32)
+LONG or probe("arena", (0, 5.0, 0.6), 512, 32)
 import json
 
-json.dump(dict(floods=fl, SW=SW, Y0=Y0, Y1=Y1), open(OUT + "/arena.json", "w"))
+json.dump(dict(floods=fl, SW=SW, Y0=Y0, Y1=Y1), open(OUT + "/" + NAME + ".json", "w"))
 bl = [o for o in st if o.name.startswith("lb")]
 rest = [o for o in st if o not in bl]
-export("arena", [join("hall", rest), join("bulbs", bl)])
+export(NAME, [join("hall", rest), join("bulbs", bl)])

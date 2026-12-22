@@ -1,6 +1,7 @@
 import * as K from "./kit";
 import { T, b, D } from "./kit";
-const TY = 9,
+let TY = 9;
+const HOME = 9,
   TZ = 1.42,
   LEAN = -9 * D;
 /** A point on the target's face: (x across, v up the face, n out towards the archer), in target units. */
@@ -15,6 +16,12 @@ export async function draw(c: K.Ctx, frame: string) {
     win = frame.startsWith("win"),
     loss = frame.startsWith("loss"),
     k = win || loss ? +frame.at(-1)! : 0;
+  // the game's distances, near to far, seen at 104, 82 and 64 per cent: the stand is walked up or down the lane
+  const DIST: Record<string, number> = { near: 104, middle: 82, far: 64 };
+  const mid = frame in DIST,
+    play = frame === "start" || mid;
+  const EYE = -2.3;
+  TY = EYE + ((HOME - EYE) * 82) / (DIST[frame] ?? 82);
   await K.env(c, "flight", 0.62);
   const st = await K.stage(c, "flight", {
     lm: null,
@@ -30,8 +37,9 @@ export async function draw(c: K.Ctx, frame: string) {
   });
   st.forEach((m) => {
     m.receiveShadow = true;
-    m.castShadow = m.name === "things";
+    m.castShadow = m.name === "things" || m.name === "target";
   });
+  st.get("target")!.position.z -= TY - HOME;
   const sky = new T.Mesh(
     new T.PlaneGeometry(190, 95),
     new T.MeshBasicMaterial({ map: await K.tex("f_sky.png"), toneMapped: false }),
@@ -237,7 +245,9 @@ export async function draw(c: K.Ctx, frame: string) {
   const wind = (
     {
       start: [1, "flaglo"],
-      mid: [-1, "flaghi"],
+      near: [-1, "flaghi"],
+      middle: [-1, "flaghi"],
+      far: [-1, "flaghi"],
       recap: [-1, "flaglo"],
       win1: [1, "flaglo"],
       win2: [1, "flaglo"],
@@ -247,10 +257,11 @@ export async function draw(c: K.Ctx, frame: string) {
       loss3: [1, "flaglo"],
     } as Record<string, [number, string]>
   )[frame]!;
-  for (const [x, y, h] of frame === "start" || frame === "mid"
+  // in play they fly above the stand from behind it, clear of the bow whichever way the wind blows
+  for (const [x, y, h] of play
     ? ([
-        [small ? -0.66 : -0.68, 9.9, small ? 2.93 : 3.02],
-        [small ? 0.74 : 0.7, 9.9, small ? 2.93 : 3.02],
+        [-1.21, 11.2, small ? 3.25 : 3.42],
+        [1.15, 11.2, small ? 3.25 : 3.42],
       ] as const)
     : ([
         [-1.72, 9.9, 3.25],
@@ -258,8 +269,9 @@ export async function draw(c: K.Ctx, frame: string) {
         [-1.95, 3.0, 2.35],
         [1.95, 3.0, 2.35],
       ] as const)) {
-    const fs = y < 5 || frame === "start" || frame === "mid" ? 0.62 : 0.9;
+    const fs = y < 5 ? 0.62 : play ? 0.95 : 0.9;
     const p = P("pole");
+    if (play) p.castShadow = false;
     p.scale.y = h / 3;
     p.position.copy(b(x, y, 0));
     c.scene.add(p);
@@ -267,7 +279,7 @@ export async function draw(c: K.Ctx, frame: string) {
     f.material = K.std("#ff6416", 0.62, 0, { side: T.DoubleSide });
     f.scale.set(wind[0] * fs, fs, fs * wind[0]);
     f.position.copy(b(x, y, h - 1.0 * fs - 0.04));
-    f.castShadow = true;
+    f.castShadow = !play; // in play its shadow would cross the far target
     c.scene.add(f);
   }
   // an arrow by its point and the way it flies
@@ -332,17 +344,26 @@ export async function draw(c: K.Ctx, frame: string) {
     g.position.copy(b(x, y, 0));
     c.scene.add(g);
   };
-  let eye: K.V3 = [0, -2.3, 1.66],
+  let eye: K.V3 = [0, EYE, 1.66],
     at: K.V3 = [0.02, 9, small ? 1.2 : 1.05],
     fov = small ? 29 : 35;
-  // the bow, held low and canted across the view: all of it in sight and none of it, nor the arrow, over the target
-  const BL = await K.kitOf("bowlow");
+  // the bow, upright at the right hand as you stand behind it: all of it, and the arrow, clear of the target
+  const BL = await K.kitOf("bowplay");
   type P2 = [number, number];
-  const bez = (p: P2[], n: number) => {
+  const RISER: P2[] = (() => {
+    const p: P2[] = [
+      [0.0, 0.0],
+      [0.055, 0.05],
+      [0.075, 0.13],
+      [0.045, 0.2],
+      [0.02, 0.25],
+      [0.01, 0.28],
+      [0.03, 0.335],
+    ];
     const o: P2[] = [];
     for (let k = 0; k < p.length - 1; k += 3)
-      for (let i = k ? 1 : 0; i <= n; i++) {
-        const t = i / n,
+      for (let i = k ? 1 : 0; i <= 24; i++) {
+        const t = i / 24,
           u = 1 - t;
         o.push(
           [0, 1].map(
@@ -355,67 +376,38 @@ export async function draw(c: K.Ctx, frame: string) {
         );
       }
     return o;
-  };
-  /** Where a screen point (css px in the play area) lies, `d` ahead of the eye. */
-  const place = (x: number, y: number, d: number) => {
-    const e = new T.Vector3(eye[0], eye[2], -eye[1]),
-      t = new T.Vector3(at[0], at[2], -at[1]);
-    const f = t.sub(e).normalize(),
-      r = new T.Vector3().crossVectors(f, new T.Vector3(0, 1, 0)).normalize(),
-      u = new T.Vector3().crossVectors(r, f);
-    const k = (2 * d * Math.tan((fov * D) / 2)) / c.H;
-    return {
-      p: e
-        .addScaledVector(f, d)
-        .addScaledVector(r, (x - c.W / 2) * k)
-        .addScaledVector(u, (c.H / 2 - y) * k),
-      f,
-      r,
-      u,
-      k,
-    };
-  };
-  const bow = (
-    draw: number,
-    breath: number,
-    o: { x: number; y: number; w: number; cant: number; pitch: number },
-  ) => {
+  })();
+  const bow = (draw: number, breath: number) => {
     const g = new T.Group();
-    const bw = BL("bowlow");
+    const bw = BL("bowplay");
     bw.castShadow = false;
     g.add(bw);
     const V = (q: number, f: number, u: number) => new T.Vector3(q, u, -f);
-    const cyl = (p: T.Vector3, q: T.Vector3, r: number, m: T.Material) => {
-      const d = q.clone().sub(p);
-      const z = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), 10), m);
-      z.position.copy(p).addScaledVector(d, 0.5);
-      z.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
-      g.add(z);
-    };
-    // a flat strip of light let into the belly, from s0 to s1 along a curve of (forward, along) points
-    const strip = (cu: P2[], s0: number, s1: number, w: number, off: number, m: T.Material) => {
-      const n = cu.length - 1;
+    // a flat light let into the belly, from s0 to s1 of one half of the riser
+    const strip = (half: 1 | -1, s0: number, s1: number, w: number, up: number, m: T.Material) => {
+      const n = RISER.length - 1,
+        N = 60;
       const pos: number[] = [],
-        ix: number[] = [];
-      const N = 60;
+        ix: number[] = [],
+        mid: T.Vector3[] = [];
       for (let i = 0; i <= N; i++) {
-        const t = (s0 + ((s1 - s0) * i) / N) * n,
+        const q = s0 + ((s1 - s0) * i) / N,
+          t = q * n,
           j = Math.min(n - 1, Math.floor(t)),
           h = t - j;
-        const f = cu[j]![0] + (cu[j + 1]![0] - cu[j]![0]) * h,
-          u = cu[j]![1] + (cu[j + 1]![1] - cu[j]![1]) * h;
-        let df = cu[j + 1]![0] - cu[j]![0],
-          du = cu[j + 1]![1] - cu[j]![1];
-        const l = Math.hypot(df, du);
-        df /= l;
-        du /= l;
-        const sg = Math.sign(cu[n]![1] - cu[0]![1]) || 1;
-        const nf = -du * sg,
-          nu = df * sg;
-        for (const q of [-1, 1]) {
-          const v = V((q * w) / 2, f + nf * off, u + nu * off);
+        const A = RISER[j]!,
+          B = RISER[j + 1]!;
+        const f = A[0] + (B[0] - A[0]) * h,
+          u = A[1] + (B[1] - A[1]) * h;
+        const l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        const off = 0.025 - 0.009 * Math.sin(Math.PI * q) + 0.003 * q + up;
+        const nf = (-(B[1] - A[1]) / l) * off,
+          nu = ((B[0] - A[0]) / l) * off;
+        for (const e of [-1, 1]) {
+          const v = V((e * w) / 2, f + nf, (u + nu) * half);
           pos.push(v.x, v.y, v.z);
         }
+        mid.push(V(0, f + nf - 0.004, (u + nu) * half));
         if (i < N) {
           const z = i * 2;
           ix.push(z, z + 1, z + 2, z + 1, z + 3, z + 2);
@@ -425,151 +417,106 @@ export async function draw(c: K.Ctx, frame: string) {
       G.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
       G.setIndex(ix);
       G.computeVertexNormals();
-      const q = new T.Mesh(G, m);
       m.side = T.DoubleSide;
-      g.add(q);
-      return pos;
+      g.add(new T.Mesh(G, m));
+      return mid;
     };
-    const limb: P2[] = [
-      [0.03, 0.33],
-      [0.045, 0.46],
-      [-0.02, 0.62],
-      [-0.105, 0.7],
-      [-0.15, 0.742],
-      [-0.15, 0.79],
-      [-0.105, 0.835],
-    ];
     const dark = () => K.std("#0b1020", 0.25, 0, { clearcoat: 1 });
-    const rises: P2[] = bez(
-      [
-        [0.0, 0.0],
-        [0.04, 0.06],
-        [0.05, 0.13],
-        [0.035, 0.2],
-        [0.02, 0.25],
-        [0.01, 0.28],
-        [0.03, 0.335],
-      ],
-      20,
-    );
-    const spine: P2[] = [...rises.map((p) => [p[0], -p[1]] as P2).reverse(), ...rises.slice(1)];
-    // breath: the bright strip along the grip. It closes in to the middle while you hold
-    const flat: P2[] = [
-      [-0.03, -0.265],
-      [-0.03, 0.265],
-    ];
-    strip(flat, 0, 1, 0.06, 0.004, dark());
+    const S0 = 0.27,
+      S1 = 0.93,
+      lit: [T.Vector3[], string][] = [];
+    // above the hand, breath: full when you settle, and it runs down while you hold
+    strip(1, S0, S1, 0.03, 0.0012, dark());
     if (breath > 0)
-      strip(flat, 0.5 - 0.485 * breath, 0.5 + 0.485 * breath, 0.046, 0.007, K.lit("#5ff1ff", 1.1));
-    void spine;
-    // draw: each limb lights from the grip out to its tip as the string comes back
-    const tips: number[][] = [];
-    for (const s of [1, -1]) {
-      const cu = bez(
-        limb.map((p) => [p[0], p[1] * s] as P2),
-        16,
-      );
-      strip(cu, 0.03, 0.93, 0.04, 0.0075, dark());
-      if (draw > 0)
-        tips.push(strip(cu, 0.04, 0.04 + 0.88 * draw, 0.029, 0.0095, K.lit("#ffb52a", 1.1)));
-    }
-    const nock = V(0, -0.112 - 0.5 * draw, 0);
-    const str = K.std("#fff3d4", 0.5);
-    for (const s of [1, -1]) cyl(V(0, -0.112, 0.815 * s), nock, 0.0032, str);
-    {
-      const ar = P("arrow");
-      ar.scale.set(1.9, 1.9, 0.92);
-      ar.castShadow = false;
-      const z = nock.clone();
-      ar.rotation.set(0, 0, 0.5);
-      ar.position.set(0, 0, z.z - 0.92);
-      g.add(ar);
-    }
-    const q = place(o.x, o.y, 1.2);
-    const s = (o.w * q.k) / 1.67;
-    const fw = q.f
-      .clone()
-      .multiplyScalar(Math.cos(o.pitch * D))
-      .addScaledVector(q.u, Math.sin(o.pitch * D));
-    const up0 = q.u
-      .clone()
-      .multiplyScalar(Math.cos(o.pitch * D))
-      .addScaledVector(q.f, -Math.sin(o.pitch * D));
-    // the bow's own "up" lies along the screen, tipped by the cant
-    const along = q.r
-      .clone()
-      .multiplyScalar(-Math.cos(o.cant * D))
-      .addScaledVector(up0, Math.sin(o.cant * D))
-      .normalize();
-    const back = fw.clone().negate();
-    const side = new T.Vector3().crossVectors(along, back).normalize();
-    g.matrixAutoUpdate = false;
-    g.matrix
-      .makeBasis(side, along, back)
-      .scale(new T.Vector3(s, s, s))
-      .setPosition(q.p);
+      lit.push([
+        strip(
+          1,
+          S0 + 0.01,
+          S0 + 0.01 + (S1 - S0 - 0.02) * breath,
+          0.022,
+          0.0026,
+          K.lit("#5ff1ff", 1.1),
+        ),
+        "#39e6ff",
+      ]);
+    // below the hand, draw: it runs out to the bolt as the string comes back
+    strip(-1, S0, S1, 0.03, 0.0012, dark());
+    if (draw > 0)
+      lit.push([
+        strip(
+          -1,
+          S0 + 0.01,
+          S0 + 0.01 + (S1 - S0 - 0.02) * draw,
+          0.022,
+          0.0026,
+          K.lit("#ff8a14", 1),
+        ),
+        "#ff5a00",
+      ]);
+    // the arrow lies on the rest, its point just past the bow; the string comes back with it
+    const nock = b(BOW.x - 0.012 + 0.008 * draw, -1.42 - 0.3 - 0.2 * draw, 1.548),
+      point = b(BOW.x - 0.026 + 0.004 * draw, -1.42 + 0.02, 1.622);
+    g.rotation.set(0, 0.42, 0.05, "YXZ");
+    g.scale.setScalar(BOW.s);
+    g.position.copy(b(BOW.x, -1.42, BOW.z));
     c.scene.add(g);
     g.updateMatrixWorld(true);
-    const W = (v: T.Vector3) => v.applyMatrix4(g.matrixWorld);
-    if (breath > 0)
-      c.scene.add(
-        K.halo(
-          c,
-          W(V(0, -0.045, -0.257 * breath)),
-          W(V(0, -0.045, 0.257 * breath)),
-          0.05 * s,
-          "#39e6ff",
-          0.75,
-        ),
-      );
-    for (const t of tips)
-      for (let i = 0; i < t.length / 3 - 6; i += 6) {
-        const z = (j: number) =>
-          W(
-            new T.Vector3(
-              (t[j * 3]! + t[j * 3 + 3]!) / 2,
-              (t[j * 3 + 1]! + t[j * 3 + 4]!) / 2,
-              (t[j * 3 + 2]! + t[j * 3 + 5]!) / 2,
-            ),
-          );
-        c.scene.add(K.halo(c, z(i), z(i + 6), 0.036 * s, "#ff9a1a", 0.42));
-      }
-    return g;
+    const str = K.std("#fff3d4", 0.5);
+    for (const e of [1, -1]) {
+      const p = V(0, -0.105, 0.835 * e).applyMatrix4(g.matrixWorld),
+        d = nock.clone().sub(p);
+      const z = new T.Mesh(new T.CylinderGeometry(0.0011, 0.0011, d.length(), 10), str);
+      z.position.copy(p).addScaledVector(d, 0.5);
+      z.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+      c.scene.add(z);
+    }
+    const d = point.clone().sub(nock);
+    arrow(point, d, d.length(), 0.5);
+    for (const [pts, col] of lit) {
+      const W = pts.map((p) => p.applyMatrix4(g.matrixWorld));
+      for (let i = 0; i + 6 < W.length; i += 6)
+        c.scene.add(K.halo(c, W[i]!, W[i + 6]!, 0.03 * BOW.s, col, 0.42));
+    }
   };
   // where the arrow will go: the sight's own ring of light on the target, with no arm
   const sight = (x: number, v: number) => {
     const p = tp(x * F, v * F, 0.16);
     const h = new T.Group();
     const r = new T.Mesh(
-      new T.TorusGeometry(0.078, 0.0075, 14, 64),
+      new T.TorusGeometry(0.09, 0.0095, 14, 64),
       K.std("#ffc24a", 0.25, 0.8, { emissive: "#ff9d10", emissiveIntensity: 0.55 }),
     );
-    const d = new T.Mesh(new T.SphereGeometry(0.013, 16, 12), K.lit("#ff3a2a", 1));
-    h.add(r, d);
+    const d = new T.Mesh(new T.SphereGeometry(0.017, 16, 12), K.lit("#ff3a2a", 1));
+    // a dark ring behind it, so it reads on every colour of the face
+    const e = new T.Mesh(new T.TorusGeometry(0.09, 0.0165, 14, 64), K.lit("#1a1208", 1));
+    e.position.z = -0.012;
+    h.add(r, d, e);
+    h.scale.setScalar(Math.sqrt((TY - EYE) / (HOME - EYE)));
     h.position.copy(p);
     h.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), FN);
     c.scene.add(h);
   };
-  const play = frame === "start" || frame === "mid";
+  // the view and the bow stay put; only the target moves
+  const BOW = { x: small ? 0.118 : 0.122, z: 1.6, s: 0.54 };
   if (play) {
-    eye = [0, 1.0, 1.66];
-    at = [0, 9, small ? 1.04 : 0.84];
-    fov = small ? 27.6 : 32;
+    const dx = 0.13;
+    eye = [dx, EYE, 1.66];
+    at = [0.02 + dx, 9, small ? 1.2 : 1.05];
+    BOW.x += dx;
   }
-  const lay = small
-    ? { x: 196, y: 523, w: 330, cant: -7, pitch: 27 }
-    : { x: 200, y: 668, w: 346, cant: -8, pitch: 32 };
-  const qv = small ? [-0.77, 7.6, 0.62] : [-0.7, 7.5, 0.72];
+  const qx = small ? -0.32 : -0.25,
+    qy = small ? 1.85 : 1.35;
   if (frame === "start") {
-    quiver(12, qv[0]!, qv[1]!, qv[2]!);
-    bow(0, 1, lay);
+    quiver(12, qx, qy, 1.0);
+    bow(0, 1);
     sight(0.42, 0.3);
   }
-  if (frame === "mid") {
-    quiver(5, qv[0]!, qv[1]!, qv[2]!);
+  if (mid) {
+    // the same moment each time: two away in the third set, the last of the set on the string
+    quiver(3, qx, qy, 1.0);
     stuck(-0.1, 0.07, 0);
     stuck(0.13, -0.05, 1);
-    bow(1, 0.55, lay);
+    bow(1, 0.55);
     sight(0.1, 0.16);
   }
   if (frame === "recap") {

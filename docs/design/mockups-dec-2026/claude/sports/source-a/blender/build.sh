@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 : "${WORK:?set WORK to an output folder}" "${PYTHON:=python3}"
 mkdir -p "$WORK/assets" "$WORK/out"
 "$PYTHON" fonts.py
-all="ringer puck puckprops swish swishprops flight flightprops arena curl"
+all="ringer puck puckprops swish swishprops flight flightprops arena arenalong curl"
 for n in ${*:-$all}; do
   "$PYTHON" "$n.py" >"$WORK/$n.log" 2>&1 || { tail -20 "$WORK/$n.log"; exit 1; }
   grep '^\[' "$WORK/$n.log" || true

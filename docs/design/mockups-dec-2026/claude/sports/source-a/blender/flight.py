@@ -294,6 +294,8 @@ if Q:
 gd = [o for o in st if o.name.startswith("ground")]
 hl = [o for o in st if o.name.startswith("hill")]
 hd = [o for o in st if o.name.startswith("hedge")]
-rest = [o for o in st if o not in gd + hl + hd]
+# the target and its stand are one piece, so it can stand at any distance
+tg = [o for o in st if o.name.split(".")[0] in ("leg", "bar", "bar2", "butt", "face", "pin")]
+rest = [o for o in st if o not in gd + hl + hd + tg]
 bpy.data.objects.remove(hd[0]) if False else None
-export("flight", [join("ground", gd), join("hills", hl), join("things", rest)])
+export("flight", [join("ground", gd), join("hills", hl), join("things", rest), join("target", tg)])

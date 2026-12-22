@@ -11,10 +11,14 @@ export async function draw(c: K.Ctx, frame: string) {
     win = frame.startsWith("win"),
     loss = frame.startsWith("loss"),
     k = win || loss ? +frame.at(-1)! : 0;
-  const G = await (await fetch("/arena.json")).json();
+  // setting up and sliding are seen down the game's own sheet: 28.35 m from the release line to the far tee
+  const far = frame === "start" || frame === "mid",
+    hall = far ? "arenalong" : "arena",
+    REL = HY - 28.35;
+  const G = await (await fetch(`/${hall}.json`)).json();
   const SW = G.SW as number;
   await K.env(c, "arena", 0.55);
-  const st = await K.stage(c, "arena", {
+  const st = await K.stage(c, hall, {
     lm: null,
     fix: (m) => {
       if (m.name === "brd") m.color.set("#a9bde4");
@@ -23,7 +27,7 @@ export async function draw(c: K.Ctx, frame: string) {
     },
   });
   st.get("bulbs")!.material = K.lit("#ffffff", 1.2);
-  c.scene.fog = new T.Fog("#152a5e", 16, 44);
+  c.scene.fog = far ? new T.Fog("#152a5e", 34, 84) : new T.Fog("#152a5e", 16, 44);
   {
     const w = new T.Mesh(
       new T.PlaneGeometry(90, 40),
@@ -44,8 +48,8 @@ export async function draw(c: K.Ctx, frame: string) {
     c.scene.add(w);
   }
   // ---- the sheet: painted under the ice, its shine a real reflection of the lights and the crowd
-  const PX = 200,
-    Y0 = -6,
+  const PX = far ? 190 : 200,
+    Y0 = G.Y0 as number,
     Y1 = G.Y1 as number,
     w = 2 * SW * PX,
     h = (Y1 - Y0) * PX,
@@ -70,7 +74,7 @@ export async function draw(c: K.Ctx, frame: string) {
       g.fillStyle = col;
       g.fillRect(0, Y(y) - (wd * PX) / 2, w, wd * PX);
     };
-    for (const cy of [HY, -0.9]) {
+    for (const cy of [HY, far ? HY - 34.75 : -0.9]) {
       for (const [r, col] of [
         [HR, "#1d5fd6"],
         [HR * 0.667, "#f4fafe"],
@@ -84,8 +88,8 @@ export async function draw(c: K.Ctx, frame: string) {
       }
       ln(cy, 0.028, "rgba(20,40,80,.75)");
     }
-    ln(4.6, 0.11, "#e0243a");
-    ln(9.0, 0.11, "#e0243a");
+    ln(far ? REL : 4.6, 0.11, "#e0243a");
+    ln(far ? HY - 6.4 : 9.0, far ? 0.26 : 0.11, "#e0243a");
     g.fillStyle = "rgba(20,40,80,.65)";
     g.fillRect(X(0) - 2.5, 0, 5, h);
   });
@@ -96,19 +100,19 @@ export async function draw(c: K.Ctx, frame: string) {
   ice.position.copy(b(0, (Y0 + Y1) / 2, 0));
   ice.receiveShadow = true;
   c.scene.add(ice);
-  const mir = new K.Mirror(c, 0, { strength: 0.62, blur: 2.4, fres: 0.16 });
+  const mir = new K.Mirror(c, 0, { strength: far ? 0.42 : 0.62, blur: 2.4, fres: 0.16 });
   mir.on(im);
   mir.hide.push(ice);
   {
-    const f = new T.Mesh(new T.PlaneGeometry(40, 50), K.std("#16244e", 0.7));
+    const f = new T.Mesh(new T.PlaneGeometry(40, far ? 80 : 50), K.std("#16244e", 0.7));
     f.rotation.x = -Math.PI / 2;
-    f.position.copy(b(0, 8, -0.012));
+    f.position.copy(b(0, far ? -7 : 8, -0.012));
     c.scene.add(f);
   }
   // ---- light: floods along the trusses, and the haze they cut through
   c.scene.add(new T.HemisphereLight("#cfe0ff", "#3a5ba8", 0.95));
   const key = new T.DirectionalLight("#fff6e6", 2.1);
-  const fy = win || loss ? 12.5 : 2;
+  const fy = win || loss ? 12.5 : far ? REL + 1 : 2;
   key.position.copy(b(-2.2, fy - 1.6, 7));
   key.target.position.copy(b(0, fy + 0.6, 0));
   key.castShadow = true;
@@ -136,7 +140,7 @@ export async function draw(c: K.Ctx, frame: string) {
           0.17,
           conv ? 0.55 : 0.95,
           conv ? "#ffe2a0" : "#9cc4ff",
-          conv ? 0.055 : 0.13,
+          conv ? 0.055 : far ? 0.05 : 0.13,
           1.3,
         ),
       );
@@ -156,7 +160,7 @@ export async function draw(c: K.Ctx, frame: string) {
         });
     for (const s of [-1, 1])
       for (let i = 0; i < 8; i++)
-        for (let y = -3; y <= 19; y += 0.58)
+        for (let y = far ? -22 : -3; y <= 19; y += 0.58)
           seats.push({
             x: s * (SW + 3.32 + i * 0.92),
             y: y + (i % 2) * 0.29 + (R() - 0.5) * 0.1,
@@ -357,9 +361,11 @@ export async function draw(c: K.Ctx, frame: string) {
         ],
         red: {
           p: [
-            [-0.9, 5],
-            [-0.75, 8],
-            [-0.25, 11],
+            [-0.3, -11],
+            [-0.8, -3],
+            [-0.98, 4],
+            [-0.75, 8.6],
+            [-0.25, 11.3],
             [0.18, 12.72],
           ],
           to: [0.18, 12.8],
@@ -386,10 +392,12 @@ export async function draw(c: K.Ctx, frame: string) {
         ],
         red: {
           p: [
-            [1.1, 5],
-            [1.0, 8],
-            [0.55, 10.6],
-            [-0.05, 12.35],
+            [0.25, -10],
+            [0.75, -2],
+            [0.95, 4],
+            [0.7, 9],
+            [0.1, 11.6],
+            [-0.08, 12.36],
           ],
           to: [-0.08, 12.45],
         },
@@ -454,7 +462,7 @@ export async function draw(c: K.Ctx, frame: string) {
     ),
   );
   if (D1.red) {
-    ribbon(D1.red.p, 0.1, RED, 0.8);
+    ribbon(D1.red.p, far ? 0.15 : 0.1, RED, far ? 1 : 0.8, far ? 0.5 : 0.25);
     stone(D1.red.to[0], D1.red.to[1], "r", 0.3, 0.55);
   }
   // ---- the house from above, on the arena's own hanging screen
@@ -587,7 +595,7 @@ export async function draw(c: K.Ctx, frame: string) {
   } else if (!fin) {
     const mid = frame === "mid";
     const sx = mid ? 0.3 : 0.12,
-      sy = mid ? (small ? 2.75 : 2.35) : 1.15;
+      sy = REL + (mid ? 0.9 : 0);
     const A = await K.kitOf(mid ? "athlete" : "athlete2");
     const a = A(mid ? "slide" : "down");
     a.receiveShadow = true;
@@ -604,26 +612,26 @@ export async function draw(c: K.Ctx, frame: string) {
     // where it starts: a rail of light across the sheet, the stone's place burning on it
     ribbon(
       [
-        [-1.25, sy - 0.0],
-        [-0.4, sy],
-        [0.4, sy],
-        [1.25, sy],
+        [-0.92, REL],
+        [-0.4, REL],
+        [0.4, REL],
+        [0.92, REL],
       ],
-      0.03,
-      "#2fb4ff",
-      0.85,
+      0.05,
+      "#1fa8ff",
+      1,
       0.01,
     );
-    for (const e of [-1.25, 1.25]) c.scene.add(ring(e, sy, 0, 0.04, "#2fb4ff", 1));
+    for (const e of [-0.92, 0.92]) c.scene.add(ring(e, REL, 0, 0.075, "#1fa8ff", 1));
 
     // where you are aiming: the skip's light in the house
     c.scene.add(ring(mid ? 0.05 : 0, 13, 0.14, 0.21, GOLD, 1));
     const L = mid ? 4 : 7;
-    for (let i = 0; i < L; i++) stone(1.74, 4.1 + i * 0.52, "g", 0.5 + i);
-    if (mid) {
-      eye = [0.72, -2.75, 2.75];
-      at = [0.18, 5.0, 0.1];
-    }
+    for (let i = 0; i < L; i++) stone(1.66, REL + 4.6 + i * 0.52, "g", 0.5 + i);
+    // low and close behind the stone, so the boards and the lines run away to a small house high on the screen
+    eye = mid ? [0.6, REL - 5.0, 2.35] : [0, REL - 5.0, 2.3];
+    at = [mid ? 0.24 : 0, REL + (small ? 3.3 : 3.6), 0];
+    fov = small ? 39 : 48;
     hud(c, "In", mid ? 0.68 : 0);
   }
   const A2 = fin ? await K.kitOf("athlete2") : null;

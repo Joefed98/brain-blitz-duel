@@ -4,13 +4,23 @@ Scene code and model scripts for Ringer (`alleyroll`), Puck Rush (`puckrush`), S
 
 - `blender/` builds the models, textures, baked light and reflection probes. `build.sh` runs it all; `bk.py` is the shared kit.
 - `scenes/` draws each frame through the app's own engine (`src/lib/three/`). One file per game; `kit.ts` holds the shared light effects, the floor mirror and the lit outline.
-- `shoot.ts` photographs the play area, `header.ts` the app's real header, `compose.py` joins them, and `sheet.ts` makes the round 1 and round 2 sheet.
+- `shoot.ts` photographs the play area, `header.ts` the app's real header, `compose.py` joins them, and `sheet.ts` and `sheet3.ts` make the comparison sheets for rounds 2 and 3.
 
 Play area: 390×792 px on a 390×844 phone and 375×615 px on a 375×667 phone. The scenes use two camera framings, one for each (`small`).
 
 ## Frames
 
-Every game has `start`, `mid`, `win1`–`win3` and `loss1`–`loss3`. Flightpath also has `recap` and Curl Champ has `sweep`. The signed look is round 2 for `start`, `mid` and `sweep`, and round 1 for everything else. Ringer is round 1 throughout.
+Every game has `start`, `win1`–`win3` and `loss1`–`loss3`. All but Flightpath have `mid`; Flightpath has `near`, `middle` and `far` in its place, and `recap`. Curl Champ also has `sweep`.
+
+- **Ringer:** round 1 throughout.
+- **Puck Rush and Swish:** round 2 for `start` and `mid`.
+- **Flightpath and Curl Champ:** round 3 for `start` and mid-play, round 2 for `sweep`. Their round 2 code is in this branch's history.
+- Every win, loss and recap is round 1.
+
+## Distances
+
+- **Flightpath** stands the target at 104, 82 and 64 per cent, the near, middle and far sizes of the game's five-distance table (`BULLSEYE_V8_SCALES`). The current sim (`flight10.ts`) deals 18 m, and 22 m for Expert's last set.
+- **Curl Champ** draws `start` and `mid` down the sim's own sheet: 28.35 m from the release line to the far tee (`curling.ts`). `arenalong.py` builds that hall. The other frames use the shorter `arena.py` hall, which only shows the far end.
 
 ## Rebuilding
 
@@ -25,7 +35,7 @@ WORK=<folder> node_modules/.bin/vite --config docs/design/mockups-dec-2026/claud
 ```
 
 ```bash
-WORK=<folder> bun docs/design/mockups-dec-2026/claude/sports/source-a/shoot.ts puck all 390,375 2
+WORK=<folder> bun docs/design/mockups-dec-2026/claude/sports/source-a/shoot.ts puck start,mid 390,375 2
 ```
 
 The headers need the app itself on port 5190; then `header.ts` and `compose.py <out folder>`.

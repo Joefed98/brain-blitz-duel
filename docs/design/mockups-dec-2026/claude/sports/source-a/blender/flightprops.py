@@ -150,40 +150,43 @@ ob.append(box("sr2", (0.0016, 0.0016, 0.018), (SX, 0.160, 0.149), acc, 0))
 ob.append(sph("sbead", 0.0030, (SX, 0.160, 0.135), M("bead", emit="#ff3a2a", power=2), 16))
 ob.append(box("rest", (0.030, 0.006, 0.004), (-0.024, 0.03, 0.045), acc, 0.001))
 export("bow", [J("bow", *ob)])
-# round 2: the same recurve, broad across the belly so its lights read, and no arm in front of the target
+# the bow in play: round 1's, with a clear belly for its two lights, gold edges, and no arm or rod out in front
 ob = []
 for s in (1, -1):
     f = lambda p: [(y, s * z) for y, z in p]
+    R = bez(
+        f(
+            [
+                (0.0, 0.0),
+                (0.055, 0.05),
+                (0.075, 0.13),
+                (0.045, 0.20),
+                (0.02, 0.25),
+                (0.01, 0.28),
+                (0.03, 0.335),
+            ]
+        )
+    )
     ob.append(
         rib(
             "ri",
-            bez(
-                f(
-                    [
-                        (0.0, 0.0),
-                        (0.040, 0.06),
-                        (0.050, 0.13),
-                        (0.035, 0.20),
-                        (0.02, 0.25),
-                        (0.01, 0.28),
-                        (0.03, 0.335),
-                    ]
-                )
-            ),
-            lambda q: 0.074 - 0.006 * q,
-            lambda q: 0.046 - 0.012 * math.sin(math.pi * q),
+            R,
+            lambda q: 0.044 - 0.004 * q,
+            lambda q: 0.050 - 0.018 * math.sin(math.pi * q) + 0.006 * q,
             ris,
         )
     )
-    ob.append(
-        rib(
-            "ria",
-            bez(f([(0.030, 0.05), (0.052, 0.10), (0.060, 0.15), (0.040, 0.225)]), 16),
-            lambda q: 0.084,
-            lambda q: 0.020,
-            acc,
-        )
-    )
+    # gold along both edges of the belly
+    n = len(R)
+    for e in (-1, 1):
+        pts = []
+        for i in range(5, n - 1):
+            q = i / (n - 1)
+            a, c = R[i - 1], R[i + 1]
+            d = Vector((c[0] - a[0], c[1] - a[1])).normalized()
+            o = -s * (0.025 - 0.009 * math.sin(math.pi * q) + 0.003 * q)
+            pts.append((0.0190 * e, R[i][0] + d.y * o, R[i][1] - d.x * o))
+        ob.append(tube("edge", pts, 0.0028, acc, bev=4))
     L = bez(
         f(
             [
@@ -198,26 +201,27 @@ for s in (1, -1):
         ),
         24,
     )
-    ob.append(rib("li", L, lambda q: 0.074 - 0.044 * q, lambda q: 0.012 - 0.004 * q, limb))
+    ob.append(rib("li", L, lambda q: 0.042 - 0.024 * q, lambda q: 0.011 - 0.004 * q, limb))
     ob.append(
         rib(
             "lk",
-            [(y + 0.0060, z) for y, z in L],
-            lambda q: 0.060 - 0.038 * q,
-            lambda q: 0.007,
+            [(y + 0.0052, z) for y, z in L],
+            lambda q: 0.030 - 0.018 * q,
+            lambda q: 0.006,
             limbk,
         )
     )
-    ob.append(cyl("bolt", 0.014, 0.082, (0, 0.030, s * 0.325), acc, 0.002, (0, D(90), 0), 24))
+    ob.append(cyl("bolt", 0.011, 0.050, (0, 0.030, s * 0.325), acc, 0.002, (0, D(90), 0), 24))
 g = rib(
     "gr",
-    bez([(-0.012, -0.060), (-0.022, -0.03), (-0.030, 0.02), (-0.012, 0.050)], 16),
-    lambda q: 0.060,
+    bez([(-0.022, -0.070), (-0.030, -0.03), (-0.040, 0.02), (-0.018, 0.055)], 16),
+    lambda q: 0.044,
     lambda q: 0.040 - 0.010 * q,
     grip,
 )
 boxuv(g, 8.0, 0)
-export("bowlow", [J("bowlow", *ob)])
+ob.append(g)
+export("bowplay", [J("bowplay", *ob)])
 # arrow: point at the origin, along +y back to the nock at -1 (unit length)
 v = []
 for k in range(3):
