@@ -1,0 +1,740 @@
+{
+ "fivehands-loss-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   54,
+   76
+  ]
+ },
+ "fivehands-loss-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   63,
+   88
+  ]
+ },
+ "fivehands-mid-375x667": {
+  "taps": {
+   "square": [
+    54,
+    76
+   ],
+   "choice": [
+    106,
+    149
+   ],
+   "button": [
+    117,
+    46
+   ]
+  },
+  "faults": [],
+  "card": [
+   54,
+   76
+  ]
+ },
+ "fivehands-mid-390x844": {
+  "taps": {
+   "square": [
+    63,
+    89
+   ],
+   "choice": [
+    118,
+    166
+   ],
+   "button": [
+    108,
+    46
+   ]
+  },
+  "faults": [],
+  "card": [
+   63,
+   88
+  ]
+ },
+ "fivehands-pick-375x667": {
+  "taps": {
+   "column": [
+    54,
+    76
+   ],
+   "button": [
+    117,
+    46
+   ]
+  },
+  "faults": [],
+  "card": [
+   54,
+   76
+  ]
+ },
+ "fivehands-pick-390x844": {
+  "taps": {
+   "column": [
+    63,
+    89
+   ],
+   "button": [
+    108,
+    46
+   ]
+  },
+  "faults": [],
+  "card": [
+   63,
+   88
+  ]
+ },
+ "fivehands-start-375x667": {
+  "taps": {
+   "square": [
+    54,
+    76
+   ],
+   "choice": [
+    106,
+    149
+   ],
+   "button": [
+    117,
+    46
+   ]
+  },
+  "faults": [],
+  "card": [
+   54,
+   76
+  ]
+ },
+ "fivehands-start-390x844": {
+  "taps": {
+   "square": [
+    63,
+    89
+   ],
+   "choice": [
+    118,
+    166
+   ],
+   "button": [
+    108,
+    46
+   ]
+  },
+  "faults": [],
+  "card": [
+   63,
+   88
+  ]
+ },
+ "fivehands-win-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   54,
+   76
+  ]
+ },
+ "fivehands-win-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   63,
+   88
+  ]
+ },
+ "freecell-easy-375x667": {
+  "taps": {
+   "button": [
+    125,
+    46
+   ],
+   "cell": [
+    40,
+    56
+   ],
+   "column card": [
+    40,
+    56
+   ]
+  },
+  "faults": [],
+  "card": [
+   40,
+   56
+  ]
+ },
+ "freecell-easy-390x844": {
+  "taps": {
+   "button": [
+    132,
+    46
+   ],
+   "cell": [
+    42,
+    59
+   ],
+   "column card": [
+    42,
+    59
+   ]
+  },
+  "faults": [],
+  "card": [
+   42,
+   59
+  ]
+ },
+ "freecell-expert-375x667": {
+  "taps": {
+   "button": [
+    125,
+    46
+   ],
+   "cell": [
+    45,
+    63
+   ],
+   "column card": [
+    45,
+    63
+   ]
+  },
+  "faults": [],
+  "card": [
+   45,
+   63
+  ]
+ },
+ "freecell-expert-390x844": {
+  "taps": {
+   "button": [
+    132,
+    46
+   ],
+   "cell": [
+    47,
+    66
+   ],
+   "column card": [
+    47,
+    66
+   ]
+  },
+  "faults": [],
+  "card": [
+   47,
+   66
+  ]
+ },
+ "freecell-loss-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   45,
+   63
+  ]
+ },
+ "freecell-loss-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   47,
+   66
+  ]
+ },
+ "freecell-mid-375x667": {
+  "taps": {
+   "button": [
+    125,
+    46
+   ],
+   "cell": [
+    45,
+    63
+   ],
+   "column card": [
+    45,
+    63
+   ]
+  },
+  "faults": [],
+  "card": [
+   45,
+   63
+  ]
+ },
+ "freecell-mid-390x844": {
+  "taps": {
+   "button": [
+    132,
+    46
+   ],
+   "cell": [
+    47,
+    66
+   ],
+   "column card": [
+    47,
+    66
+   ]
+  },
+  "faults": [],
+  "card": [
+   47,
+   66
+  ]
+ },
+ "freecell-start-375x667": {
+  "taps": {
+   "button": [
+    125,
+    46
+   ],
+   "cell": [
+    45,
+    63
+   ],
+   "column card": [
+    45,
+    63
+   ]
+  },
+  "faults": [],
+  "card": [
+   45,
+   63
+  ]
+ },
+ "freecell-start-390x844": {
+  "taps": {
+   "button": [
+    132,
+    46
+   ],
+   "cell": [
+    47,
+    66
+   ],
+   "column card": [
+    47,
+    66
+   ]
+  },
+  "faults": [],
+  "card": [
+   47,
+   66
+  ]
+ },
+ "freecell-win-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   45,
+   63
+  ]
+ },
+ "freecell-win-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   47,
+   66
+  ]
+ },
+ "mahjong-expert-375x667": {
+  "taps": {
+   "button": [
+    173,
+    46
+   ],
+   "free tile": [
+    58,
+    49
+   ]
+  },
+  "faults": [],
+  "card": null
+ },
+ "mahjong-expert-390x844": {
+  "taps": {
+   "button": [
+    180,
+    46
+   ],
+   "free tile": [
+    57,
+    90
+   ]
+  },
+  "faults": [],
+  "card": null
+ },
+ "mahjong-loss-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": null
+ },
+ "mahjong-loss-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": null
+ },
+ "mahjong-mid-375x667": {
+  "taps": {
+   "button": [
+    173,
+    46
+   ],
+   "free tile": [
+    64,
+    57
+   ]
+  },
+  "faults": [],
+  "card": null
+ },
+ "mahjong-mid-390x844": {
+  "taps": {
+   "button": [
+    180,
+    46
+   ],
+   "free tile": [
+    61,
+    78
+   ]
+  },
+  "faults": [],
+  "card": null
+ },
+ "mahjong-outline-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": null
+ },
+ "mahjong-outline-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": null
+ },
+ "mahjong-start-375x667": {
+  "taps": {
+   "button": [
+    173,
+    46
+   ],
+   "free tile": [
+    55,
+    76
+   ]
+  },
+  "faults": [],
+  "card": null
+ },
+ "mahjong-start-390x844": {
+  "taps": {
+   "button": [
+    180,
+    46
+   ],
+   "free tile": [
+    57,
+    90
+   ]
+  },
+  "faults": [],
+  "card": null
+ },
+ "mahjong-win-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": null
+ },
+ "mahjong-win-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": null
+ },
+ "rummy-drawn-375x667": {
+  "taps": {
+   "stock": [
+    100,
+    140
+   ],
+   "discard": [
+    100,
+    140
+   ],
+   "hand card": [
+    76,
+    140
+   ]
+  },
+  "faults": [],
+  "card": [
+   100,
+   140
+  ]
+ },
+ "rummy-drawn-390x844": {
+  "taps": {
+   "stock": [
+    104,
+    146
+   ],
+   "discard": [
+    104,
+    146
+   ],
+   "hand card": [
+    79,
+    146
+   ]
+  },
+  "faults": [],
+  "card": [
+   104,
+   146
+  ]
+ },
+ "rummy-loss-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   100,
+   140
+  ]
+ },
+ "rummy-loss-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   104,
+   146
+  ]
+ },
+ "rummy-mid-375x667": {
+  "taps": {
+   "stock": [
+    100,
+    140
+   ],
+   "discard": [
+    100,
+    140
+   ],
+   "hand card": [
+    76,
+    140
+   ]
+  },
+  "faults": [],
+  "card": [
+   100,
+   140
+  ]
+ },
+ "rummy-mid-390x844": {
+  "taps": {
+   "stock": [
+    104,
+    146
+   ],
+   "discard": [
+    104,
+    146
+   ],
+   "hand card": [
+    79,
+    146
+   ]
+  },
+  "faults": [],
+  "card": [
+   104,
+   146
+  ]
+ },
+ "rummy-start-375x667": {
+  "taps": {
+   "stock": [
+    100,
+    140
+   ],
+   "discard": [
+    100,
+    140
+   ],
+   "hand card": [
+    76,
+    140
+   ]
+  },
+  "faults": [],
+  "card": [
+   100,
+   140
+  ]
+ },
+ "rummy-start-390x844": {
+  "taps": {
+   "stock": [
+    104,
+    146
+   ],
+   "discard": [
+    104,
+    146
+   ],
+   "hand card": [
+    79,
+    146
+   ]
+  },
+  "faults": [],
+  "card": [
+   104,
+   146
+  ]
+ },
+ "rummy-win-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   100,
+   140
+  ]
+ },
+ "rummy-win-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   104,
+   146
+  ]
+ },
+ "tripeaks-loss-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   49,
+   69
+  ]
+ },
+ "tripeaks-loss-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   53,
+   74
+  ]
+ },
+ "tripeaks-mid-375x667": {
+  "taps": {
+   "peak card": [
+    36,
+    69
+   ],
+   "stock": [
+    49,
+    69
+   ],
+   "reserve": [
+    49,
+    69
+   ]
+  },
+  "faults": [],
+  "card": [
+   49,
+   69
+  ]
+ },
+ "tripeaks-mid-390x844": {
+  "taps": {
+   "peak card": [
+    37,
+    75
+   ],
+   "stock": [
+    53,
+    75
+   ],
+   "reserve": [
+    53,
+    75
+   ]
+  },
+  "faults": [],
+  "card": [
+   53,
+   74
+  ]
+ },
+ "tripeaks-start-375x667": {
+  "taps": {
+   "peak card": [
+    36,
+    69
+   ],
+   "stock": [
+    49,
+    69
+   ],
+   "reserve": [
+    49,
+    69
+   ]
+  },
+  "faults": [],
+  "card": [
+   49,
+   69
+  ]
+ },
+ "tripeaks-start-390x844": {
+  "taps": {
+   "peak card": [
+    37,
+    75
+   ],
+   "stock": [
+    53,
+    75
+   ],
+   "reserve": [
+    53,
+    75
+   ]
+  },
+  "faults": [],
+  "card": [
+   53,
+   74
+  ]
+ },
+ "tripeaks-win-375x667": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   49,
+   69
+  ]
+ },
+ "tripeaks-win-390x844": {
+  "taps": {},
+  "faults": [],
+  "card": [
+   53,
+   74
+  ]
+ }
+}
