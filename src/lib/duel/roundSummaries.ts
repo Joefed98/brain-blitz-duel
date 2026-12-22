@@ -1378,7 +1378,8 @@ const chargebankSummary: SummaryBuilder = (result) => {
   const wipes = n("wipes");
   return {
     summary: `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
-    detail: [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
+    // bankRev 2 (22 Dec 2026): one measure, so the line is the target, not the older parts.
+    detail: n("bankRev") >= 2 ? [`Target ${n("target").toLocaleString("en-GB")}, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`] : [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
   };
 };
 const circuitSummary: SummaryBuilder = (result) => {

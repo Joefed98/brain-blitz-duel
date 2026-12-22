@@ -7,13 +7,19 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+import { CHARGEBANK2_DEALS } from "../src/lib/duel/chargebank2Deal.server";
 import { STORM_DEAL } from "../src/lib/duel/stormDeal.server";
+import { steadyRun } from "./chargebank2-lib";
 import { ORACLE_OPTS, stormEncodeAndReplay, stormOracleEvents } from "./storm-oracle";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string }> = {
   storm: () => {
     const seed = STORM_DEAL[7]!;
     return { seed, raw: stormEncodeAndReplay(seed, stormOracleEvents(seed, "normal", ORACLE_OPTS, 2, 2).events, "normal", 2).raw, label: "oracle run with dodges" };
+  },
+  chargebank: () => {
+    const seed = CHARGEBANK2_DEALS.normal[7]!;
+    return { seed, raw: steadyRun(seed, "normal").raw, label: "steady run" };
   },
 };
 

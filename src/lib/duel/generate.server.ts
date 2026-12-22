@@ -7,7 +7,7 @@
 import { generateDownhill } from "./downhill.server";
 import { generateSlipstream } from "./slipstream.server";
 import { generateStorm } from "./storm.server";
-import { generateChargebank } from "./chargebankDeal.server";
+import { generateChargebank2 } from "./chargebank2Deal.server";
 import { generateCircuit } from "./circuit.server";
 import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
 import { generateGoldrush } from "./goldrush.server";
@@ -479,7 +479,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "storm") return generateStorm(gameSeed("storm", context), context.level);
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): a seed from the level's proved deal, picked
   // by the room seed (salted by type) in rooms and practice.
-  if (type === "chargebank") return generateChargebank(gameSeed("chargebank", context), context.level ?? "normal");
+  if (type === "chargebank") return generateChargebank2(gameSeed("chargebank", context), context.level ?? "normal");
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): a seed from the level's proved deal, picked by
   // the room seed (salted by type) in rooms and practice.
   if (type === "circuit") return generateCircuit(gameSeed("circuit", context), context.level ?? "normal");

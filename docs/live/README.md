@@ -31,8 +31,8 @@ table, column or policy is added, so the two policies on `realtime.messages` cov
 
 ### The packet
 
-`src/lib/live/packet.ts` defines the packet: `{k, t, sc, pr, gx, gy, m, f}`. These are the sender's seat, its
-server-clock time, the live score (arcade only), progress (0–1000), a ghost position, a moment code and the seat this
+`src/lib/live/packet.ts` defines the packet: `{k, t, sc, rk, pr, gx, gy, m, f}`. These are the sender's seat, its
+server-clock time, the live score (arcade only), the points held at risk (Charge & Bank only; the TV shows them), progress (0–1000), a ghost position, a moment code and the seat this
 finished player is following.
 
 - **Sending.** A sender clamps every value before it goes out. The score is clamped to the game's own maximum,

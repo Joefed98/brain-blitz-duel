@@ -2634,8 +2634,8 @@ export interface StormPuzzleData {
 export interface ChargebankPuzzleData {
   type: "chargebank";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  bankRev: 1;
+  /** Rules revision (1 = the first rules; 2, 22 Dec 2026 = timed pulses, true and false warnings, one scoring measure). */
+  bankRev: 1 | 2;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
 }

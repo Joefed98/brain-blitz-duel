@@ -1461,3 +1461,6 @@ game's older stamp replays and scores as before, proved on runs recorded before 
 - **The Storm, `stormRev` 2** (`docs/arcade-standard/storm.md`): survival 140, gold cells 40, untouched 20; no points for a
   close call (still shown and heard). A round places on verified survival, then score, then a draw
   (`src/lib/duel/roundRank.ts`). The other players' sparks, an "N left" count, and Follow for a struck-down player.
+- **Charge & Bank, `bankRev` 2** (`docs/arcade-standard/chargebank.md`): CHARGE pressed in time with a closing ring, every
+  warning three lights with chevrons that say real or false from the first, the last surge always real and on the buzzer,
+  one scoring measure (energy secured) against the deal's own target. The live packet gained `rk`, points at risk, for the TV.

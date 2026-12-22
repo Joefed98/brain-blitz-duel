@@ -54,7 +54,7 @@ import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
 import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
 import { STORM_REV_SURVIVAL, STORM_STD_SPEC_V2 } from "./storm";
-import { BANK_REV, CHARGEBANK_STD_SPEC } from "./chargebank";
+import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V2 } from "./chargebank2";
 import { CIRCUIT_REV, CIRCUIT_STD_SPEC } from "./circuit";
 import { DIVIDE_REV, DIVIDE_STD_SPEC } from "./divide";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
@@ -301,7 +301,8 @@ export const LIVE_BANDS = {
   // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): born on the arcade scoring standard at stormRev 1; stormRev 2 (22 Dec 2026) is the live one.
   storm: { field: "stormRev", rev: STORM_REV_SURVIVAL, curve: stdCoreCurve(STORM_STD_SPEC_V2), std: STORM_STD_SPEC_V2, born: true },
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): born on the arcade scoring standard at bankRev 1.
-  chargebank: { field: "bankRev", rev: BANK_REV, curve: stdCoreCurve(CHARGEBANK_STD_SPEC), std: CHARGEBANK_STD_SPEC, born: true },
+  // bankRev 2 (22 Dec 2026): one part, energy secured, on a straight line to 200 at each deal's own target.
+  chargebank: { field: "bankRev", rev: BANK_REV_DEALT, curve: stdCoreCurve(CHARGEBANK_STD_SPEC_V2), std: CHARGEBANK_STD_SPEC_V2, born: true },
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): born on the arcade scoring standard at circuitRev 1.
   circuit: { field: "circuitRev", rev: CIRCUIT_REV, curve: stdCoreCurve(CIRCUIT_STD_SPEC), std: CIRCUIT_STD_SPEC, born: true },
   // bastionRev 7 (the Action redesign review, 18 Dec 2026): bastionRev 6's play, lines and window with the far tanks larger.

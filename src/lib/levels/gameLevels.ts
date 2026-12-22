@@ -45,7 +45,7 @@ import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
-import { CB_LEVELS } from "@/lib/arcade/chargebankLevels";
+import { CB2_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
@@ -714,8 +714,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   blockfall: retroGameLevels(BLOCKFALL_LEVELS_V3),
   // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): stormRev 1's levels, each dealt from its own proved deal.
   storm: retroGameLevels(STORM_LEVELS),
-  // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 1's levels, each from its own proved deal.
-  chargebank: retroGameLevels(CB_LEVELS),
+  // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 2's levels (22 Dec 2026), each from its own proved deal.
+  chargebank: retroGameLevels(CB2_LEVELS),
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 1's levels, each from its own proved deal.
   circuit: retroGameLevels(CIRCUIT_LEVELS),
   // Gold Rush (Dec 2026, goldrushRev 1; docs/arcade-standard/goldrush.md "Levels"): the lever is the cave (deeper, more
