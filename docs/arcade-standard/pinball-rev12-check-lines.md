@@ -1,9 +1,9 @@
-# Pinball `pinRev 12`: check lines waiting for Joe
+# Pinball `pinRev 12`: the check lines Joe approved
 
-Rooms deal `pinRev 12` now, so the lines below, which say "rooms deal `pinRev 11`", no longer hold. They were **not** changed in
-the pull request. No assertion goes. Each says 12 where it said 11, or reads the older deal under its pin (`pinballPreTall`),
-except the last: `hud-bands-check` counts the games whose top strip is cut off on a computer, and Pinball is no longer one
-(its taller table starts at the top), so its floor goes from 6 games to 5. The new lines were run in a scratch copy; the pull request lists the results.
+Joe approved these 22 lines on 22 December 2026, exactly as listed, and they are applied. Rooms deal `pinRev 12` now, so lines
+that said "rooms deal `pinRev 11`" no longer held. No assertion goes. Each says 12 where it said 11, or reads the older deal
+under its pin (`pinballPreTall`), except the last: `hud-bands-check` counts the games whose top strip is cut off on a computer,
+and Pinball is no longer one (its taller table starts at the top), so its floor goes from 6 games to 5.
 
 ## `scripts/arcade-standard-check.ts`
 

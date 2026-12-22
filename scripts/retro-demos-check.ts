@@ -45,7 +45,7 @@ const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breake
 const versions: Record<string, [number, number, boolean, boolean]> = {
   hover: [12, 14, false, true], breaker: [13, 15, false, true], blockfall: [2, 5, false, true],
   burst: [14, 18, false, true], wavefront: [16, 19, false, true], cross: [13, 18, false, true],
-  rally: [16, 17, false, true], beat: [15, 16, false, true], pinball: [9, 11, false, true],
+  rally: [16, 17, false, true], beat: [15, 16, false, true], pinball: [9, 12, false, true],
 };
 for (const demo of fixture.demos) {
   const t = demo.type;

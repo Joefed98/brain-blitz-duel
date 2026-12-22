@@ -17,7 +17,7 @@ December) and the 16 px at the foot. That is shorter than the 780 asked for, so 
 | pinRev 12 | 390 × 776 | full width, not squashed; nothing over the top |
 
 On a computer the top 20 px used to be cut off (`src/lib/gameFrame/hudBands.ts`), where the counts sat. Nothing is cut from this table.
-The check lines waiting for Joe are in [pinball-rev12-check-lines.md](pinball-rev12-check-lines.md).
+The check lines Joe approved for it are in [pinball-rev12-check-lines.md](pinball-rev12-check-lines.md).
 
 So 776 is a smaller number than 820 and the playfield is still longer: pinRev 11 left the top of its table to the counts and
 more of its foot empty.
