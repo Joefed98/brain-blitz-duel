@@ -1460,3 +1460,8 @@ Six Retro games rebuilt from `docs/gameplay/games/`, each on its next stamp, old
 `rallyPreAttack`), Fission `burstRev 18` (splits and fusions; `burstPreFusion`), Tempo `beatRev 16` (tracks and choices;
 `beatPreSong`), Pinball `pinRev 11` (the calls; `pinballPreCalls`). None has Overcharge. Trial numbers are in one
 `…Tuning.ts` file a game. Intro demos recorded on older stamps are refused until re-recorded.
+
+**Pinball's taller table (`pinRev 12`, 22 Dec 2026).** pinRev 11's rules, parts and physics on a 390 × 776 table that fills the
+play box of a 390 × 844 phone, with more open table between the slingshots and the drops and the eight objectives lit on the
+table itself (`docs/arcade-standard/pinball.md`; pin `pinballPreTall`; positions in `pinballTallTuning.ts`; proved by
+`pinball12-check`). The intro demo needs a pinRev 12 recording.

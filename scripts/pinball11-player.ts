@@ -6,10 +6,10 @@
  * forward through the real sim to the ball's next return and keeps the most useful one.
  *
  * `play` is one run with no second thoughts; `prove` tries several, then keeps the best of several as they go, and returns a
- * 200-point log.
+ * 200-point log. Each takes the stamp to play (`rev`): pinRev 11's table, or pinRev 12's taller one.
  */
-import { PIN_BALL_R, PIN_CHECKPOINT_INTERVAL, PIN_INPUT_FLIPPERS, PIN_REV_CALLS, PIN_V5_RUN_TICKS, type PinState } from "../src/lib/arcade/pinball";
-import { P4_AUTO_LAUNCH, P4_MID_X, P4_RAIL, P4_SHIFT, p4PlungeLane, p4PowerAt, p4Multiball, pinCheckpointAny, pinball11For, type P4Ball, type Pin4State } from "../src/lib/arcade/pinball4";
+import { PIN_BALL_R, PIN_CHECKPOINT_INTERVAL, PIN_INPUT_FLIPPERS, PIN_REV_CALLS, PIN_REV_TALL, PIN_V5_RUN_TICKS, type PinState } from "../src/lib/arcade/pinball";
+import { P4_AUTO_LAUNCH, P4_MID_X, P4_RAIL, p4PlungeLane, p4PowerAt, p4Multiball, p4TableOf, pinCheckpointAny, pinball11For, pinball12For, type P4Ball, type Pin4State } from "../src/lib/arcade/pinball4";
 import { pinCallLetters, pinCallPoints } from "../src/lib/arcade/pinballCalls";
 import { PIN_CALL_MAX, PIN_CALL_TUNING as T } from "../src/lib/arcade/pinballCallTuning";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -27,7 +27,11 @@ const ROUND = 120;
 type S = Pin4State;
 type Game = ReturnType<typeof pinball11For>;
 const FP = 256;
-const LINE = (566 + P4_SHIFT) * FP;
+/** A ball has come down to the flippers this far (px) above their pivots, and is all but lost this far below. */
+const LINE = 54;
+const LATE = 20;
+const flippersY = (s: S): number => p4TableOf(s).pivots[0]![1];
+const gameOf = (rev: number, level: Level): Game => (rev === PIN_REV_TALL ? pinball12For(level) : pinball11For(level));
 
 const balls = (s: S): P4Ball[] => (s.live ? [s as unknown as P4Ball, ...s.extras] : s.extras);
 const event = (t: number, a: number): ArcadeInputEvent => ({ t, k: PIN_INPUT_FLIPPERS, a, b: 0, c: 0, d: 0 });
@@ -86,7 +90,7 @@ function arrival(g: Game, from: S, until: number, bounced: number): { state: S; 
     const now = balls(s);
     if (bounce(before, now)) last = s.tick;
     for (const b of now) {
-      if (b.ride || b.y < LINE) continue;
+      if (b.ride || b.y < (flippersY(s) - LINE) * FP) continue;
       if (b.vy > -64) return { state: s, at: { tick: s.tick, side: b.x < P4_MID_X * FP ? 0 : 1, bounced: last, lying: Math.abs(b.vy) < 64 } };
     }
   }
@@ -99,9 +103,9 @@ function danger(s: S): number {
   for (const b of balls(s)) {
     if (b.ride) continue;
     const x = b.x / FP, y = b.y / FP;
-    if (y < 566 + P4_SHIFT) continue;
+    if (y < flippersY(s) - LINE) continue;
     if (x < 100 || x > 2 * P4_MID_X - 100) d += 26;
-    else if (Math.abs(x - P4_MID_X) < PIN_BALL_R + 5) d += y > 640 + P4_SHIFT ? 40 : 12;
+    else if (Math.abs(x - P4_MID_X) < PIN_BALL_R + 5) d += y > flippersY(s) + LATE ? 40 : 12;
   }
   return s.extras.length ? d / 3 : d;
 }
@@ -124,8 +128,8 @@ export interface PinRunOf {
 }
 
 /** The phone's encoding of a log, with its checkpoints. */
-export function pinRunOf(seed: number, level: Level, events: readonly ArcadeInputEvent[]): PinRunOf {
-  const g = pinball11For(level);
+export function pinRunOf(seed: number, level: Level, events: readonly ArcadeInputEvent[], rev: number = PIN_REV_CALLS): PinRunOf {
+  const g = gameOf(rev, level);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = g.init(seed) as S;
   const checkpoints: ReturnType<typeof pinCheckpointAny>[] = [];
@@ -139,8 +143,8 @@ export function pinRunOf(seed: number, level: Level, events: readonly ArcadeInpu
 }
 
 /** The run as the server replays it. */
-export function served(seed: number, level: Level, raw: string): { score: number; flagged: boolean } {
-  const r = replayPinballRun(seed, raw, PIN_REV_CALLS, level);
+export function served(seed: number, level: Level, raw: string, rev: number = PIN_REV_CALLS): { score: number; flagged: boolean } {
+  const r = replayPinballRun(seed, raw, rev, level);
   return { score: r.score, flagged: r.flagged };
 }
 
@@ -286,8 +290,8 @@ class Player {
 }
 
 /** One run with no second thoughts (the attempt varies its choices). */
-export function play(seed: number, level: Level, attempt = 0): ArcadeInputEvent[] {
-  const p = new Player(pinball11For(level), seed, rng(Math.imul(seed ^ 0x5bd1e995, attempt + 1) + attempt));
+export function play(seed: number, level: Level, attempt = 0, rev: number = PIN_REV_CALLS): ArcadeInputEvent[] {
+  const p = new Player(gameOf(rev, level), seed, rng(Math.imul(seed ^ 0x5bd1e995, attempt + 1) + attempt));
   while (!p.g.isOver(p.s)) p.decide();
   return p.events;
 }
@@ -296,11 +300,11 @@ export function play(seed: number, level: Level, attempt = 0): ArcadeInputEvent[
  * A 200-point run on a seed, or null. Several of the same player start together; every ROUND ticks the least useful runs
  * give way to copies of the best, which choose on from there. The run returned is one unbroken log inside the limits.
  */
-export function prove(seed: number, level: Level, crowd = 10, latest: number = PIN_V5_RUN_TICKS): ArcadeInputEvent[] | null {
-  const g = pinball11For(level);
+export function prove(seed: number, level: Level, crowd = 10, latest: number = PIN_V5_RUN_TICKS, rev: number = PIN_REV_CALLS): ArcadeInputEvent[] | null {
+  const g = gameOf(rev, level);
   // Plain runs first, each on its own: on two balls they win more often than a crowd that keeps copying its leaders.
   for (let attempt = 1; attempt <= crowd; attempt++) {
-    const run = pinRunOf(seed, level, play(seed, level, attempt));
+    const run = pinRunOf(seed, level, play(seed, level, attempt, rev), rev);
     if (run.score === 200 && run.state.tick <= latest) return run.events;
   }
   const roll = rng(seed ^ Math.imul(crowd, 0x2545f491));
@@ -319,14 +323,15 @@ export function prove(seed: number, level: Level, crowd = 10, latest: number = P
 }
 
 if (import.meta.main) {
-  const [levels = "easy,normal,hard,expert", count = "4"] = process.argv.slice(2);
+  const [levels = "easy,normal,hard,expert", count = "4", stamp = "11"] = process.argv.slice(2);
+  const rev = Number(stamp);
   for (const level of levels.split(",") as Level[])
     for (let n = 0; n < Number(count); n++) {
       const seed = 1000 + n;
       const t0 = performance.now();
-      const events = prove(seed, level) ?? prove(seed, level, 24);
-      const r = events && pinRunOf(seed, level, events);
+      const events = prove(seed, level, 10, PIN_V5_RUN_TICKS, rev) ?? prove(seed, level, 24, PIN_V5_RUN_TICKS, rev);
+      const r = events && pinRunOf(seed, level, events, rev);
       const spent = `${((performance.now() - t0) / 1000).toFixed(1)} s to find`;
-      console.log(level, seed, r ? `${r.score} (server ${JSON.stringify(served(seed, level, r.raw))}) in ${(r.state.tick / 60).toFixed(1)} s, ${r.events.length} inputs, balls lost ${r.state.lost}` : "no 200", spent);
+      console.log(level, seed, r ? `${r.score} (server ${JSON.stringify(served(seed, level, r.raw, rev))}) in ${(r.state.tick / 60).toFixed(1)} s, ${r.events.length} inputs, balls lost ${r.state.lost}` : "no 200", spent);
     }
 }

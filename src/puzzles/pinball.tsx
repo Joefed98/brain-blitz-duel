@@ -9,7 +9,7 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { pinballGlowFill, PIN_COLOURS } from "@/lib/arcade/pinball.renderer";
 import { pinball4Scene, pinballArtGameForAny, pinballWorldHFor } from "@/lib/arcade/pinball4.renderer";
-import { pinballGameForAny, pinCheckpointAny, PIN_REV_CALLS, pinBallsOf, type Pin4State } from "@/lib/arcade/pinball4";
+import { pinballGameForAny, pinCheckpointAny, PIN_REV_CALLS, PIN_REV_TALL, pinBallsOf, type Pin4State } from "@/lib/arcade/pinball4";
 import { pinballSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { inputAt, recordInput } from "@/lib/arcade/engine";
@@ -47,9 +47,9 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 function IntroExample() {
   return (
     <ArtStill
-      game={pinballArtGameForAny(PIN_REV_CALLS)}
+      game={pinballArtGameForAny(PIN_REV_TALL)}
       worldW={PIN_WORLD_W}
-      worldH={pinballWorldHFor(PIN_REV_CALLS)}
+      worldH={pinballWorldHFor(PIN_REV_TALL)}
       ticks={30}
       input={null}
       caption="Hold either side to flip. The side you launch with lights a ramp: make it, then the other."
@@ -244,7 +244,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4Scene : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? undefined : pinballAmbient} playCentre>
-      <div ref={wrap} data-retro-view={data.pinRev === 10 || data.pinRev === PIN_REV_CALLS ? "pinball" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
+      <div ref={wrap} data-retro-view={data.pinRev === 10 || data.pinRev === PIN_REV_CALLS || data.pinRev === PIN_REV_TALL ? "pinball" : undefined} data-fill-slot={data.pinRev === PIN_REV_TALL ? "" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
@@ -310,7 +310,7 @@ export const pinballPuzzle: PuzzleDefinition = {
   // pinRev 5's 90 s run (older rounds run 60 s and end there; their clock shows the extra 30 s unused, as Tempo's beatRev 9).
   timeLimitMs: (PIN_V5_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "pinball", seed: 1, pinRev: PIN_REV_CALLS }) satisfies PinballPuzzleData,
+  generate: () => ({ type: "pinball", seed: 1, pinRev: PIN_REV_TALL }) satisfies PinballPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

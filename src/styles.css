@@ -1927,6 +1927,13 @@ body.game-lock {
 [data-arcade-play] [data-arena-slot][data-arena-play-centred] > [data-game-arena] {
   margin-top: round(down, calc((100cqh - min(100cqh, 100cqw * var(--arena-h) / var(--arena-w))) / 2), 1px);
 }
+/* Pinball's cabinet fills the portrait slot (above), so there is no spare height to halve: without this a box taller than
+   the table's own shape (pinRev 12, 390 x 776) would push the flippers off its foot. */
+@container (max-aspect-ratio: 2/3) and (min-aspect-ratio: 5/11) {
+  [data-arcade-play] [data-arena-slot][data-arena-play-centred] > [data-game-arena][data-retro-view="pinball"] {
+    margin-top: 0;
+  }
+}
 
 /* Chat message list: its own finger-scrollable area, never chaining to the page. */
 .ice-board { background: linear-gradient(145deg, var(--ice-surface), color-mix(in srgb, var(--ice-surface) 88%, var(--ice-grid))); }
