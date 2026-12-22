@@ -25,7 +25,7 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   // first word, the chip only), so each game's four chips fit a 230 px row (moments-intro-check).
   "alleyroll:Called cups": { short: "Called" },
   "alleyroll:Bank shots": { short: "Bank" },
-  "circuit:Sparks kept": { short: "Sparks" },
+  "circuit:Sparks retained": { short: "Sparks" },
   "chargebank:Clutch banks": { short: "Clutch" },
   "storm:Gold cells": { short: "Gold" },
   "storm:Close calls": { short: "Close" },

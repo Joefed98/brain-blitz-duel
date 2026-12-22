@@ -169,7 +169,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     blockfall: "Clear lines; bonuses for pieces placed, multi-line clears and a low stack. Up to {max}.",
     storm: "Last as long as you can; bonuses for gold cells and no hits. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
-    circuit: "Run the pulse through fresh wire; bonuses for overdrive, streaks and sparks. Up to {max}.",
+    circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
     downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",

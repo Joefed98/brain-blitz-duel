@@ -46,7 +46,7 @@ import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
 import { CB2_LEVELS } from "@/lib/arcade/chargebankLevels";
-import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
+import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
@@ -716,8 +716,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   storm: retroGameLevels(STORM_LEVELS),
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 2's levels (22 Dec 2026), each from its own proved deal.
   chargebank: retroGameLevels(CB2_LEVELS),
-  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 1's levels, each from its own proved deal.
-  circuit: retroGameLevels(CIRCUIT_LEVELS),
+  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 2's levels (22 Dec 2026), each from its own proved deal.
+  circuit: retroGameLevels(CIRCUIT_LEVELS_V2),
   // Gold Rush (Dec 2026, goldrushRev 1; docs/arcade-standard/goldrush.md "Levels"): the lever is the cave (deeper, more
   // rocks and beetles, a quicker lamp). Plain data mirroring the sim's GOLDRUSH_LEVELS (goldrush-check proves they agree);
   // each level deals from its own proved list (goldrushDeal.server.ts), every seed at 200.

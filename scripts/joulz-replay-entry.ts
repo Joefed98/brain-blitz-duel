@@ -8,8 +8,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { CHARGEBANK2_DEALS } from "../src/lib/duel/chargebank2Deal.server";
+import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
 import { STORM_DEAL } from "../src/lib/duel/stormDeal.server";
 import { steadyRun } from "./chargebank2-lib";
+import { pacedRun } from "./circuit2-lib";
 import { ORACLE_OPTS, stormEncodeAndReplay, stormOracleEvents } from "./storm-oracle";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string }> = {
@@ -20,6 +22,10 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string }
   chargebank: () => {
     const seed = CHARGEBANK2_DEALS.normal[7]!;
     return { seed, raw: steadyRun(seed, "normal").raw, label: "steady run" };
+  },
+  circuit: () => {
+    const seed = CIRCUIT_DEALS.normal[7]!;
+    return { seed, raw: pacedRun(seed, "normal").raw, label: "paced run" };
   },
 };
 

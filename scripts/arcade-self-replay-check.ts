@@ -68,7 +68,7 @@ import { CHARGEBANK_DEALS } from "@/lib/duel/chargebankDeal.server";
 import { BANK_REV_PULSE, cb2Checkpoint, chargebankGameOf } from "@/lib/arcade/chargebank2";
 import { CHARGEBANK2_DEALS } from "@/lib/duel/chargebank2Deal.server";
 // Circuit Duel (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
-import { circuitGameFor, ctCheckpoint } from "@/lib/arcade/circuit";
+import { CIRCUIT_REV_WIRE, circuitGameFor, ctCheckpoint } from "@/lib/arcade/circuit";
 import { encodeCircuitRun, replayCircuitRun } from "@/lib/duel/circuit";
 import { CIRCUIT_DEALS } from "@/lib/duel/circuitDeal.server";
 // The Divide (Joulz, 19 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
@@ -1620,6 +1620,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `storm/v2-${level}`, game: stormGameFor(level, 2), checkpoint: stormCheckpoint, mode: "events" as const, rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, level, undefined, 2), seedFor: (n: number) => STORM_DEALS[level][n % STORM_DEALS[level].length]! })),
   // Charge & Bank (bankRev 2, 22 Dec 2026): timed pulses, true and false warnings; one entry per level, appended at the end.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `chargebank/v2-${level}`, game: chargebankGameOf(level, BANK_REV_PULSE), checkpoint: cb2Checkpoint, mode: "events" as const, rate: 12, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, level, undefined, BANK_REV_PULSE), seedFor: (n: number) => CHARGEBANK2_DEALS[level][n % CHARGEBANK2_DEALS[level].length]! })),
+  // Circuit Duel (circuitRev 2, 22 Dec 2026): Fresh wire 150, no points for Overdrive; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `circuit/v2-${level}`, game: circuitGameFor(level, CIRCUIT_REV_WIRE), checkpoint: ctCheckpoint, mode: "events" as const, rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, level, undefined, CIRCUIT_REV_WIRE), seedFor: (n: number) => CIRCUIT_DEALS[level][n % CIRCUIT_DEALS[level].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

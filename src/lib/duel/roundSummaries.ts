@@ -1387,7 +1387,7 @@ const circuitSummary: SummaryBuilder = (result) => {
   const burns = n("burns");
   return {
     summary: `${n("fresh")} fresh tiles, best streak ${n("best")}`,
-    detail: [`${n("odFresh")} in overdrive, ${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
+    detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
   };
 };
 const divideSummary: SummaryBuilder = (result) => {

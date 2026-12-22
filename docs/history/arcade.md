@@ -1464,3 +1464,5 @@ game's older stamp replays and scores as before, proved on runs recorded before 
 - **Charge & Bank, `bankRev` 2** (`docs/arcade-standard/chargebank.md`): CHARGE pressed in time with a closing ring, every
   warning three lights with chevrons that say real or false from the first, the last surge always real and on the buzzer,
   one scoring measure (energy secured) against the deal's own target. The live packet gained `rk`, points at risk, for the TV.
+- **Circuit Duel, `circuitRev` 2** (`docs/arcade-standard/circuit.md`): Overdrive earns nothing itself; Fresh wire 150, Best
+  streak 30, Sparks retained 20. The run is circuitRev 1's, move for move.

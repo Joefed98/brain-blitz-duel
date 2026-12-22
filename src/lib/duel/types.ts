@@ -2644,7 +2644,8 @@ export interface CircuitPuzzleData {
   type: "circuit";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  circuitRev: 1;
+  /** 1: the first rounds; 2 (22 Dec 2026): no points for Overdrive, Fresh wire 150. */
+  circuitRev: 1 | 2;
   /** Absent: Normal. */
   level?: Level;
 }
