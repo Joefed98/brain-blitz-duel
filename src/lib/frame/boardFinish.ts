@@ -23,11 +23,11 @@ function liveLayout(): HTMLElement | null {
 
 /**
  * Plays the round's in-world finish on the board: the stage's own (useBoardFinish) or the frame's default (a light on
- * the board's edge only, in the category's colour for a win and the loss red for a loss; never over the board itself). Returns how long it runs (ms), 0 when nothing plays (an intro
+ * the board's edge only, in gold for a win and the loss red for a loss, whatever the game's family colour; never over the board itself). Returns how long it runs (ms), 0 when nothing plays (an intro
  * demo, no live puzzle board). The default's layer stays lit until the round's screen goes (every animation ends
  * visible); reduced motion: one short fade to that state.
  */
-export function playBoardFinish(kind: BoardFinishKind, type: string): number {
+export function playBoardFinish(kind: BoardFinishKind, type: string, opts: { score?: number } = {}): number {
   if (typeof document === "undefined" || demoHushed()) return 0;
   const layout = liveLayout();
   const region = layout?.querySelector<HTMLElement>("[data-game-region]");
@@ -52,7 +52,7 @@ export function playBoardFinish(kind: BoardFinishKind, type: string): number {
   if (own) {
     let ms: number | void = undefined;
     try {
-      ms = own({ kind, reduced, board });
+      ms = own({ kind, reduced, board, ...(typeof opts.score === "number" ? { score: opts.score } : {}) });
     } catch {
       /* display only: a stage's finish that throws never stops the round */
     }

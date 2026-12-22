@@ -52,12 +52,25 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   minigolf: { mode: "keep", hints: [{ match: /^(putt|chip)$/i, key: "C" }], note: "C switches between putt and chip" },
   orbit: { mode: "keep", hints: [{ match: /checkpoint/i, key: "C" }] },
   pool: { mode: "keep", hints: [{ match: /^spin/i, key: "WASD" }] },
+  outpost: {
+    mode: "keep",
+    hints: [
+      { match: /^Bolt(?! II)/, key: "1", row: "build" },
+      { match: /^Frost(?! II)/, key: "2", row: "build" },
+      { match: /^Mortar(?! II)/, key: "3", row: "build" },
+      { match: /II: (Arc|Glacier|Cluster)/, key: "1", row: "build" },
+      { match: /II: (Lance|Shatter|Skyburst)/, key: "2", row: "build" },
+      { match: /^Send early/, key: "Space", row: "build" },
+    ],
+  },
   bomb: { mode: "keep", hints: [ENTER(/^defuse$/i), R], note: "the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint" },
   countup: { mode: "keep", hints: [], note: "every key is the label on its button (0–9, ⌫, Enter): no hint" },
   spotdiff: { mode: "keep", hints: [{ match: /^next/i, key: "N" }] },
   symscan: { mode: "keep", hints: [ENTER(/^submit$/i)] },
   bridges: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
+  roundtrip: { mode: "keep", hints: [{ match: /^undo leg$/i, key: "Z" }, { match: /^clear$/i, key: "R" }] },
   fences: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
+  queens: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   pipes: { mode: "keep", hints: [{ match: /\bundo$/i, key: "Z" }, { match: /\breset\b/i, key: "R" }] },
   shikaku: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   lightup: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
@@ -78,6 +91,8 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   numline: { mode: "keep", hints: [ENTER(/^place$/i)] },
   blockparty: { mode: "keep", hints: [Z, R] },
   laser: { mode: "keep", hints: [{ match: /^fire$/i, key: "Space" }, Z, R] },
+  // Snap (Dec 2026): the one TAP pad; Space taps (DESKTOP_KEYS, Enter too).
+  snap: { mode: "keep", hints: [{ match: /^tap\b/i, key: "Space" }] },
   unblock: { mode: "keep", hints: [Z, R] },
   codeword: { mode: "keep", hints: [], note: "the keypad's keys are the letters themselves" },
   letterwheel: { mode: "keep", hints: [ENTER(/^submit$/i), { match: /^clear/i, key: "Esc" }, { match: /^shuffle/i, key: "Space" }] },
@@ -87,6 +102,8 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   wordsearch: { mode: "keep", hints: [ENTER(/^done$/i)] },
   wordslide: { mode: "keep", hints: [Z, R] },
   wordsmith: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
+  // Word Thief (Dec 2026): as Nucleus, Clear / Done / Enter.
+  wordthief: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
 };
 
 export function desktopButtonsOf(type: string | undefined): DesktopButtons | null {

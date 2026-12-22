@@ -24,6 +24,7 @@ import { isTopsy, replayTopsyPuzzle, topsyLevelSettings } from "../topsy";
 import { TOPSY_NORMAL_FULL_BY_S, usesTopsyLine } from "../topsyLine";
 import { JUMBLED_MOVABLE, jumbledInPlace, replayGradientAnswer } from "../jumbled";
 import { decodeRingTaps, freshOffsets, replayRings, ringColour, ringsApply } from "../rings";
+import { GEAR_FULL_BY_MS, GEAR_STD, gearDealOf, gearOnMarks, gearUnfinishedCredit, replayGear } from "../ringsGear";
 import { decodeFlowPaths, flowCellCount, flowGrid, flowSquares, verifyFlow } from "../flow";
 import { decodeSides, pipesDims, rotateMask, tileOpenings } from "../logic";
 import { usesPipesPlaced } from "../speedPipesNov7";
@@ -448,9 +449,32 @@ function ringsSolvedSegments(puzzle: Of<"rings">, answer: string): { done: numbe
   return { done: Math.max(0, now - start), total: all - start };
 }
 
+/**
+ * Turntable's gear train (ringsRev 5, comebacks build 2, 18 Dec 2026; ringsGear.ts, the signed design.md "Scoring"):
+ *   finished   = 150 + par 30 (full at par, 0 at twice par) + speed 20 (full if solved by 25 s, 0 at the buzzer)
+ *   unfinished = up to 120 by the share of jewels moved onto their marks (beyond the deal's own), + up to 10 for how
+ *                early each one landed and stayed, at most 130.
+ * The facts come from grade.ts's replay (replayGear), the one place a round is worked out.
+ */
+function gearGrade(input: StandardInput): ReturnType<StandardGame["grade"]> {
+  const extra = input.graded.extra;
+  if (input.graded.isCorrect) {
+    const parPts = parPoints(GEAR_STD.par, num(extra, "moves") ?? Number.POSITIVE_INFINITY, num(extra, "par") ?? 1);
+    return { finished: true, speed: speedPoints(GEAR_STD.speed, input.msLeft, input.limitMs, GEAR_FULL_BY_MS), bonus: parPts, measure: "par", facts: { parPoints: Math.round(parPts) } };
+  }
+  const landed = extra?.["landedAt"];
+  const credit = gearUnfinishedCredit(
+    { onMarks: num(extra, "onMarks") ?? 0, dealOnMarks: num(extra, "dealOnMarks") ?? 0, landedAt: Array.isArray(landed) ? landed.filter((t): t is number => typeof t === "number") : [] },
+    num(extra, "rings") ?? 0,
+    input.limitMs,
+  );
+  return { finished: false, credit };
+}
+
 const turntable: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"rings">;
+    if (gearDealOf(p)) return gearGrade(input);
     if (input.graded.isCorrect) return { finished: true, speed: speed("rings", input), bonus: par("rings", num(input.graded.extra, "moves"), p.par ?? p.minMoves), measure: "par" };
     if (usesPartialCredit(p)) {
       const c = solverCredit(input);
@@ -460,7 +484,11 @@ const turntable: StandardGame = {
     const w = waste(num(input.graded.extra, "moves"), p.minMoves);
     return { finished: false, credit: shareCredit(ctx, done, total) * w, facts: { segmentsPlaced: done, segments: total, waste: w } };
   },
-  parts: (puzzle, draft) => ringsSolvedSegments(puzzle as Of<"rings">, draft).done,
+  parts: (puzzle, draft) => {
+    const gear = gearDealOf(puzzle as Of<"rings">);
+    if (gear) return Math.max(0, replayGear(gear, draft).onMarks - gearOnMarks(gear.start));
+    return ringsSolvedSegments(puzzle as Of<"rings">, draft).done;
+  },
 };
 
 /* ------------------------------------------------------------------ Lightbender (laser) */

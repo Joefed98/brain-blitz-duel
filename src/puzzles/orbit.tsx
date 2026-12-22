@@ -37,7 +37,7 @@ import { preloadOrbitPlanetMaps } from "@/lib/arcade/orbitPlanets.renderer";
 import { canvasRatio } from "@/lib/battery";
 import { drawOrbitRunMap, ORBIT_MAP_COLOURS } from "@/lib/arcade/orbitReveal.renderer";
 import { traceOrbitRun, type OrbitRunTrace } from "@/lib/duel/orbitRunTrace";
-import { ORBIT_TOTAL } from "@/lib/arcade/orbit";
+import { ORBIT_TOTAL, ORBIT_REV_CHASE } from "@/lib/arcade/orbit";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
@@ -164,6 +164,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.orbit.read}
       diagKey="orbit"
+      // orbitRev 19 (the Action redesign build, 18 Dec 2026): the 3D chase camera where the 3D engine draws (gate.ts).
+      view3d={data?.orbitRev === ORBIT_REV_CHASE ? "orbit" : undefined}
       scene={orbitFill}
       label={gameDisplayName("orbit")}
       background="transparent"
@@ -232,6 +234,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
       // orbitRev 14: a run that ran dry plays its 0.6 s sputter before it is sent (display only).
+      // orbitRev 19 (the Action redesign build): orbitEndHoldMs holds 2.6 s for the in-world finish and RUN BANKED.
       endHoldMs={(state) => orbitEndHoldMs(state as unknown as OrbitRev3State)}
     />
     </>

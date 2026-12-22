@@ -33,7 +33,11 @@ import {
   RACING_STICK_TOP,
   setRacingGhosts,
   setRacingStick,
+  setRacingStickShown,
 } from "@/lib/arcade/racing.renderer";
+import { racingSteerLive, resetRacingSteerLive, setRacingSteerLive, useRacingSteerScheme } from "@/lib/arcade/racingSteer";
+import { racing3dHoldMs } from "@/lib/three/games/racing3dLayout";
+import { RacingSteerLayer } from "./racingSteerLayer";
 import { encodeRacingRun, replayRacingRun } from "@/lib/duel/racing";
 import { publishRaceGhost, useRaceGhosts } from "@/lib/duel/raceGhosts";
 import { RACING_TIME_MS, type RacingPuzzleData } from "@/lib/duel/types";
@@ -131,6 +135,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const steer = (d: number) => (v2 ? steerValueV2(d, reach) : stickValue(d));
   const origin = useRef<{ x: number; y: number } | null>(null);
   const keys = useRef(new Set<string>());
+  // The steering scheme (the Sports redesign, Dec 2026; this device's choice in the game menu, input mapping only):
+  // tilt and the two-thumb zones send the stick's own event from a layer over the world; the stick is unchanged.
+  // Desktop keeps the stick and the keys.
+  const chosen = useRacingSteerScheme();
+  const scheme = largeScreen ? "stick" : chosen;
+  useEffect(() => {
+    setRacingStickShown(scheme === "stick");
+    setRacingSteerLive({ scheme });
+    return () => {
+      setRacingStickShown(true);
+      resetRacingSteerLive();
+    };
+  }, [scheme]);
   const ghosts = useRaceGhosts();
   // The rendered car's images (every yaw, braking and the paint masks), asked for before the lights go out.
   useEffect(() => preloadSportsSprites("racing", RACING_CAR_SPRITE_NAMES), []);
@@ -192,7 +209,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       interval={RACING_CHECKPOINT_INTERVAL}
       encodeRun={encodeRacingRun}
       inputKind={RACING_INPUT_STICK}
+      overlay={scheme === "stick" ? undefined : (push) => <RacingSteerLayer scheme={scheme} push={push} active={!locked} />}
+      // The 3D view (the Sports redesign, Dec 2026; display only): the gallery's chase-camera circuit on racingRev 5,
+      // filling the play area to the screen's foot; the 2D renderer stays the fallback.
+      view3d={data?.racingRev === RACING_REV_5 ? "racing" : undefined}
+      view3dFill
       pointer={(kind, x, y) => {
+        if (scheme !== "stick") return null;
         if (kind === "down") {
           if (y < RACING_STICK_TOP) return null;
           // The stick's base appears under the thumb (kept inside the world).
@@ -233,7 +256,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       onDraftAnswer={onDraftAnswer}
       // Stage 2: a finished race holds its chequered flag and count-up before the reveal (display only; the finished
       // run is the draft meanwhile, as Orbit's sputter).
-      endHoldMs={(state) => racingFinishHoldMs(state as unknown as RacingState)}
+      // The 3D view's finishes (the win's slide and drone orbit, the loss's roll to the run-off) hold a little longer.
+      endHoldMs={(state) => {
+        const s = state as unknown as RacingState;
+        const hold = racingFinishHoldMs(s);
+        return racingSteerLive().view3d ? Math.max(hold, racing3dHoldMs(s)) : hold;
+      }}
     />
   );
 }

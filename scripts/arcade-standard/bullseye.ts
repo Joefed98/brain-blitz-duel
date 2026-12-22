@@ -1,4 +1,10 @@
 /**
+ * arcade-standard-check's entry for `bullseye` (Flightpath). Since 18 Dec 2026 the standard revision is the comeback,
+ * bullRev 10 (archery, docs/arcade-standard/bullseye.md "bullRev 10"): perfect runs are the oracle's twelve Xs through
+ * every hoop on dealt seeds at every level, through the server's grade; Arrow total on a straight line, full at 108 of
+ * 120, up to 130; Inner tens 3 each up to 30; Hoop shots 5 each up to 25; Calm ends 5 each up to 15. bullRev 9's rounds
+ * keep their parts exactly (its whole case below runs in `extra`). What bullRev 9's entry said:
+ *
  * arcade-standard-check's case for `bullseye` (see ./entry.ts): Flightpath bullRev 9 (docs/arcade-standard/bullseye.md).
  * Dart total (core, full at 112) up to 150, bull streaks up to 30 (bullRev 8's streak points), dead-centre darts up to 20
  * shared between the darts that have a dead-centre ring. The perfect state is a real run (scripts/bullseye-best-run.ts);
@@ -7,7 +13,14 @@
 import { bullseyeDeadDarts, bullseyeGameFor, bullseyeStdParts, BULLSEYE_REV_EXPAND, BULLSEYE_REV_STD, BULLSEYE_V9_FULL_AT, type BullseyeState } from "../../src/lib/arcade/bullseye";
 import { bullseyeBestRun } from "../bullseye-best-run";
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
-import { caseEntry, type StdCase } from "./entry";
+import { caseEntry, type StdCase, type StdEntry } from "./entry";
+import {
+  FP_ARROWS, FP_CALM_EACH, FP_CALM_MAX, FP_CORE_FULL, FP_CORE_MAX, FP_HOOP_EACH, FP_HOOP_MAX, FP_LEVEL_NAMES, FP_X_EACH, FP_X_MAX, flightGame,
+  fpInit, fpStdParts, type FpArrow, type FpState,
+} from "../../src/lib/arcade/flight10";
+import { FLIGHT_V10_DEAL } from "../../src/lib/duel/flightDealV10.server";
+import { flight10ProofRun } from "../flight10-deal";
+import { flight10OracleRun } from "../flight10-oracle";
 
 const game = bullseyeGameFor(BULLSEYE_REV_STD);
 const SEED = 4242;
@@ -43,4 +56,72 @@ export const stdCase: StdCase = {
   },
 };
 
-export const entry = caseEntry("bullseye", ARCADE_STANDARD.bullseye.spec!, ARCADE_STANDARD.bullseye.parts, stdCase);
+/** bullRev 9's entry (stored rounds), run whole inside bullRev 10's `extra`. */
+const v9 = caseEntry("bullseye", { ...ARCADE_STANDARD.bullseye.spec!, rev: BULLSEYE_REV_STD }, bullseyeStdParts, stdCase);
+
+/* bullRev 10 (the comeback). */
+const a10 = (over: Partial<FpArrow>): FpArrow => ({ ring: 9, x10: 0, hoopOn: 0, hoop: 0, lx: 0, ly: 0, drawV: 1024, gust: 0, ...over });
+function final10(arrows: FpArrow[]): FpState {
+  return { ...fpInit(SEED, "normal"), acted: 1, ended: 1, arrows, arrowIndex: FP_ARROWS, total: arrows.reduce((a, b) => a + b.ring, 0) };
+}
+const rec10 = (s: FpState) => Object.fromEntries(fpStdParts(s).map((p) => [p.key, p.points]));
+const max10 = (s: FpState) => Object.fromEntries(fpStdParts(s).map((p) => [p.key, p.max]));
+/**
+ * A core-only state with ring points `v` (no X, no hoop, no calm end): end 1's three arrows up to 10 each, ends 2 to 4
+ * two arrows up to 10 and one up to 7 (so no end is calm), filled in that order; 111 at most.
+ */
+function coreOnly(v: number): FpState {
+  const caps = [10, 10, 10, ...[0, 1, 2].flatMap(() => [10, 10, 7])];
+  let left = v;
+  return final10(caps.map((cap) => {
+    const ring = Math.min(cap, left);
+    left -= ring;
+    return a10({ ring });
+  }));
+}
+
+export const entry: StdEntry = {
+  type: "bullseye",
+  field: "bullRev",
+  rev: 10,
+  before: 9,
+  parts: ARCADE_STANDARD.bullseye.spec!.parts,
+  spec: ARCADE_STANDARD.bullseye.spec!,
+  liveSpec: true,
+  perfect: () =>
+    FP_LEVEL_NAMES.flatMap((level) =>
+      FLIGHT_V10_DEAL[level].slice(0, 2).map((seed) => {
+        const r = flight10OracleRun(seed, level);
+        const g = flight10ProofRun(level, seed);
+        return { label: `${level} dealt seed ${seed}'s oracle run (server grade ${g.score}${g.flagged ? ", flagged" : ""})`, score: g.flagged ? 0 : g.score, parts: rec10(r.state), partMaxes: max10(r.state) };
+      }),
+    ),
+  played: () => [{ label: "twelve arrows off the boss", score: flightGame("normal").score(final10(Array.from({ length: FP_ARROWS }, () => a10({ ring: 0 })))), want: 1 }],
+  idle: () => [{ label: "an untouched init(12345)", score: flightGame("normal").score(fpInit(12345, "normal")) }],
+  help: { terms: ["X", "hoop"] },
+  core: {
+    fullAt: FP_CORE_FULL,
+    at: (v: number) => coreOnly(v),
+    parts: (s: FpState) => (s && (s as { fp?: number }).fp ? fpStdParts(s) : null),
+  },
+  async extra(ok) {
+    const pts = (arrows: FpArrow[]) => rec10(final10(arrows));
+    ok(coreOnly(FP_CORE_FULL + 3).total === FP_CORE_FULL + 3, "bullseye rev 10: the core-only builder reaches 111");
+    const xs = (n: number) => Array.from({ length: n }, () => a10({ ring: 10, x10: 1 }));
+    ok(pts(xs(1)).inner === FP_X_EACH && pts(xs(10)).inner === FP_X_MAX && pts(xs(12)).inner === FP_X_MAX, `bullseye rev 10: inner tens ${FP_X_EACH} each, held to ${FP_X_MAX}`);
+    ok(pts(xs(1)).core === Math.floor((FP_CORE_MAX * 10) / FP_CORE_FULL), "bullseye rev 10: an X is a 10 in the core too");
+    const hoops = (n: number) => Array.from({ length: n }, () => a10({ hoopOn: 1, hoop: 1 }));
+    ok(pts(hoops(1)).hoops === FP_HOOP_EACH && pts(hoops(5)).hoops === FP_HOOP_MAX && pts(hoops(7)).hoops === FP_HOOP_MAX, `bullseye rev 10: hoop shots ${FP_HOOP_EACH} each, held to ${FP_HOOP_MAX}`);
+    ok(pts([a10({ ring: 0, hoopOn: 1, hoop: 0 })]).hoops === 0, "bullseye rev 10: a hoop arrow off the face is no hoop shot");
+    // Calm ends: ends 2 to 4 with all three on 8 or better; end 1 never counts.
+    const end = (r: number) => [a10({ ring: r }), a10({ ring: r }), a10({ ring: r })];
+    ok(pts([...end(9), ...end(8), ...end(8), ...end(8)]).calm === FP_CALM_MAX, `bullseye rev 10: three calm ends pay ${FP_CALM_MAX}`);
+    ok(pts([...end(9), ...end(8), ...end(7), ...end(8)]).calm === 2 * FP_CALM_EACH, "bullseye rev 10: an end with a 7 is not calm");
+    ok(pts([...end(9), ...end(2), ...end(2), ...end(2)]).calm === 0, "bullseye rev 10: end 1 is never a calm end");
+    // bullRev 9's stored rounds: its whole case as before, its parts null on a comeback state.
+    ok(bullseyeStdParts(fpInit(SEED, "normal") as never) === null, "bullseye: bullRev 9's parts function gives no parts for a bullRev 10 state");
+    const v9perfect = await v9.perfect();
+    ok(v9perfect.every((r) => r.score === 200), "bullseye rev 9: its perfect run still scores 200");
+    await stdCase.extra!(ok);
+  },
+};

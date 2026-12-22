@@ -28,6 +28,7 @@ import {
   TILT_CHECKPOINT_KEYS,
   tiltExtra,
   tiltLevelGame, tiltLevelGameV13,
+  tiltLeanGame, tiltLeanLevelGame, TILT_REV_LEAN,
   isTiltLevel,
   type TiltLevel,
   type TiltCheckpoint,
@@ -152,6 +153,18 @@ function levelRun(level: TiltLevel): typeof runBig {
   return r;
 }
 
+/** tiltRev 14 (the Strategy redesign build): the leaned game, Normal and each level (its own input range: the pad). */
+const runLean = makeArcadeRun<TiltState, TiltCheckpoint>({ tag: "tilt", game: tiltLeanGame, checkpoint: tiltCheckpoint, keys: TILT_CHECKPOINT_KEYS, interval: TILT_CHECKPOINT_INTERVAL });
+const leanRuns = new Map<TiltLevel, typeof runLean>();
+function leanLevelRun(level: TiltLevel): typeof runLean {
+  let r = leanRuns.get(level);
+  if (!r) {
+    r = makeArcadeRun<TiltState, TiltCheckpoint>({ tag: "tilt", game: tiltLeanLevelGame(level), checkpoint: tiltCheckpoint, keys: TILT_CHECKPOINT_KEYS, interval: TILT_CHECKPOINT_INTERVAL });
+    leanRuns.set(level, r);
+  }
+  return r;
+}
+
 export type TiltResult = FlatReplay<TiltState, TiltCheckpoint> & ReturnType<typeof tiltExtra>;
 
 export const encodeTiltRun = run.encode;
@@ -168,6 +181,11 @@ export function replayTiltRun(seed: number, raw: string, rev?: number | null, le
   // D6 (23 Nov 2026): a tiltRev 13 round dealt at a level replays on TILT_LEVELS_V13's game.
   if (rev === TILT_REV_THREE && isTiltLevel(level)) {
     const r = levelRunV13(level).replay(seed, raw);
+    return { ...r, ...tiltExtra(r.state) };
+  }
+  // tiltRev 14 (the Strategy redesign build, 18 Dec 2026): the leaned game, at its level when dealt at one.
+  if (rev === TILT_REV_LEAN) {
+    const r = (isTiltLevel(level) ? leanLevelRun(level) : runLean).replay(seed, raw);
     return { ...r, ...tiltExtra(r.state) };
   }
   const result = (rev === TILT_REV_THREE ? runThree : rev === TILT_REV_BIG ? runBig : rev === TILT_REV_PAR ? runPar : rev === TILT_REV_STD ? runStd : rev === TILT_REV_LIFT ? runLift : rev === TILT_REV_EXPAND ? runExpand : rev === TILT_REV_STRICT ? runStrict : rev === TILT_REV_TARGET ? runTarget : rev === TILT_REV_TUNEC ? runTunec : rev === TILT_REV_BAND ? runBand : rev === TILT_REV ? runRev2 : run).replay(seed, raw);

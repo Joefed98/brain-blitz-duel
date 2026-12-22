@@ -21,7 +21,7 @@
  * it costs when the player is stuck), a hole fallen into is passed slowly afterwards, and the marble is not rolled
  * into its cup while the player is on the way to a star or key.
  */
-import { tiltCellCentre, tiltQuickFullLeftX, tiltQuickLeftX, tiltStarPoint, TILT_INPUT_DRAG, TILT_MAX_MAZES, TILT_RUN_TICKS, TILT_WORLD_W, type Maze, type TiltState } from "../../../src/lib/arcade/tilt";
+import { tiltLeanEvent, TILT_LEAN_R, tiltCellCentre, tiltQuickFullLeftX, tiltQuickLeftX, tiltStarPoint, TILT_INPUT_DRAG, TILT_MAX_MAZES, TILT_RUN_TICKS, TILT_WORLD_W, type Maze, type TiltState } from "../../../src/lib/arcade/tilt";
 import { driveEvents, type SkillBot } from "../bot";
 import type { SkillLevel } from "../human";
 
@@ -34,6 +34,23 @@ const WORLD_PER_PX = TILT_WORLD_W / 390;
 
 /** Finger top speed for turning the disc, world px a tick (≈ 12–20 phone px: a controlled spin, not a flick). */
 const FINGER: Record<SkillLevel, number> = { weak: 6, average: 7, good: 8, great: 9, near: 10, elite: 10, perfect: 10 };
+/**
+ * tiltRev 14 (the pad leans the disc): the thumb's top speed on the pad, lean units a tick on each axis (the pad's radius
+ * is TILT_LEAN_R = 64 units, 40 phone px at 390 × 844): about 5–9 phone px a tick, a calm thumb, not a flick.
+ */
+const PAD: Record<SkillLevel, number> = { weak: 8, average: 9, good: 10, great: 12, near: 13, elite: 14, perfect: 14 };
+/** The full lean toward a direction (65536 a turn; the sim's pull: x = sin, y = cos, as the turning disc's). */
+function leanFor(target: number): { lx: number; ly: number } {
+  const a = (target / TURN) * Math.PI * 2;
+  return { lx: Math.round(Math.sin(a) * TILT_LEAN_R), ly: Math.round(Math.cos(a) * TILT_LEAN_R) };
+}
+/** The lean's direction (as a disc angle; 0 when level). */
+function leanAngle(s: TiltState): number {
+  const x = s.lx ?? 0;
+  const y = s.ly ?? 0;
+  if (x === 0 && y === 0) return 0;
+  return Math.round((Math.atan2(x, y) / (2 * Math.PI)) * TURN) & (TURN - 1);
+}
 /** Re-decision cadence, ticks (how often the player re-reads the board and changes the tilt). */
 const GLANCE: Record<SkillLevel, number> = { weak: 14, average: 12, good: 10, great: 8, near: 6, elite: 5, perfect: 5 };
 /** How far ahead (ticks) the player foresees where the marbles roll. */
@@ -201,6 +218,27 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
   const rawLag = HUMAN_LIMITS ? Math.max(HUMAN_REACT_TICKS, human.lagTicks()) : human.lagTicks();
   const lag = init.xp ? Math.round(rawLag * (1 - ANTICIPATE[level])) : rawLag;
   const fingerTop = FINGER[level];
+  const LEAN = !!init.lean;
+  const pad = PAD[level];
+  /** One tick of the player's own steering toward `target`: the disc turned at finger speed, or (tiltRev 14) the thumb slid on the pad. */
+  const toward = (p: TiltState, target: number): TiltState => {
+    if (LEAN) {
+      const w = leanFor(target);
+      const x = p.lx ?? 0;
+      const y = p.ly ?? 0;
+      return game.step({ ...p, lx: x + Math.max(-pad, Math.min(pad, w.lx - x)), ly: y + Math.max(-pad, Math.min(pad, w.ly - y)) }, null) as TiltState;
+    }
+    const px = Math.max(-fingerTop, Math.min(fingerTop, Math.round(wrap(target - p.angle) / ANG_PER_PX)));
+    return game.step({ ...p, angle: (p.angle + px * ANG_PER_PX) & (TURN - 1) }, null) as TiltState;
+  };
+  /** Ticks to bring the steering from `p`'s to `target`'s. */
+  const turnTicks = (p: TiltState, target: number): number => {
+    if (LEAN) {
+      const w = leanFor(target);
+      return Math.ceil(Math.max(Math.abs(w.lx - (p.lx ?? 0)), Math.abs(w.ly - (p.ly ?? 0))) / pad);
+    }
+    return Math.ceil(Math.abs(wrap(target - p.angle)) / (ANG_PER_PX * fingerTop));
+  };
 
   let touch = 0;
   let finger = TILT_WORLD_W / 2;
@@ -389,8 +427,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
         if (!o || Math.abs(o.vx) + Math.abs(o.vy) < 48) return false;
       }
       const target = Math.round((Math.atan2(-b.vx, -b.vy) / (2 * Math.PI)) * TURN) & (TURN - 1);
-      const px = Math.max(-fingerTop, Math.min(fingerTop, Math.round(wrap(target - q.angle) / ANG_PER_PX)));
-      q = game.step({ ...q, angle: (q.angle + px * ANG_PER_PX) & (TURN - 1) }, null);
+      q = toward(q, target);
     }
     return q.ended === 2 || (q.falls ?? 0) > (p.falls ?? 0);
   };
@@ -424,7 +461,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
 
   /** Ideal tilt for the seen state (24 candidates rolled forward with the player's own turning speed). */
   const idealAngle = (seen: TiltState, goal: Goal): number => {
-    let best = seen.angle;
+    let best = LEAN ? leanAngle(seen) : seen.angle;
     let bestV = -Infinity;
     safeAngles = [];
     const horizon = HORIZON[level];
@@ -433,12 +470,11 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     for (let k = 0; k < 24; k++) {
       const target = (k * TURN) / 24;
       let p: TiltState = seen;
-      const turn = Math.ceil(Math.abs(wrap(target - seen.angle)) / (ANG_PER_PX * fingerTop));
+      const turn = turnTicks(seen, target);
       // tiltRev 8: how fast a marble rolls past a hole the player has already fallen into.
       let caution = 0;
       for (let h = 0; h < turn + horizon && !game.isOver(p); h++) {
-        const px = Math.max(-fingerTop, Math.min(fingerTop, Math.round(wrap(target - p.angle) / ANG_PER_PX)));
-        p = game.step({ ...p, angle: (p.angle + px * ANG_PER_PX) & (TURN - 1) }, null);
+        p = toward(p, target);
         if (burnt.size && p.level === seen.level) {
           const m = p.list[p.level]!;
           for (const b of [bodyOf(p, 0), bodyOf(p, 1)]) {
@@ -464,8 +500,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
   /** Rolls `p` with the disc turned toward `target` (the player's own turning speed) for `n` ticks. */
   const roll = (p: TiltState, target: number, n: number): TiltState => {
     for (let h = 0; h < n && !game.isOver(p); h++) {
-      const px = Math.max(-fingerTop, Math.min(fingerTop, Math.round(wrap(target - p.angle) / ANG_PER_PX)));
-      p = game.step({ ...p, angle: (p.angle + px * ANG_PER_PX) & (TURN - 1) }, null);
+      p = toward(p, target);
     }
     return p;
   };
@@ -482,8 +517,8 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     let single = -Infinity;
     // The first move: each of 24 tilts, or holding the tilt as it is (waiting for the right moment).
     for (let k1 = 0; k1 <= 24; k1++) {
-      const a1 = k1 < 24 ? (k1 * TURN) / 24 : seen.angle;
-      const turn1 = Math.ceil(Math.abs(wrap(a1 - seen.angle)) / (ANG_PER_PX * fingerTop));
+      const a1 = k1 < 24 ? (k1 * TURN) / 24 : LEAN ? leanAngle(seen) : seen.angle;
+      const turn1 = turnTicks(seen, a1);
       let p = roll(seen, a1, turn1);
       let held = 0;
       for (const h1 of DEEP_HOLDS) {
@@ -492,7 +527,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
         if (game.isOver(p)) break;
         for (let k2 = 0; k2 < 24; k2++) {
           const a2 = (k2 * TURN) / 24;
-          const turn2 = Math.ceil(Math.abs(wrap(a2 - p.angle)) / (ANG_PER_PX * fingerTop));
+          const turn2 = turnTicks(p, a2);
           const v = value(roll(p, a2, turn2 + horizon), seen, goal, true, true);
           if (v > bestV) {
             bestV = v;
@@ -589,7 +624,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
         } else if (t > wanderUntil) {
           if (human.slip(0.3)) {
             slipUntil = t + human.reactTicks();
-            wantAngle = (s.angle + (human.chance(0.5) ? 1 : -1) * human.int(4000, 12000)) & (TURN - 1);
+            wantAngle = ((LEAN ? leanAngle(s) : s.angle) + (human.chance(0.5) ? 1 : -1) * human.int(4000, 12000)) & (TURN - 1);
           } else if (t > slipUntil) {
             wantAngle = (idealAngle(seen, goal) + Math.round(human.aim(WORLD_PER_PX) * ANG_PER_PX * 1.5)) & (TURN - 1);
           }
@@ -601,6 +636,19 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
   );
 
   function turnToward(s: TiltState, t: number, target: number) {
+    if (LEAN) {
+      // tiltRev 14: the thumb slides on the pad toward the wanted lean at the player's pad speed (a little unsteady).
+      const w = leanFor(target);
+      const x = s.lx ?? 0;
+      const y = s.ly ?? 0;
+      const dx = w.lx - x;
+      const dy = w.ly - y;
+      if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) return null;
+      const nx = x + Math.round(Math.max(-pad, Math.min(pad, dx * 0.6)) + human.normal() * 0.5);
+      const ny = y + Math.round(Math.max(-pad, Math.min(pad, dy * 0.6)) + human.normal() * 0.5);
+      if (nx === x && ny === y) return null;
+      return tiltLeanEvent(nx, ny, t);
+    }
     if (t < regripUntil) return null;
     const need = wrap(target - s.angle);
     if (!fingerDown) {

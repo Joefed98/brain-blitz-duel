@@ -9,7 +9,7 @@
  *     pages at least 3 : 1 on the light page (#F3F4F8) and on white, and game screens take the bright colour back.
  *  5. GameMotif: decorative, its family colour, the size asked for, one {__html} object per motif (CLAUDE.md working rule 6),
  *     nothing for a game without a motif.
- *  6. The nine placements draw it (score bug, round title, intro, reveal header, standings, round results, game page, the
+ *  6. The nine placements draw it (the header clock, round title, intro, reveal header, standings, round results, game page, the
  *     Daily strip, Home's featured game); the share card keeps each game's tile picture.
  *
  *   bun scripts/game-motifs-check.tsx
@@ -196,7 +196,8 @@ check(a.props.dangerouslySetInnerHTML === b.props.dangerouslySetInnerHTML, "one 
 
 // 6. The nine placements (the share card keeps each game's tile picture).
 const PLACEMENTS: [string, string, RegExp][] = [
-  ["score bug", "src/components/frame/FrameLabel.tsx", /<GameMotif[^>]*data-frame-motif/],
+  // Changed for Joe's review of #760 (18 Dec 2026, Hybrid A): the header's motif moved from the label into the clock ring.
+  ["header clock", "src/components/duel/PhoneShell.tsx", /<GameMotif[^>]*data-frame-motif/],
   ["round title", "src/components/duel/RoundTitle.tsx", /<GameMotif[^>]*data-round-title-motif/],
   ["intro", "src/components/duel/RoundIntro.tsx", /<GameMotif[^>]*data-intro-motif/],
   ["reveal header", "src/components/duel/AnswerReveal.tsx", /<GameMotif[^>]*data-reveal-motif/],
@@ -210,9 +211,15 @@ const PLACEMENTS: [string, string, RegExp][] = [
 for (const [name, file, pattern] of PLACEMENTS) check(pattern.test(readFileSync(file, "utf8")), `${name} draws the motif (${file})`);
 check(/gameType=\{puzzle\?\.type\}/.test(readFileSync("src/routes/duel.$code.tsx", "utf8")), "the room passes the round's game to the results table");
 // Each placement sits inside its line: none grows a box (sizes 12–20 here, the line heights they sit in are larger).
-for (const [, file] of PLACEMENTS) {
-  for (const m of readFileSync(file, "utf8").matchAll(/<GameMotif[^>]*size=\{(\d+)\}/g)) check(Number(m[1]) <= 20, `${file}: a ${m[1]} px motif stays within its line`);
+// Changed for Joe's review of #760 (18 Dec 2026, Hybrid A and reveal option B): the header clock and the reveal head each draw
+// one 28 px motif inside their 46 px ring; every other placement stays at 20 px or less.
+const RING_PLACEMENTS = new Set(["header clock", "reveal header"]);
+for (const [name, file] of PLACEMENTS) {
+  const sizes = [...readFileSync(file, "utf8").matchAll(/<GameMotif[^>]*size=\{(\d+)\}/g)].map((m) => Number(m[1]));
+  if (RING_PLACEMENTS.has(name)) check(sizes.length === 1 && sizes[0] === 28, `${file}: one 28 px motif, in the 46 px ring`);
+  else for (const size of sizes) check(size <= 20, `${file}: a ${size} px motif stays within its line`);
 }
+check(/width:\s*46px;\s*height:\s*46px;/.test(readFileSync("src/components/frame/timer.css", "utf8")) && /\.reveal-head-ring\s*\{[^}]*width:\s*46px;\s*height:\s*46px;/.test(readFileSync("src/components/results/reveal-strip.css", "utf8")), "the two 28 px motifs sit in 46 px rings");
 
 console.log(`game-motifs-check: ${keys.length} motifs, ${MOTIF_FAMILIES.length} families, ${PLACEMENTS.length} placement checks; ${assertions} assertions.`);
 if (failures) {

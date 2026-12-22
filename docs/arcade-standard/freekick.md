@@ -1,4 +1,38 @@
-# Top Bins (`freekick`) on the arcade scoring standard (freekickRev 1, 30 Oct 2026; freekickRev 2, 31 Oct 2026; freekickRev 3, 1 Nov 2026; freekickRev 4, 3 Nov 2026; freekickRev 5, 15 Nov 2026; freekickRev 6, 16 Nov 2026)
+# Top Bins (`freekick`) on the arcade scoring standard (freekickRev 1, 30 Oct 2026; freekickRev 2, 31 Oct 2026; freekickRev 3, 1 Nov 2026; freekickRev 4, 3 Nov 2026; freekickRev 5, 15 Nov 2026; freekickRev 6, 16 Nov 2026; freekickRev 8, 18 Dec 2026)
+
+## freekickRev 8: Top Bins returns (comebacks build 2, 18 Dec 2026)
+
+**Rooms deal freekickRev 8** (`FREEKICK_REV_8`, `src/lib/arcade/freekickV8.ts`) from the proved deal
+`src/lib/duel/freekickDealV8.server.ts` (60 seeds per level, `bun scripts/freekick-v8-deal.ts`); the `freekickPreV8`
+deal pin (`dealEra.ts`) deals rev 6 / 7 as before, and every older stamp replays and scores exactly as before
+(`comebacks2-legacy-check`, the fixture recorded on main first). Top Bins is out of `RETIRED_TYPES` and back in Sports.
+The game is the signed gallery in draft #754 (`docs/mockups/retired-return-dec-2026/freekick/`, round 2); the build
+beside it is `docs/mockups/comebacks-build-2/freekick/` (sheets and every difference).
+
+- **The kick.** Ten free kicks, each from its own spot (18–27 m), a wall of 3–5 with jumpers, the keeper reading the
+  side of your last goals. You draw the shot from the ball: the line's end is where it goes, its bend the curl, its
+  length the power. Or switch to **Short pass**: the ball is squared to a runner and you draw the strike as he meets
+  the gold ring (a timing window; struck off his stride it skews wide, "Mistimed"). Integer sim at 60 ticks
+  (`fk8Step`): SETUP 40, AIM, FLIGHT, SETTLE 75, OVER; inputs `FK8_INPUT_MODE` (7) and `FK8_INPUT_SHOT` (8).
+- **Levels** (`FK8_LEVEL_SETTINGS`): Easy a three-man wall, a big hoop (650 mm), a slow keeper who doesn't read you, a
+  wide strike window; Normal four, 550 mm, the keeper reads your side; Hard five with a late jumper, 480 mm, rain
+  (60 % curl); Expert adds wind, a defender closing the runner down and a keeper who feints, 420 mm, the tightest window.
+- **Parts (200):** Goals 100 (full at 8), Top bins 40 (through the hoop), Under the wall 20, Pass and strike 25 (goals
+  off the short pass), Five in a row 15 (`FREEKICK_V8_STD_SPEC`); each a count the server's replay makes.
+  `arcade-standard-check` proves the sum and the parts; `freekick-v8-check` proves no input scores 0, the deal (every
+  dealt seed at every level reaches 200 through the server replay: every 10th seed quick, all with `CHECKS_FULL`), the
+  pin, the bounds rule and the runner.
+- **Design-page fix:** the short pass's runner never covers the wall: proved on every short-pass kick of every dealt
+  seed at every level, every tick from the pass to the window's end, their drawn boxes never overlap.
+- **The view** (`freekickV8.view.ts`, `freekickV8.renderer.ts`; display only): a projected 2D pitch on the shared
+  camera maths (`src/lib/three/projection.ts`), the camera fitted to the 390 × 682 world (goal 94 % of the width, bar
+  near 0.24, ball near 0.86, rising up to 5 m on short kicks). Arcade 3D views stay off by default, so 2D is what phones
+  show. Bounds: the wall's drawn ends within 2 px of the sim's half-width (worst 1.32 px), its top within 2 px, the
+  hoop's hole exactly the sim's radius.
+- **Controls:** a two-way switch (Direct shot | Short pass, 44 px) and one hint line; Tab toggles on a keyboard. Win
+  edge gold, loss edge red, "Round over" after the last kick.
+- **Intro demo:** the stored demo is rev 6's, so it no longer plays (`sportsDemoPlays`); a rev-8 demo is for Joe to
+  record.
 
 ## freekickRev 6: Normal eased, Hard and Expert a real step (16 Nov 2026)
 

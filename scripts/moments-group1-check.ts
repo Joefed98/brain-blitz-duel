@@ -171,7 +171,10 @@ for (const [slot, { n, file }] of Object.entries(REPLACED)) {
 {
   const slots = Object.keys(manifest).filter((id) => manifest[id]!.url === "/sounds/replay.moment.mp3");
   const ms = exactMs("public/sounds/replay.moment.mp3");
-  check(slots.length === 167, `N026: 167 slots play replay.moment.mp3 (${slots.length})`);
+  // 167 → 170 with Puck Rush's three moments (18 Dec 2026).
+  // 170 → 173 with Vertigo's three moments (18 Dec 2026), 173 → 177 with Ringer, Swish, Flightpath and Swerve's moments (comebacks build 1; 177 → 179 with Touchdown's two; counted once in the new-games batch).
+  // 179 → 182 with Outpost's three moments (19 Dec 2026), counted once in the new-games batch.
+  check(slots.length === 182, `N026: 182 slots play replay.moment.mp3 (${slots.length})`);
   check(ms !== null && slots.every((id) => Math.abs(manifest[id]!.ms - ms) < 1), `N026: each of them has ms ${ms?.toFixed(1)}`);
 }
 check(!existsSync("public/sounds/sfx_streak_flourish_big.mp3") && !Object.values(manifest).some((e) => e?.url === "/sounds/sfx_streak_flourish_big.mp3"), "N013: the old flourish file left with its only slot");

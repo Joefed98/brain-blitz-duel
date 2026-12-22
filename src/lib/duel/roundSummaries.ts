@@ -66,7 +66,7 @@ import {
   type PuzzleType,
   type RoundResultRow,
 } from "./types";
-import { BOMB_TIME_MS, SAFE_DIALS, SAFE_TIME_MS, TUBES_COLOURS, TUBES_TIME_MS } from "./types";
+import { BOMB_TIME_MS, SAFE_DIALS, SAFE_TIME_MS, TUBES_COLOURS, TUBES_TIME_MS, isBallTrackArcade } from "./types";
 import {
   CHAIN_TIME_MS,
   GRAV_TIME_MS,
@@ -147,10 +147,24 @@ import {
   MUGGINS_TIME_MS,
   BLOCKFALL_TIME_MS,
   ALLEYROLL_TIME_MS,
+  DOWNHILL_TIME_MS,
+  SLIPSTREAM_TIME_MS,
+  STORM_TIME_MS,
+  CHARGEBANK_TIME_MS,
+  CIRCUIT_TIME_MS,
+  PUCKRUSH_TIME_MS,
+  VERTIGO_TIME_MS,
+  GOLDRUSH_TIME_MS,
+  TOUCHDOWN_TIME_MS,
+  DIVIDE_TIME_MS,
+  REACTOR_TIME_MS,
+  OUTPOST_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
 import { WS_TIME_MS } from "./wordSlide";
+import { SNAP_TIME_MS } from "./snap";
+import { TRIO_TIME_MS } from "./trio";
 import { BAL_TIME_MS, balanceScaleCount } from "./balance";
 
 type BuiltDetail = Omit<PlayerRoundDetail, "playerSlot">;
@@ -168,7 +182,10 @@ type AnswerBuilder = (puzzle: PuzzleData) => string | null;
 
 /** Types added after the ladder below; their limits are looked up directly. */
 const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
+  snap: SNAP_TIME_MS,
+  trio: TRIO_TIME_MS,
   pinball: PINBALL_TIME_MS,
+  landing: 78_000,
   minesweeper: MINESWEEPER_TIME_MS,
   mahjong: MAHJONG_TIME_MS,
   homerun: HOMERUN_TIME_MS,
@@ -182,7 +199,19 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   golfsol: GOLFSOL_TIME_MS,
   muggins: MUGGINS_TIME_MS,
   blockfall: BLOCKFALL_TIME_MS,
+  storm: STORM_TIME_MS,
+  chargebank: CHARGEBANK_TIME_MS,
+  circuit: CIRCUIT_TIME_MS,
   alleyroll: ALLEYROLL_TIME_MS,
+  downhill: DOWNHILL_TIME_MS,
+  slipstream: SLIPSTREAM_TIME_MS,
+  puckrush: PUCKRUSH_TIME_MS,
+  vertigo: VERTIGO_TIME_MS,
+  goldrush: GOLDRUSH_TIME_MS,
+  touchdown: TOUCHDOWN_TIME_MS,
+  divide: DIVIDE_TIME_MS,
+  reactor: REACTOR_TIME_MS,
+  outpost: OUTPOST_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -190,6 +219,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   fillomino: FILLOMINO_TIME_MS,
   bridges: BRIDGES_TIME_MS,
   kakuro: KAKURO_TIME_MS,
+  roundtrip: 75_000,
   nonogram: NONO_TIME_MS,
   pairmatch: PAIR_TIME_MS,
   flood: FLOOD_TIME_MS,
@@ -270,6 +300,7 @@ const LADDER_LIMITS: Partial<Record<PuzzleType, number>> = {
   safe: SAFE_TIME_MS,
   gravity: GRAV_TIME_MS,
   chain: CHAIN_TIME_MS,
+  truecolours: 60_000,
 };
 
 function elapsedMs(result: RoundResultRow, puzzle: PuzzleData): number {
@@ -427,11 +458,40 @@ function wordsmithSummary(result: RoundResultRow, puzzle: PuzzleData): BuiltDeta
   };
 }
 
+/** Trio: trios found against the goal, and the wrong claims (grade: standard/trio.server.ts). */
+function trioSummary(result: RoundResultRow): BuiltDetail {
+  const found = result.extra?.["found"];
+  const goal = result.extra?.["goal"];
+  const wrong = result.extra?.["wrong"];
+  const head = typeof found === "number" && typeof goal === "number" ? `${found} of ${goal} trios` : "No trios found";
+  return { summary: typeof wrong === "number" && wrong > 0 ? `${head} · ${wrong} wrong` : head, detail: [] };
+}
+
+/** Snap: matches caught of the run's matches, and the average reaction (grade: standard/snap.server.ts). */
+function snapSummary(result: RoundResultRow): BuiltDetail {
+  const caught = result.extra?.["caught"];
+  const total = result.extra?.["total"];
+  const avg = result.reaction_avg_ms;
+  const head = typeof caught === "number" && typeof total === "number" ? `${caught} of ${total} caught` : "No matches caught";
+  return { summary: avg ? `${head} · avg ${avg} ms` : head, detail: [] };
+}
+
 function averageSummary(result: RoundResultRow): BuiltDetail {
   return { summary: `avg ${result.reaction_avg_ms ?? 0} ms`, detail: [] };
 }
 
 /** Bang On stores its average distance from the target in reaction_avg_ms: a miss, not a time. */
+/** Hundred Metres: the race time at the line, else the metres reached (the server's replay facts, grade.ts "sprint"). */
+function sprintSummary(result: RoundResultRow): BuiltDetail {
+  const x = result.extra ?? {};
+  const raceMs = x["raceMs"];
+  const cleared = typeof x["cleared"] === "number" ? x["cleared"] : 0;
+  const hurdles = Array.isArray(x["hurdles"]) ? (x["hurdles"] as unknown[]).length : 0;
+  if (typeof raceMs === "number") return { summary: `${(raceMs / 1000).toFixed(2)} s, ${cleared}/${hurdles} hurdles`, detail: [] };
+  const mm = typeof x["distanceMm"] === "number" ? x["distanceMm"] : 0;
+  return { summary: `${Math.floor(mm / 1000)} m, short of the line`, detail: [] };
+}
+
 function stopwatchSummary(result: RoundResultRow): BuiltDetail {
   return { summary: `avg ${result.reaction_avg_ms ?? 0} ms off`, detail: [] };
 }
@@ -1030,6 +1090,17 @@ const hoverSummary: SummaryBuilder = (result) => {
 };
 
 const swerveSummary: SummaryBuilder = (result) => {
+  // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards, near misses and the Lance.
+  if (result.extra?.["shards"] !== undefined) {
+    const shards = Number(result.extra?.["shards"] ?? 0);
+    const hits = Number(result.extra?.["hits"] ?? 0);
+    const survived = result.extra?.["survived"] === true;
+    const ended = Number(result.extra?.["endedSeconds"] ?? 0);
+    return {
+      summary: survived ? `${shards} shards, ${hits === 0 ? "untouched" : `${hits} hit${hits === 1 ? "" : "s"}`}` : `${shards} shards, hull breached at ${ended.toFixed(1)}s`,
+      detail: [`${Number(result.extra?.["near"] ?? 0)} near misses, ${Number(result.extra?.["lanceBreaks"] ?? 0)} Lance breaks`],
+    };
+  }
   const coins = Number(result.extra?.["coins"] ?? 0);
   const total = Number(result.extra?.["totalCoins"] ?? 0);
   const survived = result.extra?.["survived"] === true;
@@ -1248,11 +1319,29 @@ const pyramidSummary: SummaryBuilder = (result) => {
   };
 };
 
+const nightshiftSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.["floors"] !== undefined ? result.extra?.[key] ?? 0 : 0);
+  const seen = n("seen");
+  return {
+    summary: `${Math.min(3, n("floors"))} of 3 floors, ${seen ? `seen ${seen} time${seen === 1 ? "" : "s"}` : "never seen"}`,
+    detail: [n("floors") >= 3 ? `Cleared in ${n("finishSeconds").toFixed(1)} s` : "Not out at the buzzer"],
+  };
+};
+
 const golfSolSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
     summary: `${n("cleared")} of 35 cleared, ${Math.min(5, n("runs"))} of 5 runs`,
     detail: [result.extra?.["finished"] ? `Cleared in ${n("finishSeconds").toFixed(1)} s` : `${n("stockLeft")} left in the stock`],
+  };
+};
+
+const rummySummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const out = Boolean(result.extra?.["out"]);
+  return {
+    summary: `${Math.min(7, n("melded"))} of 7 in melds, ${n("turns")} turn${n("turns") === 1 ? "" : "s"}`,
+    detail: [out ? `Out in ${n("finishSeconds").toFixed(1)} s` : "Not out at the buzzer"],
   };
 };
 
@@ -1274,6 +1363,40 @@ const blockfallSummary: SummaryBuilder = (result) => {
   };
 };
 
+const stormSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const tenths = Math.floor(n("survived") / 6);
+  const hits = n("hits");
+  return {
+    summary: `${result.extra?.["outlasted"] ? "Outlasted the storm" : `Struck down at ${Math.floor(tenths / 10)}.${tenths % 10} s`}, ${n("cells")} of 20 gold`,
+    detail: [`${n("closes")} close call${n("closes") === 1 ? "" : "s"}, ${hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "no hits"}`],
+  };
+};
+const chargebankSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const wipes = n("wipes");
+  return {
+    summary: `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
+    detail: [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
+  };
+};
+const circuitSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const burns = n("burns");
+  return {
+    summary: `${n("fresh")} fresh tiles, best streak ${n("best")}`,
+    detail: [`${n("odFresh")} in overdrive, ${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
+  };
+};
+const divideSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const cuts = n("cuts");
+  return {
+    summary: `${n("pct")}% claimed, ${n("beacons")} of 3 beacons, ${cuts ? `${cuts} cut${cuts === 1 ? "" : "s"}` : "no cuts"}`,
+    detail: [result.extra?.["won"] ? "Target reached" : "Target missed"],
+  };
+};
+
 const alleyRollSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -1282,6 +1405,78 @@ const alleyRollSummary: SummaryBuilder = (result) => {
       ? `${n("rings")} ring points, ${n("gold")} gold, ${n("pockets")} pocket${n("pockets") === 1 ? "" : "s"}`
       : `${n("rings")} ring points, ${n("pockets")} pocket${n("pockets") === 1 ? "" : "s"}`,
     detail: [`${n("balls")} of 9 balls, ${n("streak")} in a row`],
+  };
+};
+
+/** Downhill (Dec 2026): gates, gold and the time against par, as the grader stored them. */
+const downhillSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
+  return {
+    summary: `${n("gates")} of ${n("gatesDealt") || 24} gates, ${n("gold")} of ${n("goldDealt") || 10} gold flags`,
+    detail: [result.extra?.["finished"] ? `Finished in ${secs(n("time"))} (par ${secs(n("par"))})` : "Out of time", ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} hit`] : [])],
+  };
+};
+/** Slipstream (Dec 2026): the place, rivals beaten and the time against the fastest rival, as the grader stored them. */
+const slipstreamSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
+  const place = n("place") || 6;
+  const th = place === 1 ? "st" : place === 2 ? "nd" : place === 3 ? "rd" : "th";
+  return {
+    summary: `${place}${th} of 6, ${n("beaten")} of ${n("rivals") || 5} rivals beaten`,
+    detail: [
+      result.extra?.["finished"] ? `Finished in ${secs(n("time"))} (fastest rival ${secs(n("par"))})` : "Out of time",
+      `${secs(n("draftTicks"))} in a slipstream, ${n("slingshots")} slingshot${n("slingshots") === 1 ? "" : "s"}`,
+    ],
+  };
+};
+const puckRushSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("goals")} of ${n("target")} goals, ${n("beats")} past the read`,
+    detail: [`${n("goals")} of ${n("shots")} shots scored, ${n("saves")} saved`],
+  };
+};
+const vertigoSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("finished") ? "Through the gate" : `${n("coursePct")}% of the course`}, ${n("gems")} of ${n("gemsTotal")} gems`,
+    detail: [`${n("hops")} hops, ${n("boosts")} boosts`],
+  };
+};
+/** Gold Rush (Dec 2026): the gems carried out and how the run ended, as the grader stored them. */
+const goldrushSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const why = n("why");
+  const how = result.extra?.["escaped"] ? `Climbed out from depth ${n("reached")}` : why === 1 ? "Crushed by a rock" : why === 3 ? "The lamp went out" : why === 2 ? "Out of lives" : "Out of time";
+  return {
+    summary: result.extra?.["escaped"] ? `${n("gemsOut")} gems out (${n("valueOut")} of ${n("fullValue")})` : `A pack of ${n("pack")} lost`,
+    detail: [how, `${n("lives")} of 3 lives kept`],
+  };
+};
+/** Touchdown (Dec 2026): the pads landed and how the run ended, as the grader stored them. */
+const touchdownSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const why = n("why");
+  const how = result.extra?.["landedAll"] ? "Every pad landed" : why === 1 ? `Crashed on pad ${n("landed") + 1}` : why === 2 ? `The tank ran dry on pad ${n("landed") + 1}` : "Out of time";
+  return {
+    summary: `${n("landed")} of ${n("pads")} pads landed, ${n("fuelPct")}% fuel left`,
+    detail: [how],
+  };
+};
+const reactorSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${Math.round(n("out") / 6) / 10} s of output, ${n("cleanAlarms")} of ${n("alarms")} alarms clean`,
+    detail: [result.extra?.["meltdown"] === true ? "Meltdown" : `${n("systems")} systems held to the buzzer`],
+  };
+};
+const outpostSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("finished") ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("hearts")} of 4 hearts`,
+    detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} sent early`],
   };
 };
 
@@ -1503,6 +1698,23 @@ const wordfallSummary: SummaryBuilder = (result) => {
       ...(overflow ? ["A column overflowed"] : []),
     ],
   };
+};
+
+/** Landing Lights (Dec 2026): planes landed against the goal, close calls and how the run ended; the server's figures. */
+const landingSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const landed = Number(x["landed"] ?? 0);
+  const goal = Number(x["goal"] ?? 26);
+  const fuel = Number(x["fuelLanded"] ?? 0);
+  const close = Number(x["close"] ?? 0);
+  const diverted = Number(x["diverted"] ?? 0);
+  const ended = Number(x["endedSeconds"] ?? 0);
+  const head = `${landed} landed${fuel ? `, ${fuel} on low fuel` : ""} (goal ${goal})`;
+  const detail = [
+    x["crashed"] === true ? `Planes touched at ${Math.floor(ended)} s` : "All 75 s without a touch",
+    `${close} close call${close === 1 ? "" : "s"}${diverted ? `, ${diverted} diverted` : ""}`,
+  ];
+  return { summary: head, detail };
 };
 
 const clayShootSummary: SummaryBuilder = (result, puzzle) => {
@@ -1741,12 +1953,80 @@ const shikakuSummary: SummaryBuilder = (result, puzzle) => {
   return { summary: `${Number(result.extra?.["covered"] ?? 0)} / ${puzzle.type === "shikaku" ? puzzle.size * puzzle.size : 81} covered`, detail: [] };
 };
 
+/** Codebreaker (Dec 2026): cracked on which try (par), else the best row's beads (the server's own facts). */
+const codebreakerSummary: SummaryBuilder = (result, puzzle) => {
+  const pegs = puzzle.type === "codebreaker" ? puzzle.pegs : 0;
+  const par = Number(result.extra?.["par"] ?? (puzzle.type === "codebreaker" ? puzzle.par : 0));
+  const on = result.extra?.["crackedOn"];
+  if (result.extra?.["cracked"] && typeof on === "number") return { summary: `Cracked on try ${on}`, detail: [`par ${par}`] };
+  const rows = Array.isArray(result.extra?.["rows"]) ? (result.extra!["rows"] as { beads: number }[]) : [];
+  const best = rows.reduce((m, r) => Math.max(m, Number(r.beads) || 0), 0);
+  return { summary: "Not cracked", detail: pegs ? [`best row ${best} of ${pegs} in place`] : [] };
+};
+
+/** Blueprint (Dec 2026): matched with the cubes and par, else the share of the shadows' squares (the server's own facts). */
+const blueprintSummary: SummaryBuilder = (result, puzzle) => {
+  const par = Number(result.extra?.["par"] ?? (puzzle.type === "blueprint" ? puzzle.par : 0));
+  const cubes = Number(result.extra?.["cubes"] ?? 0);
+  if (result.extra?.["matched"]) return { summary: `Matched with ${cubes} ${cubes === 1 ? "cube" : "cubes"}`, detail: [`par ${par}`] };
+  const share = Number(result.extra?.["share"] ?? 0);
+  return { summary: "Not matched", detail: [`${Math.round(share * 100)}% of the shadows`] };
+};
+
+/** Untangle (Dec 2026): untangled with the moves and par, else the crossings left (the server's own facts). */
+const untangleSummary: SummaryBuilder = (result, puzzle) => {
+  const par = Number(result.extra?.["par"] ?? (puzzle.type === "untangle" ? puzzle.par : 0));
+  const moves = Number(result.extra?.["moves"] ?? 0);
+  if (result.extra?.["untangled"]) return { summary: `Untangled in ${moves} ${moves === 1 ? "move" : "moves"}`, detail: [`par ${par}`] };
+  const left = Number(result.extra?.["left"] ?? 0);
+  const start = Number(result.extra?.["start"] ?? 0);
+  return { summary: "Still tangled", detail: [`${left} of ${start} crossings left`] };
+};
+
 /** The four grid puzzles born on the standard (1 Nov 2026): solved with the time, else the share placed. */
 const gridSummary: SummaryBuilder = (result, puzzle) => {
   if (result.is_correct) return { summary: `Solved, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
   const progress = progressOf(result, puzzle);
   if (progress) return progress;
   return { summary: `${Number(result.extra?.["right"] ?? 0)} / ${Number(result.extra?.["total"] ?? 0)} right`, detail: [] };
+};
+
+/** Common Ground (17 Dec 2026): pairs cleared and wrong taps, the server's own counts. */
+const commonGroundSummary: SummaryBuilder = (result) => {
+  const pairs = Number(result.extra?.["pairs"] ?? 0);
+  const wrong = Number(result.extra?.["wrong"] ?? 0);
+  return {
+    summary: `${pairs} ${pairs === 1 ? "pair" : "pairs"}`,
+    detail: wrong ? [`${wrong} wrong ${wrong === 1 ? "tap" : "taps"}`] : [],
+  };
+}
+
+/** Three Cups (Dec 2026): right picks of the run's rounds, and the wrong or missed ones (the server's own count). */
+const cupsSummary: SummaryBuilder = (result, puzzle) => {
+  const rounds = puzzle.type === "cups" ? puzzle.rounds.length : Number(result.extra?.["rounds"] ?? 0);
+  const right = Number(result.extra?.["correct"] ?? 0);
+  const wrong = Number(result.extra?.["wrong"] ?? 0);
+  const missed = Number(result.extra?.["missed"] ?? 0);
+  const detail = [wrong ? `${wrong} wrong` : "", missed ? `${missed} missed` : ""].filter(Boolean);
+  return { summary: `${right} / ${rounds} right`, detail: detail.length ? [detail.join(", ")] : [] };
+};
+
+/** Round Trip (Dec 2026): closed and how far over the best loop, or the towns joined; the server's own figures. */
+const roundTripSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const over = Number(x["over"]);
+  if (x["closed"] === true && Number.isFinite(over)) return { summary: over <= 0.00005 ? "Best loop" : `+${(over * 100).toFixed(1)}% over best`, detail: [] };
+  return { summary: `${Number(x["towns"] ?? 1)} towns, open`, detail: [] };
+};
+
+/** True Colours (Dec 2026): cards right, strikes and the average grab; the server's own figures. */
+const trueColoursSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const right = Number(x["right"] ?? 0);
+  const strikes = Number(x["strikes"] ?? 0);
+  const avg = Number(x["avgMs"]);
+  const slips = strikes === 0 ? "no slips" : `${strikes} ${strikes === 1 ? "slip" : "slips"}`;
+  return { summary: `${right} / 20 right, ${slips}${Number.isFinite(avg) ? `, average ${(avg / 1000).toFixed(2)} s` : ""}`, detail: [] };
 };
 
 const lightUpSummary: SummaryBuilder = (result, puzzle) => {
@@ -1763,6 +2043,15 @@ const lightUpSummary: SummaryBuilder = (result, puzzle) => {
 };
 
 const ballTrackSummary: SummaryBuilder = (result, puzzle) => {
+  // btRev 11 (the Logic puzzle, comebacks build 2): a solve says its changes against par; a miss its best Go.
+  if (result.extra?.["btl"] === 1 || (puzzle.type === "balltrack" && !isBallTrackArcade(puzzle))) {
+    const x = result.extra ?? {};
+    const marbles = Number(x["marbles"] ?? 0);
+    const par = Number(x["par"] ?? 0);
+    const changes = Number(x["changes"] ?? 0);
+    if (result.is_correct) return { summary: `All ${marbles} home, ${changes} change${changes === 1 ? "" : "s"} (par ${par})`, detail: x["solvedAt"] === 1 ? ["First Go"] : [] };
+    return { summary: `${Number(x["bestHome"] ?? 0)} / ${marbles} home`, detail: ["Same board for everyone"] };
+  }
   const home = Number(result.extra?.["home"] ?? 0);
   const speed = Number(result.extra?.["speed"] ?? 0);
   const tail = speed ? `, +${speed} speed` : "";
@@ -1849,6 +2138,16 @@ const codewordSummary: SummaryBuilder = (result) => {
   return { summary: `${correct} / ${hidden} letters`, detail: [] };
 };
 
+/** Word Thief: points of the goal and the words banked (grade: standard/wordThief.server.ts). */
+function wordThiefSummary(result: RoundResultRow): BuiltDetail {
+  const words = result.extra?.["words"];
+  const net = result.extra?.["net"];
+  const goal = result.extra?.["goal"];
+  const n = Array.isArray(words) ? words.length : 0;
+  const head = typeof net === "number" && typeof goal === "number" ? `${net} of ${goal} points` : "No points";
+  return { summary: `${head} · ${n} ${n === 1 ? "word" : "words"}`, detail: [] };
+}
+
 const swapwordSummary: SummaryBuilder = (result, puzzle) => {
   const swaps = Number(result.extra?.["swaps"] ?? 0);
   if (result.extra?.["solved"] === true) {
@@ -1876,6 +2175,16 @@ const tentsSummary: SummaryBuilder = (result, puzzle) => {
 
 const ringsSummary: SummaryBuilder = (result, puzzle) => {
   if (puzzle.type !== "rings") return { summary: "—", detail: [] };
+  // ringsRev 5 (the gear train, comebacks build 2): turns against par, or the jewels on their marks.
+  if (result.extra?.["gears"] === 1) {
+    const x = result.extra ?? {};
+    const turns = Number(x["moves"] ?? 0);
+    const par = Number(x["par"] ?? puzzle.par ?? 0);
+    return {
+      summary: result.is_correct ? `Lined up in ${turns} turns (par ${par}), ${seconds(elapsedMs(result, puzzle))}` : `${Number(x["onMarks"] ?? 0)} / ${Number(x["rings"] ?? 0)} jewels on their marks`,
+      detail: [result.is_correct && turns <= par ? "Lined up at par" : `${turns} turns standing`],
+    };
+  }
   const moves = Number(result.extra?.["moves"] ?? 0);
   const min = Number(result.extra?.["minMoves"] ?? puzzle.minMoves ?? 0);
   const aligned = Number(result.extra?.["aligned"] ?? 0);
@@ -1904,6 +2213,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   numhunt: numberHuntSummary,
   spotdiff: spotDifferenceSummary,
   stopwatch: stopwatchSummary,
+  sprint: sprintSummary,
   countup: countUpSummary,
   wordhunt: wordHuntSummary,
   unblock: unblockSummary,
@@ -1922,6 +2232,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   bomb: bombSummary,
   gravity: gravitySummary,
   chain: chainSummary,
+  truecolours: trueColoursSummary,
   nonogram: nonogramSummary,
   pairmatch: pairMatchSummary,
   flood: floodSummary,
@@ -1950,9 +2261,23 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   fivehands: fiveHandsSummary,
   pyramid: pyramidSummary,
   golfsol: golfSolSummary,
+  rummy: rummySummary,
+  nightshift: nightshiftSummary,
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
+  storm: stormSummary,
+  chargebank: chargebankSummary,
+  circuit: circuitSummary,
   alleyroll: alleyRollSummary,
+  downhill: downhillSummary,
+  slipstream: slipstreamSummary,
+  puckrush: puckRushSummary,
+  vertigo: vertigoSummary,
+  goldrush: goldrushSummary,
+  touchdown: touchdownSummary,
+  divide: divideSummary,
+  reactor: reactorSummary,
+  outpost: outpostSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -1965,6 +2290,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   tendrop: tenDropSummary,
   wordfall: wordfallSummary,
   clayshoot: clayShootSummary,
+  landing: landingSummary,
   wavefront: wavefrontSummary,
   bastion: bastionSummary,
   rooftop: rooftopSummary,
@@ -1983,6 +2309,15 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   fillomino: gridSummary,
   bridges: gridSummary,
   kakuro: gridSummary,
+  queens: gridSummary,
+  commonground: commonGroundSummary,
+  cups: cupsSummary,
+  snap: snapSummary,
+  trio: trioSummary,
+  roundtrip: roundTripSummary,
+  codebreaker: codebreakerSummary,
+  blueprint: blueprintSummary,
+  untangle: untangleSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -1996,6 +2331,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   strikeout: strikeoutSummary,
   codeword: codewordSummary,
   swapword: swapwordSummary,
+  wordthief: wordThiefSummary,
 };
 
 function joinOperators(values: string[]): string {
@@ -2020,6 +2356,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   numhunt: () => null,
   spotdiff: (p) => (p.type === "spotdiff" ? `${(p.differences ?? []).length} differences` : null),
   stopwatch: () => null,
+  sprint: () => null,
   countup: (p) => (p.type === "countup" && p.counts ? p.counts.join(", ") : null),
   wordhunt: () => null,
   unblock: (p) => (p.type === "unblock" && p.minMoves ? `${p.minMoves} moves` : null),
@@ -2038,6 +2375,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   bomb: () => null,
   gravity: (p) => (p.type === "gravity" && p.minMoves ? `${p.minMoves} tilts` : null),
   chain: () => null,
+  truecolours: () => null,
   nonogram: () => "The picture",
   pairmatch: (p) => (p.type === "pairmatch" ? `${pairsOf(p)} pairs` : null),
   flood: (p) => (p.type === "flood" ? `par ${p.par}` : null),
@@ -2065,9 +2403,23 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   fivehands: () => null,
   pyramid: () => null,
   golfsol: () => null,
+  rummy: () => null,
+  nightshift: () => null,
   muggins: () => null,
   blockfall: () => null,
+  storm: () => null,
+  chargebank: () => null,
+  circuit: () => null,
   alleyroll: () => null,
+  downhill: () => null,
+  slipstream: () => null,
+  puckrush: () => null,
+  vertigo: () => null,
+  goldrush: () => null,
+  touchdown: () => null,
+  divide: () => null,
+  reactor: () => null,
+  outpost: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,
@@ -2080,6 +2432,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   tendrop: () => null,
   wordfall: () => null,
   clayshoot: () => null,
+  landing: () => null,
   wavefront: () => null,
   bastion: () => null,
   rooftop: () => null,
@@ -2098,6 +2451,15 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   fillomino: () => null,
   bridges: () => null,
   kakuro: () => null,
+  queens: () => null,
+  commonground: () => null,
+  cups: () => null,
+  snap: () => null,
+  trio: () => null,
+  roundtrip: () => null,
+  codebreaker: () => null,
+  blueprint: () => null,
+  untangle: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,
@@ -2111,6 +2473,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   strikeout: () => null,
   codeword: () => null,
   swapword: () => null,
+  wordthief: () => null,
 
   rings: (p) => (p.type === "rings" && p.minMoves ? `${p.minMoves} turns` : null),
 };

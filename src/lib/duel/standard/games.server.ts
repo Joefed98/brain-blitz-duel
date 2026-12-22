@@ -12,6 +12,12 @@ import { NUMBER_STANDARD_GAMES } from "./number.server";
 import { PATTERN_STANDARD_GAMES } from "./pattern.server";
 import { WORD_STANDARD_GAMES } from "./word.server";
 import { GRID_STANDARD_GAMES } from "./grid.server";
+import { CUPS_STANDARD_GAMES } from "./cups.server";
+import { SPRINT_STANDARD_GAMES } from "./sprint.server";
+import { BALLTRACK_STANDARD_GAMES } from "./ballTrack.server";
+import { CODEBREAKER_STANDARD_GAMES } from "./codebreaker.server";
+import { BLUEPRINT_STANDARD_GAMES } from "./blueprint.server";
+import { UNTANGLE_STANDARD_GAMES } from "./untangle.server";
 
 export const STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   ...WORD_STANDARD_GAMES,
@@ -20,4 +26,10 @@ export const STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   ...PATTERN_STANDARD_GAMES,
   ...LOGIC_STANDARD_GAMES,
   ...GRID_STANDARD_GAMES,
+  ...CUPS_STANDARD_GAMES,
+  ...SPRINT_STANDARD_GAMES,
+  ...BALLTRACK_STANDARD_GAMES,
+  ...CODEBREAKER_STANDARD_GAMES,
+  ...BLUEPRINT_STANDARD_GAMES,
+  ...UNTANGLE_STANDARD_GAMES,
 };

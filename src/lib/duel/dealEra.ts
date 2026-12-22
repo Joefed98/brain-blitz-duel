@@ -170,6 +170,14 @@ export const DEAL_PINS = {
   matchupPreOvercharge: { texts: false },
   /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
   skylinePreOvercharge: { texts: false },
+  /** sports.server.ts: Ringer alleyRollRev 2 (any seed, Normal only), before the comeback's alleyRollRev 3 (18 Dec 2026). */
+  alleyRollPreComeback: { texts: false },
+  /** arcade.server.ts: Swish binRev 9 (any seed, Normal only), before the comeback's binRev 10 (18 Dec 2026). */
+  binTossPreComeback: { texts: false },
+  /** arcade.server.ts: Flightpath bullRev 9 (the darts stall), before the comeback's bullRev 10 (archery, 18 Dec 2026). */
+  bullseyePreComeback: { texts: false },
+  /** arcade.server.ts: Swerve unstamped (the five-lane runner), before the comeback's swerveRev 2 (the rock field, 18 Dec 2026). */
+  swervePreComeback: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */
   snakePreOvercharge: { texts: false },
   /** arcade.server.ts: Blockzone blockfallRev 2 (Normal) and 3 (levels), before blockfallRev 4's Overcharge (stage 12 O1). */
@@ -192,6 +200,10 @@ export const DEAL_PINS = {
   rallyPreOvercharge: { texts: false },
   /** arcade.server.ts: Tempo beatRev 13 at every level, before beatRev 14's Overcharge (stage 12 O2, 4 Dec 2026). */
   beatPreOvercharge: { texts: false },
+  /** arcade.server.ts: Rally rallyRev 15 at every level, before rallyRev 16's placement scoring (the Retro redesign, 18 Dec 2026). */
+  rallyPreRedesign: { texts: false },
+  /** arcade.server.ts: Tempo beatRev 14 at every level, before beatRev 15's Perfect streak worth 25 (the Retro redesign, 18 Dec 2026). */
+  beatPreRedesign: { texts: false },
   /** Restore the original Fast awards on the same revision 16 deal bank. */
   crossPreFast: { texts: false },
   /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */
@@ -204,6 +216,12 @@ export const DEAL_PINS = {
   bastionPreOvercharge: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 17 at every level, before orbitRev 18's Overcharge (stage 12 O3, 4 Dec 2026). */
   orbitPreOvercharge: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 18 at every level, before orbitRev 19 took SET CHECKPOINT away (the Action redesign build, 18 Dec 2026). */
+  orbitPreChase: { texts: false },
+  /** arcade.server.ts: Tilt tiltRev 13 at every level, before tiltRev 14 leaned the disc (the Strategy redesign build, 18 Dec 2026). */
+  tiltPreLean: { texts: false },
+  /** arcade.server.ts: Iron Wall bastionRev 6 at every level, before bastionRev 7's larger far tanks (the Action redesign review, 18 Dec 2026). */
+  bastionPreBig: { texts: false },
   /** arcade.server.ts: Coral Pop bubbleRev 12 at every level, before bubbleRev 13's Overcharge (stage 12 O3, 4 Dec 2026). */
   bubblePreOvercharge: { texts: false },
   /** arcade.server.ts: Ball Tracker btRev 9 at every level, before btRev 10's Overcharge (stage 12 O3, 4 Dec 2026). */
@@ -244,6 +262,14 @@ export const DEAL_PINS = {
   inkPreD6: { texts: true },
   /** sports.server.ts: Crazy Golf golfRev 3, before D6's golfRev 4 (each part full where the realistic elite fills it, 27 Nov 2026). */
   minigolfPreD6: { texts: true },
+  /** sports.server.ts: Crazy Golf golfRev 4, before golfRev 5 (the signed Sports redesign: elite pars, landing pads, Dec 2026). */
+  minigolfPreSig: { texts: true },
+  /** sports.server.ts: Cue Ball poolRev 5, before poolRev 6 (the signed Sports redesign: fouls −5, position zones, Dec 2026). */
+  poolPreZones: { texts: true },
+  /** sports.server.ts: Cue Ball poolRev 6, before poolRev 7 (the gallery's bigger ball, Joe's round-2 review, 19 Dec 2026). */
+  poolPreBigBall: { texts: false },
+  /** sports.server.ts: Curl Champ curlRev 4's banks (Normal curlingBankV4, the levels curlingLevelBanks), before curlRev 5 (the signed Sports redesign, Dec 2026). */
+  curlingPreRedesign: { texts: false },
   /**
    * D6's sixteen games' level deals (23 Nov 2026): every level deal as on main 7e25a4d0, before D6's levels (Five Hands
    * fiveHandsRev 3's levels on any seed, …). Checks written for the levels before pin it.
@@ -285,6 +311,28 @@ export const DEAL_PINS = {
   preLogicDeadline: { texts: false },
   /** killerSudoku.ts: Box Six sudokuRev 1, before it became Killer Sudoku (the Logic redesign, 14 Dec 2026). */
   preKiller: { texts: true },
+  /**
+   * ballTrack.server.ts: Ball Tracker as the arcade marble run (btRev 10 and before), before it came back as a Logic
+   * puzzle on btRev 11 (comebacks build 2, 18 Dec 2026). Checks written for the arcade stamps pin it.
+   */
+  balltrackPreLogic: { texts: true },
+  /**
+   * ringsGear.server.ts: Turntable as five concentric rings and a link legend (ringsRev 4 and before), before it came
+   * back as a gear train on ringsRev 5 (comebacks build 2, 18 Dec 2026). Checks written for the older stamps pin it.
+   */
+  ringsPreGears: { texts: true },
+  /**
+   * sports.server.ts: Top Bins on freekickRev 6 / 7 (the layered free kick and its levels), before it came back on
+   * freekickRev 8 (comebacks build 2, 18 Dec 2026: the drawn path, the reading keeper, the short pass). Checks written
+   * for the older stamps pin it.
+   */
+  freekickPreV8: { texts: true },
+  /**
+   * sports.server.ts: Home Run on homerunRev 5 / 6 (the innings and D6's levels), before it came back on homerunRev 7
+   * (comebacks build 2, 18 Dec 2026: the grown ball, the shifts and lit gaps, five parts). Checks written for the older
+   * stamps pin it.
+   */
+  homerunPreV7: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

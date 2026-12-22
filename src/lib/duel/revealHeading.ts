@@ -33,15 +33,32 @@ const YOURS = new Set([
   "reaction",
   "tubes",
   "stopwatch",
+  "sprint",
   "tendrop",
+  "snap",
+  "trio",
   "tower",
   "whack",
   "stroop",
+  // Landing Lights (Dec 2026): the run's own traffic map.
+  "landing",
   "swerve",
   "dual",
   "steady",
   "rooftop",
   "hotfloor",
+  // Common Ground (Dec 2026): the last pair the player reached, with their run's count above it.
+  "commonground",
+  // Three Cups (Dec 2026): the player's own picks, round by round.
+  "cups",
+  // Joulz (18 Dec 2026): the reveal is the player's own run.
+  "storm",
+  // Joulz (18 Dec 2026): the reveal is the player's own run.
+  "chargebank",
+  // Joulz (18 Dec 2026): the reveal is the player's own run.
+  "circuit",
+  // Joulz (19 Dec 2026): the reveal is the player's own run.
+  "divide",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */
@@ -55,6 +72,12 @@ const BOTH = new Set([
   "dig",
   "gravity",
   "kakuro",
+  // Codebreaker (Dec 2026): the player's own rows over the code.
+  "codebreaker",
+  // Blueprint (Dec 2026): the par stack under the player's shadows.
+  "blueprint",
+  // Untangle (Dec 2026): the par drags over the player's own beads.
+  "untangle",
   "letterwheel",
   "maze",
   "measure",
@@ -63,6 +86,7 @@ const BOTH = new Set([
   "spotdiff",
   "strikeout",
   "swapword",
+  "wordthief",
   "wordhunt",
   "wordsearch",
   "wordslide",
@@ -110,7 +134,14 @@ export function revealShows(puzzle: PuzzleData, correct: boolean | null, switchS
     case "fences":
     case "fillomino":
     case "bridges":
+    // Crowns (Dec 2026): solved, the player's board; otherwise their crowns marked against the solution.
+    case "queens":
       return correct ? "yours" : "both";
+    // Round Trip (Dec 2026): the player's loop drawn over the best loop on one map.
+    case "roundtrip":
+    // True Colours (Dec 2026): each card with your grab and the right grab beside it.
+    case "truecolours":
+      return "both";
     default:
       // A switch game whose columns weren't found yet, or a game not audited: say both rather than claim one side.
       return "both";

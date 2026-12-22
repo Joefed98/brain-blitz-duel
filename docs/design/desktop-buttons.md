@@ -19,7 +19,7 @@ The card games draw Undo / Reset / Hint in their canvas (not DOM buttons), so th
 | Skid (`iceslide`) | pattern | always on a computer | ← → ↑ ↓ / WASD slide; or drag-flick on the board |
 | Heave (`push`) | pattern | always on a computer | ← → ↑ ↓ / WASD step; or drag-flick on the board |
 
-## Keep with key hints (42 games)
+## Keep with key hints (43 games)
 
 A hint is a small badge at the button's top-right corner, drawn in a layer over the board (never on the button), so the button keeps its own label, size and markup and the mouse plays exactly as before. A button with no key shows none, and neither does a button whose label already is its key (the digits, the operators, Enter, ⌫).
 
@@ -31,6 +31,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Mahjong Solitaire (`mahjong`) | arcade | undo → Z; reset → R; shuffle → S |  |
 | Crazy Golf (`minigolf`) | arcade | (putt|chip) → C | C switches between putt and chip |
 | Orbit (`orbit`) | arcade | checkpoint → C |  |
+| Outpost (`outpost`) | arcade | Bolt(?! II) → 1; Frost(?! II) → 2; Mortar(?! II) → 3; II: (Arc|Glacier|Cluster) → 1; II: (Lance|Shatter|Skyburst) → 2; Send early → Space |  |
 | Cue Ball (`pool`) | arcade | spin → WASD |  |
 | Bomb Defusal (`bomb`) | attention | defuse → Enter; reset → R | the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint |
 | Tally (`countup`) | attention | none | every key is the label on its button (0–9, ⌫, Enter): no hint |
@@ -59,6 +60,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Lightbender (`laser`) | pattern | fire → Space; undo → Z; reset → R |  |
 | Pipeline (`pipes`) | pattern | undo → Z; reset → R |  |
 | Gridlock (`unblock`) | pattern | undo → Z; reset → R |  |
+| Snap (`snap`) | speed | tap → Space |  |
 | Cryptogrid (`codeword`) | word | none | the keypad's keys are the letters themselves |
 | Roundabout (`letterwheel`) | word | submit → Enter; clear → Esc; shuffle → Space |  |
 | Strikeout (`strikeout`) | word | delete → ⌫; solve → Enter | the keypad's keys are the letters themselves |
@@ -67,6 +69,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Lookout (`wordsearch`) | word | done → Enter |  |
 | Slider (`wordslide`) | word | undo → Z; reset → R |  |
 | Nucleus (`wordsmith`) | word | clear → Esc | Enter is the label on its button: no hint |
+| Word Thief (`wordthief`) | word | clear → Esc | Enter is the label on its button: no hint |
 
 ## Decided (Joe, 30 Nov 2026)
 

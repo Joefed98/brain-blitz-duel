@@ -7,13 +7,20 @@
  */
 
 import { beatCheckpoint } from "./beat";
+import { landingCheckpoint } from "./landing";
 import { binTossCheckpoint } from "./binToss";
 import { brkCheckpoint } from "./breaker";
 import { pinCheckpointAny } from "./pinball4";
 import { minesCheckpoint } from "./minesweeper";
 import { mahjongCheckpoint } from "./mahjong";
+import { stormCheckpoint } from "./storm";
+import { cbCheckpoint } from "./chargebank";
+import { ctCheckpoint } from "./circuit";
+import { divideCheckpoint } from "./divide";
 import { fcCheckpoint } from "./cards/freecell";
+import { nsCheckpoint } from "./nightshift";
 import { tpCheckpoint } from "./cards/tripeaks";
+import { rummyCheckpoint } from "./cards/rummy";
 import { psCheckpoint } from "./cards/pokerSquares";
 import { fhCheckpoint } from "./cards/fiveHands";
 import { pyCheckpoint } from "./cards/pyramid";
@@ -21,6 +28,7 @@ import { gsCheckpoint } from "./cards/golfSol";
 import { mgCheckpoint } from "./cards/muggins";
 import { bubCheckpoint } from "./bubble";
 import { bullseyeCheckpoint } from "./bullseye";
+import { FP_MARK, fpCheckpoint, type FpState } from "./flight10";
 import { crossCheckpoint } from "./cross";
 import { dualCheckpoint } from "./dual";
 import { hoverCheckpoint } from "./hover";
@@ -30,9 +38,11 @@ import { ricoCheckpoint } from "./ricochet";
 import { isMoonState, moonCheckpoint, ninjaCheckpoint, NINJA_REV } from "./ricochetNinja";
 import { skylineCheckpoint } from "./skyline";
 import { sliceCheckpoint } from "./slice";
+import { rcCheckpoint } from "./reactor";
 import { snakeCheckpoint } from "./snake";
 import { stdCheckpoint } from "./steady";
 import { swerveCheckpoint } from "./swerve";
+import { SV_MARK, svCheckpoint, type SvState } from "./swerve2";
 import { whackCheckpoint } from "./whack";
 import { tenDropCheckpoint } from "./tenDrop";
 import { wordfallCheckpoint } from "./wordfall";
@@ -59,6 +69,13 @@ import { poolCheckpoint } from "./pool";
 import { curlingCheckpoint } from "./curling";
 import { bfCheckpoint } from "./blockfall";
 import { arCheckpoint } from "./alleyroll";
+import { downhillCheckpoint } from "./downhill";
+import { slipstreamCheckpoint } from "./slipstream";
+import { prCheckpoint } from "./puckrush";
+import { vgCheckpoint } from "./vertigo";
+import { goldrushCheckpoint } from "./goldrush";
+import { touchdownCheckpoint } from "./touchdown";
+import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -87,11 +104,17 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   fivehands: fhCheckpoint,
   pyramid: pyCheckpoint,
   golfsol: gsCheckpoint,
+  rummy: rummyCheckpoint,
+  nightshift: nsCheckpoint,
   muggins: mgCheckpoint,
   blockfall: bfCheckpoint,
   alleyroll: arCheckpoint,
+  puckrush: prCheckpoint,
+  vertigo: vgCheckpoint,
+  outpost: opCheckpoint,
   bubble: bubCheckpoint,
-  bullseye: bullseyeCheckpoint,
+  // bullRev 10 (Flightpath's comeback) is its own sim (flight10.ts), marked by `fp`.
+  bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),
   cross: crossCheckpoint,
   dual: dualCheckpoint,
   hover: hoverCheckpoint,
@@ -101,9 +124,10 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   ricochet: (s: any) => (isMoonState(s) ? moonCheckpoint(s) : s && s.rev === NINJA_REV ? ninjaCheckpoint(s) : ricoCheckpoint(s)),
   skyline: skylineCheckpoint,
   slice: sliceCheckpoint,
+  reactor: rcCheckpoint as never,
   snake: snakeCheckpoint,
   steady: stdCheckpoint,
-  swerve: swerveCheckpoint,
+  swerve: (s: any) => (s && (s as SvState).sv === SV_MARK ? svCheckpoint(s) : swerveCheckpoint(s)),
   whack: whackCheckpoint,
   tendrop: tenDropCheckpoint,
   wordfall: wordfallCheckpoint,
@@ -122,6 +146,15 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   hotfloor: hotfloorCheckpoint,
   snip: snipCheckpoint,
   balltrack: btCheckpoint,
+  downhill: downhillCheckpoint,
+  slipstream: slipstreamCheckpoint,
+  storm: stormCheckpoint, // Joulz, 18 Dec 2026
+  chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
+  circuit: ctCheckpoint, // Joulz, 18 Dec 2026
+  landing: landingCheckpoint,
+  goldrush: goldrushCheckpoint,
+  touchdown: touchdownCheckpoint,
+  divide: divideCheckpoint, // Joulz, 19 Dec 2026
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

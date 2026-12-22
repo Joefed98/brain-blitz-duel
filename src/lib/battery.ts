@@ -173,9 +173,11 @@ function bindGate(): void {
 
 /**
  * An arcade loop's next frame, in place of `requestAnimationFrame(loop)` at the top of the loop.
- * Returns the frame id for cancelArenaFrame (0 while parked or hidden).
+ * Returns the frame id for cancelArenaFrame (0 while parked or hidden). `keepMs`: an over or locked arena keeps drawing
+ * at least this long before it parks (PARK_AFTER_MS unless the stage asks for longer: a 3D finish playing through its
+ * end hold).
  */
-export function arenaFrame(loop: FrameRequestCallback): number {
+export function arenaFrame(loop: FrameRequestCallback, keepMs = PARK_AFTER_MS): number {
   if (typeof window === "undefined" || stopped.has(loop)) return 0;
   bindGate();
   let park = parking.get(loop);
@@ -189,7 +191,7 @@ export function arenaFrame(loop: FrameRequestCallback): number {
   if (arenaLocked || arcadeClockEnded()) {
     if (park.since < 0) park.since = now;
   } else park.since = -1;
-  if (park.since >= 0 && now - park.since >= PARK_AFTER_MS) {
+  if (park.since >= 0 && now - park.since >= Math.max(PARK_AFTER_MS, keepMs)) {
     parkForTick(loop);
     return 0;
   }

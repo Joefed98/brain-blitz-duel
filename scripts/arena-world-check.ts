@@ -62,6 +62,9 @@ interface Seen {
   cropB: number; // Changed with Joe's approval, 28 Nov 2026
   clipped: string | null;
   arena: boolean;
+  /** A [data-fill-slot] arena (Roofbound, Puck Rush, Vertigo): drawn to fill its slot, so judged against the slot, not the world's ratio. (Changed with Joe's approval, 19 Dec 2026) */
+  fill: boolean;
+  slot: { w: number; h: number } | null;
 }
 
 function probe(): Seen {
@@ -97,6 +100,8 @@ function probe(): Seen {
     cropB, // Changed with Joe's approval, 28 Nov 2026
     clipped,
     arena: Boolean(document.querySelector("[data-arena]")),
+    fill: Boolean(arena?.hasAttribute("data-fill-slot")), // Changed with Joe's approval, 19 Dec 2026
+    slot: slot ? { w: slot.getBoundingClientRect().width, h: slot.getBoundingClientRect().height } : null, // Changed with Joe's approval, 19 Dec 2026
   };
 }
 
@@ -131,7 +136,12 @@ try {
         // Whole pixels: the computer rounds the world's width down to 2 px and its height to 1 px, so the box matches the
         // world's ratio within 2.5 px along one of its sides.
         const offBy = Math.min(Math.abs((s.box.w * wh) / ww - s.box.h), Math.abs((s.box.h * ww) / wh - s.box.w));
-        if (offBy > 2.5) failures.push(`${where}: drawn ${s.box.w.toFixed(1)}×${s.box.h.toFixed(1)}, not the world's ${ww}:${wh} (more or less of the world shown)`);
+        // Changed with Joe's approval, 19 Dec 2026: a [data-fill-slot] arena fills its slot (Roofbound, Puck Rush, Vertigo), so it is judged against the slot's size, not the world's ratio.
+        if (s.fill) {
+          // It fills the slot's height, and its width too, or, where the slot is wider than the world (a sideways tablet or a computer), the world's ratio.
+          const fillsWidth = !!s.slot && Math.abs(s.box.w - s.slot.w) <= 2.5;
+          if (!s.slot || Math.abs(s.box.h - s.slot.h) > 2.5 || !(fillsWidth || offBy <= 2.5)) failures.push(`${where}: drawn ${s.box.w.toFixed(1)}×${s.box.h.toFixed(1)}, not its slot's ${s.slot ? `${s.slot.w.toFixed(1)}×${s.slot.h.toFixed(1)}` : "(no slot)"} (a fill-slot arena fills it)`);
+        } else if (offBy > 2.5) failures.push(`${where}: drawn ${s.box.w.toFixed(1)}×${s.box.h.toFixed(1)}, not the world's ${ww}:${wh} (more or less of the world shown)`);
         if (s.clipped) failures.push(`${where}: the world is ${s.clipped}`);
         proofs++;
       } catch (e) {

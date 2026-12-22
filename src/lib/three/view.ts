@@ -15,6 +15,11 @@ export interface ThreeView<S> {
   draw(state: Readonly<S>, size: CanvasSize, ratio: number, nowMs: number): void;
   /** Draws the 2D layer over it (the HUD, words and finishes), on the stage's cleared 2D canvas. */
   overlay(ctx: CanvasRenderingContext2D, state: Readonly<S>, size: CanvasSize): void;
+  /**
+   * How dark the finish has made the world (0–1, a black overlay's alpha), so the stage dims the scenery beyond the
+   * world box with it (Iron Wall's brick wall below the world, Joe's review round 2 of #762). Optional: 0 when absent.
+   */
+  finishShade?(): number;
   dispose(): void;
 }
 

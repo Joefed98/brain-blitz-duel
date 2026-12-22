@@ -3,6 +3,43 @@
 29–30 Oct 2026, batch B of the arcade scoring standard (`src/lib/arcade/arcadeStandard.ts`). Rooms deal **bullRev 9**
 (was bullRev 8). Every older stamp replays and scores exactly as before.
 
+## Flightpath's comeback (bullRev 10, 18 Dec 2026)
+
+Flightpath came back to rooms on 18 Dec 2026 as archery (comebacks build 1, Joe's signed gallery round 2,
+`docs/mockups/retired-return-dec-2026/bullseye/` on draft PR 754). Rooms deal bullRev 10 at every level; bullRev 1 to 9
+rounds replay, score and draw exactly as before (`comebacks-legacy-check`). Sim `src/lib/arcade/flight10.ts`, camera
+`flightLayout.ts`, 2D art `flight10.renderer.ts`, 3D view `src/lib/three/games/flight3d.ts` (behind the 3D switch),
+stage `Flight10Stage` (`src/puzzles/bullseye.tsx`), replay `replayFlight10Run(seed, raw, level)`
+(`src/lib/duel/flight10.ts`), proved deal `src/lib/duel/flightDealV10.server.ts` (`bun scripts/flight10-deal.ts`),
+oracle `scripts/flight10-oracle.ts`, check `flight10-check`.
+
+- Twelve arrows in four ends of three, or 60 s (the puzzle carries its own `timeLimitMs`, 63 000). Inputs: hold (k1)
+  and release (k2), each with the draw `a` (0 to 1024) and the aim `b`/`c` (quarter cm). The draw only grows during a
+  pull; a let-go under 64 shoots nothing (`FP_MIN_SHOT`; the stage sends none).
+- At full draw the sight sways; held still for 10 ticks the breath steadies it while the level's breath lasts (Easy
+  2.5 s, Normal 2 s, Hard 1.5 s, Expert 1 s with a heartbeat). The arrow flies the sim's arc at a pace set by the draw;
+  the wind drifts it (Normal one wind an end, Hard and Expert a wind an arrow; Expert gusts in flight).
+- The boss slides on Normal's end 4, Hard's ends 3 and 4 and Expert's ends 2 to 4 (Expert's also bobs, and its end 4 is
+  shot from 22 m). Hoops stand on the line of a full-draw arrow to the gold: Easy 5 on arrows 8 to 12, Normal 6 from
+  arrow 7, Hard 6 and Expert 7 from arrow 4.
+
+| Part        | Max | How it pays                                                        |
+| ----------- | --: | ------------------------------------------------------------------ |
+| Arrow total | 130 | the ring points (10 to 1, an X counts 10), a straight line, full at 108 |
+| Inner tens  |  30 | 3 for each X                                                       |
+| Hoop shots  |  25 | 5 for each arrow through its hoop that lands on the face           |
+| Calm ends   |  15 | 5 for each of ends 2 to 4 with all three arrows 8 or better        |
+
+**Proved deal**: for each level, the seeds of the 260 candidates on which the oracle (no release sooner than 0.25 s
+after its arrow is nocked, a full draw on every arrow) scores exactly 200 through the server's grade of the dealt
+puzzle: 260 of 260 at every level (`flight10-check` replays a sample, all of them with `CHECKS_FULL=1`).
+
+**Skill bot** (`scripts/arcade-skill-bands/bots/bullseye.ts`, `botV10`): the oracle's aim plus the human's aim error,
+the draw held 12 ticks before the release, the release off by the human's timing error. `--rev=now`, Normal, 10 seeds,
+median (p10 to p90): Average 80 (64 to 87), Good 98 (87 to 106), Great 128 (118 to 136), Near-perfect 156 (140 to 163).
+
+---
+
 ## Parts (200 in all)
 
 | Part | Max | How it pays |

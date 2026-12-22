@@ -12,6 +12,9 @@ import { isMoonRev, isNinjaRev, replayMoonRun, replayNinjaRun, replayRicoRun } f
 import { replaySkylineRun } from "../src/lib/duel/skyline";
 import { replayBinTossRun } from "../src/lib/duel/binToss";
 import { replayBullseyeRun } from "../src/lib/duel/bullseye";
+import { replayFlight10Run } from "../src/lib/duel/flight10";
+import { BULLSEYE_REV_COMEBACK } from "../src/lib/arcade/flight10";
+import { replaySwerve2Run } from "../src/lib/duel/swerve2";
 import { replayMatchupRun } from "../src/lib/duel/matchup";
 import { replayBreakerRun } from "../src/lib/duel/breaker";
 import { replayPinballRun } from "../src/lib/duel/pinball";
@@ -44,9 +47,16 @@ import { replayWordfallRun } from "../src/lib/duel/wordfall";
 import { replayColourClashRun } from "../src/lib/duel/colourClash";
 import { minigolfCourseOf, replayMinigolfRun } from "../src/lib/duel/minigolf";
 import { replayPoolRun } from "../src/lib/duel/pool";
+import { replayNightshiftRun } from "../src/lib/duel/nightshift";
+import type { Level } from "../src/lib/levels/levels";
 import { replayCurlingRun } from "../src/lib/duel/curling";
 import { replayBlockfallRun } from "../src/lib/duel/blockfall";
 import { replayAlleyRollRun } from "../src/lib/duel/alleyroll";
+import { replayRummyRun } from "../src/lib/duel/rummy";
+import { replayReactorRun } from "../src/lib/duel/reactor";
+import { replayPuckRushRun } from "../src/lib/duel/puckrush";
+import { replayVertigoRun } from "../src/lib/duel/vertigo";
+import { replayOutpostRun } from "../src/lib/duel/outpost";
 
 export interface ServerReplay {
   score: number;
@@ -58,7 +68,9 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   hover: (p, a) => replayHoverRun(p.seed, a, p.hoverRev),
   skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev),
   bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev),
-  bullseye: (p, a) => replayBullseyeRun(p.seed, a, p.winds, p.bullRev),
+  bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
+  // Swerve: only the comeback (swerveRev 2) has an engine replay.
+  swerve: (p, a) => replaySwerve2Run(p.seed, a, p.level, p.swerveRev),
   matchup: (p, a) => replayMatchupRun(p.seed, a, p.matchupRev),
   breaker: (p, a) => replayBreakerRun(p.seed, a, p.brkRev),
   pinball: (p, a) => replayPinballRun(p.seed, a, p.pinRev),
@@ -77,7 +89,11 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   bastion: (p, a) => (isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
   pyramid: (p, a) => replayPyramidRun(p.seed, a, p.pyramidRev),
   golfsol: (p, a) => replayGolfSolRun(p.seed, a, p.golfSolRev),
+  nightshift: (p, a) => replayNightshiftRun(p.seed, a, (p as { level?: Level | null }).level),
+  // The Reactor (reactorRev 1, Dec 2026): on the stored level. Added with the new-games batch (21 Dec 2026).
+  reactor: (p, a) => replayReactorRun(p.seed, a, (p as { reactorRev?: number | null }).reactorRev, (p as { level?: Level | null }).level),
   muggins: (p, a) => replayMugginsRun(p.seed, a, p.mugginsRev),
+  rummy: (p, a) => replayRummyRun(p.seed, a, p.rummyRev, (p as { level?: string | null }).level),
   rally: (p, a) => replayRallyRun(p.seed, a, p.rallyRev),
   slice: (p, a) => replaySliceRun(p.seed, a, p.sliceRev),
   bubble: (p, a) => replayBubbleRun(p.seed, a, p.bubbleRev, (p as { level?: unknown }).level),
@@ -105,6 +121,12 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   curling: (p, a) => replayCurlingRun(p.seed, a, p.curlRev),
   blockfall: (p, a) => replayBlockfallRun(p.seed, a, p.blockfallRev),
   alleyroll: (p, a) => replayAlleyRollRun(p.seed, a, p.alleyRollRev),
+  // Puck Rush (puckRev 1, Dec 2026): on the stored level.
+  puckrush: (p, a) => replayPuckRushRun(p.seed, a, p.puckRev, p.level),
+  // Vertigo (vertigoRev 1, Dec 2026): on the stored level.
+  vertigo: (p, a) => replayVertigoRun(p.seed, a, p.vertigoRev, p.level),
+  // Outpost (outpostRev 1, Dec 2026): on the stored level.
+  outpost: (p, a) => replayOutpostRun(p.seed, a, p.outpostRev, p.level),
 };
 
 export function serverReplay(puzzle: PuzzleData, answer: string): ServerReplay {

@@ -1,12 +1,8 @@
-/* Only the Logic stages that publish a single compact counter in the existing goal slot. */
+/* The Logic stages that publish a live count to the goal line (useLogicCounter.ts). */
 [data-frame="puzzle"]:has([data-game-stage] :is([data-logic-stage="shikaku"], [data-flood-look], [data-mosaic], [data-logic-stage="lightup"], [data-logic-stage="tents"], [data-logic-stage="bridges"], [data-logic-stage="fences"], [data-logic-stage="fillomino"], [data-polish="trail"], [data-tubes-look], [data-tower-look], [data-killer])) > [data-goal-line] {
+  /* Hybrid A (Dec 2026): the goal on the left and the count on the right, as every goal line; only the tighter foot stays. */
   margin-bottom: 4px;
   font-variant-numeric: tabular-nums;
-  & .game-goal-row {
-    justify-content: center;
-    font-size: clamp(17px, 5.2vw, 21px);
-    font-weight: 700;
-  }
 }
 [data-frame="puzzle"] [data-game-stage] :is([data-logic-stage="lightup"], [data-logic-stage="tents"], [data-logic-stage="bridges"], [data-logic-stage="fillomino"], [data-killer]) [data-game-arena="logic"] {
   /* Use part of the phone column's 12 px gutters, keeping the board and its hit surface together. */

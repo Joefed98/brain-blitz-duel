@@ -57,11 +57,11 @@ import {
   CURL_INPUT_SWEEP,
   CURL_INPUT_THROW,
   CURL_START_MAX,
-  CURLING_REV,
+  CURLING_REV_V4 as CURLING_REV,
   CURLING_REV_V1,
   CURLING_REV_V2,
   CURLING_REV_V3,
-  CURLING_STD_SPEC,
+  CURLING_STD_SPEC_V4 as CURLING_STD_SPEC,
   CURLING_STD_SPEC_V2,
   CURLING_STD_SPEC_V3,
   CORE_EDGE_V4,
@@ -95,6 +95,7 @@ import { CURLING_BANK } from "../src/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "../src/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "../src/lib/duel/curlingBankV3.server";
 import { CURLING_BANK_V4 } from "../src/lib/duel/curlingBankV4.server";
+import { CURLING_BANK_V5 } from "../src/lib/duel/curlingBankV5.server";
 import { generateCurling } from "../src/lib/duel/sports.server";
 
 let checks = 0;
@@ -114,7 +115,7 @@ const witnessV3: Record<string, string> = Object.fromEntries(witnessesV3.map((w)
 const witnessesV4 = JSON.parse(readFileSync(new URL("./fixtures/curling-witness-v4.json", import.meta.url), "utf8")) as WitnessV2[];
 const witnessV4: Record<string, string> = Object.fromEntries(witnessesV4.map((w) => [String(w.seed), witnessRaw(w, CURLING_REV)]));
 
-ok(CURLING_REV === 4 && CURLING_REV_V3 === 3 && CURLING_REV_V2 === 2 && CURLING_REV_V1 === 1, "rooms deal curlRev 4; curlRev 3, 2 and 1 replay");
+ok(CURLING_REV === 4 && CURLING_REV_V3 === 3 && CURLING_REV_V2 === 2 && CURLING_REV_V1 === 1, "curlRev 4, 3, 2 and 1 replay (rooms deal curlRev 5: curling-v5-check)");
 
 /* ============================== curlRev 1 ============================== */
 
@@ -387,7 +388,7 @@ ok(perfectV3 === CURLING_BANK_V3.length, `every curlRev 3 bank witness: eight on
     ok(t.pts[0] === curlStonePointsFor(CURLING_REV_V3, t.x[0]!, t.y[0]!) && t.live[0] === 1, "curlRev 3: a thrown stone is scored on curlRev 3's line");
   }
   ok(CURLING_STD_SPEC_V3.rev === 3 && CURLING_STD_SPEC_V3.parts.map((p) => `${p.key}:${p.max}`).join() === "core:120,takeouts:30,redring:30,hold:20", "curlRev 3: the same parts and maximums");
-  ok(curlingStdParts({ ...s0, rev: 5 }) === null, "a revision past 4 has no parts");
+  ok(curlingStdParts({ ...s0, rev: 6 }) === null, "a revision past 5 has no parts");
   let idle = game.init(seed);
   while (!idle.over) idle = game.step(idle, null);
   ok(game.score(idle) === 0, "curlRev 3: no input scores 0");
@@ -495,7 +496,7 @@ for (const seed of CURLING_BANK_V4) {
 ok(perfectV4 === CURLING_BANK_V4.length, `every curlRev 4 bank witness: eight on the button and counting, all three reds out, holding shot, 200 through the server replay on curlRev 4 (${perfectV4} of ${CURLING_BANK_V4.length})`);
 for (let i = 0; i < 50; i++) {
   const p = generateCurling();
-  ok(CURLING_BANK_V4.includes(p.seed) && p.curlRev === CURLING_REV, `rooms deal a curlRev 4 bank sheet on curlRev 4 (${p.seed})`);
+  ok(CURLING_BANK_V5.includes(p.seed) && p.curlRev === 5, `rooms deal a curlRev 5 bank sheet on curlRev 5 (${p.seed})`);
 }
 
 /* The rules: curling's count, the core's line, the rest as curlRev 3. */

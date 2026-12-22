@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trio · gallery mockup (Dec 2026)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/trio.css">
+</head>
+<body class="ph">
+<!--
+  One Trio phone, drawn from the real deals and kit runs in assets/data.json (seed 10003, the first half's generateTrio).
+  ?lv=normal|easy  then  ?s=play | select | found | lock | late | win | loss | reveal | legend
+  play    the table mid-round, one card picked        select  a trio picked, about to be claimed
+  found   the claimed trio lights up and is replaced  lock    a wrong claim: the table locked for 3 s
+  late    past the goal, still going                  win     in-world finish         loss  in-world finish
+  reveal  the answer reveal with a picture of the run legend  the nine shapes and fills, in one colour (colour-blind check)
+  Mockup only: nothing here changes the rules, the deal or the scoring.
+-->
+<div class="bg"></div>
+<header class="hdr" id="hdr"></header>
+<div class="fig" id="fig"></div>
+<main class="play" id="play"></main>
+<div class="dock" id="dock"></div>
+<script src="assets/trio.js"></script>
+</body></html>

@@ -35,7 +35,7 @@ export function isV5(type: string): boolean {
 }
 
 /** Puzzle games whose tile keeps its own world (its backgrounds.ts scene) under the rig, as every arcade game does. */
-export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot"]);
+export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot", "landing"]);
 
 /** The field: the game's own world (every arcade game, and OWN_WORLD) or its category's lit field. */
 export function ownWorld(type: string): boolean {
@@ -105,6 +105,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   strikeout: { top: 13, bottom: 74 },
   codeword: { top: 4, bottom: 66, cut: 66 },
   swapword: { top: 0, bottom: 62, cut: 54 },
+  wordthief: { top: 4, zoom: 1 },
   // Number
   balance: { top: 22, bottom: 86 },
   target: { top: 6, bottom: 88 },
@@ -121,6 +122,8 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   whack: { top: 0, zoom: 1 },
   tendrop: { top: 4, bottom: 94 },
   clayshoot: { top: 16, zoom: 1 },
+  snap: { top: 6, zoom: 1 },
+  sprint: { top: 0, zoom: 1 },
   // Attention
   symscan: { top: 0, zoom: 1 },
   spotdiff: { top: 10, zoom: 1 },
@@ -128,6 +131,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   maze: { top: 4, zoom: 1 },
   bomb: { top: 4, bottom: 84 },
   pairmatch: { top: 4, zoom: 1.06 },
+  cups: { top: 0, zoom: 1 },
   // Pattern
   unblock: {
     top: 2,
@@ -137,6 +141,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   },
   blockparty: { top: 0, zoom: 1 },
   pipes: { top: 6, zoom: 1 },
+  trio: { top: 4, zoom: 1 },
   flow: { top: 4, zoom: 1 },
   iceslide: { top: 0, zoom: 1 },
   push: { top: 4, zoom: 1 },
@@ -147,6 +152,9 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   // Polypotions: the glass runs off the top; the coloured bases end above the stars (about 59 tile px).
   tubes: { top: 44, zoom: 1.05 },
   safe: { top: 26, zoom: 1.2 },
+  codebreaker: { top: 6, zoom: 1 },
+  blueprint: { top: 6, zoom: 1 },
+  untangle: { top: 6, zoom: 1 },
   nonogram: { top: -2, bottom: 56, cut: 47 },
   flood: { top: 2, zoom: 1 },
   // Logic
@@ -181,15 +189,24 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   // edge shows along the top (Joe's polish list, 4 Dec 2026).
   pool: { top: 6, zoom: 1.06, cx: 56, rotate: -3 },
   curling: { top: 4, zoom: 1 },
+  downhill: { top: 4, zoom: 1 },
+  slipstream: { top: 4, zoom: 1 },
   blockfall: { top: 4, zoom: 1 },
+  goldrush: { top: 4, zoom: 1 },
+  touchdown: { top: 4, zoom: 1 },
   rally: { top: 4, zoom: 1 },
   bubble: { top: 4, zoom: 1 },
   beat: { top: 4, zoom: 1 },
   snake: { top: 6, zoom: 1 },
   cross: { top: 20, zoom: 1 },
   ricochet: { top: 4, zoom: 1 },
+  storm: { top: 4, zoom: 1 },
+  chargebank: { top: 4, zoom: 1 },
+  circuit: { top: 4, zoom: 1 },
+  reactor: { top: 4, zoom: 1 },
   wavefront: { top: 4, zoom: 1 },
   bastion: { top: 10, zoom: 1 },
+  divide: { top: 4, zoom: 1 },
   flip: { top: 14, zoom: 1.1 },
   inkbridge: { top: 10, zoom: 1 },
   burst: { top: 4, zoom: 1 },
@@ -197,6 +214,9 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   swing: { top: 4, zoom: 1 },
   tilt: { top: 4, zoom: 1 },
   balltrack: { top: 4, zoom: 1 },
+  puckrush: { top: 4, zoom: 1 },
+  vertigo: { top: 4, zoom: 1 },
+  outpost: { top: 4, zoom: 1 },
 };
 
 export function liftOf(type: string): Lift {

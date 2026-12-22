@@ -103,6 +103,46 @@
   max-width: 100%;
   color: var(--jz-text-3);
 }
+/* The column figure (opt-in, `cols`; the new-games gallery's kit, Dec 2026): the centred figure, then small columns,
+   each a label in capitals over its value, divided by a thin rule. */
+[data-figure-own][data-figure-cols] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+[data-figure-own][data-figure-cols] .figure-unit {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.figure-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid color-mix(in srgb, var(--jz-text) 22%, transparent);
+}
+.figure-slot .figure-col-label {
+  min-width: 0;
+  white-space: nowrap;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jz-text-3);
+}
+.figure-col-value {
+  white-space: nowrap;
+  font-size: var(--jz-size-body);
+  line-height: var(--jz-line-body);
+  font-weight: var(--jz-weight-black);
+  color: var(--jz-text);
+  font-variant-numeric: tabular-nums;
+}
+.figure-col[data-tone="gold"] .figure-col-value { color: var(--jz-gold); }
+.figure-col[data-tone="warn"] .figure-col-value { color: var(--jz-loss); }
+.figure-col[data-tone="caution"] .figure-col-value { color: var(--jz-level-hard); }
 /* The row figure (opt-in, `layout: "row"`; the Word galleries, 14 Dec 2026): the figure at the left, its side on the
    right: "4 /53 words" then pills, or one big figure ("par 11"). Sizes from the galleries' kit. */
 [data-figure-own][data-figure-row] {
@@ -138,6 +178,51 @@
   font-weight: var(--jz-weight-bold);
   color: var(--jz-text-3);
   white-space: nowrap;
+}
+/* The lead figure (opt-in, `layout: "lead"`; the comebacks galleries, 18 Dec 2026, kit.css `.figure`): "1 / par 2" at
+   the left, the label in bold and the working line under it on its right. */
+[data-figure-own][data-figure-lead] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+[data-figure-own][data-figure-lead] .figure-line {
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+}
+[data-figure-own][data-figure-lead] .figure-value {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: var(--jz-weight-bold);
+  font-stretch: 120%;
+}
+[data-figure-own][data-figure-lead] .figure-of {
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-3);
+}
+[data-figure-own][data-figure-lead] .figure-lead-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.figure-slot [data-figure-lead] .figure-label {
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
+}
+.figure-slot [data-figure-lead] .figure-sub {
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: var(--jz-weight-medium);
+  color: var(--jz-text-2);
 }
 .figure-side {
   display: flex;
@@ -253,7 +338,7 @@
 
 /* -------------------------------------------------- 3. the finish on the board's edge (playBoardFinish's default)
  * The shared finish lights the frame's EDGE only (Joe, 15 Dec 2026): it never tints, washes or dims the board itself, so
- * each game's own finish shows as in its mockup. A win: a ring in the category's colour round the board with a glow
+ * each game's own finish shows as in its mockup. A win: a gold ring round the board (Joe, 18 Dec 2026: gold for a win, red for a loss, whatever the game's family colour) with a glow
  * outside it pulses once and settles. A loss: the ring in the loss red pulses twice and holds. Every animation ends
  * visible. Reduced motion: a short fade to the held state, no pulse. While a finish plays the locked board keeps its
  * full brightness. */
@@ -273,8 +358,8 @@
 }
 [data-board-finish-fx="win"] {
   box-shadow:
-    0 0 0 3px var(--category-accent),
-    0 0 28px 6px color-mix(in srgb, var(--category-accent) 70%, transparent);
+    0 0 0 3px var(--jz-gold),
+    0 0 28px 6px color-mix(in srgb, var(--jz-gold) 70%, transparent);
   /* Light added round the board's edge, never a coloured film. */
   mix-blend-mode: screen;
   animation: board-finish-pulse 640ms var(--jz-ease) both;
@@ -303,8 +388,8 @@
     opacity: 1;
     scale: 1.025;
     box-shadow:
-      0 0 0 4px var(--category-accent),
-      0 0 44px 14px color-mix(in srgb, var(--category-accent) 85%, transparent);
+      0 0 0 4px var(--jz-gold),
+      0 0 44px 14px color-mix(in srgb, var(--jz-gold) 85%, transparent);
   }
   100% {
     opacity: 1;

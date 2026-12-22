@@ -147,11 +147,11 @@ section("2. The stamp and the pin");
   }
   ok("beatPreLanes" in DEAL_PINS, "DEAL_PINS lists beatPreLanes");
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): beatRev 14 is beatRev 13's play and parts with Overcharge.
-  ok(LIVE_BANDS.beat.rev === 14 && LIVE_BANDS.beat.std === beat.BEAT_STD_SPEC_V14 && ARCADE_STANDARD.beat.spec === beat.BEAT_STD_SPEC_V14 && JSON.stringify(beat.BEAT_STD_SPEC_V14.parts) === JSON.stringify(beat.BEAT_STD_SPEC_V13.parts), "LIVE_BANDS and the standard name beatRev 14's spec, beatRev 13's parts");
+  ok(LIVE_BANDS.beat.rev === 15 && LIVE_BANDS.beat.std === beat.BEAT_STD_SPEC_V15 && ARCADE_STANDARD.beat.spec === beat.BEAT_STD_SPEC_V15 && JSON.stringify(beat.BEAT_STD_SPEC_V14.parts) === JSON.stringify(beat.BEAT_STD_SPEC_V13.parts), "LIVE_BANDS and the standard name beatRev 15's spec; beatRev 14's are beatRev 13's parts"); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
   ok(beat.BEAT_STD_SPEC_V13.parts.reduce((a, p) => a + p.max, 0) === 200, "beatRev 13's parts sum to 200");
   const help = liveStdHelp("beat");
   ok(/5 in every 9/.test(help) && /70 %/.test(help), `the help says the new lines ("5 in every 9", "70 %"): ${help}`);
-  ok(PRACTICE_STAMPS.beat.includes("beatRev=14"), `practice stamps read beatRev=14 (${PRACTICE_STAMPS.beat})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(PRACTICE_STAMPS.beat.includes("beatRev=15"), `practice stamps read beatRev=15 (${PRACTICE_STAMPS.beat})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 }
 
 section("3. Normal is beatRev 12's play, on the lower lines");

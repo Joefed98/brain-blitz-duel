@@ -6,7 +6,7 @@
  *  3. the server replay reproduces the score the phone would have claimed
  *  4. the declared input ranges reject out-of-range payloads, unknown kinds,
  *     ticks outside the run, ticks out of order, and oversized logs
- *  5. both games sit in the arcade category, are core and are not retired
+ *  5. both games sit in the arcade category, are core and (since #765, 18 Dec 2026) are not retired
  */
 
 import {
@@ -547,7 +547,8 @@ for (const key of ["bintoss", "bullseye"] as const) {
   const def = puzzleDef(key);
   if (def.category !== "arcade") fail(`${key}: category is ${def.category}`);
   // Changed with Joe's approval, 13 Nov 2026: Swish and Flightpath are retired (out of the app); their input rules stay proved above.
-  if (!def.retired) fail(`${key}: not retired`);
+  // Changed for the comebacks (#765, 18 Dec 2026): Swish and Flightpath are back in the app, so they must not be retired.
+  if (def.retired) fail(`${key}: retired`);
   if (def.revealMs !== 6_000) fail(`${key}: revealMs is ${def.revealMs}`);
   if (!def.instructions) fail(`${key}: no instructions`);
   if (!def.roundSummary) fail(`${key}: no standings summary`);

@@ -130,7 +130,8 @@ section("The lift: 70 / 100 / 125 → 100 / 120 / 135; 0, 140 and 150 kept");
 /* ============================== 2. Stamps ============================== */
 section("Rooms deal the revisions after the target ones (score bands); older revisions untouched");
 for (const [type, live] of Object.entries(LIVE_BANDS) as [LiveBandGame, (typeof LIVE_BANDS)[LiveBandGame]][]) {
-  const dealt = (generatePuzzle(type as PuzzleType) as unknown as Record<string, unknown>)[live.field];
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker's live band is the arcade run's, dealt with `balltrackPreLogic`.
+  const dealt = (generatePuzzle(type as PuzzleType, {}, type === "balltrack" ? { pins: ["balltrackPreLogic"] } : undefined) as unknown as Record<string, unknown>)[live.field];
   ok(dealt === live.rev, `${type}: rooms deal ${live.field} ${live.rev} (got ${String(dealt)})`);
   // Junction keeps its old bands; the Cards & Board and Sports games were born on the arcade scoring standard (no band history).
   if (type === "junction" || liveBornOnStandard(type)) continue;

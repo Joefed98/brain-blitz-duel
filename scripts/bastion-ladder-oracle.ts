@@ -63,7 +63,7 @@ const centre = (r: Bt2Rect): [number, number] => [Math.floor((r[0] + r[2]) / 2),
 /** The first tank (nearest the wall) whose rectangles contain the point at this state, or null. */
 function firstAt(s: BastionTankState, x: number, y: number): number | null {
   for (const t of s.tanks) {
-    const r = bastionTankRects(t.kind, t.lane, t.z, bastionWeakPctOf(s));
+    const r = bastionTankRects(t.kind, t.lane, t.z, bastionWeakPctOf(s), s.big === 1);
     const inR = (q: Bt2Rect, pad = 0) => x >= q[0] - pad && x <= q[2] + pad && y >= q[1] - pad && y <= q[3] + pad;
     if (inR(r.weak, 1) || inR(r.hull) || inR(r.turret)) return t.i;
   }
@@ -105,7 +105,7 @@ function pickShot(s: BastionTankState, game: ArcadeGame<BastionTankState, Arcade
         const fr = frames[f]!;
         const tt = fr.tanks.find((x) => x.i === tank.i);
         if (!tt || tt.hp <= 0) break;
-        const r = bastionTankRects(tt.kind, tt.lane, tt.z, weakPct);
+        const r = bastionTankRects(tt.kind, tt.lane, tt.z, weakPct, s.big === 1);
         const [hx, hy] = centre([r.hull[0], r.turret[1], r.hull[2], r.hull[3]]);
         const [wx, wy] = centre(r.weak);
         const [x, y] = weakAim ? [wx, wy] : [hx, hy];

@@ -1,8 +1,74 @@
-# Minigolf, shown as Crazy Golf (`minigolf`, `golfRev` 3; `golfRev` 1 and 2 replay)
+# Minigolf, shown as Crazy Golf (`minigolf`, `golfRev` 5; `golfRev` 1 to 4 replay)
 
-Rooms deal **golfRev 3** (the Crazy Golf overhaul, 15 Nov 2026; the section "golfRev 3" at the top). golfRev 2 (crazy
-golf, 31 Oct 2026; its section below) and golfRev 1 (everything from "Play" to "Proofs") still replay and score
-exactly as before.
+Rooms deal **golfRev 5** (the signed Sports redesign, Dec 2026; the section "golfRev 5" at the top). golfRev 4 (D6,
+27 Nov 2026; "D6 levels" at the end), golfRev 3 (the overhaul, 15 Nov 2026), golfRev 2 (crazy golf, 31 Oct 2026) and
+golfRev 1 (everything from "Play" to "Proofs") still replay and score exactly as before.
+
+## golfRev 5: the signed Sports redesign (Dec 2026, gallery #715 round 3)
+
+Gated on the stamp; golfRev 1 to 4 are untouched (`scripts/fixtures/minigolf-v4-legacy.json`: 40 golfRev 4 runs, ten a
+level, recorded on main bf811eed, replay to the same score and checkpoints in crazy-golf-v5-check).
+
+**Holes.** golfRev 3's 360-hole catalogue built as golfRev 5's holes (`src/lib/arcade/minigolfHolesV5.ts`,
+`mgHoleV5`): the redundant obstacles cut (`V5_CUTS`: a boulder, a bunker or a swell that sat beside a wall or another
+hazard doing the same job, on ten templates), and **landing surfaces** laid (`MG_PAD_R` 18 px discs a chip can land
+on; a putt rolls over them unchanged):
+
+- **Absorb** (round the cup's approach): a chip landing on it stops dead (set off any doorway line), so a chip onto the
+  pad is a sure way to finish close.
+- **Spring** (before the first wall that splits the hole): a chip landing on it is thrown into a high hop of
+  `MG_SPRING_T` 26 ticks along its heading (at least `MG_SPRING_MIN_V`), clearing the low walls and the windmill and
+  castle (only the outer fence stops it, up to `MG_HOP_EXTRA_MAX` 40 extra ticks): **the shortcut**, reachable only by a
+  chip onto the right surface.
+- **Deflect** (between the tee and the opening): a chip landing on it kicks along the plate's arrow keeping
+  `MG_DEFLECT_KEEP`/256 of its speed (at least `MG_DEFLECT_MIN_V`), turning a blind corner.
+
+**Par from strong play.** `scripts/minigolf-holes-bank-v5.ts` proves every hole at every level with the shot oracle
+(`bestRouteV3`, pad landings included), then plays each hole 5 times a level with the realistic elite (the skill-band
+bot held to `HUMAN_LIMITS`). Par = the elite's median strokes, never below the proven best route, at most 6. 358 of 360
+holes are kept (holes 1601 and 1607 have no route at Expert / Hard), 72 a slot (slot 5: 70). Pars over the bank:
+Easy 3.26, Normal 3.22, Hard 3.29, Expert 3.44 a hole (best routes 2.35–2.41), so a birdie takes a sharper line or a
+shortcut. The stroke limit stays par + the level's `over` (Easy 4, Normal 3, Hard 3, Expert 2).
+
+**The deal** (`generateMinigolf` → `pickMinigolfHolesV5`): one hole a slot from `src/lib/duel/minigolfHolesBankV5.server.ts`
+at the dealt level, drawn so the five witnesses hole within the level's Speed time and are under par on at least the
+level's `underFull` holes (64 draws, then a per-slot fallback); the puzzle stores `holes` and `pars` as before.
+Older era pins (`minigolfPreSig`, `minigolfPreD6`, `d6PreLevels`) deal golfRev 4 / 3 exactly as before.
+
+### Parts (together 200)
+
+| Part | Max | How (every count from the server's replay) |
+| --- | --- | --- |
+| Holes (core) | 120 | 24 a hole holed; an unfinished hole up to 20 by closeness (as golfRev 3) |
+| Par | 40 | 8 a hole at par or better (par: the strong player's score), falling to 0 at the stroke limit |
+| Under par | 20 | a straight line, full at `underFull` holes under par: Easy 2, Normal 3, Hard 2, Expert 1 |
+| Speed | 20 | all five holed: full by `fullByS` (Easy 60 s, Normal 55 s, Hard 50 s, Expert 40 s), 0 at the buzzer |
+
+Spec `MINIGOLF_STD_SPEC_V5`, figures `MG_V5_FIGURES` (`src/lib/arcade/minigolf.ts`); live bands moved to golfRev 5's
+spec (`liveBands.ts`).
+
+### Proofs
+
+- `crazy-golf-v5-check` (6753 checks): the legacy identity; deals (30 a level; the pins deal golfRev 4 / 3); every bank
+  hole's witness taken === best and best ≤ par ≤ 6 with par the elite-median rule; **every dealt course scores exactly 200
+  through the server's replay** (120 seeded deals a level, every level, plus the fallback draw); the parts sum to 200;
+  pad unit tests (absorb stops, spring hops and clears, deflect kicks along its arrow, a putt rolls over); the cuts on
+  the ten templates; determinism; no input scores 0. 247 pad landings in the bank's witnesses, 381 chip routes on
+  spring holes.
+- `three-minigolf-check` (26688 checks): the bounds rule through the 3D cameras at 375×667 and 390×844 on dealt
+  courses (ball worst 0.18 px over 5143 placements; walls 0.00 px over 19122), observe-only, the switch.
+- arcade-standard-check's golfRev 5 entry (12 perfect deals a level through the server replay), the self-replay entry
+  `minigolf/v5`, one golfRev 5 run appended to `scripts/fixtures/replay-runs.json`.
+
+### Keep / cut / change (every golfRev 4 extra)
+
+Kept (each gives the player something to do): the chip (now also the way onto the landing surfaces), the windmills,
+castles, tunnels, loops, water and sand (their own hazards), the levels, Under par (a birdie needs a sharper line or a
+shortcut), **Speed** (kept: a quick, clean round is a real choice of line; decision, Joe travelling). Changed: Par is
+now the strong player's score instead of the best route + slack, so Par and Under par read as "beat a good player";
+Hard and Expert keep their two extra hazards. Added (the signature): the landing surfaces and the shortcut by spring.
+Cut (redundant obstacles, nothing new to do): the boulders, bunkers and swells listed in `V5_CUTS`.
+
 
 ## golfRev 3: the overhaul (15 Nov 2026)
 

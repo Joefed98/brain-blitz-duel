@@ -16,11 +16,30 @@ import {
   BEAT_REV_FLOOR,
   BEAT_REV_STD,
   BEAT_V11_ACC_FULL,
+  BEAT_REV_STREAK25, // Changed with Joe's approval, 18 Dec 2026 (the Tempo redesign's beatRev 15)
+  beatFullLines, // Changed with Joe's approval, 18 Dec 2026 (the Tempo redesign's beatRev 15)
+  BEAT_V15_MAX, // Changed with Joe's approval, 18 Dec 2026 (the Tempo redesign's beatRev 15)
   type BeatState,
 } from "../../src/lib/arcade/beat";
 
 const SEED = 4242;
 const game = beatGameFor(BEAT_REV_FLOOR);
+// Changed with Joe's approval, 18 Dec 2026 (the Tempo redesign's beatRev 15): the entry moves to the dealt stamp (core 120,
+// Perfect streak 25); beatRev 11's and 12's proofs below stay, on beatRev 12's game (`game`).
+const game15 = beatGameFor(BEAT_REV_STREAK25);
+function base15(): BeatState {
+  const s = game15.init(SEED) as BeatState;
+  return { ...s, tick: game15.runTicks, acted: 1 } as BeatState;
+}
+/** `plain` on beatRev 15: 250 plain notes, so per mille = quarters exactly. */
+function plain15(quarters: number): BeatState {
+  return { ...plain(quarters), ...pick(base15()) } as BeatState;
+}
+/** beatRev 15's own fields (its level's flags), laid over a beatRev 12 state built the same way. */
+function pick(s: BeatState): Partial<BeatState> {
+  const { chart: _c, judged: _j, perfect: _p, ok: _o, good: _g, misses: _m, tick: _t, acted: _a, ...rest } = s as BeatState & Record<string, unknown>;
+  return rest as Partial<BeatState>;
+}
 
 /** beatRev 11's init with the run over and input recorded. */
 function base(): BeatState {
@@ -42,26 +61,36 @@ function parts(s: BeatState): Record<string, number> {
 }
 
 export const stdCase: StdCase = {
-  game,
+  game: game15, // Changed with Joe's approval, 18 Dec 2026 (beatRev 15) (was: game)
   fullAt: BEAT_V11_ACC_FULL,
   perfect() {
-    const s = base();
+    const s = base15(); // Changed with Joe's approval, 18 Dec 2026 (beatRev 15) (was: base())
     const n = s.chart.ticks.length;
     const { golds, doubles } = beatFeatureCounts(s);
     return { ...s, perfect: n, good: 0, ok: 0, misses: 0, fevers: 4, goldsHit: golds, doublesDone: doubles, maxStreak: n };
   },
   idle() {
     // Played (a stray tap) and never hit a note: every note missed, no feature.
-    const s = base();
+    const s = base15(); // Changed with Joe's approval, 18 Dec 2026 (beatRev 15) (was: base())
     return { ...s, misses: s.chart.ticks.length, strays: 1 };
   },
   core(value) {
-    return plain(value);
+    return plain15(value); // Changed with Joe's approval, 18 Dec 2026 (beatRev 15) (was: plain(value))
   },
   older() {
     return beatGameFor(BEAT_REV_EASE).init(SEED);
   },
   extra(ok) {
+    // Changed with Joe's approval, 18 Dec 2026 (beatRev 15): the Perfect streak pays its share of 25 on beatRev 15, the core 120.
+    {
+      const s = base15();
+      const n = s.chart.ticks.length;
+      const at = beatFullLines(s).streak;
+      ok(at > 0 && at <= n && parts({ ...s, maxStreak: at }).streak === BEAT_V15_MAX.streak && parts({ ...s, maxStreak: at - 1 }).streak === Math.floor((BEAT_V15_MAX.streak * (at - 1)) / at), `beat 15: the Perfect streak pays its share of 25, full at ${at} of the song's ${n} notes`);
+      ok(parts({ ...s, perfect: n, misses: 0 }).core === BEAT_V15_MAX.core, "beat 15: every note Perfect pays the core's 120");
+      const f = [0, 1, 2, 3, 4, 5].map((k) => parts({ ...s, fevers: k }).fever);
+      ok(JSON.stringify(f) === JSON.stringify([0, 6, 12, 18, 25, 25]), `beat 15: fever keeps 0/6/12/18/25 (got ${f})`);
+    }
     const s = base();
     const n = s.chart.ticks.length;
     const { golds, doubles } = beatFeatureCounts(s);

@@ -1,0 +1,32 @@
+/*
+ * Overcharge's event pill (Hybrid A, Dec 2026): the dark local surface, white word, gold multiplier, quiet seconds. Bottom-left of
+ * the game region, 12 px in, above whatever control row the game draws; no taps, no layout. Tokens only.
+ */
+.overcharge-event {
+  position: absolute;
+  bottom: calc(var(--overcharge-event-lift, 0px) + 12px);
+  left: 12px;
+  z-index: 30;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--jz-bg) 88%, transparent);
+  font-family: var(--jz-font);
+  font-size: 15px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 20px;
+  color: var(--jz-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.overcharge-event-mult {
+  color: var(--jz-gold-ink);
+}
+.overcharge-event-time {
+  font-size: 12px;
+  font-weight: var(--jz-weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--jz-text-3);
+}

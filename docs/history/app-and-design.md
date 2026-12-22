@@ -678,3 +678,11 @@
   `scripts/screens/journeys-fixes.ts` (the harness reads `__harnessLookupFails`, `__harnessDealFails`,
   `__harnessBadgesFail`); pictures `bun scripts/shots/journeys-fixes-shots.ts --tag=before|after`
   (`screenshots/fixes-dec-2026/journeys/`).
+
+- **The Captain clear of the reveal's words (19 Dec 2026, Joe's review of #767 round 2).** On the practice reveals the
+  hero stood over "First go at this one". His lane (`HeroLane`, `src/components/duel/HeroLane.tsx`) is still out of the
+  band's flow (the board keeps its size), but is now the biggest clear box right of the arc that no word, pill or icon
+  of the band's column reaches into: beside the stars on the arcade reveals, beside the last line on the puzzle ones.
+  Where no box is 42 × 48 px the lane is empty and no hero is drawn (the whole hero or none). In a narrow lane he
+  stands in its middle (`celebrationCanvas` heroShow). Checked on Top Bins, Home Run, Turntable and Ball Tracker at
+  375×667 and 390×844: every lane overlaps no word.

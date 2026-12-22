@@ -59,3 +59,38 @@ export function ringerSwipeFor(b: number, c: number, rev: number = ALLEYROLL_REV
   const power = (c - lo) / (hi - lo);
   return { speed: AR_SWIPE_SLOW + power * (AR_SWIPE_FAST - AR_SWIPE_SLOW), slope: b / c / slopeScale(rev) };
 }
+
+/**
+ * Ringer rev 3's swipe: the same speed (power) and slope (angle) as rev 2, the release point read off the lane through
+ * the round's camera by the stage, and spin from how the swipe curves: the turn between its first and second halves.
+ * A swipe that bends right spins right (d > 0). Turns under AR3_SWIPE_DEAD_TURN radians are straight, and
+ * AR3_SWIPE_FULL_TURN is full spin; the same path always makes the same input.
+ */
+export const AR3_SWIPE_DEAD_TURN = 0.08;
+export const AR3_SWIPE_FULL_TURN = 0.6;
+export const AR3_SWIPE_SPIN_MAX = 6;
+
+/** The spin (−6…6) a swipe path makes (screen px, in order, y down). */
+export function ringer3SwipeSpin(path: readonly { x: number; y: number }[]): number {
+  if (path.length < 3) return 0;
+  const a = path[0]!;
+  const m = path[Math.floor((path.length - 1) / 2)]!;
+  const e = path[path.length - 1]!;
+  const v1x = m.x - a.x, v1y = m.y - a.y, v2x = e.x - m.x, v2y = e.y - m.y;
+  if (Math.hypot(v1x, v1y) < 4 || Math.hypot(v2x, v2y) < 4) return 0;
+  const turn = Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y);
+  if (Math.abs(turn) < AR3_SWIPE_DEAD_TURN) return 0;
+  const k = Math.min(1, (Math.abs(turn) - AR3_SWIPE_DEAD_TURN) / (AR3_SWIPE_FULL_TURN - AR3_SWIPE_DEAD_TURN));
+  return Math.sign(turn) * Math.max(1, Math.round(k * AR3_SWIPE_SPIN_MAX));
+}
+
+/** The rev 3 roll: release point `a` (lane units, already read off the lane), the path for spin, speed over `ms`. */
+export function ringer3SwipeInput(a: number, path: readonly { x: number; y: number }[], ms: number): (ArSwipeInput & { d: number }) | null {
+  if (path.length < 2) return null;
+  const s = path[0]!;
+  const e = path[path.length - 1]!;
+  const base = ringerSwipeInput(AR_SWIPE_CX, e.x - s.x, e.y - s.y, ms, ALLEYROLL_REV_RINGER);
+  if (!base) return null;
+  const release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, Math.round(a)));
+  return { ...base, a: release, d: ringer3SwipeSpin(path) };
+}

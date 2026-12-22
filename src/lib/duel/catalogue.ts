@@ -66,7 +66,7 @@ export const ARCADE_CATEGORY: PuzzleCategory = "arcade";
  */
 export const RETIRED_TYPES = new Set<PuzzleType>([
   "rooftop",
-  "swerve",
+  // Swerve came back to rooms on 18 Dec 2026 (swerveRev 2, the rock field); its unstamped five-lane rounds replay as before.
   "dual",
   "steady",
   "hotfloor",
@@ -89,22 +89,26 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   // Joe's decision (13 Nov 2026): nine more, out of the app with the rest.
   "stroop",
   "tiles",
-  "rings",
+  // Turntable came back on 18 Dec 2026 (comebacks build 2) as the gear train (ringsRev 5); its rounds on ringsRev ≤ 4
+  // replay and grade as before.
   "lightsout",
   "stopwatch",
   "slice",
-  "alleyroll",
-  "bintoss",
-  "bullseye",
+  // Ringer came back to rooms on 18 Dec 2026 (alleyRollRev 3, the comeback); revs 1 and 2 replay as before.
+  // Swish came back the same day (binRev 10, the comeback); binRev 1 to 9 replay as before.
+  // Flightpath came back the same day (bullRev 10, archery); bullRev 1 to 9 replay as before.
   // Consolidated redesign. Keep engines, assets and stored runs available for replay.
   "symscan",
   "countup",
   "equation",
   "measure",
   "codeword",
-  "homerun",
-  "freekick",
-  "balltrack",
+  // Home Run came back on 18 Dec 2026 (comebacks build 2) on homerunRev 7; its rounds on homerunRev ≤ 6 replay and
+  // score as before.
+  // Top Bins came back on 18 Dec 2026 (comebacks build 2) on freekickRev 8; its rounds on freekickRev ≤ 7 replay and
+  // score as before.
+  // Ball Tracker came back on 18 Dec 2026 (comebacks build 2) as a Logic puzzle (btRev 11); its arcade rounds (btRev
+  // ≤ 10) replay and grade as before.
   "pyramid",
 ]);
 

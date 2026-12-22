@@ -1,0 +1,53 @@
+/**
+ * The Reactor round plumbing (reactorRev 1, 19 Dec 2026): the phone sends its held-key changes and alarm taps on the
+ * sim tick each applied on; the server rebuilds the deal from the STORED seed and level, replays the inputs and keeps
+ * its own score (makeArcadeRun).
+ */
+import {
+  rcCheckpoint, rcCleanAlarms, reactorGameFor, reactorStdParts, RC_CHECKPOINT_INTERVAL, RC_CHECKPOINT_KEYS, rcRules,
+  type RcCheckpoint, type RcState,
+} from "@/lib/arcade/reactor";
+import type { StdPart } from "@/lib/arcade/arcadeStandard";
+import type { Level } from "@/lib/levels/levels";
+import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
+
+const RUNS = new Map<Level, ReturnType<typeof makeArcadeRun<RcState, RcCheckpoint>>>();
+function runFor(level: Level | null | undefined) {
+  const lv = level ?? "normal";
+  let r = RUNS.get(lv);
+  if (!r) {
+    r = makeArcadeRun<RcState, RcCheckpoint>({ tag: "reactor", game: reactorGameFor(lv), checkpoint: rcCheckpoint, keys: RC_CHECKPOINT_KEYS, interval: RC_CHECKPOINT_INTERVAL });
+    RUNS.set(lv, r);
+  }
+  return r;
+}
+
+/** Encodes a run (the format is the same at every level). */
+export function encodeReactorRun(r: Parameters<ReturnType<typeof runFor>["encode"]>[0]): string {
+  return runFor("normal").encode(r);
+}
+export const decodeReactorRun = (raw: string) => runFor("normal").decode(raw);
+
+export interface ReactorResult extends FlatReplay<RcState, RcCheckpoint> {
+  /** Output units (power in band 1 a tick, ×2 in overdrive), overdrive ticks and each system's ticks in band. */
+  out: number;
+  od: number;
+  inBand: number[];
+  systems: number;
+  alarms: number;
+  cleanAlarms: number;
+  meltdown: boolean;
+  finished: boolean;
+  parts: StdPart[];
+}
+
+/** The single place a Reactor score is worked out. */
+export function replayReactorRun(seed: number, raw: string, _rev?: number | null, level?: Level | null): ReactorResult {
+  const r = runFor(level).replay(seed, raw);
+  const s = r.state;
+  const rules = rcRules(s.level);
+  return {
+    ...r, out: s.out, od: s.od, inBand: s.inBand.slice(0, rules.sys), systems: rules.sys, alarms: rules.alarms,
+    cleanAlarms: rcCleanAlarms(s), meltdown: s.ended === 2, finished: s.ended === 1, parts: reactorStdParts(s) ?? [],
+  };
+}

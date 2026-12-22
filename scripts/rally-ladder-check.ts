@@ -59,7 +59,7 @@ const started = performance.now();
 legacySection(RALLY_LADDER_LEGACY);
 await legacyBotSection(RALLY_LADDER_LEGACY);
 stampSection("rally", "rallyRev", RALLY_REV_LADDER, RALLY_REV_LIVES, "rallyPreLadder");
-ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 1, `LIVE_BANDS lists rallyRev ${RALLY_REV_LADDER + 1}, rallyRev ${RALLY_REV_LADDER}'s play with Overcharge (${LIVE_BANDS.rally.rev})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 2, `LIVE_BANDS lists rallyRev ${RALLY_REV_LADDER + 2}, the redesign one above rallyRev ${RALLY_REV_LADDER + 1}, rallyRev ${RALLY_REV_LADDER}'s play with Overcharge (${LIVE_BANDS.rally.rev})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 registrySection("rally", RALLY_LEVELS_V14);
 dealSection(RALLY_DEAL_PLAN);
 await ladderSection("rally");

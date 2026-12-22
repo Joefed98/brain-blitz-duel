@@ -16,11 +16,15 @@ interface Warp {
 
 export function devWarp<S>(key: string, game: ArcadeGame<S, ArcadeInputEvent | null>): ArcadeGame<S, ArcadeInputEvent | null> {
   if (!import.meta.env.DEV || typeof window === "undefined") return game;
-  const warp = (window as unknown as { __duelzArcadeWarp?: Warp }).__duelzArcadeWarp;
-  if (!warp || warp.game !== key) return game;
+  const read = () => (window as unknown as { __duelzArcadeWarp?: Warp }).__duelzArcadeWarp;
+  const early = read();
+  if (early && early.game !== key) return game;
   return {
     ...game,
-    init: () => {
+    // Read at init (a game built before the warp was set, at the stage's mount, still warps when it starts).
+    init: (seed: number) => {
+      const warp = read();
+      if (!warp || warp.game !== key) return game.init(seed);
       const events = new Map(warp.events.map((e) => [e.t, e]));
       let state = game.init(warp.seed);
       for (let t = 1; t <= warp.tick && !game.isOver(state); t++) state = game.step(state, events.get(t) ?? null);

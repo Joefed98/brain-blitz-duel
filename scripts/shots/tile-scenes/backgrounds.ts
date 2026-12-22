@@ -298,22 +298,45 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
   // Pyramid and Golf Solitaire (1 Nov 2026): the same blue felt; Muggins its green baize.
   pyramid: bg((c) => { vgrad(c, [[0, "#0E2A57"], [1, "#081A38"]]); cloud(c, T / 2, T / 2, 56, "#1A3F7A", 0.3); }, { fade: 0.3, spot: 0.35 }),
   golfsol: bg((c) => { vgrad(c, [[0, "#0E2A57"], [1, "#081A38"]]); cloud(c, T / 2, T / 2, 56, "#1A3F7A", 0.3); }, { fade: 0.3, spot: 0.35 }),
+  rummy: bg((c) => { vgrad(c, [[0, "#0E2A57"], [1, "#081A38"]]); cloud(c, T / 2, T / 2, 56, "#1A3F7A", 0.3); }, { fade: 0.3, spot: 0.35 }),
   muggins: bg((c) => { vgrad(c, [[0, "#0F4A2C"], [1, "#072414"]]); cloud(c, T / 2, T / 2, 56, "#1E7A48", 0.3); }, { fade: 0.3, spot: 0.35 }),
   // Minigolf, Speed Pool and Curling (Sports): their scenes fill the tile with the game's own course, table or sheet;
   // these paint each game's base under them (night turf, the cloth, the ice settling to its far blue).
   minigolf: bg((c) => vgrad(c, [[0, "#0C2216"], [1, "#071510"]]), { fade: 0.2 }),
   pool: bg((c) => { vgrad(c, [[0, "#1F6B45"], [1, "#0F3F28"]]); cloud(c, T / 2, T / 2, 56, "#2A7F55", 0.3); }, { fade: 0.25, spot: 0.35 }),
   curling: bg((c) => vgrad(c, [[0, "#B9C9D6"], [1, "#E9F1F6"]]), { fade: 0.2 }),
+  downhill: bg((c) => vgrad(c, [[0, "#2A2F55"], [0.45, "#B9C8DE"], [1, "#DCE6F4"]]), { fade: 0.2 }),
+  slipstream: bg((c) => vgrad(c, [[0, "#0A0F1C"], [0.5, "#2A1C12"], [1, "#C08A50"]]), { fade: 0.2 }),
   // Blockfall (Retro, 1 Nov 2026): the cabinet's navy fading to black, a cyan haze where the well glows.
   blockfall: bg((c) => {
     vgrad(c, [[0, "#071425"], [1, "#050B16"]]);
     cloud(c, T / 2, T * 0.7, 50, "#36E2F5", 0.12);
     retroLines(c);
   }, { fade: 0.15, spot: 0.25 }),
+  // Gold Rush (Retro, Dec 2026): the cave's dark earth, a warm lamp glow in the middle.
+  goldrush: bg((c) => {
+    vgrad(c, [[0, "#2A1636"], [1, "#160A14"]]);
+    cloud(c, T / 2, T / 2, 50, "#FFB547", 0.14);
+  }, { fade: 0.15, spot: 0.25 }),
+  // Touchdown (Retro, Dec 2026): the dusk sky's deep purple over the dark ground, a cyan glow over the pad.
+  touchdown: bg((c) => {
+    vgrad(c, [[0, "#1A0E3A"], [1, "#03021A"]]);
+    cloud(c, T / 2, T * 0.65, 50, "#3DFFE0", 0.12);
+  }, { fade: 0.15, spot: 0.25 }),
   // Alley Roll (Sports, 1 Nov 2026): the alley's warm dark room, a glow behind the board.
   alleyroll: bg((c) => {
     vgrad(c, [[0, "#22090E"], [1, "#3A121A"]]);
     cloud(c, T / 2, T / 2, 56, "#FFBE6E", 0.18);
+  }, { fade: 0.25, spot: 0.35 }),
+  // Puck Rush (Sports, Dec 2026): the arena's night navy, a cool glow where the table's lights fall.
+  puckrush: bg((c) => {
+    vgrad(c, [[0, "#0A1020"], [1, "#06122A"]]);
+    cloud(c, T / 2, T / 2, 56, "#3A8BFF", 0.16);
+  }, { fade: 0.25, spot: 0.35 }),
+  // Vertigo (Action, Dec 2026): the dusk sky over the clouds, violet above, the sun's warm band low.
+  vertigo: bg((c) => {
+    vgrad(c, [[0, "#121226"], [0.55, "#3A1F52"], [0.85, "#A43B6E"], [1, "#ED6B5A"]]);
+    cloud(c, T / 2, T * 0.8, 60, "#FFA050", 0.18);
   }, { fade: 0.25, spot: 0.35 }),
   // Hover: its deep space lifting to a synthwave violet at the horizon, a faint magenta grid floor below.
   hover: bg((c) => {
@@ -589,6 +612,25 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     c.fillStyle = "rgba(255,255,255,0.12)";
     c.fillRect(51.5, 0, 1, T);
   }),
+  // The Storm (Joulz, 18 Dec 2026): the plain's black under a violet front.
+  storm: bg((c) => {
+    vgrad(c, [[0, "#1D1830"], [0.4, "#110E1D"], [1, "#07070A"]]);
+    cloud(c, T / 2, T * 0.62, 46, "#F2C75C", 0.1);
+  }, { fade: 0.15, spot: 0.3 }),
+  // Charge & Bank (Joulz, 18 Dec 2026): the vault's black, a gold glow where the charge rises.
+  chargebank: bg((c) => {
+    vgrad(c, [[0, "#141018"], [1, "#07070A"]]);
+    cloud(c, T * 0.35, T * 0.6, 46, "#F2C75C", 0.12);
+  }, { fade: 0.15, spot: 0.3 }),
+  // Circuit Duel (Joulz, 18 Dec 2026): the board's black, a faint gold glow where the path runs.
+  circuit: bg((c) => {
+    vgrad(c, [[0, "#121018"], [1, "#07070A"]]);
+    cloud(c, T / 2, T / 2, 46, "#F2C75C", 0.1);
+  }, { fade: 0.15, spot: 0.3 }),
+  // The Reactor: the control room's steel, dark blue to black.
+  reactor: bg((c) => {
+    vgrad(c, [[0, "#0B1226"], [0.55, "#070B17"], [1, "#04060C"]]);
+  }),
   // Moon Climb (ricoRev 3): the night over the temple, the large moon high in the shaft and the pagoda under it.
   ricochet: bg((c) => {
     vgrad(c, [[0, "#080B1E"], [0.5, "#141B3E"], [1, "#212650"]]);
@@ -602,10 +644,22 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     c.fillRect(0, 88, T, T - 88);
     drawPagoda(c as CanvasRenderingContext2D, 52, 94, 0.48);
   }),
+  // Outpost (Strategy, Dec 2026): the violet rock at night, a pink glow from the portal.
+  outpost: bg((c) => {
+    vgrad(c, [[0, "#140F33"], [0.6, "#2A2060"], [1, "#33287A"]]);
+    cloud(c, T * 0.25, T * 0.3, 40, "#FF5AB0", 0.12);
+  }, { fade: 0.25, spot: 0.35 }),
   // Iron Wall (id bastion): the slate dusk sky over the earth field (the mockups' palette).
+  // Night Shift: the night-blue dark of the floor plans.
+  nightshift: bg((c) => { vgrad(c, [[0, "#0A1020"], [1, "#04060C"]]); cloud(c, T / 2, T / 2, 50, "#2B3E6B", 0.25); }, { fade: 0.3, spot: 0.3 }),
   bastion: bg((c) => {
     vgrad(c, [[0, "#2A3240"], [0.42, "#46515F"], [0.45, "#6F5E46"], [1, "#5A4B37"]]);
   }, { fade: 0.2 }),
+  // The Divide (Joulz, 19 Dec 2026): the board's night under smoked glass, a warm gold glow from the claimed land.
+  divide: bg((c) => {
+    vgrad(c, [[0, "#0B1020"], [0.55, "#080B16"], [1, "#06080F"]]);
+    cloud(c, T / 2, T * 0.7, 44, "#F2C75C", 0.12);
+  }, { fade: 0.15, spot: 0.3 }),
   rooftop: bg((c) => {
     vgrad(c, [[0, "#05050A"], [1, "#1B1530"]]);
     c.strokeStyle = "rgba(245,184,46,0.25)";
@@ -647,6 +701,12 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     }
     vgrad(c, [[0, "rgba(43,26,14,0.55)"], [1, "rgba(43,26,14,0)"]], 0, 16);
   }, { fade: 0.45, spot: 0.2 }),
+  // Landing Lights: the night airfield's wet dark ground under a sodium glow.
+  landing: bg((c) => {
+    fill(c, "#05090f");
+    radial(c, T * 0.55, T * 0.45, 80, [[0, "rgba(13,26,38,0.95)"], [1, "rgba(3,6,11,0)"]]);
+    radial(c, T * 0.8, T * 0.85, 30, [[0, "rgba(255,180,94,0.18)"], [1, "rgba(255,180,94,0)"]]);
+  }),
   // Mixed Signals: the dark stage, its dot grid and lane wells.
   stroop: bg((c) => {
     fill(c, "#07070D");
@@ -753,6 +813,7 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
   wordhunt: pz("word", (c) => board(c, "#18213A", "#0E1220", "rgba(77,140,255,0.3)", { cells: 4 })),
   wordsearch: pz("word", (c) => board(c, "#1A2440", "#0D1019", "rgba(77,140,255,0.3)", { cells: 6 })),
   wordslide: pz("word", (c) => board(c, "#161E30", "#0E1018", "rgba(77,140,255,0.3)", { cells: 5 })),
+  wordthief: pz("word", (c) => board(c, "#18213A", "#0B0E18", "rgba(77,140,255,0.3)", { inset: 6, radius: 14 })),
   wordsmith: pz("word", (c) => cloud(c, T / 2, T / 2, 50, "#4D8CFF", 0.35)),
   // Number.
   balance: pz("number", (c) => {
@@ -794,14 +855,22 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     board(c, "#2C2122", "#0F0E13", "rgba(255,138,61,0.22)");
     stripes(c, 4, "rgba(255,255,255,0.025)", 1, 0.78);
   }),
+  truecolours: pz("speed", (c) => {
+    board(c, "#3A140E", "#170706", "rgba(226,192,122,0.3)");
+  }),
   numhunt: pz("speed", (c) => {
     board(c, "#322625", "#0C0C10", "rgba(255,138,61,0.22)");
     grid(c, 14, "rgba(255,255,255,0.04)", 1, 7, 7);
+  }),
+  snap: pz("speed", (c) => {
+    board(c, "#3A2214", "#120B08", "rgba(255,138,61,0.45)", { inset: 6, radius: 14 });
+    cloud(c, T / 2, T * 0.45, 46, "#FF8A3D", 0.22);
   }),
   reaction: pz("speed", (c) => {
     board(c, "#26262E", "#121216", "rgba(255,138,61,0.55)", { inset: 9, radius: 12 });
     scanlines(c, 3, 0.18);
   }),
+  sprint: pz("speed"),
   stopwatch: pz("speed", (c) => {
     cloud(c, T / 2, T / 2, 56, "#FF8A3D", 0.25);
     c.fillStyle = "#23232B";
@@ -829,11 +898,13 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.fill();
     }
   }),
+  cups: pz("attention"),
   spotdiff: pz("attention", (c) => {
     board(c, "#2A2230", "#1A1620", "rgba(255,107,214,0.35)", { inset: 6 });
     c.fillStyle = "rgba(138,90,52,0.35)";
     c.fillRect(6, 50, T - 12, 3);
   }),
+  commonground: pz("attention", (c) => cloud(c, T / 2, T / 2, 50, "#FF6BD6", 0.14)),
   symscan: pz("attention", (c) => {
     fill(c, "rgba(56,27,52,0.6)");
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
@@ -850,6 +921,10 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.arc(17 + x * 17.5, 17 + y * 17.5, 3, 0, Math.PI * 2);
       c.fill();
     }
+  }),
+  trio: pz("pattern", (c) => {
+    board(c, "#1A2350", "#0B1030", "rgba(178,107,255,0.35)", { inset: 6, radius: 14 });
+    cloud(c, T / 2, T * 0.5, 44, "#B26BFF", 0.2);
   }),
   flow: pz("pattern", (c) => board(c, "#15171E", "#0B0C10", "#3D4252", { cells: 5, line: "rgba(61,66,82,0.6)" })),
   gravity: pz("pattern", (c) => board(c, "#1D2333", "#0F131C", "#3A4052", { inset: 6 })),
@@ -926,10 +1001,35 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.fill();
     }
   }, { fade: 0.35 }),
+  // Untangle: the amethyst velvet in its dark case (untangleScene.ts's colours).
+  untangle: pz("pattern", (c) => {
+    vgrad(c, [[0, "#2a1650"], [0.6, "#140a2c"], [1, "#07040f"]]);
+  }, { fade: 0.2 }),
+  // Blueprint: the deep-blue drafting sheet with its fine grid (blueprintScene.ts's colours).
+  blueprint: pz("pattern", (c) => {
+    vgrad(c, [[0, "#163a8a"], [1, "#06123a"]]);
+    c.fillStyle = "rgba(150,190,255,0.10)";
+    for (let v = 6; v < T; v += 12) {
+      c.fillRect(v, 0, 1, T);
+      c.fillRect(0, v, T, 1);
+    }
+  }, { fade: 0.2 }),
+  // Codebreaker: the brass ledger in its walnut case (codebreakerScene.ts's colours), the hot spot kept soft.
+  codebreaker: pz("logic", (c) => {
+    vgrad(c, [[0, "#cfa65a"], [0.55, "#b68a3e"], [1, "#8a6526"]]);
+    c.strokeStyle = "#3b2414";
+    c.lineWidth = 6;
+    c.strokeRect(3, 3, T - 6, T - 6);
+  }, { fade: 0.2 }),
   shikaku: pz("logic", (c) => board(c, "#2A2C33", "#15161B", "rgba(10,10,14,0.85)", { cells: 5, line: "rgba(10,10,14,0.8)" })),
   // The new grid puzzles (1 Nov 2026): their dark glass boards.
+  queens: pz("logic", (c) => board(c, "#1B2A52", "#0A1022", "rgba(46,211,183,0.3)", { cells: 5, line: "rgba(10,16,34,0.7)" })),
   fences: pz("logic", (c) => board(c, "#1E2027", "#111217", "rgba(46,211,183,0.3)", { cells: 6, line: "rgba(255,255,255,0.05)" })),
   fillomino: pz("logic", (c) => board(c, "#20222A", "#121318", "rgba(10,10,14,0.85)", { cells: 7, line: "rgba(10,10,14,0.7)" })),
+  roundtrip: pz("logic", (c) => {
+    board(c, "#14232A", "#0A1216", "rgba(46,211,183,0.25)");
+    cloud(c, T / 2, T / 2, 46, "#22E4FF", 0.1);
+  }),
   bridges: pz("logic", (c) => {
     board(c, "#10222A", "#0A1216", "rgba(46,211,183,0.3)");
     cloud(c, T / 2, T / 2, 46, "#2ED3B7", 0.1);

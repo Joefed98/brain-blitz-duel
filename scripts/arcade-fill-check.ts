@@ -82,6 +82,8 @@ interface Probe {
   world: Rect | null;
   slot: Rect | null;
   backdrop: (Rect & { events: string }) | null;
+  /** The world is a [data-fill-slot] arena: it draws the whole play area itself, so there is no scenery beyond it. */
+  fill: boolean;
   covered: Rect[];
   centred: boolean;
 }
@@ -118,6 +120,7 @@ function probe(): Probe {
     world: r(world),
     slot: r(slot),
     backdrop: backdrop ? { ...r(backdrop)!, events: getComputedStyle(backdrop).pointerEvents } : null,
+    fill: Boolean(world?.hasAttribute("data-fill-slot")),
     covered,
     centred: Boolean(slot?.hasAttribute("data-arena-centred")),
   };
@@ -331,13 +334,18 @@ async function main() {
             break;
           }
           if (SHOTS) writeFileSync(join(SHOTS, `${game}-${config.key}.png`), await page.screenshot({ clip: { x: 0, y: 0, width: m.W, height: m.H } }));
-          if (!m.backdrop) {
+          // Changed for the full-bleed arenas (Joe's signed mockups fill to the controls; 21 Dec 2026): a [data-fill-slot] world draws
+          // the whole play area itself, so it has no backdrop to be missing. The backdrop's own checks run only where one exists;
+          // the black-strip, border-line, seam and reduced-motion tests below run on every game, filled or not.
+          if (!m.backdrop && !m.fill) {
             mine.push(`${where}: no backdrop canvas ([data-arcade-play] > [data-arena-scene])`);
             continue;
           }
-          if (m.backdrop.events !== "none") mine.push(`${where}: the backdrop takes touches (pointer-events ${m.backdrop.events})`);
-          if (m.backdrop.bottom < m.H - 0.5 || m.backdrop.left > 0.5 || m.backdrop.right < m.W - 0.5)
-            mine.push(`${where}: the backdrop (${m.backdrop.left},${m.backdrop.top}–${m.backdrop.right},${m.backdrop.bottom}) does not reach the screen's edges (${m.W}x${m.H})`);
+          if (m.backdrop) {
+            if (m.backdrop.events !== "none") mine.push(`${where}: the backdrop takes touches (pointer-events ${m.backdrop.events})`);
+            if (m.backdrop.bottom < m.H - 0.5 || m.backdrop.left > 0.5 || m.backdrop.right < m.W - 0.5)
+              mine.push(`${where}: the backdrop (${m.backdrop.left},${m.backdrop.top}–${m.backdrop.right},${m.backdrop.bottom}) does not reach the screen's edges (${m.W}x${m.H})`);
+          }
           const pixels = await grab(page, m.H);
           if (config.key === "still") {
             await page.clock.runFor(1500);

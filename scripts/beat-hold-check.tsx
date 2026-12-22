@@ -215,8 +215,10 @@ ok(
 );
 
 // No game file takes part.
+// Changed with Joe's approval, 21 Dec 2026 (full-suite fallout): the old `held=` also matched Touchdown's own `held={held}` (its
+// thumb state) and Safe Cracker's `data-held=`; the hold's own prop is `held={holding}`, so match that and nothing broader.
 for (const file of (await import("node:fs")).readdirSync("src/puzzles"))
-  ok(!/signatureHoldUntil|useSignatureHold|held=/.test(read(`src/puzzles/${file}`)), `${file} untouched`);
+  ok(!/signatureHoldUntil|useSignatureHold|(?<![\w-])held=\{holding\}/.test(read(`src/puzzles/${file}`)), `${file} untouched`);
 
 if (failures.length) {
   console.log(`FAIL: ${failures.length} beat-hold problem(s)`);

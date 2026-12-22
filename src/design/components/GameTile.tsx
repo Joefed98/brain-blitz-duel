@@ -41,9 +41,12 @@ export const TILE_NAME_STEPS: readonly (readonly [lines: 1 | 2, scale: number, s
 export const TILE_NAME_BREAKS: Readonly<Record<string, string>> = {
   Ballpark: "Ball|park",
   Blockzone: "Block|zone",
+  Blueprint: "Blue|print",
   Checkout: "Check|out",
+  Codebreaker: "Code|breaker",
   Counterweight: "Counter|weight",
   Cryptogrid: "Crypto|grid",
+  Flightpath: "Flight|path",
   Gemstone: "Gem|stone",
   Grappler: "Grap|pler",
   Gridlock: "Grid|lock",
@@ -59,12 +62,15 @@ export const TILE_NAME_BREAKS: Readonly<Record<string, string>> = {
   Polypotions: "Poly|potions",
   Roofbound: "Roof|bound",
   Roundabout: "Round|about",
+  Slipstream: "Slip|stream",
   Solitaire: "Soli|taire",
   Spacewalk: "Space|walk",
   Strikeout: "Strike|out",
   Swapword: "Swap|word",
   Tessellate: "Tessel|late",
   Thirteen: "Thir|teen",
+  Turntable: "Turn|table",
+  Touchdown: "Touch|down",
   Wavefront: "Wave|front",
 };
 

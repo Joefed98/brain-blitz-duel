@@ -29,6 +29,10 @@ import {
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); this check's
+// Ball Tracker lines are about the arcade marble run, dealt as rooms did before.
+setDealPin("balltrackPreLogic", true);
 const RETIRED_13_NOV: readonly string[] = ["stroop", "tiles", "rings", "lightsout", "stopwatch", "slice", "alleyroll", "bintoss", "bullseye"];
 
 const SIM_MODULES: Record<LiveBandGame, string[]> = {

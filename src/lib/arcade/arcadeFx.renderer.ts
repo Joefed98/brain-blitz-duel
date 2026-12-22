@@ -232,6 +232,7 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   inkbridge: { fill: "#FFD54B", outline: "#24333C" },
   // Kitchen: tomato and butter.
   slice: { fill: "#FF9F70", outline: "#2A170E" },
+  reactor: { fill: "#22E4FF", outline: "#06202A" },
   // Fairground: bulb gold and candy pink.
   bintoss: { fill: "#FFD27A", outline: "#1B1330" },
   bullseye: { fill: "#FF9BB0", outline: "#1B1330" },
@@ -266,6 +267,9 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   bastion: { fill: "#FFE7B8", outline: "#140A12" },
   pyramid: { fill: "#F2C75C", outline: "#0A1736" },
   golfsol: { fill: "#F2C75C", outline: "#0A1736" },
+  rummy: { fill: "#F2C75C", outline: "#0A1736" },
+  // Night Shift: torch amber on the night floor.
+  nightshift: { fill: "#FFCE76", outline: "#070A12" },
   // Muggins: the baize's gold on deep green.
   muggins: { fill: "#F2C75C", outline: "#062012" },
   // Sports (30 Oct 2026): flag-pin white on the night terrace, pocket chrome on the cloth, the gold of your handles.
@@ -275,8 +279,32 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   // Blockfall: Retro cyan on the cabinet's navy. Alley Roll: the scoreboard's warm gold on dark wood.
   blockfall: { fill: "#7CF7FF", outline: "#04101C" },
   alleyroll: { fill: "#FFD27A", outline: "#1A0F08" },
+  // Vertigo (Dec 2026): the gate's gold on the dusk sky's deep violet.
+  vertigo: { fill: "#FFD98A", outline: "#140A30" },
+  // Outpost (Dec 2026): the core’s gold on the violet rock’s deepest shade.
+  outpost: { fill: "#FFD27A", outline: "#0A0820" },
   // Ricochet (the ninja wall-climb): lantern gold on the night sky.
   ricochet: { fill: "#FFD86B", outline: "#070A18" },
+  // Downhill (Dec 2026): the HUD's gold on the night mountain.
+  downhill: { fill: "#FFD45C", outline: "#0A1220" },
+  // Slipstream (Dec 2026): the HUD's gold on the dark velodrome.
+  slipstream: { fill: "#FFE08A", outline: "#0A0F1C" },
+  // The Storm (Joulz, 18 Dec 2026): Joulz gold on black.
+  storm: { fill: "#F2C75C", outline: "#07070A" },
+  // Charge & Bank (Joulz, 18 Dec 2026): Joulz gold on black.
+  chargebank: { fill: "#F2C75C", outline: "#07070A" },
+  // Circuit Duel (Joulz, 18 Dec 2026): Joulz gold on black.
+  circuit: { fill: "#F2C75C", outline: "#07070A" },
+  // Puck Rush (Dec 2026): the goal lamp's gold on the arena's night navy.
+  puckrush: { fill: "#FFD98A", outline: "#06122A" },
+  // Swerve (swerveRev 2, the rock field): the shards' teal on deep space.
+  swerve: { fill: "#6FFFE6", outline: "#0A0620" },
+  // Gold Rush (Dec 2026): nugget gold on the cave's dark.
+  goldrush: { fill: "#FFD84A", outline: "#0A0610" },
+  // Touchdown (Retro, Dec 2026): pad-lamp gold on the pixel night.
+  touchdown: { fill: "#FFD84A", outline: "#03021A" },
+  // The Divide (Joulz, Dec 2026): pale gold on the smoked glass.
+  divide: { fill: "#F6E2AB", outline: "#06080F" },
 };
 
 /**

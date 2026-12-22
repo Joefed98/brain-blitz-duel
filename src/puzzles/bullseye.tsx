@@ -50,68 +50,153 @@ import { bullseyeSounds } from "@/lib/fx/gameSounds";
 import { ARCADE_CRASH_FREEZE_MS, type BullseyePuzzleData } from "@/lib/duel/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
+import { CardStill } from "@/components/puzzles/CardStill";
+import { puzzleLevel } from "@/lib/levels/levels";
+import {
+  BULLSEYE_REV_COMEBACK, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_MIN_SHOT, FP_PER_END, FP_READY,
+  fpCheckpoint, fpInit, fpLevelOf, type FpState,
+} from "@/lib/arcade/flight10";
+import { drawFlightWorld, flightArtGame, fpBarHeight, fpNewView } from "@/lib/arcade/flight10.renderer";
+import { fpDrawPx, FP_AIM_DEADZONE, FP_AIM_GAIN } from "@/lib/arcade/flightLayout";
+import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
+import { flight10Sounds } from "@/lib/fx/gameSounds";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 
-/** Fixed intro still: the target, the wind flag, a balloon and a dart ready to throw. */
+/** Flightpath bullRev 10's world box for the pointer (the stage maps a touch to this box; the renderer fills the real slot). */
+const FP_BOX_W = 390;
+const FP_BOX_H = 792;
+
+/** The comeback's intro still: arrow 1 of a Normal deal on the lit range (the world alone, no words at card size). */
 function IntroExample() {
+  const view = useRef(fpNewView("normal")).current;
   return (
-    <div className="flex w-full flex-col items-center gap-2">
-      <svg
-        viewBox="0 0 195 110"
-        width={195}
-        height={110}
-        aria-hidden="true"
-        style={{ background: BULLSEYE_BG, borderRadius: 10 }}
-      >
-        {[6, 5, 4, 3, 2, 1].map((ring) => (
-          <circle
-            key={ring}
-            cx="98"
-            cy="46"
-            r={ring * 6}
-            fill={flightpathColour(BULLSEYE_RING_VALUES[ring - 1] ?? 0)}
-            opacity={1}
-            stroke="#0B0B0FB0"
-          />
-        ))}
-        {BULLSEYE_RING_VALUES.map((value, index) => (
-          <text
-            key={value}
-            x="98"
-            y={46 - (index * 6 + 3)}
-            fill={flightpathInk(value)}
-            fontSize="5"
-            fontWeight="700"
-            fontFamily="monospace"
-            textAnchor="middle"
-            dominantBaseline="middle"
-          >
-            {value}
-          </text>
-        ))}
-        {/* The wind flag: flying left (the wind blows left), its strength on it. */}
-        <line x1="52" y1="6" x2="52" y2="30" stroke="#EDE3CF" strokeWidth="1.5" strokeLinecap="round" />
-        <circle cx="52" cy="5.5" r="1.8" fill={BULLSEYE_GOLD} />
-        <path d="M52 7 Q44 5 38 8 T24 8 L26 22 Q32 19 38 22 T52 21 Z" fill={BULLSEYE_GOLD} stroke="#3C2404B0" strokeWidth="0.8" />
-        <text x="38" y="15.5" fill="#0B0B0F" fontSize="10" fontWeight="800" fontFamily="monospace" textAnchor="middle" dominantBaseline="middle">
-          2
-        </text>
-        {/* bullRev 8: the dead-centre ring inside the bull. */}
-        <circle cx="98" cy="46" r="1.5" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
-        <circle cx="150" cy="40" r="8" fill="#E8384F" />
-        <circle cx="147" cy="37" r="2" fill="#FFFFFF" opacity="0.6" />
-        {/* A black dart with a light edge, ready to throw. */}
-        <path d="M98 70 L99.5 78 L100.5 78 L100.5 90 L99 90 L99 96 L103 103 L98 101 L93 103 L97 96 L97 90 L95.5 90 L95.5 78 L96.5 78 Z" fill="#0B0B0F" stroke="#FFF8EB" strokeWidth="0.9" strokeLinejoin="round" />
-      </svg>
-      <p className="text-center text-xs text-muted-foreground">
-        Drag to aim. Bulls in a row build a streak; the white dead-centre ring adds more.
-      </p>
-    </div>
+    <CardStill
+      width={FP_BOX_W}
+      height={FP_BOX_H}
+      draw={(ctx, size) => drawFlightWorld(ctx, { ...fpInit(2, "normal"), tick: 60 }, { width: size.width, height: size.height + fpBarHeight(size.height) }, view)}
+      caption="Pull down to draw, hold still to steady your breath, let go: twelve arrows at the gold, wind and all."
+    />
   );
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+const clampAim = (v: number) => Math.max(-FP_AIM_MAX, Math.min(FP_AIM_MAX, Math.round(v)));
+
+/**
+ * Flightpath bullRev 10 (the comeback): one finger anywhere in the world. Pull down to draw (the draw only grows), move
+ * to aim (across from the start, up and down from where the draw came full), hold still to steady, lift to shoot. The
+ * stage sends what the finger holds whenever it changes by more than the deadzone (a still finger's tremor does not
+ * reset the breath) and the release on lift; a lift with almost no pull shoots nothing.
+ */
+function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data: BullseyePuzzleData | null = puzzle.type === "bullseye" ? puzzle : null;
+  const level = fpLevelOf(puzzleLevel(puzzle));
+  const view = useRef(fpNewView(level)).current;
+  const game = useRef(flightArtGame(view)).current;
+  const pull = useRef<{ from: { x: number; y: number }; fullY: number | null; draw: number; baseX: number; baseY: number; sent: { x: number; y: number }; aimX: number; aimY: number } | null>(null);
+  const keyAim = useRef<{ x: number; y: number; on: boolean }>({ x: 0, y: 0, on: false });
+  const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / FP_BOX_W, y: (y * view.size.height) / FP_BOX_H });
+
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+    const p = toScreen(x, y);
+    const s = view.last;
+    const wh = view.size.height - fpBarHeight(view.size.height);
+    if (kind === "down") {
+      pull.current = null;
+      view.finger = null;
+      if (!s || s.ended || (s.phase !== FP_READY && s.phase !== FP_DRAW) || p.y >= wh) return null;
+      const st = s.phase === FP_DRAW ? s : null;
+      pull.current = { from: p, fullY: null, draw: st?.drawV ?? 0, baseX: st?.aimX ?? 0, baseY: st?.aimY ?? 0, sent: p, aimX: st?.aimX ?? 0, aimY: st?.aimY ?? 0 };
+      view.finger = { from: p, to: p };
+      return { k: FP_INPUT_HOLD, a: pull.current.draw, b: pull.current.aimX, c: pull.current.aimY };
+    }
+    const d = pull.current;
+    if (!d) return null;
+    view.finger = { from: d.from, to: p };
+    const full = fpDrawPx(wh);
+    const draw = Math.max(d.draw, Math.min(FP_DRAW_MAX, Math.round(((p.y - d.from.y) * FP_DRAW_MAX) / full)));
+    if (draw >= FP_DRAW_MAX && d.fullY === null) d.fullY = p.y;
+    const moved = Math.abs(p.x - d.sent.x) > FP_AIM_DEADZONE || Math.abs(p.y - d.sent.y) > FP_AIM_DEADZONE;
+    if (moved || draw !== d.draw) {
+      d.sent = p;
+      d.aimX = clampAim(d.baseX + (p.x - d.from.x) * FP_AIM_GAIN);
+      d.aimY = d.fullY === null ? d.baseY : clampAim(d.baseY - (p.y - d.fullY) * FP_AIM_GAIN);
+    }
+    d.draw = draw;
+    if (kind === "move") return { k: FP_INPUT_HOLD, a: d.draw, b: d.aimX, c: d.aimY };
+    pull.current = null;
+    view.finger = null;
+    // A lift with almost no pull shoots nothing (the bow stays nocked).
+    if (d.draw < FP_MIN_SHOT) return null;
+    return { k: FP_INPUT_RELEASE, a: d.draw, b: d.aimX, c: d.aimY };
+  };
+
+  return (
+    <ArcadeCanvasStage
+      diagKey="bullseye"
+      // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
+      endHoldMs={() => ACTION_HOLD}
+      label={`${gameDisplayName("bullseye")}: pull down to draw, hold still, let go`}
+      background="#2a3a1c"
+      fitWorld
+      portraitFill
+      fillSlot
+      seed={data?.seed ?? 1}
+      enabled={data !== null}
+      locked={locked}
+      worldW={FP_BOX_W}
+      worldH={FP_BOX_H}
+      game={game as never}
+      view3d="bullseye"
+      sounds={flight10Sounds}
+      checkpoint={fpCheckpoint as never}
+      interval={FP_CHECKPOINT_INTERVAL}
+      encodeRun={encodeFlight10Run}
+      inputKind={FP_INPUT_HOLD}
+      pointer={pointer}
+      cancelPointer={() => {
+        pull.current = null;
+        view.finger = null;
+      }}
+      keys={(kind, key, send, state) => {
+        // Space held draws in full and lifting it shoots; the arrow keys move the aim while it is held.
+        const s = state as unknown as FpState;
+        const k = keyAim.current;
+        const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }[key as "ArrowLeft"];
+        if (step) {
+          if (kind === "down" && k.on) {
+            k.x = clampAim(k.x + step[0]!);
+            k.y = clampAim(k.y + step[1]!);
+            send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
+          }
+          return true;
+        }
+        if (key !== " ") return false;
+        if (kind === "down" && !k.on && !s.ended && (s.phase === FP_READY || s.phase === FP_DRAW)) {
+          k.on = true;
+          k.x = s.phase === FP_DRAW ? s.aimX : 0;
+          k.y = s.phase === FP_DRAW ? s.aimY : 0;
+          send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
+        } else if (kind === "up" && k.on) {
+          k.on = false;
+          send({ k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: k.x, c: k.y });
+        }
+        return true;
+      }}
+      onSubmit={(answer) => onSubmit(answer)}
+      onDraftAnswer={onDraftAnswer}
+    />
+  );
+}
+
+function Stage(props: PuzzleStageProps) {
+  const rev = props.puzzle.type === "bullseye" ? (props.puzzle.bullRev ?? 0) : 0;
+  return rev >= BULLSEYE_REV_COMEBACK ? <Flight10Stage {...props} /> : <LegacyStage {...props} />;
+}
+
+function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: BullseyePuzzleData | null = puzzle.type === "bullseye" ? puzzle : null;
   const seed = data?.seed ?? 1;
   const fairSceneKey = useFairSceneKey();
@@ -382,6 +467,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "bullseye") return null;
+  if ((puzzle.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK) {
+    // The gallery's reveal pills: inner tens, hoops, calm ends; then every arrow's ring by end.
+    const r = replayFlight10Run(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle));
+    const arrows = (r.state as FpState).arrows;
+    const pills = [`${r.xs} inner ten${r.xs === 1 ? "" : "s"}`, `${r.hoops} hoop${r.hoops === 1 ? "" : "s"}`, `${r.calm} calm end${r.calm === 1 ? "" : "s"}`];
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
+        <div className="flex flex-wrap justify-center gap-2">
+          {pills.map((pill) => (
+            <span key={pill} className="whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-sm font-bold text-foreground">{pill}</span>
+          ))}
+        </div>
+        <div className="flex shrink-0 flex-wrap justify-center gap-3">
+          {Array.from({ length: FP_ARROWS / FP_PER_END }, (_, end) => (
+            <span key={end} className="font-mono text-base font-bold text-foreground">
+              {arrows.slice(end * FP_PER_END, end * FP_PER_END + FP_PER_END).map((a) => (a.x10 ? "X" : a.ring === 0 ? "M" : String(a.ring))).join(" ") || "-"}
+            </span>
+          ))}
+        </div>
+        <p className="shrink-0 text-center text-sm text-muted-foreground">{r.total} ring points · {r.arrows} of {FP_ARROWS} arrows · same range for everyone</p>
+      </div>
+    );
+  }
   const result = replayBullseyeRun(puzzle.seed, myAnswer ?? "", puzzle.winds, puzzle.bullRev);
   const shots = decodeBullseyeRun(myAnswer ?? "").events.length;
   const size = BULLSEYE_OUTER_R * 2 + 12;
@@ -461,7 +569,7 @@ export const bullseyePuzzle: PuzzleDefinition = {
       winds: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     }) satisfies BullseyePuzzleData,
   check: () => false,
-  revealHeading: "Your darts",
+  revealHeading: "Your arrows",
   IntroExample,
   Stage,
   Reveal,

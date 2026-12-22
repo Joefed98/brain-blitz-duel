@@ -14,7 +14,12 @@ import { curlingGameFor, CU, CURLING_REV, TEAM_MINE, TEAM_THEIRS } from "@/lib/a
 import { curlProject, curlViewFor, drawCurling } from "@/lib/arcade/curling.renderer";
 
 import { AR_FLY } from "@/lib/arcade/alleyroll";
+import { paintDownhillTile } from "@/lib/arcade/downhill.renderer";
+import { rivalAt, SS_INPUT_RIDE } from "@/lib/arcade/slipstream";
+import { drawSlipstream, slipstreamArtGame, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W } from "@/lib/arcade/slipstream.renderer";
 import { AR_WORLD_H, AR_WORLD_W, drawAlleyRoll, ringerStill } from "@/lib/arcade/alleyroll.renderer";
+import { PR_LIVE, PR_U } from "@/lib/arcade/puckrush";
+import { drawPuckRushWorld, prStill } from "@/lib/arcade/puckrush.renderer";
 import { TILE, canvasScene, noText, type SceneSet } from "./scene";
 
 /** A soft dark vignette over a busy scene (the "faded if busy" rule), leaving its middle clear. */
@@ -82,6 +87,37 @@ export const SPORTS_SCENES: SceneSet = {
     drawCurling(c, s, null);
     c.restore();
   }, [["curling", ["arena", "stone-gold", "stone-red"]]]),
+  // Downhill: Captain Joulz carving down the floodlit piste between the gates, a gold flag ahead (the game's own view).
+  downhill: canvasScene((c) => paintDownhillTile(c, TILE)),
+  // Slipstream: the chase view behind Captain Joulz on the banked boards, tucked into a rival's lit slipstream with the
+  // pack ahead (the game's own 2D view, cropped round him below the HUD).
+  slipstream: canvasScene((c) => {
+    const g = slipstreamArtGame();
+    let s = g.init(11);
+    for (let t = 0; t < 200 && !s.ended; t++) {
+      // Sit on the nearest wheel ahead (its lane), cruising.
+      let lane = s.lane;
+      let best = Infinity;
+      for (let i = 0; i < 5; i++) {
+        const o = rivalAt(s.rivals, i, s.tick);
+        const gap = o.pos - s.pos;
+        if (gap > 0 && gap < best) {
+          best = gap;
+          lane = o.lat >= 128 ? 1 : 0;
+        }
+      }
+      s = g.step(s, lane === s.lane ? null : { t: s.tick + 1, k: SS_INPUT_RIDE, a: 0, b: lane, c: 0, d: 0 });
+    }
+    // Him low in the square, the pack and the banking ahead above.
+    const crop = 270;
+    const x0 = (SLIPSTREAM_WORLD_W - crop) / 2;
+    const y0 = SLIPSTREAM_WORLD_H - crop - 120;
+    c.save();
+    c.scale(TILE / crop, TILE / crop);
+    c.translate(-x0, -y0);
+    noText(c, () => drawSlipstream(c, s, { width: SLIPSTREAM_WORLD_W, height: SLIPSTREAM_WORLD_H }));
+    c.restore();
+  }),
   // Ringer: the funfair board close up, the raised cup tower with a blue ball dropping toward the 50, the gold cup
   // gliding on its track behind and a 100 pocket in the corner.
   alleyroll: canvasScene((c) => {
@@ -91,6 +127,17 @@ export const SPORTS_SCENES: SceneSet = {
     c.scale(zoom, zoom);
     c.translate(-82, -140);
     noText(c, () => drawAlleyRoll(c, s, { width: AR_WORLD_W, height: AR_WORLD_H }));
+    c.restore();
+  }),
+  // Puck Rush (Dec 2026): the far end of the arena table close up, the keeper on its track before the lit goal and
+  // the red puck sliding up the right side toward the open lip.
+  puckrush: canvasScene((c) => {
+    const s = { ...prStill(7, "normal", 70), phase: PR_LIVE, x: Math.round(0.36 * PR_U), y: Math.round(0.95 * PR_U), spin: 1 };
+    const k = 0.42;
+    c.save();
+    c.scale(TILE / (390 * k), TILE / (390 * k));
+    c.translate(-(195 - 195 * k), -(200 - 195 * k));
+    noText(c, () => drawPuckRushWorld(c, s, { width: 390, height: 730 }, null));
     c.restore();
   }),
 };

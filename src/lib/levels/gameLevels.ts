@@ -32,11 +32,25 @@ import { PATTERN_LEVELS } from "./pattern";
 /** The Logic overhaul's level proof (session 1): every level board of its seven games. */
 const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
+import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
+import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
+import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
+import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
 import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
+const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par by brute force (balltrack-logic-check); a single answer only is not claimed." } as const;
+import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
+import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
+import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
+import { CB_LEVELS } from "@/lib/arcade/chargebankLevels";
+import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
+import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
+import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
+import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
+import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -409,9 +423,47 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       },
     },
   },
+  // Night Shift (Dec 2026, shiftRev 1): a mirror of NS_LEVELS (src/lib/arcade/nightshift.ts), which the sim reads;
+  // nightshift-check proves the two the same and every proved deal at every level to 200 through the server replay.
+  nightshift: {
+    levels: {
+      easy: { settings: { seconds: 120, guards: "1-2-2", guardBeats: 4, reach: 3, spread: 1, crates: 12, parPct: 250 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
+      hard: { settings: { seconds: 100, guards: "2-3-4", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 200 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
+      expert: { settings: { seconds: 90, guards: "3-4-4", guardBeats: 2, reach: 5, spread: 3, crates: 9, parPct: 180 }, oneSolution: { proof: "scripts/nightshift-check.ts" } },
+    },
+  },
   // Kakuro (numberLevels.ts): Joe's decision of 15 Nov 2026, today's 6 × 6 game is Hard; Normal (kakuroRev 3,
   // KAKURO_NORMAL there) is 6 × 6 with 16–19 white squares, grade 0–4, Easy 5 × 5, Expert 7 × 7. Every board has
   // exactly one solution (the solver's search) and, at every new level, the person-like solver completes it.
+  // Codebreaker (Dec 2026, codebreakerRev 1; plain data in codebreakerLevels.ts). Levers: pegs, colours, repeats, tries,
+  // the clock. Every code has one answer (itself); the par is proved for every code by the oracle (codebreaker-check).
+  codebreaker: {
+    levels: {
+      easy: { settings: { ...CODEBREAKER_LEVELS.easy }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
+      hard: { settings: { ...CODEBREAKER_LEVELS.hard }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
+      expert: { settings: { ...CODEBREAKER_LEVELS.expert }, oneSolution: { proof: "scripts/codebreaker-check.ts" } },
+    },
+  },
+  // Blueprint (Dec 2026, blueprintRev 1; plain data in blueprintLevels.ts). Levers: the base, the tallest, the views shown,
+  // live matching and the lamp, the clock. Graded on the shadows, so every matching stack is an answer; the par (the fewest
+  // cubes) is exact and proved against a brute force (blueprint-check).
+  blueprint: {
+    levels: {
+      easy: { settings: { ...BLUEPRINT_LEVELS.easy }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
+      hard: { settings: { ...BLUEPRINT_LEVELS.hard }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
+      expert: { settings: { ...BLUEPRINT_LEVELS.expert }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
+    },
+  },
+  // Untangle (Dec 2026, untangleRev 1; plain data in untangleLevels.ts). Levers: beads, beads moved, pins, the clock. Any
+  // layout with no crossing is an answer; the par (the fewest drags) is exact, proved by a lower bound met by real drags
+  // (untangle-check).
+  untangle: {
+    levels: {
+      easy: { settings: { ...UNTANGLE_LEVELS.easy }, oneSolution: { proof: "scripts/untangle-check.ts" } },
+      hard: { settings: { ...UNTANGLE_LEVELS.hard }, oneSolution: { proof: "scripts/untangle-check.ts" } },
+      expert: { settings: { ...UNTANGLE_LEVELS.expert }, oneSolution: { proof: "scripts/untangle-check.ts" } },
+    },
+  },
   kakuro: {
     levels: {
       easy: {
@@ -429,6 +481,35 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
         settings: { size: 7, whiteMin: 26, whiteMax: 28, gradeMin: 4, gradeMax: 12, maxBlocks: 12, person: true, fullByS: 77 },
         oneSolution: { proof: "scripts/number-levels-checkout-kakuro-check.ts" },
       },
+    },
+  },
+  // Crowns (queens.ts QUEENS_LEVEL_RULES, 17 Dec 2026): the board's size, crowns a line (Expert two), the clock and
+  // speed's full-by. Normal is 7 × 7 in 90 s. Every board has exactly one solution (queens-check solves each).
+  queens: {
+    levels: {
+      easy: { settings: { size: 5, perLine: 1, timeMs: 60_000, fullByS: 20 }, oneSolution: { proof: "scripts/queens-check.ts" } },
+      hard: { settings: { size: 9, perLine: 1, timeMs: 120_000, fullByS: 60 }, oneSolution: { proof: "scripts/queens-check.ts" } },
+      expert: { settings: { size: 10, perLine: 2, timeMs: 120_000, fullByS: 90 }, oneSolution: { proof: "scripts/queens-check.ts" } },
+    },
+  },
+  // Common Ground (commonGround.ts COMMON_GROUND_LEVEL_RULES, 17 Dec 2026): pictures a card (the plane's order + 1),
+  // their size and spread, and the pairs for a full score; 60 s at every level. Normal is 8 a card, 22 pairs. Every
+  // pair shares exactly one picture (common-ground-check proves each plane).
+  commonground: {
+    levels: {
+      easy: { settings: { order: 5, fullAt: 24 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      hard: { settings: { order: 8, fullAt: 20 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      expert: { settings: { order: 9, fullAt: 18 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
+    },
+  },
+  // Round Trip (roundTrip.ts ROUND_TRIP_LEVEL_RULES, Dec 2026): towns, their closest spacing, the clock and Expert's river
+  // (every crossing 20 km, one ferry free). Normal is 11 towns in 75 s. Every map's best loop is exact (Held–Karp, checked
+  // by brute force in roundtrip-check).
+  roundtrip: {
+    levels: {
+      easy: { settings: { towns: 8, gapKm: 22, timeMs: 60_000 }, oneSolution: { proof: "scripts/roundtrip-check.ts" } },
+      hard: { settings: { towns: 14, gapKm: 15, timeMs: 90_000 }, oneSolution: { proof: "scripts/roundtrip-check.ts" } },
+      expert: { settings: { towns: 14, gapKm: 15, timeMs: 90_000, river: true }, oneSolution: { proof: "scripts/roundtrip-check.ts" } },
     },
   },
   // Ballpark (numlineLevels.server.ts): Normal is today's game; three lines of five numbers at every level.
@@ -507,6 +588,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...BOMB_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
+  // Landing Lights (landingRev 1, Dec 2026; lib/arcade/landing.ts LANDING_LEVEL_SPECS): runways in use, the most planes
+  // in the air, the goal, jets and helicopters, low-fuel planes and the gap between arrivals. A real-time game: every
+  // dealt schedule is built with a planner's path log that lands every plane with no close call, and
+  // scripts/landing-200-check.ts sends that log through the server's replay to 200 at every level.
+  landing: {
+    levels: {
+      easy: { settings: { ...LANDING_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+      hard: { settings: { ...LANDING_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+      expert: { settings: { ...LANDING_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+    },
+  },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and
   // the long ones), turns and junctions on the route, the carving's branch share, Expert's hidden exit, the clock and
   // speed's full-by. Every carved maze is perfect: exactly one route joins the start and the exit.
@@ -517,6 +609,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...MAZE_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
+  // Three Cups (Dec 2026, cupsRev 1; plain data in cupsLevels.ts): rounds, when the 4th and 5th cups join, the swaps and
+  // the swap time (first round to last), the fake swaps and from which round, the misses a finish allows. Every round
+  // has one answer, the cup the charge ends under, worked out from the deal (cups-check).
+  cups: {
+    levels: {
+      easy: { settings: { ...CUPS_LEVELS.easy }, oneSolution: { proof: "scripts/cups-check.ts" } },
+      hard: { settings: { ...CUPS_LEVELS.hard }, oneSolution: { proof: "scripts/cups-check.ts" } },
+      expert: { settings: { ...CUPS_LEVELS.expert }, oneSolution: { proof: "scripts/cups-check.ts" } },
+    },
+  },
   // The Speed overhaul (stage 3, 15 Nov 2026; speedLevels.ts has each lever). Answers are timed taps, not a board with
   // one solution, so each level's uniqueness rule is open by design.
   // Flash: flashes, decoys a flash, the gold-like share of decoys, how long the gold stays up (Expert 1 s); 60 s.
@@ -525,6 +627,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...FLASH_LEVELS.easy }, oneSolution: { open: "a reaction game: every tap is timed, nothing to solve" } },
       hard: { settings: { ...FLASH_LEVELS.hard }, oneSolution: { open: "a reaction game: every tap is timed, nothing to solve" } },
       expert: { settings: { ...FLASH_LEVELS.expert }, oneSolution: { open: "a reaction game: every tap is timed, nothing to solve" } },
+    },
+  },
+  // Hundred Metres (Dec 2026, sprintRev 1): a mirror of SPRINT_LEVELS (src/lib/duel/sprintLevels.ts), which the deal copies
+  // into the stored race (hurdles, their wobble, the take-off strip, the rhythm tolerance, the speed line); 25 s at every
+  // level. sprint-check proves every level's races reach 200 through the server's grade.
+  sprint: {
+    levels: {
+      easy: { settings: { ...SPRINT_LEVELS.easy }, oneSolution: { open: "a speed game: a timed run, nothing to solve" } },
+      hard: { settings: { ...SPRINT_LEVELS.hard }, oneSolution: { open: "a speed game: a timed run, nothing to solve" } },
+      expert: { settings: { ...SPRINT_LEVELS.expert }, oneSolution: { open: "a speed game: a timed run, nothing to solve" } },
     },
   },
   // Ascend: how many numbers and their range, the reshuffle interval, the clock and the order (Expert highest first).
@@ -541,6 +653,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...CHAIN_LEVELS.easy }, oneSolution: { open: "a speed game: each link's charm is fixed, only taps are timed" } },
       hard: { settings: { ...CHAIN_LEVELS.hard }, oneSolution: { open: "a speed game: each link's charm is fixed, only taps are timed" } },
       expert: { settings: { ...CHAIN_LEVELS.expert }, oneSolution: { open: "a speed game: each link's charm is fixed, only taps are timed" } },
+    },
+  },
+  // True Colours (trueColours.ts TRUE_COLOURS_LEVEL_RULES, Dec 2026): objects on the table and on a card, each card's
+  // window and its "full by" time, the trick cards. Normal is 5 objects, 2.4 s a card. Every card dealt has exactly one
+  // right grab (asserted by the deal, counted again in truecolours-check).
+  truecolours: {
+    levels: {
+      easy: { settings: { ...TRUE_COLOURS_LEVEL_RULES.easy }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
+      hard: { settings: { ...TRUE_COLOURS_LEVEL_RULES.hard }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
+      expert: { settings: { ...TRUE_COLOURS_LEVEL_RULES.expert }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
     },
   },
   // Bonk: how long a target stays up (start and end of the run), the most up at once, the rule flips, the hedgehogs.
@@ -576,8 +698,36 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   cross: retroGameLevels(CROSS_LEVELS_V14),
   // snakeRev 16 (D5's ladder, 23 Nov 2026): the table dealt today.
   snake: retroGameLevels(SNAKE_LEVELS_V16),
+  // The Reactor (reactorRev 1, 19 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,
+  // pressure; 4 + the turbine; 5 + the coolant reserve; 6 + the backup), the bands' width, the drift (chevrons and its
+  // pull a tick), the alarms and their steps and seconds, the turbine's window round the grid's demand and how often the
+  // demand moves, the backup's trips. The sim's RC_LEVELS, mirrored (reactor-check); Normal is 4 systems, 2800 bands,
+  // 1 chevron (pull 2), 5 alarms of 4 steps in 7 s, a 2200 window, 3 demand moves.
+  reactor: {
+    levels: {
+      easy: { settings: { systems: 3, span: 3600, drift: 1, pull: 2, alarms: 3, steps: 3, alarmS: 8, window: 0, demandMoves: 0, trips: 0 } },
+      hard: { settings: { systems: 5, span: 2000, drift: 2, pull: 3, alarms: 7, steps: 5, alarmS: 6.5, window: 1800, demandMoves: 4, trips: 0 } },
+      expert: { settings: { systems: 6, span: 1400, drift: 3, pull: 4, alarms: 9, steps: 6, alarmS: 6.5, window: 1400, demandMoves: 5, trips: 2 } },
+    },
+  },
   // blockfallRev 3 (D5's ladder, 23 Nov 2026): the levels' own table (blockfallRev 2 rounds replay on BLOCKFALL_LEVELS).
   blockfall: retroGameLevels(BLOCKFALL_LEVELS_V3),
+  // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): stormRev 1's levels, each dealt from its own proved deal.
+  storm: retroGameLevels(STORM_LEVELS),
+  // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 1's levels, each from its own proved deal.
+  chargebank: retroGameLevels(CB_LEVELS),
+  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 1's levels, each from its own proved deal.
+  circuit: retroGameLevels(CIRCUIT_LEVELS),
+  // Gold Rush (Dec 2026, goldrushRev 1; docs/arcade-standard/goldrush.md "Levels"): the lever is the cave (deeper, more
+  // rocks and beetles, a quicker lamp). Plain data mirroring the sim's GOLDRUSH_LEVELS (goldrush-check proves they agree);
+  // each level deals from its own proved list (goldrushDeal.server.ts), every seed at 200.
+  goldrush: retroGameLevels(GOLDRUSH_LEVELS_PLAIN),
+  // Touchdown (Dec 2026, touchdownRev 1; docs/arcade-standard/touchdown.md "Levels"): the lever is the pad (narrower, more
+  // pads, stronger wind, Hard's ledge and Expert's sliding deck). Plain data mirroring the sim's TOUCHDOWN_LEVELS
+  // (touchdown-check proves they agree); each level deals from its own proved list (touchdownDeal.server.ts), every seed at 200.
+  touchdown: retroGameLevels(TOUCHDOWN_LEVELS_PLAIN),
+  // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
+  divide: retroGameLevels(DIVIDE_LEVELS),
   // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).
   beat: retroGameLevels(BEAT_LEVELS_V13),
   burst: retroGameLevels(BURST_LEVELS_SMALL),
@@ -705,6 +855,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { rows: 9, cards: 45, stock: 7, passes: 1, glow: false, kings: "3", deals: "hardest", hints: "none", speedFullS: 42, pairsFull: 21 }, oneSolution: { proof: "scripts/d6-cards-levels-check.ts" } },
     },
   },
+  // Rummy Rush (Dec 2026, rummyRev 1): a mirror of RUMMY_LEVELS (src/lib/arcade/cards/rummyLevels.ts), which the sim
+  // reads; rummy-check proves the two the same and replays every level's witness lines to 200.
+  rummy: {
+    levels: {
+      easy: { settings: { seconds: 120, discard: true, dealTurns: "1-7", quickFull: 10, quickZero: 36, speedFullS: 60, melds: "shown" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
+      hard: { settings: { seconds: 75, discard: true, dealTurns: "9-12", quickFull: 12, quickZero: 30, speedFullS: 40, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
+      expert: { settings: { seconds: 60, discard: false, dealTurns: "1-12", quickFull: 12, quickZero: 28, speedFullS: 35, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
+    },
+  },
   // Coral Pop (the Strategy overhaul, stage 3): colours, reef bubbles (chests included), shots between descents and
   // the aim trail's reach (2 two bounces, 1 one bounce, 0 short). Played on bubbleRev 12; the sim keeps the same
   // numbers frozen with the stamp (BUB_LEVELS in src/lib/arcade/bubble.ts; bubble-levels-check proves they agree).
@@ -719,11 +878,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // builder reads (scripts/balltrack-d6-deal.ts; d6-strategy-levels-check proves the two the same). The lever is the marble
   // colours and their cups: 3 / 4 (Normal) / 5 (a purple star joins) / 5 with a faster release and more cup moves (the
   // board holds five cups at most). Each part is full at the level's own figure (homeFull, goldFull, comboFull, boostFull).
+  // Since btRev 11 (comebacks build 2, 18 Dec 2026) Ball Tracker is a Logic puzzle, so the one-solution rule reaches its levels (difficulty-check):
+  // every deal is proved solvable at exactly its par by brute force (balltrack-logic-check), not proved to have a single answer, so each level says so.
   balltrack: {
     levels: {
-      easy: { settings: { colours: 3, balls: 16, dropTicks: 190, moves: 0, golds: 7, boosts: 4, homeFull: 14, goldFull: 6, comboFull: 10, boostFull: 14 } },
-      hard: { settings: { colours: 5, balls: 40, dropTicks: 78, moves: 4, golds: 6, boosts: 3, homeFull: 33, goldFull: 5, comboFull: 20, boostFull: 33 } },
-      expert: { settings: { colours: 5, balls: 42, dropTicks: 72, moves: 6, golds: 6, boosts: 2, homeFull: 37, goldFull: 4, comboFull: 20, boostFull: 37 } },
+      easy: { settings: { colours: 3, balls: 16, dropTicks: 190, moves: 0, golds: 7, boosts: 4, homeFull: 14, goldFull: 6, comboFull: 10, boostFull: 14 }, oneSolution: BALLTRACK_OPEN },
+      hard: { settings: { colours: 5, balls: 40, dropTicks: 78, moves: 4, golds: 6, boosts: 3, homeFull: 33, goldFull: 5, comboFull: 20, boostFull: 33 }, oneSolution: BALLTRACK_OPEN },
+      expert: { settings: { colours: 5, balls: 42, dropTicks: 72, moves: 6, golds: 6, boosts: 2, homeFull: 37, goldFull: 4, comboFull: 20, boostFull: 37 }, oneSolution: BALLTRACK_OPEN },
     },
   },
   // Gemstone (D6, 23 Nov 2026): matchupRev 14's levels, a copy of MATCHUP_V14_LEVELS (d6-strategy-levels-check proves the two the
@@ -760,6 +921,51 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // in the sim (MG_LEVELS: par, the stroke limit, the sails, the extra hazards, the slopes, the Speed time) and every
   // level's pars are proven on the hole bank; the deal reads `context.level` (sports.server.ts generateMinigolf).
   minigolf: { levels: { easy: { settings: {} }, hard: { settings: {} }, expert: { settings: {} } } },
+  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026; docs/arcade-standard/alleyroll.md "alleyRollRev 3"): the ring's speed,
+  // the cups' catch radius, the lanes' pulse, the ring's reversals, Expert's second ring, pin and dead panel. A mirror of
+  // AR3_LEVELS in src/lib/arcade/ringer3.ts (the sim reads its own; ringer3-check proves the two match). Each level deals
+  // from its own proved deal (ringerDealV3.server.ts).
+  alleyroll: {
+    levels: {
+      easy: { settings: { speed: [90, 120], catchR: 9, pulse: false, reverse: false, rings: 1, pin: false, dead: false, guide: true } },
+      hard: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 1, pin: false, dead: false, guide: false } },
+      expert: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 2, pin: true, dead: true, guide: false } },
+    },
+  },
+  // Swish's comeback (binRev 10, 18 Dec 2026; docs/arcade-standard/bintoss.md "binRev 10"): items a set-up, glass, the
+  // moving item, the bucket's cart, combo calls (bank points only on a called shot) and the aim guide's length. A mirror
+  // of SW_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; swish10-check proves the two match). Each level
+  // deals from its own proved deal (swishDealV10.server.ts).
+  bintoss: {
+    levels: {
+      easy: { settings: { items: 1, glass: false, moving: false, cart: false, combos: false, guide: 90 } },
+      hard: { settings: { items: 3, glass: true, moving: true, cart: false, combos: false, guide: 14 } },
+      expert: { settings: { items: 3, glass: true, moving: true, cart: true, combos: true, guide: 0 } },
+    },
+  },
+  // Flightpath's comeback (bullRev 10, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): the breath hold (ticks),
+  // the sight's sway (cm), the wind (base flags and its most), gusts, the ends the boss slides on, the bob, the first
+  // hoop arrow and the hoops, Expert's far end and heartbeat. A mirror of FP_LEVELS in src/lib/arcade/flight10.ts (the
+  // sim reads its own; flight10-check proves the two match). Each level deals from its own proved deal
+  // (flightDealV10.server.ts).
+  bullseye: {
+    levels: {
+      easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 7, hoops: 5, farEnd: false, heartbeat: false } },
+      hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: false, slideEnds: [3, 4], bob: false, hoopFrom: 3, hoops: 6, farEnd: false, heartbeat: false } },
+      expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 3, hoops: 7, farEnd: true, heartbeat: true } },
+    },
+  },
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),
+  // Easy's lock-on sight, splitting rocks, iron near misses, the decoys a wave, Hard's turning clusters and iron canyons,
+  // Expert's drifting rocks and debris storm. A copy of SV_LEVELS in src/lib/arcade/swerve2.ts (the sim reads its own;
+  // swerve2-check proves the two match). Each level deals from its own proved deal (swerveDealV2.server.ts).
+  swerve: {
+    levels: {
+      easy: { settings: { band: 14, lock: true, split: false, ironNear: false, decoys: 1, ironDecoys: 0, clusters: false, canyons: false, drift: false, storm: false } },
+      hard: { settings: { band: 8, lock: false, split: true, ironNear: true, decoys: 2, ironDecoys: 2, clusters: true, canyons: true, drift: false, storm: false } },
+      expert: { settings: { band: 6, lock: false, split: true, ironNear: true, decoys: 2, ironDecoys: 2, clusters: true, canyons: false, drift: true, storm: true } },
+    },
+  },
   // Home Run (homerunRev 5, the Home Run and Top Bins overhaul, 15 Nov 2026): the innings' pitch speeds, balls in the
   // first 24 pitches, the Contact / Power windows, the PERFECT window, the curveball's bend and the fielders' reach.
   // A mirror of HR_LEVEL_SETTINGS in src/lib/arcade/homerunInnings.ts (the sim reads its own; homerun-innings-check
@@ -811,6 +1017,51 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { keep: 35, road: 47200, kerb: 55392, wall: 89798, tight: 2, tightBy: [2, 2, 0], aids: 0, pace: [1945, 2102, 1823], spread: 200, cleanFull: 1 } },
     },
   },
+  // Slipstream (Dec 2026, slipstreamRev 1; docs/arcade-standard/slipstream.md "Levels"): the lever is the cover window,
+  // 75 / 66 (Normal) / 58 / 50 ticks after a rival attacks, with the rivals' pace, attacks and kicks, your slipstream's
+  // reach and energy, and the swoop's windows moving with it. Plain data mirroring the sim's SLIPSTREAM_LEVELS (lengths
+  // in 1/256 m); each level deals from its own proved list (slipstreamDeal.server.ts), every seed at 200.
+  slipstream: {
+    levels: {
+      easy: { settings: { cruise: 58, sprint: 86, draftBonus: 10, draftGap: 1024, outer: 247, eStart: 700, sprintCost: 3, draftCost: 1, regen: 3, rCruise: [54, 59], rStrength: [-3, 1], rSeg: [150, 300], rAttack16: 2, rAttackV: 68, rKick: [66, 72], rKickM: [120, 200], highCost: 2, swoopPerfect: 768, swoopGood: 2048, swoopTicks: 120, swoopV: 12, coverTicks: 75, coverReach: 3584 } },
+      hard: { settings: { cruise: 58, sprint: 84, draftBonus: 7, draftGap: 896, outer: 247, eStart: 500, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [56, 62], rStrength: [-1, 2], rSeg: [130, 260], rAttack16: 4, rAttackV: 73, rKick: [70, 76], rKickM: [160, 260], highCost: 2, swoopPerfect: 512, swoopGood: 1536, swoopTicks: 90, swoopV: 10, coverTicks: 58, coverReach: 2560 } },
+      expert: { settings: { cruise: 58, sprint: 84, draftBonus: 6, draftGap: 768, outer: 247, eStart: 400, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [57, 62], rStrength: [0, 2], rSeg: [120, 240], rAttack16: 5, rAttackV: 74, rKick: [71, 76], rKickM: [170, 270], highCost: 2, swoopPerfect: 448, swoopGood: 1280, swoopTicks: 80, swoopV: 9, coverTicks: 50, coverReach: 2304 } },
+    },
+  },
+  // Puck Rush (puckRev 1, Dec 2026; docs/arcade-standard/puckrush.md "Levels"): plain data mirroring the sim's PR_LEVELS
+  // (puckrush-check proves they agree). Distances in table units (the table is 2 wide, 3.6 long); the keeper's speed in
+  // table units a tick, its lag (`delay`) in ticks. Every deal at every level is proved at 200 (the deal re-rolls a
+  // serve until a shot beating the keeper's read is found on it).
+  puckrush: {
+    levels: {
+      easy: { settings: { goal: 0.72, keeper: 0.14, reach: 0.08, keeperSpeed: 0.02, delay: 24, spin: 40, target: 8, pillars: 0, bar: false } },
+      hard: { settings: { goal: 0.56, keeper: 0.15, reach: 0.19, keeperSpeed: 0.028, delay: 18, spin: 36, target: 10, pillars: 1, bar: false } },
+      expert: { settings: { goal: 0.54, keeper: 0.155, reach: 0.22, keeperSpeed: 0.03, delay: 16, spin: 40, target: 12, pillars: 2, bar: true } },
+    },
+  },
+  // Vertigo (vertigoRev 1, Dec 2026; docs/arcade-standard/vertigo.md "Levels"): plain data mirroring the sim's
+  // VG_LEVELS (vertigo-check proves they agree). Widths are the deck's and the glass's half widths in course units;
+  // speed is course units a second; curve is the turns' curvature (per unit); weak is a weak tile's chance (%); swing
+  // a sliding platform's swing (% of the half width). Every deal at every level is proved at 200 (the deal re-draws a
+  // course until the oracle flies it clean with every gem, under the plain pace).
+  vertigo: {
+    levels: {
+      easy: { settings: { speed: 2.58, deck: 1.35, glass: 0.62, curve: 0.1, weak: 18, swing: 0, platforms: 0 } },
+      hard: { settings: { speed: 3.11, deck: 0.85, glass: 0.4, curve: 0.17, weak: 40, swing: 60, platforms: 2 } },
+      expert: { settings: { speed: 3.63, deck: 0.72, glass: 0.34, curve: 0.2, weak: 46, swing: 62, platforms: 2 } },
+    },
+  },
+  // Outpost (outpostRev 1, Dec 2026; docs/arcade-standard/outpost.md "Levels"): plain data mirroring the sim's
+  // OP_LEVEL_RULES (outpost-check proves they agree). Waves, gates (portals), sockets; hp is the orbs' health at wave 1 and
+  // ramp its rise each later wave (hundredths of the base); pace in hundredths; coins to start. Every deal at every level is
+  // proved at 200 (the deal re-draws the waves until the oracle holds every wave with all four hearts).
+  outpost: {
+    levels: {
+      easy: { settings: { waves: 6, gates: 1, pads: 8, hp: 100, ramp: 30, pace: 100, coins: 150 } },
+      hard: { settings: { waves: 10, gates: 2, pads: 10, hp: 100, ramp: 15, pace: 180, coins: 170 } },
+      expert: { settings: { waves: 12, gates: 2, pads: 10, hp: 100, ramp: 20, pace: 160, coins: 190 } },
+    },
+  },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): the reds each end starts with and the aids. Plain data mirroring the
   // sim's CURL_LEVEL_REDS and CURL_LEVEL_AIDS (curling-levels-check proves they agree); each level deals from its own
   // proved bank (curlingLevelBanks.server.ts), every seed at 200.
@@ -819,6 +1070,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { reds: 2, minCm: 60, maxCm: 130, houseZone: true, aimLine: "full", coreFull: 60 } },
       hard: { settings: { reds: 4, minCm: 30, maxCm: 90, houseZone: true, aimLine: "third" } },
       expert: { settings: { reds: 5, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
+    },
+  },
+  // Downhill (Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md "Levels"): the lever is the gates' width (124 /
+  // 100 (Normal) / 86 / 76 px), the course and the skis with it. Plain data mirroring the sim's DOWNHILL_LEVELS
+  // (downhill-check proves they agree); each level deals from its own proved bank (downhillDeal.server.ts), every seed at 200.
+  downhill: {
+    levels: {
+      easy: { settings: { gateW: 124, swing: [40, 110], spacing: [300, 360], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 1045, push: 96, tuckTop: 1376, tuckTurn: 49 } },
+      hard: { settings: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1100, push: 112, tuckTop: 1688, tuckTurn: 46 } },
+      expert: { settings: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1105, push: 112, tuckTop: 1728, tuckTurn: 49 } },
     },
   },
 };

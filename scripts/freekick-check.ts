@@ -165,6 +165,10 @@ import { FREEKICK_TIME_MS } from "../src/lib/duel/types";
 
 const cmOf = (u: number) => Math.round((u * 100) / FK_M);
 import { playRev1, type FkLegacyRun } from "./freekick-legacy-record";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Top Bins on freekickRev 8 (freekick-v8-check); this check's
+// Top Bins lines are about the earlier stamps, dealt as rooms did before.
+setDealPin("freekickPreV8", true);
 
 let checks = 0;
 const failures: string[] = [];

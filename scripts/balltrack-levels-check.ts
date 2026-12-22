@@ -45,6 +45,10 @@ import { BT_LEVEL_COUNT, BT_LEVELS, btLevelSettings, readWitness, type BtLevel }
 import { courseOf, legacyRun } from "./balltrack-levels-legacy-record";
 import { levelBands } from "./balltrack-level-bands";
 import { pinPreBalltrackD6 } from "../src/lib/duel/d6Normal";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); this check is
+// about the arcade marble run, so it deals it as rooms did before.
+setDealPin("balltrackPreLogic", true);
 
 // Changed with Joe's approval, 27 Nov 2026 (D6): rooms deal btRev 9 and D6's level courses; this check was written for btRev 8 and its stage-3 levels, so it deals them (d6-strategy-levels-check proves btRev 9).
 pinPreBalltrackD6(true);

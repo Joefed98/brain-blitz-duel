@@ -22,6 +22,7 @@ import { clampInt, fp, inputRange, type ArcadeGame, type ArcadeInputEvent } from
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
 import { hashInts } from "./cards/cards";
+import { ALLEYROLL_REV_COMEBACK, ar3CheckpointInts, ar3StdParts, ringer3Game, ar3LevelOf, ar3BandParts } from "./ringer3";
 
 export const ALLEYROLL_REV = 1;
 export const AR_BALLS = 9;
@@ -100,6 +101,8 @@ export interface ArBall {
   /** Where it came down (board units). */
   x: number;
   y: number;
+  /** alleyRollRev 3 only: the ball's flags (ringer3.ts AR3_F_*: boosted, bank, pin, dead panel, called cup). */
+  f?: number;
 }
 
 export interface ArState {
@@ -234,6 +237,7 @@ export function arTotals(s: Pick<ArState, "balls" | "phase">): { rings: number; 
 
 export function alleyRollStdParts(state: ArState): StdPart[] | null {
   if (!state || !state.std) return null;
+  if (state.rev >= ALLEYROLL_REV_COMEBACK) return ar3StdParts(state);
   if (state.rev >= ALLEYROLL_REV_RINGER) return ringerStdParts(state);
   const t = arTotals(state);
   return [
@@ -248,6 +252,7 @@ export function alleyRollScore(state: ArState): number {
 }
 
 export function alleyRollBandParts(state: ArState): BandParts {
+  if (state.rev >= ALLEYROLL_REV_COMEBACK) return ar3BandParts(state);
   const parts = alleyRollStdParts(state) ?? [];
   const core = parts[0]?.points ?? 0;
   const t = arTotals(state);
@@ -269,6 +274,7 @@ export function arCheckpoint(state: ArState): ArCheckpoint {
   const flat = [state.tick, state.phase, state.x, state.y, state.vx, state.vy, state.z, state.vz, state.ended];
   for (const b of state.balls) flat.push(b.release, b.points, b.x, b.y);
   if (state.rev >= ALLEYROLL_REV_RINGER) flat.push(state.gp ?? 0, state.gph ?? 0, state.ga ?? 0);
+  if (state.rev >= ALLEYROLL_REV_COMEBACK) flat.push(...ar3CheckpointInts(state));
   return { tick: state.tick, balls: state.balls.length, ended: state.ended, checksum: hashInts(flat) };
 }
 
@@ -283,7 +289,9 @@ export const alleyRollGame: ArcadeGame<ArState, ArcadeInputEvent | null> = {
   inputRanges: [inputRange(AR_INPUT_ROLL, [-AR_RELEASE_MAX, AR_RELEASE_MAX], [-AR_VMAX, AR_VMAX], [AR_VMIN, AR_VMAX])],
 };
 
-export function alleyRollGameFor(rev?: number | null): ArcadeGame<ArState, ArcadeInputEvent | null> {
+/** The game a stored round plays: rev 1 Alley Roll, rev 2 Ringer, rev 3 Ringer's comeback at the deal's level. */
+export function alleyRollGameFor(rev?: number | null, level?: string | null): ArcadeGame<ArState, ArcadeInputEvent | null> {
+  if ((rev ?? 1) >= ALLEYROLL_REV_COMEBACK) return ringer3Game(ar3LevelOf(level));
   return (rev ?? 1) >= ALLEYROLL_REV_RINGER ? ringerGame : alleyRollGame;
 }
 

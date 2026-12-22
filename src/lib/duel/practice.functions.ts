@@ -610,20 +610,23 @@ async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found
 
 /** Strikeout, Cryptogrid and Swapword practice: replays the moves against the sealed answer half. */
 export const practiceCheckMovesFn = createServerFn({ method: "POST" })
-  .inputValidator((input: { puzzle: PuzzleData; sealed: string; moves: string }) => {
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string; moves: string; start?: string }) => {
     const b = record(input);
-    return { puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), moves: text(b["moves"], ANSWER_MAX, "moves") };
+    return compact({ puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), moves: text(b["moves"], ANSWER_MAX, "moves"), start: optional(b["start"], (x) => text(x, SEALED_MAX, "start")) });
   })
   .handler(async ({ data }) => {
     const type = data.puzzle?.type;
-    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
+    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && type !== "wordthief" && type !== "codebreaker" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
     // Speed fix F10: the limit alongside the moves' replay, the answer withheld over it, as practiceCheckWordFn.
     const allowed = practiceLimit("check");
     allowed.catch(() => undefined);
     const answer = await (async () => {
       const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
       const { checkPuzzleMoves } = await import("./moves.server");
-      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves);
+      // Word Thief's dripped letters run on the round's sealed start token (practiceStartFn), the server's own time;
+      // without a valid token for this deal there is no clock, so no letter.
+      const startAt = type === "wordthief" ? await (await sealing()).startAtFor(data.start, String(data.sealed ?? "")) : undefined;
+      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, startAt === undefined ? null : Date.now() - startAt, { practice: true });
     })();
     if (!(await allowed)) return null;
     return answer;

@@ -2,7 +2,12 @@ import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.rendere
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { RALLY_REV_LIVES } from "@/lib/arcade/rally";
+import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
+import { WORLD_END_MS } from "@/lib/arcade/retroFx.renderer";
+import { drawRallyCourtOverlay } from "@/lib/arcade/rallyCourt.renderer";
+import { useArenaThreeView } from "@/components/puzzles/useArenaThreeView";
+import { threeConditionsHold } from "@/lib/three/gate";
+import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -57,15 +62,16 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
  * stamp's own renderer a few seconds into a fixed seed's run, with no input, the first balls in play.
  */
 function IntroExample() {
-  const game = { ...rallyGameFor(RALLY_REV_LIVES), draw: rallyArtGame.draw };
+  // rallyRev 16 (the Retro redesign): the dealt stamp's neon table.
+  const game = { ...rallyGameFor(RALLY_REV_PLACE), draw: rallyArtGame.draw };
   return (
     <ArtStill
       game={game}
-      worldW={rallyWorldWFor(RALLY_REV_LIVES)}
-      worldH={rallyWorldHFor(RALLY_REV_LIVES)}
+      worldW={rallyWorldWFor(RALLY_REV_PLACE)}
+      worldH={rallyWorldHFor(RALLY_REV_PLACE)}
       ticks={150}
       input={null}
-      caption="Return the balls; gold balls score on the pink pads. Swipe as you hit to curl a shot. Two lives."
+      caption="Place every return: a far corner 3, a pink pad 2, a gold target 5 more. Keep the streak going."
     />
   );
 }
@@ -84,6 +90,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<RallyState>(rallyGame.init(seed));
+  // rallyRev 16 (the Retro redesign): the world fills the slot, and the 3D table draws it where the device allows.
+  const placing = data?.rallyRev === RALLY_REV_PLACE;
+  const three = useArenaThreeView<RallyState>(placing ? "rally" : undefined, !!data, state);
+  const threeRef = useRef(three);
+  threeRef.current = three;
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => rallyGame.score(state.current));
   // Stage 3 PR 8: the log a finished player follows (read only).
@@ -198,7 +209,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frameTiming.draw();
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
-      if (size && context) hudDraw(() => rallyArtGame.draw(context, state.current, size));
+      if (size && context) {
+        let view3d = threeRef.current.view.current;
+        if (view3d && !threeConditionsHold()) {
+          threeRef.current.fallback();
+          view3d = null;
+        }
+        if (view3d) {
+          try {
+            view3d.draw(state.current, size, arcadeCanvasRatio(), time);
+            context.clearRect(0, 0, size.width, size.height);
+            hudDraw(() => drawRallyCourtOverlay(context, state.current, size));
+          } catch {
+            threeRef.current.fallback();
+            view3d = null;
+          }
+        }
+        if (!view3d) hudDraw(() => rallyArtGame.draw(context, state.current, size));
+      }
 
       frameTiming.rendered();
 
@@ -212,7 +240,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (rallyGame.isOver(state.current) && !submitted.current) {
         if (deadAt.current === null) {
           deadAt.current = time;
-          endHold = retroFinishHoldMs("rally");
+          // rallyRev 16: its in-world finish plays before the marquee (WORLD_END_MS).
+          endHold = retroFinishHoldMs("rally") + (state.current.place && !reducedMotion() ? WORLD_END_MS : 0);
           draftRef.current?.(encode());
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
           finish();
@@ -262,16 +291,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
+    <ArcadeArenaSlot portraitFill={placing} width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
       <div
         ref={wrap}
-        data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
+        data-fill-slot={placing ? "" : undefined}
+        data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl"
         style={NO_SCROLL_STYLE}
       >
+        {three.canvas ? <canvas ref={three.canvas} data-arena-3d="" className="pointer-events-none absolute inset-0 h-full w-full" /> : null}
         <canvas role="img"
           ref={canvas}
-          className="puzzle-board block h-full w-full rounded-xl"
-          style={{ background: RALLY_BG }}
+          className="puzzle-board relative block h-full w-full rounded-xl"
+          style={{ background: three.shown ? "transparent" : RALLY_BG }}
           aria-label={gameDisplayName("rally")}
           onPointerDown={(event) => {
             event.preventDefault();
@@ -305,7 +336,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       </div>
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
         {/* The values the scorer uses: band revisions (rallyRev 3+) count 5 a gold hit and 6 a pad on the band curve. */}
-        {(puzzle.rallyRev ?? 0) >= RALLY_REV_STD
+        {(puzzle.rallyRev ?? 0) >= RALLY_REV_PLACE
+          ? `${result.state.placePts ?? 0} points: ${result.state.corners ?? 0} corner${result.state.corners === 1 ? "" : "s"} · ${result.targetHits} pad${result.targetHits === 1 ? "" : "s"} · gold targets ${rallyBonusCount(result.state)}/${RALLY_V10_BONUS_COUNT} · best streak ${result.state.bestStreak ?? 0}`
+          : (puzzle.rallyRev ?? 0) >= RALLY_REV_STD
           ? `${result.goldHits} gold hit${result.goldHits === 1 ? "" : "s"} · ${result.targetHits} pad${result.targetHits === 1 ? "" : "s"} · gold targets ${rallyBonusCount(result.state)}/${RALLY_V10_BONUS_COUNT}`
           : (puzzle.rallyRev ?? 0) >= RALLY_REV_BONUS
           ?`${result.goldHits} gold hit${result.goldHits === 1 ? "" : "s"} × 5 + ${result.targetHits} pad${result.targetHits === 1 ? "" : "s"} × 6 · gold targets ${rallyBonusCount(result.state)}/${RALLY_V10_BONUS_COUNT}`

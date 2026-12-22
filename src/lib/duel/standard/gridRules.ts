@@ -7,9 +7,9 @@
  */
 import type { PuzzleType } from "../types";
 
-export type GridStandardType = "fences" | "fillomino" | "bridges" | "kakuro";
+export type GridStandardType = "fences" | "fillomino" | "bridges" | "kakuro" | "queens";
 
-export const GRID_STANDARD_TYPES: readonly GridStandardType[] = ["fences", "fillomino", "bridges", "kakuro"];
+export const GRID_STANDARD_TYPES: readonly GridStandardType[] = ["fences", "fillomino", "bridges", "kakuro", "queens"];
 
 export interface GridStandardRule {
   /** Speed points, in full when solved by `fullByS` seconds of play, shrinking evenly to 0 at the buzzer. */
@@ -27,6 +27,8 @@ export const GRID_STANDARD: Readonly<Record<GridStandardType, GridStandardRule>>
   fillomino: { speed: 40, fullByS: 45, bonus: 10, per: 2.5, word: "clean fill" },
   bridges: { speed: 40, fullByS: 45, bonus: 10, per: 2.5, word: "clean build" },
   kakuro: { speed: 40, fullByS: 60, bonus: 10, per: 2.5, word: "clean grid" },
+  // Crowns (id queens, queensRev 1, 17 Dec 2026): Normal's "full by"; every other level's rides on its deal (levelFullByS).
+  queens: { speed: 40, fullByS: 40, bonus: 10, per: 2.5, word: "clean board" },
 };
 
 /** Unfinished: up to this many points by the share of the solution placed (wrong placements count against it)… */

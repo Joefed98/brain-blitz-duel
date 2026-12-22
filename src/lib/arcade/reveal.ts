@@ -5,6 +5,7 @@
  * replay that produced round_results.score.
  */
 
+import { SV_MARK, SV_SHARDS_FULL, SV_SHIELDS } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
 import { whackDepthScore, whackOcText, type WhackState } from "./whack";
@@ -23,6 +24,7 @@ import { fhCoreFullFor } from "./cards/fiveHands";
 import { fcCardsFor, fcCoreUnitsFor } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
+import { rummyArrange, rummyCardPoints } from "./cards/rummy";
 import { arcadeStdParts } from "./standard";
 import { revealStdParts } from "./revealStdParts";
 import { bubStdCleared, type BubState } from "./bubble";
@@ -132,6 +134,18 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
 }
 
 const BUILDERS: Record<string, Builder> = {
+  // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
+  // parts (svStdParts).
+  swerve: (r) => ({
+    axis: { value: n(r, "shards"), max: SV_SHARDS_FULL, label: "Shards" },
+    lines: [],
+    tiles: [
+      { label: "Near misses", value: String(n(r, "near")) },
+      { label: "Lance breaks", value: String(n(r, "lanceBreaks")) },
+      { label: b(r, "survived") ? "Shields kept" : "Hull breached at", value: b(r, "survived") ? `${n(r, "shieldsKept")} / ${SV_SHIELDS}` : sec(n(r, "endedSeconds")) },
+    ],
+    outcome: b(r, "survived") ? "finish" : ended(r, false),
+  }),
   homerun: sportsBuilder("Distance points", (r) => n(r, "pitches") >= 10),
   // Bastion bastionRev 2 (1 Nov 2026): the armour core on the axis, a tile for each feature; the base falling is a crash.
   // (The original Bastion's unstamped rounds have no builder: buildArcadeReveal gives null for them, as before.)
@@ -144,6 +158,25 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
+  // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles.
+  downhill: sportsBuilder("Gate points", (r) => b(r, "finished")),
+  // Slipstream (Dec 2026): rivals beaten on the axis, slipstream, slingshots and speed as tiles.
+  slipstream: sportsBuilder("Rival points", (r) => b(r, "finished")),
+  // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.
+  puckrush: sportsBuilder("Goal points", (r) => b(r, "finished")),
+  // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.
+  vertigo: sportsBuilder("Course points", (r) => b(r, "finished")),
+  // Gold Rush (Dec 2026): gems out on the axis, escape, lives and depth as tiles.
+  goldrush: sportsBuilder("Gem points", (r) => b(r, "escaped")),
+  // Touchdown (Dec 2026): pads landed on the axis, softness, centre and fuel as tiles.
+  touchdown: sportsBuilder("Pad points", (r) => b(r, "landedAll")),
+  // The Reactor (19 Dec 2026): the Output core on the axis, a tile for each feature; a meltdown is a crash.
+  reactor: (r, s) => {
+    const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);
+    return { ...data, outcome: b(r, "meltdown") ? "crash" : "time" };
+  },
+  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard.
+  outpost: sportsBuilder("Wave points", (r) => b(r, "finished")),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
   freecell: (r, s) => ({
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },
@@ -239,6 +272,17 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < 90 ? "crash" : "time",
   }),
+  // Night Shift (Dec 2026): the replay's floors, times seen and the clearing time.
+  nightshift: (r, s) => ({
+    axis: { value: Math.min(3, n(r, "floors")), max: 3, label: "Floors cleared" },
+    lines: [n(r, "floors") >= 3 ? `Three floors in ${sec(n(r, "finishSeconds"))} · ${n(r, "seen") ? `seen ${n(r, "seen")}×` : "never seen"} → ${s}` : `${Math.min(3, n(r, "floors"))} of 3 floors at the buzzer · seen ${n(r, "seen")}× → ${s}`],
+    tiles: [
+      { label: "Floors", value: `${Math.min(3, n(r, "floors"))} / 3` },
+      { label: "Unseen", value: `${n(r, "unseenFloors")} / 3` },
+      { label: "Time", value: n(r, "floors") >= 3 ? sec(n(r, "finishSeconds")) : "—" },
+    ],
+    outcome: n(r, "floors") >= 3 ? "finish" : "time",
+  }),
   golfsol: (r, s) => ({
     axis: { value: n(r, "cleared"), max: 35, label: "Cards cleared" },
     lines: [`${n(r, "cleared")} / 35 cleared → ${s}`],
@@ -249,6 +293,23 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < 75 ? "crash" : "time",
   }),
+  // Rummy Rush (Dec 2026): the replay's run (cards in melds, turns, the clock, draws from the pile).
+  rummy: (r, s) => {
+    const state = r["state"] as { rest?: number[] } | undefined;
+    const melded = Math.min(7, n(r, "melded"));
+    const left = b(r, "out") ? 0 : (state?.rest ?? []).filter((c) => !rummyArrange(state?.rest ?? []).melds.flat().includes(c)).reduce((a, c) => a + rummyCardPoints(c), 0);
+    const pile = n(r, "pileDraws");
+    return {
+      axis: { value: melded, max: 7, label: "Cards in melds" },
+      lines: [b(r, "out") ? `Out in ${n(r, "turns")} turns · ${sec(n(r, "finishSeconds"))} · ${pile} from the pile → ${s}` : `${melded} of 7 melded at the buzzer · ${left} pts left → ${s}`],
+      tiles: [
+        { label: "Melded", value: `${melded}/7` },
+        { label: "Turns", value: String(n(r, "turns")) },
+        b(r, "out") ? { label: "Out in", value: sec(n(r, "finishSeconds")) } : { label: "Left", value: `${left} pts` },
+      ],
+      outcome: b(r, "out") ? "finish" : "time",
+    };
+  },
   muggins: (r, s) => ({
     axis: { value: n(r, "points"), max: MG_CORE_FULL, label: "Muggins points" },
     lines: [`${n(r, "points")} points (full at ${MG_CORE_FULL}) → ${s}`],
@@ -428,6 +489,17 @@ const BUILDERS: Record<string, Builder> = {
       { label: "Cleared", value: b(r, "cleared") ? sec(n(r, "clearedSeconds")) : "No" },
     ],
     outcome: b(r, "cleared") ? "finish" : "time",
+  }),
+  // Landing Lights (landingRev 1, Dec 2026; the lines come from the standard's parts).
+  landing: (r, s) => ({
+    axis: { value: n(r, "pts"), max: n(r, "goal"), label: "Landings" },
+    lines: [`${n(r, "landed")} landed → ${s}`],
+    tiles: [
+      { label: "Low fuel", value: String(n(r, "fuelLanded")) },
+      { label: "Close calls", value: String(n(r, "close")) },
+      { label: "Flown", value: b(r, "crashed") ? sec(n(r, "endedSeconds")) : "75 s" },
+    ],
+    outcome: b(r, "crashed") ? "crash" : "time",
   }),
   mahjong: (r, s) => ({
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
@@ -1130,6 +1202,8 @@ export function buildArcadeReveal(type: string, run: unknown, score: number): Ar
   const builder = BUILDERS[type];
   if (!builder || !run || typeof run !== "object") return null;
   if (type === "bastion" && (run as Run)["std"] !== true) return null;
+  // Swerve: only the comeback's rounds (swerveRev 2) have a reveal; the five-lane rounds' stored extra stays as it was.
+  if (type === "swerve" && ((run as Run)["state"] as { sv?: number } | undefined)?.sv !== SV_MARK) return null;
   const data = builder(run as Run, score);
   // The arcade scoring standard (arcadeStandard.ts): one line per part (core, then each feature) and the total.
   // Games scored on the standard outside ARCADE_STANDARD (revealStdParts.ts): their live stamps' parts too.

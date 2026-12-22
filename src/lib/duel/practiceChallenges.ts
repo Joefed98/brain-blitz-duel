@@ -31,7 +31,15 @@ import {
 export type { ChallengeCond, ChallengeGoal, ChallengeLevel, PracticeChallenge } from "./practiceChallenges.data";
 export { LIVE_CHALLENGE_LEVELS } from "./practiceChallenges.data";
 
-export const PRACTICE_CHALLENGES: readonly PracticeChallenge[] = CATALOGUE;
+/**
+ * Games held out of the challenge pool (21 Dec 2026, Joe): Ball Tracker, Three Cups, Free Kick and Rings came back or changed
+ * in the Dec 2026 batch and have no recorded real graded runs yet (their play kits are on the Codex list), so
+ * practice-challenges-check can't prove their challenges read fields real runs carry. They return to the pool, and their
+ * stored completions with them, once a kit records runs for them; nothing stored is touched.
+ */
+export const CHALLENGE_POOL_HELD: readonly string[] = ["balltrack", "cups", "freekick", "rings"];
+
+export const PRACTICE_CHALLENGES: readonly PracticeChallenge[] = CATALOGUE.filter((c) => !CHALLENGE_POOL_HELD.includes(c.type));
 
 const BY_ID = new Map(CATALOGUE.map((c) => [c.id, c]));
 /** A challenge by id (undefined for an id not in the catalogue). */
@@ -44,7 +52,7 @@ export function challengeById(id: string): PracticeChallenge | undefined {
  * are hidden and count for nothing, 13 Nov 2026; their stored completions stay and return with the game).
  */
 export function challengeLive(c: PracticeChallenge): boolean {
-  return LIVE_CHALLENGE_LEVELS.includes(c.level) && isPlayable(c.type);
+  return LIVE_CHALLENGE_LEVELS.includes(c.level) && isPlayable(c.type) && !CHALLENGE_POOL_HELD.includes(c.type);
 }
 
 /** Issued by the server only for newly sealed timed challenges. */

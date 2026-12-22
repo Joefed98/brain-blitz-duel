@@ -127,6 +127,9 @@ const overcharge = async (page: Page, on: boolean) => {
   await page.waitForTimeout(250);
 };
 const headerText = (page: Page) => page.evaluate(() => document.querySelector("[data-game-frame-header]")?.textContent ?? "");
+/** The final round's tag (FinalRoundTag, "FINAL" short in the header's round line; the tag carries aria-label "Final round"). */
+const finalText = (page: Page) => page.evaluate(() => { const t = document.querySelector("[data-final-round-tag]"); return `${t?.getAttribute("aria-label") ?? ""} ${t?.textContent ?? ""}`; });
+const eventText = (page: Page) => page.evaluate(() => document.querySelector("[data-overcharge-event]")?.textContent ?? "");
 
 const failures: string[] = [];
 let measured = 0;
@@ -157,7 +160,9 @@ try {
           const fedDots = await dots(page);
           const fed = await world(page);
           await overcharge(page, true);
-          const ocShown = /Double points/.test(await headerText(page));
+          // Changed for #760 (Hybrid A, signed Dec 2026): Overcharge's announcement is the event pill "Overcharge ×2 · 6s" outside the
+          // header (OverchargeEvent.tsx), not a "Double points" line in it; the world must still not move while it shows.
+          const ocShown = /Overcharge/.test(await eventText(page));
           const ocFed = await world(page);
           await feed(page, null);
           const ocBare = await world(page);
@@ -176,7 +181,8 @@ try {
           await feed(last, RACERS);
           const finalDots = await dots(last);
           const finalFed = await world(last);
-          const finalShown = /final round/i.test(await headerText(last));
+          // Changed for #760 (Hybrid A, signed Dec 2026): the header's round line says FINAL (the short gold tag), not "final round".
+          const finalShown = /\bfinal\b/i.test(await finalText(last)) && (await last.evaluate(() => Boolean(document.querySelector("[data-header-line] [data-final-round-tag]"))));
           await last.context().close();
           measured += 2;
           if (finalDots > 1) failures.push(`${tag}, final round: ${finalDots} dots drawn (only your own may show)`);

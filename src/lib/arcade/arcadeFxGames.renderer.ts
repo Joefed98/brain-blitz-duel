@@ -14,18 +14,33 @@ import { CURLING_FX_V4, MINIGOLF_FX, POOL_FX } from "./sportsFx.renderer";
 import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
-import { FREEKICK_FX, HOMERUN_FX, RACING_FX } from "./sportsFx.renderer";
+import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX, SLIPSTREAM_FX } from "./sportsFx.renderer";
+import { FK8_H, FK8_W } from "./freekickV8.view";
+import { HR7_VIEW_H } from "./homerunInnings";
+import { GOLDRUSH_FX } from "./goldrush.renderer";
+import { TOUCHDOWN_FX } from "./touchdown.renderer";
 import { FREECELL_FX } from "./cards/freecell.renderer";
 import { TRIPEAKS_FX } from "./cards/tripeaks.renderer";
 import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
 import { FIVEHANDS_FX } from "./cards/fiveHands.renderer";
 import { PYRAMID_FX } from "./cards/pyramid.renderer";
 import { GOLFSOL_FX } from "./cards/golfSol.renderer";
+import { RUMMY_FX } from "./cards/rummy.renderer";
+import { NIGHTSHIFT_FX } from "./nightshift.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
+import { PUCKRUSH_FX } from "./puckrush.renderer";
+import { VERTIGO_FX } from "./vertigo.renderer";
+import { SWERVE_FX } from "./swerve2.renderer";
+import { OUTPOST_FX } from "./outpost.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
+import { STORM_FX } from "./storm.renderer";
+import { CHARGEBANK_FX } from "./chargebank.renderer";
+import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
+import { DIVIDE_FX } from "./divide.renderer";
+import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
@@ -295,6 +310,7 @@ export const ARCADE_GAME_WORLDS = {
   fivehands: "cards",
   pyramid: "cards",
   golfsol: "cards",
+  rummy: "cards",
   muggins: "cards",
   // The Sports group (30 Oct 2026): realistic venues.
   minigolf: "realworld",
@@ -305,8 +321,36 @@ export const ARCADE_GAME_WORLDS = {
   // Blockfall (Retro) and Alley Roll (Sports: a warm arcade alley), 1 Nov 2026.
   blockfall: "retro",
   alleyroll: "fairground",
+  // Vertigo (Action, Dec 2026): the Dart on a course hung above the clouds at dusk.
+  vertigo: "realworld",
+  // Outpost (Strategy, Dec 2026): crystal towers on violet rock.
+  outpost: "realworld",
   // Ricochet (ricoRev 2, 1 Nov 2026): the ninja wall-climb on a night temple.
   ricochet: "realworld",
+  // Night Shift (Dec 2026, Action): an office block at night.
+  nightshift: "realworld",
+  // Downhill (Sports, Dec 2026): a seeded slalom down a mountain piste.
+  downhill: "realworld",
+  // Slipstream (Sports, Dec 2026): short-track cycling against scripted riders in a velodrome.
+  slipstream: "realworld",
+  // The Storm (Joulz, 18 Dec 2026): until Joe sets a Joulz world, the dark night-sky world (its own art draws its juice words).
+  storm: "space",
+  // Charge & Bank (Joulz, 18 Dec 2026): until Joe sets a Joulz world, the dark night-sky world (its own art draws its juice words).
+  chargebank: "space",
+  // Circuit Duel (Joulz, 18 Dec 2026): until Joe sets a Joulz world, the dark night-sky world (its own art draws its juice words).
+  circuit: "space",
+  // Puck Rush (Sports, Dec 2026): an arena air-hockey table under floodlights.
+  puckrush: "realworld",
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): the deep-space rock field.
+  swerve: "space",
+  // Gold Rush (Retro, Dec 2026): a pixel dig under a dusk sky.
+  goldrush: "retro",
+  // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.
+  touchdown: "retro",
+  // The Divide (Joulz, Dec 2026): the smoked-glass field, a space world as The Storm's until Joe sets the Joulz world.
+  divide: "space",
+  // The Reactor (19 Dec 2026, Action): a control room.
+  reactor: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -324,12 +368,10 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   "golfsol",
   // Joe's decision (13 Nov 2026).
   "slice",
-  "alleyroll",
-  "bintoss",
-  "bullseye",
+  // Ringer came back on 18 Dec 2026 (alleyRollRev 3), Swish (binRev 10) and Flightpath (bullRev 10).
   // Consolidated redesign. Keep engines, assets and stored runs available for replay.
-  "homerun",
-  "freekick",
+  // Home Run is back in rooms on homerunRev 7 (comebacks build 2, 18 Dec 2026).
+  // Top Bins is back in rooms on freekickRev 8 (comebacks build 2, 18 Dec 2026).
   "balltrack",
   "pyramid",
 ];
@@ -1915,10 +1957,20 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   blockfall: BF_VIEW,
   bintoss: { width: 430, height: 792 },
   bullseye: { width: 390, height: 800 },
+  swerve: { width: 390, height: 792 },
   minigolf: { width: 390, height: 720 },
   matchup: { width: 390, height: 760 },
   bubble: { width: 344, height: 646 },
   inkbridge: { width: 390, height: 730 },
+  // Top Bins' live round (freekickRev 8, comebacks build 2): its camera's 390 × 682 box (freekickV8.view.ts).
+  freekick: { width: FK8_W, height: FK8_H },
+  // Home Run's live round (homerunRev 7, comebacks build 2): its 390 × 656 view (the world's rows 64 down).
+  homerun: { width: 390, height: HR7_VIEW_H },
+  puckrush: { width: 390, height: 730 },
+  vertigo: { width: 390, height: 730 },
+  // Curl Champ's signed redesign (curlRev 5, Dec 2026): its 390 × 720 world. Its effects layer stays CURLING_FX_V4 here so
+  // the moments rows keep their event order; the live round draws through curlingFxFor(rev).
+  curling: { width: 390, height: 720 },
 };
 
 export const ARCADE_FX_SPECS = {
@@ -1963,8 +2015,11 @@ export const ARCADE_FX_SPECS = {
   fivehands: FIVEHANDS_FX,
   ricochet: NINJA_FX,
   bastion: BASTION_FX,
+  reactor: REACTOR_FX,
   pyramid: PYRAMID_FX,
   golfsol: GOLFSOL_FX,
+  rummy: RUMMY_FX,
+  nightshift: NIGHTSHIFT_FX,
   muggins: MUGGINS_FX,
   minigolf: MINIGOLF_FX,
   pool: POOL_FX,
@@ -1972,6 +2027,19 @@ export const ARCADE_FX_SPECS = {
   curling: CURLING_FX_V4,
   blockfall: BLOCKFALL_FX,
   alleyroll: ALLEYROLL_FX,
+  downhill: DOWNHILL_FX,
+  slipstream: SLIPSTREAM_FX,
+  storm: STORM_FX,
+  chargebank: CHARGEBANK_FX,
+  circuit: CIRCUIT_FX,
+  puckrush: PUCKRUSH_FX,
+  vertigo: VERTIGO_FX,
+  // Swerve's comeback (swerveRev 2): its events for the moments; the art draws its own tags.
+  swerve: SWERVE_FX,
+  goldrush: GOLDRUSH_FX,
+  touchdown: TOUCHDOWN_FX,
+  divide: DIVIDE_FX,
+  outpost: OUTPOST_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

@@ -199,7 +199,7 @@ export interface FinishMomentOptions {
 }
 
 /** Puzzle-category games whose run ends itself (the engine games and Flash): their end is a final tally, not the buzzer. */
-export const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline"]);
+export const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline", "snap"]);
 
 /**
  * Joe's rule (5 Dec 2026): a game's own moment always plays first and in full; the shared finish never overlaps it.

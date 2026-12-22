@@ -26,7 +26,8 @@ export function applyPuzzleSurfaces(root: HTMLElement, type: string) {
         const command = node.tagName === "BUTTON" && PUZZLE_ACTIONS.test(actionName);
         if (command) {
           set(node, "data-puzzle-action", PUZZLE_PRIMARY_ACTIONS.test(actionName) ? "primary" : "secondary");
-          if (/^(undo|reset|restart|erase)$/i.test(text) && !node.querySelector("svg")) {
+          // `data-puzzle-label`: a game whose signed gallery shows the word (Ball Tracker's Undo and Reset) keeps it.
+          if (/^(undo|reset|restart|erase)$/i.test(text) && !node.querySelector("svg") && !node.hasAttribute("data-puzzle-label")) {
             set(node, "data-puzzle-icon", /undo/i.test(text) ? "undo" : /erase/i.test(text) ? "erase" : "reset");
             if (!node.hasAttribute("aria-label")) set(node, "aria-label", text);
             set(node, "title", text);

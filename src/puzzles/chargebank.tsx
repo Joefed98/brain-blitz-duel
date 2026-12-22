@@ -1,0 +1,318 @@
+/**
+ * Charge & Bank's stage, reveal and intro example (bankRev 1, Dec 2026). The stage reads its stored puzzle through
+ * `chargebankDealOf` (a guard). The look is the signed gallery's (14 Dec 2026): the world fills the play box down to the
+ * two thumb pads, the scene strips carry the board around it, and the run ends in a drawn win (gold) or loss (red)
+ * finish and the RUN BANKED card before submit (`endHoldMs`). See docs/arcade-standard/chargebank.md, "Look".
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { puzzleLevel } from "@/lib/levels/levels";
+import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
+import { chargebankSounds } from "@/lib/fx/gameSounds";
+import { ArtStill } from "@/components/puzzles/ArtStill";
+import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { ChargebankPads } from "@/components/puzzles/ChargebankPads";
+import {
+  CB_CHECKPOINT_INTERVAL, CB_INPUT_BANK, CB_INPUT_CHARGE, CB_TAP_GAP, cbCheckpoint, cbCycleAt, cbInit, cbNum, cbPhase, cbStep, type CbState,
+} from "@/lib/arcade/chargebank";
+import {
+  CB_BG, CB_RUN_MIN_H, CB_WORLD_H, CB_WORLD_W, chargebankArtGame, chargebankEndHoldMs, chargebankScene, chargebankSceneKey, paintChargebankRun,
+} from "@/lib/arcade/chargebank.renderer";
+import { CHARGEBANK_TIME_MS, chargebankDealOf, encodeChargebankRun } from "@/lib/duel/chargebank";
+import { chargebankTimeline, type ChargebankTimeline } from "@/lib/duel/chargebankTimeline";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import type { ChargebankPuzzleData } from "@/lib/duel/types";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+
+export const CHARGEBANK_NAME = "Charge & Bank";
+
+const CHARGE: PointerPayload = { k: CB_INPUT_CHARGE, a: 0, b: 0, c: 0 };
+const BANK: PointerPayload = { k: CB_INPUT_BANK, a: 0, b: 0, c: 0 };
+
+/** The intro still's seed, and the first tick of its run (CHARGE hammered) with two warning lights lit. */
+export const CB_STILL_SEED = 7;
+let stillTicks: number | null = null;
+export function chargebankStillTicks(): number {
+  if (stillTicks !== null) return stillTicks;
+  let s = cbInit(CB_STILL_SEED);
+  for (let t = 1; t < 1800; t++) {
+    s = cbStep(s, t % CB_TAP_GAP === 0 ? { t, k: CB_INPUT_CHARGE, a: 0, b: 0, c: 0, d: 0 } : null);
+    if (t > 240 && cbPhase(s.cycles, cbCycleAt(s.cycles, s.ci, t), t).lit === 2) {
+      stillTicks = t + 4;
+      return stillTicks;
+    }
+  }
+  stillTicks = 300;
+  return stillTicks;
+}
+
+/** The intro still: the game's own renderer on a fixed seed, CHARGE hammered, a warning two lights in. */
+function ChargebankIntroExample() {
+  return (
+    <ArtStill
+      game={chargebankArtGame("normal")}
+      worldW={CB_WORLD_W}
+      worldH={CB_WORLD_H}
+      seed={CB_STILL_SEED}
+      ticks={chargebankStillTicks()}
+      input={(state: CbState) => ((state.tick + 1) % CB_TAP_GAP === 0 ? { t: state.tick + 1, k: CB_INPUT_CHARGE, a: 0, b: 0, c: 0, d: 0 } : null)}
+      caption="Hammer CHARGE, then BANK before the third light’s surge hits."
+    />
+  );
+}
+
+function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data = chargebankDealOf(puzzle);
+  const level = puzzleLevel(data);
+  const game = useMemo(() => chargebankArtGame(level), [level]);
+  // Two thumbs: the pads are real buttons over the world (ChargebankPads, each its own pointerdown), so CHARGE and
+  // BANK both land while the other is held. The canvas itself takes no press.
+  const pointer = (): PointerPayload | null => null;
+  return (
+    <ArcadeCanvasStage
+      sounds={chargebankSounds}
+      diagKey="chargebank"
+      label={`${CHARGEBANK_NAME}: tap CHARGE fast to fill the meter, tap BANK to keep it before a surge hits`}
+      background={CB_BG}
+      fitWorld
+      scene={chargebankScene}
+      sceneKey={chargebankSceneKey}
+      seed={data?.seed ?? 1}
+      enabled={data !== null}
+      locked={locked}
+      worldW={CB_WORLD_W}
+      worldH={CB_WORLD_H}
+      game={game}
+      checkpoint={cbCheckpoint}
+      interval={CB_CHECKPOINT_INTERVAL}
+      encodeRun={encodeChargebankRun}
+      discrete
+      inputKind={CB_INPUT_CHARGE}
+      pointer={pointer}
+      overlay={(send) => <ChargebankPads locked={locked} onPress={(press) => send(press === "bank" ? BANK : CHARGE)} />}
+      keys={(kind, key, send, _state, event) => {
+        const charge = key === " " || key === "j" || key === "J";
+        const bank = key === "b" || key === "B" || key === "Enter";
+        if (!charge && !bank) return false;
+        // Held keys don't repeat: every counted press is a real press.
+        if (kind === "down" && !event.repeat) send(charge ? CHARGE : BANK);
+        return true;
+      }}
+      onSubmit={(answer) => onSubmit(answer)}
+      onDraftAnswer={onDraftAnswer}
+      endHoldMs={chargebankEndHoldMs}
+    />
+  );
+}
+
+/** The reveal's one line (screen readers, the room's text summaries): what was banked, in how many deposits, the clutches. */
+export function chargebankLine(r: { banked: number; deposits: number; clutches: number; wipes: number }): string {
+  return `${cbNum(r.banked)} banked in ${r.deposits} deposit${r.deposits === 1 ? "" : "s"} · ${r.clutches} clutch · ${r.wipes} wiped`;
+}
+
+/** The nearest ancestor that scrolls (the reveal's body column), else the page. */
+function scrollerOf(node: HTMLElement | null): HTMLElement | null {
+  for (let el = node?.parentElement ?? null; el; el = el.parentElement) {
+    const o = getComputedStyle(el).overflowY;
+    if (o === "auto" || o === "scroll") return el;
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? null;
+}
+
+/**
+ * The run as one picture, drawn by the game's renderer (paintChargebankRun) at the card's width and as tall as the
+ * reveal has room for: it starts at a square and gives back whatever the reveal overflows its column, never below
+ * CB_RUN_MIN_H (then the reveal scrolls).
+ */
+function RunCanvas({ timeline }: { timeline: ChargebankTimeline }) {
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [fit, setFit] = useState(0);
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const w = Math.max(240, Math.round(node.clientWidth || 340));
+    setSize({ w, h: Math.round(w * 1.05) });
+  }, [fit, timeline]);
+  useLayoutEffect(() => {
+    if (!size) return;
+    const scroller = scrollerOf(box.current);
+    if (!scroller) return;
+    const over = scroller.scrollHeight - scroller.clientHeight;
+    if (over > 0 && size.h > CB_RUN_MIN_H) setSize({ ...size, h: Math.max(CB_RUN_MIN_H, size.h - over - 1) });
+  }, [size]);
+  useEffect(() => {
+    const scroller = scrollerOf(box.current);
+    if (!scroller || typeof ResizeObserver === "undefined") return;
+    let last = `${scroller.clientWidth}x${scroller.clientHeight}`;
+    const watch = new ResizeObserver(() => {
+      const now = `${scroller.clientWidth}x${scroller.clientHeight}`;
+      if (now === last) return;
+      last = now;
+      setFit((n) => n + 1);
+    });
+    watch.observe(scroller);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    const node = canvas.current;
+    const ctx = node?.getContext("2d");
+    if (!node || !ctx || !size) return;
+    const ratio = arcadeCanvasRatio();
+    node.width = Math.round(size.w * ratio);
+    node.height = Math.round(size.h * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, size.w, size.h);
+    paintChargebankRun(ctx, timeline, size.w, size.h);
+  }, [timeline, size]);
+  const t = timeline;
+  return (
+    <div ref={box} className="w-full shrink-0">
+      <canvas
+        ref={canvas}
+        className="block w-full"
+        style={{ height: size?.h ?? 240 }}
+        role="img"
+        data-chargebank-run-picture=""
+        aria-label={`Your run: ${chargebankLine({ banked: t.banked, deposits: t.deposits.length, clutches: t.clutches, wipes: t.wipes.length })}`}
+      />
+    </div>
+  );
+}
+
+const KEY_ITEM = { display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" } as const;
+const TILE = { background: "color-mix(in srgb, var(--jz-surface) 70%, transparent)", borderRadius: 12, padding: "7px 10px", minWidth: 0 } as const;
+
+/**
+ * Charge & Bank's picture of the run (PuzzleDefinition.RunPicture's shape, and the game's own Reveal), as the signed
+ * gallery: BANKED, the one big figure, three small ones (Clutched, Biggest, Under a light), then the minute drawn as one
+ * picture filling the spare height, a short key, the parts small and what was lost. Everything comes from the stored log
+ * replayed through the real sim on the phone (chargebankTimeline); no score is shown or worked out here (the reveal's
+ * own score is the stored one).
+ */
+export function ChargebankRunView({ timeline }: { timeline: ChargebankTimeline }) {
+  const t = timeline;
+  const stats: { key: string; value: string; label: string }[] = [
+    { key: "clutch", value: `${t.clutches} / ${t.chances}`, label: "Clutched" },
+    { key: "biggest", value: cbNum(t.biggest), label: "Biggest" },
+    { key: "pressure", value: `${t.pressured}`, label: "Under a light" },
+  ];
+  const lost = t.wiped + t.lostEnd;
+  return (
+    <div data-chargebank-run="" className="flex w-full flex-col gap-2.5">
+      <div data-reveal-stat="banked" className="flex flex-col">
+        <span className="uppercase" style={{ fontSize: 13, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.08em", color: "var(--jz-text-3)" }}>
+          Banked
+        </span>
+        <span className="whitespace-nowrap tabular-nums" style={{ fontSize: 46, lineHeight: "50px", fontWeight: 900, fontStretch: "118%", color: "var(--jz-gold)" }}>
+          {cbNum(t.banked)}
+        </span>
+      </div>
+      <div data-reveal-stats="" className="grid grid-cols-3 gap-2">
+        {stats.map((stat) => (
+          <div key={stat.key} data-reveal-stat={stat.key} style={TILE}>
+            <span className="block whitespace-nowrap tabular-nums" style={{ fontSize: 20, lineHeight: "24px", fontWeight: 800, fontStretch: "112%", color: "var(--jz-text)" }}>
+              {stat.value}
+            </span>
+            <span className="block whitespace-nowrap" style={{ fontSize: 13, lineHeight: "16px", fontWeight: 600, color: "var(--jz-text-3)" }}>
+              {stat.label}
+            </span>
+          </div>
+        ))}
+      </div>
+      <RunCanvas timeline={t} />
+      <div data-chargebank-run-key="" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 14, rowGap: 4, fontSize: 13, fontWeight: 600, color: "var(--jz-text-2)" }}>
+        <span style={KEY_ITEM}>
+          <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M0 -5.5L5.5 0L0 5.5L-5.5 0Z" fill="var(--jz-gold)" /></svg>
+          Clutch
+        </span>
+        <span style={KEY_ITEM}>
+          <svg width="11" height="11" viewBox="-5.5 -5.5 11 11" aria-hidden="true"><circle r={5.5} fill="var(--jz-gold)" /></svg>
+          Under a light
+        </span>
+        <span style={KEY_ITEM}>
+          <svg width="11" height="11" viewBox="-5.5 -5.5 11 11" aria-hidden="true"><circle r={5.5} fill="var(--jz-text-3)" /></svg>
+          In a calm
+        </span>
+        <span style={KEY_ITEM}>
+          <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><rect width="11" height="11" rx="2" fill="var(--jz-red)" opacity={0.35} /></svg>
+          Surge
+        </span>
+        <span style={KEY_ITEM}>
+          <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><rect width="11" height="11" rx="2" fill="var(--jz-cyan)" opacity={0.3} /></svg>
+          Fizzle
+        </span>
+        {t.wipes.length > 0 ? (
+          <span style={KEY_ITEM}>
+            <svg width="11" height="11" viewBox="0 0 10 10" aria-hidden="true"><path d="M4 0H10L5.5 4.5H8.5L2 10L4 5.5H1Z" fill="var(--jz-red)" /></svg>
+            {t.wipes.length === 1 ? "Wipe" : `${t.wipes.length} wipes`}
+          </span>
+        ) : null}
+      </div>
+      <div data-chargebank-parts="" style={{ display: "grid", gridTemplateColumns: "1fr auto", columnGap: 12, fontSize: 15, lineHeight: "24px", fontWeight: 600, color: "var(--jz-text-2)" }}>
+        {t.parts.map((part) => (
+          <div key={part.key} className="contents" data-chargebank-part={part.key}>
+            <span className="min-w-0">{part.label}</span>
+            <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--jz-text)", fontWeight: 800, textAlign: "right" }}>{`${part.points} / ${part.max}`}</span>
+          </div>
+        ))}
+        {lost > 0 ? (
+          <span style={{ gridColumn: "1 / -1", fontSize: 13, lineHeight: "20px", color: "var(--jz-text-3)" }}>
+            {t.lostEnd > 0 ? `Lost ${cbNum(t.wiped)} to surges, ${cbNum(t.lostEnd)} unbanked at the buzzer` : `Lost ${cbNum(t.wiped)} to surges`}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The arcade reveal's run picture (PuzzleDefinition.RunPicture; the second half registers it). */
+export function ChargebankRunPicture({ puzzle, myAnswer }: RunPictureProps) {
+  const data = chargebankDealOf(puzzle);
+  const timeline = useMemo(() => (data ? chargebankTimeline(data.seed, myAnswer, puzzleLevel(data)) : null), [data?.seed, data?.level, myAnswer]);
+  if (!timeline) return null;
+  return (
+    <div data-run-picture="chargebank" className="flex w-full shrink-0 justify-center animate-fade-in">
+      <ChargebankRunView timeline={timeline} />
+    </div>
+  );
+}
+
+function ChargebankReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+  const data = chargebankDealOf(puzzle);
+  const timeline = useMemo(() => (data ? chargebankTimeline(data.seed, myAnswer ?? "", puzzleLevel(data)) : null), [data?.seed, data?.level, myAnswer]);
+  if (!timeline) return null;
+  return (
+    <div data-chargebank-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start overflow-y-auto">
+      <ChargebankRunView timeline={timeline} />
+    </div>
+  );
+}
+
+/**
+ * Everything a PuzzleDefinition needs but key ("chargebank"), category and generate (the server's
+ * `generateChargebank(roomSeed, level)` in chargebankDeal.server.ts), which the second half adds beside the registry entry.
+ */
+export const chargebankPuzzleParts = {
+  name: CHARGEBANK_NAME,
+  timeLimitMs: CHARGEBANK_TIME_MS,
+  revealMs: 6_000,
+  /** Graded from the replayed run, so check() never decides anything; the score is the server's. */
+  check: () => false,
+  revealHeading: "Your run",
+  IntroExample: ChargebankIntroExample,
+  Stage: ChargebankStage,
+  Reveal: ChargebankReveal,
+  RunPicture: ChargebankRunPicture,
+};
+
+/** Charge & Bank's registry entry (the second half, 18 Dec 2026): the deal is the server's (`generateChargebank`). */
+export const chargebankPuzzle: PuzzleDefinition = {
+  key: "chargebank",
+  category: "arcade",
+  ...chargebankPuzzleParts,
+  name: gameDisplayName("chargebank"),
+  generate: () => ({ type: "chargebank", seed: 1, bankRev: 1 }) satisfies ChargebankPuzzleData,
+};
+
+export { ChargebankStage, ChargebankReveal, ChargebankIntroExample };

@@ -78,6 +78,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"; // readdirSync: Changed with Joe's approval, 13 Nov 2026, vite's memory (viteRssMb)
 import { availableParallelism } from "node:os";
 
+import { LL_H, LL_W } from "../src/lib/arcade/landing";
 import { ACTIVE_ARCADE_GAMES, ARCADE_FX_SPECS, ARCADE_PLAY_VIEWS, ENGINE_FX_SPECS, ENGINE_GAME_WORLDS } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { ARENA_SCENE_GAMES } from "../src/lib/arcade/arenaScene.renderer";
 import { ARENA_FILL_CENTRED } from "../src/lib/arcade/arenaFills.renderer";
@@ -117,13 +118,15 @@ const PART_ARG = args.find((a) => a.startsWith("--part="))?.slice(7);
  * board sits in the shared arena slot, so the layout proof applies too (ENGINE_PLAY_WORLDS).
  */
 // Changed with Joe's approval, 13 Nov 2026: Mixed Signals retired (out of the app), so it is no longer played here.
-const ENGINE_PLAY_GAMES = ["tendrop", "whack", "clayshoot"] as const;
+// Landing Lights (Attention, 18 Dec 2026): a new engine game on the arena, played here like the others.
+const ENGINE_PLAY_GAMES = ["tendrop", "whack", "clayshoot", "landing"] as const;
 /** Their world (view) sizes; Bonk's world is its square board. */
 const ENGINE_PLAY_WORLDS: Record<(typeof ENGINE_PLAY_GAMES)[number], { width: number; height: number }> = {
   tendrop: { width: TD_W, height: TD_H },
   // Taller worlds batch 2 (16 Oct 2026): the worlds rooms and practice deal today (clashRev 5, clayRev 6).
   whack: { width: 1, height: 1 },
   clayshoot: { width: CLAY_W, height: CLAY_TALL_H },
+  landing: { width: LL_W, height: LL_H },
 };
 /**
  * New arcade games still practice only (not yet dealt in rooms), played with every rule,
@@ -513,13 +516,16 @@ async function layoutSize(page: import("playwright").Page, w: number, h: number)
 /**
  * Let a resized layout settle: a few frames of the draw loop, which sizes the canvas to its box.
  * The layout page's clock is frozen (page.clock.pauseAt), which also holds requestAnimationFrame,
- * so the frames are run by hand: 40 ms of fake time, two or three frames and sim ticks a pass,
- * under half a second of play over the whole proof, so even Hover (which crashes within 1.5 s
- * without input) stays on its play screen.
+ * so the frames are run by hand: five passes of 40 ms of fake time, two or three frames and sim ticks a pass
+ * (19 Dec 2026: five, so a slow-settling arena's canvas catches up), a fraction of a second of play a resize, so even
+ * Hover (which crashes within 1.5 s without input) stays on its play screen.
  */
 const nextFrames = async (page: import("playwright").Page) => {
-  await page.clock.runFor(40);
-  await page.waitForTimeout(60);
+  // Changed with Joe's approval, 19 Dec 2026: five passes, not one (Outpost's arena settles over two frames at 390x844 and its canvas follows a frame later).
+  for (let pass = 0; pass < 5; pass++) {
+    await page.clock.runFor(40);
+    await page.waitForTimeout(60);
+  }
 };
 
 /** READY must be on screen without scrolling at every layout viewport. */
@@ -594,6 +600,9 @@ function playScreen() {
     scrolled: doc.scrollTop,
     standalone: (navigator as Navigator & { standalone?: boolean }).standalone === true,
     displayMode: matchMedia("(display-mode: standalone)").matches ? "standalone" : "browser",
+    fill: arena?.hasAttribute("data-fill-slot") ?? false, // Changed with Joe's approval, 19 Dec 2026 (a [data-fill-slot] arena is judged against its slot)
+    // Changed for the full-bleed arenas (21 Dec 2026): the world the slot declares (--arena-w, --arena-h), the one arena-world-check judges.
+    declared: (() => { const cs = slot ? getComputedStyle(slot) : null; const w = Number(cs?.getPropertyValue("--arena-w").trim()), h = Number(cs?.getPropertyValue("--arena-h").trim()); return w > 0 && h > 0 ? { w, h } : null; })(),
     slot: box(slot), arena: box(arena), canvas: box(canvas), slots: stage?.querySelectorAll("[data-arena-slot]").length ?? 0,
     // Arena scenes (15 Oct 2026): the game's own scenery canvas behind the world, if any.
     scene: (() => {
@@ -684,7 +693,8 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
       if (!m.timer || m.timers !== 1 || m.timer.x < m.arenaPanel!.x - 0.5) problems.push(`${at}: the arena's timer is not the one timer, in the panel`);
     } else {
     if (!m.header || Math.abs(m.header.y - HEADER_TOP_PX) > 0.5 || Math.abs(m.header.h - HEADER_ROW_PX) > 0.5) problems.push(`${at}: header ${m.header ? `${m.header.h.toFixed(1)} px tall at ${m.header.y.toFixed(1)}` : "missing"}, want one ${HEADER_ROW_PX} px row ${HEADER_TOP_PX} px down`);
-    if (!m.timer || Math.abs(m.timer.x + m.timer.w / 2 - w / 2) > 1) problems.push(`${at}: header timer not centred`);
+    // Changed with Joe's approval, 19 Dec 2026 (the signed Hybrid A header, #760): the timer ring is the 46 px slot at the header's left, 8 px in from the screen's edge, no longer centred.
+    if (!m.timer || Math.abs(m.timer.x - 8) > 1 || Math.abs(m.timer.w - 46) > 1) problems.push(`${at}: header timer ring not the 46 px slot 8 px from the left edge`);
     }
     if (!(m.smallestText >= HEADER_MIN_TEXT_PX)) problems.push(`${at}: header text ${m.smallestText} px, want ${HEADER_MIN_TEXT_PX} px or more`);
     if (m.scoreLabel !== null && !(m.scoreLabel >= SCORE_LABEL_MIN_PX)) problems.push(`${at}: the score label ${m.scoreLabel} px, want ${SCORE_LABEL_MIN_PX} px or more`);
@@ -709,6 +719,14 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
         problems.push(`${at}: live input does not fill the Speed slot`);
       if (m.turned || !m.noFooterMask || Math.abs(arena.w-slot.w)>1 || Math.abs(arena.h-slot.h)>1)
         problems.push(`${at}: expected an unmasked full-slot Speed board`);
+    } else if (m.fill) {
+      // Changed with Joe's approval, 19 Dec 2026: a [data-fill-slot] arena (Roofbound, Puck Rush, Vertigo) fills its slot, so it is judged against the slot, not the world's aspect.
+      // It fills the slot's height; and its width too, or, where the slot is wider than the world (the sideways arena), the world's aspect.
+      const fillsWidth = Math.abs(arena.w - slot.w) <= 1;
+      // Changed for the full-bleed arenas (21 Dec 2026): where the slot is wider than the world, a filling arena keeps the ratio of the
+      // world its slot declares (arena-world-check proves that), which for Tempo, Swish, Ringer and Flightpath is not the effects spec's.
+      const aspectOk = Math.abs(arena.h - (arena.w * ah) / aw) <= (m.turned ? 2.5 : 1) || (!!m.declared && Math.abs(arena.h - (arena.w * m.declared.h) / m.declared.w) <= 2.5);
+      if (Math.abs(arena.h - slot.h) > 1 || !(fillsWidth || aspectOk)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its ${slot.w.toFixed(1)}x${slot.h.toFixed(1)} slot`);
     } else if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
     if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
@@ -718,7 +736,9 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     } else if (Math.abs(seen.y - slot.y) > 0.5) problems.push(`${at}: arena not top-anchored in its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (Math.abs(arena.x - slot.x - (slot.w - arena.w) / 2) > 0.5) problems.push(`${at}: arena not centred across its slot`);
     if (m.canvas && (Math.abs(m.canvas.w - arena.w) > 1 || Math.abs(m.canvas.h - arena.h) > 1)) problems.push(`${at}: canvas does not fill the arena`);
-    if (!m.speedSurface && (ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
+    // Changed for the full-bleed arenas (21 Dec 2026): a [data-fill-slot] arena with no scene canvas draws the whole play area itself (the
+    // Reactor, Outpost, Night Shift and the redrawn Swish, Ringer, Flightpath and Swerve), so there is no scenery to require; one that does draw a scene is still judged.
+    if (!m.speedSurface && (ARENA_SCENE_GAMES as readonly string[]).includes(game) && !(m.fill && !m.scene)) {
       const sc = m.scene;
       if (!sc || !sc.box) problems.push(`${at}: no arena scene canvas`);
       else {

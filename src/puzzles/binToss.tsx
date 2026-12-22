@@ -51,54 +51,132 @@ import { useFairSceneKey } from "@/components/puzzles/useFairSceneKey";
 import { binTossSounds } from "@/lib/fx/gameSounds";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
+import { CardStill } from "@/components/puzzles/CardStill";
+import { puzzleLevel } from "@/lib/levels/levels";
+import { BINTOSS_REV_COMEBACK, SW_CALL_MAX, SW_H0, SW_INPUT_THROW, SW_READY, swInit, swLevelOf, type SwState } from "@/lib/arcade/swish10";
+import { drawSwishWorld, swBarHeight, swCallChips, swishArtGame, swNewView, swWorldCamera } from "@/lib/arcade/swish10.renderer";
+import { swDragThrow, swScene, swScreen } from "@/lib/arcade/swishLayout";
+import { swish10Sounds } from "@/lib/fx/gameSounds";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 
-/** Fixed intro still: the ball, the bucket, the bonus hoop, the wind arrow and a flick gesture. */
+/** Swish binRev 10's world box for the pointer (the stage maps a touch to this box; the renderer fills the real slot). */
+const SW_BOX_W = 390;
+const SW_BOX_H = 792;
+
+/** The comeback's intro still: throw 1 of a Normal deal, the ball in hand (the world alone, no words at card size). */
 function IntroExample() {
+  const view = useRef(swNewView("normal")).current;
   return (
-    <div className="flex w-full flex-col items-center gap-2">
-      <svg
-        viewBox="0 0 195 110"
-        width={195}
-        height={110}
-        aria-hidden="true"
-        style={{ background: BINTOSS_BG, borderRadius: 10 }}
-      >
-        <line x1="0" y1="92" x2="195" y2="92" stroke="#F7F7F828" strokeWidth="2" />
-        <circle cx="24" cy="84" r="6" fill={BINTOSS_BALL_COLOUR} />
-        <g stroke="#F5B82E99" strokeWidth="2" fill="none">
-          <line x1="30" y1="86" x2="62" y2="46" />
-          <line x1="62" y1="46" x2="54" y2="50" />
-          <line x1="62" y1="46" x2="60" y2="56" />
-        </g>
-        <path
-          d="M142 62 L145 92 L171 92 L174 62"
-          fill="none"
-          stroke={BINTOSS_BIN_COLOUR}
-          strokeWidth="2.5"
-        />
-        <ellipse cx="158" cy="62" rx="16" ry="3" fill="none" stroke={BINTOSS_BIN_COLOUR} />
-        <ellipse cx="152" cy="34" rx="10" ry="2.5" fill="none" stroke="#E8384F" strokeWidth="1.6" />
-        <circle cx="142" cy="34" r="1.8" fill="#F5B82E" />
-        <circle cx="162" cy="34" r="1.8" fill="#F5B82E" />
-        <g stroke={BINTOSS_BIN_COLOUR} strokeWidth="2">
-          <line x1="96" y1="22" x2="72" y2="22" />
-          <line x1="72" y1="22" x2="79" y2="17" />
-          <line x1="72" y1="22" x2="79" y2="27" />
-        </g>
-        <text x="104" y="26" fill="#F7F7F8" fontSize="11" fontFamily="monospace">
-          3
-        </text>
-      </svg>
-      <p className="text-center text-xs text-muted-foreground">
-        Touch and drag to aim - the dotted path shows where it will go.
-      </p>
-    </div>
+    <CardStill
+      width={SW_BOX_W}
+      height={SW_BOX_H}
+      draw={(ctx, size) => drawSwishWorld(ctx, { ...swInit(2, "normal"), tick: 60 }, { width: size.width, height: size.height + swBarHeight(size.height) }, view)}
+      caption="Drag back from the ball and let go: bank off an item into the bucket, and call your bank for more."
+    />
   );
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+/** Swish binRev 10 (the comeback): drag back from the ball to throw; the Call switch in the bar picks the bank. */
+function Swish10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data: BinTossPuzzleData | null = puzzle.type === "bintoss" ? puzzle : null;
+  const level = swLevelOf(puzzleLevel(puzzle));
+  const view = useRef(swNewView(level)).current;
+  const game = useRef(swishArtGame(view)).current;
+  const drag = useRef<{ from: { x: number; y: number } } | null>(null);
+  const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / SW_BOX_W, y: (y * view.size.height) / SW_BOX_H });
+  const ballAt = () => swScreen(swWorldCamera(view.size), swScene(0, 0, SW_H0));
+
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+    const p = toScreen(x, y);
+    const s = view.last;
+    const wh = view.size.height - swBarHeight(view.size.height);
+    if (kind === "down") {
+      drag.current = null;
+      view.drag = null;
+      view.aim = null;
+      if (!s || s.ended) return null;
+      if (p.y >= wh) {
+        // The Call switch: a tap on a segment picks it (while the ball is in hand).
+        const chip = swCallChips(view.size, s, level).find((c) => p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y - 6 && p.y <= c.y + c.h + 6);
+        if (chip && s.phase === SW_READY) view.call = chip.call;
+        return null;
+      }
+      if (s.phase !== SW_READY) return null;
+      // Anywhere in the world: the drag starts here and is read as if from the ball.
+      drag.current = { from: p };
+      return null;
+    }
+    const d = drag.current;
+    if (!d) return null;
+    const ball = ballAt();
+    const dx = p.x - d.from.x;
+    const dy = p.y - d.from.y;
+    view.drag = { from: ball, to: { x: ball.x + dx, y: ball.y + dy } };
+    view.aim = swDragThrow(swWorldCamera(view.size), ball, dx, dy);
+    if (kind === "move") return null;
+    const aim = view.aim;
+    drag.current = null;
+    view.drag = null;
+    view.aim = null;
+    if (!aim) return null;
+    return { k: SW_INPUT_THROW, a: aim.vx, b: aim.vz, c: view.call, d: 0 };
+  };
+
+  return (
+    <ArcadeCanvasStage
+      diagKey="bintoss"
+      // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
+      endHoldMs={() => ACTION_HOLD}
+      label={`${gameDisplayName("bintoss")}: drag back from the ball and let go`}
+      background="#1a1020"
+      fitWorld
+      portraitFill
+      fillSlot
+      seed={data?.seed ?? 1}
+      enabled={data !== null}
+      locked={locked}
+      worldW={SW_BOX_W}
+      worldH={SW_BOX_H}
+      game={game}
+      view3d="bintoss"
+      sounds={swish10Sounds}
+      checkpoint={binTossCheckpoint}
+      interval={BINTOSS_CHECKPOINT_INTERVAL}
+      encodeRun={encodeBinTossRun}
+      discrete
+      inputKind={SW_INPUT_THROW}
+      pointer={pointer}
+      cancelPointer={() => {
+        drag.current = null;
+        view.drag = null;
+        view.aim = null;
+      }}
+      keys={(kind, key, send, state) => {
+        // Number keys pick the call; Space throws straight at the bucket's line at a middle pace.
+        const s = state as SwState;
+        if (/^[0-9]$/.test(key)) {
+          if (kind === "down" && s.phase === SW_READY) view.call = Math.min(SW_CALL_MAX, Number(key));
+          return true;
+        }
+        if (key !== " ") return false;
+        if (kind === "down" && s.phase === SW_READY && !s.ended) send({ k: SW_INPUT_THROW, a: 0, b: 900, c: view.call, d: 0 });
+        return true;
+      }}
+      onSubmit={(answer) => onSubmit(answer)}
+      onDraftAnswer={onDraftAnswer}
+    />
+  );
+}
+
+function Stage(props: PuzzleStageProps) {
+  const rev = props.puzzle.type === "bintoss" ? (props.puzzle.binRev ?? 0) : 0;
+  return rev >= BINTOSS_REV_COMEBACK ? <Swish10Stage {...props} /> : <LegacyStage {...props} />;
+}
+
+function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: BinTossPuzzleData | null = puzzle.type === "bintoss" ? puzzle : null;
   const seed = data?.seed ?? 1;
   const fairSceneKey = useFairSceneKey();
@@ -475,7 +553,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "bintoss") return null;
-  const result = replayBinTossRun(puzzle.seed, myAnswer ?? "", puzzle.binRev);
+  const comeback = (puzzle.binRev ?? 0) >= BINTOSS_REV_COMEBACK;
+  const result = replayBinTossRun(puzzle.seed, myAnswer ?? "", puzzle.binRev, comeback ? puzzleLevel(puzzle) : null);
+  if (comeback) {
+    // The gallery's reveal pills: baskets, called shots and bank points.
+    const pills = [`${result.baskets} of ${BINTOSS_THROWS} in`, `${result.called ?? 0} called`, `${result.bank ?? 0} bank points`];
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
+        <div className="flex flex-wrap justify-center gap-2">
+          {pills.map((pill) => (
+            <span key={pill} className="whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-sm font-bold text-foreground">{pill}</span>
+          ))}
+        </div>
+        <div className="flex shrink-0 justify-center gap-1.5">
+          {result.results.map((scored, index) => (
+            <span key={index} className="font-mono text-base font-bold" style={{ color: scored ? BINTOSS_BALL_COLOUR : BINTOSS_MISS_COLOUR }}>
+              {scored ? "✓" : "✕"}
+            </span>
+          ))}
+        </div>
+        <p className="shrink-0 text-center text-sm text-muted-foreground">Same set-ups for everyone</p>
+      </div>
+    );
+  }
   const throws = decodeBinTossRun(myAnswer ?? "").events.length;
 
   return (

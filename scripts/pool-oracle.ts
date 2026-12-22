@@ -12,6 +12,7 @@
  * Used by scripts/pool-bank.ts (the bank of proven layouts), the skill-band bot and pool-check.
  */
 import {
+  poolBallRUnits,
   poolIsSpot,
   poolRollTick,
   poolShot2,
@@ -20,7 +21,6 @@ import {
   poolSpin2Of,
   poolSpinCode,
   poolSpinOf,
-  POOL_BALL_R,
   POOL_BLACK,
   POOL_CUE,
   POOL_POCKETS,
@@ -73,7 +73,7 @@ export function simShot(start: readonly PoolBall[], shot: Shot, rev = 1): ShotEn
   if (rev >= 3) spin.strong = 1;
   const dropped: number[] = [];
   for (let t = 1; t <= POOL_SHOT_CAP + 1; t++) {
-    const ev = poolRollTick(balls, spin, t);
+    const ev = poolRollTick(balls, spin, t, poolBallRUnits(rev));
     dropped.push(...ev.dropped);
     if (ev.still) return { balls, dropped, firstHit: spin.firstHit, ticks: t };
   }
@@ -120,13 +120,13 @@ function segDist(px: number, py: number, ax: number, ay: number, bx: number, by:
   return Math.hypot(ax + dx * t - px, ay + dy * t - py);
 }
 
-/** Every ghost-ball aim with clear lines, easiest first (`maxCut` in degrees). */
-export function candidates(balls: readonly PoolBall[], maxCut = 78, blackAt = 0): Candidate[] {
+/** Every ghost-ball aim with clear lines, easiest first (`maxCut` in degrees; the revision's ball, poolRev 7's bigger). */
+export function candidates(balls: readonly PoolBall[], maxCut = 78, blackAt = 0, rev = 1): Candidate[] {
   const cue = balls.find((b) => b.id === POOL_CUE && !b.down);
   if (!cue) return [];
   const left = spotsLeft(balls);
   const targets = balls.filter((b) => !b.down && (left > 0 ? poolIsSpot(b.id) || (left <= blackAt && b.id === POOL_BLACK) : b.id === POOL_BLACK));
-  const D = 2 * POOL_BALL_R * 256;
+  const D = 2 * poolBallRUnits(rev);
   const out: Candidate[] = [];
   for (const t of targets) {
     POOL_POCKETS.forEach((p, pi) => {
@@ -191,10 +191,10 @@ const SPINS_V2: Spin[] = [NO_SPIN, { tb: 50, side: 0 }, { tb: -50, side: 0 }, { 
 const NUDGES = [0, 0.15, -0.15, 0.35, -0.35, 0.6, -0.6];
 
 /** The leave's quality: the easiest next candidate's ease (999 with none; 0 when the rack is done). */
-export function leaveQuality(balls: readonly PoolBall[]): number {
+export function leaveQuality(balls: readonly PoolBall[], rev = 1): number {
   if (balls.every((b) => b.down || b.id === POOL_CUE)) return 0;
   if (!balls.some((b) => !b.down && (poolIsSpot(b.id) || b.id === POOL_BLACK))) return 0;
-  const c = candidates(balls, 65);
+  const c = candidates(balls, 65, 0, rev);
   if (!c.length) return 999;
   return c[0]!.ease + (c.length > 1 ? 0 : 15);
 }
@@ -204,7 +204,7 @@ export function goodShots(balls: readonly PoolBall[], opts: { limit?: number; wa
   const out: Good[] = [];
   const rev = opts.rev ?? 1;
   const SPINS = rev >= 2 ? SPINS_V2 : SPINS_V1;
-  const cands = candidates(balls, 78, opts.blackAt ?? 0).slice(0, opts.limit ?? 8);
+  const cands = candidates(balls, 78, opts.blackAt ?? 0, rev).slice(0, opts.limit ?? 8);
   for (const cand of cands) {
     // poolRev 3's harder top speed: the same roll needs about 16/20 of the pull.
     const base = rev >= 3 ? Math.max(60, Math.round((powerFor(cand.cueDist, cand.objDist, cand.cut) * 16) / 20)) : powerFor(cand.cueDist, cand.objDist, cand.cut);
@@ -219,7 +219,7 @@ export function goodShots(balls: readonly PoolBall[], opts: { limit?: number; wa
             if (spin === SPINS[0] && !end.dropped.includes(cand.target)) break; // this power misses: spins won't help much
             continue;
           }
-          out.push({ shot, end, cand, leave: leaveQuality(end.balls) });
+          out.push({ shot, end, cand, leave: leaveQuality(end.balls, rev) });
           found++;
           if (found >= 6) break;
         }

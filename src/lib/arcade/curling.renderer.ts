@@ -29,7 +29,10 @@ import {
   CURL_FX_STROKE_TICKS,
   CURL_FX_VERDICT_TICKS,
   CURL_FX_ZOOM_MS as CURL_FX_ZOOM_MS_R,
+  CURL_FX_BANKED_MS,
+  curlEndCounting,
   curlEndLit,
+  curlEndOutcome,
   curlEndZoom,
   type CurlFxTracker,
 } from "./curlingFx";
@@ -41,8 +44,13 @@ import {
   CU,
   CURL_AIM,
   CURL_DONE,
+  CURL_OPP_SHOW,
+  CURL_OPP_TRAVEL,
   CURL_TRAVEL,
   CURLING_H,
+  CURLING_H_V5,
+  curlNextRed,
+  curlRedPath,
   CURLING_H_V2,
   CURLING_H_V4,
   CURLING_STONES,
@@ -98,8 +106,13 @@ export const CURL_VIEW_V2: CurlView = { rev: 2, w: CURLING_W, h: CURLING_H_V2, h
  */
 export const CURL_VIEW_V4: CurlView = { rev: 4, w: CURLING_W, h: CURLING_H_V4, horizon: -163, dim: 0.3, camY: 5863, focal: 3204, hf: 2_129_000 };
 /** The view a state's (or a stored round's) curlRev draws. */
+/**
+ * curlRev 5's 2D view (the signed redesign, Dec 2026; display only): curlRev 4's camera on a taller world (390 × 720),
+ * so the world reaches the In / Out / Throw row at the bottom of a 390 × 844 phone, as the signed mockup's arena does.
+ */
+export const CURL_VIEW_V5: CurlView = { ...CURL_VIEW_V4, rev: 5, h: CURLING_H_V5 };
 export function curlViewFor(rev: number | null | undefined): CurlView {
-  return (rev ?? 1) >= 4 ? CURL_VIEW_V4 : (rev ?? 1) >= 2 ? CURL_VIEW_V2 : CURL_VIEW_V1;
+  return (rev ?? 1) >= 5 ? CURL_VIEW_V5 : (rev ?? 1) >= 4 ? CURL_VIEW_V4 : (rev ?? 1) >= 2 ? CURL_VIEW_V2 : CURL_VIEW_V1;
 }
 
 /** A sheet point (cm) on screen (world px); k is the px per cm across at that depth. */
@@ -131,8 +144,10 @@ export const CURL_INSET = { x: 262, y: 10, w: 120, h: 120, scale: 120 / 2 / 205 
  */
 export const CURL_INSET_V4 = { x: 246, y: 6, w: 138, h: 138, scale: 138 / 2 / 205 };
 /** The inset a revision draws (and its taps map through). */
+/** curlRev 5's inset (the signed mockup): small, top left under the STONE chip, 12 px in and 56 px down, 96 px square. */
+export const CURL_INSET_V5 = { x: 12, y: 56, w: 96, h: 96, scale: 96 / 2 / 205 };
 export function curlInsetFor(rev: number | null | undefined): typeof CURL_INSET {
-  return (rev ?? 1) >= 4 ? CURL_INSET_V4 : CURL_INSET;
+  return (rev ?? 1) >= 5 ? CURL_INSET_V5 : (rev ?? 1) >= 4 ? CURL_INSET_V4 : CURL_INSET;
 }
 
 /** An inset point (world px) as sheet cm, or null outside the inset (curlRev 4's larger one with its rev). */
@@ -779,6 +794,11 @@ export interface CurlAim {
    * (performance.now() ms), so the marker snaps for a moment; absent or null, no snap.
    */
   snapAt?: number | null;
+  /**
+   * curlRev 5 (display only): the sweep taps' ripples, where each finger landed (world px) and when (performance.now()
+   * ms); the stage keeps the last few.
+   */
+  taps?: { x: number; y: number; at: number }[];
 }
 
 /** curlRev 3's weight meter (world px, curlRev 2's 390 × 540 view): a bar on the right, weight 0 at the bottom. */
@@ -791,22 +811,28 @@ export const CURL_METER_V4 = { x: 356, y: 172, w: 22, h: 300 };
 /** How far left of the bar a touch still takes it (px; 30 until the Sports overhaul widened the grab area to 46). */
 export const CURL_METER_GRAB = 46;
 export const CURL_METER_HIT_V4 = { x: CURL_METER_V4.x - CURL_METER_GRAB, y: CURL_METER_V4.y - 16, w: 390 - (CURL_METER_V4.x - CURL_METER_GRAB), h: CURL_METER_V4.h + 32 };
+/**
+ * curlRev 5's power bar (the signed mockup): down the right edge, 12 px in, its "POWER" label over it, the track from
+ * world row 108 to 620 (clear above the In / Out / Throw row), its touch area as curlRev 4's (46 px to its left).
+ */
+export const CURL_METER_V5 = { x: 344, y: 108, w: 22, h: 512 };
+export const CURL_METER_HIT_V5 = { x: CURL_METER_V5.x - CURL_METER_GRAB, y: CURL_METER_V5.y - 16, w: 390 - (CURL_METER_V5.x - CURL_METER_GRAB), h: CURL_METER_V5.h + 32 };
 /** The meter a revision draws. */
 export function curlMeterFor(rev: number | null | undefined): { x: number; y: number; w: number; h: number } {
-  return (rev ?? 1) >= 4 ? CURL_METER_V4 : CURL_METER;
+  return (rev ?? 1) >= 5 ? CURL_METER_V5 : (rev ?? 1) >= 4 ? CURL_METER_V4 : CURL_METER;
 }
 /** The meter's y (world px) for a weight. */
 export function curlMeterY(w: number, m: { y: number; h: number } = CURL_METER): number {
   return m.y + m.h - (m.h * Math.max(0, Math.min(1000, w))) / 1000;
 }
 /** curlRev 4: the weight (1…1000) a touch at world y sets on the power bar. */
-export function curlMeterWeightAt(y: number): number {
-  const m = CURL_METER_V4;
+export function curlMeterWeightAt(y: number, rev = 4): number {
+  const m = curlMeterFor(rev);
   return Math.max(1, Math.min(1000, Math.round(((m.y + m.h - y) / m.h) * 1000)));
 }
 /** curlRev 4: whether a touch at world (x, y) is on the power bar. */
-export function curlOnMeterV4(x: number, y: number): boolean {
-  const h = CURL_METER_HIT_V4;
+export function curlOnMeterV4(x: number, y: number, rev = 4): boolean {
+  const h = rev >= 5 ? CURL_METER_HIT_V5 : CURL_METER_HIT_V4;
   return x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
 }
 
@@ -1128,6 +1154,7 @@ export function drawCurling(ctx: CanvasRenderingContext2D, s: CurlingState, aim:
 }
 
 function drawCurlingLooked(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null): void {
+  if (s.rev >= 5) return drawCurlingLookedV5(ctx, s, aim);
   const v = curlViewFor(s.rev);
   const layer = staticLayer(ctx, v);
   if (layer) ctx.drawImage(layer, 0, 0, v.w, v.h);
@@ -1187,6 +1214,534 @@ function drawCurlingLooked(ctx: CanvasRenderingContext2D, s: CurlingState, aim: 
     const w = ctx.measureText(text).width + 24;
     chip(ctx, CX - w / 2, v.h - (v.rev >= 2 ? 150 : 120), text, w);
   }
+}
+
+/* ================= curlRev 5: the signed redesign (gallery #715 round 3, Dec 2026; display only) ================= */
+
+/**
+ * What the stage shares with the 3D view (display only, written by the mounted stage, read by curling3d.ts): the aim
+ * (the start the camera stands behind) and the stage's own overlay painter, which brings its aids and the effects
+ * observer up to date and draws the HUD over the 3D world exactly as over the 2D one.
+ */
+export const CURL_PRESENT: {
+  aim: CurlAim | null;
+  fx: CurlFxTracker | null;
+  overlay: ((ctx: CanvasRenderingContext2D, s: CurlingState, size: CanvasSize) => void) | null;
+  /** Where the 3D view draws the shot stone this frame (world px; for the SHOT! word), or null. */
+  shotAt: { x: number; y: number } | null;
+} = { aim: null, fx: null, overlay: null, shotAt: null };
+
+const FONT = (px: number, weight = 800) => `${weight} ${px}px Archivo, system-ui, sans-serif`;
+const HUD_INK = "#F3F1EC";
+const HUD_INK_2 = "#B9C0CE";
+const HUD_BG = "rgba(4,6,12,0.72)";
+const HUD_EDGE = "rgba(255,255,255,0.14)";
+const GOOD = "#5BD38A";
+const BAD = "#D8314C";
+
+/** The mockup's chip: 13 px heavy type in a pill (6 × 10 px padding), an optional small 11 px lead word. */
+function pillV5(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, opts: { small?: string | undefined; tone?: "dark" | "gold" | "bad" | "good"; align?: "left" | "center" | "right"; alpha?: number } = {}): { w: number; h: number } {
+  const tone = opts.tone ?? "dark";
+  ctx.save();
+  ctx.globalAlpha = opts.alpha ?? 1;
+  ctx.font = FONT(11, 700);
+  const sw = opts.small ? ctx.measureText(opts.small).width + 5 : 0;
+  ctx.font = FONT(13);
+  const tw = ctx.measureText(text).width;
+  const w = Math.ceil(sw + tw + 20);
+  const h = 28;
+  const left = opts.align === "center" ? x - w / 2 : opts.align === "right" ? x - w : x;
+  ctx.beginPath();
+  ctx.roundRect(left, y, w, h, h / 2);
+  if (tone === "gold") {
+    const g = ctx.createLinearGradient(left, y, left, y + h);
+    g.addColorStop(0, "#F6DB8C");
+    g.addColorStop(1, "#D9A93E");
+    ctx.fillStyle = g;
+  } else ctx.fillStyle = tone === "bad" ? BAD : tone === "good" ? GOOD : HUD_BG;
+  ctx.fill();
+  if (tone === "dark") {
+    ctx.strokeStyle = HUD_EDGE;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  if (opts.small) {
+    ctx.font = FONT(11, 700);
+    ctx.fillStyle = tone === "dark" ? HUD_INK_2 : tone === "bad" ? "rgba(255,255,255,0.72)" : "rgba(4,6,12,0.72)";
+    ctx.fillText(opts.small, left + 10, y + h / 2 + 0.5);
+  }
+  ctx.font = FONT(13);
+  ctx.fillStyle = tone === "gold" ? "#1A1205" : tone === "good" ? "#0B2414" : tone === "bad" ? "#FFFFFF" : HUD_INK;
+  ctx.fillText(text, left + 10 + sw, y + h / 2 + 0.5);
+  ctx.restore();
+  return { w, h };
+}
+
+/** curlRev 5's short dotted aim line (the signed mockup): round dots along the level's share of the path, fading. */
+function aimDots(ctx: CanvasRenderingContext2D, path: readonly { x: number; y: number }[], v: CurlView): void {
+  if (path.length < 2) return;
+  ctx.save();
+  let run = 0;
+  let next = 0;
+  let total = 0;
+  for (let k = 1; k < path.length; k++) total += Math.hypot(path[k]!.x - path[k - 1]!.x, path[k]!.y - path[k - 1]!.y);
+  for (let k = 1; k < path.length; k++) {
+    run += Math.hypot(path[k]!.x - path[k - 1]!.x, path[k]!.y - path[k - 1]!.y);
+    if (run < next) continue;
+    next = run + 70;
+    const p = curlProject(path[k]!.x, path[k]!.y, v);
+    const a = 0.85 * (1 - run / (total + 1)) + 0.1;
+    ctx.fillStyle = `rgba(255,243,196,${a.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(p.sx, p.sy, Math.max(1.2, 3.5 * p.k), Math.max(0.8, 1.5 * p.k), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** curlRev 5: the red team's next stone, its whole path dashed in red and a ghost ring where it will stop. */
+function redPreview(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView): void {
+  const path = curlRedPath(s);
+  if (!path || path.length < 2) return;
+  // The path draws on over the first half of the show, then holds.
+  const k = Math.min(1, ((s.redShow ?? 0) + 1) / 30);
+  const n = Math.max(2, Math.round(path.length * k));
+  ctx.save();
+  ctx.strokeStyle = "rgba(216,49,76,0.9)";
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([7, 6]);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const p = curlProject(path[i]!.x, path[i]!.y, v);
+    if (i === 0) ctx.moveTo(p.sx, p.sy);
+    else ctx.lineTo(p.sx, p.sy);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (k >= 1) {
+    const end = path[path.length - 1]!;
+    const p = curlProject(end.x, end.y, v);
+    ctx.strokeStyle = "rgba(255,138,128,0.95)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(p.sx, p.sy, STONE_R * 1.3 * p.k, STONE_R * 1.3 * p.k * 0.42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The red team's path in the house view (curlRev 5, while it shows). */
+function insetRedPath(ctx: CanvasRenderingContext2D, s: CurlingState): void {
+  if (s.phase !== CURL_OPP_SHOW) return;
+  const path = curlRedPath(s);
+  if (!path) return;
+  const i = curlInsetFor(s.rev);
+  const cx = i.x + i.w / 2;
+  const cy = i.y + i.h / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(i.x, i.y, i.w, i.h, 10);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(216,49,76,0.95)";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([3, 2.5]);
+  ctx.beginPath();
+  let first = true;
+  for (const p of path) {
+    const x = cx + p.x * i.scale;
+    const y = cy + p.y * i.scale;
+    if (y > i.y + i.h + 10) continue;
+    if (first) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+    first = false;
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const end = path[path.length - 1]!;
+  ctx.beginPath();
+  ctx.arc(cx + end.x * i.scale, cy + end.y * i.scale, STONE_R * i.scale * 1.4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * curlRev 5's power bar (the signed mockup): a dark rounded case down the right edge, "POWER" at its top, the track a
+ * green → gold → orange gradient (light at the bottom), the gold HOUSE zone boxed on it with a gold HOUSE chip to its
+ * left at the zone's tee weight, and the white mark where the weight is set.
+ */
+function powerBarV5(ctx: CanvasRenderingContext2D, aim: CurlAim): void {
+  const m = CURL_METER_V5;
+  const my = (w: number) => curlMeterY(w, m);
+  ctx.save();
+  // The case: 12 px round the track, 28 px over it for the label.
+  ctx.fillStyle = "rgba(4,6,12,0.62)";
+  ctx.strokeStyle = HUD_EDGE;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(m.x - 12, m.y - 28, m.w + 24, m.h + 40, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = FONT(10);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = HUD_INK;
+  ctx.fillText("POWER", m.x + m.w / 2, m.y - 11);
+  // The track.
+  ctx.fillStyle = "rgba(255,255,255,0.10)";
+  ctx.beginPath();
+  ctx.roundRect(m.x, m.y, m.w, m.h, m.w / 2);
+  ctx.fill();
+  const set = aim.keyWeight ?? null;
+  if (set != null) {
+    const y = my(set);
+    const g = ctx.createLinearGradient(0, m.y + m.h, 0, m.y);
+    g.addColorStop(0, "#4CC24A");
+    g.addColorStop(0.55, "#F2C75C");
+    g.addColorStop(1, "#FF7A3C");
+    ctx.fillStyle = g;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(m.x, m.y, m.w, m.h, m.w / 2);
+    ctx.clip();
+    ctx.fillRect(m.x, y, m.w, m.y + m.h - y);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.translate(m.x + m.w / 2, m.y + m.h / 2);
+    ctx.font = FONT(10, 700);
+    ctx.fillStyle = "rgba(243,241,236,0.7)";
+    ctx.fillText("TAP", 0, -4);
+    ctx.fillText("ME", 0, 8);
+    ctx.restore();
+  }
+  const zone = aim.zone;
+  if (zone) {
+    const top = my(zone.hi);
+    const bottom = my(zone.lo);
+    ctx.fillStyle = "rgba(232,181,58,0.18)";
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(m.x - 1, top, m.w + 2, Math.max(6, bottom - top), 6);
+    ctx.fill();
+    ctx.stroke();
+    const tee = my(zone.tee);
+    ctx.font = FONT(13);
+    const lw = ctx.measureText("HOUSE").width + 20;
+    const g = ctx.createLinearGradient(0, tee - 14, 0, tee + 14);
+    g.addColorStop(0, "#F6DB8C");
+    g.addColorStop(1, "#D9A93E");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(m.x - 22 - lw, tee - 14, lw, 28, 14);
+    ctx.fill();
+    ctx.fillStyle = "#1A1205";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("HOUSE", m.x - 22 - lw / 2, tee + 0.5);
+  }
+  if (set != null) {
+    const y = my(set);
+    const since = aim.snapAt != null && typeof performance !== "undefined" ? performance.now() - aim.snapAt : Infinity;
+    const snap = since < CURL_SNAP_MS && !reducedMotion() ? 1 - since / CURL_SNAP_MS : 0;
+    const grow = 4 * snap;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.strokeStyle = "#05080F";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(m.x - 5 - grow, y - 3 - grow * 0.3, m.w + 10 + grow * 2, 6 + grow * 0.6, 3);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** curlRev 5's sweep taps: a ripple opening where each tap landed (44 px across at full size, 420 ms). */
+function tapRipples(ctx: CanvasRenderingContext2D, aim: CurlAim | null, nowMs: number): void {
+  const taps = aim?.taps;
+  if (!taps?.length) return;
+  const still = reducedMotion();
+  ctx.save();
+  for (const t of taps) {
+    const age = nowMs - t.at;
+    if (age < 0 || age > 420) continue;
+    const k = still ? 1 : age / 420;
+    ctx.strokeStyle = `rgba(255,255,255,${(0.9 * (1 - k)).toFixed(3)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, 8 + 14 * k, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The world's frame on curlRev 5 (2D): the arena and sheet, the aids, the stones, the Captain, then the HUD. */
+function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null): void {
+  const v = curlViewFor(s.rev);
+  const layer = staticLayer(ctx, v);
+  if (layer) ctx.drawImage(layer, 0, 0, v.w, v.h);
+  else paintStatic(ctx, v);
+  const startX = aim?.startX ?? 0;
+  if (s.phase === CURL_AIM && aim?.path) aimDots(ctx, aim.path, v);
+  if (s.phase === CURL_OPP_SHOW) redPreview(ctx, s, v);
+  const order = s.x.map((_, k) => k).filter((k) => s.live[k]).sort((a, b) => s.y[a]! - s.y[b]!);
+  for (const k of order) stone(ctx, s.x[k]! / CU, s.y[k]! / CU, s.team[k] === TEAM_MINE, k * 7919 + s.seed, s.vx[k] !== 0 || s.vy[k] !== 0, v);
+  if (aim) captain(ctx, s, startX, v, aim.broomX);
+  if (s.phase === CURL_AIM && aim) {
+    broom(ctx, aim.broomX, aim.broomY, v);
+    stone(ctx, startX, HOG_NEAR, true, s.thrown * 31 + s.seed, false, v);
+    turnMark(ctx, aim.turn, v, startX);
+    slideArrows(ctx, startX, v);
+  }
+  if (s.phase === CURL_OPP_SHOW) {
+    const red = curlNextRed(s);
+    if (red) stone(ctx, red.sx, HOG_NEAR, false, red.i * 7919 + s.seed, false, v);
+  }
+  drawCurlingHudV5(ctx, s, aim, typeof performance !== "undefined" ? performance.now() : 0);
+}
+
+/**
+ * curlRev 5's HUD in world px (390 × 720), the same over the 2D and the 3D world (the signed mockup's layout): the STONE
+ * chip top left, the house view under it, the power bar down the right while aiming, the red team's chip while it
+ * throws, and while your stone runs the tap prompt at the bottom, the CARRY chip top right and the taps' ripples.
+ */
+export function drawCurlingHudV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number): void {
+  const n = Math.min(CURLING_STONES, s.thrown + (s.phase === CURL_AIM ? 1 : 0));
+  pillV5(ctx, 12, 12, `STONE ${Math.max(1, n)}/${CURLING_STONES}`);
+  if (s.over) return;
+  inset(ctx, s, aim);
+  insetRedPath(ctx, s);
+  if (s.phase === CURL_AIM && aim) powerBarV5(ctx, aim);
+  if (s.phase === CURL_OPP_SHOW || s.phase === CURL_OPP_TRAVEL) {
+    const left = Math.max(0, (s.redPlan?.length ?? 0) - (s.redNext ?? 0) + (s.phase === CURL_OPP_TRAVEL ? 1 : 0));
+    pillV5(ctx, CURLING_W / 2 + 30, 12, s.phase === CURL_OPP_SHOW ? "RED TO THROW" : "RED THROWS", { tone: "bad", align: "center", small: left > 1 ? `${left} LEFT` : undefined });
+  }
+  if (s.phase === CURL_TRAVEL && s.active >= 0) {
+    tapRipples(ctx, aim, nowMs);
+    pillV5(ctx, CURLING_W / 2, CURLING_H_V5 - 16 - 28, "TAP FAST AHEAD OF THE STONE", { align: "center" });
+    const gain = (s.gain ?? 0) / CU / 100;
+    if (gain >= 0.05) pillV5(ctx, CURLING_W - 12, 12, `+${gain.toFixed(1)} m`, { small: "CARRY", tone: "good", align: "right" });
+  }
+}
+
+/** curlRev 5's finish words over the world (2D and 3D): the END chip, the juice word, then the RUN BANKED pill. */
+export function drawCurlingFinishV5(ctx: CanvasRenderingContext2D, s: CurlingState, fx: CurlFxTracker, nowMs: number, shotAt: { x: number; y: number } | null): void {
+  const end = fx.end;
+  if (!end) return;
+  const t = nowMs - end.at;
+  const still = reducedMotion();
+  const fade = (a: number, b: number) => (still ? 1 : Math.max(0, Math.min(1, (t - a) / (b - a))));
+  const out = curlEndOutcome(s);
+  pillV5(ctx, 12, 12, `STONE ${Math.min(CURLING_STONES, Math.max(1, s.thrown))}/${CURLING_STONES}`);
+  // The END chip and the RUN BANKED pill come in solid, each with its words, rising a few px into place: never a
+  // see-through pill (a half-faded dark pill over the white ice reads as an empty grey one).
+  const rise = (k: number) => (1 - k) * (1 - k) * 8;
+  const chipA = fade(400, 700);
+  if (chipA > 0) {
+    const text = out.kind === "win" ? `${out.counting.length} COUNTING` : out.kind === "red" ? "RED HOLDS SHOT" : "HOUSE EMPTY";
+    pillV5(ctx, 130, 12 + rise(chipA), text, { small: "END", tone: out.kind === "win" ? "gold" : out.kind === "red" ? "bad" : "dark" });
+  }
+  if (out.kind === "win" && shotAt && t > 500 && t < 2600) {
+    const a = still ? 1 : fade(500, 800) * (1 - Math.max(0, Math.min(1, (t - 2200) / 400)));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = `italic ${FONT(20, 900)}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(255,200,90,0.55)";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillText("SHOT!", shotAt.x, shotAt.y - 46);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("SHOT!", shotAt.x, shotAt.y - 48);
+    ctx.restore();
+  }
+  const bankA = fade(CURL_FX_BANKED_MS, CURL_FX_BANKED_MS + 400);
+  if (bankA > 0) {
+    const line = out.kind === "win" ? `${out.counting.length} counting · end won` : out.kind === "red" ? "red holds shot" : "house empty";
+    ctx.save();
+    ctx.font = FONT(12);
+    const kw = ctx.measureText("RUN BANKED").width + 12 * 0.12 * 10;
+    ctx.font = FONT(12, 700);
+    const lw = ctx.measureText(line).width;
+    const w = 32 + kw + 10 + lw;
+    const h = 34;
+    const x = CURLING_W / 2 - w / 2;
+    const y = CURLING_H_V5 - 22 - h + rise(bankA);
+    ctx.fillStyle = "rgba(9,13,26,0.86)";
+    ctx.strokeStyle = "rgba(226,192,122,0.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, h / 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.font = FONT(12);
+    ctx.fillStyle = GOLD;
+    let cx = x + 16;
+    for (const ch of "RUN BANKED") {
+      ctx.fillText(ch, cx, y + h / 2 + 0.5);
+      cx += ctx.measureText(ch).width + 1.44;
+    }
+    ctx.font = FONT(12, 700);
+    ctx.fillStyle = HUD_INK_2;
+    ctx.fillText(line, x + 16 + kw + 10, y + h / 2 + 0.5);
+    ctx.restore();
+  }
+}
+
+/** A stone seen from straight above (curlRev 5's end view): the granite, its running band and the handle. */
+function topStone(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, mine: boolean, dim: number): void {
+  ctx.save();
+  ctx.fillStyle = "rgba(10,16,28,0.28)";
+  ctx.beginPath();
+  ctx.arc(x + r * 0.08, y + r * 0.14, r * 1.04, 0, Math.PI * 2);
+  ctx.fill();
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+  g.addColorStop(0, "#B8BDC6");
+  g.addColorStop(0.7, "#8B9098");
+  g.addColorStop(1, "#5C616B");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#3A3F48";
+  ctx.lineWidth = Math.max(1, r * 0.08);
+  ctx.stroke();
+  const skin = curlStoneSkin(L, mine);
+  ctx.strokeStyle = skin ? skin.handle : mine ? "#E2B450" : "#D8232F";
+  ctx.lineWidth = Math.max(2, r * 0.22);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.08, y + r * 0.3);
+  ctx.lineTo(x - r * 0.08, y - r * 0.25);
+  ctx.quadraticCurveTo(x + r * 0.1, y - r * 0.5, x + r * 0.35, y - r * 0.3);
+  ctx.stroke();
+  if (dim > 0) {
+    ctx.fillStyle = `rgba(40,44,52,${(0.6 * dim).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.02, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** curlRev 5's end in 2D: the house seen from overhead filling the world, lit gold under your counting stones (a win) or with red rings round the reds holding shot and your stones dimmed (a loss). Returns where the shot stone is drawn. */
+function drawCurlingEndV5(ctx: CanvasRenderingContext2D, s: CurlingState, fx: CurlFxTracker, nowMs: number, still: boolean): { x: number; y: number } | null {
+  const end = fx.end!;
+  const i = curlInsetFor(s.rev);
+  const z = still ? 1 : easeOut(curlEndZoom(end, nowMs));
+  const t = nowMs - end.at;
+  const k = still ? 1 : Math.max(0, Math.min(1, (t - 300) / 1300));
+  const scale0 = i.scale;
+  const scale1 = 205 / HOUSE_R;
+  const sc = scale0 + (scale1 - scale0) * z;
+  const cx = i.x + i.w / 2 + (CURLING_W / 2 - (i.x + i.w / 2)) * z;
+  const cy = i.y + i.h / 2 + (395 - (i.y + i.h / 2)) * z;
+  const out = curlEndOutcome(s);
+  const neon = L.world ? neonRinkPalette() : null;
+  ctx.save();
+  // The ice under the house view grows from the inset's box to the whole world.
+  const bx = i.x + (0 - i.x) * z;
+  const by = i.y + (0 - i.y) * z;
+  const bw = i.w + (CURLING_W - i.w) * z;
+  const bh = i.h + (CURLING_H_V5 - i.h) * z;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 10 * (1 - z));
+  ctx.clip();
+  ctx.fillStyle = neon ? neon.ice : "#E6ECF2";
+  ctx.fillRect(bx, by, bw, bh);
+  for (const [r, fill] of [
+    [HOUSE_R, neon ? neon.house[0] : "#1F63C9"],
+    [EIGHT_FOOT_R, neon ? neon.house[1] : "#F4F7FB"],
+    [FOUR_FOOT_R, neon ? neon.house[2] : "#D42A3C"],
+    [BUTTON_R, neon ? neon.house[3] : "#F4F7FB"],
+  ] as const) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * sc, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (out.kind === "win" && k > 0) {
+    // The house lights gold: a warm wash on the rings and a pool of light under each counting stone.
+    ctx.fillStyle = `rgba(255,200,90,${(0.3 * k).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(cx, cy, FOUR_FOOT_R * 1.25 * sc, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = "#26324A";
+  ctx.lineWidth = Math.max(0.7, 1.2 * z);
+  ctx.beginPath();
+  ctx.moveTo(bx, cy);
+  ctx.lineTo(bx + bw, cy);
+  ctx.moveTo(cx, by);
+  ctx.lineTo(cx, by + bh);
+  ctx.moveTo(bx, cy - HOUSE_R * sc - 0.5);
+  ctx.lineTo(bx + bw, cy - HOUSE_R * sc - 0.5);
+  ctx.stroke();
+  const P = (j: number) => ({ x: cx + (s.x[j]! / CU) * sc, y: cy + (s.y[j]! / CU) * sc });
+  const r = STONE_R * sc;
+  if (out.kind === "win") {
+    for (const j of out.counting) {
+      const p = P(j);
+      const g = ctx.createRadialGradient(p.x, p.y, r * 0.5, p.x, p.y, r * 3.2);
+      g.addColorStop(0, `rgba(255,214,110,${(0.85 * k).toFixed(3)})`);
+      g.addColorStop(1, "rgba(255,214,110,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (out.kind === "red") {
+    for (const j of out.holding) {
+      const p = P(j);
+      const g = ctx.createRadialGradient(p.x, p.y, r * 0.6, p.x, p.y, r * 2.8);
+      g.addColorStop(0, `rgba(255,120,150,${(0.55 * k).toFixed(3)})`);
+      g.addColorStop(1, "rgba(255,120,150,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  for (let j = 0; j < s.x.length; j++) {
+    if (!s.live[j]) continue;
+    const p = P(j);
+    if (p.y < by - r || p.y > by + bh + r) continue;
+    const mine = s.team[j] === TEAM_MINE;
+    topStone(ctx, p.x, p.y, r, mine, out.kind === "red" && mine ? k : 0);
+  }
+  const pulse = still ? 1 : 0.75 + 0.25 * Math.sin(t / 200);
+  if (out.kind === "win") {
+    for (const j of out.counting) {
+      const p = P(j);
+      ctx.strokeStyle = `rgba(255,210,122,${(0.95 * k).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1.5, r * 0.24);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 1.3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (out.kind === "red") {
+    for (const j of out.holding) {
+      const p = P(j);
+      ctx.strokeStyle = `rgba(232,48,72,${(0.95 * k * pulse).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1.5, r * 0.24);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 1.35, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  // The shot stone: your counting stone nearest the button.
+  const counting = curlEndCounting(s);
+  if (!counting.length) return null;
+  let best = counting[0]!;
+  for (const c of counting) if (Math.hypot(c.x, c.y) < Math.hypot(best.x, best.y)) best = c;
+  return { x: cx + best.x * sc, y: cy + best.y * sc };
 }
 
 /**
@@ -1326,7 +1881,11 @@ export function drawCurlingFx(ctx: CanvasRenderingContext2D, s: CurlingState, fx
   ctx.restore();
   // The far house is small on the sheet, so the house view (top right) carries the same moments where they read.
   if (!fx.end) insetFx(ctx, s, fx, still);
-  if (fx.end && s.rev >= 4) drawCurlingEnd(ctx, s, fx, nowMs, still);
+  if (fx.end && s.rev >= 5) {
+    // curlRev 5: the house from overhead, then the finish words over it.
+    const shot = drawCurlingEndV5(ctx, s, fx, nowMs, still);
+    drawCurlingFinishV5(ctx, s, fx, nowMs, shot);
+  } else if (fx.end && s.rev >= 4) drawCurlingEnd(ctx, s, fx, nowMs, still);
 }
 
 /** The house view's copy of the in-play moments: the contact ring, the takeout's trail, the gold and grey rings. */

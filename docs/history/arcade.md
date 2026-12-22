@@ -1124,6 +1124,74 @@
   full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
   input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 
+## Rummy Rush, the second half (18 Dec 2026)
+
+- **Rummy Rush** (`rummy`, `rummyRev` 1, Cards & Board) registered: catalogue, arcade group, desktop mode, mood, motif,
+  identity, moment name, game guide, tile and poster, levels (Easy 120 s / Normal 90 / Hard 75 / Expert 60 stock only),
+  sounds on library recordings (seven `rummy.*` slots want Joe's files), the arcade standard's entry and roster line.
+  Built to the signed gallery (`docs/mockups/rummyrush-gallery/` on the Cards & Board table): tagged meld spreads, the
+  RUMMY! and buzzer finishes on the felt before RUN BANKED, and a reveal that draws the run from the stored turn log
+  (`extra.turnLog`, display only). rummy-check proves every bank deal at every level reaches 200 through
+  `generatePuzzle` and `gradeSubmission` (713). Page: `docs/arcade-standard/rummy.md`.
+- Joe's fixes after the sign-off (18 Dec 2026; never dealt live, so no new stamp): every bank deal opens with a meld on
+  the table (the bank rebuilt from 4200 candidates; 752 lines proved at 200), the buzzer's leftovers ringed as strongly as
+  the gallery's, and the table fills the play space edge to edge (fillSlot, `rummyGeom(h)` growing the cards with the
+  slot's height). Puzzle seeds above a level's deal count are mixed before picking a deal. Approved count lines:
+  category-pool-check (29 arcade, 75 active), round-max-check (RAISED + `rummy`), practice-switch-check (Cards & Board
+  + Rummy Rush); deal-identity fixture: Rummy Rush's 116 deals added, every other entry unchanged.
+- **Night Shift registered** (18 Dec 2026; `docs/arcade-standard/nightshift.md` "The second half"): the first half's
+  `shiftRev 1` game (PR 710) joins the Action group in rooms with the signed gallery's look (PR 723): a scrolling
+  follow camera over floors six tiles across, the finishes in the world and a RUN BANKED card; four levels from
+  `NS_LEVELS`; library sounds until recorded. No rule, deal or score changed.
+- **Comebacks build 2: Home Run returns** (18 Dec 2026, Joe's signed-off gallery in draft #754, round 2;
+  `docs/arcade-standard/homerun.md` top section): homerunRev 7, the grown ball (11 px, zone called at its edge), a shift
+  per batter with lit gaps, the lens, timing ring, tunnels, arm slot and climbing centre fielder by level; five parts
+  summing to 200 (Runs 100, Home runs 30, Gap hits 30, Good eye 20, Perfect contact 20), a proved 120-seed deal per
+  level, the `homerunPreV7` pin for checks of the earlier stamps, older stamps replaying exactly. Out of
+  `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, back in Sports; a 390 × 656 view (`ARCADE_PLAY_VIEWS`); the stored rev-5
+  intro demo stops. Checks: homerun-v7-check (new); homerun-check, homerun-innings-check, d6-sports-levels-check and
+  home-run-top-bins-demos-check pinned.
+- **Comebacks build 2: Top Bins returns** (18 Dec 2026, Joe's signed-off gallery in draft #754, round 2;
+  `docs/arcade-standard/freekick.md` top section): freekickRev 8, ten free kicks drawn from the ball or played off a
+  short pass, five parts summing to 200 (Goals 100, Top bins 40, Under the wall 20, Pass and strike 25, Five in a row
+  15), a proved 60-seed deal per level, the `freekickPreV8` pin for checks of the earlier stamps, older stamps replaying
+  exactly (comebacks2-legacy-check). Out of `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, back in Sports; a 390 × 682 world
+  (`ARCADE_PLAY_VIEWS`); the stored rev-6 intro demo stops. Checks: freekick-v8-check (new); the rev 1–7 checks pinned.
+- **Comebacks build 2, round 2: Top Bins and Home Run in 3D** (18 Dec 2026, Joe's review of #767): both get the signed
+  gallery's 3D view on `src/lib/three`, with the 2D renderer as the fallback and as the overlay (HUD, chips, finish).
+  - Top Bins (`freekick3d.ts`, laid out by `freekick3dLayout.ts`): the gallery's stadium, modelled wall, keeper (with a
+    dive once a kick settles) and runner, a lit gold hoop that sparkles on top bins, and the ball at the sim's size plus
+    1.8 px. The camera is the sim's own.
+  - Home Run (`homerun3d.ts`, laid out by `homerun3dLayout.ts`): the night park with light towers and the Joulz Park
+    board, the navy #7 batter, a camera following the hit and fireworks on a home-run win.
+  - Both stages fill the slot (`portraitFill`). Home Run's 2D view now draws at the slot's height with the top of the
+    park cut.
+  - Rules and stamps are unchanged. The capture driver's Top Bins solve is now a real 200 (it scored 135, and the
+    reveal's map now keeps each goal inside the mouth).
+  - Checks: three-sports-check (new: the bounds rule and observe-only for both views); three-tilt-check's view list.
+## Landing Lights (Attention, new, 18 Dec 2026)
+
+**Landing Lights** (`landing`) is a new Attention game on the arcade play screen, built to the signed round-3 mockup in
+#752 (`docs/mockups/new-games-dec-2026/games/landing.md`). Born on **`landingRev` 1**, on the arcade scoring standard
+(Landings 120, Survive 50, Clean 30; `docs/arcade-standard/landing.md`). Sim `src/lib/arcade/landing.ts` (60 ticks, 1/256 px
+integers, the line's end 42 px above the thumb, low-fuel planes from Normal), deal and planner
+`src/lib/arcade/landingDeal.ts` (server only, every dealt schedule proved to 200), round `src/lib/duel/landing.ts`,
+stage, reveal and intro `src/puzzles/landing.tsx`, art `src/lib/arcade/landing.renderer.ts`. Checks: landing-check,
+landing-200-check, its arcade-standard-check entry and the `landing/v1` self-replay entry. Sheets
+`bun scripts/shots/landing-sheets.ts --mock=<#752 checkout>` (`screenshots/new-games-build-dec-2026/landing/`).
+## The Divide (Joulz, 19 Dec 2026)
+
+- **The Divide** (`divide`, **`divideRev` 1**, born on the arcade standard: Land 100, Beacons 40, Clean 25, Chain 20,
+  Speed 15) is built to the signed round-4 mockup (gallery #752, `games/divide.md`; Joe signed round 4 on 19 Dec 2026).
+  You steer a spark off your land and claim what the wire encloses; sparks cut the wire. 3 lives, 60 s, the back-to-back
+  chain (5 % floor, ×2 / ×3, 6 s), three beacons and four levels.
+- **The deal.** 120 proved seeds a level (`divideDeal.server.ts`).
+- **Its own checks.** divide-check, plus four self-replay entries at the end of the list.
+- **The look.** The 2D renderer by default. The 3D view (`src/lib/three/games/divide3d.ts`) sits behind the per-game
+  switch, off by default.
+- **Group and theme.** Action, effects world `"space"` and the borrowed `music_bastion` until Joe sets the Joulz group.
+- Rules, bots and the Hard chain-farming findings are in `docs/arcade-standard/divide.md`.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**
@@ -1137,3 +1205,249 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## Downhill (Sports, Dec 2026): `downhillRev` 1
+
+**Downhill** (`downhill`) is a Sports arcade game: a seeded slalom of 24 gates and 10 gold flags down a mountain piste,
+steered by a lean (slide, keys or tilt), with a pole push on the beat (swipe down as the rings meet) and a tuck (hold
+still) for speed. Its stamp is `downhillRev` 1, dealt from the second half's PR (Dec 2026); the first half's rules were
+never dealt, so the push, the tuck, the 0.05 m poles and the solid gate panels are part of rev 1. It scores on the
+arcade standard (Gates 130, Gold flags 30, Speed 40 = 200; `docs/arcade-standard/downhill.md`), at Easy, Normal, Hard
+and Expert; every dealt seed (120 a level, `src/lib/duel/downhillDeal.server.ts`) is proved to reach exactly 200
+through `replayDownhillRun` (downhill-check at full depth). The play view is a 3D chase camera on the shared engine
+(`src/lib/three/games/downhill3d*.ts`, three-downhill-check) with the 2D chase view as the fallback.
+## Slipstream (Sports, Dec 2026): `slipstreamRev` 1
+
+**Slipstream** (`slipstream`) is a Sports arcade game: three laps of a banked 250 m velodrome against five scripted
+rivals, riding in their slipstreams to save energy. Its first half (13 Dec 2026) was the sim, the deal and the 2D chase
+view, unregistered; the second half (18 Dec 2026) added the gestures of Joe's signed gallery (#725 round 3): Sprint A
+(hold the lower half), the swoop (swipe up in a bend to climb the banking, down at its exit for a burst) and the cover
+(a sideways swipe to an attacking rival's side inside his window puts you on his wheel), every control a gesture logged
+on its tick (kind 10 ride, kind 11 swipes). Its stamp is `slipstreamRev` 1, first dealt from the second half's PR; the
+first half's rules were never dealt, so the swoop, the cover and the new level figures are part of rev 1. It scores on
+the arcade standard (Rivals beaten 100, Slipstream 40, Slingshots 30, Speed 30 = 200; `docs/arcade-standard/slipstream.md`)
+at Easy, Normal, Hard and Expert; every dealt seed (`src/lib/duel/slipstreamDeal.server.ts`) is proved to reach exactly
+200 through `replaySlipstreamRun` (slipstream-check at full depth). The play view is a 3D chase camera on the shared
+engine (`src/lib/three/games/slipstream3d*.ts`, three-slipstream-check) with the 2D chase view as the fallback.
+## The Retro redesign: Rally rallyRev 16 and Tempo beatRev 15 (18 Dec 2026)
+
+From Joe's gallery #711 (signed 14 Dec 2026) and the scoring agreed on 13 Dec 2026. **Rally `rallyRev 16`**: placement
+scoring (a far corner 3, a pink pad 2, anywhere else 1, a gold target 5 more but never on the first return; Points 150 +
+Best streak 50), the ball radius 12, 100 proved seeds a level with witnesses at 200 (`rallyRedesignDeals.server.ts`), the
+3D neon table on the shared engine (`rally3d.ts`, camera `rallyCourt.ts`) with the 2D court as the fallback; pin
+`rallyPreRedesign`. **Tempo `beatRev 15`**: the Perfect streak worth 25 and Accuracy 120 (beatRev 14's play tick for
+tick), the 3D note highway (`beat3d.ts`, camera `beatHighway.ts`) with the 2D highway as the fallback; pin
+`beatPreRedesign`. Legacy fixtures recorded on main: `scripts/fixtures/rally-redesign-legacy.json.gz`,
+`scripts/fixtures/beat-redesign-legacy.json.gz`. Details: `docs/arcade-standard/rally.md` "rallyRev 16",
+`docs/arcade-standard/beat.md` "beatRev 15"; checks rally-tempo-redesign-check and three-rally-check. 3D is built and
+off by default (`THREE_ENGINE_GAMES` stays empty). Every difference from the signed mockup and every decision taken:
+`docs/design/rally-tempo-redesign.md`; the thirteen check files that pin today's stamps were changed with Joe's
+approval (review of #761, 18 Dec 2026): `docs/design/rally-tempo-redesign-check-proposals.md` (and `.patch`).
+`scripts/fixtures/replay-runs.json` gained one rallyRev 16 run (the Normal deal witness) and one beatRev 15 run (the
+perfect bot, Normal), both 200, appended. The same review took the `GOLD n/6` chip off Rally's HUD (only POINTS and
+STREAK, what scores), gave Rally's 3D view lit corner zones and glowing gold targets (display only), and the Rally
+reveal three key numbers (Corners and pads, Gold targets, Best streak).
+## Puck Rush (18 Dec 2026, `puckRev` 1)
+
+**Puck Rush** (`puckrush`, Sports) is a new arcade game built to the signed round-3 mockup (#752,
+`docs/mockups/new-games-dec-2026/games/puckrush.md`): air hockey against a keeper bot that reads the puck's current line.
+Born on the arcade standard as `puckRev` 1 (`docs/arcade-standard/puckrush.md`: Goals 120, Beat the read 40, Speed 25,
+Accuracy 15; four levels with targets 8 / 10 / 10 / 12). Spin comes in three fixed steps each way (`PR_SPIN_STEPS`); the stop
+rule: the keeper reads the line, never the finger, so no bank or curl always scores (puckrush-check measures it). The
+sim is 2D and integer; the 3D view (`puckrush3d.ts`, `public/3d/puckrush/puckrush.glb` from
+`scripts/three-art/puckrush.py`) only observes it and stays behind the per-game switch (three-puckrush-check: the bounds
+rule at 375 and 390 through the camera, observe-only, loading). Every dealt deal reaches 200 through the server replay at
+every level (the oracle, 80 seeds a level). Adding it raised the live star total from 222 to 225 (Diamond follows it;
+`supabase/migrations/20261218090000_puckrush_star_total.sql` seeds the mirror the server also syncs on start).
+## Vertigo (18 Dec 2026, `vertigoRev` 1)
+
+**Vertigo** (`vertigo`, Action) is a new arcade game built to the signed round-3 mockup (#752,
+`docs/mockups/new-games-dec-2026/games/vertigo.md`): the Dart flies itself down a floating course (decks, glass bridges,
+weak tiles, sliding platforms, edge boost strips, gaps) to a gold gate; the player steers in the bottom strip, taps to
+hop and swipes up to boost. Born on the arcade standard as `vertigoRev` 1 (`docs/arcade-standard/vertigo.md`: Course 120,
+Gems 40, Pace 40; four levels whose speeds follow the design page, ×1.0 / 1.1 / 1.2 / 1.4, not the mockup's LV table).
+Every course is drawn again until the deal's own proved run reaches the gate with every gem under the plain pace, so
+every dealt deal reaches 200 through the server replay at every level; the stop rule: a lazy centre-line run never does
+(vertigo-check). The sim is 2D and integer (distance and across); the layout and chase camera (`vertigoView.ts`) and the
+3D view (`vertigo3d.ts`, `public/3d/vertigo/vertigo.glb` from `scripts/three-art/vertigo.py`) only observe it, and 3D
+stays behind the per-game switch (three-vertigo-check: the bounds rule through the camera; the Dart's bank is capped at
+`VG_BANK_MAX` 0.2 and its heading follows the course's own (`vgHeading`) so its tips stay within 2 px). The reveal is
+option B: the course unrolled into three columns with the player's line, hops, boosts and gems (`VertigoSummary`).
+Adding it raises the live star total by 3 (`supabase/migrations/20261218100000_vertigo_star_total.sql`, written against
+main's 222, so 225; with Puck Rush also merged the total is 228 and one of the two migrations needs its numbers moved on).
+## The Action and Strategy redesign build (18 Dec 2026, branch `claude/vibrant-darwin-05lisz`)
+
+From the signed Action gallery (#712) and Strategy gallery (#714). Stamps dealt: **`orbitRev` 19** (`ORBIT_REV_CHASE`:
+orbitRev 18 with no SET CHECKPOINT at any level; deal pin `orbitPreChase`; `docs/arcade-standard/orbit.md`).
+Display only: Orbit's 3D chase view (`src/lib/three/games/orbit3d.ts`, three-orbit-check) and its gallery finishes.
+Legacy fixture recorded on main before the stamp: `scripts/fixtures/orbit-chase-legacy.json.gz` (orbit-chase-check).
+Tilt **`tiltRev` 14** (`TILT_REV_LEAN`): the pad leans the disc on two axes, every marble 45 % of a cell, the par
+measured (stricter than 13's: `TILT_L_PAR_PCT`), deal `TILT_DEAL_LEAN` (`scripts/tilt-lean-deal.ts`), deal pin
+`tiltPreLean`; `docs/arcade-standard/tilt.md` "tiltRev 14". Legacy fixture recorded on main before the stamp:
+`scripts/fixtures/tilt-lean-legacy.json.gz` (tilt-lean-check). Display only: Iron Wall's first-person 3D view
+(`src/lib/three/games/bastion3d.ts`) and the leaned 3D table (`tilt3d.ts`).
+
+Joe's review of #762 (18 Dec 2026): Iron Wall **`bastionRev` 7** (`BASTION_REV_BIG`): bastionRev 6 with every tank's
+size on `bastionSize256` (far tanks up to 1.57× larger, drawn and in collision; lane, depth and ground unchanged), the
+same proved seeds (all 600 to 200 on rev 7), deal pin `bastionPreBig`; `docs/arcade-standard/bastion.md` "bastionRev 7".
+Legacy fixture recorded on main before the stamp: `scripts/fixtures/bastion-big-legacy.json.gz` (bastion-big-check).
+Display only: Iron Wall's 3D play view in the gallery's sunset (iron3.sky and ranges, desert ground and haze), Orbit's
+warm space (sun corona and warmth, lava worlds, only the next five planets shown), Tilt's warm wood (table 3.2×, disc
+2.08× in linear light, tiltRev 14 only), the gallery's "Into the pit" pill, and RUN BANKED as the galleries' card
+(`src/lib/arcade/runBankedCard.renderer.ts`: each part and the score, counted up by 55 % of its time and then held) in
+all three; the card starts at 1.3 s of Orbit's hold, 1.0 s of Iron Wall's and 1.4 s of Tilt's, and counts up before the arena loop parks at 2 s (`runBankedSpan`, `PARK_AFTER_MS`). The 2D fallback's Tilt table
+takes a 6.8× lift (its walnut starts darker than the 3D table). On a phone narrower than a world's aspect (375 × 667) the
+3D canvas runs on to the play screen's sides (`ArcadeCanvasStage` `bleedThree`, never with a desktop layout or a turned
+arena) and the host widens the frustum by the same amount (`src/lib/three/host.ts` `render`), so the world box draws
+exactly as before; once the run is over two side strips copy the 2D layer's edge columns (the finish dim, a gallery backdrop), and Tilt's leaned disc grows into the bleed
+to the gallery's width (`tiltFitZoom`'s `grow`). `src/lib/arcade/standard/bastion.ts` names bastionRev 7's spec.
+
+Joe's review round 2 of #762 (19 Dec 2026; Tilt passed): Iron Wall's **`bastionRev` 7** size was redrawn before it was
+ever dealt (`bastionSize256(s) = ⌊358·s·(512 − s) / 65536⌋`: 1.4× at the wall, 2.15× at the mockup's lead-tank depth,
+2.3× from 600 units; round 1's `s + ⌊(256 − s)·s / 384⌋` was never dealt, so no stored round has it); the same proved
+seeds all reach 200 on it, rev 6 and older replay exactly (bastion-big-check). Display only: bastionRev 7's brick wall to
+the bottom with the gun mounted there and SHELLS / RELOAD as two pills, in play and in the finish (the finish brush's
+`near` option), the scenery beyond the world box dimmed with the finish (`ThreeView.finishShade`); Orbit's chase camera
+closer and steeper (planets larger, the course up the screen) and its rocket model 1.2× (sim radii unchanged). The
+check-line changes the build needed (stamp renames, the deal pins `orbitPreChase`, `tiltPreLean`, `bastionPreBig`) were
+applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`).
+## Comebacks build 1 (18 Dec 2026)
+
+- **Ringer** (`alleyRollRev` 3; `docs/arcade-standard/alleyroll.md`): back from retirement to its signed gallery
+  (draft PR 754, round 2): the turning ring of six cups with the called cup (×2), two speed lanes, spin from the swipe's
+  curve, banks to the 100 pockets; Hard reversals, Expert's second ring, pin and dead panel. A proved deal at every
+  level (260 of 260 seeds reach 200 through the server's grade); revs 1 and 2 replay exactly (`comebacks-legacy-check`,
+  recorded on main bf811eed before any change). Out of `RETIRED_TYPES`; the catalogue mirror reseeded
+  (`20261218090000_comebacks_build_1.sql`). 3D view behind the switch.
+- **Swish** (`binRev` 10; `docs/arcade-standard/bintoss.md`): back from retirement to its signed gallery as trick shots
+  on the pier: ten set-ups of items to bank off (books, crate, pad, fan, glass ×2), Call to call a bank, moving items on
+  Hard, the cart and combo calls on Expert. A proved deal at every level (Easy 260, Normal 258, Hard 260, Expert 260 of
+  260 seeds reach 200 through the server's grade); binRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of
+  `RETIRED_TYPES` (same migration). 3D view behind the switch.
+- **Flightpath** (`bullRev` 10; `docs/arcade-standard/bullseye.md`): back from retirement to its signed gallery as
+  archery on a lit timber deck: twelve arrows in four ends, pull down to draw, hold still to steady the breath, the wind
+  on the flags, hoops to thread, a sliding boss from Normal's last end, Expert's gusts, bob and far end. The richer far
+  trees (the design page's fix). A proved deal at every level (260 of 260 seeds reach 200 through the server's grade);
+  bullRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of `RETIRED_TYPES` (same migration). 3D view behind the
+  switch.
+- **Swerve** (`swerveRev` 2; `docs/arcade-standard/swerve.md`): back from retirement to its signed gallery as a flight
+  through a rock field in 3D: drag to steer, Fire to break teal rocks (big ones split), fly through their shards, dodge
+  iron, near misses charge the Lance that clears a line; Easy's lock-on, Hard's turning clusters and iron canyons,
+  Expert's drift and debris storm. Born on the standard (shards 100, near misses 40, Lance breaks 30, untouched 30). A
+  proved deal at every level (260 of 260 seeds reach 200 through the server's grade); unstamped five-lane rounds replay
+  exactly (`comebacks-legacy-check`). Out of `RETIRED_TYPES` (same migration); round maximum 150 → 200 on the new
+  stamp. 3D view behind the switch.
+- **Review of PR 765** (18 Dec 2026, before any of the four stamps was dealt): Ringer's marquee bulbs round the sign
+  and arcade lamps down the lane (both views); Swish's glass is a real tilted shelf on one post (the sim's slab, so
+  `binRev` 10's deal was proved again: Normal 258 of 260), the books drawn as a stack on a stool, the fan with its
+  blades, cage and wind; Flightpath's hoop drawn on a dark ring with a halo whenever it stands, and the arrow in flight
+  drawn large with its speed; Swerve's rocks with mottled skins and glowing veins, dark iron, engine glow and the ship
+  breaking up on a loss (and the 3D rock's depth squash moved to world axes, so its outline is the sim's circle at any
+  turn). The header's live score now shows for Swish, Flightpath and Swerve (`LIVE_SCORE_GAMES`). The four comeback stages hold
+  the submit for `ACTION_HOLD` (`endHoldMs`, display only) so the in-world win or loss (gold or red edge and its words)
+  plays out before the reveal; until then the reveal replaced the world within a frame. Swerve's break-up runs on a
+  display clock past the breach (`svLossTicks`), since the sim stops stepping once the round is over. The sheets in
+  `docs/mockups/comebacks-build-1/` were re-shot from real app runs (`scripts/shots/comebacks-frames.ts`).
+- **swerveRev 3** (19 Dec 2026, Joe's review of PR 765 round 2; Ringer, Swish and Flightpath passed): the busy field.
+  Smaller rocks (big 16, small 9, iron 13 to 17, walls 20) and 7 to 10 decoys a wave, at most one in four iron, so the
+  view holds twenty to thirty rocks like the gallery's belt; rev 2's waves, rules and parts. Proved deal
+  `swerveDealV3.server.ts` (260 of 260 at every level); rev 2 (never dealt) keeps its field, deal and replay.
+## Gold Rush (Retro, Dec 2026): `goldrushRev` 1
+
+**Gold Rush** (`goldrush`) is a Retro arcade game built to the signed round-3 mockup (#752): dig through three seeded
+caves for gems under falling rocks and beetles, by a lamp that runs down, with Prop × 2 and TNT × 1 a depth, and climb
+out with the pack. Its stamp is `goldrushRev` 1, the first it was dealt on. It scores on the arcade standard (Gems out
+120, Escape 40, Lives 25, Depth 15 = 200; `docs/arcade-standard/goldrush.md`) at Easy, Normal, Hard and Expert; every
+dealt seed (120 a level, `src/lib/duel/goldrushDeal.server.ts`) is proved to reach exactly 200 through
+`replayGoldrushRun` (goldrush-check). Input: kind 10, `a` 0 … 8 (release, four directions, prop, TNT, exit, hatch).
+
+Look pass after Joe's review of #771 (19 Dec 2026, display only, no sim change): the world is 390 × 610 (the arena box
+of a 390 × 844 screen) so the live cave runs to the controls; warm lamp-lit soil and a wider lamp; scenery gold ore in
+about one dirt cell in six (`goldrushOreSpot`, scores nothing; goldrush-check holds it in dealt dirt, inside its cell);
+the gems drawn over the light with a halo; LOOSE, BOOM and OUT tags; the finishes as the mockup's slim pill. Narrower
+boxes (375 × 667, home-screen apps) show the same world narrower with the cave's rock walls beside it.
+
+## The Sports redesigns (gallery #715, Dec 2026)
+
+- **Curl Champ** `curlRev 5` (18 Dec 2026, `docs/arcade-standard/curling.md` "curlRev 5", build notes
+  `docs/sports-build-dec-2026/curling.md`): the red team throws seeded reds between your stones (its path shown for 1 s
+  first), sweeping is taps on the ice (input kind 3; side brushing gone), parts Stones 150 + Takeouts 50 (Red ring and
+  Holding shot cut); new banks `curlingBankV5.server.ts` and `curlingLevelBanksV5.server.ts`, every witness 200 through
+  the server's replay at every level; curlRev 1–4 replay exactly (`scripts/fixtures/curling-v4-legacy.json`, recorded on
+  main bf811eed). 3D view `src/lib/three/games/curling3d.ts` (off by default), 2D fallback with the same HUD.
+- **Crazy Golf** `golfRev 5` (18 Dec 2026, `docs/arcade-standard/minigolf.md` "golfRev 5", build notes
+  `docs/sports-build-dec-2026/minigolf.md`): par is the realistic elite's median score on each hole (never below the
+  proven route, at most 6), landing surfaces for chips (absorb, spring, deflect; the spring's high hop is the shortcut
+  over the low walls), the redundant obstacles cut (`V5_CUTS`), parts Holes 120 + Par 40 + Under par 20 + Speed 20 on
+  `MG_V5_FIGURES`; new bank `minigolfHolesBankV5.server.ts` (358 holes), every dealt course 200 through the server's
+  replay at every level; golfRev 1–4 replay exactly (`scripts/fixtures/minigolf-v4-legacy.json`, recorded on main
+  bf811eed); era pin `minigolfPreSig`. 3D view `src/lib/three/games/minigolf3d.ts` (off by default, `?3d=minigolf`),
+  2D fallback with the same signed HUD, map button and finishes.
+- **Cue Ball** `poolRev 6` (18 Dec 2026, `docs/arcade-standard/pool.md` "poolRev 6", build notes
+  `docs/sports-build-dec-2026/pool.md`): fouls cost less (Easy 3, Normal 5, Hard 8, Expert 10; was 5 / 10 / 10 / 15),
+  position zones (the signature: the settled table names a zone for a straight-in shot on your next ball; a clean pot
+  that leaves the cue ball resting in it counts, on the server's replay), Speed cut and its 20 given to Position: parts
+  Your balls 140 + Black 10 + Pots in a row 30 + Position 20; bank `poolBankV6.server.ts` (all 60 poolRev 3 layouts,
+  re-proved at a person's pace), every dealt deal 200 through the server's replay at every level and set; poolRev 1–5
+  replay exactly (`scripts/fixtures/pool-v5-legacy.json`, recorded on main bf811eed); era pin `poolPreZones`. 3D view
+  `src/lib/three/games/pool3d.ts` (table tilted 30°, balls drawn 15 % bigger within 2 px of the sim's; off by default,
+  `?3d=pool`), 2D fallback `poolV6.renderer.ts` with the same HUD, aim line to a ghost ball, foul chip, slow-motion
+  last-shot replay and loss dimming.
+- **Cue Ball** `poolRev 7` (19 Dec 2026, Joe's round-2 review of #764: "the balls are bigger";
+  `docs/arcade-standard/pool.md` "poolRev 7", build notes `docs/sports-build-dec-2026/pool.md` "poolRev 7"): poolRev 6
+  with the gallery's ball, the sim's ball radius 2234 units (8.7266 px, was 2048 = 8 px; the mockup's 3.4 cm on its
+  1.27 m cloth over the 326 px cloth); contacts, cushions and the cue ball's return use it, everything else is poolRev
+  6's. Bank `poolBankV7.server.ts` (59 of poolRev 6's 60 layouts re-proved; 1668979796 has no clear opening at the
+  bigger ball), every dealt deal 200 through the server's replay at every level and set; poolRev 1–6 replay exactly
+  (`scripts/fixtures/pool-v6-legacy.json`, recorded at 056e7ab49); era pin `poolPreBigBall`; check `pool-v7-check`. The
+  3D view draws each revision's ball 15 % bigger, within 2 px of it (three-pool-check on both revisions).
+## Touchdown (Retro, Dec 2026): `touchdownRev` 1
+
+**Touchdown** (`touchdown`) is a Retro arcade game built to the signed round-3 mockup (#752): land a small craft on a
+run of pads (4 to 6 by level) in 75 s against gravity, a drifting wind and gusts, with THRUST along the nose, a
+fixed-rate lean towards a springy slider and one tank a pad. Its stamp is `touchdownRev` 1, the first it was dealt on.
+It scores on the arcade standard (Pads landed 120, Softness 30, Centre 30, Fuel 20 = 200;
+`docs/arcade-standard/touchdown.md`) at Easy, Normal, Hard and Expert; every dealt seed (120 a level,
+`src/lib/duel/touchdownDeal.server.ts`) is proved to reach exactly 200 through `replayTouchdownRun` (touchdown-check).
+Input: kind 10, `a` the slider's step 0 … 8, `b` the thrust bit.
+## The Reactor (19 Dec 2026)
+
+- **The Reactor** (`reactor`, Action, **`reactorRev 1`**): a new arcade game built to round 4 option A of the
+  new-games mockups (signed 19 Dec 2026). Three to six systems by level (Heat, Power, Pressure; + Turbine and grid demand
+  on Normal; + Reserve tank and Refill on Hard; + Backup generator and its timed Start on Expert), hold keys on the
+  conduits, timed alarm sequences, Overdrive ×2 in power's gold stripe, a meltdown at the top of heat. Parts Output 100
+  + Systems 60 (equal shares) + Alarms 25 + No meltdown 15 = 200; every dealt deal is a witness-proved one. Page
+  `docs/arcade-standard/reactor.md`; checks reactor-check, arcade-standard-check, arcade-self-replay-check
+  (`reactor/<level>`, appended last); bots `scripts/reactor-bots.ts` (Expert below Hard at every skill). No star-total
+  migration on its branch (the merge captain sets one).
+## Outpost (19 Dec 2026, `outpostRev` 1)
+
+**Outpost** (`outpost`, Strategy) is a new arcade game built to the signed round-4 mockup (#752,
+`docs/mockups/new-games-dec-2026/games/outpost.md`, signed 19 Dec 2026): a tower defence on a lit violet-rock diorama.
+Crystal towers (Bolt, Frost, Mortar) on sockets beside the road, each with a special fired by a tap on a full cooldown
+ring (Chain, Freeze, Barrage) and two upgrade paths opened by a 0.3 s hold (Arc / Lance, Glacier / Shatter, Cluster /
+Skyburst); waves shown three ahead in the strip, Send early for coins, four hearts. A new id: no retired tower-defence id
+reused. Born on the arcade standard as `outpostRev` 1 (`docs/arcade-standard/outpost.md`: Waves held 110, Outpost intact
+40, Coins 25, Sent early 25; four levels, Hard with a second portal and flyers, Expert with the fork and shielded orbs).
+Each deal's waves are drawn again until one of the oracle's 80 build plans holds every wave with four hearts and every
+wave from the second called early, so every dealt deal reaches 200 through the server replay at every level; the 200 runs
+use all six upgrade paths at every level, and a run that never taps a special reaches 200 on Easy but not on the Hard
+or Expert deals sampled (the design page's plan). Joe's review (19 Dec 2026) asked for the mockup's 0.8 m orb spacing (no overlap, no heap,
+even under Frost; no passing), which slows a column to its slowest orb, so the paces and health rises were retuned in
+place (outpostRev 1 never dealt): Normal pace 180 %, rise 30 %; Hard 180 %, 15 %; Expert 160 %, 20 %; Easy as it was.
+The same review brought in the round-4 atmosphere (glowing lightning in the rock, boulders and crystal spires, the
+inset rounded card with its violet / gold / red border) and the lavender tube road, in both views. The
+sim is integer (1,024 units a metre); the camera and maps (`outpostScene.ts`, `outpostMap.data.ts` from the mockup's
+layout), the models shared by both renderers (`outpostModel.ts`, generated in code, no .glb) and the 3D view
+(`outpost3d.ts`, behind the per-game switch) only observe it (three-outpost-check: projection, bounds, 48 px tap circles,
+observe only). No star-total migration here: the merge captain sets one total for the whole batch (75 live games, 225
+stars on main's count).
+
+**React "Maximum update depth exceeded" in 3D play (Home Run, Top Bins; 20 Dec 2026).** The arcade stage's effect that finds
+the rotor's host (`setLiveScoreHost`, `ArcadeCanvasStage.tsx`) has no dependency list (the rotor can appear after the first
+render) and called its setter on every render, even with the same element. When the fiber still carries a stale lane React
+cannot skip that update early, so each commit's passive effects scheduled one; with 3D on the commits are steady enough
+that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, and Top Bins sometimes). With 3D off the same
+effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
+on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
+warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.

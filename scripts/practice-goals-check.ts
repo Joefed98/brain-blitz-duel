@@ -78,6 +78,8 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed wit
 import { STD_CRYPTOGRID, STD_SLIDER, STD_SWAPWORD } from "../src/lib/duel/standard/word";
 import { STANDARD_GAMES } from "../src/lib/duel/standard/games.server";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { BTL_FULL_BY_MS, BTL_STD } from "../src/lib/duel/ballTrackLogic";
+import { GEAR_FULL_BY_MS, GEAR_STD } from "../src/lib/duel/ringsGear";
 
 const failures: string[] = [];
 let passes = 0;
@@ -164,7 +166,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   kakuro: GRID_STANDARD.kakuro,
   blockparty: { speed: PATTERN_STD.blockparty.speed, fullByS: PATTERN_STD.blockparty.fullByS, bonus: 0 },
   gravity: { speed: PAR_MOVES_STD.speed, fullByS: TOPSY_NORMAL_FULL_BY_S, bonus: PAR_MOVES_STD.par }, // Changed with Joe's approval, 22 Nov 2026 (gravityRev 9: 40 s)
-  rings: { speed: PATTERN_STD.rings.speed, fullByS: PATTERN_STD.rings.fullByS, bonus: PATTERN_STD.rings.par ?? -1 },
+  rings: { speed: GEAR_STD.speed, fullByS: GEAR_FULL_BY_MS / 1000, bonus: GEAR_STD.par }, // ringsRev 5, the gear train (comebacks build 2, 18 Dec 2026)
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt laserRev 4's full-speed time (30 s).
   laser: { speed: PATTERN_STD.laser.speed, fullByS: LASER_REV4_FULL_BY_S, bonus: 0 },
   // Changed with Joe's approval, 16 Nov 2026 (routine consequence of the Pattern overhaul): the dealt flowRev 3's full-speed time (30 s).
@@ -183,6 +185,8 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   equation: NUMBER_STANDARD.equation,
   balance: NUMBER_STANDARD.balance,
   measure: NUMBER_STANDARD.measure,
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker btRev 11 (speed 15 by 30 s; par 25 + first Go 10).
+  balltrack: { speed: BTL_STD.speed, fullByS: BTL_FULL_BY_MS / 1000, bonus: BTL_STD.par + BTL_STD.firstGo },
 };
 /**
  * APPROVED by Joe, 11 Nov 2026, change (5): the part goals that may target a game's core part, an explicit allow-list

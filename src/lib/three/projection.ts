@@ -31,6 +31,12 @@ export interface CameraPose {
   fovY: number;
   near?: number;
   far?: number;
+  /**
+   * Where the lens's centre ray meets the screen, as a share of the height from the top (default 0.5: the middle).
+   * Orbit's chase camera (the Action gallery's) looks down a ray that lands at 0.62 of the height: a shifted lens, not
+   * a tipped one.
+   */
+  centreDown?: number;
 }
 
 export interface CameraMatrices {
@@ -119,6 +125,8 @@ export function cameraMatrices(pose: CameraPose, width: number, height: number):
   const view = lookAt(pose.eye, pose.target, pose.up ?? [0, 0, -1]);
   const dist = Math.hypot(...sub(pose.eye, pose.target));
   const proj = perspective(pose.fovY, width / height, pose.near ?? Math.max(1, dist * 0.05), pose.far ?? dist * 4);
+  // A shifted lens: every point moves down the screen by the same share (clip y gains shift·w, w = −z in view space).
+  if (pose.centreDown !== undefined && pose.centreDown !== 0.5) proj[9] = proj[9]! + (pose.centreDown * 2 - 1);
   const viewProj = mul(proj, view);
   return { view, proj, viewProj, invViewProj: invert(viewProj), width, height, pose };
 }

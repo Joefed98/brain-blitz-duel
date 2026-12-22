@@ -54,7 +54,8 @@ assert.equal(puzzleInputDemoCompatible("sudoku", { presentation: LOGIC_OVERHAUL1
 
 const css = readFileSync("src/styles.css", "utf8");
 assert.match(css, /\.game-screen,[\s\S]*?canvas,\s*button,[\s\S]*?-webkit-tap-highlight-color: transparent !important/);
-assert.match(readFileSync("src/puzzles/beat.tsx", "utf8"), /style=\{\{ \.\.\.NO_SCROLL_STYLE, background: BEAT_BG \}\}/);
+// Changed for Tempo's redesign (#761, 18 Dec 2026): the 2D background is clear while the 3D table shows.
+assert.match(readFileSync("src/puzzles/beat.tsx", "utf8"), /style=\{\{ \.\.\.NO_SCROLL_STYLE, background: three\.shown \? "transparent" : BEAT_BG \}\}/);
 assert.match(css, /sudoku-box-top[^}]*border-top: 3px/);
 const wordsmithSource = readFileSync("src/components/puzzles/WordsmithPuzzle.tsx", "utf8");
 assert.doesNotMatch(wordsmithSource, /<input|onPointerMove|Math.random/);

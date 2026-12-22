@@ -15,7 +15,16 @@
  *  3. Observe only (rule 1): recorded runs (the Normal deal's witnesses and each level's) replay through the server with
  *     the real 3D view drawing every state (on a host with no renderer): the state is byte-identical before and after
  *     every draw, and the score, final tick, checkpoints and flag equal replayTiltRun's.
- *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy and Pull! have views, the light modules
+ *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Apex have views, the light modules
+
+/**
+ *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Puck Rush have views, the light modules
+
+/**
+ *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Vertigo have views, the light modules
+
+/**
+ *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), Tilt, Bomb Defusal, Topsy-Turvy, Pull! and Outpost have views, the light modules
  *     (gate, view, projection, rig, layout, the stage hook) never import three.js, three.js is imported only under
  *     src/lib/three/, and the stage asks for Tilt's view only on today's stamp.
  *
@@ -381,7 +390,8 @@ function fakeHost(): ThreeHost {
     pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
-  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");
+  // New-games batch (19 Dec 2026; pre-approved: follows from adding games): the registered views of every game that brought one, in gate.ts order.
+  if (views.join(" ") === "tilt bomb gravity clayshoot downhill slipstream racing rally beat freekick homerun puckrush vertigo orbit bastion alleyroll bintoss bullseye swerve curling minigolf pool divide outpost") pass("switch: twenty-four registered views, in order");
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));
@@ -402,8 +412,9 @@ function fakeHost(): ThreeHost {
   if (importers.length) fail(`loading: three.js imported outside src/lib/three/: ${importers.join(", ")}`);
   else pass("loading: three.js is imported only under src/lib/three/");
   const stage = readFileSync("src/puzzles/tilt.tsx", "utf8");
-  if (/view3d=\{data\?\.tiltRev === TILT_REV_THREE \? "tilt" : undefined\}/.test(stage)) pass("switch: the Tilt stage asks for its 3D view on today's stamp (tiltRev 13) only");
-  else fail("switch: the Tilt stage's view3d is not gated on tiltRev 13");
+  // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build: tiltRev 14's leaned table is drawn in 3D too).
+  if (/view3d=\{data\?\.tiltRev === TILT_REV_THREE \|\| data\?\.tiltRev === TILT_REV_LEAN \? "tilt" : undefined\}/.test(stage)) pass("switch: the Tilt stage asks for its 3D view on tiltRev 13 and 14 only");
+  else fail("switch: the Tilt stage's view3d is not gated on tiltRev 13 and 14");
 }
 
 console.log(failures ? `\nthree-tilt-check: ${failures} FAIL` : "\nthree-tilt-check: all PASS");

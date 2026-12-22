@@ -45,3 +45,22 @@ No new slots: the redesign's moments play the slots the game already has.
 | `clayshoot.reload` | The swipe down: the gun breaks open and two shells slide in | 590 | `bastion.reload.mp3` | A side-by-side shotgun broken open, two shells pushed into the chambers; 0.6 s |
 | `clayshoot.reloaded` | The reload is done: the gun snaps shut | 367 | `bastion.fastReload.mp3` | A solid, satisfying clack of a shotgun closing; 0.2 s |
 | `clayshoot.spent` | A run that falls short: the gun breaks open and both spent shells tumble out in smoke | 78 | `bastion.shellIn.mp3` | Two hollow plastic shells clattering out of a broken shotgun onto gravel; 0.5 s |
+
+## Hundred Metres (Dec 2026)
+
+The second half of Hundred Metres (the signed gallery's stadium). Each moment plays a library file until Joe's recording
+arrives; the gun and the photo-finish camera are silent until recorded.
+
+| Cue | Trigger | Length (ms) | Stand-in | Prompt for ElevenLabs |
+|---|---|---|---|---|
+| `sprint.set` | The starter's "Set" | 155 | `racing_light.mp3` | A starter's low "set" click over a hushed stadium; 0.3 s |
+| `sprint.go` | GO: the race starts (the gun's stand-in) | 469 | `racing_go.mp3` | A starting pistol crack with a short stadium echo; 0.5 s |
+| `sprint.step` | A step in rhythm (spaced 60 ms or more) | 38 | `maze.step.mp3` | A single spike shoe striking a rubber track, dry and quick; 0.05 s |
+| `sprint.stumble` | A stumble (the same thumb twice, or off the beat) | 108 | `beat.missThud.mp3` | A scuffed, off-balance double footfall; 0.2 s |
+| `sprint.clear` | A hurdle cleared | 528 | `arrow.whoosh.mp3` | A short airy whoosh as a body clears a bar; 0.4 s |
+| `sprint.knock` | A hurdle knocked over | 604 | `racing_bump.mp3` | A light aluminium hurdle clattering onto the track; 0.5 s |
+| `sprint.dip` | The dip at the line | 528 | `arrow.whoosh.mp3` | A quick forward lunge whoosh, a little lower than the hurdle's; 0.4 s |
+| `sprint.finish` | Across the line: the photo finish | 1000 | `moment.finish.speed.mp3` | A crowd roar rising over a camera shutter; 1 s |
+| `sprint.buzzer` | The buzzer, short of the line | 996 | `moment.cards.stuck.mp3` | A stadium buzzer, flat and final; 1 s |
+| `sprint.gun` | The starting gun (wanted; GO plays `sprint.go` until then) | 400 | silent | A sharp starting pistol shot; 0.4 s |
+| `sprint.photo` | The photo-finish camera on the board | 1200 | silent | A slit camera's shutter whirr and click; 0.6 s |

@@ -1,9 +1,13 @@
-import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
+import { RETRO_PAYOFF_MS, WORLD_END_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
+import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { beatWorldH, BEAT_REV_FLOOR } from "@/lib/arcade/beat";
+import { beatWorldH, BEAT_REV_FLOOR, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
+import { useArenaThreeView } from "@/components/puzzles/useArenaThreeView";
+import { threeConditionsHold } from "@/lib/three/gate";
+import { drawBeatHighwayOverlay } from "@/lib/arcade/beatHighway.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { beatLaneAt, beatLaneAtOf } from "@/components/puzzles/tapMapping";
@@ -112,6 +116,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<BeatState>(beatGame.init(seed));
+  // beatRev 15 (the Retro redesign, 18 Dec 2026): the note highway fills the slot to the controls, drawn in 3D where the
+  // phone allows (lib/three/games/beat3d.ts) with the 2D highway as the fallback; the sim is untouched.
+  const highway = data?.beatRev === BEAT_REV_STREAK25;
+  const three = useArenaThreeView<BeatState>(highway ? "beat" : undefined, !!data, state);
+  const threeRef = useRef(three);
+  threeRef.current = three;
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => beatGame.score(state.current));
   // Stage 3 PR 8: the log a finished player follows (read only).
@@ -252,7 +262,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frameTiming.draw();
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
-      if (size && context) hudDraw(() => beatArtGame.draw(context, state.current, size));
+      if (size && context) {
+        let view3d = threeRef.current.view.current;
+        if (view3d && !threeConditionsHold()) {
+          threeRef.current.fallback();
+          view3d = null;
+        }
+        if (view3d) {
+          try {
+            view3d.draw(state.current, size, arcadeCanvasRatio(), time);
+            context.clearRect(0, 0, size.width, size.height);
+            hudDraw(() => drawBeatHighwayOverlay(context, state.current, size));
+          } catch {
+            threeRef.current.fallback();
+            view3d = null;
+          }
+        }
+        if (!view3d) hudDraw(() => beatArtGame.draw(context, state.current, size));
+      }
 
       frameTiming.rendered();
 
@@ -266,7 +293,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (beatGame.isOver(state.current) && !submitted.current) {
         if (endedAt === null) {
           endedAt = time;
-          endHold = retroFinishHoldMs("beat");
+          // beatRev 15: its in-world finish (the gold chord, or the wind-down) plays before the marquee (WORLD_END_MS).
+          endHold = retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0);
           draftRef.current?.(encode());
         } else if (time - endedAt >= endHold) finish();
       }
@@ -351,16 +379,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
+    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
       <div
         ref={wrap}
-        data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
+        data-fill-slot={highway ? "" : undefined}
+        data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl"
         style={NO_SCROLL_STYLE}
       >
+        {three.canvas ? <canvas ref={three.canvas} data-arena-3d="" className="pointer-events-none absolute inset-0 h-full w-full" /> : null}
         <canvas role="img"
           ref={canvas}
-          className="puzzle-board block h-full w-full rounded-xl"
-          style={{ ...NO_SCROLL_STYLE, background: BEAT_BG }}
+          className="puzzle-board relative block h-full w-full rounded-xl"
+          style={{ ...NO_SCROLL_STYLE, background: three.shown ? "transparent" : BEAT_BG }}
           aria-label={gameDisplayName("beat")}
           onPointerDown={(event) => {
             event.preventDefault();
