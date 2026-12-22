@@ -654,7 +654,7 @@ const BUILDERS: Record<string, Builder> = {
     lines: [`${n(r, "pellets")} stars → ${s}`],
     tiles: [
       // snakeRev 18: the stars its loops circled; the comet's length on every older stamp.
-      r.enclosed !== undefined ? { label: "Circled", value: String(n(r, "enclosed")) } : { label: "Length", value: String(n(r, "length")) },
+      r["enclosed"] !== undefined ? { label: "Circled", value: String(n(r, "enclosed")) } : { label: "Length", value: String(n(r, "length")) },
       { label: b(r, "survived") ? "Survived" : b(r, "rockHit") ? "Hit a rock at" : "Crashed at", value: b(r, "survived") ? "60 s" : sec(n(r, "endedSeconds")) },
       ...(n(r, "rocks") > 0 ? [{ label: "Rocks dodged", value: String(n(r, "rocksDodged")) }] : []),
     ],

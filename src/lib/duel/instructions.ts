@@ -1277,7 +1277,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Eat the stars; circle them with your bright tail.",
       how: [
         { action: "Swipe to turn.", detail: "Off one edge, on at the other." },
-        { action: "Cross your bright tail", detail: "to close a loop and take every star inside." },
+        { action: "Circle stars,", detail: "then cross your bright tail." },
         { action: "Red tail, rocks:", detail: "touch one and you crash." },
         { action: "Bright tail:", detail: `the last ${LOOP_BRIGHT} squares behind you glow blue and are safe to cross. Everything past the white bar is dark red blocks, and hitting it is a crash.`, helpOnly: true },
         { action: "Closing a loop:", detail: "every star inside is yours at its usual points, plus 1 more each. The loop vanishes from your tail, so you get shorter.", helpOnly: true },
@@ -1287,6 +1287,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Growing:", detail: `every star, gold or not, makes you ${LOOP_GROWTH} squares longer. You speed up as you eat.`, helpOnly: true },
         { action: "Rocks hit only your head.", detail: "A red square shows where one will land. Your tail passes over rocks, and a loop does nothing to them.", helpOnly: true },
         { action: "Wormholes:", detail: "go into a mouth and you come out of the one with the same number and colour, still heading the same way. You can still crash as you come out.", helpOnly: true },
+        { action: "Field:", detail: "19 squares across and 34 down.", helpOnly: true },
         { action: "A saved crash", detail: `holds you still for ${LOOP_HOLD_TICKS / 60} s, halves your tail and lets you clear it safely. With no saves left, a crash ends the run.`, helpOnly: true },
         { action: "All 200 points in:", detail: "the run ends there.", helpOnly: true },
         { action: "Everyone gets", detail: "the same stars, wormholes and rocks, and every rock lands on the same square at the same moment.", helpOnly: true },

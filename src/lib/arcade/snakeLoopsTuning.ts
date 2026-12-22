@@ -47,8 +47,6 @@ export const LOOP_RECOVERY_MIN = 6;
 export const LOOP_SINGLES = 5;
 export const LOOP_GROUP_MIN = 3;
 export const LOOP_GROUP_MAX = 6;
-/** Places a group can be; their order is drawn from the seed. */
-export const LOOP_GROUP_SITES = 8;
 
 /** Normal's one wormhole pair: the same two squares on every deal ([row, column]), the first straight ahead of the start. */
 export const LOOP_NORMAL_WARPS: readonly (readonly [number, number])[] = [[7, 9], [30, 9]];

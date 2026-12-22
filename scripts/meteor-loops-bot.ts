@@ -88,7 +88,8 @@ export function playLoops(level: Level, seed: number, strategy: Strategy, skill:
   const step = (s: SnakeLoopsState, e: ArcadeInputEvent | null) => game.step(s, e) as SnakeLoopsState;
   const first = game.init(seed);
   if (!isSnakeLoops(first)) throw new Error("not snakeRev 18");
-  const live: Live = { state: first, lastPress: -99 };
+  // The board shows when the run starts: nothing is pressed before this player could have seen it.
+  const live: Live = { state: first, lastPress: skill.react - skill.gap };
   const events: ArcadeInputEvent[] = [];
   const seenAt = new Map<string, number>();
   const crashes = { tail: 0, rock: 0 };

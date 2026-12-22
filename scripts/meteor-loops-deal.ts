@@ -4,7 +4,7 @@
  * exactly 200 through the server's grade at that level; seeds are tried in a fixed stream, so a rebuild writes the same
  * files.
  *
- *   bun scripts/meteor-loops-deal.ts            (one process a level, about two minutes)
+ *   bun scripts/meteor-loops-deal.ts            (one process a level, about 20 seconds)
  *   bun scripts/meteor-loops-deal.ts --check    (replays every stored run and rebuilds the deal file from them)
  */
 import { spawn } from "node:child_process";

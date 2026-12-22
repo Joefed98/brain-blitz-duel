@@ -450,6 +450,8 @@ if (FIRST_PART) {
       (s) => ({ ...s, dead: false, showerDone: 1, showerWarn: [...(s.showerCells ?? [])], showerLandTick: s.tick + 120 }),
       (s) => ({ ...s, dead: false, showerDone: 1, rocks: [...(s.rocks ?? []), ...(s.showerCells ?? [])] }),
       (s) => ({ ...s, eaten: s.queue.length }),
+      // snakeRev 18 (the bright tail): a loop closed round stars.
+      (s) => ({ ...s, dead: false, lp: { captures: 1 } }),
     ],
     burst: [
       (s) => ({ ...s, cleared: s.cleared + 1 }),

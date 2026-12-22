@@ -11,6 +11,7 @@
  */
 import { bandPoints } from "../../../src/lib/arcade/scoreBands";
 import { snakeGoldWorth, snakeStdGoldWorth, snakeStdCore, SNAKE_V9_BAND_CURVE, SNAKE_V9_CAPS, snakeReversal, snakeStepTicks, snakeStepTicksOf, snakeStepTicksFor, snakeColsOf, snakeWarpExit, SNAKE_INPUT_TURN, snakeRowsOf, SNAKE_GOLD_LIFE, snakeRockCells, snakeRockSpan, snakeWarnCells, snakeOnLane, type SnakeState } from "../../../src/lib/arcade/snake";
+import { PEOPLE, playLoops } from "../../meteor-loops-bot";
 import type { SkillLevel } from "../human";
 import { driveEvents, type SkillBot } from "../bot";
 import type { Human } from "../human";
@@ -313,6 +314,8 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
   const level = human.level;
   const gap = Math.max(SWIPE_GAP[level]!, snakeBotOptions.minGap);
   const init = game.init(seed) as SnakeState;
+  // snakeRev 18 (the bright tail and its loops) has its own planner: a person of about this level circling stars.
+  if (init.lp) return { events: playLoops(init.lp.level, seed, "loops", PEOPLE[level === "weak" || level === "average" ? level : "strong"], seed).events };
   LEVEL_PACE = Boolean(fixes) && Boolean(init.ladder);
   ROWS = snakeRowsOf(init);
   COLS = snakeColsOf(init);
