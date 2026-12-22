@@ -81,7 +81,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Spacewalk (was Jaywalk) | `cross` | `crossRev` 11 (10 before, Nov 2026: no coins, the no-stop streak) | C | [cross.md](cross.md) |
 | Wavefront | `wavefront` | `wavRev` 12 | C | [wavefront.md](wavefront.md) |
 | Roofbound | `flip` | `flipRev` 12 (flipRev 11's game on a proved deal; 11, then 10, before; Nov 2026) | C | [flip.md](flip.md) |
-| Rainbow Bridge | `inkbridge` | `inkRev` 14 (13 before, 3 Nov 2026; 12 before that) | C | [inkbridge.md](inkbridge.md) |
+| Rainbow Bridge | `inkbridge` | `inkRev` 19 (flexible ink, 22 Dec 2026; 12 to 18 before) | C | [inkbridge.md](inkbridge.md) |
 | Orbit | `orbit` | `orbitRev` 14 (13 before 1 Nov 2026) | C | [orbit.md](orbit.md) |
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
 | Grappler | `swing` | `swingRev` 17 (16 before 3 Nov 2026, 15 before 1 Nov 2026) | D | [swing.md](swing.md) |
@@ -206,6 +206,7 @@ replays runs recorded on the live stamp before the change). Per-game notes, assu
 | Pinball | `pinRev` 6 | table points 130, full at 61,000 (near median 60,780) | J-O-U-L-Z 20 (10 a set, up to 2), multiball 20, jackpots 15 (5 each, 3), ramp combos 15 (5 each, 3) | the table's ×2–×5 multiplier and rising combo chain are gone (×1, a flat 1,000 a combo) |
 | Rally | `rallyRev` 12 | gold-ball hits 140, full at 23 (near median 22.5) | pink pads 30 (3 each, up to 10), gold targets 30 (5 each of 6); lasting the minute 0 | the spin reversed: a left swipe leaves left and curves back right (mirror for right); losing the blue ball already ended the run |
 | Coral Pop | `bubbleRev` 11 | bubbles cleared 120, full at the reef (95) | reef cleared 10, speed 10 (cleared only; full with half the clock left), chests 30 (5 each of 6), bank shots 15 (1 per 2), combos 15 (1 each) | the mine pops only the 4 bubbles nearest where it lands |
+| Rainbow Bridge (22 Dec 2026) | `inkRev` 19 | coins potted 120 (12 a level) | ink efficiency 50 (5 a potted level against its par), completion speed 30 (all ten only) | flexible ink and anchors; clovers, trick shots and Overcharge gone, clouds only scenery |
 | Coral Pop (22 Dec 2026) | `bubbleRev` 16 | the reef's own bubbles 120, full at the whole reef | treasure 60 (10 each of 6), shots 20 (a clear reef only) | coral roots hold the reef; the loaded and next bubbles swap |
 | Tempo | `beatRev` 11 | accuracy 130, full at 1,000 per mille (see below) | fever 25 (6/12/18/25 for 1–4 fevers), golden notes 15 (share), double taps 15 (share), Perfect streak 15 (share of the song) | none (fever no longer doubles) |
 

@@ -191,7 +191,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     wavefront: "Shoot ships, clear waves; bonuses for a fast boss kill, saucers and cannons. Up to {max}.",
     flip: "Run clean: crashes cost time. Bonuses for sweet spots, double flips, flow. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
-    inkbridge: "Pot every level; bonuses for little ink, trick shots, clovers and speed. Up to {max}.",
+    inkbridge: "Pot every coin; points for using little ink and for finishing fast. Up to {max}.",
     burst: "Pop atoms; fast wave clears and golden atoms pay; lives cost, wasted shots too. Up to {max}.",
     orbit: "Reach planets; bonuses for speed, stardust, slingshots, fields and orbits. Up to {max}.",
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",

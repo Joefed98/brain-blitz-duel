@@ -548,10 +548,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bubble", "Reef raider", "Clear the whole reef.", "C", "finish", false, all(full("Bubbles cleared", 120)), "bubble.clear"),
   ch("bubble", "Treasure chest", "Drop all six chests.", "C", "fullset", false, all(full("Treasure", 60)), "bubble.chests"),
   ch("bubble", "Every shot counts", "Clear the reef in 24 shots on Hard.", "H", "maxout", false, all(full("Shots", 20))),
-  // Rainbow Bridge (inkbridge): levels 120 + ink par 30 + trick shots 20 + clovers 10 + speed 20.
-  ch("inkbridge", "Lucky clover", "Collect both clovers.", "C", "fullset", false, all(full("Clovers", 10))),
-  ch("inkbridge", "Ink saver", "Finish every level within ink par.", "C", "par", false, all(full("Ink par", 30))),
-  ch("inkbridge", "Show-off", "Land all four trick shots.", "C", "fullset", true, all(full("Trick shots", 20))),
+  // Rainbow Bridge (inkbridge): coins potted 120 + ink efficiency 50 + completion speed 30 (inkRev 19, 22 Dec 2026).
+  ch("inkbridge", "Pot of gold", "Pot all ten coins.", "C", "finish", false, all(full("Coins potted", 120))),
+  ch("inkbridge", "Ink saver", "Finish every level within ink par.", "C", "par", false, all(full("Ink efficiency", 50))),
+  ch("inkbridge", "Quick draw", "Pot all ten coins on Hard with 35 seconds left.", "H", "maxout", false, all(full("Completion speed", 30))),
   // Gemstone (matchup): goals 65 + treasure 65 + gems 40 + refills 30 (matchupRev 16, 22 Dec 2026).
   ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 30))),
   ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 65))),

@@ -15,7 +15,7 @@ import { exampleDeal, DEMOS_FIXTURE, type DemoEntry } from "./strategy-demos-rec
 
 const history: DemoEntry[] = JSON.parse(readFileSync(DEMOS_FIXTURE, "utf8"));
 /** Changed 22 Dec 2026 (routine consequence of bubbleRev 16): the bundled demo is replayed on the stamp it was recorded on, dealt by that game's pin, and the live intro stops it. */
-const HELD: Partial<Record<string, DealPin>> = { bubble: "bubblePreRoots" };
+const HELD: Partial<Record<string, DealPin>> = { bubble: "bubblePreRoots", inkbridge: "inkPreFlex" };
 for (const type of ["bubble", "inkbridge"] as const) {
   const held = HELD[type];
   const { full, pub } = held ? withDealOptions({ pins: [held] }, () => exampleDeal(type)) : exampleDeal(type);

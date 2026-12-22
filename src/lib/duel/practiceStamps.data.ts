@@ -47,7 +47,7 @@ export const PRACTICE_STAMPS = {
   "hotfloor": "puzzleScoreRev=3 speedPar=1",
   "hover": "hoverRev=14 puzzleScoreRev=3 speedPar=1",
   "iceslide": "patternTimingRev=1 puzzleScoreRev=3 slideRev=5 speedPar=1",
-  "inkbridge": "inkRev=18 puzzleScoreRev=3 speedPar=1",
+  "inkbridge": "inkRev=19 puzzleScoreRev=3 speedPar=1",
   "junction": "junctionRev=3 puzzleScoreRev=3 speedPar=1",
   "kakuro": "kakuroRev=3 puzzleScoreRev=3 speedPar=1",
   "landing": "landingRev=1 puzzleScoreRev=3 speedPar=1",

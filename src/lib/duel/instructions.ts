@@ -112,7 +112,7 @@ import {
   TILT_X_TWO_FROM,
 } from "@/lib/arcade/tilt";
 import { dealPinned } from "./dealEra";
-import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
+import { fiveHands128Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
 import { BUB_V8_CHESTS, BUB_V16_LEVELS } from "@/lib/arcade/bubble";
 import {
@@ -179,23 +179,7 @@ import {
   WAV_STD_LIFE_COST,
   WAVEFRONT_STD,
   WAVEFRONT_STD_KEEP, WAV_RETRO_STD, WAV_V14_HEAVY_HITS, WAV_V16_SAUCERS_FULL, WAV_V16_WEAK_FULL } from "@/lib/arcade/wavefront";
-import {
-  INK_CLOUD_LEVELS,
-  INK_V13_CLOVERS,
-  INK_V13_CORE_MAX,
-  INK_V13_PAR_MAX,
-  INK_V13_SPEED_FULL,
-  INK_D6_FIGURES,
-  INK_V13_SPEED_MAX,
-  INK_V13_STD,
-  INK_LEVELS,
-  INK_FEATURE_MAX,
-  INK_RAW_SHAMROCK,
-  INK_RAW_SILVER,
-  INK_RAW_STAR,
-  INK_RAW_TRICK,
-  INK_V11_SKILL_PAY,
-} from "@/lib/arcade/inkBridge";
+import { INK_FLEX, INK_FLEX_LEVELS, INK_V19_STD } from "@/lib/arcade/inkFlex";
 import {
   SNAKE_V9_CAPS,
   SNAKE_V9_COLS,
@@ -2265,33 +2249,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveBandHelp("junction", "Each car counts 2 units and each bus 3; an ambulance through adds 4 units and one stopped takes 4 off; a driver who gives up takes 1 unit off (never below 0 units).", { more: "More traffic through", good: (u) => `counts ${u} units`, finish: "Lasting the minute adds 10." }),
     },
+    // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026; docs/gameplay/games/inkbridge.md).
     inkbridge: {
       goal: "Roll the coin into the pot.",
       how: [
         { action: "Draw a line,", detail: "then tap RELEASE to drop." },
-        { action: "Levels 9–10:", detail: "keep drawing as the coin falls." },
-        { action: "Ink par:", detail: "pot each level using little ink." },
-        { action: "Levels 1–4:", detail: "draw lines around the white birds, then tap RELEASE to drop the coin into a still pot.", helpOnly: true },
-        { action: "Levels 5–8:", detail: "the pot moves. Time the release so the coin rolls in.", helpOnly: true },
-        { action: "Levels 9–10, live:", detail: "draw one line, RELEASE, then keep drawing as the coin falls. Faded strokes commit when you lift your finger; you can’t draw through birds or near the coin.", helpOnly: true },
-        // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Easy has a wide 110 px pot that never moves, more ink, a quarter of the birds, no live levels and a clover on the easy line; Normal a 64 px pot; Hard a 48 px pot, two more birds a level, live from level 8 and a stricter ink par; Expert a 42 px pot, three more birds a level, swaying birds on levels 5 and 6, live from level 7 and the strictest ink par.", helpOnly: true },
-        { action: "Ink par:", detail: "the top of the screen shows the ink this level has taken and its par (“Ink 18 · par 54”), and a bar the ink left. Pot the coin using no more ink than the par for the level’s full ink-par points; a little over still pays some, twice the par nothing. Undo gives the ink back.", helpOnly: true },
-        { action: "Clovers:", detail: `${INK_V13_CLOVERS} levels in the run have a clover on a harder route, well away from the easy one. Roll the coin through it and into the pot: it counts only once the coin is potted. You never need it to finish a level.`, helpOnly: true },
-        { action: "Bounce clouds:", detail: `${INK_CLOUD_LEVELS} levels have a springy cloud that throws the coin back up: pot the coin after a bounce for a trick shot.`, helpOnly: true },
-        { action: "The pot moves between levels:", detail: "each level sets it lower, higher, further from the spout or closer to it, on its own hill. Every layout can be drawn within its ink.", helpOnly: true },
-        { action: "Ink is limited:", detail: "each level has a budget, with a larger shared supply for live levels.", helpOnly: true },
-        { action: "A failed drop", detail: "clears your lines: try again until the clock runs out.", helpOnly: true },
+        { action: "A long line", detail: "bends and bounces the coin." },
+        { action: "An anchor", detail: "holds ink stiff where it crosses." },
+        { action: "Flexible ink:", detail: `ink is held at both ends of a line and wherever it crosses an anchor. Within ${INK_FLEX.rigid} px of a hold it is stiff and the coin rolls. Further away it gives, and springs the coin back harder; past ${INK_FLEX.full} px it springs all it can. Lines that run on from one another count as one long line.`, helpOnly: true },
+        { action: "White dashes", detail: "under your ink show where it will bend, and how deep, before you release. No dashes, no bounce.", helpOnly: true },
+        { action: "The birds", detail: "stop the coin. Draw round them, or bounce over them; you can’t draw through one.", helpOnly: true },
+        { action: "The pot moves", detail: "between levels, and on some it never stands still: time the release so the coin drops in.", helpOnly: true },
+        { action: "Live levels:", detail: "draw one short line, RELEASE, then keep drawing as the coin falls. Faded ink turns solid when you lift your finger; you can’t draw near the coin.", helpOnly: true },
+        { action: "Ink par:", detail: "the top of the screen shows the ink this level has taken and its par (“Ink 18 · par 54”). Pot the coin using no more ink than the par for the level’s full ink points; a little over still pays some, twice the par nothing. Undo and Reset give the ink back.", helpOnly: true },
+        { action: "A failed drop", detail: "clears your lines: try again until the clock runs out. A coin still falling as time runs out counts if it lands in the pot.", helpOnly: true },
+        { action: "The clouds", detail: "are only scenery.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has a wide ${INK_FLEX_LEVELS.easy.potW} px pot that never moves, plenty of ink, no live levels and a first bridge marked out between two anchors; Normal a ${INK_FLEX_LEVELS.normal.potW} px pot that moves from level 5 and live levels 9–10; Hard a ${INK_FLEX_LEVELS.hard.potW} px pot, more birds, double bounces, less ink and live levels 8–10; Expert birds that sway, the least ink and live levels 7–10.`, helpOnly: true },
       ],
-      // inkRev 13 (Nov 2026) and 14 (3 Nov 2026, the same parts with a bigger coin, clovers and birds): levels on a straight
-      // line; ink par, trick shots, clovers and speed fixed amounts on top.
-      score: listFromSpec(INK_V13_STD, {
-        core: `${INK_V13_CORE_MAX / INK_LEVELS} for each level potted`,
-        par: inkD6Dealt() ? `up to ${INK_V13_PAR_MAX} for levels drawn within their ink par (${INK_D6_FIGURES.normal.parFull / 1000} of the ${INK_LEVELS} gets all of it), less above it` : `${INK_V13_PAR_MAX / INK_LEVELS} a level drawn within its ink par, less above it`,
-        tricks: "5 for each trick shot",
-        clovers: "5 for each clover",
-        speed: `pot all ten with ${inkD6Dealt() ? INK_D6_FIGURES.normal.speedFullLeftS : INK_V13_SPEED_FULL / 60} s left for all of it, falling to 0 at the buzzer`,
-      }),
+      score: listFromSpec(INK_V19_STD, Object.fromEntries(INK_V19_STD.parts.map((p) => [p.key, p.how ?? ""]))),
     },
 
     burst: {

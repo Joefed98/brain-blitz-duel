@@ -105,7 +105,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   rooftop: {"goal":"Survive the rooftops as long as you can.","how":["Swipe left or right to change lane, up to jump, down to slide.","It keeps getting faster."]},
   flip: {"goal":"Run through the cave and keep your flow streak.","how":["Tap to flip across. Swipe left or right to run on that wall.","Find the clear wall before each row of spikes or lava. Land just before the row for a perfect.","Move again straight after landing for a double flip."]},
   junction: {"goal":"Keep traffic moving, no crashes.","how":["Tap a light to switch its road red or green.","Every 12 s a new diagonal road joins.","Cars from crossing roads must not meet."]},
-  inkbridge: {"goal":"Roll the coin into the pot.","how":["Draw a line, then tap RELEASE to drop.","Levels 9–10: keep drawing as the coin falls.","Ink par: pot each level using little ink."]},
+  inkbridge: {"goal":"Roll the coin into the pot.","how":["Draw a line, then tap RELEASE to drop.","A long line bends and bounces the coin.","An anchor holds ink stiff where it crosses."]},
   burst: {"goal":"Split the atoms. Don’t get hit.","how":["Hold bottom left or right to move, tap higher up to fire.","5 waves: clear each fast for a bonus.","Golden atoms: 2 pay 25, but they hurt too."]},
   orbit: {"goal":"Fly planet to planet to the sun.","how":["Tap to let go; any orbit catches you.","Grab stardust; sling through moon halos.","Fuel: run dry and you’re back in 3 s."]},
   snip: {"goal":"Feed every fruit into the basket.","how":["Swipe a rope to cut it; crooks catch fruit.","Feed every fruit; golden ones within 7 s.","Par: fewest cuts, under the par time."]},

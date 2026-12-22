@@ -773,9 +773,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Lucky clover | Collect both clovers. | Classic | Full set | line “Clovers” = 10 of 10 |  | `inkbridge.lucky-clover` |
-| Ink saver | Finish every level within ink par. | Classic | Par | line “Ink par” = 30 of 30 |  | `inkbridge.ink-saver` |
-| Show-off | Land all four trick shots. | Classic | Full set | line “Trick shots” = 20 of 20 | ● | `inkbridge.show-off` |
+| Pot of gold | Pot all ten coins. | Classic | Finish | line “Coins potted” = 120 of 120 |  | `inkbridge.pot-of-gold` |
+| Ink saver | Finish every level within ink par. | Classic | Par | line “Ink efficiency” = 50 of 50 |  | `inkbridge.ink-saver` |
+| Quick draw | Pot all ten coins on Hard with 35 seconds left. | Hard | Max-out | line “Completion speed” = 30 of 30 |  | `inkbridge.quick-draw` |
 
 #### Gemstone (`matchup`)
 

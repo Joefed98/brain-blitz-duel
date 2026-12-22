@@ -13,7 +13,8 @@ import { roundMaxFor } from "../duel/roundMax";
 import { BT_V9_BAND_CURVE, BT_REV_OC, BT_REV_STRICT } from "./ballTrack";
 import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
 import { FLIP_REV_STRICT, FLIP_V13_BAND_CURVE } from "./flip";
-import { INK_REV_RIBBON, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
+import { INK_REV_FLEX, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
+import { INK_V19_STD } from "./inkFlex";
 import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
 import { BUB_REV_ROOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V16_STD_SPEC } from "./bubble";
 import { WAV_REV_STRICT, WAV_REV_RETRO, WAV_V18_BAND_CURVE } from "./wavefront";
@@ -125,7 +126,8 @@ export const LIVE_BANDS = {
   // inkRev 14 (3 Nov 2026: inkRev 13's rules and parts with a bigger coin, clovers and birds; inkRev 13 before it, clovers,
   // ink par, more birds): levels on a straight line to 120; ink par, trick shots, clovers and speed add up to 80 more.
   // D6 (27 Nov 2026): inkRev 16, inkRev 15's world on each level's own figures (the levels line unchanged).
-  inkbridge: { field: "inkRev", rev: INK_REV_RIBBON, curve: INK_V13_BAND_CURVE, strictRev: INK_REV_STRICT },
+  // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026): 12 for each coin potted (0 → 120); ink efficiency and speed on top.
+  inkbridge: { field: "inkRev", rev: INK_REV_FLEX, curve: INK_V13_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V19_STD },
   // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core's straight line (gems cleared, to
   // 108); treasure, goals, ice and big lines pay fixed amounts on top, to 200 (the help says so). matchupRev 11 before it.
   // matchupRev 13 (two-hit ice and levels): Normal's core line, matchupRev 12's (the help states Normal's figures).

@@ -35,6 +35,7 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
 import { pinPreBalltrackD6, pinPreD6Levels, pinPreInkD6, pinPreMatchupD6, pinPreTiltThree } from "../src/lib/duel/d6Normal";
+import { INK_FLEX_LEVELS } from "../src/lib/arcade/inkFlex";
 import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_D6, INK_REV_HILLS, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
 import { inkBigVerdict, inkLevelWitnessFile, INK_HILLS_WITNESS } from "./ink-big-deal";
@@ -264,7 +265,7 @@ console.log("4. Rainbow Bridge inkRev 16: the pot's width, each part on its leve
   const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
   const pots: Record<L, number> = { easy: 110, hard: 48, expert: 42 };
   for (const l of LEVELS) {
-    check(INK_LEVEL_SETS[l].potW === pots[l] && reg.inkbridge!.levels[l]!.settings["potW"] === pots[l], `inkbridge ${l}: the pot ${pots[l]} px (Normal's ${INK_BUCKET_W}), the registry the same`);
+    check(INK_LEVEL_SETS[l].potW === pots[l] && reg.inkbridge!.levels[l]!.settings["potW"] === INK_FLEX_LEVELS[l].potW, `inkbridge ${l}: the pot ${pots[l]} px (Normal's ${INK_BUCKET_W}), the registry inkRev 19's (${INK_FLEX_LEVELS[l].potW})`); // Changed 22 Dec 2026 (routine consequence of inkRev 19): the registry mirrors the dealt stamp's levels
     for (let n = 0; n < 4; n++) {
       const p = dealAt("inkbridge", l, n);
       check(p.inkRev === INK_REV_D6 && p.level === l, `inkbridge ${l} ${n}: inkRev 16, level ${l}`);

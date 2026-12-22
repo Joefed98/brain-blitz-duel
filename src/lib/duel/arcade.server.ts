@@ -21,7 +21,7 @@ import { flipDealSeedV13 } from "./flipDealV13.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
-import { INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
+import { INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
 import { inkBigDealSeed } from "./inkBigDeal.server";
 import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
@@ -825,6 +825,9 @@ export function generateInkBridge(level?: string): InkBridgePuzzleData {
   // (INK_D6_FIGURES). Checks written for inkRev 15 pin inkPreD6; the levels before D6, d6PreLevels.
   const before = dealPinned("inkPreD6");
   if (!before && !dealPinned("d6PreLevels") && !dealPinned("strategyPreRedesign")) {
+    // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026; docs/gameplay/games/inkbridge.md): every seed plays one of its level's
+    // 120 proved deals (inkFlex.ts, scripts/ink-flex-courses.ts). inkPreFlex: inkRev 18 as rooms dealt it before.
+    if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex")) return { type: "inkbridge", seed: arcadeSeed(), inkRev: INK_REV_FLEX };
     if (!dealPinned("strategyPreVisual"))
       return { type: "inkbridge", seed: strategySeed("inkbridge", level, arcadeSeed(), visualDeals), inkRev: INK_REV_RIBBON };
     return { type: "inkbridge", seed: strategySeed("inkbridge", level, arcadeSeed()), inkRev: INK_REV_SKY };

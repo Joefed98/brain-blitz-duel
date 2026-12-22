@@ -3085,6 +3085,8 @@ function gradeUnderRev(
         ...(run.cloudLevels ? { tricks: run.tricks, cloudLevels: run.cloudLevels, silver: run.silver, silverTotal: run.silverTotal, shamrock: run.shamrock } : {}),
         // inkRev 13: the clovers on offer (the potted ones are `shamrock`) and the levels potted within their ink par.
         ...(run.cloverTotal ? { cloverTotal: run.cloverTotal, parLevels: run.parLevels } : {}),
+        // inkRev 19 (flexible ink): no clovers; the levels potted within their ink par.
+        ...(run.state.flex ? { inkRev: 19, parLevels: run.parLevels } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

@@ -906,15 +906,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { mazes: 4, sizes: [15, 15, 15, 17], routes: [54, 54, 54, 54], pits: [4, 4, 4, 4], ice: [4, 4, 4, 4], icePassages: 2, twoMazes: [1, 2, 3, 4], pitHops: 2, parScale: 200, speedFullS: 90, cleanFull: 2 } },
     },
   },
-  // Rainbow Bridge (the Strategy overhaul's stage 3, 15 Nov 2026; docs/arcade-standard/inkbridge.md "Levels (stage 3)"):
-  // inkRev 15 at each level, the sim's INK_LEVEL_SETS (ink percent of inkRev 10's, birds kept percent and added per
-  // level, the first live level 0-based, the ink par margin, the levels whose birds sway); Normal is 125 %, today's
-  // birds, live from 8 (level 9), 10 %. Each level deals from its own proved deal (ink-levels-check).
+  // Rainbow Bridge: inkRev 19's levels (22 Dec 2026), a copy of INK_FLEX_LEVELS in src/lib/arcade/inkFlex.ts, which the sim
+  // reads (ink-flex-check proves the two agree); the courses themselves differ too: still pots and one or two birds on Easy,
+  // pots that move from level 5, 4 or 3, live drawing on levels 9-10, 8-10 or 7-10, and birds that sway on Expert.
   inkbridge: {
     levels: {
-      easy: { settings: { inkPct: 150, birdsPct: 25, extraBirds: [], liveFrom: 10, parMarginPct: 25, swayLevels: [], swayBirds: 0, stillPot: true, potW: 110, speedFullLeftS: 10, cloverOnRoute: 60, tricksFullAt: 2, cloversFullAt: 1 } },
-      hard: { settings: { inkPct: 110, birdsPct: 100, extraBirds: [0, 2, 2, 2, 2, 2, 2, 2, 2, 2], liveFrom: 7, parMarginPct: 10, swayLevels: [], swayBirds: 0, potW: 48, speedFullLeftS: 70 } },
-      expert: { settings: { inkPct: 100, birdsPct: 100, extraBirds: [0, 2, 3, 3, 3, 3, 3, 3, 3, 3], liveFrom: 6, parMarginPct: 0, swayLevels: [4, 5], swayBirds: 3, potW: 42, speedFullLeftS: 85 } },
+      easy: { settings: { potW: 110, inkPct: 250, parPct: 140, speedFullLeftS: 40 } },
+      hard: { settings: { potW: 58, inkPct: 160, parPct: 118, speedFullLeftS: 35 } },
+      expert: { settings: { potW: 58, inkPct: 135, parPct: 112, speedFullLeftS: 30 } },
     },
   },
   // Crazy Golf (golfRev 3, the Crazy Golf overhaul; docs/arcade-standard/minigolf.md "Levels"): each level's rules live

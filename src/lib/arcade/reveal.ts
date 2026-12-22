@@ -771,7 +771,8 @@ const BUILDERS: Record<string, Builder> = {
     const current = levels < total ? levels + 1 : total;
     let phase = "";
     // Which kind of level the run stopped on, in plain words.
-    if (rev >= 3 && levels < total) {
+    if (rev >= 19 && levels < total) phase = `, stopped on level ${current}`; // inkRev 19: which levels move or play live differs by level
+    else if (rev >= 3 && levels < total) {
       phase = current <= 4 ? `, stopped on level ${current}: still pot` : current <= 8 ? `, stopped on level ${current}: moving pot` : `, stopped on level ${current}: live drawing`;
     }
     const starLevels = n(r, "starLevels");
@@ -798,7 +799,9 @@ const BUILDERS: Record<string, Builder> = {
               { label: "Trick shots", value: `${n(r, "tricks")} / ${n(r, "cloudLevels")}` },
               { label: "Clovers", value: `${n(r, "shamrock")} / ${n(r, "cloverTotal")}` },
             ]
-          : []),
+          : rev >= 19
+            ? [{ label: "Within ink par", value: `${n(r, "parLevels")} / ${levels}` }]
+            : []),
         { label: "Fails", value: String(n(r, "fails")) },
       ],
       outcome: done ? "finish" : "time",

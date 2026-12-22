@@ -38,6 +38,7 @@ import { skylineProofRun } from "./skyline-ladder-deal";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { inkFlexEntry } from "./ink-flex-entry";
 const load = (file: string) =>
   JSON.parse(
     gunzipSync(
@@ -301,7 +302,7 @@ export function currentEntry(old: StdEntry): StdEntry {
         }
       : old.help;
   let first: Log;
-  return {
+  const entry: StdEntry = {
     type: id,
     field: old.field,
     rev,
@@ -365,6 +366,14 @@ export function currentEntry(old: StdEntry): StdEntry {
       );
     },
   };
+  // Changed 22 Dec 2026 (routine consequence of inkRev 19): rooms deal Rainbow Bridge's flexible ink, so its live entry is
+  // inkRev 19's (ink-flex-entry.ts); inkRev 18's proofs all still run, as an archived entry. Its help is inkRev 19's now.
+  if (id === "inkbridge") {
+    const { help: _live, ...ribbon } = entry;
+    historicalEntries.push(ribbon);
+    return inkFlexEntry;
+  }
+  return entry;
 }
 function prefix(raw: string, t: number, score: number) {
   const fields = raw.split("~")[0]!.split("|");

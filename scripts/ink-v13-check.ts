@@ -131,12 +131,13 @@ section("Rooms deal inkRev 13; LIVE_BANDS, help and intro follow it");
   ok(roundMaxFor("inkbridge") === 200 && stdSpecMax(INK_V13_STD) === 200, "the parts total 200, the round maximum");
   const help = PUZZLE_INSTRUCTIONS.inkbridge;
   const how = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
-  ok(!/star|silver|wind|three failed/i.test(how) && /clover/i.test(how) && /ink par/i.test(how) && /trick shot/i.test(how), "the help names clovers, the ink par and trick shots, and no stars, silver coins, wind or a three-miss limit");
+  // Changed 22 Dec 2026 (routine consequence of inkRev 19): clovers and trick shots are gone; the help names the ink par, anchors and the bounce.
+  ok(!/star|silver|wind|three failed/i.test(how) && !/clover/i.test(how) && /ink par/i.test(how) && !/trick shot/i.test(how) && /anchor/i.test(how) && /bounces the coin/i.test(how), "the help names the ink par, the anchors and the bounce, and no clovers, trick shots, stars, silver coins, wind or a three-miss limit");
   // Text pass (4 Nov 2026): the help is a list, one line a part, then penalties, then the total; the intro names the
   // bonuses in one plain sentence (no internal figures).
-  ok(["12 for each level potted", "Ink par", "Trick shots", "Clovers", "Speed", /* Changed with Joe's approval, 27 Nov 2026 (D6): Normal's speed is full with 40 s left on inkRev 16 */ "40 s", "Total 200."].every((w) => help.score.includes(w)) && hasScorePart(help.score, "Levels", 120) && hasScorePart(help.score, "Ink par", 30), `the help's SCORE states every part and its maximum (${help.score})`);
+  ok(/* Changed 22 Dec 2026 (routine consequence of inkRev 19): its three parts */ ["12 for each level’s coin in the pot", "Coins potted", "Ink efficiency", "Completion speed", "ink par", /* Changed with Joe's approval, 27 Nov 2026 (D6): Normal's speed is full with 40 s left on inkRev 16 */ "40 s", "Total 200."].every((w) => help.score.includes(w)) && hasScorePart(help.score, "Coins potted", 120) && hasScorePart(help.score, "Ink efficiency", 50) && hasScorePart(help.score, "Completion speed", 30), `the help's SCORE states every part and its maximum (${help.score})`);
   const intro = INTRO_SCORE.inkbridge.replace("{max}", "200");
-  ok(intro.length <= 90 && /little ink/i.test(intro) && /clover/i.test(intro) && /speed/i.test(intro) && !/star|silver/i.test(intro), `the intro line names the parts in at most 90 characters (${intro.length}: "${intro}")`);
+  ok(intro.length <= 90 && /little ink/i.test(intro) && !/clover/i.test(intro) && /finishing fast/i.test(intro) && !/star|silver/i.test(intro), `the intro line names the parts in at most 90 characters (${intro.length}: "${intro}")`);
   ok(roomIdentity.rev === INK_REV_BIG && roomIdentity.logs(SAMPLE[0]!, INK_REV_CLOVER).length === 5, "room identity is measured on the dealt stamp (inkRev 14; inkRev 13 by passing its rev, section 7)");
   ok(inkParText(84, 90) === "Ink 84 / par 90" && inkParText(1198, 594).length <= 16, "the HUD readout reads \"Ink 84 / par 90\" (closer when long)");
 }

@@ -5,6 +5,7 @@ import { drawBubbleAimTrail, drawBubbleArt } from "./bubble.renderer";
 import {
   INK_INPUT_RELEASE,
   INK_INPUT_STROKE,
+  INK_REV_FLEX,
   INK_REV_RIBBON,
   INK_SKY_H,
   INK_WORLD_W,
@@ -19,7 +20,7 @@ import type { CanvasSize } from "./engine";
 export function strategyDemoBadge(puzzle: PuzzleData) {
   if (puzzle.type === "bubble" && (puzzle.bubbleRev === BUB_REV_LAGOON || puzzle.bubbleRev === BUB_REV_ROOTS))
     return { top: "auto", bottom: "var(--jz-space-8)" };
-  if (puzzle.type === "inkbridge" && puzzle.inkRev === INK_REV_RIBBON) return { top: "6%" };
+  if (puzzle.type === "inkbridge" && (puzzle.inkRev === INK_REV_RIBBON || puzzle.inkRev === INK_REV_FLEX)) return { top: "6%" };
   return undefined;
 }
 
@@ -46,7 +47,7 @@ export function rainbowIntro(
   size: CanvasSize,
   answer: string,
 ) {
-  if (state.rev !== INK_REV_RIBBON) return drawInkBridgeArt(ctx, state, size);
+  if (state.rev !== INK_REV_RIBBON && state.rev !== INK_REV_FLEX) return drawInkBridgeArt(ctx, state, size);
   const dockH = 68;
   const k = Math.min(size.width / INK_WORLD_W, size.height / (INK_SKY_H + dockH));
   const width = size.width / k;

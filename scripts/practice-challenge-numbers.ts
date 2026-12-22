@@ -24,6 +24,7 @@ import { FLIP_V13 } from "../src/lib/arcade/flip";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_STD } from "../src/lib/arcade/orbitRev3";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
+import { INK_FLEX_LEVELS } from "../src/lib/arcade/inkFlex";
 import { SWING_V17_CORE, SWING_V17_FULL, SWING_V17_GATES, SWING_V17_STREAK_BLOCK, SWING_V17_STREAK_EACH, SWING_V17_STREAK_MAX, SWING_V17_PAR_POINTS, SWING_V17_GATE_POINTS } from "../src/lib/arcade/swing";
 import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
@@ -95,7 +96,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "flip") specs.push(FLIP_V13);
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_STD);
-  if (type === "inkbridge") specs.push(inkStdSpecFor(14));
+  if (type === "inkbridge") specs.push(inkStdSpecFor(19));
   if (type === "swing")
     specs.push({ parts: [{ label: "Course", max: SWING_V17_CORE }, { label: "Pars", max: SWING_V17_PAR_POINTS }, { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, of: SWING_V17_GATES }, { label: "Clean-swing streak", max: SWING_V17_STREAK_MAX }] });
   if (type === "matchup")
@@ -316,7 +317,8 @@ function expectations(): Record<string, Expect> {
     // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Treasure for Chests, the shots for the bank shots.
     "bubble.chests": { say: [[6, of("bubble", "Treasure") || Number(/of the (\d+) chests/.exec(specPart("bubble", "Treasure")?.how ?? "")?.[1])]] },
     "bubble.every-shot-counts": { say: [[24, BUB_V16_LEVELS.hard.par]] },
-    "inkbridge.show-off": { say: [[4, of("inkbridge", "Trick shots")]] },
+    // Changed 22 Dec 2026 (routine consequence of inkRev 19): the speed part for the trick shots.
+    "inkbridge.quick-draw": { say: [[35, INK_FLEX_LEVELS.hard.speedFullLeftS]] },
     "matchup.forward-planner": {},
     "matchup.goal-getter": { say: [[5, of("matchup", "Colour goals")]] },
     "matchup.treasure-hunter": { say: [[2, of("matchup", "Treasure")]] },

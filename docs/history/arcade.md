@@ -1465,3 +1465,7 @@ plainly, for the later look build. Each game deals proved seeds or courses built
   cut root drops all it alone held, linked sections at Hard and Expert, the loaded and next bubbles swap, and rings show
   what a shot would clear. Bubbles 120, treasure 60, shots 20. Overcharge, special bubbles, bank-shot and combo points
   removed. `docs/arcade-standard/bubble.md`, coral-roots-check.
+- **Rainbow Bridge `inkRev` 19** (Stage 1: flexible ink; pin `inkPreFlex`): one rule for the bounce (how far the coin lands
+  from a held point of the ink), anchors, a dashed preview of the bend, 60 proved courses a level and their mirrors. Coins
+  120, ink 50, speed 30. Bouncing clouds, clovers, trick shots and Overcharge removed. `docs/arcade-standard/inkbridge.md`,
+  ink-flex-check.
