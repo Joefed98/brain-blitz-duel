@@ -12,6 +12,7 @@ def paint(name, a, b, dirt="#5b4a35", wear="#9a9c9a", z1=1.3, metal=0.15):
     m.set("Base Color", col); m.set("Roughness", m.math("SUBTRACT", 0.72, m.math("MULTIPLY", chip, 0.35))); m.bump(m.noise(26, 6, 0.6, vec=pos), 0.10, 0.02); return m
 def plain(name, col, metal=0.0, rough=0.6, dust="#6a573d", k=0.35):
     m = M2(name, col, metal, rough); g = m.node("NewGeometry"); n = m.noise(6, 8, 0.7, vec=g.outputs["Position"]); m.set("Base Color", m.mx(m.mx("#0c0b0a", col, m.ramp(m.ao(0.18, 6), [(0.3, "#606060"), (0.8, "#ffffff")])), dust, m.math("MULTIPLY", m.ramp(n, [(0.42, "#000000"), (0.70, "#ffffff")]), k))); return m
+if os.environ.get("HAND"): from hand import paint, plain      # the hand-built style
 class Kit:
     def __init__(s, a, b, z1):
         s.p = paint("paint", a, b, z1=z1); s.tr = plain("track", "#3a3938", 0.8, 0.42, dust="#5a4a38", k=0.42); s.rub = plain("rubber", "#15161a", 0.0, 0.85, k=0.45); s.st = plain("steel", "#6d7278", 0.95, 0.38, k=0.25); s.dk = plain("dark", "#121418", 0.3, 0.5, k=0.15); s.gl = Mat("lens", "#0b1a26", 0.0, 0.06, Coat_Weight=1.0).emit("#6fc8ff", 0.12); s.lamp = Mat("lamp", "#ffe9bb").emit("#ffdf9a", 3.0); s.can = plain("canvas", "#6f6142", 0, 0.95); s.wood = plain("wood", "#5b4026", 0, 0.8); s.red = Mat("red", "#d23a1a").emit("#ff3a1a", 2.0); s.brass = Mat("brass", "#d9a441", 1.0, 0.28)

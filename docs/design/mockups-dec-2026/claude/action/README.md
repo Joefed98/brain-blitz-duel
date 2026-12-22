@@ -6,7 +6,7 @@ Pictures only. No game code, check or fixture is touched by this folder.
 | --- | --- |
 | Swerve (`swerve`) | Full set: [`sheet.png`](swerve/sheet.png). Start, mid-play, win and loss (three key frames each) at 390 × 844 and 375 × 667 |
 | Orbit (`orbit`) | Full set: [`sheet.jpg`](orbit/sheet.jpg), the same frames plus a mid-play crash. A 7.2 second clip of play: [`main.mp4`](orbit/main.mp4) |
-| Iron Wall (`bastion`) | Full set: [`sheet.jpg`](bastion/sheet.jpg). The lanes and entry points, marked: [`sheet-map.jpg`](bastion/sheet-map.jpg) |
+| Iron Wall (`bastion`) | Full set: [`sheet.jpg`](bastion/sheet.jpg). The lanes and entry points, marked: [`sheet-map.jpg`](bastion/sheet-map.jpg). **New look, waiting for a yes**: [`sheet-hand.jpg`](bastion/sheet-hand.jpg), one mid-play screen ([`hand.jpg`](bastion/hand.jpg)) beside the current one; the full set follows |
 | High Rise (`skyline`) | Full set: [`sheet.jpg`](skyline/sheet.jpg), the same frames plus a floor being trimmed |
 | Vertigo (`vertigo`) | Full set: [`sheet.jpg`](vertigo/sheet.jpg), the same frames plus the moving platform and the ball going over the edge |
 
@@ -28,6 +28,15 @@ From `src/lib/arcade/bastion*.ts` on `claude/gameplay-batch-dec22`. Every frame 
 - **3 entry points**: A, far left of centre (Bridge road and Hillside road, which part at the junction); B, the left edge (West road); C, the right edge (Crossing road, Expert only).
 - All four lanes cross the river but the game has one bridge. The other three are drawn as two fords (West, Crossing) and a causeway (Hillside).
 - The Crossing and Hillside roads cross at two different heights in the game's numbers. The mockup lifts the Crossing road to meet the other.
+
+### The hand-built look
+
+One mid-play screen, the same moment as the current one, from the same run. The map, lanes, entry points, camera and gun position are unchanged, and all five tanks stand on the same pixels in both pictures.
+
+- **One hand**: the tanks, gun, wall, bridge, kerbs and castle are painted by one recipe (`source/art/hand.py`): flat colour, a cool shade in the corners, one light line along each edge.
+- **No photo-like texture**: the ground is flat colour with drawn edges, and the trees, bushes, grass, hills, clouds, smoke and flame are modelled forms (`source/art/bastion_land.py`, `keep.py`).
+- **New dressing**: cut kerb stones along the roads, so each lane reads at a glance. The grass strip down each lane is kept, crisper.
+- The page is `source/bastion-hand.js`, frame `hand`. To rebuild its models: copy `valley.npz` into `assets/bastion-hand/`, run `HAND=1 python3 bastion.py bake <part>` for each of t-scout, t-medium, t-heavy, t-heavyx, gun, wall, bridge and rocks, then `bastion_land.py ground paint plants hills` and `keep.py`.
 
 ## Orbit: what the pictures add to the game
 
