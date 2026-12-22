@@ -15,6 +15,12 @@
  */
 
 export const SNAP_REV = 1;
+/**
+ * snapRev 2 (22 Dec 2026, docs/gameplay/games/snap.md): four levels, look-alikes from the rule just left, and one scored
+ * tap a card. The deal stores each block's rule (`rules`) and every card's gap (`gaps`), so a later retune of the levels
+ * (snapLevels.ts) never moves a stored run. snapRev 1 rounds have neither and read as before.
+ */
+export const SNAP_REV_AGREED = 2;
 
 /** The three rules, in the order they come. */
 export const SNAP_RULE_NUMBER = 0;
@@ -66,6 +72,10 @@ export interface SnapPuzzleData {
   at: number[];
   /** The index of the first card of each rule: [0, 20, 40]. */
   phases: number[];
+  /** snapRev 2: the rule of each block in `phases` (absent: number, colour, ten). */
+  rules?: SnapRule[];
+  /** snapRev 2: the ms each card stays before the next flips, the rule pauses left out (absent: `snapGapMs`). */
+  gaps?: number[];
 }
 
 /** Type guard on the stored puzzle (the phone's stage and reveal read it before Snap joins the PuzzleData union). */
@@ -90,6 +100,14 @@ export function snapRuleAt(phases: readonly number[], i: number): SnapRule {
   return Math.min(2, rule) as SnapRule;
 }
 
+/** The rule in force when card `i` of a deal flips (snapRev 2's blocks name their own). */
+export function snapRuleOf(puzzle: Pick<SnapPuzzleData, "phases" | "rules">, i: number): SnapRule {
+  if (!puzzle.rules) return snapRuleAt(puzzle.phases, i);
+  let block = 0;
+  for (let p = 0; p < puzzle.phases.length; p++) if (i >= puzzle.phases[p]!) block = p;
+  return puzzle.rules[block] ?? SNAP_RULE_NUMBER;
+}
+
 /** Does `cur` match `prev` under `rule`? */
 export function snapCardsMatch(rule: SnapRule, prev: SnapCard, cur: SnapCard): boolean {
   if (rule === SNAP_RULE_NUMBER) return prev.r === cur.r;
@@ -98,10 +116,10 @@ export function snapCardsMatch(rule: SnapRule, prev: SnapCard, cur: SnapCard): b
 }
 
 /** Which cards are matches: never the first card, never the first card of a rule (it has no reference under it). */
-export function snapMatches(puzzle: Pick<SnapPuzzleData, "cards" | "phases">): boolean[] {
+export function snapMatches(puzzle: Pick<SnapPuzzleData, "cards" | "phases" | "rules">): boolean[] {
   return puzzle.cards.map((card, i) => {
     if (i === 0 || puzzle.phases.includes(i)) return false;
-    return snapCardsMatch(snapRuleAt(puzzle.phases, i), puzzle.cards[i - 1]!, card);
+    return snapCardsMatch(snapRuleOf(puzzle, i), puzzle.cards[i - 1]!, card);
   });
 }
 
@@ -111,19 +129,23 @@ export function snapGapMs(i: number, cards = SNAP_CARDS): number {
   return Math.round(SNAP_GAP_START_MS - ((SNAP_GAP_START_MS - SNAP_GAP_END_MS) * Math.min(i, cards - 2)) / (cards - 2));
 }
 
-/** Card `k`'s tap window on the round clock: [from, to). */
-export function snapWindow(puzzle: Pick<SnapPuzzleData, "at" | "cards">, k: number): [number, number] {
-  const cards = puzzle.cards.length;
-  return [puzzle.at[k]! + SNAP_FASTEST_MS, puzzle.at[k]! + snapGapMs(k, cards) + SNAP_FASTEST_MS];
+/** The time card `k` of a deal stays before the next flips (a rule pause comes after it). */
+export function snapGapOf(puzzle: Pick<SnapPuzzleData, "cards" | "gaps">, k: number): number {
+  return puzzle.gaps?.[k] ?? snapGapMs(k, puzzle.cards.length);
+}
+
+/** Card `k`'s tap window on the round clock: [from, to). Fixed by the deal, the same for every player. */
+export function snapWindow(puzzle: Pick<SnapPuzzleData, "at" | "cards" | "gaps">, k: number): [number, number] {
+  return [puzzle.at[k]! + SNAP_FASTEST_MS, puzzle.at[k]! + snapGapOf(puzzle, k) + SNAP_FASTEST_MS];
 }
 
 /** The round-clock ms the last card's window closes (the run is over). */
-export function snapRunEndMs(puzzle: Pick<SnapPuzzleData, "at" | "cards">): number {
+export function snapRunEndMs(puzzle: Pick<SnapPuzzleData, "at" | "cards" | "gaps">): number {
   return snapWindow(puzzle, puzzle.cards.length - 1)[1];
 }
 
 /** The card whose window holds round-clock `t`, or -1 (lead-in, a rule change's pause, after the run). */
-export function snapWindowIndex(puzzle: Pick<SnapPuzzleData, "at" | "cards">, t: number): number {
+export function snapWindowIndex(puzzle: Pick<SnapPuzzleData, "at" | "cards" | "gaps">, t: number): number {
   const n = puzzle.cards.length;
   // The windows are in order and never overlap: find the last card flipped at least SNAP_FASTEST_MS ago.
   let lo = 0;
@@ -166,6 +188,9 @@ export function replaySnap(puzzle: SnapPuzzleData, times: readonly number[], upT
   let wrong = 0;
   let lastWrong = -1_000_000;
   let lastTap = -1_000_000;
+  // snapRev 2: a card takes one scored tap; every later tap on the same flip does nothing.
+  const oneTap = (puzzle.snapRev ?? 1) >= SNAP_REV_AGREED;
+  const scored = new Set<number>();
   for (const t of times) {
     if (t > upTo) break;
     const k = snapWindowIndex(puzzle, t);
@@ -173,7 +198,13 @@ export function replaySnap(puzzle: SnapPuzzleData, times: readonly number[], upT
       outcomes.push("ignored");
       continue;
     }
+    if (oneTap && scored.has(k)) {
+      // Not a new `lastTap`: only a scored tap can bounce onto the next card, so drumming never hides a wrong tap.
+      outcomes.push("ignored");
+      continue;
+    }
     if (match[k] && caughtAt[k] === null) {
+      scored.add(k);
       caughtAt[k] = t;
       outcomes.push("hit");
       lastTap = t;
@@ -182,9 +213,10 @@ export function replaySnap(puzzle: SnapPuzzleData, times: readonly number[], upT
     // A tap on a card nobody should tap: a wrong tap, unless it is a bounce of the finger just after another tap.
     if (t - lastTap < SNAP_DOUBLE_TAP_MS || t - lastWrong < SNAP_DOUBLE_TAP_MS) {
       outcomes.push("ignored");
-      lastTap = t;
+      if (!oneTap) lastTap = t;
       continue;
     }
+    scored.add(k);
     wrong += 1;
     lastWrong = t;
     lastTap = t;

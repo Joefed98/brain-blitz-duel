@@ -241,7 +241,7 @@ ok(Math.abs(snapSpeedPoints((SNAP_SPEED_FULL_MS + SNAP_SPEED_ZERO_MS) / 2) - SNA
  * 3b. Registered (the second half): every deal the app makes reaches 200 through the server's own grade. The deal comes
  * from generatePuzzle (rooms, practice and the Daily all deal through it, with the stamps it adds), and the perfect log is
  * graded by gradeAnswer, the one grader rooms, async rooms, practice and the Daily call, every layer after Snap's own
- * grader included. Snap has one level, so "every level" is that one; 960 deals, each from its own seed.
+ * grader included. 960 Normal deals (snapRev 2), each from its own seed; snap-agreed-check proves the other levels.
  */
 {
   const { generatePuzzle } = await import("../src/lib/duel/generate.server");

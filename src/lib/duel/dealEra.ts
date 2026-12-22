@@ -299,6 +299,11 @@ export const DEAL_PINS = {
    * tapRev 8 and the others' stamps before it. Checks written for the stamps before pin it.
    */
   speedPreRedesign: { texts: true },
+  /**
+   * speedGameplay.ts: the Speed games' stamps before the agreed gameplay changes of 22 Dec 2026 (docs/gameplay/). Checks
+   * written for the stamps before pin it.
+   */
+  speedPreAgreed: { texts: true },
   /** wordRedesign.ts: the Word games before Joe's redesign of 14 Dec 2026 (Strikeout strikeoutRev 7, …). */
   preWordRedesign: { texts: true },
   /** regionsSizes.ts: Regions fillominoRev 2, before every region size was given (the Logic redesign, 14 Dec 2026). */

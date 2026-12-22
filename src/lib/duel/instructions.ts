@@ -2843,13 +2843,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("tents"),
     },
-    // Snap (Speed, snapRev 1, Dec 2026): one run for everyone, no levels.
+    // Snap (Speed, snapRev 2, 22 Dec 2026): Easy, Normal, Hard and Expert (speedLevels.ts rewrites the lines a level changes).
     snap: {
       goal: "Tap when the new card matches the one before.",
       how: [
         { action: "First match the number,", detail: "then the colour, then two cards that add up to ten." },
         { action: "Cards come faster and faster.", detail: "A new rule gets a short pause first." },
-        { action: "Only tap a match:", detail: "a wrong tap costs points." },
+        { action: "Only tap a match:", detail: "after a change, pairs that fit the old rule turn up to catch you out." },
+        { action: "One tap a card counts.", detail: "Holding a key or tapping the same card again does nothing.", helpOnly: true },
         { action: "The bar over the cards", detail: "shows the run: gold for a match you caught, red for one you missed.", helpOnly: true },
       ],
       score: snapScoreHelp("{max}" as unknown as number),

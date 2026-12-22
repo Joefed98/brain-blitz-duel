@@ -6,7 +6,7 @@
 import { seededRng, type SeededRng } from "../src/lib/duel/seededRng";
 import {
   SNAP_FASTEST_MS,
-  snapGapMs,
+  snapGapOf,
   snapMatches,
   snapRunEndMs,
   type SnapPuzzleData,
@@ -71,7 +71,7 @@ export function snapKitLog(puzzle: SnapPuzzleData, level: KitLevel, seed: number
   const match = snapMatches(puzzle);
   const taps: number[] = [];
   puzzle.cards.forEach((_, k) => {
-    const gap = snapGapMs(k, puzzle.cards.length);
+    const gap = snapGapOf(puzzle, k);
     if (level === "spam") {
       // Tap every card, 400 ms after it flips.
       taps.push(puzzle.at[k]! + Math.min(400, gap + SNAP_FASTEST_MS - 1));

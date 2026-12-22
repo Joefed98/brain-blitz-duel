@@ -264,6 +264,12 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     hard: "Hard: 10 targets from 40 up to 250, falling faster, with lots of ×2 tiles.",
     expert: "Expert: 8 targets from 150 up to 400, every operator, falling faster.",
   },
+  // Snap (snapRev 2, 22 Dec 2026): its settings are snapLevels.ts's.
+  snap: {
+    easy: "Easy: 40 slower cards, two rules (number, then colour) and a longer pause between them.",
+    hard: "Hard: more pairs that fit the old rule, and matches that bunch up and then go quiet.",
+    expert: "Expert: the rule changes every 10 cards and old rules come back, each change announced.",
+  },
   sprint: {
     easy: "Easy: 5 hurdles, a long take-off strip and a forgiving beat; full speed points at 12.0 s.",
     hard: "Hard: 10 hurdles, a shorter take-off strip and a stricter beat; full speed points at 10.8 s.",
@@ -329,6 +335,11 @@ type LevelEdit = { goal?: string; frameGoal?: string; how?: Record<string, Parti
 
 /** Keyed by Normal's how-line action; null drops the line (a rule the level doesn't have). */
 const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert", LevelEdit>>> = {
+  // Snap: Easy has two rules, Expert comes back to each.
+  snap: {
+    easy: { how: { "First match the number,": { detail: "then the colour." } } },
+    expert: { how: { "First match the number,": { action: "Every 10 cards the rule changes:", detail: "number, colour or two cards that add up to ten. Watch the banner." } } },
+  },
   // Hundred Metres: Easy runs five hurdles (Normal's goal says "the hurdles", so only the goal line changes).
   sprint: {
     easy: { goal: "Run 100 metres over five hurdles as fast as you can." },

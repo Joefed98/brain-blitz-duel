@@ -176,7 +176,8 @@ import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
 import { generateQueens } from "./queens.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
-import { generateSnap } from "./snap.server";
+import { generateSnap, generateSnapAgreed } from "./snap.server";
+import { speedPreAgreedPinned } from "./speedGameplay";
 import { generateTrio } from "./trio.server";
 import { generateSprint } from "./sprint.server";
 import { generateRoundTrip } from "./roundTrip.server";
@@ -561,8 +562,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "commonground") return generateCommonGround(gameSeed(type, context), context.level ?? "normal");
   // Three Cups (Dec 2026, cupsRev 1, born on the standard): the whole run from the room seed (salted by type) at the level.
   if (type === "cups") return generateCups(gameSeed(type, context), context.level ?? null);
-  // Snap has no levels: one run for everyone (snapRev 1).
-  if (type === "snap") return generateSnap(gameSeed(type, context));
+  // Snap (snapRev 2, 22 Dec 2026): the run at the room's level; the pinned era deals snapRev 1's one run for everyone.
+  if (type === "snap") return speedPreAgreedPinned() ? generateSnap(gameSeed(type, context)) : generateSnapAgreed(gameSeed(type, context), context.level ?? "normal");
   // Trio's levels (Dec 2026, trioRev 1): Easy, Hard and Expert; Normal (no level) is the twelve-card, four-feature game.
   if (type === "trio") return generateTrio(gameSeed(type, context), context.level === "easy" || context.level === "hard" || context.level === "expert" ? context.level : undefined);
   // Hundred Metres (Dec 2026, sprintRev 1): the race from the room seed salted by type, at the asked level.

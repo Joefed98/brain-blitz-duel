@@ -137,7 +137,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   swapword: {"goal":"Swap tiles until all six words read correctly.","how":["Drag a tile onto another to swap.","Gold is in place; teal belongs elsewhere.","Finish in par swaps for a bonus. Swaps are limited."]},
   lightup: {"goal":"Place bulbs so every white square is lit.","how":["A bulb lights its row and column to a wall.","Bulbs must never light each other.","A wall’s number is how many bulbs touch it."]},
   tents: {"goal":"Pitch one tent beside every tree.","how":["Tap a cell for a tent; again for grass.","Tents never touch, even diagonally.","Signposts give each row’s and column’s tents."]},
-  snap: {"goal":"Tap when the new card matches the one before.","how":["First match the number, then the colour, then two cards that add up to ten.","Cards come faster and faster. A new rule gets a short pause first.","Only tap a match: a wrong tap costs points."]},
+  snap: {"goal":"Tap when the new card matches the one before.","how":["First match the number, then the colour, then two cards that add up to ten.","Cards come faster and faster. A new rule gets a short pause first.","Only tap a match: after a change, pairs that fit the old rule turn up to catch you out."]},
   trio: {"goal":"Find trios: three cards where each feature is all the same or all different.","how":["Each card has a shape, a colour, a fill and a count (one, two or three marks; Easy always shows one).","Pick three cards. For a trio, each feature must be the same on all three, or different on all three.","A wrong pick locks the table for 3 s."]},
   wordthief: {"goal":"Make words from the letters as they arrive, then grow them into longer ones.","how":["Tap letters, then Enter, to bank a word of 3 or more letters.","Tap a banked word to grow it: add letters and mix them up (CAT → CART → TRACE).","Longer words score more: 3 letters 1, 5 letters 4, 7 letters 9."]},
 };
@@ -174,5 +174,9 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     easy: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The rule flips twice: watch the banner.","Never tap a hedgehog."]},
     hard: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The rule flips 5–7 times: watch the banner.","Never tap a hedgehog."]},
     expert: {"goal":"Bonk gophers whose hats match the banner.","how":["Tap a gopher in the banner’s hat colour.","The rule flips 7–9 times: watch the banner.","Never tap a hedgehog."]},
+  },
+  snap: {
+    easy: {"goal":"Tap when the new card matches the one before.","how":["First match the number, then the colour.","Cards come faster and faster. A new rule gets a short pause first.","Only tap a match: after a change, pairs that fit the old rule turn up to catch you out."]},
+    expert: {"goal":"Tap when the new card matches the one before.","how":["Every 10 cards the rule changes: number, colour or two cards that add up to ten. Watch the banner.","Cards come faster and faster. A new rule gets a short pause first.","Only tap a match: after a change, pairs that fit the old rule turn up to catch you out."]},
   },
 };
