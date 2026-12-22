@@ -400,3 +400,16 @@ one move; Undo and Reset are free; the round ends at the drop that clears the la
 to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
 touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
 par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.
+
+## Pattern games' agreed gameplay (22 Dec 2026)
+
+The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. One switch pins the stamps before
+(`pinPrePatternDec22`, `src/lib/duel/patternDec22.ts`); `scripts/fixtures/pattern-dec22-legacy.json.gz` holds main
+73e2e2bc2's deals and grades of all twelve games, and each game's own check proves them unchanged.
+
+- **Untangle, `untangleRev` 2.** A drop is refused, and costs nothing, when a thread would pass within
+  `UNTANGLE_THREAD_GAP` of a bead it isn't tied to, or when the bead barely moves (`UNTANGLE_MIN_DRAG`). Par stays the
+  proved fewest, now with every par drag legal in order. Unfinished: 130 x the share of the starting crossings gone from
+  the final layout. Expert scrambles 5 to 7 beads, not 10. Normal, Hard and Expert deal from a proved bank
+  (`scripts/untangle-bank.ts`; each board in eight turns). Tap a bead then its spot also moves it.
+  Check: `scripts/untangle-legal-check.ts`.
