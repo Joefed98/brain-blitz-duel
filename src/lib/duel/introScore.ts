@@ -185,7 +185,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",
     rummy: "Meld your seven cards; bonuses for going out, in few turns and fast. Up to {max}.",
     muggins: "Score with the ends; bonuses for clearing your hand, speed and big plays. Up to {max}.",
-    bubble: "Clear the reef; bonuses for a fast clear, chests, bank shots and combos. Up to {max}.",
+    bubble: "Clear the reef; points for treasure chests and for using few shots. Up to {max}.",
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
     beat: "Hit notes on the beat; bonuses for fevers, golden notes, double taps, streaks. Up to {max}.",
     wavefront: "Shoot ships, clear waves; bonuses for a fast boss kill, saucers and cannons. Up to {max}.",

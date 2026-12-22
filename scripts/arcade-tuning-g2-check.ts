@@ -220,7 +220,7 @@ section("New rounds: stamps, start states, checksums, worlds by revision");
   // Phone notes (27 Oct 2026): bubbleRev 10 (bubbleRev 9 with the mine's bigger blast); e6-check covers it.
   // The arcade scoring standard (29 Oct 2026): bubbleRev 11 (the mine pops its 4 nearest); bubble-standard-check covers it.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
-ok(generateBubble().bubbleRev === BUB_REV_TALL + 8, "rooms deal bubbleRev 13 (bubbleRev 12's play with Overcharge; 12 the Strategy overhaul, after bubbleRev 5)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+ok(generateBubble().bubbleRev === BUB_REV_TALL + 11, "rooms deal bubbleRev 16 (coral roots, after bubbleRev 5)"); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16) // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // Rooms deal the score-bands stamps after these (clashRev 6, clayRev 7: the same play, scoring-bands-check), and since
   // 20 Oct 2026 scoring report batch 2's (clashRev 7, clayRev 8: the same play again, scoring-batch2-check).
   // Depth to 200 (25 Oct 2026): clashRev 8 (clashRev 5 play on the taller board plus the streak, "don't sort" and gold

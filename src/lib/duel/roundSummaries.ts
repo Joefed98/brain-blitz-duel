@@ -1637,7 +1637,7 @@ const bubbleSummary: SummaryBuilder = (result) => {
       `${Number(result.extra?.["shots"] ?? 0)} shots`,
       // bubbleRev 11 (the arcade scoring standard): the scored features.
       ...(result.extra?.["chests"] !== undefined
-        ? [`${Number(result.extra["chests"])} chests, ${Number(result.extra?.["banks"] ?? 0)} bank shots, ${Number(result.extra?.["combos"] ?? 0)} combos`]
+        ? [Number(result.extra["bubbleRev"] ?? 0) >= 16 ? `${Number(result.extra["chests"])} chests` : `${Number(result.extra["chests"])} chests, ${Number(result.extra?.["banks"] ?? 0)} bank shots, ${Number(result.extra?.["combos"] ?? 0)} combos`]
         : []),
     ],
   };

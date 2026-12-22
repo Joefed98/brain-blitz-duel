@@ -864,14 +864,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { seconds: 60, discard: false, dealTurns: "1-12", quickFull: 12, quickZero: 28, speedFullS: 35, melds: "hidden" }, oneSolution: { proof: "scripts/rummy-check.ts" } },
     },
   },
-  // Coral Pop (the Strategy overhaul, stage 3): colours, reef bubbles (chests included), shots between descents and
-  // the aim trail's reach (2 two bounces, 1 one bounce, 0 short). Played on bubbleRev 12; the sim keeps the same
-  // numbers frozen with the stamp (BUB_LEVELS in src/lib/arcade/bubble.ts; bubble-levels-check proves they agree).
+  // Coral Pop: bubbleRev 16's levels (22 Dec 2026), a copy of BUB_V16_LEVELS in src/lib/arcade/bubble.ts, which the sim reads
+  // (coral-roots-check proves the two agree). The lever is the reef's support: single roots / single roots and five colours
+  // (Normal) / sections joined by links / links, and a section with no root of its own.
   bubble: {
     levels: {
-      easy: { settings: { colours: 3, reef: 75, every: 10, trail: 2, banksFull: 8, coreFull: 50, speedFullLeft: 1800 } },
-      hard: { settings: { colours: 5, reef: 110, every: 5, trail: 1, banksFull: 20, coreFull: 110, speedFullLeft: 1800 } },
-      expert: { settings: { colours: 6, reef: 110, every: 7, trail: 0, banksFull: 10, coreFull: 110, speedFullLeft: 1800 } },
+      easy: { settings: { colours: 3, rows: 10, short: 1, links: 0, rootless: 0, patch: [2, 3], chestRow: 4, every: 10, trail: 2, par: 16, none: 40 } },
+      hard: { settings: { colours: 5, rows: 11, short: 1, links: 2, rootless: 0, patch: [2, 3], chestRow: 2, every: 7, trail: 1, par: 24, none: 48 } },
+      expert: { settings: { colours: 6, rows: 11, short: 1, links: 3, rootless: 1, patch: [2, 3], chestRow: 2, every: 7, trail: 0, par: 26, none: 48 } },
     },
   },
   // Ball Tracker (D6, 27 Nov 2026): btRev 9's levels, a mirror of BT_D6_LEVELS in src/lib/arcade/ballTrack.ts, which the

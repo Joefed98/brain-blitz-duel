@@ -33,7 +33,7 @@ import { CURLING_REV } from "@/lib/arcade/curling";
 import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
-import { BUB_REV_LAGOON } from "@/lib/arcade/bubble";
+import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { TEN_DROP_LANE_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
@@ -438,7 +438,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // Phone notes (27 Oct 2026): bubbleRev 10's mine blasts two rings, so the demo stays stopped until one is recorded on it.
   // Arcade scoring standard (29 Oct 2026): bubbleRev 11's mine pops only the 4 nearest bubbles; stopped until recorded on it.
   // The new danger line can end the old demo early. Keep the still until a 15 demo exists.
-  if (data.type === "bubble" && demo?.puzzle.type === "bubble" && demo.puzzle.bubbleRev !== BUB_REV_LAGOON) return null;
+  if (data.type === "bubble" && demo?.puzzle.type === "bubble" && demo.puzzle.bubbleRev !== BUB_REV_ROOTS) return null;
   // Depth to 200 (25 Oct 2026): Mixed Signals' clashRev 8 deals "don't sort" and gold words and a streak; a demo
   // recorded on an older revision shows none of them, so it stays stopped until one is recorded on clashRev 8.
   if (data.type === "stroop" && demo?.puzzle.type === "stroop" && demo.puzzle.clashRev !== CLASH_REV_DEPTH) return null;

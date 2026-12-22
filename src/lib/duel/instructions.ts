@@ -114,7 +114,7 @@ import {
 import { dealPinned } from "./dealEra";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
-import { BUB_SPECIAL_BLOCK, BUB_TORPEDO_HITS, BUB_V3_JOKER_BLOCK, BUB_V8_CHESTS, BUB_V8_CHEST_FP, BUB_V8_FEATURE_MAX, BUB_V11_MINE_POPS, BUB_V12_REEF } from "@/lib/arcade/bubble";
+import { BUB_V8_CHESTS, BUB_V16_LEVELS } from "@/lib/arcade/bubble";
 import {
   MATCHUP_V3_PAR_RAW,
   MATCHUP_V9_FEATURE_MAX,
@@ -2012,25 +2012,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Dodges", how: "let the chillies pass", max: SLICE_V11_DODGE_CAP },
       ], { penalties: [`Each chilli you slice costs ${SLICE_V11_CHILLI} and ends the combo`], total: SLICE_V9_MAX }),
     },
+    // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026; docs/gameplay/games/bubble.md).
     bubble: {
-      goal: "Pop threes and free the treasure.",
+      goal: "Cut coral roots to free treasure.",
       how: [
         { action: "Drag to aim;", detail: "drag further for a faster shot." },
-        { action: "Chests pay", detail: "only when they fall with a cluster." },
-        { action: "Bank off walls;", detail: "pop back to back for combos." },
-        { action: "Crown Joker", detail: "matches any colour. Mines blast; torpedoes drill where aimed.", helpOnly: true },
-        { action: `${BUB_V8_CHESTS} treasure chests`, detail: "sit in the reef. Nothing matches a chest: cut what holds it up so it falls. A mine or torpedo that destroys one pays nothing.", helpOnly: true },
-        { action: "A bank shot", detail: "comes off a wall before it pops anything; every popping shot straight after another is a combo.", helpOnly: true },
-        { action: "Three of a colour pop", detail: "when they touch; bubbles left hanging fall. Bounce shots off the walls.", helpOnly: true },
-        { action: "The Joker (a black bubble with a gold crown and a rainbow rim)", detail: `joins every colour it touches and pops each group that reaches three. A mine pops the ${BUB_V11_MINE_POPS} bubbles nearest where it lands; bubbles left hanging then fall.`, helpOnly: true },
-        { action: "A torpedo never sticks:", detail: `it flies where you aim it, bank shots included, and destroys up to ${BUB_TORPEDO_HITS} bubbles it runs into on the way up. Bubbles left hanging then fall.`, helpOnly: true },
-        { action: "Specials come in the queue:", detail: `a Joker every ${BUB_V3_JOKER_BLOCK} shots or so, and one mine or torpedo somewhere in the first ${BUB_SPECIAL_BLOCK}.`, helpOnly: true },
-        { action: "Let go to shoot.", detail: "A faster shot comes from dragging further down the aim line: gold chevrons over the gun show its speed. It follows exactly the same path, only quicker.", helpOnly: true },
-        { action: `${BUB_V12_REEF} bubbles`, detail: "make the reef. Clear it all for a bonus, and more for clearing it fast.", helpOnly: true },
-        { action: "Ninety seconds", detail: "on the same field and queue for everyone.", helpOnly: true },
-        // bubbleRev 13 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every bubble you pop or drop counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy deals three colours, a smaller 75-bubble reef, an aim line that shows two bounces and the reef coming down every 10 shots; Normal the five colours and the reef above; Hard a 110-bubble reef that comes down every 5 shots and an aim line to one bounce; Expert six colours (the orange seahorse is the sixth), a 110-bubble reef coming down every 7 shots and a short aim line. The points below are Normal’s; every level’s parts still make 200.", helpOnly: true },
+        { action: "Pop a root bubble", detail: "and all it holds falls." },
+        { action: "Tap the next bubble", detail: "to swap it in." },
+        { action: "Three of a colour pop", detail: "when they touch. Bounce shots off the walls to reach round the reef.", helpOnly: true },
+        { action: "Coral roots", detail: "on the ceiling hold the reef up. A bubble stays only while touching bubbles join it to a standing root; the rest falls at once. A cut root never grows back, and a shot that sticks where no root holds it falls away.", helpOnly: true },
+        { action: "While you aim,", detail: "white rings show the bubbles your shot would pop and gold rings what would fall with them.", helpOnly: true },
+        { action: `${BUB_V8_CHESTS} treasure chests`, detail: "sit in the reef. Nothing matches a chest: cut what holds it up so it falls.", helpOnly: true },
+        { action: "Swap", detail: "as often as you like while no shot is in the air: tap the next bubble or the loaded one, or press X on a keyboard.", helpOnly: true },
+        { action: "Let go to shoot.", detail: "A faster shot follows exactly the same path, only quicker.", helpOnly: true },
+        { action: "The reef comes down", detail: "a row after a set number of shots. If it reaches the red line the run ends, and you keep the bubbles and chests you have cleared.", helpOnly: true },
+        { action: "Ninety seconds", detail: "on the same reef and the same bubbles for everyone. Clear the reef to finish early; a shot in the air as time runs out still counts.", helpOnly: true },
+        { action: "Levels:", detail: `Easy deals three colours, a root for each section, an aim line that shows two bounces and the reef coming down every ${BUB_V16_LEVELS.easy.every} shots; Normal five colours, every ${BUB_V16_LEVELS.normal.every} shots; Hard joins the sections, so one can hold up another, with an aim line to one bounce, every ${BUB_V16_LEVELS.hard.every} shots; Expert six colours (the orange seahorse is the sixth), a section with no root of its own and a short aim line, every ${BUB_V16_LEVELS.expert.every} shots. All the shot points take ${BUB_V16_LEVELS.easy.par} shots on Easy, ${BUB_V16_LEVELS.hard.par} on Hard and ${BUB_V16_LEVELS.expert.par} on Expert.`, helpOnly: true },
       ],
       // bubbleRev 11 (the arcade scoring standard): every part, its maximum and how it pays, 200 in all.
       score: liveStdHelp("bubble"),

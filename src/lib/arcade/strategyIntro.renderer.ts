@@ -1,6 +1,6 @@
 /** Demo-only presentation. Events inform visual cues, never the replay state. */
 import type { PuzzleData } from "../duel/types";
-import { BUB_REV_LAGOON, BUB_INPUT_SHOT, BUB_LAGOON_H, type BubState } from "./bubble";
+import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_INPUT_SHOT, BUB_LAGOON_H, type BubState } from "./bubble";
 import { drawBubbleAimTrail, drawBubbleArt } from "./bubble.renderer";
 import {
   INK_INPUT_RELEASE,
@@ -17,7 +17,7 @@ import type { CanvasSize } from "./engine";
 
 /** Both HUDs fill the upper right corner. Put the existing badge in open water or sky. */
 export function strategyDemoBadge(puzzle: PuzzleData) {
-  if (puzzle.type === "bubble" && puzzle.bubbleRev === BUB_REV_LAGOON)
+  if (puzzle.type === "bubble" && (puzzle.bubbleRev === BUB_REV_LAGOON || puzzle.bubbleRev === BUB_REV_ROOTS))
     return { top: "auto", bottom: "var(--jz-space-8)" };
   if (puzzle.type === "inkbridge" && puzzle.inkRev === INK_REV_RIBBON) return { top: "6%" };
   return undefined;

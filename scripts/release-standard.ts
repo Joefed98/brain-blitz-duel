@@ -218,6 +218,9 @@ export function currentEntry(old: StdEntry): StdEntry {
     old.type === "tripeaks"
   ) {
     const id = old.type;
+    // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Coral Pop's proof run here is bubbleRev 15's, kept on it
+    // (coral-roots-check replays bubbleRev 16's).
+    const proofRev = id === "bubble" ? 15 : old.rev;
     return {
       ...old,
       extra: async (ok) => {
@@ -253,7 +256,7 @@ export function currentEntry(old: StdEntry): StdEntry {
           const replay = GAME_BY_TYPE.get(id)!.replay(
             proof.seed,
             proof.raw,
-            old.rev,
+            proofRev,
           );
           const values = (id === "skyline" ? skylineStdParts : bubbleStdParts)(
             replay.state,
@@ -274,7 +277,7 @@ export function currentEntry(old: StdEntry): StdEntry {
             Object.entries(limits).map(([k, v]) => [k, v, v]),
           );
         }
-        probe(id, old.rev, proof, ok);
+        probe(id, proofRev, proof, ok);
       },
     };
   }

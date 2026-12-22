@@ -85,7 +85,7 @@ for (const demo of demos) {
 // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build: Tilt's demo re-recorded on the dealt tiltRev 14).
 ok(/data\.type === "tilt" && demo\?\.puzzle\.type === "tilt" && demo\.puzzle\.tiltRev !== TILT_REV_LEAN/.test(rules), "Tilt: only a tiltRev 14 demo plays");
 ok(/data\.type === "matchup" && demo\?\.puzzle\.type === "matchup" && demo\.puzzle\.matchupRev !== MATCHUP_REV_REFILL/.test(rules), "Gemstone: only a matchupRev 16 demo plays"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16); // Changed with Joe's approval, 27 Nov 2026
-ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_FAST/.test(rules), "Coral Pop: only a bubbleRev 12 demo plays");
+ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_ROOTS/.test(rules), "Coral Pop: only a bubbleRev 16 demo plays"); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16)
 ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_HILLS/.test(rules), "Rainbow Bridge: only an inkRev 15 demo plays");
 ok(/data\.type === "balltrack" && demo\?\.puzzle\.type === "balltrack" && !btIsV7Play\(demo\.puzzle\.btRev\)/.test(rules), "Ball Tracker: only a btRev 7+ demo plays");
 ok(/STRATEGY_DEMO_GAMES\.has\(data\.type\) && demo && puzzleLevel\(demo\.puzzle\) !== NORMAL\) return null/.test(rules), "a Strategy demo dealt at another level than Normal never plays");

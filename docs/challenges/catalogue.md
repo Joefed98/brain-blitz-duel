@@ -765,9 +765,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Reef raider | Clear the whole reef. | Classic | Finish | line “Reef cleared” = 10 of 10 |  | `bubble.clear` |
-| Treasure chest | Drop all six chests. | Classic | Full set | line “Chests” = 30 of 30 |  | `bubble.chests` |
-| Off the wall | Make 30 bank shots on Hard. | Hard | Max-out | line “Bank shots” = 15 of 15 |  | `bubble.off-the-wall` |
+| Reef raider | Clear the whole reef. | Classic | Finish | line “Bubbles cleared” = 120 of 120 |  | `bubble.clear` |
+| Treasure chest | Drop all six chests. | Classic | Full set | line “Treasure” = 60 of 60 |  | `bubble.chests` |
+| Every shot counts | Clear the reef in 24 shots on Hard. | Hard | Max-out | line “Shots” = 20 of 20 |  | `bubble.every-shot-counts` |
 
 #### Rainbow Bridge (`inkbridge`)
 

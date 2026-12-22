@@ -28,7 +28,7 @@ import { inkLevelDealSeed } from "./inkLevelDeals.server";
 import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
 import { strategySeed, visualDeals } from "./strategyDeals.server";
-import { BUB_REV_LAGOON, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD } from "@/lib/arcade/bubble";
+import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD, bubV16LevelName } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
@@ -38,6 +38,7 @@ import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, isTiltLevel } from "@/lib/arcade/tilt";
 import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
 import { MATCHUP_DEAL_V16 } from "./matchupDealV16.server";
+import { BUBBLE_DEAL_V16 } from "./bubbleDealV16.server";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
 import { TILT_DEAL_V13 } from "./tiltDealV13.server";
 import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
@@ -599,6 +600,10 @@ export function generateBubble(level?: unknown): BubblePuzzleData {
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play at every level on the same reefs, with one seeded
   // 8 s window of double bubbles (bubblePreOvercharge: bubbleRev 12 as rooms dealt it before).
   if (!dealPinned("bubblePreOvercharge") && !dealPinned("strategyPreRedesign")) {
+    // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026; docs/gameplay/games/bubble.md): every level deals from its own proved
+    // seeds (scripts/coral-roots-deal.ts). bubblePreRoots: bubbleRev 15 as rooms dealt it before.
+    if (!dealPinned("strategyPreVisual") && !dealPinned("bubblePreRoots"))
+      return { type: "bubble", seed: bankedSeed(BUBBLE_DEAL_V16[bubV16LevelName(level)], arcadeSeed()), bubbleRev: BUB_REV_ROOTS };
     if (!dealPinned("strategyPreVisual"))
       return { type: "bubble", seed: strategySeed("bubble", level, arcadeSeed(), visualDeals), bubbleRev: BUB_REV_LAGOON };
     return { type: "bubble", seed: strategySeed("bubble", level, arcadeSeed()), bubbleRev: BUB_REV_ARC };

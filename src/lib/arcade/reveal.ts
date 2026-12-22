@@ -634,7 +634,7 @@ const BUILDERS: Record<string, Builder> = {
     // reef" agrees with "8 of 86 bubbles" when the reef grew (4 Dec 2026). Every older run keeps the net shrink, so its
     // stored extra is unchanged (Joe, 5 Dec 2026; d6-legacy-check).
     const st = state && typeof state === "object" ? (state as BubState & { oc?: unknown }) : null;
-    const stdCleared = st?.std && st.oc !== undefined && start > 0 ? bubStdCleared(st) : null;
+    const stdCleared = st?.std && (st.oc !== undefined || st.roots) && start > 0 ? bubStdCleared(st) : null;
     const pct =
       start > 0
         ? Math.max(0, Math.min(100, Math.round((100 * (stdCleared ?? start - n(r, "bubblesLeft"))) / start)))

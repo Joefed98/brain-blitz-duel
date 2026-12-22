@@ -107,7 +107,7 @@ for (const visual of [false, true]) {
       const p = generatePuzzle(
         type,
         { level: name as never, bankSeed: 37 },
-        visual ? {} : { pins: ["strategyPreVisual"] },
+        visual ? (bubble ? { pins: ["bubblePreRoots"] } : {}) : { pins: ["strategyPreVisual"] }, // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): bubblePreRoots deals bubbleRev 15 as rooms did
       );
       assert(
         p.type === type &&

@@ -91,6 +91,8 @@ import { dualCheckpoint, dualGame } from "@/lib/arcade/dual";
 import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcade/hover";
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
+import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
+import { BUBBLE_DEAL_V16 } from "@/lib/duel/bubbleDealV16.server";
 import { MATCHUP_DEAL_V16 } from "@/lib/duel/matchupDealV16.server";
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
@@ -1617,7 +1619,8 @@ const GAMES: Game[] = [
   { key: "outpost", game: outpostGameFor("normal"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1) },
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
   // Gemstone matchupRev 16 (22 Dec 2026, the Strategy gameplay build: previews, chests, stones), appended last at Normal and Expert.
-  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "matchup/refill" : "matchup/refill-expert", game: matchupGameFor(MATCHUP_REV_REFILL, lv), checkpoint: matchupCheckpoint, mode: "events" as const, rate: 60, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_REFILL, lv), seedFor: (n: number) => MATCHUP_DEAL_V16[lv][n % MATCHUP_DEAL_V16[lv].length]! })),
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "matchup/refill" : "matchup/refill-expert", game: matchupGameFor(MATCHUP_REV_REFILL, lv), checkpoint: matchupCheckpoint, mode: "events" as const, rate: 60, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_REFILL, lv), seedFor: (n: number) => MATCHUP_DEAL_V16[lv][n % MATCHUP_DEAL_V16[lv].length]! })),  // Coral Pop bubbleRev 16 (22 Dec 2026, the Strategy gameplay build: coral roots, the swap), appended last at Normal and Expert.
+  ...(["normal", "expert"] as const).map((lv) => ({ key: lv === "normal" ? "bubble/roots" : "bubble/roots-expert", game: bubbleGameFor(BUB_REV_ROOTS, lv), checkpoint: bubCheckpoint, mode: "events" as const, rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, BUB_REV_ROOTS, lv), seedFor: (n: number) => BUBBLE_DEAL_V16[lv][n % BUBBLE_DEAL_V16[lv].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

@@ -2655,7 +2655,9 @@ function gradeUnderRev(
         bubblesLeft: run.bubblesLeft,
         ...(puzzle.bubbleRev ? { bubbleRev: puzzle.bubbleRev, jokers: run.jokers, bombs: run.bombs, lines: run.lines } : {}),
         // bubbleRev 11 (the arcade scoring standard): the scored features' counts.
-        ...(run.state.std ? { chests: run.state.chests ?? 0, banks: run.state.banks ?? 0, combos: run.state.combos ?? 0 } : {}),
+        ...(run.state.std && !run.state.roots ? { chests: run.state.chests ?? 0, banks: run.state.banks ?? 0, combos: run.state.combos ?? 0 } : {}),
+        // bubbleRev 16 (coral roots): the chests, the swaps and the reef's own bubbles still up.
+        ...(run.state.roots ? { chests: run.state.chests ?? 0, swaps: run.state.swaps ?? 0, reefLeft: (run.state.origTotal ?? 0) - (run.state.origCleared ?? 0) } : {}),
         startCount: run.state.startCount,
         cleared: run.cleared,
         survived: run.survived,
