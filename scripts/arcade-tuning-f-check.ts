@@ -541,7 +541,8 @@ section("Intro and \"?\" help");
   if (want("rally")) ok(/second bumper/.test(help("rally")) && /45 s/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally")) && /Setups/.test(PUZZLE_INSTRUCTIONS.rally.score) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 17, setups on the pink pads)"); // rallyRev 17 since 22 Dec 2026 (was a pink pad worth RALLY_V16_PAD_PTS); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
   // The arcade scoring standard (29 Oct 2026): Tempo's beatRev 11 help states its standard parts (beat-standard-check).
   if (want("snake")) ok(/Rocks hit only your head/.test(help("snake")) && /starts with 6 rocks/.test(help("snake")) && /starts with 10 rocks/.test(help("snake")) && PUZZLE_INSTRUCTIONS.snake.score.includes("up to 140"), "Meteor: rocks hit only the head, Hard's 6 and Expert's 10 at the start, and the top rooms deal (snakeRev 18)");
-  if (want("orbit")) ok(/Any black hole ahead/.test(help("orbit")) && /any part of the rocket/.test(help("orbit")), "Orbit: any black hole ahead swallows any part of the rocket");
+  // Changed with Joe's approval, 22 Dec 2026 (orbitRev 17's race: a black hole is a way forward).
+  if (want("orbit")) ok(/Black holes:/.test(help("orbit")) && /come out several planets further on/.test(help("orbit")), "Orbit: a black hole brings you out several planets further on");
 }
 
 if (failures.length) {
