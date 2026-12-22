@@ -1283,8 +1283,8 @@ const btn = (chip: boolean) =>
   `<div class="btns" style="left:12px;bottom:14px"><div class="b ${chip ? "" : "on"}">Putt</div></div><div class="btns" style="right:12px;bottom:14px"><div class="b ${chip ? "on" : ""}">Chip</div></div>`;
 
 const OUT1: P2[] = [
-  [-1.42, 0.72],
-  [1.42, 0.72],
+  [-1.42, 1.3],
+  [1.42, 1.3],
   [2.05, -3.6],
   [2.6, -6.6],
   [2.3, -9.1],
@@ -1327,59 +1327,333 @@ function hole1(c: Ctx, done: number) {
   sand(c.scene, -1.75, -6.7, 0.36, 0.62, -0.1);
   lanterns(c, done);
 }
+/** Hole 3: the loop, the pool and, over the water, the spring turf. */
+function hole3(c: Ctx, done: number) {
+  evening(c);
+  course(c, {
+    out: [
+      [-0.95, 1.3],
+      [1.42, 1.3],
+      [2.05, -3.6],
+      [2.6, -6.6],
+      [2.3, -9.1],
+      [-2.3, -9.1],
+      [-2.6, -6.6],
+      [-2.15, -3.4],
+      [-1.55, -0.7],
+    ],
+    cup: [1.05, -8.0],
+    flag: "3",
+    holes: [ell(1.0, -3.15, 0.72, 0.52), ell(-1.3, -7.2, 0.42, 0.3, 0.2)],
+  });
+  const s = c.scene;
+  pool(s, 1.0, -3.15, 0.72, 0.52);
+  loop(s, 0.16, -5.7, 0.62, 0.34);
+  spring(s, 1.35, -5.35, 0.46);
+  sand(s, -1.3, -7.2, 0.42, 0.3, 0.2);
+  bank(s, -1.0, -7.45, 1.4, 1.9, 4.5, 0.46, 0.55);
+  plush(s, 1.75, -6.6, 0.4, 0.5, -0.2);
+  lanterns(c, done, -10.2, 3.2, 0.95, 1.75, 0.86);
+}
+const ahead = (d: number, r: number, side = 0): [number, number] => [
+  Math.sin(d) * r + Math.cos(d) * side,
+  -Math.cos(d) * r + Math.sin(d) * side,
+];
+/** The signed strike camera: close behind the ball and low, pitched so the ball stands clear above the buttons. */
+function strike(c: Ctx, b: V3, d: number) {
+  const tall = c.size.h / c.size.w > 1.8,
+    [bx, bz] = ahead(d, tall ? -1.62 : -1.66),
+    [tx, tz] = ahead(d, 4.2);
+  c.cam(
+    [b[0] + bx, tall ? 0.94 : 0.92, b[2] + bz],
+    [b[0] + tx, tall ? -0.3 : -0.42, b[2] + tz],
+    tall ? 58 : 50,
+  );
+}
+/** The cut pile, blade by blade, where the camera is close enough to see it. */
+function pile(c: Ctx, b: V3, d: number) {
+  const R = rng(21),
+    n = 34000,
+    g = new T.BufferGeometry();
+  g.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(
+      [-0.5, 0, 0, 0.5, 0, 0, 0.1, 1, 0.4, 0.5, 0, 0, -0.5, 0, 0, 0.1, 1, 0.4],
+      3,
+    ),
+  ); // both faces, both lit from above
+  g.setAttribute("normal", new T.Float32BufferAttribute(Array(6).fill([0, 1, 0]).flat(), 3));
+  const im = new T.InstancedMesh(
+      g,
+      new T.MeshStandardMaterial({ color: "#fff", roughness: 0.9, envMapIntensity: 0.55 }),
+      n,
+    ),
+    M = new T.Matrix4(),
+    q = new T.Quaternion(),
+    e = new T.Euler(),
+    C = new T.Color();
+  for (let i = 0; i < n; i++) {
+    const r = -0.95 + 3.6 * Math.pow(R(), 1.5),
+      w = 0.34 + (r + 0.95) * 0.32,
+      [x, z] = ahead(d, r, (R() * 2 - 1) * w),
+      X = b[0] + x,
+      Z = b[2] + z,
+      st = Math.floor(Z / 0.75) & 1,
+      k = lerp(1, 0.86 + R() * 0.4, smooth(2.7, 1.2, r));
+    e.set((R() - 0.5) * 0.7, R() * 6.283, (R() - 0.5) * 0.7);
+    im.setMatrixAt(
+      i,
+      M.compose(
+        new T.Vector3(X, 0, Z),
+        q.setFromEuler(e),
+        new T.Vector3(0.0042, (0.007 + R() * 0.009) * smooth(2.65, 1.4, r) + 0.001, 0.012),
+      ),
+    );
+    im.setColorAt(
+      i,
+      C.setRGB((st ? 0.05 : 0.072) * k, (st ? 0.29 : 0.385) * k, (st ? 0.05 : 0.062) * k),
+    );
+  }
+  im.receiveShadow = true;
+  c.scene.add(im);
+}
+/** The club, drawn back from the ball. Its top edge carries the strokes left to par as small lamps. */
+function club(c: Ctx, b: V3, d: number, back: number, left: number, of: number, chip = false) {
+  const G = new T.Group(),
+    gold = mat("#ffcf5a", 0.24, 0.3, {
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+      emissive: new T.Color("#6b5010"),
+      emissiveIntensity: 0.35,
+    }),
+    dark = mat("#14224e", 0.3, 0.3, { clearcoat: 0.8 }),
+    steel = mat("#dfe5ef", 0.2, 0.55, { clearcoat: 0.8 });
+  const [x, z] = ahead(d, c.size.h / c.size.w > 1.8 ? -back : 0.045 - back);
+  G.position.set(b[0] + x, 0.03 + (chip ? 0.05 : 0.012), b[2] + z);
+  G.rotation.y = -d;
+  const W = 0.31;
+  let top = 0.056;
+  if (chip) {
+    // a wedge: a broad face laid back to lift the ball
+    const f = new T.Shape();
+    f.moveTo(-0.15, 0);
+    f.lineTo(0.11, -0.005);
+    f.quadraticCurveTo(0.165, 0.0, 0.165, 0.06);
+    f.quadraticCurveTo(0.16, 0.145, 0.08, 0.142);
+    f.lineTo(-0.13, 0.075);
+    f.quadraticCurveTo(-0.16, 0.05, -0.15, 0);
+    const face = mesh(
+      new T.ExtrudeGeometry(f, {
+        depth: 0.022,
+        bevelEnabled: true,
+        bevelSize: 0.007,
+        bevelThickness: 0.007,
+        bevelSegments: 4,
+        curveSegments: 20,
+      }),
+      gold,
+    );
+    const g2 = new T.Group();
+    g2.add(face);
+    for (let i = 0; i < 6; i++)
+      g2.add(
+        mesh(new T.BoxGeometry(0.17, 0.0035, 0.003), dark, [0.03, 0.022 + i * 0.016, -0.0078], {
+          cast: false,
+        }),
+      );
+    g2.rotation.x = 0.82;
+    G.add(g2);
+    top = 0.075;
+  } else {
+    const sh = new T.Shape();
+    sh.moveTo(-W / 2, -0.035);
+    sh.lineTo(W / 2, -0.035);
+    sh.lineTo(W / 2, 0.012);
+    sh.quadraticCurveTo(W / 2 - 0.01, 0.075, 0, 0.082);
+    sh.quadraticCurveTo(-W / 2 + 0.01, 0.075, -W / 2, 0.012);
+    sh.closePath();
+    const h = mesh(
+      new T.ExtrudeGeometry(sh, {
+        depth: 0.05,
+        bevelEnabled: true,
+        bevelSize: 0.008,
+        bevelThickness: 0.008,
+        bevelSegments: 5,
+        curveSegments: 28,
+      }),
+      gold,
+      [0, 0.058, 0],
+    );
+    h.rotation.x = Math.PI / 2;
+    G.add(h);
+    const ins = mesh(new T.BoxGeometry(W * 0.8, 0.004, 0.03), dark, [0, 0.0665, -0.012], {
+      cast: false,
+    });
+    G.add(ins);
+    top = 0.069;
+  }
+  // the shaft leans away to the player's right hand, clear of the line
+  const a: V3 = chip ? [-0.13, 0.05, 0.02] : [0.115, 0.06, 0.03],
+    e: V3 = [0.62, 1.02, 0.62];
+  if (chip) a[0] = 0.13;
+  const at = (t: number): V3 => [lerp(a[0], e[0], t), lerp(a[1], e[1], t), lerp(a[2], e[2], t)];
+  G.add(
+    rod(a, at(0.09), 0.017, gold, 18, 0.013),
+    rod(at(0.08), at(0.62), 0.0125, steel, 18),
+    rod(at(0.6), at(1.02), 0.02, mat("#0d1530", 0.7), 18, 0.026),
+    rod(at(0.595), at(0.61), 0.0225, gold, 18),
+  );
+  c.scene.add(G);
+  // the pips
+  for (let i = 0; i < of; i++) {
+    const X = (i - (of - 1) / 2) * 0.052,
+      on = i < left;
+    G.add(
+      mesh(
+        new T.CylinderGeometry(0.0125, 0.0125, 0.006, 20),
+        on
+          ? new T.MeshBasicMaterial({ color: new T.Color("#fff0c4").multiplyScalar(1.5) })
+          : mat("#050a1c", 0.4),
+        chip ? [X * 0.8 + 0.0, 0.123, 0.128] : [X, top, -0.012],
+        { cast: false },
+      ),
+    );
+    if (on && !chip) G.add(glow("#ffd27a", 0.075, 0.55, [X, top + 0.012, -0.012]));
+  }
+  c.scene.add(contact([b[0] + x, 0.012, b[2] + z], 0.42, 0.2, 0.55, d));
+}
+/** The short aim line: solid, on the felt for a putt, rising off it for a chip, gone within a metre or so. */
+function aimLine(c: Ctx, b: V3, d: number, chip: boolean) {
+  const P: number[] = [],
+    K: number[] = [],
+    I: number[] = [],
+    n = 40,
+    L = chip ? 1.5 : 1.25;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n,
+      r = 0.44 + t * L,
+      y = chip ? 0.03 + (r - 0.3) * 0.62 - (r - 0.3) ** 2 * 0.12 : 0.02,
+      w = lerp(0.021, 0.012, t);
+    for (const q of [-1, 1]) {
+      const [x, z] = ahead(d, r, q * w);
+      P.push(b[0] + x, y, b[2] + z);
+      K.push(1, 1, 1, 0.95 * (1 - smooth(0.35, 1, t)));
+    }
+    if (i) {
+      const a = i * 2;
+      I.push(a - 2, a - 1, a, a - 1, a + 1, a);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(K, 4));
+  g.setIndex(I);
+  const m = new T.Mesh(
+    g,
+    new T.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      fog: false,
+    }),
+  );
+  m.renderOrder = 7;
+  c.scene.add(m);
+}
+/** One round button: the hole seen from above, or a cross to put it away. */
+const mapBtn = (open = false) =>
+  `<div class="btns" style="right:12px;top:12px"><div class="b ico ${open ? "on" : ""}">${
+    open
+      ? '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#06080f" stroke-width="2.6" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg>'
+      : '<svg width="32" height="32" viewBox="1 1 24 24" fill="none"><path d="M8.2 23.2C5 21.6 5.6 17 8 14.6s2.2-4.2 2-7C9.800 4.400 12.500 2.300 16 2.800s5.400 4 4.600 7.200-3.600 4-4.200 7-1.600 5.400-4.200 6.300c-1.400.500-2.800.400-4-.100Z" fill="#4fae52"/><path d="M15.200 11.500V4.200l5.600 2.100-5.600 2.200" stroke="#fff" stroke-width="1.700" stroke-linejoin="round" fill="#ffc531"/><circle cx="10" cy="19.400" r="1.900" fill="#fff"/></svg>'
+  }</div></div>`;
+const ballAt = (c: Ctx, b: V3) =>
+  c.scene.add(ball(b, 0.074), contact([b[0], 0.009, b[2]], 0.19, 0.19, 0.75));
+/** A stroke already played: one thin line on the felt. */
+const played = (c: Ctx, p: V3[]) => trail(c, p, 0.035, "#ffffff", 0.75);
+
 export const shots: Shot[] = [
   {
+    // the whole hole from above, alone, for the first two seconds
     name: "start",
     async run(c) {
       teeCam(c);
       hole1(c, 0);
-      strokes(c, 4, 4, 0.815, 0);
-      c.scene.add(
-        mesh(new T.BoxGeometry(0.62, 0.02, 0.5), mat("#17382a", 0.95), [0.42, 0.006, 0], {
-          cast: false,
-        }),
-        ball([0.42, 0.078, 0]),
-        contact([0.42, 0.02, 0], 0.18, 0.18, 0.7),
-      );
-      await captain(c, "golf_putt", [0, 0, 0], 90);
-      c.hud.innerHTML = btn(false);
+      ballAt(c, [-0.5, 0.074, 0]);
+      c.scene.add(glow("#ffffff", 0.7, 0.35, [-0.5, 0.1, 0]));
     },
   },
   {
-    name: "mid",
+    name: "putt",
+    async run(c) {
+      const b: V3 = [-0.5, 0.074, 0],
+        d = -0.012;
+      strike(c, b, d);
+      hole1(c, 0);
+      pile(c, b, d);
+      ballAt(c, b);
+      power(c, [b[0], 0.01, b[2]], d, 0.62, 0.23);
+      aimLine(c, b, d, false);
+      club(c, b, d, 0.46, 4, 4);
+      c.hud.innerHTML = btn(false) + mapBtn();
+    },
+  },
+  {
+    name: "chip",
+    async run(c) {
+      const b: V3 = [0.42, 0.074, 0.1],
+        d = Math.atan2(1.35 - 0.42, 5.45);
+      strike(c, b, d);
+      hole3(c, 2);
+      pile(c, b, d);
+      ballAt(c, b);
+      power(c, [b[0], 0.01, b[2]], d, 0.74, 0.23);
+      aimLine(c, b, d, true);
+      club(c, b, d, 0.48, 3, 3, true);
+      c.hud.innerHTML = btn(true) + mapBtn();
+    },
+  },
+  {
+    name: "roll",
+    async run(c) {
+      const b: V3 = [-0.545, 0.17, -3.02],
+        tall = c.size.h / c.size.w > 1.8;
+      c.cam([-0.42, 1.5, -0.35], [-0.5, tall ? 0.42 : 0.36, -4.2], tall ? 60 : 52);
+      hole1(c, 0);
+      played(c, [
+        [-0.5, 0.02, -0.6],
+        [-0.51, 0.02, -1.4],
+        [-0.52, 0.02, -2.1],
+        [-0.53, 0.05, -2.35],
+        [-0.54, 0.12, -2.7],
+        [-0.545, 0.125, -2.95],
+      ]);
+      c.scene.add(ball(b, 0.074));
+      c.hud.innerHTML = mapBtn();
+    },
+  },
+  {
+    name: "map",
     async run(c) {
       teeCam(c);
-      evening(c);
-      course(c, {
-        out: [
-          [-0.95, 0.72],
-          [1.42, 0.72],
-          [2.05, -3.6],
-          [2.6, -6.6],
-          [2.3, -9.1],
-          [-2.3, -9.1],
-          [-2.6, -6.6],
-          [-2.15, -3.4],
-          [-1.55, -0.7],
-        ],
-        cup: [0.15, -7.75],
-        flag: "3",
-        holes: [ell(1.0, -3.15, 0.72, 0.52), ell(-0.35, -6.15, 0.42, 0.3, 0.2)],
-      });
-      const s = c.scene;
-      pool(s, 1.0, -3.15, 0.72, 0.52);
-      loop(s, -0.85, -3.7, 0.8, 0.36);
-      spring(s, 1.35, -5.35, 0.46);
-      sand(s, -0.35, -6.15, 0.42, 0.3, 0.2);
-      bank(s, -1.0, -7.45, 1.4, 1.9, 4.5, 0.46, 0.55);
-      plush(s, 1.4, -7.5, 0.56, 0.8, -0.2);
-      lanterns(c, 2);
-      strokes(c, 2, 3, 0.815, 0.23);
-      const B: V3 = [0.42, 0.066, -0.05];
-      s.add(ball(B), contact([B[0], 0.008, B[2]], 0.18, 0.18, 0.7));
-      power(c, B, 0.13, 0.72);
-      await captain(c, "golf_back", [0, 0, -0.05], 90 - 7.5);
-      c.hud.innerHTML = btn(true);
+      hole1(c, 0);
+      const b: V3 = [1.35, 0.074, -4.35];
+      played(c, [
+        [0.42, 0.02, 0],
+        [0.55, 0.02, -0.5],
+        [0.75, 0.02, -1.0],
+        [0.98, 0.2, -1.55],
+      ]);
+      const hop: V3[] = []; // off the spring turf, over the water
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14;
+        hop.push([lerp(0.98, b[0], t), 0.2 + 3.6 * t * (1 - t) - 0.15 * t, lerp(-1.55, b[2], t)]);
+      }
+      played(c, hop);
+      ballAt(c, b);
+      c.scene.add(glow("#ffffff", 0.7, 0.35, [b[0], 0.1, b[2]]));
+      c.hud.innerHTML = mapBtn(true);
     },
   },
   {
@@ -1522,7 +1796,7 @@ async function green(
   }
   // short blades close to the lens, so the green keeps its nap up close
   const R = rng(6),
-    n = 42000,
+    n = 34000,
     g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.1, 1, 0.3], 3));
   g.setAttribute("normal", new T.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));

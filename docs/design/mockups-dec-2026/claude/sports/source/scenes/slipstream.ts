@@ -16,6 +16,7 @@ import {
   fbm,
   rng,
   dressMat,
+  soldier,
   clamp,
   smooth,
   lerp,
@@ -683,7 +684,7 @@ async function rider(
   u: number,
   o: { yaw?: number; lean?: number; near?: boolean } = {},
 ): Promise<T.Object3D> {
-  const m = await glb(name),
+  const m = soldier(await glb(name)),
     q = frame(s),
     n = q.n.clone(),
     y = deg(o.yaw ?? 0),
@@ -766,6 +767,14 @@ function draft(c: Ctx, s0: number, u0: number, s1: number, u1: number, op = 0.4)
     v.addColorStop(1, "rgba(70,215,245,0)");
     g.fillStyle = v;
     g.fillRect(0, 0, 256, 512);
+    const f = g.createLinearGradient(0, 0, 256, 0); // no hard edge down either side
+    f.addColorStop(0, "rgba(0,0,0,0)");
+    f.addColorStop(0.28, "#000");
+    f.addColorStop(0.72, "#000");
+    f.addColorStop(1, "rgba(0,0,0,0)");
+    g.globalCompositeOperation = "destination-in";
+    g.fillStyle = f;
+    g.fillRect(0, 0, 256, 512);
   });
   const P: number[] = [],
     U: number[] = [],
@@ -814,27 +823,28 @@ const look = (c: Ctx, eye: V3, at: V3, fov: number, k = 0.88, roll = 0) => {
   c.cam(eye, at, fov * (tallOf(c) ? 1 : k), roll);
   return eye;
 };
-const JZ = "jz_ride1";
+const JZ = "jz_ride1",
+  CJ = "cj_ride1"; // the armoured Captain
 
 export const shots: Shot[] = [
   {
     name: "start",
     async run(c) {
       const s = -37;
-      const e = look(c, on(s - 4.3, 3.0, 2.5), on(s + 7, 1.7, 0.75), 62, 0.88, 6);
+      const e = look(c, on(s - 4.7, 3.0, 2.95), on(s + 7, 2.5, tallOf(c) ? 0.7 : 0.3), 63, 0.9, 6);
       await velodrome(c, { eye: e, mood: "race", laps: 0 });
-      await rider(c, "jz_ride0", s, 1.75);
+      await rider(c, "cj_ride0", s, 2.3);
       let i = 0;
       for (const [n, d, u] of [
-        ["rider_white", 3.1, 1.2],
-        ["rider_green", 4.6, 2.35],
-        ["rider_purple", 6.4, 1.15],
-        ["rider_blue", 8.2, 2.3],
-        ["rider_red", 10.0, 1.1],
+        ["rider_white", 3.5, 1.05],
+        ["rider_green", 5.6, 2.45],
+        ["rider_purple", 6.9, 1.15],
+        ["rider_blue", 8.8, 2.3],
+        ["rider_red", 10.4, 1.1],
       ] as const) {
         await rider(c, n, s + d, u, { yaw: i++ % 2 ? 0.8 : 0 });
       }
-      draft(c, s + 3.1, 1.2, s, 1.75, 0.3);
+      draft(c, s + 3.5, 1.1, s, 2.25, 0.3);
       energy(c, 1, 0.92);
     },
   },
@@ -842,18 +852,25 @@ export const shots: Shot[] = [
     name: "mid",
     async run(c) {
       const s = -11.5;
-      const e = look(c, on(s - 4.1, 2.75, 2.35), on(s + 9, 1.05, 1.0), 62, 0.88, 1.5);
+      const e = look(
+        c,
+        on(s - 4.2, 2.8, 2.7),
+        on(s + 9, 1.15, tallOf(c) ? 0.9 : 0.35),
+        62,
+        0.9,
+        1.5,
+      );
       await velodrome(c, { eye: e, mood: "up", bell: true, laps: 2 });
-      await rider(c, JZ, s, 2.35);
+      await rider(c, CJ, s, 2.75);
       for (const [n, d, u] of [
-        ["rider_white", 3.6, 1.45],
+        ["rider_white", 3.8, 1.4],
         ["rider_green", 6.0, 1.25],
         ["rider_purple", 8.2, 2.45],
         ["rider_blue", 10.8, 1.25],
         ["rider_red", 13.6, 1.15],
       ] as const)
         await rider(c, n, s + d, u);
-      draft(c, s + 3.6, 1.5, s, 2.3, 0.42);
+      draft(c, s + 3.8, 1.45, s, 2.7, 0.42);
       energy(c, 0.64, 0.52);
     },
   },

@@ -533,7 +533,7 @@ def low_hands(sp=0.17, lean=4, look=0, drop=0.0):
 
 
 for i, (lk, ld) in enumerate([(0, 6), (1, -4), (2, 3), (3, -8), (5, 0)]):
-    CAST[f"wall{i}"] = lambda o, n=f"wall{i}", lk=lk, ld=ld, i=i: footballer(n, lk, low_hands(0.15 + 0.012 * i, 3 + i, ld, 0.004 * i), o)
+    CAST[f"wall{i}"] = lambda o, n=f"wall{i}", lk=lk, ld=ld, i=i: footballer(n, lk, low_hands(0.15 + 0.012 * i, 3.6 + i, ld, 0.004 * i), o)
 
 
 def wall_jump(k):

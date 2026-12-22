@@ -2,14 +2,16 @@
 
 Pictures only. No game code, check or fixture is changed by this folder.
 
-| Game | Sheet | Based on |
-|---|---|---|
-| Top Bins (`freekick`) | [sheet](freekick/freekick-sheet.jpg) | Codex direction C, the floodlit night stadium |
-| Home Run (`homerun`) | [sheet](homerun/homerun-sheet.jpg) | Codex direction C, the night ballpark |
-| Crazy Golf (`minigolf`) | [sheet](minigolf/minigolf-sheet.jpg) | Codex direction A, the pier at dusk |
-| Apex (`racing`) | [sheet](racing/racing-sheet.jpg) | Codex's direction, all three circuits |
-| Slipstream (`slipstream`) | [sheet](slipstream/slipstream-sheet.jpg) | Codex direction B, the glass velodrome |
-| Downhill (`downhill`) | [sheet](downhill/downhill-sheet.jpg) | Codex direction B, the daylight village |
+**Round 2 (play screens) is in [round-2/](round-2/README.md)**, with round 1 beside it. The rest of this page is round 1.
+
+| Game                      | Sheet                                    | Based on                                      |
+| ------------------------- | ---------------------------------------- | --------------------------------------------- |
+| Top Bins (`freekick`)     | [sheet](freekick/freekick-sheet.jpg)     | Codex direction C, the floodlit night stadium |
+| Home Run (`homerun`)      | [sheet](homerun/homerun-sheet.jpg)       | Codex direction C, the night ballpark         |
+| Crazy Golf (`minigolf`)   | [sheet](minigolf/minigolf-sheet.jpg)     | Codex direction A, the pier at dusk           |
+| Apex (`racing`)           | [sheet](racing/racing-sheet.jpg)         | Codex's direction, all three circuits         |
+| Slipstream (`slipstream`) | [sheet](slipstream/slipstream-sheet.jpg) | Codex direction B, the glass velodrome        |
+| Downhill (`downhill`)     | [sheet](downhill/downhill-sheet.jpg)     | Codex direction B, the daylight village       |
 
 Every sheet has today's screen, then start, mid-play, and the win and the loss as three key frames each (beginning, peak, end), at 390×844 and 375×667. The single frames are in `<game>/frames/` at 2×.
 
@@ -41,6 +43,12 @@ MH_DATA=<makehuman/data> TEXDIR=<tmp> ARCHIVO=<archivo.ttf> python source/blende
 python source/blender/car.py <models>
 ```
 
+The armoured Captain Joulz of round 2 is built from the signed sheet's own source, on the Action mockup branch (`docs/design/mockups-dec-2026/claude/captain-joulz/source`). Until that branch is merged, point `CAPTAIN_SRC` at a copy of it:
+
+```bash
+CAPTAIN_SRC=<captain-joulz/source> python source/blender/soldier.py <models>
+```
+
 ```bash
 MODELS=<models> bun source/shoot.ts downhill all --size=390x844,375x667 --dpr=2 --out=<renders>
 ```
@@ -48,3 +56,9 @@ MODELS=<models> bun source/shoot.ts downhill all --size=390x844,375x667 --dpr=2 
 ```bash
 ARCHIVO=<archivo.ttf> python source/sheet.py <renders> <headers> <today> .
 ```
+
+```bash
+ARCHIVO=<archivo.ttf> python source/sheet2.py <renders> <headers> round-2
+```
+
+Round 1's start and mid-play scenes for Crazy Golf, Downhill, Apex, Slipstream and Top Bins were redrawn for round 2. The code that drew the round 1 versions is in commit `ef7d63541`.

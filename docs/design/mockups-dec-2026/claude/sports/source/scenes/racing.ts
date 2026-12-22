@@ -18,6 +18,7 @@ import {
   fbm,
   rng,
   dressMat,
+  soldier,
   clamp,
   smooth,
   lerp,
@@ -73,6 +74,8 @@ async function car(
     brake?: boolean;
     pitch?: number;
     empty?: boolean;
+    /** The armoured Captain at the wheel (round 2). */
+    soldier?: boolean;
   } = {},
 ): Promise<T.Group> {
   const g = new T.Group(),
@@ -145,7 +148,12 @@ async function car(
   body.rotation.z = deg(o.roll ?? 0);
   body.rotation.x = deg(o.pitch ?? 0);
   g.add(body);
-  if (o.empty)
+  if (o.soldier) {
+    const h = soldier(await glb("cj_head"));
+    h.position.set(0, 0.728 - 1.665, -0.03);
+    body.add(h);
+  }
+  if (o.empty || o.soldier)
     for (const n of ["jz_shell", "jz_visor", "jz_gold"])
       dressMat(b, n, (_m, q) => {
         q.visible = false;
@@ -709,8 +717,19 @@ const chase = (
   );
 };
 
+/** Round 2's chase camera: high enough to look over the car at the bend and both roads. */
+const over = (c: Ctx, o: { x: number; at: V3; roll?: number }) => {
+  const tall = c.size.h / c.size.w > 1.8;
+  return c.cam(
+    [o.x, tall ? 4.7 : 4.8, tall ? 8.1 : 9.0],
+    [o.at[0], o.at[1] + (tall ? -0.25 : -0.95), o.at[2]],
+    tall ? 60 : 50,
+    o.roll ?? 0,
+  );
+};
+
 /* ---------- Sunset Park */
-function sunsetAir(c: Ctx, sunU = 0.73): void {
+function sunsetAir(c: Ctx, sunU = 0.73, sunV = 0.15): void {
   const s = c.scene;
   dome(
     s,
@@ -729,9 +748,9 @@ function sunsetAir(c: Ctx, sunU = 0.73): void {
       const w = fbm(N, x / 70, y / 9, 6),
         m = smooth(0.47, 0.6, w) * Math.exp(-((hh - 0.26) ** 2) * 14),
         lit = mixc([255, 190, 128], [150, 70, 118], clamp(hh * 2.4)),
-        e = du * du + (hh - 0.15) ** 2 * 3.2,
+        e = du * du + (hh - sunV) ** 2 * 3.2,
         sg = Math.exp(-e * 26),
-        dsk = smooth(0.0016, 0.001, du * du + (hh - 0.15) ** 2 * 2.47 * 1),
+        dsk = smooth(0.0016, 0.001, du * du + (hh - sunV) ** 2 * 2.47),
         q = mixc(base, lit, m * 0.8);
       return h < 0
         ? [150, 96, 92]
@@ -818,9 +837,189 @@ function gore(s: T.Object3D, at: V3, yaw: number, a = GOLD, b = NAVY): void {
   );
   s.add(g);
 }
+/** The racing line: solid paint on the tarmac, wide into the bend, tight to the inside kerb, wide out of it. */
+function racingLine(s: T.Object3D, p: Path, x0: number, t0 = 0.02): void {
+  const off = (t: number) => {
+      const a = lerp(x0, -0.7, smooth(0.13, 0.24, t));
+      return lerp(lerp(a, 4.0, smooth(0.22, 0.44, t)), -2.6, smooth(0.5, 0.74, t));
+    },
+    n = 220,
+    P: number[] = [],
+    U: number[] = [],
+    I: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = lerp(t0, 0.8, i / n),
+      w = 0.19 + 0.13 * smooth(0.15, 0.45, t); // a touch wider far off, so it holds up at a distance
+    P.push(...p.at(t, off(t) - w, 0.05), ...p.at(t, off(t) + w, 0.05));
+    U.push(0, (t * p.L) / 3, 1, (t * p.L) / 3);
+    if (i) {
+      const a = i * 2;
+      I.push(a - 2, a - 1, a, a - 1, a + 1, a);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  const worn = paint(64, 256, (x, y) => {
+    const k = 0.86 + (N(x * 0.7, y * 0.12) - 0.5) * 0.34;
+    return [255 * k, 184 * k, 44 * k];
+  });
+  s.add(
+    mesh(
+      g,
+      new T.MeshStandardMaterial({
+        map: worn,
+        roughness: 0.55,
+        side: T.DoubleSide,
+        emissive: "#ffab1c",
+        emissiveIntensity: 0.32,
+      }),
+      undefined,
+      { cast: false },
+    ),
+  );
+}
+/** The way into the other road: its own surface laid out across the main one, its own kerbs, a lamp every few metres. */
+function entry(
+  s: T.Object3D,
+  A: Path,
+  o: {
+    w: number;
+    tex: T.Texture;
+    vm: number;
+    lamp: string;
+    to: number;
+    env?: number;
+    core?: string;
+  },
+): void {
+  const h = o.w / 2,
+    t0 = 0.085,
+    n = 90,
+    P: number[] = [],
+    U: number[] = [],
+    I: number[] = [],
+    L: V3[] = [],
+    Rr: V3[] = [],
+    rt = (t: number) => lerp(-h + 0.15, h, smooth(t0, 0.215, t));
+  for (let i = 0; i <= n; i++) {
+    const t = lerp(t0, 0.36, i / n),
+      r = rt(t);
+    for (let j = 0; j <= 4; j++) {
+      const x = lerp(-h, r, j / 4);
+      const q = A.at(t, x, 0.036);
+      P.push(q[0], Math.max(q[1], 0.042), q[2]);
+      U.push((x + h) / o.w, (t * A.L) / o.vm);
+    }
+    L.push(A.at(t, -h, 0.045));
+    Rr.push(A.at(t, r, 0.045));
+    if (i)
+      for (let j = 0; j < 4; j++) {
+        const a = (i - 1) * 5 + j;
+        I.push(a, a + 1, a + 5, a + 1, a + 6, a + 5);
+      }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  s.add(
+    mesh(
+      g,
+      new T.MeshStandardMaterial({
+        map: o.tex,
+        roughness: 0.8,
+        side: T.DoubleSide,
+        envMapIntensity: o.env ?? 0.5,
+      }),
+      undefined,
+      { cast: false },
+    ),
+  );
+  // a gold and navy kerb the whole way in, flat enough to drive over on the main road's side
+  const edge = (side: number, a: number, b: number, w: number, f: (t: number) => number) => {
+    const p: number[] = [],
+      u: number[] = [],
+      ix: number[] = [],
+      m = 100;
+    for (let i = 0; i <= m; i++) {
+      const t = lerp(a, b, i / m),
+        e = smooth(0, 0.05, i / m);
+      for (const [x, y, k] of [
+        [0, 0.044, 0],
+        [w * 0.5, 0.044 + 0.05 * e, 0.5],
+        [w, 0.04, 1],
+      ] as const) {
+        p.push(...A.at(t, f(t) + side * x, y));
+        u.push(k, (t * A.L) / 2.6);
+      }
+      if (i)
+        for (let j = 0; j < 2; j++) {
+          const q = (i - 1) * 3 + j;
+          ix.push(q, q + 1, q + 3, q + 1, q + 4, q + 3);
+        }
+    }
+    const kg = new T.BufferGeometry();
+    kg.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+    kg.setAttribute("uv", new T.Float32BufferAttribute(u, 2));
+    kg.setIndex(ix);
+    kg.computeVertexNormals();
+    s.add(
+      mesh(
+        kg,
+        new T.MeshPhysicalMaterial({
+          map: blocks(GOLD, NAVY, 4),
+          roughness: 0.6,
+          clearcoat: 0.3,
+          side: T.DoubleSide,
+          envMapIntensity: 0.6,
+        }),
+        undefined,
+        { cast: false },
+      ),
+    );
+  };
+  edge(-1, t0, o.to, 0.95, () => -h);
+  edge(1, 0.12, 0.29, 0.42, rt);
+  edge(1, 0.29, o.to, 0.95, () => h);
+  // lamps let into the kerb tops: the way in is lit from the first metre
+  const lampAt = (t: number, x: number, k: number) => {
+    const p = A.at(t, x, 0.1),
+      dome0 = mesh(
+        new T.SphereGeometry(0.15 * k, 18, 12, 0, 6.283, 0, 1.571),
+        new T.MeshBasicMaterial({
+          color: new T.Color(o.core ?? o.lamp).multiplyScalar(1.6),
+          fog: false,
+        }),
+        p,
+        { cast: false },
+      );
+    s.add(
+      mesh(new T.CylinderGeometry(0.2 * k, 0.23 * k, 0.07, 20), mat(NAVY, 0.4, 0.3), [
+        p[0],
+        p[1] - 0.02,
+        p[2],
+      ]),
+      dome0,
+      glow(o.lamp, 1.5 * k, 0.75, [p[0], p[1] + 0.1, p[2]]),
+    );
+  };
+  for (let i = 0; i < 16; i++) {
+    const t = lerp(t0 + 0.01, o.to - 0.01, i / 15);
+    lampAt(t, -h - 0.55, 1);
+    if (t > 0.3) lampAt(t, h + 0.55, 1);
+  }
+  for (let i = 0; i < 8; i++) {
+    const t = lerp(0.135, 0.29, i / 7); // small studs along the edge you cross
+    lampAt(t, rt(t) + 0.21, 0.62);
+  }
+}
 async function park(c: Ctx): Promise<void> {
   const s = c.scene;
-  sunsetAir(c, 0.79);
+  sunsetAir(c, 0.774, c.size.h / c.size.w > 1.8 ? 0.15 : 0.108);
   ground(s, grassTex([116, 122, 58], [78, 98, 46]));
   const M = new Path([
       [0, 0, 30],
@@ -847,8 +1046,16 @@ async function park(c: Ctx): Promise<void> {
   road(s, M, { w: 11, tex: mainTex(), y: 0.03, gapL: [0.17, 0.375] });
   kerb(s, M, 5.5, 1, 0.2, 0.62);
   kerb(s, M, -5.5, -1, 0.42, 0.8);
-  kerb(s, A, 3.2, 1, 0.345, 0.62, GOLD, NAVY, 0.8);
-  kerb(s, A, -3.2, -1, 0.17, 0.72, GOLD, NAVY, 0.8);
+  entry(s, A, {
+    w: 6.4,
+    tex: brick(),
+    vm: 6,
+    lamp: "#ffb347",
+    core: "#ffe2a6",
+    to: 0.62,
+    env: 0.4,
+  });
+  racingLine(s, M, 0.6);
   wall(s, M, 12.5, { t0: 0, t1: 0.95 });
   wall(s, M, -11, { t0: 0, t1: 0.12 });
   gore(s, [-1.35, 0, -37], 0);
@@ -1071,8 +1278,8 @@ async function harbour(c: Ctx): Promise<void> {
   road(s, M, { w: 11, tex: asphalt([72, 78, 90]), y: 0.03, gapL: [0.17, 0.375] });
   kerb(s, M, 5.5, 1, 0.2, 0.62);
   kerb(s, M, -5.5, -1, 0.42, 0.8);
-  kerb(s, A, 3.1, 1, 0.24, 0.5, GOLD, NAVY, 0.7);
-  kerb(s, A, -3.1, -1, 0.13, 0.5, GOLD, NAVY, 0.7);
+  entry(s, A, { w: 6.2, tex: slab, vm: 16, lamp: "#ffa21c", core: "#ffc14d", to: 0.42 });
+  racingLine(s, M, 0.2);
   wall(s, M, 12.5, { t0: 0, t1: 0.95 });
   wall(s, M, -10.5, { t0: 0, t1: 0.1 });
   gore(s, [-1.6, 0, -36.5], 0);
@@ -1282,8 +1489,8 @@ async function ridgeLoop(c: Ctx): Promise<void> {
             : mixc([48, 58, 122], [12, 18, 54], clamp((hh - 0.12) / 0.5)),
         w = fbm(N, x / 90, y / 13, 6),
         m = smooth(0.48, 0.66, w) * Math.exp(-((hh - 0.2) ** 2) * 18),
-        du = (x / 2048 - 0.789) * 6.283,
-        dv = (hh - 0.265) * 1.571,
+        du = (x / 2048 - 0.7305) * 6.283,
+        dv = (hh - (c.size.h / c.size.w > 1.8 ? 0.128 : 0.1)) * 1.571,
         r = Math.hypot(du, dv),
         moon = smooth(0.046, 0.043, r),
         crat = fbm(N, x / 7, y / 7, 3),
@@ -1352,8 +1559,8 @@ async function ridgeLoop(c: Ctx): Promise<void> {
   road(s, M, { w: 11, tex: asphalt([74, 78, 98]), y: 0.03, gapL: [0.17, 0.375], rough: 0.62 });
   kerb(s, M, 5.5, 1, 0.2, 0.62);
   kerb(s, M, -5.5, -1, 0.42, 0.8);
-  kerb(s, A, 3.2, 1, 0.24, 0.31, GOLD, NAVY, 0.7);
-  kerb(s, A, -3.2, -1, 0.13, 0.31, GOLD, NAVY, 0.7);
+  entry(s, A, { w: 6.4, tex: con, vm: 16, lamp: "#ff9d3a", core: "#ffd08a", to: 0.31, env: 0.7 });
+  racingLine(s, M, 0.6);
   wall(s, M, 10.2, { t0: 0, t1: 0.98 });
   gore(s, [-1.4, 0, -36], 0);
   // the mountain: a rock face with the tunnel bored through it
@@ -1930,9 +2137,9 @@ export const shots: Shot[] = [
   {
     name: "park",
     async run(c) {
-      chase(c, { at: [-0.1, 0.45, -9], dx: 0.35, roll: 1.2 });
+      over(c, { x: 0.35, at: [0.75, 0.35, -15], roll: 0.8 });
       await park(c);
-      await car(c, [0.3, 0, 0], 180 + 2.5, { spin: true, steer: 3, roll: -0.8 });
+      await car(c, [0.3, 0, 0], 180 + 2.5, { soldier: true, spin: true, steer: 3, roll: -0.8 });
       vortex(c, 2.5, [0.3, 0, 0]);
       speed(c, 268, "ready");
     },
@@ -1940,9 +2147,9 @@ export const shots: Shot[] = [
   {
     name: "harbour",
     async run(c) {
-      chase(c, { at: [-0.6, 0.45, -9], dx: 0.1, roll: -1.2 });
+      over(c, { x: 0.2, at: [0.5, 0.35, -15], roll: -0.6 });
       await harbour(c);
-      await car(c, [-0.2, 0, 0], 180 + 5, { spin: true, steer: 5, roll: -1 });
+      await car(c, [-0.2, 0, 0], 180 + 5, { soldier: true, spin: true, steer: 5, roll: -1 });
       vortex(c, 5, [-0.2, 0, 0]);
       speed(c, 241, "used");
     },
@@ -1950,9 +2157,9 @@ export const shots: Shot[] = [
   {
     name: "ridge",
     async run(c) {
-      chase(c, { at: [0.2, 0.45, -9], dx: 0.4 });
+      over(c, { x: 0.35, at: [0.55, 0.35, -15] });
       await ridgeLoop(c);
-      await car(c, [0.3, 0, 0], 180 + 1, { spin: true });
+      await car(c, [0.3, 0, 0], 180 + 1, { soldier: true, spin: true });
       vortex(c, 1, [0.3, 0, 0]);
       speed(c, 312, "on");
     },

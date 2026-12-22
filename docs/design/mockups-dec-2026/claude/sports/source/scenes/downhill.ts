@@ -16,6 +16,7 @@ import {
   fbm,
   rng,
   dressMat,
+  soldier,
   clamp,
   smooth,
   lerp,
@@ -59,9 +60,12 @@ const hill = (x: number, z: number) => {
 };
 const pitch = (z: number) => Math.atan2(fall(z + 0.6) - fall(z - 0.6), 1.2);
 /** Gate i of 24: which side it asks for, and where it stands. */
+let slim = false; // round 2 sets the gates a little closer in, so a whole gate fits a phone's width
 const gate = (i: number) => {
   const z = -9 - i * 6.35,
-    x = mid(z) + (i % 2 ? 1 : -1) * (3.7 + 0.6 * Math.sin(i * 2.1));
+    x =
+      mid(z) +
+      (i % 2 ? 1 : -1) * (slim ? 1.8 + 0.2 * Math.sin(i * 2.1) : 3.7 + 0.6 * Math.sin(i * 2.1));
   return { x, z, col: i % 2 ? BLUE : RED };
 };
 
@@ -416,6 +420,8 @@ async function mountain(
     back?: boolean;
     split?: [string, string];
     trackTo?: number;
+    /** Round 2: the next gate stands out, the later ones fade, and what is behind the course is quieter. */
+    clear?: boolean;
   },
 ): Promise<void> {
   const s = c.scene,
@@ -443,7 +449,7 @@ async function mountain(
     [{ dir: sd, size: 6, color: "#fff0d4", power: 26 }],
     0.62,
   );
-  s.fog = new T.Fog("#cfe3f6", 90, 1050);
+  s.fog = new T.Fog("#cfe3f6", o.clear ? 60 : 90, o.clear ? 820 : 1050);
   s.add(new T.HemisphereLight("#a8cbff", "#dfeaff", 0.62));
   const fz = o.back ? o.eye[2] + 14 : o.eye[2] - 18;
   sun(
@@ -597,8 +603,9 @@ async function mountain(
         alphaTest: 0.3,
         side: T.DoubleSide,
         roughness: 0.7,
+        color: o.clear ? "#e9c3bb" : "#ffffff",
         emissive: "#ff4a1c",
-        emissiveIntensity: 0.12,
+        emissiveIntensity: o.clear ? 0.04 : 0.12,
       }),
     );
     s.add(m);
@@ -618,6 +625,10 @@ async function mountain(
       }),
     PT: Record<string, T.Texture> = { [RED]: pan(RED), [BLUE]: pan(BLUE) };
   for (let i = 0; i < 24; i++) {
+    if (o.clear) {
+      clearGate(s, i, i - o.passed, PT);
+      continue;
+    }
     const g0 = gate(i),
       lit = i < o.passed,
       next = i === o.passed && o.mood !== "hush";
@@ -662,6 +673,10 @@ async function mountain(
   }
   // timing arches after gates eight and sixteen: the split, on the arch itself
   for (const i of [8, 16]) {
+    if (o.clear) {
+      highArch(s, i, i === 8 ? o.split : undefined);
+      continue;
+    }
     const z = gate(i - 1).z - 5.2,
       y = fall(z),
       nv = mat(NAVY, 0.35, 0.2, { clearcoat: 0.7 }),
@@ -780,6 +795,7 @@ async function mountain(
     [-34, -210, 30, 1],
     [40, -216, -36, 2],
   ];
+  const built = s.children.length;
   for (const [x, z, yaw, k] of H) {
     if (o.back ? z < o.eye[2] - 8 : z > o.eye[2] + 6) continue;
     chalet(s, mid(z) + x, z, yaw, {
@@ -789,6 +805,23 @@ async function mountain(
     });
   }
   if (!o.back) church(s, -9.5, -238);
+  if (o.clear) {
+    const done = new Set<T.Material>(),
+      air = new T.Color("#c9dcef");
+    for (const g of s.children.slice(built))
+      g.traverse((q) => {
+        const m = (q as T.Mesh).material as T.MeshStandardMaterial | undefined;
+        if (!m?.color || done.has(m)) return;
+        done.add(m);
+        m.color.lerp(air, 0.12);
+        m.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace(
+            "#include <fog_fragment>",
+            "gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.70,.80,.90), .42);\n#include <fog_fragment>",
+          );
+        };
+      });
+  }
   const R = rng(17),
     L: { p: V3; h: number }[] = [];
   for (let i = 0; i < 2600 && L.length < 300; i++) {
@@ -837,7 +870,7 @@ async function mountain(
   for (const e of [-1, 1])
     for (let z = 2; z > FIN - 26; z -= 0.6) {
       const fin = z < FIN + 34,
-        rows = fin ? 6 : z % 40 > -13 ? 2 : 0;
+        rows = fin ? (o.clear ? 4 : 6) : z % 40 > -13 ? (o.clear ? 1 : 2) : 0;
       for (let r = 0; r < rows; r++) {
         if (R() < (fin ? 0.06 : 0.35)) continue;
         const x = mid(z) + e * (HALF + 1.0 + r * 0.85 + R() * 0.2),
@@ -870,7 +903,9 @@ async function mountain(
   crowd(c, at, fans, {
     eye: o.eye,
     seed: 6,
-    fog: { color: "#cfe3f6", near: 70, far: 420, max: 0.6 },
+    fog: o.clear
+      ? { color: "#cfe0f2", near: -40, far: 90, max: 0.36 }
+      : { color: "#cfe3f6", near: 70, far: 420, max: 0.6 },
     mix:
       o.mood === "hush"
         ? [0.06, 0.4, 0.08, 0.46]
@@ -885,7 +920,7 @@ async function mountain(
       bolt(g, 62, 40, 60, a === GOLD ? NAVY : "#fff");
     }),
   );
-  for (let i = 0; i < 6; i++)
+  for (let i = 0; i < (o.clear ? 2 : 6); i++)
     for (const e of [-1, 1]) {
       const z = FIN + 4 + i * 7;
       flag(
@@ -900,6 +935,157 @@ async function mountain(
       );
     }
 }
+/** A gate by its place in the queue: `k` 0 is the next one (tall, lamps lit, a band of light across the snow between
+ * its panels); each one after it is paler; one already taken keeps its amber lamps. */
+function clearGate(s: T.Object3D, i: number, k: number, PT: Record<string, T.Texture>): void {
+  const g0 = gate(i),
+    next = k === 0,
+    lit = k < 0,
+    op = k <= 0 ? 1 : ([0.62, 0.36, 0.2, 0.12][k - 1] ?? 0.07),
+    H = next ? 2.15 : 1.85,
+    W = next ? 1.06 : 0.92,
+    fade = { transparent: op < 1, opacity: op, depthWrite: op >= 1 };
+  for (const e of [-1, 1]) {
+    const cx = g0.x + e * 1.62,
+      y = hill(cx, g0.z),
+      pm = mat(g0.col, 0.35, 0, { clearcoat: 0.5, ...fade }),
+      sag = new T.PlaneGeometry(W, W * 0.8, 10, 4),
+      P = sag.getAttribute("position");
+    for (let j = 0; j < P.count; j++) P.setZ(j, Math.sin((P.getX(j) / W + 0.5) * Math.PI) * 0.07);
+    sag.computeVertexNormals();
+    for (const q of [-0.52 * W, 0.52 * W]) {
+      s.add(
+        mesh(
+          rod([cx + q, y - 0.2, g0.z], [cx + q, y + H, g0.z], next ? 0.05 : 0.038, pm, 12).geometry,
+          pm,
+          [0, 0, 0],
+          { cast: op > 0.5 },
+        ),
+      );
+      const r = s.children[s.children.length - 1]!,
+        o = rod([cx + q, y - 0.2, g0.z], [cx + q, y + H, g0.z], next ? 0.05 : 0.038, pm, 12);
+      r.position.copy(o.position);
+      r.quaternion.copy(o.quaternion);
+      r.scale.copy(o.scale);
+      if (lit || next)
+        s.add(
+          mesh(
+            new T.SphereGeometry(0.11, 18, 12),
+            new T.MeshBasicMaterial({
+              color: lit ? new T.Color("#ff9d14").multiplyScalar(1.35) : new T.Color("#ffffff"),
+              fog: false,
+            }),
+            [cx + q, y + H + 0.05, g0.z],
+            { cast: false },
+          ),
+          glow(lit ? "#ff8a10" : "#ffffff", next ? 1.0 : 0.7, 0.8, [cx + q, y + H + 0.05, g0.z]),
+        );
+    }
+    s.add(
+      mesh(
+        sag,
+        new T.MeshStandardMaterial({
+          map: PT[g0.col]!,
+          side: T.DoubleSide,
+          roughness: 0.65,
+          emissive: g0.col,
+          emissiveIntensity: next ? 0.35 : 0,
+          ...fade,
+        }),
+        [cx, y + H - 0.55, g0.z],
+        { cast: op > 0.5 },
+      ),
+    );
+    if (op > 0.3) s.add(contact([cx, y + 0.03, g0.z], 1.3, 0.4, 0.35 * op));
+  }
+  if (!next) return;
+  // the way through: the gate's own colour lying on the snow between its panels
+  const w = 1.12,
+    d = 1.0,
+    P: number[] = [],
+    K: number[] = [],
+    I: number[] = [],
+    cl = new T.Color(g0.col).lerp(new T.Color("#ffffff"), 0.12);
+  const nx = 12,
+    nz = 6;
+  for (let a = 0; a <= nz; a++)
+    for (let b = 0; b <= nx; b++) {
+      const x = g0.x + lerp(-w, w, b / nx),
+        z = g0.z + lerp(-d, d, a / nz),
+        e = Math.sin((Math.PI * a) / nz) * smooth(0, 0.12, b / nx) * smooth(1, 0.88, b / nx);
+      P.push(x, hill(x, z) + 0.025, z);
+      K.push(cl.r, cl.g, cl.b, 0.72 * e);
+      if (a && b) {
+        const q = a * (nx + 1) + b;
+        I.push(q, q - 1, q - nx - 1, q - 1, q - nx - 2, q - nx - 1);
+      }
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(K, 4));
+  g.setIndex(I);
+  const m = new T.Mesh(
+    g,
+    new T.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  );
+  m.renderOrder = 1;
+  s.add(m);
+}
+/** A timing arch that stands taller than the camera rides, so its beam can never cross the course. */
+function highArch(s: T.Object3D, i: number, split?: [string, string]): void {
+  const z = gate(i).z - 3.2,
+    y = fall(z),
+    m0 = mid(z),
+    h = 8.4,
+    wh = mat("#f3f6fb", 0.4, 0, { clearcoat: 0.4 }),
+    nv = mat(NAVY, 0.35, 0.2, { clearcoat: 0.7 });
+  for (const e of [-1, 1])
+    s.add(rod([m0 + e * 9.6, y - 0.3, z], [m0 + e * 9.6, y + h, z], 0.15, wh, 16));
+  for (const [a, b] of [
+    [0, 0.25],
+    [0, -0.25],
+    [0.62, 0],
+  ] as const)
+    s.add(rod([m0 - 9.6, y + h + a, z + b], [m0 + 9.6, y + h + a, z + b], 0.05, wh, 10));
+  for (let k = 0; k < 24; k++) {
+    const x0 = m0 - 9.6 + k * 0.8;
+    for (const b of [-0.25, 0.25])
+      s.add(
+        rod([x0, y + h, z + b], [x0 + 0.4, y + h + 0.62, z], 0.022, wh, 6),
+        rod([x0 + 0.4, y + h + 0.62, z], [x0 + 0.8, y + h, z + b], 0.022, wh, 6),
+      );
+  }
+  const bw = split ? 5.0 : 1.5,
+    bx = split ? lerp(m0, gate(i).x, 0.25) : m0;
+  s.add(mesh(new T.BoxGeometry(bw, 1.12, 0.3), nv, [bx, y + h + 0.28, z + 0.32]));
+  s.add(mesh(new T.BoxGeometry(bw + 0.06, 0.12, 0.42), snowMat(), [bx, y + h + 0.88, z + 0.32]));
+  const t = split
+    ? tex(1024, 200, (g) => {
+        g.textBaseline = "middle";
+        g.font = "800 158px Archivo";
+        g.textAlign = "right";
+        g.fillStyle = "#ffffff";
+        g.fillText(split[0], 486, 106);
+        g.textAlign = "left";
+        g.fillStyle = "#4df0a0";
+        g.fillText(split[1], 536, 106);
+      })
+    : tex(128, 128, (g) => bolt(g, 60, 64, 116, GOLD));
+  s.add(
+    new T.Mesh(
+      new T.PlaneGeometry(split ? 4.8 : 0.95, split ? 0.9375 : 0.95),
+      new T.MeshBasicMaterial({ map: t, transparent: true, fog: false }),
+    )
+      .translateX(bx)
+      .translateY(y + h + 0.28)
+      .translateZ(z + 0.49),
+  );
+}
 /** Captain Joulz on skis, set to the slope; `yaw` 0 faces down the hill. */
 async function skier(
   c: Ctx,
@@ -909,7 +1095,7 @@ async function skier(
   yaw = 0,
   o: { flip?: boolean; lift?: number } = {},
 ): Promise<void> {
-  const m = await glb(name),
+  const m = soldier(await glb(name)),
     g = new T.Group(),
     q = new T.Group();
   if (o.flip) m.scale.x = -1;
@@ -1078,12 +1264,51 @@ const lineX = (z: number) => {
   return lerp(p(a), p(a + 1), t * t * (3 - 2 * t));
 };
 
+/** The round 2 chase camera: higher, so the gates climb the screen one above another instead of bunching. */
+const ride = (c: Ctx, x: number, z: number, next: number, up = 0): V3 => {
+  const g = gate(next),
+    tx = lerp(x, g.x, 0.78),
+    e = Y(lerp(x, g.x, 0.2), z + 6.9, 0);
+  e[1] = hill(x, z + 6.9) + 4.8;
+  return look(c, e, [tx, hill(0, z - 9) + 0.75 + up, z - 9], 60, up ? 0.95 : 0.86);
+};
+/** Snow off the outside edge; `side` +1 throws it to the right of the screen. */
+function billow(c: Ctx, x: number, z: number, side: number): void {
+  const P: { p: V3; s: number; o: number }[] = [],
+    R = rng(2);
+  for (let i = 0; i < 22; i++) {
+    const k = i / 22;
+    P.push({
+      p: Y(x + side * (0.5 + k * 1.3 + R() * 0.3), z + 0.5 + k * 1.3, 0.14 + k * 0.3 + R() * 0.12),
+      s: 0.4 + k * 0.8,
+      o: 0.66 - k * 0.42,
+    });
+  }
+  spray(c, P, [
+    { from: Y(x + side * 0.4, z + 0.3, 0.05), dir: [side * 1.7, 0.6, 1.3], n: 380, sp: 1.1 },
+  ]);
+}
+/** At gate i, carving hard for the one after it. */
+async function turn(c: Ctx, i: number): Promise<void> {
+  slim = true;
+  const g = gate(i),
+    side = i % 2 ? 1 : -1,
+    z = g.z - 0.5,
+    x = g.x - side * 0.05;
+  const e = ride(c, x, z, i + 1);
+  await mountain(c, { eye: e, passed: i + 1, clear: true });
+  await skier(c, side > 0 ? "cj_ski_carve" : "cj_ski_carve_r", x, z, side * 22);
+  tracks(c, (q) => lineX(q) + (x - lineX(z)) * smooth(z + 9, z, q), z + 0.7, z + 9, 0.5);
+  billow(c, x, z, side);
+}
+
 export const shots: Shot[] = [
   {
     name: "start",
     async run(c) {
-      const e = look(c, [0.75, hill(0, 6) + 3.0, 5.6], [0.1, hill(0, -12) - 0.4, -14], 60);
-      await mountain(c, { eye: e, passed: 0 });
+      slim = true;
+      const e = look(c, [-0.35, hill(0, 6) + 4.3, 6.2], [-0.85, hill(0, -10) - 1.3, -12], 58);
+      await mountain(c, { eye: e, passed: 0, clear: true });
       const s = c.scene,
         w = mat("#a9713f", 0.7),
         wh = mat("#f3f6fb", 0.4, 0, { clearcoat: 0.4 }),
@@ -1130,76 +1355,45 @@ export const shots: Shot[] = [
       );
       void w;
       void wh;
-      await skier(c, "ski_start", 0, 0.35);
+      await skier(c, "cj_ski_start", 0, 0.35);
     },
   },
   {
-    name: "push",
+    name: "turn1",
     async run(c) {
-      const z = -4.2,
-        x = -0.4;
-      const e = look(c, Y(x + 0.7, z + 4.7, 2.35), [x - 0.35, hill(x, z - 10) + 0.55, z - 10], 62);
-      await mountain(c, { eye: e, passed: 0 });
-      await skier(c, "ski_push", x, z, 6);
-      tracks(c, (q) => x * smooth(0, z, q), z + 0.4, 1);
-      spray(
-        c,
-        [...Array(9)].map((_, i) => ({
-          p: [x + (i % 2 ? 0.55 : -0.55) + 0.05 * i, hill(x, z) + 0.12, z + 0.55 + i * 0.09] as V3,
-          s: 0.35 + i * 0.05,
-          o: 0.6,
-        })),
-        [
-          { from: Y(x - 0.55, z + 0.4, 0.02), dir: [-0.15, 0.4, 0.7], n: 90, sp: 0.5, size: 0.016 },
-          { from: Y(x + 0.55, z + 0.4, 0.02), dir: [0.15, 0.4, 0.7], n: 90, sp: 0.5, size: 0.016 },
-        ],
-      );
+      await turn(c, 4);
     },
   },
   {
-    name: "mid",
+    name: "turn2",
     async run(c) {
-      const g = gate(7),
-        z = g.z + 1.1,
-        x = g.x + 0.1;
-      const e = look(
-        c,
-        Y(x, z + 6.4, 2.95),
-        [mid(z - 12) * 0.15 + x * 0.85, hill(0, z - 10) + 1.0, z - 10],
-        64,
-        0.88,
-        -1.5,
-      );
-      await mountain(c, { eye: e, passed: 7, split: ["19.08", "−0.34"] });
-      await skier(c, "ski_carve", x, z, 16, { flip: false });
-      tracks(c, (q) => lineX(q) + (x - lineX(z)) * smooth(z + 9, z, q), z + 0.7, z + 11, 0.5);
-      const P: { p: V3; s: number; o: number }[] = [];
-      const R = rng(2);
-      for (let i = 0; i < 26; i++) {
-        const k = i / 26;
-        P.push({
-          p: Y(x + 0.5 + k * 1.5 + R() * 0.3, z + 0.5 + k * 1.5, 0.16 + k * 0.36 + R() * 0.15),
-          s: 0.45 + k * 0.95,
-          o: 0.72 - k * 0.42,
-        });
-      }
-      spray(c, P, [{ from: Y(x + 0.4, z + 0.3, 0.05), dir: [1.7, 0.6, 1.3], n: 420, sp: 1.1 }]);
+      await turn(c, 5);
+    },
+  },
+  {
+    // through gate eight: the time stands on the arch, above the course
+    name: "split",
+    async run(c) {
+      slim = true;
+      const z = gate(7).z - 0.9,
+        x = gate(7).x - 0.05;
+      const e = ride(c, x, z, 8, 0.5);
+      await mountain(c, { eye: e, passed: 8, split: ["19.08", "−0.34"], clear: true });
+      await skier(c, "cj_ski_carve", x, z, 20);
+      tracks(c, (q) => lineX(q) + (x - lineX(z)) * smooth(z + 9, z, q), z + 0.7, z + 9, 0.5);
+      billow(c, x, z, 1);
     },
   },
   {
     name: "tuck",
     async run(c) {
-      const z = gate(15).z + 1.0,
-        x = lineX(z);
-      const e = look(
-        c,
-        Y(x, z + 6.2, 2.45),
-        [mid(z - 14) * 0.15 + x * 0.85, hill(0, z - 12) + 1.25, z - 12],
-        66,
-      );
-      await mountain(c, { eye: e, passed: 15 });
-      await skier(c, "ski_tuck", x, z, 3);
-      tracks(c, (q) => lineX(q), z + 0.7, z + 11);
+      slim = true;
+      const z = gate(15).z + 2.2,
+        x = lerp(lineX(z), gate(15).x, 0.55);
+      const e = ride(c, x, z, 15, 0.5);
+      await mountain(c, { eye: e, passed: 15, clear: true });
+      await skier(c, "cj_ski_tuck", x, z, -4);
+      tracks(c, (q) => lineX(q), z + 0.7, z + 9);
       spray(
         c,
         [...Array(12)].map((_, i) => ({

@@ -194,6 +194,8 @@ const netT = () =>
 interface GoalOpts {
   bulge?: { at: V3; r: number; d: number };
   corners?: [number, number];
+  /** Round 2: the two targets while the kick is being drawn. */
+  aiming?: boolean;
 }
 function goal(c: Ctx, o: GoalOpts = {}) {
   const post = mat("#f4f7fc", 0.28, 0, {
@@ -297,19 +299,32 @@ function goal(c: Ctx, o: GoalOpts = {}) {
     q.fillStyle = r2;
     q.fillRect(0, 0, 256, 256);
   });
+  // round 2: while aiming, the same quarter circle is painted solid enough to hold against a bright crowd
+  const cc = tex(256, 256, (q) => {
+    const r2 = q.createRadialGradient(0, 0, 0, 0, 0, 252);
+    r2.addColorStop(0, "rgba(255,205,96,.5)");
+    r2.addColorStop(0.9, "rgba(255,200,84,.3)");
+    r2.addColorStop(0.925, "rgba(255,214,112,.95)");
+    r2.addColorStop(0.985, "rgba(255,214,112,.95)");
+    r2.addColorStop(1, "rgba(255,214,112,0)");
+    q.fillStyle = r2;
+    q.fillRect(0, 0, 256, 256);
+  });
   (o.corners ?? [0.5, 0.5]).forEach((op, i) => {
     const s = i ? 1 : -1,
-      R0 = 0.62;
+      R0 = o.aiming ? 0.72 : 0.62;
     const m = new T.Mesh(
       new T.PlaneGeometry(R0, R0),
       new T.MeshBasicMaterial({
-        map: ct,
-        color: new T.Color("#ffcf6b").multiplyScalar(op > 0.8 ? 2 : 1),
+        map: o.aiming ? cc : ct,
+        color: o.aiming
+          ? new T.Color("#ffffff")
+          : new T.Color("#ffcf6b").multiplyScalar(op > 0.8 ? 2 : 1),
         transparent: true,
-        opacity: op,
+        opacity: o.aiming ? 0.8 : op,
         depthWrite: false,
         side: T.DoubleSide,
-        blending: T.AdditiveBlending,
+        blending: o.aiming ? T.NormalBlending : T.AdditiveBlending,
         fog: false,
       }),
     );
@@ -771,6 +786,7 @@ async function setPiece(
     keeperX: number;
     kicks: string;
     corners?: [number, number];
+    aiming?: boolean;
     ball?: V3;
     men?: number;
     wx?: number;
@@ -784,7 +800,7 @@ async function setPiece(
   c.cam(eye, [0.02, tall ? 0.95 : -0.15, 0], fov);
   lights(c, [0, 0, 9], 13);
   pitch(c, BALL);
-  goal(c, { corners: o.corners });
+  goal(c, { corners: o.corners, aiming: o.aiming });
   await stadium(c, eye, K(o.kicks));
   const wx = o.wx ?? -0.9,
     men = o.men ?? 4;
@@ -958,7 +974,13 @@ export const shots: Shot[] = [
   {
     name: "aim",
     async run(c) {
-      await setPiece(c, { wall: "wall", keeperX: 0.35, kicks: "gGxgGn....", late: true });
+      await setPiece(c, {
+        wall: "wall",
+        keeperX: 0.35,
+        kicks: "gGxgGn....",
+        late: true,
+        aiming: true,
+      });
       const a = screen(c, BALL),
         e = screen(c, [3.28, 2.12, 0]),
         w = c.size.w,

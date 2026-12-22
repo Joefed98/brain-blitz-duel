@@ -403,3 +403,40 @@ export function screen(c: Ctx, p: V3): [number, number] {
   const v = new T.Vector3(...p).project(c.host.camera);
   return [((v.x + 1) / 2) * c.size.w, ((1 - v.y) / 2) * c.size.h];
 }
+
+/** Captain Joulz's armour (blender/soldier.py): painted steel, polished gold, a lit visor, a cloth cape. */
+export function soldier(o: T.Object3D): T.Object3D {
+  const set = (n: string, f: (k: T.MeshPhysicalMaterial) => void) => dressMat(o, `cj_${n}`, f);
+  for (const n of ["plate", "plate2", "shell"])
+    set(n, (k) => {
+      k.metalness = 0.12;
+      k.roughness = n === "plate2" ? 0.42 : 0.32;
+      k.clearcoat = 0.8;
+      k.clearcoatRoughness = 0.18;
+    });
+  for (const n of ["gold", "bolt"])
+    set(n, (k) => {
+      k.metalness = 0.35;
+      k.roughness = 0.3;
+      k.clearcoat = 0.6;
+    });
+  set("visor", (k) => {
+    k.emissive = new T.Color("#0fb9e6");
+    k.emissiveIntensity = 0.35;
+    k.metalness = 0;
+    k.roughness = 0.08;
+    k.clearcoat = 1;
+  });
+  set("glow", (k) => {
+    k.emissive = new T.Color("#29dcff");
+    k.emissiveIntensity = 0.9;
+  });
+  for (const n of ["cape", "capein", "emblem"])
+    set(n, (k) => {
+      k.metalness = 0;
+      k.roughness = 0.6;
+      k.sheen = 0.4;
+      k.side = T.DoubleSide;
+    });
+  return o;
+}
