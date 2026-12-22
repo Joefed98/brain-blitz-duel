@@ -302,3 +302,4 @@ GUARDWALK = dict(
 GUARDSTAND = dict(GUARDWALK, footL=F(0.04, 0.15, 0.108, (0.95, 0.25, 0)), footR=F(-0.02, -0.15, 0.108, (0.95, -0.25, 0)), handL=H(0.02, 0.30, 0.84, (-0.7, 0.6, 0), dir=(0, 0, -1)))
 GUARDPOINT = dict(GUARDSTAND, handL=H(0.56, 0.14, 1.36, (-0.2, 0.8, -0.6), dir=(1, 0, 0.05)), chest=(10, 6, 0), footL=F(0.26, 0.16, 0.108, (0.95, 0.2, 0)), footR=F(-0.20, -0.16, 0.115, (0.9, -0.2, -0.2)))
 HANGLOW = dict(HANG, head=(4, 30, 0), chest=(-26, 16, 6), handR=H(0.06, -0.30, 0.66, (-0.6, -0.5, 0), dir=(0.15, 0, -1), up=(0, -1, 0)))  # the summit is dark: his head goes down
+DANGLELOW = dict(DANGLE, head=(4, 32, 0), handR=H(0.10, -0.28, 0.62, (-0.6, -0.5, 0), dir=(0.12, 0, -1), up=(0, -1, 0)))  # the finish has gone dark: he hangs still

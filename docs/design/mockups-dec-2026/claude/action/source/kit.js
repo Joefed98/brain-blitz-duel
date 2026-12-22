@@ -89,10 +89,10 @@ export function hero(g, S, name, x, y, { tall = 110, on = "ground", flip = false
 /** Paint, blurred: for mist, shadows, light on water. */
 export const soft = (g, px, f) => { const c = sheet(g.w, g.h, 2); f(c); g.save(); g.filter = `blur(${px * 2}px)`; g.drawImage(c.canvas, 0, 0, g.w, g.h); g.restore(); };
 /** The streak: light he leaves behind him, thin at the tail and full at his heels. */
-export const trail = (g, pts, w, col, a = 1) => {
+export const trail = (g, pts, w, col, a = 1, op = "lighter") => {
   const n = 90, P = [], L = [], R = [];
   for (let i = 0; i <= n; i++) P.push(at(pts, i / n));
   for (let i = 0; i <= n; i++) { const p = P[Math.max(0, i - 1)], q = P[Math.min(n, i + 1)], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, k = Math.pow(i / n, 1.3); L.push([P[i][0] - ((q[1] - p[1]) / d) * k, P[i][1] + ((q[0] - p[0]) / d) * k]); R.push([P[i][0] + ((q[1] - p[1]) / d) * k, P[i][1] - ((q[0] - p[0]) / d) * k]); }
-  const band = (s, blur, c, o) => { const l = L.map((v, i) => [P[i][0] + (v[0] - P[i][0]) * s, P[i][1] + (v[1] - P[i][1]) * s]), r = R.map((v, i) => [P[i][0] + (v[0] - P[i][0]) * s, P[i][1] + (v[1] - P[i][1]) * s]).reverse(); g.save(); g.globalCompositeOperation = "lighter"; if (blur) g.filter = `blur(${blur * 2}px)`; path(g, [...l, ...r]); const e = P[n], b = P[0]; g.fillStyle = lin(g, b[0], b[1], e[0], e[1], [[0, rgba(c, 0)], [0.45, rgba(c, o * 0.55)], [1, rgba(c, o)]]); g.fill(); g.restore(); };
+  const band = (s, blur, c, o) => { const l = L.map((v, i) => [P[i][0] + (v[0] - P[i][0]) * s, P[i][1] + (v[1] - P[i][1]) * s]), r = R.map((v, i) => [P[i][0] + (v[0] - P[i][0]) * s, P[i][1] + (v[1] - P[i][1]) * s]).reverse(); g.save(); g.globalCompositeOperation = c === "#FFFFFF" ? "source-over" : op; if (blur) g.filter = `blur(${blur * 2}px)`; path(g, [...l, ...r]); const e = P[n], b = P[0]; g.fillStyle = lin(g, b[0], b[1], e[0], e[1], [[0, rgba(c, 0)], [0.45, rgba(c, o * 0.55)], [1, rgba(c, o)]]); g.fill(); g.restore(); };
   band(w * 1.5, 7, col, 0.55 * a); band(w * 0.62, 1.6, col, 0.75 * a); band(w * 0.2, 0.3, "#FFFFFF", 0.95 * a);
 };

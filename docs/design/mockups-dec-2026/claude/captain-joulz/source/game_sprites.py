@@ -10,7 +10,7 @@ LIST = {
     "coil": ("COIL", 20, 6), "wall": ("WALL", 20, 6), "ride": ("RIDE", 32, 6), "hang": ("HANG", 20, 6), "ready": ("READY", 32, 6), "victor": ("VICTOR", 55, 6),
     "hanglow": ("HANGLOW", 20, 6), "spring": ("SPRING", 36, 6), "fly": ("FLY", 32, 6), "tumble": ("TUMBLE", 36, 6), "climb": ("CLIMB", 24, 6), "celebrate": ("CELEBRATE", 44, 6), "crouch": ("CROUCH", 32, 6),
     # Grappler
-    "swing": ("SWING", 32, 6), "backswing": ("BACKSWING", 32, 6), "tunnel": ("TUNNEL", 32, 6), "soar": ("SOAR", 32, 6), "dangle": ("DANGLE", 32, 6), "run": ("RUN", 32, 6),
+    "swing": ("SWING", 32, 6), "backswing": ("BACKSWING", 32, 6), "tunnel": ("TUNNEL", 32, 6), "soar": ("SOAR", 32, 6), "dangle": ("DANGLE", 32, 6), "danglelow": ("DANGLELOW", 32, 6), "run": ("RUN", 32, 6),
     # Night Shift, from above
     "up-sneak-e": ("SNEAK", 12, UP), "up-sneak-s": ("SNEAK", 78, UP), "up-sneak-n": ("SNEAK", -70, UP), "up-loot1-e": ("LOOT1", 12, UP), "up-loot2-e": ("LOOT2", 12, UP), "up-loot3-e": ("LOOT3", 12, UP),
     "up-loot1-s": ("LOOT1", 70, UP), "up-loot2-s": ("LOOT2", 70, UP), "up-loot3-s": ("LOOT3", 70, UP), "up-loot1-n": ("LOOT1", -60, UP), "up-caught": ("CAUGHT", 62, UP), "up-spent": ("SPENT3", 60, UP),
