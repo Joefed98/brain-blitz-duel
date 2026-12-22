@@ -272,7 +272,7 @@ export interface TargetNumberPuzzleData {
   timeLimitMs?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
-  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance. */
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance; 2 = better deals, one par for the round (exactParRounds.ts). */
   exactParRev?: number;
   /** exactParRev 1, one target: its par, the fewest steps any exact answer needs (public). */
   par?: number;
@@ -2956,6 +2956,16 @@ export interface BalanceScale {
   pegs?: number;
 }
 
+/** balanceRev 6 (balanceShared.ts): the next `scales` of the puzzle's scales share this tray. */
+export interface BalanceGroup {
+  scales: number;
+  tray: number[];
+  /** Hangs the group allows. */
+  limit: number;
+  /** One weight has to stay on the tray (which one is the player's to find). */
+  spare?: boolean;
+}
+
 export interface BalancePuzzleData {
   /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
   numberClockRev?: number;
@@ -2963,7 +2973,9 @@ export interface BalancePuzzleData {
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
   scales: BalanceScale[];
-  /** Server-side only until reveal: one balanced peg per tray weight, per scale. */
+  /** balanceRev 6: the shared trays, each over the next few of `scales` (whose own trays are empty). */
+  groups?: BalanceGroup[];
+  /** Server-side only until reveal: one balanced peg per tray weight, per scale (balanceRev 6: a spot code per weight, per group). */
   solutions?: number[][];
   /** Placement limit revision (moveLimits.ts, 13 Oct 2026): 1 = harder small scales, `placeLimits` hangs per scale, the hang counts recorded in the answer. 2 (14 Oct 2026) = as 1, plus a fourth 10-notch scale, 120 s and the rev-2 scale points (balance.ts). Absent = no limit. */
   balanceRev?: number;
@@ -3145,6 +3157,13 @@ export interface NumberPyramidPuzzleData {
   solutions?: number[][];
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+  /**
+   * depthRev 4 (pyramidPairs.ts, 22 Dec 2026): the four pyramids are two pairs. A link is one stone standing in both of
+   * a pair's pyramids (its cell in each, and whose tray it comes from); `common` = one tray for the pair, on the first.
+   */
+  pairs?: { links: { a: number; b: number; from: 0 | 1 }[]; common?: true }[];
+  /** The deal's own clock (depthRev 4). */
+  timeLimitMs?: number;
 }
 
 /** Trail: a 6×6 king-move path from 1 to 36. */
@@ -3229,8 +3248,10 @@ export interface CheckoutPuzzleData {
   type: "checkout";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
-  /** Rules revision; 1 = the first rules. */
+  /** Rules revision; 1 = the first rules. 5: every target in order on one board whose wedges close (checkoutWedges.ts). */
   checkoutRev: number;
+  /** checkoutRev 5: what a dart closes (checkoutWedges.ts CheckoutClosing). */
+  closing?: "finish" | "treble" | "every";
   stages: CheckoutStageData[];
   /** Fewest darts per stage (exhaustive search) — private until the reveal. */
   minDarts?: number[];
@@ -3284,7 +3305,8 @@ export interface NumlinePuzzleData {
   stages: NumlineStageData[];
   /** Exact value of every item, stage by stage — private until the reveal. */
   values?: NumlineValue[][];
-  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %. */
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %.
+   * 2 (ballparkLines.ts, 22 Dec 2026) = the same dashes on every line, no bullseyes, 20 for the share inside the band. */
   ballparkRev?: number;
   /** Fixed inter-line clock and decimal threshold comparisons. Absent on the original ruler. */
   numberClockRev?: number;
@@ -3693,15 +3715,25 @@ export interface KakuroClue {
   right: number;
 }
 
+/** kakuroRev 4: a digit with an exact number of copies in the finished grid (0 = it can't appear). */
+export interface KakuroSupply {
+  digit: number;
+  copies: number;
+}
+
 export interface KakuroPuzzleData {
   type: "kakuro";
-  /** 1: the first rules, on the scoring standard. */
+  /** 1: the first rules, on the scoring standard. 4: some digits have an exact supply (kakuroSupply.ts). */
   kakuroRev?: number;
   size: number;
   /** The white cells, ascending. */
   white: number[];
   /** Every black cell that starts a run. */
   clues: KakuroClue[];
+  /** kakuroRev 4: the digits with an exact supply, public. */
+  supply?: KakuroSupply[];
+  /** kakuroRev 4, Expert: the clue helper lists every set of digits, whatever the supply. */
+  plainSets?: boolean;
   grade?: number;
   /** One per cell, row by row: the digit, 0 on black cells — private until the reveal. */
   solution?: number[];

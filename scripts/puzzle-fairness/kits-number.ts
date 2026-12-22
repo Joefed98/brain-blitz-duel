@@ -23,8 +23,12 @@ import { applyOperation, LARGE_TILES, decodeSteps, replayTargetSteps, encodeStep
 import { equationStageCorrect, joinStages } from "../../src/lib/duel/stagedRounds";
 import { gapSlots, gapStageCorrect, joinGapSegment, splitGapSegment, usesOperatorGaps } from "../../src/lib/duel/operatorGaps";
 import { balancePlaceLimits, equationTryLimit, joinCountSuffix } from "../../src/lib/duel/moveLimits";
+import { balanceGroupScales, balanceSharedDealt, balanceSpotOf, replayBalanceShared, type BalanceSharedPuzzle } from "../../src/lib/duel/balanceShared";
+import { balanceDeadEnds, balanceSets } from "../../src/lib/duel/balanceShared.server";
 import { encodeBalance, scalePegs, scaleSolved, type Placement } from "../../src/lib/duel/balance";
-import { NP_SET_SIZE, npComplete, npEncodeRound, type NpPlacements } from "../../src/lib/duel/numberPyramid";
+import { npPairBoard, npPairFits, pyramidPairsDealt, pyramidPairsSolution, replayPyramidPairs, type PyramidPairsPuzzle } from "../../src/lib/duel/pyramidPairs";
+import { npPairPerson } from "../../src/lib/duel/pyramidPairs.server";
+import { NP_SET_SIZE, npCells, npComplete, npEncodeRound, type NpPlacements } from "../../src/lib/duel/numberPyramid";
 import { trComplete, trEncode, trSlots, trTapPath, trUndoPlayer, TR_CELLS } from "../../src/lib/duel/trail";
 import {
   encodeMeasureRound,
@@ -44,6 +48,7 @@ import {
   joinCheckoutRound,
   type CheckoutDart,
 } from "../../src/lib/duel/checkout";
+import { checkoutLogDone, checkoutLookahead, checkoutPath, checkoutWedgesDealt, replayCheckoutLog } from "../../src/lib/duel/checkoutWedges";
 import { checkoutBust } from "../../src/lib/duel/numberOverhaul";
 import { checkoutLevelsBoard } from "../../src/lib/duel/numberLevels";
 import { puzzleLevel } from "../../src/lib/levels/levels";
@@ -437,11 +442,80 @@ function balanceEncode(puzzle: BalancePuzzleData, placements: Placement[], hangs
   return balancePlaceLimits(puzzle) ? joinCountSuffix(encodeBalance(placements), hangs) : encodeBalance(placements);
 }
 
+/** balanceRev 6: seconds a weight takes to place by its notches (the older levels' 4 and 5 s below;
+ * 7 s rather than their 10 on ten notches, as a beam here takes two or three weights, not five), and one dead end to see. */
+const SHARED_BASE = { 6: 4, 8: 5, 10: 7 } as const;
+const SHARED_DEAD_END = { 6: 2, 8: 2.5, 10: 5 } as const;
+const SHARED_HIDDEN = 1.1;
+
+/**
+ * A player on balanceRev 6 (balanceShared.ts): they weigh the sharings a person meets first (balanceDeadEnds), some seen
+ * through in the head and some hung before they show, then hang the right one. A slip is a weight on a wrong notch, moved
+ * along its scale after. The hangs a wrong sharing costs are the ones its weights take to change scales.
+ */
+export function balanceSharedPlay(puzzle: BalanceSharedPuzzle, rng: Rng, skill: Skill): Play {
+  const rec = recorder();
+  const events: string[] = [];
+  const send = (e: string) => {
+    events.push(e);
+    rec.push(events.join(","));
+  };
+  const now = () => replayBalanceShared(puzzle, events.join(","));
+  puzzle.groups.forEach((group, g) => {
+    const scales = balanceGroupScales(puzzle, g);
+    const pegs = scalePegs(scales[0]!) as 6 | 8 | 10;
+    const base = SHARED_BASE[pegs] * (puzzle.hideBalance ? SHARED_HIDDEN : 1);
+    const spots = puzzle.solutions![g]!.map(balanceSpotOf);
+    const sets = scales.map((s) => balanceSets(s, group.tray));
+    const dead = balanceDeadEnds(scales, group.tray, sets, group.spare === true, 99) ?? 0;
+    const freeOn = (scale: number) => Array.from({ length: pegs }, (_, p) => p).filter((p) => !scales[scale]!.fixed.some((f) => f.peg === p) && !now().spots[g]!.some((s) => s?.scale === scale && s.peg === p));
+    for (let d = 0; d < dead; d++) {
+      rec.wait(thinkMs(rng, SHARED_DEAD_END[pegs] * (puzzle.hideBalance ? SHARED_HIDDEN : 1), skill));
+      // Now and then the dead end is only seen with a weight already hung on the wrong scale, and it has to change scales
+      // (a modelling assumption: twice as often with three scales, as a sharing then has two others it can strand).
+      if (!rng.chance(skill.err * (scales.length - 1)) || now().hangs[g]! >= group.limit - group.tray.length) continue;
+      const w = rng.pick(spots.flatMap((s, i) => (s && !now().spots[g]![i] ? [i] : [])));
+      if (w === undefined) continue;
+      const wrong = (spots[w]!.scale + 1) % scales.length;
+      const peg = rng.pick(freeOn(wrong));
+      send(`${w}:${wrong}:${peg}`);
+      rec.wait(thinkMs(rng, base * 0.6, skill));
+      send(String(w));
+    }
+    const slips: number[] = [];
+    for (const w of rng.shuffle(spots.flatMap((s, i) => (s ? [i] : [])))) {
+      rec.wait(thinkMs(rng, base, skill));
+      const s = spots[w]!;
+      const other = freeOn(s.scale).filter((p) => !spots.some((x) => x?.scale === s.scale && x.peg === p));
+      if (rng.chance(skill.err) && other.length) {
+        slips.push(w);
+        send(`${w}:${s.scale}:${rng.pick(other)}`);
+      } else send(`${w}:${s.scale}:${s.peg}`);
+    }
+    for (const w of slips) {
+      if (now().secured > g) break;
+      rec.wait(thinkMs(rng, base * 0.6, skill));
+      send(`${w}:${spots[w]!.scale}:${spots[w]!.peg}`);
+    }
+    rec.wait(HOLD_MS);
+  });
+  return { steps: rec.steps };
+}
+
 const balanceKit: PuzzleKit = {
   type: "balance",
-  nothing: (p) => balanceEncode(p as BalancePuzzleData, (p as BalancePuzzleData).scales.map((s) => s.tray.map(() => null)), (p as BalancePuzzleData).scales.map(() => 0)),
+  nothing: (p) => balanceSharedDealt(p as BalancePuzzleData) ? "" : balanceEncode(p as BalancePuzzleData, (p as BalancePuzzleData).scales.map((s) => s.tray.map(() => null)), (p as BalancePuzzleData).scales.map(() => 0)),
   spam(p, rng, limitMs) {
     const puzzle = p as BalancePuzzleData;
+    if (balanceSharedDealt(puzzle)) {
+      // balanceRev 6: weights thrown at any notches, the answer the log of it.
+      const random = (n: number) =>
+        Array.from({ length: n }, () => {
+          const group = rng.pick(puzzle.groups);
+          return `${rng.int(0, group.tray.length - 1)}:${rng.int(0, group.scales - 1)}:${rng.int(0, scalePegs(puzzle.scales[0]!) - 1)}`;
+        }).join(",");
+      return [{ label: "place-once", answer: random(puzzle.groups[0]!.tray.length) }, { label: "random-40", answer: random(40) }];
+    }
     const limits = balancePlaceLimits(puzzle);
     const out: SpamPlay[] = [];
     const randomHang = (gapMs: number, label: string) => {
@@ -483,6 +557,7 @@ const balanceKit: PuzzleKit = {
     const BASE_6 = 4;
     const HIDDEN_FACTOR = 1.1;
     const puzzle = p as BalancePuzzleData;
+    if (balanceSharedDealt(puzzle)) return balanceSharedPlay(puzzle, rng, skill);
     const limits = balancePlaceLimits(puzzle);
     const rec = recorder();
     const placements: Placement[] = puzzle.scales.map((s) => s.tray.map(() => null));
@@ -544,10 +619,76 @@ function pyramidOrder(rows: number, known: boolean[], rng: Rng): number[] {
   return order;
 }
 
+/** depthRev 4: how often a slip is caught by adding up again before the Check finds it (a modelling assumption). */
+const PAIR_SLIP_SEEN = 0.5;
+const PAIR_STONE_S = 4;
+
+/**
+ * depthRev 4 (pyramidPairs.ts): the stones in the order the pair's own person settles them (pyramidPairs.server.ts
+ * `npPairPerson`: one pyramid until it is stuck, then the other), each `cost` times the kit's 4 s. A slip sets a wrong
+ * stone of the right tray, put right at once if it is seen; otherwise the Check fails and it is found then.
+ */
+export function pyramidPairsPlay(
+  puzzle: PyramidPairsPuzzle,
+  rng: Rng,
+  skill: Skill,
+  costOf: (rows: number, cell: number, value: number, why: "sum" | "only-stone", solution: readonly number[]) => number = () => 1,
+): Play {
+  const steps: Step[] = [];
+  const events: string[] = [];
+  let t = 0;
+  const send = (event: string) => {
+    events.push(event);
+    steps.push({ answer: events.join(","), atMs: t });
+  };
+  puzzle.pairs.forEach((_, i) => {
+    const board = npPairBoard(puzzle, i);
+    const shift = npCells(board.rows[0]);
+    const person = npPairPerson(board).steps;
+    const right = new Map(pyramidPairsSolution(puzzle, i, person.map((s) => s.slot)).slice(0, -1).map((e) => e.split(":").map(Number) as [number, number]).map(([stone, slot]) => [slot, stone]));
+    const left: { slot: number; cost: number }[] = [];
+    for (const st of person) {
+      const link = board.links.find((l) => board.slot(0, l.a) === st.slot);
+      const cell = link ? (st.side ? link.b : link.a) : st.slot >= shift ? st.slot - shift : st.slot;
+      const cost = costOf(board.rows[st.side], cell, st.value, st.why, puzzle.solutions![i * 2 + st.side]!);
+      t += thinkMs(rng, PAIR_STONE_S * cost, skill);
+      const stands = replayPyramidPairs(puzzle, events.join(",")).stones[i]!;
+      const wrong = board.stones.flatMap((s, k) => (s.value !== st.value && npPairFits(board, k, st.slot) && !Object.values(stands).includes(k) && ![...right.values()].includes(k) ? [k] : []));
+      if (rng.chance(skill.err) && wrong.length) {
+        send(`${rng.pick(wrong)}:${st.slot}`);
+        if (!rng.chance(PAIR_SLIP_SEEN)) {
+          left.push({ slot: st.slot, cost });
+          continue;
+        }
+        t += thinkMs(rng, PAIR_STONE_S * 0.6 * cost, skill);
+      }
+      send(`${right.get(st.slot)}:${st.slot}`);
+    }
+    t += 400;
+    send("c");
+    if (left.length) {
+      for (const { slot, cost } of left) {
+        t += thinkMs(rng, PAIR_STONE_S * 0.6 * cost, skill);
+        send(`${right.get(slot)}:${slot}`);
+      }
+      t += 400;
+      send("c");
+    }
+    t += HOLD_MS;
+  });
+  return { steps };
+}
+
 const numpyramidKit: PuzzleKit = {
   type: "numpyramid",
-  nothing: () => npEncodeRound(0, [{}, {}, {}, {}]),
+  nothing: (p) => (pyramidPairsDealt(p) ? "" : npEncodeRound(0, [{}, {}, {}, {}])),
   spam(p, rng, limitMs) {
+    if (pyramidPairsDealt(p)) {
+      // depthRev 4: stones thrown at any brick of the first pair, a Check pressed every so often.
+      const board = npPairBoard(p, 0);
+      const random = (n: number) => Array.from({ length: n }, (_, k) => (k % 12 === 11 ? "c" : `${rng.below(board.stones.length)}:${rng.pick(board.empty)}`)).join(",");
+      return [{ label: "fill-once", answer: random(board.empty.length) }, { label: "random-drops", answer: random(Math.min(200, Math.floor(limitMs / 600))) }];
+    }
     const puzzle = p as NumberPyramidPuzzleData;
     const out: SpamPlay[] = [];
     const fillRandom = (board: NumberPyramidPuzzleData["pyramids"][number]): NpPlacements => {
@@ -585,6 +726,7 @@ const numpyramidKit: PuzzleKit = {
     return out;
   },
   play(p, rng, skill) {
+    if (pyramidPairsDealt(p)) return pyramidPairsPlay(p, rng, skill);
     // BASE 4 s per cell: a two-digit sum or difference, then find and drag the tile.
     const BASE = 4;
     const puzzle = p as NumberPyramidPuzzleData;
@@ -854,12 +996,92 @@ export function checkoutBoardEffort(s: CheckoutStageData): number {
 }
 const EFFORT = { anyRing: 0.8, shuffled: 1.15, uneven: 1.25, negatives: 1.1 };
 
+/**
+ * checkoutRev 5: the share of a dart's time each later target takes to weigh before the first dart at a target (which
+ * finishes it needs left open), longer when setup darts close things too.
+ */
+const CHECKOUT_AHEAD = { finish: 0.12, treble: 0.2, every: 0.28 } as const;
+/** On numbers that aren't a dartboard's own, no out is known by heart: each dart past a target's first adds this share. */
+const CHECKOUT_SUMS = 0.25;
+
+/**
+ * checkoutRev 5 (checkoutWedges.ts): a player who works along the targets, throwing a way that leaves the later ones
+ * open. Before each target they look ahead (a longer look on the harder closings); a slip (skill.err a dart) throws a
+ * wrong dart, which they take back unless it bust; with no way left they reset the round.
+ */
+export function checkoutWedgesPlay(puzzle: CheckoutPuzzleData, rng: Rng, skill: Skill): Play {
+  const rec = recorder();
+  const events: string[] = [];
+  const send = (e: string) => {
+    events.push(e);
+    rec.push(events.join(","));
+  };
+  const board = puzzle.stages[0]!;
+  const base = 5 * checkoutBoardEffort(board);
+  const look = checkoutLookahead(20_000);
+  const least = puzzle.minDarts ?? [];
+  let guard = 0;
+  for (;;) {
+    const run = replayCheckoutLog(puzzle, events.join(","));
+    if (run.done === puzzle.stages.length || guard++ > 60) break;
+    const quick = checkoutPath(puzzle, run.done, run.closed, look, least);
+    const path = quick && quick !== "none" ? quick : checkoutPath(puzzle, run.done, run.closed, look);
+    if (!path || path === "none") {
+      rec.wait(thinkMs(rng, base * 2, skill));
+      send("R");
+      continue;
+    }
+    rec.wait(thinkMs(rng, base * CHECKOUT_AHEAD[puzzle.closing ?? "finish"] * (board.anyRing ? 0 : puzzle.stages.length - 1 - run.done) + 0.2, skill));
+    const sums = puzzle.closing === "finish" ? 1 : 1 + CHECKOUT_SUMS * (path[0]!.length - 1);
+    for (const dart of path[0]!) {
+      rec.wait(thinkMs(rng, base * sums, skill));
+      if (!rng.chance(skill.err)) {
+        send(`${dart.wedge}:${dart.ring}`);
+        continue;
+      }
+      const before = replayCheckoutLog(puzzle, events.join(","));
+      const wrong = rng.pick(checkoutOptions(board));
+      send(`${wrong.wedge}:${wrong.ring}`);
+      const after = replayCheckoutLog(puzzle, events.join(","));
+      rec.wait(thinkMs(rng, base * 0.6, skill));
+      if (after.done === before.done && after.busts === before.busts) {
+        while (replayCheckoutLog(puzzle, events.join(",")).darts.length) {
+          rec.wait(TAP_MS);
+          send("u");
+        }
+      }
+      break;
+    }
+    rec.wait(900);
+  }
+  return { steps: rec.steps };
+}
+
 const checkoutKit: PuzzleKit = {
   type: "checkout",
   nothing: () => joinCheckoutRound([]),
   spam(p, rng, limitMs) {
     const puzzle = p as CheckoutPuzzleData;
     const out: SpamPlay[] = [];
+    if (checkoutWedgesDealt(puzzle)) {
+      // checkoutRev 5: random darts until the buzzer, and the biggest finisher first (darts at finishing rings only).
+      const throws = (pick: () => CheckoutDart) => {
+        const events: string[] = [];
+        for (let t = 900; t < limitMs; t += 900) {
+          const d = pick();
+          events.push(`${d.wedge}:${d.ring}`);
+          if (checkoutLogDone(puzzle, events.join(","))) break;
+          if (replayCheckoutLog(puzzle, events.join(",")).darts.length >= puzzle.stages[0]!.maxDarts) events.push("u");
+        }
+        return events.join(",");
+      };
+      const options = checkoutOptions(puzzle.stages[0]!);
+      const doubles = options.filter((d) => d.ring === 2);
+      return [
+        { label: "random-darts", answer: throws(() => rng.pick(options)) },
+        { label: "random-doubles", answer: throws(() => rng.pick(doubles)) },
+      ];
+    }
     // Random darts (wedge + ring each), the last in the finishing ring, Throw; on a refusal Undo them all and move to the next board.
     {
       const solved: string[] = puzzle.stages.map(() => "");
@@ -921,6 +1143,7 @@ const checkoutKit: PuzzleKit = {
     // BASE 5 s per dart: find a wedge on an odd board and subtract in your head (wedge + ring taps).
     const BASE_DART = 5;
     const puzzle = p as CheckoutPuzzleData;
+    if (checkoutWedgesDealt(puzzle)) return checkoutWedgesPlay(puzzle, rng, skill);
     const rec = recorder();
     const solved: string[] = puzzle.stages.map(() => "");
     // Levels (checkoutRev 4, numberLevels.ts, and Hard's boards stamped `level`): each dart takes longer on a stranger

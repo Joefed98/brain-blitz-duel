@@ -23,6 +23,10 @@ import { NP_REV_DECOY, npIsOneOver, npSumsRight } from "../src/lib/duel/numberRe
 import { oneDecoyTray } from "../src/lib/duel/numberRedesign.server";
 import { npCountSolutionsFast } from "../src/lib/duel/numberPyramidLevels";
 import type { NumberPyramidPuzzleData } from "../src/lib/duel/types";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 let fails = 0;
 let passes = 0;

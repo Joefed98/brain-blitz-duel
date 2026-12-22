@@ -115,7 +115,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   equation: [["+ − × ÷", "sign"], ["Digits", "number"], ["Backspace", "clear"], ["Enter", "next"]],
   measure: [["1–9", "jug"], ["F / E", "fill / empty"], ["R", "reset"]],
   numline: [["← →", "marker"], ["Enter", "place"]],
-  numpyramid: [["Enter", "skip"]],
+  numpyramid: [["Enter", "check"]],
   target: [["1–6", "tile"], ["+ − × ÷", "operator"], ["Enter", "lock"], ["Z", "undo"], ["R", "reset"]],
   trail: [["Z", "undo"], ["R", "reset"]],
   // Logic

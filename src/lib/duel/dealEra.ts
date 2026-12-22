@@ -136,6 +136,9 @@ export const DEAL_PINS = {
   preD3Speed: { texts: true },
   /** d3Attention.ts: Labyrinth mazeRev 5, before D3's Normal scoring stamp (speed full by 34 s; 22 Nov 2026). */
   preD3Maze: { texts: true },
+  /** numberGameplay.ts: Exact, Counterweight, Integer Pyramid, Checkout, Ballpark and Kakuro before the agreed gameplay
+   * (22 Dec 2026, docs/gameplay/). */
+  preNumberDec22: { texts: true },
   /** wordStar.ts: Nucleus wordsmithRev 5, Forage wordHuntRev 4 and Roundabout wheelRev 5, before the D1 refit (21 Nov 2026). */
   preWordStar: { texts: true },
   /** arcade.server.ts: Moon Climb ricoRev 4 (the 34 × 68 ninja), before the 30 × 60 one (D5, 22 Nov 2026). */

@@ -6,18 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-267 challenges over 95 games. 50 of them, on the 18 retired games, are
+262 challenges over 93 games. 30 of them, on the 11 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-180 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+191 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 13 Classic pay 100 (live), 12 Hard pay 100 and 7 Expert pay 250 once
-264 challenges over 93 games. 41 of them, on the 15 retired games, are
-kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-182 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
-deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
-
-Coins (● in the table): 13 Classic pay 100 (live), 15 Hard pay 100 and 7 Expert pay 250 once
+Coins (● in the table): 14 Classic pay 100 (live), 15 Hard pay 100 and 7 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -78,17 +72,6 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Steady brush | Finish the picture with no wrong cells. | Classic | Clean | finish, `mistakes` = 0 |  | `nonogram.steady-brush` |
 | Quick sketch | Finish the picture within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `nonogram.quick-sketch` |
-
-#### Ball Tracker (`balltrack`)
-
-Back as a Logic puzzle (btRev 11, comebacks build 2, 18 Dec 2026); its three arcade challenges (Combo breaker, Golden
-marbles, Lost no marbles) went with the marble run.
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| First Go | Get every marble home on your first Go. | Classic | Clean | finish, `solvedAt` = 1 |  | `balltrack.first-go` |
-| Fewest switches | Get every marble home in par changes. | Classic | Par | finish, `changes` ≤ `par` | ● | `balltrack.fewest-switches` |
-| Marble rush | Get every marble home within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 15 (by 30 s) |  | `balltrack.marble-rush` |
 
 #### Colour Flood (`flood`)
 
@@ -186,13 +169,6 @@ marbles, Lost no marbles) went with the marble run.
 | Smooth blend | Rebuild the gradient in par swaps. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `tiles.par` |
 | Colour rush | Rebuild the gradient within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 35 (by 30 s) |  | `tiles.speed` |
 | Spectrum | Rebuild an Expert gradient in par swaps. | Expert | Par | finish, `parts.efficiency` ≥ 15 |  | `tiles.spectrum` |
-
-#### Turntable (`rings`)
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| Full circle | Match every spoke. | Classic | Finish | finish |  | `rings.full-circle` |
-| Spin doctor | Match every spoke in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `rings.spin-doctor` |
 
 #### Lightbender (`laser`)
 
@@ -318,7 +294,7 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | Golden couple | Finish with at most two memory mistakes. | Classic | Target | finish, `parts.efficiency` ≥ 16 |  | `pairmatch.golden-couple` |
 | Total recall | Finish without a memory mistake. | Classic | Clean | finish, `parts.efficiency` ≥ 20 |  | `pairmatch.total-recall` |
-| Speed dating | Find all 15 pairs within 56 s, the look included. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 56 s: the 6 s look, then 50 s) |  | `pairmatch.speed-dating` |
+| Speed dating | Find all 15 pairs within 56 s, the look included. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 56 s) |  | `pairmatch.speed-dating` |
 
 #### Bomb Defusal (`bomb`)
 
@@ -424,7 +400,7 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Solid base | Build all four pyramids clean. | Classic | Clean | finish, `cleanPyramids` ≥ 4 |  | `numpyramid.solid-base` |
+| Solid base | Build all four pyramids with no failed Check. | Classic | Clean | finish, `cleanPyramids` ≥ 4 |  | `numpyramid.solid-base` |
 | Pharaoh | Score 180 on Expert. | Expert | Perfect | `score` ≥ 180 | ● | `numpyramid.pharaoh` |
 
 #### Brimful (`measure`)
@@ -439,17 +415,17 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Game shot | Check out all five boards. | Classic | Finish | finish |  | `checkout.game-shot` |
+| Game shot | Check out all five targets. | Classic | Finish | finish |  | `checkout.game-shot` |
 | Fewest darts | Check out all five in the fewest darts. | Classic | Par | finish, `darts` ≤ `fewestDarts` |  | `checkout.fewest-darts` |
-| Big fish | Take every big finish on offer. | Classic | Max-out | finish, `bigFinishes` ≥ `bigBoards`, `bigBoards` ≥ 1 |  | `checkout.big-fish` |
+| Big fish | Finish the round with a target checked out on the inner bull. | Classic | Max-out | finish, `bigFinishes` ≥ `bigBoards`, `bigBoards` ≥ 1 |  | `checkout.big-fish` |
 
 #### Ballpark (`numline`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | In the ballpark | Place all 15 with none wildly off. | Classic | Clean | finish, `wild` = 0 |  | `numline.in-the-ballpark` |
-| Bullseye | Land eight bullseyes. | Classic | Target | `bullseyes` ≥ 8 |  | `numline.bullseye` |
-| Fifteen bulls | Land a bullseye with every number. | Classic | Max-out | `bullseyes` ≥ 15 | ● | `numline.fifteen-bulls` |
+| Bullseye | Place eight numbers close enough to score in full. | Classic | Target | `withinFull` ≥ 8 |  | `numline.bullseye` |
+| Fifteen bulls | Place all 15 close enough to score in full. | Classic | Max-out | `withinFull` ≥ 15 | ● | `numline.fifteen-bulls` |
 
 #### Tenfall (`tendrop`)
 
@@ -467,12 +443,6 @@ marbles, Lost no marbles) went with the marble run.
 | Mental arithmetic | Fill a Hard grid. | Hard | Finish | finish |  | `kakuro.mental-arithmetic` |
 | Human calculator | Fill the grid within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `kakuro.human-calculator` |
 
-#### Three Cups (`cups`)
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| Shell game | Finish a run of Three Cups. | Classic | Finish | finish |  | `cups.shell-game` |
-| Never fooled | Pick the right cup in every round. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
 #### Codebreaker (`codebreaker`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -693,17 +663,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Good eye | Leave five more balls alone than you chase. | Classic | Target | line “Good eye” = 20 of 20 |  | `homerun.good-eye` |
-| Out of the park | Hit ten home runs. | Classic | Full set | line “Home runs” = 40 of 40 |  | `homerun.homers` |
-| Perfect ten | Make ten perfect swings in a row. | Classic | Streak | line “Perfect streak” = 40 of 40 | ● | `homerun.streak` |
-
-#### Top Bins (`freekick`)
-
-| Name | Goal | Level | Style | Check | Coin | Id |
-|---|---|---|---|---|:-:|---|
-| Five alive | Score five in a row. | Classic | Streak | line “Five in a row” = 10 of 10 |  | `freekick.five-alive` |
-| Skill shooter | Score five skill shots. | Classic | Target | line “Skill shots” ≥ 15 |  | `freekick.skill-shooter` |
-| Top bins | Score through all four hoops. | Classic | Full set | line “Targets” = 40 of 40 | ● | `freekick.top-bins` |
+| Good eye | Leave five balls outside the zone alone. | Classic | Target | line “Good eye” = 20 of 20 |  | `homerun.good-eye` |
+| Out of the park | Hit three home runs. | Classic | Full set | line “Home runs” = 30 of 30 |  | `homerun.homers` |
+| Gap finder | Land five hits in the lit gaps. | Classic | Target | line “Gap hits” = 30 of 30 | ● | `homerun.gap-finder` |
 
 #### Apex (`racing`)
 

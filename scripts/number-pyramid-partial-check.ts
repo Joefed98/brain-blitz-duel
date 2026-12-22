@@ -27,6 +27,10 @@ import type { Level } from "../src/lib/levels/levels";
 import { KITS } from "./puzzle-fairness/kits";
 import { hashText, makeRng } from "./puzzle-fairness/kit";
 import { PYRAMID_LEGACY_LEVELS, PYRAMID_LEGACY_SEEDS, keyOf, type PyramidLegacyFixture } from "./number-pyramid-partial-record";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 let failures = 0;
 let passes = 0;

@@ -46,7 +46,9 @@ import { dealPyramidPartial } from "./pyramidPartial";
 import { dealBallparkBullseyes } from "./ballparkBullseyes";
 import { dealWordStar } from "./wordStar";
 import { dealD3Speed } from "./d3Normal";
-import { activeDealPins, dealPinned, withDealOptions, type DealOptions } from "./dealEra";
+import { dealPinned, withDealOptions, type DealOptions } from "./dealEra";
+import { olderEraPinned } from "./numberGameplay";
+import { dealNumberGameplay } from "./numberGameplay.server";
 import { dealPartialCredit } from "./partialCredit";
 import { dealNotesFree } from "./notesFree";
 import { dealLogicOverhaul1 } from "./logicOverhaul1";
@@ -335,6 +337,10 @@ function withoutLevel(context: GenerateContext): GenerateContext {
 }
 
 function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
+  // The Number games' agreed gameplay (22 Dec 2026, numberGameplay.server.ts): dealt whole on their new stamps; with any
+  // era pinned they deal as before.
+  const number = dealNumberGameplay(type, context.level, () => gameSeed(type, context));
+  if (number) return number;
   // The seven games with a 13 Oct 2026 limit or count-range revision carry their own stamp (moveLimits.ts).
   const made = stampMoveLimits(generateUnstamped(type, context));
   // Number puzzles to 200 (numberDepth.ts) carry depthRev 1 on puzzleScoreRev 3.
@@ -599,7 +605,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
  */
 function dealBalanceLevel(level: Level | undefined): PuzzleData {
   // Any era pinned is from before this change, so it deals today's game at Normal too (as Brimful's levels do).
-  if (!level && (dealPinned("preBalanceLevels") || activeDealPins().length > 0)) return generateBalance();
+  if (!level && (dealPinned("preBalanceLevels") || olderEraPinned())) return generateBalance();
   return generateBalanceLevel(level ? (gameLevelSettings("balance", level) as BalanceLevelSettings | null) : null);
 }
 

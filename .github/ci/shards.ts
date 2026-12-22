@@ -413,6 +413,8 @@ export const SHARDS: Record<string, string[]> = {
     "hover-check.ts",
     "logic-polish-check.tsx",
     "move-limits-check.ts",
+    // number-gameplay-check (22 Dec 2026, the Number games' agreed gameplay, ~65 s whole) in halves.
+    "number-gameplay-check.ts@1/2",
     "number-pyramid-check.ts",
     "puzzle-score-rev-check.ts",
     "room-viewport-check.tsx",
@@ -435,6 +437,7 @@ export const SHARDS: Record<string, string[]> = {
     "swing-overhaul-check.ts",
     "balltrack-levels-check.ts",
     "empty-sports-runs-check.ts",
+    "number-gameplay-check.ts@2/2",
     "number-overhaul-checkout-kakuro-check.ts",
     "speed-levels-check.ts",
     "practice-receipt-check.ts",

@@ -51,6 +51,7 @@ const TOTAL_MARK = "{max}" as unknown as number;
 const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
 import { operatorGapsDealt } from "./operatorGaps";
 import { preNumberOverhaulPinned } from "./numberOverhaul";
+import { numberDec22Dealt } from "./numberGameplay";
 import { preNumberRedesignPinned } from "./numberRedesign";
 import { prePatternNov15Pinned } from "./patternNov15";
 import { prePatternDec14Pinned } from "./patternDec14";
@@ -59,6 +60,7 @@ import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { preRegionsGivenPinned } from "./regionsSizes";
 import { blockPatternHelp } from "./standard/patternText"; // tessellate (Pattern overhaul)
+import { BALANCE_SHARED_SPARE_HANGS } from "./balanceShared";
 import { standardNumberHelp } from "./standard/numberText";
 import {
   scoreWordHunt,
@@ -464,7 +466,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: preStandardPinned() ? stretchHelp("tilegrid", TILEGRID_STRETCH_TOPUP) : wordNov7Dealt("tilegrid") ? WORD_NOV7_HELP.tilegrid : WORD_STANDARD_HELP.tilegrid,
     },
-    balance: {
+    balance: numberDec22Dealt() ? {
+      goal: "Balance all the scales from one shared tray.",
+      how: [
+        { action: "Tap a weight,", detail: "then a notch on any scale. Further out counts for more." },
+        { action: "Share them out:", detail: "a set that balances one scale can leave another stuck. Every weight must hang (all but one on Expert)." },
+        { action: "Moving along a scale", detail: "is free. Moving to another scale, or hanging from the tray, costs a hang." },
+        { action: "Tap a hung weight", detail: "to pick it up; tap it again to put it back on the tray." },
+        { action: "A 2 on notch 3", detail: "equals a 3 on notch 2. Weight times distance must match on both sides.", helpOnly: true },
+        { action: "Grey weights", detail: "are fixed.", helpOnly: true },
+        { action: "The two bars", detail: "show the turning force on each side. They match when a scale is level.", helpOnly: true },
+        { action: "Hangs are limited", detail: `to the tray and ${BALANCE_SHARED_SPARE_HANGS} more. With none left you can still move weights along their own scale.`, helpOnly: true },
+        { action: "Levels:", detail: "Easy is two short scales and four weights; Normal two pairs of scales, five weights a pair; Hard three 10-notch scales sharing seven weights; Expert three scales with no numbers, and one weight that has to stay on the tray.", helpOnly: true },
+      ],
+      score: standardNumberHelp("balance"),
+    } : {
       goal: "Balance each of the four scales.",
       how: [
         { action: "Tap a weight,", detail: "then a notch on the beam." },
@@ -509,6 +525,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         preNumberRedesignPinned()
           ? { action: "Elegance bonus:", detail: "hit the target with 5 numbers, not all 6." }
           : { action: "Par bonus:", detail: "hit the target in the fewest steps it can be made in." },
+        ...(numberDec22Dealt() ? [{ action: "Look for a factor:", detail: "make a useful number first, then multiply by it. For 686, make 98 and multiply by 7.", helpOnly: true }] : []),
         { action: "Levels:", detail: "Easy is a two-digit target that two or three numbers make; Hard is two targets in a row in 100 s, the second needing all six; Expert three targets in a row in 120 s, the last from small numbers using all six.", helpOnly: true },
         { action: "Tap the chosen sign again", detail: "to drop it. Undo takes a step back. Start again restores the rack.", helpOnly: true },
         { action: "Lock in", detail: "your closest number once you have made a step; it turns gold when it can be used.", helpOnly: true },
@@ -2582,7 +2599,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("measure"),
     },
-    checkout: {
+    checkout: numberDec22Dealt() ? {
+      goal: "Check out every target in order on one board.",
+      how: [
+        { action: "Hold to aim,", detail: "then release to throw a dart." },
+        { action: "Hit zero exactly", detail: "within the darts shown as dots, ending on a double or the inner bull." },
+        { action: "The finishing wedge closes:", detail: "it scores nothing for the rest of the round, so plan ahead for the later targets." },
+        { action: "Stuck?", detail: "Reset round reopens the board at the first target. Your time and darts still count." },
+        { action: "Outer bull = 25,", detail: "inner bull = 50 (a double). Finishing on it closes the bull.", helpOnly: true },
+        { action: "Slide to adjust.", detail: "Release outside the board to cancel.", helpOnly: true },
+        { action: "Undo dart", detail: "takes back a dart at this target, and it no longer counts. A target checked out is final.", helpOnly: true },
+        { action: "Bust:", detail: "below zero, zero without a double, or 1 left. That target starts again; the darts still count.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is three targets that any dart can finish; Normal five on a double, with a finish that is a trap; Hard uneven numbers, two or more traps, and a scoring treble closes that treble ring; Expert minus wedges and exact dart counts, and every scoring dart closes its wedge.", helpOnly: true },
+      ],
+      score: standardNumberHelp("checkout"),
+    } : {
       goal: "Score exactly the target with your darts.",
       how: [
         { action: "Hold to aim,", detail: "then release to throw a dart." },
@@ -2610,11 +2641,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Tap a square", detail: "then a number from 1 to 9." },
         { action: "Each run", detail: "adds to the clue before it; no digit twice in a run." },
+        ...(numberDec22Dealt() ? [{ action: "Ringed digits", detail: "have an exact supply. Use every copy; a crossed-out digit isn’t in the grid." }] : []),
         { action: "Use Notes", detail: "to try digits without entering them." },
+        ...(numberDec22Dealt() ? [{ action: "A used-up digit", detail: "turns grey. Tap its key to see where yours went; Clear gives the copy back.", helpOnly: true }] : []),
         { action: "After a digit,", detail: "the next empty square in its run is chosen for you.", helpOnly: true },
         { action: "A broken run", detail: "shows its clue in red with a thin red outline.", helpOnly: true },
         { action: "A mistake", detail: "is only a digit that breaks a rule: a repeat in a run, or a run that can no longer make its clue.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is a small 5 × 5 board; Hard a wider board, 7 across by 6 down; Expert a 7 × 7 board with longer chains of reasoning.", helpOnly: true },
+        numberDec22Dealt()
+          ? { action: "Levels:", detail: "Easy is a small 5 × 5 board with one digit missing; Normal has one missing and one used exactly once; Hard is 7 across by 6 down with two digits in short supply; Expert is 7 × 7 with three, and its clue sets ignore the supply.", helpOnly: true }
+          : { action: "Levels:", detail: "Easy is a small 5 × 5 board; Hard a wider board, 7 across by 6 down; Expert a 7 × 7 board with longer chains of reasoning.", helpOnly: true },
       ],
       score: gridStandardHelp("kakuro"),
     },
@@ -2677,16 +2712,33 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Drag the marker,", detail: "then tap Place." },
         { action: "After five marks,", detail: "see how close you were." },
         { action: "Estimate:", detail: "no calculator needed." },
-        { action: "Bullseyes:", detail: "land within 1.5% of the line for a bonus." },
+        numberDec22Dealt()
+          ? { action: "The dashes", detail: "split the line evenly; the longer one is halfway." }
+          : { action: "Bullseyes:", detail: "land within 1.5% of the line for a bonus." },
         { action: "The gold line", detail: "shows where the mark will land.", helpOnly: true },
         { action: "Past an end,", detail: "the marker stops at that end.", helpOnly: true },
         { action: "Placed numbers are locked.", detail: "Five numbers on each of three lines.", helpOnly: true },
         { action: "Numbers include", detail: "fractions, percentages, powers and roots.", helpOnly: true },
-        { action: "Levels:", detail: "Easy marks and numbers every tenth of 0 to 10, 0 to 100 and 0 to 1; Hard has harder fractions, −100 to 100 and 0 to 1,000; Expert opens on 0 to 10,000, then Hard’s fractions and negatives, in 75 s.", helpOnly: true },
+        numberDec22Dealt()
+          ? { action: "Levels:", detail: "Easy numbers the dash at every tenth; Normal has the same dashes without numbers; Hard has three dashes, harder fractions and a line from −100 to 100; Expert has one dash halfway, a line to 10,000 and 75 s.", helpOnly: true }
+          : { action: "Levels:", detail: "Easy marks and numbers every tenth of 0 to 10, 0 to 100 and 0 to 1; Hard has harder fractions, −100 to 100 and 0 to 1,000; Expert opens on 0 to 10,000, then Hard’s fractions and negatives, in 75 s.", helpOnly: true },
       ],
       score: standardNumberHelp("numline"),
     },
-    numpyramid: {
+    numpyramid: numberDec22Dealt() ? {
+      goal: "Each brick is the sum of the two below it, in two linked pyramids.",
+      how: [
+        { action: "Drag a stone", detail: "from its tray into an empty brick. Tap the smaller pyramid to enlarge it." },
+        { action: "A linked brick", detail: "is one stone in both pyramids. What one pyramid tells you about it settles the other." },
+        { action: "Press Check", detail: "when every brick is filled. Changing stones is free until then." },
+        { action: "The letter on a linked brick", detail: "is the tray its stone comes from. Clearing it in either pyramid puts it back once.", helpOnly: true },
+        { action: "Double-tap a placed stone", detail: "to put it back; drag it onto another brick to swap.", helpOnly: true },
+        { action: "A failed Check", detail: "marks the sums that don't add up in red. Not every stone in a tray is used.", helpOnly: true },
+        { action: "For example,", detail: "if 4 plus the linked stone makes 7 in one pyramid, it is a 3 in the other too, even if a 6 would fit there.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is two four-row pyramids a pair, no spare stones; Normal a five-row and a four-row; Hard has two linked bricks, each pyramid settling one; Expert adds one tray for both.", helpOnly: true },
+      ],
+      score: standardNumberHelp("numpyramid"),
+    } : {
       goal: "Each cell is the sum of the two below it.",
       how: [
         { action: "Drag a tile", detail: "into an empty cell." },

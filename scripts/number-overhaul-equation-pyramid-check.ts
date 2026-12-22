@@ -35,6 +35,10 @@ import { countTry, nextOpenStage, operatorNextLabel, targetGap } from "../src/li
 import { NP_SET_SIZE, NP_TRAY_GAP, NP_TRAY_MIN_W, npBuild, npIndex, npSeams, npSkipLabel, npSumState, npTrayPerRow, npTrayRows } from "../src/lib/duel/numberPyramid";
 import type { EquationPuzzleData, EquationStage, PuzzleData } from "../src/lib/duel/types";
 import { gapRunningTotal, npRowsRight, operatorAllFirstTime } from "../src/lib/duel/numberOverhaulFx";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 const FIXTURE = "scripts/fixtures/number-overhaul-equation-legacy.json";
 const RECORD = process.argv.includes("--record");

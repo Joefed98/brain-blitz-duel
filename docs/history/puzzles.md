@@ -454,3 +454,49 @@ re-recorded). The same check proves each game's rules and 200 through the server
   contact is resolved before a landing on the same tick, a run with no landing scores 0 and a touched run at most 199. The
   round stores its peak, its time at seven or more and every near miss. Details: `docs/arcade-standard/landing.md`. The
   numbers are in `src/lib/arcade/landing.ts`; this one is an arcade sim, so nothing of it sits in `attentionPlay/`.
+
+## Number games: the agreed gameplay (22 Dec 2026)
+
+Built from `docs/gameplay/games/<type id>.md`. Gameplay only; the look is a later job. A live deal of each game comes
+whole from its dealer in `src/lib/duel/numberGameplay.server.ts` on the new stamp. Any era pinned gives the older deal;
+`preNumberDec22` pins exactly the deal before this change. Each game's Trial numbers are in one file. Proof:
+`scripts/number-gameplay-check.ts` (every older stamp's recorded deals and grades unchanged, and 200 reached through the
+server on every deal of the new ones).
+
+- **Ballpark, `ballparkRev` 2** (`ballparkLines.ts`). The same three lines and the same dashes for every player at a
+  level, no snapping. A finish is 150 + 30 speed × average accuracy (full by 60 s, Expert 45 s) + 20 consistency (the share
+  of numbers inside the full-credit band); no bullseye bonus. Unfinished is 8 a number placed × its accuracy, plus up to
+  10 early. The full-credit bands are the ones from `ballparkRev` 1.
+- **Exact, `exactParRev` 2** (`exactParRounds.ts`, `exactRounds.server.ts`). The same play with better deals: every target
+  has several different last steps, the person-like solver reaches it, and Normal's target and the later ones have a
+  shortest sum that multiplies by a number made on the way. The 20 fewest-steps points compare the round's steps in total
+  with its pars in total (they were averaged a target). The results show one shortest sum beside the player's steps.
+- **Kakuro, `kakuroRev` 4** (`kakuroSupply.ts`, `kakuroSupply.server.ts`). One to three digits have an exact supply: every
+  copy is used, no more go in, an unavailable digit never does. One answer with the supply, two or more without it, and
+  the person-like solver (which now weighs the supply) finishes every grid. A finish is 150 + 30 speed + 20 less 5 for
+  each rule-breaking digit entered. A mistake is a repeat in a run or the digit that first puts a run out of reach; a
+  later legal digit in a run already broken is not another one. Speed challenges read the round's own speed maximum
+  (`speedMax`), so an old best is never taken for a completed goal.
+- **Checkout, `checkoutRev` 5** (`checkoutWedges.ts`, `checkoutWedges.server.ts`, `src/puzzles/checkoutWedges.tsx`). One
+  board, every target in order, and the finishing wedge closes. The answer is the round's log ("wedge:ring", `u`, `R`),
+  replayed by the server. Each deal has a way through in every target's own fewest darts (so the sum is the round's
+  fewest) and its level's traps, each proved by trying every legal continuation. Decided while building: Undo takes the
+  dart back whole (it no longer counts, what it closed reopens); a bust reopens what its darts closed, but they count;
+  out of darts without a bust, the player undoes or resets; a reset keeps darts and busts, and a round cut short pays for
+  the most targets out at once. The results name the finish that made a later target impossible only when that is proved.
+  The "Big fish" challenge now asks for a finish on the inner bull, as big finishes no longer pay.
+- **Counterweight, `balanceRev` 6** (`balanceShared.ts`, `balanceShared.server.ts`, `src/puzzles/balanceShared.tsx`).
+  Every scale of a group in view over one shared tray. The answer is the round's log ("weight:scale:notch", or "weight"
+  for back to the tray), replayed by the server, which counts the hangs. Each deal has exactly one sharing of the weights
+  that levels every scale, other sets that level a scale on their own, and its level's number of dead ends (sharings that
+  level all but the last scale). Decided while building: a group confirms itself once all its scales are level with every
+  weight it needs hung; Expert's last weight can't be hung, so the weight left on the tray is the choice; the clocks
+  are 90 s on Easy and Normal and 120 s on Hard and Expert.
+- **Integer Pyramid, `depthRev` 4** (`pyramidPairs.ts`, `pyramidPairs.server.ts`, `src/puzzles/pyramidPairs.tsx`).
+  Two pairs in order, both pyramids of a pair always in view, one enlarged. A link is one empty brick in both, filled by
+  one stone out of its marked tray, spent and cleared once. Every pair has one joint answer reached without a guess;
+  from Normal at least one pyramid alone has more than one, and on Hard and Expert each pyramid settles a link the other
+  needs. The answer is the round's log (`stone:slot`, `stone`, `u`, `c`); a Check needs every brick filled and numbers
+  other than the last failed Check's. Broken sums are marked only after a failed Check, until a stone in them moves.
+  Finish 150 + 30 (by 75 s, Hard and Expert 90) + 20 less 5 a failed Check; unfinished 130 x right stones / all stones.
+  Skip went (the pairs are linked, so there is no jumping between boards).
