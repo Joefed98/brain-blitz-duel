@@ -265,6 +265,11 @@ export const DEAL_PINS = {
   /** sports.server.ts: Crazy Golf golfRev 4, before golfRev 5 (the signed Sports redesign: elite pars, landing pads, Dec 2026). */
   minigolfPreSig: { texts: true },
   /**
+   * sports.server.ts: Crazy Golf on golfRev 5 (four parts, golfRev 5's hole bank), before golfRev 6 (22 Dec 2026, the
+   * agreed gameplay decisions: 24 a hole and 16 for its target). Checks written for golfRev 5 pin it.
+   */
+  minigolfPreAgreed: { texts: true },
+  /**
    * sports.server.ts generatePuckRush: Puck Rush puckRev 1, before puckRev 2 (22 Dec 2026, the agreed gameplay decisions:
    * goals 150, accuracy by progress 30, speed 20; the pillar and the bar taught apart on Normal). puckrush-check pins it.
    */

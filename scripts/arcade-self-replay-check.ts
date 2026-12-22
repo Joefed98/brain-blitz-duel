@@ -22,6 +22,7 @@ import { BT_HARD_DEAL } from "../src/lib/duel/ballTrackDealHard.server";
 import { BT_EXPERT_DEAL } from "../src/lib/duel/ballTrackDealExpert.server";
 import { MINIGOLF_HOLES_BANK } from "../src/lib/duel/minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5 } from "../src/lib/duel/minigolfHolesBankV5.server";
+import { MINIGOLF_HOLES_BANK_V6 } from "../src/lib/duel/minigolfHolesBankV6.server";
 import { MG_LEVEL_NAMES } from "../src/lib/arcade/minigolf";
 import { homerunDealSeedV5 } from "../src/lib/duel/homerunDealV5.server";
 import { freekickDealSeedV5 } from "../src/lib/duel/freekickDealV5.server";
@@ -1624,6 +1625,9 @@ const GAMES: Game[] = [
   // Home Run homerunRev 8 (22 Dec 2026, the agreed gameplay decisions): Normal and Expert on their dealt seeds, appended last.
   { key: "homerun/v8", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(8, "normal"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 8, "normal"), seedFor: (n: number) => homerunDealSeedV8(n, "normal") },
   { key: "homerun/v8-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(8, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 8, "expert"), seedFor: (n: number) => homerunDealSeedV8(n, "expert") },
+  // Crazy Golf golfRev 6 (22 Dec 2026, the agreed gameplay decisions), appended last: seed n is golfRev 6's bank course n at
+  // level n mod 4.
+  { key: "minigolf/v6", game: minigolfGameFor(...mgV6(0)), gameFor: (seed: number) => minigolfGameFor(...mgV6(seed)), seedFor: (n: number) => n, checkpoint: minigolfCheckpoint, mode: "events", rate: 40, encode: encodeMinigolfRun, replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV6(seed)) },
   // Cue Ball poolRev 8 (22 Dec 2026, the agreed gameplay decisions), appended last: seed n is Normal's bank layout n, then Easy's.
   { key: "pool/v8", game: poolGameFor(8), seedFor: (n: number) => poolBankV8SeedFor(n), checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 8) },
   { key: "pool/v8-easy", game: poolGameFor(8, undefined, "easy"), seedFor: (n: number) => poolBankV8SeedFor(n, "easy"), checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 8, "easy") },
@@ -1647,6 +1651,13 @@ function llSelf(seed: number): { level: LandingLevel; arrivals: LandingArrival[]
     llDeals.set(seed, (d = { level, arrivals: dealLanding(seed, level).arrivals as LandingArrival[] }));
   }
   return d;
+}
+
+/** golfRev 6's course for a self-replay seed, spread as golfRev 5's. */
+function mgV6(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
+  const level = MG_LEVEL_NAMES[Math.abs(seed) % 4]!;
+  const picks = MINIGOLF_HOLES_BANK_V6.map((slot, i) => slot[(Math.abs(seed) * 7 + i * 31) % slot.length]!);
+  return [picks.map((e) => e.pars[MG_LEVEL_NAMES.indexOf(level)]!), 6, { holes: picks.map((e) => e.id), level }];
 }
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

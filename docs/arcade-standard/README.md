@@ -101,7 +101,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Rummy Rush | `rummy` | `rummyRev` 1 (born on the standard, Dec 2026) | Cards & Board | [rummy.md](rummy.md) |
 | Night Shift | `nightshift` | `shiftRev` 1 | Action | [nightshift.md](nightshift.md) |
 | The Reactor | `reactor` | `reactorRev` 1 (19 Dec 2026) | Action | [reactor.md](reactor.md) |
-| Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 2 (1 for stored rounds) | Sports | [minigolf.md](minigolf.md) |
+| Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 6 (22 Dec 2026; 1 to 5 replay) | Sports | [minigolf.md](minigolf.md) |
 | Cue Ball (was Speed Pool) | `pool` | `poolRev` 8 (22 Dec 2026; 1 to 7 replay) | Sports | [pool.md](pool.md) |
 | Curl Champ (was Curling) | `curling` | `curlRev` 4 (1, 2 and 3 for stored rounds) | Sports | [curling.md](curling.md) |
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 2 (3 Nov 2026; 1 for stored rounds) | Retro | [blockfall.md](blockfall.md) |

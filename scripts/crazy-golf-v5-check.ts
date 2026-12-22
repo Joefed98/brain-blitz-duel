@@ -101,6 +101,9 @@ function proveCourse(holes: readonly number[], pars: readonly number[], lv: MgLe
   ok(legacy.some((r) => r.score === 200) && legacy.some((r) => r.score < 100), "the legacy runs span perfect and poor play");
 }
 
+// golfRev 6 is what rooms deal since 22 Dec 2026 (minigolf-v6-check): this check reads golfRev 5's deals.
+setDealPin("minigolfPreAgreed", true);
+
 // ---------------------------------------------------------------- the deal
 {
   for (const lv of MG_LEVEL_NAMES) {

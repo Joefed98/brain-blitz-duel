@@ -25,6 +25,22 @@ const RUNS: Partial<Record<PuzzleType, { stamp: string; rev: number; run: () => 
       return { over: { seed }, raw: rawV8(seed, oracleRunV8(seed, "normal", "contact").events, "normal") };
     },
   },
+  minigolf: {
+    stamp: "golfRev",
+    rev: 6,
+    run: async () => {
+      const { MINIGOLF_HOLES_BANK_V6 } = await import("../src/lib/duel/minigolfHolesBankV6.server");
+      const { minigolfGameFor } = await import("../src/lib/arcade/minigolf");
+      const { encodeSportsRun } = await import("../src/lib/arcade/sportsKit");
+      const { playCourseV6, WITNESS_FILE_V6 } = await import("./minigolf-holes-bank-v6");
+      const picks = MINIGOLF_HOLES_BANK_V6.map((slot) => slot[0]!);
+      const holes = picks.map((e) => e.id);
+      const pars = picks.map((e) => e.pars[1]!);
+      const run = playCourseV6(holes, pars, "normal", JSON.parse(readFileSync(WITNESS_FILE_V6, "utf8")));
+      const raw = encodeSportsRun({ seed: 6, claimedScore: minigolfGameFor(pars, 6, { holes }).score(run.state), events: run.events, endTick: run.state.tick, checkpoints: run.checkpoints });
+      return { over: { seed: 6, holes, pars }, raw };
+    },
+  },
   pool: {
     stamp: "poolRev",
     rev: 8,

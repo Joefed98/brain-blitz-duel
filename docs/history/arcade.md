@@ -1460,6 +1460,9 @@ recorded on main before the first change. None of the six had the shared Overcha
   pitch, the shifts, the low arm slot and the wall catch; the innings also ends once both parts are full; Practice can play
   a pitch again. Own proved deal (`homerunDealV8.server.ts`: Power alone and Contact alone both reach 200 on all 480
   seeds). Pin `homerunPreV8`.
+- **Crazy Golf golfRev 6**: 24 a hole and 16 for its target (4 less a stroke over); no speed, shortcut or hazard points. The
+  ground pulls the same at every level; Hard and Expert tighten the landing pads instead. A new proved hole bank, and a Normal
+  course holds every surface, obstacle and shortcut. Pin `minigolfPreAgreed`.
 - **Cue Ball poolRev 8**: your balls 140 (Easy five at 28), the black 30 and Position 30, 6 for each clean pot that leaves
   any clear next pot; no zones, pots in a row or speed. Fouls 5 / 10 / 10 / 15; tighter tables and a shorter aim line by
   level. A shot already played at the buzzer counts. Own proved banks, 60 a level (`poolBankV8.server.ts`). Pin
