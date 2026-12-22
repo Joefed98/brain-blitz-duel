@@ -1,0 +1,55 @@
+# Crazy Golf
+
+| Type id | Category in the record | Stamps dealt on `main` at 591e720f |
+|---|---|---|
+| `minigolf` | Arcade · Sports | `golfRev=5` `puzzleScoreRev=3` `speedPar=1` |
+
+Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
+
+
+**Arcade · Sports**  
+**Agreed** · 20–21 December 2026 · Arcade record
+
+## Objective
+
+**Agreed** · Hole out using as few strokes as possible.
+
+## Keep
+
+**Agreed** · Five holes, 90 seconds. Select putt or chip, pull back to aim and set power, release. Keep sand, water penalties, windmills, gates, tunnels, loops, bridges, hills, ramps, banked curves and cup bowls. Absorbing turf, spring turf and banks create alternative landing routes. Remove redundant obstacles.
+
+## Cut
+
+**Agreed** · Remove redundant obstacles, speed points and extra route or hazard rewards.
+
+## Change
+
+**Agreed** · Let different surfaces change the best landing point.
+
+## Add
+
+**Agreed** · Offer putts and chips with alternative banks and shortcuts.
+
+## Controls
+
+**Agreed** · Choose the shot, pull back to aim and set power, then release.
+
+## Levels
+
+**Agreed** · Allow **Trial** par +4/+3/+3/+2 strokes. Normal includes all surfaces, obstacles and shortcuts. Tighten landing zones, combinations, timing and guidance later without changing physics. Identical obstacle schedules.
+
+## Scoring
+
+**Agreed** · Each hole gives 24 on completion and 16 for meeting or beating a calibrated target, losing 4 per extra stroke to the floor of 24. Unfinished proximity up to 20, exclusive of completion. No speed, shortcut or separate hazard bonuses. Resolve par-based limits against the target score.
+
+## At time or failure
+
+**Agreed** · Score unfinished proximity instead of completion on an unfinished hole.
+
+## Open details
+
+**Agreed** · Resolve the stroke limits against each calibrated target.
+
+## Mode fit
+
+**Trial** · **Ranked** · Candidate  /  **Best fit** · Daily  /  Parallel, possible closest to pin.
