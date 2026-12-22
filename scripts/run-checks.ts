@@ -31,6 +31,7 @@ const DEFAULT_TIMEOUT_MS = 300_000;
 const TIMEOUT_SCALE = Number(process.env["JOULZ_TIMEOUT_SCALE"]) || 1;
 const TIMEOUT_OVERRIDES: Record<string, number> = {
   "snip-check.ts": 1_800_000,
+  "outpost-check.ts": 900_000, // Changed with Joe's approval, 22 Dec 2026: every deal at every level through the server replay takes ~8 min on a 4-core machine.
   // Changed with Joe's approval, 1 Dec 2026: the Heave levels' bank section (every stored solution walked, the forward solver on a sample of each level)
   // takes ~154 s of ~187 s on a 4-core machine and ~240 s of 298 s on a slow one.
   "pattern-overhaul-push-levels-check.ts": 600_000,
