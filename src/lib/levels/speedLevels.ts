@@ -204,6 +204,18 @@ export const TENFALL_LEVELS = {
 } as const satisfies Record<string, TenfallLevel>;
 
 /**
+ * tenRev 9 (the agreed gameplay, 22 Dec 2026): the full-speed time of each level, s, and the operators it leaves out of
+ * TENFALL_LEVELS' tiles (÷3 is Expert's alone). The deal's proved route ends TENFALL_ROUTE_SPARE_S sooner. Trial values.
+ */
+export const TENFALL_AGREED = {
+  easy: { fullByS: 65, noDiv3: true },
+  normal: { fullByS: 70, noDiv3: true },
+  hard: { fullByS: 76, noDiv3: true },
+  expert: { fullByS: 80, noDiv3: false },
+} as const;
+export const TENFALL_ROUTE_SPARE_S = 5;
+
+/**
  * Normal (today): 25 clays, 11 alone then 7 pairs, 3 gold, 14–16 birds, today's speeds. A level's groups fly after its
  * singles (2 = a pair, 3 = a triple); golds scale with the clays (3 for 25).
  */
@@ -401,7 +413,8 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "The rule flips": { detail: "7–9 times: watch the banner." } } },
   },
   tendrop: {
-    easy: { how: { "×2, ÷2, ÷3 and −N": { action: "−N", detail: "takes away from the total." }, "A ÷ that doesn’t divide exactly": null } },
+    easy: { how: { "×2, ÷2 and −N": { action: "−N", detail: "takes away from the total." }, "×2, ÷2, ÷3 and −N": { action: "−N", detail: "takes away from the total." }, "A ÷ that doesn’t divide exactly": null } },
+    expert: { how: { "×2, ÷2 and −N": { action: "×2, ÷2, ÷3 and −N" } } },
   },
   clayshoot: {
     easy: { goal: "Shoot all 20 clays without hitting a bird.", how: { "Don’t shoot": { detail: "the 6 white birds." } } },

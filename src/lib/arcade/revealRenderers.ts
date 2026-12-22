@@ -173,7 +173,7 @@ import { tiltWorldHFor } from "./tilt";
 import { replayBallTrackRun } from "@/lib/duel/ballTrack";
 import { replayWhackRun } from "@/lib/duel/whack";
 import { replayClayRun } from "@/lib/duel/clayShoot";
-import { replayTenDropRun } from "@/lib/duel/tenDrop";
+import { replayTenDropRun, tenStagesOf } from "@/lib/duel/tenDrop";
 import { replayWordfallRun } from "@/lib/duel/wordfall";
 import { replayColourClashRun } from "@/lib/duel/colourClash";
 import { clashVariantOf } from "@/lib/arcade/colourClash";
@@ -513,7 +513,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   },
   // Tenfall's polished board (tenDrop.renderer.ts), as in play; it draws in device px from the context's scale.
   // tenRev 4 (gold tiles) rides in the start state, so the final board shows its gold tiles.
-  tendrop: simple(GOLD, TD_W, TD_H, { draw: drawTenDropArt }, (p, a) => replayTenDropRun(seedOf(p), a, p.type === "tendrop" ? p.tenRev : undefined, p.type === "tendrop" ? p.tenLevel?.stages : undefined)),
+  tendrop: simple(GOLD, TD_W, TD_H, { draw: drawTenDropArt }, (p, a) => replayTenDropRun(seedOf(p), a, p.type === "tendrop" ? p.tenRev : undefined, p.type === "tendrop" ? tenStagesOf(p) : undefined)),
   wordfall: {
     accent: "#D4A84A",
     worldW: WF_W,

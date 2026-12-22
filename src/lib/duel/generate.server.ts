@@ -46,6 +46,7 @@ import { dealPyramidPartial } from "./pyramidPartial";
 import { dealBallparkBullseyes } from "./ballparkBullseyes";
 import { dealWordStar } from "./wordStar";
 import { dealD3Speed } from "./d3Normal";
+import { dealTenfallAgreed } from "./tenDropDeal.server";
 import { activeDealPins, dealPinned, withDealOptions, type DealOptions } from "./dealEra";
 import { dealPartialCredit } from "./partialCredit";
 import { dealNotesFree } from "./notesFree";
@@ -271,6 +272,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   // D3's Normal scoring stamps (22 Nov 2026, d3Normal.ts): Flash tapRev 8 and the other Speed games' new stamps, so a
   // player at the human limits can reach 200.
   { name: "d3Speed", deal: dealD3Speed },
+  // Tenfall tenRev 9 (the agreed gameplay, 22 Dec 2026, tenDropDeal.server.ts): one run of tiles with a proved route.
+  { name: "tenfallAgreed", deal: (p, context) => dealTenfallAgreed(p, context.level) },
   // D3 (22 Nov 2026, d3Attention.ts): Labyrinth mazeRev 6 (speed full by 34 s), Joe's approved Normal scoring stamp.
   { name: "d3Maze", deal: dealD3Maze },
   // The open word finds' refit (D1, 21 Nov 2026, wordStar.ts): Nucleus, Forage and Roundabout one stamp up.

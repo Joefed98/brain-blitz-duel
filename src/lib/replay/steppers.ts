@@ -103,6 +103,7 @@ import { makeBallTrackGame } from "@/lib/arcade/ballTrack";
 import { whackGameFor } from "@/lib/arcade/whack";
 import { clayGameFor } from "@/lib/arcade/clayShoot";
 import { tenDropGame, tenDropInit } from "@/lib/arcade/tenDrop";
+import { tenStagesOf } from "@/lib/duel/tenDrop";
 import { wordfallGameFor } from "@/lib/arcade/wordfall";
 import { clashVariantOf, colourClashGameFor } from "@/lib/arcade/colourClash";
 
@@ -269,7 +270,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   // tenRev 1 (puzzle score shape) rides in the start state, as replayTenDropRun's tenDropInit puts it.
   tendrop: (p) => ({
     game: tenDropGame as AnyGame,
-    init: () => tenDropInit(seedOf(p), rev(p, "tenRev"), p.type === "tendrop" ? p.tenLevel?.stages : undefined),
+    init: () => tenDropInit(seedOf(p), rev(p, "tenRev"), p.type === "tendrop" ? tenStagesOf(p) : undefined),
     endAlwaysStops: true,
   }),
   wordfall: (p) => ({ game: wordfallGameFor(rev(p, "wordfallRev")) as AnyGame, needsDict: true }),

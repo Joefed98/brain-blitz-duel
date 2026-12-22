@@ -6,6 +6,8 @@
 import { preLogic2Pinned, TRAIL_UNDO_COST } from "../logicOverhaul2";
 import { preSpeedOverhaulPinned } from "../speedOverhaul";
 import { preD3SpeedPinned } from "../d3Normal";
+import { speedPreAgreedPinned } from "../speedGameplay";
+import { TENFALL_AGREED } from "../../levels/speedLevels";
 import { operatorGapsDealt } from "../operatorGaps";
 import { partialCreditDealt } from "../partialCredit";
 import { pyramidPartialDealt } from "../pyramidPartial";
@@ -23,6 +25,7 @@ import {
   TD_STD_SPEED_POINTS,
   TD_STD_TARGET_POINTS,
   TD_STD_UNFINISHED_CAP,
+  TD_STREAM_POINTS,
   TD_TARGETS,
   TD_V7_FULL_BY_TICKS,
   tdV7GoldFull,
@@ -150,6 +153,16 @@ export function standardNumberHelp(type: PuzzleType): string {
       ], { penalties: [`A number ${pct(BALLPARK_STD_WILD)} or more away costs 1`], total: max });
     }
     case "tendrop":
+      // tenRev 9 (the agreed gameplay, 22 Dec 2026).
+      if (!speedPreAgreedPinned()) {
+        const p = TD_STREAM_POINTS;
+        return scoreList([
+          finish("hit all ten targets"),
+          { label: "Speed", how: `clear the last within ${TENFALL_AGREED.normal.fullByS} s for all of it, falling to 0 when the ${TD_RUN_TICKS / 60} s run ends`, max: p.speed },
+          { label: "Fewest tiles", how: "all of it at the round’s par, falling to 0 at twice as many; an overshoot’s tile and a Clear count too", max: p.efficiency },
+          { label: "Not finished", how: "the share of the targets hit", max: p.unfinished },
+        ], { total: max });
+      }
       return scoreList([
         finish("hit all ten targets"),
         // D3's tenRev 7 (d3Normal.ts): full by 70 s, gold in full at 3 gold tens on a finish; the stamps before unless pinned.

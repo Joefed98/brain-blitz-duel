@@ -2118,10 +2118,16 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Make the running total hit each target.",
       how: [
         { action: "Tap falling tiles", detail: "to apply them to the total." },
-        { action: "×2, ÷2, ÷3 and −N", detail: "change the total." },
+        { action: speedPreAgreedPinned() ? "×2, ÷2, ÷3 and −N" : "×2, ÷2 and −N", detail: "change the total." },
         { action: "Overshoot", detail: "and the total drops to 0." },
-        { action: "Gold tiles:", detail: "hit a target with one for bonus points." },
-        { action: "Tiles apply", detail: "in the order you tap them.", helpOnly: true },
+        ...(speedPreAgreedPinned()
+          ? [{ action: "Gold tiles:", detail: "hit a target with one for bonus points." }, { action: "Tiles apply", detail: "in the order you tap them.", helpOnly: true }]
+          : [
+              { action: "Look ahead:", detail: "the next three tiles and the next target are shown." },
+              { action: "Press a tile", detail: "to see where it lands; let go to use it, or drag away to leave it.", helpOnly: true },
+              { action: "Clear", detail: "puts the current total back to 0. It counts as one tile.", helpOnly: true },
+              { action: "Each target", detail: "starts from 0. Targets you’ve hit are safe, and the same tiles fall for everyone.", helpOnly: true },
+            ]),
         { action: "A ÷ that doesn’t divide exactly", detail: "is refused.", helpOnly: true },
         { action: "Levels:", detail: "Easy 8 targets up to 60, plus and minus only, falling slowly; Hard 10 targets from 40 to 250, falling faster, lots of ×2; Expert 8 targets from 150 to 400, every operator.", helpOnly: true },
       ],
@@ -2164,7 +2170,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Bonk gophers whose hats match the banner.",
       how: [
         { action: "Tap a gopher", detail: "in the banner’s hat colour." },
-        { action: "The rule flips", detail: "3–5 times: watch the banner." },
+        speedPreAgreedPinned()
+          ? { action: "The rule flips", detail: "3–5 times: watch the banner." }
+          : { action: "The colour changes", detail: "3–5 times: the next one is counted down above the banner." },
         { action: "Never tap", detail: "a hedgehog." },
         { action: "Gophers pop up briefly", detail: "– the window shrinks as the run goes on.", helpOnly: true },
         { action: "Hedgehogs cost 5;", detail: "a wrong-colour hat or an empty burrow costs 3.", helpOnly: true },
@@ -2173,15 +2181,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         // The Speed redesign (14 Dec 2026, whackRev 7): the portrait lawns, Normal 3 by 4.
         speedPreRedesignPinned()
           ? { action: "Levels:", detail: "Easy a 3 by 3 lawn, two up at once, up longer; Hard a 5 by 5 lawn, 5 to 7 rule flips, more hedgehogs; Expert a 6 by 6 lawn, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true }
-          : { action: "Levels:", detail: "Normal is a 3 by 4 lawn; Easy 3 by 3, two up at once, up longer; Hard 4 by 5, 5 to 7 rule flips, more hedgehogs; Expert 5 by 6, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true },
+          : { action: "Levels:", detail: speedPreAgreedPinned() ? "Normal is a 3 by 4 lawn; Easy 3 by 3, two up at once, up longer; Hard 4 by 5, 5 to 7 rule flips, more hedgehogs; Expert 5 by 6, 7 to 9 rule flips, a hedgehog in five." : "Normal is a 3 by 4 lawn; Easy 3 by 3, up longer, 2 changes with no gopher up across one; Hard 4 by 5, 5 to 7 changes, more hedgehogs; Expert 5 by 6, 7 to 9 changes, a hedgehog in five.", helpOnly: true },
+        ...(speedPreAgreedPinned()
+          ? [
         { action: "Combo and diamonds:", detail: "right hits in a row multiply; tap the rare diamond fast." },
         { action: "The gold combo", detail: "grows ×2 from the 6th right hit in a row, ×3 from the 11th, ×4 from the 16th; a wrong hat, a hedgehog or an empty burrow ends it (a gopher left to sink does not).", helpOnly: true },
       ],
-      score: scoreList([
+      score: speedPreAgreedPinned() ? scoreList([
         // D3's whackRev 5 (d3Normal.ts): nearly all the targets count as all and the wider quick window; the pinned
         // whackRev 4 keeps its words.
         { label: "Hits", how: bonkHitsText(), max: 150 },
         { label: "Combo", how: bonkComboText(Math.round((WHACK_QUICK_ZERO_TICKS * 1000) / 60)), max: WHACK_COMBO_POINTS },
+            ]
+          : []),
         { label: "Diamonds", how: `${WHACK_DIAMOND_POINTS} for each of the ${WHACK_DIAMONDS} diamonds`, max: WHACK_DIAMOND_POINTS * WHACK_DIAMONDS },
       ], { penalties: ["Each wrong hat or empty tap costs 3 and each hedgehog 5"], total: "{max}" as unknown as number }),
     },

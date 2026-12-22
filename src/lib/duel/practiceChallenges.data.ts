@@ -348,10 +348,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("numline", "In the ballpark", "Place all 15 with none wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
   ch("numline", "Bullseye", "Land eight bullseyes.", "C", "target", false, all(f("bullseyes", "gte", 8))),
   ch("numline", "Fifteen bulls", "Land a bullseye with every number.", "C", "maxout", true, all(f("bullseyes", "gte", 15))),
-  // Tenfall (tendrop): 150 + speed 30 (60 s) + gold tiles 20.
+  // Tenfall (tendrop): 150 + speed 30 (70 s) + fewest tiles 20.
   ch("tendrop", "Ten out of ten", "Hit all ten targets.", "C", "finish", false, all(f("cleared", "gte", 10))),
   ch("tendrop", "No overshoot", "Hit all ten without a reset.", "C", "clean", false, all(f("cleared", "gte", 10), f("resets", "eq", 0))),
-  ch("tendrop", "Gold tens", "Hit all ten targets with a gold tile.", "C", "maxout", false, all(f("cleared", "gte", 10), f("goldTens", "gte", 10))),
+  ch("tendrop", "Nothing wasted", "Hit all ten targets for the full 200.", "C", "maxout", false, all(f("cleared", "gte", 10), sc("gte", 200)), "tendrop.gold-tens"),
   // Kakuro (kakuro): 150 + speed 40 (60 s) + clean grid 10.
   ch("kakuro", "Sum total", "Fill the grid without breaking a rule.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("kakuro", "Mental arithmetic", "Fill a Hard grid.", "H", "finish", false, all(FIN)),

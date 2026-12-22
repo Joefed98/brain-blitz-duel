@@ -15,7 +15,7 @@ import {
   tenDropCheckpoint, tenDropGame, tenDropHolding, tenDropInit, tdApply, tdStagesOf, tdTargetsOf, TEN_DROP_RESET_REV,
   TD_CHECKPOINT_INTERVAL, TD_CONFIG, TD_H, TD_INPUT_TAP, type TenDropState,
 } from "../../src/lib/arcade/tenDrop";
-import { encodeTenDropRun } from "../../src/lib/duel/tenDrop";
+import { encodeTenDropRun, tenStagesOf } from "../../src/lib/duel/tenDrop";
 import {
   clashCheckpoint, clashDropFp, clashGateYFp, clashGatesAt, clashLaneCount, clashRuleAt, clashVariantOf, colourClashGameFor, CLASH_START_Y_FP,
   CLASH_CHECKPOINT_INTERVAL, CLASH_DROP, CLASH_INPUT_LANE, CLASH_LANE_EXPAND_TICK, CLASH_SET_LANE, CLASH_WORLD_W, type ClashState,
@@ -108,7 +108,7 @@ function tenDropDrive(p: PuzzleData, pick: Pick<TenDropState> | null): Driven<Te
   // From tenRev 6 (the Speed overhaul, 15 Nov 2026) the kit plays the stamp's own board and score (tenDropInit with the
   // stamp, as the server's replay does), so its runs replay unflagged; older stamps keep the plain board they always drove.
   const rev = p.type === "tendrop" ? (p.tenRev ?? 0) : 0;
-  const stages = p.type === "tendrop" ? p.tenLevel?.stages : undefined;
+  const stages = p.type === "tendrop" ? tenStagesOf(p) : undefined;
   const game = rev >= TEN_DROP_RESET_REV ? { ...tenDropGame, init: (seed: number) => tenDropInit(seed, rev, stages) } : tenDropGame;
   return drive(game, p.type === "tendrop" ? p.seed : 1, "tendrop", tenDropCheckpoint, TD_CHECKPOINT_INTERVAL, encodeTenDropRun, pick);
 }

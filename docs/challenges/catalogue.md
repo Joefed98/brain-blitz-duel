@@ -457,7 +457,7 @@ marbles, Lost no marbles) went with the marble run.
 |---|---|---|---|---|:-:|---|
 | Ten out of ten | Hit all ten targets. | Classic | Finish | `cleared` ≥ 10 |  | `tendrop.ten-out-of-ten` |
 | No overshoot | Hit all ten without a reset. | Classic | Clean | `cleared` ≥ 10, `resets` = 0 |  | `tendrop.no-overshoot` |
-| Gold tens | Hit all ten targets with a gold tile. | Classic | Max-out | `cleared` ≥ 10, `goldTens` ≥ 10 |  | `tendrop.gold-tens` |
+| Nothing wasted | Hit all ten targets for the full 200. | Classic | Max-out | `cleared` ≥ 10, score ≥ 200 |  | `tendrop.gold-tens` |
 
 #### Kakuro (`kakuro`)
 

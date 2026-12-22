@@ -87,7 +87,8 @@ import { decodeBubbleRun, replayBubbleRun } from "./bubble";
 import { decodeBeatRun, replayBeatRun } from "./beat";
 import { beatAccuracy, beatFeatureCounts } from "@/lib/arcade/beat";
 import { decodeWhackRun, replayWhackRun, whackDepthDetail } from "./whack";
-import { decodeTenDropRun, replayTenDropRun } from "./tenDrop";
+import { decodeTenDropRun, replayTenDropRun, tenStagesOf } from "./tenDrop";
+import { tdTargetsOf } from "@/lib/arcade/tenDrop";
 import { decodeWordfallRun, replayWordfallRun } from "./wordfall";
 import { ensureWordfallDict } from "./wordfallDict.server";
 import { clayDepthDetail, decodeClayRun, replayClayRun } from "./clayShoot";
@@ -2746,7 +2747,7 @@ function gradeUnderRev(
     }
     case "tendrop": {
       const replayStart = performance.now();
-      const run = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, puzzle.tenLevel?.stages);
+      const run = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, tenStagesOf(puzzle));
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
@@ -2772,6 +2773,10 @@ function gradeUnderRev(
         // tenRev 4: tens made by the gold tile (absent on older revisions).
         ...(run.goldTens !== undefined ? { goldTens: run.goldTens } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
+        // tenRev 9: the actions, their par and the two bonus parts.
+        ...(run.actions !== undefined
+          ? { targets: tdTargetsOf(run.state), actions: run.actions, clears: run.clears, parTiles: run.parTiles, speedPoints: run.speedPoints, efficiencyPoints: run.efficiencyPoints }
+          : {}),
       };
       break;
     }

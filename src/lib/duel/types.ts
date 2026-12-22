@@ -2798,6 +2798,8 @@ export interface TenDropPuzzleData {
    * a later change to the level never changes a stored round). Absent: today's ten targets.
    */
   tenLevel?: { stages: TenDropLevelStage[] };
+  /** tenRev 9 at Normal: the ten stages with the deal's proved par (a level's stand in `tenLevel`). Read by tenStagesOf. */
+  tenStages?: TenDropLevelStage[];
 }
 
 /** One Tenfall stage as a level stores it (tenDrop.ts TenDropStage). */

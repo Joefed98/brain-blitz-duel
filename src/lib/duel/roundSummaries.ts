@@ -1687,6 +1687,14 @@ const tenDropSummary: SummaryBuilder = (result) => {
   const resets = Number(result.extra?.["resets"] ?? 0);
   // tenRev 4: tens made by the gold tile.
   const gold = result.extra?.["goldTens"];
+  // tenRev 9: the level's own count, and the tiles used against the par.
+  const actions = result.extra?.["actions"];
+  if (typeof actions === "number") {
+    return {
+      summary: `${cleared} / ${Number(result.extra?.["targets"] ?? 10)} targets`,
+      detail: [`${actions} tiles and clears, par ${Number(result.extra?.["parTiles"] ?? 0)}`, `${resets} overshoot${resets === 1 ? "" : "s"}`],
+    };
+  }
   return {
     summary: `${cleared} / 10 targets`,
     detail: [`${resets} reset${resets === 1 ? "" : "s"}`, ...(typeof gold === "number" ? [`${gold} gold ten${gold === 1 ? "" : "s"}`] : [])],

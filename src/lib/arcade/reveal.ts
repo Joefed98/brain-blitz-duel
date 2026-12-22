@@ -5,6 +5,7 @@
  * replay that produced round_results.score.
  */
 
+import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
 import { SV_MARK, SV_SHARDS_FULL, SV_SHIELDS } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
@@ -1094,6 +1095,25 @@ const BUILDERS: Record<string, Builder> = {
         { label: "Resets", value: String(n(r, "resets")) },
         // tenRev 4: tens made by the gold tile.
         ...("goldTens" in (r as object) ? [{ label: "Gold tiles", value: String(n(r, "goldTens")) }] : []),
+    // tenRev 9 (the agreed gameplay): the targets, then the two bonuses of a finish.
+    const run = r as { actions?: number; state?: TenDropState };
+    if (run.actions !== undefined && run.state) {
+      const total = tdTargetsOf(run.state);
+      const cleared = n(r, "cleared");
+      const all = cleared >= total;
+      return {
+        axis: { value: cleared, max: total, label: "Targets" },
+        lines: all
+          ? [`${cleared} / ${total} targets → ${TD_STREAM_POINTS.finish}`, `Speed → ${n(r, "speedPoints")} of ${TD_STREAM_POINTS.speed}`, `Efficiency: ${run.actions} tiles and clears, par ${n(r, "parTiles")} → ${n(r, "efficiencyPoints")} of ${TD_STREAM_POINTS.efficiency}`]
+          : [`${cleared} / ${total} targets → ${s}`],
+        tiles: [
+          { label: "Targets", value: `${cleared} / ${total}` },
+          { label: "Overshoots", value: String(n(r, "resets")) },
+          { label: "Clears", value: String(n(r, "clears")) },
+        ],
+        outcome: all ? "finish" : "time",
+      };
+    }
       ],
       outcome: done ? "finish" : "time",
     };

@@ -32,3 +32,12 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   unfinished is 130 by the links standing at the end. The preview draws the countdown round the next charm; the reveal
   counts the best chain, wrong charms and windows that ran out. Boards, windows and clocks unchanged. chain-agreed-check
   (200 on every deal, chainDepthRev 4 against `scripts/fixtures/chain-rev4-legacy.json`).
+- **Tenfall `tenRev 9`** (`stepStream`, `TD_STREAM_POINTS` in `src/lib/arcade/tenDrop.ts`; `TENFALL_AGREED` in
+  `src/lib/levels/speedLevels.ts`; the deal `src/lib/duel/tenDropDeal.server.ts` and its route `tenDropRoute.ts`): one
+  run of tiles for the whole 90 s, the same for everyone whatever they have hit; a target banks at once and the next
+  starts from 0. No gold tiles and no reset cost; 150 + speed 30 + efficiency 20 (the par to twice the par; an overshoot
+  and a Clear count, a refused tile is free); unfinished 130 by the share of targets. A press previews the landing, the
+  release applies it, a drag away leaves it; the next three tiles and the next target show under the board, with Clear
+  (`TD_INPUT_CLEAR`). ÷3 is Expert's alone. The deal keeps a seed only when a player who sees the board and the next three
+  tiles (1.5 s to read a target, 0.6 s a tap) finishes 5 s inside full speed; that route's tiles are the par, stored with
+  the stages. tendrop-agreed-check (200 on every deal, tenRev 8 against `scripts/fixtures/tendrop-rev8-legacy.json`).
