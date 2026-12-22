@@ -1,0 +1,62 @@
+# Blueprint
+
+| Type id | Category in the record | Stamps dealt on `main` at 591e720f |
+|---|---|---|
+| `blueprint` | Puzzles · Pattern | `blueprintRev=1` `puzzleScoreRev=3` `speedPar=1` |
+
+Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
+
+
+**Puzzles · Pattern**  
+**Agreed** · 22 December 2026 · delegated review adopted
+
+## Objective
+
+**Agreed** · Build the lightest stack whose shadows match every supplied view.
+
+## Keep
+
+**Agreed** · Keep the front, side and top goals where shown, free building, different valid answers and a single choice of live shadow on Normal and Hard.
+
+## Cut
+
+**Agreed** · Remove separate failed-check points. No forced copy of the generator’s structure. Do not show a hidden top view on Expert.
+
+## Change
+
+**Agreed** · After choosing a lamp, keep that view live for the rest of the board, including after resets. Other views refresh on Check. An incorrect Check costs working time only.
+
+## Add
+
+**Agreed** · Preview the selected column’s height and show total cubes. A single three-high stack can satisfy both a front and side peak. Rivals see checks completed successfully, never a silhouette.
+
+## Controls
+
+**Trial** · 120 seconds on Normal. Select a column to add, use Remove for the top cube, Undo to revise and Check to submit. Arrows, Space, Backspace, Z and Enter mirror the controls.
+
+## Levels
+
+| Status | Difficulty | What changes |
+|---|---|---|
+| **Trial** | Easy | 3 × 3 base, height two, all three views live, 90 s |
+| **Trial** | Normal | 4 × 4, height three, one lamp |
+| **Trial** | Hard | 4 × 4, height four, competing skyline peaks |
+| **Trial** | Expert | 5 × 5, height five, front and side only, no lamp |
+
+## Scoring
+
+**Trial** · 150 for matching every given projection, 30 for time and 20 for minimum cubes in the final build. Count no temporary or removed cubes. Test full speed by 30, 45, 55 and 65 seconds.
+
+## At time or failure
+
+**Agreed** · Score the latest checked build by required shadow cells filled less incorrect extra cells, normalised per view. Blank or unchecked boards score zero.
+
+**Agreed** · A successful Check ends the run immediately.
+
+## Open details
+
+**Agreed** · Prove the minimum across all matching structures. Compare alternate top layouts, reversed side orientation, and repeated Check against reasoning with the lamp.
+
+## Mode fit
+
+**Trial** · **Ranked** · Strong  /  **Best fit** · Daily  /  Parallel minimum-cube construction.

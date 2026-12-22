@@ -1,0 +1,83 @@
+# The Divide
+
+| Type id | Category in the record | Stamps dealt on `main` at 591e720f |
+|---|---|---|
+| `divide` | Arcade · Joulz | `divideRev=1` `puzzleScoreRev=3` `speedPar=1` |
+
+Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
+
+
+**Arcade · Joulz**  
+**Agreed** · 21 December 2026 · gameplay decision
+
+## Objective
+
+**Agreed** · Place The Divide in Joulz. Read the sparks, choose how far to venture and get the wire home. Keep the 60-second round, three lives, three gold beacons, level targets and five scoring components. Add a depth requirement to the chain. Small captures remain a useful way to build land and approach a beacon.
+
+## Keep
+
+**Agreed** · **Field** — Start in the middle of the bottom border. The outer two rings of a 20 × 34 grid are yours. All percentages use the 480 open cells inside the border. Place one gold beacon in each third of the field. Claim each once when its cell becomes yours.
+
+**Agreed** · **Capture** — Leaving your land exposes the wire. Return to owned land at a cell centre to claim the wire and all pockets containing no live hazard. If every pocket is empty of hazards, leave the largest open. A shallow loop can still claim a large pocket and any beacon inside.
+
+## Cut
+
+**Agreed** · Exclude shallow out-and-back captures from chain credit. Their land still counts.
+
+## Change
+
+**Agreed** · Previously a capture of 24 cells alone could qualify. Now the player must venture at least three cells from existing territory during that excursion **and** claim at least 24 new cells on closing, equal to 5% of the original field. Count the new wire and captured pockets towards area. Depth comes from the route travelled. A large pocket alone cannot meet both requirements.
+
+## Add
+
+**Agreed** · **Timing** — The first deep capture starts the chain. Close the next deep capture within six seconds to reach ×2 and earn 5 points. A third within six seconds of the second reaches ×3 and earns 10. Further timely deep captures earn 10 each up to the overall 20-point cap. A cut or an expired window resets the chain. Shallow captures award no chain points and never refresh the timer.
+
+**Agreed** · **Example** — A two-cell-deep sweep claiming 32 cells earns land only, plus any beacon. A three-cell-deep loop claiming 24 qualifies. Four qualifying captures five seconds apart with no cuts earn 0, 5, 10 and the final 5 points. With eight seconds left and a 15-point deficit, a player can risk crossing between sparks for a beacon and the next chain award.
+
+## Controls
+
+**Agreed** · Swipe on the board or the gold strip, or use desktop arrow keys. Travel at ten cells per second and turn at cell centres. Tap to stop on owned land. The outer edge stops movement. Out in the field you cannot park, reverse straight back or turn into your own wire.
+
+## Levels
+
+| Status | Difficulty | Hazards | Land target | Par |
+|---|---|---|---:|---:|
+| **Agreed** | Easy | One slow spark on a loop | 55% | 40 s |
+| **Agreed** | Normal | Two sparks on loops | 65% | 40 s |
+| **Agreed** | Hard | Three sparks bouncing off walls | 72% | 42 s |
+| **Agreed** | Expert | Two fast loops and two fast bouncers. Keep the edge patrol on the starting ring for the final 15 seconds. | 78% | 45 s |
+
+## Scoring
+
+| Status | Component | Maximum | Rule |
+|---|---|---:|---|
+| **Agreed** | Territory | 100 | Scale linearly to the level’s land target. |
+| **Agreed** | Gold beacons | 40 | Share across the three beacons, full for all three. |
+| **Agreed** | Clean captures | 25 | Reach the land target, then deduct 10 per cut, with a floor of zero. |
+| **Agreed** | Deep capture chains | 20 | Earn successive deep capture awards as above. |
+| **Agreed** | Speed | 15 | Reach the land target by par for full points. Reduce to zero at 60 seconds. |
+| **Agreed** | **Total** | **200** | Reach the target by par without a cut, secure all three beacons and earn all 20 chain points before the run ends. |
+
+**Agreed** · The first time the land target is reached determines the speed award. A player can complete the chain and beacons afterwards. Preserve the existing zero for no input and one-point minimum for a played run.
+
+## At time or failure
+
+**Agreed** · If a spark touches the exposed wire, lose one life, wipe the open wire and restart where you left your territory. Keep prior land, beacons and earned chain points. Reset the live chain. A cut takes priority over closing on the same tick.
+
+**Agreed** · **End** — Stop on the last life lost, at 60 seconds or when the land target, three beacons and full chain points are secured. Resolve the final tick before expiry. An open wire earns nothing at the buzzer. A player finishing early leaves everyone else free to finish.
+
+## Open details
+
+**Agreed** · **Details to test** — Measure depth from the nearest land owned at launch, so running alongside the border cannot fake depth. Confirm the grid distance convention and whether an intervening shallow capture immediately resets the chain or simply leaves its timer running. Make it clear when depth has been reached and how long remains to close the next loop.
+
+**Trial** · **Reason for changing the chain** — In the development report’s first 12 Hard deals, a bot repeating 24–32-cell captures earned the full chain on 12 of 12 and a median score of 180. Another bot staying within two cells of any owned land filled the chain on 11 of 12. Tiny captures still reached the land target on all 12. The depth rule tackles the chain advantage. The wider value of safe play still needs testing.
+
+**Agreed** · **Validation** — Repeat those tests, including a bot that briefly darts three cells out before returning to the edge. Compare with skilled routes, measure late recovery, ties and touch control, and check that beginners can tell why a capture qualified. The original 120 deals per level were proved under the earlier rule. Use a new gameplay stamp and prove 200 again on every deal, including enough space for deep loops after taking land. Verify human feasibility and preserve historical replays.
+
+## Mode fit
+
+**Trial** · **Ranked tiebreak** · Exceptional potential  /  **Best fit** · Room finale  /  Identical hazards, independent territory.
+
+**Agreed** · **Fairness** — Parallel play on identical fields with identical beacon positions, hazard paths and timings. Sparks follow the deal independently of player movement. Each player shapes their own territory. Keep rival milestones compact and avoid revealing routes.
+
+**Trial** · **Fit** — Exceptional potential for Room finales and Ranked tiebreaks. Excellent for Score Attack, Knockout and Weekend Cup. Competitive selection awaits evidence. No shared arena agreed.
