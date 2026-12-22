@@ -1,0 +1,65 @@
+<!doctype html><meta charset=utf-8><title>Joulz · Motion study</title>
+<style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#142331}button{position:absolute;inset:0;width:100%;padding:0;border:0;cursor:pointer;background:none}svg{display:block;width:100%;height:100%}img{width:100%;display:block}</style>
+<img alt="Illustrative Normal board"><button aria-label="Replay motion study"><svg viewBox="0 0 390 844"></svg></button>
+<script>
+const id=location.hash.slice(1),svg=document.querySelector('svg'),bg=document.querySelector('img')
+const names={tubes:'Perfect blend',laser:'All six lit',bridges:'Connected',spotdiff:'All found',letterwheel:'Wheel complete'}
+const tone={tubes:'#40eaca',laser:'#a2fbfc',bridges:'#ffd48a',spotdiff:'#ffbf7a',letterwheel:'#f3db9a'}[id]
+const ease=a=>Math.max(0,Math.min(1,a)),circle=(x,y,r,c,stroke='none',w=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+stroke+'" stroke-width="'+w+'"/>'
+function line(d,w,c,l=1){return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="'+l+' 2"/>'}
+function txt(y,t,f,c='white'){return '<text x="195" y="'+y+'" font-family="Arial" text-anchor="middle" font-weight="bold" font-size="'+f+'" fill="'+c+'">'+t+'</text>'}
+function frame(t){
+ let content='',a=ease(t/1450),v=ease((t-2000)/550),q=Math.sin(Math.PI*a)
+ if(id==='bridges'){
+  for(let i=0;i<10;i++){
+   let x=54+i*8,y=169+5*Math.sin(i*Math.PI/9),p=ease(a*14-i)
+   if(p)content+='<g transform="translate('+x+' '+(y-28*(1-p))+') rotate('+((1-p)*35)+')"><rect x="-3.6" y="-9" width="7" height="18" rx="2" fill="#f2bd79" stroke="#825336"/></g>'
+  }
+  for(let s of [-6,6])content+=line('M51 '+(169+s)+'q40 10 80 0',1.6,'#532e28',a)
+ }else if(id==='laser'){
+  for(let x of [138.6,289])content+=line('M'+(x-12)+' 604l24 -24',6,'#eefaff')
+  for(let w of [15,7,3])content+=line('M138.6 642V592H289V286',w,w===3?'#fff':w===7?'#4eeaff99':'#45eaff40',a)
+  for(let y of [439,336])if(a>(y===439?.69:.9))content+=circle(289,y,19+q*9,'#8effff44',tone,2)
+ }else if(id==='tubes'){
+  const r=16+3*q
+  content+=circle(119,173,29+q*5,'none',tone,2)
+  for(let i=0;i<11;i++){
+   let b=ease(a*1.65-i*.055)
+   if(b&&b<1) content+=circle(119-75*Math.sin(Math.PI*b),173+465*b*b,8*(1-b)+2,tone)
+  }
+  content+=line('M96 470H142',3,tone,a)+circle(119,634,22+q*7,'#43edcf33',tone,1.5)
+ }else if(id==='spotdiff'){
+  for(let y of [91+167-68,91+167-68+341]){
+   content+=circle(119,y,18+25*(1-a),'none','#fff4bf',3)
+   for(let j=0;j<8;j++)content+=circle(119+Math.cos(j*.785)*(22+q*13),y+Math.sin(j*.785)*(22+q*13),2*q,tone)
+  }
+ }else{
+  content+=line('M195 620L265 653L108 729',10,tone,a)
+  for(let [i,x,y] of [[0,195,620],[1,265,653],[2,108,729]])if(a>=[0,.33,.99][i])content+=circle(x,y,32,'none',tone,3)
+  content+=txt(549,'LED'.slice(0,a===1?3:a>.33?2:1),24)
+ }
+ if(v){
+  content+='<g opacity="'+v+'"><rect width="390" height="844" fill="#081a2a" opacity=".94"/>'
+  let r=90+45*(1-v)
+  for(let i=0;i<28;i++){
+   let u=i*2.4,d=(100+i%6*18)*v
+   content+=circle(195+Math.cos(u)*d,365+Math.sin(u)*d,1+i%3,i%2?tone:'white')
+  }
+  content+=circle(195,365,r,'none',tone,2)
+  for(let j=0;j<8;j++){
+   let u=j*Math.PI/4+v*1.55,x=195+Math.cos(u)*65,y=365+Math.sin(u)*65
+   if(id==='tubes')content+=circle(x,y,10+j%3*3,'#41e1bb77',tone,2)+circle(x-4,y-5,3,'white')
+   if(id==='bridges')content+=line('M195 365L'+x+' '+y,5,tone)+circle(x,y,12,tone)
+   if(id==='laser')content+=line('M195 365L'+x+' '+y,4,tone)+circle(x,y,6,'white')
+   if(id==='letterwheel')content+='<ellipse cx="195" cy="325" rx="15" ry="38" transform="rotate('+(j*45+v*45)+' 195 365)" fill="#55b897" stroke="'+tone+'"/>'
+  }
+  if(id==='spotdiff')content+=circle(195,365,64,'#ffbd6877')+circle(195,365,49,'#ffcc78')+line('M140 404Q195 366 250 404',9,'#23384a')
+  content+=circle(195,365,26,tone)+line('M181 365l10 10 19 -21',5,'#123645')+txt(523,names[id],35)+txt(562,'VICTORY STUDY',13,tone)+'</g>'
+ }
+ svg.innerHTML=content
+}
+let raf
+function replay(){cancelAnimationFrame(raf);if(matchMedia('(prefers-reduced-motion: reduce)').matches){frame(3500);return}
+ let start=performance.now();function play(now){frame(now-start);if(now-start<3200)raf=requestAnimationFrame(play)}raf=requestAnimationFrame(play)}
+bg.src='frames/'+id+'-390nc.svg';document.querySelector('button').onclick=replay;frame(1100)
+</script>
