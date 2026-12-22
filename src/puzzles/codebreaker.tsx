@@ -707,7 +707,12 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
   const X = useMemo(() => {
     if (!deal || w <= 0) return null;
     const rh = 44;
-    return codebreakerLayout(deal.pegs, deal.tries + (deal.probe ? 1 : 0), w, Math.round((deal.tries + (deal.probe ? 1 : 0) + 1.3) * rh + 14 + 26 + 6));
+    const h = Math.round((deal.tries + 1.3) * rh + 14 + 26 + 6);
+    const alone = codebreakerLayout(deal.pegs, deal.tries, w, h);
+    if (!deal.probe) return alone;
+    // The opening row fits in the size the tries alone had, its height shared out evenly, so the board is no smaller.
+    const L = codebreakerLayout(deal.pegs, deal.tries + 1, w, h);
+    return { ...L, rh: L.rh + (alone.bh - L.bh) / L.R, bh: alone.bh };
   }, [deal, w]);
   if (!deal) return null;
   const code = deal.code ?? null;
