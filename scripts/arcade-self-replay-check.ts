@@ -1614,15 +1614,17 @@ const GAMES: Game[] = [
   // Outpost (outpostRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
   { key: "outpost", game: outpostGameFor("normal"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1) },
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
+  // Landing Lights landingRev 2 (22 Dec 2026): its own schedules and rules, a level by the seed (appended last).
+  { key: "landing/v2", game: landingGameFor("normal", [], 2), gameFor: (seed: number) => landingGameFor(llSelf(seed, 2).level, llSelf(seed, 2).arrivals, 2), checkpoint: landingCheckpoint, mode: "events", rate: 200, interval: LL_CHECKPOINT_INTERVAL, encode: encodeLandingRun, replay: (seed: number, raw: string) => replayLandingRun({ type: "landing", landingRev: 2, ...llSelf(seed, 2), seed }, raw), seedFor: (n: number) => 1 + (n % 8) },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
-const llDeals = new Map<number, { level: LandingLevel; arrivals: LandingArrival[] }>();
-function llSelf(seed: number): { level: LandingLevel; arrivals: LandingArrival[] } {
-  let d = llDeals.get(seed);
+const llDeals = new Map<string, { level: LandingLevel; arrivals: LandingArrival[] }>();
+function llSelf(seed: number, rev = 1): { level: LandingLevel; arrivals: LandingArrival[] } {
+  let d = llDeals.get(`${rev}:${seed}`);
   if (!d) {
     const level = LANDING_LEVELS[seed % 4]!;
-    llDeals.set(seed, (d = { level, arrivals: dealLanding(seed, level).arrivals as LandingArrival[] }));
+    llDeals.set(`${rev}:${seed}`, (d = { level, arrivals: dealLanding(seed, level, rev).arrivals as LandingArrival[] }));
   }
   return d;
 }

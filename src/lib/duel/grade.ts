@@ -2847,6 +2847,8 @@ function gradeUnderRev(
         crashed: run.crashed,
         survived: run.survived,
         parts: run.parts,
+        // landingRev 2: the most planes in the air, the seconds with seven or more, and each near miss.
+        ...(run.traffic ? { traffic: run.traffic } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

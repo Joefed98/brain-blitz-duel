@@ -1725,9 +1725,12 @@ const landingSummary: SummaryBuilder = (result) => {
   const diverted = Number(x["diverted"] ?? 0);
   const ended = Number(x["endedSeconds"] ?? 0);
   const head = `${landed} landed${fuel ? `, ${fuel} on low fuel` : ""} (goal ${goal})`;
+  // landingRev 2: the busiest the sky got.
+  const traffic = x["traffic"] as { peak: number; busySeconds: number } | undefined;
   const detail = [
     x["crashed"] === true ? `Planes touched at ${Math.floor(ended)} s` : "All 75 s without a touch",
     `${close} close call${close === 1 ? "" : "s"}${diverted ? `, ${diverted} diverted` : ""}`,
+    ...(traffic ? [`Most in the air: ${traffic.peak}${traffic.busySeconds > 0 ? `, 7 or more for ${traffic.busySeconds} s` : ""}`] : []),
   ];
   return { summary: head, detail };
 };

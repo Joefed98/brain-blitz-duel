@@ -596,7 +596,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // The scoring standard (clashRev 10): standard/attentionTexts.ts.
       score: STANDARD_ATTENTION_HELP.stroop(),
     },
-    // Landing Lights (landingRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    // Landing Lights (landingRev 2, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
     landing: {
       goal: "Draw each plane a path to the runway of its colour. Never let two touch.",
       how: [
@@ -604,11 +604,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The line leads your thumb", detail: "by a little, so the plane and the line's end stay in view." },
         { action: "Two planes too close", detail: "get red rings: draw one of them round. If they touch, the run ends." },
         { action: "An amber ring is low fuel:", detail: "land that plane within 25 s and it counts 2; if the ring empties it leaves.", helpOnly: true },
-        { action: "Draw a new path", detail: "any time by touching the plane again.", helpOnly: true },
+        { action: "Draw a new path", detail: "any time by touching the plane again: send a slow one the long way round to let another in first.", helpOnly: true },
         { action: "One schedule for everyone,", detail: "75 seconds; on Normal 3 runways, up to 6 planes at once, goal 26.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 2 runways, up to 4 planes, goal 18, no low fuel; Hard up to 8 planes with fast jets, goal 32; Expert 4 runways, up to 10 planes, jets and helicopters that land on the H from any side, goal 38.", helpOnly: true },
+        { action: "Levels:", detail: "Easy 2 runways, up to 4 planes, goal 18, no low fuel; Hard up to 8 planes with fast jets, goal 32; Expert 4 runways, up to 10 planes with two rushes of 7 or more, jets and helicopters that land on the H from any side, goal 38.", helpOnly: true },
       ],
-      score: liveStdHelp("landing", "A touch ends the run."),
+      score: liveStdHelp("landing", "A touch ends the run. Land no plane and you score 0."),
     },
     symscan: {
       goal: "Find every eagle that matches the target.",

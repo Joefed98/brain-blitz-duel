@@ -596,7 +596,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...BOMB_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
-  // Landing Lights (landingRev 1, Dec 2026; lib/arcade/landing.ts LANDING_LEVEL_SPECS): runways in use, the most planes
+  // Landing Lights (landingRev 2, Dec 2026; lib/arcade/landing.ts LANDING_LEVEL_SPECS): runways in use, the most planes
   // in the air, the goal, jets and helicopters, low-fuel planes and the gap between arrivals. A real-time game: every
   // dealt schedule is built with a planner's path log that lands every plane with no close call, and
   // scripts/landing-200-check.ts sends that log through the server's replay to 200 at every level.

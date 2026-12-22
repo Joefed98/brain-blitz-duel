@@ -449,3 +449,8 @@ re-recorded). The same check proves each game's rules and 200 through the server
   wrong or late pick. Unfinished: 130 × (right − wrong) ÷ 12. A pick on a cup that only joins after a timed-out round now
   counts for its own round (rev 1 threw it away; its stored rounds still grade that way). The reveal offers the last,
   hardest miss at a third of the speed.
+- **Landing Lights `landingRev` 2**: the field, planes, levels and parts stay. Expert's deal is kept only if its clean run
+  has two separate peaks of seven or more planes, each held 2 s; planes come in at least 120 px from the one before. A
+  contact is resolved before a landing on the same tick, a run with no landing scores 0 and a touched run at most 199. The
+  round stores its peak, its time at seven or more and every near miss. Details: `docs/arcade-standard/landing.md`. The
+  numbers are in `src/lib/arcade/landing.ts`; this one is an arcade sim, so nothing of it sits in `attentionPlay/`.
