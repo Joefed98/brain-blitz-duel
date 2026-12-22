@@ -10,6 +10,8 @@ import type { PuzzleData, PuzzleType } from "../types";
 import { FENCES_CROSS, FENCES_LINE, decodeFences, fencesProgress, fencesWrongKeys } from "../fences";
 import { fillominoProgress, fillominoWrongKeys } from "../fillomino";
 import { fillominoStrokes } from "../logicOverhaul2";
+import { byStamp, reefsGame } from "../logicDec22/grade.server";
+import { BRIDGES_REV_REEFS } from "../logicDec22/bridgesRules";
 import { bridgePairs, bridgesProgress, bridgesWrongKeys, decodeBridges } from "../bridges";
 import { leftWrongKeys, usesNotesFree } from "../notesFree";
 import { kakuroProgress, kakuroRuleMistakeKeys, kakuroWrongKeys } from "../kakuro";
@@ -153,7 +155,7 @@ function gridGame(type: GridStandardType): StandardGame {
 export const GRID_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   fences: gridGame("fences"),
   fillomino: gridGame("fillomino"),
-  bridges: gridGame("bridges"),
+  bridges: byStamp((p) => p.type === "bridges" && p.bridgesRev === BRIDGES_REV_REEFS, reefsGame, gridGame("bridges")),
   kakuro: gridGame("kakuro"),
   queens: gridGame("queens"),
 };

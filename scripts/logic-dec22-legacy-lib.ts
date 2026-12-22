@@ -3,6 +3,10 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { withSeededRandom } from "../src/lib/duel/random";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import { minesweeperGameFor } from "../src/lib/arcade/minesweeper";
+import { bot as minesBot } from "./arcade-skill-bands/bots/minesweeper";
+import { Human } from "./arcade-skill-bands/human";
+import { encodeOracle } from "./cards-board-oracles";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { KITS } from "./puzzle-fairness/kits";
 import { sentAnswer } from "./standard-lib";
@@ -31,6 +35,13 @@ export function legacyDeal(type: PuzzleType, level: string | null, seed: number)
   return withSeededRandom(seed, () => generatePuzzle(type, { bankSeed: seed, ...(level ? { level: level as never } : {}) }));
 }
 
+/** Minefield (an engine game, no kit): the skill-band bots' runs as a phone sends them. */
+function minesRuns(puzzle: PuzzleData): string[] {
+  const { seed, minesRev: rev } = puzzle as { seed: number; minesRev: number };
+  return (["weak", "average", "good", "elite"] as const).map((who) =>
+    encodeOracle(seed, minesBot({ game: minesweeperGameFor(rev), seed, rev, human: new Human("minesweeper", seed, who) }).events ?? [], "minesweeper", rev));
+}
+
 export function legacyEntries(type: PuzzleType): LegacyEntry[] {
   const kit = KITS[type];
   const out: LegacyEntry[] = [];
@@ -41,6 +52,7 @@ export function legacyEntries(type: PuzzleType): LegacyEntry[] {
       const cases: LegacyCase[] = [];
       const add = (answer: string, msRemaining: number) => cases.push({ answer, msRemaining, graded: storedGrade(gradeAnswer(puzzle, answer, msRemaining)) });
       add("", 0);
+      if (type === "minesweeper") for (const answer of minesRuns(puzzle)) add(answer, 0);
       if (kit) {
         add(kit.nothing(puzzle), 0);
         for (const s of kit.spam(puzzle, makeRng(hashText(`dec22:${type}:${seed}`)), limit).slice(0, 2)) add(s.answer, 0);

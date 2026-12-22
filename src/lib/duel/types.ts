@@ -3669,12 +3669,25 @@ export interface BridgesIsland {
   n: number;
 }
 
+/** A line of buoys between rows `line` and `line + 1` (across) or columns (down), over lanes `from` to `to`. */
+export interface BridgesReef {
+  across: boolean;
+  line: number;
+  from: number;
+  to: number;
+  need: number;
+}
+
 export interface BridgesPuzzleData {
   /** A level's own clock (src/lib/duel/logicLevels.ts); absent = the game's clock (Normal). */
   timeLimitMs?: number;
   type: "bridges";
-  /** 1: the first rules, on the scoring standard. */
+  /** 1: the first rules, on the scoring standard. 2: reefs (logicDec22/bridgesRules.ts, 22 Dec 2026). */
   bridgesRev?: number;
+  /** bridgesRev 2: the reefs, each with the exact planks that cross it (none on Easy). */
+  reefs?: BridgesReef[];
+  /** bridgesRev 2: speed is full by this many seconds. */
+  fullByS?: number;
   size: number;
   /** In cell order. */
   islands: BridgesIsland[];

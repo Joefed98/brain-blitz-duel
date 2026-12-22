@@ -7,6 +7,7 @@ import { puzzleScoreList } from "../scoreList";
 import type { PuzzleType } from "../types";
 import { logicDec22Live, type LogicDec22Level } from "./live";
 import { LAMP_LEVELS, LAMP_SCORE } from "./lampRules";
+import { REEF_LEVELS, REEF_SCORE } from "./bridgesRules";
 import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
 
 export interface LogicDec22Text extends PuzzleInstructions {
@@ -38,7 +39,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         help("Grass", "is your note. You can walk over it."),
         help("A tent with no tree beside it", "shows a red ring; every tent needs its own tree next to it (not diagonally)."),
         help("Tap a third time", "to clear the cell."),
-        help("A signpost turns gold", "when its row or column has all its tents. A ? hides the count."),
+        help("A signpost turns gold", "when its row or column has all its tents. A ? sign hides its count."),
         help("Levels:", `Easy is 8 × ${l.easy.height} with every count shown; Hard 8 × ${l.hard.height} with two gates (either will do) and half the counts hidden; Expert 8 × ${l.expert.height} with hedges between squares: they block the way, but a tent can stand beside them.`),
       ],
       score: puzzleScoreList({
@@ -77,6 +78,31 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         total: 200,
       }),
       intro: "Light every square; bonuses for speed and no wrong lamps. Up to 200.",
+    };
+  },
+  bridges: () => {
+    const s = REEF_SCORE;
+    const l = REEF_LEVELS;
+    return {
+      goal: "Link every island into one network, and meet every reef’s total.",
+      how: [
+        { action: "Drag island to island", detail: "for a bridge, again for a double, again to clear." },
+        { action: "An island’s number", detail: "is how many bridges touch it. Bridges are straight and never cross." },
+        { action: "A reef’s number", detail: "is exactly how many planks cross its buoys. A double is two." },
+        help("A plank past a reef’s total", "is refused: the reef shakes, nothing changes and it costs nothing. Undo or Reset makes room again."),
+        help("Tap a bridge", "to change it: one, two, none."),
+        help("The number counts down", "to a gold tick when an island has all its bridges."),
+        help("A short reef", "counts only the bridges that pass through its buoys. One long bridge can cross two reefs, and counts on both."),
+        help("Levels:", `Easy is ${l.easy.size} × ${l.easy.size} with no reef; Normal has one; Hard ${l.hard.size} × ${l.hard.size} has two side by side; Expert has two and a short one.`),
+      ],
+      score: puzzleScoreList({
+        finish: "link every island with every number and reef total exact",
+        speed: speedOf(s.speed, l),
+        bonuses: [{ label: "Clean build", how: `no wrong bridge ever built, ${s.perWrong} less for each different one (the second plank of a double counts as its own; taking it off doesn’t win it back)`, max: s.clean }],
+        unfinished: "the share of bridges right less wrong ones, more for building them early",
+        total: 200,
+      }),
+      intro: "Link every island; bonuses for speed and no wrong bridges. Up to 200.",
     };
   },
 };

@@ -286,7 +286,10 @@ export function challengeValueOf(goal: ChallengeGoal, score: number, extra: Reco
     if (!isFinish(extra)) return 0;
     const parts = extra!["parts"] as { efficiency?: number; speed?: number };
     const v = goal.kind === "bonus" ? parts.efficiency : parts.speed;
-    return typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0;
+    if (typeof v !== "number" || !Number.isFinite(v)) return 0;
+    // The Logic games' newer 30 + 20 split stores its own maximums: read on the goal's scale, so stored bests keep their meaning.
+    const of = extra![goal.kind === "bonus" ? "cleanOf" : "speedOf"];
+    return Math.max(0, typeof of === "number" && of > 0 ? Math.floor((v * goal.max) / of) : v);
   }
   const full: GradedRun = { score, extra, isCorrect: run?.isCorrect, reactionAvgMs: run?.reactionAvgMs };
   const target = challengeTarget(goal);

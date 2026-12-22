@@ -9,6 +9,8 @@ import type { PuzzleData } from "../types";
 import type { StandardGame, StandardInput, StandardResult } from "../standard/grade.server";
 import { speedPoints } from "../standard/shape";
 import { decodeBulbs, decodeLampDots, lampCell } from "../lightUp";
+import { bridgesProgress, bridgesWrongKeys } from "../bridges";
+import { REEF_SCORE } from "./bridgesRules";
 import { LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_SCORE } from "./tentsRules";
 
@@ -24,14 +26,15 @@ export function byStamp(is: (puzzle: PuzzleData) => boolean, revised: StandardGa
 
 /** Speed on the deal's own stored full-speed time. */
 function speed(max: number, input: StandardInput): number {
-  const fullByS = (input.puzzle as { fullByS?: number }).fullByS ?? 0;
+  const p = input.puzzle as { fullByS?: number; killerFullByS?: number };
+  const fullByS = p.fullByS ?? p.killerFullByS ?? 0;
   return speedPoints(max, input.msLeft, input.limitMs, fullByS * 1000);
 }
 
 /** A clean finish: `max` less `per` a mistake; with no timeline the history is unknown and earns none. */
 function clean(input: StandardInput, points: { speed: number; clean: number; per: number }, mistakes: number | null, facts: Record<string, unknown> = {}): StandardResult {
   const bonus = mistakes === null ? 0 : Math.max(0, points.clean - points.per * mistakes);
-  return { finished: true, speed: speed(points.speed, input), bonus, measure: "clean", facts: { ...facts, mistakes } };
+  return { finished: true, speed: speed(points.speed, input), bonus, measure: "clean", facts: { ...facts, mistakes, speedOf: points.speed, cleanOf: points.clean } };
 }
 
 /* ------------------------------------------------------------------ Tents and Trees (tentsRev 1) */
@@ -114,5 +117,20 @@ export const lampGame: StandardGame = {
     const other = lamps.length - right;
     const credit = (s.share * right) / answer.size + ctx.early(s.early / answer.size, right) - s.wrongOff * other;
     return { finished: false, credit, facts: { right, other } };
+  },
+};
+
+/* ------------------------------------------------------------------ Island Link (bridgesRev 2) */
+
+export const reefsGame: StandardGame = {
+  parts: (puzzle, draft) => bridgesProgress(puzzle as Of<"bridges">, draft).right,
+  grade(input, ctx) {
+    const p = input.puzzle as Of<"bridges">;
+    const s = REEF_SCORE;
+    // Each wrong plank (its pair and its number) counts once, however it went and however often it was built.
+    if (input.graded.isCorrect) return clean(input, { speed: s.speed, clean: s.clean, per: s.perWrong }, input.drafts ? new Set(input.drafts.flatMap((d) => bridgesWrongKeys(p, d.draft))).size : null);
+    const { right, wrong, total } = bridgesProgress(p, input.answer);
+    const credit = (s.share * (right - wrong)) / total + ctx.early(s.early / total, right);
+    return { finished: false, credit, facts: { right, wrong } };
   },
 };

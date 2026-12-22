@@ -20,6 +20,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { logicDec22Entry } from "../src/lib/duel/logicDec22/deal.server";
 import { LOGIC_DEC22_LEVELS, type LogicDec22Level } from "../src/lib/duel/logicDec22/live";
+import { challengeTarget, challengesFor, challengeValueOf, goalMet } from "../src/lib/duel/practiceChallenges";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleData } from "../src/lib/duel/types";
@@ -28,7 +29,7 @@ import type { Dec22Case, Dec22Spec } from "./logic-dec22/kit";
 import { sentAnswer } from "./standard-lib";
 
 /** The games built so far, in the category's order. */
-export const DEC22_GAMES = ["tents", "lightup"] as const;
+export const DEC22_GAMES = ["tents", "lightup", "bridges"] as const;
 
 const args = process.argv.slice(2);
 const part = args.find((a) => a.startsWith("--part="))?.slice(7).split("/").map(Number) ?? [1, 1];
@@ -74,10 +75,10 @@ for (const game of games) {
   for (const level of LOGIC_DEC22_LEVELS) {
     const asked = level === "normal" ? null : level;
     const dealt = legacyDeal(spec.type, asked, 4242);
-    const { size } = logicDec22Entry(dealt, level, 0);
-    banks[level] = Array.from({ length: size }, (_, i) => logicDec22Entry(dealt, level, i).puzzle);
+    const size = spec.seeds ?? logicDec22Entry(dealt, level, 0).size;
+    banks[level] = Array.from({ length: size }, (_, i) => (spec.seeds ? legacyDeal(spec.type, asked, 4242 + i) : logicDec22Entry(dealt, level, i).puzzle));
     check(`${game} ${level}: rooms deal the new stamp, one board a seed, answers kept back`, () => {
-      for (const [field, value] of Object.entries(spec.stamp)) assert.equal((dealt as unknown as Record<string, unknown>)[field], value, field);
+      for (const [field, value] of Object.entries(typeof spec.stamp === "function" ? spec.stamp(level) : spec.stamp)) assert.equal((dealt as unknown as Record<string, unknown>)[field], value, field);
       assert.deepEqual(legacyDeal(spec.type, asked, 4242), dealt);
       const keys = new Set(banks[level].map((p) => keyOf(p)));
       assert.ok(keys.has(keyOf(dealt)), "a dealt board is a proved one");
@@ -105,6 +106,24 @@ for (const game of games) {
           if (c.finished !== undefined) assert.equal(g.isCorrect, c.finished);
         });
     }
+  }
+  if (spec.live)
+    for (const level of LOGIC_DEC22_LEVELS) {
+      const reply = await spec.live(banks[level][0]!).then(() => null, (error: Error) => error);
+      check(`${game} ${level}: the server's live reply shows only what it may`, () => assert.ifError(reply));
+    }
+  // Practice challenges: a clean, full-speed play of the challenge's level meets every one of the game's, bars kept on their own scale.
+  for (const c of challengesFor(spec.type)) {
+    const level = c.level === "classic" ? "normal" : c.level;
+    check(`${game}: the challenge "${c.name}" can be met`, () => {
+      const puzzle = banks[level][0]!;
+      const g = play(puzzle, { steps: spec.perfect(puzzle) });
+      const run = { score: g.score, extra: g.extra ?? null, isCorrect: g.isCorrect };
+      assert.ok(goalMet(c.goal, run));
+      const value = challengeValueOf(c.goal, run.score, run.extra, run);
+      assert.ok(value >= challengeTarget(c.goal) && (c.goal.kind === "score" || value === challengeTarget(c.goal)), `reads ${value}`);
+      assert.equal(goalMet(c.goal, { score: 0, extra: gradeAnswer(puzzle, "", 0).extra ?? null, isCorrect: false }), false);
+    });
   }
   spec.extra?.(banks, (name, fn) => check(`${game}: ${name}`, fn));
   check(`${game}: the help and the intro are the new stamp's`, () => {

@@ -5,9 +5,12 @@
  */
 import { activeDealPins } from "../dealEra";
 
-/** True while new deals carry the agreed changes: nothing pinned. */
+/** Ball Tracker's own switch: the arcade checks pin it for its old marble run, which none of these games read. */
+const UNRELATED = "balltrackPreLogic";
+
+/** True while new deals carry the agreed changes: no older era pinned. */
 export function logicDec22Live(): boolean {
-  return activeDealPins().length === 0;
+  return activeDealPins().every((pin) => pin === UNRELATED);
 }
 
 export type LogicDec22Level = "easy" | "normal" | "hard" | "expert";
@@ -15,4 +18,16 @@ export const LOGIC_DEC22_LEVELS: readonly LogicDec22Level[] = ["easy", "normal",
 
 export function logicDec22Level(level: string | undefined | null): LogicDec22Level {
   return (LOGIC_DEC22_LEVELS as readonly string[]).includes(level ?? "") ? (level as LogicDec22Level) : "normal";
+}
+
+/** Each puzzle's new stamp on every deal (Minefield's is its minesRev). */
+export const LOGIC_DEC22_STAMPS: Readonly<Record<string, readonly [field: string, value: number]>> = {
+  tents: ["tentsRev", 1],
+  lightup: ["lampRev", 1],
+  bridges: ["bridgesRev", 2],
+};
+/** False for a saved intro demo played on a game's older rules while the new ones are dealt: it shows the still instead. */
+export function logicDec22DemoPlays(type: string, puzzle: object | null | undefined): boolean {
+  const stamp = LOGIC_DEC22_STAMPS[type];
+  return !stamp || !puzzle || !logicDec22Live() || (puzzle as Record<string, unknown>)[stamp[0]] === stamp[1];
 }

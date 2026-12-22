@@ -453,7 +453,7 @@ function fencesModel(p: FencesPuzzleData): Model<Int8Array> {
 }
 
 function bridgesModel(p: BridgesPuzzleData): Model<number[]> {
-  const d = bridgesDeductions(p.size, p.islands);
+  const d = bridgesDeductions(p.size, p.islands, p.reefs);
   const bits = (m: number) => ((m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1));
   return {
     init: d.pairs.map(() => 7),

@@ -383,7 +383,7 @@ const lightup: StandardGame = {
 };
 
 /** This category's standard games, read by the grader (games.server.ts). */
-export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, sudoku, tower, tubes, safe, bomb, nonogram, flood,
+export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, safe, nonogram, sudoku, tower, tubes, bomb, flood,
   tents: byStamp((p) => (p as Of<"tents">).tentsRev === TENTS_REV_CAMP, tentsCampGame, tents),
   shikaku,
   lightup: byStamp((p) => (p as Of<"lightup">).lampRev === LAMP_REV_CORNER, lampGame, lightup) };

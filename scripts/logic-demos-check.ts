@@ -21,9 +21,13 @@ import { MINES_REV_LOGIC, MINES_REV_NORMAL } from "../src/lib/arcade/minesweeper
 import { DEMO_LENGTH_TICKS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/introDemo";
 import { logicDemoPlays } from "../src/lib/duel/logicDemoRules";
 import { LOGIC_OVERHAUL1_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEMO_GAMES, DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./logic-demos-lib";
 
+// 22 Dec 2026: the demo rules are proved on the deals the demos were recorded on; the Logic gameplay build's new stamps
+// stop them (logicDec22/live.ts, proved in logic-dec22-check).
+setDealPin("preLogicDec22", true);
 const failures: string[] = [];
 let passes = 0;
 const ok = (cond: boolean, message: string) => (cond ? passes++ : failures.push(message));

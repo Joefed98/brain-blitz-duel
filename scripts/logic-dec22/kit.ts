@@ -17,15 +17,19 @@ export interface Dec22Case {
 export interface Dec22Spec {
   type: PuzzleType;
   /** The new stamp on every deal. */
-  stamp: Readonly<Record<string, number>>;
+  stamp: Readonly<Record<string, number>> | ((level: LogicDec22Level) => Readonly<Record<string, number>>);
   /** Fields only the server may see. */
   secret: readonly string[];
+  /** A game dealt from the room seed rather than a bank: how many seeds a level proves. */
+  seeds?: number;
   /** Throws unless the board keeps the page's rules for its level (one solution with the new rule, and so on). */
   prove(puzzle: PuzzleData, level: LogicDec22Level): void;
   /** A clean, legal play the phone could send, finishing inside the full-speed time: must score exactly 200. */
   perfect(puzzle: PuzzleData): Dec22Step[];
   /** The page's scoring lines on one board. */
   cases(puzzle: PuzzleData): Dec22Case[];
+  /** A game that asks the server during play: throws unless the reply shows only what it may. */
+  live?(puzzle: PuzzleData): Promise<void>;
   /** Anything about the whole bank or the shared rules. */
   extra?(banks: Readonly<Record<LogicDec22Level, PuzzleData[]>>, check: (name: string, fn: () => void) => void): void;
 }
@@ -33,4 +37,7 @@ export interface Dec22Spec {
 export function paced(answers: readonly string[], endMs: number): Dec22Step[] {
   return answers.map((answer, i) => ({ answer, atMs: Math.round(500 + ((endMs - 500) * (i + 1)) / answers.length) }));
 }
-export const fullByMs = (p: PuzzleData) => (p as { fullByS?: number }).fullByS! * 1000;
+export const fullByMs = (p: PuzzleData): number => {
+  const { fullByS, killerFullByS } = p as { fullByS?: number; killerFullByS?: number };
+  return (fullByS ?? killerFullByS)! * 1000;
+};

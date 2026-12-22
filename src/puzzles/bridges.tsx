@@ -15,9 +15,12 @@ import {
   decodeBridges,
   encodeBridges,
   islandDegrees,
+  reefPlanks,
+  reefsOver,
+  reefTable,
   type BridgePair,
 } from "@/lib/duel/bridges";
-import { BRIDGES_SIZE, BRIDGES_TIME_MS, type BridgesIsland, type BridgesPuzzleData } from "@/lib/duel/types";
+import { BRIDGES_SIZE, BRIDGES_TIME_MS, type BridgesIsland, type BridgesPuzzleData, type BridgesReef } from "@/lib/duel/types";
 import { playCorrect } from "@/lib/sound";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 
@@ -42,6 +45,44 @@ const ISLE_R = 40;
 
 function centre(size: number, cell: number): [number, number] {
   return [(cell % size) * CELL + CELL / 2, Math.floor(cell / size) * CELL + CELL / 2];
+}
+
+/** bridgesRev 2: a reef's buoys over its span, a ring where a built bridge crosses it, and its count. */
+function Reefs({ size, islands, pairs, counts, reefs, scale }: { size: number; islands: readonly BridgesIsland[]; pairs: readonly BridgePair[]; counts: readonly number[]; reefs: readonly BridgesReef[]; scale: number }) {
+  const table = reefTable(pairs, islands, size, reefs);
+  const planks = reefPlanks(table, counts);
+  const round = (y: number) => `translate(0 ${y}) scale(1 ${scale}) translate(0 ${-y})`;
+  return (
+    <g className="bri-reefs">
+      {reefs.map((reef, r) => {
+        const at = (reef.line + 1) * CELL;
+        const [start, end] = [reef.from * CELL, (reef.to + 1) * CELL];
+        const point = (along: number): [number, number] => (reef.across ? [along, at] : [at, along]);
+        const buoys = Array.from({ length: Math.round((end - start) / 25) + 1 }, (_, k) => point(start + k * 25));
+        const state = planks[r]! > reef.need ? "over" : planks[r] === reef.need ? "met" : "short";
+        // The count sits at the reef's start, just inside the board.
+        const [cx, cy] = point(start + (reef.across ? 34 : 24));
+        return (
+          <g key={r} data-reef={r} data-state={state} aria-label={`Reef: ${planks[r]} of ${reef.need} planks`} role="img">
+            {buoys.map(([x, y], k) => (
+              <circle key={k} transform={round(y)} cx={x} cy={y} r={6.5} fill={k % 2 ? "var(--jz-white)" : "var(--jz-red)"} stroke="var(--jz-well)" strokeWidth={1.5} />
+            ))}
+            {table[r]!.filter((i) => (counts[i] ?? 0) > 0).map((i) => {
+              const cell = islands[pairs[i]!.a]!.cell;
+              const [x, y] = point((reef.across ? cell % size : Math.floor(cell / size)) * CELL + CELL / 2);
+              return <circle key={`c${i}`} data-reef-crossing={i} transform={round(y)} cx={x} cy={y} r={24} fill="none" stroke="var(--jz-gold)" strokeWidth={5} />;
+            })}
+            <g transform={round(cy)}>
+              <rect x={cx - 30} y={cy - 17} width={60} height={34} rx={8} fill="var(--jz-surface)" stroke={state === "met" ? "var(--jz-gold)" : "var(--jz-white)"} strokeWidth={2.5} />
+              <text x={cx} y={cy} dy="0.35em" textAnchor="middle" fontSize={25} fontWeight={800} fill={state === "over" ? "var(--jz-loss)" : state === "met" ? "var(--jz-gold)" : "var(--jz-text)"}>
+                {planks[r]}/{reef.need}
+              </text>
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
 }
 
 type Tone = "open" | "done" | "over";
@@ -279,6 +320,7 @@ export function BridgesBoard({
   refused,
   finish,
   still = false,
+  reefs,
 }: {
   size: number;
   islands: readonly BridgesIsland[];
@@ -300,6 +342,8 @@ export function BridgesBoard({
   finish?: "win" | "loss" | null | undefined;
   /** Reduced motion: the cars parked on their bridges. */
   still?: boolean;
+  /** bridgesRev 2: the reefs. */
+  reefs?: readonly BridgesReef[] | undefined;
 }) {
   const pairs = useMemo(() => bridgePairs(islands, size), [islands, size]);
   const uid = `bri${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -412,6 +456,7 @@ export function BridgesBoard({
           ))}
         </g>
       ) : null}
+      {reefs?.length ? <Reefs size={size} islands={islands} pairs={pairs} counts={counts} reefs={reefs} scale={islandScale} /> : null}
       {islands.map((isl, i) => {
         const [x, y] = centre(size, isl.cell);
         const t = tone(i);
@@ -508,14 +553,14 @@ export const BRIDGES_LOSS_MS = 900;
  * the pairs (each 0, 1 or 2; no island over its number; no crossing), checked with the shared rules. Null when none
  * turns up within the search's budget.
  */
-function solveForShots(islands: readonly BridgesIsland[], pairs: readonly BridgePair[], crosses: readonly number[][]): number[] | null {
+function solveForShots(islands: readonly BridgesIsland[], pairs: readonly BridgePair[], crosses: readonly number[][], reefs: { size: number; list: readonly BridgesReef[] | undefined }): number[] | null {
   const counts = new Array<number>(pairs.length).fill(0);
   const deg = new Array<number>(islands.length).fill(0);
   const lastPair = islands.map((_, i) => pairs.reduce((m, p, j) => (p.a === i || p.b === i ? j : m), -1));
   let budget = 2_000_000;
   const go = (j: number): boolean => {
     if (--budget < 0) return false;
-    if (j === pairs.length) return bridgesSolvedCounts(islands, pairs, counts);
+    if (j === pairs.length) return bridgesSolvedCounts(islands, pairs, counts, reefs);
     const p = pairs[j]!;
     for (const k of [2, 1, 0]) {
       if (deg[p.a]! + k > islands[p.a]!.n || deg[p.b]! + k > islands[p.b]!.n) continue;
@@ -549,10 +594,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const islands = useMemo(() => data?.islands ?? [], [data]);
   const pairs = useMemo(() => bridgePairs(islands, size), [islands, size]);
   const crosses = useMemo(() => crossingTable(pairs), [pairs]);
+  const reefs = data?.reefs;
+  const reefPairs = useMemo(() => reefTable(pairs, islands, size, reefs ?? []), [pairs, islands, size, reefs]);
   const [counts, setCounts] = useStageState<number[]>(stateKey ?? "bridges", "bridgesCounts", () => []);
   const current = useMemo(() => decodeBridges(encodeBridges(counts), pairs.length), [counts, pairs.length]);
   const encoded = encodeBridges(current);
-  const solved = data !== null && islands.length > 0 && bridgesSolvedCounts(islands, pairs, current);
+  const solved = data !== null && islands.length > 0 && bridgesSolvedCounts(islands, pairs, current, { size, list: data.reefs });
   const solving = useSolveFx("bridges", solved);
   const submitted = useRef(false);
   const svg = useRef<SVGSVGElement | null>(null);
@@ -641,7 +688,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (!import.meta.env.DEV || !data) return;
     const w = window as unknown as { __duelzSolveForShots?: () => void };
     const solve = () => {
-      const found = solveForShots(islands, pairs, crosses);
+      const found = solveForShots(islands, pairs, crosses, { size, list: data.reefs });
       if (!found) return;
       submitted.current = true;
       setCounts(found);
@@ -734,7 +781,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       puzzleReject(svg.current?.parentElement ?? null);
       return;
     }
+    if (overReef(i, next)) return;
     change(i, next);
+  };
+
+  /** bridgesRev 2: a plank past a reef's total is refused: that reef shakes and nothing changes (no cost). */
+  const overReef = (i: number, next: number): boolean => {
+    const over = reefsOver(reefPairs, reefs ?? [], current, i, next);
+    if (!over.length) return false;
+    setRefused((r) => ({ pair: i, key: (r?.key ?? 0) + 1 }));
+    for (const r of over) puzzleReject(svg.current?.querySelector(`[data-reef="${r}"]`) ?? null);
+    return true;
   };
 
   /** Lay, double or take away one pair's bridges: its sound, its small effect, then the new board. */
@@ -772,7 +829,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   /** The Logic overhaul (15 Nov 2026): a tap on a bridge cycles it, one → two → none (a double can't cross anything new). */
   const cycleBridge = (i: number) => {
     if (!active || submitted.current) return;
-    change(i, ((current[i] ?? 0) + 1) % 3);
+    const next = ((current[i] ?? 0) + 1) % 3;
+    if (!overReef(i, next)) change(i, next);
   };
 
   const built = current.some((v) => v > 0);
@@ -880,6 +938,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             refused={refused}
             finish={finish}
             still={still}
+            reefs={reefs}
           />
         </div>
         {figureShown ? null : (
@@ -939,7 +998,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const met = puzzle.islands.filter((isl, i) => deg[i] === isl.n).length;
   const board = (counts: readonly number[], compare: boolean) => (
     <div className="logic-glass-frame bridges-frame logic2-reveal-bridges" data-bri-room="">
-      <BridgesBoard size={puzzle.size} islands={puzzle.islands} counts={counts} compare={compare && hasSolution ? sol : undefined} />
+      <BridgesBoard size={puzzle.size} islands={puzzle.islands} counts={counts} compare={compare && hasSolution ? sol : undefined} reefs={puzzle.reefs} />
     </div>
   );
   const mistakes = extraCount(myExtra, "mistakes");
@@ -969,7 +1028,7 @@ export const bridgesPuzzle: PuzzleDefinition = {
   check: (answer, puzzle) => {
     if (puzzle.type !== "bridges") return false;
     const pairs = bridgePairs(puzzle.islands, puzzle.size);
-    return bridgesSolvedCounts(puzzle.islands, pairs, decodeBridges(answer, pairs.length));
+    return bridgesSolvedCounts(puzzle.islands, pairs, decodeBridges(answer, pairs.length), { size: puzzle.size, list: puzzle.reefs });
   },
   revealHeading: "The solution",
   IntroExample,
