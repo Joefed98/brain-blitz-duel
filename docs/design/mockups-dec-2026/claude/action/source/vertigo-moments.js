@@ -1,0 +1,33 @@
+/* Vertigo's moments: which state of the run, where the camera is, and what is happening. */
+import { rng } from "./kit.js";
+const cam = (s, over = {}) => ({ eye: s.cam.eye, target: s.cam.target, up: s.cam.up, fovY: s.cam.fovY, ...over });
+/** The camera behind and above the ball: `back` and `up` from it, looking `ahead` along the road's own heading (th), `down` below the ball. */
+const chase = (s, { back = 3.0, up = 1.8, ahead = 4.2, down = 0.55, fov = 62, side = 0, turn = 0, roll = 0, follow = 0.62 } = {}) => { const th = s.th + turn, f = [Math.sin(th), 0, -Math.cos(th)], r = [Math.cos(th), 0, Math.sin(th)], u = -s.u * (1 - follow), P = (a, b, y) => [s.at[0] + f[0] * a + r[0] * b, s.at[1] + y, s.at[2] + f[2] * a + r[2] * b]; return { eye: P(-back, u + side, up), target: P(ahead, u * 1.2 + side * 0.4, -down), up: [r[0] * roll, 1, r[2] * roll], fovY: fov }; };
+/** The amber wake of a boost: two lines of light off the ball's seams, lying on the road it has just crossed. */
+const wake = (k, { len = 2.2, a = 1 } = {}) => ({ THREE, scene, at, PC, ST, V }) => { for (const e of [-1, 1]) for (const [w, al] of [[0.050, 0.95], [0.13, 0.32]]) { const P = [], K = [], ix = [], n = 26; for (let i = 0; i <= n; i++) { const t = i / n, s = ST.s - 0.05 - t * len, p = PC.find((q) => q.s1 <= s && q.s2 >= s && !(q.route === "wide")) ?? PC[0], u = ST.u * Math.pow(1 - t, 0.18) + e * 0.195, wd = w * (1 - t * 0.75); for (const d of [-1, 1]) { const q = at(p, s, u + d * wd, 0.03).p; P.push(q.x, q.y, q.z); const b = (1 - t) ** 1.4 * al * k * a; K.push(1.0 * b * 0.95, 0.46 * b * 0.95, 0.05 * b * 0.95); } if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2); } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(K, 3)); g.setIndex(ix); scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }))); } void V; };
+/** Sparks thrown off the amber strip: short hot lines, low and backwards. */
+const sparks = (n, seed) => ({ THREE, scene, at, PC, ST, V }) => { const r = rng(seed), p = PC.find((q) => q.s1 <= ST.s && q.s2 >= ST.s); for (let i = 0; i < n; i++) { const b = 0.05 + r() * 0.95, s = ST.s - 0.08 - b * 0.9, u = ST.u + (r() - 0.5) * (0.24 + b * 0.8), h = 0.03 + Math.max(0, r() * 0.5 * Math.sin(b * 3)), a = at(p, s, u, h).p, c = at(p, s - 0.05 - r() * 0.13, u + (u - ST.u) * 0.10, h + (r() - 0.35) * 0.05).p, g = new THREE.TubeGeometry(new THREE.LineCurve3(a, c), 1, 0.0045 + r() * 0.004, 5), k = 1 - b * 0.7; scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6 * k + 0.8, 1.35 * k + 0.3, 0.35 * k), fog: false }))); } const l = new THREE.PointLight("#ffa22a", 1.1, 2.4, 2); l.position.copy(at(p, ST.s - 0.25, ST.u, 0.10).p); scene.add(l); void V; };
+const all = (...f) => async (x) => { for (const q of f) await q(x); };
+/** A place on the course (its last pieces have no forks). */
+const on = (R, s, u = 0, y = 0) => { const p = R.course.pieces.find((q) => !q.route && q.s1 <= s && q.s2 >= s), n = p.pts.length - 1, f = ((s - p.s1) / (p.s2 - p.s1)) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i, a = p.pts[i], b = p.pts[i + 1], m = (j) => a[j] + (b[j] - a[j]) * k; return [m(0) + u * Math.cos(m(3)), m(1) + y, m(2) + u * Math.sin(m(3)), m(3)]; };
+const put = (R, st, s, u = 0, y = 0) => { const q = on(R, s, u, y); return { ...st, s, u, at: q.slice(0, 3), th: q[3] }; };
+const look = (R, a, b, fov = 60, roll = 0) => ({ eye: on(R, ...a).slice(0, 3), target: on(R, ...b).slice(0, 3), up: [roll, 1, 0], fovY: fov });
+/** The gate's braziers leap up. */
+const fires = (k) => ({ at, GP, C, sp, THREE, scene }) => { for (const e of [-1, 1]) { for (let i = 0; i < 7; i++) sp("fire0", at(GP, C.gate - 0.2, e * 2.92 + (i % 2 ? 0.05 : -0.05), 1.18 + i * 0.17 * k).p, (0.55 - i * 0.045) * k, { a: 0.75, rot: i * 1.3, add: true }); const l = new THREE.PointLight("#ff9a3a", 9 * k, 9, 2); l.position.copy(at(GP, C.gate - 0.5, e * 2.7, 1.9).p); scene.add(l); } };
+/** The portcullis, `up` above its sill, with the dust of its landing. */
+const shut = (up, dust = 0) => ({ MD, at, GP, C, scene, pose, sp, THREE }) => { const g = MD.grille; g.applyMatrix4(pose(at(GP, C.gate, 0, up))); scene.add(g); if (dust) for (let i = 0; i < 13; i++) { const u = -2 + i * 0.33; sp(i % 2 ? "smoke0" : "smoke1", at(GP, C.gate - 0.18 - (i % 3) * 0.12, u, 0.10 + (i % 4) * 0.05).p, 0.6 + (i % 3) * 0.25, { a: dust, rot: i * 2.1, col: new THREE.Color(2.5, 2.2, 1.8) }); } };
+export function stage(F, R) {
+  const W = R.win3, L = R.loss, M = {
+    start: () => ({ st: R.start, cam: chase(R.start), back: 4, fore: 46, seam: 1.0 }),
+    mid: () => ({ st: R.mid, cam: chase(R.mid, { turn: 0.06 }), back: 9, fore: 60, seam: 3.2, rush: 0.10, add: all(wake(0.8), sparks(46, 5)) }),
+    plat: () => ({ st: R.plat, cam: chase(R.plat, { back: 3.1, up: 2.2, down: 0.9, fov: 64 }), back: 8, fore: 40, seam: 1.4, rush: 0.03 }),
+    fall: () => { const s = R.fall24; return { st: s, cam: { eye: on(R, s.s - 1.9, -1.35, 0.75).slice(0, 3), target: [s.at[0] + 0.25, s.at[1] + 0.35, s.at[2] - 0.3], up: [-0.16, 1, 0], fovY: 66 }, back: 12, fore: 50, seam: 0.9, yaw: 0.5, tilt: 0.5, rush: 0.03, top: 80 }; },
+    "win-1": () => { const st = put(R, R.win1, 101.6); return { st, cam: chase(st, { back: 3.6, up: 1.05, down: -1.0, ahead: 4, fov: 72 }), back: 12, fore: 40, seam: 4, lamps: 9, rush: 0.12, bloom: 0.24, add: all(wake(0.9), fires(1)) }; },
+    "win-2": () => { const st = put(R, W, 106.2, 0.22, 0.46); return { st, cam: look(R, [108.15, -0.12, 0.62], [103.6, 0.10, 1.62], 76), back: 30, fore: 40, seam: 5, lamps: 14, rush: 0.05, rushAt: on(R, 102.9, 0, 1.4).slice(0, 3), bloom: 0.26, add: all(wake(0.8, { len: 3.6 }), fires(1.5)) }; },
+    "win-3": () => { const st = put(R, W, 107.4); return { st, cam: look(R, [112.4, -2.2, 6.6], [101.5, 0.6, -0.2], 60), all: true, back: 110, fore: 40, shadowR: 24, seam: 3, lamps: 12, bloom: 0.24, add: fires(1.2), far: true }; },
+    "loss-1": () => ({ st: L, cam: chase(L, { back: 4.4, up: 1.15, down: -1.45, ahead: 4, fov: 74 }), back: 12, fore: 40, seam: 0.7, lamps: 0.7, add: shut(1.35) }),
+    "loss-2": () => { const st = put(R, L, 101.95); return { st, cam: look(R, [99.6, 1.5, 0.75], [102.75, -0.25, 0.95], 60), back: 12, fore: 40, seam: 0.25, lamps: 0.12, add: shut(0, 0.6) }; },
+    "loss-3": () => { const st = put(R, L, 102.05, 0.1); return { st, cam: look(R, [96.2, -1.9, 3.9], [103.0, 0.3, 0.5], 60), back: 16, fore: 40, seam: 0.12, lamps: 0.05, add: shut(0) }; },
+  };
+  return (M[F] ?? M.mid)();
+}

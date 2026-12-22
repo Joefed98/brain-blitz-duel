@@ -7,7 +7,8 @@ Pictures only. No game code, check or fixture is touched by this folder.
 | Swerve (`swerve`) | Full set: [`sheet.png`](swerve/sheet.png). Start, mid-play, win and loss (three key frames each) at 390 × 844 and 375 × 667 |
 | Orbit (`orbit`) | Full set: [`sheet.jpg`](orbit/sheet.jpg), the same frames plus a mid-play crash. A 7.2 second clip of play: [`main.mp4`](orbit/main.mp4) |
 | Iron Wall (`bastion`) | Full set: [`sheet.jpg`](bastion/sheet.jpg). The lanes and entry points, marked: [`sheet-map.jpg`](bastion/sheet-map.jpg) |
-<!-- next -->
+| High Rise (`skyline`) | Full set: [`sheet.jpg`](skyline/sheet.jpg), the same frames plus a floor being trimmed |
+| Vertigo (`vertigo`) | Full set: [`sheet.jpg`](vertigo/sheet.jpg), the same frames plus the moving platform and the ball going over the edge |
 
 Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds are in the branch's history: Iron Wall in 2D and Orbit in 2D in `559c284`, Orbit's chase camera in `84c407cc`.
 
@@ -16,6 +17,8 @@ Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds 
 - **Swerve**: the bottom control strip, the words and the shard count are gone and the ship, rocks and Lance are far bigger and more detailed, so you steer by the picture instead of the panel.
 - **Orbit**: the flat picture is now a journey in depth toward the sun, with the route, rings and rocks all in view and energy shown by the exhaust and trail, so you read where to go and when to let go from the scene itself.
 - **Iron Wall**: the drawn valley is now a real 3D one on the same map, calm and rich in colour, with each tank type in its own clear paint and the labels gone (shells by the breech, the reload ring on the gun, damage on the wall itself), so you read the attack at a glance.
+- **High Rise**: the tower stands on a real street, every floor is a deep slab with lit rooms behind glass, the folded steel supports are bright orange, and the rows above the play area are gone (the next two floors, the wind and the hearts live on the crane), so one glance shows which side is held up and what comes next.
+- **Vertigo**: the board and hero are now a polished metal ball on a stone-and-grass road between floating green islands, with the control strip and level label gone, so the height is real and you read the road, not the panel.
 
 ## Iron Wall: the map
 
@@ -32,11 +35,20 @@ From `src/lib/arcade/bastion*.ts` on `claude/gameplay-batch-dec22`. Every frame 
 - **Release light. Trial: new aid, not in the game today.** The stretch of the rocket's path from which letting go really reaches a world further on glows in that world's colour, and that world's ring brightens. The stretches are worked out by the game's own physics.
 - **Rocks**: the three rocks of each field are the game's own and are the only hazards. The small ones are scenery: dimmer, and far below and behind the course.
 
+## High Rise and Vertigo: what the pictures take from the game
+
+- **High Rise**: every frame is a moment of a real simulated run (seeds 23, 39 and 50): the floors, their widths and offsets, the wind and the lives are the game's own. 40 floors is the win (200); the loss is the third life gone at 26 floors (130).
+- **Vertigo**: every frame is on one real course (seed 9, Normal), laid out by the built game's code: the road's widths, bends, forks, crumbling tiles, amber strips, glass, gaps and moving platform are where the game has them. Mid-play, the fall, the platform and the loss are moments of simulated runs. The win passes the gate for 200; the loss runs out of time a ball's roll short of it, for 147. The two finishes after that instant are staged, because the game's run has ended.
+- **New in Vertigo's picture**: the metal ball and tilt steering (Joe's decision; the built game has the Dart, steered by dragging on a lower strip), the gate's lights and the falling portcullis.
+- Captain Joulz is in neither game: the brief gives High Rise no hero and makes Vertigo's hero the ball.
+
 ## How they are made
 
 Every picture is a render: Blender models and light, laid out in a page and photographed. Nothing is AI-generated.
 
 - **Iron Wall, Orbit**: frames from the repo's own engine (`src/lib/three/host.ts`, `projection.ts`), with textures baked in Blender. The scene and light follow the six-game trial (`claude/mockup-trial-six-games`).
+- **Vertigo**: also a frame from the repo's engine, with models from Blender.
+- **High Rise**: each scene is rendered whole in Blender over a painted night sky.
 - **Swerve**: sprites rendered in Blender, drawn on a canvas.
 
-`source/assets/` (baked models and textures) is not committed. To rebuild it: `pip install bpy pillow scipy OpenEXR opencv-python-headless`, then run the scripts in `source/art/` (Iron Wall: `valley.py`, `foliage.py`, `binaries.py`, `bastion.py bake <part…>`; then `fx.py`, `orbit.py`, `planetmaps.py`, `swerve.py`). `node source/serve.mjs` serves the pages, `node source/shot.mjs <game> <frame>` photographs one, `source/clip.mjs` photographs a clip, and `sheet.mjs`, `set-sheet.mjs` and `map-sheet.mjs` lay out the sheets.
+`source/assets/` (baked models and textures) is not committed. To rebuild it: `pip install bpy pillow scipy OpenEXR opencv-python-headless`, then run the scripts in `source/art/` (Iron Wall: `valley.py`, `foliage.py`, `binaries.py`, `bastion.py bake <part…>`; then `fx.py`, `orbit.py`, `planetmaps.py`, `swerve.py`, `skyline.py <frame>`, `vertigo.py <part…>`). `node source/serve.mjs` serves the pages, `node source/shot.mjs <game> <frame>` photographs one, `source/clip.mjs` photographs a clip, and `sheet.mjs`, `set-sheet.mjs` and `map-sheet.mjs` lay out the sheets.
