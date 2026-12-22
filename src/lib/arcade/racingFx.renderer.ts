@@ -35,6 +35,8 @@ import {
   racingIsOver,
   racingKmh,
   racingPace10,
+  racingRaceTicks,
+  RACING_REV_6,
   type RacingCornerSign,
   type RacingState,
 } from "./racing";
@@ -368,7 +370,8 @@ export function drawFinish(ctx: Ctx2D, s: RacingState, ms: number | null, w: num
       chips: [
         { label: "Lap 1", value: lapText(laps[0] ?? 0) },
         { label: "Lap 2", value: lapText(laps[1] ?? 0) },
-        { label: "Clean sectors", value: s.clean, suffix: ` / ${RACING_SECTORS}` },
+        // racingRev 6 ranks by the race time, so the plaque names it; clean sectors no longer score.
+        s.rev >= RACING_REV_6 ? { label: "Race time", value: lapText(racingRaceTicks(s)) } : { label: "Clean sectors", value: s.clean, suffix: ` / ${RACING_SECTORS}` },
       ],
     },
     { still, cy: top + fh + 34 + 77, dim: 0.35 },

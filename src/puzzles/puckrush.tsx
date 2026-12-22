@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  PR_CHECKPOINT_INTERVAL, PR_INPUT_SHOT, PR_U, PR_VMAX, PR_VMIN, prCanShoot, prCheckpoint, prLevelOf, type PrState,
+  PR_CHECKPOINT_INTERVAL, PR_INPUT_SHOT, PR_U, PR_VMAX, PR_VMIN, prCanShoot, prCheckpoint, prLevelOf, PUCKRUSH_REV_DEALT, type PrState,
 } from "@/lib/arcade/puckrush";
 import {
   PR_BG, prNewView, prSetLiveView, prShotFromDrag, prStill, prTouchStarts, puckRushArtGame, drawPuckRush, type PrView,
@@ -85,13 +85,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const live = useRef<PrState | null>(null);
   // The art game, noting the state it draws so a touch knows where the puck is (display only).
   const game = useMemo(() => {
-    const art = puckRushArtGame(view, level);
+    const art = puckRushArtGame(view, level, data?.puckRev);
     return { ...art, draw: (ctx: CanvasRenderingContext2D, s: PrState, size: { width: number; height: number }) => {
       live.current = s;
       // The live stage's frame: the finish plaque draws here, never in a reveal or a replay (finishPlaque.renderer.ts).
       drawingLive(() => art.draw(ctx, s, size));
     } };
-  }, [view, level]);
+  }, [view, level, data?.puckRev]);
   const g = useRef<Gesture | null>(null);
   /** Set below: the draw tells the footer the moment (setState only when it changes). */
   const hintNow = useRef<((s: PrState) => void) | null>(null);
@@ -231,7 +231,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   );
 }
 
-export function puckRushLine(r: { goals: number; target: number; beats: number }): string {
+export function puckRushLine(r: { goals: number; target: number; beats: number; shots?: number }, rev?: number): string {
+  if ((rev ?? 1) >= 2) return `${r.goals} of ${r.target} goals · ${r.shots ?? 0} shots`;
   return `${r.goals} of ${r.target} goals · ${r.beats} past the read`;
 }
 
@@ -240,7 +241,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const result = replayPuckRushRun(puzzle.seed, myAnswer ?? "", puzzle.puckRev, puzzle.level);
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
-      <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{puckRushLine(result)}</p>
+      <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{puckRushLine(result, puzzle.puckRev)}</p>
       {result.parts.map((part) => (
         <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground">{`${part.label}: ${part.detail}`}</p>
       ))}
@@ -256,7 +257,7 @@ export const puckRushPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: PUCKRUSH_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "puckrush", seed: 1, puckRev: 1 }) satisfies PuckRushPuzzleData,
+  generate: () => ({ type: "puckrush", seed: 1, puckRev: PUCKRUSH_REV_DEALT }) satisfies PuckRushPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

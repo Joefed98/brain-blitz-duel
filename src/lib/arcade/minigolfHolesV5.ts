@@ -232,3 +232,17 @@ export function buildHoleV5(id: number, index: number, level: MgLevel, tests: Ho
   built.pads = placePadsV5(built, tests);
   return built;
 }
+
+/**
+ * golfRev 6's hole (22 Dec 2026, docs/gameplay/games/minigolf.md): golfRev 5's, with the ground's pull the same at every
+ * level (Normal's: the physics never changes) and the level's own pad radius. The pads stand where the same search puts a
+ * full-size pad, so a level only makes the landing zone smaller. Easy and Normal are golfRev 5's holes exactly.
+ */
+export function buildHoleV6(id: number, index: number, level: MgLevel, padR: number, tests: HoleTests): ReturnType<typeof buildHoleV5> {
+  const d = decodeHoleId(id);
+  if (!d) throw new Error(`minigolf: no hole ${id}`);
+  const h = buildHoleV3(id, index, level, templateV5(d.template), 256);
+  const built = { ...h, fence: h.segs.filter((s) => s.r === 0), pads: [] as MgPad[] };
+  built.pads = placePadsV5(built, tests).map((p) => ({ ...p, r: fp(padR) }));
+  return built;
+}

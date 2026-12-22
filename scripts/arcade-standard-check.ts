@@ -126,13 +126,15 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // freekickRev 5 (the layered kick), each on four parts summing to 200.
   // Changed with Joe's approval, 16 Nov 2026 (Top Bins Normal eased): Top Bins deals freekickRev 6 (rev 5's parts).
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Home Run returns on homerunRev 7 (five parts summing to 200).
-  { type: "homerun", field: "homerunRev", rev: 7, batch: "Sports" },
+  // 22 Dec 2026 (the agreed gameplay decisions): homerunRev 8, runs 150 and hits or walks 50.
+  { type: "homerun", field: "homerunRev", rev: 8, batch: "Sports" },
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins returns on freekickRev 8 (five parts summing to 200).
   { type: "freekick", field: "freekickRev", rev: 9, batch: "Sports" },
   // Apex (racing) deals racingRev 4 since 15 Nov 2026 (three named circuits; racingRev 3 from 3 Nov, 2 from 31 Oct 2026).
   // Changed 15 Nov 2026 (routine consequence of the Sports overhaul): the roster follows the dealt stamp.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps): racingRev 5, freecellRev 6, tripeaksRev 4.
-  { type: "racing", field: "racingRev", rev: 5, batch: "Sports" },
+  // racingRev 6 since 22 Dec 2026 (the agreed gameplay decisions: the race 150, its finish time 50).
+  { type: "racing", field: "racingRev", rev: 6, batch: "Sports" },
   // Cards & Board (30 Oct 2026): born on the standard at revision 1.
   // Free Cell's rev 2 (Undo and Reset) and Full House's rev 2 (full at the elite median), 31 Oct 2026: still on the standard.
   // Free Cell freecellRev 4 and Summit tripeaksRev 2 (3 Nov 2026, the Cards & Board batch): the 40-card deal; the stock par.
@@ -163,9 +165,10 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // The Sports group (30 Oct 2026): on the standard from their first stamp.
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026; golfRev 1 and 2 were on the standard too). Changed with Joe's
   // approval, 15 Nov 2026 (routine consequence of the Crazy Golf overhaul).
-  { type: "minigolf", field: "golfRev", rev: 5, batch: "Sports" }, // golfRev 5 since Dec 2026 (the signed Sports redesign: par from strong play, landing pads and shortcuts)
+  // golfRev 6 since 22 Dec 2026 (the agreed gameplay decisions: 24 a hole and 16 for its target).
+  { type: "minigolf", field: "golfRev", rev: 6, batch: "Sports" },
   // Changed with Joe's approval, 23 Nov 2026 (D6): poolRev 5, Speed from the fifth pot.
-  { type: "pool", field: "poolRev", rev: 7, batch: "Sports" }, // poolRev 7 since 19 Dec 2026 (poolRev 6, the signed Sports redesign, with the gallery's bigger ball)
+  { type: "pool", field: "poolRev", rev: 8, batch: "Sports" }, // poolRev 8 since 22 Dec 2026 (the agreed gameplay decisions); poolRev 7 since 19 Dec 2026 (poolRev 6, the signed Sports redesign, with the gallery's bigger ball)
   // Curling deals curlRev 2 since 31 Oct 2026 (the start along the hog line, side brushing; the same parts) and
   // curlRev 3 since 1 Nov 2026 (the weight meter's draw zone, the aim line, a gentler weight line, the core re-fitted).
   // curlRev 4 since 3 Nov 2026 (the power bar, three reds a sheet, only stones nearer than every red in the house count).
@@ -178,9 +181,11 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
   { type: "downhill", field: "downhillRev", rev: 2, batch: "Sports" },
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
-  { type: "slipstream", field: "slipstreamRev", rev: 1, batch: "Sports" },
+  // slipstreamRev 2 since 22 Dec 2026 (the agreed gameplay decisions: the race 150, its finish time 50).
+  { type: "slipstream", field: "slipstreamRev", rev: 2, batch: "Sports" },
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.
-  { type: "puckrush", field: "puckRev", rev: 1, batch: "Sports" },
+  // puckRev 2 since 22 Dec 2026 (the agreed gameplay decisions: goals 150, accuracy by progress 30, speed 20).
+  { type: "puckrush", field: "puckRev", rev: 2, batch: "Sports" },
   // Vertigo (Dec 2026): born on the standard at vertigoRev 1, three parts at every level.
   { type: "vertigo", field: "vertigoRev", rev: 1, batch: "Action" },
   // Ringer (alleyRollRev 4, 22 Dec 2026, the agreed gameplay; rev 3 the comeback, 18 Dec 2026): the balls' values summed.

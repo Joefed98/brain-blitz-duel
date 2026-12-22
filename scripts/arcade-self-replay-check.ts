@@ -22,6 +22,7 @@ import { BT_HARD_DEAL } from "../src/lib/duel/ballTrackDealHard.server";
 import { BT_EXPERT_DEAL } from "../src/lib/duel/ballTrackDealExpert.server";
 import { MINIGOLF_HOLES_BANK } from "../src/lib/duel/minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5 } from "../src/lib/duel/minigolfHolesBankV5.server";
+import { MINIGOLF_HOLES_BANK_V6 } from "../src/lib/duel/minigolfHolesBankV6.server";
 import { MG_LEVEL_NAMES } from "../src/lib/arcade/minigolf";
 import { homerunDealSeedV5 } from "../src/lib/duel/homerunDealV5.server";
 import { freekickDealSeedV5 } from "../src/lib/duel/freekickDealV5.server";
@@ -29,6 +30,7 @@ import { freekickDealSeedV6 } from "../src/lib/duel/freekickDealV6.server";
 import { freekickDealSeedV7 } from "../src/lib/duel/freekickDealV7.server";
 import { freekickDealSeedV8 } from "../src/lib/duel/freekickDealV8.server";
 import { homerunDealSeedV7 } from "../src/lib/duel/homerunDealV7.server";
+import { homerunDealSeedV8 } from "../src/lib/duel/homerunDealV8.server";
 import { encodeBastionTankRun, replayBastionTankRun } from "../src/lib/duel/bastion";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_CHECKPOINT_INTERVAL, HOMERUN_REV_2, HOMERUN_REV_3, HOMERUN_REV_4, HOMERUN_REV_STD } from "../src/lib/arcade/homerun";
 import { encodeHomerunRun, replayHomerunRun } from "../src/lib/duel/homerun";
@@ -41,13 +43,15 @@ import { encodeFreekickRun, replayFreekickRun } from "../src/lib/duel/freekick";
 import { FREEKICK_DEAL } from "../src/lib/duel/freekickDeal.server";
 import { FREEKICK_DEAL_V2 } from "../src/lib/duel/freekickDealV2.server";
 import { FREEKICK_DEAL_V3 } from "../src/lib/duel/freekickDealV3.server";
-import { racingCheckpoint, racingGameFor, RACING_CHECKPOINT_INTERVAL, RACING_REV_2, RACING_REV_3, RACING_REV_4, RACING_REV_STD } from "../src/lib/arcade/racing";
+import { racingCheckpoint, racingGameFor, RACING_CHECKPOINT_INTERVAL, RACING_REV_2, RACING_REV_3, RACING_REV_4, RACING_REV_STD, racingV6Level, type RacingLevelSettings } from "../src/lib/arcade/racing";
 import { FREEKICK_DEAL_V4 } from "../src/lib/duel/freekickDealV4.server";
 import { encodeRacingRun, replayRacingRun } from "../src/lib/duel/racing";
 import { RACING_DEAL } from "../src/lib/duel/racingDeal.server";
 import { RACING_DEAL_V2 } from "../src/lib/duel/racingDealV2.server";
 import { RACING_DEAL_V3 } from "../src/lib/duel/racingDealV3.server";
 import { RACING_DEAL_V4 } from "../src/lib/duel/racingDealV4.server";
+import { RACING_DEAL_V5_EXPERT } from "../src/lib/duel/racingDealV5Expert.server";
+import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import {
   inputAt,
   recordInput,
@@ -250,6 +254,7 @@ import { POOL_BANK_V2 } from "@/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
 import { POOL_BANK_V6 } from "@/lib/duel/poolBankV6.server";
 import { POOL_BANK_V7 } from "@/lib/duel/poolBankV7.server";
+import { poolBankV8SeedFor } from "@/lib/duel/poolBankV8.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
 import { downhillCheckpoint, downhillGameFor } from "@/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
@@ -382,6 +387,9 @@ const orbitHoles = (seed: number) => {
 };
 /** The bank course with exactly this seed (its holes were proved on it). */
 const orbitCourse = (seed: number) => decodeRev3Planets(ORBIT_REV3_BANK.find((e) => e.seed === seed)!.planets);
+
+/** racingRev 6's Expert settings, as a deal stamps them. */
+const RACING_V6_EXPERT = racingV6Level(gameLevelSettings<RacingLevelSettings>("racing", "expert")!, "expert");
 
 const GAMES: Game[] = [
   {
@@ -1701,6 +1709,24 @@ const GAMES: Game[] = [
   { key: "curling/house", game: curlingGameFor(6, "expert"), checkpoint: curlingCheckpoint, mode: "events", rate: 30, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 6, "expert") },
   { key: "downhill/race", game: downhillGameFor("expert", 2), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, "expert", 2) },
   { key: "freekick/corners", interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(9, "expert"), checkpoint: freekickCheckpoint, mode: "events", rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 9, "expert") },
+  // Home Run homerunRev 8 (22 Dec 2026, the agreed gameplay decisions): Normal and Expert on their dealt seeds, appended last.
+  { key: "homerun/v8", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(8, "normal"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 8, "normal"), seedFor: (n: number) => homerunDealSeedV8(n, "normal") },
+  { key: "homerun/v8-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(8, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 8, "expert"), seedFor: (n: number) => homerunDealSeedV8(n, "expert") },
+  // Crazy Golf golfRev 6 (22 Dec 2026, the agreed gameplay decisions), appended last: seed n is golfRev 6's bank course n at
+  // level n mod 4.
+  { key: "minigolf/v6", game: minigolfGameFor(...mgV6(0)), gameFor: (seed: number) => minigolfGameFor(...mgV6(seed)), seedFor: (n: number) => n, checkpoint: minigolfCheckpoint, mode: "events", rate: 40, encode: encodeMinigolfRun, replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV6(seed)) },
+  // Cue Ball poolRev 8 (22 Dec 2026, the agreed gameplay decisions), appended last: seed n is Normal's bank layout n, then Easy's.
+  { key: "pool/v8", game: poolGameFor(8), seedFor: (n: number) => poolBankV8SeedFor(n), checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 8) },
+  { key: "pool/v8-easy", game: poolGameFor(8, undefined, "easy"), seedFor: (n: number) => poolBankV8SeedFor(n, "easy"), checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 8, "easy") },
+  // Puck Rush puckRev 2 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal and Expert.
+  { key: "puckrush/v2", game: puckRushGameFor("normal", 2), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 2) },
+  { key: "puckrush/v2-expert", game: puckRushGameFor("expert", 2), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 2, "expert") },
+  // Apex racingRev 6 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal and Expert on their dealt seeds.
+  { key: "racing/v6", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(6), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 6), seedFor: (n: number) => RACING_DEAL_V4[n % RACING_DEAL_V4.length]! },
+  { key: "racing/v6-expert", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(6, RACING_V6_EXPERT), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 6, RACING_V6_EXPERT), seedFor: (n: number) => RACING_DEAL_V5_EXPERT[n % RACING_DEAL_V5_EXPERT.length]! },
+  // Slipstream slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions), appended last: Normal, then Expert.
+  { key: "slipstream/v2", game: slipstreamGameFor("normal", 2), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "normal", 2) },
+  { key: "slipstream/v2-expert", game: slipstreamGameFor("expert", 2), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "expert", 2) },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
@@ -1712,6 +1738,13 @@ function llSelf(seed: number, rev = 1): { level: LandingLevel; arrivals: Landing
     llDeals.set(`${rev}:${seed}`, (d = { level, arrivals: dealLanding(seed, level, rev).arrivals as LandingArrival[] }));
   }
   return d;
+}
+
+/** golfRev 6's course for a self-replay seed, spread as golfRev 5's. */
+function mgV6(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
+  const level = MG_LEVEL_NAMES[Math.abs(seed) % 4]!;
+  const picks = MINIGOLF_HOLES_BANK_V6.map((slot, i) => slot[(Math.abs(seed) * 7 + i * 31) % slot.length]!);
+  return [picks.map((e) => e.pars[MG_LEVEL_NAMES.indexOf(level)]!), 6, { holes: picks.map((e) => e.id), level }];
 }
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

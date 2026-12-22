@@ -638,18 +638,18 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Birdie | Hole one under par. | Classic | Par | line “Under par” ≥ 4 |  | `minigolf.birdie` |
-| Par for the course | Hole all five in par or better. | Classic | Par | line “Par” = 40 of 40 |  | `minigolf.par-for-the-course` |
-| Quick round | Hole all five within 53 s. | Classic | Speed | line “Speed” = 20 of 20 |  | `minigolf.quick-round` |
-| Under, under | Hole all five in par on Hard, where par is the best route. | Hard | Par | line “Under par” = 20 of 20 | ● | `minigolf.under-under` |
+| Birdie | Hole one under par. | Classic | Par | from `golfRev` 6: `birdies` ≥ 1; before: line “Under par” ≥ 4 |  | `minigolf.birdie` |
+| Par for the course | Hole all five in par or better. | Classic | Par | from `golfRev` 6: line “Par” = 80 of 80; before: line “Par” = 40 of 40 |  | `minigolf.par-for-the-course` |
+| Quick round | Hole all five within 53 s. | Classic | Speed | from `golfRev` 6: `holed` ≥ 5; before: line “Speed” = 20 of 20, from `golfRev` 6: `finishS` ≤ 53; before: line “Speed” = 20 of 20 |  | `minigolf.quick-round` |
+| Under, under | Hole all five in par on Hard, where par is the best route. | Hard | Par | from `golfRev` 6: line “Par” = 80 of 80; before: line “Under par” = 20 of 20 | ● | `minigolf.under-under` |
 
 #### Cue Ball (`pool`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Behind the eight | Pot the black. | Classic | Finish | line “Black” = 10 of 10 |  | `pool.black` |
-| Clean break | Pot the black without a foul. | Classic | Clean | line “Black” = 10 of 10, `fouls` = 0 |  | `pool.clean-break` |
-| Run out | Pot a ball straight after another, six times. | Classic | Streak | line “Pots in a row” = 30 of 30 |  | `pool.streak` |
+| Behind the eight | Pot the black. | Classic | Finish | from `poolRev` 8: line “Black” = 30 of 30; before: line “Black” = 10 of 10 |  | `pool.black` |
+| Clean break | Pot the black without a foul. | Classic | Clean | from `poolRev` 8: line “Black” = 30 of 30; before: line “Black” = 10 of 10, `fouls` = 0 |  | `pool.clean-break` |
+| Run out | Pot a ball straight after another, six times. | Classic | Streak | from `poolRev` 8: `follows` ≥ 6; before: line “Pots in a row” = 30 of 30 |  | `pool.streak` |
 
 #### Curl Champ (`curling`)
 
@@ -663,15 +663,15 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Good eye | Leave five balls outside the zone alone. | Classic | Target | line “Good eye” = 20 of 20 |  | `homerun.good-eye` |
-| Out of the park | Hit three home runs. | Classic | Full set | line “Home runs” = 30 of 30 |  | `homerun.homers` |
-| Gap finder | Land five hits in the lit gaps. | Classic | Target | line “Gap hits” = 30 of 30 | ● | `homerun.gap-finder` |
+| Good eye | Leave five balls outside the zone alone. | Classic | Target | from `homerunRev` 8: `taken` ≥ 5; before: line “Good eye” = 20 of 20 |  | `homerun.good-eye` |
+| Out of the park | Hit three home runs. | Classic | Full set | from `homerunRev` 8: `homers` ≥ 3; before: line “Home runs” = 30 of 30 |  | `homerun.homers` |
+| Gap finder | Land five hits in the lit gaps. | Classic | Target | from `homerunRev` 8: `gapHits` ≥ 5; before: line “Gap hits” = 30 of 30 | ● | `homerun.gap-finder` |
 
 #### Apex (`racing`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Clean half | Drive four sectors clean. | Classic | Clean | from `racingRev` 5: line “Clean sectors” ≥ 40; before: line “Clean sectors” ≥ 20 |  | `racing.clean-half` |
+| Clean half | Drive four sectors clean. | Classic | Clean | from `racingRev` 6: `clean` ≥ 4; before: from `racingRev` 5: line “Clean sectors” ≥ 40; before: line “Clean sectors” ≥ 20 |  | `racing.clean-half` |
 | Two hundred club | Average 200 km/h. | Classic | Speed | from `racingRev` 4: `pace10` ≥ 2000; before: line “Pace” ≥ 110 |  | `racing.two-hundred-club` |
 | Grand slam | Drive all eight sectors clean on Expert. | Expert | Clean | from `racingRev` 5: `clean` ≥ 8; before: line “Clean sectors” = 40 of 40 |  | `racing.grand-slam` |
 

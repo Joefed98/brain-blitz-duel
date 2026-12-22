@@ -361,7 +361,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // final frame for the backdrop and the demo.
   slipstream: simple(GOLD, SLIPSTREAM_WORLD_W, SLIPSTREAM_WORLD_H, slipstreamArtGame(), (p, a) => {
     const d = slipstreamDealOf(p);
-    return replaySlipstreamRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+    return replaySlipstreamRun(d?.seed ?? seedOf(p), a, d?.level ?? null, d?.slipstreamRev);
   }),
   // curlRev 2 draws a shorter world (390 × 540; display only).
   // Downhill (Dec 2026): its own run picture (puzzles/downhillRunPicture.tsx) shows on the reveal; this draws the final

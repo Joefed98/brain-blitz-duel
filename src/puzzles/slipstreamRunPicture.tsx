@@ -25,14 +25,14 @@ interface Trace {
 /** What you were doing on a tick: 2 swooping or sprinting, 1 in a slipstream, 0 riding. */
 const kindOf = (s: SlipstreamState): 0 | 1 | 2 => ((s.sprint === 1 && s.energy > 0) || s.boost > 0 || s.height > 0 ? 2 : s.draft >= 0 || s.cover >= 0 ? 1 : 0);
 
-export function traceSlipstreamRace(seed: number, raw: string, level: SlipstreamState["level"] | null): Trace | null {
+export function traceSlipstreamRace(seed: number, raw: string, level: SlipstreamState["level"] | null, rev?: number): Trace | null {
   let events;
   try {
     events = decodeSlipstreamRun(raw).events;
   } catch {
     return null;
   }
-  const game = slipstreamGameFor(level ?? null);
+  const game = slipstreamGameFor(level ?? null, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const line: { s: number; e: number; kind: 0 | 1 | 2 }[] = [{ s: s.pos / SS_M, e: slipstreamRideE(s.lat, s.height), kind: 0 }];
@@ -49,7 +49,7 @@ export function traceSlipstreamRace(seed: number, raw: string, level: Slipstream
 
 export function SlipstreamRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const deal = slipstreamDealOf(puzzle);
-  const trace = useMemo(() => (deal ? traceSlipstreamRace(deal.seed, myAnswer, deal.level ?? null) : null), [deal?.seed, deal?.level, myAnswer]);
+  const trace = useMemo(() => (deal ? traceSlipstreamRace(deal.seed, myAnswer, deal.level ?? null, deal.slipstreamRev) : null), [deal?.seed, deal?.level, deal?.slipstreamRev, myAnswer]);
   const box = useRef<HTMLDivElement>(null);
   const flat = useRef<HTMLCanvasElement>(null);
   const gl = useRef<HTMLCanvasElement>(null);

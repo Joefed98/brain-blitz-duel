@@ -49,12 +49,12 @@ import { BULLSEYE_REV_STRICT } from "./bullseye";
 import { BULLSEYE_REV_SETS, FP11_BAND_CURVE, FP11_STD_SPEC } from "./flight10";
 import { PIN_CALL_STD, PIN_REV_CALLS, PIN_V11_BAND_CURVE } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
-import { HOMERUN_REV_7, HOMERUN_STD_SPEC_V7, HOMERUN_V7_BAND_CURVE } from "./homerun";
+import { HOMERUN_REV_8, HOMERUN_STD_SPEC_V8, HOMERUN_V8_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_9, FREEKICK_V9_BAND_CURVE, FREEKICK_V9_STD_SPEC } from "./freekickV8";
 import { BASTION_REV_BIG, BASTION_STD_SPEC_V7, BASTION_V5_BAND_CURVE } from "./bastionTank";
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
-import { RACING_REV_DEALT, RACING_V3_BAND_CURVE, RACING_V5_STD_SPEC } from "./racing";
+import { RACING_REV_DEALT, RACING_V6_STD_SPEC } from "./racing";
 import { dealPinned } from "../duel/dealEra";
 import { logicDec22Live } from "../duel/logicDec22/live";
 import { FC_STD_SPEC_V6, FC_STD_SPEC, FC_REV_COSTS, FC_STD_SPEC_V8 } from "./cards/freecell";
@@ -69,8 +69,8 @@ import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
 import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
-import { SLIPSTREAM_REV, SLIPSTREAM_STD_SPEC } from "./slipstream";
-import { PUCKRUSH_REV_DEALT, PR_STD_SPEC, PR_BAND_CURVE } from "./puckrush";
+import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
+import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V2, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC, VG_BAND_CURVE } from "./vertigo";
 import { ALLEYROLL_REV_SUM, AR4_BAND_CURVE, AR4_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC } from "./swerve2";
@@ -84,7 +84,7 @@ import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
 import { RUMMY_REV_PAR, RUMMY_STD_SPEC, RUMMY_STD_SPEC_V2 } from "./cards/rummy";
 import { NIGHTSHIFT_STD_SPEC, SHIFT_REV } from "./nightshift";
 import { MG_REV, MG_STD_SPEC, MG_V1_BAND_CURVE } from "./cards/muggins";
-import { MINIGOLF_REV_SIG, MINIGOLF_STD_SPEC_V5 } from "./minigolf";
+import { MINIGOLF_REV_AGREED, MINIGOLF_STD_SPEC_V6 } from "./minigolf";
 import { RC_REV_DEALT, RC_STD_SPEC_V2, RC_V2_BAND_CURVE } from "./reactor";
 import { MINIGOLF_REV_D6, MINIGOLF_STD_SPEC_V4 } from "./minigolf";
 import { POOL_REV, POOL_STD_SPEC } from "./pool";
@@ -250,12 +250,13 @@ export const LIVE_BANDS = {
   // Home Run deals homerunRev 3 since 1 Nov 2026 (the swing choice and the pitcher's tell; core full at 460 ft a pitch).
   // homerunRev 5 / freekickRev 5 since 15 Nov 2026 (the innings; the layered kick): runs 100 (straight to 18) and goals 120.
   // homerunRev 7 since 18 Dec 2026 (comebacks build 2): runs 100 (straight to 10), home runs 30, gap hits 30, balls taken 20, perfect hits 20.
-  homerun: { field: "homerunRev", rev: HOMERUN_REV_7, curve: HOMERUN_V7_BAND_CURVE, std: HOMERUN_STD_SPEC_V7, born: true },
+  homerun: { field: "homerunRev", rev: HOMERUN_REV_8, curve: HOMERUN_V8_BAND_CURVE, std: HOMERUN_STD_SPEC_V8, born: true },
   // freekickRev 8 since 18 Dec 2026 (comebacks build 2): goals 100 (straight to 8), top bins 40, under the wall 20, pass 25, five in a row 15.
   freekick: { field: "freekickRev", rev: FREEKICK_REV_9, curve: FREEKICK_V9_BAND_CURVE, std: FREEKICK_V9_STD_SPEC, born: true },
   // Apex deals racingRev 4 since 15 Nov 2026 (three named circuits; pace against each circuit's par).
   // D6 (23 Nov 2026): racingRev 5, rev 4's play on the realistic elite's par pace and four clean sectors.
-  racing: { field: "racingRev", rev: RACING_REV_DEALT, curve: RACING_V3_BAND_CURVE, std: RACING_V5_STD_SPEC, born: true },
+  // 22 Dec 2026: racingRev 6, the race and its finish time (150 + 50).
+  racing: { field: "racingRev", rev: RACING_REV_DEALT, curve: stdCoreCurve(RACING_V6_STD_SPEC), std: RACING_V6_STD_SPEC, born: true },
   // Cards & Board (30 Oct 2026): born on the arcade scoring standard at revision 1.
   // freecellRev 4 (3 Nov 2026): the 40-card deal (Ace to 10), cards 60 + par 50 + speed 90.
   // freecellRev 5 (7 Nov 2026): cards 105 to all 40 home + par 50 + speed 45.
@@ -292,7 +293,7 @@ export const LIVE_BANDS = {
   // The Sports group (30 Oct 2026): on the arcade scoring standard from their first stamp (the core's straight line, the spec's parts).
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026): the same four parts on the hole bank.
   // D6 (27 Nov 2026): golfRev 4, golfRev 3's holes on each level's own figures.
-  minigolf: { field: "golfRev", rev: MINIGOLF_REV_SIG, curve: stdCoreCurve(MINIGOLF_STD_SPEC_V5), std: MINIGOLF_STD_SPEC_V5, born: true },
+  minigolf: { field: "golfRev", rev: MINIGOLF_REV_AGREED, curve: stdCoreCurve(MINIGOLF_STD_SPEC_V6), std: MINIGOLF_STD_SPEC_V6, born: true },
   pool: { field: "poolRev", rev: POOL_REV, curve: stdCoreCurve(POOL_STD_SPEC), std: POOL_STD_SPEC, born: true },
   curling: { field: "curlRev", rev: CURLING_REV, curve: stdCoreCurve(CURLING_STD_SPEC), std: CURLING_STD_SPEC, born: true },
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the arcade scoring standard at revision 1.
@@ -305,11 +306,10 @@ export const LIVE_BANDS = {
   // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40);
   // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
-  // Slipstream (Sports, Dec 2026): born on the arcade scoring standard at slipstreamRev 1 (rivals beaten 100, slipstream 40,
-  // slingshots 30, speed 30).
-  slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV, curve: stdCoreCurve(SLIPSTREAM_STD_SPEC), std: SLIPSTREAM_STD_SPEC, born: true },
-  // Puck Rush (puckRev 1, Dec 2026): born on the arcade scoring standard, four parts at every level.
-  puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC, born: true },
+  // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
+  slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },
+  // Puck Rush (puckRev 2, 22 Dec 2026; born on the standard at puckRev 1): goals, accuracy and speed at every level.
+  puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC_V2, born: true },
   // Vertigo (vertigoRev 1, Dec 2026): born on the arcade scoring standard, three parts at every level.
   vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VG_BAND_CURVE, std: VG_STD_SPEC, born: true },
   // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): spin, speed lanes, the turning ring with a called cup, banks; four parts.

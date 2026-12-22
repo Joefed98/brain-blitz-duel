@@ -22,7 +22,7 @@
 import { readFileSync } from "node:fs";
 import {
   PR_INPUT_SHOT, PR_LEVELS, PR_LEVEL_ORDER, PR_ORACLE_WAIT, PR_OUT_GOAL, PR_PROOF_MAX_TICKS, PR_RUN_TICKS, PR_U, PR_VMAX,
-  PUCKRUSH_REV_DEALT, prDeal, prInit, prShotAt, prStep, prTryShot, puckRushGameFor, puckRushScore, type PrLevel, type PrState,
+  PR2_TRIAL, PUCKRUSH_REV, prDeal, prInit, prShotAt, prStep, prTryShot, puckRushGameFor, puckRushScore, type PrLevel, type PrState,
 } from "../src/lib/arcade/puckrush";
 import { decodePuckRushRun, encodePuckRushRun, replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { generatePuckRush } from "../src/lib/duel/sports.server";
@@ -30,11 +30,14 @@ import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVEL_NOTES } from "../src/lib/levels/levelNotes";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { puckRushOracleRun } from "./puckrush-oracle";
 import { prSummaryCollector, prSummaryOf } from "../src/lib/arcade/puckrushSummary";
 
+// This check proves puckRev 1 (the 18 Dec 2026 game); puckrush-v2-check proves puckRev 2, dealt since 22 Dec 2026.
+setDealPin("puckrushPreAgreed", true);
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const failures: string[] = [];
 let passes = 0;
@@ -56,10 +59,10 @@ for (const level of ["easy", "hard", "expert"] as const) {
       plain["keeperSpeed"] === tu(r.keeperSpeed) &&
       plain["delay"] === r.delay &&
       plain["spin"] === r.spinAcc &&
-      plain["target"] === r.target &&
-      plain["pillars"] === r.pillars.length &&
-      plain["bar"] === (r.bar !== null),
-    `levels: GAME_LEVELS.puckrush.${level} mirrors PR_LEVELS.${level}`,
+      plain["target"] === PR2_TRIAL[level].target &&
+      plain["pillars"] === PR2_TRIAL[level].pillars.length &&
+      plain["bar"] === (PR2_TRIAL[level].bar !== null),
+    `levels: GAME_LEVELS.puckrush.${level} mirrors PR_LEVELS.${level} and puckRev 2's PR2_TRIAL.${level}`,
   );
 }
 for (let i = 1; i < PR_LEVEL_ORDER.length; i++) {
@@ -180,7 +183,7 @@ for (const level of PR_LEVEL_ORDER) {
 /* 7. Rooms, names and words. */
 {
   const dealt = generatePuckRush();
-  ok(dealt.type === "puckrush" && dealt.puckRev === PUCKRUSH_REV_DEALT && Number.isInteger(dealt.seed), "deal: rooms deal puckRev 1 on a seed");
+  ok(dealt.type === "puckrush" && dealt.puckRev === PUCKRUSH_REV && Number.isInteger(dealt.seed), "deal: rooms deal puckRev 1 on a seed");
   const hard = generatePuzzle("puckrush", { level: "hard" }) as { level?: string; puckRev?: number };
   const normal = generatePuzzle("puckrush", {}) as { level?: string };
   ok(hard.level === "hard" && hard.puckRev === 1 && normal.level === undefined, "deal: the deal stamps a level other than Normal, and none at Normal");

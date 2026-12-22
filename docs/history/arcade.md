@@ -1573,3 +1573,31 @@ Six Retro games rebuilt from `docs/gameplay/games/`, each on its next stamp, old
     gates from Normal, no gold flags (`docs/arcade-standard/downhill.md`).
   - Top Bins `freekickRev` 9: 16 a goal and 10 for each of the first four into either top corner, a keeper who reads every
     shot that reached the goal, wind, a late jumper and a closing defender from Normal (`docs/arcade-standard/freekick.md`).
+
+**The agreed gameplay decisions: six Sports games (22 Dec 2026).** `docs/gameplay/games/<type>.md`, gameplay only (the
+look follows on its own branch). Every older stamp replays and scores as before: sports-six-legacy-check regrades 208 runs
+recorded on main before the first change. None of the six had the shared Overcharge.
+
+- **Home Run homerunRev 8**: runs 150 (15 each) and hits or walks 50 (5 each) are the whole score; Normal brings in every
+  pitch, the shifts, the low arm slot and the wall catch; the innings also ends once both parts are full; Practice can play
+  a pitch again. Own proved deal (`homerunDealV8.server.ts`: Power alone and Contact alone both reach 200 on all 480
+  seeds). Pin `homerunPreV8`.
+- **Crazy Golf golfRev 6**: 24 a hole and 16 for its target (4 less a stroke over); no speed, shortcut or hazard points. The
+  ground pulls the same at every level; Hard and Expert tighten the landing pads instead. A new proved hole bank, and a Normal
+  course holds every surface, obstacle and shortcut. Pin `minigolfPreAgreed`.
+- **Cue Ball poolRev 8**: your balls 140 (Easy five at 28), the black 30 and Position 30, 6 for each clean pot that leaves
+  any clear next pot; no zones, pots in a row or speed. Fouls 5 / 10 / 10 / 15; tighter tables and a shorter aim line by
+  level. A shot already played at the buzzer counts. Own proved banks, 60 a level (`poolBankV8.server.ts`). Pin
+  `poolPreAgreed`.
+- **Puck Rush puckRev 2**: goals 150, accuracy 30 (shots scored, weighted by progress), speed 20; nothing for beating the
+  read. Each serve carries its own obstacles, so Normal teaches the pillar and the sliding bar apart before Hard and
+  Expert combine them. A rebound is ringed from the tick it can be shot. A shot on its way at the buzzer counts. Pin
+  `puckrushPreAgreed`.
+- **Apex racingRev 6**: the race 150 (0 to 149 by course progress, 150 at the flag) and the finish time 50; no pace or clean
+  sector points. One push-to-pass a race on the pit straight, two seconds, ended by braking; a shorter, narrower lane on each
+  circuit (Park cut, Dockside lane, Mountain tunnel); Hard and Expert's walls moved out so the lane can be driven. The seeds
+  are racingRev 5's. Pin `racingPreAgreed`.
+- **Slipstream slipstreamRev 2**: the race 150 (0 to 149 by distance, 150 at the line) and the finish time 50, full for
+  crossing before the fastest rival; nothing for rivals beaten, drafting or technique. Hard and Expert start with Normal's
+  energy, which moved almost nothing (the pack refills the tank within 5 s); drafting still decides the race. The final sprint
+  estimate is on the energy bar. Same seeds, proved again. Pin `slipstreamPreAgreed`.

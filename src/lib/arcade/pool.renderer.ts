@@ -56,6 +56,7 @@ import {
   POOL_SPOTS,
   poolBlackOpen,
   poolZoneFor,
+  POOL_REV_AGREED,
   POOL_ZONE_R,
   POOL_W,
   type PoolBall,
@@ -675,6 +676,10 @@ export function aimHit(balls: readonly PoolBall[], cx: number, cy: number, ux: n
   return { x: cx + ux * best, y: cy + uy * best, ball };
 }
 
+/** How far the preview's lines run for a power, and the object ball's own line past "long" (world px; both views). */
+const poolAimReach = (power: number): number => 30 + 70 * Math.max(0.2, power);
+export const poolObjectLine = (power: number, preview: PoolPreview): number => poolAimReach(power) * (preview === "short" ? POOL_SHORT_OBJECT : 0.6);
+
 function drawAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim): void {
   const cue = s.balls.find((b) => b.id === POOL_CUE && !b.down);
   if (!cue) return;
@@ -702,7 +707,7 @@ function drawAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim): voi
   ctx.beginPath();
   ctx.arc(hit.x, hit.y, R, 0, Math.PI * 2);
   ctx.stroke();
-  const reach = 30 + 70 * Math.max(0.2, aim.power);
+  const reach = poolAimReach(aim.power);
   const preview = aim.preview ?? "normal";
   // Expert: the ghost ball and the line to it, nothing past the contact.
   if (preview === "ghost") {
@@ -716,7 +721,7 @@ function drawAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim): voi
     const ny = (by - hit.y) / (2 * R);
     // The object ball's line (along the line of centres), short; Easy runs it on to the cushion it heads for, Hard
     // shows less of it.
-    const objLen = preview === "long" ? poolCushionBounce(bx, by, nx, ny, R).d : reach * (preview === "short" ? POOL_SHORT_OBJECT : 0.6);
+    const objLen = preview === "long" ? poolCushionBounce(bx, by, nx, ny, R).d : poolObjectLine(aim.power, preview);
     ctx.strokeStyle = "rgba(255,255,255,0.85)";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -1480,9 +1485,18 @@ let dimmed: ((id: number) => number) | null = null;
 
 /** The zone to show for a state: the still table's while aiming, the strike's (stored) while the balls roll. */
 export function poolZoneShown(s: PoolState): { x: number; y: number; ball: number } | null {
-  if (s.rev < 6) return null;
+  // poolRev 8 has no zones: any clear next pot counts (poolNextBallShown).
+  if (s.rev < 6 || s.rev >= POOL_REV_AGREED) return null;
   if (s.phase === 0) return poolZoneFor(s.balls);
   return (s.zoneBall ?? -1) >= 0 ? { x: s.zoneX!, y: s.zoneY!, ball: s.zoneBall! } : null;
+}
+
+/** poolRev 8: the ball a position was just left on, ringed for this many ticks after the shot settles. */
+export const POOL_NEXT_RING_TICKS = 80;
+/** poolRev 8: the still-standing ball to ring after a position, or null. */
+export function poolNextBallShown(s: PoolState): PoolBall | null {
+  if (s.rev < POOL_REV_AGREED || s.over || (s.positions ?? 0) === 0 || s.tick - (s.posTick ?? 0) >= POOL_NEXT_RING_TICKS) return null;
+  return s.balls.find((b) => b.id === s.nextBall && !b.down) ?? null;
 }
 
 /** Ticks since the zone was last earned (for the ring's flash), or −1. */
@@ -1555,6 +1569,14 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
   // balls roll); its ball ringed in gold.
   const zone = s.rev >= 6 && !s.over ? poolZoneShown(s) : null;
   if (zone) drawPoolZone(ctx, px(zone.x), px(zone.y), poolZoneAge(s));
+  const next = poolNextBallShown(s);
+  if (next) {
+    ctx.strokeStyle = "#F2C75C";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(px(next.x), px(next.y), R + 1.2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   const set = s.set ?? POOL_SET_SPOTS;
   const blackStatus = poolBlackStatus(s);
   for (const b of s.balls) {

@@ -24,7 +24,7 @@ import {
   HOMERUN_WORLD_W,
 } from "@/lib/arcade/homerun";
 import { drawHomerunArt, homerunScene, homerunSceneV4, homerunV4ViewToWorld, homerunV5Ui, hr7View } from "@/lib/arcade/homerun.renderer";
-import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HR7_VIEW_H, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
+import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HR7_VIEW_H, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
 import { Dot, LAND_SVG_STYLE, RevealLegend, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { gameFx } from "@/lib/fx/kit";
 import { encodeHomerunRun, replayHomerunRun } from "@/lib/duel/homerun";
@@ -484,7 +484,12 @@ function InningsReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           ]}
         />
         <RevealStats
-          stats={[
+          stats={(puzzle.homerunRev ?? 1) >= HOMERUN_REV_8 ? [
+            // homerunRev 8: what scores (runs, hits and walks).
+            { label: inn.runs === 1 ? "Run" : "Runs", value: inn.runs, gold: true },
+            { label: hits === 1 ? "Hit" : "Hits", value: hits },
+            { label: (inn.onBase ?? 0) - hits === 1 ? "Walk" : "Walks", value: Math.max(0, (inn.onBase ?? 0) - hits) },
+          ] : [
             { label: result.homers === 1 ? "Home run" : "Home runs", value: result.homers, gold: true },
             { label: (inn.gaps ?? 0) === 1 ? "Gap hit" : "Gap hits", value: inn.gaps ?? 0 },
             { label: inn.eye === 1 ? "Good take" : "Good takes", value: inn.eye },

@@ -25,7 +25,7 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import {
-  PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDealOf, type PrState,
+  PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDeal, prDealOf, prLevelAt, type PrState,
 } from "@/lib/arcade/puckrush";
 import {
   PR_TABLE, PUCKRUSH_FX, drawArena, drawPuckRushOverlay, prLiveView, prMalletAt, prRailColour,
@@ -119,6 +119,7 @@ class PuckRushView implements ThreeView<PrState> {
   private readonly puck: Mesh;
   private readonly mallet: Mesh;
   private readonly bar: Mesh | null = null;
+  private readonly pillars: Mesh[] = [];
   private readonly flood: PointLight;
   private backdrop: CanvasTexture | null = null;
   private backdropCanvas: HTMLCanvasElement | null = null;
@@ -130,7 +131,8 @@ class PuckRushView implements ThreeView<PrState> {
     state: Readonly<PrState>,
   ) {
     const scene = host.scene;
-    const deal = prDealOf(state);
+    // Every obstacle of the level is built once; each frame shows its serve's own (puckRev 2; puckRev 1: all of them).
+    const deal = prDeal(state.seed, prLevelAt(state), state.rev);
     const rules = deal.rules;
     const { hw, hl, rail, railH } = PR_TABLE;
     this.disposeLights = host.renderer ? applyLighting(host.renderer, scene, "night", 10) : () => undefined;
@@ -214,6 +216,7 @@ class PuckRushView implements ThreeView<PrState> {
       p.scale.set(tu(PR_PILLAR_R), 0.07, tu(PR_PILLAR_R));
       p.position.set(tu(px), 0, -tu(py));
       scene.add(p);
+      this.pillars.push(p);
     }
     if (rules.bar) {
       const b = propMesh(props, "bar", swap);
@@ -260,6 +263,8 @@ class PuckRushView implements ThreeView<PrState> {
     this.puck.rotation.y = s.phase === PR_LIVE ? (s.tick * 0.05 * s.spin) % (Math.PI * 2) : 0;
     const m = prMalletAt(s, prLiveView());
     this.mallet.position.set(m.tx, 0, -m.ty);
+    for (const p of this.pillars) p.visible = deal.rules.pillars.length > 0;
+    if (this.bar) this.bar.visible = !!deal.rules.bar;
     if (this.bar && deal.rules.bar) {
       const t = s.phase === PR_LIVE || s.phase === PR_READY ? s.tick - s.readyTick : 0;
       this.bar.position.set(tu(prBarX(deal, t)), 0, -tu(deal.rules.bar.y));

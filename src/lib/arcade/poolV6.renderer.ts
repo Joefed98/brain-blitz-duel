@@ -23,7 +23,6 @@ import {
   POOL_BLACK,
   POOL_CUE,
   POOL_H,
-  POOL_LEVEL_BLACK_AT,
   POOL_POCKETS,
   POOL_ROLL,
   POOL_SET_SPOTS,
@@ -36,6 +35,8 @@ import {
   poolShownId,
   type PoolBall,
   type PoolState,
+  POOL_REV_AGREED,
+  poolNeedFor,
 } from "./pool";
 import { drawPool, drawPoolBallShadowed, drawPoolCueStick, type PoolAim } from "./pool.renderer";
 import type { GameLook } from "./skins/look";
@@ -495,7 +496,7 @@ export function poolFoulWords(s: PoolState): { small: string; text: string } | n
   const sAge = s.scratches > 0 ? s.tick - s.scratchTick : Infinity;
   if (fAge < POOL_FX_FOUL_TICKS + 48 && fAge >= 0) {
     const pts = poolFoulPts(s);
-    const blackAt = POOL_LEVEL_BLACK_AT[s.level ?? "normal"];
+    const blackAt = POOL_SPOTS - poolNeedFor(s.rev, s.level);
     const kind =
       s.firstHit < 0
         ? "NO BALL HIT"
@@ -531,7 +532,7 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
         const q = nearestPocket(lastDown.x, lastDown.y);
         const v = viewOf(q.x, q.y);
         const a = still ? 1 : clamp01(potAge / 6) * (1 - clamp01((potAge - 44) / 16));
-        juice(ctx, s.streak >= 2 ? `${s.streak} IN A ROW!` : "POT!", v.x, v.y + (q.y < POOL_H / 2 ? 46 : -40), a);
+        juice(ctx, s.streak >= 2 && s.rev < POOL_REV_AGREED ? `${s.streak} IN A ROW!` : "POT!", v.x, v.y + (q.y < POOL_H / 2 ? 46 : -40), a);
       }
     }
     const posAge = (s.positions ?? 0) > 0 ? s.tick - (s.posTick ?? 0) : -1;

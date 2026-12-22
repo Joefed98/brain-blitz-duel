@@ -1,5 +1,31 @@
 # Home Run on the arcade scoring standard (homerunRev 1, 30 Oct 2026; homerunRev 2, 31 Oct 2026; homerunRev 3, 1 Nov 2026; homerunRev 4, 3 Nov 2026)
 
+## homerunRev 8: runs, hits and walks (22 Dec 2026, the agreed gameplay decisions)
+
+**Rooms deal homerunRev 8** at every level (`HOMERUN_REV_8`, `src/lib/arcade/homerunInnings.ts` `easy8` … `expert8`;
+`docs/gameplay/games/homerun.md`). Rev 1–7 rounds replay and score exactly as before (sports-six-legacy-check: 58 stored
+and fresh runs recorded on main before the change; comebacks2-legacy-check; homerun-v7-check under its `homerunPreV8` pin).
+Rev 7's innings, count, grown ball, lit gaps, fielders and controls carry over. What changed:
+
+| Part                  |     Max | How it pays                                    |
+| --------------------- | ------: | ---------------------------------------------- |
+| Runs (core)           |     150 | 15 a run, full at 10 runs                      |
+| Hits and walks        |      50 | 5 a hit or walk, full at 10                    |
+| **Total**             | **200** |                                                |
+
+- No separate home run, gap, perfect or good eye bonus. A grand slam is 4 runs and a hit: 65. A fielder's choice is an
+  out, not a hit. No input scores 0. Home runs, gap hits and balls taken are still stored with the result (display data
+  only: `homers`, `gapHits`, `taken`), for the three practice challenges.
+- **Levels** (trial values, all in `HR_LEVEL_SETTINGS`): Easy fastballs and changeups, the lens, the timing ring. Normal
+  brings in every pitch kind, the shift a batter, the low arm slot and the wall catch. Hard takes the lens away, tunnels
+  the pitches and tightens the timing. Expert is quicker, with the deeper shift and the tightest timing.
+- **The end**: three outs, the clock (117 s), or the play that makes it ten runs and ten hits or walks. Credit is kept.
+- **Practice** can play any pitch of the finished innings again (`HomerunPitchReplay.tsx`): display only, from the stored
+  input log; never shown in a room.
+- **The proved deal** (`homerunDealV8.server.ts`, `scripts/homerun-v8-deal.ts`): 120 seeds a level, each taken to exactly
+  200 through the server replay twice, with Power alone and with Contact alone (no home run), under human limits (the
+  choice a second before the pitch, no swing sooner than 0.4 s after the release); none dropped. homerun-v8-check.
+
 ## homerunRev 7: Home Run returns (comebacks build 2, 18 Dec 2026)
 
 **Rooms deal homerunRev 7** at every level, Normal included (`HOMERUN_REV_7`, `src/lib/arcade/homerunInnings.ts`
