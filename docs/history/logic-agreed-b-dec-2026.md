@@ -1,0 +1,17 @@
+# Logic, the agreed gameplay build, second half (22 Dec 2026)
+
+Nine games from their pages in `docs/gameplay/games/`: Crowns, Round Trip, Codebreaker, Hanoi, Regions, Loopline,
+Polypotions, Colour Flood, Ball Tracker. Gameplay only; the look is a later pass. Each is on the next number of its own
+stamp, with its own check pin for the deal and the words before it (`src/lib/duel/agreed/deals.ts`, `dealEra.ts`), its
+trial numbers in one named constant in `src/lib/duel/agreed/<game>.ts`, and its grade behind one door
+(`agreed/grade.server.ts`, called first by `gradeAnswer`). Older stamps never reach that code:
+`logic-agreed-b-legacy-check` replays 144 deals and 2,112 grades recorded on main 73e2e2bc before any rule changed
+(`scripts/fixtures/logic-agreed-b-legacy.json.gz`, never re-recorded).
+
+## Crowns (`queensRev` 2)
+
+150 + speed 30 + clean 20, less 5 for each crown placed into a visible conflict (one charge a placement; ✕, clears, Undo
+and Reset are free and never give a charge back). Unfinished: 130 × (right − wrong) ÷ crowns needed. Boards, clocks and
+full-speed times are unchanged, but Hard is drawn again until plain deduction places at most 2 crowns from the empty
+board (it averaged 3.4, now 1.5). The line above Undo shows the quota, then the tapped square's row, column and region
+counts; a switch draws the region borders in high contrast. The help gives Expert's 120 s. Check `queens-agreed-check`.

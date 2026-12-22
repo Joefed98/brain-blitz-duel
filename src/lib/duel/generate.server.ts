@@ -174,6 +174,8 @@ import { generateBridges } from "./bridges.server";
 import { dealLogicLevel } from "./logicLevelDeal.server";
 import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
 import { generateQueens } from "./queens.server";
+import { dealsAgreed } from "./agreed/deals";
+import { dealQueensAgreed } from "./agreed/queens.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
 import { generateSnap } from "./snap.server";
@@ -557,7 +559,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "bridges") return generateBridges(gameSeed(type, context));
   if (type === "kakuro") return dealKakuroLevel(gameSeed(type, context), context.level);
   // Crowns and Common Ground (17 Dec 2026): from the room seed (salted by type and level), at the room's level.
-  if (type === "queens") return generateQueens(gameSeed(type, context), context.level ?? "normal");
+  if (type === "queens") return (dealsAgreed("queens") ? dealQueensAgreed : generateQueens)(gameSeed(type, context), context.level ?? "normal");
   if (type === "commonground") return generateCommonGround(gameSeed(type, context), context.level ?? "normal");
   // Three Cups (Dec 2026, cupsRev 1, born on the standard): the whole run from the room seed (salted by type) at the level.
   if (type === "cups") return generateCups(gameSeed(type, context), context.level ?? null);

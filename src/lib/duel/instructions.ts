@@ -112,6 +112,8 @@ import {
   TILT_X_TWO_FROM,
 } from "@/lib/arcade/tilt";
 import { dealPinned } from "./dealEra";
+import { dealsAgreed } from "./agreed/deals";
+import { queensAgreedInstructions } from "./agreed/queens";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
 import { BUB_SPECIAL_BLOCK, BUB_TORPEDO_HITS, BUB_V3_JOKER_BLOCK, BUB_V8_CHESTS, BUB_V8_CHEST_FP, BUB_V8_FEATURE_MAX, BUB_V11_MINE_POPS, BUB_V12_REEF } from "@/lib/arcade/bubble";
@@ -2476,7 +2478,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: logicStandardHelp("shikaku"),
     },
     // Crowns (id queens, 17 Dec 2026): every word says crown, never queen.
-    queens: {
+    queens: dealsAgreed("queens") ? queensAgreedInstructions() : {
       goal: "One crown in every row, column and region.",
       how: [
         { action: "Tap a square", detail: "once for ✕, twice for a crown, again to clear." },

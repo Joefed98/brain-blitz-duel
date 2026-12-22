@@ -25,6 +25,8 @@ import { SPRINT_INTRO } from "./standard/sprintRules";
 import { ballTrackLogicIntro } from "./standard/ballTrackText";
 import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
+import { dealsAgreed } from "./agreed/deals";
+import { QUEENS_AGREED_INTRO } from "./agreed/queens";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
 import { CODEBREAKER_INTRO_SCORE } from "./standard/codebreakerRules";
@@ -131,7 +133,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     fences: gridStandardIntro("fences"),
     fillomino: gridStandardIntro("fillomino"),
     bridges: gridStandardIntro("bridges"),
-    queens: gridStandardIntro("queens"),
+    queens: dealsAgreed("queens") ? QUEENS_AGREED_INTRO : gridStandardIntro("queens"),
     lightup: logicStandardIntro("lightup"),
     tents: logicStandardIntro("tents"),
     dig: "Fill the drain with clean water for 100, more if you’re quick and use few digs.",
