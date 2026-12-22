@@ -41,7 +41,7 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import { RevealCaption, RevealNumbers } from "@/components/puzzles/SpeedRevealKit";
 
 import { ascendFlow, liveFlowMultiplier, usesAscendDepth } from "@/lib/duel/depth/ascend";
-import { ascendAccuracyPoints, ascendAgreed, ascendBestRun, ascendStandard } from "@/lib/duel/standard/attention";
+import { ascendAgreed, ascendBestRun, ascendStandard } from "@/lib/duel/standard/attention";
 import { speedPreAgreedPinned } from "@/lib/duel/speedGameplay";
 
 import type { AscendLevel } from "@/lib/levels/speedLevels";
@@ -756,7 +756,7 @@ function Reveal({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         items={[
           { id: "reached", label: "Reached", value: `${Math.max(reached, 0)}/${total}`, tone: "gold" },
           { id: "wrong", label: "Wrong taps", value: errors, ...(errors > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
-          ascendAgreed(puzzle) ? (finished ? { id: "accuracy", label: "Accuracy", value: `+${ascendAccuracyPoints(errors)}` } : null) : standard ? { id: "run", label: "Best run", value: bestRun } : null,
+          standard && !ascendAgreed(puzzle) ? { id: "run", label: "Best run", value: bestRun } : null,
           flow ? { id: "flow", label: "Flow bonus", value: `+${flow.flow}` } : null,
           finished ? { id: "time", label: "Time", value: `${(elapsedMs / 1000).toFixed(1)} s` } : null,
         ]}
