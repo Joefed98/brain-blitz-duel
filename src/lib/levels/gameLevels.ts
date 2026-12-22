@@ -36,7 +36,8 @@ import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
 import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
 import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
-import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
@@ -558,14 +559,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...SCAN_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
-  // Double Take: each picture's grid (Expert's 8 × 8 grows downwards), its differences, their kinds (Easy colour and
-  // shape only; Expert's turns weighted up), the hidden seventh, Hard's subtler (still legible) colours, the clock and
-  // speed's full-by. Each picture is kept only when its panels differ in exactly the dealt ways.
+  // Double Take (spotRev 6, duel/attentionPlay/doubleTake.ts): each scene's differences, the wrong taps a scene may
+  // hold, the clock, speed's full-by and which changes are dealt (Hard and Expert the smaller, subtler ones).
   spotdiff: {
     levels: {
-      easy: { settings: { ...SPOT_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...SPOT_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...SPOT_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...SPOT_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...SPOT_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...SPOT_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
   // Tally: the trays' shapes (none above 110; Easy three trays), each tray's answer range, the near-miss groups, the

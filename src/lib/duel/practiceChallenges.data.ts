@@ -264,10 +264,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Eagle Eye (symscan): 150 + speed 10 (20 s) + clean grids 40.
   ch("symscan", "Sharp eyes", "Finish all three grids clean.", "C", "clean", false, all(FIN, f("cleanGrids", "gte", 3))),
   ch("symscan", "Bird of prey", "Score 200 on Hard.", "H", "perfect", true, score(200)),
-  // Double Take (spotdiff): 150 + speed 20 (40 s) + no wrong taps 10 + hidden difference 20.
-  ch("spotdiff", "Seventh sense", "Find the hidden seventh difference.", "C", "fullset", false, all(FIN, f("hiddenPoints", "gte", 20))),
+  // Double Take (spotdiff, spotRev 6 since 22 Dec 2026): 150 + speed 30 (40 s) + accuracy 20. "Seventh sense" asked for the
+  // hidden seventh difference, which spotRev 6 no longer deals.
+  ch("spotdiff", "Seventh sense", "Find seven differences in one run.", "C", "fullset", false, all(f("found", "gte", 7))),
   ch("spotdiff", "No guesswork", "Find them all without a wrong tap.", "C", "clean", false, all(FIN, f("wrongTaps", "eq", 0))),
-  ch("spotdiff", "Spot on", "Find them all within 40 s.", "C", "speed", false, speed(20, 40)),
+  ch("spotdiff", "Spot on", "Find them all within 40 s.", "C", "speed", false, speed(30, 40)),
   // Tally (countup): 150 + speed 50 (30 s).
   ch("countup", "Head count", "Get all four trays right.", "C", "finish", false, all(FIN, f("exactTrays", "gte", 4))),
   ch("countup", "Quick count", "Get all four right within 30 s.", "C", "speed", false, speed(50, 30)),

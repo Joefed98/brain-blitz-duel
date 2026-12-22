@@ -95,7 +95,7 @@ export const PRACTICE_STAMPS = {
   "snake": "puzzleScoreRev=3 snakeRev=17 speedPar=1",
   "snap": "puzzleScoreRev=3 snapRev=1 speedPar=1",
   "snip": "puzzleScoreRev=3 snipRev=11 speedPar=1",
-  "spotdiff": "puzzleScoreRev=3 speedPar=1 spotRev=5",
+  "spotdiff": "puzzleScoreRev=3 speedPar=1 spotRev=6",
   "sprint": "puzzleScoreRev=3 speedPar=1 sprintRev=1",
   "steady": "puzzleScoreRev=3 speedPar=1",
   "stopwatch": "puzzleScoreRev=3 speedPar=1 tapRev=7",

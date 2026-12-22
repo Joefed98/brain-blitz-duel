@@ -1,3 +1,4 @@
+import { spotPlay } from "./attentionPlay/doubleTake";
 import { floodPlayable } from "./flood";
 import { flowCellCount, flowGrid } from "./flow";
 import { equationVerdict, gapStageText, usesOperatorGaps } from "./operatorGaps";
@@ -408,7 +409,7 @@ function spotDifferenceSummary(result: RoundResultRow, puzzle: PuzzleData): Buil
   if (puzzle.type === "spotdiff" && usesSpotRev1(puzzle)) {
     const taps = parseSpotTaps(result.answer, SPOT_REV1_SCENES);
     const r = spotTwoResult(puzzle, result.answer);
-    const total = SPOT_REV1_SCENES * SPOT_REV1_PER_SCENE;
+    const total = SPOT_REV1_SCENES * (spotPlay(puzzle)?.differences ?? SPOT_REV1_PER_SCENE);
     const found = r.found.reduce((a, b) => a + b, 0);
     const detail = (puzzle.differences ?? []).map((difference, index) => {
       const got = difference.cells.some((cell) => (taps[difference.scene ?? 0] ?? []).includes(cell));

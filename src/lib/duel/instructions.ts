@@ -36,6 +36,8 @@ import { parMovesDealt, parStrictDealt } from "./parMoves";
 import { preAttentionOverhaulPinned } from "./attentionOverhaul";
 import { ATTENTION_LEVEL_HELP_D3 } from "./attentionLevels";
 import { cupsInstructions } from "./cupsText";
+import { attentionPlayDealt } from "./attentionPlay/pin";
+import { spotPlayInstructions } from "./attentionPlay/doubleTake";
 
 /** The Attention overhaul's help (15 Nov 2026, attentionOverhaul.ts) while its stamps are dealt. */
 const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
@@ -614,7 +616,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // Three Cups (Dec 2026, cupsRev 1): cupsText.ts.
     cups: cupsInstructions(),
-    spotdiff: {
+    spotdiff: attentionPlayDealt() ? (spotPlayInstructions() as PuzzleInstructions) : {
       goal: "Find six differences in each of two pictures.",
       how: [
         { action: "Compare", detail: "the two panels." },

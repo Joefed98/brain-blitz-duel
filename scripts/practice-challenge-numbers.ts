@@ -42,7 +42,8 @@ import { BF_LOW_FULL } from "../src/lib/arcade/blockfall";
 import { TICKS_PER_SECOND } from "../src/lib/arcade/engine";
 import { FLASH_STEADY_TIGHT_MS, FLASH_STEADY_TIGHT_POINTS } from "../src/lib/duel/depth/flash";
 import { NUMHUNT_COUNT } from "../src/lib/duel/types";
-import { ASCEND_STD, PAIR_STD, SCAN_STD, SPOT_STD } from "../src/lib/duel/standard/attention";
+import { ASCEND_STD, PAIR_STD, SCAN_STD } from "../src/lib/duel/standard/attention";
+import { SPOT_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/doubleTake";
 import { CHAIN_LEVELS } from "../src/lib/levels/speedLevels";
 import { STD_INTERLOCK, STD_ROUNDABOUT, STD_STRIKEOUT } from "../src/lib/duel/standard/word";
 import { lwJarDrops } from "../src/lib/duel/letterWheel";
@@ -164,7 +165,8 @@ function expectations(): Record<string, Expect> {
     "stroop.all-that-glitters": { th: [[1, 1]] },
     "stroop.colour-blind": { say: [[52, CLASH_QUEUE]], th: [[20, CLASH_STD_STREAK]] },
     "symscan.sharp-eyes": { say: [[3, helpCount("symscan", "grids")]], th: [[3, helpCount("symscan", "grids")]] },
-    "spotdiff.seventh-sense": { say: [[7, help("spotdiff").includes("seventh") ? 7 : NaN]], th: [[20, SPOT_STD.hidden]] },
+    // spotRev 6 (22 Dec 2026): no hidden seventh difference; seven of the run's twelve.
+    "spotdiff.seventh-sense": { say: [[7, 2 * SPOT_PLAY_LEVELS.normal.differences >= 7 ? 7 : NaN]] },
     "countup.head-count": { say: [[4, helpCount("countup", "trays")]], th: [[4, helpCount("countup", "trays")]] },
     "countup.quick-count": { say: [[4, helpCount("countup", "trays")]] },
     "maze.shortest-way-out": {},

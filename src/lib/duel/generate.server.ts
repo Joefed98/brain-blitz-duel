@@ -195,6 +195,7 @@ import { gameLevelSettings, resolveLevel } from "@/lib/levels/gameLevels";
 import { PL_LEVEL_SPEED_GAMES, settingsFullByS } from "./standard/plLevelSpeed";
 import { dealWordLevel } from "./wordLevels.server";
 import { dealAttentionLevel } from "./attentionLevels.server";
+import { dealAttentionPlay } from "./attentionPlay/deal.server";
 
 /** Room-level context a generator may need beyond its own randomness. */
 export interface GenerateContext {
@@ -322,7 +323,8 @@ function dealLive(type: PuzzleType, requested: GenerateContext): PuzzleData {
   // Levels (phase 2 step 4): the level the game is played at; Normal deals exactly as before levels (no field).
   const level = resolveLevel(type, requested.level);
   const context: GenerateContext = level === NORMAL ? withoutLevel(requested) : { ...requested, level };
-  return stampLevel(dealAtLevel(type, context), level);
+  // The Attention gameplay build (22 Dec 2026, attentionPlay/): the seven Attention games' agreed rules, at every level.
+  return stampLevel(dealAttentionPlay(dealAtLevel(type, context), level), level);
 }
 
 function withoutLevel(context: GenerateContext): GenerateContext {

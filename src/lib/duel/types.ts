@@ -332,6 +332,8 @@ export interface SpotPuzzleData {
   mirror?: 1;
   /** spotRev 5 (doubleTakePainted.ts): the two painted scenes and the changes drawn in each lower panel. */
   painted?: import("./doubleTakePainted").PaintedPicture[];
+  /** spotRev 6 (attentionPlay/doubleTake.ts): the numbers this round is played and graded on. */
+  play?: import("./attentionPlay/doubleTake").SpotPlayRules;
 }
 
 export interface ReactionPuzzleData {

@@ -20,7 +20,8 @@ import { scanMinute } from "../attentionOverhaul";
 import { leveled, levelRev2, scanLevel, tallyLevel, tallyTrays, mazeLevel, spotLevel, spotPerPicture, pairCardsOf, pairCountsMemoryMisses, pairExtrasShare, pairGoldWindowMs, pairLevel, pairMemoryMisses, pairsOf } from "../attentionLevels";
 import { PAIR_PAIRS } from "../types";
 import type { CountUpPuzzleData, MazePuzzleData, SymbolScanPuzzleData, PuzzleType } from "../types";
-import { earlyPoints, parPoints, speedPoints } from "./shape";
+import { cleanPoints, earlyPoints, parPoints, speedPoints } from "./shape";
+import { SPOT_PLAY_STD, spotPlay } from "../attentionPlay/doubleTake";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import type { StandardGame } from "./grade.server";
 import { MAZE_D3_FULL_BY_S, usesMazeD3 } from "../d3Attention";
@@ -125,6 +126,15 @@ const doubleTake: StandardGame = {
     const r = spotTwoResult(puzzle, answer);
     const found = r.found.reduce((a, b) => a + b, 0);
     const wrong = r.wrong.reduce((a, b) => a + b, 0);
+    // spotRev 6 (attentionPlay/doubleTake.ts): 150 + speed 30 + accuracy 20 less 5 a wrong tap; no hidden difference.
+    const play = spotPlay(puzzle);
+    if (play) {
+      const total = 2 * play.differences;
+      const facts = { found, wrongTaps: wrong, differences: total };
+      if (graded.isCorrect)
+        return { finished: true, speed: speedFor(SPOT_PLAY_STD.speed, play.fullByS, msLeft, limitMs), bonus: cleanPoints(SPOT_PLAY_STD.accuracy, SPOT_PLAY_STD.perWrong, wrong), measure: "accuracy", facts };
+      return { finished: false, credit: (SPOT_PLAY_STD.share * found) / total + ctx.early(SPOT_PLAY_STD.early / total, found) - SPOT_PLAY_STD.wrongCost * wrong, facts };
+    }
     const hidden = spotBonusFound(puzzle, parseSpotTaps(answer, SPOT_REV1_SCENES)) ? SPOT_STD.hidden : 0;
     const facts = { found, wrongTaps: wrong, hiddenPoints: hidden };
     // A level's pictures (stage 3 of the Attention overhaul) share today's 120 and 9.6 over their own differences, with

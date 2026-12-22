@@ -294,9 +294,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Seventh sense | Find the hidden seventh difference. | Classic | Full set | finish, `hiddenPoints` ≥ 20 |  | `spotdiff.seventh-sense` |
+| Seventh sense | Find seven differences in one run. | Classic | Full set | `found` ≥ 7 |  | `spotdiff.seventh-sense` |
 | No guesswork | Find them all without a wrong tap. | Classic | Clean | finish, `wrongTaps` = 0 |  | `spotdiff.no-guesswork` |
-| Spot on | Find them all within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 20 (by 40 s) |  | `spotdiff.spot-on` |
+| Spot on | Find them all within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `spotdiff.spot-on` |
 
 #### Tally (`countup`)
 

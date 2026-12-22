@@ -281,6 +281,8 @@ export const DEAL_PINS = {
   mahjongPreTurtle: { texts: true },
   /** attentionRedesign.ts: the Attention games before the redesign (14 Dec 2026): Matchmaker pairRev 4, … */
   preAttentionRedesign: { texts: true },
+  /** attentionPlay/: the seven Attention games before the agreed gameplay build (22 Dec 2026): Double Take spotRev 5, … */
+  preAttentionPlay: { texts: true },
   swingPreLight: { texts: false },
   ricoPreVines: { texts: false },
   /** The original vine controls and atomic tower proofs (ricoRev 7). */

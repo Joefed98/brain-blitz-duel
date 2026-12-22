@@ -1,3 +1,5 @@
+import { attentionPlayDealt } from "./attentionPlay/pin";
+import { SPOT_PLAY_INTRO } from "./attentionPlay/doubleTake";
 import { preWordRedesignPinned } from "./wordRedesign";
 import { bandsIntro } from "./puzzleBandsText";
 import { logicStandardIntro } from "./standard/logicText";
@@ -96,7 +98,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     clayshoot: "Hit the clays; bonuses for quick hits, doubles and streaks; birds cost. Up to {max}.",
     symscan: STANDARD_ATTENTION_INTRO.symscan,
     countup: STANDARD_ATTENTION_INTRO.countup,
-    spotdiff: STANDARD_ATTENTION_INTRO.spotdiff,
+    spotdiff: attentionPlayDealt() ? SPOT_PLAY_INTRO : STANDARD_ATTENTION_INTRO.spotdiff,
     pairmatch: STANDARD_ATTENTION_INTRO.pairmatch,
     commonground: "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // Three Cups (Dec 2026): standard/cupsRules.ts.

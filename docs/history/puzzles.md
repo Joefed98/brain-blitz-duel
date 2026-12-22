@@ -400,3 +400,18 @@ one move; Undo and Reset are free; the round ends at the drop that clears the la
 to 120 by the best share of the starting crossings cleared + 10 for how early. Par is exact: the fewest free beads
 touching every crossing (a lower bound), met by drags the deal finds. 2D canvas (the mockup is 2D). Rules, levels, the
 par proof and the mockup differences: `docs/untangle-dec-2026.md`; check `scripts/untangle-check.ts`.
+
+## The Attention gameplay build (22 Dec 2026)
+
+The agreed rules of `docs/gameplay/games/` for the seven Attention games, gameplay only (the look comes later). One file a
+game in `src/lib/duel/attentionPlay/` holds its rules and every number for tuning; the numbers a round is graded on are
+stored in the puzzle (`play`). The deal is `attentionPlay/deal.server.ts`, the last step of `generatePuzzle`, one stamp up
+at every level; checks for the stamps before pin `preAttentionPlay`. Legacy proof: attention-play-check
+(`scripts/fixtures/attention-play-legacy.json.gz`, 84 deals and 3189 grades recorded on main 73e2e2bc2; never
+re-recorded). The same check proves each game's rules and 200 through the server on every deal it tries.
+
+- **Double Take `spotRev` 6**: no hidden difference and no mirrored panel; the first scene moves on by itself after its
+  last difference and the second ends the run; 150 + speed 30 + accuracy 20 less 5 a wrong tap. Full speed by 25 / 40 /
+  60 / 80 s. Unfinished: 10 a difference, up to 0.8 for finding it early, less 4 a wrong tap (over Normal's twelve; the
+  other levels share the same 120 and 9.6 over their own count). Scenes stay data (`PAINT_SCENES`): a new one needs no
+  new stamp.
