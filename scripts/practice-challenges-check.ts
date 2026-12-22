@@ -53,6 +53,11 @@ import {
   type LocalDb,
   type RestServer,
 } from "./server-fn-harness";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// 22 Dec 2026: this check proves the deals before the Logic gameplay build, still replayed and graded the same; the new
+// stamps are proved in logic-dec22-check.
+setDealPin("preLogicDec22", true);
 
 let passes = 0;
 const failures: string[] = [];

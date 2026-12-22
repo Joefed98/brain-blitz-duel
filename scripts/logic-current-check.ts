@@ -20,13 +20,13 @@ import { sentAnswer } from "./standard-lib";
 import { decodeTowerMoves } from "../src/lib/duel/tower";
 import { decodeTubeMoves, decodeTubeLog } from "../src/lib/duel/tubes";
 
-import { encodeSafeTries, safeShapeOf } from "../src/lib/duel/safe";
+import { spec as safeSlips } from "./logic-dec22/safe";
 import { encodeNonoCells } from "../src/lib/duel/nonogram";
 import { trEncode, trSlots } from "../src/lib/duel/trail";
 import { encodeFillomino } from "../src/lib/duel/fillomino";
 import { encodeTents } from "../src/lib/duel/tents";
 import { encodeShikaku } from "../src/lib/duel/shikaku";
-import { encodeBulbs } from "../src/lib/duel/lightUp";
+import { encodeLamps } from "../src/lib/duel/lightUp";
 import { encodeFences, fencesEdgeCount } from "../src/lib/duel/fences";
 import { encodeBridges } from "../src/lib/duel/bridges";
 import { minesCheckpoint, minesweeperGameFor, MINES_CHECKPOINT_INTERVAL, minesCleared, MINES_HIDDEN, MINES_INPUT_TAP, MINES_MODE_REVEAL } from "../src/lib/arcade/minesweeper";
@@ -129,11 +129,11 @@ for (const type of ["tubes", "safe", "nonogram", "tents", "shikaku", "lightup", 
     const answer = (() => {
       switch (p.type) {
         case "tubes": return p.solution!;
-        case "safe": return encodeSafeTries([p.combination!], safeShapeOf(p));
+        case "safe": return safeSlips.perfect(p).at(-1)!.answer;
         case "nonogram": return encodeNonoCells(p.pattern!.map(v => v ? 1 : 0));
         case "tents": return encodeTents(p.solution!);
         case "shikaku": return encodeShikaku(p.solution!);
-        case "lightup": return encodeBulbs(p.solution!);
+        case "lightup": return encodeLamps(p.solution!, []);
         case "trail": return trEncode(trSlots(p.givens, p.solution!));
         case "fences": return encodeFences(Array.from({ length: fencesEdgeCount(p.size) }, (_, i) => p.solution!.includes(i) ? 1 : 0));
         case "fillomino": return encodeFillomino(p.solution!);

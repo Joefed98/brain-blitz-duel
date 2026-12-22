@@ -46,6 +46,41 @@ function chebyshev(a: number, b: number, size: number): number {
   return Math.max(Math.abs(Math.floor(a / size) - Math.floor(b / size)), Math.abs((a % size) - (b % size)));
 }
 
+/**
+ * Crossing counts (trailRev 1, docs/gameplay/games/trail.md): the board is split into regions, and a step from one region to
+ * another uses one crossing of each. A dealt board without them follows the older rules.
+ */
+export interface TrailRules {
+  /** The region of each square. */
+  regions: readonly number[];
+  /** The crossings each region needs; -1 = shown as "?". */
+  crossings: readonly number[];
+}
+export function trRules(p: { regions?: readonly number[] | undefined; crossings?: readonly number[] | undefined }): TrailRules | undefined {
+  return p.regions && p.crossings ? { regions: p.regions, crossings: p.crossings } : undefined;
+}
+/** The crossings a path uses of each region (a gap in the path joins nothing). */
+export function trCrossingsUsed(rules: TrailRules, path: readonly number[]): number[] {
+  const used = rules.crossings.map(() => 0);
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!;
+    const b = path[i]!;
+    if (a < 0 || b < 0) continue;
+    const from = rules.regions[a]!;
+    const to = rules.regions[b]!;
+    if (from !== to) {
+      used[from]!++;
+      used[to]!++;
+    }
+  }
+  return used;
+}
+/** Every shown crossing count met exactly. */
+export function trCrossingsMet(rules: TrailRules, path: readonly number[]): boolean {
+  const used = trCrossingsUsed(rules, path);
+  return rules.crossings.every((need, r) => need < 0 || used[r] === need);
+}
+
 /** Answer = cell indices in number order, dot-separated; -1 is an unplaced tile. */
 /** The squares a player fills: every square without a number (26 on Normal's ten numbers; a level's own count otherwise). */
 export function trToFill(givens: readonly (number | null)[]): number {
@@ -102,6 +137,23 @@ export function trSlots(givens: readonly (number | null)[], path: readonly numbe
   return slots;
 }
 
+/**
+ * trailRev 1: how many of the player's own squares were taken back over a round's drafts (Undo, dragging back, Reset: each
+ * square counts, however it went). Fixed numbers never count.
+ */
+export function trSquaresTakenBack(givens: readonly (number | null)[], paths: readonly (readonly number[])[]): number {
+  let taken = 0;
+  let prev: readonly number[] = [];
+  for (const path of paths) {
+    for (let i = 0; i < prev.length; i++) {
+      const cell = prev[i]!;
+      if (cell >= 0 && givens[cell] == null && path[i] !== cell) taken++;
+    }
+    prev = path;
+  }
+  return taken;
+}
+
 /** Remove the last player square and any fixed steps reached after it. */
 export function trUndoPlayer(givens: readonly (number | null)[], path: readonly number[]): number[] {
   const prefix = trDragPath(givens, path);
@@ -145,14 +197,14 @@ export function trDragPath(givens: readonly (number | null)[], slots: readonly n
 }
 
 /** A full, legal path through every cell that honours every given. */
-export function trComplete(givens: readonly (number | null)[], path: readonly number[], size = trSide(givens.length)): boolean {
+export function trComplete(givens: readonly (number | null)[], path: readonly number[], size = trSide(givens.length), rules?: TrailRules): boolean {
   if (path.length !== givens.length) return false;
   const seen: number[] = [];
   for (const cell of path) {
     if (cell < 0 || cell >= givens.length || !trCanStep(givens, seen, cell, size)) return false;
     seen.push(cell);
   }
-  return true;
+  return !rules || trCrossingsMet(rules, path);
 }
 
 export function scoreTrail(complete: boolean, msRemaining: number, timeLimitMs: number, playerCorrect: number, toPlace = 0, playerWrong = 0): number {
@@ -176,7 +228,8 @@ export function trCountSolutions(
   size = trSide(givens.length),
   onSolution?: (path: number[]) => void,
   /** Filled with the search's steps (the difficulty grade of a level's board, logicLevels.ts). */
-  stats?: { nodes: number },
+  stats?: { nodes: number; /** Give up after this many steps (stats.nodes then passes it). */ max?: number },
+  rules?: TrailRules,
 ): number {
   const cells = size * size;
   const at = new Array<number>(cells + 2).fill(-1);
@@ -227,9 +280,52 @@ export function trCountSolutions(
     return true;
   };
 
+  // trailRev 1: the crossings each region has left, and its squares still to visit.
+  const left = rules ? [...rules.crossings] : [];
+  const rest = left.map((_, r) => rules!.regions.filter((x) => x === r).length);
+  if (rules) rest[rules.regions[start]!]!--;
+  const endRegion = rules && at[cells]! >= 0 ? rules.regions[at[cells]!]! : -1;
+  /** Whether each shown count can still come out exactly from here. */
+  const countsFit = (here: number, free: number): boolean => {
+    for (let r = 0; r < left.length; r++) {
+      const k = left[r]!;
+      if (rules!.crossings[r]! < 0) continue;
+      const inside = here === r ? 1 : 0;
+      if (k < 0 || k > 2 * rest[r]! + inside) return false;
+      if (endRegion >= 0 && (k & 1) !== (inside ^ (endRegion === r ? 1 : 0))) return false;
+      if (!inside && rest[r]! > 0 && k === 0) return false;
+      if (inside && k === 0 && rest[r] !== free) return false;
+    }
+    return true;
+  };
+  /** Whether each region's unvisited squares lie in no more pieces than the visits its count still allows. */
+  const piecesFit = (here: number): boolean => {
+    const mark = new Uint8Array(cells);
+    const pieces = left.map(() => 0);
+    for (let c0 = 0; c0 < cells; c0++) {
+      if (used[c0] || mark[c0]) continue;
+      const r = rules!.regions[c0]!;
+      pieces[r]!++;
+      mark[c0] = 1;
+      let top = 0;
+      stack[top++] = c0;
+      while (top)
+        for (const n of nbrs[stack[--top]!]!)
+          if (!used[n] && !mark[n] && rules!.regions[n] === r) {
+            mark[n] = 1;
+            stack[top++] = n;
+          }
+    }
+    return pieces.every((n, r) => rules!.crossings[r]! < 0 || n <= (here === r ? 1 + (left[r]! >> 1) : (left[r]! + 1) >> 1));
+  };
+
   const go = (step: number, cell: number) => {
     if (count >= limit) return;
-    if (stats) stats.nodes++;
+    if (stats) {
+      stats.nodes++;
+      if (stats.max !== undefined && stats.nodes > stats.max) return;
+    }
+    if (rules && (!countsFit(rules.regions[cell]!, cells - step) || (step < cells && !piecesFit(rules.regions[cell]!)))) return;
     if (step === cells) {
       count++;
       onSolution?.([...path]);
@@ -245,7 +341,23 @@ export function trCountSolutions(
       if (ng > step + 1 && chebyshev(n, at[ng]!, size) > ng - step - 1) continue;
       used[n] = 1;
       path.push(n);
+      const from = rules ? rules.regions[cell]! : 0;
+      const to = rules ? rules.regions[n]! : 0;
+      if (rules) {
+        rest[to]!--;
+        if (from !== to) {
+          left[from]!--;
+          left[to]!--;
+        }
+      }
       go(step + 1, n);
+      if (rules) {
+        rest[to]!++;
+        if (from !== to) {
+          left[from]!++;
+          left[to]!++;
+        }
+      }
       path.pop();
       used[n] = 0;
       if (count >= limit) return;

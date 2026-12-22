@@ -40,6 +40,7 @@ import { decodeMazePath, mazeColsOf, verifyMazePath } from "./maze";
 import { decodeMazeTrail, mazeStarsTaken, mazeTrailBacktracks, mazeTrailRoute, mazeTrailWalk, usesMazeDepth } from "./depth/labyrinth";
 import { mazeKeysOf, mazeKeysTaken, mazeKeysWalk } from "./mazeKeys";
 import { decodeTubeLog, decodeTubeMoves, replayTubeLog, replayTubes } from "./tubes";
+import { isSafeSlips, replaySlips } from "./logicDec22/safeRules";
 import { dialsCorrect, decodeSafePending, decodeSafeTries, safeOpenedOn, safeShapeOf } from "./safe";
 import { checkBombPlan, decodeBombActions, decodeBombConstraints } from "./bomb";
 import { decodeGravityTilts, replayGravity } from "./gravity";
@@ -1056,6 +1057,22 @@ function gradeUnderRev(
     case "safe": {
       // Each try is checked here against the stored combination.
       const combination = puzzle.combination ?? [];
+      if (isSafeSlips(puzzle)) {
+        // safeRev 1 (logicDec22/safeRules.ts): the log of keys and tries, replayed; the score is the standard's.
+        const slips = replaySlips(puzzle, answer);
+        const right = slips.settled ? dialsCorrect(slips.dials ?? slips.tries.at(-1) ?? [], combination) : 0;
+        isCorrect = slips.solved;
+        correctCount = slips.solved ? combination.length : right;
+        extraDetail = {
+          opened: slips.solved,
+          openedOn: slips.solved ? slips.tries.length : 0,
+          tries: slips.tries.length,
+          dialsRight: correctCount,
+          cluesOpened: slips.opened.length,
+          extraKeys: slips.extraKeys,
+        };
+        break;
+      }
       // A level's card has its own dials, range and tries (safe.ts safeShapeOf; today's otherwise).
       const shape = safeShapeOf(puzzle);
       const tries = decodeSafeTries(answer, shape);

@@ -16,6 +16,8 @@ import { decodeNumline, gradeNumlineItems } from "../numline";
 import { equationStageCorrect, splitStages } from "../stagedRounds";
 import { decodeSteps, hasSolutionWithAtMostFourTiles, replayTargetSteps, solveTarget } from "../target";
 import { TRAIL_UNDO_COST, trailUndoEach } from "../logicOverhaul2";
+import { byStamp, trailCrossingsGame } from "../logicDec22/grade.server";
+import { TRAIL_REV_CROSSINGS } from "../logicDec22/trailRules";
 import { trCorrectPrefix, trCorrectTiles, trDecode } from "../trail";
 import type {
   BalancePuzzleData,
@@ -513,7 +515,7 @@ export const NUMBER_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = 
   equation: operator,
   balance: counterweight,
   numpyramid: pyramid,
-  trail,
+  trail: byStamp((p) => (p as TrailPuzzleData).trailRev === TRAIL_REV_CROSSINGS, trailCrossingsGame, trail),
   measure: brimful,
   checkout,
   numline: ballpark,

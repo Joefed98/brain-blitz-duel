@@ -26,6 +26,7 @@ import { ballTrackLogicIntro } from "./standard/ballTrackText";
 import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
 import { fillMax, liveRecord } from "./roundMax";
+import { withLogicDec22Intro } from "./logicDec22/text";
 import type { PuzzleType } from "./types";
 import { CODEBREAKER_INTRO_SCORE } from "./standard/codebreakerRules";
 import { BLUEPRINT_INTRO_SCORE } from "./standard/blueprintRules";
@@ -215,7 +216,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
  * to 200 states its own top without touching this file.
  */
 export const INTRO_SCORE: Record<PuzzleType, string> = liveRecord(() => {
-  const templates = introScoreTemplates();
+  const templates = withLogicDec22Intro(introScoreTemplates());
   const filled = {} as Record<PuzzleType, string>;
   for (const type of Object.keys(templates) as PuzzleType[]) filled[type] = fillMax(templates[type], type);
   return filled;

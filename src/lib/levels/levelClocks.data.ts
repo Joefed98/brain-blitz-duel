@@ -16,7 +16,7 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   queens: { easy: 60000, hard: 120000, expert: 120000 },
   rummy: { easy: 123000, hard: 78000, expert: 63000 },
   roundtrip: { easy: 60000, hard: 90000, expert: 90000 },
-  safe: { hard: 90000, expert: 105000 },
+  safe: { hard: 90000, expert: 120000 },
   target: { hard: 100000, expert: 120000 },
   tower: { expert: 120000 },
   tripeaks: { easy: 93000, hard: 48000, expert: 35000 },

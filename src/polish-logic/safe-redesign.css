@@ -518,3 +518,43 @@
 [data-frame="puzzle"]:has([data-game-stage] [data-safe-look]) > [data-goal-line] {
   display: none;
 }
+
+/* ------------------------------------------------------------------ the sealed slips (safeRev 1), drawn plainly */
+:is(#safe-look, [data-safe-look]) .sc-slip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 2px 6px;
+  border: 1px solid var(--sc-ink);
+  border-radius: 4px;
+  background: var(--sc-paper-edge);
+  color: var(--sc-ink);
+  font-size: min(1em, 15px);
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: left;
+}
+:is(#safe-look, [data-safe-look]) .sc-slip[data-open] {
+  border-color: transparent;
+  background: transparent;
+}
+:is(#safe-look, [data-safe-look]) .sc-slip[data-broken] {
+  color: var(--sc-ink-broken);
+}
+:is(#safe-look, [data-safe-look]) .sc-slip-name {
+  flex: none;
+  width: 1em;
+  font-size: 0.8em;
+}
+:is(#safe-look, [data-safe-look]) .sc-slip-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.25em;
+  min-width: 0;
+}
+:is(#safe-look, [data-safe-look]) .sc-slip-text small {
+  font-size: max(10px, 0.75em);
+}

@@ -8,9 +8,12 @@ import {
   countTentSolutions,
   decodeTents,
   encodeTents,
+  encodeTentsCamp,
   lineCounts,
   tentsHeightOf,
   tentsLayoutValid,
+  tentsLit,
+  tentsOpenGround,
   orthNeighbours,
   tentsTouch,
 } from "@/lib/duel/tents";
@@ -213,6 +216,10 @@ export function Board({
   wrongTents,
   missedTents,
   finish,
+  gates,
+  hedges,
+  cutOff,
+  showGround = false,
 }: {
   size: number;
   /** Rows (the depth revision's 8 × 9 field); `size` when square. */
@@ -238,6 +245,13 @@ export function Board({
   missedTents?: ReadonlySet<number> | undefined;
   /** Live play: the board's own win or loss, held until the screen goes. */
   finish?: CampFinish | null;
+  /** tentsRev 1: the gates and hedges; each tent's lantern then shows whether it has a way to a gate. */
+  gates?: TentsPuzzleData["gates"];
+  hedges?: TentsPuzzleData["hedges"];
+  /** Tents the last tap shut in: their lanterns flash before they go dark. */
+  cutOff?: ReadonlySet<number> | undefined;
+  /** Reveal: mark the ground a gate reaches. */
+  showGround?: boolean;
 }) {
   const treeSet = new Set(trees);
   const tents = marks.flatMap((mark, cell) => (mark === 1 ? [cell] : []));
@@ -256,6 +270,9 @@ export function Board({
   const wrong = finish?.wrong ?? wrongTents;
   const missed = finish?.missing ?? missedTents;
   const lanterns = lit || finish?.kind === "win";
+  const camp = { size, height, trees, rowCounts, colCounts, gates, hedges };
+  const reached = gates?.length ? tentsLit(camp, tents) : null;
+  const ground = gates?.length && showGround ? tentsOpenGround(camp, tents) : null;
   // The signposts' size follows the sign column (today's countSize): 26 px tall and 17 px figures at most, 11 px least.
   const signH = Math.round(Math.max(14, Math.min(26, countSize * 0.86)));
   const signFont = Math.round(Math.max(11, Math.min(17, countSize * 0.6)));
@@ -326,6 +343,8 @@ export function Board({
               className={`flex aspect-square items-center justify-center rounded-md camp-cell logic-camp-cell logic2-cell ${flash === cell ? "animate-shake" : ""} ${pitched === cell && mark === 1 ? "logic-tent-pitch" : ""}`}
               data-tent-cell={cell}
               data-stripe={r % 2 ? "b" : "a"}
+              data-lantern={reached && mark === 1 ? (reached.has(cell) ? "lit" : "dark") : undefined}
+              data-ground={ground?.has(cell) ? "" : undefined}
               data-lonely={lonely.has(cell) ? "" : undefined}
               data-touching={touching.has(cell) ? "" : undefined}
               data-missed={ghost ? "" : undefined}
@@ -338,7 +357,11 @@ export function Board({
                       ? "Tent with no tree beside it"
                       : touching.has(cell)
                         ? "Tent touching another tent"
-                        : "Tent"
+                        : reached
+                          ? reached.has(cell)
+                            ? "Tent, lantern lit"
+                            : "Tent, lantern dark: no way to a gate"
+                          : "Tent"
                     : mark === 2
                       ? "Grass"
                       : "Empty"
@@ -346,11 +369,41 @@ export function Board({
             >
               {pairDir.has(cell) ? <span aria-hidden="true" className="logic2-pair-line" style={{ "--logic2-pair": `${pairDir.get(cell)}deg` } as CSSProperties} /> : null}
               {tree ? <Pine /> : mark === 1 ? <Tent /> : ghost ? <Tent ghost /> : mark === 2 ? <GrassMark /> : null}
+              {reached && mark === 1 ? <CampLantern lit={reached.has(cell)} flash={cutOff?.has(cell) ?? false} /> : null}
+              {ground?.has(cell) ? <span aria-hidden="true" style={{ position: "absolute", inset: "36%", borderRadius: "50%", background: "var(--camp-lamp)", opacity: 0.6 }} /> : null}
+              {gates?.filter((g) => g.cell === cell).map((g) => <CampEdge key={g.side} side={g.side} kind="gate" />)}
+              {hedges?.filter(([a]) => a === cell).map(([a, b]) => <CampEdge key={b} side={b === a + 1 ? "e" : "s"} kind="hedge" />)}
             </button>
           );
         }),
       ])}
     </div>
+  );
+}
+
+/** tentsRev 1: a tent's lantern, lit while the tent has a way to a gate (a brief flash when a tap shuts it in). */
+function CampLantern({ lit, flash }: { lit: boolean; flash: boolean }) {
+  return (
+    <span aria-hidden="true" className={flash && !lit ? "animate-pulse" : undefined} style={{ position: "absolute", right: "6%", top: "6%", width: "26%", height: "26%", pointerEvents: "none" }}>
+      <svg viewBox="0 0 20 20" width="100%" height="100%">
+        <circle cx="10" cy="10" r="7" fill={lit || flash ? "var(--camp-lamp)" : "var(--camp-trunk)"} stroke="var(--camp-trunk)" strokeWidth="3" />
+      </svg>
+    </span>
+  );
+}
+
+/** tentsRev 1: a gate (two posts and a bar) or a hedge, on one side of its square. */
+function CampEdge({ side, kind }: { side: "n" | "e" | "s" | "w"; kind: "gate" | "hedge" }) {
+  const flat = side === "n" || side === "s";
+  const place = side === "n" ? { top: -3 } : side === "s" ? { bottom: -3 } : side === "w" ? { left: -3 } : { right: -3 };
+  const colour = kind === "gate" ? "var(--camp-lamp)" : "var(--camp-pine-1)";
+  return (
+    <span
+      role="img"
+      aria-label={kind === "gate" ? "Gate" : "Hedge"}
+      data-camp-edge={kind}
+      style={{ position: "absolute", zIndex: 3, pointerEvents: "none", borderRadius: 2, background: colour, border: "1px solid var(--camp-trunk)", ...place, ...(flat ? { left: "12%", right: "12%", height: 6 } : { top: "12%", bottom: "12%", width: 6 }) }}
+    />
   );
 }
 
@@ -380,6 +433,9 @@ function solveCamp(board: TentsPuzzleData): number[] | null {
   });
   return found;
 }
+
+/** tentsRev 1: how long a lantern flashes when a tap shuts its tent in. */
+const CUT_OFF_FLASH_MS = 900;
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const data: TentsPuzzleData | null = puzzle.type === "tents" ? puzzle : null;
@@ -421,7 +477,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   }, [marks]);
 
   const tents = marks.flatMap((mark, cell) => (mark === 1 ? [cell] : []));
-  const encoded = encodeTents(tents);
+  const campRev = (data?.tentsRev ?? 0) >= 1;
+  // tentsRev 1 sends the grass too, so the server can tell a tent turned to grass from one undone.
+  const encoded = campRev ? encodeTentsCamp(tents, marks.flatMap((mark, cell) => (mark === 2 ? [cell] : []))) : encodeTents(tents);
+  const [cutOff, setCutOff] = useState<ReadonlySet<number>>(new Set());
+  useEffect(() => {
+    if (!cutOff.size) return;
+    const timer = setTimeout(() => setCutOff(new Set()), CUT_OFF_FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [cutOff]);
   const solving = useSolveFx("tents", Boolean(data && tentsLayoutValid(data, tents)));
   const inFrame = useInFrame();
   useLogicCounter(`Tents ${tents.length}/${data?.trees.length ?? 0}`);
@@ -532,6 +596,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     ];
     const lonelyNow = nextMark === 1 && !orthNeighbours(cell, size, height).some((n) => treeCells.has(n));
     fxQueue.current = { cell, next: nextMark, touching, metNow, lonely: lonelyNow };
+    if (campRev && nextMark === 1) {
+      const before = tentsLit(data, tents);
+      const after = tentsLit(data, next);
+      setCutOff(new Set(tents.filter((t) => before.has(t) && !after.has(t))));
+    }
     setHistory((h) => [...h.slice(-199), marks]);
     setMarks((current) => current.map((mark, index) => (index === cell ? nextMark : mark)));
   };
@@ -577,6 +646,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             gap={1}
             lit={solving}
             finish={finish}
+            gates={data.gates}
+            hedges={data.hedges}
+            cutOff={cutOff}
           />
         </div>
         {lonelyTents > 0 ? (
@@ -668,6 +740,9 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
         wrongTents={compare ? wrong : undefined}
         missedTents={compare ? missed : undefined}
         lit={myCorrect}
+        gates={puzzle.gates}
+        hedges={puzzle.hedges}
+        showGround={!compare}
       />
     </div>
   );

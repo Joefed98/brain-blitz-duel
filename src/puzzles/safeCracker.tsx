@@ -5,6 +5,8 @@ import { useSwipe } from "@/components/puzzles/GridDrag";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
 import { Button } from "@/design/components";
 import { DIAL_MARKS, brokenClues, clueHolds, dialsCorrect, decodeSafeTries, encodeSafeDraft, encodeSafeTries, safeShapeOf, safeSolutions } from "@/lib/duel/safe";
+import { codesLeft, encodeSlipLog, isSafeSlips, replaySlips, slipClue, slipName, slipText, type SafeMove } from "@/lib/duel/logicDec22/safeRules";
+import { useMoveSync } from "@/components/puzzles/useMoveSync";
 import { puzzleScoreRevOf } from "@/lib/duel/puzzleScoreRev";
 import { useStageState } from "@/lib/duel/stageState";
 import { SAFE_TIME_MS, type SafePuzzleData } from "@/lib/duel/types";
@@ -109,12 +111,12 @@ export function Dial({
   );
 }
 
-/** The shared instruction describes a four-digit example on every level. */
+/** An Easy card: one clue shown, three opened with keys, and a sealed one that isn’t needed. */
 function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="flex gap-2">
-        {[4, 8, 7, 3].map((digit, i) => (
+        {[4, 8, 7].map((digit, i) => (
           <div key={i} className="flex flex-col items-center gap-1">
             <span className="text-lg font-bold text-foreground"><ClueText text={DIAL_MARKS[i]!} /></span>
             <Dial digit={digit} order={i} compact gold />
@@ -122,10 +124,11 @@ function IntroExample() {
         ))}
       </div>
       <div className="text-center text-base font-semibold text-foreground">
+        <p><ClueText text="② is higher than ①" /></p>
         <p><ClueText text="① + ② = 12" /></p>
-        <p><ClueText text="② is double ①" /></p>
-        <p><ClueText text="③ is one less than ②" /></p>
-        <p><ClueText text="④ = ③ − ①" /></p>
+        <p><ClueText text="① and ② differ by 4" /></p>
+        <p><ClueText text="② + ③ = 15" /></p>
+        <p className="text-muted-foreground"><ClueText text="① or ③ higher?" /> still sealed</p>
       </div>
     </div>
   );
@@ -378,7 +381,7 @@ interface VaultPose {
   glow: number;
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: PuzzleStageProps) {
+function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey = "safe" }: PuzzleStageProps) {
   const isSafe = puzzle.type === "safe";
   // A level's card has its own dials, range and tries (safe.ts safeShapeOf; today's four of 0–9 and three otherwise).
   const shape = safeShapeOf(isSafe ? puzzle : null);
@@ -389,10 +392,42 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
   const submitted = useRef(false);
   const live = useInFrame();
 
+  // safeRev 1 (logicDec22/safeRules.ts): sealed slips a key opens. The server sends what each opened slip says.
+  const slipsPuzzle = isSafe && isSafeSlips(puzzle) ? puzzle : null;
+  const [moves, setMoves] = useStageState<SafeMove[]>(stateKey, "safeMoves", () => []);
+  const [values, setValues] = useStageState<(number | null)[]>(stateKey, "safeValues", () => []);
+  const [needClue, setNeedClue] = useState(0);
+  const openedSlips = useMemo(() => moves.flatMap((m) => ("open" in m ? [m.open] : [])), [moves]);
+  const waiting = openedSlips.some((i) => typeof values[i] !== "number");
+  const sync = useMoveSync(checkMoves, "safe", (view) => setValues((old) => view.values.map((v, i) => v ?? old[i] ?? null)));
+  const asked = moves.map((m) => ("open" in m ? slipName(m.open).toLowerCase() : "")).join("");
+  // Asked again every 2 s while a slip is still blank (a lost reply never leaves a key spent for nothing).
+  useEffect(() => {
+    if (!slipsPuzzle || !waiting) return;
+    sync(asked);
+    const timer = window.setInterval(() => sync(asked), 2_000);
+    return () => window.clearInterval(timer);
+  }, [slipsPuzzle, waiting, asked, sync]);
+  const settled = useMemo(() => slipsPuzzle !== null && !waiting && codesLeft(slipsPuzzle, openedSlips, values, 2) === 1, [slipsPuzzle, waiting, openedSlips, values]);
+  /** Every clue that can be read: the card's own and the opened slips. */
+  const clues = useMemo(
+    () => (!isSafe ? [] : !slipsPuzzle ? puzzle.clues : [...puzzle.clues, ...openedSlips.flatMap((i) => (typeof values[i] === "number" ? [slipClue(slipsPuzzle.slips![i]!, values[i]!)] : []))]),
+    [isSafe, puzzle, slipsPuzzle, openedSlips, values],
+  );
+  const keysLeft = slipsPuzzle ? (slipsPuzzle.keys ?? 0) - openedSlips.length : 0;
+  const openSlip = (i: number) => {
+    if (!slipsPuzzle || locked || submitted.current || waiting || openedSlips.includes(i)) return;
+    const needs = slipsPuzzle.slips![i]!.needs;
+    if (needs !== undefined && !openedSlips.includes(needs)) return;
+    soundCue("safe.click");
+    setNeedClue(0);
+    setMoves([...moves, { open: i }]);
+  };
+
   const triesLeft = Math.max(0, shape.tries - tries.length);
   // Presentation only: the public clues all hold for the last try (the same test that submits).
   const lastTry = tries[tries.length - 1];
-  const opened = isSafe && lastTry !== undefined && puzzle.clues.every((clue) => clueHolds(clue, lastTry));
+  const opened = isSafe && lastTry !== undefined && clues.every((clue) => clueHolds(clue, lastTry));
   const solving = useSolveFx("safe", opened);
   // The opening: each drum clicks into place in turn (logic.css logic-drum-lock, 95 ms apart, its dip at 45 % of
   // 220 ms), a single tumbler dropping each time.
@@ -406,13 +441,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
   // puzzleScoreRev 2: the draft also carries the dials as they stand, so a time-out keeps their right dials as progress.
   const pendingDraft = puzzleScoreRevOf(puzzle) >= 2 && tries.length < shape.tries;
   useEffect(() => {
-    onDraftAnswer?.(pendingDraft ? encodeSafeDraft(tries, dials, shape) : encodeSafeTries(tries, shape));
+    onDraftAnswer?.(slipsPuzzle ? encodeSlipLog(moves, dials) : pendingDraft ? encodeSafeDraft(tries, dials, shape) : encodeSafeTries(tries, shape));
     // The shape is the stored puzzle's (fixed for the round).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tries, dials, pendingDraft, onDraftAnswer]);
+  }, [tries, dials, moves, pendingDraft, onDraftAnswer]);
 
   // Logic overhaul 1: after a wrong try, the clues that try broke (only after a Try, never live while turning).
-  const broken = new Set<number>(isSafe && !opened ? brokenClues(puzzle.clues, lastTry) : []);
+  const broken = new Set<number>(isSafe && !opened ? brokenClues(clues, lastTry) : []);
   const doorRef = useRef<HTMLDivElement>(null);
   const vaultRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -439,18 +474,26 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
 
   const tryIt = () => {
     if (locked || submitted.current || triesLeft === 0 || !isSafe) return;
+    if (slipsPuzzle && !settled) {
+      // No Try yet, and nothing said about the codes still possible.
+      setNeedClue((n) => n + 1);
+      playWrong();
+      return;
+    }
     const next = [...tries, [...dials]];
+    const log: SafeMove[] = [...moves, { code: [...dials] }];
+    if (slipsPuzzle) setMoves(log);
     setTries(next);
     // The handle turns and the bolts test the code: a latch clunk and a quarter turn of the wheel.
     soundCue("safe.tryIn");
     setWheelBase((d) => d + WHEEL_TRY_DEG);
     // Only the server knows the combination; a wrong-looking try just shakes.
-    const opened = puzzle.clues.every((clue) => clueHolds(clue, dials));
+    const opened = clues.every((clue) => clueHolds(clue, dials));
     if (opened) {
       submitted.current = true;
       // The opening's one sound is `safe.solve` (useSolveFx, this same render): its slot plays pz_safe_open and stands in
       // for the generic lock / correct of that moment (sound.ts ownMomentReplaces; 15 Nov 2026, Joe).
-      onSubmit(encodeSafeTries(next, shape));
+      onSubmit(slipsPuzzle ? encodeSlipLog(log, dials) : encodeSafeTries(next, shape));
       return;
     }
     playWrong();
@@ -462,7 +505,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
       gameFx("tap", vaultRef.current?.querySelector(`[data-sc-lamp="${next.length - 1}"]`), { silent: true });
       tickTimers.current.forEach((t) => window.clearTimeout(t));
       setTicked(0);
-      const held = puzzle.clues.map((clue, i) => (clueHolds(clue, dials) ? i : -1)).filter((i) => i >= 0);
+      const held = clues.map((clue, i) => (clueHolds(clue, dials) ? i : -1)).filter((i) => i >= 0);
       held.forEach((index, k) => {
         tickTimers.current.push(
           window.setTimeout(() => {
@@ -509,7 +552,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
 
   // ------------------------------------------------------------------ the live vault's layout, 3D layer and finishes
   const arenaRef = useRef<HTMLDivElement>(null);
-  const clueCount = isSafe ? puzzle.clues.length : 0;
+  // A row of two slips is as tall as two and a half lines, enough to tap.
+  const clueCount = isSafe ? puzzle.clues.length + Math.ceil((slipsPuzzle?.slips?.length ?? 0) / 2) * 2.5 : 0;
   const [plan, setPlan] = useState<SafeVaultPlan>(() => safeVaultPlan(360, 560, shape.dials, clueCount));
   useLayoutEffect(() => {
     const arena = arenaRef.current;
@@ -544,7 +588,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
   const [now, setNow] = useState(0);
   const [reducedFinish, setReducedFinish] = useState(false);
   /** The code, for the loss's drums: worked out on the phone from the public clues (each card has exactly one). */
-  const code = useMemo(() => (isSafe && finish === "loss" ? safeSolutions(puzzle.clues, 1, shape)[0] ?? null : null), [finish, isSafe]); // eslint-disable-line react-hooks/exhaustive-deps
+  const code = useMemo(() => (isSafe && finish === "loss" && (!slipsPuzzle || settled) ? safeSolutions(clues, 1, shape)[0] ?? null : null), [finish, isSafe]); // eslint-disable-line react-hooks/exhaustive-deps
   useBoardFinish({
     win: ({ reduced }) => {
       setReducedFinish(reduced);
@@ -594,7 +638,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
     const k = Math.floor((t - LOSS_ROLL_FROM - i * LOSS_DRUM_GAP) / LOSS_ROLL_STEP);
     return k <= 0 ? d : (d + Math.min(steps, k)) % (shape.max + 1);
   });
-  const lampsRed = finish === "loss" ? Math.min(shape.tries, Math.floor(t / LOSS_LAMP_MS) + 1) : 0;
+  const lampsRed = finish === "loss" ? Math.min(Number.isFinite(shape.tries) ? shape.tries : 0, Math.floor(t / LOSS_LAMP_MS) + 1) : 0;
 
   // The 3D vault behind the DOM door (src/lib/three/games/safe3d.ts), on WebGL; the 2D (CSS) vault otherwise.
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -670,7 +714,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
     if (!import.meta.env.DEV || !isSafe) return;
     const w = window as unknown as { __duelzSolveForShots?: () => void };
     const solve = () => {
-      const found = safeSolutions(puzzle.clues, 1, shape)[0];
+      const found = slipsPuzzle && !settled ? undefined : safeSolutions(clues, 1, shape)[0];
       if (!found) return;
       submitted.current = true;
       setDials(found);
@@ -701,10 +745,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
       <div ref={arenaRef} data-game-arena="logic">
         <div className="sc-board" style={{ width: plan.width }}>
           <div ref={cardRef} data-sc-card="" className="logic-safe-card sc-card" style={{ height: plan.cardH, fontSize: clueSize }}>
-            {puzzle.clues.map((clue, index) => {
+            {(slipsPuzzle ? puzzle.clues : clues).map((clue, index) => {
               const isBroken = broken.has(index);
               const held = !isBroken && lastTry !== undefined && !opened && clueHolds(clue, lastTry);
-              const heldOrder = held ? puzzle.clues.slice(0, index + 1).filter((c) => clueHolds(c, lastTry!)).length : 0;
+              const heldOrder = held ? clues.slice(0, index + 1).filter((c) => clueHolds(c, lastTry!)).length : 0;
               const checked = held && heldOrder <= ticked;
               return (
                 <p
@@ -728,6 +772,36 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
                 </p>
               );
             })}
+            {slipsPuzzle ? (
+              <div className="grid grid-cols-2 gap-1" data-sc-slips="">
+                {slipsPuzzle.slips!.map((slip, i) => {
+                  const at = openedSlips.indexOf(i);
+                  const value = values[i];
+                  const known = at >= 0 && typeof value === "number";
+                  const lockedBy = slip.needs !== undefined && !openedSlips.includes(slip.needs) ? slip.needs : null;
+                  const isBroken = known && broken.has(clues.findIndex((c) => c.text === slipText(slip, value)));
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      data-sc-slip={i}
+                      data-open={known ? "" : undefined}
+                      data-broken={isBroken ? "" : undefined}
+                      disabled={at >= 0 || lockedBy !== null || locked || waiting || submitted.current}
+                      onClick={() => openSlip(i)}
+                      aria-label={`Clue ${slipName(i)}: ${slipText(slip, known ? value : null)}${isBroken ? ", broken by your last try" : known ? ", open" : lockedBy !== null ? `, opens after ${slipName(lockedBy)}` : ", sealed"}`}
+                      className="sc-slip"
+                    >
+                      <span className="sc-slip-name">{isBroken ? "✕" : slipName(i)}</span>
+                      <span className="sc-slip-text">
+                        <ClueText text={slipText(slip, known ? value : null)} />
+                        {lockedBy !== null ? <small>after {slipName(lockedBy)}</small> : at >= 0 && !known ? <small>opening</small> : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
           <div
@@ -767,6 +841,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
                 <span key={c} aria-hidden="true" className="sc-bolt" data-corner={c} />
               ))}
               <div className="sc-top" style={{ height: TOP_ROW, marginTop: DOOR_PAD }}>
+                {slipsPuzzle ? (
+                  <div className="sc-lamps" role="img" data-sc-keys={keysLeft} aria-label={keysLeft > 0 ? `Keys left: ${keysLeft} of ${slipsPuzzle.keys}` : "No free keys left: another clue costs 5"}>
+                    <small>{keysLeft > 0 ? "Keys" : "Next clue −5"}</small>
+                    {Array.from({ length: Math.max(0, keysLeft) }, (_, i) => (
+                      <span key={i} className="sc-lamp" data-state="on" />
+                    ))}
+                  </div>
+                ) : (
                 <div className="sc-lamps" role="img" aria-label={`Tries left: ${triesLeft} of ${shape.tries}`}>
                   <small>Tries</small>
                   {Array.from({ length: shape.tries }, (_, i) => (
@@ -778,6 +860,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
                     />
                   ))}
                 </div>
+                )}
                 <span className="sc-wheel-spot" style={{ width: wheelD, height: wheelD }}>
                   <Wheel size={wheelD} deg={pose.wheelDeg} />
                 </span>
@@ -818,7 +901,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
         data-game-controls="actions"
         className="sc-try shrink-0"
       >
-        Try
+        {needClue > 0 && !settled ? <span role="status">Need another clue</span> : "Try"}
       </Button>
     </div>
   );
@@ -903,6 +986,10 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "safe") return null;
   // The reveal's "Best dials of N"; the public half (the buzzer, no code) counts the clues the last try holds.
   const shape = safeShapeOf(puzzle);
+  if (isSafeSlips(puzzle)) {
+    const run = replaySlips(puzzle, answer);
+    return run.solved ? count(shape.dials, shape.dials, "dials right", { one: "dial right" }) : count(run.opened.length, puzzle.slips!.length, "clues opened", { one: "clue opened" });
+  }
   const tries = decodeSafeTries(answer, shape);
   if (puzzle.combination?.length) {
     const combination = puzzle.combination;
@@ -917,11 +1004,12 @@ function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
   if (puzzle.type !== "safe") return null;
   const shape = safeShapeOf(puzzle);
   const combination = puzzle.combination ?? new Array(shape.dials).fill(0);
-  const tries = decodeSafeTries(myAnswer ?? "", shape);
+  const run = isSafeSlips(puzzle) ? replaySlips(puzzle, myAnswer ?? "") : null;
+  const tries = run?.tries ?? decodeSafeTries(myAnswer ?? "", shape);
   const last = tries[tries.length - 1];
-  const broken = new Set(brokenClues(puzzle.clues, last));
+  const broken = new Set(run ? [] : brokenClues(puzzle.clues, last));
   const best = tries.reduce((most, t) => Math.max(most, dialsCorrect(t, combination)), 0);
-  const clean = myCorrect && usesDepth(puzzle) && (usesStandard(puzzle) ? tries.length === 1 : tries.length < shape.tries);
+  const clean = run ? myCorrect && run.extraKeys === 0 && tries.length === 1 : myCorrect && usesDepth(puzzle) && (usesStandard(puzzle) ? tries.length === 1 : tries.length < shape.tries);
 
   return (
     <div className="logic-reveal">
@@ -951,11 +1039,20 @@ function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
               <span aria-hidden="true">{last && broken.has(index) ? "✕" : "✓"}</span> <ClueText text={clue.text} />
             </li>
           ))}
+          {run
+            ? puzzle.slips!.map((slip, i) => (
+                <li key={`slip${i}`} data-opened={run.opened.includes(i) ? "" : undefined}>
+                  <span>{slipName(i)}</span> <ClueText text={slipText(slip, puzzle.slipValues?.[i] ?? null)} />
+                  {run.opened.includes(i) ? " (opened)" : ""}
+                </li>
+              ))
+            : null}
         </ul>
       </div>
       <RevealFacts
         items={[
-          { label: `Tries of ${shape.tries}`, value: tries.length },
+          run ? { label: `Clues opened (${puzzle.keys} free)`, value: run.opened.length } : { label: `Tries of ${shape.tries}`, value: tries.length },
+          run ? run.tries.length > 1 && { label: "Wrong tries", value: run.tries.length - (run.solved ? 1 : 0), tone: "bad" as const } : null,
           { label: `Best dials of ${shape.dials}`, value: myCorrect ? shape.dials : best, tone: myCorrect ? "good" : undefined },
           myCorrect && { label: "Clean crack", value: clean ? "Yes" : "No", tone: clean ? "gold" : undefined },
         ]}

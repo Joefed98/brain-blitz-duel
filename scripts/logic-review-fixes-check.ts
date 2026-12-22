@@ -38,6 +38,9 @@ import { SOUND_MANIFEST } from "../src/lib/fx/manifest";
 import { minesweeperGameFor, MINES_FLAG, MINES_HIDDEN, MINES_INPUT_TAP, MINES_MODE_FLAG, MINES_MODE_REVEAL, MINES_OPEN, minesCountFor, type MinesState } from "../src/lib/arcade/minesweeper";
 import { FLOOD_COLOURS, type PuzzleData } from "../src/lib/duel/types";
 import { sentAnswer } from "./standard-lib";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// These rules are the 15 Nov 2026 stamps': the boards of 22 Dec 2026 (tentsRev, lampRev, trailRev…) are proved by logic-dec22-check.
+setDealPin("preLogicDec22", true);
 
 const failures: string[] = [];
 let passes = 0;
