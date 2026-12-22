@@ -116,6 +116,7 @@ import { dealsAgreed } from "./agreed/deals";
 import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
 import { queensAgreedInstructions } from "./agreed/queens";
 import { roundTripAgreedInstructions } from "./agreed/roundTrip";
+import { regionsAgreedInstructions } from "./agreed/regions";
 import { towerAgreedInstructions } from "./agreed/tower";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
@@ -2505,7 +2506,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: gridStandardHelp("fences"),
     },
-    fillomino: {
+    fillomino: dealsAgreed("fillomino") ? regionsAgreedInstructions() : {
       goal: "Split the grid into regions: a region of N squares holds N.",
       how: [
         // The puzzle batch of 3 Nov 2026: number first (pick a number, then tap or drag squares).

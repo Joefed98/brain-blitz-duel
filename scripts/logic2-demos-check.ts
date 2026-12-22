@@ -23,6 +23,9 @@ import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { LOGIC_DEMO_GAMES, LOGIC_DEMOS_FILE } from "./logic2-demos-lib";
 import { exampleFor } from "./shots/examples";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("fillominoPreAgreed", true); // Regions fillominoRev 4 (22 Dec 2026) is regions-agreed-check's
 
 interface DemoEntry {
   game_type: string;

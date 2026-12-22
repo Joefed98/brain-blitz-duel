@@ -41,3 +41,12 @@ and par are towerRev 2's, kept only when their opening fits the level (`agreed/t
 opening and its largest ring goes home early, Normal needs a second stack, Hard keeps few tidy pairs, Expert has at
 least one false opening (175 of the 300 banked starts, picked by `scripts/tower-openings.ts`). Clocks 90 / 90 / 90 /
 120 s and full-speed times 45 / 45 / 43 / 66 s are as before. Check `tower-agreed-check`.
+
+## Regions (`fillominoRev` 4)
+
+Links join marked squares in different regions of one size: Easy one with an end given, Normal two, Hard three with open
+ends, Expert three with one across three regions. Linked squares that differ, or that join up, turn red. Every board has
+one answer with its links and two or more without any one of them, and still shows every size. 150 + speed 30 + clean 20,
+less 5 for a stroke that makes something red. Unfinished, 130 × (right − wrong) ÷ blanks. Hard shows 22–26 numbers and
+Expert 19–21 (they were 16–20 and 10–14): with fewer, no set of links left one answer. Boards are offline
+(`scripts/regions-agreed-bank.ts`, 60 / 60 / 60 / 30, each in eight turns). Check `regions-agreed-check`.

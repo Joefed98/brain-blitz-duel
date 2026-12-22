@@ -43,6 +43,7 @@
  *
  *   bun scripts/practice-goals-check.ts
  */
+import { REGIONS_AGREED } from "../src/lib/duel/agreed/regions";
 import { TOWER_AGREED } from "../src/lib/duel/agreed/tower";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -162,7 +163,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   shikaku: LOGIC_STANDARD.shikaku,
   bomb: LOGIC_STANDARD.bomb,
   trail: { speed: NUMBER_STANDARD.trail.speed, fullByS: NUMBER_STANDARD.trail.fullByS, bonus: NUMBER_STANDARD.trail.bonus },
-  fillomino: GRID_STANDARD.fillomino,
+  fillomino: { speed: REGIONS_AGREED.speed, fullByS: REGIONS_AGREED.levels.normal.fullByS, bonus: REGIONS_AGREED.clean }, // fillominoRev 4 (22 Dec 2026)
   bridges: GRID_STANDARD.bridges,
   kakuro: GRID_STANDARD.kakuro,
   blockparty: { speed: PATTERN_STD.blockparty.speed, fullByS: PATTERN_STD.blockparty.fullByS, bonus: 0 },

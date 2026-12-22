@@ -1,4 +1,5 @@
 import type { Database } from "@/integrations/supabase/types";
+import { dealsAgreed } from "./agreed/deals";
 import { record, text } from "@/lib/validate";
 import { SHORT_MAX } from "./inputLimits";
 import { attentionDemoPlays } from "./attentionDemoRules";
@@ -220,6 +221,10 @@ export function pickIntroDemo(type: string, live: IntroDemoRow | null, bundled: 
   // Chroma Lines' bundled demos were recorded on the stamps before it, so they stop until re-recorded).
   return (bundled ? acceptIntroDemo(type, bundled) : null) ?? live;
 }
+
+/** The field each of these games' agreed boards carries (agreed/deals.ts). */
+const AGREED_BOARD_RULE = { fillomino: "links" } as const;
+const isAgreedBoard = (type: string): type is keyof typeof AGREED_BOARD_RULE => Object.hasOwn(AGREED_BOARD_RULE, type);
 
 /** The saved demo for `type` if its stamp still plays today's game, else null (the rules below, one a game). */
 export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroDemoRow | null {
@@ -491,6 +496,9 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Logic redesign (14 Dec 2026): Regions' fillominoRev 3 gives every size and its pad holds only the deal's sizes (a
   // new key row), so only a demo recorded on fillominoRev 3 plays; until one is saved, the intro shows its still.
   if (data.type === "fillomino" && demo && !fillominoEverySizeGiven(demo.puzzle)) return null;
+  // The agreed Logic rules (22 Dec 2026, agreed/): a demo from before Regions' links, Loopline's pairs, Polypotions' vial
+  // or Colour Flood's two fronts shows a rule short, so the intro shows its still until one is recorded.
+  if (demo && isAgreedBoard(data.type) && dealsAgreed(data.type) && !(AGREED_BOARD_RULE[data.type] in demo.puzzle)) return null;
   // Hanoi, Killer Sudoku and wide Flood use the same deal gates as their bundles in logicDemoPlays below.
   // Depth batch 4 (25 Oct 2026, docs/depth/d4-pattern.md): Gridlock, Tessellate, Pipeline, Chroma Lines, Skid, Heave,
   // Lightbender and Turntable deal new stamps (par, gems, the gold crate, spare mirrors, the 7×7 board). A demo recorded

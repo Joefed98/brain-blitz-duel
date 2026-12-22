@@ -27,6 +27,7 @@ import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { QUEENS_AGREED_INTRO } from "./agreed/queens";
+import { REGIONS_AGREED_INTRO } from "./agreed/regions";
 import { TOWER_AGREED_INTRO } from "./agreed/tower";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
@@ -132,7 +133,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     blockparty: blockPatternIntro(),
     shikaku: logicStandardIntro("shikaku"),
     fences: gridStandardIntro("fences"),
-    fillomino: gridStandardIntro("fillomino"),
+    fillomino: dealsAgreed("fillomino") ? REGIONS_AGREED_INTRO : gridStandardIntro("fillomino"),
     bridges: gridStandardIntro("bridges"),
     queens: dealsAgreed("queens") ? QUEENS_AGREED_INTRO : gridStandardIntro("queens"),
     lightup: logicStandardIntro("lightup"),

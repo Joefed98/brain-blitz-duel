@@ -15,8 +15,7 @@
  */
 import { bridgesDeductions } from "./bridges.server";
 import { fencesDeductions } from "./fences.server";
-import { fillominoDeductions } from "./fillomino.server";
-import { fillominoSolvedGrid } from "./fillomino";
+import { regionsRules } from "./agreed/regionsSolve";
 import { orth, sightLine, lightUpHeightOf } from "./lightUp";
 import { rectArea, rectHas, rectValid, shikakuHeightOf, type ShikakuRect } from "./shikaku";
 import { orthNeighbours, tentsHeightOf, tentsMatchTrees } from "./tents";
@@ -379,7 +378,7 @@ function trailModel(p: TrailPuzzleData): Model<Uint8Array[]> {
 /* Loopline, Regions, Island Link: their own solvers' deductions.                                                    */
 
 function fencesModel(p: FencesPuzzleData): Model<Int8Array> {
-  const d = fencesDeductions(p.size, p.clues);
+  const d = fencesDeductions(p.size, p.clues, p.ties ?? []);
   return {
     init: d.init(),
     copy: (s) => s.slice(),
@@ -414,7 +413,8 @@ function bridgesModel(p: BridgesPuzzleData): Model<number[]> {
 }
 
 function fillominoModel(p: FillominoPuzzleData): Model<{ vals: number[]; excl: Int32Array }> {
-  const d = fillominoDeductions(p.size);
+  // fillominoRev 4: the links are rules of deduction too (agreed/regionsSolve.ts).
+  const { d, finished } = regionsRules(p.size, p.links ?? []);
   const n = p.size * p.size;
   return {
     init: { vals: p.givens.map((v) => (v > 0 && v <= 9 ? v : 0)), excl: new Int32Array(n) },
@@ -435,7 +435,7 @@ function fillominoModel(p: FillominoPuzzleData): Model<{ vals: number[]; excl: I
       }
       return out;
     },
-    finished: (s) => !s.vals.includes(0) && fillominoSolvedGrid(p.size, s.vals),
+    finished: (s) => !s.vals.includes(0) && finished(s.vals),
   };
 }
 

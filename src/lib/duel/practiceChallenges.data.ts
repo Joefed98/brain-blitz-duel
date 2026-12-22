@@ -177,9 +177,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("fences", "Closed loop", "Close the loop.", "C", "finish", false, all(FIN)),
   ch("fences", "Clean loop", "Close the loop with no wrong edges.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("fences", "Loop the loop", "Score 200 on a Hard loop.", "H", "perfect", true, score(200)),
-  // Regions (fillomino): 150 + speed 40 (45 s) + clean fill 10.
+  // Regions (fillomino): 150 + speed 30 (45 s) + clean fill 20 (fillominoRev 4).
   ch("fillomino", "Right sizes", "Fill the grid with no wrong numbers.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
-  ch("fillomino", "Quick fill", "Fill the grid within 45 s.", "C", "speed", false, speed(40, 45)),
+  ch("fillomino", "Quick fill", "Fill the grid within 45 s.", "C", "speed", false, speed(30, 45)),
   // Island Link (bridges): 150 + speed 40 (45 s) + clean build 10.
   ch("bridges", "Bridge builder", "Link every island.", "C", "finish", false, all(FIN)),
   ch("bridges", "Chartered engineer", "Link a Hard chain with no wrong bridges.", "H", "clean", false, all(FIN, f("mistakes", "eq", 0))),

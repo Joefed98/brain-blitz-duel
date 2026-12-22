@@ -10,6 +10,8 @@ import { usesQueensAgreed } from "./queens";
 import { usesRoundTripAgreed } from "./roundTrip";
 import { gradeRoundTripAgreed } from "./roundTrip.server";
 import { gradeQueensAgreed } from "./queens.server";
+import { usesRegionsAgreed } from "./regions";
+import { gradeRegionsAgreed } from "./regions.server";
 import { usesTowerAgreed } from "./tower";
 import { gradeTowerAgreed } from "./tower.server";
 import { agreedRun, type AgreedRun } from "./shell.server";
@@ -20,6 +22,7 @@ function graderOf(puzzle: PuzzleData): Grader | null {
   if (usesQueensAgreed(puzzle)) return gradeQueensAgreed as Grader;
   if (usesCodebreakerAgreed(puzzle)) return gradeCodebreakerAgreed as Grader;
   if (usesTowerAgreed(puzzle)) return gradeTowerAgreed as Grader;
+  if (usesRegionsAgreed(puzzle)) return gradeRegionsAgreed as Grader;
   return null;
 }
 

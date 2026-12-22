@@ -344,6 +344,8 @@ export const DEAL_PINS = {
   codebreakerPreAgreed: { texts: true },
   /** Hanoi towerRev 2. */
   towerPreAgreed: { texts: true },
+  /** Regions fillominoRev 3. */
+  fillominoPreAgreed: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

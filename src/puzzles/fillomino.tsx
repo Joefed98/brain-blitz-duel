@@ -13,7 +13,7 @@ import {
   fillominoGroups,
   fillominoNeighbours,
   fillominoOversized,
-  fillominoSolvedGrid,
+  fillominoSolved,
 } from "@/lib/duel/fillomino";
 import { FILLOMINO_SIZE, FILLOMINO_TIME_MS, type FillominoPuzzleData } from "@/lib/duel/types";
 import { directionOf, useGameKeys } from "@/lib/desktop";
@@ -29,6 +29,8 @@ import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batch
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { fillominoEverySizeGiven, fillominoPadSizes } from "@/lib/duel/regionsSizes";
+import { regionViolations, usesRegionsAgreed } from "@/lib/duel/agreed/regions";
+import { RegionLinkMark, RegionLinkRow } from "./regionLinkMarks";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -135,6 +137,7 @@ export function FillominoBoard({
   ghosts,
   finish = null,
   boardRef,
+  links,
 }: {
   size: number;
   values: readonly number[];
@@ -150,7 +153,11 @@ export function FillominoBoard({
   finish?: FillominoFinish;
   /** The tray (effects find the cells inside it). */
   boardRef?: (el: HTMLDivElement | null) => void;
+  /** fillominoRev 4: the linked squares, a shape in the corner of each. */
+  links?: readonly (readonly number[])[] | undefined;
 }) {
+  const linkOf = (cell: number) => (links ? links.findIndex((l) => l.includes(cell)) : -1);
+  const broken = links && checks ? regionViolations({ size, links: links as number[][] }, values).links : null;
   const shade = checks ? fillominoShades(size, values) : null;
   const { cells: groups } = fillominoGroups(size, values);
   const over = new Set<number>();
@@ -211,6 +218,13 @@ export function FillominoBoard({
                 <span className="fm-num logic2-num fm-ghost leading-none" data-size={ghosts[cell]} style={{ fontSize: `calc(100cqw / ${size} * 0.48)` }}>
                   {ghosts[cell]}
                 </span>
+              ) : null}
+              {linkOf(cell) >= 0 ? (
+                <RegionLinkMark
+                  link={linkOf(cell)}
+                  className="pointer-events-none absolute"
+                  style={{ top: "8%", right: "8%", width: `calc(100cqw / ${size} * 0.24)`, height: `calc(100cqw / ${size} * 0.24)`, color: broken?.has(linkOf(cell)) ? "var(--jz-red)" : "var(--jz-bg)" }}
+                />
               ) : null}
             </div>
           );
@@ -321,7 +335,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   const values = useMemo(() => givens.map((g, c) => (g ? g : (entries[c] ?? 0))), [givens, entries]);
   const encoded = encodeFillomino(values);
-  const solved = Boolean(data) && fillominoSolvedGrid(size, values);
+  const solved = data !== null && fillominoSolved(data, encoded);
   const solving = useSolveFx("fillomino", solved);
   const blanks = givens.filter((g) => !g).length;
   const filled = givens.reduce((n, g, c) => n + (!g && values[c] ? 1 : 0), 0);
@@ -519,8 +533,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (!import.meta.env?.DEV || !data) return;
     const w = window as unknown as { __duelzSolveForShots?: () => void };
     const solve = () => {
-      void import("@/lib/duel/fillominoSolve").then(({ solveFillomino }) => {
-        const found = solveFillomino(size, givens, 1).solution;
+      void import("@/lib/duel/agreed/regionsSolve").then(({ solveRegions }) => {
+        const found = solveRegions(size, givens, data.links ?? [], 1).solutions[0];
         if (!found) return;
         submitted.current = true;
         const list = found.map((v, c) => (givens[c] ? 0 : v));
@@ -567,6 +581,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             selected={locked ? null : cursor}
             pointer={pointer}
             finish={finish}
+            links={data.links}
             boardRef={(el) => {
               boardRef.current = el;
             }}
@@ -580,6 +595,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         </div>
         {inFrame && !figureShown ? <LiveSummary inArena className="logic-status" items={[<SummaryItem key="filled" label="Filled" value={`${filled} / ${blanks}`} />]} /> : null}
       </div>
+      {data.links ? <RegionLinkRow puzzle={data} values={values} /> : null}
       <div
         data-game-controls="numbers"
         data-fm-pad={oneRow ? "row" : "two"}
@@ -628,6 +644,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         >
           <UndoIcon />
           Undo
+          {/* fillominoRev 4: what an Undo costs, said on the button (docs/gameplay/shared-puzzle-rules.md). */}
+          {usesRegionsAgreed(data) ? (
+            <span className="text-xs font-normal" data-undo-cost="">
+              free
+            </span>
+          ) : null}
         </Button>
         <Button
           variant="outline"
@@ -650,7 +672,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   // The reveal's tally of squares right; the public half (no solution) counts the squares filled.
   const mine = decodeFillomino(answer, puzzle);
   const blanks = puzzle.givens.filter((g) => !g).length;
-  const solved = fillominoSolvedGrid(puzzle.size, mine);
+  const solved = fillominoSolved(puzzle, answer);
   const solution = puzzle.solution;
   if (Array.isArray(solution) && solution.length === puzzle.size * puzzle.size) {
     const right = puzzle.givens.filter((g, c) => !g && mine[c] && mine[c] === solution[c]).length;
@@ -679,7 +701,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const regions = fillominoComplete(puzzle.size, mine);
   const board = (values: readonly number[], tones: Tone[], compare: boolean) => (
     <div className="w-full">
-      <FillominoBoard size={puzzle.size} values={values} tones={tones} checks={!compare} ghosts={compare && hasSolution ? solution : undefined} />
+      <FillominoBoard size={puzzle.size} values={values} tones={tones} checks={!compare} links={puzzle.links} ghosts={compare && hasSolution ? solution : undefined} />
     </div>
   );
   const mistakes = extraCount(myExtra, "mistakes");
@@ -693,7 +715,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
       tally={{ right, wrong, missed, unit: "squares" }}
       facts={[
         ...(myCorrect ? [] : [{ label: "Squares in finished regions", value: `${regions.size} of ${puzzle.size * puzzle.size}` }]),
-        ...(mistakes !== null ? [{ label: "Mistakes", value: String(mistakes) }] : []),
+        ...(mistakes !== null ? [{ label: usesRegionsAgreed(puzzle) ? "Strokes that broke a rule" : "Mistakes", value: String(mistakes) }] : []),
       ]}
     />
   );
@@ -706,7 +728,7 @@ export const fillominoPuzzle: PuzzleDefinition = {
   timeLimitMs: FILLOMINO_TIME_MS,
   revealMs: 8_000,
   generate: () => ({ type: "fillomino", fillominoRev: 1, size: FILLOMINO_SIZE, givens: new Array<number>(FILLOMINO_SIZE * FILLOMINO_SIZE).fill(0) }) satisfies FillominoPuzzleData,
-  check: (answer, puzzle) => puzzle.type === "fillomino" && fillominoSolvedGrid(puzzle.size, decodeFillomino(answer, puzzle)),
+  check: (answer, puzzle) => puzzle.type === "fillomino" && fillominoSolved(puzzle, answer),
   revealHeading: "The solution",
   IntroExample,
   Stage,

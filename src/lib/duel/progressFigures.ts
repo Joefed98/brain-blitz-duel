@@ -16,6 +16,7 @@
  * Every function is shared (phone and server): the decoders and replays it uses are the graders'.
  */
 import { usesStandard } from "./standard/stamps";
+import { regionsFinished, usesRegionsAgreed } from "./agreed/regions";
 import { gridProgressText } from "./gridPuzzles";
 import { swapwordBlindSwaps } from "./standard/word";
 import { blockGeometry, decodePlacements, verifyPlacements } from "./blockParty";
@@ -121,6 +122,9 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
     // The four grid puzzles born on the standard (1 Nov 2026): items on the solution, and those off it.
     case "fences":
     case "fillomino":
+      // Regions fillominoRev 4 (docs/gameplay/games/fillomino.md): others see finished regions only.
+      if (usesRegionsAgreed(puzzle) && puzzle.type === "fillomino") return { text: plural(regionsFinished(puzzle, answer), "region"), cost: null };
+      return gridProgressText(puzzle, answer);
     case "bridges":
     case "kakuro":
       return gridProgressText(puzzle, answer);

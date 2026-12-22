@@ -3626,6 +3626,10 @@ export interface FencesPuzzleData {
   clues: number[];
   /** The solver's difficulty grade (search nodes beyond pure deduction), public. */
   grade?: number;
+  /** fencesRev 2 (agreed/loopline.ts): pairs of tagged edges, both used or both left out (`opposite`: exactly one). */
+  ties?: { a: number; b: number; opposite?: true }[];
+  /** fencesRev 2: full speed by this many seconds. */
+  levelFullByS?: number;
   /** The loop's edges (fences.ts edge ids), sorted — private until the reveal. */
   solution?: number[];
 }
@@ -3643,6 +3647,10 @@ export interface FillominoPuzzleData {
   size: number;
   /** One per cell, row by row: the given number, or 0 for a blank. */
   givens: number[];
+  /** fillominoRev 4 (agreed/regions.ts): each link's cells hold the same number in different regions. */
+  links?: number[][];
+  /** fillominoRev 4: full speed by this many seconds. */
+  levelFullByS?: number;
   grade?: number;
   /** Every cell's number — private until the reveal. */
   solution?: number[];

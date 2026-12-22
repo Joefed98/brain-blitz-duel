@@ -140,7 +140,7 @@ marbles, Lost no marbles) went with the marble run.
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Right sizes | Fill the grid with no wrong numbers. | Classic | Clean | finish, `mistakes` = 0 |  | `fillomino.right-sizes` |
-| Quick fill | Fill the grid within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 45 s) |  | `fillomino.quick-fill` |
+| Quick fill | Fill the grid within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 45 s) |  | `fillomino.quick-fill` |
 
 #### Island Link (`bridges`)
 

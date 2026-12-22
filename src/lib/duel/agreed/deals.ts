@@ -11,6 +11,7 @@ export const AGREED_PINS = {
   roundtrip: "roundtripPreAgreed",
   codebreaker: "codebreakerPreAgreed",
   tower: "towerPreAgreed",
+  fillomino: "fillominoPreAgreed",
 } as const satisfies Record<string, DealPin>;
 
 export type AgreedType = keyof typeof AGREED_PINS;
@@ -31,7 +32,10 @@ const OLDER_ERAS: readonly DealPin[] = [
   "preLogicOverhaul1",
   "preLogic2",
   "preTowerScatter",
+  "preRegionsGiven",
 ];
+
+export const isAgreedType = (type: string): type is AgreedType => Object.hasOwn(AGREED_PINS, type);
 
 /** True when this game deals its agreed rules now (nothing older pinned). */
 export function dealsAgreed(type: AgreedType): boolean {

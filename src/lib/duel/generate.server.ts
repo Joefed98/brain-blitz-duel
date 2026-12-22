@@ -174,10 +174,11 @@ import { generateBridges } from "./bridges.server";
 import { dealLogicLevel } from "./logicLevelDeal.server";
 import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
 import { generateQueens } from "./queens.server";
-import { dealsAgreed } from "./agreed/deals";
+import { dealsAgreed, isAgreedType } from "./agreed/deals";
 import { dealCodebreakerAgreed } from "./agreed/codebreaker.server";
 import { dealQueensAgreed } from "./agreed/queens.server";
 import { dealRoundTripAgreed } from "./agreed/roundTrip";
+import { dealRegionsAgreed } from "./agreed/regions.server";
 import { dealTowerAgreed } from "./agreed/tower.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
@@ -361,8 +362,9 @@ function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
 /** A D4 level deal carries its level's full-speed time (`levelFullByS`), so a later retune never moves it. */
 function stampPlLevelSpeed(puzzle: PuzzleData, level: Level): PuzzleData {
   if (!PL_LEVEL_SPEED_GAMES.includes(puzzle.type)) return puzzle;
-  // An agreed deal (agreed/, 22 Dec 2026) already carries its own.
   if (storedLevelFullByS(puzzle) !== null) return puzzle;
+  // An agreed deal (agreed/, 22 Dec 2026) already carries its own, from its trial constants.
+  if ("levelFullByS" in puzzle && isAgreedType(puzzle.type) && dealsAgreed(puzzle.type)) return puzzle;
   const fullByS = settingsFullByS(gameLevelSettings(puzzle.type, level));
   return fullByS === null ? puzzle : ({ ...puzzle, levelFullByS: fullByS } as unknown as PuzzleData);
 }
@@ -381,6 +383,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Depth batch 4 (docs/depth/d4-pattern.md): eight Pattern / Logic games deal their 200-point stamp.
   const depth = dealDepth4(type, context);
   if (depth) return depth;
+  // Agreed deals (agreed/, 22 Dec 2026) replace the games' level deals and banks below.
+  if (type === "fillomino" && dealsAgreed("fillomino")) return dealRegionsAgreed(gameSeed(type, context), context.level ?? "normal");
   // Polypotions' levels (the Logic overhaul, logicLevels.ts) come from their own proved banks, before today's bank.
   if (type === "tubes") {
     const lv = levelSettings<TubesLevel>("tubes", context.level);
