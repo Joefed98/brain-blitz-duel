@@ -9,6 +9,7 @@ import { puzzleTimeLimitMs } from "../catalogue";
 import { decodeTimeline, type TimedDraft } from "../standard/timeline";
 import type { PuzzleData } from "../types";
 import { gradeLookoutPlay } from "./lookout.server";
+import { gradeNucleusPlay } from "./nucleus.server";
 import { gradeRoundaboutPlay } from "./roundabout.server";
 import { gradeSliderPlay } from "./slider.server";
 import { gradeForagePlay } from "./forage.server";
@@ -38,6 +39,7 @@ export function gradeWordPlay(args: { puzzle: PuzzleData; body: string; timeline
     case "swapword": return gradeSwapwordPlay(puzzle, input);
     case "tilegrid": return gradeInterlockPlay(puzzle, input);
     case "wordhunt": return gradeForagePlay(puzzle, input);
+    case "wordsmith": return gradeNucleusPlay(puzzle, input);
     default: throw new Error(`No Word gameplay grade for ${puzzle.type}`);
   }
 }

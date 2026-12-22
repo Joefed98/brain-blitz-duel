@@ -6,6 +6,7 @@ import type { Level } from "@/lib/levels/levels";
 import type { GenerateContext } from "../generate.server";
 import type { PuzzleData, PuzzleType } from "../types";
 import { dealLookoutPlay } from "./lookout.server";
+import { dealNucleusPlay } from "./nucleus.server";
 import { dealRoundaboutPlay } from "./roundabout.server";
 import { dealSliderPlay } from "./sliderDeal.server";
 import { dealStrikeoutPlay } from "./strikeout.server";
@@ -25,6 +26,7 @@ export function dealWordPlay(type: PuzzleType, context: GenerateContext): Puzzle
     case "swapword": return dealSwapwordPlay(level, context.bankSeed);
     case "tilegrid": return dealInterlockPlay(level, context.bankSeed);
     case "wordhunt": return dealForagePlay(level, context.bankSeed);
+    case "wordsmith": return dealNucleusPlay(level, context.bankSeed);
     default: return null;
   }
 }

@@ -332,8 +332,8 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Every last letter | Make a word that uses every tile. | Classic | Max-out | `pangramBonus` > 0 |  | `wordsmith.every-last-letter` |
-| Fifteen and counting | Make 15 words. | Classic | Target | `words` count ≥ 15 |  | `wordsmith.fifteen-and-counting` |
+| Short and sweet | Score 150 or more with six words or fewer. | Classic | Max-out | `score` ≥ 150, `words` count ≤ 6 |  | `wordsmith.short-and-sweet` |
+| Critical mass | Reach the target. | Classic | Target | `score` ≥ 150 |  | `wordsmith.critical-mass` |
 | Nuclear | Score 180 or more. | Classic | Big score | `score` ≥ 180 |  | `wordsmith.nuclear` |
 
 #### Forage (`wordhunt`)

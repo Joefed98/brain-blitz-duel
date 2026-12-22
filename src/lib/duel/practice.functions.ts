@@ -1,4 +1,4 @@
-import { usesWordPlay } from "./wordPlay/stamps";
+import { usesWordPlay, wordPlayDealt } from "./wordPlay/stamps";
 import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION } from "@/lib/arcade/orbit";
 import { wordSlideSize } from "./wordSlide";
 import { ANSWER_MAX, COUNT_MAX, EXTRA_MAX, FOUND_MAX, KEY_MAX, LIST_MAX, NUMBER_MAX, PATH_MAX, PUZZLE_MAX, SEALED_MAX, SHORT_MAX, WORD_MAX } from "./inputLimits";
@@ -212,7 +212,7 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
     const liveFromBank = LIVE_INTRO_EXAMPLE_TYPES.has(type);
     const made = liveFromBank
       ? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type, { bankSeed: INTRO_EXAMPLE_SEED }))
-      : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, { unblockRow }));
+      : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" && !wordPlayDealt("wordsmith") ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, { unblockRow }));
     const { pub, priv } = splitPuzzle(made);
     return { puzzle: pub as PuzzleData, sealed: await sealDeal(pub as PuzzleData, priv as Loose, { __example: INTRO_EXAMPLE_ID, __dealtAt: Date.now() }) };
   });
@@ -608,6 +608,7 @@ async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found
   if (data.puzzle.type !== "wordsmith") {
     return { valid: false as const, points: 0, word: "", reason: "Not this round." };
   }
+  if (usesWordPlay(data.puzzle, "wordsmith")) return (await import("./wordPlay/nucleus.server")).checkNucleusWord(data.puzzle, String(data.word ?? ""), found);
   const { checkWordsmithWord } = await import("./wordsmith.server");
   return checkWordsmithWord(data.puzzle.letters, String(data.word ?? ""), found, data.puzzle.wordsmithRev, wordsmithMinLength(data.puzzle));
 }

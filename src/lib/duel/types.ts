@@ -237,6 +237,11 @@ export interface WordsmithPuzzleData {
   minLength?: number;
   /** Levels (D1, 21 Nov 2026): word points at which the words part is full (Hard 80, Expert 70); absent = the stamp's curve. */
   wordsFullAt?: number;
+  /** The Word gameplay build (wordsmithRev 8, wordPlay/nucleus.ts): the word value that ends the run, and par for outer letters used. */
+  target?: number;
+  usesPar?: number;
+  /** wordsmithRev 8: the speed points are full by this time on the round clock. */
+  fullByMs?: number;
 }
 
 /** One combining step: two values and an operator, giving a new value. */

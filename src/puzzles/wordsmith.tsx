@@ -1,4 +1,6 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
+import { usesWordPlay, wordPlayDealt } from "@/lib/duel/wordPlay/stamps";
+import { runNucleus } from "@/lib/duel/wordPlay/nucleus";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import { WordsmithRing } from "@/components/puzzles/WordsmithRing";
 import { WordsmithPuzzle } from "@/components/puzzles/WordsmithPuzzle";
@@ -36,7 +38,7 @@ function IntroExample() {
           ))}
         </ul>
       </div>
-      <p className="text-xs text-muted-foreground">No plurals. Longer words score more: 9+ letters is 15 word points. More word points, higher score; the word that uses every tile adds a {WORDSMITH_V3_PANGRAM_BONUS}-point bonus, {roundMaxFor("wordsmith")} only with it. You have 100 seconds.</p>
+      <p className="text-xs text-muted-foreground">{wordPlayDealt("wordsmith") ? "Reach the target. Each outer letter has 3 uses; the word that uses every tile is free and refills them." : <>No plurals. Longer words score more: 9+ letters is 15 word points. More word points, higher score; the word that uses every tile adds a {WORDSMITH_V3_PANGRAM_BONUS}-point bonus, {roundMaxFor("wordsmith")} only with it. You have 100 seconds.</>}</p>
     </div>
   );
 }
@@ -68,6 +70,7 @@ function myWords(answer: string | null | undefined): string[] {
 /** Stage 12's shared finish: the words made ("14 words"), the reveal's headline; an open game, so no total. */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "wordsmith") return null;
+  if (usesWordPlay(puzzle, "wordsmith")) return count(Math.min(runNucleus(puzzle, myWords(answer)).value, puzzle.target ?? 0), puzzle.target ?? null, "points");
   return count(myWords(answer).length, null, "words");
 }
 
@@ -84,10 +87,13 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const pangramFound = mine.some((w) => w.length >= puzzle.letters.length);
   const points = typeof myExtra?.["points"] === "number" ? (myExtra["points"] as number) : mine.reduce((sum, w) => sum + wordsmithPoints(w), 0);
   const counted = mine.filter((w) => everyday.has(w)).length;
+  // wordsmithRev 8 (wordPlay/nucleus.ts): the value against the target and the outer uses against par.
+  const run = usesWordPlay(puzzle, "wordsmith") ? runNucleus(puzzle, mine) : null;
+  const paid = new Map(run?.words.map((w) => [w.word, w.points]));
   const longest = mine.reduce((best, w) => (w.length > best.length ? w : best), "");
   const yours: RevealChip[] = [...mine]
     .sort((a, b) => b.length - a.length || a.localeCompare(b))
-    .map((w) => ({ text: w, sub: wordsmithPoints(w), kind: w === longest && mine.length > 1 ? "longest" : everyday.has(w) ? "found" : "bonus" }));
+    .map((w) => ({ text: w, sub: paid.get(w) ?? wordsmithPoints(w), kind: w === longest && mine.length > 1 ? "longest" : everyday.has(w) ? "found" : "bonus" }));
   const missed = (puzzle.words ?? [])
     .filter((entry) => !mine.includes(entry.word))
     .sort((a, b) => b.word.length - a.word.length || b.points - a.points)
@@ -99,7 +105,11 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       <RevealHeadline>{mine.length} {mine.length === 1 ? "word" : "words"}</RevealHeadline>
       <RevealNumbers
         countAfterMs={dropEndsMs(yours.length)}
-        items={[
+        items={run ? [
+          { id: "points", label: "Points", value: `${run.value}/${puzzle.target ?? 0}`, tone: run.reached ? "gold" : undefined },
+          { id: "uses", label: "Uses / par", value: `${run.uses}/${puzzle.usesPar ?? 0}`, tone: run.reached && run.uses <= (puzzle.usesPar ?? 0) ? "gold" : undefined },
+          { id: "pangram", label: "Every-tile word", value: pangramFound ? "Found" : "Missed", tone: pangramFound ? "gold" : undefined },
+        ] : [
           { id: "points", label: "Word points", value: points, tone: "gold" },
           { id: "counted", label: "Board words found", value: `${counted}/${puzzle.wordCount ?? everyday.size}` },
           { id: "pangram", label: "Every-tile word", value: pangramFound ? "Found" : "Missed", tone: pangramFound ? "gold" : undefined },

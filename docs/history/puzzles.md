@@ -441,3 +441,8 @@ it did.
   of 36 tiles on Easy and Normal, 25 on Hard, 24 on Expert. Misses cost nothing; repeats pay nothing. 6 by 6 at every
   level; Hard and Expert count five letters or more. `forageBank.server.ts` (`scripts/forage-play-bank.ts`).
   forage-play-check.
+- **Nucleus `wordsmithRev 8`**: a target (Easy 34, Normal 17, Hard 19, Expert 21) that ends the run; base word values, the
+  charges and the free every-tile word as on rev 7, no every-tile bonus. 20 for the fewest outer uses paid against par (the
+  best everyday route found without the every-tile word, plus a fifth), refills never taking any off. The box shows a word's
+  worth and uses before Enter; Bank shows when nothing on the ring can still be made. `nucleusBank.server.ts`
+  (`scripts/nucleus-play-bank.ts`). nucleus-play-check.

@@ -9,7 +9,7 @@ export interface GameGuide {
 
 /** At Normal, every game with help copy. */
 export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
-  wordsmith: {"goal":"Make words that use the centre letter.","how":["Tap letters, then Enter. 4+ letters a word.","Use each tile once. No plurals.","Shuffle is free; the centre stays put."]},
+  wordsmith: {"goal":"Reach the target with words that use the centre letter.","how":["Tap or type letters, then Enter. 4+ letters a word, each tile once, no plurals.","Each outer letter has 3 uses, then goes dark. The centre never runs out.","Longer words are worth much more for each letter used. The box shows a word’s worth and its uses before you Enter."]},
   tilegrid: {"goal":"Build one crossword from all your tiles, with two words meeting on every cross.","how":["Tap a tile, then a square to place it, or drag it.","Each hollow cross needs a word across and a word down through it. It fills when both are real.","Tap Done when every tile is down. All of them must connect, in words of 3+ letters."]},
   balance: {"goal":"Balance each of the four scales.","how":["Tap a weight, then a notch on the beam.","Further out counts for more.","Tap a hung weight to pick it up: moving it to another notch is free; tap it again to put it back."]},
   wordslide: {"goal":"Slide rows and columns until every row is a word.","how":["Swipe a row or column; letters wrap round. Each slide is a move.","Lock a finished word and columns slide past it. You have 2 padlocks.","One row left? Tap two of its letters to swap them, one move."]},

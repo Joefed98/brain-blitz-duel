@@ -284,9 +284,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bomb", "Bomb squad", "Defuse an Expert bomb.", "E", "finish", true, all(FIN)),
 
   /* ================================================================ Word */
-  // Nucleus (wordsmith): words 180 + every-tile word 20.
-  ch("wordsmith", "Every last letter", "Make a word that uses every tile.", "C", "maxout", false, all(f("pangramBonus", "gt", 0))),
-  ch("wordsmith", "Fifteen and counting", "Make 15 words.", "C", "target", false, all(len("words", "gte", 15))),
+  // Nucleus (wordsmith), wordsmithRev 8: 150 at the target + speed 30 (50 s) + letters used 20 (par).
+  ch("wordsmith", "Short and sweet", "Score 150 or more with six words or fewer.", "C", "maxout", false, all(sc("gte", 150), len("words", "lte", 6))),
+  ch("wordsmith", "Critical mass", "Reach the target.", "C", "target", false, score(150)),
   ch("wordsmith", "Nuclear", "Score 180 or more.", "C", "bigscore", false, score(180)),
   // Forage (wordhunt), wordHuntRev 7: 150 at the target + speed 30 (45 s) + coverage 20 (27 tiles).
   ch("wordhunt", "Gold digger", "Find a word through the gold tile.", "C", "target", false, all(len("goldWords", "gte", 1))),

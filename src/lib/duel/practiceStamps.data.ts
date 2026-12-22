@@ -129,6 +129,6 @@ export const PRACTICE_STAMPS = {
   "wordhunt": "puzzleScoreRev=3 speedPar=1 wordHuntRev=7",
   "wordsearch": "puzzleScoreRev=3 speedPar=1 wordSearchRev=8",
   "wordslide": "puzzleScoreRev=3 speedPar=1 wordSlideRev=8",
-  "wordsmith": "puzzleScoreRev=3 speedPar=1 wordsmithRev=7",
+  "wordsmith": "puzzleScoreRev=3 speedPar=1 wordsmithRev=8",
   "wordthief": "puzzleScoreRev=3 speedPar=1 thiefRev=1",
 } as const;

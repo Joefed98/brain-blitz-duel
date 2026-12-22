@@ -447,6 +447,10 @@ function wordsmithSummary(result: RoundResultRow, puzzle: PuzzleData): BuiltDeta
     : [];
   const points = typeof result.extra?.["points"] === "number" ? result.extra["points"] : 0;
   if (words.length === 0) return { summary: "No words", detail: [] };
+  if (puzzle.type === "wordsmith" && usesWordPlay(puzzle)) {
+    // wordsmithRev 8: the value against the target, and the outer uses against par.
+    return { summary: `${points} of ${puzzle.target ?? 0} points, ${Number(result.extra?.["uses"] ?? 0)} letter uses (par ${puzzle.usesPar ?? 0}) → ${result.score}`, detail: words };
+  }
   return {
     // wordsmithRev 1 and later score word points on a curve (scoring.ts); only older rounds use 2.5 ×.
     summary:

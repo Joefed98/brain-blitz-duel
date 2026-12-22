@@ -384,6 +384,7 @@ import { snapScoreHelp } from "./standard/snapRules";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
 import { SWAPWORD_PLAY_INSTRUCTIONS } from "./wordPlay/swapword";
+import { NUCLEUS_PLAY_INSTRUCTIONS } from "./wordPlay/nucleus";
 import { FORAGE_PLAY_INSTRUCTIONS } from "./wordPlay/forage";
 import { INTERLOCK_PLAY_INSTRUCTIONS } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INSTRUCTIONS } from "./wordPlay/strikeout";
@@ -420,7 +421,7 @@ export interface PuzzleInstructions {
 
 function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
   return {
-    wordsmith: {
+    wordsmith: wordPlayDealt("wordsmith") ? NUCLEUS_PLAY_INSTRUCTIONS : {
       goal: "Make words that use the centre letter.",
       how: [
         { action: "Tap letters,", detail: "then Enter. 4+ letters a word." },

@@ -8,6 +8,7 @@ import { letterWheelJarIntro } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchIntro, strikeoutDepthIntro } from "./depth/stretchShapes";
 import { parBonusIntro } from "./parBonusText";
 import { SWAPWORD_PLAY_INTRO } from "./wordPlay/swapword";
+import { NUCLEUS_PLAY_INTRO } from "./wordPlay/nucleus";
 import { FORAGE_PLAY_INTRO } from "./wordPlay/forage";
 import { INTERLOCK_PLAY_INTRO } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INTRO } from "./wordPlay/strikeout";
@@ -52,7 +53,7 @@ const arcadeOpen = (counts: string, penalty?: string) =>
 function introScoreTemplates(): Record<PuzzleType, string> {
   return {
     // Word
-    wordsmith: "Longer words score more; a bonus for the word using every tile. Up to {max}.",
+    wordsmith: wordPlayDealt("wordsmith") ? NUCLEUS_PLAY_INTRO : "Longer words score more; a bonus for the word using every tile. Up to {max}.",
     wordhunt: wordPlayDealt("wordhunt") ? FORAGE_PLAY_INTRO : preWordRedesignPinned()
       ? "Longer words score more; bonuses for 6+ letters and the gold tile. Up to {max}."
       : "Gold doubles a word. Light every tile for 30 extra points. Up to {max}.",
