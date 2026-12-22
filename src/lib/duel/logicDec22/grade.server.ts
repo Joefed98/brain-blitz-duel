@@ -8,6 +8,8 @@ import { leftWrongKeys, listLessOne } from "../notesFree";
 import type { PuzzleData } from "../types";
 import type { StandardGame, StandardInput, StandardResult } from "../standard/grade.server";
 import { speedPoints } from "../standard/shape";
+import { decodeBulbs, decodeLampDots, lampCell } from "../lightUp";
+import { LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_SCORE } from "./tentsRules";
 
 type Of<T extends PuzzleData["type"]> = Extract<PuzzleData, { type: T }>;
@@ -63,5 +65,54 @@ export const tentsCampGame: StandardGame = {
     const total = p.trees.length;
     const credit = (s.share * right) / total + ctx.early(s.early / total, right) - s.wrongOff * wrong;
     return { finished: false, credit, facts: { correct: right, wrong } };
+  },
+};
+
+/* ------------------------------------------------------------------ Lamplighter (lampRev 1) */
+
+/**
+ * The distinct squares that wrongly held a lamp. Free: a lamp turned on through its facings to a dot with no other square
+ * touched in between (so a bracket's tap cycle to a dot costs nothing, nor an ordinary bulb's next tap).
+ */
+export function lampMistakes(p: Of<"lightup">, drafts: readonly { draft: string }[]): number {
+  const answer = new Set((p.solution ?? []).map(lampCell));
+  const boards = ["", ...drafts.map((d) => d.draft)].map((d) => ({
+    lamps: new Map(decodeBulbs(d, p).map((l) => [lampCell(l), l])),
+    dots: new Set(decodeLampDots(d)),
+  }));
+  const mark = (b: (typeof boards)[number], cell: number) => (b.dots.has(cell) ? "dot" : (b.lamps.get(cell) ?? "none"));
+  /** The step from board i - 1 to i touched only `cell`. */
+  const only = (i: number, cell: number) => {
+    const [a, b] = [boards[i - 1]!, boards[i]!];
+    return [...new Set([...a.lamps.keys(), ...b.lamps.keys(), ...a.dots, ...b.dots])].every((c) => c === cell || mark(a, c) === mark(b, c));
+  };
+  const wrong = new Set<number>();
+  for (let i = 1; i < boards.length; i++)
+    for (const cell of boards[i]!.lamps.keys()) {
+      if (answer.has(cell) || wrong.has(cell) || boards[i - 1]!.lamps.has(cell)) continue;
+      let k = i;
+      while (k + 1 < boards.length && boards[k + 1]!.lamps.has(cell) && only(k + 1, cell)) k++;
+      const free = k + 1 < boards.length && only(i, cell) && only(k + 1, cell) && boards[k + 1]!.dots.has(cell);
+      if (!free) wrong.add(cell);
+    }
+  return wrong.size;
+}
+
+export const lampGame: StandardGame = {
+  parts: (puzzle, draft) => {
+    const p = puzzle as Of<"lightup">;
+    const answer = new Set(p.solution ?? []);
+    return decodeBulbs(draft, p).filter((l) => answer.has(l)).length;
+  },
+  grade(input, ctx) {
+    const p = input.puzzle as Of<"lightup">;
+    const s = LAMP_SCORE;
+    if (input.graded.isCorrect) return clean(input, { speed: s.speed, clean: s.clean, per: s.perWrong }, input.drafts ? lampMistakes(p, input.drafts) : null);
+    const answer = new Set(p.solution ?? []);
+    const lamps = decodeBulbs(input.answer, p);
+    const right = lamps.filter((l) => answer.has(l)).length;
+    const other = lamps.length - right;
+    const credit = (s.share * right) / answer.size + ctx.early(s.early / answer.size, right) - s.wrongOff * other;
+    return { finished: false, credit, facts: { right, other } };
   },
 };

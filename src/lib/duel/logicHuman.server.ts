@@ -17,7 +17,8 @@ import { bridgesDeductions } from "./bridges.server";
 import { fencesDeductions } from "./fences.server";
 import { fillominoDeductions } from "./fillomino.server";
 import { fillominoSolvedGrid } from "./fillomino";
-import { orth, sightLine, lightUpHeightOf } from "./lightUp";
+import { lampModel } from "./logicDec22/lampModel.server";
+import { lampFacing, orth, sightLine, lightUpHeightOf } from "./lightUp";
 import { rectArea, rectHas, rectValid, shikakuHeightOf, type ShikakuRect } from "./shikaku";
 import { orthNeighbours, tentsAllReach, tentsHeightOf, tentsMatchTrees, tentsOpenGround } from "./tents";
 import { trNeighbours, trSide } from "./trail";
@@ -503,7 +504,7 @@ export function solveLikePerson(puzzle: PuzzleData): HumanSolve {
     case "tents":
       return solveLikeAPerson(tentsModel(puzzle));
     case "lightup":
-      return solveLikeAPerson(lightUpModel(puzzle));
+      return puzzle.brackets?.length ? solveLikeAPerson(lampModel(puzzle)) : solveLikeAPerson(lightUpModel(puzzle));
     case "shikaku":
       return solveLikeAPerson(shikakuModel(puzzle));
     case "trail":
@@ -539,7 +540,8 @@ export function personEntrySeconds(puzzle: PuzzleData): number {
     case "tents":
       return (puzzle as TentsPuzzleData).trees.length * action(1);
     case "lightup":
-      return ((puzzle as LightUpPuzzleData).solution?.length ?? 0) * action(1);
+      // A corner lamp takes a tap for each facing up to its own.
+      return ((puzzle as LightUpPuzzleData).solution ?? []).reduce((n, lamp) => n + action(Math.max(1, lampFacing(lamp) + 1)), 0);
     case "shikaku":
       return (puzzle as ShikakuPuzzleData).clues.length * action(2);
     case "trail":

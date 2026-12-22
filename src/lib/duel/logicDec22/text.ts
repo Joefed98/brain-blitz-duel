@@ -6,6 +6,7 @@ import type { PuzzleInstructionLine, PuzzleInstructions } from "../instructions"
 import { puzzleScoreList } from "../scoreList";
 import type { PuzzleType } from "../types";
 import { logicDec22Live, type LogicDec22Level } from "./live";
+import { LAMP_LEVELS, LAMP_SCORE } from "./lampRules";
 import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
 
 export interface LogicDec22Text extends PuzzleInstructions {
@@ -49,6 +50,33 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         total: 200,
       }),
       intro: "Pitch every tent; bonuses for speed and no wrong tents. Up to 200.",
+    };
+  },
+  lightup: () => {
+    const s = LAMP_SCORE;
+    const l = LAMP_LEVELS;
+    return {
+      goal: "Place lamps so every open square is lit.",
+      how: [
+        { action: "A lamp lights", detail: "its row and column up to a wall. Lamps must never shine on each other." },
+        { action: "A wall’s number", detail: "is how many lamps touch it." },
+        { action: "On a square with corner ticks", detail: "a lamp lights only two sides, shown by its arrows. Tap again to turn it." },
+        help("The two covered sides", "of a corner lamp stop light: a lamp shining at its hood is no clash."),
+        help("Tap a square", "for a lamp, again for a dot, again to clear. On corner ticks: up and left, up and right, down and right, down and left, a dot, then clear."),
+        help("Dots", "are your notes; light passes over them and they never score."),
+        help("A square with corner ticks", "can stay empty if another lamp lights it. A corner lamp still counts for the walls it touches."),
+        help("Lamps turn red", "when they shine on each other. A wall’s number gets a gold tick once it has its lamps."),
+        help("Levels:", `Easy is 9 × ${l.easy.height} with one corner square; Normal has two; Hard 9 × ${l.hard.height} has three and one stays empty; Expert 9 × ${l.expert.height} has three and fewer numbers.`),
+      ],
+      score: puzzleScoreList({
+        finish: "light every square with no clash and every number met",
+        speed: speedOf(s.speed, l),
+        bonuses: [{ label: "Clean board", how: `no lamp on a wrong square, ${s.perWrong} less for each (free if you tap it straight on to a dot; turning a lamp is always free)`, max: s.clean }],
+        unfinished: "the share of lamps right, facing the right way, more for placing them early",
+        penalties: [`When not finished, each other lamp costs ${s.wrongOff}`],
+        total: 200,
+      }),
+      intro: "Light every square; bonuses for speed and no wrong lamps. Up to 200.",
     };
   },
 };

@@ -5,6 +5,8 @@
  *
  *   bun scripts/logic-dec22-bank.ts <game…> [--level=hard]   write the banks (on every core)
  *   bun scripts/logic-dec22-bank.ts <game…> --check          rebuild every entry from its own seed and compare
+ *                                          --check --every=20 (one entry in 20: Trail's search takes seconds a board)
+ *   BANK_JOBS=2 uses two cores.
  */
 import { cpus } from "node:os";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +16,8 @@ import { LOGIC_DEC22_LEVELS, type LogicDec22Level } from "../src/lib/duel/logicD
 
 export interface BankSpec {
   file: string;
-  size: number;
+  /** Boards a level keeps. */
+  size: number | Readonly<Record<LogicDec22Level, number>>;
   /** One try under the seeded randomness: a proved entry, or null. */
   attempt(level: LogicDec22Level): unknown | null;
   /** Tries in a worker's block. */
@@ -25,6 +28,7 @@ type Entry = { i: number } & Record<string, unknown>;
 /** The builders, loaded on demand so one game's bank never needs another's. */
 export const LOGIC_DEC22_BANKS: Readonly<Record<string, () => Promise<BankSpec>>> = {
   tents: async () => ({ file: "tentsBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/tents.server")).tryTentsCamp, block: 60 }),
+  lightup: async () => ({ file: "lampBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/lamp.server")).tryLamp, block: 400 }),
 };
 
 const LEVEL_SEED: Readonly<Record<LogicDec22Level, number>> = { easy: 20261222, normal: 20262222, hard: 20263222, expert: 20264222 };
@@ -36,8 +40,11 @@ export function rebuildEntry(spec: BankSpec, level: LogicDec22Level, i: number):
 export const bankPath = (spec: BankSpec) => new URL(`../src/lib/duel/logicDec22/${spec.file}`, import.meta.url);
 export const readBank = (spec: BankSpec) => JSON.parse(readFileSync(bankPath(spec), "utf8")) as Record<LogicDec22Level, Entry[]>;
 
+const sizeOf = (spec: BankSpec, level: LogicDec22Level) => (typeof spec.size === "number" ? spec.size : spec.size[level]);
+
 async function buildLevel(game: string, spec: BankSpec, level: LogicDec22Level): Promise<Entry[]> {
   const block = spec.block ?? 200;
+  const size = sizeOf(spec, level);
   const done = new Map<number, Entry[]>();
   let next = 0;
   const kept = (): { list: Entry[]; full: boolean } => {
@@ -47,11 +54,11 @@ async function buildLevel(game: string, spec: BankSpec, level: LogicDec22Level):
       for (const e of done.get(b)!) {
         const { i: _i, ...rest } = e;
         const key = JSON.stringify(rest);
-        if (seen.has(key) || list.length >= spec.size) continue;
+        if (seen.has(key) || list.length >= size) continue;
         seen.add(key);
         list.push(e);
       }
-    return { list, full: list.length >= spec.size };
+    return { list, full: list.length >= size };
   };
   const worker = async () => {
     const proc = Bun.spawn(["bun", import.meta.path, game, `--worker=${level}`], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
@@ -73,7 +80,7 @@ async function buildLevel(game: string, spec: BankSpec, level: LogicDec22Level):
     }
     proc.kill();
   };
-  await Promise.all(Array.from({ length: Math.max(1, cpus().length) }, worker));
+  await Promise.all(Array.from({ length: Number(process.env.BANK_JOBS) || Math.max(1, cpus().length) }, worker));
   return kept().list;
 }
 
@@ -103,9 +110,11 @@ if (import.meta.main) {
       if (only && level !== only) continue;
       const started = Date.now();
       if (args.includes("--check")) {
-        const bad = bank[level].filter((e) => JSON.stringify(rebuildEntry(spec, level, e.i)) !== JSON.stringify(e));
-        if (bad.length || bank[level].length !== spec.size) failed++;
-        console.log(`${bad.length ? "FAIL" : "PASS"} ${game} ${level}: ${bank[level].length} boards, ${bad.length} differ from their seed's rebuild (${Date.now() - started} ms)`);
+        const every = Number(args.find((a) => a.startsWith("--every="))?.slice(8) ?? 1);
+        const picked = bank[level].filter((_, k) => k % every === 0);
+        const bad = picked.filter((e) => JSON.stringify(rebuildEntry(spec, level, e.i)) !== JSON.stringify(e));
+        if (bad.length || bank[level].length !== sizeOf(spec, level)) failed++;
+        console.log(`${bad.length ? "FAIL" : "PASS"} ${game} ${level}: ${bank[level].length} boards, ${picked.length} rebuilt, ${bad.length} differ from their seed's rebuild (${Date.now() - started} ms)`);
         continue;
       }
       bank[level] = await buildLevel(game, spec, level);

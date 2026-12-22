@@ -5,6 +5,7 @@
 import { randomBelow } from "../random";
 import { saltSeed } from "../seededRng";
 import { logicDec22Level, logicDec22Live, type LogicDec22Level } from "./live";
+import { dealLamp } from "./lamp.server";
 import { dealTentsCamp } from "./tents.server";
 
 export interface LogicDec22Context {
@@ -17,6 +18,7 @@ type Redeal = (stamps: Record<string, unknown>, context: LogicDec22Context) => R
 
 const GAMES: Partial<Record<string, Redeal>> = {
   tents: dealTentsCamp,
+  lightup: dealLamp,
 };
 
 export function dealLogicDec22<T extends { type: string }>(puzzle: T, context?: { level?: string | undefined; bankSeed?: number | undefined }): T {

@@ -32,7 +32,8 @@ import { leftWrongKeys, listLessOne, usesNotesFree } from "../notesFree";
 import { LOGIC_EARLY_POINTS, LOGIC_SHARE_POINTS, LOGIC_STANDARD, type LogicStandardType, floodSpareMoves } from "./logicRules";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { killerFullByS } from "../killerSudoku";
-import { byStamp, tentsCampGame } from "../logicDec22/grade.server";
+import { byStamp, lampGame, tentsCampGame } from "../logicDec22/grade.server";
+import { LAMP_REV_CORNER } from "../logicDec22/lampRules";
 import { TENTS_REV_CAMP } from "../logicDec22/tentsRules";
 
 type Of<T extends PuzzleData["type"]> = Extract<PuzzleData, { type: T }>;
@@ -384,4 +385,5 @@ const lightup: StandardGame = {
 /** This category's standard games, read by the grader (games.server.ts). */
 export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, sudoku, tower, tubes, safe, bomb, nonogram, flood,
   tents: byStamp((p) => (p as Of<"tents">).tentsRev === TENTS_REV_CAMP, tentsCampGame, tents),
-  shikaku, lightup };
+  shikaku,
+  lightup: byStamp((p) => (p as Of<"lightup">).lampRev === LAMP_REV_CORNER, lampGame, lightup) };

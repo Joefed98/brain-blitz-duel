@@ -3546,6 +3546,12 @@ export interface LightUpPuzzleData {
   walls: number[];
   /** Parallel to walls: the number, or -1 for a plain wall. */
   wallNumbers: number[];
+  /** Rules revision (logicDec22/lampRules.ts, 22 Dec 2026): 1 = brackets hold corner lamps. Absent = the older rules. */
+  lampRev?: number;
+  /** lampRev 1: the bracket squares. */
+  brackets?: number[];
+  /** lampRev 1: speed is full by this many seconds. */
+  fullByS?: number;
   /** The unique bulb layout — private until the reveal. */
   solution?: number[];
 }

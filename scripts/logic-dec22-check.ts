@@ -28,7 +28,7 @@ import type { Dec22Case, Dec22Spec } from "./logic-dec22/kit";
 import { sentAnswer } from "./standard-lib";
 
 /** The games built so far, in the category's order. */
-export const DEC22_GAMES = ["tents"] as const;
+export const DEC22_GAMES = ["tents", "lightup"] as const;
 
 const args = process.argv.slice(2);
 const part = args.find((a) => a.startsWith("--part="))?.slice(7).split("/").map(Number) ?? [1, 1];
