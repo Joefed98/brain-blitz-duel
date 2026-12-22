@@ -74,7 +74,7 @@ import { RUMMY_REV, RUMMY_STD_SPEC } from "./cards/rummy";
 import { NIGHTSHIFT_STD_SPEC, SHIFT_REV } from "./nightshift";
 import { MG_REV, MG_STD_SPEC, MG_V1_BAND_CURVE } from "./cards/muggins";
 import { MINIGOLF_REV_SIG, MINIGOLF_STD_SPEC_V5 } from "./minigolf";
-import { RC_REV, RC_STD_SPEC, RC_V1_BAND_CURVE } from "./reactor";
+import { RC_REV_DEALT, RC_STD_SPEC_V2, RC_V2_BAND_CURVE } from "./reactor";
 import { MINIGOLF_REV_D6, MINIGOLF_STD_SPEC_V4 } from "./minigolf";
 import { POOL_REV, POOL_STD_SPEC } from "./pool";
 import { CURLING_REV, CURLING_STD_SPEC } from "./curling";
@@ -258,7 +258,7 @@ export const LIVE_BANDS = {
   rummy: { field: "rummyRev", rev: RUMMY_REV, curve: stdCoreCurve(RUMMY_STD_SPEC), std: RUMMY_STD_SPEC, born: true },
   muggins: { field: "mugginsRev", rev: MG_REV, curve: MG_V1_BAND_CURVE, std: MG_STD_SPEC, born: true },
   // The Reactor (Action, 19 Dec 2026): born on the arcade scoring standard at reactorRev 1.
-  reactor: { field: "reactorRev", rev: RC_REV, curve: RC_V1_BAND_CURVE, std: RC_STD_SPEC, born: true },
+  reactor: { field: "reactorRev", rev: RC_REV_DEALT, curve: RC_V2_BAND_CURVE, std: RC_STD_SPEC_V2, born: true },
   // The Sports group (30 Oct 2026): on the arcade scoring standard from their first stamp (the core's straight line, the spec's parts).
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026): the same four parts on the hole bank.
   // D6 (27 Nov 2026): golfRev 4, golfRev 3's holes on each level's own figures.

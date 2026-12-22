@@ -27,7 +27,7 @@ import {
   RC_KEY_START,
   RC_KEY_STEAM,
   RC_KEY_VENT,
-  RC_REV,
+  RC_REV_DEALT,
   type RcState,
 } from "@/lib/arcade/reactor";
 import { drawReactor, rcKeyAt, rcLayout, rcTileAt } from "@/lib/arcade/reactor.renderer";
@@ -62,7 +62,7 @@ const KEY_HOLDS: Record<string, number> = {
  */
 function IntroExample({ level }: { level?: Level | null }) {
   // The card shows the level being dealt (its systems and keys), as the badge above it says.
-  const game = reactorGameFor(level ?? "normal");
+  const game = reactorGameFor(level ?? "normal", RC_REV_DEALT);
   return (
     <CardStill
       width={RC_WORLD_W}
@@ -141,7 +141,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     let draftAt = 0;
     const feedback = arcadeFeedback({ game: "reactor", combo: false });
     const sounds = reactorSounds();
-    const keysMask = rcKeysMask(level);
+    const keysMask = rcKeysMask(level, data.reactorRev);
     let endedAt: number | null = null;
     let endHold = 0;
     const finish = () => {
@@ -221,7 +221,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return;
       }
       const digit = Number(key);
-      if (Number.isInteger(digit) && digit >= 1 && digit <= rcRules(level).steps) {
+      if (Number.isInteger(digit) && digit >= 1 && digit <= rcRules(level, data.reactorRev).steps) {
         event.preventDefault();
         if (!blocked() && !event.repeat && state.current.alarm >= 0) taps.current.push(digit - 1);
       }
@@ -272,7 +272,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     event.preventDefault();
     if (locked || submitted.current || game.isOver(state.current)) return;
     const { x, y } = pointAt(event);
-    const layout = rcLayout(size.current.width, size.current.height, rcRules(level).sys);
+    const layout = rcLayout(size.current.width, size.current.height, rcRules(level, data.reactorRev).sys);
     const key = rcKeyAt(layout, x, y);
     if (key !== null) {
       holds.current.set(event.pointerId, key);
@@ -325,14 +325,14 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
-/** The seed is dealt on the server (a deal the reference run reaches 200 on); every run is replayed there for scoring. */
+/** The seed is dealt on the server (one proved to reach 200); every run is replayed there for scoring. */
 export const reactorPuzzle: PuzzleDefinition = {
   key: "reactor",
   name: gameDisplayName("reactor"),
   category: "arcade",
   timeLimitMs: REACTOR_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "reactor", seed: 1, reactorRev: RC_REV }) satisfies ReactorPuzzleData,
+  generate: () => ({ type: "reactor", seed: 1, reactorRev: RC_REV_DEALT }) satisfies ReactorPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

@@ -1468,3 +1468,6 @@ game's older stamp replays and scores as before, proved on runs recorded before 
   streak 30, Sparks retained 20. The run is circuitRev 1's, move for move.
 - **The Divide, `divideRev` 2** (`docs/arcade-standard/divide.md`): a capture joins the chain only when it goes three cells
   clear of your land, corners included, and claims 24; a shallow one leaves the chain and its timer alone.
+- **The Reactor, `reactorRev` 2** (`docs/arcade-standard/reactor.md`): Peak Demand, three ten-second periods (15 s, 32 s and 50 s to
+  the buzzer, each announced five seconds before). Output doubles only then, with power in the gold stripe and every system in
+  range; the all-round stripe bonus is gone. Dealt from 120 seeds a level proved by a two-thumb player.

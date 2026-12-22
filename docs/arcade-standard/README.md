@@ -100,7 +100,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Muggins (practice only) | `muggins` | `mugginsRev` 1 | Cards & Board | [muggins.md](muggins.md) |
 | Rummy Rush | `rummy` | `rummyRev` 1 (born on the standard, Dec 2026) | Cards & Board | [rummy.md](rummy.md) |
 | Night Shift | `nightshift` | `shiftRev` 1 | Action | [nightshift.md](nightshift.md) |
-| The Reactor | `reactor` | `reactorRev` 1 (19 Dec 2026) | Action | [reactor.md](reactor.md) |
+| The Reactor | `reactor` | `reactorRev` 2 (22 Dec 2026; 1 for stored rounds) | Action | [reactor.md](reactor.md) |
 | Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 2 (1 for stored rounds) | Sports | [minigolf.md](minigolf.md) |
 | Cue Ball (was Speed Pool) | `pool` | `poolRev` 4 (3 Nov 2026; 3, 2 and 1 for stored rounds) | Sports | [pool.md](pool.md) |
 | Curl Champ (was Curling) | `curling` | `curlRev` 4 (1, 2 and 3 for stored rounds) | Sports | [curling.md](curling.md) |

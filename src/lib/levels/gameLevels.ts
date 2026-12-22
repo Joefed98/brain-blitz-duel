@@ -698,10 +698,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   cross: retroGameLevels(CROSS_LEVELS_V14),
   // snakeRev 16 (D5's ladder, 23 Nov 2026): the table dealt today.
   snake: retroGameLevels(SNAKE_LEVELS_V16),
-  // The Reactor (reactorRev 1, 19 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,
+  // The Reactor (reactorRev 2, 22 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,
   // pressure; 4 + the turbine; 5 + the coolant reserve; 6 + the backup), the bands' width, the drift (chevrons and its
   // pull a tick), the alarms and their steps and seconds, the turbine's window round the grid's demand and how often the
-  // demand moves, the backup's trips. The sim's RC_LEVELS, mirrored (reactor-check); Normal is 4 systems, 2800 bands,
+  // demand moves, the backup's trips. The sim's RC_LEVELS_V2, mirrored (reactor-check); Normal is 4 systems, 2800 bands,
   // 1 chevron (pull 2), 5 alarms of 4 steps in 7 s, a 2200 window, 3 demand moves.
   reactor: {
     levels: {

@@ -95,8 +95,9 @@ import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCH
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
-import { rcCheckpoint, reactorGameFor, RC_CHECKPOINT_INTERVAL } from "@/lib/arcade/reactor";
+import { rcCheckpoint, reactorGameFor, RC_CHECKPOINT_INTERVAL, RC_REV_PEAK } from "@/lib/arcade/reactor";
 import { encodeReactorRun, replayReactorRun } from "@/lib/duel/reactor";
+import { REACTOR_DEALS_V2 } from "@/lib/duel/reactor2Deal.server";
 import { skylineCheckpoint, skylineGame, skylineGameFor, SKYLINE_REV } from "@/lib/arcade/skyline";
 import { sliceCheckpoint, sliceGame, sliceGameFor, SLICE_REV } from "@/lib/arcade/slice";
 import { snakeCheckpoint, snakeGame, snakeGameFor, SNAKE_REV, SNAKE_REV2 } from "@/lib/arcade/snake";
@@ -1622,6 +1623,10 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `chargebank/v2-${level}`, game: chargebankGameOf(level, BANK_REV_PULSE), checkpoint: cb2Checkpoint, mode: "events" as const, rate: 12, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, level, undefined, BANK_REV_PULSE), seedFor: (n: number) => CHARGEBANK2_DEALS[level][n % CHARGEBANK2_DEALS[level].length]! })),
   // Circuit Duel (circuitRev 2, 22 Dec 2026): Fresh wire 150, no points for Overdrive; one entry per level, appended at the end.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `circuit/v2-${level}`, game: circuitGameFor(level, CIRCUIT_REV_WIRE), checkpoint: ctCheckpoint, mode: "events" as const, rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, level, undefined, CIRCUIT_REV_WIRE), seedFor: (n: number) => CIRCUIT_DEALS[level][n % CIRCUIT_DEALS[level].length]! })),
+  // The Divide (divideRev 2, 22 Dec 2026): only deep captures chain; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `divide/v2-${level}`, game: divideGameFor(level, DIVIDE_REV_DEEP), checkpoint: divideCheckpoint, mode: "events" as const, rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, level, undefined, DIVIDE_REV_DEEP), seedFor: (n: number) => DIVIDE_DEALS[level][n % DIVIDE_DEALS[level].length]! })),
+  // The Reactor (22 Dec 2026): reactorRev 2 (Peak Demand) at each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `reactor/v2-${lv}`, interval: RC_CHECKPOINT_INTERVAL, game: reactorGameFor(lv, RC_REV_PEAK), checkpoint: rcCheckpoint, mode: "events" as const, rate: 20, encode: encodeReactorRun, replay: (seed: number, raw: string) => replayReactorRun(seed, raw, RC_REV_PEAK, lv), seedFor: (n: number) => REACTOR_DEALS_V2[lv][n % REACTOR_DEALS_V2[lv].length]! })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

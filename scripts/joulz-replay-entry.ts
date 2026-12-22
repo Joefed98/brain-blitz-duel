@@ -14,6 +14,8 @@ import { STORM_DEAL } from "../src/lib/duel/stormDeal.server";
 import { steadyRun } from "./chargebank2-lib";
 import { pacedRun } from "./circuit2-lib";
 import { deepRun } from "./divide2-lib";
+import REACTOR_PROOFS from "./fixtures/reactor2-proofs.json";
+import { proofOf } from "./reactor2-lib";
 import { ORACLE_OPTS, stormEncodeAndReplay, stormOracleEvents } from "./storm-oracle";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string }> = {
@@ -32,6 +34,10 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string }
   divide: () => {
     const seed = DIVIDE_DEALS.normal[7]!;
     return { seed, raw: deepRun(seed, "normal").raw, label: "paced run" };
+  },
+  reactor: () => {
+    const [seed, pc] = REACTOR_PROOFS.normal[7] as [number, number[]];
+    return { seed, raw: proofOf(seed, "normal", pc).raw, label: "two-thumb run" };
   },
 };
 

@@ -2594,7 +2594,7 @@ export interface ReactorPuzzleData {
   type: "reactor";
   /** The run's seed: the deal (drift, alarms, the grid's demand, the backup's trips) comes from it with the level. */
   seed: number;
-  /** Rules revision (1 = the first rules, born on the arcade scoring standard). */
+  /** Rules revision (1 = the first rules, born on the arcade scoring standard; 2 = Peak Demand, 22 Dec 2026). */
   reactorRev?: number;
   /** The level it was dealt at (none: Normal). */
   level?: "easy" | "hard" | "expert";
