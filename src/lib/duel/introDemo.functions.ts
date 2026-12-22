@@ -274,6 +274,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // demo recorded before it (the bundled flowRev 3 one included) stays stopped and the intro shows its still until one
   // is recorded on flowRev 4.
   if (data.type === "flow" && demo?.puzzle.type === "flow" && (demo.puzzle.flowRev ?? 0) < PATTERN_DEC14_STAMPS.flow!.to) return null;
+  // flowRev 5 (22 Dec 2026): a finished line is cut only after a hold, and costs points; older demos would teach the old rule.
+  if (data.type === "flow" && demo?.puzzle.type === "flow" && demo.puzzle.flowRev !== PATTERN_DEC22_STAMPS.flow.rev) return null;
   // The Pattern overhaul (15 Nov 2026): pipesRev 5 turns tiles both ways and shows leaks live, so a demo recorded
   // before it (clockwise taps, no spills) stays stopped until one is recorded on pipesRev 5; the intro shows its still.
   if (data.type === "pipes" && demo?.puzzle.type === "pipes" && (demo.puzzle.pipesRev ?? 0) < 5) return null;

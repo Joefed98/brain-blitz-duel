@@ -120,5 +120,9 @@ export const TOPSY_STD = { stars: 15 } as const;
 export const LASER_STD = { perGem: 20, earlyPerGem: 1.5, mirrors: 5, firstShot: 5 } as const;
 /** Chroma Lines: no path redrawn, less this per redraw. */
 export const FLOW_STD = { clean: 10, perRedraw: 2.5 } as const;
+/** Chroma Lines on flowRev 5 (22 Dec 2026, trials): what each finished connection broken later costs, whatever broke it. */
+export const FLOW_LANES_STD = { speed: 30, clean: 20, perBreak: 4 } as const;
+/** flowRev 5: how long the finger holds on a finished line before it is cut, while the line shows what it is about to lose. */
+export const FLOW_CUT_HOLD_MS = 250;
 /** Heave: per crate on a marking, its early extra, and the gold crate on its gold mark. */
 export const PUSH_STD = { perCrate: 24, earlyPerCrate: 2, gold: 10 } as const;

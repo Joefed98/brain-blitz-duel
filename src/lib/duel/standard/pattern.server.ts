@@ -9,7 +9,7 @@ import { cleanPoints, parPoints, speedPoints } from "./shape";
 import { wasteFactor } from "../puzzleScoreRev";
 import type { TimedDraft } from "./timeline";
 import { patternLevelFullByS } from "./plLevelSpeed";
-import { BLOCK_STD, FLOW_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
+import { BLOCK_STD, FLOW_LANES_STD, FLOW_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
 import type { PuzzleData, UnblockVehicle, PuzzleType } from "../types";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
 import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
@@ -26,7 +26,7 @@ import { TOPSY_NORMAL_FULL_BY_S, usesTopsyLine } from "../topsyLine";
 import { JUMBLED_MOVABLE, jumbledInPlace, replayGradientAnswer } from "../jumbled";
 import { decodeRingTaps, freshOffsets, replayRings, ringColour, ringsApply } from "../rings";
 import { GEAR_FULL_BY_MS, GEAR_STD, GEAR_STD_TURNS, gearDealOf, gearOnMarks, gearPar, gearTrain, gearTurnsCredit, gearTurnsRules, gearUnfinishedCredit, replayGear } from "../ringsGear";
-import { decodeFlowPaths, flowCellCount, flowGrid, flowSquares, verifyFlow } from "../flow";
+import { decodeFlowPaths, flowCellCount, flowFillTotal, flowGrid, flowSquares, verifyFlow } from "../flow";
 import { decodeSides, pipesDims, rotateMask, tileOpenings } from "../logic";
 import { usesPipesPlaced } from "../speedPipesNov7";
 import { gradePipesBoard } from "../logic.server";
@@ -594,7 +594,19 @@ const chroma: StandardGame = {
     const p = input.puzzle as Of<"flow">;
     if (input.graded.isCorrect) {
       const redraws = flowRedraws(p, input.drafts);
+      // flowRev 5 (22 Dec 2026): speed 30, and 20 less 4 for each finished connection broken, Undo and Reset included.
+      if (usesPatternDec22(p, "flow")) {
+        const s = FLOW_LANES_STD;
+        return { finished: true, speed: speedPoints(s.speed, input.msLeft, input.limitMs, patternFullByS("flow", p) * 1000), bonus: redraws === null ? 0 : cleanPoints(s.clean, s.perBreak, redraws), measure: "clean", facts: { redraws } };
+      }
       return { finished: true, speed: speed("flow", input), bonus: redraws === null ? 0 : cleanPoints(FLOW_STD.clean, FLOW_STD.perRedraw, redraws), measure: "clean", facts: { redraws } };
+    }
+    // flowRev 5: closed pairs and the squares (each bridge lane apart) on their lines, half each; loose lines earn nothing.
+    if (usesPatternDec22(p, "flow")) {
+      const grid = flowGrid(p), squares = flowSquares(p), walls = p.walls ?? [];
+      const v = verifyFlow(p.pairs, flowPaths(p, input.answer), walls, grid, squares);
+      const share = (v.pairsJoined / p.pairs.length + v.filled / flowFillTotal(grid, walls, squares)) / 2;
+      return { finished: false, credit: PARTIAL_SHARE_POINTS * share, facts: { pairsClosed: v.pairsJoined, squaresOnThem: v.filled } };
     }
     return { finished: false, credit: shareCredit(ctx, flowNet(p, input.answer), p.pairs.length) };
   },

@@ -829,10 +829,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: flowSquaresDealt()
         ? [
             // The Pattern redesign (flowRev 4, flow.ts flowSquares): bridges and one-way squares from Normal up.
-            { action: "Drag from a dot", detail: "to its partner; draw over a line to cut it back." },
+            prePatternDec22Pinned()
+              ? { action: "Drag from a dot", detail: "to its partner; draw over a line to cut it back." }
+              : { action: "Drag from a dot", detail: "to its partner; hold on a finished line to cut it (it costs you)." },
             { action: "Fill every square", detail: "with a path; walls block." },
             { action: "A bridge", detail: "takes two lines straight over: one across, one up and down." },
-            { action: "Arrows", detail: "send a line straight through their way, from its bright start ball to its ringed end." },
+            prePatternDec22Pinned()
+              ? { action: "Arrows", detail: "send a line straight through their way, from its bright start ball to its ringed end." }
+              : { action: "Arrows", detail: "take a line from its bright start to its ringed end; a short line can block the only way in." },
             { action: "Drag from a loose end", detail: "to carry on (a tap leaves it as it is); Undo takes the last line back, Reset clears the board.", helpOnly: true },
             { action: "Each bead", detail: "has its own symbol, so close colours are easy to tell apart.", helpOnly: true },
             { action: "Levels:", detail: "Easy is 6 × 6 with 5 or 6 pairs and no bridges or arrows; Normal 9 × 9 with a bridge and two one-way squares; Hard 9 × 11 and Expert 9 × 13 (70 seconds), each with two bridges and two one-way squares.", helpOnly: true },
@@ -854,7 +858,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             { action: "Drag from a loose end", detail: "to carry on; tap a dot to clear its path.", helpOnly: true },
           ],
       // flowRev 3 (the Pattern overhaul): its own speed time and the levels’ times; older stamps keep the standard’s.
-      score: prePatternNov15Pinned() ? PATTERN_STD_HELP.flow : flowRev3Help(),
+      score: !prePatternDec22Pinned() ? PATTERN_DEC22_HELP.flow : prePatternNov15Pinned() ? PATTERN_STD_HELP.flow : flowRev3Help(),
     },
     iceslide: {
       goal: "Slide the ball to the gold exit.",

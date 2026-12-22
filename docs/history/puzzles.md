@@ -434,3 +434,9 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
   start with the ice mended; a launched slide counts at the buzzer; pars are shorter; slides fall to 0 at twice par.
   Unfinished: 130 x slides no longer needed ÷ par from the ball and the ice. Portal pairs carry shapes; the exit's
   one-slide-away glow is gone; the reveal replays the key choice. Easy keeps its boards. Check: `scripts/skid-save-check.ts`.
+- **Chroma Lines, `flowRev` 5.** Speed 30, clean lines 20 less 4 for each finished connection broken, once each time, whatever
+  broke it (a cut, a redraw, Undo or Reset: the buttons show the price); trimming a loose line is free. A finished line is
+  cut only after the finger holds on it for 250 ms, the line marked meanwhile. Normal and above deal from boards where a
+  short line of one colour strands another at the only way into its arrow or bridge lane (`FLOW_LANE_LEVELS`,
+  `scripts/flow-lanes-bank.ts`; Expert chains two). Unfinished: half closed pairs, half the squares on them, each bridge
+  lane apart. Unused bridge lanes and each arrow's way in are drawn. Check: `scripts/chroma-lanes-check.ts`.

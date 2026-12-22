@@ -29,6 +29,9 @@ import {
   type FlowDir,
   type FlowSquares,
 } from "@/lib/duel/flow";
+import { CostLabel } from "@/components/puzzles/CostLabel";
+import { usesPatternDec22 } from "@/lib/duel/patternDec22";
+import { FLOW_CUT_HOLD_MS, FLOW_LANES_STD } from "@/lib/duel/standard/patternRules";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
@@ -71,7 +74,13 @@ export function FlowBoard({
   marks = null,
   squares = NO_FLOW_SQUARES,
   redesign = false,
+  tracks = false,
+  warn = null,
 }: {
+  /** flowRev 5: unused bridge lanes drawn as open tracks, and a cue at the way into each arrow. */
+  tracks?: boolean;
+  /** flowRev 5: the finished lines about to be cut. */
+  warn?: readonly number[] | null;
   /** flowRev 4: the board's bridges and one-ways (flow.ts flowSquares). */
   squares?: FlowSquares;
   /** flowRev 4's look (the Pattern redesign, gallery #720): glossy balls, the end ball in a ring of its colour. */
@@ -120,6 +129,9 @@ export function FlowBoard({
   // The tubes that cross a bridge up and down run under its deck; the rest ride over.
   const underBridge = new Set<number>();
   if (bridgeSet.size) paths.forEach((path, index) => path.forEach((cell, i) => { if (bridgeSet.has(cell) && flowLaneAt(path, i) === "V") underBridge.add(index); }));
+  // flowRev 5: each bridge's lanes with no line on them yet.
+  const openLanes = new Map(squares.bridges.map((b) => [b, { H: tracks, V: tracks }]));
+  if (tracks) paths.forEach((path) => path.forEach((cell, i) => { const lane = flowLaneAt(path, i); const open = openLanes.get(cell); if (open && lane) open[lane] = false; }));
   // flowRev 4 (gallery round 3): the live board's squares stand 3 px apart (a reveal keeps today's 2 px, so its squares
   // keep their size) and the tube's rim is 0.3 of a square's pitch.
   const gap = redesign && live ? 3 : 2;
@@ -175,13 +187,14 @@ export function FlowBoard({
               className="flow-cell flex items-center justify-center rounded-[3px] border border-border bg-card"
               style={tint ? (redesign ? ({ ["--flow-tint" as string]: `${tint}29` } as CSSProperties) : { backgroundColor: `${tint}22`, borderColor: `${tint}55` }) : undefined}
             >
-              {oneway ? <OneWayPlate dir={oneway.dir} lit={onewayLit.get(cell) ?? null} /> : null}
+              {oneway ? <OneWayPlate dir={oneway.dir} lit={onewayLit.get(cell) ?? null} cue={tracks} /> : null}
               {/* The dot is a child of its own cell, so it is always dead centre,
                   and it sits above the path layer. */}
               {dot && (
                 <span
                   className={`flow-dot relative block rounded-full ${joined[pairs.indexOf(dot)] ? "flow-dot-joined" : ""}`}
                   data-flow-pair={pairs.indexOf(dot)}
+                  data-flow-warn={warn?.includes(pairs.indexOf(dot)) ? "" : undefined}
                   data-flow-missed={marks?.missed.has(cell) ? "" : undefined}
                   data-flow-end={redesign ? (dot.b === cell ? "end" : "start") : undefined}
                   data-flow-colour={dot.colour}
@@ -224,7 +237,7 @@ export function FlowBoard({
             solveFx={redesign ? false : solveFx}
             gallery={redesign}
             under={bridgeSet.size ? underBridge : undefined}
-            between={bridgeSet.size ? squares.bridges.map((b) => <BridgeDeck key={b} centre={gridCellCentre(metrics, b, cols)} size={metrics.cellW + gap} />) : undefined}
+            between={bridgeSet.size ? squares.bridges.map((b) => <BridgeDeck key={b} centre={gridCellCentre(metrics, b, cols)} size={metrics.cellW + gap} open={openLanes.get(b)} />) : undefined}
           />
         </svg>
       )}
@@ -239,7 +252,7 @@ const DIR_TURN: Record<FlowDir, number> = { E: 0, S: 90, W: 180, N: 270 };
  * flowRev 4: a one-way square, an engraved plate with a double chevron; once a line crosses it its way, the plate gives
  * way and the chevrons light white over the line (the gallery's).
  */
-function OneWayPlate({ dir, lit }: { dir: FlowDir; lit: string | null }) {
+function OneWayPlate({ dir, lit, cue = false }: { dir: FlowDir; lit: string | null; cue?: boolean }) {
   // The gallery's plate: a navy gradient, sunk (a dark inner edge at the top left).
   const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
   return (
@@ -254,13 +267,14 @@ function OneWayPlate({ dir, lit }: { dir: FlowDir; lit: string | null }) {
       <rect className="flow-oneway-sunk" x="2.1" y="2.1" width="15.8" height="15.8" rx="2.2" />
       <g transform={`rotate(${DIR_TURN[dir]} 10 10)`} style={lit ? ({ ["--flow-oneway-lit" as string]: lit } as CSSProperties) : undefined}>
         <path className="flow-oneway-chevron" d="M6 6.4 L9.2 10 L6 13.6 M10 6.4 L13.2 10 L10 13.6" />
+        {cue && !lit ? <path className="flow-oneway-cue" d="M-5 6.5 L-0.5 10 L-5 13.5Z" /> : null}
       </g>
     </svg>
   );
 }
 
 /** flowRev 4: a bridge, a raised steel deck over its square (the tube across rides on it, the one up and down runs under). */
-function BridgeDeck({ centre, size }: { centre: { x: number; y: number }; size: number }) {
+function BridgeDeck({ centre, size, open }: { centre: { x: number; y: number }; size: number; open?: { H: boolean; V: boolean } | undefined }) {
   const s = size;
   const x = centre.x - s / 2;
   const y = centre.y - s / 2;
@@ -281,6 +295,8 @@ function BridgeDeck({ centre, size }: { centre: { x: number; y: number }; size: 
       <rect className="flow-deck-slot" x={s * 0.36} y={s * 0.84} width={s * 0.28} height={s * 0.1} rx={1.5} />
       <line className="flow-deck-rail" x1={s * 0.16} y1={s * 0.2} x2={s * 0.84} y2={s * 0.2} />
       <line className="flow-deck-rail" x1={s * 0.16} y1={s * 0.8} x2={s * 0.84} y2={s * 0.8} />
+      {open?.H ? <line className="flow-track" x1={0} y1={s / 2} x2={s} y2={s / 2} /> : null}
+      {open?.V ? <line className="flow-track" x1={s / 2} y1={0} x2={s / 2} y2={s} /> : null}
     </g>
   );
 }
@@ -414,7 +430,26 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   const [history, setHistory] = useState<number[][][]>([]);
   const strokeStart = useRef<number[][] | null>(null);
   const par = pairs.length;
-  const { counter, figureShown } = usePatternCounter(redesign ? { label: "Lines", value: lines, of: par, unit: "par", ...(lines > par ? { tone: "warn" as const } : {}) } : null);
+  // flowRev 5 (22 Dec 2026): finished connections broken so far (the server counts them again from the round's record).
+  const lanes = usesPatternDec22(puzzle, "flow");
+  const [breaks, setBreaks] = useStageState<number>(stateKey, "flowBreaks", () => 0);
+  const [warn, setWarn] = useState<number[] | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seen = useRef<{ paths: number[][]; joined: boolean[] } | null>(null);
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = { paths, joined: verdict.joined };
+    if (!lanes || !was) return;
+    const lost = was.joined.filter((j, i) => j && (was.paths[i] ?? []).join() !== (paths[i] ?? []).join()).length;
+    if (lost) setBreaks((n) => n + lost);
+  }, [paths, verdict, lanes, setBreaks]);
+  const letGo = useCallback(() => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    setWarn(null);
+  }, []);
+  useEffect(() => letGo, [letGo]);
+  const { counter, figureShown } = usePatternCounter(lanes ? { label: "Broken", value: breaks, ...(breaks ? { tone: "warn" as const } : {}) } : redesign ? { label: "Lines", value: lines, of: par, unit: "par", ...(lines > par ? { tone: "warn" as const } : {}) } : null);
   const finishState = useRef({ paths, verdict });
   finishState.current = { paths, verdict };
   useBoardFinish(
@@ -426,9 +461,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       : {},
   );
 
+  // flowRev 5: a line still under the finger is reported when it closes, breaks another or is let go, so the round's
+  // record keeps every finished line and every break.
+  const reported = useRef("");
   useEffect(() => {
+    const joined = verdict.joined.map((j) => (j ? 1 : 0)).join("");
+    if (lanes && holding.current && joined === reported.current) return;
+    reported.current = joined;
     onDraftAnswer?.(encodeFlowPaths(paths));
-  }, [paths, onDraftAnswer]);
+  }, [paths, onDraftAnswer, lanes, verdict]);
 
   useEffect(() => {
     if (locked || submitted.current || !verdict.solved) return;
@@ -466,10 +507,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
     [pairs],
   );
 
-  /** Handles one cell under the finger, whether the drag just began or moved. */
+  /** Handles one cell under the finger (`held`: a finished line's warning has run its time), whether the drag just began or moved. */
   const touch = useCallback(
-    (cell: number) => {
+    (cell: number, held = false) => {
       if (locked || submitted.current) return;
+      letGo();
       const active = drawing.current;
 
       if (active === null) {
@@ -499,6 +541,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       }
 
       const from = restartFrom.current;
+      // flowRev 5: a step that would break a finished line shows it first, and is taken only when the finger stays there.
+      if (lanes && !held) {
+        const next = flowDrawStep(paths, active, cell, pairs, walls, from, cuts, grid, squares);
+        const losing = next.moved ? pairs.flatMap((_, i) => (verdict.joined[i] && (next.paths[i] ?? []).join() !== (paths[i] ?? []).join() ? [i] : [])) : [];
+        if (losing.length) {
+          setWarn(losing);
+          soundCue("flow.nearMiss");
+          holdTimer.current = setTimeout(() => touchRef.current(cell, true), FLOW_CUT_HOLD_MS);
+          return;
+        }
+      }
       let grewTo = 0;
       let cutLine = false;
       let onBridge = false;
@@ -533,14 +586,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       if (grewTo) soundCue("flow.draw", 1 + 0.5 * (1 - Math.exp(-(grewTo - 2) / 12)));
       if (cutLine) soundCue("flow.cut");
     },
-    [cuts, dotPair, grid, locked, pairs, paths, redesign, setPaths, squares, walls],
+    [cuts, dotPair, grid, lanes, letGo, locked, pairs, paths, redesign, setPaths, squares, verdict, walls],
   );
+  const touchRef = useRef(touch);
+  touchRef.current = touch;
 
   /**
    * Lifting the finger without moving, on a dot, clears that colour on the stamps before flowRev 3; from it a still
    * touch leaves the line as it is (a stray touch must never wipe a finished pair; a drag restarts it).
    */
   const release = useCallback(() => {
+    letGo();
     const pair = startedOnDot.current;
     const wasStill = !moved.current;
     // A stroke that changed the board is one line drawn, and one step Undo can take back.
@@ -554,13 +610,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
     startedOnDot.current = null;
     restartFrom.current = null;
     holding.current = false;
+    if (lanes && !wasStill && !submitted.current) onDraftAnswer?.(encodeFlowPaths(finishState.current.paths));
     if (!tapClears || pair === null || !wasStill || locked || submitted.current) return;
     setPaths((current) => current.map((path, index) => (index === pair ? [] : path)));
-  }, [tapClears, locked, setPaths, redesign, setLines]);
+  }, [tapClears, locked, setPaths, redesign, setLines, lanes, letGo, onDraftAnswer]);
 
   const busy = locked || submitted.current;
   const canUndo = redesign && !busy && history.length > 0;
   const canReset = redesign && !busy && paths.some((path) => path.length > 0);
+  /** flowRev 5: what going to `next` costs, 4 for each finished line it breaks while there are points left to lose. */
+  const costTo = (next: number[][] | undefined): string => {
+    const lost = pairs.filter((_, i) => verdict.joined[i] && (next?.[i] ?? []).join() !== (paths[i] ?? []).join()).length;
+    const points = Math.min(FLOW_LANES_STD.perBreak * lost, Math.max(0, FLOW_LANES_STD.clean - FLOW_LANES_STD.perBreak * breaks));
+    return points && next ? `\u2212${points}` : "free";
+  };
   const undo = () => {
     if (!canUndo) return;
     soundCue("flow.undo");
@@ -619,6 +682,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
           solved={verdict.solved}
           squares={squares}
           redesign={redesign}
+          tracks={lanes}
+          warn={warn}
         />
       </div>
       {redesign ? (
@@ -631,16 +696,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
           className="flex shrink-0 items-center gap-3 px-3"
         >
           <Button variant="outline" type="button" disabled={!canUndo} onClick={undo} className="flow-action h-11 flex-1" data-flow-dock="undo">
-            Undo
+            {lanes ? <CostLabel word="Undo" cost={costTo(history[history.length - 1])} /> : "Undo"}
           </Button>
           {figureShown ? null : (
             <p className="flow-lines-line" data-figure-twin="">
-              <span className="flow-lines-k">Lines</span> <b className="flow-lines-n">{lines}</b>{" "}
-              <span className="flow-lines-k">/ {par} par</span>
+              <span className="flow-lines-k">{lanes ? "Broken" : "Lines"}</span> <b className="flow-lines-n">{lanes ? breaks : lines}</b>{" "}
+              {lanes ? null : <span className="flow-lines-k">/ {par} par</span>}
             </p>
           )}
           <Button variant="outline" type="button" disabled={!canReset} onClick={reset} className="flow-action h-11 flex-1" data-flow-dock="reset">
-            Reset
+            {lanes ? <CostLabel word="Reset" cost={costTo(pairs.map(() => []))} /> : "Reset"}
           </Button>
         </div>
       ) : (

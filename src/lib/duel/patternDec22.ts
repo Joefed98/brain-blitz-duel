@@ -12,6 +12,7 @@ export const PATTERN_DEC22_STAMPS = {
   trio: { key: "trioRev", rev: 2 },
   blueprint: { key: "blueprintRev", rev: 2 },
   rings: { key: "ringsRev", rev: 6 },
+  flow: { key: "flowRev", rev: 5 },
   iceslide: { key: "slideRev", rev: 6 },
   unblock: { key: "unblockRev", rev: 6 },
   untangle: { key: "untangleRev", rev: 2 },

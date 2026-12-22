@@ -4,7 +4,8 @@
  */
 import { puzzleScoreList } from "../scoreList";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S } from "../parMoves";
-import { PATTERN_STD } from "./patternRules";
+import { FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, PATTERN_STD } from "./patternRules";
+import { flowLevelTimes } from "./patternText";
 
 const total = "{max}" as unknown as number;
 
@@ -14,6 +15,13 @@ export const PATTERN_DEC22_HELP = {
     speed: { max: PATTERN_STD.unblock.speed, fullByS: PATTERN_STD.unblock.fullByS },
     bonuses: [{ label: "Moves", how: "the fewest slides (par, shown) for all of it, less for each one over, nothing at twice that", max: PATTERN_STD.unblock.par! }],
     unfinished: "how many fewer slides the lot now needs than at the start; a car at its gate earns nothing by itself",
+    total,
+  }),
+  flow: puzzleScoreList({
+    finish: "join every pair and fill the board",
+    speed: { max: FLOW_LANES_STD.speed, fullByS: FLOW_REV3_FULL_BY_S, note: flowLevelTimes() || undefined },
+    bonuses: [{ label: "Clean lines", how: `${FLOW_LANES_STD.perBreak} less for each finished line you break, by drawing, Undo or Reset; trimming an unfinished line is free`, max: FLOW_LANES_STD.clean }],
+    unfinished: "the pairs you closed and the squares on their lines, half each; loose lines earn nothing",
     total,
   }),
   iceslide: puzzleScoreList({
@@ -26,6 +34,7 @@ export const PATTERN_DEC22_HELP = {
 } as const;
 
 export const PATTERN_DEC22_INTRO = {
+  flow: "Join every pair, fill the board; bonuses for speed and unbroken lines. Up to {max}.",
   iceslide: "Reach the exit; bonuses for speed and the fewest slides. Up to {max}.",
   unblock: "Every marked car home at once; bonuses for speed and the fewest moves. Up to {max}.",
 } as const;
