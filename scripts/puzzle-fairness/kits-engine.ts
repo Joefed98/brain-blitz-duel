@@ -14,6 +14,7 @@ import { inputAt, recordInput, TICK_MS, type ArcadeGame, type ArcadeInputEvent }
 import {
   tenDropCheckpoint, tenDropGame, tenDropHolding, tenDropInit, tdApply, tdStagesOf, tdTargetsOf, TEN_DROP_RESET_REV,
   TD_CHECKPOINT_INTERVAL, TD_CONFIG, TD_H, TD_INPUT_TAP, type TenDropState,
+  TD_INPUT_TAP_TILE, tdZoneAt,
 } from "../../src/lib/arcade/tenDrop";
 import { encodeTenDropRun, tenStagesOf } from "../../src/lib/duel/tenDrop";
 import {
@@ -116,6 +117,12 @@ function tenDropDrive(p: PuzzleData, pick: Pick<TenDropState> | null): Driven<Te
 /** A tap aimed at a tile's centre `dt` ticks from now (where it will be when the finger lands). */
 function tdTapAt(s: TenDropState, tileIdx: number, dt: number, jitterPx: number): Ev | null {
   const tile = s.tiles[tileIdx]!;
+  // tenRev 9: a tap names its tile, and the fall's speed follows the clock.
+  if (s.plan.stream) {
+    const stages = tdStagesOf(s);
+    if ((tile.y + stages[tdZoneAt(Math.max(1, s.tick), stages)]!.speed * dt) / 256 > TD_H - 8) return null;
+    return { k: TD_INPUT_TAP_TILE, a: tile.col, b: tile.id, c: 0, d: 0 };
+  }
   // The run's own stages (a level's, else today's ten: the same speeds as before).
   const speed = tdStagesOf(s)[s.stage]!.speed;
   const top = (tile.y + speed * dt) / 256;
@@ -152,15 +159,46 @@ function tdQueueValue(stage: number, queue: readonly number[], target: number): 
   return V;
 }
 
+/**
+ * tenRev 9: the first tile of the fewest that make the target from the tiles in view, in any order. When none do, the
+ * first towards the best total to wait on: up to half the target where ×2 falls, else within ten of it (-1: wait).
+ */
+function tdBoardFirst(tiles: readonly number[], total: number, target: number, doubles: boolean, rng: Rng, blur: number): number {
+  const buildTo = doubles ? target >> 1 : target - 10;
+  let build = { rate: 0, first: -1 };
+  let level = [{ total, used: 0, first: -1 }];
+  for (let depth = 0; depth < 6 && level.length; depth++) {
+    const next = new Map<string, { total: number; used: number; first: number }>();
+    for (const node of level) {
+      tiles.forEach((tile, i) => {
+        if (node.used & (1 << i)) return;
+        const res = tdApply(tile, node.total);
+        if (res === null || res > target) return;
+        const first = node.first < 0 ? i : node.first;
+        next.set(`${res}:${node.used | (1 << i)}`, { total: res, used: node.used | (1 << i), first });
+        const rate = (res - total) / (depth + 1);
+        if (res <= buildTo && rate > build.rate) build = { rate, first };
+      });
+    }
+    level = [...next.values()];
+    const made = level.filter((n) => n.total === target);
+    // A longer sum is easier to miss: the slower the player, the likelier they look past it.
+    if (made.length && !rng.chance(Math.min(0.9, blur * depth))) return rng.pick(made).first;
+    if (level.length > 400) level = level.slice(0, 400);
+  }
+  return build.first;
+}
+
 const tenDropKit: PuzzleKit = {
   type: "tendrop",
   nothing: (p) => tenDropDrive(p, null).raw,
   spam(p, rng) {
     // Random column + height at ~6 taps a second.
     let nextTap = 1;
-    const random = tenDropDrive(p, (_s, t) => {
+    const random = tenDropDrive(p, (s, t) => {
       if (t < nextTap) return null;
       nextTap = t + rng.int(8, 13);
+      if (s.plan.stream) return s.tiles.length ? tdTapAt(s, rng.below(s.tiles.length), 1, 0) : null;
       return { k: TD_INPUT_TAP, a: rng.below(4), b: rng.int(0, TD_H), c: 0, d: 0 };
     }).raw;
     // Tap every tile that appears (the lowest on screen), ~5 a second, never thinking about the total.
@@ -183,8 +221,8 @@ const tenDropKit: PuzzleKit = {
     const run = tenDropDrive(p, (s, t) => {
       if (s.cleared >= tdTargetsOf(s) && !finishTick) finishTick = s.clearTick;
       if (pending && pending.tick <= t) { const ev = pending.ev; pending = null; nextLook = t + 1; return ev; }
-      if (pending || t < nextLook || tenDropHolding(s) || s.cleared > s.stage) return null;
-      const target = s.plan.targets[s.stage]!;
+      if (pending || t < nextLook || tenDropHolding(s) || s.cleared > (s.plan.stream ? tdTargetsOf(s) - 1 : s.stage)) return null;
+      const target = s.plan.targets[s.plan.stream ? s.cleared : s.stage]!;
       const dt = ticks(react(rng, skill) + thinkMs(rng, BASE, skill));
       const reachable = s.tiles.map((tile, i) => ({ tile, i, ev: tdTapAt(s, i, dt, rng.normal(0, 6)) })).filter((x) => x.ev && x.tile.y > -TD_CONFIG.tileH * 128);
       if (reachable.length === 0) { nextLook = t + 6; return null; }
@@ -196,15 +234,17 @@ const tenDropKit: PuzzleKit = {
         // Plans like a player reading the tiles on screen (about one pass of the repeating queue is in view):
         // fewest tiles to the target from each
         // (total, queue position) over the stage's repeating queue, with judgement blur growing with pace.
-        const queue = s.plan.queues[s.stage]!;
-        const V = tdQueueValue(s.stage, queue, target);
+        const queue = s.plan.stream ? [0] : s.plan.queues[s.stage]!;
+        const V = s.plan.stream ? [] : tdQueueValue(s.stage, queue, target);
         const n = queue.length;
         const base = s.nextId - s.queueIndex;
         const at = (pos: number, total: number) => V[((pos % n) + n) % n]![total]!;
-        let best = at(s.queueIndex, s.total);
-        for (const x of reachable) best = Math.min(best, at(x.tile.id - base, s.total));
+        let best = s.plan.stream ? 1e6 : at(s.queueIndex, s.total);
+        const first = s.plan.stream ? tdBoardFirst(reachable.map((x) => x.tile.tile), s.total, target, tdStagesOf(s)[tdZoneAt(Math.max(1, s.tick), tdStagesOf(s))]!.mul2 > 0, rng, 0.12 * skill.pace) : -1;
+        if (first >= 0) choice = reachable[first];
+        if (!s.plan.stream) for (const x of reachable) best = Math.min(best, at(x.tile.id - base, s.total));
         best -= 0.01;
-        for (const x of reachable) {
+        for (const x of s.plan.stream ? [] : reachable) {
           const r = tdApply(x.tile.tile, s.total);
           if (r === null) continue;
           const q = x.tile.id - base;

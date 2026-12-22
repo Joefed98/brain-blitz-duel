@@ -205,14 +205,16 @@ export const TENFALL_LEVELS = {
 } as const satisfies Record<string, TenfallLevel>;
 
 /**
- * tenRev 9 (the agreed gameplay, 22 Dec 2026): the full-speed time of each level, s, and the operators it leaves out of
- * TENFALL_LEVELS' tiles (÷3 is Expert's alone). The deal's proved route ends TENFALL_ROUTE_SPARE_S sooner. Trial values.
+ * tenRev 9 (the agreed gameplay, 22 Dec 2026): the full-speed time of each level, s, and its changes to TENFALL_LEVELS'
+ * operators, in per cent of the tiles (÷3 is Expert's alone). The deal's proved route ends TENFALL_ROUTE_SPARE_S sooner. Trial values.
  */
 export const TENFALL_AGREED = {
-  easy: { fullByS: 65, noDiv3: true },
-  normal: { fullByS: 70, noDiv3: true },
-  hard: { fullByS: 76, noDiv3: true },
-  expert: { fullByS: 80, noDiv3: false },
+  easy: { fullByS: 65, mix: { div3: 0 } },
+  normal: { fullByS: 70, mix: { div3: 0 } },
+  hard: { fullByS: 76, mix: { div3: 0 } },
+  // Every operator, ×2 on about a quarter of the tiles: only the board and three more are in view, and at the overhaul's
+  // mix (20/12/12/15) a strong player within the human limits cleared six of the eight.
+  expert: { fullByS: 80, mix: { mul2: 26, div2: 8, div3: 8, minus: 12 } },
 } as const;
 export const TENFALL_ROUTE_SPARE_S = 5;
 
@@ -237,7 +239,7 @@ export const PULL_LEVELS = {
 export const PULL_AGREED_LEVELS = {
   easy: { clays: 20, singles: 14, groups: [2, 2, 2], golds: 0, birds: 6, speedPct: 80, overlap: false, fly: { offset: 24, offsetSpan: 13, cross: false, heightGap: 0 } },
   hard: { clays: 30, singles: 0, groups: new Array<number>(15).fill(2), golds: 0, birds: 24, speedPct: 115, overlap: true, fly: { offset: 6, offsetSpan: 13, cross: true, heightGap: 140 } },
-  expert: { clays: 36, singles: 0, groups: [...new Array<number>(9).fill(2), ...new Array<number>(6).fill(3)], golds: 0, birds: 32, speedPct: 125, overlap: true, fly: { offset: 0, offsetSpan: 9, cross: false, heightGap: 0 } },
+  expert: { clays: 36, singles: 0, groups: [...new Array<number>(9).fill(2), ...new Array<number>(6).fill(3)], golds: 0, birds: 32, speedPct: 120, overlap: true, fly: { offset: 0, offsetSpan: 9, cross: false, heightGap: 0 } },
 };
 
 /** A Pull! level's clays as the sim stores them (clayShoot.ts ClayLevel): the groups in order, triples spread through. */

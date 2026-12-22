@@ -66,7 +66,7 @@ const nextSeed = (seed: number) => (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) 
 
 export function dealClayAgreed(puzzle: PuzzleData, name: Level = NORMAL): PuzzleData {
   if (puzzle.type !== "clayshoot" || puzzle.clayRev !== CLAY_REV_BARREL || speedPreAgreedPinned()) return puzzle;
-  const level = name === NORMAL ? null : structuredClone(PULL_AGREED_LEVELS[name]);
+  const level = name === NORMAL ? null : structuredClone(PULL_AGREED_LEVELS[name as keyof typeof PULL_AGREED_LEVELS]);
   const base = { ...puzzle, ...(level ? { pullLevel: level } : {}), clayRev: CLAY_REV_AGREED };
   let seed = puzzle.seed;
   for (let i = 0; i < TRIES; i++) {

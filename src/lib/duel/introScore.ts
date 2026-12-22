@@ -93,7 +93,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     chain: STANDARD_ATTENTION_INTRO.chain,
     truecolours: "Grab 18 of the 20 cards right for 150, more for quick, clean grabs. Up to {max}.",
     whack: "Hit the targets; a bonus for quick hits; wrong taps cost. Up to {max}.",
-    clayshoot: "Hit the clays; bonuses for quick hits and accuracy; birds and wasted shots cost. Up to {max}.",
+    clayshoot: "Hit the clays; bonuses for speed and accuracy; birds and wasted shots cost. Up to {max}.",
     symscan: STANDARD_ATTENTION_INTRO.symscan,
     countup: STANDARD_ATTENTION_INTRO.countup,
     spotdiff: STANDARD_ATTENTION_INTRO.spotdiff,

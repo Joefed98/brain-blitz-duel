@@ -625,8 +625,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             )}
             <div data-clay-shells={gun.sh} className="clay-shells">
               {Array.from({ length: CLAY_SHELLS }, (_, i) => <ClayShell key={i} full={i < gun.sh && gun.reloadFrom < 0} />)}
-              <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>
-              {agreed && !runOver ? <span data-clay-next="">{hud.next}</span> : null}
+              {agreed ? (
+                <div className="flex flex-col">
+                  <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>
+                  {runOver ? null : hud.next.split(": ").map((line, i) => (
+                    <span key={i} data-clay-next={i} style={{ fontSize: 11, lineHeight: "13px" }}>{line}</span>
+                  ))}
+                </div>
+              ) : <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>}
             </div>
             {!runOver && gun.sh === 0 && gun.reloadFrom < 0 ? (
               <div data-clay-reload-cue="" className="clay-reload-cue" aria-hidden="true">

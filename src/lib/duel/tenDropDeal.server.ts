@@ -17,11 +17,11 @@ export const TENFALL_PROVED_SEED: Readonly<Record<Level, number>> = { easy: 1000
 
 export function tenfallAgreedStages(level: Level): TenDropStage[] {
   const base = level === NORMAL ? TD_NORMAL_STREAM_STAGES : tdLevelStages(TENFALL_LEVELS[level as "easy" | "hard" | "expert"]);
-  const { fullByS, noDiv3 } = TENFALL_AGREED[level as keyof typeof TENFALL_AGREED];
+  const { fullByS, mix } = TENFALL_AGREED[level as keyof typeof TENFALL_AGREED];
   const each = Math.floor((fullByS * 60) / base.length);
   return base.map((stage, i) => ({
     ...stage,
-    ...(noDiv3 ? { div3: 0 } : {}),
+    ...mix,
     parTicks: i === base.length - 1 ? fullByS * 60 - each * (base.length - 1) : each,
   }));
 }
