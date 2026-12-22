@@ -26,7 +26,7 @@ import { BLOCKFALL_REV_CHAIN } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { POOL_REV } from "@/lib/arcade/pool";
 import { ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
-import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_ROUTE } from "@/lib/arcade/swish10";
 import { BULLSEYE_REV_COMEBACK } from "@/lib/arcade/flight10";
 import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
 import { CURLING_REV } from "@/lib/arcade/curling";
@@ -241,8 +241,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // Ringer (alleyRollRev 4, 22 Dec 2026) pays new values: only a demo recorded on it plays; until then the
   // intro shows its still.
   if (data.type === "alleyroll" && demo?.puzzle.type === "alleyroll" && (demo.puzzle.alleyRollRev ?? 1) < ALLEYROLL_REV_SUM) return null;
-  // Swish's comeback (binRev 10, 18 Dec 2026) is a new pier: likewise only a demo recorded on it plays.
-  if (data.type === "bintoss" && demo?.puzzle.type === "bintoss" && (demo.puzzle.binRev ?? 1) < BINTOSS_REV_COMEBACK) return null;
+  // Swish (binRev 11, 22 Dec 2026) pays by the route called: likewise only a demo recorded on it plays.
+  if (data.type === "bintoss" && demo?.puzzle.type === "bintoss" && (demo.puzzle.binRev ?? 1) < BINTOSS_REV_ROUTE) return null;
   // Flightpath's comeback (bullRev 10, 18 Dec 2026) is archery, not darts: likewise only a demo recorded on it plays.
   if (data.type === "bullseye" && demo?.puzzle.type === "bullseye" && (demo.puzzle.bullRev ?? 1) < BULLSEYE_REV_COMEBACK) return null;
   // Swerve's comeback (swerveRev 2, 18 Dec 2026) is a rock field, not lanes: likewise only a demo recorded on it plays.

@@ -43,7 +43,8 @@ import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
 import { TILT_DEAL_LEVELS_V13 } from "./tiltDealLevelsV13.server";
 import { JUNC_REV_BAND } from "@/lib/arcade/junction";
 import { BINTOSS_REV_TARGET, BINTOSS_REV_STRICT, BINTOSS_REV_STD } from "@/lib/arcade/binToss";
-import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_COMEBACK, BINTOSS_REV_ROUTE } from "@/lib/arcade/swish10";
+import { swishDealRow } from "./swishDealV11.server";
 import { swishDealSeedV10 } from "./swishDealV10.server";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
 import { BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
@@ -334,6 +335,11 @@ export function generateBinToss(level?: unknown): BinTossPuzzleData {
   // own proved deal (swishDealV10.server.ts: seeds the oracle takes to 200 through the server's grade); the deal stamps
   // `level` off Normal and the sim's set-ups read it.
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // The agreed gameplay (binRev 11, 22 Dec 2026): seeds proved on it, each with the calls its throws can offer.
+  if (!dealPinned("sportsPreGameplay")) {
+    const [seed, ...swCalls] = swishDealRow(at, arcadeSeed());
+    return { type: "bintoss", seed: seed!, binRev: BINTOSS_REV_ROUTE, ...(at === "normal" ? {} : { level: at }), swCalls };
+  }
   return { type: "bintoss", seed: swishDealSeedV10(at, arcadeSeed()), binRev: BINTOSS_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }) };
 }
 

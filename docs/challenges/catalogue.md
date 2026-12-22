@@ -652,9 +652,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Trick shots | Sink five called shots. | Classic | Full set | line “Called shots” = 35 of 35 |  | `bintoss.hoops` |
-| Nothing but bucket | Get all ten in. | Classic | Clean | line “All ten” = 15 of 15 |  | `bintoss.finish` |
-| Bank manager | Bank 120 points into the bucket on Hard. | Hard | Max-out | line “Bank points” = 50 of 50 | ● | `bintoss.bank-manager` |
+| Trick shots | Sink five called shots. | Classic | Full set | `called` ≥ 5 |  | `bintoss.hoops` |
+| Nothing but bucket | Sink eight throws. | Classic | Clean | `baskets` ≥ 8 |  | `bintoss.finish` |
+| Bank manager | Sink three double calls on Hard. | Hard | Max-out | `doubles` ≥ 3 | ● | `bintoss.bank-manager` |
 
 #### Flightpath (`bullseye`)
 

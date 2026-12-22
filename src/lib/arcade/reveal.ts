@@ -385,6 +385,18 @@ const BUILDERS: Record<string, Builder> = {
     const done = n(r, "baskets") >= 10;
     const hoops = n(r, "hoops");
     const bonus = 3 * n(r, "swishes");
+    // binRev 11: each basket's route is its points; the run ends at 200.
+    if (r["doubles"] !== undefined)
+      return {
+        axis: { value: n(r, "baskets"), max: 10, label: "Buckets" },
+        lines: [`${n(r, "baskets")} in → ${s}`],
+        tiles: [
+          { label: "Buckets", value: String(n(r, "baskets")) },
+          { label: "Called", value: String(n(r, "called")) },
+          { label: "Two-item calls", value: String(n(r, "doubles")) },
+        ],
+        outcome: s >= 200 || done ? "finish" : "time",
+      };
     return {
       axis: { value: n(r, "baskets"), max: 10, label: "Buckets" },
       lines:

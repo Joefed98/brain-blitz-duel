@@ -148,7 +148,7 @@ for (const game of [orbitGame, orbitRev3Game] as const) {
 // Expansion E6: Ball Tracker's btRev 7 intro names its features (btRev 8, the arcade scoring standard: and the 60 they add). Grappler (swingRev 17, the sliding hooks): the course, pars, gates and the streak. Tilt (x200, tiltRev 8): three mazes. "{max}" is the game's own maximum (roundMax.ts: 150 today, 200 once its expansion raises it).
 // Changed for Swish's comeback (#765, 18 Dec 2026): its intro names bank points and called shots.
 // Text pass (4 Nov 2026): each intro is one plain sentence naming the bonuses, ending "Up to 200." (no internal figures).
-for (const [type, goal] of [["balltrack", "gold marbles, combos and boosted marbles. Up to {max}"], ["bintoss", "called shots and all ten in. Up to {max}"], ["breaker", "a fast clear adds more. Up to {max}"], ["inkbridge", "little ink, trick shots, clovers and speed. Up to {max}"], ["swing", "pars, gates and clean-swing streaks. Up to {max}"], ["tilt", "a clean run and speed. Up to {max}"]] as const) {
+for (const [type, goal] of [["balltrack", "gold marbles, combos and boosted marbles. Up to {max}"], ["bintoss", "off the one you call 20, off two 25. Up to {max}"], ["breaker", "a fast clear adds more. Up to {max}"], ["inkbridge", "little ink, trick shots, clovers and speed. Up to {max}"], ["swing", "pars, gates and clean-swing streaks. Up to {max}"], ["tilt", "a clean run and speed. Up to {max}"]] as const) {
   eq(INTRO_SCORE[type].includes(goal.replace("{max}", String(roundMaxFor(type)))), true, `${type} intro goal`);
 }
 // Scrumper and Mixed Signals are not on the split: no partial cap at 130.

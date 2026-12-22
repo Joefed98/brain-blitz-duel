@@ -97,7 +97,7 @@ import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET
 import type { CtState } from "@/lib/arcade/circuit";
 import { PR_LIVE, type PrState } from "@/lib/arcade/puckrush";
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
-import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_ROUTE, SW11_FULL, SW_FLY, SW_READY, SW_THROWS, sw11Points, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import type { SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
@@ -3068,7 +3068,8 @@ export function swish10Sounds(): GameSounds<BinTossState> {
         if (state.wobbleTick !== prev.wobbleTick && state.wobbleTick > 0 && state.phase === SW_FLY) sfx("bintoss.wobble", "arc_bounce", 0.7, 1, true);
         if ((state.ball?.order.length ?? 0) > (prev.ball?.order.length ?? 0) && state.phase === SW_FLY) effectCue("bintoss.spinnerKnock", 100);
         if (prev.phase === SW_READY && state.phase === SW_FLY) effectCue("bintoss.throw");
-        perfect(state.baskets === SW_THROWS);
+        // binRev 11 has no all-ten award: its flourish is the full 200.
+        perfect((state.rev ?? 0) >= BINTOSS_REV_ROUTE ? sw11Points(state) >= SW11_FULL : state.baskets === SW_THROWS);
       }
       prev = state;
     },

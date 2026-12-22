@@ -110,7 +110,7 @@ export const PERFECT_MOMENTS = {
   freekick: { name: "Top bins", kept: true },
   homerun: { name: "Grand slam", kept: true },
   alleyroll: { name: "Gold cups", kept: false },
-  bintoss: { name: "All ten in", kept: false },
+  bintoss: { name: "Called shots", kept: false },
   bullseye: { name: "Inner tens", kept: false },
   swerve: { name: "No shield lost", kept: false },
   racing: { name: "Clean lap", kept: false },

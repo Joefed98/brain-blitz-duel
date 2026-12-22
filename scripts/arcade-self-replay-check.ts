@@ -211,7 +211,7 @@ import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun,
 import { bfCheckpoint, blockfallGame, blockzoneGame } from "@/lib/arcade/blockfall";
 import { arCheckpoint, alleyRollGame, ringerGame } from "@/lib/arcade/alleyroll";
 import { ALLEYROLL_REV_SUM, ringer3Game } from "@/lib/arcade/ringer3";
-import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_COMEBACK, BINTOSS_REV_ROUTE } from "@/lib/arcade/swish10";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
 import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
@@ -1616,6 +1616,7 @@ const GAMES: Game[] = [
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
   // The agreed Arcade · Sports gameplay (22 Dec 2026, docs/gameplay/README.md), one entry a game, appended last.
   { key: "alleyroll/sum", game: ringer3Game("expert", ALLEYROLL_REV_SUM), checkpoint: arCheckpoint, mode: "events", rate: 40, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, ALLEYROLL_REV_SUM, "expert") },
+  { key: "bintoss/route", game: binTossGameFor(BINTOSS_REV_ROUTE, "expert"), checkpoint: binTossCheckpoint, mode: "events", rate: 15, encode: encodeBinTossRun, replay: (seed: number, raw: string) => replayBinTossRun(seed, raw, BINTOSS_REV_ROUTE, "expert") },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

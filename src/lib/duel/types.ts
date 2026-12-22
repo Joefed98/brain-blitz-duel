@@ -2376,6 +2376,8 @@ export interface BinTossPuzzleData {
   binRev?: number;
   /** binRev 10 off Normal: the deal's level (the deal stamps it; the sim's set-ups read it). */
   level?: "easy" | "hard" | "expert";
+  /** binRev 11: the calls each throw offers (sw11Candidates' bits), every one proved possible when the seed was dealt. */
+  swCalls?: number[];
 }
 
 export interface BullseyePuzzleData {

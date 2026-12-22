@@ -314,7 +314,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),
   // binRev 7: the wider fairground (430 × 728) drawn at 390 wide, so 660 tall.
   // binRev 10 (Swish's comeback, 18 Dec 2026): the pier drawn by its own art, 390 × 792 like the play screen.
-  bintoss: simple("#2ED3B7", 390, 560, swishRevealArt, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined, p.type === "bintoss" ? p.level : undefined), undefined, undefined,
+  bintoss: simple("#2ED3B7", 390, 560, swishRevealArt, (p, a) => replayBinTossRun(seedOf(p), a, p.type === "bintoss" ? p.binRev : undefined, p.type === "bintoss" ? p.level : undefined, p.type === "bintoss" ? p.swCalls : undefined), undefined, undefined,
     (p) => (p.type === "bintoss" && (p.binRev ?? 0) >= BINTOSS_REV_COMEBACK ? 792 : p.type === "bintoss" && binTossIsExpand(p.binRev) ? Math.round((390 * BINTOSS_V7_WORLD_H) / BINTOSS_V7_WORLD_W) : 560)),
   // bullRev 10 (Flightpath's comeback, 18 Dec 2026): the boss close up with all twelve arrows (reveal B's stage), 390 × 560.
   bullseye: simple(GOLD, 390, 560, { draw: (ctx, state, size) => ((state as unknown as FpState).fp === FP_MARK ? drawFlightReveal(ctx, state as unknown as FpState, size) : drawBullseye(ctx, state as never, size)) }, (p, a) =>

@@ -19,7 +19,7 @@ import type { BinTossState } from "./binToss";
 import {
   SW_BALL_R, SW_CALLED_EACH, SW_CRATE, SW_DONE, SW_FAN, SW_FAN_HALF, SW_FAN_LEN, SW_FLY, SW_GLASS, SW_GLASS_MID, SW_GLASS_MIN, SW_GLASS_RISE, SW_GLASS_T, SW_H0, SW_ITEMS,
   SW_LEG_R, SW_LEVELS, SW_LEVEL_NAMES, SW_PAD, SW_RAIL_Z, SW_READY, SW_RIM_H, SW_RIM_R, SW_SHOW, SW_THROWS, SW_BOOKS, swBucketAt,
-  swGuide, swItemAt, swishGame, swTotals, type SwItem, type SwLevel, type SwSetup, type SwState,
+  BINTOSS_REV_ROUTE, SW11_FULL, SW11_POINTS, sw11Points, sw11ThrowPoints, swGuide, swGuideTicks, swItemAt, swishGame, swTotals, type SwItem, type SwLevel, type SwSetup, type SwState,
 } from "./swish10";
 import { swCamera, swPx, swScene, swScreen, SW_EYE } from "./swishLayout";
 import type { CameraMatrices, Vec3 } from "@/lib/three/projection";
@@ -62,6 +62,9 @@ export function swWorldCamera(size: { width: number; height: number }): CameraMa
 const pt = (cam: CameraMatrices, p: Vec3) => swScreen(cam, p);
 const px = (v: number) => v / 256;
 
+/** binRev 11 (the agreed gameplay): a basket pays for its route, so items carry no value of their own. */
+const routes = (s: Pick<SwState, "rev">) => (s.rev ?? 0) >= BINTOSS_REV_ROUTE;
+
 /** The setup in play (the last one once all ten are thrown). */
 export function swSetupNow(s: SwState): SwSetup {
   return s.setups[Math.min(s.throwIndex, SW_THROWS - 1)]!;
@@ -71,7 +74,7 @@ export function swSetupNow(s: SwState): SwSetup {
 export function swSyncCall(s: SwState, view: SwView): void {
   if (view.callFor === s.throwIndex) return;
   view.callFor = s.throwIndex;
-  view.call = SW_LEVELS[view.level].combos ? 1 : 0;
+  view.call = !routes(s) && SW_LEVELS[view.level].combos ? 1 : 0;
 }
 
 /** The ball's place in the scene now (null after a basket: it is in the bucket). */
@@ -821,10 +824,10 @@ export function swItemLabel(kind: number): string {
   return n[0]!.toUpperCase() + n.slice(1);
 }
 
-/** The Call switch's labels for a set-up: "No call" (not on Expert), then each call ("Fan + pad" for a combo). */
-export function swCallLabels(setup: SwSetup, level: SwLevel): { call: number; label: string }[] {
+/** The Call switch's labels for a set-up: "No call" (not on binRev 10's Expert), then each call ("Fan + pad" for a combo). */
+export function swCallLabels(setup: SwSetup, level: SwLevel, route = false): { call: number; label: string }[] {
   const out: { call: number; label: string }[] = [];
-  if (!SW_LEVELS[level].combos) out.push({ call: 0, label: "No call" });
+  if (route || !SW_LEVELS[level].combos) out.push({ call: 0, label: "No call" });
   setup.calls.forEach((c, i) => {
     const names = c.map((k) => SW_ITEMS[setup.items[k]!.kind]!.name);
     const label = names.length > 1 ? `${swItemLabel(setup.items[c[0]!]!.kind)} + ${names.slice(1).join(" + ")}` : swItemLabel(setup.items[c[0]!]!.kind);
@@ -837,10 +840,14 @@ export function swCallLabels(setup: SwSetup, level: SwLevel): { call: number; la
 export function swCallChips(size: { width: number; height: number }, s: SwState, level: SwLevel): { x: number; y: number; w: number; h: number; call: number; label: string }[] {
   const bar = swBarHeight(size.height);
   const wh = size.height - bar;
-  const labels = swCallLabels(swSetupNow(s), level);
+  const labels = swCallLabels(swSetupNow(s), level, routes(s));
   const ctxW = (t: string) => t.length * 7.4 + 26;
-  const widths = labels.map((l) => Math.max(56, ctxW(l.label)));
   const labelW = 44;
+  const natural = labels.map((l) => Math.max(56, ctxW(l.label)));
+  // binRev 11 can offer five (No call, three items, a two-item call): drawn in the width there is, the words shrinking to fit.
+  const room = size.width - 16 - 8 - labelW;
+  const wide = natural.reduce((a, b) => a + b, 0);
+  const widths = routes(s) && wide > room ? natural.map((w) => (w * room) / wide) : natural;
   const total = widths.reduce((a, b) => a + b, 0) + 8 + labelW;
   let x = Math.max(8, (size.width - total) / 2) + labelW;
   const y = wh + (bar >= 112 ? 18 : 12);
@@ -861,13 +868,14 @@ function finishWords(s: SwState): { big: string; small: string; win: boolean } |
   if (!s.ended) return null;
   const t = swTotals(s);
   const last = s.throws.at(-1);
-  const calledWord = `${t.called} called bank${t.called === 1 ? "" : "s"}`;
+  const calledWord = `${t.called} called ${routes(s) ? "shot" : "bank"}${t.called === 1 ? "" : "s"}`;
+  if (routes(s) && sw11Points(s) >= SW11_FULL) return { big: "Full marks!", small: `${t.baskets} of ${t.throws} in, ${calledWord}`, win: true };
   const tenWord = t.baskets === SW_THROWS ? "Ten from ten" : `${t.baskets} from ten`;
   if (s.ended === 1 && last?.in) {
     return { big: last.called ? "Called it!" : t.baskets === SW_THROWS ? "Ten from ten!" : "Sunk it!", small: `${tenWord}, ${calledWord}`, win: true };
   }
   if (s.ended === 1 && last) {
-    if (last.crack) return { big: last.rim ? "Rimmed out" : "Cracked", small: "The glass cracked on its second bank", win: false };
+    if (last.crack) return { big: last.rim ? "Rimmed out" : "Cracked", small: routes(s) ? "The glass broke on its second bank" : "The glass cracked on its second bank", win: false };
     if (last.rim) return { big: "Rimmed out", small: `${tenWord}, ${calledWord}`, win: false };
     return { big: "Missed", small: `${tenWord}, ${calledWord}`, win: false };
   }
@@ -961,14 +969,18 @@ export function swHint(s: SwState, view: SwView): string {
   const call = setup.calls[view.call - 1];
   if (call && call.length > 1) {
     const names = call.map((k) => SW_ITEMS[setup.items[k]!.kind]!.name);
+    if (routes(s)) return `Called: ${names.join(", then ")}, then in for ${SW11_POINTS.double}`;
     return `Combo called: ${names.join(" then ")}${setup.per ? ", then the cart" : ""}`;
   }
   if (call) {
     const it = setup.items[call[0]!]!;
+    if (routes(s) && it.kind === SW_GLASS) return `Called: the glass. ${SW11_POINTS.single} if you sink it; it breaks on a second bank`;
     if (it.kind === SW_GLASS) return "Called: the glass shelf. It cracks after one bank";
     if (it.kind === SW_FAN) return `The fan pushes ${swItemAt(it, s.tick).ang > 16384 && swItemAt(it, s.tick).ang < 49152 ? "left: aim right" : "right: aim left"} of the bucket`;
+    if (routes(s)) return `Called: the ${SW_ITEMS[it.kind]!.name}. Bank off it and sink it for ${SW11_POINTS.single}`;
     return `Called: the ${SW_ITEMS[it.kind]!.name}. Bank off it and sink it for +${SW_CALLED_EACH}`;
   }
+  if (routes(s)) return `No call: ${SW11_POINTS.direct} straight in, ${SW11_POINTS.uncalled} off an item. Tap Call for ${SW11_POINTS.single} or more`;
   if (view.level === "easy") return "Long aim guide on: the dots show your throw";
   if (view.level === "hard") {
     const mv = setup.items.find((it) => it.mv);
@@ -990,7 +1002,7 @@ export function drawSwishOverlay(ctx: CanvasRenderingContext2D, state: BinTossSt
   const cam = swWorldCamera(size);
   const W = size.width;
   const setup = swSetupNow(s);
-  const L = SW_LEVELS[view.level];
+  const guide = swGuideTicks(s.rev, view.level);
   const live = s.ended === 0;
   const tick = s.tick;
   const bk = swBucketAt(setup, tick);
@@ -1003,7 +1015,10 @@ export function drawSwishOverlay(ctx: CanvasRenderingContext2D, state: BinTossSt
   pill(ctx, 10, 10, [{ t: "Throw", c: "#ffffff", w: 700 }, { t: String(throwNo), c: "#ffffff", w: 800 }, { t: `of ${SW_THROWS}`, c: "#ffffff", w: 700 }], "left");
   const streak = currentStreak(s);
   const mover = setup.items.find((it) => it.mv);
-  if (view.level === "expert") pill(ctx, W - 10, 10, [{ t: "Calls only", c: "#ffffff", w: 800 }], "right");
+  if (routes(s) && called.length) pill(ctx, W - 10, 10, [{ t: "Called", c: "#ffffff", w: 700 }, { t: called.map((i) => SW_ITEMS[setup.items[i]!.kind]!.name).join(", "), c: SW_GOLD, w: 800 }], "right");
+  else if (routes(s) && (setup.per || mover)) pill(ctx, W - 10, 10, [{ t: "Moving", c: "#ff5a6e", w: 800 }, { t: setup.per ? "bucket" : mover!.kind === SW_GLASS ? "shelf" : SW_ITEMS[mover!.kind]!.name, c: "#ffffff", w: 800 }], "right");
+  else if (routes(s)) pill(ctx, W - 10, 10, [{ t: "No call", c: "#ffffff", w: 800 }], "right");
+  else if (view.level === "expert") pill(ctx, W - 10, 10, [{ t: "Calls only", c: "#ffffff", w: 800 }], "right");
   else if (view.level === "hard" && mover) pill(ctx, W - 10, 10, [{ t: "Moving", c: "#ff5a6e", w: 800 }, { t: mover.kind === SW_GLASS ? "shelf" : SW_ITEMS[mover.kind]!.name, c: "#ffffff", w: 800 }], "right");
   else if (streak >= 3) pill(ctx, W - 10, 10, [{ t: "Streak", c: "#ffffff", w: 700 }, { t: String(streak), c: CYAN, w: 800 }], "right");
   else if (called.length) pill(ctx, W - 10, 10, [{ t: "Called", c: "#ffffff", w: 700 }, { t: SW_ITEMS[setup.items[called[0]!]!.kind]!.name, c: SW_GOLD, w: 800 }], "right");
@@ -1011,7 +1026,8 @@ export function drawSwishOverlay(ctx: CanvasRenderingContext2D, state: BinTossSt
   else pill(ctx, W - 10, 10, [{ t: "Set-up", c: "#ffffff", w: 700 }, { t: "bank", c: "#ffffff", w: 800 }], "right");
 
   if (live) {
-    const crowded = L.items >= 3;
+    const plain = routes(s);
+    const crowded = SW_LEVELS[view.level].items >= 3;
     // Value tags over each item; the called one gold with its reticle on the bank spot.
     setup.items.forEach((it, i) => {
       const k = SW_ITEMS[it.kind]!;
@@ -1021,10 +1037,11 @@ export function drawSwishOverlay(ctx: CanvasRenderingContext2D, state: BinTossSt
       const value = swValueText(it.kind);
       if (pos >= 0) {
         const word = called.length > 1 && pos > 0 ? "Then" : "Called";
-        tag(ctx, at.x, at.y, [{ t: word }, { t: value }, ...(crowded ? [] : [{ t: k.name }])], "gold");
+        tag(ctx, at.x, at.y, plain ? [{ t: word }, { t: k.name }] : [{ t: word }, { t: value }, ...(crowded ? [] : [{ t: k.name }])], "gold");
         const spot = pt(cam, bankSpot(it, tick, bk));
         reticle(ctx, spot, Math.max(7, swPx(cam, bankSpot(it, tick, bk), 7)));
-      } else tag(ctx, at.x, at.y, crowded ? [{ t: value }] : [{ t: value, c: it.kind === SW_GLASS ? CYAN : "#ffffff" }, { t: k.name }], "dark");
+      } else if (plain) tag(ctx, at.x, at.y, [{ t: k.name }], "dark");
+      else tag(ctx, at.x, at.y, crowded ? [{ t: value }] : [{ t: value, c: it.kind === SW_GLASS ? CYAN : "#ffffff" }, { t: k.name }], "dark");
       // Moving items: the slide's arrows, the fan's swing.
       if (it.mv === 1) {
         const a = (it.ang / 65536) * Math.PI * 2;
@@ -1051,7 +1068,7 @@ export function drawSwishOverlay(ctx: CanvasRenderingContext2D, state: BinTossSt
       const B = pt(cam, swScene(px(setup.bx) + 26, px(bk.z) - SW_RIM_R - 10, 0));
       arrow2(ctx, { x: A.x - 20, y: A.y }, { x: B.x + 20, y: B.y }, ORANGE);
       tag(ctx, c.x, c.y + 16, [{ t: "Rolling cart" }], "orange");
-    } else if (view.level === "normal" && s.throwIndex > 0 && setup.items.length < 3) {
+    } else if (!plain && view.level === "normal" && s.throwIndex > 0 && setup.items.length < 3) {
       const c = pt(cam, swScene(px(bk.x), px(bk.z), SW_RIM_H + 30));
       tag(ctx, c.x, c.y, [{ t: "Bucket" }, { t: "10" }], "dark");
     }
@@ -1067,7 +1084,7 @@ export function drawSwishOverlay(ctx: CanvasRenderingContext2D, state: BinTossSt
     const last = s.throws.at(-1);
     if (s.phase === SW_SHOW && last?.in) {
       const c = pt(cam, swScene(px(bk.x), px(bk.z), SW_RIM_H + 34 + (tick - s.phaseTick) * 0.6));
-      tag(ctx, c.x, c.y, [{ t: `+${10 + last.bank + (last.called ? SW_CALLED_EACH : 0)}` }], "gold");
+      tag(ctx, c.x, c.y, [{ t: plain ? `+${sw11ThrowPoints(s, s.throws.length - 1)}` : `+${10 + last.bank + (last.called ? SW_CALLED_EACH : 0)}` }], "gold");
     }
     // The cracked glass.
     if (s.phase !== SW_READY && (s.ball?.glass ?? 0) >= 2) {
@@ -1095,8 +1112,8 @@ export function drawSwishOverlay(ctx: CanvasRenderingContext2D, state: BinTossSt
         ctx.beginPath();
         ctx.arc(to.x, to.y, 12, 0, Math.PI * 2);
         ctx.stroke();
-        if (view.aim && L.guide > 0) {
-          const path = swGuide(s, view.aim.vx, view.aim.vz, L.guide);
+        if (view.aim && guide > 0) {
+          const path = swGuide(s, view.aim.vx, view.aim.vz, guide);
           path.forEach((q, i) => {
             if (i % 3) return;
             const p = pt(cam, swScene(px(q.x), px(q.z), px(q.h)));
@@ -1257,9 +1274,9 @@ export function drawSwish(ctx: CanvasRenderingContext2D, state: BinTossState, si
 /** The stage's live view (display only): the 3D view reads the call and the level from it. */
 export const swLive: { view: SwView | null } = { view: null };
 
-export function swishArtGame(view: SwView): ArcadeGame<BinTossState, ArcadeInputEvent | null> {
+export function swishArtGame(view: SwView, rev?: number, calls?: readonly number[]): ArcadeGame<BinTossState, ArcadeInputEvent | null> {
   swLive.view = view;
-  return { ...swishGame(view.level), draw: (ctx, state, size) => drawSwish(ctx, state, size, view) };
+  return { ...swishGame(view.level, rev, calls), draw: (ctx, state, size) => drawSwish(ctx, state, size, view) };
 }
 
 export { SW_LEVEL_NAMES, SW_GLASS_MIN, SW_SHOW };

@@ -23,7 +23,7 @@ import { MAHJONG_REV_TURTLE, MAHJONG_TURTLE_SPEC, MAHJONG_V1_BAND_CURVE } from "
 import { RALLY_REV_PLACE, RALLY_REV_STRICT, RALLY_STD_SPEC_V16, RALLY_V16_BAND_CURVE } from "./rally";
 import { SNAKE_REV_OVERCHARGE, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./snake";
 import { BINTOSS_REV_STRICT } from "./binToss";
-import { BINTOSS_REV_COMEBACK, SW_BAND_CURVE, SW_STD_SPEC } from "./swish10";
+import { BINTOSS_REV_ROUTE, SW11_BAND_CURVE, SW11_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
 import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V14, SKYLINE_V12_BAND_CURVE } from "./skyline";
@@ -151,8 +151,8 @@ export const LIVE_BANDS = {
   // snakeRev 16 (D5's ladder, 23 Nov 2026): snakeRev 15's play and core line; the feature lines lowered (snake.ts SNAKE_V16_LINES).
   // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): snakeRev 16's play and lines, with one seeded 8 s window where core stars count twice.
   snake: { field: "snakeRev", rev: SNAKE_REV_OVERCHARGE, curve: SNAKE_V16_BAND_CURVE, strictRev: SNAKE_REV_STRICT },
-  // Swish's comeback (binRev 10, 18 Dec 2026): trick shots off items, called shots and levels; four parts.
-  bintoss: { field: "binRev", rev: BINTOSS_REV_COMEBACK, curve: SW_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW_STD_SPEC },
+  // Swish (binRev 11, 22 Dec 2026, the agreed gameplay): each basket pays for its route; one part.
+  bintoss: { field: "binRev", rev: BINTOSS_REV_ROUTE, curve: SW11_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW11_STD_SPEC },
   snip: { field: "snipRev", rev: SNIP_REV_EXPAND, curve: SNIP_V11_BAND_CURVE, strictRev: SNIP_REV_STRICT },
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).
   // hoverRev 12 (D5, 23 Nov 2026): the same five parts on fitted lines; the core full at HOVER_V12_FIT.coreAt barriers.

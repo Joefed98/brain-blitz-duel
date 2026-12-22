@@ -33,6 +33,9 @@ export interface GameplayProof {
   oracle: (level: Level, seed: number) => ArcadeInputEvent[] | null;
   /** Seeds rooms can deal at a level (the proved deal's, or the bank's). */
   seeds: (level: Level) => readonly number[];
+  /** What the deal stamps beside a seed (numbers the generated file keeps with it); null drops the seed. Absent: nothing. */
+  extras?: (level: Level, seed: number) => readonly number[] | null;
+  extrasNote?: string;
   /** The generated deal file and its export's stem, and how many candidate seeds a level tries. */
   dealFile?: string;
   dealName?: string;

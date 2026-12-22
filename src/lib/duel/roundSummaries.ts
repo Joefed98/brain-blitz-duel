@@ -1144,6 +1144,12 @@ const skylineSummary: SummaryBuilder = (result) => {
 const binTossSummary: SummaryBuilder = (result) => {
   const baskets = Number(result.extra?.["baskets"] ?? 0);
   const total = Number(result.extra?.["throws"] ?? 10);
+  // binRev 11: the run ends at 200 (often on the eighth throw), so it says what went in and by which calls.
+  if (result.extra?.["doubles"] !== undefined) {
+    const called = Number(result.extra["called"] ?? 0);
+    const doubles = Number(result.extra["doubles"]);
+    return { summary: `${baskets} in, ${called} called`, detail: [doubles > 0 ? `${doubles} off two items` : called > 0 ? "Off the item called" : "No calls sunk"] };
+  }
   return {
     summary: `${baskets} / ${total} in`,
     detail: [baskets >= total ? "Every throw in" : `${total - baskets} missed`],

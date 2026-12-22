@@ -932,15 +932,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { speed: [170, 210], catchR: 6, pulse: true, reverse: true, rings: 2, pin: true, dead: false, guide: false, oppose: true } },
     },
   },
-  // Swish's comeback (binRev 10, 18 Dec 2026; docs/arcade-standard/bintoss.md "binRev 10"): items a set-up, glass, the
-  // moving item, the bucket's cart, combo calls (bank points only on a called shot) and the aim guide's length. A mirror
-  // of SW_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; swish10-check proves the two match). Each level
-  // deals from its own proved deal (swishDealV10.server.ts).
+  // Swish (binRev 11, 22 Dec 2026; docs/arcade-standard/bintoss.md "binRev 11"): items a set-up, glass, the aim guide's
+  // length and what each throw adds ("m" an item moves, "b" the bucket moves, "d" a two-item call). A mirror of
+  // SW11_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; sports-gameplay-check proves the two match). Each
+  // level deals from its own proved deal (swishDealV11.server.ts).
   bintoss: {
     levels: {
-      easy: { settings: { items: 1, glass: false, moving: false, cart: false, combos: false, guide: 90 } },
-      hard: { settings: { items: 3, glass: true, moving: true, cart: false, combos: false, guide: 14 } },
-      expert: { settings: { items: 3, glass: true, moving: true, cart: true, combos: true, guide: 0 } },
+      easy: { settings: { items: 1, glass: false, guide: 90, plan: ["", "", "", "", "", "", "", "", "", ""] } },
+      hard: { settings: { items: 3, glass: true, guide: 14, plan: ["md", "bd", "mb", "md", "bd", "mb", "md", "bd", "mb", "md"] } },
+      expert: { settings: { items: 3, glass: true, guide: 0, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"] } },
     },
   },
   // Flightpath's comeback (bullRev 10, 18 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 10"): the breath hold (ticks),

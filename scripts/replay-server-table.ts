@@ -67,7 +67,7 @@ export interface ServerReplay {
 const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   hover: (p, a) => replayHoverRun(p.seed, a, p.hoverRev),
   skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev),
-  bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev),
+  bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev, p.level, p.swCalls),
   bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
   // Swerve: only the comeback (swerveRev 2) has an engine replay.
   swerve: (p, a) => replaySwerve2Run(p.seed, a, p.level, p.swerveRev),

@@ -1457,3 +1457,5 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
   deals), `sports-gameplay-check`, and `sports-gameplay-legacy-check` (604 runs recorded on main 73e2e2bc before the build).
   - Ringer `alleyRollRev` 4: the balls' values summed to 200, no dead panels, reversals and pulsing lanes from Normal
     (`docs/arcade-standard/alleyroll.md`).
+  - Swish `binRev` 11: each basket pays once for its route (10 / 15 / 20 / 25), only calls proved possible are offered,
+    Normal brings in moving items, the moving bucket and two-item calls one at a time (`docs/arcade-standard/bintoss.md`).

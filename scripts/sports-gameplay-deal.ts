@@ -19,35 +19,44 @@ const SPLIT = 4;
 if (arg("level")) {
   console.error = () => {};
   const k = Number(arg("k"));
-  const kept = candidateSeeds(n).filter((seed, i) => i % SPLIT === k && reaches200(proofRun(p, arg("level") as Level, seed)));
+  const level = arg("level") as Level;
+  const kept: number[][] = [];
+  candidateSeeds(n).forEach((seed, i) => {
+    if (i % SPLIT !== k) return;
+    const extras = p.extras ? p.extras(level, seed) : [];
+    if (extras && reaches200(proofRun(p, level, seed))) kept.push([seed, ...extras]);
+  });
   console.log(`KEPT ${JSON.stringify(kept)}`);
 } else {
   const jobs = LEVELS.flatMap((level) => Array.from({ length: SPLIT }, (_, k) => ({ level, k })));
-  const kept: Record<Level, Set<number>> = { easy: new Set(), normal: new Set(), hard: new Set(), expert: new Set() };
+  const kept: Record<Level, Map<number, number[]>> = { easy: new Map(), normal: new Map(), hard: new Map(), expert: new Map() };
   const work = async () => {
     for (let j = jobs.shift(); j; j = jobs.shift()) {
       const run = Bun.spawn(["bun", import.meta.path, type, `--level=${j.level}`, `--k=${j.k}`], { stdout: "pipe", stderr: "inherit" });
       const out = await new Response(run.stdout).text();
       const line = out.split("\n").find((l) => l.startsWith("KEPT "));
       if (!line) throw new Error(`${j.level} part ${j.k}: no result`);
-      for (const s of JSON.parse(line.slice(5)) as number[]) kept[j.level].add(s);
+      for (const s of JSON.parse(line.slice(5)) as number[][]) kept[j.level].set(s[0]!, s);
     }
   };
   await Promise.all([work(), work(), work(), work()]);
   const list = (level: Level) => candidateSeeds(n).filter((s) => kept[level].has(s));
   for (const level of LEVELS) console.log(`${type} ${level}: ${list(level).length}/${n} seeds reach 200`);
   if (LEVELS.some((l) => list(l).length < 40)) throw new Error("fewer than 40 proved seeds at a level");
+  const rows = Boolean(p.extras);
+  const body = (level: Level) => list(level).map((s) => (rows ? `[${kept[level].get(s)!.join(",")}]` : String(s))).join(",");
+  const type1 = rows ? "readonly (readonly number[])[]" : "readonly number[]";
   const text = `/**
  * ${type}'s proved deal on ${p.field} ${p.rev} (22 Dec 2026; built by \`bun scripts/sports-gameplay-deal.ts ${type}\`, do not edit):
  * for each level, the seeds on which the oracle scores exactly 200 through the server's grade of the dealt puzzle. Kept
- * of the ${n} candidates: ${LEVELS.map((l) => `${l} ${list(l).length}`).join(", ")}.
+ * of the ${n} candidates: ${LEVELS.map((l) => `${l} ${list(l).length}`).join(", ")}.${rows ? `\n * Each row is a seed, then ${p.extrasNote}.` : ""}
  */
-export const ${p.dealName!.toUpperCase()}_DEAL: Readonly<Record<"easy" | "normal" | "hard" | "expert", readonly number[]>> = {
-${LEVELS.map((l) => `  ${l}: [${list(l).join(",")}],`).join("\n")}
+export const ${p.dealName!.toUpperCase()}_DEAL: Readonly<Record<"easy" | "normal" | "hard" | "expert", ${type1}>> = {
+${LEVELS.map((l) => `  ${l}: [${body(l)}],`).join("\n")}
 };
 
-/** The seed a room deals at a level: one of the level's proved seeds, picked by the room's own seed. */
-export function ${p.dealName}DealSeed(level: "easy" | "normal" | "hard" | "expert", roomSeed: number): number {
+/** ${rows ? "The row" : "The seed"} a room deals at a level: one of the level's proved seeds, picked by the room's own seed. */
+export function ${p.dealName}Deal${rows ? "Row" : "Seed"}(level: "easy" | "normal" | "hard" | "expert", roomSeed: number): ${rows ? "readonly number[]" : "number"} {
   const deal = ${p.dealName!.toUpperCase()}_DEAL[level];
   return deal[(roomSeed >>> 0) % deal.length]!;
 }
