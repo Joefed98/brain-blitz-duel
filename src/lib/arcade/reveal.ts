@@ -15,7 +15,7 @@ import { WF_PAR } from "./wordfall";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
 import { BAND_SPECS } from "./bandParts";
-import { breakerStdParts, type BrkState } from "./breaker";
+import { breakerStdParts, brk16Bricks, brkGoldDealt, type BrkState } from "./breaker";
 import { burstGoldenCount, burstStdParts, BURST_V10_GOLDENS, BURST_V10_WAVES, type BurstState } from "./burst";
 import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
@@ -461,6 +461,21 @@ const BUILDERS: Record<string, Builder> = {
     // brkRev 11 (the arcade scoring standard): every brick on the axis (gold included, what the core counts), gold as a
     // tile, no combo tile. Read from the replayed state the run carries, through the sim's own parts.
     const stdState = r["state"] as BrkState | undefined;
+    // brkRev 16: the bricks broken of those dealt (the parts' lines are the standard's), and the charged returns.
+    if (stdState?.arc) {
+      const { broken, dealt } = brk16Bricks(stdState);
+      return {
+        axis: { value: broken, max: dealt, label: "Bricks destroyed" },
+        lines: [head(`${broken} / ${dealt} bricks`, s, done)],
+        tiles: [
+          { label: "Gold bricks", value: `${stdState.goldBroken ?? 0} / ${brkGoldDealt(stdState)}` },
+          { label: "Charged returns", value: String(stdState.charged ?? 0) },
+          { label: "Powers caught", value: String(stdState.powerUps) },
+          { label: "Balls lost", value: String(stdState.losses) },
+        ],
+        outcome: done ? "finish" : stdState.out ? "crash" : "time",
+      };
+    }
     const std = stdState?.std ? breakerStdParts(stdState) : null;
     if (std)
       return {

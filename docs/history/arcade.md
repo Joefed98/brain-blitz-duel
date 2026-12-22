@@ -1467,3 +1467,7 @@ The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only
   Expert start with blocks in the well, and one part pays the rows (3, 7, 12 or 18; a cascade row 4, the extras up to 15).
   No Overcharge, no points for pieces placed or a low stack. Gated in the same sim; era pin `blockfallPreCascade`. 480
   dealt seeds, 200 proved on each within the human limits. `docs/arcade-standard/blockfall.md`.
+- **Breaker** `brkRev` 16: a settled paddle sends the ball back charged (through three standard bricks, or double on a
+  tougher one), powers are caught and stored, a lost last ball costs a life and the store; bricks take 1 to 4 hits (Bricks
+  180, Wall cleared 10, Speed 10). No Fireball, no Overcharge. Its own init and step at the end of `breaker.ts`; era pin
+  `breakerPreCharge`; 480 dealt walls, 200 proved on each. `docs/arcade-standard/breaker.md`.

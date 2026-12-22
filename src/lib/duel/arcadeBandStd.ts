@@ -12,7 +12,7 @@
  * band-era revision) keeps its stored lines as they were.
  */
 import { BT_REV_STD, BT_STD } from "@/lib/arcade/ballTrack";
-import { BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
+import { BRK_REV_CHARGE, BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
 import { BURST_REV_STD, BURST_V10_PARTS } from "@/lib/arcade/burst";
 import { CROSS_RETRO_STD, CROSS_FAST_STD, CROSS_REV_FAST, CROSS_REV_RETRO, CROSS_FLOW_STD, CROSS_KEEP_STD, CROSS_REV_FLOW, CROSS_REV_KEEP, CROSS_REV_STD, CROSS_STD } from "@/lib/arcade/cross";
 import { FLIP_REV_FLOW, FLIP_REV_GRACE, FLIP_REV_STD, FLIP_STD, FLIP_V11, FLIP_V13 } from "@/lib/arcade/flip";
@@ -55,6 +55,13 @@ interface BandStdGame {
 
 const fromSpec = (spec: StdSpec): BandStdPart[] => spec.parts.map((p) => ({ label: p.label, max: p.max }));
 const at = (from: number, parts: readonly BandStdPart[]) => (rev: number) => (rev >= from ? parts : null);
+
+const BRK_V11_PARTS: readonly BandStdPart[] = [
+  { label: "Bricks destroyed", max: BRK_V11_CORE_MAX },
+  { label: "Wall cleared", max: BRK_V11_CLEAR_POINTS, find: /wall cleared/i },
+  { label: "Speed", max: BRK_V11_SPEED_MAX, find: /^speed\b/i },
+  { label: "Gold bricks", max: BRK_V11_GOLD_MAX, find: /^gold\b/i },
+];
 
 export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   hover: {
@@ -155,12 +162,8 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   orbit: { field: "orbitRev", parts: at(ORBIT_REV_STD, fromSpec(ORBIT_STD)), coreDetail: (text) => text.split(/ · | \| /)[0]! },
   breaker: {
     field: "brkRev",
-    parts: at(BRK_REV_STD, [
-      { label: "Bricks destroyed", max: BRK_V11_CORE_MAX },
-      { label: "Wall cleared", max: BRK_V11_CLEAR_POINTS, find: /wall cleared/i },
-      { label: "Speed", max: BRK_V11_SPEED_MAX, find: /^speed\b/i },
-      { label: "Gold bricks", max: BRK_V11_GOLD_MAX, find: /^gold\b/i },
-    ]),
+    // brkRev 16 stores the standard's own part lines (standard/breaker.ts).
+    parts: (rev) => (rev >= BRK_REV_STD && rev < BRK_REV_CHARGE ? BRK_V11_PARTS : null),
   },
 };
 

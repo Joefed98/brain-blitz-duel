@@ -45,7 +45,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   bintoss: { name: "Swish", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your throws", goal: "Bank trick shots into the bucket." },
   bullseye: { name: "Flightpath", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your arrows", goal: "Shoot arrows into the gold X." },
   matchup: { name: "Gemstone", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your board", goal: "Match gems to meet each goal." },
-  breaker: { name: "Breaker", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Clear the wall; break the gold." },
+  breaker: { name: "Breaker", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Clear the wall before time runs out." },
   pinball: { name: "Pinball", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Keep the ball in play and rack up table points." },
   minesweeper: { name: "Minefield", category: "logic", timeLimitMs: 93000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Reveal every safe square without hitting a mine." },
   mahjong: { name: "Mahjong Solitaire", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Clear the stack in matching pairs." },

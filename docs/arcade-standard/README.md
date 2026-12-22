@@ -65,7 +65,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Game | Type | Stamp | Batch | Page |
 | --- | --- | --- | --- | --- |
 | Slice | `slice` | `sliceRev` 12 (11 before 3 Nov 2026) | A | [slice.md](slice.md) |
-| Breaker | `breaker` | `brkRev` 11 | A | [breaker.md](breaker.md) |
+| Breaker | `breaker` | `brkRev` 11, live 16 | A | [breaker.md](breaker.md) |
 | Tilt | `tilt` | `tiltRev` 12 (10, then 11, before; Nov 2026) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 10 | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 12 (11 before, Nov 2026) | A | [matchup.md](matchup.md) |

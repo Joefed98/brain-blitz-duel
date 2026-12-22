@@ -339,6 +339,8 @@ export const DEAL_PINS = {
   touchdownPreOneTank: { texts: false },
   /** arcade.server.ts: Blockzone blockfallRev 5 (and older, by their own pins), before blockfallRev 6's cascades (22 Dec 2026). */
   blockfallPreCascade: { texts: false },
+  /** arcade.server.ts: Breaker brkRev 15 (and older, by their own pins), before brkRev 16's charged returns (22 Dec 2026). */
+  breakerPreCharge: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

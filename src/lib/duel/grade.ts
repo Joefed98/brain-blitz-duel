@@ -61,7 +61,7 @@ import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_R
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
 import { decodeBreakerRun, replayBreakerRun } from "./breaker";
-import { breakerStdParts, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
+import { breakerStdParts, brk16Bricks, brk16Parts, brkGoldDealt, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
 import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
 import { decodePinballRun, replayPinballRun } from "./pinball";
 import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
@@ -1610,7 +1610,9 @@ function gradeUnderRev(
         // brkRev 9 (the expansion): its wall size and skill points, for the reveal.
         ...(run.state.deep && !run.state.std ? { wall: brkWallSize(run.state), goldBroken: run.state.goldBroken ?? 0, comboPts: run.state.comboPts ?? 0, bestChain: run.state.bestChain ?? 0, skill: brkSkillPaid(run.state) } : {}),
         // brkRev 11 (the arcade scoring standard): the four parts instead of the skill points (combos pay nothing).
-        ...(run.state.std
+        ...(run.state.arc
+          ? { arc: 1, wall: brk16Bricks(run.state).dealt, destroyed: brk16Bricks(run.state).broken, bricks: brk16Bricks(run.state).broken, bricksAll: brk16Bricks(run.state).dealt, bricksLeft: brk16Bricks(run.state).dealt - brk16Bricks(run.state).broken, goldBroken: run.state.goldBroken ?? 0, goldDealt: brkGoldDealt(run.state), charged: run.state.charged ?? 0, bestChain: run.state.bestChain ?? 0, ...Object.fromEntries(brk16Parts(run.state).map((p) => [`part_${p.key}`, p.points])) }
+          : run.state.std
           ? (({ bricks, ocBricks, all, core, clear, speed, goldBroken, goldDealt, gold }) => ({ std: 1, wall: brkWallSize(run.state), bricks, bricksAll: all, core, clearPts: clear, speedPts: speed, goldBroken, goldDealt, goldPts: gold, bestChain: run.state.bestChain ?? 0, ...(run.state.oc ? { ocBricks } : {}) }))(breakerStdParts(run.state))
           : {}),
         cleared: run.cleared,

@@ -217,6 +217,29 @@ export const BREAKER_LEVELS: Table<BreakerLv> = {
   hard: { speedPct: 100, paddle: 44, rows: 11, cap2: 1, toughRows: 0, oneHit: 1, slideRows: 2, slideFromS: 1, lives: 2, coreShort: 2, goldEach: 15, speedFullS: 80 },
   expert: { speedPct: 110, paddle: 36, rows: 12, cap2: 1, toughRows: 0, oneHit: 1, slideRows: 4, slideFromS: 1, lives: 2, coreShort: 2, goldEach: 15, speedFullS: 80 },
 };
+/** A level of Breaker's brkRev 16 (22 Dec 2026; docs/arcade-standard/breaker.md "brkRev 16"). */
+export interface Breaker16Lv {
+  /** The wall: rows of nine, how many of the bricks take two, three and four (gold) hits; the rest take one. */
+  rows: number;
+  reinforced: number;
+  heavy: number;
+  gold: number;
+  /** The way in: columns left open through the lower half, and whether the heavy bricks stand in the lower half. */
+  lanes: number;
+  low: number;
+  slideRows: number;
+  lives: number;
+  paddle: number;
+  /** The ball's start and top speed, per cent of Normal's. */
+  speedPct: number;
+}
+/** Every value Trial. */
+export const BREAKER16_LEVELS: Readonly<Record<Level, Breaker16Lv>> = {
+  easy: { rows: 7, reinforced: 8, heavy: 2, gold: 1, lanes: 2, low: 0, slideRows: 0, lives: 5, paddle: 100, speedPct: 88 },
+  normal: { rows: 9, reinforced: 14, heavy: 5, gold: 2, lanes: 1, low: 0, slideRows: 1, lives: 4, paddle: 88, speedPct: 100 },
+  hard: { rows: 11, reinforced: 20, heavy: 8, gold: 3, lanes: 1, low: 0, slideRows: 2, lives: 3, paddle: 78, speedPct: 110 },
+  expert: { rows: 13, reinforced: 26, heavy: 12, gold: 4, lanes: 0, low: 1, slideRows: 3, lives: 2, paddle: 70, speedPct: 120 },
+};
 /** Breaker's levels on brkRev 12 (stage 3 of the Retro overhaul, 16 Nov 2026): the rounds dealt before brkRev 13 replay
  * on this table exactly (breakerGameFor reads it for brkRev 12). */
 export const BREAKER_LEVELS_V12: Table<BreakerLv> = {

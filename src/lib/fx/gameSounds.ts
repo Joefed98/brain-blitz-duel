@@ -762,7 +762,9 @@ export function breakerSounds(): GameSounds<BrkState> {
         if (!state.fire && prev.fire) effectCue("breaker.fireballOut");
         if (state.pause === 0 && prev.pause > 0 && state.losses === prev.losses) effectCue("breaker.relaunch");
         // brkRev 2+: rows 3 and 7 start sliding (30 s, 60 s).
-        if (state.slide && BRK_SLIDE_STARTS.some((at) => prev!.tick < at && state.tick >= at)) effectCue("breaker.rowsSlide");
+        if (!state.arc && state.slide && BRK_SLIDE_STARTS.some((at) => prev!.tick < at && state.tick >= at)) effectCue("breaker.rowsSlide");
+        // brkRev 16: a charged return rings over the paddle's thock.
+        if ((state.charged ?? 0) > (prev.charged ?? 0)) sfx("breaker.goldTang", "arc_retro_coin", 0.5, 1.3, true);
         // Laser fired: the beam timer jumps to full; one instance per fired ball.
         if (state.beam > prev.beam) sfx("breaker.laser", "arc_laser_beam", 0.8);
         for (let b = 0; b < state.balls.length - prev.balls.length; b++) sfx("breaker.multiball", "arc_multiball", 0.7);

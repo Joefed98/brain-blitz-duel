@@ -1254,6 +1254,14 @@ const ricoSummary: SummaryBuilder = (result) => {
 };
 
 const breakerSummary: SummaryBuilder = (result) => {
+  // brkRev 16: the bricks broken of those dealt, and the charged returns.
+  if (result.extra?.["arc"] !== undefined) {
+    const n = (key: string) => Number(result.extra?.[key] ?? 0);
+    return {
+      summary: result.extra["cleared"] === true ? `Cleared at ${n("endedSeconds").toFixed(1)}s` : `${n("bricks")} of ${n("bricksAll")} bricks`,
+      detail: [`${n("charged")} charged ${n("charged") === 1 ? "return" : "returns"}, ${n("losses")} ${n("losses") === 1 ? "ball" : "balls"} lost`],
+    };
+  }
   const hits = Number(result.extra?.["hits"] ?? 0);
   const left = Number(result.extra?.["bricksLeft"] ?? 0);
   const powerUps = Number(result.extra?.["powerUps"] ?? 0);

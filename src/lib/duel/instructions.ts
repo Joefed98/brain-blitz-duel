@@ -282,6 +282,9 @@ import {
   BURST_V14_GOLD_FULL,
 } from "@/lib/arcade/burst";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
+import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
+import { BREAKER16_LEVELS } from "@/lib/arcade/retroLevels";
+import { LEVELS } from "@/lib/levels/levels";
 import {
   ORBIT_V12_PACE_FROM,
   ORBIT_V12_PACE_FULL,
@@ -339,26 +342,12 @@ import {
 } from "@/lib/arcade/swing";
 import {
   BRK_V10_GOLD_HITS,
-  BRK_V9_COLS,
-  BRK_V9_COMBO_MAX,
-  BRK_V9_COMBO_X2,
-  BRK_V9_COMBO_X3,
-  BRK_V9_GOLD,
-  BRK_V9_GOLD_POINTS,
-  BRK_V9_ROWS,
-  BRK_V12_ROWS,
-  BRK_V9_SKILL_MAX,
-  BRK_V9_SKILL_PAY,
-  BRK_V11_BRICKS,
-  BRK_V11_CLEAR_POINTS,
-  BRK_V11_CORE_MAX,
-  BRK_V11_GOLD_MAX,
-  BRK_V11_MAX,
-  BRK_V11_SPEED_MAX,
-  BRK_V13_CORE_SHORT,
-  BRK_V13_GOLD_EACH,
-  BRK_V13_SPEED_FULL_S,
   BRK_RUN_SECONDS,
+  BRK16_AUTO_TICKS,
+  BRK16_HARD_HIT,
+  BRK16_LASER_BRICKS,
+  BRK16_MAX_BALLS,
+  BRK16_PIERCE,
 } from "@/lib/arcade/breaker";
 import {
   FLIP_V8_COMBO_CAP,
@@ -1355,35 +1344,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: "The longer both survive, the more you score: all 60 seconds = 150, 45 s ≈ 84, 30 s ≈ 37.",
     },
+// Breaker (brkRev 16, 22 Dec 2026; docs/arcade-standard/breaker.md "brkRev 16"): charged returns and stored powers.
     breaker: {
-      goal: "Clear the wall; break the gold.",
+      goal: "Clear the wall before time runs out.",
       how: [
-        { action: "Drag the paddle;", detail: "tap to fire a power-up." },
-        { action: "Gold:", detail: `${BRK_V10_GOLD_HITS} hits; ${BRK_V13_GOLD_EACH} each (${BRK_V11_GOLD_MAX} for ${BRK_V11_GOLD_MAX / BRK_V13_GOLD_EACH} of the ${BRK_V9_GOLD}).` },
-        // brkRev 14 (Overcharge, 29 Nov 2026): the intro keeps three HOW lines, so Overcharge rides on this one.
-        { action: "Every brick scores;", detail: "twice in Overcharge." },
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every brick you break counts twice. The edge glows gold as it starts and pulses three times as it ends. A fast clear scores more.", helpOnly: true },
-        { action: "Catch power-ups:", detail: "laser, ×3, ×2, Fireball.", helpOnly: true },
-        { action: "Keep the ball up", detail: "– it gets faster with bricks and with time. Losing the last ball costs 3 seconds.", helpOnly: true },
-        { action: "Cracked bricks take 2 or 3 hits", detail: "– each hit cracks them further.", helpOnly: true },
-        { action: "Five power-up bricks drop a capsule; each brick shows its power.", detail: "Tap anywhere to fire a laser or ×3 you’ve caught; any longer touch moves the paddle.", helpOnly: true },
-        { action: "Green beam = laser:", detail: "one beam straight up from the paddle that hits the first 4 bricks above it.", helpOnly: true },
-        { action: "Silver three arrows = three shots:", detail: "each tap fires an extra ball straight up; it vanishes at the first wall it hits.", helpOnly: true },
-        { action: "Bronze balls = multi-ball:", detail: "every ball in play becomes three. There are two per board, in the lower rows.", helpOnly: true },
-        { action: "The wall:", detail: `${BRK_V12_ROWS} rows of ${BRK_V9_COLS} bricks, three of them gold, the power-up bricks low in the wall. A strong player can clear it inside the 90 seconds.`, helpOnly: true },
-        { action: "Orange flame = Fireball:", detail: "for 2.5 seconds your balls smash straight through bricks without bouncing.", helpOnly: true },
-        { action: "Sliding rows:", detail: "one row starts at 30 s and another at 60 s, half a brick each way, slowly and always the same.", helpOnly: true },
-        { action: `${BRK_V9_GOLD} gold bricks`, detail: `sit near the top, each behind an armoured brick. Any ${BRK_V10_GOLD_HITS} hits break one: balls, Fireball balls, ×3 shots and the laser all count, and each hit cracks it further.`, helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/breaker.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy is 6 rows of one-hit bricks with a wide paddle and nothing sliding; Hard 11 rows of one-hit bricks, a narrow paddle, two rows sliding from the start and 2 balls; Expert 12 rows, the narrowest paddle and a faster ball, four rows sliding and 2 balls.", helpOnly: true },
+        { action: "Drag the paddle;", detail: "tap to launch the ball." },
+        { action: "Hold still", detail: "as the ball lands: it leaves charged." },
+        { action: "Catch powers;", detail: "a tap uses the oldest." },
+        { action: "A charged ball:", detail: `keep the paddle still for about a third of a second before the ball lands. It then passes through up to ${BRK16_PIERCE} standard bricks, or takes ${BRK16_HARD_HIT} hits off the first tougher one. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
+        { action: "Aim:", detail: "where the ball lands on the paddle sets its angle: the middle sends it straight up, the ends out to the sides.", helpOnly: true },
+        { action: "Bricks:", detail: `standard, reinforced, heavy and gold bricks take 1, 2, 3 and ${BRK_V10_GOLD_HITS} hits. The dots on a brick count the hits it has left.`, helpOnly: true },
+        { action: "Powers:", detail: `two Double Balls (one more ball each), a Triple Ball (up to ${BRK16_MAX_BALLS} balls) and a Laser (one hit on up to ${BRK16_LASER_BRICKS} bricks straight above the paddle). A caught power is stored until you tap; with ${BRK16_MAX_BALLS} balls in play the multi-balls wait in store and the tap uses the Laser.`, helpOnly: true },
+        { action: "Losing your last ball", detail: `costs a life and every stored power, and the clock keeps running. Tap to launch the next one; it goes by itself after ${BRK16_AUTO_TICKS / TICKS_PER_SECOND} seconds.`, helpOnly: true },
+        { action: "The run", detail: `lasts ${BRK_RUN_SECONDS} seconds. The ball speeds up with every hit and with time.`, helpOnly: true },
+        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER16_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises.", helpOnly: true },
       ],
-      // brkRev 11 (the arcade scoring standard): four fixed parts that total 200; brkRev 13 (D5, 23 Nov 2026): Normal's lines refitted.
-      score: scoreList([
-        { label: "Bricks", how: `every brick broken counts the same, the ${BRK_V9_GOLD} gold bricks too, twice in Overcharge, all of it at ${BRK_V9_COLS * BRK_V12_ROWS - BRK_V13_CORE_SHORT} of the ${BRK_V9_COLS * BRK_V12_ROWS}`, max: BRK_V11_CORE_MAX },
-        { label: "Clear", how: "break every brick", max: BRK_V11_CLEAR_POINTS },
-        { label: "Speed", how: `clear the wall with ${BRK_RUN_SECONDS - BRK_V13_SPEED_FULL_S} seconds left for all of it, falling to 0 at the buzzer`, max: BRK_V11_SPEED_MAX },
-        { label: "Gold bricks", how: `${BRK_V13_GOLD_EACH} each (${BRK_V11_GOLD_MAX} for ${BRK_V11_GOLD_MAX / BRK_V13_GOLD_EACH} of the ${BRK_V9_GOLD})`, max: BRK_V11_GOLD_MAX },
-      ], { penalties: ["A lost ball costs only time"], total: BRK_V11_MAX }),
+      score: liveStdHelp("breaker"),
     },
     // Cards & Board (30 Oct 2026; docs/arcade-standard/minesweeper.md and mahjong.md).
     minesweeper: {

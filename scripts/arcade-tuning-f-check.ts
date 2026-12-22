@@ -533,7 +533,8 @@ section("Hover's arena border lights are faint; Fission's arrows sit higher");
 section("Intro and \"?\" help");
 {
   const help = (type: keyof typeof PUZZLE_INSTRUCTIONS) => JSON.stringify(PUZZLE_INSTRUCTIONS[type]);
-  if (want("breaker")) ok(help("breaker").includes("2.5 seconds") && !help("breaker").includes("3.5 seconds"), "Breaker: the Fireball lasts 2.5 seconds");
+  // brkRev 16 (22 Dec 2026, the gameplay record): the live game has no Fireball (the older stamps' 2.5 s is proved above).
+  if (want("breaker")) ok(!/fireball|2\.5 seconds|3\.5 seconds/i.test(help("breaker")), "Breaker: the live help names no Fireball");
   // Expansion E9 (docs/expansions/e9.md) moved Rally on to rallyRev 10, and the arcade scoring standard (29 Oct 2026) to
   // rallyRev 12: its help states the standard's parts (rally-standard-check) and one value for a pink pad (3).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the help reads the dealt stamp,

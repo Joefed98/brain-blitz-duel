@@ -15,7 +15,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   // Cue Ball (Joe, 21 Nov 2026): the aim, the power and the spin from the keys, the shot on Space.
   pool: [["← →", "aim (Shift: fine)"], ["↑ ↓", "power"], ["W A S D", "spin"], ["Space", "shoot"]],
   bintoss: [["← → ↑ ↓", "aim"], ["Space", "throw"]],
-  breaker: [["← →", "paddle"], ["Space", "power-up"]],
+  breaker: [["← →", "paddle"], ["Space", "launch / power"], ["2 / 3", "Double / Triple"], ["L", "Laser"]],
   // Crazy Golf golfRev 3 (15 Nov 2026): the stage's keys (C switches putt and chip).
   minigolf: [["← →", "aim"], ["↑ ↓", "power"], ["C", "putt / chip"], ["Space", "play the shot"]],
   bubble: [["← → ↑ ↓", "aim"], ["Space", "shoot"]],
