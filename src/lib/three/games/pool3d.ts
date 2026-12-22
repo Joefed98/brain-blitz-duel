@@ -74,8 +74,9 @@ import {
   poolShownId,
   type PoolBall,
   type PoolState,
+  POOL_REV_AGREED,
 } from "@/lib/arcade/pool";
-import { aimHit, poolCushionBounce, poolZoneShown } from "@/lib/arcade/pool.renderer";
+import { aimHit, poolCushionBounce, poolNextBallShown, poolObjectLine, poolZoneShown } from "@/lib/arcade/pool.renderer";
 import { POOL_PRESENT, drawPoolHudV6, notePoolFrame, poolLeftToPot, poolLossDim, poolReplay, type PoolReplay } from "@/lib/arcade/poolV6.renderer";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
@@ -910,13 +911,16 @@ class PoolView implements ThreeView<PoolState> {
       const g = pool3dPoint(hit.x, hit.y, 0.003);
       this.ghost.visible = true;
       this.ghost.position.set(g[0], g[1], g[2]);
-      // Easy's long preview: the object ball's line on to the cushion it heads for.
-      if (aim.preview === "long" && hit.ball) {
+      // The object ball's line: Easy's runs on to the cushion it heads for; poolRev 8's Normal and Hard draw the 2D view's
+      // shorter ones (pool.renderer.ts drawAim); poolRev 6 and 7 show it on Easy alone.
+      const preview = aim.preview ?? "normal";
+      if ((preview === "long" || (preview !== "ghost" && s.rev >= POOL_REV_AGREED)) && hit.ball) {
         const bx = px(hit.ball.x);
         const by = px(hit.ball.y);
         const nx = (bx - hit.x) / (2 * R);
         const ny = (by - hit.y) / (2 * R);
-        const d = poolCushionBounce(bx, by, nx, ny, R).d;
+        const full = poolCushionBounce(bx, by, nx, ny, R).d;
+        const d = preview === "long" ? full : Math.min(full, poolObjectLine(aim.power, preview));
         const o = pool3dPoint(bx + nx * (rd / M), by + ny * (rd / M), 0.003);
         this.objLine.visible = d > rd / M;
         this.objLine.position.set(o[0], o[1], o[2]);
@@ -940,6 +944,13 @@ class PoolView implements ThreeView<PoolState> {
         this.zoneBall.visible = true;
         this.zoneBall.position.set(q[0], q[1], q[2]);
       }
+    }
+    // poolRev 8: the ball a position was just left on, ringed for a moment.
+    const next = replay ? null : poolNextBallShown(s);
+    if (next) {
+      const q = pool3dUnits(next.x, next.y, 0.0024);
+      this.zoneBall.visible = true;
+      this.zoneBall.position.set(q[0], q[1], q[2]);
     }
     // The replay's paths and camera.
     let n = 0;

@@ -102,7 +102,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Night Shift | `nightshift` | `shiftRev` 1 | Action | [nightshift.md](nightshift.md) |
 | The Reactor | `reactor` | `reactorRev` 1 (19 Dec 2026) | Action | [reactor.md](reactor.md) |
 | Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 2 (1 for stored rounds) | Sports | [minigolf.md](minigolf.md) |
-| Cue Ball (was Speed Pool) | `pool` | `poolRev` 4 (3 Nov 2026; 3, 2 and 1 for stored rounds) | Sports | [pool.md](pool.md) |
+| Cue Ball (was Speed Pool) | `pool` | `poolRev` 8 (22 Dec 2026; 1 to 7 replay) | Sports | [pool.md](pool.md) |
 | Curl Champ (was Curling) | `curling` | `curlRev` 4 (1, 2 and 3 for stored rounds) | Sports | [curling.md](curling.md) |
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 2 (3 Nov 2026; 1 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |

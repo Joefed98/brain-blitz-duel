@@ -25,6 +25,17 @@ const RUNS: Partial<Record<PuzzleType, { stamp: string; rev: number; run: () => 
       return { over: { seed }, raw: rawV8(seed, oracleRunV8(seed, "normal", "contact").events, "normal") };
     },
   },
+  pool: {
+    stamp: "poolRev",
+    rev: 8,
+    run: async () => {
+      const { POOL_BANK_V8 } = await import("../src/lib/duel/poolBankV8.server");
+      const { playV8, POOL_WITNESS_V8 } = await import("./pool-bank-v8");
+      const seed = POOL_BANK_V8.normal[0]!;
+      const shots = (JSON.parse(readFileSync(POOL_WITNESS_V8, "utf8")) as Record<string, number[][]>)[`normal:${seed}`]!;
+      return { over: { seed }, raw: playV8(seed, shots.map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! })), "normal").raw };
+    },
+  },
 };
 
 const spec = RUNS[type];

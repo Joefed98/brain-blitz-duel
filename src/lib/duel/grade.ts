@@ -1682,6 +1682,8 @@ function gradeUnderRev(
           black: run.black ? 1 : 0,
           fouls: run.fouls,
           streakBest: run.streakBest,
+          // poolRev 8: pots that left a clear next pot, and pots straight after another (no longer scored; a practice challenge reads it).
+          ...((puzzle.poolRev ?? 1) >= 8 ? { positions: run.state.positions ?? 0, positionPts: pts(parts, "position"), follows: run.state.follows } : {}),
           corePts: pts(parts, "core"),
           blackPts: pts(parts, "black"),
           streakPts: pts(parts, "streak"),

@@ -3,6 +3,7 @@ import { sprintHelp } from "./standard/sprintRules";
 import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
 import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7 } from "@/lib/arcade/homerun";
+import { poolStdSpecFor } from "@/lib/arcade/pool";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -1559,7 +1560,29 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("minigolf"),
     },
-    pool: {
+    // poolRev 8 (22 Dec 2026, the agreed gameplay decisions); poolRev 7's words stay for a check that pins `poolPreAgreed`.
+    pool: !dealPinned("poolPreAgreed") && !dealPinned("poolPreZones") ? {
+      goal: "Pot your seven, spots or stripes, then the black, without a miss.",
+      how: [
+        { action: "Your set:", detail: "each table deals you spots or stripes; the chip top left shows which, the ones you have potted faded. The black stays locked until they’re down." },
+        { action: "Drag anywhere on the table", detail: "to turn the cue round the cue ball; drag further from the ball for finer aim." },
+        { action: "Pull the cue back", detail: "on the power bar at the bottom and let go to shoot." },
+        { action: "Leave a next pot:", detail: "pot one of yours and stop the cue ball where any of your balls has a clear, straight way to a pocket. It scores Position points, five times." },
+        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul (−10)." },
+        { action: "What counts as a next pot:", detail: "nothing between the cue ball and the ball, nothing between the ball and the pocket, no cushion needed. The ball is ringed when you leave one. After your last ball, it is the black.", helpOnly: true },
+        { action: "Tap the table", detail: "to point the cue straight at that spot.", helpOnly: true },
+        { action: "The aim line", detail: "runs to the first ball it hits and ends in a ghost ball, where the cue ball will meet it.", helpOnly: true },
+        { action: "Power:", detail: "the further you pull the cue, the harder the shot; the bar shows it in %.", helpOnly: true },
+        { action: "Spin:", detail: "tap the spin ball, bottom right, and place the red dot anywhere on it: high for top spin (follow), low for back spin (draw, which pulls the cue ball back), left or right for side, which bends the bounce off a cushion.", helpOnly: true },
+        { action: "Cue ball potted:", detail: "a scratch; it comes back to its spot and costs you 5 seconds.", helpOnly: true },
+        { action: "The black is last:", detail: "it counts only once your seven are down (Easy: five).", helpOnly: true },
+        { action: "The black too early", detail: "(before then) ends your run with no black points.", helpOnly: true },
+        { action: "When time runs out,", detail: "a shot already played rolls to its end and counts. Everything you potted stays.", helpOnly: true },
+        { action: "Every layout is proved clearable", detail: "without a miss, with full Position points. The same table and set for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy needs five of your seven before the black, runs the object ball’s line all the way and a foul costs 5; Normal needs all seven, shows a shorter line and a foul costs 10; Hard packs the balls tighter and shortens the line again; Expert is the tightest, with only the ghost ball, and a foul costs 15.", helpOnly: true },
+      ],
+      score: liveStdHelp("pool", "Each foul costs 10 (Easy 5, Expert 15)."),
+    } : {
       goal: "Pot your seven, spots or stripes, then the black, without a miss.",
       how: [
         { action: "Your set:", detail: "each table deals you spots or stripes; the chip top left shows which, the ones you have potted faded. The black stays locked until they’re down." },
@@ -1577,7 +1600,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Every layout is proved clearable", detail: "without a miss, with full Position points. The same table and set for everyone.", helpOnly: true },
         { action: "Levels:", detail: "Easy runs the object ball's path all the way, opens the black once 5 of your 7 are down and a foul costs 3; Normal is as above; Hard: a foul costs 8; Expert: a foul costs 10.", helpOnly: true },
       ],
-      score: liveStdHelp("pool", "Each foul costs 5."),
+      score: stdHelp(poolStdSpecFor(7), "Each foul costs 5."),
     },
     curling: {
       goal: "Beat the red stones to the button with all eight of yours.",

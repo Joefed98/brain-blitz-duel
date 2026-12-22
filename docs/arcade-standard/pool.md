@@ -1,4 +1,4 @@
-# Cue Ball (`pool`, was Speed Pool; `poolRev` 7, `poolRev` 6, 5, 4, 3, 2 and 1 for stored rounds)
+# Cue Ball (`pool`, was Speed Pool; `poolRev` 8, `poolRev` 7, 6, 5, 4, 3, 2 and 1 for stored rounds)
 
 The Sports group (30 Oct 2026; shown as Cue Ball since 31 Oct). A full-width table, top down, 90 s since poolRev 4
 (120 s before): pot your seven, spots or stripes (the deal's set since poolRev 4; spots before), then the black. Sim `src/lib/arcade/pool.ts`, art `pool.renderer.ts`, stage `src/puzzles/pool.tsx`, plumbing
@@ -15,7 +15,34 @@ The Sports group (30 Oct 2026; shown as Cue Ball since 31 Oct). A full-width tab
 - Fouls −10: a stripe (or the black before the spots are down) hit first, or a stripe potted. Cue ball potted: 5 s off
   the clock and it comes back to a seeded spot. The black early ends the run with no black or speed points.
 
-## poolRev 7 (19 Dec 2026, the gallery's bigger ball; what rooms deal)
+## poolRev 8: the agreed gameplay decisions (22 Dec 2026; what rooms deal)
+
+**Rooms deal poolRev 8** at every level (`docs/gameplay/games/pool.md`). The table, the ball, the cue, the spin and the
+physics are poolRev 7's. poolRev 1 to 7 replay and score exactly as before (sports-six-legacy-check, pool-v7-check under the
+pin `poolPreAgreed`, pool-v6-check). What changed:
+
+| Part              |     Max | How it pays                                                                     |
+| ----------------- | ------: | ------------------------------------------------------------------------------- |
+| Your balls (core) |     140 | 20 each of seven; Easy needs five, 28 each                                      |
+| Black             |      30 | potted once the needed balls are down                                           |
+| Position          |      30 | 6 for each clean pot that leaves the cue ball a clear next pot, full at five    |
+| **Total**         | **200** | less the fouls                                                                  |
+
+- **Any clear next pot** (`poolNextPot`): from where the cue ball rests, one of your balls (the black once the needed ones
+  are down) that it can hit straight and that has a straight way to a pocket, no ball in either lane, a cut of about 70° at
+  most (`POOL_V8_NEXT_COS`), and a middle pocket met fairly square (`POOL_V8_NEXT_MID`). There is no zone: how the cue ball
+  got there does not matter, so a setup off a cushion counts. The ball left on is ringed for 80 ticks. Nothing is paid for
+  pots in a row, zones or speed.
+- **Fouls** cost 5 / 10 / 10 / 15 and a scratch 5 s.
+- **Levels** (Trial, all in `POOL_V8_TRIAL`): the least gap between ball centres 30 / 22 / 20 / 19 px, the balls spread over
+  100 / 100 / 80 / 65 % of the upper table, the aim line long / normal / short / the ghost ball only.
+- **The buzzer**: a shot already played rolls out once inside the last tick and counts; pots stay.
+- **The deal**: 60 proved layouts a level (`poolBankV8.server.ts`, `scripts/pool-bank-v8.ts`), each cleared with no foul and
+  five positions, a second's pause before every shot: exactly 200 through the server replay on both sets, the slowest in
+  30.3 s of the 90 (pool-v8-check).
+- The recorded intro demo is poolRev 7's, so the intro shows its still until a poolRev 8 run is recorded.
+
+## poolRev 7 (19 Dec 2026, the gallery's bigger ball)
 
 Joe's round-2 review of #764 asked for bigger balls and authorised a new stamp if the size is sim-side. It is: the
 gallery's ball is 3.4 cm on its 1.27 m cloth, where poolRev 6's 8 px ball on its 326 px cloth is 3.1 cm. poolRev 7 is

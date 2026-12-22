@@ -268,6 +268,11 @@ export const DEAL_PINS = {
   poolPreZones: { texts: true },
   /** sports.server.ts: Cue Ball poolRev 6, before poolRev 7 (the gallery's bigger ball, Joe's round-2 review, 19 Dec 2026). */
   poolPreBigBall: { texts: false },
+  /**
+   * sports.server.ts: Cue Ball poolRev 7, before poolRev 8 (22 Dec 2026, the agreed gameplay decisions: position by the next
+   * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
+   */
+  poolPreAgreed: { texts: true },
   /** sports.server.ts: Curl Champ curlRev 4's banks (Normal curlingBankV4, the levels curlingLevelBanks), before curlRev 5 (the signed Sports redesign, Dec 2026). */
   curlingPreRedesign: { texts: false },
   /**

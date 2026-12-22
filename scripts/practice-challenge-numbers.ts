@@ -270,10 +270,11 @@ function expectations(): Record<string, Expect> {
     "swerve.lance-through": { say: [[10, of("swerve", "Lance breaks")]] },
     "minigolf.birdie": { say: [[1, 1]], th: [[4, Number(/(\d+) for each hole under par/.exec(specPart("minigolf", "Under par")?.how ?? "")?.[1])]] },
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
+    // Changed 22 Dec 2026 (poolRev 8, listed for Joe in the PR): pots in a row no longer score, so six is the challenge's own count.
+    "pool.run-out": { say: [[6, 6]] },
+    "pool.streak": { say: [[6, 6]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, withinS("minigolf", "Speed")]] },
     "minigolf.under-under": { say: [[5, of("minigolf", "Under par")]] },
-    "pool.run-out": { say: [[6, of("pool", "Pots in a row")]] },
-    "pool.streak": { say: [[6, of("pool", "Pots in a row")]] },
     "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
     "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
     "pool.clean-break": { th: [[0, 0]] },

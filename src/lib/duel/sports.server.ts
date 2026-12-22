@@ -37,7 +37,7 @@ import { racingDealSeedV5Expert } from "./racingDealV5Expert.server";
 import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
-import { POOL_REV, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
+import { POOL_REV, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
 import { CURLING_REV, CURLING_REV_V4 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
@@ -47,6 +47,7 @@ import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
 import { POOL_BANK_V3 } from "./poolBankV3.server";
 import { POOL_BANK_V6 } from "./poolBankV6.server";
 import { POOL_BANK_V7 } from "./poolBankV7.server";
+import { POOL_BANK_V8 } from "./poolBankV8.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
 import { PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
@@ -212,7 +213,7 @@ export function generateMinigolf(level: unknown = "normal"): MinigolfPuzzleData 
   };
 }
 
-export function generatePool(): PoolPuzzleData {
+export function generatePool(level?: string | null): PoolPuzzleData {
   // poolRev 4 (3 Nov 2026) deals from poolRev 3's proved bank, every layout re-proved at 200 on poolRev 4
   // (pool-bank.ts --rev=4, pool-check); poolRev 2 and 1 rounds replay on theirs (poolBankV2 / poolBank).
   // poolRev 5 (D6, 22 Nov 2026: Speed from the fifth pot) deals the same bank, every layout re-proved at 200 on it
@@ -225,7 +226,11 @@ export function generatePool(): PoolPuzzleData {
   if (dealPinned("poolPreFifth")) return { type: "pool", seed: POOL_BANK_V3[arcadeSeed() % POOL_BANK_V3.length]!, poolRev: POOL_REV_V4 };
   if (dealPinned("poolPreZones")) return { type: "pool", seed: POOL_BANK_V3[arcadeSeed() % POOL_BANK_V3.length]!, poolRev: POOL_REV_FIFTH };
   if (dealPinned("poolPreBigBall")) return { type: "pool", seed: POOL_BANK_V6[arcadeSeed() % POOL_BANK_V6.length]!, poolRev: POOL_REV_ZONES };
-  return { type: "pool", seed: POOL_BANK_V7[arcadeSeed() % POOL_BANK_V7.length]!, poolRev: POOL_REV };
+  // poolRev 8 (22 Dec 2026, the agreed gameplay decisions): a proved bank a level (poolBankV8.server.ts, pool-bank-v8.ts).
+  // Checks written for poolRev 7 pin poolPreAgreed (poolRev 7 from its bank, exactly as before).
+  if (dealPinned("poolPreAgreed")) return { type: "pool", seed: POOL_BANK_V7[arcadeSeed() % POOL_BANK_V7.length]!, poolRev: POOL_REV_BIG_BALL };
+  const bank = POOL_BANK_V8[level === "easy" || level === "hard" || level === "expert" ? level : "normal"];
+  return { type: "pool", seed: bank[arcadeSeed() % bank.length]!, poolRev: POOL_REV };
 }
 
 export function generateCurling(level?: string | null): CurlingPuzzleData {

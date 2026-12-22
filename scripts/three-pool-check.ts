@@ -27,6 +27,8 @@ import { decodeSportsRun } from "../src/lib/arcade/sportsKit";
 import { POOL_BALL_R, POOL_CUSHIONS, POOL_JAWS, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_ZONES, POOL_SET_SPOTS, POOL_SET_STRIPES, poolBallRFor, poolGameFor, type PoolState } from "../src/lib/arcade/pool";
 import { POOL_BANK_V6 } from "../src/lib/duel/poolBankV6.server";
 import { POOL_BANK_V7 } from "../src/lib/duel/poolBankV7.server";
+import { POOL_BANK_V8 } from "../src/lib/duel/poolBankV8.server";
+import { playV8, POOL_V8_LEVELS, POOL_WITNESS_V8 } from "./pool-bank-v8";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { project, type CameraMatrices } from "../src/lib/three/projection";
 import {
@@ -81,17 +83,22 @@ let worst = 0;
 let least = Infinity;
 let measured = 0;
 let runs = 0;
-const RUNS = [
+const W8 = JSON.parse(readFileSync(POOL_WITNESS_V8, "utf8")) as Record<string, number[][]>;
+const RUNS: { seed: number; rev: number; raw: string; only?: string }[] = [
   ...POOL_BANK_V6.map((seed) => ({ seed, rev: POOL_REV_ZONES, raw: W[String(seed)]! })),
   ...POOL_BANK_V7.map((seed) => ({ seed, rev: POOL_REV_BIG_BALL, raw: W7[String(seed)]! })),
+  // poolRev 8 (22 Dec 2026): ten layouts of each level's own bank.
+  ...POOL_V8_LEVELS.flatMap((level) =>
+    POOL_BANK_V8[level].slice(0, 10).map((seed) => ({ seed, rev: 8, only: level, raw: playV8(seed, W8[`${level}:${seed}`]!.map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! })), level).raw })),
+  ),
 ];
 let runs7 = 0;
-for (const { seed, rev, raw } of RUNS) {
+for (const { seed, rev, raw, only } of RUNS) {
   const events = decodeSportsRun(raw, 99999).events;
   const simR = pool3dBallR(rev);
   const drawR = pool3dDrawR(rev);
   for (const lv of LEVELS) {
-    if (lv !== null && seed % 4 !== LEVELS.indexOf(lv)) continue;
+    if (only ? (lv ?? "normal") !== only : lv !== null && seed % 4 !== LEVELS.indexOf(lv)) continue;
     const set = seed % 2 ? POOL_SET_STRIPES : POOL_SET_SPOTS;
     const game = poolGameFor(rev, set, lv);
     if (rev === POOL_REV_BIG_BALL) runs7++;
