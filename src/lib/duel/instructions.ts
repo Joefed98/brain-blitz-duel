@@ -1540,6 +1540,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("curling"),
     },
     // pinRev 11 (the gameplay build, 22 Dec 2026): calls, combinations and eight objectives, no Overcharge.
+    // pinRev 12: the same rules on the taller table, the objectives lit on it.
     pinball: {
       goal: "Light every goal on the table.",
       how: [
@@ -1555,7 +1556,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "J-O-U-L-Z lanes:", detail: "a ball through a lane lights its letter, and letters stay lit from ball to ball. Each flipper press shifts them, so line a dark one up under the ball.", helpOnly: true },
         { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_CALL_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
         { action: "A ball between the flippers drains.", detail: "Hold a flipper up to catch the ball on it, then let go and flip again to aim.", helpOnly: true },
-        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 90 seconds are up. The strip at the top shows how far each goal has got.", helpOnly: true },
+        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 90 seconds are up. The eight lights in the middle of the table show how far each goal has got.", helpOnly: true },
         { action: "Levels:", detail: `Easy has longer flippers, ${PIN_CALL_LEVELS.easy.balls} balls and a ${PIN_CALL_LEVELS.easy.saveS}-second ball save; Normal ${PIN_CALL_LEVELS.normal.balls} balls and a ${PIN_CALL_LEVELS.normal.saveS}-second one; Hard shorter flippers, stronger gravity and no ball save; Expert the shortest flippers, the strongest gravity and ${PIN_CALL_LEVELS.expert.balls} balls.`, helpOnly: true },
       ],
       score: liveStdHelp("pinball"),
