@@ -280,7 +280,9 @@ function expectations(): Record<string, Expect> {
     "curling.red-ring-circus": { say: [[8, of("curling", "Red ring")]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
     // are the part's own count; Top Bins' Skill shooter's five are 15 points at the part's own each.
-    "homerun.good-eye": { say: [[5, of("homerun", "Good eye")]] },
+    // Changed 22 Dec 2026 (homerunRev 8, the agreed gameplay decisions, listed for Joe in the PR): Good eye, Home runs and Gap
+    // hits are no longer parts of the score, so their numbers are the challenge's own count (`since` homerunRev 8).
+    "homerun.good-eye": { say: [[5, 5]] },
     "homerun.homers": { say: [[10, of("homerun", "Home runs")]] },
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
     "freekick.five-alive": { say: [[5, 5]] },

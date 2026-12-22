@@ -333,6 +333,11 @@ export const DEAL_PINS = {
    * stamps pin it.
    */
   homerunPreV7: { texts: true },
+  /**
+   * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
+   * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
+   */
+  homerunPreV8: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

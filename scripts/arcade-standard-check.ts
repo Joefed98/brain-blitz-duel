@@ -122,7 +122,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // freekickRev 5 (the layered kick), each on four parts summing to 200.
   // Changed with Joe's approval, 16 Nov 2026 (Top Bins Normal eased): Top Bins deals freekickRev 6 (rev 5's parts).
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Home Run returns on homerunRev 7 (five parts summing to 200).
-  { type: "homerun", field: "homerunRev", rev: 7, batch: "Sports" },
+  // 22 Dec 2026 (the agreed gameplay decisions): homerunRev 8, runs 150 and hits or walks 50.
+  { type: "homerun", field: "homerunRev", rev: 8, batch: "Sports" },
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins returns on freekickRev 8 (five parts summing to 200).
   { type: "freekick", field: "freekickRev", rev: 8, batch: "Sports" },
   // Apex (racing) deals racingRev 4 since 15 Nov 2026 (three named circuits; racingRev 3 from 3 Nov, 2 from 31 Oct 2026).

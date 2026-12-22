@@ -108,6 +108,8 @@ import {
   HR7_PITCH_SPIN,
   HR7_SHIFT_NAMES,
   HR7_CROP,
+  HR8_ON_BASE_FULL,
+  HR8_RUNS_FULL,
   HR7_VIEW_H,
 } from "./homerunInnings";
 
@@ -2749,6 +2751,30 @@ function paintCoach7(ctx: CanvasRenderingContext2D, viewH: number, k: number): v
 }
 
 const NUM7 = ["no", "one", "two", "three", "four"];
+/** The finish's word, line and edge. */
+function paintFinishWord7(ctx: CanvasRenderingContext2D, word: string, line: string, win: boolean, viewH: number, a: number): void {
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const y = hr7Crop + (viewH - hr7Crop) * 0.42;
+  ctx.font = `italic 900 40px ${UI}`;
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "rgba(4,6,12,0.85)";
+  ctx.strokeText(word, W / 2, y);
+  ctx.fillStyle = win ? "#F2C75C" : "#FF8A96";
+  ctx.fillText(word, W / 2, y);
+  ctx.font = `800 14px ${UI}`;
+  ctx.lineWidth = 4;
+  ctx.strokeText(line, W / 2, y + 30);
+  ctx.fillStyle = "#F3F1EC";
+  ctx.fillText(line, W / 2, y + 30);
+  ctx.strokeStyle = win ? "#F2C75C" : "#E5484D";
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 1;
+  ctx.strokeRect(1.5, hr7Crop + 1.5, W - 3, viewH - hr7Crop - 3);
+  ctx.restore();
+}
 /** The finish (the innings over): its big word and line, gold for a win (the last pitch a hit), red for a loss. */
 function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number, k: number, tick: number): void {
   const last = inn.hits[inn.hits.length - 1];
@@ -2781,6 +2807,15 @@ function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number,
   const homers = inn.hits.filter((h) => h.out === HR5_HOMER).length;
   let word = `${inn.runs} run${inn.runs === 1 ? "" : "s"}!`;
   let line = `${homers} home run${homers === 1 ? "" : "s"}, ${inn.gaps ?? 0} gap hit${inn.gaps === 1 ? "" : "s"}, the clock beaten`;
+  // homerunRev 8: runs, hits and walks are the whole score; both full ends the innings.
+  if (HR_LEVEL_SETTINGS[inn.level].v8) {
+    line = `${inn.onBase ?? 0} hit${inn.onBase === 1 ? " or walk" : "s and walks"}, the clock beaten`;
+    if (inn.runs >= HR8_RUNS_FULL && (inn.onBase ?? 0) >= HR8_ON_BASE_FULL) {
+      ctx.restore();
+      paintFinishWord7(ctx, "Full innings!", `${inn.runs} runs on ${inn.onBase} hits and walks`, true, viewH, a);
+      return;
+    }
+  }
   if (last) {
     const runs = last.runs;
     const runsIn = runs ? `${NUM7[runs] ?? runs} run${runs === 1 ? "" : "s"} in` : "nobody home";
@@ -2799,27 +2834,9 @@ function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number,
       line = inn.outs >= 3 ? `${on}, ${how}. Three out.` : `${on}, ${how}.`;
     }
   }
-  ctx.globalAlpha = a;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const y = hr7Crop + (viewH - hr7Crop) * 0.42;
-  ctx.font = `italic 900 40px ${UI}`;
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = "rgba(4,6,12,0.85)";
-  ctx.strokeText(word, W / 2, y);
-  ctx.fillStyle = win ? "#F2C75C" : "#FF8A96";
-  ctx.fillText(word, W / 2, y);
-  ctx.font = `800 14px ${UI}`;
-  ctx.lineWidth = 4;
-  ctx.strokeText(line, W / 2, y + 30);
-  ctx.fillStyle = "#F3F1EC";
-  ctx.fillText(line, W / 2, y + 30);
-  ctx.strokeStyle = win ? "#F2C75C" : "#E5484D";
-  ctx.lineWidth = 3;
-  ctx.globalAlpha = 1;
-  ctx.strokeRect(1.5, hr7Crop + 1.5, W - 3, viewH - hr7Crop - 3);
-  void tick;
   ctx.restore();
+  paintFinishWord7(ctx, word, line, win, viewH, a);
+  void tick;
 }
 
 function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: number): void {
@@ -3119,7 +3136,9 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     // The count board and the shift radar; the swing choice is the footer's switch.
     paintScorebug7(ctx, inn);
     paintRadar7(ctx, walk >= 1 ? now : before, plan.shift?.[walk >= 1 ? (inn.b ?? 0) : (last?.fb ?? inn.b ?? 0)] ?? 0);
-    if (inn.streak > 0) pill(ctx, 8, 62 + hr7Crop, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
+    // homerunRev 8: the hits and walks that score, in place of the perfect streak that no longer does.
+    if (L7.v8) pill(ctx, 8, 62 + hr7Crop, `HITS AND WALKS ${Math.min(HR8_ON_BASE_FULL, inn.onBase ?? 0)}/${HR8_ON_BASE_FULL}`, { gold: (inn.onBase ?? 0) >= HR8_ON_BASE_FULL, size: 12, h: 22 });
+    else if (inn.streak > 0) pill(ctx, 8, 62 + hr7Crop, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
   } else {
     paintScorebug(ctx, inn);
     const locked = cur && state.tick >= inn.release;

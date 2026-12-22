@@ -496,9 +496,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, part("Red ring", 20)),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
-  ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, part("Good eye", 20)),
-  ch("homerun", "Out of the park", "Hit three home runs.", "C", "fullset", false, part("Home runs", 30), "homerun.homers"),
-  ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, part("Gap hits", 30)),
+  // homerunRev 8 (22 Dec 2026): those three no longer score, so the same goals read the counts stored with the run; an
+  // older stamp's run reads its parts as before.
+  ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, all({ c: "since", path: "homerunRev", from: 8, then: f("taken", "gte", 5), before: full("Good eye", 20) })),
+  ch("homerun", "Out of the park", "Hit three home runs.", "C", "fullset", false, all({ c: "since", path: "homerunRev", from: 8, then: f("homers", "gte", 3), before: full("Home runs", 30) }), "homerun.homers"),
+  ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, all({ c: "since", path: "homerunRev", from: 8, then: f("gapHits", "gte", 5), before: full("Gap hits", 30) })),
   // Top Bins (freekick, freekickRev 8 since 18 Dec 2026, comebacks build 2): goals 100 + top bins 40 + under the wall 20 +
   // pass and strike 25 + five in a row 15. "Skill shooter" (rev 5's skill shots, gone on rev 8) became "Pass master".
   ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, part("Five in a row", 15)),

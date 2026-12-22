@@ -160,11 +160,10 @@ const mahjongWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Home Run: pitch speed */
 
-/** homerunRev 6's Normal: a fastball 36–41 ticks to the plate (homerunInnings.ts HR_LEVEL_SETTINGS.normal). */
-const HR_NORMAL = { flight: { 0: [36, 41] } };
+/** homerunRev 8's quickest fastball a level, ticks to the plate (homerunInnings.ts HR_LEVEL_SETTINGS "easy8" … "expert8"). */
+const HR_FASTBALL: Record<Level, number> = { easy: 48, normal: 40, hard: 34, expert: 32 };
 function fastballS(level: Level): number {
-  const s = at("homerun", level, HR_NORMAL) as unknown as { flight: Record<number, readonly [number, number]> };
-  return s.flight[0]![0] / 60;
+  return HR_FASTBALL[level] / 60;
 }
 function HomerunPicture({ level, size }: LeverPictureProps) {
   const H = heightOf(size);

@@ -1,0 +1,46 @@
+/**
+ * Appends the one run replay-check needs on each new stamp of the six Sports games of 22 Dec 2026 (the agreed gameplay
+ * decisions) at the end of scripts/fixtures/replay-runs.json's `runs`: the game's oracle on its first dealt Normal seed,
+ * graded by gradeAnswer. Every stored run stays byte for byte; an entry already there is never written again.
+ *
+ *   bun scripts/sports-six-replay-entries.ts <type>
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
+
+const PATH = "scripts/fixtures/replay-runs.json";
+const type = process.argv[2] as PuzzleType;
+
+/** The stamp and a perfect run of a dealt Normal puzzle. */
+const RUNS: Partial<Record<PuzzleType, { stamp: string; rev: number; run: () => Promise<{ over: Record<string, unknown>; raw: string }> }>> = {
+  homerun: {
+    stamp: "homerunRev",
+    rev: 8,
+    run: async () => {
+      const { HOMERUN_DEAL_V8 } = await import("../src/lib/duel/homerunDealV8.server");
+      const { oracleRunV8 } = await import("./homerun-v8-oracle");
+      const { rawV8 } = await import("./homerun-v8-deal");
+      const seed = HOMERUN_DEAL_V8.normal[0]!;
+      return { over: { seed }, raw: rawV8(seed, oracleRunV8(seed, "normal", "contact").events, "normal") };
+    },
+  },
+};
+
+const spec = RUNS[type];
+if (!spec) throw new Error(`no entry for ${type}`);
+const text = readFileSync(PATH, "utf8");
+const stored = JSON.parse(text) as { runs: { type: string; puzzle: Record<string, unknown> }[] };
+if (stored.runs.some((r) => r.type === type && r.puzzle[spec.stamp] === spec.rev)) {
+  console.log(`${type} ${spec.stamp} ${spec.rev} is already stored: nothing written`);
+} else {
+  const { over, raw } = await spec.run();
+  const puzzle = { ...(generatePuzzle(type) as unknown as Record<string, unknown>), ...over } as unknown as PuzzleData;
+  if ((puzzle as unknown as Record<string, unknown>)[spec.stamp] !== spec.rev) throw new Error(`${type} is not dealt on ${spec.stamp} ${spec.rev}`);
+  const { score } = gradeAnswer(puzzle, raw, 0);
+  const entry = JSON.stringify({ type, label: "oracle run, today's revision (added 2026-12-22)", puzzle, answer: raw, score });
+  const cut = text.indexOf('],"puzzles":');
+  if (cut < 0 || text.indexOf('],"puzzles":', cut + 1) >= 0) throw new Error("replay-runs.json: the end of `runs` is not where it was");
+  writeFileSync(PATH, `${text.slice(0, cut)},${entry}${text.slice(cut)}`);
+  console.log(`${type} ${spec.stamp} ${spec.rev}: one run appended, stored ${score}`);
+}

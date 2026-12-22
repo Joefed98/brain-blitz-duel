@@ -38,6 +38,14 @@ export const HOMERUN_REV_6 = 6;
  * plays its own settings key ("easy7" … "expert7"), so rev 5 and 6 rounds never read them.
  */
 export const HOMERUN_REV_7 = 7;
+/**
+ * homerunRev 8 (22 Dec 2026, the agreed gameplay decisions; docs/gameplay/games/homerun.md): rev 7's innings with its
+ * scoring cut to two parts, runs (15 each to 150) and hits or walks (5 each to 50), so a grand slam is worth up to 65;
+ * the innings ends once both are full (after the play that filled them). Normal now has every pitch, the shifts, the low
+ * arm slot and the climbing centre fielder; Hard and Expert add tunnelled pitches, take the lens away and tighten the
+ * timing. Its own settings keys ("easy8" … "expert8").
+ */
+export const HOMERUN_REV_8 = 8;
 
 /* ------------------------------------------------------------------ levels */
 
@@ -45,16 +53,18 @@ export const HOMERUN_REV_7 = 7;
 export type HrLevel = "easy" | "normal" | "hard" | "expert";
 export const HR_LEVELS: readonly HrLevel[] = ["easy", "normal", "hard", "expert"];
 /** A settings key: a level, or a D6 level on homerunRev 6 (its own settings). */
-export type HrPlayLevel = HrLevel | "easy6" | "hard6" | "expert6" | "easy7" | "normal7" | "hard7" | "expert7";
+export type HrPlayLevel = HrLevel | "easy6" | "hard6" | "expert6" | "easy7" | "normal7" | "hard7" | "expert7" | "easy8" | "normal8" | "hard8" | "expert8";
 
 /** The settings key a round plays: homerunRev 6's levels their D6 keys, anything else its level (Normal by default). */
 export function hrPlayLevel(level: unknown, rev: number | null | undefined): HrPlayLevel {
   const l = hrLevelOf(level);
+  if ((rev ?? 0) >= HOMERUN_REV_8) return `${l}8`;
   if ((rev ?? 0) >= HOMERUN_REV_7) return `${l}7`;
   return (rev ?? 0) >= HOMERUN_REV_6 && l !== "normal" ? `${l}6` : l;
 }
 /** The level a settings key belongs to. */
 export function hrBaseLevel(level: HrPlayLevel): HrLevel {
+  if (level === "easy8" || level === "normal8" || level === "hard8" || level === "expert8") return level.slice(0, -1) as HrLevel;
   if (level === "easy7" || level === "normal7" || level === "hard7" || level === "expert7") return level.slice(0, -1) as HrLevel;
   return level === "easy6" ? "easy" : level === "hard6" ? "hard" : level === "expert6" ? "expert" : level;
 }
@@ -84,6 +94,8 @@ export interface HrLevelSettings {
   eyeFull?: number;
   /** homerunRev 7: its rules (the keys "easy7" … "expert7" set it). */
   v7?: true;
+  /** homerunRev 8 (always with `v7`: the same plan and swing): its scoring counts hits and walks, and a full innings ends. */
+  v8?: true;
   /** homerunRev 7: the pitch kinds dealt (a seeded pick from this list), the shift (0 straight up every batter, 1 pull,
    * straight or oppo per batter, 2 the same deeper), pitches that tunnel (display), the arm slot changing (display),
    * the centre fielder climbing the wall (a home run within his reach and HR7_CLIMB_FT of the wall is caught), and the
@@ -121,6 +133,13 @@ export const HR_LEVEL_SETTINGS: Readonly<Record<HrPlayLevel, HrLevelSettings>> =
   normal7: { v7: true, kinds: [0, 0, 1, 3], flight: { 0: [40, 45], 1: [52, 58], 3: [62, 70] }, balls: 7, winContact: 6, winPower: 4, perfect: 1, bend: 1000, reach: 900, ballOff: [8, 26], shift: 1, lens: true },
   hard7: { v7: true, kinds: [0, 0, 1, 3, 4], flight: { 0: [34, 37], 1: [46, 50], 3: [58, 63], 4: [40, 43] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1200, reach: 1000, ballOff: [6, 20], shift: 1, tunnel: true },
   expert7: { v7: true, kinds: [0, 1, 3, 4, 5], flight: { 0: [32, 35], 1: [44, 48], 3: [56, 61], 4: [38, 41], 5: [40, 43] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1400, reach: 1050, ballOff: [5, 17], shift: 2, tunnel: true, slot: true, climb: true },
+  // homerunRev 8 (every value here is a trial for Joe's tuning, all in this one place): Easy fastballs and changeups with
+  // the lens and the ring; Normal every pitch, the shifts, the low arm slot and the wall catch, still with the lens; Hard
+  // no lens, tunnelled pitches and tighter timing; Expert the shortest flights, the deep shift and the tightest timing.
+  easy8: { v7: true, v8: true, kinds: [0, 0, 3, 3], flight: { 0: [48, 54], 3: [62, 70] }, balls: 6, winContact: 8, winPower: 6, perfect: 2, bend: 400, reach: 700, ballOff: [10, 30], shift: 0, ring: true, lens: true },
+  normal8: { v7: true, v8: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [40, 45], 1: [52, 58], 3: [62, 70], 4: [46, 50], 5: [48, 52] }, balls: 7, winContact: 6, winPower: 4, perfect: 1, bend: 1000, reach: 900, ballOff: [8, 26], shift: 1, lens: true, slot: true, climb: true },
+  hard8: { v7: true, v8: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [34, 37], 1: [46, 50], 3: [58, 63], 4: [40, 43], 5: [42, 46] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1200, reach: 1000, ballOff: [6, 20], shift: 1, tunnel: true, slot: true, climb: true },
+  expert8: { v7: true, v8: true, kinds: [0, 1, 3, 4, 5], flight: { 0: [32, 35], 1: [44, 48], 3: [56, 61], 4: [38, 41], 5: [40, 43] }, balls: 8, winContact: 4, winPower: 2, perfect: 1, bend: 1400, reach: 1050, ballOff: [5, 17], shift: 2, tunnel: true, slot: true, climb: true },
 };
 
 export function hrLevelOf(value: unknown): HrLevel {
@@ -559,9 +578,12 @@ export interface Hr5Inn {
   b?: number;
   gaps?: number;
   phits?: number;
+  /** homerunRev 8: the innings' hits and walks so far (a fielder's choice is an out, not a hit). */
+  onBase?: number;
 }
 
 export function hr5InitInn(level: HrPlayLevel): Hr5Inn {
+  if (HR_LEVEL_SETTINGS[level].v8) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0, onBase: 0 };
   if (HR_LEVEL_SETTINGS[level].v7) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0 };
   return hr5InitInnBase(level);
 }
@@ -600,6 +622,7 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
   let out = hit.out;
   let c = hit.c;
   const v7 = HR_LEVEL_SETTINGS[n.level].v7 === true;
+  const v8 = HR_LEVEL_SETTINGS[n.level].v8 === true;
   const nextBatter = () => {
     n.balls = 0;
     n.strikes = 0;
@@ -618,6 +641,7 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
       const w = walk(n.bases);
       runs = w.runs;
       n.bases = w.bases;
+      if (v8) n.onBase = (n.onBase ?? 0) + 1;
       nextBatter();
     }
   } else if (out === HR5_STRIKE_CALLED || out === HR5_WHIFF) {
@@ -650,11 +674,14 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
       runs = a.runs;
       n.bases = a.bases;
       if (bases >= 2) n.big += 1;
+      if (v8) n.onBase = (n.onBase ?? 0) + 1;
       nextBatter();
     }
   }
   if (endAt) n.bases = 0;
   n.runs += runs;
+  // homerunRev 8: both parts full is a certain 200, so the innings ends with the play that filled them.
+  if (v8 && n.runs >= HR8_RUNS_FULL && (n.onBase ?? 0) >= HR8_ON_BASE_FULL) endAt = true;
   if (v7) {
     const based = out === HR5_SINGLE || out === HR5_DOUBLE || out === HR5_TRIPLE;
     if (based && hit.gap) n.gaps = (n.gaps ?? 0) + 1;
@@ -788,3 +815,12 @@ export const HR7_EYE_EACH = 4;
 export const HR7_EYE_MAX = 20;
 export const HR7_PERFECT_EACH = 5;
 export const HR7_PERFECT_MAX = 20;
+
+/** homerunRev 8's parts (docs/gameplay/games/homerun.md "Scoring"): Runs 150 (15 each, up to 10) and Hits and walks 50
+ * (5 each, up to 10): a grand slam is up to 65. No home run, gap, perfect or leave bonus. */
+export const HR8_RUN_EACH = 15;
+export const HR8_RUNS_FULL = 10;
+export const HR8_RUNS_MAX = HR8_RUN_EACH * HR8_RUNS_FULL;
+export const HR8_ON_BASE_EACH = 5;
+export const HR8_ON_BASE_FULL = 10;
+export const HR8_ON_BASE_MAX = HR8_ON_BASE_EACH * HR8_ON_BASE_FULL;

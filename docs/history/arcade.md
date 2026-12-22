@@ -1451,3 +1451,12 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+**The agreed gameplay decisions: six Sports games (22 Dec 2026).** `docs/gameplay/games/<type>.md`, gameplay only (the
+look follows on its own branch). Every older stamp replays and scores as before: sports-six-legacy-check regrades 208 runs
+recorded on main before the first change. None of the six had the shared Overcharge.
+
+- **Home Run homerunRev 8**: runs 150 (15 each) and hits or walks 50 (5 each) are the whole score; Normal brings in every
+  pitch, the shifts, the low arm slot and the wall catch; the innings also ends once both parts are full; Practice can play
+  a pitch again. Own proved deal (`homerunDealV8.server.ts`: Power alone and Contact alone both reach 200 on all 480
+  seeds). Pin `homerunPreV8`.
