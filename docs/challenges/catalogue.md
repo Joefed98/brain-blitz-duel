@@ -644,9 +644,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Off the cushion | Score four bank shots off the back cushion. | Classic | Full set | line “Bank shots” = 20 of 20 |  | `alleyroll.off-the-cushion` |
-| Hot hand | Roll six 30+ balls in a row, so five count for the hot streak. | Classic | Streak | line “Hot streak” = 20 of 20 |  | `alleyroll.hot-hand` |
-| Called it | Land in the called cup five times on Hard. | Hard | Full set | line “Called cups” = 40 of 40 |  | `alleyroll.called-it` |
+| Off the cushion | Score four bank shots off the back cushion. | Classic | Full set | `banks` ≥ 4 |  | `alleyroll.off-the-cushion` |
+| Hot hand | Land six balls in a row in the tower’s 6 or better. | Classic | Streak | `streak` ≥ 5 |  | `alleyroll.hot-hand` |
+| Called it | Land in the gold cup five times on Hard. | Hard | Full set | `called` ≥ 5 |  | `alleyroll.called-it` |
 
 #### Swish (`bintoss`)
 

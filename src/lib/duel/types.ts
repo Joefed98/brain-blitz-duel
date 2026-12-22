@@ -2614,10 +2614,11 @@ export interface AlleyRollPuzzleData {
   seed: number;
   /**
    * Rules revision (1 = the first rules, on the arcade scoring standard; 2 = Ringer: the cup stack and the gold cup;
-   * 3 = Ringer's comeback, 18 Dec 2026: spin, speed lanes, the turning ring of cups with a called cup, banks and levels).
+   * 3 = Ringer's comeback, 18 Dec 2026: spin, speed lanes, the turning ring of cups with a called cup, banks and levels;
+   * 4 = 22 Dec 2026: the values a fifth of the size, summed to 200 with nothing on top; no dead panels).
    */
   alleyRollRev?: number;
-  /** alleyRollRev 3 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
+  /** alleyRollRev 3 and 4 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
   level?: "easy" | "hard" | "expert";
 }
 

@@ -54,6 +54,7 @@ import { settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Chan
 import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed with Joe's approval, 22 Nov 2026
 import { PIN_V7_JOULZ_EACH } from "../src/lib/arcade/pinball4";
 import { MOON_CORE_FULL_M } from "../src/lib/arcade/ricochetNinja"; // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5)
+import { ALLEYROLL_REV_SUM, AR3_STREAK_AT, arBoardPoints } from "../src/lib/arcade/ringer3";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -256,9 +257,9 @@ function expectations(): Record<string, Expect> {
     "wavefront.saucer-spotter": { say: [[5, WAV_X_SAUCERS]] },
     "wavefront.not-a-scratch": { th: [[1, 1], [3, WAV_LIVES]] },
     // Comebacks build 1 (18 Dec 2026): Ringer's and Swish's challenges for their comeback stamps.
-    "alleyroll.off-the-cushion": { say: [[4, of("alleyroll", "Bank shots")]] },
-    "alleyroll.hot-hand": { say: [[6, of("alleyroll", "Hot streak") + 1], [30, Number(/scoring (\d+) or more/.exec(specPart("alleyroll", "Hot streak")?.how ?? "")?.[1])], [5, of("alleyroll", "Hot streak")]] },
-    "alleyroll.called-it": { say: [[5, of("alleyroll", "Called cups")]] },
+    // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
+    // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
+    "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
     "bintoss.hoops": { say: [[5, of("bintoss", "Called shots")]] },
     "bintoss.finish": { say: [[10, of("bintoss", "Baskets")]] },
     "bintoss.bank-manager": { say: [[120, of("bintoss", "Bank points")]] },

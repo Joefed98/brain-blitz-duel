@@ -178,8 +178,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "puckrush", field: "puckRev", rev: 1, batch: "Sports" },
   // Vertigo (Dec 2026): born on the standard at vertigoRev 1, three parts at every level.
   { type: "vertigo", field: "vertigoRev", rev: 1, batch: "Action" },
-  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): the turning ring, called cups, banks; four parts.
-  { type: "alleyroll", field: "alleyRollRev", rev: 3, batch: "Sports" },
+  // Ringer (alleyRollRev 4, 22 Dec 2026, the agreed gameplay; rev 3 the comeback, 18 Dec 2026): the balls' values summed.
+  { type: "alleyroll", field: "alleyRollRev", rev: 4, batch: "Sports" },
   // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   { type: "goldrush", field: "goldrushRev", rev: 1, batch: "Retro" },
   // Touchdown (Retro, Dec 2026): born on the standard at touchdownRev 1 (pads landed 120, soft 30, centre 30, fuel 20).

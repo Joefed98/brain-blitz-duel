@@ -92,6 +92,7 @@ import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormStage, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
+import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 import type { CtState } from "@/lib/arcade/circuit";
 import { PR_LIVE, type PrState } from "@/lib/arcade/puckrush";
@@ -2662,11 +2663,11 @@ export function alleyRollSounds(): GameSounds<ArState> {
         if (state.phase === AR_SHOW && prev.phase === AR_FLY) {
           const pts = state.balls[state.balls.length - 1]?.points ?? 0;
           const before = state.balls[state.balls.length - 2]?.points ?? -1;
-          const at = state.rev >= ALLEYROLL_REV_RINGER ? AR2_STREAK_AT : AR_STREAK_AT;
-          if (pts === AR2_GOLD_POINTS) {
+          const at = arBoardPoints(state.rev, state.rev >= ALLEYROLL_REV_RINGER ? AR2_STREAK_AT : AR_STREAK_AT);
+          if (pts === (state.rev >= ALLEYROLL_REV_SUM ? arBoardPoints(state.rev, AR3_CALLED_POINTS) : AR2_GOLD_POINTS)) {
             sfx("alleyroll.goldCup", "arc_fair_bell", 0.9);
             feel("success");
-          } else if (pts === AR_POCKET_POINTS) {
+          } else if (pts === arBoardPoints(state.rev, AR_POCKET_POINTS)) {
             sfx("alleyroll.pocket", "arc_fair_sting", 0.9);
             feel("success");
           } else if (pts > 0) sfx("alleyroll.ring", "arc_fair_bucket", 0.8);

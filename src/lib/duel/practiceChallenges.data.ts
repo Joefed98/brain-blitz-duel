@@ -465,9 +465,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   /* ================================================================ Sports */
   // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +
   // hot streak 20. New names (the rev 2 challenges named the gold cup and the pocket hits, which rev 3 has not).
-  ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, part("Bank shots", 20)),
-  ch("alleyroll", "Hot hand", "Roll six 30+ balls in a row, so five count for the hot streak.", "C", "streak", false, part("Hot streak", 20)),
-  ch("alleyroll", "Called it", "Land in the called cup five times on Hard.", "H", "fullset", false, part("Called cups", 40)),
+  // alleyRollRev 4 (22 Dec 2026) has one part (ring points), so each reads the stored count: the same feat on both stamps.
+  ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, all(f("banks", "gte", 4))),
+  ch("alleyroll", "Hot hand", "Land six balls in a row in the tower’s 6 or better.", "C", "streak", false, all(f("streak", "gte", 5))),
+  ch("alleyroll", "Called it", "Land in the gold cup five times on Hard.", "H", "fullset", false, all(f("called", "gte", 5))),
   // Swish (bintoss; the comeback, binRev 10, 18 Dec 2026): baskets 100 + bank points 50 + called shots 35 + all ten 15.
   // binRev 9's hoops and far buckets are gone: the two kept ids (bintoss.hoops, bintoss.finish) carry the comeback's
   // challenges in their places, so a player's stored completions stay on the same two slots.

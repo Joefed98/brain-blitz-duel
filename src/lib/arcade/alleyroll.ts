@@ -22,7 +22,7 @@ import { clampInt, fp, inputRange, type ArcadeGame, type ArcadeInputEvent } from
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
 import { hashInts } from "./cards/cards";
-import { ALLEYROLL_REV_COMEBACK, ar3CheckpointInts, ar3StdParts, ringer3Game, ar3LevelOf, ar3BandParts } from "./ringer3";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, ar3CheckpointInts, ar3StdParts, ringer3Game, ar3LevelOf, ar3BandParts } from "./ringer3";
 
 export const ALLEYROLL_REV = 1;
 export const AR_BALLS = 9;
@@ -291,7 +291,7 @@ export const alleyRollGame: ArcadeGame<ArState, ArcadeInputEvent | null> = {
 
 /** The game a stored round plays: rev 1 Alley Roll, rev 2 Ringer, rev 3 Ringer's comeback at the deal's level. */
 export function alleyRollGameFor(rev?: number | null, level?: string | null): ArcadeGame<ArState, ArcadeInputEvent | null> {
-  if ((rev ?? 1) >= ALLEYROLL_REV_COMEBACK) return ringer3Game(ar3LevelOf(level));
+  if ((rev ?? 1) >= ALLEYROLL_REV_COMEBACK) return ringer3Game(ar3LevelOf(level), (rev ?? 1) >= ALLEYROLL_REV_SUM ? ALLEYROLL_REV_SUM : ALLEYROLL_REV_COMEBACK);
   return (rev ?? 1) >= ALLEYROLL_REV_RINGER ? ringerGame : alleyRollGame;
 }
 

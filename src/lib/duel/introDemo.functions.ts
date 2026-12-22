@@ -25,7 +25,7 @@ import { BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/ar
 import { BLOCKFALL_REV_CHAIN } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { POOL_REV } from "@/lib/arcade/pool";
-import { ALLEYROLL_REV_COMEBACK } from "@/lib/arcade/ringer3";
+import { ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
 import { BULLSEYE_REV_COMEBACK } from "@/lib/arcade/flight10";
 import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
@@ -238,9 +238,9 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   if (data.type === "pool" && demo?.puzzle.type === "pool" && demo.puzzle.poolRev !== POOL_REV) return null;
   if (data.type === "curling" && demo?.puzzle.type === "curling" && demo.puzzle.curlRev !== CURLING_REV) return null;
   if (data.type === "racing" && demo?.puzzle.type === "racing" && demo.puzzle.racingRev !== RACING_REV_DEALT) return null;
-  // Ringer's comeback (alleyRollRev 3, 18 Dec 2026) is a new machine: only a demo recorded on it plays; until then the
+  // Ringer (alleyRollRev 4, 22 Dec 2026) pays new values: only a demo recorded on it plays; until then the
   // intro shows its still.
-  if (data.type === "alleyroll" && demo?.puzzle.type === "alleyroll" && (demo.puzzle.alleyRollRev ?? 1) < ALLEYROLL_REV_COMEBACK) return null;
+  if (data.type === "alleyroll" && demo?.puzzle.type === "alleyroll" && (demo.puzzle.alleyRollRev ?? 1) < ALLEYROLL_REV_SUM) return null;
   // Swish's comeback (binRev 10, 18 Dec 2026) is a new pier: likewise only a demo recorded on it plays.
   if (data.type === "bintoss" && demo?.puzzle.type === "bintoss" && (demo.puzzle.binRev ?? 1) < BINTOSS_REV_COMEBACK) return null;
   // Flightpath's comeback (bullRev 10, 18 Dec 2026) is archery, not darts: likewise only a demo recorded on it plays.

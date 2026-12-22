@@ -174,7 +174,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
     vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
-    alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
+    alleyroll: "Every ball scores where it lands: gold cup 24, pocket 20. Up to {max}.",
     goldrush: "Carry gems out of the cave; bonuses for a quick escape, lives kept and depth. Up to {max}.",
     touchdown: "Land every pad; bonuses for soft landings, the centre mark and fuel left. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, quick loops and speed. Up to {max}.",

@@ -1451,3 +1451,9 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+- **The agreed gameplay, Arcade · Sports** (22 Dec 2026, `docs/gameplay/README.md`, one page a game): each game on its next
+  stamp, gameplay only (the look comes later). Shared tools: one era pin `sportsPreGameplay` (`dealEra.ts`) deals every
+  Sports game on the stamp before; `scripts/sports-gameplay/<type>.ts` (each game's proof), `sports-gameplay-deal.ts` (proved
+  deals), `sports-gameplay-check`, and `sports-gameplay-legacy-check` (604 runs recorded on main 73e2e2bc before the build).
+  - Ringer `alleyRollRev` 4: the balls' values summed to 200, no dead panels, reversals and pulsing lanes from Normal
+    (`docs/arcade-standard/alleyroll.md`).

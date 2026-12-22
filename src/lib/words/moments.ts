@@ -109,7 +109,7 @@ export const PERFECT_MOMENTS = {
   rummy: { name: "Rummy!", kept: false },
   freekick: { name: "Top bins", kept: true },
   homerun: { name: "Grand slam", kept: true },
-  alleyroll: { name: "Called cups", kept: false },
+  alleyroll: { name: "Gold cups", kept: false },
   bintoss: { name: "All ten in", kept: false },
   bullseye: { name: "Inner tens", kept: false },
   swerve: { name: "No shield lost", kept: false },

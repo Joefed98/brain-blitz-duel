@@ -49,8 +49,9 @@ import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
 import { PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
-import { ALLEYROLL_REV_COMEBACK } from "@/lib/arcade/ringer3";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { ringerDealSeedV3 } from "./ringerDealV3.server";
+import { alleyrollDealSeed } from "./alleyrollDealV4.server";
 
 /**
  * homerunRev 5 (15 Nov 2026, the innings): the level's own proved deal (homerunDealV5.server.ts). `level` is the
@@ -253,6 +254,9 @@ export function generateAlleyRoll(level?: unknown): AlleyRollPuzzleData {
   // from its own proved deal (ringerDealV3.server.ts: seeds the oracle takes to 200 through the server's grade); the deal
   // stamps `level` off Normal and the sim's layout reads it.
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // alleyRollRev 4 (22 Dec 2026, docs/gameplay/games/alleyroll.md): every level from its own proved deal. Checks written
+  // for alleyRollRev 3 pin sportsPreGameplay.
+  if (!dealPinned("sportsPreGameplay")) return { type: "alleyroll", seed: alleyrollDealSeed(at, arcadeSeed()), alleyRollRev: ALLEYROLL_REV_SUM, ...(at === "normal" ? {} : { level: at }) };
   return { type: "alleyroll", seed: ringerDealSeedV3(at, arcadeSeed()), alleyRollRev: ALLEYROLL_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }) };
 }
 
