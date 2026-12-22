@@ -315,13 +315,14 @@ for (const level of ACTION_LEVELS) {
   let step = 0, pan = 0, jerk = 0, off = 0, back = 0, left = 0, n = 0, held = 0, seen = 0;
   for (const seed of SWING_V21_DEAL[level].slice(0, FULL ? 20 : 4)) {
     const plan = swingRacePlan(swingRaceInit(seed, level));
-    // The planned run, and the same run missing every ninth catch.
-    for (const clumsy of [false, true]) {
+    // The planned run, and the same run with one catch missed: early, further on, and late.
+    for (const missed of [-1, 4, 8, 14, 20]) {
+      const clumsy = missed >= 0;
       const catches = plan.events.filter((e) => e.k === 12 && e.a === 1);
-      const at = new Map(plan.events.filter((e) => !(clumsy && e === catches[8])).map((e) => [e.t, e]));
+      const at = new Map(plan.events.filter((e) => !(clumsy && e === catches[missed])).map((e) => [e.t, e]));
       let s = swingRaceInit(seed, level);
       let v = 0;
-      while (!s.ended && (!clumsy || s.tick < 1200)) {
+      while (!s.ended && (!clumsy || s.tick < 2000)) {
         const was = s;
         s = swingRaceStep(s, at.get(s.tick + 1) ?? null);
         const dv = s.camX - was.camX;

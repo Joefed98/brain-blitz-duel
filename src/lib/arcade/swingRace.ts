@@ -73,6 +73,11 @@ export const SR = {
   /** How gently it follows: a share of the way each tick (1 in so many), its top pace, and how gently that pace changes. */
   camPull: 7,
   camPace: 15 * FP,
+  /** Its top pace after a fall (px a tick), and how near the edge a swing back may come before it follows (px). */
+  camPan: 56 * FP,
+  camEdge: 56 * FP,
+  /** The most its pace may change in a tick when it is going the wrong way (px). */
+  camBrake: 3 * FP,
   camEase: 5,
   /** The river. */
   river: 800,
@@ -486,10 +491,14 @@ function camera(s: SwingRaceState): void {
     to = s.vx < 0 ? Math.min(r.camTo, s.x - at(SR.camLeast) + SR.camLead * s.vx) : Math.max(r.camTo, s.x - at(SR.camFly) + SR.camLead * s.vx);
     r.camTo = to;
   }
+  // (Whatever comes next, he never gets near the edge behind him: a long swing back brings the view along in good time.)
+  to = Math.min(to, s.x - SR.camEdge + SR.camLead * Math.min(0, s.vx));
   // A spring without overshoot: speed changes by a little each tick.
   const want = clampInt(Math.trunc((to - s.camX) / SR.camPull), -SR.camPace, SR.camPace);
-  // After a fall it eases back to the hero in the time they are held still.
-  if ((s.respawn ?? 0) > 0) r.camV += Math.trunc((Math.trunc((to - s.camX) / 8) - r.camV) / 2);
+  // After a fall it pans back to the hero in the time they are held still, slowing all the way to a stop as it ends.
+  if ((s.respawn ?? 0) > 0) r.camV = clampInt(Math.trunc((2 * (to - s.camX)) / (s.respawn! + 1)), -SR.camPan, SR.camPan);
+  // (Going the wrong way it brakes harder than it ever gathers pace.)
+  else if ((want < 0 && r.camV > 0) || (want > 0 && r.camV < 0)) r.camV += clampInt(want - r.camV, -SR.camBrake, SR.camBrake);
   else r.camV += clampInt(Math.trunc((want - r.camV) / SR.camEase), -FP, FP);
   if (Math.abs(to - s.camX) < 12 && Math.abs(r.camV) < 12) r.camV = 0;
   s.camX += r.camV;
