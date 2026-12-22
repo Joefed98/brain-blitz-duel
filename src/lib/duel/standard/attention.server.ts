@@ -26,7 +26,7 @@ import type { StandardGame } from "./grade.server";
 import { fullOnlyWhenEarned } from "../speedGameplay";
 import { MAZE_D3_FULL_BY_S, usesMazeD3 } from "../d3Attention";
 import { mazeKeysOf, mazeKeysTaken, mazeKeysWalk, mazeTourSteps } from "../mazeKeys";
-import { ASCEND_AGREED, ASCEND_STD, ascendAccuracyPoints, ascendAgreed, CHAIN_STD, chainFullByS, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD, ascendBestRun, ascendFlowPoints, mazeStarPoints, pairGoldPoints, pairStreakPoints } from "./attention";
+import { ASCEND_AGREED, ASCEND_STD, ascendAccuracyPoints, ascendAgreed, CHAIN_AGREED, CHAIN_STD, chainAccuracyPoints, chainFullByS, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD, ascendBestRun, ascendFlowPoints, mazeStarPoints, pairGoldPoints, pairStreakPoints } from "./attention";
 
 const speedFor = (max: number, fullByS: number, msLeft: number, limitMs: number) => speedPoints(max, msLeft, limitMs, fullByS * 1000);
 
@@ -69,9 +69,16 @@ const ascend: StandardGame = {
 const chain: StandardGame = {
   grade({ puzzle, answer, graded, limitMs, msLeft }) {
     if (puzzle.type !== "chain") return { finished: false, credit: 0 };
-    const decoded = decodeChainAnswer(answer);
+    const decoded = decodeChainAnswer(answer, puzzle);
     const replay = replayChain(puzzle, decoded);
     const total = chainRules(puzzle).length;
+    if (replay.recover) {
+      // chainDepthRev 5: each break costs accuracy once; the links standing at the end are the progress.
+      const bonus = chainAccuracyPoints(replay.recover.snaps.length);
+      if (!graded.isCorrect) return { finished: false, credit: (CHAIN_AGREED.share * replay.links) / total };
+      const speed = fullOnlyWhenEarned(speedFor(CHAIN_AGREED.speed, chainFullByS(puzzle), msLeft, limitMs), CHAIN_AGREED.speed);
+      return { finished: true, speed, bonus, measure: "clean", facts: { accuracyPoints: bonus } };
+    }
     if (graded.isCorrect) return { finished: true, speed: speedFor(CHAIN_STD.speed, chainFullByS(puzzle), msLeft, limitMs), bonus: 0, measure: "bonus" };
     // The links are the first `links` taps, each timed by the tap itself.
     const times = decoded.taps.slice(0, replay.links).map((t) => t.t);

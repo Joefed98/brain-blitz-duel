@@ -1058,12 +1058,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap the five charms", detail: "at the top in order: shape and colour." },
         { action: "Tap again", detail: "before the gold ring empties." },
         { action: "After link 20,", detail: "go backwards for 5 links." },
-        { action: "The lit charm", detail: "in the preview is the one you need next. Each right tap adds a link; one wrong tap ends the chain.", helpOnly: true },
+        { action: "The lit charm", detail: `in the preview is the one you need next. Each right tap adds a link${speedPreAgreedPinned() ? "; one wrong tap ends the chain" : ""}.`, helpOnly: true },
+        ...(speedPreAgreedPinned()
+          ? []
+          : [{ action: "A break", detail: "– a wrong charm, or a ring that empties – restarts this board from its first charm. Finished boards stay made and the clock keeps running." }]),
         { action: "Keep momentum", detail: "– 3 s for links 1–13, 2.5 s for 14–26, 2 s for 27–40. The first tap is untimed.", helpOnly: true },
         { action: "Every 5 links", detail: "the board reshuffles with five new charms.", helpOnly: true },
         { action: "Reverse:", detail: "a banner warns from link 17; links 21–25 run last to first (the arrows point back).", helpOnly: true },
         { action: "Watch for look-alikes:", detail: "right shape, wrong colour.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 4 charms to a cycle, 24 links, one wrong tap forgiven; Hard 6 charms, 48 links, two reversed boards; Expert 7 charms, 56 links in 70 seconds, three reversed boards.", helpOnly: true },
+        { action: "Levels:", detail: "Easy 4 charms to a cycle, 24 links; Hard 6 charms, 48 links, two reversed boards; Expert 7 charms, 56 links in 70 seconds, three reversed boards.", helpOnly: true },
       ],
       // The scoring standard (chainDepthRev 3): no milestones; standard/attentionTexts.ts.
       score: STANDARD_ATTENTION_HELP.chain(),

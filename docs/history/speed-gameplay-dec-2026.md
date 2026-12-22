@@ -25,3 +25,10 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   takes no taps for 0.35 s after a shuffle; unfinished is 130 by the share reached; Expert's intro says Highest to Lowest
   with an example that falls (the rising Normal demo is not shown there). Boards and clocks unchanged. ascend-agreed-check
   (200 on every deal, ascendRev 1 against `scripts/fixtures/ascend-rev1-legacy.json`).
+- **Don't Break the Chain `chainDepthRev 5`** (`chainRecovers` and `CHAIN_SNAP_MS` in `src/lib/duel/chain.ts`, points in
+  `CHAIN_AGREED`, `standard/attention.ts`): a wrong charm or an expired window restarts the board on screen from its first
+  charm; finished boards stay made and the clock runs on. 150 + speed 30 + accuracy 20, 5 off a break (Easy's forgiven tap
+  is gone); the snapped chain takes no taps for 0.6 s and the first tap after it is untimed, so one failure is one break;
+  unfinished is 130 by the links standing at the end. The preview draws the countdown round the next charm; the reveal
+  counts the best chain, wrong charms and windows that ran out. Boards, windows and clocks unchanged. chain-agreed-check
+  (200 on every deal, chainDepthRev 4 against `scripts/fixtures/chain-rev4-legacy.json`).

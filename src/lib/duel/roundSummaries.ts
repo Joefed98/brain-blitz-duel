@@ -24,7 +24,7 @@ import {
   usesScanRev1,
   usesSpotRev1,
 } from "./attentionRev";
-import { chainRules } from "./chain";
+import { chainRecovers, chainRules } from "./chain";
 import { tilesLayout } from "./tiles";
 import { isTopsy, topsyTotalBalls, TOPSY_STARS } from "./topsy";
 import { isJumbledGradient, JUMBLED_MOVABLE } from "./jumbled";
@@ -984,6 +984,14 @@ const chainSummary: SummaryBuilder = (result, puzzle) => {
   const links = Number(result.extra?.["links"] ?? 0);
   const rules = chainRules(puzzle);
   const reason = String(result.extra?.["reason"] ?? "timer");
+  // chainDepthRev 5: the best uninterrupted chain and the breaks by kind.
+  if (chainRecovers(puzzle)) {
+    const n = (key: string) => Number(result.extra?.[key] ?? 0);
+    return {
+      summary: `${links} / ${rules.length} links, ${seconds(elapsedMs(result, puzzle))}`,
+      detail: [reason === "complete" ? "Full chain" : "Time ran out", `Best chain ${n("bestRun")}, wrong charms ${n("wrongCharms")}, windows that ran out ${n("lapses")}`],
+    };
+  }
   const ending =
     reason === "complete"
       ? "Full chain"

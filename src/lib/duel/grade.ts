@@ -44,7 +44,7 @@ import { dialsCorrect, decodeSafePending, decodeSafeTries, safeOpenedOn, safeSha
 import { checkBombPlan, decodeBombActions, decodeBombConstraints } from "./bomb";
 import { decodeGravityTilts, replayGravity } from "./gravity";
 import { blockingCars } from "./unblock.server";
-import { chainTimeLimitMs, decodeChainAnswer, replayChain } from "./chain";
+import { chainRecovers, chainTimeLimitMs, decodeChainAnswer, replayChain } from "./chain";
 import { decodeNonoCells, nonoCellsOf, nonoSizeOf, replayNonogram } from "./nonogram";
 import { decodePairFlips, replayPairs } from "./pairmatch";
 import { decodeCupsLog, replayCups } from "./cups";
@@ -384,7 +384,7 @@ export function gradeRemoved(rawAnswer: string): Graded {
  * sees it, as this file's own path always has.
  */
 export function answerCapFor(puzzle: PuzzleData): number {
-  return ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : usesTapLog(puzzle) || puzzle.type === "sprint" ? TAP_LOG_ANSWER_CAP : usesActionLog(puzzle) ? ACTION_LOG_ANSWER_CAP : 4_000;
+  return ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : usesTapLog(puzzle) || puzzle.type === "sprint" || (puzzle.type === "chain" && chainRecovers(puzzle)) ? TAP_LOG_ANSWER_CAP : usesActionLog(puzzle) ? ACTION_LOG_ANSWER_CAP : 4_000;
 }
 
 function gradeUnderRev(
@@ -401,7 +401,7 @@ function gradeUnderRev(
   // far larger allowance; cutting a log short silently changes the replay.
   // Mixed Signals is an engine run too (fixed 19 Oct 2026): at 4,000 characters a busy run lost its last inputs, and a cut
   // inside its end tick replayed only a few ticks (close to 0). Stored answers were already cut there, so none regrades.
-  const answerCap = ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : tapLog || puzzle.type === "sprint" ? TAP_LOG_ANSWER_CAP : actionLog ? ACTION_LOG_ANSWER_CAP : 4_000;
+  const answerCap = ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : tapLog || puzzle.type === "sprint" || (puzzle.type === "chain" && chainRecovers(puzzle)) ? TAP_LOG_ANSWER_CAP : actionLog ? ACTION_LOG_ANSWER_CAP : 4_000;
   const answer = typeof rawAnswer === "string" ? rawAnswer.slice(0, answerCap) : "";
   let arcadeDiag: ArcadeDiag | null = null;
   /** The server replay result, for the stored arcade reveal summary. */
@@ -1148,11 +1148,11 @@ function gradeUnderRev(
     }
     case "chain": {
       // The timed tap list is re-walked: rule, board and momentum window all checked here.
-      const answerData = decodeChainAnswer(answer);
+      const answerData = decodeChainAnswer(answer, puzzle);
       const replay = replayChain(puzzle, answerData);
       isCorrect = replay.reason === "complete";
       correctCount = replay.links;
-      errors = replay.reason === "wrong" ? 1 : 0;
+      errors = replay.recover ? replay.recover.snaps.length : replay.reason === "wrong" ? 1 : 0;
       // chainTimeRev 1: time left is the claim (already held to the receipt
       // check), but never more than the replayed last tap allows.
       if (puzzle.chainTimeRev === CHAIN_TIME_REV && isCorrect && replay.lastT !== null)
@@ -1162,6 +1162,8 @@ function gradeUnderRev(
         links: replay.links,
         reason: replay.reason,
         claimedReason: answerData.reason,
+        // chainDepthRev 5: the breaks by kind and the longest uninterrupted chain.
+        ...(replay.recover ? { wrongCharms: replay.recover.wrong, lapses: replay.recover.lapses, bestRun: replay.recover.best } : {}),
       };
       break;
     }

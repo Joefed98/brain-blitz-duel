@@ -80,6 +80,17 @@ export const CHAIN_STD = { share: 120, early: 10, speed: 50, fullByS: 30 } as co
 export const CHAIN_DEPTH_REV_D3 = 4;
 export const CHAIN_V4_FULL_BY_S = 33;
 
+/**
+ * The agreed gameplay (22 Dec 2026, `chainDepthRev 5`, chain.ts): 150 for the whole chain, speed (the same full-speed
+ * times) and accuracy, 5 a break. Trial values.
+ */
+export const CHAIN_AGREED = { share: 130, speed: 30, accuracy: 20, breakCost: 5 } as const;
+
+/** The accuracy points left after `breaks` breaks. */
+export function chainAccuracyPoints(breaks: number): number {
+  return Math.max(0, CHAIN_AGREED.accuracy - CHAIN_AGREED.breakCost * Math.max(0, breaks));
+}
+
 /** The full-by a stored Chain puzzle's speed is measured to: a D3 level deal's own, chainDepthRev 4's, else 30 s. */
 export function chainFullByS(p: ChainPuzzleData | null | undefined): number {
   const own = (p?.chainLevel as { fullByS?: unknown } | undefined)?.fullByS;

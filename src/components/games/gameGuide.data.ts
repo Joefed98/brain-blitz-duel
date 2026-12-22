@@ -158,7 +158,7 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     easy: {"goal":"Run 100 metres over five hurdles as fast as you can.","how":["Tap left, right, left… a steady beat is faster than mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last 3 m to dip at the line."]},
   },
   chain: {
-    easy: {"goal":"Tap 24 charms, following the cycle.","how":["Tap the four charms at the top in order: shape and colour.","Tap again before the gold ring empties."]},
+    easy: {"goal":"Tap 24 charms, following the cycle.","how":["Tap the four charms at the top in order: shape and colour.","Tap again before the gold ring empties.","A break – a wrong charm, or a ring that empties – restarts this board from its first charm. Finished boards stay made and the clock keeps running."]},
     hard: {"goal":"Tap 48 charms, following the cycle.","how":["Tap the six charms at the top in order: shape and colour.","Tap again before the gold ring empties.","On links 19–24 and 37–42, go backwards."]},
     expert: {"goal":"Tap 56 charms, following the cycle.","how":["Tap the seven charms at the top in order: shape and colour.","Tap again before the gold ring empties.","On links 15–21, 29–35 and 43–49, go backwards."]},
   },

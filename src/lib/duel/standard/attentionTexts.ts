@@ -20,7 +20,7 @@ import {
 import { puzzleScoreList, scoreList } from "../scoreList";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, parStrictDealt } from "../parMoves";
 import { MAZE_D3_FULL_BY_S, d3MazeDealt } from "../d3Attention";
-import { ASCEND_AGREED, ASCEND_STD, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD } from "./attention";
+import { ASCEND_AGREED, ASCEND_STD, CHAIN_AGREED, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD } from "./attention";
 import { preD3SpeedPinned } from "../d3Normal";
 import { speedPreAgreedPinned } from "../speedGameplay";
 
@@ -46,6 +46,13 @@ export const STANDARD_ATTENTION_HELP = {
       total: TOTAL,
     }),
   chain: () =>
+    !speedPreAgreedPinned() ? puzzleScoreList({
+      finish: "make all 40 links",
+      speed: { max: CHAIN_AGREED.speed, fullByS: CHAIN_V4_FULL_BY_S },
+      bonuses: [{ label: "Accuracy", how: `${CHAIN_AGREED.breakCost} less for each break, down to 0`, max: CHAIN_AGREED.accuracy }],
+      unfinished: "the share of the links standing at the end",
+      total: TOTAL,
+    }) :
     puzzleScoreList({
       finish: "make all 40 links",
       // D3's chainDepthRev 4 (d3Normal.ts): full by 33 s, unless a check deals the stamps before it.
@@ -131,7 +138,7 @@ export const PAR_MOVES_MAZE_INTRO = "Reach the exit; bonuses for speed and no wa
 
 export const STANDARD_ATTENTION_INTRO = {
   numhunt: "Tap the numbers in order; bonuses for speed and no wrong taps. Up to {max}.",
-  chain: "Make every link; a bonus for speed. Up to {max}.",
+  chain: "Make every link; bonuses for speed and no breaks. Up to {max}.",
   stroop: `Sort the words; bonuses for speed, streaks and gold words. Up to {max}.`,
   symscan: "Find every eagle; bonuses for speed and no wrong taps. Up to {max}.",
   spotdiff: "Find the differences; bonuses for speed, no wrong taps and the hidden one. Up to {max}.",

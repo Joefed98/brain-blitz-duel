@@ -167,6 +167,7 @@ export const ASCEND_LEVELS = {
  * at the human limits (scripts/d3-ladder.ts chain).
  */
 export const CHAIN_LEVELS = {
+  // `spare` is chainDepthRev 4's only (the agreed gameplay drops it: every break restarts the board).
   easy: { links: 24, bands: [{ upTo: 8, ms: 6_000 }, { upTo: 16, ms: 5_500 }, { upTo: 24, ms: 5_000 }], reverse: [], cycle: 4, block: 4, spare: 1, timeLimitMs: 60_000, fullByS: 30 },
   hard: { links: 48, bands: [{ upTo: 16, ms: 2_500 }, { upTo: 32, ms: 2_000 }, { upTo: 48, ms: 1_600 }], reverse: [[19, 24], [37, 42]], cycle: 6, block: 6, timeLimitMs: 60_000, fullByS: 40 },
   expert: { links: 56, bands: [{ upTo: 19, ms: 2_000 }, { upTo: 38, ms: 1_600 }, { upTo: 56, ms: 1_400 }], reverse: [[15, 21], [29, 35], [43, 49]], cycle: 7, block: 7, timeLimitMs: 70_000, fullByS: 50 },
@@ -250,7 +251,7 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     expert: "Expert: Highest to Lowest. 40 numbers in 55 seconds, moving every 8 seconds.",
   },
   chain: {
-    easy: "Easy: 4 charms to a cycle, 24 links with long windows, and one wrong tap forgiven.",
+    easy: "Easy: 4 charms to a cycle, 24 links with long windows.",
     hard: "Hard: 6 charms to a cycle, 48 links, shorter windows and two reversed boards.",
     expert: "Expert: 7 charms to a cycle, 56 links in 70 seconds and three reversed boards.",
   },
@@ -367,10 +368,9 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
       goal: "Tap 24 charms, following the cycle.",
       how: {
         "Tap the five charms": { action: "Tap the four charms" },
-        "The lit charm": { detail: "is next. Your first wrong tap is forgiven. A second ends the chain." },
         "After link 20,": null,
         "Reverse:": null,
-        "Keep momentum": { detail: "– 6 s for links 1–8, 5.5 s for 9–16, 5 s for 17–24. The first tap is untimed; one wrong tap is forgiven." },
+        "Keep momentum": { detail: "– 6 s for links 1–8, 5.5 s for 9–16, 5 s for 17–24. The first tap is untimed." },
         "Every 5 links": { action: "Every 4 links", detail: "the board reshuffles with four new charms." },
       },
     },
