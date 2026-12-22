@@ -413,3 +413,8 @@ The rules agreed in `docs/gameplay/` for the Pattern games, one stamp up each. O
   the final layout. Expert scrambles 5 to 7 beads, not 10. Normal, Hard and Expert deal from a proved bank
   (`scripts/untangle-bank.ts`; each board in eight turns). Tap a bead then its spot also moves it.
   Check: `scripts/untangle-legal-check.ts`.
+- **Trio, `trioRev` 2.** A wrong claim locks the table for `TRIO_LOCK_SHORT_MS` (1 s, was 3 s), names a feature that
+  failed and costs no points; the whole 20 is for trios beyond the goal; unfinished is 130 x trios found ÷ goal. Taken
+  cards go to the back of the deck, so a trio is always there to find and none comes back whole. Hard and Expert deal the
+  best of `TRIO_DECK_TRIES` shuffles (more near matches; fewer trios at once). The run ends when 200 is certain. The
+  result names the feature wrong claims failed on most. Check: `scripts/trio-short-check.ts`.

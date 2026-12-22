@@ -381,6 +381,7 @@ import { bandCurve, type BandCurve } from "@/lib/arcade/scoreBands";
 import { SNIP_X_FEATURE_MAX, SNIP_X_FEED_UNITS, SNIP_X_GOLD_RAW, SNIP_X_LEVELS, SNIP_X_PAR_MARGIN, SNIP_X_PAR_RAW, SNIP_X_PERFECT_RAW, SNIP_X_QUICK_RAW, SNIP_X_RAW_TOP, SNIP_X_SKILL_PAY, SNIP_X_STAR2_RAW, SNIP_X_STAR_UNITS } from "@/lib/arcade/snip";
 import { fillMax, liveRecord } from "./roundMax";
 import { snapScoreHelp } from "./standard/snapRules";
+import { prePatternDec22Pinned } from "./patternDec22";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
 import type { PuzzleType } from "./types";
@@ -2860,7 +2861,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Each card has a shape, a colour, a fill and a count", detail: "(one, two or three marks; Easy always shows one)." },
         { action: "Pick three cards.", detail: "For a trio, each feature must be the same on all three, or different on all three." },
-        { action: "A wrong pick locks the table", detail: "for 3 s." },
+        prePatternDec22Pinned()
+          ? { action: "A wrong pick locks the table", detail: "for 3 s." }
+          : { action: "A wrong pick locks the table", detail: "for a second and shows a feature that doesn’t fit. It costs no points." },
         { action: "A found trio is replaced", detail: "with new cards. Keep going after the goal for extra points." },
         { action: "Hard asks for more trios;", detail: "Expert puts only nine cards on the table.", helpOnly: true },
       ],

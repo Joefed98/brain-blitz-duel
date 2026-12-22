@@ -15,7 +15,7 @@ import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 
 
 import { serverNow } from "@/lib/duel/clock";
 import {
-  TRIO_LOCK_MS,
+  TRIO_FEATURE_NAMES,
   TRIO_LOG_MAX,
   TRIO_TIME_MS,
   decodeTrioClaims,
@@ -24,6 +24,10 @@ import {
   trioDealOf,
   replayTrio,
   trioDims,
+  trioFailedFeatures,
+  trioLockMs,
+  trioShortRules,
+  trioTopFailed,
   trioStart,
   trioTableSize,
   trioTimeLimitMs,
@@ -31,7 +35,7 @@ import {
   type TrioClaim,
   type TrioPuzzleData,
 } from "@/lib/duel/trio";
-import { trioRule } from "@/lib/duel/standard/trioRules";
+import { trioFull, trioRule } from "@/lib/duel/standard/trioRules";
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useStageState } from "@/lib/duel/stageState";
@@ -65,6 +69,17 @@ export function trioCardLabel(card: number, easy = false): string {
   const [shape, colour, number, fill] = trioValues(card);
   const n = easy ? 0 : number;
   return `${n + 1} ${COLOUR_NAMES[colour]} ${FILL_NAMES[fill]} ${SHAPE_NAMES[shape]}${n ? "s" : ""}`;
+}
+
+/** The failed feature shown after a wrong claim ("Fill does not fit", "Two solid, one striped"). */
+export function whyNot(cards: readonly number[]): [string, string] {
+  const f = trioFailedFeatures(cards)[0];
+  if (f === undefined) return ["Not a trio", ""];
+  const names = [SHAPE_NAMES, COLOUR_NAMES, ["one mark", "two marks", "three marks"], FILL_NAMES][f]!;
+  const v = cards.map((c) => trioValues(c)[f]!);
+  const pair = v.find((x, i) => v.indexOf(x) !== i)!;
+  const name = TRIO_FEATURE_NAMES[f]!;
+  return [`Not a trio: ${name}`, f === 2 ? `Two have ${names[pair]}, one has ${names[v.find((x) => x !== pair)!]}` : `Two ${names[pair]}, one ${names[v.find((x) => x !== pair)!]}`];
 }
 
 /** Even whole pixels, so every mark sits on whole pixels (round 2's crisp marks). */
@@ -236,7 +251,9 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
   const slots = deal ? trioTableSize(deal) : 12;
   const easy = deal?.level === "easy";
   const rule = trioRule(deal?.level);
-  const dry = !!replay && findTrios(replay.state.table, dims).length === 0;
+  const full = !!deal && !!replay && trioShortRules(deal) && trioFull(deal.level, replay.found.map((f) => f.t));
+  // The board is done early when no trio is left (the first rules) or nothing more can be won (trioRev 2's 200).
+  const dry = !!replay && (full || findTrios(replay.state.table, dims).length === 0);
   const lastClaim = claims[claims.length - 1];
   const lastOutcome = replay?.outcomes[replay.outcomes.length - 1];
   const foundUntil = lastClaim && lastOutcome === "found" ? lastClaim.t + TRIO_FOUND_MS : 0;
@@ -384,7 +401,9 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
       : outcome === "loss"
         ? [dry ? "No trios left" : "The trios held", hintTrio ? `${short} short of the goal · this trio was still on the table` : `${short} short of the goal`]
         : lastWrong
-          ? ["Not a trio", `Locked ${Math.ceil(lockLeft / 1000)} s · cards marked × did not fit`]
+          ? trioShortRules(deal)
+            ? whyNot(lastClaim!.slots.map((s) => table[s]!))
+            : ["Not a trio", `Locked ${Math.ceil(lockLeft / 1000)} s · cards marked × did not fit`]
           : freshFound
             ? ["Trio!", `${foundN} of ${rule.goal}${reached ? " · goal reached" : ""}`]
             : picked.length === 0
@@ -417,7 +436,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
             ))}
             {lockedNow ? (
               <div className="trio-veil" aria-hidden="true">
-                <i style={{ width: `${Math.round((lockLeft / TRIO_LOCK_MS) * 100)}%` }} />
+                <i style={{ width: `${Math.round((lockLeft / trioLockMs(deal)) * 100)}%` }} />
               </div>
             ) : null}
             {thread ? (
@@ -439,7 +458,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
           <b>{head}</b>
           <span>{line}</span>
         </div>
-        {lockedNow ? <div className="trio-drain" style={{ width: `${Math.round((lockLeft / TRIO_LOCK_MS) * 100)}%` }} /> : null}
+        {lockedNow ? <div className="trio-drain" style={{ width: `${Math.round((lockLeft / trioLockMs(deal)) * 100)}%` }} /> : null}
       </div>
     </div>
   );
@@ -476,6 +495,8 @@ function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
     foundAt = r.found.map((f) => f.t);
     wrongAt = r.wrongAt;
   }
+  const failed = myExtra?.["failed"] as number[][] | undefined;
+  const top = trioShortRules(puzzle) && Array.isArray(failed) ? trioTopFailed(failed) : null;
   const goalAt = foundAt.length >= rule.goal ? foundAt[rule.goal - 1]! : null;
   const gaps = foundAt.map((t, i) => t - (foundAt![i - 1] ?? 0));
   const slowest = Math.max(1, ...gaps);
@@ -489,6 +510,7 @@ function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
           { id: "wrong", label: "Wrong claims", value: wrongAt.length, ...(wrongAt.length > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
         ]}
       />
+      {top !== null ? <RevealCaption>Your wrong claims failed most on {TRIO_FEATURE_NAMES[top]}</RevealCaption> : null}
       {foundAt.length ? (
         <RevealPanel title="Time to each trio" testId="trio">
           <RevealBars
