@@ -22,9 +22,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: twelve faster waves, two gates, a fork, and shielded orbs that shrug off Frost.",
   },
   curling: {
-    easy: "Easy: three red stones, one in the house and two thrown, further from the button; the stone’s whole path is shown, and the stones score more easily.",
-    hard: "Hard: five red stones, two in the house and three thrown, closer to the button.",
-    expert: "Expert: six red stones, two in the house and four thrown, the closest, with no HOUSE zone on the power bar and no aim line.",
+    easy: "Easy: the five red stones, two in the house and three thrown, stop further from the button, and your stone’s whole path is shown.",
+    hard: "Hard: the five red stones, two in the house and three thrown, stop closer to the button.",
+    expert: "Expert: the five red stones, two in the house and three thrown, stop the closest, with no HOUSE zone on the power bar and no aim line.",
   },
   racing: {
     easy: "Easy: a wider track, a lower par pace, the gravel keeps 80 % of your speed, and braking points are painted before each sharp corner.",

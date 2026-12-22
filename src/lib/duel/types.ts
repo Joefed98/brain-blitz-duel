@@ -3593,9 +3593,13 @@ export interface CurlingPuzzleData {
    * bar and Throw button, three red stones a sheet and curling's count (only stones nearer the button than every red
    * in the house score their closeness), the same parts. curlRev 5 (Dec 2026, the signed Sports redesign, dealt from
    * curlingBankV5.server.ts): sweep taps ahead of the stone and the red team's throws between yours; two parts,
-   * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5").
+   * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5"). curlRev 6 (22 Dec 2026, the agreed
+   * gameplay, dealt from curlingDealV6.server.ts): two reds and three scheduled red throws at every level, the player's
+   * own 120 s, Stones 120 (the best six deliveries) and Final house 80.
    */
   curlRev?: number;
+  /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
+  pauseMs?: number;
   /**
    * The level it was dealt at (the Sports overhaul's levels, 15 Nov 2026; stamped by the deal, only when it isn't
    * Normal): Easy 2 reds 60–130 cm, Hard 4 reds 30–90 cm, Expert 5 reds 20–70 cm, each from its own proved bank

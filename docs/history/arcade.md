@@ -1461,3 +1461,5 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
     Normal brings in moving items, the moving bucket and two-item calls one at a time (`docs/arcade-standard/bintoss.md`).
   - Flightpath `bullRev` 11: rings × 1.5 and 2 an X, no hoops or calm ends, overholding widens the sway, a recap after each
     set, wind, gusts and the moving boss brought in a set at a time on Normal (`docs/arcade-standard/bullseye.md`).
+  - Curl Champ `curlRev` 6: two reds at the start and three thrown at every level, the clock stopped during red throws, the
+    best six deliveries plus the final house (`docs/arcade-standard/curling.md`).

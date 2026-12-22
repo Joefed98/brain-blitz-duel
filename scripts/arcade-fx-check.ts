@@ -607,7 +607,7 @@ if (FIRST_PART) {
       (s) => ({ ...s, black: 1 }),
     ],
     curling: [
-      (s) => ({ ...s, thrown: 1, pts: [15] }),
+      (s) => ({ ...s, thrown: 1, pts: [20] }), // curlRev 6 (22 Dec 2026): a stone on the button is 20 (15 before)
       (s) => ({ ...s, live: s.live.map((v: number, i: number) => (i === 0 ? 0 : v)) }),
       (s) => ({ ...s, thrown: 8, over: 1, x: [...s.x, 0], y: [...s.y, 0], vx: [...s.vx, 0], vy: [...s.vy, 0], team: [...s.team, 0], live: [...s.live.map(() => 0), 1], curl: [...s.curl, 1] }),
     ],

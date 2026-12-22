@@ -272,12 +272,12 @@ function expectations(): Record<string, Expect> {
     "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
     "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
     "pool.clean-break": { th: [[0, 0]] },
-    "curling.red-ring-circus": { say: [[8, of("curling", "Red ring")]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
     // are the part's own count; Top Bins' Skill shooter's five are 15 points at the part's own each.
     "homerun.good-eye": { say: [[5, of("homerun", "Good eye")]] },
     "homerun.homers": { say: [[10, of("homerun", "Home runs")]] },
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
+    "curling.house-clearance": { say: [[4, of("curling", "Final house")]] },
     "freekick.five-alive": { say: [[5, 5]] },
     "freekick.skill-shooter": { say: [[5, 15 / Number(/(\d+) for each goal under/.exec(specPart("freekick", "Skill shots")?.how ?? "")?.[1])]], th: [[15, 15]] },
     "freekick.top-bins": { say: [[4, of("freekick", "Targets")]] },

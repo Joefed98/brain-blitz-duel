@@ -37,11 +37,12 @@ import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, M
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { POOL_REV, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
-import { CURLING_REV, CURLING_REV_V4 } from "@/lib/arcade/curling";
+import { CURL6_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
 import { CURLING_LEVEL_BANKS_V5 } from "./curlingLevelBanksV5.server";
+import { curlingDealSeed } from "./curlingDealV6.server";
 import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
 import { POOL_BANK_V3 } from "./poolBankV3.server";
 import { POOL_BANK_V6 } from "./poolBankV6.server";
@@ -235,15 +236,20 @@ export function generateCurling(level?: string | null): CurlingPuzzleData {
     }
     return { type: "curling", seed: CURLING_BANK_V4[arcadeSeed() % CURLING_BANK_V4.length]!, curlRev: CURLING_REV_V4 };
   }
+  // The agreed gameplay (curlRev 6, 22 Dec 2026): seeds proved on it; the red team's turns stop the player's clock.
+  if (!dealPinned("sportsPreGameplay")) {
+    const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+    return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL6_PAUSE_MS };
+  }
   // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
   // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every
   // seed proved at 200 through the server's replay at its level; the deal stamps `level` itself (generate.server.ts).
   // curlRev 4 rounds replay on curlingBankV4 / curlingLevelBanks' sheets, curlRev 3 on curlingBankV3's, and so on.
   if (level === "easy" || level === "hard" || level === "expert") {
     const bank = CURLING_LEVEL_BANKS_V5[level];
-    return { type: "curling", seed: bank[arcadeSeed() % bank.length]!, curlRev: CURLING_REV };
+    return { type: "curling", seed: bank[arcadeSeed() % bank.length]!, curlRev: CURLING_REV_V5 };
   }
-  return { type: "curling", seed: CURLING_BANK_V5[arcadeSeed() % CURLING_BANK_V5.length]!, curlRev: CURLING_REV };
+  return { type: "curling", seed: CURLING_BANK_V5[arcadeSeed() % CURLING_BANK_V5.length]!, curlRev: CURLING_REV_V5 };
 }
 
 export function generateAlleyRoll(level?: unknown): AlleyRollPuzzleData {

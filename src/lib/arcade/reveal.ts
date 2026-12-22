@@ -554,7 +554,17 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "black") ? "finish" : "time",
   }),
-  curling: (r, s) => ({
+  curling: (r, s) => (((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 6 ? {
+    // curlRev 6: the best six deliveries and the final house.
+    axis: { value: n(r, "onButton"), max: 8, label: "Stones on the button" },
+    lines: [`${n(r, "onButton")} of 8 on the button · ${n(r, "house")} nearer than every red → ${s}`],
+    tiles: [
+      { label: "In the red ring", value: `${n(r, "inFourFoot")} / 8` },
+      { label: "Final house", value: `${Math.min(4, n(r, "house"))} / 4` },
+      { label: "Holding shot", value: b(r, "holding") ? "Yes" : "No" },
+    ],
+    outcome: "finish",
+  } : {
     axis: { value: n(r, "onButton"), max: 8, label: "Stones on the button" },
     // curlRev 4: the stones that counted (nearer than every red in the house) too.
     lines: [((r["state"] as { rev?: number } | undefined)?.rev ?? 1) >= 4 ? `${n(r, "onButton")} of 8 on the button · ${n(r, "counted")} counted → ${s}` : `${n(r, "onButton")} of 8 on the button → ${s}`],

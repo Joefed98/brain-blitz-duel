@@ -1710,6 +1710,8 @@ function gradeUnderRev(
           ...((puzzle.curlRev ?? 1) >= 4 ? { counted: run.counted } : {}),
           // curlRev 5: the red team's stones thrown (its two parts are core and takeouts; ring and hold read 0).
           ...((puzzle.curlRev ?? 1) >= 5 ? { redsThrown: run.redsThrown } : {}),
+          // curlRev 6: the final house (its two parts are core and house).
+          ...((puzzle.curlRev ?? 1) >= 6 ? { house: run.house, housePts: pts(parts, "house") } : {}),
           ...common(run),
         };
       }

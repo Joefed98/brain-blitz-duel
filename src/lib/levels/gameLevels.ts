@@ -983,9 +983,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // (d6-sports-levels-check proves the two match). Each level deals from its own proved deal (freekickDealV7.server.ts).
   freekick: {
     levels: {
-      easy: { settings: { zoneLo: 660, zoneHi: 840, react: 18, speed: 700, wall: [2, 2], wind: 0, hoopLast: 850, jumps: 0, targetsFull: 3, skillFull: 8 } },
-      hard: { settings: { zoneLo: 720, zoneHi: 800, react: 10, speed: 1050, wall: [5, 5], wind: 4, hoopLast: 800, jumps: 5, targetsFull: 4, skillFull: 9 } },
-      expert: { settings: { zoneLo: 720, zoneHi: 800, react: 5, speed: 1400, wall: [7, 7], wind: 8, hoopLast: 800, jumps: 8, targetsFull: 2, skillFull: 9 } },
+      easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 22, speed: 22, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500 } },
+      hard: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 480, react: 14, speed: 32, lean: 1300, reads: 2, curlPermille: 600, wind: 300, ring: 66, window: 8, defender: true, feint: true, near: 19000, far: 26000, across: 7000 } },
+      expert: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 420, react: 13, speed: 34, lean: 1400, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000, across: 8000 } },
     },
   },
   // Cue Ball (the Sports overhaul's stage 3, 15 Nov 2026; docs/arcade-standard/pool.md "Levels"): the same layouts and
@@ -1061,14 +1061,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { waves: 12, gates: 2, pads: 10, hp: 100, ramp: 20, pace: 160, coins: 190 } },
     },
   },
-  // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): the reds each end starts with and the aids. Plain data mirroring the
-  // sim's CURL_LEVEL_REDS and CURL_LEVEL_AIDS (curling-levels-check proves they agree); each level deals from its own
-  // proved bank (curlingLevelBanks.server.ts), every seed at 200.
+  // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): where the reds stop and the aids (curlRev 6: two in the
+  // house and three thrown at every level). Plain data mirroring the sim's CURL_REDS_V6 and CURL_LEVEL_AIDS
+  // (curling-levels-check proves they agree); each level deals its own proved seeds (curlingDealV6.server.ts).
   curling: {
     levels: {
-      easy: { settings: { reds: 2, minCm: 60, maxCm: 130, houseZone: true, aimLine: "full", coreFull: 60 } },
-      hard: { settings: { reds: 4, minCm: 30, maxCm: 90, houseZone: true, aimLine: "third" } },
-      expert: { settings: { reds: 5, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
+      easy: { settings: { reds: 2, thrown: 3, minCm: 60, maxCm: 130, houseZone: true, aimLine: "full" } },
+      hard: { settings: { reds: 2, thrown: 3, minCm: 30, maxCm: 90, houseZone: true, aimLine: "third" } },
+      expert: { settings: { reds: 2, thrown: 3, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
   // Downhill (Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md "Levels"): the lever is the gates' width (124 /

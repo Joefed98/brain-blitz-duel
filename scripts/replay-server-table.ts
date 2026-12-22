@@ -118,7 +118,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // The Sports group (30 Oct 2026).
   minigolf: (p, a) => replayMinigolfRun(p.seed, a, p.pars, p.golfRev, minigolfCourseOf(p)),
   pool: (p, a) => replayPoolRun(p.seed, a, p.poolRev),
-  curling: (p, a) => replayCurlingRun(p.seed, a, p.curlRev),
+  curling: (p, a) => replayCurlingRun(p.seed, a, p.curlRev, p.level),
   blockfall: (p, a) => replayBlockfallRun(p.seed, a, p.blockfallRev),
   alleyroll: (p, a) => replayAlleyRollRun(p.seed, a, p.alleyRollRev),
   // Puck Rush (puckRev 1, Dec 2026): on the stored level.

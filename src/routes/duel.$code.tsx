@@ -160,6 +160,7 @@ import { reportPlayer, setPlayerMuted, useRoomChat } from "@/lib/duel/useRoomCha
 import {
   puzzleDef,
   puzzleName,
+  puzzlePauseMs,
   puzzlePrepMs,
   roomRevealMs,
   puzzleShowsTimer,
@@ -651,7 +652,7 @@ function DuelScreen() {
           seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour), name: p.display_name })),
           scoreMax: liveScoreMax(puzzle.type),
           roundStartMs: phaseStart,
-          roundEndMs: phaseStart + puzzleTimeLimitMs(puzzle),
+          roundEndMs: phaseStart + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle),
           quietFromMs: ratedMatchId ? ghostQuietFrom(phaseStart, puzzleTimeLimitMs(puzzle)) : null,
           // Stage 3 PR 4: a course game's round sends this run's position and draws the others as ghosts (Apex keeps its own
           // channel, raceGhosts.ts, for now).

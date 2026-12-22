@@ -5,6 +5,29 @@ The Sports group (30 Oct 2026). Eight stones in 120 s, a broadcast view from beh
 stone sits. Sim `src/lib/arcade/curling.ts` (1/4096 cm units), art `curling.renderer.ts`, stage `src/puzzles/curling.tsx`,
 plumbing `src/lib/duel/curling.ts` on the Sports kit.
 
+## The agreed gameplay (curlRev 6, 22 Dec 2026)
+
+From `docs/gameplay/games/curling.md`. Rooms deal curlRev 6 at every level; curlRev 5 and older rounds replay and score as
+before (`sports-gameplay-legacy-check`, `curling-v5-check`). The same ice, throw and sweep (`src/lib/arcade/curling.ts`,
+`rev` 6; the Trial figures are the `CURL6_*` constants).
+
+- Eight stones. Two reds stand on the sheet at the start, and the red team throws after your second, fourth and sixth stone
+  at every level. Before each pair the next red's path is shown as a dashed line.
+- **120 s of the player's own time**: the clock stops while a red is thrown, so a round can last up to 23 s longer
+  (`puzzlePauseMs`; the round's clock and limit stay 120 s). No ice wear.
+- **Delivery**: each stone's distance from the button where it first stops, up to 20; the best six count.
+- **Final house**: 20 for each of your stones in the house closer to the button than the nearest red, up to four. With no red
+  in the house every stone of yours in it counts; a red exactly as near as yours stops it counting. When time runs out, stones
+  still moving settle first.
+- Proved deal: `src/lib/duel/curlingDealV6.server.ts` (`bun scripts/sports-gameplay-deal.ts curling`), from the plans in
+  `scripts/fixtures/curling-witness-v6.json` (`bun scripts/sports-gameplay-curling-plans.ts`).
+- Not built: the shared-ice duel (Live).
+
+| Part        | Max | How it pays                                             |
+| ----------- | --: | ------------------------------------------------------- |
+| Delivery    | 120 | the best six of eight, 20 at the button                 |
+| Final house |  80 | 20 for each stone holding, up to four                   |
+
 ## Play (curlRev 1, 30 Oct 2026)
 
 - Drag the gold broom target in the house (or the inset); tap In or Out for the turn; swipe up the lane for weight

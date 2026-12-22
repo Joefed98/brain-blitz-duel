@@ -685,9 +685,9 @@ marbles, Lost no marbles) went with the marble run.
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Shot stone | Finish holding shot. | Classic | Target | line “Holding shot” = 10 of 10 |  | `curling.shot-stone` |
-| House clearance | Knock every red out of the house. | Classic | Max-out | line “Takeouts” = 20 of 20 |  | `curling.house-clearance` |
-| Red ring circus | Stop all eight stones in the red ring. | Classic | Full set | line “Red ring” = 20 of 20 | ● | `curling.red-ring-circus` |
+| Shot stone | Finish holding shot. | Classic | Target | `holding` = 1 |  | `curling.shot-stone` |
+| House party | Finish with four stones nearer than every red. | Classic | Max-out | line “Final house” = 80 of 80 |  | `curling.house-clearance` |
+| Red ring circus | Stop all eight stones in the red ring. | Classic | Full set | `inFourFoot` = 8 | ● | `curling.red-ring-circus` |
 
 #### Home Run (`homerun`)
 

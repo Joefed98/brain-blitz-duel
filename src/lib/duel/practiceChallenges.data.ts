@@ -491,10 +491,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, part("Black", 10), "pool.black"),
   ch("pool", "Clean break", "Pot the black without a foul.", "C", "clean", false, all(full("Black", 10), f("fouls", "eq", 0))),
   ch("pool", "Run out", "Pot a ball straight after another, six times.", "C", "streak", false, part("Pots in a row", 30), "pool.streak"),
-  // Curl Champ (curling): stones 150 + takeouts 20 + red ring 20 + holding shot 10.
-  ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, part("Holding shot", 10)),
-  ch("curling", "House clearance", "Knock every red out of the house.", "C", "maxout", false, part("Takeouts", 20)),
-  ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, part("Red ring", 20)),
+  // Curl Champ (curling; curlRev 6, 22 Dec 2026): stones 120 + final house 80. The three kept ids carry the live stamp's
+  // challenges in their places, so a player's stored completions stay on the same three slots.
+  ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, all(f("holding", "eq", 1)), "curling.shot-stone"),
+  ch("curling", "House party", "Finish with four stones nearer than every red.", "C", "maxout", false, part("Final house", 80), "curling.house-clearance"),
+  ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, all(f("inFourFoot", "eq", 8)), "curling.red-ring-circus"),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
   ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, part("Good eye", 20)),

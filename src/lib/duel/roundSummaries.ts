@@ -1526,6 +1526,12 @@ const poolSummary: SummaryBuilder = (result) => {
 
 const curlingSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  // curlRev 6: the best six deliveries and the final house.
+  if (result.extra?.["house"] != null)
+    return {
+      summary: `${n("onButton")} on the button, ${n("house")} nearer than every red at the end`,
+      detail: [partsLine(result, [["corePts", "Stones"], ["housePts", "Final house"]])],
+    };
   return {
     // curlRev 4 stores how many stones counted (nearer than every red in the house).
     summary:

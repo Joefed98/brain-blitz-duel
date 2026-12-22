@@ -12,7 +12,7 @@ import { MINIGOLF_H, MINIGOLF_HOLES, MINIGOLF_W, type MinigolfState } from "./mi
 import { poolBlackOpen, POOL_H, POOL_SPOTS, POOL_W, type PoolState } from "./pool";
 import { DH_H, DH_W, type DownhillState } from "./downhill";
 import { slipstreamPlace, type SlipstreamState } from "./slipstream";
-import { curlShotTeam, curlTakeouts, curlTakeoutsShown, CURL_STONE_PTS, CURLING_H, CURLING_H_V2, CURLING_H_V4, CURLING_H_V5, CURLING_STONES, CURLING_W, TEAM_MINE, type CurlingState } from "./curling";
+import { curlShotTeam, curlTakeouts, curlTakeoutsShown, curlStoneMax, CURLING_H, CURLING_H_V2, CURLING_H_V4, CURLING_H_V5, CURLING_STONES, CURLING_W, TEAM_MINE, type CurlingState } from "./curling";
 import { curlProject, CURL_VIEW_V1, CURL_VIEW_V2, CURL_VIEW_V4, CURL_VIEW_V5 } from "./curling.renderer";
 
 // homerunRev 5: an out is a miss moment, a perfect streak's growth a streak burst (the innings keeps its own counters).
@@ -150,7 +150,7 @@ function curlingFx(rev: 1 | 2 | 4 | 5): ArcadeFxSpec<CurlingState> {
     fit: "world",
     shake: false,
     events: [
-      { kind: "perfect", count: (s) => s.pts.filter((p) => p === CURL_STONE_PTS).length, at: houseAt, label: () => "ON THE BUTTON!" },
+      { kind: "perfect", count: (s) => s.pts.filter((p) => p === curlStoneMax(s.rev)).length, at: houseAt, label: () => "ON THE BUTTON!" },
       { kind: "pop", count: rev === 5 ? curlTakeoutsShown : curlTakeouts, at: houseAt, label: () => "TAKEOUT!" },
       // curlRev 5 ends on its own in-world finish (SHOT! over the lit house, curling.renderer.ts drawCurlingFinishV5).
       ...(rev === 5 ? [] : [{ kind: "final" as const, count: (s: CurlingState) => (s.thrown >= CURLING_STONES && s.over && curlShotTeam(s) === TEAM_MINE ? 1 : 0), label: () => "SHOT STONE!" }]),

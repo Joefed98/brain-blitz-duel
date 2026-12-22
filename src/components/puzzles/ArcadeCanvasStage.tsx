@@ -178,6 +178,8 @@ interface Props<S, C> {
    * plays out (Orbit's out-of-fuel sputter). The answer is the run as it ended; 0 or absent submits at once.
    */
   endHoldMs?: (state: S) => number;
+  /** Display only: the ticks the shown clock has used, where a sim's own time can stand still (Curl Champ's red throws); absent: the sim's tick. */
+  clockTick?: ((state: S) => number) | undefined;
   /**
    * A course game's ghost reading (stage 3 PR 4, src/lib/live/courseGhosts.ts): published while a room's live feed asks, so the
    * other players see this run as a ghost. Display only; read, never written back.
@@ -456,7 +458,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         sceneKeyRef.current = key;
         setSceneKey(key);
       }
-      reportArcadeTick(tickOf(), game.isOver(state.current));
+      reportArcadeTick(propsRef.current.clockTick?.(state.current) ?? tickOf(), game.isOver(state.current));
       feedback(state.current as object, game.isOver(state.current));
       sounds?.frame(state.current, !game.isOver(state.current) && !propsRef.current.locked);
       frameTiming.draw();
