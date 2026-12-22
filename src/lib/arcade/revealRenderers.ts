@@ -354,7 +354,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // frame for the backdrop and the demo.
   downhill: simple(GOLD, DOWNHILL_WORLD_W, DOWNHILL_WORLD_H, downhillArtGame(), (p, a) => {
     const d = downhillDealOf(p);
-    return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+    return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null, d?.downhillRev);
   }),
   // Gold Rush (Dec 2026): the last cave as a map, lit, the route walked in gold (the demo draws the last frame of play).
   goldrush: simple(GOLD, GOLDRUSH_WORLD_W, GOLDRUSH_WORLD_H, goldrushArtGame(), (p, a) => {

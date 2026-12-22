@@ -271,7 +271,8 @@ export const LIVE_BANDS = {
   // window where lines count twice.
   blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CHAIN, curve: BF_V2_BAND_CURVE, std: BF_CHAIN_SPEC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
-  // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
+  // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40);
+  // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (Sports, Dec 2026): born on the arcade scoring standard at slipstreamRev 1 (rivals beaten 100, slipstream 40,
   // slingshots 30, speed 30).

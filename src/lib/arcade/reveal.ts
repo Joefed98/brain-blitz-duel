@@ -158,8 +158,8 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
-  // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles.
-  downhill: sportsBuilder("Gate points", (r) => b(r, "finished")),
+  // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles; downhillRev 2: the course on the axis, time a tile.
+  downhill: (r, s) => sportsBuilder(((r["parts"] as { label: string }[] | undefined) ?? [])[0]?.label === "Course" ? "Course points" : "Gate points", (q) => b(q, "finished"))(r, s),
   // Slipstream (Dec 2026): rivals beaten on the axis, slipstream, slingshots and speed as tiles.
   slipstream: sportsBuilder("Rival points", (r) => b(r, "finished")),
   // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.

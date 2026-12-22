@@ -87,7 +87,7 @@ import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { rummyArrange, type RummyState } from "@/lib/arcade/cards/rummy";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
-import { DH_FLAT_VX, type DownhillState } from "@/lib/arcade/downhill";
+import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormStage, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
@@ -2872,7 +2872,7 @@ export function downhillSounds(): GameSounds<DownhillState> {
         if (state.ended && !prev.ended) {
           if (state.ended === 1) {
             effectCue("downhill.finish");
-            if (state.endTick <= state.plan.par) { effectCue("downhill.underPar"); feel("celebrate"); }
+            if (downhillTime(state) <= state.plan.par) { effectCue("downhill.underPar"); feel("celebrate"); }
             else feel("success");
           } else { effectCue("downhill.lightsOut"); feel("error"); }
         }

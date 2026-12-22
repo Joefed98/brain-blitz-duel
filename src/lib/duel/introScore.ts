@@ -170,7 +170,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     storm: "Last as long as you can; bonuses for gold cells, close calls and no hits. Up to {max}.",
     chargebank: "Bank charge; bonuses for clutch banks, a big deposit and pressure banks. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for overdrive, streaks and sparks. Up to {max}.",
-    downhill: "Pass every gate; bonuses for the gold flags and a fast finish. Up to {max}.",
+    downhill: "150 for reaching the finish, the rest for your time. Up to {max}.",
     slipstream: "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}.",
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
     vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",

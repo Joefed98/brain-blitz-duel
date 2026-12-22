@@ -1463,3 +1463,5 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
     set, wind, gusts and the moving boss brought in a set at a time on Normal (`docs/arcade-standard/bullseye.md`).
   - Curl Champ `curlRev` 6: two reds at the start and three thrown at every level, the clock stopped during red throws, the
     best six deliveries plus the final house (`docs/arcade-standard/curling.md`).
+  - Downhill `downhillRev` 2: a race on the adjusted time, a second for a missed gate, splits and a personal best, linked
+    gates from Normal, no gold flags (`docs/arcade-standard/downhill.md`).

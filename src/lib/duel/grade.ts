@@ -2137,12 +2137,16 @@ function gradeUnderRev(
     // Downhill (Sports, Dec 2026, downhillRev 1): the lean / push / tuck log replayed on the stored seed and level.
     case "downhill": {
       const replayStart = performance.now();
-      const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.downhillRev);
+      // downhillRev 2 (22 Dec 2026, the agreed gameplay): a race on the adjusted time (a second for each gate missed), which
+      // orders the players who finished; short of the finish the score is the way down.
+      const race = puzzle.downhillRev >= 2;
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
-      isCorrect = run.finished && run.gates === run.gatesDealt;
+      isCorrect = run.finished && (race || run.gates === run.gatesDealt);
       correctCount = run.gates;
-      errors = run.gatesDealt - run.gates;
+      errors = race ? run.missed : run.gatesDealt - run.gates;
+      if (race) storedMs = run.finished ? clamp(timeLimitMs - Math.round((run.raceTime * 1000) / 60), 0, timeLimitMs) : 0;
       score = run.score;
       extraDetail = {
         downhillRev: puzzle.downhillRev,
@@ -2157,6 +2161,7 @@ function gradeUnderRev(
         finished: run.finished,
         time: run.time,
         par: run.par,
+        ...(race ? { missed: run.missed, raceTime: run.raceTime, splits: [...run.splits] } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

@@ -1,5 +1,29 @@
 # Downhill (`downhill`, `downhillRev` 1), a Sports game
 
+## The agreed gameplay (downhillRev 2, 22 Dec 2026)
+
+From `docs/gameplay/games/downhill.md`. Rooms deal downhillRev 2 at every level; downhillRev 1 rounds replay and score as
+before (`sports-gameplay-legacy-check`, `downhill-check`). The same skis, lean, pole push and tuck
+(`src/lib/arcade/downhill.ts`, `rev` 2).
+
+- **A race on the adjusted time**: the time to the finish plus one second for each gate missed (`DH2_MISS_TICKS`). Clipping
+  a pole costs speed as before. No gold flags. The stored time is the adjusted one, so equal scores rank by it.
+- A gate missed on purpose never pays: at the fastest the skis go, leaving any dealt gate out saves less than the second it
+  costs (`sports-gameplay-check`).
+- **Splits** as gates 8 and 16 go by, against par and against this phone's best at the level (`downhillBest.ts`; kept as the
+  gap to par, because each course has its own).
+- **Linked turns**: runs of four close gates, none on Easy, one on Normal, two on Hard, three on Expert
+  (`DOWNHILL_LEVELS_V2`, Trial with `parSpeed`, the time gap and the penalty).
+- Proved deal: `src/lib/duel/downhillDealV2.server.ts` (`bun scripts/sports-gameplay-deal.ts downhill`).
+- Not built: the optional ghost, and a retry of the same course.
+
+| Part   | Max | How it pays                                                                                    |
+| ------ | --: | ---------------------------------------------------------------------------------------------- |
+| Course | 150 | all of it at the finish; short of it, the share of the way down, 149 at the most               |
+| Time   |  50 | all of it at par or faster, 5 fewer for each second after, none ten seconds after               |
+
+What follows describes downhillRev 1.
+
 A slalom through gates down a seeded course, on the deterministic arcade engine, born on the arcade scoring standard.
 **First half only**: every file is new and nothing registers, deals, grades or shows the game in the app yet. The second
 half wires it in (list at the end).

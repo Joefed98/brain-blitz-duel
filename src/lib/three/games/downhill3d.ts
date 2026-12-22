@@ -14,7 +14,7 @@
  */
 import { MeshBasicMaterial, SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { DH_GATES, DH_LEAN_MAX, downhillClock, type DownhillState } from "@/lib/arcade/downhill";
+import { DH_GATES, DH_LEAN_MAX, downhillClock, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { repaintBeyondFrom } from "@/lib/arcade/downhill.renderer";
 import { drawDownhillHud, DH_HUD_H, DH_HUD_W, type HudFinish } from "@/lib/arcade/downhillHud.renderer";
 import { createHost, type ThreeHost } from "../host";
@@ -257,7 +257,7 @@ class DownhillView implements ThreeView<DownhillState> {
     if (state.ended === 1) {
       const bulbsOn = easeK(tEnd, 0, 0.3);
       fin.bulbMat.color.setRGB(1, lerp(0.96, 0.78, bulbsOn), lerp(0.84, 0.3, bulbsOn));
-      fin.setBoard(`CAPTAIN JOULZ · PAR ${downhillClock(par)}`, downhillClock(state.endTick), state.endTick <= par ? "#f2c75c" : "#eef2ff");
+      fin.setBoard(`CAPTAIN JOULZ · PAR ${downhillClock(par)}`, downhillClock(downhillTime(state)), downhillTime(state) <= par ? "#f2c75c" : "#eef2ff");
       this.confetti.update(Math.max(0, tEnd - 0.05), P(0, w.finishS, 4.6));
       fin.glowMat.opacity = 0.35 + 0.5 * bulbsOn;
       fin.archLight.intensity = 40 + 60 * bulbsOn;
@@ -293,7 +293,7 @@ class DownhillView implements ThreeView<DownhillState> {
     this.finishHud = null;
     if (state.ended === 1) {
       const foot = toHud(dh3dP(x, s, 0));
-      this.finishHud = { ended: 1, t: tEnd, x: DH_HUD_W / 2, y: Math.min(DH_HUD_H - 120, (foot?.y ?? DH_HUD_H * 0.6) + 54), underPar: state.endTick <= par };
+      this.finishHud = { ended: 1, t: tEnd, x: DH_HUD_W / 2, y: Math.min(DH_HUD_H - 120, (foot?.y ?? DH_HUD_H * 0.6) + 54), underPar: downhillTime(state) <= par };
     } else if (state.ended === 2) {
       const top = toHud(dh3dP(0, w.finishS, 10.4));
       this.finishHud = { ended: 2, t: tEnd, x: DH_HUD_W / 2, y: Math.min(DH_HUD_H * 0.3, Math.max(96, (top?.y ?? 200) - 78)), underPar: false };
@@ -362,7 +362,7 @@ export async function paintDownhillReveal(
   const world = buildMountain(host.scene, { gates: state.plan.gates, gold: state.plan.gold, finish: state.plan.finish, lv: state.lv }, props);
   world.golds.forEach((f, i) => (f.group.visible = (state.got & (1 << i)) === 0));
   const par = state.plan.par;
-  if (state.ended === 1) world.finish.setBoard(`CAPTAIN JOULZ · PAR ${downhillClock(par)}`, downhillClock(state.endTick), state.endTick <= par ? "#f2c75c" : "#eef2ff");
+  if (state.ended === 1) world.finish.setBoard(`CAPTAIN JOULZ · PAR ${downhillClock(par)}`, downhillClock(downhillTime(state)), downhillTime(state) <= par ? "#f2c75c" : "#eef2ff");
   else world.finish.setBoard("CAPTAIN JOULZ", "TIME", "#ff3b5c");
   buildRevealLine(
     host.scene,

@@ -171,7 +171,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // deals blockfallRev 2 since 3 Nov 2026 (90 s, no hold, four parts re-fitted).
   { type: "blockfall", field: "blockfallRev", rev: 5, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
-  { type: "downhill", field: "downhillRev", rev: 1, batch: "Sports" },
+  { type: "downhill", field: "downhillRev", rev: 2, batch: "Sports" },
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
   { type: "slipstream", field: "slipstreamRev", rev: 1, batch: "Sports" },
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.

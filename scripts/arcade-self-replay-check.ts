@@ -1619,6 +1619,7 @@ const GAMES: Game[] = [
   { key: "bintoss/route", game: binTossGameFor(BINTOSS_REV_ROUTE, "expert"), checkpoint: binTossCheckpoint, mode: "events", rate: 15, encode: encodeBinTossRun, replay: (seed: number, raw: string) => replayBinTossRun(seed, raw, BINTOSS_REV_ROUTE, "expert") },
   { key: "bullseye/sets", game: flightGame("expert", BULLSEYE_REV_SETS), checkpoint: fpCheckpoint, mode: "events", rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, "expert", BULLSEYE_REV_SETS) },
   { key: "curling/house", game: curlingGameFor(6, "expert"), checkpoint: curlingCheckpoint, mode: "events", rate: 30, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 6, "expert") },
+  { key: "downhill/race", game: downhillGameFor("expert", 2), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, "expert", 2) },
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

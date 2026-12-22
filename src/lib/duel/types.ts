@@ -3720,7 +3720,8 @@ export const DOWNHILL_TIME_MS = 63_000;
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  downhillRev: 1;
+  /** 2 since 22 Dec 2026 (the agreed gameplay: the race; downhillDealV2.server.ts). */
+  downhillRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

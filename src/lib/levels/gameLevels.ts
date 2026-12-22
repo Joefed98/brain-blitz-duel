@@ -1071,14 +1071,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { reds: 2, thrown: 3, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
-  // Downhill (Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md "Levels"): the lever is the gates' width (124 /
-  // 100 (Normal) / 86 / 76 px), the course and the skis with it. Plain data mirroring the sim's DOWNHILL_LEVELS
-  // (downhill-check proves they agree); each level deals from its own proved bank (downhillDeal.server.ts), every seed at 200.
+  // Downhill (Dec 2026, downhillRev 1; downhillRev 2 since 22 Dec 2026, the race; docs/arcade-standard/downhill.md "Levels"):
+  // the lever is the gates' width (124 / 100 (Normal) / 86 / 76 px), the course and the skis with it, and the runs of close
+  // gates to link turns through (0 / 1 (Normal) / 2 / 3). Plain data mirroring the sim's DOWNHILL_LEVELS_V2
+  // (downhill-check proves they agree); each level deals from its own proved bank (downhillDealV2.server.ts), every seed at 200.
   downhill: {
     levels: {
-      easy: { settings: { gateW: 124, swing: [40, 110], spacing: [300, 360], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 1045, push: 96, tuckTop: 1376, tuckTurn: 49 } },
-      hard: { settings: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1100, push: 112, tuckTop: 1688, tuckTurn: 46 } },
-      expert: { settings: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1105, push: 112, tuckTop: 1728, tuckTurn: 49 } },
+      easy: { settings: { gateW: 124, swing: [40, 105], spacing: [310, 370], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 1130, push: 96, tuckTop: 1376, tuckTurn: 49, links: 0, linkSpacing: [310, 370], linkSwing: [40, 105] } },
+      hard: { settings: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1240, push: 112, tuckTop: 1688, tuckTurn: 46, links: 2, linkSpacing: [205, 230], linkSwing: [50, 80] } },
+      expert: { settings: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1260, push: 112, tuckTop: 1728, tuckTurn: 49, links: 3, linkSpacing: [190, 215], linkSwing: [54, 84] } },
     },
   },
 };
