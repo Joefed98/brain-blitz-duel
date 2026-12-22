@@ -244,7 +244,7 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
         : 0;
     }
   }
-  if (extra["freecellRev"] === 7) {
+  if (extra["freecellRev"] === 7 || extra["freecellRev"] === 8) {
     if (label === "Cards") {
       const home = count("home");
       const sorted = count("sorted");

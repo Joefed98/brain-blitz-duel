@@ -1465,3 +1465,8 @@ warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored 
   Practice's reveal offers "Same deal again", graded and never counted (`practiceSameDeal.ts`). The archived intro demo
   (fiveHandsRev 4) no longer shows: the intro has its still until one is recorded. Pin `fivehandsPreDraft`. Check:
   fivehands-draft-check. Page: `docs/arcade-standard/fivehands.md`.
+- **Free Cell `freecellRev` 8**: one set of costs at every level (a move, a group, an Undo and a Reset are one move each, no
+  limits; moves home by themselves and refused taps free). Cards home 130, Efficiency 50 (full through par, 0 at 1.5 × par)
+  and Speed 20, the last two for a finish only. Hints are drawn in Practice alone and are no longer an input; a press on a run
+  previews the free cells it needs. Same deals as rev 7. Pin `freecellPreCosts`. Check: freecell-costs-check. Page:
+  `docs/arcade-standard/freecell.md`.

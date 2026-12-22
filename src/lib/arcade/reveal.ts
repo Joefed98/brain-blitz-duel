@@ -21,7 +21,7 @@ import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
 import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
-import { fcCardsFor, fcCoreUnitsFor } from "./cards/freecell";
+import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
 import { rummyArrange, rummyCardPoints } from "./cards/rummy";
@@ -133,6 +133,21 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
   };
 }
 
+/** Free Cell freecellRev 8 (22 Dec 2026): cards home, then a finish's moves and time; nothing for sorted runs. */
+function freecellCosts(r: Run, s: number): ArcadeRevealData {
+  const cards = 4 * FC_V8_TABLE[fcPlayLevelOf(r["level"] as string | undefined)].topRank;
+  return {
+    axis: { value: n(r, "home"), max: cards, label: "Cards home" },
+    lines: [`${n(r, "home")} of ${cards} home, up to ${FC_V8_HOME_MAX} points → ${s}`],
+    tiles: [
+      { label: "Moves", value: `${n(r, "moves")} · par ${n(r, "par")}` },
+      { label: "Undo and Reset", value: String(n(r, "undos") + n(r, "resets")) },
+      { label: "Time", value: b(r, "finished") ? sec(n(r, "finishSeconds")) : "—" },
+    ],
+    outcome: b(r, "finished") ? "finish" : "time",
+  };
+}
+
 const BUILDERS: Record<string, Builder> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
   // parts (svStdParts).
@@ -178,7 +193,7 @@ const BUILDERS: Record<string, Builder> = {
   // Outpost (Dec 2026): the waves held on the axis, the parts from the standard.
   outpost: sportsBuilder("Wave points", (r) => b(r, "finished")),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
-  freecell: (r, s) => ({
+  freecell: (r, s) => (n(r, "freecellRev") === FC_REV_COSTS ? freecellCosts(r, s) : {
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },
     // freecellRev 3: the core is full at FC_CORE_UNITS_V3 units (home 2 each, sorted 1 each), well before all 52;
     // freecellRev 4: the 40-card deal, full at FC_CORE_UNITS_V4.

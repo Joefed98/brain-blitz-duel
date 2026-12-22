@@ -7,6 +7,7 @@ import { pairsOf } from "./attentionLevels";
 import { bastionBaseMax, bastionStdSpecFor } from "@/lib/arcade/bastionTank";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { FC_REV_COSTS, FC_V8_TABLE, fcPlayLevelOf } from "@/lib/arcade/cards/freecell";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
 import { LAB_STARS } from "./depth/labyrinth";
 import { usesStandard } from "./standard/stamps";
@@ -1280,6 +1281,13 @@ const breakerSummary: SummaryBuilder = (result) => {
 const freecellSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const done = result.extra?.["finished"] === true;
+  if (n("freecellRev") === FC_REV_COSTS) {
+    const cards = 4 * FC_V8_TABLE[fcPlayLevelOf(result.extra?.["level"] as string | undefined)].topRank;
+    return {
+      summary: done ? `All ${cards} home, ${n("moves")} moves (par ${n("par")})` : `${n("home")} of ${cards} home`,
+      detail: [done ? `Finished in ${n("finishSeconds").toFixed(1)} s` : `${n("moves")} moves, par ${n("par")}`],
+    };
+  }
   return {
     summary: done ? `All 52 home, ${n("moves")} moves (par ${n("par")})` : `${n("home")} of 52 home, ${n("sorted")} in sorted runs`,
     detail: [done ? `Finished in ${n("finishSeconds").toFixed(1)} s` : `${n("moves")} moves, par ${n("par")}`],

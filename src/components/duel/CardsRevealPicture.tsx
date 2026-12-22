@@ -14,7 +14,7 @@ import { replayFiveHandsRun, replayFreecellRun, replayPyramidRun, replayTripeaks
 import { replayMahjongRun } from "@/lib/duel/mahjong";
 import type { PuzzleData } from "@/lib/duel/types";
 import { drawFreecell, fcColStep, FC_BTN_ROW_Y, FC_COL_H, FC_COL_Y, FC_WORLD_W } from "@/lib/arcade/cards/freecell.renderer";
-import { fcCardsOf } from "@/lib/arcade/cards/freecell";
+import { FC_REV_COSTS, fcCardsOf } from "@/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 import { drawTripeaks, TP_PILE_H, TP_PILE_Y, TP_WORLD_W } from "@/lib/arcade/cards/tripeaks.renderer";
 import { drawPyramid, PY_PILE_H, PY_PILE_Y, PY_WORLD_W } from "@/lib/arcade/cards/pyramid.renderer";
@@ -100,7 +100,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         facts: [
           { label: "Home", value: `${r.home}/${all}`, best: r.finished },
           { label: "Moves", value: `${r.moves} (par ${r.par})`, best: r.finished && r.moves <= r.par },
-          r.finished ? { label: "Time", value: secs(r.finishSeconds) } : { label: "Sorted", value: `${r.sorted}` },
+          r.finished ? { label: "Time", value: secs(r.finishSeconds) } : puzzle.freecellRev === FC_REV_COSTS ? { label: "Left", value: `${all - r.home}` } : { label: "Sorted", value: `${r.sorted}` },
         ],
         marks: { label: "Cards home", filled: r.home, of: all },
       };

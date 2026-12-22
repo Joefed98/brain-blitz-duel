@@ -9,7 +9,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
-import { FC_LEVEL_RULES_V6, FC_REV_TABLE, fcLevelSpec } from "../src/lib/arcade/cards/freecell";
+import { FC_V8_TABLE, fcV8Spec } from "../src/lib/arcade/cards/freecell";
 import { mahjongLevelRulesFor, MAHJONG_REV_TURTLE, mahjongLevelSpec } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_REV_STOCK, TP_STOCK_TURNS, tpLevelSpec } from "../src/lib/arcade/cards/tripeaks";
 import { FH_TURNS } from "../src/lib/arcade/cards/fiveHands";
@@ -26,17 +26,16 @@ const hintLine = (cost: number, limit: number, idle: boolean) =>
 
 const text: Record<string, Record<L, Text>> = { freecell: {} as Record<L, Text>, mahjong: {} as Record<L, Text>, tripeaks: {} as Record<L, Text>, fivehands: {} as Record<L, Text>, pyramid: {} as Record<L, Text> };
 for (const l of LV) {
-  const fc = FC_LEVEL_RULES_V6[l];
+  const fc = FC_V8_TABLE[l];
   const cards = 4 * fc.topRank;
   text.freecell[l] = {
-    goal: `Get all ${cards} cards home, fast, in two minutes.`,
+    goal: `Get all ${cards} cards home in few moves, in two minutes.`,
     how: [
       `${cards} cards (Ace to ${fc.topRank === 13 ? "King" : fc.topRank === 12 ? "Queen" : fc.topRank === 11 ? "Jack" : fc.topRank}), ${fc.cells} free cells${l === "expert" ? ", only the deals solved in 38 moves or fewer" : ""}.`,
-      fc.undoFree ? "Undo is free and unlimited." : fc.undoLimit > 0 ? `${fc.undoLimit} undos, each a move.` : "Undo counts as a move.",
-      ...(fc.hintLimit === 0 ? [] : [hintLine(fc.hintCost, fc.hintLimit, l === "easy")]),
+      "Undo and Reset cost one move each, as often as you like.",
     ],
     intro: `Move all ${cards} cards home; bonuses for few moves and speed. Up to 200.`,
-    score: stdHelp(fcLevelSpec(l, FC_REV_TABLE)),
+    score: stdHelp(fcV8Spec(l)),
   };
   const mj = mahjongLevelRulesFor(MAHJONG_REV_TURTLE, l);
   text.mahjong[l] = {

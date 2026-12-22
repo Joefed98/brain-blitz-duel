@@ -815,10 +815,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // level's deals are proved clearable by cards-levels-check (banks re-solved, built deals proved by their witnesses).
   freecell: {
     levels: {
-      // D6 (23 Nov 2026, freecellRev 6's levels, FC_LEVEL_RULES_V6): the lever is free cells 5 / 4 (Normal) / 3 / 2.
-      easy: { settings: { cards: 32, cells: 5, undo: "free", hints: "free", parFull: "par", speedFullS: 60 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      hard: { settings: { cards: 40, cells: 3, undo: "a move", hints: "none", parFull: "par", speedFullS: 33 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      expert: { settings: { cards: 48, cells: 2, undo: "3", hints: "none", parFull: "par", speedFullS: 40, parMax: 38 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      // freecellRev 8 (22 Dec 2026, FC_V8_TABLE): the lever is free cells 5 / 4 (Normal) / 3 / 2; one set of costs.
+      easy: { settings: { cards: 32, cells: 5, undo: "a move", hints: "practice", parFull: "par", speedFullS: 60 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      hard: { settings: { cards: 40, cells: 3, undo: "a move", hints: "practice", parFull: "par", speedFullS: 33 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      expert: { settings: { cards: 48, cells: 2, undo: "a move", hints: "practice", parFull: "par", speedFullS: 40, parMax: 38 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
     },
   },
   mahjong: {

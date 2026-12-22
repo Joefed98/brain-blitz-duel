@@ -13,32 +13,31 @@ export interface CardLevelText {
 export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "hard" | "expert", CardLevelText>>>> = {
   "freecell": {
     "easy": {
-      "goal": "Get all 32 cards home, fast, in two minutes.",
+      "goal": "Get all 32 cards home in few moves, in two minutes.",
       "how": [
         "32 cards (Ace to 8), 5 free cells.",
-        "Undo is free and unlimited.",
-        "Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
+        "Undo and Reset cost one move each, as often as you like."
       ],
       "intro": "Move all 32 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 32 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at twice par, up to 50. Speed: finish within 60 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "score": "Cards home: every card home scores; all 32 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 60 s, falling to nothing at the buzzer, up to 20. Total 200."
     },
     "hard": {
-      "goal": "Get all 40 cards home, fast, in two minutes.",
+      "goal": "Get all 40 cards home in few moves, in two minutes.",
       "how": [
         "40 cards (Ace to 10), 3 free cells.",
-        "Undo counts as a move."
+        "Undo and Reset cost one move each, as often as you like."
       ],
       "intro": "Move all 40 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 40 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at one and a half times par, up to 50. Speed: finish within 33 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "score": "Cards home: every card home scores; all 40 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 33 s, falling to nothing at the buzzer, up to 20. Total 200."
     },
     "expert": {
-      "goal": "Get all 48 cards home, fast, in two minutes.",
+      "goal": "Get all 48 cards home in few moves, in two minutes.",
       "how": [
         "48 cards (Ace to Queen), 2 free cells, only the deals solved in 38 moves or fewer.",
-        "3 undos, each a move."
+        "Undo and Reset cost one move each, as often as you like."
       ],
       "intro": "Move all 48 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 48 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at one and a half times par, up to 50. Speed: finish within 40 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "score": "Cards home: every card home scores; all 48 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 40 s, falling to nothing at the buzzer, up to 20. Total 200."
     }
   },
   "mahjong": {

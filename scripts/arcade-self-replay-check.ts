@@ -200,7 +200,7 @@ import { minesCheckpoint, minesweeperGameFor, MINES_REV_EXPERT_D4, MINES_REV_HAR
 import { encodeMinesweeperRun, replayMinesweeperRun } from "@/lib/duel/minesweeper";
 import { mahjongCheckpoint, mahjongGameFor, MAHJONG_REV_STD, MAHJONG_REV_UNDO } from "@/lib/arcade/mahjong";
 import { encodeMahjongRun, replayMahjongRun } from "@/lib/duel/mahjong";
-import { fcCheckpoint, freecellGame, freecellGameFor } from "@/lib/arcade/cards/freecell";
+import { fcCheckpoint, freecellGame, freecellGameFor, freecellV8Game } from "@/lib/arcade/cards/freecell";
 import { tpCheckpoint, tripeaksGame, tripeaksGameFor } from "@/lib/arcade/cards/tripeaks";
 import { psCheckpoint, pokerSquaresGame, pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
 import { fhCheckpoint, fiveHandsGame, fiveHandsGameFor } from "@/lib/arcade/cards/fiveHands";
@@ -1620,6 +1620,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `rummy/par-${level}`, game: rummyGameAt(level, 2), checkpoint: rummyCheckpoint, mode: "events" as const, rate: 90, encode: encodeRummyRunAt(level, 2), replay: (seed: number, raw: string) => replayRummyRun(seed, raw, 2, level), seedFor: (n: number) => n % 200 })),
   // Five Hands fiveHandsRev 5 (22 Dec 2026: the draft): each level on its own decks, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `fivehands/draft-${level}`, game: fiveHandsDraftGame(level), checkpoint: fhCheckpoint, mode: "events" as const, rate: 90, encode: encodeFiveHandsRun, replay: (seed: number, raw: string) => replayFiveHandsRun(seed, raw, 5, level), seedFor: (n: number) => FH_DRAFT_DECKS[level][n % FH_DRAFT_DECKS[level].length]! })),
+  // Free Cell freecellRev 8 (22 Dec 2026: one set of costs, cards home 130), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/costs-${level}`, game: freecellV8Game(level), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 8, level) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

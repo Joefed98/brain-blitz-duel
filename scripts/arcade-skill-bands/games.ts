@@ -94,7 +94,7 @@ import { freekickDealSeedV6 } from "../../src/lib/duel/freekickDealV6.server";
 import { racingCheckpoint, racingGameFor, racingLevelOf, RACING_REV_DEALT } from "../../src/lib/arcade/racing";
 import { encodeRacingRun, replayRacingRun } from "../../src/lib/duel/racing";
 import { racingDealSeedV3 } from "../../src/lib/duel/racingDealV3.server";
-import { fcCheckpoint, freecellGameAt, freecellGameFor, FC_REV } from "../../src/lib/arcade/cards/freecell";
+import { fcCheckpoint, freecellGameAt, FC_REV_COSTS } from "../../src/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "../../src/lib/levels/levels";
 import { FC_DEALS_V4 } from "../../src/lib/arcade/cards/freecellDealsV4.data";
 import { tpCheckpoint, tripeaksGameAt, tripeaksGameFor, TP_REV } from "../../src/lib/arcade/cards/tripeaks";
@@ -368,7 +368,7 @@ export const GAMES: GameSpec[] = [
   // Cards & Board (30 Oct 2026): born on the arcade standard, one revision each. FreeCell and TriPeaks deal a bank
   // index (the room seed modulo the bank); Poker Squares any seed.
   // The difficulty levels (15 Nov 2026): a level deal plays its level's game (level-tune.ts reads gameForPuzzle).
-  { ...simple("freecell", FC_REV, FC_REV, freecellGameFor, fcCheckpoint, encodeFreecellRun, replayFreecellRun), seedFor: (n) => roomSeed(n) % FC_DEALS_V4.length, gameForPuzzle: (p) => freecellGameAt(p.freecellRev, levelOfPuzzle(p)) },
+  { ...simple("freecell", FC_REV_COSTS, FC_REV_COSTS, (rev) => freecellGameAt(rev, null), fcCheckpoint, encodeFreecellRun, replayFreecellRun), seedFor: (n) => roomSeed(n) % FC_DEALS_V4.length, gameForPuzzle: (p) => freecellGameAt(p.freecellRev, levelOfPuzzle(p)) },
   { ...simple("tripeaks", TP_REV, TP_REV, tripeaksGameFor, tpCheckpoint, encodeTripeaksRun, replayTripeaksRun), seedFor: (n) => roomSeed(n) % TP_DEALS.length, gameForPuzzle: (p) => tripeaksGameAt(p.tripeaksRev, levelOfPuzzle(p)) },
   simple("pokersquares", PS_REV, PS_REV, pokerSquaresGameFor, psCheckpoint, encodePokerSquaresRun, replayPokerSquaresRun),
   // Five Hands (31 Oct 2026): born on the arcade standard; any seed (the sim deals the deck and proves its witness).

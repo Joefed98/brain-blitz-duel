@@ -19,11 +19,14 @@ export const CARDS_DEMO_OVERCHARGE: Readonly<Record<string, number>> = { mahjong
 
 // Current Normal table deals. A recording carries its own seed, scoring and layout.
 export const CARDS_DEMO_TABLE: Readonly<Partial<Record<string, number>>> = {
-  freecell: 7,
+  freecell: 8,
   mahjong: 5,
   tripeaks: 7,
   fivehands: 5,
 };
+
+/** A recording on the stamp before today's still plays where the play is the same (Free Cell: only the points moved). */
+const CARDS_DEMO_BEFORE: Readonly<Partial<Record<string, number>>> = { freecell: 7 };
 
 /**
  * Games whose rules have changed since their archived recording (22 Dec 2026, docs/gameplay/): the recording still
@@ -47,5 +50,5 @@ export function cardsDemoPlays(type: string, puzzle: unknown): boolean {
   const p = puzzle as Record<string, unknown>;
   const rev = p[stamp.field];
   return p["type"] === type && p["level"] === undefined && typeof rev === "number" &&
-    (rev === stamp.rev || rev === CARDS_DEMO_OVERCHARGE[type] || rev === CARDS_DEMO_TABLE[type]);
+    (rev === stamp.rev || rev === CARDS_DEMO_OVERCHARGE[type] || rev === CARDS_DEMO_TABLE[type] || rev === CARDS_DEMO_BEFORE[type]);
 }

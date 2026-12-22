@@ -35,7 +35,7 @@ import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
 // stamp plays the one before it exactly at every level with one Overcharge window; overcharge-o4-check proves it).
 import { setDealPin } from "../src/lib/duel/dealEra";
 // 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
-setDealPin("fivehandsPreDraft", true);
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true);
 setDealPin("mahjongPreOvercharge", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);

@@ -20,7 +20,7 @@ import { CardLayer, CardMotion, drawTableFelt, drawRealCard } from "./realArt.re
 import { drawStamp, FxTimeline, shakeX } from "./cardsFx.renderer";
 import {
   FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_INPUT_MOVE, FC_INPUT_TAP, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCapacityShort, fcRunStart, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
-  fcHintButtonOn, fcLevelRulesFor, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
+  FC_REV_COSTS, FC_V8_TABLE, fcStorageText, fcHintButtonOn, fcLevelRulesFor, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
 import { fcHintMove } from "./freecellSolver";
 import { cardOf, rankOf, suitOf } from "./cards";
 
@@ -62,7 +62,7 @@ export function fcLayout(state: FcState, canvasWidth = FC_WORLD_W): FcLayout {
   const row = fcTopRow(state.cells.length, Math.round(46 + Math.max(0, Math.min(9, (390 - canvasWidth) * 0.12))));
   const top = FC_CELL_Y + row.h + 8;
   const layout: FcLayout = { row, w, h: Math.round(w * 1.47), top, dealt: Math.ceil(fcCardsOf(state) / FC_COLS) };
-  if (state.lv === FC_LV_EASY) {
+  if (state.lv === FC_LV_EASY || (state.rev === FC_REV_COSTS && state.cells.length === FC_V8_TABLE.easy.cells)) {
     // Match Expert's pitch even on short piles. On tall stages that pitch can exceed
     // the natural card height, so extend Easy's face and hit rectangle together.
     const dealt = Math.ceil(4 * fcLevelRulesFor(state.rev, "expert").topRank / FC_COLS);
@@ -176,7 +176,15 @@ export const FC_LEVEL_BUTTONS: readonly { kind: number; box: CardButtonBox }[] =
   { kind: FC_INPUT_HINT, box: { x: FC_WORLD_W / 2 - 55, y: FC_BTN_ROW_Y, w: 110, h: FC_BTN_ROW_H } },
   { kind: FC_INPUT_RESET, box: { x: FC_WORLD_W - 16 - 118, y: FC_BTN_ROW_Y, w: 118, h: FC_BTN_ROW_H } },
 ];
-export function fcButtonsOf(state: Pick<FcState, "lv"> & { rev?: number }): readonly { kind: number; box: CardButtonBox }[] {
+/** freecellRev 8's row in Practice: the same three, Undo and Reset wide enough to say what they cost. */
+export const FC_PRACTICE_BUTTONS: readonly { kind: number; box: CardButtonBox }[] = [
+  { kind: FC_INPUT_UNDO, box: { x: 12, y: FC_BTN_ROW_Y, w: 146, h: FC_BTN_ROW_H } },
+  { kind: FC_INPUT_HINT, box: { x: FC_WORLD_W / 2 - 42, y: FC_BTN_ROW_Y, w: 84, h: FC_BTN_ROW_H } },
+  { kind: FC_INPUT_RESET, box: { x: FC_WORLD_W - 12 - 146, y: FC_BTN_ROW_Y, w: 146, h: FC_BTN_ROW_H } },
+];
+export function fcButtonsOf(state: Pick<FcState, "lv"> & { rev?: number }, practice = false): readonly { kind: number; box: CardButtonBox }[] {
+  // freecellRev 8 (22 Dec 2026): hints are Practice's alone, at every level.
+  if (state.rev === FC_REV_COSTS) return practice ? FC_PRACTICE_BUTTONS : FC_BUTTONS;
   // D6 (23 Nov 2026): a level with no hints (freecellRev 6's Hard and Expert) has Normal's Undo and Reset only.
   return state.lv && fcHintButtonOn(state) ? FC_LEVEL_BUTTONS : FC_BUTTONS;
 }
@@ -184,8 +192,8 @@ export function fcButtonsOf(state: Pick<FcState, "lv"> & { rev?: number }): read
 const NOTE_TICKS = 96;
 
 /** The button under a point (its input kind), with a few world units of slop round each; 0 for none. */
-export function fcButtonHit(x: number, y: number, state?: Pick<FcState, "lv"> & { rev?: number }): number {
-  for (const b of state ? fcButtonsOf(state) : FC_BUTTONS) if (inButton(b.box, x, y)) return b.kind;
+export function fcButtonHit(x: number, y: number, state?: Pick<FcState, "lv"> & { rev?: number }, practice = false): number {
+  for (const b of state ? fcButtonsOf(state, practice) : FC_BUTTONS) if (inButton(b.box, x, y)) return b.kind;
   return 0;
 }
 
@@ -206,6 +214,9 @@ export interface FcView {
   fx?: FxTimeline;
   lastTry?: { pile: number; index: number } | null;
   seen?: { rejects: number; flyTick: number; ended: number; tick: number };
+  /** freecellRev 8 in Practice: the Hint button is offered (never an input), and the tick it was last pressed on. */
+  practice?: boolean;
+  hintAt?: number;
 }
 
 export function fcNewView(): FcView {
@@ -256,7 +267,11 @@ export function fcCardPointer(state: FcState, view: FcView, kind: "down" | "move
 
 
 function drawButtons(ctx: CanvasRenderingContext2D, state: FcState, view?: FcView): void {
-  for (const b of fcButtonsOf(state)) {
+  for (const b of fcButtonsOf(state, view?.practice)) {
+    if (b.kind === FC_INPUT_HINT && state.rev === FC_REV_COSTS) {
+      drawCardButton(ctx, b.box, "hint", "Hint", { wood: true, live: state.ended === 0, held: view?.button === b.kind });
+      continue;
+    }
     if (b.kind === FC_INPUT_HINT) {
       const left = fcHintsLeft(state);
       drawCardButton(ctx, b.box, "hint", left === Infinity || left > 1 ? "Hint" : left === 1 ? "Hint (1)" : "No hints", { wood: true, live: state.ended === 0 && left > 0, held: view?.button === b.kind });
@@ -266,6 +281,11 @@ function drawButtons(ctx: CanvasRenderingContext2D, state: FcState, view?: FcVie
     const undos = fcUndosLeft(state);
     const live = state.ended === 0 && (isUndo ? (state.hist?.length ?? 0) > 0 && undos > 0 : state.moves > 0);
     const label = isUndo ? (undos === Infinity ? "Undo" : `Undo (${undos})`) : "Reset";
+    if (state.rev === FC_REV_COSTS) {
+      // What it costs, on the control.
+      drawCardButton(ctx, b.box, isUndo ? "undo" : "reset", `${label}: 1 move`, { wood: true, live, held: view?.button === b.kind });
+      continue;
+    }
     drawCardButton(ctx, b.box, isUndo ? "undo" : "reset", label, { wood: true, live, held: view?.button === b.kind });
   }
 }
@@ -587,10 +607,14 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   } else if (state.ended === 0) {
     const text = fcNoteText(state);
     const age = state.tick - (state.noteTick ?? 0);
-    if (text && age >= 0 && age < NOTE_TICKS) drawNote(ctx, text, Math.min(1, (NOTE_TICKS - age) / (NOTE_TICKS * 0.34)));
+    // freecellRev 8: what the run under the finger needs, before it is let go.
+    const grip = state.rev === FC_REV_COSTS ? view?.pressed ?? null : null;
+    const storage = grip && grip.pile < FC_COLS && grip.index >= fcRunStart(state.cols[grip.pile]!) ? fcStorageText(state, state.cols[grip.pile]!.length - grip.index) : "";
+    if (storage) drawNote(ctx, storage, 1);
+    else if (text && age >= 0 && age < NOTE_TICKS) drawNote(ctx, text, Math.min(1, (NOTE_TICKS - age) / (NOTE_TICKS * 0.34)));
     else drawNoMoves(ctx, state);
   }
-  if (view?.confirm && state.ended === 0) drawResetConfirm(ctx, W, H, "Every card goes back. It counts as a move.", view.confirmHeld ?? null);
+  if (view?.confirm && state.ended === 0) drawResetConfirm(ctx, W, H, state.rev === FC_REV_COSTS ? "Costs a move; your earlier moves still count." : "Every card goes back. It counts as a move.", view.confirmHeld ?? null);
   ctx.restore();
 }
 
@@ -676,7 +700,13 @@ function fcPackKey(state: FcState): string {
  * the player has made no move for 8 s. The glow fades in and out softly.
  */
 export function fcHintShown(state: FcState, view?: FcView): { move: readonly [number, number, number]; glow: number } | null {
-  if (!view || !state.lv || state.ended !== 0) return null;
+  if (!view || state.ended !== 0) return null;
+  if (state.rev === FC_REV_COSTS) {
+    const since = view.practice && view.hintAt !== undefined && view.hintAt >= state.lastTick ? state.tick - view.hintAt : Infinity;
+    const move = since < HINT_TICKS ? hintFor(state) : null;
+    return move ? { move, glow: Math.min(1, (HINT_TICKS - since) / 30) * (0.55 + 0.35 * Math.sin((state.tick / 60) * Math.PI * 1.4)) } : null;
+  }
+  if (!state.lv) return null;
   const asked = (state.hints ?? 0) > 0 ? state.tick - (state.hintTick ?? 0) : Infinity;
   const quietSince = Math.max(state.lastTick, state.hintTick ?? 0, state.noteTick ?? 0);
   const idle = state.lv === FC_LV_EASY && state.tick - quietSince >= IDLE_HINT_TICKS;

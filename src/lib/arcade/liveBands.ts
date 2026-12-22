@@ -48,7 +48,7 @@ import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
 import { RACING_REV_DEALT, RACING_V3_BAND_CURVE, RACING_V5_STD_SPEC } from "./racing";
 import { dealPinned } from "../duel/dealEra";
-import { FC_REV, FC_STD_SPEC_V6, FC_STD_SPEC, FC_TABLE_CURVE } from "./cards/freecell";
+import { FC_REV_COSTS, FC_STD_SPEC_V6, FC_STD_SPEC, FC_STD_SPEC_V8 } from "./cards/freecell";
 import { TP_OC_STD_SPEC, TP_REV_STOCK, TP_STOCK_SPEC, TP_TABLE_CURVE } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_STD_SPEC } from "./cards/fiveHands";
@@ -234,7 +234,8 @@ export const LIVE_BANDS = {
   // Cards & Board (30 Oct 2026): born on the arcade scoring standard at revision 1.
   // freecellRev 4 (3 Nov 2026): the 40-card deal (Ace to 10), cards 60 + par 50 + speed 90.
   // freecellRev 5 (7 Nov 2026): cards 105 to all 40 home + par 50 + speed 45.
-  freecell: { field: "freecellRev", rev: FC_REV, curve: FC_TABLE_CURVE, std: FC_STD_SPEC, born: true },
+  // freecellRev 8 (22 Dec 2026): cards home 130 + efficiency 50 + speed 20.
+  freecell: { field: "freecellRev", rev: FC_REV_COSTS, curve: stdCoreCurve(FC_STD_SPEC_V8), std: FC_STD_SPEC_V8, born: true },
   // tripeaksRev 2 (3 Nov 2026): the stock par part, the parts re-fitted.
   // tripeaksRev 3 (7 Nov 2026): cards 105, speed 25 (half the speed moved onto the cards).
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's play and lines, one seeded 8 s window of double cards.
@@ -336,6 +337,7 @@ export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   const live: LiveBand = LIVE_BANDS[game];
   if (!live.std) throw new Error(`liveStdHelp: ${game} is not on the arcade scoring standard`);
   if (game === "freecell" && dealPinned("freecellPreTable")) return stdHelp(FC_STD_SPEC_V6, lead);
+  if (game === "freecell" && dealPinned("freecellPreCosts")) return stdHelp(FC_STD_SPEC, lead);
   if (game === "tripeaks" && (dealPinned("tripeaksPreTable") || dealPinned("tripeaksPreOvercharge"))) return stdHelp(TP_OC_STD_SPEC, lead);
   if (game === "fivehands" && (dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128"))) return stdHelp(FH_STD_SPEC, lead);
   if (game === "rummy" && dealPinned("rummyPrePar")) return stdHelp(RUMMY_STD_SPEC, lead);

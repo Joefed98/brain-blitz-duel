@@ -246,7 +246,7 @@ export function currentEntry(old: StdEntry): StdEntry {
             seed: 0,
             raw:
               id === "freecell"
-                ? freecellFlawless(0, 20, 7).raw
+                ? freecellFlawless(0, 20, 8).raw
                 : tripeaksFlawless(0, 15, 7).raw,
           };
         if (id === "skyline" || id === "bubble") {
@@ -395,7 +395,7 @@ const partial = {
   bubble: [780, 131],
   skyline: [720, 144],
   tripeaks: [345, 73],
-  freecell: [230, 42],
+  freecell: [230, 39],
 } as const;
 function probe(
   id: keyof typeof partial,

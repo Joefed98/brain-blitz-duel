@@ -89,6 +89,8 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 import { FC_DEALS } from "../src/lib/arcade/cards/freecellDeals.data";
 import { TP_DEALS } from "../src/lib/arcade/cards/tripeaksDeals.data";
 
+// The stamps this check deals and grades; Free Cell freecellRev 8 (22 Dec 2026) has freecell-costs-check.
+setDealPin("freecellPreCosts", true);
 const pins = { freecell: "freecellPreTable", tripeaks: "tripeaksPreTable", mahjong: "mahjongPreTurtle" } as const;
 for (const key of keys) for (const level of [undefined, ...LEVELS]) {
   const live = () => withSeededRandom(13, () => generatePuzzle(key, { bankSeed: 0, level: level ?? "normal" }));

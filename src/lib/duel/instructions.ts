@@ -1606,19 +1606,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // Cards & Board (30 Oct 2026): born on the arcade scoring standard; the SCORE text comes from each game's spec.
     freecell: {
-      goal: "Get all 40 cards home, fast, in two minutes.",
+      goal: "Get all 40 cards home in few moves, in two minutes.",
       how: [
         { action: "Ace to 10", detail: "in each suit: 40 cards, eight columns of five.", normalOnly: true },
         { action: "Tap a card", detail: "to move it (and the run on it) to its best spot." },
         { action: "Drag a card", detail: "to put it on a particular pile.", helpOnly: true },
         { action: "Build down", detail: "in alternating colours; home piles build up by suit from the Ace." },
-        { action: "Undo and Reset", detail: "are the buttons under the columns: Undo takes back the last move (as often as you like), Reset deals the cards back out (it asks first). Each counts as a move; the clock runs on.", normalOnly: true },
+        { action: "Undo and Reset", detail: "are the buttons under the columns: Undo takes back the last move (as often as you like), Reset deals the cards back out (it asks first). Each costs one move and your earlier moves still count; the clock runs on." },
         { action: "Four free cells", detail: "each hold one card. Empty cells and columns let you move longer runs at once.", helpOnly: true, normalOnly: true },
-        { action: "Safe cards fly home by themselves:", detail: "aces and twos, and a card whose lower cards of the other colour are home. They are not counted as moves.", helpOnly: true },
+        { action: "Hold a run", detail: "to see how many free cells moving it needs. A run moved together is one move.", helpOnly: true },
+        { action: "Safe cards fly home by themselves:", detail: "aces and twos, and a card whose lower cards of the other colour are home. They are not counted as moves, and nor is a tap that moves nothing.", helpOnly: true },
+        { action: "Hints", detail: "are for Practice only: the Hint button there lights one good move.", helpOnly: true },
         { action: "Par", detail: "is the fewest moves our solver found for this deal.", helpOnly: true },
         { action: "One deal for everyone,", detail: "always solvable.", helpOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Easy deals 32 cards with 5 free cells and free hints; Normal 40 cards with 4 free cells; Hard 40 cards with 3 free cells and no hints; Expert 48 cards with 2 free cells, no hints and 3 undos.", helpOnly: true },
+        { action: "Levels:", detail: "Easy deals 32 cards with 5 free cells; Normal 40 cards with 4; Hard 40 cards with 3; Expert 48 cards with 2. Undo and Reset cost the same on every level.", helpOnly: true },
       ],
       score: liveStdHelp("freecell"),
     },

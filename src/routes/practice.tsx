@@ -654,7 +654,8 @@ function PracticeScreen() {
       playLock();
       const remaining =
         clockDeadline === null ? timeLimitMs : Math.max(0, clockDeadline - Date.now());
-      const wasExample = exampleRun.current;
+      // The same deal again (practiceSameDeal.ts) counts for nothing, as an intro example: never queued, never recorded.
+      const wasExample = exampleRun.current || sameDealRun.current;
       // Offline practice: a pack deal (or any run with no connection) is queued on the phone and graded by the
       // server when there is one; the result screen waits on it. A live deal whose answer can't be sent too.
       const queueThisRun = async () => {
@@ -716,7 +717,7 @@ function PracticeScreen() {
       // reveal, so nothing there can make the board smaller.
       const hill = (rest as Graded).hill;
       if (hill) setLastHill({ game: (rest as Graded).puzzle.type, outcome: hill });
-      if (!wasExample && !sameDealRun.current) {
+      if (!wasExample) {
         // Stars and bests are the server's (the grade's own `progress`, counted on the account); intro examples never count.
         const record = practiceRunRecord(result.progress, deviceBest);
         applyPracticeRun(puzzle.type, result.progress);
@@ -1119,6 +1120,7 @@ function PracticeScreen() {
             steady={isArcadeScreenType(puzzle.type)}
             key={stateKey}
             stateKey={stateKey}
+            practice={!exampleMode}
             puzzle={puzzle}
             phaseStartedAt={startedAt}
             roundNow={Date.now}
