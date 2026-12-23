@@ -1,0 +1,128 @@
+/**
+ * Curl Champ's cameras (curlRev 5 on; the signed drawings, sports review-fix/curling, 23 Dec 2026), one set for the 2D
+ * view and the 3D one. Display only: chosen from the sim's state alone, never imported by a sim or the server replay.
+ *
+ * Metres: x across (the sim's +x is the screen's right), z along the sheet from the near hog line (the far tee at
+ * 28.35), h above the ice.
+ *
+ *  - aim: raised, looking down the sheet, the far house more than half the screen wide. The start is off the bottom of
+ *    the picture, so a rail across the ice (CURL_RAIL_Z) shows where the stone will start.
+ *  - throw: behind the thrower at the release, easing in behind the running stone, then slowing to a stand short of the
+ *    house, so the stone runs on into a still picture and nothing that hits it there can jerk the view.
+ *  - house: from overhead, for the red team's turn, a stone out of play and the end.
+ */
+import { CU, CURL_AIM, CURL_TRAVEL, HOG_NEAR, type CurlingState } from "./curling";
+
+export type CurlShot = "aim" | "throw" | "house";
+
+export interface CurlPose {
+  eye: { x: number; h: number; z: number };
+  at: { x: number; h: number; z: number };
+  /** Up the picture, degrees. */
+  fovY: number;
+}
+
+/** The far tee (m from the near hog line). */
+export const CURL_TEE_Z = HOG_NEAR / 100;
+
+export const CURL_CAM_AIM: CurlPose = { eye: { x: 0, h: 5.85, z: CURL_TEE_Z - 11.3 }, at: { x: 0, h: 0, z: CURL_TEE_Z - 3.4 }, fovY: 50.9 };
+/** The start rail's place on the ice while aiming (m from the near hog line). */
+export const CURL_RAIL_Z = CURL_TEE_Z - 7.1;
+/** Behind the thrower, then behind the running stone: offsets from the stone (m). */
+export const CURL_CAM_RELEASE: CurlPose = { eye: { x: 0.3, h: 2.35, z: -5.9 }, at: { x: -0.06, h: 0, z: 2.6 }, fovY: 44.2 };
+export const CURL_CAM_SWEEP: CurlPose = { eye: { x: 0.2, h: 2.03, z: -4.25 }, at: { x: 0.34, h: 0.33, z: 2 }, fovY: 47.2 };
+/** The ease from the one to the other (seconds after the release of the stone). */
+export const CURL_CAM_EASE = [0.9, 2.3] as const;
+/** The camera keeps with the stone to `from`, then slows, never past `from + run` (m from the near hog line). */
+export const CURL_CAM_HOLD = { from: 22, run: 4 } as const;
+export const CURL_CAM_HOUSE: CurlPose = { eye: { x: 0, h: 5.3, z: CURL_TEE_Z - 4.3 }, at: { x: 0, h: 0, z: CURL_TEE_Z + 0.35 }, fovY: 44 };
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const smooth = (k: number) => {
+  const t = clamp01(k);
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+
+/** Which camera a state is seen through. */
+export function curlShot(s: Pick<CurlingState, "phase" | "active" | "live" | "over">): CurlShot {
+  if (s.over) return "house";
+  if (s.phase === CURL_AIM) return "aim";
+  if (s.phase === CURL_TRAVEL && s.active >= 0 && s.live[s.active]) return "throw";
+  return "house";
+}
+
+/** The camera for a state. */
+export function curlPose(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "x" | "y" | "travelTicks">): CurlPose {
+  const shot = curlShot(s);
+  if (shot === "aim") return CURL_CAM_AIM;
+  if (shot === "house") return CURL_CAM_HOUSE;
+  const k = smooth((s.travelTicks / 60 - CURL_CAM_EASE[0]) / (CURL_CAM_EASE[1] - CURL_CAM_EASE[0]));
+  const sx = s.x[s.active]! / CU / 100;
+  const sz = (HOG_NEAR - s.y[s.active]! / CU) / 100;
+  const past = Math.max(0, sz - CURL_CAM_HOLD.from);
+  const z = Math.min(sz, CURL_CAM_HOLD.from) + CURL_CAM_HOLD.run * (1 - Math.exp(-past / CURL_CAM_HOLD.run));
+  // As it slows it turns from the stone's line to the sheet's.
+  const x = sx * (1 - smooth(past / CURL_CAM_HOLD.run));
+  const a = CURL_CAM_RELEASE;
+  const b = CURL_CAM_SWEEP;
+  return {
+    eye: { x: x + lerp(a.eye.x, b.eye.x, k), h: lerp(a.eye.h, b.eye.h, k), z: z + lerp(a.eye.z, b.eye.z, k) },
+    at: { x: x + lerp(a.at.x, b.at.x, k), h: lerp(a.at.h, b.at.h, k), z: z + lerp(a.at.z, b.at.z, k) },
+    fovY: lerp(a.fovY, b.fovY, k),
+  };
+}
+
+/** A camera as the 2D renderer's ground projection (curling.renderer.ts CurlView), for a world `w` × `h` px. */
+export interface CurlGround {
+  horizon: number;
+  camY: number;
+  focal: number;
+  hf: number;
+  /** The camera's place across the sheet (cm) and the column that line stands on (world px). */
+  camX: number;
+  cx: number;
+  /** How much of a height shows, the camera looking down (the pitch's cosine). */
+  tilt: number;
+}
+
+/**
+ * A pinhole camera pitched down sees the ice exactly as a level one with a longer lens a little further back and the
+ * horizon moved up the picture, so the 2D renderer's own projection draws these cameras with no error in depth. The
+ * few degrees the throw camera turns across are drawn as a shift of the picture.
+ */
+export function curlGround(p: CurlPose, w: number, h: number): CurlGround {
+  const run = p.at.z - p.eye.z;
+  const pitch = Math.atan2(p.eye.h - p.at.h, run);
+  const f = h / 2 / Math.tan((p.fovY * Math.PI) / 360);
+  const cos = Math.cos(pitch);
+  const tan = Math.tan(pitch);
+  const focal = f / cos;
+  return {
+    horizon: h / 2 - f * tan,
+    camY: HOG_NEAR - 100 * (p.eye.z - p.eye.h * tan),
+    focal,
+    hf: (f * p.eye.h * 100) / (cos * cos),
+    camX: p.eye.x * 100,
+    cx: w / 2 - (focal * (p.at.x - p.eye.x)) / (run + p.eye.h * tan),
+    tilt: cos,
+  };
+}
+
+/**
+ * The aim line while aiming: the level's share (`part`: 1 the whole, 3 a third, 0 none; CURL_LEVEL_AIDS) of the stretch
+ * of the stone's path this camera shows, from the start rail to where the stone would stop. `path` is the whole path (cm).
+ */
+export function curlAimShown(path: readonly { x: number; y: number }[], part: number): { x: number; y: number }[] | null {
+  if (part <= 0) return null;
+  const seen = path.filter((p) => p.y <= HOG_NEAR - CURL_RAIL_Z * 100);
+  let total = 0;
+  for (let i = 1; i < seen.length; i++) total += Math.hypot(seen[i]!.x - seen[i - 1]!.x, seen[i]!.y - seen[i - 1]!.y);
+  let run = 0;
+  let n = Math.min(1, seen.length);
+  while (n < seen.length && run * part < total) {
+    run += Math.hypot(seen[n]!.x - seen[n - 1]!.x, seen[n]!.y - seen[n - 1]!.y);
+    n++;
+  }
+  return seen.slice(0, n);
+}

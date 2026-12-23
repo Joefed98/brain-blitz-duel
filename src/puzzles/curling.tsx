@@ -35,6 +35,8 @@ import {
   type CurlingState,
 } from "@/lib/arcade/curling";
 import {
+  curlingAmbient,
+  curlingBeyond,
   curlingScene,
   curlFarHouse,
   curlInsetToSheet,
@@ -52,6 +54,7 @@ import {
   drawCurlingFinishV5,
   type CurlAim,
 } from "@/lib/arcade/curling.renderer";
+import { curlAimShown } from "@/lib/arcade/curlingView";
 import { devWarp } from "@/lib/arcade/devWarp";
 import { TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
@@ -206,7 +209,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // (Easy the whole path, Expert none); the line follows the zone's tee weight as today.
           const zone = curlDrawZone(sx, bx, by, a.turn, rev);
           a.zone = aids.houseZone ? zone : null;
-          a.path = aids.aimPart ? curlAimPath(state, sx, bx, by, zone?.tee ?? 316, a.turn, aids.aimPart) : null;
+          const part = aids.aimPart;
+          const w = zone?.tee ?? 316;
+          // curlRev 5 on: the level's share of the path the raised camera shows (curlingView.ts).
+          a.path = !part ? null : rev >= 5 ? curlAimShown(curlAimPath(state, sx, bx, by, w, a.turn, 1), part) : curlAimPath(state, sx, bx, by, w, a.turn, part);
         }
       }
       fxTracker.current.observe(state, now);
@@ -226,6 +232,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       withArcadeFx(fx, (c, st: CurlingState) => {
         drawCurlingHudV5(c, st, aim.current, now);
         if (fxTracker.current.end) drawCurlingFinishV5(c, st, fxTracker.current, now, CURL_PRESENT.shotAt);
+        curlingBeyond(st, lookRef.current);
       })(ctx, state, { width: CURLING_W, height: worldH });
       ctx.restore();
     };
@@ -237,6 +244,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const tracker = fxTracker.current;
         withArcadeFx(fx, (c, st: CurlingState) => {
           drawCurling(c, st, aim.current, lookRef.current);
+          if (rev >= 5) curlingBeyond(st, lookRef.current);
           // The effects over the world (stage 2), under the success layer's labels.
           drawCurlingFx(c, st, tracker, now);
         })(ctx, state, { width: CURLING_W, height: worldH });
@@ -397,6 +405,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         fitWorld
         scene={(ctx, sceneView) => curlingScene(ctx, sceneView, rev, lookRef.current)}
         sceneKey={() => lookKey(lookRef.current)}
+        {...(v5 ? { ambient: curlingAmbient } : {})}
         seed={data?.seed ?? 1}
         enabled={data !== null}
         locked={locked}

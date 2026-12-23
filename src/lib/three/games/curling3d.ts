@@ -50,13 +50,14 @@ import {
   type Texture,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { CU, CURL_AIM, CURL_OPP_SHOW, CURL_TRAVEL, CURLING_H_V5, CURLING_W, HOG_NEAR, TEAM_MINE, curlRedIntent, curlRedPath, type CurlingState } from "@/lib/arcade/curling";
+import { CU, CURL_AIM, CURL_OPP_SHOW, CURL_START_MAX, CURL_TRAVEL, CURLING_H_V5, CURLING_W, HOG_NEAR, TEAM_MINE, curlRedIntent, curlRedPath, type CurlingState } from "@/lib/arcade/curling";
 import { CURL_PRESENT } from "@/lib/arcade/curling.renderer";
 import { curlEndCounting, curlEndOutcome } from "@/lib/arcade/curlingFx";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { project } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
+import { CURL_RAIL_Z } from "@/lib/arcade/curlingView";
 import { CURL3D_FAR_HOG, CURL3D_STONE_H, CURL3D_STONE_R, CURL3D_TEE, CURL3D_W, curl3dCamera, curl3dPoint, curl3dShot, curl3dStoneAt, curl3dStoneProfile } from "./curling3dLayout";
 
 const W = CURL3D_W;
@@ -849,6 +850,8 @@ class CurlingView implements ThreeView<CurlingState> {
   private readonly pools: Mesh[] = [];
   private readonly captain: Captain;
   private readonly waiting: StoneMesh;
+  private readonly rail = new Group();
+  private readonly railRing: Mesh;
   private readonly aimDots: Mesh[] = [];
   private readonly houseGlow: Mesh;
   private readonly redPath: Mesh;
@@ -903,6 +906,19 @@ class CurlingView implements ThreeView<CurlingState> {
     scene.add(this.houseGlow);
     this.waiting = buildStone(true, this.granite);
     scene.add(this.waiting.group);
+    // The start rail: the whole range the stone may start from, and a ring where it starts (the stone is off the
+    // bottom of the raised picture while you aim).
+    const railMat = new MeshBasicMaterial({ color: 0x1fa8ff, toneMapped: false });
+    const bar = new Mesh(new BoxGeometry((CURL_START_MAX * 2) / 100, 0.006, 0.06), railMat);
+    this.rail.add(bar);
+    for (const side of [-1, 1]) {
+      const end = new Mesh(new CylinderGeometry(0.06, 0.06, 0.008, 20), railMat);
+      end.position.x = (side * CURL_START_MAX) / 100;
+      this.rail.add(end);
+    }
+    this.rail.position.set(0, 0.006, CURL_RAIL_Z);
+    this.railRing = iceRing(CURL3D_STONE_R * 1.3, CURL3D_STONE_R * 1.6, 0xffffff);
+    scene.add(this.rail, this.railRing);
     this.captain = buildCaptain(this.owned);
     scene.add(this.captain.group);
     const dotGeo = new CylinderGeometry(0.035, 0.035, 0.004, 12);
@@ -994,6 +1010,8 @@ class CurlingView implements ThreeView<CurlingState> {
     this.waiting.group.visible = s.phase === CURL_AIM && !s.over;
     const w0 = curl3dPoint(startX, HOG_NEAR);
     this.waiting.group.position.set(w0[0], 0, w0[2]);
+    this.rail.visible = this.railRing.visible = this.waiting.group.visible;
+    this.railRing.position.set(w0[0], 0.014, CURL_RAIL_Z);
     const path = s.phase === CURL_AIM && aim?.path ? aim.path : null;
     for (let i = 0; i < this.aimDots.length; i++) {
       const d = this.aimDots[i]!;
@@ -1045,7 +1063,7 @@ class CurlingView implements ThreeView<CurlingState> {
       capT = t;
       capAt = curlCaptainPlace(curl3dStoneAt(s, s.active), t, this.throwSpeed);
     }
-    cap.group.visible = capT !== null && shot !== "house";
+    cap.group.visible = capT !== null && shot === "throw";
     let capFade = 1;
     if (capT !== null && capAt) {
       cap.update(capT, curlCaptainSpeed(this.throwSpeed));

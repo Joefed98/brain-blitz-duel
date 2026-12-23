@@ -513,6 +513,26 @@ curlRev 5).
 with taps (a burst every fourth tick while the stone runs short; no side bend). Not measured into bands yet: a quick
 probe on four sheets gave weak 25–78, average 71–98, good 89–182, great 117–165, elite 142–184, perfect 200.
 
+### The cameras (display only; 23 Dec 2026)
+
+The signed drawings in sports `review-fix/curling` replace curlRev 5 and 6's cameras in both views; no stamp, no sim change,
+no input change. One set, `src/lib/arcade/curlingView.ts`, drives the 2D renderer (`curlStateView`) and the 3D view
+(`curl3dPose`), chosen from the sim's state alone:
+
+- **Aiming**: raised 5.85 m, looking down the sheet; the house is 56.5% of the screen wide. The waiting stone is off the bottom,
+  so a blue rail across the ice shows the start's whole range and a white ring where the stone starts. The dotted aim line
+  keeps each level's share (Easy all, Normal and Hard a third, Expert none), now of the stretch this camera shows
+  (`curlAimShown`): the first third of the whole path would be out of the picture.
+- **Delivery**: behind the thrower. He slides out with the stone and lets go at 0.9 s.
+- **Sweeping**: eases in low behind the running stone and follows it, slowing to a stand short of the house, so stones hit
+  there never jerk the picture. The cut to the overhead view at the far hog line is gone.
+- **Overhead**: the red team's turn, a stone out of play and the end, as before in 3D and now in 2D too.
+
+The throw view moves every tick, so the 2D ice is painted each frame (the arena behind it is one cached picture), and the
+play screen's strip below the world is painted with it (`curlingBeyond`). `three-curling-check` part 4 proves the house's
+width, that the two views agree, that the running stone is always on the picture and that the camera never jumps.
+The text below on the cameras is curlRev 5's as first built.
+
 ### The look (display only)
 
 The signed round-3 frames (`/home/user/gallery715` mockups `curlScene.js`, `curlPage.js`): a 3D throw camera low behind
