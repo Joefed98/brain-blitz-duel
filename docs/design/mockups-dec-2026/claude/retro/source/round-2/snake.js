@@ -46,16 +46,31 @@ function comet(c, W, H, path, fresh, { gold = 0, head = 1.34 } = {}) {
   if (head) ball(c, ...p[0], r * head);
 }
 Object.assign(HOLES, { mid: [[1.6, 7.6, PK, 0.4], [16.8, 17.2, PK, 1.6]], lose: [[3, 9, PK, 0.4], [16.4, 27, PK, 1.6]] });
-// The head has come round the star and just crossed its own bright tail; the old tail is well clear of it.
+// The finishes' comet.
 const MID = walk(3, 31, "10R 5U 8L 11U 9R 6D 5L 10U");
 Object.assign(K, { rock, bead: (c, x, y, r, t, o) => (o?.col ? lit(c, x, y, r, o.col, 0.35) : dim(c, x, y, r, t, o)), blaze: (c, x, y, r) => ball(c, x, y, r), mid: MID });
-const group = (c, W, H) => { const [x, y] = P(W, H, 9, 5.6); for (let i = 0; i < 4; i++) { const q = -Math.PI / 2 + (i * TAU) / 4; star(c, x + Math.cos(q) * 47, y + Math.sin(q) * 47, 12.5); } star(c, x, y, 21, true); };
+// Mid-play is the beat the loop closes. LOOP is the completed ring, from the crossing round and back to it; the comet goes on without it.
+const LOOP = walk(9, 15, "5R 6D 5L 6U").reverse(), LEFT = [...walk(13, 28, "8L 13U 4R")].reverse().concat([[9, 14], [9, 13]]).reverse();
+/** The loop going: a flash at the crossing, the ring burning white-gold on its far side and already gone where it closed, its light filling the inside. */
+function dissolve(c, W, H) {
+  const p = LOOP.map(([x, y]) => P(W, H, x, y)), n = p.length - 1, r = size(W, H), [mx, my] = P(W, H, 11.5, 18), heat = (i) => clamp((Math.min(i, n - i) / (n / 2)) * 1.25 - 0.12);
+  const [ax, ay] = p[0], [bx, by] = P(W, H, 14, 21); c.save(); c.beginPath(); c.rect(ax, ay, bx - ax, by - ay); c.clip(); c.fillStyle = "rgba(255,176,40,.13)"; c.fillRect(ax, ay, bx - ax, by - ay); glow(c, mx, my, 120, "#FFB52E", 0.6); c.restore();
+  for (let i = 1; i < n; i++) { const a = heat(i), b = heat(i + 1); neon(c, (k) => { k.moveTo(...p[i]); k.lineTo(...p[i + 1 > n - 1 ? i : i + 1]); }, mix("#FF8A2A", "#FFD75A", (a + b) / 2), r * lerp(0.2, 0.75, a), { a: Math.max(0.05, a), bloom: 0, core: null }); }
+  for (let i = 1; i < n; i++) { const a = heat(i), [x, y] = p[i]; if (a > 0.55) { glow(c, x, y, r * 4.6, "#FFA51E", 0.4 * a); lit(c, x, y, r * lerp(0.8, 1.12, a), mix("#FFA526", "#FFDC6A", a), 0.5 * a); } else { c.strokeStyle = css(mix("#FF9A2E", "#FFE58A", a), 0.25 + a); c.lineWidth = lerp(1, 3, a * 1.8); c.beginPath(); c.arc(x, y, r * lerp(1.5, 0.95, a * 1.8), 0, TAU); c.stroke(); } }
+}
+/** The star it held, on its way to the head: swollen, white-hot, drawing its light after it. */
+function taken(c, W, H) {
+  const [x0, y0] = P(W, H, 12.3, 19.4), [x1, y1] = P(W, H, 10.9, 16.7), dx = x0 - x1, dy = y0 - y1, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, w = 11; const g = c.createLinearGradient(x1, y1, x0, y0); g.addColorStop(0, "rgba(190,255,255,.95)"); g.addColorStop(0.45, "rgba(0,229,255,.55)"); g.addColorStop(1, "rgba(0,200,255,0)");
+  c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = g; line(c, [[x1 + nx * w, y1 + ny * w], [x0, y0], [x1 - nx * w, y1 - ny * w]]); c.fill(); c.restore(); glow(c, x1, y1, 62, "#00E5FF", 0.9); star(c, x1, y1, 18); glow(c, x1, y1, 17, "#FFFFFF", 0.6);
+}
+const group = (c, W, H, gx = 9, gy = 5.6) => { const [x, y] = P(W, H, gx, gy); for (let i = 0; i < 4; i++) { const q = -Math.PI / 2 + (i * TAU) / 4; star(c, x + Math.cos(q) * 47, y + Math.sin(q) * 47, 12.5); } star(c, x, y, 21, true); };
 const rocks = (c, W, H) => { rock(c, ...P(W, H, 16.6, 5), 24, 0.2); rock(c, ...P(W, H, 1.9, 19.6), 22, 2.4); };
 export const scenes = {
-  start(c, W, H) { sky(c, W, H); holes(c, W, H, "mid"); rock(c, ...P(W, H, 3.4, 20), 24, 0.2); star(c, ...P(W, H, 13, 8), 12.5); comet(c, W, H, walk(9, 29, "7U"), 7); shields(c, 2, 2); bloom(c, 8, 0.42); },
+  start(c, W, H) { sky(c, W, H); holes(c, W, H, "mid"); rock(c, ...P(W, H, 3.4, 20), 24, 0.2); group(c, W, H, 11.2, 12); comet(c, W, H, walk(6, 30, "7U"), 7); shields(c, 2, 2); bloom(c, 8, 0.42); },
   mid(c, W, H) {
-    sky(c, W, H); holes(c, W, H, "mid"); rocks(c, W, H); group(c, W, H); star(c, ...P(W, H, 11.5, 18), 12.5);
-    shower(c, W, H, [[16.7, 21.9, 0.1], [16.4, 26, 0.5], [16.1, 29.6, 0.85]], 30, -52); comet(c, W, H, MID, 30); shields(c, 1, 2); bloom(c, 8, 0.42);
+    sky(c, W, H); holes(c, W, H, "mid"); rocks(c, W, H); group(c, W, H);
+    shower(c, W, H, [[16.7, 21.9, 0.1], [16.4, 26, 0.5], [16.1, 29.6, 0.85]], 30, -52); dissolve(c, W, H); const [x, y] = P(W, H, 9, 15); glow(c, x, y, 60, "#FFE9A0", 0.8); shock(c, x, y, 27, "#FFE08A", 2.4, 0.6);
+    comet(c, W, H, LEFT, 10); taken(c, W, H); shields(c, 1, 2); bloom(c, 8, 0.42);
   },
   // The last star is taken: gold runs up the whole tail into the head, and the head swells with it.
   win1(c, W, H) {

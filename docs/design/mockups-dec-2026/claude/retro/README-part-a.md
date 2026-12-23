@@ -5,6 +5,13 @@ Every picture is a canvas render at 2x. The header is the app's own, photographe
 
 Play area under the header: **390 × 792 px** on a 390 × 844 phone, **375 × 615 px** on a 375 × 667 phone.
 
+## Round 2: play-screen fixes
+
+- **Meteor, mid-play**: now the beat the loop closes. The head has just crossed its recent tail, the completed loop burns gold and breaks up from the crossing outward, the star it held flies to the head, and the comet goes on without those beads.
+- **Meteor, start**: a gold-centred group of stars to enclose, in place of the single star.
+- **Touchdown, mid-play**: the score is 64, two perfect pads (landings 40, precision 24), to match the two green lights.
+- Wins and losses are left for their own pass. Two things there need the same fix: Touchdown's three crash frames still show 84 with two pads done (the out-of-fuel frames have three pads, so 84 is possible there), and Meteor's first two win frames still draw a finished loop.
+
 ## Round 2: Joe's picks, all drawn in
 
 Joe signed Meteor, Blockzone, Breaker, Touchdown and Gold Rush (with the raw finds). Their wins and losses get a separate review later. Hover's full set is redrawn with his last pick:
