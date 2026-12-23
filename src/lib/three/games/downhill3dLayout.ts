@@ -28,6 +28,7 @@ import {
   DH_W,
   type DownhillState,
 } from "@/lib/arcade/downhill";
+import { DV_FLAT, dvFences, type DvHill } from "@/lib/arcade/downhillView";
 import type { CameraPose, Vec3 } from "../projection";
 
 /** World px a metre (the first half's chase view, downhillView.ts). */
@@ -37,8 +38,19 @@ export const DH3D_SLOPE = 0.3;
 
 export const dh3dX = (xPx: number): number => (xPx - DH_START_X) / DH3D_PX_PER_M;
 export const dh3dS = (yPx: number): number => yPx / DH3D_PX_PER_M;
-/** The gallery's P(x, s, h). */
-export const dh3dP = (x: number, s: number, h = 0): [number, number, number] => [x, -DH3D_SLOPE * s + h, -s];
+/** The gallery's P(x, s, h), on a hill (downhillRev 3's changes slope; the first two stamps' is DV_FLAT). */
+export const dh3dP = (x: number, s: number, h = 0, hill: DvHill = DV_FLAT): [number, number, number] => [x, hill.y(s) + h, -s];
+
+/** A stamp's widths (m): the netting on the sim's fence line, the groomed piste inside it and the arch outside it. */
+export interface Dh3dWidths {
+  fence: number;
+  piste: number;
+  arch: number;
+}
+export function dh3dWidths(rev: number): Dh3dWidths {
+  const fence = dvFences(rev)[1];
+  return { fence, piste: fence - 0.6, arch: fence + 1.1 };
+}
 
 /** Drawn sizes in metres, each from the sim's (CLAUDE.md rule 3). */
 export const DH3D = {
@@ -110,13 +122,13 @@ export function dh3dHeading(vx: number, vy: number): number {
 }
 
 /** The play camera's pose for a skier at (x, s) metres with heading h, from the eased tuck and push, at an aspect. */
-export function dh3dPlayPose(x: number, s: number, h: number, ease: DownhillCamEase, aspect: number): CameraPose {
+export function dh3dPlayPose(x: number, s: number, h: number, ease: DownhillCamEase, aspect: number, hill: DvHill = DV_FLAT): CameraPose {
   const back = DH3D_CAM.back + (DH3D_CAM.backTuck - DH3D_CAM.back) * ease.tuck + (DH3D_CAM.backPush - DH3D_CAM.back) * ease.push * (1 - ease.tuck);
   let fov = DH3D_CAM.fov + (DH3D_CAM.fovTuck - DH3D_CAM.fov) * ease.tuck + DH3D_CAM.fovPushPulse * ease.push;
   if (aspect < DH3D_CAM.tallAspect) fov += DH3D_CAM.fovTall;
   const hc = h * DH3D_CAM.headingK;
-  const eye = dh3dP(x - Math.sin(hc) * back * 0.9, s - back, DH3D_CAM.up);
-  const target = dh3dP(x + Math.sin(hc) * 7, s + DH3D_CAM.ahead, 0);
+  const eye = dh3dP(x - Math.sin(hc) * back * 0.9, s - back, DH3D_CAM.up, hill);
+  const target = dh3dP(x + Math.sin(hc) * 7, s + DH3D_CAM.ahead, 0, hill);
   return { eye, target, up: [0, 1, 0], fovY: fov, near: DH3D_CAM.near, far: DH3D_CAM.far };
 }
 
@@ -124,25 +136,25 @@ export function dh3dPlayPose(x: number, s: number, h: number, ease: DownhillCamE
 export const DH3D_WIN = { stop: 13, side: 2.0, camD: 6, camH: 8, tau: 13 / 18 } as const;
 
 /** The win camera: on the slope below the finish looking back up the hill, the arch just filling the width. */
-export function dh3dWinPose(finishS: number, aspect: number): CameraPose {
-  const eye = dh3dP(0, finishS + DH3D_WIN.stop + DH3D_WIN.camD, DH3D_WIN.camH);
-  const target = dh3dP(0, finishS, aspect < 0.55 ? -2 : 0);
+export function dh3dWinPose(finishS: number, aspect: number, hill: DvHill = DV_FLAT): CameraPose {
+  const eye = dh3dP(0, finishS + DH3D_WIN.stop + DH3D_WIN.camD, DH3D_WIN.camH, hill);
+  const target = dh3dP(0, finishS, aspect < 0.55 ? -2 : 0, hill);
   const fov = (2 * Math.atan(0.6 / aspect) * 180) / Math.PI;
   return { eye, target, up: [0, 1, 0], fovY: fov, near: DH3D_CAM.near, far: DH3D_CAM.far };
 }
 
 /** The loss camera, k (0 … 1) of the way from the play camera to low behind him. */
-export function dh3dLossPose(play: CameraPose, x: number, s: number, k: number, aspect: number): CameraPose {
+export function dh3dLossPose(play: CameraPose, x: number, s: number, k: number, aspect: number, hill: DvHill = DV_FLAT): CameraPose {
   const tall = aspect < 0.55;
-  const toEye = dh3dP(x - 0.6, s - (tall ? 4.6 : 5.6), 2.8);
-  const toAt = dh3dP(x, s + 14, tall ? 3.8 : 2.4);
+  const toEye = dh3dP(x - 0.6, s - (tall ? 4.6 : 5.6), 2.8, hill);
+  const toAt = dh3dP(x, s + 14, tall ? 3.8 : 2.4, hill);
   const lerp3 = (a: Vec3, b: Vec3): [number, number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   return { ...play, eye: lerp3(play.eye, toEye), target: lerp3(play.target, toAt) };
 }
 
 /** The reveal's picture: the course from high above the start, looking down it (the gallery's reveal). */
-export function dh3dRevealPose(finishS: number): CameraPose {
-  return { eye: dh3dP(0, -62 * (finishS / 389), 70 * (finishS / 389)), target: dh3dP(0, finishS * 0.5, 0), up: [0, 1, 0], fovY: 46, near: 0.5, far: 4000 };
+export function dh3dRevealPose(finishS: number, hill: DvHill = DV_FLAT): CameraPose {
+  return { eye: dh3dP(0, -62 * (finishS / 389), 70 * (finishS / 389), hill), target: dh3dP(0, finishS * 0.5, 0, hill), up: [0, 1, 0], fovY: 46, near: 0.5, far: 4000 };
 }
 
 /* ================================ The finishes (display timelines) ================================ */

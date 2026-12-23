@@ -29,7 +29,7 @@ export const PRACTICE_STAMPS = {
   "curling": "curlRev=6 puzzleScoreRev=3 speedPar=1",
   "dig": "puzzleScoreRev=3 speedPar=1",
   "divide": "divideRev=2 puzzleScoreRev=3 speedPar=1",
-  "downhill": "downhillRev=2 puzzleScoreRev=3 speedPar=1",
+  "downhill": "downhillRev=3 puzzleScoreRev=3 speedPar=1",
   "dual": "puzzleScoreRev=3 speedPar=1",
   "equation": "depthRev=2 equationRev=1 gapsRev=2 puzzleScoreRev=3 speedPar=1",
   "fences": "fencesRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",

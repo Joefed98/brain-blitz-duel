@@ -4,12 +4,12 @@
  * the stored level and keeps its own score (makeArcadeRun).
  *
  * Registered (the second half, Dec 2026): the puzzle shape is types.ts's DownhillPuzzleData; `downhillDealOf` reads a
- * stored puzzle and refuses anything that is not a Downhill deal on downhillRev 1 or 2 (22 Dec 2026: the race).
+ * stored puzzle and refuses anything that is not a Downhill deal on downhillRev 1, 2 (22 Dec 2026: the race) or 3 (23 Dec 2026: the long mountain).
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  downhillCheckpoint, downhillGameFor, downhillLevelOf, downhillStdParts, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DH_GATES, DOWNHILL_REV, DOWNHILL_REV_V1, downhillTime,
+  downhillCheckpoint, downhillGameFor, downhillLevelOf, downhillStdParts, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_REV_V2, downhillTime,
   type DownhillCheckpoint, type DownhillState,
 } from "@/lib/arcade/downhill";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -19,13 +19,13 @@ export type { DownhillPuzzleData } from "./types";
 import type { DownhillPuzzleData } from "./types";
 
 /** The round's clock (types.ts): the 60 s run + 3 s, as the other arcade games. */
-export { DOWNHILL_TIME_MS } from "./types";
+export { DOWNHILL3_TIME_MS, DOWNHILL_TIME_MS } from "./types";
 
 /** A stored puzzle read as Downhill's, or null (an unregistered stage reads its puzzle through this). */
 export function downhillDealOf(puzzle: unknown): DownhillPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "downhill" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["downhillRev"] !== DOWNHILL_REV && p["downhillRev"] !== DOWNHILL_REV_V1)) return null;
+  if (p["type"] !== "downhill" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["downhillRev"] !== DOWNHILL_REV && p["downhillRev"] !== DOWNHILL_REV_V2 && p["downhillRev"] !== DOWNHILL_REV_V1)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as DownhillPuzzleData;
@@ -75,7 +75,7 @@ export function replayDownhillRun(seed: number, raw: string, level?: Level | nul
     time: s.ended === 1 ? s.endTick : 0,
     par: s.plan.par,
     gates: s.passed,
-    gatesDealt: DH_GATES,
+    gatesDealt: s.plan.gates.length,
     gold: s.gold,
     goldDealt: s.plan.gold.length,
     poles: s.poles,

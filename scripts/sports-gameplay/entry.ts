@@ -6,7 +6,8 @@
 import type { StdEntry } from "../arcade-standard/entry";
 import { LEVELS, proofRun, type GameplayProof } from "./proof";
 
-export function gameplayEntry(p: GameplayProof, before: StdEntry, help: string[] = []): StdEntry {
+/** `seeds`: how many of each level's dealt seeds its perfect runs take (a long run's oracle takes seconds each). */
+export function gameplayEntry(p: GameplayProof, before: StdEntry, help: string[] = [], seeds = 3): StdEntry {
   return {
     type: p.type,
     field: p.field,
@@ -17,7 +18,7 @@ export function gameplayEntry(p: GameplayProof, before: StdEntry, help: string[]
     liveSpec: true,
     perfect: () =>
       LEVELS.flatMap((level) =>
-        p.seeds(level).slice(0, 3).map((seed) => {
+        p.seeds(level).slice(0, seeds).map((seed) => {
           const r = proofRun(p, level, seed);
           const parts = p.parts(r.state) ?? [];
           return {

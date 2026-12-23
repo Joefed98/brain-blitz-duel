@@ -6,14 +6,16 @@
  * a straight line, full at all 24; gold flags 3 each of 10; speed 40 on a finished run at par or better, 0 three seconds after par.
  *
  * Changed on 22 Dec 2026 (the agreed gameplay, docs/gameplay/games/downhill.md): the entry follows the dealt stamp,
- * downhillRev 2; everything asserted about downhillRev 1 is still asserted on it (gameplayEntry).
+ * downhillRev 2; everything asserted about downhillRev 1 is still asserted on it (gameplayEntry). Since 23 Dec 2026 it
+ * follows downhillRev 3 the same way (scripts/sports-controls/downhill.ts), and downhillRev 2's own assertions still hold.
  */
 import { DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_RUN_TICKS, DH_SPEED_GAP, DH_SPEED_MAX, DOWNHILL_STD_SPEC_V1, downhillGame, downhillInit, downhillStdParts, type DownhillState } from "../../src/lib/arcade/downhill";
 import { DOWNHILL_DEAL } from "../../src/lib/duel/downhillDeal.server";
 import { downhillOracleRun } from "../downhill-oracle";
 import type { StdEntry } from "../entry";
 import { gameplayEntry } from "../sports-gameplay/entry";
-import { proof } from "../sports-gameplay/downhill";
+import { proof as race } from "../sports-gameplay/downhill";
+import { proof } from "../sports-controls/downhill";
 
 const rec = (s: DownhillState) => Object.fromEntries((downhillStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: DownhillState) => Object.fromEntries((downhillStdParts(s) ?? []).map((p) => [p.key, p.max]));
@@ -67,4 +69,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, before);
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(race, before), [], 1);

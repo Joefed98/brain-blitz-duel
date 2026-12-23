@@ -188,6 +188,8 @@ export const DEAL_PINS = {
   alleyRollPreComeback: { texts: false },
   /** sports.server.ts and the other Sports deals: the 12 Arcade · Sports games' stamps before the agreed gameplay (22 Dec 2026, docs/gameplay/README.md). */
   sportsPreGameplay: { texts: false },
+  /** downhill.server.ts and the other Sports deals: Downhill, Swish, Top Bins and Curl Champ before the natural controls (23 Dec 2026). */
+  sportsPreControls: { texts: false },
   /** arcade.server.ts: Swish binRev 9 (any seed, Normal only), before the comeback's binRev 10 (18 Dec 2026). */
   binTossPreComeback: { texts: false },
   /** arcade.server.ts: Flightpath bullRev 9 (the darts stall), before the comeback's bullRev 10 (archery, 18 Dec 2026). */

@@ -1668,3 +1668,15 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
 play box of a 390 × 844 phone, with more open table between the slingshots and the drops and the eight objectives lit on the
 table itself (`docs/arcade-standard/pinball.md`; pin `pinballPreTall`; positions in `pinballTallTuning.ts`; proved by
 `pinball12-check`). The intro demo needs a pinRev 12 recording.
+
+## Natural controls, four Sports games (23 Dec 2026)
+
+Joe's rule for every arcade game: the control is the action your hand would naturally make, input is felt on the same tick,
+things have weight, and you see the cause of everything. One era pin, `sportsPreControls`, deals the stamps before. Shared
+tools: `scripts/sports-controls/<type>.ts` (each game's proof), `sports-controls-check`, `sports-gameplay-deal.ts <type>
+--set=controls` (proved deals), `sports-controls-legacy-check` (224 runs recorded on the gameplay batch 3d55db2c before the
+build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by real touches).
+
+- **Downhill `downhillRev` 3**: a mountain 1,700 m long and 700 m high whose slope sets the speed, 40 to 60 gates on a 30 m
+  piste, a 120 s clock and 2 points a second over 25 s; a missed gate adds 2 s (at 1 s a shortcut sometimes paid); a small
+  lean keeps the tuck, and tilt steers while a finger pushes or tucks (`docs/arcade-standard/downhill.md`).

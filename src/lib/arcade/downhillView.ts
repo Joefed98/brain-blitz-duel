@@ -12,7 +12,7 @@
  * from the state alone (place and speeds), so a still, a replay and a bot see the same picture.
  */
 import { chaseCam, chaseOnScreen, project, type ChaseCam, type V3 } from "./chaseCam";
-import { DH_FENCE_L, DH_FENCE_R, DH_H, DH_SKIER_R, DH_START_X, DH_W } from "./downhill";
+import { downhillWorld, DH_FENCE_L, DH_FENCE_R, DH_H, DH_SKIER_R, DH_START_X, DH_W, type DownhillPlan, type DownhillSlope, type DownhillState } from "./downhill";
 
 export const DV_W = DH_W;
 export const DV_H = DH_H;
@@ -27,12 +27,61 @@ export const DV_SLOPE = 0.3;
 /** Across (m) of a sim x (1/1 px), and along (m) of a sim y (px). */
 export const dvX = (xPx: number): number => (xPx - DH_START_X) / DV_PX_PER_M;
 export const dvZ = (yPx: number): number => yPx / DV_PX_PER_M;
+/**
+ * A hill's shape: the snow's height at `z` metres down it, and its slope there (metres down for each metre along).
+ * downhillRev 1 and 2 have one even slope (DV_FLAT); downhillRev 3's comes from the plan's own slopes (dvHill).
+ */
+export interface DvHill {
+  y(z: number): number;
+  slope(z: number): number;
+}
+export const DV_FLAT: DvHill = { y: (z) => -z * DV_SLOPE, slope: () => DV_SLOPE };
+const hills = new WeakMap<readonly DownhillSlope[], DvHill>();
+/** The hill of a course: the sim's slopes added up (straight between its places, so the height is a smooth curve). */
+export function dvHill(plan: Pick<DownhillPlan, "hill">): DvHill {
+  const at = plan.hill;
+  if (!at) return DV_FLAT;
+  let hill = hills.get(at);
+  if (hill) return hill;
+  const z = at.map((p) => p.y / DV_PX_PER_M);
+  const g = at.map((p) => p.g / 1000);
+  const h = [0];
+  for (let i = 1; i < z.length; i++) h.push(h[i - 1]! - ((g[i - 1]! + g[i]!) / 2) * (z[i]! - z[i - 1]!));
+  const last = z.length - 1;
+  const seg = (v: number): number => {
+    let i = 0;
+    while (i < last - 1 && v >= z[i + 1]!) i++;
+    return i;
+  };
+  const slope = (v: number): number => {
+    if (v <= z[0]!) return g[0]!;
+    if (v >= z[last]!) return g[last]!;
+    const i = seg(v);
+    return g[i]! + ((g[i + 1]! - g[i]!) * (v - z[i]!)) / (z[i + 1]! - z[i]!);
+  };
+  hill = {
+    slope,
+    y: (v) => {
+      if (v <= z[0]!) return h[0]! - (v - z[0]!) * g[0]!;
+      if (v >= z[last]!) return h[last]! - (v - z[last]!) * g[last]!;
+      const i = seg(v);
+      return h[i]! - ((g[i]! + slope(v)) / 2) * (v - z[i]!);
+    },
+  };
+  hills.set(at, hill);
+  return hill;
+}
 /** The snow's height at `z` metres down the hill. */
-export const dvSnowY = (z: number): number => -z * DV_SLOPE;
+export const dvSnowY = (z: number, hill: DvHill = DV_FLAT): number => hill.y(z);
 /** A point on (or `up` metres above) the snow at sim px (x, y). */
-export function dvPoint(xPx: number, yPx: number, up = 0): V3 {
+export function dvPoint(xPx: number, yPx: number, up = 0, hill: DvHill = DV_FLAT): V3 {
   const z = dvZ(yPx);
-  return { x: dvX(xPx), y: dvSnowY(z) + up, z };
+  return { x: dvX(xPx), y: hill.y(z) + up, z };
+}
+/** The fence lines (m across) a stamp plays between: where the skier's edge stops. */
+export function dvFences(rev: number): readonly [number, number] {
+  const w = downhillWorld(rev);
+  return [dvX(w.fenceL - DH_SKIER_R), dvX(w.fenceR + DH_SKIER_R)];
 }
 
 /** The fence lines (m across): where the skier's edge stops. */
@@ -56,30 +105,49 @@ export const DV_CY = 400;
 /** The farthest the view draws (m ahead of the camera): past it the slope fades into the night. */
 export const DV_FAR = 70;
 
+/** A camera and the hill it stands on. */
+export interface HillCam extends ChaseCam {
+  hill: DvHill;
+  far: number;
+  /** The fence lines it draws (m across). */
+  fenceL: number;
+  fenceR: number;
+}
+
+/** downhillRev 3's camera: lower and longer than the first two stamps', so the gates ahead show at twice the speed. */
+export const DV3_CAM = { back: 10.5, up: 7.4, look: 19, follow: 0.86, yaw: 4, far: 150 } as const;
+
 /** The camera for a skier at sim (px, py) in 1/256 px, with speeds (vx, vy) and the level's full sideways speed. */
-export function downhillCam(px256: number, py256: number, vx: number, vy: number, latMax: number): ChaseCam {
+export function downhillCam(px256: number, py256: number, vx: number, vy: number, latMax: number, hill: DvHill = DV_FLAT): HillCam {
+  const c = hill === DV_FLAT ? { back: DV_CAM_BACK, up: DV_CAM_UP, look: DV_CAM_LOOK, follow: DV_CAM_FOLLOW, yaw: DV_CAM_YAW, far: DV_FAR } : DV3_CAM;
   const x = dvX(px256 / 256);
   const z = dvZ(py256 / 256);
-  const cx = x * DV_CAM_FOLLOW;
+  const cx = x * c.follow;
   const heading = vy > 0 ? Math.max(-1, Math.min(1, vx / vy)) : 0;
-  const pos: V3 = { x: cx, y: dvSnowY(z - DV_CAM_BACK) + DV_CAM_UP, z: z - DV_CAM_BACK };
-  const at: V3 = { x: cx + (x - cx) * 0.35 + heading * DV_CAM_YAW, y: dvSnowY(z + DV_CAM_LOOK) + DV_CAM_LOOK_UP, z: z + DV_CAM_LOOK };
+  const pos: V3 = { x: cx, y: hill.y(z - c.back) + c.up, z: z - c.back };
+  const at: V3 = { x: cx + (x - cx) * 0.35 + heading * c.yaw, y: hill.y(z + c.look) + DV_CAM_LOOK_UP, z: z + c.look };
   const roll = latMax > 0 ? -DV_CAM_ROLL * Math.max(-1, Math.min(1, vx / latMax)) : 0;
-  return chaseCam(pos, at, roll, DV_FOCAL, DV_CX, DV_CY, 0.3);
+  return { ...chaseCam(pos, at, roll, DV_FOCAL, DV_CX, DV_CY, 0.3), hill, far: c.far, fenceL: DV_FENCE_L, fenceR: DV_FENCE_R };
+}
+
+/** The camera a state is drawn through. */
+export function downhillStateCam(s: Pick<DownhillState, "px" | "py" | "vx" | "vy" | "lv" | "plan" | "rev">): HillCam {
+  const [fenceL, fenceR] = dvFences(s.rev);
+  return { ...downhillCam(s.px, s.py, s.vx, s.vy, s.lv.lat, dvHill(s.plan)), fenceL, fenceR };
 }
 
 /** Whether the camera shows a thing at sim px (x, y), `up` metres above the snow (on the world's picture under the HUD). */
-export function downhillSees(cam: ChaseCam, xPx: number, yPx: number, up = 0.9): boolean {
-  return chaseOnScreen(cam, dvPoint(xPx, yPx, up), 0, DV_HUD_H, DV_W, DV_H, DV_FAR);
+export function downhillSees(cam: HillCam, xPx: number, yPx: number, up = 0.9): boolean {
+  return chaseOnScreen(cam, dvPoint(xPx, yPx, up, cam.hill), 0, DV_HUD_H, DV_W, DV_H, cam.far);
 }
 
 /** How far down the hill (px from the skier) the camera shows the course's centre line ahead: the view's reach. */
-export function downhillReachPx(cam: ChaseCam, py256: number, xPx = DH_START_X): number {
+export function downhillReachPx(cam: HillCam, py256: number, xPx = DH_START_X): number {
   const y0 = py256 / 256;
   let reach = 0;
-  for (let d = 0; d <= DV_FAR * DV_PX_PER_M; d += 10) {
-    const p = project(cam, dvPoint(xPx, y0 + d, 0));
-    if (p && p.y >= DV_HUD_H && p.y <= DV_H && p.z <= DV_FAR) reach = d;
+  for (let d = 0; d <= cam.far * DV_PX_PER_M; d += 10) {
+    const p = project(cam, dvPoint(xPx, y0 + d, 0, cam.hill));
+    if (p && p.y >= DV_HUD_H && p.y <= DV_H && p.z <= cam.far) reach = d;
   }
   return reach;
 }

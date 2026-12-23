@@ -1,6 +1,6 @@
-/** Downhill, downhillRev 2 (docs/gameplay/games/downhill.md). */
+/** Downhill, downhillRev 2 (22 Dec 2026; dealt under the sportsPreControls pin since downhillRev 3, scripts/sports-controls/downhill.ts). */
 import {
-  DH2_MISS_TICKS, DH2_SPLITS, DH2_TIME_GAP, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DH_GATES, DH_INPUT_LEAN, DOWNHILL_LEVELS_V2, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_STD_SPEC,
+  DH2_MISS_TICKS, DH2_SPLITS, DH2_TIME_GAP, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DH_GATES, DH_INPUT_LEAN, DOWNHILL_LEVELS_V2, DOWNHILL_REV_V2, DOWNHILL_REV_V1, DOWNHILL_STD_SPEC_V2,
   downhillCheckpoint, downhillGameFor, downhillInit, downhillPlanV2, downhillScore, downhillStdParts, downhillStep, downhillTime, type DownhillState,
 } from "../../src/lib/arcade/downhill";
 import * as dealt from "../../src/lib/duel/downhillDealV2.server";
@@ -13,17 +13,17 @@ const part = (s: DownhillState, key: string) => downhillStdParts(s)!.find((p) =>
 export const proof: GameplayProof = {
   type: "downhill",
   field: "downhillRev",
-  rev: DOWNHILL_REV,
-  spec: DOWNHILL_STD_SPEC,
-  game: (level) => downhillGameFor(level, DOWNHILL_REV),
+  rev: DOWNHILL_REV_V2,
+  spec: DOWNHILL_STD_SPEC_V2,
+  game: (level) => downhillGameFor(level, DOWNHILL_REV_V2),
   checkpoint: downhillCheckpoint,
   keys: DH_CHECKPOINT_KEYS,
   interval: DH_CHECKPOINT_INTERVAL,
   parts: downhillStdParts,
-  puzzle: (level, seed) => ({ type: "downhill", seed, downhillRev: DOWNHILL_REV, ...(level === "normal" ? {} : { level }) }) as PuzzleData,
+  puzzle: (level, seed) => ({ type: "downhill", seed, downhillRev: DOWNHILL_REV_V2, ...(level === "normal" ? {} : { level }) }) as PuzzleData,
   oracle: (level, seed) => {
     for (const moves of ORACLE_MOVES) {
-      const run = downhillOracleEvents(seed, level, 2, moves, DOWNHILL_REV);
+      const run = downhillOracleEvents(seed, level, 2, moves, DOWNHILL_REV_V2);
       if (downhillScore(run.state) === 200) return run.events;
     }
     return null;
@@ -35,7 +35,7 @@ export const proof: GameplayProof = {
   rules(ok) {
     for (const level of LEVELS) {
       const lv = DOWNHILL_LEVELS_V2[level];
-      const s = downhillInit(77, level, DOWNHILL_REV);
+      const s = downhillInit(77, level, DOWNHILL_REV_V2);
       ok(s.plan.gates.length === DH_GATES && s.plan.gold.length === 0, `${level}: ${DH_GATES} gates and no gold flags`);
       // The page's open detail: a gate missed on purpose never pays. Leaving a gate out changes only the way down to it
       // and on from it; even at the fastest the skis go for the whole of both, against the pace of par, it saves less
@@ -57,7 +57,7 @@ export const proof: GameplayProof = {
 
     // Built finishes: the time is the run's plus a second a missed gate.
     const seed = dealt.DOWNHILL_DEAL.normal[0]!;
-    const start = downhillInit(seed, "normal", DOWNHILL_REV);
+    const start = downhillInit(seed, "normal", DOWNHILL_REV_V2);
     const done = (tick: number, missed: number): DownhillState => ({ ...start, tick, endTick: tick, ended: 1, acted: 1, missed, passed: DH_GATES - missed, py: start.plan.finish * 256 });
     const par = start.plan.par;
     ok(downhillScore(done(par, 0)) === 200, "a finish at par is 200");
@@ -68,8 +68,8 @@ export const proof: GameplayProof = {
     ok(downhillScore({ ...far(0.5), acted: 0 }) === 0, "an untouched run scores 0");
 
     // A real run: the splits as gates 8 and 16 go by, and a gate left out on purpose is slower on the adjusted time.
-    const full = downhillOracleEvents(seed, "normal", 2, ORACLE_MOVES[0]!, DOWNHILL_REV).state;
-    const skipped = downhillOracleEvents(seed, "normal", 2, ORACLE_MOVES[0]!, DOWNHILL_REV, (g) => g === 9 || g === 14).state;
+    const full = downhillOracleEvents(seed, "normal", 2, ORACLE_MOVES[0]!, DOWNHILL_REV_V2).state;
+    const skipped = downhillOracleEvents(seed, "normal", 2, ORACLE_MOVES[0]!, DOWNHILL_REV_V2, (g) => g === 9 || g === 14).state;
     ok(full.splits!.length === DH2_SPLITS.length && full.splits![0]! < full.splits![1]! && full.splits![1]! < downhillTime(full), "two splits, in order, before the finish");
     ok(skipped.ended === 1 && downhillTime(skipped) > downhillTime(full), `leaving gates out is slower (${downhillTime(skipped)} with ${skipped.missed} missed, ${downhillTime(full)} with none)`);
 

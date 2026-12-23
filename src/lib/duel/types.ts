@@ -3928,12 +3928,16 @@ export interface KakuroPuzzleData {
  */
 /** Downhill's round clock: the 60 s run + 3 s, as the other arcade games. */
 export const DOWNHILL_TIME_MS = 63_000;
+/** downhillRev 3's (23 Dec 2026, the long mountain): the 120 s run + 3 s, carried by the dealt puzzle. */
+export const DOWNHILL3_TIME_MS = 123_000;
 
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  /** 2 since 22 Dec 2026 (the agreed gameplay: the race; downhillDealV2.server.ts). */
-  downhillRev: 1 | 2;
+  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain; downhillDealV3.server.ts). */
+  downhillRev: 1 | 2 | 3;
+  /** The round's own clock (downhillRev 3); absent, DOWNHILL_TIME_MS. */
+  timeLimitMs?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

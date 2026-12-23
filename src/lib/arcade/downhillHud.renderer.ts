@@ -11,7 +11,7 @@
  *    TUCK, MISSED, POLE, FENCE), and the finishes' words (UNDER PAR on its dark plate, TIME in red).
  * Every word comes from the sim's state and its moments (pops), so a replay shows the same HUD.
  */
-import { downhillBeat, downhillClock, downhillTime, DH2_MISS_TICKS, DH_BEAT, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, DOWNHILL_REV, type DownhillState } from "./downhill";
+import { downhillBeat, downhillClock, downhillRace, downhillTime, downhillWorld, DH_BEAT, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, DOWNHILL_REV, type DownhillState } from "./downhill";
 import { downhillBestShown, downhillGap, downhillSplitGaps } from "./downhillBest";
 
 export const DH_HUD_W = 390;
@@ -258,7 +258,7 @@ export function downhillHint(s: Readonly<DownhillState>): string | null {
   if (carve && s.tick - carve.t < 50) return "MID-CARVE: NO PUSH";
   if (s.tuck) {
     const t = lastPop([11]);
-    if (t && s.tick - t.t < 90) return "SLIDE TO LEAN · TUCK ENDS";
+    if (t && s.tick - t.t < 90) return s.rev >= DOWNHILL_REV ? "LEAN GENTLY · TUCK HOLDS" : "SLIDE TO LEAN · TUCK ENDS";
     return null;
   }
   if (s.flat > 0 && s.pushes + s.halfPushes < 3) return "SWIPE DOWN AS THE RINGS MEET";
@@ -285,7 +285,7 @@ function moments(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, proj
       }
       case 2: {
         const q = at(2.4);
-        if (q) juice(ctx, s.rev >= DOWNHILL_REV ? `MISSED +${DH2_MISS_TICKS / 60} s` : "MISSED", q.x, q.y, fade, "bad");
+        if (q) juice(ctx, downhillRace(s.rev) ? `MISSED +${downhillWorld(s.rev).missTicks / 60} s` : "MISSED", q.x, q.y, fade, "bad");
         break;
       }
       case 3: {
@@ -327,7 +327,7 @@ function moments(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, proj
 }
 
 /**
- * downhillRev 2: the split's line for two seconds after gate 8 or 16: the adjusted time there, against this device's
+ * downhillRev 2: the split's line for two seconds after a split's gate: the adjusted time there, against this device's
  * best at the level (its own gap to its course's par), or against par with none kept.
  */
 export function splitLine(s: Readonly<DownhillState>): string | null {
@@ -336,7 +336,7 @@ export function splitLine(s: Readonly<DownhillState>): string | null {
   if (!at || s.tick - at.t > 120) return null;
   const n = s.splits.length;
   const gap = downhillSplitGaps(s)[n - 1]!;
-  const best = downhillBestShown(s.level)?.splits[n - 1];
+  const best = downhillBestShown(s.level, s.rev)?.splits[n - 1];
   return `SPLIT ${n} ${downhillClock(s.splits[n - 1]!)} · ${best === undefined ? `${downhillGap(gap)} ON PAR` : `${downhillGap(gap - best)} ON BEST`}`;
 }
 
@@ -344,9 +344,9 @@ export function splitLine(s: Readonly<DownhillState>): string | null {
 export function drawDownhillHud(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, project: HudProject, head: { x: number; y: number } | null, finish: HudFinish | null): void {
   // The strip.
   // The gallery's strip: GATES in white (a missed gate says MISSED over him), GOLD in gold.
-  stripPill(ctx, 10, 8, "GATES", `${s.passed}/${DH_GATES}`, TEXT, true);
-  const gw = spaced(ctx, "GATES", 11, 700, 0.66) + spaced(ctx, `${s.passed}/${DH_GATES}`, 14, 800, 0) + 25;
-  if (s.rev >= DOWNHILL_REV) stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "TIME", downhillClock(downhillTime(s)), s.missed ? BAD : TEXT, true);
+  stripPill(ctx, 10, 8, "GATES", `${s.passed}/${s.plan.gates.length}`, TEXT, true);
+  const gw = spaced(ctx, "GATES", 11, 700, 0.66) + spaced(ctx, `${s.passed}/${s.plan.gates.length}`, 14, 800, 0) + 25;
+  if (downhillRace(s.rev)) stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "TIME", downhillClock(downhillTime(s)), s.missed ? BAD : TEXT, true);
   else stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "GOLD", `${s.gold}/${DH_GOLD}`, GOLD, true);
   const kmh = Math.round((s.vy * 54) / 1280);
   stripPill(ctx, DH_HUD_W - DH_HUD_TILT_W - 6, 8, "KM/H", String(kmh), TEXT, false, true);

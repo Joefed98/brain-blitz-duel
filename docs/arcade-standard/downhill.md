@@ -1,8 +1,40 @@
-# Downhill (`downhill`, `downhillRev` 1), a Sports game
+# Downhill (`downhill`, `downhillRev` 3), a Sports game
+
+## The long mountain (downhillRev 3, 23 Dec 2026)
+
+From `docs/gameplay/games/downhill.md`. Rooms deal downhillRev 3 at every level; downhillRev 1 and 2 rounds replay and score
+as before (`sports-controls-legacy-check`, `sports-gameplay-legacy-check`, `downhill-check`). The parts are downhillRev 2's
+(Course 150, Time 50). Every number below is Trial, named in one place at the top of `src/lib/arcade/downhill.ts` (`DH3_*`)
+or in `DOWNHILL_LEVELS_V3`.
+
+- **The hill**: 1,700 m long (`DH3_LENGTH`), 700 m high, 30 m wide (`DH3_W`), the same at every level. Four pitches (23° to
+  35°) and four glides (15° to 17°) in turn, each list in a seeded order, rolling into one another over 40 m
+  (`downhillSlopeAt`). The pull down the hill follows the slope under the skis, so a pitch runs fast and a glide slower
+  (`downhillSpeedsV3`; the speed keeps its 1/64s in `vr`).
+- **Gates**: 40 / 48 / 54 / 60, their spacing scaled so every course is the same length; runs of four linked gates 0 / 2 / 4
+  / 6. Gates past the thirtieth are marked in the masks' second words (`downhillGatePassed`).
+- **Par** is a straight, standing run down that very hill at the level's pace (`parPace`): about 85 / 75 / 70 / 66 s. Time is
+  full at par and gone 25 s after it (`DH3_TIME_GAP`): 2 points a second. The run's clock is 120 s, carried by the dealt
+  puzzle (`timeLimitMs`, 123 s with the usual 3).
+- **A missed gate adds 2 s** (`DH3_MISS_TICKS`). At 1 s a shortcut sometimes paid: `downhillShortcutSaving`
+  (`scripts/downhill-oracle.ts`) times the best planned line to the sixth gate below with and without a gate, and over the
+  sharpest gates of 12 courses it saved more than 60 ticks at four of the 39 measured, 71 at the most.
+- **Splits** at a third and two thirds of the gates, against par at that very gate (`parSplits`) and this phone's best, which
+  is kept apart from downhillRev 2's.
+- **Tilt and tuck together**: a lean up to `DH3_TUCK_LEAN` (26 of 64) keeps the tuck. With tilt on, a finger that pushes or
+  holds still leaves the steering to the tilt and takes it over once it slides 18 px sideways, from the lean he has; stood
+  up by a hard lean he folds again as it eases, while the finger still holds. `src/lib/arcade/downhillTilt.ts` is unchanged
+  (Vertigo shares it).
+- **The log**: a finger's lean goes out on the tick it moves, a tilt's at most 30 times a second; past a steady pace a long
+  run's leans go out every other tick, so 120 s never fills the 6,000 entries.
+- **The view**: the 2D and 3D chase cameras follow the hill's own shape (`dvHill`); the 3D world's snow, nets, lamps and gates
+  lie on it, and only what is near him is drawn.
+- Proved deal: `src/lib/duel/downhillDealV3.server.ts` (`bun scripts/sports-gameplay-deal.ts downhill --set=controls`); check:
+  `sports-controls-check`.
 
 ## The agreed gameplay (downhillRev 2, 22 Dec 2026)
 
-From `docs/gameplay/games/downhill.md`. Rooms deal downhillRev 2 at every level; downhillRev 1 rounds replay and score as
+From `docs/gameplay/games/downhill.md`. Rooms dealt downhillRev 2 until 23 Dec 2026; downhillRev 1 rounds replay and score as
 before (`sports-gameplay-legacy-check`, `downhill-check`). The same skis, lean, pole push and tuck
 (`src/lib/arcade/downhill.ts`, `rev` 2).
 

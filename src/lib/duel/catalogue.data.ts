@@ -104,7 +104,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   tendrop: { name: "Tenfall", category: "speed", timeLimitMs: 93000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Make the running total hit each target." },
   wordfall: { name: "Letterfall", category: "word", timeLimitMs: 93000, revealMs: 8000, arcadeRun: true, revealHeading: "Your run", goal: "Make words to clear the falling letters." },
   clayshoot: { name: "Pull!", category: "speed", timeLimitMs: 63000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Shoot all 25 clays without hitting a bird." },
-  downhill: { name: "Downhill", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Race down the slalom. The fastest time wins, and a missed gate costs a second." },
+  downhill: { name: "Downhill", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Race down the mountain. The fastest time wins, and a missed gate costs two seconds." },
   slipstream: { name: "Slipstream", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your race", goal: "Three laps in a pack of six: be the first over the line." },
   goldrush: { name: "Gold Rush", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Bring the most valuable haul back to the depot before time runs out." },
   numpyramid: { name: "Integer Pyramid", category: "number", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solutions", goal: "Each brick is the sum of the two below it, in two linked pyramids." },
