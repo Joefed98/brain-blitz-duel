@@ -33,8 +33,8 @@ g.drawImage(I.scene, 0, 0, W, H);
 const f = canvas(); f.globalCompositeOperation = "lighter";
 if (on) { glow(f, lampX, lampY + 1, 46, "#fff0cf", 0.9, 2.4); glow(f, lampX, lampY + 1, 12, "#ffffff", 0.95, 1.6); }
 const puff = (x, y, s, a, k = 0, col = null) => { g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(k * 1.3); const im = k % 2 ? I.d1 : I.d0, c = canvas(s, s); c.drawImage(im, 0, 0, s, s); if (col) { c.globalCompositeOperation = "source-atop"; c.fillStyle = col; c.fillRect(0, 0, s, s); } g.drawImage(c.canvas, -s / 2, -s / 2, s, s); g.restore(); };
-if (F === "win-3") { glow(f, bcn.x, bcn.y, 74, "#ffe3ad", 1, 2.0); glow(f, bcn.x, bcn.y, 22, "#ffffff", 1, 1.3); f.fillStyle = "rgba(255,240,210,.8)"; f.fillRect(bcn.x - 92, bcn.y - 0.7, 184, 1.4); glow(f, top.x, sy(80), 190, "#ff9a4a", 0.20, 1.4); }
-if (F === "win-2") { const y = sy(25 * 3.6 + 1.8); glow(f, top.x, y, 96, "#ffb45c", 0.62, 1.7); glow(f, top.x, sy(45), 130, "#ff9a4a", 0.18, 1.4); }
+if (F === "win-3") { glow(f, bcn.x, bcn.y, 74, "#ffe3ad", 1, 2.0); glow(f, bcn.x, bcn.y, 22, "#ffffff", 1, 1.3); f.fillStyle = "rgba(255,240,210,.8)"; f.fillRect(bcn.x - 92, bcn.y - 0.7, 184, 1.4); glow(f, top.x, sy(80), 190, "#ffd98a", 0.16, 1.4); }
+if (F === "win-2") { const y = sy(25 * 3.6 + 1.8); glow(f, top.x, y, 96, "#ffe08a", 0.55, 1.7); glow(f, top.x, sy(45), 130, "#ffd98a", 0.15, 1.4); }
 if (F === "loss-2") { const e = sx(3.9), y = sy(V.roof - 25); [[e + 10, y + 26, 84, 0.55, 0], [e + 34, y + 74, 104, 0.42, 1], [e + 6, y + 120, 92, 0.40, 3], [e + 66, y + 34, 70, 0.32, 2]].forEach(([x, yy, s, a, k]) => puff(x, yy, s, a, k, "rgba(216,164,150,.62)")); }
 if (F === "loss-3") { const x = sx(12), y = sy(0); [[x - 34, y - 2, 74, 0.5, 0], [x + 34, y - 8, 96, 0.5, 1], [x + 74, y + 2, 70, 0.42, 2], [x + 4, y - 34, 84, 0.34, 3]].forEach(([a, b, s, k, i]) => puff(a, b, s * V.scale / 6.6, k, i, "rgba(222,164,140,.6)")); }
 g.save(); g.globalCompositeOperation = "lighter"; g.drawImage(f.canvas, 0, 0, W, H); g.restore();

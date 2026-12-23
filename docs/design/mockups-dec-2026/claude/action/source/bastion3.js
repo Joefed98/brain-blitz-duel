@@ -12,7 +12,7 @@ import { W, H, TAU, SS, frame, world, canvas, mount, rng, lerp, noise2 } from ".
 import { sky as evening } from "./bastion-sky.js";
 import { CAM, FIELD, PLAY, ST, U as M1, at, gunAt, pt, rest, reload, cross, charge } from "./bastion.js";
 window.__DUELZ_3D_FULL__ = true;
-const A = "./assets/bastion/", V3 = (p) => new THREE.Vector3(p[0], p[2], -p[1]), SUN = V3([-0.80, 0.06, 0.50]).normalize();
+export const A = "./assets/bastion/", V3 = (p) => new THREE.Vector3(p[0], p[2], -p[1]), SUN = V3([-0.80, 0.06, 0.50]).normalize();
 const SKY = `uniform vec3 uS; varying vec3 vD;
 float h2(vec2 p){ p=fract(p*vec2(.3183099,.3678794)+.1); p*=17.; return fract(p.x*p.y*(p.x+p.y)*7.13); }
 float n2(vec2 x){ vec2 i=floor(x),f=fract(x); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
@@ -26,8 +26,8 @@ const skyMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }` });
-const tl = new THREE.TextureLoader(), tex = async (n, { srgb = true, flip = true, aniso = 8, rep = false } = {}) => { const t = await tl.loadAsync(A + n); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = flip; t.anisotropy = aniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
-const bin = async (n) => new Float32Array(await (await fetch(A + n + ".bin")).arrayBuffer());
+export const tl = new THREE.TextureLoader(), tex = async (n, { srgb = true, flip = true, aniso = 8, rep = false } = {}) => { const t = await tl.loadAsync(A + n); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = flip; t.anisotropy = aniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
+export const bin = async (n) => new Float32Array(await (await fetch(A + n + ".bin")).arrayBuffer());
 const N = noise2(8), KEEPCELL = [0.22, 2.4], h2 = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 export async function scene3() {
   const cv = document.createElement("canvas"); cv.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px`; world().append(cv);

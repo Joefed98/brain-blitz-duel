@@ -12,6 +12,18 @@ Pictures only. No game code, check or fixture is touched by this folder.
 
 Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds are in the branch's history: Iron Wall in 2D and Orbit in 2D in `559c284`, Orbit's chase camera in `84c407cc`.
 
+## Round final (Joe's final review)
+
+Swerve and Vertigo passed. The three that changed are in a `round-final/` folder each; the sets above are the round before.
+
+- **Orbit**, for a pick: [`sheet.jpg`](orbit/round-final/sheet.jpg). One mid-play moment from two higher cameras, each with every world still ahead in view. A is lower (bigger worlds, more depth), B is higher (the course spread out to the sun). The rocket is back to about 60 px, its size in the first 3D set, and keeps its dark outline and contrasting exhaust.
+- **Iron Wall**, for a yes: [`sheet.jpg`](bastion/round-final/sheet.jpg). Today's game, the new screen and the River Valley final side by side.
+  - `today.jpg` is the live game on `main`, stopped at tick 1988 of a real run (seed 398693691, Normal, wave 4). `mid.jpg` is the same tick: today's own projection (`bastionView.ts`) as a camera, its straight three-lane road, its scenery list, and each tank in the rectangle the game gives it. Only the aim is moved.
+  - Normal has 3 lanes, as drawn; Hard and Expert have 4.
+  - Left out: drones, glowing weak spots and Overcharge, which the rules page agreed to remove, and the tanks' letters and hit bars.
+  - The rules page also agreed to replace the straight lanes with roads that bend. This view goes back to today's straight road, so that line needs changing if this is the one.
+- **High Rise**, full set: [`sheet.jpg`](skyline/round-final/sheet.jpg). The tower in today's building colours: silver frames, yellow and dark blue rooms. The scene, the orange supports and the finishes are as they were.
+
 ## What changed from today's game, and why
 
 - **Swerve**: the bottom control strip, the words and the shard count are gone and the ship, rocks and Lance are far bigger and more detailed, so you steer by the picture instead of the panel.
@@ -66,4 +78,4 @@ Every picture is a render: Blender models and light, laid out in a page and phot
 - **High Rise**: each scene is rendered whole in Blender over a painted night sky.
 - **Swerve**: sprites rendered in Blender, drawn on a canvas.
 
-`source/assets/` (baked models and textures) is not committed. To rebuild it: `pip install bpy pillow scipy OpenEXR opencv-python-headless`, then run the scripts in `source/art/` (Iron Wall: `valley.py`, `foliage.py`, `binaries.py`, `bastion.py bake <part…>`; then `fx.py`, `orbit.py`, `planetmaps.py`, `swerve.py`, `skyline.py <frame>`, `vertigo.py <part…>`). `node source/serve.mjs` serves the pages, `node source/shot.mjs <game> <frame>` photographs one, `source/clip.mjs` photographs a clip, and `sheet.mjs`, `set-sheet.mjs` and `map-sheet.mjs` lay out the sheets.
+`source/assets/` (baked models and textures) is not committed. To rebuild it: `pip install bpy pillow scipy OpenEXR opencv-python-headless`, then run the scripts in `source/art/` (Iron Wall: `valley.py`, `foliage.py`, `binaries.py`, `bastion.py bake <part…>`; then `fx.py`, `orbit.py`, `planetmaps.py`, `swerve.py`, `skyline.py <frame>`, `plain.py` (today's road and plain), `vertigo.py <part…>`). `node source/serve.mjs` serves the pages, `node source/shot.mjs <game> <frame>` photographs one, `source/clip.mjs` photographs a clip, and `sheet.mjs`, `set-sheet.mjs` and `map-sheet.mjs` lay out the sheets.

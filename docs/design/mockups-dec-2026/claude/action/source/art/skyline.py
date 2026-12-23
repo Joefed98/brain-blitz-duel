@@ -27,25 +27,28 @@ def glowmat(name, col, k, lit=False):
     else: m.emit(col, k)
     return m
 def mats():
-    k = K(); k.slab = Mat("slab", "#d9d3c8", 0, .62); n = k.slab.noise(1.3, 6); k.slab.set("Base Color", k.slab.mix(k.slab.ramp(n, [(.35, 0), (.7, 1)]), "#c2bbb0", "#e6e0d5"))
-    k.roof = Mat("roof", "#8d929c", 0, .8); n = k.roof.noise(.8, 7); k.roof.set("Base Color", k.roof.mix(n, "#777d89", "#a6aab2"))
-    k.bronze = Mat("bronze", "#6b4a32", .9, .32); k.dark = Mat("dark", "#20242e", .6, .45); k.white = Mat("white", "#eef0f2", 0, .5)
+    # The tower wears today's own colours: silver frames, yellow lit rooms, dark blue ones between.
+    k = K(); k.slab = Mat("slab", "#d3dcec", .15, .42); k.slab.emit("#9fb4e6", .32); n = k.slab.noise(1.3, 6); k.slab.set("Base Color", k.slab.mix(k.slab.ramp(n, [(.35, 0), (.7, 1)]), "#bcc8dd", "#e4ebf7"))
+    k.roof = Mat("roof", "#7f8aa3", 0, .8); n = k.roof.noise(.8, 7); k.roof.set("Base Color", k.roof.mix(n, "#69748e", "#98a3bb"))
+    k.bronze = Mat("silver", "#cdd8ec", .15, .34); k.bronze.emit("#9db3e8", .36); k.dark = Mat("dark", "#20242e", .6, .45); k.navy = Mat("navy", "#1b2a5e", .3, .4); k.white = Mat("white", "#eef0f2", 0, .5)
     k.steel = Mat("steel", "#8f9bab", .95, .3); k.cable = Mat("cable", "#aab4c2", .9, .35)
     k.orange = Mat("orange", "#ff7a12", .05, .33, Coat_Weight=.6); e = k.orange.edges(.05, 4); k.orange.set("Base Color", k.orange.mix(k.orange.math("MULTIPLY", e, 5, True), "#ff7a12", "#ffc27a")); k.orange.emit("#ff6a08", .32)
-    k.crane = Mat("crane", "#ffc01e", .05, .36, Coat_Weight=.4); k.crane.emit("#ffb000", .26); k.led = glowmat("led", "#ffe0ac", 5.5); k.ledlit = glowmat("ledlit", "#ffdca6", 5.0, True); k.red = glowmat("red", "#ff3b35", 9); k.lampw = glowmat("lampw", "#fff1d6", 26)
+    k.crane = Mat("crane", "#ffc01e", .05, .36, Coat_Weight=.4); k.crane.emit("#ffb000", .26); k.led = glowmat("led", "#e8efff", 2.6); k.ledlit = glowmat("ledlit", "#ffdca6", 5.0, True); k.red = glowmat("red", "#ff3b35", 9); k.lampw = glowmat("lampw", "#fff1d6", 26)
     # Curtain glass: clear face on, a mirror at a glance, tinted blue-green.
     g = Mat("glass", "#0d2530", 0, .04); t, l = g.t, g.l; tr = g.node("BsdfTransparent"); tr.inputs[0].default_value = hx("#fff6ea"); gl = g.node("BsdfGlossy"); gl.inputs[0].default_value = hx("#b9dcf2"); gl.inputs["Roughness"].default_value = .03
     fr = g.node("Fresnel"); fr.inputs[0].default_value = 1.9; mx = g.node("MixShader"); f = g.math("ADD", g.math("MULTIPLY", fr.outputs[0], .9), .05, True); l.new(f, mx.inputs[0]); l.new(tr.outputs[0], mx.inputs[1]); l.new(gl.outputs[0], mx.inputs[2]); l.new(mx.outputs[0], g.n["Material Output"].inputs[0]); k.glass = g
     return k
 
 # ---------------------------------------------------------------- rooms: 2.5 m wide, one window each
-WARM = [("#ff9f3e", "#7a3208"), ("#ffb35a", "#7c3a12"), ("#ff8a30", "#66250c"), ("#ffc06a", "#8a4614"), ("#ff8250", "#6e200e")]
-COOL = [("#4f7fc0", "#18264a"), ("#5f62b8", "#221f48"), ("#3a92a4", "#123440")]
+WARM = [("#ffd84e", "#b8800f"), ("#ffe584", "#c0921f"), ("#ffd040", "#a8720c"), ("#ffeba0", "#c49a30"), ("#ffdc60", "#b27c12")]
+BLUE = [("#2f58bd", "#0c1842"), ("#3b66cc", "#10204f"), ("#274ca6", "#0a153a")]
+PALE = [("#dfe9ff", "#6f86c0")]
+BLUES, PALES = (4, 6, 9, 12), (1, 10)
 def room(i, k):
-    r = random.Random(i * 13 + 2); cool = i % 14 == 6; hi, lo = (COOL if cool else WARM)[i % (3 if cool else 5)]; p = 0.55 if cool else 1.0; W, D, Hh = 2.5, 4.2, 3.0
+    r = random.Random(i * 13 + 2); cool = i in BLUES; pal = BLUE if cool else PALE if i in PALES else WARM; hi, lo = pal[i % len(pal)]; p = .42 if cool else .62 if i in PALES else 1.0; W, D, Hh = 2.5, 4.2, 3.0
     def wall(name, a, b, s):
         m = Mat(name, "#000000", 0, 1); z = m.node("SeparateXYZ", {0: m.coord("Object")}).outputs[2]; q = m.ramp(m.math("ADD", m.math("DIVIDE", z, Hh), .5), [(0, b), (.45, a), (1, a)]); at = m.node("Attribute", attribute_name="lit", attribute_type="INSTANCER"); m.set("Emission Color", q); m.set("Emission Strength", m.math("MULTIPLY", at.outputs["Fac"], s)); return m
-    w = wall(f"w{i}", hi, lo, 1.15 * p); box((W, .05, Hh), (0, D / 2, 0), mat=w, bev=0); s = wall(f"s{i}", hi, lo, .62 * p)
+    w = wall(f"w{i}", hi, lo, (1.15 if cool else 1.5) * p); box((W, .05, Hh), (0, D / 2, 0), mat=w, bev=0); s = wall(f"s{i}", hi, lo, (.62 if cool else .9) * p)
     for sx in (-1, 1): box((.05, D, Hh), (sx * (W / 2 - .03), 0, 0), mat=s, bev=0)
     box((W, D, .05), (0, 0, -Hh / 2 + .03), mat=wall(f"f{i}", lo, lo, .85 * p), bev=0); box((W, D, .05), (0, 0, Hh / 2 - .03), mat=wall(f"c{i}", hi, hi, 1.5 * p), bev=0)
     sil = Mat(f"sil{i}", "#1c1218", 0, .8); sil.emit(lo, .16); lamp = glowmat(f"l{i}", "#fff0cf", 9 * p, True); wood = Mat(f"wd{i}", "#5a3420", 0, .6); wood.emit("#7a4524", .35 * p); art = wall(f"a{i}", r.choice(["#e8735a", "#3d8f94", "#f3d9b0", "#8a5aa8"]), "#40282a", .9 * p)
@@ -75,7 +78,7 @@ def room(i, k):
 def floor_(k, rooms, x, w, z, idx, lit=1.0, parent=None, roof=True, bays=None):
     """One floor: a slab with a deep edge and a warm line of light under it, the curtain wall, and a room behind each window."""
     r = random.Random(idx * 7 + 3); e = empty((x + w / 2, 0, z), parent=parent); n = bays or max(1, round(w / 2.5)); b = w / n; yf = -DEP / 2
-    box((w, DEP, .34), (0, 0, .17), mat=k.slab, bev=.05, parent=e); box((w, DEP - .5, .24), (0, 0, FH - .12), mat=k.slab if not roof else k.roof, bev=.03, parent=e); box((w - .16, .05, .055), (0, yf + .34, .37), mat=k.led, bev=0, parent=e)
+    box((w, DEP, .34), (0, 0, .17), mat=k.slab, bev=.05, parent=e); box((w, DEP - .5, .24), (0, 0, FH - .12), mat=k.slab if not roof else k.roof, bev=.03, parent=e); box((w, .30, .30), (0, yf + .33, FH - .15), mat=k.bronze, bev=.04, parent=e); box((w - .16, .05, .055), (0, yf + .34, .37), mat=k.led, bev=0, parent=e)
     if roof: # a low parapet and the deck
         for sx in (-1, 1): box((.14, DEP - .5, .16), (sx * (w / 2 - .07), 0, FH + .02), mat=k.slab, bev=.03, parent=e)
         box((w, .14, .13), (0, -DEP / 2 + .32, FH + .01), mat=k.slab, bev=.03, parent=e)
@@ -83,8 +86,8 @@ def floor_(k, rooms, x, w, z, idx, lit=1.0, parent=None, roof=True, bays=None):
     for i in range(n):
         cx = -w / 2 + (i + .5) * b; v = r.random(); j = (r.randrange(14) if v > .14 else 6); stand(rooms[j], (cx, yf + .42 + 2.1, FH / 2 + .1), scale=(b / 2.5 * (-1 if r.random() < .5 else 1), 1, 1), parent=e, lit=lit if not isinstance(lit, (list, tuple)) else lit[i])
         box((b - .12, .035, 2.95), (cx, yf + .36, FH / 2 + .1), mat=k.glass, bev=0, parent=e); box((b - .1, .06, .09), (cx, yf + .33, .98), mat=k.bronze, bev=.01, parent=e)
-    for i in range(n + 1): box((.15, .30, 3.02), (max(-w / 2 + .08, min(w / 2 - .08, -w / 2 + i * b)), yf + .30, FH / 2 + .1), mat=k.bronze, bev=.03, parent=e)
-    for sx in (-1, 1): box((.10, DEP - 1.0, 2.95), (sx * (w / 2 - .06), .1, FH / 2 + .1), mat=k.glass, bev=0, parent=e); box((.05, DEP - 1.2, 2.9), (sx * (w / 2 - .3), .2, FH / 2 + .1), mat=k.dark, bev=0, parent=e)
+    for i in range(n + 1): box((.26, .30, 3.02), (max(-w / 2 + .08, min(w / 2 - .08, -w / 2 + i * b)), yf + .30, FH / 2 + .1), mat=k.bronze, bev=.03, parent=e)
+    for sx in (-1, 1): box((.10, DEP - 1.0, 2.95), (sx * (w / 2 - .06), .1, FH / 2 + .1), mat=k.glass, bev=0, parent=e); box((.05, DEP - 1.2, 2.9), (sx * (w / 2 - .3), .2, FH / 2 + .1), mat=k.navy, bev=0, parent=e)
     return e
 
 def bar(a, b, t, mat, parent=None, bev=.03):
