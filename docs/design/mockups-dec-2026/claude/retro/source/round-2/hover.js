@@ -73,17 +73,64 @@ function slimPost(c, H, x, y, up, col, { hot = 0 } = {}) {
 function slimGate(c, H, x, top, bot, dir, col) { slimPost(c, H, x, top, 1, col); slimPost(c, H, x, bot, 0, col); sign(c, x, (top + bot) / 2, dir, col, { s: 1.12 }); }
 /** Flown the right way: the mark turns gold as the ship leaves it, and the light runs down the post to the boost line. */
 function slimFlared(c, W, H, x, top, bot, dir, col) { glow(c, x, (top + bot) / 2, 170, col, 0.42); slimPost(c, H, x, top, 1, col, { hot: 1 }); slimPost(c, H, x, bot, 0, col, { hot: 1 }); glow(c, x, lerp(top, bot, 0.79), 44, GD, 0.9); sign(c, x, lerp(top, bot, 0.79), dir, GD, { s: 1.1 }); }
+/* ── the solid gates, for Joe's C / D: both opaque walls, each with the same one small arrow in the gap ── */
+let WALL = null;
+const across = (c, x, w, L) => { const g = c.createLinearGradient(x - w, 0, x + w, 0); for (const [p, q] of L) g.addColorStop(p, typeof q === "string" && q.startsWith("rgba") ? q : css(q)); return g; };
+const steel = (col, k = 0.14) => [[0, "#151935"], [0.12, "#6E7AB4"], [0.28, "#EEF2FF"], [0.4, "#A2AEDC"], [0.68, "#454F82"], [0.92, "#1B2046"], [1, "#4C5890"]].map(([p, q]) => [p, mix(q, col, k)]);
+/** C: round 1's glass tube at half the width: thick dark glass with the gate's colour lit inside it, steel joints, and a solid docking cap. `s` is -1 for the wall above the gap, 1 for the wall below. */
+const TUBE = 10, CAPW = 15;
+function tube(c, H, x, y, s, col, hot = 0) {
+  const end = s < 0 ? -6 : H + 6, len = Math.abs(end - y), in_ = hot ? mix(col, GD, 0.12) : col; c.save(); c.translate(x, y); c.scale(1, s);
+  glow(c, 0, 14, 46, col, 0.34 + 0.3 * hot);
+  c.fillStyle = across(c, 0, TUBE, [[0, mix(col, "#05030F", 0.5)], [0.13, mix(col, "#05030F", 0.74)], [0.5, mix(col, "#05030F", 0.7 - 0.12 * hot)], [0.87, mix(col, "#05030F", 0.8)], [1, mix(col, "#05030F", 0.62)]]); c.fillRect(-TUBE, 0, TUBE * 2, len);
+  // the light inside: strongest by the gap, never leaving the glass
+  c.save(); c.beginPath(); c.rect(-TUBE, 0, TUBE * 2, len); c.clip(); c.globalCompositeOperation = "lighter";
+  const v = c.createLinearGradient(0, 0, 0, len); v.addColorStop(0, css(in_, 0.72 + 0.14 * hot)); v.addColorStop(0.35, css(in_, 0.46 + 0.12 * hot)); v.addColorStop(1, css(in_, 0.3 + 0.12 * hot)); c.fillStyle = v; c.filter = "blur(4.6px)"; c.fillRect(-3.4, -8, 7.8, len + 16); c.filter = "none"; c.restore();
+  // the glass itself: a hard shine down the lit side, a soft one coming back on the other, dark cut edges
+  c.fillStyle = "rgba(255,255,255,.66)"; c.fillRect(-TUBE + 2.6, 0, 1.7, len); c.fillStyle = "rgba(255,255,255,.16)"; c.fillRect(-TUBE + 5, 0, 2, len); c.fillStyle = css(mix(col, "#FFFFFF", 0.4), 0.3); c.fillRect(TUBE - 4, 0, 1.4, len);
+  c.fillStyle = css(mix(col, "#FFFFFF", 0.12), 0.95); c.fillRect(-TUBE - 0.4, 0, 1.4, len); c.fillStyle = css(mix(col, "#05030F", 0.25), 0.95); c.fillRect(TUBE - 1, 0, 1.4, len);
+  for (let q = 128; q < len; q += 104) { c.fillStyle = "rgba(3,2,12,.55)"; c.fillRect(-TUBE, q - 2, TUBE * 2, 13); c.fillStyle = across(c, 0, TUBE + 2, steel(col)); c.beginPath(); c.roundRect(-TUBE - 2, q, TUBE * 2 + 4, 8, 1.6); c.fill(); c.fillStyle = "rgba(4,3,18,.5)"; c.fillRect(-TUBE - 2, q + 3.4, TUBE * 2 + 4, 1.2); }
+  // the docking cap
+  const sh = c.createLinearGradient(0, 27, 0, 40); sh.addColorStop(0, "rgba(3,2,12,.85)"); sh.addColorStop(1, "rgba(3,2,12,0)"); c.fillStyle = sh; c.fillRect(-TUBE, 26, TUBE * 2, 14);
+  const body = () => { c.beginPath(); c.moveTo(-CAPW, 5); c.lineTo(CAPW, 5); c.lineTo(CAPW, 19); c.lineTo(TUBE + 1, 28); c.lineTo(-TUBE - 1, 28); c.lineTo(-CAPW, 19); c.closePath(); };
+  c.fillStyle = across(c, 0, CAPW, steel(col, 0.2)); body(); c.fill(); const d = c.createLinearGradient(0, 5, 0, 28); d.addColorStop(0, "rgba(255,255,255,.22)"); d.addColorStop(0.35, "rgba(255,255,255,0)"); d.addColorStop(1, "rgba(5,4,20,.62)"); c.fillStyle = d; body(); c.fill(); c.strokeStyle = "#0B0D22"; c.lineWidth = 1; body(); c.stroke();
+  c.fillStyle = "#070616"; c.beginPath(); c.roundRect(-CAPW + 4, 9.5, CAPW * 2 - 8, 7.5, 2.4); c.fill(); neon(c, (p) => { p.moveTo(-CAPW + 8, 13.2); p.lineTo(CAPW - 8, 13.2); }, in_, 2.8, { bloom: 0.6 + hot });
+  const g = c.createLinearGradient(0, 0, 0, 6.5); g.addColorStop(0, "#FFFDE8"); g.addColorStop(0.3, "#FFE27A"); g.addColorStop(0.7, "#F2A41E"); g.addColorStop(1, "#8A4E0A"); glow(c, 0, 0, 30, GD, 0.35 + 0.45 * hot, 0.5); c.fillStyle = g; c.beginPath(); c.roundRect(-CAPW - 1, 0, CAPW * 2 + 2, 6.5, 1.6); c.fill(); c.restore();
+}
+/** D: today's live gate (`drawPipe`): 40 wide, courses 12 deep with a centre seam, a lit left side and a shaded right, and the bright lip that stands 1 px proud of the wall. */
+const BRICK = 20;
+function wall(c, H, x, y, s, col, hot = 0) {
+  const end = s < 0 ? -6 : H + 6, len = Math.abs(end - y), w = BRICK * 2, q = hot ? mix(col, "#FFFFFF", 0.1) : col; c.save(); c.translate(x, y); glow(c, 0, 0, 44, col, 0.75 + 0.2 * hot, 0.75);
+  c.beginPath(); c.rect(-BRICK, s < 0 ? -len : 0, w, len); c.save(); c.clip();
+  for (let i = 0; i * 12 < len + 12; i++) {
+    const t = s < 0 ? -8 - (i + 1) * 12 : 8 + i * 12, far = Math.min(1, (i * 12) / 330) * (hot ? 0.12 : 0.3), m = mix(mix(q, "#05020F", i % 2 ? 0.36 : 0.2), "#05020F", far);
+    c.fillStyle = css(mix(col, "#05020F", 0.86)); c.fillRect(-BRICK, t, w, 12);
+    const g = c.createLinearGradient(0, t, 0, t + 11); g.addColorStop(0, css(mix(m, "#FFFFFF", 0.08))); g.addColorStop(0.3, css(m)); g.addColorStop(1, css(mix(m, "#05020F", 0.34))); c.fillStyle = g; c.fillRect(-BRICK, t, w, 10.6);
+    c.fillStyle = css("#FFFFFF", 0.62 - far); c.fillRect(-BRICK + 2, t + 1.4, w - 4, 1); c.fillStyle = css("#05020F", 0.55); c.fillRect(-0.5, t + 3, 1.2, 7.4);
+  }
+  c.fillStyle = across(c, 0, BRICK, [[0, "rgba(255,255,255,.3)"], [0.18, "rgba(255,255,255,.1)"], [0.5, "rgba(0,0,0,0)"], [0.8, "rgba(6,2,24,.3)"], [1, "rgba(6,2,24,.72)"]]); c.fillRect(-BRICK, -len, w, len * 2);
+  c.fillStyle = "rgba(255,255,255,.34)"; c.fillRect(-BRICK + 4, -len, 4, len * 2); c.fillStyle = "rgba(255,255,255,.4)"; c.fillRect(-BRICK + 1.6, -len, 1, len * 2); c.fillStyle = "rgba(10,0,38,.34)"; c.fillRect(BRICK - 8, -len, 6, len * 2); c.fillStyle = "rgba(4,1,16,.6)"; c.fillRect(BRICK - 1.6, -len, 1.6, len * 2);
+  c.restore(); c.scale(1, s);
+  c.fillStyle = "rgba(4,1,16,.6)"; c.fillRect(-BRICK, 7, w, 2.4); const g = c.createLinearGradient(0, 0, 0, 8); g.addColorStop(0, css(mix(q, "#FFFFFF", 0.45))); g.addColorStop(0.45, css(q)); g.addColorStop(1, css(mix(q, "#05020F", 0.4))); c.fillStyle = g; c.fillRect(-BRICK - 1, 0, w + 2, 7.4); c.fillStyle = "#FFF1FF"; c.fillRect(-BRICK - 1, 0, w + 2, 2.2); c.restore();
+}
+const ARROW = 0.72;
+/** The far gates, and the one just flown the right way, in either solid design. */
+function solidGate(c, H, x, top, bot, dir, col) { WALL(c, H, x, top, -1, col); WALL(c, H, x, bot, 1, col); sign(c, x, (top + bot) / 2, dir, col, { s: ARROW }); }
+function solidFlared(c, W, H, x, top, bot, dir, col) { glow(c, x, (top + bot) / 2, 150, col, 0.34); WALL(c, H, x, top, -1, col, 1); WALL(c, H, x, bot, 1, col, 1); sign(c, x, bot - 26, dir, GD, { s: ARROW }); }
 export const scenes = {
   start: R1.start,
   mid(c, W, H) {
     const s = H / 792, G = [[W * 0.29, 0.4 * H, 1, MG], [W * 0.6, 0.26 * H, 0, CY], [W * 0.905, 0.47 * H, -1, OR]], gap = 150 * s; space(c, W, H);
-    const [x, top] = G[0]; (SLIM ? slimFlared : flared)(c, W, H, x, top, top + gap, 1, MG); for (const [a, b, d, col] of G.slice(1)) (SLIM ? slimGate : gate)(c, H, a, b, b + gap, d, col, 1.08);
+    const [x, top] = G[0]; (WALL ? solidFlared : SLIM ? slimFlared : flared)(c, W, H, x, top, top + gap, 1, MG); for (const [a, b, d, col] of G.slice(1)) (WALL ? solidGate : SLIM ? slimGate : gate)(c, H, a, b, b + gap, d, col, 1.08);
     const y = top + gap * 0.42; shock(c, x, top + gap / 2, gap * 0.66, GD, 3, 0.9); ship(c, x + 12, y, { tilt: -0.2, shields: 2, up: 0.55 });
     race(c, W, 0.46); boostLine(c, W, H, 0.5, 0.2, x); bloom(c, 9, 0.46);
   },
   win1: R1.win1, win2: R1.win2, win3: R1.win3, loss1: R1.loss1, loss2: R1.loss2, loss3: R1.loss3,
   /** The very same moment, with the simpler gate. */
   "mid-slim-gate"(c, W, H) { SLIM = true; try { scenes.mid(c, W, H); } finally { SLIM = false; } },
+  /** The very same moment, with the slim glass tube, then with today's live gate. */
+  "mid-tube-gate"(c, W, H) { WALL = tube; try { scenes.mid(c, W, H); } finally { WALL = null; } },
+  "mid-live-gate"(c, W, H) { WALL = wall; try { scenes.mid(c, W, H); } finally { WALL = null; } },
   /** The very same moment, flown in today's live ship. */
   "mid-live-ship"(c, W, H) { LIVE = true; try { scenes.mid(c, W, H); } finally { LIVE = false; } },
 };
