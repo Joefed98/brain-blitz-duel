@@ -23,9 +23,11 @@ import { replayCurlingRun } from "../src/lib/duel/curling";
 import { replayRacingRun } from "../src/lib/duel/racing";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { exampleFor } from "./shots/examples";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 // Changed with Joe's approval, 23 Nov 2026 (D6): Cue Ball's and Apex's demos were re-recorded on today's stamps (poolRev 5, racingRev 5), so the check deals today's game, no pin.
 
+setDealPin("poolPreCue", true);
 const failures: string[] = [];
 let passes = 0;
 const ok = (cond: boolean, line: string) => {
@@ -66,7 +68,8 @@ for (const [type, field, , rev] of RULES) {
   const d = fixture.demos.find((x) => x.game_type === type);
   if (!d) continue;
   ok(Object.keys(d).sort().join() === KEYS && Object.keys(d.input_log).join() === "run", `${type}: the row is the stored shape (upsertIntroDemo's columns, input_log { run }) plus its score`);
-  ok(d.puzzle["type"] === type && d.puzzle[field] === rev, `${type}: dealt on ${field} ${rev}, the stamp rooms deal, so the demo rule plays it`);
+  if (type === "pool") ok(d.puzzle["type"] === type && d.puzzle[field] === 8 && rev === 9, "pool: dealt on poolRev 8, so the intro shows its still until a poolRev 9 demo is recorded");
+  else ok(d.puzzle["type"] === type && d.puzzle[field] === rev, `${type}: dealt on ${field} ${rev}, the stamp rooms deal, so the demo rule plays it`);
   // saveIntroDemoFn takes only a run on a deal the server sealed: the intro example (practiceGenerateFn, example: true),
   // which deals exactly as exampleFor does (the bank's example, else the example seed's live deal).
   const canon = (v: unknown): string =>

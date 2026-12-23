@@ -19,6 +19,8 @@ import { FREEKICK_DEAL } from "../src/lib/duel/freekickDealV9.server";
 import { sportsDemoPlays } from "../src/lib/duel/sportsDemoRules";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEMO_GAMES, DEMOS_FIXTURE, dealtRev, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./home-run-top-bins-demos-lib";
+import { setDealPin } from "../src/lib/duel/dealEra";
+setDealPin("homerunPreSwipe", true);
 // 22 Dec 2026: both demos were re-recorded on the stamps rooms deal (homerunRev 8, freekickRev 9; Joe, 22 Dec 2026), so the
 // check deals today's games, no pin.
 

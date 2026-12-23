@@ -47,6 +47,7 @@ function check(ok: boolean, label: string) {
   }
 }
 
+setDealPin("homerunPreSwipe", true);
 // 1. The proved deal.
 check(readFileSync("src/lib/duel/homerunDealV8.server.ts", "utf8") === dealFileV8().file, "the deal file is what homerun-v8-deal.ts builds");
 for (const level of HR_LEVELS) {

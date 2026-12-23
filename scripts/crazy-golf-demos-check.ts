@@ -14,10 +14,12 @@
 import { readFileSync } from "node:fs";
 import { MINIGOLF_REV_AGREED } from "../src/lib/arcade/minigolf";
 import { DEMO_LENGTH_TICKS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/introDemo";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { minigolfDemoPlays } from "../src/lib/duel/minigolfDemoRule";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./crazy-golf-demos-lib";
 
+setDealPin("minigolfPreClub", true);
 const failures: string[] = [];
 let passes = 0;
 function ok(cond: boolean, message: string): void {

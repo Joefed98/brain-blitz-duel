@@ -33,6 +33,12 @@ import { DESKTOP_MODES } from "../src/lib/duel/desktopModes";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, VIEWPORTS, fixThemeClock, openThemeScreen, type ThemeViewport } from "./theme-screens";
 import { roomRound } from "./desktop-layout-screens";
+import { poolGameForPuzzle } from "../src/lib/arcade/pool";
+import { splitPuzzle } from "../src/lib/duel/secrets";
+import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withSeededRandom } from "../src/lib/duel/random";
+/** The layout the harness's Cue Ball round deals (theme-screens.ts room()). */
+const POOL_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("pool"))).pub as { seed: number; poolRev?: number; level?: unknown };
 
 const VERBOSE = process.argv.includes("--verbose");
 const failures: string[] = [];
@@ -235,11 +241,36 @@ async function play(page: Page): Promise<Captured> {
     await page.mouse.up();
     await page.waitForTimeout(200);
   }
+  // Cue Ball from poolRev 9 (23 Dec 2026): no power control. A tap sets the aim, then the cue is pulled back from behind
+  // the white, on past full power, and pushed through, so the same shot leaves every presentation.
+  const cue: { x: number; y: number }[] = [];
+  if (await page.locator("[data-slot-touch]").count()) {
+    const white = poolGameForPuzzle(POOL_DEAL).init(POOL_DEAL.seed).balls.find((b) => b.id === 0)!;
+    const w = { x: white.x / 256, y: white.y / 256 };
+    const dir = { x: 180 - w.x, y: 300 - w.y };
+    const len = Math.hypot(dir.x, dir.y);
+    const back = (px: number) => ({ x: Math.round(w.x - (dir.x / len) * px), y: Math.round(w.y - (dir.y / len) * px) });
+    const tap = toScreen({ x: 180, y: 300 });
+    await page.mouse.move(tap.x, tap.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const path = [20, 50, 80, 110, 140, 170, 200, 160, 120, 80, 40, 20].map(back);
+    cue.push({ x: 180, y: 300 }, { x: 180, y: 300 }, ...path, path[path.length - 1]!);
+    await page.mouse.move(toScreen(path[0]!).x, toScreen(path[0]!).y);
+    await page.mouse.down();
+    for (const p of path.slice(1)) {
+      await page.mouse.move(toScreen(p).x, toScreen(p).y);
+      await page.waitForTimeout(40);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+  }
   const got = await page.evaluate(() => {
     const w = window as unknown as { __duelzWorldPoints: ({ x: number; y: number } | null)[]; __duelzPayloads: unknown[] };
     return { points: w.__duelzWorldPoints, payloads: w.__duelzPayloads };
   });
-  return { ...got, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
+  return { ...got, cue, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
 }
 
 /** The world points each gesture should reach the stage as: down, every move, then up at the last point. */
@@ -261,12 +292,12 @@ try {
       page.on("pageerror", (e) => fail(`${at}: page error: ${String(e.message ?? e).slice(0, 160)}`));
       try {
         await page.locator("[data-arcade-play] [data-game-arena]").first().waitFor({ timeout: 30_000 });
-        const got = (await play(page)) as Captured & { W: number; H: number };
+        const got = (await play(page)) as Captured & { W: number; H: number; cue: { x: number; y: number }[] };
         const desktop = Boolean(viewport.desktop);
         if (desktop && got.mode !== game.mode) fail(`${at}: desktop mode ${got.mode}, want ${game.mode}`);
         if (!desktop && got.mode !== null) fail(`${at}: a phone shows desktop mode ${got.mode}`);
         if (got.rotated !== (desktop && game.mode === "rotate")) fail(`${at}: ${got.rotated ? "turned" : "upright"}, want ${desktop && game.mode === "rotate" ? "turned" : "upright"}`);
-        const want = expected(got.W, got.H);
+        const want = [...expected(got.W, got.H), ...got.cue];
         const points = got.points.map((p) => (p ? `${p.x},${p.y}` : "null")).join(" ");
         const wanted = want.map((p) => `${p.x},${p.y}`).join(" ");
         // A phone draws the world at under 1 CSS px a unit in places; there a pressed point may land a unit off

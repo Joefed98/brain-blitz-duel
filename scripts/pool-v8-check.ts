@@ -30,6 +30,7 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { poolLevelLine } from "../src/puzzles/pool";
 import { lvOf, playV8, POOL_V8_LEVELS, POOL_WITNESS_V8, type PoolLevelName } from "./pool-bank-v8";
 
+setDealPin("poolPreCue", true);
 let passes = 0;
 let failures = 0;
 const ok = (cond: boolean, label: string): void => {
