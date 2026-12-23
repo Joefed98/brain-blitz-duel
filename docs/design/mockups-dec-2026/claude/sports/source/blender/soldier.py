@@ -1,7 +1,7 @@
 """
-Captain Joulz, the armoured soldier, dressed for the bike and the skis: python soldier.py <out dir> [--quick] [name …]
+Captain Joulz, the final master sheet's man in black armour with the pilot helmet, dressed for the bike and the skis: python soldier.py <out dir> [--quick] [name …]
 
-He is not modelled here. Every part of him comes from the signed model (hero.py on claude/action-mockups-b-dec26,
+He is not modelled here. Every part of him comes from the signed model (human.py and helmets.py on claude/action-mockups-b-dec26,
 docs/design/mockups-dec-2026/claude/captain-joulz/source): the same proportions, plates, colours and visor. This file only
 poses him, puts the kit under him and hands three.js one mesh a material. CAPTAIN_SRC: where that folder is.
 """
@@ -13,6 +13,7 @@ import numpy as np
 import bpy  # noqa: F401  (first: it brings mathutils)
 
 import hero as H
+import human
 import body as B
 import dress as D
 import gear as G
@@ -28,19 +29,19 @@ to_him = lambda v: np.asarray(v, float)[..., [2, 0, 1]]
 
 # The sheet's own colours (cel.py's PAL: base, light, shadow), by part.
 MATS = {
-    "under": "under", "shoe": "glove", "plate": "plate", "ridge": "plate2", "rib": "plate2", "gorget": "plate2", "trim": "gold", "seam": "ink",
-    "slot": "ink", "inset": "dark", "belt": "gold", "buckle": "bolt", "pouch": "plate2", "glove": "glove", "knuckle": "gold", "rimvisor": "dark",
-    "rimear": "plate2", "vent": "ink", "helmet": "shell", "visor": "visor", "earlight": "glow", "bolt": "bolt", "sole": "dark", "cape": "cape",
-    "capein": "capein", "capebolt": "emblem", "clasp": "bolt", "collar": "cape",
+    "cloth": "cloth", "armour": "armour", "shellhelm": "shell", "trim": "gold", "seam": "ink", "vent": "ink", "inset": "dark", "bolt": "bolt",
+    "buckle": "bolt", "glove": "glove", "shoe": "glove", "sole": "dark", "neckseal": "seal", "breather": "rubber", "rimvisor": "dark", "visor": "visor",
+    "cape": "cape", "capein": "capein", "capebolt": "emblem", "clasp": "bolt", "collar": "cape",
 }
 PAL = {
-    "under": ("#182C68", "#2B4A97"), "plate": ("#304F98", "#769CE8"), "plate2": ("#22366A", "#4C6CB0"), "glove": ("#1A2650", "#36508F"),
-    "ink": ("#070C1A", "#101A34"), "shell": ("#1C3478", "#3A66C6"), "gold": ("#FFBE2E", "#FFE58C"), "bolt": ("#FFDB56", "#FFF6C4"),
-    "cape": ("#FFB521", "#FFDC6E"), "capein": ("#F0A622", "#FFCB55"), "emblem": ("#1C3580", "#2E54B4"), "visor": ("#2BE4FF", "#C9FBFF"),
-    "glow": ("#4DEBFF", "#D8FDFF"), "dark": ("#152350", "#2A3F7C"),
+    "cloth": ("#24272C", "#3B4048"), "armour": ("#1A1D22", "#5E6875"), "shell": ("#1A1D22", "#5E6875"), "seal": ("#38404A", "#76828F"),
+    "rubber": ("#3C444F", "#808C9B"), "glove": ("#191C21", "#363C45"), "ink": ("#050608", "#0C0E12"), "dark": ("#121418", "#282C34"),
+    "gold": ("#FFBE2E", "#FFE58C"), "bolt": ("#FFDB56", "#FFF6C4"), "cape": ("#FFB521", "#FFDC6E"), "capein": ("#F0A622", "#FFCB55"),
+    "emblem": ("#151619", "#33353B"), "visor": ("#2BE4FF", "#C9FBFF"),
 }
-SURF = {"plate": (0.34, 0.35), "plate2": (0.42, 0.3), "shell": (0.26, 0.2), "gold": (0.28, 0.55), "bolt": (0.28, 0.5), "visor": (0.08, 0.1), "under": (0.72, 0), "glove": (0.6, 0), "cape": (0.62, 0), "capein": (0.62, 0), "emblem": (0.6, 0)}
-CAP = {"under": 4200, "shoe": 700, "glove": 1300, "platechest": 1500, "helmet": 1900, "visor": 900, "cape": 3600, "capein": 1800, "capebolt": 700, "seam": 160, "ventchin": 400, "slot": 200}
+SURF = {"armour": (0.34, 0.35), "shell": (0.26, 0.2), "gold": (0.28, 0.55), "bolt": (0.28, 0.5), "visor": (0.08, 0.1), "cloth": (0.78, 0), "glove": (0.6, 0), "seal": (0.6, 0), "rubber": (0.5, 0), "cape": (0.62, 0), "capein": (0.62, 0), "emblem": (0.6, 0)}
+CAP = {"cloth": 6500, "clothjaw": 300, "shoe": 700, "glove": 1300, "glovecuff": 200, "armourchest": 1600, "shellhelm": 2000, "armourridge": 700, "visor": 900, "cape": 3600, "capein": 1800, "capebolt": 700, "seam": 200, "vent": 120, "armourneck": 300}
+EDGED = ("armour", "shell", "gold", "bolt")
 lin = lambda h: np.array([int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)]) ** 2.2
 
 
@@ -52,7 +53,7 @@ def mat_of(n):
 
 
 def hero_objects(pose, fine, only=None):
-    parts, _ = H.build(dict(pose, adult=True), fine)
+    parts, _ = human.build(dict(pose, adult=True), fine, helmet="a2")
     if only:
         parts = {k: v for k, v in parts.items() if re.match(only, k)}
     out = []
@@ -73,7 +74,7 @@ def hero_objects(pose, fine, only=None):
         me.shade_smooth()
         fd = getattr(pt, "f", None)
         base, light = (lin(h) for h in PAL[mat_of(n)])
-        if mat_of(n) in ("plate", "plate2"):  # the sheet's plates are mostly in the light
+        if mat_of(n) in ("armour", "shell"):  # the sheet's plates are mostly in the light
             base = base * 0.72 + light * 0.28
         col = np.repeat(base[None], len(me.vertices), 0)
         if fd is not None:  # the true surface normal at every corner that is left, and the sheet's lighter plate edges
@@ -82,7 +83,7 @@ def hero_objects(pose, fine, only=None):
             q = to_him(q.reshape(-1, 3) / S)
             nr = H.grad(fd, q)
             me.normals_split_custom_set_from_vertices(to_me(nr).tolist())
-            if mat_of(n) in ("plate", "plate2", "gold", "shell", "bolt"):
+            if mat_of(n) in EDGED:
                 t = np.cross(nr, [0.31, 0.52, 0.8])
                 t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9
                 b = np.cross(nr, t)
@@ -266,14 +267,13 @@ def carve(name, o, put):  # leaned hard into a turn to his left, the outside leg
 @cast("cj_stand")
 def _(o):  # for the likeness check against the sheet
     import poses
-    a = H.adult(poses.STAND)
-    build("cj_stand", a, [], o)
+    build("cj_stand", poses.EASE, [], o)
 
 
 @cast("cj_head")
 def _(o):  # his head and shoulders for the car: only what shows above the cockpit
     import poses
-    build("cj_head", H.adult(dict(poses.STAND, cape=None)), [], o, "helmet|visor|rim(visor|ear)|earlight|platebrow|platecheek|trimcrest|ventchin|gorget|seam_(helmet|platecheek)|plateshoulder|trimshoulder|platechest|trimchest")
+    build("cj_head", dict(poses.EASE, chest=(0, -3, 0), head=(0, 2, 0), cape=None), [], o, "shellhelm|visor|rimvisor|breather|clothjaw|vent|neckseal|seam_(shellhelm|armourchest)|armour(ridge|brim|valve|port|neck|chest|shoulder)|trim(ridge|port|chest|shoulder)")
 
 
 if __name__ == "__main__":

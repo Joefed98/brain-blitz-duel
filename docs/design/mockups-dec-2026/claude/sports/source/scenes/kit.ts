@@ -404,15 +404,23 @@ export function screen(c: Ctx, p: V3): [number, number] {
   return [((v.x + 1) / 2) * c.size.w, ((1 - v.y) / 2) * c.size.h];
 }
 
-/** Captain Joulz's armour (blender/soldier.py): painted steel, polished gold, a lit visor, a cloth cape. */
+/** Captain Joulz's armour (blender/soldier.py): black plate over black cloth, polished gold, a lit visor, a cloth cape. */
 export function soldier(o: T.Object3D): T.Object3D {
   const set = (n: string, f: (k: T.MeshPhysicalMaterial) => void) => dressMat(o, `cj_${n}`, f);
-  for (const n of ["plate", "plate2", "shell"])
+  for (const n of ["armour", "shell"])
     set(n, (k) => {
+      k.color.setRGB(1.2, 1.08, 0.94); // a true black: the sky's blue is not to turn it navy
       k.metalness = 0.12;
-      k.roughness = n === "plate2" ? 0.42 : 0.32;
+      k.roughness = 0.32;
       k.clearcoat = 0.8;
       k.clearcoatRoughness = 0.18;
+    });
+  for (const n of ["cloth", "glove", "seal"])
+    set(n, (k) => {
+      k.color.setRGB(1.35, 1.27, 1.16); // enough light in the black for the muscle under it to read
+      k.sheen = 0.35;
+      k.sheenColor = new T.Color("#8d93a0");
+      k.sheenRoughness = 0.5;
     });
   for (const n of ["gold", "bolt"])
     set(n, (k) => {
@@ -426,10 +434,6 @@ export function soldier(o: T.Object3D): T.Object3D {
     k.metalness = 0;
     k.roughness = 0.08;
     k.clearcoat = 1;
-  });
-  set("glow", (k) => {
-    k.emissive = new T.Color("#29dcff");
-    k.emissiveIntensity = 0.9;
   });
   for (const n of ["cape", "capein", "emblem"])
     set(n, (k) => {

@@ -22,7 +22,7 @@ Every sheet has today's screen, then start, mid-play, and the win and the loss a
 - Each picture is one frame from the repo's own engine (`createHost` in `src/lib/three/host.ts`), photographed in Chromium. No picture, texture or model is AI-generated.
 - The header is the app's real header, photographed from the running app (`source/header.ts`) with that moment's score and clock.
 - The athletes start from the MakeHuman base body (CC0), posed, dressed and cloth-simulated in Blender (`source/blender/`). The car, bikes, skis and courses are built from code.
-- Captain Joulz follows the round 4 master sheet on the Action mockup branch. He plays in Crazy Golf, Apex, Slipstream and Downhill. Crazy Golf shows no player today, so he is new there. Top Bins and Home Run have ordinary athletes, as today.
+- Captain Joulz follows the master sheet on the Action mockup branch: the final one in round 2's play screens, the round 4 one in the win and loss frames until their own pass. He plays in Crazy Golf, Apex, Slipstream and Downhill. Crazy Golf shows no player today, so he is new there. Top Bins and Home Run have ordinary athletes, as today.
 - The scores, times and splits are examples.
 
 ## Before any of this is built
@@ -43,7 +43,7 @@ MH_DATA=<makehuman/data> TEXDIR=<tmp> ARCHIVO=<archivo.ttf> python source/blende
 python source/blender/car.py <models>
 ```
 
-The armoured Captain Joulz of round 2 is built from the signed sheet's own source, on the Action mockup branch (`docs/design/mockups-dec-2026/claude/captain-joulz/source`). Until that branch is merged, point `CAPTAIN_SRC` at a copy of it:
+The final Captain Joulz of round 2 is built from the master sheet's own source, on the Action mockup branch (`docs/design/mockups-dec-2026/claude/captain-joulz/source`). Until that branch is merged, point `CAPTAIN_SRC` at a copy of it:
 
 ```bash
 CAPTAIN_SRC=<captain-joulz/source> python source/blender/soldier.py <models>

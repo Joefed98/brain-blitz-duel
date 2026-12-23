@@ -1,6 +1,6 @@
 # Sports mockups, part B: round 2, play screens
 
-**Joe's view so far:** Crazy Golf, Slipstream, Top Bins and Home Run are signed. Downhill and Apex have been redrawn from the review and wait for a yes.
+**Joe's view so far:** Crazy Golf, Slipstream, Top Bins and Home Run are signed. Captain Joulz is final and is now in every play screen he appears in. Downhill's and Apex's play screens wait for a yes.
 
 Pictures only. Each sheet shows round 1 beside round 2 at 390×844 and 375×667. The single frames are in `<game>/frames/` at 2×.
 
@@ -14,7 +14,7 @@ Pictures only. Each sheet shows round 1 beside round 2 at 390×844 and 375×667.
 | Slipstream    | [sheet](slipstream/slipstream-sheet.jpg)                          | start, mid-play                                                                   |
 | Top Bins      | [sheet](freekick/freekick-sheet.jpg)                              | drawing the shot                                                                  |
 | Home Run      | no change: [round 1's sheet](../homerun/homerun-sheet.jpg) stands |                                                                                   |
-| Captain Joulz | [picture](captain-joulz.jpg)                                      | the signed soldier, on the bike and on skis                                       |
+| Captain Joulz | [picture](captain-joulz.jpg)                                      | the final master sheet beside this model, on the bike and on skis                 |
 
 The win and loss frames are still round 1's, with the old Captain. They wait for stage 2.
 
@@ -22,7 +22,8 @@ The win and loss frames are still round 1's, with the old Captain. They wait for
 
 **Captain Joulz (Downhill, Slipstream, Apex)**
 
-- The large-headed round 4 version is gone from these screens. This is the armoured soldier from the signed sheet, built from that sheet's own model, so his proportions, armour, colours and visor are the sheet's.
+- This is the final Captain: black suit and armour, gold cape with a black bolt, pilot helmet with the cyan wraparound visor. He is built from the master sheet's own model, so his proportions, plates, colours and helmet are the sheet's. Only he and his shadow changed in Downhill and Slipstream.
+- Crazy Golf's play screens do not show him: the low camera Joe signed leaves him out of the aiming view. He is in its win and loss.
 - For the bike his cape is shorter and lies on his back. For skiing he has skis, bindings and poles. Nothing else is added.
 
 **Crazy Golf**
