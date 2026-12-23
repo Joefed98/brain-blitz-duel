@@ -664,8 +664,11 @@ def glyph_text(
     space=1.0,
     shear=0.0,
     grow=0.0,
+    width=None,
 ):
-    """Solid lettering straight from the font's outlines (quadratics flattened), centred on its cap height."""
+    """Solid lettering straight from the font's outlines (quadratics flattened), centred on its cap height.
+    width: set the word to exactly this width, corner to corner, with the same clear gap between every two letters
+    (the font's own side space, and `space`, are ignored)."""
     from fontTools.ttLib import TTFont
     from fontTools.pens.recordingPen import DecomposingRecordingPen
 
@@ -676,6 +679,7 @@ def glyph_text(
     cap = f["OS/2"].sCapHeight or 700
     x = 0
     loops = []
+    letters = []
     for ch in s:
         gn = cm.get(ord(ch))
         if gn is None:
@@ -730,8 +734,24 @@ def glyph_text(
                 if len(lp) > 1 and lp[0] == lp[-1]:
                     lp.pop()
                 loops.append([(px + x, py) for px, py in lp])
+        letters.append(loops)
+        loops = []
         x += gs[gn].width * space
     k = size / cap
+    if width:
+        ink = [
+            (min(px for l in q for px, _ in l), max(px for l in q for px, _ in l)) for q in letters
+        ]
+        # the slant adds its lean over the cap height, and the outline its growth on both sides
+        full = width / k - abs(shear) * cap - 2 * grow / k
+        gap = (full - sum(b - a for a, b in ink)) / (len(ink) - 1)
+        at = 0
+        for i, (a, b) in enumerate(ink):
+            letters[i] = [[(px - a + at, py) for px, py in l] for l in letters[i]]
+            at += b - a + gap
+        x = full
+        print(f"[text] {s}: {gap * k:.4f} between letters", flush=True)
+    loops = [l for q in letters for l in q]
     loops = [
         [((px - x / 2) * k + shear * (py - cap / 2) * k, (py - cap / 2) * k) for px, py in l]
         for l in loops

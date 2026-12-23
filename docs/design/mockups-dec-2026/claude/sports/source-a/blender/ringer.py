@@ -267,35 +267,36 @@ mq = lambda o: (
     ),
     o,
 )[1]
-A(mq(poly("mqb", arch(1.15, 0.25, 0, lift=0.10), 0.22, mt["lac"], 0.03)))
-A(mq(poly("mqg", arch(1.09, 0.215, 0, lift=0.094), 0.03, mt["gold"], 0.01, loc=(0, 0.02, 0.205))))
-A(mq(poly("mqf", arch(1.0, 0.150, 0, lift=0.085), 0.03, mt["navy"], 0.01, loc=(0, 0.055, 0.222))))
+A(mq(poly("mqb", arch(1.15, 0.337, 0, lift=0.10), 0.22, mt["lac"], 0.03)))
+A(mq(poly("mqg", arch(1.09, 0.302, 0, lift=0.094), 0.03, mt["gold"], 0.01, loc=(0, 0.02, 0.205))))
+A(mq(poly("mqf", arch(1.0, 0.237, 0, lift=0.085), 0.03, mt["navy"], 0.01, loc=(0, 0.055, 0.222))))
+WORD = 1.732  # the lettering, edge to edge, in a panel 2.0 wide
 sign = mq(
     glyph_text(
         "sign",
         "RINGER",
-        0.126,
+        0.157,
         0.05,
         mt["wht"],
         0.005,
-        (0, 0.156, 0.27),
+        (0.006, 0.162, 0.27),
         shear=0.14,
         grow=-0.003,
-        space=1.6,
+        width=WORD - 0.028,
     )
 )
 signb = mq(
     glyph_text(
         "signb",
         "RINGER",
-        0.126,
+        0.157,
         0.03,
         mt["mg"],
         0.005,
-        (0, 0.156, 0.252),
+        (0.006, 0.162, 0.252),
         shear=0.14,
         grow=0.011,
-        space=1.6,
+        width=WORD,
     )
 )
 for o in (sign, signb):
@@ -313,7 +314,7 @@ def bulb(M4, grp):
 
 B = Matrix.Translation(O) @ RX
 MQ = B @ Matrix.Translation((0, 2.72, 0.02)) @ Matrix.Rotation(D(8), 4, "X")
-ar = arch(1.045, 0.182, 0, n=60, lift=0.090)
+ar = arch(1.045, 0.269, 0, n=60, lift=0.090)
 per = [Vector((x, y)) for x, y in [(-1.045, 0.0)] + [(1.045, 0.0)] + ar[2:]]
 per = per + [per[0]]
 L = [0]

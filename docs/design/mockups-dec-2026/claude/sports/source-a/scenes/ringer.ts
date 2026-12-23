@@ -307,8 +307,8 @@ export async function draw(c: K.Ctx, frame: string) {
   const small = c.small;
   const cq = c.q.get("cam");
   let eye: K.V3 = small ? [0, -5.55, 3.75] : [0, -5.1, 4.6],
-    at: K.V3 = small ? [0, 1.5, 0.87] : [0, 1.36, 0.84],
-    fov = small ? 29.6 : 33.8;
+    at: K.V3 = small ? [0, 1.5, 0.965] : [0, 1.36, 0.94],
+    fov = small ? 30.2 : 33.8;
   if (cq) {
     const v = cq.split(",").map(Number);
     eye = [0, v[0]!, v[1]!];

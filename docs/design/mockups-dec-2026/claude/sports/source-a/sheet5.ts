@@ -1,5 +1,8 @@
 // bun sheet5.ts : the review fixes beside the pictures they replace → ../review-fix/before-and-after.jpg
+// With OLD=<folder> holding Ringer's first review-fix pictures: its new sign beside them
+//   → ../review-fix/alleyroll/sign-before-and-after.jpg
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { chromium } from "playwright";
 const at = (p: string) => new URL(p, import.meta.url).pathname;
 const b64 = (p: string) => readFileSync(at(p)).toString("base64");
@@ -30,17 +33,28 @@ h2{font-size:42px;margin:44px 0 18px;font-weight:800}h2 span{font-weight:500;col
 figure{margin:0}img{border-radius:22px;display:block}
 figcaption{font-size:24px;font-weight:700;margin-top:12px;color:#aab6da}.new figcaption{color:#ffc95c}`;
 const br = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
-const p = await br.newPage({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 1.25 });
-await p.setContent(
-  `<style>${css}</style><h1>Review fixes, now beside fixed<span>Play area 390 × 792 px on 390 × 844, and 375 × 615 px on 375 × 667</span></h1><main>${PAIRS.map(block).join("")}</main>`,
+async function page(html: string, out: string) {
+  const p = await br.newPage({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 1.25 });
+  await p.setContent(`<style>${css}</style>${html}`);
+  await p.evaluate(() => document.fonts.ready);
+  await p.waitForTimeout(500);
+  const box = (await p.locator("body").boundingBox())!;
+  await p.setViewportSize({ width: Math.ceil(box.width), height: Math.ceil(box.height) });
+  await p.screenshot({ path: at(out), type: "jpeg", quality: 87 });
+  await p.close();
+}
+const AREA = "<span>Play area 390 × 792 px on 390 × 844, and 375 × 615 px on 375 × 667</span>";
+await page(
+  `<h1>Review fixes, now beside fixed${AREA}</h1><main>${PAIRS.map(block).join("")}</main>`,
+  "../review-fix/before-and-after.jpg",
 );
-await p.evaluate(() => document.fonts.ready);
-await p.waitForTimeout(500);
-const box = (await p.locator("body").boundingBox())!;
-await p.setViewportSize({ width: Math.ceil(box.width), height: Math.ceil(box.height) });
-await p.screenshot({
-  path: at("../review-fix/before-and-after.jpg"),
-  type: "jpeg",
-  quality: 87,
-});
+const OLD = process.env.OLD;
+if (OLD) {
+  const pair = (w: number, h: number) =>
+    `<div class="p">${img(resolve(OLD, `${w}x${h}-mid.jpg`), w, h, "Now")}${img(`../review-fix/alleyroll/${w}x${h}-mid.jpg`, w, h, "Fixed", "new")}</div>`;
+  await page(
+    `<h1>Ringer: the sign${AREA}</h1><section><h2>Mid-play</h2><div class="r">${pair(390, 844)}${pair(375, 667)}</div></section>`,
+    "../review-fix/alleyroll/sign-before-and-after.jpg",
+  );
+}
 await br.close();
