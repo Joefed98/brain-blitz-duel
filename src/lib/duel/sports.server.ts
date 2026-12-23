@@ -40,7 +40,7 @@ import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_AGREED, MINIGOLF_REV_CL
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
-import { POOL_REV, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
+import { POOL_REV, POOL_REV_AGREED, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
 import { CURL6_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
@@ -279,8 +279,10 @@ export function generatePool(level?: string | null): PoolPuzzleData {
   // poolRev 8 (22 Dec 2026, the agreed gameplay decisions): a proved bank a level (poolBankV8.server.ts, pool-bank-v8.ts).
   // Checks written for poolRev 7 pin poolPreAgreed (poolRev 7 from its bank, exactly as before).
   if (dealPinned("poolPreAgreed")) return { type: "pool", seed: POOL_BANK_V7[arcadeSeed() % POOL_BANK_V7.length]!, poolRev: POOL_REV_BIG_BALL };
+  // poolRev 9 (23 Dec 2026, the one cue action) deals the same bank: the table is poolRev 8's. Checks written for poolRev 8
+  // pin poolPreCue.
   const bank = POOL_BANK_V8[level === "easy" || level === "hard" || level === "expert" ? level : "normal"];
-  return { type: "pool", seed: bank[arcadeSeed() % bank.length]!, poolRev: POOL_REV };
+  return { type: "pool", seed: bank[arcadeSeed() % bank.length]!, poolRev: dealPinned("poolPreCue") ? POOL_REV_AGREED : POOL_REV };
 }
 
 export function generateCurling(level?: string | null): CurlingPuzzleData {

@@ -1600,8 +1600,33 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: stdHelp(MINIGOLF_STD_SPEC_V5),
     },
-    // poolRev 8 (22 Dec 2026, the agreed gameplay decisions); poolRev 7's words stay for a check that pins `poolPreAgreed`.
-    pool: !dealPinned("poolPreAgreed") && !dealPinned("poolPreZones") ? {
+    // poolRev 9 (23 Dec 2026, the one cue action); poolRev 8's words (22 Dec 2026, the agreed gameplay decisions) stay for a
+    // check that pins `poolPreCue`, and poolRev 7's for one that pins `poolPreAgreed`.
+    pool: !dealPinned("poolPreCue") && !dealPinned("poolPreAgreed") && !dealPinned("poolPreZones") ? {
+      goal: "Pot your seven, spots or stripes, then the black, without a miss.",
+      how: [
+        { action: "Your set:", detail: "each table deals you spots or stripes; the tray at the bottom shows which, the ones you have potted as small gold dots. The black stays locked until they’re down." },
+        { action: "Drag to aim:", detail: "a slow drag turns the cue finely, a fast one swings it round." },
+        { action: "Take hold of the cue,", detail: "pull it back for power and push it through the cue ball to shoot." },
+        { action: "Spin:", detail: "place the red dot on the small cue ball, bottom right: high to follow, low to draw back, left or right for side." },
+        { action: "Leave a next pot:", detail: "pot one of yours and stop the cue ball where any of your balls has a clear, straight way to a pocket. It scores Position points, five times." },
+        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul (−10)." },
+        { action: "What counts as a next pot:", detail: "nothing between the cue ball and the ball, nothing between the ball and the pocket, no cushion needed. The ball is ringed when you leave one. After your last ball, it is the black.", helpOnly: true },
+        { action: "Tap the table", detail: "to point the cue straight at that spot.", helpOnly: true },
+        { action: "The aim line", detail: "runs to the first ball it hits and ends in a ghost ball, where the cue ball will meet it.", helpOnly: true },
+        { action: "Power", detail: "is how far you pull, not how fast you push. The gauge at the bottom shows it.", helpOnly: true },
+        { action: "To put the cue down,", detail: "let go without pushing, or touch with a second finger. Nothing is played.", helpOnly: true },
+        { action: "Two views:", detail: "where your phone shows the table from behind the cue ball, pinch in or tap the gold button to rise above the whole table, and spread or tap again to come back down. You can aim and shoot from both.", helpOnly: true },
+        { action: "The red dot", detail: "goes back to the middle after every shot. Side bends the bounce off a cushion.", helpOnly: true },
+        { action: "Cue ball potted:", detail: "a scratch; it comes back to its spot and costs you 5 seconds.", helpOnly: true },
+        { action: "The black is last:", detail: "it counts only once your seven are down (Easy: five).", helpOnly: true },
+        { action: "The black too early", detail: "(before then) ends your run with no black points.", helpOnly: true },
+        { action: "When time runs out,", detail: "a shot already played rolls to its end and counts. Everything you potted stays.", helpOnly: true },
+        { action: "Every layout is proved clearable", detail: "without a miss, with full Position points. The same table and set for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy needs five of your seven before the black, runs the object ball’s line all the way and a foul costs 5; Normal needs all seven, shows a shorter line and a foul costs 10; Hard packs the balls tighter and shortens the line again; Expert is the tightest, with only the ghost ball, and a foul costs 15.", helpOnly: true },
+      ],
+      score: liveStdHelp("pool", "Each foul costs 10 (Easy 5, Expert 15)."),
+    } : !dealPinned("poolPreAgreed") && !dealPinned("poolPreZones") ? {
       goal: "Pot your seven, spots or stripes, then the black, without a miss.",
       how: [
         { action: "Your set:", detail: "each table deals you spots or stripes; the chip top left shows which, the ones you have potted faded. The black stays locked until they’re down." },
@@ -3143,7 +3168,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Draft five poker hands, then pick a column.", how: "Take a card, then tap an empty square." },
   pyramid: { goal: "Clear the pyramid in pairs of 13.", how: "Tap two uncovered cards that add to 13." },
   minigolf: { goal: "Hole all five in few strokes.", how: "Pull back from the ball, then let go." },
-  pool: { goal: "Pot your seven, then the black.", how: "Drag to aim; pull back the cue to shoot." },
+  pool: { goal: "Pot your seven, then the black.", how: "Drag to aim; pull the cue back and push it through." },
   curling: { goal: "Beat the red stones to the button.", how: "Set the power, Throw, then tap fast to sweep." },
   blockfall: { goal: "Clear rows, and make the rest fall into more.", how: "Drag to move, tap to turn." },
   touchdown: { goal: "Land all five pads, slow, level and central.", how: "Turn with the left thumb; hold THRUST with the right." },

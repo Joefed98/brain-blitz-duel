@@ -98,7 +98,7 @@ console.log("2. The deal: poolRev 6 from its bank at every level; poolPreZones d
 {
   const bank6 = new Set(POOL_BANK_V6);
   const bank3 = new Set(POOL_BANK_V3);
-  ok(POOL_REV_ZONES === 6 && POOL_REV === 8, "poolRev 6 is dealt with poolPreBigBall pinned (rooms deal poolRev 8 since 22 Dec 2026: pool-v8-check)");
+  ok(POOL_REV_ZONES === 6 && POOL_REV === 9, "poolRev 6 is dealt with poolPreBigBall pinned (rooms deal poolRev 9 since 23 Dec 2026: pool-v9-check)");
   ok(POOL_BANK_V6.length === 60 && POOL_BANK_V6.every((s) => bank3.has(s)), `the bank is poolRev 3's layouts re-proved (${POOL_BANK_V6.length})`);
   setDealPin("poolPreBigBall", true);
   try {

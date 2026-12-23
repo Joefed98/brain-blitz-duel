@@ -345,6 +345,11 @@ export const DEAL_PINS = {
    * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
    */
   poolPreAgreed: { texts: true },
+  /**
+   * sports.server.ts: Cue Ball poolRev 8, before poolRev 9 (23 Dec 2026, the one cue action; the table, its physics and its
+   * layouts are poolRev 8's). Checks written for poolRev 8 pin it; the older pool pins win over it.
+   */
+  poolPreCue: { texts: true },
   /** sports.server.ts: Curl Champ curlRev 4's banks (Normal curlingBankV4, the levels curlingLevelBanks), before curlRev 5 (the signed Sports redesign, Dec 2026). */
   curlingPreRedesign: { texts: false },
   /**

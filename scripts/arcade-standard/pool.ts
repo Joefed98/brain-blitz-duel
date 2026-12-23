@@ -1,5 +1,6 @@
 /**
- * arcade-standard-check's entry for `pool` (see ./entry.ts): Cue Ball poolRev 8 (22 Dec 2026, the agreed gameplay
+ * arcade-standard-check's entry for `pool` (see ./entry.ts): Cue Ball poolRev 9 (23 Dec 2026, the one cue
+ * action; the sim and the parts are poolRev 8's: pool-v9-check), and poolRev 8 (22 Dec 2026, the agreed gameplay
  * decisions: your balls 140, the black 30, Position 30 by the next clear pot; rooms deal poolBankV8, a bank a level);
  * poolRev 7's lines below read on its own game. Cue Ball poolRev 7 (19 Dec 2026: poolRev 6's rules and parts
  * with the gallery's bigger ball; rooms deal poolBankV7, every layout's witness 200 at every level); poolRev 6 (Dec 2026, the signed Sports redesign:
@@ -39,8 +40,9 @@ const witnessV6 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v6.j
 const witnessV7 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v7.json", import.meta.url), "utf8")) as Record<string, string>;
 const witnessV8 = JSON.parse(readFileSync(POOL_WITNESS_V8, "utf8")) as Record<string, number[][]>;
 /** A poolRev 8 bank layout's witness shots, played at a second's pause through the server's replay. */
+const shotsV8 = (level: PoolLevelName, seed: number) => (witnessV8[`${level}:${seed}`] ?? []).map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! }));
 const runV8 = (level: PoolLevelName, seed: number) => {
-  const shots = (witnessV8[`${level}:${seed}`] ?? []).map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! }));
+  const shots = shotsV8(level, seed);
   return replayPoolRun(seed, playV8(seed, shots, level).raw, 8, level === "normal" ? undefined : level);
 };
 const game7 = poolGameFor(7);
@@ -62,8 +64,10 @@ const stdCase: StdCase = {
   fullAt: POOL_SPOTS,
   older: () => ({ ...game.init(SEED), rev: 0 }),
   extra(ok) {
+    // poolRev 9 (23 Dec 2026): poolRev 8's parts on the new stamp.
+    ok(POOL_BANK_V8.normal.slice(0, 6).every((seed) => replayPoolRun(seed, playV8(seed, shotsV8("normal", seed), "normal").raw, 9).score === 200), "pool: poolRev 9 scores poolRev 8's proved runs 200");
     // poolRev 8 (22 Dec 2026).
-    ok(POOL_REV === 8 && POOL_STD_SPEC.parts.map((p) => `${p.key} ${p.max}`).join(",") === "core 140,black 30,position 30", "pool: poolRev 8's parts are Your balls 140, Black 30 and Position 30");
+    ok(POOL_REV === 9 && POOL_STD_SPEC.parts.map((p) => `${p.key} ${p.max}`).join(",") === "core 140,black 30,position 30", "pool: poolRev 8's parts are Your balls 140, Black 30 and Position 30");
     for (let n = 0; n <= 7; n++) ok(part(final({ spotsDown: 7, positions: n }), "position") === Math.min(30, 6 * n), `pool: poolRev 8, ${n} positions → ${Math.min(30, 6 * n)}`);
     for (let n = 0; n <= 7; n++) ok(part(final({ spotsDown: n }), "core") === 20 * n, `pool: poolRev 8, ${n} of your seven → ${20 * n}`);
     const easy8 = poolGameFor(8, undefined, "easy");

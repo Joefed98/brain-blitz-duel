@@ -1788,6 +1788,8 @@ const GAMES: Game[] = [
   { key: "homerun/v9-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(9, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 9, "expert"), seedFor: (n: number) => homerunDealSeedV8(n, "expert") },
   // Crazy Golf golfRev 7 (23 Dec 2026, the club strikes the ball): every level's courses, appended last.
   { key: "minigolf/v7", game: minigolfGameFor(...mgV7(0)), gameFor: (seed: number) => minigolfGameFor(...mgV7(seed)), seedFor: (n: number) => n, checkpoint: minigolfCheckpoint, mode: "events", rate: 40, encode: encodeMinigolfRun, replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV7(seed)) },
+  // Cue Ball poolRev 9 (23 Dec 2026, the one cue action; the table is poolRev 8's), appended last.
+  { key: "pool/v9", game: poolGameFor(9), seedFor: (n: number) => poolBankV8SeedFor(n), checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 9) },
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */
