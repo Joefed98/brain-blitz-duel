@@ -228,11 +228,11 @@ export function pool3dSphereBox(cam: CameraMatrices, c: Vec3, r: number): { left
 /* ============================== poolRev 9: behind the white, and above ============================== */
 
 /**
- * poolRev 9's two views (the signed mockup, sports rounds 5 and 6; Trial figures): low behind the white along the aim, and
- * straight down on the whole table. `back` and `up` place the eye from the white's centre (m), `whiteAt` is where the white
+ * poolRev 9's two views (Trial figures): behind the white along the aim, high up (the final mockup, camera B, sports
+ * direction-fix, 23 Dec 2026; fitted to its pockets, baulk line and white within 1 px), and straight down on the whole table. `back` and `up` place the eye from the white's centre (m), `whiteAt` is where the white
  * stands down the frame (a share of its height).
  */
-export const POOL9_VIEW = { back: 0.55, up: 0.17, fov: 40, whiteAt: 0.75, aboveFov: 24, aboveHalfW: 0.75, aboveHalfL: 1.365, margin: 4 } as const;
+export const POOL9_VIEW = { back: 0.215, up: 1.1, fov: 78, whiteAt: 0.68, aboveFov: 24, aboveHalfW: 0.75, aboveHalfL: 1.365, margin: 4 } as const;
 
 /** A view as an orbit about a point: the look-at point, the way it faces (radians, the aim's own angle), how far down it tips. */
 interface Orbit {
@@ -272,13 +272,16 @@ export function pool3dCueCamera(frame: { w: number; h: number }, white: { x: num
   let turn = -Math.PI / 2 - yaw;
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));
   const rise = 1 - (1 - n) * (1 - n);
+  // The picture's size grows evenly: the lens narrows from wide to long on the way, and the eye draws back to suit.
+  const fov = lerp(V.fov, V.aboveFov, n);
+  const size = lerp(D * half, dist * t, rise);
   return cameraMatrices(
     orbitPose({
       at: lerp3(low.at, [0, 0, 0], rise),
       yaw: yaw + turn * smooth((n - 0.25) / 0.75),
       tip: lerp(tip, Math.PI / 2, rise),
-      dist: Math.exp(lerp(Math.log(D), Math.log(dist), rise)),
-      fov: lerp(V.fov, V.aboveFov, n),
+      dist: size / Math.tan((fov * Math.PI) / 360),
+      fov,
     }),
     frame.w,
     frame.h,

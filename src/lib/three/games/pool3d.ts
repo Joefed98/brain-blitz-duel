@@ -46,7 +46,6 @@ import {
   RingGeometry,
   Scene,
   Shape,
-  ShapeGeometry,
   SphereGeometry,
   SpotLight,
   SRGBColorSpace,
@@ -748,10 +747,9 @@ class PoolView implements ThreeView<PoolState> {
   private slide: { x: number; y: number; at: number } | null = null;
   private wasAiming = false;
   private struck: { x: number; y: number; dir: { x: number; y: number }; across: number; high: number } | null = null;
-  /** poolRev 9's lines at the balls' height: the white's own path after the hit, its bounce with side; the arrow; the dot. */
+  /** poolRev 9's lines at the balls' height: the white's own path after the hit, its bounce with side; the dot. */
   private readonly pathLine: Mesh;
   private readonly bendLine: Mesh;
-  private readonly arrow: Mesh;
   private readonly touchDot: Mesh;
 
   constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement, cueRev: boolean) {
@@ -796,16 +794,9 @@ class PoolView implements ThreeView<PoolState> {
     };
     this.pathLine = faint(0xffffff, 0.35);
     this.bendLine = faint(0xf2c75c, 0.8);
-    const head = new Shape();
-    head.moveTo(0, 0.022);
-    head.lineTo(-0.012, 0);
-    head.lineTo(0.012, 0);
-    this.arrow = new Mesh(new ShapeGeometry(head), new MeshBasicMaterial({ color: 0xf2c75c, depthWrite: false, toneMapped: false, transparent: true, side: DoubleSide }));
-    this.arrow.renderOrder = 3;
-    this.arrow.visible = false;
     this.touchDot = new Mesh(new SphereGeometry(0.0045, 12, 8), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
     this.touchDot.visible = false;
-    scene.add(this.arrow, this.touchDot);
+    scene.add(this.touchDot);
     this.ghost = new Mesh(new RingGeometry(RD * 0.9, RD, 40), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
     this.ghost.rotation.x = -Math.PI / 2;
     this.ghost.renderOrder = 3;
@@ -1032,7 +1023,7 @@ class PoolView implements ThreeView<PoolState> {
     this.aimLine.visible = false;
     this.objLine.visible = false;
     this.ghost.visible = false;
-    this.pathLine.visible = this.bendLine.visible = this.arrow.visible = this.touchDot.visible = false;
+    this.pathLine.visible = this.bendLine.visible = this.touchDot.visible = false;
     if (cueRev && !replay) {
       this.placeCue(s, aim, play, up);
       this.placeGuide(s, aim, cueB, up);
@@ -1211,7 +1202,7 @@ class PoolView implements ThreeView<PoolState> {
     const g = aim && white ? poolAimGuide(s, aim) : null;
     if (!g || !white) return;
     const h = 0.003 + (this.ballY - 0.003) * (1 - up);
-    const thin = 0.4 + 0.6 * up;
+    const thin = 0.55 + 0.45 * up;
     const lay = (m: Mesh, x0: number, y0: number, x1: number, y1: number, from = 0) => {
       const l = Math.hypot(x1 - x0, y1 - y0);
       m.visible = l > from + 1;
@@ -1239,13 +1230,6 @@ class PoolView implements ThreeView<PoolState> {
       lay(this.objLine, g.ball.x0, g.ball.y0, g.ball.x1, g.ball.y1, Math.max(0, this.rd / M - R));
       (this.objLine.material as MeshBasicMaterial).color.setHex(0xf2c75c);
       (this.objLine.material as MeshBasicMaterial).opacity = 0.95;
-      if (this.objLine.visible) {
-        const p = pool3dPoint(g.ball.x1, g.ball.y1, h);
-        this.arrow.visible = true;
-        this.arrow.position.set(p[0], p[1], p[2]);
-        this.arrow.rotation.copy(this.objLine.rotation);
-        this.arrow.scale.setScalar(0.8 + 0.4 * up);
-      }
     }
     if (g.path) lay(this.pathLine, g.path.x0, g.path.y0, g.path.x1, g.path.y1);
     if (g.bend) lay(this.bendLine, g.bend.x0, g.bend.y0, g.bend.x1, g.bend.y1);

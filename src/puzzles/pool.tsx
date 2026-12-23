@@ -484,8 +484,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         fitWorld
         scene={scene}
         sceneKey={() => lookKey(lookRef.current)}
-        // poolRev 9's set is the tray at the foot of the table.
-        {...(v9 ? {} : { hud: { height: 32, worldW: POOL_W, draw: (ctx: CanvasRenderingContext2D, s: PoolState) => drawPoolHud(ctx, s, lookRef.current) } })}
+        hud={{ height: 32, worldW: POOL_W, draw: (ctx, s) => drawPoolHud(ctx, s, lookRef.current) }}
         seed={data?.seed ?? 1}
         enabled={data !== null}
         locked={locked}

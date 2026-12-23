@@ -336,21 +336,22 @@ export function usePoolCue(refs: CueRefs) {
       }
     }
   };
-  /** The map sits in the play area's own corner, past the world box where the view is wider than it. */
+  /** The map sits in the play area's bottom left corner (the final mockup), past the world box where the view is wider than it. */
   const fitMap = (m: HTMLCanvasElement) => {
     const a = arena();
     const slot = a?.closest<HTMLElement>("[data-arena-slot]");
     if (!a || !slot) return;
-    const width = Math.round(Math.min(96, Math.max(70, slot.clientWidth * 0.225)));
+    const width = Math.round(Math.min(96, Math.max(70, Math.min(slot.clientWidth * 0.23, slot.clientHeight * 0.146))));
     const key = `${a.clientWidth}:${slot.clientWidth}:${slot.clientHeight}`;
     if (m.dataset["fit"] === key) return;
     m.dataset["fit"] = key;
     const ab = a.getBoundingClientRect();
     const sb = slot.getBoundingClientRect();
     m.style.left = `${Math.round(sb.left - ab.left) + 10}px`;
-    m.style.top = `${Math.round(sb.top - ab.top) + 10}px`;
+    const height = Math.round((width * POOL_MAP_H) / POOL_MAP_W);
+    m.style.top = `${Math.round(sb.bottom - ab.top) - height - 10}px`;
     m.style.width = `${width}px`;
-    m.style.height = `${Math.round((width * POOL_MAP_H) / POOL_MAP_W)}px`;
+    m.style.height = `${height}px`;
   };
 
   if (refs.on) {

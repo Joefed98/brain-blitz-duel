@@ -27,7 +27,8 @@ the tip reaches the white) are poolRev 8's exactly: pool-v9-check plays every la
   length alone is the power) and push it through. The shot goes on the tick the tip is home. A push let go on the move
   carries through; letting go otherwise, or a second finger, plays nothing. The tip's dot goes back to the middle after
   each shot.
-- **The views** (display and touch mapping only, never logged): low behind the white or above the table (`PoolCamera`,
+- **The views** (display and touch mapping only, never logged): high behind the white (the final mockup's camera B, 23 Dec 2026:
+  1.1 m up, `POOL9_VIEW`) with the table map at the bottom left, or above the table (`PoolCamera`,
   `pool3dCueCamera`), by the pinch, the gold button or V. The strike lifts the camera in 0.35 s; the balls at rest, it is
   back behind the white in 0.45 s, always. The view behind the white needs the game's 3D view, off for players until Joe's
   phone test: `bash scripts/phone-test-3d.sh` on the laptop, then `/practice?game=pool&3d=pool` on the phone at the address it

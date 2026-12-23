@@ -34,7 +34,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · 23 December 2026 · One cue action, built as `poolRev` 9. Drag to aim; take hold of the cue, pull it back and push it through the white to shoot. The length of the pull alone is the power. Spin is where the tip meets the white: a small cue ball beside the table holds a red dot for follow, draw and side, and it goes back to the middle after every shot. Letting go without pushing, or a second finger, puts the cue down and plays nothing.
 
-**Agreed** · Two views, the same shot from both: low behind the white, or above the whole table. Pinch in, or press the gold button (V on a computer), to rise; spread, or press again, to come down. After the strike the view lifts to show the roll, and always comes back behind the white. Phones without 3D, or on reduced motion or battery saver, play from above. The view behind the white is off for players until Joe's phone test (`scripts/phone-test-3d.sh`, then `/practice?game=pool&3d=pool`).
+**Agreed** · Two views, the same shot from both: from high behind the white, or above the whole table. Pinch in, or press the gold button (V on a computer), to rise; spread, or press again, to come down. After the strike the view lifts to show the roll, and always comes back behind the white. Phones without 3D, or on reduced motion or battery saver, play from above. The view behind the white is off for players until Joe's phone test (`scripts/phone-test-3d.sh`, then `/practice?game=pool&3d=pool`).
 
 **Agreed** · The balls are seen turning as they roll. The table, its physics, the layouts, the aim line's length by level and the recorded shot (direction, power, tip) are `poolRev` 8's.
 
