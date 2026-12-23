@@ -1,10 +1,12 @@
 // Captain Joulz, drawn: flat shapes, two or three tones and an ink line, in plain Canvas 2D, the way the 2D games' scenes are drawn.
+// The build is the 3D model's (human.py): the plates' outlines were laid over its three-quarter picture (soldier2d.js) and then hung on his joints, so they follow him into every pose. The helmet is helmet2d.js.
 // skeleton.json says where his joints fall in each pose (skeleton.py); every shape on them is drawn here. 200 px to the unit: he stands 400 px tall.
+import { HELMET } from "./helmet2d.js";
 const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const INK = "#06070C";
-export const SUIT = { base: "#232833", shade: "#12151C", light: "#3B4455" };
-export const ARMOUR = { base: "#394254", shade: "#1D222D", light: "#7787A2" };
-export const GLOVE = { base: "#1D212B", shade: "#0F1218", light: "#3A4354" };
+export const SUIT = { base: "#20242C", shade: "#111419", light: "#3C434F" };
+export const ARMOUR = { base: "#2B313B", shade: "#161A20", light: "#8592A3" };
+export const GLOVE = { base: "#1B1F27", shade: "#0D0F14", light: "#3B4350" };
 export const GOLD = { base: "#FFB92B", shade: "#D27F10", light: "#FFE48A" };
 const CAPE = { base: "#FFB225", shade: "#DB8412", deep: "#B9660B", light: "#FFCE57" }, CAPEIN = { base: "#EE9C1C", shade: "#C87410", deep: "#A5580A", light: "#FFBE42" };
 export const CYAN = "#35E6FF";
@@ -31,49 +33,13 @@ const limb = (a, b, r0, r1, belly = 0, at = 0.35) => { const d = V.norm(V.sub(b,
 const line = (g, p, w, col) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.lineWidth = w; g.strokeStyle = col; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(); };
 const lit = (g, P, col, blur, a = 1) => { g.save(); g.shadowColor = col; g.shadowBlur = blur; g.globalAlpha = a; g.fillStyle = col; g.fill(P); g.fill(P); g.restore(); };
 
-/** The helmet, drawn from three sides: his head's centre at 0, 0, its height about 58. */
-const M = (p) => p.map(([x, y, c]) => [-x, y, c]);
-export const HEAD = {
-  quarter(g, k, sm) {
-    const o = { ink: k }, U = sm ? -3.4 : 0, J = sm ? 2.6 : 0, dy = (p, d) => p.map(([x, y]) => [x, y + d]);
-    cel(g, poly([[-23, -14], [-13, -31], [8, -34], [22, -25], [27, -8], [25, 14], [12, 27], [-8, 26], [-22, 14]]), ARMOUR, { ...o, ds: 7 }); // the shell
-    g.fillStyle = SUIT.base; g.fill(poly([[-22, -8], [-15, -10], [-12, 10], [-4, 24], [-9, 25], [-21, 13]])); // its shaded flank
-    cel(g, poly([[-6, -36], [10, -38], [20, -29], [14, -26], [-2, -29]]), ARMOUR, { ...o, ds: 2, ink: k * 0.8 }); // crest, behind
-    const glass = poly([[-9, -9 + U], [6, -7 + U], [15, -2 + U], [27, -9 + U], [27, 9 + J], [25.5, 14 + J], [23, 9 + J], [16, 6 + J], [7, 8 + J], [4.5, 12 + J], [2.5, 5 + J], [-1, 20], [-6.5, 8]]);
-    lit(g, glass, CYAN, sm ? 26 : 16, 0.8); g.lineWidth = k * (sm ? 1.1 : 1.9); g.strokeStyle = INK; g.lineJoin = "round"; g.stroke(glass); g.fillStyle = "#1FC4F0"; g.fill(glass);
-    g.save(); g.clip(glass); g.fillStyle = "#7BF6FF"; g.fill(poly([[-9, -16], [28, -16], [28, sm ? 5 : 3], [-8, sm ? 5 : 3]])); g.fillStyle = "rgba(255,255,255,0.85)"; g.fill(poly([[-5, -10], [0, -10], [5, 12], [0, 14]])); g.fill(poly([[2, -10], [4, -10], [9, 10], [7, 11]])); g.restore();
-    cel(g, poly(dy([[-1, 21 - J], [2.8, 8], [5, 14], [8, 9.5], [16, 7.6], [23, 11], [25, 15.5], [27, 11], [26, 20], [20, 28 - J], [8, 30 - J], [-3, 26 - J]], J)), ARMOUR, { ...o, ds: 5, dl: 1.6, ink: k * 0.8 }); // jaw
-    line(g, [[9.5, 11], [12.5, 29]], k * 0.55, INK); line(g, [[21, 12], [19.5, 28]], k * 0.55, INK); for (const y of sm ? [17.5, 22.5] : [15, 18.6, 22]) line(g, [[13.6, y], [18, y]], k * 0.6, INK);
-    cel(g, poly([[-20, 5], [-9, 4], [-6, 12], [1, 22.5], [10, 25], [7, 30.5], [-7, 28.5], [-17, 17]]), ARMOUR, { ...o, ds: 4, dl: 1.8, ink: k * 0.85 }); // the cheek guard
-    line(g, [[-6.5, 18.5], [1, 26]], 2.8, CYAN); 
-    cel(g, poly(dy([[-26, -16], [-29, -23], [-14, -24], [4, -19], [15, -13], [28, -18], [29, -9], [15, -1.5], [2, -8], [-10, -11]], U)), { ...ARMOUR, base: "#465166" }, { ...o, ds: 4, dl: 2.2, ink: k * 0.95 }); // the brow's two wings
-    cel(g, poly([[7, -35], [15, -36], [20.5, -25], [20.5, -11 + U], [16.8, 2.5 + U], [12, -9 + U], [10, -22]]), { ...ARMOUR, base: "#56637B" }, { ...o, ds: 3, dl: 1.6, ink: k * 0.9 }); // the spearhead
-    const hub = poly([[-21, -4], [-15, -7], [-9.5, -4], [-9.5, 3.5], [-15, 7], [-21, 3.5]]); cel(g, hub, ARMOUR, { ...o, ds: 2, dl: 1.6, ink: k * 0.8 });
-    lit(g, poly(BOLT.map(([x, y]) => [-15.2 + x * 34, -y * 34])), CYAN, 5); lit(g, poly(BOLT.map(([x, y]) => [16 + x * 32, -16 - y * 36])), CYAN, 5);
-  },
-  front(g, k) {
-    const o = { ink: k }, two = (p) => [...p, ...M(p).reverse()];
-    cel(g, poly(two([[-9, -35], [-20, -27], [-26, -10], [-26, 12], [-14, 26]])), ARMOUR, { ...o, ds: 5 });
-    for (const s of [1, -1]) { const m = (p) => (s > 0 ? p : M(p)); cel(g, poly(m([[-31, -5], [-25, -8], [-25, 6], [-31, 3]])), ARMOUR, { ...o, ds: 2, ink: k * 0.8 }); lit(g, poly(m([[-31, -3], [-29.5, -3], [-29.5, 1], [-31, 1]])), CYAN, 3); }
-    const glass = poly(two([[0, -1], [-9, -6], [-23, -10], [-23, 6], [-18.5, 21], [-13, 6.5], [-11, 11.5], [-6, 8]]));
-    lit(g, glass, CYAN, 16, 0.75); g.lineWidth = k * 1.9; g.strokeStyle = INK; g.lineJoin = "round"; g.stroke(glass); g.fillStyle = "#1FC4F0"; g.fill(glass);
-    g.save(); g.clip(glass); g.fillStyle = "#7BF6FF"; g.fillRect(-26, -12, 52, 15); g.fillStyle = "rgba(255,255,255,0.85)"; g.fill(poly([[-19, -12], [-13, -12], [-7, 18], [-13, 18]])); g.fill(poly([[-10.5, -12], [-8, -12], [-2, 18], [-4.5, 18]])); g.restore();
-    cel(g, poly(two([[-6, 9.5], [-10.5, 13.5], [-12.6, 9], [-17.8, 24], [-10, 30]])), ARMOUR, { ...o, ds: 4, dl: 1.6, ink: k * 0.8 });
-    for (const s of [1, -1]) { line(g, [[-6 * s, 11], [-3.4 * s, 29.5]], k * 0.55, INK); const m = (p) => (s > 0 ? p : M(p)); cel(g, poly(m([[-27, 6], [-23, 8], [-19.5, 22.5], [-11, 26], [-13, 31], [-25, 24]])), ARMOUR, { ...o, ds: 2.4, dl: 1.6, ink: k * 0.85 }); line(g, m([[-24.4, 14], [-21.6, 23]]), 2.2, CYAN); }
-    for (const y of [15, 18.8, 22.6]) line(g, [[-2.6, y], [2.6, y]], k * 0.6, INK);
-    for (const s of [1, -1]) cel(g, poly((s > 0 ? (p) => p : M)([[-3, -14], [-12, -19], [-30, -27], [-29, -13], [-22, -9.5], [-8, -5.5], [-1, 0]])), { ...ARMOUR, base: "#465166" }, { ...o, ds: 4, dl: 2.2, ink: k * 0.95 });
-    cel(g, poly(two([[0, 4], [-4.6, -10], [-5.8, -24], [-5, -36]])), { ...ARMOUR, base: "#56637B" }, { ...o, ds: 3, dl: 1.6, ink: k * 0.9 }); lit(g, poly(BOLT.map(([x, y]) => [x * 36, -16 - y * 36])), CYAN, 5);
-  },
-  back(g, k) {
-    const o = { ink: k }, two = (p) => [...p, ...M(p).reverse()];
-    for (const s of [1, -1]) { const m = (p) => (s > 0 ? p : M(p)); cel(g, poly(m([[-31, -5], [-25, -8], [-25, 6], [-31, 3]])), ARMOUR, { ...o, ds: 2, ink: k * 0.8 }); cel(g, poly(m([[-20, -20], [-31, -27], [-29, -15], [-22, -12]])), { ...ARMOUR, base: "#465166" }, { ...o, ds: 2, ink: k * 0.9 }); }
-    cel(g, poly(two([[-9, -35], [-20, -27], [-26, -10], [-25, 14], [-13, 27]])), ARMOUR, { ...o, ds: 7 }); for (const s of [1, -1]) { line(g, [[-13 * s, -31], [-15 * s, 20], [-10 * s, 26]], 1.6, ARMOUR.light); line(g, [[-15 * s, -12], [-25.4 * s, -10]], 1.6, ARMOUR.light); }
-    cel(g, poly(two([[-6.4, -37], [-7, 4], [-3.4, 9]])), { ...ARMOUR, base: "#56637B" }, { ...o, ds: 3, dl: 1.6, ink: k * 0.9 });
-  },
-};
+/** For a small picture: the light along his lit edges is wider and paler, so black armour still has a shape on a dark scene. */
+export const lifted = (bold) => (g, P, c, o = {}) => paint(g, P, bold > 1.3 && c.light in PALE ? { ...c, light: PALE[c.light] } : c, { ...o, dl: (o.dl ?? 2.4) * (1 + (bold - 1) * 1.7) });
+const paint = cel, PALE = { "#3C434F": "#7A8797", "#3B4350": "#7A8797", "#8592A3": "#B4C1D0" };
 
 export function drawCaptain(g, K, { side = "quarter", bold = 1, grip = [] } = {}) {
-  const ink = 3.2 * bold, L3 = (o, R) => (x, y, z) => [0, 1].map((i) => o[i] + x * R[0][i] + y * R[1][i] + z * R[2][i]), away = side === "back";
+  const cel = lifted(bold);
+  const small = bold > 1.05, ink = small ? 2.9 * bold : 2.0, edge = small ? ink * 1.15 : 2.0, L3 = (o, R) => (x, y, z) => [0, 1].map((i) => o[i] + x * R[0][i] + y * R[1][i] + z * R[2][i]), away = side === "back";
   const chest = L3(K.chs, K.Rc), hips = L3(K.pel, K.Rp), d2 = (R, i) => [R[i][0], R[i][1]];
   const ring = (f, z, rx, ry, x0 = 0) => Array.from({ length: 16 }, (_, i) => f(x0 + rx * Math.cos((i * TAU) / 16), ry * Math.sin((i * TAU) / 16), z));
 
@@ -93,7 +59,7 @@ export function drawCaptain(g, K, { side = "quarter", bold = 1, grip = [] } = {}
   };
 
   // ------------------------------------------------------------------ arms and legs
-  const cloth = (a, b, c, r, sh) => { const A = limb(a, b, r[0], r[1], r[4] ?? 1), B = limb(b, c, r[1], r[2], r[3], 0.3), U = join(A, B); g.lineWidth = ink * 2; g.lineJoin = "round"; g.strokeStyle = INK; g.stroke(U); cel(g, A, SUIT, { ink: 0, ds: r[0] * 0.42, dl: 1.8 }); cel(g, B, SUIT, { ink: 0, ds: r[1] * 0.42, dl: 1.8 }); g.fillStyle = SUIT.base; g.beginPath(); g.arc(b[0], b[1], r[1] * 0.72, 0, TAU); g.fill(); const d = V.norm(V.sub(b, a)), e = V.norm(V.sub(c, b)), i = V.norm(V.sub(e, d)); if (V.len(V.sub(e, d)) > 0.35) for (const t of [-0.22, 0.12]) { const q = V.add(V.add(b, i, r[1] * 0.95), V.mix(d, e, 0.5 + t), t * r[1] * 2.2); line(g, [q, V.add(q, i, -r[1] * (0.75 - Math.abs(t)))], ink * 0.42, INK); } };
+  const cloth = (a, b, c, r, sh) => { const A = limb(a, b, r[0], r[1], r[4] ?? 1), B = limb(b, c, r[1], r[2], r[3], 0.3), U = join(A, B); g.lineWidth = ink * 2; g.lineJoin = "round"; g.strokeStyle = INK; g.stroke(U); cel(g, A, SUIT, { ink: 0, ds: r[0] * 0.42, dl: 1.8 }); cel(g, B, SUIT, { ink: 0, ds: r[1] * 0.42, dl: 1.8 }); g.fillStyle = SUIT.base; g.beginPath(); g.arc(b[0], b[1], r[1] * 0.97, 0, TAU); g.fill(); const d = V.norm(V.sub(b, a)), e = V.norm(V.sub(c, b)), i = V.norm(V.sub(e, d)); if (V.len(V.sub(e, d)) > 0.35) for (const t of [-0.22, 0.12]) { const q = V.add(V.add(b, i, r[1] * 0.95), V.mix(d, e, 0.5 + t), t * r[1] * 2.2); line(g, [q, V.add(q, i, -r[1] * (0.75 - Math.abs(t)))], ink * 0.42, INK); } };
   const plateOn = (a, b, prof, c = ARMOUR, front = null, o = {}) => { const d = V.norm(V.sub(b, a)), l = V.len(V.sub(b, a)); let n = V.perp(d); if (front && n[0] * front[0] + n[1] * front[1] < 0) n = [-n[0], -n[1]]; const at = ([t, w, k]) => [...V.add(V.add(a, d, t * l), n, w), k ?? 1]; const P = curve(prof.map(at)); cel(g, P, c, { ink: ink * 0.85, ds: 5, dl: 2.2, ...o }); return at; };
   const hand = (s) => {
     const R = K["Rhand" + s], w = K["wr" + s], f = L3(w, R), kind = K.shape[s];
@@ -107,30 +73,39 @@ export function drawCaptain(g, K, { side = "quarter", bold = 1, grip = [] } = {}
     }
   };
   const arm = (s) => {
-    const a = K["sh" + s], b = K["el" + s], c = K["wr" + s]; cloth(a, b, c, [19, 14, 10.5, 2.5, 1.5]); hand(s);
+    const a = K["sh" + s], b = K["el" + s], c = K["wr" + s]; cloth(a, b, c, [15.5, 13, 9.4, 2.2, 1.2]); hand(s);
     const out = V.norm(V.sub(b, V.mix(a, c, 0.5))), l = V.len(V.sub(c, b)); // the guard on the forearm: a long plate with a point at the elbow
-    if (l > 24) { const at = plateOn(b, c, [[-0.10, 9], [0.10, 17.5], [0.5, 17], [0.92, 13], [0.99, 0], [0.92, -9], [0.42, -8.5], [0.20, -3]], ARMOUR, out); line(g, [at([0.93, 12.4]), at([0.985, 0]), at([0.93, -8.4])], ink * 1.0, GOLD.base); line(g, [at([0.10, 9]), at([0.5, 9]), at([0.84, 6])], ink * 0.42, ARMOUR.light); }
-    else { const P = new Path2D(); P.arc(c[0], c[1], 14, 0, TAU); }
+    if (l > 24) { const at = plateOn(b, c, [[0.06, 13.4, 0], [0.12, 6], [0.20, -5], [0.36, -10.2], [0.74, -7.4, 0], [0.79, 3.4], [0.86, 10.6, 0], [0.68, 12], [0.42, 15], [0.16, 16.4]].map(([t, w, k]) => [t, w, k === 0 ? 1 : 0]), ARMOUR, out); const e = [at([0.835, 9.8]), at([0.78, 3.0]), at([0.735, -6.6])]; line(g, e, edge * 1.9, INK); line(g, e, edge, GOLD.base); if (!small) line(g, [at([0.20, 7.4]), at([0.46, 5]), at([0.74, 3.8])], 1.1, "#5F6B79"); }
+    else { const P = new Path2D(); P.arc(c[0], c[1], 11, 0, TAU); }
+  };
+  // the shoulder plates: a cap that hugs the shoulder, open toward the chest, that edge in gold. t runs down the arm, w outward from him.
+  const PAD = {
+    near: { P: [[-20.4, 12.5, 1], [-23.4, -5.5, 1], [-18.9, -11.7, 1], [-12.5, -9.4], [-1.8, -4.2], [8.9, -2.4], [27.1, 3.3, 1], [26.6, 9.9], [23, 16], [23.5, 20.8], [16.1, 24.3], [3.7, 23.6], [-8.1, 19.8]], gold: [[-23.2, -6.8], [-18.5, -11.3], [-2.3, -4.1], [7.6, -2.2], [25.8, 3.4]], face: [[-20.4, 12.5], [-16.6, -7.2], [2.5, 6.3], [-2, 19.9]], low: [[-2, 19.9], [2.5, 6.3], [12.4, 1.1], [27.8, 4.9], [25, 18.4]], ridge: [[[-20, 10], [-17, -7]], [[-2, 20], [2.5, 6.3], [12, 1.4], [26, 5]]] },
+    far: { P: [[-20.4, -8.9, 1], [-23.6, 3.9], [-14.9, 13.9], [-0.2, 22.9], [13.2, 23.8], [24.9, 19.7], [27.5, 14.4, 1], [14.3, 17.4], [0.4, 12.6], [-13.4, 3.6]], gold: [[-20, -8.4], [-14, 4], [0.4, 12.8], [14.3, 17.6], [26.4, 14.6]], face: null, ridge: [] },
+    raised: { P: [[-10, 5, 1], [-6, 13], [4, 18.4], [15, 15.6], [22, 8, 1], [14, 9.6], [4, 11], [-4, 8]], gold: [[-9, 5.6], [-4, 8.4], [4, 11.4], [14, 10], [21.4, 8]], face: null, ridge: [] }, // his arm is up: only the outer rim shows, under it
+    front: { P: [[-19, 8, 1], [-20, -15, 1], [-15.5, -18, 1], [-5, -8], [10, 3.4], [28, 11.6, 1], [25, 19], [10, 21.6], [-6, 18.6]], gold: [[-19.6, -14], [-15.4, -17], [-5, -7.6], [10, 3.8], [27, 11.8]], face: [[-19, 8], [-17, -12], [-4, 2], [8, 11], [10, 21.6], [-6, 19]], low: null, ridge: [[[-18, -11], [-4, 2], [8, 10.6], [26, 14.4]]] },
+    side: { P: [[-16, -12, 1], [-20, 0], [-16, 12, 1], [0, 18.6], [18, 17.6], [29, 10], [24, 3], [25, -5], [19.6, -13], [16, -18], [-2, -17.6]], gold: [[-15, 11.4], [0, 17.8], [18, 16.8], [27.6, 9.8]], face: [[-19, 0], [-16, 12], [-1, 18], [-3, 0], [-1, -17], [-16, -12]], low: null, ridge: [[[-19, 0], [25, 0]], [[-1, -17], [-3.4, 0], [-1, 18]]] },
   };
   const pad = (s) => {
-    const a = K["sh" + s], dn = V.norm([-K.Rc[2][0], -K.Rc[2][1]]), d = V.norm(V.mix(dn, V.norm(V.sub(K["el" + s], a)), 0.42)), sg = s === "L" ? 1 : -1, yv = d2(K.Rc, 1).map((v) => (v * sg) / 200); let n = V.perp(d); if (n[0] * yv[0] + n[1] * yv[1] < 0) n = [-n[0], -n[1]];
-    const wide = 0.72 + 0.28 * Math.min(1, V.len(yv)), o = V.add(a, yv, 5), at = ([t, w]) => V.add(V.add(o, d, t * 0.94), n, w * wide * 0.93), T = (p) => p.map(at);
-    const P = poly(T([[-19, -25], [-31, -8], [-30, 10], [-17, 25], [8, 30], [28, 21], [33, 2], [24, -20], [4, -27]]));
-    cel(g, P, ARMOUR, { ink, ds: 8, dl: 2.6 }); g.save(); g.clip(P); g.fillStyle = "#4E5A71"; g.fill(poly(T([[-31, -10], [-31, 10], [-8, 14], [-5, -12], [-19, -26]]))); g.fillStyle = "#5F6D87"; g.fill(poly(T([[-32, -9], [-31, 10], [-17, 11], [-15, -11]]))); g.restore();
-    line(g, T([[-18, 23], [-6, 14], [-4, -13], [-14, -23]]), ink * 0.5, ARMOUR.light); line(g, T([[-5, 0], [31, 2]]), ink * 0.5, ARMOUR.light);
-    const e = T([[9, 28.4], [27, 19.6], [31, 2], [23, -18.6], [5, -25.4]]); line(g, e, ink * 1.9, INK); line(g, e, ink * 1.15, GOLD.base);
+    const a = K["sh" + s], dn = V.norm([-K.Rc[2][0], -K.Rc[2][1]]), high = side === "quarter" && s === sides[0] && K["el" + s][1] < a[1] - 14, d = high ? dn : V.norm(V.mix(dn, V.norm(V.sub(K["el" + s], a)), 0.42)), sg = s === "L" ? 1 : -1, yv = d2(K.Rc, 1).map((v) => (v * sg) / 200), fw = d2(K.Rc, 0), on = side === "side", to = on ? fw : yv; let n = V.perp(d); if (n[0] * to[0] + n[1] * to[1] < 0) n = [-n[0], -n[1]];
+    const F = PAD[on ? "side" : side !== "quarter" ? "front" : high ? "raised" : s === sides[0] ? "far" : "near"], at = ([t, w, c]) => [...V.add(V.add(a, d, t), n, w), c], T = (p) => p.map(at), P = curve(T(F.P));
+    cel(g, P, ARMOUR, { ink, ds: 4, dl: 2 }); g.save(); g.clip(P); if (F.face) { g.fillStyle = "#59646F"; g.fill(poly(T(F.face))); } if (F.low) { g.fillStyle = "#343C47"; g.fill(poly(T(F.low))); } for (const q of F.ridge) line(g, T(q), small ? 2 : 1.6, ARMOUR.light); g.restore();
+    const e = T(F.gold); line(g, e, edge * 1.9, INK); line(g, e, edge, GOLD.base);
   };
   const leg = (s) => {
     const a = K["hp" + s], b = K["kn" + s], c = K["an" + s]; const R = K["Rfoot" + s], f = L3(c, R), toe = V.norm(d2(R, 0)); let fr = V.norm(V.sub(b, V.mix(a, c, 0.5))); const bend = V.len(V.sub(b, V.mix(a, c, 0.5))); if (bend < 14) fr = V.norm(V.add(fr, toe, 2));
-    cloth(a, b, c, [27, 18.5, 13, 4.5, 3]);
+    cloth(a, b, c, [23, 15.4, 11, 3.2, 2]);
     // the boot
     const flat = Math.abs(R[0][2]) > 120, sole = curve(hull([[-0.085, 0.042], [-0.085, -0.042], [0.05, -0.052], [0.05, 0.052], [0.165, -0.038], [0.165, 0.038]].flatMap(([x, y]) => [f(x, y, -0.108), f(x, y, -0.082)])), 0.6);
     const top = curve([...hull([[-0.080, 0], [-0.070, 0.060], [0.045, 0.060], [0.10, 0.004], [0.158, -0.040], [0.166, -0.088], [-0.084, -0.088]].flatMap(([x, z]) => [f(x, 0.046, z), f(x, -0.046, z)]))], 0.7);
     g.lineWidth = ink * 2; g.strokeStyle = INK; g.lineJoin = "round"; g.stroke(join(sole, top)); cel(g, top, GLOVE, { ink: 0, ds: 6, dl: 2.2 }); cel(g, sole, { base: "#0E1016", shade: "#08090D", light: "#454F61" }, { ink: ink * 0.4, ds: 0, dl: 1.6 });
     if (!away) { const u = (x, z) => [f(x, -0.044, z), f(x, 0, z + 0.004), f(x, 0.044, z)]; line(g, u(0.112, -0.030), ink * 0.45, ARMOUR.light); }
     // the shin guard, pointed over the knee, edged in gold
-    if (V.len(V.sub(c, b)) > 34) { const at = plateOn(b, c, [[-0.21, 7], [-0.02, 20], [0.40, 21], [0.86, 14.5], [0.93, 2], [0.86, -9], [0.40, -12], [0.03, -12]], ARMOUR, fr, { ds: 7 }); line(g, [at([0.05, 6]), at([0.45, 8]), at([0.86, 5])], ink * 0.5, ARMOUR.light); const e = [at([0.025, 19]), at([-0.17, 7]), at([0.05, -10.6])]; line(g, e, ink * 1.9, INK); line(g, e, ink * 1.1, GOLD.base); }
-    else { const P = new Path2D(); P.arc(b[0], b[1], 17, 0, TAU); cel(g, P, ARMOUR, { ink: ink * 0.85, ds: 5 }); }
+    if (away) { const A = limb(V.mix(b, c, 0.42), V.mix(b, c, 0.90), 14.5, 11.6, 1); cel(g, A, ARMOUR, { ink: ink * 0.85, ds: 5, dl: 2 }); return; }
+    if (V.len(V.sub(c, b)) > 34) {
+      const S_ = Math.abs(R[0][2]) < 150 ? { P: [[0.24, -14.2, 1], [0.08, -5], [-0.08, 5.5], [-0.09, 11, 1], [0.05, 14.4], [0.46, 13], [0.91, 9.4, 1], [0.87, -3], [0.84, -9.4, 1], [0.6, -10], [0.42, -13]], e: [[0.23, -13.8], [-0.07, 5.7], [-0.075, 11.2]], hi: [[-0.02, 10.6], [0.88, 7.6]] } : { P: [[0.21, -16, 1], [0.06, -11.6], [-0.09, 1.2, 1], [0.02, 11.6], [0.18, 15.4, 1], [0.32, 15], [0.67, 12.2], [0.85, 10.2, 1], [0.89, 1], [0.84, -11, 1], [0.53, -13.6], [0.33, -15.8]], e: [[0.19, -15.6], [0.05, -10.8], [-0.075, 1.2], [0.03, 11.4], [0.17, 14.9]], hi: [[-0.03, 2], [0.86, 1.4]] };
+      const at = plateOn(b, c, S_.P.map(([t, w, k]) => [t, w, k ? 1 : 0]), ARMOUR, fr, { ds: 5 }); line(g, S_.hi.map(at), small ? 2.4 : 3.2, "#76838F"); const e = S_.e.map(at); line(g, e, edge * 1.9, INK); line(g, e, edge, GOLD.base); }
+    else { const P = new Path2D(); P.arc(b[0], b[1], 14.5, 0, TAU); cel(g, P, ARMOUR, { ink: ink * 0.85, ds: 5 }); }
   };
 
   // ------------------------------------------------------------------ the body
@@ -143,28 +118,31 @@ export function drawCaptain(g, K, { side = "quarter", bold = 1, grip = [] } = {}
     const belt = poly(hull([...ring(hips, 0.020, 0.106, 0.156), ...ring(hips, 0.062, 0.100, 0.150)])); cel(g, belt, GLOVE, { ink: ink * 0.7, ds: 3, dl: 1.6 });
     if (!away) cel(g, poly([[0.024, -0.034], [0.034, -0.040], [0.052, -0.040], [0.066, -0.030], [0.066, 0.030], [0.052, 0.040], [0.034, 0.040], [0.024, 0.034]].map(([z, y]) => hips(0.108, y, z - 0.004))), GOLD, { ink: ink * 0.6, ds: 2.4, dl: 1.6 });
     // the neck and its seal
-    const nk = limb(V.add(K.nck, d2(K.Rc, 2), -0.05), V.mix(K.nck, K.hed, 0.62), 17, 15, 0); cel(g, nk, SUIT, { ink, ds: 7, dl: 1.8 }); for (const t of [0.22, 0.40, 0.58]) { const p = V.mix(K.nck, K.hed, t), y = V.perp(V.norm(V.sub(K.hed, K.nck))); line(g, [V.add(p, y, -13), V.add(p, y, 13)], ink * 0.5, ARMOUR.light); }
+    const up = V.norm(V.sub(K.hed, K.nck)), nk = limb(V.add(K.nck, d2(K.Rc, 2), -0.05), V.mix(K.nck, K.hed, 0.62), 17, 14.6, 0); cel(g, nk, SUIT, { ink, ds: 5, dl: 1.6 });
+    if (!away) { const p = V.mix(K.nck, K.hed, 0.10), y = [-up[1], up[0]]; g.beginPath(); g.moveTo(...V.add(V.add(p, y, -11.6), up, 2.4)); g.quadraticCurveTo(...V.add(p, up, -3), ...V.add(V.add(p, y, 11.6), up, 2.4)); g.lineWidth = 1.7; g.strokeStyle = "#76828F"; g.lineCap = "round"; g.stroke(); } // the seal: a smooth sleeve with one ring
     // the chest: suit, then the plate
-    const T = curve(hull([...ring(chest, 0.165, 0.070, 0.095), ...ring(chest, 0.125, 0.100, 0.200), ...ring(chest, 0.02, 0.122, 0.195), ...ring(chest, -0.08, 0.100, 0.158)])); cel(g, T, SUIT, { ink, ds: 9, dl: 2 });
+    const T = curve(hull([...ring(chest, 0.196, 0.050, 0.074), ...ring(chest, 0.165, 0.070, 0.118), ...ring(chest, 0.125, 0.100, 0.200), ...ring(chest, 0.02, 0.122, 0.195), ...ring(chest, -0.08, 0.100, 0.158)])); cel(g, T, SUIT, { ink, ds: 9, dl: 2 });
     const X = (y, z) => 0.030 + 0.108 * Math.sqrt(Math.max(0, 1 - (y / 0.205) ** 2)) - 0.10 * Math.max(0, z - 0.05), S = (y, z, l = 0) => chest(X(y, z) + l, y, z);
-    const half = [[0.0, 0.118], [0.055, 0.130], [0.090, 0.172], [0.150, 0.160], [0.176, 0.090], [0.182, 0.010], [0.168, -0.060], [0.100, -0.088], [0.0, -0.118]], full = [...half, ...half.slice(1, -1).reverse().map(([y, z]) => [-y, z])];
+    const half = [[0.0, 0.118], [0.055, 0.130], [0.090, 0.172], [0.150, 0.160], [0.176, 0.090], [0.182, 0.010], [0.168, -0.060], [0.100, -0.088], [0.0, -0.118]], lone = side === "side", full = [...half, ...half.slice(1, -1).reverse().map(([y, z]) => [-y, z])];
     if (away) { const B = poly(full.map(([y, z]) => chest(-X(y, z), y, z))); cel(g, B, ARMOUR, { ink: ink * 0.9, ds: 9 }); return; }
+        if (lone) { const at = ([x, z, c]) => [...chest(x, 0, z), c], Q = curve([[0.03, 0.12, 1], [0.105, 0.132, 1], [0.148, 0.07], [0.160, 0], [0.148, -0.068], [0.128, -0.114, 1], [0.05, -0.088, 1], [0.0, -0.06, 1]].map(at)); cel(g, Q, ARMOUR, { ink: ink * 0.9, ds: 5, dl: 2.6 }); g.save(); g.clip(Q); lit(g, poly([[0.150, 0.08], [0.170, 0.02], [0.166, -0.05], [0.142, -0.075], [0.153, -0.01]].map(at)), "#FFB21E", 16, 0.95); g.restore(); const e = [[0.0, -0.06], [0.05, -0.088], [0.128, -0.113]].map(at); line(g, e, edge * 1.9, INK); line(g, e, edge, GOLD.base); return; }
     const P = curve(full.map(([y, z]) => [...S(y, z), z < 0 || Math.abs(y) > 0.12 ? 1 : 0]), 0.9); cel(g, P, ARMOUR, { ink: ink * 0.9, ds: 9, dl: 2.6 });
-    g.save(); g.clip(P); g.fillStyle = "#4A566D"; g.fill(poly([[0.09, 0.18], [0.18, 0.17], [0.18, 0.07], [0.09, 0.052], [0.03, 0.10]].map(([y, z]) => S(-y, z)))); g.fill(poly([[0.09, 0.18], [0.18, 0.17], [0.18, 0.09], [0.10, 0.074], [0.03, 0.11]].map(([y, z]) => S(y, z)))); g.restore();
+    g.save(); g.clip(P); g.fillStyle = "#3C4450"; g.fill(poly([[0.09, 0.18], [0.18, 0.17], [0.18, 0.07], [0.09, 0.052], [0.03, 0.10]].map(([y, z]) => S(-y, z)))); g.restore();
     line(g, [S(-0.178, 0.004), S(-0.090, -0.030), S(0, -0.014), S(0.090, -0.030), S(0.178, 0.004)], ink * 0.45, INK); line(g, [S(0, -0.02), S(0, -0.112)], ink * 0.45, INK);
-    const hem = [[-0.166, -0.058], [-0.100, -0.086], [0, -0.115], [0.100, -0.086], [0.166, -0.058]].map(([y, z]) => S(y, z)); line(g, hem, ink * 2.0, INK); line(g, hem, ink * 1.25, GOLD.base);
-    const B = poly(BOLT.map(([u, v]) => S(-u * 0.72 + 0.0, 0.036 + v * 0.62, 0.004))); g.lineWidth = ink * 1.5; g.strokeStyle = "#3A1C04"; g.stroke(B); lit(g, B, "#FFB21E", 18, 0.9); g.fillStyle = "#FFC22E"; g.fill(B); g.fillStyle = "#FFF3B8"; g.fill(poly(BOLT.map(([u, v]) => S(-u * 0.40, 0.036 + v * 0.42, 0.004))));
+    const hem = [[-0.166, -0.058], [-0.100, -0.086], [0, -0.115], [0.100, -0.086], [0.166, -0.058]].map(([y, z]) => S(y, z)); line(g, hem, edge * 1.9, INK); line(g, hem, edge, GOLD.base);
+    const B = poly(BOLT.map(([u, v]) => S(-u * 0.72 + 0.0, 0.036 + v * 0.62, 0.004))); g.lineWidth = small ? ink * 1.2 : 2.8; g.strokeStyle = "#3A1C04"; g.stroke(B); lit(g, B, "#FFB21E", 18, 0.9); g.fillStyle = "#FFC22E"; g.fill(B); g.fillStyle = "#FFF3B8"; g.fill(poly(BOLT.map(([u, v]) => S(-u * 0.40, 0.036 + v * 0.42, 0.004))));
   };
-  const clasps = () => { if (away) { const p = [-0.13, -0.07, 0, 0.07, 0.13].map((y) => chest(-0.10, y, 0.145 + 0.02 * (1 - Math.abs(y) / 0.13))); line(g, p, 9 + ink * 2, INK); line(g, p, 9, CAPE.shade); line(g, p.map(([x, y]) => [x, y - 1.6]), 4.6, CAPE.light); return; } for (const s of [-1, 1]) { const p = chest(0.070, s * 0.108, 0.166), c = poly([[-6.4, 0], [-3, -5], [3, -5], [6.4, 0], [3, 5], [-3, 5]].map(([x, y]) => [p[0] + x, p[1] + y])); cel(g, c, GOLD, { ink: ink * 0.7, ds: 2.4, dl: 1.4 }); } };
-  const head = () => { const z = d2(K.Rh, 2), a = Math.atan2(z[0], -z[1]); g.save(); g.translate(K.hed[0], K.hed[1]); g.rotate(a); if (bold > 1.2) g.scale(1.06, 1.06); HEAD[side](g, bold > 1.05 ? ink * (bold > 1.2 ? 0.72 : 0.85) : ink * 0.92, bold > 1.05); g.restore(); };
+  const clasps = () => { if (side === "side") return; if (away) { const p = [-0.13, -0.07, 0, 0.07, 0.13].map((y) => chest(-0.10, y, 0.145 + 0.02 * (1 - Math.abs(y) / 0.13))); line(g, p, 9 + ink * 2, INK); line(g, p, 9, CAPE.shade); line(g, p.map(([x, y]) => [x, y - 1.6]), 4.6, CAPE.light); return; } for (const s of [-1, 1]) { const p = chest(0.070, s * 0.108, 0.166), c = new Path2D(); c.arc(p[0], p[1], 4.1, 0, TAU); cel(g, c, GOLD, { ink: ink * 0.7, ds: 1.6, dl: 1 }); } };
+  const head = () => { const z = d2(K.Rh, 2), [lean, draw] = HELMET[side]; g.save(); g.translate(K.hed[0], K.hed[1]); g.rotate(Math.atan2(z[0], -z[1]) - lean); g.scale(small ? 0.212 : 0.2, small ? 0.212 : 0.2); g.translate(-350, -270); draw(g, { k: small ? 0.9 * bold : 1.05, plain: small }); g.restore(); };
 
   // ------------------------------------------------------------------ far to near
   const z = (p) => p[2], sides = ["L", "R"].sort((a, b) => z(K["sh" + a]) - z(K["sh" + b])), legs = ["L", "R"].sort((a, b) => z(K["kn" + a]) + z(K["an" + a]) - z(K["kn" + b]) - z(K["an" + b]));
   const reach = (s) => z(K["wr" + s]) + z(K["el" + s]) - 2 * z(K.chs), back = sides.filter((s, i) => i === 0 && (reach(s) < 40 || side !== "front")), up = (s) => K["el" + s][1] < K["sh" + s][1] - 10;
   if (!away) cape();
-  if (side === "quarter") { arm(sides[0]); pad(sides[0]); }
+  if (side === "quarter" || side === "side") { arm(sides[0]); pad(sides[0]); }
   seat(); legs.forEach(leg); body(); clasps();
   if (away) { ["L", "R"].forEach((s) => { arm(s); }); cape(); ["L", "R"].forEach(pad); clasps(); head(); return; }
+  if (side === "side") { arm(sides[1]); pad(sides[1]); head(); return; }
   if (side === "front") { ["L", "R"].forEach((s) => { arm(s); pad(s); }); head(); return; }
   if (up(sides[1])) { head(); arm(sides[1]); pad(sides[1]); } else { arm(sides[1]); pad(sides[1]); head(); }
 }

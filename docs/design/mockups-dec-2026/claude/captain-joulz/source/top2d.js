@@ -5,7 +5,8 @@ const line = (g, p, w, c) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.li
 const tube = (g, a, b, r0, r1, c, o) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / d, (b[0] - a[0]) / d], P = (q, r) => [q[0] + n[0] * r, q[1] + n[1] * r]; const e = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; cel(g, curve([P(a, r0), P(b, r1), [b[0] + e[0] * r1, b[1] + e[1] * r1], P(b, -r1), P(a, -r0), [a[0] - e[0] * r0, a[1] - e[1] * r0]]), c, o); };
 const bolt = (g, x, y, k, col, blur) => { g.save(); if (blur) { g.shadowColor = col; g.shadowBlur = blur * 2; } g.fillStyle = col; g.fill(poly(BOLT.map(([u, v]) => [x + u * k, y - v * k]))); g.restore(); };
 const turned = (g, x, y, rot, k, fn) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); const a = Math.atan2(-0.83, -0.55) - rot; fn([Math.cos(a), Math.sin(a)]); g.restore(); };
-const boot = (g, x, y, L, b) => { cel(g, curve([[x - 5, y + 8], [x - 5.4, y - 2], [x - 3.6, y - 10], [x + 3.6, y - 10], [x + 5.4, y - 2], [x + 5, y + 8]]), GLOVE, { L, ink: 1.7 * b, ds: 2.4, dl: 1.2 }); line(g, [[x - 3, y - 5], [x + 3, y - 5]], 0.9, ARMOUR.light); };
+const SHOE = { base: "#1D212B", shade: "#0F1218", light: "#3A4354" }; // the guards'
+const boot = (g, x, y, L, b, c = GLOVE, lace = ARMOUR.light) => { cel(g, curve([[x - 5, y + 8], [x - 5.4, y - 2], [x - 3.6, y - 10], [x + 3.6, y - 10], [x + 5.4, y - 2], [x + 5, y + 8]]), c, { L, ink: 1.7 * b, ds: 2.4, dl: 1.2 }); line(g, [[x - 3, y - 5], [x + 3, y - 5]], 0.9, lace); };
 
 /** A sack of gold: r its size; full ones show the bars at the mouth. */
 export function sack(g, x, y, r, L = [-0.55, -0.83], bars = 0, b = 1) {
@@ -32,14 +33,15 @@ export function topCaptain(g, x, y, rot, k, { step = 1, loot = 0, spent = false,
     else { tube(g, [-20, -2], [-25, -16], 7.2, 6, SUIT, o()); tube(g, [-25, -15], [-17, -29], 6.8, 5.2, ARMOUR, o()); cel(g, curve([[-21.5, -30], [-19, -37], [-12, -36], [-12, -29]]), GLOVE, o(1.6, 2)); line(g, [[-21.4, -27], [-13.6, -24.4]], 1.7, GOLD.base);
       if (loot) { tube(g, [20, -2], [25, 9], 7.2, 6, SUIT, o()); tube(g, [25, 8], [16, 13], 6.4, 5, ARMOUR, o()); } else { tube(g, [20, -2], [27, 9], 7.2, 6, SUIT, o()); tube(g, [27, 8], [25, 22], 6.6, 5.2, ARMOUR, o()); cel(g, curve([[20.6, 23], [21, 31], [28, 31], [29.4, 23]]), GLOVE, o(1.6, 2)); line(g, [[20.4, 20], [29.4, 20.4]], 1.7, GOLD.base); } }
     line(g, [[-13, 0.5], [0, 3], [13, 0.5]], 5.4 * b, INK); line(g, [[-13, 0.5], [0, 3], [13, 0.5]], 2.8, GOLD.light); // the collar of the cape
-    for (const s of [-1, 1]) { const m = (p) => (s > 0 ? p : M(p)); cel(g, poly(m([[10, -8], [18, -12], [27, -9], [31, 0], [26, 9], [16, 10], [10, 5]])), ARMOUR, o(1.9, 4, 1.8)); line(g, m([[13, -3], [22, -2], [26, 5]]), 1, ARMOUR.light); line(g, m([[19, -10.8], [26.4, -8], [29.6, 0], [25.2, 7.6]]), 1.9, GOLD.base); }
+    for (const s of [-1, 1]) { const m = (p) => (s > 0 ? p : M(p)); cel(g, curve(m([[13, -9, 1], [20, -11.6], [27.6, -8], [31, 0], [27, 8.4], [19, 10.4], [13, 7.6, 1], [15.6, -1]])), ARMOUR, o(1.9, 4, 1.8)); g.fillStyle = "#59646F"; g.fill(poly(m([[19.6, -9.4], [26.4, -6.8], [29, -0.6], [21, -1]]))); line(g, m([[17.6, -0.4], [29, 0.4]]), 1, ARMOUR.light); line(g, m([[13.6, -8.4], [16, -1], [13.6, 7]]), 1.8, GOLD.base); }
     if (loot) { const r = [0, 10.5, 14.5, 19][loot], q = [[0, 0], [9, 19], [6, 22], [4, 25]][loot]; sack(g, q[0], q[1], r, L, loot > 1, b); line(g, [[15, 11], [q[0] + r * 0.3, q[1] - r * 0.3]], 2.2, "#E2B05C"); cel(g, curve([[11, 7], [18, 7.4], [18.4, 14], [11.6, 14.6]]), GLOVE, o(1.5, 2)); }
-    // the helmet
-    g.save(); g.translate(0, hy); const two = (p) => [...p, ...M(p).reverse()], glass = poly(two([[0, -17.5], [-8, -15.6], [-12.6, -9], [-9, -7], [0, -10]]));
-    g.lineWidth = 3.4 * b; g.strokeStyle = INK; g.stroke(glass); g.save(); g.shadowColor = CYAN; g.shadowBlur = 16; g.fillStyle = CYAN; g.fill(glass); g.fill(glass); g.restore(); g.fillStyle = "#9CF6FF"; g.fill(poly(two([[0, -16.6], [-7, -14.8], [-7.6, -13.2], [0, -14.6]])));
-    cel(g, poly(two([[0, -11.5], [-10, -10], [-13, -3], [-12, 7], [-6.4, 13.6], [0, 14.6]])), ARMOUR, o(1.9, 4.4, 1.8));
-    for (const s of [-1, 1]) { const m = (p) => (s > 0 ? p : M(p)); cel(g, poly(m([[2, -14], [11, -12.4], [17.4, -4.6], [15, -1.6], [9, -5.6], [2, -8]])), { ...ARMOUR, base: "#4C5970" }, o(1.5, 2, 1.4)); g.save(); g.shadowColor = CYAN; g.shadowBlur = 6; g.fillStyle = CYAN; g.fill(poly(m([[13.2, 0.4], [15, 0.4], [15, 4.6], [13.2, 4.6]]))); g.restore(); }
-    cel(g, poly(two([[0, -17], [-3.6, -11], [-4.2, 4], [-2.6, 10], [0, 11.4]])), { ...ARMOUR, base: "#5D6B85" }, o(1.5, 2, 1.4)); for (const v of [-3, 3.4]) line(g, [[-3.6, v], [3.6, v]], 1, INK); bolt(g, 0, -8, 30, CYAN, 5); g.restore();
+    // the helmet: a smooth dome, the level band over the brow, the glass a thin lit edge ahead of it, the bolt let into the forehead
+    g.save(); g.translate(0, hy); const two = (p) => [...p, ...M(p).filter(([x]) => x).reverse()], glass = curve(two([[0, -19.6], [-6.8, -18], [-12, -13], [-12.6, -6, 1], [-9, -7, 1], [0, -12, 1]]));
+    g.lineWidth = 3.4 * b; g.strokeStyle = INK; g.stroke(glass); g.save(); g.shadowColor = CYAN; g.shadowBlur = 16; g.fillStyle = CYAN; g.fill(glass); g.fill(glass); g.restore(); g.fillStyle = "#9CF6FF"; g.fill(curve(two([[0, -18.8], [-6.2, -17.2], [-10.6, -13], [-6, -15.8, 1], [0, -17.2, 1]])));
+    for (const s of [-1, 1]) cel(g, poly((s > 0 ? (p) => p : M)([[11, -5], [14.6, -4.6], [15.2, 4], [13.6, 6.6], [11, 6.8]])), ARMOUR, o(1.6, 2, 1.4));
+    cel(g, curve(two([[0, -14.6], [-7, -13], [-11.8, -7.6], [-13, 0], [-11.8, 8], [-7, 13.6], [0, 15.2]])), { base: "#232831", shade: "#11141A", light: "#A9B5C4" }, o(1.9, 4.6, 1.8)); g.fillStyle = "#59646F"; g.fill(curve([[-8.4, -2], [-6, -6.4], [0, -7], [3, -4.6], [0, 0.6], [-5.6, 3.4]]));
+    for (const s of [-1, 1]) line(g, [[s * 5.2, -9.4], [s * 6, 0], [s * 5, 11.6]], 0.9, INK);
+    cel(g, curve(two([[0, -16], [-7.4, -14.2], [-12.2, -9.2], [-13.4, -4.4, 1], [-11.8, -4.6, 1], [-9.6, -8.4], [-5.8, -11.6], [0, -13]])), { base: "#39424F", shade: "#1D232B", light: "#A9B5C4" }, o(1.5, 1.4, 1.5)); bolt(g, 0, -7.4, 26, CYAN, 4); g.restore();
   });
 }
 const BLUE = { base: "#3C66C8", shade: "#26448F", light: "#84ACFF" }, NAVY = { base: "#20336F", shade: "#142248", light: "#4C6AC0" }, SKIN = { base: "#E3A878", shade: "#B67A4E", light: "#FFD2A8" };
@@ -47,7 +49,7 @@ const BLUE = { base: "#3C66C8", shade: "#26448F", light: "#84ACFF" }, NAVY = { b
 export function topGuard(g, x, y, rot, k, { step = 1, torch = true, b = 1 } = {}) {
   turned(g, x, y, rot, k, (L) => {
     const o = (i = 1.8, ds = 3, dl = 1.4) => ({ L, ink: i * b, ds, dl });
-    if (step) { boot(g, -8 * step, -19, L, b); boot(g, 8 * step, 21, L, b); tube(g, [-8 * step, -2], [-8 * step, -12], 8, 7, NAVY, o()); tube(g, [8 * step, 2], [8 * step, 14], 8, 6.8, NAVY, o()); } else { boot(g, -8, -10, L, b); boot(g, 8, -10, L, b); }
+    if (step) { boot(g, -8 * step, -19, L, b, SHOE, "#7787A2"); boot(g, 8 * step, 21, L, b, SHOE, "#7787A2"); tube(g, [-8 * step, -2], [-8 * step, -12], 8, 7, NAVY, o()); tube(g, [8 * step, 2], [8 * step, 14], 8, 6.8, NAVY, o()); } else { boot(g, -8, -10, L, b, SHOE, "#7787A2"); boot(g, 8, -10, L, b, SHOE, "#7787A2"); }
     tube(g, [-19, 0], [-24, 11 * (step || 0.6)], 6.8, 5.6, BLUE, o()); tube(g, [-24, 10 * (step || 0.6)], [-21, 19 * (step || 0.4)], 5.8, 4.6, BLUE, o()); cel(g, curve([[-25, 18 * (step || 0.4)], [-24, 25 * (step || 0.5)], [-18, 25 * (step || 0.5)], [-17, 18 * (step || 0.4)]]), SKIN, o(1.5, 1.6));
     if (torch) { cel(g, poly([[6.6, -34], [13.4, -34], [12.8, -22], [7.2, -22]]), { base: "#8FA0C4", shade: "#5A6A90", light: "#E4ECFF" }, o(1.6, 2, 1.2)); cel(g, poly([[4.6, -42], [15.4, -42], [13.6, -33], [6.4, -33]]), { base: "#B9C6E4", shade: "#7484AC", light: "#FFFFFF" }, o(1.6, 2, 1.2)); g.fillStyle = "#FFF6CC"; g.fillRect(5.6, -43, 8.8, 2.6); }
     tube(g, [19, -1], [21, -14], 6.8, 5.8, BLUE, o()); tube(g, [21, -13], [12, -24], 5.8, 4.6, BLUE, o()); cel(g, curve([[6.6, -29], [8, -21.4], [14.6, -21.6], [14.4, -29.6]]), SKIN, o(1.5, 1.6));

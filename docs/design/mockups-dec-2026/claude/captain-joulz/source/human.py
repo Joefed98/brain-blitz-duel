@@ -307,7 +307,7 @@ def first_helmets(out, p, J, face, fine, seam):
     out["trimcrest"] = mesh(crest, hl, hh, 0.0032 * fine)
 
 
-def build(p, fine=1.0, cape=True, face=False, plain=False, helmet="final"):
+def build(p, fine=1.0, cape=True, face=False, plain=False, helmet="s2"):
     import props
 
     p = props.with_props(adult(p))

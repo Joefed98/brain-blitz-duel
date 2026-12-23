@@ -8,7 +8,7 @@ LIST = {
     "climb": ("CLIMB", 24), "vine-swing": ("SWING", 32), "flight": ("FLY", 32), "tumble": ("TUMBLE", 36), "sneak": ("SNEAK", 36),
     "loot-1": ("LOOT1", 32), "loot-2": ("LOOT2", 32), "loot-3": ("LOOT3", 32), "celebrate": ("CELEBRATE", 44),
     **{f"small-{n}": (p, y) for n, p, y in (("wall-landing", "WALL", 20), ("crouch", "CROUCH", 32), ("spring", "SPRING", 36), ("vine-swing", "SWING", 32), ("flight", "FLY", 32), ("tumble", "TUMBLE", 36),
-                                           ("sneak", "SNEAK", 36), ("loot-2", "LOOT2", 32), ("loot-3", "LOOT3", 32), ("run", "RUN", 32), ("sprint", "SPRINT", 32), ("back", "EASE", -90), ("front", "EASE", 90), ("three-quarter", "TILT", 50), ("celebrate", "CELEBRATE", 44), ("climb", "CLIMB", 24), ("dip", "DIP", 32), ("loot-1", "LOOT1", 32))},
+                                           ("sneak", "SNEAK", 36), ("loot-2", "LOOT2", 32), ("loot-3", "LOOT3", 32), ("run", "RUN", 32), ("sprint", "SPRINT", 32), ("back", "EASE", -90), ("front", "EASE", 90), ("three-quarter", "TILT", 50), ("side", "EASE", 0), ("celebrate", "CELEBRATE", 44), ("climb", "CLIMB", 24), ("dip", "DIP", 32), ("loot-1", "LOOT1", 32))},
     "head-front": ("EASE", 90), "head-three-quarter": ("TILT", 50), "head-side": ("EASE", 0), "head-back": ("EASE", -60),
     **{f"run-cycle-{i + 1}": (f"CYCLE{i}", 32) for i in range(8)},
 }

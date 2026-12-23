@@ -93,6 +93,7 @@ const CAP: Record<string, (sun: boolean) => Material> = {
   shell: (n) => cel("#10131A", "#2A2F39", "#7C8A9E", { glint: 0.95, hi: 0.86, rim: 0.9, sun: n }),
   cloth: (n) => cel("#0B0C0F", "#24272C", "#3B4048", { rim: 0.8, sun: n }),
   armour: (n) => cel("#0A0C0F", "#20242B", "#6B7684", { glint: 0.8, rim: 0.95, sun: n }),
+  heavy: (n) => cel("#101318", "#2D333C", "#8794A4", { glint: 0.8, rim: 0.95, sun: n }),
   seal: (n) => cel("#1A1F26", "#38404A", "#76828F", { rim: 0.8, sun: n }),
   dark: (n) => cel("#07080A", "#121418", "#282C34", { sun: n }),
   gold: (n) => cel("#D07F12", "#FFBE2E", "#FFE58C", { glint: 0.8, rim: 0.4, sun: n }),
@@ -102,7 +103,7 @@ const CAP: Record<string, (sun: boolean) => Material> = {
   visor: () => new MeshBasicMaterial({ color: "#6CF3FF", toneMapped: false, fog: false }),
   bolt: () => new MeshBasicMaterial({ color: "#FFE98E", toneMapped: false, fog: false }),
 };
-const PARTS: [string, string][] = [["cloth", "cloth"], ["armour", "armour"], ["shellhelm", "armour"], ["neckseal", "seal"], ["breather", "seal"], ["under", "under"], ["shoe", "glove"], ["plate", "plate"], ["ridge", "plate2"], ["rimvisor", "dark"], ["rimear", "plate2"], ["rib", "plate2"], ["gorget", "plate2"], ["trim", "gold"], ["inset", "dark"], ["pouch", "plate2"], ["glove", "glove"], ["vent", "dark"],
+const PARTS: [string, string][] = [["cloth", "cloth"], ["armour", "armour"], ["heavy", "heavy"], ["vent", "dark"], ["shellhelm", "armour"], ["neckseal", "seal"], ["breather", "seal"], ["under", "under"], ["shoe", "glove"], ["plate", "plate"], ["ridge", "plate2"], ["rimvisor", "dark"], ["rimear", "plate2"], ["rib", "plate2"], ["gorget", "plate2"], ["trim", "gold"], ["inset", "dark"], ["pouch", "plate2"], ["glove", "glove"], ["vent", "dark"],
   ["helmet", "shell"], ["earlight", "visor"], ["visor", "visor"], ["bolt", "bolt"], ["sole", "dark"], ["capebolt", "emblem"], ["capein", "capein"], ["cape", "cape"], ["collar", "cape"]];
 const partMat = (n: string) => PARTS.find(([p]) => n.startsWith(p))?.[1] ?? "gold";
 

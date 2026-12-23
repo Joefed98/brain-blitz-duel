@@ -7,7 +7,7 @@ from scipy.ndimage import zoom
 from captain import cape_mesh
 from hero import BOLT
 VIEWS = {
-    "front": ("EASE", 90), "three-quarter": ("TILT", 56), "back": ("EASE", -90), "run": ("RUN", 32), "climb": ("CLIMB", 24), "swing": ("SWING", 32), "celebrate": ("CELEBRATE", 44),
+    "front": ("EASE", 90), "three-quarter": ("TILT", 50), "side": ("EASE", 0), "back": ("EASE", -90), "run": ("RUN", 32), "climb": ("CLIMB", 24), "swing": ("SWING", 32), "celebrate": ("CELEBRATE", 44),
     "ready": ("READY", 32), "coil": ("COIL", 20), "crouch": ("CROUCH", 32), "victor": ("VICTOR", 55), "wall": ("WALL", 20), "hang": ("HANG", 20), "hanglow": ("HANGLOW", 20),
     "soar": ("SOAR", 32), "dangle": ("DANGLE", 32), "danglelow": ("DANGLELOW", 32),
 }

@@ -1,6 +1,6 @@
 // The soldier, drawn flat: one figure in three-quarter view and three heads, laid shape for shape over the 3D model (helmets_soldier.py on human.py), so the two are one man.
 // Figure units: the 3D picture at 460 px a unit, 504 x 1013. Head units: the 3D close-up at 1,000 px a unit, 700 x 600. kind: "s1", "s2" or "s3".
-import { cel, poly, curve } from "./captain2d.js";
+import { cel, lifted, poly, curve } from "./captain2d.js";
 const TAU = Math.PI * 2, INK = "#05060A", CYAN = "#35E6FF";
 const SUIT = { base: "#20242C", shade: "#111419", light: "#3C434F" }, ARMOUR = { base: "#2B313B", shade: "#161A20", light: "#8592A3" }, HEAVY = { base: "#39424F", shade: "#1D232B", light: "#A9B5C4" }, SHELL = { base: "#232831", shade: "#11141A", light: "#C9D4E0" }, GLOVE = { base: "#1B1F27", shade: "#0D0F14", light: "#3B4350" }, GOLD = { base: "#FFB92B", shade: "#D27F10", light: "#FFE48A" };
 const BOLT = [[0.036, 0.150], [-0.084, -0.018], [-0.016, -0.018], [-0.052, -0.158], [0.086, 0.036], [0.018, 0.036], [0.082, 0.150]];
@@ -90,6 +90,7 @@ export function bustFront(g) {
 
 /** The whole man, three-quarter. bold: how much thicker the ink is (about 2.2 for 70 px). */
 export function soldier(g, kind, { bold = 1 } = {}) {
+  const cel = lifted(bold);
   const small = bold > 1.4, o = (ds = 6, dl = 2.6, ink = 1.7) => ({ ink: ink * (small ? 2 : 1), ds, dl }), gold = (p, w = 4.4) => { line(g, p, w + 3.6, INK); line(g, p, small ? w * 1.5 : w, GOLD.base); };
   const N = {
     cape: poly([[136, 258], [94, 452], [55, 720], [63, 755], [74, 715], [120, 702], [104, 716], [106, 726], [141, 743], [174, 727], [177, 689], [220, 703], [288, 689], [334, 707], [342, 690], [330, 420], [262, 330], [196, 300]]),
