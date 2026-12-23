@@ -104,8 +104,8 @@ def shin(P, J, s, soft=0.018):
 
 
 def neck(P, J):
-    Rc = J["Rc"]
-    d = cone(P, J["nck"] - Rc[:, 2] * 0.05, J["hed"] - J["Rh"][:, 0] * 0.024, 0.068, 0.061)
+    Rc, t = J["Rc"], J.get("slim", 0)
+    d = cone(P, J["nck"] - Rc[:, 2] * 0.05, J["hed"] - J["Rh"][:, 0] * 0.024, 0.068 - t, 0.061 - t)
     for sy in (1, -1):  # the cords of the neck
         d = smin(d, cone(P, J["nck"] + Rc @ V(0.040, sy * 0.016, -0.030), J["hed"] + J["Rh"] @ V(-0.024, sy * 0.050, -0.050), 0.017, 0.018), 0.012)
     return d
@@ -241,15 +241,83 @@ AZ = [0, 10, 28, 50, 74]
 VIS = {False: ([12, 13, 16, 19, 20], [-6, -13, -17, -11, 4], 72), True: ([13, 14, 17, 20, 21], [-3, -8.5, -13, -9, 3], 74)}
 
 
-def build(p, fine=1.0, cape=True, face=False, plain=False):
+def first_helmets(out, p, J, face, fine, seam):
+    """Version A's first helmet, and B's with the open jaw."""
+    hc, Rh = J["hed"], J["Rh"]
+    at = lambda c, r: (c - r, c + r)
+    hl, hh = at(hc, 0.19)
+    hq = lambda P: local(P, hc, Rh)
+    ahead = lambda P: -((P - hc) @ Rh[:, 0]) + 0.012
+    top, bot, end = VIS[face]
+    vis = lambda P, grow=0.0: band(P, J, AZ, top, bot, end, grow)
+
+    if face:
+        def open_(P):
+            """Where his face shows: under the visor, in front of the cheek pieces."""
+            az, el = angles(P, J)
+            edge = np.interp(el, [-60, -42, -22, -6], [40, 50, 60, 64])
+            return smax(el - curve(az, AZ, bot) - 1.5, az - edge, 1.5) * math.pi / 180 * 0.110
+
+        def helm(P):
+            q = hq(P)
+            d = smin(cap(P, J), head(P, J) - 0.013, 0.020)
+            d = smax(d, -open_(P), 0.005)
+            return smax(d, -(q[..., 2] + 0.082 + 0.30 * np.clip(q[..., 0], -0.1, 0.1)), 0.006)
+
+        out["shellhelm"] = mesh(helm, hl, hh, 0.0036 * fine)
+        out["skin"] = mesh(lambda P: head(P, J), hl, hh, 0.0028 * fine)
+        lip = lambda P, z, r, x: ell(hq(P), V(x, 0, z), np.eye(3), r)
+        out["lipupper"] = mesh(lambda P: smax(lip(P, -0.0575, (0.0125, 0.0225, 0.0045), 0.0930), head(P, J) - 0.0013, 0.001), hl, hh, 0.0024 * fine)
+        out["liplower"] = mesh(lambda P: smax(lip(P, -0.0690, (0.0125, 0.0190, 0.0055), 0.0920), head(P, J) - 0.0018, 0.001), hl, hh, 0.0024 * fine)
+        out["slotmouth"] = mesh(lambda P: smax(head(P, J) - 0.0034, smax(np.abs(hq(P)[..., 2] + 0.0632 - (0.55 if p.get("smile") else 0.10) * np.clip(hq(P)[..., 1] - 0.012, 0, 1)) - 0.0012, smax(hq(P)[..., 1] - 0.0265, 0.05 - hq(P)[..., 0], 0.001), 0.0005), 0.0005), hl, hh, 0.0020 * fine)
+        base = helm
+    else:
+        def helm(P):
+            q = hq(P)
+            return smax(cap(P, J), -(q[..., 2] + 0.090 + 0.35 * np.clip(q[..., 0], -0.1, 0.1)), 0.006)
+
+        def jaw_top(P):
+            az, el = angles(P, J)
+            return (el - curve(az, AZ[:-1] + [72, 112], [b - 4.5 for b in bot[:-1]] + [-12, -7])) * math.pi / 180 * 0.110
+
+        out["shellhelm"] = mesh(helm, hl, hh, 0.0036 * fine)
+        out["armourguard"] = mesh(lambda P: smax(guard(P, J), jaw_top(P), 0.004), hl, hh, 0.0034 * fine)
+        seam("armourguard", lambda P: guard(P, J), lambda P: smax(np.abs(hq(P) @ V(0.30, 0.90, 0.30) - 0.0560), hq(P)[..., 2] + 0.052, 0.001), hc, 0.17)
+        seam("armourguard", lambda P: guard(P, J), lambda P: smax(np.abs(hq(P)[..., 2] + 0.092 - 0.35 * hq(P)[..., 1]), hq(P)[..., 1] - 0.030, 0.001), hc, 0.17)
+        base = lambda P: np.minimum(cap(P, J), guard(P, J))
+
+    face_ = lambda P: smin(cap(P, J), head(P, J) - 0.012, 0.016)
+    out["rimvisor"] = mesh(lambda P: smax(smax(face_(P) - 0.0030, vis(P, 3.0), 0.003), ahead(P)), hl, hh, 0.0030 * fine)
+    out["visor"] = mesh(lambda P: smax(smax(face_(P) - 0.0070, vis(P), 0.003), ahead(P)), hl, hh, 0.0028 * fine)
+
+    def brow(P):
+        az, el = angles(P, J)
+        b_ = curve(az, AZ + [100], [t + 2.5 for t in top] + [24])
+        d = smax(smax(b_ - el, el - b_ - np.interp(az, [0, 40, 74, 100], [13, 12, 8, 3]), 1.5), az - 98, 1.5) * math.pi / 180 * 0.120
+        return smax(cap(P, J, 0.010), d, 0.005)
+
+    out["armourbrow"] = mesh(brow, hl, hh, 0.0034 * fine)
+
+    def crest(P):
+        q = (P - hc) @ Rh
+        a_ = np.degrees(np.arctan2(q[..., 2], q[..., 0]))
+        a_ = np.where(a_ < -90, a_ + 360, a_)
+        return smax(smax(cap(P, J, 0.0075), np.abs(q[..., 1]) - np.interp(a_, [28, 60, 120, 190], [0.003, 0.0075, 0.0085, 0.003]), 0.003), smax(28 - a_, a_ - 190) * 0.0022, 0.003)
+
+    out["trimcrest"] = mesh(crest, hl, hh, 0.0032 * fine)
+
+
+def build(p, fine=1.0, cape=True, face=False, plain=False, helmet=None):
     import props
 
     p = props.with_props(adult(p))
     J = joints(p)
+    if helmet:
+        J["slim"] = 0.0075  # the seal is the neck (helmets.py): the suit's own is drawn in under it
     J["skull"] = lambda P, lift=0.0: cap(P, J, lift)
     J["angles"] = lambda P: angles(P, J)
     out = {}
-    keys = [k for k in J if not k.startswith(("R", "skull", "angles"))]
+    keys = [k for k in J if not k.startswith(("R", "skull", "angles", "slim"))]
     lo, hi = bounds(J, keys, 0.20)
     Rc, Rp, Rh, chs, hc = J["Rc"], J["Rp"], J["Rh"], J["chs"], J["hed"]
     at = lambda c, r: (c - r, c + r)
@@ -354,67 +422,12 @@ def build(p, fine=1.0, cape=True, face=False, plain=False):
     side("L", 1)
     side("R", -1)
 
-    # ------------------------------------------------------------------------------------------- the helmet
-    hl, hh = at(hc, 0.19)
-    hq = lambda P: local(P, hc, Rh)
-    ahead = lambda P: -((P - hc) @ Rh[:, 0]) + 0.012
-    top, bot, end = VIS[face]
-    vis = lambda P, grow=0.0: band(P, J, AZ, top, bot, end, grow)
+    if helmet:  # the soldier's or the pilot's (helmets.py)
+        import helmets
 
-    if face:
-        def open_(P):
-            """Where his face shows: under the visor, in front of the cheek pieces."""
-            az, el = angles(P, J)
-            edge = np.interp(el, [-60, -42, -22, -6], [40, 50, 60, 64])
-            return smax(el - curve(az, AZ, bot) - 1.5, az - edge, 1.5) * math.pi / 180 * 0.110
-
-        def helm(P):
-            q = hq(P)
-            d = smin(cap(P, J), head(P, J) - 0.013, 0.020)
-            d = smax(d, -open_(P), 0.005)
-            return smax(d, -(q[..., 2] + 0.082 + 0.30 * np.clip(q[..., 0], -0.1, 0.1)), 0.006)
-
-        out["shellhelm"] = mesh(helm, hl, hh, 0.0036 * fine)
-        out["skin"] = mesh(lambda P: head(P, J), hl, hh, 0.0028 * fine)
-        lip = lambda P, z, r, x: ell(hq(P), V(x, 0, z), np.eye(3), r)
-        out["lipupper"] = mesh(lambda P: smax(lip(P, -0.0575, (0.0125, 0.0225, 0.0045), 0.0930), head(P, J) - 0.0013, 0.001), hl, hh, 0.0024 * fine)
-        out["liplower"] = mesh(lambda P: smax(lip(P, -0.0690, (0.0125, 0.0190, 0.0055), 0.0920), head(P, J) - 0.0018, 0.001), hl, hh, 0.0024 * fine)
-        out["slotmouth"] = mesh(lambda P: smax(head(P, J) - 0.0034, smax(np.abs(hq(P)[..., 2] + 0.0632 - (0.55 if p.get("smile") else 0.10) * np.clip(hq(P)[..., 1] - 0.012, 0, 1)) - 0.0012, smax(hq(P)[..., 1] - 0.0265, 0.05 - hq(P)[..., 0], 0.001), 0.0005), 0.0005), hl, hh, 0.0020 * fine)
-        base = helm
+        helmets.put(out, p, J, helmet, fine, plain)
     else:
-        def helm(P):
-            q = hq(P)
-            return smax(cap(P, J), -(q[..., 2] + 0.090 + 0.35 * np.clip(q[..., 0], -0.1, 0.1)), 0.006)
-
-        def jaw_top(P):
-            az, el = angles(P, J)
-            return (el - curve(az, AZ[:-1] + [72, 112], [b - 4.5 for b in bot[:-1]] + [-12, -7])) * math.pi / 180 * 0.110
-
-        out["shellhelm"] = mesh(helm, hl, hh, 0.0036 * fine)
-        out["armourguard"] = mesh(lambda P: smax(guard(P, J), jaw_top(P), 0.004), hl, hh, 0.0034 * fine)
-        seam("armourguard", lambda P: guard(P, J), lambda P: smax(np.abs(hq(P) @ V(0.30, 0.90, 0.30) - 0.0560), hq(P)[..., 2] + 0.052, 0.001), hc, 0.17)
-        seam("armourguard", lambda P: guard(P, J), lambda P: smax(np.abs(hq(P)[..., 2] + 0.092 - 0.35 * hq(P)[..., 1]), hq(P)[..., 1] - 0.030, 0.001), hc, 0.17)
-        base = lambda P: np.minimum(cap(P, J), guard(P, J))
-
-    face_ = lambda P: smin(cap(P, J), head(P, J) - 0.012, 0.016)
-    out["rimvisor"] = mesh(lambda P: smax(smax(face_(P) - 0.0030, vis(P, 3.0), 0.003), ahead(P)), hl, hh, 0.0030 * fine)
-    out["visor"] = mesh(lambda P: smax(smax(face_(P) - 0.0070, vis(P), 0.003), ahead(P)), hl, hh, 0.0028 * fine)
-
-    def brow(P):
-        az, el = angles(P, J)
-        b_ = curve(az, AZ + [100], [t + 2.5 for t in top] + [24])
-        d = smax(smax(b_ - el, el - b_ - np.interp(az, [0, 40, 74, 100], [13, 12, 8, 3]), 1.5), az - 98, 1.5) * math.pi / 180 * 0.120
-        return smax(cap(P, J, 0.010), d, 0.005)
-
-    out["armourbrow"] = mesh(brow, hl, hh, 0.0034 * fine)
-
-    def crest(P):
-        q = (P - hc) @ Rh
-        a_ = np.degrees(np.arctan2(q[..., 2], q[..., 0]))
-        a_ = np.where(a_ < -90, a_ + 360, a_)
-        return smax(smax(cap(P, J, 0.0075), np.abs(q[..., 1]) - np.interp(a_, [28, 60, 120, 190], [0.003, 0.0075, 0.0085, 0.003]), 0.003), smax(28 - a_, a_ - 190) * 0.0022, 0.003)
-
-    out["trimcrest"] = mesh(crest, hl, hh, 0.0032 * fine)
+        first_helmets(out, p, J, face, fine, seam)
 
     # ---------------------------------------------------------------------------------------------- the cape
     if cape and p.get("cape"):

@@ -18,7 +18,7 @@ HEX = lambda h: np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], float) / 25
 # part prefix -> (material)
 MATS = {
     # the man in armour (human.py)
-    "cloth": "cloth", "armour": "armour", "shellhelm": "armour", "skin": "skin", "lip": "lip",
+    "cloth": "cloth", "armour": "armour", "shellhelm": "armour", "skin": "skin", "lip": "lip", "neckseal": "seal", "breather": "rubber",
     # the soldier (hero.py)
     "under": "under", "shoe": "glove", "plate": "plate", "ridge": "plate2", "rib": "plate2", "gorget": "plate2", "trim": "gold", "seam": "ink", "slot": "ink", "inset": "dark", "belt": "gold", "pouch": "plate2", "glove": "glove", "knuckle": "gold",
     "rimvisor": "dark", "rimear": "plate2", "vent": "ink",
@@ -31,6 +31,8 @@ MATS = {
 PAL = {
     "cloth": ("#0B0C0F", "#24272C", "#3B4048", "#010102"),
     "armour": ("#08090B", "#1A1D22", "#5E6875", "#020304"),
+    "rubber": ("#15191E", "#3C444F", "#808C9B", "#020304"),
+    "seal": ("#1A1F26", "#38404A", "#76828F", "#020304"),
     "skin": ("#A3654A", "#D69A72", "#F0C09A", "#3A1A0E"),
     "lip": ("#9C6046", "#C98A6A", "#DBA285", "#4A2214"),
     "under": ("#08090C", "#15181D", "#2C3139", "#020304"),
@@ -168,6 +170,33 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+def behind(c, P, z, J):
+    """A faint face behind the glass: each line of sight carries on to his head, where the brows, eyes and nose are drawn."""
+    t = np.zeros(len(P))
+    for _ in range(28):
+        t += np.clip(J["face"](P - z * t[:, None]), -0.01, 0.03) * 0.9
+    q = (P - z * t[:, None] - J["hed"]) @ J["Rh"]
+    y, h = np.abs(q[:, 1]), q[:, 2]
+    seen = smooth(0.16, 0.10, t)
+    skin = smooth(0.020, 0.075, q[:, 0])
+    brow = smooth(0.0062, 0.0044, np.abs(h - (0.0190 + 0.26 * np.minimum(y - 0.010, 0.034) - 0.40 * np.maximum(y - 0.044, 0))) + 0.06 * np.maximum(y - 0.030, 0)) * smooth(0.008, 0.012, y) * smooth(0.060, 0.054, y)
+    e = (y - 0.0325) / 0.0150
+    lid = 0.0036 * (1 - e * e) + 0.0010 * e
+    low = -0.0036 * (1 - e * e)
+    eye = smooth(-0.0006, 0.0006, np.minimum(lid - (h - 0.0075), (h - 0.0075) - low)) * (np.abs(e) < 1)
+    lash = smooth(0.0022, 0.0010, np.abs(h - 0.0075 - lid)) * smooth(1.12, 1.0, np.abs(e))
+    iris = smooth(0.0046, 0.0036, np.hypot(y - 0.0320, h - 0.0074)) * eye
+    socket = np.exp(-(((y - 0.030) / 0.020) ** 2) - ((h - 0.013) / 0.011) ** 2)
+    nose = np.exp(-(((y - 0.0125 - 0.10 * np.maximum(-h, 0)) / 0.0045) ** 2)) * smooth(0.016, 0.0, h) * smooth(-0.040, -0.024, h) * 0.8 + np.exp(-((h + 0.0385) / 0.004) ** 2 - (y / 0.014) ** 2)
+    deep = HEX("#0878A8")
+    k = (np.maximum(1 - skin, 1 - seen) * 0.45)[:, None]  # past the edge of his face
+    c = c * (1 - k) + deep * k
+    for k, o, tone in ((socket, 0.40, deep), (nose, 0.38, deep), (eye, 0.42, HEX("#E6FEFF")), (brow, 0.50, HEX("#075E86")), (lash, 0.56, HEX("#064C6E")), (iris, 0.60, HEX("#064C6E"))):
+        k = (k * seen * o * 0.85)[:, None]
+        c = c * (1 - k) + tone * k
+    return c
+
+
 def shade(g, names, px, J, look=None):
     """The drawing. look: rim colour / direction, a shadow tint, ink weight (units)."""
     L = {"rim": "#DCE8F4", "rimdir": (-0.75, 0.66), "rimw": 0.017, "ink": 0.0105, "inner": 0.0050, "tint": None, "tintk": 0.0, "bounce": None, "light": 1.0, "rimk": 0.95, "rim2": 0.42, "glow": 1.0}
@@ -193,7 +222,7 @@ def shade(g, names, px, J, look=None):
         d, v = ndl[m], vis[m]
         lit = smooth(0.10, 0.16, d) * v
         gold = mt in ("gold", "bolt", "cape", "bar")
-        hi_at = {"navy": 0.86, "under": 0.90, "cape": 0.90, "sack": 0.88, "capein": 0.95, "cloth": 0.88, "skin": 0.90, "armour": 0.86}.get(mt, 0.80)
+        hi_at = {"navy": 0.86, "under": 0.90, "cape": 0.90, "sack": 0.88, "capein": 0.95, "cloth": 0.88, "skin": 0.90, "armour": 0.86, "seal": 0.84, "rubber": 0.80}.get(mt, 0.80)
         hi = smooth(hi_at, hi_at + 0.03, d) * v
         c = sh * (1 - lit)[:, None] + ba * lit[:, None]
         # a soft turn inside each tone keeps it from going flat
@@ -217,12 +246,17 @@ def shade(g, names, px, J, look=None):
             t = smooth(-24, 20, el)
             t = 0.35 + 0.65 * smooth(26, 2, np.abs(el + 2)) * smooth(95, 30, np.abs(az))  # lit from inside: hottest along the middle
             c = HEX("#0FA9E8") * (1 - t)[:, None] + HEX("#7DF6FF") * t[:, None]
-            k = smooth(9.0, 9.8, el - 0.10 * np.abs(az))
+            vz = J.get("visor") or {"face": False, "glare": ((-34, -17, 0.92), (-12, -7, 0.70)), "hi": 9}
+            if vz["face"]:
+                c = behind(c, P[m], z, J)
+            k = smooth(vz["hi"], vz["hi"] + 0.8, el - 0.10 * np.abs(az))
             c = c * (1 - 0.70 * k)[:, None] + HEX("#D9FDFF") * 0.70 * k[:, None]
             s = az + el * 0.75
-            for a, b, o in ((-34, -17, 0.92), (-12, -7, 0.70)):
+            for a, b, o in vz["glare"]:
                 k = smooth(a, a + 0.8, s) * smooth(b + 0.8, b, s) * o
                 c = c * (1 - k)[:, None] + k[:, None]
+        if mt == "seal":  # each ring of the neck seal is lit above and dark below, in the shade too
+            c = c * (0.62 + 0.62 * smooth(-0.55, 0.55, ny[m]))[:, None]
         if mt == "glow":
             c = np.broadcast_to(HEX("#5CF0FF"), c.shape)
         if n.startswith("bolt"):  # it gives light: no shade falls on it
@@ -244,6 +278,7 @@ def shade(g, names, px, J, look=None):
         gy = ndi.gaussian_filter(ny, 2.4 * px / 1200)
         turn = (np.gradient(gx, axis=1) - np.gradient(gy, axis=0)) * px
         k = (smooth(26, 44, turn) * arm_ * (0.35 + 0.65 * smooth(-0.1, 0.4, ndl)) * 0.75)[..., None]
+        k[idm == (names.index("armourjaw") + 1 if "armourjaw" in names else -1)] *= 0.75
         k *= (ndi.maximum_filter(idm, 5) == ndi.minimum_filter(idm, 5))[..., None]  # never along a part's outline
         col = col * (1 - k) + HEX("#C3CEDB") * k
 
@@ -312,7 +347,7 @@ def shade(g, names, px, J, look=None):
             e_nrm[:-1] |= dd
         else:
             e_nrm[:, :-1] |= dd
-    fold = [i + 1 for i, n in enumerate(names) if n.startswith(("hand", "glove", "cape", "suit", "under", "cloth", "skin", "shoe", "sack", "leaf"))]
+    fold = [i + 1 for i, n in enumerate(names) if n.startswith(("hand", "glove", "cape", "suit", "under", "cloth", "neckseal", "skin", "shoe", "sack", "leaf"))]
     e_nrm &= np.isin(idm, fold)
 
     def clean(e, least):
@@ -331,6 +366,8 @@ def shade(g, names, px, J, look=None):
     aa = lambda dist, r_: np.clip(r_ - dist + 0.5, 0, 1)
     k_in = aa(din, np.where(np.isin(idm, soft_ids), ri * 0.75, ri)) * on
     # coloured lines inside, dark round the outside
+    fine_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(("vent", "armourvalve", "armourport", "armourboss", "trimboss", "trimport", "trimridge", "neckseal", "armourneck"))])  # the helmets' small parts
+    k_in = np.where(ndi.binary_dilation(fine_, iterations=max(1, int(ri))), aa(din, ri * 0.45) * on, k_in)
     dark = ink
     col = col * (1 - k_in[..., None]) + dark * k_in[..., None]
     dist_out = ndi.distance_transform_edt(~on)
@@ -343,7 +380,7 @@ def shade(g, names, px, J, look=None):
     col = np.clip(col, 0, 1)
     # the light the visor and the bolt give: over him, and out into the air round him
     pm = col * a[..., None]
-    for pre, tone, amount in (("visor", "#22D6FF", 1.0), ("earlight", "#22D6FF", 0.8), ("bolt", "#FFB21E", 1.0)):
+    for pre, tone, amount in (("visor", "#22D6FF", (J.get("visor") or {}).get("glow", 1.0)), ("earlight", "#22D6FF", 0.8), ("bolt", "#FFB21E", 1.0)):
         m = np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(pre)])
         if not m.any() or not L["glow"]:
             continue

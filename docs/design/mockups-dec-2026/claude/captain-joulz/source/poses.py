@@ -315,3 +315,4 @@ EASE = dict(
     cape=dict(pts=[(-0.25, 0, 1.02), (-0.29, 0, 0.42)], width=0.43, folds=5, amp=0.055, phase=0.4, twist=0.3, points=4),
 )
 CHEER = dict(CELEBRATE, smile=1)  # the same leap, and he is enjoying it
+TILT = dict(EASE, head=(-2, 3, 7))  # the same stance, the head turned a little to you and leaning
