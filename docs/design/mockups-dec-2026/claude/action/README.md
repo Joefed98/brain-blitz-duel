@@ -12,6 +12,17 @@ Pictures only. No game code, check or fixture is touched by this folder.
 
 Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds are in the branch's history: Iron Wall in 2D and Orbit in 2D in `559c284`, Orbit's chase camera in `84c407cc`.
 
+## Round final 3: Iron Wall, reading the attack early
+
+One mid-play screen for a yes, beside the last one: [`sheet.jpg`](bastion/round-final-3/sheet.jpg).
+
+- **Lanes**: three separate roads with ground between them for the whole depth. They fan apart as they go back, so where tanks enter their middles are 106 px apart (32 px in the last round) and each road is 73 px wide (28 px).
+- **Camera**: the eye is 27 m up, not 20.5, and the horizon 50 px higher. The direction, the wall and the gun are unchanged.
+- **Tanks**: about a fifth larger than the last round as they enter (scout 46 px, medium 58 px, heavy 69 px wide), with a dark outline and no haze. Colour and shape give the type; a pennant gives the lane: orange, violet or turquoise, the same as the road's edge, its posts, its entry banners and its landmark.
+- **Sight lines**: trees, houses, wrecks and traps are turned away if they would stand in front of a road (`blocks` in `source/bastion-reach.js`).
+- **Placed by hand**: the nine tanks show every distance in every lane. They are not a moment of a real run.
+- **What the build would need**: new lane positions and widths, tank sizes, target areas and camera, so a new stamp. Three lanes fill the width at the wall; the fourth lane of Hard and Expert is not solved here.
+
 ## Round final 2 (Joe's picks)
 
 High Rise is signed as it stands in `skyline/round-final/`. These replace the round before for the other two, in a `round-final-2/` folder each.
@@ -89,4 +100,4 @@ Every picture is a render: Blender models and light, laid out in a page and phot
 - **High Rise**: each scene is rendered whole in Blender over a painted night sky.
 - **Swerve**: sprites rendered in Blender, drawn on a canvas.
 
-`source/assets/` (baked models and textures) is not committed. To rebuild it: `pip install bpy pillow scipy OpenEXR opencv-python-headless`, then run the scripts in `source/art/` (Iron Wall: `valley.py`, `foliage.py`, `binaries.py`, `bastion.py bake <part…>`; then `fx.py`, `orbit.py`, `planetmaps.py`, `swerve.py`, `skyline.py <frame>`, `plain.py` (today's road and plain), `lanes.py` (the valley on today's view), `vertigo.py <part…>`). `node source/serve.mjs` serves the pages, `node source/shot.mjs <game> <frame>` photographs one, `source/clip.mjs` photographs a clip, and `sheet.mjs`, `set-sheet.mjs` and `map-sheet.mjs` lay out the sheets.
+`source/assets/` (baked models and textures) is not committed. To rebuild it: `pip install bpy pillow scipy OpenEXR opencv-python-headless`, then run the scripts in `source/art/` (Iron Wall: `valley.py`, `foliage.py`, `binaries.py`, `bastion.py bake <part…>`; then `fx.py`, `orbit.py`, `planetmaps.py`, `swerve.py`, `skyline.py <frame>`, `plain.py` (today's road and plain), `lanes.py` (the valley on today's view), `reach.py` (the valley opened up), `vertigo.py <part…>`). `node source/serve.mjs` serves the pages, `node source/shot.mjs <game> <frame>` photographs one, `source/clip.mjs` photographs a clip, and `sheet.mjs`, `set-sheet.mjs` and `map-sheet.mjs` lay out the sheets.
