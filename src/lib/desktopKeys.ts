@@ -51,7 +51,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
   downhill: [["← →", "lean"], ["↑ / Space", "pole push (on the beat)"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; swipe down to push"]],
   slipstream: [["Hold Space / ↑", "sprint"], ["← →", "change lane (cover an attack)"], ["W / S", "climb the banking / dive"], ["Mouse", "hold below to sprint, swipe to move"]],
-  puckrush: [["Mouse drag", "pull back below the puck, let go to shoot"], ["← →", "aim"], ["↑ ↓", "spin"], ["Hold Space", "charge and shoot"]],
+  puckrush: [["Mouse", "the stick follows it: strike the puck"], ["← → ↑ ↓", "move the stick"], ["Space", "drive it forward"]],
   reactor: [["Hold A S D", "Rods, Coolant, Vent"], ["Hold Q W E", "Steam, Refill, Start"], ["1–6", "the alarm's steps"]],
   outpost: [["Click", "socket, tower, special"], ["Hold", "a tower: its paths"], ["1 2 3", "build / pick a path"], ["Space", "send early"]],
   // Sports

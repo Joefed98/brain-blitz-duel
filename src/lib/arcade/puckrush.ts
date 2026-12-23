@@ -28,6 +28,15 @@
  * points for beating the read. Every serve carries its own obstacles (PR2_TRIAL `course`): Normal teaches the pillar and
  * the sliding bar one at a time, Hard and Expert play them together. `openTick` marks the tick a puck coming back down
  * becomes playable. A shot on its way at the buzzer is played out once and counts. puckRev 1 is exactly as before.
+ *
+ * puckRev 3 (23 Dec 2026, Joe's new control): the stick follows the thumb and strikes the puck (PR3_TRIAL, prStep3). The
+ * stick is a solid, heavy disc in your half: on the tick it meets the puck, the puck leaves along the line from the stick's
+ * centre through its own, at a speed set by how fast the stick was moving into it, so a hard strike shoots, a soft one
+ * nudges and a still stick stops the puck. No pull-back, no spin. One input kind (k2): where the thumb wants the stick and
+ * whether it is touching, at most once a tick and only when it changes; the replay works the strikes out. The puck is
+ * always free: the same drag in every direction, and it can be struck again wherever the stick reaches. A shot is a strike
+ * that sends the puck over halfway. The keeper acts on the puck as it was `delay` ticks before, always, so taps never reset
+ * it. Goals, accuracy, speed, quotas, courses, rails and the keeper are puckRev 2's.
  */
 import { inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSpeed, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -38,11 +47,15 @@ import { icos, isin, isqrt } from "./trig";
 export const PUCKRUSH_REV = 1;
 /** puckRev 2: goals, accuracy by progress and speed (the agreed gameplay decisions). */
 export const PUCKRUSH_REV_AGREED = 2;
-export const PUCKRUSH_REV_DEALT = PUCKRUSH_REV_AGREED;
-/** A stored revision as the sim reads it (anything past 2 plays as 2). */
-export const puckRevOf = (rev?: number | null): number => ((rev ?? 1) >= PUCKRUSH_REV_AGREED ? PUCKRUSH_REV_AGREED : PUCKRUSH_REV);
+/** puckRev 3: the stick follows the thumb and strikes the puck (Joe's new control, 23 Dec 2026). */
+export const PUCKRUSH_REV_STICK = 3;
+export const PUCKRUSH_REV_DEALT = PUCKRUSH_REV_STICK;
+/** A stored revision as the sim reads it (anything past 3 plays as 3). */
+export const puckRevOf = (rev?: number | null): number => ((rev ?? 1) >= PUCKRUSH_REV_STICK ? PUCKRUSH_REV_STICK : (rev ?? 1) >= PUCKRUSH_REV_AGREED ? PUCKRUSH_REV_AGREED : PUCKRUSH_REV);
 export const PR_RUN_TICKS = 60 * 60;
 export const PR_INPUT_SHOT = 1;
+/** puckRev 3: where the thumb wants the stick (a, b: table sim units) and whether it is touching (c). */
+export const PR_INPUT_STICK = 2;
 
 /** One table unit (the mockup's SCENE block) in sim units. */
 export const PR_U = 16384;
@@ -132,6 +145,47 @@ export const PR2_TRIAL: Readonly<Record<PrLevel, { target: number; course: reado
 /** puckRev 2 (Trial): Speed is full within this many ticks a goal, and the proof shoots this long after a serve is ready. */
 export const PR2_PAR_PER_GOAL = 180;
 export const PR2_ORACLE_WAIT = 45;
+
+/**
+ * puckRev 3's Trial values, for Joe's tuning, all in one place (quotas and obstacles stay in PR2_TRIAL, the keeper in
+ * PR_LEVELS). Lengths in sim units, speeds in sim units a tick.
+ */
+export const PR3_TRIAL = {
+  /** The stick's radius: exactly what is drawn (PR_TABLE.malletR). */
+  stickR: u(0.15),
+  /** The fastest the stick can move, for touch, mouse and keys alike (6.9 table units a second), and the puck. */
+  stickMax: u(0.115),
+  puckMax: u(0.15),
+  /** How far its centre may go: the side and near rails, and short of the sliding bar's edge. */
+  stickX: u(0.85),
+  stickLow: u(-1.65),
+  stickHigh: u(-0.23),
+  /** Where it rests at the start. */
+  stickRest: [0, u(-1.35)] as const,
+  /** Bounce between stick and puck (÷ 16): a puck at rest leaves at 21/16 of the stick's speed into it. */
+  bounce: 5,
+  /** The table's drag: a puck loses 1/256 of its speed a tick, the same in every direction. */
+  drag: 256,
+  /** Half the goal's width, the same at every level: a hard strike arrives before the keeper has moved, so what is
+   *  open either side of it must be wide enough to aim at without a curl. The keeper, pillars and bar set the levels. */
+  goalHalf: u(0.4),
+  /** Serve spots: across ±x, and between the two y values. */
+  spotX: u(0.45),
+  spotY: [u(-1.0), u(-0.6)] as const,
+  /** A shot still over halfway after this many ticks is over (a miss). */
+  shotLimit: 240,
+  /** Speed is full within this many ticks a goal (puckRev 2's 3 s; no serve needed more). */
+  parPerGoal: PR2_PAR_PER_GOAL,
+} as const;
+/** The proof's strikes (the puck's speed a tick; the stick moves at 16/21 of that) and when they land. */
+const PR3_PROOF_SPEED = u(0.145);
+const PR3_PROOF_WAITS: readonly number[] = [45, 57, 66];
+/** With a bar, a serve that has not been proved after 60 spots is searched at every third tick of the bar's swing instead (a few
+ *  Expert deals in ten thousand have a keeper and a bar that leave almost no spot provable at the three waits above). */
+const PR3_PROOF_WAITS_WIDE: readonly number[] = Array.from({ length: 13 }, (_, i) => 45 + 3 * i);
+const PR3_WIDE_AFTER = 60;
+/** The oracle's thumb never travels faster than this between strikes (2.4 table units a second). */
+export const PR3_ORACLE_TRAVEL = u(0.04);
 
 /* ================================ The deal ================================ */
 
@@ -230,6 +284,27 @@ export interface PrState {
   std: number;
   /** puckRev 2: the tick the puck last became playable (a serve ready, or a rebound come back over the midline). */
   openTick?: number;
+  /** puckRev 3: the stick's centre, where the thumb wants it and whether it is touching. */
+  mx?: number;
+  my?: number;
+  tx?: number;
+  ty?: number;
+  on?: number;
+  /** puckRev 3: the stick's moves of the last two ticks (its speed into the puck). */
+  m1x?: number;
+  m1y?: number;
+  m2x?: number;
+  m2y?: number;
+  /** puckRev 3: whether the stick has met the puck since it was last over halfway; the last strike's place, speed and tick. */
+  struck?: number;
+  hx?: number;
+  hy?: number;
+  hvx?: number;
+  hvy?: number;
+  hits?: number;
+  hitTick?: number;
+  /** puckRev 3: how hard the last strike was (the puck's change of speed, sim units a tick), for the sound. */
+  hitV?: number;
 }
 
 /* ================================ Physics ================================ */
@@ -494,6 +569,284 @@ export const PR2_PROOF_MAX_TICKS = PR2_PAR_PER_GOAL - PR_SHOW_TICKS - PR_SERVE_T
 
 const dealCache = new Map<string, PrDeal>();
 
+/* ================================ puckRev 3: the stick ================================ */
+
+/** The stick over one tick: where it starts, how far it moves, and its speed as the puck feels it. */
+interface StickMove {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  ux: number;
+  uy: number;
+}
+interface World3 {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rails: number;
+  kx: number;
+  ktx: number;
+  kdir: number;
+  reads: number[];
+  /** Ticks since the serve was ready (the bar's and the keeper's clock). */
+  barT: number;
+  /** 0 nothing, PR_OUT_GOAL, PR_OUT_MISS (wide), 4 the keeper's touch, 5 at rest. */
+  event: number;
+  /** How hard the stick met the puck this tick (0: it didn't). */
+  hit: number;
+}
+const PR3_R = PR3_TRIAL.stickR + PR_PR;
+
+/** The stick's speed as the puck feels it: this tick's move, averaged with the last one unless it has only just set off
+ *  (touch screens report a steady thumb unevenly: one tick nothing, the next tick double). */
+function stickSpeed(d0: number, d1: number, moving: boolean): number {
+  return moving ? trunc((d0 + d1) / 2) : d0;
+}
+
+/** Moves the puck one tick with the stick in its way: at the instant they meet, the puck takes the strike. */
+function meetStick(w: World3, m: StickMove): void {
+  const r2 = PR3_R * PR3_R;
+  const gap = (k: number): [number, number] => [w.x + trunc((w.vx * k) / 128) - m.x - trunc((m.dx * k) / 128), w.y + trunc((w.vy * k) / 128) - m.y - trunc((m.dy * k) / 128)];
+  const near = (k: number): boolean => {
+    const [gx, gy] = gap(k);
+    return gx * gx + gy * gy < r2;
+  };
+  let k = -1;
+  for (let i = 0; i <= 128 && k < 0; i += 8) if (near(i)) k = i;
+  if (k < 0) {
+    w.x += w.vx;
+    w.y += w.vy;
+    return;
+  }
+  for (let step = 4; step && k; step >>= 1) if (near(k - step)) k -= step;
+  let [nx, ny] = gap(k);
+  if (!nx && !ny) ny = PR3_R;
+  const d = Math.max(1, isqrt(nx * nx + ny * ny));
+  const px = w.x + trunc((w.vx * k) / 128);
+  const py = w.y + trunc((w.vy * k) / 128);
+  const into = trunc(((m.ux - w.vx) * nx + (m.uy - w.vy) * ny) / d);
+  if (into > 0) {
+    const j = trunc((into * (16 + PR3_TRIAL.bounce)) / 16);
+    w.vx += trunc((j * nx) / d);
+    w.vy += trunc((j * ny) / d);
+    const v = isqrt(w.vx * w.vx + w.vy * w.vy);
+    if (v > PR3_TRIAL.puckMax) {
+      w.vx = trunc((w.vx * PR3_TRIAL.puckMax) / v);
+      w.vy = trunc((w.vy * PR3_TRIAL.puckMax) / v);
+    }
+    w.hit = j;
+  }
+  w.x = px + trunc((w.vx * (128 - k)) / 128);
+  w.y = py + trunc((w.vy * (128 - k)) / 128);
+  // Never inside the stick at the end of the tick.
+  const ex = w.x - m.x - m.dx;
+  const ey = w.y - m.y - m.dy;
+  const e2 = ex * ex + ey * ey;
+  if (e2 < r2) {
+    const e = Math.max(1, isqrt(e2));
+    w.x = m.x + m.dx + trunc(((e2 ? ex : 0) * PR3_R) / e);
+    w.y = m.y + m.dy + (e2 ? trunc((ey * PR3_R) / e) : PR3_R);
+  }
+}
+
+/** Off the sliding bar: out through its nearest side; it carries a puck it slides into along with it. */
+function offBar(w: World3, deal: PrDeal): void {
+  const bar = deal.rules.bar;
+  if (!bar) return;
+  const bx = prBarX(deal, w.barT);
+  const dx = w.x - bx;
+  const dy = w.y - bar.y;
+  const px = bar.half + PR_PR - Math.abs(dx);
+  const py = PR_BAR_HALF_T + PR_PR - Math.abs(dy);
+  if (px <= 0 || py <= 0) return;
+  if (py <= px) {
+    const side = dy < 0 ? -1 : 1;
+    w.y += side * py;
+    if (w.vy * side < 0) w.vy = -trunc((w.vy * RAIL_KEEP) / 16);
+  } else {
+    const side = dx < 0 ? -1 : 1;
+    const bv = bx - prBarX(deal, w.barT - 1);
+    w.x += side * px;
+    if ((w.vx - bv) * side < 0) w.vx = bv - trunc(((w.vx - bv) * RAIL_KEEP) / 16);
+  }
+}
+
+/** The drag on one axis: at least one unit a tick, so nothing glides for ever. */
+function dragged(v: number): number {
+  return v === 0 ? 0 : v - (trunc(v / PR3_TRIAL.drag) || Math.sign(v));
+}
+
+/** One tick of the puck, the stick and the keeper on puckRev 3. Returns where the stick ends up. */
+function physTick3(w: World3, deal: PrDeal, m: StickMove | null): { mx: number; my: number } {
+  const rules = deal.rules;
+  w.event = 0;
+  w.hit = 0;
+  w.barT++;
+  // The keeper: the puck's line as it was `delay` ticks ago, every tick, whatever the stick is doing.
+  const ahead = PR_KY - w.y;
+  const read = w.vy > 0 ? (ahead > 0 ? w.x + trunc((w.vx * ahead) / w.vy) : w.x) : 0;
+  const slot = w.barT % deal.delay;
+  const target = w.barT > deal.delay ? w.reads[slot]! : 0;
+  w.reads[slot] = Math.max(-rules.reach, Math.min(rules.reach, read));
+  w.ktx = target;
+  const move = Math.max(-deal.keeperSpeed, Math.min(deal.keeperSpeed, target - w.kx));
+  w.kx += move;
+  if (move !== 0) w.kdir = move > 0 ? 1 : -1;
+
+  let mx = m ? m.x + m.dx : 0;
+  let my = m ? m.y + m.dy : 0;
+  if (m) meetStick(w, m);
+  else {
+    w.x += w.vx;
+    w.y += w.vy;
+  }
+  w.vx = dragged(w.vx);
+  w.vy = dragged(w.vy);
+  // The rails: sides and your end.
+  const lim = PR_HW - PR_PR;
+  if (Math.abs(w.x) > lim) {
+    const side = w.x > 0 ? 1 : -1;
+    w.x = side * lim - (w.x - side * lim);
+    if (w.vx * side > 0) {
+      if (Math.abs(w.vx) > RAIL_HEARD) w.rails++;
+      w.vx = -trunc((w.vx * RAIL_KEEP) / 16);
+    }
+  }
+  const bottom = -PR_HL + PR_PR;
+  if (w.y < bottom) {
+    w.y = 2 * bottom - w.y;
+    if (w.vy < 0) {
+      if (-w.vy > RAIL_HEARD) w.rails++;
+      w.vy = -trunc((w.vy * RAIL_KEEP) / 16);
+    }
+  }
+  const mouth = prMouth(rules);
+  if (w.y >= PR_HL && Math.abs(w.x) < mouth) {
+    w.event = PR_OUT_GOAL;
+    return { mx, my };
+  }
+  const back = PR_HL - PR_PR;
+  if (w.y > back && Math.abs(w.x) >= mouth) {
+    // Off the back rail beside the goal: wide. The puck is seen to bounce off it (prStep3's show).
+    w.y = back;
+    w.vy = -trunc((w.vy * RAIL_KEEP) / 16);
+    w.event = PR_OUT_MISS;
+    return { mx, my };
+  }
+  const c = w as unknown as World;
+  for (const [px, py] of rules.pillars) offCircle(c, px, py, PR_PILLAR_R + PR_PR, RAIL_KEEP);
+  offBar(w, deal);
+  if (offCircle(c, w.kx, PR_KY, rules.keeperR + PR_PR, KEEPER_KEEP)) {
+    if (w.vy > 0) w.vy = -w.vy;
+    w.event = 4;
+  }
+  if (m) {
+    // A puck pinned on a rail holds the stick off: they never overlap.
+    const gx = w.x - mx;
+    const gy = w.y - my;
+    const g2 = gx * gx + gy * gy;
+    if (g2 < PR3_R * PR3_R && g2 > 0) {
+      const g = isqrt(g2);
+      mx = clampTo(w.x - trunc((gx * PR3_R) / g), -PR3_TRIAL.stickX, PR3_TRIAL.stickX);
+      my = clampTo(w.y - trunc((gy * PR3_R) / g), PR3_TRIAL.stickLow, PR3_TRIAL.stickHigh);
+      // The stick already at the edge of its half: the puck slides out of the squeeze along the rail instead.
+      const clear = () => (w.x - mx) * (w.x - mx) + (w.y - my) * (w.y - my) >= PR3_R * PR3_R;
+      const beside = (o: number) => isqrt(Math.max(0, PR3_R * PR3_R - o * o)) + 1;
+      if (!clear() && Math.abs(w.x) < lim) w.x = clampTo(mx + (w.x < mx ? -1 : 1) * beside(w.y - my), -lim, lim);
+      if (!clear()) w.y = Math.max(bottom, my + (w.y < my ? -1 : 1) * beside(w.x - mx));
+    }
+  }
+  if (!w.event && Math.abs(w.vx) + Math.abs(w.vy) < STOP_SPEED) {
+    w.vx = 0;
+    w.vy = 0;
+    w.event = 5;
+  }
+  return { mx, my };
+}
+/** A rail is heard only when the puck meets it faster than this (not a puck held against it). */
+const RAIL_HEARD = u(0.008);
+function clampTo(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+/** What a puck struck from (x, y) at (vx, vy), `barT` ticks into its serve, does with the stick out of the way. */
+export function prTryStrike(deal: PrDeal, x: number, y: number, barT: number, vx: number, vy: number): { out: number; ticks: number } {
+  const w: World3 = { x, y, vx, vy, rails: 0, kx: 0, ktx: 0, kdir: 0, reads: new Array<number>(deal.delay).fill(0), barT, event: 0, hit: 0 };
+  for (let t = 1; t <= PR3_TRIAL.shotLimit; t++) {
+    physTick3(w, deal, null);
+    if (w.event === PR_OUT_GOAL) return { out: PR_OUT_GOAL, ticks: t };
+    if (w.event === 4) return { out: PR_OUT_SAVE, ticks: t };
+    if (w.event || (w.vy < 0 && w.y < PR_MID)) return { out: PR_OUT_MISS, ticks: t };
+  }
+  return { out: PR_OUT_MISS, ticks: PR3_TRIAL.shotLimit };
+}
+
+/**
+ * The oracle's strike on a puck at rest at (x, y): the stick's places tick by tick, from where it winds up to its follow
+ * through, along the line at `angle` (units off straight up) so the puck leaves at `speed`. It gathers pace over three
+ * ticks as a hand does and meets the puck on the fifth.
+ */
+export const PR3_STRIKE_TICK = 5;
+export function prStrikePath(x: number, y: number, angle: number, speed: number): (readonly [number, number])[] {
+  const v = trunc((speed * 16) / (16 + PR3_TRIAL.bounce));
+  const s = isin(angle);
+  const c = icos(angle);
+  const at = (back: number) => [x - trunc((s * back) / 16384), y - trunc((c * back) / 16384)] as const;
+  // Quarters of the strike speed each tick: 1, 2, 3, 4, 4 (the meeting), then slowing.
+  const run = trunc((v * 12) / 4);
+  let back = PR3_R + run;
+  const out = [at(back)];
+  for (const q of [1, 2, 3, 4, 4, 2, 1]) {
+    back -= trunc((v * q) / 4);
+    out.push(at(back));
+  }
+  return out;
+}
+
+/** Whether a real stick on that path, meeting the puck `wait` ticks after the serve was ready, scores within `maxTicks`. */
+function strikeScores(deal: PrDeal, x: number, y: number, angle: number, speed: number, wait: number, maxTicks: number): boolean {
+  const path = prStrikePath(x, y, angle, speed);
+  if (path.some(([px, py]) => Math.abs(px) > PR3_TRIAL.stickX || py < PR3_TRIAL.stickLow || py > PR3_TRIAL.stickHigh)) return false;
+  const w: World3 = { x, y, vx: 0, vy: 0, rails: 0, kx: 0, ktx: 0, kdir: 0, reads: new Array<number>(deal.delay).fill(0), barT: 0, event: 0, hit: 0 };
+  let at = path[0]!;
+  let d1: readonly [number, number] = [0, 0];
+  let hits = 0;
+  for (let t = 1; t <= wait + maxTicks; t++) {
+    const to = path[Math.min(path.length - 1, Math.max(0, t - wait + PR3_STRIKE_TICK))]!;
+    const d0 = [to[0] - at[0], to[1] - at[1]] as const;
+    const moving = d1[0] !== 0 || d1[1] !== 0;
+    physTick3(w, deal, { x: at[0], y: at[1], dx: d0[0], dy: d0[1], ux: stickSpeed(d0[0], d1[0], moving), uy: stickSpeed(d0[1], d1[1], moving) });
+    if (w.hit) hits++;
+    at = to;
+    d1 = d0;
+    if (w.event === PR_OUT_GOAL) return hits === 1;
+    if (hits && (w.event || w.vy < 0)) return false;
+  }
+  return false;
+}
+
+/** Straight up, then a degree and a half further each way, to 48°. */
+const PR3_PROOF_ANGLES: readonly number[] = ORACLE_ANGLES.slice(0, 65);
+/**
+ * puckRev 3's proof: the first plain strike that scores with room to spare (a degree and three ticks either way). `a` the
+ * angle (units off straight up), `b` the puck's speed, `c` when it lands (ticks after the serve is ready: the player may
+ * wait for the sliding bar).
+ */
+function prProofStrike(deal: PrDeal, x: number, y: number, wide: boolean): PrShot | null {
+  const goes = (angle: number, speed: number, wait: number) =>
+    prTryStrike(deal, x, y, wait, trunc((isin(angle) * speed) / 16384), trunc((icos(angle) * speed) / 16384)).out === PR_OUT_GOAL;
+  const speed = PR3_PROOF_SPEED;
+  for (const wait of deal.rules.bar ? (wide ? PR3_PROOF_WAITS_WIDE : PR3_PROOF_WAITS) : PR3_PROOF_WAITS.slice(0, 1))
+    for (const angle of PR3_PROOF_ANGLES) {
+      if (!goes(angle, speed, wait) || !goes(angle - 182, speed, wait) || !goes(angle + 182, speed, wait)) continue;
+      if (!goes(angle, speed, wait - 3) || !goes(angle, speed, wait + 3)) continue;
+      if (strikeScores(deal, x, y, angle, speed, wait, PR3_TRIAL.parPerGoal - PR_SHOW_TICKS - PR_SERVE_TICKS - wait - 2)) return { a: angle, b: speed, c: wait };
+    }
+  return null;
+}
+
 /** What serve `serve` carries at a level on puckRev 2. */
 export function prCourseAt(level: PrLevel, serve: number): PrCourse {
   const course = PR2_TRIAL[level].course;
@@ -503,12 +856,13 @@ export function prCourseAt(level: PrLevel, serve: number): PrCourse {
 /** The deal for a seed and level: everything from the seed, the first `target` serves proved. */
 export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV): PrDeal {
   const v2 = puckRevOf(rev) >= PUCKRUSH_REV_AGREED;
-  const key = `${seed >>> 0}:${level}${v2 ? ":2" : ""}`;
+  const v3 = puckRevOf(rev) >= PUCKRUSH_REV_STICK;
+  const key = `${seed >>> 0}:${level}${v3 ? ":3" : v2 ? ":2" : ""}`;
   const hit = dealCache.get(key);
   if (hit) return hit;
   const own = PR2_TRIAL[level];
-  const rules: PrLevelRules = v2 ? { ...PR_LEVELS[level], target: own.target, pillars: own.pillars, bar: own.bar } : PR_LEVELS[level];
-  let rng = hashInts([seed >>> 0, 0x5075636b, PR_LEVEL_ORDER.indexOf(level), ...(v2 ? [2] : [])]) | 0;
+  const rules: PrLevelRules = v2 ? { ...PR_LEVELS[level], target: own.target, pillars: own.pillars, bar: own.bar, ...(v3 ? { goalHalf: PR3_TRIAL.goalHalf } : {}) } : PR_LEVELS[level];
+  let rng = hashInts([seed >>> 0, 0x5075636b, PR_LEVEL_ORDER.indexOf(level), ...(v3 ? [3] : v2 ? [2] : [])]) | 0;
   const draw = (n: number) => {
     const r = rngBelow(rng, n);
     rng = r.state;
@@ -524,13 +878,15 @@ export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV)
   const proof: PrShot[] = [];
   for (let i = 0; i < PR_SERVES; i++) {
     for (let tries = 0; ; tries++) {
-      const sx = u(-0.6) + draw(u(1.2) + 1);
-      const sy = u(-1.0) + draw(u(0.4) + 1);
+      const sx = v3 ? -PR3_TRIAL.spotX + draw(2 * PR3_TRIAL.spotX + 1) : u(-0.6) + draw(u(1.2) + 1);
+      const sy = v3 ? PR3_TRIAL.spotY[0] + draw(PR3_TRIAL.spotY[1] - PR3_TRIAL.spotY[0] + 1) : u(-1.0) + draw(u(0.4) + 1);
       if (i >= rules.target) {
         spots.push([sx, sy]);
         break;
       }
-      const shot = v2
+      const shot = v3
+        ? prProofStrike(course(prCourseAt(level, i)), sx, sy, tries >= PR3_WIDE_AFTER)
+        : v2
         ? prAnyGoal(course(prCourseAt(level, i)), sx, sy, PR2_ORACLE_WAIT, PR2_PROOF_MAX_TICKS)
         : prBestShot(base, sx, sy, PR_ORACLE_WAIT, PR_PROOF_MAX_TICKS);
       if (shot) {
@@ -538,7 +894,7 @@ export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV)
         proof.push(shot);
         break;
       }
-      if (tries > 200) throw new Error("puckrush: no provable serve");
+      if (tries > (v3 ? 1000 : 200)) throw new Error("puckrush: no provable serve");
     }
   }
   const deal: PrDeal = {
@@ -554,12 +910,15 @@ export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV)
 
 export function prInit(seed: number, level: PrLevel = "normal", rev: number = PUCKRUSH_REV): PrState {
   const deal = prDeal(seed, level, rev);
-  const [sx] = deal.spots[0]!;
+  const [sx, sy] = deal.spots[0]!;
+  const stick = puckRevOf(rev) >= PUCKRUSH_REV_STICK;
+  const [mx, my] = PR3_TRIAL.stickRest;
   return {
     tick: 0, rev: puckRevOf(rev), seed: seed >>> 0, lv: PR_LEVEL_ORDER.indexOf(level), phase: PR_SERVE, phaseTick: 0, serve: 0, readyTick: 0,
-    x: sx, y: PR_SPOT_START_Y, vx: 0, vy: 0, spin: 0, touched: 0, rails: 0, shotTick: 0, kx: 0, ktx: 0, kdir: 0, reads: [], crossed: 0, wrong: 0,
+    x: sx, y: stick ? sy : PR_SPOT_START_Y, vx: 0, vy: 0, spin: 0, touched: 0, rails: 0, shotTick: 0, kx: 0, ktx: 0, kdir: 0, reads: [], crossed: 0, wrong: 0,
     goals: 0, beats: 0, shots: 0, saves: 0, out: PR_OUT_NONE, outTick: 0, log: [], acted: 0, rejects: 0, ended: 0, endTick: 0, std: 1,
     ...(puckRevOf(rev) >= PUCKRUSH_REV_AGREED ? { openTick: -1 } : {}),
+    ...(stick ? { mx, my, tx: mx, ty: my, on: 0, m1x: 0, m1y: 0, m2x: 0, m2y: 0, struck: 0, hx: 0, hy: 0, hvx: 0, hvy: 0, hits: 0, hitTick: -999, hitV: 0 } : {}),
   };
 }
 
@@ -576,14 +935,15 @@ export function prDealOf(s: Pick<PrState, "seed" | "lv" | "rev" | "serve">): PrD
 /** Whether the sim takes a shot now: the puck at rest in your half, or coming back down it. */
 export function prCanShoot(s: PrState): boolean {
   if (s.ended) return false;
+  if (s.rev >= PUCKRUSH_REV_STICK) return (s.phase === PR_READY || s.phase === PR_LIVE) && s.y < PR_MID;
   if (s.phase === PR_READY) return true;
   return s.phase === PR_LIVE && s.y < PR_MID && s.vy <= 0;
 }
 
 function serveNext(s: PrState, deal: PrDeal): PrState {
   const serve = Math.min(s.serve + 1, deal.spots.length - 1);
-  const [sx] = deal.spots[serve]!;
-  return { ...s, phase: PR_SERVE, phaseTick: s.tick, serve, x: sx, y: PR_SPOT_START_Y, vx: 0, vy: 0, spin: 0, touched: 0, rails: 0, crossed: 0, wrong: 0, ktx: 0 };
+  const [sx, sy] = deal.spots[serve]!;
+  return { ...s, phase: PR_SERVE, phaseTick: s.tick, serve, x: sx, y: s.rev >= PUCKRUSH_REV_STICK ? sy : PR_SPOT_START_Y, vx: 0, vy: 0, spin: 0, touched: 0, rails: 0, crossed: 0, wrong: 0, ktx: 0 };
 }
 
 /** One tick of a live puck and its keeper; `late` counts the ticks a shot plays on past the buzzer (puckRev 2). */
@@ -624,8 +984,118 @@ function liveTick(state: PrState, deal: PrDeal, late = 0): PrState {
   return s;
 }
 
+/* ---------------- puckRev 3: one tick ---------------- */
+
+/** The stick's move this tick: straight at the thumb, up to its top speed, inside your half. */
+function moveStick(s: PrState): StickMove {
+  const x = s.mx!, y = s.my!;
+  let dx = s.on ? s.tx! - x : 0;
+  let dy = s.on ? s.ty! - y : 0;
+  const d = isqrt(dx * dx + dy * dy);
+  if (d > PR3_TRIAL.stickMax) {
+    dx = trunc((dx * PR3_TRIAL.stickMax) / d);
+    dy = trunc((dy * PR3_TRIAL.stickMax) / d);
+  }
+  const moving = s.m1x !== 0 || s.m1y !== 0 || s.m2x !== 0 || s.m2y !== 0;
+  return { x, y, dx, dy, ux: stickSpeed(dx, s.m1x!, moving), uy: stickSpeed(dy, s.m1y!, moving) };
+}
+
+/** The open shot's record closed with how it ended; the words and the clock over the table only when `say`. */
+function closeShot(s: PrState, out: number, say: boolean): PrState {
+  const log = s.log.slice();
+  const last = log[log.length - 1];
+  if (last && last.out === PR_OUT_NONE) log[log.length - 1] = { ...last, out };
+  return { ...s, log, ...(say ? { out, outTick: s.tick } : {}) };
+}
+const openShot = (s: PrState): boolean => s.log[s.log.length - 1]?.out === PR_OUT_NONE;
+
+/** One tick of the puck in play; `late` counts the ticks a shot plays on past the buzzer (the stick is out of it). */
+function playTick3(state: PrState, deal: PrDeal, m: StickMove | null, late = 0): PrState {
+  let s = state;
+  const w: World3 = {
+    x: s.x, y: s.y, vx: s.vx, vy: s.vy, rails: s.rails, kx: s.kx, ktx: s.ktx, kdir: s.kdir, reads: s.reads.slice(),
+    barT: s.tick + late - 1 - s.readyTick, event: 0, hit: 0,
+  };
+  const wasUp = s.y >= PR_MID;
+  const at = physTick3(w, deal, m);
+  s = { ...s, x: w.x, y: w.y, vx: w.vx, vy: w.vy, rails: w.rails, kx: w.kx, ktx: w.ktx, kdir: w.kdir, reads: w.reads, ...(m ? { mx: at.mx, my: at.my } : {}) };
+  if (w.hit) s = { ...s, struck: 1, hx: state.x, hy: state.y, hvx: w.vx, hvy: w.vy, hits: s.hits! + 1, hitTick: s.tick, hitV: w.hit };
+  const up = w.y >= PR_MID;
+  if (up && !wasUp) {
+    // Over halfway: a strike that got here is a shot.
+    s = { ...s, shotTick: s.tick, rails: 0 };
+    if (s.struck) s = { ...s, struck: 0, shots: s.shots + 1, log: [...s.log, { x: s.hx!, y: s.hy!, a: s.hvx!, b: s.hvy!, c: 0, out: PR_OUT_NONE, beat: 0 }] };
+  } else if (!up && wasUp && openShot(s)) s = closeShot(s, PR_OUT_MISS, false);
+  let event = w.event;
+  if (up && (event === 5 || s.tick + late - s.shotTick > PR3_TRIAL.shotLimit)) event = PR_OUT_MISS;
+  if (event === 4) {
+    if (openShot(s)) s = { ...closeShot(s, PR_OUT_SAVE, true), saves: s.saves + 1 };
+  } else if (event === PR_OUT_GOAL) {
+    s = { ...closeShot(s, PR_OUT_GOAL, true), goals: s.goals + 1, phase: PR_SHOW, phaseTick: s.tick };
+    if (s.goals >= deal.rules.target) return { ...s, ended: 1, endTick: s.tick };
+  } else if (event === PR_OUT_MISS) s = { ...closeShot(s, PR_OUT_MISS, openShot(s)), phase: PR_SHOW, phaseTick: s.tick };
+  else {
+    const phase = event === 5 ? PR_READY : PR_LIVE;
+    if (phase !== s.phase) s = { ...s, phase, phaseTick: s.tick };
+  }
+  return s;
+}
+
+function prStep3(state: PrState, input: ArcadeInputEvent | null): PrState {
+  const deal = prDealOf(state);
+  let s: PrState = { ...state, tick: state.tick + 1 };
+  if (input && input.k === PR_INPUT_STICK) {
+    s.acted = 1;
+    s.on = input.c ? 1 : 0;
+    s.tx = clampTo(input.a, -PR3_TRIAL.stickX, PR3_TRIAL.stickX);
+    s.ty = clampTo(input.b, PR3_TRIAL.stickLow, PR3_TRIAL.stickHigh);
+  }
+  const m = moveStick(s);
+  const inPlay = s.phase === PR_READY || s.phase === PR_LIVE;
+  s = { ...s, mx: m.x + m.dx, my: m.y + m.dy };
+  if (inPlay) s = playTick3(s, deal, m);
+  else if (s.phase === PR_SERVE) {
+    // The puck comes down onto its spot (the art drops it); the keeper goes home.
+    const [sx, sy] = deal.spots[s.serve]!;
+    const step = clampTo(-s.kx, -deal.keeperSpeed, deal.keeperSpeed);
+    s = { ...s, x: sx, y: sy, kx: s.kx + step };
+    if (s.tick - s.phaseTick >= PR_SERVE_TICKS) {
+      s = { ...s, phase: PR_READY, phaseTick: s.tick, readyTick: s.tick, kx: 0, ktx: 0, kdir: 0, reads: new Array<number>(deal.delay).fill(0), struck: 0 };
+      // It lands beside a stick already standing there, never under it.
+      const gx = sx - s.mx!, gy = sy - s.my!;
+      const g2 = gx * gx + gy * gy;
+      if (g2 < PR3_R * PR3_R) {
+        const g = Math.max(1, isqrt(g2));
+        s = { ...s, x: g2 ? s.mx! + trunc((gx * PR3_R) / g) : sx, y: g2 ? s.my! + trunc((gy * PR3_R) / g) : sy + PR3_R };
+      }
+    }
+  } else {
+    // The show: a goal runs on into the net, a wide puck comes back off the rail; neither counts for anything.
+    if (s.out === PR_OUT_GOAL && s.outTick === s.phaseTick) s = { ...s, x: s.x + trunc(s.vx / 2), y: Math.min(PR_HL + u(0.12), s.y + trunc(s.vy / 2)), vx: trunc(s.vx / 2), vy: trunc((s.vy * 3) / 4) };
+    else {
+      const w: World3 = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, rails: 0, kx: s.kx, ktx: s.ktx, kdir: s.kdir, reads: s.reads.slice(), barT: s.tick - 1 - s.readyTick, event: 0, hit: 0 };
+      const at = physTick3(w, deal, m);
+      s = { ...s, x: w.x, y: Math.min(w.y, PR_HL - PR_PR), vx: w.vx, vy: w.vy, kx: w.kx, ktx: w.ktx, kdir: w.kdir, reads: w.reads, mx: at.mx, my: at.my };
+    }
+    if (s.tick - s.phaseTick >= PR_SHOW_TICKS) s = serveNext(s, deal);
+  }
+  s.m2x = state.m1x!;
+  s.m2y = state.m1y!;
+  s.m1x = s.mx! - state.mx!;
+  s.m1y = s.my! - state.my!;
+  if (!s.ended && s.tick >= PR_RUN_TICKS) {
+    // A shot already struck is played out to its goal, save or miss; the stick adds nothing.
+    const flying = () => s.phase === PR_LIVE && !s.ended && (openShot(s) || (s.struck === 1 && s.vy > 0));
+    for (let late = 1; flying(); late++) s = playTick3(s, deal, null, late);
+    if (!s.ended) s = { ...s, ended: 2, endTick: s.tick };
+  }
+  if (prCanShoot(s) && !prCanShoot(state)) s = { ...s, openTick: s.tick };
+  return s;
+}
+
 export function prStep(state: PrState, input: ArcadeInputEvent | null): PrState {
   if (state.ended) return state;
+  if (state.rev >= PUCKRUSH_REV_STICK) return prStep3(state, input);
   const deal = prDealOf(state);
   let s: PrState = { ...state, tick: state.tick + 1 };
   if (input && input.k === PR_INPUT_SHOT) {
@@ -694,6 +1164,13 @@ export const PR_STD_SPEC_V2: StdSpec = {
   ],
 };
 
+/** puckRev 3's parts: puckRev 2's, on the stick. */
+export const PR_STD_SPEC_V3: StdSpec = {
+  field: "puckRev",
+  rev: PUCKRUSH_REV_STICK,
+  parts: PR_STD_SPEC_V2.parts.map((p) => (p.key === "accuracy" ? { ...p, how: "the share of your shots over halfway that scored, times the share of the target reached" } : p)),
+};
+
 export function prTarget(s: Pick<PrState, "lv" | "rev">): number {
   return s.rev >= PUCKRUSH_REV_AGREED ? PR2_TRIAL[prLevelAt(s)].target : PR_LEVELS[prLevelAt(s)].target;
 }
@@ -743,10 +1220,13 @@ export interface PrCheckpoint {
 
 export function prCheckpoint(s: PrState): PrCheckpoint {
   const flat = [s.tick, s.phase, s.serve, s.x, s.y, s.vx, s.vy, s.spin, s.kx, s.kdir, s.goals, s.beats, s.shots, s.saves, s.ended, s.lv];
+  if (s.rev >= PUCKRUSH_REV_STICK) flat.push(s.mx!, s.my!, s.on!, s.hits!);
   return { tick: s.tick, goals: s.goals, ended: s.ended, checksum: hashInts(flat) };
 }
 
 const INPUT_RANGES = [inputRange(PR_INPUT_SHOT, [-PR_VMAX * 2, PR_VMAX * 2], [-PR_VMAX * 2, PR_VMAX * 2], [-PR_SPIN_STEPS, PR_SPIN_STEPS])];
+
+const INPUT_RANGES_V3 = [inputRange(PR_INPUT_STICK, [-PR_HW, PR_HW], [-PR_HL, 0], [0, 1])];
 
 const games = new Map<string, ArcadeGame<PrState, ArcadeInputEvent | null>>();
 /** The game at a level (Normal unless the stored puzzle says otherwise) and a stored revision (none: puckRev 1). */
@@ -764,7 +1244,7 @@ export function puckRushGameFor(level?: unknown, rev?: number | null): ArcadeGam
       isOver: (s) => s.ended !== 0,
       score: puckRushScore,
       draw: () => {},
-      inputRanges: INPUT_RANGES,
+      inputRanges: r >= PUCKRUSH_REV_STICK ? INPUT_RANGES_V3 : INPUT_RANGES,
     };
     games.set(key, g);
   }
@@ -774,6 +1254,7 @@ export const puckRushGame = puckRushGameFor("normal");
 
 /** The oracle's whole run for a deal: each proved shot PR_ORACLE_WAIT ticks after its serve is ready (an input log). */
 export function prOracleEvents(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV): ArcadeInputEvent[] {
+  if (puckRevOf(rev) >= PUCKRUSH_REV_STICK) return prOracleEvents3(seed, level);
   const game = puckRushGameFor(level, rev);
   const deal = prDeal(seed, level, rev);
   const wait = puckRevOf(rev) >= PUCKRUSH_REV_AGREED ? PR2_ORACLE_WAIT : PR_ORACLE_WAIT;
@@ -793,6 +1274,42 @@ export function prOracleEvents(seed: number, level: PrLevel, rev: number = PUCKR
     }
     s = game.step(s, ev);
     if (s.tick > PR_RUN_TICKS + 5) break;
+  }
+  return events;
+}
+
+/**
+ * puckRev 3's oracle, a hand at a human pace: when a goal goes in it drifts back towards the middle of its half; 12 ticks
+ * (0.2 s) after the next puck appears it goes behind it, never faster than PR3_ORACLE_TRAVEL, waits, and strikes so the
+ * stick meets the puck when the deal's proof says (0.6 to 1.1 s after the serve is ready).
+ */
+function prOracleEvents3(seed: number, level: PrLevel): ArcadeInputEvent[] {
+  const game = puckRushGameFor(level, PUCKRUSH_REV_STICK);
+  const deal = prDeal(seed, level, PUCKRUSH_REV_STICK);
+  let s = game.init(seed);
+  const events: ArcadeInputEvent[] = [];
+  let x = s.mx!, y = s.my!;
+  const go = (gx: number, gy: number) => {
+    const dx = gx - x, dy = gy - y;
+    const d = isqrt(dx * dx + dy * dy);
+    const k = d > PR3_ORACLE_TRAVEL ? PR3_ORACLE_TRAVEL / d : 1;
+    x = k === 1 ? gx : x + trunc(dx * k);
+    y = k === 1 ? gy : y + trunc(dy * k);
+  };
+  while (!s.ended && s.tick <= PR_RUN_TICKS) {
+    const t = s.tick + 1;
+    const wasX = x, wasY = y;
+    const proof = deal.proof[s.serve];
+    if (proof && s.phase !== PR_SHOW) {
+      const [sx, sy] = deal.spots[s.serve]!;
+      const path = prStrikePath(sx, sy, proof.a, proof.b);
+      const strikeAt = s.phase === PR_SERVE ? -1 : t - s.readyTick - proof.c + PR3_STRIKE_TICK;
+      if (strikeAt > 0) [x, y] = path[Math.min(strikeAt, path.length - 1)]!;
+      else if (s.phase !== PR_SERVE || s.tick - s.phaseTick >= 12) go(path[0]![0], path[0]![1]);
+    } else go(PR3_TRIAL.stickRest[0], PR3_TRIAL.stickRest[1]);
+    const ev = x !== wasX || y !== wasY ? { t, k: PR_INPUT_STICK, a: x, b: y, c: 1, d: 0 } : null;
+    if (ev) events.push(ev);
+    s = game.step(s, ev);
   }
   return events;
 }

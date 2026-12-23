@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  PR_CHECKPOINT_INTERVAL, PR_INPUT_SHOT, PR_U, PR_VMAX, PR_VMIN, prCanShoot, prCheckpoint, prLevelOf, PUCKRUSH_REV_DEALT, type PrState,
+  PR3_TRIAL, PR_CHECKPOINT_INTERVAL, PR_INPUT_SHOT, PR_INPUT_STICK, PR_U, PR_VMAX, PR_VMIN, prCanShoot, prCheckpoint, prLevelOf, puckRevOf, PUCKRUSH_REV_DEALT, PUCKRUSH_REV_STICK, type PrState,
 } from "@/lib/arcade/puckrush";
 import {
   PR_BG, prNewView, prSetLiveView, prShotFromDrag, prStill, prTouchStarts, puckRushArtGame, drawPuckRush, type PrView,
 } from "@/lib/arcade/puckrush.renderer";
+import { prStickTarget } from "@/lib/arcade/puckrushView";
 import { prArenaScene } from "@/lib/arcade/puckrushScene.renderer";
 import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
 import { PUCKRUSH_TIME_MS, type PuckRushPuzzleData } from "@/lib/duel/types";
@@ -25,26 +26,25 @@ export const PR_WORLD_H = 730;
 /** The finger's sideways speed for the spin is read over its last this many ms. */
 const FLICK_MS = 80;
 
-/** The intro still: a serve ready, a bank-and-curl aimed past the keeper. */
+/** The intro still: a serve on its spot and the stick behind it, ready to strike. */
 function IntroExample() {
-  const view = useMemo<PrView>(() => {
-    const v = prNewView();
-    v.drag = { x0: 250, y0: 600, x: 232, y: 668 };
-    v.aim = { a: Math.round(-0.03 * PR_U), b: Math.round(0.1 * PR_U), c: 2 };
-    return v;
-  }, []);
+  const view = useMemo<PrView>(() => prNewView(), []);
   return (
     <CardStill
       width={PR_WORLD_W}
       height={PR_WORLD_H}
-      draw={(ctx, size) => drawPuckRush(ctx, prStill(1, "normal", 40), size, view)}
-      caption="Pull back below the puck and let go to shoot; flick sideways as you let go to curl it past the keeper."
+      draw={(ctx, size) => drawPuckRush(ctx, prStill(1, "normal", 40, PUCKRUSH_REV_DEALT), size, view)}
+      caption="Slide the stick with your thumb and strike the puck: hit it off centre to angle it, faster to shoot harder."
     />
   );
 }
 
 /** The footer's hint for the moment (the signed mockup's four): before the first shot, while aiming, the win, the loss. */
 type Hint = "start" | "aim" | "won" | "lost";
+const STICK_HINT: Partial<Record<Hint, string>> = {
+  start: "Slide the stick into the puck",
+  aim: "Hit it harder to shoot faster",
+};
 const HINT_TEXT: Record<Hint, string> = {
   start: "Drag down anywhere, let go to shoot",
   aim: "Flick sideways as you let go: spin",
@@ -53,7 +53,7 @@ const HINT_TEXT: Record<Hint, string> = {
 };
 
 /** The footer: the hint with its target mark, and the gold SPIN chip while the aimed shot carries spin. */
-function HintRow({ hint, spin }: { hint: Hint; spin: boolean }) {
+function HintRow({ hint, spin, stick }: { hint: Hint; spin: boolean; stick: boolean }) {
   const over = hint === "won" || hint === "lost";
   return (
     <div data-puckrush-hint={hint} data-game-controls="hint" className="flex h-[52px] shrink-0 items-center justify-center gap-2.5 px-4 text-center">
@@ -62,7 +62,7 @@ function HintRow({ hint, spin }: { hint: Hint; spin: boolean }) {
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--jz-gold-ink)" }} />
         </span>
       )}
-      <span className={`text-sm font-semibold ${over ? "text-foreground" : "text-muted-foreground"}`}>{HINT_TEXT[hint]}</span>
+      <span className={`text-sm font-semibold ${over ? "text-foreground" : "text-muted-foreground"}`}>{(stick ? STICK_HINT[hint] : undefined) ?? HINT_TEXT[hint]}</span>
       {hint === "aim" && spin ? (
         <span data-puckrush-spin="" className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-extrabold" style={{ borderColor: "var(--jz-gold-ink)", color: "var(--jz-gold-ink)" }}>
           SPIN
@@ -78,7 +78,131 @@ interface Gesture {
   trail: { x: number; at: number }[];
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+/** The stage: puckRev 3's stick, or the pull-back shot of a round dealt before it. */
+function Stage(props: PuzzleStageProps) {
+  const rev = props.puzzle.type === "puckrush" ? puckRevOf(props.puzzle.puckRev) : PUCKRUSH_REV_DEALT;
+  return rev >= PUCKRUSH_REV_STICK ? <StickStage {...props} /> : <PullStage {...props} />;
+}
+
+/** Keys: how fast the arrows move the stick (table units a tick); Space drives it up the table at its top speed. */
+const KEY_SPEED = Math.round(0.045 * PR_U);
+
+/** puckRev 3: the stick goes where the thumb is, on the tick; the sim works out the strikes. */
+function StickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data: PuckRushPuzzleData | null = puzzle.type === "puckrush" ? puzzle : null;
+  const level = prLevelOf(data?.level);
+  const view = useMemo(() => prNewView(), []);
+  const game = useMemo(() => {
+    const art = puckRushArtGame(view, level, data?.puckRev);
+    return { ...art, draw: (ctx: CanvasRenderingContext2D, s: PrState, size: { width: number; height: number }) => drawingLive(() => art.draw(ctx, s, size)) };
+  }, [view, level, data?.puckRev]);
+  const [hint, setHint] = useState<Hint>("start");
+  const hintRef = useRef<Hint>("start");
+  const hintNow = useRef((s: PrState) => {
+    const h: Hint = s.ended === 1 ? "won" : s.ended === 2 ? "lost" : (s.hits ?? 0) > 0 ? "aim" : "start";
+    if (hintRef.current !== h) setHint((hintRef.current = h));
+  });
+  const sounds = useMemo(
+    () => () => {
+      const inner = puckRushSounds();
+      return {
+        frame: (s: PrState, running: boolean) => {
+          hintNow.current(s);
+          inner.frame(s, running);
+        },
+        stop: () => inner.stop(),
+      };
+    },
+    [],
+  );
+  useEffect(() => {
+    prSetLiveView(view);
+    return () => prSetLiveView(null);
+  }, [view]);
+  // A mouse holds the stick by its middle; a thumb sits behind it, so it never covers it (puckrushView prStickTarget).
+  const mouse = useRef(false);
+  useEffect(() => {
+    const see = (e: PointerEvent) => {
+      mouse.current = e.pointerType === "mouse";
+    };
+    window.addEventListener("pointerdown", see, true);
+    window.addEventListener("pointermove", see, true);
+    return () => {
+      window.removeEventListener("pointerdown", see, true);
+      window.removeEventListener("pointermove", see, true);
+    };
+  }, []);
+  const last = useRef({ a: 0, b: 0 });
+  const lifted = useRef(false);
+  const held = useRef(new Set<string>());
+  /** The stick's input: where the thumb asks for it, and whether it is touching. */
+  const at = (c: 0 | 1): PointerPayload => ({ k: PR_INPUT_STICK, ...last.current, c });
+  const target = (wx: number, wy: number): PointerPayload | null => {
+    const t = prStickTarget(view.size.width, view.size.height, (wx * view.size.width) / PR_WORLD_W, (wy * view.size.height) / PR_WORLD_H, mouse.current);
+    if (t) last.current = t;
+    return at(1);
+  };
+  const letGo = () => at(0);
+  /** Every tick: a cancelled touch lets go; held keys walk the stick from where it is. */
+  const tickInput = (s: PrState): PointerPayload | null => {
+    if (lifted.current) {
+      lifted.current = false;
+      return letGo();
+    }
+    const k = held.current;
+    if (!k.size) return null;
+    const x = (k.has("ArrowRight") ? 1 : 0) - (k.has("ArrowLeft") ? 1 : 0);
+    const y = (k.has("ArrowUp") ? 1 : 0) - (k.has("ArrowDown") ? 1 : 0);
+    const up = k.has(" ") ? PR3_TRIAL.stickMax : y * KEY_SPEED;
+    const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    last.current = { a: clamp((s.mx ?? 0) + x * KEY_SPEED, -PR3_TRIAL.stickX, PR3_TRIAL.stickX), b: clamp((s.my ?? 0) + up, PR3_TRIAL.stickLow, PR3_TRIAL.stickHigh) };
+    return at(1);
+  };
+  return (
+    <ArcadeCanvasStage
+      diagKey="puckrush"
+      label={`${gameDisplayName("puckrush")}: slide the stick with your thumb and strike the puck past the keeper`}
+      background={PR_BG}
+      fitWorld
+      fillSlot
+      scene={prArenaScene}
+      renderAtCanvasSize
+      seed={data?.seed ?? 1}
+      enabled={data !== null}
+      locked={locked}
+      worldW={PR_WORLD_W}
+      worldH={PR_WORLD_H}
+      endHoldMs={() => finishPlaqueHoldMs("puckrush")}
+      game={game}
+      view3d="puckrush"
+      sounds={sounds}
+      checkpoint={prCheckpoint}
+      interval={PR_CHECKPOINT_INTERVAL}
+      encodeRun={encodePuckRushRun}
+      tickInput={tickInput}
+      pointer={(kind, x, y) => {
+        const t = target(x, y);
+        return t && kind === "up" ? { ...t, c: 0 } : t;
+      }}
+      hover={target}
+      cancelPointer={() => {
+        lifted.current = true;
+      }}
+      keys={(kind, k) => {
+        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(k)) return false;
+        if (kind === "down") held.current.add(k);
+        else if (held.current.delete(k) && !held.current.size) lifted.current = true;
+        return true;
+      }}
+      footer={() => <HintRow hint={hint} spin={false} stick />}
+      onSubmit={(answer) => onSubmit(answer)}
+      onDraftAnswer={onDraftAnswer}
+    />
+  );
+}
+
+/** puckRev 1 and 2: pull back below the puck and let go; a sideways flick spins it. */
+function PullStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: PuckRushPuzzleData | null = puzzle.type === "puckrush" ? puzzle : null;
   const level = prLevelOf(data?.level);
   const view = useMemo(() => prNewView(), []);
@@ -224,7 +348,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         view.drag = null;
         return true;
       }}
-      footer={() => <HintRow hint={hint} spin={spin} />}
+      footer={() => <HintRow hint={hint} spin={spin} stick={false} />}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />

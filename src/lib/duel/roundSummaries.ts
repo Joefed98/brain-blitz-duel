@@ -1586,7 +1586,8 @@ const slipstreamSummary: SummaryBuilder = (result) => {
 const puckRushSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
-    summary: `${n("goals")} of ${n("target")} goals, ${n("beats")} past the read`,
+    // puckRev 2 and 3 pay nothing for beating the keeper's read.
+    summary: n("puckRev") >= 2 ? `${n("goals")} of ${n("target")} goals` : `${n("goals")} of ${n("target")} goals, ${n("beats")} past the read`,
     detail: [`${n("goals")} of ${n("shots")} shots scored, ${n("saves")} saved`],
   };
 };

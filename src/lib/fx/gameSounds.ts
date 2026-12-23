@@ -101,7 +101,7 @@ import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 import type { CtState } from "@/lib/arcade/circuit";
-import { PR_LIVE, type PrState } from "@/lib/arcade/puckrush";
+import { PR3_TRIAL, PR_LIVE, PUCKRUSH_REV_STICK, type PrState } from "@/lib/arcade/puckrush";
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
 import { BINTOSS_REV_ROUTE, SW11_FULL, SW_FLY, SW_READY, SW_THROWS, sw11Points, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
@@ -3103,7 +3103,11 @@ export function puckRushSounds(): GameSounds<PrState> {
       finish(state.ended === 1);
       loopCue("puckrush.glide", running && state.phase === PR_LIVE, SURFACE_VOLUME);
       if (prev && state.tick > prev.tick) {
-        if (state.shots > prev.shots) sfx("puckrush.shot", "arc_wood_knock", 0.9, 1.2);
+        // puckRev 3: every knock of the stick on the puck, as loud as it was hard (a full strike changes its speed by 0.15 a tick).
+        if (state.rev >= PUCKRUSH_REV_STICK) {
+          const hard = Math.min(1, (state.hitV ?? 0) / PR3_TRIAL.puckMax);
+          if ((state.hits ?? 0) > (prev.hits ?? 0) && hard > 0.05) sfx("puckrush.shot", "arc_wood_knock", 0.25 + 0.65 * hard, 1 + 0.2 * hard, true);
+        } else if (state.shots > prev.shots) sfx("puckrush.shot", "arc_wood_knock", 0.9, 1.2);
         if (state.rails > prev.rails && state.phase === PR_LIVE) sfx("puckrush.rail", "arc_bounce", 0.7, 1.1, true);
         if (state.saves > prev.saves) {
           sfx("puckrush.save", "arc_clank", 0.85);

@@ -317,6 +317,11 @@ export const DEAL_PINS = {
    */
   puckrushPreAgreed: { texts: true },
   /**
+   * sports.server.ts generatePuckRush: Puck Rush puckRev 2 (pull back and let go), before puckRev 3 (23 Dec 2026, the stick
+   * that follows the thumb). Checks written for puckRev 2 pin it; puckrushPreAgreed (puckRev 1) wins over it.
+   */
+  puckrushPreStick: { texts: true },
+  /**
    * sports.server.ts generateRacing: Apex racingRev 5, before racingRev 6 (22 Dec 2026, the agreed gameplay decisions: ranked
    * by finish time, push-to-pass, a lane on each circuit). Checks written for racingRev 5 pin it.
    */

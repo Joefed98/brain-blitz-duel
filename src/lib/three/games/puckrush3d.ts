@@ -25,10 +25,10 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import {
-  PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDeal, prDealOf, prLevelAt, type PrState,
+  PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDeal, prDealOf, prLevelAt, PUCKRUSH_REV_STICK, type PrState,
 } from "@/lib/arcade/puckrush";
 import {
-  PR_TABLE, PUCKRUSH_FX, drawArena, drawPuckRushOverlay, prLiveView, prMalletAt, prRailColour,
+  PR_TABLE, PUCKRUSH_FX, drawArena, drawPuckRushOverlay, prLiveView, prBarClock, prMalletAt, prPuckLift, prRailColour,
 } from "@/lib/arcade/puckrush.renderer";
 import { prCamera } from "@/lib/arcade/puckrushView";
 import { createHost } from "../host";
@@ -38,6 +38,7 @@ import type { ThreeView, ThreeViewModule } from "../view";
 import { PUCKRUSH_3D_URL } from "./puckrush3d.data";
 
 const tu = (v: number) => v / PR_U;
+const camFor = (s: Readonly<PrState>) => (s.rev >= PUCKRUSH_REV_STICK ? "stick" : "play");
 
 const SURFACE_DEEP = "#0A2A5C"; // design-lint-ignore: 3D game art
 const SURFACE_MID = "#1A57A0"; // design-lint-ignore: 3D game art
@@ -239,7 +240,7 @@ class PuckRushView implements ThreeView<PrState> {
     const ctx = c.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
-    drawArena(ctx, prCamera(size.width, size.height), state as PrState, size.width, size.height);
+    drawArena(ctx, prCamera(size.width, size.height, camFor(state)), state as PrState, size.width, size.height);
     if (!this.backdrop) {
       this.backdrop = new CanvasTexture(c);
       this.backdrop.colorSpace = SRGBColorSpace;
@@ -259,17 +260,16 @@ class PuckRushView implements ThreeView<PrState> {
     this.flood.color.set(s.ended === 1 ? LAMP_GOLD : s.ended === 2 ? "#C8A0B0" : "#F2F6FF"); // design-lint-ignore: 3D game art
     this.keeper.position.set(tu(s.kx), 0, -tu(PR_KY));
     this.puck.visible = !(s.phase === PR_SERVE && s.tick - s.phaseTick < 2);
-    this.puck.position.set(tu(s.x), 0, -tu(s.y));
+    this.puck.position.set(tu(s.x), prPuckLift(s), -tu(s.y));
     this.puck.rotation.y = s.phase === PR_LIVE ? (s.tick * 0.05 * s.spin) % (Math.PI * 2) : 0;
     const m = prMalletAt(s, prLiveView());
     this.mallet.position.set(m.tx, 0, -m.ty);
     for (const p of this.pillars) p.visible = deal.rules.pillars.length > 0;
     if (this.bar) this.bar.visible = !!deal.rules.bar;
     if (this.bar && deal.rules.bar) {
-      const t = s.phase === PR_LIVE || s.phase === PR_READY ? s.tick - s.readyTick : 0;
-      this.bar.position.set(tu(prBarX(deal, t)), 0, -tu(deal.rules.bar.y));
+      this.bar.position.set(tu(prBarX(deal, prBarClock(s))), 0, -tu(deal.rules.bar.y));
     }
-    this.host.setCamera(prCamera(size.width, size.height));
+    this.host.setCamera(prCamera(size.width, size.height, camFor(s)));
     this.host.render(size.width, size.height, ratio);
   }
 

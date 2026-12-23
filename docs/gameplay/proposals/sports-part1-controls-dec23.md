@@ -1,7 +1,7 @@
 # Control changes, 23 December 2026: Puck Rush, Home Run, Cue Ball, Crazy Golf
 
-**Proposed, waiting for Joe's yes.** No code has changed. The game pages in `docs/gameplay/games/` stay as they are until
-each game is built. Every figure here is a Trial value for Joe's tuning. Work is on `claude/sports-part1-controls-dec23`,
+**Agreed by Joe on 23 December 2026.** Each game's page in `docs/gameplay/games/` changes in the commit that builds it.
+Built so far: Puck Rush. Every figure here is a Trial value for Joe's tuning. Work is on `claude/sports-part1-controls-dec23`,
 cut from `claude/gameplay-batch-dec22` at 3d55db2c8.
 
 | Game | Type id | Stamp on the batch | New stamp |
