@@ -12,6 +12,15 @@ Pictures only. No game code, check or fixture is touched by this folder.
 
 Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds are in the branch's history: Iron Wall in 2D and Orbit in 2D in `559c284`, Orbit's chase camera in `84c407cc`.
 
+## Round final 4: Iron Wall, the solid tanks back
+
+One mid-play screen for a yes, beside round final 3: [`sheet.jpg`](bastion/round-final-4/sheet.jpg).
+
+- **Tanks**: drawn as in round final 2. The models never changed; round final 3 had put a dark ink line round every part, which rounded their edges, and looked down on them more steeply. The line is gone, and each tank is tipped toward the eye by the difference (2 to 5 degrees) so it shows the face it had in round final 2.
+- **Lane marker**: a band in the lane's colour painted across the lower front plate, in place of the pennant and its pole. Nothing stands over the tank.
+- **Unchanged**: the scene, roads, camera, gun, and the same nine tanks at the same places and widths. They are still placed by hand.
+- **For the build**: the band is on the front only, so a tank seen from the side would need it carried round the hull.
+
 ## Round final 3: Iron Wall, reading the attack early
 
 One mid-play screen for a yes, beside the last one: [`sheet.jpg`](bastion/round-final-3/sheet.jpg).
