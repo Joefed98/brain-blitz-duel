@@ -148,7 +148,7 @@ section("Rooms deal pinRev 5's 90 s play (pinRev 6 since the standard); the roun
 {
   // pinRev 11, the gameplay build, 22 Dec 2026: rooms deal the calls (pinball11-check); this stamp's deal is pinned with pinballPreCalls.
   const pin = withDealOptions({ pins: ["pinballPreCalls"] }, () => generatePuzzle("pinball")) as any;
-  ok((generatePuzzle("pinball") as any).pinRev === 12 && pinRunTicksFor(12) === pinRunTicksFor(PIN_REV_LONG), "rooms deal pinRev 12, on the same 90 s run");
+  ok((generatePuzzle("pinball") as any).pinRev === 13 && pinRunTicksFor(13) === pinRunTicksFor(PIN_REV_LONG), "rooms deal pinRev 13, on the same 90 s run");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal pinRev 7, pinRev 6's
   // play with one J-O-U-L-Z set filling its part, so the dealt stamp is compared by the play it keeps.
   ok(PIN_REV_LONG === 5 && playRevOf("pinball", pin.pinRev) === PIN_REV_STD && pinRunTicksFor(pin.pinRev) === pinRunTicksFor(PIN_REV_LONG), `rooms deal pinRev 5's 90 s play: pinRev 6 (${pin.pinRev})`);
@@ -157,7 +157,7 @@ section("Rooms deal pinRev 5's 90 s play (pinRev 6 since the standard); the roun
   ok(puzzleRunMs(pin) === 90_000, `the arcade header shows a 90 s run (${puzzleRunMs(pin)})`);
   ok(roundMaxFor("pinball") === 200, "the round maximum is 200");
   // pinRev 6's help reads its standard spec (pinball-standard-check); pinRev 5 keeps its own curve for its rounds.
-  ok(LIVE_BANDS.pinball.rev === 12 && playRevOf("pinball", 10) === PIN_REV_STD && pinball5Game.score === pinballGameForAny(PIN_REV_LONG).score, "the help reads pinRev 12 (pinRev 10 keeps pinRev 6's play, pinRev 5's rounds their curve)"); // pinRev 11, 22 Dec 2026 (was playRevOf("pinball", LIVE_BANDS.pinball.rev))
+  ok(LIVE_BANDS.pinball.rev === 13 && playRevOf("pinball", 10) === PIN_REV_STD && pinball5Game.score === pinballGameForAny(PIN_REV_LONG).score, "the help reads pinRev 13 (pinRev 10 keeps pinRev 6's play, pinRev 5's rounds their curve)"); // pinRev 11, 22 Dec 2026 (was playRevOf("pinball", LIVE_BANDS.pinball.rev))
   const help = PUZZLE_INSTRUCTIONS.pinball.how.map((l) => `${l.action} ${l.detail}`).join(" ");
   ok(/90 seconds/.test(help) && !/one minute/.test(help), "the help says 90 seconds");
 }

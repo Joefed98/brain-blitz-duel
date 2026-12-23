@@ -1,7 +1,7 @@
-# Pinball `pinRev 13`: check lines for Joe to answer
+# Pinball `pinRev 13`: the check lines Joe approved
 
-38 proposed lines. **None is applied**, so 11 checks fail on this branch until Joe answers. "Old" is the line as it stands now on
-the batch and on this branch. With all 38 in a scratch copy, every Pinball line passed.
+Joe approved these 38 lines on 23 December 2026, exactly as listed, and they are applied. "Old" is the line as it stood on the batch;
+the line numbers are from then too.
 
 - **RULE** (5, listed first): changes what is asserted, a limit, a threshold, a fixture, or removes a line.
 - **STAMP** (33): a stamp number, count, name or pin that only follows the new stamp. Imports and comments are here too.

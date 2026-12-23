@@ -38,7 +38,7 @@ const flip = (t: number, a: number) => ({ t, k: PIN_INPUT_FLIPPERS, a, b: 0, c: 
 /* 1. The deal. */
 assert.equal(readFileSync(PINBALL12_DEAL, "utf8"), dealSource(wins), "the deal is what its witnesses build");
 for (const level of LEVELS) {
-  const puzzle = dealAt("pinball", level, 11) as PinballPuzzleData;
+  const puzzle = withDealOptions({ pins: ["pinballPrePlunger"] }, () => dealAt("pinball", level, 11)) as PinballPuzzleData;
   assert.equal(puzzle.pinRev, PIN_REV_TALL);
   assert(PINBALL_TALL_DEALS[level].includes(puzzle.seed) && new Set(PINBALL_TALL_DEALS[level]).size === wins[level].length && wins[level].length >= 60);
   for (const [pin, rev] of [["pinballPreTall", 11], ["pinballPreCalls", 10], ["pinballPreOvercharge", 9], ["pinballPreLadder", 8], ["preRetro", 6]] as [DealPin, number][])
@@ -128,7 +128,7 @@ console.log(`PASS physics: launches, flippers and slingshots move the ball exact
 /* 4. Every seed's witness. */
 assert(REACT * 1000 >= 250 * 60 && MOVE * 1000 >= 150 * 60, "the planner keeps the human limits");
 for (const level of LEVELS) {
-  const base = dealAt("pinball", level, 0) as PinballPuzzleData;
+  const base = withDealOptions({ pins: ["pinballPrePlunger"] }, () => dealAt("pinball", level, 0)) as PinballPuzzleData;
   const game = pinball12For(level);
   let slowest = 0;
   for (const { seed, raw } of wins[level]) {

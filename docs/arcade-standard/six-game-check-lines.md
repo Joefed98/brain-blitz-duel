@@ -1,7 +1,7 @@
-# The six Retro games: check lines for Joe to answer
+# The six Retro games: the check lines Joe approved
 
-Lines 1 to 143 came with PR 811 (Spacewalk, Wavefront, Rally, Fission, Tempo, Pinball) and are **already in the batch**. None has
-been approved. R1 to R3 are the `replay-check` fix, RULE too. "Old" is `main`; "New" is PR 811's head, `3345e0cc9`.
+Joe approved all of these on 23 December 2026: lines 1 to 143, which came to the batch with PR 811 (Spacewalk, Wavefront, Rally, Fission,
+Tempo, Pinball), and R1 to R3, the `replay-check` fix (RULE too). "Old" is `main`; "New" is PR 811's head, `3345e0cc9`.
 
 - **RULE** (62, listed first): changes what is asserted, a limit, a threshold, a fixture, or removes a line.
 - **STAMP** (81): a stamp number, count, name or pin that only follows the new stamp. Imports are here too.

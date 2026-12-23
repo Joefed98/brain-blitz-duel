@@ -21,7 +21,7 @@
 import type { ArcadeGame } from "../src/lib/arcade/engine";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ocActive, ocWindow, OC_TICKS } from "../src/lib/arcade/overcharge";
-import { PIN_CHECKPOINT_INTERVAL, PIN_REV_OVERCHARGE, PIN_REV_TALL } from "../src/lib/arcade/pinball";
+import { PIN_CHECKPOINT_INTERVAL, PIN_REV_OVERCHARGE, PIN_REV_PLUNGER } from "../src/lib/arcade/pinball";
 import { pinballGameForAny, pinballStdParts, pinCheckpointAny } from "../src/lib/arcade/pinball4";
 import { rallyCheckpoint, rallyGameFor, rallyStdParts, RALLY_CHECKPOINT_INTERVAL, RALLY_REV_OVERCHARGE } from "../src/lib/arcade/rally";
 import { beatCheckpoint, beatGameFor, beatQuarters, beatStdParts, BEAT_CHECKPOINT_INTERVAL, BEAT_REV_OVERCHARGE } from "../src/lib/arcade/beat";
@@ -113,7 +113,7 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayPinballRun(seed, encodePinballRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [7, 8, 9],
-    later: { pin: "pinballPreCalls", rev: PIN_REV_TALL, demos: false }, // pinRev 12 since 22 Dec 2026 (was PIN_REV_CALLS)
+    later: { pin: "pinballPreCalls", rev: PIN_REV_PLUNGER, demos: false }, // pinRev 13 since 23 Dec 2026 (was PIN_REV_TALL)
   },
   {
     type: "rally",
