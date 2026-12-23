@@ -188,8 +188,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.
   // puckRev 2 since 22 Dec 2026 (the agreed gameplay decisions: goals 150, accuracy by progress 30, speed 20).
   { type: "puckrush", field: "puckRev", rev: 2, batch: "Sports" },
-  // Vertigo (Dec 2026): born on the standard at vertigoRev 1; vertigoRev 2 (22 Dec 2026) is the race, two parts at every level.
-  { type: "vertigo", field: "vertigoRev", rev: 2, batch: "Action" },
+  // Vertigo (Dec 2026): born on the standard at vertigoRev 1; vertigoRev 2 (22 Dec 2026) is the race, two parts at every level; vertigoRev 3 (23 Dec 2026) its drag from anywhere.
+  { type: "vertigo", field: "vertigoRev", rev: 3, batch: "Action" },
   // Ringer (alleyRollRev 4, 22 Dec 2026, the agreed gameplay; rev 3 the comeback, 18 Dec 2026): the balls' values summed.
   { type: "alleyroll", field: "alleyRollRev", rev: 4, batch: "Sports" },
   // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
