@@ -18,7 +18,7 @@ HEX = lambda h: np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], float) / 25
 # part prefix -> (material)
 MATS = {
     # the man in armour (human.py)
-    "cloth": "cloth", "armour": "armour", "shellhelm": "armour", "skin": "skin", "lip": "lip", "neckseal": "seal", "breather": "rubber",
+    "cloth": "cloth", "armour": "armour", "heavy": "heavy", "shellhelm": "armour", "skin": "skin", "lip": "lip", "neckseal": "seal", "breather": "rubber",
     # the soldier (hero.py)
     "under": "under", "shoe": "glove", "plate": "plate", "ridge": "plate2", "rib": "plate2", "gorget": "plate2", "trim": "gold", "seam": "ink", "slot": "ink", "inset": "dark", "belt": "gold", "pouch": "plate2", "glove": "glove", "knuckle": "gold",
     "rimvisor": "dark", "rimear": "plate2", "vent": "ink",
@@ -31,6 +31,7 @@ MATS = {
 PAL = {
     "cloth": ("#0B0C0F", "#24272C", "#3B4048", "#010102"),
     "armour": ("#08090B", "#1A1D22", "#5E6875", "#020304"),
+    "heavy": ("#0F1216", "#2A2F37", "#7D8998", "#020304"),
     "rubber": ("#15191E", "#3C444F", "#808C9B", "#020304"),
     "seal": ("#1A1F26", "#38404A", "#76828F", "#020304"),
     "skin": ("#A3654A", "#D69A72", "#F0C09A", "#3A1A0E"),
@@ -234,7 +235,7 @@ def shade(g, names, px, J, look=None):
             h = h / np.linalg.norm(h)
             s = N[m] @ h
             t0 = 0.985 if mt == "shell" else 0.988 if mt == "armour" else 0.965
-            k = smooth(t0, t0 + 0.006, s) * v * (0.95 if mt not in ("steel", "plate", "armour") else 0.6)
+            k = smooth(t0, t0 + 0.006, s) * v * (0.95 if mt not in ("steel", "plate", "armour", "heavy") else 0.6)
             c = c * (1 - k)[:, None] + np.array([1, 1, 1.0]) * k[:, None]
         if mt in ("gold", "cape", "bolt"):  # warm bounce in the shade, by the lower edge
             k = smooth(-0.35, -0.65, ny[m]) * (1 - lit) * 0.55
@@ -252,9 +253,19 @@ def shade(g, names, px, J, look=None):
             k = smooth(vz["hi"], vz["hi"] + 0.8, el - 0.10 * np.abs(az))
             c = c * (1 - 0.70 * k)[:, None] + HEX("#D9FDFF") * 0.70 * k[:, None]
             s = az + el * 0.75
-            for a, b, o in vz["glare"]:
+            for a, b, o in vz["glare"]:  # the streaks of light across the glass
                 k = smooth(a, a + 0.8, s) * smooth(b + 0.8, b, s) * o
                 c = c * (1 - k)[:, None] + k[:, None]
+        if mt == "visor" and vz.get("gold"):  # gold glass: a mirror, the sky in its upper half, the ground in its lower
+            r = N[m] * (2 * nz[m])[:, None] - z
+            e = r @ y + 0.16 * (r @ x)
+            stops = np.array([-1.0, -0.62, -0.30, -0.10, -0.07, 0.10, 0.42, 0.75, 1.0])
+            tones = np.array([HEX(t) for t in ("#5A2204", "#8E3F06", "#C8690C", "#F09A18", "#FFC43A", "#FFB01E", "#FFCF52", "#FFE99A", "#FFF7D6")])
+            c = np.stack([np.interp(e, stops, tones[:, k]) for k in range(3)], -1)
+            s = az + el * 0.75
+            for a, b, o in vz["glare"]:
+                k = (smooth(a, a + 0.8, s) * smooth(b + 0.8, b, s) * o)[:, None]
+                c = c * (1 - k) + HEX("#FFF6D2") * k
         if mt == "seal":  # each ring of the neck seal is lit above and dark below, in the shade too
             c = c * (0.62 + 0.62 * smooth(-0.55, 0.55, ny[m]))[:, None]
         if mt == "glow":
@@ -272,7 +283,7 @@ def shade(g, names, px, J, look=None):
         grp[m] = mats.index(mt) + 1
 
     # the plates' edges catch the light: a bright line where the surface turns sharply outward
-    arm_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("plate", "plate2", "armour")])
+    arm_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("plate", "plate2", "armour", "heavy")])
     if arm_.any():
         gx = ndi.gaussian_filter(nx, 2.4 * px / 1200)
         gy = ndi.gaussian_filter(ny, 2.4 * px / 1200)
@@ -366,7 +377,7 @@ def shade(g, names, px, J, look=None):
     aa = lambda dist, r_: np.clip(r_ - dist + 0.5, 0, 1)
     k_in = aa(din, np.where(np.isin(idm, soft_ids), ri * 0.75, ri)) * on
     # coloured lines inside, dark round the outside
-    fine_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(("vent", "armourvalve", "armourport", "armourboss", "trimboss", "trimport", "trimridge", "neckseal", "armourneck"))])  # the helmets' small parts
+    fine_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(("vent", "armourvalve", "armourport", "armourboss", "trimboss", "trimport", "trimridge", "trimbrow", "trimkeel", "trimtemple", "neckseal", "armourneck"))])  # the helmets' small parts
     k_in = np.where(ndi.binary_dilation(fine_, iterations=max(1, int(ri))), aa(din, ri * 0.45) * on, k_in)
     dark = ink
     col = col * (1 - k_in[..., None]) + dark * k_in[..., None]
@@ -380,7 +391,7 @@ def shade(g, names, px, J, look=None):
     col = np.clip(col, 0, 1)
     # the light the visor and the bolt give: over him, and out into the air round him
     pm = col * a[..., None]
-    for pre, tone, amount in (("visor", "#22D6FF", (J.get("visor") or {}).get("glow", 1.0)), ("earlight", "#22D6FF", 0.8), ("bolt", "#FFB21E", 1.0)):
+    for pre, tone, amount in (("visor", "#FFAE22" if (J.get("visor") or {}).get("gold") else "#22D6FF", (J.get("visor") or {}).get("glow", 1.0)), ("earlight", "#22D6FF", 0.8), ("bolt", "#FFB21E", 1.0)):
         m = np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(pre)])
         if not m.any() or not L["glow"]:
             continue
