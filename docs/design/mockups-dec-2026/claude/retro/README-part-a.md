@@ -5,6 +5,26 @@ Every picture is a canvas render at 2x. The header is the app's own, photographe
 
 Play area under the header: **390 × 792 px** on a 390 × 844 phone, **375 × 615 px** on a 375 × 667 phone.
 
+## Round 3: back to retro
+
+Joe passed Blockzone and asked for more pixel character in the other five. Small objects now have stepped edges, the stars are square, and explosions throw a few chunky square sparks. The glow and depth stay.
+
+- **Round 2 beside round 3, all five games**: `round-3/compare-sheet.webp`.
+- **One sheet per game**: `round-3/<id>/<id>-sheet.webp`, start, mid-play, win and loss at both phone sizes. Every frame is beside it at full size.
+- **Gold Rush's whole level beside its mid-play screen**: `round-3/goldrush/depth-sheet.webp`.
+
+What changed:
+
+- **Hover**: today's pixel UFO is back, copied block for block from the game's own drawing code. The gates glow more, on the brick columns and on the glass tubes.
+- **Gold Rush**: the hero is a digger built round a big steel spiral drill, with no person. The level is 60 rows deep, about three and a third screens, through six layers of rock. A slim gauge on the left edge shows how deep the digger is, in the colours of those layers. There are 17 finds in the whole level, small ones near the top and the large nuggets at the bottom. On a loss the digger is still far below the depot, and the gauge shows how far it had to go.
+- **Touchdown**: no beams. The pad's zones are small lamps set into the deck: soft green in the middle, amber each side, dull red at the ends. The background is the pixel sky, mountains and moon base from the earlier Claude trial, without its planet. On the win each pad sends up one bright square star in place of a beam.
+- **Breaker**: the paddle sits 36 px higher, the falling perk is 27 × 18 px, and the bricks are those of Codex's rounds 3 and 4, redrawn pixel for pixel.
+- **Meteor**: the field is 26 × 48 cells in place of 19 × 34, and the comet, stars, rocks, wormholes, shields and warning rings are all drawn smaller to suit. The rocks are pixel art in a few flat tones. The stars are those of Codex's round 4.
+
+Two mistakes from round 2 are put right: Touchdown's crash frames show 64, which two pads can earn, and Meteor's win no longer draws a closed loop.
+
+For the build: Gold Rush's depth and Meteor's finer field are both rule changes. Today's Gold Rush levels are 14 to 26 rows deep, by difficulty. Meteor's cells are now close to square (15 × 16.5 px on the larger phone).
+
 ## Round 2: play-screen fixes
 
 - **Meteor, mid-play**: now the beat the loop closes. The head has just crossed its recent tail, the completed loop burns gold and breaks up from the crossing outward, the star it held flies to the head, and the comet goes on without those beads.
@@ -70,13 +90,14 @@ The marquee is drawn without Codex's extra line of numbers, because the brief ru
 
 ## Where the brief, the rules page and the pictures differ
 
-- **Gold Rush**: drawn swipe-only, though its page still says D-pad. Drawn 9 tiles wide; today's cave is 12, so tiles this big need a narrower cave or a view that scrolls sideways. A round ends on the clock, so the loss is the gold still being carried.
+- **Gold Rush**: drawn swipe-only, though its page still says D-pad. Drawn 9 tiles wide; today's cave is 12, so tiles this big need a narrower cave or a view that scrolls sideways. Round 3's level is also deeper than today's. A round ends on the clock, so the loss is the gold still being carried.
 - **Touchdown**: the page says a crash sends you back to the last checkpoint, and only running out of fuel or time ends the round. Both losses are drawn as asked; the crash would play as a short mid-round moment unless that rule changes.
 - **Hover**: crashes never end a round, so the loss is the clock running out just short of the line.
-- **Meteor**: the grid is stretched to fill the screen, so its cells are taller than they are wide. Building it needs either that or more rows.
-- **Touchdown trial**: `claude-trial/touchdown/` is not on `main` or on any pushed branch, so it was not used.
+- **Meteor**: rounds 1 and 2 stretch the grid to fill the screen. Round 3's finer field has nearly square cells, but that is a new field size.
+- **Touchdown trial**: rounds 1 and 2 did not use `claude-trial/touchdown/`. Round 3 takes its background from it.
 
 ## Drawing them again
 
 `source/` holds one scene file per game. `shots.mjs` draws the frames, `sheets.mjs` lays out the sheets and `webp.py` converts them, in that order from the repo root. `shots.mjs` needs a folder of header photos from the running app (`<id>-<390|375>-<start|mid|win|loss>.png`), which is not stored here.
 Round 2 lives in `source/round-2/`: add `--round=2` to `shots.mjs` and `sheets.mjs`, then run `sheets-2.mjs` with a folder of Codex's mid-play frames for the compare sheet. `sheet-ab.mjs` lays out the gate C / D sheet.
+Round 3 lives in `source/round-3/`: add `--round=3` to both, then run `sheets-3.mjs`. Touchdown also needs a `crash` header photo.

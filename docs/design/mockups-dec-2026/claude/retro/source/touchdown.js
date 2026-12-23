@@ -5,7 +5,10 @@ const GD = "#FFD84A", CY = "#3DFFE0", MG = "#FF4DFF", GN = "#4BFF7A", RD = "#FF3
 
 /* ── the lander: cyan dome, gold saucer, red lights, grey legs, as today, at 60 px ── */
 function art(dead) {
-  return sprite(62, 52, (x) => {
+  return sprite(62, 52, vecOf(dead), 8);
+}
+function vecOf(dead) {
+  return (x) => {
     const lg = (y0, y1, ...s) => { const g = x.createLinearGradient(0, y0, 0, y1); s.forEach(([p, k]) => g.addColorStop(p, k)); return g; }, el = (cx, cy, rx, ry, f) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fillStyle = f; x.fill(); };
     // legs
     for (const s of [-1, 1]) { const X = (v) => 31 + s * v; x.lineCap = "round"; x.strokeStyle = "#3A4060"; x.lineWidth = 4; x.beginPath(); x.moveTo(X(15), 30); x.lineTo(X(25), 47); x.stroke(); x.strokeStyle = dead ? "#6A7090" : "#C6CDE8"; x.lineWidth = 2; x.beginPath(); x.moveTo(X(15), 30); x.lineTo(X(24.6), 47); x.stroke(); x.strokeStyle = "#7A83A8"; x.lineWidth = 1.7; x.beginPath(); x.moveTo(X(8), 34); x.lineTo(X(20.5), 40.5); x.stroke(); x.fillStyle = dead ? "#4A5070" : "#E9EEFF"; x.beginPath(); x.roundRect(X(25) - 5.5, 47, 11, 3.6, 1.6); x.fill(); x.fillStyle = "#59608A"; x.fillRect(X(25) - 5, 49.3, 10, 1.3); }
@@ -20,7 +23,7 @@ function art(dead) {
     el(31, 21.8, 18.6, 3.1, dead ? "#4E4022" : "#AD6E0C"); el(31, 21.1, 17.4, 2.3, dead ? "#75653A" : "#FFF2AE");
     x.fillStyle = dead ? "#3A2E18" : "#A8690E"; for (const k of [17, 31, 45]) x.fillRect(k - 0.4, 24, 0.9, 8);
     [5.5, 14, 24, 38, 48, 56.5].forEach((k) => { x.fillStyle = dead ? "#3A1822" : "#FF2E52"; x.beginPath(); x.arc(k, 26.5 + 2.2 * (1 - ((k - 31) / 30) ** 2), 1.9, 0, TAU); x.fill(); if (!dead) { x.fillStyle = "#FFD0D8"; x.fillRect(k - 1, 25.4 + 2.2 * (1 - ((k - 31) / 30) ** 2), 1.2, 1); } });
-  }, 8);
+  };
 }
 const T = {}; function tex(k) { if (T[k]) return T[k]; const s = art(k === "dead"), t = cv(s.w, s.h), x = t.getContext("2d"), im = x.createImageData(s.w, s.h); for (let i = 0; i < s.w * s.h; i++) { if (s.d[i * 4 + 3] < 0.45) continue; for (let j = 0; j < 3; j++) im.data[i * 4 + j] = s.d[i * 4 + j]; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); return (T[k] = t); }
 function flame(c, L, k = 1) {
@@ -30,8 +33,8 @@ function flame(c, L, k = 1) {
 }
 /** x, y: the middle of the hull. */
 function lander(c, x, y, { rot = 0, thrust = 0, dead = false, s = 1 } = {}) {
-  if (!dead) glow(c, x, y, 74 * s, "#FFC24A", 0.42); c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); if (thrust > 0) flame(c, 62 * thrust, 1);
-  c.imageSmoothingEnabled = false; c.drawImage(tex(dead ? "dead" : "live"), -31, -26); c.imageSmoothingEnabled = true; if (!dead) { glow(c, -6, -14, 20, "#9BEBFF", 0.55); for (const k of [-25.5, -17, -7, 7, 17, 25.5]) glow(c, k, 2, 7, "#FF2E52", 0.8); } c.restore();
+  if (!dead) glow(c, x, y, 74 * s, "#FFC24A", 0.42); c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); if (thrust > 0) K.flame(c, 62 * thrust, 1);
+  c.imageSmoothingEnabled = false; c.drawImage(K.tex?.(dead) ?? tex(dead ? "dead" : "live"), -31, -26, 62, 52); c.imageSmoothingEnabled = true; if (!dead) { glow(c, -6, -14, 20, "#9BEBFF", 0.55); for (const k of [-25.5, -17, -7, 7, 17, 25.5]) glow(c, k, 2, 7, "#FF2E52", 0.8); } c.restore();
 }
 
 /* ── the land ── */
@@ -107,7 +110,7 @@ const L = (W, H) => { const big = H > 700; return { hz: H * (big ? 0.52 : 0.5), 
 const FEET = 24.6;
 
 /** The parts round 2 swaps for its own; round 1 uses these. */
-const K = { pad, ground, land };
+const K = { pad, ground, land, flame, tex: null };
 /** The pulled-back view of the finish: all five pads on their own hills. */
 function valley(c, W, H, lit, mood, on = null) {
   const hz = H * 0.5; sky(c, W, H, hz, { mood }); K.land(c, W, H, hz, { mood });
@@ -174,5 +177,5 @@ export const scenes = {
     valley(c, W, H, [0, 0, 0, 0, 0], "red", [0, 0, 0, 0, 0]); const x = W * 0.43, y = H * 0.8 - 25; for (const [dx, dy, r, a] of [[8, -40, 17, 0.6], [16, -82, 23, 0.45], [22, -130, 28, 0.25]]) smoke(c, x + dx, y + dy, r, a); glow(c, x, y + 12, 100, RD, 0.6); lander(c, x, y, { rot: 0.16, dead: true, s: 1.08 }); glow(c, x + 24, y + 12, 16, RD, 1); edgeLight(c, W, H, RD, 0.25); word(c, W, H * 0.2, "STRANDED", W * 0.86, "red"); bloom(c, 9, 0.42); banked(c, W, H, [], false, H * 0.38);
   },
 };
-// Shared with round 2.
-export { K, valley, bit, fire, FEET, sky, land, lander, hud, controls, wind, L, GD, GN, AM, RD, CY };
+// Shared with rounds 2 and 3.
+export { vecOf, dial, K, valley, bit, fire, FEET, sky, land, lander, hud, controls, wind, L, GD, GN, AM, RD, CY };

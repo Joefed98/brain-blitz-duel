@@ -2,7 +2,8 @@
 import { TAU, banked, bloom, clamp, css, cv, edgeLight, fbm, glow, lerp, mix, neon, ramp, rng, shock, flare, stars, trail } from "./kit.js";
 // Today's own tail colours, head to tail (src/lib/arcade/snake.renderer.ts).
 const SPEC = ["#FFE48A", "#FFC93D", "#FF9A3D", "#FF6B5C", "#FF4FA0", "#E14FD8", "#B26BFF", "#8E6BFF", "#7468E8", "#5E5ACF", "#4C4BB5"], GD = "#FFC93D", RD = "#FF586A", CY = "#59F8FF";
-const CX = (W) => W / 19, CZ = (H) => H / 34;
+/** The field in cells; round 3 uses a finer one. */
+const GRID = { cols: 19, rows: 34 }, CX = (W) => W / GRID.cols, CZ = (H) => H / GRID.rows;
 const P = (W, H, x, y) => [(x + 0.5) * CX(W), (y + 0.5) * CZ(H)];
 
 function sky(c, W, H, { warm = null } = {}) {
@@ -10,7 +11,7 @@ function sky(c, W, H, { warm = null } = {}) {
   const w = Math.ceil(W / 3), h = Math.ceil(H / 3), t = cv(w, h), x = t.getContext("2d"), im = x.createImageData(w, h), f = fbm(12, 5);
   const B = warm === "gold" ? [[0.2, 0.3, 0.5, "#FF9A1E"], [0.95, 0.5, 0.45, "#F0508A"], [0.3, 0.9, 0.55, "#FFB52E"], [0.8, 0.06, 0.4, "#7A3AE8"]] : warm === "red" ? [[0.2, 0.28, 0.46, "#8A2AC0"], [0.95, 0.5, 0.5, "#FF2E5C"], [0.3, 0.9, 0.55, "#D01E44"], [0.8, 0.08, 0.36, "#5A2AB0"]] : [[0.22, 0.27, 0.46, "#7A35E8"], [0.95, 0.5, 0.42, "#D0358F"], [0.32, 0.86, 0.5, "#12A593"], [0.8, 0.08, 0.36, "#3A4BE8"]];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const n = 0.28 + 1.5 * Math.max(0, f(i / 30, j / 30) - 0.24); let r = 0, gg = 0, b = 0; for (const [u, v, s, q] of B) { const d = ((i / w - u) ** 2 + ((j / h - v) * (H / W)) ** 2) / (s * s), a = Math.exp(-d * 1.6) * n * 0.72, k = mix(q, q, 0); r += k[0] * a; gg += k[1] * a; b += k[2] * a; } const k = (j * w + i) * 4; im.data[k] = r; im.data[k + 1] = gg; im.data[k + 2] = b; im.data[k + 3] = 255; }
-  x.putImageData(im, 0, 0); c.save(); c.globalCompositeOperation = "lighter"; c.imageSmoothingQuality = "high"; c.drawImage(t, 0, 0, W, H); c.restore(); stars(c, W, H, 150, 23, undefined, 0.6);
+  x.putImageData(im, 0, 0); c.save(); c.globalCompositeOperation = "lighter"; c.imageSmoothingQuality = "high"; c.drawImage(t, 0, 0, W, H); c.restore(); if (K.dots) K.dots(c, W, H); else stars(c, W, H, 150, 23, undefined, 0.6);
 }
 function star(c, x, y, r, gold = false, a = 1) {
   const col = gold ? "#FFB400" : CY, path = (R, k = 0.47) => { c.beginPath(); for (let i = 0; i < 10; i++) { const q = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? R * k : R; i ? c.lineTo(x + Math.cos(q) * d, y + Math.sin(q) * d) : c.moveTo(x + Math.cos(q) * d, y + Math.sin(q) * d); } c.closePath(); };
@@ -65,12 +66,12 @@ function blaze(c, x, y, r, [dx, dy], k = 1) {
 }
 const PK = "#FF4FD8", GN = "#4BFF7A", VI = "#8E9BFF";
 const HOLES = { mid: [[3, 9, PK, 0.4], [16.8, 27, PK, 1.6], [16, 14, GN, 2.2], [7.6, 23.6, GN, 0.9]], lose: [[3, 9, PK, 0.4], [16.4, 27, PK, 1.6], [16.6, 6, GN, 2.2], [8, 28, GN, 0.9]] };
-const holes = (c, W, H, k, gold) => HOLES[k].forEach(([x, y, col, s]) => worm(c, ...P(W, H, x, y), 21, gold ? "#FFC23A" : col, s));
+const holes = (c, W, H, k, gold) => HOLES[k].forEach(([x, y, col, s]) => K.worm(c, ...P(W, H, x, y), 21, gold ? "#FFC23A" : col, s));
 // The head has just crossed its own fresh ribbon; the old tail is well clear of it.
 const MID = walk(6, 31, "8R 4U 10L 7U 10R 4D 3L 8U"), LOSE = walk(3, 31, "9R 6U 7L 8U 3R 3D 4R 9U");
 
 /** The parts round 2 swaps for its own; round 1 uses these. */
-const K = { rock, bead: oldBead, blaze, mid: MID, lose: LOSE };
+const K = { rock, bead: oldBead, blaze, worm, mid: MID, lose: LOSE, hit: [32, 40], fold: 43, wake: 1, dots: null };
 
 export const scenes = {
   start(c, W, H) {
@@ -104,15 +105,15 @@ function launch(c, W, H, k, live) {
   if (live) { const T = K.mid.slice(9, 38).map((p) => P(W, H, ...p)), r = Math.min(CX(W), CZ(H)) * 0.5; T.forEach((p, i) => glow(c, ...p, r * 3.4, "#FFB01E", 0.5)); T.reverse().forEach((p, i) => K.bead(c, ...p, r * lerp(0.7, 1.05, i / T.length), 0, { col: mix("#F09A1E", "#FFE46A", i / T.length) })); }
   shock(c, x, y0, 74, "#FFF3C0", 4, live ? 0.95 : 0.3); shock(c, x, y0, 142, GD, 3.4, live ? 0.75 : 0.45); shock(c, x, y0, 226, GD, 2.6, live ? 0.4 : 0.55); if (!live) shock(c, x, y0, 330, GD, 2.2, 0.35);
   c.save(); c.globalCompositeOperation = "lighter"; const a = live ? 1 : 0.8;
-  for (const [w, col, al] of [[118, "#FF7A1E", 0.26], [84, "#FFA01E", 0.4], [54, "#FFC93D", 0.66], [30, "#FFE99A", 0.85], [13, "#FFFFFF", 1]]) { const g = c.createLinearGradient(0, Math.max(0, y), 0, foot); g.addColorStop(0, css(col, al * a)); g.addColorStop(0.55, css(col, al * 0.6 * a)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(x - w * 0.5, y); c.bezierCurveTo(x - w * 0.42, lerp(y, foot, 0.4), x - w * 0.16, lerp(y, foot, 0.75), x, foot); c.bezierCurveTo(x + w * 0.16, lerp(y, foot, 0.75), x + w * 0.42, lerp(y, foot, 0.4), x + w * 0.5, y); c.arc(x, y, w * 0.5, 0, Math.PI, true); c.fill(); }
-  c.restore(); if (live) { glow(c, x, y, 260, "#FF8A1E", 0.6); K.blaze(c, x, y, 38, [0, -1], 0.7); glow(c, x, y, 70, "#FFFFFF", 0.9); } else glow(c, x, 0, 280, "#FFB01E", 0.9);
+  for (const [w0, col, al] of [[118, "#FF7A1E", 0.26], [84, "#FFA01E", 0.4], [54, "#FFC93D", 0.66], [30, "#FFE99A", 0.85], [13, "#FFFFFF", 1]]) { const w = w0 * K.wake, g = c.createLinearGradient(0, Math.max(0, y), 0, foot); g.addColorStop(0, css(col, al * a)); g.addColorStop(0.55, css(col, al * 0.6 * a)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(x - w * 0.5, y); c.bezierCurveTo(x - w * 0.42, lerp(y, foot, 0.4), x - w * 0.16, lerp(y, foot, 0.75), x, foot); c.bezierCurveTo(x + w * 0.16, lerp(y, foot, 0.75), x + w * 0.42, lerp(y, foot, 0.4), x + w * 0.5, y); c.arc(x, y, w * 0.5, 0, Math.PI, true); c.fill(); }
+  c.restore(); if (live) { glow(c, x, y, 260, "#FF8A1E", 0.6); K.blaze(c, x, y, 38 * K.wake, [0, -1], 0.7); glow(c, x, y, 70, "#FFFFFF", 0.9); } else glow(c, x, 0, 280, "#FFB01E", 0.9);
 }
 /** The tail running into the stopped head: every bead that has arrived is stacked up behind it. */
 function heap(c, W, H, n, hot) {
-  const [x, y] = P(W, H, ...K.lose[0]), r = Math.min(CX(W), CZ(H)) * 0.47; K.rock(c, x + 3, y - 40, 32, 0.4, 6); if (hot > 0.7) shock(c, x, y + 8, 78, RD, 3.8, 0.95);
+  const [x, y] = P(W, H, ...K.lose[0]), r = Math.min(CX(W), CZ(H)) * 0.47; K.rock(c, x + 3, y - K.hit[1], K.hit[0], 0.4, 6); if (hot > 0.7) shock(c, x, y + 8, 78, RD, 3.8, 0.95);
   glow(c, x, y + 34, 170, "#FF4A3A", 0.7 * hot + 0.2);
   // it folds up behind the head like a concertina, each fold squashed closer than the last
-  const B = [], pitch = hot > 0.7 ? 2.05 : 1.75, raw = []; for (let t = 0; t < 14; t += 0.004) { const A = 43 + 5 * Math.sin(t * 2.3); const v = Math.sin(t * Math.PI); raw.push([x + Math.sign(v) * Math.abs(v) ** 0.75 * A, y + r * 1.1 + t * pitch * r]); }
+  const B = [], pitch = hot > 0.7 ? 2.05 : 1.75, raw = []; for (let t = 0; t < 14; t += 0.004) { const A = K.fold + 5 * Math.sin(t * 2.3); const v = Math.sin(t * Math.PI); raw.push([x + Math.sign(v) * Math.abs(v) ** 0.75 * A, y + r * 1.1 + t * pitch * r]); }
   for (let i = 1, d = 0; i < raw.length && B.length < n; i++) { d += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]); if (d >= r * 1.5) { B.push(raw[i]); d = 0; } } while (B.length < n) B.push(B[B.length - 1]);
   const left = K.lose.length - n, from = K.lose.findIndex((p, i) => i > 2 && P(W, H, ...p)[1] > B[n - 1][1] + r * 1.4), rest = left ? K.lose.slice(from, from + left) : []; for (let i = rest.length - 1; i >= 0; i--) K.bead(c, ...P(W, H, ...rest[i]), r * lerp(0.95, 0.74, i / rest.length), i / rest.length);
   const tone = (t) => (hot > 0.7 ? ramp(SPEC, t) : mix(ramp(SPEC, t), "#4A1428", 0.45 + 0.25 * t)); c.lineCap = c.lineJoin = "round";
@@ -120,5 +121,5 @@ function heap(c, W, H, n, hot) {
   for (let k = n - 1; k >= 0; k--) { const t = k / n; if (t < 0.6) glow(c, ...B[k], r * 3, tone(t), hot > 0.7 ? 0.42 : 0.2 * (1 - t)); K.bead(c, ...B[k], r * 1.02, t, { col: tone(t) }); }
   glow(c, x, y, 70, "#FF7A3A", 0.8 * hot); const R = r * 1.62, g = c.createRadialGradient(x, y - 4, 0, x, y, R); g.addColorStop(0, hot > 0.7 ? "#FFF3C0" : "#FFB07A"); g.addColorStop(0.5, hot > 0.7 ? "#FFB43A" : "#D8543A"); g.addColorStop(1, hot > 0.7 ? "#C8431E" : "#5A1424"); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, R * 1.12, R * 0.86, 0, 0, TAU); c.fill(); c.strokeStyle = "rgba(255,214,170,.7)"; c.lineWidth = 1.3; c.stroke();
 }
-// Shared with round 2.
-export { K, SPEC, HOLES, holes, launch, heap, sky, worm, shields, walk, P, CX, CZ, PK, GN };
+// Shared with rounds 2 and 3.
+export { GRID, K, SPEC, HOLES, holes, launch, heap, sky, worm, shields, walk, P, CX, CZ, PK, GN };

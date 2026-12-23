@@ -4,6 +4,8 @@ const N = 22, COLS = 9, AW = N * COLS, SKY = 22, GD = "#FFD23A", RD = "#FF3B5C";
 // Today's own strata (src/lib/arcade/goldrush.renderer.ts): base, light, dark, accent.
 const STRATA = [["#9A5230", "#CE7E48", "#5C2F1C", "#E9A866"], ["#8A4636", "#B9684E", "#4A2420", "#D88A66"], ["#663F62", "#8E5E8A", "#33223A", "#B58CB4"], ["#474078", "#6C64A4", "#24203A", "#9A94D8"]];
 const GEM = { 1: "#3DFF8A", 2: "#35C8FF", 3: "#FF4FC0", 4: "#FFC21E" };
+/** Round 3 scrolls a deeper mine: `band` is a layer's thickness and `fade` how far daylight's dimming runs, both in art px. */
+const DEEP = { band: 86, fade: 330, step: null };
 const f1 = fbm(3, 4), f2 = noise(8), f3 = fbm(21, 3), f4 = noise(33);
 
 /* ── sprites ── */
@@ -61,29 +63,30 @@ const LOSS = ["....T....", "1.TTT.o.2", ".#..T.1..", ".r..TTTT.", ".1.oT#.T1", "
 const GILT = {};
 function gild(k) { if (GILT[k]) return GILT[k]; const s = SPR[k], d = new Float32Array(s.d); for (let i = 0; i < d.length; i += 4) { const l = clamp((0.4 * d[i] + 0.4 * d[i + 1] + 0.3 * d[i + 2]) / 255), v = ramp(["#5A2A02", "#B86208", "#F0A01A", "#FFD84A", "#FFF6C0", "#FFFFFF"], l * 0.95 + 0.08); d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; } return (GILT[k] = { w: s.w, h: s.h, d }); }
 /** mood: null, "gold" (0..1 how far the gold light has run) or "red". */
-function mine(c, W, H, { map = MAP, dig = null, mood = null, run = 0, lamp = 1, hide = [], skyless = false } = {}) {
-  const K = W / AW, AH = Math.ceil(H / K), p = new Pix(AW, AH), rows = Math.ceil((AH - SKY) / N), at = (i, j) => (j < 0 ? (i === 4 ? "T" : "~") : map[j]?.[i] ?? ".");
+function mine(c, W, H, { map = MAP, dig = null, mood = null, run = 0, lamp = 1, hide = [], skyless = false, cam = 0 } = {}) {
+  const K = W / AW, AH = Math.ceil(H / K), p = new Pix(AW, AH), rows = Math.ceil((AH + cam - SKY) / N), at = (i, j) => (j < 0 ? (i === 4 ? "T" : "~") : map[j]?.[i] ?? ".");
   const ctr = (i, j) => [i * N + N / 2, SKY + j * N + N / 2], segs = []; for (let j = -1; j < rows; j++) for (let i = 0; i < COLS; i++) if (at(i, j) === "T") { const a = ctr(i, j); segs.push([a[0], a[1], a[0], a[1]]); if (at(i + 1, j) === "T") segs.push([a[0], a[1], a[0] + N, a[1]]); if (at(i, j + 1) === "T") segs.push([a[0], a[1], a[0], a[1] + N]); }
   const grid = Array.from({ length: (rows + 3) * (COLS + 2) }, () => []), key = (i, j) => (j + 2) * (COLS + 2) + i + 1; for (const s of segs) for (let j = Math.floor((s[1] - SKY) / N) - 1; j <= Math.floor((s[3] - SKY) / N) + 1; j++) for (let i = Math.floor(s[0] / N) - 1; i <= Math.floor(s[2] / N) + 1; i++) if (j >= -2 && j <= rows) grid[key(i, j)]?.push(s);
   const objs = []; for (let j = 0; j < rows; j++) for (let i = 0; i < COLS; i++) { const k = at(i, j); if (k !== "T" && k !== "." && !hide.includes(`${i},${j}`)) objs.push([k, ...ctr(i, j)]); }
   const gems = objs.filter((o) => GEM[o[0]]).map((o) => [...o, rgb(GEM[o[0]])]), hold = new Set(objs.map((o) => `${o[1]},${o[2]}`));
   const D = dig ? { x: dig.x * N + N / 2, y: SKY + dig.y * N + N / 2, a: { right: 0, down: Math.PI / 2, up: -Math.PI / 2 }[dig.face] } : null, warm = rgb(mood === "red" ? "#FF7A6A" : "#FFE0A0"), gold = rgb("#FFB51E");
   const light = (x, y) => { // the light falling on one art pixel
-    const d = clamp((y - SKY) / 330), day = Math.exp(-Math.max(0, y - SKY) / 34) * 0.75, a = lerp(0.62, 0.42, d); let r = a * 1.02 + day * 1.0, g = a * 0.94 + day * 0.86, b = a * 1.12 + day * 0.86;
+    const d = clamp((y - SKY) / DEEP.fade), day = Math.exp(-Math.max(0, y - SKY) / 34) * 0.75, a = lerp(0.62, 0.42, d); let r = a * 1.02 + day * 1.0, g = a * 0.94 + day * 0.86, b = a * 1.12 + day * 0.86;
     if (D && lamp) { const dx = x - D.x, dy = y - D.y, q = Math.hypot(dx, dy) + 1, beam = Math.cos(Math.atan2(dy, dx) - D.a), l = lamp * (0.95 * Math.exp(-((q / 34) ** 2)) + (beam > 0.55 ? 1.05 * ((beam - 0.55) / 0.45) * Math.exp(-q / 58) : 0)); r += (l * warm[0]) / 255; g += (l * warm[1]) / 255; b += (l * warm[2]) / 255; }
     for (const [k, gx, gy, q] of gems) { const dx = x - gx, dy = y - gy; if (dx > 34 || dx < -34 || dy > 34 || dy < -34) continue; const l = (k === "4" ? 1.25 : 0.85) * Math.exp(-(dx * dx + dy * dy) / (k === "4" ? 330 : 190)); r += (l * q[0]) / 255; g += (l * q[1]) / 255; b += (l * q[2]) / 255; }
     if (mood === "red") { r *= 1.08; g *= 0.6; b *= 0.72; } return [r, g, b];
   };
   const goldAt = (y) => (mood === "gold" ? clamp((run * (AH + 60) - (y - SKY)) / 60) : 0);
-  for (let y = 0; y < AH; y++) for (let x = 0; x < AW; x++) {
+  const put = (x, y, v) => p.set(x, y - cam, DEEP.step && v[0] >= 0 ? DEEP.step(v, x, y) : v);
+  for (let y = cam; y < AH + cam; y++) for (let x = 0; x < AW; x++) {
     if (y < SKY - 1) { // dusk behind the roof
-      if (skyless) { p.set(x, y, [-1, 0, 0]); continue; }
-      const t = y / SKY; let v = ramp(mood === "gold" ? ["#3A1150", "#B0406A", "#FFB04A"] : mood === "red" ? ["#1C0630", "#5A1038", "#D8344E"] : ["#1A0B4A", "#7A2A8E", "#FF7A6A"], t); if (y < 12 && hash(x, y, 4) > 0.985) v = [255, 240, 230]; p.set(x, y, v); continue;
+      if (skyless) { put(x, y, [-1, 0, 0]); continue; }
+      const t = y / SKY; let v = ramp(mood === "gold" ? ["#3A1150", "#B0406A", "#FFB04A"] : mood === "red" ? ["#1C0630", "#5A1038", "#D8344E"] : ["#1A0B4A", "#7A2A8E", "#FF7A6A"], t); if (y < 12 && hash(x, y, 4) > 0.985) v = [255, 240, 230]; put(x, y, v); continue;
     }
     const i = Math.floor(x / N), j = Math.floor((y - SKY) / N); let m = 99; for (const [x0, y0, x1, y1] of grid[key(i, j)] ?? []) { const px = clamp(x, x0, x1), py = clamp(y, y0, y1), dx = Math.abs(x - px), dy = Math.abs(y - py), d = (dx ** 3.2 + dy ** 3.2) ** (1 / 3.2); if (d < m) m = d; }
-    const R = 9.9 + (f2(x / 5, y / 5) - 0.5) * 3.2, e = m - R, w = y - SKY + (f1(x / 40, 3) - 0.5) * 26, st = w / 86, s0 = clamp(Math.floor(st), 0, 3), s1 = Math.min(3, s0 + 1), mixs = smooth(0.8, 1, st - Math.floor(st)), S = (k) => mix(STRATA[s0][k], STRATA[s1][k], st > 0 && st < 3 ? mixs : 0), l = light(x, y), G = goldAt(y);
+    const R = 9.9 + (f2(x / 5, y / 5) - 0.5) * 3.2, e = m - R, w = y - SKY + (f1(x / 40, 3) - 0.5) * 26, st = w / DEEP.band, last = STRATA.length - 1, s0 = clamp(Math.floor(st), 0, last), s1 = Math.min(last, s0 + 1), mixs = smooth(0.8, 1, st - Math.floor(st)), S = (k) => mix(STRATA[s0][k], STRATA[s1][k], st > 0 && st < last ? mixs : 0), l = light(x, y), G = goldAt(y);
     if (e < 0) { // the open tunnel: its back wall in deep shade, brighter where light reaches
-      const n = f3(x / 7 + 40, y / 7), edge = clamp(-e / 5), v = mix(S(2), "#0A0618", 0.52), q = (0.5 + 0.75 * n) * lerp(0.5, 1, edge); p.set(x, y, [v[0] * l[0] * q, v[1] * l[1] * q, v[2] * l[2] * q]); if (G) { const k = G * (0.34 + 0.62 * edge * (0.6 + 0.6 * n)); p.add(x, y, gold, k); } continue;
+      const n = f3(x / 7 + 40, y / 7), edge = clamp(-e / 5), v = mix(S(2), "#0A0618", 0.52), q = (0.5 + 0.75 * n) * lerp(0.5, 1, edge); put(x, y, [v[0] * l[0] * q, v[1] * l[1] * q, v[2] * l[2] * q]); if (G) { const k = G * (0.34 + 0.62 * edge * (0.6 + 0.6 * n)); p.add(x, y - cam, gold, k); } continue;
     }
     const h = (u, v) => f1(u / 11, v / 11) * 1.5 + f3(u / 4, v / 4) * 0.55, gx = h(x + 1, y) - h(x - 1, y), gy = h(x, y + 1) - h(x, y - 1), slope = clamp(0.5 - (gx * 0.7 + gy) * 1.15, 0, 1.2), t = f1(x / 15 + 9, y / 9);
     let v = mix(S(2), S(0), 0.35 + 0.65 * clamp(slope * 1.35)); v = mix(v, S(1), clamp((slope - 0.55) * 1.5)); if (t > 0.6) v = mix(v, S(3), (t - 0.6) * 1.2);
@@ -92,17 +95,17 @@ function mine(c, W, H, { map = MAP, dig = null, mood = null, run = 0, lamp = 1, 
     let q = 1; if (e < 1.3) q = 1.62; else if (e < 3.4) q = 0.72; // the tunnel's lip: a lit edge, then a dark seam
     const c0 = ctr(i, j); if (hold.has(`${c0[0]},${c0[1]}`)) { const o = Math.hypot(x - c0[0], y - c0[1]); if (o < 13) q *= lerp(0.4, 1, smooth(8, 13, o)); }
     if (y < SKY + 3) { v = mix(v, y < SKY + 1 ? "#7CF5C8" : "#1E9A86", 0.85); q = y < SKY + 1 ? 1.1 : 0.9; }
-    p.set(x, y, [v[0] * l[0] * q, v[1] * l[1] * q, v[2] * l[2] * q]); if (G && e < 13) p.add(x, y, gold, G * 0.62 * Math.exp(-e / 4.5));
+    put(x, y, [v[0] * l[0] * q, v[1] * l[1] * q, v[2] * l[2] * q]); if (G && e < 13) p.add(x, y - cam, gold, G * 0.62 * Math.exp(-e / 4.5));
   }
-  const soft = (k) => (x, y) => { const l = light(x, y), g = goldAt(y) * 0.3; return [lerp(l[0], 1, k) + g, lerp(l[1], 1, k) + g * 0.7, lerp(l[2], 1, k)]; };
+  const soft = (k) => (x, y0) => { const y = y0 + cam, l = light(x, y), g = goldAt(y) * 0.3; return [lerp(l[0], 1, k) + g, lerp(l[1], 1, k) + g * 0.7, lerp(l[2], 1, k)]; };
   const gilt = (y) => mood === "gold" && goldAt(y) > 0.6; // the light reaches a gem and it turns to gold
-  for (const [k, x, y] of objs) { const s = GEM[k] && gilt(y) ? gild(k) : SPR[k]; p.blit(s, x - s.w / 2, y - s.h / 2, { light: GEM[k] ? soft(0.9) : soft(0.3) }); }
-  p.blit(ROOF, AW / 2 - 46, 0, { light: () => (mood === "red" ? [0.95, 0.6, 0.7] : [1.05, 1, 1]) });
-  if (dig) { const s = DIG[dig.spr ?? dig.face]; p.blit(s, D.x - (dig.face === "right" ? 17 : s.w / 2), D.y - (dig.face === "right" ? 17 : dig.face === "down" ? 19 : 31), { light: () => (mood === "red" ? [0.92, 0.72, 0.76] : [1.06, 1.03, 1.02]) }); }
+  for (const [k, x, y] of objs) { const s = GEM[k] && gilt(y) ? gild(k) : SPR[k]; p.blit(s, x - s.w / 2, y - cam - s.h / 2, { light: GEM[k] ? soft(0.9) : soft(0.3) }); }
+  if (cam < 40) p.blit(ROOF, AW / 2 - 46, -cam, { light: () => (mood === "red" ? [0.95, 0.6, 0.7] : [1.05, 1, 1]) });
+  if (dig) { const s = DIG[dig.spr ?? dig.face]; p.blit(s, D.x - (dig.face === "right" ? 17 : s.w / 2), D.y - cam - (dig.face === "right" ? 17 : dig.face === "down" ? 19 : 31), { light: () => (mood === "red" ? [0.92, 0.72, 0.76] : [1.06, 1.03, 1.02]) }); }
   c.imageSmoothingEnabled = false; c.drawImage(p.canvas(), 0, 0, AW * K, p.h * K); c.imageSmoothingEnabled = true;
-  for (const [k, x, y] of gems) { const on = gilt(y); glow(c, x * K, y * K, k === "4" ? 62 : on ? 50 : 36, on ? "#FFB52E" : GEM[k], k === "4" ? 0.62 : on ? 0.8 : 0.42); }
-  neon(c, (q) => { q.moveTo(AW * K / 2 - 88, SKY * K - 6); q.lineTo(AW * K / 2 + 88, SKY * K - 6); }, mood === "red" ? RD : GD, 2, { bloom: 1.3 }); glow(c, W / 2, SKY * K + 8, 80, mood === "red" ? RD : "#FFC24A", 0.6, 0.6);
-  return { K, X: D ? D.x * K : 0, Y: D ? D.y * K : 0, at: (i, j) => [(i * N + N / 2) * K, (SKY + j * N + N / 2) * K] };
+  for (const [k, x, y] of gems) { const on = gilt(y); glow(c, x * K, (y - cam) * K, k === "4" ? 62 : on ? 50 : 36, on ? "#FFB52E" : GEM[k], k === "4" ? 0.62 : on ? 0.8 : 0.42); }
+  if (cam < 40) { neon(c, (q) => { q.moveTo(AW * K / 2 - 88, SKY * K - 6); q.lineTo(AW * K / 2 + 88, SKY * K - 6); }, mood === "red" ? RD : GD, 2, { bloom: 1.3 }); glow(c, W / 2, SKY * K + 8, 80, mood === "red" ? RD : "#FFC24A", 0.6, 0.6); }
+  return { K, X: D ? D.x * K : 0, Y: D ? (D.y - cam) * K : 0, at: (i, j) => [(i * N + N / 2) * K, (SKY + j * N + N / 2 - cam) * K] };
 }
 function beam(c, m, face, col = "#FFE9B0", a = 0.42) { const q = { right: 0, down: Math.PI / 2, up: -Math.PI / 2 }[face], s = face === "right" ? 62 : 60; c.save(); c.translate(m.X, m.Y); c.rotate(q); c.globalCompositeOperation = "lighter"; for (const k of [1, 0.7, 0.4]) { const g = c.createLinearGradient(s - 14, 0, s + 120, 0); g.addColorStop(0, css(col, 0)); g.addColorStop(0.14, css(col, a * 0.42)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(s - 14, -9 * k); c.lineTo(s + 120, -46 * k); c.lineTo(s + 120, 46 * k); c.lineTo(s - 14, 9 * k); c.fill(); } c.restore(); }
 function carried(c, x, y, n, lost = false) { c.save(); c.font = `900 21px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; glow(c, x, y, 30, lost ? "#FF2E4E" : "#FFB01E", 0.5); c.strokeStyle = "#2A1002"; c.lineWidth = 5; c.strokeText(n, x, y); const g = c.createLinearGradient(0, y - 9, 0, y + 9); (lost ? ["#FFE0DC", "#FF6A6A", "#E8203E"] : ["#FFFBD8", "#FFDE4A", "#FFA81E"]).forEach((q, i) => g.addColorStop(i / 2, q)); c.fillStyle = g; c.fillText(n, x, y); c.restore(); }
@@ -165,5 +168,5 @@ export const scenes = {
   loss3(c, W, H) { const m = mine(c, W, H, { map: LOSS, dig: { x: 4, y: 2.3, face: "up", spr: "up0" }, lamp: 0.12, mood: "red" }); const [x, fy] = m.at(4, 16), by = Math.min(fy + 12, H - 12); for (const [dx, dy, r, t, q] of [[-9, 0, 12, 0.9, 0.4], [12, 1, 12, 0.7, 1], [32, 1, 12, 0.95, 0.1], [2, -17, 12, 0.85, 0.7], [23, -16, 11, 0.6, 0.3], [11, -33, 12, 0.9, 0.2]]) coin(c, x + dx, by + dy, r, t, q); glow(c, x, by, 120, "#FF9A1E", 0.6); carried(c, m.X, m.Y - 74, "0", true); edgeLight(c, W, H, RD, 0.26); bloom(c, 8, 0.42); banked(c, W, H, [], false, H * 0.5); },
 };
 function spill(c, m, L) { const u = N * m.K; L.forEach(([dx, dy, r, t, q]) => { const x = m.X + dx * u, y = m.Y + dy * u; trail(c, x, y - 26 - dy * 5, x, y, r * 1.3, "#FFB01E", 0.55); coin(c, x, y, r, t, q); }); }
-// Shared with round 2.
-export { SPR, DIG, GEM, facets, poly, mine, beam, carried, controls, vflip };
+// Shared with rounds 2 and 3.
+export { AW, DEEP, N, ROOF, SKY, STRATA, coin, fountain, panned, spill, SPR, DIG, GEM, facets, poly, mine, beam, carried, controls, vflip };

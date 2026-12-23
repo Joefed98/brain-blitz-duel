@@ -9,7 +9,7 @@ function space(c, W, H, { warm = null } = {}) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const n = 0.35 + 1.25 * clamp(f(i / 34, j / 26) - 0.2); let r = 0, q = 0, b = 0; for (const [u, v, su, sv, col] of B) { const d = ((i / w - u) / su) ** 2 + ((j / h - v) / sv) ** 2, a = Math.exp(-d * 1.5) * n * lift, k = mix(col, col, 0); r += k[0] * a; q += k[1] * a; b += k[2] * a; } const k = (j * w + i) * 4; im.data[k] = r; im.data[k + 1] = q; im.data[k + 2] = b; im.data[k + 3] = 255; }
   x.putImageData(im, 0, 0); c.save(); c.globalCompositeOperation = "lighter"; c.imageSmoothingQuality = "high"; c.drawImage(t, 0, 0, W, H); c.restore();
   // still points of light: nothing in the background is drawn out into a line
-  const r = rng(27); for (let i = 0; i < 260; i++) { const m = r(), X = r() * W, Y = r() * H, s = m > 0.95 ? 1.15 : m > 0.7 ? 0.75 : 0.45, col = ["#FFFFFF", "#C9D6FF", "#FFE3B8", "#D9BCFF"][Math.floor(r() * 4)]; c.fillStyle = css(col, 0.35 + 0.6 * r()); c.beginPath(); c.arc(X, Y, s, 0, TAU); c.fill(); if (m > 0.95) glow(c, X, Y, 9, col, 0.6); }
+  if (K.dots === false) return; const r = rng(27); for (let i = 0; i < 260; i++) { const m = r(), X = r() * W, Y = r() * H, s = m > 0.95 ? 1.15 : m > 0.7 ? 0.75 : 0.45, col = ["#FFFFFF", "#C9D6FF", "#FFE3B8", "#D9BCFF"][Math.floor(r() * 4)]; c.fillStyle = css(col, 0.35 + 0.6 * r()); c.beginPath(); c.arc(X, Y, s, 0, TAU); c.fill(); if (m > 0.95) glow(c, X, Y, 9, col, 0.6); }
 }
 const art = {};
 function hull(c, w, dead = false) { const k = dead ? "d" : "l"; if (!art[k]) { const t = cv(42 * 12, 27 * 12), x = t.getContext("2d"); x.scale(12, 12); saucerVec(dead)(x); art[k] = t; } c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(art[k], -w / 2, (-w * 27) / 84, w, (w * 27) / 42); }
@@ -79,6 +79,8 @@ const kind = (dir) => (dir ? wall : tube);
 function gate(c, H, x, top, bot, dir, col, at = 0.5) { kind(dir)(c, H, x, top, -1, col); kind(dir)(c, H, x, bot, 1, col); sign(c, x, lerp(top, bot, at), dir, col, { s: ARROW }); }
 function flown(c, H, x, top, bot, dir, col) { glow(c, x, (top + bot) / 2, 150, col, 0.34); kind(dir)(c, H, x, top, -1, col, 1); kind(dir)(c, H, x, bot, 1, col, 1); sign(c, x, lerp(bot, top, 0.165), dir, GD, { s: ARROW }); }
 K.gate = gate;
+// Shared with round 3.
+export { tube, wall, boostLine };
 export const scenes = {
   start: R1.start,
   mid(c, W, H) {

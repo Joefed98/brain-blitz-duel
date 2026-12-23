@@ -209,7 +209,7 @@ function options(style) {
 }
 const PICK = "A";
 /** The parts round 2 swaps for its own; round 1 uses these. */
-const K = { sky, saucer, progress, streaks, cap: clampEnd, gate: null, still: false };
+const K = { sky, saucer, progress, streaks, cap: clampEnd, gate: null, still: false, lamp, smoke };
 /** The home straight's own lights, a row above and a row below: gold as the race is won, or going out one by one as the clock runs down. */
 function course(c, W, H, lit, col, head = false) {
   const n = 15; for (const y of [38, H - 52]) { c.fillStyle = "rgba(120,130,200,.3)"; c.fillRect(0, y - 0.7, W, 1.4);
@@ -233,7 +233,7 @@ export const scenes = {
     for (const x of [26, W - 26]) truss(c, x, y - 10, x, dy - 2, 26, CY);
     truss(c, 0, y - 24, W, y - 24, 30, CY); truss(c, 0, y + 24 + r, W, y + 24 + r, 0.1, MG);
     c.fillStyle = "#0B0D26"; c.beginPath(); c.roundRect(W / 2 - 3 * r - 40, y - r + 4, 6 * r + 80, 2 * r + 34, 22); c.fill(); neon(c, (p) => p.roundRect(W / 2 - 3 * r - 40, y - r + 4, 6 * r + 80, 2 * r + 34, 22), MG, 2.6);
-    for (let i = 0; i < 3; i++) lamp(c, W / 2 + (i - 1) * (2 * r + 24), y + 21, r, "#FF2E4E", true);
+    for (let i = 0; i < 3; i++) K.lamp(c, W / 2 + (i - 1) * (2 * r + 24), y + 21, r, "#FF2E4E", true);
     // red light falling from the lamps
     glow(c, W / 2, y + 120, W * 0.8, "#FF2E4E", 0.34, 0.9); glow(c, W / 2, dy + 26, W * 0.7, "#FF2E4E", 0.4, 0.22);
     K.saucer(c, W * 0.34, sy, { shields: 3, w: 42, up: 0 });
@@ -293,5 +293,5 @@ function climb(c, x, y, H, a) {
   const r = rng(6); for (let i = 0; i < (K.still ? 0 : 16); i++) { const px = x + (r() - 0.5) * 150, py = y + 60 + r() * (H - y), L = 50 + r() * 130, g = c.createLinearGradient(0, py, 0, py + L); g.addColorStop(0, css("#FFE28C", 0.75 * a)); g.addColorStop(1, css("#FFE28C", 0)); c.fillStyle = g; c.fillRect(px, py, 2, L); }
   c.restore(); glow(c, x, Math.max(y, 0), 170, GD, 0.9 * a);
 }
-// Shared with round 2.
-export { K, GN, OR, saucerVec, gateA, clampEnd, goldEnd, HALF, boost, CY, MG, GD };
+// Shared with rounds 2 and 3.
+export { course, finishGate, afterburn, climb, K, GN, OR, saucerVec, gateA, clampEnd, goldEnd, HALF, boost, CY, MG, GD };
