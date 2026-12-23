@@ -12,6 +12,17 @@ Pictures only. No game code, check or fixture is touched by this folder.
 
 Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds are in the branch's history: Iron Wall in 2D and Orbit in 2D in `559c284`, Orbit's chase camera in `84c407cc`.
 
+## Round final 2 (Joe's picks)
+
+High Rise is signed as it stands in `skyline/round-final/`. These replace the round before for the other two, in a `round-final-2/` folder each.
+
+- **Orbit**, full set: [`sheet.jpg`](orbit/round-final-2/sheet.jpg). Every frame is on camera A, the lower of the two heights; the finishes only move it nearer or further along the same line. The release light, the faint path ahead and the ring that brightened with it are gone. The runs are the same as before; the crash now has its whole course drawn.
+- **Iron Wall**, one mid-play screen for a yes: [`sheet.jpg`](bastion/round-final-2/sheet.jpg), beside today's game and the last round. The same tick, camera, direction and tank rectangles as the last round.
+  - **Lanes**: brown earth, grey stone and pale sand, each with its own bridge (timber, stone, steel) and its own landmark (windmill, castle, watchtower). A river winds across all three.
+  - **Front to back**: bare earth, river meadow, fields, foothills, a pine belt, then three ridges, each paler than the one before.
+  - **Colour**: one or two plain colours to a surface, no texture on the ground, the wall or the gun; tanks in plain red, blue and white.
+  - **The lanes and the build**: the three lanes are straight from the wall to about 138 m out. The game's tanks first appear about 133 m out (`BT2_FAR`), or a little further when one waits behind another, so the bends beyond are scenery and the tanks' paths need not change.
+
 ## Round final (Joe's final review)
 
 Swerve and Vertigo passed. The three that changed are in a `round-final/` folder each; the sets above are the round before.
@@ -78,4 +89,4 @@ Every picture is a render: Blender models and light, laid out in a page and phot
 - **High Rise**: each scene is rendered whole in Blender over a painted night sky.
 - **Swerve**: sprites rendered in Blender, drawn on a canvas.
 
-`source/assets/` (baked models and textures) is not committed. To rebuild it: `pip install bpy pillow scipy OpenEXR opencv-python-headless`, then run the scripts in `source/art/` (Iron Wall: `valley.py`, `foliage.py`, `binaries.py`, `bastion.py bake <part…>`; then `fx.py`, `orbit.py`, `planetmaps.py`, `swerve.py`, `skyline.py <frame>`, `plain.py` (today's road and plain), `vertigo.py <part…>`). `node source/serve.mjs` serves the pages, `node source/shot.mjs <game> <frame>` photographs one, `source/clip.mjs` photographs a clip, and `sheet.mjs`, `set-sheet.mjs` and `map-sheet.mjs` lay out the sheets.
+`source/assets/` (baked models and textures) is not committed. To rebuild it: `pip install bpy pillow scipy OpenEXR opencv-python-headless`, then run the scripts in `source/art/` (Iron Wall: `valley.py`, `foliage.py`, `binaries.py`, `bastion.py bake <part…>`; then `fx.py`, `orbit.py`, `planetmaps.py`, `swerve.py`, `skyline.py <frame>`, `plain.py` (today's road and plain), `lanes.py` (the valley on today's view), `vertigo.py <part…>`). `node source/serve.mjs` serves the pages, `node source/shot.mjs <game> <frame>` photographs one, `source/clip.mjs` photographs a clip, and `sheet.mjs`, `set-sheet.mjs` and `map-sheet.mjs` lay out the sheets.
