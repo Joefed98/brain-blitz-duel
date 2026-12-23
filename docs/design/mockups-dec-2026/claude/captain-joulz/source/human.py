@@ -423,9 +423,9 @@ def build(p, fine=1.0, cape=True, face=False, plain=False, helmet="final"):
     side("R", -1)
 
     if helmet:  # the soldier's or the pilot's (helmets.py)
-        import helmet_final, helmets, helmets_gold
+        import helmet_final, helmets, helmets_gold, helmets_soldier
 
-        (helmet_final if helmet == "final" else helmets_gold if helmet[0] == "g" else helmets).put(out, p, J, helmet, fine, plain)
+        (helmet_final if helmet == "final" else helmets_soldier if helmet[0] == "s" else helmets_gold if helmet[0] == "g" else helmets).put(out, p, J, helmet, fine, plain)
     else:
         first_helmets(out, p, J, face, fine, seam)
 
