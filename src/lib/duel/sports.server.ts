@@ -23,7 +23,7 @@ import { freekickDealSeedV7 } from "./freekickDealV7.server";
 import { freekickDealSeedV8 } from "./freekickDealV8.server";
 import { FREEKICK_REV_8, FREEKICK_REV_9 } from "@/lib/arcade/freekickV8";
 import { freekickDealSeed as freekickDealSeedV9 } from "./freekickDealV9.server";
-import { HOMERUN_REV_6, HOMERUN_REV_7, HOMERUN_REV_8, hrLevelOf } from "@/lib/arcade/homerunInnings";
+import { HOMERUN_REV_6, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
 import { homerunDealSeedV7 } from "./homerunDealV7.server";
 import { homerunDealSeedV8 } from "./homerunDealV8.server";
@@ -69,7 +69,9 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   const l = hrLevelOf(level);
   // homerunRev 8 (22 Dec 2026, the agreed gameplay decisions): runs, hits and walks alone score; every level deals from its
   // own proved deal (homerunDealV8.server.ts). Checks written for homerunRev 7 pin homerunPreV8.
-  if (!dealPinned("homerunPreV7") && !dealPinned("homerunPreV8")) return { type: "homerun", seed: homerunDealSeedV8(arcadeSeed(), l), homerunRev: HOMERUN_REV_8, ...(l !== "normal" ? { level: l } : {}) };
+  // homerunRev 9 (23 Dec 2026, the swipe is the swing): the same innings from the same deal, every seed proved again with
+  // smooth swipes alone and with full swipes alone (homerun-v9-check). Checks written for homerunRev 8 pin homerunPreSwipe.
+  if (!dealPinned("homerunPreV7") && !dealPinned("homerunPreV8")) return { type: "homerun", seed: homerunDealSeedV8(arcadeSeed(), l), homerunRev: dealPinned("homerunPreSwipe") ? HOMERUN_REV_8 : HOMERUN_REV_9, ...(l !== "normal" ? { level: l } : {}) };
   // Comebacks build 2 (18 Dec 2026): Home Run returns on homerunRev 7 at every level (Normal stamped with no `level`
   // field) from its own proved deal (homerunDealV7.server.ts). Checks written for the stamps before pin homerunPreV7.
   if (!dealPinned("homerunPreV7")) return { type: "homerun", seed: homerunDealSeedV7(arcadeSeed(), l), homerunRev: HOMERUN_REV_7, ...(l !== "normal" ? { level: l } : {}) };

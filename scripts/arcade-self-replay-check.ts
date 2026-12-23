@@ -1783,6 +1783,9 @@ const GAMES: Game[] = [
   // Puck Rush puckRev 3 (23 Dec 2026, the stick that follows the thumb).
   { key: "puckrush/v3", game: puckRushGameFor("normal", 3), checkpoint: prCheckpoint, mode: "events", rate: 900, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 3) },
   { key: "puckrush/v3-expert", game: puckRushGameFor("expert", 3), checkpoint: prCheckpoint, mode: "events", rate: 900, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 3, "expert") },
+  // Home Run homerunRev 9 (23 Dec 2026, the swipe is the swing): Normal and Expert on their dealt seeds, appended last.
+  { key: "homerun/v9", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(9, "normal"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 9, "normal"), seedFor: (n: number) => homerunDealSeedV8(n, "normal") },
+  { key: "homerun/v9-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(9, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 9, "expert"), seedFor: (n: number) => homerunDealSeedV8(n, "expert") },
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

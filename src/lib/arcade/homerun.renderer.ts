@@ -1012,10 +1012,11 @@ export function paintPitcher(ctx: CanvasRenderingContext2D, x: number, y: number
 
 /* ------------------------------------------------------------- the tell */
 
-/** homerunRev 3: each pitch kind's tell colour (fastball red, curve blue, drop purple, changeup green). */
-export const TELL_COLOUR: Record<number, string> = { 0: "#FF5A4E", [PITCH_CURVE]: "#4EA8FF", [PITCH_DROP]: "#B784FF", [PITCH_CHANGEUP]: "#5BE38A" };
+/** homerunRev 3: each pitch kind's tell colour (fastball red, curve blue, drop purple, changeup
+ * green; homerunRev 7's slider cyan and splitter gold, their wakes' colours: without them the frame could not be drawn). */
+export const TELL_COLOUR: Record<number, string> = { 0: "#FF5A4E", [PITCH_CURVE]: "#4EA8FF", [PITCH_DROP]: "#B784FF", [PITCH_CHANGEUP]: "#5BE38A", 4: "#60DEFF", 5: "#F2C75C" };
 /** The arm's slot while the tell shows (radians, as paintPitcher's arm): high for the fastball, low for the changeup. */
-const TELL_ARM: Record<number, number> = { 0: -1.85, [PITCH_CURVE]: -2.35, [PITCH_DROP]: -2.25, [PITCH_CHANGEUP]: -2.85 };
+const TELL_ARM: Record<number, number> = { 0: -1.85, [PITCH_CURVE]: -2.35, [PITCH_DROP]: -2.25, [PITCH_CHANGEUP]: -2.85, 4: -2.15, 5: -2.05 };
 /** Where the grip bubble sits (beside the pitcher, clear of the pitch's path to the plate). */
 export const TELL_BUBBLE = { x: 158, y: 212, r: 26 } as const;
 
@@ -3100,6 +3101,11 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
       ctx.globalAlpha = since < 90 ? 1 : Math.max(0, (110 - since) / 20);
       chip7(ctx, W / 2, 300, text, c.gold ? "#F2C75C" : c.ump ? "#FF8A6B" : "#F3F1EC");
       if (last.perfect && last.st >= 0) chip7(ctx, W / 2, 326, "Perfect contact", HR7_CYAN);
+      // homerunRev 9: what the swipe did, so the hit has its cause: how hard it was, and how far off the ball.
+      if (last.sp !== undefined && last.st >= 0) {
+        const swing = last.sp >= 667 ? "Full swing" : last.sp <= 333 ? "Smooth swing" : "Firm swing";
+        chip7(ctx, W / 2, last.perfect ? 352 : 326, last.perfect ? swing : `${swing}, ${Math.round((Math.abs(last.dt) * 1000) / 60)} ms ${last.dt < 0 ? "early" : "late"}`, "#F3F1EC");
+      }
       ctx.restore();
     } else if (since < 110) {
       const c = v5Call(inn, last);

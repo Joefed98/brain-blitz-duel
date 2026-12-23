@@ -22,6 +22,16 @@ const RUNS: Partial<Record<PuzzleType, { stamp: string; rev: number; run: () => 
       return { over: { seed: 231226 }, raw: puckRushOracleRun(231226, "normal", 3).raw };
     },
   },
+  homerun: {
+    stamp: "homerunRev",
+    rev: 9,
+    run: async () => {
+      const { oracleRunV9, rawV9 } = await import("./homerun-v9-oracle");
+      const { HOMERUN_DEAL_V8 } = await import("../src/lib/duel/homerunDealV8.server");
+      const seed = HOMERUN_DEAL_V8.normal[0]!;
+      return { over: { seed }, raw: rawV9(seed, oracleRunV9(seed, "normal", "power").events, "normal") };
+    },
+  },
 };
 
 const spec = RUNS[type];

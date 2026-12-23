@@ -24,7 +24,8 @@ import {
   HOMERUN_WORLD_W,
 } from "@/lib/arcade/homerun";
 import { drawHomerunArt, homerunScene, homerunSceneV4, homerunV4ViewToWorld, homerunV5Ui, hr7View } from "@/lib/arcade/homerun.renderer";
-import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HR7_VIEW_H, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
+import { hrSwipeAim, hrSwipeDown, hrSwipeMove, hrSwipeSpeed, type HrSwipe } from "@/lib/arcade/homerunSwipe";
+import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, HR7_VIEW_H, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
 import { Dot, LAND_SVG_STYLE, RevealLegend, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { gameFx } from "@/lib/fx/kit";
 import { encodeHomerunRun, replayHomerunRun } from "@/lib/duel/homerun";
@@ -220,10 +221,65 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // a swipe on the field still swings too.
   const v7 = (data?.homerunRev ?? 1) >= HOMERUN_REV_7;
   const padStart = useRef<{ x: number; y: number; sent: boolean } | null>(null);
+
+  // homerunRev 9: the swipe is the swing. Its first 18 px start the bat; its direction and speed are read
+  // HR9_TRIAL.readTicks later (discreteTick), or as the finger lifts. One swipe at a time, on the pad or the field.
+  const v9 = (data?.homerunRev ?? 1) >= HOMERUN_REV_9;
+  const swipe = useRef<HrSwipe | null>(null);
+  /** A started swing waiting to be read: ticks since its start, and a keyboard swing's own direction and speed. */
+  const reading = useRef<{ ticks: number; swipe: HrSwipe | null; aim: number; speed: number } | null>(null);
+  const clock = () => (typeof performance === "undefined" ? 0 : performance.now());
+  const swingStart = (aim: number): PointerPayload => {
+    homerunV5Ui.aim = aim;
+    homerunV5Ui.at = clock();
+    setTimeout(() => {
+      if (clock() - homerunV5Ui.at >= 380) homerunV5Ui.aim = null;
+    }, 400);
+    return { k: HR9_INPUT_START, a: aim, b: 0, c: 0 };
+  };
+  /** The finger that is swiping: a pointer's id on the pad, "field" on the canvas (which follows one finger itself). */
+  const finger = useRef<number | "field" | null>(null);
+  const swipeDown = (id: number | "field", x: number, y: number, at: number) => {
+    if (swipe.current && !swipe.current.lifted) return;
+    finger.current = id;
+    swipe.current = hrSwipeDown(x, y, at);
+  };
+  const swipeMove = (id: number | "field", x: number, y: number, at: number): PointerPayload | null => {
+    const s = swipe.current;
+    if (!s || finger.current !== id || !hrSwipeMove(s, x, y, at, startPx)) return null;
+    reading.current = { ticks: 0, swipe: s, aim: 0, speed: 0 };
+    return swingStart(hrSwipeAim(s));
+  };
+  const swipeUp = (id: number | "field") => {
+    if (swipe.current && finger.current === id) swipe.current.lifted = true;
+  };
+  const readSwipe = (state: HomerunState): PointerPayload | null => {
+    const r = reading.current;
+    if (!r) return null;
+    r.ticks += 1;
+    // The start goes in on the first of these ticks; the reading follows it.
+    if (r.ticks < 2) return null;
+    // Too early for this pitch: the start was no swing, so there is nothing to read.
+    if (!state.inn || state.inn.st < 0) {
+      reading.current = null;
+      return null;
+    }
+    if (r.ticks <= HR9_TRIAL.readTicks && !(r.swipe?.lifted)) return null;
+    reading.current = null;
+    return r.swipe ? { k: HR9_INPUT_SWING, a: hrSwipeAim(r.swipe), b: hrSwipeSpeed(r.swipe), c: 0 } : { k: HR9_INPUT_SWING, a: r.aim, b: r.speed, c: 0 };
+  };
+  /** Older revisions send nothing of their own on a tick. */
+  const noSwipe = () => null;
+  const keyFull = useRef(false);
+  /** The pad's px in the play view's (390 across), so a swipe is as fast on the pad as on the field. */
+  const padScale = (el: HTMLElement) => {
+    const w = el.closest("[data-arcade-play]")?.querySelector<HTMLElement>("[data-game-arena]")?.offsetWidth ?? 0;
+    return w > 0 ? HOMERUN_WORLD_W / w : 1;
+  };
   const swingRow7 = (send: (payload: PointerPayload) => void) => (
     <div data-game-controls="swing" className="flex shrink-0 flex-col gap-1 px-2 pb-1 pt-1">
       <div className="flex items-stretch gap-2">
-        <div className="flex w-[76px] shrink-0 flex-col gap-1" role="group" aria-label="Swing choice">
+        {v9 ? null : <div className="flex w-[76px] shrink-0 flex-col gap-1" role="group" aria-label="Swing choice">
           {[
             { m: HOMERUN_MODE_CONTACT, label: "Contact" },
             { m: HOMERUN_MODE_POWER, label: "Power" },
@@ -244,7 +300,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               {label}
             </ArcadeControlButton>
           ))}
-        </div>
+        </div>}
         <div
           data-swing-pad=""
           role="button"
@@ -253,9 +309,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onPointerDown={(e) => {
             if (locked) return;
             e.currentTarget.setPointerCapture?.(e.pointerId);
+            if (v9) {
+              const k = padScale(e.currentTarget);
+              return swipeDown(e.pointerId, e.clientX * k, e.clientY * k, e.timeStamp);
+            }
             padStart.current = { x: e.clientX, y: e.clientY, sent: false };
           }}
           onPointerMove={(e) => {
+            if (v9) {
+              const k = padScale(e.currentTarget);
+              const payload = locked ? null : swipeMove(e.pointerId, e.clientX * k, e.clientY * k, e.timeStamp);
+              if (payload) send(payload);
+              return;
+            }
             const s = padStart.current;
             if (!s || s.sent) return;
             const dx = e.clientX - s.x;
@@ -268,10 +334,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             homerunV5Ui.at = typeof performance === "undefined" ? 0 : performance.now();
             send({ k: HR5_INPUT_SWING, a: aim, b: 0, c: 0 });
           }}
-          onPointerUp={() => {
+          onPointerUp={(e) => {
+            swipeUp(e.pointerId);
             padStart.current = null;
           }}
-          onPointerCancel={() => {
+          onPointerCancel={(e) => {
+            swipeUp(e.pointerId);
             padStart.current = null;
           }}
         >
@@ -282,7 +350,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           <span className="text-[14px] font-extrabold">Swipe to swing</span>
         </div>
       </div>
-      <p className="text-center text-[11px] font-semibold text-foreground/75">Swipe towards a gap to aim. Leave it alone to take.</p>
+      <p className="text-center text-[11px] font-semibold text-foreground/75">{v9 ? "Swipe faster to hit further. Leave it alone to take." : "Swipe towards a gap to aim. Leave it alone to take."}</p>
     </div>
   );
 
@@ -311,10 +379,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       encodeRun={encodeHomerunRun}
       discrete
       inputKind={HOMERUN_INPUT_SWING}
-      pointer={(kind, x, y) => {
+      pointer={(kind, x, y, at) => {
         // homerunRev 7 fills its slot (portraitFill): the stage maps the pointer onto the nominal 390 × HR7_VIEW_H box; the
         // view as drawn is hr7View.h tall, so a swipe's direction is taken in the drawn view's own px.
         if (v7) y = (y * hr7View.h) / HR7_VIEW_H;
+        if (v9) {
+          if (kind === "down") swipeDown("field", x, y, at);
+          else if (kind === "up") swipeUp("field");
+          else return swipeMove("field", x, y, at);
+          return null;
+        }
         if (innings) {
           // homerunRev 5: one swipe swings. It starts once the finger has moved startPx; its direction is the aim (up is
           // straightaway, up-left pulls to left field, up-right to right field; more than 45° off the line is foul).
@@ -362,7 +436,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const angle = Math.round((Math.atan2(-dy, -dx) * 1800) / Math.PI);
         return { k: HOMERUN_INPUT_SWING, a: Math.round(s.y), b: Math.max(-900, Math.min(900, angle)), c: 0 };
       }}
+      discreteTick={v9 ? readSwipe : noSwipe}
       keys={(kind, key, send) => {
+        // homerunRev 9: ← / → held aim, ↑ held is a full swing, Space swings.
+        if (v9) {
+          if (key === "ArrowLeft" || key === "ArrowRight") {
+            keyAim.current = kind === "down" ? (key === "ArrowLeft" ? 250 : -250) : 0;
+            return true;
+          }
+          if (key === "ArrowUp") {
+            keyFull.current = kind === "down";
+            return true;
+          }
+          if (key !== " " && key !== "Spacebar") return false;
+          if (kind === "down" && !reading.current) {
+            reading.current = { ticks: 0, swipe: null, aim: keyAim.current, speed: keyFull.current ? HR9_TRIAL.full : HR9_TRIAL.smooth };
+            send(swingStart(keyAim.current));
+          }
+          return true;
+        }
         // homerunRev 5: C (or 1) Contact, P (or 2) Power, ← / → held aim, Space swings (or a mouse swipe).
         if (innings) {
           const k = key.length === 1 ? key.toLowerCase() : key;

@@ -471,6 +471,11 @@ export const DEAL_PINS = {
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
    */
   homerunPreV8: { texts: true },
+  /**
+   * sports.server.ts generateHomerun: Home Run homerunRev 8 (Contact and Power picked by a button), before homerunRev 9
+   * (23 Dec 2026, the swipe is the swing). Checks written for homerunRev 8 pin it; homerunPreV7 and homerunPreV8 win over it.
+   */
+  homerunPreSwipe: { texts: true },
   /** Charge Bank bankRev 1, Circuit Duel circuitRev 1, Reactor reactorRev 1, Storm stormRev 1 and Divide divideRev 1: the deals before 22 Dec 2026. Added at the batch merge. */
   joulzPreDec22: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 17 (and older, by their own pins), before snakeRev 18's bright tail and loops (22 Dec 2026). */
