@@ -18,10 +18,10 @@
 import { bandCurve, type BandParts } from "./scoreBands";
 import { stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import type { Level } from "@/lib/levels/levels";
-import { PIN_REV_CALLS, PIN_REV_TALL } from "./pinball";
+import { PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL } from "./pinball";
 import { PIN_CALL_LEVELS, PIN_CALL_MAX, PIN_CALL_TUNING as T, type PinCallLv } from "./pinballCallTuning";
 
-export { PIN_REV_CALLS, PIN_REV_TALL };
+export { PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL };
 
 /** A ramp: 0 none, 1 the left, 2 the right. */
 export type PinRamp = 0 | 1 | 2;
@@ -76,6 +76,12 @@ export function pinCallLaunch(s: CallState, held: number): void {
   if (c.lit || c.last) return;
   c.lit = held === 1 ? 1 : held === 2 ? 2 : 0;
   c.named = c.lit ? s.tick : 0;
+}
+
+/** pinRev 13's plunger is let go: the half the thumb landed on names the ramp, settled at once (both halves name none). */
+export function pinCallPlunge(s: CallState, sides: number): void {
+  pinCallLaunch(s, sides);
+  s.call!.named = 0;
 }
 
 /** The other flipper pressed just after the launch, with the first still down: both together, so uncalled. */
@@ -197,6 +203,8 @@ export const PIN_CALL_STD: StdSpec = {
 
 /** pinRev 12 (the taller table): pinRev 11's parts and words exactly. */
 export const PIN_CALL_STD_V12: StdSpec = { ...PIN_CALL_STD, rev: PIN_REV_TALL };
+/** pinRev 13 (the plunger): the same parts and words again. */
+export const PIN_CALL_STD_V13: StdSpec = { ...PIN_CALL_STD, rev: PIN_REV_PLUNGER };
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
