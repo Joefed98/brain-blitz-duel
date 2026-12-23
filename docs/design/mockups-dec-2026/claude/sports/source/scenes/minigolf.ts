@@ -1111,7 +1111,7 @@ function loop(s: T.Object3D, x: number, z: number, r = 0.82, w = 0.36) {
     );
   }
 }
-export function ball(at: V3, r = 0.062): T.Mesh {
+export function ball(at: V3, r = 0.062, clean?: T.Texture): T.Mesh {
   const t = paint(
     512,
     256,
@@ -1132,6 +1132,15 @@ export function ball(at: V3, r = 0.062): T.Mesh {
       clearcoatRoughness: 0.12,
       bumpMap: t,
       bumpScale: 1.2,
+      // up close the ball is white first and sunset second: its own soft light, and a paint that answers the orange sun
+      ...(clean
+        ? {
+            envMap: clean,
+            envMapIntensity: 0.9,
+            color: new T.Color(0.86, 0.95, 1.0),
+            clearcoat: 0.7,
+          }
+        : {}),
     }),
     at,
   );
@@ -1279,8 +1288,36 @@ function strokes(c: Ctx, left: number, of: number, z: number, x = 0) {
     if (on) c.scene.add(glow("#ffc880", 0.26, 0.5, [X, 0.17, z]));
   }
 }
+/** Putt and Chip: a pair of fairground signs, arched, framed in brass and edged with bulbs. The chosen one is switched on. */
+const SIGN = { w: 80, h: 54 };
+const PLATE =
+  "M9 52.5Q1.500 52.500 1.500 45V23Q1.500 15.500 9 14.500Q24 12.500 29 5.500Q33 1.500 40 1.500T51 5.500Q56 12.500 71 14.500Q78.500 15.500 78.500 23V45Q78.500 52.500 71 52.500Z";
+function sign(word: string, on: boolean): string {
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", PLATE);
+  const L = path.getTotalLength(),
+    n = 22,
+    id = word + (on ? "1" : "0");
+  let bulbs = "";
+  for (let i = 0; i < n; i++) {
+    const p = path.getPointAtLength((i / n) * L),
+      x = 40 + (p.x - 40) * 0.915,
+      y = 28 + (p.y - 28) * 0.875;
+    bulbs += on
+      ? `<circle cx="${x}" cy="${y}" r="4.200" fill="url(#h${id})"/><circle cx="${x}" cy="${y}" r="1.900" fill="#fffbe9"/>`
+      : `<circle cx="${x}" cy="${y}" r="1.900" fill="#6d5a4c"/><circle cx="${x - 0.5}" cy="${y - 0.6}" r=".600" fill="#c9b59a"/>`;
+  }
+  return `<svg width="${SIGN.w}" height="${SIGN.h}" viewBox="0 0 80 54" style="display:block;overflow:visible;filter:drop-shadow(0 3px 4px rgb(6 8 20/.5))${on ? " drop-shadow(0 0 9px rgb(255 190 90/.6))" : ""}"><defs>
+<linearGradient id="f${id}" x1="0" y1="0" x2="0" y2="1">${on ? '<stop stop-color="#fff3cf"/><stop offset=".55" stop-color="#ffd777"/><stop offset="1" stop-color="#f3ab3c"/>' : '<stop stop-color="#2b3a78"/><stop offset=".55" stop-color="#18234f"/><stop offset="1" stop-color="#0e1637"/>'}</linearGradient>
+<linearGradient id="g${id}" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#fbe3a4"/><stop offset=".3" stop-color="#cf9336"/><stop offset=".55" stop-color="#8d5a1c"/><stop offset=".8" stop-color="#d9a24a"/><stop offset="1" stop-color="#7a4c17"/></linearGradient>
+<radialGradient id="h${id}"><stop stop-color="#fff1c0" stop-opacity=".95"/><stop offset=".45" stop-color="#ffc759" stop-opacity=".5"/><stop offset="1" stop-color="#ffb23a" stop-opacity="0"/></radialGradient></defs>
+<path d="${PLATE}" fill="#8e1f34" stroke="url(#g${id})" stroke-width="2.200"/>
+<path d="${PLATE}" transform="translate(40 28) scale(.8 .72) translate(-40 -28)" fill="url(#f${id})" stroke="url(#g${id})" stroke-width="1.400"/>
+${bulbs}
+<text x="40" y="37.500" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="17" fill="${on ? "#14204c" : "#d9d3cc"}">${word}</text></svg>`;
+}
 const btn = (chip: boolean) =>
-  `<div class="btns" style="left:12px;bottom:14px"><div class="b ${chip ? "" : "on"}">Putt</div></div><div class="btns" style="right:12px;bottom:14px"><div class="b ${chip ? "on" : ""}">Chip</div></div>`;
+  `<div class="btns" style="left:10px;bottom:12px">${sign("Putt", !chip)}</div><div class="btns" style="right:10px;bottom:12px">${sign("Chip", chip)}</div>`;
 
 const OUT1: P2[] = [
   [-1.42, 1.3],
@@ -1417,17 +1454,107 @@ function pile(c: Ctx, b: V3, d: number) {
   im.receiveShadow = true;
   c.scene.add(im);
 }
+/** A small neutral light room with one warm wall, for the two things held right up to the camera: the ball and the club. */
+let room: T.Texture | undefined;
+function daylight(c: Ctx): T.Texture {
+  if (room) return room;
+  const was = c.scene.environment,
+    k = c.scene.environmentIntensity;
+  envFrom(c.host, "#eef1f7", "#b4b7c1", "#5f6672", [
+    { dir: [-0.5, 0.8, 0.5], size: 15, color: "#ffffff", power: 2.4 },
+    { dir: [0.5, 0.35, -1], size: 9, color: "#ffc79a", power: 3 },
+    { dir: [0.9, 0.25, 0.5], size: 5, color: "#1c2030", power: 1 },
+  ]);
+  room = c.scene.environment!;
+  c.scene.environment = was;
+  c.scene.environmentIntensity = k;
+  return room;
+}
+/** A machined block: a drawn outline with flat faces, a wall and polished round edges, every normal exact. */
+function milled(o: T.Shape, depth: number, r: number): T.BufferGeometry {
+  const raw = o.getSpacedPoints(220).slice(0, -1),
+    n = raw.length,
+    way = T.ShapeUtils.area(raw) > 0 ? 1 : -1,
+    P: number[] = [],
+    Q: number[] = [],
+    U: number[] = [],
+    I: number[] = [],
+    rows: [number, number, number, number][] = []; // how far out, how high, the normal's two parts
+  for (let k = 0; k <= 6; k++) {
+    const a = ((1 - k / 6) * Math.PI) / 2;
+    rows.push([Math.cos(a) * r, -Math.sin(a) * r, Math.cos(a), -Math.sin(a)]);
+  }
+  for (let k = 0; k <= 6; k++) {
+    const a = ((k / 6) * Math.PI) / 2;
+    rows.push([Math.cos(a) * r, depth + Math.sin(a) * r, Math.cos(a), Math.sin(a)]);
+  }
+  for (const [out, z, c, d] of rows)
+    for (let i = 0; i <= n; i++) {
+      const p = raw[i % n]!,
+        e = raw[(i + 1) % n]!.clone()
+          .sub(raw[(i + n - 1) % n]!)
+          .normalize(),
+        x = e.y * way,
+        y = -e.x * way;
+      P.push(p.x + x * out, p.y + y * out, z);
+      Q.push(x * c, y * c, d);
+      U.push(p.x, z);
+    }
+  for (let j = 0; j < rows.length - 1; j++)
+    for (let i = 0; i < n; i++) {
+      const a = j * (n + 1) + i,
+        b = a + n + 1;
+      if (way > 0) I.push(a, a + 1, b, a + 1, b + 1, b);
+      else I.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  for (const [z, up] of [
+    [-r, -1],
+    [depth + r, 1],
+  ] as const) {
+    const at = P.length / 3;
+    for (const p of raw) {
+      P.push(p.x, p.y, z);
+      Q.push(0, 0, up);
+      U.push(p.x, p.y);
+    }
+    for (const [a, b, c] of T.ShapeUtils.triangulateShape(raw, []) as [number, number, number][])
+      if (up * way > 0) I.push(at + a, at + b, at + c);
+      else I.push(at + a, at + c, at + b);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(Q, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  return g;
+}
+/** Steel brushed along its length. */
+function brushed(c: Ctx, tint: string, rough = 0.34): T.MeshPhysicalMaterial {
+  const R = rng(5),
+    row = Array.from({ length: 512 }, () => R()),
+    t = paint(
+      512,
+      512,
+      (x, y) => {
+        const g = N(x / 90, y * 0.9) * 0.55 + row[y]! * 0.45;
+        return Array(3).fill(120 + g * 135) as number[];
+      },
+      { linear: true, repeat: [3, 7] },
+    );
+  return mat(tint, rough, 1, {
+    side: T.DoubleSide,
+    roughnessMap: t,
+    envMap: daylight(c),
+    envMapIntensity: 0.95,
+  });
+}
 /** The club, drawn back from the ball. Its top edge carries the strokes left to par as small lamps. */
 function club(c: Ctx, b: V3, d: number, back: number, left: number, of: number, chip = false) {
   const G = new T.Group(),
-    gold = mat("#ffcf5a", 0.24, 0.3, {
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
-      emissive: new T.Color("#6b5010"),
-      emissiveIntensity: 0.35,
-    }),
+    head = chip ? brushed(c, "#8f96a3", 0.5) : brushed(c, "#cfd5e0", 0.46),
     dark = mat("#14224e", 0.3, 0.3, { clearcoat: 0.8 }),
-    steel = mat("#dfe5ef", 0.2, 0.55, { clearcoat: 0.8 });
+    steel = mat("#d5dbe6", 0.13, 1, { envMap: daylight(c), envMapIntensity: 1 }),
+    brass = mat("#d9a441", 0.25, 1, { envMap: daylight(c) });
   const [x, z] = ahead(d, c.size.h / c.size.w > 1.8 ? -back : 0.045 - back);
   G.position.set(b[0] + x, 0.03 + (chip ? 0.05 : 0.012), b[2] + z);
   G.rotation.y = -d;
@@ -1440,19 +1567,10 @@ function club(c: Ctx, b: V3, d: number, back: number, left: number, of: number, 
     f.lineTo(0.11, -0.005);
     f.quadraticCurveTo(0.165, 0.0, 0.165, 0.06);
     f.quadraticCurveTo(0.16, 0.145, 0.08, 0.142);
-    f.lineTo(-0.13, 0.075);
+    f.quadraticCurveTo(-0.035, 0.128, -0.13, 0.075);
     f.quadraticCurveTo(-0.16, 0.05, -0.15, 0);
-    const face = mesh(
-      new T.ExtrudeGeometry(f, {
-        depth: 0.022,
-        bevelEnabled: true,
-        bevelSize: 0.007,
-        bevelThickness: 0.007,
-        bevelSegments: 4,
-        curveSegments: 20,
-      }),
-      gold,
-    );
+    const face = mesh(milled(f, 0.022, 0.007), head);
+    face.receiveShadow = false;
     const g2 = new T.Group();
     g2.add(face);
     for (let i = 0; i < 6; i++)
@@ -1472,19 +1590,9 @@ function club(c: Ctx, b: V3, d: number, back: number, left: number, of: number, 
     sh.quadraticCurveTo(W / 2 - 0.01, 0.075, 0, 0.082);
     sh.quadraticCurveTo(-W / 2 + 0.01, 0.075, -W / 2, 0.012);
     sh.closePath();
-    const h = mesh(
-      new T.ExtrudeGeometry(sh, {
-        depth: 0.05,
-        bevelEnabled: true,
-        bevelSize: 0.008,
-        bevelThickness: 0.008,
-        bevelSegments: 5,
-        curveSegments: 28,
-      }),
-      gold,
-      [0, 0.058, 0],
-    );
+    const h = mesh(milled(sh, 0.05, 0.008), head, [0, 0.058, 0]);
     h.rotation.x = Math.PI / 2;
+    h.receiveShadow = false; // its own shadow would only speckle the chamfer
     G.add(h);
     const ins = mesh(new T.BoxGeometry(W * 0.8, 0.004, 0.03), dark, [0, 0.0665, -0.012], {
       cast: false,
@@ -1498,10 +1606,35 @@ function club(c: Ctx, b: V3, d: number, back: number, left: number, of: number, 
   if (chip) a[0] = 0.13;
   const at = (t: number): V3 => [lerp(a[0], e[0], t), lerp(a[1], e[1], t), lerp(a[2], e[2], t)];
   G.add(
-    rod(a, at(0.09), 0.017, gold, 18, 0.013),
-    rod(at(0.08), at(0.62), 0.0125, steel, 18),
-    rod(at(0.6), at(1.02), 0.02, mat("#0d1530", 0.7), 18, 0.026),
-    rod(at(0.595), at(0.61), 0.0225, gold, 18),
+    rod(a, at(0.075), 0.0115, steel, 24, 0.0095),
+    rod(at(0.07), at(0.082), 0.0112, brass, 24),
+    rod(at(0.08), at(0.4), 0.0068, steel, 24, 0.0076),
+    rod(at(0.262), at(0.274), 0.0125, brass, 24),
+  );
+  // the grip: black rubber, fattening towards the hands, bound with one long spiral seam
+  const g0 = 0.272,
+    grip = mat("#15181f", 0.78, 0, { envMap: daylight(c), envMapIntensity: 0.55 }),
+    axis = new T.Vector3(...at(1)).sub(new T.Vector3(...at(0))).normalize(),
+    u = new T.Vector3(0, 1, 0).cross(axis).normalize(),
+    v = axis.clone().cross(u),
+    seam: T.Vector3[] = [];
+  G.add(rod(at(g0), at(1.02), 0.0125, grip, 28, 0.024));
+  for (let i = 0; i <= 900; i++) {
+    const t = i / 900,
+      q = lerp(g0 + 0.004, 1.0, t),
+      r = lerp(0.0126, 0.0238, t),
+      w = t * Math.PI * 2 * 26;
+    seam.push(
+      new T.Vector3(...at(q))
+        .addScaledVector(u, Math.cos(w) * r)
+        .addScaledVector(v, Math.sin(w) * r),
+    );
+  }
+  G.add(
+    mesh(
+      new T.TubeGeometry(new T.CatmullRomCurve3(seam), 1800, 0.0011, 5),
+      mat("#4a515f", 0.7, 0, { envMap: daylight(c), envMapIntensity: 0.6 }),
+    ),
   );
   c.scene.add(G);
   // the pips
@@ -1569,7 +1702,7 @@ const mapBtn = (open = false) =>
       : '<svg width="32" height="32" viewBox="1 1 24 24" fill="none"><path d="M8.2 23.2C5 21.6 5.6 17 8 14.6s2.2-4.2 2-7C9.800 4.400 12.500 2.300 16 2.800s5.400 4 4.600 7.200-3.600 4-4.200 7-1.600 5.400-4.200 6.300c-1.400.500-2.800.400-4-.100Z" fill="#4fae52"/><path d="M15.200 11.500V4.200l5.600 2.100-5.600 2.200" stroke="#fff" stroke-width="1.700" stroke-linejoin="round" fill="#ffc531"/><circle cx="10" cy="19.400" r="1.900" fill="#fff"/></svg>'
   }</div></div>`;
 const ballAt = (c: Ctx, b: V3) =>
-  c.scene.add(ball(b, 0.074), contact([b[0], 0.009, b[2]], 0.19, 0.19, 0.75));
+  c.scene.add(ball(b, 0.074, daylight(c)), contact([b[0], 0.009, b[2]], 0.19, 0.19, 0.75));
 /** A stroke already played: one thin line on the felt. */
 const played = (c: Ctx, p: V3[]) => trail(c, p, 0.035, "#ffffff", 0.75);
 

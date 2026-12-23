@@ -27,7 +27,7 @@ import {
   type V3,
 } from "./kit";
 import { atlas, crowd, trail, type Fan } from "./crowd";
-import { bolt } from "./kits";
+import { bolt, dress } from "./kits";
 
 const N = noise2(23),
   NAVY = "#14265e",
@@ -661,17 +661,26 @@ async function bellStand(c: Ctx, ringing: boolean, laps: number): Promise<void> 
   }
   c.scene.add(G);
   void q;
-  const f = await glb(ringing ? "fan2" : "fan1");
-  const set = (n: string, h: string) =>
-    dressMat(f, n, (m) => {
-      m.color.set(h);
-      m.vertexColors = false;
-      m.roughness = 0.8;
-    });
-  set("shirt", "#f3f6fb");
-  set("pants", NAVY);
-  set("skin", "#8a5a3c");
-  set("hair", "#1a1310");
+  // the bell judge, dressed as the riders are: white shirt with a navy yoke, side panels and collar, pressed navy trousers, shoes
+  const f = dress(await glb(ringing ? "bell_judge" : "bell_judge_wait"), {
+    shirt: "#f3f6fb",
+    trim: NAVY,
+    piping: "#d9a441",
+    sleeve: 0.33,
+    buttons: true,
+    bolt: "#d9a441",
+    word: "judge",
+    shoe: "#14161d",
+    belt: "#14161d",
+  });
+  dressMat(f, "pants", (m) => {
+    m.color.set(NAVY);
+    m.roughness = 0.75;
+  });
+  dressMat(f, "trim", (m) => {
+    m.color.set(NAVY);
+    m.roughness = 0.7;
+  });
   f.position.set(...flat(5.2, -3.1, 0));
   f.lookAt(new T.Vector3(...flat(-14, 0, 0)));
   c.scene.add(f, contact([f.position.x, 0.02, f.position.z], 0.8, 0.8, 0.5));

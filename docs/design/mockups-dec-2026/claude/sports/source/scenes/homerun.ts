@@ -602,8 +602,26 @@ export function baseball(at: V3, r = 0.05, spin: V3 = [0.4, 0.6, 0.2]): T.Mesh {
   m.rotation.set(...spin);
   return m;
 }
-const btn = (p: boolean) =>
-  `<div class="btns" style="left:12px;bottom:14px"><div class="b ${p ? "" : "on"}">Contact</div></div><div class="btns" style="right:12px;bottom:14px"><div class="b ${p ? "on" : ""}">Power</div></div>`;
+/** The swing is one swipe: what the finger has just drawn, thin where it began and broad at the finger. Longer and hotter when faster. */
+const swipe = (c: Ctx, from: [number, number], to: [number, number], bend: number) => {
+  const { w, h } = c.size,
+    A = [from[0] * w, from[1] * h] as const,
+    B = [to[0] * w, to[1] * h] as const,
+    dx = B[0] - A[0],
+    dy = B[1] - A[1],
+    L = Math.hypot(dx, dy),
+    n = [-dy / L, dx / L] as const,
+    edge = (R: number, s: number) =>
+      Array.from({ length: 41 }, (_, i) => {
+        const t = i / 40,
+          b = bend * 4 * t * (1 - t),
+          r = R * Math.pow(t, 0.8) * s;
+        return `${(A[0] + dx * t + n[0] * (b + r)).toFixed(1)} ${(A[1] + dy * t + n[1] * (b + r)).toFixed(1)}`;
+      }),
+    shape = (R: number) =>
+      `M${edge(R, 1).join("L")}A${R} ${R} 0 0 0 ${edge(R, -1).reverse()[0]}L${edge(R, -1).reverse().join("L")}Z`;
+  c.hud.innerHTML = `<svg width="${w}" height="${h}" style="position:absolute;inset:0"><defs><linearGradient id="sw" gradientUnits="userSpaceOnUse" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"><stop stop-color="#ffb52e" stop-opacity="0"/><stop offset=".45" stop-color="#ffc24d" stop-opacity=".55"/><stop offset="1" stop-color="#fff6dc" stop-opacity=".96"/></linearGradient><filter id="sb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs><path d="${shape(15)}" fill="url(#sw)" opacity=".55" filter="url(#sb)"/><path d="${shape(8)}" fill="url(#sw)"/></svg>`;
+};
 
 const FIELD: [string, V3, string][] = [
   ["fielder_ready", [-13.5, 0, -37], "7"],
@@ -632,17 +650,18 @@ async function atBat(
   },
 ) {
   const tall = c.size.h / c.size.w > 1.8,
-    eye: V3 = [-0.18, 2.1, tall ? 5.8 : 5.7];
-  c.cam(eye, [-0.36, tall ? 1.36 : 1.3, -3], tall ? 45 : 40);
+    eye: V3 = [-0.2, 2.1, tall ? 5.0 : 5.0];
+  // with nothing along the bottom, the batter and the plate take that room: closer, and down to a small margin under the shoes
+  c.cam(eye, [-0.3, tall ? 1.5 : 1.27, -3], tall ? 45 : 40);
   lights(c, [-0.2, 0, -5], 12);
   await park(c, {
-    board: o.board,
+    board: { ...o.board, y: tall ? 16.4 : 15.3 },
     gaps: o.gaps ?? [
       [-0.105, 0.052],
       [0.092, 0.036],
     ],
   });
-  await who(c, o.pose, { ...HOME, num: "12" }, [-0.98, 0, 0.12], 90, 0.6);
+  await who(c, o.pose, { ...HOME, num: "12", belt: HOME.shirt }, [-0.98, 0, 0.12], 90, 0.6);
   await who(c, o.pitcher, { ...AWAY, num: "21" }, [0.02, 0.23, MOUND + 0.1], 0, 0);
   await fielders(c);
   if (o.second) await who(c, "runner0", { ...HOME, num: "5" }, [-1.9, 0, -24.4], -70);
@@ -685,7 +704,6 @@ export const shots: Shot[] = [
         pitcher: "pitcher_set",
         board: { b: 0, s: 0, o: 0, on: [false, false, false], runs: 0 },
       });
-      c.hud.innerHTML = btn(false);
     },
   },
   {
@@ -703,7 +721,6 @@ export const shots: Shot[] = [
           [0.02, 1.7, -11.5],
         ],
       });
-      c.hud.innerHTML = btn(true);
     },
   },
   {
@@ -721,7 +738,7 @@ export const shots: Shot[] = [
           [0.02, 1.0, 0.02],
         ],
       });
-      c.hud.innerHTML = btn(true);
+      swipe(c, [0.5, 0.96], [0.86, 0.66], -14);
     },
   },
   {

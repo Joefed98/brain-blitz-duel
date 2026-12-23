@@ -266,6 +266,31 @@ def ballplayer(name, look, pose, out, hat="cap", hard=(), glove=None, gloves=Fal
     assemble(name, p, pose, fx, cl, hard, tx, out)
 
 
+def judge(name, look, pose, out, height=1.80):
+    """The bell judge at the riders' standard: a tucked polo, pressed trousers with a belt, shoes, a full head of hair and a face."""
+    p = person(look, height)
+    hh = p.height / 1.82
+    j = D.jersey(p, 0.012, 1.062, 0.62)
+    s = D.bottoms(p, 0.088, 1.095, 0.014, 0.06, mat="pants", taper=0.03)
+    topy = 1.505 * hh
+
+    def cover(r, c, s_):
+        R = p.rest[s_]
+        if r in ("spine", "clavicle", "shoulder", "pelvis"):
+            return c[1] < topy - 0.05
+        if r == "upperarm":
+            return D.limb_t(p, c, R["sh"], R["el"]) < 0.40
+        return r in ("upperleg", "lowerleg", "foot")
+
+    sk, tex = skin_part(p, look, cover, "judge")
+    collar = D.layer(p, lambda r, c, s_: r in ("spine", "neck", "head", "clavicle") and topy - 0.012 < c[1] < topy + 0.030, 0.011, "trim", 2)
+    fx = [sk, collar, waistband(s, 1.068, 0.021)] + feet(p) + D.eyes(p) + D.hair(p, LOOKS[look]["style"])
+    pj = np.clip((j.v[:, 1] - topy + 0.012) / 0.03, 0, 1) * (np.abs(j.v[:, 0]) < 0.12)
+    pj = np.maximum(pj, np.clip((1.10 - j.v[:, 1]) / 0.02, 0, 1) * (np.abs(j.v[:, 0]) < 0.3))
+    ps = np.maximum(np.clip((s.v[:, 1] - 1.03) / 0.02, 0, 1), np.clip((0.12 - s.v[:, 1]) / 0.02, 0, 1))
+    assemble(name, p, pose, fx, [(j, pj, 0.9), (s, ps, 0.9)], textures={"skin": tex}, out=out)
+
+
 def waistband(s, y, h):
     """A belt drawn round the trousers' own waist."""
     sel = np.abs(s.v[:, 1] - y) < 0.022
@@ -915,6 +940,16 @@ def _(o):
     d = n_(head - g)
     w, pl = grip(g + d * 0.02, d, v3(0.5, 0, 0.8), -1)
     joulz("golf_slump", dict(pelvis=v3(0, 0.94, -0.02), hips=(0, 4, 0), chest=(0, 14, 0), head=(0, 34, 0), footL=v3(0.15, 0.078, 0.04), footR=v3(-0.15, 0.078, -0.02), footrotL=(14, 0, 0), footrotR=(-14, 0, 0), handR=w, palmR=pl, elbowR=v3(-0.9, 0, -0.6), handL=v3(0.25, 0.98, 0.02), elbowL=v3(1, 0, -0.2), palmL=((-0.5, -0.6, 0.4), (-0.8, 0, -0.4)), curlR=1.0, curlL=0.4), o, G.putter(head, g), dict(back=(0, 0.2, -1), down=(0, -1, -0.10), length=0.95, flare=0.60, wave=0.03, phase=0.2, curl=0.02))
+
+
+@cast("bell_judge")
+def _(o):  # on the line for the last lap: one arm straight up, a finger's worth of lean into it, the other hand on the hip
+    judge("bell_judge", 2, dict(pelvis=v3(0, 0.95, 0), hips=(0, 0, -2), chest=(-4, -5, 4), head=(-4, 2, 0), footL=v3(0.17, 0.078, 0.05), footR=v3(-0.15, 0.078, -0.05), footrotL=(16, 0, 0), footrotR=(-14, 0, 0), handR=v3(-0.30, 2.08, 0.10), elbowR=v3(-1, 0, 0), palmR=((-0.05, 1, 0.05), (0.1, 0, 1)), handL=v3(0.24, 1.04, 0.05), elbowL=v3(1, 0.1, -0.35), palmL=((-0.7, -0.35, 0.5), (-0.6, 0.2, -0.6)), curlR=0.12, curlL=0.7), o)
+
+
+@cast("bell_judge_wait")
+def _(o):  # before the last lap: upright by the frame, hands behind the back
+    judge("bell_judge_wait", 2, dict(pelvis=v3(0, 0.96, 0), chest=(0, -3, 0), footL=v3(0.15, 0.078, 0.03), footR=v3(-0.15, 0.078, -0.02), footrotL=(12, 0, 0), footrotR=(-12, 0, 0), handL=v3(0.07, 0.98, -0.20), handR=v3(-0.06, 1.01, -0.22), elbowL=v3(1, 0, -0.5), elbowR=v3(-1, 0, -0.5), palmL=((-0.8, -0.3, 0), (0, 0, -1)), palmR=((0.8, -0.3, 0), (0, 0, -1)), curlL=0.6, curlR=0.6), o)
 
 
 # ---- supporters

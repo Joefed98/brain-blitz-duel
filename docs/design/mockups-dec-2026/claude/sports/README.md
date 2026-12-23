@@ -2,7 +2,7 @@
 
 Pictures only. No game code, check or fixture is changed by this folder.
 
-**Round 2 (play screens) is in [round-2/](round-2/README.md)**, with round 1 beside it. The rest of this page is round 1.
+**Round 2 (play screens) is in [round-2/](round-2/README.md)**, with round 1 beside it. **Three later fixes from the design review (Crazy Golf, Slipstream, Home Run) are in [review-fix/](review-fix/README.md).** The rest of this page is round 1.
 
 | Game                      | Sheet                                    | Based on                                      |
 | ------------------------- | ---------------------------------------- | --------------------------------------------- |

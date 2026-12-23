@@ -77,5 +77,6 @@ def sheet(game):
     print(game, im.size)
 
 
-for g in sys.argv[4:] or GAMES:
-    sheet(g)
+if __name__ == "__main__":
+    for g in sys.argv[4:] or GAMES:
+        sheet(g)
