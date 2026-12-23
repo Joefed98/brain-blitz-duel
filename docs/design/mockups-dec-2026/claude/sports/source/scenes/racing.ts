@@ -685,15 +685,49 @@ const vortex = (c: Ctx, yaw = 0, at: V3 = [0, 0, 0], op = 0.4, col = "#fff2e0", 
     );
   }
 };
-const speed = (c: Ctx, v: number, push: "ready" | "on" | "used") => {
+/** The one push-to-pass: lit while it is there to use, pulsing on its straight, an empty socket once it is spent. */
+type Push = "ready" | "pulse" | "used";
+const CHEVRONS = (w: number, col: string) =>
+  `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5 12 6.5l6 6M6 18.5l6-6 6 6"/></svg>`;
+const pushBtn = (push: Push) => {
+  const ring = (d: number, w: number, a: number) =>
+    `<div style="position:absolute;left:${22 - d / 2}px;top:${22 - d / 2}px;width:${d}px;height:${d}px;border-radius:50%;border:${w}px solid rgb(95 227 255/${a})"></div>`;
+  const look = {
+    ready: "",
+    pulse:
+      "background:linear-gradient(180deg,#7ceaff,#19a9dc);box-shadow:inset 0 -2px 0 rgb(0 60 90/.4),0 0 20px 3px rgb(53 214 255/.7)",
+    used: "background:rgb(9 14 32/.5);box-shadow:inset 0 0 0 2px rgb(238 242 255/.2),inset 0 3px 7px rgb(0 0 0/.55)",
+  }[push];
+  return `<div style="position:absolute;right:16px;bottom:21px;width:44px;height:44px">${
+    push === "pulse" ? ring(56, 2.5, 0.85) + ring(68, 2, 0.4) : ""
+  }<div class="b ico ${push === "ready" ? "on" : ""}" style="position:absolute;inset:0;${look}">${
+    push === "used" ? CHEVRONS(2.2, "rgb(238 242 255/.3)") : CHEVRONS(3, "#04121c")
+  }</div></div>`;
+};
+/** The lap, in a ring of four sector marks that fill as they are driven: `done` counts sectors of this lap, 0 to 4. */
+const lapDial = (lap: 1 | 2, done: number) => {
+  const r = 24,
+    C = 2 * Math.PI * r,
+    gap = 6.5,
+    seg = C / 4 - gap;
+  const arc = (i: number, k: number, col: string) =>
+    `<circle cx="29" cy="29" r="${r}" stroke="${col}" stroke-dasharray="${seg * k} ${C}" stroke-dashoffset="${-(i * (seg + gap) + gap / 2)}"/>`;
+  let a = "";
+  for (let i = 0; i < 4; i++) {
+    const k = clamp(done - i);
+    a += arc(i, 1, "rgb(238 242 255/.26)");
+    if (k > 0) a += arc(i, k, k < 1 ? GOLD : "#fff");
+  }
+  return `<div style="position:absolute;right:9px;top:10px;width:58px;height:58px"><svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="28" fill="rgb(9 14 32/.62)"/><g transform="rotate(-90 29 29)" fill="none" stroke-width="4.5">${a}</g></svg><div style="position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;line-height:58px;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums">${lap}<span style="font-size:13px;color:#c3cde6">/2</span></div></div>`;
+};
+const speed = (c: Ctx, v: number, push: Push, lap?: [1 | 2, number]) => {
   const R0 = 25,
     C0 = 2 * Math.PI * R0,
     f = clamp(v / 330) * 0.75;
   c.hud.innerHTML =
-    `<div style="position:absolute;left:12px;bottom:14px;width:58px;height:58px"><svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="28" fill="rgb(9 14 32/.62)"/><g transform="rotate(135 29 29)" fill="none" stroke-width="4" stroke-linecap="round"><circle cx="29" cy="29" r="${R0}" stroke="rgb(238 242 255/.2)" stroke-dasharray="${C0 * 0.75} ${C0}"/>${v ? `<circle cx="29" cy="29" r="${R0}" stroke="${push === "on" ? "#35d6ff" : "#fff"}" stroke-dasharray="${C0 * f} ${C0}"/>` : ""}</g></svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums">${v}</div></div>` +
-    (push === "used"
-      ? ""
-      : `<div class="b ico ${push === "on" ? "" : "on"}" style="position:absolute;right:12px;bottom:21px;${push === "on" ? "background:linear-gradient(180deg,#5fe3ff,#19a9dc);color:#04121c;box-shadow:inset 0 -2px 0 rgb(0 60 90/.4),0 0 18px rgb(53 214 255/.55)" : ""}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5 12 6.5l6 6M6 18.5l6-6 6 6"/></svg></div>`);
+    `<div style="position:absolute;left:12px;bottom:14px;width:58px;height:58px"><svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="28" fill="rgb(9 14 32/.62)"/><g transform="rotate(135 29 29)" fill="none" stroke-width="4" stroke-linecap="round"><circle cx="29" cy="29" r="${R0}" stroke="rgb(238 242 255/.2)" stroke-dasharray="${C0 * 0.75} ${C0}"/>${v ? `<circle cx="29" cy="29" r="${R0}" stroke="#fff" stroke-dasharray="${C0 * f} ${C0}"/>` : ""}</g></svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums">${v}</div></div>` +
+    pushBtn(push) +
+    (lap ? lapDial(...lap) : "");
 };
 const chase = (
   c: Ctx,
@@ -1048,6 +1082,7 @@ async function park(c: Ctx): Promise<void> {
   wall(s, M, 12.5, { t0: 0, t1: 0.95 });
   wall(s, M, -11, { t0: 0, t1: 0.12 });
   gore(s, [-1.35, 0, -37], 0);
+  brake(s, A, 6.4);
   // the park's gateway over the cut: stone piers with lamps
   const st = paint(256, 256, (x, y) => {
       const r = Math.floor(y / 32),
@@ -1114,7 +1149,13 @@ async function park(c: Ctx): Promise<void> {
     board(s, p, 3 - i);
   }
 }
-function board(s: T.Object3D, p: V3, n: number): void {
+/** The last braking board before the fork, on the left verge where the narrowest screen still sees all of it. */
+function brake(s: T.Object3D, A: Path, w: number): void {
+  let t = 0;
+  while (t < 1 && A.at(t)[2] > -27) t += 0.002;
+  board(s, A.at(t, -w / 2 - 1.75), 2, 1.3);
+}
+function board(s: T.Object3D, p: V3, n: number, k = 1): void {
   const t = tex(128, 192, (g) => {
     g.fillStyle = "#f7f3ea";
     g.fillRect(0, 0, 128, 192);
@@ -1127,17 +1168,29 @@ function board(s: T.Object3D, p: V3, n: number): void {
       g.restore();
     }
   });
-  s.add(
+  const b = new T.Group();
+  b.add(
     mesh(
       new T.BoxGeometry(0.95, 1.4, 0.06),
       [0, 1, 2, 3, 4, 5].map((i) =>
-        i === 4 ? new T.MeshStandardMaterial({ map: t, roughness: 0.5 }) : mat("#262b3d"),
+        i === 4
+          ? new T.MeshStandardMaterial({
+              map: t,
+              roughness: 0.5,
+              emissive: "#ffffff", // reflective sheeting: it reads at dusk and at night
+              emissiveMap: t,
+              emissiveIntensity: k > 1 ? 0.35 : 0,
+            })
+          : mat("#262b3d"),
       ),
-      [p[0], 1.55, p[2]],
+      [0, 1.55, 0],
     ),
-    rod([p[0] - 0.3, 0, p[2]], [p[0] - 0.3, 0.9, p[2]], 0.035, mat("#262b3d")),
-    rod([p[0] + 0.3, 0, p[2]], [p[0] + 0.3, 0.9, p[2]], 0.035, mat("#262b3d")),
+    rod([-0.3, 0, 0], [-0.3, 0.9, 0], 0.035, mat("#262b3d")),
+    rod([0.3, 0, 0], [0.3, 0.9, 0], 0.035, mat("#262b3d")),
   );
+  b.scale.setScalar(k);
+  b.position.set(p[0], 0, p[2]);
+  s.add(b);
 }
 
 /* ---------- Harbour Run */
@@ -1272,6 +1325,7 @@ async function harbour(c: Ctx): Promise<void> {
   wall(s, M, 12.5, { t0: 0, t1: 0.95 });
   wall(s, M, -10.5, { t0: 0, t1: 0.1 });
   gore(s, [-1.6, 0, -36.5], 0);
+  brake(s, A, 6.2);
   for (let i = 0; i < 3; i++) board(s, M.at(0.215 + i * 0.045, 8.6), 3 - i);
   // containers: ribbed steel, doors, castings
   const ct = tex(512, 256, (g) => {
@@ -1552,6 +1606,7 @@ async function ridgeLoop(c: Ctx): Promise<void> {
   racingLine(s, M, 0.6);
   wall(s, M, 10.2, { t0: 0, t1: 0.98 });
   gore(s, [-1.4, 0, -36], 0);
+  brake(s, A, 6.4);
   // the mountain: a rock face with the tunnel bored through it
   const T0 = 0.31,
     mouth = A.at(T0),
@@ -2130,7 +2185,7 @@ export const shots: Shot[] = [
       await park(c);
       await car(c, [0.3, 0, 0], 180 + 2.5, { soldier: true, spin: true, steer: 3, roll: -0.8 });
       vortex(c, 2.5, [0.3, 0, 0]);
-      speed(c, 268, "ready");
+      speed(c, 268, "ready", [1, (64 / 150) * 8]);
     },
   },
   {
@@ -2140,7 +2195,7 @@ export const shots: Shot[] = [
       await harbour(c);
       await car(c, [-0.2, 0, 0], 180 + 5, { soldier: true, spin: true, steer: 5, roll: -1 });
       vortex(c, 5, [-0.2, 0, 0]);
-      speed(c, 241, "used");
+      speed(c, 241, "used", [2, (91 / 150) * 8 - 4]);
     },
   },
   {
@@ -2150,7 +2205,7 @@ export const shots: Shot[] = [
       await ridgeLoop(c);
       await car(c, [0.3, 0, 0], 180 + 1, { soldier: true, spin: true });
       vortex(c, 1, [0.3, 0, 0]);
-      speed(c, 312, "on");
+      speed(c, 312, "pulse", [2, (78 / 150) * 8 - 4]);
     },
   },
   {

@@ -50,7 +50,10 @@ The win and loss frames are still round 1's, with the old Captain. They wait for
 - The camera is round 1's again on all three circuits, as Joe asked. The sun and moon are back in their round 1 places.
 - A solid amber racing line is painted on the road: wide in, tight to the inside kerb, wide out.
 - Each alternate road's own surface (brick, concrete, pale tunnel slab) now starts on the main road, with a gold and navy kerb and lamps set into it from the first metre.
-- The Captain's new helmet is in the cockpit. From this camera the car hides most of it.
+- The lap is a small round dial at the top right, in the same style as the speed: 1/2 or 2/2 inside four sector marks. Driven sectors are white, the one being driven fills in gold, and the rest are dim.
+- Push-to-pass is one 44 px icon with three states, one on each circuit here: white and lit while it is available (Sunset Park), cyan with rings pulsing off it on its straight (Ridge Loop), and an empty dark socket once it is spent (Harbour Run).
+- A braking board stands on the left verge before each fork, fully in view at both sizes. The older boards on the right are outside the picture from this camera, and Ridge Loop had none.
+- The Captain's helmet is in the cockpit, but from this camera the car hides nearly all of it.
 
 **Slipstream**
 
