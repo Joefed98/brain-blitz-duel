@@ -28,7 +28,7 @@ import {
   DH_W,
   type DownhillState,
 } from "@/lib/arcade/downhill";
-import { DV_FLAT, dvFences, type DvHill } from "@/lib/arcade/downhillView";
+import { DV3_CAM, DV_FLAT, dv3Tip, dvFences, type DvHill } from "@/lib/arcade/downhillView";
 import type { CameraPose, Vec3 } from "../projection";
 
 /** World px a metre (the first half's chase view, downhillView.ts). */
@@ -108,6 +108,25 @@ export const DH3D_CAM = {
   far: 1400,
 } as const;
 
+/**
+ * downhillRev 3's play camera (the signed drawing, sports direction-fix/downhill, 23 Dec 2026): the 2D view's own
+ * (DV3_CAM, dv3Tip), so both show the snow line in the top quarter and the slope ahead across the middle. A tuck brings
+ * it in and widens the lens a little, a push gives the lens a small kick; the tip follows the lens, so neither moves the
+ * snow line.
+ */
+export const DH3D_CAM3 = { backTuck: 7.6, upTuck: 7, fovTuck: 5, fovPush: 3 } as const;
+const fovOf = (focal: number): number => (2 * Math.atan(DV3_CAM.cy / focal) * 180) / Math.PI;
+function dh3dPlayPose3(x: number, s: number, h: number, ease: DownhillCamEase, hill: DvHill): CameraPose {
+  const back = DV3_CAM.back + (DH3D_CAM3.backTuck - DV3_CAM.back) * ease.tuck;
+  const up = DV3_CAM.up + (DH3D_CAM3.upTuck - DV3_CAM.up) * ease.tuck;
+  const fov = fovOf(DV3_CAM.focal) + DH3D_CAM3.fovTuck * ease.tuck + DH3D_CAM3.fovPush * ease.push;
+  const t = dv3Tip(s, back, up, DV3_CAM.cy / Math.tan((fov * Math.PI) / 360), hill);
+  const hc = h * DH3D_CAM.headingK;
+  const ahead = DH3D_CAM.ahead;
+  const ex = x - Math.sin(hc) * back * 0.9;
+  return { eye: [ex, t.eye, back - s], target: [x + Math.sin(hc) * 7, t.eye - Math.tan(t.tip) * (back + ahead), -(s + ahead)], up: [0, 1, 0], fovY: fov, near: DH3D_CAM.near, far: DH3D_CAM.far };
+}
+
 /** The display memory a view keeps for the camera (eased with real time, never read by the sim). */
 export interface DownhillCamEase {
   /** 0 … 1: how tucked the camera is. */
@@ -123,6 +142,7 @@ export function dh3dHeading(vx: number, vy: number): number {
 
 /** The play camera's pose for a skier at (x, s) metres with heading h, from the eased tuck and push, at an aspect. */
 export function dh3dPlayPose(x: number, s: number, h: number, ease: DownhillCamEase, aspect: number, hill: DvHill = DV_FLAT): CameraPose {
+  if (hill !== DV_FLAT) return dh3dPlayPose3(x, s, h, ease, hill);
   const back = DH3D_CAM.back + (DH3D_CAM.backTuck - DH3D_CAM.back) * ease.tuck + (DH3D_CAM.backPush - DH3D_CAM.back) * ease.push * (1 - ease.tuck);
   let fov = DH3D_CAM.fov + (DH3D_CAM.fovTuck - DH3D_CAM.fov) * ease.tuck + DH3D_CAM.fovPushPulse * ease.push;
   if (aspect < DH3D_CAM.tallAspect) fov += DH3D_CAM.fovTall;

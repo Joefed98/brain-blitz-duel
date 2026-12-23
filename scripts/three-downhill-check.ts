@@ -18,13 +18,20 @@
  *     and after each draw, and the score, final tick and flag equal replayDownhillRun's.
  *  4. The switch: Downhill has a view in THREE_VIEWS, and three.js is imported by none of the light modules (the layout
  *     and the HUD).
+ *  5. downhillRev 3's camera (the signed drawing, sports direction-fix/downhill, 23 Dec 2026), at every metre of 12
+ *     dealt courses a level, in the 2D view and the 3D one (standing, tucked, in a push): the snow line ahead sits in the
+ *     top quarter of the world, below the HUD's strip; the skier's boots stand in the lower part, always on screen; the
+ *     next 20 to 60 m of snow lie between the two; the tip never turns fast; and its gates keep to the bounds rule.
  *
  *   bun scripts/three-downhill-check.ts
  */
 import { readFileSync } from "node:fs";
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, type Object3D } from "three";
-import { downhillGameFor, downhillPlan, downhillPoles, DH_CHECKPOINT_INTERVAL, DOWNHILL_LEVELS, type DownhillState } from "../src/lib/arcade/downhill";
+import { downhillGameFor, downhillPlan, downhillPlanV3, downhillPoles, DOWNHILL_LEVELS_V3, DOWNHILL_REV, DH_CHECKPOINT_INTERVAL, DH_START_X, DOWNHILL_LEVELS, type DownhillState } from "../src/lib/arcade/downhill";
 import { replayDownhillRun } from "../src/lib/duel/downhill";
+import { dv3Skyline, dvHill, DV3_CAM, DV3_HORIZON_MAX, DV_FLAT, DV_H, DV_HUD_H, downhillCam, type DvHill } from "../src/lib/arcade/downhillView";
+import { project as project2 } from "../src/lib/arcade/chaseCam";
+import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
 import { DOWNHILL_DEALS } from "../src/lib/duel/downhillDeal.server";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { applyToThreeCamera, type ThreeHost } from "../src/lib/three/host";
@@ -80,10 +87,10 @@ function grow(r: Rect, p: { x: number; y: number }): void {
   r.y1 = Math.max(r.y1, p.y);
 }
 /** A collision bound (a prism on the slope, `h` tall) on screen; null when any corner is behind the camera. */
-function boundRect(cam: CameraMatrices, b: Dh3dPiece["bound"]): Rect | null {
+function boundRect(cam: CameraMatrices, b: Dh3dPiece["bound"], hill: DvHill = DV_FLAT): Rect | null {
   const r = empty();
   for (const x of [b.x0, b.x1]) for (const s of [b.s0, b.s1]) for (const h of [0, b.h]) {
-    const q = project(cam, dh3dP(x, s, h));
+    const q = project(cam, dh3dP(x, s, h, hill));
     if (q.depth <= -1 || q.depth >= 1) return null;
     grow(r, q);
   }
@@ -293,6 +300,95 @@ const outside = (drawn: Rect, bound: Rect) => Math.max(bound.x0 - drawn.x0, draw
   const heavy = light.filter((f) => /from "three"|import\("three"\)/.test(readFileSync(f, "utf8")));
   if (heavy.length === 0) pass("switch: the layout, the HUD, the 2D renderer and the stage never import three.js");
   else fail(`switch: three.js imported by ${heavy.join(", ")}`);
+}
+
+// ------------------------------------------------------------------------------------------------- 5. downhillRev 3's camera
+{
+  const LEVELS = ["easy", "normal", "hard", "expert"] as const;
+  const W = 390;
+  const deg = 180 / Math.PI;
+  // The 3D poses are measured on the 390 × 720 world, so both views are in the same world px.
+  const views = [
+    ["2D", null],
+    ["3D standing", { tuck: 0, push: 0 }],
+    ["3D tucked", { tuck: 1, push: 0 }],
+    ["3D push", { tuck: 0, push: 1 }],
+  ] as const;
+  for (const [name, ease] of views) {
+    let line = [Infinity, -Infinity];
+    let boots = [Infinity, -Infinity];
+    let between = true;
+    let turn = 0;
+    let measured = 0;
+    for (const level of LEVELS) for (const seed of DOWNHILL3_DEAL[level].slice(0, 12)) {
+      const hill = dvHill(downhillPlanV3(seed, level));
+      let tip: number | null = null;
+      for (let z = 0; z <= 1700; z++) {
+        let row: (d: number) => number;
+        let eye: number;
+        let back: number;
+        let now: number;
+        if (ease) {
+          const pose = dh3dPlayPose(0, z, 0, ease, W / DV_H, hill);
+          const cam = cameraMatrices(pose, W, DV_H);
+          eye = pose.eye[1];
+          back = pose.eye[2] + z;
+          now = Math.atan2(pose.eye[1] - pose.target[1], pose.eye[2] - pose.target[2]) * deg;
+          row = (d) => project(cam, dh3dP(0, z + d, 0, hill)).y;
+        } else {
+          const cam = downhillCam(DH_START_X * 256, z * 20 * 256, 0, 0, 1, hill);
+          eye = cam.pos.y;
+          back = DV3_CAM.back;
+          now = Math.asin(-cam.f.y) * deg;
+          row = (d) => project2(cam, { x: 0, y: hill.y(z + d), z: z + d })?.y ?? NaN;
+        }
+        // The snow line: where the snow ahead stands highest to the eye.
+        let d = 20;
+        const rise = dv3Skyline(z, back, eye, hill);
+        while (d < DV3_CAM.far && (hill.y(z + d) - eye) / (d + back) < rise - 1e-9) d += 5;
+        const top = row(d);
+        const feet = row(0);
+        line = [Math.min(line[0]!, top), Math.max(line[1]!, top)];
+        boots = [Math.min(boots[0]!, feet), Math.max(boots[1]!, feet)];
+        for (const ahead of [20, 35, 60]) if (!(row(ahead) >= top - 0.01 && row(ahead) < feet)) between = false;
+        if (tip !== null) turn = Math.max(turn, Math.abs(now - tip));
+        tip = now;
+        measured++;
+      }
+    }
+    const say = `${name}: snow line ${line.map((v) => v!.toFixed(0)).join(" to ")} px, boots ${boots.map((v) => v!.toFixed(0)).join(" to ")} px of ${DV_H}, tip turning at most ${turn.toFixed(2)}° a metre (${measured} places)`;
+    if (line[0]! >= DV_HUD_H && line[1]! <= DV3_HORIZON_MAX && boots[0]! >= DV_H * 0.55 && boots[1]! <= DV_H * 0.85 && between && turn <= 0.4) pass(`rev 3 camera, ${say}`);
+    else fail(`rev 3 camera, ${say}${between ? "" : "; the next 60 m of snow are not between them"}`);
+  }
+
+  let n = 0;
+  let worst = 0;
+  for (const level of LEVELS) {
+    const plan = downhillPlanV3(DOWNHILL3_DEAL[level][0]!, level);
+    const lv = DOWNHILL_LEVELS_V3[level];
+    const hill = dvHill(plan);
+    const scene = new Scene();
+    const world = buildMountain(scene, { gates: plan.gates, gold: plan.gold, finish: plan.finish, lv, hill, rev: DOWNHILL_REV }, null);
+    scene.updateMatrixWorld(true);
+    for (let gi = 0; gi < plan.gates.length; gi += 2) for (const back of [7, 20]) for (const ease of [{ tuck: 0, push: 0 }, { tuck: 1, push: 0 }]) for (const size of SIZES) {
+      const s = dh3dS(plan.gates[gi]!.y) - back;
+      const cam = cameraMatrices(dh3dPlayPose(dh3dX(plan.gates[gi]!.x) + 1.5, s, 0.1, ease, size.width / size.height, hill), size.width, size.height);
+      plan.gates.forEach((gate, j) => {
+        const gs = dh3dS(gate.y);
+        if (gs - s < 2 || gs - s > 45) return;
+        const [pl, pr] = downhillPoles(lv, gate);
+        for (const [k, inner, out] of [[0, pl / 256, -1], [3, pr / 256, 1]] as const) {
+          const b = boundRect(cam, dh3dGateSide(inner, out, gate.y).bound, hill);
+          const d = meshRect(cam, world.gates[j]!.solids.slice(k, k + 3));
+          if (!b || !d || !onScreen(b, size.width, size.height)) continue;
+          n++;
+          worst = Math.max(worst, edgeGap(d, b));
+        }
+      });
+    }
+  }
+  if (n > 200 && worst <= TOL) pass(`rev 3 bounds: ${n} gate sides through its camera, each within ${worst.toFixed(2)} px of its bound (allowed ${TOL})`);
+  else fail(`rev 3 bounds: ${n} gate sides measured, worst ${worst.toFixed(2)} px (allowed ${TOL})`);
 }
 
 if (failures) {

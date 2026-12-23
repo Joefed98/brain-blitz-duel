@@ -29,6 +29,13 @@ or in `DOWNHILL_LEVELS_V3`.
   run's leans go out every other tick, so 120 s never fills the 6,000 entries.
 - **The view**: the 2D and 3D chase cameras follow the hill's own shape (`dvHill`); the 3D world's snow, nets, lamps and gates
   lie on it, and only what is near him is drawn.
+- **The camera** (23 Dec 2026, the signed drawing in sports `direction-fix/downhill`; display only, no stamp): tipped down so
+  the snow line sits in the top quarter of the picture and the slope ahead fills the middle. Both views read the same
+  numbers (`DV3_CAM`, `DV3_AIM` and `dv3Tip` in `downhillView.ts`; `DH3D_CAM3` for the 3D tuck and push). It stands further
+  back than the drawing (8.6 m, not 6.9 m) because the built gates are about 35 m apart, not 6. Over 48 dealt courses, metre by
+  metre, the snow line stays at rows 128 to 179 of 720, his boots at 418 to 528, and the camera never turns more than 0.31° in
+  a metre (`three-downhill-check`, part 5). All 240 dealt courses still reach 200 seeing only what it shows. downhillRev 1
+  and 2 keep their camera (below).
 - Proved deal: `src/lib/duel/downhillDealV3.server.ts` (`bun scripts/sports-gameplay-deal.ts downhill --set=controls`); check:
   `sports-controls-check`.
 

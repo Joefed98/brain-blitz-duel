@@ -114,20 +114,51 @@ export interface HillCam extends ChaseCam {
   fenceR: number;
 }
 
-/** downhillRev 3's camera: lower and longer than the first two stamps', so the gates ahead show at twice the speed. */
-export const DV3_CAM = { back: 10.5, up: 7.4, look: 19, follow: 0.86, yaw: 4, far: 150 } as const;
+/**
+ * downhillRev 3's camera (the signed drawing, sports direction-fix/downhill, 23 Dec 2026; view only): raised and tipped
+ * down, so the snow line ahead sits in the top quarter of the world and the slope he is about to ski fills the middle.
+ * The hill's steepness changes, so the height and the tip come from the snow ahead of him (dv3Tip), not from fixed angles.
+ */
+export const DV3_CAM = { back: 8.6, up: 8, look: 19, follow: 0.86, yaw: 4, far: 150, focal: 686, cy: 360 } as const;
+/** Where dv3Tip aims (world px of DV_H): the snow line ahead, the skier's boots, and the boots' share of the aim. */
+export const DV3_AIM = { horizon: 116, boots: 555, share: 0.3, ahead: 70 } as const;
+/** The lowest the snow line ahead may sit: a quarter of the way down the world (proved by three-downhill-check). */
+export const DV3_HORIZON_MAX = DV_H / 4;
+
+/** The highest line of sight to the snow ahead from (z − back, eye): its rise a metre (negative looks down). */
+export function dv3Skyline(z: number, back: number, eye: number, hill: DvHill): number {
+  let rise = -Infinity;
+  for (let d = 20; d <= DV3_CAM.far; d += 5) rise = Math.max(rise, (hill.y(z + d) - eye) / (d + back));
+  return rise;
+}
+
+/**
+ * How high the camera stands (m, the scene's own height) and how far it is tipped down (radians) for a skier `z` metres
+ * down the hill, `back` metres behind him and `up` metres above the slope ahead carried back to it, on a lens of `focal`
+ * px whose middle is DV3_CAM.cy.
+ */
+export function dv3Tip(z: number, back: number, up: number, focal: number, hill: DvHill): { eye: number; tip: number } {
+  const here = hill.y(z);
+  const ahead = (here - hill.y(z + DV3_AIM.ahead)) / DV3_AIM.ahead;
+  const eye = Math.max(here + ahead * back + up, hill.y(z - back) + up * 0.6);
+  const toLine = Math.atan(-dv3Skyline(z, back, eye, hill)) + Math.atan((DV3_CAM.cy - DV3_AIM.horizon) / focal);
+  const toBoots = Math.atan((eye - here) / back) - Math.atan((DV3_AIM.boots - DV3_CAM.cy) / focal);
+  return { eye, tip: toLine + (toBoots - toLine) * DV3_AIM.share };
+}
 
 /** The camera for a skier at sim (px, py) in 1/256 px, with speeds (vx, vy) and the level's full sideways speed. */
 export function downhillCam(px256: number, py256: number, vx: number, vy: number, latMax: number, hill: DvHill = DV_FLAT): HillCam {
-  const c = hill === DV_FLAT ? { back: DV_CAM_BACK, up: DV_CAM_UP, look: DV_CAM_LOOK, follow: DV_CAM_FOLLOW, yaw: DV_CAM_YAW, far: DV_FAR } : DV3_CAM;
+  const flat = hill === DV_FLAT;
+  const c = flat ? { back: DV_CAM_BACK, up: DV_CAM_UP, look: DV_CAM_LOOK, follow: DV_CAM_FOLLOW, yaw: DV_CAM_YAW, far: DV_FAR, focal: DV_FOCAL, cy: DV_CY } : DV3_CAM;
   const x = dvX(px256 / 256);
   const z = dvZ(py256 / 256);
   const cx = x * c.follow;
   const heading = vy > 0 ? Math.max(-1, Math.min(1, vx / vy)) : 0;
-  const pos: V3 = { x: cx, y: hill.y(z - c.back) + c.up, z: z - c.back };
-  const at: V3 = { x: cx + (x - cx) * 0.35 + heading * c.yaw, y: hill.y(z + c.look) + DV_CAM_LOOK_UP, z: z + c.look };
+  const t = flat ? null : dv3Tip(z, c.back, c.up, c.focal, hill);
+  const pos: V3 = { x: cx, y: t ? t.eye : hill.y(z - c.back) + c.up, z: z - c.back };
+  const at: V3 = { x: cx + (x - cx) * 0.35 + heading * c.yaw, y: t ? t.eye - Math.tan(t.tip) * (c.back + c.look) : hill.y(z + c.look) + DV_CAM_LOOK_UP, z: z + c.look };
   const roll = latMax > 0 ? -DV_CAM_ROLL * Math.max(-1, Math.min(1, vx / latMax)) : 0;
-  return { ...chaseCam(pos, at, roll, DV_FOCAL, DV_CX, DV_CY, 0.3), hill, far: c.far, fenceL: DV_FENCE_L, fenceR: DV_FENCE_R };
+  return { ...chaseCam(pos, at, roll, c.focal, DV_CX, c.cy, 0.3), hill, far: c.far, fenceL: DV_FENCE_L, fenceR: DV_FENCE_R };
 }
 
 /** The camera a state is drawn through. */

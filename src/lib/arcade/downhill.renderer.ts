@@ -29,7 +29,7 @@ import {
   type DownhillState,
 } from "./downhill";
 import { drawDownhillHud } from "./downhillHud.renderer";
-import { downhillStateCam, dvPoint, dvX, dvZ, DV_FLAT, DV_HUD_H, DV_PX_PER_M, type HillCam } from "./downhillView";
+import { downhillStateCam, dvPoint, dvX, dvZ, DV3_CAM, dv3Skyline, DV_FLAT, DV_HUD_H, DV_PX_PER_M, type HillCam } from "./downhillView";
 
 export const DOWNHILL_WORLD_W = DH_W;
 export const DOWNHILL_WORLD_H = DH_H;
@@ -126,7 +126,9 @@ function snowQuad(cam: HillCam, x0: number, x1: number, z0: number, z1: number, 
 
 /** The slope's vanishing line (the far snow meets the night here). */
 function horizonY(cam: HillCam): number {
-  const q = camSpace(cam, { x: cam.pos.x, y: cam.pos.y - cam.hill.slope(cam.pos.z + cam.far) * 1000, z: cam.pos.z + 1000 });
+  // downhillRev 3's hill bends, so its far snow ends where the snow ahead stands highest to the eye (downhillView.ts).
+  const rise = cam.hill === DV_FLAT ? -cam.hill.slope(cam.pos.z + cam.far) : dv3Skyline(cam.pos.z + DV3_CAM.back, DV3_CAM.back, cam.pos.y, cam.hill);
+  const q = camSpace(cam, { x: cam.pos.x, y: cam.pos.y + rise * 1000, z: cam.pos.z + 1000 });
   return q.z > 0 ? screenOf(cam, q).y : -1e4;
 }
 
