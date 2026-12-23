@@ -16,7 +16,8 @@ Each folder has the start, mid-play, three frames of the win and three of the lo
 - **The drop** is 520 px on the taller phone and 410 px on the smaller one. At mid-play in round 3 it was 403 px and 374 px.
 - **Coral Pop's chamber** holds one each of Joker, Mine and Torpedo, always in that order. An empty place shows a faint mark of what goes there. Mid-play has two rescued chests, which is what earns the Torpedo. The start screen has all three places empty, because nothing is earned yet.
 - **The rules page puts the specials in stage 2.** They are drawn here because Joe asked for them.
-- **Still true from round 3:** Captain Joulz is not signed and swaps in `../src/art/captain/`. Tilt needs new mazes and a new stamp. The bend is drawn by eye. Coral Pop has no sign of when the reef next drops.
+- **Captain Joulz is final** on Rainbow Bridge's start and mid-play screens, from the master sheet in PR 823. The win and loss pictures still show the earlier armour until their own pass. Drawing them again now would put the final version in the first frame of each and leave the earlier one in the rest.
+- **Still true from round 3:** Tilt needs new mazes and a new stamp. The bend is drawn by eye. Coral Pop has no sign of when the reef next drops.
 
 ## How they were made
 

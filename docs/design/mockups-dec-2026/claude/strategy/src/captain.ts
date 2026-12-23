@@ -1,7 +1,8 @@
 /**
- * Captain Joulz, in one place. Joe has not signed this version yet: to change him, replace the three
- * pictures in art/captain/ (cut close, feet at the foot of the picture, facing right) and draw again.
- * Today's three are poses turn-three-quarter, celebrate and crouch from the armoured master sheet.
+ * Captain Joulz, in one place. The final version (black suit, gold cape, pilot helmet) is in `wait`, cut from
+ * the master sheet's pose turn-three-quarter. `cheer` and `watch` are still the earlier armour: the wins and
+ * losses get their own pass with Joe. To change a pose, replace its picture in art/captain/ (cut close, feet
+ * at the foot of the picture, facing right) and draw again.
  */
 import cheer from "./art/captain/cheer.webp?url";
 import wait from "./art/captain/wait.webp?url";

@@ -38,7 +38,8 @@ const SHEETS: Record<string, Sheet> = {
       "The anchors, rails and birds are spread through the taller sky.",
       "The start screen has a second anchor, so the longer drop is not left empty.",
       "On the small phone the island's rock is flatter, which lets the pot sit lower.",
-      "The sky, bend preview, Captain and both finishes are as they were.",
+      "Captain Joulz is the final version on the start and mid-play screens. The wins and losses get their own pass.",
+      "The sky, bend preview and both finishes are as they were.",
     ],
     play: [
       "390 × 792 px, the whole sky. The coin drops 520 px to the pot, against 403 px at mid-play last round",
