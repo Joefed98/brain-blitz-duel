@@ -27,6 +27,7 @@ King and a Two on every level. No speed points, no Overcharge, no undo and no hi
 - Bots under human limits, mean score (60 deals a level), weak / average / good / great / near-perfect: Easy 125 161 171 174 175;
   Normal 92 144 164 167 167; Hard 52 90 120 150 169; Expert 40 71 94 124 154. Near-perfect clears 95 / 83 / 73 / 8 %. Expert's 32 s asks for
   about 35 actions, one every 0.9 s, so the clock leaves little time to plan. Bots, not people.
+  Hard 45 s and Expert 32 s stay until Joe has played them; the first thing to try then is Expert at 40 s.
 - Pin `tripeaksPrePark` deals tripeaksRev 7. Revisions 1 to 7 replay as before (the check compares a sum recorded on main).
 - **Intro demo:** the archived recording plays the old rules, so the intro shows its still until one is recorded on rev 8.
 

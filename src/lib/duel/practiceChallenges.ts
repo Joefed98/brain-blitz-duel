@@ -78,7 +78,7 @@ export interface GradedRun {
 const STD_PART_LINE = /^([^:→]+): .* → (-?\d+) of (\d+)$/;
 
 function partLine(extra: Record<string, unknown> | null | undefined, label: string): { points: number; max: number } | null {
-  // mahjongRev 6 (22 Dec 2026) has no Shuffle part: "No shuffle" reads the pairs on the scale it was set on (150 and 20).
+  // mahjongRev 6 (22 Dec 2026) has no Shuffle part: "Clean sweep" (id mahjong.no-shuffle) reads the pairs on the scale it was set on (150 and 20).
   if (extra?.["mahjongRev"] === 6 && (label === "Pairs" || label === "No shuffles")) {
     const max = label === "Pairs" ? 150 : 20;
     const pairs = Number(extra["pairs"]);

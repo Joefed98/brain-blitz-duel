@@ -229,8 +229,9 @@ ok(LEVELS.map((l) => MAHJONG_BRIDGE_RULES[l].layout.tiles).join() === "56,72,80,
     const g = gradeSubmission(puzzleOf("normal", seed), r.raw, r.state.tick * 17);
     return { score: g.score, extra: g.extra as Record<string, unknown>, isCorrect: g.isCorrect };
   };
-  const clean = challengesFor("mahjong").find((c) => c.name === "No shuffle")!;
-  ok(goalMet(clean.goal, graded(36)) && !goalMet(clean.goal, graded(35)), "the challenge to clear the stack without a Shuffle is met by a clear alone");
+  const clean = challengesFor("mahjong").find((c) => c.name === "Clean sweep")!;
+  ok(goalMet(clean.goal, graded(36)) && !goalMet(clean.goal, graded(35)), "the challenge to clear every pair is met by a clear alone");
+  ok(clean.id === "mahjong.no-shuffle", "the renamed challenge keeps the id its stored progress is under");
   const rush = challengesFor("mahjong").find((c) => c.name === "Tile rush")!;
   const value = (s: number, cleared = true) => evaluateChallenge(rush, { score: 0, level: "hard", extra: { mahjongRev: 6, cleared, clearedSeconds: s } } as never).value;
   ok(value(75) === 30 && value(76) < 30 && value(120) === 0 && value(60, false) === 0, "Tile rush reads the clear's time on Hard");
