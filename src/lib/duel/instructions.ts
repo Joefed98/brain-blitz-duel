@@ -4,7 +4,7 @@ import { sprintHelp } from "./standard/sprintRules";
 import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
 import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7, HOMERUN_STD_SPEC_V8 } from "@/lib/arcade/homerun";
-import { MINIGOLF_STD_SPEC_V5 } from "@/lib/arcade/minigolf";
+import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V6 } from "@/lib/arcade/minigolf";
 import { poolStdSpecFor } from "@/lib/arcade/pool";
 import { PR_STD_SPEC, PR_STD_SPEC_V2 } from "@/lib/arcade/puckrush";
 import { clayQuickWindowText } from "./speedOverhaul";
@@ -1529,8 +1529,32 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // The Sports group (30 Oct 2026; docs/arcade-standard/minigolf.md, pool.md, curling.md): on the arcade scoring
     // standard from their first stamps.
-    // golfRev 6 (22 Dec 2026, the agreed gameplay decisions); golfRev 5's words stay for a check that pins `minigolfPreAgreed`.
-    minigolf: !dealPinned("minigolfPreAgreed") ? {
+    // golfRev 7 (23 Dec 2026, the club strikes the ball); golfRev 6's words stay for a check that pins `minigolfPreClub`,
+    // golfRev 5's for one that pins `minigolfPreAgreed`.
+    minigolf: !dealPinned("minigolfPreAgreed") && !dealPinned("minigolfPreClub") ? {
+      goal: "Hole all five holes in as few strokes as you can.",
+      how: [
+        { action: "Pull back from the ball", detail: "to aim and set the power; let go and the club swings down and strikes the ball." },
+        { action: "Putt or Chip:", detail: "choose at the foot of the screen. A chip flies over water, sand and low walls, then rolls on." },
+        { action: "Par for each hole", detail: "is shown at the top; hole out in par or better for the full score." },
+        { action: "Landing pads:", detail: "chip onto them. A spring bounces the ball high over walls and buildings, the shortcut; a dark rubber pad stops it dead; a gold plate kicks it the way its arrow points.", helpOnly: true },
+        { action: "The map button,", detail: "top right, shows the whole hole; tap it to open the plan and tap anywhere to close it.", helpOnly: true },
+        { action: "The power meter and the dots", detail: "show the power and the aim: a putt's dots run to its first bounce, ringed in gold; a chip's arc to where it lands.", helpOnly: true },
+        { action: "Slopes:", detail: "the light and the mowing stripes show the ground. A lit face rises towards the top left; the stripes bend over every bump.", helpOnly: true },
+        { action: "The last two holes", detail: "roll on uneven ground: gentle mounds push the ball away, hollows pull it in.", helpOnly: true },
+        { action: "Windmills:", detail: "the sails turn across the doorway. The club takes a tenth of a second to reach the ball, so let go just before the gap opens; a sail knocks the ball back. A chip meets them too.", helpOnly: true },
+        { action: "Tunnels:", detail: "roll over a dark hole and the ball pops out of the outlet ringed in the same colour. Some holes have two, to different places.", helpOnly: true },
+        { action: "Loop-the-loops:", detail: "roll in hard enough and the ball goes round and out of the far end; too slow and it rolls back out.", helpOnly: true },
+        { action: "Bridges", detail: "cross the water; bowls round the cup gather a ball in.", helpOnly: true },
+        { action: "Sand", detail: "slows a rolling ball hard and stops a chip dead; castle gates have one archway; the striped curved walls carry the ball round.", helpOnly: true },
+        { action: "Water:", detail: "one stroke added, and the ball goes back where you played it from.", helpOnly: true },
+        { action: "Levels:", detail: "Easy allows par + 4 strokes and slower sails; Normal par + 3; Hard par + 3, extra hazards, smaller landing pads and a shorter aim line; Expert par + 2, faster sails, the smallest pads and the shortest line. The ground plays the same at every level.", helpOnly: true },
+        { action: "Par is what a strong player scores on the hole", detail: "at the level (never below the best route we proved), so a missed line can still be made up with a chip, a bank or a shortcut.", helpOnly: true },
+        { action: "When time runs out,", detail: "a stroke already let go is played out and counts. An unfinished hole pays by how close the ball lies.", helpOnly: true },
+        { action: "Every round is five holes", detail: "from a bank of proven holes, the same five for everyone. On Normal they hold every surface, obstacle and shortcut between them.", helpOnly: true },
+      ],
+      score: liveStdHelp("minigolf"),
+    } : !dealPinned("minigolfPreAgreed") ? {
       goal: "Hole all five holes in as few strokes as you can.",
       how: [
         { action: "Pull back from the ball", detail: "to aim and set the power; let go to play the shot." },
@@ -1552,7 +1576,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "When time runs out,", detail: "a ball already moving finishes its roll and counts. An unfinished hole pays by how close the ball lies.", helpOnly: true },
         { action: "Every round is five holes", detail: "from a bank of proven holes, the same five for everyone. On Normal they hold every surface, obstacle and shortcut between them.", helpOnly: true },
       ],
-      score: liveStdHelp("minigolf"),
+      score: stdHelp(MINIGOLF_STD_SPEC_V6),
     } : {
       goal: "Hole all five holes in as few strokes as you can.",
       how: [

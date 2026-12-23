@@ -35,7 +35,8 @@ import { racingDealSeedV4Expert } from "./racingDealV4Expert.server";
 import { racingDealSeedV5Easy } from "./racingDealV5Easy.server";
 import { racingDealSeedV5Hard } from "./racingDealV5Hard.server";
 import { racingDealSeedV5Expert } from "./racingDealV5Expert.server";
-import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_AGREED, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
+import { MINIGOLF_PARS_V7 } from "./minigolfParsV7.server";
+import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_AGREED, MINIGOLF_REV_CLUB, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
@@ -229,6 +230,9 @@ export function generateMinigolf(level: unknown = "normal"): MinigolfPuzzleData 
   // written for golfRev 5 pin minigolfPreAgreed; every earlier era deals as it did.
   if (!dealPinned("minigolfPreAgreed") && !dealPinned("minigolfPreSig") && !dealPinned("minigolfPreD6") && !dealPinned("d6PreLevels")) {
     const v6 = pickMinigolfHolesV6(lv, arcadeSeed);
+    // golfRev 7 (23 Dec 2026, the club strikes the ball 0.1 s after the stroke is let go): the same holes and routes, and
+    // the pars the swing moved at the windmills (minigolfParsV7.server.ts). Checks written for golfRev 6 pin minigolfPreClub.
+    if (!dealPinned("minigolfPreClub")) return { type: "minigolf", seed, golfRev: MINIGOLF_REV_CLUB, holes: v6.map((e) => e.id), pars: v6.map((e) => MINIGOLF_PARS_V7[`${e.id}:${lv}`] ?? e.pars[at]!), ...(lv === "normal" ? {} : { level: lv }) };
     return { type: "minigolf", seed, golfRev: MINIGOLF_REV_AGREED, holes: v6.map((e) => e.id), pars: v6.map((e) => e.pars[at]!), ...(lv === "normal" ? {} : { level: lv }) };
   }
   // golfRev 5 (the signed Sports redesign, Dec 2026): par from a strong human-limit player's score, the landing pads and

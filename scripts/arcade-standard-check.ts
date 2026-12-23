@@ -168,7 +168,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026; golfRev 1 and 2 were on the standard too). Changed with Joe's
   // approval, 15 Nov 2026 (routine consequence of the Crazy Golf overhaul).
   // golfRev 6 since 22 Dec 2026 (the agreed gameplay decisions: 24 a hole and 16 for its target).
-  { type: "minigolf", field: "golfRev", rev: 6, batch: "Sports" },
+  { type: "minigolf", field: "golfRev", rev: 7, batch: "Sports" },
   // Changed with Joe's approval, 23 Nov 2026 (D6): poolRev 5, Speed from the fifth pot.
   { type: "pool", field: "poolRev", rev: 8, batch: "Sports" }, // poolRev 8 since 22 Dec 2026 (the agreed gameplay decisions); poolRev 7 since 19 Dec 2026 (poolRev 6, the signed Sports redesign, with the gallery's bigger ball)
   // Curling deals curlRev 2 since 31 Oct 2026 (the start along the hog line, side brushing; the same parts) and

@@ -87,7 +87,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Grappler | `swing` | `swingRev` 21 | D | [swing.md](swing.md) |
 | Minefield (was Minesweeper) | `minesweeper` | `minesRev` 1 | Cards & Board | [minesweeper.md](minesweeper.md) |
 | Mahjong Solitaire | `mahjong` | `mahjongRev` 6 (1–5 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
-| Home Run (was Home Run Derby) | `homerun` | `homerunRev` 8 (22 Dec 2026; 1 to 7 replay) | Sports | [homerun.md](homerun.md) |
+| Home Run (was Home Run Derby) | `homerun` | `homerunRev` 9 (23 Dec 2026; 1 to 8 replay) | Sports | [homerun.md](homerun.md) |
 | Top Bins | `freekick` | `freekickRev` 9 (the agreed gameplay, 22 Dec 2026; 1 to 8 replay) | Sports | [freekick.md](freekick.md) |
 | Apex (was Racing) | `racing` | `racingRev` 6 (22 Dec 2026; 1 to 5 replay) | Sports | [racing.md](racing.md) |
 | Free Cell | `freecell` | `freecellRev` 8 (22 Dec 2026, one set of costs; 7 to 1 for stored rounds) | Cards & Board | [freecell.md](freecell.md) |
@@ -101,12 +101,12 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Rummy Rush | `rummy` | `rummyRev` 2 (turn par, 22 Dec 2026; born on the standard at 1) | Cards & Board | [rummy.md](rummy.md) |
 | Night Shift | `nightshift` | `shiftRev` 2 | Action | [nightshift.md](nightshift.md) |
 | The Reactor | `reactor` | `reactorRev` 2 (22 Dec 2026; 1 for stored rounds) | Action | [reactor.md](reactor.md) |
-| Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 6 (22 Dec 2026; 1 to 5 replay) | Sports | [minigolf.md](minigolf.md) |
+| Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 7 (23 Dec 2026; 1 to 6 replay) | Sports | [minigolf.md](minigolf.md) |
 | Cue Ball (was Speed Pool) | `pool` | `poolRev` 8 (22 Dec 2026; 1 to 7 replay) | Sports | [pool.md](pool.md) |
 | Curl Champ (was Curling) | `curling` | `curlRev` 6 (the agreed gameplay, 22 Dec 2026; 1 to 5 for stored rounds) | Sports | [curling.md](curling.md) |
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 6 (22 Dec 2026, cascades and Hold: Rows 200; 1 to 5 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
-| Puck Rush | `puckrush` | `puckRev` 2 (22 Dec 2026; 1 replays) | Sports | [puckrush.md](puckrush.md) |
+| Puck Rush | `puckrush` | `puckRev` 3 (23 Dec 2026; 1 and 2 replay) | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 2 | Action | [vertigo.md](vertigo.md) |
 | Outpost | `outpost` | `outpostRev` 2 (The Crossing, 22 Dec 2026; 1 before) | Strategy | [outpost.md](outpost.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 9 (22 Dec 2026, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |

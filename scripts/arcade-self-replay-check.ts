@@ -1786,6 +1786,8 @@ const GAMES: Game[] = [
   // Home Run homerunRev 9 (23 Dec 2026, the swipe is the swing): Normal and Expert on their dealt seeds, appended last.
   { key: "homerun/v9", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(9, "normal"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 9, "normal"), seedFor: (n: number) => homerunDealSeedV8(n, "normal") },
   { key: "homerun/v9-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(9, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 9, "expert"), seedFor: (n: number) => homerunDealSeedV8(n, "expert") },
+  // Crazy Golf golfRev 7 (23 Dec 2026, the club strikes the ball): every level's courses, appended last.
+  { key: "minigolf/v7", game: minigolfGameFor(...mgV7(0)), gameFor: (seed: number) => minigolfGameFor(...mgV7(seed)), seedFor: (n: number) => n, checkpoint: minigolfCheckpoint, mode: "events", rate: 40, encode: encodeMinigolfRun, replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV7(seed)) },
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */
@@ -1810,6 +1812,12 @@ function mgV6(seed: number): [number[], number, { holes: number[]; level: (typeo
   const level = MG_LEVEL_NAMES[Math.abs(seed) % 4]!;
   const picks = MINIGOLF_HOLES_BANK_V6.map((slot, i) => slot[(Math.abs(seed) * 7 + i * 31) % slot.length]!);
   return [picks.map((e) => e.pars[MG_LEVEL_NAMES.indexOf(level)]!), 6, { holes: picks.map((e) => e.id), level }];
+}
+
+/** golfRev 7's course for a self-replay seed: golfRev 6's (mgV6), stamped golfRev 7. */
+function mgV7(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
+  const [pars, , course] = mgV6(seed);
+  return [pars, 7, course];
 }
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

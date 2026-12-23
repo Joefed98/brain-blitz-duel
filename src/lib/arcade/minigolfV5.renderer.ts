@@ -14,7 +14,10 @@
  * chip red, STROKE LIMIT, RUN BANKED.
  */
 import {
+  MG7_STRIKE_TICKS,
+  MINIGOLF_REV_CLUB,
   MG_AIM,
+  MG_BALL_R,
   MG_DONE,
   MG_END_HOLED,
   MG_END_NONE,
@@ -34,6 +37,7 @@ import {
   type MgHole,
   type MinigolfState,
 } from "./minigolf";
+import { golfClubPose, type GolfClubPose } from "./golfClub";
 import { px } from "./engine";
 import { reducedMotion } from "./art.renderer";
 import { drawMinigolfCourse, withMinigolfHoleScale, type MinigolfCamera } from "./minigolf.renderer";
@@ -258,10 +262,12 @@ export function mg5Preview(s: MinigolfState, aim: MgAimV5): MgPreview {
   }
   const v = mgPuttVelocity(a, b, c, 2);
   const ball = { x: s.x, y: s.y, vx: v.vx, vy: v.vy, air: 0 };
+  // golfRev 7: let go now, the club meets the ball a moment later, so the sails are read from there.
+  const lead = s.rev >= MINIGOLF_REV_CLUB ? 1 + MG7_STRIKE_TICKS : 0;
   const path: { x: number; y: number }[] = [{ x: bx, y: by }];
   let ring: { x: number; y: number } | null = null;
   for (let k = 1; k <= 300; k++) {
-    const r = mgRollTickV3(h, ball, k, s.tick + k);
+    const r = mgRollTickV3(h, ball, k, s.tick + lead + k);
     path.push({ x: px(ball.x), y: px(ball.y) });
     if (r.hits > 0) {
       ring = { x: px(ball.x), y: px(ball.y) };
@@ -954,6 +960,60 @@ export function drawMinigolfHudV5(ctx: CanvasRenderingContext2D, s: MinigolfStat
   }
 }
 
+/**
+ * golfRev 7's club from above (display only, golfClub.ts): a gold putter, or a steel wedge for a chip, its face square to
+ * the line and on the ball's edge at the strike. The shaft runs to the player's side of the ball; its shadow parts from it
+ * as it lifts.
+ */
+export function drawGolfClub2D(ctx: CanvasRenderingContext2D, c: GolfClubPose): void {
+  const shape = (shade: boolean) => {
+    ctx.lineCap = "round";
+    // The shaft leans back and to the left of the line, foreshortened, to a dark grip.
+    ctx.strokeStyle = shade ? "#000" : "#C9CED8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-3.5, -5);
+    ctx.lineTo(-15, -40);
+    ctx.stroke();
+    ctx.strokeStyle = shade ? "#000" : "#15161A";
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(-12.4, -32);
+    ctx.lineTo(-17, -46);
+    ctx.stroke();
+    ctx.fillStyle = shade ? "#000" : c.chip ? "#AEB6C4" : "#E2B450";
+    ctx.beginPath();
+    if (c.chip) {
+      // The wedge: a wide toe, a curved sole and a lofted face.
+      ctx.moveTo(0, -5);
+      ctx.lineTo(0, 7);
+      ctx.quadraticCurveTo(-8, 8, -7, 1);
+      ctx.lineTo(-4.5, -6);
+      ctx.closePath();
+    } else ctx.roundRect(-4.5, -7, 4.5, 14, 1.4);
+    ctx.fill();
+    if (shade) return;
+    // The face, lit.
+    ctx.strokeStyle = c.chip ? "#F4F6FA" : "#FFE9AE";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-0.6, c.chip ? -4.4 : -6);
+    ctx.lineTo(-0.6, c.chip ? 6.2 : 6);
+    ctx.stroke();
+  };
+  const at = (dx: number, dy: number, k: number, alpha: number, shade: boolean) => {
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.translate(px(c.x) - c.dx * (MG_BALL_R + c.back) + dx, px(c.y) - c.dy * (MG_BALL_R + c.back) + dy);
+    ctx.rotate(Math.atan2(c.dy, c.dx));
+    ctx.scale(k, k);
+    shape(shade);
+    ctx.restore();
+  };
+  at(1.5 + c.lift * 7, 2 + c.lift * 9, 1, 0.28 * c.alpha, true);
+  at(0, 0, 1 + c.lift * 0.12, c.alpha, false);
+}
+
 /** The tip's shot kind (the stage's switch; display only). */
 export const MG_PRESENT_TIP = { chip: false };
 
@@ -982,6 +1042,8 @@ export function drawMinigolfV5(ctx: CanvasRenderingContext2D, s: MinigolfState, 
   drawMinigolfCourse(ctx, s, null);
   const aim = s.phase === MG_AIM && !s.over ? MG_PRESENT.aim : null;
   if (aim) mg5DrawPreview2D(ctx, mg5Preview(s, aim));
+  const club = mg5CardAge(s) < 0 && mg5StartShrink(s) >= 1 ? golfClubPose(s, aim, MG_PRESENT_TIP.chip) : null;
+  if (club) drawGolfClub2D(ctx, club);
   if (s.over && !mg5Outcome(s).win) {
     // The loss: the ball greyed where it stopped.
     ctx.fillStyle = "#5D626C";

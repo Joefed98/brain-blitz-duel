@@ -32,6 +32,17 @@ const RUNS: Partial<Record<PuzzleType, { stamp: string; rev: number; run: () => 
       return { over: { seed }, raw: rawV9(seed, oracleRunV9(seed, "normal", "power").events, "normal") };
     },
   },
+  minigolf: {
+    stamp: "golfRev",
+    rev: 7,
+    run: async () => {
+      const { rawV7, witnessV7 } = await import("./minigolf-v7-play");
+      const { withSeededRandom } = await import("../src/lib/duel/random");
+      const { generateMinigolf } = await import("../src/lib/duel/sports.server");
+      const p = withSeededRandom(231227, () => generateMinigolf("normal"));
+      return { over: { ...p }, raw: rawV7(p, "normal", witnessV7()).raw };
+    },
+  },
 };
 
 const spec = RUNS[type];

@@ -312,6 +312,11 @@ export const DEAL_PINS = {
    */
   minigolfPreAgreed: { texts: true },
   /**
+   * sports.server.ts generateMinigolf: Crazy Golf golfRev 6 (the ball leaves as the stroke is let go), before golfRev 7
+   * (23 Dec 2026, a club strikes it 0.1 s later). Checks written for golfRev 6 pin it; every earlier golf pin wins over it.
+   */
+  minigolfPreClub: { texts: true },
+  /**
    * sports.server.ts generatePuckRush: Puck Rush puckRev 1, before puckRev 2 (22 Dec 2026, the agreed gameplay decisions:
    * goals 150, accuracy by progress 30, speed 20; the pillar and the bar taught apart on Normal). puckrush-check pins it.
    */

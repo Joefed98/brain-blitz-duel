@@ -76,7 +76,7 @@ import { SLICE_SPECIAL_NONE, type SliceState } from "@/lib/arcade/slice";
 import { SNIP_EATEN, type SnipState } from "@/lib/arcade/snip";
 import { arenaLight } from "@/lib/arcade/arenaFills.renderer";
 import { POOL_DROP_MOUTH_TICKS } from "@/lib/arcade/pool.renderer";
-import { MG_AIM, MG_BALL_R, MG_ROLL, MG_STOP_V, type MinigolfState } from "@/lib/arcade/minigolf";
+import { MG_AIM, MG_BALL_R, MG_ROLL, MG_STOP_V, MG_SWING, type MinigolfState } from "@/lib/arcade/minigolf";
 import { poolBlackOpen, POOL_AIM, POOL_CUE, POOL_MAX_V, POOL_MIN_V, POOL_ROLL, POOL_SPOTS, type PoolState } from "@/lib/arcade/pool";
 import { poolJawContact, POOL_FX_DROP_TICKS, POOL_FX_FLIGHT_TICKS } from "@/lib/arcade/poolFx";
 import { curlRedsLeftHouse, curlShotTeam, curlTakeouts, TEAM_MINE, type CurlingState } from "@/lib/arcade/curling";
@@ -1620,7 +1620,8 @@ export function minigolfSounds(): GameSounds<MinigolfState> {
       finish(minigolfShowsFinish(state));
       loopCue("minigolf.roll", running && state.phase === MG_ROLL && Math.abs(state.vx) + Math.abs(state.vy) > MG_STOP_V * 4, SURFACE_VOLUME);
       if (prev && state.tick > prev.tick) {
-        if (prev.phase === MG_AIM && state.phase === MG_ROLL) {
+        // golfRev 7: the sound of the strike comes with the club meeting the ball, not with letting go.
+        if ((prev.phase === MG_AIM || prev.phase === MG_SWING) && state.phase === MG_ROLL) {
           // golfRev 3: a chip's crisp lofted click, a putt's short tock; both a light tap in the hand.
           if (state.rev >= 3 && state.shot === 2) sfx("minigolf.chip", "arc_wood_knock", 0.9);
           else sfx("minigolf.putt", "arc_wood_knock", 0.8);
