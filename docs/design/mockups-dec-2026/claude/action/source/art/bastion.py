@@ -3,7 +3,7 @@
 from lib import *
 import numpy as np, json
 from tanks import *
-HAND = bool(os.environ.get("HAND")); OUT = ASSETS / ("bastion-hand" if HAND else "bastion"); ST = __file__.replace("bastion.py", "valley-state.json"); EYE = Vector((0, 0, 8.5)); PITCH = 15.6; FY = 60.0; S = 1.15
+OUT = ASSETS / "bastion"; ST = __file__.replace("bastion.py", "valley-state.json"); EYE = Vector((0, 0, 8.5)); PITCH = 15.6; FY = 60.0; S = 1.15
 SUN = (0.86, 0.10, 0.52)
 Z = np.load(OUT / "valley.npz")
 def ground_z(x, y):
@@ -30,7 +30,6 @@ def stones(L, mat, seed=1, cuts=4, rough=.022, soot=None, name="stones"):
     o = mesh(V, F, name, mat, True)
     for n, d in (("tone", T), ("soot", SO)): o.data.attributes.new(n, "FLOAT", "POINT").data.foreach_set("value", d)
     return o
-if HAND: from hand import stone_mat, stones, clay
 def wall(mat):
     """The parapet: two merlons with the gun's opening between; the right one has taken a hit, which is how the wall's health shows."""
     r = random.Random(4); L = []; hit = Vector((-1.42, 3.30, 6.30)); top = EYE.z - 2.12; soot = lambda p: max(0, 1 - (p - hit).length / 1.35) ** .7 * .95
@@ -82,14 +81,12 @@ def bridge(mat):
         for i in range(25): t = math.pi * i / 24; V += [w0(c + math.cos(t) * R, -hw + .2, -1.75 + math.sin(t) * 1.35), w0(c + math.cos(t) * R, hw - .2, -1.75 + math.sin(t) * 1.35)]
         F += [(n0 + 2 * i, n0 + 2 * i + 1, n0 + 2 * i + 3, n0 + 2 * i + 2) for i in range(24)]
     va = mesh(V, F, "vault", mat, True); road = M2("deck", "#a79b84", 0, .85); g = road.node("NewGeometry").outputs["Position"]; road.set("Base Color", road.mx(road.ramp(road.noise(1.1, 9, .7, vec=g), [(.3, "#857962"), (.7, "#b8aa8c")]), "#94784f", road.ramp(road.noise(.8, 8, .7, vec=g), [(.5, "#000000"), (.72, "#cccccc")]))); road.bump(road.noise(18, 8, .7, vec=g), .3, .03)
-    if HAND: road = clay("deck", "#e3bd82", 0, .85)
     N = 24; V = [w0(-1.7 + (Lh + 3.4) * i / N, v, .02 + .05 * (1 - (v / hw) ** 2)) for i in range(N + 1) for v in (-hw + .25, 0, hw - .25)]; dk = mesh(V, [(3 * i + j, 3 * i + 3 + j, 3 * i + 4 + j, 3 * i + 1 + j) for i in range(N) for j in (0, 1)], "deck", road, True)
     return [o, va, dk], w0, a, Lh
 # ---------------------------------------------------------------- the gun
 def turret_gun(live=5, flash=False):
     """The wall gun from its breech. Local: barrel along +Y, breech face at the origin looking back at the gunner."""
     g = empty(); X = (-math.pi / 2, 0, 0); ol = paint("gunpaint", "#5d6858", "#4a5548", dirt="#5a5040", wear="#a8aaa2", z1=.01, metal=.12); st = plain("gsteel", "#8b9298", .95, .30, k=.10); dk = plain("gdark", "#1b1f24", .7, .42, k=.08); br = Mat("gbrass", "#c79137", 1.0, .27); br.bump(br.noise(40, 5), .05, .01); red = Mat("gred", "#8e2016", .2, .4)
-    if HAND: br, red = clay("gbrass", "#eda23a", 0, .42, .10, .5), clay("gred", "#d8342a", 0, .45)
     # Barrel: chamber, jacket with its bands, long taper, muzzle brake with ports.
     lathe([(0, 0), (.150, 0), (.186, .012), (.200, .035), (.200, .30), (.190, .32), (.182, .335), (.182, .62), (.198, .635), (.198, .70), (.182, .715), (.165, .74), (.150, 1.28), (.160, 1.29), (.160, 1.36), (.146, 1.37), (.112, 1.42), (.094, 2.52), (.105, 2.54), (.105, 2.60), (.094, 2.62), (.092, 2.72), (.140, 2.75), (.146, 2.78), (.146, 2.86), (.108, 2.885), (.108, 2.93), (.146, 2.955), (.146, 3.05), (.108, 3.075), (.108, 3.12), (.144, 3.14), (.146, 3.17), (.146, 3.24), (.130, 3.26), (.070, 3.26), (.070, 3.0)], 72, rot=X, mat=ol, parent=g)
     # Breech: a stepped steel door, its hinge and long lever, bolts all round, and a black dial with a rim for the reload ring.
@@ -212,7 +209,6 @@ def setcam():
 if __name__ == "__main__" and want("view"):
     k = .5; light(.62, 12); mountains(); castle(stone_mat("ruin", "#7d7a78", "#8f8b86", "#686562")); land(); cards(); sm_ = stone_mat(); wall(sm_); bridge(stone_mat("bridge", "#a89f8c", "#cfc6b0", "#827a68")); g = turret_gun(); place_gun(g); attack(); wreck(); setcam(); render("../assets/.build/v.webp", 390, 792)
 TUR, ORG = set(), {}
-TC = {"h": ("#c8432c",) * 2, "m": ("#2f8a5b",) * 2, "s": ("#f2b52c",) * 2} if HAND else {"h": (), "m": (), "s": ()}
 def stage(only=None):
     """Everything, by name, so a look can draw it whole or bake it part by part."""
     G = {}; w = lambda n: only is None or n in only
@@ -223,7 +219,7 @@ def stage(only=None):
     if w("gun"): g = turret_gun(); place_gun(g); G["gun"] = kids(g)
     if any(w(k) for k in ("heavy", "medium", "scout1", "scout2")):
         for k, t in attack().items(): G[k] = kids(t[0])
-    for n, f, c in (("t-heavy", heavy, TC["h"]), ("t-medium", medium, TC["m"]), ("t-scout", scout, TC["s"]), ("t-heavyx", heavy, TC["h"])):
+    for n, f, c in (("t-heavy", heavy, ()), ("t-medium", medium, ()), ("t-scout", scout, ()), ("t-heavyx", heavy, ())):
         if only and n in only: r, Hh, T = f(*c); r.location = (0, 0, 0); n[-1] == "x" and throw_track((r, Hh, T), 1); G[n] = kids(r); TUR.update(o.name for o in kids(T)); ORG[n] = tuple(T.location)
     if w("wreck"): G["wreck"] = kids(wreck()[0])
     return G
@@ -253,7 +249,7 @@ def bake(name, L):
     bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in ob]; bpy.context.view_layer.objects.active = ob[0]; bpy.ops.object.join(); o = bpy.context.view_layer.objects.active
     while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
     o.data.uv_layers.new(name="uv"); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.0012, area_weight=.2, scale_to_bounds=False); bpy.ops.object.mode_set(mode="OBJECT"); print(name, "tris", sum(len(p.vertices) - 2 for p in o.data.polygons), flush=True)
-    s.cycles.samples = 24 if HAND else 6; s.cycles.use_denoising = False; s.render.bake.margin = 4; s.render.bake.use_clear = True; R = {}
+    s.cycles.samples = 6; s.cycles.use_denoising = False; s.render.bake.margin = 4; s.render.bake.use_clear = True; R = {}
     for kind in ("c", "r", "m"):
         im = bpy.data.images.new(name + kind, n, n, alpha=False, float_buffer=False); im.colorspace_settings.name = "sRGB" if kind == "c" else "Non-Color"
         for m in {sl.material for sl in o.material_slots if sl.material}:
@@ -283,5 +279,5 @@ def bake(name, L):
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), use_selection=True, export_format="GLB", export_yup=True, export_apply=False, export_materials="EXPORT", export_image_format="NONE", export_animations=False); print("wrote", name, flush=True)
 if __name__ == "__main__" and "bake" in sys.argv:
     names = sys.argv[sys.argv.index("bake") + 1:]; light(.6, 6); G = stage(names); bpy.context.view_layer.update()
-    if "rocks" in names: r = random.Random(8); G["rocks"] = [stones([((p[0], p[1], p[2] + .02), [(.22 + .75 * p[4] ** 3) * f for f in (1.3, 1.0, .75)], Euler_(r)) for p in Z["rock"] if not HAND or p[1] > 18], stone_mat("grey", "#7a756c", "#9c958a", "#56524c"), 6, 4, .05, None, "rocks")]
+    if "rocks" in names: r = random.Random(8); G["rocks"] = [stones([((p[0], p[1], p[2] + .02), [(.22 + .75 * p[4] ** 3) * f for f in (1.3, 1.0, .75)], Euler_(r)) for p in Z["rock"]], stone_mat("grey", "#7a756c", "#9c958a", "#56524c"), 6, 4, .05, None, "rocks")]
     for k in names: bake(k, G[k])
