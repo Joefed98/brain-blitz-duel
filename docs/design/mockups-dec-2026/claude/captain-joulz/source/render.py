@@ -21,7 +21,7 @@ def one(a):
     out, name = a
     pose, yaw = LIST[name]
     small = name.startswith("small")
-    parts, J = human.build(getattr(poses, pose), 1.6 if small else 0.9, plain=small)
+    parts, J = human.build({k: v for k, v in getattr(poses, pose).items() if k != "mask"}, 1.6 if small else 0.9, plain=small)
     o, ss = dict(px=380), 2
     if name.startswith("run-cycle"):  # one frame for them all, so its rise and fall is real
         o = dict(centre=np.array([-0.24, 0, 1.10]), w=2.75, h=2.35, px=230)
