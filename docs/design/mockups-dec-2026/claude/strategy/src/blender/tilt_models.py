@@ -82,7 +82,7 @@ def frame(C, Rw):
     return join(f"frame-{C}x{Rw}", parts)
 
 
-out += [frame(11, 12), frame(11, 17)]
+out += [frame(11, 12), frame(11, 17), frame(9, 13)]
 bpy.ops.object.select_all(action="DESELECT")
 for o in out: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(ART, "tilt.glb"), export_format="GLB", use_selection=True, export_yup=True, export_apply=True)

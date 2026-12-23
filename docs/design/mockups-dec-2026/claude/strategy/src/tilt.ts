@@ -1,8 +1,7 @@
-/** Tilt's proposed play screen: a tall walnut-and-brass table, 11 cells by 17, drawn by the repo's 3D engine. The same mazes on every phone. */
+/** Tilt's proposed play screen: a tall walnut-and-brass table, 9 cells by 13, drawn by the repo's 3D engine. The same mazes on every phone. */
 import {
   AmbientLight,
   CircleGeometry,
-  CylinderGeometry,
   RingGeometry,
   DirectionalLight,
   ExtrudeGeometry,
@@ -39,7 +38,8 @@ const BLUE = "#1F6BFF",
   AMBER = "#FF9A1F",
   PLATE = "#19D98B",
   LOCK = "#C05BFF",
-  CAP = "#CF9C10";
+  CAP = "#8C6410",
+  RIM = "#E8D9B4";
 interface Maze {
   C: number;
   R: number;
@@ -211,8 +211,8 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     win = frame.startsWith("win"),
     loss = frame.startsWith("loss"),
     mid = frame === "mid" || held;
-  const C = 11,
-    R = 17,
+  const C = 9,
+    R = 13,
     M = mazeFor(C, R, win ? 1 : loss ? 2 : 0);
   const engine = host(deep),
     scene = engine.scene;
@@ -252,7 +252,10 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     if (o instanceof DirectionalLight) {
       o.shadow.normalBias = 0.012;
       o.shadow.bias = -0.0006;
-      o.intensity = 3.4 * (loss ? [1, 0.72, 0.38, 0.16][k]! : 1);
+      // Nearly overhead, so a wall throws a short shadow and never a second line.
+      o.position.x *= 0.34;
+      o.position.z *= 0.34;
+      o.intensity = 2.7 * (loss ? [1, 0.72, 0.38, 0.16][k]! : 1);
     } else if (o instanceof AmbientLight) o.intensity = 0.35 * dimAll;
   });
   if (loss) {
@@ -286,8 +289,8 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   scene.add(bench);
 
   if (!loss) {
-    const lamp = new SpotLight("#FFE0B0", 620, 0, 0.62, 1, 2);
-    lamp.position.set(-7, 24, -9);
+    const lamp = new SpotLight("#FFE0B0", 430, 0, 0.62, 1, 2);
+    lamp.position.set(-4, 25, -5);
     lamp.target.position.set(0, 0, 1);
     scene.add(lamp, lamp.target);
   }
@@ -312,8 +315,10 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     prop(set, `frame-${C}x${R}`, {
       walnut: (m) => {
         m.color = new Color("#7A3410");
-        m.clearcoat = 0.5;
+        m.clearcoat = 0.2;
+        m.roughness = 0.6;
       },
+      brass: (m) => (m.color = new Color("#B5800E")),
     }),
   );
   // The floor, polished red-brown walnut, with true holes for the pits, the cups and the plate.
@@ -328,7 +333,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     p.absarc(X(i), -Z(i), r, 0, Math.PI * 2, true);
     floor.holes.push(p);
   };
-  M.pits.forEach((p) => hole(p, 0.345));
+  M.pits.forEach((p) => hole(p, 0.37));
   M.cup.forEach((p) => hole(p, 0.46));
   hole(M.plate, 0.43);
   const g = new ExtrudeGeometry(floor, { depth: 0.12, bevelEnabled: false, curveSegments: 40 });
@@ -339,8 +344,8 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     new MeshPhysicalMaterial({
       map: walnut2,
       color: new Color("#CE7A1C").multiplyScalar(1.7),
-      roughness: 0.6,
-      clearcoat: 0.16,
+      roughness: 0.85,
+      clearcoat: 0.05,
       clearcoatRoughness: 0.42,
       envMapIntensity: 0.25,
     }),
@@ -378,7 +383,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   });
   const iceM = new MeshPhysicalMaterial({
     map: frost,
-    color: "#C4E9FF",
+    color: "#789FBC",
     roughness: 0.08,
     clearcoat: 1,
     clearcoatRoughness: 0.03,
@@ -390,9 +395,9 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   // Walls: tall and gold, the top edge brightest; the win runs light through them from the cups outward.
   const front = win ? [0, 0, 5.5, 99][k]! : 0,
     WH = 0.6,
-    WT = 0.13;
+    WT = 0.11;
   const heart = [(X(M.cup[0]) + X(M.cup[1])) / 2, (Z(M.cup[0]) + Z(M.cup[1])) / 2] as const;
-  const side = new MeshStandardMaterial({ color: "#8A6206", roughness: 0.45, metalness: 0.2 });
+  const side = new MeshStandardMaterial({ color: "#4E3409", roughness: 0.7, metalness: 0.2 });
   const lit: [number, number, number][] = [];
   const put = (x: number, z: number, along: boolean) => {
     const L = 1 + WT,
@@ -401,10 +406,10 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     const on = win && k >= 2 ? smooth((front - cup0) / 2.2) : 0;
     const cap = new MeshStandardMaterial({
       color: CAP,
-      roughness: 0.42,
+      roughness: 0.68,
       metalness: 0.25,
       emissive: "#FFA414",
-      emissiveIntensity: on * 0.62 + 0.03,
+      emissiveIntensity: on * 0.62,
     });
     table.add(a, box(along ? L : WT + 0.035, 0.055, along ? WT + 0.035 : L, cap, x, WH + 0.02, z));
     if (on > 0.3) lit.push([x, WH, z]);
@@ -444,7 +449,13 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
       roughness: 0.4,
     });
   };
-  const disc = (m: MeshStandardMaterial, r: number, x: number, y: number, z: number) => {
+  const disc = (
+    m: MeshStandardMaterial | MeshBasicMaterial,
+    r: number,
+    x: number,
+    y: number,
+    z: number,
+  ) => {
     const d = new Mesh(new CircleGeometry(r, 48), m);
     d.rotation.x = -Math.PI / 2;
     d.position.set(x, y, z);
@@ -523,19 +534,21 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   }
 
   for (const p of M.pits) {
-    const lip = prop(set, "lip");
-    lip.position.set(X(p), 0, Z(p));
-    table.add(lip);
-    const well = new Mesh(
-      new CylinderGeometry(0.34, 0.3, 0.6, 40, 1, true),
-      new MeshStandardMaterial({ color: "#0A0605", roughness: 1, side: 1 }),
+    // True black, whatever the light does, in a clear pale rim.
+    table.add(
+      disc(new MeshBasicMaterial({ color: "#000000", toneMapped: false }), 0.38, X(p), -0.1, Z(p)),
     );
-    well.position.set(X(p), -0.32, Z(p));
-    table.add(well);
+    const rim = new Mesh(
+      new RingGeometry(0.36, 0.425, 64),
+      new MeshBasicMaterial({ color: RIM, toneMapped: false }),
+    );
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.set(X(p), 0.03, Z(p));
+    table.add(rim);
   }
   const homes = win ? 2 : loss ? 1 : 0;
-  const blue: [string, string, string] = ["#1257E8", "#7FC0FF", "#0A2E9C"],
-    amber: [string, string, string] = ["#F27A06", "#FFC24A", "#B34200"];
+  const blue: [string, string, string] = ["#0A4DFF", "#2F9BFF", "#0026C8"],
+    amber: [string, string, string] = ["#FF7A00", "#FFC21F", "#FF4A00"];
   /** A flat round of the marble's own swirl, for its cup's ring. */
   const hoop = ([base, light, deep]: [string, string, string]) =>
     painted(256, 256, (p) => {
@@ -565,8 +578,9 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
         map: hoop(n ? amber : blue),
         emissiveMap: hoop(n ? amber : blue),
         emissive: "#FFFFFF",
-        emissiveIntensity: lit ? 1 : 0.5,
+        emissiveIntensity: lit ? 1 : 0.22,
         roughness: 0.2,
+        toneMapped: false,
       }),
     );
     ring.rotation.x = -Math.PI / 2;
@@ -598,7 +612,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     table.add(key);
   }
 
-  // The marbles: glass over a swirl, 30 px across.
+  // The marbles: glass over a swirl, about 32 px across, and the brightest colour on the table.
   const swirl = (a: string, b: string, d: string) =>
     painted(512, 256, (p) => {
       p.fillStyle = a;
@@ -623,11 +637,13 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
         q.clearcoat = 1;
         q.clearcoatRoughness = 0;
         q.envMapIntensity = 1.5;
-        q.emissive = new Color(hue[0]);
-        q.emissiveIntensity = 0.2;
+        q.emissiveMap = q.map;
+        q.emissive = new Color("#FFFFFF");
+        q.emissiveIntensity = 0.62;
+        q.toneMapped = false;
       },
     });
-    m.scale.setScalar(0.435);
+    m.scale.setScalar(0.442);
     m.position.set(x, y, z);
     m.rotation.set(turn, turn * 0.6, 0.5);
     table.add(m);
@@ -650,8 +666,8 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
         if (!run.some((i) => busy.has(i))) all.push(run);
       }
     all.sort((a, b) => b.length - a.length);
-    const up = all.find((q) => q[0]! < C * 8)!;
-    return [up, all.find((q) => q[0]! > C * 9)!];
+    const up = all.find((q) => q[0]! < C * Math.floor(R * 0.47))!;
+    return [up, all.find((q) => q[0]! > C * Math.ceil(R * 0.53))!];
   };
   const gi = M.way2.indexOf(M.gate[1]);
   const spots: { hue: [string, string, string]; x: number; z: number; y: number }[] = [];
@@ -874,6 +890,6 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     far = P(C / 2, 0, -R / 2);
   return {
     play: [Math.round(P(C / 2, 0, R / 2).x - near.x), Math.round(near.y - far.y)],
-    extra: `${C} × ${R} cells of ${px1.toFixed(0)} px; marbles ${(px1 * 0.87).toFixed(0)} px; pad ${padR * 2} px`,
+    extra: `${C} × ${R} cells of ${px1.toFixed(0)} px; marbles ${(px1 * 0.84).toFixed(0)} px; pad ${padR * 2} px`,
   };
 };
