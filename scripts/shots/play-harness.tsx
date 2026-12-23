@@ -9,6 +9,7 @@ import type { PuzzleStageProps } from "../../src/puzzles/types";
 
 const H = (window as unknown as { __play: { type: string; puzzle: never; submitted?: string } }).__play;
 const STAGES: Record<string, () => Promise<ComponentType<PuzzleStageProps>>> = {
+  bintoss: async () => (await import("../../src/puzzles/binToss")).binTossPuzzle.Stage,
   downhill: async () => (await import("../../src/puzzles/downhill")).DownhillStage,
   // The reveal's picture of a run (the puzzle carries the answer as __answer).
   "downhill-reveal": async () => {

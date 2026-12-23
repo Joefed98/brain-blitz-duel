@@ -1,4 +1,7 @@
 /**
+ * Since 23 Dec 2026 the entry follows binRev 12, the flick (scripts/sports-controls/bintoss.ts); binRev 11's own assertions
+ * below it still hold the same way.
+ *
  * binRev 11 (22 Dec 2026, the agreed gameplay) is the dealt stamp (scripts/sports-gameplay/bintoss.ts); everything below
  * about binRev 10 and 9 is still asserted on them. What it said:
  *
@@ -35,7 +38,8 @@ import {
 } from "../../src/lib/arcade/swish10";
 import { SWISH_V10_DEAL } from "../../src/lib/duel/swishDealV10.server";
 import { swish10ProofRun } from "../swish10-deal";
-import { proof } from "../sports-gameplay/bintoss";
+import { proof as routes } from "../sports-gameplay/bintoss";
+import { proof } from "../sports-controls/bintoss";
 import { gameplayEntry } from "../sports-gameplay/entry";
 import { swOracleRun } from "../swish10-oracle";
 
@@ -159,4 +163,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, before);
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(routes, before));

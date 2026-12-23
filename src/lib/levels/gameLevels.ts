@@ -950,15 +950,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { speed: [170, 210], catchR: 6, pulse: true, reverse: true, rings: 2, pin: true, dead: false, guide: false, oppose: true } },
     },
   },
-  // Swish (binRev 11, 22 Dec 2026; docs/arcade-standard/bintoss.md "binRev 11"): items a set-up, glass, the aim guide's
-  // length and what each throw adds ("m" an item moves, "b" the bucket moves, "d" a two-item call). A mirror of
-  // SW11_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; sports-gameplay-check proves the two match). Each
-  // level deals from its own proved deal (swishDealV11.server.ts).
+  // Swish (binRev 12, 23 Dec 2026; docs/arcade-standard/bintoss.md "binRev 12"): items a set-up, glass, what each throw
+  // adds ("m" an item moves, "b" the bucket moves, "d" a two-item call) and how exact a flick must be (screen degrees ×10
+  // and speed %, each way). A mirror of SW12_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own;
+  // sports-controls-check proves the two match). Each level deals from its own proved deal (swishDealV12.server.ts).
   bintoss: {
     levels: {
-      easy: { settings: { items: 1, glass: false, guide: 90, plan: ["", "", "", "", "", "", "", "", "", ""] } },
-      hard: { settings: { items: 3, glass: true, guide: 14, plan: ["md", "bd", "mb", "md", "bd", "mb", "md", "bd", "mb", "md"] } },
-      expert: { settings: { items: 3, glass: true, guide: 0, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"] } },
+      easy: { settings: { items: 1, glass: false, plan: ["", "", "", "", "", "", "", "", "", ""], room: { angle: 40, speed: 10 } } },
+      hard: { settings: { items: 3, glass: true, plan: ["md", "bd", "mb", "md", "bd", "mb", "md", "bd", "mb", "md"], room: { angle: 30, speed: 8 } } },
+      expert: { settings: { items: 3, glass: true, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"], room: { angle: 25, speed: 7 } } },
     },
   },
   // Flightpath (bullRev 11, 22 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 11"): the steady window (ticks), the

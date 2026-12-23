@@ -76,7 +76,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // consequence of D5's skylineRev 12).
   // skylineRev 15 (22 Dec 2026): the planned pairs, five points a floor.
   { type: "skyline", field: "skylineRev", rev: 15, batch: "B" }, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-  { type: "bintoss", field: "binRev", rev: 11, batch: "B" }, // The agreed gameplay (binRev 11, 22 Dec 2026; the comeback, binRev 10, 18 Dec 2026; was rev 9)
+  { type: "bintoss", field: "binRev", rev: 12, batch: "B" }, // The flick (binRev 12, 23 Dec 2026; the agreed gameplay, binRev 11, 22 Dec 2026; the comeback, binRev 10, 18 Dec 2026; was rev 9)
   { type: "bullseye", field: "bullRev", rev: 11, batch: "B" }, // The agreed gameplay (bullRev 11, 22 Dec 2026; was the comeback, bullRev 10)
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7, one J-O-U-L-Z set.
   // pinRev 8 (16 Nov 2026, the Retro overhaul stage 3): pinRev 7's play with the outlane saves counted. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).

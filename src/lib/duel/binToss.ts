@@ -18,7 +18,7 @@ import {
   type BinTossCheckpoint,
   type BinTossState,
 } from "@/lib/arcade/binToss";
-import { BINTOSS_REV_COMEBACK, BINTOSS_REV_ROUTE, SW_INPUT_RANGES, sw11Doubles, swTotals, type SwState } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_COMEBACK, BINTOSS_REV_FLICK, BINTOSS_REV_ROUTE, SW12_INPUT_RANGES, SW_INPUT_RANGES, sw11Doubles, swTotals, type SwState } from "@/lib/arcade/swish10";
 import {
   checkInputEvents,
   decodeInputEvents,
@@ -134,7 +134,8 @@ export function replayBinTossRun(seed: number, raw: string, rev?: number | null,
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, BINTOSS_RUN_TICKS) : 0;
   const clientLag = endTick > 0 && endTick < BINTOSS_RUN_TICKS;
   // binRev 10 throws are their own kind (the drag's pace on the deck and the call); older revs keep their flick.
-  const check = checkInputEvents(run.events, BINTOSS_RUN_TICKS, comeback ? SW_INPUT_RANGES : BINTOSS_INPUT_RANGES);
+  // binRev 12 logs the flick itself (its direction, its speed and the call).
+  const check = checkInputEvents(run.events, BINTOSS_RUN_TICKS, (rev ?? 0) >= BINTOSS_REV_FLICK ? SW12_INPUT_RANGES : comeback ? SW_INPUT_RANGES : BINTOSS_INPUT_RANGES);
   const events = new Map<number, ArcadeInputEvent>();
   for (const event of check.events) events.set(event.t, event);
   const lastTick = clientLag ? endTick : BINTOSS_RUN_TICKS;

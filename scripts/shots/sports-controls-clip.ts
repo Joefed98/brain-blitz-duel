@@ -47,6 +47,6 @@ for (let n = 0; n < 60 * 200 && filmed < (to - from) / every; n++) {
 }
 reel.done();
 const end = await p.state();
-console.log(`played from tick ${base} to ${end?.tick}: ${JSON.stringify({ ended: end?.ended, passed: end?.passed, missed: end?.missed, score: (await p.answer())?.split("|").slice(1, 2)[0] })}`);
+console.log(`played from tick ${base} to ${end?.tick}: ${JSON.stringify({ ended: end?.ended, passed: end?.passed, missed: end?.missed, score: (await p.answer())?.split("|").slice(1, 2)[0], throws: end?.throws?.map((t: { in: number; called: number; call: number }) => `${t.call}${t.called ? "called" : t.in ? "in" : "miss"}`).join(" ") })}`);
 await p.close();
 process.exit(0);

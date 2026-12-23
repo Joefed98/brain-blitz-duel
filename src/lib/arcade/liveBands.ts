@@ -29,7 +29,7 @@ import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rall
 import { SNAKE_REV_STRICT } from "./snake";
 import { SNAKE_LOOPS_STD_SPEC, SNAKE_REV_LOOPS, SNAKE_V18_BAND_CURVE } from "./snakeLoops";
 import { BINTOSS_REV_STRICT } from "./binToss";
-import { BINTOSS_REV_ROUTE, SW11_BAND_CURVE, SW11_STD_SPEC } from "./swish10";
+import { BINTOSS_REV_FLICK, SW11_BAND_CURVE, SW12_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
 import { SKYLINE_REV_PAIRS, SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V15, SKYLINE_V15_BAND_CURVE } from "./skyline";
@@ -174,7 +174,7 @@ export const LIVE_BANDS = {
   // snakeRev 18 (22 Dec 2026, the bright tail and its loops): stars 140, gold stars 40, enclosed stars 20.
   snake: { field: "snakeRev", rev: SNAKE_REV_LOOPS, curve: SNAKE_V18_BAND_CURVE, strictRev: SNAKE_REV_STRICT, std: SNAKE_LOOPS_STD_SPEC },
   // Swish (binRev 11, 22 Dec 2026, the agreed gameplay): each basket pays for its route; one part.
-  bintoss: { field: "binRev", rev: BINTOSS_REV_ROUTE, curve: SW11_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW11_STD_SPEC },
+  bintoss: { field: "binRev", rev: BINTOSS_REV_FLICK, curve: SW11_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW12_STD_SPEC },
   snip: { field: "snipRev", rev: SNIP_REV_EXPAND, curve: SNIP_V11_BAND_CURVE, strictRev: SNIP_REV_STRICT },
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).
   // hoverRev 12 (D5, 23 Nov 2026): the same five parts on fitted lines; the core full at HOVER_V12_FIT.coreAt barriers.

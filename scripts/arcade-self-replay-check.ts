@@ -234,7 +234,7 @@ import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun,
 import { bfCheckpoint, blockfallGame, blockzoneGame } from "@/lib/arcade/blockfall";
 import { arCheckpoint, alleyRollGame, ringerGame } from "@/lib/arcade/alleyroll";
 import { ALLEYROLL_REV_SUM, ringer3Game } from "@/lib/arcade/ringer3";
-import { BINTOSS_REV_COMEBACK, BINTOSS_REV_ROUTE } from "@/lib/arcade/swish10";
+import { BINTOSS_REV_COMEBACK, BINTOSS_REV_FLICK, BINTOSS_REV_ROUTE } from "@/lib/arcade/swish10";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
 import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
@@ -1782,6 +1782,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/v12/${lv}`, game: pinball12For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 12, lv) })),
   // Downhill downhillRev 3 (23 Dec 2026, the long mountain on its 120 s clock) at Normal and Expert, appended last.
   ...(["normal", "expert"] as const).map((level) => ({ key: `downhill/mountain-${level}`, game: downhillGameFor(level, 3), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 3) })),
+  // Swish binRev 12 (23 Dec 2026, the flick) at Normal and Expert, appended last.
+  ...(["normal", "expert"] as const).map((level) => ({ key: `bintoss/flick-${level}`, game: binTossGameFor(BINTOSS_REV_FLICK, level), checkpoint: binTossCheckpoint, mode: "events" as const, rate: 15, encode: encodeBinTossRun, replay: (seed: number, raw: string) => replayBinTossRun(seed, raw, BINTOSS_REV_FLICK, level) })),
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

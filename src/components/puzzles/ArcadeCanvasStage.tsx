@@ -159,7 +159,8 @@ interface Props<S, C> {
   turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
   /** Opt in to discarding an interrupted gesture instead of treating it as a release. */
   cancelPointer?: () => void;
-  pointer: (kind: "down" | "move" | "up", x: number, y: number) => PointerPayload | null;
+  /** `at`: the pointer event's own time (ms), for games that read a flick's speed (lib/arcade/flick.ts). */
+  pointer: (kind: "down" | "move" | "up", x: number, y: number, at: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
    * called for touch or pen, and never while a pointer is down (that is `pointer`'s "move").
@@ -679,7 +680,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const cancelled = event.type !== "pointerup" && props.cancelPointer;
     const point = cancelled ? null : worldPoint(event.clientX, event.clientY, true);
     if (point && !blocked()) {
-      const payload = props.pointer("up", point.x, point.y);
+      const payload = props.pointer("up", point.x, point.y, event.timeStamp);
       if (payload) push(payload);
     } else props.cancelPointer?.();
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -741,7 +742,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           if (blocked() || pointerId.current !== null) return;
           const point = worldPoint(event.clientX, event.clientY, false);
           if (!point) return;
-          const payload = props.pointer("down", point.x, point.y);
+          const payload = props.pointer("down", point.x, point.y, event.timeStamp);
           if (!payload && !props.discrete) return;
           pointerId.current = event.pointerId;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -757,7 +758,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           if (blocked() || pointerId.current !== event.pointerId) return;
           const point = worldPoint(event.clientX, event.clientY, true);
           if (!point) return;
-          const payload = props.pointer("move", point.x, point.y);
+          const payload = props.pointer("move", point.x, point.y, event.timeStamp);
           if (payload) push(payload);
         }}
         onPointerUp={release}

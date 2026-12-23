@@ -51,7 +51,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   hover: {"goal":"Build speed, reach the finish.","how":["Tap to rise; let go to fall.","Follow the arrows: rise, fall or fly level.","Bar full? Swipe right along it to boost."]},
   swerve: {"goal":"Break teal rocks, collect shards.","how":["Drag to steer, hold Fire to shoot.","Fly close past rocks to charge the Lance, then tap Lance.","Touch a rock and lose a shield (3)."]},
   skyline: {"goal":"Stack 40 floors in 60 seconds.","how":["Tap to drop each floor on the tower.","Narrow floors: land away from the steel.","The steel then holds up the next wide floor."]},
-  bintoss: {"goal":"Bank trick shots into the bucket.","how":["Drag back from the ball and let go to throw.","Tap Call to pick an item, or two, to bank off.","Sink it that way for 20, or 25 off two."]},
+  bintoss: {"goal":"Bank trick shots into the bucket.","how":["Tap an object to call it, or two in order.","Flick the ball at it to bounce it in.","Sink it that way for 20, or 25 off two."]},
   bullseye: {"goal":"Shoot arrows into the gold X.","how":["Pull down to draw; lift to shoot.","Hold still at full draw to steady.","Aim off for the wind on the flags."]},
   matchup: {"goal":"Match gems to meet each goal.","how":["Swap neighbours to make a line of three.","Look above the board: those gems fall in next.","Bring chests down: clear below, or swap."]},
   snake: {"goal":"Circle the stars with your tail.","how":["Swipe to turn. Off one edge, on at the other.","Circle stars, then cross your bright tail.","Red tail, rocks: touch one and you crash."]},

@@ -1680,3 +1680,6 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **Downhill `downhillRev` 3**: a mountain 1,700 m long and 700 m high whose slope sets the speed, 40 to 60 gates on a 30 m
   piste, a 120 s clock and 2 points a second over 25 s; a missed gate adds 2 s (at 1 s a shortcut sometimes paid); a small
   lean keeps the tuck, and tilt steers while a finger pushes or tucks (`docs/arcade-standard/downhill.md`).
+- **Swish `binRev` 12**: tap the objects in the world to call them, flick the ball to throw it; no aim line or Call switch.
+  The log keeps the flick itself, softened in the sim, and every throw was dealt again so each call offered can be flicked
+  with a margin that narrows by level (`docs/arcade-standard/bintoss.md`).
