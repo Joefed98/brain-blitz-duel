@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="./kit.css">
+<style>
+body { width: 1000px; height: auto; overflow: visible; background: #0a0f1f; padding: 40px 44px 44px; }
+h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.01em; } p { font-size: 17px; line-height: 1.45; color: #d5dcf5; margin: 8px 0 26px; }
+.row { display: flex; gap: 40px; align-items: flex-start; } .row > * { flex: none; } .shot { width: 390px; height: 844px; border-radius: 18px; display: block; }
+.side { width: 482px; } .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; margin-bottom: 14px; min-height: 92px; } .cols b { font-size: 28px; font-weight: 800; color: #f2c96b; display: block; } .cols span { font-size: 15.5px; line-height: 1.35; color: #d5dcf5; }
+.close { width: 482px; height: 738px; border-radius: 18px; overflow: hidden; position: relative; } .close iframe { position: absolute; border: 0; width: 390px; height: 844px; transform-origin: 0 0; transform: scale(1.236) translateY(-52px); }
+</style>
+<h1>Coral Pop: pick a bubble</h1><p>One mid-play screen at 390 × 844. Style A hangs on the left, style B on the right, with matching creatures.</p>
+<div class="row"><img class="shot" src="../mid-a-and-b.jpg"><div class="side"><div class="cols"><div><b>A</b><span>Clear glass, lit from inside. A bright creature floats in it.</span></div><div><b>B</b><span>Solid, shiny colour. A dark creature stands out on top.</span></div></div><div class="close"><iframe src="./bubble.html?f=close&ss=3"></iframe></div></div></div>
+<script>addEventListener("load", () => document.fonts.ready.then(() => (document.body.dataset.ready = "1")));</script>
