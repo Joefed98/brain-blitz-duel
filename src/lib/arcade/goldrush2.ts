@@ -5,6 +5,10 @@
  * load and repairs the vehicle on arrival. 90 seconds; only banked value scores. goldrushRev 1 (goldrush.ts) is a
  * separate sim, untouched: stored rounds replay on it.
  *
+ * goldrushRev 3 (23 Dec 2026, the deep dig; "goldrushRev 3" there) is this sim on its own numbers (GOLDRUSH3_RULES): a cave
+ * 60 to 100 rows deep, about half the finds, worth 2, 6, 15 and 30 and kept apart, and four layers of ground, each slower
+ * to dig than the one above. The state's own `rev` picks the rules, so a stored goldrushRev 2 round plays as it was dealt.
+ *
  * The cave is a grid of whole cells. Row 0 is the open surface with the depot. A move into soil digs it, a move along a
  * tunnel is quicker. Rock can only be blasted, bedrock never. Anything loose (a rock, a gem, a supply crate) with
  * nothing under it shakes, then falls a cell at a time: a falling rock destroys the vehicle, a falling gem or crate is
@@ -31,6 +35,8 @@ import { STD_MAX, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from 
 import { hashInts } from "./cards/cards";
 
 export const GOLDRUSH_REV_DEPOT = 2;
+export const GOLDRUSH_REV_DEEP = 3;
+export type GoldrushDepotRev = typeof GOLDRUSH_REV_DEPOT | typeof GOLDRUSH_REV_DEEP;
 
 /* ================================ Trial values (Joe tunes these) ================================ */
 
@@ -80,6 +86,61 @@ export const GOLDRUSH2_LEVELS: Readonly<Record<Level, Goldrush2Level>> = {
   expert: { rows: 34, gems: [10, 14, 14, 6], rocks: 42, hung: 16, routes: 1, vaults: 6, thick: 3, tnt: 2, crates: 3, crateTnt: 1 },
 };
 
+/** What a revision changes: everything else above is shared. */
+export interface Goldrush2Rules {
+  levels: Readonly<Record<Level, Goldrush2Level>>;
+  /** The four gems' values, shallowest first. */
+  gemValues: readonly number[];
+  /** Ticks a tile takes to dig in each layer of ground, shallowest first. */
+  digTicks: readonly [number, number, number, number];
+  /** How far (in tiles, across plus down) a loose gem lies from every other of the cave's, by layer; 0: anywhere. */
+  gemSpace: readonly [number, number, number, number];
+  /** Vaults start this far down, and the open routes end between these two depths (per cent of the rows). */
+  vaultFrom: number;
+  routeTo: readonly [number, number] | null;
+}
+
+const GOLDRUSH2_RULES: Goldrush2Rules = {
+  levels: GOLDRUSH2_LEVELS,
+  gemValues: GR2_GEM_VALUES,
+  digTicks: [GR2_DIG_TICKS, GR2_DIG_TICKS, GR2_DIG_TICKS, GR2_DIG_TICKS],
+  gemSpace: [0, 0, 0, 0],
+  vaultFrom: 50,
+  routeTo: null,
+};
+
+/* ---- goldrushRev 3, the deep dig (23 Dec 2026): Joe tunes these on his phone play. ----
+ * The value in the top half of a cave is the first two gem counts times their values: 7 × 2 + 7 × 6 = 56. */
+export const GOLDRUSH3_LEVELS: Readonly<Record<Level, Goldrush2Level>> = {
+  easy: { rows: 60, gems: [7, 7, 6, 4], rocks: 16, hung: 0, routes: 3, vaults: 1, thick: 0, tnt: 5, crates: 3, crateTnt: 2 },
+  normal: { rows: 80, gems: [7, 7, 6, 4], rocks: 36, hung: 5, routes: 2, vaults: 2, thick: 0, tnt: 3, crates: 3, crateTnt: 1 },
+  hard: { rows: 90, gems: [7, 7, 6, 3], rocks: 54, hung: 7, routes: 1, vaults: 3, thick: 1, tnt: 3, crates: 3, crateTnt: 1 },
+  expert: { rows: 100, gems: [7, 7, 6, 3], rocks: 72, hung: 9, routes: 1, vaults: 3, thick: 1, tnt: 2, crates: 3, crateTnt: 1 },
+};
+export const GOLDRUSH3_RULES: Goldrush2Rules = {
+  levels: GOLDRUSH3_LEVELS,
+  gemValues: [2, 6, 15, 30],
+  digTicks: [12, 18, 28, 40],
+  gemSpace: [5, 6, 8, 8],
+  vaultFrom: 55,
+  routeTo: [15, 35],
+};
+
+/** A revision's rules (goldrushRev 2's for anything but 3). */
+export function goldrush2RulesFor(rev?: number): Goldrush2Rules {
+  return rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_RULES : GOLDRUSH2_RULES;
+}
+
+/** The first row of layer `b` (0 … 3; 4 gives the row past the last) in a cave of `rows` rows. */
+export function goldrush2LayerTop(b: number, rows: number): number {
+  return 2 + Math.floor(((rows - 4) * b) / 4);
+}
+/** The layer of ground a row is in: the gems of value b lie in layer b. */
+export function goldrush2LayerOf(row: number, rows: number): number {
+  for (let b = 3; b > 0; b--) if (row >= goldrush2LayerTop(b, rows)) return b;
+  return 0;
+}
+
 /* ================================ World ================================ */
 
 export const GR2_COLS = 13;
@@ -111,8 +172,8 @@ export function goldrush2LevelOf(level?: Level | null): Level {
 export function gr2IsGem(cell: number): boolean {
   return cell >= GR2_GEM && cell < GR2_GEM + 4;
 }
-export function gr2GemValue(cell: number): number {
-  return GR2_GEM_VALUES[cell - GR2_GEM] ?? 0;
+export function gr2GemValue(cell: number, rev?: number): number {
+  return goldrush2RulesFor(rev).gemValues[cell - GR2_GEM] ?? 0;
 }
 function loose(cell: number): boolean {
   return cell === GR2_ROCK || cell >= GR2_GEM;
@@ -121,8 +182,9 @@ function loose(cell: number): boolean {
 /* ================================ The deal ================================ */
 
 /** The seed's cave at a level: nothing in it aims at the player, and nothing in it is loose at the start. */
-export function goldrush2Cave(seed: number, levelName: Level): number[] {
-  const lv = GOLDRUSH2_LEVELS[levelName];
+export function goldrush2Cave(seed: number, levelName: Level, rev: GoldrushDepotRev = GOLDRUSH_REV_DEPOT): number[] {
+  const rules = goldrush2RulesFor(rev);
+  const lv = rules.levels[levelName];
   const W = GR2_COLS;
   const H = lv.rows;
   let rng = (seed ^ 0x601d2) | 0;
@@ -138,10 +200,10 @@ export function goldrush2Cave(seed: number, levelName: Level): number[] {
     grid[at(x, H - 1)] = GR2_BED;
   }
 
-  // Vaults, in the bottom half: a pocket of top gems inside rock. A double-walled one has bedrock over and under it, so
+  // Vaults, in the bottom half (from rules.vaultFrom down): a pocket of top gems inside rock. A double-walled one has bedrock over and under it, so
   // only its ends can be blasted, a wall at a time.
   const taken = new Set<number>();
-  const top = Math.floor(H / 2);
+  const top = Math.floor((H * rules.vaultFrom) / 100);
   for (let v = 0, tries = 0; v < lv.vaults && tries < 400; tries++) {
     const thick = v < lv.thick;
     const wall = thick ? 2 : 1;
@@ -157,12 +219,14 @@ export function goldrush2Cave(seed: number, levelName: Level): number[] {
     v += 1;
   }
 
-  // Open routes from the surface: the first under the depot, each winding down to between a third and two thirds, clear
+  // Open routes from the surface: the first under the depot, each winding down to between a third and two thirds (or
+  // rules.routeTo), clear
   // of the vaults (whose rocks would come loose over one).
   const open = (c: number): boolean => !taken.has(c) && (grid[c] === GR2_SOIL || grid[c] === GR2_EMPTY);
   for (let r = 0; r < lv.routes; r++) {
     let x = r === 0 ? GR2_DEPOT : below(W);
-    const end = Math.floor(H / 3) + below(Math.floor(H / 3));
+    const least = rules.routeTo ? Math.floor((H * rules.routeTo[0]) / 100) : Math.floor(H / 3);
+    const end = least + below(rules.routeTo ? Math.floor((H * (rules.routeTo[1] - rules.routeTo[0])) / 100) : Math.floor(H / 3));
     let y = 0;
     while (y < end) {
       for (let k = 2 + below(3); k > 0 && y < end && open(at(x, y + 1)); k--) {
@@ -190,11 +254,15 @@ export function goldrush2Cave(seed: number, levelName: Level): number[] {
   /** Soil on something solid: an object put here rests. */
   const rests = (c: number): boolean => grid[c] === GR2_SOIL && !taken.has(c) && grid[c + W] !== GR2_EMPTY;
   /** Four bands of depth, a value each. */
-  const bandTop = (b: number): number => 2 + Math.floor(((H - 4) * b) / 4);
+  const bandTop = (b: number): number => goldrush2LayerTop(b, H);
   const gems: number[] = [];
   for (let b = 0; b < 4; b++) {
     for (let n = 0; n < lv.gems[b]!; n++) {
-      const c = pick(bandTop(b), bandTop(b + 1), rests);
+      // Kept apart: as far from every gem placed as the layer asks, a tile less at a time where there is no room.
+      const clear = (q: number, d: number): boolean => gems.every((g) => Math.abs((g % W) - (q % W)) + Math.abs(Math.floor(g / W) - Math.floor(q / W)) >= d);
+      let c = -1;
+      for (let d = rules.gemSpace[b]!; c < 0 && d >= 2; d--) c = pick(bandTop(b), bandTop(b + 1), (q) => rests(q) && clear(q, d));
+      if (!rules.gemSpace[b]) c = pick(bandTop(b), bandTop(b + 1), rests);
       if (c < 0) break;
       grid[c] = GR2_GEM + b;
       gems.push(c);
@@ -220,9 +288,9 @@ export function goldrush2Cave(seed: number, levelName: Level): number[] {
 }
 
 /** All the value a cave holds. */
-export function goldrush2CaveValue(grid: readonly number[]): number {
+export function goldrush2CaveValue(grid: readonly number[], rev?: number): number {
   let v = 0;
-  for (const c of grid) v += gr2IsGem(c) ? gr2GemValue(c) : 0;
+  for (const c of grid) v += gr2IsGem(c) ? gr2GemValue(c, rev) : 0;
   return v;
 }
 
@@ -296,11 +364,11 @@ export interface Goldrush2State {
   pops: Goldrush2Pop[];
 }
 
-export function goldrush2Init(seed: number, levelName?: Level | null): Goldrush2State {
+export function goldrush2Init(seed: number, levelName?: Level | null, rev: GoldrushDepotRev = GOLDRUSH_REV_DEPOT): Goldrush2State {
   const level = goldrush2LevelOf(levelName);
-  const lv = GOLDRUSH2_LEVELS[level];
+  const lv = goldrush2RulesFor(rev).levels[level];
   return {
-    rev: GOLDRUSH_REV_DEPOT, gr2: 1, tick: 0, level, rows: lv.rows, grid: goldrush2Cave(seed, level), loose: [], charges: [], dirty: 1,
+    rev, gr2: 1, tick: 0, level, rows: lv.rows, grid: goldrush2Cave(seed, level, rev), loose: [], charges: [], dirty: 1,
     at: GR2_DEPOT, from: GR2_DEPOT, busy: 0, moveTicks: 0, face: GR2_RIGHT, want: 0, wantAt: 0, queued: 0,
     hull: 2, out: 0, recover: 0, tnt: lv.tnt, carried: 0, load: 0, banked: 0, trips: 0, gems: 0, crates: 0, blasts: 0, chained: 0,
     damages: 0, lost: 0, lostValue: 0, recoveries: 0, deepest: 0, ended: 0, endTick: 0, acted: 0, pops: [],
@@ -320,14 +388,16 @@ function pop(s: Goldrush2State, k: number, c: number, n = 0): void {
 /** Whatever is in the cell goes aboard (a gem or a crate). */
 function collect(s: Goldrush2State, cell: number, c: number): void {
   if (gr2IsGem(cell)) {
+    const value = gr2GemValue(cell, s.rev);
     s.carried += 1;
     s.gems += 1;
-    s.load += gr2GemValue(cell);
-    pop(s, 1, c, gr2GemValue(cell));
+    s.load += value;
+    pop(s, 1, c, value);
   } else if (cell === GR2_CRATE) {
+    const more = goldrush2RulesFor(s.rev).levels[s.level].crateTnt;
     s.crates += 1;
-    s.tnt += GOLDRUSH2_LEVELS[s.level].crateTnt;
-    pop(s, 12, c, GOLDRUSH2_LEVELS[s.level].crateTnt);
+    s.tnt += more;
+    pop(s, 12, c, more);
   }
 }
 
@@ -364,7 +434,7 @@ function move(s: Goldrush2State): void {
   const target = ny * W + nx;
   const cell = s.grid[target]!;
   if (cell === GR2_ROCK || cell === GR2_BED) return;
-  const ticks = vehicleTicks(s, cell === GR2_EMPTY ? GR2_WALK_TICKS : GR2_DIG_TICKS);
+  const ticks = vehicleTicks(s, cell === GR2_EMPTY ? GR2_WALK_TICKS : goldrush2RulesFor(s.rev).digTicks[goldrush2LayerOf(ny, s.rows)]!);
   if (cell !== GR2_EMPTY) {
     s.grid = s.grid.slice();
     s.grid[target] = GR2_EMPTY;
@@ -572,9 +642,16 @@ export const GOLDRUSH2_STD_SPEC: StdSpec = {
   ],
 };
 
+/** goldrushRev 3's: the same one part, on the deep dig's gem values. */
+export const GOLDRUSH3_STD_SPEC: StdSpec = {
+  ...GOLDRUSH2_STD_SPEC,
+  rev: GOLDRUSH_REV_DEEP,
+  parts: [{ ...GOLDRUSH2_STD_SPEC.parts[0]!, how: "a point for every point of gem value you bring back to the depot (gems are worth 2, 6, 15 or 30, more the deeper they lie)" }],
+};
+
 export function goldrush2StdParts(state: Goldrush2State): StdPart[] | null {
   if (!isGoldrush2(state)) return null;
-  return [stdPart(GOLDRUSH2_STD_SPEC, "core", stdLine(STD_MAX, state.banked, STD_MAX), `${state.banked} banked in ${state.trips} ${state.trips === 1 ? "trip" : "trips"}`)];
+  return [stdPart(state.rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_STD_SPEC : GOLDRUSH2_STD_SPEC, "core", stdLine(STD_MAX, state.banked, STD_MAX), `${state.banked} banked in ${state.trips} ${state.trips === 1 ? "trip" : "trips"}`)];
 }
 
 export function goldrush2Score(state: Goldrush2State): number {
@@ -611,24 +688,25 @@ export function goldrush2Checkpoint(s: Goldrush2State): Goldrush2Checkpoint {
 
 export const GR2_INPUT_RANGES = [inputRange(GR2_INPUT, [GR2_RELEASE, GR2_RECOVER_OFF])] as const;
 
-const games = new Map<Level, ArcadeGame<Goldrush2State, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<Goldrush2State, ArcadeInputEvent | null>>();
 
-/** Gold Rush goldrushRev 2 at a level (Normal when absent). */
-export function goldrush2GameFor(levelName?: Level | null): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> {
+/** Gold Rush goldrushRev 2 (or 3, when asked) at a level (Normal when absent). */
+export function goldrush2GameFor(levelName?: Level | null, rev: GoldrushDepotRev = GOLDRUSH_REV_DEPOT): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> {
   const level = goldrush2LevelOf(levelName);
-  let g = games.get(level);
+  const key = `${rev}/${level}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "goldrush",
       runTicks: GR2_RUN_TICKS,
-      init: (seed: number) => goldrush2Init(seed, level),
+      init: (seed: number) => goldrush2Init(seed, level, rev),
       step: goldrush2Step,
       isOver: (state) => state.ended !== 0,
       score: goldrush2Score,
       draw: () => {},
       inputRanges: GR2_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(key, g);
   }
   return g;
 }

@@ -1,9 +1,58 @@
 # Gold Rush (`goldrush`), a Retro game
 
-Rooms deal **`goldrushRev` 2** since 22 Dec 2026 (the gameplay record, `docs/gameplay/games/goldrush.md`). `goldrushRev` 1
-(below, "goldrushRev 1") is a separate sim: its stored rounds replay and score exactly as before.
+Rooms deal **`goldrushRev` 3**, the deep dig, since 23 Dec 2026 (the gameplay record, `docs/gameplay/games/goldrush.md`).
+`goldrushRev` 2 (the same sim on its own numbers) and `goldrushRev` 1 (a separate sim) are below: their stored rounds
+replay and score exactly as before.
+
+## `goldrushRev` 3: the deep dig (23 Dec 2026)
+
+How deep to go is the decision: the cave goes a long way down, the finds are few and far apart, the rich ones lie deep, and
+each layer of ground is slower to dig than the one above. Everything not listed here is `goldrushRev` 2's, below: moving,
+TNT, falls, damage, recovery, crates, the depot, 90 seconds, the input format, one point a point banked, up to 200.
+
+Files: the numbers are `GOLDRUSH3_LEVELS` and `GOLDRUSH3_RULES` in `src/lib/arcade/goldrush2.ts`, the one place to tune them
+(then rebuild the deal and `src/lib/levels/goldrushLevels.data.ts`). Deal `src/lib/duel/goldrushDealV3.server.ts` (built by
+`scripts/goldrush3-deal.ts`), oracle `scripts/goldrush2-oracle.ts` with `rev` 3, check `scripts/goldrush3-check.ts`, stand-in
+player `scripts/goldrush3-standin.ts`. The era pin `goldrushPreDeep` deals revision 2 for older checks.
+
+| Level | Rows | Loose gems worth 2 / 6 / 15 / 30 | Rocks + resting on a gem | Open routes | Walled pockets (double walled) | TNT + crates |
+| --- | --- | --- | --- | --- | --- | --- |
+| Easy | 60 | 7 / 7 / 6 / 4 | 16 + 0 | 3 | 1 (0) | 5 + 3 × 2 |
+| Normal | 80 | 7 / 7 / 6 / 4 | 36 + 5 | 2 | 2 (0) | 3 + 3 × 1 |
+| Hard | 90 | 7 / 7 / 6 / 3 | 54 + 7 | 1 | 3 (1) | 3 + 3 × 1 |
+| Expert | 100 | 7 / 7 / 6 / 3 | 72 + 9 | 1 | 3 (1) | 2 + 3 × 1 |
+
+- **Layers.** Four, a quarter of the depth each. A tile digs in 12, 18, 28 and 40 ticks, top to bottom; a tunnel takes 6
+  everywhere. Loose gems of each value lie in their own layer.
+- **Spacing.** A loose gem is placed 5, 6, 8 and 8 tiles (across plus down) from every other, by layer, a tile less at a time
+  where there is no room (never under 4 on a dealt cave). A pocket holds two worth 30, side by side, from 55 % down.
+- **Open routes** end between 15 % and 35 % of the way down.
+- **The top half** holds 56 on every cave: the first two gem counts times their values.
+- **What is shown.** "Depth 43 of 80"; four kinds of earth (a colour and a mark each) with a line where harder ground
+  starts; a gauge in its own strip down the right edge with the layers and the digger, and nothing of what is in the cave.
+  The hero is a digger with a spiral drill, drawn plainly within 2 px of its cell until the look is built.
+
+**The deal and the proof.** 120 seeds a level, none of the candidates dropped. The oracle's log on every one banks exactly 200
+through `replayGoldrush3Run` and the server's grader, unflagged, with at least 6 s left (goldrush3-check, every run).
+The slowest finishes at 57.3 s (Easy), 69.1 s (Normal), 77.5 s (Hard) and 82.9 s (Expert).
+
+**How deep pays.** `bun scripts/goldrush3-standin.ts 40` measures a stand-in player that sees only the screen, waits before
+every choice (0.3 s quick, 0.67 s slow), uses no TNT and turns back at a set depth. Mean score on the first 40 dealt caves:
+
+| Turning back at | 25 % | 40 % | 55 % | 70 % | 85 % | The bottom |
+| --- | --- | --- | --- | --- | --- | --- |
+| Easy, quick | 15 | 38 | 72 | 126 | 180 | 200 |
+| Easy, slow | 15 | 39 | 73 | 128 | 184 | 200 |
+| Normal, quick | 14 | 38 | 71 | 120 | 171 | 185 |
+| Normal, slow | 14 | 39 | 70 | 119 | 160 | 179 |
+| Hard, quick | 14 | 38 | 69 | 112 | 131 | 151 |
+| Hard, slow | 15 | 37 | 68 | 109 | 117 | 102 |
+| Expert, quick | 13 | 34 | 66 | 108 | 147 | 103 |
+| Expert, slow | 13 | 33 | 59 | 96 | 106 | 85 |
 
 ## `goldrushRev` 2: the surface depot (22 Dec 2026)
+
+Dealt on this branch for a day, before `goldrushRev` 3; the era pin `goldrushPreDeep` still deals it.
 
 Bring the most valuable haul back to the depot before time runs out. One cave under a surface depot, 90 seconds; only
 banked value scores.
