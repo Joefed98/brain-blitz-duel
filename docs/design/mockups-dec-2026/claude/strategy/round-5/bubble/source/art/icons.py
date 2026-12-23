@@ -20,9 +20,12 @@ def stage():
     camera((0, 0, 10), (0, 0, 0), ortho=2.12); c = bpy.context.scene.camera; c.rotation_mode = "QUATERNION"; c.rotation_quaternion = (1, 0, 0, 0)
 
 
-def icon(kind):
+EYES = {"fish": [(-.40, .06, .085)], "crab": [(-.13, .02, .075), (.13, .02, .075)], "jellyfish": [(-.13, .15, .06), (.13, .15, .06)]}
+
+
+def icon(kind, mask=None, eyes=None):
     n, f = N, N // 220
-    a = np.asarray(Image.open(lib.ASSETS / f"mask-{kind}.png").resize((n, n), Image.LANCZOS), float)[..., 3] / 255
+    a = np.asarray(Image.open(mask or lib.ASSETS / f"mask-{kind}.png").resize((n, n), Image.LANCZOS), float)[..., 3] / 255
     ins = a > .4; dt = np.zeros((n, n)); cur = ins.copy()
     for _ in range(26 * f):
         dt += cur; e = cur.copy()
@@ -36,9 +39,9 @@ def icon(kind):
     q = ins[:-1, :-1] & ins[1:, :-1] & ins[:-1, 1:] & ins[1:, 1:]; F = np.stack([idx[1:, :-1][q], idx[1:, 1:][q], idx[:-1, 1:][q], idx[:-1, :-1][q]], -1)
     mesh(V.tolist(), F.tolist(), "icon", Mat("ink", INK[kind], .0, .28, Coat_Weight=1.0, Coat_Roughness=.10).emit(INK[kind], .35), True)
     W = Mat("eye", "#ffffff", 0, .2).emit("#ffffff", .4); K = Mat("pupil", "#0a1420", 0, .1)
-    for x, y, r in {"fish": [(-.40, .06, .085)], "crab": [(-.13, .02, .075), (.13, .02, .075)], "jellyfish": [(-.13, .15, .06), (.13, .15, .06)]}.get(kind, []):
+    for x, y, r in EYES.get(kind, []) if eyes is None else eyes:
         z = math.sqrt(1 - x * x - y * y); sphere(r, (x * 1.09, y * 1.09, z * 1.09), W, 3); sphere(r * .55, (x * 1.09 + r * .15, y * 1.09, z * 1.09 + r * .62), K, 3)
 
 
-for k in sys.argv[1:] or INK:
-    stage(); icon(k); render(f"icon-{k}.webp", 400, 400, quality=95)
+if __name__ == "__main__":
+    for k in sys.argv[1:] or INK: stage(); icon(k); render(f"icon-{k}.webp", 400, 400, quality=95)
