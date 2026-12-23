@@ -5,12 +5,12 @@ Every picture is a canvas render at 2x. The header is the app's own, photographe
 
 Play area under the header: **390 × 792 px** on a 390 × 844 phone, **375 × 615 px** on a 375 × 667 phone.
 
-## Round 2: signed, and two picks open
+## Round 2: one pick open
 
-Joe signed Meteor, Blockzone, Breaker and Touchdown as drawn. Their wins and losses get a separate review later. Two picks are open, both on `round-2/ab-sheet.webp`, each the same mid-play moment drawn twice:
+Joe signed Meteor, Blockzone, Breaker and Touchdown as drawn. Their wins and losses get a separate review later. From `round-2/ab-sheet.webp` he picked Hover's round 2 ship (A) and Gold Rush's raw finds (B); Gold Rush's full set is redrawn with them.
 
-- **Hover's ship**: A is the round 2 ship. B is today's live ship, block for block from the game's own drawing code, crisp and lit, at the same width. The small marker on the race line changes with it.
-- **Gold Rush's pickups**: A is the cut gems. B is raw finds in the same places and colours: rough green ore, uncut blue crystal, a broken pink geode and a large gold nugget, each still gripped by broken stone.
+- **Hover's gates**: `round-2/hover/gate-ab-sheet.webp`, the same mid-play moment twice. A is the current gates. B is slim neon posts with a glowing gold cap at the gap and one arrow standing in it: up for rising, down for falling, flat for level. On a correct pass the arrow and the post turn gold.
+- B's posts are much thinner than the gate the game tests for a hit, and drawn art has to stay within 2 px of that. Building B means a thinner gate in the game too, which is a stamped gameplay change.
 
 ## Round 2
 
@@ -22,7 +22,7 @@ My set combined with the features Joe named from Codex: start, mid-play, win and
 
 What each game is made of:
 
-- **Gold Rush**: round 1's mine, sizes and buttons. Codex's four gems (kite, cushion, cut diamond, gold pyramid) and Codex's helmeted miner with the banded drill, redrawn at round 1's size, and drawn from above and below for the shaft.
+- **Gold Rush**: round 1's mine, sizes and buttons. Four raw finds in Codex's gem colours (rough green ore, uncut blue crystal, a broken pink geode, a large gold nugget), each gripped by broken stone, and Codex's helmeted miner with the banded drill, redrawn at round 1's size, and drawn from above and below for the shaft.
 - **Touchdown**: round 1's sky, mountains, lander, dials and controls. The pad's three zones are green, gold and red light, tallest in the middle, so they show from the top of the screen. Codex's cut mesas, cloud bands and stony plain. The gradient under the pad is gone. The finish's valley of five pads is drawn in the same world.
 - **Blockzone**: round 1's screens, kept. Only the white block is changed: it has a blue-grey edge now, because it was washing out.
 - **Breaker**: Codex's round 4 screen rebuilt shape for shape, with stronger colour and glow. The falling power-up is drawn larger than Codex's, because the brief asks for a big one. The finishes use the same bricks and striped paddle.
@@ -68,4 +68,4 @@ The marquee is drawn without Codex's extra line of numbers, because the brief ru
 ## Drawing them again
 
 `source/` holds one scene file per game. `shots.mjs` draws the frames, `sheets.mjs` lays out the sheets and `webp.py` converts them, in that order from the repo root. `shots.mjs` needs a folder of header photos from the running app (`<id>-<390|375>-<start|mid|win|loss>.png`), which is not stored here.
-Round 2 lives in `source/round-2/`: add `--round=2` to `shots.mjs` and `sheets.mjs`, then run `sheets-2.mjs` with a folder of Codex's mid-play frames for the compare sheet. `sheet-ab.mjs` lays out the A / B sheet.
+Round 2 lives in `source/round-2/`: add `--round=2` to `shots.mjs` and `sheets.mjs`, then run `sheets-2.mjs` with a folder of Codex's mid-play frames for the compare sheet. `sheet-ab.mjs` lays out the gate A / B sheet.

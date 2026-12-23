@@ -46,6 +46,8 @@ const shaft = (up, load) => sprite(34, 52, (x) => {
   // the load: nuggets heaped in the open back
   if (load) for (const [a, b, r] of up ? [[10, 48, 3], [17, 49, 3.3], [24, 48, 3], [13.6, 45.4, 2.7], [20.6, 45.4, 2.7]] : [[10, 3.6, 2.4], [24, 3.6, 2.4]]) { x.fillStyle = "#8A4A04"; x.beginPath(); x.arc(a, b, r + 0.7, 0, TAU); x.fill(); x.fillStyle = "#FFC21E"; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); x.fillStyle = "#FFF6B8"; x.fillRect(a - r * 0.5, b - r * 0.6, r * 0.9, r * 0.6); }
 });
+// Joe picked the raw finds over the cut gems (the shapes above; `round-2/ab-sheet.webp` shows both).
+Object.assign(SPR, RAW);
 Object.assign(DIG, { down0: shaft(false, false), down: shaft(false, true), up0: shaft(true, false), up: shaft(true, true) });
 export const scenes = {
   ...R1,
@@ -54,6 +56,4 @@ export const scenes = {
     for (const [dx, dy, r, q] of [[-6, -31, 6.4, 0.4], [9, -23, 4.8, 1.2], [-16, 26, 5.8, 2], [6, 28, 6.8, 0.9]]) { trail(c, tx, m.Y + 2, tx + dx, m.Y + dy, 7, "#FFB06A", 0.6); c.save(); c.translate(tx + dx, m.Y + dy); c.rotate(q); c.fillStyle = "#33222E"; c.fillRect(-r + 1, -r * 0.7 + 1.6, r * 2, r * 1.5); c.fillStyle = "#C08A8E"; c.fillRect(-r, -r * 0.7, r * 2, r * 1.4); c.fillStyle = "#F0C8B8"; c.fillRect(-r, -r * 0.7, r * 2, r * 0.45); c.restore(); }
     glow(c, m.X + 20, m.Y - 22, 16, "#FFF2C0", 0.9); carried(c, m.X - 4, m.Y - 47, "38"); controls(c, W, H, 2); bloom(c, 7, 0.42);
   },
-  /** Joe's A / B: the very same moment with the pickups as raw finds. */
-  "mid-raw"(c, W, H) { const cut = { ...SPR }; Object.assign(SPR, RAW); try { scenes.mid(c, W, H); } finally { Object.assign(SPR, cut); } },
 };

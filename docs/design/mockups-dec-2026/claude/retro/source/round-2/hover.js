@@ -55,15 +55,35 @@ function boostLine(c, W, H, v, add = 0, from = null) {
   const L = W * 0.5, x0 = (W - L) / 2, y = H - 26, X = (t) => x0 + L * t; c.fillStyle = "rgba(4,6,28,.78)"; c.beginPath(); c.roundRect(x0 - 4, y - 6, L + 8, 12, 6); c.fill(); c.strokeStyle = "rgba(190,205,255,.6)"; c.lineWidth = 1; c.stroke();
   if (from !== null) glow(c, from, y, 60, GD, 1, 0.6); neon(c, (p) => { p.moveTo(X(0) + 2, y); p.lineTo(X(v) - 2, y); }, GD, 5); if (add) { neon(c, (p) => { p.moveTo(X(v), y); p.lineTo(X(v + add) - 2, y); }, "#FFF3C0", 7.4, { bloom: 1.6 }); glow(c, X(v + add), y, 48, "#FFFFFF", 1); glow(c, X(v + add / 2), y, 66, GD, 0.9, 0.5); }
 }
+/* ── the simpler gate, for Joe's A / B: a slim neon post, a glowing cap, and one mark standing in the gap ── */
+let SLIM = false;
+const POST = 5;
+/** The one mark: an arrow up (rising), down (falling) or flat (level). */
+function sign(c, x, y, dir, col, { s = 1, a = 1, core = "#FFFFFF" } = {}) {
+  c.save(); c.translate(x, y); c.rotate((-dir * Math.PI) / 2); c.scale(s, s); glow(c, 0, 0, 40, col, 0.5 * a);
+  neon(c, (k) => { k.moveTo(-17, 0); k.lineTo(15, 0); k.moveTo(3, -13); k.lineTo(16, 0); k.lineTo(3, 13); }, col, 5, { a, core, bloom: 0.45 }); c.restore();
+}
+function slimPost(c, H, x, y, up, col, { hot = 0 } = {}) {
+  const far = up ? -6 : H + 6, L = (w, q, a0, a1) => { const g = c.createLinearGradient(0, y, 0, far); g.addColorStop(0, css(q, a0)); g.addColorStop(0.45, css(q, lerp(a0, a1, 0.7))); g.addColorStop(1, css(q, a1)); c.fillStyle = g; c.fillRect(x - w, Math.min(y, far), w * 2, Math.abs(far - y)); };
+  c.save(); c.globalCompositeOperation = "lighter"; for (const [w, a] of [[17, 0.05], [12, 0.09], [8, 0.16]]) L(w, w > 10 ? col : hot ? GD : col, a * (1 + hot), a * (hot ? 1.2 : 0.5)); c.restore();
+  L(POST, mix(col, "#0A0626", 0.35), 1, hot ? 0.95 : 0.8); L(POST - 1.4, hot ? "#FFD84A" : col, 1, hot ? 0.95 : 0.6); L(1.5, "#FFFFFF", 1, hot ? 0.9 : 0.4);
+  const s = up ? -1 : 1, Y = up ? y - 9 : y; glow(c, x, y - s * 3, 46, hot ? GD : col, 0.85 + 0.15 * hot, 0.55); glow(c, x, y - s * 2, 20, "#FFFFFF", 0.35 + 0.5 * hot, 0.5);
+  const g = c.createLinearGradient(0, Y, 0, Y + 9); g.addColorStop(0, "#FFFBD8"); g.addColorStop(0.4, "#FFD24A"); g.addColorStop(1, "#C87A12"); c.fillStyle = g; c.beginPath(); c.roundRect(x - 13, Y, 26, 9, 3.4); c.fill(); c.fillStyle = "rgba(255,255,255,.95)"; c.fillRect(x - 10, up ? Y + 7 : Y + 0.8, 20, 1.3);
+}
+function slimGate(c, H, x, top, bot, dir, col) { slimPost(c, H, x, top, 1, col); slimPost(c, H, x, bot, 0, col); sign(c, x, (top + bot) / 2, dir, col, { s: 1.12 }); }
+/** Flown the right way: the mark turns gold as the ship leaves it, and the light runs down the post to the boost line. */
+function slimFlared(c, W, H, x, top, bot, dir, col) { glow(c, x, (top + bot) / 2, 170, col, 0.42); slimPost(c, H, x, top, 1, col, { hot: 1 }); slimPost(c, H, x, bot, 0, col, { hot: 1 }); glow(c, x, lerp(top, bot, 0.79), 44, GD, 0.9); sign(c, x, lerp(top, bot, 0.79), dir, GD, { s: 1.1 }); }
 export const scenes = {
   start: R1.start,
   mid(c, W, H) {
     const s = H / 792, G = [[W * 0.29, 0.4 * H, 1, MG], [W * 0.6, 0.26 * H, 0, CY], [W * 0.905, 0.47 * H, -1, OR]], gap = 150 * s; space(c, W, H);
-    const [x, top] = G[0]; flared(c, W, H, x, top, top + gap, 1, MG); for (const [a, b, d, col] of G.slice(1)) gate(c, H, a, b, b + gap, d, col, 1.08);
+    const [x, top] = G[0]; (SLIM ? slimFlared : flared)(c, W, H, x, top, top + gap, 1, MG); for (const [a, b, d, col] of G.slice(1)) (SLIM ? slimGate : gate)(c, H, a, b, b + gap, d, col, 1.08);
     const y = top + gap * 0.42; shock(c, x, top + gap / 2, gap * 0.66, GD, 3, 0.9); ship(c, x + 12, y, { tilt: -0.2, shields: 2, up: 0.55 });
     race(c, W, 0.46); boostLine(c, W, H, 0.5, 0.2, x); bloom(c, 9, 0.46);
   },
   win1: R1.win1, win2: R1.win2, win3: R1.win3, loss1: R1.loss1, loss2: R1.loss2, loss3: R1.loss3,
+  /** The very same moment, with the simpler gate. */
+  "mid-slim-gate"(c, W, H) { SLIM = true; try { scenes.mid(c, W, H); } finally { SLIM = false; } },
   /** The very same moment, flown in today's live ship. */
   "mid-live-ship"(c, W, H) { LIVE = true; try { scenes.mid(c, W, H); } finally { LIVE = false; } },
 };
