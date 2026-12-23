@@ -7,17 +7,18 @@ const hull = {}; K.tex = (dead) => { const k = dead ? 1 : 0; if (!hull[k]) { hul
 /** The burn in hard squares, white at the nozzle. */
 K.flame = (c, L) => { const q = 3, n = Math.round(L / q), z = rng(5), F = ["#FFFFFF", "#FFF3A8", "#FFC83A", "#FF7A2E", "#E23A7A"]; glow(c, 0, 16 + L * 0.3, L * 0.95, "#FF9A2E", 0.6); for (let j = 0; j < n; j++) { const t = j / n, w = Math.max(1, Math.round(lerp(4, 1, t) + (j % 3 === 0 ? 0.8 : 0))); c.fillStyle = F[Math.min(4, Math.floor(t * 5 + z() * 0.7))]; c.fillRect((-w * q) / 2, 16 + j * q, w * q, q + 0.1); if (w > 2) { c.fillStyle = F[Math.min(4, Math.floor(t * 5) + 1)]; c.fillRect((-w * q) / 2, 16 + j * q, q, q + 0.1); c.fillRect((w * q) / 2 - q, 16 + j * q, q, q + 0.1); } } };
 const smoke = (c, x, y, r, a, w = 0) => puff(c, x, y, r, a * 0.8, w);
-/* ── the pad: a steel deck with a row of small lamps let into it. Three zones: green in the middle, amber each side, dull red at the ends ── */
-const SOFT = { 2: "#7CF0B0", 1: "#F2C46A", 0: "#C4566A" }, zone = (u) => (Math.abs(u) < 0.13 ? 2 : Math.abs(u) < 0.34 ? 1 : 0);
+/* ── the pad: a steel deck painted in its three zones, green in the middle, yellow each side, red at the ends, with a row of small soft lamps let into it ── */
+const SOFT = { 2: "#9CF7C0", 1: "#FFE08A", 0: "#FF9A80" }, PAINT = { 2: "#2FD673", 1: "#FFC22E", 0: "#F0452F" }, zone = (u) => (Math.abs(u) < 0.115 ? 2 : Math.abs(u) < 0.32 ? 1 : 0);
 /** `on` 0 dark to 1 lit; `win` turns every lamp gold. */
 function pad(c, x, y, { w = 190, on = 1, win = 0, s = 1 } = {}) {
   const q = 1.5 * (s < 1 ? 1 : 1), X = Math.round((x - w / 2) / q) * q, n = Math.round(w / q), R = (a, b, ww, h, col, al = 1) => { c.fillStyle = css(col, al); c.fillRect(X + a * q, y + b * q, ww * q, h * q); }, T = ["#15102E", "#2A2350", "#4A4180", "#7D74B4", "#B9B3E0"];
   for (const k of [0.13, 0.37, 0.63, 0.87]) { const a = Math.round(n * k); R(a - 2, 8, 4, Math.round(15 * s), T[1]); R(a - 2, 8, 1, Math.round(15 * s), T[3]); if (s === 1) R(a - 5, 22, 10, 2, T[2]); }
   if (s === 1) for (let j = 0; j < 13; j++) { R(Math.round(n * 0.13) + 2 + j * 2, 9 + j, 2, 1, T[2]); R(Math.round(n * 0.87) - 4 - j * 2, 9 + j, 2, 1, T[2]); }
   R(0, 0, n, 9, T[1]); R(0, 0, n, 1, T[4]); R(0, 1, n, 1, T[2]); R(1, 8, n - 2, 1, T[0]); R(-2, 2, 2, 5, T[2]); R(n, 2, 2, 5, T[2]);
-  // the deck's own paint says the zones even where no lamp stands
-  for (let i = 0; i < n; i++) { const z = zone((i + 0.5) / n - 0.5), col = win ? GD : SOFT[z]; R(i, 0, 1, 2, mix(T[2], col, (0.2 + 0.35 * (z / 2)) * (0.25 + 0.75 * on))); }
-  const step = s === 1 ? 9 : 8, m = Math.floor(n / step), o = Math.round((n - (m - 1) * step) / 2); for (let i = 0; i < m; i++) { const a = o + i * step, z = zone(a / n - 0.5), col = win ? GD : SOFT[z], k = on * (win ? 1 : [0.55, 0.8, 1][z]), h = z === 2 ? 3 : 2; R(a - 2, 3, 4, 4, T[0]); R(a - 1, 3.5, 2, h, mix(T[2], col, k)); if (k > 0.4) { R(a - 1, 3.5, 1, 1, "#FFFFFF", 0.75 * k); glow(c, X + a * q, y + 4.5 * q, (z === 2 ? 11 : 8) * (s < 1 ? 0.9 : 1), col, 0.5 * k); } }
+  // the paint: a bright lip, a flat face, a shaded foot, and a dark joint where one zone meets the next. It is colour on steel, so it throws no light upward
+  for (let i = 0; i < n; i++) { const z = zone((i + 0.5) / n - 0.5), col = win ? GD : PAINT[z], k = 0.3 + 0.7 * on, joint = i > 0 && zone((i - 0.5) / n - 0.5) !== z; if (joint) { R(i, 0, 1, 8, T[0]); continue; } R(i, 0, 1, 1, mix(T[2], mix(col, "#FFFFFF", 0.45), k)); R(i, 1, 1, 5, mix(T[1], mix(col, "#1A0E30", 0.14), k)); R(i, 6, 1, 2, mix(T[1], mix(col, "#1A0E30", 0.46), k)); }
+  // lamps, evenly inside each zone so none sits on a joint
+  const lamps = [[-0.5, -0.32, 2], [-0.32, -0.115, 3], [-0.115, 0.115, 3], [0.115, 0.32, 3], [0.32, 0.5, 2]].flatMap(([a, b, m]) => { const k = s === 1 ? m : 1; return Array.from({ length: k }, (_, i) => Math.round((0.5 + a + ((i + 0.5) / k) * (b - a)) * n)); }); for (const a of lamps) { const z = zone(a / n - 0.5), col = win ? GD : SOFT[z], k = on * (win ? 1 : [0.75, 0.85, 1][z]), h = z === 2 ? 3 : 2; R(a - 2, 3, 4, 4, T[0]); R(a - 1, 3.5, 2, h, mix(T[2], col, k)); if (k > 0.4) { R(a - 1, 3.5, 1, 1, "#FFFFFF", 0.75 * k); glow(c, X + a * q, y + 4.5 * q, (z === 2 ? 10 : 8) * (s < 1 ? 0.9 : 1), col, 0.4 * k); } }
   for (const a of [-4, n + 3]) { R(a, -7, 1, 11, T[3]); R(a - 1, -9, 3, 2, mix("#3A2A4E", win ? GD : "#E88AA0", 0.25 + 0.6 * on)); if (on > 0.4) glow(c, X + a * q, y - 8 * q, 9, win ? GD : "#E88AA0", 0.5 * on); }
 }
 /* ── instruments: the dials stay; the pad lights are square lamps and the fuel a column of cells ── */

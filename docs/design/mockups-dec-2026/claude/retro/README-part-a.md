@@ -7,6 +7,8 @@ Play area under the header: **390 × 792 px** on a 390 × 844 phone, **375 × 61
 
 ## Round 3: back to retro
 
+Joe has signed Hover, Gold Rush, Breaker and Meteor as drawn here, and passed Blockzone in round 2.
+
 Joe passed Blockzone and asked for more pixel character in the other five. Small objects now have stepped edges, the stars are square, and explosions throw a few chunky square sparks. The glow and depth stay.
 
 - **Round 2 beside round 3, all five games**: `round-3/compare-sheet.webp`.
@@ -22,7 +24,7 @@ What changed:
   - Four layers of ground, each harder to dig and each looking it: loose soil, stony clay, slate, hard rock. They are drawn 20 rows each.
   - A readout, "Depth 43 of 80", at the top left. Under it a slim gauge of the four layers shows the digger's depth and never the finds.
   - On a loss the digger is still far below the depot, and the gauge shows how far it had to go.
-- **Touchdown**: no beams. The pad's zones are small lamps set into the deck: soft green in the middle, amber each side, dull red at the ends. The background is the pixel sky, mountains and moon base from the earlier Claude trial, without its planet. On the win each pad sends up one bright square star in place of a beam.
+- **Touchdown** (redrawn once more at Joe's word): no beams. The landing pad is painted in its three zones again, green in the middle, yellow each side and red at the ends, with small soft lamps set inside each zone. The paint throws no light upward. The background is the pixel sky, mountains and moon base from the earlier Claude trial, without its planet. On the win every pad turns gold and sends up one bright square star in place of a beam.
 - **Breaker**: the paddle sits 36 px higher, the falling perk is 27 × 18 px, and the bricks are those of Codex's rounds 3 and 4, redrawn pixel for pixel.
 - **Meteor**: the field is 26 × 48 cells in place of 19 × 34, and the comet, stars, rocks, wormholes, shields and warning rings are all drawn smaller to suit. The rocks are pixel art in a few flat tones. The stars are those of Codex's round 4.
 
