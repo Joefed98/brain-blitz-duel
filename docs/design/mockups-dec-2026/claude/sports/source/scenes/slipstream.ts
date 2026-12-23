@@ -863,8 +863,8 @@ export const shots: Shot[] = [
       const s = -11.5;
       const e = look(
         c,
-        on(s - 4.2, 2.8, 2.7),
-        on(s + 9, 1.15, tallOf(c) ? 0.9 : 0.35),
+        on(s - 4.2, 2.8, 3.6),
+        on(s + 9, 0.45, tallOf(c) ? -0.9 : -1.2),
         62,
         0.9,
         1.5,

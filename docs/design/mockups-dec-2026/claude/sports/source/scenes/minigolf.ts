@@ -1397,14 +1397,75 @@ const ahead = (d: number, r: number, side = 0): [number, number] => [
   -Math.cos(d) * r + Math.sin(d) * side,
 ];
 /** The signed strike camera: close behind the ball and low, pitched so the ball stands clear above the buttons. */
-function strike(c: Ctx, b: V3, d: number) {
+const strikeView = (c: Ctx, b: V3, d: number): [V3, V3, number] => {
   const tall = c.size.h / c.size.w > 1.8,
     [bx, bz] = ahead(d, tall ? -1.62 : -1.66),
     [tx, tz] = ahead(d, 4.2);
-  c.cam(
+  return [
     [b[0] + bx, tall ? 0.94 : 0.92, b[2] + bz],
     [b[0] + tx, tall ? -0.3 : -0.42, b[2] + tz],
     tall ? 58 : 50,
+  ];
+};
+const strike = (c: Ctx, b: V3, d: number) => void c.cam(...strikeView(c, b, d));
+/** The holes the sweep is drawn on: the tee, the aim, the first club and the cup. */
+const SWEEPS = {
+  1: {
+    hole: hole1,
+    done: 0,
+    b: [-0.5, 0.074, 0] as V3,
+    d: -0.012,
+    chip: false,
+    power: 0.62,
+    par: 4,
+    cup: [1.0, -7.35],
+  },
+  3: {
+    hole: hole3,
+    done: 2,
+    b: [0.42, 0.074, 0.1] as V3,
+    d: Math.atan2(1.35 - 0.42, 5.45),
+    chip: true,
+    power: 0.74,
+    par: 3,
+    cup: [1.05, -8.0],
+  },
+} as const;
+/** The opening of a hole: a second from above and to one side with everything in it, then down behind the ball.
+ *  `t` in seconds: 0 to 1 the slow drift over the hole, 1 to 1.6 the drop, 1.6 settled and ready to play. */
+function sweep(c: Ctx, n: 1 | 3, t: number) {
+  const q = SWEEPS[n],
+    b: V3 = [...q.b],
+    tall = c.size.h / c.size.w > 1.8,
+    low = strikeView(c, b, q.d),
+    k = smooth(1, 1.6, t),
+    f = clamp(t),
+    // the drift: from high on the player's right, round towards the tee
+    eye0: V3 = tall
+      ? [lerp(1.7, 0.95, f), lerp(7.6, 6.7, f), lerp(5.3, 5.6, f)]
+      : [lerp(1.8, 1.0, f), lerp(7.2, 6.4, f), lerp(5.2, 5.5, f)],
+    at0: V3 = [lerp(-0.22, -0.12, f), 0, tall ? -3.6 : -3.55],
+    mix = (a: V3, e: V3, w: number): V3 => [
+      lerp(a[0], e[0], w),
+      lerp(a[1], e[1], w),
+      lerp(a[2], e[2], w),
+    ];
+  c.cam(mix(eye0, low[0], k), mix(at0, low[1], k), lerp(tall ? 60 : 50.5, low[2], k));
+  q.hole(c, q.done);
+  ballAt(c, b);
+  if (t >= 1.6) {
+    pile(c, b, q.d);
+    power(c, [b[0], 0.01, b[2]], q.d, q.power, 0.23);
+    aimLine(c, b, q.d, q.chip);
+    club(c, b, q.d, q.chip ? 0.48 : 0.46, q.par, q.par, q.chip);
+    c.hud.innerHTML = btn(q.chip) + mapBtn();
+    return;
+  }
+  // ball and cup each hold a soft light while the camera is up, and let it go as it comes down
+  const g = 1 - k;
+  c.scene.add(
+    glow("#ffffff", 0.75, 0.4 * g, [b[0], 0.12, b[2]]),
+    glow("#fff3c4", 1.0, 0.75 * g, [q.cup[0], 0.1, q.cup[1]]),
   );
 }
 /** The cut pile, blade by blade, where the camera is close enough to see it. */
@@ -1732,6 +1793,12 @@ export const shots: Shot[] = [
       c.hud.innerHTML = btn(false) + mapBtn();
     },
   },
+  ...([1, 3] as const).flatMap((n) =>
+    [0, 1, 1.3, 1.6].map((t, i) => ({
+      name: `sweep${n}-${i + 1}`,
+      run: async (c: Ctx) => sweep(c, n, t),
+    })),
+  ),
   {
     name: "chip",
     async run(c) {

@@ -742,10 +742,11 @@ const chase = (
   } = {},
 ) => {
   const tall = c.size.h / c.size.w > 1.8,
-    d = (o.d ?? 6.3) * (tall ? 1 : 0.97);
+    d = (o.d ?? 5.7) * (tall ? 1 : 1.12);
+  // tipped down: the horizon in the top quarter, the bend ahead across the middle, the car still low in the picture
   return c.cam(
-    [o.dx ?? 0, o.h ?? 2.55, d],
-    [o.at?.[0] ?? 0, (o.at?.[1] ?? 0.55) + (tall ? 0 : -0.1), o.at?.[2] ?? -9],
+    [o.dx ?? 0, o.h ?? 3.9, d],
+    [o.at?.[0] ?? 0, (o.at?.[1] ?? -1.9) + (tall ? 0 : 0.7), o.at?.[2] ?? -9],
     (o.fov ?? 66) * (tall ? 1 : 0.86),
     o.roll ?? 0,
   );
@@ -2181,7 +2182,7 @@ export const shots: Shot[] = [
   {
     name: "park",
     async run(c) {
-      chase(c, { at: [-0.1, 0.45, -9], dx: 0.35, roll: 1.2 });
+      chase(c, { at: [-0.1, -1.9, -9], dx: 0.35, roll: 1.2 });
       await park(c);
       await car(c, [0.3, 0, 0], 180 + 2.5, { soldier: true, spin: true, steer: 3, roll: -0.8 });
       vortex(c, 2.5, [0.3, 0, 0]);
@@ -2191,7 +2192,7 @@ export const shots: Shot[] = [
   {
     name: "harbour",
     async run(c) {
-      chase(c, { at: [-0.6, 0.45, -9], dx: 0.1, roll: -1.2 });
+      chase(c, { at: [-0.6, -1.9, -9], dx: 0.1, roll: -1.2 });
       await harbour(c);
       await car(c, [-0.2, 0, 0], 180 + 5, { soldier: true, spin: true, steer: 5, roll: -1 });
       vortex(c, 5, [-0.2, 0, 0]);
@@ -2201,7 +2202,7 @@ export const shots: Shot[] = [
   {
     name: "ridge",
     async run(c) {
-      chase(c, { at: [0.2, 0.45, -9], dx: 0.4 });
+      chase(c, { at: [-0.45, -1.9, -9], dx: 0.4 });
       await ridgeLoop(c);
       await car(c, [0.3, 0, 0], 180 + 1, { soldier: true, spin: true });
       vortex(c, 1, [0.3, 0, 0]);

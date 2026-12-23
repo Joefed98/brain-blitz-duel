@@ -1110,7 +1110,7 @@ function highArch(s: T.Object3D, i: number, split?: [string, string]): void {
   const z = gate(i).z - 3.2,
     y = fall(z),
     m0 = mid(z),
-    h = 8.4,
+    h = 7.2,
     wh = mat("#f3f6fb", 0.4, 0, { clearcoat: 0.4 }),
     nv = mat(NAVY, 0.35, 0.2, { clearcoat: 0.7 });
   for (const e of [-1, 1])
@@ -1341,8 +1341,14 @@ const ride = (c: Ctx, x: number, z: number, next: number, up = 0): V3 => {
   const g = gate(next),
     tx = lerp(x, g.x, 0.78),
     e = Y(lerp(x, g.x, 0.2), z + 6.9, 0);
-  e[1] = hill(x, z + 6.9) + 4.8;
-  return look(c, e, [tx, hill(0, z - 9) + 0.75 + up, z - 9], 60, up ? 0.95 : 0.86);
+  e[1] = hill(x, z + 6.9) + 5.7;
+  return look(
+    c,
+    e,
+    [tx - (up && !tallOf(c) ? 0.3 : 0), hill(0, z - 9) - 0.9 + up, z - 9],
+    60,
+    up ? 0.89 : 0.86,
+  );
 };
 /** Snow off the outside edge; `side` +1 throws it to the right of the screen. */
 function billow(c: Ctx, x: number, z: number, side: number): void {
