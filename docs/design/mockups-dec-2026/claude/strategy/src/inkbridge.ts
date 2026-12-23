@@ -8,8 +8,11 @@ import { bank, settle, sky } from "./sky";
 type P = { x: number; y: number };
 type Level = (typeof data)["mid"];
 const BANDS = ["#FF3B4E", "#FF8A1F", "#FFD923", "#35D05A", "#28B4FF", "#4B62FF", "#A44BFF"],
+  // The ink bar's own set: the same seven, each at full strength.
+  INK = ["#FF1F3D", "#FF7A00", "#FFD400", "#12C94A", "#00A6FF", "#4456FF", "#B03CFF"],
   NAVY = "#17143A";
-const RAIL = 17,
+/** The drawn line, edge and all: 12 px across on the taller phone, which is today's live rail (INK_RIBBON_HALF is 6). */
+const RAIL = 12.6,
   COIN = 17;
 
 /** The pieces spread over the taller course by hand: how far across (0 to 390) and how far down from the dropper to the pot (0 to 1). */
@@ -246,7 +249,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
     const seg = L.segs.find((g) => x >= Math.min(g.x0, g.x1) && x <= Math.max(g.x0, g.x1));
     if (!seg) return Y(y);
     const on1 = lerp(seg.y0, seg.y1, (x - seg.x0) / (seg.x1 - seg.x0 || 1));
-    return Y(on1) + (y - on1) * s;
+    return Y(on1) + (y - on1 + (17 - RAIL) / 2) * s;
   };
   if (!full) {
     const q =
@@ -279,46 +282,59 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
   }
   if (win && k === 1) glow(c, px, py - 6 * s, 74 * s, "#FFD24A", 0.7);
   if (win && k === 2) fountain(c, a["br-coin"], px, py - 14 * s, s);
-  // ---- the ink: one slim bar with its par tick, and the ten levels under it
+  // ---- the ink: one slim bar in the rainbow's own full colours, its gold par mark, and the ten levels under it. What is
+  // left is at full strength; what is spent keeps its colour, but unlit.
   const bx = 14,
     bw = w - 28,
-    by = 9,
-    bh = 12,
-    share = win ? L.used / L.ink : drawn ? L.used / L.ink : 0,
-    par = L.par / L.ink;
+    by = 8,
+    bh = 14,
+    share = drawn ? L.used / L.ink : 0,
+    par = L.par / L.ink,
+    left1 = bw * (1 - share);
   c.save();
-  c.shadowColor = "rgba(10,20,80,0.4)";
+  c.shadowColor = "rgba(10,20,80,0.5)";
   c.shadowBlur = 10;
   c.shadowOffsetY = 3;
-  c.fillStyle = "rgba(18,22,74,0.62)";
+  c.fillStyle = NAVY;
   rr(c, bx, by, bw, bh, bh / 2);
   c.fill();
   c.restore();
-  const left1 = bw * (1 - share);
   c.save();
   rr(c, bx + 2, by + 2, bw - 4, bh - 4, (bh - 4) / 2);
   c.clip();
   const ig = c.createLinearGradient(bx, 0, bx + bw, 0);
-  BANDS.forEach((b, i) => ig.addColorStop(i / 6, b));
+  INK.forEach((b, i) => ig.addColorStop(i / 6, b));
   c.fillStyle = ig;
-  rr(c, bx + 2, by + 2, left1 - 4, bh - 4, (bh - 4) / 2);
-  c.fill();
-  c.fillStyle = "rgba(255,255,255,0.42)";
-  rr(c, bx + 4, by + 3, left1 - 8, 2.4, 1.2);
-  c.fill();
+  c.fillRect(bx, by, bw, bh);
+  c.fillStyle = "rgba(14,10,60,0.36)";
+  c.fillRect(bx + left1, by, bw - left1, bh);
+  const wet = vgrad(
+    c,
+    by + 2,
+    by + bh - 2,
+    "rgba(255,255,255,0.5)",
+    "rgba(255,255,255,0)",
+    "rgba(20,0,60,0.22)",
+  );
+  c.fillStyle = wet;
+  c.fillRect(bx, by, left1, bh);
+  if (share > 0) {
+    c.fillStyle = "#FFFFFF";
+    c.fillRect(bx + left1 - 1, by, 2, bh);
+  }
   c.restore();
   const tx = bx + bw * (1 - par);
   c.fillStyle = NAVY;
-  rr(c, tx - 3, by - 4, 6, bh + 8, 3);
+  rr(c, tx - 4, by - 5, 8, bh + 10, 4);
   c.fill();
-  c.fillStyle = "#FFFFFF";
-  rr(c, tx - 1.6, by - 2.6, 3.2, bh + 5.2, 1.6);
+  c.fillStyle = vgrad(c, by - 3, by + bh + 3, "#FFF6C2", "#FFC72E", "#F09A10");
+  rr(c, tx - 2.2, by - 3.2, 4.4, bh + 6.4, 2.2);
   c.fill();
   const done = win ? (k === 1 ? 9 : 10) : loss ? 7 : mid ? 5 : 0,
     now = win ? (k === 1 ? 9 : -1) : done;
   for (let i = 0; i < 10; i++) {
     const x = L.spout < 195 ? w - 22 - (9 - i) * 16 : 22 + i * 16,
-      y = by + bh + 15,
+      y = by + bh + 14,
       lit = i < done;
     if (lit) glow(c, x, y, 11, "#FFD24A", 0.6, "source-over");
     c.fillStyle = lit
@@ -348,8 +364,10 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, frame }) => {
   };
 };
 
-/** A thick rainbow rail: seven bands across its width, an ink edge, and a wet light along the top. */
-function rail(c: Ctx, p: P[], wide: number, al: number): void {
+/** A rainbow rail: seven bands across its width, an ink edge, and a wet light along the top. */
+function rail(c: Ctx, p: P[], across: number, al: number): void {
+  const edge = 0.9,
+    wide = across - edge * 2;
   const norm = p.map((_, i) => {
     const u = p[Math.max(0, i - 1)]!,
       v = p[Math.min(p.length - 1, i + 1)]!,
@@ -371,11 +389,11 @@ function rail(c: Ctx, p: P[], wide: number, al: number): void {
   c.lineCap = c.lineJoin = "round";
   c.save();
   c.shadowColor = "rgba(14,28,96,0.42)";
-  c.shadowBlur = 16;
-  c.shadowOffsetY = 9;
+  c.shadowBlur = 13;
+  c.shadowOffsetY = 7;
   path(0);
   c.strokeStyle = NAVY;
-  c.lineWidth = wide + 3.6;
+  c.lineWidth = across;
   c.stroke();
   c.restore();
   const o = offscreen(c.canvas.width, c.canvas.height, 1),

@@ -39,7 +39,7 @@ const BLUE = "#1F6BFF",
   AMBER = "#FF9A1F",
   PLATE = "#19D98B",
   LOCK = "#C05BFF",
-  CAP = "#FFCF74";
+  CAP = "#CF9C10";
 interface Maze {
   C: number;
   R: number;
@@ -206,6 +206,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     walnut2 = await picture(walnutUrl, [1, 1]);
   const tall = h > 700,
     held = frame === "held",
+    dip = frame.startsWith("dip"),
     k = Number(frame.split("-")[1] ?? 0),
     win = frame.startsWith("win"),
     loss = frame.startsWith("loss"),
@@ -228,7 +229,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     w,
     h,
     lean: 9,
-    fov: 17,
+    fov: 28,
     mid: [0, 0, 0],
     at: midY,
     margin: (w - cell * 2 * HW) / 2,
@@ -268,10 +269,15 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   }
 
   // The bench the table stands on, low enough for the lowest corner of the leaning table.
-  const low = -1.55;
+  const low = -1.95;
   const bench = new Mesh(
     new PlaneGeometry(60, 60),
-    new MeshStandardMaterial({ map: walnut, color: "#B07A50", roughness: 0.55 }),
+    new MeshStandardMaterial({
+      map: walnut,
+      color: "#C09C5E",
+      roughness: 0.6,
+      envMapIntensity: 0.5,
+    }),
   );
   walnut.repeat.set(5, 5);
   bench.rotation.x = -Math.PI / 2;
@@ -288,13 +294,16 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
 
   const table = new Group();
   scene.add(table);
-  const lean: [number, number] = mid
-    ? [0.05, 0.05]
-    : loss && k === 1
-      ? [0.03, -0.04]
-      : win && k === 1
-        ? [-0.05, 0.03]
-        : [0, 0];
+  // The strip: level, half over, right over to the side the player pushes.
+  const lean: [number, number] = dip
+    ? [0, [0, 0, 0.12, 0.23][k]!]
+    : mid
+      ? [0.05, 0.08]
+      : loss && k === 1
+        ? [0.03, -0.04]
+        : win && k === 1
+          ? [-0.05, 0.03]
+          : [0, 0];
   table.rotation.set(lean[0], 0, -lean[1]);
   const X = (i: number) => (i % C) - C / 2 + 0.5,
     Z = (i: number) => Math.floor(i / C) - R / 2 + 0.5;
@@ -302,13 +311,12 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   table.add(
     prop(set, `frame-${C}x${R}`, {
       walnut: (m) => {
-        m.color = new Color("#FFFFFF").multiplyScalar(0.95);
-        m.color = new Color("#8A4A26");
-        m.clearcoat = 0.7;
+        m.color = new Color("#7A3410");
+        m.clearcoat = 0.5;
       },
     }),
   );
-  // The floor, dark, with true holes for the pits, the cups and the plate.
+  // The floor, polished red-brown walnut, with true holes for the pits, the cups and the plate.
   const floor = new Shape();
   floor.moveTo(-C / 2, -R / 2);
   floor.lineTo(C / 2, -R / 2);
@@ -330,10 +338,11 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     g,
     new MeshPhysicalMaterial({
       map: walnut2,
-      color: "#6E3B22",
+      color: new Color("#CE7A1C").multiplyScalar(1.7),
       roughness: 0.6,
-      clearcoat: 0.12,
-      clearcoatRoughness: 0.25,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.42,
+      envMapIntensity: 0.25,
     }),
   );
   ground.position.y = -0.12;
@@ -378,12 +387,12 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   });
   for (const i of M.ice) table.add(box(0.99, 0.03, 0.99, iceM, X(i), 0.012, Z(i)));
 
-  // Walls: tall walnut with a light maple cap; the win runs light through them from the cups outward.
+  // Walls: tall and gold, the top edge brightest; the win runs light through them from the cups outward.
   const front = win ? [0, 0, 5.5, 99][k]! : 0,
     WH = 0.6,
     WT = 0.13;
   const heart = [(X(M.cup[0]) + X(M.cup[1])) / 2, (Z(M.cup[0]) + Z(M.cup[1])) / 2] as const;
-  const side = new MeshStandardMaterial({ color: "#9A5A30", roughness: 0.45 });
+  const side = new MeshStandardMaterial({ color: "#8A6206", roughness: 0.45, metalness: 0.2 });
   const lit: [number, number, number][] = [];
   const put = (x: number, z: number, along: boolean) => {
     const L = 1 + WT,
@@ -392,10 +401,10 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     const on = win && k >= 2 ? smooth((front - cup0) / 2.2) : 0;
     const cap = new MeshStandardMaterial({
       color: CAP,
-      roughness: 0.34,
-      metalness: 0.35,
-      emissive: "#FFB637",
-      emissiveIntensity: on * 1.05 + 0.05,
+      roughness: 0.42,
+      metalness: 0.25,
+      emissive: "#FFA414",
+      emissiveIntensity: on * 0.62 + 0.03,
     });
     table.add(a, box(along ? L : WT + 0.035, 0.055, along ? WT + 0.035 : L, cap, x, WH + 0.02, z));
     if (on > 0.3) lit.push([x, WH, z]);
@@ -445,7 +454,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a);
   const gates: { x: number; z: number; turn: number; hue: string; open: boolean }[] = [];
   // Held: the plate keeps it open. Locked: the other marble is through, and it stays open for good.
-  const isOpen = { plate: frame !== "start", lock: win || loss };
+  const isOpen = { plate: frame !== "start" && !dip, lock: win || loss };
   for (let i = 0; i < C * R; i++) {
     if (i % C < C - 1) {
       if (M.wr[i]) put(X(i) + 0.5, Z(i), false);
@@ -526,7 +535,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   }
   const homes = win ? 2 : loss ? 1 : 0;
   const blue: [string, string, string] = ["#1257E8", "#7FC0FF", "#0A2E9C"],
-    amber: [string, string, string] = ["#F28A0E", "#FFE08A", "#B34A00"];
+    amber: [string, string, string] = ["#F27A06", "#FFC24A", "#B34200"];
   /** A flat round of the marble's own swirl, for its cup's ring. */
   const hoop = ([base, light, deep]: [string, string, string]) =>
     painted(256, 256, (p) => {
@@ -629,6 +638,21 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
       n = Math.min(i + 1, p.length - 1);
     return [lerp(X(p[i]!), X(p[n]!), q - i), lerp(Z(p[i]!), Z(p[n]!), q - i)];
   };
+  /** The longest open runs across the table, left to right, one in its upper part and one in its lower. */
+  const runs = (): number[][] => {
+    const busy = new Set([...M.pits, ...M.cup, M.plate, M.key]),
+      all: number[][] = [];
+    for (let y = 0; y < R; y++)
+      for (let x = 0; x < C; x++) {
+        const run = [y * C + x];
+        while (!M.wr[run[run.length - 1]!] && run[run.length - 1]! % C < C - 1)
+          run.push(run[run.length - 1]! + 1);
+        if (!run.some((i) => busy.has(i))) all.push(run);
+      }
+    all.sort((a, b) => b.length - a.length);
+    const up = all.find((q) => q[0]! < C * 8)!;
+    return [up, all.find((q) => q[0]! > C * 9)!];
+  };
   const gi = M.way2.indexOf(M.gate[1]);
   const spots: { hue: [string, string, string]; x: number; z: number; y: number }[] = [];
   const add = (hue: [string, string, string], [x, z]: [number, number], y = 0.46) => {
@@ -638,6 +662,13 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   if (frame === "start") {
     add(blue, [X(M.start[0]), Z(M.start[0])]);
     add(amber, [X(M.start[1]), Z(M.start[1])]);
+  } else if (dip) {
+    // Each ball in its own open run, let go at the left and rolling to the low side as the table goes over.
+    for (const [hue, run] of [
+      [blue, runs()[0]!],
+      [amber, runs()[1]!],
+    ] as const)
+      add(hue, along(run, [0, 0, 0.4, 1][k]!));
   } else if (mid) {
     // Held: blue sits in the dish while amber goes through. Then the gate is locked, and blue is free to leave.
     const out = [M.plate];
@@ -699,19 +730,20 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   }
   const pr = (padR / px1) * 1.05;
   for (const nme of ["pad", "pad-marks"]) {
-    const m = prop(set, nme);
+    const m = prop(set, nme, { dark: (q) => (q.color = new Color("#331808")) });
     m.scale.set(pr, pr * 1.2, pr);
     m.position.set(0, low + 0.27, pz);
     scene.add(m);
   }
   const knob = prop(set, "knob");
   knob.scale.setScalar(pr);
-  knob.position.set(lean[1] * 5 * pr, low + 0.25, pz + lean[0] * 5 * pr);
+  const push = (q: number) => Math.min(0.62, q * 5) * pr;
+  knob.position.set(push(lean[1]), low + 0.25, pz + push(lean[0]));
   scene.add(knob);
 
   if (win)
     for (const u of M.cup) {
-      const l = new PointLight("#FFC25A", [0, 5, 16, 14][k]!, 9, 1.6);
+      const l = new PointLight("#FFB040", [0, 5, 7, 6][k]!, 9, 1.6);
       l.position.set(X(u), 1.5, Z(u));
       table.add(l);
     }
@@ -727,6 +759,31 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
   c.drawImage(deep, 0, 0, w, h);
 
   const P = (x: number, y: number, z: number) => at(cam, table, [x, y, z]);
+  // The bench falls away into shadow at the corners of the room; the table and the pad stay in the lamplight.
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, w, h);
+  (
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const
+  ).forEach(([a, b], n) => {
+    const q = P(a * HW, 0.6, b * HR);
+    if (n) c.lineTo(q.x, q.y);
+    else c.moveTo(q.x, q.y);
+  });
+  c.closePath();
+  c.clip("evenodd");
+  const fall = c.createRadialGradient(w / 2, padY - 30, padR, w / 2, padY - 30, w * 0.78);
+  fall.addColorStop(0, "rgba(255,176,92,0.1)");
+  fall.addColorStop(0.35, "rgba(30,12,2,0)");
+  fall.addColorStop(1, "rgba(20,8,1,0.62)");
+  c.fillStyle = fall;
+  c.fillRect(0, 0, w, h);
+  c.restore();
   for (const q of gates)
     if (q.open)
       for (const s of [-1, 1]) {
@@ -745,7 +802,7 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
     M.cup.forEach((u, n) => {
       const p = P(X(u), 0.05, Z(u));
       if (k > 1 || !n) {
-        glow(c, p.x, p.y, [0, 46, 92, 78][k]!, n ? "#FFB13A" : "#5CA0FF", 0.9);
+        glow(c, p.x, p.y, [0, 46, 92, 78][k]!, n ? "#FF9A1E" : "#3E8CFF", 0.62);
       }
     });
     for (const q of lit) {
@@ -788,7 +845,16 @@ export const draw: MockModule["draw"] = async ({ ctx: c, w, h, ratio, frame, dee
 
   // Time left to this maze's par, engraved on a small brass plate at the head of the rim.
   const top = P(0, 0.68, -R / 2 - edge / 2),
-    par = frame === "start" ? "0:14" : mid ? "0:08" : win ? "0:03" : "0:00",
+    par =
+      frame === "start"
+        ? "0:14"
+        : dip
+          ? ["", "0:12", "0:12", "0:11"][k]!
+          : mid
+            ? "0:08"
+            : win
+              ? "0:03"
+              : "0:00",
     pw = 40,
     ph = 17;
   c.save();

@@ -2,7 +2,7 @@
 from kit import *
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-BRASS = pbr("brass", "#E9AE4B", metal=1, rough=0.24)
+BRASS = pbr("brass", "#E3A012", metal=1, rough=0.22)
 WALNUT = pbr("walnut", "#6B3A1E", rough=0.34, coat=0.6)
 DARK = pbr("dark", "#1A1210", rough=0.5)
 PAIR = pbr("pair", "#FFFFFF", rough=0.25, coat=0.6)
@@ -66,12 +66,16 @@ out.append(join("marble", [ball("m", 1, (0, 0, 0), GLASS, seg=48)]))
 
 
 def frame(C, Rw):
-    """Walnut rails with rounded mitres, a brass inlay on top and brass corner straps."""
+    """Walnut rails between two gold beads, with a gold band outside and gold corner straps."""
     t, hgt, parts = 0.36, 0.66, []
     for s in (-1, 1):
         parts.append(box("h", (C + 2 * t, t, hgt + 0.5), (0, s * (Rw / 2 + t / 2), hgt / 2 - 0.25), WALNUT, 0.07))
         parts.append(box("v", (t, Rw + 0.02, hgt + 0.5), (s * (C / 2 + t / 2), 0, hgt / 2 - 0.25), WALNUT, 0.07))
-        parts.append(box("ih", (C + 0.3, 0.07, 0.04), (0, s * (Rw / 2 + t * 0.52), hgt), BRASS, 0.012)); parts.append(box("iv", (0.07, Rw + 0.3, 0.04), (s * (C / 2 + t * 0.52), 0, hgt), BRASS, 0.012))
+        # A gold bead along both top edges of the rail, and a gold band round the outside of the table.
+        for off, w in ((0.045, 0.09), (t - 0.045, 0.09)):
+            parts.append(box("bh", (C + 2 * off, w, 0.09), (0, s * (Rw / 2 + off), hgt), BRASS, 0.03)); parts.append(box("bv", (w, Rw + 2 * off, 0.09), (s * (C / 2 + off), 0, hgt), BRASS, 0.03))
+        for zz in (0.36, -0.3):
+            parts.append(box("oh", (C + 2 * t, 0.05, 0.1), (0, s * (Rw / 2 + t), zz), BRASS, 0.015)); parts.append(box("ov", (0.05, Rw + 2 * t, 0.1), (s * (C / 2 + t), 0, zz), BRASS, 0.015))
         for q in (-1, 1):
             x, y = s * (C / 2 + t / 2), q * (Rw / 2 + t / 2)
             parts.append(box("c", (t + 0.06, t + 0.06, hgt + 0.54), (x, y, hgt / 2 - 0.25), BRASS, 0.08)); parts.append(cyl("cs", 0.07, 0.04, (x, y, hgt + 0.03), BRASS, 20, 0.012))
