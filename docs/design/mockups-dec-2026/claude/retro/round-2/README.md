@@ -1,5 +1,7 @@
 # Retro mockups, part B, round 2 (22 December 2026)
 
+**Replaced by [round 3](../round-3/README.md) for all five games. Kept as a record.**
+
 Pictures only. Round 1 combined with the features Joe named from Codex's round 5. Play area 390 × 792 px at 390 × 844 and 375 × 615 px at 375 × 667.
 
 **Where each game stands (Joe, 22 December 2026)**
