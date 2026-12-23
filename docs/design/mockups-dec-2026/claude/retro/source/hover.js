@@ -70,7 +70,7 @@ function gateA(c, x, y0, y1, dir, col, k, open, cap = clampEnd) {
   const st = 21, e = open === 1 ? y1 : y0;
   for (let i = 0; i * st < len + st; i++) {
     const yy = open === 1 ? e - 13 - i * st : e + 13 + i * st, a = lerp(1, 0.2, Math.min(1, (i * st) / 270)) * k, d = dir * 7;
-    c.globalCompositeOperation = "lighter"; c.lineJoin = "miter"; c.lineCap = "butt"; if (!dir && K.mark) { K.mark(c, x, yy, col, a); continue; }
+    c.globalCompositeOperation = "lighter"; c.lineJoin = "miter"; c.lineCap = "butt";
     for (const [w, al, cc] of [[13, 0.2, col], [6, 0.95, col], [2, 0.75, "#FFFFFF"]]) { c.strokeStyle = css(cc, al * a); c.lineWidth = w; c.beginPath(); c.moveTo(x - HALF - 1, yy + d); c.lineTo(x, yy - d); c.lineTo(x + HALF + 1, yy + d); c.stroke(); }
   }
   c.globalCompositeOperation = "source-over";
@@ -209,7 +209,7 @@ function options(style) {
 }
 const PICK = "A";
 /** The parts round 2 swaps for its own; round 1 uses these. */
-const K = { sky, saucer, progress, streaks, cap: clampEnd, mark: null, still: false };
+const K = { sky, saucer, progress, streaks, cap: clampEnd, gate: null, still: false };
 /** The home straight's own lights, a row above and a row below: gold as the race is won, or going out one by one as the clock runs down. */
 function course(c, W, H, lit, col, head = false) {
   const n = 15; for (const y of [38, H - 52]) { c.fillStyle = "rgba(120,130,200,.3)"; c.fillRect(0, y - 0.7, W, 1.4);
@@ -263,7 +263,7 @@ export const scenes = {
     K.sky(c, W, H, { warm: "#C98A2A", a: 1.25 }); course(c, W, H, 1, GD); finishGate(c, W * 0.16, H, GD, 1); climb(c, W * 0.5, -30, H, 0.62); edgeLight(c, W, H, "#FFB52E", 0.3); K.progress(c, W, 1, GD); bloom(c, 11, 0.5); banked(c, W, H, [], true);
   },
   loss1(c, W, H) {
-    K.sky(c, W, H); course(c, W, H, 0.86, CY); finishGate(c, W * 0.9, H, "#8C9BE0", 0.15); gate(c, H, PICK, { x: 24, top: 0.3 * H, bot: 0.3 * H + 0.19 * H, dir: 0, col: K.mark ? CY : LI, k: 0.7 });
+    K.sky(c, W, H); course(c, W, H, 0.86, CY); finishGate(c, W * 0.9, H, "#8C9BE0", 0.15); if (K.gate) K.gate(c, H, 24, 0.3 * H, 0.49 * H, 0, CY); else gate(c, H, PICK, { x: 24, top: 0.3 * H, bot: 0.3 * H + 0.19 * H, dir: 0, col: LI, k: 0.7 });
     const x = W * 0.5, y = H * 0.4; for (const [dx, dy, r, w] of [[-46, 6, 15, 0.8], [-76, -2, 21, 0.45], [-112, -14, 28, 0.15], [-150, -30, 34, 0]]) smoke(c, x + dx, y + dy, r, 0.75, w);
     glow(c, x - 24, y + 4, 56, "#FF7A2A", 0.95); afterburn(c, x - 16, y + 4, 44); K.saucer(c, x, y, { tilt: 0.12, beam: 0.35 });
     for (const [q, L, w] of [[2.75, 62, 10], [2.35, 46, 8], [2.0, 34, 7]]) trail(c, x - 16 + Math.cos(q) * L, y + 6 + Math.sin(q) * L, x - 16, y + 6, w, "#FFD24A", 1); arc(c, x - 17, y - 9, x + 19, y + 1, 8, "#8FE8FF", 1.6); K.progress(c, W, 0.93); boost(c, W, H, 0.04); bloom(c, 9, 0.5);

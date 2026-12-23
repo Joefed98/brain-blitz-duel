@@ -5,14 +5,16 @@ Every picture is a canvas render at 2x. The header is the app's own, photographe
 
 Play area under the header: **390 × 792 px** on a 390 × 844 phone, **375 × 615 px** on a 375 × 667 phone.
 
-## Round 2: one pick open
+## Round 2: Joe's picks, all drawn in
 
-Joe signed Meteor, Blockzone, Breaker and Touchdown as drawn. Their wins and losses get a separate review later. From `round-2/ab-sheet.webp` he picked Hover's round 2 ship (A) and Gold Rush's raw finds (B); Gold Rush's full set is redrawn with them and approved.
+Joe signed Meteor, Blockzone, Breaker, Touchdown and Gold Rush (with the raw finds). Their wins and losses get a separate review later. Hover's full set is redrawn with his last pick:
 
-- **Hover's gates**: `round-2/hover/gate-cd-sheet.webp`, the same mid-play moment twice, both solid walls with one small arrow in the gap: up for rising, down for falling, flat for level. (Gates A and B, on `gate-ab-sheet.webp`, were turned down: A too heavy, B too much like a laser.)
-  - C is round 1's glass tube at half the width: a 20 px tube of dark glass lit from inside, with steel joints and a solid 32 px docking cap with a gold face.
-  - D is today's live gate, from the game's own drawing code: 40 px wide with 12 px courses, a centre seam and the bright lip, drawn sharper and lit. It takes this scene's three gate colours; today's are all pinks and violets.
-- D is the width the game already tests for a hit (40 px). C is half that, so building C means a thinner gate in the game too, which is a stamped gameplay change.
+- **Rising and falling gates** are today's live gate, from the game's own drawing code, sharper and lit: a 40 px brick column with a bright lip. Pink is rising, orange is falling.
+- **Level gates** are the glass tube: a 20 px tube lit from inside, with steel joints and a solid 32 px docking cap with a gold face.
+- **Every gate** has one small arrow in the gap: up, down or flat. On a correct pass it turns gold, the gate brightens and the boost line charges.
+- The game tests every gate for a hit at 40 px wide. The live gates already match; the tube needs its own thinner hit width, which is a stamped gameplay change.
+
+The sheets Joe picked from are kept: `round-2/ab-sheet.webp`, `round-2/hover/gate-ab-sheet.webp` and `round-2/hover/gate-cd-sheet.webp`.
 
 ## Round 2
 
@@ -20,7 +22,7 @@ My set combined with the features Joe named from Codex: start, mid-play, win and
 
 - **One sheet per game**: `round-2/<id>/<id>-sheet.webp`. Every frame is beside it at full size.
 - **Compare all six**: `round-2/compare-sheet.webp` (Codex, round 1 and round 2 side by side).
-- **The options Joe picked from**, kept as they were: `round-2/snake/comet-options-sheet.webp` (neither: he chose today's comet) and `round-2/hover/gate-options-sheet.webp` (he chose A, the arrow gate).
+- **The options Joe picked from**, kept as they were: `round-2/snake/comet-options-sheet.webp` (neither: he chose today's comet) and `round-2/hover/gate-options-sheet.webp` (he first chose A, the arrow gate, then the mix above).
 
 What each game is made of:
 
@@ -29,7 +31,7 @@ What each game is made of:
 - **Blockzone**: round 1's screens, kept. Only the white block is changed: it has a blue-grey edge now, because it was washing out.
 - **Breaker**: Codex's round 4 screen rebuilt shape for shape, with stronger colour and glow. The falling power-up is drawn larger than Codex's, because the brief asks for a big one. The finishes use the same bricks and striped paddle.
 - **Meteor**: round 1's sky, wormholes and shields, with no grid. Codex's stars, rocks and red incoming rings. The comet is today's live one: the gold ball for a head and one round bead per cell behind it, in the live colours. The recent tail glows gold to pink to violet; the older tail is dark indigo with a hard edge.
-- **Hover**: Codex's violet space with still stars and no streaks. Round 1's ship drawn smooth, its race line at the top and its gold boost line at the bottom. The arrow gate says how to fly it: pink arrows up for rising, orange arrows down for falling, and a flat blue-green arrow for level. Every gap edge has the gold cap. Mid-play shows a correct pass: the gate's arrows all light at once, a ring opens through the gap, and new light runs into the boost line.
+- **Hover**: Codex's violet space with still stars and no streaks. Round 1's ship drawn smooth, its race line at the top and its gold boost line at the bottom. Brick gates for rising and falling, glass tubes for level, as above. Mid-play shows a correct pass: the arrow turns gold, a ring opens through the gap, and new light runs into the boost line.
 
 ## Round 1: start here
 
