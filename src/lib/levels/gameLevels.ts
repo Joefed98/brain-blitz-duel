@@ -48,7 +48,7 @@ import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
 import { CB_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
-import { GOLDRUSH2_LEVELS_PLAIN } from "./goldrushLevels.data";
+import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
 import { BEAT_LEVELS_V13, BLOCKFALL6_LEVELS, BREAKER16_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_RACE_LEVELS, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
@@ -719,10 +719,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   chargebank: retroGameLevels(CB_LEVELS),
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 1's levels, each from its own proved deal.
   circuit: retroGameLevels(CIRCUIT_LEVELS),
-  // Gold Rush (goldrushRev 2, 22 Dec 2026; docs/arcade-standard/goldrush.md "goldrushRev 2"): the lever is the cave (open
-  // routes, rock, walled gems) and the TNT. Plain data mirroring the sim's GOLDRUSH2_LEVELS (goldrush2-check proves they
-  // agree); each level deals from its own proved list (goldrushDealV2.server.ts), every seed at 200.
-  goldrush: retroGameLevels(GOLDRUSH2_LEVELS_PLAIN),
+  // Gold Rush (goldrushRev 3, 23 Dec 2026; docs/arcade-standard/goldrush.md "goldrushRev 3"): the lever is the cave (its
+  // depth, open routes, rock, walled gems) and the TNT. Plain data mirroring the sim's GOLDRUSH3_LEVELS (goldrush3-check
+  // proves they agree); each level deals from its own proved list (goldrushDealV3.server.ts), every seed at 200.
+  goldrush: retroGameLevels(GOLDRUSH3_LEVELS_PLAIN),
   // Touchdown (touchdownRev 2, 22 Dec 2026; docs/arcade-standard/touchdown.md "touchdownRev 2"): the lever is the approach
   // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
   // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).

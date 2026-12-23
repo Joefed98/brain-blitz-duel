@@ -168,7 +168,7 @@ const BUILDERS: Record<string, Builder> = {
   // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.
   vertigo: sportsBuilder("Course points", (r) => b(r, "finished")),
   // Gold Rush (Dec 2026): gems out on the axis, escape, lives and depth as tiles.
-  // goldrushRev 2 (the surface depot): the value banked on the axis, how it was won as the tiles.
+  // goldrushRev 2 and 3 (the surface depot): the value banked on the axis, how it was won as the tiles.
   goldrush: (r, score) => ("trips" in r
     ? {
         axis: { value: Math.min(200, n(r, "banked")), max: 200, label: "Banked" },

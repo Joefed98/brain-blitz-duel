@@ -1,6 +1,6 @@
 /**
- * Gold Rush's stage and intro example for goldrushRev 2 (docs/arcade-standard/goldrush.md "goldrushRev 2"), plain until
- * the look is built. The controls (kind 10, one event a tick, the sim's own input format):
+ * Gold Rush's stage and intro example for goldrushRev 2 and 3 (docs/arcade-standard/goldrush.md), plain until the look is
+ * built; the round's own revision picks the rules. The controls (kind 10, one event a tick, the sim's own input format):
  *  - the four-way pad under the left thumb: a tap is one tile, held it keeps moving and digs; a press during a move is
  *    the queued turn; lifting it stops after the current tile (0);
  *  - TNT under the right thumb: one tap places one charge at the vehicle's tile (5);
@@ -14,7 +14,7 @@ import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
 import { withArcadeFx, type ArcadeFxSpec } from "@/lib/arcade/arcadeFx.renderer";
 import { GOLDRUSH_BG, GOLDRUSH_FX, goldrushScene } from "@/lib/arcade/goldrush.renderer";
 import {
-  goldrush2Checkpoint, GR2_CHECKPOINT_INTERVAL, GR2_DOWN, GR2_INPUT, GR2_LEFT, GR2_RECOVER, GR2_RECOVER_OFF, GR2_RELEASE, GR2_RIGHT, GR2_TNT, GR2_UP,
+  goldrush2Checkpoint, GR2_CHECKPOINT_INTERVAL, GR2_DOWN, GR2_INPUT, GR2_LEFT, GR2_RECOVER, GR2_RECOVER_OFF, GR2_RELEASE, GR2_RIGHT, GR2_TNT, GR2_UP, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT,
   type Goldrush2State,
 } from "@/lib/arcade/goldrush2";
 import { goldrush2ArtGame, GOLDRUSH2_WORLD_H, GOLDRUSH2_WORLD_W } from "@/lib/arcade/goldrush2.renderer";
@@ -179,19 +179,20 @@ const KEY_DIRS: Record<string, number> = {
 export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stage: PuzzleStageProps }) {
   const { locked, onSubmit, onDraftAnswer } = stage;
   const level = data.level ?? null;
+  const rev = data.goldrushRev === GOLDRUSH_REV_DEEP ? GOLDRUSH_REV_DEEP : GOLDRUSH_REV_DEPOT;
   // The latest state, read by the control band (display only; the stage's own loop owns the run).
   const live = useRef<Goldrush2State | null>(null);
   const held = useRef(0);
   const keysHeld = useRef<string[]>([]);
   const game = useMemo((): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> => {
-    const g = goldrush2ArtGame(level);
+    const g = goldrush2ArtGame(level, rev);
     return {
       ...g,
       draw: withArcadeFx(GOLDRUSH_FX as unknown as ArcadeFxSpec<Goldrush2State>, g.draw),
       init: (seed) => (live.current = g.init(seed)),
       step: (s, input) => (live.current = g.step(s, input)),
     };
-  }, [level]);
+  }, [level, rev]);
 
   return (
     <ArcadeCanvasStage

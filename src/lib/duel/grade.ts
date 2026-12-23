@@ -114,7 +114,7 @@ import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
-import { decodeGoldrush2Run, replayGoldrush2Run } from "./goldrush2";
+import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
@@ -2209,9 +2209,9 @@ function gradeUnderRev(
     // Gold Rush (Retro, Dec 2026): the move log replayed on the stored seed and level, by the round's own sim.
     case "goldrush": {
       const replayStart = performance.now();
-      if (puzzle.goldrushRev === 2) {
-        // goldrushRev 2 (22 Dec 2026, the surface depot): only banked value scores.
-        const run = replayGoldrush2Run(puzzle.seed, answer, puzzle.level ?? null);
+      if (puzzle.goldrushRev === 2 || puzzle.goldrushRev === 3) {
+        // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (23 Dec 2026, the deep dig): only banked value scores.
+        const run = (puzzle.goldrushRev === 3 ? replayGoldrush3Run : replayGoldrush2Run)(puzzle.seed, answer, puzzle.level ?? null);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         isCorrect = run.complete;
@@ -2230,6 +2230,7 @@ function gradeUnderRev(
           recoveries: run.recoveries,
           blasts: run.blasts,
           deepest: run.deepest,
+          ...(puzzle.goldrushRev === 3 ? { rows: run.state.rows } : {}),
           ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
           endedSeconds: run.endedSeconds,
           flagged: run.flagged,

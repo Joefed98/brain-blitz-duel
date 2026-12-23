@@ -142,9 +142,9 @@ import { puckRushRevealArt } from "./puckrush.renderer";
 import { replayVertigoRun } from "@/lib/duel/vertigo";
 import { vertigoRevealArt } from "./vertigo.renderer";
 import { goldrushDealOf, replayGoldrushRun } from "@/lib/duel/goldrush";
-import { replayGoldrush2Run } from "@/lib/duel/goldrush2";
+import { replayGoldrush2Run, replayGoldrush3Run } from "@/lib/duel/goldrush2";
 import type { GoldrushState } from "./goldrush";
-import { GOLDRUSH_REV_DEPOT, isGoldrush2 } from "./goldrush2";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT, isGoldrush2 } from "./goldrush2";
 import { drawGoldrush2 } from "./goldrush2.renderer";
 import { GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushArtGame, goldrushRevealArt } from "./goldrush.renderer";
 import { replayTouchdownRun, touchdownDealOf } from "@/lib/duel/touchdown";
@@ -376,6 +376,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     (p, a) => {
       const d = goldrushDealOf(p);
       const seed = d?.seed ?? seedOf(p);
+      if (d?.goldrushRev === GOLDRUSH_REV_DEEP) return replayGoldrush3Run(seed, a, d.level ?? null) as never;
       return d?.goldrushRev === GOLDRUSH_REV_DEPOT ? (replayGoldrush2Run(seed, a, d.level ?? null) as never) : replayGoldrushRun(seed, a, d?.level ?? null);
     },
     undefined,

@@ -18,6 +18,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Start at the surface depot. Dig through soil, leave permanent faster tunnels, collect deeper valuables and return physically to auto-bank and repair. **Trial** 90 seconds. No fuel, enemies, fog, inventory limits, weight, random hazards, depth multipliers or chamber buttons.
 
+**Agreed** · 23 December 2026 · **The hero** is a digger with a spiral drill, not a person.
+
 ## Cut
 
 **Agreed** · No reward for digging or surviving.
@@ -25,6 +27,18 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Change
 
 **Agreed** · Choose when to return. A deeper haul puts more unbanked treasure at risk.
+
+**Agreed** · 23 December 2026 · **The deep dig** (`goldrushRev` 3). How deep to go is the main decision. The numbers below are the starting point; Joe tunes them on his phone play, the value in the top half first.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Rows | 60 | 80 | 90 | 100 |
+| Loose finds worth 2 / 6 / 15 / 30 | 7 / 7 / 6 / 4 | 7 / 7 / 6 / 4 | 7 / 7 / 6 / 3 | 7 / 7 / 6 / 3 |
+| Walled pockets, two finds worth 30 each (double walled) | 1 (0) | 2 (0) | 3 (1) | 3 (1) |
+| Value in the top half | 56 | 56 | 56 | 56 |
+
+- Finds are kept apart; only a pocket holds two together.
+- Four layers of ground, a quarter of the depth each. A tile takes 12, 18, 28 and 40 ticks to dig, top to bottom (60 ticks a second). Driving a tunnel takes 6 at every depth. Time is the cost of depth: there is no fuel.
 
 ## Add
 
@@ -36,7 +50,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Levels
 
-**Agreed** · **Difficulty and feedback.** Easy gives open routes and abundant TNT. Normal adds branching and unstable formations. Hard asks players to plan around chain reactions. Expert links hazards with scarce TNT. Show banked score, carried value and depth. **Trial** Try gem values of 1/3/5/10. Test shallow routes and deliberate recovery shortcuts. No excavation, TNT or survival bonuses.
+**Agreed** · **Difficulty and feedback.** Easy gives open routes and abundant TNT. Normal adds branching and unstable formations. Hard asks players to plan around chain reactions. Expert links hazards with scarce TNT. Show banked score, carried value and depth. **Agreed** · 23 December 2026 · Gem values are 2/6/15/30. Depth reads at a glance: "Depth 43 of 80", each layer visibly different earth, and a slim gauge at the side marks the layers and the digger, never where finds are. **Trial** Test shallow routes and deliberate recovery shortcuts. No excavation, TNT or survival bonuses.
 
 ## Scoring
 

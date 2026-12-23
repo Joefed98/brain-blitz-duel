@@ -245,7 +245,7 @@ import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream
 import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { goldrush2Checkpoint, goldrush2GameFor } from "@/lib/arcade/goldrush2";
-import { encodeGoldrush2Run, replayGoldrush2Run } from "@/lib/duel/goldrush2";
+import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "@/lib/duel/goldrush2";
 import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
 import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
@@ -1631,6 +1631,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/charge-${lv}`, game: breakerGameFor(16, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 16, lv), seedFor: (n: number) => BREAKER16_DEALS[lv][n % BREAKER16_DEALS[lv].length]! })),
   // Hover hoverRev 16 (22 Dec 2026, the flight race): taps and boosts at each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/race-${lv}`, game: hoverRaceGameFor(lv), checkpoint: hoverRaceCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverRaceRun, replay: (seed: number, raw: string) => replayHoverRaceRun(seed, raw, lv), seedFor: (n: number) => HOVER16_DEALS[lv][n % HOVER16_DEALS[lv].length]! })),
+  // Gold Rush goldrushRev 3 (23 Dec 2026, the deep dig): move, TNT and recovery logs at each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/deep-${lv}`, game: goldrush2GameFor(lv, 3), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush3Run(seed, raw, lv) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

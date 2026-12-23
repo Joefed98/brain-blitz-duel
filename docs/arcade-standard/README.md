@@ -114,7 +114,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 3 (the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Swerve | `swerve` | `swerveRev` 2 (the comeback, 18 Dec 2026; born on it; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
-| Gold Rush | `goldrush` | `goldrushRev` 2 (22 Dec 2026, the surface depot; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
+| Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 1 (19 Dec 2026, born on the standard) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 
@@ -456,10 +456,12 @@ Five Hands is the standard's one exception to 200 on every deal (above): with th
 the flawless run reaches 200 on 165 of 200 fresh seeds, not all. Golf Solitaire is retired to practice (as Full House) and Pyramid
 is shown as Thirteen (display name only). Each game's page has the full tables, fresh seeds and assumptions.
 
-## Gold Rush (Retro): `goldrushRev` 2 (22 Dec 2026)
+## Gold Rush (Retro): `goldrushRev` 3 (23 Dec 2026)
 
 Dig for gems under a surface depot and drive them back: Banked 200, a point for a point of value, at Easy, Normal, Hard
-and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayGoldrush2Run` (goldrush2-check).
+and Expert. Caves 60, 80, 90 and 100 rows deep, gems worth 2, 6, 15 and 30, four layers of ground each slower to dig.
+Every dealt seed (120 a level) reaches exactly 200 through `replayGoldrush3Run` (goldrush3-check). `goldrushRev` 2 (the
+same one part on caves of 28 to 34 rows) replays on its own numbers, proved by goldrush2-check.
 `goldrushRev` 1 (Gems out 120, Escape 40, Lives 25, Depth 15) replays on its own sim, proved by goldrush-check.
 [goldrush.md](goldrush.md) has the rules, the input format and the levels.
 ## Touchdown (Retro): `touchdownRev` 2 (22 Dec 2026)

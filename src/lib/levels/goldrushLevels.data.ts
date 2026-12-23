@@ -50,3 +50,17 @@ export const GOLDRUSH2_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert",
 
 /** Normal, as rooms deal it. */
 export const GOLDRUSH2_NORMAL_PLAIN: Goldrush2LevelPlain = { rows: 30, gems: [12, 16, 16, 10], rocks: 22, hung: 8, routes: 3, vaults: 3, thick: 0, tnt: 3, crates: 3, crateTnt: 1 };
+
+/**
+ * goldrushRev 3's levels (23 Dec 2026, the deep dig; docs/arcade-standard/goldrush.md "goldrushRev 3"): a mirror of
+ * src/lib/arcade/goldrush2.ts GOLDRUSH3_LEVELS (goldrush3-check proves the two agree). `gems` counts the gems worth
+ * 2, 6, 15 and 30.
+ */
+export const GOLDRUSH3_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert", Goldrush2LevelPlain>> = {
+  easy: { rows: 60, gems: [7, 7, 6, 4], rocks: 16, hung: 0, routes: 3, vaults: 1, thick: 0, tnt: 5, crates: 3, crateTnt: 2 },
+  hard: { rows: 90, gems: [7, 7, 6, 3], rocks: 54, hung: 7, routes: 1, vaults: 3, thick: 1, tnt: 3, crates: 3, crateTnt: 1 },
+  expert: { rows: 100, gems: [7, 7, 6, 3], rocks: 72, hung: 9, routes: 1, vaults: 3, thick: 1, tnt: 2, crates: 3, crateTnt: 1 },
+};
+
+/** Normal, as rooms deal it. */
+export const GOLDRUSH3_NORMAL_PLAIN: Goldrush2LevelPlain = { rows: 80, gems: [7, 7, 6, 4], rocks: 36, hung: 5, routes: 2, vaults: 2, thick: 0, tnt: 3, crates: 3, crateTnt: 1 };
