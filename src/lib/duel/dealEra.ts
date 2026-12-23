@@ -202,6 +202,8 @@ export const DEAL_PINS = {
   wavPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 11 at every level, before pinRev 12's taller table (22 Dec 2026). */
   pinballPreTall: { texts: false },
+  /** arcade.server.ts: Pinball pinRev 12 at every level, before pinRev 13's plunger (23 Dec 2026). */
+  pinballPrePlunger: { texts: false },
   /** arcade.server.ts: Pinball pinRev 10 at every level, before pinRev 11's calls (the gameplay build, 22 Dec 2026). */
   pinballPreCalls: { texts: false },
   /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */

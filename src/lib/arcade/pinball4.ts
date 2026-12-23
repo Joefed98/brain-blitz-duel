@@ -36,9 +36,10 @@ import type { Level } from "@/lib/levels/levels";
 import { clampInt, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { bandCurve, bandInit, bandPoints, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
-import { pinCallBandParts, pinCallDone, pinCallDrain, pinCallFold, pinCallInit, pinCallLaunch, pinCallLv, pinCallParts, pinCallPress, pinCallRamp, pinCallScore, pinCallTick, type PinCall } from "./pinballCalls";
+import { pinCallBandParts, pinCallDone, pinCallDrain, pinCallFold, pinCallInit, pinCallLaunch, pinCallPlunge, pinCallLv, pinCallParts, pinCallPress, pinCallRamp, pinCallScore, pinCallTick, type PinCall } from "./pinballCalls";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { icos, isin, isqrt, TRIG_ONE } from "./trig";
+import { PLUNGER_SINK_PX } from "./pinballPlungerTuning";
 import { P12_LOWER_SHIFT, P12_MIDDLE_SHIFT, P12_RAMP_SHIFT, P12_SPINNER_SHIFT, P12_TOP_SHIFT, P12_WORLD_H } from "./pinballTallTuning";
 import {
   capSpeed,
@@ -79,6 +80,10 @@ import {
   PIN_REV_OVERCHARGE,
   PIN_REV_CALLS,
   PIN_REV_TALL,
+  PIN_REV_PLUNGER,
+  PIN_INPUT_PLUNGER,
+  PIN_PLUNGER_RANGES,
+  PIN_PULL_MAX,
   PIN_RIGHT,
   PIN_RUN_TICKS,
   PIN_V5_RUN_TICKS,
@@ -102,7 +107,7 @@ import {
   type Seg,
 } from "./pinball";
 
-export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_CALLS, PIN_REV_TALL };
+export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_CALLS, PIN_REV_TALL, PIN_REV_PLUNGER };
 
 /* ============================== Constants ============================== */
 
@@ -508,6 +513,8 @@ export interface Pin4State extends PinState, BandFields {
   comboTicks?: number;
   /** pinRev 12 (22 Dec 2026) only: the taller table's marker (P12_TABLE). */
   tall?: number;
+  /** pinRev 13 (23 Dec 2026) only: the plunger, how far it is pulled (0, else its power + 1) and the halves thumbs landed on. */
+  plunge?: { pull: number; sides: number };
   rev4: number;
   /** pinRev 5 (1): the 90-second run (absent on pinRev 4; pinRev 6 carries it too). */
   rev5?: number;
@@ -1045,9 +1052,18 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
     extras: state.extras.map((b) => ({ ...b })),
     releases: state.releases.slice(),
     ...(state.call ? { call: { ...state.call } } : {}),
+    ...(state.plunge ? { plunge: { ...state.plunge } } : {}),
   };
   let held = state.held;
-  if (input && input.k === PIN_INPUT_FLIPPERS) held = clampInt(input.a, 0, 3);
+  // pinRev 13: while a ball waits on the plunger thumbs pull it, so a flipper can be let go but not raised.
+  if (input && input.k === PIN_INPUT_FLIPPERS) held = clampInt(input.a, 0, 3) & (state.plunge && !state.live ? state.held : 3);
+  const plunge = next.plunge;
+  let letGo = false;
+  if (plunge && !state.live && input && input.k === PIN_INPUT_PLUNGER) {
+    plunge.pull = clampInt(input.a, 0, PIN_PULL_MAX);
+    plunge.sides = clampInt(input.b, 0, 3);
+    letGo = input.c === 1;
+  }
   const pressed = held & ~state.held;
   next.held = held;
 
@@ -1094,9 +1110,10 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
       }
     } else if (next.charge >= 0) {
       next.charge += 1;
-      const launch = (pressed & (PIN_LEFT | PIN_RIGHT)) !== 0 || next.charge >= P4_AUTO_LAUNCH;
+      // pinRev 13's plunger launches only when a pull is let go, at the power it was pulled to, and never by itself.
+      const launch = plunge ? letGo && plunge.pull > 0 && plunge.sides > 0 : (pressed & (PIN_LEFT | PIN_RIGHT)) !== 0 || next.charge >= P4_AUTO_LAUNCH;
       if (launch) {
-        next.power = p4PowerAt(next.charge);
+        next.power = plunge ? plunge.pull - 1 : p4PowerAt(next.charge);
         const lane = p4BallInLane(table);
         next.x = lane.x;
         next.y = lane.y;
@@ -1108,8 +1125,17 @@ function step(state: Pin4State, input: ArcadeInputEvent | null): Pin4State {
         next.charge = -1;
         next.launchTick = tick;
         next.skillOpen = 1;
-        if (next.call) pinCallLaunch(next, held);
+        if (next.call && plunge) pinCallPlunge(next, plunge.sides);
+        else if (next.call) pinCallLaunch(next, held);
       }
+    }
+    if (plunge) {
+      if (letGo) {
+        plunge.pull = 0;
+        plunge.sides = 0;
+      }
+      // The waiting ball sinks with the plunger.
+      if (!next.live) next.y = p4BallInLane(table).y + Math.trunc((plunge.pull * PLUNGER_SINK_PX * FP) / PIN_PULL_MAX);
     }
   } else {
     stepBall(next, mainBall(next), from, true);
@@ -1357,6 +1383,8 @@ export function pin4Checkpoint(state: Pin4State) {
     ...(state.call ? pinCallFold(state.call) : []),
     // pinRev 12 (the taller table) folds its marker in last, so pinRev 11's checksum is unchanged.
     ...(state.tall ? [state.tall] : []),
+    // pinRev 13 (the plunger) folds its two fields in last, so pinRev 12's checksum is unchanged.
+    ...(state.plunge ? [state.plunge.pull, state.plunge.sides] : []),
   ];
   for (const value of values) {
     checksum ^= value | 0;
@@ -1695,6 +1723,25 @@ export function pinball12For(level?: Level | null): ArcadeGame<Pin4State, Arcade
   return game;
 }
 
+/* ============ The plunger (pinRev 13, 23 Dec 2026) ============ */
+
+const pinball13ByLevel = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
+/**
+ * pinRev 13 at a level (Normal when none): pinRev 12's table, rules, physics and parts exactly. Only the launch differs:
+ * how far the plunger was pulled when it is let go is the power, the half of the table the pull began on names the ramp,
+ * and an untouched ball waits (PIN_INPUT_PLUNGER; the phone's side is pinballInput.ts `pinPlungerTracker`).
+ */
+export function pinball13For(level?: Level | null): ArcadeGame<Pin4State, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = pinball13ByLevel.get(key);
+  if (!game) {
+    const base = pinball12For(level);
+    game = { ...base, inputRanges: PIN_PLUNGER_RANGES, init: (seed) => ({ ...base.init(seed), plunge: { pull: 0, sides: 0 } }) };
+    pinball13ByLevel.set(key, game);
+  }
+  return game;
+}
+
 /** A state's flipper length in whole px (the art reads it; Normal and every earlier revision PIN_FLIP_LEN). */
 export function pinFlipLenOf(state: { lv?: PinballLv }): number {
   return state.lv?.flipLen ?? PIN_FLIP_LEN;
@@ -1707,6 +1754,7 @@ export const P4_MAX_SPEED = PIN_MAX_SPEED;
 
 /** The game for any stored pinRev: pinRev 6 the standard, pinRev 5 the 90-second table, pinRev 4 this table, anything else pinball.ts's (pinballGameFor). */
 export function pinballGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  if (rev === PIN_REV_PLUNGER) return pinball13For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_TALL) return pinball12For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_CALLS) return pinball11For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_OVERCHARGE) return pinball10For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;

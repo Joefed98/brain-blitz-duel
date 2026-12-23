@@ -44,7 +44,7 @@ import { BURST_REV_STRICT } from "./burst";
 import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_BAND_CURVE, FP_STD_SPEC } from "./flight10";
-import { PIN_CALL_STD_V12, PIN_REV_TALL, PIN_V11_BAND_CURVE } from "./pinballCalls";
+import { PIN_CALL_STD_V13, PIN_REV_PLUNGER, PIN_V11_BAND_CURVE } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_7, HOMERUN_STD_SPEC_V7, HOMERUN_V7_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_8, FREEKICK_V8_BAND_CURVE, FREEKICK_V8_STD_SPEC } from "./freekickV8";
@@ -220,8 +220,8 @@ export const LIVE_BANDS = {
   // pinRev 9 (D5's ladder, 23 Nov 2026): pinRev 8's play, table points full at 56,000, jackpots 8 each, ramp combos 8 each.
   // pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026): pinRev 9's play and lines, one seeded 8 s window of double table points.
   // pinRev 11 (the gameplay build, 22 Dec 2026): the general table 40; the other seven objectives add up to 160 more.
-  // pinRev 12 (22 Dec 2026): pinRev 11's rules and parts on the taller table.
-  pinball: { field: "pinRev", rev: PIN_REV_TALL, curve: PIN_V11_BAND_CURVE, strictRev: PIN_REV_STRICT, std: PIN_CALL_STD_V12 },
+  // pinRev 13 (23 Dec 2026): pinRev 11's rules and parts on pinRev 12's taller table, launched by a plunger.
+  pinball: { field: "pinRev", rev: PIN_REV_PLUNGER, curve: PIN_V11_BAND_CURVE, strictRev: PIN_REV_STRICT, std: PIN_CALL_STD_V13 },
   // Cards & Board (30 Oct 2026), on the arcade scoring standard from their first revision: the core's straight line
   // (Minesweeper in per mille of the safe squares beyond the opening, Mahjong in pairs) and fixed features to 200.
   // minesRev 2 (13 Nov 2026): 20 mines, the same straight core line.

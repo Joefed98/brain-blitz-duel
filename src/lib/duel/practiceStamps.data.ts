@@ -70,7 +70,7 @@ export const PRACTICE_STAMPS = {
   "orbit": "orbitRev=19 puzzleScoreRev=3 speedPar=1",
   "outpost": "outpostRev=1 puzzleScoreRev=3 speedPar=1",
   "pairmatch": "pairRev=5 puzzleScoreRev=3 speedPar=1",
-  "pinball": "pinRev=12 puzzleScoreRev=3 speedPar=1",
+  "pinball": "pinRev=13 puzzleScoreRev=3 speedPar=1",
   "pipes": "pipesRev=5 puzzleScoreRev=3 speedPar=1",
   "pokersquares": "pokerSquaresRev=2 puzzleScoreRev=3 speedPar=1",
   "pool": "poolRev=7 puzzleScoreRev=3 speedPar=1",

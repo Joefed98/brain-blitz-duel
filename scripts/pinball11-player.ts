@@ -6,12 +6,16 @@
  * forward through the real sim to the ball's next return and keeps the most useful one.
  *
  * `play` is one run with no second thoughts; `prove` tries several, then keeps the best of several as they go, and returns a
- * 200-point log. Each takes the stamp to play (`rev`): pinRev 11's table, or pinRev 12's taller one.
+ * 200-point log. Each takes the stamp to play (`rev`): pinRev 11's table, pinRev 12's taller one, or pinRev 13's
+ * plunger, which it pulls through the phone's own touch tracker: a thumb lands REACT ticks after the ball is ready at the
+ * earliest and takes PULL ticks to go the full way down.
  */
-import { PIN_BALL_R, PIN_CHECKPOINT_INTERVAL, PIN_INPUT_FLIPPERS, PIN_REV_CALLS, PIN_REV_TALL, PIN_V5_RUN_TICKS, type PinState } from "../src/lib/arcade/pinball";
-import { P4_AUTO_LAUNCH, P4_MID_X, P4_RAIL, p4PlungeLane, p4PowerAt, p4Multiball, p4TableOf, pinCheckpointAny, pinball11For, pinball12For, type P4Ball, type Pin4State } from "../src/lib/arcade/pinball4";
+import { PIN_BALL_R, PIN_CHECKPOINT_INTERVAL, PIN_INPUT_FLIPPERS, PIN_INPUT_PLUNGER, PIN_PULL_MAX, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL, PIN_V5_RUN_TICKS, type PinState } from "../src/lib/arcade/pinball";
+import { P4_AUTO_LAUNCH, P4_MID_X, P4_RAIL, p4PlungeLane, p4PowerAt, p4Multiball, p4TableOf, pinCheckpointAny, pinball11For, pinball12For, pinball13For, type P4Ball, type Pin4State } from "../src/lib/arcade/pinball4";
 import { pinCallLetters, pinCallPoints } from "../src/lib/arcade/pinballCalls";
 import { PIN_CALL_MAX, PIN_CALL_TUNING as T } from "../src/lib/arcade/pinballCallTuning";
+import { pinPlungerTracker, pinPullOf } from "../src/lib/arcade/pinballInput";
+import { PLUNGER_CANCEL_PX, PLUNGER_PULL_PX } from "../src/lib/arcade/pinballPlungerTuning";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { encodePinballRun, replayPinballRun } from "../src/lib/duel/pinball";
 import type { Level } from "../src/lib/levels/levels";
@@ -19,6 +23,8 @@ import type { Level } from "../src/lib/levels/levels";
 export const REACT = 15;
 export const MOVE = 9;
 export const HOLD = 6;
+/** pinRev 13: a full pull takes a thumb this long (250 ms), a shorter one its share, and never less than HOLD. */
+export const PULL = 15;
 /** How many of the best flips are looked at one return further. */
 const DEEP = 6;
 /** How often `prove` compares its runs, ticks. */
@@ -31,10 +37,28 @@ const FP = 256;
 const LINE = 54;
 const LATE = 20;
 const flippersY = (s: S): number => p4TableOf(s).pivots[0]![1];
-const gameOf = (rev: number, level: Level): Game => (rev === PIN_REV_TALL ? pinball12For(level) : pinball11For(level));
+const gameOf = (rev: number, level: Level): Game => (rev === PIN_REV_PLUNGER ? pinball13For(level) : rev === PIN_REV_TALL ? pinball12For(level) : pinball11For(level));
 
 const balls = (s: S): P4Ball[] => (s.live ? [s as unknown as P4Ball, ...s.extras] : s.extras);
 const event = (t: number, a: number): ArcadeInputEvent => ({ t, k: PIN_INPUT_FLIPPERS, a, b: 0, c: 0, d: 0 });
+
+/** The furthest a thumb goes down for each pull: the middle of the travel that gives it. */
+const TRAVEL = Array.from({ length: PIN_PULL_MAX + 1 }, (_, pull) => (pull ? PLUNGER_CANCEL_PX + ((pull - 0.5) * PLUNGER_PULL_PX) / PIN_PULL_MAX : 0));
+/** What the phone logs for a thumb that lands on `side` at tick `t`, goes down evenly to `pull` and lifts. */
+export function pullOf(t: number, side: number, pull: number): ArcadeInputEvent[] {
+  if (pinPullOf(TRAVEL[pull]!) !== pull) throw new Error(`a pull of ${pull}`);
+  const ticks = Math.max(HOLD, Math.ceil((PULL * TRAVEL[pull]!) / TRAVEL[PIN_PULL_MAX]!));
+  const thumb = pinPlungerTracker();
+  const out: ArcadeInputEvent[] = [];
+  thumb.down(1, side, 500);
+  for (let k = 0; k <= ticks; k++) {
+    if (k) thumb.move(1, 500 + (TRAVEL[pull]! * k) / ticks);
+    if (k === ticks) thumb.up(1);
+    const p = thumb.takeTick();
+    if (p) out.push({ t: t + k, k: PIN_INPUT_PLUNGER, a: p.pull, b: p.sides, c: p.go, d: 0 });
+  }
+  return out;
+}
 
 /** How useful a state is: the points made, what they still lead to, and the balls kept. */
 export function worth(s: S): number {
@@ -176,7 +200,9 @@ class Player {
     const commit = (list: readonly ArcadeInputEvent[], until: number) => {
       for (const e of list) {
         this.events.push(e);
-        for (const side of [0, 1]) if ((e.a >> side) & 1) this.pressed[side] = e.t;
+        // A thumb on the plunger is busy until it lifts.
+        const mask = e.k === PIN_INPUT_PLUNGER ? e.b : e.a;
+        for (const side of [0, 1]) if ((mask >> side) & 1) this.pressed[side] = e.t;
       }
       let i = 0;
       while (this.s.tick < until && !g.isOver(this.s)) {
@@ -193,6 +219,26 @@ class Player {
     if (!s.live && s.extras.length === 0) {
       if (s.charge < 0) {
         commit([], s.tick + Math.max(1, s.wait));
+        return;
+      }
+      if (s.plunge) {
+        // Every pull into the flashing lane, and a few others, from either half.
+        const t = s.tick + Math.max(1, REACT - s.charge);
+        const pulls: number[] = [];
+        for (let pull = 1; pull <= PIN_PULL_MAX; pull++) if (p4PlungeLane(pull - 1) === s.skillLane) pulls.push(pull);
+        for (let pull = 1 + Math.trunc(roll() * 5); pull <= PIN_PULL_MAX; pull += 5) pulls.push(pull);
+        let best: { v: number; list: ArcadeInputEvent[]; until: number } | null = null;
+        for (const pull of pulls)
+          for (const side of [0, 1]) {
+            if (!free(t, 1 << side)) continue;
+            const list = pullOf(t, side, pull);
+            const go = list.at(-1)!.t;
+            const end = arrival(g, run(s, list, go + 1), go + 420, go);
+            const v = worth(end.state) - danger(end.state) + roll() * 3;
+            if (!best || v > best.v) best = { v, list, until: go };
+          }
+        if (best) commit(best.list, best.until);
+        else commit([], s.tick + 1);
         return;
       }
       const spots: number[] = [];

@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · 90 seconds. Keep the physical table, independent flippers, power-meter skill launch, letters, bumpers, slingshots, spinner, drops, ramps, locks, ball saves, outlane recoveries and three-ball 20-second multiball. Avoid unrestricted incidental farming.
+**Agreed** · 90 seconds. Keep the physical table, independent flippers, skill launch (a plunger since 23 December, not a timed meter), letters, bumpers, slingshots, spinner, drops, ramps, locks, ball saves, outlane recoveries and three-ball 20-second multiball. Avoid unrestricted incidental farming.
 
 ## Table
 
@@ -30,7 +30,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · **Calls.** Left/right launch nominates that ramp, both together can launch uncalled. Light the opposite ramp after success. Both left–right and right–left combinations matter. Preserve a pending sequence across a lock. No new call selection during frantic multiball. Jackpot target behind drops. End on 200, last ball or timeout.
+**Agreed** · **Calls.** The half of the table the pull starts on nominates that ramp, both halves together can launch uncalled. Light the opposite ramp after success. Both left–right and right–left combinations matter. Preserve a pending sequence across a lock. No new call selection during frantic multiball. Jackpot target behind drops. End on 200, last ball or timeout.
 
 ## Add
 
@@ -38,7 +38,13 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · Operate independent flippers and time the launch meter. Use the launch side to nominate the ramp.
+**Agreed** · Operate independent flippers. While a ball waits, pull down and let go: how far it is pulled is the launch power. The half of the table the thumb lands on nominates the ramp.
+
+## Plunger
+
+**Agreed** · 23 December 2026 · The launch is a plunger, not a timed meter. Nothing launches by itself: the ball waits and the 90 seconds run on. Naming the ramp shows without any text: as the thumb lands, before any pull, that half of the table glows softly and that ramp's lamp lights. No help line on the play screen. An idle plunger gives a small twitch every few seconds, drawn only. Fission keeps its buttons.
+
+**Trial** · Built as `pinRev 13` on the taller table. A full pull is 100 table px past a 10 px cancel distance, five letters of 20 px each. Both are in `src/lib/arcade/pinballPlungerTuning.ts` and can be tuned on a phone without a new stamp. `pinRev 12` and older rounds keep the meter.
 
 ## Levels
 

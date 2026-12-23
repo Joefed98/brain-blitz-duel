@@ -9,7 +9,7 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { pinballGlowFill, PIN_COLOURS } from "@/lib/arcade/pinball.renderer";
 import { pinball4Scene, pinballArtGameForAny, pinballWorldHFor } from "@/lib/arcade/pinball4.renderer";
-import { pinballGameForAny, pinCheckpointAny, PIN_REV_CALLS, PIN_REV_TALL, pinBallsOf, type Pin4State } from "@/lib/arcade/pinball4";
+import { pinballGameForAny, pinCheckpointAny, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL, pinBallsOf, type Pin4State } from "@/lib/arcade/pinball4";
 import { pinballSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { inputAt, recordInput } from "@/lib/arcade/engine";
@@ -22,13 +22,14 @@ import {
   PIN_BALLS,
   PIN_CHECKPOINT_INTERVAL,
   PIN_INPUT_FLIPPERS,
+  PIN_INPUT_PLUNGER,
   pinIsExpanded,
   PIN_V5_RUN_TICKS,
   PIN_WORLD_W,
   type PinState,
 } from "@/lib/arcade/pinball";
 import { replayPinballRun, encodePinballRun } from "@/lib/duel/pinball";
-import { pinHeldTracker, pinSideOf } from "@/lib/arcade/pinballInput";
+import { pinHeldTracker, pinPlungerTracker, pinSideOf } from "@/lib/arcade/pinballInput";
 import type { PinballPuzzleData } from "@/lib/duel/types";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 
@@ -47,12 +48,12 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 function IntroExample() {
   return (
     <ArtStill
-      game={pinballArtGameForAny(PIN_REV_TALL)}
+      game={pinballArtGameForAny(PIN_REV_PLUNGER)}
       worldW={PIN_WORLD_W}
-      worldH={pinballWorldHFor(PIN_REV_TALL)}
+      worldH={pinballWorldHFor(PIN_REV_PLUNGER)}
       ticks={30}
       input={null}
-      caption="Hold either side to flip. The side you launch with lights a ramp: make it, then the other."
+      caption="Pull down and let go to launch. The side you pull lights a ramp: make it, then the other."
     />
   );
 }
@@ -78,6 +79,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof pinCheckpointAny>[]>([]);
   /** Fingers (and keys) down, each holding its own side; several at once (pinballInput.ts). */
   const thumbs = useRef(pinHeldTracker());
+  /** pinRev 13: the thumbs on the plunger. A touch while a ball waits pulls it; any other touch is a flipper. */
+  const plunger = useRef(pinPlungerTracker());
+  const pulling = () => Boolean((state.current as Partial<Pin4State>).plunge) && !state.current.live;
   /** The held set the sim was last told about. */
   const sent = useRef(0);
   const submitted = useRef(false);
@@ -106,6 +110,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     events.current = [];
     checkpoints.current = [];
     thumbs.current.clear();
+    plunger.current.clear();
     sent.current = 0;
     submitted.current = false;
     forceRedraw((n) => n + 1);
@@ -147,7 +152,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           if (mask !== sent.current) {
             const event = { t: state.current.tick + 1, k: PIN_INPUT_FLIPPERS, a: mask, b: 0, c: 0, d: 0 };
             if (recordInput(events.current, event, game.inputRanges)) sent.current = mask;
-          }
+          } else if (pulling()) {
+            const p = plunger.current.takeTick();
+            if (p) recordInput(events.current, { t: state.current.tick + 1, k: PIN_INPUT_PLUNGER, a: p.pull, b: p.sides, c: p.go, d: 0 }, game.inputRanges);
+          } else plunger.current.clear(); // the ball is away: a thumb that landed as it left pulls nothing later
           // The dev audit's bot log (auditInput.ts; never in a production build).
           { const audit = auditEventAt(state.current.tick + 1); if (audit) recordInput(events.current, audit, game.inputRanges); }
           state.current = game.step(state.current, inputAt(events.current, state.current.tick + 1));
@@ -186,13 +194,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // Keyboard flippers for laptops: left/right arrows or Z and M.
     const keySide = (key: string): number | null => (key === "ArrowLeft" || key === "z" || key === "Z" ? 0 : key === "ArrowRight" || key === "m" || key === "M" ? 1 : null);
     const onKey = (down: boolean) => (event: KeyboardEvent) => {
+      // The plunger: down and up move it a lane, then a flipper key launches as it lifts.
+      if ((state.current as Partial<Pin4State>).plunge && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.preventDefault();
+        if (down && pulling() && !lockedRef.current && !submitted.current) plunger.current.lane(event.key === "ArrowDown" ? 1 : -1);
+        return;
+      }
       const side = keySide(event.key);
       if (side === null) return;
       event.preventDefault();
       if (down) {
         if (lockedRef.current || submitted.current) return;
-        thumbs.current.down(`key${side}`, side);
-      } else thumbs.current.up(`key${side}`);
+        if (pulling()) {
+          if (!event.repeat) plunger.current.keyDown(side);
+        } else thumbs.current.down(`key${side}`, side);
+      } else {
+        plunger.current.keyUp(side);
+        thumbs.current.up(`key${side}`);
+      }
     };
     const keyDown = onKey(true);
     const keyUp = onKey(false);
@@ -230,27 +249,37 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   if (!data) return null;
 
+  /** A height on the screen in table px (the table is drawn at the box's full width). */
+  const tableY = (clientY: number) => (clientY * PIN_WORLD_W) / Math.max(1, wrap.current?.getBoundingClientRect().width ?? PIN_WORLD_W);
+  const drag = (event: React.PointerEvent<HTMLCanvasElement>) => plunger.current.move(event.pointerId, tableY(event.clientY));
   const press = (event: React.PointerEvent<HTMLCanvasElement>) => {
     event.preventDefault();
     if (locked || submitted.current || game.isOver(state.current)) return;
     // Each finger holds the half it went down on until it lifts: two fingers, two flippers.
-    thumbs.current.down(event.pointerId, pinSideOf(wrap.current?.getBoundingClientRect(), event.clientX));
+    const box = wrap.current?.getBoundingClientRect();
+    const side = pinSideOf(box, event.clientX);
+    if (pulling()) plunger.current.down(event.pointerId, side, tableY(event.clientY));
+    else thumbs.current.down(event.pointerId, side);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
     thumbs.current.up(event.pointerId);
+    // A touch the phone takes away springs the plunger back; only a lifted thumb lets it go.
+    if (event.type === "pointercancel") plunger.current.cancel(event.pointerId);
+    else plunger.current.up(event.pointerId);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   return (
     <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4Scene : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? undefined : pinballAmbient} playCentre>
-      <div ref={wrap} data-retro-view={data.pinRev === 10 || data.pinRev === PIN_REV_CALLS || data.pinRev === PIN_REV_TALL ? "pinball" : undefined} data-fill-slot={data.pinRev === PIN_REV_TALL ? "" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
+      <div ref={wrap} data-retro-view={data.pinRev === 10 || data.pinRev === PIN_REV_CALLS || data.pinRev === PIN_REV_TALL || data.pinRev === PIN_REV_PLUNGER ? "pinball" : undefined} data-fill-slot={data.pinRev === PIN_REV_TALL || data.pinRev === PIN_REV_PLUNGER ? "" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
           style={{ background: "#000000", ...NO_SCROLL_STYLE }}
-          aria-label={`${gameDisplayName("pinball")}: hold the left or right half to flip`}
+          aria-label={`${gameDisplayName("pinball")}: hold the left or right half to flip${data.pinRev === PIN_REV_PLUNGER ? "; pull down and let go to launch" : ""}`}
           onPointerDown={press}
+          onPointerMove={drag}
           onPointerUp={release}
           onPointerCancel={release}
           onContextMenu={(event) => event.preventDefault()}
@@ -310,7 +339,7 @@ export const pinballPuzzle: PuzzleDefinition = {
   // pinRev 5's 90 s run (older rounds run 60 s and end there; their clock shows the extra 30 s unused, as Tempo's beatRev 9).
   timeLimitMs: (PIN_V5_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "pinball", seed: 1, pinRev: PIN_REV_TALL }) satisfies PinballPuzzleData,
+  generate: () => ({ type: "pinball", seed: 1, pinRev: PIN_REV_PLUNGER }) satisfies PinballPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

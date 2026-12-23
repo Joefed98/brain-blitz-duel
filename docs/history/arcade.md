@@ -1465,3 +1465,8 @@ Six Retro games rebuilt from `docs/gameplay/games/`, each on its next stamp, old
 play box of a 390 × 844 phone, with more open table between the slingshots and the drops and the eight objectives lit on the
 table itself (`docs/arcade-standard/pinball.md`; pin `pinballPreTall`; positions in `pinballTallTuning.ts`; proved by
 `pinball12-check`). The intro demo needs a pinRev 12 recording.
+
+**Pinball's plunger (`pinRev 13`, 23 Dec 2026).** Pull down and let go replaces the timed launch meter; how far it is pulled is the
+power, the half of the table the thumb lands on names the ramp (its half glows and its lamp lights, no words), and nothing launches by
+itself (`docs/arcade-standard/pinball.md`; pin `pinballPrePlunger`; Trial numbers in `pinballPlungerTuning.ts`; proved by
+`pinball13-check`). The intro demo needs a pinRev 13 recording.
