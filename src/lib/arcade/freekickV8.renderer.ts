@@ -18,6 +18,7 @@ import {
   FK8_KICKS,
   fk8Settings,
   FREEKICK_REV_9,
+  FREEKICK_REV_10,
   FK8_OUT_GOAL,
   FK8_OUT_MISTIMED,
   FK8_OUT_SAVED,
@@ -42,6 +43,7 @@ import {
   type Fk8State,
 } from "./freekickV8";
 import { FK8_W, fk8Camera, fk8Depth, fk8Px, fk8PxPerMetre, fk8RingShare, fk8View } from "./freekickV8.view";
+import { fk10Hero, fk10KeeperJoints, fk10Trace, type Fk10Joint, type Fk10Joints } from "./freekickV10.pose";
 import type { CameraMatrices } from "@/lib/three/projection";
 
 export const FK8_ART = {
@@ -455,6 +457,67 @@ function drawKeeper(ctx: CanvasRenderingContext2D, cam: CameraMatrices, x: numbe
   void foot;
 }
 
+/** freekickRev 10's players in 2D: a limb a line, round-ended, from the same joints as the 3D view (metres). */
+const LIMBS: readonly [Fk10Joint, Fk10Joint, number, "shirt" | "shorts" | "sock" | "skin"][] = [
+  ["hipL", "kneeL", 0.17, "shorts"], ["kneeL", "footL", 0.14, "sock"], ["hipR", "kneeR", 0.17, "shorts"], ["kneeR", "footR", 0.14, "sock"], ["hipL", "hipR", 0.24, "shorts"],
+  ["pelvis", "chest", 0.34, "shirt"], ["shL", "shR", 0.17, "shirt"], ["shL", "elL", 0.13, "shirt"], ["elL", "haL", 0.11, "skin"], ["shR", "elR", 0.13, "shirt"], ["elR", "haR", 0.11, "skin"],
+];
+function drawJoints(ctx: CanvasRenderingContext2D, cam: CameraMatrices, j: Fk10Joints, colours: { shirt: string; shorts: string; sock: string; skin: string; glove?: string; number?: string; back?: boolean }): void {
+  const at = (k: Fk10Joint) => P(cam, j[k][0] * 1000, j[k][1] * 1000, j[k][2] * 1000);
+  const ppm = fk8PxPerMetre(cam, j.chest[0] * 1000, j.chest[1] * 1000, j.chest[2] * 1000);
+  const foot = P(cam, ((j.footL[0] + j.footR[0]) / 2) * 1000, 0, ((j.footL[2] + j.footR[2]) / 2) * 1000);
+  ctx.fillStyle = FK8_ART.shadow;
+  ctx.beginPath();
+  ctx.ellipse(foot.x, foot.y, 0.34 * ppm, 0.1 * ppm, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineCap = "round";
+  for (const [a, b, w, part] of LIMBS) {
+    const p = at(a);
+    const q = at(b);
+    ctx.strokeStyle = colours[part];
+    ctx.lineWidth = Math.max(1.5, w * ppm);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(q.x, q.y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#0E1016"; // design-lint-ignore: game art (boots)
+  for (const k of ["footL", "footR"] as const) {
+    const p = at(k);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(1.5, 0.08 * ppm), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (colours.glove) {
+    ctx.fillStyle = colours.glove;
+    for (const k of ["haL", "haR"] as const) {
+      const p = at(k);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(2, 0.09 * ppm), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const head = at("head");
+  ctx.fillStyle = colours.back ? "#1A120C" : colours.skin; // design-lint-ignore: game art (hair, seen from behind)
+  ctx.beginPath();
+  ctx.arc(head.x, head.y, Math.max(2, 0.12 * ppm), 0, Math.PI * 2);
+  ctx.fill();
+  if (colours.number) {
+    const a = at("pelvis");
+    const b = at("chest");
+    ctx.save();
+    ctx.translate((a.x + b.x * 2) / 3, (a.y + b.y * 2) / 3);
+    ctx.rotate(Math.atan2(b.x - a.x, a.y - b.y));
+    ctx.fillStyle = FK8_ART.gold;
+    ctx.font = `900 ${Math.round(0.22 * ppm)}px Archivo, system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(colours.number, 0, 0);
+    ctx.restore();
+  }
+  ctx.lineCap = "butt";
+}
+
 function drawBall(ctx: CanvasRenderingContext2D, cam: CameraMatrices, x: number, y: number, z: number): void {
   const sh = P(cam, x, 0, z);
   const c = P(cam, x, y, z);
@@ -596,6 +659,39 @@ function drawCoach(ctx: CanvasRenderingContext2D, cam: CameraMatrices, k: Fk8Kic
   ctx.restore();
 }
 
+/** Whether a finger is on the ball (set by the stage; display only). */
+export const fk10Touch = { on: false };
+
+/** freekickRev 10's first kick: a finger's ring that flicks up through the ball, and a dark card. No line to the goal. */
+function drawFlickCoach10(ctx: CanvasRenderingContext2D, cam: CameraMatrices, k: Fk8Kick, tick: number): void {
+  const b = P(cam, k.bx, FK8_BALL_R, k.bz);
+  const u = (tick % 90) / 90;
+  const go = Math.max(0, Math.min(1, (u - 0.35) / 0.25));
+  ctx.save();
+  ctx.globalAlpha = u > 0.7 ? Math.max(0, 1 - (u - 0.7) / 0.15) : 0.9;
+  ctx.strokeStyle = "#FFFFFF"; // design-lint-ignore: game art (the coach's finger)
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(b.x + 16 * go, b.y + 26 - 92 * go * go, 13, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  const cw = 268;
+  const cy = Math.round(b.y - 196);
+  ctx.fillStyle = "rgba(14,17,24,0.88)";
+  ctx.beginPath();
+  ctx.roundRect(FK8_W / 2 - cw / 2, cy, cw, 64, 10);
+  ctx.fill();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#FFFFFF"; // design-lint-ignore: game art (the coach's card)
+  ctx.font = "700 12px Archivo, system-ui, sans-serif";
+  ctx.fillText("Flick through the ball", FK8_W / 2, cy + 16);
+  ctx.font = "500 10.5px Archivo, system-ui, sans-serif";
+  ctx.fillText("Start low on the ball to lift it, higher to drive it.", FK8_W / 2, cy + 34);
+  ctx.fillText("Curve the flick to bend it, flick faster to hit it harder.", FK8_W / 2, cy + 49);
+  ctx.restore();
+}
+
 /** The world for a state (display only). */
 /**
  * Where the players and the ball stand this frame (mm; display only): the one place both the 2D renderer and the 3D
@@ -622,25 +718,27 @@ export interface Fk8Pose {
 export function fk8Pose(s: Readonly<Fk8State>): Fk8Pose {
   const k = fk8KickOf(s as Fk8State);
   const L = fk8Settings(s.level, s.freekickRev);
-  const t = s.shot ? s.tick - s.kickTick : 0;
+  const t = s.shot || s.fly ? s.tick - s.kickTick : 0;
   // The keeper: before the strike at his start (leaning toward your last goals), then sliding toward the ball.
-  const k0 = s.res ? s.res.k0 : fk8KeeperStart(s.level, s.sides, s.freekickRev);
-  const kx = s.res && s.shot ? fk8KeeperAt(s.level, s.shot, k0, Math.min(t, s.res.endT), s.freekickRev) : k0;
+  const k0 = s.fly ? s.fly.k0 : s.res ? s.res.k0 : fk8KeeperStart(s.level, s.sides, s.freekickRev);
+  const ten = s.freekickRev >= FREEKICK_REV_10;
+  const kx = ten ? k0 : s.res && s.shot ? fk8KeeperAt(s.level, s.shot, k0, Math.min(t, s.res.endT), s.freekickRev) : k0;
   const reads = L.reads > 0 && s.sides.length > 0 && k0 !== 0;
   const ghost = reads && s.phase === FK8_AIM ? Math.sign(k0) * 2600 : null;
   const lean = s.shot ? Math.max(-1, Math.min(1, (kx - k0) / 1500)) : k.feint && ghost !== null ? -Math.sign(k0) * 0.6 : 0;
-  const lift = s.shot && (s.phase === FK8_FLIGHT || s.phase === FK8_SETTLE) ? fk8WallLift(k, t) : 0;
+  const lift = (s.shot || s.fly) && (s.phase === FK8_FLIGHT || s.phase === FK8_SETTLE) ? fk8WallLift(k, t, s.freekickRev) : 0;
   let runner: Fk8Pose["runner"] = null;
   let defender: Fk8Pose["defender"] = null;
   const sp = fk8StrikePoint(s as Fk8State);
   if (s.mode === 1) {
     const meet = fk8MeetTick(s as Fk8State);
     const run = meet > 0 && s.phase === FK8_AIM ? Math.max(0, Math.min(1, 1 - (meet - s.tick) / (L.ring + FK8_SQUARE))) : 1;
-    runner = fk8RunnerSpot(s as Fk8State);
+    if (!ten) runner = fk8RunnerSpot(s as Fk8State);
     if (L.defender && s.phase === FK8_AIM) defender = { x: k.wx + Math.round((sp.x - k.wx) * (0.35 + 0.5 * run)), z: k.wz + Math.round((sp.z - k.wz) * (0.35 + 0.5 * run)) };
   }
   let ball: Fk8Pose["ball"];
-  if (s.shot && t > 0) {
+  if (s.fly) ball = { x: s.fly.x / 256, y: s.fly.y / 256, z: s.fly.z / 256 };
+  else if (s.shot && t > 0) {
     const b = fk8BallAt(s.shot, Math.min(t, s.res?.endT ?? s.shot.T));
     ball = { x: b.x, y: b.y, z: b.z };
   } else {
@@ -681,7 +779,12 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
   const pose = fk8Pose(s);
   const { t, k0, kx, reads, ghost, lean } = pose;
   // Draw far to near: keeper, wall, runner, ball.
-  if (world) drawKeeper(ctx, cam, kx, ghost, lean);
+  const ten = s.freekickRev >= FREEKICK_REV_10;
+  if (world && ten) drawJoints(ctx, cam, fk10KeeperJoints(s), { shirt: FK8_ART.keeper, shorts: "#1B1F2A", sock: FK8_ART.keeper, skin: FK8_ART.keeper, glove: "#F2F2F2" }); // design-lint-ignore: game art (the keeper's kit)
+  else if (world) drawKeeper(ctx, cam, kx, ghost, lean);
+  // Struck past the wall (or into the goal), the ball is behind it.
+  const farBall = ten && !!s.fly && s.fly.past === 1 && s.fly.out !== FK8_OUT_WALL;
+  if (world && farBall) drawBall(ctx, cam, pose.ball.x, pose.ball.y, pose.ball.z);
   const lift = pose.lift;
   if (world) drawWall(ctx, cam, k, lift);
   // The pass: the gold ring closing on the runner's meeting spot; the runner (and on Expert the defender) running in.
@@ -708,8 +811,39 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
     if (pose.defender && world) drawPlayer(ctx, cam, pose.defender.x, pose.defender.z, 0, 520, 1850, FK8_ART.shirt, FK8_ART.shirtDark, FK8_ART.shorts, true);
     if (pose.runner && world) drawPlayer(ctx, cam, pose.runner.x, pose.runner.z, 0, FK8_MAN_W, FK8_RUNNER_H, FK8_ART.runner, FK8_ART.runnerLight, FK8_ART.runner);
   }
-  // The ball: squared to the runner on a pass, then on the path.
-  if (s.shot && t > 0) {
+  if (ten) {
+    // The ball's trace, from the strike; then the ball, and the number 10 nearest.
+    const way = fk10Trace(s);
+    if (way.length > 1) {
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#FFFFFF"; // design-lint-ignore: game art (the ball's trace)
+      const fade = s.phase === FK8_SETTLE ? Math.max(0, 1 - (s.tick - s.phaseTick) / 30) : 1;
+      for (let i = 1; i < way.length; i++) {
+        const a = P(cam, way[i - 1]!.x, way[i - 1]!.y, way[i - 1]!.z);
+        const b = P(cam, way[i]!.x, way[i]!.y, way[i]!.z);
+        ctx.globalAlpha = 0.75 * fade * Math.max(0.15, 1 - (way.length - i) / 40);
+        ctx.lineWidth = Math.max(1.2, 0.06 * fk8PxPerMetre(cam, way[i]!.x, way[i]!.y, way[i]!.z));
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineCap = "butt";
+    }
+    if (world && !farBall) drawBall(ctx, cam, pose.ball.x, pose.ball.y, pose.ball.z);
+    if (world && s.phase !== FK8_OVER) drawJoints(ctx, cam, fk10Hero(s), { shirt: FK8_ART.runner, shorts: FK8_ART.runner, sock: FK8_ART.runnerLight, skin: FK8_ART.skin, number: "10", back: true });
+    // The finger on the ball: a ring round it, on the tick it lands.
+    if (s.phase === FK8_AIM && fk10Touch.on) {
+      const c = P(cam, pose.ball.x, pose.ball.y, pose.ball.z);
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, (FK8_BALL_R / 1000) * fk8PxPerMetre(cam, pose.ball.x, pose.ball.y, pose.ball.z) + 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (s.k === 0 && s.phase === FK8_AIM && s.mode === 0 && !fk10Touch.on) drawFlickCoach10(ctx, cam, k, s.tick);
+  } else if (s.shot && t > 0) {
     // The path in flight, gold behind the ball.
     ctx.strokeStyle = FK8_ART.gold;
     ctx.lineWidth = 2.4;
@@ -727,7 +861,7 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
     if (world) drawBall(ctx, cam, pose.ball.x, pose.ball.y, pose.ball.z);
   } else if (world) drawBall(ctx, cam, pose.ball.x, pose.ball.y, pose.ball.z);
   // The first kick's coach (design.md frame 01): a dotted curl from the ball to the hoop and how to draw it.
-  if (s.k === 0 && s.phase === FK8_AIM && s.mode === 0 && fk8Stroke.pts.length === 0) drawCoach(ctx, cam, k);
+  if (!ten && s.k === 0 && s.phase === FK8_AIM && s.mode === 0 && fk8Stroke.pts.length === 0) drawCoach(ctx, cam, k);
   // The live drawn line, white.
   if (s.phase === FK8_AIM && fk8Stroke.pts.length > 1) {
     ctx.strokeStyle = "rgba(255,255,255,0.95)";
@@ -766,8 +900,8 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
     if (k.jump === 2) chip(ctx, wallTop.x, wallTop.y - 8, "Late jumper", undefined);
     else if (k.jump === 1) chip(ctx, wallTop.x, wallTop.y - 8, "Wall jumps", undefined);
     if (s.mode === 1) {
-      const c = P(cam, sp.x, 1900, sp.z);
-      chip(ctx, Math.min(FK8_W - 80, Math.max(80, c.x)), Math.max(60, c.y - 30), "Strike as he meets it");
+      const c = ten ? P(cam, sp.x, 700, sp.z) : P(cam, sp.x, 1900, sp.z);
+      chip(ctx, Math.min(FK8_W - 80, Math.max(80, c.x)), Math.max(60, c.y - 30), ten ? "Flick as the ring closes" : "Strike as he meets it");
       if (L.defender) chip(ctx, Math.min(FK8_W - 60, Math.max(60, P(cam, k.wx, 0, k.wz).x + 70)), P(cam, k.wx, 0, k.wz).y + 30, "Closing down");
     }
   }

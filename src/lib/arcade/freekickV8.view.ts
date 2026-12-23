@@ -10,7 +10,7 @@
  * and fk8View.h tall (the slot's height on a phone, 720 nominal).
  */
 import { cameraMatrices, project, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
-import { FK8_AIM, FK8_GOAL_H, FK8_INPUT_SHOT, fk8KickOf, fk8MeetTick, fk8StrikePoint, type Fk8Kick, type Fk8State } from "./freekickV8";
+import { FK8_AIM, FK8_GOAL_H, FK8_INPUT_SHOT, FREEKICK_REV_10, fk8KickOf, fk8MeetTick, fk8StrikePoint, type Fk8Kick, type Fk8State } from "./freekickV8";
 
 export const FK8_W = 390;
 /**
@@ -76,10 +76,42 @@ export function fk8CameraAt(sx: number, sz: number, h = fk8View.h): CameraMatric
   return cam;
 }
 
+/**
+ * freekickRev 10's camera (the signed mockup, sports round 4): low behind the ball and near enough to it that the ball is
+ * the same good size on every kick, big enough to choose where to strike it. The goal still spans the width.
+ */
+export const FK10_CAM_BACK = 0.4;
+/** The camera's height (m): what puts the ball at BALL_AT with the bar at BAR_AT for the slot, within these. */
+export const FK10_CAM_UP_MIN = 1.9;
+export const FK10_CAM_UP_MAX = 3.4;
+export function fk10CameraAt(sx: number, sz: number, h = fk8View.h): CameraMatrices {
+  const key = `10:${sx}:${sz}:${Math.round(h)}`;
+  const hit = cams.get(key);
+  if (hit) return hit;
+  const x = sx / 1000;
+  const z = sz / 1000;
+  const d = Math.hypot(x, z) || 1;
+  const ux = x / d;
+  const uz = z / d;
+  const back = d * FK10_CAM_BACK;
+  const f = (GOAL_SHARE * FK8_W * (d + back)) / 7.32;
+  const want = ((BALL_AT - BAR_AT) * h) / f + 0.11 / back - FK8_GOAL_H / 1000 / (d + back);
+  const up = Math.max(FK10_CAM_UP_MIN, Math.min(FK10_CAM_UP_MAX, want / (1 / back - 1 / (d + back))));
+  const bar = Math.atan((up - FK8_GOAL_H / 1000) / (d + back));
+  const pitch = bar + Math.atan(((0.5 - BAR_AT) * h) / f);
+  const eye: Vec3 = [x + ux * back, up, z + uz * back];
+  const fovY = (2 * Math.atan(h / 2 / f) * 180) / Math.PI;
+  const target: Vec3 = [eye[0] - ux * 10 * Math.cos(pitch), up - 10 * Math.sin(pitch), eye[2] - uz * 10 * Math.cos(pitch)];
+  const cam = cameraMatrices({ eye, target, up: [0, 1, 0], fovY, near: 0.5, far: 400 }, FK8_W, h);
+  if (cams.size > 400) cams.clear();
+  cams.set(key, cam);
+  return cam;
+}
+
 /** The camera for the state's kick and mode (the runner's spot once the pass is chosen). */
 export function fk8Camera(s: Fk8State, h = fk8View.h): CameraMatrices {
   const p = fk8StrikePoint(s);
-  return fk8CameraAt(p.x, p.z, h);
+  return s.freekickRev >= FREEKICK_REV_10 ? fk10CameraAt(p.x, p.z, h) : fk8CameraAt(p.x, p.z, h);
 }
 
 /** How deep a scene point (mm) is in front of the camera (m; ≤ 0 behind it). */
@@ -233,4 +265,55 @@ export function fk8RingShare(s: Fk8State): number | null {
   const from = s.passAt + 30;
   if (s.tick < from) return 1;
   return Math.max(0, Math.min(1, (meet - s.tick) / Math.max(1, meet - from)));
+}
+
+/* ------------------------------------------------------------------ freekickRev 10: the flick */
+
+/** How far from the ball's middle a finger still strikes it (world px): the ball is about 21 px, a fingertip more. */
+export const FK10_TOUCH = 34;
+/** A flick shorter than this (world px) strikes nothing. */
+export const FK10_FLICK_MIN = 24;
+
+/**
+ * Where a finger's path met the ball and how it curved, for the log (world px in; freekickV10.ts says what they mean).
+ * The strike point is where the path first came within FK10_TOUCH of the ball's middle; the curve is the path's widest
+ * bow off the straight from there to where it lifted. Null: it never met the ball, or barely moved.
+ */
+export function fk10Read(ball: { x: number; y: number }, pts: readonly { x: number; y: number }[]): { low: number; side: number; curve: number; dx: number; dy: number } | null {
+  let from = -1;
+  let hit = { x: 0, y: 0 };
+  for (let i = 0; i < pts.length && from < 0; i++) {
+    const p = pts[i]!;
+    const q = pts[Math.max(0, i - 1)]!;
+    // Along the way from the last sample, so a fast flick is not missed between two.
+    for (let f = i === 0 ? 1 : 0.1; f <= 1.0001; f += 0.1) {
+      const at = { x: q.x + (p.x - q.x) * f, y: q.y + (p.y - q.y) * f };
+      if (Math.hypot(at.x - ball.x, at.y - ball.y) <= FK10_TOUCH) {
+        from = i;
+        hit = at;
+        break;
+      }
+    }
+  }
+  if (from < 0) return null;
+  const end = pts[pts.length - 1]!;
+  const dx = end.x - hit.x;
+  const dy = end.y - hit.y;
+  const len = Math.hypot(dx, dy);
+  if (len < FK10_FLICK_MIN) return null;
+  // To the right of the flick is (−dy, dx) on a screen whose y runs down.
+  const right = (x: number, y: number) => (x * -dy + y * dx) / len;
+  let bow = 0;
+  for (let i = from; i < pts.length; i++) {
+    const b = right(pts[i]!.x - hit.x, pts[i]!.y - hit.y);
+    if (Math.abs(b) > Math.abs(bow)) bow = b;
+  }
+  const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, Math.round(v)));
+  return {
+    low: clamp(((hit.y - ball.y) * 100) / FK10_TOUCH, 100),
+    side: clamp((right(hit.x - ball.x, hit.y - ball.y) * 100) / FK10_TOUCH, 100),
+    curve: clamp((bow * 1000) / len, 1000),
+    dx,
+    dy,
+  };
 }
