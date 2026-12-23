@@ -316,3 +316,8 @@ EASE = dict(
 )
 CHEER = dict(CELEBRATE, smile=1)  # the same leap, and he is enjoying it
 TILT = dict(EASE, head=(-2, 3, 7))  # the same stance, the head turned a little to you and leaning
+
+# From straight above (Night Shift as it is today): everything close to him, so he keeps to his tile ------------------
+TOPLOOT = dict(LOOT1, handL=H(0.24, 0.33, 0.98, (-0.6, 0.7, -0.3), dir=(0.8, 0, -0.3)), footL=F(-0.24, 0.12, 0.17, (0.86, 0, -0.5), pole=(1, 0.1, 0.1)), footR=F(0.26, -0.11, 0.12, (0.98, 0, 0.18), pole=(1, -0.1, 0.4)),
+               cape=dict(LOOT1["cape"], pts=[(-0.25, 0.05, 0.89), (-0.31, 0.05, 0.59), (-0.36, 0.05, 0.24)], width=0.36, folds=4, amp=0.05))
+TOPGUARD = dict(GUARDWALK, handL=H(0.10, 0.30, 0.84, (-0.8, 0.4, 0), dir=(0.3, 0, -1)), handR=H(0.34, -0.12, 1.10, (-0.5, -0.8, -0.3), dir=(1, 0.05, -0.05), up=(0, 0, 1)), footL=F(0.20, 0.11, 0.12, (0.96, 0, 0.20)), footR=F(-0.20, -0.10, 0.15, (0.86, 0, -0.45)))

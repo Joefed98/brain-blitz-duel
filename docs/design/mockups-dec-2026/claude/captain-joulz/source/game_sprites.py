@@ -16,6 +16,8 @@ LIST = {
     "up-loot1-s": ("LOOT1", 70, UP), "up-loot2-s": ("LOOT2", 70, UP), "up-loot3-s": ("LOOT3", 70, UP), "up-loot1-n": ("LOOT1", -60, UP), "up-caught": ("CAUGHT", 62, UP), "up-spent": ("SPENT3", 60, UP),
     "guard-e": ("GUARDWALK", 10, UP), "guard-s": ("GUARDWALK", 82, UP), "guard-n": ("GUARDWALK", -74, UP), "sentry-e": ("GUARDSTAND", 10, UP), "sentry-s": ("GUARDSTAND", 82, UP), "sentry-n": ("GUARDSTAND", -74, UP),
     "guard-alert": ("GUARDPOINT", 28, UP),
+    # Night Shift as it is today, from straight above
+    "top-loot1-n": ("TOPLOOT", -90, 84), "top-guard-e": ("TOPGUARD", 0, 84),
 }
 
 def guard(pose):
@@ -68,12 +70,12 @@ def one(a):
     import cel, human, poses
     out, name = a
     pose, yaw, elev = LIST[name]
-    p = dict(getattr(poses, pose))
+    p = dict(getattr(poses, pose)); is_guard = "GUARD" in pose
     p["novine"] = 1
-    parts, J = guard(p) if pose.startswith("GUARD") else human.build(p, 1.2)
+    parts, J = guard(p) if is_guard else human.build(p, 1.2)
     parts = {k: v for k, v in parts.items() if not k.startswith(("seam", "slot"))}
     look = dict(LOOK, ink=0.020, inner=0.0065) if elev > 30 else LOOK
-    if pose.startswith("GUARD"):
+    if is_guard:
         look["light"] = 1.08
     PX = 200
     im = cel.draw(parts, J, yaw=yaw, elev=elev, px=PX, ss=4, look=look)
