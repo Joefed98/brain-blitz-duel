@@ -1,5 +1,5 @@
 """Iron Wall's valley opened up, so a tank is read from the moment it enters: three wide roads that fan apart as they go back, ground between them all the way, the far entries laid open below the horizon.
-   Same method as lanes.py. python3 reach.py writes ../assets/bastion/reach-c.webp, reach.bin and reach.json."""
+   Same method as lanes.py. python3 reach.py writes ../assets/bastion/reach-c.webp, reach.bin and reach.json; python3 reach.py war paints the same ground in campaign colours, reach-war-c.webp."""
 import json, sys
 import numpy as np
 from PIL import Image
@@ -34,6 +34,8 @@ def height(x, y):
     return z
 CR = []
 C = {k: hexc(v) for k, v in dict(earth="#b98a55", earth2="#a87848", grass="#8f9a45", grass2="#7c8a3c", wheat="#dcb050", wheat2="#c9993f", plough="#a06a42", hill="#7f8c44", hill2="#6d7d42", sand="#d8bd85", left="#bd7a45", leftd="#a96a39", mid="#7a7484", midd="#6c6677", right="#8d9a86", rightd="#7f8c78", cl="#ff9a2e", cm="#a585ea", cr="#36dccb", line="#f4ead2", edge="#ecdcb4").items()}
+WAR = "war" in sys.argv                                    # olive and moss, khaki and mud: the roads are the lightest ground there is, so a dark tank stands out
+if WAR: C.update({k: hexc(v) for k, v in dict(earth="#8a6e4a", earth2="#7a5f3f", grass="#6f7d3f", grass2="#606f38", wheat="#8f8550", wheat2="#7f7746", plough="#6e553a", hill="#6a7743", hill2="#5b683b", sand="#a39468", left="#ab8459", leftd="#98734b", mid="#c4b388", midd="#b1a077", right="#aaa384", rightd="#989172", cl="#e08a2c", cm="#8f76cf", cr="#3fae9e", edge="#d8c89c").items()})
 def paint(N=2816):
     u, v, x, y, d = grid(N, N); ax = np.abs(x); px = d / 900                               # one picture px, in metres
     e = lambda a, b=0.0, w=1.2: sm(-w, w, (a - b) / np.maximum(px, .012))                     # an edge about a pixel soft, wherever it lies
@@ -51,10 +53,11 @@ def paint(N=2816):
     c = mix(c, C["grass"], (1 - e(near, wide + 1.0 + .3 * fbm(x, y, 3, 2, 6))) * on)
     Q = lambda *n: np.stack([C[m] for m in n])[k]; ln = np.maximum(.12, 1.1 * px); c = mix(c, C["edge"], (1 - e(near, wide)) * on); c = mix(c, Q("cl", "cm", "cr"), (1 - e(near, wide - ln)) * on); wear = np.abs(near - wide * .50) < wide * .15; c = mix(c, np.where((wear & (y < 150))[..., None], Q("leftd", "midd", "rightd"), Q("left", "mid", "right")), (1 - e(near, wide - 2.2 * ln)) * on)
     # The river's banks: a pale strand, then the wet bed under the water.
-    r = np.where(y < 135, dist(KR, x, y), 99.); c = mix(c, C["sand"], 1 - e(r, RW + 1.5 + .4 * fbm(x, y, 4, 2, 9))); c = mix(c, hexc("#3b6a74"), 1 - e(r, RW - .6))
+    r = np.where(y < 135, dist(KR, x, y), 99.); c = mix(c, C["sand"], 1 - e(r, RW + 1.5 + .4 * fbm(x, y, 4, 2, 9))); c = mix(c, hexc("#47564c" if WAR else "#3b6a74"), 1 - e(r, RW - .6))
     for a, b, q_ in CR: k_ = np.hypot(x - a, y - b) / q_; c = mix(c, C["earth2"] * .72, 1 - e(k_ - .70, 0, .5)); 
     c = c * (1 - .20 * np.exp(-((near - wide - .15) / .30) ** 2) * (near > wide) * (r > RW + 1))[..., None] * (1 - .35 * (1 - sm(-1.5, 1.4, y)))[..., None]
-    Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)[::-1]).save(OUT / "reach-c.webp", "WEBP", quality=94, method=4)
+    Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)[::-1]).save(OUT / ("reach-war-c.webp" if WAR else "reach-c.webp"), "WEBP", quality=94, method=4)
+if __name__ == "__main__" and WAR: paint(); sys.exit()
 if __name__ == "__main__":
     u, v, x, y, d = grid(420, 640); z = height(x, y); np.stack([x, z, -y, (u + 1) / 2, v], -1).astype(np.float32).tofile(OUT / "reach.bin")
     json.dump(dict(river=RIVER[::10].round(2).tolist(), roads=[r[::10].round(2).tolist() for r in ROADS], rw=RW), open(OUT / "reach.json", "w"))

@@ -12,6 +12,18 @@ Pictures only. No game code, check or fixture is touched by this folder.
 
 Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds are in the branch's history: Iron Wall in 2D and Orbit in 2D in `559c284`, Orbit's chase camera in `84c407cc`.
 
+## Final: Iron Wall in campaign colours, the full set
+
+[`sheet.jpg`](bastion/final/sheet.jpg) is the set at both phone sizes; [`compare.jpg`](bastion/final/compare.jpg) puts the new mid-play beside round final 4.
+
+- **Map**: olive and moss fields, mud-brown and khaki roads, dark pine, a grey-green river, dust toward the horizon, a low warm sky. Layout, camera, roads, bridges and landmarks are round final 4's.
+- **Tanks**: one camouflage for all three types (olive drab with dark green and earth-brown patches). The type is read from shape and one white marking: heavy, widest, long gun with a heavy muzzle, two stripes; medium, round turret with a white ring; scout, small and low, short gun, one stripe. The lane's colour stays as a small stripe on the hull.
+- **Standing out**: the roads are the lightest ground, one thin dark line runs round the whole tank (never round its parts), and light catches the edges.
+- **Pictures**: start, mid-play (the nine placed tanks), a second mid-play moment (a cannon charging, a track shot off, a turret blown, the reload mark), and three each for the win and the loss.
+- **Numbers**: tanks, wall hits and score follow today's Normal game (30 tanks, 63 hits of armour, four hits on the wall) and the rules page's 150 + 50. The loss ends the round as the wall falls, as the rules page says. The tanks are placed by hand, not taken from a run.
+- **For the build**: the heavy's gun is 28% longer than the model, the medium's 12% longer and the scout's 22% shorter. The fourth lane of Hard and Expert is still not drawn.
+- **Source**: `source/bastion-set.js` (what stands and happens in each picture), `source/bastion-reach.js` (`war`), `python3 source/art/reach.py war` (the ground).
+
 ## Round final 4: Iron Wall, the solid tanks back
 
 One mid-play screen for a yes, beside round final 3: [`sheet.jpg`](bastion/round-final-4/sheet.jpg).
