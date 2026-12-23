@@ -40,6 +40,7 @@ export async function draw(c: K.Ctx, frame: string) {
     m.castShadow = m.name === "things" || m.name === "target";
   });
   st.get("target")!.position.z -= TY - HOME;
+  st.get("target")!.userData["part"] = "target"; // clear.ts measures the gaps between the parts
   const sky = new T.Mesh(
     new T.PlaneGeometry(190, 95),
     new T.MeshBasicMaterial({ map: await K.tex("f_sky.png"), toneMapped: false }),
@@ -260,8 +261,8 @@ export async function draw(c: K.Ctx, frame: string) {
   // in play they fly above the stand from behind it, clear of the bow whichever way the wind blows
   for (const [x, y, h] of play
     ? ([
-        [-1.21, 11.2, small ? 3.25 : 3.42],
-        [1.15, 11.2, small ? 3.25 : 3.42],
+        [-1.12, 11.2, small ? 3.25 : 3.42],
+        [1.24, 11.2, small ? 3.25 : 3.42],
       ] as const)
     : ([
         [-1.72, 9.9, 3.25],
@@ -342,6 +343,7 @@ export async function draw(c: K.Ctx, frame: string) {
     }
     g.scale.setScalar(s);
     g.position.copy(b(x, y, 0));
+    g.userData["part"] = "quiver";
     c.scene.add(g);
   };
   let eye: K.V3 = [0, EYE, 1.66],
@@ -457,6 +459,7 @@ export async function draw(c: K.Ctx, frame: string) {
     const nock = b(BOW.x - 0.012 + 0.008 * draw, -1.42 - 0.3 - 0.2 * draw, 1.548),
       point = b(BOW.x - 0.026 + 0.004 * draw, -1.42 + 0.02, 1.622);
     g.rotation.set(0, 0.42, 0.05, "YXZ");
+    g.userData["part"] = "bow";
     g.scale.setScalar(BOW.s);
     g.position.copy(b(BOW.x, -1.42, BOW.z));
     c.scene.add(g);
@@ -468,10 +471,11 @@ export async function draw(c: K.Ctx, frame: string) {
       const z = new T.Mesh(new T.CylinderGeometry(0.0011, 0.0011, d.length(), 10), str);
       z.position.copy(p).addScaledVector(d, 0.5);
       z.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+      z.userData["part"] = "bow";
       c.scene.add(z);
     }
     const d = point.clone().sub(nock);
-    arrow(point, d, d.length(), 0.5);
+    arrow(point, d, d.length(), 0.5).userData["part"] = "bow";
     for (const [pts, col] of lit) {
       const W = pts.map((p) => p.applyMatrix4(g.matrixWorld));
       for (let i = 0; i + 6 < W.length; i += 6)
@@ -482,13 +486,10 @@ export async function draw(c: K.Ctx, frame: string) {
   const sight = (x: number, v: number) => {
     const p = tp(x * F, v * F, 0.16);
     const h = new T.Group();
-    const r = new T.Mesh(
-      new T.TorusGeometry(0.09, 0.0095, 14, 64),
-      K.std("#ffc24a", 0.25, 0.8, { emissive: "#ff9d10", emissiveIntensity: 0.55 }),
-    );
-    const d = new T.Mesh(new T.SphereGeometry(0.017, 16, 12), K.lit("#ff3a2a", 1));
-    // a dark ring behind it, so it reads on every colour of the face
-    const e = new T.Mesh(new T.TorusGeometry(0.09, 0.0165, 14, 64), K.lit("#1a1208", 1));
+    const r = new T.Mesh(new T.TorusGeometry(0.09, 0.0115, 14, 64), K.lit("#6a14f0", 1));
+    const d = new T.Mesh(new T.SphereGeometry(0.017, 16, 12), K.lit("#6a14f0", 1));
+    // violet, the one strong colour the face does not have, with a white edge for the black and the blue
+    const e = new T.Mesh(new T.TorusGeometry(0.09, 0.0205, 14, 64), K.lit("#ffffff", 1));
     e.position.z = -0.012;
     h.add(r, d, e);
     h.scale.setScalar(Math.sqrt((TY - EYE) / (HOME - EYE)));
@@ -497,27 +498,28 @@ export async function draw(c: K.Ctx, frame: string) {
     c.scene.add(h);
   };
   // the view and the bow stay put; only the target moves
-  const BOW = { x: small ? 0.118 : 0.122, z: 1.6, s: 0.54 };
+  const BOW = { x: small ? 0.121 : 0.124, z: 1.6, s: 0.51 };
   if (play) {
-    const dx = 0.13;
+    const dx = 0.22;
     eye = [dx, EYE, 1.66];
     at = [0.02 + dx, 9, small ? 1.2 : 1.05];
     BOW.x += dx;
   }
-  const qx = small ? -0.32 : -0.25,
-    qy = small ? 1.85 : 1.35;
+  const qx = small ? -0.215 : -0.155,
+    qy = small ? 1.85 : 1.3,
+    qs = small ? 0.78 : 0.95;
   if (frame === "start") {
-    quiver(12, qx, qy, 1.0);
+    quiver(12, qx, qy, qs);
     bow(0, 1);
     sight(0.42, 0.3);
   }
   if (mid) {
     // the same moment each time: two away in the third set, the last of the set on the string
-    quiver(3, qx, qy, 1.0);
+    quiver(3, qx, qy, qs);
     stuck(-0.1, 0.07, 0);
     stuck(0.13, -0.05, 1);
     bow(1, 0.55);
-    sight(0.1, 0.16);
+    sight(0.03, 0.05);
   }
   if (frame === "recap") {
     stuck(-0.1, 0.07, 0, 0.16);

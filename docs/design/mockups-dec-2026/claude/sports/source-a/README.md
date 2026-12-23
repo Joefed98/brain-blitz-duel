@@ -4,7 +4,7 @@ Scene code and model scripts for Ringer (`alleyroll`), Puck Rush (`puckrush`), S
 
 - `blender/` builds the models, textures, baked light and reflection probes. `build.sh` runs it all; `bk.py` is the shared kit.
 - `scenes/` draws each frame through the app's own engine (`src/lib/three/`). One file per game; `kit.ts` holds the shared light effects, the floor mirror and the lit outline.
-- `shoot.ts` photographs the play area, `header.ts` the app's real header, `compose.py` joins them, and `sheet.ts` and `sheet3.ts` make the comparison sheets for rounds 2 and 3.
+- `shoot.ts` photographs the play area, `header.ts` the app's real header, `compose.py` joins them, `clear.ts` measures the gap between Flightpath's bow, arrow or quiver and the target with its stand (it fails if anything touches), and `sheet.ts` and `sheet3.ts` make the comparison sheets for rounds 2 and 3.
 
 Play area: 390×792 px on a 390×844 phone and 375×615 px on a 375×667 phone. The scenes use two camera framings, one for each (`small`).
 
