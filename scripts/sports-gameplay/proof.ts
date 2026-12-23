@@ -20,6 +20,8 @@ export interface GameplayProof {
   type: string;
   field: string;
   rev: number;
+  /** The era pin that deals this stamp once the game has a newer one. */
+  laterPin?: import("../../src/lib/duel/dealEra").DealPin;
   spec: StdSpec;
   /** The sim a level plays on. */
   game: (level: Level, puzzle: PuzzleData) => ArcadeGame<any, ArcadeInputEvent | null>;

@@ -69,4 +69,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(race, before), [], 1);
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(race, before));

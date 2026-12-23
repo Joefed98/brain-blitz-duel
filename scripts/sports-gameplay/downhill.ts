@@ -14,6 +14,7 @@ export const proof: GameplayProof = {
   type: "downhill",
   field: "downhillRev",
   rev: DOWNHILL_REV_V2,
+  laterPin: "sportsPreControls",
   spec: DOWNHILL_STD_SPEC_V2,
   game: (level) => downhillGameFor(level, DOWNHILL_REV_V2),
   checkpoint: downhillCheckpoint,

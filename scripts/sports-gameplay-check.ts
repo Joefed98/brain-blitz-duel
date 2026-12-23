@@ -41,7 +41,7 @@ for (const type of games) {
     if (!cond) failed++, console.log(`FAIL ${type}: ${label}`);
   };
   for (const level of LEVELS) {
-    const puzzle = generatePuzzle(type as PuzzleType, { level }) as any;
+    const puzzle = generatePuzzle(type as PuzzleType, { level }, p.laterPin ? { pins: [p.laterPin] } : undefined) as any;
     ok(puzzle[p.field] === p.rev && (puzzle.level ?? "normal") === level, `rooms deal ${p.field} ${p.rev} at ${level} (got ${puzzle[p.field]}, ${puzzle.level ?? "normal"})`);
     ok(p.seeds(level).includes(puzzle.seed) && p.seeds(level).length >= 40, `${level}'s seed comes from its proved deal of ${p.seeds(level).length}`);
     setDealPin("sportsPreGameplay", true);
@@ -71,12 +71,12 @@ for (const type of games) {
   }
   ok(p.spec.field === p.field && p.spec.rev === p.rev && p.spec.parts[0]!.key === "core" && p.spec.parts.reduce((t, x) => t + x.max, 0) === 200, "the parts sum to exactly 200, the core first");
   const band = (LIVE_BANDS as any)[type];
-  ok(band?.field === p.field && band.rev === p.rev && band.std === p.spec, "the live band reads the new stamp and spec");
-  ok((ARCADE_STANDARD as any)[type]?.spec === p.spec, "the arcade standard's registry holds the new spec");
+  ok(band?.field === p.field && (p.laterPin ? band.rev > p.rev : band.rev === p.rev && band.std === p.spec), "the live band reads the new stamp and spec");
+  ok(p.laterPin ? (ARCADE_STANDARD as any)[type]?.spec.rev > p.rev : (ARCADE_STANDARD as any)[type]?.spec === p.spec, "the arcade standard's registry holds the new spec");
   const help = (PUZZLE_INSTRUCTIONS as any)[type];
   ok(/Total 200\.$/.test(help.score) && p.spec.parts.every((x) => help.score.includes(x.label)), `the help names every part and the total: ${help.score}`);
   ok(!/overcharge/i.test(JSON.stringify(help)), "the help says nothing of Overcharge");
-  if (p.levels) {
+  if (p.levels && !p.laterPin) {
     const mirror = (GAME_LEVELS as any)[type]?.levels ?? {};
     for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(mirror[level]?.settings) === JSON.stringify(p.levels[level]), `gameLevels mirrors the sim's ${level} settings`);
   }
