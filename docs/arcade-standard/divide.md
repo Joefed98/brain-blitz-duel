@@ -57,9 +57,11 @@ and the five maximums are divideRev 1's; what joins the chain and the field itse
 | Repeats captures just over the 5 % floor | 180 | 11 of 12 | 8 of 12 |
 
   So the rule stops shallow play filling the chain, but a player who darts out three cells and straight back still fills it.
-- Bot medians, 12 deals a level (weak / average / good / great / near-perfect / elite / flawless): Easy 190 / 190 / 170 / 180 / 165 / 195 / 195;
+- **Tuning note (23 December 2026).** Bot medians, 12 deals a level (weak / average / good / great / near-perfect / elite / flawless): Easy 190 / 190 / 170 / 180 / 165 / 195 / 195;
   Normal 180 / 190 / 175 / 190 / 190 / 200 / 200; Hard 180 / 138 / 62 / 180 / 190 / 200 / 200; Expert 77 / 60 / 48 / 122 / 180 / 200 / 200.
-  The bigger field helps the weaker bots: on the 480-cell field the weakest had 113 on Normal and 76 on Hard.
+  The bigger field helps the weakest bot: its median went from 113 to 180 on Normal and from 76 to 180 on Hard (on the
+  480-cell field before). Joe's decision: the land targets and spark speeds stay as they are, and Joe tunes them after
+  playing on a phone.
 - Checks: divide2-check (this stamp), divide-check (the shared rules and divideRev 1).
 
 The rest of this page is divideRev 1's record.

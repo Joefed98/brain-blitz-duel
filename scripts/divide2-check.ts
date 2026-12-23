@@ -85,7 +85,7 @@ const DEEP = go([UP, 3], [RIGHT, 10], [DOWN, 2], [RIGHT, 1], [DOWN, 1]);
   ok(s0.owned.filter((o) => !o).length === G.field && s0.owned.every((o, i) => Boolean(o) === divideIsBorderOn(G, i % G.cols, Math.floor(i / G.cols))), "field: the rail alone is yours at the start");
   ok(divideSparkCell(s0) === divideCellOn(G, G.cols >> 1, G.rows - 1), "field: you start on the rail, in the middle of the bottom edge");
   const { divideCellRect, divideLayout, divideToScreen } = await import("../src/lib/arcade/divide.renderer");
-  for (const [w, h] of [[309, 532], [343, 590], [390, 671], [430, 740]] as const) {
+  for (const [w, h] of [[317, 532], [343, 575], [390, 654], [430, 721]] as const) {
     const L = divideLayout({ width: w, height: h }, 2);
     let off = 0;
     for (let c = 0; c < G.cols * G.rows; c++) {
