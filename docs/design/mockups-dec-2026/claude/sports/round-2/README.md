@@ -14,7 +14,7 @@ Pictures only. Each sheet shows round 1 beside round 2 at 390×844 and 375×667.
 | Slipstream    | [sheet](slipstream/slipstream-sheet.jpg)                          | start, mid-play                                                                   |
 | Top Bins      | [sheet](freekick/freekick-sheet.jpg)                              | drawing the shot                                                                  |
 | Home Run      | no change: [round 1's sheet](../homerun/homerun-sheet.jpg) stands |                                                                                   |
-| Captain Joulz | [picture](captain-joulz.jpg)                                      | the version Joe picked (A2) beside this model, on the bike and on skis            |
+| Captain Joulz | [picture](captain-joulz.jpg)                                      | the final master sheet beside this model, on the bike and on skis                 |
 
 The win and loss frames are still round 1's, with the old Captain. They wait for stage 2.
 
@@ -22,7 +22,7 @@ The win and loss frames are still round 1's, with the old Captain. They wait for
 
 **Captain Joulz (Downhill, Slipstream, Apex)**
 
-- This is the final Captain: black suit and armour, gold cape with a black bolt, pilot helmet with the cyan wraparound visor. He is built from the Action session's own model of the version Joe picked (A2). The final master sheet was not pushed when these were drawn, so they are still to be compared with it. Only he and his shadow changed in Downhill and Slipstream.
+- This is the final Captain: black suit and armour, gold cape with a black bolt, pilot helmet with the cyan wraparound visor. He is built from the master sheet's own model and has been compared with the final sheet, so his proportions, plates, colours and helmet are the sheet's. Only he and his shadow changed in Downhill and Slipstream.
 - Crazy Golf's play screens do not show him: the low camera Joe signed leaves him out of the aiming view. He is in its win and loss.
 - For the bike his cape is shorter and lies on his back. For skiing he has skis, bindings and poles. Nothing else is added.
 
