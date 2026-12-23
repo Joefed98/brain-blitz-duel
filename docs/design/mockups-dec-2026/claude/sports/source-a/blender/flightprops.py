@@ -8,17 +8,56 @@ def J(n, *o):
 
 
 tx.wood("p_wal.png", 1024, 1024, 1, "#8a4a22", "#3c1a0a", 7, grain=1.1, joints=False, tone=0.04)
+
+
+def carbon(n, s, tows=16):
+    """A 2 × 2 twill of carbon tows: each one a rounded bundle that catches the light along its own run."""
+    y, x = np.mgrid[0:s, 0:s] / s * tows
+    i, j = np.floor(x), np.floor(y)
+    over = ((i + j) % 4) < 2
+    across = np.where(over, x - i, y - j) - 0.5
+    along = np.where(over, y - j, x - i) - 0.5
+    fib = np.sin(np.where(over, x, y) * 2 * np.pi * 5) * 0.05
+    v = 0.62 - 0.9 * across**2 - 0.25 * along**2 + fib
+    v = v * np.where(over, 1.0, 0.52)
+    a = np.ones((s, s, 3)) * tx.rgb("#7d8186") * np.clip(v, 0.05, 1)[..., None]
+    tx.save(a, n)
+
+
+def feather(n, w, h, base, bars=None, seed=1):
+    """One vane of a feather, quill along the bottom: fine barbs swept back, barred like a turkey's if asked."""
+    y, x = np.mgrid[0:h, 0:w]
+    u, v = x / w, 1 - y / h
+    a = np.ones((h, w, 3)) * tx.rgb(base)
+    s = u * 1.0 - v * 0.17  # along the feather, following the sweep of the barbs
+    if bars:
+        wob = 0.018 * tx.noise(h, w, 9, 30, seed)
+        b = np.sin((s + wob) * 2 * np.pi * 5.2 + 0.7)
+        k = np.clip(b * 2.6 + 0.2, 0, 1)[..., None]
+        a = a * (1 - k * 0.86) + tx.rgb(bars) * k * 0.86
+    barb = np.sin(s * 2 * np.pi * 64) * 0.5 + np.sin(s * 2 * np.pi * 23 + 1.3) * 0.25
+    a *= (1 + 0.13 * barb * np.clip(v * 3, 0, 1))[..., None]
+    a *= (0.78 + 0.26 * np.clip(v * 2.2, 0, 1))[..., None]  # denser by the quill
+    a = np.where((v < 0.07)[..., None], tx.rgb("#e9dcc0") * 0.9, a)
+    tx.save(a, n)
+
+
+tx.wood("p_mpl.png", 256, 1024, 1, "#e9c48c", "#b98548", 9, grain=0.9, joints=False, tone=0.03)
+carbon("p_carbon.png", 512)
+feather("p_hen.png", 512, 128, "#efe3cb", "#5a3d26", 4)
+feather("p_cock.png", 512, 128, "#e4571f", None, 5)
 reset()
-ris = M("riser", "#1a1d26", 0.24, 0.75, coat=0.6)
-acc = M("acc", "#ffb52e", 0.22, 1.0)
-grip = M("grip", rough=0.35, coat=0.5, tex="p_wal.png")
-limb = M("limb", "#f6f2e8", 0.22, coat=1.0)
-limbk = M("limbk", "#c8202e", 0.22, coat=1.0)
+ris = M("riser", rough=0.34, coat=0.85, coatr=0.12, tex="p_wal.png")
+lam = M("lam", rough=0.4, coat=0.7, tex="p_mpl.png")
+acc = M("acc", "#d9a648", 0.24, 1.0)
+grip = M("grip", "#2a1a12", 0.62, coat=0.15)
+limb = M("limb", rough=0.32, coat=1.0, coatr=0.05, tex="p_carbon.png")
+limbk = M("limbk", rough=0.4, coat=0.7, tex="p_mpl.png")
 strg = M("string", "#f6e9c8", 0.6)
-shaft = M("shaft", "#20222a", 0.25, coat=0.8)
-van = M("vane", "#ff5a24", 0.5)
-vanw = M("vanew", "#fff6e6", 0.5)
-noc = M("nock", "#ffb52e", 0.3, coat=0.6)
+shaft = M("shaft", "#1c1d20", 0.42, coat=0.35, coatr=0.2)
+van = M("vane", rough=0.85, tex="p_cock.png")
+vanw = M("vanew", rough=0.85, tex="p_hen.png")
+noc = M("nock", "#f2a52c", 0.35, coat=0.5)
 stl = M("steel", "#dfe4ea", 0.2, 1.0)
 wood = M("wood", rough=0.5, coat=0.3, tex="f_wood.png")
 pole = M("pole", "#f6f3ea", 0.4, coat=0.4)
@@ -52,7 +91,10 @@ def rib(name, pts, w, t, mat):  # a swept flat strip: pts (y,z), width along x w
     bm.faces.new(rows[0][::-1])
     bm.faces.new(rows[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return mesh(name, bm, mat, bevel=0.0025, seg=3)
+    o = mesh(name, bm, mat, bevel=0.0025, seg=3)
+    # the grain runs up the bow; the weave is laid flat on the limb
+    boxuv(o, {"lam": 6.0, "limb": 15.0, "limbk": 6.0}.get(mat.name, 3.2), None)
+    return o
 
 
 def bez(P, n=24):
@@ -186,7 +228,7 @@ for s in (1, -1):
             d = Vector((c[0] - a[0], c[1] - a[1])).normalized()
             o = -s * (0.025 - 0.009 * math.sin(math.pi * q) + 0.003 * q)
             pts.append((0.0190 * e, R[i][0] + d.y * o, R[i][1] - d.x * o))
-        ob.append(tube("edge", pts, 0.0028, acc, bev=4))
+        ob.append(boxuv(tube("edge", pts, 0.0030, lam, bev=4), 6.0, None))
     L = bez(
         f(
             [
@@ -228,15 +270,23 @@ for k in range(3):
     a = D(90 + 120 * k)
 
     def f(u, w, a=a):
-        q = u
-        h = 0.036 * w * (math.sin(math.pi * min(1, 0.10 + q * 0.86)) ** 0.55)
+        # low and long: it rises from the front, is tallest near the back, and is cut to a swept shield
+        h = (
+            0.027
+            * w
+            * (1 - (1 - min(1, u / 0.72)) ** 2.0) ** 0.75
+            * (1 if u < 0.86 else 1 - ((u - 0.86) / 0.14) ** 2 * 0.72)
+        )
+        tw = (
+            a + 0.16 * u + 0.10 * w * w
+        )  # a touch of helical, and the natural curl of a wing feather
         return (
-            (0.0085 + h) * math.cos(a),
-            -0.70 - 0.0 - 0.20 * q - 0.03 * w * q,
-            (0.0085 + h) * math.sin(a),
+            (0.0085 + h) * math.cos(tw),
+            -0.735 - 0.185 * u - 0.018 * w * u,
+            (0.0085 + h) * math.sin(tw),
         )
 
-    v.append(grid("v", 14, 2, f, van if k == 0 else vanw))
+    v.append(grid("v", 28, 5, f, van if k == 0 else vanw, uv=lambda u, w: (u, w)))
 AR = J(
     "arrow",
     cyl("s", 0.0085, 0.93, (0, -0.505, 0), shaft, 0.0, (D(90), 0, 0), 20),
@@ -244,8 +294,15 @@ AR = J(
     cyl("w2", 0.0092, 0.015, (0, -0.62, 0), noc, 0, (D(90), 0, 0), 20),
     lathe(
         "p",
-        [(0.0088, 0), (0.0098, 0.015), (0.0075, 0.03), (0, 0.055)],
-        (0, -0.045, 0),
+        [
+            (0.0088, 0),
+            (0.0108, 0.006),
+            (0.0108, 0.024),
+            (0.0086, 0.045),
+            (0.0045, 0.066),
+            (0, 0.078),
+        ],
+        (0, -0.068, 0),
         stl,
         20,
         (D(-90), 0, 0),

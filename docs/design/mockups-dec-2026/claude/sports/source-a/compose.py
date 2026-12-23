@@ -15,6 +15,7 @@ ID = dict(
 SHARED = dict(
     recap="mid",
     sweep="mid",
+    aim="mid",
     near="mid",
     middle="mid",
     far="mid",

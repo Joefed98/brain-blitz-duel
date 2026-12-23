@@ -122,6 +122,7 @@ export function dress(o: T.Object3D, k: Kit): T.Object3D {
       m.color.set(hex);
       if (r !== undefined) m.roughness = r;
     });
+  c("band", k.trim, 0.8);
   c("shorts", k.shorts, 0.72);
   c("sock", k.socks, 0.85);
   c("shoe", k.shoe, 0.35);

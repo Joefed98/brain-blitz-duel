@@ -652,3 +652,68 @@ export function outline(
     r.shadowMap.autoUpdate = sa;
   });
 }
+
+/** Depth of field for what lies behind the play: the `back` objects are drawn once, softened by `r` css px, and hung behind the rest. Anything in `back` is not drawn sharp. */
+export function softBack(ctx: Ctx, back: () => T.Object3D[], r: number) {
+  const g = ctx.host.renderer,
+    dpr = g.getPixelRatio(),
+    W = Math.round(ctx.W * dpr),
+    H = Math.round(ctx.H * dpr);
+  const rt = () => new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 });
+  const [a, e] = [rt(), rt()];
+  // two turns of a disc of samples, the second filling in the first: a lens's round, even blur
+  const m = new T.ShaderMaterial({
+    uniforms: { t: { value: null }, px: { value: new T.Vector2(1 / W, 1 / H) }, r: { value: 0 } },
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    vertexShader: "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
+    fragmentShader: `uniform sampler2D t;uniform vec2 px;uniform float r;varying vec2 v;
+      void main(){vec3 s=vec3(0.);for(int i=0;i<48;i++){float f=(float(i)+.5)/48.;float a=float(i)*2.39996;s+=texture2D(t,clamp(v+vec2(cos(a),sin(a))*sqrt(f)*r*px,px,1.-px)).rgb;}gl_FragColor=vec4(s/48.,1.);}`,
+  });
+  const sc = new T.Scene(),
+    q = new T.Mesh(new T.PlaneGeometry(2, 2), m);
+  q.frustumCulled = false;
+  sc.add(q);
+  const cam = new T.PerspectiveCamera();
+  ctx.faders.push(() => {
+    const list = back();
+    for (const o of list) o.visible = true;
+    ctx.scene.background = null;
+    const keep = new Set<T.Object3D>();
+    for (const o of list) o.traverse((x) => keep.add(x));
+    const off: T.Object3D[] = [];
+    // shadows are cast by everything, in both passes
+    applyToThreeCamera(cam, ctx.cam);
+    const tm = g.toneMapping;
+    g.toneMapping = T.NoToneMapping;
+    g.shadowMap.autoUpdate = true;
+    g.setRenderTarget(a);
+    g.clear();
+    g.render(ctx.scene, cam);
+    g.shadowMap.autoUpdate = false;
+    ctx.scene.traverse((o) => {
+      if (((o as T.Mesh).isMesh || (o as T.Sprite).isSprite) && !keep.has(o) && o.visible) {
+        o.visible = false;
+        off.push(o);
+      }
+    });
+    g.setRenderTarget(a);
+    g.clear();
+    g.render(ctx.scene, cam);
+    for (const [src, dst, k] of [
+      [a, e, 1],
+      [e, a, 0.34],
+    ] as const) {
+      m.uniforms["t"]!.value = src.texture;
+      m.uniforms["r"]!.value = r * dpr * k;
+      g.setRenderTarget(dst);
+      g.render(sc, cam);
+    }
+    g.setRenderTarget(null);
+    g.toneMapping = tm;
+    for (const o of off) o.visible = true;
+    for (const o of list) o.visible = false;
+    ctx.scene.background = a.texture;
+  });
+}

@@ -468,7 +468,8 @@ def save_png(path, rgb, srgb=True):
 
 
 def lightmap(name, obs, res=1024, spp=48, k=4.0, margin=6, extra_uv_scale=None):
-    """Shared second-UV lightmap (irradiance only) over the static objects; writes <name>-lm.png (sRGB, ÷k)."""
+    """Shared second-UV lightmap (irradiance only) over the static objects; writes <name>-lm.png (sRGB, ÷k).
+    extra_uv_scale: {object: factor} for what is barely seen and need not take up the picture."""
     apply_all(obs)
     t = time.time()
     sc = bpy.context.scene
@@ -490,6 +491,15 @@ def lightmap(name, obs, res=1024, spp=48, k=4.0, margin=6, extra_uv_scale=None):
     )
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
+    if extra_uv_scale:
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for o in obs:
+            if o.name.split(".")[0] in extra_uv_scale:
+                for q in o.data.uv_layers["lm"].data:
+                    q.uv = q.uv * extra_uv_scale[o.name.split(".")[0]]
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(margin=3 / res, rotate=True, shape_method="AABB")
     bpy.ops.object.mode_set(mode="OBJECT")
     im = bpy.data.images.new("lm", res, res, float_buffer=True)
@@ -598,7 +608,8 @@ def shot(path, eye, at, fov=40, w=390, h=792, spp=24):
     bpy.data.objects.remove(o)
 
 
-def export(name, obs):
+def export(name, obs, ao=False):
+    """ao: carry the baked occlusion with it as vertex colours."""
     apply_all([o for o in obs if o.modifiers or not o.data.uv_layers.get("uv")])
     bpy.ops.object.select_all(action="DESELECT")
     for o in obs:
@@ -634,6 +645,8 @@ def export(name, obs):
         export_skins=False,
         export_unused_images=False,
         export_unused_textures=False,
+        export_vertex_color="ACTIVE" if ao else "MATERIAL",
+        export_all_vertex_colors=False,
     )
     print(f'[glb] {name} {os.path.getsize(f"{OUT}/{name}.glb")//1024} KB', flush=True)
 

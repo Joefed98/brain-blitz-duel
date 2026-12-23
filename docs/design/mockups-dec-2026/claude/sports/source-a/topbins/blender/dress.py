@@ -207,7 +207,10 @@ def limb_t(p, pts, a, c):
     return ((pts - a) @ d) / (d @ d)
 
 
-def jersey(p, loose=0.02, hem=0.86, sleeve=0.62, neck=1.0, mat="shirt", sub=True, long=False):
+def jersey(
+    p, loose=0.02, hem=0.86, sleeve=0.62, neck=1.0, mat="shirt", sub=True, long=False, cut=1.0
+):
+    """cut: how far the body of the shirt hangs straight from the chest (1) or follows the waist (0)."""
     b, reg = B.base(), region_of(p)
     fi, fc = face_centres(p)
     keep = []
@@ -259,6 +262,7 @@ def jersey(p, loose=0.02, hem=0.86, sleeve=0.62, neck=1.0, mat="shirt", sub=True
     )
     lower = np.clip((1.27 * ch - v[:, 1]) / 0.06, 0, 1) * core
     want = np.maximum(rad, rr * (0.985 + 0.05 * np.clip((1.05 * ch - v[:, 1]) / 0.2, 0, 1)))
+    want = rad + (want - rad) * cut
     k = 1 + (want / rad - 1) * lower
     v[:, 0] *= k
     v[:, 2] = (v[:, 2] + 0.01) * k - 0.01
@@ -735,8 +739,12 @@ def to_object(name, m, coll=True):
     return o
 
 
-def settle(p, garments, pose, collider, frames=30, keys=6, start=None):
-    """Runs Blender's cloth with the body moving from its rest pose into `pose`; returns settled vertices."""
+def settle(
+    p, garments, pose, collider, frames=30, keys=6, start=None, bend=0.35, gap=0.006, slack=0.0
+):
+    """Runs Blender's cloth with the body moving from its rest pose into `pose`; returns settled vertices.
+    slack: how much more cloth there is than body (0.05 is five per cent), which is what makes it crease.
+    """
     sc = bpy.context.scene
     sc.gravity = (0, -9.81, 0)
     move = int(frames * 0.6)
@@ -770,7 +778,7 @@ def settle(p, garments, pose, collider, frames=30, keys=6, start=None):
 
     co = animated("collider", collider, collider.v)
     cm = co.modifiers.new("c", "COLLISION")
-    co.collision.thickness_outer = 0.006
+    co.collision.thickness_outer = gap
     co.collision.thickness_inner = 0.02
     co.collision.cloth_friction = 12
     obs = []
@@ -786,9 +794,10 @@ def settle(p, garments, pose, collider, frames=30, keys=6, start=None):
         s.mass = 0.22
         s.tension_stiffness = s.compression_stiffness = 16 * stiff
         s.shear_stiffness = 6 * stiff
-        s.bending_stiffness = 0.35 * stiff
+        s.bending_stiffness = bend * stiff
         s.tension_damping = s.compression_damping = 8
         s.air_damping = 1.5
+        s.shrink_min = -slack
         s.vertex_group_mass = "pin"
         s.pin_stiffness = 6
         c.collision_settings.distance_min = 0.004

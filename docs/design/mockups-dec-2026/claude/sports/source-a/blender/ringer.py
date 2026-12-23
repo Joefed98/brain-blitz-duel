@@ -267,17 +267,35 @@ mq = lambda o: (
     ),
     o,
 )[1]
-A(mq(poly("mqb", arch(1.15, 0.50, 0, lift=0.20), 0.22, mt["lac"], 0.03)))
-A(mq(poly("mqg", arch(1.09, 0.46, 0, lift=0.19), 0.03, mt["gold"], 0.01, loc=(0, 0.02, 0.205))))
-A(mq(poly("mqf", arch(1.0, 0.385, 0, lift=0.175), 0.03, mt["navy"], 0.01, loc=(0, 0.055, 0.222))))
+A(mq(poly("mqb", arch(1.15, 0.25, 0, lift=0.10), 0.22, mt["lac"], 0.03)))
+A(mq(poly("mqg", arch(1.09, 0.215, 0, lift=0.094), 0.03, mt["gold"], 0.01, loc=(0, 0.02, 0.205))))
+A(mq(poly("mqf", arch(1.0, 0.150, 0, lift=0.085), 0.03, mt["navy"], 0.01, loc=(0, 0.055, 0.222))))
 sign = mq(
     glyph_text(
-        "sign", "RINGER", 0.285, 0.05, mt["wht"], 0.008, (0, 0.305, 0.27), shear=0.14, grow=-0.006
+        "sign",
+        "RINGER",
+        0.126,
+        0.05,
+        mt["wht"],
+        0.005,
+        (0, 0.156, 0.27),
+        shear=0.14,
+        grow=-0.003,
+        space=1.6,
     )
 )
 signb = mq(
     glyph_text(
-        "signb", "RINGER", 0.285, 0.03, mt["mg"], 0.008, (0, 0.305, 0.252), shear=0.14, grow=0.020
+        "signb",
+        "RINGER",
+        0.126,
+        0.03,
+        mt["mg"],
+        0.005,
+        (0, 0.156, 0.252),
+        shear=0.14,
+        grow=0.011,
+        space=1.6,
     )
 )
 for o in (sign, signb):
@@ -295,7 +313,7 @@ def bulb(M4, grp):
 
 B = Matrix.Translation(O) @ RX
 MQ = B @ Matrix.Translation((0, 2.72, 0.02)) @ Matrix.Rotation(D(8), 4, "X")
-ar = arch(1.045, 0.425, 0, n=60, lift=0.182)
+ar = arch(1.045, 0.182, 0, n=60, lift=0.090)
 per = [Vector((x, y)) for x, y in [(-1.045, 0.0)] + [(1.045, 0.0)] + ar[2:]]
 per = per + [per[0]]
 L = [0]
@@ -443,7 +461,7 @@ if Q:
     shot(S + "/out/ringer-bl2.png", (0, -3.75, 5.75), (0, 1.72, 1.32), 30, 375, 615, 24)
     sys.exit()
 probe("ringer", (0, 0.35, 1.15), 512, 64)
-lightmap("ringer", st, 2048, 26)
+lightmap("ringer", st, 2048, 26, extra_uv_scale={"fl": 0.12})
 lightmap("ringer-ring", ring, 1024, 40)
 
 

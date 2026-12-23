@@ -22,7 +22,7 @@ export async function draw(c: K.Ctx, frame: string) {
     play = frame === "start" || mid;
   const EYE = -2.3;
   TY = EYE + ((HOME - EYE) * 82) / (DIST[frame] ?? 82);
-  await K.env(c, "flight", 0.62);
+  await K.env(c, "flight", 0.5);
   const st = await K.stage(c, "flight", {
     lm: null,
     fix: (m) => {
@@ -30,8 +30,8 @@ export async function draw(c: K.Ctx, frame: string) {
         m.map.wrapS = m.map.wrapT = T.RepeatWrapping;
         m.map.anisotropy = 16;
       }
-      if (m.name === "grass") m.color.set("#f2ffd8");
-      if (m.name === "grass2") m.color.set("#c8dca0");
+      if (m.name === "grass") m.color.set("#e6eac4");
+      if (m.name === "grass2") m.color.set("#c0c892");
       if (m.name.startsWith("grass")) m.envMapIntensity = 0.8;
     },
   });
@@ -47,10 +47,10 @@ export async function draw(c: K.Ctx, frame: string) {
   );
   sky.position.copy(b(0, 80, 33));
   c.scene.add(sky);
-  c.scene.fog = new T.Fog("#cfe6f4", 13, 62);
+  c.scene.fog = new T.Fog("#e6e2cc", 12, 74);
   (sky.material as T.MeshBasicMaterial).fog = false;
   // sun, low over the archer's left shoulder
-  const sun = new T.DirectionalLight("#fff0d2", 3.3);
+  const sun = new T.DirectionalLight("#ffdba6", 4.1);
   sun.position.copy(b(-5.5, -1.5, 8.5));
   sun.target.position.copy(b(0, 6, 0.6));
   sun.castShadow = true;
@@ -60,9 +60,10 @@ export async function draw(c: K.Ctx, frame: string) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.012;
   c.scene.add(sun, sun.target);
-  c.scene.add(new T.HemisphereLight("#cfe8ff", "#6d9a3c", 0.75));
+  c.scene.add(new T.HemisphereLight("#cfe0f2", "#6f7f3e", 0.55));
   // ------- trees: crowns of leaf sprays, lit as one round mass each
   const leaf = await K.tex("f_leaf.png");
+  const far: T.Object3D[] = [sky]; // what the lens leaves soft
   const crown = (
     cx: number,
     cy: number,
@@ -76,24 +77,30 @@ export async function draw(c: K.Ctx, frame: string) {
       uv: number[] = [],
       cl: number[] = [],
       ix: number[] = [];
+    // the whole crown's height, for the light that falls away under it
+    const lo = Math.min(...puffs.map((p) => p[2] - p[3])),
+      hi = Math.max(...puffs.map((p) => p[2] + p[3]));
     for (const [px, py, pz, pr] of puffs) {
-      const n = Math.round(95 * pr * pr + 38);
+      const n = Math.round(330 * pr * pr + 60);
+      const hue = 0.93 + 0.14 * R();
       for (let i = 0; i < n; i++) {
         const u = R() * 2 - 1,
           a = R() * 6.283,
           s = Math.sqrt(1 - u * u);
         const d = new T.Vector3(s * Math.cos(a), u, s * Math.sin(a));
         const o = b(cx + px, cy + py, pz);
-        const p = o.clone().addScaledVector(d, pr * (0.7 + 0.3 * R()));
+        const deep = 0.5 + 0.55 * Math.sqrt(R());
+        const p = o.clone().addScaledVector(d, pr * deep);
         const z = d
           .clone()
-          .lerp(new T.Vector3(R() - 0.5, R() - 0.5, R() - 0.5), 0.55)
+          .lerp(new T.Vector3(R() - 0.5, R() - 0.5, R() - 0.5), 0.7)
           .normalize();
         const x = new T.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).cross(z).normalize(),
           y = new T.Vector3().crossVectors(z, x);
-        const w = 0.34 + 0.16 * R();
+        const w = 0.13 + 0.12 * R();
         const j = pos.length / 3;
-        const sh = 0.8 + 0.42 * Math.min(1, Math.max(0, d.y * 0.6 + 0.55)) + (R() - 0.5) * 0.08;
+        const up = (p.y - lo) / (hi - lo);
+        const sh = hue * (0.34 + 0.5 * up + 0.42 * Math.max(0, deep - 0.6)) * (0.82 + 0.36 * R());
         for (const [q, r] of [
           [-1, -1],
           [1, -1],
@@ -105,10 +112,10 @@ export async function draw(c: K.Ctx, frame: string) {
             .addScaledVector(x, q * w)
             .addScaledVector(y, r * w);
           pos.push(v.x, v.y, v.z);
-          const m = v.clone().sub(o).normalize();
+          const m = v.clone().sub(o).normalize().lerp(z, 0.35).normalize();
           nor.push(m.x, m.y, m.z);
           uv.push((q + 1) / 2, (r + 1) / 2);
-          cl.push(sh, sh, sh);
+          cl.push(sh * (0.96 + 0.1 * up), sh, sh * (0.98 - 0.12 * up));
         }
         ix.push(j, j + 1, j + 2, j, j + 2, j + 3);
       }
@@ -153,50 +160,66 @@ export async function draw(c: K.Ctx, frame: string) {
       alphaTest: 0.45,
     });
     c.scene.add(m);
+    far.push(m);
   };
-  const bark = K.std("#6d4e34", 0.9);
+  const bark = K.std("#5a4636", 0.95);
   const tree = (x: number, y: number, h: number, r: number, col: string, seed: number) => {
-    const t = new T.Mesh(
-      new T.CylinderGeometry((0.09 * h) / 3, (0.17 * h) / 3, h * 0.62, 14),
-      bark,
-    );
-    t.position.copy(b(x, y, h * 0.3));
-    t.castShadow = true;
-    c.scene.add(t);
     const R = K.rng(seed);
-    const pf: [number, number, number, number][] = [[0, 0, h * 0.8, r]];
-    for (let i = 0; i < 6; i++) {
-      const a = i * 1.05 + R();
-      pf.push([
-        Math.cos(a) * r * 0.72,
-        Math.sin(a) * r * 0.5,
-        h * (0.6 + 0.26 * R()),
-        r * (0.58 + 0.18 * R()),
-      ]);
+    const limb = (p: K.V3, q: K.V3, r0: number, r1: number) => {
+      const a = b(...p),
+        d = b(...q).sub(a);
+      const t = new T.Mesh(new T.CylinderGeometry(r1, r0, d.length(), 12), bark);
+      t.position.copy(a).addScaledVector(d, 0.5);
+      t.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+      t.castShadow = true;
+      c.scene.add(t);
+      far.push(t);
+    };
+    const lean = (R() - 0.5) * 0.5;
+    limb([x, y, 0], [x + lean * 0.5, y, h * 0.5], 0.05 * h, 0.034 * h);
+    // boughs, each carrying its own masses of leaf, with sky between them
+    const pf: [number, number, number, number][] = [];
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.283 + R() * 0.7,
+        up = 0.52 + (0.46 * ((i * 3) % n)) / (n - 1),
+        out = r * (1.05 - 0.62 * (up - 0.5) * 1.6) * (0.75 + 0.35 * R());
+      const e: K.V3 = [
+        x + lean + Math.cos(a) * out,
+        y + Math.sin(a) * out * 0.7,
+        h * up + 0.12 * h * R(),
+      ];
+      limb([x + lean * 0.5, y, h * 0.42], e, 0.022 * h, 0.006 * h);
+      for (let k = 0; k < 4; k++) {
+        const t = 0.62 + 0.42 * R();
+        pf.push([
+          (e[0] - x) * t + (R() - 0.5) * r * 0.55,
+          (e[1] - y) * t + (R() - 0.5) * r * 0.4,
+          h * 0.42 + (e[2] - h * 0.42) * t + (R() - 0.4) * r * 0.4,
+          r * (0.24 + 0.2 * R()),
+        ]);
+      }
     }
-    pf.push([R() * 0.3, 0, h * 1.02, r * 0.62]);
+    pf.push([lean, 0, h * 0.98, r * 0.42]);
     crown(x, y, pf, col, seed);
   };
-  tree(-2.85, 12.2, 3.9, 1.15, "#fbffe0", 1);
-  tree(3.0, 12.9, 4.5, 1.3, "#eaffcc", 2);
-  tree(-5.6, 16, 5.0, 1.6, "#e0f8c4", 3);
-  tree(5.9, 16.6, 4.8, 1.6, "#f6ffd8", 4);
-  tree(-1.0, 19.5, 3.7, 1.3, "#d6f4c0", 5);
-  tree(1.7, 20.5, 4.1, 1.4, "#e4fac8", 6);
-  tree(-3.9, 21, 5.4, 1.7, "#cdeebc", 7);
-  tree(4.4, 21.5, 5.4, 1.7, "#d4f2c0", 8);
-  for (let i = 0; i < 13; i++) {
-    const x = (i - 6) * 0.98;
-    crown(
-      x,
-      14.4 + ((i * 7) % 3) * 0.25,
-      [
-        [0, 0, 0.62, 0.74],
-        [0.4, -0.12, 0.45, 0.55],
-      ],
-      i % 2 ? "#d2f0ae" : "#e2f8c0",
-      40 + i,
-    );
+  tree(-3.0, 13.2, 4.6, 1.5, "#a7b46a", 1);
+  tree(3.3, 13.9, 5.2, 1.7, "#9aae62", 2);
+  tree(-5.6, 16, 5.6, 1.9, "#8fa65e", 3);
+  tree(6.0, 16.6, 5.4, 1.9, "#b2b66a", 4);
+  tree(-1.2, 19.5, 4.4, 1.6, "#94a964", 5);
+  tree(1.6, 21, 4.0, 1.5, "#a9b36c", 6);
+  tree(-3.9, 21, 6.2, 2.0, "#869f5e", 7);
+  tree(4.4, 21.5, 6.2, 2.0, "#90a762", 8);
+  // a loose hedgerow along the back of the range
+  const HR = K.rng(400);
+  for (let i = 0; i < 17; i++) {
+    const x = (i - 8) * 0.95 + (HR() - 0.5) * 0.4,
+      z = 0.42 + 0.3 * HR();
+    const pf: [number, number, number, number][] = [];
+    for (let k = 0; k < 6; k++)
+      pf.push([(HR() - 0.5) * 1.0, (HR() - 0.5) * 0.5, z * (0.5 + 0.75 * HR()), 0.24 + 0.2 * HR()]);
+    crown(x, 14.9 + HR() * 0.5, pf, ["#8da05a", "#7e9654", "#9ba761"][i % 3]!, 40 + i);
   }
   // meadow edge flowers and longer tufts beside the lane
   {
@@ -482,17 +505,41 @@ export async function draw(c: K.Ctx, frame: string) {
         c.scene.add(K.halo(c, W[i]!, W[i + 6]!, 0.03 * BOW.s, col, 0.42));
     }
   };
-  // where the arrow will go: the sight's own ring of light on the target, with no arm
+  // where the arrow will go: a fine open sight, four white arcs with a dark edge and nothing in the middle.
+  // It is wide enough to stand clear of the gold, and its lines are 2 px whatever the distance.
   const sight = (x: number, v: number) => {
-    const p = tp(x * F, v * F, 0.16);
+    const p = tp(x * F, v * F, 0.2);
     const h = new T.Group();
-    const r = new T.Mesh(new T.TorusGeometry(0.09, 0.0115, 14, 64), K.lit("#6a14f0", 1));
-    const d = new T.Mesh(new T.SphereGeometry(0.017, 16, 12), K.lit("#6a14f0", 1));
-    // violet, the one strong colour the face does not have, with a white edge for the black and the blue
-    const e = new T.Mesh(new T.TorusGeometry(0.09, 0.0205, 14, 64), K.lit("#ffffff", 1));
-    e.position.z = -0.012;
-    h.add(r, d, e);
-    h.scale.setScalar(Math.sqrt((TY - EYE) / (HOME - EYE)));
+    const px = (Math.hypot(TY - EYE, 0.3) * 2 * Math.tan((fov * D) / 2)) / c.H; // metres to a css px there
+    const R = 0.325 * F;
+    const arc = (w: number, col: string, op: number, z: number) => {
+      for (let i = 0; i < 4; i++) {
+        const gap = 0.16 - (w - 2) * 0.009;
+        const m = new T.Mesh(
+          new T.RingGeometry(
+            R - (w / 2) * px,
+            R + (w / 2) * px,
+            40,
+            1,
+            (i * Math.PI) / 2 + gap,
+            Math.PI / 2 - 2 * gap,
+          ),
+          new T.MeshBasicMaterial({
+            color: col,
+            transparent: true,
+            opacity: op,
+            toneMapped: false,
+            fog: false,
+            depthWrite: false,
+          }),
+        );
+        m.position.z = z;
+        m.renderOrder = 30 + z * 100;
+        h.add(m);
+      }
+    };
+    arc(4, "#0a0f1c", 0.85, 0);
+    arc(2, "#ffffff", 1, 0.004);
     h.position.copy(p);
     h.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), FN);
     c.scene.add(h);
@@ -639,6 +686,35 @@ export async function draw(c: K.Ctx, frame: string) {
     fov = v[4]!;
   }
   c.setPose(K.pose(eye, at, fov, { near: 0.05, far: 260 }));
+  // the lens is on the target: hills, trees and hedge are soft, and the lawn melts into them behind the stand
+  const lawn = st.get("ground")!,
+    hills = st.get("hills")!;
+  const near = lawn.clone(),
+    melt0 = Math.max(10.8, TY + 0.8);
+  const melt = (m: T.Material) => {
+    const n = m.clone();
+    n.transparent = true;
+    n.onBeforeCompile = (q) => {
+      q.vertexShader = q.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vAway;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvAway=-(modelMatrix*vec4(position,1.)).z;",
+        );
+      q.fragmentShader = q.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float vAway;")
+        .replace(
+          "#include <opaque_fragment>",
+          `#include <opaque_fragment>\ngl_FragColor.a*=1.-smoothstep(${melt0.toFixed(2)},${(melt0 + 1.6).toFixed(2)},vAway);`,
+        );
+    };
+    return n;
+  };
+  near.material = Array.isArray(lawn.material) ? lawn.material.map(melt) : melt(lawn.material);
+  near.receiveShadow = true;
+  near.renderOrder = -5;
+  c.scene.add(near);
+  K.softBack(c, () => [...far, lawn, hills], small ? 3.4 : 3.8);
 }
 /** Air pressed aside by the arrow: a soft camera-facing ribbon. */
 function trailAir(c: K.Ctx, pts: T.Vector3[], w: number, col: string, op: number) {

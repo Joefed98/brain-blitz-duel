@@ -29,25 +29,23 @@ export async function draw(c: K.Ctx, frame: string) {
   });
   st.get("bulbs")!.material = K.lit("#ffffff", 1.2);
   c.scene.fog = far ? new T.Fog("#152a5e", 34, 84) : new T.Fog("#152a5e", 16, 44);
-  {
-    const w = new T.Mesh(
-      new T.PlaneGeometry(90, 40),
-      new T.MeshBasicMaterial({
-        map: K.canvas(64, 256, (g) => {
-          const q = g.createLinearGradient(0, 0, 0, 256);
-          q.addColorStop(0, "#0a1440");
-          q.addColorStop(0.5, "#1f3f92");
-          q.addColorStop(1, "#122558");
-          g.fillStyle = q;
-          g.fillRect(0, 0, 64, 256);
-        }),
-        fog: false,
-        toneMapped: false,
+  const wall = new T.Mesh(
+    new T.PlaneGeometry(90, 40),
+    new T.MeshBasicMaterial({
+      map: K.canvas(64, 256, (g) => {
+        const q = g.createLinearGradient(0, 0, 0, 256);
+        q.addColorStop(0, "#0a1440");
+        q.addColorStop(0.5, "#1f3f92");
+        q.addColorStop(1, "#122558");
+        g.fillStyle = q;
+        g.fillRect(0, 0, 64, 256);
       }),
-    );
-    w.position.copy(b(0, 34, 9));
-    c.scene.add(w);
-  }
+      fog: false,
+      toneMapped: false,
+    }),
+  );
+  wall.position.copy(b(0, 34, 9));
+  c.scene.add(wall);
   // ---- the sheet: painted under the ice, its shine a real reflection of the lights and the crowd
   const PX = far ? 190 : 200,
     Y0 = G.Y0 as number,
@@ -89,8 +87,9 @@ export async function draw(c: K.Ctx, frame: string) {
       }
       ln(cy, 0.028, "rgba(20,40,80,.75)");
     }
-    ln(far ? REL : 4.6, 0.11, "#e0243a");
-    ln(far ? HY - 6.4 : 9.0, far ? 0.26 : 0.11, "#e0243a");
+    const full = far || frame === "aim"; // the lines where the game has them
+    ln(full ? REL : 4.6, 0.11, "#e0243a");
+    ln(full ? HY - 6.4 : 9.0, far ? 0.26 : 0.11, "#e0243a");
     g.fillStyle = "rgba(20,40,80,.65)";
     g.fillRect(X(0) - 2.5, 0, 5, h);
   });
@@ -114,7 +113,17 @@ export async function draw(c: K.Ctx, frame: string) {
   c.scene.add(new T.HemisphereLight("#cfe0ff", "#3a5ba8", 0.95));
   const key = new T.DirectionalLight("#fff6e6", 2.1);
   const fy =
-    win || loss ? 12.5 : motion === 3 ? HY - 13 : motion === 4 ? HY - 1.5 : far ? REL + 1 : 2;
+    win || loss
+      ? 12.5
+      : frame === "aim"
+        ? HY - 0.4
+        : motion === 3
+          ? HY - 13
+          : motion === 4
+            ? HY - 1.5
+            : far
+              ? REL + 1
+              : 2;
   key.position.copy(b(-2.2, fy - 1.6, 7));
   key.target.position.copy(b(0, fy + 0.6, 0));
   key.castShadow = true;
@@ -129,6 +138,7 @@ export async function draw(c: K.Ctx, frame: string) {
   rim.target.position.copy(b(0, fy, 0));
   c.scene.add(rim, rim.target);
   (G.floods as number[][]).forEach((p, i) => {
+    if (frame === "aim" && p[1]! < 15) return; // the aiming camera is up among these
     const q = b(p[0]!, p[1]!, p[2]!);
     c.scene.add(K.glow(q, 0.95, "#dfeaff", 0.85));
     const conv = win && k > 1;
@@ -148,6 +158,8 @@ export async function draw(c: K.Ctx, frame: string) {
       );
   });
   // ---- the crowd: real figures, in their seats, on their feet when it counts
+  const close = frame === "sweep" || motion === 3 || motion === 4;
+  const stands: T.Object3D[] = [];
   {
     const P = await K.props("crowd");
     const R = K.rng(11);
@@ -185,7 +197,8 @@ export async function draw(c: K.Ctx, frame: string) {
       ],
       skins = ["#f0c5a4", "#d9a07c", "#a86f4c", "#7a4a30", "#e6b592"],
       hairs = ["#2a1c14", "#4a3222", "#16120f", "#8a6236", "#b9b2a8", "#2c3a66"];
-    const lift = win && k > 1 ? 1 : 0.86;
+    // with the camera down by the stone, the stands are out of its focus and out of the lights
+    const lift = close ? 0.17 : win && k > 1 ? 1 : 0.86;
     const pick = seats.map(() => {
       const r = R();
       return win
@@ -242,7 +255,34 @@ export async function draw(c: K.Ctx, frame: string) {
         });
         c.scene.add(m);
         m.frustumCulled = false;
+        stands.push(m);
       }
+  }
+  if (close) {
+    // everything behind the rail is soft; the hall this side of it stays sharp
+    const h = st.get("hall")!,
+      sharp = h.clone();
+    const cut = (m: T.Material) => {
+      const n = m.clone();
+      n.onBeforeCompile = (q) => {
+        q.vertexShader = q.vertexShader
+          .replace("#include <common>", "#include <common>\nvarying vec3 vHall;")
+          .replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\nvHall=(modelMatrix*vec4(position,1.)).xyz;",
+          );
+        q.fragmentShader = q.fragmentShader
+          .replace("#include <common>", "#include <common>\nvarying vec3 vHall;")
+          .replace(
+            "#include <clipping_planes_fragment>",
+            `#include <clipping_planes_fragment>\nif(-vHall.z>${(Y1 + 2.75).toFixed(2)}||abs(vHall.x)>${(SW + 2.95).toFixed(2)})discard;`,
+          );
+      };
+      return n;
+    };
+    sharp.material = Array.isArray(h.material) ? h.material.map(cut) : cut(h.material);
+    c.scene.add(sharp);
+    K.softBack(c, () => [...stands, h, st.get("bulbs")!, wall], small ? 5 : 5.5);
   }
   // ---- stones
   const S = await K.kitOf("stone");
@@ -451,8 +491,20 @@ export async function draw(c: K.Ctx, frame: string) {
         ],
       },
     } as Record<string, House>
-  )[motion ? "sweep" : frame]!;
+  )[motion ? "sweep" : frame === "aim" ? "mid" : frame]!;
   const fin = win || loss;
+  // while aiming, the red throw's preview comes to rest clear of the stones already there
+  if (frame === "aim")
+    D1.red = {
+      p: [
+        [0.75, -2],
+        [1.02, 4],
+        [0.92, 9],
+        [0.42, 11.6],
+        [0.24, 12.28],
+      ],
+      to: [0.2, 12.4],
+    };
   D1.h.forEach((q, i) =>
     stone(
       q[0],
@@ -560,7 +612,7 @@ export async function draw(c: K.Ctx, frame: string) {
     at: K.V3 = [0, 5.4, 0.3],
     fov = small ? 49 : 57;
   /** The hero over the broom, working the ice a hand ahead of the stone. `off` is where the stroke has got to. */
-  const brush = async (sx: number, sy: number, off = 0.03, r = -0.35) => {
+  const brush = async (sx: number, sy: number, off = 0.03, r = 0.3) => {
     const A = await K.kitOf("athlete3");
     const a = A("sweep");
     a.receiveShadow = true;
@@ -581,11 +633,15 @@ export async function draw(c: K.Ctx, frame: string) {
   /** The faint polish a running stone leaves behind it. */
   const run = (from: [number, number], to: [number, number], op = 0.07) =>
     K.streak(c, [[...from, 0.002] as K.V3, [...to, 0.002] as K.V3], 0.2, "#ffffff", op);
+  const spot = (await (await fetch("/curl.json")).json()) as {
+    handle: K.V3;
+    sweep: [number, number];
+  };
   if (motion) {
     const push = async (kit: string, name: string, hx: number, hy: number) => {
       const a = (await K.kitOf(kit))(name);
       a.receiveShadow = true;
-      a.position.copy(b(hx - 0.208, hy - 1.186, 0));
+      a.position.copy(b(hx - spot.handle[0], hy - spot.handle[1] - 0.02, 0));
       c.scene.add(a);
       c.scene.add(K.shade(b(hx - 0.35, hy - 0.9, 0.001), 1.5, 0.42));
     };
@@ -635,6 +691,32 @@ export async function draw(c: K.Ctx, frame: string) {
     eye = [0.1, small ? 4.5 : 4.35, small ? 2.0 : 2.05];
     at = [small ? 0.22 : 0.24, 10.6, small ? 0.3 : 0.36];
     fov = small ? 42 : 51;
+  } else if (frame === "aim") {
+    // setting the throw: up under the lights and well down the sheet, so the whole house and every stone in it is laid
+    // out to be read. The start is set on a rail of light at the near edge, square with the release line far behind.
+    const y = small ? 6.2 : 5.42,
+      x = 0.3;
+    ribbon(
+      [
+        [-0.92, y],
+        [-0.4, y],
+        [0.4, y],
+        [0.92, y],
+      ],
+      0.045,
+      "#1fa8ff",
+      1,
+      0.01,
+    );
+    for (const e of [-0.92, 0.92]) c.scene.add(ring(e, y, 0, 0.06, "#1fa8ff", 1));
+    c.scene.add(K.pool(b(x, y, 0.004), 0.62, "#7fd0ff", 0.75));
+    c.scene.add(ring(x, y, 0, 0.1, "#ffffff", 1));
+    c.scene.add(ring(x, y, 0.155, 0.2, "#ffffff", 1));
+    c.scene.add(ring(0.05, 13, 0.27, 0.33, GOLD, 1));
+    eye = [0, 1.7, 5.85];
+    at = [0, small ? 9.95 : 9.35, 0];
+    fov = small ? 47.4 : 53.5;
+    hud(c, "In", 0.68);
   } else if (!fin) {
     const mid = frame === "mid";
     const sx = mid ? 0.3 : 0.12,
@@ -642,7 +724,7 @@ export async function draw(c: K.Ctx, frame: string) {
     const A = await K.kitOf(mid ? "athlete" : "athlete2");
     const a = A(mid ? "slide" : "down");
     a.receiveShadow = true;
-    if (mid) a.position.copy(b(sx - 0.208, sy - 1.166 - 0.02, 0));
+    if (mid) a.position.copy(b(sx - spot.handle[0], sy - spot.handle[1] - 0.02, 0));
     else {
       a.position.copy(b(sx - 0.74, sy - 0.02, 0));
       a.rotation.y = -0.42;

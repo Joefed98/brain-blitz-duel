@@ -11,11 +11,10 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import bpy  # noqa: F401  (first: it brings mathutils)
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 
 import body as B
 import dress as D
+import tailor as T
 from dress import M, hexc
 
 os.makedirs(os.environ.get("TEXDIR", "/tmp/sports-tex"), exist_ok=True)
@@ -34,12 +33,16 @@ LOOKS = [  # race, muscle, height, skin, hair, hair style, stubble, extra morphs
 _cache = {}
 
 
-def person(look, height=1.82, muscle=0.55):
-    k = (look, height, muscle)
+def person(look, height=1.82, muscle=0.55, lean=0.0):
+    """lean: how far the build goes from average weight to a footballer's."""
+    k = (look, height, muscle, lean)
     if k not in _cache:
         L = LOOKS[look]
-        ex = {"asym/asym-brown-1-l": 0.0}
-        _cache[k] = B.Person(L["race"], muscle, height, None)
+        ex = {}
+        for m, w in (("maxmuscle", muscle), ("averagemuscle", 1 - muscle)):
+            ex[f"macrodetails/universal-male-young-{m}-minweight"] = w * lean
+            ex[f"macrodetails/universal-male-young-{m}-averageweight"] = -w * lean
+        _cache[k] = B.Person(L["race"], muscle, height, ex if lean else None)
     return _cache[k]
 
 
@@ -63,21 +66,9 @@ def skin_part(p, look, cover, tag):
     return m, path
 
 
-def push_out(v, other_v, other_f, gap):
-    t = BVHTree.FromPolygons([Vector(q) for q in other_v], other_f)
-    out = v.copy()
-    for i, q in enumerate(v):
-        co, n, _, d = t.find_nearest(Vector(q), 0.08)
-        if co is None:
-            continue
-        s = (Vector(q) - co).dot(n)
-        if s < gap:
-            out[i] = np.array(co + n * gap)
-    return out
-
-
 COL = dict(
     trim="#10131C",
+    band="#FFFFFF",
     jz_frame="#16286B",
     jz_disc="#111A3C",
     jz_collar="#0C1430",
@@ -143,38 +134,9 @@ ROUGH = dict(
 METAL = dict(chrome=0.95, steel=0.95, jz_gold=0.85)
 
 
-def assemble(name, p, pose, fixed, cloth=(), hard=(), textures=None, out="."):
-    """fixed: skinned parts; cloth: (mesh, pin weights, stiffness) in dressing order; hard: already posed parts."""
-    D.reset()
-    parts = []
-    settled = []
-    if cloth:
-        if QUICK:
-            settled = [p.skin(pose, m.v, m.w) for m, _, _ in cloth]
-        else:
-            fi, _ = D.face_centres(p)
-            col = D.submesh(p, fi, "c")
-            settled = D.settle(p, list(cloth), pose, col)
-            settled = [
-                tidy(p, m, p.skin(pose, m.v, m.w), v) for (m, _, _), v in zip(cloth, settled)
-            ]
-        for i in range(1, len(cloth)):  # the shirt lies over the shorts
-            if cloth[i][0].mat == "pants":
-                continue
-            out_ = push_out(settled[i], settled[0], cloth[0][0].f, 0.007)
-            lift = np.linalg.norm(out_ - settled[i], axis=1)
-            nrm = D.normals(settled[i], cloth[i][0].f)
-            for _ in range(3):  # the lift spreads, so the band beneath never tears the shirt
-                lift = np.maximum(
-                    lift, D.smooth(np.repeat(lift[:, None], 3, 1), cloth[i][0], 6, 0.5)[:, 0]
-                )
-            settled[i] = settled[i] + nrm * np.minimum(lift, 0.03)[:, None]
-    for (m, _, _), v in zip(cloth, settled):
-        parts.append((m, v))
-    for m in fixed:
-        parts.append((m, p.skin(pose, m.v, m.w)))
-    for m in hard:
-        parts.append((m, m.v))
+def assemble(name, p, pose, fixed, hard=(), textures=None, out="."):
+    """fixed: skinned parts; hard: (mesh, posed verts) for everything already in place."""
+    parts = list(hard) + [(m, p.skin(pose, m.v, m.w)) for m in fixed]
     objs = []
     textures = textures or {}
     for i, (m, v) in enumerate(parts):
@@ -195,17 +157,6 @@ def assemble(name, p, pose, fixed, cloth=(), hard=(), textures=None, out="."):
         D.bake_ao(objs, 32, 0.3)
         thin(objs)
     D.export(objs, f"{out}/{name}.glb")
-
-
-def tidy(p, m, base, v):
-    """Keeps the cloth's folds and drops its crumple: the drape (cloth less body) is smoothed, and sleeves stay close."""
-    b = B.base()
-    arm = m.w[
-        :, [k for k, n in enumerate(b.order) if n.startswith(("upperarm", "lowerarm", "shoulder"))]
-    ].sum(1)
-    d = D.smooth(v - base, m, 10, 0.5) * (1 - 0.75 * np.clip(arm / 0.6, 0, 1))[:, None]
-    n = np.linalg.norm(d, axis=1, keepdims=True)
-    return base + d * np.minimum(1, 0.05 / np.maximum(n, 1e-6))
 
 
 def thin(objs, cap=5200):
@@ -266,13 +217,46 @@ def feet(p, mat="shoe", studs=False):
     return _cache[k]
 
 
+def draped(p, pose, j, s, pj, ps, keeper):
+    """Shorts, then the shirt over them (or, on a keeper, tucked in), settled one after the other. → [(mesh, verts)]"""
+    k = p.height / 1.82
+    if QUICK:
+        return [(m, p.skin(pose, m.v, m.w)) for m in (s, j)]
+    body, hips = T.figure(p)
+    a = D.settle(p, [(s, ps, 1.0)], pose, body, frames=22, bend=1.2)[0]
+    b = D.settle(p, [(j, pj, 1.0)], pose, hips, frames=28, bend=0.15, gap=0.005)[0]
+    bv = p.skin(pose, body.v, body.w)
+    a = T.finish(s, a, [(bv, body.f)], sew=4)
+    b = T.finish(j, b, [(bv, body.f)] + ([] if keeper else [(a, s.f)]), 0.005)
+    neck = T.collar(p, j, b, bv, body.f)
+    if keeper:
+        a = T.finish(s, a, [(b, j.f)], 0.007, sew=2)
+        j, b = T.below(j, b, 1.025 * k)
+    return [(s, a), (j, b), (neck, neck.v)]
+
+
 def footballer(name, look, pose, out, keeper=False, height=1.82):
-    p = person(look, height)
+    D.reset()
+    p = person(look, height, 0.2, 0.6)
     k = ("fk", look, keeper)
     if k not in _cache:
-        j = D.jersey(p, 0.015, 0.925, 1.80 if keeper else 0.68, long=keeper)
-        s = D.bottoms(p, 0.655, 1.07, 0.009, 0.2)
         hh = p.height / 1.82
+        sl = 1.86 if keeper else 0.66
+        j = T.shirt(
+            p,
+            (1.0 if keeper else 0.9) * hh,
+            sl,
+            room=0.65 if keeper else 0.45,
+            cuff=0.03,
+            tuck=keeper,
+        )
+        s = T.trousers(
+            p,
+            0.655 * hh,
+            (1.045 if keeper else 0.99) * hh,
+            0.013 if keeper else 0.008,
+            room=0.22,
+        )
         socks = D.layer(
             p,
             lambda r, c, _: r in ("lowerleg", "foot")
@@ -292,7 +276,7 @@ def footballer(name, look, pose, out, keeper=False, height=1.82):
             if r == "lowerarm":
                 return keeper and D.limb_t(p, c, R["el"], R["wr"]) < 0.62
             if r == "upperleg":
-                return c[1] > 0.73
+                return c[1] > 0.73 * hh
             if r in ("lowerleg", "foot"):
                 return c[1] < 0.45 * hh
             return r == "hand" and keeper
@@ -309,11 +293,15 @@ def footballer(name, look, pose, out, keeper=False, height=1.82):
                 3,
             )
             fx.append(gl)
-        pj = np.clip((j.v[:, 1] - topy + 0.012) / 0.03, 0, 1) * (np.abs(j.v[:, 0]) < 0.12)
-        ps = np.clip((s.v[:, 1] - 1.01) / 0.02, 0, 1)
-        _cache[k] = (fx, [(s, ps, 1.0), (j, pj, 0.8)], {"skin": tex})
-    fx, cl, tx = _cache[k]
-    assemble(name, p, pose, fx, cl, textures=tx, out=out)
+        y = j.v[:, 1] / hh
+        pj = 0.8 * np.clip((y - 1.47) / 0.03, 0, 1) * (np.abs(j.v[:, 0]) < 0.13)
+        pj = np.maximum(pj, 0.7 * T.cuffs(p, j, sl))
+        if keeper:
+            pj = np.maximum(pj, np.clip((1.03 - y) / 0.02, 0, 1) * (T.share(j, T.ARM) < 0.3))
+        ps = np.clip((s.v[:, 1] / hh - (1.01 if keeper else 0.955)) / 0.02, 0, 1)
+        _cache[k] = (fx, (j, s, pj, ps), {"skin": tex})
+    fx, kit, tx = _cache[k]
+    assemble(name, p, pose, fx, hard=draped(p, pose, *kit, keeper), textures=tx, out=out)
 
 
 CAST = {}

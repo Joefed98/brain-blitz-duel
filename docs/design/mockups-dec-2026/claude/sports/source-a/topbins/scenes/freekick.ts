@@ -791,8 +791,9 @@ const K = (s: string): Kick => ({
   ),
 });
 
+/** How the kick is played: two plates cut like the stadium's own graphics, the live one switched on. */
 const btn = (on: 0 | 1) =>
-  `<div class="btns" style="left:12px;bottom:14px"><div class="b ${on ? "" : "on"}">Direct</div></div><div class="btns" style="right:12px;bottom:14px"><div class="b ${on ? "on" : ""}">Short pass</div></div>`;
+  `<div class="pair">${["Direct", "Short pass"].map((t, i) => `<div class="plate ${i === on ? "on" : ""}"><span>${t}</span></div>`).join("")}</div>`;
 
 const BALL: V3 = [0.1, 0.16, 13.2];
 const HERO: V3 = [-0.6, 0, 13.75];
@@ -861,32 +862,6 @@ async function play(c: Ctx, o: Play) {
   else if (b[2] > 0) c.scene.add(contact([b[0], 0.006, b[2]], 0.55, 0.42, 0.42));
   if (o.wake) trail(c, [b, ...o.wake], 0.13);
 }
-/** The player's own drawn line, as their finger left it: one solid stroke, thick at the ball. */
-function stroke(c: Ctx, pts: [number, number][], op = 1) {
-  const crv = new T.CatmullRomCurve3(
-      pts.map((p) => new T.Vector3(p[0], p[1], 0)),
-      false,
-      "centripetal",
-    ),
-    N = 90,
-    L: string[] = [],
-    R: string[] = [];
-  for (let i = 0; i <= N; i++) {
-    const t = i / N,
-      p = crv.getPointAt(t),
-      d = crv.getTangentAt(t),
-      w = lerp(4.2, 1.7, t);
-    L.push(`${(p.x - d.y * w).toFixed(2)},${(p.y + d.x * w).toFixed(2)}`);
-    R.unshift(`${(p.x + d.y * w).toFixed(2)},${(p.y - d.x * w).toFixed(2)}`);
-  }
-  const e = pts[pts.length - 1]!,
-    P = [...L, ...R].join(" ");
-  c.hud.insertAdjacentHTML(
-    "beforeend",
-    `<svg width="${c.size.w}" height="${c.size.h}" style="position:absolute;inset:0;opacity:${op}"><defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="0" y1="${pts[0]![1]}" x2="0" y2="${e[1]}"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><polygon points="${P}" fill="none" stroke="#04060C" stroke-opacity=".28" stroke-width="3" stroke-linejoin="round"/><polygon points="${P}" fill="url(#sg)"/></svg>`,
-  );
-}
-
 async function man(
   c: Ctx,
   name: string,
@@ -994,12 +969,7 @@ export const shots: Shot[] = [
     name: "mid",
     async run(c) {
       await play(c, { kicks: MID, aiming: true });
-      const a = screen(c, BALL),
-        e = screen(c, [2.68, 2.6, 0]),
-        w = c.size.w,
-        q = (u: number, x: number): [number, number] => [x * w, lerp(a[1], e[1], u)];
       c.hud.innerHTML = btn(0);
-      stroke(c, [[a[0] + 14, a[1] - 24], q(0.28, 0.745), q(0.52, 0.9), q(0.78, 0.95), e]);
     },
   },
   // the kick as it plays, four beats

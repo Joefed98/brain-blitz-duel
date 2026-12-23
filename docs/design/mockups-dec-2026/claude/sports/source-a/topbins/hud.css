@@ -9,44 +9,42 @@
   color: #eef2ff;
   -webkit-font-smoothing: antialiased;
 }
-.btns {
+/* the pair is one graphic: equal plates on the same slant, one seam between them */
+.pair {
   position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
   display: flex;
-  gap: 8px;
+  justify-content: center;
+  gap: 5px;
 }
-.b {
+.plate {
+  width: 118px;
   height: 44px;
-  min-width: 44px;
-  padding: 0 15px;
-  border-radius: 12px;
+  transform: skewX(-14deg);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: 800;
+  font-stretch: 108%;
   font-size: 15px;
-  letter-spacing: 0.1px;
-  color: #dce5f8;
-  background: linear-gradient(180deg, rgb(24 36 70/0.78), rgb(13 20 42/0.82));
+  color: #cfdcff;
+  background: linear-gradient(180deg, #1b2f78, #0b1644);
   box-shadow:
-    inset 0 1px 0 rgb(238 242 255/0.13),
-    inset 0 0 0 1px rgb(238 242 255/0.09),
-    0 3px 10px rgb(0 0 0/0.35);
+    inset 0 -3px 0 #2c56b8,
+    inset 0 1px 0 rgb(160 196 255/0.35),
+    0 4px 12px rgb(2 8 24/0.45);
 }
-.b.on {
-  color: #06080f;
-  background: linear-gradient(180deg, #fff, #dce5f6);
+.plate span {
+  transform: skewX(14deg);
+}
+.plate.on {
+  color: #04102e;
+  background: linear-gradient(180deg, #d9fbff, #5fe3fb 46%, #27bfee);
   box-shadow:
-    inset 0 -2px 0 rgb(90 110 160/0.35),
-    0 3px 12px rgb(0 0 0/0.4);
-}
-.b.ico {
-  padding: 0;
-  width: 44px;
-  border-radius: 50%;
-}
-.b svg {
-  display: block;
-}
-.off {
-  opacity: 0.5;
+    inset 0 -3px 0 #fff,
+    inset 0 1px 0 #fff,
+    0 0 16px rgb(70 214 255/0.55),
+    0 4px 12px rgb(2 8 24/0.4);
 }

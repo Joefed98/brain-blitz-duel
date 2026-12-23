@@ -8,6 +8,7 @@ type Page = {
       fog: { color: { constructor: new (c: string) => unknown } };
       background: unknown;
     };
+    faders: unknown[];
     render(): void;
   };
 };
@@ -21,6 +22,9 @@ async function one(w: number, h: number, f: string) {
   const p = await br.newPage({ viewport: { width: w, height: h } });
   await p.goto(`http://127.0.0.1:5300/?game=flight&frame=${f}&w=${w}&h=${h}&dpr=1`);
   await p.waitForFunction(() => document.title === "done", null, { timeout: 120000 });
+  await p.evaluate(() => {
+    (window as unknown as Page).__ctx.faders.length = 0; // no soft background: it would redraw what is hidden here
+  });
   const shot = async (part: string) => {
     await p.evaluate((part) => {
       const c = (window as unknown as Page).__ctx;
