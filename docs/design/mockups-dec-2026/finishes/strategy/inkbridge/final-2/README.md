@@ -1,0 +1,1 @@
+**Rainbow Bridge — redid both.** The floating coin arc repeated the existing tally, so the ink now sweeps back from the pot on a win or recoils after the last coin misses at zero, leaving the banked gold lit.
