@@ -262,3 +262,96 @@ One question outside the review: Lightbender shows an Undo button, while `docs/g
 2. **Draw Expert first.** Settle the art and spacing at the busiest level, then relax it for Easy, so nothing has to shrink, slant or overlap to fit.
 3. **Use one button order everywhere.** One strong main button (Done, Check, Enter, Solve, Fire), quieter Undo and Reset, and the same sign for the same action in every game. Today Undo and Reset are words in some games, two different arrows in others and mirrored arrows in Mosaic.
 4. **Use one light and one soft shadow.** Pick a single light direction for all rendered games, and never let a shadow be cut off at the edge of a cell.
+
+---
+
+## 5. Second look: is the direction itself right?
+
+This part steps back from the finish and judges the designs themselves. I set the mid-play screen of all 60 side by side. For the 45 games that have one, I also compared the 390 px live capture on the `codex/joulz-independent-art` branch, taken in mid December. The other 15 have no live picture there, so test 4 could not be judged for them. I judged from still pictures and have not run anything on a phone.
+
+**Five games are named: two I am sure about, three are worth a second look.** For the other 55 the direction is right.
+
+| | Game | Fails | Confidence |
+|---|---|---|---|
+| 1 | Strikeout | Simpler, Joulz, Against today's game | Sure |
+| 2 | Chroma Lines | Joulz, Against today's game | Sure |
+| 3 | Forage | Fit, Joulz | Worth a second look |
+| 4 | Trail | Simpler, Against today's game | Worth a second look |
+| 5 | Three Cups | Simpler | Worth a second look |
+
+### 1. Strikeout
+
+**Fails:** Simpler, Joulz, Against today's game. **Confidence:** sure.
+
+**What I see.** Electric blue and bright yellow cover the whole screen, inside a riveted cabinet with bulbs. Yellow has six jobs at once: letters found, rows a shared letter would affect, vowels left, strikes left, the chosen key and the main button. The game is about reading five half-finished words together, and here the machine is louder than the words. Next to the other word games it looks like a different app. The live game is plainer and quicker to read: cream letters, grey blanks, a dark keyboard and a clear gold Solve.
+
+**Direction instead.** Go back to letter tiles on a deep, quiet blue, with no cabinet and no bulbs. Use cream for letters found, a dark empty slot for blanks and one accent colour only for the rows a shared letter would affect. Keep the good idea from the mockup, all five rows large and lined up on the left, and bring back the gold Solve.
+
+![Strikeout: mockup beside the live game](claude-puzzle-art/direction-strikeout.jpg)
+
+### 2. Chroma Lines
+
+**Fails:** Joulz, Against today's game. **Confidence:** sure.
+
+**What I see.** Flat coloured dots and neon lines on pure black. It could be any join-the-dots app, while most of the set is made of real materials. `DESIGN.md` also says a puzzle's background is never near-black. The live game has two things this lost:
+
+- **A small mark on every marble.** Expert has ten colours, including two greens and a blue beside a purple, and colour is now the only way to pair them. The code notes that Joe asked to keep these marks on the older dots, in November.
+- **A visible socket for every square.** You must fill the whole board, but here an unfilled square looks the same as empty background.
+
+**Direction instead.** Marbles set in a dark indigo tray, each with its mark, and a shallow socket in every square. A line should look like a coloured cord or glass tube laid in the sockets, so filled and unfilled squares are obvious. Keep the large board, the hollow ring for the end of a one-way route and the clear bridges. Save the glow for the line being drawn.
+
+![Chroma Lines: mockup beside the live game](claude-puzzle-art/direction-flow.jpg)
+
+### 3. Forage
+
+**Fails:** Fit, Joulz. **Confidence:** worth a second look.
+
+**What I see.** White tiles on an ice-blue screen under a black header, where nearly every other game sits on a deep background. `DESIGN.md` says game screens stay dark, even in the light theme. Ice also has nothing to do with foraging, and the pink path and the seedlings in the win picture belong to a different idea. The tile states themselves work: navy is still to light, white is lit.
+
+**Direction instead.** Keep the tile logic and turn the scene round: a dark woodland floor or deep green field, dim tiles to start with, and warm cream tiles once lit. Lighting the board would then feel like lighting something, and the seedlings would belong.
+
+![Forage: mockup beside the live game](claude-puzzle-art/direction-wordhunt.jpg)
+
+### 4. Trail
+
+**Fails:** Simpler, Against today's game. **Confidence:** worth a second look.
+
+**What I see.** Every square fades from colour to grey and back, so 49 squares make 49 soft stripes behind the path. The fixed numbers take the colour of their own region and sink into it. The cyan path is also close to the green and blue regions. The rules page says to keep the stone tiles and the distinctive numbers. The live game has both, and its cream numbers stand out at once.
+
+**Direction instead.** Matte stone tiles with one flat, quiet tint for each region, so the dashed borders do the work. Put the fixed numbers back on cream stones that belong to no region. Choose a path colour that no region uses. Keep the region counters and the white crossing dots, which are clear.
+
+![Trail: mockup beside the live game](claude-puzzle-art/direction-trail.jpg)
+
+### 5. Three Cups
+
+**Fails:** Simpler. **Confidence:** worth a second look.
+
+**What I see.** A theatre suits a cup trick, but the theatre gets the space and the cups do not. They are about a fifth of the screen's height, and the floor in front and behind is empty. On Expert, five cups fill the width with almost no gap. The rules say every path must be traceable, and a row this tight leaves no clear room for two cups to pass. I have only seen stills, so check a real five-cup swap before deciding.
+
+**Direction instead.** Look down on a round table from a higher angle, with the cups spaced in a shallow arc. Swapping cups can then pass one in front and one behind, with a gap you can see. Keep the spotlight and a hint of curtain at the top edge, and let the table fill the rest.
+
+![Three Cups: Easy and Expert](claude-puzzle-art/direction-cups.jpg)
+
+### Tests that no game clearly fails
+
+- **Sameness.** No two games are so alike that a player would mix them up. The closest pair is Roundabout and Nucleus, both rings of round letters on a starry background, but Roundabout's crossword tells them apart.
+- **Wear.** Nothing here is a novelty that would tire on its own.
+- **Buildable.** I see nothing that must be drawn live and is clearly too heavy, as long as scenery, wood, metal and cloth are saved as pictures. Two things to try early on a mid-range phone: long glowing lines (Chroma Lines, Trail, Lightbender) and the light beam in Three Cups. Double Take is a different kind of risk: its rules aim for 30 painted scenes with 24 possible changes each, all at the quality of this one harbour. That is a lot of painting, so prove a second scene before promising the look.
+
+### The five strongest designs
+
+1. **Turntable.** The gears explain the rule. You can see that turning one will turn its neighbours, and the brass makes you want to try it.
+2. **Blueprint.** Front, side and top drawings above a model you build. The look and the puzzle are the same idea, with nothing added.
+3. **Gridlock.** You know what every piece does before reading a rule. The cars are handsome, the car to free is obvious and Expert stays clear.
+4. **Slider.** Letters on brass drums show that a row rolls round, and the locks say what is fixed. It improves the live game without losing its character.
+5. **Island Link.** Water, rope bridges and numbered islands, and nothing else. It is the best example of how little scenery a puzzle needs.
+
+What they share: the thing you touch is the picture, the background is quiet, and each colour has one job.
+
+### What would make the set feel more like one app
+
+1. **Give colours one meaning across the word games.** Mint is a solved row in Slider and a found word in Roundabout, but a letter in the wrong place in Swapword. Gold means correct in Swapword and is an ordinary main button elsewhere. Pick one colour each for solved, selected and misplaced.
+2. **Never rely on colour alone.** Bring back the marks the live game has on Chroma Lines marbles and Polypotions layers. Both mockups dropped them.
+3. **Show progress in one place and one style.** Moves and par appear as a dark pill at the top (Logic), plain figures at the foot (Pattern) and small symbols at the top (Word). One style in one place would do more for the family feel than any change of artwork.
+4. **Keep the background deep and let the pieces carry the light.** Most of the set already does this, which is why Strikeout and Forage stand out. Pull!, whose bright sky is the game, is a fair exception.
+5. **Stop stretching Easy boards to fill the phone.** Crowns, Mosaic, Lamplighter, Tents and Trees and Pipeline have tall, narrow squares on Easy, which look pulled out of shape. Keep squares close to square and give the spare space to the background.
