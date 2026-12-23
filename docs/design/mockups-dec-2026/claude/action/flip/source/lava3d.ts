@@ -4,7 +4,7 @@
  * (course.json; the moments are in shots.json). A picture, not game code: nothing in src/ reads it.
  */
 import {
-  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DataTexture, DirectionalLight, DoubleSide, Fog, FrontSide, Group, HalfFloatType, HemisphereLight,
+  AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DataTexture, DirectionalLight, DodecahedronGeometry, DoubleSide, Fog, FrontSide, Group, HalfFloatType, HemisphereLight,
   LinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoToneMapping, NormalBlending, OrthographicCamera, Plane, PlaneGeometry, PMREMGenerator, PointLight,
   RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderTarget, type Material, type Object3D,
 } from "three";
@@ -91,6 +91,9 @@ const CAP: Record<string, (sun: boolean) => Material> = {
   plate2: (n) => cel("#0A0B0E", "#1B1E24", "#444B56", { rim: 0.7, sun: n }),
   glove: (n) => cel("#090A0D", "#191C21", "#363C45", { rim: 0.8, sun: n }),
   shell: (n) => cel("#10131A", "#2A2F39", "#7C8A9E", { glint: 0.95, hi: 0.86, rim: 0.9, sun: n }),
+  cloth: (n) => cel("#0B0C0F", "#24272C", "#3B4048", { rim: 0.8, sun: n }),
+  armour: (n) => cel("#0A0C0F", "#20242B", "#6B7684", { glint: 0.8, rim: 0.95, sun: n }),
+  seal: (n) => cel("#1A1F26", "#38404A", "#76828F", { rim: 0.8, sun: n }),
   dark: (n) => cel("#07080A", "#121418", "#282C34", { sun: n }),
   gold: (n) => cel("#D07F12", "#FFBE2E", "#FFE58C", { glint: 0.8, rim: 0.4, sun: n }),
   cape: (n) => cel("#CF7510", "#FFB521", "#FFD560", { rim: 0, two: true, hi: 0.95, sun: n }),
@@ -99,7 +102,7 @@ const CAP: Record<string, (sun: boolean) => Material> = {
   visor: () => new MeshBasicMaterial({ color: "#6CF3FF", toneMapped: false, fog: false }),
   bolt: () => new MeshBasicMaterial({ color: "#FFE98E", toneMapped: false, fog: false }),
 };
-const PARTS: [string, string][] = [["under", "under"], ["shoe", "glove"], ["plate", "plate"], ["ridge", "plate2"], ["rimvisor", "dark"], ["rimear", "plate2"], ["rib", "plate2"], ["gorget", "plate2"], ["trim", "gold"], ["inset", "dark"], ["pouch", "plate2"], ["glove", "glove"], ["vent", "dark"],
+const PARTS: [string, string][] = [["cloth", "cloth"], ["armour", "armour"], ["shellhelm", "armour"], ["neckseal", "seal"], ["breather", "seal"], ["under", "under"], ["shoe", "glove"], ["plate", "plate"], ["ridge", "plate2"], ["rimvisor", "dark"], ["rimear", "plate2"], ["rib", "plate2"], ["gorget", "plate2"], ["trim", "gold"], ["inset", "dark"], ["pouch", "plate2"], ["glove", "glove"], ["vent", "dark"],
   ["helmet", "shell"], ["earlight", "visor"], ["visor", "visor"], ["bolt", "bolt"], ["sole", "dark"], ["capebolt", "emblem"], ["capein", "capein"], ["cape", "cape"], ["collar", "cape"]];
 const partMat = (n: string) => PARTS.find(([p]) => n.startsWith(p))?.[1] ?? "gold";
 
@@ -170,7 +173,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
   const roll = s.roll ?? (lag.q * Math.PI) / 2;
   const eyeV = s.eye ? new Vector3(...s.eye) : new Vector3(0, -H + s.camUp, 0).applyAxisAngle(new Vector3(0, 0, 1), roll).setZ(s.camBack);
 
-  const AIR = new Color("#7A2608");
+  const AIR = new Color("#38202E");
   if (!outside) scene.background = AIR;
   scene.fog = new Fog(outside ? "#5A2A14" : AIR, 13, outside ? 90 : 66);
   renderer.toneMappingExposure = 1.0;
@@ -192,7 +195,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
   key.shadow.bias = -0.0006;
   key.shadow.normalBias = 0.03;
   scene.add(key, key.target);
-  const deep = new DirectionalLight(outside ? "#FFF0D6" : "#FF9A50", outside ? 0.5 + 2.4 * open : 0.9);
+  const deep = new DirectionalLight(outside ? "#FFF0D6" : "#BFE2FF", outside ? 0.5 + 2.4 * open : 0.9);
   deep.position.set(0, 0.5, -20);
   scene.add(deep);
   for (let i = 0; i < 7; i++) for (const sx of [-1, 1]) {
@@ -215,8 +218,8 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
   veined.customProgramCacheKey = () => "veined";
   const mats: Record<number, Material> = {
     1: lit(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.2, flatShading: true }), 0.62),
-    2: lit(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 0.12),
-    3: lit(new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 0.10),
+    2: lit(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 0.26),
+    3: lit(new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 0.20),
   };
   const spikeMat = lit(new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.1, envMapIntensity: 1.6, side: DoubleSide }), 0.70);
   const sillMat = lit(new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0.45);
@@ -297,13 +300,13 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     const m = sideMatrix(h.w, z);
     put(`spikes${rows}`, spikeMat, m.clone().multiply(new Matrix4().makeTranslation(0, 0.10, 0)), true);
     put(`sill_spikes${rows}`, sillMat, m.clone().multiply(new Matrix4().makeTranslation(0, 0.10, 0)), true);
-    for (let q = 0; q < rows; q += 3) halo(new Vector3(0, -H + 0.35, z - 0.1 - q * 0.56).applyMatrix4(sideTurn(h.w)), h.w % 2 ? 2.2 : 6, h.w % 2 ? 6 : 2.2, "#FF4A14", 0.05);
+    for (let q = 0; q < rows; q += 3) halo(new Vector3(0, -H + 0.35, z - 0.1 - q * 0.56).applyMatrix4(sideTurn(h.w)), h.w % 2 ? 2.2 : 6, h.w % 2 ? 6 : 2.2, "#FF0A2C", 0.07);
   }
   course.patches.forEach((p, i) => {
     const L = (p.b - p.a) * TICK, z0 = zAt(p.a);
     if (z0 - L > (view === "in" ? 9 : 30)) return;
     const m = sideMatrix(p.w, z0).multiply(new Matrix4().makeTranslation(0, 0.12, 0));
-    const bed = new Mesh(new PlaneGeometry(2 * H - 0.35, L - 0.1), p.k === 3 ? melt(1.4, L / 4, 0.8) : new MeshStandardMaterial({ color: p.gold ? "#6A3A00" : p.k === 1 ? "#06206A" : "#1E1718", roughness: 1 }));
+    const bed = new Mesh(new PlaneGeometry(2 * H - 0.35, L - 0.1), new MeshStandardMaterial({ color: p.gold ? "#6A3A00" : p.k === 1 ? "#06206A" : p.k === 3 ? "#0C0605" : "#0E1013", roughness: 1 }));
     bed.geometry.rotateX(-Math.PI / 2);
     bed.applyMatrix4(m.clone().multiply(new Matrix4().makeTranslation(0, 0.06, -L / 2)));
     scene.add(bed);
@@ -317,6 +320,61 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
       scene.add(l);
     }
   });
+  // Which way through: at each row the faces left open are lit cool, the harder and richer one gold.
+  const beam = canvasTex(8, 256, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.45, "rgba(255,255,255,.22)"); g.addColorStop(1, "rgba(255,255,255,1)");
+    x.fillStyle = g; x.fillRect(0, 0, 8, 256);
+  });
+  const rails = (w: number, a: number, b: number, col: string, wash: string, op: number, tall: number, shaft: number) => {
+    const z = zAt(a), L = (b - a) * TICK;
+    if (z - L > near) return;
+    const m = sideMatrix(w, 0), bar = new MeshBasicMaterial({ color: col, fog: false, toneMapped: false });
+    for (const [x, zz, wd, ln] of [[-H + 0.34, z - L / 2, 0.06, L], [H - 0.34, z - L / 2, 0.06, L], [0, z, 2 * H - 0.62, 0.09], [0, z - L, 2 * H - 0.62, 0.09]] as const) {
+      const g = new BoxGeometry(wd, 0.06, ln), b_ = new Mesh(g, bar);
+      b_.applyMatrix4(m.clone().multiply(new Matrix4().makeTranslation(x, 0.46, zz)));
+      scene.add(b_);
+    }
+    const pl = new Mesh(new PlaneGeometry(2 * H - 0.6, L), new MeshBasicMaterial({ color: wash, transparent: true, opacity: op, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, side: DoubleSide }));
+    pl.geometry.rotateX(-Math.PI / 2);
+    pl.applyMatrix4(m.clone().multiply(new Matrix4().makeTranslation(0, 0.50, z - L / 2)));
+    scene.add(pl);
+    // the light standing out of the opening, past the tips of the spikes beside it
+    for (let i = 0; i < 7; i++) {
+      const s_ = new Mesh(new PlaneGeometry(2 * H - 0.7, tall), new MeshBasicMaterial({ map: beam, color: col, transparent: true, opacity: shaft, depthWrite: false, fog: false, toneMapped: false, side: DoubleSide }));
+      s_.applyMatrix4(m.clone().multiply(new Matrix4().makeTranslation(0, 0.4 + tall / 2, z - 0.1 - ((L - 0.2) * i) / 6)));
+      s_.renderOrder = 1;
+      scene.add(s_);
+    }
+    const l = new PointLight(wash, 16, 6, 1.6);
+    l.position.set(0, -H + 1.3, z - L / 2).applyMatrix4(sideTurn(w));
+    scene.add(l);
+    halo(new Vector3(0, -H + 0.5, z - L / 2).applyMatrix4(sideTurn(w)), w % 2 ? 2.2 : 5.6, w % 2 ? 5.6 : 2.2, wash, 0.30);
+  };
+  for (const [a, b] of new Map(course.haz.map((h) => [`${h.a}`, [h.a, Math.max(...course.haz.filter((q) => q.a === h.a).map((q) => q.b))] as const])).values()) {
+    const shut = course.haz.filter((h) => h.a <= a && h.b >= b).length;
+    if (course.haz.some((h) => h.a < a && h.b > a)) continue; // the far row of a gold way
+    for (let w = 0; w < 4; w++) if (shut < 4 && !course.haz.some((h) => h.w === w && h.a < b && h.b > a)) rails(w, course.patches.find((p) => p.w === w && p.k === 1 && p.a < b && p.b > a)?.a ?? a, b, "#E4F8FF", "#7CCBFF", course.patches.some((p) => p.w === w && p.k === 1 && p.a < b && p.b > a) ? 0.05 : course.patches.some((p) => p.w === w && p.k === 3 && p.a < b && p.b > a) ? 0.04 : 0.16, 0.9, 0.05);
+  }
+  for (const p of course.patches) if (p.gold) rails(p.w, p.a, p.b, "#FFD43A", "#FFB21E", 0.16, 1.7, 0.17);
+  // The crumbling rock comes apart: grit shaken loose, dust along the cracks.
+  let gs = 5;
+  const gr = () => ((gs = (gs * 16807) % 2147483647) / 2147483647);
+  const chips = ["#C9AC7E", "#9A8060", "#6B543C"].map((color) => new MeshStandardMaterial({ color, roughness: 1, flatShading: true }));
+  for (const p of course.patches) {
+    if (p.k !== 3) continue;
+    const z0 = zAt(p.a), z1 = Math.max(zAt(p.b), -26);
+    if (z1 > 4) continue;
+    for (let i = 0; i < 130; i++) {
+      const z = Math.min(z0, 3.4) + (z1 - Math.min(z0, 3.4)) * gr(), up = 0.3 + Math.pow(gr(), 1.7) * 1.5, r = 0.014 + Math.pow(gr(), 2.4) * 0.052;
+      const q = new Vector3((gr() - 0.5) * 2 * (H - 0.4), -H + up, z).applyMatrix4(sideTurn(p.w)); // off the rock, and down
+      const c = new Mesh(new DodecahedronGeometry(r, 0), chips[i % 3]!);
+      c.position.copy(q); c.rotation.set(gr() * 6, gr() * 6, gr() * 6); c.scale.set(1.3, 0.5 + gr() * 0.5, 1);
+      c.castShadow = true;
+      scene.add(c);
+      if (i % 3 === 0) halo(q.clone().multiplyScalar(1.0), 0.5 + gr() * 0.9, 0.35 + gr() * 0.5, "#CDB088", 0.13, scene, false, 1);
+    }
+  }
   // Cold crystals growing in the roof's corners, as the built cave has them.
   const shift = (((s.tick - 999) * TICK) % 33 + 33) % 33;
   for (const [n, x, y, z0, rz, k] of [["cluster6", -H + 0.75, H - 0.95, -2.2, -2.2, 1.05], ["cluster5", H - 0.3, H - 0.85, -12.6, 2.2, 1.0], ["cluster7", -H + 0.35, H - 0.6, -22, -2.3, 1.1], ["cluster6", H - 0.6, H - 0.85, -33, 2.2, 1.05]] as const) {
@@ -330,7 +388,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     halo(new Vector3(x, y, z), 2.6, 2.6, "#2F8CFF", 0.22);
   }
   // The end of the run: a far chamber of light, or the cave's mouth.
-  if (!outside) for (const [k, o, c] of [[30, 0.60, "#FF6A14"], [13, 0.70, "#FFA638"], [6, 0.6, "#FFF0B8"]] as const) halo(new Vector3(0, 0, -47), k, k, c, o);
+  if (!outside) for (const [k, o, c] of [[26, 0.42, "#5FA8FF"], [12, 0.62, "#A8DAFF"], [6.5, 0.9, "#F2FBFF"]] as const) halo(new Vector3(0, 0, -47), k, k, c, o);
 
   if (view === "front") { // looking back in: the cave's own glow at the far end
     const end = new Mesh(new PlaneGeometry(9, 9), new MeshBasicMaterial({ color: "#FF8A2A", fog: false, toneMapped: false }));
@@ -625,7 +683,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
       vec2 e = (v - c) * vec2(1.0, asp), d = mat2(cos(th), sin(th), -sin(th), cos(th)) * e;
       float river = smoothstep(0.16, 0.02, abs(abs(d.x) - 0.72 * max(0.0, -d.y))) * smoothstep(0.05, -0.15, d.y);
       float hot = max(smoothstep(0.30, 0.05, length(d)) * 0.85, river * 0.9) * amt;
-      vec2 o = vec2(sin(v.y * asp * 95.0 + sin(v.x * 23.0) * 1.7) + 0.6 * sin(v.y * asp * 163.0 + v.x * 31.0), 0.45 * sin(v.x * 70.0 + v.y * asp * 60.0)) * 0.0021 * hot;
+      vec2 o = vec2(sin(v.y * asp * 95.0 + sin(v.x * 23.0) * 1.7) + 0.6 * sin(v.y * asp * 163.0 + v.x * 31.0), 0.45 * sin(v.x * 70.0 + v.y * asp * 60.0)) * 0.0011 * hot;
       vec3 k = texture2D(t, v + o).rgb + texture2D(b, v).rgb * bl;
       gl_FragColor = vec4(k, 1.0);
       #include <tonemapping_fragment>

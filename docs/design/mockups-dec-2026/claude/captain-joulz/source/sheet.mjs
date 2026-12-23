@@ -12,8 +12,8 @@ const pic = (n, k, s = "") => { const [w, h] = size(n); return `<img src="${img(
 const fig = (n, t, k, c = "") => `<figure class="${c}"><div>${pic(n, k)}</div><figcaption>${t}</figcaption></figure>`;
 const POSES = [["run", "Run"], ["sprint", "Sprint"], ["dip", "Sprint dip"], ["crouch", "Crouch"], ["spring", "Spring"], ["wall-landing", "Wall landing"], ["climb", "Climb"], ["vine-swing", "Vine swing"], ["flight", "Flight"], ["tumble", "Tumble"], ["sneak", "Sneak"], ["loot-1", "Loot, one bar"], ["loot-2", "Loot, two bars"], ["loot-3", "Loot, three bars"], ["celebrate", "Celebrate"]];
 const small = (n) => pic("small-" + n, 0.25);
-const PAL = [["Armour", ["#0E1014", "#262A32", "#667080"]], ["Suit", ["#08090C", "#15181D", "#2C3139"]], ["Gold", ["#D07F12", "#FFBE2E", "#FFE58C"]], ["Cape", ["#CF7510", "#FFB521", "#FFDC6E"]], ["Visor, lit", ["#22D6FF", "#8DF4FF", "#F2FFFF"]], ["Bolt, lit", ["#FFB21E", "#FFD658", "#FFF3B4"]]];
-const PHONE = ["run", "sprint", "spring", "wall-landing", "crouch", "tumble", "flight", "vine-swing", "sneak", "loot-3", "back"];
+const PAL = [["Armour", ["#08090B", "#1A1D22", "#5E6875"]], ["Suit", ["#0B0C0F", "#24272C", "#3B4048"]], ["Gold", ["#D07F12", "#FFBE2E", "#FFE58C"]], ["Cape", ["#CF7510", "#FFB521", "#FFDC6E"]], ["Visor, lit", ["#22D6FF", "#8DF4FF", "#F2FFFF"]], ["Bolt, lit", ["#FFB21E", "#FFD658", "#FFF3B4"]]];
+const PHONE = ["run", "sprint", "spring", "wall-landing", "crouch", "tumble", "flight", "vine-swing", "sneak", "loot-3", "celebrate", "front", "back"];
 const GROUNDS = [["Dark: a cave at night", "radial-gradient(900px 260px at 50% 120%,#5A2413,transparent 70%),linear-gradient(#15172A,#0A0B14)"], ["Light: open sky", "linear-gradient(#8FC4EE,#E6EEF2)"]];
 const html = `<style>
 @font-face{font-family:A;src:url(data:font/woff2;base64,${b64(join(repo, "public/fonts/archivo-var-latin.woff2"))});font-weight:100 900;font-stretch:62% 125%}

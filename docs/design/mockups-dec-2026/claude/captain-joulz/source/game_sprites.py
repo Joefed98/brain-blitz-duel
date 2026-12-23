@@ -65,12 +65,12 @@ def guard(pose):
 
 def one(a):
     import numpy as np
-    import cel, hero, poses
+    import cel, human, poses
     out, name = a
     pose, yaw, elev = LIST[name]
     p = dict(getattr(poses, pose))
     p["novine"] = 1
-    parts, J = guard(p) if pose.startswith("GUARD") else hero.build(p, 1.2)
+    parts, J = guard(p) if pose.startswith("GUARD") else human.build(p, 1.2)
     parts = {k: v for k, v in parts.items() if not k.startswith(("seam", "slot"))}
     look = dict(LOOK, ink=0.020, inner=0.0065) if elev > 30 else LOOK
     if pose.startswith("GUARD"):

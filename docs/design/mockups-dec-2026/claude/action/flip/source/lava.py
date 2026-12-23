@@ -2,7 +2,7 @@
 Roofbound's lava cave (round 2), modelled in Blender to the course in mid-play.json: basalt that glows through its
 cracks, a causeway over the lava, boulders in the corners, and each dealt surface and row of spikes at its own length.
 
-    python -I lava.py <out dir> <course.json>
+    python -I lava.py <out dir> [start mid choice last]
 """
 import json
 import math
@@ -112,10 +112,10 @@ def boulders(name, seed, size):
 
 
 def spikes(rows, name):
-    """`rows` staggered rows of obsidian spikes, white-hot at the tip, on a glowing sill."""
+    """`rows` staggered rows of spikes: hot red faces inside dark edges, on a dark sill. No orange: that is the lava's."""
     rng, s = np.random.default_rng(2 + rows), Geo()
     pitch, W = 0.56, H - 0.55
-    base, body, hot, tip = HEX("#0E070C"), HEX("#341420"), HEX("#F0440E"), HEX("#FFE9B8")
+    base, body, hot, tip = HEX("#22040C"), HEX("#6E0514"), HEX("#FF1030"), HEX("#FF5A66")
     for r in range(rows):
         y, n = pitch * (r + 0.5), 6 if r % 2 == 0 else 5
         for i in range(n):
@@ -123,7 +123,7 @@ def spikes(rows, name):
             h, w = 1.22 * (1 + 0.10 * rng.uniform(-1, 1)), 0.33
             bend = rng.uniform(-0.05, 0.05, 2)
             cs = np.array([(-1, -0.8), (1, -0.8), (1, 0.8), (-1, 0.8)])
-            hs = [(0.0, 1.0, base), (0.30, 0.74, body * 0.8), (0.70, 0.34, body), (0.86, 0.17, hot), (0.95, 0.07, mix(hot, tip, 0.6)), (1.0, 0.015, tip)]
+            hs = [(0.0, 1.0, base), (0.34, 0.70, body), (0.66, 0.37, hot * 0.80), (0.86, 0.17, hot), (0.95, 0.07, mix(hot, tip, 0.6)), (1.0, 0.015, tip)]
             for f in range(4):
                 a, b = cs[f], cs[(f + 1) % 4]
                 k_ = (0.95, 0.62, 1.0, 0.70)[f]
@@ -134,14 +134,14 @@ def spikes(rows, name):
                     c += [np.clip(col * k_, 0, 1)] * 2
                 s.add(v, [(2 * q, 2 * q + 1, 2 * q + 3, 2 * q + 2) for q in range(len(hs) - 1)], np.array(c))
                 e = np.array([[*(np.array([x, y]) + bend * t + a * w * k * 1.01), 0.02 + t * h] for t, k, _ in hs])
-                nx = np.array([-a[1], a[0], 0]) * 0.013
+                nx = np.array([-a[1], a[0], 0]) * 0.021
                 m = len(hs)
                 s.add(np.vstack([e - nx, e + nx]), [(q, q + 1, m + q + 1, m + q) for q in range(m - 1)] + [(m + q, m + q + 1, q + 1, q) for q in range(m - 1)],
-                      np.vstack([np.stack([HEX("#3A1016"), HEX("#6A1C18"), HEX("#B83A1C"), HEX("#FFA040"), tip, tip])] * 2))
+                      np.vstack([np.stack([HEX("#0A0206")] * 5 + [tip])] * 2))
     L = pitch * rows
     sill = Geo()
     P = np.array([[-H + 0.30, -0.10], [H - 0.30, -0.10], [H - 0.30, L + 0.10], [-H + 0.30, L + 0.10]])
-    slab(sill, resample(P, 0.5, None, 0, 0.14), 0.06, 0.04, 0.0, HEX("#2A1016"), HEX("#FF7A30"), HEX("#10060A"), depth=0.4)
+    slab(sill, resample(P, 0.5, None, 0, 0.14), 0.06, 0.04, 0.0, HEX("#1A0A12"), HEX("#B00A24"), HEX("#0A0408"), depth=0.4)
     return [s.object(name), sill.object("sill_" + name, angle=40)]
 
 
@@ -160,6 +160,10 @@ def stretch(kind, L, tag, gold=False):
     K.LEN = L
     K.cells = lambda rng, nx, ny, **k: keep[1](rng, nx, max(2, round(ny * L / 11.0)), **k)
     K.corner_shade = lambda v: 1.0 + 0 * v[:, 0]
+    if kind == 2:  # coarse: bigger lumps than any other surface has
+        K.cells = lambda rng, nx, ny, **k: keep[1](rng, 4, max(2, round(6 * L / 11.0)), **k)
+    if kind == 3:  # split small, wide cracks between
+        K.cells = lambda rng, nx, ny, **k: keep[1](rng, 5, max(2, round(10 * L / 11.0)), **k)
     ob = {1: K.crystal, 2: K.rough, 3: K.crumble}[kind]()
     K.LEN, K.cells, K.corner_shade = keep
     ob.name = ob.data.name = tag
@@ -169,6 +173,8 @@ def stretch(kind, L, tag, gold=False):
     V = V.reshape(-1, 3)
     V[:, 0] *= (H - 0.26) / H
     V[:, 1] = 0.10 + V[:, 1] * (L - 0.20) / L
+    if kind == 2:
+        V[:, 2] = np.where(V[:, 2] > 0, V[:, 2] * 2.0, V[:, 2])
     V[:, 2] += 0.20
     me.vertices.foreach_set("co", V.ravel())
     c = np.empty(len(me.vertices) * 4, np.float32)
@@ -179,11 +185,12 @@ def stretch(kind, L, tag, gold=False):
         t = c[:, :3].mean(1, keepdims=True)
         t = np.clip(t / t.max(), 0, 1) ** 0.6
         c[:, :3] = K.lin(mix(HEX("#A85E00"), HEX("#FFE27A"), t))
-    if kind == 2:  # hewn, ash-grey
-        c[:, :3] = c[:, :3] * [0.50, 0.46, 0.46]
+    if kind == 2:  # hewn, dark slate: the darkest thing he can stand on
+        t = c[:, :3].mean(1, keepdims=True)
+        c[:, :3] = K.lin(mix(HEX("#1B1E24"), HEX("#7C858E"), np.clip(t / t.max(), 0, 1) ** 1.6))
     if kind == 3:  # sandstone, so it is never taken for lava or gold
-        g_ = c[:, :3].mean(1, keepdims=True)
-        c[:, :3] = (c[:, :3] * 0.50 + g_ * 0.50) * [0.92, 0.80, 0.66]
+        t = c[:, :3].mean(1, keepdims=True)
+        c[:, :3] = K.lin(mix(HEX("#2A1C14"), HEX("#E9CFA2"), np.clip(t / t.max(), 0, 1) ** 0.62))
     at.foreach_set("color", c.ravel())
     return ob
 
@@ -199,11 +206,13 @@ def dealt(course, lo, hi):
 
 
 if __name__ == "__main__":
-    out, course = sys.argv[1], json.load(open(sys.argv[2]))
-    SPANS = {"mid": (900, 1400), "start": (-60, 460), "last": (3130, 3400)}
+    out, only = sys.argv[1], sys.argv[2:]
+    SPANS = {"mid": ("course", 900, 1400), "start": ("course-start", -60, 460), "last": ("course", 3130, 3400), "choice": ("course-mid", 760, 1240)}
     keep_len = K.LEN
-    for name, (lo, hi) in SPANS.items():
-        c = dealt(course, lo, hi)
+    for name, (deal, lo, hi) in SPANS.items():
+        if only and name not in only:
+            continue
+        c = dealt(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), deal + ".json"))), lo, hi)
         bpy.ops.wm.read_factory_settings(use_empty=True)
         K.LEN = keep_len
         obs = [floor(), wall("wallA", 13, 0.42, 0.075), wall("wallB", 14, 0.42, 0.075), wall("roof", 17, 0.50, 0.050), boulders("bank", 3, 0.42), boulders("crown", 9, 0.95), K.cluster(5, 7, 0.75), K.cluster(6, 5, 0.95), K.cluster(7, 8, 0.6)]
@@ -216,6 +225,6 @@ if __name__ == "__main__":
         for i, p in enumerate(c["patches"]):
             L, g_ = (p["b"] - p["a"]) * TICK, p["gold"]
             obs.append(stretch(p["k"], L, f"patch{i}", g_))
-            obs.append(kerb(f"kerb{i}", L, HEX("#D98A08") if g_ else HEX("#3A2428"), HEX("#FFF0A8") if g_ else {1: HEX("#8FE6FF"), 2: HEX("#B9A79C"), 3: HEX("#D8B078")}[p["k"]]))
+            obs.append(kerb(f"kerb{i}", L, HEX("#D98A08") if g_ else HEX("#3A2428"), HEX("#FFF0A8") if g_ else {1: HEX("#8FE6FF"), 2: HEX("#7C858E"), 3: HEX("#D8B078")}[p["k"]]))
         K.export(os.path.join(out, f"cave-{name}.glb"), obs)
         json.dump(c, open(os.path.join(out, f"cave-{name}.json"), "w"))

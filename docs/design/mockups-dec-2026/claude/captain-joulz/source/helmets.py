@@ -151,6 +151,9 @@ def put(out, P_, J, kind, fine, plain):
         end, lean = 94, -90
         J["visor"] = {"face": False, "glow": 0.60, "glare": ((-40, -22, 0.90), (-17, -12, 0.65)), "hi": 15}
 
+        # what the thief's mask is tied over, and its upper and lower edges (props.hood)
+        J["skull"] = lambda P, lift=0.0: smin(smin(shell2(hq(P)), glass(hq(P)) - 0.0045, 0.010), H.head(P, J), 0.010) - lift
+        J["hood"] = ([22, 27, 28, 22, 14], [-14, -17, -20, -17, -8, -8])
     ahead = lambda q: -q[..., 0] - 0.032
     part("rimvisor", lambda q: smax(smax(glass(q) - 0.0005, patch(q, top, bot, end, lean) - 0.0065, 0.002), ahead(q)), 0.0030)
     part("visor", lambda q: smax(smax(glass(q) - 0.0045, patch(q, top, bot, end, lean), 0.003), ahead(q)), 0.0026)

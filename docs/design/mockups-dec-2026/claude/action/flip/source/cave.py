@@ -431,12 +431,12 @@ if __name__ == "__main__":
         export(os.path.join(out, "cave.glb"), obs)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "cave.blend"))
     else:
-        import hero
+        import human
         import poses
 
         for name in what.split(":")[1].split(","):
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            parts, _ = hero.build(getattr(poses, name), 1.35)
+            parts, _ = human.build(getattr(poses, name), 1.35)
             parts = {k: v for k, v in parts.items() if not k.startswith(("seam", "slot"))}
             obs = []
             for n, part in parts.items():

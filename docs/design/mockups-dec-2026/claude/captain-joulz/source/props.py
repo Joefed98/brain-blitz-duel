@@ -14,8 +14,9 @@ def hood(J, fine):
 
     def band(P):
         a, el = J["angles"](P)
-        top = np.interp(a, [0, 25, 60, 100, 180], [23, 28, 28, 22, 14])
-        bot = np.interp(a, [0, 10, 34, 62, 100, 180], [-27, -31, -33, -24, -8, -8])
+        t, b = J.get("hood", ([23, 28, 28, 22, 14], [-27, -31, -33, -24, -8, -8]))
+        top = np.interp(a, [0, 25, 60, 100, 180], t)
+        bot = np.interp(a, [0, 10, 34, 62, 100, 180], b)
         ex, ey = a - 33, el - 0.5 - (a - 33) * 0.20
         eye = np.hypot(ex / 25.0, ey / np.where(ey > 0, 9.0, 13.0)) - 1
         d = np.maximum(np.maximum(el - top, bot - el), -eye * 11) * math.pi / 180 * 0.142
