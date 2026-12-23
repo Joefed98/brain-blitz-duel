@@ -17,6 +17,8 @@ HEX = lambda h: np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], float) / 25
 
 # part prefix -> (material)
 MATS = {
+    # the man in armour (human.py)
+    "cloth": "cloth", "armour": "armour", "shellhelm": "armour", "skin": "skin", "lip": "lip",
     # the soldier (hero.py)
     "under": "under", "shoe": "glove", "plate": "plate", "ridge": "plate2", "rib": "plate2", "gorget": "plate2", "trim": "gold", "seam": "ink", "slot": "ink", "inset": "dark", "belt": "gold", "pouch": "plate2", "glove": "glove", "knuckle": "gold",
     "rimvisor": "dark", "rimear": "plate2", "vent": "ink",
@@ -27,6 +29,10 @@ MATS = {
 }
 # shadow, base, light, ink
 PAL = {
+    "cloth": ("#0B0C0F", "#24272C", "#3B4048", "#010102"),
+    "armour": ("#08090B", "#1A1D22", "#5E6875", "#020304"),
+    "skin": ("#A3654A", "#D69A72", "#F0C09A", "#3A1A0E"),
+    "lip": ("#9C6046", "#C98A6A", "#DBA285", "#4A2214"),
     "under": ("#08090C", "#15181D", "#2C3139", "#020304"),
     "plate": ("#0E1014", "#262A32", "#667080", "#030406"),
     "plate2": ("#0A0B0E", "#1B1E24", "#444B56", "#030406"),
@@ -187,7 +193,7 @@ def shade(g, names, px, J, look=None):
         d, v = ndl[m], vis[m]
         lit = smooth(0.10, 0.16, d) * v
         gold = mt in ("gold", "bolt", "cape", "bar")
-        hi_at = {"navy": 0.86, "under": 0.90, "cape": 0.90, "sack": 0.88, "capein": 0.95}.get(mt, 0.80)
+        hi_at = {"navy": 0.86, "under": 0.90, "cape": 0.90, "sack": 0.88, "capein": 0.95, "cloth": 0.88, "skin": 0.90, "armour": 0.86}.get(mt, 0.80)
         hi = smooth(hi_at, hi_at + 0.03, d) * v
         c = sh * (1 - lit)[:, None] + ba * lit[:, None]
         # a soft turn inside each tone keeps it from going flat
@@ -198,8 +204,8 @@ def shade(g, names, px, J, look=None):
             h = g["light"] + z
             h = h / np.linalg.norm(h)
             s = N[m] @ h
-            t0 = 0.985 if mt == "shell" else 0.965
-            k = smooth(t0, t0 + 0.006, s) * v * (0.95 if mt not in ("steel", "plate") else 0.6)
+            t0 = 0.985 if mt == "shell" else 0.988 if mt == "armour" else 0.965
+            k = smooth(t0, t0 + 0.006, s) * v * (0.95 if mt not in ("steel", "plate", "armour") else 0.6)
             c = c * (1 - k)[:, None] + np.array([1, 1, 1.0]) * k[:, None]
         if mt in ("gold", "cape", "bolt"):  # warm bounce in the shade, by the lower edge
             k = smooth(-0.35, -0.65, ny[m]) * (1 - lit) * 0.55
@@ -232,7 +238,7 @@ def shade(g, names, px, J, look=None):
         grp[m] = mats.index(mt) + 1
 
     # the plates' edges catch the light: a bright line where the surface turns sharply outward
-    arm_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("plate", "plate2")])
+    arm_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if mat_of(n) in ("plate", "plate2", "armour")])
     if arm_.any():
         gx = ndi.gaussian_filter(nx, 2.4 * px / 1200)
         gy = ndi.gaussian_filter(ny, 2.4 * px / 1200)
@@ -294,6 +300,8 @@ def shade(g, names, px, J, look=None):
     for i, n in enumerate(names):
         if n.startswith("seam_"):
             whole[idm == i + 1] = names.index(n.split("_")[1]) + 1
+        if n.startswith(("lip", "slotmouth")):  # nor round his mouth
+            whole[idm == i + 1] = names.index("skin") + 1
     e_id = edge(whole, 0)
     slope = 1.2 / px * 6
     e_dep = edge(dep, 0.030 + slope)
@@ -304,7 +312,7 @@ def shade(g, names, px, J, look=None):
             e_nrm[:-1] |= dd
         else:
             e_nrm[:, :-1] |= dd
-    fold = [i + 1 for i, n in enumerate(names) if n.startswith(("hand", "glove", "cape", "suit", "under", "sack", "leaf"))]
+    fold = [i + 1 for i, n in enumerate(names) if n.startswith(("hand", "glove", "cape", "suit", "under", "cloth", "skin", "shoe", "sack", "leaf"))]
     e_nrm &= np.isin(idm, fold)
 
     def clean(e, least):

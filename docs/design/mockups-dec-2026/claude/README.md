@@ -2,9 +2,13 @@
 
 Pictures only: nothing in `src/` reads this folder. No picture is AI-generated.
 
-## Captain Joulz, final
+## Captain Joulz, waiting for Joe's pick
 
-- `captain-joulz/captain-joulz-sheet.png`: turnaround, 15 poses, the run cycle, 70 px on a dark and a light game, colours. Black armour, glowing visor and chest bolt, gold cape with a black bolt on the back. This is the Captain for every session to use.
+- `captain-joulz/captain-joulz-a-or-b.png`: two versions of him as a man in armour, a black fabric suit with fewer, larger plates. A: closed helmet. B: the visor covers the eyes only, jaw and mouth showing. `captain-joulz/pick/` holds each picture as a transparent PNG. Other sessions: wait for the pick before drawing him.
+
+## Captain Joulz, the earlier black version (still in the four games)
+
+- `captain-joulz/captain-joulz-sheet.png`: turnaround, 15 poses, the run cycle, 70 px on a dark and a light game, colours. Black armour, glowing visor and chest bolt, gold cape with a black bolt on the back.
 - `captain-joulz/poses/`: each picture as a transparent PNG, for other mockups. `small-*.png` is his drawing for the phone, saved at four times the size at which he stands 70 px.
 
 ## Action games
@@ -22,7 +26,7 @@ The labelled number pills are gone from all four.
 
 ## How they are made
 
-- `captain-joulz/source/`: the Captain is modelled once in code and drawn flat with ink lines through Blender. `game_sprites.py` draws the extra poses and the guards for the 2D games.
+- `captain-joulz/source/`: the Captain is modelled once in code and drawn flat with ink lines through Blender. `human.py`, `render_ab.py` and `sheet_ab.mjs` make versions A and B. `game_sprites.py` draws the extra poses and the guards for the 2D games.
 - `action/flip/source/`: the cave is modelled in Blender and each frame is drawn by the repo's own three.js engine (`shots.mjs`, `render.mjs`, `lava3d.ts`). The course is one the built game deals (branch `claude/gameplay-batch-dec22`, flipRev 16).
 - `action/<id>/source/scene.js` for the other three: plain Canvas 2D, the tools today's renderers use, on the small kit in `action/source/` (`node source/draw.mjs <id> <sprites> <out>`). `swing/source/ptero.py` models the pterodactyl.
 - `action/header.mjs` photographs the app's own header. Only its state is set: time left, place on the line, score.

@@ -303,3 +303,15 @@ GUARDSTAND = dict(GUARDWALK, footL=F(0.04, 0.15, 0.108, (0.95, 0.25, 0)), footR=
 GUARDPOINT = dict(GUARDSTAND, handL=H(0.56, 0.14, 1.36, (-0.2, 0.8, -0.6), dir=(1, 0, 0.05)), chest=(10, 6, 0), footL=F(0.26, 0.16, 0.108, (0.95, 0.2, 0)), footR=F(-0.20, -0.16, 0.115, (0.9, -0.2, -0.2)))
 HANGLOW = dict(HANG, head=(4, 30, 0), chest=(-26, 16, 6), handR=H(0.06, -0.30, 0.66, (-0.6, -0.5, 0), dir=(0.15, 0, -1), up=(0, -1, 0)))  # the summit is dark: his head goes down
 DANGLELOW = dict(DANGLE, head=(4, 32, 0), handR=H(0.10, -0.28, 0.62, (-0.6, -0.5, 0), dir=(0.12, 0, -1), up=(0, -1, 0)))  # the finish has gone dark: he hangs still
+
+
+# The man in armour (human.py), in his own full-size units: at ease, his weight on one leg --------------------------
+EASE = dict(
+    adult=True,
+    pelvis=((0, 0.018, 1.005), (-6, 1, -3)), chest=(4, -3, 3), head=(8, 1, 0),
+    handL=H(0.085, 0.385, 0.925, (-0.75, 0.55, 0), shape="rest", dir=(0.22, 0.02, -1), up=(0.25, 1, 0)),
+    handR=H(0.060, -0.365, 0.935, (-0.75, -0.55, 0), dir=(0.16, 0.02, -1), up=(0.25, -1, 0)),
+    footL=F(-0.02, 0.150, 0.108, (0.93, 0.34, 0)), footR=F(0.10, -0.215, 0.108, (0.86, -0.50, 0), pole=(1, -0.35, 0.1)),
+    cape=dict(pts=[(-0.25, 0, 1.02), (-0.29, 0, 0.42)], width=0.43, folds=5, amp=0.055, phase=0.4, twist=0.3, points=4),
+)
+CHEER = dict(CELEBRATE, smile=1)  # the same leap, and he is enjoying it
