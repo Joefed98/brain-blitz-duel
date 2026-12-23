@@ -12,6 +12,18 @@ Pictures only. No game code, check or fixture is touched by this folder.
 
 Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds are in the branch's history: Iron Wall in 2D and Orbit in 2D in `559c284`, Orbit's chase camera in `84c407cc`.
 
+## Final 2: Iron Wall on the front line, the full set
+
+[`sheet.jpg`](bastion/final-2/sheet.jpg) is the set at both phone sizes; [`compare.jpg`](bastion/final-2/compare.jpg) puts the new mid-play beside `final/`, which stays in place.
+
+- **Unchanged**: the signed tanks (models, paint, markings, lane stripe, sizes, positions), the camera, and the three roads' width and place. The light on them is now an overcast day's.
+- **Ground**: churned mud, craters (some holding water), wire on pickets, duckboards, sandbags, steel hedgehogs, splintered trunks, burnt hulls. No grass, crops, leaves, flowers or lane-coloured posts and banners.
+- **Roads**: rutted mud in clay, ash and slate, each lighter than the mud beside it. The river is a flooded ditch under a plank bridge, a log bridge and a steel panel bridge.
+- **Far ends**: left, a ruined barn wall; middle, a concrete bunker; right, a snapped pylon.
+- **Sky**: heavy overcast, smoke columns on the horizon, no sun.
+- **The player's cover**: cast concrete under two courses of sandbags. The loss breaks it into slabs. The gun's shells, sight and flag are dulled to match.
+- **Source**: `source/bastion-field.js` (sky, scenery, emplacement, rubble), `source/bastion-reach.js` (`field`), `python3 source/art/field.py` (the ground); frames `fld-*`.
+
 ## Final: Iron Wall in campaign colours, the full set
 
 [`sheet.jpg`](bastion/final/sheet.jpg) is the set at both phone sizes; [`compare.jpg`](bastion/final/compare.jpg) puts the new mid-play beside round final 4.
