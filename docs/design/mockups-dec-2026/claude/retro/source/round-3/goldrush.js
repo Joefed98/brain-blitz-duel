@@ -81,13 +81,15 @@ const camAt = (W, H, row, k = H > 700 ? 0.47 : 0.38) => Math.max(0, Math.round(S
 export function strip(c, W, H) { const m = mine(c, W, H, { map: MID, dig: { x: 4.6, y: AT, face: "right" } }); beam(c, m, "right"); bloom(c, 7, 0.4); return m; }
 export const stripH = (W) => Math.round(((SKY + ROWS * N + 10) * W) / AW), stripCam = (W, H) => (camAt(W, H, AT) * W) / AW;
 const falling = (m, L) => L.map(([dx, dy, r, t, q]) => [m.X + dx * N * m.K, m.Y + dy * N * m.K, r, t, q]);
+/** The buttons, so a later fix can swap them. */
+export const UI = { controls };
 export const scenes = {
-  start(c, W, H) { const m = mine(c, W, H, { map: OPEN, dig: { x: 4, y: 0.7, face: "down", spr: "down0" } }); beam(c, m, "down"); gauge(c, W, H, 0); controls(c, W, H, 3); bloom(c, 7, 0.36); },
+  start(c, W, H) { const m = mine(c, W, H, { map: OPEN, dig: { x: 4, y: 0.7, face: "down", spr: "down0" } }); beam(c, m, "down"); gauge(c, W, H, 0); UI.controls(c, W, H, 3); bloom(c, 7, 0.36); },
   mid(c, W, H) {
     const m = mine(c, W, H, { map: MID, dig: { x: 4.6, y: AT, face: "right" }, cam: camAt(W, H, AT) }); beam(c, m, "right"); const tx = m.X + 73; glow(c, tx, m.Y - 2, 26, "#FFB04A", 0.9);
     // the bit biting: a few square chunks of this layer's own rock, and two hot sparks
     for (const [dx, dy, s] of [[-8, -34, 11], [10, -25, 8], [-18, 27, 9], [6, 30, 12]]) chip(c, tx + dx, m.Y + dy, s, layer(AT)); sparks(c, tx - 4, m.Y - 2, [[-0.75, 34, 7], [0.7, 32, 6]], "#FFC24A");
-    carried(c, m.X - 2, m.Y - 46, "38"); gauge(c, W, H, AT); controls(c, W, H, 2); bloom(c, 7, 0.36);
+    carried(c, m.X - 2, m.Y - 46, "38"); gauge(c, W, H, AT); UI.controls(c, W, H, 2); bloom(c, 7, 0.36);
   },
   // Home with the load that fills the vault: the view lifts, the roof glows and the first gold breaks out.
   win1(c, W, H) { const [x, y] = panned(c, W, H, H * 0.17, { map: HOME, dig: { x: 4, y: 0.95, face: "up", spr: "up0" }, run: 0.42 }); glow(c, x, y + 6, 230, "#FFB01E", 0.9); jets(c, W, H, x, y + 6, [[-150, -300, 0.62, 9, 8], [150, -300, 0.62, 9, 8], [-58, -420, 0.72, 11, 9], [62, -410, 0.72, 11, 9]]); glow(c, x, y + 6, 74, "#FFFFFF", 1); coins(c, W, H, [[x - 98, y - 66, 14, 0.9, 0.3], [x + 104, y - 58, 15, 0.7, -0.4], [x - 30, y - 112, 14, 0.6, 0.8]]); bloom(c, 9, 0.4); },
@@ -100,7 +102,7 @@ export const scenes = {
     const w = W * (tall ? 0.74 : 0.68), b = H * (tall ? 0.425 : 0.43); word(c, W, b, "VAULT", w); word(c, W, b + w * 0.335, "FULL", w); edgeLight(c, W, H, "#FFA81E", 0.2); bloom(c, 9, 0.38); banked(c, W, H, [], true, H * (tall ? 0.66 : 0.735));
   },
   // The buzzer, and home is still a long way up: the gauge shows how far. The hopper drops open and the load goes back down the shaft.
-  loss1(c, W, H) { const m = mine(c, W, H, { map: LOST, dig: { x: 4, y: HALT, face: "up", spr: "up" }, lamp: 0.8, mood: "red", cam: camAt(W, H, HALT, 0.36) }); coins(c, W, H, falling(m, [[0, 1, 13, 0.9, 0.2], [-0.2, 1.6, 12, 0.7, 0.7], [0.18, 2.2, 13, 0.8, -0.4]])); carried(c, m.X, m.Y - 80, "31", true); glow(c, m.X, m.Y + 24, 60, "#FFB01E", 0.8); gauge(c, W, H, HALT, { red: true }); controls(c, W, H, 1, 0.5); bloom(c, 8, 0.4); },
-  loss2(c, W, H) { const m = mine(c, W, H, { map: LOST, dig: { x: 4, y: HALT, face: "up", spr: "up0" }, lamp: 0.4, mood: "red", cam: camAt(W, H, HALT, 0.36) }), L = []; for (let i = 0; i < 16; i++) L.push([((i * 37) % 11) / 11 * 0.5 - 0.25, 1.5 + i * 0.5 + i * i * 0.004, 11.5 + ((i * 13) % 4), 0.55 + ((i * 29) % 5) / 10, i * 0.9]); coins(c, W, H, falling(m, L)); carried(c, m.X, m.Y - 80, "9", true); gauge(c, W, H, HALT, { red: true }); controls(c, W, H, 1, 0.3); bloom(c, 8, 0.4); },
+  loss1(c, W, H) { const m = mine(c, W, H, { map: LOST, dig: { x: 4, y: HALT, face: "up", spr: "up" }, lamp: 0.8, mood: "red", cam: camAt(W, H, HALT, 0.36) }); coins(c, W, H, falling(m, [[0, 1, 13, 0.9, 0.2], [-0.2, 1.6, 12, 0.7, 0.7], [0.18, 2.2, 13, 0.8, -0.4]])); carried(c, m.X, m.Y - 80, "31", true); glow(c, m.X, m.Y + 24, 60, "#FFB01E", 0.8); gauge(c, W, H, HALT, { red: true }); UI.controls(c, W, H, 1, 0.5); bloom(c, 8, 0.4); },
+  loss2(c, W, H) { const m = mine(c, W, H, { map: LOST, dig: { x: 4, y: HALT, face: "up", spr: "up0" }, lamp: 0.4, mood: "red", cam: camAt(W, H, HALT, 0.36) }), L = []; for (let i = 0; i < 16; i++) L.push([((i * 37) % 11) / 11 * 0.5 - 0.25, 1.5 + i * 0.5 + i * i * 0.004, 11.5 + ((i * 13) % 4), 0.55 + ((i * 29) % 5) / 10, i * 0.9]); coins(c, W, H, falling(m, L)); carried(c, m.X, m.Y - 80, "9", true); gauge(c, W, H, HALT, { red: true }); UI.controls(c, W, H, 1, 0.3); bloom(c, 8, 0.4); },
   loss3(c, W, H) { const m = mine(c, W, H, { map: LOST, dig: { x: 4, y: HALT, face: "up", spr: "up0" }, lamp: 0.12, mood: "red", cam: camAt(W, H, HALT, H > 700 ? 0.36 : 0.27) }), [x, fy] = m.at(4, AT), by = Math.min(fy + 6, H - 14); coins(c, W, H, [[-9, 0, 13, 0.9, 0.4], [13, 1, 13, 0.8, 1], [35, 1, 13, 0.95, 0.1], [2, -18, 13, 0.85, 0.7], [24, -17, 12, 0.8, 0.3], [12, -35, 13, 0.9, 0.2]].map(([a, b, ...o]) => [x + a, by + b, ...o])); glow(c, x, by, 120, "#FF9A1E", 0.6); carried(c, m.X, m.Y - 80, "0", true); gauge(c, W, H, HALT, { red: true }); edgeLight(c, W, H, RD, 0.26); bloom(c, 8, 0.38); banked(c, W, H, [], false, H * 0.56); },
 };

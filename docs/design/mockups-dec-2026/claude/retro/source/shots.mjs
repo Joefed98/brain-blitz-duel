@@ -1,6 +1,6 @@
 /**
  * Draws the Retro mockups, part A (pictures only). Usage, from the repo root:
- *   node docs/design/mockups-dec-2026/claude/retro/source/shots.mjs <headers dir> [game…] [--only=scene,…] [--w=390] [--out=dir] [--round=2|3]
+ *   node docs/design/mockups-dec-2026/claude/retro/source/shots.mjs <headers dir> [game…] [--only=scene,…] [--w=390] [--out=dir] [--round=2|3 | --set=review-fix]
  * <headers dir> holds the app's own header, photographed from the running app at 2x (<game>-<width>-<start|mid|win|loss>.png, and touchdown's <crash>).
  */
 import { chromium } from "playwright";
@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = resolve(HERE, "../../../../../..");
 const args = process.argv.slice(2), opt = (n) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), names = args.filter((a) => !a.startsWith("--"));
-const HDR = names.shift(), R2 = opt("round") ? `round-${opt("round")}/` : "", OUT = opt("out") ?? resolve(HERE, "..", R2), only = opt("only")?.split(","), GAMES = names.length ? names : ["hover", "goldrush", "touchdown", "blockfall", "breaker", "snake"];
+const HDR = names.shift(), R2 = opt("set") ? `${opt("set")}/` : opt("round") ? `round-${opt("round")}/` : "", OUT = opt("out") ?? resolve(HERE, "..", R2), only = opt("only")?.split(","), GAMES = names.length ? names : ["hover", "goldrush", "touchdown", "blockfall", "breaker", "snake"];
 const marquee = execFileSync("bun", ["build", join(HERE, "marquee.entry.ts"), "--target=browser"], { cwd: ROOT, maxBuffer: 1 << 26 });
 const type = { html: "text/html", js: "text/javascript", mjs: "text/javascript", woff2: "font/woff2", png: "image/png" };
 const srv = http.createServer((q, r) => {

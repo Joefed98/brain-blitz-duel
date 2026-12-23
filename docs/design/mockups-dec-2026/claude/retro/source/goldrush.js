@@ -99,12 +99,12 @@ function mine(c, W, H, { map = MAP, dig = null, mood = null, run = 0, lamp = 1, 
     put(x, y, [v[0] * l[0] * q, v[1] * l[1] * q, v[2] * l[2] * q]); if (G && e < 13) p.add(x, y - cam, gold, G * 0.62 * Math.exp(-e / 4.5));
   }
   const soft = (k) => (x, y0) => { const y = y0 + cam, l = light(x, y), g = goldAt(y) * 0.3; return [lerp(l[0], 1, k) + g, lerp(l[1], 1, k) + g * 0.7, lerp(l[2], 1, k)]; };
-  const gilt = (y) => mood === "gold" && goldAt(y) > 0.6; // the light reaches a gem and it turns to gold
-  for (const [k, x, y] of objs) { const s = GEM[k] && gilt(y) ? gild(k) : SPR[k]; p.blit(s, x - s.w / 2, y - cam - s.h / 2, { light: GEM[k] ? soft(0.9) : soft(0.3) }); }
+  const gilt = (y, k) => mood === "gold" && k !== "c" && goldAt(y) > 0.6; // the light reaches a gem and it turns to gold
+  for (const [k, x, y] of objs) { const s = GEM[k] && gilt(y, k) ? gild(k) : SPR[k]; p.blit(s, x - s.w / 2, y - cam - s.h / 2, { light: GEM[k] ? soft(0.9) : soft(0.3) }); }
   if (cam < 40) p.blit(ROOF, AW / 2 - 46, -cam, { light: () => (mood === "red" ? [0.95, 0.6, 0.7] : [1.05, 1, 1]) });
   if (dig) { const s = DIG[dig.spr ?? dig.face]; p.blit(s, D.x - (dig.face === "right" ? 17 : s.w / 2), D.y - cam - (dig.face === "right" ? 17 : dig.face === "down" ? 19 : 31), { light: () => (mood === "red" ? [0.92, 0.72, 0.76] : [1.06, 1.03, 1.02]) }); }
   c.imageSmoothingEnabled = false; c.drawImage(p.canvas(), 0, 0, AW * K, p.h * K); c.imageSmoothingEnabled = true;
-  for (const [k, x, y] of gems) { const on = gilt(y); glow(c, x * K, (y - cam) * K, k === "4" ? 62 : on ? 50 : 36, on ? "#FFB52E" : GEM[k], k === "4" ? 0.62 : on ? 0.8 : 0.42); }
+  for (const [k, x, y] of gems) { const on = gilt(y, k); glow(c, x * K, (y - cam) * K, k === "4" ? 62 : on ? 50 : 36, on ? "#FFB52E" : GEM[k], k === "4" ? 0.62 : on ? 0.8 : 0.42); }
   if (cam < 40) { neon(c, (q) => { q.moveTo(AW * K / 2 - 88, SKY * K - 6); q.lineTo(AW * K / 2 + 88, SKY * K - 6); }, mood === "red" ? RD : GD, 2, { bloom: 1.3 }); glow(c, W / 2, SKY * K + 8, 80, mood === "red" ? RD : "#FFC24A", 0.6, 0.6); }
   return { K, X: D ? D.x * K : 0, Y: D ? (D.y - cam) * K : 0, at: (i, j) => [(i * N + N / 2) * K, (SKY + j * N + N / 2 - cam) * K] };
 }

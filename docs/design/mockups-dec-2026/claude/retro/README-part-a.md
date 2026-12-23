@@ -5,6 +5,13 @@ Every picture is a canvas render at 2x. The header is the app's own, photographe
 
 Play area under the header: **390 × 792 px** on a 390 × 844 phone, **375 × 615 px** on a 375 × 667 phone.
 
+## Design review fixes
+
+`review-fix/<id>/`: mid-play at both phone sizes, current beside fixed. Only mid-play is redrawn; the start, win and loss pictures in `round-3/` still show the older buttons and dials.
+
+- **Gold Rush**: Recover, TNT and the count dots are pixel art on the mine's own grid, same size and place. The TNT crate is as big and detailed as the other finds, glows, and holds the same dynamite as the button.
+- **Touchdown**: the turn and thrust buttons are pixel cockpit keys at the same size. The three dials are about 60 px wide with symbols of 15 px or more, centred along the top. The five pad lights move from the top right corner to a row under the dials, because the wider dials need that space. The landing pad is unchanged.
+
 ## Round 3: back to retro
 
 Joe has signed Hover, Gold Rush, Breaker and Meteor as drawn here, and passed Blockzone in round 2.
@@ -108,3 +115,4 @@ The marquee is drawn without Codex's extra line of numbers, because the brief ru
 `source/` holds one scene file per game. `shots.mjs` draws the frames, `sheets.mjs` lays out the sheets and `webp.py` converts them, in that order from the repo root. `shots.mjs` needs a folder of header photos from the running app (`<id>-<390|375>-<start|mid|win|loss>.png`), which is not stored here.
 Round 2 lives in `source/round-2/`: add `--round=2` to `shots.mjs` and `sheets.mjs`, then run `sheets-2.mjs` with a folder of Codex's mid-play frames for the compare sheet. `sheet-ab.mjs` lays out the gate C / D sheet.
 Round 3 lives in `source/round-3/`: add `--round=3` to both, then run `sheets-3.mjs`. Touchdown also needs a `crash` header photo.
+The design review fixes live in `source/review-fix/`: `shots.mjs … goldrush touchdown --set=review-fix --only=mid`, then `sheet-fix.mjs`.
