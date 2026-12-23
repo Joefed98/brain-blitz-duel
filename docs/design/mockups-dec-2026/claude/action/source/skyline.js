@@ -1,6 +1,6 @@
 // High Rise: one Blender frame of the built scene (art/skyline.py) per moment, over a night sky painted here, with the crane's light, the wind and the dust on top.
 import { W, H, TAU, PH, frame, header, world, crop, canvas, mount, imgs, img, rng, lerp, clamp, smooth, rgba, glow, sprite, bloom, noise2, field, done } from "./kit.js";
-const A = "./assets/skyline/", F = frame, own = PH !== 844 && ["start", "win-2", "win-3", "loss-3"].includes(F), key = own ? `${F}-375` : F;
+const A = "./assets/skyline/", F = frame.replace(/^fix-/, "").replace(/@\d$/, ""), FIX = frame.startsWith("fix-"), LIVES = +(frame.match(/@(\d)$/)?.[1] ?? (/^loss/.test(F) ? 0 : 3)), own = PH !== 844 && ["start", "win-2", "win-3", "loss-3"].includes(F), key = (FIX ? frame : F) + (own ? "-375" : "");
 const I = await imgs({ scene: `${A}${key}.webp`, c0: `${A}city0.webp`, c1: `${A}city1.webp`, c2: `${A}city2.webp`, d0: "./assets/fx/dust0.webp", d1: "./assets/fx/dust1.webp" });
 const V = await (await fetch(`${A}${key}.json`)).json(), sy = (z) => (V.top - z) * V.scale, sx = (x) => W / 2 + x * V.scale;
 const S = { start: [0, 1], mid: [80, 0.573], trim: [65, 0.652], "win-1": [200, 0.104], "win-2": [200, 0.104], "win-3": [200, 0.104], "loss-1": [130, 0.24], "loss-2": [130, 0.24], "loss-3": [130, 0.24] }[F];
@@ -37,6 +37,7 @@ if (F === "win-3") { glow(f, bcn.x, bcn.y, 74, "#ffe3ad", 1, 2.0); glow(f, bcn.x
 if (F === "win-2") { const y = sy(25 * 3.6 + 1.8); glow(f, top.x, y, 96, "#ffe08a", 0.55, 1.7); glow(f, top.x, sy(45), 130, "#ffd98a", 0.15, 1.4); }
 if (F === "loss-2") { const e = sx(3.9), y = sy(V.roof - 25); [[e + 10, y + 26, 84, 0.55, 0], [e + 34, y + 74, 104, 0.42, 1], [e + 6, y + 120, 92, 0.40, 3], [e + 66, y + 34, 70, 0.32, 2]].forEach(([x, yy, s, a, k]) => puff(x, yy, s, a, k, "rgba(216,164,150,.62)")); }
 if (F === "loss-3") { const x = sx(12), y = sy(0); [[x - 34, y - 2, 74, 0.5, 0], [x + 34, y - 8, 96, 0.5, 1], [x + 74, y + 2, 70, 0.42, 2], [x + 4, y - 34, 84, 0.34, 3]].forEach(([a, b, s, k, i]) => puff(a, b, s * V.scale / 6.6, k, i, "rgba(222,164,140,.6)")); }
+if (FIX && !low) for (let i = 0; i < LIVES; i++) { const x = sx(14.4 + (i - 1) * 2.02), y = sy(V.jib); glow(f, x, y, 17, "#ff1c10", 0.55, 1.8); glow(f, x, y, 4, "#ff8a70", 0.5, 1.5); } // the lit lamps, on the night air
 g.save(); g.globalCompositeOperation = "lighter"; g.drawImage(f.canvas, 0, 0, W, H); g.restore();
 bloom(g, g.canvas, { blur: 9, a: 0.20, bright: 1.05 });
 // the scene sits in the evening: a soft violet weight at the very foot of the picture where the tower goes down out of sight

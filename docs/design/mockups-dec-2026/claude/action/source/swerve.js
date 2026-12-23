@@ -1,7 +1,10 @@
 import { W, H, TAU, frame, header, world, crop, place, canvas, mount, imgs, rng, lerp, clamp, smooth, rgba, glow, sprite, bloom, noise2, field, done } from "./kit.js";
 const A = "./assets/swerve/";
-const I = await imgs(Object.fromEntries(["ship", "ship-l", "ship-r", "teal0", "teal1", "teal2", "iron0", "iron1", "orange0", "planet", "chunk0", "chunk1", "chunk2", "chunk3", "shard0", "shard1", "shard2", "shard3", "wing-l", "wing-r", "core", "pod", "ship-front", "ship-side"].map((k) => [k, A + k + ".webp"])));
+const I = await imgs(Object.fromEntries(["ship", "ship-l", "ship-r", "teal0", "teal1", "teal2", "iron0", "iron1", "orange0", "planet", "chunk0", "chunk1", "chunk2", "chunk3", "shard0", "shard1", "shard2", "shard3", "wing-l", "wing-r", "core", "pod", "ship-front", "ship-side", "frag0", "frag1", "frag2", "frag3", "gem0", "gem1", "gem2", "gem3"].map((k) => [k, A + k + ".webp"])));
 Object.assign(I, await imgs({ fire0: "./assets/fx/fire0.webp", burn0: "./assets/fx/burn0.webp" }));
+// "fix-…" draws a signed moment with the broken rock and the crystals remade: pieces of the asteroids' own stone, lit crystals with faces.
+const FIX = frame.startsWith("fix-"), MOMENT = frame.replace(/^fix-/, ""); if (FIX) for (let i = 0; i < 4; i++) { I["chunk" + i] = I["frag" + i]; I["shard" + i] = I["gem" + i]; }
+const crystal = (g, k, x, y, s, rot, filter) => { const im = I["shard" + (k % 4)]; sprite(g, im, x, y, FIX ? s * 1.5 * Math.min(1, im.width / im.height) : s, { rot, filter: FIX ? "saturate(1.9) contrast(1.35) brightness(0.98)" : filter }); };
 const VP = { x: 205, y: 262 };
 const HAZE = "#3b1f74";
 
@@ -36,8 +39,8 @@ function streaks(g, n, seed, k = 1, vp = VP) {
 }
 /** A rock `size` px wide: hazed by distance, lit on the side that faces a light (the beam). */
 function rock(g, kind, x, y, size, { rot = 0, fog = 0, light = null, blur = 0, a = 1, bright = 1 } = {}) {
-  const im = I[kind], p = 1.25, w = size * p, c = canvas(w, w), h = (size * im.height) / im.width;
-  c.translate(w / 2, w / 2); c.rotate(rot); c.filter = kind.startsWith('chunk') ? `brightness(${bright * 0.72}) contrast(1.5) saturate(1.05)` : kind.startsWith('iron') ? `brightness(${bright * 0.80}) contrast(1.22) saturate(0.55)` : `brightness(${bright * 1.12}) contrast(1.06) saturate(1.25)`; c.drawImage(im, -size / 2, -h / 2, size, h); c.filter = "none"; c.rotate(-rot);
+  const im = I[kind], shard = FIX && kind.startsWith("chunk"), p = shard ? 1.9 : 1.25; if (shard) size *= (1.12 * im.width) / im.height; const w = size * p, c = canvas(w, w), h = (size * im.height) / im.width;
+  c.translate(w / 2, w / 2); c.rotate(rot); c.filter = kind.startsWith('chunk') && !FIX ? `brightness(${bright * 0.72}) contrast(1.5) saturate(1.05)` : kind.startsWith('iron') ? `brightness(${bright * 0.80}) contrast(1.22) saturate(0.55)` : `brightness(${bright * 1.12}) contrast(1.06) saturate(1.25)`; c.drawImage(im, -size / 2, -h / 2, size, h); c.filter = "none"; c.rotate(-rot);
   c.globalCompositeOperation = "source-atop";
   if (light) { const dx = light.x - x, dy = light.y - y, l = Math.hypot(dx, dy) || 1, gr = c.createLinearGradient((dx / l) * size * 0.55, (dy / l) * size * 0.55, (-dx / l) * size * 0.15, (-dy / l) * size * 0.15); gr.addColorStop(0, rgba(light.col, light.a)); gr.addColorStop(0.5, rgba(light.col, light.a * 0.32)); gr.addColorStop(1, rgba(light.col, 0)); c.globalCompositeOperation = "source-atop"; c.fillStyle = gr; c.fillRect(-w, -w, 2 * w, 2 * w); }
   if (fog) { c.fillStyle = rgba(HAZE, fog); c.fillRect(-w, -w, 2 * w, 2 * w); }
@@ -93,8 +96,8 @@ function burst(g, x, y, R, col = "#4defff", seed = 3, spokes = 26) {
 /** Broken teal rock: big pieces flung out, bright faces to the light, crystals between them. */
 function shatter(g, x, y, R, seed, { n = 5, spread = 1, fog = 0, crystals = 12 } = {}) {
   const r = rng(seed);
-  for (let i = 0; i < crystals; i++) { const a = r() * TAU, d = R * (0.5 + r() * 1.7) * spread, s = R * (0.10 + r() * 0.13), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d * 0.9; glow(g, X, Y, s * 2.2, "#22f0dc", 0.5 * (1 - fog), 2); sprite(g, I["shard" + (i % 4)], X, Y, s, { rot: r() * TAU, filter: "brightness(1.35) saturate(1.2)" }); }
-  for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r() * 0.8, d = R * (0.62 + r() * 0.45) * spread; rock(g, "chunk" + (i % 4), x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9, R * (0.62 + r() * 0.4), { rot: r() * TAU, fog, light: { x, y, col: "#7df6ff", a: 0.46 }, bright: 0.86 }); }
+  for (let i = 0; i < crystals; i++) { const a = r() * TAU, d = R * (0.5 + r() * 1.7) * spread, s = R * (0.10 + r() * 0.13), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d * 0.9; glow(g, X, Y, s * 2.2, "#22f0dc", 0.5 * (1 - fog), 2); crystal(g, i, X, Y, s, r() * TAU, "brightness(1.35) saturate(1.2)"); }
+  for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r() * 0.8, d = R * (0.62 + r() * 0.45) * spread; rock(g, "chunk" + (i % 4), x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9, R * (0.62 + r() * 0.4), { rot: r() * TAU, fog, light: { x, y, col: "#7df6ff", a: FIX ? 0.2 : 0.46 }, bright: FIX ? 1.06 : 0.86 }); }
 }
 function control(x, y, kind, on = 0) {
   const el = document.createElement("div"); el.className = "glass"; { const p = place(x, y); el.style.cssText = `left:${p.x - 22}px;top:${p.y - 22}px`; }
@@ -123,7 +126,7 @@ function arc(g, x0, y0, x1, y1, seed, w = 1.6, amp = 9) {
 /** The cloud a broken rock leaves: crystals at every depth, the near ones streaking past the ship. */
 function cloud(g, cx, cy, n, seed, { rx = 90, ry = 80, z0 = 7, z1 = 21, pull = null } = {}) {
   const r = rng(seed), Q = []; for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()), x = cx + Math.cos(a) * rx * d, y = cy + Math.sin(a) * ry * d; Q.push([x, y, lerp(z0, z1, Math.pow(r(), 1.8)), r() * TAU, i % 4]); } Q.sort((a, b) => a[2] - b[2]);
-  for (const [x, y, z, ro, k] of Q) { const t = pull ?? { x: VP.x, y: VP.y }, dx = x - t.x, dy = y - t.y, l = Math.hypot(dx, dy) || 1, T = z * 2.6 * (pull ? -1 : 1); g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createLinearGradient(x, y, x - (dx / l) * T, y - (dy / l) * T); gr.addColorStop(0, "rgba(70,245,225,0.55)"); gr.addColorStop(1, "rgba(70,245,225,0)"); g.strokeStyle = gr; g.lineWidth = z * 0.42; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x - (dx / l) * T, y - (dy / l) * T); g.stroke(); g.restore(); glow(g, x, y, z * 1.7, "#1fead6", 0.55, 2); sprite(g, I["shard" + k], x, y, z, { rot: ro, filter: "brightness(1.4) saturate(1.2)" }); }
+  for (const [x, y, z, ro, k] of Q) { const t = pull ?? { x: VP.x, y: VP.y }, dx = x - t.x, dy = y - t.y, l = Math.hypot(dx, dy) || 1, T = z * 2.6 * (pull ? -1 : 1); g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createLinearGradient(x, y, x - (dx / l) * T, y - (dy / l) * T); gr.addColorStop(0, "rgba(70,245,225,0.55)"); gr.addColorStop(1, "rgba(70,245,225,0)"); g.strokeStyle = gr; g.lineWidth = z * 0.42; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x - (dx / l) * T, y - (dy / l) * T); g.stroke(); g.restore(); glow(g, x, y, z * 1.7, "#1fead6", 0.55, 2); crystal(g, k, x, y, z, ro, "brightness(1.4) saturate(1.2)"); }
 }
 
 /** The final storm, seen and not named: the light goes out of the sky everywhere but ahead. */
@@ -156,7 +159,7 @@ const FR = {
     ship(g, S.x, S.y, { k: 1.0, lit: "#5fdcff", rot: 0.05, len: 1.7 });
     for (const [x0, y0, x1, y1, sd, w] of [[286, 556, 272, 616, 5, 1.4], [290, 582, 268, 619, 11, 1.0], [284, 536, 270, 612, 19, 0.7]]) arc(g, x0, y0, x1, y1, sd, w, 10); arc(g, 270, 617, 206, 596, 23, 0.7, 4); glow(g, 272, 616, 24, "#6fe9ff", 0.85); glow(g, 284, 552, 26, "#6fe9ff", 0.7);
     glow(g, N.x, N.y, 42, "#7df3ff", 0.9, 2); glow(g, N.x, N.y, 13, "#ffffff", 1, 1);
-    for (const [x, y, z, k] of [[66, 566, 21, 0], [102, 548, 15, 2], [262, 520, 13, 3], [226, 540, 15, 1], [52, 634, 17, 3]]) { glow(g, x, y, z * 1.8, "#1fead6", 0.6); sprite(g, I["shard" + k], x, y, z, { rot: x, filter: "brightness(1.4) saturate(1.2)" }); }
+    for (const [x, y, z, k] of [[66, 566, 21, 0], [102, 548, 15, 2], [262, 520, 13, 3], [226, 540, 15, 1], [52, 634, 17, 3]]) { glow(g, x, y, z * 1.8, "#1fead6", 0.6); crystal(g, k, x, y, z, x, "brightness(1.4) saturate(1.2)"); }
     rock(g, "teal0", 4, 726, 168, { rot: 0.9, blur: 1.6, light: { ...lt(0), a: 0.28 } }); streaks(g, 34, 77, 3.4);
     vignette(g, 0.42); control(346, 706, "fire"); control(288, 736, "lance", 1);
   },
@@ -231,7 +234,7 @@ const FR = {
     const e = path(1); glow(g, e.x + 2, e.y + 8, 44, "#59e9ff", 0.9); sprite(g, I.pod, e.x + 5, e.y - 10, 58, { rot: -0.72, filter: "brightness(1.2) saturate(1.3)" }); vignette(g, 0.38);
   },
 };
-await FR[frame]();
+await FR[MOMENT]();
 bloomAll();
 function bloomAll() { const c = canvas(); c.filter = "brightness(0.9) contrast(2.6)"; c.drawImage(g.canvas, 0, 0, W, H); bloom(g, c.canvas, { blur: 7, a: 0.20 }); }
 await done();

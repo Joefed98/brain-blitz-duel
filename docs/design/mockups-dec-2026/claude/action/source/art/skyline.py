@@ -4,7 +4,7 @@ from lib import *
 import json
 RUNS = json.load(open(HERE / "skyline-runs.json")); FH = 3.6; DEP = 11.0; BASE = 1
 X = lambda px: (px - 195) / 10
-NAME = sys.argv[1] if len(sys.argv) > 1 else "mid"; SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 40; SCALE = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
+NAME = sys.argv[1] if len(sys.argv) > 1 else "mid"; FIX = NAME.startswith("fix-"); SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 40; SCALE = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
 
 def link(o, col):
     for c in list(o.users_collection): c.objects.unlink(o)
@@ -128,6 +128,18 @@ def heart(k, loc, on=True, s=.55):
     for y in (-.12, .12):
         for i in range(n): t = math.tau * i / n; v.append((s * .062 * 16 * math.sin(t) ** 3 * .95, y, s * .062 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))))
     f = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]; m = glowmat("heart", "#ff2038", 1.5) if on else Mat("heartoff", "#3a2430", .2, .4); o = mesh(v, f, "heart", m); o.location = loc; bevel(o, .03); return o
+def warning(k, x, y, z, lit):
+    """The three lives as the crane's own warning lamps: a steel box bolted between the jib's chords, three hooded lenses in it, each red or dead."""
+    pl = Mat("lampbox", "#2b303c", .7, .42); on = Mat("lens", "#8a0604", 0, .22, Coat_Weight=.5).emit("#ff0a04", .72); hot = glowmat("lenscore", "#ff2a14", 1.15); off = Mat("lensoff", "#2a1216", .1, .22, Coat_Weight=1); W3 = 6.3; X90 = (math.pi / 2, 0, 0)
+    box((W3, .50, 1.78), (x, y, z), mat=pl, bev=.08); [box((W3 + .24, .62, .15), (x, y - .02, z + s * .92), mat=k.crane, bev=.03) for s in (-1, 1)]; [box((.17, .62, 1.9), (x + s * (W3 / 2 + .04), y - .02, z), mat=k.crane, bev=.03) for s in (-1, 1)]
+    for s in (-1, 1):
+        for t in (-1, 1): cyl(.075, .10, (x + s * (W3 / 2 + .04), y - .36, z + t * .92), X90, k.steel, 10, .01)
+    for i in range(3):
+        cx = x + (i - 1) * 2.02; a = i < lit; cyl(.86, .22, (cx, y - .32, z), X90, k.steel, 48, .04); cyl(.74, .10, (cx, y - .42, z), X90, k.dark, 48, .01); sphere(1, (cx, y - .42, z), on if a else off, 4, None, (.66, .34, .66))
+        if a: sphere(1, (cx, y - .62, z), hot, 3, None, (.22, .13, .22))
+        for q in (.42, .20): lathe([(q * 1.45 - .012, -.018), (q * 1.45 + .012, -.018), (q * 1.45 + .012, .018), (q * 1.45 - .012, .018)], 40, (cx, y - .42 - .34 * math.sqrt(max(0, 1 - (q * 1.45 / .66) ** 2)), z), X90, on if a else off)
+        n = 14; v = [(cx + R * math.cos(math.pi * j / n), y - d, z + .02 + R * math.sin(math.pi * j / n)) for R in (.80, .90) for d in (.36, .98) for j in range(n + 1)]; m1 = n + 1; f = [(b * m1 + j, b * m1 + j + 1, c * m1 + j + 1, c * m1 + j) for b, c in ((0, 1), (2, 3), (1, 3), (0, 2)) for j in range(n)]; mesh(v, f, "hood", pl)   # the hood
+        if a: L = bpy.data.lights.new("lw", "POINT"); L.energy = 22; L.color = (1, .10, .06); L.shadow_soft_size = .4; o = bpy.data.objects.new("lw", L); bpy.context.collection.objects.link(o); o.location = (cx, y - 1.9, z)
 def windsock(k, loc, dirn, blow=1.0):
     x, y, z = loc; bar((x, y, z), (x, y, z + 3.0), (.12, .12), k.steel); n = 5; ax = [Vector((x + dirn * (.1 + i * .82 * blow), y, z + 2.75 - (i / n) ** 1.6 * (1.6 * (1.15 - blow)) + .10 * math.sin(i * 1.7))) for i in range(n + 1)]; cols = [Mat("sock0", "#ff5a1f", 0, .6).emit("#ff4a10", .35), Mat("sock1", "#f6f2ea", 0, .6).emit("#ffffff", .16)]
     for i in range(n):
@@ -140,7 +152,8 @@ def crane(k, zj, tx, lamp=True, reach=(-46, 46), hearts=3, gust=1, mast=26.5, yj
     if lamp: cyl(.62, .30, (tx, yj - .3, zj - 2.05), mat=k.lampw, seg=28, bev=.05)
     else: cyl(.62, .30, (tx, yj - .3, zj - 2.05), mat=Mat("lampoff", "#2a2c33", .3, .4), seg=28, bev=.05)
     for i in range(hearts if hearts is not None else 0): pass
-    for i in range(3): heart(k, (heart_x + i * 1.75, yj - .6, zj + 2.1), i < (hearts or 0), .62); box((.1, .1, .9), (heart_x + i * 1.75, yj - .5, zj + 1.2), mat=k.steel, bev=0)
+    if FIX: warning(k, heart_x + .7, yj - 1.12, zj, hearts or 0)
+    for i in range(0 if FIX else 3): heart(k, (heart_x + i * 1.75, yj - .6, zj + 2.1), i < (hearts or 0), .62); box((.1, .1, .9), (heart_x + i * 1.75, yj - .5, zj + 1.2), mat=k.steel, bev=0)
     windsock(k, (sock, yj, zj + .8), gust, blow); sphere(.24, (reach[1] - 1, yj, zj + 1.3), k.red, 3)
 def slings(k, x, w, z, tx, zt, swing=0):
     """Trolley to spreader beam to the floor's four corners."""
@@ -234,8 +247,9 @@ def city():
     render(f"skyline/city{LAYER}.webp", int(1300 * SCALE), int(1200 * SCALE)); 
 
 def frame():
-    SMALL = NAME.endswith("-375"); F = NAME.removesuffix("-375");   # a second framing for the shorter phone
+    SMALL = NAME.endswith("-375"); F = NAME.removesuffix("-375").removeprefix("fix-"); F, _, LIVES = F.partition("@");   # a second framing for the shorter phone
     S = dict(RUNS[{"win-1": "win", "win-2": "win", "win-3": "win", "loss-1": "loss", "loss-2": "loss", "loss-3": "loss"}.get(F, F)])
+    if LIVES: S["lives"] = int(LIVES)
     s = reset(SAMPLES, "Khronos PBR Neutral", "None"); k = mats(); hide = bpy.data.collections.new("stock"); rooms = [collect(f"room{i}", lambda i=i: room(i, k)) for i in range(14)]; del hide
     n = len(S["blocks"]) - 1; roof = (n + 1) * FH; sc = 10.0; zt = roof + 41.0; x0 = 0; hz = 250; lamp_on = F not in ("loss-3",); lit = None
     if F == "start": zt = roof + 67.0

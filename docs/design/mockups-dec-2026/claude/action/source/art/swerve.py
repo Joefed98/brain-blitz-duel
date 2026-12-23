@@ -137,6 +137,30 @@ def rock(seed, kind, sub=6):
     o.data.materials.append(m.m); return o
 
 
+def frag(seed, i):
+    """A piece of the same teal asteroid, broken open: its own stone outside, a stepped break inside that still glows."""
+    r = random.Random(900 + i); o = rock(seed, "teal", 6); me = o.data; s = 1 if i % 2 else -1; off = Vector((i * 7.3, 2.1, 5.7))
+    main = Vector((s * r.uniform(.78, .92), -r.uniform(.44, .54), r.uniform(.12, .42))).normalized(); P = [(main, r.uniform(.02, .10)), (Vector((-s * r.uniform(.5, .8), r.uniform(-.1, .5), r.choice([-1, 1]) * r.uniform(.5, .8))).normalized(), r.uniform(.42, .60))]; face = [0.0] * len(me.vertices); deep = [0.0] * len(me.vertices)
+    for n, c in P:
+        for v in me.vertices:
+            k = v.co.dot(n)
+            if k < c - .16: continue
+            q = v.co - n * k; w = noise.voronoi(q * 2.7 + off); lim = c + .20 * (noise.cell(w[1][0] * 5.3 + off) - .5) + .10 * (w[0][0] - .3) + .05 * noise.fractal(q * 4 + off, .9, 2.1, 4)
+            if k > lim: v.co = q + n * lim; face[v.index] = 1.0; deep[v.index] = max(0, 1 - q.length / .98) if n is main else .12
+    for n, L in (("face", face), ("deep", deep)): me.attributes.new(n, "FLOAT", "POINT").data.foreach_set("value", L)
+    m = Mat("break", "#1c2a30", 0, .5); f = m.node("Attribute", attribute_name="deep").outputs["Fac"]; n1 = m.noise(3.2, 8, .6); g = m.math("ADD", f, m.math("MULTIPLY", m.math("SUBTRACT", n1, .5), .55))
+    m.set("Base Color", m.mix(m.noise(5, 9, .65), "#221f2c", "#7a7288")); col = m.ramp(g, [(.26, "#03241f"), (.46, "#04a088"), (.70, "#10f0c4"), (1.0, "#8affe2")]); m.emit(col, m.math("MULTIPLY", m.ramp(g, [(.24, .02), (.44, .40), (.72, 1.0), (1.0, 1.0)]), 1.25)); m.bump(m.noise(9, 10, .7), .8, .06)
+    me.materials.append(m.m)
+    for p in me.polygons:
+        if sum(face[k] for k in p.vertices) >= 2: p.material_index = 1; p.use_smooth = False
+    return o
+def gem(i):
+    """Teal crystal with real faces: a six-sided column cut to a point, one, two or three together."""
+    r = random.Random(70 + i); root = empty(rot=(r.uniform(-.25, .25), r.uniform(.15, .5), r.uniform(0, 6)))
+    m = Mat("gem", "#12aeb2", 0, .10, Coat_Weight=1, IOR=1.7); L = m.node("LayerWeight", {"Blend": .35}).outputs["Facing"]; m.set("Base Color", m.mix(L, "#059fb0", "#8ffcf2")); e = m.edges(.035, 6); m.emit(m.mix(e, "#04b8b4", "#e6fffb"), m.math("ADD", .24, m.math("MULTIPLY", m.ramp(e, [(.05, 0), (.3, 1)]), 1.1)))
+    for j, (x, h, w, tl, yaw) in enumerate([[(0, 1.0, .34, 0, 0)], [(-.10, 1.0, .29, -.06, 0), (.34, .56, .20, .46, 1)], [(0, .86, .42, 0, 0)], [(0, 1.0, .25, 0, 0), (-.34, .62, .19, -.48, 1), (.30, .48, .17, .52, 2)]][i]):
+        n = 6; q = lambda z, k: [(w * k * r.uniform(.92, 1.08) * math.cos(math.tau * a / n + yaw), w * k * r.uniform(.92, 1.08) * math.sin(math.tau * a / n + yaw), z(a)) for a in range(n)]; tip = (w * .22, -w * .15, h); a0 = q(lambda a: h * (.52 + .10 * math.sin(a * 2.3 + i)), 1.0); a1 = q(lambda a: -h * .55, .80); end = (0, 0, -h * .92)
+        f = [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)] + [(1 + k, 1 + n + k, 1 + n + (k + 1) % n, 1 + (k + 1) % n) for k in range(n)] + [(1 + 2 * n, 1 + n + (k + 1) % n, 1 + n + k) for k in range(n)]; o = mesh([tip] + a0 + a1 + [end], f, "gem", m, parent=root); o.location.x = x; o.rotation_euler = (0, tl, 0); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); bevel(o, .014, 1)
 def scene(samples=40, ex=0.15, view="AgX", k=1.0): reset(samples, view, exposure=ex); lights(k)
 
 
@@ -182,6 +206,9 @@ if __name__ == "__main__":
                 e = [x for x in g["geom_cut"] if isinstance(x, bmesh.types.BMEdge)]; ff = bmesh.ops.contextual_create(bm, geom=e)["faces"]
                 for x in ff: x.material_index = 1; x.smooth = False
             bm.to_mesh(o.data); bm.free(); camera((0, -8, 5.8), (0, 0, 0), ortho=2.4); render(f"swerve/chunk{i}.webp", 320, 320, crop=True)
+    for i in range(4):
+        if want(f"frag{i}"): scene(32); frag([3, 11, 27, 41][i], i); camera((0, -6 * math.cos(CAM_PITCH), 6 * math.sin(CAM_PITCH)), (0, 0, 0), ortho=2.75, up="Y"); render(f"swerve/frag{i}.webp", 440, 440, crop=True)
+        if want(f"gem{i}"): scene(40, .75, k=1.3); gem(i); camera((0, -8, 5.8), (0, 0, 0), ortho=2.4); render(f"swerve/gem{i}.webp", 320, 320, crop=True)
     if want("planet"):
         reset(64, "Standard"); world("#2a1850", 0.22); sun((-0.75, -0.45, 0.55), 3.1, "#ffe9d0", 1); m = Mat("pl", "#c79be0", 0, 0.8); co = m.coord(); sep = m.node("SeparateXYZ"); m.l.new(co, sep.inputs[0])
         warp = m.math("MULTIPLY", m.math("SUBTRACT", m.noise(2.2, 8, 0.6, 1.2), 0.5), 0.20); zz = m.math("ADD", sep.outputs["Z"], warp); cb = m.node("CombineXYZ"); m.l.new(zz, cb.inputs[2]); band = m.noise(3.6, 6, 0.62, vec=cb.outputs[0])

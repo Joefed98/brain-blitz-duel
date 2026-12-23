@@ -12,6 +12,17 @@ Pictures only. No game code, check or fixture is touched by this folder.
 
 Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds are in the branch's history: Iron Wall in 2D and Orbit in 2D in `559c284`, Orbit's chase camera in `84c407cc`.
 
+## Review fix: one object in each of four games
+
+Only the named object changes in each game; everything else is as signed. Pictures in `<id>/review-fix/`, each with `compare.jpg` (the signed mid-play beside the new one at both sizes) and `sheet.jpg`. Play area 390 × 792 px, or 375 × 615 px on the small phone.
+
+- **Iron Wall:** no lane stripe on any tank. The scout and the heavy are new models (`source/art/classes.py`) either side of the signed medium: the scout small, low and light with a short gun; the heavy wide and tall under bolted armour slabs with a long, thick gun. Same paint and white markings; the heavy's two stripes stand wider apart to suit its wider turret. Widths on screen change with the build: scout 14% narrower, heavy 5% wider, medium as it was.
+- **Orbit:** a slim bare-metal craft (`source/art/craft.py`) in the rocket's place, the same length and position, its bright side turned to the light that lights the planets.
+- **Swerve:** the broken rock is cut from the asteroids' own stone with a glowing break; the crystals are lit, six-sided crystals (`frag`, `gem` in `source/art/swerve.py`).
+- **High Rise:** the hearts are gone. Three red warning lamps are bolted into the crane's jib, one for each life, and go dark one by one (`warning` in `source/art/skyline.py`); `lamps.jpg` shows three, two, one and none.
+
+Frames are drawn as `fix-<frame>`; the signed frames still draw from their own names.
+
 ## Final 2: Iron Wall on the front line, the full set
 
 [`sheet.jpg`](bastion/final-2/sheet.jpg) is the set at both phone sizes; [`compare.jpg`](bastion/final-2/compare.jpg) puts the new mid-play beside `final/`, which stays in place.

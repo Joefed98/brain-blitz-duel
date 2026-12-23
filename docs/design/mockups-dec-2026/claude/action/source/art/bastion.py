@@ -3,6 +3,7 @@
 from lib import *
 import numpy as np, json
 from tanks import *
+from classes import scout_c, heavy_c
 OUT = ASSETS / "bastion"; ST = __file__.replace("bastion.py", "valley-state.json"); EYE = Vector((0, 0, 8.5)); PITCH = 15.6; FY = 60.0; S = 1.15
 SUN = (0.86, 0.10, 0.52)
 Z = np.load(OUT / "valley.npz")
@@ -220,7 +221,7 @@ def stage(only=None):
     if w("gun"): g = turret_gun(); place_gun(g); G["gun"] = kids(g)
     if any(w(k) for k in ("heavy", "medium", "scout1", "scout2")):
         for k, t in attack().items(): G[k] = kids(t[0])
-    for n, f, c in (("t-heavy", heavy, ()), ("t-medium", medium, ()), ("t-scout", scout, ()), ("t-heavyx", heavy, ()), ("t-mediumx", medium, ())):
+    for n, f, c in (("t-heavy", heavy, ()), ("t-medium", medium, ()), ("t-scout", scout, ()), ("t-heavyx", heavy, ()), ("t-mediumx", medium, ()), ("c-scout", scout_c, ()), ("c-heavy", heavy_c, ())):
         if only and n in only: r, Hh, T = f(*c); r.location = (0, 0, 0); n[-1] == "x" and throw_track((r, Hh, T), 1, n == "t-mediumx"); G[n] = kids(r); TUR.update(o.name for o in kids(T)); ORG[n] = tuple(T.location)
     if w("wreck"): G["wreck"] = kids(wreck()[0])
     return G
@@ -237,7 +238,7 @@ if __name__ == "__main__" and "passes" in sys.argv:
     im.file_format = "OPEN_EXR_MULTILAYER"; im.color_depth = "16"; s.render.filepath = "../assets/.build/passes.exr"
     if "rack" in sys.argv: r = s.render; r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = .58, 1, 0, .36; r.filepath = r.filepath.replace("passes.exr", "rack.exr")
     bpy.ops.render.render(write_still=True); json.dump(ids, open("../assets/.build/ids.json", "w")); print("wrote passes", ids, flush=True)
-SIZE = {"t-heavyx": 2048, "t-mediumx": 2048, "t-heavy": 2048, "t-medium": 2048, "t-scout": 2048, "heavy": 2048, "medium": 2048, "gun": 2048, "wall": 2048, "bridge": 2048, "scout1": 1024, "scout2": 1024, "wreck": 1024, "castle": 1024, "rocks": 1024, "mountains": 2048}
+SIZE = {"c-scout": 2048, "c-heavy": 2048, "t-heavyx": 2048, "t-mediumx": 2048, "t-heavy": 2048, "t-medium": 2048, "t-scout": 2048, "heavy": 2048, "medium": 2048, "gun": 2048, "wall": 2048, "bridge": 2048, "scout1": 1024, "scout2": 1024, "wreck": 1024, "castle": 1024, "rocks": 1024, "mountains": 2048}
 def bake(name, L):
     """One mesh, one map: colour with its wear, dust and corner shade; roughness and metal beside it."""
     n = SIZE[name]; s = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); mats = []; ob = []
