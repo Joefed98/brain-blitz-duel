@@ -431,7 +431,7 @@ export const goldrushPuzzleParts = {
   instructions: {
     goal: "Bring the most valuable haul back to the depot before time runs out.",
     how: [
-      { action: "Hold the pad", detail: "to move; moving into soil digs it, slower in each deeper layer. Tap for one tile. Tunnels stay open and are quicker." },
+      { action: "Flick anywhere", detail: "to dig one tile that way; keep your finger down to keep going. Deeper layers dig slower, open tunnels are quicker." },
       { action: "Gems", detail: "are worth 2, 6, 15 or 30, more the deeper they lie. They score only once you drive back to the depot." },
       { action: "TNT", detail: "goes off three seconds after you tap, and clears soil and rock one tile each way. Get out of the square." },
       { action: "Rocks", detail: "shake when nothing holds them up, then fall. One landing on you destroys the digger." },

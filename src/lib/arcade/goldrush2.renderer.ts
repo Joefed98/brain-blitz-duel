@@ -47,10 +47,14 @@ export function goldrush2VehicleAt(s: Goldrush2State): { x: number; y: number } 
   return { x: at.x + (from.x - at.x) * k, y: at.y + (from.y - at.y) * k };
 }
 
+/** Bedrock drawn under a deep cave's last row, so its bottom rows stay clear of the round buttons on a short phone. */
+const FLOOR_ROWS = 3;
+
 /** The first row shown (in rows, a fraction while moving). */
 export function goldrush2Camera(s: Goldrush2State): number {
-  const shown = (GOLDRUSH2_WORLD_H - TOP) / (C * (s.rev === GOLDRUSH_REV_DEEP ? DEEP_SCALE : 1));
-  return clamp(goldrush2VehicleAt(s).y - shown * 0.45, 0, Math.max(0, s.rows - shown));
+  const deep = s.rev === GOLDRUSH_REV_DEEP;
+  const shown = (GOLDRUSH2_WORLD_H - TOP) / (C * (deep ? DEEP_SCALE : 1));
+  return clamp(goldrush2VehicleAt(s).y - shown * 0.45, 0, Math.max(0, s.rows + (deep ? FLOOR_ROWS : 0) - shown));
 }
 
 function gem(ctx: CanvasRenderingContext2D, x: number, y: number, tier: number): void {
@@ -212,6 +216,10 @@ export function drawGoldrush2(ctx: CanvasRenderingContext2D, s: Goldrush2State, 
   // The depot's pad, on the surface.
   ctx.fillStyle = "#3dff8a";
   ctx.fillRect(GR2_DEPOT * C + 2, C - 4, C - 4, 4);
+  if (deep) {
+    ctx.fillStyle = "#2c2838";
+    ctx.fillRect(0, s.rows * C, GOLDRUSH2_WORLD_W, FLOOR_ROWS * C);
+  }
   const moving = new Map(s.loose.map((l) => [l.c, l]));
   for (let y = r0; y <= r1; y++) {
     const layer = deep ? goldrush2LayerOf(y, s.rows) : 0;

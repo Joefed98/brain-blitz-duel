@@ -36,6 +36,25 @@ player `scripts/goldrush3-standin.ts`. The era pin `goldrushPreDeep` deals revis
 through `replayGoldrush3Run` and the server's grader, unflagged, with at least 6 s left (goldrush3-check, every run).
 The slowest finishes at 57.3 s (Easy), 69.1 s (Normal), 77.5 s (Hard) and 82.9 s (Expert).
 
+### The controls (23 Dec 2026)
+
+Input mapping only: the sim, the replay and the stamp are goldrushRev 3's, and the log holds the same inputs whichever way
+it was played (kind 10, `a` 0 to 7). Mapping `src/lib/arcade/goldrushSwipe.ts`, stage `src/puzzles/goldrush2.tsx`.
+
+- **A flick anywhere** on the play area, once the finger has gone 18 px (`GR2_FLICK_PX`, Trial), sends its direction;
+  lifting sends the release. Lifted within 150 ms it is one tile, in a tunnel or any layer. Kept down, the digger goes on.
+- **A hold ends** when the finger lifts or the digger is blocked by rock, bedrock or the edge; going on takes a new flick,
+  so a held finger never drives on by itself once a rock falls away. A finger that wanders never turns the digger.
+- **TNT** is bottom right with a dot a charge (hollow: used), **Recover** small at the bottom left, both over the mine.
+  Three rows of bedrock are drawn under the last row so a short phone's buttons never cover the bottom of the cave.
+- **The four-way pad** is a switch in Settings → Game controls, off by default, kept on the device, in its band under the
+  mine. Keys are unchanged.
+
+**The proof at a swipe's pace** (goldrush-swipe-check, every run): the oracle plays by flicks, directions at least 150 ms
+apart, the finger down 50 ms before it lifts and up 50 ms before the next flick. 120 of 120 dealt caves a level bank exactly
+200 through the server replay with at least 6 s left; the slowest finish at 58.4 s (Easy), 71.6 s (Normal), 77.2 s (Hard)
+and 83.7 s (Expert).
+
 **How deep pays.** `bun scripts/goldrush3-standin.ts 40` measures a stand-in player that sees only the screen, waits before
 every choice (0.3 s quick, 0.67 s slow), uses no TNT and turns back at a set depth. Mean score on the first 40 dealt caves:
 

@@ -8,6 +8,10 @@
  * the clock says so it drives to the depot. A few fixed variants of the weights are tried; the first that banks 200 by
  * GR2_ORACLE_BY is the run. The log is replayed by the server's own replay and the score read there. goldrushRev 3 (the
  * deep dig) is the same player on its own rules (`rev` 3).
+ *
+ * The same player at a swipe's pace (`pace` "swipe", 23 Dec 2026; goldrush-swipe-check): it plays by flicks. The finger
+ * has been down GR2_SWIPE_HOLD before it lifts, up GR2_SWIPE_LIFT before the next flick counts, and directions come at
+ * least GR2_SWIPE_GAP apart (150 ms), so every turn lets go first.
  */
 import type { Level } from "../src/lib/levels/levels";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -19,6 +23,11 @@ import { encodeGoldrush2Run, replayGoldrush2Run, type Goldrush2Result } from "..
 
 /** The run must be over by here: at least six seconds of slack on every dealt cave. */
 export const GR2_ORACLE_BY = GR2_RUN_TICKS - 360;
+/** A swipe's pace (ticks): 150 ms between directions, 50 ms down before it lifts, 50 ms up before the next flick counts. */
+export const GR2_SWIPE_GAP = 9;
+export const GR2_SWIPE_HOLD = 3;
+export const GR2_SWIPE_LIFT = 3;
+export type Goldrush2Pace = "pad" | "swipe";
 const W = GR2_COLS;
 const STEPS = [-W, 1, W, -1] as const;
 const ev = (t: number, a: number): ArcadeInputEvent => ({ t, k: GR2_INPUT, a, b: 0, c: 0, d: 0 });
@@ -72,11 +81,24 @@ export function pathTo(f: Field, to: number): number[] {
 
 export class Driver {
   events: ArcadeInputEvent[] = [];
-  constructor(public s: Goldrush2State, private step: (s: Goldrush2State, i: ArcadeInputEvent | null) => Goldrush2State) {}
+  /** The ticks of the last direction and the last let-go. */
+  private pressed = -99;
+  private lifted = -99;
+  constructor(public s: Goldrush2State, private step: (s: Goldrush2State, i: ArcadeInputEvent | null) => Goldrush2State, private pace: Goldrush2Pace = "pad") {}
   tick(a: number | null): void {
     const e = a === null ? null : ev(this.s.tick + 1, a);
     if (e) this.events.push(e);
+    if (a !== null && a >= 1 && a <= 4) this.pressed = this.s.tick + 1;
+    if (a === GR2_RELEASE) this.lifted = this.s.tick + 1;
     this.s = this.step(this.s, e);
+  }
+  /** The input this tick for a finger that wants `dir` (0: let go), or null while its pace holds it back. */
+  private finger(dir: number): number | null {
+    const t = this.s.tick + 1;
+    if (this.s.want === dir) return null;
+    if (this.pace === "pad") return dir;
+    if (this.s.want) return t - this.pressed >= GR2_SWIPE_HOLD ? GR2_RELEASE : null;
+    return t - this.lifted >= GR2_SWIPE_LIFT && t - this.pressed >= GR2_SWIPE_GAP ? dir : null;
   }
   /** Drives the cells in order, then lets go; false if the vehicle was hurt, stopped or the run ended short. */
   drive(path: readonly number[]): boolean {
@@ -87,21 +109,23 @@ export class Driver {
       const dir = dirOf(this.s.at, path[i]!);
       if (!dir) return false;
       const at = this.s.at;
-      this.tick(this.s.want === dir ? null : dir);
+      this.tick(this.finger(dir));
       if (this.s.damages + this.s.lost > hurt) return false;
       if (this.s.ended) return true;
       if (this.s.at !== at) {
         if (this.s.at !== path[i]) return false;
         i += 1;
         stuck = 0;
-      } else if (++stuck > 40) return false;
+      } else if (++stuck > (this.pace === "swipe" ? 60 : 40)) return false;
     }
-    if (this.s.want) this.tick(GR2_RELEASE);
+    while (this.s.want && !this.s.ended) this.tick(this.finger(0));
     while (this.s.busy > this.s.tick && !this.s.ended) this.tick(null);
     return this.s.damages + this.s.lost === hurt;
   }
   fork(): Driver {
-    const d = new Driver(this.s, this.step);
+    const d = new Driver(this.s, this.step, this.pace);
+    d.pressed = this.pressed;
+    d.lifted = this.lifted;
     return d;
   }
 }
@@ -117,15 +141,14 @@ const VARIANTS: readonly Weights[] = [
   { near: 1.2, pull: 0.15, deep: 0.05 }, { near: 1, pull: 1, deep: 0 }, { near: 0.7, pull: 0.3, deep: 0 }, { near: 1.6, pull: 0.8, deep: 0.02 },
   { near: 1.8, pull: 0.2, deep: 0.04 }, { near: 0.9, pull: 0, deep: 0.08 }, { near: 1.3, pull: 1.4, deep: 0.05 }, { near: 1, pull: 0.6, deep: 0.12 },
 ];
-
 const TOTAL = 200;
 
-function play(seed: number, level: Level, w: Weights, rev: GoldrushDepotRev): Driver {
+function play(seed: number, level: Level, w: Weights, rev: GoldrushDepotRev, pace: Goldrush2Pace): Driver {
   const game = goldrush2GameFor(level, rev);
   // What a crate is worth to the player, and a vault (its two top gems).
   const crate = level === "easy" ? 0.5 : rev === GOLDRUSH_REV_DEPOT ? 7 : 5;
   const vault = 2 * goldrush2RulesFor(rev).gemValues[3]!;
-  const d = new Driver(game.init(seed), game.step);
+  const d = new Driver(game.init(seed), game.step, pace);
   /** Soon on top of a fuse: cells to stay out of (planning; the sim is the judge). */
   const hot = (s: Goldrush2State): Set<number> => {
     const out = new Set<number>();
@@ -263,11 +286,11 @@ export interface Goldrush2Oracle {
 }
 
 /** The oracle's run on a seed at a level, through the server's replay (the best variant's when none banks 200). */
-export function goldrush2OracleRun(seed: number, level: Level = "normal", rev: GoldrushDepotRev = GOLDRUSH_REV_DEPOT): Goldrush2Oracle {
+export function goldrush2OracleRun(seed: number, level: Level = "normal", rev: GoldrushDepotRev = GOLDRUSH_REV_DEPOT, pace: Goldrush2Pace = "pad"): Goldrush2Oracle {
   let best: Driver | null = null;
   let variant = 0;
   for (let i = 0; i < VARIANTS.length; i++) {
-    const d = play(seed, level, VARIANTS[i]!, rev);
+    const d = play(seed, level, VARIANTS[i]!, rev, pace);
     if (!best || d.s.banked > best.s.banked) {
       best = d;
       variant = i;

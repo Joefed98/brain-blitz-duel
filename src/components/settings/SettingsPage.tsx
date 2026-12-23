@@ -34,6 +34,7 @@ import { GAME_TIMERS, GAME_TIMER_LABEL } from "@/config/gameFrameConfig";
 import { setGameTimer, useGameTimer } from "@/lib/gameFrame/headerStyle";
 import { setBatterySaver, useBatterySaver } from "@/lib/battery";
 import { setFissionThumb, useFissionThumb } from "@/lib/arcade/fissionThumb";
+import { setGoldrushPad, useGoldrushPad } from "@/lib/arcade/goldrushSwipe";
 import { useDesktop } from "@/lib/desktop";
 import { setPreferredScheme, usePreferredScheme } from "@/lib/gameControls";
 import { betaValue } from "@/lib/beta/betaValues";
@@ -81,6 +82,7 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
   // The direction-controls choice (lib/arrowControl.ts), shared with the game menu and the arrow pad.
   const arrows = useArrowControl();
   const fissionThumb = useFissionThumb();
+  const goldrushPad = useGoldrushPad();
   const choose = (value: "arrows" | "joystick") => setArrowControl(value);
   const sound = useSoundSettings();
   const appearance = useAppearance();
@@ -190,6 +192,10 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
           {/* Fission one thumb (the Retro overhaul, stage 3, lib/arcade/fissionThumb.ts): its own panel, input mapping only. */}
           <Panel className="mt-3">
             <SwitchRow label="Fission: one thumb" note="Earlier rounds only. New rounds use hold to move and tap to fire." on={fissionThumb} onChange={setFissionThumb} data="fission-thumb" />
+          </Panel>
+          {/* Gold Rush's four-way pad (23 Dec 2026, lib/arcade/goldrushSwipe.ts): in place of flicks, input mapping only. */}
+          <Panel className="mt-3">
+            <SwitchRow label="Gold Rush: four-way pad" note="Dig with arrow buttons instead of flicks." on={goldrushPad} onChange={setGoldrushPad} data="goldrush-pad" />
           </Panel>
           {/* On a computer (phase 2 step 4 pass 2, lib/gameControls.ts): its own panel under the device's controls. */}
           {desktop ? (

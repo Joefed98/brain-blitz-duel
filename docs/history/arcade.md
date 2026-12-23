@@ -1535,7 +1535,8 @@ The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only
   **`goldrushRev` 3** (23 Dec 2026, the deep dig, Joe's yes): caves 60, 80, 90 and 100 rows deep, about half the finds, worth 2,
   6, 15 and 30 and kept apart, four layers of ground that dig in 12, 18, 28 and 40 ticks; the depth shown as "43 of 80", as
   four kinds of earth and on a side gauge; the hero a spiral-drill digger. No fuel. The same sim on its own numbers; era pin
-  `goldrushPreDeep`; 480 dealt caves, 200 proved on each.
+  `goldrushPreDeep`; 480 dealt caves, 200 proved on each. Played by flicks (Joe, 22 and 23 Dec 2026; mapping only,
+  `goldrushSwipe.ts`), with the four-way pad as a choice in Settings; 200 proved on all 480 at a swipe's pace too.
 - **Touchdown** `touchdownRev` 2: five pads on one tank at every level, no steadying, landings graded on centring, lean,
   sideways and fall speed, a crash returns to the approach (Landings 100, Precision 60, Efficiency 20, Speed 20). Gated in
   revision 1's sim, which replays unchanged; era pin `touchdownPreOneTank`. 480 dealt courses, 200 and a recovery proved

@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Choose when to return. A deeper haul puts more unbanked treasure at risk.
 
-**Agreed** · 23 December 2026 · **The deep dig** (`goldrushRev` 3). How deep to go is the main decision. The numbers below are the starting point; Joe tunes them on his phone play, the value in the top half first.
+**Agreed** · 23 December 2026 · **The deep dig** (`goldrushRev` 3). How deep to go is the main decision. The numbers below are the starting point; Joe tunes them on his phone play, the value in the top half first. On Easy the bottom may always pay best. If Normal needs a harder choice of depth, slower digging in the bottom layer (40 ticks now) is the first thing to try.
 
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · Four-way left D-pad, tap one tile or hold for continuous movement and auto-dig. Release to stop after the current tile. Queue turns. Tap the right-thumb TNT button once to place a charge. Hold emergency recovery **Trial** two seconds. Desktop arrows or WASD, Space and R.
+**Agreed** · 22–23 December 2026 · Swipe. A flick anywhere digs one tile in that direction. Flick and hold keeps digging that way until released or blocked. A flick during a move is the queued turn. The TNT button is bottom right, a dot for each charge: tap once to place one. The small recover button is bottom left: hold it **Trial** two seconds. A four-way pad stays as a choice in Settings, off by default, until Joe has played it. Desktop arrows or WASD, Space and R.
 
 ## Levels
 
