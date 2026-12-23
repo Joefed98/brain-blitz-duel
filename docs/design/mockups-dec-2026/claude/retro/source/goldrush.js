@@ -4,8 +4,8 @@ const N = 22, COLS = 9, AW = N * COLS, SKY = 22, GD = "#FFD23A", RD = "#FF3B5C";
 // Today's own strata (src/lib/arcade/goldrush.renderer.ts): base, light, dark, accent.
 const STRATA = [["#9A5230", "#CE7E48", "#5C2F1C", "#E9A866"], ["#8A4636", "#B9684E", "#4A2420", "#D88A66"], ["#663F62", "#8E5E8A", "#33223A", "#B58CB4"], ["#474078", "#6C64A4", "#24203A", "#9A94D8"]];
 const GEM = { 1: "#3DFF8A", 2: "#35C8FF", 3: "#FF4FC0", 4: "#FFC21E" };
-/** Round 3 scrolls a deeper mine: `band` is a layer's thickness and `fade` how far daylight's dimming runs, both in art px. */
-const DEEP = { band: 86, fade: 330, step: null };
+/** Round 3 scrolls a deeper mine: `band` is a layer's thickness and `fade` how far daylight's dimming runs, both in art px; `blend` is where one layer starts turning into the next, `seam` half the line between them, `rock` a layer's own texture. */
+const DEEP = { band: 86, fade: 330, blend: 0.8, seam: 0.018, step: null, rock: null };
 const f1 = fbm(3, 4), f2 = noise(8), f3 = fbm(21, 3), f4 = noise(33);
 
 /* ── sprites ── */
@@ -84,14 +84,15 @@ function mine(c, W, H, { map = MAP, dig = null, mood = null, run = 0, lamp = 1, 
       const t = y / SKY; let v = ramp(mood === "gold" ? ["#3A1150", "#B0406A", "#FFB04A"] : mood === "red" ? ["#1C0630", "#5A1038", "#D8344E"] : ["#1A0B4A", "#7A2A8E", "#FF7A6A"], t); if (y < 12 && hash(x, y, 4) > 0.985) v = [255, 240, 230]; put(x, y, v); continue;
     }
     const i = Math.floor(x / N), j = Math.floor((y - SKY) / N); let m = 99; for (const [x0, y0, x1, y1] of grid[key(i, j)] ?? []) { const px = clamp(x, x0, x1), py = clamp(y, y0, y1), dx = Math.abs(x - px), dy = Math.abs(y - py), d = (dx ** 3.2 + dy ** 3.2) ** (1 / 3.2); if (d < m) m = d; }
-    const R = 9.9 + (f2(x / 5, y / 5) - 0.5) * 3.2, e = m - R, w = y - SKY + (f1(x / 40, 3) - 0.5) * 26, st = w / DEEP.band, last = STRATA.length - 1, s0 = clamp(Math.floor(st), 0, last), s1 = Math.min(last, s0 + 1), mixs = smooth(0.8, 1, st - Math.floor(st)), S = (k) => mix(STRATA[s0][k], STRATA[s1][k], st > 0 && st < last ? mixs : 0), l = light(x, y), G = goldAt(y);
+    const R = 9.9 + (f2(x / 5, y / 5) - 0.5) * 3.2, e = m - R, w = y - SKY + (f1(x / 40, 3) - 0.5) * 26, st = w / DEEP.band, last = STRATA.length - 1, s0 = clamp(Math.floor(st), 0, last), s1 = Math.min(last, s0 + 1), mixs = smooth(DEEP.blend, 1, st - Math.floor(st)), S = (k) => mix(STRATA[s0][k], STRATA[s1][k], st > 0 && st < last ? mixs : 0), l = light(x, y), G = goldAt(y);
     if (e < 0) { // the open tunnel: its back wall in deep shade, brighter where light reaches
       const n = f3(x / 7 + 40, y / 7), edge = clamp(-e / 5), v = mix(S(2), "#0A0618", 0.52), q = (0.5 + 0.75 * n) * lerp(0.5, 1, edge); put(x, y, [v[0] * l[0] * q, v[1] * l[1] * q, v[2] * l[2] * q]); if (G) { const k = G * (0.34 + 0.62 * edge * (0.6 + 0.6 * n)); p.add(x, y - cam, gold, k); } continue;
     }
     const h = (u, v) => f1(u / 11, v / 11) * 1.5 + f3(u / 4, v / 4) * 0.55, gx = h(x + 1, y) - h(x - 1, y), gy = h(x, y + 1) - h(x, y - 1), slope = clamp(0.5 - (gx * 0.7 + gy) * 1.15, 0, 1.2), t = f1(x / 15 + 9, y / 9);
     let v = mix(S(2), S(0), 0.35 + 0.65 * clamp(slope * 1.35)); v = mix(v, S(1), clamp((slope - 0.55) * 1.5)); if (t > 0.6) v = mix(v, S(3), (t - 0.6) * 1.2);
     const bi = Math.floor(x / 17), bj = Math.floor(y / 15), bh = hash(bi, bj, 12); if (bh > 0.72) { const ox = x - bi * 17 - 5 - 7 * hash(bi, bj, 13), oy = y - bj * 15 - 5 - 5 * hash(bi, bj, 14), rr = 2 + 2.2 * hash(bi, bj, 15), dd = Math.hypot(ox / 1.25, oy) - rr; if (dd < 0) v = mix(S(1), S(oy < -rr * 0.2 ? 3 : 0), 0.6); else if (dd < 1 && oy > 0) v = mix(v, S(2), 0.7); } // an odd stone
-    if (Math.abs((st % 1) - 0.98) < 0.018) v = mix(v, S(3), 0.45);
+    if (DEEP.rock) v = DEEP.rock(v, x, y, s0, S);
+    if (Math.abs((st % 1) - 0.98) < DEEP.seam) v = mix(v, S(3), 0.45);
     let q = 1; if (e < 1.3) q = 1.62; else if (e < 3.4) q = 0.72; // the tunnel's lip: a lit edge, then a dark seam
     const c0 = ctr(i, j); if (hold.has(`${c0[0]},${c0[1]}`)) { const o = Math.hypot(x - c0[0], y - c0[1]); if (o < 13) q *= lerp(0.4, 1, smooth(8, 13, o)); }
     if (y < SKY + 3) { v = mix(v, y < SKY + 1 ? "#7CF5C8" : "#1E9A86", 0.85); q = y < SKY + 1 ? 1.1 : 0.9; }

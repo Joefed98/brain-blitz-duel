@@ -16,14 +16,19 @@ Joe passed Blockzone and asked for more pixel character in the other five. Small
 What changed:
 
 - **Hover**: today's pixel UFO is back, copied block for block from the game's own drawing code. The gates glow more, on the brick columns and on the glass tubes.
-- **Gold Rush**: the hero is a digger built round a big steel spiral drill, with no person. The level is 60 rows deep, about three and a third screens, through six layers of rock. A slim gauge on the left edge shows how deep the digger is, in the colours of those layers. There are 17 finds in the whole level, small ones near the top and the large nuggets at the bottom. On a loss the digger is still far below the depot, and the gauge shows how far it had to go.
+- **Gold Rush**: the hero is a digger built round a big steel spiral drill, with no person. Drawn to the numbers now set:
+  - Caves are 60 to 100 rows deep. This is Normal, at 80: about four and a half screens.
+  - Finds stand about six tiles apart, 20 in the whole level, small ones near the top and most of the large nuggets in the last layer.
+  - Four layers of ground, each harder to dig and each looking it: loose soil, stony clay, slate, hard rock. They are drawn 20 rows each.
+  - A readout, "Depth 43 of 80", at the top left. Under it a slim gauge of the four layers shows the digger's depth and never the finds.
+  - On a loss the digger is still far below the depot, and the gauge shows how far it had to go.
 - **Touchdown**: no beams. The pad's zones are small lamps set into the deck: soft green in the middle, amber each side, dull red at the ends. The background is the pixel sky, mountains and moon base from the earlier Claude trial, without its planet. On the win each pad sends up one bright square star in place of a beam.
 - **Breaker**: the paddle sits 36 px higher, the falling perk is 27 × 18 px, and the bricks are those of Codex's rounds 3 and 4, redrawn pixel for pixel.
 - **Meteor**: the field is 26 × 48 cells in place of 19 × 34, and the comet, stars, rocks, wormholes, shields and warning rings are all drawn smaller to suit. The rocks are pixel art in a few flat tones. The stars are those of Codex's round 4.
 
 Two mistakes from round 2 are put right: Touchdown's crash frames show 64, which two pads can earn, and Meteor's win no longer draws a closed loop.
 
-For the build: Gold Rush's depth and Meteor's finer field are both rule changes. Today's Gold Rush levels are 14 to 26 rows deep, by difficulty. Meteor's cells are now close to square (15 × 16.5 px on the larger phone).
+For the build: Gold Rush's depth and Meteor's finer field are both rule changes. Today's Gold Rush levels are 14 to 26 rows deep, by difficulty. Where each of the four layers begins is still to be set; the pictures split them evenly. Meteor's cells are now close to square (15 × 16.5 px on the larger phone).
 
 ## Round 2: play-screen fixes
 

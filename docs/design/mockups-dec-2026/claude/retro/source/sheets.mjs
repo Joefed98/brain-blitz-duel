@@ -14,7 +14,7 @@ const G = {
   gates: ["Hover · gate options", [["gate-a", "A · Glass tube"], ["gate-b", "B · Neon hoop"], ["gate-c", "C · Laser"]], area, small],
 };
 if (R2) { G.hover[1] = STD; delete G.gates; }
-if (R3) { G.goldrush[2] = `${area} · tiles 43, level 60 rows deep (18 on screen)`; G.goldrush[3] = `${small} · tiles 42 (15 on screen)`; delete G.blockfall; }
+if (R3) { G.goldrush[2] = `${area} · tiles 43, Normal, 80 rows deep (18 on screen)`; G.goldrush[3] = `${small} · tiles 42 (15 on screen)`; delete G.blockfall; }
 const names = process.argv.slice(2).filter((a) => !a.startsWith("--")), browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 for (const id of names.length ? names : Object.keys(G)) {
   const [title, frames, a, b] = G[id], dir = id === "gates" ? "hover" : id, fw = id === "gates" ? 390 : 270, img = (s, z) => { const png = join(OUT, dir, `${s}-${z}.png`), type = existsSync(png) ? "png" : "webp"; return `data:image/${type};base64,${readFileSync(png.replace(/png$/, type)).toString("base64")}`; };
