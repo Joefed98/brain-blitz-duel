@@ -36,7 +36,7 @@ import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS, SNAKE_V12_CORE_STARS, SNAKE_V12_GO
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
 import { CROSS_V11_CLOSE_MAX, CROSS_V11_FLOW_EACH, CROSS_V11_FLOW_MAX } from "../src/lib/arcade/cross";
 import { BURST_V10_GOLDENS, BURST_V10_WAVES } from "../src/lib/arcade/burst";
-import { HOVER_STD_CHAINS } from "../src/lib/arcade/hover";
+import { HR_FORKS } from "../src/lib/arcade/hoverRace";
 import { RALLY_V14_LINES } from "../src/lib/arcade/rally"; // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
 import { BF_LOW_FULL } from "../src/lib/arcade/blockfall";
 import { TICKS_PER_SECOND } from "../src/lib/arcade/engine";
@@ -230,16 +230,16 @@ function expectations(): Record<string, Expect> {
     "slice.golden-delicious": { th: [[1, 1]] },
     "orbit.slingshot": { say: [[4, of("orbit", "Slingshots")]] },
     "beat.fever-pitch": { say: [[4, Number(/all of it for (\d+) fevers/.exec(specPart("beat", "Fever")?.how ?? "")?.[1])]] },
-    "blockfall.low": { say: [[4, BF_LOW_FULL]] },
-    "blockfall.multi": { say: [[4, 4], [2, 24 / 12], [6, 24 / 4]] },
+    "blockfall.low": { say: [[10, 10], [4, BF_LOW_FULL]] },
+    "blockfall.multi": { say: [[4, 4], [2, 2]] },
     "breaker.twenty-four-carat": { th: [[1, 1]] },
     "burst.golden-touch": { say: [[5, BURST_V10_GOLDENS]], th: [[5, BURST_V10_GOLDENS]] },
     "burst.sharpshooter": { th: [[0, 0]] },
     "burst.meltdown": { say: [[5, BURST_V10_WAVES]], th: [[1, 1]] },
     "cross.near-miss": { say: [[10, CROSS_V11_CLOSE_MAX]] },
     "cross.keep-moving": { say: [[4, CROSS_V11_FLOW_MAX / CROSS_V11_FLOW_EACH], [1, 1]], th: [[40, CROSS_V11_FLOW_MAX]] },
-    "hover.tight-squeeze": { say: [[5, helpCount("hover", "tight gates") || 5]] },
-    "hover.chain-gang": { say: [[5, 5]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
+    "hover.tight-squeeze": { say: [[4, HR_FORKS]] },
+    "hover.chain-gang": { say: [[10, 10]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
     "hover.all-the-way": { th: [[1, 1]] },
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7 pays the whole
     // J-O-U-L-Z part for one set (pinRev 6: 10 a set, two sets), so the goal reads "in one game" against the live spec.

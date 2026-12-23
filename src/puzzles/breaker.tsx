@@ -37,7 +37,7 @@ import {
   BRK_TEAL,
   breakerWorldHFor,
   breakerWorldWFor,
-  BRK_REV_SMOOTH,
+  BRK_REV_CHARGE,
   brkWallSize,
   type BrkState,
 } from "@/lib/arcade/breaker";
@@ -58,17 +58,16 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
  * stamp's own renderer a few seconds into a fixed seed's run, the ball just launched at the full wall.
  */
 function IntroExample() {
-  // brkRev 14 (Overcharge) draws brkRev 13's world exactly, and the window opens after a quarter of the run.
-  const game = breakerArtGameFor(BRK_REV_SMOOTH);
+  const game = breakerArtGameFor(BRK_REV_CHARGE);
   const start = game.init(7);
   return (
     <ArtStill
       game={game}
       worldW={brkWorldW(start)}
       worldH={brkWorldH(start)}
-      ticks={70}
+      ticks={215}
       input={null}
-      caption="Clear the 9-row wall. Each special brick shows what it fires; gold bricks take four hits."
+      caption="Clear the wall. Each special brick shows the power it drops; the dots are the hits a brick has left."
     />
   );
 }
@@ -116,8 +115,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Space fires a held power-up, as a still tap does.
   const keyMove = useRef(heldHorizontal());
   useGameKeys((kind, key, event) => {
-    if (key === " ") {
-      if (kind === "down" && !event.repeat && !lockedRef.current && !submitted.current && !game.isOver(state.current) && state.current.held > 0) presses.current.push(0);
+    // brkRev 16: Space launches or uses the oldest stored power, as a tap does; 2, 3 and L use a Double, a Triple or the Laser.
+    const press = key === " " ? 0 : state.current.arc ? ["", "2", "3", "l"].indexOf(key.toLowerCase()) : -1;
+    if (press >= 0) {
+      if (kind === "down" && !event.repeat && !lockedRef.current && !submitted.current && !game.isOver(state.current) && (state.current.arc || state.current.held > 0)) presses.current.push(press);
       return true;
     }
     return keyMove.current.key(kind, key);
@@ -338,7 +339,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         !locked &&
         !submitted.current &&
         !game.isOver(state.current) &&
-        state.current.held > 0
+        (state.current.arc || state.current.held > 0)
       ) {
         presses.current.push(0);
       }
@@ -357,7 +358,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }}>
       <div
         ref={wrap}
-        data-retro-view={data?.brkRev === BRK_REV_SMOOTH ? "breaker" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
+        data-retro-view={state.current.smooth ? "breaker" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
         style={NO_SCROLL_STYLE}
       >
         <canvas role="img"
@@ -405,7 +406,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           ? `Cleared at ${result.endedSeconds.toFixed(1)}s`
           : `${result.destroyed} / ${brkWallSize(result.state)} bricks · ${result.hits} hits · ${result.powerUps} power-up${result.powerUps === 1 ? "" : "s"}`}
       </p>
-      {result.state.deep ? (
+      {result.state.arc ? (
+        <p className="shrink-0 text-center font-mono text-base text-foreground">
+          {`${result.state.charged} charged return${result.state.charged === 1 ? "" : "s"}`}
+        </p>
+      ) : result.state.deep ? (
         <p className="shrink-0 text-center font-mono text-base text-foreground">
           {`${result.state.goldBroken ?? 0} gold brick${result.state.goldBroken === 1 ? "" : "s"} · longest no-touch run ${result.state.bestChain ?? 0}`}
         </p>
@@ -424,7 +429,7 @@ export const breakerPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (BRK_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_SMOOTH }) satisfies BreakerPuzzleData,
+  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_CHARGE }) satisfies BreakerPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

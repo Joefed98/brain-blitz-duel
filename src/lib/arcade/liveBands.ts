@@ -27,9 +27,10 @@ import { BINTOSS_REV_COMEBACK, SW_BAND_CURVE, SW_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
 import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V14, SKYLINE_V12_BAND_CURVE } from "./skyline";
-import { HOVER_REV_ZOOM, HOVER_REV_STRICT, HOVER_V12_BAND_CURVE } from "./hover";
+import { HOVER_REV_STRICT } from "./hover";
+import { HR_V16_BAND_CURVE, HOVER_RACE_STD_SPEC, HOVER_REV_RACE } from "./hoverRace";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
-import { BRK_REV_SMOOTH, BRK_REV_STRICT, BRK_V13_BAND_CURVE } from "./breaker";
+import { BRK16_SPEC, BRK_V16_BAND_CURVE, BRK_REV_CHARGE, BRK_REV_STRICT } from "./breaker";
 import { TILT_REV_LEAN, TILT_REV_STRICT, TILT_V13_BAND_CURVE } from "./tilt";
 import { ORBIT_REV_STRICT, ORBIT_REV_CHASE } from "./orbit";
 import { ORBIT_V14_BAND_CURVE } from "./orbitRev3";
@@ -52,7 +53,7 @@ import { FC_REV, FC_STD_SPEC_V6, FC_STD_SPEC, FC_TABLE_CURVE } from "./cards/fre
 import { TP_OC_STD_SPEC, TP_REV_STOCK, TP_STOCK_SPEC, TP_TABLE_CURVE } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
-import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
+import { BF_CASCADE_SPEC, BLOCKFALL_REV_CASCADE } from "./blockfall";
 import { STORM_REV, STORM_STD_SPEC } from "./storm";
 import { BANK_REV, CHARGEBANK_STD_SPEC } from "./chargebank";
 import { CIRCUIT_REV, CIRCUIT_STD_SPEC } from "./circuit";
@@ -64,8 +65,8 @@ import { PUCKRUSH_REV_DEALT, PR_STD_SPEC, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC, VG_BAND_CURVE } from "./vertigo";
 import { ALLEYROLL_REV_COMEBACK, AR3_BAND_CURVE, AR3_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC } from "./swerve2";
-import { GOLDRUSH_REV, GOLDRUSH_STD_SPEC } from "./goldrush";
-import { TOUCHDOWN_REV, TOUCHDOWN_STD_SPEC } from "./touchdown";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
+import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { OUTPOST_REV_DEALT, OP_STD_SPEC, OP_BAND_CURVE } from "./outpost";
 import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
@@ -157,7 +158,8 @@ export const LIVE_BANDS = {
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).
   // hoverRev 12 (D5, 23 Nov 2026): the same five parts on fitted lines; the core full at HOVER_V12_FIT.coreAt barriers.
   // hoverRev 13 (Overcharge, stage 12 O1, 3 Dec 2026): hoverRev 12's play and lines, one seeded 8 s window of double barriers.
-  hover: { field: "hoverRev", rev: HOVER_REV_ZOOM, curve: HOVER_V12_BAND_CURVE, strictRev: HOVER_REV_STRICT },
+  // hoverRev 16 (22 Dec 2026, the flight race): the distance 150, the time 50.
+  hover: { field: "hoverRev", rev: HOVER_REV_RACE, curve: HR_V16_BAND_CURVE, strictRev: HOVER_REV_STRICT, std: HOVER_RACE_STD_SPEC },
   // skylineRev 9 (the arcade scoring standard): floors on a straight line to 140, then perfect drops, the streak and gold.
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // skylineRev 12 (22–23 Nov 2026, D5): skylineRev 11's play on Normal; floors full at 45 (140), perfect drops at 24, the
@@ -169,7 +171,8 @@ export const LIVE_BANDS = {
   // brkRev 12 (the Retro overhaul, 15 Nov 2026): the 9-row wall, its core on the board's 81 bricks.
   // brkRev 13 (D5's ladder, 23 Nov 2026): brkRev 12's play, the core full at 79 of the 81 bricks, gold 15 each, speed full by 80 s.
   // brkRev 14 (Overcharge, 29 Nov 2026): brkRev 13's play and lines, with one seeded 8 s window where bricks count twice.
-  breaker: { field: "brkRev", rev: BRK_REV_SMOOTH, curve: BRK_V13_BAND_CURVE, strictRev: BRK_REV_STRICT },
+  // brkRev 16 (22 Dec 2026, the gameplay record): the hits taken out of the wall 180, the clear 10, speed 10.
+  breaker: { field: "brkRev", rev: BRK_REV_CHARGE, curve: BRK_V16_BAND_CURVE, strictRev: BRK_REV_STRICT, std: BRK16_SPEC },
   // tiltRev 10 (the arcade scoring standard): the core's straight line (35 a maze, to 140); finish, speed and gold stars add up to 60 (the help says so).
   // tiltRev 11 (3 Nov 2026): no gold stars; the core's straight line (35 a maze, to 140, up to 20 of a maze for
   // progress); par 24, a clean run 12 and speed 24 add up to 60 more (the help says so).
@@ -269,7 +272,8 @@ export const LIVE_BANDS = {
   // Blockzone (blockfallRev 2, 3 Nov 2026): 90 s, no hold, its own parts (lines, pieces, multi-line clears, low stack).
   // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026): Blockzone's play and lines at every level, with one seeded 8 s
   // window where lines count twice.
-  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CHAIN, curve: BF_V2_BAND_CURVE, std: BF_CHAIN_SPEC, born: true },
+  // blockfallRev 6 (22 Dec 2026): one part, the rows cleared.
+  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CASCADE, curve: stdCoreCurve(BF_CASCADE_SPEC), std: BF_CASCADE_SPEC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
@@ -286,9 +290,11 @@ export const LIVE_BANDS = {
   // swerveRev 3 (19 Dec 2026, the busy field) is the dealt stamp; its parts and curve are rev 2's.
   swerve: { field: "swerveRev", rev: SWERVE_REV_LATEST, curve: SV_BAND_CURVE, std: SV_STD_SPEC, born: true },
   // Gold Rush (Retro, Dec 2026): born on the arcade scoring standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
-  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV, curve: stdCoreCurve(GOLDRUSH_STD_SPEC), std: GOLDRUSH_STD_SPEC, born: true },
+  // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (the deep dig): banked value only, one part of 200.
+  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_DEEP, curve: stdCoreCurve(GOLDRUSH3_STD_SPEC), std: GOLDRUSH3_STD_SPEC, born: true },
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
-  touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV, curve: stdCoreCurve(TOUCHDOWN_STD_SPEC), std: TOUCHDOWN_STD_SPEC, born: true },
+  // touchdownRev 2 (22 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
+  touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
   // Outpost (outpostRev 1, Dec 2026): born on the arcade scoring standard, four parts at every level.
   outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_BAND_CURVE, std: OP_STD_SPEC, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence

@@ -108,6 +108,9 @@ import { encodeBullseyeRun, replayBullseyeRun } from "@/lib/duel/bullseye";
 import { encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { encodeDualRun, replayDualRun } from "@/lib/duel/dual";
 import { encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
+import { hoverRaceCheckpoint, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
+import { HOVER16_DEALS } from "@/lib/duel/hoverDealV16.server";
+import { encodeHoverRaceRun, replayHoverRaceRun } from "@/lib/duel/hoverRace";
 import { encodeMatchupRun, replayMatchupRun } from "@/lib/duel/matchup";
 import { encodeRallyRun, replayRallyRun } from "@/lib/duel/rally";
 import { encodeMoonRun, encodeNinjaRun, encodeRicoRun, replayMoonRun, replayNinjaRun, replayRicoRun } from "@/lib/duel/ricochet";
@@ -221,6 +224,8 @@ import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
 import { opCheckpoint, outpostGameFor } from "@/lib/arcade/outpost";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
+import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
+import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor } from "@/lib/arcade/minigolf";
@@ -239,6 +244,8 @@ import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
 import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream";
 import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
+import { goldrush2Checkpoint, goldrush2GameFor } from "@/lib/arcade/goldrush2";
+import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "@/lib/duel/goldrush2";
 import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
 import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
@@ -1614,6 +1621,18 @@ const GAMES: Game[] = [
   // Outpost (outpostRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
   { key: "outpost", game: outpostGameFor("normal"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1) },
   { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
+  // Gold Rush goldrushRev 2 (22 Dec 2026, the surface depot): move, TNT and recovery logs at each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/depot-${lv}`, game: goldrush2GameFor(lv), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush2Run(seed, raw, lv) })),
+  // Touchdown touchdownRev 2 (22 Dec 2026, one tank for five pads): turn and thrust logs at each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `touchdown/tank-${lv}`, game: touchdownGameFor(lv, 2), checkpoint: touchdownCheckpoint, mode: "events" as const, rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, lv, undefined, 2) })),
+  // Blockzone blockfallRev 6 (22 Dec 2026, cascades and Hold): logs at each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `blockfall/cascade-${lv}`, game: blockfallGameFor(6, lv), checkpoint: bfCheckpoint, mode: "events" as const, rate: 120, encode: encodeBlockfallRun, replay: (seed: number, raw: string) => replayBlockfallRun(seed, raw, 6, lv), seedFor: (n: number) => BLOCKFALL6_DEALS[lv][n % BLOCKFALL6_DEALS[lv].length]! })),
+  // Breaker brkRev 16 (22 Dec 2026, charged returns and stored powers): drags and taps at each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/charge-${lv}`, game: breakerGameFor(16, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 16, lv), seedFor: (n: number) => BREAKER16_DEALS[lv][n % BREAKER16_DEALS[lv].length]! })),
+  // Hover hoverRev 16 (22 Dec 2026, the flight race): taps and boosts at each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/race-${lv}`, game: hoverRaceGameFor(lv), checkpoint: hoverRaceCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverRaceRun, replay: (seed: number, raw: string) => replayHoverRaceRun(seed, raw, lv), seedFor: (n: number) => HOVER16_DEALS[lv][n % HOVER16_DEALS[lv].length]! })),
+  // Gold Rush goldrushRev 3 (23 Dec 2026, the deep dig): move, TNT and recovery logs at each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/deep-${lv}`, game: goldrush2GameFor(lv, 3), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush3Run(seed, raw, lv) })),
 ];
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

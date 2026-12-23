@@ -1451,3 +1451,31 @@ that 50 in a row reached React's dev warning (3 of 3 full-tier Home Run runs, an
 effect still scheduled 579 updates in a minute but a flush without one kept resetting the count. The effect now sets only
 on a change (as the 3D fill-host effect above it already did): 358 → 4 passive updates from the stage in the same run, no
 warning on Home Run or Top Bins. Display only: no sim, scoring, stamp or stored data touched.
+
+## The gameplay record: Arcade · Retro (22 Dec 2026)
+
+The rules Joe agreed in `docs/gameplay/` built one game at a time, gameplay only; the look comes later.
+
+- **Gold Rush** `goldrushRev` 2: one cave under a surface depot, 90 s, only banked value scores (Banked 200); TNT with a
+  3 s fuse, falling rocks and gems, damage and emergency recovery. A new sim (`goldrush2.ts`) beside revision 1's, which
+  replays unchanged; era pin `goldrushPreDepot`. 480 dealt caves, 200 proved on each. `docs/arcade-standard/goldrush.md`.
+  **`goldrushRev` 3** (23 Dec 2026, the deep dig, Joe's yes): caves 60, 80, 90 and 100 rows deep, about half the finds, worth 2,
+  6, 15 and 30 and kept apart, four layers of ground that dig in 12, 18, 28 and 40 ticks; the depth shown as "43 of 80", as
+  four kinds of earth and on a side gauge; the hero a spiral-drill digger. No fuel. The same sim on its own numbers; era pin
+  `goldrushPreDeep`; 480 dealt caves, 200 proved on each.
+- **Touchdown** `touchdownRev` 2: five pads on one tank at every level, no steadying, landings graded on centring, lean,
+  sideways and fall speed, a crash returns to the approach (Landings 100, Precision 60, Efficiency 20, Speed 20). Gated in
+  revision 1's sim, which replays unchanged; era pin `touchdownPreOneTank`. 480 dealt courses, 200 and a recovery proved
+  on each. `docs/arcade-standard/touchdown.md`.
+- **Blockzone** `blockfallRev` 6: connected groups fall together after a clear and can clear again, Hold is back, Hard and
+  Expert start with blocks in the well, and one part pays the rows (3, 7, 12 or 18; a cascade row 4, the extras up to 15).
+  No Overcharge, no points for pieces placed or a low stack. Gated in the same sim; era pin `blockfallPreCascade`. 480
+  dealt seeds, 200 proved on each within the human limits. `docs/arcade-standard/blockfall.md`.
+- **Breaker** `brkRev` 16: a settled paddle sends the ball back charged (through three standard bricks, or double on a
+  tougher one), powers are caught and stored, a lost last ball costs a life and the store; bricks take 1 to 4 hits (Bricks
+  180, Wall cleared 10, Speed 10). No Fireball, no Overcharge. Its own init and step at the end of `breaker.ts`; era pin
+  `breakerPreCharge`; 480 dealt walls, 200 proved on each. `docs/arcade-standard/breaker.md`.
+- **Hover** `hoverRev` 16: a flight race over a fixed course: lights and a flying start, barriers that ask for rising,
+  falling or level flight, forks, currents, one stored boost, shields and stalls (Distance 150, Speed 50). No stars, no
+  Overcharge, no contact that ends a run. Its own sim `hoverRace.ts`; era pin `hoverPreRace`; 480 dealt courses, 200 proved
+  on each. `docs/arcade-standard/hover.md`.

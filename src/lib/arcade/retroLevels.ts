@@ -217,6 +217,29 @@ export const BREAKER_LEVELS: Table<BreakerLv> = {
   hard: { speedPct: 100, paddle: 44, rows: 11, cap2: 1, toughRows: 0, oneHit: 1, slideRows: 2, slideFromS: 1, lives: 2, coreShort: 2, goldEach: 15, speedFullS: 80 },
   expert: { speedPct: 110, paddle: 36, rows: 12, cap2: 1, toughRows: 0, oneHit: 1, slideRows: 4, slideFromS: 1, lives: 2, coreShort: 2, goldEach: 15, speedFullS: 80 },
 };
+/** A level of Breaker's brkRev 16 (22 Dec 2026; docs/arcade-standard/breaker.md "brkRev 16"). */
+export interface Breaker16Lv {
+  /** The wall: rows of nine, how many of the bricks take two, three and four (gold) hits; the rest take one. */
+  rows: number;
+  reinforced: number;
+  heavy: number;
+  gold: number;
+  /** The way in: columns left open through the lower half, and whether the heavy bricks stand in the lower half. */
+  lanes: number;
+  low: number;
+  slideRows: number;
+  lives: number;
+  paddle: number;
+  /** The ball's start and top speed, per cent of Normal's. */
+  speedPct: number;
+}
+/** Every value Trial. */
+export const BREAKER16_LEVELS: Readonly<Record<Level, Breaker16Lv>> = {
+  easy: { rows: 7, reinforced: 8, heavy: 2, gold: 1, lanes: 2, low: 0, slideRows: 0, lives: 5, paddle: 100, speedPct: 88 },
+  normal: { rows: 9, reinforced: 14, heavy: 5, gold: 2, lanes: 1, low: 0, slideRows: 1, lives: 4, paddle: 88, speedPct: 100 },
+  hard: { rows: 11, reinforced: 20, heavy: 8, gold: 3, lanes: 1, low: 0, slideRows: 2, lives: 3, paddle: 78, speedPct: 110 },
+  expert: { rows: 13, reinforced: 26, heavy: 12, gold: 4, lanes: 0, low: 1, slideRows: 3, lives: 2, paddle: 70, speedPct: 120 },
+};
 /** Breaker's levels on brkRev 12 (stage 3 of the Retro overhaul, 16 Nov 2026): the rounds dealt before brkRev 13 replay
  * on this table exactly (breakerGameFor reads it for brkRev 12). */
 export const BREAKER_LEVELS_V12: Table<BreakerLv> = {
@@ -350,6 +373,26 @@ export const BLOCKFALL_LEVELS_V3: Table<BlockfallLv> = {
   hard: { gravityPct: 25, lockDelay: 15, previews: 2, fullAt: 51 },
   expert: { gravityPct: 15, lockDelay: 12, previews: 1, fullAt: 51, lowFull: 5, lowZero: 11 },
 };
+/** A level of Blockzone's blockfallRev 6 (22 Dec 2026; docs/arcade-standard/blockfall.md "blockfallRev 6"). */
+export interface Blockzone6Lv {
+  /** Ticks a row as a share of BF_ZONE_GRAVITY (higher is slower). */
+  gravityPct: number;
+  /** Ticks a resting piece waits before it locks. */
+  lockDelay: number;
+  previews: number;
+  /** The starting board: the lowest and highest column (0 and 0: empty), the covered gaps, the most squares in a row. */
+  startMin: number;
+  startMax: number;
+  startGaps: number;
+  startRowMax: number;
+}
+/** Every value Trial: how fast the pieces fall, the lock wait and the board to dig out of. Three previews at every level. */
+export const BLOCKFALL6_LEVELS: Readonly<Record<Level, Blockzone6Lv>> = {
+  easy: { gravityPct: 150, lockDelay: 45, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0 },
+  normal: { gravityPct: 100, lockDelay: 30, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0 },
+  hard: { gravityPct: 60, lockDelay: 24, previews: 3, startMin: 0, startMax: 4, startGaps: 0, startRowMax: 5 },
+  expert: { gravityPct: 35, lockDelay: 18, previews: 3, startMin: 0, startMax: 7, startGaps: 3, startRowMax: 5 },
+};
 export const HOVER_LEVELS: Table<HoverLv> = {
   easy: { shield: 1, gapPct: 115, scrollPct: 100 },
   hard: { shield: 0, gapPct: 100, scrollPct: 106 },
@@ -377,6 +420,28 @@ export const HOVER_LEVELS_V12: Table<HoverLvV12> = {
   easy: { shield: 3, gapPct: 127, scrollPct: 100, slide: 0, coreAt: 42, chainsAt: 18, goldAt: 2, tightAt: 4, centreAt: 300 },
   hard: { shield: 1, gapPct: 75, scrollPct: 100, slide: 1, coreAt: 28, chainsAt: 18, goldAt: 3, tightAt: 3, centreAt: 300 },
   expert: { shield: 0, gapPct: 70, scrollPct: 100, slide: 1, coreAt: 20, chainsAt: 12, goldAt: 3, tightAt: 3, centreAt: 400 },
+};
+
+/** Hover on hoverRev 16 (22 Dec 2026, the flight race; docs/arcade-standard/hover.md "hoverRev 16"): Trial numbers, Normal's
+ * included, read by hoverRace.ts. */
+export interface HoverRaceLevel {
+  /** Shields at the start. */
+  shields: number;
+  /** A barrier's opening and a fork's narrow lane (px). */
+  gap: number;
+  narrow: number;
+  /** Level flight's tolerance: the vertical speed allowed either way (1/256 px a tick). */
+  level: number;
+  /** How far one opening can sit from the last (px). */
+  swing: number;
+  /** A current's pull (1/256 px a tick, each tick; gravity is 90). */
+  current: number;
+}
+export const HOVER_RACE_LEVELS: Readonly<Record<Level, HoverRaceLevel>> = {
+  easy: { shields: 3, gap: 236, narrow: 140, level: 960, swing: 140, current: 30 },
+  normal: { shields: 2, gap: 208, narrow: 128, level: 800, swing: 170, current: 40 },
+  hard: { shields: 1, gap: 184, narrow: 118, level: 660, swing: 200, current: 50 },
+  expert: { shields: 0, gap: 164, narrow: 110, level: 560, swing: 230, current: 60 },
 };
 
 /** Every Retro game's table, by game id. */

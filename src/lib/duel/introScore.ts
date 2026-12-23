@@ -137,8 +137,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     dig: "Fill the drain with clean water for 100, more if you’re quick and use few digs.",
 
     // Arcade
-    // hoverRev 10 (the arcade scoring standard): the five parts and their maximums.
-    hover: "Fly through barriers; bonuses for star chains, gold stars and tight gates. Up to {max}.",
+    // hoverRev 16 (the flight race): the distance, then the time.
+    hover: "Cross the finish line for 150, sooner for more. Up to {max}.",
     skyline: "Stack floors; bonuses for perfect drops, a perfect streak and gold blocks. Up to {max}.",
     bintoss: "Bank into the bucket; bonuses for bank points, called shots and all ten in. Up to {max}.",
     bullseye: "Shoot close to the X; bonuses for inner tens, hoop shots and calm ends. Up to {max}.",
@@ -149,7 +149,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.
     cross: "Fast pays only at dock five. Link no-stop crossings. Hits cost points. Up to {max}.",
-    breaker: "Break bricks; gold bricks 15 each (30 for two); a fast clear adds more. Up to {max}.",
+    breaker: "Every hit on the wall pays; clearing it, and fast, adds more. Up to {max}.",
     rally: "Hit gold balls back; bonuses for pink pads, gold targets and spin shots. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",
@@ -166,7 +166,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tripeaks: "Clear the peaks; bonuses for peak tops, runs, a clear, few stock cards, speed. Up to {max}.",
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
-    blockfall: "Clear lines; bonuses for pieces placed, multi-line clears and a low stack. Up to {max}.",
+    blockfall: "Clear rows: more at once pays more, and so do rows that fall into place. Up to {max}.",
     storm: "Last as long as you can; bonuses for gold cells, close calls and no hits. Up to {max}.",
     chargebank: "Bank charge; bonuses for clutch banks, a big deposit and pressure banks. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for overdrive, streaks and sparks. Up to {max}.",
@@ -175,8 +175,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     puckrush: "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}.",
     vertigo: "Score the distance you fly; bonuses for gems and a quick finish. Up to {max}.",
     alleyroll: "Roll into the turning ring; bonuses for called cups, banks, hot streaks. Up to {max}.",
-    goldrush: "Carry gems out of the cave; bonuses for a quick escape, lives kept and depth. Up to {max}.",
-    touchdown: "Land every pad; bonuses for soft landings, the centre mark and fuel left. Up to {max}.",
+    goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
+    touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, quick loops and speed. Up to {max}.",
     reactor: "Keep power in its band; bonuses for steady systems, clean alarms, no meltdown. Up to {max}.",
     outpost: "Score each wave held, plus hearts kept, coins spent well and waves sent early. Up to {max}.",

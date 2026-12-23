@@ -11,6 +11,8 @@ import { levelOfPuzzle } from "@/lib/levels/levels";
 import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "@/lib/arcade/revealRenderers";
 
 import { hoverArtGame } from "@/lib/arcade/hover.renderer";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
+import { drawHoverRace } from "@/lib/arcade/hoverRace.renderer";
 import { skylineArtGame } from "@/lib/arcade/skyline.renderer";
 import { binTossArtGame } from "@/lib/arcade/binTossArt.renderer";
 import { drawBullseye } from "@/lib/arcade/bullseye.renderer";
@@ -93,7 +95,7 @@ export interface PlaybackDrawer {
 }
 
 const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
-  hover: () => hoverArtGame.draw as Draw,
+  hover: (p) => (rev(p, "hoverRev") === HOVER_REV_RACE ? drawHoverRace : hoverArtGame.draw) as Draw,
   skyline: () => skylineArtGame.draw as Draw,
   bintoss: () => binTossArtGame.draw as Draw,
   bullseye: () => drawBullseye as Draw,

@@ -43,7 +43,7 @@ const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breake
 // Archive stamp, current stamp, archived recording accepted, current stamp eligible.
 // These pairs preserve the observed gates for review. A later recording change needs its own decision.
 const versions: Record<string, [number, number, boolean, boolean]> = {
-  hover: [12, 14, false, true], breaker: [13, 15, false, true], blockfall: [2, 5, false, true],
+  hover: [12, 16, false, true], breaker: [13, 16, false, true], blockfall: [2, 6, false, true],
   burst: [14, 17, false, true], wavefront: [16, 18, false, true], cross: [13, 17, false, true],
 };
 for (const demo of fixture.demos) {

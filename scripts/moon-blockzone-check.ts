@@ -267,7 +267,7 @@ function bzRaw(seed: number, events: ArcadeInputEvent[]): string {
 {
   ok(gameDisplayName("ricochet") === "Moon Climb" && gameDisplayName("blockfall") === "Blockzone", "names: Moon Climb and Blockzone");
   const bz = JSON.stringify(PUZZLE_INSTRUCTIONS.blockfall);
-  ok(/90 seconds/.test(bz) && /drag down/i.test(bz) && /flick/i.test(bz) && !/hold/i.test(bz) && !/pads?\b/i.test(bz), "help: Blockzone's 90 s, the soft drop and flick named, no hold or pads");
+  ok(/90 seconds/.test(bz) && /drag down/i.test(bz) && /flick/i.test(bz) && /"Hold:"/.test(bz) && !/pads?\b/i.test(bz), "help: Blockzone's 90 s, the soft drop, flick and Hold named, no pads");
   ok(!/tetr/i.test(bz), "help: no borrowed names");
   const mc = JSON.stringify(PUZZLE_INSTRUCTIONS.ricochet);
   ok(/lantern/i.test(mc) && /ledge/i.test(mc) && /flow/i.test(mc) && !/coin/i.test(mc), "help: Moon Climb's lanterns, ledges and flow named, no coins");

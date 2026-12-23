@@ -48,10 +48,10 @@ import { STORM_LEVELS } from "@/lib/arcade/stormLevels";
 import { CB_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
-import { GOLDRUSH_LEVELS_PLAIN } from "./goldrushLevels.data";
-import { TOUCHDOWN_LEVELS_PLAIN } from "./touchdownLevels.data";
+import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
+import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { DIVIDE_LEVELS } from "@/lib/arcade/divideLevels";
-import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
+import { BEAT_LEVELS_V13, BLOCKFALL6_LEVELS, BREAKER16_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_RACE_LEVELS, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -690,9 +690,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // The Retro overhaul, stage 3 (16 Nov 2026): the Retro games' levels, plain data from retroLevels.ts.
-  breaker: retroGameLevels(BREAKER_LEVELS),
-  // D5 (23 Nov 2026): the tables rooms deal, hoverRev 12 and crossRev 14 (retroLevels.ts keeps the older ones for replay).
-  hover: retroGameLevels(HOVER_LEVELS_V12),
+  // brkRev 16 (22 Dec 2026): the wall, the lives, the paddle, the ball and the sliding rows, from its own table.
+  breaker: retroGameLevels(BREAKER16_LEVELS),
+  // hoverRev 16 (22 Dec 2026): the shields, the openings, level flight's tolerance and the currents, from the race's own table.
+  hover: retroGameLevels(HOVER_RACE_LEVELS),
   pinball: retroGameLevels(PINBALL_LEVELS),
   wavefront: retroGameLevels(WAVEFRONT_LEVELS_WIDE),
   cross: retroGameLevels(CROSS_LEVELS_V14),
@@ -710,22 +711,22 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { systems: 6, span: 1400, drift: 3, pull: 4, alarms: 9, steps: 6, alarmS: 6.5, window: 1400, demandMoves: 5, trips: 2 } },
     },
   },
-  // blockfallRev 3 (D5's ladder, 23 Nov 2026): the levels' own table (blockfallRev 2 rounds replay on BLOCKFALL_LEVELS).
-  blockfall: retroGameLevels(BLOCKFALL_LEVELS_V3),
+  // blockfallRev 6 (22 Dec 2026): the gravity, the lock wait and the starting board, from its own table.
+  blockfall: retroGameLevels(BLOCKFALL6_LEVELS),
   // The Storm (Joulz, 18 Dec 2026; docs/arcade-standard/storm.md): stormRev 1's levels, each dealt from its own proved deal.
   storm: retroGameLevels(STORM_LEVELS),
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 1's levels, each from its own proved deal.
   chargebank: retroGameLevels(CB_LEVELS),
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 1's levels, each from its own proved deal.
   circuit: retroGameLevels(CIRCUIT_LEVELS),
-  // Gold Rush (Dec 2026, goldrushRev 1; docs/arcade-standard/goldrush.md "Levels"): the lever is the cave (deeper, more
-  // rocks and beetles, a quicker lamp). Plain data mirroring the sim's GOLDRUSH_LEVELS (goldrush-check proves they agree);
-  // each level deals from its own proved list (goldrushDeal.server.ts), every seed at 200.
-  goldrush: retroGameLevels(GOLDRUSH_LEVELS_PLAIN),
-  // Touchdown (Dec 2026, touchdownRev 1; docs/arcade-standard/touchdown.md "Levels"): the lever is the pad (narrower, more
-  // pads, stronger wind, Hard's ledge and Expert's sliding deck). Plain data mirroring the sim's TOUCHDOWN_LEVELS
-  // (touchdown-check proves they agree); each level deals from its own proved list (touchdownDeal.server.ts), every seed at 200.
-  touchdown: retroGameLevels(TOUCHDOWN_LEVELS_PLAIN),
+  // Gold Rush (goldrushRev 3, 23 Dec 2026; docs/arcade-standard/goldrush.md "goldrushRev 3"): the lever is the cave (its
+  // depth, open routes, rock, walled gems) and the TNT. Plain data mirroring the sim's GOLDRUSH3_LEVELS (goldrush3-check
+  // proves they agree); each level deals from its own proved list (goldrushDealV3.server.ts), every seed at 200.
+  goldrush: retroGameLevels(GOLDRUSH3_LEVELS_PLAIN),
+  // Touchdown (touchdownRev 2, 22 Dec 2026; docs/arcade-standard/touchdown.md "touchdownRev 2"): the lever is the approach
+  // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
+  // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).
+  touchdown: retroGameLevels(TOUCHDOWN2_LEVELS_PLAIN),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
   divide: retroGameLevels(DIVIDE_LEVELS),
   // beatRev 13 (D5's ladder, 23 Nov 2026): the lanes and each level's own full lines (beatRev 12 rounds replay on BEAT_LEVELS).

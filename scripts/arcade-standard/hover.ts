@@ -4,6 +4,8 @@
  * perfect(): a stored witness run (scripts/fixtures/hover-x200-witness.json.gz: every barrier, gold star, tight gate on
  * its centre line and star chain, found by the course solver on hoverRev 9, whose play hoverRev 10 keeps exactly) played
  * on hoverRev 10 the way the phone plays it, encoded, and scored by the server's replay (replayHoverRun).
+ *
+ * hoverRev 16 (22 Dec 2026, the gameplay record's flight race) is `entry` below: distance 150, speed 50.
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -21,6 +23,9 @@ import {
   type HoverState,
 } from "../../src/lib/arcade/hover";
 import { encodeHoverRun, replayHoverRun } from "../../src/lib/duel/hover";
+import { HOVER_RACE_STD_SPEC, HOVER_REV_RACE, HR_FULL_TIME_S, HR_RACE_TICKS, HR_RUN_TICKS, HR_START_TICKS, hoverRaceGameFor, hoverRaceStdParts, type HoverRaceState } from "../../src/lib/arcade/hoverRace";
+import { HOVER16_DEAL_NORMAL } from "../../src/lib/duel/hoverDealV16.server";
+import { hoverRaceOracleRun } from "../hoverRace-oracle";
 import type { StdEntry, StdRun } from "./entry";
 
 const WITNESS = new URL("../fixtures/hover-x200-witness.json.gz", import.meta.url);
@@ -39,7 +44,8 @@ export function replayStandard(seed: number, taps: number[]) {
   return replayHoverRun(seed, raw, HOVER_REV_OVERCHARGE); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 }
 
-export const entry: StdEntry = {
+/** The entry as it stood on hoverRev 13 (hoverRev 14 its rules and score); kept for the rounds stored on it. */
+export const earlier: StdEntry = {
   type: "hover",
   field: "hoverRev",
   // hoverRev 11 since 16 Nov 2026 (the Retro overhaul, stage 3): hoverRev 10 starting shielded; the same parts.
@@ -59,5 +65,39 @@ export const entry: StdEntry = {
     const r = replayStandard(w.seed, w.taps);
     const p = hoverStandardParts(r.state);
     return [{ label: "the stored witness run, server replay", score: r.score, parts: { core: p.core, chains: p.chains, gold: p.gold, tight: p.tight, centre: p.centre } }];
+  },
+};
+
+const live = hoverRaceGameFor("normal");
+const rec = (s: HoverRaceState) => Object.fromEntries(hoverRaceStdParts(s)!.map((p) => [p.key, p.points]));
+const maxes = (s: HoverRaceState) => Object.fromEntries(hoverRaceStdParts(s)!.map((p) => [p.key, p.max]));
+/** A race stopped by the clock at `v` per cent of the course; at 100 it crosses the line as the clock runs out. */
+const flown = (v: number): HoverRaceState => {
+  const s = live.init(1);
+  return { ...s, acted: 1, tick: HR_RUN_TICKS, distance: Math.ceil((s.course.len * v) / 100), ended: v >= 100 ? 1 : 2 };
+};
+
+export const entry: StdEntry = {
+  type: "hover",
+  field: "hoverRev",
+  rev: HOVER_REV_RACE,
+  parts: HOVER_RACE_STD_SPEC.parts,
+  spec: HOVER_RACE_STD_SPEC,
+  liveSpec: true,
+  perfect: () =>
+    [0, 1, 77, 119].map((i) => {
+      const seed = HOVER16_DEAL_NORMAL[i]!;
+      const r = hoverRaceOracleRun(seed, "normal")!.result;
+      return { label: `deal seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+    }),
+  played: () => [{ label: "a tap on red and no more", score: live.score({ ...live.init(4), acted: 1 }), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: live.score(live.init(12)) }],
+  help: { terms: ["finish line", `${HR_FULL_TIME_S} s`, "90 s"] },
+  core: { fullAt: 100, at: flown, parts: hoverRaceStdParts },
+  extra(ok) {
+    const speed = (t: number) => rec({ ...flown(100), tick: HR_START_TICKS + t })["speed"];
+    ok(speed(HR_FULL_TIME_S * 60) === 50 && speed(HR_RACE_TICKS) === 0 && speed(HR_FULL_TIME_S * 60 + 60) === 48, "hover: speed 50 by HR_FULL_TIME_S, 0 at the 90 s");
+    ok(live.score(flown(99.99)) === 149, "hover: short of the line never pays more than 149");
+    ok(live.score({ ...flown(40), right: 30, narrows: 4, boosts: 6, picked: 1, shields: 3 }) === 60, "hover: motions, lanes, boosts and shields pay nothing of their own");
   },
 };

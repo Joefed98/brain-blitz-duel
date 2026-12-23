@@ -78,12 +78,18 @@ const bits = (v: number) => {
 const PLANS: Record<string, Plan> = {
   hover: {
     trackers: [
-      { kind: "good", count: (s) => num(s.gates) },
-      { kind: "gold", count: (s) => num(s.stars) },
-      { kind: "miss", count: (s) => num(s.shieldBreaks) + (s.crashed ? 1 : 0) },
+      // hoverRev 16 (the flight race): right motions, boosts, and a shield used or a stall.
+      { kind: "good", count: (s) => (s.race16 ? num(s.right) : num(s.gates)) },
+      { kind: "gold", count: (s) => (s.race16 ? num(s.boosts) : num(s.stars)) },
+      { kind: "miss", count: (s) => (s.race16 ? num(s.used) + num(s.wrecks) : num(s.shieldBreaks) + (s.crashed ? 1 : 0)) },
     ],
     legend: { good: "gate", gold: "gold star", miss: "crash or shield" },
-    stats: (s) => [
+    legendFor: (s) => (s.race16 ? { good: "right motion", gold: "boost", miss: "stall or shield" } : null),
+    stats: (s) => s.race16 ? [
+      { label: "Right motions", value: `${num(s.right)}` },
+      { label: "Boosts", value: `${num(s.boosts)}` },
+      { label: "Stalls", value: `${num(s.wrecks)}` },
+    ] : [
       { label: "Gates passed", value: `${num(s.gates)}` },
       { label: "Gold stars", value: s.totalStars ? `${num(s.stars)} of ${num(s.totalStars)}` : `${num(s.stars)}` },
       { label: "Shields used", value: `${num(s.shieldBreaks)}` },
@@ -205,11 +211,13 @@ const PLANS: Record<string, Plan> = {
   },
   blockfall: {
     trackers: [
-      { kind: "good", count: (s) => num(s.lines) - 2 * num(s.doubles) - 3 * num(s.triples) - 4 * num(s.quads) },
-      { kind: "gold", count: (s) => num(s.doubles) + num(s.triples) + num(s.quads) },
+      { kind: "good", count: (s) => num(s.lines) - 2 * num(s.doubles) - 3 * num(s.triples) - 4 * num(s.quads) - num(s.chained) },
+      { kind: "gold", count: (s) => num(s.doubles) + num(s.triples) + num(s.quads) + num(s.chained) },
       { kind: "miss", count: (s) => (s.ended === 2 ? 1 : 0) },
     ],
     legend: { good: "single line", gold: "multi-line clear", miss: "top-out" },
+    // blockfallRev 6: a row a cascade cleared is marked gold too.
+    legendFor: (s) => (num(s.rev) === 6 ? { good: "single row", gold: "several at once, or a cascade", miss: "top-out" } : null),
     stats: (s, run) => [
       { label: "Lines", value: `${num(s.lines)}` },
       { label: "Best clear", value: run.peak.clear ? plural(run.peak.clear, "line") : "none" },
@@ -259,7 +267,7 @@ export function retroRunSummary(puzzle: PuzzleData, answer: string | null | unde
   const thin = (list: RetroMark[]) => (list.length <= MAX_MARKS ? list : Array.from({ length: MAX_MARKS }, (_, i) => list[Math.floor((i * list.length) / MAX_MARKS)]!));
   const used = (Object.keys(plan.legend) as RetroMarkKind[]).filter((k) => marks[k].length > 0);
   const legend: Partial<Record<RetroMarkKind, string>> = {};
-  const words = plan.legendFor?.(end) ?? plan.legend;
+  const words = plan.legendFor?.(end.state) ?? plan.legend;
   for (const k of used) legend[k] = words[k] ?? k;
   const summary: RetroSummary = {
     type: puzzle.type,

@@ -5,8 +5,6 @@ import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
-import { ArtStill } from "@/components/puzzles/ArtStill";
-import { hoverGapTop, hoverWorldH } from "@/lib/arcade/hover";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -36,7 +34,7 @@ import {
   HOVER_WORLD_W,
 } from "@/lib/arcade/hover";
 import { encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
-import { HOVER_CRASH_FREEZE_MS, type HoverPuzzleData } from "@/lib/duel/types";
+import { HOVER_CRASH_FREEZE_MS, HOVER_RACE_TIME_MS, type HoverPuzzleData } from "@/lib/duel/types";
 import { hoverArtGame, hoverNightFill, hoverSkyIndex } from "@/lib/arcade/hover.renderer";
 import { hoverSounds } from "@/lib/fx/gameSounds";
 import { playSound } from "@/lib/sound";
@@ -46,33 +44,19 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
+import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
+import { HoverRaceIntroExample, HoverRaceStage } from "./hoverRace";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
-/** Fixed intro still: the disc and two pillars with a gap. */
-/**
- * The intro still (the Retro overhaul, 15 Nov 2026: a real frame of today's game, not an old drawing): the dealt
- * stamp's own renderer a few seconds into a fixed seed's run, flown by a small autopilot that taps whenever the saucer drops below the next gap's centre.
- */
-function IntroExample() {
-  const game = { ...hoverGameFor(HOVER_REV_ZOOM), draw: hoverArtGame.draw };
-  return (
-    <ArtStill
-      game={game}
-      worldW={HOVER_WORLD_W}
-      worldH={hoverWorldHFor(HOVER_REV_ZOOM)}
-      ticks={250}
-      input={hoverStillPilot}
-      caption="Tap to rise. Thread each gap; gold stars, tight gates and chains score more."
-    />
-  );
-}
-function hoverStillPilot(s: HoverState): boolean {
-  const next = s.pillars[s.gates];
-  const target = next ? hoverGapTop(next, s.tick) + next.gapH / 2 : hoverWorldH(s) * 128;
-  return s.vy >= 0 && s.y > target;
+/** hoverRev 16 (22 Dec 2026, the flight race) plays on its own stage, hoverRace.tsx; the older stamps on the one below. */
+function Stage(props: PuzzleStageProps) {
+  const data = props.puzzle.type === "hover" ? props.puzzle : null;
+  if (data?.hoverRev === HOVER_REV_RACE) return <HoverRaceStage data={data} stage={props} />;
+  return <HoverStage {...props} />;
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function HoverStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const hudDraw = useArenaHudDraw();
   const data: HoverPuzzleData | null = puzzle.type === "hover" ? puzzle : null;
   const seed = data?.seed ?? 1;
@@ -317,6 +301,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "hover") return null;
+  if (puzzle.hoverRev === HOVER_REV_RACE) {
+    const r = replayHoverRaceRun(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle));
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
+        <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
+          {r.finished ? `Finished in ${r.raceSeconds.toFixed(1)} s` : `${r.flown}% of the course flown`}
+        </p>
+        <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same course for everyone</p>
+      </div>
+    );
+  }
   const result = replayHoverRun(puzzle.seed, myAnswer ?? "", puzzle.hoverRev, puzzleLevel(puzzle));
 
   return (
@@ -347,12 +342,13 @@ export const hoverPuzzle: PuzzleDefinition = {
   key: "hover",
   name: gameDisplayName("hover"),
   category: "arcade",
-  timeLimitMs: (HOVER_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
+  // The flight race's clock; older rounds keep their 63 s (puzzleTimeLimitMs in catalogue.ts).
+  timeLimitMs: HOVER_RACE_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "hover", seed: 1, hoverRev: HOVER_REV_ZOOM }) satisfies HoverPuzzleData,
+  generate: () => ({ type: "hover", seed: 1, hoverRev: HOVER_REV_RACE, timeLimitMs: HOVER_RACE_TIME_MS }) satisfies HoverPuzzleData,
   check: () => false,
   revealHeading: "Your run",
-  IntroExample,
+  IntroExample: HoverRaceIntroExample,
   Stage,
   Reveal,
 };

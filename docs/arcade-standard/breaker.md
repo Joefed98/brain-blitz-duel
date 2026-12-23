@@ -1,5 +1,48 @@
 # Breaker under the arcade scoring standard (brkRev 11)
 
+## brkRev 16 (22 Dec 2026): charged returns and stored powers
+
+The rules agreed in `docs/gameplay/games/breaker.md`, Stage 1, at every level. Rooms deal **`brkRev 16`** (`BRK_REV_CHARGE`,
+`breakerChargeGameFor`), 90 seconds. Every trial number is a `BRK16_…` constant in one block of `src/lib/arcade/breaker.ts`
+or a field of `BREAKER16_LEVELS` (`src/lib/arcade/retroLevels.ts`). Gameplay only: the look comes later, and the charge bar,
+the hit dots and the stored-power row are plain placeholders.
+
+| Part | Max | How |
+|---|---|---|
+| Bricks | 180 | the share of the wall's hits taken out (a gold brick is 4, a standard one 1) |
+| Wall cleared | 10 | every brick gone |
+| Speed | 10 | a clear by 75 s pays it all (`BRK16_SPEED_FULL_S`), falling evenly to 0 at the buzzer |
+
+- **Bricks:** standard, reinforced, heavy and gold take 1, 2, 3 and 4 hits. No brick is indestructible.
+- **The charge:** the paddle settled for 0.35 s (`BRK16_SETTLE_TICKS` 21; a drift of `BRK16_SETTLE_PX` 2 px is still
+  settled) when the ball lands sends it back charged. It passes through up to 3 standard bricks (`BRK16_PIERCE`), or takes 2
+  hits off the first tougher one (`BRK16_HARD_HIT`) and is spent. Moving starts the settle again. Each ball carries its own,
+  and each landing sets it afresh.
+- **Aim:** `brkAim`, never flatter than 60 degrees from straight up; bricks and walls only mirror a ball, so no loop runs flat.
+- **Powers:** two Double Balls (+1 ball), a Triple Ball (up to 3) and a Laser (one hit on the first 4 bricks above the
+  paddle) fall from their bricks and are stored, oldest first. A tap (Space) launches a waiting ball first, else uses the
+  oldest power that can act; at `BRK16_MAX_BALLS` 3 balls the multi-balls keep their place and are passed over; nothing able
+  to act spends nothing. Keys: 2, 3 and L use a Double, a Triple or the Laser. A drag never fires. No Fireball, no shots.
+- **The last ball lost:** a life and every stored power (a power still falling stays). The clock runs on; a tap launches the
+  next ball, or it goes by itself after 3 s (`BRK16_AUTO_TICKS`). A clear, the last life or the buzzer ends the run.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Rows of nine | 7 | 9 | 11 | 13 |
+| Reinforced / heavy / gold | 8 / 2 / 1 | 14 / 5 / 2 | 20 / 8 / 3 | 26 / 12 / 4 |
+| Open lanes in the lower half | 2 | 1 | 1 | 0, and the heavy bricks stand low |
+| Sliding rows (from the start) | 0 | 1 | 2 | 3 |
+| Lives | 5 | 4 | 3 | 2 |
+| Paddle | 100 px | 88 | 78 | 70 |
+| Ball speed | 88 % | 100 | 110 | 120 |
+
+- **The deal:** 120 proved seeds a level (`breakerDealV16.server.ts`, `bun scripts/breaker16-deal.ts`; 2 tried seeds dropped
+  on Expert). breaker16-check replays an oracle run (0.25 s to react, 0.15 s between taps, the paddle at 600 px a second) to
+  exactly 200 through the server on every one; the slowest clear is at 74.6 s.
+- **Older stamps:** brkRev 1 to 15 replay and score as before; the state's `arc`, `lv16`, `queue`, `settle`, `settleX` and
+  `charged` and a ball's `c` exist only here and fold into the checkpoint last. Era pin `breakerPreCharge` deals brkRev 15.
+- **Intro demo:** stopped until one is recorded on brkRev 16.
+
 ## brkRev 14 (Overcharge, 29 Nov 2026)
 
 Rooms, rated play and the Daily deal **`brkRev 14`** (`BRK_REV_OVERCHARGE`, `breakerOverchargeGameFor`), Joe's decisions of

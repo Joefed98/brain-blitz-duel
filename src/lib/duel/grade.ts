@@ -61,7 +61,7 @@ import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_R
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
 import { decodeBreakerRun, replayBreakerRun } from "./breaker";
-import { breakerStdParts, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
+import { breakerStdParts, brk16Bricks, brk16Parts, brkGoldDealt, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
 import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
 import { decodePinballRun, replayPinballRun } from "./pinball";
 import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
@@ -114,6 +114,9 @@ import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
+import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./goldrush2";
+import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
@@ -1295,6 +1298,39 @@ function gradeUnderRev(
       // The run is replayed from the stored seed; the phone's own score is
       // never trusted, only recorded as a claim on the stored result.
       const replayStart = performance.now();
+      if (puzzle.hoverRev === HOVER_REV_RACE) {
+        // hoverRev 16 (22 Dec 2026, the flight race): the distance flown, and the time of a finish.
+        const run = replayHoverRaceRun(puzzle.seed, answer, puzzleLevel(puzzle));
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.finished;
+        correctCount = run.state.right;
+        score = run.score;
+        extraDetail = {
+          hoverRev: puzzle.hoverRev,
+          finished: run.finished,
+          raceSeconds: run.raceSeconds,
+          flown: run.flown,
+          right: run.state.right,
+          wrong: run.state.wrong,
+          bestRun: run.state.best,
+          narrows: run.state.narrows,
+          boosts: run.state.boosts,
+          shieldsUsed: run.state.used,
+          wrecks: run.state.wrecks,
+          flyingStart: run.state.flying,
+          ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeHoverRaceRun(answer).events.length,
+          claimedScore: decodeHoverRaceRun(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const run = replayHoverRun(puzzle.seed, answer, puzzle.hoverRev, puzzleLevel(puzzle));
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
@@ -1609,7 +1645,9 @@ function gradeUnderRev(
         // brkRev 9 (the expansion): its wall size and skill points, for the reveal.
         ...(run.state.deep && !run.state.std ? { wall: brkWallSize(run.state), goldBroken: run.state.goldBroken ?? 0, comboPts: run.state.comboPts ?? 0, bestChain: run.state.bestChain ?? 0, skill: brkSkillPaid(run.state) } : {}),
         // brkRev 11 (the arcade scoring standard): the four parts instead of the skill points (combos pay nothing).
-        ...(run.state.std
+        ...(run.state.arc
+          ? { arc: 1, wall: brk16Bricks(run.state).dealt, destroyed: brk16Bricks(run.state).broken, bricks: brk16Bricks(run.state).broken, bricksAll: brk16Bricks(run.state).dealt, bricksLeft: brk16Bricks(run.state).dealt - brk16Bricks(run.state).broken, goldBroken: run.state.goldBroken ?? 0, goldDealt: brkGoldDealt(run.state), charged: run.state.charged ?? 0, bestChain: run.state.bestChain ?? 0, ...Object.fromEntries(brk16Parts(run.state).map((p) => [`part_${p.key}`, p.points])) }
+          : run.state.std
           ? (({ bricks, ocBricks, all, core, clear, speed, goldBroken, goldDealt, gold }) => ({ std: 1, wall: brkWallSize(run.state), bricks, bricksAll: all, core, clearPts: clear, speedPts: speed, goldBroken, goldDealt, goldPts: gold, bestChain: run.state.bestChain ?? 0, ...(run.state.oc ? { ocBricks } : {}) }))(breakerStdParts(run.state))
           : {}),
         cleared: run.cleared,
@@ -1905,6 +1943,7 @@ function gradeUnderRev(
         height: run.height,
         toppedOut: run.toppedOut,
         pieces: run.pieces,
+        ...(puzzle.blockfallRev === 6 ? { chained: run.chained } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -2167,9 +2206,43 @@ function gradeUnderRev(
       };
       break;
     }
-    // Gold Rush (Retro, Dec 2026, goldrushRev 1): the move log replayed on the stored seed and level.
+    // Gold Rush (Retro, Dec 2026): the move log replayed on the stored seed and level, by the round's own sim.
     case "goldrush": {
       const replayStart = performance.now();
+      if (puzzle.goldrushRev === 2 || puzzle.goldrushRev === 3) {
+        // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (23 Dec 2026, the deep dig): only banked value scores.
+        const run = (puzzle.goldrushRev === 3 ? replayGoldrush3Run : replayGoldrush2Run)(puzzle.seed, answer, puzzle.level ?? null);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.complete;
+        correctCount = run.gems;
+        score = run.score;
+        extraDetail = {
+          goldrushRev: puzzle.goldrushRev,
+          ...(puzzle.level ? { level: puzzle.level } : {}),
+          complete: run.complete,
+          banked: run.banked,
+          trips: run.trips,
+          gems: run.gems,
+          aboard: run.aboard,
+          lostValue: run.lostValue,
+          lost: run.lost,
+          recoveries: run.recoveries,
+          blasts: run.blasts,
+          deepest: run.deepest,
+          ...(puzzle.goldrushRev === 3 ? { rows: run.state.rows } : {}),
+          ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeGoldrush2Run(answer).events.length,
+          claimedScore: decodeGoldrush2Run(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const run = replayGoldrushRun(puzzle.seed, answer, puzzle.level ?? null);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
@@ -2202,10 +2275,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Touchdown (Retro, Dec 2026, touchdownRev 1): the slider and thrust log replayed on the stored seed and level.
+    // Touchdown (Retro, Dec 2026, touchdownRev 1 and 2): the slider and thrust log replayed on the stored seed and level.
     case "touchdown": {
       const replayStart = performance.now();
-      const run = replayTouchdownRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayTouchdownRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.touchdownRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.landedAll;
@@ -2224,6 +2297,7 @@ function gradeUnderRev(
         lastOff: run.lastOff,
         crashVy: run.crashVy,
         crashTilt: run.crashTilt,
+        ...(puzzle.touchdownRev === 2 ? { perfects: run.perfects, crashes: run.crashes, burntPct: run.burntPct } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

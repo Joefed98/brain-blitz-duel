@@ -12,11 +12,12 @@
  * band-era revision) keeps its stored lines as they were.
  */
 import { BT_REV_STD, BT_STD } from "@/lib/arcade/ballTrack";
-import { BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
+import { BRK_REV_CHARGE, BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
 import { BURST_REV_STD, BURST_V10_PARTS } from "@/lib/arcade/burst";
 import { CROSS_RETRO_STD, CROSS_FAST_STD, CROSS_REV_FAST, CROSS_REV_RETRO, CROSS_FLOW_STD, CROSS_KEEP_STD, CROSS_REV_FLOW, CROSS_REV_KEEP, CROSS_REV_STD, CROSS_STD } from "@/lib/arcade/cross";
 import { FLIP_REV_FLOW, FLIP_REV_GRACE, FLIP_REV_STD, FLIP_STD, FLIP_V11, FLIP_V13 } from "@/lib/arcade/flip";
 import { HOVER_REV_STANDARD, HOVER_STD_CENTRE, HOVER_STD_CHAINS, HOVER_STD_CORE, HOVER_STD_GOLD, HOVER_STD_TIGHT } from "@/lib/arcade/hover";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { INK_REV_STD, inkStdSpecFor } from "@/lib/arcade/inkBridge";
 import {
   MATCHUP_REV_SIX,
@@ -56,16 +57,26 @@ interface BandStdGame {
 const fromSpec = (spec: StdSpec): BandStdPart[] => spec.parts.map((p) => ({ label: p.label, max: p.max }));
 const at = (from: number, parts: readonly BandStdPart[]) => (rev: number) => (rev >= from ? parts : null);
 
+const BRK_V11_PARTS: readonly BandStdPart[] = [
+  { label: "Bricks destroyed", max: BRK_V11_CORE_MAX },
+  { label: "Wall cleared", max: BRK_V11_CLEAR_POINTS, find: /wall cleared/i },
+  { label: "Speed", max: BRK_V11_SPEED_MAX, find: /^speed\b/i },
+  { label: "Gold bricks", max: BRK_V11_GOLD_MAX, find: /^gold\b/i },
+];
+
+const HOVER_V10_PARTS: readonly BandStdPart[] = [
+  { label: "Barriers passed", max: HOVER_STD_CORE },
+  { label: "Star chains", max: HOVER_STD_CHAINS, find: /star chains?/i },
+  { label: "Gold stars", max: HOVER_STD_GOLD, find: /gold stars?/i },
+  { label: "Tight gates", max: HOVER_STD_TIGHT, find: /tight gates?/i },
+  { label: "Centre line", max: HOVER_STD_CENTRE, find: /centre line/i },
+];
+
 export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   hover: {
     field: "hoverRev",
-    parts: at(HOVER_REV_STANDARD, [
-      { label: "Barriers passed", max: HOVER_STD_CORE },
-      { label: "Star chains", max: HOVER_STD_CHAINS, find: /star chains?/i },
-      { label: "Gold stars", max: HOVER_STD_GOLD, find: /gold stars?/i },
-      { label: "Tight gates", max: HOVER_STD_TIGHT, find: /tight gates?/i },
-      { label: "Centre line", max: HOVER_STD_CENTRE, find: /centre line/i },
-    ]),
+    // hoverRev 16 stores the standard's own part lines (standard/hover.ts).
+    parts: (rev) => (rev >= HOVER_REV_STANDARD && rev < HOVER_REV_RACE ? HOVER_V10_PARTS : null),
   },
   snake: {
     field: "snakeRev",
@@ -155,12 +166,8 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   orbit: { field: "orbitRev", parts: at(ORBIT_REV_STD, fromSpec(ORBIT_STD)), coreDetail: (text) => text.split(/ · | \| /)[0]! },
   breaker: {
     field: "brkRev",
-    parts: at(BRK_REV_STD, [
-      { label: "Bricks destroyed", max: BRK_V11_CORE_MAX },
-      { label: "Wall cleared", max: BRK_V11_CLEAR_POINTS, find: /wall cleared/i },
-      { label: "Speed", max: BRK_V11_SPEED_MAX, find: /^speed\b/i },
-      { label: "Gold bricks", max: BRK_V11_GOLD_MAX, find: /^gold\b/i },
-    ]),
+    // brkRev 16 stores the standard's own part lines (standard/breaker.ts).
+    parts: (rev) => (rev >= BRK_REV_STD && rev < BRK_REV_CHARGE ? BRK_V11_PARTS : null),
   },
 };
 

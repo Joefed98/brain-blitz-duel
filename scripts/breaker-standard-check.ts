@@ -39,7 +39,7 @@ import {
   breakerWorldHFor,
   breakerWorldWFor,
   type BrkState, BRK_REV_CLEAR, BRK_V12_BAND_CURVE,
-  BRK_V13_BAND_CURVE, // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13)
+  BRK_V13_BAND_CURVE, BRK_V16_BAND_CURVE, // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13)
 } from "../src/lib/arcade/breaker";
 import { replayBreakerRun } from "../src/lib/duel/breaker";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
@@ -120,8 +120,9 @@ section("3. Rooms and practice deal brkRev 11");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the dealt and help stamp is brkRev 12.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's brkRev 13): these two lines.
   // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): these two lines name brkRev 14, on brkRev 13's line.
-  ok((breakerPuzzle.generate() as { brkRev?: number }).brkRev === 15, "practice's own generate deals brkRev 15 (brkRev 11 before the Retro overhaul)");
-  ok(LIVE_BANDS.breaker.rev === 15 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE && BRK_V13_BAND_CURVE.points.at(-1) === BRK_V11_BAND_CURVE.points.at(-1), "LIVE_BANDS names brkRev 15 and brkRev 13's straight line");
+  // brkRev 16 (22 Dec 2026, the gameplay record) is the live stamp.
+  ok((breakerPuzzle.generate() as { brkRev?: number }).brkRev === 16, "practice's own generate deals brkRev 16 (brkRev 11 before the Retro overhaul)");
+  ok(LIVE_BANDS.breaker.rev === 16 && LIVE_BANDS.breaker.curve === BRK_V16_BAND_CURVE && BRK_V13_BAND_CURVE.points.at(-1) === BRK_V11_BAND_CURVE.points.at(-1), "LIVE_BANDS names brkRev 16 and its straight line");
   ok(roundMaxFor("breaker") === 200 && BRK_V11_MAX === 200, "the round maximum is 200 and the parts add to it");
   ok(breakerWorldWFor(BRK_REV_STD) === breakerWorldWFor(BRK_REV_PHONE) && breakerWorldHFor(BRK_REV_STD) === breakerWorldHFor(BRK_REV_PHONE), "brkRev 11 plays brkRev 10's 420 × 784 court");
 }
@@ -236,7 +237,8 @@ section("6. A perfect run is 200; reveal and help");
   const help = PUZZLE_INSTRUCTIONS.breaker.score;
   // Text pass (4 Nov 2026): one line a part, then the total.
   // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13: the gold bricks part fills at 2 of the 3).
-  ok(hasScorePart(help, "Bricks", 140) && hasScorePart(help, "Clear", 10) && hasScorePart(help, "Speed", 20) && hasScorePart(help, "Gold bricks", 30) && help.includes("15 each (30 for 2 of the 3)") && help.endsWith("Total 200."), `the help states every part and the 200: ${help}`);
+  // brkRev 16 (22 Dec 2026, the gameplay record): the live parts, 180 / 10 / 10.
+  ok(hasScorePart(help, "Bricks", 180) && hasScorePart(help, "Wall cleared", 10) && hasScorePart(help, "Speed", 10) && help.endsWith("Total 200."), `the help states every part and the 200: ${help}`);
   ok(!/combo/i.test(INTRO_SCORE.breaker) && /200|\{max\}/.test(INTRO_SCORE.breaker), `the intro line: ${INTRO_SCORE.breaker}`);
   ok(!PUZZLE_INSTRUCTIONS.breaker.how.some((h) => /combo/i.test(h.action + h.detail)), "the help no longer explains combos (they pay nothing)");
 }

@@ -319,7 +319,9 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
 
   /* 6. The words */
   const help = PUZZLE_INSTRUCTIONS[c.type]!;
-  ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
+  // Blockzone's blockfallRev 6 and Hover's hoverRev 16 (22 Dec 2026, the gameplay record) deal no Overcharge, so their help must not name it.
+  if (c.type === "blockfall" || c.type === "hover") ok(!/overcharge/i.test(JSON.stringify(help)), `${T}: the help no longer names Overcharge`);
+  else ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
 
   console.log(`  ${T} ${c.field} ${c.rev}: ${checks - n0} checks, ${failures.length - f0} failed (${Date.now() - t0} ms)`);
 }

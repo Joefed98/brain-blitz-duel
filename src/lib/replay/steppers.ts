@@ -22,6 +22,7 @@ import {
 import type { PuzzleData } from "@/lib/duel/types";
 
 import { hoverGameFor } from "@/lib/arcade/hover";
+import { HOVER_REV_RACE, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
 import { skylineGameFor } from "@/lib/arcade/skyline";
 import { binTossGameFor } from "@/lib/arcade/binToss";
 import { bullseyeGame, bullseyeInitFor } from "@/lib/arcade/bullseye";
@@ -200,7 +201,8 @@ function orbitSource(p: PuzzleData): GameSource {
 
 /** One entry per replayable type: the arcade games plus Letterfall, Tenfall, Bonk, Pull! and Mixed Signals. */
 const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
-  hover: (p) => ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
+  // hoverRev 16 (the flight race): its own sim, and events (taps and boosts); a tap list before it.
+  hover: (p) => rev(p, "hoverRev") === HOVER_REV_RACE ? { game: hoverRaceGameFor(puzzleLevel(p)) as AnyGame } : ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   skyline: (p) => ({ game: skylineGameFor(rev(p, "skylineRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p)) as AnyGame }),
   // bullRev 10 (Flightpath's comeback): the archery sim at the deal's level; older revs the darts stall.

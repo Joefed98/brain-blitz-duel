@@ -48,7 +48,7 @@ import {
 import { breakerArtGameFor } from "../src/lib/arcade/breaker.renderer";
 import { ARCADE_INPUT_DRAG, TICKS_PER_SECOND } from "../src/lib/arcade/engine";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
-import { BREAKER_LEVELS, BREAKER_LEVELS_V12 } from "../src/lib/arcade/retroLevels";
+import { BREAKER16_LEVELS, BREAKER_LEVELS, BREAKER_LEVELS_V12 } from "../src/lib/arcade/retroLevels";
 import { BREAKER_LEVEL_DEALS } from "../src/lib/duel/breakerLevelDeals.server";
 import { replayBreakerRun } from "../src/lib/duel/breaker";
 import { activeDealPins, DEAL_PINS, setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
@@ -177,7 +177,8 @@ section("Normal: brkRev 12's play exactly, on the refitted lines");
   ok(at(81, 2, true, 60 * TICKS_PER_SECOND).sum === 200 && at(81, 2, true, 60 * TICKS_PER_SECOND).clear === 10, "a clear by 80 s with 2 gold scores 200");
   ok(at(78, 0, false, 0).speed === 0 && at(78, 0, false, 0).clear === 0, "no clear, no clear or speed part");
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.breaker);
-  ok(/15 each \(30 for 2 of the 3\)/.test(help) && /all of it at 79 of the 81/.test(help) && /10 seconds left/.test(help), "the help states Normal's lines (15 a gold brick, 79 of 81, 10 seconds left)");
+  // brkRev 16 (22 Dec 2026, the gameplay record): the help states the live lines.
+  ok(/hits you take out, up to 180/.test(help) && /every brick gone, up to 10/.test(help) && /by 75 s pays it all/.test(help), "the help states the live lines (180 on the hits, 10 for the clear, speed by 75 s)");
 }
 
 /* ============================== 4. The levels ============================== */
@@ -185,7 +186,7 @@ section("The levels as dealt: rows, paddle, bricks, sliding rows, lives and ball
 {
   for (const level of ["easy", "hard", "expert"] as const) {
     const lv = BREAKER_LEVELS[level];
-    ok(sorted(GAME_LEVELS.breaker?.levels?.[level]?.settings) === sorted(lv), `${level}: the registry mirrors the sim's table`);
+    ok(sorted(GAME_LEVELS.breaker?.levels?.[level]?.settings) === sorted(BREAKER16_LEVELS[level]), `${level}: the registry mirrors the sim's table`);
     const game = breakerGameFor(BRK_REV_LADDER, level);
     ok(game === breakerGameFor(BRK_REV_LADDER, level), `${level}: one cached game object`);
     for (const seed of [3, 4242, 301794028]) {

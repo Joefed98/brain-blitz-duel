@@ -84,6 +84,10 @@ import { CLASH_WORLD_H, CLASH_WORLD_W, clashWorldHFor } from "./colourClash";
 import { colourClashArtGameFor } from "./colourClash.renderer";
 
 import { replayHoverRun } from "@/lib/duel/hover";
+import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
+import type { HoverState } from "./hover";
+import { HOVER_REV_RACE, isHoverRace } from "./hoverRace";
+import { drawHoverRace } from "./hoverRace.renderer";
 import { replaySkylineRun } from "@/lib/duel/skyline";
 import { replayHomerunRun } from "@/lib/duel/homerun";
 import { replayFreekickRun } from "@/lib/duel/freekick";
@@ -138,6 +142,10 @@ import { puckRushRevealArt } from "./puckrush.renderer";
 import { replayVertigoRun } from "@/lib/duel/vertigo";
 import { vertigoRevealArt } from "./vertigo.renderer";
 import { goldrushDealOf, replayGoldrushRun } from "@/lib/duel/goldrush";
+import { replayGoldrush2Run, replayGoldrush3Run } from "@/lib/duel/goldrush2";
+import type { GoldrushState } from "./goldrush";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT, isGoldrush2 } from "./goldrush2";
+import { drawGoldrush2 } from "./goldrush2.renderer";
 import { GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushArtGame, goldrushRevealArt } from "./goldrush.renderer";
 import { replayTouchdownRun, touchdownDealOf } from "@/lib/duel/touchdown";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame, touchdownRevealArt } from "./touchdown.renderer";
@@ -310,7 +318,13 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   vertigo: simple(GOLD, 390, 730, vertigoRevealArt, (p, a) => replayVertigoRun(seedOf(p), a, p.type === "vertigo" ? p.vertigoRev : undefined, puzzleLevel(p))),
   alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined, p.type === "alleyroll" ? p.level : undefined)),
   outpost: simple(GOLD, 359, 426, outpostRevealArt, (p, a) => replayOutpostRun(seedOf(p), a, p.type === "outpost" ? p.outpostRev : undefined, puzzleLevel(p))),
-  hover: simple("#2ED3B7", 390, 560, hoverGame, (p, a) => replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined), undefined, hoverRevealGame, (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
+  // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer.
+  hover: simple("#2ED3B7", 390, 560,
+    { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },
+    (p, a) => (p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
+    undefined,
+    { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverRevealGame.draw(ctx, state, size)) },
+    (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),
   // binRev 7: the wider fairground (430 × 728) drawn at 390 wide, so 660 tall.
   // binRev 10 (Swish's comeback, 18 Dec 2026): the pier drawn by its own art, 390 × 792 like the play screen.
@@ -357,14 +371,20 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
   }),
   // Gold Rush (Dec 2026): the last cave as a map, lit, the route walked in gold (the demo draws the last frame of play).
-  goldrush: simple(GOLD, GOLDRUSH_WORLD_W, GOLDRUSH_WORLD_H, goldrushArtGame(), (p, a) => {
-    const d = goldrushDealOf(p);
-    return replayGoldrushRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
-  }, undefined, goldrushRevealArt),
+  goldrush: simple(GOLD, GOLDRUSH_WORLD_W, GOLDRUSH_WORLD_H,
+    { draw: (ctx, state: GoldrushState, size) => (isGoldrush2(state) ? drawGoldrush2(ctx, state, size) : goldrushArtGame().draw(ctx, state, size)) },
+    (p, a) => {
+      const d = goldrushDealOf(p);
+      const seed = d?.seed ?? seedOf(p);
+      if (d?.goldrushRev === GOLDRUSH_REV_DEEP) return replayGoldrush3Run(seed, a, d.level ?? null) as never;
+      return d?.goldrushRev === GOLDRUSH_REV_DEPOT ? (replayGoldrush2Run(seed, a, d.level ?? null) as never) : replayGoldrushRun(seed, a, d?.level ?? null);
+    },
+    undefined,
+    { draw: (ctx, state: GoldrushState, size) => (isGoldrush2(state) ? drawGoldrush2(ctx, state, size, { reveal: true }) : goldrushRevealArt.draw(ctx, state, size)) }),
   // Touchdown (Dec 2026): the last pad's world, its flight traced (cyan coasting, amber burning), START and the gust marked.
   touchdown: simple("#3DFFE0", TOUCHDOWN_WORLD_W, TOUCHDOWN_WORLD_H, touchdownArtGame(), (p, a) => {
     const d = touchdownDealOf(p);
-    return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+    return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.touchdownRev);
   }, undefined, touchdownRevealArt),
   curling: simple("#E8C35A", CURLING_W, CURLING_H, { draw: (ctx, s: CurlingState) => drawCurling(ctx, s, null) }, (p, a) => replayCurlingRun(seedOf(p), a, p.type === "curling" ? p.curlRev : undefined, p.type === "curling" ? p.level : undefined), undefined, undefined, (p) => curlingWorldHFor(p.type === "curling" ? p.curlRev : undefined)),
   pool: simple("#3FA672", POOL_W, POOL_H, { draw: (ctx, s: PoolState) => drawPool(ctx, s, null) }, (p, a) => replayPoolRun(seedOf(p), a, p.type === "pool" ? p.poolRev : undefined, (p as { level?: unknown }).level)),

@@ -65,12 +65,12 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Game | Type | Stamp | Batch | Page |
 | --- | --- | --- | --- | --- |
 | Slice | `slice` | `sliceRev` 12 (11 before 3 Nov 2026) | A | [slice.md](slice.md) |
-| Breaker | `breaker` | `brkRev` 11 | A | [breaker.md](breaker.md) |
+| Breaker | `breaker` | `brkRev` 11, live 16 | A | [breaker.md](breaker.md) |
 | Tilt | `tilt` | `tiltRev` 12 (10, then 11, before; Nov 2026) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 10 | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 12 (11 before, Nov 2026) | A | [matchup.md](matchup.md) |
 | Meteor | `snake` | `snakeRev` 12 | A | [snake.md](snake.md) |
-| Hover | `hover` | `hoverRev` 10 | A | [hover.md](hover.md) |
+| Hover | `hover` | `hoverRev` 10, live 16 | A | [hover.md](hover.md) |
 | High Rise | `skyline` | `skylineRev` 9 | B | [skyline.md](skyline.md) |
 | Swish | `bintoss` | `binRev` 10 (the comeback, 18 Dec 2026; 9 before) | B | [bintoss.md](bintoss.md) |
 | Flightpath | `bullseye` | `bullRev` 10 (the comeback, archery, 18 Dec 2026; 9 before) | B | [bullseye.md](bullseye.md) |
@@ -104,7 +104,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 2 (1 for stored rounds) | Sports | [minigolf.md](minigolf.md) |
 | Cue Ball (was Speed Pool) | `pool` | `poolRev` 4 (3 Nov 2026; 3, 2 and 1 for stored rounds) | Sports | [pool.md](pool.md) |
 | Curl Champ (was Curling) | `curling` | `curlRev` 4 (1, 2 and 3 for stored rounds) | Sports | [curling.md](curling.md) |
-| Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 2 (3 Nov 2026; 1 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
+| Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 6 (22 Dec 2026, cascades and Hold: Rows 200; 1 to 5 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
 | Puck Rush | `puckrush` | `puckRev` 1 | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 1 | Action | [vertigo.md](vertigo.md) |
@@ -114,8 +114,8 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 3 (the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 3 (3 Nov 2026; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Swerve | `swerve` | `swerveRev` 2 (the comeback, 18 Dec 2026; born on it; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
-| Gold Rush | `goldrush` | `goldrushRev` 1 (Dec 2026, born on the standard) | Retro | [goldrush.md](goldrush.md) |
-| Touchdown | `touchdown` | `touchdownRev` 1 (Dec 2026, born on the standard) | Retro | [touchdown.md](touchdown.md) |
+| Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
+| Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 1 (19 Dec 2026, born on the standard) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.
@@ -456,15 +456,17 @@ Five Hands is the standard's one exception to 200 on every deal (above): with th
 the flawless run reaches 200 on 165 of 200 fresh seeds, not all. Golf Solitaire is retired to practice (as Full House) and Pyramid
 is shown as Thirteen (display name only). Each game's page has the full tables, fresh seeds and assumptions.
 
-## Gold Rush (Retro, Dec 2026): `goldrushRev` 1
+## Gold Rush (Retro): `goldrushRev` 3 (23 Dec 2026)
 
-Dig for gems through three seeded caves and climb out with them. Born on the standard: Gems out 120 (banked value, full
-at every gem of the three depths), Escape 40 (lamp left, full at the level's par), Lives 25, Depth 15 = 200, at Easy,
-Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayGoldrushRun`
-(goldrush-check). [goldrush.md](goldrush.md) has the rules, the input format and the levels.
-## Touchdown (Retro, Dec 2026): `touchdownRev` 1
+Dig for gems under a surface depot and drive them back: Banked 200, a point for a point of value, at Easy, Normal, Hard
+and Expert. Caves 60, 80, 90 and 100 rows deep, gems worth 2, 6, 15 and 30, four layers of ground each slower to dig.
+Every dealt seed (120 a level) reaches exactly 200 through `replayGoldrush3Run` (goldrush3-check). `goldrushRev` 2 (the
+same one part on caves of 28 to 34 rows) replays on its own numbers, proved by goldrush2-check.
+`goldrushRev` 1 (Gems out 120, Escape 40, Lives 25, Depth 15) replays on its own sim, proved by goldrush-check.
+[goldrush.md](goldrush.md) has the rules, the input format and the levels.
+## Touchdown (Retro): `touchdownRev` 2 (22 Dec 2026)
 
-Land a craft on a run of pads against gravity, wind and gusts, on one tank a pad. Born on the standard: Pads landed
-120 (full at the level's pads), Softness 30, Centre 30, Fuel 20 (full at the level's par) = 200, at Easy, Normal, Hard
-and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayTouchdownRun` (touchdown-check).
-[touchdown.md](touchdown.md) has the rules, the input format and the levels.
+Land five lunar pads in order on one tank: Landings 100, Precision 60 (centring, lean, sideways and fall speed), Efficiency
+20 and Speed 20 (both need all five pads), at Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly
+200 through `replayTouchdownRun` (touchdown2-check). `touchdownRev` 1 (Pads landed 120, Softness 30, Centre 30, Fuel 20)
+replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has the rules, the grades and the levels.

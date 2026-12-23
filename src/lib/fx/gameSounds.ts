@@ -24,6 +24,7 @@ import { CROSS_CYCLE_FROM, CROSS_CYCLE_TWO_FROM, CROSS_KIND_BUS, CROSS_REV2, CRO
 import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/lib/arcade/flip";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
+import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
 import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
 import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, BRK_RUN_TICKS, type BrkState } from "@/lib/arcade/breaker";
@@ -100,6 +101,7 @@ import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10"
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import type { SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
+import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
 import type { OpState } from "@/lib/arcade/outpost";
@@ -571,8 +573,12 @@ function retroStart(cue: SoundId) {
   };
 }
 
-export function hoverSounds(): GameSounds<HoverState> {
+/** hoverRev 16 (22 Dec 2026, the flight race) plays the same cues: the thrust's blip counts the lights, the gate's chime
+ * climbs with each right motion in a row, the scrape for a wrong one, the coins for a boost, a narrow lane and a shield. */
+export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
   let prev: HoverState | null = null;
+  let was: HoverRaceState | null = null;
+  const crash = () => { sfx("hover.crash", "arc_retro_explode"); feel("impact"); };
   const start = retroStart("hover.start");
   // The Retro overhaul (stage 2): the gate chime steps up a semitone for each gate in a row passed without a scrape
   // or a shield breaking (at most an octave), and a scrape (retroMoments' hoverScrape, the renderer's sparks) zings.
@@ -581,13 +587,32 @@ export function hoverSounds(): GameSounds<HoverState> {
   return {
     frame(state, running) {
       beginFrame("hover", state);
+      if (isHoverRace(state)) {
+        const last = was;
+        was = state;
+        start(running && state.tick >= HR_START_TICKS);
+        if (!last || state.tick <= last.tick) return;
+        const light = (s: HoverRaceState) => (s.tick < HR_START_TICKS ? Math.floor(s.tick / HR_LIGHT_TICKS) : -1);
+        if (hoverRaceTicks(state) === 0 && light(state) > light(last)) sfx("hover.thrust", "arc_retro_blip", 0.6, 0.7, true);
+        if (state.vy === HR_KICK && last.vy !== HR_KICK) sfx("hover.thrust", "arc_retro_blip", 0.18, 0.7, true);
+        if (state.boosts > last.boosts || state.flying > last.flying) sfx("hover.star", "arc_retro_pickup", 0.9, 1.25);
+        if (state.popAt > last.popAt) {
+          if (state.pop === HR_POP_RIGHT || state.pop === HR_POP_STORED) sfx("hover.gate", "arc_retro_note", 1, Math.pow(2, Math.min(state.run, 12) / 12), true, true);
+          if (state.pop === HR_POP_STORED || state.pop === HR_POP_NARROW || state.pop === HR_POP_PICK) sfx("hover.star", "arc_retro_coin", 0.8);
+          if (state.pop === HR_POP_WRONG) sfx("hover.scrape", "arc_retro_blip", 0.45, 1.9, true);
+          if (state.pop === HR_POP_SHIELD) sfx("hover.shieldShatter", "arc_retro_hit", 0.9);
+          if (state.pop === HR_POP_WRECK) crash();
+        }
+        if (state.ended === 1 && last.ended !== 1) effectCue("hover.flyOff");
+        return;
+      }
       start(running);
       if (prev && state.tick >= prev.tick) retroFinishSound("hover", state.crashed, prev.crashed, 200);
       if (prev && state.tick < prev.tick) { clean = 0; scraped = -1; }
       // Stage 3 of the Retro overhaul: a run flown to the end flies off the top (the round-end payoff).
       if (prev && hoverSurvived(state) && !hoverSurvived(prev)) effectCue("hover.flyOff");
       if (prev && state.tick > prev.tick) {
-        if (state.crashed && !prev.crashed) { sfx("hover.crash", "arc_retro_explode"); feel("impact"); }
+        if (state.crashed && !prev.crashed) crash();
         else {
           if (state.vy === HOVER_IMPULSE && prev.vy !== HOVER_IMPULSE) sfx("hover.thrust", "arc_retro_blip", 0.18, 0.7, true);
           const scrape = hoverScrape(state);
@@ -761,7 +786,9 @@ export function breakerSounds(): GameSounds<BrkState> {
         if (!state.fire && prev.fire) effectCue("breaker.fireballOut");
         if (state.pause === 0 && prev.pause > 0 && state.losses === prev.losses) effectCue("breaker.relaunch");
         // brkRev 2+: rows 3 and 7 start sliding (30 s, 60 s).
-        if (state.slide && BRK_SLIDE_STARTS.some((at) => prev!.tick < at && state.tick >= at)) effectCue("breaker.rowsSlide");
+        if (!state.arc && state.slide && BRK_SLIDE_STARTS.some((at) => prev!.tick < at && state.tick >= at)) effectCue("breaker.rowsSlide");
+        // brkRev 16: a charged return rings over the paddle's thock.
+        if ((state.charged ?? 0) > (prev.charged ?? 0)) sfx("breaker.goldTang", "arc_retro_coin", 0.5, 1.3, true);
         // Laser fired: the beam timer jumps to full; one instance per fired ball.
         if (state.beam > prev.beam) sfx("breaker.laser", "arc_laser_beam", 0.8);
         for (let b = 0; b < state.balls.length - prev.balls.length; b++) sfx("breaker.multiball", "arc_multiball", 0.7);
@@ -2515,7 +2542,7 @@ export function ninjaSounds(): GameSounds<NinjaState> {
 /**
  * Blockfall / Blockzone (1 Nov 2026; library sounds until Joe's files, docs/sound-cues/arcade.md): a move, a turn, a
  * piece landing, a clear (three or four rows at once the big one, with a haptic), the speed-up every 15 s and a
- * top-out (a hold on blockfallRev 1 plays the library note; Blockzone has none).
+ * top-out (a hold on blockfallRev 1 and 6 plays the library note).
  */
 export function blockfallSounds(): GameSounds<BfState> {
   let prev: BfState | null = null;
@@ -2531,7 +2558,7 @@ export function blockfallSounds(): GameSounds<BfState> {
         const q = prev.piece;
         if (state.pieces === prev.pieces && state.held === prev.held && p.turn !== q.turn) sfx("blockfall.turn", "arc_retro_blip", 0.45);
         else if (state.pieces === prev.pieces && state.held === prev.held && p.x !== q.x) sfx("blockfall.move", "arc_retro_blip", 0.3, 0.8);
-        // A held piece (blockfallRev 1 only; Blockzone has no hold): the library note.
+        // A held piece (blockfallRev 1 and 6; blockfallRev 2 to 5 have no hold): the library note.
         if (state.held > prev.held) sfx("arc_retro_note", "arc_retro_note", 0.5);
         const cleared = state.lines - prev.lines;
         if (cleared >= 3) {
@@ -3131,14 +3158,15 @@ export function swerve2Sounds(): GameSounds<SvState> {
 /**
  * Gold Rush (Retro, Dec 2026): a dig, a gem into the pack, a rock starting to shake and landing, a prop going in, the TNT,
  * a beetle's bite, the way down to the next depth, and the finish (out by the ladder, or crushed / the lamp out). Every
- * slot plays a library stand-in until Joe's recordings (manifest.ts "Gold Rush").
+ * slot plays a library stand-in until Joe's recordings (manifest.ts "Gold Rush"). goldrushRev 2 (the surface depot) plays
+ * the same cues: the way-down cue as the depot banks, the crush for a lost vehicle, the prop's for a crate or a charge.
  */
-export function goldrushSounds(): GameSounds<GoldrushState> {
-  let prev: GoldrushState | null = null;
+export function goldrushSounds(): GameSounds<GoldrushState | Goldrush2State> {
+  let prev: GoldrushState | Goldrush2State | null = null;
   return {
     frame(state, running) {
       beginFrame("goldrush", state);
-      const shaking = running && !state.ended && state.rocks.some((r) => r.st === 1);
+      const shaking = running && !state.ended && ("gr2" in state ? state.loose : state.rocks).some((r) => r.st === 1);
       loopCue("goldrush.rumble", shaking, SURFACE_VOLUME);
       if (prev && state.tick > prev.tick) {
         for (const p of state.pops) {
@@ -3147,15 +3175,15 @@ export function goldrushSounds(): GameSounds<GoldrushState> {
           if (p.k === 1) { effectCue("goldrush.gem", 60); feel("success"); }
           else if (p.k === 2) effectCue("goldrush.dig", 90);
           else if (p.k === 3) { effectCue("goldrush.rockLand", 120); feel("impact"); }
-          else if (p.k === 4) effectCue("goldrush.prop");
+          else if (p.k === 4 || p.k === 12 || p.k === 13) effectCue("goldrush.prop");
           else if (p.k === 5) { effectCue("goldrush.tnt"); feel("impact"); }
-          else if (p.k === 6) { effectCue("goldrush.hurt", 200); feel("error"); }
+          else if (p.k === 6 || ("gr2" in state && (p.k === 7 || p.k === 15))) { effectCue(p.k === 6 ? "goldrush.hurt" : "goldrush.crush", 200); feel("error"); }
           else if (p.k === 8) effectCue("goldrush.deeper");
           else if (p.k === 11) effectCue("goldrush.wobble", 300);
         }
         if (state.ended && !prev.ended) {
           if (state.ended === 1) { effectCue("goldrush.escape"); feel("celebrate"); }
-          else { effectCue(state.why === 1 ? "goldrush.crush" : "goldrush.lampOut"); feel("error"); }
+          else { effectCue("why" in state && state.why === 1 ? "goldrush.crush" : "goldrush.lampOut"); feel("error"); }
         }
       }
       prev = state;
@@ -3189,7 +3217,8 @@ export function touchdownSounds(): GameSounds<TouchdownState> {
             feel("error");
           } else if (p.k === 3) effectCue("touchdown.dry");
           else if (p.k === 5) effectCue("touchdown.gust", 400);
-          else if (p.k === 4) effectCue("touchdown.nextPad");
+          else if (p.k === 4 || p.k === 7) effectCue("touchdown.nextPad");
+          else if (p.k === 8) effectCue("touchdown.land");
         }
         if (state.ended === 1 && !prev.ended) {
           effectCue("touchdown.win");

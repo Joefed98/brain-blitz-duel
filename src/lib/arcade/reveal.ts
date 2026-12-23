@@ -12,10 +12,11 @@ import { whackDepthScore, whackOcText, type WhackState } from "./whack";
 import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
+import { hoverRaceTicks, isHoverRace } from "./hoverRace";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
 import { BAND_SPECS } from "./bandParts";
-import { breakerStdParts, type BrkState } from "./breaker";
+import { breakerStdParts, brk16Bricks, brkGoldDealt, type BrkState } from "./breaker";
 import { burstGoldenCount, burstStdParts, BURST_V10_GOLDENS, BURST_V10_WAVES, type BurstState } from "./burst";
 import { bandLines } from "./scoreBands";
 import { stdLines } from "./arcadeStandard";
@@ -167,7 +168,19 @@ const BUILDERS: Record<string, Builder> = {
   // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.
   vertigo: sportsBuilder("Course points", (r) => b(r, "finished")),
   // Gold Rush (Dec 2026): gems out on the axis, escape, lives and depth as tiles.
-  goldrush: sportsBuilder("Gem points", (r) => b(r, "escaped")),
+  // goldrushRev 2 and 3 (the surface depot): the value banked on the axis, how it was won as the tiles.
+  goldrush: (r, score) => ("trips" in r
+    ? {
+        axis: { value: Math.min(200, n(r, "banked")), max: 200, label: "Banked" },
+        lines: [],
+        tiles: [
+          { label: "Trips", value: String(n(r, "trips")) },
+          { label: "Lost on the way", value: String(n(r, "lostValue") + n(r, "aboard")) },
+          { label: "Deepest", value: String(n(r, "deepest")) },
+        ],
+        outcome: b(r, "complete") ? "finish" : "time",
+      }
+    : sportsBuilder("Gem points", (x) => b(x, "escaped"))(r, score)),
   // Touchdown (Dec 2026): pads landed on the axis, softness, centre and fuel as tiles.
   touchdown: sportsBuilder("Pad points", (r) => b(r, "landedAll")),
   // The Reactor (19 Dec 2026): the Output core on the axis, a tile for each feature; a meltdown is a crash.
@@ -321,6 +334,20 @@ const BUILDERS: Record<string, Builder> = {
     outcome: b(r, "finished") ? "finish" : n(r, "endedSeconds") < 90 ? "crash" : "time",
   }),
   hover: (r, s) => {
+    // hoverRev 16 (the flight race): the share of the course on the axis, how it was flown as the tiles.
+    const race = r["state"];
+    if (isHoverRace(race))
+      return {
+        axis: { value: Math.min(100, Math.floor((100 * race.distance) / race.course.len)), max: 100, label: "Course flown" },
+        lines: [],
+        tiles: [
+          { label: race.ended === 1 ? "Finished in" : "Out of time", value: sec(hoverRaceTicks(race) / 60) },
+          { label: "Right motions", value: String(race.right) },
+          { label: "Boosts", value: String(race.boosts) },
+          { label: "Stalls", value: String(race.wrecks) },
+        ],
+        outcome: race.ended === 1 ? "finish" : "time",
+      };
     const done = n(r, "gates") >= n(r, "totalGates") && n(r, "totalGates") > 0;
     // hoverRev 9 (the 200 expansion): the base, then the skill points (tight gates, chains, centre lines).
     if (r["tightGates"] !== undefined)
@@ -449,6 +476,21 @@ const BUILDERS: Record<string, Builder> = {
     // brkRev 11 (the arcade scoring standard): every brick on the axis (gold included, what the core counts), gold as a
     // tile, no combo tile. Read from the replayed state the run carries, through the sim's own parts.
     const stdState = r["state"] as BrkState | undefined;
+    // brkRev 16: the bricks broken of those dealt (the parts' lines are the standard's), and the charged returns.
+    if (stdState?.arc) {
+      const { broken, dealt } = brk16Bricks(stdState);
+      return {
+        axis: { value: broken, max: dealt, label: "Bricks destroyed" },
+        lines: [head(`${broken} / ${dealt} bricks`, s, done)],
+        tiles: [
+          { label: "Gold bricks", value: `${stdState.goldBroken ?? 0} / ${brkGoldDealt(stdState)}` },
+          { label: "Charged returns", value: String(stdState.charged ?? 0) },
+          { label: "Powers caught", value: String(stdState.powerUps) },
+          { label: "Balls lost", value: String(stdState.losses) },
+        ],
+        outcome: done ? "finish" : stdState.out ? "crash" : "time",
+      };
+    }
     const std = stdState?.std ? breakerStdParts(stdState) : null;
     if (std)
       return {

@@ -71,7 +71,8 @@ import { bot, randomBot } from "./arcade-skill-bands/bots/hover";
 import { HOVER_STANDARD_LEGACY, legacyOf, type HoverStandardLegacyRun } from "./hover-standard-record";
 import { WITNESS_FIXTURE, WITNESS_INDICES, type HoverWitness } from "./hover-x200-witness";
 import { playRevOf } from "./scoring-targets-revs";
-import { entry as stored } from "./arcade-standard/hover";
+import { earlier as stored } from "./arcade-standard/hover";
+import { HOVER_REV_RACE, HR_V16_BAND_CURVE } from "../src/lib/arcade/hoverRace";
 import { currentEntry } from "./release-standard";
 const entry = currentEntry(stored);
 import type { StdRun } from "./arcade-standard/entry";
@@ -139,24 +140,24 @@ section("older stamps unchanged");
 section("wiring");
 {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): since stage 3 rooms and practice deal hoverRev 11 (hoverRev 10 starting shielded), on hoverRev 10's core line.
-  ok(HOVER_REV_STANDARD === 10 && generateHover().hoverRev === 14, "rooms deal hoverRev 14 (zoomed course)");
+  ok(HOVER_REV_STANDARD === 10 && generateHover().hoverRev === 16, "rooms deal hoverRev 16 (the flight race)");
   const stage = readFileSync("src/puzzles/hover.tsx", "utf8");
-  ok(/hoverRev: HOVER_REV_ZOOM \}\) satisfies HoverPuzzleData/.test(stage), "practice deals hoverRev 14");
-  ok(LIVE_BANDS.hover.rev === 14 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS lists hoverRev 14 on hoverRev 12's core line");
+  ok(HOVER_REV_RACE === 16 && /hoverRev: HOVER_REV_RACE, timeLimitMs: HOVER_RACE_TIME_MS \}\) satisfies HoverPuzzleData/.test(stage), "practice deals hoverRev 16");
+  ok(LIVE_BANDS.hover.rev === 16 && LIVE_BANDS.hover.curve === HR_V16_BAND_CURVE, "LIVE_BANDS lists hoverRev 16 on its core line");
   ok(playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND && playRevOf("hover", HOVER_REV_EXPAND) === HOVER_REV_EXPAND, "older checks read hoverRev 10 as hoverRev 9's play");
   ok(roundMaxFor("hover") === 200 && SCORE_CEILING === 200 && HOVER_STD_MAX === 200, "Hover's round maximum and the parts' total are 200");
   ok(hoverWorldHFor(HOVER_REV_STANDARD) === HOVER_EXPAND_H, "hoverRev 10 plays in hoverRev 9's 390 × 727 world");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): hoverRev 11 since stage 3.
   const liveDemo = exampleDeal("hover").pub;
-  for (const rev of [undefined, 7, 8, 9, 10, 11, 12, 13, 14, 15]) {
+  for (const rev of [undefined, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
     const row = { puzzle: { ...liveDemo, hoverRev: rev } } as Parameters<typeof acceptIntroDemo>[1];
-    ok((acceptIntroDemo("hover", row) !== null) === (rev === 14), `Hover intro accepts only revision 14 (tested ${rev})`);
+    ok((acceptIntroDemo("hover", row) !== null) === (rev === 16), `Hover intro accepts only revision 16 (tested ${rev})`);
   }
   const help = PUZZLE_INSTRUCTIONS.hover.score;
   // Text pass (4 Nov 2026): the help is a list, one line a part, then penalties, then the total; the intro names the
   // bonuses in one plain sentence (no internal figures).
-  ok(hasScorePart(help, "Barriers", 120) && hasScorePart(help, "Star chains", 30) && hasScorePart(help, "Gold stars", 20) && hasScorePart(help, "Tight gates", 20) && hasScorePart(help, "Centre lines", 10) && help.endsWith("Total 200."), `the help states each part's maximum and the 200 total: ${help}`);
-  ok(/barriers/.test(INTRO_SCORE.hover) && /star chains/.test(INTRO_SCORE.hover) && /gold stars/.test(INTRO_SCORE.hover) && /tight gates/.test(INTRO_SCORE.hover) && INTRO_SCORE.hover.endsWith("Up to 200."), `the intro names the parts (${INTRO_SCORE.hover})`);
+  ok(hasScorePart(help, "Distance", 150) && hasScorePart(help, "Speed", 50) && help.endsWith("Total 200."), `the help states each part's maximum and the 200 total: ${help}`);
+  ok(/finish line for 150/.test(INTRO_SCORE.hover) && /sooner/.test(INTRO_SCORE.hover) && INTRO_SCORE.hover.endsWith("Up to 200."), `the intro names the parts (${INTRO_SCORE.hover})`);
   ok(STANDARD.stamp === 14 && STANDARD.parts.reduce((a, p) => a + p.max, 0) === 200, "the standard module lists parts summing to 200");
 }
 

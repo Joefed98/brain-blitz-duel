@@ -18,7 +18,7 @@
  * three, 12 for four); a low stack at the buzzer up to 20 (full with the highest block in the bottom 4 rows, 0 from
  * row 10 up, a straight line between). Any run that played scores at least 1; no input scores 0.
  */
-import { BLOCKFALL_LEVELS, BLOCKFALL_LEVELS_V3, withRetroLevel, type BlockfallLv } from "./retroLevels";
+import { BLOCKFALL6_LEVELS, BLOCKFALL_LEVELS, BLOCKFALL_LEVELS_V3, withRetroLevel, type BlockfallLv, type Blockzone6Lv } from "./retroLevels";
 import type { Level } from "@/lib/levels/levels";
 import { clampInt, inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -165,6 +165,28 @@ export interface BfState {
   std: number;
   /** blockfallRev 2 only: the soft drop held (0/1). */
   soft?: number;
+  /** blockfallRev 6 only: the points so far, the rows cleared by falls (secondary rows), and the chain now resolving. */
+  pts?: number;
+  chained?: number;
+  chain?: BfChain | null;
+  /** blockfallRev 6's level, at every level (`lv` is the older revisions' level row). */
+  lv6?: Blockzone6Lv;
+}
+
+/** blockfallRev 6: a committed placement's cascade as it plays (docs/arcade-standard/blockfall.md "blockfallRev 6"). */
+export interface BfChain {
+  /** 1 the full rows show, about to go; 2 the loose groups fall. */
+  phase: number;
+  /** Ticks into this phase's step. */
+  wait: number;
+  /** The rows about to go (phase 1). */
+  rows: number[];
+  /** Whether these rows were made by a fall (secondary) rather than by the placement itself. */
+  link: number;
+  /** Each square's group (phase 2): 0 empty or standing on the floor, else its number. */
+  groups: number[];
+  /** The placement's tick: the run's end time if this chain guarantees 200. */
+  placed: number;
 }
 
 function fill(rng: number, queue: number[]): number {
@@ -253,6 +275,7 @@ export function bfInit(seed: number): BfState {
 
 /** Locks the piece where it is, clears full rows and brings in the next piece. */
 function lockPiece(s: BfState): BfState {
+  if (s.rev === BLOCKFALL_REV_CASCADE) return cascadeLock(s);
   const board = s.board.slice();
   const p = s.piece;
   let above = true;
@@ -290,7 +313,7 @@ function lockPiece(s: BfState): BfState {
 
 /** After a move or turn that succeeded: the lock wait starts again (a limited number of times). */
 function moved(s: BfState): BfState {
-  if (s.rev === BLOCKFALL_REV_ZONE) return movedZone(s);
+  if (s.rev >= BLOCKFALL_REV_ZONE) return movedZone(s);
   if (s.resets >= BF_LOCK_RESETS) return s;
   return { ...s, lock: 0, resets: s.resets + 1 };
 }
@@ -339,6 +362,7 @@ export function bfApply(s: BfState, ev: Pick<ArcadeInputEvent, "k" | "a">): BfSt
 
 function step(state: BfState, input: ArcadeInputEvent | null): BfState {
   if (state.rev === BLOCKFALL_REV_ZONE) return stepZone(state, input);
+  if (state.rev === BLOCKFALL_REV_CASCADE) return stepCascade(state, input);
   if (state.ended) return state;
   let s: BfState = { ...state, tick: state.tick + 1 };
   if (input && input.k >= BF_INPUT_MOVE && input.k <= BF_INPUT_DOWN) {
@@ -367,6 +391,7 @@ function step(state: BfState, input: ArcadeInputEvent | null): BfState {
 export function blockfallStdParts(state: BfState): StdPart[] | null {
   if (!state || !state.std) return null;
   if (state.rev === BLOCKFALL_REV_ZONE) return zoneStdParts(state);
+  if (state.rev === BLOCKFALL_REV_CASCADE) return [stdPart(BF_CASCADE_SPEC, "core", state.pts ?? 0, `${state.lines} rows, ${state.chained ?? 0} by cascade`)];
   const multi = bfMultiPoints(state);
   const clears = state.doubles + state.triples + state.quads;
   // A topped-out stack has reached the hidden rows: no low-stack points.
@@ -406,6 +431,12 @@ export function bfCheckpoint(state: BfState): BfCheckpoint {
   // blockfallRev 4 (Overcharge): the window's start and the lines counted twice, last.
   if (state.oc) flat.push(state.oc.from, state.ocExtra ?? 0);
   if (state.backToBack !== undefined) flat.push(state.lastMulti ?? 0, state.backToBack);
+  // blockfallRev 6: the points, the cascade rows and the chain in progress.
+  if (state.rev === BLOCKFALL_REV_CASCADE) {
+    const c = state.chain;
+    flat.push(state.soft ?? 0, state.lock, state.resets, state.fall, state.held, state.pts ?? 0, state.chained ?? 0);
+    if (c) flat.push(c.phase, c.wait, c.link, c.placed, ...c.rows, ...c.groups);
+  }
   return { tick: state.tick, lines: state.lines, ended: state.ended, checksum: hashInts(flat) };
 }
 
@@ -431,6 +462,7 @@ export function blockfallGameFor(rev?: number | null, level?: Level | null): Arc
   // D5's ladder (23 Nov 2026): blockfallRev 3, Blockzone's play on its level deals' own table (BLOCKFALL_LEVELS_V3);
   // blockfallRev 2 keeps its table (BLOCKFALL_LEVELS), so its stored level rounds replay as before.
   if ((rev ?? 1) < BLOCKFALL_REV_ZONE) return blockfallGame;
+  if (rev === BLOCKFALL_REV_CASCADE) return cascadeGameFor(level);
   // blockfallRev 4 (Overcharge, stage 12 O1): blockfallRev 2's Normal and blockfallRev 3's levels with one seeded window.
   if (rev === BLOCKFALL_REV_CHAIN) {
     const base = blockfallOverchargeFor(level);
@@ -488,16 +520,19 @@ export const BF_ZONE_STD_SPEC: StdSpec = {
   ],
 };
 
+/** Blockzone's clock and gravity steps: blockfallRev 2's (3 to 5 play on it) and blockfallRev 6's. */
+const isZone = (rev: number | null | undefined): boolean => rev === BLOCKFALL_REV_ZONE || rev === BLOCKFALL_REV_CASCADE;
+
 /** The gravity step on a tick, by stamp. */
 export function bfLevelFor(tick: number, rev: number | null | undefined): number {
-  if (rev === BLOCKFALL_REV_ZONE) return clampInt(Math.floor(tick / BF_LEVEL_TICKS), 0, BF_ZONE_GRAVITY.length - 1);
+  if (isZone(rev)) return clampInt(Math.floor(tick / BF_LEVEL_TICKS), 0, BF_ZONE_GRAVITY.length - 1);
   return bfLevel(tick);
 }
 export function bfGravityFor(rev: number | null | undefined): readonly number[] {
-  return rev === BLOCKFALL_REV_ZONE ? BF_ZONE_GRAVITY : BF_GRAVITY;
+  return isZone(rev) ? BF_ZONE_GRAVITY : BF_GRAVITY;
 }
 export function bfRunTicksFor(rev: number | null | undefined): number {
-  return rev === BLOCKFALL_REV_ZONE ? BF_ZONE_RUN_TICKS : BF_RUN_TICKS;
+  return isZone(rev) ? BF_ZONE_RUN_TICKS : BF_RUN_TICKS;
 }
 export function bfCoreFullFor(rev: number | null | undefined): number {
   return rev === BLOCKFALL_REV_ZONE ? BF_ZONE_CORE_FULL : BF_CORE_FULL;
@@ -634,3 +669,292 @@ export const BF_CHAIN_SPEC: StdSpec = {
   parts: BF_ZONE_STD_SPEC_OC.parts.map(p => p.key === "multi"
     ? { ...p, how: p.how + ", plus 8 for each consecutive multi-line clear, up to 24 in total" } : p),
 };
+
+/* ================= Cascades (blockfallRev 6, 22 Dec 2026, the gameplay record) ================= */
+
+/**
+ * blockfallRev 6 (docs/gameplay/games/blockfall.md; docs/arcade-standard/blockfall.md "blockfallRev 6"): Blockzone's well,
+ * bags, kicks and soft drop, 90 s, three previews, and:
+ * - Hold once a placement; a held piece comes back in its first turn;
+ * - cascades: full rows go together, what is left splits into groups of squares touching along an edge (a corner does not
+ *   join, and a group crosses the pieces it came from), a group joined to the floor stays, every other group falls together
+ *   as one rigid piece until something below stops it, and the new full rows go, until nothing changes;
+ * - scoring, one part of 200: a placement's own rows pay 3 / 7 / 12 / 18 for 1 to 4; every row a fall completes pays 3, and
+ *   1 more up to BF6_EXTRA_CAP of those in a run;
+ * - no Overcharge, placement, low-stack or combo points. The run ends at 200, the buzzer (a placement made before it
+ *   resolves in full first) or a blocked entry.
+ */
+export const BLOCKFALL_REV_CASCADE = 6;
+export const BF6_CORE_MAX = 200;
+/** A placement's own rows cleared at once pay this (index = rows). */
+export const BF6_ROW_POINTS = [0, 3, 7, 12, 18] as const;
+/** A row a fall completes, its extra, and the most extras in a run. */
+export const BF6_CHAIN_ROW = 3;
+export const BF6_CHAIN_EXTRA = 1;
+export const BF6_EXTRA_CAP = 15;
+/** Trial: ticks the full rows show before they go, and ticks a row the loose groups fall. */
+export const BF6_CLEAR_TICKS = 10;
+export const BF6_FALL_TICKS = 2;
+/** The starting board's squares (Hard and Expert): a colour of their own, not one of the seven shapes'. */
+export const BF6_START_SQUARE = BF_SHAPES + 1;
+
+export const BF_CASCADE_SPEC: StdSpec = {
+  field: "blockfallRev",
+  rev: BLOCKFALL_REV_CASCADE,
+  parts: [
+    { key: "core", label: "Rows", max: BF6_CORE_MAX, of: BF6_CORE_MAX, item: "point", how: `one placement clearing 1, 2, 3 or 4 rows earns 3, 7, 12 or 18; every row a cascade clears earns 3, and 1 more for the first ${BF6_EXTRA_CAP}` },
+  ],
+};
+
+/**
+ * The starting board of a level from the room seed (its own PRNG stream, so the bags are the same at every level): columns
+ * standing on the floor, no row with more than `startRowMax` squares (a piece fills four, so no first piece clears a row),
+ * and on Expert a few covered gaps to dig out.
+ */
+export function bf6StartBoard(seed: number, lv: Blockzone6Lv): number[] {
+  const board = new Array<number>(BF_ROWS * BF_W).fill(0);
+  if (lv.startMax === 0) return board;
+  let rng = (seed ^ 0x6b7a0b) | 0;
+  const roll = (n: number) => {
+    const d = rngBelow(rng, n);
+    rng = d.state;
+    return d.value;
+  };
+  const inRow = (y: number) => {
+    let n = 0;
+    for (let x = 0; x < BF_W; x++) if (board[y * BF_W + x]) n++;
+    return n;
+  };
+  const order = Array.from({ length: BF_W }, (_, x) => x);
+  for (let i = BF_W - 1; i > 0; i--) {
+    const j = roll(i + 1);
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  // The first column drawn is as tall as the level allows, so every board of a level is recognisably its own.
+  order.forEach((x, i) => {
+    const h = i === 0 ? lv.startMax : lv.startMin + roll(lv.startMax - lv.startMin + 1);
+    for (let k = 0; k < h; k++) {
+      const y = BF_ROWS - 1 - k;
+      if (inRow(y) >= lv.startRowMax) break;
+      board[y * BF_W + x] = BF6_START_SQUARE;
+    }
+  });
+  // Covered gaps: a square beside a column's top row, over an empty one.
+  let gaps = lv.startGaps;
+  for (let i = 0; i < 40 && gaps > 0; i++) {
+    const x = roll(BF_W);
+    const y = BF_ROWS - 2 - roll(lv.startMax - 1);
+    const at = y * BF_W + x;
+    const side = (x > 0 && board[at - 1]) || (x < BF_W - 1 && board[at + 1]);
+    if (board[at] || board[at + BF_W] || !side || inRow(y) >= lv.startRowMax) continue;
+    board[at] = BF6_START_SQUARE;
+    gaps--;
+  }
+  return board;
+}
+
+/** The full rows of a board, top first. */
+export function bf6FullRows(board: readonly number[]): number[] {
+  const rows: number[] = [];
+  for (let y = 0; y < BF_ROWS; y++) {
+    let full = true;
+    for (let x = 0; x < BF_W && full; x++) if (!board[y * BF_W + x]) full = false;
+    if (full) rows.push(y);
+  }
+  return rows;
+}
+
+/** The board without those rows' squares: nothing above moves until the groups fall. */
+function bf6Without(board: readonly number[], rows: readonly number[]): number[] {
+  const out = board.slice();
+  for (const y of rows) for (let x = 0; x < BF_W; x++) out[y * BF_W + x] = 0;
+  return out;
+}
+
+/** Each square's group: 0 for an empty square or one joined to the floor, else the number of its loose group. */
+export function bf6Groups(board: readonly number[]): number[] {
+  const groups = new Array<number>(board.length).fill(0);
+  const seen = new Uint8Array(board.length);
+  let next = 0;
+  const flood = (from: number, id: number): void => {
+    const stack = [from];
+    seen[from] = 1;
+    while (stack.length) {
+      const c = stack.pop()!;
+      groups[c] = id;
+      const x = c % BF_W;
+      for (const n of [x > 0 ? c - 1 : -1, x < BF_W - 1 ? c + 1 : -1, c - BF_W, c + BF_W])
+        if (n >= 0 && n < board.length && board[n] && !seen[n]) {
+          seen[n] = 1;
+          stack.push(n);
+        }
+    }
+  };
+  for (let x = 0; x < BF_W; x++) {
+    const c = (BF_ROWS - 1) * BF_W + x;
+    if (board[c] && !seen[c]) flood(c, 0);
+  }
+  for (let c = 0; c < board.length; c++) if (board[c] && !seen[c]) flood(c, ++next);
+  return groups;
+}
+
+/** One row's fall of every loose group with nothing under it; null once they all rest. A group that rests stays put. */
+export function bf6Drop(board: readonly number[], groups: readonly number[]): { board: number[]; groups: number[] } | null {
+  let last = 0;
+  for (const g of groups) if (g > last) last = g;
+  if (last === 0) return null;
+  const rests = new Uint8Array(last + 1);
+  rests[0] = 1;
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let c = 0; c < board.length; c++) {
+      const g = groups[c]!;
+      if (!board[c] || rests[g]) continue;
+      const below = c + BF_W;
+      if (below >= board.length || (board[below] && rests[groups[below]!])) {
+        rests[g] = 1;
+        changed = true;
+      }
+    }
+  }
+  if (rests.every((r) => r === 1)) return null;
+  const nextBoard = new Array<number>(board.length).fill(0);
+  const nextGroups = new Array<number>(board.length).fill(0);
+  for (let c = 0; c < board.length; c++) {
+    if (!board[c]) continue;
+    const g = groups[c]!;
+    const to = rests[g] ? c : c + BF_W;
+    nextBoard[to] = board[c]!;
+    nextGroups[to] = rests[g] ? 0 : g;
+  }
+  return { board: nextBoard, groups: nextGroups };
+}
+
+/** The points of `n` rows a fall completed, with `chained` of them already this run. */
+export function bf6ChainPoints(chained: number, n: number): number {
+  return n * BF6_CHAIN_ROW + BF6_CHAIN_EXTRA * (Math.min(BF6_EXTRA_CAP, chained + n) - Math.min(BF6_EXTRA_CAP, chained));
+}
+
+/** Counts the rows that are about to go. */
+function countRows(s: BfState, rows: number[], link: number): BfState {
+  const n = rows.length;
+  const done = s.chained ?? 0;
+  return {
+    ...s, lines: s.lines + n, cleared: rows, clearTick: s.tick,
+    ...(link
+      ? { chained: done + n, pts: (s.pts ?? 0) + bf6ChainPoints(done, n) }
+      : { pts: (s.pts ?? 0) + BF6_ROW_POINTS[n]!, doubles: s.doubles + (n === 2 ? 1 : 0), triples: s.triples + (n === 3 ? 1 : 0), quads: s.quads + (n === 4 ? 1 : 0) }),
+  };
+}
+
+/** Locks the piece: its squares join the board, and its full rows start the chain, or the next piece comes. */
+function cascadeLock(s: BfState): BfState {
+  const board = s.board.slice();
+  const p = s.piece;
+  let above = true;
+  for (const [cx, cy] of bfCells(p.shape, p.turn)) {
+    const gy = p.y + cy;
+    if (gy >= BF_HIDDEN) above = false;
+    if (gy >= 0) board[gy * BF_W + p.x + cx] = p.shape + 1;
+  }
+  const next: BfState = { ...s, board, pieces: s.pieces + 1, held: 0, lockTick: s.tick };
+  const rows = bf6FullRows(board);
+  if (rows.length) return { ...countRows(next, rows, 0), chain: { phase: 1, wait: 0, rows, link: 0, groups: [], placed: s.tick } };
+  // Nothing of the piece got into the well: its entry is blocked.
+  if (above) return { ...next, ended: 2, endTick: s.tick };
+  return cascadeNext(next);
+}
+
+function cascadeNext(s: BfState): BfState {
+  const t = takeNext(s);
+  return spawn({ ...s, queue: t.queue, rng: t.rng, chain: null }, t.shape);
+}
+
+/** One step of the chain: its rows go, its loose groups fall a row, or it is over. */
+function chainStep(s: BfState): BfState {
+  const c = s.chain!;
+  if (c.phase === 1) {
+    const board = bf6Without(s.board, c.rows);
+    return { ...s, board, chain: { ...c, phase: 2, wait: 0, rows: [], groups: bf6Groups(board) } };
+  }
+  const drop = bf6Drop(s.board, c.groups);
+  if (drop) return { ...s, board: drop.board, chain: { ...c, wait: 0, groups: drop.groups } };
+  const rows = bf6FullRows(s.board);
+  if (rows.length) return { ...countRows(s, rows, 1), chain: { ...c, phase: 1, wait: 0, rows, link: 1, groups: [] } };
+  if ((s.pts ?? 0) >= BF6_CORE_MAX) return { ...s, chain: null, ended: 1, endTick: c.placed };
+  return cascadeNext(s);
+}
+
+/** Plays a running chain to its end at once (the buzzer, and the planner). */
+export function bf6Resolve(state: BfState): BfState {
+  let s = state;
+  while (s.chain) s = chainStep(s);
+  return s;
+}
+
+function stepCascade(state: BfState, input: ArcadeInputEvent | null): BfState {
+  if (state.ended) return state;
+  let s: BfState = { ...state, tick: state.tick + 1 };
+  if (input && input.k === BF_INPUT_SOFT) s = { ...s, acted: 1, soft: input.a > 0 ? 1 : 0 };
+  if (s.chain) {
+    // The well resolves: a move, turn, drop or hold has no piece to act on.
+    if (input) s.acted = 1;
+    const wait = s.chain.wait + 1;
+    s = wait >= (s.chain.phase === 1 ? BF6_CLEAR_TICKS : BF6_FALL_TICKS) ? chainStep(s) : { ...s, chain: { ...s.chain, wait } };
+  } else {
+    if (input && input.k >= BF_INPUT_MOVE && input.k <= BF_INPUT_DOWN) {
+      s = bfApply({ ...s, acted: 1 }, input);
+    }
+    if (!s.ended && !s.chain && s.pieces === state.pieces) {
+      const p = s.piece;
+      const lv = s.lv6 ?? BLOCKFALL6_LEVELS.normal;
+      if (isResting(s)) {
+        const lock = s.lock + 1;
+        s = lock >= lv.lockDelay ? lockPiece({ ...s, lock }) : { ...s, lock, fall: 0 };
+      } else {
+        const fall = s.fall + 1;
+        const g = bf6Gravity(s, bfLevelFor(s.tick, BLOCKFALL_REV_CASCADE));
+        const every = s.soft ? Math.min(g, BF_ZONE_SOFT_TICKS) : g;
+        s = fall >= every ? { ...s, piece: { ...p, y: p.y + 1 }, fall: 0, lock: 0 } : { ...s, fall, lock: 0 };
+      }
+    }
+  }
+  if (!s.ended && s.tick >= BF_ZONE_RUN_TICKS) {
+    // A placement made before the buzzer resolves in full; 200 takes the placement's own time.
+    if (s.chain) s = bf6Resolve(s);
+    if (s.ended !== 1) s = { ...s, chain: null, ended: 1, endTick: s.tick };
+  }
+  return s;
+}
+
+/** Ticks a row at a gravity step, for a state's level. */
+export function bf6Gravity(s: Pick<BfState, "lv6">, step: number): number {
+  return Math.max(1, Math.round((BF_ZONE_GRAVITY[step]! * (s.lv6 ?? BLOCKFALL6_LEVELS.normal).gravityPct) / 100));
+}
+
+export function bf6Init(seed: number, level?: Level | null): BfState {
+  const lv6 = BLOCKFALL6_LEVELS[level ?? "normal"];
+  return { ...bfInit(seed), rev: BLOCKFALL_REV_CASCADE, soft: 0, lv6, board: bf6StartBoard(seed | 0, lv6), pts: 0, chained: 0, chain: null };
+}
+
+const cascadeByLevel = new Map<string, ArcadeGame<BfState, ArcadeInputEvent | null>>();
+function cascadeGameFor(level?: Level | null): ArcadeGame<BfState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = cascadeByLevel.get(key);
+  if (!game) {
+    game = {
+      ...blockzoneGame,
+      init: (seed) => bf6Init(seed, level),
+      inputRanges: [
+        inputRange(BF_INPUT_MOVE, [-(BF_W - 1), BF_W - 1]),
+        inputRange(BF_INPUT_TURN, [-1, 1]),
+        inputRange(BF_INPUT_DROP),
+        inputRange(BF_INPUT_HOLD),
+        inputRange(BF_INPUT_DOWN),
+        inputRange(BF_INPUT_SOFT, [0, 1]),
+      ],
+    };
+    cascadeByLevel.set(key, game);
+  }
+  return game;
+}

@@ -279,6 +279,9 @@ export function currentEntry(old: StdEntry): StdEntry {
     };
   }
   if (!Object.hasOwn(revisions, old.type)) return old;
+  // A game re-stamped since (Blockzone's blockfallRev 6, 22 Dec 2026): its own entry stands, and the file's `earlier`
+  // entry comes through here for the revision below.
+  if (old.rev > revisions[old.type as Id]) return old;
   const id = old.type as Id,
     rev = revisions[id],
     engine = GAME_BY_TYPE.get(id)!;

@@ -1,4 +1,7 @@
 /**
+ * goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (23 Dec 2026, the deep dig) play on their own stage, goldrush2.tsx;
+ * the rest of this file is rev 1's.
+ *
  * Gold Rush's stage, reveal and intro example (goldrushRev 1, Retro, Dec 2026; docs/arcade-standard/goldrush.md), to
  * the signed round-3 mockup (docs/mockups/new-games-dec-2026/games/goldrush.md).
  *
@@ -12,7 +15,6 @@
  *  - keys (a computer): arrows / WASD held move, P the prop, T the TNT, E Exit, R Deeper.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
@@ -34,11 +36,14 @@ import {
   type GoldrushState,
 } from "@/lib/arcade/goldrush";
 import { drawGoldrush, GOLDRUSH_BG, GOLDRUSH_PROP_ICON, GOLDRUSH_TNT_SPRITE, GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushPlayGame, goldrushScene } from "@/lib/arcade/goldrush.renderer";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
 import { goldrushSounds } from "@/lib/fx/gameSounds";
 import { goldrushDealOf, GOLDRUSH_TIME_MS, encodeGoldrushRun, replayGoldrushRun, type GoldrushResult } from "@/lib/duel/goldrush";
+import { replayGoldrush2Run, replayGoldrush3Run, type Goldrush2Result } from "@/lib/duel/goldrush2";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { GoldrushPuzzleData } from "@/lib/duel/types";
+import { Goldrush2IntroExample, Goldrush2Stage } from "./goldrush2";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 export const GOLDRUSH_NAME = "Gold Rush";
@@ -49,35 +54,6 @@ export const GOLDRUSH_WIN_HOLD_MS = 3200;
 export const GOLDRUSH_LOSS_HOLD_MS = 2800;
 
 const send = (a: number): PointerPayload => ({ k: GR_INPUT, a, b: 0, c: 0 });
-
-/** The intro still's autopilot: walk the deal's own route (a picture only, never a run). */
-function introInput(state: GoldrushState): ArcadeInputEvent | null {
-  if (state.busy > state.tick) return null;
-  const path = state.cave.path;
-  const i = path.indexOf(state.at);
-  const next = i >= 0 ? path[i + 1] : undefined;
-  if (next === undefined) return null;
-  const W = state.cave.cols;
-  const dx = (next % W) - (state.at % W);
-  const dy = Math.floor(next / W) - Math.floor(state.at / W);
-  const a = dy < 0 ? GR_UP : dy > 0 ? GR_DOWN : dx > 0 ? GR_RIGHT : GR_LEFT;
-  return { t: state.tick + 1, k: GR_INPUT, a, b: 0, c: 0, d: 0 };
-}
-
-function GoldrushIntroExample() {
-  const game = useMemo(() => ({ ...goldrushGameFor("normal"), draw: drawGoldrush }), []);
-  return (
-    <ArtStill
-      game={game}
-      worldW={GOLDRUSH_WORLD_W}
-      worldH={GOLDRUSH_WORLD_H}
-      seed={5}
-      ticks={150}
-      input={introInput}
-      caption="Hold the pad to dig. Grab the gems, brace loose rocks with a prop, and climb out before the lamp dies."
-    />
-  );
-}
 
 /* ───────────────────────── the control band ───────────────────────── */
 
@@ -318,7 +294,13 @@ const KEY_DIRS: Record<string, number> = {
   ArrowLeft: GR_LEFT, a: GR_LEFT, A: GR_LEFT,
 };
 
-function GoldrushStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function GoldrushStage(props: PuzzleStageProps) {
+  const data = goldrushDealOf(props.puzzle);
+  if (data?.goldrushRev === GOLDRUSH_REV_DEPOT || data?.goldrushRev === GOLDRUSH_REV_DEEP) return <Goldrush2Stage data={data} stage={props} />;
+  return <GoldrushStage1 {...props} />;
+}
+
+function GoldrushStage1({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = goldrushDealOf(puzzle);
   const level = data?.level ?? null;
   // The latest state, read by the control band (display only; the stage's own loop owns the run).
@@ -421,11 +403,18 @@ export function goldrushLine(r: Pick<GoldrushResult, "escaped" | "gemsOut" | "pa
   return `${how} at depth ${r.reached}${r.pack ? `: a pack of ${r.pack} lost` : ""}`;
 }
 
+/** goldrushRev 2's and 3's: the value banked and what was lost with it. */
+export function goldrush2Line(r: Pick<Goldrush2Result, "banked" | "trips" | "aboard" | "lostValue">): string {
+  const gone = r.aboard + r.lostValue;
+  return `${r.banked} banked in ${r.trips} ${r.trips === 1 ? "trip" : "trips"}${gone ? `, ${gone} lost on the way` : ""}`;
+}
+
 function GoldrushReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = goldrushDealOf(puzzle);
   if (!data || !myAnswer) return null;
-  const r = replayGoldrushRun(data.seed, myAnswer, data.level ?? null);
-  return <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{goldrushLine(r)}</p>;
+  const depot = data.goldrushRev === GOLDRUSH_REV_DEEP ? replayGoldrush3Run : data.goldrushRev === GOLDRUSH_REV_DEPOT ? replayGoldrush2Run : null;
+  const line = depot ? goldrush2Line(depot(data.seed, myAnswer, data.level ?? null)) : goldrushLine(replayGoldrushRun(data.seed, myAnswer, data.level ?? null));
+  return <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{line}</p>;
 }
 
 /**
@@ -440,22 +429,21 @@ export const goldrushPuzzleParts = {
   check: () => false,
   revealHeading: "Your run",
   instructions: {
-    goal: "Dig for gems through three depths, then climb out with them before the lamp dies.",
+    goal: "Bring the most valuable haul back to the depot before time runs out.",
     how: [
-      { action: "Hold the pad", detail: "to move; moving into dirt digs it. Swipe on the cave works too." },
-      { action: "Gems", detail: "fill your pack. Take all but one on a depth and the chamber at the bottom opens." },
-      { action: "Exit or Deeper:", detail: "at the open chamber, climb the ladder to bank the pack, or take the hatch down where gems are worth more." },
-      { action: "Rocks", detail: "shake when you dig out from under them, then fall. Tap Prop before you step off to brace one." },
-      { action: "TNT", detail: "clears the 3 × 3 where you move next, rocks and beetles too. One a depth." },
+      { action: "Hold the pad", detail: "to move; moving into soil digs it, slower in each deeper layer. Tap for one tile. Tunnels stay open and are quicker." },
+      { action: "Gems", detail: "are worth 2, 6, 15 or 30, more the deeper they lie. They score only once you drive back to the depot." },
+      { action: "TNT", detail: "goes off three seconds after you tap, and clears soil and rock one tile each way. Get out of the square." },
+      { action: "Rocks", detail: "shake when nothing holds them up, then fall. One landing on you destroys the digger." },
     ],
-    score: "Gems out: up to 120 for every gem of all three depths, banked only when you climb out. Escape: 40 with the par lamp left. Lives: 25 with all three kept. Depth: 5 a depth. Total 200.",
+    score: "Banked: a point for every point of gem value you bring back to the depot, up to 200. Total 200.",
   } satisfies PuzzleInstructions,
-  IntroExample: GoldrushIntroExample,
+  IntroExample: Goldrush2IntroExample,
   Stage: GoldrushStage,
   Reveal: GoldrushReveal,
 };
 
-export { GoldrushStage, GoldrushReveal, GoldrushIntroExample };
+export { GoldrushStage, GoldrushReveal, Goldrush2IntroExample };
 
 /** The seed is dealt on the server from the level's proved list; every run is replayed there for scoring. */
 export const goldrushPuzzle: PuzzleDefinition = {
@@ -463,5 +451,5 @@ export const goldrushPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...goldrushPuzzleParts,
   name: gameDisplayName("goldrush"),
-  generate: () => ({ type: "goldrush", seed: 1, goldrushRev: 1 }) satisfies GoldrushPuzzleData,
+  generate: () => ({ type: "goldrush", seed: 1, goldrushRev: 3 }) satisfies GoldrushPuzzleData,
 };
