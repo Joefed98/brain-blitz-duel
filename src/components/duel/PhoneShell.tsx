@@ -24,7 +24,8 @@ import { OfflineBanner } from "@/components/offline/OfflineBanner";
 import { AppRail } from "@/components/app/AppRail";
 import { ScoreFrameContext } from "@/components/frame/ScoreBug";
 import { scoreModeOf } from "@/lib/gameFrame/scoreBug";
-import { ArenaGamePanel, PhoneStatus } from "./ArenaGamePanel";
+import { ArenaGamePanel } from "./ArenaGamePanel";
+import { PuzzleFrameHost } from "@/components/frame/PuzzleFrame";
 import { ArenaScreenTools } from "./ArenaScreenTools";
 import { ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
 import { useKeyHints } from "@/components/frame/KeyHints";
@@ -37,6 +38,7 @@ import { createPortal } from "react-dom";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { ArenaMount, useArenaLayout, useArenaMount, cabinetFits, cabinetLeftOn, ARENA_PANEL_LEFT_W, ARENA_PANEL_W } from "@/lib/gameFrame/arena";
 import { TimerLookContext, useGameTimer } from "@/lib/gameFrame/headerStyle";
+import { useFrameTimerHidden } from "@/lib/gameFrame/frameTimer";
 import { BannerSlot } from "@/components/app/PageAside";
 import { useLayoutMode } from "@/lib/layoutMode";
 import { useHomeBeneath, useNavPlacement, useNavScroll } from "@/components/nav/navigation";
@@ -47,6 +49,9 @@ import { DesktopPresentation, type DesktopPresentationValue } from "@/lib/deskto
 import { LevelMark } from "@/design/components/LevelMark";
 import { FrameLabel } from "@/components/frame/FrameLabel";
 import { HeaderLine } from "@/components/frame/HeaderLine";
+import { OverchargeEvent } from "@/components/frame/OverchargeEvent";
+import { GameMotif } from "@/design/components/GameMotif";
+import { hasMotif } from "@/lib/gameFrame/motif";
 import { RaceStripSlot } from "@/components/frame/RaceStrip";
 import { useFinalRoundActive } from "@/components/moments/lastRoundSignal";
 import { StageBackdrop } from "@/design/components/StageBackdrop";
@@ -208,11 +213,14 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // The thumb row (stage 2a PR 3): the frame's row for a game that has on-screen buttons; empty, and not drawn, until a game moves its buttons in.
   const thumbRowOn = Boolean(frame && type && hasThumbRow(type));
   const [thumbHost, setThumbHost] = useState<HTMLElement | null>(null);
+  const arenaMount = useArenaMount();
   const stage = (
     <div ref={setRegion} data-game-region data-pad-hidden={padHidden ?? undefined} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       {frame && !arcade && type ? <div ref={trayRef} data-game-tray aria-hidden="true" className="game-tray" /> : null}
-      {/* The phone's status panel above the board (Joe, 15 Nov 2026); the arena has the side panel instead. */}
-      {frame && !arcade && type && layoutMode !== "desktop" ? <PhoneStatus type={type} tray={trayRef} /> : null}
+      {/* The puzzle frame (the game redesign's foundation, 14 Dec 2026; components/frame/PuzzleFrame.tsx): the one big
+          figure's slot above the board, the board centred under it, the finish on the board. Phones and tablets; a
+          computer's arena has the side panel instead. */}
+      <PuzzleFrameHost on={Boolean(frame && !arcade && type) && layoutMode !== "desktop" && !arenaMount.arena} type={type}>
       <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held ? "" : " opacity-30"}` : ""}`} data-board-held={locked && held ? "" : undefined}>
         <ControlSchemeContext.Provider value={scheme}>
           <GameKeysOff.Provider value={scheme === "mouse" || scheme === "drag"}>
@@ -223,7 +231,9 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
         </ControlSchemeContext.Provider>
         {thumbRowOn ? <ThumbRowHost setNode={setThumbHost} /> : null}
       </div>
+      </PuzzleFrameHost>
       {overlay}
+      {frame && !arenaMount.arena ? <OverchargeEvent /> : null}
     </div>
   );
   const nameLength = typeof title === "string" ? Math.max(6, title.length) : 12;
@@ -232,7 +242,8 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // headerStyle.ts), and the arena (lib/gameFrame/arena.ts): in the arena the header is not drawn; its name, timer,
   // score and menu go to the side panel once (no doubled timer).
   const gameTimer = useGameTimer();
-  const arenaMount = useArenaMount();
+  // A stage that shows the round's clock in its own art (Bomb Defusal's case) hides the header's timer (lib/gameFrame/frameTimer.ts).
+  const ownClock = useFrameTimerHidden();
   const inArena = arenaMount.arena && Boolean(frame);
   const avatars = true;
   const nameNode =
@@ -256,9 +267,12 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   const mode = scoreModeOf(label);
   const room = mode === "room";
   const final = useFinalRoundActive() && room;
-  // The live round's header (the header build, 30 Nov 2026; header-line.css): the game's name as a quiet label, the round line under it
-  // (the race strip, FINAL ROUND), the score and the menu on the right, the timer in the middle; 52 px. No player card, no difficulty
-  // mark, no "Round n of N": the round title says it, and the final round keeps FINAL ROUND.
+  // The live round's header (Hybrid A with the red countdown, signed Dec 2026; docs/mockups/game-header-dec-2026/final/README.md;
+  // header-line.css): 52 px. Left, the 46 px timer ring round the game's 28 px motif (red seconds in its place for the last ten);
+  // then the game's full name, with the race strip under it in a room's arcade round (FINAL and your own dot alone in the final
+  // round); right, the gold score (or practice's best, or a room puzzle's place), a hairline and the 44 x 44 menu. One look for
+  // every live phone header: the player's stored Bar / Ring / Chip now applies to the computer's side panel only.
+  const motif = type && hasMotif(type) ? <GameMotif type={type} size={28} data-frame-motif="" /> : null;
   const header = inArena ? null : (
     <div
       data-round-heading
@@ -266,22 +280,27 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       data-game-frame-header
       data-header-style="mockup"
       data-header-layout="label"
-      data-game-timer={gameTimer}
+      data-header-look="hybrid"
+      data-game-timer="hybrid"
       data-arcade-header={arcade ? "" : undefined}
+      data-header-strip={arcade && room ? "" : undefined}
       className="game-frame-header"
       style={NO_SELECT_STYLE}
     >
+      <div data-frame-timer data-arcade-timer={arcade ? "" : undefined} data-own-clock={ownClock ? "" : undefined} data-no-clock={timer ? undefined : ""} className="game-frame-timer">
+        {timer ? <TimerLookContext.Provider value={{ kind: "hybrid", place: "header", motif }}>{timer}</TimerLookContext.Provider> : null}
+        {/* No clock, or a stage that owns it (Bomb Defusal's case): the motif alone, the ring's place kept. */}
+        {!timer || ownClock ? <span aria-hidden="true" data-frame-motif-only="" className="game-frame-motif-only">{motif}</span> : null}
+      </div>
       <div data-header-left className="game-frame-left">
         <FrameLabel type={type} title={title} />
         <HeaderLine arcade={arcade} room={room} final={final} />
         {ping}
       </div>
-      <div data-frame-timer data-arcade-timer={arcade ? "" : undefined} className="game-frame-timer">
-        <TimerLookContext.Provider value={{ kind: gameTimer, place: "header" }}>{timer}</TimerLookContext.Provider>
-      </div>
       <div data-header-right className="game-frame-right">
         {score}
         {frame?.topAction}
+        <span aria-hidden="true" className="game-frame-rule" />
         <GameMenu type={type} onHelp={onHelp} />
       </div>
     </div>
@@ -507,7 +526,10 @@ function geometryReading(): { key: string; insets: boolean } {
   const insets = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map((v) => parseFloat(v) || 0);
   const dvh = parseFloat(cs.height) || 0;
   probe.remove();
-  return { key: `${window.innerWidth}x${window.innerHeight}:${dvh}:${insets.join(",")}`, insets: insets.some((v) => v > 0) };
+  // The puzzle frame placing its board (components/frame/PuzzleFrame.tsx): unsettled until its placement is confirmed.
+  const region = document.querySelector("[data-game-region]");
+  const placing = region ? `:${region.hasAttribute("data-frame-pending") ? "placing" : (region.getAttribute("data-frame-placed") ?? "")}` : "";
+  return { key: `${window.innerWidth}x${window.innerHeight}:${dvh}:${insets.join(",")}${placing}`, insets: insets.some((v) => v > 0) };
 }
 
 function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) {

@@ -48,7 +48,8 @@ import {
   type BullseyeState,
 } from "../src/lib/arcade/bullseye";
 import { encodeBullseyeRun, replayBullseyeRun } from "../src/lib/duel/bullseye";
-import { generateBullseye } from "../src/lib/duel/arcade.server";
+import { generateBullseye, pinBullseyePreComeback } from "../src/lib/duel/arcade.server";
+import { BULLSEYE_REV_COMEBACK, FP_STD_SPEC } from "../src/lib/arcade/flight10";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { buildArcadeReveal } from "../src/lib/arcade/reveal";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -188,10 +189,15 @@ console.log(`  ${runs} runs on bullRev 9 (dead-centre darts ${deadSeen}, streak 
 
 /* ============================== 4. Rooms, help, art ============================== */
 section("Rooms deal bullRev 9; help and art");
-ok(generateBullseye().bullRev === BULLSEYE_REV_STD, "rooms deal bullRev 9");
-ok(LIVE_BANDS.bullseye.rev === BULLSEYE_REV_STD && (LIVE_BANDS.bullseye as any).std === BULLSEYE_STD_SPEC, "LIVE_BANDS lists bullRev 9 and its spec");
-ok(PUZZLE_INSTRUCTIONS.bullseye.score.includes(stdHelpLines(BULLSEYE_STD_SPEC)), "the help states the standard's parts");
-ok(PUZZLE_INSTRUCTIONS.bullseye.how.some((h) => h.detail.includes("about +2 or +3 more")) && PUZZLE_INSTRUCTIONS.bullseye.how.some((h) => h.detail.includes("shared between the darts that have one")) && !PUZZLE_INSTRUCTIONS.bullseye.how.some((h) => /\+7|42/.test(h.detail)), "the help's dead-centre lines describe the shared 20");
+// Flightpath's comeback (bullRev 10, 18 Dec 2026; flight10-check) is pinned off here: this is the deal before it. Its
+// help and LIVE_BANDS line moved on to the comeback, so the last three lines say so (the darts' help went with the darts).
+pinBullseyePreComeback(true);
+const bullDealt = generateBullseye().bullRev;
+pinBullseyePreComeback(false);
+ok(bullDealt === BULLSEYE_REV_STD, "rooms deal bullRev 9 before the comeback");
+ok(LIVE_BANDS.bullseye.rev === BULLSEYE_REV_COMEBACK && (LIVE_BANDS.bullseye as any).std === FP_STD_SPEC && BULLSEYE_STD_SPEC.rev === BULLSEYE_REV_STD, "LIVE_BANDS lists the comeback's bullRev 10 and its spec; bullRev 9 keeps its own spec");
+ok(PUZZLE_INSTRUCTIONS.bullseye.score.includes(stdHelpLines(FP_STD_SPEC)), "the help states the comeback's standard parts");
+ok(!PUZZLE_INSTRUCTIONS.bullseye.how.some((h) => /dart/i.test(h.detail) || /\+7|42/.test(h.detail)), "the help no longer describes the darts' dead-centre lines");
 {
   // The dead-centre pop shows what that dart added: its share on bullRev 9 (the pops add up to 20), 7 on bullRev 8.
   let pops = 0;

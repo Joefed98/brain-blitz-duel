@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit Duel gallery – the reveal's run picture</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/cd.css">
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Joulz games gallery · Circuit Duel · mockups only</div>
+  <nav class="pg-nav"><a href="../index.html">All three games</a><a href="index.html">Circuit Duel</a><a href="01-play.html">Live play</a><a href="02-finishes.html">Win and loss</a><a href="03-reveal.html" aria-current="page">Reveal</a></nav>
+  <h1>Circuit Duel · the reveal</h1>
+  <p class="kick">Today's run picture kept (the final board with the run lit on it, four big numbers) and brought to the same bar: the board as wide as the phone, the run drawn in the live game's art, sources numbered in order and the way it ran marked. Both pictures are the stored runs replayed through the real sim, as today's <b>circuitTraceOf</b> does.</p>
+
+  <h2>The win run (198, no burn-outs)</h2>
+  <div id="r1"></div>
+  <h2>The loss run (38, three burn-outs)</h2>
+  <div id="r2"></div>
+  <div class="notes">
+    <div class="note"><h3>What changed</h3><ul>
+      <li><b>The board fills the width</b> (366 px on 390, 351 on 375; today it is capped at 300 px with space round it), with the score's numbers above it in one row and fresh tiles, the main figure, in gold and largest.</li>
+      <li><b>The run in the game's own art:</b> the final board's tiles as the same raised panels with dim copper wire (round 2), sparks where the wire still live at the end joins, the run as lit wire on them (fresh gold, overdrive white-hot, loops cyan), a small arrow in single-visit tiles showing the way it ran, each source a numbered gold socket (1, 2, 3 in order), each burn-out a red tile with a cross, and the pulse where a live run ended.</li>
+      <li><b>The score</b> is the reveal's own stored score (top right); on 390 × 844 the four parts list under the key and practice's Back and Play again under them. On 375 × 667 the parts fold away (the room reveal's See breakdown) so nothing scrolls.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag disp">Display only</span>The same trace (circuitTraceOf) and picture (paintCircuitRun) upgraded; nothing graded.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/cd.js"></script>
+<script>
+CD.sheet("r1", { today: "reveal", scene: "revealWin" });
+CD.sheet("r2", { today: "reveal-loss", scene: "revealLoss" });
+CD.start(0);
+</script>
+</body>
+</html>

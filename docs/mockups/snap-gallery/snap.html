@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snap · gallery mockup (Dec 2026)</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/speed.css"><link rel="stylesheet" href="assets/r2.css">
+<link rel="stylesheet" href="assets/snap.css">
+<script src="assets/kit.js"></script>
+</head>
+<body class="phone r2 snap">
+<!--
+  One Snap phone, drawn from the real deal in assets/data.json (seed 10003, the first half's generateSnap).
+  ?s=play&at=early|late   a live round (card 8 at 1.3 s a card, card 53 at 0.7 s)
+  ?s=sweep&p=0..1         the rule change: a light sweep crosses the table and the rule rail (no banner)
+  ?s=win                  the deck lights up with the average
+  ?s=loss                 the missed card, frozen red
+  ?s=reveal               the answer reveal with a picture of the run
+  Mockup only: nothing here changes the rules, the deal or the scoring.
+-->
+<header class="gf"></header>
+<div class="fig" id="fig"></div>
+<div class="rail" id="rail"></div>
+<main class="stage board" id="stage"></main>
+<div class="ctl" id="ctl"></div>
+<div class="bottom-strip"></div>
+<script src="assets/snap.js"></script>
+</body></html>

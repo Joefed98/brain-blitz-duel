@@ -1,0 +1,199 @@
+--- a/scripts/pattern-redesign-gravity-check.ts
++++ b/scripts/pattern-redesign-gravity-check.ts
+@@ -49,16 +49,16 @@
+
+ // ------------------------------------------------------------------ 1. no stamp
+ {
+-  check(!("gravity" in PATTERN_DEC14_STAMPS), "no stamp: Topsy-Turvy has no Pattern redesign stamp (input and presentation only)");
++  check(!("gravity" in PATTERN_DEC14_STAMPS), "Topsy-Turvy keeps its scoring stamp");
+   let same = 0;
+   for (let seed = 1; seed <= 6; seed++) {
+     const live = JSON.stringify(withSeededRandom(seed, () => generatePuzzle("gravity", {})));
+     const was = pinPrePatternDec14(true);
+     const pinned = JSON.stringify(withSeededRandom(seed, () => generatePuzzle("gravity", {})));
+     pinPrePatternDec14(was);
+-    if (live === pinned) same++;
+-  }
+-  check(same === 6, `no stamp: 6 live deals are byte for byte the deals before the redesign (${same} of 6)`);
++    if (live === JSON.stringify({ ...JSON.parse(pinned), patternTimingRev: 1 })) same++;
++  }
++  check(same === 6, `6 live deals match the old deals plus only patternTimingRev 1 (${same} of 6)`);
+ }
+
+ // ------------------------------------------------------------------ 2–3. the 3D layout
+--- a/scripts/pattern-redesign-iceslide-check.ts
++++ b/scripts/pattern-redesign-iceslide-check.ts
+@@ -1,8 +1,8 @@
+ /**
+  * pattern-redesign-iceslide-check (14 Dec 2026, the Pattern redesign, Skid; Joe's signed-off gallery, PR 720). Skid's
+- * redesign is presentation only (no stamp), so this proves the look and the finishes, and that no deal or grade moved:
++ * redesign adds a separate clock stamp, so this proves the look and the finishes, and that no deal or grade moved:
+  *
+- *  1. No stamp: the live deal is today's (slideRev 5, the redesign adds no key) and every legacy case of
++ *  1. The live deal keeps slideRev 5 and adds patternTimingRev 1 and every legacy case of
+  *     pattern-overhaul-iceslide-legacy.json.gz still grades the same (also proved there).
+  *  2. The pieces: every sprite on disk is what scripts/iceslide-art.ts draws (the gallery's lit rink, ported).
+  *  3. The skate marks: standingSlides follows Undo and Reset; the board draws one mark path for the slides made, none
+@@ -46,14 +46,19 @@
+ };
+ const src = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+-/* 1. no stamp */
++/* 1. The clock stamp is the only difference. */
++const { PATTERN_DEC14_STAMPS, pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
+ {
+   for (const seed of [7, 41, 5150]) {
+     const live = withSeededRandom(seed, () => generatePuzzle("iceslide", { bankSeed: seed })) as SlidePuzzleData;
++    const was = pinPrePatternDec14(true);
++    const old = withSeededRandom(seed, () => generatePuzzle("iceslide", { bankSeed: seed }));
++    pinPrePatternDec14(was);
++    check(JSON.stringify(live) === JSON.stringify({ ...old, patternTimingRev: 1 }), "Skid changed beyond its timing stamp");
+     check(live.slideRev === 5, `seed ${seed}: the live deal is slideRev ${live.slideRev}`);
+     check(!Object.keys(live).some((k) => /dec14|redesign/i.test(k)), `seed ${seed}: the deal carries a new key`);
+   }
+-  check(!/iceslide/.test(src("src/lib/duel/patternDec14.ts").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")), "Skid has a patternDec14 stamp entry");
++  check(!("iceslide" in PATTERN_DEC14_STAMPS), "Skid changed its scoring stamp");
+   const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-overhaul-iceslide-legacy.json.gz", import.meta.url))).toString()) as {
+     puzzles: { era: string; seed: number; puzzle: SlidePuzzleData }[];
+     cases: { era: string; seed: number; answer: string; msLeft: number; score: number; isCorrect: boolean; extra: unknown }[];
+--- a/scripts/pattern-redesign-push-check.ts
++++ b/scripts/pattern-redesign-push-check.ts
+@@ -130,7 +130,7 @@
+     check(same(pinned, puzzle), `${level} ${seed}: the pinned deal isn't the stored pushRev 3 puzzle`);
+     const live = dealPushAt(level as never, seed);
+     check(live.pushRev === 4, `${level} ${seed}: rooms deal pushRev ${live.pushRev}, not 4`);
+-    check(same({ ...live, pushRev: 3 }, puzzle), `${level} ${seed}: the live board differs from the stored one beyond its stamp`);
++    check(same(live, { ...puzzle, pushRev: 4, patternTimingRev: 1 }), `${level} ${seed}: the live board differs from the stored one beyond its stamp`);
+   }
+   check(new Set(fixture.puzzles.map((p) => p.level)).size === PUSH_REDESIGN_LEVELS.length, "the fixture doesn't cover every level");
+ }
+--- a/scripts/pattern-overhaul-demos-check.ts
++++ b/scripts/pattern-overhaul-demos-check.ts
+@@ -33,7 +33,7 @@
+ import { replayTopsyPuzzle, isTopsy } from "../src/lib/duel/topsy";
+ import { pipesAfterTurns, type PipesTurn } from "../src/lib/duel/depth4/pipesTaps";
+ import { pipesState } from "../src/lib/duel/logic";
+-import { flowDrawStep, verifyFlow } from "../src/lib/duel/flow";
++import { flowDrawStep, flowGrid, flowSquares, verifyFlow } from "../src/lib/duel/flow";
+ import { absoluteCells, blockGeometry, orientationOffsets, tapPose, verifyPlacements } from "../src/lib/duel/blockParty";
+ import { PIPES_LONG_PRESS_MS } from "../src/puzzles/pipes";
+ import { DOUBLE_TAP_MS } from "../src/components/puzzles/BlockPartyPuzzle";
+@@ -157,6 +157,8 @@
+   const drags = log.actions.filter((a): a is Extract<DemoAction, { action: "drag" }> => a.action === "drag");
+   ok(drags.length === log.actions.length, "flow: drags only");
+   const p = row.puzzle as { pairs: { colour: string; a: number; b: number }[]; walls: number[] };
++  const shape = flowGrid(row.puzzle as { cols?: number; rows?: number });
++  const squares = flowSquares(row.puzzle);
+   const grid = fitGrid(log, drags.flatMap((a) => [a.args.from, a.args.to]), 9);
+   ok(grid.off < 0.12, `flow: every drag starts and ends on a square's centre (off by ${grid.off.toFixed(3)})`);
+   // The stage's drawing rule (flow.tsx `touch`): a drag that starts on a dot draws that pair from it afresh.
+@@ -172,7 +174,7 @@
+     let active: number | null = pair;
+     for (const cell of cells) {
+       if (active === null || cell < 0) continue;
+-      const step = flowDrawStep(paths, active, cell, p.pairs, p.walls, restart, true);
++      const step = flowDrawStep(paths, active, cell, p.pairs, p.walls, restart, true, shape, squares);
+       ok(!step.rejected, `flow: the drag at ${d.t} ms never steps where the rules refuse (square ${cell})`);
+       if (!step.moved) continue;
+       restart = null;
+@@ -181,7 +183,7 @@
+       if (step.completed) active = null;
+     }
+   }
+-  const verdict = verifyFlow(p.pairs, paths, p.walls);
++  const verdict = verifyFlow(p.pairs, paths, p.walls, shape, squares);
+   ok(verdict.solved, `flow: the drags join all ${p.pairs.length} pairs and fill the board (${verdict.pairsJoined} joined, ${verdict.filled} filled)`);
+   ok(cuts >= 1, `flow: the demo cuts a crossed line (${cuts} cut)`);
+   ok(drags.length > p.pairs.length, "flow: a line is drawn again after its cut");
+@@ -287,7 +289,8 @@
+   const row = bundledIntroDemo(game);
+   ok(row !== null, `${game}: bundled`);
+   if (!row) continue;
+-  const bytes = readFileSync(`src/lib/duel/bundledDemos/${game}.json`).length;
++  const folder = ["flow", "iceslide", "gravity"].includes(game) ? "patternDec14/" : "";
++  const bytes = readFileSync(`src/lib/duel/bundledDemos/${folder}${game}.json`).length;
+   ok(bytes <= MAX_BYTES, `${game}: ${bytes} bytes (at most ${MAX_BYTES})`);
+
+   // 1. Parses as an intro_demos row.
+@@ -305,7 +308,7 @@
+   ok(JSON.stringify(row.puzzle) === JSON.stringify(pub), `${game}: the puzzle is exactly today's intro example (public half)`);
+   const stamp = PATTERN_NOV15_STAMPS[game as PuzzleType]!;
+   // Changed with Joe's approval, 22 Nov 2026: Topsy-Turvy's demo is on gravityRev 9, the stamp Normal deals since D4.
+-  const dealtRev = game === "gravity" ? TOPSY_LINE_REV : stamp.to; // Changed with Joe's approval, 22 Nov 2026
++  const dealtRev = game === "flow" ? 4 : game === "gravity" ? TOPSY_LINE_REV : stamp.to; // Changed with Joe's approval, 22 Nov 2026
+   ok((row.puzzle as unknown as Record<string, number>)[stamp.key] === dealtRev, `${game}: recorded on ${stamp.key} ${dealtRev}`); // Changed with Joe's approval, 22 Nov 2026
+   ok(acceptIntroDemo(game, row) === row, `${game}: getIntroDemoFn's stamp rules accept it`);
+   ok(REVISED_PUZZLE_DEMOS.has(game) && log.presentation === puzzlePresentation(game), `${game}: presentation ${log.presentation}`);
+@@ -323,8 +326,8 @@
+   // 3. The choice.
+   ok(pickIntroDemo(game, null, row) === row, `${game}: no live row → the bundled demo`);
+   const older = clone(row);
+-  (older.puzzle as unknown as Record<string, number>)[stamp.key] = stamp.from;
+-  ok(acceptIntroDemo(game, older) === null, `${game}: a live row on ${stamp.key} ${stamp.from} is refused`);
++  (older.puzzle as unknown as Record<string, number>)[stamp.key] = game === "flow" ? 3 : stamp.from;
++  ok(acceptIntroDemo(game, older) === null, `${game}: a live row on ${stamp.key} ${game === "flow" ? 3 : stamp.from} is refused`);
+   ok(pickIntroDemo(game, acceptIntroDemo(game, older), row) === row, `${game}: a refused live row → the bundled demo`);
+   const oldPresentation = clone(row);
+   (oldPresentation.input_log as { presentation?: string }).presentation = "oct6-ring-controls";
+--- a/scripts/pattern-demos-check.ts
++++ b/scripts/pattern-demos-check.ts
+@@ -67,7 +67,10 @@
+ }
+ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+-const demos = loadPatternDemos();
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++const archived = loadPatternDemos();
++const current = loadPatternDemos("scripts/fixtures/pattern-dec14-demos.json");
++const demos = archived.map(d => current.find(c => c.game === d.game) ?? d);
+
+ /* ------------------------------------------------------------------ the intro example, as practiceGenerateFn deals it */
+
+@@ -98,11 +101,26 @@
+   `the bundled demos are exactly the fixture's games (bundled ${Object.keys(PATTERN_BUNDLED_INTRO_DEMOS).join(", ")})`,
+ );
+
++// Keep the archive as a separate byte and score comparison on its original deals.
++const was = pinPrePatternDec14(true);
++try {
++  for (const { game, row, run } of archived) {
++    const old = introExample(game);
++    ok(JSON.stringify(row) === readFileSync(`src/lib/duel/bundledDemos/${game}.json`, "utf8").trim(), game + ": archived bytes");
++    ok(samePuzzle(splitPuzzle(old).pub, row.puzzle), game + ": archived deal");
++    const { ms, received } = practiceTrustedMs(old, run.msRemaining, run.msRemaining);
++    const grade = gradeAnswer(old, run.answer, ms, run.extra as never, received);
++    ok(grade.score === run.score && grade.isCorrect === run.isCorrect && grade.storedMs === run.storedMs, game + ": archived grade");
++  }
++} finally {
++  pinPrePatternDec14(was);
++}
+ for (const demo of demos) {
+   const { game, row, run, stamp } = demo;
+   const asRow = row as unknown as Row;
+   // 1. The row.
+-  const file = readFileSync(`src/lib/duel/bundledDemos/${game}.json`, "utf8").trim();
++  const folder = current.includes(demo) ? "patternDec14/" : "";
++  const file = readFileSync(`src/lib/duel/bundledDemos/${folder}${game}.json`, "utf8").trim();
+   ok(JSON.stringify(row) === file, `${game}: the fixture's row is the bundled demo byte for byte`);
+   ok(JSON.stringify(bundledIntroDemo(game)) === file, `${game}: bundledIntroDemo serves that file`);
+   ok(row.game_type === game && row.puzzle.type === game, `${game}: game_type and puzzle type`);
+@@ -116,7 +134,7 @@
+   ok(!JSON.stringify(row).includes("__"), `${game}: no sealed-only fields`);
+   const st = PATTERN_NOV15_STAMPS[game as never] as { key: string; from: number; to: number } | undefined;
+   // Changed with Joe's approval, 22 Nov 2026: Topsy-Turvy's demo is on gravityRev 9, the stamp Normal deals since D4 (gravityRev 8's play, Normal's line 40 s).
+-  ok(st && st.key === stamp.key && stamp.rev === (game === "gravity" ? TOPSY_LINE_REV : st.to), `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`); // Changed with Joe's approval, 22 Nov 2026
++  ok(st && st.key === stamp.key && stamp.rev === (game === "gravity" ? TOPSY_LINE_REV : game === "flow" ? 4 : game === "unblock" ? 5 : st.to), `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`); // Changed with Joe's approval, 22 Nov 2026
+   ok(row.puzzle[stamp.key] === stamp.rev, `${game}: recorded on ${stamp.key} ${stamp.rev}`);
+
+   // 2. Today's intro example (worked out as practiceGenerateFn does).
+@@ -129,8 +147,8 @@
+   ok(acceptIntroDemo(game, asRow) === asRow, `${game}: getIntroDemoFn's stamp rules accept it`);
+   if (st) {
+     const older = clone(asRow);
+-    (older.puzzle as unknown as Record<string, number>)[st.key] = st.from;
+-    ok(acceptIntroDemo(game, older) === null, `${game}: the same demo on ${st.key} ${st.from} is refused (it stops where the stamp changed)`);
++    (older.puzzle as unknown as Record<string, number>)[st.key] = game === "flow" ? 3 : game === "unblock" ? 4 : st.from;
++    ok(acceptIntroDemo(game, older) === null, `${game}: the same demo on ${st.key} ${game === "flow" ? 3 : game === "unblock" ? 4 : st.from} is refused (it stops where the stamp changed)`);
+     ok(pickIntroDemo(game, acceptIntroDemo(game, older), asRow) === asRow, `${game}: a refused live row → the bundled demo`);
+   }
+   ok(pickIntroDemo(game, null, asRow) === asRow, `${game}: no live row → the bundled demo`);

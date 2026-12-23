@@ -31,6 +31,8 @@ import { generatePuzzle, gradeAnswer } from "@/lib/duel/generate.server";
 import { ACTIVE_PUZZLE_TYPES, RETIRED_PUZZLE_TYPES, puzzleDef } from "@/lib/duel/registry";
 import type { PuzzleData } from "@/lib/duel/types";
 import { REMOVED_PUZZLE_TYPES, scoreStoredRound } from "@/lib/duel/removedGames";
+import { setDealPin } from "@/lib/duel/dealEra";
+import { BT_REV_LOGIC } from "@/lib/duel/ballTrackLogic";
 
 const samples = Number(process.argv[2] ?? 5);
 const failures: string[] = [];
@@ -130,7 +132,16 @@ for (const type of [...ACTIVE_PUZZLE_TYPES, ...RETIRED_PUZZLE_TYPES]) {
   for (let i = 0; i < samples; i++) {
     let puzzle: PuzzleData;
     try {
-      puzzle = generatePuzzle(type);
+      // Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11, on the
+      // puzzle scoring standard, no arcade breakdown); every other Ball Tracker sample is the arcade marble run as
+      // rooms dealt it before, so its arcade breakdown stays checked.
+      const preLogic = type === "balltrack" && i % 2 === 1;
+      if (preLogic) setDealPin("balltrackPreLogic", true);
+      try {
+        puzzle = generatePuzzle(type);
+      } finally {
+        if (preLogic) setDealPin("balltrackPreLogic", false);
+      }
     } catch (error) {
       skipped.push(`${type}: generate failed (${(error as Error).message})`);
       break;
@@ -164,7 +175,8 @@ for (const type of [...ACTIVE_PUZZLE_TYPES, ...RETIRED_PUZZLE_TYPES]) {
         if (rows.length > 1 && !html.includes("data-reveal-summary")) failures.push(`${type}: stored breakdown with no "See breakdown" tap`);
         html += renderToString(<RevealBreakdownRows rows={rows} />);
       }
-      if (ARCADE_REVEAL_TYPES.includes(type)) {
+      const logicBallTrack = type === "balltrack" && ((puzzle as { btRev?: number }).btRev ?? 0) >= BT_REV_LOGIC;
+      if (ARCADE_REVEAL_TYPES.includes(type) && !logicBallTrack) {
         const first = reveal?.lines[0] ?? "";
         // Oct 2026 score-band rounds: the breakdown ends on the stored total (scoreBands.ts bandLines).
         const banded = puzzleUsesBands(puzzle as unknown as { type: string } & Record<string, unknown>);

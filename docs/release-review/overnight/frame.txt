@@ -1,0 +1,18 @@
+125 |         name: game,
+126 |         mode: "practice",
+127 |         search: { page: game },
+128 |         plain: true,
+129 |         go: async (p) => {
+130 |           await p.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
+                                                                 ^
+TimeoutError: click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('[data-game-page-play]').first()
+
+  log: [ "  - waiting for locator('[data-game-page-play]').first()" ],
+
+      at scripts/puzzle-frame-check.ts:130:60
+      at openThemeScreen (scripts/theme-screens.ts:1237:31)
+      at processTicksAndRejections (native:7:39)
+
+Bun v1.4.2 (Linux x64)

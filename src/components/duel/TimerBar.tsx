@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/motion";
 import { fx } from "@/lib/fx";
 import { useTimerLook } from "@/lib/gameFrame/headerStyle";
-import { timerStep } from "@/lib/gameFrame/timerColour";
+import { TIMER_FINAL_MS, timerStep } from "@/lib/gameFrame/timerColour";
 import { stopWarning10, playCueSlot, playVoice, playWarningTick } from "@/lib/sound";
 import "@/components/frame/timer.css";
 
@@ -95,6 +95,43 @@ export function TimerBar({ msRemaining, totalMs, active, endedEarly = false, run
   // The hooks every look carries: look, place, step and (live, last ten seconds, motion allowed) the pulse.
   const pulse = finalTen && !reduced ? "" : undefined;
   const sliding = reduced || !smooth ? "" : " is-smooth";
+  if (look.kind === "hybrid") {
+    // Hybrid A with the red countdown (signed Dec 2026; docs/mockups/game-header-dec-2026/final/README.md): a 46 px ring that always
+    // drains against the whole round (no refill at the colour change), the game's 28 px motif in its centre, and from 10,000 ms the
+    // red seconds in the motif's place (the ceiling of the remaining seconds: 9,001 ms still reads 10, 1 ms reads 1; 0 at expiry while
+    // mounted). Only the digit pulses (brightness, once a second; timer.css); never the arc. Paused, finished, at zero or under
+    // reduced motion (the app's or the system's) the digit is steady. The digit and the ring are decorative: the one role="timer"
+    // label above says the time, as before.
+    const digits = remaining <= TIMER_FINAL_MS;
+    const digitPulse = digits && active && !endedEarly && remaining > 0 && !reduced ? "" : undefined;
+    return (
+      <div ref={root} className="game-timer" data-timer-look="hybrid" data-timer-place={look.place} data-timer-step={step} data-timer-digits={digits ? seconds : undefined} aria-label={label} role="timer">
+        <svg viewBox="0 0 46 46" className="game-timer-ring" aria-hidden="true">
+          <circle cx="23" cy="23" r="21" className="timer-ring-track" />
+          <circle
+            cx="23"
+            cy="23"
+            r="21"
+            pathLength="100"
+            strokeDasharray="100"
+            strokeDashoffset={100 - progress * 100}
+            transform="rotate(-90 23 23)"
+            className={`timer-ring-fill${sliding}`}
+            data-empty={progress <= 0 ? "" : undefined}
+          />
+        </svg>
+        {digits ? (
+          <span aria-hidden="true" data-countdown-digit="" data-timer-digit-pulse={digitPulse} className="game-timer-digit">
+            {seconds}
+          </span>
+        ) : (
+          <span aria-hidden="true" data-timer-motif="" className="game-timer-motif">
+            {look.motif}
+          </span>
+        )}
+      </div>
+    );
+  }
   if (look.kind === "bar") {
     return (
       <div ref={root} className="game-timer" data-timer-look="bar" data-timer-place={look.place} data-timer-step={step} data-timer-pulse={pulse} aria-label={label} role="timer">

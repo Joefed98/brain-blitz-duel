@@ -40,7 +40,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { curlingGameFor, CURL_AIM, CURL_INPUT_SWEEP, CURL_INPUT_THROW, CURL_START_MAX, CURL_TRAVEL, CU, type CurlingState } from "../../../src/lib/arcade/curling";
+import { curlingGameFor, CURL_AIM, CURL_INPUT_SWEEP, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_START_MAX, CURL_TRAVEL, CU, type CurlingState } from "../../../src/lib/arcade/curling";
 import { perfectPlan, planEvents, searchThrows, sheetOf, theirsIn, throwEvent, type Throw } from "../../curling-oracle";
 import { driveEvents, idle, type SkillBot } from "../bot";
 import { curlAidsFor, type CurlAids, curlWeightFromSwipeV3, swipeForWeightV3 } from "../../../src/lib/arcade/curling";
@@ -51,16 +51,21 @@ const WITNESS = {
   2: new URL("../../fixtures/curling-witness-v2.json", import.meta.url),
   3: new URL("../../fixtures/curling-witness-v3.json", import.meta.url),
   4: new URL("../../fixtures/curling-witness-v4.json", import.meta.url),
+  5: new URL("../../fixtures/curling-witness-v5.json", import.meta.url),
 } as const;
 const witnesses: Record<number, Map<number, Throw[]>> = {};
 /** The level banks' witnesses (curling-bank.ts --level), by level. */
 const LEVEL_WITNESS = new URL("../../fixtures/curling-witness-levels.json", import.meta.url);
-let levelWitnesses: Map<string, Throw[]> | null = null;
-function levelWitnessFor(level: string, seed: number): Throw[] | null {
+/** curlRev 5's level banks' witnesses (curling-bank.ts --rev=5 --level). */
+const LEVEL_WITNESS_V5 = new URL("../../fixtures/curling-witness-levels-v5.json", import.meta.url);
+const levelWitnessMaps: Record<number, Map<string, Throw[]>> = {};
+function levelWitnessFor(level: string, seed: number, rev = 4): Throw[] | null {
+  const file = rev >= 5 ? LEVEL_WITNESS_V5 : LEVEL_WITNESS;
+  let levelWitnesses = levelWitnessMaps[rev >= 5 ? 5 : 4];
   if (!levelWitnesses) {
-    levelWitnesses = new Map();
-    if (existsSync(LEVEL_WITNESS)) {
-      const all = JSON.parse(readFileSync(LEVEL_WITNESS, "utf8")) as Record<string, { seed: number; throws: number[][] }[]>;
+    levelWitnesses = levelWitnessMaps[rev >= 5 ? 5 : 4] = new Map();
+    if (existsSync(file)) {
+      const all = JSON.parse(readFileSync(file, "utf8")) as Record<string, { seed: number; throws: number[][] }[]>;
       for (const lv of ["easy", "hard", "expert"]) {
         for (const w of all[lv] ?? []) {
           levelWitnesses.set(`${lv}:${w.seed}`, w.throws.map((t) => ({ sx: t[0]!, bx: t[1]!, by: t[2]!, weight: t[3]!, turn: t[4]! })));
@@ -70,7 +75,7 @@ function levelWitnessFor(level: string, seed: number): Throw[] | null {
   }
   return levelWitnesses.get(`${level}:${seed}`) ?? null;
 }
-function witnessFor(seed: number, rev: 1 | 2 | 3 | 4): Throw[] | null {
+function witnessFor(seed: number, rev: 1 | 2 | 3 | 4 | 5): Throw[] | null {
   if (!witnesses[rev]) {
     const map = new Map<number, Throw[]>();
     if (existsSync(WITNESS[rev])) {
@@ -132,14 +137,15 @@ function swipedWeight(ideal: number, human: { power: (scale?: number) => number 
 }
 
 export const bot: SkillBot = ({ seed, human, rev, game: given }) => {
-  const r: 1 | 2 | 3 | 4 = rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1;
+  // curlRev 5 (Dec 2026): curlRev 4's play between the red team's throws; its sweeping is taps (carry only, no side).
+  const r: 1 | 2 | 3 | 4 | 5 = rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1;
   // A level's game (its reds in the state's `lvl`) is played as given; Normal builds its own as it always has.
   const lvl = r >= 4 && given ? (given.init(seed) as CurlingState).lvl : undefined;
   const game = lvl ? (given as typeof normalGame) : curlingGameFor(r);
   const aids = curlAidsFor(lvl ?? null);
   const lineK = aids.aimPart === 0 ? NO_LINE : aids.aimPart === 1 ? FULL_PATH : 1;
   if (human.level === "perfect") {
-    const plan = (lvl ? levelWitnessFor(lvl, seed) : witnessFor(seed, r)) ?? perfectPlan(seed, 3, 30, r, lvl);
+    const plan = (lvl ? levelWitnessFor(lvl, seed, r) : witnessFor(seed, r)) ?? perfectPlan(seed, 3, 30, r, lvl);
     if (plan) return { events: planEvents(seed, plan, 0, r, lvl).events };
   }
   let throwAt = -1;
@@ -193,7 +199,7 @@ export const bot: SkillBot = ({ seed, human, rev, game: given }) => {
           const wide = planned.targetX - stopX;
           // A bend also carries it: only bend a stone that is not already running long.
           // One short stroke, as hard as the miss is wide (a bend runs on for most of a second after it).
-          if (r >= 2 && !carryOnly && Math.abs(wide) > 10 * CU && stopY >= planned.targetY - 8 * CU) {
+          if (r >= 2 && r < 5 && !carryOnly && Math.abs(wide) > 10 * CU && stopY >= planned.targetY - 8 * CU) {
             side = wide < 0 ? -1 : 1;
             nudge = Math.max(5, Math.min(60, Math.round(Math.abs(wide) / CU / 2)));
             sweepUntil = -1;
@@ -201,6 +207,11 @@ export const bot: SkillBot = ({ seed, human, rev, game: given }) => {
             side = 0;
             sweepUntil = t + 20;
           } else sweepUntil = -1;
+        }
+        if (r >= 5) {
+          // Taps: a burst while it runs short (a tap a quarter second, as a phone player taps fast).
+          if (t <= sweepUntil && t % 4 === 0) return { k: CURL_INPUT_TAP, a: 1, b: 0, c: 0, d: 0 };
+          return null;
         }
         if (nudge > 0) {
           const a = nudge;
@@ -223,7 +234,7 @@ export const bot: SkillBot = ({ seed, human, rev, game: given }) => {
 
 /** Random play: a random broom, turn, weight (and curlRev 2's start) after a random wait, never sweeping. */
 export const randomBot: SkillBot = ({ seed, human, rev }) => {
-  const r: 1 | 2 | 3 | 4 = rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1;
+  const r: 1 | 2 | 3 | 4 | 5 = rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1;
   const game = curlingGameFor(r);
   let at = -1;
   const out = driveEvents<CurlingState>(

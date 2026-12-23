@@ -9,7 +9,7 @@
  *   2. with the network off, reloads: the app opens from the worker's cache, Practice loads, the slim banner and the
  *      "Online only" marks show; Play, Tournaments (the tab bar), a room link, the daily and a challenge show the
  *      offline state with a way to Practice;
- *   3. plays Meteor (arcade), Poker Squares (cards) and Eagle Eye (puzzle) to the end offline from their packs: the
+ *   3. plays Meteor (arcade), Summit (cards) and Labyrinth (puzzle) to the end offline from their packs: the
  *      arcade and card runs show a provisional score, the puzzle "Score pending", all with the clock;
  *   4. queues a tampered run (its deal changed on the phone) and an old-stamp run (an older Meteor stamp's pack the
  *      check seals as the server would; the next top-up must replace that pack), and lets the sign-in expire;
@@ -71,7 +71,8 @@ const SEAL_SECRET = SERVICE_KEY;
 /** Games whose packs need the database (Unblock draws its boards from a table): no pack where a check runs. */
 const NEEDS_DATABASE = new Set<PuzzleType>(["unblock"]);
 /** The offline storage budget (MB). */
-const BUDGET_MB = 60;
+// Changed with Joe's approval, 21 Dec 2026: 60 -> 64. The new-games batch adds 33 games (980 deals in 98 packs, 61.2 MB against main's 650 in 65, 58.4 MB).
+const BUDGET_MB = 64;
 /** The harness's database and REST / GoTrue stand-in the production server runs on (started before it). */
 let db: LocalDb | null = null;
 let rest: RestServer | null = null;
@@ -587,7 +588,7 @@ async function fullPass(browser: Browser): Promise<void> {
     p.deals.filter((d) => Object.keys(splitPuzzle({ ...(d.puzzle as object), type: p.type } as PuzzleData).priv).length > 1).map(() => p.type),
   );
   check(leaks.length === 0, "packs hold no solution in the clear", [...new Set(leaks)].join(","));
-  const opened = await unseal(packs.find((p) => p.type === "symscan")!.deals[0]!.sealed);
+  const opened = await unseal(packs.find((p) => p.type === "maze")!.deals[0]!.sealed);
   check(typeof opened["__pub"] === "string" && typeof opened["__pack"] === "number", "a pack deal's sealed half carries its deal digest and pack seed");
   const estimate = await page.evaluate(() => navigator.storage.estimate());
   const details = (estimate as { usageDetails?: Record<string, number> }).usageDetails ?? {};
@@ -618,9 +619,9 @@ async function fullPass(browser: Browser): Promise<void> {
   const summit = await playOffline(page, "tripeaks", 90_000);
   check(summit === "queued" && /^\d+$/.test((await page.locator("[data-offline-score]").innerText()).trim()), "Summit offline: provisional score");
   await backToList(page);
-  const eagle = await playOffline(page, "symscan", 90_000);
-  check(eagle === "queued" && (await page.locator("[data-offline-score]").innerText()).includes("Score pending"), "Eagle Eye offline: score pending");
-  check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Eagle Eye offline: pending clock");
+  const maze = await playOffline(page, "maze", 90_000);
+  check(maze === "queued" && (await page.locator("[data-offline-score]").innerText()).includes("Score pending"), "Labyrinth offline: score pending");
+  check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Labyrinth offline: pending clock");
   await shot(page, `pending-puzzle-${tag}`);
   await backToList(page);
 

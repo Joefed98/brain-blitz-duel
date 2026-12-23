@@ -105,6 +105,10 @@ import { HOMERUN_DEAL_V4 } from "../src/lib/duel/homerunDealV4.server";
 import { generateHomerun } from "../src/lib/duel/sports.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { oracleRun, playLog } from "./homerun-oracle";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Home Run on homerunRev 7 (homerun-v7-check); this check's
+// deal lines are about the earlier stamps, dealt as rooms did before.
+setDealPin("homerunPreV7", true);
 
 let checks = 0;
 const failures: string[] = [];

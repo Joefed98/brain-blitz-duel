@@ -101,6 +101,28 @@ export const STANDARD_STAMPS: Partial<Record<PuzzleType, StandardStamp>> = {
   fillomino: s("fillominoRev", 0),
   bridges: s("bridgesRev", 0),
   kakuro: s("kakuroRev", 0),
+  // Crowns (id queens, 17 Dec 2026), born on the standard the same way.
+  queens: s("queensRev", 0),
+
+  // Three Cups (Attention, Dec 2026, cupsRev 1; standard/cups.server.ts), born on the standard: its stamp 1 from the
+  // start (0 = never dealt). Its picks carry their own times, so it needs no draft timeline.
+  cups: s("cupsRev", 0, false),
+  // Hundred Metres (Speed, Dec 2026, sprint.server.ts; numbers and texts in sprintRules.ts): born on the standard at sprintRev 1.
+  sprint: s("sprintRev", 0),
+
+  // Ball Tracker, back as a Logic puzzle (comebacks build 2, 18 Dec 2026; standard/ballTrack.server.ts): born on the
+  // standard at btRev 11, dealt directly by its generator (`live` 11 too, so dealStandard never restamps an arcade
+  // round's btRev 10 to 11). Its answers carry their own press times, so it needs no draft timeline.
+  balltrack: { key: "btRev", live: 11, rev: 11, timed: false },
+  // Codebreaker (Logic, Dec 2026, codebreakerRev 1; standard/codebreaker.server.ts), born on the standard. Its tries carry
+  // their own times, so it needs no draft timeline.
+  codebreaker: s("codebreakerRev", 0, false),
+  // Blueprint (Pattern, Dec 2026, blueprintRev 1; standard/blueprint.server.ts), born on the standard. Its moves carry
+  // their own times, so it needs no draft timeline.
+  blueprint: s("blueprintRev", 0, false),
+  // Untangle (Pattern, Dec 2026, untangleRev 1; standard/untangle.server.ts), born on the standard. Its drops carry
+  // their own times, so it needs no draft timeline.
+  untangle: s("untangleRev", 0, false),
 };
 
 /** Checks written for the stamps before the standard pin new deals to them (returns the previous setting). */

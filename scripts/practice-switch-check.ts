@@ -74,13 +74,24 @@ check(unregistered.length === 0, `every id in a group is registered${unregistere
 const NEW_IDS = ["minigolf", "pool", "curling", "homerun", "freekick", "racing", "freecell", "mahjong", "tripeaks", "pokersquares"];
 check(NEW_IDS.every((t) => ARCADE_GROUPS.some((g) => g.games.includes(t))), "the 10 new ids still in arcade groups are in the map");
 // The brief named games by their display names: the map's registered ids resolve to exactly those names.
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins is live again (freekickRev 8), so it leaves this list.
+for (const retired of ["pyramid"])
+  check(!grouped.some(t => t === retired) && !(ACTIVE_PUZZLE_TYPES as readonly string[]).includes(retired), `${retired} stays out of active shelves`);
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is back as a Logic puzzle, live and in no arcade group.
+check(!grouped.some((t) => t === "balltrack") && (ACTIVE_PUZZLE_TYPES as readonly string[]).includes("balltrack"), "balltrack is live as a Logic puzzle, in no arcade shelf");
 const BRIEF: Record<string, string[]> = {
   // Blockfall joined Retro and Alley Roll Sports on 1 Nov 2026 (Blockfall shown as Blockzone and Alley Roll as Ringer since 3 Nov 2026).
-  retro: ["Hover", "Breaker", "Rally", "Wavefront", "Fission", "Tempo", "Meteor", "Spacewalk", "Pinball", "Blockzone"],
+  // Gold Rush joined on 18 Dec 2026.
+  retro: ["Hover", "Breaker", "Rally", "Wavefront", "Fission", "Tempo", "Meteor", "Spacewalk", "Pinball", "Blockzone", "Gold Rush", "Touchdown"],
+  // Touchdown joined on 19 Dec 2026.
   // Home Run Derby, Free Kick and Racing registered on 30 Oct 2026 (#203); renamed Home Run, Top Bins and Apex on 31 Oct 2026.
   // Minigolf, Speed Pool and Curling shown as Crazy Golf, Cue Ball and Curl Champ since 31 Oct 2026.
   // Changed with Joe's approval, 13 Nov 2026: Flightpath, Swish and Ringer retired.
-  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Home Run", "Top Bins", "Apex"],
+  // Downhill joined on 18 Dec 2026.
+  // Slipstream joined on 18 Dec 2026.
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins back in Sports.
+  // Downhill, Slipstream, Puck Rush (Dec 2026) and the comebacks Flightpath, Swish and Ringer join Sports (batch lists, 19 Dec 2026).
+  sports: ["Flightpath", "Swish", "Crazy Golf", "Cue Ball", "Curl Champ", "Home Run", "Top Bins", "Apex", "Ringer", "Downhill", "Slipstream", "Puck Rush"],
   // Minesweeper and Mahjong Solitaire registered on 30 Oct 2026 (#205); the group's other ids join as they register.
   // Minesweeper shown as Minefield, and FreeCell, TriPeaks and Poker Squares as Free Cell, Summit and Full House, since
   // 31 Oct 2026 (ids unchanged); Five Hands added. Full House retired to practice on 1 Nov 2026 (Joe's decision): the
@@ -88,15 +99,18 @@ const BRIEF: Record<string, string[]> = {
   // Pyramid and Golf Solitaire joined on 2 Nov 2026; Muggins registered but practice only (Joe's decision). Pyramid shown
   // as Thirteen and Golf Solitaire retired to practice on 3 Nov 2026 (the Cards & Board batch).
   // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic.
-  cards: ["Free Cell", "Mahjong Solitaire", "Summit", "Five Hands", "Thirteen"],
+  cards: ["Free Cell", "Mahjong Solitaire", "Summit", "Five Hands", "Rummy Rush"],
   // Strategy split from Action on 1 Nov 2026 (Coral Pop, Gemstone, Ball Tracker, Tilt, Rainbow Bridge, High Rise moved).
   // Ricochet back from retirement as the ninja wall-climb (ricoRev 2, 1 Nov 2026), and Bastion back in rooms (bastionRev 2), in Action.
   // Ricochet is shown as Moon Climb since 3 Nov 2026 (ricoRev 3), and Bastion as Iron Wall.
   // High Rise back from Strategy to Action on 3 Nov 2026 (Joe's decision).
   // Orbit moved from Retro to Action on 3 Nov 2026 (Joe's audit); Jaywalk is shown as Spacewalk.
   // Changed with Joe's approval, 13 Nov 2026: Slice retired.
-  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit"],
-  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Ball Tracker"],
+  // Night Shift (Dec 2026) and The Reactor (reactorRev 1, 19 Dec 2026) join Action.
+  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "The Storm", "Charge & Bank", "Vertigo", "Swerve", "The Divide", "The Reactor"],
+  // Circuit Duel joined Strategy on 18 Dec 2026.
+  // Outpost joined Strategy on 19 Dec 2026.
+  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Circuit Duel", "Outpost"],
 };
 check(ARCADE_GROUPS.map((g) => g.id).join() === "retro,sports,cards,action,strategy", "five groups: Retro, Sports, Cards & Board, Action, Strategy");
 for (const g of ARCADE_GROUPS) {

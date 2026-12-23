@@ -1,6 +1,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+import { playBoardFinish } from "@/lib/frame/boardFinish";
 import {
+  boardWinHoldUntil,
   finishHoldUntil,
   perfectBurst,
   perfectMomentLabel,
@@ -11,7 +13,8 @@ import {
   type SignatureVerdict,
 } from "./signature";
 import { roundMaxFor } from "@/lib/duel/roundMax";
-import { announceFinishVerdict, finishPlan, latestFinishFigure, playFinishMoment } from "./finishMoment";
+import { announceFinishVerdict, claimFinishMoment, finishPlan, latestFinishFigure, playFinishMoment } from "./finishMoment";
+import { boardFinishLossOnVerdict, boardFinishReplacesTally } from "@/lib/frame/puzzleFrame";
 import { haptic } from "@/lib/haptics";
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -31,16 +34,26 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     const solvedAt = recentSignatureSubmit(verdict.type);
     // Stage 12 F2: a stage whose finish waits for the verdict hears it now (only a verdict from this phone's submit).
     if (!verdict.arcade && solvedAt !== null) announceFinishVerdict({ type: verdict.type, isCorrect: verdict.correct });
+    // The puzzle frame (14 Dec 2026): a finished puzzle's board lights in the world before the beat and the reveal.
+    const winMs = !verdict.arcade && verdict.correct && solvedAt !== null ? playBoardFinish("win", verdict.type, { score: verdict.score }) : 0;
+    // A game that can lose before the clock (lossOnVerdict) plays its own loss as the wrong verdict lands.
+    const lossMs = !verdict.arcade && !verdict.correct && solvedAt !== null && boardFinishLossOnVerdict(verdict.type) ? playBoardFinish("loss", verdict.type, { score: verdict.score }) : 0;
     // Stage 12's shared finish: a puzzle round that earns no beat (a time-out, or a run below the beat's threshold) has
     // its finish instead, on every run; at the buzzer it has usually played already (one a round).
     if (!tier && !verdict.arcade && solvedAt !== null) {
       // Joe's rule (5 Dec 2026): the game's own end moment plays first, in full; the finish waits for it.
+      // A stage whose own finish replaces the tally (as at the buzzer) claims the round's finish for its win's length.
+      const boardMs = winMs || lossMs;
+      if (boardMs > 0 && boardFinishReplacesTally(verdict.type)) {
+        claimFinishMoment(verdict.type, boardMs);
+        return;
+      }
       const plan = finishPlan(verdict.type, verdict.msRemaining, solvedAt);
       playFinishMoment({
         type: verdict.type,
         achieved: latestFinishFigure(verdict.type),
         kind: plan.kind,
-        delayMs: plan.startAt - Date.now(),
+        delayMs: Math.max(plan.startAt - Date.now(), lossMs),
       });
       return;
     }
@@ -61,7 +74,7 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
 export function useSignatureHold(key: string | null, verdict: SignatureVerdict | null): number | null {
   const hold = useRef<{ key: string; until: number | null } | null>(null);
   if (!key || !verdict) return null;
-  if (hold.current?.key !== key) hold.current = { key, until: signatureHoldUntil(verdict) ?? finishHoldUntil(verdict) };
+  if (hold.current?.key !== key) hold.current = { key, until: signatureHoldUntil(verdict) ?? finishHoldUntil(verdict) ?? boardWinHoldUntil(verdict) };
   return hold.current.until;
 }
 

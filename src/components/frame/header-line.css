@@ -1,174 +1,189 @@
 /*
- * The in-game header, version B at 52 px (the header build, 30 Nov 2026; Joe's choice of the design record docs/design/header-line-mockups).
- * Scoped to the live round's header (`data-header-layout="label"`, GameLayout's), so the intro's header (lane B's) is untouched.
+ * The in-game header: Hybrid A with the red countdown (signed Dec 2026; docs/mockups/game-header-dec-2026/final/README.md).
+ * Scoped to the live round's header (`data-header-look="hybrid"`, GameLayout's), so the intro's header (lane B's) is untouched.
  *
- *  - 52 px tall in every state (it was 60): the boards gain what the header gives up, and none is smaller.
- *  - Left: the game's name as a quiet label (a 14 px motif, 13 px regular, --jz-text-3, one line, an ellipsis if too long) at the top, and
- *    under it the round line (18 px): "FINAL ROUND" ahead of the race strip. The line takes no height of its own. The category stripe stands
- *    at the left of both.
- *  - The strip is one width in every state: from the left margin to 8 px short of the widest the score block gets (Overcharge's sub-line),
- *    `100cqw - 139px` of the header's content (204 px at 375, 219 px at 390). With the Ring or Chip look it stops 8 px short of the timer.
- *  - Right: the score and the menu (36 x 44); the number's line is 24 px so Overcharge's sub-line clears the charge bar by 2.5 px.
- *  - The timer: the bar (default) along the bottom as before; the ring 28 px and the chip 44 x 8 px in the header (the panel keeps its own).
+ *  - 52 px tall in every state, on the dark header colour.
+ *  - Left: the 46 px timer ring round the game's 28 px motif (TimerBar's hybrid look, timer.css; red seconds in the motif's place
+ *    for the last ten). With no clock, or a stage that owns it (Bomb Defusal's case), the motif alone in the ring's place.
+ *  - Then the full game name in Rail type (Archivo 800, 20 px, primary text; FitText: 10 px floor, then two lines, never "…").
+ *    In a room's arcade round the race strip runs under the name (22 px row): 12 px rivals, your 16 px gold-ringed dot, the
+ *    flag; FINAL ahead of your own dot in the final round.
+ *  - Right: the gold score (practice's "Best" in small quiet text before its gold number, a room puzzle's "1st of 6" quiet), a
+ *    hairline, and the 44 x 44 menu. No share line and no best tick in the header (the accessible best stays).
  * Tokens only.
  */
+/* Every live phone header is 52 px (the signed height, as the label header was). */
 .game-frame-header[data-header-layout="label"][data-header-style="mockup"] {
-  position: relative;
   height: 52px;
-  container: frame-header / inline-size;
-  --hl-free: max(120px, calc(100cqw - 139px));
 }
-.game-frame-header[data-header-layout="label"][data-header-style="mockup"] > .game-frame-left {
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] {
   position: relative;
-  display: block;
-  height: 52px;
-  container-type: normal;
-}
-
-/* The category colour: a short, slim line (2 x 14 px, the motif's height) right before the motif in the label, 4 px from it. It is the only
-   category colour in the header (the tall left-edge stripe and the category dot are gone). */
-.game-frame-cat-line {
-  flex: none;
-  width: 2px;
-  height: 14px;
-  margin-right: -2px;
-  border-radius: var(--jz-round);
-  background: var(--category-accent);
-}
-
-.game-frame-label {
-  position: absolute;
-  top: 3px;
-  left: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 16px;
-  max-width: var(--hl-free);
-  min-width: 0;
+  column-gap: 11px;
+  height: 52px;
+  padding-inline-start: 8px;
+  padding-inline-end: 0;
+  background: var(--jz-bg);
+  container: frame-header / inline-size;
 }
-.game-frame-motif {
+/* Edge to edge on the dark header colour: the ring 8 px from the screen's edge, the menu 4 px from the other (a puzzle's column
+   has 4 px sides, which the header steps over). */
+[data-round-layout] > .game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] {
+  padding-inline: 8px 4px;
+}
+[data-frame="puzzle"] > .game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] {
+  margin-inline: -4px;
+}
+
+/* The ring's slot: 46 x 46, at the left. */
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] > .game-frame-timer {
+  position: relative;
+  display: flex;
+  width: 46px;
+  height: 46px;
   flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  object-fit: cover;
-  box-shadow: 0 0 0 1px var(--jz-line);
+  align-items: center;
+  justify-content: center;
 }
-/* Stage 12: the game's own motif, 16 px drawn in the 14 px slot (a -1 px margin each side), in its family colour. */
-.game-frame-motif-svg {
-  margin: -1px;
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] > .game-frame-timer > .game-timer {
+  width: 46px;
+  height: 46px;
+}
+/* A stage that owns the clock: the ring and the digits step aside (the label stays for screen readers), the motif shows. */
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] > .game-frame-timer[data-own-clock] > .game-timer > * {
+  visibility: hidden;
+}
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] > .game-frame-timer[data-own-clock] > * {
+  visibility: visible;
+}
+.game-frame-motif-only {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The name and the round line. */
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] > .game-frame-left {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 52px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  text-align: start;
+  container-type: normal;
+}
+.game-frame-label {
+  display: flex;
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  min-height: 24px;
 }
 .game-frame-label-text {
   min-width: 0;
   font-family: var(--jz-font);
-  font-size: 13px;
-  font-weight: var(--jz-weight-regular);
-  line-height: 16px;
-  color: var(--jz-text-3);
+  font-size: 20px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  color: var(--jz-text);
 }
-/* Never "…" (Joe's rule, 4 Dec 2026): a name too long at 10 px (FitText) takes two 12 px lines; the label grows to them and the
-   round line moves down under it, still inside the 52 px (label 3–27 px, line 29–47 px). */
+/* Never "…" (Joe's rule, 4 Dec 2026): a name too long at 10 px (FitText) takes two lines. */
 .game-frame-label-text[data-fit-wrap] {
-  line-height: 12px;
-}
-.game-frame-label:has(> .game-frame-label-text[data-fit-wrap]) {
-  height: auto;
+  line-height: 13px;
 }
 
-/* The round line: under the label, 18 px, inside the 52 px (no height of its own). */
+/* The round line: 22 px under the name, inside the 52 px. */
 .game-frame-line {
-  position: absolute;
-  top: 21px;
-  left: 0;
-  z-index: 2;
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
-  width: var(--hl-free);
-  height: 18px;
+  height: 22px;
 }
-/* Under a name on two lines (the label above). */
-.game-frame-header:has(.game-frame-label-text[data-fit-wrap]) .game-frame-line {
-  top: 29px;
-}
-.game-frame-header[data-game-timer="ring"] .game-frame-line {
-  width: min(var(--hl-free), calc(50cqw - 22px));
-}
-.game-frame-header[data-game-timer="chip"] .game-frame-line {
-  width: min(var(--hl-free), calc(50cqw - 30px));
-}
-.game-frame-line .race-strip {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 18px;
-  padding: 0;
-  gap: 4px;
-}
-.game-frame-line .race-strip-flag {
-  width: 14px;
-  height: 18px;
-}
-/* "FINAL ROUND" ahead of the strip: gold capitals, spaced, 9.6 px (lane B's tag; it was set for the old context line). */
 .game-frame-line .final-round-tag {
   flex: none;
-  font-size: 9.6px;
-  line-height: 18px;
-  letter-spacing: 0.1em;
+  width: 42px;
+  font-size: 12px;
+  line-height: 22px;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
-
-/* The score: the menu 36 x 44 inside the 52 px, and the number's line 24 px so the sub-line clears the bar. */
-.game-frame-header[data-header-layout="label"] .game-frame-right {
-  align-self: start;
-  margin-top: 1px;
-}
-.game-frame-header[data-header-layout="label"] .game-frame-score[data-score-bug] .game-frame-score-value {
-  line-height: 24px;
-}
-
-/* The ring and the chip, slimmer in the header. */
-.game-frame-header[data-header-layout="label"] .game-timer[data-timer-look="ring"],
-.game-frame-header[data-header-layout="label"] .game-timer[data-timer-look="ring"] .game-timer-ring {
-  width: 28px;
-  height: 28px;
-}
-.game-frame-header[data-header-layout="label"] .game-timer[data-timer-look="chip"] {
-  width: 44px;
-  height: 8px;
-}
-
-/* Overcharge in the header (Joe, 4 Dec 2026, his second pass on #578): during the 8 s window "Double points · 6s" stands
-   centred in the space the race strip leaves while it is hidden (the slot: the strip's place, one width in every state), at
-   the score's size (Archivo 800, --jz-size-heading, the score's small size class, fitted down to the slot's width with a
-   container unit so it stays on one line), in Overcharge's gold (--jz-gold-ink, the score's sub-line's). In Practice and the
-   Daily (no strip) it stands in the same centred place. It is laid over the slot, 24 px tall and centred on the 18 px line, so
-   it takes no width or height: the name and the score stay where they are, the header stays 52 px, and it stays above the
-   timer's bar, inside the header (never over the board). */
 .game-frame-line-slot {
   position: relative;
   display: flex;
   flex: 1 1 auto;
   align-items: center;
   min-width: 0;
+  height: 22px;
+}
+.game-frame-line .race-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  padding: 0;
+  gap: 6px;
+}
+.game-frame-line .race-strip-flag {
+  width: 14px;
   height: 18px;
-  container: frame-line-slot / inline-size;
 }
-.game-frame-line-oc {
-  position: absolute;
-  top: -3px;
-  right: 0;
-  left: 0;
-  height: 24px;
-  font-family: var(--jz-font);
-  font-size: min(var(--jz-size-heading), 9.4cqw);
-  font-weight: var(--jz-weight-bold);
-  font-variant-numeric: tabular-nums;
-  line-height: 24px;
+
+/* The right: the score, the hairline, the menu. */
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] > .game-frame-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: stretch;
+  gap: 0;
+}
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] .game-frame-score {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  margin-right: 12px;
+}
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] .game-frame-score[data-score-bug] .game-frame-score-value {
+  font-size: 26px;
+  line-height: 30px;
   color: var(--jz-gold-ink);
-  text-align: center;
 }
-/* Never "…" (Joe's rule, 4 Dec 2026): too wide at 10 px (FitText), two 12 px lines in the same 24 px. */
-.game-frame-line-oc[data-fit-wrap] {
-  line-height: 12px;
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] .game-frame-score-track {
+  display: none;
+}
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] .game-frame-score-note {
+  max-width: none;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--jz-text-2);
+}
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] .game-frame-score-best-label {
+  font-size: 13px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 16px;
+  color: var(--jz-text-2);
+}
+.game-frame-rule {
+  display: block;
+  width: 1px;
+  height: 28px;
+  flex: none;
+  background: var(--jz-line);
+}
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] > .game-frame-right .game-frame-icon-button {
+  width: 44px;
+  height: 44px;
+}
+/* A room's strip shares the header with the name: the score steps up to the name's line. */
+.game-frame-header[data-header-style="mockup"][data-header-look="hybrid"][data-header-strip] .game-frame-score {
+  align-self: flex-start;
+  margin-top: 2px;
 }

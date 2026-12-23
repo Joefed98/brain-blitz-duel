@@ -1842,7 +1842,8 @@ export const checkWordFn = createServerFn({ method: "POST" })
       const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
       const puzzle = mergePuzzle(pub, priv);
       if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
-      const { checkWordSearchPath, wsRowsOf } = await import("./wordSearch");
+      const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
+      if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
       const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
       return checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle));
     }
@@ -1887,6 +1888,20 @@ export const checkMovesFn = createServerFn({ method: "POST" })
       getRoom(client, data.roomId),
     ]);
     if (!allowed) return null;
+    // Word Thief once this round's puzzle phase is over for everyone (its reveal, result or standings): only the best
+    // words the letters held, for the loss on the board (thiefAfterView). Never before: the letters stay on the server.
+    if (
+      room.status === "in_progress" &&
+      room.current_round === data.roundNumber &&
+      (room.phase === "reveal" || room.phase === "result" || room.phase === "standings") &&
+      room.puzzles_public[data.roundNumber - 1]?.type === "wordthief"
+    ) {
+      const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
+      const { thiefAfterView } = await import("./wordThief.server");
+      const { isWordThiefPuzzle } = await import("./wordThief");
+      const merged = mergePuzzle(room.puzzles_public[data.roundNumber - 1]!, priv);
+      return isWordThiefPuzzle(merged) && merged.letters ? thiefAfterView(merged) : null;
+    }
     if (
       room.status !== "in_progress" ||
       room.current_round !== data.roundNumber ||
@@ -1894,9 +1909,12 @@ export const checkMovesFn = createServerFn({ method: "POST" })
     )
       return null;
     const pub = room.puzzles_public[data.roundNumber - 1];
-    if (!pub || (pub.type !== "strikeout" && pub.type !== "codeword" && pub.type !== "swapword" && !(pub.type === "bomb" && pub.bombInstant))) return null;
+    if (!pub || (pub.type !== "strikeout" && pub.type !== "codeword" && pub.type !== "swapword" && pub.type !== "wordthief" && pub.type !== "codebreaker" && !(pub.type === "bomb" && pub.bombInstant))) return null;
     const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
     const { checkPuzzleMoves } = await import("./moves.server");
-    return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves);
+    // The round's clock on the server (Word Thief's dripped letters): the puzzle phase's own start, as the phone's clock.
+    const stamp = room.phase_started_at ?? room.round_started_at;
+    const startMs = stamp ? Date.parse(stamp) : NaN;
+    return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null);
   });
 

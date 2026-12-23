@@ -121,17 +121,21 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
               options={APPEARANCE_OPTIONS.map(({ value, label }) => ({ value, label, data: { "data-appearance-option": value } }))}
             />
           </div>
-          {/* Game timer (Joe, 15 Nov 2026): Bar (the default), Ring or Chip, in every game's header and the computer's side
-              panel; kept on this device like the appearance (lib/gameFrame/headerStyle.ts). */}
+          {/* Panel timer (Hybrid A, Dec 2026; was "Game timer", Joe, 15 Nov 2026): Bar (the default), Ring or Chip in the
+              computer's and the sideways tablet's side panel, kept on this device (lib/gameFrame/headerStyle.ts). Every phone
+              game's header now has one timer, the ring round the game's icon with the last ten seconds in red numbers. */}
           <div data-game-timer-setting={gameTimer} className="st-timer">
-            <span className="st-timer-label">Game timer</span>
+            <span className="st-timer-label">Panel timer</span>
             <Segmented
-              label="Game timer"
+              label="Panel timer"
               radio
               value={gameTimer}
               onChange={setGameTimer}
               options={GAME_TIMERS.map((value) => ({ value, label: GAME_TIMER_LABEL[value], data: { "data-game-timer-option": value } }))}
             />
+            <p data-game-timer-note="" className="st-timer-note">
+              On a computer or a sideways tablet. Phone games show a ring round the game’s icon, with the last ten seconds in red.
+            </p>
           </div>
         </Group>
 
@@ -182,7 +186,7 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
           </Panel>
           {/* Fission one thumb (the Retro overhaul, stage 3, lib/arcade/fissionThumb.ts): its own panel, input mapping only. */}
           <Panel className="mt-3">
-            <SwitchRow label="Fission: one thumb" note="Drag to move, touch to fire" on={fissionThumb} onChange={setFissionThumb} data="fission-thumb" />
+            <SwitchRow label="Fission: one thumb" note="Earlier rounds only. New rounds use hold to move and tap to fire." on={fissionThumb} onChange={setFissionThumb} data="fission-thumb" />
           </Panel>
           {/* On a computer (phase 2 step 4 pass 2, lib/gameControls.ts): its own panel under the device's controls. */}
           {desktop ? (

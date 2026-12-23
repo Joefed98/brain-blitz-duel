@@ -3,4 +3,6 @@
  * (homerunRev 3, the same parts as rev 1 and 2, the core full at 460 ft a pitch) and the parts, re-exported from the
  * sim. `parts` returns null for a state that is on none of homerunRev 1, 2 and 3.
  */
-export { HOMERUN_STD_SPEC_DEALT as spec, homerunStdParts as parts } from "../homerun";
+// Comebacks build 2 (18 Dec 2026): the dealt spec is homerunRev 7's (runs 100 full at 10, home runs 30, gap hits 30,
+// balls taken 20, perfect hits 20); rev 1–6's specs stay in the sim.
+export { HOMERUN_STD_SPEC_V7 as spec, homerunStdParts as parts } from "../homerun";

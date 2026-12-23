@@ -114,12 +114,22 @@ export interface NumlineItemResult {
   placement: number | null;
 }
 
+export const BALLPARK_LINE_MS = 1500;
+
+/** Keep an exact decimal boundary (e.g. 0.515 - 0.5) on the right side of the
+ * comparison. Older deals retain their original binary arithmetic. */
+export function ballparkError(you: number, truth: number, timingRev = 0): number {
+  const error = Math.abs(you - truth);
+  return timingRev >= 1 ? Math.round(error * 1e12) / 1e12 : error;
+}
+
 export function gradeNumlineItems(
   stages: readonly NumlineStageData[],
   values: readonly NumlineValue[][],
   raw: string | null | undefined,
   /** The puzzle's numlineRev (1 when absent). */
   rev = 1,
+  timingRev = 0,
 ): NumlineItemResult[] {
   const placements = decodeNumline(raw);
   const out: NumlineItemResult[] = [];
@@ -134,7 +144,7 @@ export function gradeNumlineItems(
         out.push({ placed: false, error: null, points: 0, truth, placement: null });
         return;
       }
-      const error = Math.abs(placement / NUMLINE_SCALE - share);
+      const error = ballparkError(placement / NUMLINE_SCALE, share, timingRev);
       out.push({ placed: true, error, points: numlineItemPoints(error, rev), truth, placement });
     });
   });

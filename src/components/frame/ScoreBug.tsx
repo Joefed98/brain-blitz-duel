@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { PuzzleType } from "@/lib/duel/types";
 import { SCORE_CEILING } from "@/lib/duel/roundMax";
 import { useOvercharge } from "@/lib/feel/useOvercharge";
+import { useHeaderClock } from "@/lib/gameFrame/headerClock";
 import { contextLine, overchargeLine, scoreFace, scoreShare, type ScoreMode } from "@/lib/gameFrame/scoreBug";
 import { useReducedMotion } from "@/lib/motion";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
@@ -110,12 +111,14 @@ export function ScoreBug({
   // gold, and the fine line glows (CSS, [data-overcharge]); nothing beside the number and no pill. Read only.
   // Since 4 Dec 2026 (Joe): in the header the text stands on the round line instead (HeaderLine); the panel keeps its sub-line.
   const overcharge = useOvercharge();
+  const clock = useHeaderClock();
   const sub = overcharge.active && place === "panel" ? (
     <span data-score-overcharge className="game-frame-score-sub">
       {overchargeLine(overcharge.msLeft)}
     </span>
   ) : null;
-  const ocAttr = overcharge.active ? "" : undefined;
+  // Hybrid A (Dec 2026): the phone header stays the same through Overcharge (no attribute, no glow); the panel keeps both.
+  const ocAttr = overcharge.active && place === "panel" ? "" : undefined;
   // The live run score: a gold number and its line (and, in arcade Practice, your best as a tick on it).
   if (face?.live) {
     return (
@@ -126,12 +129,34 @@ export function ScoreBug({
       </div>
     );
   }
+  // A live round's own clock (lib/gameFrame/headerClock.ts: Hundred Metres' race time), in the header only.
+  if (clock && place === "header") {
+    return (
+      <div data-frame-score data-score-bug data-score-source="clock" data-score-place={place} className="game-frame-score">
+        <span data-header-clock className="game-frame-score-value jz-score-m">
+          {clock.text}
+        </span>
+        {extra}
+      </div>
+    );
+  }
   // The context, in quiet text: Practice's best, a room puzzle's place. Nothing to show: nothing at all (the block stays in the
   // markup, empty and taking no room, for the header's right slot and its hooks), except Overcharge's sub-line.
   const line = face ? contextLine(face.mode, value, note, frame?.arcade ?? false) : value === null ? null : { source: "legacy", text: note ?? `${label} ${value}` };
   if (!line) {
     return (
       <div data-frame-score data-score-bug data-score-empty={sub ? undefined : ""} data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
+        {sub}
+        {extra}
+      </div>
+    );
+  }
+  // Hybrid A's practice best in the header: "Best" small and quiet before the gold number (the signed mockup).
+  if (line.source === "best" && place === "header" && value !== null) {
+    return (
+      <div data-frame-score data-score-bug data-score-source="best" data-score-place={place} className="game-frame-score">
+        <span className="game-frame-score-best-label">Best</span>
+        <span className="game-frame-score-value jz-score-m">{value}</span>
         {sub}
         {extra}
       </div>

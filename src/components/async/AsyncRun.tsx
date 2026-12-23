@@ -121,6 +121,7 @@ export function AsyncRun({
   onDone,
   leave,
   rivals,
+  scoreAttack = false,
   ghost,
 }: {
   roomId: string;
@@ -131,6 +132,7 @@ export function AsyncRun({
   leave: ReactNode;
   /** A friend challenge's earlier players (rivals.tsx); a run with none plays alone, as the daily does. */
   rivals?: AsyncRivals | undefined;
+  scoreAttack?: boolean;
   /**
    * A one-game challenge's challenger (stage 8 PR 8): their score, fixed when the link was made, raced as a ghost. The
    * header says "Challenge from Sam" with their score under yours; an arcade round's race strip carries your live run
@@ -607,7 +609,7 @@ export function AsyncRun({
       <GameLayout
         ping={pingStrip}
         // A friend challenge counts its rounds like a room; the daily says so.
-        label={ghost ? `Challenge from ${ghost.name}` : rivals ? `Round ${step.round} of ${roundCount}` : "Daily"}
+        label={ghost ? `Challenge from ${ghost.name}` : rivals || scoreAttack ? `Round ${step.round} of ${roundCount}` : "Daily"}
         level={puzzleLevel(shownPuzzle)}
         title={puzzleName(shownPuzzle.type)}
         onHelp={() => setHelpOpen(true)}

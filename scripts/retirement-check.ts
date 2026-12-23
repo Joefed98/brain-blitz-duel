@@ -1,33 +1,34 @@
 /**
- * retirement-check (13 Nov 2026, Joe's rule): retired games are out of the app. Every one of the 21 in RETIRED_TYPES
+ * retirement-check (13 Nov 2026, Joe's rule): retired games are out of the app. Every one of the 26 in RETIRED_TYPES
  * (src/lib/duel/catalogue.ts, the one switch) is hidden from every place a player can choose, play or earn from it, and
  * counts towards nothing from now on; nothing is deleted, and taking a game out of the set restores it.
  *
- *  1. The switch: 21 retired games (the nine of 13 Nov 2026 among them); isPlayable says no to each and yes to the 83
+ *  1. The switch: 26 retired games (including both groups of nine); isPlayable says no to each and yes to the 109
  *     live ones; the counts (live games, categories, groups) come from it.
  *  2. Where games are offered: room picks, the Dailies' categories, Score Attack's and the Category Cup's picks (every
- *     one holds at least 5 live games), offline packs, Warm up, Practice challenges, recorded rated runs, the Daily
+ *     one can supply the scheduled number of distinct games), offline packs, Warm up, Practice challenges, recorded rated runs, the Daily
  *     archive's days, friend challenges, the shop's pool and Customise's skins: no retired game anywhere.
- *  3. Counting: the star total is every live game × 3 (249), a retired game's star never counts, and every gem
+ *  3. Counting: the star total is every live game × 3 (327), a retired game's star never counts, and every gem
  *     threshold is at most the live star total and rising (Diamond is every live star), so a retirement can't make a gem
  *     unreachable.
  *  4. Bring-back: with one game taken out of RETIRED_TYPES (in this process) every rule above offers it again.
  *  6. History stays true: 79 stored rounds of the nine games retired on 13 Nov 2026, graded on main f268bcd before the
  *     retirement (scripts/fixtures/retired-history.json.gz, `bun scripts/retired-history-record.ts <main checkout>`),
  *     replay and grade to the same score, verdict and stored extra today, two or more rounds of each game.
- *  5. The database (local PostgreSQL 16, every migration): the mirror holds the 21 and 249; the star total and the badge
+ *  5. The database (local PostgreSQL 16, every migration): the mirror holds the 26 and 327; the star total and the badge
  *     facts leave a retired game's stars and completions out but keep them stored; Diamond unlocks at every live star; a
  *     gem already unlocked stays; the server's sync restores a game; no client role can reach the mirror.
  *
  *   bun scripts/retirement-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_TYPES, RETIRED_TYPES, isPlayable, typesInCategory } from "../src/lib/duel/catalogue";
 import { ARCADE_GROUPS, arcadeGroupTypes } from "../src/lib/duel/arcadeGroups";
 import { ACTIVE_ARCADE_GAMES, RETIRED_ARCADE_GAMES } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { ROOM_PICKS, pickTypes } from "../src/lib/duel/roomSettings";
+import { scoreAttackRounds } from "../src/lib/tournaments/rules";
 import { CUP_ROTATION } from "../src/lib/tournaments/eventRules";
 import { SCORE_ATTACK_ROUNDS } from "../src/config/tournamentConfig";
 import { DAILY_PUZZLE_CATEGORIES } from "../src/lib/duel/daily";
@@ -53,18 +54,24 @@ function check(cond: unknown, label: string): void {
   }
 }
 
-const NINE = ["stroop", "tiles", "rings", "lightsout", "stopwatch", "slice", "alleyroll", "bintoss", "bullseye"];
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Turntable back as the gear train (ringsRev 5), so it leaves the nine.
+const NINE = ["stroop", "tiles", "lightsout", "stopwatch", "slice", "alleyroll", "bintoss", "bullseye"];
 const EARLIER = ["rooftop", "swerve", "dual", "steady", "hotfloor", "dig", "junction", "wordfall", "snip", "pokersquares", "muggins", "golfsol"];
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker back as a Logic puzzle, so it leaves the redesign's list.
+const REDESIGN = ["symscan", "countup", "equation", "measure", "codeword", "pyramid"]; // Top Bins and Home Run came back (comebacks build 2, 18 Dec 2026)
+// Comebacks build 1 (18 Dec 2026): back in rooms on new stamps; their stored rounds still grade as on main (section 6).
+const BACK = ["alleyroll", "bintoss", "bullseye", "swerve"];
 const retired = [...RETIRED_TYPES] as string[];
 
 /* 1. The switch */
-check(retired.length === 21 && [...NINE, ...EARLIER].every((t) => RETIRED_TYPES.has(t as never)), `21 retired games, the nine of 13 Nov 2026 among them (${retired.length})`);
+check(retired.length === 22 && [...NINE, ...EARLIER, ...REDESIGN].every((t) => RETIRED_TYPES.has(t as never) !== BACK.includes(t)), `22 retired games: both groups of nine less the comebacks (${retired.length})`);
 check(retired.every((t) => !isPlayable(t)) && ACTIVE_PUZZLE_TYPES.every((t) => isPlayable(t)), "isPlayable: no for every retired game, yes for every live one");
-check(ACTIVE_PUZZLE_TYPES.length === 83 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `83 live games (${ACTIVE_PUZZLE_TYPES.length})`);
+check(ACTIVE_PUZZLE_TYPES.length === 109 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `109 live games (${ACTIVE_PUZZLE_TYPES.length})`);
 check(!isPlayable("not-a-game") && !isPlayable(undefined), "an unknown id is never playable");
 const arcadeRetired = retired.filter((t) => (ACTIVE_ARCADE_GAMES as readonly string[]).includes(t));
 check(arcadeRetired.length === 0, `no retired game among the active arcade games (${arcadeRetired.join(", ")})`);
-check(["slice", "alleyroll", "bintoss", "bullseye"].every((t) => (RETIRED_ARCADE_GAMES as readonly string[]).includes(t as never)), "the four retired arcade games are in RETIRED_ARCADE_GAMES");
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins is a live arcade world again, so it leaves this list.
+check(["slice", "alleyroll", "bintoss", "bullseye", "balltrack", "pyramid"].every((t) => (RETIRED_ARCADE_GAMES as readonly string[]).includes(t as never) !== BACK.includes(t)), "both groups of four retired arcade games (less Top Bins, Home Run and the comebacks) are in RETIRED_ARCADE_GAMES");
 check([...ACTIVE_ARCADE_GAMES].sort().join() === [...typesInCategory("arcade")].sort().join(), "the active arcade worlds are exactly the live Arcade games");
 
 /* 2. Where games are offered */
@@ -74,7 +81,9 @@ check(ARCADE_GROUPS.every((g) => live(arcadeGroupTypes(g.id))), "arcade groups d
 check(DAILY_PUZZLE_CATEGORIES.every((c) => live(typesInCategory(c))) && live(typesInCategory("arcade")), "the Dailies' pools hold live games only");
 for (const pick of new Set([...ROOM_PICKS, ...CUP_ROTATION])) {
   const n = pickTypes(pick).length;
-  check(n >= SCORE_ATTACK_ROUNDS && n >= 5, `Score Attack and the Category Cup: ${pick} holds at least 5 live games (${n})`);
+  const short = ([] as string[]).includes(pick);
+  check(short ? n === 4 : n >= 5, `Distinct games in ${pick}: ${n}`);
+  check(SCORE_ATTACK_ROUNDS === 5 && scoreAttackRounds(pick) === (short ? 4 : 5), `Score Attack rounds for ${pick}`);
 }
 check(live(packTypes()) && retired.every((t) => !(packTypes() as string[]).includes(t)), "offline packs: no retired game");
 check(live(warmUpTypes([])) && warmUpTypes([]).length === 3 && live(warmUpTypes(["slice", "tiles", "stroop", "unblock"])), "Warm up: live games only, three of them");
@@ -96,7 +105,7 @@ check(recordedRefusal(runOf(["slice", "unblock", "hover"]) as any, ctx as any) =
 check(recordedRefusal(runOf(["sudoku", "unblock", "hover"]) as any, ctx as any) !== "retired", "rated: a run of live games is not refused for retirement");
 check(holdsRetiredGame([{ type: "unblock" }, { type: "tiles" }]) && !holdsRetiredGame([{ type: "unblock" }, { type: "sudoku" }]), "the Daily archive hides a day that included a retired game");
 check(retiredClosed({ kind: "challenge", puzzles_public: [{ type: "stopwatch" }] as any }) && !retiredClosed({ kind: "challenge", puzzles_public: [{ type: "reaction" }] as any }), "a friend challenge holding a retired game is closed");
-check(retiredClosed({ kind: "daily_archive", puzzles_public: [{ type: "rings" }] as any }) && !retiredClosed({ kind: "daily_puzzle", puzzles_public: [{ type: "rings" }] as any }), "an archive replay holding one is closed; the day's own Daily is not touched");
+check(retiredClosed({ kind: "daily_archive", puzzles_public: [{ type: "tiles" }] as any }) && !retiredClosed({ kind: "daily_puzzle", puzzles_public: [{ type: "tiles" }] as any }), "an archive replay holding one is closed; the day's own Daily is not touched");
 check(forRetiredGame({ gameType: "pokersquares" }) && !forRetiredGame({ gameType: "pool" }) && !forRetiredGame({ gameType: null }), "the shop never sells a retired game's skin or theme");
 const looks = gameLookRows(
   [
@@ -109,17 +118,21 @@ const looks = gameLookRows(
 check(looks.games.every((g) => isPlayable(g.game)), "Customise offers no retired game's skins or themes");
 
 /* 3. Counting */
-check(STAR_TOTAL_MAX === ACTIVE_PUZZLE_TYPES.length * STARS_PER_GAME && STAR_TOTAL_MAX === 249, `the star total is every live game × 3 (${STAR_TOTAL_MAX})`);
+// The final star total of the new-games batch (109 live games × 3): the last migration sets it (20261218121000_final_star_total.sql).
+const FINAL_STARS = 327;
+check(STAR_TOTAL_MAX === ACTIVE_PUZZLE_TYPES.length * STARS_PER_GAME && STAR_TOTAL_MAX === FINAL_STARS, `the star total is every live game × 3 (${STAR_TOTAL_MAX})`);
 check(!starCounts("slice", "classic") && starCounts("sudoku", "classic") && !starCounts("sudoku", "expert"), "a retired game's star never counts");
 check(GEM_THRESHOLDS.every((g) => g.stars <= STAR_TOTAL_MAX), `every gem threshold is at most the live star total (${STAR_TOTAL_MAX})`);
 check(GEM_THRESHOLDS.every((g, i) => i === 0 || g.stars > GEM_THRESHOLDS[i - 1]!.stars), "the gem thresholds rise");
 check(GEM_THRESHOLDS.at(-1)!.gem === "diamond" && GEM_THRESHOLDS.at(-1)!.stars === STAR_TOTAL_MAX, "Diamond is every live star");
 const mirror = retirementMirror();
 check(mirror.starTotal === STAR_TOTAL_MAX && mirror.retired.join() === [...retired].sort().join(), "the server's mirror is RETIRED_TYPES and the star total");
-const migration = readFileSync("supabase/migrations/20261117300000_retired_games.sql", "utf8");
-const seed = /VALUES \(true, ARRAY\[([^\]]*)\]::text\[\], (\d+)\)/.exec(migration);
+const migration = readFileSync("supabase/migrations/20261218090000_comebacks_build_2.sql", "utf8");
+const seed = /target_ids constant text\[\] := ARRAY\[([^\]]*)\];[\s\S]+VALUES \(true, target_ids, (\d+)\)/.exec(migration);
+const finalMigration = readFileSync("supabase/migrations/20261218121000_final_star_total.sql", "utf8");
+const finalSet = /UPDATE public\.game_retirement SET star_total = (\d+),/.exec(finalMigration);
 const seeded = seed ? [...seed[1]!.matchAll(/'([a-z]+)'/g)].map((m) => m[1]!).sort() : [];
-check(seed !== null && seeded.join() === [...retired].sort().join() && Number(seed[2]) === STAR_TOTAL_MAX, "the migration seeds the mirror with today's list and total");
+check(seed !== null && seeded.join() === [...retired].sort().join() && finalSet !== null && Number(finalSet[1]) === STAR_TOTAL_MAX, "the migrations seed the mirror with today's list and the final total");
 
 /* 4. Bring-back */
 {
@@ -178,29 +191,29 @@ if (!postgresBin()) {
       if (!r.ok) console.log(`  (sql) ${r.err.trim()}`);
       return r.out.trim();
     };
-    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === "21:249", "the mirror holds 21 games and 249 stars");
+    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === `22:${FINAL_STARS}`, `the mirror holds 22 games and ${FINAL_STARS} stars`);
     const U = "00000000-0000-4000-8000-0000000000a1";
     q(`INSERT INTO auth.users (id, is_anonymous, email) VALUES ('${U}', false, 'r@example.com');
        INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth) VALUES ('${U}', 'Retiree', 'retiree', 3, DATE '1990-01-01');`);
-    // 248 live stars and one on a retired game (Gradient), and a completed challenge on each.
+    // every live star but one and one on a retired game (Gradient), and a completed challenge on each.
     const liveGames = ACTIVE_PUZZLE_TYPES.slice();
     const rows: string[] = [];
     for (const g of liveGames) for (const level of ["easy", "classic", "hard"]) rows.push(`('${U}', '${g}', '${level}', 190, now(), 190)`);
     rows.pop();
     rows.push(`('${U}', 'tiles', 'classic', 190, now(), 190)`);
     q(`INSERT INTO public.practice_progress (user_id, game_id, level, best_score, star_at, star_score) VALUES ${rows.join(", ")};`);
-    check(q(`SELECT public.practice_star_total('${U}');`) === "248", "the star total leaves the retired game's star out (248 of 249)");
+    check(q(`SELECT public.practice_star_total('${U}');`) === String(FINAL_STARS - 1), `the star total leaves the retired game's star out (${FINAL_STARS - 1} of ${FINAL_STARS})`);
     check(q(`SELECT count(*) FROM public.practice_progress WHERE user_id = '${U}' AND game_id = 'tiles';`) === "1", "the retired game's star stays stored");
-    check(!/diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)) && /obsidian/.test(q(`SELECT array_to_string(array_agg(gem), ',') FROM public.gem_unlocks WHERE user_id = '${U}';`)), "248 live stars unlock Obsidian, not Diamond");
+    check(!/diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)) && /obsidian/.test(q(`SELECT array_to_string(array_agg(gem), ',') FROM public.gem_unlocks WHERE user_id = '${U}';`)), `${FINAL_STARS - 1} live stars unlock Obsidian, not Diamond`);
     const lastGame = liveGames.at(-1)!;
     q(`INSERT INTO public.practice_progress (user_id, game_id, level, best_score, star_at, star_score) VALUES ('${U}', '${lastGame}', 'hard', 190, now(), 190);`);
-    check(q(`SELECT public.practice_star_total('${U}');`) === "249" && /diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)), "every live star unlocks Diamond");
+    check(q(`SELECT public.practice_star_total('${U}');`) === String(FINAL_STARS) && /diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)), "every live star unlocks Diamond");
     const facts = q(`SELECT public.badge_facts('${U}', '{}'::jsonb)::text;`);
-    check(/"stars": 249/.test(facts) && !/"tiles"/.test(facts), `the badge facts count live stars only and leave Gradient out of the starred games`);
+    check(new RegExp(`"stars": ${FINAL_STARS}`).test(facts) && !/"tiles"/.test(facts), `the badge facts count live stars only and leave Gradient out of the starred games`);
     // Bring-back through the server's sync: Gradient counts again; a gem once unlocked stays.
-    check(q(`SET ROLE service_role; SELECT public.game_retirement_sync(ARRAY['rooftop'], 252);`) === "t", "the server's sync changes the mirror");
-    check(q(`SELECT public.practice_star_total('${U}');`) === "250", "bring-back: the restored game's star counts again");
-    check(q(`SET ROLE service_role; SELECT public.game_retirement_sync(ARRAY['rooftop'], 252);`) === "f", "the sync writes only when the list changed");
+    check(q(`SET ROLE service_role; SELECT public.game_retirement_sync(ARRAY['rooftop'], ${FINAL_STARS + 3});`) === "t", "the server's sync changes the mirror");
+    check(q(`SELECT public.practice_star_total('${U}');`) === String(FINAL_STARS + 1), "bring-back: the restored game's star counts again");
+    check(q(`SET ROLE service_role; SELECT public.game_retirement_sync(ARRAY['rooftop'], ${FINAL_STARS + 3});`) === "f", "the sync writes only when the list changed");
     check(/diamond/.test(q(`SELECT array_to_string(array_agg(gem), ',') FROM public.gem_unlocks WHERE user_id = '${U}';`)), "a gem already unlocked stays unlocked");
     for (const role of ["anon", "authenticated"]) {
       check(!db.psql(`SET ROLE ${role}; SELECT * FROM public.game_retirement;`).ok, `${role} can't read the mirror`);

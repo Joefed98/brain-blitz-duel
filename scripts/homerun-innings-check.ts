@@ -51,6 +51,10 @@ import { oracleRunV5, playLogV5 } from "./homerun-oracle";
 import { storedScoreV5 } from "./homerun-innings-deal";
 import { Human, HUMAN_LIMITS, type SkillLevel } from "./arcade-skill-bands/human";
 import { botV5, randomBotV5 } from "./arcade-skill-bands/bots/homerun";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Home Run on homerunRev 7 (homerun-v7-check); this check's
+// deal lines are about the earlier stamps, dealt as rooms did before.
+setDealPin("homerunPreV7", true);
 
 // Changed with Joe's approval, 23 Nov 2026 (D6's levels): this check was written for homerunRev 5's levels, so it deals them (d6PreLevels); d6-sports-levels-check proves homerunRev 6's.
 pinPreD6Levels(true);

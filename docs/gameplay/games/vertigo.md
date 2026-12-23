@@ -1,0 +1,78 @@
+# Vertigo
+
+| Type id | Category in the record | Stamps dealt on `main` at 591e720f |
+|---|---|---|
+| `vertigo` | Arcade · Action | `puzzleScoreRev=3` `speedPar=1` `vertigoRev=1` |
+
+Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
+
+
+**Arcade · Action**  
+**Agreed** · 21 December 2026 · gameplay decision
+
+## Objective
+
+**Agreed** · Race the Dart, a small hovering craft, along a suspended track above the clouds. First through the finish gate wins. Keep the 45-second limit. The skill is holding a fast line through bends and choosing when to risk the edge for a boost or a shortcut.
+
+## Keep
+
+**Agreed** · **Handling** — Keep the steering-only launch, increasing forward speed and outward drift through bends. Steer into turns. Keep narrow glass bridges, sweeping bends, crumbling tiles, moving platforms and gaps. Time a hop from solid ground to clear a gap, escape a weak tile or jump over a moving platform. Riding the platform is also possible.
+
+## Cut
+
+**Agreed** · No contact or rival interference with boosts, branches or landing surfaces.
+
+## Change
+
+**Agreed** · **Route choice** — Split and rejoin the course. Offer a wider, longer route and a shorter narrow route with collapsing sections. Occasionally offer an elevated shortcut that needs a precisely timed boosted jump. Keep an accessible route for a racer without a boost. Use gems as visible guides to racing lines and shortcuts. Remove gem collection from the scoring and perfect-run requirements.
+
+**Agreed** · **Example** — A rival takes the wide bend. With one cell left you can boost on the approach and hop onto the high bridge to pass them, or take the longer bend and keep the cell for the finish. A missed jump can cost the lead, with time left to recover.
+
+## Add
+
+**Agreed** · **Boosts** — Start with one cell and store up to three. Ride an amber edge strip on the ground for 0.6 seconds to earn a cell, once per strip. Spend a cell for 1.5× speed for 1.6 seconds. Boosts cannot overlap. Preserve the choice between spending now and saving a cell for a boosted jump.
+
+## Controls
+
+**Agreed** · **Steering** — The Dart moves forward automatically. Drag left or right on the lower control strip to steer relative to the thumb. Tap the strip to hop and swipe up to boost. On desktop use left and right arrows or A and D, Space or up arrow to hop, and Shift or W to boost.
+
+## Levels
+
+**Agreed** · Keep the existing difficulty progression as the starting point. Branch layouts and the exact frequency of elevated shortcuts still need testing.
+
+| Status | Level | Current baseline |
+|---|---|---|
+| **Trial** | Easy | Wider decks, two gaps, glass and tiles. Gentle bends and no moving platform. |
+| **Trial** | Normal | Glass on a bend, a moving platform, tiles and a gap. |
+| **Trial** | Hard | Two moving platforms, glass and tiles on bends, stronger drift and narrower decks. |
+| **Trial** | Expert | Fastest course, tightest turns, narrowest glass, two moving platforms, more weak tiles and the longest gap. |
+
+## Scoring
+
+| Status | Decision | Rule |
+|---|---|---|
+| **Agreed** | Race placing | First verified crossing wins. Finishers place in time order. Rank unfinished racers by progress at the 45-second buzzer. A finisher leaves rivals free to continue. |
+| **Agreed** | Completion | 150 points for reaching the gate. Scale unfinished progress below 150. |
+| **Agreed** | Speed | Up to 50 points for finishing quickly. No speed points on an unfinished run. |
+| **Agreed** | Perfect run | Finish at or faster than the validated full-speed score target for that deal. Maximum 200. Race times determine places even if several players score 200. |
+| **Agreed** | Superseded | Retire the previous 120 for distance, 40 for gems and 40 for pace. Retain the old rules for historical replays. |
+
+## At time or failure
+
+**Agreed** · **Recovery** — A fall returns the racer to the last checkpoint after a two-second recovery penalty. The race clock keeps running. Remove immediate elimination on falling. Count the recovery time once. A fall during the final two seconds may leave no time to resume.
+
+## Open details
+
+**Trial** · **Starting physics for testing** — The development version has a 40-tick launch, a 48-tick hop and eight ticks of grace on weak tiles at 60 ticks per second. Forward speed rises 20% by the gate. Check the handling on the new routes and touch controls before final tuning.
+
+**Agreed** · **Open for testing** — Compare progress at equivalent points between each split and rejoin so the longer road cannot inflate a racer’s position. Set the exact progress and speed curves, checkpoint spacing, first recovery point, whether recovery resets active boost or stored cells, and how to stop a recovered player earning the same strip twice. Decide how to treat falls in progress at expiry, equal progress, simultaneous gate crossings and contact with the gate on the final tick.
+
+**Trial** · **Validation** — The [development report](https://github.com/Joefed98/brain-blitz-duel/blob/591e720f8125e1834546bd2dae8d347b817a8e2f/docs/arcade-standard/vertigo.md) found that staying in the centre and timing jumps never achieved 200 on the tested original courses. Repeat that test under the new scoring. Compare immediate boosts, saved boosts and alternative lines. Test whether a clean shortcut earns meaningful time, whether one fall leaves a realistic comeback and whether the fastest route is readable before committing. Use a fresh gameplay stamp. Prove a human-feasible 200 for every new deal through server replay.
+
+## Mode fit
+
+**Trial** · **Ranked** · Strong candidate  /  **Best fit** · Knockout  /  Branching aerial race with later ghosts.
+
+**Agreed** · **Ghosts** — Everyone starts together on the same seeded course, with identical branches, weak tile locations, strips, platform timings and hazards. When supported, rival ghosts race in real time. They cannot collide, consume another player’s boosts or change another player’s track. Check that they leave landing points, splits and edge strips visible on a phone.
+
+**Trial** · Exceptional for Rooms and Knockout, excellent for Score Attack and a strong Ranked candidate. Final selection remains open. Use non-contact racing throughout.

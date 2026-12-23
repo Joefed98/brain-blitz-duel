@@ -26,6 +26,7 @@
  * board at full brightness, practice waits before showing the reveal (a tap
  * skips the wait). Rounds with no beat, and reduced motion, are never held.
  */
+import { BOARD_FINISH_REDUCED_MS, BOARD_WIN_MS } from "@/lib/frame/puzzleFrame";
 import { APP_LOGO_URL } from "@/lib/brand";
 // The band table comes through bandSpecsRef (speed fix F1, Dec 2026): importing bandParts here put every arcade sim
 // on every screen that can fire the beat (the Games catalogue, rooms). The arcade stage loads it (fx/arcade.ts).
@@ -206,6 +207,16 @@ export function signatureHoldUntil(verdict: SignatureVerdict, now = Date.now()):
 }
 
 /**
+ * The puzzle frame's win on the board (lib/frame/boardFinish.ts, 14 Dec 2026): a finished puzzle's board lights as the
+ * verdict lands. Where neither the beat nor the shared finish holds the board (reduced motion), it is held this long so
+ * the win is seen before the reveal; otherwise their holds already cover it. Display only.
+ */
+export function boardWinHoldUntil(verdict: SignatureVerdict, now = Date.now()): number | null {
+  if (verdict.arcade || !verdict.correct || recentSignatureSubmit(verdict.type) === null) return null;
+  return now + (prefersReducedMotion() ? BOARD_FINISH_REDUCED_MS : BOARD_WIN_MS);
+}
+
+/**
  * Stage 12's shared finish: until when a puzzle round with no beat (a time-out, or a run below the beat's threshold) is
  * held for its finish ("At the buzzer", "Final tally"), or null. Practice and rooms ask it beside signatureHoldUntil.
  * Reduced motion holds too: the finish is the figure, not motion.
@@ -287,6 +298,12 @@ export interface SignatureGame {
  */
 export const STAMPS_OWN_MOMENT: ReadonlySet<string> = new Set(["bomb", "spotdiff", "maze"]);
 
+/**
+ * Games whose board is light, full-width cards: the beat keeps its gold flash, cues and moment name but draws no logo,
+ * which over white cards reads as a grey box in the middle of the board (Joe, 18 Dec 2026: Common Ground's win).
+ */
+export const BEAT_WITHOUT_LOGO: ReadonlySet<string> = new Set(["commonground"]);
+
 /** The moment name a beat draws: a puzzle's perfect run only, unless its own finish stamps it. */
 export function signatureMomentName(game: SignatureGame | undefined): string | null {
   if (!game || !game.perfect) return null;
@@ -350,7 +367,7 @@ export function playSignature(tier: SignatureTier, game?: SignatureGame): void {
     boxShadow: `0 0 ${fast ? 48 : 32}px ${GOLD}`,
     opacity: "0",
   });
-  layer.appendChild(logo);
+  if (!game || !BEAT_WITHOUT_LOGO.has(game.type)) layer.appendChild(logo);
   // A perfect run's moment name (stage 12): gold capitals under the logo, punched in with a glow, held a little longer.
   let name: HTMLElement | null = null;
   if (moment) {

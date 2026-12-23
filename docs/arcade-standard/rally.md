@@ -1,5 +1,33 @@
 # Rally on the arcade scoring standard (rallyRev 12, 29 Oct 2026)
 
+## rallyRev 16 (the Retro redesign, 18 Dec 2026; Joe's gallery #711, signed 14 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`rallyRev 16`** (`RALLY_REV_PLACE`), the scoring agreed on 13 Dec 2026:
+score where each return goes and how long the rally lasts, not raw gold-ball returns. It is rallyRev 15's court, levels,
+bumpers, lives and Overcharge window, with:
+
+- **Placement points (150):** every return scores once, where it first gets to at the far end: a far corner pad
+  (`rallyV16Corner`: the outer 22 % of the court's width, the far quarter of its length) **3**, a pink pad on the far wall
+  **2**, anywhere else **1**; a gold target touched by a ball the player has returned scores **5** more, and **never on
+  the run's first return** (the target counts only once the run has two returns, `ret ≥ 2`). Any ball scores, the
+  orange one and the gold ones alike. Overcharge doubles the return points inside its window (`withOvercharge` on
+  `placePts`). Full at 110 points at Normal (Easy 120, Hard 100, Expert 100).
+- **Best streak (50):** the most returns in a row without a miss (any ball; a miss of any ball starts it again). Full at 16
+  at Normal (Easy 18, Hard 12, Expert 12).
+- **Cut:** gold-ball hits as a part, the standalone pink-pad and gold-target parts and spin shots (the swipe still curls a
+  return; it scores by where it lands).
+- **The ball** is radius 12 (was 6), the mockup's size.
+- **Deal:** 100 proved seeds a level (`src/lib/duel/rallyRedesignDeals.server.ts`, `scripts/rally-redesign-deal.ts`),
+  each with a stored witness run that reaches 200 through the server replay
+  (`scripts/fixtures/rally-redesign-deal-witness.json.gz`). The pins `rallyPreRedesign` (deals rallyRev 15) and
+  `rallyPreOvercharge` keep the older deals.
+- **On screen:** the 3D neon table (`src/lib/three/games/rally3d.ts`) through the tilt-shift camera in
+  `src/lib/arcade/rallyCourt.ts`, the 2D court (`rallyCourt.renderer.ts`) as the fallback, filling the slot to the
+  controls; the in-world finishes (a minute played: the last gold target blazing, TARGET +5; the last ball lost: it skips
+  past the paddle, the near edge red), then RUN BANKED.
+- **Checks:** rally-tempo-redesign-check (legacy replays of rallyRev 12–15 recorded on main, the stamps and pins, the
+  rules, every witness at 200 at every level).
+
 ## rallyRev 15 (Overcharge, stage 12 O2, 4 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`rallyRev 15`** (`RALLY_REV_OVERCHARGE`), Joe's rule for Overcharge (a new

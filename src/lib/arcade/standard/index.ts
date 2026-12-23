@@ -24,13 +24,29 @@ import * as fivehands from "./fivehands";
 import * as ricochet from "./ricochet";
 import * as pyramid from "./pyramid";
 import * as golfsol from "./golfsol";
+import * as rummy from "./rummy";
+import * as nightshift from "./nightshift";
 import * as muggins from "./muggins";
 import * as minigolf from "./minigolf";
 import * as pool from "./pool";
 import * as curling from "./curling";
+import * as storm from "./storm";
+import * as chargebank from "./chargebank";
+import * as circuit from "./circuit";
 import * as blockfall from "./blockfall";
 import * as alleyroll from "./alleyroll";
+import * as downhill from "./downhill";
+import * as slipstream from "./slipstream";
+import * as puckrush from "./puckrush";
+import * as vertigo from "./vertigo";
+import * as goldrush from "./goldrush";
+import * as touchdown from "./touchdown";
+import * as outpost from "./outpost";
 import * as bastion from "./bastion";
+import * as landing from "./landing";
+import * as swerve from "./swerve";
+import * as divide from "./divide";
+import * as reactor from "./reactor";
 
 export interface ArcadeStdEntry {
   spec: StdSpec | null;
@@ -61,13 +77,29 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   ricochet,
   pyramid,
   golfsol,
+  rummy,
+  nightshift,
   muggins,
   minigolf,
   pool,
   curling,
   blockfall,
   alleyroll,
+  outpost,
   bastion,
+  downhill,
+  slipstream,
+  storm,
+  chargebank,
+  circuit,
+  landing,
+  puckrush,
+  vertigo,
+  swerve,
+  goldrush,
+  touchdown,
+  divide,
+  reactor,
 };
 
 /** The standard parts of a final state, or null when the game or the state's revision is not on the standard. */

@@ -29,6 +29,7 @@ function TournamentPage() {
   if (run)
     return (
       <AsyncRun
+        scoreAttack
         roomId={run.roomId}
         title={run.title}
         onDone={() => setRun(null)}

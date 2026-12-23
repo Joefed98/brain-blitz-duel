@@ -47,8 +47,6 @@ import { CHAIN_LEVELS } from "../src/lib/levels/speedLevels";
 import { STD_INTERLOCK, STD_ROUNDABOUT, STD_STRIKEOUT } from "../src/lib/duel/standard/word";
 import { lwJarDrops } from "../src/lib/duel/letterWheel";
 import { readFileSync as readSrc } from "node:fs";
-/** Flightpath's own rule for which darts have a dead-centre ring (bullseyeDeadDarts' doc and code: the 10 in the middle). */
-const BULLSEYE_DEAD_DOC = /whose centre ring is the 10/.test(readSrc("src/lib/arcade/bullseye.ts", "utf8")) && /\[0\] === 10\) n\+\+/.test(readSrc("src/lib/arcade/bullseye.ts", "utf8")) ? "whose centre ring is the 10" : "";
 import { PAR_MOVES_STD } from "../src/lib/duel/parMoves";
 import { PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
@@ -257,21 +255,26 @@ function expectations(): Record<string, Expect> {
     "wavefront.boss-fight": { th: [[1, 1]] },
     "wavefront.saucer-spotter": { say: [[5, WAV_X_SAUCERS]] },
     "wavefront.not-a-scratch": { th: [[1, 1], [3, WAV_LIVES]] },
-    "alleyroll.pocket-rocket": { say: [[100, Number(/each (\d+) pocket/.exec(specPart("alleyroll", "Pocket hits")?.how ?? "")?.[1])]] },
-    "alleyroll.hot-hand": { say: [[30, Number(/scoring (\d+) or more/.exec(specPart("alleyroll", "Roll streak")?.how ?? "")?.[1])], [5, of("alleyroll", "Roll streak")]] },
-    "alleyroll.gold-cup-final": { say: [[3, of("alleyroll", "Gold cup")]] },
-    "bintoss.hoops": { say: [[3, Number(/of the (\d+) hoops/.exec(specPart("bintoss", "Hoops")?.how ?? "")?.[1])]] },
-    "bintoss.finish": { say: [[10, 10]] },
-    "bintoss.long-range": { say: [[6, Number(/throws 1 to (\d+)/.exec(specPart("bintoss", "Far buckets")?.how ?? "")?.[1])]] },
-    "bullseye.on-a-roll": { say: [[4, 4]], th: [[6, 2 + 4]] },
-    "bullseye.one-hundred-and-twelve": { say: [[112, Number(/total of (\d+)/.exec(specPart("bullseye", "Dart total")?.how ?? "")?.[1])], [10, 10]] },
+    // Comebacks build 1 (18 Dec 2026): Ringer's and Swish's challenges for their comeback stamps.
+    "alleyroll.off-the-cushion": { say: [[4, of("alleyroll", "Bank shots")]] },
+    "alleyroll.hot-hand": { say: [[6, of("alleyroll", "Hot streak") + 1], [30, Number(/scoring (\d+) or more/.exec(specPart("alleyroll", "Hot streak")?.how ?? "")?.[1])], [5, of("alleyroll", "Hot streak")]] },
+    "alleyroll.called-it": { say: [[5, of("alleyroll", "Called cups")]] },
+    "bintoss.hoops": { say: [[5, of("bintoss", "Called shots")]] },
+    "bintoss.finish": { say: [[10, of("bintoss", "Baskets")]] },
+    "bintoss.bank-manager": { say: [[120, of("bintoss", "Bank points")]] },
+    // Flightpath's comeback (bullRev 10): the three kept ids' new challenges.
+    "bullseye.on-a-roll": { say: [[3, of("bullseye", "Calm ends")]] },
+    "bullseye.one-hundred-and-twelve": { say: [[5, of("bullseye", "Hoop shots")]] },
+    // Swerve's comeback (swerveRev 2): its three challenges against the live spec.
+    "swerve.close-shave": { say: [[20, of("swerve", "Near misses")]] },
+    "swerve.lance-through": { say: [[10, of("swerve", "Lance breaks")]] },
     "minigolf.birdie": { say: [[1, 1]], th: [[4, Number(/(\d+) for each hole under par/.exec(specPart("minigolf", "Under par")?.how ?? "")?.[1])]] },
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, withinS("minigolf", "Speed")]] },
     "minigolf.under-under": { say: [[5, of("minigolf", "Under par")]] },
     "pool.run-out": { say: [[6, of("pool", "Pots in a row")]] },
     "pool.streak": { say: [[6, of("pool", "Pots in a row")]] },
-    "bullseye.dead": { say: [[10, Number(/whose centre ring is the (\d+)/.exec(BULLSEYE_DEAD_DOC)?.[1])]] },
+    "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
     "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
     "pool.clean-break": { th: [[0, 0]] },
     "curling.red-ring-circus": { say: [[8, of("curling", "Red ring")]] },

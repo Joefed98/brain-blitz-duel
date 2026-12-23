@@ -18,6 +18,8 @@
  * of its slide (where it pauses; better players' habit) or leads it through
  * the middle. The bot never looks at the score.
  */
+import { BINTOSS_REV_COMEBACK, SW_INPUT_THROW, SW_LEVEL_NAMES, SW_THROWS, SW_V_MAX, SW_VZ_MIN, type SwState } from "../../../src/lib/arcade/swish10";
+import { swBestShot, SW_ORACLE_WAIT } from "../../swish10-oracle";
 import { DRAG_FULL_PX, DRAG_MAX_SCALE_256, DRAG_MIN_PX, DRAG_MIN_SCALE_256, type ArcadeGame, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import {
   binTossAdvance,
@@ -101,7 +103,38 @@ function dragFor(vx: number, vy: number, ref = BINTOSS_REF_V): { dx: number; dy:
   return { dx: (vx / speed) * len, dy: (vy / speed) * len };
 }
 
-export const bot: SkillBot = ({ game, seed, human, fixes }) => {
+/**
+ * binRev 10 (Swish's comeback, 18 Dec 2026): the oracle's shot for each set-up (scripts/swish10-oracle.ts), thrown
+ * with the hand's error: the drag's pace across and away off by the hand's aim (1 px of drag is about 7 of pace, the
+ * play screen's SW_DRAG_GAIN through the camera), the release a little early or late. The level is the round's.
+ */
+const botV10: SkillBot = ({ game, seed, human }) => {
+  const init = game.init(seed) as SwState;
+  const level = SW_LEVEL_NAMES[init.level] ?? "normal";
+  const moving = level === "hard" || level === "expert";
+  let planned = -1;
+  let shot: { at: number; a: number; b: number; c: number } | null = null;
+  return driveEvents(game as never, (s: SwState, t) => {
+    if (s.phase !== 0 || s.throwIndex >= SW_THROWS) return null;
+    if (planned !== s.throwIndex) {
+      planned = s.throwIndex;
+      const best = swBestShot(s.setups[s.throwIndex]!, s.tick, level === "expert", moving);
+      const a = (best?.vx ?? 0) + Math.round(human.aim(7));
+      const b = Math.max(SW_VZ_MIN, Math.min(SW_V_MAX, (best?.vz ?? 900) + Math.round(human.aim(7))));
+      shot = { at: s.tick + (best?.delay ?? SW_ORACLE_WAIT) + Math.max(0, human.timingTicks(0.3)), a: Math.max(-SW_V_MAX, Math.min(SW_V_MAX, a)), b, c: best?.call ?? 0 };
+    }
+    if (shot && t >= shot.at) {
+      const ev = { k: SW_INPUT_THROW, a: shot.a, b: shot.b, c: shot.c, d: 0 };
+      shot = null;
+      return ev;
+    }
+    return null;
+  }, init as never);
+};
+
+export const bot: SkillBot = (ctx) => ((ctx.rev ?? 0) >= BINTOSS_REV_COMEBACK ? botV10(ctx) : botV9(ctx));
+
+const botV9: SkillBot = ({ game, seed, human, fixes }) => {
   const level = human.level;
   const init = game.init(seed) as BinTossState;
   // binRev 7: the stronger throw, and a far bucket on throws 1–6.

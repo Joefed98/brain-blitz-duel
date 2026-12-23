@@ -30,6 +30,7 @@
  * Every search is exact and bounded by a node budget per round, so grading can never stall: a board the
  * budget cannot settle counts as no closer. Server-only (imported by generate.server.ts and checks).
  */
+import { gearDealOf, replayGear } from "./ringsGear";
 import { equationVerdict, usesOperatorGaps } from "./operatorGaps";
 import { pairCardsOf, pairsOf } from "./attentionLevels";
 import { judgeTileGrid } from "./tileGrid.server";
@@ -50,9 +51,12 @@ import { decodeSteps, madeDistance, replayTargetSteps } from "./target";
 import { decodeRingTaps, freshOffsets, RING_RESET, RING_TAPS, RING_UNDO, ringPatternIndex, ringsApply, ringsSolved } from "./rings";
 import { applyMove, decodeMoves, isSolved as unblockSolved } from "./unblock";
 import { decodePushMoves, movePusher, pushStep } from "./push";
+import { pushUndoCosts, replayPushAnswer } from "./pushAnswer";
 import { decodeTileMoves, TILES_RESET, TILES_UNDO, tilesLayout, tilesSlide, tilesSolved, type TilesLayout } from "./tiles";
 import { decodePresses } from "./logic";
 import { decodeTowerMoves, towerCanMove, towerPegsFrom, type TowerPegs } from "./tower";
+import { towerScatter } from "./towerScatter";
+import { SCATTER_GRADE_BUDGET, SCATTER_MAX_DISCS, SCATTER_SEARCH_BUDGET, scatterDistance, scatterNearest, scatterPath } from "./towerScatterSolve";
 import { decodeActionLog } from "./actionLog";
 import { replayLaserActions } from "./laserLog";
 import { verifyLaser } from "./laser";
@@ -62,7 +66,7 @@ import { decodeFloodMoves, replayFlood } from "./flood";
 import { floodMoveLimit } from "./moveLimits";
 import { DEPTH_REV_TOPUP, depthRevOf } from "./logicDepth";
 import { D4_REV_TOPUP, d4RevOf } from "./depth4/stamps";
-import { LIGHTS_CELLS, PUSH_COLS, RINGS_COUNT, UNBLOCK_EXIT_ROW, RINGS_SEGMENTS, unblockCols, type PuzzleData, type SlideDir, type UnblockVehicle } from "./types";
+import { LIGHTS_CELLS, PUSH_COLS, RINGS_COUNT, UNBLOCK_EXIT_ROW, RINGS_SEGMENTS, unblockLot, type PuzzleData, type SlideDir, type UnblockLot, type UnblockVehicle } from "./types";
 
 /** What the progress measures read from the rev-1 grade. */
 export interface ProgressInput {
@@ -153,11 +157,25 @@ export function rev3Progress(input: ProgressInput): number | null {
       }
       return targetProgress(best, puzzle.target);
     }
-    case "rings":
+    case "rings": {
+      // ringsRev 5 (the gear train): the share of jewels moved onto their marks beyond the deal's own.
+      const gear = gearDealOf(puzzle);
+      if (gear) {
+        const r = replayGear(gear, answer);
+        const room = gear.start.length - r.dealOnMarks;
+        return r.solved ? 1 : room > 0 ? Math.max(0, r.onMarks - r.dealOnMarks) / room : 0;
+      }
       return ringsProgress(puzzle.segments, puzzle.pattern, decodeRingTaps(answer), puzzle.minMoves ?? 0, d4RevOf(puzzle) >= D4_REV_TOPUP ? RINGS_TOPUP_WASTE : MOVE_WASTE_WEIGHT.rings);
+    }
     case "unblock":
-      return unblockProgress(puzzle.vehicles, decodeMoves(answer), puzzle.minMoves ?? 0, unblockCols(puzzle));
+      return unblockProgress(puzzle.vehicles, decodeMoves(answer), puzzle.minMoves ?? 0, unblockLot(puzzle));
     case "push":
+      // pushRev 4 (the Pattern redesign): the steps left after the log's Undos, each Undo a wasted move, and the
+      // pushes a Reset took off the board wasted too.
+      if (pushUndoCosts(puzzle)) {
+        const log = replayPushAnswer(puzzle, answer);
+        return pushProgress(puzzle, log.kept, log.undos + log.banked);
+      }
       return pushProgress(puzzle, decodePushMoves(answer));
     case "tiles": {
       const layout = tilesLayout(puzzle);
@@ -166,6 +184,8 @@ export function rev3Progress(input: ProgressInput): number | null {
     case "lightsout":
       return lightsProgress(decodePresses(answer), puzzle.solution ?? [], puzzle.minPresses ?? 0);
     case "tower":
+      // towerRev 2 (the scattered start on four posts, towerScatter.ts): the same share on its own exact distances.
+      if (towerScatter(puzzle)) return towerScatterProgress(puzzle.start ?? [], puzzle.targetPeg, puzzle.discs, decodeTowerMoves(answer), puzzle.minMoves);
       return towerProgress(puzzle.start ?? [], puzzle.targetPeg, puzzle.discs, decodeTowerMoves(answer), puzzle.minMoves);
     case "laser":
       return laserProgress(puzzle, answer, input.latestMs);
@@ -598,7 +618,9 @@ function ringsWordLengths(rawPattern: number): Int16Array {
 
 /** A layout's key: each block's position (column for a sideways block, row for an upright one), base 8. */
 const unblockKey = (vs: UnblockVehicle[]) => vs.reduce((k, v) => k * 8 + (v.axis === "h" ? v.col : v.row), 0);
-const UNBLOCK_TABLES = new Map<string, (layout: number) => number | undefined>();
+const UNBLOCK_TABLES = new Map<string, (layout: UnblockVehicle[]) => number | undefined>();
+/** Vehicles a layout number holds exactly (8^17 = 2^51). */
+const UNBLOCK_KEY_VEHICLES = 17;
 /** States a layout's table may hold (a Gridlock board reaches a few thousand). */
 const UNBLOCK_STATE_CAP = 200_000;
 
@@ -608,11 +630,27 @@ const UNBLOCK_STATE_CAP = 200_000;
  * Layouts are base-8 numbers (one digit a block) and the edges flat typed arrays, so a board of 140,000 layouts
  * builds in well under a second once per server isolate (gridlock-table timings in scoring-rev3-check).
  */
-function unblockDistances(start: UnblockVehicle[], N: number): (layout: number) => number | undefined {
-  // The lot's size is part of the key (the difficulty levels: Easy's 6×6 lot reads the same layout text as a 7×7 one).
-  const id = `${N}/${start.map((v) => `${v.id}${v.axis}${v.len}${v.row}${v.col}`).join(",")}`;
+function unblockDistances(all: UnblockVehicle[], lot: UnblockLot): (layout: UnblockVehicle[]) => number | undefined {
+  // The lot is part of the key (the difficulty levels: Easy's 6×6 lot reads the same layout text as a 7×7 one; the
+  // Pattern redesign's tall lots their rows and exit row). A square lot with the exit on row 2 keeps its old key.
+  const { cols: N, rows, exit } = lot;
+  const square = rows === N && exit === UNBLOCK_EXIT_ROW;
+  const id = `${square ? N : `${N}x${rows}e${exit}`}/${all.map((v) => `${v.id}${v.axis}${v.len}${v.row}${v.col}`).join(",")}`;
   const found = UNBLOCK_TABLES.get(id);
   if (found) return found;
+  // A lot of more than 17 vehicles (none is dealt: the Pattern redesign's tall lots hold at most 17) leaves out of the
+  // layout number every car in a row packed with sideways cars: none of them can ever move, so they are walls. Every
+  // other board keeps every vehicle in its number, as before.
+  const packed = new Set<number>();
+  if (all.length > UNBLOCK_KEY_VEHICLES) {
+    for (let r = 0; r < rows; r++) {
+      const inRow = all.filter((v) => v.axis === "h" && v.row === r);
+      if (inRow.reduce((n, v) => n + v.len, 0) === N) for (const v of inRow) packed.add(all.indexOf(v));
+    }
+  }
+  const moving = all.map((_, i) => i).filter((i) => !packed.has(i));
+  if (moving.length > UNBLOCK_KEY_VEHICLES) return () => undefined;
+  const start = moving.map((i) => all[i]!);
   const V = start.length;
   const horiz = start.map((v) => v.axis === "h");
   const lens = start.map((v) => v.len);
@@ -621,7 +659,7 @@ function unblockDistances(start: UnblockVehicle[], N: number): (layout: number) 
   const place = new Array<number>(V);
   for (let i = 0, p = 1; i < V; i++) place[V - 1 - i] = p, p *= 8;
   const cell = (i: number, p: number, k: number) => (horiz[i] ? line[i]! * N + p + k : (p + k) * N + line[i]!);
-  const goldDone = gold >= 0 && horiz[gold]! && line[gold] === UNBLOCK_EXIT_ROW ? N - lens[gold]! : -1;
+  const goldDone = gold >= 0 && horiz[gold]! && line[gold] === exit ? N - lens[gold]! : -1;
   let firstKey = 0;
   for (let i = 0; i < V; i++) firstKey = firstKey * 8 + (horiz[i] ? start[i]!.col : start[i]!.row);
   let keys = new Float64Array(4096);
@@ -661,18 +699,20 @@ function unblockDistances(start: UnblockVehicle[], N: number): (layout: number) 
   let from = new Int32Array(1 << 16), to = new Int32Array(1 << 16);
   let edges = 0;
   const pos = new Uint8Array(V);
-  const occ = new Uint8Array(N * N);
+  const occ = new Uint8Array(N * rows);
+  const walls = new Uint8Array(N * rows);
+  for (const i of packed) for (let c = 0; c < all[i]!.len; c++) walls[all[i]!.row * N + all[i]!.col + c] = 1;
   for (let s = 0; s < count && count < UNBLOCK_STATE_CAP; s++) {
     let k = keys[s]!;
     for (let i = V - 1; i >= 0; i--) { pos[i] = k % 8; k = Math.floor(k / 8); }
-    occ.fill(0);
+    occ.set(walls);
     for (let i = 0; i < V; i++) for (let c = 0; c < lens[i]!; c++) occ[cell(i, pos[i]!, c)] = 1;
     for (let i = 0; i < V; i++) {
       const p = pos[i]!;
       let lo = p;
       while (lo - 1 >= 0 && !occ[cell(i, lo - 1, 0)]) lo--;
       let hi = p;
-      while (hi + lens[i]! <= N - 1 && !occ[cell(i, hi + lens[i]!, 0)]) hi++;
+      while (hi + lens[i]! <= (horiz[i] ? N : rows) - 1 && !occ[cell(i, hi + lens[i]!, 0)]) hi++;
       const base = keys[s]! - p * place[i]!;
       for (let t = lo; t <= hi; t++) {
         if (t === p) continue;
@@ -703,8 +743,8 @@ function unblockDistances(start: UnblockVehicle[], N: number): (layout: number) 
     for (const j of frontier) for (let e = start2[j]!; e < start2[j + 1]!; e++) { const i = into[e]!; if (dist[i] === -1) { dist[i] = d; next.push(i); } }
     frontier = next;
   }
-  const out = (k: number) => {
-    const j = indexOf(k);
+  const out = (layout: UnblockVehicle[]) => {
+    const j = indexOf(unblockKey(moving.map((i) => layout[i]!)));
     return j >= 0 && dist[j]! >= 0 ? dist[j]! : undefined;
   };
   if (UNBLOCK_TABLES.size > 64) UNBLOCK_TABLES.clear();
@@ -713,7 +753,7 @@ function unblockDistances(start: UnblockVehicle[], N: number): (layout: number) 
 }
 
 /** Gridlock: each layout's fewest moves from a table of the whole board (a move slides one block any distance). */
-function unblockProgress(start: UnblockVehicle[], played: { id: number; to: number }[], minMoves: number, N: number): number {
+function unblockProgress(start: UnblockVehicle[], played: { id: number; to: number }[], minMoves: number, N: UnblockLot): number {
   let state = start.map((v) => ({ ...v }));
   const history = [state];
   const boards = [state];
@@ -732,7 +772,7 @@ function unblockProgress(start: UnblockVehicle[], played: { id: number; to: numb
   const dist = unblockDistances(start, N);
   let closer = 0;
   for (const b of boards) {
-    const d = dist(unblockKey(b));
+    const d = dist(b);
     if (d !== undefined) closer = Math.max(closer, minMoves - d);
   }
   return solverShare(minMoves, closer, moves, MOVE_WASTE_WEIGHT.unblock);
@@ -801,7 +841,7 @@ function pushDistanceFn(puzzle: Extract<PuzzleData, { type: "push" }>): (crates:
 }
 
 /** Heave: how much nearer the crates came to their targets (pushDistanceFn), net of wasted pushes. */
-function pushProgress(puzzle: Extract<PuzzleData, { type: "push" }>, dirs: SlideDir[]): number {
+function pushProgress(puzzle: Extract<PuzzleData, { type: "push" }>, dirs: SlideDir[], undos = 0): number {
   const walls = new Set(puzzle.walls);
   const targets = puzzle.targets;
   const min = puzzle.minPushes ?? 0;
@@ -824,7 +864,7 @@ function pushProgress(puzzle: Extract<PuzzleData, { type: "push" }>, dirs: Slide
   // pushes beyond the stored minimum count as wasted.
   closer = (closer * min) / h0;
   if (!(min > 0)) return 0;
-  return Math.max(0, closer - MOVE_WASTE_WEIGHT.push * Math.max(0, pushes - min)) / min;
+  return Math.max(0, closer - MOVE_WASTE_WEIGHT.push * Math.max(0, pushes + undos - min)) / min;
 }
 
 /** Jumbled: A* with each tile's grid distance to its home cell. */
@@ -995,6 +1035,29 @@ function towerProgress(start: number[][], targetPeg: number, discs: number, move
     if ((pegs[targetPeg] ?? []).length === discs) break;
   }
   return solverShare(minMoves, closer, count, MOVE_WASTE_WEIGHT.tower);
+}
+
+/**
+ * Hanoi towerRev 2 (towerScatter.ts): the solver-distance share as towerProgress counts it (the nearest spread stood on,
+ * net of wasted moves), on the scattered start's exact distances (towerScatterSolve.ts: a table up to ten rings, a
+ * bounded exact search for twelve; a search that runs out of budget counts its spread as no nearer, so credit can only
+ * come out lower, never higher).
+ */
+function towerScatterProgress(start: number[][], targetPeg: number, discs: number, moves: { from: number; to: number }[], minMoves: number): number {
+  if (start.length !== 4 || !Number.isInteger(targetPeg) || targetPeg < 0 || targetPeg > 3) return 0;
+  if (!Number.isInteger(discs) || discs < 1 || discs > SCATTER_MAX_DISCS || !(minMoves > 0)) return 0;
+  const path = scatterPath(start, targetPeg, discs, moves);
+  // The share is (2 × gained − moves) ÷ par, so only a spread nearer than par less half the moves can earn anything.
+  const nearest = scatterNearest(path, discs, minMoves, { left: SCATTER_GRADE_BUDGET }, minMoves - (path.length - 1) / 2);
+  return solverShare(minMoves, Math.max(0, minMoves - nearest), path.length - 1, MOVE_WASTE_WEIGHT.tower);
+}
+
+/** Hanoi towerRev 2: the fewest moves left from where a move list leaves the board (null past the search budget). */
+export function towerScatterMovesLeft(start: number[][], targetPeg: number, discs: number, moves: { from: number; to: number }[]): number | null {
+  if (start.length !== 4 || !Number.isInteger(targetPeg) || targetPeg < 0 || targetPeg > 3) return null;
+  if (!Number.isInteger(discs) || discs < 1 || discs > SCATTER_MAX_DISCS) return null;
+  const path = scatterPath(start, targetPeg, discs, moves);
+  return scatterDistance(path[path.length - 1]!, discs, { left: SCATTER_SEARCH_BUDGET });
 }
 
 /** Lightbender: the most gems any layout the player stood on lights without a bomb. */

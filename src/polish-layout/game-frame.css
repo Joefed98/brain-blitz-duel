@@ -166,6 +166,11 @@
   align-items: center;
   justify-content: center;
 }
+/* A stage showing the round's clock itself (Bomb Defusal's case, frameTimer.ts): the header's timer steps aside, its
+   48 px kept so nothing in the header moves. */
+.game-frame-timer[data-own-clock] > * {
+  visibility: hidden;
+}
 .game-timer {
   position: relative;
   display: flex;
@@ -522,29 +527,14 @@
 [data-puzzle-play] [data-game-region] {
   isolation: isolate;
 }
+/* Transparent positioning reference for board finishes. Keep the measured box and hit testing unchanged. */
 .game-tray {
   position: absolute;
   z-index: -1;
-  /* No hairline (the polish plan's outlines row, earlier E0.5): the plate's gradient and depth are its edge. */
-  border: 1px solid transparent;
-  border-radius: 26px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--category-accent) 8%, transparent), rgba(255, 255, 255, 0.02));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -10px 30px rgba(0, 0, 0, 0.35),
-    0 18px 40px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
 .game-tray:not([data-placed]) {
   display: none;
-}
-/* A tray near the game region's clipping bottom edge: a short drop shadow, or the region would cut
-   the 40px one in a faint line across the home-bar strip (bottom-clearance-check). */
-.game-tray[data-tray-low] {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -10px 30px rgba(0, 0, 0, 0.35),
-    0 6px 12px -6px rgba(0, 0, 0, 0.45);
 }
 [data-board-fill] [data-game-stage] [data-game-arena] {
   --arena-max: none;

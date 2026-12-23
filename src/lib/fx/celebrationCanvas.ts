@@ -462,8 +462,9 @@ export class CelebrationScene {
     const x0 = lane ? lane.left : 0;
     const laneW = lane ? lane.right - lane.left : width;
     const footY = lane ? lane.footY : height - bottomInset - 18;
-    const spot = x0 + Math.max(44, laneW * 0.18);
     const h = lane ? heroLaneH(lane) : HERO_RUN_H;
+    // In a narrow lane (a reveal band's box beside its words, 19 Dec 2026) he stands in its middle, not past its edge.
+    const spot = x0 + Math.min(Math.max(44, laneW * 0.18), Math.max(laneW / 2, laneW - h * 0.6));
     if (lane && h < HERO_LANE_MIN_H) {
       if (age >= total) this.show = null;
       return;

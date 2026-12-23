@@ -48,7 +48,7 @@ import { showPracticeSide } from "./practice-side-lib";
  * Ball Tracker 50, Ink Bridge 45, Grappler 40, Orbit 31); docs/arcade-lowend-oct-2026.md has every
  * game's before → after.
  */
-export const LOWEND_HEAVY_GAMES = ["tilt", "balltrack", "inkbridge", "swing", "orbit"];
+export const LOWEND_HEAVY_GAMES = ["tilt", "inkbridge", "swing", "orbit"];
 /**
  * Live play before measuring: the governor's settling time and two steps of judging, as a slow phone's
  * first round goes (later rounds start at the level the tab kept). Frames are judged after it.

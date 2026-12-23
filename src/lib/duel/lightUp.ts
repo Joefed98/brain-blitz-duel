@@ -108,8 +108,11 @@ export function decodeBulbs(raw: string, board: LightUpBoard): number[] {
   return [...new Set(cells)];
 }
 
-/** Counts valid layouts up to `limit` by backtracking over white cells in order. */
-export function countLightUpSolutions(board: LightUpBoard, limit = 2): number {
+/**
+ * Counts valid layouts up to `limit` by backtracking over white cells in order. `onSolution` (optional, display tools
+ * only) is told each layout found, as its bulbs; the count is the same with or without it.
+ */
+export function countLightUpSolutions(board: LightUpBoard, limit = 2, onSolution?: (bulbs: number[]) => void): number {
   const { size } = board;
   const height = lightUpHeightOf(board);
   const wallSet = new Set(board.walls);
@@ -139,11 +142,13 @@ export function countLightUpSolutions(board: LightUpBoard, limit = 2): number {
   const wallCount = new Array<number>(numbered.length).fill(0);
   const litCount = new Array<number>(size * height).fill(0);
   let found = 0;
+  const placed: number[] = [];
 
   const walk = (i: number): void => {
     if (found >= limit) return;
     if (i === whites.length) {
       found += 1;
+      onSolution?.([...placed]);
       return;
     }
     const cell = whites[i]!;
@@ -154,12 +159,14 @@ export function countLightUpSolutions(board: LightUpBoard, limit = 2): number {
         for (const w of wallsBeside.get(cell) ?? []) if (wallCount[w]! >= numbered[w]!.n) return;
         for (const other of line) litCount[other]! += 1;
         for (const w of wallsBeside.get(cell) ?? []) wallCount[w]! += 1;
+        placed.push(cell);
       }
       const ok =
         litDue[i]!.every((due) => litCount[due]! > 0) &&
         wallDue[i]!.every((w) => wallCount[w] === numbered[w]!.n);
       if (ok) walk(i + 1);
       if (bulb) {
+        placed.pop();
         for (const other of line) litCount[other]! -= 1;
         for (const w of wallsBeside.get(cell) ?? []) wallCount[w]! -= 1;
       }

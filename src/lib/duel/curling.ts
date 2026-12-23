@@ -31,6 +31,8 @@ export interface CurlingResult extends SportsResult<CurlingState> {
   holding: boolean;
   /** curlRev 4: stones that scored (nearer the button than every red in the house when they came to rest). */
   counted: number;
+  /** curlRev 5: the red team's stones thrown between yours (0 on older revisions). */
+  redsThrown: number;
   /** Every part at its maximum (200). */
   perfect: boolean;
 }
@@ -38,7 +40,7 @@ export interface CurlingResult extends SportsResult<CurlingState> {
 /**
  * The single place a Curling score is worked out, on the stored curlRev (1: every stone from the centre line, sweeping
  * runs further and curls less; 2: the start along the hog line and side brushing; 3: the gentler weight line; 4: three
- * reds and curling's count). A round with no stamp is curlRev 1.
+ * reds and curling's count; 5: sweep taps and the red team's throws between yours). A round with no stamp is curlRev 1.
  */
 /** The server's replay of a run on a stored curlRev and level (the puzzle's `level`, puzzleLevel; none: Normal). */
 export function replayCurlingRun(seed: number, raw: string, rev?: number | null, level?: unknown): CurlingResult {
@@ -54,6 +56,7 @@ export function replayCurlingRun(seed: number, raw: string, rev?: number | null,
     opponents: s.theirs,
     holding: s.acted === 1 && curlShotTeam(s) === TEAM_MINE,
     counted: s.pts.filter((p) => p > 0).length,
+    redsThrown: s.redNext ?? 0,
     perfect: parts.length > 0 && parts.every((p) => p.points === p.max),
   };
 }

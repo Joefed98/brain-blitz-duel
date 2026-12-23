@@ -28,6 +28,12 @@ import { withSeededRandom } from "../src/lib/duel/random";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Top Bins on freekickRev 8 (freekick-v8-check); this check's
+// Top Bins lines are about the earlier stamps, dealt as rooms did before.
+setDealPin("freekickPreV8", true);
+// The same for Home Run on homerunRev 7 (homerun-v7-check).
+setDealPin("homerunPreV7", true);
 import { homerunGameFor, HOMERUN_REV_DEALT } from "../src/lib/arcade/homerun";
 import { HOMERUN_REV_5, HOMERUN_REV_6, HR_LEVEL_SETTINGS, hrPlayLevel } from "../src/lib/arcade/homerunInnings";
 import { HOMERUN_DEAL_V6 } from "../src/lib/duel/homerunDealV6.server";
@@ -39,6 +45,7 @@ import { RACING_DEAL_V5_EXPERT } from "../src/lib/duel/racingDealV5Expert.server
 import { RACING_DEAL_V4_EASY } from "../src/lib/duel/racingDealV4Easy.server";
 import { pinPreMinigolfD6, pinPreRacingFive } from "../src/lib/duel/d6Normal";
 import { readFileSync } from "node:fs";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { minigolfGameFor, MG_D6_FIGURES, MG_LEVELS, MINIGOLF_HOLES, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6 } from "../src/lib/arcade/minigolf";
 import { replayMinigolfRun } from "../src/lib/duel/minigolf";
 import { encodeSportsRun } from "../src/lib/arcade/sportsKit";
@@ -217,7 +224,7 @@ console.log("4. Crazy Golf golfRev 4: golfRev 3's holes on each level's own figu
     let ok200 = 0;
     const n = 12;
     for (let k = 0; k < n; k++) {
-      const p = dealAt("minigolf", lv, k);
+      const p = withDealOptions({ pins: ["minigolfPreSig"] }, () => dealAt("minigolf", lv, k));
       check(p.golfRev === MINIGOLF_REV_D6 && (lv === "normal" ? !("level" in p) : p.level === lv), `crazy golf ${lv} ${k}: golfRev 4${lv === "normal" ? ", no level" : `, level ${lv}`}`);
       const { events, state, checkpoints } = playCourseV3(p.holes, p.pars, lv, witness);
       const g = minigolfGameFor(p.pars, MINIGOLF_REV_D6, { holes: p.holes, level: lv });

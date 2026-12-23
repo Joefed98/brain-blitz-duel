@@ -21,11 +21,14 @@ import { BT_EASY_DEAL } from "../src/lib/duel/ballTrackDealEasy.server";
 import { BT_HARD_DEAL } from "../src/lib/duel/ballTrackDealHard.server";
 import { BT_EXPERT_DEAL } from "../src/lib/duel/ballTrackDealExpert.server";
 import { MINIGOLF_HOLES_BANK } from "../src/lib/duel/minigolfHolesBank.server";
+import { MINIGOLF_HOLES_BANK_V5 } from "../src/lib/duel/minigolfHolesBankV5.server";
 import { MG_LEVEL_NAMES } from "../src/lib/arcade/minigolf";
 import { homerunDealSeedV5 } from "../src/lib/duel/homerunDealV5.server";
 import { freekickDealSeedV5 } from "../src/lib/duel/freekickDealV5.server";
 import { freekickDealSeedV6 } from "../src/lib/duel/freekickDealV6.server";
 import { freekickDealSeedV7 } from "../src/lib/duel/freekickDealV7.server";
+import { freekickDealSeedV8 } from "../src/lib/duel/freekickDealV8.server";
+import { homerunDealSeedV7 } from "../src/lib/duel/homerunDealV7.server";
 import { encodeBastionTankRun, replayBastionTankRun } from "../src/lib/duel/bastion";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_CHECKPOINT_INTERVAL, HOMERUN_REV_2, HOMERUN_REV_3, HOMERUN_REV_4, HOMERUN_REV_STD } from "../src/lib/arcade/homerun";
 import { encodeHomerunRun, replayHomerunRun } from "../src/lib/duel/homerun";
@@ -54,6 +57,22 @@ import {
   type InputRange,
 } from "@/lib/arcade/engine";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
+// The Storm (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
+import { stormGameFor, stormCheckpoint } from "@/lib/arcade/storm";
+import { encodeStormRun, replayStormRun } from "@/lib/duel/storm";
+import { STORM_DEALS } from "@/lib/duel/stormDeal.server";
+// Charge & Bank (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
+import { chargebankGameFor, cbCheckpoint } from "@/lib/arcade/chargebank";
+import { encodeChargebankRun, replayChargebankRun } from "@/lib/duel/chargebank";
+import { CHARGEBANK_DEALS } from "@/lib/duel/chargebankDeal.server";
+// Circuit Duel (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
+import { circuitGameFor, ctCheckpoint } from "@/lib/arcade/circuit";
+import { encodeCircuitRun, replayCircuitRun } from "@/lib/duel/circuit";
+import { CIRCUIT_DEALS } from "@/lib/duel/circuitDeal.server";
+// The Divide (Joulz, 19 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
+import { divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
+import { encodeDivideRun, replayDivideRun } from "@/lib/duel/divide";
+import { DIVIDE_DEALS } from "@/lib/duel/divideDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";
 import { binTossCheckpoint, binTossGame } from "@/lib/arcade/binToss";
 import { brkCheckpoint, breakerGame, breakerGameFor, BRK_REV } from "@/lib/arcade/breaker";
@@ -74,6 +93,8 @@ import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCH
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
+import { rcCheckpoint, reactorGameFor, RC_CHECKPOINT_INTERVAL } from "@/lib/arcade/reactor";
+import { encodeReactorRun, replayReactorRun } from "@/lib/duel/reactor";
 import { skylineCheckpoint, skylineGame, skylineGameFor, SKYLINE_REV } from "@/lib/arcade/skyline";
 import { sliceCheckpoint, sliceGame, sliceGameFor, SLICE_REV } from "@/lib/arcade/slice";
 import { snakeCheckpoint, snakeGame, snakeGameFor, SNAKE_REV, SNAKE_REV2 } from "@/lib/arcade/snake";
@@ -114,7 +135,10 @@ import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { orbitCheckpoint, orbitGame } from "@/lib/arcade/orbit";
 import { encodeOrbitRun, replayOrbitRun } from "@/lib/duel/orbit";
 import { swingCheckpoint, swingGame } from "@/lib/arcade/swing";
-import { tiltCheckpoint, tiltGame, tiltGameFor, tiltLevelGame, tiltLevelGameV13, TILT_REV } from "@/lib/arcade/tilt";
+import { tiltCheckpoint, tiltGame, tiltGameFor, tiltLevelGame, tiltLevelGameV13, tiltLeanLevelGame, TILT_REV, TILT_REV_LEAN } from "@/lib/arcade/tilt";
+import { TILT_DEAL_LEAN } from "@/lib/duel/tiltDealLean.server";
+import { ORBIT_REV_CHASE } from "@/lib/arcade/orbit";
+import { orbitStartForPuzzle } from "@/lib/arcade/orbitRev3";
 import { TILT_DEAL_LEVELS_V13 } from "../src/lib/duel/tiltDealLevelsV13.server";
 import { encodeTiltRun, replayTiltRun } from "@/lib/duel/tilt";
 import { hotfloorCheckpoint, hotFloorGame } from "@/lib/arcade/hotFloor";
@@ -186,8 +210,16 @@ import { mgCheckpoint, mugginsGame } from "@/lib/arcade/cards/muggins";
 import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun } from "@/lib/duel/cards";
 import { bfCheckpoint, blockfallGame, blockzoneGame } from "@/lib/arcade/blockfall";
 import { arCheckpoint, alleyRollGame, ringerGame } from "@/lib/arcade/alleyroll";
+import { ringer3Game } from "@/lib/arcade/ringer3";
+import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
+import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
+import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
+import { vertigoGameFor, vgCheckpoint } from "@/lib/arcade/vertigo";
+import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
+import { opCheckpoint, outpostGameFor } from "@/lib/arcade/outpost";
+import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
@@ -199,12 +231,23 @@ import { encodePoolRun, replayPoolRun } from "@/lib/duel/pool";
 import { POOL_BANK } from "@/lib/duel/poolBank.server";
 import { POOL_BANK_V2 } from "@/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
+import { POOL_BANK_V6 } from "@/lib/duel/poolBankV6.server";
+import { POOL_BANK_V7 } from "@/lib/duel/poolBankV7.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
+import { downhillCheckpoint, downhillGameFor } from "@/lib/arcade/downhill";
+import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
+import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream";
+import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
+import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
+import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
+import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
+import { encodeTouchdownRun, replayTouchdownRun } from "@/lib/duel/touchdown";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
 import { CURLING_BANK_V4 } from "@/lib/duel/curlingBankV4.server";
+import { CURLING_BANK_V5 } from "@/lib/duel/curlingBankV5.server";
 import { MINIGOLF_BANK_V2 } from "@/lib/duel/minigolfBankV2.server";
 import { TILT_REV_BAND, TILT_REV_BIG, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_PAR, TILT_REV_STD, TILT_REV_THREE, TILT_REV_TUNEC } from "@/lib/arcade/tilt";
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's orbitRev 17): ORBIT_REV_LOST and initLostFrom for the orbit/lost entries.
@@ -243,11 +286,23 @@ import { SWING_V13_BANK } from "@/lib/duel/swingBankV13.server";
 import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/arcade/bullseye";
 // Changed with Joe's approval, 27 Nov 2026 (D6): the btRev 9, inkRev 16 and golfRev 4 entries at the end.
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
+import { flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
+import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
+import { SWERVE_REV_FIELD, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
+import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
+import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
+import { encodeNightshiftRun, replayNightshiftRun } from "@/lib/duel/nightshift";
+import { NIGHTSHIFT_DEALS } from "@/lib/duel/nightshiftDeal.server";
 import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
+import { rummyCheckpoint, rummyGameAt } from "@/lib/arcade/cards/rummy";
+import { encodeRummyRunAt, replayRummyRun } from "@/lib/duel/rummy";
+import { landingCheckpoint, landingGameFor, LANDING_LEVELS, LL_CHECKPOINT_INTERVAL, type LandingArrival, type LandingLevel } from "@/lib/arcade/landing";
+import { dealLanding } from "@/lib/arcade/landingDeal";
+import { encodeLandingRun, replayLandingRun } from "@/lib/duel/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const POSITIONAL = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -1440,7 +1495,137 @@ const GAMES: Game[] = [
   { key: "rally/overcharge", game: rallyGameFor(15), checkpoint: rallyCheckpoint, mode: "events", rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 15) },
   { key: "beat/overcharge", game: beatGameFor(14), checkpoint: beatCheckpoint, mode: "events", rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 14), seedFor: (n: number) => BEAT_DEAL_V13.normal[n % BEAT_DEAL_V13.normal.length]! },
   { key: "cross/overcharge", game: crossGameFor(15), checkpoint: crossCheckpoint, mode: "events", rate: 60, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 15) },
+  // Cards & Board gallery stamps. Keep every earlier PRNG stream in place.
+  { key: "freecell/v7", game: freecellGameFor(7), checkpoint: fcCheckpoint, mode: "events", rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
+  { key: "tripeaks/v6", game: tripeaksGameFor(6), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 6), seedFor: (n: number) => n % 300 },
+  { key: "mahjong/v5", game: mahjongGameFor(5), checkpoint: mahjongCheckpoint, mode: "events", rate: 80, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 5) },
+  { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
+  // Rummy Rush (rummyRev 1, Dec 2026): each level's game on its own stream, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `rummy/${level}`, game: rummyGameAt(level), checkpoint: rummyCheckpoint, mode: "events" as const, rate: 90, encode: encodeRummyRunAt(level), replay: (seed: number, raw: string) => replayRummyRun(seed, raw, 1, level), seedFor: (n: number) => n % 300 })),
+  // Night Shift (shiftRev 1, Dec 2026): each level's game on its own stream, on its proved deals, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `nightshift/${level}`, game: nightshiftGameFor(level), checkpoint: nsCheckpoint, mode: "events" as const, rate: 40, encode: encodeNightshiftRun, replay: (seed: number, raw: string) => replayNightshiftRun(seed, raw, level), seedFor: (n: number) => NIGHTSHIFT_DEALS[level][n % NIGHTSHIFT_DEALS[level].length]! })),
+  // Downhill downhillRev 1 (Sports, Dec 2026): lean, push and tuck logs on random seeds at Normal, then Expert.
+  { key: "downhill", game: downhillGameFor(), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, null) },
+  { key: "downhill/expert", game: downhillGameFor("expert"), checkpoint: downhillCheckpoint, mode: "events", rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, "expert") },
+  // Slipstream slipstreamRev 1 (Sports, Dec 2026): ride and swipe logs on random seeds at Normal, then Expert.
+  { key: "slipstream", game: slipstreamGameFor(), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, null) },
+  { key: "slipstream/expert", game: slipstreamGameFor("expert"), checkpoint: slipstreamCheckpoint, mode: "events", rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, "expert") },
+  { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },  // The Retro redesign (18 Dec 2026, Joe's gallery #711): Rally rallyRev 16 (placement scoring, the bigger ball) and Tempo
+  // beatRev 15 (the Perfect streak worth 25), appended last so every earlier entry keeps its stream.
+  { key: "rally/place", game: rallyGameFor(16), checkpoint: rallyCheckpoint, mode: "events", rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 16) },
+  { key: "beat/streak25", game: beatGameFor(15), checkpoint: beatCheckpoint, mode: "events", rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 15), seedFor: (n: number) => BEAT_DEAL_V13.normal[n % BEAT_DEAL_V13.normal.length]! },
+  // Comebacks build 2 (18 Dec 2026): Top Bins freekickRev 8 at Normal and Expert on its proved deal, appended last.
+  { key: "freekick/v8", interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(8, "normal"), checkpoint: freekickCheckpoint, mode: "events", rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 8, "normal"), seedFor: (n: number) => freekickDealSeedV8(n, "normal") },
+  { key: "freekick/v8-expert", interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(8, "expert"), checkpoint: freekickCheckpoint, mode: "events", rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 8, "expert"), seedFor: (n: number) => freekickDealSeedV8(n, "expert") },
+  // Comebacks build 2 (18 Dec 2026): Home Run homerunRev 7 at Normal and Expert on its proved deal, appended last.
+  { key: "homerun/v7", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(7, "normal"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 7, "normal"), seedFor: (n: number) => homerunDealSeedV7(n, "normal") },
+  { key: "homerun/v7-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(7, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 7, "expert"), seedFor: (n: number) => homerunDealSeedV7(n, "expert") },
+  // The Storm (stormRev 1, Joulz, 18 Dec 2026): one entry per level, on the level's dealt seeds (appended at the end).
+  { key: "storm/easy", game: stormGameFor("easy"), checkpoint: stormCheckpoint, mode: "events", rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, "easy"), seedFor: (n: number) => STORM_DEALS.easy[n % STORM_DEALS.easy.length]! },
+  { key: "storm/normal", game: stormGameFor("normal"), checkpoint: stormCheckpoint, mode: "events", rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, "normal"), seedFor: (n: number) => STORM_DEALS.normal[n % STORM_DEALS.normal.length]! },
+  { key: "storm/hard", game: stormGameFor("hard"), checkpoint: stormCheckpoint, mode: "events", rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, "hard"), seedFor: (n: number) => STORM_DEALS.hard[n % STORM_DEALS.hard.length]! },
+  { key: "storm/expert", game: stormGameFor("expert"), checkpoint: stormCheckpoint, mode: "events", rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, "expert"), seedFor: (n: number) => STORM_DEALS.expert[n % STORM_DEALS.expert.length]! },
+  // Charge & Bank (bankRev 1, Joulz, 18 Dec 2026): one entry per level, on the level's dealt seeds (appended at the end).
+  { key: "chargebank/easy", game: chargebankGameFor("easy"), checkpoint: cbCheckpoint, mode: "events", rate: 30, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, "easy"), seedFor: (n: number) => CHARGEBANK_DEALS.easy[n % CHARGEBANK_DEALS.easy.length]! },
+  { key: "chargebank/normal", game: chargebankGameFor("normal"), checkpoint: cbCheckpoint, mode: "events", rate: 30, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, "normal"), seedFor: (n: number) => CHARGEBANK_DEALS.normal[n % CHARGEBANK_DEALS.normal.length]! },
+  { key: "chargebank/hard", game: chargebankGameFor("hard"), checkpoint: cbCheckpoint, mode: "events", rate: 30, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, "hard"), seedFor: (n: number) => CHARGEBANK_DEALS.hard[n % CHARGEBANK_DEALS.hard.length]! },
+  { key: "chargebank/expert", game: chargebankGameFor("expert"), checkpoint: cbCheckpoint, mode: "events", rate: 30, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, "expert"), seedFor: (n: number) => CHARGEBANK_DEALS.expert[n % CHARGEBANK_DEALS.expert.length]! },
+  // Circuit Duel (circuitRev 1, Joulz, 18 Dec 2026): one entry per level, on the level's dealt seeds (appended at the end).
+  { key: "circuit/easy", game: circuitGameFor("easy"), checkpoint: ctCheckpoint, mode: "events", rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, "easy"), seedFor: (n: number) => CIRCUIT_DEALS.easy[n % CIRCUIT_DEALS.easy.length]! },
+  { key: "circuit/normal", game: circuitGameFor("normal"), checkpoint: ctCheckpoint, mode: "events", rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, "normal"), seedFor: (n: number) => CIRCUIT_DEALS.normal[n % CIRCUIT_DEALS.normal.length]! },
+  { key: "circuit/hard", game: circuitGameFor("hard"), checkpoint: ctCheckpoint, mode: "events", rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, "hard"), seedFor: (n: number) => CIRCUIT_DEALS.hard[n % CIRCUIT_DEALS.hard.length]! },
+  { key: "circuit/expert", game: circuitGameFor("expert"), checkpoint: ctCheckpoint, mode: "events", rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, "expert"), seedFor: (n: number) => CIRCUIT_DEALS.expert[n % CIRCUIT_DEALS.expert.length]! },
+  // Landing Lights landingRev 1 (18 Dec 2026): random presses, drags and releases on a dealt schedule, a level by the seed.
+  { key: "landing/v1", game: landingGameFor("normal", []), gameFor: (seed: number) => landingGameFor(llSelf(seed).level, llSelf(seed).arrivals), checkpoint: landingCheckpoint, mode: "events", rate: 200, interval: LL_CHECKPOINT_INTERVAL, encode: encodeLandingRun, replay: (seed: number, raw: string) => replayLandingRun({ type: "landing", landingRev: 1, ...llSelf(seed), seed }, raw), seedFor: (n: number) => 1 + (n % 8) },
+  // Puck Rush (puckRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
+  { key: "puckrush", game: puckRushGameFor("normal"), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 1) },
+  { key: "puckrush/expert", game: puckRushGameFor("expert"), checkpoint: prCheckpoint, mode: "events", rate: 40, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 1, "expert") },
+  // Vertigo (vertigoRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
+  { key: "vertigo", game: vertigoGameFor("normal"), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 1) },
+  { key: "vertigo/expert", game: vertigoGameFor("expert"), checkpoint: vgCheckpoint, mode: "events", rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 1, "expert") },
+  // The Action and Strategy redesign build (18 Dec 2026), appended at the very end so every earlier entry keeps its index:
+  // Orbit orbitRev 19 (no SET CHECKPOINT) on Normal's ladder bank with its Overcharge window, and Tilt tiltRev 14 (the
+  // pad leans the disc) on Normal's and Expert's proved deals.
+  {
+    key: "orbit/chase",
+    game: orbitRev3Game,
+    gameFor: (seed: number) => {
+      const e = ORBIT_LADDER_BANKS.normal.find((x) => x.seed === seed)!;
+      const start = orbitStartForPuzzle({ orbitRev: ORBIT_REV_CHASE, planets: e.planets, holes: e.holes, extras: e.extras, seed })!;
+      return { ...orbitRev3Game, init: () => start(seed) };
+    },
+    seedFor: (n: number) => ORBIT_LADDER_BANKS.normal[n % ORBIT_LADDER_BANKS.normal.length]!.seed,
+    checkpoint: orbitCheckpoint,
+    mode: "events" as const,
+    rate: 25,
+    encode: encodeOrbitRun,
+    replay: (seed: number, raw: string) => {
+      const e = ORBIT_LADDER_BANKS.normal.find((x) => x.seed === seed)!;
+      return replayOrbitRun(seed, raw, ORBIT_REV_CHASE, e.planets, e.holes, e.extras);
+    },
+  },
+  { key: "tilt/lean", game: tiltGameFor(TILT_REV_LEAN), checkpoint: tiltCheckpoint, mode: "events", rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_LEAN), seedFor: (n: number) => TILT_DEAL_LEAN.normal[n % TILT_DEAL_LEAN.normal.length]! },
+  { key: "tilt/lean-expert", game: tiltLeanLevelGame("expert"), checkpoint: tiltCheckpoint, mode: "events", rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_LEAN, "expert"), seedFor: (n: number) => TILT_DEAL_LEAN.expert[n % TILT_DEAL_LEAN.expert.length]! },
+  // Iron Wall bastionRev 7 (the Action redesign review, 18 Dec 2026: the far tanks larger) at every level, appended last.
+  ...(["normal", "easy", "hard", "expert"] as const).map((level) => ({ key: `bastion/v7-${level}`, interval: BT2_CHECKPOINT_INTERVAL, game: bastionTankGameFor(7, level), checkpoint: bastionTankCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionTankRun, replay: (seed: number, raw: string) => replayBastionTankRun(seed, raw, 7, level) })),
+  // Comebacks build 1 (18 Dec 2026): Ringer's comeback (alleyRollRev 3, Normal), appended last.
+  { key: "alleyroll/comeback", game: ringer3Game("normal"), checkpoint: arCheckpoint, mode: "events", rate: 40, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, 3) },
+  // Swish's comeback (binRev 10, Expert: every feature, the cart and the combo calls), appended last.
+  { key: "bintoss/comeback", game: binTossGameFor(BINTOSS_REV_COMEBACK, "expert"), checkpoint: binTossCheckpoint, mode: "events", rate: 15, encode: encodeBinTossRun, replay: (seed: number, raw: string) => replayBinTossRun(seed, raw, BINTOSS_REV_COMEBACK, "expert") },
+  { key: "bullseye/comeback", game: flightGame("expert"), checkpoint: fpCheckpoint, mode: "events", rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, "expert") },
+  // Swerve's comeback (swerveRev 2, Expert: drifters, clusters and the storm), appended last.
+  { key: "swerve/comeback", game: swerveGame2("expert"), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "expert") },
+  // swerveRev 3 (19 Dec 2026, Joe's review of PR 765): the busy field, the stamp rooms deal now (Hard: canyons and clusters too).
+  { key: "swerve/field", game: swerveGame2("hard", SWERVE_REV_FIELD), checkpoint: svCheckpoint, mode: "events", rate: 15, encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, "hard", SWERVE_REV_FIELD) },
+  // Gold Rush goldrushRev 1 (Retro, Dec 2026): move, release, tool and choice logs on random seeds at Normal, then Expert.
+  { key: "goldrush", game: goldrushGameFor(), checkpoint: goldrushCheckpoint, mode: "events", rate: 20, encode: encodeGoldrushRun, replay: (seed: number, raw: string) => replayGoldrushRun(seed, raw, null) },
+  { key: "goldrush/expert", game: goldrushGameFor("expert"), checkpoint: goldrushCheckpoint, mode: "events", rate: 20, encode: encodeGoldrushRun, replay: (seed: number, raw: string) => replayGoldrushRun(seed, raw, "expert") },
+  // Curl Champ curlRev 5 (Dec 2026, the signed Sports redesign: taps ahead of the stone, the red team's throws), appended last.
+  { key: "curling/v5", game: curlingGameFor(5), seedFor: (n: number) => CURLING_BANK_V5[n % CURLING_BANK_V5.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 5) },
+  // Crazy Golf golfRev 5 (Dec 2026, the signed Sports redesign: landing pads, shortcuts, par from strong play), appended
+  // last: seed n is golfRev 5's bank course n (each slot's hole by a spread of n) at level n mod 4.
+  {
+    key: "minigolf/v5",
+    game: minigolfGameFor(...mgV5(0)),
+    gameFor: (seed: number) => minigolfGameFor(...mgV5(seed)),
+    seedFor: (n: number) => n,
+    checkpoint: minigolfCheckpoint,
+    mode: "events",
+    rate: 40,
+    encode: encodeMinigolfRun,
+    replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV5(seed)),
+  },
+  // Cue Ball poolRev 6 (Dec 2026, the signed Sports redesign: position zones, fouls −5, Speed cut), appended last: random
+  // shots on poolRev 6's bank layouts.
+  { key: "pool/v6", game: poolGameFor(6), seedFor: (n: number) => POOL_BANK_V6[n % POOL_BANK_V6.length]!, checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 6) },
+  // Cue Ball poolRev 7 (19 Dec 2026: poolRev 6 with the gallery's bigger ball), appended last: random shots on poolRev 7's
+  // bank layouts.
+  { key: "pool/v7", game: poolGameFor(7), seedFor: (n: number) => POOL_BANK_V7[n % POOL_BANK_V7.length]!, checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 7) },
+  // Touchdown touchdownRev 1 (Retro, Dec 2026): slider and thrust logs on random seeds at Normal, then Expert.
+  { key: "touchdown", game: touchdownGameFor(), checkpoint: touchdownCheckpoint, mode: "events", rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, null) },
+  { key: "touchdown/expert", game: touchdownGameFor("expert"), checkpoint: touchdownCheckpoint, mode: "events", rate: 20, encode: encodeTouchdownRun, replay: (seed: number, raw: string) => replayTouchdownRun(seed, raw, "expert") },
+  // The Divide (divideRev 1, Joulz, 19 Dec 2026): one entry per level, on the level's dealt seeds (appended at the end).
+  { key: "divide/easy", game: divideGameFor("easy"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "easy"), seedFor: (n: number) => DIVIDE_DEALS.easy[n % DIVIDE_DEALS.easy.length]! },
+  { key: "divide/normal", game: divideGameFor("normal"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "normal"), seedFor: (n: number) => DIVIDE_DEALS.normal[n % DIVIDE_DEALS.normal.length]! },
+  { key: "divide/hard", game: divideGameFor("hard"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "hard"), seedFor: (n: number) => DIVIDE_DEALS.hard[n % DIVIDE_DEALS.hard.length]! },
+  { key: "divide/expert", game: divideGameFor("expert"), checkpoint: divideCheckpoint, mode: "events", rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, "expert"), seedFor: (n: number) => DIVIDE_DEALS.expert[n % DIVIDE_DEALS.expert.length]! },
+  // The Reactor (19 Dec 2026): reactorRev 1 at each level (key holds and alarm taps), appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `reactor/${lv}`, interval: RC_CHECKPOINT_INTERVAL, game: reactorGameFor(lv), checkpoint: rcCheckpoint, mode: "events" as const, rate: 20, encode: encodeReactorRun, replay: (seed: number, raw: string) => replayReactorRun(seed, raw, 1, lv) })),
+  // Outpost (outpostRev 1, Dec 2026): a new game, appended last at Normal and Expert so every earlier entry keeps its stream.
+  { key: "outpost", game: outpostGameFor("normal"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1) },
+  { key: "outpost/expert", game: outpostGameFor("expert"), checkpoint: opCheckpoint, mode: "events", rate: 60, encode: encodeOutpostRun, replay: (seed: number, raw: string) => replayOutpostRun(seed, raw, 1, "expert") },
 ];
+
+/** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
+const llDeals = new Map<number, { level: LandingLevel; arrivals: LandingArrival[] }>();
+function llSelf(seed: number): { level: LandingLevel; arrivals: LandingArrival[] } {
+  let d = llDeals.get(seed);
+  if (!d) {
+    const level = LANDING_LEVELS[seed % 4]!;
+    llDeals.set(seed, (d = { level, arrivals: dealLanding(seed, level).arrivals as LandingArrival[] }));
+  }
+  return d;
+}
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */
 function mgV3(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
@@ -1453,6 +1638,13 @@ function mgV3(seed: number): [number[], number, { holes: number[]; level: (typeo
 function mgV4(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
   const [pars, , course] = mgV3(seed);
   return [pars, 4, course];
+}
+
+/** golfRev 5's course for a self-replay seed: golfRev 5's bank, each slot's hole by a spread of the seed, the level seed mod 4. */
+function mgV5(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
+  const level = MG_LEVEL_NAMES[Math.abs(seed) % 4]!;
+  const picks = MINIGOLF_HOLES_BANK_V5.map((slot, i) => slot[(Math.abs(seed) * 7 + i * 31) % slot.length]!);
+  return [picks.map((e) => e.pars[MG_LEVEL_NAMES.indexOf(level)]!), 5, { holes: picks.map((e) => e.id), level }];
 }
 
 /** A random candidate event, often outside the declared range (a finger off the edge). */

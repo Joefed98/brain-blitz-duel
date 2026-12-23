@@ -1,0 +1,307 @@
+/*
+ * Codebreaker's own look (Dec 2026, codebreakerRev 1; Joe's signed round-3 mockup, PR 752). The board is drawn on a
+ * canvas (3D: src/lib/three/games/codebreaker3d.ts; 2D: codebreakerScene.ts); this file places it, its DOM words and tap
+ * targets, and the glass-peg tray. Tokens only; imported by codebreaker.tsx alone.
+ */
+.cb-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-8);
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.cb-space {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.cb-board {
+  position: relative;
+  flex: none;
+  font-family: var(--jz-font);
+}
+/* The board's box is its drawn size (X.bw × X.bh, taller than wide): not the shared arena's square cap (styles.css
+   `.game-column [data-game-arena]`, max-height 100cqw), which left the canvas hanging out of a shorter box, so the frame
+   measured and centred a board shorter than the one drawn. */
+.game-column .cb-board[data-game-arena] {
+  flex: none;
+  max-height: none;
+}
+.cb-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: var(--jz-radius-lg);
+  box-shadow: var(--jz-shadow-tile);
+}
+.cb-canvas[hidden] {
+  display: none;
+}
+/* The engraved row numbers: dark in the brass; the lit row's number in ink with a cream glow inside its light outline
+   (gold on the win), so it reads under the brass's hot spot. */
+.cb-rownum {
+  position: absolute;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: var(--cb-fs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--jz-ink-gold);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--jz-brass-1) 55%, transparent);
+  pointer-events: none;
+}
+.cb-rownum[data-lit] {
+  font-weight: 900;
+  color: var(--jz-on-gold);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--jz-brass-1) 90%, transparent);
+}
+.cb-rownum[data-lit="win"] {
+  text-shadow: 0 0 6px color-mix(in srgb, var(--jz-game-gold) 90%, transparent);
+}
+.cb-lidmark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: var(--cb-fs);
+  font-weight: 800;
+  line-height: 1;
+  color: color-mix(in srgb, var(--jz-brass-1) 80%, transparent);
+  pointer-events: none;
+}
+.cb-codeword {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--jz-brass-1);
+  pointer-events: none;
+}
+.cb-codeword[data-tone="warn"] {
+  color: var(--jz-loss-text);
+}
+.cb-keyword {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--jz-brass-1);
+  pointer-events: none;
+}
+.cb-lift {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cb-lift:focus-visible {
+  outline: 2px solid var(--category-logic);
+  outline-offset: -2px;
+  border-radius: var(--jz-radius-md);
+}
+
+/* The tray: glass-peg keys (one row up to 7 colours; two rows of 4 at 8, Clear and Check at their ends). */
+.cb-tray {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--jz-space-8);
+  width: 100%;
+}
+.cb-tray-row,
+.cb-tray-actions {
+  display: flex;
+  gap: var(--jz-space-8);
+  justify-content: center;
+}
+.cb-tray-actions .cb-clear {
+  flex: 1 1 0;
+}
+.cb-tray-actions .cb-check {
+  flex: 2 1 0;
+}
+.cb-tray[data-two-rows] .cb-clear,
+.cb-tray[data-two-rows] .cb-check {
+  flex: 1.1 1 0;
+  min-width: 0;
+}
+.cb-key {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-width: 44px;
+  max-width: 78px;
+  height: 50px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--jz-brass-1) 28%, transparent);
+  border-radius: var(--jz-radius-md);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-oak-3) 55%, var(--jz-bg)), var(--jz-bg));
+  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 color-mix(in srgb, var(--jz-brass-1) 16%, transparent);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  transition: transform var(--jz-dur-press) var(--jz-ease-out);
+}
+.cb-tray[data-two-rows] .cb-key {
+  max-width: none;
+}
+.cb-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 2px var(--jz-cyan), 0 2px 0 var(--jz-ledge-2);
+}
+.cb-key:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.cb-key:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+.cb-peg-pic {
+  display: block;
+}
+.cb-peg-pic[data-dim] {
+  opacity: 0.3;
+}
+.cb-note-out {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.cb-note-out path {
+  stroke: var(--jz-loss);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.cb-note-in {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.cb-note-in circle {
+  fill: var(--jz-gold-ink);
+  stroke: var(--jz-brass-3);
+}
+.cb-note-in path {
+  fill: none;
+  stroke: var(--jz-on-gold);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cb-example,
+.cb-reveal-board {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* The finish (Joe's review of PR 773): the board's own edge, gold round a win and red round a loss, and the result pill
+   over the board ("Cracked on try 5 / level with par +196"; "Out of tries / the code was under the lid +38"). The pill
+   is part of the world, dark glass on the brass in every theme. Its figure is the server's stored score from the verdict. */
+.cb-board[data-cb-edge]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--jz-radius-lg);
+  pointer-events: none;
+}
+.cb-board[data-cb-edge="win"]::after {
+  box-shadow:
+    0 0 0 3px var(--jz-gold),
+    0 0 26px 6px color-mix(in srgb, var(--jz-game-gold) 55%, transparent);
+}
+.cb-board[data-cb-edge="loss"]::after {
+  box-shadow:
+    0 0 0 3px var(--jz-loss),
+    0 0 18px 3px color-mix(in srgb, var(--jz-loss) 45%, transparent);
+}
+.cb-result {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+  width: calc(100% - 2 * var(--jz-space-24));
+  max-width: 320px;
+  box-sizing: border-box;
+  padding: var(--jz-space-8) var(--jz-space-16) var(--jz-space-8) var(--jz-space-12);
+  border: 1px solid color-mix(in srgb, var(--jz-game-teal) 55%, transparent);
+  border-radius: var(--jz-radius-md);
+  background: color-mix(in srgb, var(--jz-on-gold) 86%, transparent);
+  box-shadow: 0 8px 22px -6px color-mix(in srgb, var(--jz-on-gold) 90%, transparent);
+  color: var(--jz-text);
+  pointer-events: none;
+}
+.cb-result[data-cb-result="loss"] {
+  border-color: color-mix(in srgb, var(--jz-loss) 60%, transparent);
+}
+.cb-result-badge {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jz-win);
+}
+.cb-result[data-cb-result="loss"] .cb-result-badge {
+  background: var(--jz-loss);
+}
+.cb-result-badge svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--jz-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cb-result-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.cb-result-words b {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--jz-text);
+}
+.cb-result-words small {
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--jz-text) 72%, transparent);
+}
+.cb-result-score {
+  flex: none;
+  font-size: 28px;
+  font-weight: 900;
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--jz-gold);
+}

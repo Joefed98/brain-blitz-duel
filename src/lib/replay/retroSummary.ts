@@ -57,6 +57,8 @@ interface Tracker {
 interface Plan {
   trackers: Tracker[];
   legend: Partial<Record<RetroMarkKind, string>>;
+  /** A stamp's own legend words, from the run's end (Rally's rallyRev 16); absent = `legend`. */
+  legendFor?: (end: S) => Partial<Record<RetroMarkKind, string>> | null;
   stats: (end: S, run: RunFacts) => RetroStat[];
 }
 interface RunFacts {
@@ -105,17 +107,27 @@ const PLANS: Record<string, Plan> = {
     },
   },
   rally: {
+    // rallyRev 16 (the Retro redesign, 18 Dec 2026): placed returns, so the corners and pads, the gold targets and the
+    // best streak (three numbers: the corners and pink pads are one row); every earlier stamp keeps its gold returns and spin shots.
     trackers: [
-      { kind: "good", count: (s) => num(s.targetHits) + bits(num(s.bonusHit)) },
-      { kind: "gold", count: (s) => num(s.goldHits) },
+      { kind: "good", count: (s) => (s.place ? num(s.corners) + num(s.targetHits) : num(s.targetHits) + bits(num(s.bonusHit))) },
+      { kind: "gold", count: (s) => (s.place ? bits(num(s.bonusHit)) : num(s.goldHits)) },
       { kind: "miss", count: (s) => (s.lives !== undefined ? -num(s.lives) : s.dead ? 1 : 0) },
     ],
     legend: { gold: "gold return", good: "pad or target", miss: "missed ball" },
-    stats: (s) => [
-      { label: "Gold returns", value: `${num(s.goldHits)}` },
-      { label: "Pads and targets", value: `${num(s.targetHits) + bits(num(s.bonusHit))}` },
-      { label: "Spin shots", value: `${num(s.spinScores)}` },
-    ],
+    legendFor: (s) => (s.place ? { gold: "gold target", good: "corner or pad", miss: "missed ball" } : null),
+    stats: (s) =>
+      s.place
+        ? [
+            { label: "Corners and pads", value: `${num(s.corners) + num(s.targetHits)}` },
+            { label: "Gold targets", value: `${bits(num(s.bonusHit))}` },
+            { label: "Best streak", value: `${num(s.bestStreak)}` },
+          ]
+        : [
+            { label: "Gold returns", value: `${num(s.goldHits)}` },
+            { label: "Pads and targets", value: `${num(s.targetHits) + bits(num(s.bonusHit))}` },
+            { label: "Spin shots", value: `${num(s.spinScores)}` },
+          ],
   },
   wavefront: {
     trackers: [
@@ -247,7 +259,8 @@ export function retroRunSummary(puzzle: PuzzleData, answer: string | null | unde
   const thin = (list: RetroMark[]) => (list.length <= MAX_MARKS ? list : Array.from({ length: MAX_MARKS }, (_, i) => list[Math.floor((i * list.length) / MAX_MARKS)]!));
   const used = (Object.keys(plan.legend) as RetroMarkKind[]).filter((k) => marks[k].length > 0);
   const legend: Partial<Record<RetroMarkKind, string>> = {};
-  for (const k of used) legend[k] = plan.legend[k] ?? k;
+  const words = plan.legendFor?.(end) ?? plan.legend;
+  for (const k of used) legend[k] = words[k] ?? k;
   const summary: RetroSummary = {
     type: puzzle.type,
     marks: [...thin(marks.good), ...thin(marks.gold), ...thin(marks.miss)],

@@ -1,0 +1,4 @@
+diff patternTimingRev rev 5 5
+historical grading 50 current solved and graded 40 {
+  patternTimingRev: 40,
+}

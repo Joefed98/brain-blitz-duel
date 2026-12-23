@@ -966,6 +966,15 @@
   line-height: 20px;
   color: var(--jz-text-2);
 }
+/* Hybrid A (Dec 2026): the setting now names the side panel; one quiet line says what phones show. */
+.st-timer-note {
+  margin: 0;
+  font-family: var(--jz-font);
+  font-size: 13px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 18px;
+  color: var(--jz-text-3);
+}
 
 /* ------------------------------------------------------------------ 2d. phones: no dead band (pass 3, 15 Nov 2026)
  * A tall phone's puzzle used to centre its board between the goal line and the controls, so the spare height split
@@ -1041,71 +1050,7 @@
   visibility: hidden;
 }
 
-/* ------------------------------------------------------------------ the phone's status panel (15 Nov 2026, Joe)
- * In the space above a puzzle's board (ArenaGamePanel's PhoneStatus): the goal and the live figures in larger type; the
- * board's own goal text, progress and status pills are kept in place but hidden while it shows (one number, once). */
-.phone-status {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 12px;
-  right: 12px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-  overflow: hidden;
-  pointer-events: none;
-}
-.phone-status-goal {
-  margin: 0;
-  font-family: var(--jz-font);
-  font-size: 20px;
-  font-weight: var(--jz-weight-bold);
-  line-height: 24px;
-  color: var(--jz-text);
-  text-wrap: balance;
-}
-.phone-status-figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-}
-.phone-status-figures .arena-status-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 76px;
-  padding: 8px 12px;
-  border-radius: var(--jz-radius-lg);
-  background: color-mix(in srgb, var(--jz-surface) 80%, transparent);
-}
-.phone-status-figures .arena-status-row + .arena-status-row {
-  border-top: 0;
-}
-.phone-status-figures dt {
-  font-size: 13px;
-  font-weight: var(--jz-weight-medium);
-  line-height: 16px;
-  color: var(--jz-text-2);
-}
-.phone-status-figures dd {
-  margin: 0;
-  font-size: 22px;
-  font-weight: var(--jz-weight-bold);
-  line-height: 26px;
-  color: var(--jz-text);
-  font-variant-numeric: tabular-nums;
-}
-.phone-status-figures .arena-status-row[data-tone="warn"] dd {
-  color: var(--jz-red);
-}
-[data-round-layout][data-phone-status] .game-goal-text,
-[data-round-layout][data-phone-status] [data-goal-progress],
-[data-round-layout][data-phone-status] [data-game-stage] [data-hud-pills][data-phone-mirrored] {
-  visibility: hidden;
-}
+/* The phone's status panel (15 Nov 2026) is now the puzzle frame's figure slot (polish-layout/puzzle-frame.css). */
 
 /* ------------------------------------------------------------------ 4b. short phones (15 Nov 2026, Joe)
  * On a short screen (the 375 × 667 class) the reveal's gaps tighten, so the game's own reveal keeps its size (practice's

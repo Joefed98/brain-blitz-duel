@@ -1,7 +1,7 @@
-import { heldHorizontal } from "@/lib/desktop";
+import { directionOf, heldHorizontal } from "@/lib/desktop";
 import { FrameStill } from "@/components/puzzles/FrameStill";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { tiltArenaSceneFor, tiltArtGameFor, tiltShowsFinish, WALNUT_TABLE_EDGE } from "@/lib/arcade/tiltArt.renderer";
+import { tiltArenaSceneFor, tiltArtGameFor, tiltShowsFinish, WALNUT_TABLE_EDGE, TILT_LEAN_FINISH_MS, TILT_PAD_CX, TILT_PAD_CY, TILT_PAD_R, TILT_PAD_REACH } from "@/lib/arcade/tiltArt.renderer";
 import { tiltSounds } from "@/lib/fx/gameSounds";
 import { useRef } from "react";
 
@@ -13,6 +13,9 @@ import {
   TILT_RED,
   TILT_REV_BIG,
   TILT_REV_THREE,
+  TILT_REV_LEAN,
+  TILT_INPUT_LEAN,
+  TILT_LEAN_R,
   TILT_REV_STD,
   TILT_TEAL,
   TILT_WORLD_W,
@@ -40,6 +43,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Desktop keys: ←/→ (A/D) drag a virtual finger 4 px a tick; a new hold starts a new touch, as a finger does.
   const held = useRef(heldHorizontal());
   const pad = useRef<{ x: number } | null>(null);
+  // tiltRev 14 (the Strategy redesign build): the pad leans the disc. A touch that starts on the pad (or near it) leans
+  // from the pad's centre; one anywhere else leans from where it went down. Letting go levels the disc.
+  const lean = data?.tiltRev === TILT_REV_LEAN;
+  const anchor = useRef<{ x: number; y: number } | null>(null);
+  const keysHeld = useRef(new Set<string>());
+  const keyLean = useRef<string>("");
+  const leanPayload = (dx: number, dy: number) => {
+    const s = TILT_LEAN_R / TILT_PAD_REACH;
+    let lx = Math.round(dx * s);
+    let ly = Math.round(dy * s);
+    const d = Math.hypot(lx, ly);
+    if (d > TILT_LEAN_R) {
+      lx = Math.round((lx * TILT_LEAN_R) / d);
+      ly = Math.round((ly * TILT_LEAN_R) / d);
+    }
+    return { k: TILT_INPUT_LEAN, a: lx + TILT_LEAN_R, b: ly + TILT_LEAN_R, c: 0 };
+  };
   return (
     <ArcadeCanvasStage
       diagKey="tilt"
@@ -56,19 +76,42 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // tiltRev 8: the taller world (the bigger mazes drawn whole through a fixed camera since 27 Oct 2026).
       worldH={tiltWorldHFor(data?.tiltRev)}
       renderAtCanvasSize
+      // The 3D engine's pilot (14 Dec 2026): today's stamp only, behind its switch (off by default; lib/three/gate.ts).
+      // tiltRev 14 (the Strategy redesign build): the leaned table, on the same view.
+      view3d={data?.tiltRev === TILT_REV_THREE || data?.tiltRev === TILT_REV_LEAN ? "tilt" : undefined}
       game={tiltArtGameFor(data?.tiltRev, data?.level)}
       sounds={tiltSounds}
       checkpoint={tiltCheckpoint}
       interval={TILT_CHECKPOINT_INTERVAL}
       encodeRun={encodeTiltRun}
       // Stage 12 F5 (5 Dec 2026): a tiltRev 11+ run holds its submit while the finish plaque plays (display only).
-      endHoldMs={(state) => (tiltShowsFinish(state) ? finishPlaqueHoldMs("tilt") : 0)}
-      pointer={(kind, x) => {
+      // tiltRev 14: the in-world finish then RUN BANKED (TILT_LEAN_FINISH_MS).
+      endHoldMs={(state) => (lean && state.ended !== 0 ? TILT_LEAN_FINISH_MS : tiltShowsFinish(state) ? finishPlaqueHoldMs("tilt") : 0)}
+      pointer={(kind, x, y) => {
+        if (lean) {
+          if (kind === "up") {
+            anchor.current = null;
+            return { k: TILT_INPUT_LEAN, a: TILT_LEAN_R, b: TILT_LEAN_R, c: 0 };
+          }
+          if (kind === "down") anchor.current = Math.hypot(x - TILT_PAD_CX, y - TILT_PAD_CY) <= TILT_PAD_R * 1.6 ? { x: TILT_PAD_CX, y: TILT_PAD_CY } : { x, y };
+          const at = anchor.current ?? { x, y };
+          return leanPayload(x - at.x, y - at.y);
+        }
         // c identifies the touch, so the sim knows a new drag is not a jump.
         if (kind === "down") touch.current = (touch.current + 1) % 256;
         return { a: x, b: 0, c: touch.current };
       }}
       tickInput={() => {
+        if (lean) {
+          // Desktop keys: the arrows (WASD) lean the disc fully that way; letting go levels it.
+          const k = keysHeld.current;
+          const dx = (k.has("right") ? 1 : 0) - (k.has("left") ? 1 : 0);
+          const dy = (k.has("down") ? 1 : 0) - (k.has("up") ? 1 : 0);
+          const want = `${dx},${dy}`;
+          if (want === keyLean.current) return null;
+          keyLean.current = want;
+          return leanPayload(dx * TILT_PAD_REACH, dy * TILT_PAD_REACH);
+        }
         const dir = held.current.dir();
         if (dir === 0) {
           pad.current = null;
@@ -81,7 +124,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         } else pad.current.x += dir * TILT_KEY_PX;
         return { a: pad.current.x, b: 0, c: touch.current };
       }}
-      keys={(kind, key) => held.current.key(kind, key)}
+      keys={(kind, key) => {
+        if (lean) {
+          const d = directionOf(key);
+          if (!d) return false;
+          if (kind === "down") keysHeld.current.add(d);
+          else keysHeld.current.delete(d);
+          return true;
+        }
+        return held.current.key(kind, key);
+      }}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />

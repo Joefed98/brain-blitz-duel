@@ -13,6 +13,8 @@
 import { fp } from "../src/lib/arcade/engine";
 import {
   mgChipLaunch,
+  MG_CHIP_MAX_PX,
+  MG_CHIP_MIN_PX,
   mgPuttVelocity,
   mgRollTick,
   mgRollTickV3,
@@ -608,6 +610,22 @@ export function leavesV3(h: MgHole, x: number, y: number, angleStep: number, pow
   };
   sweep(MG_INPUT_PUTT, angleStep, powerStep);
   sweep(MG_INPUT_CHIP, angleStep * 2, powerStep * 2);
+  // golfRev 5: chips aimed at each landing pad (its centre and either side, the carry to it and a little either way).
+  for (const pad of h.pads ?? []) {
+    const d = Math.hypot(pad.x - x, pad.y - y) / 256;
+    const c0 = Math.round(((d - MG_CHIP_MIN_PX) / (MG_CHIP_MAX_PX - MG_CHIP_MIN_PX)) * MG_POWER_MAX);
+    if (c0 < -40 || c0 > MG_POWER_MAX + 40) continue;
+    const base = angleTo(x, y, pad.x, pad.y);
+    for (const da of [0, -3, 3])
+      for (const dc of [0, -25, 25, -50, 50]) {
+        const c = Math.max(1, Math.min(MG_POWER_MAX, c0 + dc));
+        const { a, b } = dirOf(base + da);
+        const p: Shot = { k: MG_INPUT_CHIP, a, b, c };
+        const end = rollShotV3(h, x, y, p, tick);
+        add(p, end);
+        if (end.sail) for (const w of waits) add({ ...p, w }, rollShotV3(h, x, y, { ...p, w }, tick));
+      }
+  }
   out.sort((p, q) => p.dist - q.dist || (p.next ?? 0) - (q.next ?? 0));
   return out;
 }

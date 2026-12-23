@@ -62,6 +62,10 @@ import { flipTap } from "./flip-x200-plan";
 import { encodeFlipLog, FLIP_WITNESS_FIXTURE, type FlipWitness } from "./flip-x200-record";
 import type { BandCurve } from "../src/lib/arcade/scoreBands";
 import { pinPreTiltThree } from "../src/lib/duel/d6Normal";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); this check's
+// Ball Tracker lines are about the arcade marble run, dealt as rooms did before.
+setDealPin("balltrackPreLogic", true);
 // Changed with Joe's approval, 23 Nov 2026 (D6): Tilt's Normal moved to tiltRev 13 (three mazes); this check was written for tiltRev 12, so it deals it (d6-normal-stamps-check proves tiltRev 13).
 pinPreTiltThree(true);
 

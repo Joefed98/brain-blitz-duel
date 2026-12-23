@@ -1,0 +1,81 @@
+/*
+ * Three Cups' own look (Dec 2026, cupsRev 1; the signed Attention gallery, round 3). The table is drawn on a canvas
+ * (cupsScene.ts); this file places it, its tap columns and the controls row. Tokens only; imported by cups.tsx alone.
+ */
+.cups-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-8);
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  touch-action: manipulation;
+}
+.cups-space {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.cups-board {
+  position: relative;
+  flex: none;
+}
+.cups-canvas {
+  display: block;
+  border-radius: var(--jz-radius-md);
+  box-shadow: var(--jz-shadow-tile);
+}
+.cups-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cups-hit:disabled {
+  cursor: default;
+}
+.cups-hit:focus-visible {
+  outline: 2px solid var(--category-attention);
+  outline-offset: -2px;
+  border-radius: var(--jz-radius-md);
+}
+.cups-controls {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 100%;
+}
+.cups-pips {
+  display: inline-flex;
+  gap: var(--jz-space-4);
+  align-items: center;
+}
+.cups-pips i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--jz-surface-3);
+}
+.cups-pips i[data-on] {
+  background: var(--jz-loss);
+}
+.cups-example {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.cups-marker {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}

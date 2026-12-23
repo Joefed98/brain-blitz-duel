@@ -12,7 +12,7 @@ import { patternLevelFullByS } from "./plLevelSpeed";
 import { BLOCK_STD, FLOW_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
 import type { PuzzleData, UnblockVehicle, PuzzleType } from "../types";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
-import { UNBLOCK_COLS, unblockCols } from "../types";
+import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
 import { applyMove, decodeMoves, isSolved as unblockSolved, vehicleCells } from "../unblock";
 import { blockGeometry, blockIllegalDrops, decodePlacements, verifyPlacements } from "../blockParty";
 import { usesPatternNov15 } from "../patternNov15";
@@ -24,12 +24,14 @@ import { isTopsy, replayTopsyPuzzle, topsyLevelSettings } from "../topsy";
 import { TOPSY_NORMAL_FULL_BY_S, usesTopsyLine } from "../topsyLine";
 import { JUMBLED_MOVABLE, jumbledInPlace, replayGradientAnswer } from "../jumbled";
 import { decodeRingTaps, freshOffsets, replayRings, ringColour, ringsApply } from "../rings";
-import { decodeFlowPaths, flowCellCount, flowGrid, verifyFlow } from "../flow";
+import { GEAR_FULL_BY_MS, GEAR_STD, gearDealOf, gearOnMarks, gearUnfinishedCredit, replayGear } from "../ringsGear";
+import { decodeFlowPaths, flowCellCount, flowGrid, flowSquares, verifyFlow } from "../flow";
 import { decodeSides, pipesDims, rotateMask, tileOpenings } from "../logic";
 import { usesPipesPlaced } from "../speedPipesNov7";
 import { gradePipesBoard } from "../logic.server";
 import { decodePipesTurns, pipesAfterTurns } from "../depth4/pipesTaps";
 import { cratesOnTargets, decodePushMoves, replayPush } from "../push";
+import { pushUndoCosts, replayPushAnswer } from "../pushAnswer";
 import { FLOW_PAIRS, RINGS_SEGMENTS } from "../types";
 import { laserShotsOf } from "../laser";
 import { GRADIENT_WASTE_WEIGHT, PARTIAL_SHARE_POINTS, usesPartialCredit } from "../partialCredit";
@@ -126,9 +128,10 @@ function memo<K extends object, V>(store: WeakMap<K, V>, key: K, make: () => V):
  * cars standing where it has to go to leave the cells it must free, taking its way out (up or down, left or right)
  * with the fewest cars in it. Counted once each; the gold car itself is never counted.
  */
-export function gridlockChain(vehicles: readonly UnblockVehicle[], N: number = UNBLOCK_COLS): number {
+export function gridlockChain(vehicles: readonly UnblockVehicle[], lot: UnblockLotArg = UNBLOCK_COLS): number {
   const gold = vehicles.find((v) => v.id === 0);
   if (!gold) return 0;
+  const { cols: N, rows } = lotOf(lot);
   const at = new Map<number, UnblockVehicle>();
   for (const v of vehicles) for (const c of vehicleCells(v, N)) at.set(c, v);
   const chain = new Set<number>();
@@ -162,7 +165,7 @@ export function gridlockChain(vehicles: readonly UnblockVehicle[], N: number = U
     const backTo = lo - v.len;
     if (backTo >= 0) ways.push(Array.from({ length: start - backTo }, (_, i) => cellAt(backTo + i)));
     const onTo = hi + v.len;
-    if (onTo <= N - 1) ways.push(Array.from({ length: onTo - end }, (_, i) => cellAt(end + 1 + i)));
+    if (onTo <= (v.axis === "v" ? rows : N) - 1) ways.push(Array.from({ length: onTo - end }, (_, i) => cellAt(end + 1 + i)));
     if (!ways.length) continue;
     const cars = (cells: number[]) => new Set(cells.map((c) => at.get(c)).filter((o): o is UnblockVehicle => !!o && o.id !== 0 && o.id !== v.id).map((o) => o.id)).size;
     const best = ways.reduce((a, b) => (cars(b) < cars(a) ? b : a));
@@ -177,8 +180,8 @@ export function gridlockChain(vehicles: readonly UnblockVehicle[], N: number = U
  * back). A solve clears the whole chain.
  */
 function gridlockCleared(puzzle: Of<"unblock">, answer: string): { cleared: number; total: number } {
-  // The lot's size (the difficulty levels: Easy's 6×6; absent = 7).
-  const N = unblockCols(puzzle);
+  // The lot (the difficulty levels: Easy's 6×6; absent = 7×7; unblockRev 5's tall lots their rows and exit row).
+  const N = unblockLot(puzzle);
   const total = gridlockChain(puzzle.vehicles, N);
   let state = puzzle.vehicles.map((v) => ({ ...v }));
   const history = [state];
@@ -324,7 +327,7 @@ function slideDist(puzzle: Of<"iceslide">, state: SlideState): number | null {
 function skidClosed(puzzle: Of<"iceslide">, answer: string): { closed: number; total: number } {
   const board = memo(SLIDE_BOARDS, puzzle, () => slideBoard(puzzle));
   const total = slideDist(puzzle, { cell: puzzle.start, mask: 0 }) ?? 0;
-  const replay = replaySlide(board, decodeSlideMoves(answer));
+  const replay = replaySlide(board, decodeSlideMoves(answer, puzzle.patternTimingRev));
   if (replay.solved) return { closed: total, total };
   let best = total;
   for (const s of replay.visited) {
@@ -343,7 +346,7 @@ const skid: StandardGame = {
       // slides still standing; the unfinished waste rule still counts every slide played (undoing never earns credit).
       const overhaul = usesSkidOverhaul(p, "iceslide");
       if (input.graded.isCorrect) {
-        const slides = countedSlides(replaySlide(memo(SLIDE_BOARDS, p, () => slideBoard(p)), decodeSlideMoves(input.answer)), overhaul);
+        const slides = countedSlides(replaySlide(memo(SLIDE_BOARDS, p, () => slideBoard(p)), decodeSlideMoves(input.answer, p.patternTimingRev)), overhaul);
         return { finished: true, speed: skidSpeed(input), bonus: parMovesPar(p, slides, p.minMoves ?? 0), measure: "par", facts: { slides, parSlides: p.minMoves ?? 0 } };
       }
       const { closed, total } = skidClosed(p, input.answer);
@@ -351,7 +354,7 @@ const skid: StandardGame = {
       return { finished: false, credit: shareCredit(ctx, closed, total) * w, facts: { routeClosed: closed, route: total, waste: w } };
     }
     const gems = p.gems ?? [];
-    const got = gems.length ? replayGems(memo(SLIDE_BOARDS, p, () => slideBoard(p)), gems, decodeSlideMoves(input.answer)).collected : 0;
+    const got = gems.length ? replayGems(memo(SLIDE_BOARDS, p, () => slideBoard(p)), gems, decodeSlideMoves(input.answer, p.patternTimingRev)).collected : 0;
     const gemPoints = gems.length ? (ICE_STD.gems * got) / gems.length : 0;
     if (input.graded.isCorrect) return { finished: true, speed: speed("iceslide", input), bonus: gemPoints, measure: "gems" };
     const { closed, total } = skidClosed(p, input.answer);
@@ -367,7 +370,7 @@ const topsy: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"gravity">;
     if (!isTopsy(p)) return { finished: false, credit: 0 };
-    const replay = replayTopsyPuzzle(p, decodeGravityTilts(input.answer));
+    const replay = replayTopsyPuzzle(p, decodeGravityTilts(input.answer, p.patternTimingRev));
     const totalStars = p.boards.reduce((n, b) => n + b.stars.length, 0);
     const balls = p.boards.reduce((n, b) => n + b.starts.length, 0);
     const starPts = (stars: number) => (totalStars > 0 ? (TOPSY_STD.stars * stars) / totalStars : 0);
@@ -389,7 +392,7 @@ const topsy: StandardGame = {
     const w = waste(replay.tilts, reachedMins);
     return { finished: false, credit: shareCredit(ctx, replay.home, balls) * w + starPts(replay.clearedStars), facts: { waste: w } };
   },
-  parts: (puzzle, draft) => (isTopsy(puzzle) ? replayTopsyPuzzle(puzzle, decodeGravityTilts(draft)).home : 0),
+  parts: (puzzle, draft) => (isTopsy(puzzle) ? replayTopsyPuzzle(puzzle, decodeGravityTilts(draft, puzzle.patternTimingRev)).home : 0),
 };
 
 /* ------------------------------------------------------------------ Gradient (tiles) */
@@ -446,9 +449,32 @@ function ringsSolvedSegments(puzzle: Of<"rings">, answer: string): { done: numbe
   return { done: Math.max(0, now - start), total: all - start };
 }
 
+/**
+ * Turntable's gear train (ringsRev 5, comebacks build 2, 18 Dec 2026; ringsGear.ts, the signed design.md "Scoring"):
+ *   finished   = 150 + par 30 (full at par, 0 at twice par) + speed 20 (full if solved by 25 s, 0 at the buzzer)
+ *   unfinished = up to 120 by the share of jewels moved onto their marks (beyond the deal's own), + up to 10 for how
+ *                early each one landed and stayed, at most 130.
+ * The facts come from grade.ts's replay (replayGear), the one place a round is worked out.
+ */
+function gearGrade(input: StandardInput): ReturnType<StandardGame["grade"]> {
+  const extra = input.graded.extra;
+  if (input.graded.isCorrect) {
+    const parPts = parPoints(GEAR_STD.par, num(extra, "moves") ?? Number.POSITIVE_INFINITY, num(extra, "par") ?? 1);
+    return { finished: true, speed: speedPoints(GEAR_STD.speed, input.msLeft, input.limitMs, GEAR_FULL_BY_MS), bonus: parPts, measure: "par", facts: { parPoints: Math.round(parPts) } };
+  }
+  const landed = extra?.["landedAt"];
+  const credit = gearUnfinishedCredit(
+    { onMarks: num(extra, "onMarks") ?? 0, dealOnMarks: num(extra, "dealOnMarks") ?? 0, landedAt: Array.isArray(landed) ? landed.filter((t): t is number => typeof t === "number") : [] },
+    num(extra, "rings") ?? 0,
+    input.limitMs,
+  );
+  return { finished: false, credit };
+}
+
 const turntable: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"rings">;
+    if (gearDealOf(p)) return gearGrade(input);
     if (input.graded.isCorrect) return { finished: true, speed: speed("rings", input), bonus: par("rings", num(input.graded.extra, "moves"), p.par ?? p.minMoves), measure: "par" };
     if (usesPartialCredit(p)) {
       const c = solverCredit(input);
@@ -458,7 +484,11 @@ const turntable: StandardGame = {
     const w = waste(num(input.graded.extra, "moves"), p.minMoves);
     return { finished: false, credit: shareCredit(ctx, done, total) * w, facts: { segmentsPlaced: done, segments: total, waste: w } };
   },
-  parts: (puzzle, draft) => ringsSolvedSegments(puzzle as Of<"rings">, draft).done,
+  parts: (puzzle, draft) => {
+    const gear = gearDealOf(puzzle as Of<"rings">);
+    if (gear) return Math.max(0, replayGear(gear, draft).onMarks - gearOnMarks(gear.start));
+    return ringsSolvedSegments(puzzle as Of<"rings">, draft).done;
+  },
 };
 
 /* ------------------------------------------------------------------ Lightbender (laser) */
@@ -518,7 +548,7 @@ function flowPaths(puzzle: Of<"flow">, answer: string): number[][] {
 /** Pairs joined along their solution route, less pairs joined off it (today's rule: random lines earn about 0). */
 function flowNet(puzzle: Of<"flow">, answer: string): number {
   const paths = flowPaths(puzzle, answer);
-  const verdict = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], flowGrid(puzzle));
+  const verdict = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], flowGrid(puzzle), flowSquares(puzzle));
   const { onRoute } = flowRouteCounts(puzzle.solution, paths, verdict.joined);
   return Math.max(0, 2 * onRoute - verdict.pairsJoined);
 }
@@ -533,7 +563,7 @@ export function flowRedraws(puzzle: Of<"flow">, drafts: readonly TimedDraft[] | 
   let redraws = 0;
   for (const d of drafts) {
     const paths = flowPaths(puzzle, d.draft);
-    const joined = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], flowGrid(puzzle)).joined;
+    const joined = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], flowGrid(puzzle), flowSquares(puzzle)).joined;
     puzzle.pairs.forEach((_, i) => {
       const key = (paths[i] ?? []).join(",");
       if (done[i] !== null && key !== done[i]) {
@@ -616,7 +646,10 @@ const pipeline: StandardGame = {
 /* ------------------------------------------------------------------ Heave (push) */
 
 function heaveState(puzzle: Of<"push">, answer: string) {
-  const replay = replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, decodePushMoves(answer));
+  // pushRev 4 (the Pattern redesign): `counted` adds each Undo as a move; older stamps' counted is their pushes.
+  const replay = pushUndoCosts(puzzle)
+    ? replayPushAnswer(puzzle, answer)
+    : { ...replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, decodePushMoves(answer)), counted: null };
   const home = Math.max(0, replay.cratesOnTargets - cratesOnTargets(puzzle.crates, puzzle.targets));
   const gold = puzzle.gold ? replay.state.crates[puzzle.gold.crate] === puzzle.gold.target : false;
   return { replay, home, gold };
@@ -627,8 +660,9 @@ const heave: StandardGame = {
     const p = input.puzzle as Of<"push">;
     const { replay, home, gold } = heaveState(p, input.answer);
     const goldPts = gold ? PUSH_STD.gold : 0;
-    if (input.graded.isCorrect) return { finished: true, speed: speed("push", input), bonus: goldPts + par("push", replay.pushes, p.minPushes), measure: "gold crate + par" };
-    const w = waste(replay.pushes, p.minPushes);
+    const used = replay.counted ?? replay.pushes;
+    if (input.graded.isCorrect) return { finished: true, speed: speed("push", input), bonus: goldPts + par("push", used, p.minPushes), measure: "gold crate + par" };
+    const w = waste(used, p.minPushes);
     return { finished: false, credit: (PUSH_STD.perCrate * home + ctx.early(PUSH_STD.earlyPerCrate, home)) * w + goldPts, facts: { cratesPlaced: home, goldOnMark: gold, waste: w } };
   },
   parts: (puzzle, draft) => heaveState(puzzle as Of<"push">, draft).home,

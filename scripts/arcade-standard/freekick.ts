@@ -1,84 +1,79 @@
 /**
- * arcade-standard-check's entry for `freekick` (Top Bins, freekickRev 5 since 15 Nov 2026: the layered kick, rev 4's
- * drawn shot plus wind, three strike types, the keeper's lean and the jumping wall; Goals 120 full at
- * FREEKICK_V5_CORE_FULL, Targets 40, Skill shots 30, Five in a row 10; see ./entry.ts and docs/arcade-standard/freekick.md).
- * Perfect runs are the oracle's (scripts/freekick-oracle.ts oracleRunV5) on proved freekickRev 5 Normal deal seeds,
- * replayed through the server path: 12 of the 60 at quick depth (spread through the deal), every level's with CHECKS_FULL=1.
+ * arcade-standard-check's entry for `freekick` (Top Bins, freekickRev 8 since 18 Dec 2026, comebacks build 2: the drawn
+ * path, the reading keeper and the short pass; Goals 100 full at 8, Top bins 40, Under the wall 20, Pass and strike 25,
+ * Five in a row 15; see ./entry.ts and docs/arcade-standard/freekick.md). Perfect runs are the exact oracle's
+ * (scripts/freekick-v8-oracle.ts) on proved freekickRev 8 deal seeds, replayed through the server path: 12 of the 60
+ * Normal seeds at quick depth (spread through the deal), every level's with CHECKS_FULL=1.
+ *
+ * Changed on 18 Dec 2026 (comebacks build 2, listed for Joe in the PR): the entry follows the dealt stamp, freekickRev 8.
+ * Rev 6's entry (the layered kick) is in git history; rev 1–7 rounds replay as before (comebacks2-legacy-check).
  */
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
+import { freekickStdParts, FREEKICK_REV_7 } from "../../src/lib/arcade/freekick";
 import {
-  freekickGameFor,
-  freekickStdParts,
-  FK_LEVELS,
-  FREEKICK_INPUT_POWER,
-  FREEKICK_INPUT_RANGES_V5,
-  FREEKICK_INPUT_SHOT,
-  FREEKICK_INPUT_STRIKE,
-  FREEKICK_REV_4,
-  FREEKICK_REV_5,
-  FREEKICK_V5_CORE_FULL,
-  FREEKICK_V5_CORE_MAX,
-  FREEKICK_V5_STD_SPEC,
-  FREEKICK_V6_STD_SPEC,
-  FREEKICK_REV_6,
-  type FkLevel,
-  type FreekickState,
-} from "../../src/lib/arcade/freekick";
-import { FREEKICK_DEAL_V6 } from "../../src/lib/duel/freekickDealV6.server";
-import { oracleRunV5 } from "../freekick-oracle";
-import { storedScoreFkV5 } from "../freekick-layered-deal";
+  FK8_INPUT_SHOT,
+  FK8_LEVELS,
+  FREEKICK_INPUT_RANGES_V8,
+  FREEKICK_REV_8,
+  FREEKICK_V8_CORE_FULL,
+  FREEKICK_V8_STD_SPEC,
+  freekickGameV8,
+  type Fk8Level,
+  type Fk8State,
+} from "../../src/lib/arcade/freekickV8";
+import { FREEKICK_DEAL_V8 } from "../../src/lib/duel/freekickDealV8.server";
+import { fk8OracleRun } from "../freekick-v8-oracle";
+import { storedScoreFk8 } from "../freekick-v8-deal";
 import type { StdEntry, StdRun } from "./entry";
 
 const FULL = process.env["CHECKS_FULL"] === "1";
-// Changed with Joe's approval, 16 Nov 2026 (Top Bins Normal eased): the entry follows the dealt stamp, freekickRev 6, on its own proved deal (rev 5's parts are the same).
-const normal = FREEKICK_DEAL_V6.normal;
+const normal = FREEKICK_DEAL_V8.normal;
 const seeds = FULL ? [...normal] : normal.filter((_, i) => i % 5 === 0);
-const game = freekickGameFor(FREEKICK_REV_6);
+const game = freekickGameV8("normal");
+const parts = (s: Fk8State) => freekickStdParts(s as never);
 
-function replayed(seed: number, events: ArcadeInputEvent[], label: string, level: FkLevel = "normal"): StdRun {
+function replayed(seed: number, events: ArcadeInputEvent[], label: string, level: Fk8Level = "normal"): StdRun {
   // The stored score through the server's replay (with the phone's checkpoints); the parts from the same play.
-  const score = storedScoreFkV5(seed, events, level, FREEKICK_REV_6);
-  const g = freekickGameFor(FREEKICK_REV_6, level);
+  const score = storedScoreFk8(seed, events, level);
+  const g = freekickGameV8(level);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = g.init(seed);
   while (!g.isOver(s)) s = g.step(s, at.get(s.tick + 1) ?? null);
-  const parts = freekickStdParts(s) ?? [];
-  return { label, score, parts: Object.fromEntries(parts.map((p) => [p.key, p.points])), partMaxes: Object.fromEntries(parts.map((p) => [p.key, p.max])) };
+  const list = parts(s) ?? [];
+  return { label, score, parts: Object.fromEntries(list.map((p) => [p.key, p.points])), partMaxes: Object.fromEntries(list.map((p) => [p.key, p.max])) };
 }
 
-const base = (over: Partial<FreekickState>): FreekickState => ({ ...game.init(normal[0]!), acted: 1, ...over });
+const base = (over: Partial<Fk8State>): Fk8State => ({ ...game.init(normal[0]!), acted: 1, ...over });
 
 export const entry: StdEntry = {
   type: "freekick",
   field: "freekickRev",
-  rev: FREEKICK_REV_6,
-  before: FREEKICK_REV_5,
-  parts: FREEKICK_V6_STD_SPEC.parts,
+  rev: FREEKICK_REV_8,
+  before: FREEKICK_REV_7,
+  parts: FREEKICK_V8_STD_SPEC.parts,
   spec: ARCADE_STANDARD.freekick.spec!,
   liveSpec: true,
   perfect: () => [
-    ...seeds.map((seed) => replayed(seed, oracleRunV5(seed, "normal", FREEKICK_REV_6), `the oracle on freekickRev 6 Normal deal seed ${seed}`)),
-    ...(FULL ? FK_LEVELS.filter((l) => l !== "normal").flatMap((l) => FREEKICK_DEAL_V6[l].map((seed) => replayed(seed, oracleRunV5(seed, l, FREEKICK_REV_6), `the oracle on freekickRev 6 ${l} seed ${seed}`, l))) : []),
+    ...seeds.map((seed) => replayed(seed, fk8OracleRun(seed, "normal").events, `the oracle on freekickRev 8 Normal deal seed ${seed}`)),
+    ...(FULL ? FK8_LEVELS.filter((l) => l !== "normal").flatMap((l) => FREEKICK_DEAL_V8[l].map((seed) => replayed(seed, fk8OracleRun(seed, l).events, `the oracle on freekickRev 8 ${l} seed ${seed}`, l))) : []),
   ],
   played: () => {
     const events: ArcadeInputEvent[] = [];
-    // A straight drive along the grass at the wall's middle, struck at once (the meter at its bottom): it scores nothing.
-    recordInput(events, { t: 40, k: FREEKICK_INPUT_SHOT, a: 0, b: 11, c: 0, d: 1 }, FREEKICK_INPUT_RANGES_V5);
-    recordInput(events, { t: 41, k: FREEKICK_INPUT_POWER, a: 0, b: 0, c: 0, d: 0 }, FREEKICK_INPUT_RANGES_V5);
-    recordInput(events, { t: 42, k: FREEKICK_INPUT_STRIKE, a: 0, b: 0, c: 0, d: 0 }, FREEKICK_INPUT_RANGES_V5);
+    // A line that ends on the grass at the ball's feet (no length), drawn on the first aiming tick: it scores nothing.
+    recordInput(events, { t: 41, k: FK8_INPUT_SHOT, a: 0, b: 0, c: 0, d: 0 }, FREEKICK_INPUT_RANGES_V8);
     return [{ ...replayed(normal[0]!, events, "one feeble kick"), want: 1 }];
   },
   idle: () => [replayed(normal[1]!, [], "no input at all")],
-  core: { fullAt: FREEKICK_V5_CORE_FULL, at: (v) => base({ units: v }), parts: freekickStdParts },
+  core: { fullAt: FREEKICK_V8_CORE_FULL, at: (v) => base({ goals: v, units: v }), parts: (s) => parts(s) },
   extra(ok) {
-    const p = (s: FreekickState, k: string) => freekickStdParts(s)!.find((x) => x.key === k)!.points;
-    for (let t = 0; t <= 4; t++) ok(p(base({ targets: t }), "targets") === 10 * t, `${t} targets → ${10 * t}`);
-    for (let c = 0; c <= 11; c++) ok(p(base({ skill: c }), "skill") === Math.min(30, 3 * c), `${c} skill shots → ${Math.min(30, 3 * c)}`);
-    ok(p(base({ best: 4 }), "streak") === 0 && p(base({ best: 5 }), "streak") === 10 && p(base({ best: 10 }), "streak") === 10, "five in a row: 10 once, from five");
-    // Changed with Joe's approval, 16 Nov 2026 (Top Bins Normal eased): the dealt stamp is 6, its parts rev 5's exactly.
-    ok(base({}).freekickRev === FREEKICK_REV_6 && FREEKICK_V6_STD_SPEC.parts.map((x) => `${x.key}:${x.max}`).join() === FREEKICK_V5_STD_SPEC.parts.map((x) => `${x.key}:${x.max}`).join() && FREEKICK_V6_STD_SPEC.parts.map((x) => `${x.key}:${x.max}`).join() === "core:120,targets:40,skill:30,streak:10", "freekickRev 6's parts are rev 5's (120 + 40 + 30 + 10)");
-    ok(p(base({ goals: 10, units: 1300 }), "core") === FREEKICK_V5_CORE_MAX && p(base({ goals: 9, units: FREEKICK_V5_CORE_FULL }), "core") === FREEKICK_V5_CORE_MAX, `the core is full at ${FREEKICK_V5_CORE_FULL} units`);
-    ok(p(base({ goals: 6, units: 700, skill: 6, targets: 3, best: 6 }), "core") === p(base({ goals: 6, units: 700 }), "core"), "the features never cost core");
+    const p = (s: Fk8State, k: string) => parts(s)!.find((x) => x.key === k)!.points;
+    for (let t = 0; t <= 6; t++) ok(p(base({ targets: t }), "targets") === Math.min(40, 10 * t), `${t} top bins → ${Math.min(40, 10 * t)}`);
+    for (let c = 0; c <= 6; c++) ok(p(base({ curled: c }), "under") === Math.min(20, 5 * c), `${c} goals under the wall → ${Math.min(20, 5 * c)}`);
+    for (let g = 0; g <= 7; g++) ok(p(base({ passGoals: g }), "pass") === Math.min(25, 5 * g), `${g} pass goals → ${Math.min(25, 5 * g)}`);
+    ok(p(base({ best: 4 }), "streak") === 0 && p(base({ best: 5 }), "streak") === 15 && p(base({ best: 10 }), "streak") === 15, "five in a row: 15 once, from five");
+    ok(base({}).freekickRev === FREEKICK_REV_8 && FREEKICK_V8_STD_SPEC.parts.map((x) => `${x.key}:${x.max}`).join() === "core:100,targets:40,under:20,pass:25,streak:15", "freekickRev 8's parts (100 + 40 + 20 + 25 + 15)");
+    ok(p(base({ goals: 10, units: 10 }), "core") === 100 && p(base({ goals: 8, units: 8 }), "core") === 100 && p(base({ goals: 7, units: 7 }), "core") === 87, "the core is full at 8 goals");
+    ok(p(base({ goals: 6, units: 6, curled: 3, targets: 3, passGoals: 4, best: 6 }), "core") === p(base({ goals: 6, units: 6 }), "core"), "the features never cost core");
   },
 };

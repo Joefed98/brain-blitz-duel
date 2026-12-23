@@ -21,6 +21,10 @@
  *
  *   bun scripts/arcade-fx-check.ts [--part=k/n]
  */
+import { puckRushArtGame } from "../src/lib/arcade/puckrush.renderer";
+import { vertigoArtGame } from "../src/lib/arcade/vertigo.renderer";
+import { outpostArtGame } from "../src/lib/arcade/outpost.renderer";
+import { opDealOf } from "../src/lib/arcade/outpost";
 import { moonArtGame } from "../src/lib/arcade/ricochetNinja.renderer";
 import { MOON_CORE_FULL_M, NINJA_START } from "../src/lib/arcade/ricochetNinja";
 import { minesweeperArtGameFor } from "../src/lib/arcade/minesweeper.renderer";
@@ -94,6 +98,8 @@ const { burstArtGameFor } = await import("../src/lib/arcade/burst.renderer");
 const { wavefrontArtGameFor } = await import("../src/lib/arcade/wavefront.renderer");
 const { orbitArtGame } = await import("../src/lib/arcade/orbit.renderer");
 const { skylineArtGame } = await import("../src/lib/arcade/skyline.renderer");
+// The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game).
+const { divideArtGame } = await import("../src/lib/arcade/divide.renderer");
 const { skylineRev2Game } = await import("../src/lib/arcade/skyline");
 const { crossArtGameFor } = await import("../src/lib/arcade/cross.renderer");
 const { junctionRev2ArtGame: junctionArtGame } = await import("../src/lib/arcade/junction.renderer");
@@ -102,6 +108,7 @@ const { sliceArtGameFor } = await import("../src/lib/arcade/slice.renderer");
 const { binTossArtGame } = await import("../src/lib/arcade/binTossArt.renderer");
 const { binTossGameFor } = await import("../src/lib/arcade/binToss");
 const { drawBullseye } = await import("../src/lib/arcade/bullseye.renderer");
+const { swerveArtGame, svNewView, SWERVE_FX } = await import("../src/lib/arcade/swerve2.renderer");
 const { bullseyeGame, bullseyeRev2Game } = await import("../src/lib/arcade/bullseye");
 const { bubbleArtGame } = await import("../src/lib/arcade/bubble.renderer");
 const { bubbleRev2Game } = await import("../src/lib/arcade/bubble");
@@ -121,11 +128,24 @@ const { tripeaksArt } = await import("../src/lib/arcade/cards/tripeaks.renderer"
 const { pokerSquaresArt } = await import("../src/lib/arcade/cards/pokerSquares.renderer");
 const { bastionTankArtGame } = await import("../src/lib/arcade/bastionTank.renderer");
 const { fiveHandsArt } = await import("../src/lib/arcade/cards/fiveHands.renderer");
+const { nightshiftArtGame } = await import("../src/lib/arcade/nightshift.renderer");
 const { pyramidArt } = await import("../src/lib/arcade/cards/pyramid.renderer");
 const { golfSolArt } = await import("../src/lib/arcade/cards/golfSol.renderer");
 const { mugginsArt } = await import("../src/lib/arcade/cards/muggins.renderer");
+const { rummyArtGame } = await import("../src/lib/arcade/cards/rummy.renderer");
+const { reactorArtGame } = await import("../src/lib/arcade/reactor.renderer");
+const { reactorGameFor } = await import("../src/lib/arcade/reactor");
 const { blockfallArtGame } = await import("../src/lib/arcade/blockfall.renderer");
 const { alleyRollArt } = await import("../src/lib/arcade/alleyroll.renderer");
+const { downhillArtGame } = await import("../src/lib/arcade/downhill.renderer");
+const { DOWNHILL_FX } = await import("../src/lib/arcade/sportsFx.renderer");
+const { slipstreamArtGame } = await import("../src/lib/arcade/slipstream.renderer");
+const { SLIPSTREAM_FX } = await import("../src/lib/arcade/sportsFx.renderer");
+const { stormArtGame } = await import("../src/lib/arcade/storm.renderer");
+const { chargebankArtGame } = await import("../src/lib/arcade/chargebank.renderer");
+const { circuitArtGame } = await import("../src/lib/arcade/circuit.renderer");
+const { goldrushArtGame, GOLDRUSH_FX } = await import("../src/lib/arcade/goldrush.renderer");
+const { touchdownArtGame, TOUCHDOWN_FX } = await import("../src/lib/arcade/touchdown.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -196,7 +216,11 @@ const GAMES: Record<string, AnyGame> = {
   fivehands: fiveHandsArt as AnyGame,
   pyramid: pyramidArt as AnyGame,
   golfsol: golfSolArt as AnyGame,
+  // Night Shift (shiftRev 1, Dec 2026): its moments are drawn in the world (spotted, the finishes), no success-layer events.
+  nightshift: nightshiftArtGame() as AnyGame,
   muggins: mugginsArt as AnyGame,
+  // Rummy Rush (rummyRev 1, Dec 2026): the table's own finishes, no success-layer events (a refused tap puffs).
+  rummy: rummyArtGame() as AnyGame,
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026.
   // Blockzone (blockfallRev 2, 3 Nov 2026), the stamp rooms deal.
   blockfall: blockfallArtGame(undefined, 2) as AnyGame,
@@ -209,6 +233,35 @@ const GAMES: Record<string, AnyGame> = {
   minigolf: { ...minigolfGameFor(MINIGOLF_BANK[0]!.pars), init: () => minigolfGameFor(MINIGOLF_BANK[0]!.pars).init(MINIGOLF_BANK[0]!.seed), draw: withArcadeFx(MINIGOLF_FX, (c, st) => drawMinigolf(c, st, null)) } as AnyGame,
   pool: { ...poolGameFor(1), init: () => poolGameFor(1).init(POOL_BANK[0]!), draw: withArcadeFx(POOL_FX, (c, st) => drawPool(c, st, null)) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,
+  // Downhill (Sports, Dec 2026): its art (the 2D fallback) on seed 1's Normal course, through its replay-moment spec.
+  downhill: { ...downhillArtGame(), draw: withArcadeFx(DOWNHILL_FX, downhillArtGame().draw) } as AnyGame,
+  // Slipstream (Sports, Dec 2026): its art (the 2D fallback) on seed 5's Normal race, through its replay-moment spec.
+  slipstream: { ...slipstreamArtGame(), draw: withArcadeFx(SLIPSTREAM_FX, slipstreamArtGame().draw) } as AnyGame,
+  curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
+  storm: stormArtGame("normal") as AnyGame,
+  curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
+  chargebank: chargebankArtGame("normal") as AnyGame,
+  curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
+  circuit: circuitArtGame(undefined, "normal") as AnyGame,
+  // Puck Rush (Dec 2026): the arena table's 2D renderer through its success layer, at Normal.
+  puckrush: puckRushArtGame(null, "normal") as AnyGame,
+  // Vertigo (Dec 2026): the sky course's 2D renderer through its success layer, at Normal.
+  vertigo: vertigoArtGame(null, "normal") as AnyGame,
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field's own art through its success layer.
+  swerve: (() => {
+    const art = swerveArtGame(svNewView("normal"));
+    return { ...art, draw: withArcadeFx(SWERVE_FX, art.draw) };
+  })() as AnyGame,
+  // Gold Rush (Retro, Dec 2026): its pixel art on seed 1's Normal caves, through its success layer.
+  goldrush: { ...goldrushArtGame(), draw: withArcadeFx(GOLDRUSH_FX, goldrushArtGame().draw) } as AnyGame,
+  // Touchdown (Retro, Dec 2026): its pixel art on seed 5's Normal pads, through its success layer.
+  touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
+  // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
+  divide: divideArtGame("normal") as AnyGame,
+  // The Reactor (reactorRev 1, 19 Dec 2026, Action): its sim (Normal) with its own art through its success layer.
+  reactor: { ...reactorGameFor("normal"), ...reactorArtGame } as AnyGame,
+  // Outpost (Dec 2026): the defence's 2D renderer through its success layer, at Normal.
+  outpost: outpostArtGame(null, "normal") as AnyGame,
 };
 
 // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (its world and spec in ENGINE_GAME_WORLDS / ENGINE_FX_SPECS); it is compared and
@@ -622,11 +675,13 @@ if (FIRST_PART) {
       (s) => ({ ...s, runs: s.runs + 1, run: 5 }),
       (s) => ({ ...s, ended: 1 }),
     ],
+    nightshift: [],
     muggins: [
       (s) => ({ ...s, points: s.points + 10, lastScore: 10 }),
       (s) => ({ ...s, bigs: s.bigs + 1, points: s.points + 15, lastScore: 15 }),
       (s) => ({ ...s, ended: 1 }),
     ],
+    rummy: [],
     // Blockfall: two rows at once, then four, then the core's full lines.
     blockfall: [
       (s) => ({ ...s, lines: s.lines + 2, doubles: s.doubles + 1, cleared: [20, 21], clearTick: s.tick }),
@@ -639,6 +694,13 @@ if (FIRST_PART) {
       (s) => ({ ...s, phase: AR_SHOW, phaseTick: s.tick, balls: [...s.balls, { release: 0, points: 150, x: 0, y: AR2_GOLD_Y }] }),
       (s) => ({ ...s, phase: AR_SHOW, phaseTick: s.tick, balls: Array.from({ length: Math.ceil(AR2_CORE_FULL / 100) }, () => ({ release: 0, points: 100, x: 114, y: 252 })) }),
     ],
+    // Swerve (swerveRev 2): a near miss, a Lance, the shards' full line, a clean run out of the field.
+    swerve: [
+      (s) => ({ ...s, near: s.near + 1 }),
+      (s) => ({ ...s, lances: s.lances + 1, lastLance: { tick: s.tick, x: 0, y: 0, z0: 0, z1: 720, breaks: 4 } }),
+      (s) => ({ ...s, shards: 60 }),
+      (s) => ({ ...s, ended: 1, endedTick: s.tick, hits: 0 }),
+    ],
     // Moon Climb: a Flow step, a sky lantern ridden, a scroll, 50 m, the core's full height.
     ricochet: [
       (s) => ({ ...s, flow: s.flow + 1, streak: s.streak + 7, flowTick: s.tick + 1 }),
@@ -648,6 +710,60 @@ if (FIRST_PART) {
       (s) => ({ ...s, best: NINJA_START + 50 * 40 * 256 }),
       // The core's full height.
       (s) => ({ ...s, best: NINJA_START + MOON_CORE_FULL_M * 40 * 256 }),
+    ],    // The Reactor (19 Dec 2026): an alarm cleared first try, then the reactor held to the buzzer.
+    reactor: [
+      (s) => ({ ...s, outcome: [1, ...s.outcome.slice(1)], flash: 1, flashTick: s.tick + 1 }),
+      (s) => ({ ...s, ended: 1, finishTick: s.tick + 1 }),
+    ],
+    // Downhill: a full push on the beat, every gold flag, then the finish under par.
+    downhill: [
+      (s) => ({ ...s, pushes: s.pushes + 1 }),
+      (s) => ({ ...s, gold: s.plan.gold.length }),
+      (s) => ({ ...s, ended: 1, endTick: s.plan.par }),
+    ],
+    // Slipstream: a slingshot pass, a swoop, an attack covered, then first over the line.
+    slipstream: [
+      (s) => ({ ...s, slings: s.slings + 1 }),
+      (s) => ({ ...s, swoops: s.swoops + 1 }),
+      (s) => ({ ...s, covers: s.covers + 1 }),
+      (s) => ({ ...s, ended: 1, endTick: s.tick, beaten: 31 }),
+    ],
+    // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    storm: [],
+    // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    chargebank: [],
+    // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    circuit: [],
+    // Puck Rush: a goal, a goal that beat the read, the target reached.
+    puckrush: [
+      (s) => ({ ...s, goals: s.goals + 1 }),
+      (s) => ({ ...s, goals: s.goals + 1, beats: s.beats + 1 }),
+      (s) => ({ ...s, ended: 1 }),
+    ],
+    // Vertigo: a gem, a boost fired, through the gate.
+    vertigo: [
+      (s) => ({ ...s, gems: s.gems + 1 }),
+      (s) => ({ ...s, boosts: s.boosts + 1 }),
+      (s) => ({ ...s, ended: 1 }),
+    ],
+    // Gold Rush: a gem into the pack, a prop that braced a rock, then the climb out.
+    goldrush: [
+      (s) => ({ ...s, pack: s.pack + 1 }),
+      (s) => ({ ...s, propsUsed: s.propsUsed + 1 }),
+      (s) => ({ ...s, ended: 1, endTick: s.tick }),
+    ],
+    // Touchdown: a pad landed, then the last pad and the run won.
+    touchdown: [
+      (s) => ({ ...s, landings: [...s.landings, { vy: 0, off: 0, soft: 1000, centre: 1000, fuel: 200, tilt: 0 }] }),
+      (s) => ({ ...s, ended: 1, endTick: s.tick }),
+    ],
+    // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    divide: [],
+    // Outpost: the first wave held (its every orb destroyed), a special fired, the outpost held.
+    outpost: [
+      (s) => ({ ...s, st: s.st.map((v: number, i: number) => (opDealOf(s).orbs[i]!.wave === 0 ? 2 : v)) }),
+      (s) => ({ ...s, specials: s.specials + 1 }),
+      (s) => ({ ...s, ended: 1 }),
     ],
   };
   for (const [name, game] of Object.entries(GAMES)) {

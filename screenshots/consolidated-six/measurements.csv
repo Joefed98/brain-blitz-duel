@@ -1,0 +1,185 @@
+game-level-width,source,comparison,matched,sampled elements,bottom gutter,luminance difference above 17 (%),shared tray
+balance-expert-375,733,all,True,24,,0.0,transparent
+balance-expert-390,733,all,True,24,,0.0,transparent
+balance-normal-375,733,all,True,20,,0.0,transparent
+balance-normal-390,733,all,True,20,,0.0,transparent
+blockparty-expert-375,731,all,True,22,,1.8,transparent
+blockparty-expert-390,731,all,True,22,,0.01,transparent
+blockparty-normal-375,731,all,True,17,,0.0,transparent
+blockparty-normal-390,731,all,True,17,,0.0,transparent
+bomb-expert-375,732,all,True,22,,0.01,transparent
+bomb-expert-390,732,all,True,22,,0.0,transparent
+bomb-normal-375,732,all,True,23,,0.0,transparent
+bomb-normal-390,732,all,True,23,,0.0,transparent
+bridges-expert-375,730,all,True,9,,0.0,transparent
+bridges-expert-390,730,all,True,9,,0.0,transparent
+bridges-normal-375,730,all,True,9,,0.08,transparent
+bridges-normal-390,730,all,True,9,,0.01,transparent
+chain-expert-375,734,all,True,58,,0.0,transparent
+chain-expert-390,734,all,True,58,,2.99,transparent
+chain-normal-375,734,all,True,54,,0.0,transparent
+chain-normal-390,734,all,True,54,,0.0,transparent
+checkout-expert-375,733,all,True,7,,1.68,transparent
+checkout-expert-390,733,all,True,7,,0.0,transparent
+checkout-normal-375,733,all,True,7,,0.02,transparent
+checkout-normal-390,733,all,True,7,,0.0,transparent
+clayshoot-expert-375,734,all,True,5,,0.0,no tray
+clayshoot-expert-390,734,all,True,5,,0.0,no tray
+clayshoot-normal-375,734,all,True,5,,0.84,no tray
+clayshoot-normal-390,734,all,True,5,,0.0,no tray
+fences-expert-375,730,all,True,9,,0.0,transparent
+fences-expert-390,730,all,True,9,,0.0,transparent
+fences-normal-375,730,all,True,9,,0.0,transparent
+fences-normal-390,730,all,True,9,,0.0,transparent
+fillomino-expert-375,730,all,True,19,,0.0,transparent
+fillomino-expert-390,730,all,True,19,,0.0,transparent
+fillomino-normal-375,730,all,True,19,,1.27,transparent
+fillomino-normal-390,730,all,True,19,,1.16,transparent
+flood-expert-375,730,all,True,17,,0.01,transparent
+flood-expert-390,730,all,True,17,,1.32,transparent
+flood-normal-375,730,all,True,15,,0.0,transparent
+flood-normal-390,730,all,True,15,,0.01,transparent
+flow-expert-375,731,all,True,35,,0.01,transparent
+flow-expert-390,731,all,True,35,,0.01,transparent
+flow-normal-375,731,all,True,26,,0.0,transparent
+flow-normal-390,731,all,True,26,,0.01,transparent
+gravity-expert-375,731,all,True,36,,0.0,transparent
+gravity-expert-390,731,all,True,38,,0.0,transparent
+gravity-normal-375,731,all,True,30,,0.0,transparent
+gravity-normal-390,731,all,True,32,,0.0,transparent
+iceslide-expert-375,731,all,True,14,,0.01,transparent
+iceslide-expert-390,731,all,True,14,,0.0,transparent
+iceslide-normal-375,731,all,True,14,,0.0,transparent
+iceslide-normal-390,731,all,True,14,,0.0,transparent
+kakuro-expert-375,733,all,True,59,,1.29,transparent
+kakuro-expert-390,733,all,True,60,,0.0,transparent
+kakuro-normal-375,733,all,True,42,,0.0,transparent
+kakuro-normal-390,733,all,True,43,,0.0,transparent
+laser-expert-375,731,all,True,31,,0.01,transparent
+laser-expert-390,731,all,True,31,,0.0,transparent
+laser-normal-375,731,all,True,26,,0.0,transparent
+laser-normal-390,731,all,True,26,,0.0,transparent
+letterwheel-expert-375,735,all,True,10,,0.01,transparent
+letterwheel-expert-390,735,all,True,10,,3.0,transparent
+letterwheel-normal-375,735,all,True,10,,0.01,transparent
+letterwheel-normal-390,735,all,True,10,,0.0,transparent
+lightup-expert-375,730,all,True,8,,0.0,transparent
+lightup-expert-390,730,all,True,8,,0.0,transparent
+lightup-normal-375,730,all,True,8,,0.0,transparent
+lightup-normal-390,730,all,True,8,,0.0,transparent
+maze-expert-375,732,all,True,12,,0.19,transparent
+maze-expert-390,732,all,True,12,,0.12,transparent
+maze-normal-375,732,all,True,12,,1.92,transparent
+maze-normal-390,732,all,True,12,,1.09,transparent
+minesweeper-expert-375,730,all,True,10,,0.0,no tray
+minesweeper-expert-390,730,all,True,10,,0.0,no tray
+minesweeper-normal-375,730,all,True,10,,0.0,no tray
+minesweeper-normal-390,730,all,True,10,,0.0,no tray
+nonogram-expert-375,730,all,True,138,,0.0,transparent
+nonogram-expert-390,730,all,True,138,,0.01,transparent
+nonogram-normal-375,730,all,True,76,,0.0,transparent
+nonogram-normal-390,730,all,True,76,,1.35,transparent
+numhunt-expert-375,734,all,True,44,,0.1,transparent
+numhunt-expert-390,734,all,True,44,,0.16,transparent
+numhunt-normal-375,734,all,True,28,,0.06,transparent
+numhunt-normal-390,734,all,True,28,,0.04,transparent
+numline-expert-375,733,all,True,6,,0.0,transparent
+numline-expert-390,733,all,True,6,,0.01,transparent
+numline-normal-375,733,all,True,6,,1.75,transparent
+numline-normal-390,733,all,True,6,,0.0,transparent
+numpyramid-expert-375,733,all,True,6,,0.1,transparent
+numpyramid-expert-390,733,all,True,6,,0.0,transparent
+numpyramid-normal-375,733,all,True,6,,0.0,transparent
+numpyramid-normal-390,733,all,True,6,,0.0,transparent
+pairmatch-expert-375,732,all,True,172,,0.0,transparent
+pairmatch-expert-390,732,all,True,172,,0.04,transparent
+pairmatch-normal-375,732,all,True,94,,0.05,transparent
+pairmatch-normal-390,732,all,True,94,,3.01,transparent
+pipes-expert-375,731,all,True,97,,0.01,transparent
+pipes-expert-390,731,all,True,98,,0.01,transparent
+pipes-normal-375,731,all,True,57,,0.0,transparent
+pipes-normal-390,731,all,True,58,,0.0,transparent
+push-expert-375,731,all,True,20,,3.04,transparent
+push-expert-390,731,all,True,20,,0.0,transparent
+push-normal-375,731,all,True,18,,0.0,transparent
+push-normal-390,731,all,True,18,,0.0,transparent
+reaction-expert-375,734,all,True,3,,0.01,transparent
+reaction-expert-390,734,all,True,3,,0.0,transparent
+reaction-normal-375,734,all,True,3,,0.0,transparent
+reaction-normal-390,734,all,True,3,,0.01,transparent
+safe-expert-375,730,all,True,31,,0.0,transparent
+safe-expert-390,730,all,True,31,,0.01,transparent
+safe-normal-375,730,all,True,23,,0.02,transparent
+safe-normal-390,730,all,True,23,,0.02,transparent
+shikaku-expert-375,730,all,True,8,,0.0,transparent
+shikaku-expert-390,730,all,True,8,,0.0,transparent
+shikaku-normal-375,730,all,True,8,,0.01,transparent
+shikaku-normal-390,730,all,True,8,,0.0,transparent
+spotdiff-expert-375,732,all,True,7,,1.79,transparent
+spotdiff-expert-390,732,all,True,7,,0.0,transparent
+spotdiff-normal-375,732,all,True,7,,1.47,transparent
+spotdiff-normal-390,732,all,True,7,,2.99,transparent
+strikeout-expert-375,735,all,True,36,,0.02,transparent
+strikeout-expert-390,735,all,True,36,,0.01,transparent
+strikeout-normal-375,735,all,True,36,,0.0,transparent
+strikeout-normal-390,735,all,True,36,,0.01,transparent
+sudoku-expert-375,730,all,True,61,,0.7,transparent
+sudoku-expert-390,730,all,True,61,,0.61,transparent
+sudoku-normal-375,730,all,True,62,,0.7,transparent
+sudoku-normal-390,730,all,True,62,,0.6,transparent
+swapword-expert-375,735,all,True,5,,0.0,transparent
+swapword-expert-390,735,all,True,5,,0.0,transparent
+swapword-normal-375,735,all,True,5,,0.0,transparent
+swapword-normal-390,735,all,True,5,,0.0,transparent
+target-expert-375,733,all,True,19,,2.41,transparent
+target-expert-390,733,all,True,19,,0.0,transparent
+target-normal-375,733,all,True,18,,0.0,transparent
+target-normal-390,733,all,True,18,,0.01,transparent
+tendrop-expert-375,734,all,True,3,,0.0,no tray
+tendrop-expert-390,734,all,True,3,,3.94,no tray
+tendrop-normal-375,734,all,True,3,,4.0,no tray
+tendrop-normal-390,734,all,True,3,,3.23,no tray
+tents-expert-375,730,all,True,121,,0.0,transparent
+tents-expert-390,730,all,True,121,,0.0,transparent
+tents-normal-375,730,all,True,93,,0.0,transparent
+tents-normal-390,730,all,True,93,,1.75,transparent
+tilegrid-expert-375,735,all,True,8,,1.28,transparent
+tilegrid-expert-390,735,all,True,8,,0.0,transparent
+tilegrid-normal-375,735,all,True,8,,1.53,transparent
+tilegrid-normal-390,735,all,True,8,,0.0,transparent
+tower-expert-375,730,all,True,13,,0.0,transparent
+tower-expert-390,730,all,True,13,,0.0,transparent
+tower-normal-375,730,all,True,13,,0.0,transparent
+tower-normal-390,730,all,True,13,,0.0,transparent
+trail-expert-375,730,all,True,9,,0.26,transparent
+trail-expert-390,730,all,True,9,,0.0,transparent
+trail-normal-375,730,all,True,9,,0.32,transparent
+trail-normal-390,730,all,True,9,,0.23,transparent
+tubes-expert-375,730,all,True,20,,0.01,transparent
+tubes-expert-390,730,all,True,20,,0.01,transparent
+tubes-normal-375,730,all,True,18,,0.04,transparent
+tubes-normal-390,730,all,True,18,,0.0,transparent
+unblock-expert-375,731,all,True,24,,0.3,transparent
+unblock-expert-390,731,all,True,24,,0.34,transparent
+unblock-normal-375,731,all,True,20,,3.62,transparent
+unblock-normal-390,731,all,True,20,,0.16,transparent
+whack-expert-375,734,all,True,5,,0.0,no tray
+whack-expert-390,734,all,True,5,,0.0,no tray
+whack-normal-375,734,all,True,5,,0.0,no tray
+whack-normal-390,734,all,True,5,,2.87,no tray
+wordhunt-expert-375,735,all,True,7,,0.02,transparent
+wordhunt-expert-390,735,all,True,7,,0.01,transparent
+wordhunt-normal-375,735,all,True,7,,0.01,transparent
+wordhunt-normal-390,735,all,True,7,,0.0,transparent
+wordsearch-expert-375,735,all,True,7,,0.0,transparent
+wordsearch-expert-390,735,all,True,7,,0.0,transparent
+wordsearch-normal-375,735,all,True,7,,3.36,transparent
+wordsearch-normal-390,735,all,True,7,,1.91,transparent
+wordslide-expert-375,735,all,True,24,,0.0,transparent
+wordslide-expert-390,735,all,True,24,,0.01,transparent
+wordslide-normal-375,735,all,True,20,,1.52,transparent
+wordslide-normal-390,735,all,True,20,,0.0,transparent
+wordsmith-expert-375,735,all,True,23,,0.01,transparent
+wordsmith-expert-390,735,all,True,23,,3.65,transparent
+wordsmith-normal-375,735,all,True,23,,0.0,transparent
+wordsmith-normal-390,735,all,True,23,,0.01,transparent

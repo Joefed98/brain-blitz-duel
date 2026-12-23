@@ -35,6 +35,42 @@
   "rMin": null,
   "rMax": null
  },
+ "balltrack 375x667": {
+  "sw": 343,
+  "sh": 435,
+  "w": 319,
+  "h": 377,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "balltrack 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319,
+  "h": 446,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "balltrack 390x844": {
+  "sw": 358,
+  "sh": 584,
+  "w": 334,
+  "h": 526,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "balltrack 390x844 low": {
+  "sw": 358,
+  "sh": 653,
+  "w": 334,
+  "h": 595,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
  "blockparty 375x667": {
   "sw": 343,
   "sh": 375,
@@ -68,6 +104,42 @@
   "w": 334,
   "h": 334,
   "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "blueprint 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 299,
+  "h": 320,
+  "boards": 3,
+  "rMin": null,
+  "rMax": null
+ },
+ "blueprint 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 299,
+  "h": 320,
+  "boards": 3,
+  "rMin": null,
+  "rMax": null
+ },
+ "blueprint 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334.61,
+  "h": 351.66,
+  "boards": 3,
+  "rMin": null,
+  "rMax": null
+ },
+ "blueprint 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334.61,
+  "h": 351.66,
+  "boards": 3,
   "rMin": null,
   "rMax": null
  },
@@ -251,6 +323,42 @@
   "rMin": null,
   "rMax": null
  },
+ "codebreaker 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 228.92,
+  "h": 341.47,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "codebreaker 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 228.92,
+  "h": 341.47,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "codebreaker 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334.61,
+  "h": 475.27,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "codebreaker 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334.61,
+  "h": 475.27,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
  "codeword 375x667": {
   "sw": 343,
   "sh": 427,
@@ -287,6 +395,42 @@
   "rMin": 6.359,
   "rMax": 6.361
  },
+ "commonground 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 320,
+  "h": 160,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "commonground 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 320,
+  "h": 160,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "commonground 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 335,
+  "h": 167.5,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "commonground 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 335,
+  "h": 167.5,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
  "countup 375x667": {
   "sw": 343,
   "sh": 375,
@@ -317,6 +461,42 @@
  "countup 390x844 low": {
   "sw": 358,
   "sh": 588,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "cups 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "cups 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "cups 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "cups 390x844 low": {
+  "sw": 358,
+  "sh": 654,
   "w": 0,
   "h": 0,
   "boards": 0,
@@ -607,6 +787,42 @@
   "sh": 650,
   "w": 328,
   "h": 328,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "landing 375x667": {
+  "sw": 343,
+  "sh": 500,
+  "w": 319,
+  "h": 445.16,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "landing 375x667 low": {
+  "sw": 343,
+  "sh": 500,
+  "w": 319,
+  "h": 445.16,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "landing 390x844": {
+  "sw": 358,
+  "sh": 644,
+  "w": 334,
+  "h": 589.16,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "landing 390x844 low": {
+  "sw": 358,
+  "sh": 644,
+  "w": 334,
+  "h": 589.16,
   "boards": 1,
   "rMin": null,
   "rMax": null
@@ -1079,6 +1295,42 @@
   "rMin": null,
   "rMax": null
  },
+ "queens 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 304,
+  "h": 304,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "queens 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 304,
+  "h": 304,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "queens 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 304,
+  "h": 304,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "queens 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 304,
+  "h": 304,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
  "reaction 375x667": {
   "sw": 343,
   "sh": 427,
@@ -1112,6 +1364,78 @@
   "w": 0,
   "h": 0,
   "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "rings 375x667": {
+  "sw": 343,
+  "sh": 435,
+  "w": 319,
+  "h": 377,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "rings 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319,
+  "h": 446,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "rings 390x844": {
+  "sw": 358,
+  "sh": 584,
+  "w": 334,
+  "h": 526,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "rings 390x844 low": {
+  "sw": 358,
+  "sh": 653,
+  "w": 334,
+  "h": 595,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "roundtrip 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 320,
+  "h": 420,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "roundtrip 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 320,
+  "h": 420,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "roundtrip 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 335,
+  "h": 439.69,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "roundtrip 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 335,
+  "h": 439.69,
+  "boards": 1,
   "rMin": null,
   "rMax": null
  },
@@ -1187,6 +1511,42 @@
   "rMin": 4.336,
   "rMax": 8
  },
+ "snap 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "snap 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "snap 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "snap 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
  "spotdiff 375x667": {
   "sw": 343,
   "sh": 323,
@@ -1220,6 +1580,42 @@
   "w": 303.75,
   "h": 227.81,
   "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "sprint 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319,
+  "h": 112,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "sprint 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319,
+  "h": 112,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "sprint 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334,
+  "h": 190,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "sprint 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334,
+  "h": 190,
+  "boards": 1,
   "rMin": null,
   "rMax": null
  },
@@ -1583,6 +1979,78 @@
   "rMin": null,
   "rMax": null
  },
+ "trio 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "trio 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "trio 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "trio 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "truecolours 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 340,
+  "h": 420,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "truecolours 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 340,
+  "h": 420,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "truecolours 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 340,
+  "h": 420,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "truecolours 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 340,
+  "h": 420,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
  "tubes 375x667": {
   "sw": 343,
   "sh": 427,
@@ -1652,6 +2120,42 @@
   "w": 334,
   "h": 334,
   "boards": 11,
+  "rMin": null,
+  "rMax": null
+ },
+ "untangle 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 290.24,
+  "h": 319.36,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "untangle 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 290.24,
+  "h": 319.36,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "untangle 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334.61,
+  "h": 367.64,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "untangle 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334.61,
+  "h": 367.64,
+  "boards": 1,
   "rMin": null,
   "rMax": null
  },
@@ -1832,6 +2336,42 @@
   "w": 237.6,
   "h": 237.6,
   "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "wordthief 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "wordthief 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "wordthief 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "wordthief 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
   "rMin": null,
   "rMax": null
  }

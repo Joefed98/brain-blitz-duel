@@ -1,3 +1,4 @@
+import { drawRise } from "./action.renderer";
 import { drawActionHud } from "./actionHud.renderer";
 import { drawFinishPlaque, finishPlaqueAge, FINISH_PLAQUE_MS } from "./finishPlaque.renderer";
 import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
@@ -661,6 +662,7 @@ function drawGustLines(ctx: CanvasRenderingContext2D, dir: number, tick: number,
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawSkylineArt(ctx: CanvasRenderingContext2D, state: SkylineState, size: CanvasSize, crashIndicator = true): void {
+  if (state.perfectGold !== undefined) return drawRise(ctx, state, size);
   arcadeFx(ctx, state.expandRev ? SKYLINE_FX_EXPAND : skylineFxFor(state), state, () => drawSkylineArtWorld(ctx, state, size, crashIndicator), size);
 }
 
@@ -1141,7 +1143,8 @@ function drawEndCount(ctx: CanvasRenderingContext2D, state: SkylineState, ms: nu
       count: { value: state.placed, after: state.placed === 1 ? " FLOOR" : " FLOORS", shown: still ? state.placed : skylineEndCountAt(state.placed, ms) },
       line: "BUILT",
       chips: [{ label: state.perfects === 1 ? "Perfect drop" : "Perfect drops", value: state.perfects }],
-      accent: REAL_GOLD,
+      // Out of lives is a loss: the plaque's frame in the loss red (Joe, 18 Dec 2026).
+      loss: skylineLivesLeft(state) === 0,
     },
     { still, cy: Math.round(H * 0.17), dim: 0.3 },
   );

@@ -1,0 +1,13 @@
+  flip iphone11-app: stable for 3 s (short 48px, root 896px, scene 414x896, 3 scene paint(s) in all)
+  flip iphone11-app: box 414x780 at 100-880, world 414x780, column 16px, bottom 16px, spare 0/0
+  flip iphone11-safari: box 414x780 at 100-880, world 414x780, column 16px, bottom 16px, spare 0/0
+  flip iphone11-safari-bars: box 414x647 at 52-699, world 414x647, column 16px, bottom 16px, spare 0/0
+  flip iphone14-app: box 390x729 at 99-828, world 390x729, column 16px, bottom 16px, spare 0/0
+  flip 390x844: box 390x776 at 52-828, world 390x776, column 16px, bottom 16px, spare 0/0
+  flip 375x667: box 375x599 at 52-651, world 375x599, column 16px, bottom 16px, spare 0/0
+PASS flip (Roofbound): column and lowest control (or box) 16px above the bottom of the screen, nothing clipped, in all 6 configurations; stable for 3 s as an iPhone 11 home-screen app
+PASS: 1 arcade play screens end 16px above the bottom of the screen with nothing clipped: iphone11-app, iphone11-safari, iphone11-safari-bars, iphone14-app, 390x844, 375x667
+  flip (Roofbound) 390x844: world 0,52–390,828 on 390x844
+  flip (Roofbound) iPhone 11 home-screen app 414x896: world 0,100–414,880 on 414x896
+PASS flip (Roofbound): no black strip, no border line or seam at 414x896 (home-screen app) and 390x844
+PASS: 1 arcade games: backdrops to the screen's edges, no black strip below (or beside, where filled) the world, no border line or seam at its edges; moving fills hold still under reduced motion

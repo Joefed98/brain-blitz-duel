@@ -25,3 +25,60 @@
 @media (prefers-reduced-motion: no-preference) {
   .lw-jar-coins { transition: clip-path 300ms ease-out; }
 }
+
+/* The redesign (Joe's Word gallery, final round, 14 Dec 2026): the wheel docks as a small puck in the controls row and
+   grows under the thumb to trace (scaled from the puck's foot; its hit test follows its drawn box). While it is grown a
+   soft shade lies over the lower crossword. Reduced motion: it grows and docks at once. Display only. */
+[data-word-polish="letterwheel"] .lw-dock {
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) scale(var(--lw-dock-scale));
+  z-index: 20;
+}
+[data-word-polish="letterwheel"] .lw-dock[data-lw-grown] { transform: translateX(-50%) scale(1); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-word-polish="letterwheel"] .lw-dock { transition: transform 160ms cubic-bezier(.2,.9,.25,1); }
+  [data-word-polish="letterwheel"] .lw-shade { transition: opacity 160ms ease-out; }
+}
+[data-word-polish="letterwheel"] .lw-shade {
+  top: 35%;
+  z-index: 10;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--jz-bg) 78%, transparent) 55%);
+}
+[data-word-polish="letterwheel"] .lw-shade[data-lw-shade] { opacity: 1; }
+[data-word-polish="letterwheel"] .lw-hint {
+  font-size: 13px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+[data-word-polish="letterwheel"] .lw-dock > .lw-submit { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+[data-word-polish="letterwheel"] .lw-dock > .lw-clear { position: absolute; right: 0; top: 0; }
+[data-word-polish="letterwheel"] .lw-word {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  translate: -50% 0;
+  font-family: var(--jz-font);
+  font-weight: var(--jz-weight-black);
+  font-size: 24px;
+  letter-spacing: 0.12em;
+  color: var(--jz-gold);
+  white-space: nowrap;
+}
+/* The docked layout outranks the older sizing rules (styles.css, polish-nov3-word.css): the crossword takes every
+   height the controls leave, and the wheel's box is its own size, never the arena cap. */
+.game-column [data-polish="letterwheel"][data-word-polish][data-lw-docked] > [data-arena-part="letterwheel-board"][data-arena-part] {
+  flex: 1 1 0;
+  height: auto;
+  max-height: none;
+}
+.game-column [data-word-polish="letterwheel"][data-lw-docked] .lw-dock[data-game-arena][data-game-arena] { flex: none; max-height: none; min-height: 0; }
+
+/* The figure row (Joe's Word gallery, final round, 14 Dec 2026): the words found and the jar are the frame's figure, so
+   the trace row keeps only the trace; empty crossword squares are the gallery's light grey tiles. Display only. */
+[data-word-polish="letterwheel"][data-lw-row] [data-lw-count],
+[data-word-polish="letterwheel"][data-lw-row] [data-arena-part="letterwheel-word"] > .absolute.right-2 { display: none; }
+[data-word-polish="letterwheel"][data-lw-row] [data-lw-cell][data-wa="tile"][data-wa-tone="slate"] { --wa-img: url(/word-art/tile-dim.webp); }
+[data-figure-reserve] [data-word-polish="letterwheel"][data-lw-row] { padding-top: 12px; }
+[data-word-polish="letterwheel"][data-lw-row] [data-arena-part="letterwheel-word"] { height: 26px; }

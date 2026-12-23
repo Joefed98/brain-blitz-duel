@@ -48,6 +48,7 @@ import {
 } from "../src/lib/arcade/inkBridge";
 import { encodeBubbleRun, replayBubbleRun } from "../src/lib/duel/bubble";
 import { generateBubble, generateInkBridge } from "../src/lib/duel/arcade.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { INK_HILLS_DEAL } from "../src/lib/duel/inkHillsDeal.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { STRATEGY_TEXT_BAND, BALLTRACK_TEXT_X, fxSpecAt, BUBBLE_FX, bubbleFxFor, balltrackFxFor, inkBridgeFxFor } from "../src/lib/arcade/arcadeFxGames.renderer";
@@ -72,7 +73,7 @@ const FULL = process.env.CHECKS_FULL === "1";
 /* ------------------------------------------------------------------ 1. Coral Pop */
 section("Coral Pop bubbleRev 12: the reef, the fast shot on the same path, replay");
 {
-  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(withDealOptions({ pins: ["strategyPreRedesign"] }, () => generateBubble()).bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "pre-redesign rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)");
   ok(BUB_RUN_TICKS <= 120 * TICKS_PER_SECOND, `the round is at most 120 s (${BUB_RUN_TICKS / TICKS_PER_SECOND} s)`);
   const game = bubbleGameFor(BUB_REV_FAST);
   let reefs = 0;
@@ -204,7 +205,13 @@ section("Words off the boards");
   ok(bubSpec.textBand !== undefined && bubSpec.textBand > 690 && bubSpec.textBand < bubSpec.height, `Coral Pop's words sit under the gun (y ${bubSpec.textBand} of ${bubSpec.height})`);
   ok(fxSpecAt(BUBBLE_FX, bubSpec.height).textBand === undefined, "older Coral Pop rounds keep their words where they were");
   const coral = readFileSync("src/lib/arcade/bubble.renderer.ts", "utf8");
-  ok(/if \(state\?\.fast\)[\s\S]{0,400}BUB_SHOOTER_X \+ side \* 104/.test(coral), "Coral Pop's BANK, COMBO and TREASURE words sit beside the gun on bubbleRev 12");
+  ok(/if \(state\?\.fast\)[\s\S]{0,400}BUB_SHOOTER_X \+ \(aboveSpeed \? LAGOON_SPEED_X : side \* 104\)/.test(coral)
+    && /const side = gold \? 1 : -1;/.test(coral)
+    && /const aboveSpeed = state\.danger && !gold;/.test(coral)
+    && /bubShooterY\(state\) \+ \(aboveSpeed \? -25 : 4\)/.test(coral)
+    && /born, gold, held: true/.test(coral), "Coral Pop: rev 12 keeps the held offsets and current shot feedback sits above speed");
+  ok(/const LAGOON_SPEED_X = -109;/.test(coral)
+    && /ctx\.fillText\(speed, LAGOON_SPEED_X, 5\)/.test(coral), "Coral Pop: speed and shot feedback share a column with separate rows");
   // Rainbow Bridge: under the HUD, above every bird (birds start at y 130) and the pots.
   const ink = inkBridgeGameFor(INK_REV_HILLS).init(INK_HILLS_DEAL[0]!) as InkState;
   const inkSpec = inkBridgeFxFor(ink);
@@ -257,7 +264,9 @@ section("Intro stills: real frames, light, hashed");
     const bytes = readFileSync(`public/intro/${type}.webp`);
     ok(bytes.length > 4000 && bytes.length <= 60_000, `${type}: the still is a real frame under 60 KB (${bytes.length} bytes)`);
     ok(createHash("sha256").update(bytes).digest("hex").slice(0, 10) === STRATEGY_STILLS[type], `${type}: the still's hash is the one on its URL`);
-    ok(new RegExp(`<FrameStill type="${type}"`).test(readFileSync(`src/puzzles/${file}`, "utf8")), `${type}: the intro shows the real-frame still`);
+    // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker's intro shows its Logic board (btRev 11), not the arcade still.
+    if (type === "balltrack") ok(/EXAMPLE_LAYOUT/.test(readFileSync(`src/puzzles/${file}`, "utf8")) && !/<FrameStill/.test(readFileSync(`src/puzzles/${file}`, "utf8")), `${type}: the intro shows the Logic board, not the arcade still`);
+    else ok(new RegExp(`<FrameStill type="${type}"`).test(readFileSync(`src/puzzles/${file}`, "utf8")), `${type}: the intro shows the real-frame still`);
   }
 }
 

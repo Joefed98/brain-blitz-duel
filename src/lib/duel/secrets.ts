@@ -7,7 +7,7 @@ import type { PuzzleData, PuzzleType } from "./types";
  */
 const SECRET_KEYS: Record<PuzzleType, string[]> = {
   wordsmith: ["words", "totalPoints", "par", "source"],
-  wordhunt: ["words", "totalPoints", "par"],
+  wordhunt: ["words", "totalPoints", "par", "forageVerdictRev"],
   unblock: ["minMoves", "solution"],
   blockparty: ["solution", "solutions"],
   // D2 (22 Nov 2026): a round of targets in a row keeps every target's route private too.
@@ -48,6 +48,10 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   nonogram: ["pattern"],
   // The dealt board is needed to render flips; nothing else is hidden.
   pairmatch: [],
+  // Common Ground: the sequence holds no secret (the common symbol is the player's to find).
+  commonground: [],
+  // Landing Lights: the arrival schedule is the run itself (the phone flies it); the planner's proof is never stored.
+  landing: [],
   // Par is shown to the player; the route that reaches it is not.
   flood: ["solution"],
   // The frame is public; the minimum and a shortest route are not.
@@ -81,6 +85,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fivehands: [],
   pyramid: [],
   golfsol: [],
+  rummy: [],
   muggins: [],
   // Sports: the seed (and Minigolf's pars) lay out the course; every run is replayed on the server.
   minigolf: [],
@@ -88,6 +93,18 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   curling: [],
   blockfall: [],
   alleyroll: [],
+  // Downhill: the seed lays out the course; every run is replayed on the server.
+  downhill: [],
+  // Slipstream: the seed scripts the rivals; every run is replayed on the server.
+  slipstream: [],
+  puckrush: [],
+  vertigo: [],
+  // Gold Rush: the seed lays out the caves; every run is replayed on the server.
+  goldrush: [],
+  // Touchdown: the seed deals the pads, wind and gusts; every run is replayed on the server.
+  touchdown: [],
+  reactor: [],
+  outpost: [],
   rally: [],
   steady: [],
   slice: [],
@@ -108,17 +125,49 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   tents: ["solution"],
   shikaku: ["solution"],
   fences: ["solution"],
+  // Crowns: the regions are public; the crowns' squares are not.
+  queens: ["solution"],
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],
+  // Three Cups (Dec 2026): nothing private. The phone must animate the swaps, so the whole run is public (as Ball
+  // Tracker's courses are); the server grades only the picks and their times against it.
+  cups: [],
+  // Snap: the whole run is public (the phone draws every card); the grade is the server's replay of the tap log.
+  snap: [],
+  // Trio: the whole deck is public (the phone draws every card as it lands); the grade is the server's replay of the claim log.
+  trio: [],
+  sprint: [],
+  // The Storm (Joulz, Dec 2026): the seed is the whole deal; nothing private.
+  storm: [],
+  // Charge & Bank (Joulz, Dec 2026): the seed is the whole deal; nothing private.
+  chargebank: [],
+  // Circuit Duel (Joulz, Dec 2026): the board, replacements and sources all come from the seed; nothing private.
+  circuit: [],
+  // Round Trip: the map and the best loop's length are public; the best loop itself is not.
+  roundtrip: ["solution"],
+  // True Colours: the cards are public; each card's right grab is not until the reveal.
+  truecolours: ["answers"],
+  // Codebreaker (Dec 2026): the code; live checks return only the marks (moves.server.ts).
+  codebreaker: ["code"],
+  // Blueprint (Dec 2026): one par stack, for the reveal (the shadows are the clue and stay public).
+  blueprint: ["stack"],
+  // Untangle (Dec 2026): the par drags (the layout they make and their order), for the reveal.
+  untangle: ["home", "order"],
+  // The Divide (Joulz, Dec 2026): the seed is the whole deal; nothing private.
+  divide: [],
   lightup: ["solution"],
-  balltrack: ["par", "playbook"],
-  wordsearch: ["placements", "bonus"],
+  // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
+  // start (secretKeysOf).
+  balltrack: ["par", "playbook", "solution"],
+  wordsearch: ["placements", "bonus", "line"],
   letterwheel: ["words", "bonus"],
   // The hidden words, the letter code and the solved board; live checks replay moves server-side.
   strikeout: ["words"],
   codeword: ["solution"],
   swapword: ["solution"],
+  // Word Thief: the feed stays on the server; the live check drips each letter on the server's own round clock.
+  wordthief: ["letters"],
   wavefront: [],
   bastion: [],
   rooftop: [],
@@ -127,6 +176,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   inkbridge: [],
   burst: [],
   orbit: [],
+  // Night Shift: the seed builds the three floors; every run is replayed on the server.
+  nightshift: [],
   swing: [],
   snip: [],
   tilt: [],
@@ -143,9 +194,19 @@ export interface SplitPuzzle {
   priv: Loose;
 }
 
+/**
+ * A puzzle's secret keys. Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2, 18 Dec 2026) shows its par on the
+ * figure, so only its solving start is secret; every other puzzle (and every arcade Ball Tracker round) as listed.
+ */
+function secretKeysOf(puzzle: PuzzleData): string[] {
+  const keys = SECRET_KEYS[puzzle.type];
+  if (puzzle.type === "balltrack" && typeof puzzle.btRev === "number" && puzzle.btRev >= 11) return keys.filter((k) => k !== "par");
+  return keys;
+}
+
 export function splitPuzzle(puzzle: PuzzleData): SplitPuzzle {
   const full = puzzle as unknown as Loose;
-  const secrets = SECRET_KEYS[puzzle.type];
+  const secrets = secretKeysOf(puzzle);
   const pub: Loose = {};
   const priv: Loose = { type: puzzle.type };
   // The level (src/lib/levels/; only on a deal that isn't Normal) is public and also kept with the private half, as

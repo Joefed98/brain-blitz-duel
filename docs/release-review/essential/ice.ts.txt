@@ -1,0 +1,22 @@
+import {ICESLIDE_LEVELS_NORMAL_FIXTURE as f,dealNormal,gradeAll} from "./scripts/pattern-overhaul-iceslide-levels-record"
+import {generatePuzzle,gradeAnswer} from "./src/lib/duel/generate.server"
+import {withSeededRandom} from "./src/lib/duel/random"
+import {readFileSync} from 'node:fs'
+import {slideSearch,slideBoard,replaySlide} from './src/lib/duel/slide'
+import assert from 'node:assert/strict'
+const fx=JSON.parse(readFileSync(f,'utf8'))
+for(const {seed,puzzle,grades} of [...fx.live,...fx.prePattern])assert.deepEqual(gradeAll(puzzle),grades)
+const changes={}
+for(const {seed,puzzle} of fx.live){
+ const p=dealNormal(seed)
+ const q=withSeededRandom(seed,()=>generatePuzzle("iceslide",{bankSeed:seed,level:"normal"}))
+ assert.deepEqual(p,q)
+ const diff=[...new Set([...Object.keys(p),...Object.keys(puzzle)])].filter(k=>JSON.stringify(p[k])!==JSON.stringify(puzzle[k])).join(",")
+ changes[diff]=(changes[diff]||0)+1
+ if(seed===161000)console.log("diff",diff,"rev",p.slideRev,puzzle.slideRev)
+ const b=slideBoard(p)
+ assert.equal(slideSearch(b)?.min,p.minMoves)
+ assert(replaySlide(b,p.solution.split("")).solved)
+ assert(gradeAnswer(p,p.solution,60000).isCorrect)
+}
+console.log('historical grading',fx.live.length+fx.prePattern.length,'current solved and graded',fx.live.length,changes)

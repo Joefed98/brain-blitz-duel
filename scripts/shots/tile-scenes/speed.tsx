@@ -6,6 +6,9 @@ import { drawTarget, paintMeadow } from "@/lib/arcade/whack.renderer";
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { ChainDefs, ChainLine, NodeGlyph } from "@/puzzles/chainTap";
 import { Circle as AscendDisc } from "@/puzzles/numberHunt";
+import { TableCard as SnapCard } from "@/puzzles/snap";
+import { drawRunner, drawStadium, sprintLayout, SPRINT_MY_LANE } from "@/puzzles/sprintStadium";
+import { TrueColoursTable } from "@/puzzles/trueColours";
 
 import { Scaled, at, canvasScene, domScene, type SceneSet } from "./scene";
 
@@ -77,6 +80,20 @@ export const SPEED_SCENES: SceneSet = {
     });
   }),
 
+  // Hundred Metres: Captain Joulz in the air over a hurdle on his floodlit lane, the crowd behind (the stage's own art,
+  // cropped round the runner).
+  sprint: canvasScene((c) => {
+    const L = sprintLayout(390, 694);
+    const my = L.lanes[SPRINT_MY_LANE]!;
+    const cx = L.RUNNER_X + 6;
+    const cy = my.y + my.h * 0.85 - L.CAPT_H * 0.55;
+    const s = 104 / 150;
+    at(c, 52 - cx * s, 36 - cy * s, s, () => {
+      drawStadium(c, L, { pos: 40.6, hurdles: [13, 21.5, 30, 38.5, 47], states: [true, true, true, null, null], tape: null });
+      drawRunner(c, L, { kind: "run", phase: 0.25, lean: 0.22, air: L.CAPT_H * 0.55, speedLines: true, dust: false, t: 300 });
+    });
+  }),
+
   // Bang On: the watch face, its lit gold zone and dead-centre line, the marker stopped right beside the line.
   stopwatch: domScene(() => (
     <Scaled x={8} y={22} scale={0.5} attrs={PLAY}>
@@ -115,6 +132,19 @@ export const SPEED_SCENES: SceneSet = {
     );
   }),
 
+  // True Colours: the table with a card up (the white shell in white), the shell's token lit.
+  truecolours: domScene(() => (
+    <Scaled x={0} y={0} scale={0.52} attrs={PLAY}>
+      <TrueColoursTable
+        view={{ n: 5, k: 2, card: [{ o: 4, c: 4 }, { o: 2, c: 0 }], face: 1, bar: 0.6, cardOk: true, grab: { i: 4, ok: true, k: 1 }, cardTop: 14 }}
+        w={200}
+        h={200}
+        uid="tct"
+        label="True Colours"
+      />
+    </Scaled>
+  )),
+
   // Ascend: three of its discs climbing the felt, 1 and 2 tapped gold, 3 next.
   numhunt: domScene(() => (
     <Scaled x={0} y={0} scale={1} attrs={PLAY}>
@@ -145,6 +175,16 @@ export const SPEED_SCENES: SceneSet = {
           {/* The tap ripple (styles.css .reaction-tap-ripple) caught part-way, drawn still. */}
           <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: 24, height: 24, border: "2px solid var(--foreground)", borderRadius: "50%", opacity: 0.85, transform: "translate(-50%, -50%) scale(1.6)" }} />
         </div>
+      </div>
+    </Scaled>
+  )),
+
+  // Snap: a match caught, the 7 on the 7, gold-ringed on the lit felt, the card before it tilted behind.
+  snap: domScene(() => (
+    <Scaled x={0} y={0} scale={1} attrs={PLAY}>
+      <div className="snap-stage" data-snap-rule="0" style={{ position: "relative", width: 104, height: 104 }}>
+        <SnapCard card={{ r: 7, c: 2 }} h={58} x={10} y={28} rot={-9} cls="prev" />
+        <SnapCard card={{ r: 7, c: 0 }} h={74} x={40} y={14} rot={4} cls="cur hit" />
       </div>
     </Scaled>
   )),

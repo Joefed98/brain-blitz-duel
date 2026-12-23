@@ -33,17 +33,22 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   wordslide: "Make every row a word",
   numhunt: "Tap the numbers lowest to highest",
   spotdiff: "Find six differences in each",
+  cups: "Pick the cup the charge is under",
   stopwatch: "Stop in the gold zone, ten times",
   flow: "Join every pair, fill every square",
   tubes: "Sort each flask to one colour",
   safe: "Find the code that fits every clue",
   nonogram: "Fill cells to match the numbers",
-  rings: "Make every spoke one colour",
   shikaku: "Cut rectangles, one number each",
   fences: "Draw one loop round the numbers",
   fillomino: "Fill regions: each N is N squares",
   bridges: "Bridge every island to its number",
   kakuro: "Fill runs to add to their clues",
+  snap: "Tap when the new card matches",
+  trio: "Find three cards that make a trio",
+  codebreaker: "Crack the code before tries run out",
+  blueprint: "Stack cubes to cast every shadow",
+  untangle: "Uncross every line",
   lightup: "Light every white square",
   wordsearch: "Find the hidden words",
   strikeout: "Reveal five long words",
@@ -61,12 +66,13 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   unblock: "Slide the gold car out",
   blockparty: "Fit every piece",
   maze: "Draw a path to the exit",
-  tower: "Move the tower to the gold post",
+  tower: "Move every ring onto the gold post",
   checkout: "Score exactly the target",
   measure: "Measure out the target amount",
   laser: "Light all six gems with one beam",
   push: "Push every crate onto a mark",
   wordsmith: "Make words with the centre letter",
+  wordthief: "Make words as the letters arrive",
   letterwheel: "Fill the crossword from the wheel",
   flood: "Flood the board with one colour",
 };
@@ -228,8 +234,11 @@ export function useBoardTray(region: { current: HTMLElement | null }, tray: { cu
     stage?.addEventListener("animationend", later);
     stage?.addEventListener("transitionend", later);
     window.addEventListener("resize", later);
+    // The puzzle frame moved the board (components/frame/PuzzleFrame.tsx): follow it before the frame is drawn.
+    host.addEventListener("duelz-board-moved", place);
     return () => {
       cancelAnimationFrame(frame);
+      host.removeEventListener("duelz-board-moved", place);
       resize.disconnect();
       mutations.disconnect();
       stage?.removeEventListener("animationend", later);
@@ -341,12 +350,15 @@ export const GoalLineContext = createContext<((progress: GoalProgress | null) =>
  * nothing of its own); false outside a live round (intros, demos, reveals keep their own bar).
  * Published before the first paint, so the line never fills in late.
  */
-export function useGoalProgress(progress: GoalProgress): boolean {
+export function useGoalProgress(progress: GoalProgress | null): boolean {
   const publish = useContext(GoalLineContext);
-  const { done, total, text } = progress;
+  // null: nothing published (a stage whose own frame figure already says it, so no figure shows twice).
+  const done = progress?.done ?? 0;
+  const total = progress?.total ?? 0;
+  const text = progress?.text ?? null;
   useIsoLayoutEffect(() => {
     if (!publish) return;
-    publish({ done, total, text });
+    publish(text === null ? null : { done, total, text });
   }, [publish, done, total, text]);
   useIsoLayoutEffect(() => (publish ? () => publish(null) : undefined), [publish]);
   return Boolean(publish);
@@ -386,6 +398,13 @@ function fitGoal(row: HTMLElement) {
   if (goalCut(row)) row.setAttribute("data-fit", "wrap");
 }
 
+/**
+ * Games whose live round shows no goal line (the intro already says it, and the world takes the room): Hundred Metres
+ * (Joe, 18 Dec 2026: the stadium fills from just under the header to the controls). The line's contexts stay, so a
+ * stage that publishes a goal or progress still can; nothing is drawn.
+ */
+export const NO_GOAL_LINE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["sprint"]);
+
 /** The puzzles' goal line: the goal left, the progress right, a stage bar under both where the game has stages. */
 export function GoalLine({ type, children }: { type: PuzzleType; children: ReactNode }) {
   const [progress, setProgress] = useState<GoalProgress | null>(null);
@@ -393,10 +412,14 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
   const [goal, setGoal] = useState<string | null>(null);
   const bar = GOAL_BAR_GAMES.has(type);
   const row = useRef<HTMLDivElement | null>(null);
-  // A goal or progress that changes (a stage's own goal, "Scale 2 of 4") re-fits the line before it paints.
+  // A goal or progress that changes (a stage's own goal, "Scale 2 of 4") re-fits the line before it paints. Only then:
+  // fitGoal clears and re-sets data-fit to measure, and the practice screen re-renders this line ten times a second, so
+  // a fit that ran on every render rewrote the attribute ten times a second on an idle screen (battery-check, Box Six:
+  // 10 drawn frames a second against 1.5). A resize is still caught by the ResizeObserver below.
+  const progressText = progress ? progress.text : null;
   useIsoLayoutEffect(() => {
     if (row.current) fitGoal(row.current);
-  });
+  }, [type, goal, goalText, progressText]);
   useEffect(() => {
     const el = row.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -407,6 +430,7 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
   return (
     <GoalTextContext.Provider value={setGoal}>
     <GoalLineContext.Provider value={setProgress}>
+      {NO_GOAL_LINE_GAMES.has(type) ? null : (
       <div data-goal-line data-goal-bar={bar ? "" : undefined} className="game-goal-line">
         <div ref={row} className="game-goal-row">
           {/* A stage's own goal text (the Speed overhaul's useGoalText) first, then a stage or level goal, then the game's. */}
@@ -423,6 +447,7 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
           </div>
         ) : null}
       </div>
+      )}
       {children}
     </GoalLineContext.Provider>
     </GoalTextContext.Provider>

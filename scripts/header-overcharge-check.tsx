@@ -14,6 +14,11 @@
  *  3. the final round: FINAL ROUND, then the held strip (your own dot only) and the text;
  *  4. Practice and the Daily (no strip): no line until the window, then the text alone on it, and none after.
  *
+ * Changed for Joe's review of #760 (18 Dec 2026, Hybrid A; #739 CHECKS.md section 10): the header no longer carries the window.
+ * The line has no text, the strip is never held (it stays shown and keeps moving), the header's score never glows, there is no
+ * return glide, and the window shows as the event pill (OverchargeEvent) in the game region instead; the computer's panel keeps
+ * its sub-line. The hold's CSS and RACE_RETURN_MS stay checked for the panel.
+ *
  *   bun scripts/header-overcharge-check.tsx
  */
 import { readFileSync } from "node:fs";
@@ -33,16 +38,13 @@ const rule = (css: string, selector: string) => css.match(new RegExp(`${selector
 {
   const line = read("src/components/frame/header-line.css");
   const strip = read("src/components/frame/race-strip.css");
-  const oc = rule(line, ".game-frame-line-oc");
-  check(/color:\s*var\(--jz-gold-ink\)/.test(oc), "the line's text is Overcharge's gold (--jz-gold-ink)");
-  check(/position:\s*absolute/.test(oc) && /line-height:\s*24px/.test(oc) && /height:\s*24px/.test(oc) && /top:\s*-3px/.test(oc), "the text is laid over the slot, 24 px centred on the 18 px line (no width or height of its own)");
-  check(/text-align:\s*center/.test(oc) && /left:\s*0/.test(oc) && /right:\s*0/.test(oc), "the text is centred in the strip's slot");
-  check(/font-size:\s*min\(var\(--jz-size-heading\),\s*[\d.]+cqw\)/.test(oc) && /font-weight:\s*var\(--jz-weight-bold\)/.test(oc), "the text is at the score's size (--jz-size-heading, Archivo 800), fitted down to the slot");
-  check(/container:\s*frame-line-slot \/ inline-size/.test(rule(line, ".game-frame-line-slot")), "the slot is the text's container (its width fits the text)");
-  // Changed with Joe's approval, 5 Dec 2026 (the no-"…" rule): the text fits (FitText) or takes two lines, never an ellipsis.
-  check(!/text-overflow:\s*ellipsis/.test(oc) && /<FitText data-line-overcharge="" className="game-frame-line-oc">/.test(read("src/components/frame/HeaderLine.tsx")) && /line-height:\s*12px/.test(rule(line, ".game-frame-line-oc[data-fit-wrap]")), "the text is one line; too wide, it shrinks to 10 px, then takes two 12 px lines, never \"…\"");
+  // Changed for Joe's review of #760 (18 Dec 2026, Hybrid A; #739 CHECKS.md section 10): the header has no Overcharge text;
+  // the race keeps its 22 px slot and the window is announced by the event pill outside the header.
+  check(!/game-frame-line-oc/.test(line) && !/useOvercharge|data-line-overcharge/.test(read("src/components/frame/HeaderLine.tsx")), "the header's round line has no Overcharge text and does not follow the window");
   const slot = rule(line, ".game-frame-line-slot");
-  check(/height:\s*18px/.test(slot) && /flex:\s*1 1 auto/.test(slot) && /min-width:\s*0/.test(slot), "the slot is the strip's place: 18 px, filling the line");
+  check(/height:\s*22px/.test(slot) && /flex:\s*1 1 auto/.test(slot) && /min-width:\s*0/.test(slot), "the slot is the strip's place: 22 px, filling the line");
+  const pill = rule(read("src/components/frame/overcharge-event.css"), ".overcharge-event");
+  check(/position:\s*absolute/.test(pill) && /pointer-events:\s*none/.test(pill) && /color:\s*var\(--jz-gold-ink\)/.test(rule(read("src/components/frame/overcharge-event.css"), ".overcharge-event-mult")) && /<OverchargeEvent \/>/.test(read("src/components/duel/PhoneShell.tsx")), "the window shows as the event pill in the game region (absolute, no taps, gold ×2), outside the header");
   check(/height:\s*52px/.test(rule(line, '.game-frame-header[data-header-layout="label"][data-header-style="mockup"]')), "the header is still 52 px");
   const held = rule(strip, ".race-strip[data-race-held]");
   check(/visibility:\s*hidden/.test(held) && !/display\s*:/.test(held), "the held strip is hidden by visibility (it keeps its width)");
@@ -74,6 +76,7 @@ const rule = (css: string, selector: string) => css.match(new RegExp(`${selector
   const { createRoot } = await import("react-dom/client");
   const { HeaderLine } = await import("../src/components/frame/HeaderLine");
   const { RaceStripContext, RACE_RETURN_MS } = await import("../src/components/frame/RaceStrip");
+  const { OverchargeEvent } = await import("../src/components/frame/OverchargeEvent");
   const { ScoreBug, ScorePlaceContext } = await import("../src/components/frame/ScoreBug");
   const oc = await import("../src/lib/feel/overcharge");
   type Racer = import("../src/lib/gameFrame/raceStrip").RaceStripRacer;
@@ -99,6 +102,7 @@ const rule = (css: string, selector: string) => css.match(new RegExp(`${selector
           React.createElement(HeaderLine, { arcade: o.arcade, room: o.room, final: o.final }),
           React.createElement(ScorePlaceContext.Provider, { value: "header" }, React.createElement("div", { "data-header-bug": "" }, React.createElement(ScoreBug, { value: null }))),
           React.createElement(ScorePlaceContext.Provider, { value: "panel" }, React.createElement("div", { "data-panel-bug": "" }, React.createElement(ScoreBug, { value: null }))),
+          React.createElement("div", { "data-game-region": "" }, React.createElement(OverchargeEvent)),
         ),
       );
     await act(async () => draw());
@@ -117,8 +121,10 @@ const rule = (css: string, selector: string) => css.match(new RegExp(`${selector
 
   const text = (host: Element) => host.querySelector("[data-line-overcharge]")?.textContent ?? "";
   const strip = (host: Element) => host.querySelector("[data-race-strip]") as HTMLElement | null;
+  const pill = (host: Element) => host.querySelector("[data-game-region] [data-overcharge-event]")?.textContent ?? "";
 
-  for (const players of [2, 16]) {
+  // Changed for Joe's review of #760 (18 Dec 2026): six racers too (#739 CHECKS.md section 10).
+  for (const players of [2, 6, 16]) {
     const tag = `room, ${players} players`;
     reduced = false;
     oc.resetOverchargeForTest();
@@ -130,20 +136,19 @@ const rule = (css: string, selector: string) => css.match(new RegExp(`${selector
     const shown = dotsOf(s.host).join();
 
     await at(1000);
-    check(/^Double points · \d+s$/.test(text(s.host)), `${tag}: during the window "Double points · Ns" stands on the line (${text(s.host)})`);
-    check(!!strip(s.host) && strip(s.host)!.hasAttribute("data-race-held") && strip(s.host)!.getAttribute("aria-hidden") === "true", `${tag}: during the window the strip is held: still in the markup, hidden and aria-hidden`);
+    // Changed for Joe's review of #760 (18 Dec 2026, Hybrid A): the header stays the same through the window; the pill says it.
+    check(text(s.host) === "" && !!strip(s.host) && !strip(s.host)!.matches('[data-race-held], [aria-hidden="true"]'), `${tag}: during the window the line has no text and the strip stays shown to everyone, screen readers included`);
+    check(/^Overcharge×2\d+s$/.test(pill(s.host)), `${tag}: during the window the event pill says "Overcharge ×2 · Ns" outside the header (${pill(s.host)})`);
     await s.move(after);
-    check(dotsOf(s.host).join() === shown, `${tag}: during the window the dots stay where they were as the racers move`);
+    check(dotsOf(s.host).length === players && dotsOf(s.host).join() !== shown, `${tag}: during the window the dots move with the racers`);
     check(!s.host.querySelector("[data-header-bug] [data-score-overcharge]"), `${tag}: the header's score bug draws no sub-line`);
     check(!!s.host.querySelector("[data-panel-bug] [data-score-overcharge]"), `${tag}: the computer's panel keeps its sub-line`);
-    check(!!s.host.querySelector('[data-header-bug] [data-overcharge=""]'), `${tag}: the score's fine line still glows in the header`);
+    check(!s.host.querySelector("[data-header-bug] [data-overcharge]"), `${tag}: the header's score does not glow`);
 
     await at(1400);
     check(text(s.host) === "" && !strip(s.host)!.hasAttribute("data-race-held"), `${tag}: after the window the text is gone and the strip is back`);
     check(dotsOf(s.host).join() !== shown && dotsOf(s.host).length === players, `${tag}: after the window the dots are at their new places`);
-    check(strip(s.host)!.hasAttribute("data-race-return"), `${tag}: after the window the dots glide to their new places`);
-    await settle(RACE_RETURN_MS + 60);
-    check(!strip(s.host)!.hasAttribute("data-race-return"), `${tag}: the glide ends after ${RACE_RETURN_MS} ms`);
+    check(!strip(s.host)!.hasAttribute("data-race-return") && pill(s.host) === "", `${tag}: after the window no return glide (nothing was held) and the pill is gone`);
     await s.close();
   }
 
@@ -169,8 +174,8 @@ const rule = (css: string, selector: string) => css.match(new RegExp(`${selector
     await at(1000);
     const line = s.host.querySelector("[data-header-line]");
     const order = [...(line?.querySelectorAll("[data-final-round-tag], .final-round-tag, [data-race-strip], [data-line-overcharge]") ?? [])].map((e) => (e.hasAttribute("data-race-strip") ? "strip" : e.hasAttribute("data-line-overcharge") ? "text" : "tag"));
-    check(order.join() === "tag,strip,text", `final round: FINAL ROUND, then the held strip, then the text (${order.join()})`);
-    check(dotsOf(s.host).length === 1 && strip(s.host)!.hasAttribute("data-race-held"), "final round: your own dot only, held");
+    check(order.join() === "tag,strip", `final round: FINAL, then the strip alone, no text (${order.join()})`);
+    check(dotsOf(s.host).length === 1 && !!strip(s.host)?.querySelector("[data-race-dot][data-me]") && !strip(s.host)!.matches('[data-race-held], [aria-hidden="true"]'), "final round: your own dot only, still shown");
     await s.close();
   }
 
@@ -181,7 +186,7 @@ const rule = (css: string, selector: string) => css.match(new RegExp(`${selector
       const s = await scene({ arcade: true, room, final: false, racers: [] });
       check(!s.host.querySelector("[data-header-line]"), `${tag}: no line before the window`);
       await at(1000);
-      check(/^Double points · \d+s$/.test(text(s.host)) && !strip(s.host), `${tag}: during the window the text alone sits on the line`);
+      check(!s.host.querySelector("[data-header-line]") && !strip(s.host) && text(s.host) === "" && /^Overcharge×2\d+s$/.test(pill(s.host)), `${tag}: during the window no line in the header; the event pill says it`);
       await at(1400);
       check(!s.host.querySelector("[data-header-line]"), `${tag}: no line after the window`);
       await s.close();

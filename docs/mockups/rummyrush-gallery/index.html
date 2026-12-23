@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rummy Rush gallery (mockup)</title>
+<!-- Mockup only (Dec 2026). Tokens from src/design/tokens.css, art copied from public/cards-board, nothing from the network. -->
+<style>
+/* Tokens copied from src/design/tokens.css (dark theme) and the Cards & Board group colour (--group-cards). */
+:root {
+  --jz-bg: #04060C; --jz-bg-raised: #090D1A; --jz-surface: #101A33; --jz-surface-2: #1C2A52; --jz-surface-3: #26376B;
+  --jz-line: #223058; --jz-text: #EEF2FF; --jz-text-2: #B5C6DD; --jz-text-3: #8F9BBF;
+  --jz-gold: #E2C07A; --jz-gold-ink: #E2C07A; --jz-gold-ledge: #A8843E; --jz-red: #FF3B5C;
+  --jz-gold-metal: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%);
+  --jz-font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --jz-type-title: 800 24px/30px var(--jz-font); --jz-type-heading: 800 20px/26px var(--jz-font);
+  --jz-type-label: 600 15px/20px var(--jz-font); --jz-type-caption: 600 13px/18px var(--jz-font);
+  --jz-radius-sm: 8px; --jz-radius-md: 12px; --jz-radius-lg: 16px;
+  --group-cards: #FF5C93; --screen-edge: #070709;
+  --wood-hi: #8a5530; --wood: #5b3219; --wood-lo: #2f170a;
+}
+@font-face { font-family: "Archivo"; src: url(assets/archivo-var-latin.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--jz-bg); color: var(--jz-text); font-family: var(--jz-font); -webkit-font-smoothing: antialiased; }
+a { color: var(--jz-text-2); }
+.page { padding: 24px 28px 48px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.back { font: var(--jz-type-label); text-decoration: none; }
+.sizes { display: flex; gap: 8px; }
+.sz { font: var(--jz-type-caption); padding: 6px 12px; border-radius: 999px; background: var(--jz-surface); text-decoration: none; }
+.sz.on { background: var(--jz-surface-3); color: var(--jz-text); }
+.h1 { font: var(--jz-type-title); margin: 4px 0 8px; }
+.intro { font: var(--jz-type-label); color: var(--jz-text-2); max-width: 980px; margin-bottom: 20px; }
+.strip { display: flex; flex-wrap: wrap; gap: 28px 24px; align-items: flex-start; }
+.fig { display: flex; flex-direction: column; gap: 6px; }
+.fighd { display: flex; gap: 8px; }
+.tag { font: 800 11px/14px var(--jz-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-gold-ink); padding: 3px 8px; border-radius: 6px; background: #1a1406; }
+.tag.today { color: var(--jz-text-2); background: var(--jz-surface); }
+.cap { font: var(--jz-type-caption); color: var(--jz-text-2); min-height: 54px; }
+.phone { position: relative; overflow: hidden; background: var(--screen-edge); border-radius: 0; box-shadow: 0 0 0 1px #1b2340; }
+.phone > img.today { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.notes { margin-top: 32px; max-width: 980px; font: var(--jz-type-label); color: var(--jz-text-2); }
+.notes h2 { font: var(--jz-type-heading); color: var(--jz-text); margin: 24px 0 8px; }
+.notes table { border-collapse: collapse; margin: 8px 0 12px; }
+.notes td, .notes th { border-bottom: 1px solid var(--jz-line); padding: 6px 14px 6px 0; text-align: left; font: var(--jz-type-label); }
+.notes th { color: var(--jz-text); }
+.notes .stamp { color: var(--jz-gold-ink); font-weight: 800; }
+
+/* ---- The game frame (today's header) ---- */
+.gf { position: absolute; left: 0; top: 0; width: 100%; height: 52px; background: #05060A; z-index: 50; }
+.gfi { position: absolute; left: 12px; top: 13px; width: 20px; height: 20px; border-radius: 5px; background: var(--group-cards); color: #1a0710; font: 800 13px/20px var(--jz-font); text-align: center; }
+.gfn { position: absolute; left: 40px; top: 12px; width: 46%; font: 700 15px/22px var(--jz-font); color: var(--jz-text); }
+.gfs { position: absolute; right: 44px; top: 6px; font: 800 26px/32px var(--jz-font); color: var(--jz-text); min-width: 40px; text-align: right; }
+.gfm { position: absolute; right: 12px; top: 10px; font: 800 20px/26px var(--jz-font); color: var(--jz-text-2); }
+.gfb { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 4px; border-radius: 2px; background: #1c2a52; }
+.gfbf { height: 100%; border-radius: 2px; background: #3ddc84; }
+
+/* ---- The table ---- */
+.tbl { position: absolute; overflow: hidden; z-index: 1;
+  background:
+    repeating-linear-gradient(92deg, rgba(255,220,170,0.05) 0 2px, rgba(0,0,0,0) 2px 7px, rgba(0,0,0,0.07) 7px 9px, rgba(0,0,0,0) 9px 15px),
+    linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 18%, #4a2814 60%, var(--wood-lo) 100%); }
+.felt { position: absolute; overflow: visible; border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(255,214,150,0.28), 0 0 0 3px rgba(40,18,6,0.9), inset 0 4px 10px rgba(0,0,0,0.55), inset 0 -2px 6px rgba(0,0,0,0.35); }
+.felt .baize { position: absolute; inset: 0; border-radius: 10px; background: url(assets/felt.webp) center / cover; filter: hue-rotate(-92deg) saturate(0.95) brightness(1.08); }
+.felt.mat .baize { background: url(assets/mahjong-table.webp) center 46% / 160% auto; filter: none; }
+.felt .lamp { position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 46% at 50% 30%, rgba(255,238,196,0.30), rgba(255,238,196,0.10) 45%, rgba(255,238,196,0) 72%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.42) 100%); }
+.felt > .cd, .felt > .slot, .felt > .tl, .felt > .juice, .felt > svg, .felt > .fx { z-index: 2; }
+
+/* ---- Cards ---- */
+.cd { position: absolute; background-repeat: no-repeat;
+  box-shadow: 0 1px 1px rgba(0,0,0,0.30), 0 3px 5px rgba(0,0,0,0.30), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.dim::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(6,22,14,0.58); }
+.cd.glow { box-shadow: 0 0 0 2px #F2D27A, 0 0 14px 4px rgba(255,205,90,0.75), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.lit { box-shadow: 0 0 0 1.5px rgba(255,226,150,0.9), 0 0 10px 2px rgba(255,205,90,0.45), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.lift { box-shadow: 0 0 0 2px #F2D27A, 0 0 14px 4px rgba(255,205,90,0.7), 0 16px 22px -6px rgba(0,0,0,0.65); transform: translateY(-4px); }
+.slot { position: absolute; border: 1.5px dashed rgba(220,255,225,0.32); background: rgba(0,0,0,0.10); display: flex; align-items: center; justify-content: center; }
+.slot.warn { border: 2px dashed rgba(255,120,120,0.85); background: rgba(255,60,80,0.10); box-shadow: 0 0 12px rgba(255,80,90,0.35); }
+.slot.lit { border: 2px solid rgba(255,214,120,0.95); background: rgba(255,205,90,0.16); box-shadow: 0 0 16px rgba(255,205,90,0.55); }
+.slotlbl { color: rgba(225,255,230,0.42); font-weight: 800; font-family: var(--jz-font); text-align: center; line-height: 1.1; }
+
+/* ---- Tiles ---- */
+.tl { position: absolute; background-repeat: no-repeat;
+  filter: drop-shadow(calc(1px + var(--z) * 1.2px) calc(2px + var(--z) * 1.8px) calc(2px + var(--z) * 1.2px) rgba(0,0,0,0.55)); }
+.tl::before { content: ""; position: absolute; left: calc(var(--fw) * 0.01); top: calc(var(--fh) * 0.01); width: calc(var(--fw) * 1.1); height: calc(var(--fh) * 1.085);
+  border-radius: calc(var(--fw) * 0.12); box-shadow: inset -3px -3px 0 rgba(10,45,28,0.8), inset -4px -4px 0 rgba(0,0,0,0.25), inset 0 0 0 1.5px rgba(30,22,8,0.55); pointer-events: none; }
+/* A thin light line along each face's top and left edge, so a tile's face reads apart from the tile it sits on. */
+.tl > i { position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); border-radius: calc(var(--fw) * 0.12); box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,0.7); pointer-events: none; }
+.tl.dim { filter: brightness(0.6) saturate(0.6) drop-shadow(calc(1px + var(--z) * 1.2px) calc(2px + var(--z) * 1.8px) calc(2px + var(--z) * 1.2px) rgba(0,0,0,0.55)); }
+.tl.free::after, .tl.sel::after { content: ""; position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); border-radius: calc(var(--fw) * 0.12); pointer-events: none; }
+.tl.free::after { box-shadow: 0 0 0 1.5px rgba(255,236,180,0.85), 0 0 9px 1px rgba(255,220,140,0.45); }
+.tl.sel::after { box-shadow: 0 0 0 2.5px #F2D27A, 0 0 16px 5px rgba(255,205,90,0.8); }
+
+/* ---- Rail furniture ---- */
+.plqrow { position: absolute; left: 0; width: 100%; display: flex; justify-content: center; gap: 8px; padding: 0 10px; z-index: 5; }
+.plq { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 6px; min-width: 0;
+  background: linear-gradient(180deg, #f3dc9a, #c99d4b 55%, #a7782f); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(0,0,0,0.6); color: #2a1608; }
+.plqk { font: 800 10px/12px var(--jz-font); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.plqv { font: 800 13px/16px var(--jz-font); }
+.btnrow { position: absolute; left: 0; width: 100%; display: flex; justify-content: center; gap: 12px; padding: 0 16px; z-index: 5; }
+.btn { flex: 1; max-width: 140px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font: 800 15px/20px var(--jz-font); color: #f4e6d3; background: linear-gradient(180deg, #4a2a17, #2c170b); box-shadow: inset 0 1px 0 rgba(255,220,180,0.25), 0 3px 0 #1a0c04, 0 5px 8px rgba(0,0,0,0.5); }
+.btn.gold { color: #1a1206; background: var(--jz-gold-metal); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 3px 0 var(--jz-gold-ledge), 0 5px 8px rgba(0,0,0,0.5); }
+.juice { position: absolute; z-index: 500; font: 900 12px/14px var(--jz-font); letter-spacing: 0.06em; color: #FFE7A6; text-shadow: 0 1px 0 #3a2508, 0 0 8px rgba(255,200,90,0.8); white-space: nowrap; }
+.juice.red { color: #FFD3D9; text-shadow: 0 1px 0 #3a0810, 0 0 8px rgba(255,70,90,0.8); }
+.juice.pill { padding: 3px 8px; border-radius: 999px; background: rgba(8,16,10,0.72); text-shadow: none; color: #FFE7A6; font-weight: 800; }
+.juice.pill.red { color: #FFC4CD; box-shadow: 0 0 0 1px rgba(255,100,120,0.7); }
+.lbl { position: absolute; z-index: 500; font: 800 11px/13px var(--jz-font); color: #FFE7A6; text-align: center; letter-spacing: 0.04em; }
+
+/* ---- Finish layers ---- */
+.dimall { position: absolute; inset: 52px 0 0 0; background: rgba(4,2,12,0.55); z-index: 60; }
+.mq { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); z-index: 61; padding: 18px 16px 16px;
+  background: linear-gradient(180deg, rgba(10,6,20,0.94), rgba(10,6,20,0.94) 55%, rgba(255,92,147,0.24));
+  border-top: 3px solid var(--group-cards); border-bottom: 3px solid var(--group-cards); box-shadow: 0 0 18px rgba(255,92,147,0.6); }
+.bulbs { position: absolute; left: 6px; right: 6px; height: 3px; display: flex; gap: 7px; overflow: hidden; }
+.bulbs.top { top: -8px; } .bulbs.bot { bottom: -8px; }
+.bulb { width: 3px; height: 3px; flex: none; background: var(--group-cards); opacity: 0.45; }
+.bulb.on { background: #fff; opacity: 1; }
+.mqt { font: 900 28px/32px var(--jz-font); letter-spacing: 0.06em; text-align: center; color: #fff; text-shadow: 0 0 12px rgba(255,92,147,0.9); margin-bottom: 4px; }
+.mqsub { font: 700 13px/18px var(--jz-font); text-align: center; color: var(--jz-text-2); margin-bottom: 8px; }
+.mqr { display: flex; justify-content: space-between; gap: 12px; padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.mqk { font: 700 15px/20px var(--jz-font); color: var(--jz-text-2); min-width: 0; }
+.mqv { font: 800 15px/20px var(--jz-font); color: var(--jz-text); white-space: nowrap; }
+.mqr.tot { border-bottom: 0; padding-top: 8px; }
+.mqr.tot .mqk { color: var(--jz-text); font-weight: 800; }
+.mqr.tot .mqv { font-size: 22px; line-height: 24px; color: var(--jz-gold-ink); }
+svg.fx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.runc { position: absolute; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255,205,90,0.18), rgba(0,0,0,0) 70%); }
+.runc.off { opacity: 0.35; }
+.runl { font: 900 12px/14px var(--jz-font); letter-spacing: 0.16em; color: #FFE7A6; }
+.runn { font-weight: 900; font-family: var(--jz-font); color: #FFE7A6; }
+.runb { font: 700 11px/14px var(--jz-font); color: rgba(225,255,230,0.75); }
+.hand { position: absolute; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
+.handp { padding: 2px 9px; border-radius: 999px; font: 800 11px/14px var(--jz-font); letter-spacing: 0.05em; color: #2a1608;
+  background: linear-gradient(180deg, #f3dc9a, #c99d4b); box-shadow: 0 1px 3px rgba(0,0,0,0.6); white-space: nowrap; }
+.plate { position: absolute; z-index: 70; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 10px;
+  background: rgba(10,22,14,0.82); box-shadow: 0 0 0 1.5px rgba(255,214,120,0.9), 0 0 14px rgba(255,205,90,0.5); }
+.platek { font: 900 15px/18px var(--jz-font); letter-spacing: 0.08em; color: #FFE7A6; white-space: nowrap; }
+.platev { font: 900 15px/18px var(--jz-font); color: #fff; }
+.colglow { position: absolute; z-index: 1; border-radius: 10px; box-shadow: 0 0 0 2px rgba(255,214,120,0.75), 0 0 18px 4px rgba(255,200,90,0.45); background: rgba(255,205,90,0.08); }
+.colglow.on { box-shadow: 0 0 0 3px #F2D27A, 0 0 26px 8px rgba(255,200,90,0.7); background: rgba(255,205,90,0.16); }
+.ask { position: absolute; z-index: 60; padding: 8px 12px; border-radius: 12px; text-align: center; background: rgba(8,16,10,0.6); box-shadow: inset 0 0 0 1px rgba(255,214,120,0.45); }
+.ask.on { box-shadow: inset 0 0 0 1.5px rgba(255,214,120,0.9), 0 0 14px rgba(255,205,90,0.35); }
+.askt { font: 800 15px/20px var(--jz-font); color: #FFE7A6; }
+.asks { font: 700 13px/18px var(--jz-font); color: rgba(235,255,240,0.85); }
+.card-link { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--jz-text); }
+.card-link img { display: block; border-radius: 12px; box-shadow: 0 0 0 1px #1b2340; }
+.h2x { font: var(--jz-type-heading); }
+.runc.slim { flex-direction: row; align-items: center; gap: 6px; padding: 0 8px; border-radius: 10px; background: rgba(0,0,0,0.22); box-shadow: inset 0 0 0 1px rgba(255,226,150,0.25); }
+.runc.slim .runl { font-size: 11px; }
+.hand.on .handp { font-size: 12px; line-height: 16px; padding: 3px 11px; background: linear-gradient(180deg, #FFF3C8, #F2C75C); box-shadow: 0 0 0 1.5px #FFE7A6, 0 0 14px 3px rgba(255,205,90,0.7); }
+/* ---- Round 3 picture sheets ---- */
+body.sheetpage { background: #07070A; }
+.sheet { padding: 22px 24px 26px; display: inline-block; }
+.sh1 { font: 900 22px/28px var(--jz-font); color: #F5F5F7; }
+.shn { font: 600 13px/18px var(--jz-font); color: #BDBDCC; margin: 4px 0 16px; max-width: 1400px; }
+.shrow { display: flex; align-items: flex-start; gap: 14px; }
+.shcell { display: flex; flex-direction: column; gap: 6px; }
+.shcell img { border-radius: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); display: block; }
+.shcell.today img { box-shadow: 0 0 0 2px #BDBDCC; }
+.shl { font: 800 12px/16px var(--jz-font); letter-spacing: 0.04em; color: #F2C75C; max-width: 234px; }
+.shcell.today .shl { color: #F5F5F7; }
+.shsep { width: 2px; align-self: stretch; background: rgba(255,255,255,0.12); margin: 22px 4px 0; }
+.shsz { font: 900 14px/18px var(--jz-font); color: #BDBDCC; margin: 18px 0 8px; letter-spacing: 0.06em; }
+
+/* ---- Rummy Rush (Dec 2026 gallery) ---- */
+.lbl.looseh { text-align: left; color: rgba(225,255,230,0.78); letter-spacing: 0.08em; }
+.lbl.warn { color: #FFC4CD; text-shadow: 0 0 8px rgba(255,70,90,0.6); }
+.mat { position: absolute; z-index: 1; border-radius: 12px; background: rgba(255,240,200,0.07);
+  box-shadow: inset 0 0 0 1px rgba(255,226,150,0.28), 0 0 22px rgba(255,220,150,0.10); }
+.mat.lit { background: rgba(255,205,90,0.16); box-shadow: inset 0 0 0 1.5px rgba(255,226,150,0.85), 0 0 24px 4px rgba(255,200,90,0.45); }
+.mat.empty { background: rgba(0,0,0,0.08); box-shadow: inset 0 0 0 1.5px rgba(220,255,225,0.18); display: flex; align-items: center; justify-content: center; }
+.mat.empty .matlbl { position: static; color: rgba(225,255,230,0.38); font-size: 13px; }
+.matlbl { position: absolute; left: 6px; right: 6px; top: 3px; font: 800 11px/14px var(--jz-font); letter-spacing: 0.08em; color: #FFE7A6; text-align: left; }
+.cd.warn { box-shadow: 0 0 0 2px rgba(255,110,130,0.9), 0 0 12px rgba(255,70,90,0.45), 0 9px 14px -6px rgba(0,0,0,0.55); }
+/* The reveal (on the reveal's dark gradient, as today's reveal screens). */
+.rv { position: absolute; inset: 0; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px;
+  background: radial-gradient(ellipse 120% 70% at 50% 0%, #3a1426 0%, #1a0a14 45%, #07070A 100%); }
+.rvhd { display: flex; justify-content: space-between; align-items: baseline; }
+.rvname { font: 800 17px/22px var(--jz-font); color: var(--jz-text); }
+.rvsub { font: 700 13px/18px var(--jz-font); color: var(--jz-text-2); }
+.rvscore { font: 900 64px/66px var(--jz-font); color: #fff; text-align: center; letter-spacing: -0.02em; text-shadow: 0 0 22px rgba(255,92,147,0.45); }
+.rvline { font: 700 14px/18px var(--jz-font); color: var(--jz-text-2); text-align: center; white-space: nowrap; }
+.rvpic { position: relative; border-radius: 12px; overflow: hidden; flex: none; box-shadow: 0 0 0 3px #4a2814, 0 0 0 4px rgba(255,214,150,0.3), 0 8px 18px rgba(0,0,0,0.6); }
+.rvpic .baize { position: absolute; inset: 0; background: url(assets/felt.webp) center / cover; filter: hue-rotate(-92deg) saturate(0.95) brightness(1.08); }
+.rvpic .lamp { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 35%, rgba(255,238,196,0.25), rgba(0,0,0,0) 70%), radial-gradient(ellipse 120% 100% at 50% 40%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.4) 100%); }
+.rvturns { display: flex; flex-direction: column; gap: 6px; }
+.rvh { font: 800 12px/16px var(--jz-font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--jz-text-2); }
+.rvrow { display: flex; gap: 4px; align-items: flex-end; height: 128px; }
+.rvt { position: relative; height: 100%; }
+.rvbar { position: absolute; left: 0; right: 0; bottom: 30px; height: 66px; border-radius: 4px; background: rgba(255,255,255,0.07); overflow: hidden; }
+.rvfill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #F2D27A, #A8843E); }
+.rvt.out .rvbar { box-shadow: 0 0 0 1.5px #F2D27A, 0 0 12px rgba(255,205,90,0.7); }
+.rvfrom { position: absolute; left: 50%; bottom: 17px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #6f7a9c; }
+.rvfrom.d { background: #FF7FA8; box-shadow: 0 0 6px rgba(255,92,147,0.7); }
+.rvn { position: absolute; left: 0; right: 0; bottom: 0; font: 700 11px/12px var(--jz-font); text-align: center; color: var(--jz-text-2); }
+.rvkey { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rvkt { font: 600 12px/16px var(--jz-font); color: var(--jz-text-3); white-space: nowrap; margin-right: 6px; }
+.rvdot { width: 8px; height: 8px; border-radius: 50%; background: #6f7a9c; flex: none; }
+.rvdot.d { background: #FF7FA8; }
+.rvnums { display: flex; gap: 8px; }
+.rvnum { flex: 1; border-radius: 12px; padding: 8px 6px; background: rgba(255,255,255,0.05); text-align: center; min-width: 0; }
+.rvv { font: 900 22px/26px var(--jz-font); color: #fff; }
+.rvk { font: 600 12px/16px var(--jz-font); color: var(--jz-text-2); white-space: nowrap; }
+
+</style></head><body>
+<script>
+/* Shared mockup kit (copied from the signed-off Cards & Board gallery, PR #713, docs/mockups/cards-board-gallery/source/lib.js): the table, cards, tiles, the game frame, the RUN BANKED marquee and the text-fit rule. Mockups only. */
+const Q = new URLSearchParams(location.search);
+const SIZES = { "375x667": [375, 667], "390x844": [390, 844] };
+const SIZE = SIZES[Q.get("size")] ? Q.get("size") : "390x844";
+const [W, H] = SIZES[SIZE];
+/* Today's Rummy Rush card widths on each phone (the 414 × 772 world fitted to the arena: hand 70, piles 96 world px), and the
+   signed-off Cards & Board games' (Free Cell, Summit, Five Hands) for comparison. */
+const TODAY = { "375x667": { hand: 56, pile: 77, games: 53 }, "390x844": { hand: 66, pile: 90, games: 55 } }[SIZE];
+const ATLAS = {
+  cards: { url: "assets/cards.webp", cols: 8, cw: 204, ch: 298, pad: 2, w: 200, h: 294, W: 1632, H: 2086 },
+  tiles: { url: "assets/tiles.webp", cols: 6, cw: 190, ch: 244, pad: 2, w: 186, h: 240, W: 1140, H: 1464 },
+};
+const CARD_AR = 294 / 200;
+const SUITS = "SHDC";
+/* "7H" → atlas index (spades, hearts, diamonds, clubs; Ace 1 … King 13). */
+function cid(s) {
+  if (s === "back") return 52;
+  const r = s.slice(0, -1), su = s.slice(-1);
+  const rank = r === "A" ? 1 : r === "J" ? 11 : r === "Q" ? 12 : r === "K" ? 13 : +r;
+  return SUITS.indexOf(su) * 13 + rank - 1;
+}
+function el(parent, cls, style = {}, text) {
+  const e = document.createElement("div");
+  if (cls) e.className = cls;
+  for (const k in style) e.style[k] = typeof style[k] === "number" ? style[k] + "px" : style[k];
+  if (text != null) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+/* One real card from the atlas. o: dim, glow, lift, ghost (opacity), z, flip (0–1 width), lit. */
+function card(parent, c, x, y, w, o = {}) {
+  const i = typeof c === "number" ? c : cid(c);
+  const a = ATLAS.cards, s = w / a.w, h = Math.round(w * CARD_AR);
+  const col = i % a.cols, row = Math.floor(i / a.cols);
+  const fw = o.flip ?? 1;
+  const e = el(parent, "cd" + (o.dim ? " dim" : "") + (o.glow ? " glow" : "") + (o.lift ? " lift" : "") + (o.lit ? " lit" : ""), {
+    left: x + (w * (1 - fw)) / 2, top: y, width: w * fw, height: h,
+    backgroundImage: `url(${a.url})`,
+    backgroundSize: `${a.W * s * fw}px ${a.H * s}px`,
+    backgroundPosition: `${-(col * a.cw + a.pad) * s * fw}px ${-(row * a.ch + a.pad) * s}px`,
+    borderRadius: Math.max(3, w * 0.075) + "px",
+  });
+  if (o.ghost != null) e.style.opacity = o.ghost;
+  if (o.z != null) e.style.zIndex = o.z;
+  if (o.rot) e.style.transform = `rotate(${o.rot}deg)`;
+  return e;
+}
+/* An empty card place: a chalk outline on the felt. */
+function slot(parent, x, y, w, label, o = {}) {
+  const h = Math.round(w * CARD_AR);
+  const e = el(parent, "slot" + (o.warn ? " warn" : "") + (o.lit ? " lit" : ""), { left: x, top: y, width: w, height: h, borderRadius: Math.max(3, w * 0.075) + "px" });
+  if (label) el(e, "slotlbl", { fontSize: Math.max(10, Math.min(18, w * 0.34)) }, label);
+  return e;
+}
+/* A Mahjong tile (face + its ivory-on-jade body). fw = face width; the image is (56 + 6) × (74 + 6) world units. */
+function tile(parent, face, x, y, fw, o = {}) {
+  const a = ATLAS.tiles, s = fw / 56, k = s / 3;
+  const col = face % a.cols, row = Math.floor(face / a.cols);
+  const e = el(parent, "tl" + (o.dim ? " dim" : "") + (o.free ? " free" : "") + (o.sel ? " sel" : ""), {
+    left: x, top: y, width: 62 * s, height: 80 * s,
+    backgroundImage: `url(${a.url})`,
+    backgroundSize: `${a.W * k}px ${a.H * k}px`,
+    backgroundPosition: `${-(col * a.cw + a.pad) * k}px ${-(row * a.ch + a.pad) * k}px`,
+  });
+  e.style.setProperty("--fw", fw + "px");
+  e.style.setProperty("--fh", (fw * 74) / 56 + "px");
+  e.style.setProperty("--z", o.layer ?? 0);
+  if (o.z != null) e.style.zIndex = o.z;
+  e.appendChild(document.createElement("i"));
+  return e;
+}
+/* The game frame header (unchanged from today's look). */
+function frame(phone, name, glyph, score, time = 0.72) {
+  const f = el(phone, "gf");
+  const ic = el(f, "gfi", {}, glyph);
+  el(f, "gfn", {}, name);
+  el(f, "gfs", {}, String(score));
+  el(f, "gfm", {}, "⋮");
+  const bar = el(f, "gfb");
+  el(bar, "gfbf", { width: Math.round(time * 100) + "%" });
+  return f;
+}
+/* The table: wood rail all round, lit green felt inside. r = rail widths {t, r, b, l}. Returns the felt box. */
+function table(phone, r, opts = {}) {
+  const top = 52;
+  const t = el(phone, "tbl", { left: 0, top, width: W, height: H - top });
+  const felt = el(t, "felt" + (opts.mat ? " mat" : ""), { left: r.l, top: r.t, width: W - r.l - r.r, height: H - top - r.t - r.b });
+  el(felt, "baize");
+  el(felt, "lamp");
+  return { t, felt, x: r.l, y: top + r.t, w: W - r.l - r.r, h: H - top - r.t - r.b, rail: r };
+}
+/* Brass plaques on a rail (in-world HUD). */
+function plaques(parent, y, items, h = 22) {
+  const row = el(parent, "plqrow", { top: y, height: h });
+  for (const it of items) {
+    const p = el(row, "plq");
+    el(p, "plqk", {}, it[0]);
+    el(p, "plqv", {}, it[1]);
+  }
+  return row;
+}
+/* Leather buttons on the bottom rail. */
+function buttons(parent, y, items) {
+  const row = el(parent, "btnrow", { top: y });
+  for (const it of items) el(row, "btn" + (it.gold ? " gold" : ""), {}, it.label);
+  return row;
+}
+/* A small juice word on the felt. */
+function juice(parent, x, y, text, cls = "") {
+  return el(parent, "juice " + cls, { left: x, top: y }, text);
+}
+/* The RUN BANKED marquee (today's every-run finish, in the Cards & Board accent). */
+function banked(phone, stats, total, sub) {
+  el(phone, "dimall");
+  const band = el(phone, "mq");
+  const bulbs = el(band, "bulbs top");
+  const bulbs2 = el(band, "bulbs bot");
+  for (let i = 0; i < Math.floor((W - 16) / 10); i++) {
+    el(bulbs, "bulb" + (i % 3 === 0 ? " on" : ""));
+    el(bulbs2, "bulb" + (i % 3 === 1 ? " on" : ""));
+  }
+  el(band, "mqt", {}, "RUN BANKED");
+  if (sub) el(band, "mqsub", {}, sub);
+  for (const s of stats) {
+    const r = el(band, "mqr");
+    el(r, "mqk", {}, s[0]);
+    el(r, "mqv", {}, s[1]);
+  }
+  const r = el(band, "mqr tot");
+  el(r, "mqk", {}, "Score");
+  el(r, "mqv", {}, String(total));
+  return band;
+}
+/* The gallery around the phones. */
+function gallery(title, intro, frames, notes) {
+  document.title = title + " · Rummy Rush gallery (mockup)";
+  const page = el(document.body, "page");
+  const top = el(page, "top");
+  const a = document.createElement("a");
+  a.href = "index.html";
+  a.textContent = "← Gallery";
+  a.className = "back";
+  top.appendChild(a);
+  const sz = el(top, "sizes");
+  for (const k of Object.keys(SIZES)) {
+    const b = document.createElement("a");
+    b.href = `?size=${k}`;
+    b.textContent = k.replace("x", " × ");
+    b.className = "sz" + (k === SIZE ? " on" : "");
+    sz.appendChild(b);
+  }
+  el(page, "h1", {}, title);
+  el(page, "intro", {}, intro);
+  const strip = el(page, "strip");
+  frames.forEach((f, n) => {
+    const fig = el(strip, "fig", { width: W });
+    fig.dataset.shot = `${String(n + 1).padStart(2, "0")}-${f.id}`;
+    const hd = el(fig, "fighd");
+    el(hd, "tag" + (f.today ? " today" : ""), {}, f.tag);
+    el(fig, "cap", {}, f.cap);
+    const phone = el(fig, "phone", { width: W, height: H });
+    phone.dataset.phone = "1";
+    f.draw(phone);
+  });
+  if (notes) {
+    const n = el(page, "notes");
+    n.innerHTML = notes;
+  }
+  fitAll();
+}
+/* No text is cut with "…": shrink to 10 px, then allow two lines (data-fit elements, and every plaque, tag and juice word). */
+function fitAll() {
+  const sel = ".plqv, .plqk, .juice, .mqk, .mqv, .slotlbl, .hand, .gfn, .lbl, [data-fit]";
+  for (const e of document.querySelectorAll(sel)) {
+    e.style.whiteSpace = "nowrap";
+    let fs = parseFloat(getComputedStyle(e).fontSize);
+    const box = e.parentElement;
+    const over = () => e.scrollWidth > e.clientWidth + 0.5 || (e.dataset.fitParent && e.getBoundingClientRect().right > box.getBoundingClientRect().right + 0.5);
+    while (over() && fs > 10) {
+      fs -= 0.5;
+      e.style.fontSize = fs + "px";
+    }
+    if (over()) e.style.whiteSpace = "normal";
+  }
+}
+
+/* Rummy Rush redesign (mockup only, Dec 2026): the Cards & Board table (lit green felt, wood rail, lamp light) with the
+   hand laid out on the felt as you'd lay it at a real table: the melds as labelled spreads in the middle, the loose
+   cards along the bottom, the stock and discard at the top. Rules, deal and scoring unchanged (rummyRev 1). */
+
+/* Card sizes: the loose row must take eight cards (the hand after a draw), the spreads up to a set of four and a run of
+   three side by side; the piles are a size up. Height is left over on both phones, so the rows are spaced to fill it. */
+function rrSize() {
+  const fw = W - 8 - 8; // felt width less a 4 px margin each side
+  const loose = Math.floor(Math.min(84, fw / (1 + 7 * 0.56)));
+  const meld = Math.floor(Math.min(loose + 6, (fw - 14) / (2 + 5 * 0.42)));
+  const pile = Math.floor(Math.min(meld + 18, H > 700 ? 108 : 86));
+  return { loose, meld, pile };
+}
+const RR = rrSize();
+const RUN_STEP = 0.42, LOOSE_STEP = 0.56;
+const SUIT_SIGN = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const RANK_WORD = { A: "ACES", 2: "TWOS", 3: "THREES", 4: "FOURS", 5: "FIVES", 6: "SIXES", 7: "SEVENS", 8: "EIGHTS", 9: "NINES", 10: "TENS", J: "JACKS", Q: "QUEENS", K: "KINGS" };
+const rankOf = (c) => c.slice(0, -1);
+const suitOf = (c) => c.slice(-1);
+/* A meld's tag: "SET · NINES" or "RUN · 4–7 ♠". */
+function meldTag(m) {
+  if (rankOf(m[0]) === rankOf(m[1])) return `SET · ${RANK_WORD[rankOf(m[0])]}`;
+  return `RUN · ${rankOf(m[0])}–${rankOf(m[m.length - 1])} ${SUIT_SIGN[suitOf(m[0])]}`;
+}
+const PIP = { A: 1, J: 10, Q: 10, K: 10 };
+const pts = (c) => PIP[rankOf(c)] ?? +rankOf(c);
+
+/* One table. o: score, time, turn, stock, discard (top card or null), melds [[cards]], loose [cards], drawn (card id that
+   glows), prompt [text, cls], lit (melds lit gold), dimLoose, warnLoose, out (melds moved up and spread wide),
+   flying (the discard on its way to the pile), hideHand. Returns the layout. */
+function rrTable(phone, o) {
+  frame(phone, "Rummy Rush", "♣", o.score, o.time ?? 0.6);
+  const T = table(phone, { t: 30, l: 4, r: 4, b: 24 });
+  plaques(T.t, 4, [["Turn", String(o.turn)], ["Stock", String(o.stock)], ["Melded", `${o.melded ?? meldCount(o)}/7`]]);
+  const f = T.felt, fw = T.w, fh = T.h;
+  const pw = RR.pile, ph = Math.round(pw * CARD_AR);
+  const mw = RR.meld, mh = Math.round(mw * CARD_AR);
+  const lw = RR.loose, lh = Math.round(lw * CARD_AR);
+  // Rows: piles, the prompt, the spreads, the loose cards; the spare height spread between them.
+  const labelH = 20;
+  const used = ph + 18 + labelH + mh + labelH + lh + 22;
+  const spare = Math.max(0, fh - used - 16);
+  const g = spare / 4;
+  const pileY = 10 + g * 0.5;
+  const promptY = pileY + ph + 8 + g * 0.35;
+  const meldY = promptY + 24 + g * 0.9 + labelH;
+  // The loose row sits on the felt's bottom edge; the spreads centre between the prompt and it.
+  const looseY = fh - lh - 16;
+  const meldMid = (promptY + 24 + looseY - labelH) / 2;
+  const meldY2 = Math.round(meldMid - (mh - labelH) / 2);
+  // The piles: the stock (face down, its depth drawn) and the discard (face up), with engraved labels.
+  const sx = Math.round(fw / 2 - pw - 14), dx = Math.round(fw / 2 + 14);
+  for (let k = 3; k >= 1; k--) card(f, "back", sx - k * 1.2, pileY - k * 1.4, pw, { z: 2 });
+  card(f, "back", sx, pileY, pw, { z: 3, glow: o.stockGlow });
+  el(f, "lbl", { left: sx, top: pileY + ph + 4, width: pw }, "STOCK");
+  if (o.discard) card(f, o.discard, dx, pileY, pw, { z: 3, glow: o.discardGlow });
+  else slot(f, dx, pileY, pw, o.flying ? null : "EMPTY");
+  el(f, "lbl", { left: dx, top: pileY + ph + 4, width: pw }, "DISCARD");
+  if (o.flying) card(f, o.flying, dx + 8, pileY + 14, pw * 0.94, { z: 30, rot: 9, glow: true });
+  // The prompt: a small pill under the piles (never a banner).
+  if (o.prompt) {
+    const pr = juice(f, 0, promptY, o.prompt[0], "pill " + (o.prompt[1] || ""));
+    pr.style.left = "50%";
+    pr.style.transform = "translateX(-50%)";
+  }
+  // The spreads: each meld fanned on its own lit patch, tagged; with o.out they spread wider and sit higher.
+  const melds = o.melds || [];
+  const outStep = Math.min(0.62, (fw - 40 - mw) / (Math.max(...melds.map((m) => m.length), 2) - 1) / mw);
+  const widths = melds.map((m) => mw + (m.length - 1) * mw * (o.out ? outStep : RUN_STEP));
+  const totalW = widths.reduce((a, b) => a + b, 0) + Math.max(0, melds.length - 1) * 16;
+  let mx = Math.round((fw - totalW) / 2);
+  // Going out: each spread on its own row, fanned wider, the rows centred in the felt below the piles.
+  const outRows = o.out ? melds.length : 0;
+  const rowH = mh + labelH + 22;
+  const outTop = Math.round((promptY + 10 + fh - 16 - outRows * rowH) / 2) + labelH;
+  const mY = o.out ? outTop : meldY2;
+  if (!melds.length && !o.hideHand) {
+    const e = el(f, "mat empty", { left: 12, top: mY - labelH - 4, width: fw - 24, height: mh + labelH + 12 });
+    el(e, "matlbl", {}, "No melds yet");
+  }
+  melds.forEach((m, i) => {
+    const w = widths[i];
+    if (o.out) mx = Math.round((fw - w) / 2);
+    const y = o.out ? mY + i * rowH : mY;
+    const mat = el(f, "mat" + (o.lit ? " lit" : ""), { left: mx - 6, top: y - labelH - 4, width: w + 12, height: mh + labelH + 12 });
+    el(mat, "matlbl", { "data-fit": "1" }, meldTag(m));
+    m.forEach((c, k) => card(f, c, mx + k * mw * (o.out ? outStep : RUN_STEP), y, mw, { z: 10 + k, glow: o.drawn === c, lit: o.lit && o.drawn !== c }));
+    mx += w + 16;
+  });
+  const meldBottom = o.out ? mY + (outRows - 1) * rowH + mh : mY + mh;
+  // The loose cards: a row along the bottom; dimmed and tagged with their points at the buzzer.
+  const loose = o.loose || [];
+  if (loose.length && !o.hideHand) {
+    const step = Math.min(lw + 6, (fw - 16 - lw) / Math.max(1, loose.length - 1));
+    const rowW = lw + (loose.length - 1) * step;
+    const lx = Math.round((fw - rowW) / 2);
+    const sum = loose.reduce((a, c) => a + pts(c), 0);
+    const head = el(f, "lbl looseh" + (o.warnLoose ? " warn" : ""), { left: 8, top: looseY - labelH, width: fw - 16 },
+      o.warnLoose ? `LEFT IN HAND · ${loose.length} ${loose.length === 1 ? "CARD" : "CARDS"} · ${sum} PTS` : `LOOSE · ${loose.length} ${loose.length === 1 ? "CARD" : "CARDS"}`);
+    head.dataset.fit = "1";
+    loose.forEach((c, k) => {
+      const e = card(f, c, lx + k * step, looseY + (o.drawn === c ? -12 : 0), lw, { z: 20 + k, glow: o.drawn === c, dim: o.dimLoose, lift: false });
+      if (o.warnLoose) e.classList.add("warn");
+    });
+  }
+  return { T, f, fw, fh, pileY, promptY, meldY: mY, meldBottom, looseY, sx, dx, pw, ph, mw, mh, lw, lh };
+}
+function meldCount(o) {
+  return (o.melds || []).reduce((a, m) => a + m.length, 0);
+}
+/* RUN BANKED (the Cards & Board marquee), the header's score stepping aside so one figure shows. */
+function rrBanked(p, stats, total, sub) {
+  banked(p, stats, total, sub);
+  p.querySelector(".gfs").style.visibility = "hidden";
+}
+
+/* ---- The reveal: a picture of the run. ---- */
+/* The run as turns: where each card came from (stock or discard), what was thrown, and the cards in melds after it. */
+const RUN = [
+  { from: "S", drew: "8D", threw: "KH", melded: 3 },
+  { from: "D", drew: "KH", threw: "KH", melded: 3 },
+  { from: "S", drew: "2C", threw: "2C", melded: 3 },
+  { from: "S", drew: "9C", threw: "QD", melded: 3 },
+  { from: "S", drew: "7S", threw: "8D", melded: 4 },
+  { from: "S", drew: "JC", threw: "JC", melded: 4 },
+  { from: "S", drew: "9D", threw: "3H", melded: 6 },
+  { from: "S", drew: "10H", threw: "10H", melded: 6 },
+  { from: "D", drew: "9H", threw: "KC", melded: 7 },
+];
+function rrReveal(p, o) {
+  const r = el(p, "rv");
+  const hd = el(r, "rvhd");
+  el(hd, "rvname", {}, "Rummy Rush");
+  el(hd, "rvsub", {}, o.out ? "You went out" : "Time · the buzzer");
+  el(r, "rvscore", {}, String(o.score));
+  el(r, "rvline", { "data-fit": "1" }, o.line);
+  // The picture: your final table on a small felt, the melds spread and the loose cards beside them.
+  const cw = H > 700 ? 58 : 44;
+  const pich = Math.round(cw * CARD_AR) + 58 + ((o.loose || []).length ? 22 : 0);
+  const pic = el(r, "rvpic", { height: pich });
+  el(pic, "baize");
+  el(pic, "lamp");
+  const looseW = (o.loose || []).length ? cw + ((o.loose.length - 1) * cw * 0.62) + 16 : 0;
+  const MATMIN = 112;
+  const meldW = (m) => Math.max(MATMIN - 10, cw + (m.length - 1) * cw * 0.5);
+  const meldsW = o.melds.reduce((a, m) => a + meldW(m) + 16, -16);
+  let x = Math.max(10, Math.round((W - 32 - meldsW - looseW) / 2));
+  for (const m of o.melds) {
+    const w = meldW(m), cx = x + (w - (cw + (m.length - 1) * cw * 0.5)) / 2;
+    const mat = el(pic, "mat lit", { left: x - 5, top: 26, width: w + 10, height: Math.round(cw * CARD_AR) + 30 });
+    el(mat, "matlbl", { "data-fit": "1" }, meldTag(m));
+    m.forEach((c, k) => card(pic, c, cx + k * cw * 0.5, 48, cw, { z: 5 + k }));
+    x += w + 16;
+  }
+  (o.loose || []).forEach((c, k) => card(pic, c, x + k * cw * 0.62, 48, cw, { z: 20 + k, dim: true }));
+  if (o.loose && o.loose.length) {
+    const t = el(pic, "lbl warn", { left: x - 8, top: 48 + Math.round(cw * CARD_AR) + 8, width: Math.max(90, W - 32 - x - 4) }, `${o.loose.reduce((a, c) => a + pts(c), 0)} PTS LEFT`);
+    t.style.textAlign = "left";
+    t.dataset.fit = "1";
+  }
+  // The turns: a tick a turn, the stock or discard draw, the discarded card, and how many of seven were in melds.
+  const tl = el(r, "rvturns");
+  el(tl, "rvh", {}, "Your turns");
+  const row = el(tl, "rvrow");
+  const n = o.turns.length;
+  const tw = Math.floor((W - 32 - (n - 1) * 4) / n);
+  o.turns.forEach((t, i) => {
+    const c = el(row, "rvt" + (t.melded === 7 ? " out" : ""), { width: tw });
+    const bar = el(c, "rvbar");
+    el(bar, "rvfill", { height: `${Math.round((t.melded / 7) * 100)}%` });
+    card(c, t.threw, (tw - Math.min(tw, 30)) / 2, 0, Math.min(tw, 30), { z: 2, dim: t.melded === 7 && false });
+    el(c, "rvfrom" + (t.from === "D" ? " d" : ""));
+    el(c, "rvn", {}, String(i + 1));
+  });
+  const key = el(tl, "rvkey");
+  el(key, "rvdot");
+  el(key, "rvkt", {}, "from the stock");
+  el(key, "rvdot d");
+  el(key, "rvkt", {}, "from the pile");
+  el(key, "rvkt", {}, "· gold: cards in melds");
+  const nums = el(r, "rvnums");
+  for (const [k, v] of o.nums) {
+    const b = el(nums, "rvnum");
+    el(b, "rvv", {}, v);
+    el(b, "rvk", { "data-fit": "1" }, k);
+  }
+  return r;
+}
+
+const HAND0 = { melds: [["4S", "5S", "6S"]], loose: ["9D", "9C", "3H", "QD"] };
+const rrFrames = [
+  { id: "today-play", tag: "Today", today: true, cap: `Today, a few turns in: the hand ${TODAY.hand} px wide along the bottom, melds marked by a thin gold line, a wide empty band in the middle.`,
+    draw: (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/rummy-${SIZE}-play.jpg`; p.appendChild(i); } },
+  { id: "new-start", tag: "New · draw", cap: `New: the hand laid on the felt. Melds as tagged spreads in the middle (${RR.meld} px cards), loose cards along the bottom (${RR.loose} px, today ${TODAY.hand} px, +${Math.round((RR.loose / TODAY.hand - 1) * 100)} %), the piles ${RR.pile} px at the top. One figure: the header's score.`,
+    draw: (p) => rrTable(p, { score: 64, turn: 4, stock: 40, discard: "QC", ...HAND0, prompt: ["DRAW · TAP THE STOCK OR THE DISCARD"] }) },
+  { id: "new-drawn", tag: "New · discard", cap: "After a draw: the 7♠ lands on the run it extends (lifted, gold), the run's tag grows to 4–7 ♠; eight cards on the felt, the prompt asks for a discard.",
+    draw: (p) => rrTable(p, { score: 86, turn: 5, stock: 39, discard: "QC", melds: [["4S", "5S", "6S", "7S"]], loose: ["9D", "9C", "3H", "QD"], drawn: "7S", prompt: ["DISCARD · TAP A CARD"] }) },
+  { id: "one-away", tag: "New · one away", cap: "One away: a small juice pill names the cards that would take you out, and the discard glows when it is one of them.",
+    draw: (p) => rrTable(p, { score: 118, turn: 9, stock: 35, discard: "9H", discardGlow: true, melds: [["4S", "5S", "6S", "7S"]], loose: ["9D", "9C", "KC"], prompt: ["ONE AWAY · 9♥ OR 9♠"] }) },
+  { id: "win-1-rummy", tag: "Win · 1", cap: "Win: the 9♥ completes the set, the King goes to the pile, and the two spreads slide up and open wide, lit gold under the lamp. \"RUMMY!\" is the only word, small, on the felt.",
+    draw: (p) => {
+      const L = rrTable(p, { score: 186, turn: 9, stock: 35, discard: null, melds: [["4S", "5S", "6S", "7S"], ["9D", "9C", "9H"]], loose: [], lit: true, out: true, flying: "KC", time: 0.42 });
+      const j = juice(L.f, 0, L.meldBottom + 16, "RUMMY! · OUT IN 9 TURNS");
+      j.style.left = "50%";
+      j.style.transform = "translateX(-50%)";
+      sparks(L.f, L.fw / 2, (L.meldY + L.meldBottom) / 2, L.fw * 0.46);
+    } },
+  { id: "win-2-run-banked", tag: "Win · banked", cap: "Then RUN BANKED: the four parts as today (melded, went out, quick out, speed), the score once.",
+    draw: (p) => {
+      rrTable(p, { score: 186, turn: 9, stock: 35, discard: "KC", melds: [["4S", "5S", "6S", "7S"], ["9D", "9C", "9H"]], loose: [], lit: true, out: true, time: 0.42 });
+      rrBanked(p, [["Melded", "7 of 7 · 110"], ["Went out", "20"], ["Quick out · 9 turns", "36"], ["Speed · 21.4 s", "20"]], 186, "Run 4–7 ♠ · set of nines");
+    } },
+  { id: "loss-1-buzzer", tag: "Loss · 1", cap: "Loss (the buzzer): your melds stay lit; the cards left over dim on the felt under a red outline, their points counted on their row. \"TIME\" in red, small.",
+    draw: (p) => {
+      const L = rrTable(p, { score: 77, turn: 14, stock: 30, discard: "JD", melds: [["4S", "5S", "6S"], ["QC", "QD", "QS"]], loose: ["9C", "KH"], lit: true, dimLoose: true, warnLoose: true, time: 0 });
+      const t = juice(L.f, 0, L.promptY, "TIME · ONE CARD SHORT", "pill red");
+      t.style.left = "50%";
+      t.style.transform = "translateX(-50%)";
+    } },
+  { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED: melded counts the six cards in melds; no out, quick out or speed.",
+    draw: (p) => {
+      rrTable(p, { score: 77, turn: 14, stock: 30, discard: "JD", melds: [["4S", "5S", "6S"], ["QC", "QD", "QS"]], loose: ["9C", "KH"], lit: true, dimLoose: true, warnLoose: true, time: 0 });
+      rrBanked(p, [["Melded", "6 of 7 · 77"], ["Went out", "0"], ["Left in hand", "9♣ K♥ · 19 pts"]], 77, "The buzzer · one card short");
+    } },
+  { id: "today-reveal", tag: "Today · reveal", today: true, cap: "Today's reveal: four numbers and a still of the final table.",
+    draw: (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/rummy-${SIZE}-reveal.jpg`; p.appendChild(i); } },
+  { id: "reveal-win", tag: "Reveal · out", cap: "New reveal: the score, one line, a picture of your final table (spreads tagged), and your turns as a strip: each turn's thrown card, where you drew from, and a gold bar for the cards in melds after it, the last turn lit.",
+    draw: (p) => rrReveal(p, { out: true, score: 186, line: "Out in 9 turns · 21.4 s · 2 from the pile", melds: [["4S", "5S", "6S", "7S"], ["9D", "9C", "9H"]], loose: [], turns: RUN,
+      nums: [["Melded", "7/7"], ["Turns", "9"], ["Out in", "21.4 s"]] }) },
+  { id: "reveal-loss", tag: "Reveal · buzzer", cap: "The same reveal after the buzzer: the cards left over dimmed with their points, the strip ending short of seven.",
+    draw: (p) => rrReveal(p, { out: false, score: 77, line: "6 of 7 melded at the buzzer · 19 pts left", melds: [["4S", "5S", "6S"], ["QC", "QD", "QS"]], loose: ["9C", "KH"],
+      turns: RUN.slice(0, 8).map((t, i) => ({ ...t, melded: Math.min(6, t.melded) })).concat([{ from: "S", drew: "JD", threw: "JD", melded: 6 }]).concat([{ from: "S", drew: "2D", threw: "2D", melded: 6 }]),
+      nums: [["Melded", "6/7"], ["Turns", "10"], ["Left", "19 pts"]] }) },
+];
+/* Gold sparks round the spreads (the win's light, drawn once; display only). */
+function sparks(parent, cx, cy, r) {
+  const NS = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(NS, "svg");
+  s.setAttribute("class", "fx");
+  s.setAttribute("width", W);
+  s.setAttribute("height", H);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) {
+    const a = rnd() * Math.PI * 2, d = r * (0.7 + rnd() * 0.5);
+    const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.55;
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 1 + rnd() * 2.2);
+    c.setAttribute("fill", i % 3 ? "#FFE7A6" : "#fff");
+    c.setAttribute("opacity", 0.55 + rnd() * 0.45);
+    s.appendChild(c);
+  }
+  parent.appendChild(s);
+}
+const rrNotes = `
+<h2>What changes (display only)</h2>
+<p>Rules, deal and scoring are unchanged (<span class="stamp">rummyRev 1</span>, still unregistered): drawing, discarding, going out and the buzzer work as today; this is the look and layout only.</p>
+<p><b>The hand on the felt.</b> Today the hand is one row along the bottom with melds marked by a thin gold line under them, and a wide empty band above it. Here the melds are laid in the middle as tagged spreads ("RUN · 4–7 ♠", "SET · NINES") on a faint lit patch, and the loose cards sit along the bottom, so what you have and what you still need read at a glance. Every card is still in your hand and any card is tapped to discard, as today. On Hard and Expert, which show no melds today, every card stays in the bottom row in suit order and the middle shows the table's lamp only.</p>
+<p><b>Card sizes</b> on this phone: loose ${RR.loose} px (today ${TODAY.hand} px), spreads ${RR.meld} px, piles ${RR.pile} px (today ${TODAY.pile} px). The signed-off card games' cards are about ${TODAY.games} px here, so the loose row is ${Math.round((RR.loose / TODAY.games - 1) * 100)} % bigger than theirs.</p>
+<p><b>Finishes on the table.</b> Going out: the spreads open up and light gold, the last discard flies to the pile, a small "RUMMY!" on the felt, then RUN BANKED. The buzzer: the melds stay lit, the cards left over dim under a red outline with their points, then RUN BANKED.</p>
+<p><b>The reveal</b> is a picture of the run: your final table and a strip of your turns (what you threw, where you drew from, a gold bar for the cards in melds after each turn). It reads only what the server already stores from the replay, so it needs the replay's per-turn figures in the stored breakdown (no stamp).</p>`;
+gallery("Rummy Rush", "Today's Rummy Rush (first half, draft PR #699) beside the redesign on the Cards & Board table signed off on 14 Dec 2026: lit green felt, a wood rail and lamp light, bigger cards, the melds laid out as tagged spreads, in-world finishes before RUN BANKED, and a reveal that draws the run.", rrFrames, rrNotes);
+
+</script>
+</body></html>

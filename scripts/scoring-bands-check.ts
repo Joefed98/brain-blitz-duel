@@ -80,6 +80,13 @@ pinPreDepthTapRev(true);
 // This check proves puzzleScoreRev 2 (the score bands): new deals are pinned to it. Rooms deal 3 (scoring-rev3-check).
 pinDealtPuzzleScoreRev(2);
 
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Changed with Joe's approval, 21 Dec 2026 (routine consequence of the comebacks, #767): rooms deal Ball Tracker as a Logic puzzle (btRev 11)
+// and Rings with its gears (and their own help and intro); this check is about the arcade marble run and Rings' earlier words, so it
+// deals them as rooms did before (six-game-scoring-check does the same for Ball Tracker).
+setDealPin("balltrackPreLogic", true);
+setDealPin("ringsPreGears", true);
+
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {

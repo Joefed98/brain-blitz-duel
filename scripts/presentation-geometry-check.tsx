@@ -21,8 +21,10 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   wavefront: "wavefront", orbit: "orbit", skyline: "skyline", slice: "slice", bubble: "bubble",
   swing: "swing", snip: "snip", balltrack: "ballTrack", pinball: "pinball", stroop: "stroop",
   minesweeper: "minesweeper", mahjong: "mahjong", homerun: "homerun", freekick: "freekick", racing: "racing",
-  freecell: "freecell", tripeaks: "tripeaks", pokersquares: "pokerSquares", fivehands: "fiveHands", pyramid: "pyramid", golfsol: "golfSol", muggins: "muggins",
+  freecell: "freecell", tripeaks: "tripeaks", pokersquares: "pokerSquares", fivehands: "fiveHands", pyramid: "pyramid", golfsol: "golfSol", muggins: "muggins", rummy: "rummy",
   minigolf: "minigolf", pool: "pool", curling: "curling", blockfall: "blockfall", alleyroll: "alleyroll", ricochet: "ricochet", bastion: "bastion",
+  downhill: "downhill",
+  slipstream: "slipstream",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   matchup: "the sparkly purple velvet over the whole screen, behind the header too (world centred)",
@@ -64,12 +66,15 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   pyramid: "the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom",
   golfsol: "the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom",
   muggins: "the baize's darker green runs on beside and below the world, settling darker towards the screen's bottom",
+  rummy: "the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom",
   minigolf: "more of the night terrace, darker towards the edges",
   pool: "the room round the table: a dark floor under the lamps' spill",
   curling: "the arena's dark above, the sheet's floor below and to the sides",
   blockfall: "the cabinet's dark navy glow runs on above, beside and below the well, settling to black",
   alleyroll: "the funfair alley's maroon walls run on beside the lane and the awning's fascia above, settling darker below",
   bastion: "the dusk sky, the field and the stone wall carried out to the sides, the wall settling darker below",
+  downhill: "the piste's snow, its fences and the mountain beyond run on below and beside the world; with 3D on, the 3D frame's own edge carried out",
+  slipstream: "the velodrome's hall, banked boards and riders run on beside and below the world; with 3D on, the 3D frame's own edge carried out",
 };
 
 // Markup and analytic geometry only: no browser and no simulated layout engine.

@@ -525,6 +525,11 @@
   }
 }
 
+:root[data-battery-saver] .hp-home > *,
+:root[data-battery-saver] .hp-home .hp-sheen::before {
+  animation: none;
+}
+
 /* ------------------------------------------------------------------ this week */
 .hp-week {
   display: flex;

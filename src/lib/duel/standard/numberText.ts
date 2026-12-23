@@ -28,6 +28,7 @@ import {
   tdV7GoldFull,
 } from "../../arcade/tenDrop";
 import { EXACT_ELEGANT_TILES } from "../numberDepth";
+import { BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_EASY_FULL, BALLPARK_WIDE_EASY_ZERO, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
 import { roundMaxFor } from "../roundMax";
 import type { PuzzleType } from "../types";
 import {
@@ -73,8 +74,10 @@ export function standardNumberHelp(type: PuzzleType): string {
     case "target":
       return scoreList([
         finish("make the target exactly"),
-        speed(type),
-        { label: "Elegance", how: `use only ${EXACT_ELEGANT_TILES} of the 6 numbers for all of it; all 6 scores ${EXACT_STD_ELEGANCE - EXACT_STD_ELEGANCE_PER}`, max: EXACT_STD_ELEGANCE },
+        // The Number redesign (14 Dec 2026, exactParRev 1): a fewest-steps par bonus in place of elegance.
+        ...(preNumberRedesignPinned()
+          ? [speed(type), { label: "Elegance", how: `use only ${EXACT_ELEGANT_TILES} of the 6 numbers for all of it; all 6 scores ${EXACT_STD_ELEGANCE - EXACT_STD_ELEGANCE_PER}`, max: EXACT_STD_ELEGANCE }]
+          : [speedLine(EXACT_PAR_SPEED, g!.fullByS), { label: "Par", how: "make it in par steps or fewer (the fewest it can be made in) for all of it, nothing at twice par", max: EXACT_PAR_BONUS }]),
         // Partial-credit fixes (7 Nov 2026, depthRev 4): the solution built so far counts too.
         partialCreditDealt()
           ? { label: "Not exact", how: `the share of a solution you built (each step that joins two numbers it needs; steps that don’t take it down), or how close your best number came (about ${Math.round(exactCloseCredit(1))} one away), whichever is more`, max: STANDARD_UNFINISHED_CAP }
@@ -129,20 +132,23 @@ export function standardNumberHelp(type: PuzzleType): string {
         { label: "Big finishes", how: `finish a board of ${CHECKOUT_STD_BIG_TARGET} or more on the Bull, or a treble where it asks for a double, finished or not`, max: CHECKOUT_STD_BIG },
         parts(CHECKOUT_STD_BOARD, "board checked out"),
       ], { total: max });
-    case "numline":
+    case "numline": {
+      const wide = !preNumberRedesignPinned();
       return scoreList([
-        { label: "Accuracy", how: `place all 15 numbers; each scores in full within ${pct(BALLPARK_STD_FULL)} of the line’s length, nothing at ${pct(BALLPARK_STD_ZERO)} away`, max: STANDARD_FINISH },
+        // The Number redesign (ballparkRev 1): the wider bands.
+        { label: "Accuracy", how: `place all 15 numbers; each scores in full within ${pct(wide ? BALLPARK_WIDE_FULL : BALLPARK_STD_FULL)} of the line’s length, nothing at ${pct(wide ? BALLPARK_WIDE_ZERO : BALLPARK_STD_ZERO)} away${wide ? ` (${pct(BALLPARK_WIDE_EASY_FULL)} and ${pct(BALLPARK_WIDE_EASY_ZERO)} on Easy)` : ""}`, max: STANDARD_FINISH },
         { label: "Speed", how: `place them all within ${g!.fullByS} s for all of it, falling to 0 at the buzzer, times your accuracy`, max: g!.speed },
         // depthRev 3 (ballparkBullseyes.ts, D2): 2½ a bullseye (3 on Hard and Expert); earlier rounds 2.
         {
           label: "Bullseyes",
           how: ballparkBullseyesDealt()
-            ? `${halves(BALLPARK_V3_BULL_POINTS.normal)} for each number within ${pct(BALLPARK_STD_BULLSEYE)} (${halves(BALLPARK_V3_BULL_POINTS.hard)} on Hard and Expert), finished or not`
+            ? `${halves(BALLPARK_V3_BULL_POINTS.normal)} for each number within ${pct(wide ? BALLPARK_WIDE_BULLSEYE : BALLPARK_STD_BULLSEYE)} (${halves(BALLPARK_V3_BULL_POINTS.hard)} on Hard and Expert), finished or not`
             : `${BALLPARK_STD_BULL_POINTS} for each number within ${pct(BALLPARK_STD_BULLSEYE)}, finished or not`,
           max: BALLPARK_STD_BULL_MAX,
         },
         { label: "Not finished", how: `up to ${BALLPARK_STD_ITEM} for each number by how close, more for placing close ones early`, max: STANDARD_UNFINISHED_CAP },
       ], { penalties: [`A number ${pct(BALLPARK_STD_WILD)} or more away costs 1`], total: max });
+    }
     case "tendrop":
       return scoreList([
         finish("hit all ten targets"),
@@ -162,6 +168,7 @@ export function standardNumberHelp(type: PuzzleType): string {
 export function standardNumberIntro(type: PuzzleType): string {
   switch (type) {
     case "target":
+      if (!preNumberRedesignPinned()) return "Make the target; partway counts. Bonuses for speed and the fewest steps. Up to {max}.";
       return partialCreditDealt()
         ? "Make the target; partway counts. Bonuses for speed and fewer numbers. Up to {max}."
         : "Make the target; bonuses for speed and using fewer numbers. Up to {max}.";

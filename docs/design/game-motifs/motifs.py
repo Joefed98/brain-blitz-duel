@@ -98,6 +98,17 @@ def heart(cx, cy, s):
             f"A{f(r)} {f(r)} 0 0 1 {pt(cx + s / 2, cy - s * .02)}Z")
 
 
+def cog(cx, cy, R, n, deg=0.0):
+    """A gear of n square-ish teeth round R (Turntable's gear train)."""
+    ro, ri, pts = R + 1.3, R - 0.2, []
+    for k in range(n):
+        a = math.radians(deg) + k * 2 * math.pi / n
+        p = 2 * math.pi / n
+        for r, da in ((ri, -0.5), (ri, -0.28), (ro, -0.18), (ro, 0.18), (ri, 0.28)):
+            pts.append((cx + r * math.cos(a + da * p), cy + r * math.sin(a + da * p)))
+    return poly(*pts)
+
+
 HEX = "M12 2.5 20.2 7.25v9.5L12 21.5 3.8 16.75v-9.5Z"
 
 # id -> list of parts; a part is a path d (non-zero) or (d, True) for even-odd.
@@ -114,14 +125,13 @@ M = {
     "swapword": [rr(2.5, 2.5, 8.5, 8.5, 1.6), rr(13, 13, 8.5, 8.5, 1.6), cap(13.5, 5.5, 17, 5.5, 1.1), cap(17.8, 6.5, 17.8, 9.5, 1.1),
                  poly((14.5, 9), (21, 9), (17.75, 12.2)), cap(10.5, 18.5, 7, 18.5, 1.1), cap(6.2, 17.5, 6.2, 14.5, 1.1),
                  poly((3, 15), (9.5, 15), (6.25, 11.8))],
+    # Word Thief (Dec 2026): a letter tile dropping into the pool, three tiles waiting below it.
+    "wordthief": [rr(8.6, 1.5, 6.8, 7.4, 1.4), cap(12, 10.6, 12, 12.2, 1), rr(1.5, 14, 6.4, 7, 1.3), rr(8.8, 14, 6.4, 7, 1.3), rr(16.1, 14, 6.4, 7, 1.3)],
     # ------------------------------------------------------------------ Number
     "balance": [poly((12, 9), (15.2, 21), (8.8, 21)), cap(3, 7.5, 21, 5.5, 1.1), circ(12, 6.5, 2),
                 "M1.6 12.5h7a3.5 3.5 0 0 1-7 0Z", "M15.4 10.5h7a3.5 3.5 0 0 1-7 0Z", cap(5.1, 7.4, 5.1, 12, .6), cap(18.9, 5.6, 18.9, 10, .6)],
     "target": [eo(circ(12, 12, 10), circ(12, 12, 6.4)), circ(12, 12, 3.4)],
-    "equation": [rr(2.5, 9.9, 8, 3.2, 1.2), rr(4.9, 7.5, 3.2, 8, 1.2), rr(13.5, 7.6, 8, 3, 1.2), rr(13.5, 13.4, 8, 3, 1.2)],
     "numpyramid": [rr(8.8, 3, 6.4, 5, 1), rr(5.4, 9.5, 6.4, 5, 1), rr(12.2, 9.5, 6.4, 5, 1), rr(2, 16, 6.4, 5, 1), rr(8.8, 16, 6.4, 5, 1), rr(15.6, 16, 6.4, 5, 1)],
-    "measure": [eo("M5 3h14v2h-1.6v13.5a2.5 2.5 0 0 1-2.5 2.5H9.1a2.5 2.5 0 0 1-2.5-2.5V5H5Z", "M8.8 5h6.4v4.5H8.8Z"),
-                rr(9.5, 11.3, 5, 1.2, .5)],
     "checkout": [eo("M4.5 2.5h15v19l-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6Z", rr(7.5, 6, 9, 1.8, .6), rr(7.5, 10, 6, 1.8, .6),
                     rr(7.5, 14, 9, 1.8, .6))],
     "numline": ["M3 16.9h18v2.2H3Z", "M1.9 14.2h2.2v7.6H1.9Zm9.9 0h2.2v7.6h-2.2Zm8.1 0h2.2v7.6h-2.2ZM6.4 15.4h2.2v5.2H6.4Zm9 0h2.2v5.2h-2.2Z", circ(14.2, 7.5, 4)],
@@ -135,6 +145,12 @@ M = {
     "whack": [rbox(9.5, 7.5, 13, 6.6, -40), cap(12.5, 11, 19.5, 19.5, 1.5), "M3 20.5a4.5 2 0 0 1 9 0Z"],
     "tendrop": [rr(3, 15, 5.6, 5.6, 1), rr(9.2, 15, 5.6, 5.6, 1), rr(15.4, 15, 5.6, 5.6, 1), rr(9.2, 8.8, 5.6, 5.6, 1), rr(15.4, 2.5, 5.6, 5.6, 1),
                 cap(4.5, 3.5, 4.5, 9, .9), cap(8, 2.5, 8, 6, .9)],
+    # Snap (Dec 2026): two cards on the pile, the new one landing over the last.
+    "snap": [eo(rbox(8, 12.5, 9.6, 14, -12), rbox(8, 12.5, 6.4, 10.8, -12)), rr(11, 4.5, 10, 15, 1.6)],
+    # Trio (Dec 2026): three cards side by side, each with a wedge cut through it: one set of three.
+    "trio": [eo(rr(1, 6, 6.6, 12, 1.2), poly((4.3, 9), (6.3, 15), (2.3, 15))),
+             eo(rr(8.7, 4, 6.6, 12, 1.2), poly((12, 7), (14, 13), (10, 13))),
+             eo(rr(16.4, 6, 6.6, 12, 1.2), poly((19.7, 9), (21.7, 15), (17.7, 15)))],
     "clayshoot": [eo(ellipse(14.5, 9.5, 8, 4.5, -24), ellipse(14.5, 9.5, 3.4, 1.8, -24)), rr(3, 15.4, 5.6, 2.2, 1.1), rr(5.5, 19.4, 6, 2.2, 1.1)],
     # ------------------------------------------------------------------ Attention
     "symscan": [eo("M1.6 12C4.5 6.9 8 4.5 12 4.5s7.5 2.4 10.4 7.5c-2.9 5.1-6.4 7.5-10.4 7.5S4.5 17.1 1.6 12Z", circ(12, 12, 3.4)), circ(12, 12, 1.7)],
@@ -151,6 +167,7 @@ M = {
     "push": [eo(rr(9, 6, 13, 13, 1.6), rr(11.2, 8.2, 8.6, 8.6, .6)), bar(11.4, 16.6, 19.6, 8.4, 1.1), rr(1.8, 10.8, 5, 3.4, 1), poly((6.3, 8.6), (8.6, 12.5), (6.3, 16.4))],
     "laser": [cap(3.5, 15, 12.5, 15, 1.3), cap(12.5, 15, 12.5, 4.5, 1.3), rbox(13.5, 16, 9, 2.6, 45), poly((12.5, 1.5), (15.8, 4.8), (12.5, 8.1), (9.2, 4.8)),
               circ(3.4, 15, 1.8)],
+    "rings": [eo(cog(8.6, 9, 5.6, 9), circ(8.6, 9, 2.2)), eo(cog(17.4, 17, 3.4, 6, 30), circ(17.4, 17, 1.2))],
     "gravity": [eo(poly((12, 1.5), (22.5, 12), (12, 22.5), (1.5, 12)), poly((12, 5), (19, 12), (12, 19), (5, 12))), circ(12, 15.5, 2.4)],
     # ------------------------------------------------------------------ Logic
     "tower": [rr(10.9, 3, 2.2, 15, 1), rr(1.8, 19, 20.4, 2.4, 1), rr(4, 15, 16, 3.3, 1.4), rr(6, 11, 12, 3.3, 1.4), rr(8.2, 7, 7.6, 3.3, 1.4)],
@@ -184,7 +201,15 @@ M = {
     "skyline": [rr(4, 16.5, 14, 5, .8), rr(6, 11, 12, 5, .8), rr(8.5, 5.5, 11, 5, .8), rr(13, 1.5, 1.5, 3.5, .4), rr(10, 1.5, 7.5, 1.4, .5)],
     "ricochet": ["M14 2.5a9.5 9.5 0 1 0 7.6 15.2A8 8 0 0 1 14 2.5Z", rr(1.5, 18.5, 3, 4, .5)],
     "bastion": [rr(2, 15, 20, 5.5, 2.75), rr(4.5, 10, 13, 5.6, 1.5), rr(7.5, 6.5, 7, 4, 1.5), rr(14, 7.4, 8.5, 1.8, .8)],
+    # The Divide (Joulz, 19 Dec 2026): a field's frame, your land in its corner and the trail looping out to the spark.
+    "divide": [eo(rr(2, 2, 20, 20, 2), rr(4.2, 4.2, 15.6, 15.6, 1)), rr(4.2, 12, 8, 7.8, .6), rr(11.2, 6.4, 1.8, 11.4, .9), rr(11.2, 6.4, 6, 1.8, .9), circ(17.4, 7.3, 2.6)],
     "orbit": [circ(11, 13, 5.2), eo(ellipse(12, 12, 10.5, 4, -25), ellipse(12, 12, 8.6, 2.5, -25)), poly((19.5, 2), (22.5, 5), (18.5, 6.2))],
+    # The Storm (Joulz, 18 Dec 2026): a storm cloud with a bolt striking down from it.
+    "storm": [circ(8, 8.5, 4.2), circ(14, 6.8, 5.2), circ(18.4, 9.6, 3.4), rr(4, 9, 17.8, 4, 2), poly((12.6, 13.6), (9, 18.4), (11.8, 18.4), (9.6, 22.5), (15.4, 16.6), (12.6, 16.6), (14.6, 13.6))],
+    # Charge & Bank (Joulz, 18 Dec 2026): a battery being charged, a bolt on its face.
+    "chargebank": [eo(rr(2.5, 6, 17, 12, 2), rr(4.6, 8.1, 12.8, 7.8, .8)), rr(19.8, 9.5, 2.2, 5, .8), poly((11.6, 8.6), (7.2, 12.6), (10.4, 12.6), (8.8, 15.4), (13.6, 11.2), (10.6, 11.2), (12.2, 8.6))],
+    # Circuit Duel (Joulz, 18 Dec 2026): a wire tile, a corner and a straight joined, the pulse at the joint.
+    "circuit": [eo(rr(2, 2, 20, 20, 3), rr(3.8, 3.8, 16.4, 16.4, 2)), rr(10.6, 2, 2.8, 11.4, 1.2), rr(10.6, 10.6, 11.4, 2.8, 1.2), rr(2, 15.6, 9.6, 2.8, 1.2), circ(12, 12, 3)],
     "swing": [rr(2, 1.5, 20, 2, 1), circ(7, 4, 1.8), cap(7, 4, 16, 15, .9), circ(17, 16.5, 3.6), cap(15.5, 20, 14, 22.2, .9), cap(18.6, 20, 20.4, 22, .9)],
     # ------------------------------------------------------------------ Strategy
     "matchup": [eo(poly((6.5, 3.5), (17.5, 3.5), (22, 9), (12, 21.5), (2, 9)), poly((8, 9.6), (16, 9.6), (12, 17.4)), poly((7.6, 5), (9.2, 5), (6.6, 8.2), (4.6, 8.2)))],
@@ -200,6 +225,23 @@ M = {
                rr(3, 3, 2, 18.5, 1)],
     "minigolf": [rr(11, 2, 1.8, 16.5, .6), poly((12.8, 2.2), (20.5, 5.4), (12.8, 8.6)), ellipse(11.9, 19.5, 5.5, 1.6), circ(5, 16.5, 2.3)],
     "curling": ["M3 15a9 5.2 0 0 1 18 0v2a9 3.3 0 0 1-18 0Z", rr(10.5, 4.5, 3, 6.5, 1), cap(11.5, 5, 18.5, 5, 1.5)],
+    # Downhill: a gate (two poles and its panel) and the skier's two tracks curving through it.
+    "downhill": [rr(4, 2, 1.6, 13, .6), rr(12.4, 2, 1.6, 13, .6), rr(5.6, 3, 6.8, 5, .8), arcband(1.5, 22, 14, -62, -8, .9), arcband(4.5, 22, 14, -62, -8, .9)],
+    # Slipstream: a track bike from the side (two wheels, the frame and the rider crouched on it) with the slipstream's
+    # three streaks of air trailing behind.
+    "slipstream": [ring(10.2, 17.2, 3.6, 2.3), ring(19.2, 17.2, 3.6, 2.3), bar(10.2, 17.2, 14.2, 11.6, .7), bar(14.2, 11.6, 19.2, 17.2, .7),
+                   cap(12.4, 10.6, 18.6, 8.6, 1.5), circ(20.4, 7.6, 1.7), cap(1.8, 8.6, 7.4, 8.6, .75), cap(1.8, 12.6, 8.4, 12.6, .75), cap(2.6, 16.6, 5.4, 16.6, .75)],
+    # Puck Rush (Dec 2026): the goal mouth at the top, the puck flying at it, your mallet (a ring round its knob) below.
+    "puckrush": [rr(6, 1.8, 12, 2.2, 1.1), circ(15.5, 10, 3), eo(circ(8.5, 17, 5), circ(8.5, 17, 2.7)), circ(8.5, 17, 1.5)],
+    # Vertigo (Dec 2026): the course running away to the gate's arch, the Dart (an arrowhead) cut out of it.
+    "vertigo": [eo(poly((3, 22), (21, 22), (14.4, 12.6), (9.6, 12.6)), poly((12, 13), (16, 19.5), (12, 18), (8, 19.5))), "M7.6 11.6V6.4a4.4 4.4 0 0 1 8.8 0v5.2h-1.7V6.4a2.7 2.7 0 0 0-5.4 0v5.2Z"],
+    # Gold Rush: a pickaxe (its handle and curved head) and the gem it dug out.
+    "goldrush": [cap(3.5, 21.5, 14.5, 10.5, 1.5), arcband(14.5, 15, 10, -165, -40, 2.6), poly((15.6, 18.2), (19, 16), (22.6, 17.4), (22.8, 19.6), (18.6, 23), (15.2, 20.2))],
+    # Touchdown: the lander (its cabin, body, splayed legs and feet) over the landing pad, as the signed mockup draws it.
+    "touchdown": [rr(9.4, 3.4, 5.2, 3.6, .6), rr(6, 6.6, 12, 6.2, 1), rr(6, 12.4, 2.6, 2.8, .4), rr(15.4, 12.4, 2.6, 2.8, .4),
+                  rr(4.3, 15, 2.6, 2.8, .4), rr(17.1, 15, 2.6, 2.8, .4), rr(1.7, 19.6, 20.6, 1.9, .6)],
+    # Outpost (Dec 2026): a crystal tower (a tall bipyramid) on its hex plinth, a glass orb coming up the road.
+    "outpost": [poly((12, 1.5), (15.2, 9.5), (12, 16.5), (8.8, 9.5)), poly((5.5, 17.5), (8.5, 15.5), (15.5, 15.5), (18.5, 17.5), (15.5, 19.5), (8.5, 19.5)), circ(20, 6, 2.2)],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as
@@ -229,6 +271,17 @@ def _picture(x):
 M["spotdiff"] = [eo(*_picture(1.6), circ(7.8, 8.4, 1.4)), eo(*_picture(12.8), circ(19, 8.4, 3.3), circ(19, 8.4, 2.2))]
 # Matchmaker: two cards fanned, the same heart on both.
 M["pairmatch"] = [eo(rbox(8, 12.6, 9, 13, -12), heart(8.1, 12.6, 4.8)), eo(rbox(16, 11.4, 9, 13, 12), heart(15.9, 11.4, 4.8))]
+# Three Cups: three cups on the table, the middle one lifted off its charge (a bolt, so never Ball Track's ball).
+def _cup(x, y):
+    return [poly((x, y + 1.6), (x + 6.4, y + 1.6), (x + 5.6, y + 9.4), (x + .8, y + 9.4)), rr(x - .5, y, 7.4, 1.6, .7)]
+M["cups"] = [*_cup(1.6, 12.6), *_cup(16, 12.6), *_cup(8.8, 1.5),
+             poly((12.9, 13.2), (10.2, 18), (12, 18), (11.1, 22.5), (13.8, 17.2), (12, 17.2))]
+# Codebreaker: a try of three glass pegs over its marks, a bead (right place) and a ring (wrong place).
+M["codebreaker"] = [circ(4.6, 8, 3.4), circ(12, 8, 3.4), circ(19.4, 8, 3.4), circ(7.6, 17.6, 2.9), ring(16.4, 17.6, 3.1, 1.6)]
+# Blueprint: one isometric cube, its lit top and two sides (the build's ice cube; the mockup's motif).
+M["blueprint"] = [poly((12, 2.2), (21.6, 7.4), (12, 12.6), (2.4, 7.4)), poly((2.4, 9.6), (11, 14.4), (11, 23.2), (2.4, 18.4)), poly((21.6, 9.6), (13, 14.4), (13, 23.2), (21.6, 18.4))]
+# Untangle: four beads on threads, two of them crossing (the tangle the player undoes), under one straight thread.
+M["untangle"] = [cap(5, 5.6, 19, 5.6, 1.05), cap(5, 5.6, 19, 18.6, 1.05), cap(19, 5.6, 5, 18.6, 1.05), circ(5, 5.6, 3), circ(19, 5.6, 3), circ(5, 18.6, 3), circ(19, 18.6, 3)]
 # Thirteen: a pyramid of playing cards, each with its pip (portrait cards, so never Integer Pyramid's stones).
 def _card(x, y, pip):
     w, h = 5.2, 6.7
@@ -275,7 +328,42 @@ M["sudoku"] = [eo(rr(2, 2, 20, 20, 2), rr(4, 4, 16, 16, .6)), rr(11.2, 3, 1.6, 1
 M["codeword"] = [eo(rr(2.2, 2.2, 19.6, 19.6, 1.6), *[rr(3.2 + x * 3.6, 3.2 + y * 3.6, 2.9, 2.9, .3)
                   for y, row in enumerate(["....#", ".#.#.", ".....", ".#.#.", "#...."]) for x, c in enumerate(row) if c == "."])]
 
+# Crowns (17 Dec 2026): a crown over a band, a gem cut in the band, on a corner of the board.
+M["queens"] = [poly((3, 17), (3, 6.5), (7.6, 11), (12, 3.5), (16.4, 11), (21, 6.5), (21, 17)), circ(3, 5.6, 1.6), circ(12, 2.6, 1.6),
+               circ(21, 5.6, 1.6), eo(rr(3, 18.4, 18, 3.6, .8), poly((12, 18.9), (13.4, 20.2), (12, 21.5), (10.6, 20.2)))]
+# Common Ground (17 Dec 2026): two round cards overlapping a little, the same star cut in each.
+def _star(cx, cy, ro, ri):
+    return poly(*[(cx + (ro if i % 2 == 0 else ri) * math.cos(math.radians(-90 + 36 * i)),
+                   cy + (ro if i % 2 == 0 else ri) * math.sin(math.radians(-90 + 36 * i))) for i in range(10)])
+M["commonground"] = [eo(circ(7.6, 9.2, 6.1), _star(7.6, 9.4, 3.4, 1.4)), eo(circ(16.4, 14.8, 6.1), _star(16.4, 15, 3.4, 1.4))]
+# Rummy Rush (Dec 2026): a meld laid as a tagged spread, three cards of a run side by side on the felt, a pip on each,
+# the tag bar over them (upright cards in a row, so never Five Hands' fan or Matchmaker's pair).
+def _meldcard(x):
+    w, h = 6.2, 12.6
+    cx, cy = x + w / 2, 12.3
+    return eo(rr(x, 6, w, h, 1.1), poly((cx, cy - 2.3), (cx + 1.7, cy), (cx, cy + 2.3), (cx - 1.7, cy)))
+M["rummy"] = [rr(2, 2, 20, 2.2, 1.1), _meldcard(2), _meldcard(8.9), _meldcard(15.8), rr(4, 20.4, 16, 1.6, .8)]
+# Night Shift: a guard's torch, its beam widening across the floor, the battery cut out of the light.
+M["nightshift"] = [rr(1.5, 9.4, 5.2, 5.2, .9), eo(poly((7.4, 10.4), (22, 3.6), (22, 20.4), (7.4, 13.6)), rr(13.2, 9.2, 4.6, 6.8, .7),
+                                                                                                    rr(14.6, 8.2, 1.8, 1.0, .2))]
+# Round Trip (Dec 2026, the gallery's round-3 motif): one loop through five towns, the towns as dots.
+_RT = [(5.1, 8.6), (12, 3.9), (20.1, 8.1), (18.4, 18.9), (7.7, 19.7)]
+M["roundtrip"] = [cap(*_RT[i], *_RT[(i + 1) % 5], 0.95) for i in range(5)] + [circ(x, y, 2.4) for x, y in _RT]
+# True Colours (Dec 2026, the gallery's round-3 motif): a card with a diamond and a dot on it.
+M["truecolours"] = [eo(rr(2.5, 5.5, 19, 13, 2.6), rr(4.3, 7.3, 15.4, 9.4, 1.2)), poly((8.6, 8), (11.8, 12), (8.6, 16), (5.4, 12)), circ(16.1, 12, 2.3)]
+# Landing Lights (Dec 2026, the gallery's round-3 motif): a plane banking in over its dotted path.
+_LL_PLANE = [(21.5, 4.5), (22.6, 4.0), (23.1, 5.1), (21, 9.6), (24.2, 15.0), (22.9, 15.9), (18.5, 11.9), (15.6, 14.7), (16.2, 17.3), (15.1, 18.1),
+             (13.3, 15.4), (10.6, 13.6), (11.4, 12.5), (14.0, 13.1), (16.8, 10.2), (12.8, 5.8), (13.7, 4.5), (19.1, 7.7)]
+M["landing"] = [poly(*[(x - 1.6, y + .4) for x, y in _LL_PLANE])] + \
+    [circ(2.6 + 7.4 * t, 21.4 - 2.6 * t - 3 * t * (1 - t), 1.4) for t in (0, 1 / 3, 2 / 3, 1)]
 
+
+
+
+# Hundred Metres (Dec 2026): a hurdler mid-clearance, lead leg out over the hurdle's bar, trail leg tucked, on the track.
+M["sprint"] = [rr(1.5, 20.6, 21, 1.9, .9), rr(9.4, 14.6, 11.4, 1.8, .5), bar(11.2, 15.6, 11.2, 20.6, .6), bar(19, 15.6, 19, 20.6, .6),
+               circ(10.6, 3.6, 2.1), cap(9.9, 6.4, 8.2, 11.6, 1.5), cap(9.6, 7.4, 14.4, 6.2, .95), cap(9.6, 7.4, 5.2, 9.6, .95),
+               cap(8.2, 11.6, 15.8, 11.4, 1.05), cap(15.8, 11.4, 19.6, 12.6, .9), cap(8.2, 11.6, 4.4, 9.4, 1.05), cap(4.4, 9.4, 2.6, 13, .9)]
 def svg(parts):
     out = []
     for p in parts:
@@ -284,13 +372,34 @@ def svg(parts):
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">' + "".join(out) + "</svg>\n"
 
 
+# The Reactor (19 Dec 2026): the core's bezel ring, its three glowing rods and a conduit either side.
+M["reactor"] = [ring(12, 12, 8.6, 6.8), rr(8.4, 7.6, 1.9, 8.8, .95), rr(11.05, 6.2, 1.9, 11.6, .95), rr(13.7, 7.6, 1.9, 8.8, .95),
+                rr(1.2, 11, 2.2, 2, .6), rr(20.6, 11, 2.2, 2, .6)]
+
+# Ringer (Alley Roll, back 19 Dec 2026): the cup ring at the top of the lane and the lane running up to it, narrowing, with the ball in it.
+M["alleyroll"] = [ring(12, 5.2, 4.2, 2.5), eo(poly((8.8, 11), (15.2, 11), (22, 22), (2, 22)), circ(12, 16.4, 3.1))]
+
+# Swish (Bin Toss, back 19 Dec 2026): the ball arcing over from the top left, dropping into the bin (its rim and tapering body).
+M["bintoss"] = [circ(5.6, 11.4, 3.1), arcband(13.6, 19.6, 12.6, -128, -52, 1.7), rr(11.4, 13.4, 11.2, 2.2, 1.1), poly((12.6, 16.6), (21.4, 16.6), (19.6, 22.4), (14.4, 22.4))]
+
+# Flightpath (Bullseye, back 19 Dec 2026): the target's two rings and an arrow buried in its middle, fletching at the tail.
+M["bullseye"] = [ring(11.2, 12.8, 8.9, 7.2), ring(11.2, 12.8, 4.4, 2.7), cap(11.2, 12.8, 20.2, 3.8, 1), poly((16.6, 4.4), (21.8, 2.2), (19.6, 7.4), (18.6, 5.4)), poly((19.4, 7.6), (21.8, 2.2), (16.6, 4.4), (17.6, 6.4))]
+
+# Swerve (back 19 Dec 2026): the ship's arrowhead threading the gap between a rock on each side.
+M["swerve"] = [poly((12, 3.6), (15.4, 17.2), (12, 14.8), (8.6, 17.2)), poly((2, 3.4), (6.6, 4.4), (7.4, 9.4), (5.2, 12.8), (1.8, 11)),
+               poly((22, 11.2), (17.8, 12.6), (16.8, 17.4), (18.8, 21.6), (22, 20.4)), poly((2, 16), (5.6, 15.4), (7, 19.6), (4.6, 22.2), (2, 20.6))]
+
 if __name__ == "__main__":
     out = os.path.join(HERE, "svg")
     os.makedirs(out, exist_ok=True)
     for name in os.listdir(out):
         if name.endswith(".svg"):
             os.remove(os.path.join(out, name))
+    # Archive retired sources for historical art and future adaptations. Only live SVGs feed the app.
+    archive = os.path.join(HERE, "retired")
+    os.makedirs(archive, exist_ok=True)
+    retired = {'measure', 'pyramid', 'equation', 'countup', 'symscan', 'codeword'}
     for key, parts in sorted(M.items()):
-        with open(os.path.join(out, f"{key}.svg"), "w") as fh:
+        with open(os.path.join(archive if key in retired else out, f"{key}.svg"), "w") as fh:
             fh.write(svg(parts))
-    print(f"{len(M)} motifs")
+    print(f"{len(M.keys() - retired)} live motifs")

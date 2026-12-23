@@ -11,12 +11,14 @@ import { tiltPitLip } from "./tiltLip";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { TILT_FX } from "./arcadeFxGames.renderer";
-import { TILT_DISC_R, TILT_MAX_MAZES, TILT_WORLD_H, TILT_WORLD_W, tiltBandGame, tiltGame, tiltRev2Game, tiltStarPoint, tiltTotalStars, tiltTunecGame, tiltTargetGame, tiltStrictGame, tiltExpandGame, tiltLiftGame, tiltStdGame, tiltParGame, tiltBigGame, tiltParLeftX, tiltOverParT, tiltIsExpand, TILT_REV, TILT_REV_PAR, TILT_REV_BIG, TILT_B_CUP, TILT_REV_BAND, TILT_REV_TUNEC, TILT_REV_TARGET, TILT_REV_STRICT, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_STD, TILT_X_W, TILT_X_H, TILT_X_QUICK_TAIL, TILT_X_FALL_HOLD, tiltCellCentre, tiltQuickLeftX, tiltQuickFullLeftX, tiltLevelGame, tiltLevelGameV13, tiltThreeGame, TILT_REV_THREE, isTiltLevel, type TiltLevel, type Maze, type TiltState } from "./tilt";
+import { TILT_DISC_R, TILT_MAX_MAZES, TILT_WORLD_H, TILT_WORLD_W, tiltBandGame, tiltGame, tiltRev2Game, tiltStarPoint, tiltTotalStars, tiltTunecGame, tiltTargetGame, tiltStrictGame, tiltExpandGame, tiltLiftGame, tiltStdGame, tiltParGame, tiltBigGame, tiltParLeftX, tiltOverParT, tiltIsExpand, TILT_REV, TILT_REV_PAR, TILT_REV_BIG, TILT_B_CUP, TILT_REV_BAND, TILT_REV_TUNEC, TILT_REV_TARGET, TILT_REV_STRICT, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_STD, TILT_X_W, TILT_X_H, TILT_X_QUICK_TAIL, TILT_X_FALL_HOLD, tiltCellCentre, tiltQuickLeftX, tiltQuickFullLeftX, tiltLevelGame, tiltLevelGameV13, tiltThreeGame, TILT_REV_THREE, tiltLeanGame, tiltLeanLevelGame, TILT_REV_LEAN, TILT_LEAN_R, isTiltLevel, tiltParScore, type TiltLevel, type Maze, type TiltState } from "./tilt";
 import {
   TOY_BRASS, TOY_BRASS_DARK, TOY_INK, TOY_OAK_LIGHT, TOY_TABLE, TOY_TABLE_LIT, TOY_WOOD_DARK,
   toyBoard, toyChangeAge, toyGrain, toyMarble,
 } from "./toybox.renderer";
 import { reducedMotion } from "./art.renderer";
+import { revealStdParts } from "./revealStdParts";
+import { drawRunBankedCard, runBankedSpan } from "./runBankedCard.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
@@ -730,6 +732,8 @@ const tiltTunecArtGame: ArcadeGame<TiltState, ArcadeInputEvent | null> = { ...ti
 const tiltTargetArtGame: ArcadeGame<TiltState, ArcadeInputEvent | null> = { ...tiltTargetGame, draw };
 const tiltStrictArtGame: ArcadeGame<TiltState, ArcadeInputEvent | null> = { ...tiltStrictGame, draw };
 export function tiltArtGameFor(rev?: number | null, level?: unknown): ArcadeGame<TiltState, ArcadeInputEvent | null> {
+  // tiltRev 14 (the Strategy redesign build): the leaned game in tiltRev 12's art, the pad and the in-world finish over it.
+  if (rev === TILT_REV_LEAN) return tiltLeanArtGame(isTiltLevel(level) ? level : undefined);
   // D6: tiltRev 13 plays tiltRev 12's world (Normal its first three mazes, a level D6's own mazes) in tiltRev 12's art.
   if (rev === TILT_REV_THREE && isTiltLevel(level)) return tiltLevelArtGameV13(level);
   if (rev === TILT_REV_THREE) return tiltThreeArtGame;
@@ -763,8 +767,8 @@ export function tiltArenaSceneFor(rev?: number | null): (ctx: CanvasRenderingCon
   if (!tiltIsExpand(rev)) return tiltArenaScene;
   // tiltRev 12: the dark walnut table runs on to the screen's edges.
   if (rev === TILT_REV_BIG) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
-  // D6: tiltRev 13 plays tiltRev 12's walnut world.
-  if (rev === TILT_REV_THREE) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
+  // D6: tiltRev 13 plays tiltRev 12's walnut world (and tiltRev 14 the same).
+  if (rev === TILT_REV_THREE || rev === TILT_REV_LEAN) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
   return (ctx, view) => tiltFill(ctx, view, TILT_X_W, TILT_X_H);
 }
 
@@ -784,7 +788,7 @@ const ICE_FROST = "rgba(214,240,255,0.2)";
 const ICE_EDGE = "rgba(255,255,255,0.26)";
 const ICE_GLINT = "rgba(255,255,255,0.5)";
 /** Key and gate colours, by key: brass, then verdigris. */
-const KEY_COLOURS = [
+export const KEY_COLOURS = [
   { body: TOY_BRASS, dark: TOY_BRASS_DARK, lit: "#FFE9A8" },
   { body: "#3FA79A", dark: "#1E5E57", lit: "#B5F0E6" },
 ] as const;
@@ -792,14 +796,14 @@ const QUICK_RING = "#FFF1B0";
 const QUICK_RING_LATE = "#FF9A3D";
 
 /** The disc's radius for a maze (px): its grid's half-width and a rim's margin. */
-function discRadiusX(m: Maze, big = false): number {
+export function discRadiusX(m: Maze, big = false): number {
   // tiltRev 12: a wider rim, so the bigger cups sit on the disc.
   if (big) return (m.n * (m.cs / FP)) / 2 + TILT_B_RIM;
   return (m.n * (m.cs / FP)) / 2 + 16;
 }
 
 /** The last view any canvas drew: its turn and zoom (the success layer's pops read it to place themselves). */
-let lastView = { rot: 0, zoom: 1 };
+let lastView: { rot: number; zoom: number; at?: (x: number, y: number) => { x: number; y: number } } = { rot: 0, zoom: 1 };
 
 /**
  * The fixed camera's zoom for a maze (display only; Joe's phone notes, 27 Oct 2026: the view no longer pans with
@@ -816,7 +820,7 @@ function tiltFixedZoom(R: number): number {
  * (smaller mazes drawn larger, the largest no longer shrunk), so maze 4's paths read on a phone. Older revisions keep
  * tiltFixedZoom.
  */
-function tiltFillZoom(R: number): number {
+export function tiltFillZoom(R: number): number {
   return (TILT_X_W / 2 - 3) / (R + 9);
 }
 
@@ -904,15 +908,45 @@ function drawIce(ctx: CanvasRenderingContext2D, m: Maze, o: number): void {
   }
 }
 
+/** tiltRev 14 (the Strategy redesign): the mockup's table and disc are the build's walnut under a brighter lamp, sampled
+ * at 3.2x (table) and 2.08x (disc face) the old walnut's linear colour. tilt3d uses the same numbers. */
+export const TILT_LEAN_TABLE_LIFT = 3.2;
+export const TILT_LEAN_DISC_LIFT = 2.08;
+/** The 2D table starts from the darker walnut (#2B1A10, not the 3D table's colour), so it takes a larger lift to reach the mockup's orange. */
+const TILT_LEAN_TABLE_LIFT_2D = 6.8;
+const srgbToLin = (v: number): number => (v <= 10 ? v / 3294.6 : Math.pow((v / 255 + 0.055) / 1.055, 2.4));
+const linToSrgb = (v: number): number => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.min(1, v), 1 / 2.4) - 0.055));
+const liftLut = new Map<number, Uint8ClampedArray>();
+/** Multiplies a canvas's colours in linear light (one pass over a cached layer, never per frame). */
+function liftPixels(c: CanvasRenderingContext2D, mul: number): void {
+  if (typeof c.getImageData !== "function") return;
+  let lut = liftLut.get(mul);
+  if (!lut) {
+    lut = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) lut[v] = linToSrgb(srgbToLin(v) * mul);
+    liftLut.set(mul, lut);
+  }
+  const w = c.canvas.width, h = c.canvas.height;
+  if (!w || !h) return;
+  const img = c.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = lut[d[i]!]!;
+    d[i + 1] = lut[d[i + 1]!]!;
+    d[i + 2] = lut[d[i + 2]!]!;
+  }
+  c.putImageData(img, 0, 0);
+}
+
 /** The disc, its pits, its ice and its strips for one maze, at the canvas's scale (one sprite per maze and scale). */
 const mazeSpritesX = new WeakMap<Maze, { k: number; sprite: ArtCanvas | null }>();
-function mazeSpriteX(ctx: CanvasRenderingContext2D, m: Maze, lite: boolean, big = false): ArtCanvas | null {
+function mazeSpriteX(ctx: CanvasRenderingContext2D, m: Maze, lite: boolean, big = false, warm = false): ArtCanvas | null {
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
-  const k = Math.round(Math.max(0.25, Math.min(2.5, t ? Math.hypot(t.a, t.b) : 1)) * 100) / 100 + (lite ? 1000 : 0) + (big ? 10000 + 100000 * strategyArtVersion() : 0);
+  const k = Math.round(Math.max(0.25, Math.min(2.5, t ? Math.hypot(t.a, t.b) : 1)) * 100) / 100 + (lite ? 1000 : 0) + (big ? 10000 + 100000 * strategyArtVersion() : 0) + (warm ? 0.001 : 0);
   const old = mazeSpritesX.get(m);
   if (old && old.k === k) return old.sprite;
   const R = discRadiusX(m, big);
-  const scale = k % 1000;
+  const scale = Math.round(k % 1000 * 100) / 100;
   const size = Math.ceil((R * 2 + 2) * scale);
   const canvas = artCanvas(size, size);
   const c = canvas && (artContext(canvas) as CanvasRenderingContext2D | null);
@@ -925,6 +959,8 @@ function mazeSpriteX(ctx: CanvasRenderingContext2D, m: Maze, lite: boolean, big 
     c.clip();
     if (big) paintWalnutDisc(c, R);
     else drawDiscSurfaceX(c, R);
+    // tiltRev 14: the mockup's warm orange walnut (the disc face lifted before the ice, pits and strips go on).
+    if (warm) liftPixels(c, TILT_LEAN_DISC_LIFT);
     drawIce(c, m, (m.n * (m.cs / FP)) / 2);
     drawPits(c, m);
     if (big) drawBrassStrips(c, m, lite);
@@ -1101,6 +1137,78 @@ function edgeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, W: numbe
 
 function drawX(ctx: CanvasRenderingContext2D, state: TiltState, size: CanvasSize): void {
   arcadeFx(ctx, TILT_X_FX, state, () => drawWorldX(ctx, state, size), size);
+  // tiltRev 14: the pad, callouts and in-world finish over the upright disc (the 2D fallback of the 3D table).
+  if (state.lean) {
+    const m = state.list[Math.min(state.level, state.list.length - 1)]!;
+    const z = lastView.zoom;
+    const R = discRadiusX(m, true);
+    withWorldX(ctx, size, () => drawTiltLeanLayer(ctx, state, leanCup2D(state, z), TILT_X_H / 2 + R * z + 26, ...leanUnits(size)));
+    return;
+  }
+  if (tiltShowsFinish(state)) drawTiltFinish(ctx, state, size);
+}
+
+/** Draws in the 440 × 820 world fitted and centred in `size` (as drawWorldX places it). */
+/** World px per CSS px, and the screen's bottom edge in world px (the RUN BANKED plate sits 24 px off it). */
+function leanUnits(size: CanvasSize): [number, number] {
+  const scale = Math.min(size.width / TILT_X_W, size.height / TILT_X_H);
+  return [1 / scale, TILT_X_H + (size.height - TILT_X_H * scale) / 2 / scale];
+}
+
+function withWorldX(ctx: CanvasRenderingContext2D, size: CanvasSize, draw: () => void): void {
+  const scale = Math.min(size.width / TILT_X_W, size.height / TILT_X_H);
+  ctx.save();
+  ctx.translate((size.width - TILT_X_W * scale) / 2, (size.height - TILT_X_H * scale) / 2);
+  ctx.scale(scale, scale);
+  draw();
+  ctx.restore();
+}
+
+/** The cup the run last finished into, in world px on the upright disc (the win's gold ring stands on it). */
+function leanCup2D(state: TiltState, zoom: number): { x: number; y: number; r: number } | null {
+  const m = state.list[Math.min(state.level, state.list.length - 1)];
+  if (!m) return null;
+  const o = (m.n * (m.cs / FP)) / 2;
+  const two = !!state.b && (m.exit2 ?? -1) >= 0;
+  const c = two && state.bHome && !state.aHome ? cupOfB(m, o) : two && (state.bHome ?? 0) ? cupOfB(m, o, m.exit2!, m.exitDir2!) : cupOfB(m, o);
+  return { x: TILT_X_W / 2 + c.x * zoom, y: TILT_X_H / 2 + c.y * zoom, r: c.r * zoom };
+}
+
+/**
+ * The 3D engine's pilot (14 Dec 2026, display only): everything the 2D renderer draws over the world (the HUD pills, the
+ * success layer's words and edge effects, the finish plaque), on the stage's transparent 2D canvas over the 3D view.
+ * `at` is the view's own projection of a maze point (maze-centred px) to world px, for the pops placed on the marble.
+ */
+export function drawTiltOverlay(
+  ctx: CanvasRenderingContext2D,
+  state: TiltState,
+  size: CanvasSize,
+  view: { rot: number; zoom: number; at: (x: number, y: number) => { x: number; y: number } },
+): void {
+  lastView = view;
+  const W = TILT_X_W;
+  const H = TILT_X_H;
+  const scale = Math.min(size.width / W, size.height / H);
+  const ox = (size.width - W * scale) / 2;
+  const oy = (size.height - H * scale) / 2;
+  const all = state.list.length;
+  const done = state.ended === 1 && state.mazes >= all;
+  arcadeFx(ctx, TILT_X_FX, state, () => {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+    drawBigHud(ctx, state, all, done);
+    // tiltRev 14: the pad, callouts and in-world finish, placed by the 3D view's own projection.
+    if (state.lean) {
+      const m = state.list[Math.min(state.level, state.list.length - 1)]!;
+      const R = discRadiusX(m, true);
+      const c2 = leanCup2D(state, 1);
+      const cup = c2 ? { ...view.at(c2.x - W / 2, c2.y - H / 2), r: c2.r * view.zoom } : null;
+      drawTiltLeanLayer(ctx, state, cup, view.at(0, R + 14).y + 22, ...leanUnits(size));
+    }
+    ctx.restore();
+  }, size);
+  if (state.lean) return;
   if (tiltShowsFinish(state)) drawTiltFinish(ctx, state, size);
 }
 
@@ -1155,7 +1263,8 @@ function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: Canva
   const keyAge = toyChangeAge(ctx, "tilt-keys", state.level * 8 + (state.keysGot ?? 0));
 
   // The table: screen-fixed, one cached layer (the oak board, its planks and the lamplight pool).
-  deviceLayer(ctx, `tilt-x-board${big ? "-walnut" : ""}:${ox},${oy},${scale}`, (c) => {
+  const warm = !!state.lean;
+  deviceLayer(ctx, `tilt-x-board${big ? "-walnut" : ""}${warm ? "-warm" : ""}:${ox},${oy},${scale}`, (c) => {
     c.fillStyle = big ? WALNUT_TABLE : "#9A7347";
     c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     c.save();
@@ -1167,6 +1276,8 @@ function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: Canva
       drawTableDressing(c, W, H, W / 2, H / 2);
     }
     c.restore();
+    // tiltRev 14: the mockup's warm orange wood table (the 2D walnut lifted to the 3D table's orange).
+    if (warm) liftPixels(c, TILT_LEAN_TABLE_LIFT_2D);
   });
   ctx.save();
   ctx.translate(ox, oy);
@@ -1240,7 +1351,7 @@ function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: Canva
   ctx.beginPath();
   ctx.arc(0, 0, R + 2, 0, Math.PI * 2);
   ctx.clip();
-  const baked = mazeSpriteX(ctx, m, lite, big);
+  const baked = mazeSpriteX(ctx, m, lite, big, !!state.lean);
   if (baked) ctx.drawImage(baked as CanvasImageSource, -R - 1, -R - 1, R * 2 + 2, R * 2 + 2);
   else {
     if (big) paintWalnutDisc(ctx, R);
@@ -1472,6 +1583,8 @@ function tiltMarbleAtX(s: TiltState): { x: number; y: number } {
   const m = s.list[Math.min(s.level, s.list.length - 1)]!;
   const o = (m.n * m.cs) / 2;
   const ball = !s.aHome || !s.b ? { x: s.x, y: s.y } : s.b;
+  // The 3D view (lib/three/games/tilt3d.ts) leaves its own projection, so pops land on the marble it draws.
+  if (lastView.at) return lastView.at((ball.x - o) / FP, (ball.y - o) / FP);
   const dx = ((ball.x - o) / FP) * lastView.zoom;
   const dy = ((ball.y - o) / FP) * lastView.zoom;
   const a = lastView.rot;
@@ -1539,7 +1652,7 @@ export function cupOfB(m: Maze, o: number, exit = m.exit, exitDir = m.exitDir) {
 }
 
 /** The walnut table under the board (screen-fixed, in the cached board layer): long grain, a warm lamp pool, darker edges. */
-function drawWalnutTable(c: CanvasRenderingContext2D, W: number, H: number): void {
+export function drawWalnutTable(c: CanvasRenderingContext2D, W: number, H: number): void {
   c.save();
   c.fillStyle = WALNUT_TABLE;
   c.fillRect(0, 0, W, H);
@@ -1711,4 +1824,190 @@ function tiltRenderedMarble(ctx: CanvasRenderingContext2D, x: number, y: number,
 /** A blue or amber marble: the rendered one when loaded, else the code marble (toyMarble) exactly as before. */
 function tiltMarbleArt(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string, angle: number, seed = 0): void {
   if (!tiltRenderedMarble(ctx, x, y, r, colour, angle)) toyMarble(ctx, x, y, r, colour, angle, seed);
+}
+
+/* ================= tiltRev 14 (the Strategy redesign build, 18 Dec 2026): the steering pad and the in-world finish ================= */
+
+/*
+ * Display only (the signed Strategy gallery, round 4: docs/mockups/strategy-redesign/round-4/screens/tilt.html): the pad
+ * that leans the disc, low in the world under the disc (80 px across at 390 wide: 90 world px), its caption under it; a
+ * callout strip under the disc ("Under par", "Into the pit" as a marble drops in, "Time up"); the win (every maze done):
+ * the last cup's gold ring swells and sparks, then the table dims and RUN BANKED; time up: the table dims and RUN BANKED.
+ * The stage holds the submit TILT_LEAN_FINISH_MS (tilt.tsx).
+ */
+export const TILT_PAD_CX = TILT_X_W / 2;
+export const TILT_PAD_CY = 726;
+export const TILT_PAD_R = 45;
+/** The thumb's reach on the pad: a full lean at this many world px from the pad's centre. */
+export const TILT_PAD_REACH = 34;
+const TILT_PAD_CAP_Y = 792;
+/** The in-world finish, then RUN BANKED (the gallery: the moment to 2.0 s, RUN BANKED 2.0–2.6 s). */
+export const TILT_LEAN_FINISH_MS = 2600;
+const TILT_LEAN_BANKED_AT = 1400;
+
+const leanArtGames = new Map<string, ArcadeGame<TiltState, ArcadeInputEvent | null>>();
+/** tiltRev 14's game with tiltRev 12's art (the disc upright; the pad and the in-world finish over it). */
+function tiltLeanArtGame(level?: TiltLevel): ArcadeGame<TiltState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let g = leanArtGames.get(key);
+  if (!g) {
+    g = { ...(level ? tiltLeanLevelGame(level) : tiltLeanGame), draw: drawX };
+    leanArtGames.set(key, g);
+  }
+  return g;
+}
+
+/** The pad: a dark dish with a brass ring and eight ticks, the gold knob where the thumb leans it, the caption under it. */
+export function drawTiltLeanPad(ctx: CanvasRenderingContext2D, state: TiltState): void {
+  const cx = TILT_PAD_CX, cy = TILT_PAD_CY, r = TILT_PAD_R;
+  ctx.save();
+  const dish = ctx.createRadialGradient(cx, cy - r * 0.3, r * 0.1, cx, cy, r);
+  dish.addColorStop(0, "#2A2320"); // design-lint-ignore: 3D game art
+  dish.addColorStop(1, "#0E0B0A"); // design-lint-ignore: 3D game art
+  ctx.fillStyle = dish;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = "#C99A45"; // design-lint-ignore: 3D game art
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(242,199,92,0.75)";
+  ctx.lineWidth = 1.6;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (r - 13), cy + Math.sin(a) * (r - 13));
+    ctx.lineTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6));
+    ctx.stroke();
+  }
+  const kr = r * 0.26;
+  const kx = cx + ((state.lx ?? 0) / TILT_LEAN_R) * r * 0.6;
+  const ky = cy + ((state.ly ?? 0) / TILT_LEAN_R) * r * 0.6;
+  const knob = ctx.createRadialGradient(kx - kr * 0.35, ky - kr * 0.4, kr * 0.1, kx, ky, kr);
+  knob.addColorStop(0, "#FFF1C4"); // design-lint-ignore: 3D game art
+  knob.addColorStop(0.55, "#E7B652"); // design-lint-ignore: 3D game art
+  knob.addColorStop(1, "#8A5E1E"); // design-lint-ignore: 3D game art
+  ctx.fillStyle = knob;
+  ctx.beginPath();
+  ctx.arc(kx, ky, kr, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.font = "600 15px Archivo, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(243,233,214,0.62)";
+  ctx.fillText("Drag here to lean the disc", cx, TILT_PAD_CAP_Y);
+  ctx.restore();
+}
+
+/**
+ * One callout in the strip under the disc (centred at y), faded in and out over its life: the gallery's `.callout span`
+ * (800 15/1, 0.4 px apart, 4 × 14 padding, a round pill of surface at 82 % with a 1 px border at 45 %; gold, or red for
+ * "Into the pit" and "Time up"), scaling up from 0.9 as it comes in. `u` is world px per CSS px.
+ */
+function leanCallout(ctx: CanvasRenderingContext2D, text: string, red: boolean, y: number, age: number, life: number, u = 1): void {
+  if (age < 0 || age > life) return;
+  const k = age / life;
+  const a = k < 0.12 ? k / 0.12 : k > 0.75 ? (1 - k) / 0.25 : 1;
+  const grow = reducedMotion() ? 1 : 0.9 + 0.1 * (1 - Math.pow(1 - Math.min(1, age * 5), 3));
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(TILT_X_W / 2, y);
+  ctx.scale(grow, grow);
+  ctx.font = `800 ${15 * u}px Archivo, sans-serif`;
+  ctx.letterSpacing = `${0.4 * u}px`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const w = ctx.measureText(text).width + 28 * u;
+  const h = 23 * u;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
+  ctx.fillStyle = "rgba(16,26,51,0.82)"; // design-lint-ignore: 3D game art
+  ctx.fill();
+  ctx.lineWidth = u;
+  ctx.strokeStyle = red ? "rgba(255,59,92,0.45)" : "rgba(226,192,122,0.45)"; // design-lint-ignore: 3D game art
+  ctx.stroke();
+  ctx.fillStyle = red ? "#FF3B5C" : "#E2C07A"; // design-lint-ignore: 3D game art
+  ctx.fillText(text, 0, 1 * u);
+  ctx.restore();
+}
+
+/** Whether the run's last event was a marble into a pit (its fall's hold still running or the very last thing that happened). */
+function lastFell(state: TiltState): boolean {
+  return (state.falls ?? 0) > 0 && (state.fallTick ?? -1) >= (state.mazeAt ?? 0);
+}
+
+/** The plate's why line: "Three mazes, every par, clean" on a win; "Into the pit in maze 3" / "Time up in maze 3". */
+function tiltLeanWhy(state: TiltState, won: boolean): string {
+  const n = state.list.length;
+  const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
+  if (!won) return `${lastFell(state) ? "Into the pit" : "Time up"} in maze ${Math.min(n, state.mazes + 1)}`;
+  const times = state.mazeTicks ?? [];
+  const pars = times.every((t, i) => t <= (state.list[i]?.par ?? 0));
+  return `${words[n] ?? n} maze${n === 1 ? "" : "s"}${pars ? ", every par" : ""}${(state.falls ?? 0) === 0 ? ", clean" : ""}`;
+}
+
+/**
+ * Everything tiltRev 14 draws over the world (world px, 440 × 820): the pad, the callouts and the finish. `cup` is the
+ * last-entered cup's centre in world px (the 3D view's projection, or the 2D renderer's), `stripY` the strip's centre.
+ */
+export function drawTiltLeanLayer(ctx: CanvasRenderingContext2D, state: TiltState, cup: { x: number; y: number; r: number } | null, stripY: number, u = 1, bottom: number = TILT_X_H): void {
+  drawTiltLeanPad(ctx, state);
+  const tick = state.tick;
+  if (state.ended === 0) {
+    // A marble just dropped into a hole (the fall's hold): "Into the pit".
+    if ((state.falls ?? 0) > 0) leanCallout(ctx, "Into the pit", true, stripY, (tick - (state.fallTick ?? -1000)) / 60, 1.4, u);
+    // A maze just finished within its par: "Under par".
+    const times = state.mazeTicks ?? [];
+    const last = times.length - 1;
+    if (last >= 0 && times[last]! <= (state.list[last]?.par ?? 0)) leanCallout(ctx, "Under par", false, stripY, (tick - (state.mazeAt ?? 0)) / 60, 1.6, u);
+    return;
+  }
+  // Its own clock from the first frame of the end (not delayed by the shared fx moment): the whole finish, RUN BANKED
+  // included, plays inside the stage's 2.6 s hold (TILT_LEAN_FINISH_MS).
+  const age = finishPlaqueAge(ctx, state.endedTick);
+  const won = state.mazes >= state.list.length;
+  if (won && cup && !reducedMotion()) {
+    // The gold ring swells out of the last cup, with sparks (the gallery's 0.25–1.6 s).
+    const k = Math.min(1, Math.max(0, (age - 200) / 1200));
+    const ring = 1 - Math.min(1, Math.max(0, (age - 1300) / 1100));
+    ctx.save();
+    ctx.globalAlpha = 0.85 * ring;
+    ctx.strokeStyle = "#FFD36A"; // design-lint-ignore: 3D game art
+    ctx.lineWidth = 3.2;
+    ctx.shadowColor = "rgba(255,200,90,0.9)";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(cup.x, cup.y, cup.r * (1.1 + 1.4 * (1 - (1 - k) * (1 - k))), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    const sk = Math.min(1, Math.max(0, (age - 250) / 1350));
+    if (sk > 0 && sk < 1) {
+      ctx.fillStyle = "#FFE6A3"; // design-lint-ignore: 3D game art
+      ctx.globalAlpha = 1 - sk;
+      for (let i = 0; i < 28; i++) {
+        const h = Math.imul(i * 2654435761 + 77, 0x85ebca6b) >>> 0;
+        const a = ((h % 360) * Math.PI) / 180;
+        const s = (24 + (h % 37)) * sk;
+        ctx.beginPath();
+        ctx.arc(cup.x + Math.cos(a) * s, cup.y + Math.sin(a) * s - 30 * sk + 40 * sk * sk, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  if (won) {
+    const lastT = (state.mazeTicks ?? [])[state.list.length - 1];
+    const under = lastT !== undefined && lastT <= (state.list[state.list.length - 1]?.par ?? 0);
+    leanCallout(ctx, under ? "Under par" : "Cleared", false, stripY, (age - 500) / 1000, 1.6, u);
+  } else leanCallout(ctx, lastFell(state) ? "Into the pit" : "Time up", true, stripY, age / 1000, 1.6, u);
+  // The table dims from 0.9 s and RUN BANKED is up by 1.7 s, well inside the 2.6 s hold (the gallery's last beat).
+  const dim = Math.min(1, Math.max(0, (age - 900) / 500));
+  if (dim > 0) {
+    ctx.save();
+    ctx.fillStyle = `rgba(6,4,3,${(0.45 * dim).toFixed(3)})`;
+    ctx.fillRect(-TILT_X_W, -TILT_X_H, TILT_X_W * 3, TILT_X_H * 3);
+    ctx.restore();
+    // RUN BANKED: the gallery's plate low on the screen (the why line, the score, the parts).
+    if (age >= TILT_LEAN_BANKED_AT) drawRunBankedCard(ctx, { look: "strategy", line: tiltLeanWhy(state, won), parts: revealStdParts("tilt", state) ?? [], score: tiltParScore(state), loss: !won }, TILT_X_W, bottom, u, age - TILT_LEAN_BANKED_AT, runBankedSpan(TILT_LEAN_FINISH_MS, TILT_LEAN_BANKED_AT));
+  }
 }

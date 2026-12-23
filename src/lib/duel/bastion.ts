@@ -19,6 +19,8 @@ import {
 import {
   bastionLadderGames,
   bastionOcGames,
+  bastionBigGames,
+  BASTION_REV_BIG,
   BASTION_REV_OC,
   bastionLadderLevelOf,
   bastionLevelGames,
@@ -77,6 +79,13 @@ const ocRuns = {
   normal: makeArcadeRun<BastionTankState, Bt2Checkpoint>({ tag: "bastion", game: bastionOcGames.normal, checkpoint: bastionTankCheckpoint, keys: BT2_CHECKPOINT_KEYS, interval: BT2_CHECKPOINT_INTERVAL }),
   hard: makeArcadeRun<BastionTankState, Bt2Checkpoint>({ tag: "bastion", game: bastionOcGames.hard, checkpoint: bastionTankCheckpoint, keys: BT2_CHECKPOINT_KEYS, interval: BT2_CHECKPOINT_INTERVAL }),
   expert: makeArcadeRun<BastionTankState, Bt2Checkpoint>({ tag: "bastion", game: bastionOcGames.expert, checkpoint: bastionTankCheckpoint, keys: BT2_CHECKPOINT_KEYS, interval: BT2_CHECKPOINT_INTERVAL }),
+};
+/** bastionRev 7: bastionRev 6's runs with the far tanks larger. */
+const bigRuns = {
+  easy: makeArcadeRun<BastionTankState, Bt2Checkpoint>({ tag: "bastion", game: bastionBigGames.easy, checkpoint: bastionTankCheckpoint, keys: BT2_CHECKPOINT_KEYS, interval: BT2_CHECKPOINT_INTERVAL }),
+  normal: makeArcadeRun<BastionTankState, Bt2Checkpoint>({ tag: "bastion", game: bastionBigGames.normal, checkpoint: bastionTankCheckpoint, keys: BT2_CHECKPOINT_KEYS, interval: BT2_CHECKPOINT_INTERVAL }),
+  hard: makeArcadeRun<BastionTankState, Bt2Checkpoint>({ tag: "bastion", game: bastionBigGames.hard, checkpoint: bastionTankCheckpoint, keys: BT2_CHECKPOINT_KEYS, interval: BT2_CHECKPOINT_INTERVAL }),
+  expert: makeArcadeRun<BastionTankState, Bt2Checkpoint>({ tag: "bastion", game: bastionBigGames.expert, checkpoint: bastionTankCheckpoint, keys: BT2_CHECKPOINT_KEYS, interval: BT2_CHECKPOINT_INTERVAL }),
 };
 const ladderRuns = {
   easy: makeArcadeRun<BastionTankState, Bt2Checkpoint>({ tag: "bastion", game: bastionLadderGames.easy, checkpoint: bastionTankCheckpoint, keys: BT2_CHECKPOINT_KEYS, interval: BT2_CHECKPOINT_INTERVAL }),
@@ -138,7 +147,7 @@ export function isBastionTank(rev?: number | null): boolean {
  */
 export function replayBastionTankRun(seed: number, raw: string, rev?: number | null, level?: unknown): BastionTankResult {
   const r = rev ?? BASTION_REV_TANK;
-  const result = (r >= BASTION_REV_OC ? ocRuns[bastionLadderLevelOf(level)] : r >= BASTION_REV_LADDER ? ladderRuns[bastionLadderLevelOf(level)] : r >= BASTION_REV_LEVELS ? levelRuns[bastionLevelOf(level)] : r >= BASTION_REV_TANK + 1 ? ironRun : tankRun).replay(seed, raw);
+  const result = (r >= BASTION_REV_BIG ? bigRuns[bastionLadderLevelOf(level)] : r >= BASTION_REV_OC ? ocRuns[bastionLadderLevelOf(level)] : r >= BASTION_REV_LADDER ? ladderRuns[bastionLadderLevelOf(level)] : r >= BASTION_REV_LEVELS ? levelRuns[bastionLevelOf(level)] : r >= BASTION_REV_TANK + 1 ? ironRun : tankRun).replay(seed, raw);
   const s = result.state;
   return {
     ...result,

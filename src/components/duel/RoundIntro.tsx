@@ -1,3 +1,4 @@
+import { preloadThreeView } from "@/lib/three/gate";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { puzzleDef, puzzleName, typeTimeLimitMs, usesArcadeClock } from "@/lib/duel/catalogue";
 import { levelOfPuzzle } from "@/lib/levels/levels";
@@ -302,6 +303,8 @@ export function RoundIntro({
     loadGameSounds(type);
     // Letterfall's dictionary: fetched as its intro begins, never with the main bundle.
     void preloadGameData(type);
+    // The 3D engine (lib/three/gate.ts): a game whose 3D switch is on fetches three.js, its view and models now.
+    preloadThreeView(type);
   }, [type]);
 
   // Intro bed: restarts on each intro, never during the 3-2-1 (late arrivals skip it).

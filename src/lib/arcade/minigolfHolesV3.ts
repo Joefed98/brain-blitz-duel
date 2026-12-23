@@ -577,10 +577,12 @@ export function buildHoleV3(
   id: number,
   index: number,
   level: MgLevel = "normal",
+  /** golfRev 5 (minigolfHolesV5.ts): the template with its redundant obstacles cut; absent, the catalogue's own. */
+  template?: HoleTemplate,
 ): MgHole & { swells: MgSwell[]; tall: Seg[]; pondGroups: number[]; sandGroups: number[]; holeId: number; loops: MgLoop[]; bridges: MgBridge[]; bowls: MgSwell[]; towers: MgCircle[] } {
   const d = decodeHoleId(id);
   if (!d) throw new Error(`minigolf: no hole ${id}`);
-  const t0 = HOLE_TEMPLATES[d.template]!;
+  const t0 = template ?? HOLE_TEMPLATES[d.template]!;
   const lv = V3_LEVEL_BUILD[level];
   const mill = lv.mill;
   const scale = (k: number) => Math.trunc((k * lv.slopeScale256) / 256);

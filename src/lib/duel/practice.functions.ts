@@ -201,6 +201,7 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
     const { dealWordOverhaul } = await import("./wordOverhaul.server");
     // …and the D1 refit's (21 Nov 2026, wordStar.ts: wordsmithRev 6), as rooms deal it.
     const { dealWordStar } = await import("./wordStar");
+    const { dealWordRedesign } = await import("./wordRedesign.server");
     // The six banked types store their example, so it needs no live solve.
     const { bankedIntroExample } = await import("./puzzleBank.server");
     // Skid, Chroma Lines and Tessellate (puzzle polish, 3 Nov 2026): their live boards come from the depth banks, which
@@ -210,7 +211,7 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
     const liveFromBank = LIVE_INTRO_EXAMPLE_TYPES.has(type);
     const made = liveFromBank
       ? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type, { bankSeed: INTRO_EXAMPLE_SEED }))
-      : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordStar(dealWordOverhaul(generateWordsmithExample())) : generatePuzzle(type, { unblockRow }));
+      : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, { unblockRow }));
     const { pub, priv } = splitPuzzle(made);
     return { puzzle: pub as PuzzleData, sealed: await sealDeal(pub as PuzzleData, priv as Loose, { __example: INTRO_EXAMPLE_ID, __dealtAt: Date.now() }) };
   });
@@ -276,7 +277,7 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     if (!(await practiceLimit("grade"))) throw new Error(PRACTICE_BUSY);
     // A retired game is never graded (a deal dealt before it retired counts for nothing).
     if (!isPlayable(data.puzzle?.type)) throw new Error(PRACTICE_RETIRED);
-    const { priv, pub, example, dealtAt, hill } = await openDealOrThrow(data.sealed, data.puzzle);
+    const { priv, pub, example, dealtAt, hill, classicClockRev } = await openDealOrThrow(data.sealed, data.puzzle);
     // One answer per deal (L9): a deal graded once (its solution handed back) is never graded with another answer.
     if (!(await dealOnce(data.sealed, data.answer))) throw new Error(PRACTICE_GRADED);
     const puzzle = mergePuzzle(pub, priv);
@@ -284,7 +285,7 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     const { practiceReceiptMsRemaining } = await import("./practiceReceipt");
     const startAt = await (await sealing()).startAtFor(data.start, String(data.sealed ?? ""));
     const received = practiceReceiptMsRemaining(puzzle, { dealtAt, startAt, nowMs });
-    const result = await gradePracticeRun(data, puzzle, example !== undefined, received, hill);
+    const result = await gradePracticeRun(data, puzzle, example !== undefined, received, hill, classicClockRev);
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): timed from the server's start for the round.
     const { practiceStartMs } = await import("./practiceReceipt");
     const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
@@ -319,7 +320,7 @@ interface PracticeRunInput {
 }
 
 /** Grades a practice run on its full puzzle (practice's own grading, the same for a live deal and a pack deal). */
-async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received?: number, hillMark?: unknown) {
+async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received?: number, hillMark?: unknown, classicClockRev?: 1) {
   // Speed fix 7: practice keeps reading gradeAnswer through generate.server (its deal loads that chunk anyway), which
   // also keeps the built generate.server chunk exporting gradeAnswer by name (standard-live-check grades with it).
   const { gradeAnswer } = await import("./generate.server");
@@ -327,6 +328,13 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   // A live deal: the claim held to the server's receipt as in a room (practiceReceipt.ts); else the length clamp alone.
   const { ms, received: bound } = practiceTrustedMs(puzzle, data.msRemaining, received);
   const graded = gradeAnswer(puzzle, data.answer, ms, data.extra, bound);
+  // Derive elapsed time from the trusted grade, never the raw client time or rounded speed points.
+  const classicClock = classicClockRev === 1 ? {
+    rev: classicClockRev,
+    correct: graded.isCorrect,
+    exactPar: (await import("./numberRedesign")).exactParDealt(puzzle),
+    elapsedMs: (await import("./catalogue")).puzzleTimeLimitMs(puzzle) - Math.min(ms, graded.storedMs),
+  } : undefined;
   // Practice progress (wave 2 C1a): the row also stores the grade's breakdown and level, and is counted towards the
   // player's stars and bests on the server (never the intro example; see the migration for what never counts).
   let progress: PracticeRunProgress | null = null;
@@ -377,7 +385,7 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   // Practice challenges (wave 2 C1b): the server's checker on a play C1a counted (never the intro example, a flagged
   // run, a play with no player or one graded before the fresh start), read from that play's stored breakdown.
   const countedPlay = counted as CountedPlay | null;
-  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "") : [];
+  const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "", classicClock) : [];
   // King of the Hill (Stage 7 PR 6): a run on the sealed hill deal is recorded from its stored row (the SQL decides
   // what counts: accounts only, the week still on, the game's rule). Never fails the grade.
   const playId = storedPlayId as number | null;
@@ -392,6 +400,7 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     isCorrect: graded.isCorrect,
     score: graded.score,
     msRemaining: graded.storedMs,
+    ...(classicClock ? { classicClock } : {}),
     reactionAvgMs: graded.reactionAvgMs,
     answer: graded.answer,
     // Serialised as JSON text so the RPC boundary sees a plain string.
@@ -422,6 +431,7 @@ async function practiceChallengesFor(
   play: CountedPlay,
   graded: { isCorrect: boolean; reactionAvgMs: number | null },
   sealed: string,
+  classicClock?: import("./practiceChallenges").ClassicClock,
 ): Promise<{ id: string; coins: number; paid: boolean }[]> {
   try {
     const admin = await (await import("@/lib/data/db.server")).adminDb();
@@ -446,6 +456,7 @@ async function practiceChallengesFor(
       { score: row.score, isCorrect: graded.isCorrect, reactionAvgMs: graded.reactionAvgMs, extra: breakdown },
       await challengeDealKey(String(sealed ?? "")),
       level,
+      classicClock,
     );
   } catch (err) {
     console.warn(`[challenges] not checked: ${err instanceof Error ? err.message : String(err)}`);
@@ -535,7 +546,7 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     if (!opened) return { status: "rejected" as const, reason: "deal" };
     // One answer per deal (L9): the same run sent again is graded as before; a different answer is rejected.
     if (!(await dealOnce(data.sealed, data.answer))) return { status: "rejected" as const, reason: "graded" };
-    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, opened.hill);
+    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, opened.hill, opened.classicClockRev);
     return { status: "graded" as const, ...graded };
   });
 
@@ -572,7 +583,8 @@ async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found
     if (priv["type"] !== "wordsearch") throw new Error("That puzzle didn’t load. Try another.");
     const puzzle = mergePuzzle(pub, priv);
     if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
-    const { checkWordSearchPath, wsRowsOf } = await import("./wordSearch");
+    const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
+    if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
     const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
     return checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle));
   }
@@ -598,20 +610,23 @@ async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found
 
 /** Strikeout, Cryptogrid and Swapword practice: replays the moves against the sealed answer half. */
 export const practiceCheckMovesFn = createServerFn({ method: "POST" })
-  .inputValidator((input: { puzzle: PuzzleData; sealed: string; moves: string }) => {
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string; moves: string; start?: string }) => {
     const b = record(input);
-    return { puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), moves: text(b["moves"], ANSWER_MAX, "moves") };
+    return compact({ puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), moves: text(b["moves"], ANSWER_MAX, "moves"), start: optional(b["start"], (x) => text(x, SEALED_MAX, "start")) });
   })
   .handler(async ({ data }) => {
     const type = data.puzzle?.type;
-    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
+    if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && type !== "wordthief" && type !== "codebreaker" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
     // Speed fix F10: the limit alongside the moves' replay, the answer withheld over it, as practiceCheckWordFn.
     const allowed = practiceLimit("check");
     allowed.catch(() => undefined);
     const answer = await (async () => {
       const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
       const { checkPuzzleMoves } = await import("./moves.server");
-      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves);
+      // Word Thief's dripped letters run on the round's sealed start token (practiceStartFn), the server's own time;
+      // without a valid token for this deal there is no clock, so no letter.
+      const startAt = type === "wordthief" ? await (await sealing()).startAtFor(data.start, String(data.sealed ?? "")) : undefined;
+      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, startAt === undefined ? null : Date.now() - startAt, { practice: true });
     })();
     if (!(await allowed)) return null;
     return answer;

@@ -90,7 +90,7 @@ import {
 import { ChallengeMoments } from "@/components/app/PracticeChallenges";
 import { queueChallengeMoments, useServerChallenges } from "@/lib/challenges/challengesClient";
 import { APP_NAME } from "@/lib/brand";
-import { finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
+import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
 import { notePracticePlayed } from "@/lib/duel/practiceRecent";
@@ -382,6 +382,8 @@ function PracticeScreen() {
   const packSeed = useRef<number | null>(null);
   /** The server's start token for this round (practiceReceipt.ts): asked for as the clock starts, sent with the answer. */
   const startToken = useRef<Promise<string | null> | null>(null);
+  /** The same token, kept until the next round (Word Thief's checks after the answer is in, for the loss on the board). */
+  const roundStart = useRef<Promise<string | null> | null>(null);
   const beginRound = useCallback(() => {
     // Live deals only: a pack run is queued and graded later on the phone's own clock.
     startToken.current =
@@ -391,6 +393,7 @@ function PracticeScreen() {
             () => null,
           )
         : null;
+    roundStart.current = startToken.current;
     setStartedAt(Date.now());
     setStage("puzzle");
   }, [sealed]);
@@ -710,7 +713,7 @@ function PracticeScreen() {
         setDeviceBest(record.best);
         setNewBest(record.improved);
         // The device's challenge record (the list reads the server's progress, which wins wherever it has a row).
-        recordPracticeGoals(puzzle.type, result.score, extra, record.best);
+        recordPracticeGoals(puzzle.type, result.score, extra, record.best, undefined, result.classicClock);
         setEarnedStar(runStarLine(result.progress));
         // The challenges the server completed on this run: their moment waits for the list (never over the reveal).
         queueChallengeMoments((result as { challenges?: unknown }).challenges);
@@ -722,7 +725,7 @@ function PracticeScreen() {
       // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
       // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
       const verdictNow = practiceVerdict({ ...(rest as Graded), extra });
-      const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow);
+      const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow) ?? boardWinHoldUntil(verdictNow);
       if (holdUntil !== null) {
         setRevealAt(holdUntil);
         return;
@@ -1103,8 +1106,9 @@ function PracticeScreen() {
             stateKey={stateKey}
             puzzle={puzzle}
             phaseStartedAt={startedAt}
+            roundNow={Date.now}
             now={now}
-            locked={false}
+            locked={roundEnded && puzzleDef(puzzle.type).category === "word"}
             onSubmit={(answer, meta) => void grade(answer, meta)}
             onDraftAnswer={(answer) => {
               draftAnswer.current = answer;
@@ -1116,9 +1120,11 @@ function PracticeScreen() {
               recorder.current?.verdict(verdict);
               return verdict;
             }}
-            checkMoves={async (moves) =>
-              (await practiceCheckMovesFn({ data: { puzzle, sealed, moves } })) as MovesView | null
-            }
+            checkMoves={async (moves) => {
+              // Word Thief's letters arrive on the server's clock: the round's start token rides with each check.
+              const start = puzzle.type === "wordthief" && roundStart.current ? await roundStart.current : null;
+              return (await practiceCheckMovesFn({ data: { puzzle, sealed, moves, ...(start ? { start } : {}) } })) as MovesView | null;
+            }}
           />
         </GameLayout>
       </PhoneShell>

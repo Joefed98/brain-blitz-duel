@@ -63,6 +63,11 @@ pinPreDepthTapRev(true);
 // depth stamps on the stamps before it (standard-*-checks prove the standard's).
 pinPreStandard(true);
 
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Changed with Joe's approval, 21 Dec 2026 (routine consequence of Rings' gears, #767): Rings' help and intro now state the gears' own text
+// (ringsGearText.ts); this check proves the standard's text, so it deals Rings as rooms did before.
+setDealPin("ringsPreGears", true);
+
 let checks = 0;
 const failures: string[] = [];
 const ok = (cond: boolean, label: string) => {

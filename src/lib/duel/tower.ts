@@ -48,6 +48,8 @@ export function encodeTowerMoves(moves: TowerMove[]): string {
   return moves.map((move) => `${move.from}>${move.to}`).join(",");
 }
 
+export const TOWER_MOVE_MAX = 400;
+
 export function decodeTowerMoves(raw: string): TowerMove[] {
   return String(raw ?? "")
     .split(",")
@@ -64,7 +66,7 @@ export function decodeTowerMoves(raw: string): TowerMove[] {
         move.to >= 0 &&
         move.to < TOWER_PEGS,
     )
-    .slice(0, 400);
+    .slice(0, TOWER_MOVE_MAX);
 }
 
 export interface TowerReplay {

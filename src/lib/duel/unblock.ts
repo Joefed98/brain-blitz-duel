@@ -3,11 +3,14 @@
  * server (to replay the moves a phone sends). Pure logic, no rendering.
  */
 
-import { UNBLOCK_COLS, UNBLOCK_EXIT_ROW, type UnblockVehicle } from "./types";
+import { UNBLOCK_COLS, lotOf, type UnblockLotArg, type UnblockVehicle } from "./types";
 
 /*
- * Every rule takes the lot's size `n` (columns = rows; `unblockCols(puzzle)`), 7 by default: every deal before the
- * difficulty levels, and Normal, Hard and Expert. Easy's lot is 6×6 (src/lib/levels/pattern/unblock.levels.ts).
+ * Every rule takes the lot: a size `n` (columns = rows, the exit on row 2; `unblockCols(puzzle)`), 7 by default: every
+ * deal before the difficulty levels, and Normal, Hard and Expert up to unblockRev 4; Easy's lot is 6×6
+ * (src/lib/levels/pattern/unblock.levels.ts). The Pattern redesign's tall lots (unblockRev 5: Hard 7×8, Expert 7×9, the
+ * exit on the middle row) pass the whole lot, `unblockLot(puzzle)`. A number and the same square lot as an object
+ * play identically.
  */
 
 export interface UnblockMove {
@@ -16,13 +19,14 @@ export interface UnblockMove {
   to: number;
 }
 
-export function vehicleCells(v: UnblockVehicle, N: number = UNBLOCK_COLS): number[] {
+export function vehicleCells(v: UnblockVehicle, lot: UnblockLotArg = UNBLOCK_COLS): number[] {
+  const N = lotOf(lot).cols;
   return Array.from({ length: v.len }, (_, i) =>
     v.axis === "h" ? v.row * N + v.col + i : (v.row + i) * N + v.col,
   );
 }
 
-export function occupancy(vehicles: UnblockVehicle[], skipId?: number, N: number = UNBLOCK_COLS): Set<number> {
+export function occupancy(vehicles: UnblockVehicle[], skipId?: number, N: UnblockLotArg = UNBLOCK_COLS): Set<number> {
   const cells = new Set<number>();
   for (const v of vehicles) {
     if (v.id === skipId) continue;
@@ -40,10 +44,13 @@ function withPosition(v: UnblockVehicle, to: number): UnblockVehicle {
 }
 
 /** The lowest and highest position this vehicle can slide to right now. */
-export function slideRange(vehicles: UnblockVehicle[], id: number, N: number = UNBLOCK_COLS): { min: number; max: number } {
+export function slideRange(vehicles: UnblockVehicle[], id: number, lot: UnblockLotArg = UNBLOCK_COLS): { min: number; max: number } {
   const v = vehicles.find((entry) => entry.id === id);
   if (!v) return { min: 0, max: 0 };
-  const blocked = occupancy(vehicles, id, N);
+  const { cols: N, rows } = lotOf(lot);
+  // The far edge along the vehicle's own axis: the last column for a sideways car, the last row for an upright one.
+  const end = v.axis === "h" ? N - 1 : rows - 1;
+  const blocked = occupancy(vehicles, id, lot);
   const start = position(v);
 
   let min = start;
@@ -53,7 +60,7 @@ export function slideRange(vehicles: UnblockVehicle[], id: number, N: number = U
     min -= 1;
   }
   let max = start;
-  while (max + v.len <= N - 1) {
+  while (max + v.len <= end) {
     const next = max + v.len;
     const cell = v.axis === "h" ? v.row * N + next : next * N + v.col;
     if (blocked.has(cell)) break;
@@ -63,12 +70,12 @@ export function slideRange(vehicles: UnblockVehicle[], id: number, N: number = U
 }
 
 /** Where a drag actually lands: clamped to the first obstacle or the edge. */
-export function clampSlide(vehicles: UnblockVehicle[], id: number, wanted: number, N: number = UNBLOCK_COLS): number {
+export function clampSlide(vehicles: UnblockVehicle[], id: number, wanted: number, N: UnblockLotArg = UNBLOCK_COLS): number {
   const { min, max } = slideRange(vehicles, id, N);
   return Math.max(min, Math.min(max, wanted));
 }
 
-export function applyMove(vehicles: UnblockVehicle[], move: UnblockMove, N: number = UNBLOCK_COLS): UnblockVehicle[] | null {
+export function applyMove(vehicles: UnblockVehicle[], move: UnblockMove, N: UnblockLotArg = UNBLOCK_COLS): UnblockVehicle[] | null {
   const v = vehicles.find((entry) => entry.id === move.id);
   if (!v) return null;
   const { min, max } = slideRange(vehicles, move.id, N);
@@ -78,10 +85,11 @@ export function applyMove(vehicles: UnblockVehicle[], move: UnblockMove, N: numb
 }
 
 /** Solved when the gold car's nose reaches the exit gap on the right edge. */
-export function isSolved(vehicles: UnblockVehicle[], N: number = UNBLOCK_COLS): boolean {
+export function isSolved(vehicles: UnblockVehicle[], lot: UnblockLotArg = UNBLOCK_COLS): boolean {
   const gold = vehicles.find((v) => v.id === 0);
   if (!gold) return false;
-  return gold.axis === "h" && gold.row === UNBLOCK_EXIT_ROW && gold.col + gold.len === N;
+  const { cols, exit } = lotOf(lot);
+  return gold.axis === "h" && gold.row === exit && gold.col + gold.len === cols;
 }
 
 export function encodeMoves(moves: UnblockMove[]): string {
@@ -116,7 +124,7 @@ export interface UnblockReplay {
 }
 
 /** Replays the phone's moves on the stored layout; illegal moves are dropped. */
-export function replayUnblock(start: UnblockVehicle[], moves: UnblockMove[], N: number = UNBLOCK_COLS): UnblockReplay {
+export function replayUnblock(start: UnblockVehicle[], moves: UnblockMove[], N: UnblockLotArg = UNBLOCK_COLS): UnblockReplay {
   let state = start.map((v) => ({ ...v }));
   let played = 0;
   const history = [state];

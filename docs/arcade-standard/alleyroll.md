@@ -1,5 +1,44 @@
 # Ringer (Alley Roll) on the arcade scoring standard
 
+## Ringer's comeback (alleyRollRev 3, 18 Dec 2026)
+
+Ringer came back to rooms on 18 Dec 2026 (comebacks build 1, Joe's signed gallery round 2,
+`docs/mockups/retired-return-dec-2026/alleyroll/` on draft PR 754). Rooms deal rev 3 at every level; rev 2 and rev 1
+rounds replay, score and draw exactly as before (`comebacks-legacy-check` replays 100 recorded runs of both). Sim
+`src/lib/arcade/ringer3.ts`, camera and scene placement `ringer3Layout.ts`, 2D art `ringer3.renderer.ts`, 3D view
+`src/lib/three/games/ringer3d.ts` (behind the 3D switch, `src/config/threeConfig.ts`), swipe `ringer3SwipeInput`
+(`alleyrollSwipe.ts`), stage `Ringer3Stage` (`src/puzzles/alleyroll.tsx`), replay `replayAlleyRollRun(seed, raw, 3, level)`,
+proved deal `src/lib/duel/ringerDealV3.server.ts` (`bun scripts/ringer3-deal.ts`), checks `ringer3-check` and
+`ringer-check` / `alleyroll-check` for the older stamps.
+
+- Nine balls or 60 s. One swipe a ball (k1 with `d`): where it starts sets the release, its speed the power (rev 2's
+  range), its slope the angle (rev 2's scale) and its **curve the spin** (the turn between the swipe's halves: under
+  0.08 rad straight, 0.6 rad full; `d` −6…6, a sideways push every rolling tick).
+- **Two speed lanes** (x ±34…66, lane y 200–470): a lit lane gives the ball one fixed boost (+320/256 px a tick, once a
+  ball). Easy and Normal: always lit; Hard and Expert: they pulse, alternately, on a seeded period.
+- **The ring**: six cups on a dais (r 36, 12 px up) turning on a seeded speed (Easy slow); each cup takes a ball that
+  comes down inside its rim whole (within the level's catch radius: Easy 9, Normal 8, Hard and Expert 7) for **60**;
+  the **called cup** (seeded per ball, gold) pays **120**. Hard reverses the ring on a seeded period of 150–240 ticks,
+  warned 60 ticks ahead. Expert adds an outer ring (r 58) turning the other way.
+- Below the ring, rev 2's board: the tower 20–50, the 10 ring, the two **100 pockets** reached by banking off the top
+  cushion. Expert: a brass pin in the lane (seeded across, knocks the ball aside once) and one **dead cushion panel**
+  (a ball that banks off it scores 0).
+
+| Part        | Max | How it pays                                                    |
+| ----------- | --: | -------------------------------------------------------------- |
+| Ring points | 120 | every ball's points on a straight line, full at 600            |
+| Called cups |  40 | 8 for each called cup landed, up to 5                          |
+| Bank shots  |  20 | 5 for each scoring ball off the back cushion, up to 4          |
+| Hot streak  |  20 | 4 for each ball scoring 30+ straight after another, up to 5    |
+
+**Proved deal**: for each level, every one of the 260 candidate room seeds is kept: the oracle (no roll sooner than
+0.25 s after its ball is ready; five called cups and four banks) scores exactly 200 through the server's grade of the
+dealt puzzle (`ringer3-check` replays a sample, all with `CHECKS_FULL=1`).
+
+---
+
+## Ringer (alleyRollRev 2, 3 Nov 2026)
+
 **Ringer** (`alleyRollRev` 2, 3 Nov 2026) is the redesign of Alley Roll: the display name is Ringer (`gameNames.ts`), the
 id stays `alleyroll`, the group Sports. Rooms deal rev 2 (`ALLEYROLL_REV_DEALT`); rev 1's rounds replay, score and
 draw their own board exactly as before (the second half of this page). Sim `src/lib/arcade/alleyroll.ts` (the

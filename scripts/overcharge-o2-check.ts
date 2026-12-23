@@ -73,6 +73,8 @@ interface Case {
   replay: (seed: number, events: unknown[], score: number, endTick: number, checkpoints: unknown[], rev: number, level?: Level) => { score: number; flagged: boolean };
   /** Older stamps whose states must carry no window. */
   older: number[];
+  /** Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15): a later stamp rooms deal now (its era pin, the stamp, and whether a demo on this stage's stamps still plays). */
+  later?: { pin: DealPin; rev: number; demos: boolean };
 }
 const quiet = <T>(f: () => T): T => {
   const err = console.error;
@@ -128,6 +130,7 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayRallyRun(seed, encodeRallyRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [12, 13, 14],
+    later: { pin: "rallyPreRedesign", rev: 16, demos: false }, // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
   },
   {
     type: "beat",
@@ -148,6 +151,7 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayBeatRun(seed, encodeBeatRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [11, 12, 13],
+    later: { pin: "beatPreRedesign", rev: 15, demos: true }, // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
   },
   {
     type: "cross",
@@ -185,15 +189,15 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     dealt[level] = [];
     for (let n = 0; n < 8; n++) {
       const opts = level === "normal" ? undefined : { level };
-      const now = withSeededRandom(9600 + n, () => generatePuzzle(c.type, opts as never)) as unknown as Record<string, unknown>;
+      const now = withSeededRandom(9600 + n, () => withDealOptions({ pins: c.later ? [c.later.pin] : [] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>; // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (the stage's stamp under the later stamp's era pin)
       const before = withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>;
       if (now[c.field] === c.rev && before[c.field] === c.before(level) && now.seed === before.seed && now.level === before.level) same++;
       dealt[level]!.push(now.seed as number);
     }
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before(level)}'s seed; ${c.pin} deals ${c.field} ${c.before(level)} (${same})`);
   }
-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.later?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.later?.rev ?? c.rev}`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
+  ok(new RegExp(`${c.field}=${c.later?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
 
   /* 2. The window */
   {
@@ -284,8 +288,10 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
 
   /* 5. The intro demo keeps playing */
   const demo = (rev: number): IntroDemoRow => ({ game_type: c.type, seed: 1, puzzle: { type: c.type, seed: 1, [c.field]: rev } as never, input_log: { run: "1|0||0|" }, start_tick: 0, length_ticks: 600 });
-  ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
-  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
+  const demosPlay = c.later?.demos ?? true; // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15): Rally's rallyRev 16 stops its older demos (the bigger ball)
+  ok((acceptIntroDemo(c.type, demo(c.before("normal"))) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${c.before("normal")} ${demosPlay ? "still plays" : `stops (${c.field} ${c.later?.rev} accepts only its own)`}`);
+  ok((acceptIntroDemo(c.type, demo(c.rev)) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${c.rev} ${demosPlay ? "plays" : "stops"}`);
+  if (c.later) ok(acceptIntroDemo(c.type, demo(c.later.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.later.rev} plays`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
 
   /* 6. The words */
   const help = PUZZLE_INSTRUCTIONS[c.type]!;

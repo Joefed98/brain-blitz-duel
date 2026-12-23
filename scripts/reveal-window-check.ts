@@ -288,7 +288,13 @@ function noAnswerDb(room: Record<string, unknown>, mineIn: boolean) {
   check(/room\.phase !== "puzzle"/.test(word.slice(0, word.indexOf("privatePuzzles("))), "the word checker reads the private solution only in the puzzle phase");
   for (const fn of ["checkMovesFn"]) {
     const body = server.slice(server.indexOf(`export const ${fn}`));
-    check(/room\.phase !== "puzzle"/.test(body.slice(0, body.indexOf("privatePuzzles("))), `${fn} reads the private solution only in the puzzle phase`);
+    // Changed with Joe's approval, 21 Dec 2026 (routine consequence of Word Thief, #708): checkMovesFn first reads the private letters
+    // once the puzzle phase is over for everyone (reveal, result or standings; only the best words, for the loss on the board), guarded
+    // by those phases and by the game being Word Thief. Every other read of the private solution still comes after the puzzle-phase guard.
+    const first = body.indexOf("privatePuzzles(");
+    const second = body.indexOf("privatePuzzles(", first + 1);
+    check(/room\.phase === "reveal" \|\| room\.phase === "result" \|\| room\.phase === "standings"\) &&\s*room\.puzzles_public\[data\.roundNumber - 1\]\?\.type === "wordthief"/.test(body.slice(0, first)), `${fn} reads the private letters before the puzzle phase only for Word Thief's after view`);
+    check(/room\.phase !== "puzzle"/.test(body.slice(first, second)), `${fn} reads the private solution only in the puzzle phase`);
   }
   const fnsWithSecrets = [...server.matchAll(/export const (\w+Fn)[\s\S]*?(?=export const |$)/g)]
     // The data layer's readPrivatePuzzles / writePrivatePuzzles (src/lib/data/rooms.server.ts) are duel_secrets.

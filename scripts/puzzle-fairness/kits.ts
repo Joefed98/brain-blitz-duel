@@ -11,7 +11,10 @@ import { fencesKit } from "./kits-fences";
 import { fillominoKit } from "./kits-fillomino";
 import { bridgesKit } from "./kits-bridges";
 import { kakuroKit } from "./kits-kakuro";
+import { codebreakerKit } from "./kits-codebreaker";
+import { blueprintKit } from "./kits-blueprint";
+import { untangleKit } from "./kits-untangle";
 
 export const KITS: Partial<Record<PuzzleType, PuzzleKit>> = Object.fromEntries(
-  [...KITS_WORD, ...KITS_NUMBER, ...KITS_SPEED, ...KITS_PATTERN, ...KITS_LOGIC, ...KITS_ENGINE, fencesKit, fillominoKit, bridgesKit, kakuroKit].map((k) => [k.type, k]),
+  [...KITS_WORD, ...KITS_NUMBER, ...KITS_SPEED, ...KITS_PATTERN, ...KITS_LOGIC, ...KITS_ENGINE, fencesKit, fillominoKit, bridgesKit, kakuroKit, codebreakerKit, blueprintKit, untangleKit].map((k) => [k.type, k]),
 );

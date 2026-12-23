@@ -1,0 +1,25 @@
+import {generatePuzzle} from "./src/lib/duel/generate.server"
+import {withSeededRandom} from "./src/lib/duel/random"
+import {splitPuzzle} from "./src/lib/duel/secrets"
+import {startSafeAreaServer} from "./scripts/safe-area-server"
+import {chromiumPath} from "./scripts/arcade-viewport-lib"
+import {room,fixThemeClock,openThemeScreen} from "./scripts/theme-screens"
+import {chromium} from "playwright"
+fixThemeClock()
+const s=await startSafeAreaServer({cacheDir:"node_modules/.vite-visible14",buildId:"visible14"})
+const b=await chromium.launch({executablePath:chromiumPath()})
+try{
+ for(const [w,h] of [[375,667],[390,844]]){
+ const {context,page}=await openThemeScreen(b,s.origin,{name:"Counterweight",mode:"room",room:room("in_progress","puzzle",{puzzle:{pub:withSeededRandom(41,()=>splitPuzzle(generatePuzzle("balance",{})).pub),answer:""},rounds:1}),waitMs:700,plain:true},{name:w+"x"+h,w,h})
+ try{
+await page.waitForTimeout(1600);await page.screenshot({path:process.env.out+"/nudge"+w+".png"});console.log((await page.locator("body").innerText()).slice(0,380),await page.locator(".balance-notch").count())
+ const t=page.locator('.balance-notch').first()
+ const r=await t.boundingBox(); if(!r)throw Error("missing notch");await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
+ const msg=page.getByText("Pick a weight first",{exact:true})
+ await msg.waitFor({timeout:3000})
+ const box=await msg.boundingBox()
+ console.log(w,h,await msg.innerText(),box)
+ if(!box||box.x<0||box.y<0||box.x+box.width>w||box.y+box.height>h)throw Error('out of bounds')
+ }finally{await context.close()}
+ }
+}finally{await b.close();await s.close()}

@@ -5,7 +5,7 @@ Joe: the frame supplies the row only; games keep drawing their own buttons. The 
 The code is `src/lib/gameFrame/thumbRow.ts` (`THUMB_ROW`); the frame draws a thumb row slot only for the **buttons** games, and the row is
 empty, and not drawn at all, until a game moves its buttons in with `<ThumbRow>`.
 
-## Buttons: the frame draws a row slot (42 games)
+## Buttons: the frame draws a row slot (47 games)
 
 | Game | Category | Its buttons today (the stage's `data-game-controls` rows and shared pads) |
 |---|---|---|
@@ -17,6 +17,8 @@ empty, and not drawn at all, until a game moves its buttons in with `<ThumbRow>`
 | Crazy Golf (`minigolf`) | arcade | shot |
 | Orbit (`orbit`) | arcade | checkpoint |
 | Cue Ball (`pool`) | arcade | power |
+| Vertigo (`vertigo`) | arcade | strip |
+| Outpost (`outpost`) | arcade | build |
 | Bomb Defusal (`bomb`) | attention | actions |
 | Tally (`countup`) | attention | number entry |
 | Labyrinth (`maze`) | attention | pad, arrow pad |
@@ -24,6 +26,10 @@ empty, and not drawn at all, until a game moves its buttons in with `<ThumbRow>`
 | Eagle Eye (`symscan`) | attention | actions |
 | Island Link (`bridges`) | logic | actions |
 | Loopline (`fences`) | logic | actions |
+| Shikaku (`shikaku`) | logic | actions |
+| Lamplighter (`lightup`) | logic | actions |
+| Mosaic (`nonogram`) | logic | actions (Fill / Cross, Undo, Reset) |
+| Tents and Trees (`tents`) | logic | actions |
 | Regions (`fillomino`) | logic | numbers, actions |
 | Colour Flood (`flood`) | logic | colours |
 | Minefield (`minesweeper`) | logic | mode |
@@ -63,11 +69,12 @@ The card games draw Undo / Reset / Hint in their canvas (`cardButtons.renderer.t
 | Thirteen (`pyramid`) | arcade | buttons drawn in the world |
 | Summit (`tripeaks`) | arcade | buttons drawn in the world |
 
-## None (37 games)
+## None (34 games)
 
 Played on the board or world alone (a tap, a drag, a swipe, the device's tilt), or by dragging pieces from a tray. To confirm: **Counterweight, Integer Pyramid** drag weights or tiles from a tray and have no buttons; I counted them as none.
 
-Counterweight (`balance`), Ball Tracker (`balltrack`), Iron Wall (`bastion`), Tempo (`beat`), Blockzone (`blockfall`), Breaker (`breaker`), Coral Pop (`bubble`), Don’t Break the Chain (`chain`), Pull! (`clayshoot`), Spacewalk (`cross`), Roofbound (`flip`), Chroma Lines (`flow`), Top Bins (`freekick`), Hover (`hover`), Lamplighter (`lightup`), Gemstone (`matchup`), Mosaic (`nonogram`), Ascend (`numhunt`), Integer Pyramid (`numpyramid`), Matchmaker (`pairmatch`), Pinball (`pinball`), Pipeline (`pipes`), Apex (`racing`), Rally (`rally`), Flash (`reaction`), Moon Climb (`ricochet`), Shikaku (`shikaku`), High Rise (`skyline`), Meteor (`snake`), Swapword (`swapword`), Grappler (`swing`), Exact (`target`), Tenfall (`tendrop`), Tents and Trees (`tents`), Tilt (`tilt`), Wavefront (`wavefront`), Bonk (`whack`).
+Counterweight (`balance`), Ball Tracker (`balltrack`), Iron Wall (`bastion`), Tempo (`beat`), Blockzone (`blockfall`), Breaker (`breaker`), Coral Pop (`bubble`), Don’t Break the Chain (`chain`), Pull! (`clayshoot`), Spacewalk (`cross`), Roofbound (`flip`), Chroma Lines (`flow`), Top Bins (`freekick`), Hover (`hover`), Gemstone (`matchup`), Ascend (`numhunt`), Integer Pyramid (`numpyramid`), Matchmaker (`pairmatch`), Pinball (`pinball`), Pipeline (`pipes`), Puck Rush (`puckrush`), Apex (`racing`), Rally (`rally`), Flash (`reaction`), Moon Climb (`ricochet`), High Rise (`skyline`), Meteor (`snake`), Swapword (`swapword`), Grappler (`swing`), Exact (`target`), Tenfall (`tendrop`), Tilt (`tilt`), Wavefront (`wavefront`), Bonk (`whack`).
+Counterweight (`balance`), Ball Tracker (`balltrack`), Iron Wall (`bastion`), Tempo (`beat`), Blockzone (`blockfall`), Breaker (`breaker`), Coral Pop (`bubble`), Don’t Break the Chain (`chain`), Pull! (`clayshoot`), Spacewalk (`cross`), Roofbound (`flip`), Chroma Lines (`flow`), Top Bins (`freekick`), Hover (`hover`), Gemstone (`matchup`), Ascend (`numhunt`), Integer Pyramid (`numpyramid`), Matchmaker (`pairmatch`), Pinball (`pinball`), Pipeline (`pipes`), Apex (`racing`), Rally (`rally`), Flash (`reaction`), The Reactor (`reactor`), Moon Climb (`ricochet`), High Rise (`skyline`), Meteor (`snake`), Swapword (`swapword`), Grappler (`swing`), Exact (`target`), Tenfall (`tendrop`), Tilt (`tilt`), Wavefront (`wavefront`), Bonk (`whack`).
 
 ## Questions for Joe
 

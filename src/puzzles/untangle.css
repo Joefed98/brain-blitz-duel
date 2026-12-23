@@ -1,0 +1,88 @@
+/*
+ * Untangle's own look (Dec 2026, untangleRev 1; Joe's signed round-3 mockup, PR 752). The board is one canvas (the
+ * pewter case, the velvet, the threads and the beads, untangleScene.ts); this file places it, the dock and its line.
+ * Tokens only; imported by untangle.tsx alone.
+ */
+.ut-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-8);
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.ut-space {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.ut-board {
+  position: relative;
+  flex: none;
+  border-radius: var(--jz-radius-lg);
+  box-shadow: var(--jz-shadow-tile);
+  touch-action: none;
+}
+/* The board sizes itself from the play space (taller than wide, as on the mockup): the shared arena cap (the board
+   as tall as the column is wide) and flex growth don't apply. */
+.game-column .ut-board[data-game-arena] {
+  flex: none;
+  max-height: none;
+}
+.ut-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: var(--jz-radius-lg);
+  pointer-events: none;
+}
+.ut-dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+}
+.ut-row {
+  display: flex;
+  gap: var(--jz-space-8);
+}
+.ut-row .ut-btn {
+  flex: 1 1 0;
+  gap: var(--jz-space-4);
+}
+.ut-rule {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 1.2;
+  color: var(--jz-text-2);
+}
+.ut-example,
+.ut-reveal-board {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+/* The moves against par: the goal row's progress drawn as a chip (the mockup's "Moves n · par p"), amber once over par. */
+[data-frame="puzzle"]:has([data-ut-stage]) > .game-goal-line .game-goal-progress {
+  padding: 3px 10px;
+  border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--jz-navy) 60%, transparent);
+  color: var(--jz-text);
+  font-size: 13px;
+  font-weight: var(--jz-weight-bold);
+}
+[data-frame="puzzle"]:has([data-ut-stage][data-ut-over]) > .game-goal-line .game-goal-progress {
+  color: var(--jz-game-gold);
+}

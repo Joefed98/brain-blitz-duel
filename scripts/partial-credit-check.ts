@@ -32,6 +32,7 @@ import {
 } from "../src/lib/duel/partialCredit";
 import { STANDARD_STAMPS } from "../src/lib/duel/standard/stamps";
 import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
+import { pinPreTowerScatter } from "../src/lib/duel/towerScatter";
 import { decodeGradient, encodeGradient, gradientLocked, replayGradientAnswer } from "../src/lib/duel/jumbled";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
@@ -42,10 +43,16 @@ import { LEVELS, SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { gradeSteps, median, sentAnswer } from "./standard-lib";
 import { PARTIAL_CREDIT_SEEDS, PARTIAL_CREDIT_TYPES, casesFor, dealFor, gradientDrafts, type LegacyCase } from "./partial-credit-record";
 import { pinPreLogicOverhaul1 } from "../src/lib/duel/logicOverhaul1";
+import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul): this check proves the partial-
 // credit batch's deals, so it deals as before Polypotions' tubesRev 3 (logicOverhaul1.ts), as later batches' checks do.
 pinPreLogicOverhaul1(true);
+// Proposed for review, 14 Dec 2026 (routine consequence of the Number redesign): deals as before exactParRev 1.
+const priorNumber = pinPreNumberRedesign(true);
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): this check proves ringsRev 4's deals, so it deals as before the gear train.
+setDealPin("ringsPreGears", true);
 
 const failures: string[] = [];
 let checks = 0;
@@ -85,6 +92,7 @@ const stampOf = (p: PuzzleData, key: string) => (p as unknown as Record<string, 
     ok(same === fixture.cases.length && fixture.cases.length > 900, `older stamps: ${same} of ${fixture.cases.length} recorded grades identical`);
   } finally {
     pinPrePartialCredit(prev);
+    pinPreNumberRedesign(priorNumber);
   }
 }
 
@@ -93,6 +101,9 @@ const stampOf = (p: PuzzleData, key: string) => (p as unknown as Record<string, 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Pattern overhaul): Gridlock's live deal moved on to
 // unblockRev 4 (patternNov15.ts), so this section, written for the partial-credit stamps, deals the era before it.
 const prePatternNov15 = pinPrePatternNov15(true);
+// The Logic redesign (14 Dec 2026, towerScatter.ts): Hanoi's live deal moved on to towerRev 2 (a new board, the scattered
+// start), so this section, written for the partial-credit stamps, deals the era before it too. Proposed for review, 16 Dec 2026.
+const preTowerScatter = pinPreTowerScatter(true);
 for (const type of PARTIAL_CREDIT_TYPES) {
   const st = PARTIAL_CREDIT_STAMPS[type]!;
   const std = STANDARD_STAMPS[type]!;
@@ -114,6 +125,7 @@ for (const type of PARTIAL_CREDIT_TYPES) {
   }
 }
 pinPrePatternNov15(prePatternNov15);
+pinPreTowerScatter(preTowerScatter);
 
 /* ------------------------------------------------------------------ 3. the rules on the new stamps */
 

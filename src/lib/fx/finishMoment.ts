@@ -14,6 +14,8 @@
  * (finishMomentUntil → signatureHoldUntil); in a room the reveal follows the buzzer by 800 ms and the last of the fade
  * crosses into it. Reduced motion: no count, sweep or flash, the figure fading in and out. Display only.
  */
+import { playBoardFinish } from "@/lib/frame/boardFinish";
+import { boardFinishReplacesTally } from "@/lib/frame/puzzleFrame";
 import { MOTIF_PARTS, type MotifKey } from "@/design/game-motifs/motifs.data";
 import { achievedShare, achievedText, isCount, type Achieved } from "@/lib/finish/achieved";
 import { puzzleInfo } from "@/lib/duel/catalogue";
@@ -197,7 +199,7 @@ export interface FinishMomentOptions {
 }
 
 /** Puzzle-category games whose run ends itself (the engine games and Flash): their end is a final tally, not the buzzer. */
-export const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline"]);
+export const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline", "snap"]);
 
 /**
  * Joe's rule (5 Dec 2026): a game's own moment always plays first and in full; the shared finish never overlaps it.
@@ -472,7 +474,7 @@ export function resetFinishFigure(): void {
  * The buzzer on an unsolved puzzle: practice's, a room's and an async round's time-out call this as they send the
  * round's draft (never an arcade game, whose run has its own end). Plays "At the buzzer" with the draft's figure.
  */
-export function playTimeoutFinish(type: string, answer?: string, roundKey?: string): boolean {
+export function playTimeoutFinish(type: string, answer?: string, roundKey?: string, options: { sequence?: boolean } = {}): boolean {
   if (puzzleInfo(type as PuzzleType).category === "arcade") return false;
   // Once a round: a send that is retried (or a clock effect that runs on) never plays it twice.
   if (roundKey !== undefined) {
@@ -488,5 +490,12 @@ export function playTimeoutFinish(type: string, answer?: string, roundKey?: stri
       achieved = null;
     }
   }
-  return playFinishMoment({ type, achieved: achieved ?? latestFinishFigure(type), kind: "timeout" });
+  // The puzzle frame (14 Dec 2026): the loss plays on the board first (a stage's own, or the frame's red edge), then
+  // the tally. A stage whose own loss replaces the tally claims the round's finish for its length. Practice and the
+  // Daily wait for it (the reveal holds through both); a room's reveal follows the buzzer by 800 ms, so there
+  // (`sequence: false`) the tally plays at once over the board's loss.
+  const lossMs = playBoardFinish("loss", type);
+  if (lossMs > 0 && boardFinishReplacesTally(type)) return claimFinishMoment(type, lossMs);
+  const delayMs = options.sequence === false ? 0 : lossMs;
+  return playFinishMoment({ type, achieved: achieved ?? latestFinishFigure(type), kind: "timeout", delayMs });
 }

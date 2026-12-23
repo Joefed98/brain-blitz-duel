@@ -9,6 +9,7 @@ import type { Level } from "@/lib/levels/levels";
 import type { InputDiag } from "@/lib/arcade/engine";
 
 import {
+  crossLivesOf,
   crossCheckpoint,
   crossGameFor,
   crossSurvived,
@@ -176,13 +177,13 @@ export function replayCrossRun(seed: number, raw: string, rev?: number | null, l
   const result: CrossResult = {
     crossings: state.crossings,
     clean: state.clean,
-    livesLost: 3 - state.lives,
+    livesLost: (state.retro ? crossLivesOf(state) : 3) - state.lives,
     lanes: crossTotalLanes(state),
     survived: crossSurvived(state),
     endedSeconds: Math.round((reached / TICKS_PER_SECOND) * 10) / 10,
     score: replayScore,
     flagged: !check.ok || mismatch || desyncTick !== null,
-    clientLag,
+    clientLag: state.retro && crossGame.isOver(state) ? false : clientLag,
     clientTick: endTick,
     desyncTick,
     inputDiag: check.diag,
