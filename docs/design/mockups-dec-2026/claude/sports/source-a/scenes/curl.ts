@@ -12,7 +12,8 @@ export async function draw(c: K.Ctx, frame: string) {
     loss = frame.startsWith("loss"),
     k = win || loss ? +frame.at(-1)! : 0;
   // setting up and sliding are seen down the game's own sheet: 28.35 m from the release line to the far tee
-  const far = frame === "start" || frame === "mid",
+  const motion = /^m\d$/.test(frame) ? +frame[1]! : 0; // one throw as it plays, four beats
+  const far = frame === "start" || frame === "mid" || motion > 0,
     hall = far ? "arenalong" : "arena",
     REL = HY - 28.35;
   const G = await (await fetch(`/${hall}.json`)).json();
@@ -112,7 +113,8 @@ export async function draw(c: K.Ctx, frame: string) {
   // ---- light: floods along the trusses, and the haze they cut through
   c.scene.add(new T.HemisphereLight("#cfe0ff", "#3a5ba8", 0.95));
   const key = new T.DirectionalLight("#fff6e6", 2.1);
-  const fy = win || loss ? 12.5 : far ? REL + 1 : 2;
+  const fy =
+    win || loss ? 12.5 : motion === 3 ? HY - 13 : motion === 4 ? HY - 1.5 : far ? REL + 1 : 2;
   key.position.copy(b(-2.2, fy - 1.6, 7));
   key.target.position.copy(b(0, fy + 0.6, 0));
   key.castShadow = true;
@@ -449,7 +451,7 @@ export async function draw(c: K.Ctx, frame: string) {
         ],
       },
     } as Record<string, House>
-  )[frame]!;
+  )[motion ? "sweep" : frame]!;
   const fin = win || loss;
   D1.h.forEach((q, i) =>
     stone(
@@ -557,19 +559,16 @@ export async function draw(c: K.Ctx, frame: string) {
   let eye: K.V3 = [0, -3.0, 2.45],
     at: K.V3 = [0, 5.4, 0.3],
     fov = small ? 49 : 57;
-  if (frame === "sweep") {
+  /** The hero over the broom, working the ice a hand ahead of the stone. `off` is where the stroke has got to. */
+  const brush = async (sx: number, sy: number, off = 0.03, r = -0.35) => {
     const A = await K.kitOf("athlete3");
     const a = A("sweep");
     a.receiveShadow = true;
     const C = await (await fetch("/curl.json")).json();
     const [hx, hy] = C.sweep as [number, number];
-    const sx = -0.1,
-      sy = 8.6,
-      r = -0.35,
-      co = Math.cos(r),
+    const co = Math.cos(r),
       si = Math.sin(r);
-    // the broom works the ice a hand ahead of the stone
-    const px = sx + 0.03,
+    const px = sx + off,
       py = sy + 0.86;
     a.rotation.y = r;
     a.position.copy(b(px - (hx * co - hy * si), py - (hx * si + hy * co), 0));
@@ -577,18 +576,62 @@ export async function draw(c: K.Ctx, frame: string) {
     const ax = px - (hx * co - hy * si),
       ay = py - (hx * si + hy * co);
     c.scene.add(K.shade(b(ax - 0.02, ay + 0.05, 0.001), 1.1, 0.3));
-    stone(sx, sy, "g", 0.7);
-    K.streak(
-      c,
-      [
-        [-0.42, 4.7, 0.002],
-        [sx, sy, 0.002],
-      ],
-      0.2,
-      "#ffffff",
-      0.07,
-    );
     c.scene.add(K.pool(b(px, py, 0.004), 1.15, "#d6efff", 0.4, undefined, 0.8));
+  };
+  /** The faint polish a running stone leaves behind it. */
+  const run = (from: [number, number], to: [number, number], op = 0.07) =>
+    K.streak(c, [[...from, 0.002] as K.V3, [...to, 0.002] as K.V3], 0.2, "#ffffff", op);
+  if (motion) {
+    const push = async (kit: string, name: string, hx: number, hy: number) => {
+      const a = (await K.kitOf(kit))(name);
+      a.receiveShadow = true;
+      a.position.copy(b(hx - 0.208, hy - 1.186, 0));
+      c.scene.add(a);
+      c.scene.add(K.shade(b(hx - 0.35, hy - 0.9, 0.001), 1.5, 0.42));
+    };
+    if (motion === 1) {
+      // out of the hack, the stone in hand, the glide just begun
+      const x = 0.2,
+        y = REL - 1.7;
+      await push("athlete", "slide", x, y);
+      stone(x, y, "g", 0.25);
+      run([0.16, y - 3.2], [x, y - 0.2], 0.12);
+      eye = [0.3, REL - 7.0, 2.35];
+      at = [0.06, REL + (small ? 0.1 : 1.2), 0];
+    }
+    if (motion === 2) {
+      // let go at the line: the hand still open after it, the stone away and turning
+      const x = 0.3,
+        y = REL - 0.05;
+      await push("athlete4", "release", x, y);
+      stone(x + 0.12, y + 1.75, "g", 1.0);
+      run([x + 0.02, y + 0.35], [x + 0.11, y + 1.55], 0.34);
+      eye = [0.42, REL - 5.2, 2.3];
+      at = [0.14, REL + (small ? 2.1 : 3.3), 0];
+    }
+    if (motion === 3) {
+      // the camera has gone with the stone; each swipe is a stroke of the broom
+      const y = HY - 13.4;
+      await brush(0.18, y, -0.09);
+      stone(0.18, y, "g", 2.3);
+      run([0.3, y - 3.6], [0.18, y - 0.2], 0.08);
+      eye = [0.4, y - 4.4, 1.85];
+      at = [0.46, y + 2.5, 0.2];
+    }
+    if (motion === 4) {
+      // over the edge of the house, the broom still working, the camera still behind the stone
+      const y = HY - 2.05;
+      await brush(0.1, y, 0.14);
+      stone(0.1, y, "g", 3.4);
+      run([0.2, y - 3.6], [0.1, y - 0.2], 0.07);
+      eye = [0.34, y - 4.5, 2.1];
+      at = [0.46, y + 2.4, 0.2];
+    }
+    fov = small ? 40 : 49;
+  } else if (frame === "sweep") {
+    await brush(-0.1, 8.6);
+    stone(-0.1, 8.6, "g", 0.7);
+    run([-0.42, 4.7], [-0.1, 8.6]);
     eye = [0.1, small ? 4.5 : 4.35, small ? 2.0 : 2.05];
     at = [small ? 0.22 : 0.24, 10.6, small ? 0.3 : 0.36];
     fov = small ? 42 : 51;
@@ -626,8 +669,6 @@ export async function draw(c: K.Ctx, frame: string) {
 
     // where you are aiming: the skip's light in the house
     c.scene.add(ring(mid ? 0.05 : 0, 13, 0.14, 0.21, GOLD, 1));
-    const L = mid ? 4 : 7;
-    for (let i = 0; i < L; i++) stone(1.66, REL + 4.6 + i * 0.52, "g", 0.5 + i);
     // low and close behind the stone, so the boards and the lines run away to a small house high on the screen
     eye = mid ? [0.6, REL - 5.0, 2.35] : [0, REL - 5.0, 2.3];
     at = [mid ? 0.24 : 0, REL + (small ? 3.3 : 3.6), 0];

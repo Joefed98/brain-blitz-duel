@@ -6,14 +6,15 @@ export async function draw(c: K.Ctx, frame: string) {
     win = frame.startsWith("win"),
     loss = frame.startsWith("loss"),
     k = win || loss ? +frame.at(-1)! : 0;
-  await K.env(c, "swish", 0.9);
-  const gain = { value: win ? [1, 1, 1.03, 1][k]! : 1 };
+  await K.env(c, "swish", 0.8);
+  const gain = { value: win && k > 1 ? 0.8 : 0.66 };
   const st = await K.stage(c, "swish", {
     gain,
     dyn: 0.85,
     fix: (m) => {
-      const e: Record<string, number> = { floor: 0.55, desk: 0.45, rug: 0.1, wall: 0.2, ceil: 0.1 };
+      const e: Record<string, number> = { floor: 0.14, desk: 0.3, rug: 0.1, wall: 0.2, ceil: 0.1 };
       if (e[m.name] !== undefined) m.envMapIntensity = e[m.name]!;
+      if (m.name === "floor") m.color.set("#6b5247"); // the pendants would bleach the boards
     },
   });
   st.forEach((m) => (m.receiveShadow = true));
@@ -26,32 +27,28 @@ export async function draw(c: K.Ctx, frame: string) {
     v.visible = false;
     const q = new T.Mesh(
       new T.PlaneGeometry(13, 6.5),
-      new T.MeshBasicMaterial({ map: t, toneMapped: false, color: "#eef4fa" }),
+      new T.MeshBasicMaterial({ map: t, toneMapped: false, color: "#ffffff" }),
     );
-    q.position.copy(b(0, 6.8, 1.65));
+    q.position.copy(b(0, 6.8, 2.8));
     c.scene.add(q);
   }
-  // the pendant lights ripple on, one after the other, when it is won
-  const lampOn = win ? (k === 1 ? [1, 0.6, 0.6] : [1.15, 1.15, 1.15]) : [0.9, 0.9, 0.9];
-  [0, 1, 2].forEach((i) => {
-    const m = st.get("lamp" + i)!;
-    m.material = K.lit("#fff2d6", lampOn[i]!);
-    if (win && k > 1) {
-      const y = [0.95, 2.15, 3.35][i]!;
-      c.scene.add(K.halo(c, b(-1.1, y, 2.68), b(1.1, y, 2.68), 0.16, "#ffe0a0", 0.45));
-    }
+  // three brass pendants over the raised level; they ripple up, one after the other, when it is won
+  const lampOn = win ? (k === 1 ? [1.25, 1, 1] : [1.3, 1.3, 1.3]) : [1, 1, 1];
+  [-1.12, 0, 1.12].forEach((x, i) => {
+    st.get("lamp" + i)!.material = K.lit("#ffe2ae", lampOn[i]!);
+    c.scene.add(K.glow(b(x, 3.36, 2.38), win ? 1.1 : 0.8, "#ffb45a", 0.5 * lampOn[i]!));
   });
-  // the sun through the big window, onto the rug
-  const sun = new T.DirectionalLight("#ffedc8", win && k === 3 ? 3.0 : 2.5);
-  sun.position.copy(b(-2.6, 6.4, 5.6));
-  sun.target.position.copy(b(0.1, 0.4, 0.3));
+  // the last of the sun through the big window, low down the room
+  const sun = new T.DirectionalLight("#ff9f63", win && k === 3 ? 1.3 : 0.95);
+  sun.position.copy(b(-2.1, 7.4, 4.1));
+  sun.target.position.copy(b(0.1, 0.7, 0.3));
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, {
     left: -3.2,
     right: 3.2,
     top: 3.4,
-    bottom: -3.0,
+    bottom: -3.2,
     near: 0.5,
     far: 14,
   });
@@ -59,20 +56,40 @@ export async function draw(c: K.Ctx, frame: string) {
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.012;
   c.scene.add(sun, sun.target);
-  // window bars throw the pattern of light on the floor (the ceiling must not)
-  for (const x of [-1.65, 0, 1.65]) {
+  // the window's frame throws its bars down the floor
+  const bars: [number, number, number, number][] = [
+    [-0.72, 1.7, 0.08, 3.4],
+    [0.72, 1.7, 0.08, 3.4],
+    [0, 2.22, 4.2, 0.07],
+  ];
+  for (const [x, z, w, h] of bars) {
     const q = new T.Mesh(
-      new T.BoxGeometry(0.07, 3.4, 0.12),
+      new T.BoxGeometry(w, h, 0.12),
       new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
     );
-    q.position.copy(b(x, 4.6, 1.7));
+    q.position.copy(b(x, 4.6, z));
     q.castShadow = true;
     c.scene.add(q);
   }
   void room;
-  const fill = new T.DirectionalLight("#eaf3ff", 0.75);
-  fill.position.copy(b(0.6, -3.2, 3.2));
-  c.scene.add(fill);
+  // a warm key from high on the left behind you, so everything you can hit is crisply lit
+  const key = new T.DirectionalLight("#fff4e6", 1.9);
+  key.position.copy(b(-1.9, -2.4, 5.2));
+  key.target.position.copy(b(0.1, 1.2, 0.3));
+  key.castShadow = true;
+  key.shadow.mapSize.set(4096, 4096);
+  Object.assign(key.shadow.camera, {
+    left: -3,
+    right: 3,
+    top: 3.4,
+    bottom: -3,
+    near: 0.5,
+    far: 12,
+  });
+  key.shadow.radius = 5;
+  key.shadow.bias = -0.0006;
+  key.shadow.normalBias = 0.012;
+  c.scene.add(key, key.target);
   const P = await K.kitOf("swishprops");
   const mats = (m: T.Mesh, f: (q: T.MeshPhysicalMaterial) => void) => {
     const g = (q: T.Material) => {
@@ -85,7 +102,7 @@ export async function draw(c: K.Ctx, frame: string) {
   };
   /** A called object is lit: a warm lamp of its own on it, its near side glowing, a pool at its foot. first = brighter */
   const call = (ms: T.Object3D[], p: [number, number], r: number, h: number, first: boolean) => {
-    const e = first ? 0.5 : 0.2;
+    const e = first ? 0.3 : 0.16;
     for (const o of ms)
       o.traverse((q) => {
         const m = q as T.Mesh;
@@ -99,7 +116,7 @@ export async function draw(c: K.Ctx, frame: string) {
           });
       });
     c.scene.add(
-      K.pool(b(p[0], p[1], 0.024), r * (first ? 4.0 : 3.3), "#ffbe4a", first ? 0.95 : 0.42),
+      K.pool(b(p[0], p[1], 0.03), r * (first ? 3.8 : 3.2), "#ffb23a", first ? 0.42 : 0.24),
     );
     c.scene.add(
       K.glow(
@@ -127,15 +144,18 @@ export async function draw(c: K.Ctx, frame: string) {
     c.scene.add(m);
     return m;
   };
-  const foot = (x: number, y: number, r: number, op = 0.55) =>
-    c.scene.add(K.shade(b(x, y, 0.021), r * 2.9, op));
+  const foot = (x: number, y: number, r: number, op = 0.55, z = 0.02) =>
+    c.scene.add(K.shade(b(x, y, z + 0.002), r * 2.9, op));
   const paper = (x: number, y: number, z: number, r: number, seed = 0, n = seed % 3) => {
     const m = P("paper" + n);
     const pm = (
       Array.isArray(m.material) ? m.material[0]! : m.material
     ).clone() as T.MeshPhysicalMaterial;
     pm.vertexColors = true;
-    pm.color.set("#ffffff");
+    pm.color.set("#e9f1ff"); // white paper, held white under warm lamps
+    pm.envMapIntensity = 0.45;
+    pm.emissive = new T.Color("#8fa6d8");
+    pm.emissiveIntensity = 0.16;
     m.material = pm;
     m.scale.setScalar(r);
     m.rotation.set(seed * 1.7, seed * 2.3, seed * 0.9);
@@ -145,48 +165,56 @@ export async function draw(c: K.Ctx, frame: string) {
     return m;
   };
   // ---- the bin
+  const LV = 0.5; // the raised level's floor
   const BX = 0.02,
-    BY = 0.62,
-    BR = 0.36,
-    BH = 0.36 * 2;
+    BY = 2.5,
+    BR = 0.46,
+    BH = LV + BR * 2; // the rim's height
   const binLit = (o: number) => {
-    c.scene.add(K.pool(b(BX, BY, BH * 0.9), BR * 2.2, GOLD, o));
+    c.scene.add(K.pool(b(BX, BY, BH - 0.08), BR * 2.2, GOLD, o));
     c.scene.add(K.glow(b(BX, BY, BH * 0.98), BR * 2.6, "#ffa826", 0.45 * o));
     const l = new T.PointLight("#ffbe50", 1.6 * o, 1.6, 1.6);
     l.position.copy(b(BX, BY, BH + 0.15));
     c.scene.add(l);
   };
-  put("bin", BX, BY, 0.02, BR);
-  foot(BX, BY, BR, 0.7);
-  const inBin = (n: number, top = 0.4) => {
+  put("bin", BX, BY, LV, BR);
+  foot(BX, BY, BR, 0.75, LV);
+  /** The papers already in: the pile's top sits `down` below the rim. */
+  const inBin = (n: number, down = 0.3) => {
     for (let i = 0; i < n; i++) {
       const a = i * 2.4,
-        r = i % 7 === 0 ? 0.05 : 0.16;
+        q = i % 7 === 0 ? 0.06 : 0.21;
       paper(
-        BX + r * Math.cos(a),
-        BY + r * Math.sin(a),
-        top + (i > 4 ? 0.12 : 0) + 0.03 * (i % 3),
-        0.125,
+        BX + q * Math.cos(a),
+        BY + q * Math.sin(a),
+        BH - down + (i > 4 ? 0.14 : 0) + 0.03 * (i % 3),
+        0.155,
         i + 3,
       );
     }
   };
-  const boxes = (x: number, y: number, s = 0.62) => {
-    const a = put("box", x, y, 0.02, [s, s * 0.9, s * 0.82], 0.12),
-      e = put("box", x + 0.02, y + 0.02, 0.02 + s * 0.82, [s * 0.78, s * 0.74, s * 0.62], -0.2);
-    foot(x, y, s * 0.62, 0.7);
+  const boxes = (x: number, y: number, s = 0.74, z = 0, push = 0) => {
+    const a = put("box", x, y, z + 0.02, [s, s * 0.9, s * 0.82], 0.12),
+      e = put(
+        "box",
+        x + 0.02 + push,
+        y + 0.02 + push * 0.8,
+        z + 0.02 + s * 0.82,
+        [s * 0.78, s * 0.74, s * 0.62],
+        -0.2 - push * 2,
+      );
+    foot(x, y, s * 0.62, 0.7, z + 0.02);
     return [a, e];
   };
-  const books = (x: number, y: number, s = 0.66, rz = 0.18) => {
-    const a = put("stool", x, y, 0.02, [0.34, 0.34, 0.36]);
-    const e = put("books", x, y, 0.02 + 0.385, s, rz);
-    foot(x, y, 0.34, 0.6);
+  const books = (x: number, y: number, z = 0, s = 0.64, rz = 0.18) => {
+    const a = put("stool", x, y, z + 0.02, [0.35, 0.35, 0.42]);
+    const e = put("books", x, y, z + 0.02 + 0.45, s, rz);
+    foot(x, y, 0.35, 0.6, z + 0.02);
     return [a, e];
   };
-  const fan = (x: number, y: number, rz: number, s = 0.34) => {
+  const fan = (x: number, y: number, rz: number, z = 0, s = 0.4) => {
     const g = new T.Group();
     const cg = P("fancage"),
-      bl = P("fanblades"),
       sd = P("fanstand");
     for (let i = 0; i < 5; i++) {
       const q = P("fanblades");
@@ -199,31 +227,36 @@ export async function draw(c: K.Ctx, frame: string) {
       q.castShadow = false;
       g.add(q);
     }
-    void bl;
     g.add(cg, sd);
     g.scale.setScalar(s);
     g.rotation.y = rz;
-    g.position.copy(b(x, y, 0.02 + 1.62 * s + 0.36));
+    g.position.copy(b(x, y, z + 0.02 + 1.62 * s + 0.36));
     c.scene.add(g);
-    const t = put("stool", x, y - 0.04, 0.02, [0.27, 0.27, 0.335]);
-    foot(x, y, 0.28, 0.6);
+    const t = put("stool", x, y - 0.04, z + 0.02, [0.3, 0.3, 0.335]);
+    foot(x, y, 0.3, 0.6, z + 0.02);
     g.updateMatrixWorld();
     return [g as T.Object3D, t];
   };
-  const pad = (x: number, y: number, s = 0.36) => {
-    const a = put("pad", x, y, 0.02, s);
+  /** The springy pad; `sq` is how far a landing has pressed it. */
+  const pad = (x: number, y: number, s = 0.46, sq = 0) => {
+    const a = put("pad", x, y, 0.02, [
+      s * (1 + sq * 0.07),
+      s * (1 + sq * 0.07),
+      s * (1 - sq * 0.4),
+    ]);
     foot(x, y, s * 1.05, 0.6);
     return [a];
   };
   // ---- the glass partition: whole, cracked, or gone in a few big pieces
   const GX = 0.02,
-    GY = 1.42,
-    GW = 1.3,
-    GH = 1.62;
-  const alu = K.std("#dfe5ec", 0.25, 1),
+    GY = 3.12,
+    GZ = LV - 0.02,
+    GW = 1.86,
+    GH = 1.42;
+  const alu = K.std("#d8a55a", 0.25, 1),
     glassM = () =>
       new T.MeshPhysicalMaterial({
-        color: "#bfe6f2",
+        color: "#a9d6ea",
         roughness: 0.03,
         metalness: 0,
         transparent: true,
@@ -235,16 +268,16 @@ export async function draw(c: K.Ctx, frame: string) {
       });
   const post = (x: number) => {
     const m = new T.Mesh(new T.BoxGeometry(0.05, GH + 0.1, 0.05), alu);
-    m.position.copy(b(GX + x, GY, 0.02 + (GH + 0.1) / 2));
+    m.position.copy(b(GX + x, GY, GZ + 0.02 + (GH + 0.1) / 2));
     m.castShadow = true;
     c.scene.add(m);
     const f = new T.Mesh(new T.BoxGeometry(0.08, 0.03, 0.46), alu);
-    f.position.copy(b(GX + x, GY, 0.035));
+    f.position.copy(b(GX + x, GY, GZ + 0.035));
     c.scene.add(f);
   };
   const bar = (z: number) => {
     const m = new T.Mesh(new T.BoxGeometry(GW, 0.05, 0.05), alu);
-    m.position.copy(b(GX, GY, z));
+    m.position.copy(b(GX, GY, GZ + z));
     m.castShadow = true;
     c.scene.add(m);
   };
@@ -268,10 +301,10 @@ export async function draw(c: K.Ctx, frame: string) {
     post(GW / 2);
     bar(0.02 + GH + 0.075);
     bar(0.1);
-    const V = (x: number, z: number, y = 0) => b(GX + x, GY + y, 0.1 + z);
+    const V = (x: number, z: number, y = 0) => b(GX + x, GY + y, GZ + 0.1 + z);
     if (state !== "gone") {
       const m = new T.Mesh(new T.PlaneGeometry(GW, GH), glassM());
-      m.position.copy(b(GX, GY, 0.1 + GH / 2));
+      m.position.copy(b(GX, GY, GZ + 0.1 + GH / 2));
       c.scene.add(m);
       // a sheen so clear glass still reads
       const sh = new T.Mesh(
@@ -295,7 +328,7 @@ export async function draw(c: K.Ctx, frame: string) {
           depthWrite: false,
         }),
       );
-      sh.position.copy(b(GX, GY - 0.004, 0.1 + GH / 2));
+      sh.position.copy(b(GX, GY - 0.004, GZ + 0.1 + GH / 2));
       c.scene.add(sh);
     }
     if (state === "cracked") {
@@ -370,24 +403,21 @@ export async function draw(c: K.Ctx, frame: string) {
   };
   // ---- your desk: the ball you are about to throw, and the throws you have left
   const DZ = 1.0;
-  const R0 = 0.118;
+  const R0 = 0.122;
+  const RY = small ? -1.705 : -1.79;
   const left = (n: number) => {
     for (let i = 0; i < n; i++) {
-      const x = (i - (n - 1) / 2) * 0.0625;
-      const m = paper(x, small ? -1.72 : -1.845, DZ + 0.031, 0.031, i + 2);
+      const x = (i - (n - 1) / 2) * 0.078;
+      const m = paper(x, RY, DZ + 0.036, 0.037, i + 2);
       m.castShadow = false;
-      c.scene.add(K.shade(b(x + 0.004, (small ? -1.72 : -1.845) - 0.006, DZ + 0.0022), 0.09, 0.55));
+      c.scene.add(K.shade(b(x + 0.004, RY - 0.006, DZ + 0.0022), 0.11, 0.6));
     }
   };
-  const mine = (x = 0, y = -1.66, z = DZ + R0 * 0.96) => {
+  const mine = (x = 0, y = small ? -1.545 : -1.6, z = DZ + R0 * 0.96) => {
     const m = paper(x, y, z, R0, 1);
     m.castShadow = false;
     c.scene.add(
-      K.shade(
-        b(x + 0.02, y - 0.02, DZ + 0.002),
-        R0 * 2.9 * (z > DZ + R0 ? 1.15 : 1),
-        z > DZ + R0 * 1.2 ? 0.35 : 0.62,
-      ),
+      K.shade(b(x + 0.02, y - 0.02, DZ + 0.002), R0 * 2.9, z > DZ + R0 * 1.2 ? 0.35 : 0.68),
     );
     return m;
   };
@@ -410,13 +440,10 @@ export async function draw(c: K.Ctx, frame: string) {
       );
     }
   };
-  let eye: K.V3 = [0, -2.62, 1.8],
-    at: K.V3 = [0, 0.85, 0.8],
-    fov = small ? 55 : 65.5;
-  if (small) {
-    at = [0, 0.85, 0.86];
-    eye = [0, -2.62, 1.8];
-  }
+  // the whole room in view: your desk at the foot of the screen, the bin up under the window
+  let eye: K.V3 = [0, -2.7, 2.25],
+    at: K.V3 = [0, 0.6, small ? 0.575 : 0.64],
+    fov = small ? 51.8 : 62;
   /** One or two called objects, in order: a lit outline round each, and on a double call the order painted on the objects themselves. */
   const LINE = "#ffcf3d";
   const called = (...g: T.Object3D[][]) =>
@@ -453,155 +480,184 @@ export async function draw(c: K.Ctx, frame: string) {
       }),
     );
   };
+  const PAD: [number, number] = [-0.42, 0.1],
+    BOX: [number, number] = [0.76, 0.98],
+    BS = 0.62,
+    BOOKS: [number, number] = [-0.7, 0.86];
+  /** The two-object call: pad first, boxes second, the order painted on the objects. */
+  const double = (sq = 0, push = 0) => {
+    const pd = pad(...PAD, 0.46, sq),
+      bx = boxes(...BOX, BS, 0, push);
+    call(pd, PAD, 0.44, 0.3, true);
+    call(bx, BOX, 0.36, 0.85, false);
+    called(pd, bx);
+    const m = mark(1);
+    m.scale.set(0.46, 0.64, 1);
+    m.rotation.x = -Math.PI / 2;
+    m.position.copy(b(PAD[0], PAD[1], 0.024 + 0.46 * 0.36 * (1 - sq * 0.4)));
+    c.scene.add(m);
+    const q = mark(2);
+    q.scale.setScalar(0.34);
+    const g = (bx[0] as T.Mesh).geometry;
+    g.computeBoundingBox();
+    const B = g.boundingBox!,
+      a = 0.12,
+      d = BS * 0.9 * B.max.z + 0.012;
+    q.position.copy(
+      b(
+        BOX[0] + Math.sin(a) * d,
+        BOX[1] - Math.cos(a) * d,
+        0.02 + (BS * 0.82 * (B.min.y + B.max.y)) / 2,
+      ),
+    );
+    q.rotation.y = a;
+    c.scene.add(q);
+  };
+  /** The flying paper with a short wake behind it, never a line ahead. */
+  const flying = (p: K.V3, from: K.V3, h = 0.05, seed = 1) => {
+    paper(p[0], p[1], p[2], R0 * 1.05, seed);
+    arc(b(...from), b(...p), h, 0.085, 0.34);
+  };
   if (frame === "start") {
     glass("whole");
-    const bk = books(-0.76, 1.12);
-    boxes(0.8, 1.18);
-    call(bk, [-0.76, 1.12], 0.34, 0.95, true);
+    const bk = books(...BOOKS);
+    boxes(...BOX, BS);
+    fan(-1.12, 2.6, 0.5, LV, 0.34);
+    call(bk, BOOKS, 0.32, 1.0, true);
     called(bk);
     left(9);
-    if (small) mine(0, -1.5, DZ + R0 * 1.25);
-    else mine();
+    mine();
   }
   if (frame === "mid") {
     glass("cracked");
-    const f = fan(-0.8, 1.04, 0.55);
-    const bx = boxes(0.8, 1.1);
-    const pd = pad(-0.44, -0.02, 0.4);
+    fan(-1.12, 2.6, 0.5, LV, 0.34);
     inBin(4);
     binLit(0.3);
-    call(pd, [-0.44, -0.02], 0.4, 0.3, true);
-    call(bx, [0.8, 1.1], 0.36, 0.9, false);
-    called(pd, bx);
-    void f;
+    double();
     left(4);
-    {
-      const m = mark(1);
-      m.scale.set(0.4, 0.56, 1);
-      m.rotation.x = -Math.PI / 2;
-      m.position.copy(b(-0.44, -0.02, 0.02 + 0.4 * 0.36));
-      c.scene.add(m);
-      const q = mark(2);
-      q.scale.setScalar(0.32);
-      const g = (bx[0] as T.Mesh).geometry;
-      g.computeBoundingBox();
-      const B = g.boundingBox!;
-      const a = 0.12,
-        d = 0.62 * 0.9 * B.max.z + 0.012;
-      q.position.copy(
-        b(
-          0.8 + Math.sin(a) * d,
-          1.1 - Math.cos(a) * d,
-          0.02 + (0.62 * 0.82 * (B.min.y + B.max.y)) / 2,
-        ),
-      );
-      q.rotation.y = a;
-      c.scene.add(q);
+    flying([-0.4, -0.5, 1.12], [-0.17, -1.12, 1.3], 0.03);
+  }
+  // one throw as it plays: the swipe, the pad, the boxes, in
+  if (/^m\d$/.test(frame)) {
+    const n = +frame[1]!;
+    glass("cracked");
+    fan(-1.12, 2.6, 0.5, LV, 0.34);
+    inBin(n === 4 ? 5 : 4);
+    binLit(n === 4 ? 0.8 : 0.3);
+    double(n === 2 ? 1 : 0, n === 3 ? 0.07 : 0);
+    left(4);
+    if (n === 1) {
+      const y = small ? -1.4 : -1.44;
+      paper(-0.05, y, DZ + 0.24, R0, 1);
+      c.scene.add(K.shade(b(-0.01, y - 0.08, DZ + 0.002), R0 * 3, 0.42));
+      arc(b(0.02, y - 0.17, DZ + 0.06), b(-0.05, y, DZ + 0.24), 0.0, 0.11, 0.4);
     }
-    const p0 = b(0.1, -1.6, 1.18),
-      q = b(-0.16, -0.62, 1.02);
-    const m = paper(-0.16, -0.62, 1.02, R0, 1);
-    m.castShadow = true;
-    arc(p0, q, 0.14, 0.07, 0.28);
+    if (n === 2) {
+      flying([PAD[0] + 0.02, PAD[1] + 0.02, 0.27], [PAD[0] + 0.17, PAD[1] - 0.34, 0.66], 0.05, 2);
+      foot(PAD[0], PAD[1], 0.17, 0.5, 0.15);
+    }
+    if (n === 3) flying([0.6, 0.62, 0.98], [0.22, 0.42, 1.06], 0.04, 3);
+    if (n === 4) {
+      flying([BX + 0.04, BY - 0.02, BH + 0.1], [0.3, 1.98, 1.86], 0.05, 4);
+    }
   }
   if (win) {
     if (k === 1) {
-      glass("gone", [0.12, 1.02]);
-      const bk = books(-0.86, 0.9);
-      call(bk, [-0.86, 0.9], 0.34, 0.95, false);
-      inBin(8, 0.54);
+      glass("gone", [0.16, 0.86]);
+      books(-1.15, 2.65, LV);
+      inBin(8, 0.2);
       binLit(0.55);
-      paper(BX + 0.02, BY, BH + 0.2, 0.135, 1);
-      arc(b(0.12, 1.36, 1.14), b(BX + 0.03, BY + 0.05, BH + 0.3), 0.18, 0.07, 0.32);
-      eye = [0.3, -1.55, 1.62];
-      at = [0.0, 0.95, 0.8];
-      fov = small ? 52 : 62;
+      paper(BX + 0.02, BY, BH + 0.26, 0.17, 1);
+      arc(b(0.15, 3.0, BH + 0.42), b(BX + 0.03, BY + 0.05, BH + 0.34), 0.12, 0.09, 0.32);
+      eye = [0.3, -0.5, 2.3];
+      at = [0.02, 2.7, 1.12];
+      fov = small ? 50 : 60;
     }
     if (k === 2) {
-      books(-0.9, 0.95);
+      books(-1.15, 2.65, LV);
+      boxes(1.16, 2.75, 0.56, LV);
       binLit(0.55);
       c.scene.add(
-        K.shaft(b(BX, BY, BH * 0.95), b(BX, BY, BH + 1.35), BR * 0.8, BR * 1.5, "#ffb63a", 0.2),
+        K.shaft(b(BX, BY, BH - 0.04), b(BX, BY, BH + 1.5), BR * 0.8, BR * 1.5, "#ffb63a", 0.2),
       );
       for (let i = 0; i < 9; i++) {
         const a = ((i + 0.5) / 9) * 6.283,
-          r = 0.52 + 0.06 * (i % 2),
-          h = 1.42 + 0.16 * Math.sin(i * 2.1);
-        paper(BX + r * Math.cos(a), BY + r * 0.72 * Math.sin(a), h, 0.135, i + 2);
-        const p = b(BX + r * 0.55 * Math.cos(a), BY + r * 0.4 * Math.sin(a), BH + 0.18),
+          r = 0.66 + 0.07 * (i % 2),
+          h = LV + 1.5 + 0.17 * Math.sin(i * 2.1);
+        paper(BX + r * Math.cos(a), BY + r * 0.72 * Math.sin(a), h, 0.165, i + 2);
+        const p = b(BX + r * 0.55 * Math.cos(a), BY + r * 0.4 * Math.sin(a), BH + 0.16),
           q = b(BX + r * 0.95 * Math.cos(a), BY + r * 0.7 * Math.sin(a), h - 0.1);
         c.scene.add(K.halo(c, p, q, 0.05, "#ffb63a", 0.3));
       }
-      paper(BX, BY, 1.86, 0.155, 1);
-      eye = [0, -1.75, 1.2];
-      at = [0, 0.75, 1.08];
-      fov = small ? 52 : 62;
+      paper(BX, BY, LV + 1.98, 0.19, 1);
+      eye = [0, -1.0, 2.2];
+      at = [0, 2.6, 1.3];
+      fov = small ? 50 : 60;
     }
     if (k === 3) {
-      books(-0.9, 0.95);
-      boxes(0.92, 1.0);
+      books(-1.15, 2.65, LV);
+      boxes(1.16, 2.75, 0.56, LV);
       binLit(0.4);
       const o: [number, number, number][] = [
         [0, 0, 0.0],
-        [0.17, 0.05, -0.02],
-        [-0.16, 0.06, -0.02],
-        [0.07, -0.17, -0.02],
-        [-0.09, -0.16, -0.01],
-        [0.05, 0.18, -0.01],
-        [0.02, -0.02, 0.17],
-        [0.14, -0.08, 0.14],
-        [-0.12, -0.05, 0.15],
-        [0.01, 0.0, 0.31],
+        [0.22, 0.06, -0.02],
+        [-0.21, 0.08, -0.02],
+        [0.09, -0.22, -0.02],
+        [-0.12, -0.21, -0.01],
+        [0.06, 0.23, -0.01],
+        [0.03, -0.02, 0.22],
+        [0.18, -0.1, 0.18],
+        [-0.16, -0.06, 0.19],
+        [0.01, 0.0, 0.4],
       ];
-      o.forEach(([x, y, z], i) => paper(BX + x, BY + y, BH + 0.05 + z, 0.135, i + 1));
+      o.forEach(([x, y, z], i) => paper(BX + x, BY + y, BH + 0.06 + z, 0.17, i + 1));
       for (const q of [-1, 0, 1])
         c.scene.add(
           K.shaft(
-            b(-1.9 + q * 0.5, 4.0, 3.2),
-            b(BX + q * 0.22, BY, 0.1),
+            b(-1.9 + q * 0.5, 4.4, 3.4),
+            b(BX + q * 0.26, BY, LV + 0.7),
             0.18,
             0.4,
-            "#ffe2a0",
+            "#ffc27a",
             0.07,
             1.2,
           ),
         );
-      eye = [0.42, -1.1, 1.52];
-      at = [0.0, 0.8, 0.7];
+      eye = [0.36, -0.1, 2.1];
+      at = [0.02, 2.6, 1.14];
       fov = small ? 48 : 58;
     }
   }
   if (loss) {
-    inBin(6, 0.56);
+    inBin(6, 0.24);
     binLit(0.4);
-    const f = fan(-0.9, 1.02, 0.62);
-    const bx = boxes(0.92, 1.05);
-    void f;
-    void bx;
+    fan(-1.14, 2.65, 0.62, LV, 0.34);
+    boxes(1.16, 2.8, 0.56, LV);
     glass("cracked");
     if (k === 1) {
-      paper(BX + 0.3, BY - 0.1, BH + 0.2, 0.135, 1);
-      arc(b(-0.1, -0.55, 1.4), b(BX + 0.27, BY - 0.14, BH + 0.24), 0.12, 0.07, 0.32);
-      c.scene.add(K.glow(b(BX + 0.27, BY - 0.1, BH + 0.05), 0.26, "#fff6d8", 0.8));
-      eye = [0.22, -1.55, 1.62];
-      at = [0.05, 0.9, 0.72];
+      paper(BX + 0.42, BY - 0.12, BH + 0.22, 0.165, 1);
+      arc(b(0.1, 1.2, 2.2), b(BX + 0.38, BY - 0.18, BH + 0.27), 0.1, 0.09, 0.32);
+      c.scene.add(K.glow(b(BX + 0.36, BY - 0.2, BH + 0.05), 0.3, "#fff0cc", 0.8));
+      eye = [0.24, -0.5, 2.25];
+      at = [0.05, 2.7, 1.12];
       fov = small ? 50 : 60;
     }
     if (k === 2) {
-      paper(0.4, -0.12, 0.15, 0.135, 2);
-      foot(0.4, -0.12, 0.13, 0.6);
-      robot(P, c, 0.98, -0.42, 0.32, -2.3);
-      eye = [0.24, -1.62, 1.5];
-      at = [0.22, 0.62, small ? 0.4 : 0.52];
-      fov = small ? 52 : 62;
+      // off the rim and down the steps
+      paper(0.52, 1.6, 0.25 + 0.165, 0.165, 2);
+      foot(0.52, 1.6, 0.16, 0.6, 0.25);
+      robot(P, c, 0.78, 0.86, 0.36, -2.3);
+      eye = [0.24, -1.1, 2.35];
+      at = [0.18, 1.9, small ? 0.62 : 0.74];
+      fov = small ? 50 : 60;
     }
     if (k === 3) {
-      robot(P, c, 0.4, -0.22, 0.34, -2.75);
-      paper(0.29, -0.4, 0.155, 0.135, 2);
-      foot(0.4, -0.22, 0.36, 0.6);
-      eye = [0.2, -1.62, 1.44];
-      at = [0.18, 0.62, small ? 0.42 : 0.54];
-      fov = small ? 52 : 62;
+      robot(P, c, 0.42, 0.92, 0.38, -2.75);
+      paper(0.3, 0.62, 0.185, 0.165, 2);
+      foot(0.42, 0.92, 0.4, 0.6);
+      eye = [0.2, -1.1, 2.35];
+      at = [0.16, 1.9, small ? 0.62 : 0.74];
+      fov = small ? 50 : 60;
     }
   }
   const cq = c.q.get("cam");

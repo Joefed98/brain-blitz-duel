@@ -26,6 +26,7 @@ const G: Record<string, F[]> = {
   bintoss: [
     ["start", 0, 0.02],
     ["mid", 80, 0.48],
+    ["in", 105, 0.51], // the two-object call, landed
     ["win1", 175, 0.8],
     ["win2", 200, 0.82],
     ["win3", 200, 0.84],
@@ -42,6 +43,17 @@ const G: Record<string, F[]> = {
     ["loss1", 144, 0.8],
     ["loss2", 144, 0.82],
     ["loss3", 144, 0.84],
+  ],
+  freekick: [
+    ["start", 0, 0.02],
+    ["mid", 84, 0.49],
+    ["in", 110, 0.52], // a goal in the top corner
+    ["win1", 174, 0.875],
+    ["win2", 200, 0.88],
+    ["win3", 200, 0.885],
+    ["loss1", 106, 0.915],
+    ["loss2", 106, 0.915],
+    ["loss3", 106, 0.915],
   ],
   curling: [
     ["start", 0, 0.02],
@@ -85,7 +97,7 @@ async function one([g, w, h]: readonly [string, number, number]) {
     c.style.zIndex = "99999";
     h.parentElement!.appendChild(c);
   });
-  const total = ({ curling: 120 } as Record<string, number>)[g] ?? 60;
+  const total = ({ curling: 120, freekick: 90 } as Record<string, number>)[g] ?? 60;
   for (const [f, score, el] of G[g]!) {
     await p.evaluate(
       ([score, el, total]) => {

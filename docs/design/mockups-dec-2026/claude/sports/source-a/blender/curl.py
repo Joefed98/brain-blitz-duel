@@ -406,6 +406,7 @@ down = {
 }
 down.update(curlf("L"))
 down.update(curlf("R"))
+SHOE = 60  # a smooth shoe where the sole faces the camera
 A1, p1 = athlete(
     "slide",
     slide,
@@ -416,6 +417,7 @@ A1, p1 = athlete(
     ),
 )
 HANDLE = [*p1("finger3-1.R")]
+SHOE = 16
 A2, p2 = athlete(
     "cheer",
     cheer,
@@ -431,6 +433,25 @@ A3, p3 = athlete(
     {},
     lambda pt: broom(
         (0.0, pt("wrist.R").y + 0.10, 0.0), (0.0, pt("wrist.R").y + 0.02, pt("wrist.R").z + 0.06)
+    ),
+)
+# the moment after letting go: the same slide, the arm run out after the stone, the hand open, eyes up the sheet
+release = {
+    **slide,
+    **spine([0, 0.40, 0.92], [-0.02, 0.34, 0.94], [0, 0.88, 0.47]),
+    **arm("R", [-0.80, 0.05, 0.60], [-0.06, -0.24, 0.97], [0.05, -0.12, 0.99], [0, 0.12, 0.99]),
+}
+for f in range(2, 6):
+    for j, d in enumerate([(0, 0.10, 0.99), (0, 0.02, 1.0), (0, -0.10, 0.99)]):
+        release[f"finger{f}-{j+1}.R"] = [(f - 3.5) * -0.07, d[1], d[2]]
+SHOE = 60
+A5, p5 = athlete(
+    "release",
+    release,
+    {},
+    lambda pt: broom(
+        (pt("wrist.L").x - 0.30, pt("wrist.L").y + 0.18, 0.0),
+        (pt("wrist.L").x + 0.30, pt("wrist.L").y - 0.30, pt("wrist.L").z + 0.40),
     ),
 )
 # sweeping: leaning over the broom beside the running stone, both hands on the pole, the head flat on the ice
@@ -454,7 +475,6 @@ def sweepbroom(pt):
 
 
 SWEEP = []
-SHOE = 60
 A4, p4 = athlete("sweep", sweep, {}, sweepbroom)
 SHOE = 16
 # spectators: the same body in a coat, three poses, light enough to fill a stand
@@ -585,5 +605,6 @@ if Q:
 export("athlete", [A1])
 export("athlete2", [A2, A3])
 export("athlete3", [A4])
+export("athlete4", [A5])
 export("crowd", CR)
 export("stone", [ST])
