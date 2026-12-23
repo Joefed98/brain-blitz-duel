@@ -12,7 +12,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Objective
 
-**Agreed** · Race a metal ball along a suspended track in a green setting (the hero and the setting: Joe, 22 December 2026). First through the finish gate wins. Keep the 45-second limit. The skill is holding a fast line through bends and choosing when to risk the edge for a boost or a shortcut.
+**Agreed** · Race a metal ball along a suspended track in a green setting (the hero and the setting: Joe, 22 December 2026). The ball rolls forward, its rotation matching its speed, leans into bends, and hops with a squash on take-off and landing (Joe, 23 December 2026). First through the finish gate wins. Keep the 45-second limit. The skill is holding a fast line through bends and choosing when to risk the edge for a boost or a shortcut.
 
 ## Keep
 
@@ -34,9 +34,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · **Steering** — The Dart moves forward automatically. Drag left or right on the lower control strip to steer relative to the thumb. Tap the strip to hop and swipe up to boost. On desktop use left and right arrows or A and D, Space or up arrow to hop, and Shift or W to boost.
+**Agreed** · **Steering** — The ball rolls forward automatically. Drag left or right anywhere on the play area to steer relative to the thumb. Tap to hop and swipe up to boost. There is no control strip (Joe, 23 December 2026). On desktop use left and right arrows or A and D, Space or up arrow to hop, and Shift or W to boost.
 
-**Agreed** · **Tilt** (Joe, 22 December 2026) — On a phone, tilt left or right to steer, with drag kept as a choice. With tilt on, tap anywhere on the play area to hop and swipe up to boost. The control strip is not shown and the play area uses its space. The boost cells stay visible, small. The first run on a phone asks once, Tilt or Drag, and remembers the answer. The game menu and Settings change it. The angle the phone is held at when the player taps is straight. If the phone gives no motion, steering falls back to drag and says so. Tilt sends the same steering input as the drag, so no rule, score or stamp changes. Desktop is unchanged.
+**Agreed** · **Tilt** (Joe, 22 December 2026) — On a phone, tilt left or right to steer, with drag kept as a choice. With tilt on, tap anywhere on the play area to hop and swipe up to boost. The boost cells stay visible, small. The first run on a phone asks once, Tilt or Drag, and remembers the answer. The game menu and Settings change it. The angle the phone is held at when the player taps is straight. If the phone gives no motion, steering falls back to drag and says so. Tilt sends the same steering input as the drag, so no rule, score or stamp changes. Desktop is unchanged.
 
 **Trial** · **Tilt mapping** — Nothing inside 2° of straight, then in a straight line to full steering at 22°. A full tilt moves the steering target 96 sim units a tick, the hero’s own fastest sideways step. Level holds the line. Joe tunes these on his phone.
 
