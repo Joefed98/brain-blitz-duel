@@ -1,5 +1,5 @@
 /**
- * Vertigo round plumbing (vertigoRev 1 and 2): the phone sends its steering, hops and boosts with the sim tick each applied on; the server replays
+ * Vertigo round plumbing (vertigoRev 1 to 3; 3 plays the race's rules, so only its touches and its courses are new): the phone sends its steering, hops and boosts with the sim tick each applied on; the server replays
  * them with the STORED seed and level (makeArcadeRun) and keeps its own score. The level is the stored puzzle's `level`
  * (puzzleLevel; none: Normal): its table plays in the sim, never the registry's.
  */

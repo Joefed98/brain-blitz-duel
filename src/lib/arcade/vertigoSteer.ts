@@ -34,6 +34,25 @@ export function vgTiltSteer(deg: number): number {
   return Math.sign(deg) * Math.round(k * VG_TILT_STEP) || 0;
 }
 
+/* ================================ Drag anywhere (vertigoRev 3; Trial: Joe tunes these on his phone) ================================ */
+
+/** Read by vertigoDrag.ts. Older stamps' strip keeps its own numbers (puzzles/vertigo.tsx). */
+export const VG_DRAG = {
+  /** Trial: a slide across the play area less `margins` px moves the steering this far (sim units): the strip's own rate, about 128 px from the middle to the edge on Normal. */
+  slide: 2800,
+  margins: 24,
+  /** Trial: a flick up this far (px), and further up than sideways, within this long (ms) is a boost. */
+  flickPx: 26,
+  flickMs: 150,
+  /** A thumb still down can flick again once it has risen less than this (px) in the flick's time. */
+  flickRestPx: 6,
+  /** A touch that moves less than this (px) and lifts within this long (ms) is a hop. */
+  tapPx: 10,
+  tapMs: 260,
+  /** Thumbs followed at once: one steers, either taps or flicks. */
+  thumbs: 2,
+} as const;
+
 /* ================================ The device's choice ================================ */
 
 export type VertigoSteer = "tilt" | "drag";

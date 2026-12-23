@@ -16,6 +16,14 @@ export interface VgRacePlan {
   boost?: boolean;
   /** Stop after this many ticks. */
   until?: number;
+  /** A real hand on the steering (scripts/vertigo-drag-deal.ts): what it sends on a tick the line asks `want` of it. */
+  hand?: (tick: number, want: number) => number;
+  /** With a hand: its fastest steer a tick; how many ticks sooner than the reference it starts for the next piece, and for
+   *  the next row of tiles; how near this deck's edge it goes on the way (% of its half width). */
+  pace?: number;
+  early?: number;
+  rows?: number;
+  room?: number;
 }
 
 /** The piece after `i` on the plan's way, and the shift from one's frame to the other's. */
@@ -37,9 +45,9 @@ function takesWide(c: VgCourse, split: number, plan: VgRacePlan): boolean {
   return plan.boost === false && c.routes!.some((r) => r.split === split && r.kind === "high");
 }
 
-function pieceLine(c: VgCourse, p: VgPiece, s: number): number {
+function pieceLine(c: VgCourse, p: VgPiece, s: number, early = 0): number {
   if (p.kind === VG_GAP || p.kind === VG_MOVER) return 0;
-  if (p.kind === VG_TILES) return vgColCentre(p, p.safe[vgRowAt(p, s + 4 * c.rules.v)]!);
+  if (p.kind === VG_TILES) return vgColCentre(p, p.safe[vgRowAt(p, s + (4 + early) * c.rules.v)]!);
   if (p.strip) return Math.trunc((p.strip * p.hw * 80) / 100);
   if (p.turn) return Math.trunc((p.turn * p.hw * 30) / 100);
   return 0;
@@ -49,23 +57,30 @@ function line(c: VgCourse, s: VgState, plan: VgRacePlan): number {
   const p = c.pieces[s.pi]!;
   const at = s.s + 2 * c.rules.v;
   const nx = ahead(c, s.pi, plan);
-  const here = pieceLine(c, p, at);
+  const early = plan.early ?? 0;
+  const here = pieceLine(c, p, at, plan.rows);
   if (!nx) return here;
   const q = c.pieces[nx.i]!;
   // On an apron before a split: its route's middle at once.
   if (p.nx!.length > 1) return nx.shift + (q.kind === VG_TILES ? pieceLine(c, q, q.s1) : 0);
   const lead = q.s1 - at;
-  if (q.kind === VG_GAP || q.kind === VG_MOVER) return p.kind !== VG_TILES && lead < 14 * c.rules.v ? 0 : here;
+  if (q.kind === VG_GAP || q.kind === VG_MOVER) return p.kind !== VG_TILES && lead < (14 + early) * c.rules.v ? 0 : here;
   if (s.air > 0 && (p.kind === VG_GAP || p.kind === VG_MOVER)) return pieceLine(c, q, q.s1) + nx.shift;
-  if (lead >= (p.kind === VG_TILES ? 3 : 14) * c.rules.v) return here;
+  if (lead >= ((p.kind === VG_TILES ? 3 : 14) + early) * c.rules.v) return here;
   // Toward the next piece's line, still on this one's deck.
-  const room = Math.trunc((p.hw * 85) / 100);
+  const room = Math.trunc((p.hw * (plan.room ?? 85)) / 100);
   const mid = p.cx ?? 0;
   return Math.max(mid - room, Math.min(mid + room, pieceLine(c, q, q.s1) + nx.shift));
 }
 
-function steer(c: VgCourse, s: VgState, plan: VgRacePlan): ArcadeInputEvent | null {
-  const a = Math.max(-VG_STEER_MAX, Math.min(VG_STEER_MAX, line(c, s, plan) - s.tu));
+function steer(c: VgCourse, s: VgState, plan: VgRacePlan, now = false): ArcadeInputEvent | null {
+  const want = line(c, s, plan) - s.tu;
+  if (now && plan.hand) {
+    const a = plan.hand(s.tick + 1, want);
+    return a ? { t: s.tick + 1, k: VG_INPUT, a, b: 0, c: 0, d: 0 } : null;
+  }
+  const most = plan.pace ?? VG_STEER_MAX;
+  const a = Math.max(-most, Math.min(most, want));
   return Math.abs(a) >= 8 ? { t: s.tick + 1, k: VG_INPUT, a, b: 0, c: 0, d: 0 } : null;
 }
 
@@ -107,7 +122,7 @@ export function vgRaceRun(seed: number, level: VgLevel, plan: VgRacePlan = {}): 
       falls = s.falls!;
       hops.clear();
     }
-    let ev = steer(c, s, plan);
+    let ev = steer(c, s, plan, true);
     const t = s.tick + 1;
     if (s.phase === VG_RUN && s.air === 0) {
       const v = vgSpeedAt(c, s.s);

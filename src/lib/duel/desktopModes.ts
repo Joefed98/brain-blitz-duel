@@ -223,7 +223,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   steady: { mode: "tall", why: "practice only: kept upright" },
   dual: { mode: "tall", why: "practice only: kept upright" },
   ricochet: { mode: "tall", why: "a two-wall climb up a tall tower: upright at full height, the temple wall and night sky carried on beside it" },
-  vertigo: { mode: "tall", why: "the chase camera behind the Dart down the sky course: upright at full height, the dusk carried out to the sides" },
+  vertigo: { mode: "tall", why: "the chase camera behind the ball down the sky course: upright at full height, the dusk carried out to the sides" },
   bastion: { mode: "tall", why: "first person from behind the wall: upright at full height, the dusk carried out to the sides" },
   rooftop: SIDE,
   junction: { mode: "tall", why: "practice only: kept upright" },

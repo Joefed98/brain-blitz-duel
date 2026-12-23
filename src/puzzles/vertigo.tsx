@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  VG_BACK, VG_CHECKPOINT_INTERVAL, VG_INPUT, VG_STEER_MAX, VG_U, vgCheckpoint, vgCourseShare, vgLevelOf, type VgState,
+  VERTIGO_REV_DEALT, VERTIGO_REV_DRAG, VG_BACK, VG_CHECKPOINT_INTERVAL, VG_INPUT, VG_STEER_MAX, VG_U, vgCheckpoint, vgCourseShare, vgLevelOf, type VgState,
 } from "@/lib/arcade/vertigo";
 import { VG_BG, drawVertigo, vertigoArtGame, vgNewView, vgSetLiveView, vgStill, type VgView } from "@/lib/arcade/vertigo.renderer";
+import { VgThumbs } from "@/lib/arcade/vertigoDrag";
 import { useVertigoSteer, useVertigoTilt } from "@/lib/arcade/vertigoSteer";
 import { vgArenaScene } from "@/lib/arcade/vertigoScene.renderer";
 import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
@@ -21,7 +22,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 /** The world the pointer maps into (the stage fills its slot; the renderer draws at the canvas's own size). */
 export const VG_WORLD_W = 390;
 export const VG_WORLD_H = 730;
-/** The strip's slide (CSS px) across its whole width moves the steering this far (sim units): the deck's width on Easy. */
+/** vertigoRev 1 and 2's strip: its slide (CSS px) across its whole width moves the steering this far (sim units): the deck's width on Easy. */
 const STEER_PER_STRIP = 2800;
 /** A touch that moves less than this (px) and lifts within TAP_MS is a hop; a flick up of SWIPE_PX is a boost. */
 const TAP_PX = 10;
@@ -37,12 +38,12 @@ function IntroExample() {
       width={VG_WORLD_W}
       height={VG_WORLD_H}
       draw={(ctx, size) => drawVertigo(ctx, state, size, null)}
-      caption={`The Dart flies itself: ${tilts ? "tilt the phone" : "drag in the strip"} to steer, tap to hop a gap, swipe up to spend a boost.`}
+      caption={`The ball rolls itself: ${tilts ? "tilt the phone" : "drag anywhere"} to steer, tap to hop a gap, ${tilts ? "swipe" : "flick"} up to spend a boost.`}
     />
   );
 }
 
-/** What the strip has asked for since the last tick: steering (sim units), a hop, a boost. */
+/** What the thumbs have asked for since the last tick: steering (sim units), a hop, a boost. */
 interface Pending {
   a: number;
   hop: boolean;
@@ -101,7 +102,7 @@ function useThumb(pending: React.RefObject<Pending>, over: boolean, steers: bool
   return { ring, handlers: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up } };
 }
 
-/** The bottom touch strip (the signed mockup's 88 px band): one thumb, drag to steer, tap to hop, swipe up to boost. */
+/** vertigoRev 1 and 2's bottom touch strip (the signed mockup's 88 px band): one thumb, drag to steer, tap to hop, swipe up to boost. */
 function TouchStrip({ pending, over, launch, noTilt }: { pending: React.RefObject<Pending>; over: boolean; launch: boolean; noTilt: boolean }) {
   const { ring, handlers } = useThumb(pending, over, true);
   return (
@@ -152,6 +153,45 @@ function TiltTouches({ pending, over }: { pending: React.RefObject<Pending>; ove
   );
 }
 
+/** How long the drag's one line of help stays over the foot of the play area (ticks: three seconds). */
+const HINT_TICKS = 180;
+
+/**
+ * vertigoRev 3's drag (vertigoDrag.ts reads it): the whole play area takes the thumbs. Nothing is drawn but the line of help
+ * as the run starts, or, all through, that this phone gives no motion for the tilt that was chosen.
+ */
+function DragTouches({ pending, over, hint, noTilt }: { pending: React.RefObject<Pending>; over: boolean; hint: boolean; noTilt: boolean }) {
+  const thumbs = useRef<VgThumbs | null>(null);
+  thumbs.current ??= new VgThumbs(pending.current);
+  useEffect(() => {
+    if (over) thumbs.current?.clear();
+  }, [over]);
+  const end = (e: React.PointerEvent<HTMLDivElement>) => thumbs.current?.up(e.pointerId, e.timeStamp, e.type !== "pointerup");
+  return (
+    <div
+      data-vertigo-drag=""
+      role="group"
+      aria-label="Drag anywhere to steer, tap to hop, flick up to boost"
+      className="absolute inset-0 select-none"
+      style={{ touchAction: "none" }}
+      onPointerDown={(e) => {
+        if (over || !thumbs.current?.down(e.pointerId, e.clientX, e.clientY, e.timeStamp)) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => thumbs.current?.move(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.currentTarget.getBoundingClientRect().width)}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
+      {noTilt || hint ? (
+        <span className="pointer-events-none absolute inset-x-3 bottom-3 text-center text-xs font-semibold text-foreground" style={{ textShadow: "0 1px 3px rgb(0 0 0 / 0.8)" }}>
+          {noTilt ? "No motion from this phone: drag anywhere to steer" : "Drag anywhere to steer · tap to hop · flick up to boost"}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: VertigoPuzzleData | null = puzzle.type === "vertigo" ? puzzle : null;
   const level = vgLevelOf(data?.level);
@@ -164,15 +204,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       drawingLive(() => art.draw(ctx, s, size));
     } };
   }, [view, level, rev]);
-  // The strip's look follows the moment (a few renders a run): the launch pad, and the end.
-  const [moment, setMomentState] = useState<"launch" | "run" | "over">("launch");
+  // The controls' look follows the moment (a few renders a run): the launch pad, the first seconds, and the end.
+  const [moment, setMomentState] = useState<"launch" | "early" | "run" | "over">("launch");
   const momentRef = useRef(moment);
   const sounds = useMemo(
     () => () => {
       const inner = vertigoSounds();
       return {
         frame: (s: VgState, running: boolean) => {
-          const m = s.ended ? "over" : s.tick < 40 ? "launch" : "run";
+          const m = s.ended ? "over" : s.tick < 40 ? "launch" : s.tick < HINT_TICKS ? "early" : "run";
           if (m !== momentRef.current) setMomentState((momentRef.current = m));
           inner.frame(s, running);
         },
@@ -187,7 +227,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return () => vgSetLiveView(null);
   }, [view]);
 
-  /** Each tick: what the strip (or the keys) asked for since the last, as one input. */
+  /** Each tick: what the thumbs (or the keys) asked for since the last, as one input. */
   const take = (): PointerPayload | null => {
     const p = pending.current;
     const a = Math.round(Math.max(-VG_STEER_MAX, Math.min(VG_STEER_MAX, p.a)));
@@ -199,14 +239,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (!a && !b && !c) return null;
     return { k: VG_INPUT, a, b, c };
   };
-  // Tilt on a phone (vertigoSteer.ts): the same steering change the strip's slide makes, one a tick.
+  // Tilt on a phone (vertigoSteer.ts): the same steering change a thumb's slide makes, one a tick.
   const tilt = useVertigoTilt();
+  const drags = rev >= VERTIGO_REV_DRAG;
   const keyHeld = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
 
   return (
     <ArcadeCanvasStage
       diagKey="vertigo"
-      label={`${gameDisplayName("vertigo")}: ${tilt.on ? "tilt the phone" : "drag in the strip"} to steer, tap to hop, swipe up to boost`}
+      label={`${gameDisplayName("vertigo")}: ${tilt.on ? "tilt the phone" : drags ? "drag anywhere" : "drag in the strip"} to steer, tap to hop, ${drags && !tilt.on ? "flick" : "swipe"} up to boost`}
       background={VG_BG}
       fitWorld
       fillSlot
@@ -229,7 +270,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       inputKind={VG_INPUT}
       pointer={() => null}
       discreteTick={(s) => {
-        // Desktop: held Left / Right steer at the Dart's own lateral pace.
+        // Desktop: held Left / Right steer at the ball's own lateral pace.
         const k = keyHeld.current;
         if (k.left !== k.right) pending.current.a += (k.left ? -1 : 1) * Math.round(VG_U / 12);
         // Held on a checkpoint after a fall, tilt waits: a lean left over from the fall must not carry it off again.
@@ -247,8 +288,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         else if (held) pending.current.boost = true;
         return true;
       }}
-      overlay={tilt.on ? <TiltTouches pending={pending} over={moment === "over"} /> : undefined}
-      footer={tilt.on ? undefined : () => <TouchStrip pending={pending} over={moment === "over"} launch={moment === "launch"} noTilt={tilt.lost} />}
+      overlay={
+        tilt.on ? (
+          <TiltTouches pending={pending} over={moment === "over"} />
+        ) : drags ? (
+          <DragTouches pending={pending} over={moment === "over"} hint={moment === "launch" || moment === "early"} noTilt={tilt.lost} />
+        ) : undefined
+      }
+      footer={tilt.on || drags ? undefined : () => <TouchStrip pending={pending} over={moment === "over"} launch={moment === "launch"} noTilt={tilt.lost} />}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -285,7 +332,7 @@ export const vertigoPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: VERTIGO_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "vertigo", seed: 1, vertigoRev: 2 }) satisfies VertigoPuzzleData,
+  generate: () => ({ type: "vertigo", seed: 1, vertigoRev: VERTIGO_REV_DEALT }) satisfies VertigoPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

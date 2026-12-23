@@ -241,6 +241,7 @@ import { prCheckpoint, puckRushGameFor } from "@/lib/arcade/puckrush";
 import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
 import { vertigoGameFor, vgCheckpoint } from "@/lib/arcade/vertigo";
 import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
+import { VERTIGO_V3_DEAL } from "@/lib/duel/vertigoDealV3.server";
 import { opCheckpoint, outpostGameFor, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
 import { OUTPOST_DEAL_CROSSING } from "@/lib/duel/outpostDealCrossing.server";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
@@ -1780,6 +1781,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `snake/loops-${lv}`, game: snakeGameFor(18, lv), checkpoint: snakeCheckpoint, mode: "events" as const, rate: 60, encode: encodeSnakeRun, replay: (seed: number, raw: string) => replaySnakeRun(seed, raw, 18, lv), seedFor: (n: number) => SNAKE18_DEALS[lv][n % SNAKE18_DEALS[lv].length]! })),
   // Pinball pinRev 12 (the taller table, 22 Dec 2026) at every level, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/v12/${lv}`, game: pinball12For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 12, lv) })),
+  // Vertigo vertigoRev 3 (drag from anywhere, 23 Dec 2026) at every level on its proved courses, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `vertigo/drag-${lv}`, game: vertigoGameFor(lv, 3), checkpoint: vgCheckpoint, mode: "events" as const, rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 3, lv), seedFor: (n: number) => VERTIGO_V3_DEAL[lv][n % VERTIGO_V3_DEAL[lv].length]! })),
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

@@ -70,7 +70,7 @@ export function VertigoSteerChoice() {
         : steer === "tilt"
           ? "Hold it how you like to play, then tap Ready."
           : steer === "drag"
-            ? "Slide a thumb in the strip at the bottom."
+            ? "Slide a thumb anywhere on the screen."
             : "Change it any time in the game menu or Settings.";
   return (
     <div data-vertigo-steer-choice={steer ?? "ask"} className="flex w-full shrink-0 flex-col gap-1 text-center">

@@ -8,12 +8,13 @@ import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { bastionDealSeedV8 } from "./bastionDealV8.server";
 import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
-import { VERTIGO_REV, VERTIGO_REV_DEALT, vgLevelOf } from "@/lib/arcade/vertigo";
+import { VERTIGO_REV, VERTIGO_REV_DEALT, VERTIGO_REV_RACE, vgLevelOf } from "@/lib/arcade/vertigo";
 import { SHIFT_REV_DEALT } from "@/lib/arcade/nightshift";
 import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
 import { generateNightshift } from "./nightshiftDeal.server";
 import { nightshiftDealSeedV2 } from "./nightshiftDealV2.server";
 import { vertigoDealSeedV2 } from "./vertigoDealV2.server";
+import { vertigoDealSeedV3 } from "./vertigoDealV3.server";
 import { OUTPOST_REV, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
 import { OUTPOST_DEAL_CROSSING } from "./outpostDealCrossing.server";
 import type { Level } from "@/lib/levels/levels";
@@ -829,8 +830,10 @@ export function pinShiftPreHeist(on: boolean): boolean {
 }
 
 export function generateVertigo(level?: unknown): VertigoPuzzleData {
-  // vertigoRev 2 (22 Dec 2026, docs/gameplay/games/vertigo.md): the race, from its own proved deal (vertigoDealV2.server.ts).
-  if (!dealPinned("vertigoPreRace")) return { type: "vertigo", seed: vertigoDealSeedV2(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_DEALT };
+  // vertigoRev 3 (23 Dec 2026, docs/gameplay/games/vertigo.md): drag from anywhere, on the race's courses proved for drag and tilt.
+  if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag")) return { type: "vertigo", seed: vertigoDealSeedV3(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_DEALT };
+  // vertigoRev 2 (22 Dec 2026): the race, from its own proved deal (vertigoDealV2.server.ts).
+  if (!dealPinned("vertigoPreRace")) return { type: "vertigo", seed: vertigoDealSeedV2(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_RACE };
   // Vertigo (vertigoRev 1, Dec 2026): any seed. The deal (src/lib/arcade/vertigo.ts vgDeal) draws the level's course
   // again until the oracle takes every gem and reaches the gate on it, so every seed's run reaches 200 (the oracle's run
   // plays through the server's replay; vertigo-check). The level is stamped by the deal itself.
@@ -841,6 +844,11 @@ export function generateVertigo(level?: unknown): VertigoPuzzleData {
 export function pinVertigoPreRace(on: boolean): boolean {
   return setDealPin("vertigoPreRace", on);
 }
+/** Checks written for vertigoRev 2: deal Vertigo as before drag from anywhere (returns the previous setting). */
+export function pinVertigoPreDrag(on: boolean): boolean {
+  return setDealPin("vertigoPreDrag", on);
+}
+
 export function generateOutpost(level?: Level): OutpostPuzzleData {
   // outpostRev 2 (22 Dec 2026): The Crossing. Normal and every level deal from their own 120 proved seeds
   // (scripts/outpost-crossing-deal.ts). outpostPreCrossing: outpostRev 1 as rooms dealt it before.

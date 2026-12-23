@@ -35,7 +35,9 @@ import { hashInts } from "./cards/cards";
 export const VERTIGO_REV = 1;
 /** 22 Dec 2026: the race (split routes, recovery, finish and speed). */
 export const VERTIGO_REV_RACE = 2;
-export const VERTIGO_REV_DEALT = VERTIGO_REV_RACE;
+/** 23 Dec 2026: drag from anywhere on the play area (vertigoDrag.ts). The race's own rules: the sim plays and scores it as rev 2, on courses proved for drag and for tilt. */
+export const VERTIGO_REV_DRAG = 3;
+export const VERTIGO_REV_DEALT = VERTIGO_REV_DRAG;
 export const VG_RUN_TICKS = 60 * 45;
 export const VG_INPUT = 1;
 
@@ -984,7 +986,9 @@ export const VG_STD_SPEC_RACE: StdSpec = {
     { key: "pace", label: "Speed", max: VG2_SPEED, how: "a finish only: all of it at the course's target time, none at the 45-second buzzer" },
   ],
 };
-export const vgStdSpec = (rev?: number | null): StdSpec => ((rev ?? 1) >= VERTIGO_REV_RACE ? VG_STD_SPEC_RACE : VG_STD_SPEC);
+/** vertigoRev 3: the race's own two parts. */
+export const VG_STD_SPEC_DRAG: StdSpec = { ...VG_STD_SPEC_RACE, rev: VERTIGO_REV_DRAG };
+export const vgStdSpec = (rev?: number | null): StdSpec => ((rev ?? 1) >= VERTIGO_REV_DRAG ? VG_STD_SPEC_DRAG : (rev ?? 1) >= VERTIGO_REV_RACE ? VG_STD_SPEC_RACE : VG_STD_SPEC);
 
 /** The share of the course reached, in `of` parts (the race strip's progress). */
 export function vgCourseShare(s: VgState, of: number): number {

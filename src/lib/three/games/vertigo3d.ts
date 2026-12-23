@@ -1,13 +1,14 @@
 /**
- * Vertigo's 3D view (Dec 2026; display only, never read by the sim). The signed round-3 look (#752): the Dart on the
+ * Vertigo's 3D view (Dec 2026; display only, never read by the sim). The signed round-3 look (#752): the ball on the
  * floating course above the clouds, through the very chase camera the 2D renderer uses (vertigoView.ts vgCamera), so a
  * piece is drawn at the same screen point either way.
  *
  * Scene frame (three.js, y up): a course point (distance s, across u, lift) is vgScenePt(layout, s, u, lift). The decks,
  * glass, tiles, sliding platforms, strips and the gate are built here from the deal's pieces and the same layout, each
  * at the sim's own widths (the bounds rule: the deck's edges are the sim's ±hw, the platform's the sim's ±pw at
- * vgMoverX, a gem's half width VG_GEM_R). The Dart, the gems, the flame and the masts come from the Blender file
- * (scripts/three-art/vertigo.py); the Dart is scaled so its half span is the sim's VG_DART_HW. The sky behind is the
+ * vgMoverX, a gem's half width VG_GEM_R). The gems and the masts come from the Blender file (scripts/three-art/vertigo.py);
+ * the ball (Joe, 23 Dec 2026) is built here, its radius the sim's VG_DART_HW, and rolls, leans, hops and squashes as
+ * vertigoBall.ts reads it from the state, its shadow on the deck. The sky behind is the
  * 2D renderer's own painting (drawVertigoSky); the pills, the juice, the fireworks and the finish are the 2D overlay
  * (drawVertigoOverlay) drawn over this view.
  */
@@ -17,10 +18,10 @@ import {
   BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
+  CircleGeometry,
   Color,
   DoubleSide,
   Fog,
-  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -37,8 +38,10 @@ import {
   VG_BACK, VG_BOOST_TICKS, VG_DART_HW, VG_FALL, VG_FINISH, VG_GAP, VG_GEM_R, VG_GLASS, VG_LAUNCH, VG_MOVER, VG_MOVER_LEAD, VG_MOVER_PW,
   VG_START, VG_TILES, VG_TILE_COLS, VG_U, vgAfterGap, vgDealOf, vgMoverX, vgNext, type VgCourse, type VgPiece, type VgState,
 } from "@/lib/arcade/vertigo";
-import { VERTIGO_FX, drawFireworks, drawVertigoOverlay, drawVertigoSky, vgLiveView, vgNoteTrail } from "@/lib/arcade/vertigo.renderer";
-import { VG_BANK_MAX, VG_HOVER, vgCamera, vgDartAt, vgHeading, vgLayout, vgPieceLayout, vgPt, vgScenePt, vgStateLayout, type VgLayout } from "@/lib/arcade/vertigoView";
+import { BALL_DARK, BALL_LIGHT, BALL_RING, VERTIGO_FX, drawFireworks, drawVertigoOverlay, drawVertigoSky, vgLiveView, vgNoteTrail } from "@/lib/arcade/vertigo.renderer";
+import { VG_BALL, vgBallMemory, vgBallPanel, vgBallPose, vgNoteBall } from "@/lib/arcade/vertigoBall";
+import { reducedMotion } from "@/lib/arcade/art.renderer";
+import { VG_HOVER, vgCamera, vgDartAt, vgLayout, vgPieceLayout, vgScenePt, vgStateLayout, type VgLayout } from "@/lib/arcade/vertigoView";
 import type { Vec3 } from "../projection";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
@@ -47,7 +50,7 @@ import type { ThreeView, ThreeViewModule } from "../view";
 import { VERTIGO_3D_URL } from "./vertigo3d.data";
 
 const cu = (v: number) => v / VG_U;
-/** The Dart's scale: the hull's half span (0.21 in its own frame) is the sim's VG_DART_HW. */
+/** The .glb's old craft at the sim's half span: no longer drawn (three-vertigo-check still measures the file's model). */
 export const VG_DART_SCALE = cu(VG_DART_HW) / 0.21;
 /** A gem's drawn shape: its half width is the sim's pickup radius; a little taller than wide, as the 2D diamond. */
 export const VG_GEM_SHAPE = { across: cu(VG_GEM_R), tall: cu(VG_GEM_R) * 1.25 } as const;
@@ -108,6 +111,40 @@ function range(a: number, b: number, step: number): number[] {
   return out;
 }
 
+/** The ball at radius 1, its axle along x, as groups of light panels, dark panels and the hubs' rings (vgBallPanel). */
+function ballGeometry(): BufferGeometry {
+  const A = 20;
+  const T = 48;
+  const pos: number[] = [];
+  const faces: [number[], number[], number[]] = [[], [], []];
+  for (let i = 0; i <= A; i++) {
+    const a = (i / A) * Math.PI;
+    for (let j = 0; j <= T; j++) {
+      // x along the axle, z back (ahead is −z), y up: the turn runs from ahead to up, as the 2D ball's.
+      const t = (j / T) * Math.PI * 2;
+      pos.push(Math.cos(a), Math.sin(a) * Math.sin(t), -Math.sin(a) * Math.cos(t));
+    }
+  }
+  for (let i = 0; i < A; i++) {
+    for (let j = 0; j < T; j++) {
+      const k = i * (T + 1) + j;
+      const q = faces[vgBallPanel(Math.cos(((i + 0.5) / A) * Math.PI), ((j + 0.5) / T) * Math.PI * 2)];
+      q.push(k, k + 1, k + T + 2, k, k + T + 2, k + T + 1);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  // On a unit ball a point is its own normal.
+  g.setAttribute("normal", new BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(faces.flat());
+  let at = 0;
+  faces.forEach((f, m) => {
+    g.addGroup(at, f.length, m);
+    at += f.length;
+  });
+  return g;
+}
+
 interface Tile {
   mesh: Mesh;
   mid: number;
@@ -124,8 +161,10 @@ class VertigoView implements ThreeView<VgState> {
   private readonly owned: { dispose(): void }[] = [];
   private readonly L: VgLayout;
   private readonly course: VgCourse;
-  private readonly dart: Mesh;
-  private readonly flame: Mesh;
+  private readonly ball: Mesh;
+  private readonly shadow: Mesh;
+  private readonly shadowMat: MeshBasicMaterial;
+  private readonly rolled = vgBallMemory();
   private readonly gems: Mesh[] = [];
   private readonly tiles: Tile[] = [];
   private readonly movers: Mover[] = [];
@@ -323,13 +362,18 @@ class VertigoView implements ThreeView<VgState> {
       scene.add(m);
       this.gems.push(m);
     });
-    // The Dart, its flame and its glow.
-    this.dart = this.propMesh(props, "dart");
-    this.dart.matrixAutoUpdate = false;
-    scene.add(this.dart);
-    this.flame = this.propMesh(props, "flame");
-    this.flame.matrixAutoUpdate = false;
-    scene.add(this.flame);
+    // The ball, its shadow and, while a boost burns, its glow.
+    this.ball = add(ballGeometry(), std(BALL_LIGHT, 0, 0.45));
+    this.ball.name = "ball";
+    this.ball.material = [this.ball.material as Material, std(BALL_DARK, 0, 0.45), std(BALL_RING, 0, 0.5)];
+    this.ball.matrixAutoUpdate = false;
+    this.ball.frustumCulled = false;
+    this.shadowMat = new MeshBasicMaterial({ color: new Color("#04030F"), transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }); // design-lint-ignore: 3D game art
+    this.owned.push(this.shadowMat);
+    this.shadow = add(new CircleGeometry(1, 28), this.shadowMat);
+    this.shadow.name = "ball-shadow";
+    this.shadow.matrixAutoUpdate = false;
+    this.shadow.renderOrder = 1;
     this.glow = new PointLight(new Color("#73E6FF"), 2.5, 2.5, 1.6); // design-lint-ignore: 3D game art
     scene.add(this.glow);
     // The trail: a ribbon through the view's memory of recent places (rebuilt each frame).
@@ -451,36 +495,34 @@ class VertigoView implements ThreeView<VgState> {
       g.position.set(...vgScenePt(vgStateLayout(L, gem), cu(gem.s), cu(gem.u), VG_HOVER + cu(gem.h)));
       g.rotation.y = s.tick * 0.04 + i;
     });
-    // The Dart: its frame from the heading and the steering's bank (as the 2D renderer's).
+    // The ball as it has rolled (scene axes: vgPt's (x, y, z) is (x, z, −y) here), squashed along the world's up.
     const falling = s.phase === VG_FALL;
-    const LS = vgStateLayout(L, s);
-    const L0 = vgPt(LS, d.s, d.u, d.lift);
-    // The course's own heading at the Dart (no yaw: its wing tips stay on the sim's box across the course).
-  const th = vgHeading(LS, d.s);
-  const fx = Math.sin(th);
-  const fy = Math.cos(th);
-    const bank = falling ? 1.9 + (s.tick - s.fallTick) * 0.08 : Math.max(-VG_BANK_MAX, Math.min(VG_BANK_MAX, cu(s.tu - s.u) * 0.9));
-    const cb = Math.cos(bank);
-    const sb = Math.sin(bank);
-    // Scene axes: right (fy, 0, fx)·(Blender (rx, ry) = (fy, −fx) → scene (fy, 0, fx)), up y, ahead (fx, 0, −fy).
-    const right = new Vector3(fy, 0, fx);
-    const up = new Vector3(0, 1, 0);
-    const xAxis = right.clone().multiplyScalar(cb).addScaledVector(up, sb);
-    const yAxis = right.clone().multiplyScalar(-sb).addScaledVector(up, cb);
-    const zAxis = new Vector3(-fx, 0, fy);
-    const m = new Matrix4().makeBasis(xAxis, yAxis, zAxis).scale(new Vector3(VG_DART_SCALE, VG_DART_SCALE, VG_DART_SCALE));
-    m.setPosition(L0[0], L0[2], -L0[1]);
-    this.dart.matrix.copy(m);
-    this.flame.matrix.copy(m);
-    this.flame.visible = s.boost > 0 && !falling;
-    this.glow.position.set(L0[0], L0[2] - 0.1, -L0[1]);
-    this.glow.color.set(s.boost > 0 ? "#FFAA55" : "#73E6FF"); // design-lint-ignore: 3D game art
-    this.glow.visible = !falling;
+    vgNoteBall(this.rolled, L, s);
+    const pose = vgBallPose(L, s, this.rolled, reducedMotion());
+    const r = VG_BALL.r;
+    const axis = (v: readonly [number, number, number], k: number) => new Vector3(v[0] * k, v[2] * k * pose.squash, -v[1] * k);
+    this.ball.matrix.makeBasis(axis(pose.axle, r), axis(pose.up, r), axis(pose.ahead, -r)).setPosition(pose.centre[0], pose.centre[2], -pose.centre[1]);
+    // Its shadow stays on the deck, smaller and fainter the higher the ball is; none over a gap.
+    this.shadow.visible = pose.shadow !== null;
+    if (pose.shadow !== null) {
+      const LS = vgStateLayout(L, s);
+      const k = Math.min(1, pose.height / 0.8);
+      const w = r * (0.96 - 0.3 * k);
+      const o = new Vector3(...vgScenePt(LS, d.s, d.u, pose.shadow + 0.014));
+      const x = new Vector3(...vgScenePt(LS, d.s, d.u + 1, pose.shadow + 0.014)).sub(o).setLength(w);
+      const y = new Vector3(...vgScenePt(LS, d.s + 0.1, d.u, pose.shadow + 0.014)).sub(o).setLength(w);
+      this.shadow.matrix.makeBasis(x, y, new Vector3().crossVectors(x, y).normalize()).setPosition(o);
+      this.shadowMat.opacity = 0.62 - 0.27 * k;
+    }
+    this.glow.position.set(pose.centre[0], pose.centre[2] + r, -pose.centre[1]);
+    this.glow.color.set("#FFAA55"); // design-lint-ignore: 3D game art
+    this.glow.visible = s.boost > 0 && !falling;
     this.updateTrail(s, view?.trail ?? []);
     this.host.setCamera(vgCamera(L, s, size.width, size.height));
     this.host.render(size.width, size.height, ratio);
   }
 
+  /** The glow behind the ball, on the deck it rolled along (as high as its hop in the air). */
   private updateTrail(s: VgState, mem: readonly { s: number; u: number; lift: number; boost: boolean; route?: number }[]): void {
     const N = this.trailPos.length / 6;
     const pts = s.phase === VG_LAUNCH || s.phase === VG_BACK ? [] : mem.slice(-N);
@@ -490,8 +532,8 @@ class VertigoView implements ThreeView<VgState> {
       const m = pts[Math.min(k, pts.length - 1)];
       const f = pts.length > 1 ? Math.min(k, pts.length - 1) / (pts.length - 1) : 0;
       const w = 0.045 * (0.15 + 0.85 * f);
-      const a: Vec3 = m ? vgScenePt(vgStateLayout(this.L, m), m.s, m.u - w, m.lift + 0.02) : [0, -100, 0];
-      const b: Vec3 = m ? vgScenePt(vgStateLayout(this.L, m), m.s, m.u + w, m.lift + 0.02) : [0, -100, 0];
+      const a: Vec3 = m ? vgScenePt(vgStateLayout(this.L, m), m.s, m.u - w, m.lift - VG_HOVER + 0.02) : [0, -100, 0];
+      const b: Vec3 = m ? vgScenePt(vgStateLayout(this.L, m), m.s, m.u + w, m.lift - VG_HOVER + 0.02) : [0, -100, 0];
       this.trailPos.set(a, k * 6);
       this.trailPos.set(b, k * 6 + 3);
       const glow = pts.length > 1 ? f * f * 0.1 : 0;

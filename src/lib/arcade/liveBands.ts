@@ -74,7 +74,7 @@ import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
 import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V2, PR_BAND_CURVE } from "./puckrush";
-import { VERTIGO_REV_DEALT, VG_STD_SPEC_RACE, VG_RACE_CURVE } from "./vertigo";
+import { VERTIGO_REV_DEALT, VG_STD_SPEC_DRAG, VG_RACE_CURVE } from "./vertigo";
 import { ALLEYROLL_REV_SUM, AR4_BAND_CURVE, AR4_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC_V4 } from "./swerve2";
 import { GOLDRUSH_REV_DEPOT, GOLDRUSH2_STD_SPEC } from "./goldrush2";
@@ -320,8 +320,8 @@ export const LIVE_BANDS = {
   slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },
   // Puck Rush (puckRev 2, 22 Dec 2026; born on the standard at puckRev 1): goals, accuracy and speed at every level.
   puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC_V2, born: true },
-  // Vertigo (Dec 2026): born on the arcade scoring standard; vertigoRev 2 (22 Dec 2026) is the race, Course 150 and Speed 50.
-  vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VG_RACE_CURVE, std: VG_STD_SPEC_RACE, born: true },
+  // Vertigo (Dec 2026): born on the arcade scoring standard; vertigoRev 2 (22 Dec 2026) is the race, Course 150 and Speed 50; vertigoRev 3 (23 Dec 2026) its drag from anywhere, scored the same.
+  vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VG_RACE_CURVE, std: VG_STD_SPEC_DRAG, born: true },
   // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): spin, speed lanes, the turning ring with a called cup, banks; four parts.
   // alleyRollRev 4 (22 Dec 2026, the agreed gameplay): the board's values summed to 200, one part.
   alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_SUM, curve: AR4_BAND_CURVE, std: AR4_STD_SPEC, born: true },

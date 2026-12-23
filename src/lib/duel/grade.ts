@@ -2120,7 +2120,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Vertigo (Dec 2026; vertigoRev 2, a race, 22 Dec 2026): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
+    // Vertigo (Dec 2026; vertigoRev 2, a race, 22 Dec 2026; 3 the same race): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
     case "vertigo": {
       const replayStart = performance.now();
       const run = replayVertigoRun(puzzle.seed, answer, puzzle.vertigoRev, puzzle.level);

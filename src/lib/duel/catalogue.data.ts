@@ -65,7 +65,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   blockfall: { name: "Blockzone", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Clear rows and build connected shapes that clear again when they fall." },
   alleyroll: { name: "Ringer", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Roll nine balls up the lane into the turning ring of cups." },
   puckrush: { name: "Puck Rush", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Score the target of goals past the keeper bot before time runs out." },
-  vertigo: { name: "Vertigo", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your run", goal: "Race the Dart to the finish gate." },
+  vertigo: { name: "Vertigo", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your run", goal: "Race the ball to the finish gate." },
   touchdown: { name: "Touchdown", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Land on every lunar pad in order with fuel to spare." },
   reactor: { name: "The Reactor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep every system in its band and run each emergency sequence." },
   outpost: { name: "Outpost", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your defence", goal: "Hold the outpost through every wave." },
