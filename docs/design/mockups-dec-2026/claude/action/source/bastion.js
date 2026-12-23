@@ -8,7 +8,7 @@ export const at = (x, y, z) => { const v = M.view, p = M.proj, X = x, Y = z, Z =
 const rz = (a, [x, y, z]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z], add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
 /** Each picture is a moment of a real run of the built game: mid-play and the start on Expert, a perfect win on Normal, a lost Expert run. */
 const ENDS = await (await fetch("./art/valley-ends.json")).json(), KEY = { start: "start", "win-1": "win", "win-2": "win", "win-3": "win1", "loss-1": "loss", "loss-2": "loss1", "loss-3": "loss1" }[frame];
-export const ST = KEY ? ENDS[KEY] : await (await fetch("./art/valley-state.json")).json(), U = 0.05;
+export const PLAY = frame === "start" || frame === "mid", ST = PLAY ? (await (await fetch("./art/valley-play.json")).json())[frame] : KEY ? ENDS[KEY] : await (await fetch("./art/valley-state.json")).json(), U = 0.05;
 /** The game's own view: 400 units behind the wall, 470 up, looking level, the horizon 130 px down (bastionValley.ts VALLEY_K, _HORIZON_Y, _WALL_Y). */
 export const FIELD = { eye: [0, 470 * U, 400 * U], target: [0, 470 * U, -100], up: [0, 1, 0], fovY: (2 * Math.atan(H / 800) * 180) / Math.PI, near: 1, far: 1500, centreDown: 130 / H };
 const s_ = (z) => 400 / (400 + Math.max(0, z));

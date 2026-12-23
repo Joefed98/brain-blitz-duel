@@ -136,12 +136,13 @@ def kids(o):
     out = [o]
     for c in o.children: out += kids(c)
     return out
-def throw_track(t, side=1):
+def throw_track(t, side=1, curl=False):
     """The near track is hit: it snaps at the front, whips up and spills off the wheels."""
     H = t[1]; L = [o for o in kids(H) if o.name.startswith("link") and o.location.x * side > 0]; n = len(L); keep = int(n * .36); r = random.Random(3); x0 = L[0].location.x
     P = [Vector(p) for p in ((x0, -2.45, .75), (x0 + .15, -3.0, 1.30), (x0 + .35, -3.7, 1.75), (x0 + .55, -4.5, 1.55), (x0 + .75, -5.0, .85), (x0 + .95, -5.4, .18), (x0 + 1.2, -6.3, .08))]
+    if curl: P = [Vector(p) for p in ((x0, -2.2, .72), (x0 + .10, -2.75, 1.05), (x0 + .55, -3.2, .75), (x0 + 1.05, -3.45, .16), (x0 + 1.75, -3.5, .06), (x0 + 2.45, -3.2, .06), (x0 + 2.95, -2.6, .06))]
     def at(q): q = min(.999, max(0, q)) * (len(P) - 1); i = int(q); f = q - i; a, b, c, d = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]; return .5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3)
-    fly = 40
+    fly = 28 if curl else 40
     for i, o in enumerate(L):
         if i < keep: continue
         j = i - keep
@@ -219,8 +220,8 @@ def stage(only=None):
     if w("gun"): g = turret_gun(); place_gun(g); G["gun"] = kids(g)
     if any(w(k) for k in ("heavy", "medium", "scout1", "scout2")):
         for k, t in attack().items(): G[k] = kids(t[0])
-    for n, f, c in (("t-heavy", heavy, ()), ("t-medium", medium, ()), ("t-scout", scout, ()), ("t-heavyx", heavy, ())):
-        if only and n in only: r, Hh, T = f(*c); r.location = (0, 0, 0); n[-1] == "x" and throw_track((r, Hh, T), 1); G[n] = kids(r); TUR.update(o.name for o in kids(T)); ORG[n] = tuple(T.location)
+    for n, f, c in (("t-heavy", heavy, ()), ("t-medium", medium, ()), ("t-scout", scout, ()), ("t-heavyx", heavy, ()), ("t-mediumx", medium, ())):
+        if only and n in only: r, Hh, T = f(*c); r.location = (0, 0, 0); n[-1] == "x" and throw_track((r, Hh, T), 1, n == "t-mediumx"); G[n] = kids(r); TUR.update(o.name for o in kids(T)); ORG[n] = tuple(T.location)
     if w("wreck"): G["wreck"] = kids(wreck()[0])
     return G
 if __name__ == "__main__" and "passes" in sys.argv:
@@ -236,7 +237,7 @@ if __name__ == "__main__" and "passes" in sys.argv:
     im.file_format = "OPEN_EXR_MULTILAYER"; im.color_depth = "16"; s.render.filepath = "../assets/.build/passes.exr"
     if "rack" in sys.argv: r = s.render; r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = .58, 1, 0, .36; r.filepath = r.filepath.replace("passes.exr", "rack.exr")
     bpy.ops.render.render(write_still=True); json.dump(ids, open("../assets/.build/ids.json", "w")); print("wrote passes", ids, flush=True)
-SIZE = {"t-heavyx": 2048, "t-heavy": 2048, "t-medium": 2048, "t-scout": 2048, "heavy": 2048, "medium": 2048, "gun": 2048, "wall": 2048, "bridge": 2048, "scout1": 1024, "scout2": 1024, "wreck": 1024, "castle": 1024, "rocks": 1024, "mountains": 2048}
+SIZE = {"t-heavyx": 2048, "t-mediumx": 2048, "t-heavy": 2048, "t-medium": 2048, "t-scout": 2048, "heavy": 2048, "medium": 2048, "gun": 2048, "wall": 2048, "bridge": 2048, "scout1": 1024, "scout2": 1024, "wreck": 1024, "castle": 1024, "rocks": 1024, "mountains": 2048}
 def bake(name, L):
     """One mesh, one map: colour with its wear, dust and corner shade; roughness and metal beside it."""
     n = SIZE[name]; s = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); mats = []; ob = []

@@ -16,18 +16,33 @@ Play area: 390 × 792 px, or 375 × 615 px on the smaller phone. Earlier rounds 
 
 - **Swerve**: the bottom control strip, the words and the shard count are gone and the ship, rocks and Lance are far bigger and more detailed, so you steer by the picture instead of the panel.
 - **Orbit**: the flat picture is now a journey in depth toward the sun, with the route, rings and rocks all in view and energy shown by the exhaust and trail, so you read where to go and when to let go from the scene itself.
-- **Iron Wall**: the drawn valley is now a real 3D one on the same map, calm and rich in colour, with each tank type in its own clear paint and the labels gone (shells by the breech, the reload ring on the gun, damage on the wall itself), so you read the attack at a glance.
+- **Iron Wall**: the drawn valley is now a real 3D one on the same map, calm and rich in colour, with each tank type in its own clear paint and the labels gone (shells by the breech, wall health and the wave as lamps on the gun's shield, the reload mark beside the crosshair), so you read the attack at a glance.
 - **High Rise**: the tower stands on a real street, every floor is a deep slab with lit rooms behind glass, the folded steel supports are bright orange, and the rows above the play area are gone (the next two floors, the wind and the hearts live on the crane), so one glance shows which side is held up and what comes next.
 - **Vertigo**: the board and hero are now a polished metal ball on a stone-and-grass road between floating green islands, with the control strip and level label gone, so the height is real and you read the road, not the panel.
 
 ## Iron Wall: the map
 
-From `src/lib/arcade/bastion*.ts` on `claude/gameplay-batch-dec22`. Every frame is a moment of a real simulated run: the start and mid-play on Expert (seed 207), the win a perfect 200 on Normal (seed 9), the loss on Expert (seed 22). The mid-play frame is tick 2022 of its run; every tank is in the lane and at the distance the game has it.
+From `src/lib/arcade/bastion*.ts` on `claude/gameplay-batch-dec22`. Every frame is a moment of a real simulated run: the start (seed 207) and mid-play (seed 589) on Expert, the win a perfect 200 on Normal (seed 9), the loss on Expert (seed 22). The mid-play frame is tick 1461 of its run, an early reload with two shells left; every tank is in the lane and at the distance the game has it.
 
+- `sheet-map.jpg` marks the lanes on an earlier mid-play moment (seed 207, tick 2022), in the paint and tank size of that round.
 - **4 lanes**, all drawn at every level. Tanks use 2 on Easy, 3 on Normal and Hard, 4 on Expert.
 - **3 entry points**: A, far left of centre (Bridge road and Hillside road, which part at the junction); B, the left edge (West road); C, the right edge (Crossing road, Expert only).
 - All four lanes cross the river but the game has one bridge. The other three are drawn as two fords (West, Crossing) and a causeway (Hillside).
 - The Crossing and Hillside roads cross at two different heights in the game's numbers. The mockup lifts the Crossing road to meet the other.
+
+## Iron Wall: the start and mid-play, redrawn after the critiques
+
+The win and loss frames are from the round before and wait for their own pass, so they still show the older paint and tank size.
+
+- **Tanks**: 1.4 times the size the game draws today, in the same places. The build would have to grow the target areas with them (`VALLEY_KINDS`), so that what is drawn is what is hit. A heavy at this size is wider than its road and the stone bridge, which would need widening too.
+- **Colours**: heavy red, medium blue, scout white, each turret a shade lighter than its hull, the tracks dark.
+- **Wall health**: ten stones on the gun's left shield, one for every ten points. **The wave**: five numbered lamps under them, the current one lit.
+- **Reload mark**: a crescent beside the crosshair, only while reloading. The dial on the gun no longer carries it.
+- **Shells**: five in a row on the right shield, each clear of the next; used ones leave an empty cup.
+
+## Orbit: the start and mid-play, redrawn after the critiques
+
+The rocket is about 1.3 times its last size at the start and 1.5 times in mid-play, inked round with a dark line, and the ring falls dark just around it. Its exhaust and trail are blue on a warm ring and orange on a cool one, so they never match it; energy still shows in their length and brightness. The clip, the crash, the win and the loss still show the rocket of the round before.
 
 ## Orbit: what the pictures add to the game
 
