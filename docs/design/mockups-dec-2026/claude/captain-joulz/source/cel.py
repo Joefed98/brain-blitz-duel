@@ -377,7 +377,7 @@ def shade(g, names, px, J, look=None):
     aa = lambda dist, r_: np.clip(r_ - dist + 0.5, 0, 1)
     k_in = aa(din, np.where(np.isin(idm, soft_ids), ri * 0.75, ri)) * on
     # coloured lines inside, dark round the outside
-    fine_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(("vent", "armourvalve", "armourport", "armourboss", "trimboss", "trimport", "trimridge", "trimbrow", "trimkeel", "trimtemple", "neckseal", "armourneck"))])  # the helmets' small parts
+    fine_ = np.isin(idm, [i + 1 for i, n in enumerate(names) if n.startswith(("vent", "armourvalve", "armourport", "armourboss", "trimboss", "trimport", "trimridge", "trimbrow", "trimkeel", "trimtemple", "earlightbolt", "earlighttemple", "earlightcheek", "neckseal", "armourneck"))])  # the helmets' small parts
     k_in = np.where(ndi.binary_dilation(fine_, iterations=max(1, int(ri))), aa(din, ri * 0.45) * on, k_in)
     dark = ink
     col = col * (1 - k_in[..., None]) + dark * k_in[..., None]

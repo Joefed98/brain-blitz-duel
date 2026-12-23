@@ -1,9 +1,10 @@
-// Moon Climb, flat: today's straight-on shaft with its brick walls, moon and pagodas, redrawn in clean shapes and lit by the moon. The level and the Captain's place are the 3D-look screen's "mid".
+// Moon Climb, flat: today's straight-on shaft with its brick walls, moon and pagodas, redrawn in clean shapes and lit by the moon. The levels and the Captain's places are the ones Joe approved (ricochet/source/scene.js); the Captain is the drawn one (captain2d.js).
 import { TAU, clamp, mix, ease, rng, rgba, hash, glow, lin, rad, path, spline, at, hero, soft } from "/source/kit.js";
 import { SHOTS as LEVEL, lantern } from "/ricochet/source/scene.js";
-import { shape, rr, disc, clip, tint, leaf, spark } from "/round-final/source/flat.js";
-export const SPRITES = ["coil"];
-export const SHOTS = { mid: LEVEL.mid };
+import { shape, rr, disc, clip, tint, leaf, spark, ribbon } from "/round-final/source/flat.js";
+const pick = (...n) => Object.fromEntries(n.map((k) => [k, { blades: [], ice: [], moss: [], vines: [], sky: [], stars: [], niches: [], ledge: [], ...LEVEL[k] }]));
+export const SPRITES = { ready: 1.5, coil: 1.5, crouch: 1.5, celebrate: 1.5, victor: 1.5, wall: 1.5, hang: 1.5, hanglow: 1.5 };
+export const SHOTS = pick("start", "mid", "win-1", "win-2", "win-3", "loss-1", "loss-2", "loss-3");
 const WL = 56, WR = 334, ROW = 29;
 
 function moon(g, x, y, r) {
@@ -48,10 +49,11 @@ const haze = (g, y0, y1, c, a) => { g.fillStyle = lin(g, 0, y0, 0, y1, [[0, rgba
 function night(g, H, s, m) {
   g.fillStyle = lin(g, 0, 0, 0, H, [[0, "#060919"], [0.26, "#0D1638"], [0.55, "#1A2C68"], [0.80, "#2A4488"], [1, "#35549C"]]); g.fillRect(0, 0, 390, H);
   const q = rng(23); for (let i = 0; i < 120; i++) { const x = 58 + q() * 274, y = q() * H * 0.62, r = 0.45 + q() * 0.55, d = Math.hypot(x - m[0], y - m[1]); if (d < 100) continue; disc(g, x, y, r, `rgba(226,234,255,${(0.35 + 0.6 * q()) * (1 - y / H)})`); }
-  for (const [x, y, r, a] of [[112, 44, 7, 0.95], [286, 66, 5, 0.8], [152, 128, 5, 0.75], [92, 232, 6, 0.8], [312, 174, 4.5, 0.6], [212, 24, 4, 0.65], [84, 396, 4, 0.5]]) spark(g, x, y, r, a);
+  for (const [x, y, r, a] of [[112, 44, 7, 0.95], [286, 66, 5, 0.8], [152, 128, 5, 0.75], [92, 232, 6, 0.8], [312, 174, 4.5, 0.6], [212, 24, 4, 0.65], [84, 396, 4, 0.5]]) if (Math.hypot(x - m[0], y - m[1]) > m[2] * 1.55) spark(g, x, y, r, a);
+  const z = s.blaze ?? 0; if (z) { glow(g, m[0], m[1], m[2] * 4.2, "#FFE2A0", 0.55 * z); glow(g, m[0], m[1], m[2] * 2.2, "#FFF3D0", 0.55 * z); }
   moon(g, ...m);
   cloud(g, 60, m[1] + 58, 150, 15, "#35477F", "#8FA0CC", 3); cloud(g, 196, m[1] + 84, 150, 17, "#3A4D88", "#D8CDB6", 8); cloud(g, 236, m[1] - 118, 112, 11, "#1F2E62", "#5F74B2", 5); cloud(g, 40, m[1] - 60, 96, 10, "#223268", "#6A7FBC", 12);
-  const b = H * 0.86 + 40;
+  const b = H * 0.86 + 40 + (s.summit === 0 ? 74 : s.out ? 26 : 0);
   ridge(g, b - 150, 26, 1.2, "#2B4286", "#5B78C0", H); haze(g, b - 170, H, "#5F80CC", 0.50);
   pagoda(g, 96, b - 34, 0.86, "#253A7C", "#1F3270", "#6C88CE", 6, "rgba(255,206,132,0.50)"); pagoda(g, 312, b - 42, 0.70, "#293F83", "#233776", "#6C88CE", 5, "rgba(255,206,132,0.44)");
   ridge(g, b - 58, 22, 3.6, "#233A7C", "#5673BC", H); haze(g, b - 100, H, "#587AC8", 0.42);
@@ -59,7 +61,7 @@ function night(g, H, s, m) {
   ridge(g, b + 30, 18, 5.1, "#182A60", "#4A66AE", H); haze(g, b - 40, H, "#3E5EAC", 0.40); haze(g, b - 330, H, "#3A59A8", 0.50);
 }
 
-function walls(g, H, sy, s, m) {
+function walls(g, H, sy, s, m, litAt) {
   const T = ["#3D4664", "#454F70", "#384160", "#49547A", "#414B6A"];
   for (const side of [0, 1]) {
     const x0 = side ? WR : 0, X = (u) => (side ? 390 - u : u), box = (u, y, w, h) => [side ? 390 - u - w : u, y, w, h];
@@ -76,10 +78,10 @@ function walls(g, H, sy, s, m) {
     }
     g.fillStyle = lin(g, X(0), 0, X(56), 0, [[0, "rgba(5,8,26,0.70)"], [0.55, "rgba(5,8,26,0.22)"], [1, "rgba(5,8,26,0)"]]); g.fillRect(x0, 0, 56, H);
     for (const [sd, Y] of s.niches) if (sd === side) { // a niche, and the lantern's light on the bricks round it
-      const y = sy(Y), x = X(32); glow(g, x, y, 74, "#FF7A3A", 0.62);
-      g.beginPath(); g.moveTo(x - 17, y + 22); g.lineTo(x - 17, y - 14); g.arc(x, y - 14, 17, Math.PI, 0); g.lineTo(x + 17, y + 22); g.closePath(); g.fillStyle = "#8A5A62"; g.fill();
-      g.beginPath(); g.moveTo(x - 13, y + 19); g.lineTo(x - 13, y - 14); g.arc(x, y - 14, 13, Math.PI, 0); g.lineTo(x + 13, y + 19); g.closePath(); g.fillStyle = "#2A1424"; g.fill(); glow(g, x, y, 17, "#FF6A2C", 0.7);
-      rr(g, x - 18, y + 19, 36, 4.5, 1.5, "#B97F72");
+      const y = sy(Y), x = X(32), on = litAt(Y); if (on > 0.05) glow(g, x, y, 74, "#FF7A3A", 0.62 * on);
+      g.beginPath(); g.moveTo(x - 17, y + 22); g.lineTo(x - 17, y - 14); g.arc(x, y - 14, 17, Math.PI, 0); g.lineTo(x + 17, y + 22); g.closePath(); g.fillStyle = tint("#454C6E", "#8A5A62", on); g.fill();
+      g.beginPath(); g.moveTo(x - 13, y + 19); g.lineTo(x - 13, y - 14); g.arc(x, y - 14, 13, Math.PI, 0); g.lineTo(x + 13, y + 19); g.closePath(); g.fillStyle = "#2A1424"; g.fill(); if (on > 0.05) glow(g, x, y, 17, "#FF6A2C", 0.7 * on);
+      rr(g, x - 18, y + 19, 36, 4.5, 1.5, tint("#6C769E", "#B97F72", on));
     }
     g.fillStyle = lin(g, 0, 0, 0, H, [[0, "rgba(180,198,246,0.55)"], [clamp(m[1] / H), "#FFF6DC"], [1, "rgba(168,190,244,0.45)"]]); g.fillRect(side ? WR - 1 : WL - 1.2, 0, 2.2, H); // the corner in the moonlight
     g.fillStyle = lin(g, X(57), 0, X(84), 0, [[0, "rgba(4,8,30,0.34)"], [1, "rgba(4,8,30,0)"]]); g.fillRect(side ? WR - 28 : WL + 1, 0, 27, H);
@@ -140,17 +142,71 @@ function ledge(g, x, y0, y1) { // the resting stone on its chain, between gold b
   for (const y of [y0 - 5, y1 - 5]) { rr(g, x - 19, y, 38, 10, 2.5, "#C98A22", "#0A0D20", 1.4); rr(g, x - 18, y + 1, 36, 4.6, 2, "#FFD766"); for (const q of [-12, 0, 12]) disc(g, x + q, y + 5, 1.5, "#7A4C0E"); }
 }
 
+const smoke = (g, x, y, a, sd) => { const p = []; for (let i = 0; i <= 7; i++) p.push([x + Math.sin(i * 1.0 + sd) * (1 + i * 1.0), y - i * 7]); g.save(); g.globalAlpha = a; ribbon(g, p, 5.5, 0.6, "#7C89B8"); ribbon(g, p.map(([u, v]) => [u - 0.8, v]), 2.2, 0.3, "#C3CCEC"); g.restore(); }; // a wick just gone out
+function court(g, y, H) { // the temple court he starts from: dressed slabs over the old foundation
+  g.fillStyle = "#1B2138"; g.fillRect(0, y, 390, H - y);
+  for (let c = 0; c < 5; c++) { rr(g, c * 78 + 1, y, 76, 17, 2.5, "#4C5880"); rr(g, c * 78 + 1, y, 76, 13.5, 2.5, c % 2 ? "#8492C0" : "#7886B6"); g.fillStyle = "rgba(236,242,255,0.75)"; g.fillRect(c * 78 + 4, y, 70, 1.6); }
+  for (let r = 0, Y = y + 18; Y < H; r++, Y += 31) for (let c = -1; c < 7; c++) { const x = c * 65 + (r % 2) * 32, t = ["#3D4664", "#454F70", "#384160", "#414B6A"][Math.floor(hash(c, r + 5) * 4)], k = tint(t, "#1B2138", clamp(r * 0.10)); rr(g, x + 1, Y + 1, 63, 29, 2.5, tint(k, "#1B2138", 0.42)); rr(g, x + 1, Y + 1, 63, 26, 2.5, k); g.fillStyle = "rgba(214,224,255,0.20)"; g.fillRect(x + 4, Y + 1, 57, 1.2); if (hash(c, r + 40) > 0.72) { g.strokeStyle = "rgba(16,20,42,0.55)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 22, Y + 2); g.lineTo(x + 27, Y + 10); g.lineTo(x + 23, Y + 17); g.stroke(); } }
+  g.fillStyle = lin(g, 0, y + 14, 0, y + 30, [[0, "rgba(5,8,26,0.45)"], [1, "rgba(5,8,26,0)"]]); g.fillRect(0, y + 17, 390, 14);
+}
+const EAVES = [78, 117, 156, 195, 234, 273, 312], arch = (x) => -7 * (1 - ((x - 195) / 140) ** 2);
+function summit(g, y, dark, m) { // the last bridge between two gatehouses: red lacquer, gold trim, blue tiled roofs that sweep up at the tip
+  const D = (c) => tint(c, "#10163A", 0.62 * dark), moonSide = (sd) => (sd ? m[0] < 334 : m[0] > 56);
+  for (const sd of [0, 1]) {
+    g.save(); if (sd) { g.translate(390, 0); g.scale(-1, 1); }
+    rr(g, -4, y + 9, 78, 15, 2.5, D("#46527A"), "#0A0D20", 1.6); rr(g, -4, y + 9, 78, 9, 2.5, D("#8C9BCB")); g.fillStyle = D("#DCE6FF"); g.fillRect(-4, y + 9.4, 76, 1.5); rr(g, -4, y + 24, 66, 10, 2, D("#39446A"), "#0A0D20", 1.4); g.fillStyle = D("#6574A2"); g.fillRect(-4, y + 25, 64, 1.4);
+    g.fillStyle = D("#7C1420"); g.fillRect(-4, y - 40, 52, 49); for (const [x, w] of [[4, 13], [24, 13]]) { rr(g, x, y - 34, w, 36, 1.4, D("#3A0A18")); g.fillStyle = D("#C99334"); g.fillRect(x + w / 2 - 0.6, y - 34, 1.2, 36); g.fillRect(x, y - 18, w, 1.2); } for (const [x, w] of [[-4, 6], [18.5, 4], [41, 8]]) { g.fillStyle = D("#C0282E"); g.fillRect(x, y - 40, w, 49); g.fillStyle = D("#F0645A"); g.fillRect(x + w - 1.6, y - 40, 1.6, 49); } g.fillStyle = D("#E6AE3E"); g.fillRect(-4, y + 5, 54, 3); g.fillRect(-4, y - 41, 54, 4); g.strokeStyle = "#0A0D20"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(49.6, y - 40); g.lineTo(49.6, y + 9); g.stroke();
+    const roof = () => { g.beginPath(); g.moveTo(-6, y - 112); g.lineTo(9, y - 112); g.bezierCurveTo(17, y - 74, 40, y - 54, 74, y - 50); g.quadraticCurveTo(82, y - 50, 84, y - 60); g.quadraticCurveTo(92, y - 42, 74, y - 38); g.lineTo(-6, y - 38); g.closePath(); };
+    roof(); g.fillStyle = D("#2C4A94"); g.fill(); g.save(); roof(); g.clip();
+    for (let i = 0; i < 11; i++) { const x = -4 + i * 8.4; g.beginPath(); g.moveTo(-4 + i * 1.35, y - 114); g.bezierCurveTo(-2 + i * 1.9, y - 74, x * 0.66, y - 56, x, y - 34); g.strokeStyle = D("#17285E"); g.lineWidth = 3.4; g.stroke(); g.beginPath(); g.moveTo(-3 + i * 1.35, y - 114); g.bezierCurveTo(0 + i * 1.9, y - 74, (x + 3) * 0.66, y - 56, x + 3.4, y - 34); g.strokeStyle = D("#7FA0E8"); g.lineWidth = 1.5; g.stroke(); }
+    g.restore(); roof(); g.strokeStyle = "#0A0D20"; g.lineWidth = 1.7; g.stroke();
+    g.beginPath(); g.moveTo(-6, y - 41.5); g.lineTo(73, y - 41.5); g.quadraticCurveTo(87, y - 43, 84.6, y - 57); g.lineCap = "round"; for (const [w, c] of [[6.6, "#0A0D20"], [4.2, D("#E6A832")], [1.4, D("#FFEBA0")]]) { g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
+    if (moonSide(sd)) { g.beginPath(); g.moveTo(9, y - 112); g.bezierCurveTo(17, y - 74, 40, y - 54, 74, y - 50); g.strokeStyle = `rgba(226,236,255,${0.85 * (1 - 0.7 * dark)})`; g.lineWidth = 1.8; g.stroke(); }
+    g.restore();
+  }
+  const band = (d0, d1) => { g.beginPath(); for (let x = 52; x <= 338; x += 4) g.lineTo(x, y + arch(x) + d0); for (let x = 338; x >= 52; x -= 4) g.lineTo(x, y + arch(x) + d1); g.closePath(); };
+  band(0, 22); g.fillStyle = D("#8C1822"); g.fill(); g.strokeStyle = "#0A0D20"; g.lineWidth = 1.8; g.stroke(); band(1, 12); g.fillStyle = D("#D2343A"); g.fill();
+  for (let x = 62; x < 322; x += 19.4) { g.fillStyle = D("#7E1520"); g.fillRect(x, y + arch(x) + 2, 1.5, 11); g.fillStyle = D("#F07468"); g.fillRect(x + 1.5, y + arch(x) + 2, 1.1, 11); rr(g, x + 5.6, y + arch(x + 8) + 14.4, 8, 5.4, 1.4, D("#E6AE3E")); g.fillStyle = D("#FFE690"); g.fillRect(x + 6.6, y + arch(x + 8) + 14.8, 6, 1.4); }
+  band(-1, 2.4); g.fillStyle = D("#F2BC48"); g.fill(); band(-1, 0.4); g.fillStyle = D("#FFF3C0"); g.fill(); band(11.6, 13.4); g.fillStyle = D("#E6AE3E"); g.fill();
+}
+
 export function draw(g, S, s, w, h) {
-  const H = h, cy = s.cy * H, sy = (Y) => cy - Y, m = [s.moon[0], s.moon[1] * H, s.moon[2]];
-  night(g, H, s, m); walls(g, H, sy, s, m);
-  for (const [sd, Y] of s.niches) lantern(g, sd ? 358 : 32, sy(Y) + 1, 9.5, 1, { string: 9, moon: m });
+  const z = w / 390, H = h / z; g.save(); g.scale(z, z); g.w = 390; g.h = H;
+  const cy = s.cy * H, sy = (Y) => cy - Y, m = [s.moon[0], s.moon[1] * H, s.moon[2]], out = s.out ?? 0, top = s.summit ?? 1e4, reached = 40, up = s.summit !== undefined;
+  const litAt = (Y) => (Y <= reached || !out ? 1 : out >= 1 ? 0 : clamp(((1 - out) * (top - reached) + reached - Y) / 70 + 0.5)); // on a loss they go out from the summit down to the height he reached
+  night(g, H, s, m); if (up) { g.save(); g.beginPath(); g.rect(0, sy(top) + 24, 390, H); g.clip(); } walls(g, H, sy, s, m, litAt); if (up) g.restore();
+  for (const [sd, Y] of s.niches) { const q = litAt(Y), x = sd ? 358 : 32; lantern(g, x, sy(Y) + 1, 9.5, q, { string: 9, moon: m }); if (q < 0.5 && out) smoke(g, x, sy(Y) - 6, 0.75, Y); }
   for (const [sd, a, c] of s.ice) ice(g, sd, sy(c), sy(a)); for (const [sd, a, c] of s.moss) moss(g, sd, sy(c), sy(a)); for (const [sd, a, c] of s.vines) vines(g, sd, sy(c), sy(a));
   for (const [x, a, c] of s.ledge) ledge(g, x, sy(c), sy(a));
+  if (s.floor !== undefined) court(g, sy(s.floor), H);
+  if (up) {
+    const eave = (x) => (out ? clamp(s.eaves * 7 - (Math.abs(x - 195) / 39) * 1.6) : s.eaves ?? 0); if (s.eaves) for (const x of [66, 324]) glow(g, x, sy(top) + 46, 150, "#FF6A2C", 0.34 * clamp(s.eaves));
+    summit(g, sy(top), out ? clamp(1.2 - s.eaves * 1.35) : 0, m);
+    if (!s.rise) for (const x of EAVES) { const q = eave(x), y = sy(top) + arch(x); lantern(g, x, y + 43, 11, q, { string: 9, moon: m, sway: (hash(x, 3) - 0.5) * 0.12 }); if (q < 0.4) smoke(g, x, y + 32, out < 1 ? 0.95 : 0.5, x); }
+  }
   for (const [sd, Y] of s.blades) blade(g, sd, sy(Y));
   for (const [x, Y, r] of s.sky) lantern(g, x, sy(Y), r, 1, { moon: m, sway: 0.05 });
   for (const [x, Y, d] of s.stars) shuriken(g, x, sy(Y), d);
-  const Y = sy(0); // he slides down the wall, wound up
-  const q = rng(9); for (let i = 0; i < 9; i++) { const t = i / 9; disc(g, WL + 5 + q() * 11, Y - 46 - t * 92, 7.5 * (1 - t) + 1.5, `rgba(206,218,250,${0.40 * (1 - t)})`); }
-  for (const [x, k] of [[WL - 3, 1], [WL - 8, 0.7], [WL + 2, 0.5]]) { g.fillStyle = lin(g, 0, Y - 150, 0, Y - 20, [[0, "rgba(230,238,255,0)"], [1, `rgba(230,238,255,${0.7 * k})`]]); g.fillRect(x, Y - 150, 1.6, 130); }
-  hero(g, S, "coil", WL + 3, Y, { tall: 128, on: "bootL", flip: true, rim: { dir: [m[0] - 60, m[1] - (Y - 50)], col: "#F4F0DC", a: 0.95, d: 1.5 }, warm: { dir: [-1, 0.4], col: "#FF8A4A", a: 0.3 } });
+  if (s.rise) { // the temple's lanterns lift into the sky
+    const q = rng(97), R = s.rise, n = Math.round(mix(17, 46, R)), all = [], y0 = sy(0) - (R < 0.6 ? 36 : 96), y1 = H * (R < 0.6 ? 0.10 : 0.03);
+    for (let t = 0; t < 4000 && all.length < n; t++) { const d = Math.pow(q(), R < 0.6 ? 1.15 : 0.7), r = mix(20, 5, d) * (0.85 + 0.3 * q()), x = 6 + q() * 378, y = mix(y0, y1, clamp(d * 0.75 + q() * 0.4)); if (all.every((a) => Math.hypot(a[0] - x, (a[1] - y) * 0.8) > (a[2] + r) * 1.45 + 5)) all.push([x, y, r, q()]); }
+    all.sort((a, c) => a[2] - c[2]);
+    for (const [x, y, r, e] of all) if (Math.hypot((x - 200) / 66, (y - (sy(s.him[2]) - 66)) / 104) > 1 && !(r > 9 && Math.hypot(x - m[0], y - m[1]) < 40)) lantern(g, x, y, r, 1, { moon: m, sway: (e - 0.5) * 0.22 });
+  }
+  if (out) { const y = sy(reached + 40), t = sy(top) - 130; g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = lin(g, 0, t, 0, y, [[0, `rgba(20,24,58,${0.50 * out})`], [mix(0.35, 0.72, out), `rgba(30,36,80,${0.42 * out})`], [1, "rgba(30,36,80,0)"]]); g.fillRect(0, 0, 390, y); g.restore(); }
+
+  // the Captain
+  const [name, hx, hy, o] = s.him, Y = sy(hy), T = 128, rim = { dir: [m[0] - hx, m[1] - (Y - 50)], col: "#F4F0DC", a: 0.95, d: 1.9 };
+  if (o.slide) { // he slides down the wall, wound up
+    const q = rng(9); for (let i = 0; i < 9; i++) { const t = i / 9; disc(g, WL + 5 + q() * 11, Y - 46 - t * 92, 7.5 * (1 - t) + 1.5, `rgba(206,218,250,${0.40 * (1 - t)})`); }
+    for (const [x, k] of [[WL - 3, 1], [WL - 8, 0.7], [WL + 2, 0.5]]) { g.fillStyle = lin(g, 0, Y - 150, 0, Y - 20, [[0, "rgba(230,238,255,0)"], [1, `rgba(230,238,255,${0.7 * k})`]]); g.fillRect(x, Y - 150, 1.6, 130); }
+  }
+  if (o.land) { // the bridge takes him: dust rolls off the boards both ways
+    for (const d of [-1, 1]) for (const [u, v, r, a] of [[34, 5, 9, 0.75], [52, 7, 8, 0.62], [70, 6, 6.4, 0.5], [88, 8, 4.6, 0.36], [44, 14, 5, 0.42], [66, 15, 3.8, 0.3]]) disc(g, hx + d * u, Y - v, r, `rgba(255,232,200,${a})`);
+  }
+  if (o.air) for (const [x, a] of [[-26, 0.5], [-12, 0.85], [4, 1], [18, 0.6]]) shape(g, [[hx + x, Y + 4], [hx + x + 7, Y + 4], [hx + x + 3.5, Y + 46]], lin(g, 0, Y + 4, 0, Y + 46, [[0, `rgba(255,206,92,${0.8 * a})`], [1, "rgba(255,190,70,0)"]])); // the leap leaves its light on the boards
+  const onWall = name === "coil" || name === "wall" || name.startsWith("hang"), left = !!o.left;
+  if (onWall) hero(g, S, name, left ? WL + 3 : WR - 3, Y, { tall: T, on: "bootL", flip: left, rim, warm: { dir: [left ? -1 : 1, 0.4], col: "#FF8A4A", a: 0.3 } });
+  else hero(g, S, name, name === "ready" ? 96 : hx + (name === "crouch" ? 10 : 0), Y - (up ? 6 : 0), { tall: T, on: ["ready", "crouch", "celebrate"].includes(name) ? "bootR" : "ground", rim, warm: s.rise ? { dir: [-0.6, 0.8], col: "#FF7A34", a: 0.55 } : undefined });
+  g.restore();
 }
