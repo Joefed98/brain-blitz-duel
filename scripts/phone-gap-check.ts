@@ -325,11 +325,11 @@ try {
             failures.push(`${where}: unexpected own figure ${s.panelFigures.join("|")}`);
         }
         if (game === "target") {
-          const counter = page.locator(".exr-counter");
+          const counter = page.locator(".nex-par");
           const goal = page.locator(".exr-target-number");
           if (!(await counter.isVisible()) || !(await goal.isVisible()) ||
-              (await counter.innerText()).replace(/\s/g, "") !== "Moves0|Par4" || (await goal.innerText()).trim() !== "464")
-            failures.push(`${where}: expected Moves 0, Par 4 and target 464`);
+              (await counter.innerText()).replace(/\s/g, "") !== "Par4" || (await goal.innerText()).trim() !== "464")
+            failures.push(`${where}: expected Par 4 and target 464`);
         }
         if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
         if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
