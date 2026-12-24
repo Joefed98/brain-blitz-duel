@@ -1,12 +1,14 @@
 # Five Hands: what still differs from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/fivehands/`. Most visible first. Positions are CSS px at 390 x 844 unless said.
+Sheets: `docs/design/build-sheets-dec-2026/fivehands/`. Most visible first. Positions are CSS px at 390 x 844 unless said. Written from the sheets `bun scripts/shots/signed-compare.ts fivehands` made on 24 December 2026: the built side is a real round, played to its end in the app.
 
 ## Left to close
-1. **Box, the two chips.** Signed "Five rows 160" and "Column 1 / Full house 40", or one chip a row. The server stores one part, "Hand points", so the box shows what `usePerformanceBox().parts` carries, and a lone chip stands in the middle.
-2. **Box, result line.** Signed "Row 5 made a straight flush." and "Two rows scored in time.". Built: the reveal's own words, on two lines when they are over 30 letters.
-3. **Box, height on the screen.** Signed: centred on the whole screen (y 422). Built: centred in the play area under the header, 26 px lower. The shared host places it.
-4. **Empty squares** are lit evenly from the top left; the picture's lighten more towards their feet (up to 15 levels in 255).
+1. **Box, the two chips.** Signed "Five rows 160" and "Column 1 / Full house 40", or one chip for each row that scored. The server stores one scored part, so the blue chip is "Hand points 200" and the red one is the stored count "5/5, Rows with a hand".
+2. **Box, result line.** Signed "Row 5 made a straight flush." and "Two rows scored in time.". Built: the stored line, "185 from the rows + 30 from column 5 = 215 hand points" and "80 hand points" in the sheets. Over 30 letters it takes two lines at 13 px on a plate 9 px taller.
+3. **Box, height on the screen.** Signed: centred on the whole screen (y 422, and y 334 at 375 x 667). Built: centred in the play area under the header, 26 px lower (28 px at 375 x 667). The shared host places it (README: "The host centres it in the play area").
+4. **Header timer.** Signed keeps the coloured ring and the game's icon through a round that ends early. Built: a red ring round a red 0 from the finish's first frame. The shared header's clock reads 0 once a run is over.
+5. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`).
+6. **Empty squares** are lit evenly from the top left; the picture's lighten more towards their feet (up to 15 levels in 255).
 
 ## Different on purpose (a note or rule beats the picture)
 1. **No figures under the chip stacks** ("20 30 35 25 50 40"): no tallies in a scene, the box counts. The stacks stay as objects, one five-point chip for each five points.

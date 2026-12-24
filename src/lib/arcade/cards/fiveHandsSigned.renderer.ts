@@ -8,6 +8,7 @@
  * column names it. A star is gold only for the column being used, never for a promise the rules do not keep.
  */
 import type { CanvasSize } from "../engine";
+import { scoreOutcome } from "@/lib/roundEnd/types";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
 import { reducedMotion } from "../art.renderer";
 import { noteHud } from "../hudPlacement";
@@ -44,10 +45,9 @@ import {
 
 /** The finishes' lengths, ms (src/puzzles/fiveHands.tsx registers them). */
 export const FH_FINISH_MS = { win: 3400, loss: 3200 } as const;
-/** A game with no finish line is won at 150 or more (Joe, 24 Dec 2026). */
-export const FH_WIN_AT = 150;
+/** The table's own word for the round end's outcome: a game with no finish line is won on its score (Joe, 24 Dec 2026). */
 export const fhWon = (state: FhState): boolean =>
-  state.ended !== 0 && fhDraftScore(state) >= FH_WIN_AT;
+  state.ended !== 0 && scoreOutcome(fhDraftScore(state)).result === "win";
 
 const GRID_INDEX = 0.19;
 const BIG_INDEX = 0.172;

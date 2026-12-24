@@ -230,7 +230,9 @@ export function FiveHandsBox() {
           if (!part) return null;
           // A lone part takes the middle.
           const well = box.parts.length === 1 ? { ...place, x: CX } : place;
-          const two = part.name.includes(" ") && part.name.length > 13;
+          const two = part.name.includes(" ") && part.name.length > 17;
+          // "Rows with a hand" keeps one line (the line plate comes up under a second), drawn in from the rim.
+          const wide = !two && part.name.length > 13;
           return (
             <g key={well.x}>
               <circle
@@ -241,7 +243,7 @@ export function FiveHandsBox() {
                 stroke="#A9803F"
                 strokeWidth={1.2}
               />
-              {part.shown !== null && (
+              {part.text !== "" && (
                 <g
                   style={{
                     ...opening(
@@ -279,20 +281,13 @@ export function FiveHandsBox() {
                     strokeOpacity={0.5}
                     strokeWidth={0.7}
                   />
-                  <FitText
-                    x={well.x}
-                    y={197}
-                    max={39}
-                    size={22}
-                    text={String(part.shown)}
-                    fill="#FFF8E8"
-                  />
+                  <FitText x={well.x} y={197} max={39} size={22} text={part.text} fill="#FFF8E8" />
                 </g>
               )}
               <FitText
-                x={well.x}
+                x={wide ? well.x + (CX - well.x) * 0.1 : well.x}
                 y={two ? 258.6 : 252}
-                max={112}
+                max={wide ? 102 : 112}
                 size={14.5}
                 text={part.name}
                 fill={CREAM}

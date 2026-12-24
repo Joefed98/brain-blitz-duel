@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { FH_CHECKPOINT_INTERVAL, FH_CORE_FULL, FH_INPUT_PICK, FH_INPUT_PLACE, fhPicking, FH_REV, FH_REV_FLAT, FH_REV_STEEP, fhCoreFullFor, FH_ROWS, FH_TURNS, fhApply, fhCheckpoint, fhDeal, type FhState, FH_INPUT_HINT } from "@/lib/arcade/cards/fiveHands";
-import { FH_INPUT_DRAFT, FH_REV_DRAFT, fhDraftApply, fhPair, fhSquareGain, isFhDraft } from "@/lib/arcade/cards/fiveHandsDraft";
+import { FH_INPUT_DRAFT, FH_REV_DRAFT, fhDraftApply, fhDraftScore, fhPair, fhSquareGain, isFhDraft } from "@/lib/arcade/cards/fiveHandsDraft";
 import { drawFiveHands, fhHeld, fhHitColumn, fhHitRow, fhNewView, fhOnHint, fhOnNext, fiveHandsArtGame, FH_BG, FH_WORLD_H, FH_WORLD_W } from "@/lib/arcade/cards/fiveHands.renderer";
 import { SIGNED_BG, SIGNED_H, SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
 import { signedFill } from "@/lib/arcade/cards/signedFill.renderer";
 import { FH_FINISH_MS, fhSignedButton, fhSignedColumn, fhSignedPair, fhSignedSquare, fhWon } from "@/lib/arcade/cards/fiveHandsSigned.renderer";
 import { scoreInHeader } from "@/lib/rated/liveScore";
-import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { FiveHandsBox } from "@/components/puzzles/cards/FiveHandsBox";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
@@ -257,7 +257,7 @@ export const fiveHandsPuzzle: PuzzleDefinition = {
   Reveal,
   // The game only scores, so a run is won at 150 or more (Joe, 24 Dec 2026); its one loss is the clock's (outcomes.data.ts).
   roundEnd: arcadeRoundEnd<FhState>({
-    outcome: (s) => (fhWon(s) ? { result: "win" } : { result: "loss", cause: "clock" }),
+    outcome: (s) => scoreOutcome(fhDraftScore(s)),
     finishMs: FH_FINISH_MS,
     Box: FiveHandsBox,
   }),
