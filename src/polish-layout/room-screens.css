@@ -69,7 +69,7 @@
 }
 
 /* The page behind: flat --jz-bg like the tab pages, the home-bar strip the screen edge's black. */
-[data-skin]:not([data-tab-screen]) > .screen-background {
+[data-skin]:not([data-tab-screen]) > .screen-background:not(.jz-slate) {
   background:
     linear-gradient(to top, var(--screen-edge) calc(env(safe-area-inset-bottom, 0px) + 16px), transparent calc(env(safe-area-inset-bottom, 0px) + 16px)),
     var(--jz-bg);
@@ -311,6 +311,153 @@
     font-size: var(--jz-size-caption);
     font-weight: 550;
     text-align: center;
+  }
+
+  /* ------------------------------------------------------------------ the invite moment (24 Dec 2026) */
+  .rs-chat-word {
+    display: none;
+  }
+  [data-inviting] {
+    gap: 14px;
+  }
+  [data-inviting] .room-footer {
+    margin-top: auto;
+    background: none;
+  }
+  [data-inviting] .room-footer::before {
+    content: none;
+  }
+  [data-inviting] .room-footer-main {
+    display: none;
+  }
+  [data-inviting] .rs-chat-btn {
+    width: 100%;
+    gap: 8px;
+    border: 0;
+    background: linear-gradient(180deg, var(--jz-navy-edge), var(--jz-navy));
+    box-shadow: inset 0 1px 0 var(--jz-lit-edge), 0 6px 14px -6px var(--jz-lit-drop);
+    color: var(--jz-art-sheen);
+    font: var(--jz-type-label);
+    font-weight: 700;
+  }
+  [data-inviting] .rs-chat-word {
+    display: inline;
+  }
+  .rs-room-title {
+    margin: 0;
+    color: var(--jz-text);
+    font: var(--jz-type-title);
+    font-stretch: var(--jz-width-title);
+    font-weight: var(--jz-weight-black);
+    white-space: nowrap;
+  }
+  .rs-leave {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+    color: var(--jz-text);
+    font: var(--jz-type-label);
+    font-weight: 700;
+  }
+  /* The code on the galaxy: always dark art, so its words keep the art's own light ink in both themes. */
+  .rs-invite {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    min-height: min(236px, 30dvh);
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: var(--jz-space-16);
+    border-radius: var(--jz-radius-lg);
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--jz-art-edge) 62%, transparent), transparent 70%),
+      url("/shop/card-art.galaxy.webp") center / cover;
+    box-shadow:
+      inset 0 1px 0 var(--jz-lit-edge),
+      inset 0 0 0 1px color-mix(in srgb, var(--jz-rarity-epic) 45%, transparent),
+      0 12px 26px -8px var(--jz-lit-drop);
+    color: var(--jz-art-sheen);
+  }
+  .rs-invite > :not(.rs-invite-captain) {
+    position: relative;
+  }
+  .rs-invite-captain {
+    position: absolute;
+    top: 6px;
+    right: 12px;
+    filter: drop-shadow(0 8px 14px var(--jz-lit-drop));
+  }
+  .rs-invite::before {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(70% 90% at 96% 0, color-mix(in srgb, var(--jz-gold) 26%, transparent), transparent 70%);
+    content: "";
+  }
+  .rs-invite-kicker {
+    color: var(--jz-cyan);
+    font: var(--jz-type-label);
+    font-weight: 700;
+  }
+  .rs-invite-code {
+    margin-top: 6px;
+    color: inherit;
+    letter-spacing: 0.04em;
+  }
+  .rs-invite-line {
+    margin-top: 8px;
+    font: var(--jz-type-label);
+  }
+  .rs-invite-actions {
+    display: flex;
+    width: 100%;
+    gap: var(--jz-space-8);
+    margin-top: var(--jz-space-16);
+  }
+  .rs-invite-actions > .jz-btn::before {
+    background:
+      var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
+      var(--jz-gold-ledge);
+  }
+  .rs-invite-actions > .jz-btn {
+    min-width: 0;
+    height: 52px;
+    flex: 1;
+  }
+  .rs-invite-copy {
+    display: inline-flex;
+    width: 52px;
+    height: 52px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--jz-radius-md);
+    background: linear-gradient(180deg, var(--jz-navy-edge), var(--jz-navy));
+    box-shadow: inset 0 1px 0 var(--jz-lit-edge);
+    color: var(--jz-art-sheen);
+  }
+  [data-inviting] [data-look-hint] {
+    display: none;
+  }
+  .rs-invite-row {
+    display: flex;
+    width: 100%;
+    min-height: 64px;
+    align-items: center;
+    gap: var(--jz-space-12);
+    padding: var(--jz-space-8) var(--jz-space-12);
+    border-radius: var(--jz-radius-lg);
+    color: var(--jz-text);
+    text-align: left;
+  }
+  [data-inviting] .rs-cell {
+    grid-column: 1 / -1;
+    background: linear-gradient(168deg, var(--jz-lit-1), var(--jz-lit-2));
+    box-shadow:
+      inset 3px 0 0 var(--you, var(--jz-text-3)),
+      inset 0 1px 0 var(--jz-lit-edge);
   }
 
   /* ------------------------------------------------------------------ the header menu (⋯) */

@@ -211,7 +211,8 @@ import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { roomUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, SkeletonPage } from "@/design/components";
+import { Button, Icon, SkeletonPage } from "@/design/components";
+import { Captain } from "@/design/art/Captain";
 import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/PodiumCelebrations";
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
 import { useRoomCards } from "@/lib/identity/useRoomCards";
@@ -298,7 +299,7 @@ function HomeButton({ label = "Back to home" }: { label?: string }) {
 }
 
 /** Lobby controls: Copy and Share both hand over the room link plus the code. */
-function LobbyActions({ roomCode }: { roomCode: string }) {
+function useInvite(roomCode: string) {
   const [copied, setCopied] = useState(false);
   const { link, text } = roomInvite(roomCode, APP_URL);
 
@@ -324,7 +325,37 @@ function LobbyActions({ roomCode }: { roomCode: string }) {
       /* dismissed */
     }
   };
+  return { copied, copy, share };
+}
 
+/**
+ * The invite moment (the platform Final, 24 Dec 2026): a room just made, its host alone. The code large on the galaxy,
+ * the Captain, and the one gold action, Share invite (nothing can start yet), with Copy link beside it.
+ */
+function InviteCard({ roomCode }: { roomCode: string }) {
+  const { copied, copy, share } = useInvite(roomCode);
+  return (
+    <section aria-label="Invite friends" className="rs-invite" data-lobby-invite data-skin-off="">
+      <Captain pose="win" size={118} className="rs-invite-captain" />
+      <p className="rs-invite-kicker">Room code</p>
+      <p className="rs-code rs-invite-code animate-pop-in">{roomCode}</p>
+      <p className="rs-invite-line" role="status">
+        {copied ? "Link copied" : "Share the link or code"}
+      </p>
+      <div className="rs-invite-actions">
+        <Button variant="gold" onClick={() => void share()} data-invite-share>
+          Share invite <Icon name="share" size={20} />
+        </Button>
+        <button type="button" className="rs-invite-copy press" aria-label="Copy link" onClick={() => void copy()} data-invite-copy>
+          <Icon name={copied ? "check" : "link"} size={22} />
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function LobbyActions({ roomCode }: { roomCode: string }) {
+  const { copied, copy, share } = useInvite(roomCode);
   return (
     // Secondary buttons (the gold rule: sharing is not a play action).
     <div className="flex shrink-0 gap-2">
@@ -1405,21 +1436,42 @@ function DuelScreen() {
         ? [{ label: "Disband room", danger: true, onSelect: () => setConfirmDisband(true) }]
         : [{ label: "Leave room", danger: true, onSelect: () => setConfirmLeave(true) }]),
     ];
+    // The invite moment: the host is still alone, so the room is all about its code (InviteCard).
+    const inviting = isHost && roomPlayers.length === 1;
     return withPanel(
-      <PhoneShell skin="room" topAction={<RoomMenu items={lobbyMenu} />}>
+      <PhoneShell
+        skin="room"
+        slate
+        gameHeader={inviting ? <h1 className="rs-room-title">Your room</h1> : undefined}
+        topAction={
+          <>
+            {inviting ? (
+              <button type="button" className="rs-leave press" onClick={() => setConfirmDisband(true)} data-invite-leave>
+                <Icon name="close" size={18} /> Leave
+              </button>
+            ) : null}
+            <RoomMenu items={lobbyMenu} />
+          </>
+        }
+      >
         <RoomChatSlot.Provider value={chatButton}>
         <div className="flex flex-1 flex-col gap-5 pt-1 text-left">
           {/* The code keeps its whole width; where Copy link and Share don't fit beside it (375 px) they wrap
               under it, never over it (28 Nov 2026). */}
-          <div className="flex flex-wrap items-end gap-3" data-lobby-code-row>
-            <div className="flex-1">
-              <p className="rs-meta">Room code</p>
-              <p className="rs-code mt-1.5 animate-pop-in">{duel.room_code}</p>
+          {inviting ? (
+            <InviteCard roomCode={duel.room_code} />
+          ) : (
+            <div className="flex flex-wrap items-end gap-3" data-lobby-code-row>
+              <div className="flex-1">
+                <p className="rs-meta">Room code</p>
+                <p className="rs-code mt-1.5 animate-pop-in">{duel.room_code}</p>
+              </div>
+              <LobbyActions roomCode={duel.room_code} />
             </div>
-            <LobbyActions roomCode={duel.room_code} />
-          </div>
+          )}
 
           <RoomLobby
+            inviting={inviting}
             players={roomPlayers}
             hostUserId={hostKey(duel)}
             meUserId={myKey}
