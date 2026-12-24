@@ -46,7 +46,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · **Board and controls** — Keep the brick warehouse, worker, wooden crates with steel corners, gold crate and diamond destination marks. Swipe or use arrows to walk one square at a time. Walk into a crate to push it one square into clear space. Push only one crate at a time. No pulling.
+**Agreed** · **Board and controls** — Keep the brick warehouse, worker, wooden crates with steel corners, gold crate and diamond destination marks. Swipe to walk one square at a time, or use the arrow keys on a computer. No arrows are drawn. Walk into a crate to push it one square into clear space. Push only one crate at a time. No pulling.
 
 **Agreed** · Show counted moves and par. Walking is free. Undo reverses the last step. Count surviving pushes plus successful Undos plus surviving pushes banked by previous resets. One push followed by Undo counts as one, because that push leaves the surviving count. Reset banks surviving pushes and restores the deal. It adds no extra charge.
 

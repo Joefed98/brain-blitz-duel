@@ -57,6 +57,15 @@ import { replayAlleyRollRun } from "../src/lib/duel/alleyroll";
 import { replayRummyRun } from "../src/lib/duel/rummy";
 import { replayReactorRun } from "../src/lib/duel/reactor";
 import { replayStormRun } from "../src/lib/duel/storm";
+import { replayTouchdownRun } from "../src/lib/duel/touchdown";
+import { replayDownhillRun } from "../src/lib/duel/downhill";
+import { replaySlipstreamRun } from "../src/lib/duel/slipstream";
+import { replayGoldrushRun } from "../src/lib/duel/goldrush";
+import { replayGoldrush2Run, replayGoldrush3Run } from "../src/lib/duel/goldrush2";
+import { replayChargebankRun } from "../src/lib/duel/chargebank";
+import { replayCircuitRun } from "../src/lib/duel/circuit";
+import { replayDivideRun } from "../src/lib/duel/divide";
+import { replayLandingRun } from "../src/lib/duel/landing";
 import { replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { replayVertigoRun } from "../src/lib/duel/vertigo";
 import { replayOutpostRun } from "../src/lib/duel/outpost";
@@ -98,6 +107,15 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   reactor: (p, a) => replayReactorRun(p.seed, a, (p as { reactorRev?: number | null }).reactorRev, (p as { level?: Level | null }).level),
   // The Storm (22 Dec 2026): on the stored level and stormRev.
   storm: (p, a) => replayStormRun(p.seed, a, (p as { level?: Level | null }).level, undefined, (p as { stormRev?: number | null }).stormRev),
+  // Follow's eight more (24 Dec 2026): on the stored level and stamp.
+  touchdown: (p, a) => replayTouchdownRun(p.seed, a, p.level, undefined, p.touchdownRev),
+  downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev),
+  slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),
+  goldrush: (p, a) => (p.goldrushRev === 3 ? replayGoldrush3Run(p.seed, a, p.level) : p.goldrushRev === 2 ? replayGoldrush2Run(p.seed, a, p.level) : replayGoldrushRun(p.seed, a, p.level)),
+  chargebank: (p, a) => replayChargebankRun(p.seed, a, p.level, undefined, p.bankRev),
+  circuit: (p, a) => replayCircuitRun(p.seed, a, p.level, undefined, p.circuitRev),
+  divide: (p, a) => replayDivideRun(p.seed, a, p.level, undefined, p.divideRev),
+  landing: (p, a) => replayLandingRun(p, a),
   muggins: (p, a) => replayMugginsRun(p.seed, a, p.mugginsRev),
   rummy: (p, a) => replayRummyRun(p.seed, a, p.rummyRev, (p as { level?: string | null }).level),
   rally: (p, a) => replayRallyRun(p.seed, a, p.rallyRev),

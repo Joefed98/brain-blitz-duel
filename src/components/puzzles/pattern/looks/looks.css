@@ -1,0 +1,62 @@
+/* The December 2026 Pattern looks: what the games' play screens share (docs/build-dec-2026/). Display only. */
+
+/* The bottom row: the shared buttons (frame/placement.css) small and at the edges, as signed, in the game's own colour
+   (--look-top, --look-foot, --look-edge). */
+.look-actions { display: flex; flex: 0 0 auto; min-height: 45px; position: relative; }
+.look-actions > .play-actions { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; justify-content: space-between; gap: 0; padding-inline: 0; }
+.play-button.look-btn[data-tone],
+[data-puzzle-surface] .look-btn[data-puzzle-action] {
+  --pb-top: var(--look-top, #4358a9);
+  --pb-foot: var(--look-foot, #30437f);
+  --pb-lip: var(--look-lip, color-mix(in srgb, var(--pb-foot) 52%, #000));
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 0 !important;
+  padding: 0;
+  border-radius: 13px !important;
+  color: var(--pb-ink) !important;
+  -webkit-text-fill-color: var(--pb-ink);
+  background: linear-gradient(180deg, var(--pb-top), var(--pb-foot)) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--look-edge, #8ea6e8),
+    inset 0 2px 0 rgba(255, 255, 255, 0.14),
+    0 2px 0 var(--pb-lip),
+    0 4px 6px rgba(0, 0, 0, 0.3) !important;
+  font-size: 15px;
+}
+.play-button.look-btn[data-wide][data-tone],
+[data-puzzle-surface] .look-btn[data-wide][data-puzzle-action] { width: 80px; height: 45px; min-height: 45px !important; }
+[data-puzzle-surface] .look-btn[data-puzzle-icon]::before { content: none; }
+
+/* A finish: every moving part takes its delay from the root's clock, so any moment of it can be drawn. */
+.look-finish { position: absolute; inset: 0; pointer-events: none; }
+.look-finish [data-fx], .look-finish[data-fx] {
+  animation-delay: calc(var(--fx-at, 0ms) - var(--seek, 0ms));
+  animation-play-state: var(--look-play, running);
+  animation-fill-mode: both;
+}
+
+/* The looks' boards run to 3px of the screen's edges, past the play space's own padding. */
+[data-game-region]:has(.look-actions) { overflow: visible; }
+
+/* A swipe game's arrows stay for the keys and for a screen reader; the signed screens show none. */
+.look-pad { position: absolute; top: 40%; left: 40%; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A look with its own ground paints it on the screen's own background, so the notch and home-bar strips stay the app's.
+   Over a home bar only (the ease has no height without one) the ground starts to darken above the black strip, so the
+   colour never steps on its way to the edge. */
+[data-puzzle-play]:has([data-blu-look], [data-chroma-look], [data-topsy-look], [data-skid-look], [data-light-look]) > .screen-background::before {
+  display: block;
+  inset: auto 0 0;
+  height: calc(env(safe-area-inset-bottom, 0px) * 5);
+  opacity: 1;
+  background: linear-gradient(to top, color-mix(in srgb, var(--screen-edge) 50%, transparent) calc(env(safe-area-inset-bottom, 0px) + 16px), transparent);
+}
+
+/* A box's stored fact in words where a figure would stand. */
+.box-words { font-size: 13px; line-height: 1.1; letter-spacing: 0; white-space: nowrap; }

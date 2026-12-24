@@ -1,0 +1,142 @@
+{
+ "bat-stance": {
+  "shot": "fig",
+  "w": 760,
+  "h": 800,
+  "q": "kit=home&pose=batter_stance&x=-0.98&y=0&z=0.12&yaw=90&cy=1.05&tall=2.6&play=1&sh=0.26"
+ },
+ "bat-load": {
+  "shot": "fig",
+  "w": 760,
+  "h": 800,
+  "q": "kit=home&pose=batter_load&x=-0.98&y=0&z=0.12&yaw=90&cy=1.05&tall=2.6&play=1&sh=0.26"
+ },
+ "bat-drop": {
+  "shot": "fig",
+  "w": 760,
+  "h": 800,
+  "q": "kit=home&pose=batter_drop&x=-0.98&y=0&z=0.12&yaw=90&cy=1.05&tall=2.6&play=1&sh=0.26"
+ },
+ "bat-swing": {
+  "shot": "fig",
+  "w": 760,
+  "h": 800,
+  "q": "kit=home&pose=batter_swing&x=-0.98&y=0&z=0.12&yaw=90&cy=1.05&tall=2.6&play=1&sh=0.26"
+ },
+ "bat-low": {
+  "shot": "fig",
+  "w": 760,
+  "h": 800,
+  "q": "kit=home&pose=batter_low&x=-0.98&y=0&z=0.12&yaw=90&cy=1.05&tall=2.6&play=1&sh=0.26"
+ },
+ "bat-wrap": {
+  "shot": "fig",
+  "w": 760,
+  "h": 800,
+  "q": "kit=home&pose=batter_wrap&x=-0.98&y=0&z=0.12&yaw=90&cy=1.05&tall=2.6&play=1&sh=0.26"
+ },
+ "bat-follow": {
+  "shot": "fig",
+  "w": 760,
+  "h": 800,
+  "q": "kit=home&pose=batter_follow&x=-0.98&y=0&z=0.12&yaw=90&cy=1.05&tall=2.6&play=1&sh=0.26"
+ },
+ "pit-set": {
+  "shot": "fig",
+  "w": 620,
+  "h": 620,
+  "q": "kit=away&pose=pitcher_set&x=0.02&y=0.23&z=-14.1&yaw=0&cy=1.05&tall=2.6&sh=0.3"
+ },
+ "pit-lift": {
+  "shot": "fig",
+  "w": 620,
+  "h": 620,
+  "q": "kit=away&pose=pitcher_lift&x=0.02&y=0.23&z=-14.1&yaw=0&cy=1.05&tall=2.6&sh=0.3"
+ },
+ "pit-stride": {
+  "shot": "fig",
+  "w": 620,
+  "h": 620,
+  "q": "kit=away&pose=pitcher_stride&x=0.02&y=0.23&z=-14.1&yaw=0&cy=1.05&tall=2.6&sh=0.3"
+ },
+ "pit-throw": {
+  "shot": "fig",
+  "w": 620,
+  "h": 620,
+  "q": "kit=away&pose=pitcher_throw&x=0.02&y=0.23&z=-14.1&yaw=0&cy=1.05&tall=2.6&sh=0.3"
+ },
+ "pit-low": {
+  "shot": "fig",
+  "w": 620,
+  "h": 620,
+  "q": "kit=away&pose=pitcher_low&x=0.02&y=0.23&z=-14.1&yaw=0&cy=1.05&tall=2.6&sh=0.3"
+ },
+ "pit-after": {
+  "shot": "fig",
+  "w": 620,
+  "h": 620,
+  "q": "kit=away&pose=pitcher_after&x=0.02&y=0.23&z=-14.1&yaw=0&cy=1.05&tall=2.6&sh=0.3"
+ },
+ "fld-ready": {
+  "shot": "fig",
+  "w": 520,
+  "h": 620,
+  "q": "kit=fielder&pose=fielder_ready&x=0&y=0&z=-30&yaw=0&cy=0.95&tall=2.3&sh=0.3"
+ },
+ "fld-run0": {
+  "shot": "fig",
+  "w": 520,
+  "h": 620,
+  "q": "kit=fielder&pose=fielder_run0&x=0&y=0&z=-30&yaw=-80&cy=0.95&tall=2.3&sh=0.3"
+ },
+ "fld-run1": {
+  "shot": "fig",
+  "w": 520,
+  "h": 620,
+  "q": "kit=fielder&pose=fielder_run1&x=0&y=0&z=-30&yaw=-80&cy=0.95&tall=2.3&sh=0.3"
+ },
+ "fld-hold": {
+  "shot": "fig",
+  "w": 520,
+  "h": 620,
+  "q": "kit=fielder&pose=fielder_hold&x=0&y=0&z=-40&yaw=0&cy=1.2&tall=2.8&mitt=1&sh=0.3"
+ },
+ "fld-leap": {
+  "shot": "fig",
+  "w": 620,
+  "h": 620,
+  "q": "kit=fielder&pose=fielder_leap&x=0&y=0&z=-52&yaw=-8&cy=1.45&tall=3.4&mitt=1&sh=0"
+ },
+ "run-0": {
+  "shot": "fig",
+  "w": 520,
+  "h": 620,
+  "q": "kit=runner&pose=runner0&x=0&y=0&z=-22&yaw=-70&cy=0.95&tall=2.3&sh=0.3"
+ },
+ "run-1": {
+  "shot": "fig",
+  "w": 520,
+  "h": 620,
+  "q": "kit=runner&pose=runner1&x=0&y=0&z=-22&yaw=-70&cy=0.95&tall=2.3&sh=0.3"
+ },
+ "run-stand": {
+  "shot": "fig",
+  "w": 520,
+  "h": 620,
+  "q": "kit=runner&pose=runner_stand&x=0&y=0&z=-22&yaw=0&cy=0.95&tall=2.3&sh=0.3"
+ },
+ "park": {
+  "shot": "park",
+  "w": 450,
+  "h": 960,
+  "dpr": 2,
+  "q": "noboard=1"
+ },
+ "wide": {
+  "shot": "park",
+  "w": 1700,
+  "h": 960,
+  "dpr": 1,
+  "q": "noboard=1"
+ }
+}

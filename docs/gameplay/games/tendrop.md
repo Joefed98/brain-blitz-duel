@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 90 seconds of play. Tap or click a falling tile to apply it immediately.
+**Trial** · 90 seconds of play. Tap or click a falling tile to apply it. Pressing shows where the total would land, letting go applies it and sliding off cancels.
 
 ## Levels
 

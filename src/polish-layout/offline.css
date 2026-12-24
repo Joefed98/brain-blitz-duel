@@ -27,6 +27,10 @@ html[data-offline] [data-offline-banner] {
 html[data-offline] [data-offline-banner] > svg {
   color: var(--jz-red);
 }
+/* What it says waits for the phone's saved games to be counted (useAnySaved.ts). */
+html[data-offline] [data-offline-banner]:not([data-known]) > span {
+  visibility: hidden;
+}
 
 [data-offline-install-card] {
   display: none;

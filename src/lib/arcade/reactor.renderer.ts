@@ -9,6 +9,7 @@
  * a given state always looks the same. The stage hit-tests the same layout (rcLayout), so a key or a step tile is
  * exactly where it is drawn.
  */
+import { drawReactor2 } from "./reactor2.renderer";
 import type { CanvasSize } from "./engine";
 import { ARCADE_FX_DISPLAY_FONT, arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { drawActionHud, type ActionChip } from "./actionHud.renderer";
@@ -1652,6 +1653,8 @@ export const REACTOR_FX: ArcadeFxSpec<RcState> = {
 
 /** Draws the whole control room for a state at a canvas size (inside the shared success layer). */
 export function drawReactor(ctx: CanvasRenderingContext2D, state: RcState, size: CanvasSize): void {
+  // reactorRev 2 is drawn in the signed look (reactor2.renderer.ts); everything below is reactorRev 1's.
+  if (state.rev === RC_REV_PEAK) return drawReactor2(ctx, state, size);
   arcadeFx(ctx, REACTOR_FX, state, () => drawReactorRoom(ctx, state, size), size);
 }
 
@@ -1882,9 +1885,11 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
     if (gi === RC_POWER && state.od > 0 && best < 4) note = state.rev === RC_REV_PEAK ? `Output ×2 for ${Math.round(state.od / 60)} s` : `Overdrive ×2 for ${Math.round(state.od / 60)} s`;
     if (gi === RC_TURB) note = best > 0 ? `Grid calls, longest ${secs} s off` : "Grid calls, every one caught";
     if (gi === RC_TANK) note = tr.some((v) => v <= 0) ? "Ran dry" : best > 0 ? `Low for ${secs} s` : "Refilled in time";
-    const nx = best > 0 ? clamp(xOf(tickOf(bestAt)), padL + 70, w - padR - 70) : w - padR - 70;
     ctx.font = font(11, 800);
     const tw = ctx.measureText(note).width;
+    // A long callout keeps all of its words inside the lane.
+    const room = Math.max(70, tw / 2 + 8);
+    const nx = best > 0 ? clamp(xOf(tickOf(bestAt)), padL + room, w - padR - room) : w - padR - room;
     rr(ctx, nx - tw / 2 - 6, y0 + 3, tw + 12, 16, 8);
     ctx.fillStyle = "rgba(7,11,23,0.85)";
     ctx.fill();

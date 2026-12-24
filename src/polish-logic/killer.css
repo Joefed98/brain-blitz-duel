@@ -1,177 +1,141 @@
-/* Box Six as Killer Sudoku (the Logic redesign, 14 Dec 2026, sudokuRev 2; killerSudoku.tsx): display only, after the
-   signed-off round-3 mockup (docs/mockups/logic-galleries/round-3/src/pages/boxsix.js). A deep teal tray with a faint
-   teal edge holds one lit ivory board: flat squares (cages need unbroken lines between them), a sheen across the top,
-   thin sand lines between squares, navy lines round the 2 × 3 boxes and the board, each cage a dashed outline inset in
-   its squares with its sum on a cream tab at its top-left. The selected square is pale teal with a teal ring and its
-   cage tinted, its outline and tab teal; a cage adding up right gets a gold tab with a tick, a broken one (a repeat,
-   over its sum, or full and wrong) a red tab and outline. Every square is drawn inside its own box, so no hit area
-   moves. Older stamps keep miniSudoku.tsx's board and logic-overhaul-1.css.
-   Game art: the tile, ink and line colours are the board's own, the mockup's exactly (design-lint-ignore where marked). */
-
-[data-killer] > .logic-calm-glow {
-  display: none;
+/* Box Six as Killer Sudoku (sudokuRev 2 and 3; killerSudoku.tsx), the December 2026 signed look: a bright page of warm white
+   squares under a navy frame, on a plum table. Fine sand lines between the squares, navy ones round the 2 x 3 boxes, each
+   cage a thin tan outline inset in its squares with its sum in the corner: the sum greys once the cage is right, and turns
+   red with its outline when it is broken. Given squares are pale peach with ink digits, the player's digits teal, the
+   selected square amber. The win and the loss are drawn on the same page (docs/build-dec-2026). Older stamps keep
+   miniSudoku.tsx's board and logic-overhaul-1.css.
+   Game art: every colour below is the signed sheet's own (design-lint-ignore where marked). */
+[data-puzzle-play]:has([data-look="sudoku"]) {
+  --look-screen: #2d2030; /* design-lint-ignore: game art (the signed plum table) */
+}
+.look-stage[data-look="sudoku"] {
+  --look-arena-x: 0px;
+  --look-actions-bottom: 3px;
+  --look-arena-top: 35.5px;
+  --look-arena-bottom: 111px;
+  --look-btn-top: #956f7e; /* design-lint-ignore: game art */
+  --look-btn-mid: #84485c; /* design-lint-ignore: game art */
+  --look-btn-foot: #7c4559; /* design-lint-ignore: game art */
+  --look-btn-ledge: #573447; /* design-lint-ignore: game art */
+  --look-btn-rim: #b5919c; /* design-lint-ignore: game art */
+}
+[data-frame="puzzle"]:has([data-look="sudoku"][data-look-end="win"]) .look-count {
+  opacity: 0;
+}
+.look-stage[data-look="sudoku"] .look-actions:has([data-sudoku-check]) {
+  --look-actions-gap: 12px;
 }
 
-/* The frame round the tray: the tray is the board's rim, no category wash (stronger than logic-overhaul-1.css's frame). */
-:is(#killer-sudoku, html) .logic-sudoku-frame.killer-frame {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  border-radius: 16px;
-}
+/* ---------------------------------------------------------------- the page */
 
 .killer-tray {
   /* Flat squares: the shared surface's rounded cell corners (styles.css, !important) off on this board. */
   --puzzle-cell-radius: 0px;
-  --k-pad: 9px;
-  --k-c: calc((100cqw - 2 * var(--k-pad)) / 6);
-  --k-ink: #1b1f2e; /* design-lint-ignore */
-  --k-entry: #0f8f7a; /* design-lint-ignore */
-  --k-wrong: #c8243c; /* design-lint-ignore */
-  --k-gold-ink: #5a3e08; /* design-lint-ignore */
-  --k-dash: #46506c; /* design-lint-ignore */
-  --k-teal: #0f9e88; /* design-lint-ignore */
+  --k-rim: 3px;
+  --k-c: calc((100cqw - 2 * var(--k-rim)) / 6);
+  --k-paper: #fffffc; /* design-lint-ignore: game art */
+  --k-ink: #101c30; /* design-lint-ignore: game art */
+  --k-entry: #006a8c; /* design-lint-ignore: game art */
+  --k-wrong: #c8243c; /* design-lint-ignore: game art */
+  --k-cage: #b69d80; /* design-lint-ignore: game art */
+  --k-sum: #642f28; /* design-lint-ignore: game art */
+  --k-digit: min(29px, calc(var(--k-c) * 0.6));
   position: relative;
   width: 100%;
   height: 100%;
-  padding: var(--k-pad);
-  border-radius: 16px;
-  background: linear-gradient(180deg, #1d3b45, #0d1e28); /* design-lint-ignore */
-  box-shadow: inset 0 0 0 1px rgb(46 211 183 / 0.35), 0 10px 24px rgb(0 0 0 / 0.35); /* design-lint-ignore */
+}
+.killer-square .killer-tray {
+  width: calc(var(--look-board-w, min(100cqw, 100cqh) - 2 * var(--k-rim)) + 2 * var(--k-rim));
+  height: calc(var(--look-board-h, min(100cqw, 100cqh) - 2 * var(--k-rim)) + 2 * var(--k-rim));
 }
 .killer-tray-small {
-  --k-pad: 3px;
-  border-radius: 10px;
+  --k-rim: 2px;
+  aspect-ratio: 1;
 }
-
-/* The lit board: flat squares under one sheen, clipped to the navy outer rim's rounded corners. */
 .killer-face {
   position: relative;
-  background: #ece3cd; /* design-lint-ignore */
   width: 100%;
   height: 100%;
-  border-radius: 6px;
-  overflow: hidden;
+  border: var(--k-rim) solid var(--k-ink);
+  border-radius: 3px;
+  background: var(--k-paper);
 }
-.killer-board {
-  position: relative;
-}
+/* Drawn as an image: the shared surface owns the squares' plain colour (styles.css, !important). */
 :is(#killer-sudoku, html) .killer-board.killer-board > .killer-cell.killer-cell {
   position: relative;
   border: 0;
-  border-radius: 0;
+  border-radius: 0 !important;
   padding: 0;
   box-shadow: none;
   color: var(--k-entry);
+  background: linear-gradient(var(--k-paper), var(--k-paper));
 }
-:is(#killer-sudoku, html) .killer-board > .killer-cell {
-  background: linear-gradient(180deg, #fffaf0, #ece3cd); /* design-lint-ignore */
+:is(#killer-sudoku, html) .killer-board.killer-board > .killer-cell.killer-cell[data-tone="given"] {
+  background: linear-gradient(#fff3de, #fff3de); /* design-lint-ignore: game art */
 }
-:is(#killer-sudoku, html) .killer-board > .killer-cell[data-in-cage] {
-  background: linear-gradient(180deg, #f1f8f3, #dfeee4); /* design-lint-ignore */
+:is(#killer-sudoku, html) .killer-board.killer-board > .killer-cell.killer-cell[data-selected] {
+  background: linear-gradient(#ffe4a4, #ffe4a4); /* design-lint-ignore: game art */
 }
-:is(#killer-sudoku, html) .killer-board > .killer-cell[data-selected] {
-  background: linear-gradient(180deg, #e6fffa, #bff2e7); /* design-lint-ignore */
-}
-:is(#killer-sudoku, html) .killer-board > .killer-cell[data-clash],
-:is(#killer-sudoku, html) .killer-board > .killer-cell[data-end-wrong],
-:is(#killer-sudoku, html) .killer-board > .killer-cell[data-tone="wrong"],
-:is(#killer-sudoku, html) .killer-board > .killer-cell[data-tone="missed"] {
-  background: linear-gradient(180deg, #ffe8eb, #ffc9d0); /* design-lint-ignore */
-}
-/* The win's gold, laid over each square in a diagonal sweep (held, so reduced motion shows it too). */
-.killer-board > .killer-cell::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, #fffaea, #fbe7ae 55%, #efce86); /* design-lint-ignore */
-  opacity: 0;
-  pointer-events: none;
-}
-.killer-sheen {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 16%;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0));
-  opacity: 0.35;
-  pointer-events: none;
-  z-index: 1;
+:is(#killer-sudoku, html) .killer-tray:not([data-scene]) .killer-board.killer-board > .killer-cell.killer-cell:is([data-clash], [data-tone="wrong"], [data-tone="missed"]) {
+  background: linear-gradient(#ffd9dc, #ffd9dc); /* design-lint-ignore: game art */
 }
 
 .killer-digit {
   position: relative;
   z-index: 2;
-  margin-top: 10%;
+  top: 5px;
   font-family: var(--jz-font, inherit);
   font-weight: 800;
-  font-size: max(15px, calc(var(--k-c) * 0.46));
+  font-size: var(--k-digit);
   line-height: 1;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
+/* A small board's squares are too tight for a centred digit under its sum: the digit keeps to the lower right. */
 .killer-tray-small .killer-digit {
+  top: 14%;
+  left: 12%;
   font-size: max(11px, calc(var(--k-c) * 0.46));
 }
 .killer-digit.killer-given {
   color: var(--k-ink);
+  font-weight: 900;
 }
-.killer-cell[data-tone="wrong"] .killer-digit,
-.killer-cell[data-clash] .killer-digit,
-.killer-cell[data-end-wrong] .killer-digit {
+.killer-tray:not([data-scene]) .killer-cell:is([data-tone="wrong"], [data-clash]) .killer-digit {
   color: var(--k-wrong);
 }
-.killer-digit.killer-faint {
-  color: var(--k-ink);
-  opacity: 0.28;
-  font-weight: 700;
-  animation: killer-fade-in 400ms ease-out 400ms 1 both;
-}
-/* A wrong square's right digit, small in its bottom-right corner. */
-.killer-fix {
-  position: absolute;
-  z-index: 2;
-  right: 10%;
-  bottom: 6%;
-  font-family: var(--jz-font, inherit);
-  font-weight: 800;
-  font-size: max(11px, calc(var(--k-c) * 0.22));
-  line-height: 1;
-  color: var(--k-entry);
-  pointer-events: none;
-  animation: killer-fade-in 300ms ease-out 500ms 1 both;
-}
 .killer-pop {
-  animation: killer-pop 220ms ease-out 1 both;
+  animation: killer-pop 220ms ease-out 1 backwards;
 }
 @keyframes killer-pop {
   0% { transform: scale(0.7); opacity: 0.4; }
   60% { transform: scale(1.12); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
-@keyframes killer-fade-in {
-  0% { opacity: 0; }
-}
 
-/* Pencil marks: under the tab, three to a row. */
+/* Pencil marks: only the ones noted, together in the middle, three to a row. */
 .killer-marks {
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   width: 100%;
-  padding: 30% 10% 0;
-  color: color-mix(in oklab, var(--k-ink) 65%, transparent);
+  color: var(--k-ink);
   font-family: var(--jz-font, inherit);
   font-weight: 700;
-  font-size: max(11px, calc(var(--k-c) * 0.2));
-  line-height: 1.05;
+  font-size: min(14px, calc(var(--k-c) * 0.24));
+  line-height: 1.15;
   text-align: center;
   pointer-events: none;
 }
+.killer-marks > span {
+  width: 27%;
+}
 
-/* The lines: thin sand ones between squares, navy ones round the boxes and the board, the cages over them. */
+/* ---------------------------------------------------------------- the lines and the sums */
+
 .killer-lines {
   position: absolute;
   inset: 0;
@@ -181,64 +145,32 @@
   pointer-events: none;
   z-index: 1;
 }
-.killer-thin-line {
+.killer-lines path {
   fill: none;
-  stroke: #cbbf9f; /* design-lint-ignore */
-  stroke-width: 1px;
   vector-effect: non-scaling-stroke;
+}
+.killer-thin-line {
+  stroke: #d6cfc0; /* design-lint-ignore: game art */
+  stroke-width: 1px;
 }
 .killer-box-line {
-  fill: none;
-  stroke: #26304a; /* design-lint-ignore */
+  stroke: var(--k-ink);
   stroke-width: 3px;
-  vector-effect: non-scaling-stroke;
 }
-.killer-face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 3px solid #26304a; /* design-lint-ignore */
-  border-radius: 6px;
-  pointer-events: none;
-  z-index: 1;
-}
-.killer-tray-small .killer-box-line,
-.killer-tray-small .killer-face::after {
+.killer-tray-small .killer-box-line {
   stroke-width: 2px;
-  border-width: 2px;
 }
 .killer-cage {
-  fill: none;
-  stroke: var(--k-dash);
-  stroke-width: 1.8px;
-  stroke-dasharray: 5 3;
-  stroke-linecap: butt;
-  vector-effect: non-scaling-stroke;
+  stroke: var(--k-cage);
+  stroke-width: 1.4px;
 }
 .killer-tray-small .killer-cage {
-  stroke-width: 1.1px;
-  stroke-dasharray: 3 2;
-}
-.killer-cage-selected {
-  stroke: var(--k-teal);
-  stroke-width: 2.4px;
-}
-.killer-cage-right {
-  stroke: #a8843e; /* design-lint-ignore */
-  stroke-width: 2.4px;
+  stroke-width: 1px;
 }
 .killer-cage-broken {
   stroke: var(--k-wrong);
-  stroke-width: 2.4px;
+  stroke-width: 2.2px;
 }
-.killer-ring {
-  fill: none;
-  stroke: #12b39a; /* design-lint-ignore */
-  stroke-width: 3px;
-  vector-effect: non-scaling-stroke;
-}
-
-/* The sums' tabs, on each cage's top-left square, just inside its dashes. */
 .killer-tabs {
   position: absolute;
   inset: 0;
@@ -246,171 +178,44 @@
   z-index: 3;
 }
 .killer-tab {
-  --k-sf: clamp(12px, calc(var(--k-c) * 0.25), 16px);
   position: absolute;
-  left: calc(var(--k-col) * var(--k-c) + var(--k-c) * 0.085 - 2px);
-  top: calc(var(--k-row) * var(--k-c) + var(--k-c) * 0.085 - 2px);
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  height: calc(var(--k-sf) + 4px);
-  padding: 0 3.5px;
-  border-radius: 4px;
-  background: #f5efe0; /* design-lint-ignore */
-  color: #3b4663; /* design-lint-ignore */
+  left: calc(var(--k-col) * 100% / 6 + 8px);
+  top: calc(var(--k-row) * 100% / 6 + 6px);
+  color: var(--k-sum);
   font-family: var(--jz-font, inherit);
   font-weight: 800;
-  font-size: var(--k-sf);
-  line-height: 1;
+  font-size: clamp(11px, calc(var(--k-c) * 0.25), 15px);
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0.5px 1.5px 0 rgb(40 30 10 / 0.18);
-  transition: background-color 160ms ease-out, color 160ms ease-out;
 }
 .killer-tray-small .killer-tab {
-  --k-sf: 11px;
-  padding: 0 2px;
-  border-radius: 3px;
-}
-.killer-tick {
-  display: none;
-  width: calc(var(--k-sf) * 0.85);
-  height: calc(var(--k-sf) * 0.7);
-  flex: none;
-}
-.killer-tick path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.killer-tab[data-selected] {
-  background: var(--k-teal);
-  color: var(--jz-white);
+  left: calc(var(--k-col) * 100% / 6 + 3px);
+  top: calc(var(--k-row) * 100% / 6 + 2.5px);
+  font-size: max(10px, calc(var(--k-c) * 0.24));
+  line-height: 1;
 }
 .killer-tab[data-right] {
-  background: #e2c07a; /* design-lint-ignore */
-  color: #2a1d05; /* design-lint-ignore */
-}
-.killer-tab[data-right] .killer-tick {
-  display: block;
+  color: #857a70; /* design-lint-ignore: game art */
 }
 .killer-tab[data-broken] {
-  background: var(--jz-loss);
-  color: var(--jz-white);
-}
-.killer-tab[data-broken] .killer-tick {
-  display: none;
+  color: var(--k-wrong);
 }
 
-/* Win: every cage's sum turns gold in turn with its tick, its outline gold with it; then the squares sweep gold
-   corner to corner and the digits darken to gold ink. Held states, so reduced motion shows them too (its animation is
-   switched off below). */
-.killer-tray[data-finish="win"] .killer-tab {
-  animation: killer-tab-gold 420ms ease-out calc(var(--k-order, 0) * 450ms / 16) 1 both;
-}
-.killer-tray[data-finish="win"] .killer-cage {
-  stroke: #a8843e; /* design-lint-ignore */
-  stroke-width: 2.4px;
-  animation: killer-fade-in 300ms ease-out calc(var(--k-order, 0) * 450ms / 16) 1 both;
-}
-/* The tray's rim lights gold with the board (the win must read brighter than the board before it). */
-.killer-tray[data-finish="win"] {
-  background: linear-gradient(180deg, #f4d98e, #c99a45); /* design-lint-ignore */
-  box-shadow: inset 0 0 0 1px rgb(255 243 207 / 0.7), 0 10px 24px rgb(0 0 0 / 0.35); /* design-lint-ignore */
-  transition: background 300ms ease-out;
-}
-.killer-tray[data-finish="win"] .killer-cell::after {
-  opacity: 1;
-  animation: killer-fade-in 300ms ease-out calc(350ms + var(--k-diag, 0) * 35ms) 1 both;
-}
-.killer-tray[data-finish="win"] .killer-digit {
-  color: var(--k-gold-ink);
-  transition: color 300ms ease-out calc(350ms + var(--k-diag, 0) * 35ms);
-}
-@keyframes killer-tab-gold {
-  0% { background: #f5efe0; color: #3b4663; transform: scale(1); } /* design-lint-ignore */
-  50% { transform: scale(1.2); }
-  100% { transform: scale(1); }
-}
+/* ---------------------------------------------------------------- the keys */
 
-/* Loss (the live board): the wrong squares pink with a red digit and the right one small in the corner, the empty
-   squares showing the answer faintly, every broken cage's tab and outline red. */
-.killer-tray[data-finish="loss"] .killer-cage-broken,
-.killer-tray[data-finish="loss"] .killer-tab[data-broken] {
-  animation: killer-fade-in 300ms ease-out 600ms 1 both;
-}
-
-/* The finish's banner over the board's middle (the frame's strip carries the figures). */
-.killer-banner {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  top: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 26px 12px;
-  border-radius: 18px;
-  transform: translate(-50%, -50%);
-  font-family: var(--jz-font, inherit);
-  white-space: nowrap;
-  pointer-events: none;
-  animation: killer-fade-in 250ms ease-out 700ms 1 both;
-}
-.killer-banner b {
-  font-size: 34px;
-  font-weight: 900;
-  line-height: 1.05;
-}
-.killer-banner small {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.killer-banner[data-killer-banner="win"] {
-  background: linear-gradient(180deg, #fff3cf, #e2c07a); /* design-lint-ignore */
-  color: #2a1d05; /* design-lint-ignore */
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
-}
-.killer-banner[data-killer-banner="loss"] {
-  background: rgb(20 8 14 / 0.92); /* design-lint-ignore */
-  color: var(--jz-loss);
-  border: 2px solid var(--jz-loss);
-  animation-delay: 600ms;
-}
-.killer-banner[data-killer-banner="loss"] small {
-  color: #ffd0d6; /* design-lint-ignore */
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .killer-pop,
-  .killer-digit.killer-faint,
-  .killer-fix,
-  .killer-banner,
-  .killer-tray[data-finish="win"] .killer-tab,
-  .killer-tray[data-finish="win"] .killer-cage,
-  .killer-tray[data-finish="win"] .killer-cell::after,
-  .killer-tray[data-finish="loss"] .killer-cage-broken,
-  .killer-tray[data-finish="loss"] .killer-tab[data-broken] {
-    animation: none;
-  }
-  .killer-tray[data-finish="win"] .killer-digit {
-    transition: none;
-  }
-}
-
-/* The selected cage's running sum: the frame's figure row carries it as a pill. */
-.killer-hud {
-  margin: 0 0 6px;
-}
-
-/* The pad: 1 to 6, each with how many are still to place under it (the kit's navy keys). */
+.game-column .look-stage[data-stage-column] > .killer-pad,
 .killer-pad {
+  position: absolute;
+  left: 6.5px;
+  right: 6.5px;
+  bottom: 60px;
+  height: 47px;
+  margin: 0;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 54px));
+  justify-content: space-between;
+  padding: 0;
+  gap: 0;
 }
 :is(#killer-sudoku, html) .killer-pad .logic-sudoku-key.logic-sudoku-key.killer-key {
   position: relative;
@@ -419,71 +224,326 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  height: 56px;
-  min-height: 44px;
-  border: 0;
-  border-radius: var(--jz-radius-md);
-  background: var(--jz-surface-2);
-  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  color: var(--jz-text);
+  width: 100%;
+  height: 47px;
+  min-width: 0;
+  min-height: 0 !important;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background:
+    linear-gradient(135deg, transparent 4.6px, var(--look-btn-rim) 4.8px 5.4px, transparent 5.8px) 0 0 / 14px 14px no-repeat,
+    linear-gradient(315deg, transparent 4.6px, var(--look-btn-ledge) 4.8px 5.4px, transparent 5.8px) 100% 100% / 14px 14px no-repeat,
+    linear-gradient(180deg, var(--look-btn-top), var(--look-btn-mid) 45%, var(--look-btn-foot)) !important;
+  box-shadow:
+    inset 0 1.5px 0 var(--look-btn-rim),
+    inset 1px 0 0 color-mix(in srgb, var(--look-btn-rim) 55%, transparent),
+    0 1px 0 var(--look-btn-ledge),
+    0 2.5px 0 color-mix(in srgb, var(--look-btn-ledge), black 22%),
+    0 4px 5px rgb(0 0 0 / 0.35) !important;
+  color: var(--jz-white) !important;
+  opacity: 1;
+}
+/* A digit placed six times takes no more taps and keeps its key, reading 0, as the signed pictures draw it. */
+:is(#killer-sudoku, html) .killer-pad .killer-key[data-used-up] {
+  visibility: visible;
+}
+:is(#killer-sudoku, html) .killer-pad .killer-key:active:not(:disabled) {
+  transform: translateY(2px);
 }
 .killer-key-digit {
   font-family: var(--jz-font, inherit);
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 800;
-  line-height: 25px;
+  line-height: 22px;
 }
 .killer-key-left {
   font-family: var(--jz-font, inherit);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 12px;
-  color: var(--jz-text-3);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 15px;
+  color: #ffce58; /* design-lint-ignore: game art */
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-:is(#killer-sudoku, html) .killer-pad .logic-sudoku-key.killer-key[data-used-up] {
-  visibility: hidden;
-}
-:is(#killer-sudoku, html) .killer-pad .logic-sudoku-key.killer-key:disabled {
-  opacity: 0.45;
 }
 
-.killer-actions {
-  /* The shared surface (styles.css) draws every action from these, with !important: the kit's navy button here. */
-  --puzzle-surface: var(--jz-surface-2);
-  --category-accent: var(--jz-text);
-  --puzzle-action-radius: var(--jz-radius-md);
-  /* Check counts as a primary action there (gold); the mockup draws it as the same navy button. */
-  --primary: var(--jz-surface-2);
-  --primary-foreground: var(--jz-text);
+/* ---------------------------------------------------------------- the coins both finishes stand on the digits */
+
+.killer-coin {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: calc(50% + 5px);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.killer-disc {
+  position: absolute;
+  left: calc(var(--k-coin) / -2);
+  top: calc(var(--k-coin) / -2);
+  width: var(--k-coin);
+  height: var(--k-coin);
+  border-radius: 50%;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 4px;
-}
-.killer-actions-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-:is(#killer-sudoku, html) .killer-actions > .killer-action.killer-action {
-  height: 50px;
-  border: 0;
-  border-radius: var(--jz-radius-md);
-  background: var(--jz-surface-2);
-  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  color: var(--jz-text);
+  place-items: center;
   font-family: var(--jz-font, inherit);
-  font-size: 16px;
-  font-weight: 700;
+  font-weight: 900;
+  line-height: 1;
 }
-:is(#killer-sudoku, html) .killer-actions > .killer-action.killer-action[data-on] {
-  --puzzle-surface: var(--jz-surface-3);
-  background: var(--jz-surface-3);
-  outline: 2px solid var(--jz-cyan);
-  outline-offset: -2px;
+.killer-disc::before,
+.killer-disc::after {
+  content: attr(data-digit);
+  grid-area: 1 / 1;
 }
-.killer-action:disabled {
-  opacity: 0.45;
+.killer-tray {
+  --k-coin: calc(var(--k-c) * 0.55);
 }
 
-[data-game-stage] [data-killer] .killer-frame { height: min(calc(100cqh - 32px), 121cqw); }
+/* ---------------------------------------------------------------- the win: one cage triggers the next */
+
+.killer-tray[data-scene="win"] .killer-face {
+  border-color: #56606f; /* design-lint-ignore: game art */
+  transition: border-color 600ms ease-out;
+}
+.killer-tray[data-scene="win"] .killer-box-line {
+  stroke: #5a6372; /* design-lint-ignore: game art */
+  transition: stroke 600ms ease-out;
+}
+.killer-tray[data-scene="win"] .killer-thin-line {
+  stroke: #fbf9f4; /* design-lint-ignore: game art */
+  transition: stroke 600ms ease-out;
+}
+.killer-tray[data-scene="win"] .killer-cage {
+  stroke: #a5785c; /* design-lint-ignore: game art */
+  stroke-width: 1.1px;
+}
+.killer-tray[data-scene="win"] .killer-tab {
+  color: #8a6654; /* design-lint-ignore: game art */
+}
+:is(#killer-sudoku, html) .killer-tray[data-scene="win"] .killer-board.killer-board > .killer-cell.killer-cell {
+  background: linear-gradient(var(--k-paper), var(--k-paper));
+}
+/* The settled page's warmth, then the cage's own light over it. Every passing light rests at nothing, so a finish that
+   does not move (reduced motion) is the settled board. */
+.killer-tray[data-scene="win"] .killer-cell::before,
+.killer-tray[data-scene="win"] .killer-cell::after {
+  content: "";
+  position: absolute;
+  inset: 4px 3px;
+  pointer-events: none;
+}
+.killer-tray[data-scene="win"] .killer-cell::before {
+  background: linear-gradient(150deg, #fffbf0, #fff6e4); /* design-lint-ignore: game art */
+  animation: killer-in 400ms ease-out var(--k-at, 0ms) 1 backwards;
+}
+.killer-tray[data-scene="win"] .killer-cell::after {
+  background: radial-gradient(ellipse at 50% 55%, #fffdf2 28%, #fff0bd 66%, #ffd262 100%); /* design-lint-ignore: game art */
+  opacity: 0;
+  animation: killer-light 1150ms ease-in-out var(--k-at, 0ms) 1 backwards;
+}
+@keyframes killer-in {
+  0% { opacity: 0; }
+}
+@keyframes killer-light {
+  0% { opacity: 0; }
+  16%, 62% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.killer-glow {
+  opacity: 0;
+  animation: killer-light 1150ms ease-in-out var(--k-at, 0ms) 1 backwards;
+}
+.killer-glow > path:nth-child(1) {
+  stroke: rgb(255 190 40 / 0.38); /* design-lint-ignore: game art */
+  stroke-width: 11px;
+}
+.killer-glow > path:nth-child(2) {
+  stroke: #f4b01f; /* design-lint-ignore: game art */
+  stroke-width: 4px;
+}
+.killer-glow > path:nth-child(3) {
+  stroke: #ffe58f; /* design-lint-ignore: game art */
+  stroke-width: 1.4px;
+}
+.killer-tray[data-scene="win"] .killer-digit {
+  opacity: 0;
+  animation: killer-out 90ms linear calc(var(--k-at, 0ms) + 40ms) 1 backwards;
+}
+@keyframes killer-out {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* The ground shadow under a sprung coin. */
+.killer-tray[data-scene="win"] .killer-coin::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--k-coin) * -0.55);
+  top: calc(var(--k-coin) * 0.36);
+  width: calc(var(--k-coin) * 1.1);
+  height: calc(var(--k-coin) * 0.3);
+  border-radius: 50%;
+  background: rgb(150 108 48 / 0.5); /* design-lint-ignore: game art */
+  opacity: 0;
+  animation: killer-light 900ms ease-in-out var(--k-at, 0ms) 1 backwards;
+}
+.killer-rays {
+  position: absolute;
+  left: calc(var(--k-coin) * -0.92);
+  top: calc(var(--k-coin) * -1.1);
+  width: calc(var(--k-coin) * 1.84);
+  height: calc(var(--k-coin) * 1.84);
+  background: repeating-conic-gradient(from 2deg, #f6c445 0deg 2.6deg, transparent 2.6deg 30deg); /* design-lint-ignore: game art */
+  -webkit-mask: radial-gradient(circle, transparent 54%, black 56%, transparent 71%);
+  mask: radial-gradient(circle, transparent 54%, black 56%, transparent 71%);
+  opacity: 0;
+  animation: killer-rays 900ms ease-out var(--k-at, 0ms) 1 backwards;
+}
+@keyframes killer-rays {
+  0% { opacity: 0; transform: scale(0.5); }
+  26% { opacity: 1; transform: scale(1); }
+  60% { opacity: 1; transform: scale(1.08); }
+  84%, 100% { opacity: 0; transform: scale(1.12); }
+}
+.killer-tray[data-scene="win"] .killer-disc {
+  font-size: calc(var(--k-coin) * 0.76);
+  background: radial-gradient(circle at 42% 36%, #fffef6 40%, #fff6d6 100%); /* design-lint-ignore: game art */
+  box-shadow:
+    inset 0 0 0 1.4px #f0c85c,
+    0 0 0 1px #fff3c4; /* design-lint-ignore: game art */
+  animation: killer-spring 900ms cubic-bezier(0.3, 0, 0.3, 1) var(--k-at, 0ms) 1 backwards;
+}
+/* The coin's own thickness while it stands off the page. */
+.killer-tray[data-scene="win"] .killer-disc::before {
+  color: #8f5512; /* design-lint-ignore: game art */
+  text-shadow:
+    0 1px 0 #9a5d14,
+    1px 1.6px 0 #8a4d0e,
+    0 -0.5px 0 #c98a1e; /* design-lint-ignore: game art */
+}
+.killer-tray[data-scene="win"] .killer-disc::after {
+  background: linear-gradient(180deg, #ffe05e, #f2a90f 62%, #d98a08); /* design-lint-ignore: game art */
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@keyframes killer-spring {
+  0% { opacity: 0; transform: scale(0.7) rotateY(80deg); }
+  8% { opacity: 1; }
+  28% { transform: translateY(-14px) rotate(var(--k-lean, 12deg)) scale(1.36) rotateY(24deg); box-shadow: inset 0 0 0 1px #ffe9a4, 0 4px 0 #dfa63f; } /* design-lint-ignore: game art */
+  46% { transform: translateY(-13px) rotate(var(--k-lean, 12deg)) scale(1.34) rotateY(58deg); box-shadow: inset 0 0 0 1px #ffe9a4, 0 4px 0 #dfa63f; } /* design-lint-ignore: game art */
+  66% { transform: translateY(-10px) rotate(0deg) scale(1.3) rotateY(0deg); box-shadow: inset 0 0 0 1px #ffe9a4, 0 4px 0 #dfa63f; } /* design-lint-ignore: game art */
+  88% { transform: translateY(1px) scale(0.95); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ---------------------------------------------------------------- the loss: the reading light leaves the page */
+
+.killer-tray[data-scene="loss"] .killer-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #20242f; /* design-lint-ignore: game art */
+  opacity: 0.43;
+  animation: killer-dusk 3200ms ease-in-out 1 backwards;
+  pointer-events: none;
+}
+@keyframes killer-dusk {
+  0% { opacity: 0; }
+  28%, 62% { opacity: 0.62; }
+  100% { opacity: 0.43; }
+}
+.killer-tray[data-scene="loss"] .killer-cage {
+  stroke: #a27f66; /* design-lint-ignore: game art */
+}
+.killer-tray[data-scene="loss"] .killer-tab {
+  z-index: 0;
+}
+.killer-tray[data-scene="loss"] .killer-digit {
+  opacity: 0;
+}
+/* The digits stand above the dusk: the board's stack over the page's. */
+.killer-tray[data-scene="loss"] .killer-board > .killer-cell .killer-coin {
+  z-index: 5;
+}
+.killer-tray[data-scene="loss"] .killer-coin::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--k-coin) * -1.1);
+  top: calc(var(--k-coin) * -1.1);
+  width: calc(var(--k-coin) * 2.2);
+  height: calc(var(--k-coin) * 2.2);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(196 226 236 / 0.7) 40%, rgb(190 220 232 / 0.34) 52%, rgb(186 216 230 / 0.12) 64%, transparent 71%); /* design-lint-ignore: game art */
+  background-size: 100% 100%;
+  opacity: 0.55;
+  animation: killer-lamp 3200ms ease-in-out 1 backwards;
+}
+@keyframes killer-lamp {
+  0% { opacity: 0; }
+  30%, 62% { opacity: 1; }
+  100% { opacity: 0.55; }
+}
+.killer-tray[data-scene="loss"] .killer-disc {
+  font-size: calc(var(--k-coin) * 0.74);
+  color: var(--jz-white);
+  border: calc(var(--k-coin) * 0.095) solid transparent;
+  background:
+    linear-gradient(#16365a, #16365a) padding-box,
+    linear-gradient(170deg, #ffffff 12%, #fff0cf 38%, #dd9a45 66%, #a8621f) border-box; /* design-lint-ignore: game art */
+  animation: killer-in 500ms ease-out 150ms 1 backwards;
+}
+.killer-tray[data-scene="loss"] .killer-disc::after {
+  content: none;
+}
+.killer-night {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+.killer-night > i {
+  position: absolute;
+  left: 20%;
+  top: -2%;
+  width: 90%;
+  height: 104%;
+  transform-origin: 50% 0;
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgb(140 216 224 / 0.5), rgb(140 200 216 / 0.24) 60%, rgb(140 200 216 / 0.1)); /* design-lint-ignore: game art */
+  opacity: 0;
+  animation: killer-beam 3200ms ease-in-out 1 backwards;
+}
+@keyframes killer-beam {
+  0% { opacity: 0; transform: rotate(16deg); }
+  16% { opacity: 1; }
+  34% { opacity: 1; transform: rotate(-3deg); }
+  58% { opacity: 0.85; transform: rotate(-12deg); }
+  74%, 100% { opacity: 0; transform: rotate(-20deg); }
+}
+
+/* Reduced motion, and the box after the finish: the settled last frame of each. */
+[data-look="sudoku"][data-look-still] :is(.killer-cell, .killer-face)::before,
+[data-look="sudoku"][data-look-still] :is(.killer-cell, .killer-face, .killer-coin)::after,
+[data-look="sudoku"][data-look-still] .killer-coin::before,
+[data-look="sudoku"][data-look-still] :is(.killer-glow, .killer-rays, .killer-disc, .killer-digit, .killer-night > i) {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .killer-pop {
+    animation: none;
+  }
+}
+/* With reduced motion each finish is its last frame, so its passing lights never play. */
+@media (prefers-reduced-motion: reduce) {
+  .killer-tray[data-scene="win"] .killer-cell::after,
+  .killer-glow,
+  .killer-tray[data-scene="win"] .killer-digit,
+  .killer-tray[data-scene="win"] .killer-coin::before,
+  .killer-rays,
+  .killer-night > i {
+    animation: none;
+  }
+}

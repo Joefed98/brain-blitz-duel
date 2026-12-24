@@ -285,7 +285,10 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
     await p.context.setOffline(true);
     await p.page.locator("[data-offline-banner]").waitFor({ timeout: 10_000 });
     await p.page.waitForTimeout(500);
+    await p.page.locator("[data-offline-banner][data-known]").waitFor({ timeout: 10_000 }).catch(() => undefined);
     const banner = await p.page.locator("[data-offline-banner]").innerText();
+    const line = await p.page.evaluate(() => document.querySelector("[data-offline-banner] > span")!.getBoundingClientRect().height);
+    ok(line < 24, `${tag}: the banner is one line (${line} px)`);
     ok(/You’re offline/.test(banner) && !/Practice still works/.test(banner), `${tag}: with nothing saved the banner doesn't promise Practice`, banner);
     await shot(p.page, tag, "banner");
     await clearFlow(p.page);
@@ -296,6 +299,14 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
     ok(!frames.some((f) => f.loader), `${tag}: Play opens no loader for a deal that can't come`, printFlow(frames));
     ok(/saved for offline play yet/.test(await p.page.evaluate(() => document.body.innerText)), `${tag}: …and says why`);
     await p.context.close();
+    const rooms = await phone("/rooms", o);
+    await rooms.page.waitForTimeout(1_500);
+    await rooms.context.setOffline(true);
+    await rooms.page.waitForFunction(() => /No Practice games are saved/.test(document.querySelector("[data-offline-state]")?.textContent ?? ""), undefined, { timeout: 10_000 }).catch(() => undefined);
+    const said = await rooms.page.evaluate(() => document.querySelector("[data-offline-state]")?.textContent ?? "");
+    ok(/need a connection/.test(said) && /No Practice games are saved/.test(said) && !/still work/.test(said), `${tag}: an online-only screen doesn't promise it either`, said);
+    await shot(rooms.page, tag, "rooms");
+    await rooms.context.close();
   },
   async memory(o, tag) {
     if (o.width !== PHONES[0].width) return;

@@ -11,6 +11,7 @@ import { roomScoringMode } from "@/lib/duel/scoringMode";
 import { APP_NAME } from "@/lib/brand";
 import { gameRecord } from "@/lib/duel/deviceHistory";
 import { ordinal } from "@/lib/duel/ordinal";
+import { ptsLabel } from "@/lib/duel/resultPresentation";
 import { standings } from "@/lib/duel/scoring";
 import { roomTieRounds } from "@/lib/duel/tieBreak";
 import {
@@ -32,6 +33,8 @@ export interface RoomShareTop {
   place: number;
   name: string;
   total: number;
+  /** Position points rooms: the placing points the image shows in the total's place. */
+  points?: number;
 }
 
 export interface RoomShareData {
@@ -42,6 +45,8 @@ export interface RoomShareData {
   /** The sharer's place (ties share it), or null after leaving or a forfeit loss. */
   place: number | null;
   total: number;
+  /** Position points rooms: the sharer's placing points (absent on a Total score room). */
+  points?: number;
   players: number;
   rounds: number;
   /** The top three as the podium shows them (ties share a place, so there may be fewer distinct places). */
@@ -78,10 +83,13 @@ export function roomShareLink(origin: string, roomCode: string): string {
   return `${origin.replace(/\/+$/, "")}/duel/${roomCode}?ref=${SHARE_REF}`;
 }
 
-/** "I came 2nd in a 6-round Joulz room – 612 pts." (or "I played …" without a place). */
-export function roomShareLine(place: number | null, rounds: number, total: number): string {
+/**
+ * "I came 2nd in a 6-round Joulz room – 612 pts." (or "I played …" without a place). A position points room says its
+ * placing points, then the total: "… – 18 pts, 612 on score."
+ */
+export function roomShareLine(place: number | null, rounds: number, total: number, points?: number): string {
   const room = `a ${rounds}-round ${APP_NAME} room`;
-  const pts = `${total} pts`;
+  const pts = points === undefined ? `${total} pts` : `${ptsLabel(points)}, ${total} on score`;
   return place ? `I came ${ordinal(place)} in ${room} – ${pts}.` : `I played ${room} – ${pts}.`;
 }
 
@@ -114,38 +122,44 @@ export function roomShareData(input: {
   const top = table
     .filter((row) => row.position <= 3)
     .slice(0, 3)
-    .map((row) => ({ place: row.position, name: input.hiddenSlots?.has(row.slot) ? HIDDEN_PLAYER_NAME : row.name, total: row.total }));
+    .map((row) => ({ place: row.position, name: input.hiddenSlots?.has(row.slot) ? HIDDEN_PLAYER_NAME : row.name, total: row.total, ...(row.points !== undefined ? { points: row.points } : {}) }));
   // Who the sharer beat next: the first row placed below them (the bragging line's rules 1 and 5).
   const mine = table.find((row) => row.slot === me.player_slot);
   const below = mine ? table.find((row) => row.position > mine.position) : undefined;
   const rank = (row: { points?: number | null; total: number }) => row.points ?? row.total;
   const next =
     mine && below
-      ? { name: input.hiddenSlots?.has(below.slot) ? HIDDEN_PLAYER_NAME : below.name, by: rank(mine) - rank(below) }
+      ? { name: input.hiddenSlots?.has(below.slot) ? HIDDEN_PLAYER_NAME : below.name, by: rank(mine) - rank(below), placing: mine.points !== undefined }
       : null;
   const games = [...(duel.round_order ?? [])].slice(0, rounds);
+  // The figure the room was ranked on: placing points in a position points room (Joe, 24 Dec 2026), else the total.
+  const points = record.placing;
+  const pointsPart = points === undefined ? {} : { points };
+  const shown = points === undefined ? `${record.points}` : ptsLabel(points);
   const card: RoomCard = {
     kind: "room",
     brag: bragLine({
       beat: next,
       podium: record.place ? { place: record.place, next } : null,
-      fallback: `${record.points} in Room ${duel.room_code}`,
+      fallback: `${shown} in Room ${duel.room_code}`,
     }),
     player: sharePlayer(me.display_name, seatColour(me.colour), !!input.hiddenSlots?.has(me.player_slot)),
     place: record.place,
     players: record.players,
     total: record.points,
-    roomLine: `Room ${duel.room_code} · ${rounds} rounds`,
+    ...pointsPart,
+    roomLine: `Room ${duel.room_code} · ${rounds} rounds${points === undefined ? "" : ` · ${record.points} on score`}`,
     top,
     games,
-    foot: `Can you beat ${record.points}? ${shortLink(link)}`,
+    foot: `Can you beat ${shown}? ${shortLink(link)}`,
   };
   return {
     title: `${APP_NAME} results`,
-    lines: [roomShareLine(record.place, rounds, record.points)],
+    lines: [roomShareLine(record.place, rounds, record.points, points)],
     link,
     place: record.place,
     total: record.points,
+    ...pointsPart,
     players: record.players,
     rounds,
     top,
