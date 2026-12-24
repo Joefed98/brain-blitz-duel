@@ -13,11 +13,12 @@ import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { WIN_SCORE } from "@/lib/roundEnd/types";
 
 import { reducedMotion } from "./art.renderer";
+import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_LIGHTS, CB_SEAL_TICKS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue } from "./chargebank";
 import { CB2_PRESS_MISS, chargebank2Score, type Cb2State } from "./chargebank2";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
-  additive, boltMark, boltPath, clamp, clamp01, dash, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, pulse, radial, rgba, ringPath, rrect, screenScale, screenScaleY, shards, span,
+  additive, boltMark, boltPath, clamp, clamp01, dash, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, pulse, radial, rgba, ringPath, rrect, screenScale, screenScaleY, shards, span, sprite,
   strokeLight, TAU, trace, type Ctx, type Rgb,
 } from "./joulzArt.renderer";
 
@@ -498,6 +499,14 @@ function paintFront(c: Ctx, L: CbLook2): void {
   paintControls(c, L);
 }
 
+/** Where paintFront paints: the side modules in two narrow strips, then the controls across the foot. */
+function frontParts(L: CbLook2, foot: number): CbBox[] {
+  const top = L.modules[0]! - 40;
+  const tall = L.modules.at(-1)! + 40 - top;
+  const low = Math.min(L.charge.y - L.charge.r, L.bank.y) - 24;
+  return [{ x: 0, y: top, w: 44, h: tall }, { x: 346, y: top, w: 44, h: tall }, { x: 0, y: low, w: 390, h: foot - low }];
+}
+
 /* ============================== The light on it ============================== */
 
 /** How the console is lit this frame. */
@@ -618,15 +627,12 @@ function paintCells(c: Ctx, L: CbLook2, share: number, rgb: Rgb, fill: string, a
 }
 
 /** The ring of lightning: calm at ×1, wilder as the multiplier climbs, striking the rim near ×6. */
-function paintRing(c: Ctx, L: CbLook2, heat: number, t: number, seed: number, rgb: Rgb, core: string, a: number, low: boolean): void {
-  if (a <= 0.01) return;
+function ringArt(c: Ctx, L: CbLook2, heat: number, t: number, seed: number, rgb: Rgb, core: string, low: boolean): void {
   const { x, y, r } = L.dial;
   const f = seed + Math.floor(t * (heat > 0.02 ? 11 : 6)) * 13;
   const wander = lerp(1.1, 6.6, heat) * (r / 164);
   const step = lerp(9, 8, heat);
   const at = r * lerp(0.768, 0.772, heat);
-  c.save();
-  c.globalAlpha = a;
   c.strokeStyle = rgba(rgb, 0.2);
   c.lineWidth = 15;
   c.beginPath();
@@ -650,6 +656,66 @@ function paintRing(c: Ctx, L: CbLook2, heat: number, t: number, seed: number, rg
       trace(c, boltPath(x + Math.cos(ang) * at, y + Math.sin(ang) * at, x + Math.cos(out) * r * 0.95, y + Math.sin(out) * r * 0.95, 9, f + j, 5));
       strokeLight(c, rgb, "#FFFFFF", 1.5, 0.95, 5);
     }
+  }
+}
+
+/**
+ * A kept picture, `ratio` px to the unit, laid down pixel for pixel: no resampling, which is most of what a big one costs.
+ * `parts` (units, in the picture) are the only places it has anything; left out, all of it.
+ */
+function lay(c: Ctx, art: ArtCanvas, x: number, y: number, ratio: number, parts?: readonly CbBox[]): void {
+  const m = typeof c.getTransform === "function" ? c.getTransform() : null;
+  // Any other scale, or a turned canvas: drawn to size as usual.
+  if (!m || m.b || m.c || Math.abs(m.a - ratio) > ratio * 0.01 || Math.abs(m.d - ratio) > ratio * 0.01) {
+    c.drawImage(art as CanvasImageSource, x, y, art.width / ratio, art.height / ratio);
+    return;
+  }
+  c.save();
+  c.setTransform(1, 0, 0, 1, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f));
+  if (!parts) c.drawImage(art as CanvasImageSource, 0, 0);
+  else
+    for (const b of parts) {
+      const x0 = Math.max(0, Math.floor(b.x * ratio));
+      const y0 = Math.max(0, Math.floor(b.y * ratio));
+      const w = Math.min(art.width, Math.ceil((b.x + b.w) * ratio)) - x0;
+      const h = Math.min(art.height, Math.ceil((b.y + b.h) * ratio)) - y0;
+      if (w > 0 && h > 0) c.drawImage(art as CanvasImageSource, x0, y0, w, h, x0, y0, w, h);
+    }
+  c.restore();
+}
+
+/** One of the two screen-size pictures (the console, what stands in front of the lights). */
+function sheet(c: Ctx, key: string, foot: number, paint: (g: Ctx) => void, ratio: number, parts?: readonly CbBox[]): void {
+  const art = sprite(key, 390, foot, paint, ratio);
+  if (art && typeof c.drawImage === "function") lay(c, art, 0, 0, ratio, parts);
+  else paint(c);
+}
+
+/** The last ring drawn, cyan and gold, on one canvas each: it jumps 6 to 17 times a second, so most frames find it painted. */
+const rings = new Map<string, { key: string; canvas: ArtCanvas }>();
+function paintRing(c: Ctx, L: CbLook2, heatNow: number, t: number, seed: number, rgb: Rgb, core: string, a: number, low: boolean, unit: number): void {
+  if (a <= 0.01) return;
+  const heat = Math.ceil(heatNow * 40) / 40;
+  const { x, y, r } = L.dial;
+  const half = r + 30;
+  const px = Math.ceil(half * 2 * unit);
+  const beat = heat > 0.12 ? `${Math.floor(t * 11)}:${Math.floor(t * 5)}:${Math.floor(t * 1.5)}` : Math.floor(t * (heat > 0.02 ? 11 : 6));
+  const key = `${px}:${seed}:${heat}:${beat}:${low}`;
+  const kept = rings.get(core);
+  c.save();
+  c.globalAlpha = a;
+  if (kept?.key === key) lay(c, kept.canvas, x - half, y - half, unit);
+  else {
+    const canvas = kept?.canvas.width === px ? kept.canvas : artCanvas(px, px);
+    const g = canvas && (artContext(canvas) as Ctx | null);
+    if (canvas && g && typeof c.drawImage === "function") {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, px, px);
+      g.setTransform(unit, 0, 0, unit, (half - x) * unit, (half - y) * unit);
+      ringArt(g, L, heat, t, seed, rgb, core, low);
+      rings.set(core, { key, canvas });
+      lay(c, canvas, x - half, y - half, unit);
+    } else ringArt(c, L, heat, t, seed, rgb, core, low);
   }
   c.restore();
 }
@@ -1013,7 +1079,7 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
   c.save();
   // Units 390 across, the same up as across.
   c.scale(1, unit / sy);
-  drawSprite(c, `cb2-console:${foot.toFixed(1)}`, 0, 0, 390, foot, (g) => paintConsole(g, L, foot), unit * ratio);
+  sheet(c, `cb2-console:${foot.toFixed(1)}`, foot, (g) => paintConsole(g, L, foot), unit * ratio);
 
   // How it is lit.
   const deposit = !s.ended && bankAge >= 0 && bankAge < 54 ? (bankAge < 6 ? bankAge / 6 : 1 - span(bankAge, 34, 54)) : 0;
@@ -1050,7 +1116,7 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
   }
 
   if (outcome === "win") dim(c, L, foot, 0.55 * into, "under");
-  drawSprite(c, `cb2-front:${foot.toFixed(1)}`, 0, 0, 390, foot, (g) => paintFront(g, L), unit * ratio);
+  sheet(c, `cb2-front:${foot.toFixed(1)}`, foot, (g) => paintFront(g, L), unit * ratio, frontParts(L, foot));
 
   // The side banks: their bars are lit while anything is held.
   const bars = ended ? (outcome === "win" ? 4 : 0) : s.charge > 0 ? 4 : 0;
@@ -1102,8 +1168,8 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
   if (deposit > 0) paintCells(c, L, 1, GOLD, "#FFDC92", deposit * (clutched ? 1 : 0.55));
   const seed = s.seed & 1023;
   if (P.red < 1) {
-    paintRing(c, L, heat, t, seed, CYAN, "#D8FDFF", (1 - P.red) * (1 - P.gold * (ended ? 1 : 0.9)), low);
-    if (P.gold > 0) paintRing(c, L, ended ? 0.72 : 0.6, t, seed + 3, GOLD, "#FFFFFF", P.gold * (1 - P.red), low);
+    paintRing(c, L, heat, t, seed, CYAN, "#D8FDFF", (1 - P.red) * (1 - P.gold * (ended ? 1 : 0.9)), low, unit * ratio);
+    if (P.gold > 0) paintRing(c, L, ended ? 0.72 : 0.6, t, seed + 3, GOLD, "#FFFFFF", P.gold * (1 - P.red), low, unit * ratio);
   }
 
   // The disc's figures: what a bank would secure now and its multiplier; just after one, what it secured.
