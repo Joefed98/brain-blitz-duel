@@ -8,9 +8,9 @@ Measured on the batch at `8a7ade251` (the merges up to `8bfc4c21d` change no arc
 
 ## What was found
 
-1. **The slowest phones never step down.** The rule in `src/lib/fx/lowEnd.ts` throws out every frame whose work is over
+1. **The slowest phones never stepped down.** The rule in `src/lib/fx/lowEnd.ts` throws out every frame whose work is over
    100 ms, as a stall. A phone where every frame takes that long therefore has no frames left to judge, and stays at full
-   effects, in 3D. In 33 of the 42 step-down runs below nothing stepped down, and in every one of those the
+   effects, in 3D. Fixed here. In 33 of the 42 step-down runs below nothing stepped down, and in every one of those the
    frames were over 100 ms. When frames took 20 to 100 ms the rule worked, usually 2 to 6 s after the slow-down.
 2. **Apex, Downhill and Slipstream paint their whole world two or three times a frame.** Only a strip under the world
    shows round it on a phone, but the whole view was painted again for it, and then once more by the layer's own timer.
@@ -18,6 +18,95 @@ Measured on the batch at `8a7ade251` (the merges up to `8bfc4c21d` change no arc
    canvas each frame, about half to nearly all of what they paint.
 4. **The switch from 3D to 2D jumps in five of the nine games**: Crazy Golf, Cue Ball, Downhill, Apex and Slipstream.
 5. **Memory:** so far every game measured grows by about 2 to 3 MB of page data over ten rounds, and none runs away.
+
+## What was changed
+
+The tables further down are the state before these changes. One commit a game; the shared light and the step-down are one each.
+
+| Game | Painting ms a frame | 1x mean ms | 4x mean ms | 6x mean ms |
+|---|---|---|---|---|
+| Apex | 166 → 26 | 31 → 26 | 164 → 126 | 218 → 173 |
+| Downhill | 398 → 19 | 20 → 17 | 99 → 63 | 154 → 99 |
+| Slipstream | 158 → 15 | 20 → 17 | 78 → 61 | 132 → 87 |
+| Puck Rush | 78 → 2 | 19 → 17 | 94 → 19 | 146 → 32 |
+| Wavefront | 19 → 15 | 24 → 18 | 120 → 87 | 196 → 148 |
+| Tempo | 13 → 8 | 18 → 17 | 80 → 50 | 135 → 92 |
+| Rally | 11 → 7 | 17 → 17 | 68 → 53 | 104 → 76 |
+| Spacewalk | 11 → 8 | 18 → 17 | 70 → 49 | 124 → 93 |
+| Fission | n/a | 17 → 17 | 62 → 40 | n/a |
+| Moon Climb | 22 → 16 | 18 → 17 | 102 → 87 | 180 → 155 |
+
+- **Apex, Downhill, Slipstream**: only the strip that shows is painted, once a frame. In 3D, Downhill and Slipstream no longer
+  paint a 2D scene that the 3D picture then covers: 3D mean at 4x, Downhill 277 → 237 ms, Slipstream 176 → 165.
+- **Puck Rush**: the hall and the table are one kept picture until something in them changes.
+- **Wavefront, Tempo, Rally, Spacewalk, Fission**: the two layers of light are joined small and stretched once. This is one
+  shared step, so it is one commit.
+- **Moon Climb**: the moon's two widest lights are one picture.
+- **Curl Champ and Hover**: less painting (26 → 10 ms and 20 → 16 ms), but their frame times moved less than their own noise.
+- **The step-down** (`lowEnd.ts`, every game): 3 seconds of mostly long frames, end to end, now counts as a slow phone. One stall,
+  or stalls with quick frames between them, still doesn't.
+
+Before and after were timed back to back in the same way, so the "before" here can differ a little from the ranking.
+
+**Looks.** Each changed game was stepped through its recorded run on a fixed clock, before and after, and the screens compared
+at two moments at full effects. Curl Champ, Downhill and Hover are the same to the pixel. The others differ by rounding: at most 8
+of 255 levels on the five sharing the light, 4 or 5 on Apex, 2 on Moon Climb, 14 on a few edge pixels of Slipstream's strip, and
+28 on 0.02 % of Puck Rush's pixels, along the edges of the table. Nothing moved, so the art stays where it was against the collision bounds. No sim was touched.
+
+**Left alone.** Vertigo and Roofbound are rebuilt in the open #867, so work on them here would be thrown away; the step-down now
+reaches them. High Rise was tried (painting the moving sky straight on) and gained nothing, so that was taken out.
+
+### The step-down, before and after
+
+When each step came after the CPU was slowed, and the mean frame 6 seconds later. Nothing here is "never" any more. The game
+changes above are included.
+
+| Game | CPU | Steps before | Steps after | Mean ms before | Mean ms after |
+|---|---|---|---|---|---|
+| Crazy Golf 3D | 4x | never | 2.2 s, 9.7 s | 102 | 56 |
+| Crazy Golf 3D | 6x | never | 2.3 s, 6.0 s | 114 | 29 |
+| Tilt 3D | 4x | 1.4 s, 4.5 s | 2.5 s, 5.6 s | 19 | 17 |
+| Tilt 3D | 6x | never | 2.5 s, 5.6 s | 95 | 24 |
+| Cue Ball 3D | 4x | 3.3 s | 2.6 s | 18 | 17 |
+| Cue Ball 3D | 6x | never | 2.6 s, 5.7 s | 102 | 17 |
+| Downhill 3D | 4x | never | 0.5 s, 3.6 s | 280 | 40 |
+| Downhill 3D | 6x | never | 0.3 s, 3.4 s | 333 | 56 |
+| Top Bins 3D | 4x | never | 2.3 s, 5.4 s | 92 | 20 |
+| Top Bins 3D | 6x | never | 2.3 s, 5.4 s | 116 | 28 |
+| Apex 3D | 4x | never | -0.1 s, 3.0 s | 567 | 26 |
+| Apex 3D | 6x | never | -0.1 s, 2.9 s | 671 | 44 |
+| Slipstream 3D | 4x | never | 1.5 s, 4.6 s | 197 | 31 |
+| Slipstream 3D | 6x | never | 1.6 s, 4.7 s | 228 | 44 |
+| Curl Champ 3D | 4x | never | 2.7 s, 5.8 s | 176 | 24 |
+| Curl Champ 3D | 6x | never | 2.8 s, 5.9 s | 194 | 34 |
+| Home Run 3D | 4x | never | 2.2 s | 250 | 17 |
+| Home Run 3D | 6x | never | 2.1 s | 242 | 17 |
+| Apex 2D | 4x | never | 3.0 s, 6.1 s | 176 | 30 |
+| Apex 2D | 6x | never | 3.1 s, 6.3 s | 258 | 55 |
+| Roofbound 2D | 4x | never | 3.0 s, 7.2 s | 129 | 70 |
+| Roofbound 2D | 6x | never | 3.1 s, 7.4 s | 212 | 119 |
+| Vertigo 2D | 4x | never | 3.0 s, 6.0 s | 140 | 44 |
+| Vertigo 2D | 6x | never | 2.9 s, 6.0 s | 176 | 56 |
+| Moon Climb 2D | 4x | never | 2.1 s, 5.2 s | 118 | 18 |
+| Moon Climb 2D | 6x | never | 3.2 s, 6.3 s | 153 | 30 |
+| Wavefront 2D | 4x | 5.3 s, 9.3 s | 2.0 s, 9.5 s | 19 | 17 |
+| Wavefront 2D | 6x | never | 3.2 s, 6.3 s | 162 | 54 |
+| Downhill 2D | 4x | never | 2.0 s, 5.1 s | 115 | 37 |
+| Downhill 2D | 6x | never | 3.1 s, 6.3 s | 183 | 65 |
+| Puck Rush 2D | 4x | 2.6 s, 5.7 s | 10.7 s | 29 | 18 |
+| Puck Rush 2D | 6x | never | 2.0 s, 6.8 s | 217 | 17 |
+| Hover 2D | 4x | 2.0 s | 2.1 s | 17 | 17 |
+| Hover 2D | 6x | never | 3.1 s, 6.2 s | 127 | 29 |
+| Curl Champ 2D | 4x | 2.2 s, 5.3 s | 2.1 s, 5.2 s | 24 | 22 |
+| Curl Champ 2D | 6x | 9.6 s | 2.1 s, 5.4 s | 62 | 28 |
+| High Rise 2D | 4x | 2.8 s, 5.8 s | 3.0 s, 6.1 s | 39 | 30 |
+| High Rise 2D | 6x | never | 3.1 s, 6.2 s | 164 | 45 |
+| Slipstream 2D | 4x | never | 2.0 s, 5.1 s | 135 | 35 |
+| Slipstream 2D | 6x | never | 3.0 s, 6.1 s | 137 | 59 |
+| Swerve 2D | 4x | 2.2 s, 5.2 s | 2.1 s, 5.1 s | 22 | 21 |
+| Swerve 2D | 6x | never | 3.2 s, 6.4 s | 116 | 33 |
+
+On Crazy Golf the switch itself holds one frame for about a second at 4x and 6x.
 
 ## How it was measured
 
@@ -123,7 +212,7 @@ drawing to finish; on a phone it is a copy on the graphics chip.
 9. **Curl Champ**: while the camera follows a stone the hall and the sheet are painted new each frame, and the surround again on its own timer.
 10. **High Rise**: while the camera climbs, the night sky is painted into a kept picture and copied straight out again, every frame.
 
-## The step-down
+## The step-down before the fix
 
 The CPU was slowed during play at full speed, and the rule left to itself. "Work" is ms a frame just after the slow-down.
 
