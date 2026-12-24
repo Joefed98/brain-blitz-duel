@@ -58,7 +58,7 @@ What every change of screen does today, what it should do, and the kit proposed 
 | **In-game help and the report dialog** (clip [1](../../screenshots/page-motion-dec24/before/play-help-open.mp4) [2](../../screenshots/page-motion-dec24/before/play-help-close.mp4) [3](../../screenshots/page-motion-dec24/before/lobby-settings-report-open.mp4) [4](../../screenshots/page-motion-dec24/before/lobby-settings-report-close.mp4)) | Hard cut in and out. Help appears while the menu sheet is still sliding away beneath it. | Rise in 240 ms, out in 200 ms. | They sit where sheets sit, so they should move like them. | rise | Stage 3 (report); help sits in the game screen, so on the adoption list |
 | **Room menu (the three dots)** (clip [1](../../screenshots/page-motion-dec24/before/lobby-settings-menu-open.mp4)) | Hard cut. | Leave it for now; a 120 ms fade when the lobby is rebuilt. | A small menu under the finger is right to be near instant. | fade | Rooms and lobby |
 
-With **Reduce Motion** on, every tab change is a cut and the game's page is a 120 ms cross-fade. With **Battery saver** on, the same. Both stay as they are: the kit does nothing in either case.
+With **Reduce Motion** on, every tab change is a cut and the game's page is a 120 ms cross-fade. With **Battery saver** on, the same. Both stay as they are: the kit does nothing in either case. (Tabs and the game page only, recorded on the earlier base `6809c090`.)
 
 ## The kit proposed (Stage 2)
 
