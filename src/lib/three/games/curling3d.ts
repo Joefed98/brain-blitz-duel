@@ -1132,6 +1132,8 @@ export const threeView: ThreeViewModule<CurlingState> = {
   preload: () => Promise.resolve(),
   async create(canvas, state, onLost) {
     if (state.rev < 5) return null;
+    // curlRev 7 plays in the signed arena (December 2026); older rounds keep the rink they were played in.
+    if (state.rev >= 7) return (await import("./curling3dHall")).createCurlArena(canvas, onLost);
     const host = createHost(canvas, onLost);
     if (!host) return null;
     return new CurlingView(host, state);

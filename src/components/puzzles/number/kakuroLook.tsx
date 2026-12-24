@@ -1,0 +1,284 @@
+/**
+ * Kakuro's signed look (December 2026; docs/build-dec-2026/puzzle-finals.md "kakuro"): cream tiles and green clue blocks on
+ * a dark board that fills the screen, square on the 5x5. Drawing only: kakuro.tsx keeps every rule, entry and answer. Every
+ * stamp plays on this board; the intro example keeps its own.
+ */
+import { useMemo, type CSSProperties, type ReactNode } from "react";
+
+import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
+import { kakuroRunBroken, kakuroRuns, kakuroRunState } from "@/lib/duel/kakuro";
+import type { KakuroPuzzleData } from "@/lib/duel/types";
+import { squareBoard } from "@/lib/gameFrame/placement";
+import { span, type FinishClock } from "./looks";
+import "@/polish-number/looks-kakuro.css";
+
+export type KakuroTone = "entry" | "wrong" | "missing" | "missed" | "given";
+type Board = Pick<KakuroPuzzleData, "size" | "white" | "clues" | "rows" | "supply">;
+
+const KEY = 56;
+/** The board's own edge and the line between its cells (looks-kakuro.css .nkk-board). */
+const EDGE = 4;
+const GAP = 2;
+/** The screen's own measures: the board's frame from 8 px under the header to 10 px over the keys, 3 px from each side. */
+export function kakuroLayout(width: number, height: number, cols: number, rows: number) {
+  const keys = Math.min(width - 12, 520);
+  const padTop = height - 13 - KEY * 2 - 10;
+  const roomH = padTop - (width < 390 ? 11 : 10) - 8;
+  const roomW = width - 6;
+  // The 5x5 is square (Joe); a bigger board fills the screen's height, its tiles no taller than the picture's.
+  const square = cols <= 5;
+  const cells = squareBoard(cols, rows, { width: roomW - EDGE * 2, height: roomH - EDGE * 2 }, 160, GAP);
+  const w = square ? cells.width + EDGE * 2 : Math.min(roomW, 640, roomH * 1.05);
+  const h = square ? cells.height + EDGE * 2 : Math.min(roomH, (((w - 10) / cols) * 1.7) * rows + 10);
+  return { padTop, keys, board: { left: (width - w) / 2, top: 8 + (roomH - h) / 2, width: w, height: h }, square, open: h < roomH - 24 };
+}
+
+interface Moves {
+  /** Each square's finish, if one is running. */
+  clock: FinishClock | null;
+  /** The last square filled: it springs up at its crossing. */
+  last: number | null;
+}
+
+/** One pop of a tile as `t` runs from 0 to 1: how far it stands off the board. */
+const pop = (t: number) => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 0.8);
+
+/** A tile in the winning finish: popped across, then down, the last one springing up at the crossing. */
+function winTile(p: number, row: number, col: number, rows: number, size: number, last: boolean): { up: number; turn: number; gold: number; scale: number } {
+  const wobble = ((row * 7 + col * 5) % 5) / 5;
+  const a = 0.05 + (0.24 * (col - 1)) / Math.max(1, size - 2) + wobble * 0.05;
+  const d = 0.37 + (0.22 * (row - 1)) / Math.max(1, rows - 2) + wobble * 0.03;
+  const one = pop((p - a) / 0.15);
+  const two = pop((p - d) / 0.15);
+  const three = last ? pop((p - 0.7) / 0.17) : 0;
+  const up = Math.max(one, two, three);
+  return { up, turn: three ? 0 : (((row * 3 + col * 2) % 5) - 2) * 3.4 * up, gold: span(p, a, a + 0.07), scale: 1 + (three ? 0.14 : 0.05) * up };
+}
+
+export function KakuroLookBoard({
+  board,
+  values,
+  pencil,
+  selected = null,
+  onSelect,
+  tones,
+  placed = null,
+  onClue,
+  tappedRun = null,
+  held,
+  moves,
+  style,
+}: {
+  board: Board;
+  values: readonly number[];
+  pencil?: readonly number[][];
+  selected?: number | null;
+  onSelect?: ((cell: number) => void) | undefined;
+  tones?: readonly KakuroTone[];
+  placed?: number | null;
+  onClue?: ((run: number) => void) | undefined;
+  tappedRun?: number | null;
+  held?: ((cell: number) => boolean) | undefined;
+  moves?: Moves;
+  style?: CSSProperties;
+}) {
+  const { size } = board;
+  const rows = board.rows ?? size;
+  const runs = useMemo(() => kakuroRuns(board), [board]);
+  const white = useMemo(() => new Set(board.white), [board.white]);
+  const clueAt = useMemo(() => new Map(board.clues.map((c) => [c.cell, c])), [board.clues]);
+  const states = runs.map((run) => (kakuroRunBroken(run, values) ? "bad" : kakuroRunState(run, values)));
+  const through = (cell: number) => runs.flatMap((run, i) => (run.cells.includes(cell) ? [i] : []));
+  const lit = new Set(selected === null ? [] : through(selected));
+  const runAt = (cell: number, across: boolean) => runs.findIndex((r) => r.clue === cell && r.across === across);
+  const clock = moves?.clock ?? null;
+  const won = clock?.outcome.result === "win";
+  const lost = clock !== null && !won;
+  const p = clock?.p ?? 0;
+  const sum = (i: number, value: number, down: boolean) => (
+    <b className={`nkk-sum${down ? " nkk-down" : ""}`} data-state={states[i] === "bad" ? "bad" : states[i] === "done" || lit.has(i) ? "lit" : undefined} data-tapped={tappedRun === i ? "" : undefined} data-kakuro-run={i}>{value}</b>
+  );
+  return (
+    <div
+      className="kakuro-board nkk-board"
+      data-kakuro-signed=""
+      data-finish={clock?.outcome.result}
+      style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, "--n": size, "--gold": won ? span(p, 0.3, 0.45) : 0, "--lift": won ? span(p, 0, 0.12) : 0, ...style } as CSSProperties}
+    >
+      {Array.from({ length: rows * size }, (_, cell) => {
+        const row = Math.floor(cell / size);
+        const col = cell % size;
+        const place = { gridRow: row + 1, gridColumn: col + 1 };
+        if (!white.has(cell)) {
+          const clue = clueAt.get(cell);
+          if (!clue) return <div key={cell} className="nkk-block" style={place} aria-hidden="true" />;
+          const across = clue.right > 0 ? runAt(cell, true) : -1;
+          const down = clue.down > 0 ? runAt(cell, false) : -1;
+          return (
+            <div
+              key={cell}
+              className="nkk-block nkk-clue"
+              style={place}
+              aria-hidden={onClue ? undefined : "true"}
+              role={onClue ? "button" : undefined}
+              aria-label={onClue ? `Clue ${[clue.right > 0 ? `${clue.right} across` : "", clue.down > 0 ? `${clue.down} down` : ""].filter(Boolean).join(", ")}: show its digit sets` : undefined}
+              onClick={
+                onClue
+                  ? (event) => {
+                      // The half tapped picks the run: above the line the across sum, below it the down sum.
+                      const r = event.currentTarget.getBoundingClientRect();
+                      const top = (event.clientX - r.left) / r.width > (event.clientY - r.top) / r.height;
+                      const pick = (top && across >= 0) || down < 0 ? across : down;
+                      if (pick >= 0) onClue(pick);
+                    }
+                  : undefined
+              }
+            >
+              {across >= 0 ? sum(across, clue.right, false) : null}
+              {down >= 0 ? sum(down, clue.down, true) : null}
+            </div>
+          );
+        }
+        const mine = through(cell);
+        const value = values[cell] ?? 0;
+        const marks = pencil?.[cell] ?? [];
+        const tone = tones?.[cell] ?? "entry";
+        const bad = !tones && mine.some((i) => states[i] === "bad");
+        const done = !tones && mine.some((i) => states[i] === "done");
+        const state = lost ? (value ? (done ? "done" : "held") : "gap") : cell === selected && !clock ? "selected" : bad ? "bad" : !clock && mine.some((i) => lit.has(i)) ? "lit" : undefined;
+        const tile = won ? winTile(p, row, col, rows, size, cell === moves?.last) : null;
+        const open = lost && value ? mine.filter((i) => states[i] !== "done") : [];
+        return (
+          <button
+            key={cell}
+            type="button"
+            disabled={!onSelect}
+            onClick={onSelect ? () => onSelect(cell) : undefined}
+            className={`nkk-cell kakuro-tone-${tone}`}
+            data-state={state}
+            data-tone={tone === "entry" ? undefined : tone}
+            style={place}
+            aria-label={`Row ${row}, column ${col}, ${value ? value : marks.length ? `notes ${marks.join(" ")}` : "empty"}${mine
+              .map((i) => `, ${runs[i]!.across ? "across" : "down"} ${runs[i]!.sum}${states[i] === "done" ? " done" : states[i] === "bad" ? " broken" : ""}`)
+              .join("")}`}
+            data-kakuro-cell={cell}
+          >
+            <span
+              className="nkk-tile"
+              data-up={tile && tile.up > 0.04 ? "" : undefined}
+              style={tile ? ({ "--g": tile.gold, "--up": tile.up, ...(tile.up > 0.01 ? { transform: `translateY(${(-17 * tile.up).toFixed(1)}%) rotate(${tile.turn.toFixed(2)}deg) scale(${tile.scale.toFixed(3)})` } : {}) } as CSSProperties) : undefined}
+            >
+              {value ? (
+                <span key={value} className="kakuro-digit nkk-digit" data-kakuro-placed={placed === cell ? "" : undefined}>{value}</span>
+              ) : marks.length ? (
+                <span className="kakuro-marks nkk-marks" aria-hidden="true">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => <span key={d}>{marks.includes(d) ? d : ""}</span>)}
+                </span>
+              ) : null}
+              {held?.(cell) ? <i className="nkk-ring" data-kakuro-held="" aria-hidden="true" /> : null}
+            </span>
+            {open.map((i) => <i key={i} className="nkk-open" data-down={runs[i]!.across ? undefined : ""} style={{ opacity: span(p, 0.25, 0.55) }} aria-hidden="true" />)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The losing finish: the light slides off the board from its far corner, the gaps go grey and the keys go dark. */
+export function KakuroDusk({ p, padTop }: { p: number; padTop: number }) {
+  const dark = span(p, 0.05, 0.45);
+  return (
+    <>
+      <div className="nkk-dusk" style={{ opacity: dark, bottom: `calc(100% - ${padTop - 5}px)` }} aria-hidden="true" />
+      <div className="nkk-beam" style={{ transform: `translateX(${(70 - 135 * Math.min(1, p / 0.8)).toFixed(1)}%) skewX(-24deg)`, opacity: 0.85 * Math.sin(Math.PI * Math.min(1, 0.1 + p * 1.02)) }} aria-hidden="true" />
+      <div className="nkk-pad-off" style={{ opacity: dark, top: padTop - 5 }} aria-hidden="true" />
+    </>
+  );
+}
+
+/** Rays round the tiles that are up, drawn over the board in its own box. */
+export function KakuroSparks({ board, clock, last, style }: { board: Board; clock: FinishClock | null; last: number | null; style: { left: number; top: number; width: number; height: number } }) {
+  if (clock?.outcome.result !== "win" || clock.p >= 0.96) return null;
+  const rows = board.rows ?? board.size;
+  const cw = (style.width - 10) / board.size;
+  const ch = (style.height - 10) / rows;
+  return (
+    <svg className="nkk-sparks" viewBox={`0 0 ${style.width} ${style.height}`} style={style} aria-hidden="true">
+      <defs><radialGradient id="nkk-glow"><stop offset="0" stopColor="#fff3a0" stopOpacity="0.2" /><stop offset="1" stopColor="#ffd84a" stopOpacity="0" /></radialGradient></defs>
+      {board.white.map((cell) => {
+        const row = Math.floor(cell / board.size);
+        const col = cell % board.size;
+        const { up } = winTile(clock.p, row, col, rows, board.size, cell === last);
+        if (up < 0.3) return null;
+        const x = 5 + (col + 0.5) * cw;
+        const y = 5 + (row + 0.42) * ch;
+        const spring = cell === last && clock.p > 0.68;
+        const n = spring ? 16 : 6;
+        return (
+          <g key={cell} opacity={up}>
+            <circle cx={x} cy={y} r={cw * (spring ? 1.5 : 0.95)} fill="url(#nkk-glow)" />
+            <path d={Array.from({ length: n }, (_, k) => { const a = (k * 2 * Math.PI) / n + cell; const r = cw * (spring ? 1.35 : 0.85) * (0.75 + 0.25 * ((k * 3) % 4) / 3); return `M${(x + Math.cos(a) * cw * 0.5).toFixed(1)} ${(y + Math.sin(a) * ch * 0.42).toFixed(1)}L${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`; }).join("")} stroke="#fff4b8" strokeWidth="1.1" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** A number key: plain, or one of the grid's counted digits with what is left of it. */
+export function KakuroKey({ digit, copies, left, pressed, disabled, onTap }: { digit: number; copies: number | null; left: number; pressed: boolean; disabled: boolean; onTap: () => void }) {
+  if (copies === null) return <button type="button" className="kakuro-key nkk-key" disabled={disabled} onClick={onTap}>{digit}</button>;
+  const state = copies === 0 ? "none" : left <= 0 ? "used" : "left";
+  return (
+    <button
+      type="button"
+      className="kakuro-key nkk-key"
+      disabled={disabled}
+      onClick={onTap}
+      data-kakuro-supply={copies === 0 ? "none" : left <= 0 ? "used" : `×${left}`}
+      data-supply={state}
+      aria-label={copies === 0 ? `${digit}, not in this grid` : left <= 0 ? `${digit}, all used: show where` : `${digit}, ${left} left`}
+      aria-disabled={left <= 0 ? true : undefined}
+      aria-pressed={left <= 0 ? pressed : undefined}
+    >
+      <i className="nkk-loop" aria-hidden="true" />
+      {digit}
+      <em aria-hidden="true">{Math.max(0, left)}</em>
+    </button>
+  );
+}
+
+export function KakuroTool({ kind, label, pressed, disabled, onTap }: { kind: "pencil" | "clear"; label: string; pressed?: boolean; disabled: boolean; onTap: () => void }): ReactNode {
+  return (
+    <button type="button" className={`nkk-key ${kind === "pencil" ? "kakuro-pencil" : "nkk-wide"}`} aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onTap}>
+      {kind === "pencil" ? (
+        <svg viewBox="0 0 30 34" width="32" height="36" aria-hidden="true"><path d="M20.4 2.6L27.6 8.1L24.4 12.3L17.2 6.8ZM15.6 8.9L22.8 14.4L11.2 29.4L4 23.9ZM3 25.7L9.2 30.4L2.2 33Z" fill="currentColor" /></svg>
+      ) : (
+        <svg viewBox="0 0 38 24" width="37" height="23" aria-hidden="true"><path d="M11.5 0.8H34.5Q37 0.8 37 3.3V20.7Q37 23.2 34.5 23.2H11.5L1 12Z" fill="currentColor" /><path d="M18.5 7.4L27.7 16.6M27.7 7.4L18.5 16.6" stroke="#0d4a43" strokeWidth="3.4" strokeLinecap="round" /></svg>
+      )}
+    </button>
+  );
+}
+
+/** The performance box: a clue block lifted out of the grid, a gold tile for each part snapped under it. */
+export function KakuroBox() {
+  const box = usePerformanceBox();
+  return (
+    <div className="nkb" data-still={box.still ? "" : undefined}>
+      <div className="nkb-total">
+        <span>Total</span>
+        <b data-long={scoreLength(box.score)}>{box.score.text}</b>
+      </div>
+      <ul data-count={box.parts.length}>
+        {box.parts.map((part, i) => (
+          <li key={part.name} style={{ "--i": i } as CSSProperties}><b data-words={part.text.length > 3 ? "" : undefined}>{part.text}</b><em>{part.name}</em></li>
+        ))}
+      </ul>
+      <p data-long={lineLength(box.line)}>{box.line}</p>
+      <button type="button" onClick={box.button.onPress}>{box.button.label}</button>
+    </div>
+  );
+}
+

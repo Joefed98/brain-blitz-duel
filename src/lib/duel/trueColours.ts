@@ -25,8 +25,21 @@ export const TRUE_COLOURS_REV_AGREED = 2;
 export type TrueColoursLevel = "easy" | "normal" | "hard" | "expert";
 export const TRUE_COLOURS_LEVELS: readonly TrueColoursLevel[] = ["easy", "normal", "hard", "expert"];
 
-/** The seven objects, each with its one true colour (index = object = colour; the paint is the stage's, trueColours.tsx). */
+/**
+ * The seven objects, each with its one true colour (index = object = colour). The signed December 2026 set (Joe, 24 Dec
+ * 2026): names for the words and the drawings only. A card stores indices, so the deal, the log and the score never see them.
+ */
 export const TC_OBJECTS = [
+  { id: "gem", name: "gem", colName: "red" },
+  { id: "boot", name: "boot", colName: "blue" },
+  { id: "key", name: "key", colName: "green" },
+  { id: "lamp", name: "lamp", colName: "yellow" },
+  { id: "shell", name: "shell", colName: "white" },
+  { id: "mug", name: "mug", colName: "purple" },
+  { id: "flask", name: "flask", colName: "orange" },
+] as const;
+/** The set rounds before trueColoursRev 2 were drawn with (their own table and reveal still are, src/puzzles/trueColours.tsx). */
+export const TC_OBJECTS_FIRST = [
   { id: "kite", name: "kite", colName: "red" },
   { id: "boot", name: "boot", colName: "blue" },
   { id: "key", name: "key", colName: "green" },

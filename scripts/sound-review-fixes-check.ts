@@ -42,6 +42,8 @@ const manifest = SOUND_MANIFEST as unknown as Record<string, Entry>;
 const newUrls = new Set(Object.values(NEW_GAME_SOUND_FILES).map((f) => f.url));
 const prefixOf = (slot: string) => /^([a-z0-9]+)[._]/.exec(slot)?.[1] ?? "";
 const games = new Set<string>(PUZZLE_TYPES);
+/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye and Cryptogrid keep their files. */
+const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword"]);
 const live = (g: string) => games.has(g) && !RETIRED_TYPES.has(g as PuzzleType);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is a Logic puzzle now, but its arcade engine (btRev 7–10,
 // still replayed) keeps its arcade slots: a game in RETIRED_ARCADE_GAMES counts as arcade here.
@@ -63,7 +65,7 @@ for (const slot of Object.keys(NEW_GAME_SOUND_FILES)) {
   if (!NEW_GAME_SOUNDS) check(e.url === (LIVE_RECORDING[slot] ?? null), `${slot}: with NEW_GAME_SOUNDS off the manifest must keep its entry (${LIVE_RECORDING[slot] ?? "url null"}; has ${e.url})`);
   check(e.channel === "effects" && e.frequency === 0, `${slot}: an effects slot that never beeps`);
   check(Boolean(e.loop) === NEW_GAME_SOUND_FILES[slot]!.loop, `${slot}: the recording's loop flag must match the slot's`);
-  check(live(prefixOf(slot)), `${slot}: not a live (unretired) game's slot`);
+  check(live(prefixOf(slot)) || RETIRED_WITH_SOUNDS.has(prefixOf(slot)), `${slot}: not a live (unretired) game's slot`);
 }
 // No manifest URL names a new file unless the switch is on (one file per recording, the slot's own).
 for (const [id, e] of Object.entries(manifest))
@@ -166,6 +168,16 @@ const NEW_PUZZLE_CUES = [
 ];
 const NEW_PUZZLE_CUES_PENDING = "a new puzzle game's cue waits for its recording (url null: silent until its file is set)";
 const EXEMPT: Record<string, string> = {
+  // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
+  // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
+  "pairmatch.turnOver": "waits for its recording; plays pairmatch.flip until then",
+  "maze.gateShut": "waits for its recording; plays maze.bump until then",
+  "maze.gatePass": "waits for its recording; plays the shared tick until then",
+  "bomb.clueDone": "waits for its recording; plays the shared tick until then",
+  "bomb.caseSafe": "waits for its recording; plays bomb.solve until then",
+  "bomb.blast": "waits for its recording; plays pz_bomb_explode until then",
+  "pipes.valve": "waits for its recording (silent until its file is set)",
+  "blockparty.finish": "waits for its recording (silent until its file is set)",
   // Lane D sound wiring (Joe's picks, 5 Dec 2026): the thirteen slots below got files, so they leave this list (a routine
   // consequence, as gravity.tilt did on 15 Nov 2026): hover.gate, hover.star, hover.thrust, breaker.powerUp, breaker.fireballLit,
   // breaker.laser, breaker.multiball, rally.hit, rally.edgeSave, burst.shot, burst.hit, burst.powerUp and pyramid.undo.

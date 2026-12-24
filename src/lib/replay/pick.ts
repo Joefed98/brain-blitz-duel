@@ -4,7 +4,8 @@
  * first for that round alone, so ties break exactly as the standings break
  * them (scoring.ts `standings`: quicker answer time, then slot).
  */
-import { roundTopSlots, survivalRound } from "@/lib/duel/roundRank";
+import { placeRound } from "@/lib/duel/placeRule";
+import { rankKeyOf, roundTopSlots, survivalRound } from "@/lib/duel/roundRank";
 import { standings } from "@/lib/duel/scoring";
 import type { DuelPlayerRow, RoundResultRow } from "@/lib/duel/types";
 import { MOMENT_TABLE, type Moment } from "./moments";
@@ -24,8 +25,10 @@ export function roundWinnerSlot(
     rows,
     round,
   );
-  // The Storm: whoever the round places first (roundRank.ts), level players split as the standings split them.
-  const tops = survivalRound(table.map((row) => ({ survived: row.roundSurvived }))) ? roundTopSlots(table) : null;
+  // The Storm, and rooms dealt with the placing rule: whoever the round places first (roundRank.ts), level players split
+  // as the standings split them.
+  const ranked = table.map(rankKeyOf);
+  const tops = placeRound(ranked) || survivalRound(ranked) ? roundTopSlots(table) : null;
   const top = tops ? table.find((row) => tops.includes(row.slot)) : table[0];
   return top && top.roundScore > 0 ? top.slot : null;
 }

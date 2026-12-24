@@ -25,6 +25,8 @@ export interface FieldPlay<S extends { tick: number }> {
   data?: unknown;
   /** Play every match as a decider. */
   decider?: boolean;
+  /** Play every match as a ranked or knockout one (FieldSetup's mustWin). */
+  mustWin?: boolean;
 }
 
 /** `--name=12` options as numbers; an unknown name, or one that isn't a number, stops the script with the list. */
@@ -72,8 +74,8 @@ class Table<S extends { tick: number }> {
   }
 
   private async join(seat: number): Promise<void> {
-    const { game, decider = false } = this.play;
-    const ticket = await simTicket({ seat: seat + 1, seed: this.seed, type: game.id, rev: game.rev, level: FIELD_SETUP.level, field: { decider, ranked: false, slots: [1, 2] } });
+    const { game, decider = false, mustWin = false } = this.play;
+    const ticket = await simTicket({ seat: seat + 1, seed: this.seed, type: game.id, rev: game.rev, level: FIELD_SETUP.level, field: { decider, ranked: false, slots: [1, 2], ...(mustWin ? { mustWin } : {}) } });
     const admitted = await this.host.admit(ticket, fieldMatchName(SIM_ROOM, 0, 1), Date.now());
     if (admitted.ok) this.deliver(this.host.join(seat, 0, Date.now()));
   }

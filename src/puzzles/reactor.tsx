@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -28,9 +29,14 @@ import {
   RC_KEY_STEAM,
   RC_KEY_VENT,
   RC_REV_DEALT,
+  RC_REV_PEAK,
   type RcState,
 } from "@/lib/arcade/reactor";
 import { drawReactor, rcKeyAt, rcLayout, rcTileAt } from "@/lib/arcade/reactor.renderer";
+import { reactor2HoldMs, reactor2KeyAt, reactor2Layout, reactor2TileAt, REACTOR2_FOOT, REACTOR_FINISH_LOSS_MS, REACTOR_FINISH_WIN_MS } from "@/lib/arcade/reactor2.renderer";
+import { ReactorBox } from "@/components/joulz/ReactorBox";
+import { reactorBoxLine } from "@/components/joulz/lines";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { encodeReactorRun, replayReactorRun } from "@/lib/duel/reactor";
 import { REACTOR_TIME_MS, type ReactorPuzzleData } from "@/lib/duel/types";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
@@ -90,6 +96,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const level = puzzleLevel(data);
   const game = useMemo(() => reactorGameFor(level, data?.reactorRev), [level, data?.reactorRev]);
 
+  /** The December 2026 look (reactorRev 2): its own layout, touches and finish. */
+  const signed = data?.reactorRev === RC_REV_PEAK;
+
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
@@ -107,6 +116,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const submitted = useRef(false);
   const size = useRef<CanvasSize>({ width: RC_WORLD_W, height: RC_WORLD_H });
   const [, forceRedraw] = useState(0);
+  const [screen, setScreen] = useState<HTMLElement | null>(null);
   useNoTouchScroll(wrap);
 
   const lockedRef = useRef(locked);
@@ -204,7 +214,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
-          endHold = holdRoundEnd(state.current, finishPlaqueHoldMs("reactor"));
+          endHold = holdRoundEnd(state.current, signed ? reactor2HoldMs(state.current) : finishPlaqueHoldMs("reactor"));
           if (!submitted.current) draftRef.current?.(encode());
         }
         if (time - endedAt >= endHold) finish();
@@ -263,6 +273,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return size.current;
   };
 
+  // The room's floor under the board, behind the play column (as an arena scene is).
+  useEffect(() => setScreen(wrap.current?.closest<HTMLElement>("[data-arcade-play]") ?? null), []);
+
   if (!data) return null;
 
   const pointAt = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -273,14 +286,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     event.preventDefault();
     if (locked || submitted.current || game.isOver(state.current)) return;
     const { x, y } = pointAt(event);
-    const layout = rcLayout(size.current.width, size.current.height, rcRules(level, data.reactorRev).sys);
-    const key = rcKeyAt(layout, x, y);
+    const { width, height } = size.current;
+    const { sys } = rcRules(level, data.reactorRev);
+    const layout = signed ? null : rcLayout(width, height, sys);
+    const layout2 = signed ? reactor2Layout(width, height, sys) : null;
+    const key = layout2 ? reactor2KeyAt(layout2, x, y) : rcKeyAt(layout!, x, y);
     if (key !== null) {
       holds.current.set(event.pointerId, key);
       event.currentTarget.setPointerCapture(event.pointerId);
       return;
     }
-    const tile = rcTileAt(layout, state.current, x, y);
+    const tile = layout2 ? reactor2TileAt(layout2, state.current, x, y) : rcTileAt(layout!, state.current, x, y);
     if (tile !== null) taps.current.push(tile);
   };
   const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -289,7 +305,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot portraitFill width={RC_WORLD_W} height={RC_WORLD_H}>
+    <ArcadeArenaSlot portraitFill={!signed} width={RC_WORLD_W} height={RC_WORLD_H}>
       <div ref={wrap} data-play-area="" data-fill-slot="" data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
         <canvas
           role="img"
@@ -303,6 +319,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onContextMenu={(event) => event.preventDefault()}
         />
       </div>
+      {signed && screen ? createPortal(<div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-20 portrait:block" style={REACTOR2_FOOT} />, screen) : null}
     </ArcadeArenaSlot>
   );
 }
@@ -336,6 +353,13 @@ export const reactorPuzzle: PuzzleDefinition = {
   generate: () => ({ type: "reactor", seed: 1, reactorRev: RC_REV_DEALT }) satisfies ReactorPuzzleData,
   check: () => false,
   revealHeading: "Your run",
+  /** The finish is drawn by reactor2.renderer.ts on the round end's moment; reactorRev 1's rounds end as they did. */
+  roundEnd: arcadeRoundEnd<RcState>({
+    outcome: (s) => (s.rev < RC_REV_PEAK ? null : s.ended === 2 ? { result: "loss", cause: "meltdown" } : { result: "win" }),
+    finishMs: { win: REACTOR_FINISH_WIN_MS, loss: REACTOR_FINISH_LOSS_MS },
+    Box: ReactorBox,
+    line: reactorBoxLine,
+  }),
   IntroExample,
   Stage,
   Reveal,

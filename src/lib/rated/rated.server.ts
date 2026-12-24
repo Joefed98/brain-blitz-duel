@@ -119,7 +119,9 @@ import {
   type RecordedSource,
   abortCooldown,
   type AbortCooldown,
+  gamePlaces,
 } from "./matchmaking";
+import { stampPlaceRev } from "@/lib/duel/placeRule";
 import { RATED_ABORT_COOLDOWN } from "@/config/ratedConfig";
 import { cooldownLine } from "./rules";
 import { ratingsReady, toRatingsResult, type RatedSettlement, type SettledPlayer } from "./ratingsAdapter.server";
@@ -499,6 +501,8 @@ async function createStartedRoom(
       round_count: roundOrder.length,
       round_order: [],
       selected_categories: encodeRoomSettings({ picks: [...input.picks], rounds: roundOrder.length }),
+      // Rated keeps its own rules (games won, or multi/rules.ts): its room stays on Total score, never the rooms' default.
+      scoring_mode: "total",
       puzzles_public: [],
       current_round: 0,
       // Claimed from the start (no host taps Start): start_dealt_room below takes this exact claim.
@@ -573,7 +577,8 @@ export async function createDealtMatchRoom(
     level: modeLevel("rated", null),
   });
   const players = input.userIds.map((userId, i) => ({ userId, slot: i + 1, displayName: input.displayNames?.[i] ?? null }));
-  return createStartedRoom(client, { players, puzzles, picks: settings.picks }, nowMs);
+  // Dealt with the agreed tie rules, as every new room is (placeRule.ts).
+  return createStartedRoom(client, { players, puzzles: puzzles.map(stampPlaceRev), picks: settings.picks }, nowMs);
 }
 
 /** A live match: a fresh Classic deal from the room picks on a new room seed, the same for every player. */
@@ -1083,7 +1088,7 @@ export function buildMatchResult(input: {
   const b = recorded
     ? { scores: recorded.games.map((g) => g.score), timesMs: recorded.games.map((g) => g.timeMs), extras: recorded.games.map((g) => g.extra ?? null) }
     : sideOf(players[1]?.slot ?? 2);
-  const games: GameScores[] = puzzles.map((_, i) => ({ a: a.scores[i] ?? 0, b: b.scores[i] ?? 0, aTimeMs: a.timesMs[i] ?? 0, bTimeMs: b.timesMs[i] ?? 0, decided: liveSide(a.extras[i], b.extras[i]) }));
+  const games: GameScores[] = puzzles.map((_, i) => ({ a: a.scores[i] ?? 0, b: b.scores[i] ?? 0, aTimeMs: a.timesMs[i] ?? 0, bTimeMs: b.timesMs[i] ?? 0, ...gamePlaces(a.extras[i], b.extras[i]), decided: liveSide(a.extras[i], b.extras[i]) }));
   const outcome = matchOutcome(games);
   const sides = [a, b];
   const many = !recorded && players.length > 2;
@@ -1099,8 +1104,8 @@ export function buildMatchResult(input: {
         scores: side.scores,
         timesMs: side.timesMs,
         extras: side.extras,
-        // Games where this player scored strictly highest.
-        gamesWon: puzzles.filter((_, g) => allSides.every((o, j) => j === i || (side.scores[g] ?? 0) > (o.scores[g] ?? 0))).length,
+        // Games this player won outright (the highest score, or first by the placing rule).
+        gamesWon: puzzles.filter((_, g) => allSides.every((o, j) => j === i || gameWinner({ a: side.scores[g] ?? 0, b: o.scores[g] ?? 0, aTimeMs: 0, bTimeMs: 0, ...gamePlaces(side.extras[g], o.extras[g]) }) === "a")).length,
         total: side.scores.reduce((s, v) => s + v, 0),
       };
     return {
@@ -1371,6 +1376,7 @@ export async function ratedMatchClinched(client: Db, room: { id: string; round_c
         aTimeMs: roundTimeUsedMs(a, tie),
         bTimeMs: recorded ? (rec?.timeMs ?? tie.limitMs) : roundTimeUsedMs(b, tie),
         decided: liveSide(a?.extra, b?.extra),
+        ...gamePlaces(a?.extra, recorded ? rec?.extra : b?.extra),
       });
     }
     return matchClinched(games, room.round_count);

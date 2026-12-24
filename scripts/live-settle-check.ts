@@ -4,7 +4,8 @@
  *
  *  1. The match decides the round: its winner places first in rooms and in ranked, whatever the points
  *     say; and every round without a live match ranks exactly as it did.
- *  2. Tickets: both players get the same terms from what is stored; a decider, a ranked room and the last round say so.
+ *  2. Tickets: both players get the same terms from what is stored; a decider, a ranked room, the last round and
+ *     a match that must have a winner say so.
  *  3. The call: a match played by two scripted players is stored once, as one record both rows share, that replays from the
  *     stored puzzle; the room moves on; a second call changes nothing; a void match stores nothing.
  *  4. Refused: unsigned, stale, malformed, altered or for another deal, room or round; a failing database is tried again.
@@ -126,7 +127,9 @@ const scoresOf = (rows: RoundResultRow[]): string => rows.map((r) => r.score).jo
     check(same(rows.map((r) => (r.extra as unknown as { live: LiveFieldExtra }).live.points), [[...own], [...own]]), `scores: ${name}: the row keeps what each scored`);
   }
 
-  const { standings } = await import("../src/lib/duel/scoring");
+  const { roundBreakdown, standings } = await import("../src/lib/duel/scoring");
+  for (const [winner, lead] of [[0, 1], [1, -1], [null, 0]] as const)
+    check(roundBreakdown(swappedRows([200, 200], winner), 1, 2, 1)[0]!.lead === lead, `scores, level: the final screen's round goes to the match's winner (${winner ?? "drawn"})`);
   const { knockoutOut } = await import("../src/lib/duel/roomFormats/rules");
   const { knockoutTieLine } = await import("../src/lib/duel/roomFormats/knockout");
   const { gamePlacings, standingsAfter } = await import("../src/lib/rated/multi/rules");
@@ -323,6 +326,52 @@ async function inRooms(db: LocalDb): Promise<void> {
   check((await terms(false)) === "dark" && (await terms(true)) === "dark ranked", "tickets: not when somebody leads");
   store(last, 2, { points: [1, 5], winner: 0, endTick: 900, left: [1] });
   check((await terms(true)) === "dark decider ranked", `tickets: ranked counts games won, so one each is level (${await terms(true)})`);
+
+  {
+    // Position points: an earlier ordinary round, level on 200 and won on time (placeRule.ts), counts as a round won.
+    const timed = await room(3);
+    const put = (round: number, ats: readonly [number, number]): void => {
+      for (const seat of [0, 1])
+        q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, answer, score, is_correct, extra) VALUES ('${timed}', ${seat + 1}, ${round}, '', 200, true, '{"placeFact":{"by":"score","at":${ats[seat]}}}'::jsonb)`);
+    };
+    const decider = async (mode: string): Promise<string> => {
+      q(`UPDATE public.duels SET scoring_mode = '${mode}' WHERE id = '${timed}'`);
+      const t = await open(timed, ALI, 3);
+      return typeof t === "string" ? t : String(t.field?.decider);
+    };
+    put(1, [9_000, 12_000]);
+    const one = [await decider("placings"), await decider("total")];
+    put(2, [15_000, 11_000]);
+    const each = [await decider("placings"), await decider("total")];
+    check(same([one, each], [["false", "true"], ["true", "true"]]), `tickets: a round won on time counts towards a decider in a position points room (${JSON.stringify([one, each])})`);
+  }
+
+  /* A match that must have a winner: every round of a ranked or knockout one, whatever the score; never a friendly room's. */
+  const must = async (id: string, round: number, ranked = false): Promise<string> => {
+    const [t, u] = [await open(id, ALI, round, ranked), await open(id, BO, round, ranked)];
+    return typeof t === "string" || typeof u === "string" ? "no ticket" : !same(t.field, u.field) ? "they differ" : t.field && "mustWin" in t.field ? String(t.field.mustWin) : "none";
+  };
+  check((await must(first, 1)) === "none" && (await must(last, 3)) === "none", "must win: not in a friendly room, its last round included");
+  check((await must(first, 1, true)) === "true" && (await must(last, 3, true)) === "true", "must win: in every round of a ranked match");
+  const [knock, cup] = [await room(1), await room(1)];
+  q(`UPDATE public.duels SET format_state = '{"knockout":{"out":[]}}'::jsonb WHERE id = '${knock}'`);
+  check((await must(knock, 1)) === "true", "must win: in a knockout room");
+  const event = "championship:2026-12";
+  q(`INSERT INTO public.tournament_events (id, kind, title, pick, starts_at, ends_at) VALUES ('${event}', 'championship', 'Test', 'mixed', now(), now() + interval '1 day')`);
+  for (const [stage, want] of [["knockout", "true"], ["third_place", "true"], ["swiss", "none"]] as const) {
+    q(`DELETE FROM public.tournament_matches WHERE event_id = '${event}'; INSERT INTO public.tournament_matches (event_id, stage, round, slot, player_a, player_b, status, duel_id) VALUES ('${event}', '${stage}', 1, 0, '${ALI}', '${BO}', 'playing', '${cup}')`);
+    const got = await must(cup, 1);
+    check(got === want, `must win: a tournament's ${stage} match: ${want} (${got})`);
+  }
+  {
+    // Carried by the settle call into the stored round, and refused in any other form.
+    const id = await room(1);
+    const said = await post(settleBody({ ...mine, room: id, setup: { ...mine.setup, mustWin: true } }, now));
+    const kept = rows(id, 1).map((r) => (r.extra as unknown as { live: LiveFieldExtra }).live.setup);
+    check(said === "200 stored" && same(kept, [{ ...SETUP, mustWin: true }, { ...SETUP, mustWin: true }]), `must win: stored with the round, for the replay (${said}, ${JSON.stringify(kept)})`);
+    const odd = await post(settleBody({ ...mine, room: id, setup: { ...mine.setup, mustWin: false as never } }, now));
+    check(odd === "400 not a live match", `must win: true or nothing in the settle call (${odd})`);
+  }
 
   /* 5. A phone can't answer it. */
   const submit = (id: string, round: number) => callServerFn(duel.submitAnswerFn, { roomId: id, roundNumber: round, answer: match.record, msRemaining: 0 }, userToken(ALI));

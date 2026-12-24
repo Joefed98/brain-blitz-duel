@@ -163,7 +163,7 @@ export class FieldHost {
     const slots = t.field?.slots ?? Array.from({ length: game.seats }, (_, i) => i + 1);
     if (slots.length !== game.seats) return no("another match");
     if (!this.row) {
-      const setup = { level: t.level, decider: t.field?.decider ?? false };
+      const setup: FieldSetup = { level: t.level, decider: t.field?.decider ?? false, ...(t.field?.mustWin ? { mustWin: true } : {}) };
       this.row = { room: t.room, gi: t.gi, round: t.round, slots, key, game: t.type, rev: t.rev, seed: t.seed, setup, ranked: t.field?.ranked ?? false, t0: t.t0, through: 0, logs: Array.from({ length: game.seats }, () => []), clock: null };
       this.open(this.row);
       this.store.save(this.row);
