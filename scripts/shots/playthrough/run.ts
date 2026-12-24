@@ -272,7 +272,25 @@ async function one(browser: Browser, game: string, level: string, size: [number,
     for (let i = 0; i < 600 && !graded; i++) await wait(100);
     const hasReveal = await reveal.waitFor({ timeout: 15_000 }).then(() => true, () => false);
     if (hasReveal) {
-      await wait(1900);
+      // The reveal settles: how many frames change the size of a fitted board. One that goes on is a flicker.
+      const refits = await page.evaluate(
+        () =>
+          new Promise<number>((done) => {
+            const until = performance.now() + 1900;
+            let last = "";
+            let changes = 0;
+            const look = () => {
+              const now = Array.from(document.querySelectorAll<HTMLElement>(".answer-reveal-content [style*='scale(']"), (e) => e.style.transform).join();
+              if (now !== last) changes += 1;
+              last = now;
+              if (performance.now() < until) requestAnimationFrame(look);
+              else done(changes);
+            };
+            look();
+          }),
+      );
+      facts["refits"] = refits;
+      if (refits > 6) faults.push(`the reveal's board changes size ${refits} times in 1.9 s`);
       await shot("reveal");
       facts["revealScore"] = await page.locator("[data-reveal-score]").first().getAttribute("data-reveal-score").catch(() => null);
       facts["revealText"] = (await page.locator("main, body").first().innerText()).replace(/\s+/g, " ").trim().slice(0, 900);

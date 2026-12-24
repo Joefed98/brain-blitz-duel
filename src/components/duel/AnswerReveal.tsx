@@ -509,6 +509,11 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     /** The boards last fitted: one that settles at another size of its own (Checkout's dartboard) is fitted again. */
     let fittedBoards: readonly HTMLElement[] = [];
     let watchBoards: () => void = () => undefined;
+    /**
+     * The sizes that asked for a refit, and how often. A board that sizes itself from its drawn (scaled) box would swap
+     * between the same few sizes for ever, fitted again each time: it is left alone once one of them has come back.
+     */
+    let asked = new Map<string, number>();
     const sizes = () => `${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}:${fittedBoards.map((b) => `${b.offsetWidth}x${b.offsetHeight}`).join()}`;
     const fit = () => {
       frame = 0;
@@ -642,7 +647,11 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     };
     fit();
     const later = () => {
-      if (sizes() === fitted) return;
+      const now = sizes();
+      if (now === fitted) return;
+      const times = (asked.get(now) ?? 0) + 1;
+      if (times > 3) return;
+      asked.set(now, times);
       if (!frame) frame = requestAnimationFrame(fit);
     };
     // The reveal's own box resized (the screen's geometry settling, a safe-area inset arriving late): refit inside the
@@ -652,6 +661,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     // as an observer loop. Anything else waits for the next frame as before.
     const resized = (entries: ResizeObserverEntry[]) => {
       if (!entries.some((entry) => entry.target === root)) return later();
+      asked = new Map();
       if (sizes() === fitted) return;
       if (frame) cancelAnimationFrame(frame);
       fit();
@@ -665,6 +675,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     // The board landing (a room's puzzle fetched after the first frame) or changing: fitted once in the next frame's
     // animation callbacks, which run before that frame paints (the fit is costly: once a frame, never once a mutation).
     const mutations = new MutationObserver(() => {
+      asked = new Map();
       for (const child of Array.from(card.children)) resize?.observe(child);
       if (!frame) frame = requestAnimationFrame(fit);
     });
