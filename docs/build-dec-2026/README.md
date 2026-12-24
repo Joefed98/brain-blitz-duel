@@ -206,10 +206,11 @@ There is one Captain. Don't draw another, change his suit or keep a game's old o
 - **3D** (Roofbound, Crazy Golf, Downhill, Slipstream): `loadCaptain()` in `src/lib/three/captain3d.ts`, posed each frame with `him.pose(CAPTAIN_POSES.run, sway)`. The signed poses are in
   `captain3d.data.ts`; `mixPose(a, b, t)` goes between two; your own is a `CaptainPose`. `him.joint("handL")` says where a hand or
   foot is, for a board, a club or a rope. Pass `lite: host.software`, and call `him.dispose()` with the view.
-- **2D** (arriving in the next push; Night Shift, Moon Climb, Grappler, Rainbow Bridge): `drawCaptain2D(g, run, x, groundY, { height })` in
+- **2D** (Night Shift, Moon Climb, Grappler, Rainbow Bridge): `drawCaptain2D(g, run, x, groundY, { height })` in
   `src/lib/arcade/captain2d.renderer.ts`, with each pose imported from `src/lib/arcade/captain2d/`: `run` is the phone's drawing,
   `runLarge` the one for a picture over about 130 px tall. `hold: "handL"` pins a hand to a rope. Night Shift's views from
-  above are `aboveWalk`, `aboveSack1` to `aboveSack3` and `aboveSpent`, drawn with `drawCaptainAbove`.
+  above are `aboveWalk`, `aboveSack1` to `aboveSack3` and `aboveSpent`, drawn with `drawCaptainAbove`
+  (it draws the sack too).
 
 He only decorates: what a player hits is still the sim's own box, and his body must sit within 2 px of it (the arcade bounds rule).
 His suit is near black, so on a dark scene light him from behind, as the master's phone pictures do.
