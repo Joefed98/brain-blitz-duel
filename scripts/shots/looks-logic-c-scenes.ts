@@ -41,5 +41,6 @@ export const LOSS = { outcome: { result: "loss", cause: "clock" } };
 import { shikakuScenes } from "./looks-logic-c/shikaku";
 import { sudokuScenes } from "./looks-logic-c/sudoku";
 import { tentsScenes } from "./looks-logic-c/tents";
+import { towerScenes } from "./looks-logic-c/tower";
 
-export const SCENES: Record<string, Scene[]> = { shikaku: shikakuScenes(), sudoku: sudokuScenes(), tents: tentsScenes() };
+export const SCENES: Record<string, Scene[]> = { shikaku: shikakuScenes(), sudoku: sudokuScenes(), tents: tentsScenes(), tower: towerScenes() };

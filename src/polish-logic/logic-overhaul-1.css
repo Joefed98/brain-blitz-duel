@@ -402,7 +402,6 @@
   border-color: rgb(226 192 122 / 0.35);
   color: var(--jz-gold);
 }
-:is(#logic-overhaul-1, html) [data-logic-stage="tower"] [data-game-controls] button,
 :is(#logic-overhaul-1, html) [data-logic-stage="tubes"] [data-game-controls] button {
   /* !important: the shared puzzle surface paints actions in the category accent with !important. */
   background: var(--jz-surface-2, #1a2140) !important;
