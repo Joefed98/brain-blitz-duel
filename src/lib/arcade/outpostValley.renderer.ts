@@ -14,7 +14,8 @@ import type { CanvasSize } from "./engine";
 import {
   OP_FLYER, OP_HEARTS, OP_MORTAR_FLIGHT, OP_RANGE, OP_U, opDealOf, opFrozen, opMap, opMapKeyAt, opOrbXY, opPathAt, type OpDeal, type OpMapKey, type OpState,
 } from "./outpost";
-import { base, bike, bush, car, carrier, gun, heli, HELI_HUB, HELI_ROTOR, infantry, mount, socket } from "./outpostArmy";
+import { base, bike, bush, car, carrier, gun, heli, HELI_HUB, HELI_ROTOR, HELI_Z, infantry, mount, socket } from "./outpostArmy";
+import { CAR_AERIALS, drawPaint, loadOutpostPaint, mirrored, PIECES, paintLikely, paintOf, paintSpot, RAIDER_PAINT, TOWER_PAINT, type Paint, type PaintName } from "./outpostPaint";
 import { OP_X, OP_X_EARLY_MAX, opCrossingCooldown } from "./outpostCrossing";
 import { painting, SEE_Y, SEE_Z, type Painting, type Solid } from "./outpostSolid";
 import { seaDeviceScale } from "./seas.renderer";
@@ -591,6 +592,9 @@ const lineOf = (c: Ctx, p: readonly P2[], w: number, col: string) => {
 export interface ValleyMemory {
   tick: number;
   aim: number[];
+  /** Which raiders and towers show their painted picture mirrored. */
+  face: boolean[];
+  side: boolean[];
   hp: number[];
   hit: number[];
   shells: number[];
@@ -599,7 +603,7 @@ export interface ValleyMemory {
   /** When the run's end was first drawn (ms), so its last blasts burn out. */
   endAt: number;
 }
-export const newValleyMemory = (): ValleyMemory => ({ tick: -1, aim: [], hp: [], hit: [], shells: [], blasts: [], warmed: "", endAt: 0 });
+export const newValleyMemory = (): ValleyMemory => ({ tick: -1, aim: [], face: [], side: [], hp: [], hit: [], shells: [], blasts: [], warmed: "", endAt: 0 });
 const stray = newValleyMemory();
 
 function remember(mem: ValleyMemory, s: OpState): void {
@@ -637,10 +641,9 @@ function modelOf(ty: number, dist: number, shield: boolean, held: boolean): Mode
   if (ty === 4) return `${shield ? "car" : "bare"}${(f >> 1) & 1}` as Model;
   return KINDS[ty]!;
 }
-function rotor(c: Ctx, x: number, y: number, step: number, tick: number, s: number, still: boolean): void {
+function rotor(c: Ctx, x: number, y: number, step: number, tick: number, s: number, still: boolean, R = HELI_ROTOR * s): void {
   const yaw = (step / STEPS) * TAU;
   const hx = x + (HELI_HUB[0] * Math.cos(yaw)) * s, hy = y - (HELI_HUB[0] * Math.sin(yaw) * SEE_Y + (HELI_HUB[2] + 3) * SEE_Z) * s;
-  const R = HELI_ROTOR * s;
   c.save();
   c.fillStyle = "rgba(20,24,28,0.14)";
   c.beginPath();
@@ -718,11 +721,59 @@ function blast(c: Ctx, x: number, y: number, r: number, t: number, seed: number)
 
 const barrelOf = (kind: number, path: number): { x: number; z: number; ys: readonly number[] } =>
   kind === 0 ? (path === 1 ? { x: 38, z: 30, ys: [0] } : { x: 26, z: 29, ys: [4.4, -4.4] }) : kind === 1 ? { x: 18, z: 25, ys: [0] } : { x: path === 1 ? 20 : 15, z: path === 1 ? 46 : 38, ys: [0] };
+interface Gun { p: number; x: number; y: number; step: number; off: number; mir: boolean }
+const paintName = (kind: number, path: number): PaintName => TOWER_PAINT[kind]![path + 1]!;
 /** The muzzle's screen point for a gun at a heading. */
-function muzzle(v: ValleyView, x: number, y: number, step: number, kind: number, path: number, k = 0): P2 {
-  const b = barrelOf(kind, path), yaw = (step / STEPS) * TAU, oy = b.ys[k % b.ys.length]!;
-  const [gx, gy] = [b.x * Math.cos(yaw) - oy * Math.sin(yaw), b.x * Math.sin(yaw) + oy * Math.cos(yaw)];
-  return [x + gx * v.s, y - (gy * SEE_Y + b.z * SEE_Z) * v.s];
+function muzzle(v: ValleyView, g: Gun, kind: number, path: number, k = 0): P2 {
+  const b = barrelOf(kind, path), yaw = (g.step / STEPS) * TAU, oy = b.ys[k % b.ys.length]!, name = paintName(kind, path), art = paintOf(name) ? PIECES[name] : null;
+  if (art?.mouth) return [g.x + (g.mir ? -1 : 1) * (art.mouth[0] - art.at[0]) * art.k * v.s, g.y + (art.mouth[1] - art.at[1]) * art.k * v.s];
+  const far = !art ? b.x : path === 0 ? 21 : path === 1 ? 35 : b.x;
+  const [gx, gy] = [far * Math.cos(yaw) - oy * Math.sin(yaw), far * Math.sin(yaw) + oy * Math.cos(yaw)];
+  return [g.x + gx * v.s, g.y - (gy * SEE_Y + b.z * SEE_Z) * v.s];
+}
+/** The painted helicopter's rotor (units). */
+const PAINT_ROTOR = 32;
+/** How far over its mount a painted gun turns (units up the screen): the Bolt's barrels stand at 29. */
+const GUN_UP = 29 * SEE_Z;
+/** A tower's gun: its painted picture, or its solid until that has come. `off` 0 to 1 is the power gone. */
+function drawGun(c: Ctx, S: Scene, kind: number, path: number, step: number, mir: boolean, x: number, y: number, s: number, off: number): void {
+  const name = paintName(kind, path), art = paintOf(name), alpha = c.globalAlpha;
+  if (art) {
+    const up = kind === 0 ? GUN_UP * s : 0, deg = (step / STEPS) * 360;
+    const at = (img: CanvasImageSource, dx: number, dy: number) => drawPaint(c, name, img, x + dx * s, y - up + dy * s, s, deg, mir, art.w, art.h);
+    c.globalAlpha = alpha * 0.3;
+    at(art.shade, 7, 6 + (kind === 0 ? GUN_UP * 0.5 : 0));
+    c.globalAlpha = alpha;
+    if (off < 0.98) at(art.img, 0, 0);
+    c.globalAlpha = alpha * off;
+    if (off > 0.02) at(art.off, 0, 0);
+    c.globalAlpha = alpha;
+    return;
+  }
+  const k = `gun${kind}${path + 1}` as Model;
+  if (off < 0.98) stamp(c, sprite(k, step, S.scale), x, y, s, rest(step));
+  if (off > 0.02) {
+    c.globalAlpha = alpha * off;
+    stamp(c, sprite(k, step, S.scale, true), x, y, s, rest(step));
+    c.globalAlpha = alpha;
+  }
+}
+/** A raider's painted picture over its ground point: how far up the screen its middle stands (units). */
+const RAIDER_UP = [7, 12.3, 7.7, (HELI_Z + 28) * SEE_Z, 7.5] as const;
+function drawRaider(c: Ctx, art: Paint, ty: number, x: number, y: number, s: number, step: number, mir: boolean, shade: boolean): void {
+  const name = RAIDER_PAINT[ty]!, deg = (step / STEPS) * 360, up = RAIDER_UP[ty]! * s, alpha = c.globalAlpha;
+  if (shade) {
+    c.globalAlpha = alpha * 0.34;
+    const [dx, dy] = ty === OP_FLYER ? [21, 9] : [5.5, -RAIDER_UP[ty]! + 4];
+    drawPaint(c, name, art.shade, x + dx * s, y + dy * s, s, deg, mir, art.w, art.h);
+    c.globalAlpha = alpha;
+  }
+  drawPaint(c, name, art.img, x, y - up, s, deg, mir, art.w, art.h);
+  if (ty !== 2) return;
+  for (const p of CAR_AERIALS) {
+    const [ax, ay] = paintSpot(name, p, x, y - up, s, deg, mir);
+    lineOf(c, [[ax, ay], [ax, ay - 15 * s]], 1.2 * s, "#26282B"); // design-lint-ignore: game art
+  }
 }
 /** The heading a tower wants: its target, a shell's mark, or the nearest raider in reach. */
 function wanted(v: ValleyView, deal: OpDeal, s: OpState, p: number, x: number, y: number): number | null {
@@ -973,7 +1024,7 @@ function drawWorld(c: Ctx, S: Scene, s: OpState): void {
     }
     c.globalAlpha = 1;
   }
-  const guns: { p: number; x: number; y: number; step: number; off: number }[] = [];
+  const guns: Gun[] = [];
   mp.pads.forEach((q, p) => {
     const [x, y] = ofUnits(v, q);
     if (S.sel === p) {
@@ -991,26 +1042,23 @@ function drawWorld(c: Ctx, S: Scene, s: OpState): void {
       a += S.still ? d : clamp(d, -1.2, 1.2);
     }
     mem.aim[p] = a;
-    guns.push({ p, x, y, step: a, off });
+    const mir = mirrored(paintName(s.tw[p]!, s.br[p]!), (a / STEPS) * 360, S.still ? undefined : mem.side[p]);
+    mem.side[p] = mir;
+    guns.push({ p, x, y, step: a, off, mir });
   });
   // Everything that stands, far to near; flyers over all of it.
   const things: { y: number; draw: () => void }[] = [];
   const now = s.tick + (S.past ?? 0), left = 1 - (S.gone ?? 0);
   for (const g of guns)
     things.push({ y: g.y, draw: () => {
-      const kind = s.tw[g.p]!, k = `gun${kind}${s.br[g.p]! + 1}` as Model;
+      const kind = s.tw[g.p]!;
       const since = s.tick - s.shot[g.p]!;
       const kick = kind !== 1 && since >= 0 && since < 8 && !S.still ? (1 - since / 8) * (kind === 2 ? 4 : 2.4) * v.s : 0;
       const yaw = (g.step / STEPS) * TAU;
       const rise = s.tick - s.built[g.p]!;
       const pop = !S.still && rise >= 0 && rise < 14 ? 0.7 + 0.3 * smooth(0, 14, rise) + 0.1 * Math.sin((rise / 14) * Math.PI) : 1;
       const [px, py] = [g.x - Math.cos(yaw) * kick, g.y + Math.sin(yaw) * SEE_Y * kick];
-      if (g.off < 0.98) stamp(c, sprite(k, g.step, S.scale), px, py, v.s * pop, rest(g.step));
-      if (g.off > 0.02) {
-        c.globalAlpha = g.off;
-        stamp(c, sprite(k, g.step, S.scale, true), px, py, v.s * pop, rest(g.step));
-        c.globalAlpha = 1;
-      }
+      drawGun(c, S, kind, s.br[g.p]!, g.step, g.mir, px, py, v.s * pop, g.off);
     } });
   const [cx, cy] = ofUnits(v, mp.core);
   things.push({ y: cy + 4, draw: () => drawBase(c, v, cx, cy, S.look ?? { hearts: s.hearts }, S.scale, S.still ? 0 : s.tick) });
@@ -1025,22 +1073,30 @@ function drawWorld(c: Ctx, S: Scene, s: OpState): void {
     const frozen = opFrozen(s, i), fly = o.ty === OP_FLYER;
     const seen = clamp((s.d[i]! >> 4) / 260 + 0.15) * left;
     things.push({ y: q.y + (fly ? 9999 : 0), draw: () => {
-      const k = modelOf(o.ty, s.d[i]! >> 4, s.sh[i]! > 0, frozen);
-      const sp = sprite(k, q.step, S.scale);
+      // A carrier whose shield has broken has no painted picture: it goes back to its solid.
+      const art = o.ty === 4 && s.sh[i]! <= 0 ? null : paintOf(RAIDER_PAINT[o.ty]!);
+      // It keeps the size of the picture it had.
+      const big = o.ty === 4 && !art && paintOf("carrier") ? 1.22 : 1;
+      const sp = art ? null : sprite(modelOf(o.ty, s.d[i]! >> 4, s.sh[i]! > 0, frozen), q.step, S.scale);
       const spin = o.ty === 0 || o.ty === 4 ? 0 : rest(q.step);
+      const mir = mirrored(RAIDER_PAINT[o.ty]!, (q.step / STEPS) * 360, S.still ? undefined : mem.face[i]);
+      mem.face[i] = mir;
+      // The march goes by the ground covered, so nobody slides on the spot: a frozen or halted raider stands still.
+      const bob = (o.ty === 0 || o.ty === 4) && !frozen && !S.still ? Math.abs(Math.sin((s.d[i]! >> 4) / 95)) * 1.3 * v.s : 0;
+      const put = (shade: boolean) => (art ? drawRaider(c, art, o.ty, q.x, q.y - bob, v.s, q.step, mir, shade) : stamp(c, sp, q.x, q.y, v.s * big, spin));
       c.globalAlpha = seen;
-      stamp(c, sp, q.x, q.y, v.s, spin);
+      put(true);
       const since = s.tick - (mem.hit[i] ?? -99);
       if (since < 7 && !S.still) {
         // A hit: the raider flares white for a blink.
         c.globalCompositeOperation = "lighter";
         c.globalAlpha = 0.55 * (1 - since / 7);
-        stamp(c, sp, q.x, q.y, v.s, spin);
+        put(false);
         c.globalCompositeOperation = "source-over";
       }
       c.globalAlpha = 1;
       if (left < 1) return;
-      if (fly) rotor(c, q.x, q.y, q.step, frozen ? 0 : s.tick + i * 5, v.s, S.still);
+      if (fly) rotor(c, q.x, q.y, q.step, frozen ? 0 : s.tick + i * 5, v.s, S.still, art ? PAINT_ROTOR * v.s : undefined);
       if (s.hp[i]! * 100 < o.hp * 45) smoke(c, q.x, q.y - (fly ? 32 : 14) * v.s, 13 * v.s, S.still ? 0.3 : ((s.tick + i * 9) % 60) / 60, 1);
       if (frozen) iceBlock(c, q.x, q.y - (fly ? 26 : 9) * v.s, (o.ty === 0 || o.ty === 4 ? 25 : 31) * v.s, i);
     } });
@@ -1059,7 +1115,7 @@ function zigzag(c: Ctx, a: P2, b: P2, seed: number, w: number, col: string, s: n
   lineOf(c, p, w, col);
 }
 
-function drawShots(c: Ctx, S: Scene, s: OpState, guns: readonly { p: number; x: number; y: number; step: number }[]): void {
+function drawShots(c: Ctx, S: Scene, s: OpState, guns: readonly Gun[]): void {
   const { v, deal, mem } = S, k = v.s;
   const spot = (i: number): P2 => {
     const q = placed(v, deal, s, i);
@@ -1074,7 +1130,7 @@ function drawShots(c: Ctx, S: Scene, s: OpState, guns: readonly { p: number; x: 
       const f = 1 - age / 9;
       const tubes = barrelOf(0, path).ys.length;
       for (let i = 0; i < tubes; i++) {
-        const q = muzzle(v, g.x, g.y, g.step, 0, path, i), n = muzzle(v, g.x, g.y, g.step, 0, path, i);
+        const q = muzzle(v, g, 0, path, i), n = muzzle(v, g, 0, path, i);
         const yaw = (g.step / STEPS) * TAU, [ux, uy] = [Math.cos(yaw), -Math.sin(yaw) * SEE_Y];
         glow(c, n[0] + ux * 5 * k, n[1] + uy * 5 * k, 17 * k, "#FFB52E", 0.9 * f); // design-lint-ignore: game art
         const L = (23 - age * 1.6) * k;
@@ -1089,7 +1145,7 @@ function drawShots(c: Ctx, S: Scene, s: OpState, guns: readonly { p: number; x: 
       }
       if (tg >= 0 && s.st[tg] !== 0) {
         // The round itself crosses in the first ticks, its trail thinning behind it.
-        const a = muzzle(v, g.x, g.y, g.step, 0, path), b = spot(tg), t = clamp((age + 1) / 4);
+        const a = muzzle(v, g, 0, path), b = spot(tg), t = clamp((age + 1) / 4);
         const h: P2 = [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], r: P2 = [lerp(a[0], b[0], Math.max(0, t - 0.34)), lerp(a[1], b[1], Math.max(0, t - 0.34))];
         lineOf(c, [a, h], 1.3 * k, `rgba(255,240,170,${0.75 * f})`);
         if (t < 1) {
@@ -1117,7 +1173,7 @@ function drawShots(c: Ctx, S: Scene, s: OpState, guns: readonly { p: number; x: 
         if (d < best) { best = d; near = i; }
       });
       if (near >= 0) {
-        const a = muzzle(v, g.x, g.y, g.step, 1, path), b = spot(near);
+        const a = muzzle(v, g, 1, path), b = spot(near);
         glow(c, a[0], a[1], 13 * k, "#9FF4FF", 0.8 * f); // design-lint-ignore: game art
         lineOf(c, [a, b], 10 * k, `rgba(60,214,246,${0.26 * f})`);
         lineOf(c, [a, b], 5 * k, `rgba(70,220,248,${0.8 * f})`);
@@ -1125,7 +1181,7 @@ function drawShots(c: Ctx, S: Scene, s: OpState, guns: readonly { p: number; x: 
       }
     }
     if (kind === 2 && age >= 0 && age <= 7) {
-      const q = muzzle(v, g.x, g.y, g.step, 2, path);
+      const q = muzzle(v, g, 2, path);
       glow(c, q[0], q[1], 17 * k, "#FFB030", 0.9 * (1 - age / 8)); // design-lint-ignore: game art
       glow(c, q[0], q[1], 8 * k, "#FFF4C8", 1 - age / 8); // design-lint-ignore: game art
     }
@@ -1145,7 +1201,7 @@ function drawShots(c: Ctx, S: Scene, s: OpState, guns: readonly { p: number; x: 
     const g = guns.find((q) => q.p === s.shells[j + 5]);
     if (!g) continue;
     const f = clamp(1 - (s.shells[j]! - s.tick) / OP_MORTAR_FLIGHT);
-    const a = muzzle(v, g.x, g.y, g.step, 2, s.br[g.p]!), b = ofUnits(v, [s.shells[j + 1]!, s.shells[j + 2]!]);
+    const a = muzzle(v, g, 2, s.br[g.p]!), b = ofUnits(v, [s.shells[j + 1]!, s.shells[j + 2]!]);
     if (s.shells[j + 4]! > 0) b[1] -= 22 * k;
     const top = 46 * k + 0.18 * Math.hypot(b[0] - a[0], b[1] - a[1]);
     const p = (t: number): P2 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - 4 * t * (1 - t) * top];
@@ -1170,7 +1226,7 @@ function drawShots(c: Ctx, S: Scene, s: OpState, guns: readonly { p: number; x: 
   if (since >= 0 && since < 40) {
     const g = guns.find((q) => q.p === fx[1]), f = 1 - since / 40;
     if (g && fx[2] === 0) {
-      let a = muzzle(v, g.x, g.y, g.step, 0, s.br[g.p]!);
+      let a = muzzle(v, g, 0, s.br[g.p]!);
       for (let h = 0; h < fx[3]! && 5 + h * 2 < fx.length; h++) {
         const b = ofUnits(v, [fx[4 + h * 2]!, fx[5 + h * 2]!]);
         b[1] -= 9 * k;
@@ -1304,8 +1360,15 @@ function drawPills(c: Ctx, S: Scene, s: OpState, gems?: { lit: number; dim: numb
       c.beginPath();
       c.roundRect(x, y - 3, pw, h + 3, 14);
       c.clip();
-      stamp(c, sprite(kind, st, S.scale), cx, cy, s2);
-      if (ty === 3) rotor(c, cx, cy, st, 1, s2, true);
+      const art = paintOf(RAIDER_PAINT[ty]!);
+      if (art) {
+        // As painted: the strip's pictures never turn.
+        const f = Math.min((h + 1) / art.h, (34 * k) / art.w);
+        c.drawImage(art.whole, x + 18.5 * k - (art.w * f) / 2, y + h / 2 - (art.h * f) / 2, art.w * f, art.h * f);
+      } else {
+        stamp(c, sprite(kind, st, S.scale), cx, cy, s2);
+        if (ty === 3) rotor(c, cx, cy, st, 1, s2, true);
+      }
       c.restore();
       c.font = `800 ${Math.max(10, 13 * k)}px ${FONT}`;
       c.fillStyle = "#FFFFFF";
@@ -1345,7 +1408,9 @@ function plan(S: Scene, s: OpState): void {
   S.mem.warmed = id;
   missed = [];
   ahead = [];
-  const add = (k: Model, step: number) => ahead.push({ k, step: ((Math.round(step) % STEPS) + STEPS) % STEPS, scale: S.scale, off: false });
+  loadOutpostPaint();
+  const painted = (k: Model) => (k.startsWith("gun") ? paintLikely(paintName(Number(k[3]), Number(k[4]) - 1)) : /^bare/.test(k) ? false : paintLikely(RAIDER_PAINT[Math.max(0, k.startsWith("car") && k !== "car" ? 4 : k.startsWith("inf") ? 0 : KINDS.indexOf(k))]!));
+  const add = (k: Model, step: number) => !painted(k) && ahead.push({ k, step: ((Math.round(step) % STEPS) + STEPS) % STEPS, scale: S.scale, off: false });
   const guns = (by: number) => { for (let i = 0; i < STEPS; i += by) for (const kind of [0, 1, 2]) add(`gun${kind}0` as Model, i); };
   guns(8);
   const seen = new Set<string>();
@@ -1356,7 +1421,7 @@ function plan(S: Scene, s: OpState): void {
     const p = opMap(S.key).paths[o.path]!;
     const steps = new Set<number>();
     for (let d = 0; d < p.len; d += 200) steps.add(Math.round(placed(S.v, S.deal, { ...s, d: s.d.map((q, j) => (j === i ? d << 4 : q)) }, i).step));
-    for (const st of steps) for (const k of o.ty === 0 ? (["inf0", "inf1", "inf2"] as const) : o.ty === 4 ? (["car0", "car1"] as const) : [KINDS[o.ty]!]) add(k, st);
+    for (const st of steps) for (const k of o.ty === 0 ? (["inf0", "inf1", "inf2"] as const) : o.ty === 4 ? (["car0", "car1", "bare0", "bare1"] as const) : [KINDS[o.ty]!]) add(k, st);
     if (seen.size === 2) guns(4);
   });
   guns(1);
@@ -1573,7 +1638,7 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
     const [x, y] = ofUnits(v, mp.pads[i]!), kind = s.tw[i]!;
     c.globalAlpha = f;
     glow(c, x, y - 6 * k, 42 * k, "#8FEFFF", 0.4); // design-lint-ignore: game art
-    stamp(c, sprite(`gun${kind}${s.br[i]! + 1}` as Model, S.mem.aim[i] ?? 0, S.scale), x, y, k, rest(S.mem.aim[i] ?? 0));
+    drawGun(c, S, kind, s.br[i]!, S.mem.aim[i] ?? 0, S.mem.side[i] ?? false, x, y, k, 0);
     c.globalAlpha = 1;
     const wide = lerp(38, 29, f) * k;
     hoop(c, x, y, wide, rgba(CYAN, 0.35 * f), 7 * k);
@@ -1594,6 +1659,12 @@ export function drawValleyTower(c: Ctx, kind: number, w: number, h: number): voi
   steady = false;
   const s = (w / 60) * (kind === 2 ? 0.86 : 1), scale = sizeOf(c, s);
   c.clearRect(0, 0, w, h);
+  const art = paintOf(paintName(kind, -1));
+  if (art) {
+    const f = Math.min(w / art.w, h / art.h);
+    c.drawImage(art.whole, (w - art.w * f) / 2, (h - art.h * f) / 2, art.w * f, art.h * f);
+    return;
+  }
   c.fillStyle = VALLEY_TOWER[kind]!;
   hoop(c, w / 2, h * 0.68, 22 * s, rgba(VALLEY_TOWER[kind]!, 0.9), 3 * s);
   stamp(c, sprite("mount", 0, scale), w / 2, h * 0.68, s);

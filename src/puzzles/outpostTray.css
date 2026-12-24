@@ -89,6 +89,9 @@
   line-height: 1.05;
 }
 .op-tray__send:disabled { filter: saturate(0.7) brightness(0.82); }
+/* The run is over: the tray stands lit in the finish, as signed. */
+.op-tray[data-over] .op-tray__send:disabled { filter: none; }
+.op-tray[data-over] .op-tray__tower[data-short] > * { opacity: 1; }
 .op-tray > button:not(:disabled):active { translate: 0 1px; }
 .op-tray > button:focus-visible,
 .op-paths > button:focus-visible {

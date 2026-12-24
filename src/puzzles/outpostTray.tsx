@@ -6,6 +6,7 @@
 import { useEffect, useRef } from "react";
 
 import { OP_COSTS, OP_PATH_NAMES, OP_TOWER_NAMES } from "@/lib/arcade/outpost";
+import { onOutpostPaint } from "@/lib/arcade/outpostPaint";
 import { drawValleyTower } from "@/lib/arcade/outpostValley.renderer";
 import { canvasRatio } from "@/lib/battery";
 
@@ -43,7 +44,9 @@ function TowerPicture({ kind }: { kind: number }) {
     const k = Math.min(3, canvasRatio());
     c.width = c.height = Math.round(PIC_CSS * k);
     x.setTransform((k * PIC_CSS) / PIC, 0, 0, (k * PIC_CSS) / PIC, 0, 0);
-    drawValleyTower(x, kind, PIC, PIC);
+    const paint = () => drawValleyTower(x, kind, PIC, PIC);
+    paint();
+    return onOutpostPaint(paint);
   }, [kind]);
   return <canvas ref={ref} className="op-tray__pic" aria-hidden="true" />;
 }
