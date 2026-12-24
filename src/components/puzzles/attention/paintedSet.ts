@@ -58,5 +58,6 @@ export function usePaintedSet(set: PaintedSet, waitMs = 900, on = true): Painted
       window.clearTimeout(id);
     };
   }, [set, kind, waitMs, on]);
-  return kind;
+  // Already here (fetched by the intro, or while an earlier scene was played): shown at once, with no empty frame.
+  return on && kind === "waiting" ? set.kind : kind;
 }

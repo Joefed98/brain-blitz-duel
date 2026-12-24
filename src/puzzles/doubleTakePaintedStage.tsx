@@ -257,7 +257,6 @@ const prefersReduced = () => typeof window !== "undefined" && !!window.matchMedi
 export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = puzzle.type === "spotdiff" ? puzzle : null;
   const pictures = useMemo(() => (data ? paintedPictures(data) : []), [data]);
-  const inRound = (id: PaintedPicture["scene"]) => pictures.some((p) => p.pic.scene === id);
   const key = JSON.stringify(data?.painted ?? null);
   const mirrored = spotMirrored(data);
   const [scene, setScene] = useState(0);
@@ -314,7 +313,14 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     onSubmit(answer);
   }, [foundDiffs.length, total, locked, now, key, lastScene, lastAll]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const kinds = { harbour: usePaintedSet(SCENE_SETS.harbour, 450, inRound("harbour")), market: usePaintedSet(SCENE_SETS.market, 450, inRound("market")), camp: usePaintedSet(SCENE_SETS.camp, 450, inRound("camp")) };
+  // Both scenes are fetched from the start; the short wait for one runs only once it is on the screen.
+  useEffect(() => {
+    void (async () => {
+      for (const p of pictures) await SCENE_SETS[p.pic.scene].load();
+    })();
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = info?.pic.scene;
+  const kinds = { harbour: usePaintedSet(SCENE_SETS.harbour, 450, shown === "harbour"), market: usePaintedSet(SCENE_SETS.market, 450, shown === "market"), camp: usePaintedSet(SCENE_SETS.camp, 450, shown === "camp") };
   const kind = info ? kinds[info.pic.scene] : "waiting";
 
   const end = useLooksEnd("spotdiff", SPOT_FINISH_MS, (outcome) => {
@@ -595,6 +601,10 @@ export function PaintedIntroExample() {
   const rings: Ring[] = market.filter((d) => d.id === "awning" || d.id === "sign").map((d) => ({ d, mode: "found" as const }));
   const over = useRings(rings, fit);
   const kind = usePaintedSet(SCENE_SETS.market, 450);
+  // The still's own scene first, then the other two: a round deals any two of the three.
+  useEffect(() => {
+    void SCENE_SETS.market.load().then(() => Promise.all([SCENE_SETS.harbour.load(), SCENE_SETS.camp.load()]));
+  }, []);
   return (
     <div ref={ref} className="dt-paint-board w-full" data-dt-painted="">
       <ScenePanel scene="market" changes={[]} mirrored={false} fit={fit} kind={kind} over={over} label="A night market" />
