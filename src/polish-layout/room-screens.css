@@ -69,7 +69,7 @@
 }
 
 /* The page behind: flat --jz-bg like the tab pages, the home-bar strip the screen edge's black. */
-[data-skin]:not([data-tab-screen]) > .screen-background:not(.jz-slate) {
+[data-skin]:not([data-tab-screen]) > .screen-background {
   background:
     linear-gradient(to top, var(--screen-edge) calc(env(safe-area-inset-bottom, 0px) + 16px), transparent calc(env(safe-area-inset-bottom, 0px) + 16px)),
     var(--jz-bg);

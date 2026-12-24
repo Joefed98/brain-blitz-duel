@@ -55,11 +55,8 @@
   --jz-scrim: rgb(3 4 8 / 0.72);
 
   /* ------------------------------------------------ the slate page and its lit cards (Joe, 24 Dec 2026) */
-  /* Behind every tab (src/design/slate.css): the page's three slates from the top down, its sheen, and the panels' face
-     (top and bottom), light edge and drop shadow. */
-  --jz-slate-1: #28324D;
-  --jz-slate-2: #171F36;
-  --jz-slate-3: #0C1222;
+  /* The page behind is the results' slate (--jz-results-*, .jz-results-bg). Here: a feature card's streak of light, the
+     quiet text on the slate, and the panels' face (top and bottom), light edge and drop shadow. */
   --jz-slate-sheen: rgb(196 214 255 / 0.07);
   --jz-slate-text-3: #B0BCDA; /* the quiet text on the slate: 4.5:1 at its lightest */
   --jz-lit-1: #22305A;
@@ -310,6 +307,11 @@
   --jz-stage-vignette: rgb(0 0 0 / 0.45);
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
+  /* The results screens' slate (24 Dec 2026, Joe: the 15 December standings' lighter gradient and soft sheen behind the
+     whole page, .jz-results-bg): standings, head to head, winner reveal, match finish and leaderboards, one value each. */
+  --jz-results-top: #171D2B;
+  --jz-results-bottom: #121825;
+  --jz-results-sheen: rgb(226 192 122 / 0.07);
   /* The reveal arc's fill (answer reveal redesign, Joe, 4 Dec 2026; src/lib/results/arcColour.ts): the whole filled arc
      takes the colour of the score it has reached: red up to 50, orange 51–100, yellow 101–149, green 150–174, gold from
      the star at 175 (so a gold arc always means a star). Each is at least 3:1 on every game's reveal gradient
@@ -461,9 +463,6 @@
   /* The reward art follows the light panels, as it did when it read --jz-surface (21 Nov 2026). */
   --jz-art-surface: #FFFFFF;
   --jz-art-surface-2: #E4E7F0;
-  --jz-slate-1: #DDE4F2;
-  --jz-slate-2: #E9EDF6;
-  --jz-slate-3: #F3F4F8;
   --jz-slate-sheen: rgb(255 255 255 / 0.55);
   --jz-slate-text-3: #535B78;
   --jz-lit-1: #FFFFFF;
@@ -525,6 +524,9 @@
   --jz-stage-vignette: rgb(140 150 180 / 0.18);
   --jz-stage-glow: 0.3;
   --jz-stage-band: 0.1;
+  --jz-results-top: #E9EDF5;
+  --jz-results-bottom: #DFE5F0;
+  --jz-results-sheen: rgb(255 255 255 / 0.7);
   /* Game motifs on light pages (stage 12): the same hue, deep enough for 3.4 : 1 on --jz-bg and white. */
   --jz-motif-word: #367DFF;
   --jz-motif-number: #1B9552;
@@ -654,6 +656,9 @@
   --jz-stage-vignette: rgb(0 0 0 / 0.45);
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
+  --jz-results-top: #171D2B;
+  --jz-results-bottom: #121825;
+  --jz-results-sheen: rgb(226 192 122 / 0.07);
   --screen-edge: #070709;
   /* The heat alias rebuilt on the dark value (it is set once on :root, so a game screen kept the light orange: the
      combo callout's Overload in game, and the answer reveal's tier word, which wears the same look; 5 Dec 2026). */

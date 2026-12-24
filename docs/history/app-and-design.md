@@ -688,8 +688,8 @@
   375×667 and 390×844: every lane overlaps no word.
 
 - **The tab pages from the platform Final (24 Dec 2026, Joe).** Home, Games, Compete, Shop, You and the lobby with the host alone
-  take the platform Final's layouts, with colour and depth: one slate background (`.jz-slate`, `src/design/slate.css`), lit
+  take the platform Final's layouts, with colour and depth: the results screens' slate background (`.jz-results-bg`), lit
   cards and pills, the Shop's items drawn large from the app's own art with a finite sweep of light (`shop-shine.css`,
   `useShopLights.ts`). The Games page's Shelves · All switch became a front (this week's game, Close to a star, Not tried yet,
   a pill a category and a mood) with All and each mood one tap in; You's profiles, matches and medals open from rows.
-  Presentation only. Sheets, differences and the check lines waiting for Joe: `docs/design/tabs-final-build/README.md`.
+  Presentation only. Sheets and differences: `docs/design/tabs-final-build/README.md`.

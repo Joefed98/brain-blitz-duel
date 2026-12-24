@@ -1,21 +1,13 @@
 /*
- * The slate page (Joe, 24 Dec 2026): one lighter slate gradient with a soft sheen behind every tab, and the lit cards that
- * sit on it. Tokens only (tokens.css "the slate page"); still, so an idle page draws nothing.
+ * The slate page's lit cards (Joe, 24 Dec 2026): what sits on the slate behind every tab. Tokens only (tokens.css "the
+ * slate page"); still, so an idle page draws nothing.
  *
- * - `.jz-slate`: the background itself. PhoneShell puts it on the tab pages' .screen-background; any other page's
- *   background can take the class. Fixed lengths, never per cent: the background is as tall as its page.
+ * - The background is `.jz-results-bg` (backdrop.css), the one slate and sheen the results screens use too. PhoneShell puts
+ *   it on the tab pages and, with its `slate` prop, on the lobby; `.jz-slate` marks those pages' backgrounds.
  * - `.jz-lit`: a box with a gradient, a light top edge, a hairline and a drop shadow. `--lit` is its own colour, which
  *   lights one corner and tints the hairline (`data-lit`, or `data-lit="own"` with --lit set by
  *   the box). On a tab page every Panel and segmented switch is lit, at no specificity, so a box with its own look keeps it.
  */
-.jz-slate.jz-slate {
-  background:
-    linear-gradient(to top, var(--screen-edge) calc(env(safe-area-inset-bottom, 0px) + 16px), transparent calc(env(safe-area-inset-bottom, 0px) + 16px)),
-    linear-gradient(112deg, transparent 0 18%, var(--jz-slate-sheen) 34%, transparent 52%) 0 0 / 100% 760px no-repeat,
-    radial-gradient(120% 420px at 72% 0, var(--jz-slate-sheen), transparent 70%),
-    linear-gradient(180deg, var(--jz-slate-1) 0, var(--jz-slate-2) 420px, var(--jz-slate-3) 1200px);
-}
-
 /* The quiet text is a step lighter on the slate, so it keeps 4.5:1. */
 [data-tab-screen],
 [data-skin]:has(> .jz-slate) {

@@ -728,7 +728,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       }
     >
       {railHere ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
-      <div aria-hidden="true" className={tabPage || slate ? "screen-background jz-slate" : "screen-background"}>
+      <div aria-hidden="true" className={tabPage || slate ? "screen-background jz-results-bg jz-slate" : "screen-background"}>
         <div className="screen-drift" />
         {/* The stage backdrop (stage 4 PR 4.1): the spotlight between rounds, depth alone on a reveal's own gradient; inside the
             screen background, so its black home-bar strip (::after) stays on top. */}

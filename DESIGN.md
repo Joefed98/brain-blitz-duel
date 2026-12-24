@@ -419,8 +419,9 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 
 The platform Final's layouts with colour and depth: `src/design/slate.css`, on the tokens `--jz-slate-*` and `--jz-lit-*`.
 
-- **`.jz-slate`** is the background: one slate gradient with a soft sheen, still. PhoneShell puts it on the tab pages
-  and, with its `slate` prop, on the lobby.
+- **`.jz-results-bg`** is the background: the one slate gradient and soft sheen the results screens use too
+  (`src/design/backdrop.css`, `--jz-results-*`). PhoneShell puts it on the tab pages and, with its `slate` prop, on the
+  lobby; never copy it.
 - **`.jz-lit`** is a box: a gradient face, a light top edge, a hairline and a drop shadow; `data-lit` (or `--lit`) lights
   one corner in the box's own colour. On a tab page every `Panel`, `Segmented` and `Chip` is lit already.
 - **A section's way onward** is `MoreLink`: a cyan word or count and a chevron, 44 px tall.

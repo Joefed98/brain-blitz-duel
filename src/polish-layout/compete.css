@@ -286,7 +286,7 @@
   padding: 0 var(--jz-space-12);
   border: 0;
   border-radius: var(--jz-radius-md);
-  background: linear-gradient(180deg, var(--jz-slate-3), var(--jz-lit-2));
+  background: linear-gradient(180deg, var(--jz-results-bottom), var(--jz-lit-2));
   box-shadow: inset 0 2px 5px var(--jz-lit-drop), inset 0 0 0 1px var(--jz-lit-line);
 }
 .cp-page .rt-home .rt-pick-name {

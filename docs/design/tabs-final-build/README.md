@@ -6,8 +6,8 @@ colour and depth. Presentation only: no rating, coin, streak, price, purchase, m
 
 - `<tab>.jpg`: the first view at 390×844 and 375×667, Today, Final mockup, Built. `<tab>-full.jpg`: the whole page.
 - Make them again: `bun scripts/shots/tabs-final-shots.ts --out=<dir>`, then `python3 -I scripts/shots/tabs-final-sheet.py`.
-- The background is one shared class, `.jz-slate` (`src/design/slate.css`; DESIGN.md "The slate page"). The results session's
-  branch (`claude/results-build-dec24`) wasn't on GitHub when this was built, so the class was made here for both to use.
+- The background is the results session's shared class, `.jz-results-bg` (`claude/results-build-dec24`): its CSS block and
+  tokens are here word for word, with the tab pages added to its selector list. When both branches meet, keep one copy.
 - The checks follow the new layout: the lines were approved on 24 Dec 2026 (moved, renamed and regrouped targets, then the
   banner's 208 px, the jigsaw's file, Customise's navy button, Games reopening on its front, and how "practice list,
   arcade side" reaches its screen).
