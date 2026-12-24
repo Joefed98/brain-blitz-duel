@@ -4,6 +4,8 @@
  */
 import { useSyncExternalStore } from "react";
 
+import { setArenaAwake } from "@/lib/battery";
+
 import type { RoundOutcome } from "./types";
 
 export interface RoundEndMoment {
@@ -25,6 +27,7 @@ const listeners = new Set<() => void>();
 export function setRoundEndMoment(next: RoundEndMoment | null): void {
   if (next === current) return;
   current = next;
+  setArenaAwake(next?.phase === "finish" || next?.phase === "marquee");
   for (const listener of listeners) listener();
 }
 
