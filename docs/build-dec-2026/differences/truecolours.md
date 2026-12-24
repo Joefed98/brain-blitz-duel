@@ -6,9 +6,9 @@ the pictures' own states at 390 x 844 and 375 x 667, on every level, most visibl
 | Where | What | By how much | Waits for |
 | --- | --- | --- | --- |
 | Red object | A cut gem, as the build note says. The pictures still draw a kite with a bow and write "Kite" | one object, one word | nothing: the note beats the picture |
-| Box, loss | "Wrong grabs 0" is stored, but the shared box does not hand a game that figure. The stored time takes its row | one row | the shared box (foundations): pass the stored count on |
-| Header, finish and box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure | Joe: shared header (`practice.tsx`) |
-| Box, count | Arrives in about 1.05 s, the shared box's own count | about 0.4 s quicker | Joe: one timing for every game's box |
+| Box, loss | "Wrong grabs 0" is stored, but the shared box does not hand a game that figure. The stored time takes its row | one row | the shared box (foundations, on its way): the stored count |
+| Header, finish and box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure | the shared header fix (foundations, on its way) |
+| Box, count | Arrives in about 1.05 s, the shared box's own count | about 0.4 s quicker | nothing: the shared length stays in every game (Joe, 24 December) |
 | Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the insets | nothing |
 | Finish, light | The haze has no faint sector rays, and its tone is within about 5% | tone | nothing visible at arm's length |
 | 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the play area | not compared | nothing |

@@ -5,8 +5,8 @@ Compared with `signed-compare.ts` in the real app (win and losses by real play) 
 
 | Where | What | By how much | Waits for |
 | --- | --- | --- | --- |
-| Box, loss | "False taps 0" is stored, but the shared box does not hand a game that figure. The stored time takes its row | one row | the shared box (foundations): pass the stored count on |
-| Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.4 s written on the picture | 0.35 s quicker | Joe: one timing for every game's box |
+| Box, loss | "False taps 0" is stored, but the shared box does not hand a game that figure. The stored time takes its row | one row | the shared box (foundations, on its way): the stored count |
+| Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.4 s written on the picture | 0.35 s quicker | nothing: the shared length stays in every game (Joe, 24 December) |
 | Finish, light in the air | The haze over the table is a flat drawing, slightly less soft than the picture's | about 5% tone | nothing: too small to see side by side |
 | Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the inset and 18 px at the foot | nothing: the app rule wins |
 | 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the table | not compared | nothing |

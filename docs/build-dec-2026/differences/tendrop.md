@@ -7,9 +7,9 @@ Compared with `signed-compare.ts` in the real app, every sheet really played on 
 | Where | What | By how much | Waits for |
 | --- | --- | --- | --- |
 | Header, finish and box | The shared header keeps the app's live score at its right after the end; the finish pictures have none (the mid-play pictures do) | one gold figure | Joe (shared header) |
-| Header, win and its box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure | Joe (shared, `practice.tsx`) |
+| Header, win and its box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure | the shared header fix (foundations, on its way) |
 | Box, loss | "Partial 0" and "110 short" are not stored. The box shows the stored overshoots and "9 of 10 targets banked" | one tile, half a line | nothing: stored parts only (Joe, 24 December) |
-| Box, count | Arrives and counts in about 1.05 s, the shared box's own time; the picture says 1.7 s | 0.65 s quicker | Joe (shared timing) |
+| Box, count | Arrives and counts in about 1.05 s, the shared box's own time; the picture says 1.7 s | 0.65 s quicker | nothing: the shared length stays in every game (Joe, 24 December) |
 | Play, Clear button | Sits higher than drawn: the app keeps every lowest control 16 px above the foot (arcade-play-check) | 5 to 6 px up | Joe (an app rule) |
 | Play, wood | The planks are our own drawn wood: the same four boards, knots' places, tone and grain, not line for line | detail only | painted art |
 | Play, ghosts of the next tiles | Each stands in the lane its tile will really fall in, so they are not always lanes 2, 3 and 4 as drawn | lane | nothing: the deal's own |
