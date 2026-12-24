@@ -45,8 +45,13 @@ export function demoCut(): { state: unknown } | null {
   if (!feed?.cut) return null;
   const cut = feed.cut;
   feed.cut = null;
+  cuts += 1;
   return cut;
 }
+
+let cuts = 0;
+/** How many cuts have been made: the effects layer starts its memory afresh at each, so nothing the cut skips fires as if it had just happened. */
+export const demoCuts = (): number => cuts;
 
 /** The recorded run's event on tick `t`; undefined with no feed on. */
 export function demoEventAt(t: number): ArcadeInputEvent | null | undefined {

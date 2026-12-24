@@ -1,4 +1,4 @@
-import { RC_KEY_COOL, RC_KEY_RODS, RC_KEY_STEAM, RC_KEY_VENT, type RcState } from "../../../src/lib/arcade/reactor";
+import { rcDoubling, RC_KEY_COOL, RC_KEY_RODS, RC_KEY_STEAM, RC_KEY_VENT, type RcState } from "../../../src/lib/arcade/reactor";
 import { reactor2Layout } from "../../../src/lib/arcade/reactor2.renderer";
 import type { Play, Pt } from "../lib";
 
@@ -45,26 +45,27 @@ export default (async (d) => {
     await steps(32);
     await till(590);
   }, { place: 4 });
-  await hold(RC_KEY_COOL, 592, 626);
-  await hold(RC_KEY_VENT, 628, 700);
-  await hold(RC_KEY_STEAM, 702, 772);
+  await hold(RC_KEY_COOL, 592, 646);
+  await hold(RC_KEY_VENT, 648, 706);
+  await hold(RC_KEY_STEAM, 708, 774);
   await till(776);
   await d.clip("Peak: gold stripe doubles it", async () => {
-    await hold(RC_KEY_RODS, 840, 926);
+    await hold(RC_KEY_RODS, 832, 932);
     await till(1006);
   }, { place: 5 });
+  if (!rcDoubling(await d.state<RcState>())) d.log("the Peak never doubled");
   await till(1024);
   await steps(4);
   await hold(RC_KEY_VENT, 1044, 1066);
   await till(1230);
   await d.clip("Keep all three in range", async () => {
     await hold(RC_KEY_COOL, 1262, 1332);
-    await hold(RC_KEY_VENT, 1364, 1440);
+    await hold(RC_KEY_VENT, 1364, 1456);
     await till(1500);
   }, { place: 2 });
   await hold(RC_KEY_RODS, 1504, 1560);
-  await hold(RC_KEY_COOL, 1562, 1602);
-  await hold(RC_KEY_VENT, 1604, 1660);
+  await hold(RC_KEY_COOL, 1562, 1614);
+  await hold(RC_KEY_VENT, 1616, 1660);
   await hold(RC_KEY_RODS, 1662, 1700);
   await till(1712);
   await steps(4);

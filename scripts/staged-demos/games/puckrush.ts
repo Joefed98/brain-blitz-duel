@@ -72,13 +72,22 @@ export const first = (list: Strike[], what: string): Strike => {
 };
 export const by = (f: (x: Strike) => number) => (a: Strike, b: Strike) => f(a) - f(b);
 
+/** The strike that scores off a puck coming back, with goals two degrees either side of it too. */
+export function second(s: PrState): Strike | null {
+  let best: Strike | null = null;
+  for (const speed of [0.145, 0.125]) {
+    const list = goals(strikes(s, range(-24, 24, 2), { go: 22, wait: 6, speeds: [speed] })).filter((x) => x.end.rails === 0);
+    for (const x of list) if ([-2, 2].every((by) => list.some((y) => y.deg === x.deg + by)) && (!best || Math.abs(x.deg) < Math.abs(best.deg))) best = x;
+  }
+  return best;
+}
 /** The puck is back in reach: a save played on until it is slow enough to strike in time, then the strike that scores. */
 export function again(saved: PrState): { wait: number; strike: Strike } | null {
   let s = saved;
   for (let wait = 0; wait < 150; wait++) {
     if (wait >= 20 && wait % 5 === 0 && s.y < 0 && s.vy <= 0) {
-      const list = goals(strikes(s, range(-24, 24, 2), { go: 22, wait: 6, speeds: [0.145, 0.125] })).filter((x) => x.end.rails === 0);
-      if (list.length) return { wait, strike: list.sort(by((x) => Math.abs(x.deg)))[0]! };
+      const strike = second(s);
+      if (strike) return { wait, strike };
     }
     s = play(s, [], 1);
     if (s.phase === PR_SHOW) return null;
@@ -164,7 +173,17 @@ export default (async (d) => {
     if (!next) throw new Error("the save did not come back");
     d.log(`saved at ${x.deg} deg, struck again ${next.wait} ticks later at ${next.strike.deg}`);
     await d.step(next.wait);
-    await strike(d, await state(d), next.strike, true);
+    // And again from the very tick it is struck on (a long step may land a tick off).
+    let now = await state(d);
+    let hit = second(now);
+    for (let i = 0; !hit && i < 24; i++) {
+      await d.step();
+      now = await state(d);
+      hit = second(now);
+    }
+    if (!hit) throw new Error("no second strike");
+    await strike(d, now, hit, true);
+    if ((await state(d)).goals !== now.goals + 1) throw new Error("the second strike did not score");
     await home(d, 44);
   });
   await ready(d, 3);

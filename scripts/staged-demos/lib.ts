@@ -352,7 +352,10 @@ export class Driver {
     for (let now = await this.tick(); now < until; ) {
       // One whose tick went by (the round's first moments, before the recorder takes over): the last of them, now.
       const missed = ticks.filter((t) => t > this.followed && t <= now).pop();
-      if (missed !== undefined) await at.get(missed)!();
+      if (missed !== undefined) {
+        if (now - missed > 2) console.log(`    late: tick ${missed}'s touch was made on ${now}`);
+        await at.get(missed)!();
+      }
       this.followed = Math.max(this.followed, now);
       if (at.has(now + 1)) {
         this.followed = now + 1;
@@ -360,7 +363,9 @@ export class Driver {
         await this.step();
       } else {
         const next = ticks.find((t) => t > now + 1) ?? until;
-        await this.step(Math.min(next - 1, until) - now);
+        // The first long step can run over by some ticks (the round catches up on its start): it stops short, then looks again.
+        const gap = Math.min(next - 1, until) - now;
+        await this.step(gap > 40 ? gap - 30 : gap);
       }
       const was = now;
       now = await this.tick();
