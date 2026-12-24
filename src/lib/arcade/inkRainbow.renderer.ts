@@ -4,12 +4,17 @@
  * beside the pot on a floating island. Render only, for inkRev 19 (flexible ink); older revisions keep
  * inkBridge.renderer.ts's own painters.
  *
- * The pictures in public/strategy/bow-*.webp are the signed mockup's own Blender sprites, and the Captain is the final 2D
- * master sheet's. Everything that touches the coin is drawn to the sim's own sizes (the rail 12 px, the coin's radius, each
+ * The pictures in public/strategy/bow-*.webp are the signed mockup's own Blender sprites; the Captain is the app's
+ * one final 2D drawing (captain2d.renderer.ts). Everything that touches the coin is drawn to the sim's own sizes (the rail 12 px, the coin's radius, each
  * bird's box, the pot's mouth); the sim is read here and never written to.
  */
 import { artHash, reducedMotion } from "./art.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
+import { CAPTAIN_2D_TALL, drawCaptain2D, type CaptainDrawing } from "./captain2d.renderer";
+import { celebrate } from "./captain2d/celebrate.data";
+import { crouch } from "./captain2d/crouch.data";
+import { soar } from "./captain2d/soar.data";
+import { threeQuarter } from "./captain2d/threeQuarter.data";
 import type { CanvasSize } from "./engine";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { INK_FLEX, inkFlexGiveAt } from "./inkFlex";
@@ -446,16 +451,16 @@ function drawGold(c: Ctx, at: Isle, a: number): void {
 type Pose = "wait" | "cheer" | "soar" | "crouch";
 /** How tall each pose stands on the 390-wide course. */
 const TALL: Record<Pose, number> = { wait: 92, cheer: 98, soar: 90, crouch: 70 };
-/** The Captain by the middle of his feet. `side` is which side of the pot he is on: he faces it. */
+/** The shared final Captain's own drawings (captain2d.renderer.ts). */
+const CAPTAIN: Record<Pose, CaptainDrawing> = { wait: threeQuarter, cheer: celebrate, soar, crouch };
+/** The Captain by the middle of his feet. `side` is which side of the pot he is on: he faces it. `turn` is about his middle. */
 function drawCaptain(c: Ctx, pose: Pose, x: number, y: number, side: 1 | -1, turn = 0): void {
-  const i = strategyImage(`bow-${pose}`);
-  if (!i) {
-    // A pose still loading: he keeps standing.
-    if (pose !== "wait") drawCaptain(c, "wait", x, y, side);
-    return;
-  }
-  const h = TALL[pose], w = (h * i.naturalWidth) / i.naturalHeight;
-  pic(c, `bow-${pose}`, x, y - h / 2, w, h, side > 0, turn);
+  const d = CAPTAIN[pose];
+  const [x0, y0, x1, y1] = d.box as readonly [number, number, number, number];
+  const k = TALL[pose] / (y1 - y0), flip = side > 0;
+  const dx = ((x0 + x1) / 2 - (d.at.hip?.[0] ?? 0)) * k * (flip ? -1 : 1), dy = ((y0 + y1) / 2) * k;
+  const cos = Math.cos(turn), sin = Math.sin(turn);
+  drawCaptain2D(c, d, x - (dx * cos - dy * sin), y - TALL[pose] / 2 - (dx * sin + dy * cos), { height: CAPTAIN_2D_TALL * k, flip, turn });
 }
 
 /** The coin at the sim's own radius: its rim is the circle that collides. */

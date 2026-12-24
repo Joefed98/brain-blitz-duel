@@ -32,5 +32,9 @@ Dropped on purpose, because a build note beats the picture or the brief asks for
 "LIVE" and "LINE LIMIT" words, the first-time hint, the "Too close" label (still read out by screen readers), and the
 "LEVEL n!" pop-up. A live level's line limit is still a small white notch on the ink bar, and the bar still turns red there.
 
-Not checked here: the finishes and the box inside a real round (they register with the shared finish sequence, which does
-not play them until the foundations' stage 2), and any phone.
+Finishes and box: played in the real app through the shared round-end sequence, each end reached by a played run
+(`scripts/shots/round-ends/inkbridge.ts`), and laid beside the signed pictures in `finish-*.jpg` and `box-*.jpg` by
+`bun scripts/shots/signed-compare.ts inkbridge`. The Captain is the app's one shared 2D drawing (`captain2d.renderer.ts`). The box's line is the stored one ("6 of 10 coins";
+signed "9 of 10 coins landed in the pot.").
+
+Not checked here: a live room, and any phone.

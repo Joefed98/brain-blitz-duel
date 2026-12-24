@@ -384,8 +384,8 @@ export const outpostPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your defence",
   roundEnd: arcadeRoundEnd<OpState>({
-    // The page's own reading: held while the core still stands, when the last raider is dealt with or time ends.
-    outcome: (state) => (state.hearts > 0 && state.ended !== 2 ? { result: "win" } : { result: "loss", cause: "core" }),
+    // The page's own reading: held while the core still stands, when the last raider is dealt with or time ends. An older deal keeps its own end.
+    outcome: (state) => (state.rev !== OUTPOST_REV_CROSSING ? null : state.hearts > 0 && state.ended !== 2 ? { result: "win" } : { result: "loss", cause: "core" }),
     finishMs: VALLEY_FINISH_MS,
     Box: OutpostBox,
     boxParts: OUTPOST_BOX_PARTS,

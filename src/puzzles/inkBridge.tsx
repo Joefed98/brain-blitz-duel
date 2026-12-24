@@ -330,7 +330,8 @@ export const inkBridgePuzzle: PuzzleDefinition = {
   revealHeading: "Your run",
   // Won when all ten coins are potted; any other end is the clock (outcomes.data.ts).
   roundEnd: arcadeRoundEnd<InkState>({
-    outcome: (state) => (state.levels >= INK_LEVELS ? { result: "win" } : { result: "loss", cause: "clock" }),
+    // An older deal keeps the end it always had.
+    outcome: (state) => (state.rev !== INK_REV_FLEX ? null : state.levels >= INK_LEVELS ? { result: "win" } : { result: "loss", cause: "clock" }),
     finishMs: BOW_FINISH_MS,
     Box: InkBridgeBox,
     boxParts: INKBRIDGE_BOX_PARTS,

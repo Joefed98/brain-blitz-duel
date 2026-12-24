@@ -1478,7 +1478,8 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
   drawWorld(c, S, s);
   c.save();
   c.fillStyle = `rgba(26,20,48,${0.42 * smooth(0.45, 1.5, t)})`;
-  c.fillRect(0, 0, v.W, v.H);
+  // The field alone, as signed: the wave pills' row and the tray keep their light.
+  c.fillRect(0, v.hud + 36, v.W, v.tray - v.hud - 69);
   c.lineCap = c.lineJoin = "round";
   // The road of the raider that broke through: heat runs back along it and leaves a dark scar.
   let last = -1;

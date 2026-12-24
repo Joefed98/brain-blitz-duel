@@ -447,7 +447,8 @@ export const bubblePuzzle: PuzzleDefinition = {
   revealHeading: "Your run",
   // Won when the reef is cleared; lost when it reaches the line, or at the clock (outcomes.data.ts).
   roundEnd: arcadeRoundEnd<BubState>({
-    outcome: (state) => (state.cleared ? { result: "win" } : { result: "loss", cause: state.dead ? "line" : "clock" }),
+    // An older deal keeps the end it always had.
+    outcome: (state) => (!state.roots ? null : state.cleared ? { result: "win" } : { result: "loss", cause: state.dead ? "line" : "clock" }),
     finishMs: REEF_FINISH_MS,
     Box: BubbleBox,
     boxParts: BUBBLE_BOX_PARTS,

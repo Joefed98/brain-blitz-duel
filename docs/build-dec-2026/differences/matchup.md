@@ -30,5 +30,12 @@ Most visible first.
 Dropped on purpose, because a build note beats the picture: green ticks on matched gems, banners and floating words, and
 the strip above the board. The score is now in the header, not in the game.
 
-Not checked here: the finishes and the box inside a real round (they register with the shared finish sequence, which does
-not play them until the foundations' stage 2), and any phone.
+Finishes and box: played in the real app through the shared round-end sequence, each end reached by a played run
+(`scripts/shots/round-ends/matchup.ts`), and laid beside the signed pictures in `finish-*.jpg` and `box-*.jpg` by
+`bun scripts/shots/signed-compare.ts matchup`. Win and loss: 150 or more is the win (Joe, 24 Dec), by the shared `scoreOutcome` on the game's own score.
+
+Seen in the real app: a Normal round can score 200 with two of the six chests home, so the win can end with grey chests in the
+row; the signed picture has all six. The box's line is the stored one ("280 of 240 gems"; signed "All 6 chests recovered."),
+and the board behind the box is not dimmed (signed: slightly).
+
+Not checked here: a live room, and any phone.

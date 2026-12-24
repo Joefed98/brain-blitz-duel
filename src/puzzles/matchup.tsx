@@ -1,7 +1,7 @@
 import { matchupFill } from "@/lib/arcade/arenaFills.renderer";
 import { matchupCutFill } from "@/lib/arcade/matchupCut.renderer";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
-import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { MatchupBox, MATCHUP_BOX_PARTS } from "./matchupBox";
 import { FrameStill } from "@/components/puzzles/FrameStill";
 import { matchupCascadeFeel, playGameFinish } from "@/lib/fx/gameSounds";
@@ -589,7 +589,8 @@ export const matchupPuzzle: PuzzleDefinition = {
   revealHeading: "Your board",
   // Won when every target is met (the sim's own `full`); any other end is the clock (outcomes.data.ts).
   roundEnd: arcadeRoundEnd<MatchupState>({
-    outcome: (state) => (state.full ? { result: "win" } : { result: "loss", cause: "clock" }),
+    // The page names no win, so 150 or more is one (Joe, 24 Dec 2026). An older deal keeps the end it always had.
+    outcome: (state) => (state.queue16 ? scoreOutcome(matchupGameFor(MATCHUP_REV_REFILL).score(state)) : null),
     finishMs: MATCHUP_FINISH_MS,
     Box: MatchupBox,
     boxParts: MATCHUP_BOX_PARTS,

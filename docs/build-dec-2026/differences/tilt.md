@@ -35,5 +35,8 @@ Most visible first.
 14. **Slow phones.** When the app steps its effects down, the table's shadow stays where the level table's falls and the floor
     is laid a little more coarsely. The dip, the walls and the marbles are the same.
 
-Not checked here: the finishes and the box inside a real round (they register with the shared finish sequence, which does
-not play them until the foundations' stage 2), and any phone.
+Finishes and box: played in the real app through the shared round-end sequence, each end reached by a played run
+(`scripts/shots/round-ends/tilt.ts`), and laid beside the signed pictures in `finish-*.jpg` and `box-*.jpg` by
+`bun scripts/shots/signed-compare.ts tilt`. The box's line is the stored one ("3 of 3 mazes"; signed "All 4 mazes cleared.").
+
+Not checked here: a live room, and any phone.

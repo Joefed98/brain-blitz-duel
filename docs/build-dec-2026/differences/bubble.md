@@ -30,5 +30,10 @@ Most visible first.
 Dropped on purpose, because a build note beats the picture or the brief asks for no words: the swap arrows, the "Fast ×2"
 badge, the "n pop · n fall" words, the "BIG POP" and "n DROPPED!" pop-ups, and the Bubbles and Treasure strip above the water.
 
-Not checked here: the finishes and the box inside a real round (they register with the shared finish sequence, which does
-not play them until the foundations' stage 2), and any phone.
+Finishes and box: played in the real app through the shared round-end sequence, each end reached by a played run
+(`scripts/shots/round-ends/bubble.ts`), and laid beside the signed pictures in `finish-*.jpg` and `box-*.jpg` by
+`bun scripts/shots/signed-compare.ts bubble`. The box's line is the stored one ("3 of 68 bubbles"; signed "2 of 6 chests rescued."). In the compare tool's box sheets the
+chest can be caught before its score and words fade in: the tool stops the page's clock but not its CSS. In a round played in
+real time the whole box was there 0.85 s after it arrived, and Continue led to the reveal.
+
+Not checked here: a live room, and any phone.

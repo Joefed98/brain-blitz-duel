@@ -21,6 +21,8 @@ const DIGIT = 33;
 
 export function OutpostBox() {
   const box = usePerformanceBox();
+  // The stored part's own words, whole without its label beside it.
+  const line = box.line.replace("% of them", "% of enemies destroyed");
   const id = `radio${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const early = box.parts.find((p) => p.name === OUTPOST_BOX_PARTS[2]);
   const held = box.outcome.result === "win";
@@ -152,10 +154,10 @@ export function OutpostBox() {
           ) : (
             <text x="111" y="143" textAnchor="middle" className="op-box__part">{score}</text>
           )}
-          <text x="134" y="347.4" textAnchor="middle" className="op-box__line" textLength={box.line.length > 31 ? 190 : undefined} lengthAdjust="spacingAndGlyphs">{box.line}</text>
+          <text x="134" y="347.4" textAnchor="middle" className="op-box__line" textLength={line.length > 31 ? 190 : undefined} lengthAdjust="spacingAndGlyphs">{line}</text>
         </svg>
         <p className="sr-only">
-          {score}. {box.parts.map((part) => `${NAMES[part.name] ?? part.name} ${part.value ?? ""}`).join(", ")}. {box.line}
+          {score}. {box.parts.map((part) => `${NAMES[part.name] ?? part.name} ${part.value ?? ""}`).join(", ")}. {line}
         </p>
         <button type="button" className="op-box__button" onClick={box.button.onPress}>
           <span aria-hidden="true" />

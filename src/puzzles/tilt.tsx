@@ -213,8 +213,8 @@ export const tiltPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your run",
   roundEnd: arcadeRoundEnd<TiltState>({
-    // The page's own reading: every maze done before the clock runs out.
-    outcome: (state) => (state.mazes >= state.list.length ? { result: "win" } : { result: "loss", cause: "clock" }),
+    // The page's own reading: every maze done before the clock runs out. An older deal keeps its own end.
+    outcome: (state) => (!state.plate ? null : state.mazes >= state.list.length ? { result: "win" } : { result: "loss", cause: "clock" }),
     finishMs: TILT_FINISH_MS,
     Box: TiltBox,
     boxParts: TILT_BOX_PARTS,

@@ -28,5 +28,9 @@ Most visible first.
 11. **375x667.** The field keeps the same width and is 23 % shorter, so roads are flatter and towers 4 % smaller.
 12. **Desktop.** No signed picture. The grass, river and roads run on to both sides.
 
-Not checked here: the finishes and the box inside a real round (they register with the shared finish sequence, which does
-not play them until the foundations' stage 2), and any phone.
+Finishes and box: played in the real app through the shared round-end sequence, each end reached by a played run
+(`scripts/shots/round-ends/outpost.ts`), and laid beside the signed pictures in `finish-*.jpg` and `box-*.jpg` by
+`bun scripts/shots/signed-compare.ts outpost`. The box's line is the stored part's words with its name filled in ("11 % of enemies destroyed"; signed "Core lost. 4 early
+waves held.").
+
+Not checked here: a live room, and any phone.
