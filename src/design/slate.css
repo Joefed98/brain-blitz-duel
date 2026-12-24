@@ -52,6 +52,11 @@
 .jz-lit[data-lit="cyan"] { --lit: var(--jz-cyan); }
 .jz-lit[data-lit="win"] { --lit: var(--jz-win); }
 
+/* A player card keeps a dark face under its art (just inside its edge), so the slate never shows through it. */
+[data-tab-screen] .pcard > .pcard-in {
+  background: linear-gradient(var(--jz-card-base), var(--jz-card-base)) center / calc(100% - 10px) calc(100% - 10px) no-repeat;
+}
+
 /* A switch's chosen part and a pill: raised off their track. */
 [data-tab-screen] .jz-seg {
   background: linear-gradient(180deg, var(--jz-lit-2), var(--jz-lit-1));
