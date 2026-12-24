@@ -5,7 +5,7 @@ Made by `bun scripts/shots/signed-compare.ts swapword`. Every difference, howeve
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
 | [box-loss-swaps.jpg](box-loss-swaps.jpg) | Two stored parts where the picture has three | The same |
-| [box-win.jpg](box-win.jpg) | Stored part names and line; header clock 0 | The same |
+| [box-win.jpg](box-win.jpg) | Stored part names; header clock 0 | The same |
 | [finish-loss-swaps.jpg](finish-loss-swaps.jpg) | No signed picture of its own: the clock's finish, count 0 in coral | The same |
 | [finish-win.jpg](finish-win.jpg) | Fewer sparks; tiles 5 px wider edge-on; pair passes closer; header clock 0 | The same |
 | [box-loss-clock.jpg](box-loss-clock.jpg) | Two stored parts where the picture has three | The same |

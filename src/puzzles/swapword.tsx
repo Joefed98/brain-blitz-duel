@@ -40,6 +40,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import type { PuzzleData } from "@/lib/duel/types";
 import { easyDeal, WordScene } from "@/components/puzzles/wordScene/WordScene";
 import { useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
+import { swapwordLine } from "@/components/puzzles/wordScene/lines";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { setSwapPair, SwapBoard, SwapCounts, SwapSlabBox, SWAPWORD_FINISH_MS, swapwordPlace } from "./swapwordLook";
@@ -705,5 +706,5 @@ export const swapwordPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ outcome: wordOutcome("swaps"), finishMs: SWAPWORD_FINISH_MS, Box: SwapSlabBox }),
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome("swaps"), line: swapwordLine, finishMs: SWAPWORD_FINISH_MS, Box: SwapSlabBox }),
 };

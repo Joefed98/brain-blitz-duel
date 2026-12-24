@@ -57,6 +57,7 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import { PlayActions, WordButton } from "@/components/frame/Placement";
 import { easyDeal, SceneCount, WordScene } from "@/components/puzzles/wordScene/WordScene";
 import { useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
+import { sliderLine } from "@/components/puzzles/wordScene/lines";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { DrumBoard, DrumFinish, DrumLocks, PadlockArt, ParIcon, SLIDER_FINISH_MS, SliderTokenBox, SlidesIcon, drumGeometry, drumPlace, sagOf, RevealDrum } from "./wordSlideLook";
 
@@ -824,6 +825,6 @@ export const wordSlidePuzzle: PuzzleDefinition = {
   Reveal,
   achieved,
   // The December 2026 looks build: the drum's own finish (wordSlideLook.tsx) and its brass token. The stored verdict decides.
-  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), finishMs: SLIDER_FINISH_MS, Box: SliderTokenBox }),
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), line: sliderLine, finishMs: SLIDER_FINISH_MS, Box: SliderTokenBox }),
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;

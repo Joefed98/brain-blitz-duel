@@ -29,10 +29,10 @@ This game keeps its gold.
 10. **Out of swaps** has no signed picture of its own: the clock's finish, with the count at 0 in coral.
 
 ## Performance box
-11. **Part names and line** are the stored ones: "Finish / Swaps / Speed" and "Solved in 53.2 s"; on a loss "Progress / Time" (two
-    wider tiles, the time at 21 px) and "4 of 6 words". The picture has "Six words / Speed / Efficiency" and "6 words in 8
-    swaps", and on a loss "Restored / Speed / Efficiency" and "7 of 10 letters restored". Decided (24 Dec: only what the server
-    stores).
+11. **Part names** are the stored ones: "Finish / Swaps / Speed", and on a loss "Progress / Time" (two wider tiles, the time at 21
+    px); the picture has "Six words / Speed / Efficiency" and "Restored / Speed / Efficiency". The win's line is the signed one ("6
+    words in 11 swaps"); the loss keeps the reveal's "2 of 6 words", as "7 of 10 letters restored" is not stored. Decided (24 Dec:
+    only what the server stores).
 
 ## Shared, not this game's to change
 - In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`,

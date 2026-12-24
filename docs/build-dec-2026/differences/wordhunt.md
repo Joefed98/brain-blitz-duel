@@ -23,9 +23,8 @@ pictures' own boards, signed left and built right in each pair. Most visible fir
 8. **The golden tile**: the picture dims it to olive; the build's is a browner dark gold.
 
 ## Performance box
-9. **Line**: the picture says "27 of 36 tiles lit" and, on a loss, "19 tiles · 4 words banked"; the build says "Finished" on both,
-   the answer reveal's own word for Forage (`FINISH_ONLY_TYPES` in `src/components/duel/AnswerReveal.tsx`, shared). It reads oddly
-   on a loss. Not this game's to change.
+9. **Line on a loss**: "16 of 36 tiles lit", the win's signed words; the picture's loss says "19 tiles · 4 words banked", and the
+   server stores the banked words as a list, with no count. The win's line is the signed one.
 10. **Part names** are the stored ones: "Finish / Coverage / Speed", and on a loss "Progress / Time" in two 92 px leaves (the picture
     has three of 82 px). Decided (24 Dec: only what the server stores).
 11. **Opening**: the rosette opens from small to full size already carrying its leaves' colour; the picture's first frame shows the

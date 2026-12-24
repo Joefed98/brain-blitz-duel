@@ -27,7 +27,8 @@ pictures' own boards, signed left and built right in each pair. Most visible fir
 ## Performance box
 9. **Part names and line** are the stored ones: "Finish / Accuracy / Speed" and "Solved in 53.2 s"; on a loss "Progress / Time" (two
    wider cells, the time at 16.5 px) and "2 of 5 words". The picture has "Words / Speed / Accuracy" and "5 words · 9 strikes
-   left", and on a loss "Words / Letters / Speed". Decided (24 Dec: only what the server stores).
+   left", and on a loss "Words / Letters / Speed": the server stores the strikes spent, not the strikes left. Decided (24 Dec: only
+   what the server stores).
 10. **Lamps** sit 6 px right of the picture's.
 
 ## Shared, not this game's to change

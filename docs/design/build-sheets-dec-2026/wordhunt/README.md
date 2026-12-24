@@ -6,8 +6,8 @@ Made by `bun scripts/shots/signed-compare.ts wordhunt`. Every difference, howeve
 | --- | --- | --- |
 | [look-easy.jpg](look-easy.jpg) | Square tiles (57 × 57, picture 57 × 69), board centred | Square tiles (58 × 56, picture 60 × 87), board centred |
 | [look-expert.jpg](look-expert.jpg) | Black foot over the ground; leaf sprays a little thinner | The same |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | Two stored parts where the picture has three, in 92 px leaves (picture 82); line says "Finished" | The same |
-| [box-win.jpg](box-win.jpg) | Stored part names; line says "Finished"; header clock 0 | The same |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | Two stored parts where the picture has three, in 92 px leaves (picture 82); line counts tiles, not words | The same |
+| [box-win.jpg](box-win.jpg) | Stored part names; header clock 0 | The same |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | Golden tile browner than the picture's olive | The same |
 | [finish-win.jpg](finish-win.jpg) | Softer flare, no rays under the lifted tiles; fainter star glints; header clock 0 | The same |
 

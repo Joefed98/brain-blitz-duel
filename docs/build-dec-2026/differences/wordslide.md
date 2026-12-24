@@ -28,9 +28,9 @@ pictures' own boards, signed left and built right in each pair. Most visible fir
 10. **The count row** stands at the look sheet's height (y 78), not the finish sheet's (y 94). Decided: the look wins.
 
 ## Performance box
-11. **Part names and line** are the stored ones: "Finish / Par moves / Speed" and "Solved in 53.2 s"; on a loss "Progress / Time"
-    and "1 of 5 rows". The picture has "Completion / Speed / Move efficiency" and "5 words in 8 moves · On par", and on a loss
-    "Speed 0", "Move efficiency 0" and "3 slides short". Decided (24 Dec: only what the server stores).
+11. **Part names** are the stored ones: "Finish / Par moves / Speed", and on a loss "Progress / Time" (the picture has "Completion /
+    Speed / Move efficiency"). The win's line is the signed one ("5 words in 7 moves · On par"); the loss keeps the reveal's "1 of 5
+    rows", as "3 slides short" is not a stored figure. Decided (24 Dec: only what the server stores).
 12. **Loss**: two rows, so the token's third line is empty (24 px of plain brass).
 
 ## Shared, not this game's to change

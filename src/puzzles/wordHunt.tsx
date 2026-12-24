@@ -15,6 +15,7 @@ import { usesWordPlay, wordPlayDealt } from "@/lib/duel/wordPlay/stamps";
 import { forageTally, forageWorth } from "@/lib/duel/wordPlay/forage";
 import { FORAGE_FINISH_MS, ForageBoard, WoodlandRosetteBox } from "@/components/puzzles/ForageLook";
 import { wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
+import { forageLine } from "@/components/puzzles/wordScene/lines";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
 /** Fixed intro example — never randomised: a 6×6 board (wordHuntRev 6) with its golden tile on the A. */
@@ -273,5 +274,5 @@ export const wordHuntPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), finishMs: FORAGE_FINISH_MS, Box: WoodlandRosetteBox }),
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), line: forageLine, finishMs: FORAGE_FINISH_MS, Box: WoodlandRosetteBox }),
 };

@@ -27,9 +27,9 @@ pictures' own boards, signed left and built right in each pair. Most visible fir
    server-only), so the build darkens every open square a little instead. Decided (the answer rule).
 
 ## Performance box
-10. **Part names and line** are the stored ones: "Finish / Accuracy / Speed" and "Solved in 53.2 s"; on a loss "Progress / Time"
-    (the time in a long counter, 16 px) and "10 of 15 tiles placed". The picture has "Linked tiles / Crossings / Speed" and "10
-    tiles · 1 of 2 crossings". Decided (24 Dec: only what the server stores).
+10. **Part names** are the stored ones: "Finish / Accuracy / Speed", and on a loss "Progress / Time" (the time in a long counter, 16
+    px); the picture has "Linked grid / Speed / First try" and "Linked tiles / Crossings / Speed". The lines are the signed ones, win
+    and loss ("15 tiles · Both crossings", "10 tiles · 1 of 2 crossings"). Decided (24 Dec: only what the server stores).
 11. **Arriving**: the domino tips up from the rack already open, its six pips fading as the panel arrives; the picture shows it
     shut first.
 

@@ -4,7 +4,7 @@ Made by `bun scripts/shots/signed-compare.ts tilegrid`. Every difference, howeve
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-win.jpg](box-win.jpg) | Stored part names and line; header clock 0 | The same |
+| [box-win.jpg](box-win.jpg) | Stored part names; header clock 0 | The same |
 | [finish-win.jpg](finish-win.jpg) | Three tiles in the air (picture four), leaning less; header clock 0 | The same |
 | [look-easy.jpg](look-easy.jpg) | Square cells (60 × 60, picture 60 × 68), board centred above the rack; mint ledges on real words | Square cells (62 × 62, picture 62 × 94), board centred; mint ledges on real words |
 | [box-loss-clock.jpg](box-loss-clock.jpg) | Two stored parts where the picture has three; the time in a long counter | The same |

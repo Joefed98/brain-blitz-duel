@@ -46,6 +46,7 @@ import { encodeInterlock, filledCrossings, INTERLOCK_PLAY_MISS, type Crossing } 
 import { PlayActions, WordButton } from "@/components/frame/Placement";
 import { easyDeal, WordScene } from "@/components/puzzles/wordScene/WordScene";
 import { timed, useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
+import { interlockLine } from "@/components/puzzles/wordScene/lines";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { INTERLOCK_FINISH_MS, InterlockBoard, interlockPlace, KeystoneDominoBox, RackFront, rackLayout } from "./tileGridLook";
 
@@ -732,6 +733,6 @@ export const tileGridPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), finishMs: INTERLOCK_FINISH_MS, Box: KeystoneDominoBox }),
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), line: interlockLine, finishMs: INTERLOCK_FINISH_MS, Box: KeystoneDominoBox }),
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;
