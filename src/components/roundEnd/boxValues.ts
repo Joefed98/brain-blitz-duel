@@ -9,7 +9,7 @@ import {
   verdictLine,
 } from "@/components/duel/AnswerReveal";
 import { revealShown } from "@/components/duel/ArcadeReveal";
-import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
+import { bandStdLines, standardPartLabels, standardSpecParts } from "@/lib/duel/arcadeBandStd";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import { engineScoreLines } from "@/lib/duel/engineBreakdown";
 import { partialProgressNote } from "@/lib/duel/partialCredit";
@@ -27,14 +27,7 @@ import { usesStandard } from "@/lib/duel/standard/stamps";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import { safeAchieved, type Achieved } from "@/lib/finish/achieved";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
-
-/** One part as stored: a figure that counts up, or (`value` null) a stored fact in words ("53 s of 120"). */
-export interface StoredPart {
-  name: string;
-  value: number | null;
-  max: number | null;
-  words: string | null;
-}
+import { ownLine, type StoredPart, type StoredRun } from "@/lib/roundEnd/storedRun";
 
 export interface BoxValues {
   score: number | null;
@@ -58,6 +51,40 @@ function partOf(row: BreakdownRow): StoredPart {
     max: stored?.[2] ? Number(stored[2]) : row.max,
     words: null,
   };
+}
+
+/** A stored plain line with its own points: "10 / 10 targets → 150", "Speed → 30 of 30". */
+const PLAIN_FIGURE =
+  /^(?:\d+ (?:\/|of) \d+ )?([^:→·\d][^:→·]*?)(?: \([^)]*\))? → (\d+)(?: of (\d+))?$/;
+
+/**
+ * The parts among a stored breakdown's rows. Tenfall stores two of its three parts as plain lines, which the reveal lists as
+ * notes: they are parts too, but only when every figure together is the stored score, so a line that repeats the total never is.
+ */
+function partsOf(rows: readonly BreakdownRow[], score: number): StoredPart[] {
+  const scored = rows.filter((r) => r.kind === "part").map(partOf);
+  const all = rows.flatMap((row) => {
+    if (row.kind === "part") return [partOf(row)];
+    const plain = row.kind === "note" ? PLAIN_FIGURE.exec(row.line) : null;
+    if (!plain) return [];
+    const name = plain[1]!.charAt(0).toUpperCase() + plain[1]!.slice(1);
+    return [
+      { name, value: Number(plain[2]), max: plain[3] ? Number(plain[3]) : null, words: null },
+    ];
+  });
+  if (all.length === scored.length) return scored;
+  return all.reduce((sum, p) => sum + (p.value ?? 0), 0) === score ? all : scored;
+}
+
+/** A game on the arcade standard whose reveal is its own picture: its parts as the server stores them, `part_<key>`. */
+function standardParts(puzzle: PuzzleData, extra: RoundEndResult["extra"]): StoredPart[] {
+  const like = puzzle as unknown as { type: string } & Record<string, unknown>;
+  return standardSpecParts(like).flatMap((p) => {
+    const points = extra?.[`part_${p.key}`];
+    return typeof points === "number"
+      ? [{ name: p.label, value: points, max: p.max, words: null }]
+      : [];
+  });
 }
 
 /** The engine games' and arcade games' stored lines, as their reveal reads them. */
@@ -119,6 +146,7 @@ export function boxValues(
   result: RoundEndResult | null,
   achievedOf: ((puzzle: PuzzleData, answer: string) => Achieved | null) | undefined,
   names?: readonly string[],
+  lineOf?: (run: StoredRun) => string | null,
 ): BoxValues {
   if (!result) return { score: null, waiting: "Scoring…", parts: [], line: "" };
   if (result.offline) {
@@ -156,26 +184,45 @@ export function boxValues(
     ...(progress ? [{ name: "Progress", value: null, max: null, words: progress }] : []),
     ...(engine ? [] : timeFact(puzzle, result)),
   ];
-  const parts = choose(read.rows.filter((r) => r.kind === "part").map(partOf), facts, names);
+  const listed = partsOf(read.rows, score);
+  const stored = listed.length || puzzleParts ? listed : standardParts(puzzle, result.extra);
+  const parts = choose(stored, facts, names);
+  const line = revealLine(puzzle, result, score, read.rows, achievedOf);
+  const run = {
+    puzzle,
+    score,
+    correct,
+    msRemaining: result.msRemaining,
+    extra: result.extra ?? {},
+  };
+  return {
+    score,
+    waiting: "",
+    parts,
+    line: ownLine(lineOf, { ...run, parts: [...stored, ...facts], line }) ?? line,
+  };
+}
+
+/** The reveal's own line for this result. */
+function revealLine(
+  puzzle: PuzzleData,
+  { correct, msRemaining, answer }: RoundEndResult,
+  score: number,
+  rows: readonly BreakdownRow[],
+  achievedOf: ((puzzle: PuzzleData, answer: string) => Achieved | null) | undefined,
+): string {
   if (arcadeRevealOf(puzzle)) {
     // The reveal strip's own line: the first stored part in plain words.
-    const first = read.rows.find((r) => r.kind === "part");
-    const line = first?.detail ?? foldedLine(read.rows).split(/ \+ |, /)[0] ?? "";
-    return {
-      score,
-      waiting: "",
-      parts,
-      line: line.replace(/\s*\([^)]*\)/g, "").trim(),
-    };
+    const first = rows.find((r) => r.kind === "part");
+    const line = first?.detail ?? foldedLine(rows).split(/ \+ |, /)[0] ?? "";
+    return line.replace(/\s*\([^)]*\)/g, "").trim();
   }
-  const achieved = correct ? null : safeAchieved(achievedOf, puzzle, result.answer);
-  const line = verdictLine(
+  return verdictLine(
     correct,
     score,
-    result.msRemaining,
+    msRemaining,
     puzzleTimeLimitMs(puzzle),
-    FINISH_ONLY_TYPES.has(type) ? type : undefined,
-    achieved,
+    FINISH_ONLY_TYPES.has(puzzle.type) ? puzzle.type : undefined,
+    correct ? null : safeAchieved(achievedOf, puzzle, answer),
   );
-  return { score, waiting: "", parts, line };
 }
