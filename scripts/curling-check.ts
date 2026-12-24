@@ -389,7 +389,7 @@ ok(perfectV3 === CURLING_BANK_V3.length, `every curlRev 3 bank witness: eight on
     ok(t.pts[0] === curlStonePointsFor(CURLING_REV_V3, t.x[0]!, t.y[0]!) && t.live[0] === 1, "curlRev 3: a thrown stone is scored on curlRev 3's line");
   }
   ok(CURLING_STD_SPEC_V3.rev === 3 && CURLING_STD_SPEC_V3.parts.map((p) => `${p.key}:${p.max}`).join() === "core:120,takeouts:30,redring:30,hold:20", "curlRev 3: the same parts and maximums");
-  ok(curlingStdParts({ ...s0, rev: 7 }) === null, "a revision past 6 has no parts");
+  ok(curlingStdParts({ ...s0, rev: 8 }) === null, "a revision past 7 has no parts"); // Changed under Joe's rule of 24 Dec 2026 (curlRev 7 is dealt; was 7, past 6)
   let idle = game.init(seed);
   while (!idle.over) idle = game.step(idle, null);
   ok(game.score(idle) === 0, "curlRev 3: no input scores 0");
