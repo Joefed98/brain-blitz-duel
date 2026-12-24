@@ -84,6 +84,8 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
 // The goals' ticks after the buzzer: the renderer's plaque counts on the same steps.
 const GOAL_TICK_FROM_MS = MATCHUP_GOAL_TICK_FROM_MS;
 const GOAL_TICK_STEP_MS = MATCHUP_GOAL_TICK_STEP_MS;
+/** The December 2026 look: the combo word is small and stands on the seam between the refill tray and the board, off the gems. */
+const GEM_CALLOUT_AT = 0.157;
 
 /** The box's signed line, from the stored reveal's own chest count (six are dealt in every round). */
 function chestLine(run: StoredRun): string | null {
@@ -487,7 +489,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={MATCHUP_WORLD_W} height={six ? 760 : MATCHUP_WORLD_H} scene={cut ? matchupCutFill : matchupFill} playCentre={!fills} sceneUnderHeader>
-      <div ref={wrap} data-fill-slot={fills ? "" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+      <div ref={wrap} data-fill-slot={fills ? "" : undefined} data-small-callout={cut ? GEM_CALLOUT_AT : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
