@@ -154,6 +154,11 @@ export const getPublicCard = createServerFn({ method: "POST" })
     const asked = data?.playerId;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(asked ?? "")) return null;
     const { accountOf } = await import("@/lib/identity/publicIds.server");
-    const card = await economy.publicCardFor(client, (await accountOf(client, asked)) ?? "00000000-0000-0000-0000-000000000000");
-    return card ? { ...card, playerId: asked } : null;
+    const { avatarItemsFor } = await import("@/lib/cosmetics/cosmetics.server");
+    const account = (await accountOf(client, asked)) ?? "00000000-0000-0000-0000-000000000000";
+    const [card, items] = await Promise.all([economy.publicCardFor(client, account), avatarItemsFor(client, [account])]);
+    const worn = items.get(account);
+    return card
+      ? { ...card, playerId: asked, ...(worn?.finish ? { finish: worn.finish } : {}), ...(worn?.accessory ? { avatarAccessory: worn.accessory } : {}), ...(worn?.special ? { special: worn.special } : {}) }
+      : null;
   });
