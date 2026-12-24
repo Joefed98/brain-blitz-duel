@@ -57,6 +57,7 @@ import { drawTenDropFoot, tdPlanks, tdSignedLabel, type TdLookView } from "@/lib
 import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { tdBoxTile, TdClear, TdStrip, TenDropBox } from "./tenDropLook";
+import type { SpeedOutcome } from "./speedBoxParts";
 import "@/polish-layout/batch-w-tendrop.css";
 import "@/polish-layout/polish-nov3-number.css";
 import { useGameKeys } from "@/lib/desktop";
@@ -687,14 +688,22 @@ export const tenDropPuzzle: PuzzleDefinition = {
   achieved,
   roundEnd: puzzleRoundEnd({
     // Every target made is the win; anything less is the clock (the run ends no other way). Read from the run's own replay.
-    outcome: ({ puzzle, answer }) => {
+    outcome: ({ puzzle, answer }): SpeedOutcome | null => {
       if (puzzle.type !== "tendrop") return null;
       const run = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, tenStagesOf(puzzle));
-      return run.cleared >= tdTargetsOf(run.state) ? { result: "win" } : { result: "loss", cause: "clock" };
+      const targets = tdTargetsOf(run.state);
+      if (run.cleared >= targets) return { result: "win", says: { line: `All ${targets} targets matched` } };
+      const short = Math.max(0, (run.state.plan.targets[run.cleared] ?? 0) - run.state.total);
+      const says = {
+        line: `${run.cleared} ${run.cleared === 1 ? "target" : "targets"} banked, ${short} short`,
+        // A target part made is worth nothing.
+        counts: [{ name: "Partial", text: "0" }],
+      };
+      return { result: "loss", cause: "clock", says };
     },
     finishMs: { win: 3_800, loss: 3_400 },
     Box: TenDropBox,
-    // The signed wells. The box reads "Speed" once the shared reader does; until then it shows the stored two.
+    // The signed wells, from the stored score (engineBreakdown.ts).
     boxParts: ["Targets", "Speed", "Efficiency"],
   }),
 };

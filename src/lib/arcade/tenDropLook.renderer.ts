@@ -291,7 +291,8 @@ function landing(ctx: CanvasRenderingContext2D, number: number | null, cx: numbe
   ctx.lineWidth = 2;
   ctx.strokeStyle = "#ffc93f";
   ctx.stroke();
-  const px = lerp(16.5, 20.5, tall) * k;
+  // Two figures or fewer are set larger.
+  const px = lerp(16.5, 20.5, tall) * k * (number !== null && number < 100 ? 1.15 : 1);
   if (number === null) write(ctx, "won’t go", x + w / 2, y + h / 2, px * 0.8, 1, w * 0.86, "#ffd451");
   else {
     // A fine arrow, then the total the tile leaves.
@@ -423,7 +424,7 @@ export function tdStackRows(count: number): number[] {
 const bandHeight = (tall: number, size: CanvasSize) => lerp(73, 93, tall) * (size.width / lerp(375, 390, tall));
 
 /** The dark foot with a coin for each target: bronze as its target is made, hollow for one missed. */
-function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, tall: number, shown: number, count: number, lit: (i: number) => number, warm: number): void {
+function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, tall: number, shown: number, count: number, lit: (i: number) => number, warm: number, flare = 0): void {
   if (shown <= 0) return;
   const bh = bandHeight(tall, size);
   const bottom = size.height + foot;
@@ -443,10 +444,24 @@ function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, ta
   const r = lerp(13, 14.6, tall) * k;
   if (warm > 0) {
     const gold = ctx.createLinearGradient(0, y, 0, y + bh * 0.95);
-    gold.addColorStop(0, `rgba(236,194,96,${0.52 * warm})`);
+    gold.addColorStop(0, `rgba(236,194,96,${0.4 * warm})`);
     gold.addColorStop(1, "rgba(236,194,96,0)");
     ctx.fillStyle = gold;
     ctx.fillRect(0, y, size.width, bh);
+    // A pool of it under each lane.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, y, size.width, bh);
+    ctx.clip();
+    for (let col = 0; col < 4; col++) {
+      const px = ((col + 0.5) * size.width) / 4;
+      const pool = ctx.createRadialGradient(px, y, 0, px, y, bh * 0.95);
+      pool.addColorStop(0, `rgba(236,194,96,${0.24 * warm})`);
+      pool.addColorStop(1, "rgba(236,194,96,0)");
+      ctx.fillStyle = pool;
+      ctx.fillRect(px - bh, y, bh * 2, bh);
+    }
+    ctx.restore();
   }
   const line = ctx.createLinearGradient(0, 0, size.width, 0);
   line.addColorStop(0, "#a36a2c");
@@ -454,6 +469,16 @@ function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, ta
   line.addColorStop(1, "#8c5222");
   ctx.fillStyle = line;
   ctx.fillRect(0, y - 0.5, size.width, 1.5);
+  // The banked coins' light pools behind them as they come on.
+  if (flare > 0)
+    for (let i = 0; i < count; i++) {
+      const cx = x0 + i * pitch;
+      const pool = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 2.5);
+      pool.addColorStop(0, `rgba(240,190,80,${0.42 * flare * lit(i)})`);
+      pool.addColorStop(1, "rgba(240,190,80,0)");
+      ctx.fillStyle = pool;
+      ctx.fillRect(cx - r * 2.5, cy - r * 2.5, r * 5, r * 5);
+    }
   for (let i = 0; i < count; i++) {
     const cx = x0 + i * pitch;
     const on = lit(i);
@@ -470,26 +495,27 @@ function coins(ctx: CanvasRenderingContext2D, size: CanvasSize, foot: number, ta
     ctx.globalAlpha = shown * on;
     if (!warm) {
       const halo = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.75);
-      halo.addColorStop(0, "rgba(255,206,92,0.5)");
+      halo.addColorStop(0, "rgba(255,206,92,0.4)");
       halo.addColorStop(1, "rgba(255,206,92,0)");
       ctx.fillStyle = halo;
       ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4);
     }
     const disc = ctx.createLinearGradient(cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.8);
     const deep = warm > 0;
-    disc.addColorStop(0, deep ? "#dc9c3a" : "#f2bd52");
-    disc.addColorStop(0.5, deep ? "#cc8b32" : "#dfa342");
-    disc.addColorStop(0.62, deep ? "#a9651f" : "#c98a30");
-    disc.addColorStop(1, deep ? "#96561b" : "#b0722a");
+    disc.addColorStop(0, deep ? "#e8ae49" : "#f2c25e");
+    disc.addColorStop(0.45, deep ? "#cc8b35" : "#dda244");
+    disc.addColorStop(0.84, deep ? "#98571e" : "#b87428");
+    disc.addColorStop(0.95, deep ? "#b9782e" : "#d79b3c");
+    disc.addColorStop(1, deep ? "#d69a42" : "#e8b352");
     ctx.fillStyle = disc;
     ctx.beginPath();
     ctx.arc(cx, cy, r - 0.6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = "#ffdc8a";
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = "#ffe184";
     ctx.stroke();
     ctx.lineWidth = 0.7;
-    ctx.strokeStyle = "rgba(128,74,20,0.75)";
+    ctx.strokeStyle = "rgba(128,74,20,0.5)";
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.68, 0, Math.PI * 2);
     ctx.stroke();
@@ -503,8 +529,17 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSiz
   const count = tdTargetsOf(s);
   const bottom = size.height + foot - bandHeight(tall, size);
   const unit = box.w / 86;
-  const light = easeOut(span(p, 0.4, 0.68));
+  const light = easeOut(span(p, 0.26, 0.5));
   before();
+  // The boards deepen under the strip as the light comes up from below.
+  const lid = ctx.createLinearGradient(0, bottom * 0.02, 0, bottom * 0.02 + 190);
+  lid.addColorStop(0, `rgba(84,22,4,${0.6 * light})`);
+  lid.addColorStop(0.3, `rgba(96,30,6,${0.3 * light})`);
+  lid.addColorStop(1, "rgba(96,30,6,0)");
+  ctx.fillStyle = lid;
+  ctx.fillRect(0, 0, size.width, 200 + bottom * 0.02);
+  ctx.fillStyle = `rgba(196,140,48,${0.14 * light})`;
+  ctx.fillRect(0, 0, size.width, bottom);
   // The lanes' light: a wide warm wash and one beam a lane, both rising from the foot.
   if (light > 0) {
     const reach = (bottom - beamTop(bottom, tall)) * light;
@@ -539,9 +574,9 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSiz
   const pitchX = 93 * unit;
   const pitchY = 99 * unit;
   const y0 = bottom - 109 * unit;
-  const landAt = 0.62;
+  const landAt = 0.52;
   // The last target lands on the stack at `landAt`: the others rock on their edges and settle.
-  const rock = p >= landAt ? Math.exp(-(p - landAt) * 26) * Math.cos((p - landAt) * 70) : span(p, 0.5, landAt) * 0.9;
+  const rock = p >= landAt ? Math.exp(-(p - landAt) * 26) * Math.cos((p - landAt) * 70) : span(p, 0.4, landAt) * 0.9;
   let n = 0;
   rows.forEach((wide, row) => {
     for (let i = 0; i < wide; i++, n++) {
@@ -549,11 +584,12 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSiz
       const last = n === count - 1;
       const y = last ? y0 - (row - 1) * pitchY - 118 * unit : y0 - row * pitchY;
       if (last) {
-        const f = span(p, 0.44, landAt);
+        const f = span(p, 0.3, landAt);
         if (f <= 0) continue;
         const cy = lerp(-box.h, y, f * f);
-        glow(ctx, x, cy - box.h * 0.48, 88 * unit, 0.9);
-        draw(String(s.plan.targets[n]!), "gold", x, cy, 1.06, lerp(0.16, 0.035, span(p, 0.5, 0.72)));
+        const calm = span(p, landAt, 0.8);
+        glow(ctx, x, cy - box.h * 0.48, lerp(112, 84, calm) * unit, lerp(1, 0.72, calm));
+        draw(String(s.plan.targets[n]!), "gold", x, cy, 1.06, lerp(0.13, 0.05, span(p, 0.48, 0.66)));
         continue;
       }
       const f = easeOut(span(p, 0.06 + n * 0.028, 0.2 + n * 0.028));
@@ -597,16 +633,17 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a:
 function drawLoss(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, top: number, foot: number, tall: number, p: number): void {
   const count = tdTargetsOf(s);
   const bottom = size.height + foot;
-  // Deepest under the strip, a little lighter towards the foot, as the pictures have it; the dark's soft edge travels down.
+  // Deepest and bluest under the strip, lighter and warmer towards the foot, as the pictures have it; the dark's soft edge travels down.
   const soft = 180;
   const edge = lerp(top - soft, bottom + soft, easeOut(span(p, 0.03, 0.5)));
+  const deep = lerp(0.8, 1, span(p, 0.5, 0.78));
   const h = bottom - top;
   const dark = ctx.createLinearGradient(0, top, 0, bottom);
   for (let i = 0; i <= 8; i++) {
     const y = top + (h * i) / 8;
-    dark.addColorStop(i / 8, `rgba(20,20,34,${lerp(0.86, 0.6, i / 8) * clamp01((edge - y) / soft)})`);
+    dark.addColorStop(i / 8, `rgba(${lerp(15, 9, i / 8)},${lerp(16, 6, i / 8)},${lerp(30, 16, i / 8)},${lerp(0.88, 0.46, i / 8) * deep * clamp01((edge - y) / soft)})`);
   }
   ctx.fillStyle = dark;
   ctx.fillRect(0, top, size.width, h);
-  coins(ctx, size, foot, tall, span(p, 0.12, 0.3), count, (i) => (i < s.cleared ? span(p, 0.34 + (i * 0.34) / count, 0.4 + (i * 0.34) / count) : 0), 0);
+  coins(ctx, size, foot, tall, span(p, 0.12, 0.3), count, (i) => (i < s.cleared ? span(p, 0.2 + (i * 0.22) / count, 0.27 + (i * 0.22) / count) : 0), 0, 1 - span(p, 0.58, 0.8));
 }

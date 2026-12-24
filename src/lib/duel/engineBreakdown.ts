@@ -11,6 +11,7 @@
 import { bandMapTotal } from "@/lib/arcade/scoreBands";
 import { CLAY_AGREED, CLAY_CONFIG, CLAY_DOUBLE_POINTS, CLAY_DOUBLES, CLAY_FREE_EMPTY_SHOTS, CLAY_QUICK_HIT_MAP, CLAY_QUICK_POINTS, CLAY_STREAK_POINTS, clayScore } from "@/lib/arcade/clayShoot";
 import { CLASH_STD_FINISH, CLASH_STD_GOLD, CLASH_STD_SHARE, CLASH_STD_SPEED, CLASH_STD_STREAK, CLASH_STD_UNFINISHED_TOP } from "@/lib/arcade/colourClash";
+import { TD_STREAM_POINTS } from "@/lib/arcade/tenDrop";
 import {
   WHACK_AGREED,
   WHACK_BANDS_MAP,
@@ -170,9 +171,22 @@ function clashRows(extra: Extra, lines: readonly string[]): Rows | null {
  * The rows for an engine game's reveal, as breakdown lines (parts, costs and the total), or null to show its stored
  * lines as they are. Used only when the rows add up exactly to the stored score.
  */
+/** Tenfall (tenRev 9): the targets, then a finish's two bonuses, as stored. */
+function tenfallRows(extra: Extra, score: number): Rows | null {
+  const [made, targets, speed, efficiency, actions, par] = ["cleared", "targets", "speedPoints", "efficiencyPoints", "actions", "parTiles"].map((k) => num(extra?.[k]));
+  if (made == null || !targets || speed == null || efficiency == null || actions == null || par == null) return null;
+  const p = TD_STREAM_POINTS;
+  if (made < targets) return rows([part("Targets", `${made} of ${targets}`, score, p.unfinished), score]);
+  return rows(
+    [part("Targets", `${made} of ${targets}`, p.finish, p.finish), p.finish],
+    [part("Speed", "how soon the last target was made", speed, p.speed), speed],
+    [part("Efficiency", `${plural(actions, "tile or clear", "tiles and clears")}, par ${par}`, efficiency, p.efficiency), efficiency],
+  );
+}
+
 export function engineScoreLines(type: string, extra: Extra, storedLines: readonly string[], score: number | null, rev?: number): string[] | null {
   if (score === null) return null;
-  const r = type === "whack" ? whackRows(extra) : type === "clayshoot" ? clayRows(extra, rev) : type === "stroop" ? clashRows(extra, storedLines) : null;
+  const r = type === "whack" ? whackRows(extra) : type === "clayshoot" ? clayRows(extra, rev) : type === "stroop" ? clashRows(extra, storedLines) : type === "tendrop" ? tenfallRows(extra, score) : null;
   if (!r || clamp(r.sum, 0, 200) !== score) return null;
   if (r.sum !== score) return null;
   return [...r.lines, `Total → ${score} of 200`];

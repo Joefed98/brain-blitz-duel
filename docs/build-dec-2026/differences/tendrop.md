@@ -1,22 +1,31 @@
 # Tenfall (`tendrop`): what still differs from the signed pictures
 
-Compared with `signed-compare.ts` in the real app and with the pictures' own states at 390 x 844 and 375 x 667 (play on
-every level, win, loss and both boxes), most visible first.
+Compared with `signed-compare.ts` in the real app, every sheet really played on the deal's proved route
+(`scripts/shots/round-ends/tendrop.ts`): mid-play at Easy and Expert, the win, the loss and both boxes, at 390 x 844 and
+375 x 667. Most visible first. Struck items were seen to match on the sheet.
 
-| Where | What | By how much |
-| --- | --- | --- |
-| Box, part names, figures and line | The shared box reads only Efficiency and Overshoots (a loss: Overshoots and Clears) and the line "Finished" from the stored result, so the picture's Targets and Speed wells and "All 10 targets matched" cannot show yet. The server does store targets and speed points; the box asks for them by name and shows them once the shared reader passes them on | words and figures |
-| Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.7 s written on the picture | 0.65 s quicker |
-| Header, play and finish | The shared header keeps the app's live score at its right; the pictures have none | one gold figure (shared code) |
-| Header, finish and box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure (shared code, `practice.tsx`) |
-| Play, Clear button | Sits higher than drawn: the app keeps every lowest control 16 px above the foot of the screen (arcade-play-check) | 5 to 6 px up |
-| Play, wood | The planks are our own drawn wood: the same four boards, tone and grain, not the same knots | detail only |
-| Play, ghosts of the next tiles | Each stands in the lane its tile will really fall in, so they are not always lanes 2, 3 and 4 as drawn | lane |
-| Play, tile numbers | A picture's tiles are examples; a level deals its own | content |
-| Loss, wood behind the tiles | Slightly lighter and greyer at the foot | about 5% lighter |
-| Box, top left | The small glint on the timber's corner is left out | about 20 px of glow |
-| Box, Continue | Text and button | 1 px up |
-| 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the play area | not compared |
+| Where | What | By how much | Waits for |
+| --- | --- | --- | --- |
+| Header, finish and box | The shared header keeps the app's live score at its right after the end; the finish pictures have none (the mid-play pictures do) | one gold figure | Joe (shared header) |
+| Header, win and its box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure | Joe (shared, `practice.tsx`) |
+| Box, count | Arrives and counts in about 1.05 s, the shared box's own time; the picture says 1.7 s | 0.65 s quicker | Joe (shared timing) |
+| Play, Clear button | Sits higher than drawn: the app keeps every lowest control 16 px above the foot (arcade-play-check) | 5 to 6 px up | Joe (an app rule) |
+| Play, wood | The planks are our own drawn wood: the same four boards, knots' places, tone and grain, not line for line | detail only | painted art |
+| Play, ghosts of the next tiles | Each stands in the lane its tile will really fall in, so they are not always lanes 2, 3 and 4 as drawn | lane | nothing: the deal's own |
+| Play, tile numbers | A picture's tiles are examples; a level deals its own | content | nothing: the deal's own |
+| 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the play area | not compared | a picture |
+
+Struck on 24 December:
+
+- ~~Box, part names, figures and line~~: Targets, Speed and Efficiency (a loss: Targets and Partial) with their stored points, and the picture's lines.
+- ~~Box, wells while counting~~: one fills at a time, the rest stay empty.
+- ~~Box, place~~: it stood 7 px high.
+- ~~Box, timber's grain, bead, corner glint and Continue~~.
+- ~~Header, live score in play~~: the mid-play pictures have it too.
+- ~~Finish, half way~~: the last tile is falling with its flare, the stack rocks, the banked coins are lit and pool their light.
+- ~~Win, boards~~: darker under the strip, light pools under the lanes; the target keeps its orange.
+- ~~Loss, wood behind the tiles~~: deepest and bluest at the top, warmer at the foot.
+- ~~Coins, three-figure numbers, the pressed tile's tag~~.
 
 Built differently on purpose (the build note or an app rule beats the picture):
 

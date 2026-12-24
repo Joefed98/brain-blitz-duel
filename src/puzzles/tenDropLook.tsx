@@ -5,6 +5,7 @@
 import type { CSSProperties, Ref } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { boxRows, runSays, type PartWords } from "./speedBoxParts";
 import "@/polish-speed/tendrop-look.css";
 
 /** The strip over the board: the total, its target, the target after it and a dash for each target. No words, no pills. */
@@ -22,7 +23,7 @@ export function TdStrip({ total, target, nextTarget, cleared, targets, flash, to
   stripRef?: Ref<HTMLDivElement>;
 }) {
   return (
-    <div ref={stripRef} className="tdl-strip" data-td-strip="" data-flash={flash || undefined} data-wide={total >= 1000 || target >= 1000 ? "" : undefined}>
+    <div ref={stripRef} className="tdl-strip" data-td-strip="" data-flash={flash || undefined} data-wide={total >= 100 || target >= 100 ? "" : undefined}>
       <span role="group" aria-label={`Running total ${total}, target ${target}`}>
         <span className="tdl-num tdl-total">
           <span key={total} ref={totalRef}>{total}</span>
@@ -62,24 +63,38 @@ export function TdClear({ disabled, onClear }: { disabled: boolean; onClear: () 
 /** The target on the falling tile that becomes the box: the round's last one in play (the stage sets it as it ends). */
 export const tdBoxTile = { target: "" };
 
+/** The box's timber: lines down the face that fan out round five hearts at the top and straighten towards the foot. */
+const BOX_GRAIN = Array.from({ length: 62 }, (_, i) => {
+  const x = 11 + i * 4.55;
+  const heart = 26 + Math.floor((x - 0.001) / 60) * 62;
+  const off = Math.sin((Math.PI * (x - heart)) / 62);
+  const at = (y: number) => (x + off * 7 * Math.exp(-y / 38) - off * 6 * Math.exp(-(((y - 80) / 60) ** 2)) + 1.6 * Math.sin(y / 34 + i * 0.35)).toFixed(1);
+  return `M${at(0)} 24${Array.from({ length: 21 }, (_, k) => `L${at((k + 1) * 12)} ${24 + (k + 1) * 12}`).join("")}`;
+}).join("");
+
+const TD_PARTS: PartWords = [["Targets", "Targets"], ["Speed", "Speed"], ["Efficiency", "Efficiency"]];
+
 /** The performance box: the last target's gold tile swings up to full size and the scoring tiles slot into its face. */
 export function TenDropBox() {
   const box = usePerformanceBox();
+  const says = runSays(box, "Targets");
+  const rows = boxRows(box, TD_PARTS, says);
   return (
     <section className="tdl-box" data-still={box.still || undefined} data-ready={box.stage === "ready" || undefined} data-result={box.outcome.result} aria-label="Your round">
+      <svg className="tdl-box-grain" viewBox="0 0 300 300" aria-hidden="true"><path d={BOX_GRAIN} /></svg>
       {box.still ? null : <span className="tdl-box-was" aria-hidden="true">{tdBoxTile.target}</span>}
       <strong className="tdl-box-score" data-words={/^\d*$/.test(box.score.text) ? undefined : ""}>{box.score.text}</strong>
-      <ul className="tdl-box-wells" data-count={box.parts.length}>
-        {box.parts.map((part, i) => (
-          <li key={part.name} data-fact={part.max === null && part.value === null && part.text ? "" : undefined} style={{ "--tdl-i": i } as CSSProperties}>
+      <ul className="tdl-box-wells" data-count={rows.length}>
+        {rows.map((row, i) => (
+          <li key={row.key} data-fact={row.fact ? "" : undefined} data-empty={row.text ? undefined : ""} style={{ "--tdl-i": i } as CSSProperties}>
             <span>
-              <b>{part.text}</b>
-              <small>{part.name}</small>
+              <b>{row.text}</b>
+              <small>{row.name}</small>
             </span>
           </li>
         ))}
       </ul>
-      <p className="tdl-box-line">{box.line}</p>
+      <p className="tdl-box-line">{says?.line ?? box.line}</p>
       <button type="button" className="tdl-box-button" onClick={box.button.onPress}>{box.button.label}</button>
     </section>
   );

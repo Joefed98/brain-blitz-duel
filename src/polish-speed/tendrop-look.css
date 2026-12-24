@@ -36,6 +36,8 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
+/* Three figures close up, as the hard levels' picture has them. */
+.tdl-strip[data-wide] :is(.tdl-total, .tdl-target) { font-stretch: 85%; letter-spacing: -0.03em; }
 .tdl-total { left: 14.9%; color: #fff; }
 .tdl-target { left: 48.2%; color: #ffb950; }
 .tdl-then {
@@ -58,9 +60,9 @@
 .tdl-pips i { flex: 1; border-radius: 99px; background: #514a59; }
 .tdl-pips i[data-on] { background: #ffce4a; }
 .tdl-strip[data-flash="red"] .tdl-total { color: #ff6a5c; }
-.tdl-strip[data-flash="gold"] .tdl-target { color: #ffe08c; }
 .tdl-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-height: 740px) {
+  .tdl-strip[data-wide] :is(.tdl-total, .tdl-target) { font-size: 32px; font-stretch: 112%; }
   .tdl-num { font-stretch: 101%; }
 }
 
@@ -101,23 +103,37 @@
   width: 300px;
   height: 300px;
   border-radius: 25px;
-  background:
-    repeating-linear-gradient(90.6deg, rgb(150 82 6 / 0.13) 0 1px, transparent 1px 7px, rgb(255 246 190 / 0.12) 7px 8px, transparent 8px 13px),
-    repeating-linear-gradient(89.3deg, rgb(140 74 4 / 0.12) 0 1.5px, transparent 1.5px 17px),
-    linear-gradient(180deg, #ffeb7c 0%, #ffd23a 22%, #ffb51d 55%, #ee8c10 78%, #ffae1c 100%);
+  background: linear-gradient(180deg, #fff08c 0%, #ffe05c 12%, #ffb920 34%, #f5a015 55%, #ee8c10 67%, #fca61a 88%, #ffb41f 100%);
   box-shadow:
-    inset 0 0 0 3px #ffbf2c,
-    inset 0 0 0 5.5px #fff29c,
     0 7px 0 #8d4403,
-    0 14px 20px rgb(28 8 2 / 0.55);
+    0 12px 20px 2px rgb(28 8 2 / 0.7);
   color: #17203b;
   font-family: var(--jz-font);
   text-align: center;
 }
+/* Where the picture has it: a little under the middle of the board. */
+[data-round-end-box] .tdl-box { top: 7px; }
+/* The pale bead just inside the edge, over the grain. */
+.tdl-box::after { content: ""; position: absolute; inset: 3px; border: 3px solid #fff3a0; border-radius: 22px; pointer-events: none; }
+/* The glint on the top edge's left. */
+.tdl-box::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: -23px;
+  width: 80px;
+  height: 52px;
+  background:
+    radial-gradient(38px 2.2px at 50% 27px, rgb(255 255 255 / 0.95), rgb(255 250 214 / 0.5) 55%, transparent),
+    radial-gradient(24px 24px at 50% 26px, rgb(255 206 66 / 0.6), rgb(255 190 50 / 0.24) 52%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+.tdl-box-grain { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #a05a06; stroke-width: 1.5; opacity: 0.2; }
 .tdl-box-was,
 .tdl-box-score {
   position: absolute;
-  inset: 26px 12px auto;
+  inset: 27px 12px auto;
   font-weight: 900;
   font-size: 82px;
   font-stretch: 97%;
@@ -144,14 +160,14 @@
   flex-direction: column;
   justify-content: center;
   gap: 7px;
-  height: 81px;
-  margin: 2px 2px 0;
+  height: 79px;
+  margin: 3px 2px 0;
   border-radius: 8px;
   background: linear-gradient(180deg, #ffffff 0%, #dde4f1 48%, #aab6cf 100%);
 }
-.tdl-box-wells b { font: 900 33px / 28px var(--jz-font); font-stretch: 100%; font-variant-numeric: tabular-nums; min-height: 30px; }
+.tdl-box-wells b { font: 900 33px / 28px var(--jz-font); padding-top: 1px; font-stretch: 100%; font-variant-numeric: tabular-nums; min-height: 30px; }
 .tdl-box-wells [data-fact] b { font-size: 21px; font-stretch: 90%; }
-.tdl-box-wells small { font: 650 15.5px / 18px var(--jz-font); white-space: nowrap; }
+.tdl-box-wells small { font: 650 16px / 18px var(--jz-font); translate: 0 1.5px; white-space: nowrap; }
 .tdl-box-wells[data-count="4"] small { font-size: 12px; }
 .tdl-box-line { position: absolute; inset: 206px 10px auto; margin: 0; min-height: 22px; font: 850 18px / 22px var(--jz-font); font-stretch: 98%; }
 .tdl-box-button {
@@ -164,14 +180,16 @@
   box-shadow: inset 0 1px 0 #8dbcff, 0 3px 0 #8d3f05;
   color: #fff;
   font: 850 17px / 1 var(--jz-font);
-  padding-bottom: 5px;
+  padding-bottom: 3px;
 }
 .tdl-box-button:active { translate: 0 1px; }
 
 .tdl-box:not([data-still]) { animation: tdl-box-up 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .tdl-box:not([data-still]) .tdl-box-was { animation: tdl-box-was 560ms linear both; }
 .tdl-box:not([data-still]) :is(.tdl-box-score, .tdl-box-wells, .tdl-box-line, .tdl-box-button) { animation: tdl-box-in 160ms ease-out 440ms both; }
-.tdl-box:not([data-still]) .tdl-box-wells li > span { animation: tdl-box-slot 220ms cubic-bezier(0.2, 0.8, 0.3, 1.1) calc(480ms + var(--tdl-i) * 120ms) both; }
+/* A well stays empty until its part's turn; then its tile drops in. */
+.tdl-box-wells li > span { transition: transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1.1); }
+.tdl-box-wells li[data-empty] > span { transform: translateY(-92px); }
 .tdl-box:not([data-still]) :is(.tdl-box-line, .tdl-box-button) { animation-delay: 860ms; }
 /* Everything is in: whatever a slow frame left behind settles with it. */
 .tdl-box[data-ready], .tdl-box[data-ready] * { animation: none !important; }
@@ -183,8 +201,7 @@
 }
 @keyframes tdl-box-was { 0%, 66% { opacity: 1; } 88%, 100% { opacity: 0; } }
 @keyframes tdl-box-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes tdl-box-slot { from { transform: translateY(-92px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .tdl-box, .tdl-box * { animation: none !important; }
+  .tdl-box, .tdl-box * { animation: none !important; transition: none !important; }
   .tdl-box:not([data-still]) .tdl-box-was { animation: none; }
 }
