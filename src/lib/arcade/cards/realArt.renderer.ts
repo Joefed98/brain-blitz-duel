@@ -318,6 +318,14 @@ export class CardMotion {
     this.frameNo++;
   }
 
+  private tall = 0;
+  /** The table's height this frame: when the screen changes shape, the cards are placed in the new layout, never slid to it. */
+  fit(height: number): void {
+    if (Math.abs(height - this.tall) < 0.01) return;
+    this.tall = height;
+    this.tracks.clear();
+  }
+
   private still(): boolean {
     return !this.enabled || reducedMotion();
   }
@@ -384,23 +392,25 @@ export class CardMotion {
  * A frame's card drawing: still cards at once, moving ones queued and drawn on top at flush(). `motion` null draws
  * everything still (reveals, replays, the intro's still).
  */
-export class CardLayer {
+export class CardLayer<L extends RealCardLook = RealCardLook> {
   private queued: (() => void)[] = [];
   constructor(
     private ctx: CanvasRenderingContext2D,
     readonly motion: CardMotion | null,
+    /** Who paints a card: this deck, or the signed one (signedDeck.renderer.ts). */
+    private paint: (ctx: CanvasRenderingContext2D, card: number, x: number, y: number, w: number, h: number, look: L) => void = drawRealCard,
   ) {
     motion?.frame();
   }
 
   /** Draws card `card` (key: its id; backs and generic piles pass a key of their own) that belongs at (x, y). */
-  card(key: number, card: number, x: number, y: number, w: number, h: number, look: RealCardLook = {}, instant = false): void {
+  card(key: number, card: number, x: number, y: number, w: number, h: number, look: L = {} as L, instant = false): void {
     if (!this.motion) {
-      drawRealCard(this.ctx, card, x, y, w, h, look);
+      this.paint(this.ctx, card, x, y, w, h, look);
       return;
     }
     const p = this.motion.place(key, x, y, !!look.down, instant);
-    const draw = () => drawRealCard(this.ctx, card, p.x, p.y, w, h, { ...look, down: p.down, flipW: p.flipW, lift: Math.max(look.lift ?? 0, p.lift * 0.8), glow: p.moving ? 0 : (look.glow ?? 0), dim: p.moving ? 0 : (look.dim ?? 0) });
+    const draw = () => this.paint(this.ctx, card, p.x, p.y, w, h, { ...look, down: p.down, flipW: p.flipW, lift: Math.max(look.lift ?? 0, p.lift * 0.8), glow: p.moving ? 0 : (look.glow ?? 0), dim: p.moving ? 0 : (look.dim ?? 0) });
     if (p.moving) this.queued.push(draw);
     else draw();
   }

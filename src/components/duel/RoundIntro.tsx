@@ -8,8 +8,8 @@ import { preloadStrategyArt } from "@/lib/arcade/strategyArt";
 const STRATEGY_ART_PREFIXES: Partial<Record<string, readonly string[]>> = {
   tilt: ["tilt-", "marble-gloss"],
   matchup: ["gem-"],
-  bubble: ["bubble-"],
-  inkbridge: ["inkbridge-"],
+  bubble: ["reef-", "bubble-"],
+  inkbridge: ["inkbridge-", "bow-"],
   balltrack: ["bt-", "marble-gloss"],
 };
 import { useGameDef } from "@/lib/duel/gameLoader";

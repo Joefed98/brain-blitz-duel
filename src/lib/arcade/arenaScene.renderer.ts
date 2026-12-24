@@ -128,6 +128,8 @@ export const ARENA_SCENE_GAMES = [
   "storm",
   "chargebank",
   "circuit",
+  // Outpost (outpostRev 2, Dec 2026): the valley's grass, river and roads run on past the field (outpostValley.renderer.ts).
+  "outpost",
 ] as const;
 
 /**

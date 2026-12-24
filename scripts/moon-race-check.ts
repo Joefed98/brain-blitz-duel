@@ -24,6 +24,7 @@ import {
 } from "../src/lib/arcade/moonRace";
 import { generateRicochet, pinRicoPreRace } from "../src/lib/duel/arcade.server";
 import { MOON_V9_DEAL } from "../src/lib/duel/moonDealV9.server";
+import { MOON_V10_DEAL } from "../src/lib/duel/moonDealV10.server";
 import { decodeMoonRun, replayMoonRun } from "../src/lib/duel/ricochet";
 import { moonRunSummary } from "../src/lib/duel/moonSummary";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -65,7 +66,7 @@ const px = (v: number) => v / 256;
 ok(MOON_REV_RACE === 9, "stamp: the race is ricoRev 9");
 for (const level of ACTION_LEVELS) {
   const p = generateRicochet(level === "normal" ? undefined : level);
-  ok(p.ricoRev === 9 && MOON_V9_DEAL[level].includes(p.seed), `rooms: ${level} deals ricoRev 9 from its proved deal`);
+  ok(p.ricoRev === 10 && MOON_V10_DEAL[level].includes(p.seed), `rooms: ${level} deals ricoRev 10 from its proved deal`);
   ok(MOON_V9_DEAL[level].length >= 100 && new Set(MOON_V9_DEAL[level]).size === MOON_V9_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${MOON_V9_DEAL[level].length})`);
   const cfg = MOON_RACE_LEVELS[level];
   const shown = gameLevelSettings<Record<string, number>>("ricochet", level) ?? { ...RICOCHET_NORMAL, targetS: 34, knockM: 4.5 };
