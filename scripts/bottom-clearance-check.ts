@@ -803,7 +803,7 @@ async function main() {
           mine
             ? `${mine} problem(s)`
             : arcade
-              ? `play column and lowest control end ${ARCADE_BOTTOM_PX}px up with and without a home bar and as an iPhone 11 home-screen app (nothing clipped), every gap #070709 (notch and home bar emulated), intro Ready ≥ ${CLEARANCE_PX}px clear`
+              ? `play column ends ${columnFoot(game, ARCADE_BOTTOM_PX)}px up, any control under it ${ARCADE_BOTTOM_PX}px, with and without a home bar and as an iPhone 11 home-screen app (nothing clipped), every gap #070709 (notch and home bar emulated), intro Ready ≥ ${CLEARANCE_PX}px clear`
               : `every control ≥ ${CLEARANCE_PX}px clear at 4 viewports; no seam on intro, stage or reveal`
         }`,
       );
